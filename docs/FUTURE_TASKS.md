@@ -333,6 +333,28 @@ Remove-Item -LiteralPath $terrainImport
 
 ---
 
+## 3DのAIと指揮のデータフロー
+
+- [ ] 🟡✓ **3D個体の共有観測と判断を接続する** — `AICore_SharedDecision3D`
+  - 個体の知覚と技・脅威の観測、シスター・敵・召喚の共通判断、標的と行動の候補比較、シスターの設定復元を接続する。 [データフローと受入条件](../designs/systems/AIDataFlow3D.md)
+- [ ] 🟡✓ **3Dの指揮・任務・陣形を接続する** — `AICore_CommandCoordination3D`
+  - 探索と遭遇の号令を起点に報告・受理の配送と、個体単位での任務、陣形・モード、協同行動の寿命をつなぐ。 [任務のデータ](../designs/systems/AIDataFlow3D.md#通知号令任務)
+
+初期化済みDBへ追加する場合は、未登録の親機能を作成し、該当する9経路を取り込む。
+
+```bash
+python tools/feature-db.py add AICore_SharedDecision3D --category system
+python tools/feature-db.py add AICore_CommandCoordination3D --category system --depends AICore_SharedDecision3D
+python tools/feature-db.py import-call-paths --file <(python -c '
+import json
+from pathlib import Path
+
+features = {"AICore_SharedDecision3D", "AICore_CommandCoordination3D"}
+rows = json.loads(Path("designs/call-paths.json").read_text(encoding="utf-8"))
+print(json.dumps([row for row in rows if row["feature"] in features], ensure_ascii=False))
+')
+```
+
 ## Runtime橋渡し（コンテンツ実装前に必須）
 
 Coreロジックは実装済みだが、Unity上で動かすMonoBehaviour橋渡しが不足している。

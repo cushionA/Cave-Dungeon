@@ -6011,6 +6011,327 @@
     }
   },
   {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "project-observer-scoped-facts",
+      "title": "同じ3D観測tickから個体の知覚と陣営の報告を公開する",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.Capture",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Capture",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "既存の陣営目撃とシスター独自の観測が起点。床・高さ・物理世界、事実の出所と鮮度を持つ個体別の読み取り専用観測を接続する。上下の床・味方からの報告・未観測を区別する。"
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "project-action-and-threat-facts",
+      "title": "技の実行・危険・成立結果を個体の観測へ投影する",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs",
+          "symbol": "ActionDefinition.PersistentId",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs",
+          "symbol": "ActionCatalog.Capture",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.HandleSpatialExecution",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.CountNearbyHostileProjectiles",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ReceiveDamage3D",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "共有実行と近傍弾数は既存。予備動作と成立結果、実際のロックや範囲を見えた個体だけへ公開する。効果の実行、表示、AIの観測を同じ技と実行に結びつける。"
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "evaluate-shared-actor-policy",
+      "title": "シスター・敵・召喚のモードと行動ルールを同じ入出力で評価する",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIMode.cs",
+          "symbol": "AIMode",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIRule.cs",
+          "symbol": "AIRule",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Evaluate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
+          "symbol": "AIQueryKernel.Decide",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs",
+          "symbol": "AIDecisionResult",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "シスターの共有ルール実行を起点に3Dの敵と召喚へ接続する。イベント・状態への移行・定期確認を区別し、同じ機会の再評価で確率抽選や行動を重複させない。"
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "rank-feasible-targets-and-commit",
+      "title": "到達可能な標的・行動候補を比較し、競合時は次の候補へ進む",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
+          "symbol": "AIQueryKernel.Decide",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AITargetRelations.cs",
+          "symbol": "AITargetRelations",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.TryPrepare",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
+          "symbol": "JudgmentLoop.ApplyDecision",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs",
+          "symbol": "MissionAttackSlots3D.TryExecute",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "現行の接近経路と攻撃枠を候補比較へ接続する。現在の標的関係と受理済みの枠を区別する。標的が同じ二体の競合、別候補、対象世代・床・射線の失効、拒否時に現在の行動が維持されることを確認する。"
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "persist-custom-ai-presets",
+      "title": "確定したシスターのAI設定を遠征スロットで復元する",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs",
+          "symbol": "CompanionAISettingsController.OnSaveClicked",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/RuleBuilder/TacticalPresetRegistry.cs",
+          "symbol": "TacticalPresetRegistry",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.Save / Load",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Evaluate",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "現行の編集と実行にスロット保存を接続する。永続ID付きの確定ルールとプリセットを再開時に適用し、現在の標的・一時モード・任務は再生成する。旧セーブでの既定値も確認する。"
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "route-orders-reports-and-receipts",
+      "title": "騎士・敵指揮官・個体の号令と通知を同じ経路で配送する",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs",
+          "symbol": "PlayerCharacterInput3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/FieldOrder.cs",
+          "symbol": "FieldOrderCatalog.Allows",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs",
+          "symbol": "ExpeditionSummonDeployment3D.TryIssueExplorationOrder",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.TryIssue",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/GroupBattleHud3D.cs",
+          "symbol": "GroupBattleHud3D",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "探索用と遭遇用の既存受付を再利用し、指揮判断の提案、報告、個体の受理・保留・失敗・完了を配送する。同時の敵味方集合、不許可の発令、個体の応答と割当数の違いを確認する。"
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "assign-groups-and-formation-slots",
+      "title": "任務に担当個体と組・陣形枠を割り当てる",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs",
+          "symbol": "EncounterCombatant3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.Capture",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.AssignStation",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.TryPrepare",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "現在の固定配置を起点に、種・役割・HP・位置・到達時間で担当を選ぶ。二・三人組、複数陣形、任意モード、別経路、ワープの許可と空き床、担当交代時の枠解放を確認する。"
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "apply-order-mode-and-release",
+      "title": "任務にひもづく一時モードを行動として適用・終了する",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.TryIssue",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionCommand.cs",
+          "symbol": "ActionCommand",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/ModeController.cs",
+          "symbol": "ModeController",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "任務ID付きのモード変更は3Dの号令から未接続。適切な行動境界で切替え、終了・対象失効・期限で解除する。遅れた旧任務の通知が新任務を消さないことを確認する。"
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "synchronize-assigned-actions",
+      "title": "割当先の実行・対象を条件に協同行動を開始する",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Actions/ExecutionTypes.cs",
+          "symbol": "ActionExecutionEvent",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.HandleSpatialExecution",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs",
+          "symbol": "MissionAttackSlots3D.TryExecute",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "指定個体・実行・対象に一致する合図、準備完了、開始または命中の時刻、準備と実行それぞれの期限を任務へ接続する。樽などは発生元の実行IDと対象の実行時IDを照合して誤った対象を拒否する。役割欠員や中断で占有を解放する。"
+    }
+  },
+  {
     "feature": "GameLoop_CentralUpdate",
     "path": {
       "key": "playerloop-character-phases",
