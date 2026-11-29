@@ -340,7 +340,7 @@ Remove-Item -LiteralPath $terrainImport
 - [ ] 🟡✓ **3Dの指揮・任務・陣形を接続する** — `AICore_CommandCoordination3D`
   - 探索と遭遇の号令を起点に報告・受理の配送と、個体単位での任務、陣形・モード、協同行動の寿命をつなぐ。 [任務のデータ](../designs/systems/AIDataFlow3D.md#通知号令任務)
 
-初期化済みDBへ追加する場合は、未登録の親機能を作成し、該当する9経路を取り込む。
+初期化済みDBへ追加する場合は、未登録の親機能を作成し、該当する経路を取り込む。
 
 ```bash
 python tools/feature-db.py add AICore_SharedDecision3D --category system
@@ -354,6 +354,24 @@ rows = json.loads(Path("designs/call-paths.json").read_text(encoding="utf-8"))
 print(json.dumps([row for row in rows if row["feature"] in features], ensure_ascii=False))
 ')
 ```
+
+### 接続の欠損と既存経路の瑕疵
+
+3Dの実行ソースと機能DBを照合し、既存の検証では到達していない経路を追加した。各行の `notes` に現行の挙動と実装時に通す対照ケースを記録する。追加分は計画・未検証として扱う。
+
+| 分野 | 追跡する欠損・瑕疵 | 親機能 |
+|---|---|---|
+| セーブと再挑戦 | 3Dの敗北 → 通貨損失 → 同じスロットでチェックポイント再開。前試行の敵・ボス・臨時増援の後始末も含む。 | `ExpeditionCheckpoint_Retry3D` |
+| マップ・依頼・ボス | 加算区画の会話・目標・遭遇、同室の依頼人の区別、討伐対象の安定IDと世代、ボス形態の追加効果と解除。 | `DungeonExpedition_AllyRoster` |
+| 移動・防御 | 状態異常による通常移動停止・速度補正、作者の跳躍コスト、アーマーの遅延回復とスタン終了。 | `CharacterPhysics_Boundary`、`DamageSystem_HpArmorKnockback` |
+| シスター | 継続ダメージが通常被弾のMPバリアを経由しない。貫通・消滅中の仕様を確定して検証する。 | `CompanionAI_SharedMp` |
+| 装備・成長 | 武器二枠と物理盾、重量・持ち方、移動能力による経路開通、満杯の旧セーブの初期装備移行、成長の残りの導出値。 | `EquipmentSystem_EquipUnequip`、`CharacterStats_SharedRegistration` |
+| 技・アニメーション | 通常弾の設定発数・拡散、追尾弾の自動索敵、技移動とチャージ、通常技の音とエフェクト、作者の威力入力。 | `ActionSystem_SharedExecution` |
+| AIの作者設定 | 必要MP・スタミナの値と観測比率の単位ずれ。 | `AICore_SharedDecision3D` |
+
+武器一枠とコアの装備選択、および騎士の経験値・振分・セーブには検証済みの3D経路がある。旧経路の `equipment-selection-gap` と `native-growth-commit` に該当経路を追記した。配置アイテム・ドロップ・店・複合フラグの4経路は既存の機能DB項目を参照する。 [経路マニフェスト](../designs/call-paths.json)・[拾得・ドロップ・店・フラグの登録PR](https://github.com/cushionA/Cave-Dungeon/pull/112)
+
+別環境で取り込む場合は、初期化済みDBに表の未登録の親機能を作り、対象行を `import-call-paths --file` に渡す。`ExpeditionCheckpoint_Retry3D` は `ExpeditionCheckpoint_SaveAndResume` に依存する。
 
 ## Runtime橋渡し（コンテンツ実装前に必須）
 

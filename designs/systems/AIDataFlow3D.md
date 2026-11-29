@@ -108,4 +108,4 @@ flowchart LR
 | 3 | `AICore_CommandCoordination3D` | `apply-order-mode-and-release` — 受理後に行動境界でモードが切り替わる。死亡・期限・取消で解放し、古い通知で後続の任務を解除しない。 |
 | 4 | `AICore_CommandCoordination3D` | `synchronize-assigned-actions` — 指定した味方・技・対象の合図でだけ連携が起きる。担当不在・合図の不成立で期限内に解除できる。 |
 
-接続・検証状況は機能DBに記録する。既存の地形・ギミック経路は `AICore_TerrainDecisionDataFlow`、現行の号令・集団戦は `DungeonExpedition_AllyRoster`、近傍の弾観測と3D表示は `Projectile_NearbyObservation` と `Animation_Native3DActionPresentation` を参照する。 [経路マニフェスト](../call-paths.json)・[DBへの取り込み](../../docs/FUTURE_TASKS.md#3dのaiと指揮のデータフロー)
+接続・検証状況は機能DBに記録する。既存の地形・ギミック経路は `AICore_TerrainDecisionDataFlow`、現行の号令・集団戦は `DungeonExpedition_AllyRoster`、近傍の弾観測と3D表示は `Projectile_NearbyObservation` と `Animation_Native3DActionPresentation` を参照する。 [経路マニフェスト](../call-paths.json)・[DBへの取り込みと欠損・瑕疵の一覧](../../docs/FUTURE_TASKS.md#3dのaiと指揮のデータフロー)
