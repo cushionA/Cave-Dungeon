@@ -6087,7 +6087,7 @@
     "feature": "AICore_SharedDecision3D",
     "path": {
       "key": "evaluate-shared-actor-policy",
-      "title": "シスター・敵・召喚のモードと行動ルールを同じ入出力で評価する",
+      "title": "シスター・戦闘NPC・敵・召喚のモードと行動ルールを同じ入出力で評価する",
       "implementation_status": "planned",
       "connection_status": "partial",
       "verification": "unverified",
@@ -6119,7 +6119,7 @@
         }
       ],
       "tests": [],
-      "notes": "シスターの共有ルール実行を起点に3Dの敵と召喚へ接続する。イベント・状態への移行・定期確認を区別し、同じ機会の再評価で確率抽選や行動を重複させない。"
+      "notes": "シスターの共有ルール実行を起点に3Dの戦闘NPC・敵・召喚へ接続する。イベント・状態への移行・定期確認を区別し、同じ機会の再評価で確率抽選や行動を重複させない。"
     }
   },
   {
@@ -6989,6 +6989,123 @@
       ],
       "tests": [],
       "notes": "既知のAI-08。条件変換は作者の必要量を比率条件の閾値にそのまま渡す。絶対量か割合かを作者設定・UI・保存・観測で統一する。絶対量を採用する場合、必要MP20に対し15/50で不成立、30/200で成立し、スタミナにも同じ単位を適用する。旧規則の互換を確認する。"
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "execute-reactive-native-3d-guard",
+      "title": "シスター・戦闘NPC・敵・召喚が観測できた脅威に反応してガードする",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.ExecuteCommand",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.CaptureFrame",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.FixedUpdate",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
+          "symbol": "AIQueryKernel.Decide",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.TrySetGuarding",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage3D",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "シスターの近傍敵弾数からのガードは既存。project-action-and-threat-factsとevaluate-shared-actor-policyを使い、戦闘NPC・敵・召喚にも個体のルールに応じて共通ガードを選べるようにする。探索と集団戦で、見えた攻撃の予備動作または自身や護衛対象に届く敵弾に反応し、受理・向き・スタミナ・状態・終了を共通実行で扱う。同じ条件の味方弾・通過済みの弾・別の物理世界・無効な対象では反応せず、防御方向の有効な実ヒットでガード結果が成立することを確認する。ジャストガードは実際の受付時刻と被弾で決まる。"
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "move-with-defensive-facing-while-guarding-3d",
+      "title": "3Dで防御方向を保ったままガード歩きする",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.ApplyGuardInput",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.TryGetMovement",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.TrySetGuarding",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage3D",
+          "kind": "read"
+        }
+      ],
+      "tests": [],
+      "notes": "騎士は現在の構えを維持して移動できるが、移動方向を向いて通常速度で進む。個体AIのGuardはその場に留まる。ガードを選べる騎士・シスター・戦闘NPC・敵・召喚に、設定された移動可否と速度で防御方向を維持して移動する経路をつなぐ。横歩き・後退しながら正面の実ヒットを受けてガードでき、負傷やガード終了時には適切に移動・任務へ復帰する。移動方向と防御方向、行動制約と実際の接地を別々に検証する。"
+    }
+  },
+  {
+    "feature": "ParryGuard_GuardJudgment",
+    "path": {
+      "key": "apply-configurable-native-3d-guard-angle",
+      "title": "通常ガード・ジャストガード・ガードポイントの3D有効角度を設定する",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Guard/GuardStats.cs",
+          "symbol": "GuardStats.guardDirection",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage3D",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/HitResolver.cs",
+          "symbol": "HitResolver.Resolve",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs",
+          "symbol": "GuardJudgmentLogic.IsGuardDirectionValid",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "現行は水平の前方・後方・全周。前方の180度は固定。ガード設定から有効な水平全角を指定し、未指定では従来の前方・後方の180度と全周の挙動を維持する。近接・弾・範囲に共通の方向判定を使い、正面・境界角・角度外・背面、ガードポイント・ジャストガードを確認する。反射盾の接触形状とは別の経路。"
     }
   },
   {
@@ -11510,6 +11627,79 @@
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "96b702bd5f9320b80666edd445e8cbe664a13727017ed8a5fb42fbaf315d7e01",
         "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs": "32ac66f667c62ba2f0101c788592ade5cfaf171d9566b1119ae467a19e549841"
       }
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "equip-and-cast-native-3d-cooperation",
+      "title": "戦闘準備で連携スロットを選び、3Dのシスターが支援を発動する",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.RenderPage",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs",
+          "symbol": "PlayerCombatLoadoutSelection",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs",
+          "symbol": "PlayerCharacterInput3D.ConsumeCooperation",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.TryCooperate",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "mainの通常の防御支援はcoordinate-native-3d-companionで接続済み。戦闘準備で所持する支援を一枠に装備し、発動・支援別クールタイム・セーブ復元をつなぐ実装と検証はPR #110の9ae6a2bea3279e955317b62b5975015223cee437にある。mainへ統合する際に同じ経路キーの状態と証拠を更新する。"
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "reflect-direct-3d-projectiles-with-cooperation-shield",
+      "title": "3Dの反射盾を連携枠に装備し、敵の飛翔体を跳ね返す",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs",
+          "symbol": "PlayerCharacterInput3D.ConsumeCooperation",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.TryCooperate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.FindFirstContact",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/AttackContext.cs",
+          "symbol": "AttackContext.Capture",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.ApplyDamage",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "equip-and-cast-native-3d-cooperationに続く支援。反射盾への実弾接触、追尾解除と威力継承、手前の壁・背面・期限、遠征モックの実操作を確認したPR #111の9b9cbde2f5291f6591359025fe28ce30e63b95d8に実装と検証記録がある。mainへ統合する際に同じ経路キーの状態と証拠を更新する。"
     }
   }
 ]
