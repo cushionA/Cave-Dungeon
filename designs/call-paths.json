@@ -90,7 +90,7 @@
         },
         {
           "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
-          "symbol": "InventoryManager",
+          "symbol": "InventoryManager.Remove",
           "kind": "write"
         },
         {
@@ -104,8 +104,10 @@
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "店員NPCに商品と価格を設定し、売買画面を既存の取引処理・所持品・共通の残高へ接続する。店員とのやり取りから購入・売却を行い、所持金不足や所持品の空き不足では状態を維持することを確かめる。取引後の所持数と残高を保存し、同じスロットで復元する。",
+      "tests": [
+        "Assets/Tests/EditMode/ShopSystemCoreTests.cs"
+      ],
+      "notes": "既存の取引処理は、指定したIDとカテゴリの所持品のみを売却し、購入時に空きがなければ残高を戻す。店員NPCの商品・価格と売買画面を取引処理・所持品・共通の残高へ接続する。店員とのやり取りから購入・売却を行い、所持金不足や所持品の空き不足では状態を維持することを確かめる。取引後の所持数と残高を保存し、同じスロットで復元する。",
       "verification_hashes": {}
     }
   },
