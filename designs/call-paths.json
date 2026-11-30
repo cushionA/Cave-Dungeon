@@ -6983,7 +6983,7 @@
       "title": "被弾後のアーマー回復・スタン終了処理を3D個体の固定tickへつなぐ",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
@@ -7015,7 +7015,16 @@
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs",
         "Assets/Tests/EditMode/HitResolverTests.cs"
       ],
-      "notes": "固定tickの行動・飛翔体更新後、現行世代の生存3D個体から共通のアーマー回復を実行。被弾後の遅延・速度・上限、ひるみ終了時の全回復、死亡時の停止、tick途中で再登録した世代の更新時期を回帰テストで扱う。"
+      "notes": "固定tickの行動・飛翔体更新後、現行世代の生存3D個体から共通のアーマー回復を実行。被弾後の遅延・速度・上限、ひるみ終了時の全回復、死亡時の停止、tick途中で再登録した世代の更新時期を回帰テストで扱う。 Unity 6000.6.8f1で対象ブランチのHitResolver EditMode 26件とDamageReceiver3D PlayMode 10件が成功。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "5c34e3f089e9103cf57e562a48a24dba9ab843a16b5cf144c6967ecfa2ff7db2",
+        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "5734ae42917396b70f2330bd6a7e6874a3febe50c2d980118a12f29c13fef8d0",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "7ef14d7dae5c383b251c6467a1199c63dec892f6d006a4e5058841e38078ced9",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
+        "Assets/MyAsset/Runtime/GameManager.cs": "613605b9514db2698c89f47bea6f0e74b7463060477be4c9733a1bfae6855e17",
+        "Assets/Tests/EditMode/HitResolverTests.cs": "4f3f83a63b42f06c415b6792ffd82fb8a2ca45b3a076e821904dcfb75d80c5eb",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "d10cc344bb3f0f6c01a58067b8004aaf41694545ebcf6279ee0b6230c7a9e6f3"
+      }
     }
   },
   {
