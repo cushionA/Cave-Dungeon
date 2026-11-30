@@ -73,6 +73,12 @@ GateConditionChecker.Evaluate(gateDefinition)
     → gateHint 表示（「壁蹴りが必要」等）
 ```
 
+## 3D遠征の一時能力ゲート
+
+`AbilityGate3D` に騎士、このシーンの通路を塞ぐ非Triggerコライダー、単一の `AbilityFlag` を指定する。起動時と固定更新で、同じ3D物理シーンにいる登録済みの騎士の現在能力を `GateConditionChecker` へ渡す。装備と恒久能力を合成した現在値が条件を満たす間はコライダーを無効にし、装備解除、騎士の登録解除、ゲートの無効化では通行を閉じる。エリア再訪時も現在の個体と能力から評価する。
+
+一時能力ゲートでは開通状態を記録しない。恒久能力の取得元・保存、移動技、永続ゲート、表示とヒントはそれぞれ別の接続で扱う。
+
 ## GateRegistry
 ```csharp
 public class GateRegistry

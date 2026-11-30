@@ -6783,7 +6783,7 @@
       "key": "open-native-3d-routes-with-owned-movement-abilities",
       "title": "装備・恒久の移動能力から3Dアクションと経路開通を判断する",
       "implementation_status": "planned",
-      "connection_status": "unconnected",
+      "connection_status": "partial",
       "verification": "unverified",
       "steps": [
         {
@@ -6808,7 +6808,69 @@
         }
       ],
       "tests": [],
-      "notes": "装備・恒久能力の合成とゲート条件のCoreは存在する。3D騎士の対応移動とシーン内の経路開閉につなぐ。能力取得の前後、装備解除時の一時能力、恒久獲得後の再開、開通した経路の再訪を確認する。複合フラグの一般的な起動経路やAI専用の跳躍リンクとは区別する。"
+      "notes": "装備・恒久能力の合成とゲート条件のCoreは存在する。3D騎士の対応移動とシーン内の経路開閉につなぐ。能力取得の前後、装備解除時の一時能力、恒久獲得後の再開、開通した経路の再訪を確認する。複合フラグの一般的な起動経路やAI専用の跳躍リンクとは区別する。 単一能力で通路コライダーを開閉する実行経路はgate-native-3d-passage-by-current-abilityを参照する。"
+    }
+  },
+  {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
+      "key": "gate-native-3d-passage-by-current-ability",
+      "title": "騎士の現在の移動能力で3D通路の遮蔽を開閉する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStore.cs",
+          "symbol": "EquipmentStore.Equip / Unequip",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs",
+          "symbol": "CharacterStatsSystem.GrantAbilityFlags",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs",
+          "symbol": "CharacterStatsSystem.Commit",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/SoAEquipmentWorld.cs",
+          "symbol": "SoAEquipmentWorld.CommitActor",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/AbilityGate3D.cs",
+          "symbol": "AbilityGate3D.OnEnable / FixedUpdate",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.TryGetRegisteredActor",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs",
+          "symbol": "CharacterFlags.AbilityFlags",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/World/Gate/GateConditionChecker.cs",
+          "symbol": "GateConditionChecker.Evaluate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/AbilityGate3D.cs",
+          "symbol": "AbilityGate3D.RefreshPassage",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/AbilityGate3DPlayTests.cs"
+      ],
+      "notes": "作者が騎士・単一能力・通路を塞ぐコライダーを指定する。同じ3D物理シーンにいる登録済みの騎士の現在能力から、有効化時と固定更新で遮蔽を切り替える。現在の個体への装備・解除・恒久能力付与とエリア再訪を扱う。移動技、獲得元、永続ゲートの保存、実シーン配置は親経路で追跡する。",
+      "verification_hashes": {}
     }
   },
   {
