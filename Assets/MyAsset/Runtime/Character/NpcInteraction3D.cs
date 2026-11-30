@@ -1,6 +1,7 @@
 using Game.Core;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
 {
@@ -12,9 +13,17 @@ namespace Game.Runtime
         [SerializeField] private string interactionPrompt = "話す";
         [SerializeField, Min(0.1f)] private float interactionRadius = 2f;
         [SerializeField] private UnityEvent onInteracted = new UnityEvent();
+        private WorldItemPickup3D _pickup;
 
         public InteractionType InteractionType => interactionType;
         public string InteractionPrompt => interactionPrompt;
+
+        internal void BindPickup(WorldItemPickup3D pickup, bool chest)
+        {
+            _pickup = pickup;
+            interactionType = chest ? InteractionType.Chest : InteractionType.ItemPickup;
+            interactionPrompt = chest ? "開ける" : "拾う";
+        }
 
         public bool CanInteract(int playerHash)
         {
@@ -30,14 +39,22 @@ namespace Game.Runtime
         {
             distanceSquared = 0f;
             if (!isActiveAndEnabled || player == null || !player.isActiveAndEnabled || !player.IsAlive
+                || (_pickup != null && !_pickup.HasItems)
                 || !(interactionRadius > 0f)
                 || !float.IsFinite(interactionRadius)
                 || (GameManager.Data.GetFlags(player.Actor.Hash).Feature & CharacterFeature.Player) == 0)
             {
                 return false;
             }
-            if (player.gameObject.scene != gameObject.scene && (interactionType != InteractionType.SavePoint
-                || !TryGetComponent(out ExpeditionFastTravelPoint3D point) || !point.IsAvailableTo(player))) { return false; }
+            if (player.gameObject.scene != gameObject.scene)
+            {
+                if (_pickup != null)
+                {
+                    if (gameObject.scene.GetPhysicsScene() != player.gameObject.scene.GetPhysicsScene()) { return false; }
+                }
+                else if (interactionType != InteractionType.SavePoint || !TryGetComponent(out ExpeditionFastTravelPoint3D point)
+                    || !point.IsAvailableTo(player)) { return false; }
+            }
 
             distanceSquared = (player.Motor.FeetPosition - transform.position).sqrMagnitude;
             return distanceSquared <= interactionRadius * interactionRadius;
@@ -51,6 +68,7 @@ namespace Game.Runtime
             {
                 return point.TryOpen(player);
             }
+            if (_pickup != null && !_pickup.TryCollect()) { return false; }
             onInteracted.Invoke();
             return true;
         }

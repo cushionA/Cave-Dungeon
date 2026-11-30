@@ -1,0 +1,92 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using Newtonsoft.Json.Linq;
+
+namespace Game.Core
+{
+    /// <summary>一度きりの配置ごとに、所持品へ移した個数を遠征スロットへ保存する。</summary>
+    public sealed class WorldItemCollection : ISaveableWithMissingEntry, ISaveableLoadPreflight
+    {
+        private readonly InventoryManager _inventory;
+        private Dictionary<string, int> _collected = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        public WorldItemCollection(InventoryManager inventory) =>
+            _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
+
+        public string SaveId => "WorldItemCollection";
+
+        public static bool CanPlace(in ItemEntry item) => item.itemId >= 0 && item.count > 0 && item.maxStack > 0
+            && item.category <= ItemCategory.Flavor;
+
+        public int GetRemaining(string placementId, in ItemEntry item)
+        {
+            if (string.IsNullOrWhiteSpace(placementId) || !CanPlace(item)) { return 0; }
+            return GetRemaining(ReceiptKey(placementId, item), item.count);
+        }
+
+        public int Collect(string placementId, in ItemEntry item)
+        {
+            if (string.IsNullOrWhiteSpace(placementId) || !CanPlace(item)) { return 0; }
+            string key = ReceiptKey(placementId, item);
+            int remaining = GetRemaining(key, item.count);
+            int added = CollectTransient(item, remaining);
+            if (added > 0) { _collected[key] = item.count - remaining + added; }
+            return added;
+        }
+
+        public int CollectTransient(in ItemEntry item, int remaining)
+        {
+            if (remaining <= 0 || !CanPlace(item)) { return 0; }
+            int maxStack = InventoryManager.CanStack(item.category) ? item.maxStack : 1;
+            return _inventory.Add(item.itemId, item.category, Math.Min(item.count, remaining), maxStack);
+        }
+
+        private int GetRemaining(string key, int count) =>
+            _collected.TryGetValue(key, out int collected) ? Math.Max(0, count - collected) : count;
+
+        private static string ReceiptKey(string placementId, in ItemEntry item) =>
+            placementId + "/" + ((int)item.category).ToString(CultureInfo.InvariantCulture) + "/"
+                + item.itemId.ToString(CultureInfo.InvariantCulture);
+
+        object ISaveable.Serialize() => new Dictionary<string, int>(_collected, StringComparer.Ordinal);
+
+        void ISaveable.Deserialize(object data) => _collected = Read(data);
+
+        void ISaveableLoadPreflight.ValidateLoad(object data) => Read(data);
+
+        void ISaveableWithMissingEntry.RestoreMissingEntry() => _collected.Clear();
+
+        private static Dictionary<string, int> Read(object data)
+        {
+            Dictionary<string, int> result = new Dictionary<string, int>(StringComparer.Ordinal);
+            if (data is Dictionary<string, int> values)
+            {
+                foreach (KeyValuePair<string, int> entry in values) { Add(entry.Key, entry.Value); }
+            }
+            else if (data is JObject json)
+            {
+                foreach (JProperty entry in json.Properties())
+                {
+                    if (entry.Value.Type != JTokenType.Integer || !int.TryParse(entry.Value.ToString(),
+                        NumberStyles.None, CultureInfo.InvariantCulture, out int amount))
+                    {
+                        throw new FormatException("取得済みアイテムの個数が不正です。");
+                    }
+                    Add(entry.Name, amount);
+                }
+            }
+            else { throw new FormatException("取得済みアイテムの保存形式が不正です。"); }
+            return result;
+
+            void Add(string key, int amount)
+            {
+                if (string.IsNullOrWhiteSpace(key) || amount <= 0)
+                {
+                    throw new FormatException("取得済みアイテムの記録が不正です。");
+                }
+                result.Add(key, amount);
+            }
+        }
+    }
+}

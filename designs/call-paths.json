@@ -4,14 +4,29 @@
     "path": {
       "key": "collect-authored-world-items-and-chests",
       "title": "配置アイテムと宝箱から装備・魔法・消耗品を取得する",
-      "implementation_status": "planned",
-      "connection_status": "partial",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
       "verification": "unverified",
       "steps": [
         {
-          "file": "Assets/MyAsset/Runtime/Character/ConsumablePickup3D.cs",
-          "symbol": "ConsumablePickup3D.Collect",
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
+          "symbol": "PlayerCharacterInput3D.BeginInteraction / ConsumeInteraction",
           "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D.TryInteract",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs",
+          "symbol": "WorldItemPickup3D.TryCollect",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs",
+          "symbol": "WorldItemCollection.Collect / Deserialize",
+          "kind": "write"
         },
         {
           "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
@@ -19,13 +34,21 @@
           "kind": "write"
         },
         {
-          "file": "Assets/MyAsset/Core/Save/FlagManager.cs",
-          "symbol": "FlagManager.SetLocalFlag",
-          "kind": "write"
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.Save / Load",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.Open",
+          "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "配置アイテムと宝箱に品目・個数・再取得の可否を設定し、既存の所持品と装備選択につなぐ。受け取った数量だけを所持品へ移し、使い切りの配置は残数を保存する。遠征モックで拾った武器・コア・魔法が装備候補に出ることと、宝箱の残数・取得済み状態が保存・再起動・区画再読込後も復元されることを確認する。",
+      "tests": [
+        "Assets/Tests/EditMode/WorldItemCollectionTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
+      ],
+      "notes": "床置きと宝箱を騎士の操作に登録し、所持品に入った個数だけを取得する。一度きりの配置は配置ID・カテゴリ・品目ID別の取得済み数量をスロットに保存する。再生成対象は区画中の残数を保持する。遠征モックの装備カタログを使い、拾った武器・コア・魔法の装備候補、宝箱を作り直した場合と旧スロットを再開した場合の取得量、敵ドロップ用の一時配置がロードで消える経路に回帰を追加した。",
       "verification_hashes": {}
     }
   },
