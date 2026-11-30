@@ -7015,33 +7015,55 @@
     "path": {
       "key": "apply-native-3d-jump-tuning-and-cost",
       "title": "キャラの跳躍設定・スタミナを3Dの跳躍受付へ接続する",
-      "implementation_status": "planned",
-      "connection_status": "partial",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
       "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
-          "symbol": "CharacterInfo.jumpStaminaCost",
+          "symbol": "CharacterInfo",
           "kind": "read"
         },
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
-          "symbol": "PlayerCharacterInput3D.FixedUpdate",
+          "symbol": "PlayerCharacterInput3D.QueueJump",
           "kind": "entry"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
-          "symbol": "GameActionRuntime",
-          "kind": "call"
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.FixedUpdate",
+          "kind": "update"
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
-          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "symbol": "CharacterMotor3D.SimulatePlayerStep",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.TryBeginJump3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
+          "symbol": "ActionExecutionSystem.TryStart",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.CalculateVerticalDistance",
           "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.EndJump3D",
+          "kind": "call"
         }
       ],
-      "tests": [],
-      "notes": "3D通常ジャンプは接地とモーター側の高さを使う。作者の跳躍高さ・猶予・スタミナコストの適用元を確定し、受付で資源を消費する。資源不足・空中の拒否やバッファ再実行で二重に消費せず、踏切と着地を範囲内で確認する。"
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerJumpInput3DPlayTests.cs"
+      ],
+      "notes": "3Dプレイヤーの通常ジャンプへ指定高さと入力・接地の猶予を接続。現在の個体に対し、共通のジャンプ行動が受理した踏切でスタミナを一度だけ消費し、着地でその行動を終了する。資源不足と空中入力の再試行、実際の足場からの離脱、指定高度と着地を確認するPlayModeテストを追加。Unity実行結果は未記録。"
     }
   },
   {

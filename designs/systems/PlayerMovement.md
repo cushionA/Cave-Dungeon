@@ -35,6 +35,8 @@ Section: 1 — MVP
 
 `PlayerCharacterInput3D` は既存の `Player/Move` と `Player/Jump` を固定更新でモーターへ渡す。`CharacterMotor3D` はUnityの `CharacterController` で移動し、ワールド座標の足元・速度・向きと、実際に接地したコライダー・接触点・法線を公開する。
 
+登録済みプレイヤーの通常ジャンプは `CharacterInfo.jumpHeight` と3Dモーターの重力で踏切速度を決める。着地前の入力保存時間は `jumpBufferTime`、歩いて足場を離れた直後の踏切猶予は `coyoteTime` が指定する。いずれも0で対応する猶予を無効化できる。踏切が可能になった固定更新で共通行動実行器が `jumpStaminaCost` を一度だけ消費し、着地で行動を終了する。空中やスタミナ不足で拒否した押下は入力保存時間内だけ再試行し、個体や入力マップの切替で破棄する。未登録のモーター試作と遭遇リンクの軌道は、引き続き既存のモーター設定を使う。
+
 接地中は Shift／パッドの左スティック押し込みを短く押して離すと回避する。移動入力があればカメラ基準の入力方向へ、入力がなければ騎士の正面へ進む。スタミナ消費・無敵時間・速度は共通の回避行動を使い、壁や地面との接触は3Dモーターが処理する。[3D回避入力](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs) [3Dモーター](../../Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs)
 
 3Dプレイヤーのスタミナは共通の固定更新で回復する。消費後は能力値の回復待ち時間を使い、枯渇時はキャラクター設定の枯渇ペナルティを使う。回避中は自然回復を止め、回復は現在の最大値まで行う。[3Dスタミナ回復](../../Assets/MyAsset/Runtime/Character/CharacterActor3D.cs)
