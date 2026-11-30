@@ -7231,7 +7231,7 @@
       "title": "通常ガード・ジャストガード・ガードポイントの3D有効角度を設定する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/Guard/GuardStats.cs",
@@ -7263,7 +7263,16 @@
         "Assets/Tests/EditMode/HitResolverTests.cs",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs"
       ],
-      "notes": "盾設定の水平全角を共有ガード値へ反映し、近接・弾・範囲で同じ3D方向判定を使う。正面・角度境界・角度外・背面、通常ガード、ジャストガード、ガードポイント、装備解除後の既定値を検証対象とする。反射盾の接触形状は独立した経路。"
+      "notes": "盾設定の水平全角を共有ガード値へ反映し、近接・弾・範囲で同じ3D方向判定を使う。正面・角度境界・角度外・背面、通常ガード、ジャストガード、ガードポイント、装備解除後の既定値を検証対象とする。反射盾の接触形状は独立した経路。 Unity 6000.6.8f1で対象ブランチのHitResolver EditMode 36件とDamageReceiver3D PlayMode 7件が成功。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "d4eac2009dd864687a87a1ca05a7df173ec53680d661ea4de4d67b9ec0910892",
+        "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "33f130125853e7b4be4cbe3ce781179e80db00fdd16923bdb861db141579f8d1",
+        "Assets/MyAsset/Core/Guard/GuardStats.cs": "8b7405f0634fb0cff634e17ced8d4319705f68636045ed57564bcb39ce7ca5c6",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "0e8280a2a75a99d48ab5f56c92be9afea650be6d9faddacbcab138dbd043631f",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "97b34444f82ceba0c306a0d05a9a34779c81f0ecf86a7e587c1ddea41fecec32",
+        "Assets/Tests/EditMode/HitResolverTests.cs": "4510e8b2595640d45194f7799eeb20f85f47baf2370e9dc7c9ba0c0b8616d998",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "9901e85a7ba077c9ba98fdc8b25964f417d9b7eaeb3f021d069aa93339da33a9"
+      }
     }
   },
   {
