@@ -8,7 +8,8 @@ namespace Game.Core
     /// </summary>
     public class CurrencyManager : ISaveable
     {
-        public const float k_DeathPenaltyRate = 0.2f;
+        private const int k_DeathPenaltyDivisor = 5;
+        public const float k_DeathPenaltyRate = 1f / k_DeathPenaltyDivisor;
 
         private int _balance;
 
@@ -62,7 +63,7 @@ namespace Game.Core
             return lost;
         }
 
-        internal static int CalculateDeathPenalty(int balance) => balance / 5;
+        internal static int CalculateDeathPenalty(int balance) => balance / k_DeathPenaltyDivisor;
 
         /// <summary>永続化用: 残高をシリアライズ。</summary>
         public int SerializeBalance()
