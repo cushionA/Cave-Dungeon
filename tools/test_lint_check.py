@@ -1,0 +1,184 @@
+import json
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+LEGACY_RULE = "CS-INPUT-001"
+
+
+class LintPullRequestTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name)
+        for path in ("tools/lint_check.py", ".claude/rules/lint-patterns.json"):
+            destination = self.root / path
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(REPO_ROOT / path, destination)
+        self.git("init", "--quiet", "--template=")
+        self.base = self.commit()
+
+    def git(self, *arguments):
+        return subprocess.check_output(
+            ["git", *arguments], cwd=self.root, encoding="utf-8"
+        ).strip()
+
+    def write(self, path, code):
+        destination = self.root / path
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_text(code, encoding="utf-8")
+
+    def commit(self):
+        self.git("add", ".")
+        self.git(
+            "-c", "user.name=Lint Test", "-c", "user.email=lint-test@example.invalid",
+            "-c", "core.hooksPath=.git/hooks", "-c", "commit.gpgsign=false",
+            "commit", "--quiet", "--allow-empty", "-m", "Lint test fixture",
+        )
+        return self.git("rev-parse", "HEAD")
+
+    def lint(self, *options):
+        return subprocess.run(
+            [sys.executable, "-B", "tools/lint_check.py", "--phase", "error", *options],
+            cwd=self.root, capture_output=True, encoding="utf-8",
+        )
+
+    def check_pr(self):
+        return self.lint("--rule", LEGACY_RULE, "--diff", f"{self.base}...HEAD")
+
+    def assert_status(self, result, exit_code):
+        self.assertEqual(exit_code, result.returncode, result.stderr or result.stdout)
+
+    def test_existing_rule_dictionary_loads(self):
+        result = self.lint("--diff", f"{self.base}...HEAD")
+        self.assert_status(result, 0)
+        self.assertEqual("ok", json.loads(result.stdout)["status"])
+
+    def test_invalid_git_revision_fails(self):
+        result = self.lint("--diff", "missing-test-ref...HEAD")
+        self.assert_status(result, 2)
+        self.assertIn("git diff", result.stderr)
+
+    def test_new_legacy_calls_fail_the_pr_check(self):
+        sources = {
+            "Assets/MyAsset/Runtime/LegacyKey.cs": (
+                "using UnityEngine;\n"
+                "class LegacyKey { bool Read() => Input.GetKey(KeyCode.Space); }\n"
+            ),
+            "Assets/MyAsset/Runtime/Input/Actions/LegacyAxis.cs": (
+                "class LegacyAxis { float Read() => UnityEngine.Input\n"
+                '    .GetAxis("Horizontal"); }\n'
+            ),
+            "Assets/Integration/LegacyButton.cs": (
+                'class LegacyButton { bool Read() => UnityEngine.Input.GetButtonDown("Use"); }\n'
+            ),
+            "Assets/MyAsset/Runtime/Input/LegacyBinding.cs": (
+                "using LegacyInput = global::UnityEngine.Input;\n"
+                "class LegacyBinding { bool Read() => LegacyInput.anyKey; }\n"
+            ),
+            "Assets/MyAsset/Runtime/Input/LegacyPointer.cs": (
+                "using UnityEngine;\n"
+                "class LegacyPointer { Vector3 Read() => Input.mousePosition; }\n"
+            ),
+        }
+        for path, code in sources.items():
+            self.write(path, code)
+        self.commit()
+
+        result = self.check_pr()
+
+        self.assert_status(result, 1)
+        findings = json.loads(result.stdout)["findings"]
+        self.assertCountEqual(
+            [(LEGACY_RULE, path) for path in sources],
+            [(finding["pattern_id"], finding["file"]) for finding in findings],
+        )
+
+    def test_new_input_comments_strings_and_excluded_files_pass(self):
+        self.write(
+            "Assets/MyAsset/Runtime/Input/CurrentInput.cs",
+            "using UnityEngine.InputSystem;\n"
+            "class CurrentInput {\n"
+            "    bool Read(InputAction action) => action.IsPressed();\n"
+            "    // Input.GetKey(KeyCode.Space);\n"
+            '    /* UnityEngine.Input.GetAxis("Horizontal"); */\n'
+            '    const string Example = "Input.GetKey(KeyCode.Space)";\n'
+            "}\n",
+        )
+        for path in (
+            "Assets/MyAsset/Editor/LegacyEditor.cs",
+            "Assets/MyAsset/Runtime/Debug/Editor/LegacyInspector.cs",
+            "Assets/ThirdParty/LegacyPlugin.cs",
+            "Assets/Tests/EditMode/LegacyTest.cs",
+        ):
+            self.write(path, 'class Legacy { float Read() => UnityEngine.Input.GetAxis("Horizontal"); }\n')
+        self.commit()
+
+        result = self.check_pr()
+
+        self.assert_status(result, 0)
+        self.assertEqual([], json.loads(result.stdout)["findings"])
+
+    def test_changed_member_on_continuation_line_fails(self):
+        path = "Assets/MyAsset/Runtime/入力 チェック.cs"
+        old = "using UnityEngine;\nclass Reader { bool Read() => Input\n    .GetKey(KeyCode.Space); }\n"
+        self.write(path, old)
+        self.base = self.commit()
+        self.write(path, old.replace(".GetKey(", ".GetKeyDown("))
+        self.commit()
+
+        result = self.check_pr()
+
+        self.assert_status(result, 1)
+        findings = json.loads(result.stdout)["findings"]
+        self.assertEqual([path], [finding["file"] for finding in findings])
+
+    def test_example_added_to_existing_block_comment_passes(self):
+        path = "Assets/MyAsset/Runtime/CommentedInput.cs"
+        old = "class Reader {\n    /* Old APIs:\n    */\n}\n"
+        self.write(path, old)
+        self.base = self.commit()
+        self.write(path, old.replace("    */", "    Input.GetKey(KeyCode.Space);\n    */"))
+        self.commit()
+
+        self.assert_status(self.check_pr(), 0)
+
+    def test_uncommenting_legacy_input_fails_even_without_added_lines(self):
+        path = "Assets/MyAsset/Runtime/CommentedInput.cs"
+        old = (
+            "using UnityEngine;\n"
+            "class Reader {\n"
+            "    /*\n"
+            "    bool Read() => Input.GetKey(KeyCode.Space);\n"
+            "    */\n"
+            "}\n"
+        )
+        self.write(path, old)
+        self.base = self.commit()
+        self.write(path, old.replace("    /*\n", "").replace("    */\n", ""))
+        self.commit()
+
+        self.assert_status(self.check_pr(), 1)
+
+    def test_existing_legacy_calls_and_other_rules_do_not_fail_the_pr_check(self):
+        path = "Assets/MyAsset/Runtime/ExistingInput.cs"
+        existing = (
+            "using UnityEngine;\n"
+            "class ExistingInput {\n"
+            "    bool Existing() => Input.GetKey(KeyCode.Space);\n"
+            "}\n"
+        )
+        self.write(path, existing)
+        self.base = self.commit()
+        self.write(path, existing.removesuffix("}\n") + "    int Added() { var value = 1; return value; }\n}\n")
+        self.commit()
+
+        result = self.check_pr()
+
+        self.assert_status(result, 0)
+        self.assertEqual([], json.loads(result.stdout)["findings"])

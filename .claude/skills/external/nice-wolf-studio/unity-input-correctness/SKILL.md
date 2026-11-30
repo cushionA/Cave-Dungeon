@@ -375,8 +375,4 @@ GOTCHA: `PlayerInput` auto-switches control schemes when it detects input from a
 
 ## Additional Resources
 
-- [Input System Manual](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/index.html)
-- [InputAction API](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/api/UnityEngine.InputSystem.InputAction.html)
-- [PlayerInput API](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/api/UnityEngine.InputSystem.PlayerInput.html)
-- [PlayerInputManager](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/api/UnityEngine.InputSystem.PlayerInputManager.html)
-- [Interactive Rebinding](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/ActionBindings.html#interactive-rebinding)
+Check the resolved version of `com.unity.inputsystem` in [packages-lock.json](../../../../../Packages/packages-lock.json). From the project root, read the installed package manual with `unity docs --package com.unity.inputsystem --content`. Use `unity docs --package com.unity.inputsystem --url` for the corresponding online manual and API reference.
