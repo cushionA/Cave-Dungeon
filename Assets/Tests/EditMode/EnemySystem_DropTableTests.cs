@@ -5,6 +5,22 @@ namespace Game.Tests.EditMode
 {
     public class EnemySystem_DropTableTests
     {
+        private sealed class BoundaryRandom : System.Random
+        {
+            private readonly bool _upper;
+
+            internal int Draws { get; private set; }
+
+            internal BoundaryRandom(bool upper) => _upper = upper;
+
+            public override int Next(int minValue, int maxValue)
+            {
+                Assert.Less(minValue, maxValue);
+                Draws++;
+                return _upper ? maxValue - 1 : minValue;
+            }
+        }
+
         [Test]
         public void DropTable_Evaluate_ReturnsExp()
         {
@@ -21,6 +37,37 @@ namespace Game.Tests.EditMode
             DropTableData table = new DropTableData { currencyMax = int.MaxValue };
             DropTableEvaluator.DropResult result = DropTableEvaluator.Evaluate(table, new float[] { 1f });
             Assert.AreEqual(int.MaxValue, result.currency);
+        }
+
+        [TestCase(0.99f, 19)]
+        [TestCase(1f, 20)]
+        public void DropTable_LegacyCurrency_NearUpperBoundUsesExistingScale(float roll, int expected)
+        {
+            Assert.AreEqual(expected, DropTableEvaluator.EvaluateCurrency(10, 20, roll));
+        }
+
+        [TestCase(10, 20, false, 10)]
+        [TestCase(10, 20, true, 20)]
+        [TestCase(-10, 20, false, 0)]
+        [TestCase(0, int.MaxValue, false, 0)]
+        [TestCase(0, int.MaxValue, true, int.MaxValue)]
+        [TestCase(int.MaxValue - 1, int.MaxValue, false, int.MaxValue - 1)]
+        [TestCase(int.MaxValue - 1, int.MaxValue, true, int.MaxValue)]
+        public void NativeCurrency_EndpointDraw_ReturnsInclusiveAuthoredBounds(int minimum, int maximum, bool upper, int expected)
+        {
+            BoundaryRandom random = new BoundaryRandom(upper);
+            Assert.AreEqual(expected, DropTableEvaluator.RollCurrencyInclusive(minimum, maximum, random));
+            Assert.AreEqual(1, random.Draws);
+        }
+
+        [TestCase(10, 10, 10)]
+        [TestCase(20, 10, 20)]
+        [TestCase(-10, -1, 0)]
+        public void NativeCurrency_NoPositiveRange_ReturnsClampedMinimumWithoutDrawing(int minimum, int maximum, int expected)
+        {
+            BoundaryRandom random = new BoundaryRandom(upper: true);
+            Assert.AreEqual(expected, DropTableEvaluator.RollCurrencyInclusive(minimum, maximum, random));
+            Assert.AreEqual(0, random.Draws);
         }
 
         [Test]

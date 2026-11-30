@@ -30,12 +30,6 @@ namespace Game.Runtime
             return true;
         }
 
-        internal int RollCurrency()
-        {
-            int minimum = Math.Max(0, currencyMin);
-            return currencyMax > minimum
-                ? DropTableEvaluator.EvaluateCurrency(minimum, currencyMax, (float)s_LootRandom.NextDouble())
-                : minimum;
-        }
+        internal int RollCurrency() => DropTableEvaluator.RollCurrencyInclusive(currencyMin, currencyMax, s_LootRandom);
     }
 }

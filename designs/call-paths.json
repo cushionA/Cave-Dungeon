@@ -36,7 +36,47 @@
       "title": "3Dの敵撃破からアイテム・通貨の報酬を獲得する",
       "implementation_status": "planned",
       "connection_status": "partial",
-      "verification": "runtime_tested",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs",
+          "symbol": "PlayerProgression3D.OnDeathResolved",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Enemy/DropTable.cs",
+          "symbol": "DropTableEvaluator.Evaluate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Enemy/LootRewardDistributor.cs",
+          "symbol": "LootRewardDistributor.Distribute",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.Add",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Economy/CurrencyManager.cs",
+          "symbol": "CurrencyManager.Add",
+          "kind": "write"
+        }
+      ],
+      "tests": [],
+      "notes": "敵ごとのテーブルでアイテムを抽選し、出現した品を ExpeditionItems_WorldAcquisition3D の経路で拾う。抽選に外れた場合を含め、撃破で獲得したアイテム・通貨と経験値が重複せず、所持品と残高が同じスロットから復元されることを確認する。通貨の実行経路は grant-currency-on-native-3d-enemy-defeat に記録する。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "ExpeditionRewards_EnemyDrops3D",
+    "path": {
+      "key": "grant-currency-on-native-3d-enemy-defeat",
+      "title": "3Dの敵撃破で通貨を抽選し遠征の共有残高に記録する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs",
@@ -50,7 +90,7 @@
         },
         {
           "file": "Assets/MyAsset/Core/AI/Enemy/DropTable.cs",
-          "symbol": "DropTableEvaluator.EvaluateCurrency",
+          "symbol": "DropTableEvaluator.RollCurrencyInclusive",
           "kind": "call"
         },
         {
@@ -69,17 +109,8 @@
         "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs"
       ],
-      "notes": "3Dの撃破通知から、敵の設定による通貨を同一個体の登録世代ごとに一度だけ共有残高へ加える。経験値と残高を同じスロットに保存し、通貨項目がない旧スロットは初期残高へ戻す。アイテムの抽選・出現・取得は ExpeditionItems_WorldAcquisition3D の経路との接続が残る。 Unity 6000.6.8f1で通貨・敵報酬のEditMode 12件、3D撃破のPlayMode 2件が成功。通貨部分のみの検証。",
-      "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Enemy/DropTable.cs": "17d50df4c20bee6012ae0e2bec05434fb2273a379c563b0dbb71eb50f9eba5ae",
-        "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "301c1cf074c21ac6461869260c5e277a5e8918d5849001390c2f95598e6fb8cc",
-        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "756d10d438d28326b6b6d5b85968cb97cb76379e2b27d7e77e5cc384c8da4e9c",
-        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "b2daf850d67316ac974e8499bdc2d108f64988abb928a5e934822b37f4fac6b2",
-        "Assets/MyAsset/Runtime/World/DefeatExperience3D.cs": "1d9a2b43cff8addd6ceaa5ad482a4b921490350a45fcbe5f2d89b5b3ac69d6fd",
-        "Assets/Tests/EditMode/CurrencySystemCoreTests.cs": "a1644ea5c0f85e7ba8ae3fa64d156f54316895dd0ae53d227b9e70a36f0e5792",
-        "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs": "3c90c6c2923211466b1b3e104a0155aae2100af613759889ab0bcc17a7eff60c",
-        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "c740510818c22dd894e341a7b127c7ab1be974908dd7ecb4a8f94b671ab3ca20"
-      }
+      "notes": "3Dの撃破通知から、敵の設定範囲の上下限を含む整数通貨を同一個体の登録世代ごとに一度だけ共有残高へ加える。固定額および逆順の範囲は非負の下限を使う。経験値と残高を同じスロットに保存し、通貨項目がない旧スロットは初期残高へ戻す。",
+      "verification_hashes": {}
     }
   },
   {

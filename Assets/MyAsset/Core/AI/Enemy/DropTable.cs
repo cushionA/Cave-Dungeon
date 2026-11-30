@@ -85,5 +85,16 @@ namespace Game.Core
             long range = (long)maximum - minimum;
             return (int)(minimum + Math.Min(range, (long)(range * roll)));
         }
+
+        public static int RollCurrencyInclusive(int minimum, int maximum, Random random)
+        {
+            minimum = Math.Max(0, minimum);
+            if (maximum <= minimum) { return minimum; }
+
+            // int.MaxValue を含む範囲は、一つ下にずらして Random.Next の排他的上限に収める。
+            return maximum == int.MaxValue
+                ? random.Next(minimum - 1, maximum) + 1
+                : random.Next(minimum, maximum + 1);
+        }
     }
 }
