@@ -44,23 +44,32 @@
           "kind": "event"
         },
         {
-          "file": "Assets/MyAsset/Core/AI/Enemy/DropTable.cs",
-          "symbol": "DropTableEvaluator.Evaluate",
+          "file": "Assets/MyAsset/Runtime/World/DefeatExperience3D.cs",
+          "symbol": "DefeatExperience3D.TryClaim / RollCurrency",
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Core/AI/Enemy/LootRewardDistributor.cs",
-          "symbol": "LootRewardDistributor.Distribute",
-          "kind": "output"
+          "file": "Assets/MyAsset/Core/AI/Enemy/DropTable.cs",
+          "symbol": "DropTableEvaluator.EvaluateCurrency",
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Core/Economy/CurrencyManager.cs",
           "symbol": "CurrencyManager.Add",
           "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameManagerCore.cs",
+          "symbol": "GameManagerCore.Currency / Saves.Register",
+          "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "既存の撃破通知から、敵ごとに設定されたテーブルに従ってアイテムを出現させ、ショップと共通の通貨残高へ加算する。出現した品は ExpeditionItems_WorldAcquisition3D の経路で拾う。実際の撃破での通貨・アイテム獲得と抽選に外れた場合を確認する。同じ個体の報酬と既存の経験値加算が重複せず、獲得した所持品と通貨が同じスロットで復元されることを確認する。",
+      "tests": [
+        "Assets/Tests/EditMode/CurrencySystemCoreTests.cs",
+        "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs"
+      ],
+      "notes": "3Dの撃破通知から、敵の設定による通貨を同一個体の登録世代ごとに一度だけ共有残高へ加える。経験値と残高を同じスロットに保存し、通貨項目がない旧スロットは初期残高へ戻す。アイテムの抽選・出現・取得は ExpeditionItems_WorldAcquisition3D の経路との接続が残る。",
       "verification_hashes": {}
     }
   },

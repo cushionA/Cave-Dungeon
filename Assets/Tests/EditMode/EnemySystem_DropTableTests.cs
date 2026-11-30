@@ -16,6 +16,14 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void DropTable_MaximumCurrencyRollAtIntLimit_StaysInRange()
+        {
+            DropTableData table = new DropTableData { currencyMax = int.MaxValue };
+            DropTableEvaluator.DropResult result = DropTableEvaluator.Evaluate(table, new float[] { 1f });
+            Assert.AreEqual(int.MaxValue, result.currency);
+        }
+
+        [Test]
         public void DropTable_GuaranteedDrop_AlwaysDrops()
         {
             DropTableData table = new DropTableData

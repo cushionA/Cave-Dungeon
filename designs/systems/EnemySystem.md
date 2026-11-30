@@ -53,6 +53,9 @@ AIMode "通常":
 ```
 
 ## 撃破時の処理
+
+3Dの敵では `DefeatExperience3D` に経験値と通貨の下限・上限を設定する。同額を指定すると固定報酬になる。騎士・同行者・遠征召喚による敵の撃破を登録世代ごとに一度だけ処理し、通貨は騎士の死亡状況や経験値上限によらず共有残高に加える。旧シーンの経験値設定はそのまま使える。[敵の報酬設定](../../Assets/MyAsset/Runtime/World/DefeatExperience3D.cs)・[3Dの撃破処理](../../Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs)
+
 ```
 敵HP <= 0 → GameManager.Events.OnCharacterDeath
     ↓
