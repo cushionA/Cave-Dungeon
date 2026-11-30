@@ -27,6 +27,8 @@ namespace Game.Runtime
         private readonly ChallengeRunner _runner = new ChallengeRunner();
         private ActorRef _participant;
         private CharacterActor3D _participantKnight;
+        private SaveManager _participantSaves;
+        private ulong _participantLoadRevision;
         private bool _waitingForStreamedArrival;
 
         public EncounterTraits Traits => traits;
@@ -89,7 +91,9 @@ namespace Game.Runtime
 
         private bool TryStartEncounter(CharacterActor3D candidate)
         {
-            if (IsRunning || !isActiveAndEnabled || challenge == null || !TryReadKnight(candidate, out ActorRef actor))
+            SaveManager saves = GameManager.Saves;
+            if (IsRunning || !isActiveAndEnabled || challenge == null || saves == null || saves.IsApplyingLoad
+                || !TryReadKnight(candidate, out ActorRef actor))
             {
                 return false;
             }
@@ -97,6 +101,8 @@ namespace Game.Runtime
             _waitingForStreamedArrival = false;
             _participantKnight = candidate;
             _participant = actor;
+            _participantSaves = saves;
+            _participantLoadRevision = saves.LoadRevision;
             _runner.SetPlayerHash(actor.Hash);
             _runner.Start(challenge);
             OnEncounterStarted();
@@ -123,7 +129,9 @@ namespace Game.Runtime
             return streaming != null ? streaming.FindPersistentKnight(gameObject.scene) : null;
         }
 
-        private bool HasCurrentParticipant() => TryReadKnight(_participantKnight, out ActorRef actor) && actor == _participant;
+        private bool HasCurrentParticipant() => _participantSaves != null && ReferenceEquals(_participantSaves, GameManager.Saves)
+            && _participantSaves.LoadRevision == _participantLoadRevision
+            && TryReadKnight(_participantKnight, out ActorRef actor) && actor == _participant;
 
         private bool TryReadKnight(CharacterActor3D candidate, out ActorRef actor)
         {
@@ -152,6 +160,7 @@ namespace Game.Runtime
             ChallengeState state = _runner.State;
             _participant = default;
             _participantKnight = null;
+            _participantSaves = null;
             OnEncounterEnded(state);
             Ended?.Invoke(state);
             if (state == ChallengeState.Completed) { onCompleted.Invoke(); }

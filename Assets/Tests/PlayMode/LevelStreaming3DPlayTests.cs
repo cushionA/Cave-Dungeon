@@ -168,6 +168,45 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator StreamedNpc_SlotRestoreCancelsBothHeldAndQueuedInput()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            _origin = SceneManager.CreateScene(nameof(StreamedNpc_SlotRestoreCancelsBothHeldAndQueuedInput));
+            LevelStreamingController streaming = CreateStreaming();
+            List<string> loaded = new List<string>();
+            streaming.Orchestrator.OnAreaLoadCompleted += loaded.Add;
+            Assert.IsTrue(streaming.RequestAreaLoad(k_AreaA));
+            yield return WaitForSceneChange(loaded, k_AreaA);
+            Scene area = SceneManager.GetSceneByPath(k_AreaA);
+            CharacterActor3D knight = CreateActor("Persistent knight", CharacterFeature.Player, new Vector3(0f, 0.04f, 4f));
+            ActorRef owner = knight.Actor;
+            Keyboard keyboard = SetUpInteractionInput(knight);
+            List<NpcInteraction3D> used = new List<NpcInteraction3D>();
+            NpcInteraction3D npc = CreateNpc(area, used, new Vector3(1f, 0f, 4f));
+            SaveManager saves = GameManager.Saves;
+            Assert.IsNotNull(saves.Save(0));
+            Assert.IsNotNull(saves.Save(1));
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
+            InputSystem.Update();
+            Assert.IsTrue(saves.Load(0));
+            FinishInteraction(keyboard);
+            yield return new WaitForFixedUpdate();
+            Assert.IsEmpty(used, "A press held across a load must not create a pending interaction in the restored slot.");
+
+            QueueInteraction(keyboard);
+            Assert.IsTrue(saves.Load(1));
+            yield return new WaitForFixedUpdate();
+            Assert.IsEmpty(used, "A completed hold from before the load must not execute after the load.");
+
+            QueueInteraction(keyboard);
+            yield return new WaitForFixedUpdate();
+            CollectionAssert.AreEqual(new[] { npc }, used);
+            Assert.AreEqual(owner, knight.Actor);
+        }
+
+        [UnityTest]
         public IEnumerator StreamedEncounter_WithNoCrossSceneReferenceUsesThePersistentKnightGeneration()
         {
             TestSceneHelper.Cleanup();
@@ -202,11 +241,20 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
             CollectionAssert.AreEqual(new[] { ChallengeState.Failed }, ended);
 
+            SaveManager saves = GameManager.Saves;
+            Assert.IsNotNull(saves.Save(0));
+            Assert.IsTrue(encounter.TryStartEncounter());
+            ActorRef current = knight.Actor;
+            Assert.IsTrue(saves.Load(0));
+            Assert.AreEqual(current, knight.Actor);
+            yield return new WaitForFixedUpdate();
+            CollectionAssert.AreEqual(new[] { ChallengeState.Failed, ChallengeState.Failed }, ended);
+
             Assert.IsTrue(encounter.TryStartEncounter());
             yield return DriveTo(knight, 4.4f);
             encounter.CompleteEncounter();
             encounter.CompleteEncounter();
-            CollectionAssert.AreEqual(new[] { ChallengeState.Failed, ChallengeState.Completed }, ended);
+            CollectionAssert.AreEqual(new[] { ChallengeState.Failed, ChallengeState.Failed, ChallengeState.Completed }, ended);
             Assert.That(knight.gameObject.scene, Is.EqualTo(_origin));
         }
 
@@ -300,6 +348,11 @@ namespace Game.Tests.PlayMode
         {
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
             InputSystem.Update();
+            FinishInteraction(keyboard);
+        }
+
+        private void FinishInteraction(Keyboard keyboard)
+        {
             _devices.currentTime += InputSystem.settings.defaultHoldTime + 0.05;
             InputSystem.Update();
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
