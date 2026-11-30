@@ -269,6 +269,22 @@ namespace Game.Tests.PlayMode
             => TraverseDescent(maxDescent: 0.75f, blockLanding: true, expectCrossing: false);
 
         [UnityTest]
+        public IEnumerator EncounterTraversal_WithAuthorizedAscent_LandsOnUpperBankAndHits()
+            => TraverseAscent(maxAscent: 0.75f, expectCrossing: true);
+
+        [UnityTest]
+        public IEnumerator EncounterTraversal_WhenRiseExceedsAuthoredAscent_StaysOnLowerBank()
+            => TraverseAscent(maxAscent: 0.3f, expectCrossing: false);
+
+        [UnityTest]
+        public IEnumerator EncounterTraversal_WhenRiseExceedsMotorJumpHeight_StaysOnLowerBank()
+            => TraverseAscent(maxAscent: 0.75f, expectCrossing: false, jumpHeight: 0.5f);
+
+        [UnityTest]
+        public IEnumerator EncounterTraversal_WhenUpperRimIntersectsTheArc_StaysOnLowerBank()
+            => TraverseAscent(maxAscent: 0.75f, expectCrossing: false, rimIntersectsArc: true);
+
+        [UnityTest]
         public IEnumerator EncounterTraversal_WhenSessionEndsInFlight_LandsWithoutAttack()
             => TraverseGap(canJump: true, blockLanding: false, transition: FlightTransition.CompleteSession);
 
@@ -344,6 +360,62 @@ namespace Game.Tests.PlayMode
                 Assert.AreSame(upperBank, fighter.Motor.Ground.Surface);
                 Assert.AreEqual(fullHp, GameManager.Data.GetVitals(knightHash).currentHp);
             }
+        }
+
+        private IEnumerator TraverseAscent(float maxAscent, bool expectCrossing, float jumpHeight = 1.15f,
+            bool rimIntersectsArc = false)
+        {
+            const float upperHeight = 0.625f;
+            const float lowerEdge = -0.75f;
+            const float upperEnd = 4.75f;
+            float upperEdge = rimIntersectsArc ? -0.65f : 0.75f;
+            BoxCollider lowerBank = Surface("Lower bank", new Vector3(-2.75f, -0.25f, 0f),
+                new Vector3(4f, 0.5f, 8f), Quaternion.identity);
+            BoxCollider upperBank = Surface("Upper bank", new Vector3((upperEdge + upperEnd) * 0.5f, upperHeight - 0.25f, 0f),
+                new Vector3(upperEnd - upperEdge, 0.5f, 8f), Quaternion.identity);
+            Transform takeoff = At("Lower takeoff", new Vector3(-1.25f, 0f, 0f));
+            Transform landing = At("Upper landing", new Vector3(1.25f, upperHeight, 0f));
+            CharacterActor3D knight = Actor("Knight", new Vector3(3.45f, upperHeight + 0.04f, 0f),
+                CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D fighter = Actor("Fighter", new Vector3(-3.45f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            knight.gameObject.layer = LayerMask.NameToLayer("Player");
+            fighter.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            Set(fighter.Motor, "moveSpeed", 6f);
+            Set(fighter.Motor, "jumpHeight", jumpHeight);
+            LayerMask ground = LayerMask.GetMask("Ground");
+            EncounterCombat3D encounter = new GameObject("Ascending link encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            Set(encounter, "obstructionLayers", (LayerMask)0);
+            Set(encounter, "approachGroundLayers", ground);
+            Set(encounter, "approachWaypoints", new[] { takeoff, landing });
+            Set(encounter, "approachJumpLinks", new[] { new EncounterJumpLink3D(takeoff, landing, upperBank, maxAscent: maxAscent) });
+            EncounterCombatant3D member = fighter.gameObject.AddComponent<EncounterCombatant3D>();
+            Set(member, "attack", CreateMeleeAttack());
+            Set(member, "attackRange", 1.6f);
+            Set(member, "canUseJumpLinks", true);
+            Assert.IsTrue(encounter.Register(member));
+            Physics.SyncTransforms();
+            PhysicsScene world = _room.GetPhysicsScene();
+            world.Simulate(Time.fixedDeltaTime);
+            Vector3 gap = new Vector3((lowerEdge + upperEdge) * 0.5f, 2f, 0f);
+            Assert.IsFalse(world.Raycast(gap, Vector3.down, out _, 3f, ground, QueryTriggerInteraction.Ignore));
+
+            int knightHash = knight.Actor.Hash;
+            int fullHp = GameManager.Data.GetVitals(knightHash).currentHp;
+            bool jumped = false;
+            bool reachedUpperBank = false;
+            for (int step = 0; step < 125 && GameManager.Data.GetVitals(knightHash).currentHp == fullHp; step++)
+            {
+                yield return new WaitForFixedUpdate();
+                jumped |= !fighter.Motor.IsGrounded && fighter.Motor.FeetPosition.y > 0.2f;
+                reachedUpperBank |= fighter.Motor.Ground.Surface == upperBank;
+                if (!reachedUpperBank) { Assert.AreEqual(fullHp, GameManager.Data.GetVitals(knightHash).currentHp); }
+            }
+
+            Assert.AreEqual(expectCrossing, jumped, $"Fighter feet {fighter.Motor.FeetPosition}.");
+            Assert.AreEqual(expectCrossing, reachedUpperBank, $"Fighter feet {fighter.Motor.FeetPosition}.");
+            Assert.AreSame(expectCrossing ? upperBank : lowerBank, fighter.Motor.Ground.Surface);
+            Assert.AreEqual(expectCrossing, GameManager.Data.GetVitals(knightHash).currentHp < fullHp);
         }
 
         private IEnumerator TraverseGap(bool canJump, bool blockLanding, FlightTransition transition = FlightTransition.None)

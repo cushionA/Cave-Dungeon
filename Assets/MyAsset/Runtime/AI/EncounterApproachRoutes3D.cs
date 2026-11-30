@@ -518,9 +518,14 @@ namespace Game.Runtime
                 return false;
             }
 
-            float drop = takeoff.y - landing.point.y;
-            if (drop < -k_FloorTolerance || (drop > k_FloorTolerance
-                && (!float.IsFinite(link.MaxDescent) || drop > link.MaxDescent))) { return false; }
+            float rise = landing.point.y - takeoff.y;
+            float heightDifference = Mathf.Abs(rise);
+            float heightLimit = rise > 0f ? link.MaxAscent : link.MaxDescent;
+            if (heightDifference > k_FloorTolerance
+                && (!float.IsFinite(heightLimit) || heightDifference > heightLimit)) { return false; }
+
+            // 上段の縁は、着地床のレイヤーが遮蔽の設定に含まれていない場合も検査する。
+            if (rise > k_FloorTolerance) { blockers.value |= 1 << landing.collider.gameObject.layer; }
 
             CharacterMotor3D motor = actor.Motor;
             float speed = motor.MoveSpeed;
