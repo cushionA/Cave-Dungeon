@@ -6847,7 +6847,7 @@
       "title": "3D追尾弾の索敵設定を対象の取得・失効後の挙動へつなぐ",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs",
@@ -6879,7 +6879,16 @@
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileHoming.cs"
       ],
-      "notes": "正のhomingSearchRadius3Dを設定した3D追尾弾は、明示ロックがない飛翔tickで自動取得し、射線・範囲・陣営・世代等で失効したときに再探索する。0は従来どおり。検索結果は明示ロックの警告を発生させず、任意の解除や反射時には自動索敵も止める。"
+      "notes": "正のhomingSearchRadius3Dを設定した3D追尾弾は、明示ロックがない飛翔tickで自動取得し、射線・範囲・陣営・世代等で失効したときに再探索する。0は従来どおり。検索結果は明示ロックの警告を発生させず、任意の解除や反射時には自動索敵も止める。 Unity 6000.6.8f1で追尾5件のPlayModeと不正な索敵半径3件のEditModeが成功。物理世界・射線・世代・設定なしの互換を確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Combat/Projectile/BulletProfile.cs": "cb1f6000dddef13be23db476d4499b0191c560cff88fae98da0c6d579d8a57d2",
+        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "76d0a70b3c79ed2fe3dedec0d6d6b75ad020ef483aba3e133190ff1e60d7fbe6",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "73a4c0e81817adc75ac0edbea7fa8c41b544cf2354bee8d8e1b845f353081206",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Homing.cs": "d8948f4f4f23355d965e9b85a7ec26804d17358a157336564ec005b533190318",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "6b98608e838e580b35f97b6390c36770f5dbaf263b980c7c07f547371babb96b",
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "979fef6f58317a165583ca6a6206d4edd557f4b6ad61413c2ebd2ed1e1e85f82",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileHoming.cs": "54fc9baed1518ddd4d0b7cb62aa21127c4b9da89b54c0f83f4265e56eee242fb"
+      }
     }
   },
   {
