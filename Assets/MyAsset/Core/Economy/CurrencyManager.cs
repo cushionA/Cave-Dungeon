@@ -59,10 +59,12 @@ namespace Game.Core
         /// <summary>デスペナルティ。残高の20%を失う（切り捨て）。失った額を返す。</summary>
         public int ApplyDeathPenalty()
         {
-            int lost = (int)(_balance * k_DeathPenaltyRate);
+            int lost = CalculateDeathPenalty(_balance);
             _balance -= lost;
             return lost;
         }
+
+        internal static int CalculateDeathPenalty(int balance) => balance / 5;
 
         /// <summary>永続化用: 残高をシリアライズ。</summary>
         public int SerializeBalance()
