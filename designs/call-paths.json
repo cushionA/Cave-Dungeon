@@ -7146,7 +7146,7 @@
     "path": {
       "key": "execute-reactive-native-3d-guard",
       "title": "シスター・戦闘NPC・敵・召喚が観測できた脅威に反応してガードする",
-      "implementation_status": "planned",
+      "implementation_status": "implemented",
       "connection_status": "partial",
       "verification": "unverified",
       "steps": [
@@ -7157,12 +7157,17 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
-          "symbol": "EncounterCombat3D.CaptureFrame",
+          "symbol": "EncounterCombat3D.Drive",
           "kind": "read"
         },
         {
-          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
-          "symbol": "ExpeditionSummonDeployment3D.FixedUpdate",
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs",
+          "symbol": "EncounterCombatant3D.HoldProjectileGuard",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.ReactiveGuard.cs",
+          "symbol": "ProjectileManager3D.HasIncomingGuardableShot",
           "kind": "read"
         },
         {
@@ -7181,8 +7186,8 @@
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "シスターの近傍敵弾数からのガードは既存。project-action-and-threat-factsとevaluate-shared-actor-policyを使い、戦闘NPC・敵・召喚にも個体のルールに応じて共通ガードを選べるようにする。探索と集団戦で、見えた攻撃の予備動作または自身や護衛対象に届く敵弾に反応し、受理・向き・スタミナ・状態・終了を共通実行で扱う。同じ条件の味方弾・通過済みの弾・別の物理世界・無効な対象では反応せず、防御方向の有効な実ヒットでガード結果が成立することを確認する。ジャストガードは実際の受付時刻と被弾で決まる。"
+      "tests": ["Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"],
+      "notes": "遭遇に登録した個体は作者設定がある場合に限り、同じ物理世界で自身への可視の敵対直進弾を、現行の前方・後方・全周の構えと寿命を含む初回接触予測で判定する。共通実行の受付、実被弾のガード結果、終了を検証対象とする。予備動作・追尾弾・加速弾・範囲攻撃・護衛対象への脅威、探索中の個体、シスターの脅威予測と他の個体の共通ルール、任意角度の利用は残件。"
     }
   },
   {
