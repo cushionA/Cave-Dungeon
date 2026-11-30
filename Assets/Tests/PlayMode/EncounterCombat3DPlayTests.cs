@@ -91,6 +91,114 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator OrderReceipt3D_FailedRecipientRemainsTerminalUntilItsGenerationChanges()
+        {
+            Surface("Rally floor", Vector3.down * 0.5f, new Vector3(24f, 1f, 24f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D ally = Actor("Ally", Vector3.back * 5f, CharacterBelong.Ally, CharacterFeature.Summon);
+            CharacterActor3D reserve = Actor("Reserve", Vector3.forward * 7f, CharacterBelong.Ally, CharacterFeature.Summon);
+            EncounterCombat3D encounter = new GameObject("Encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            EncounterCombatant3D member = Member(ally, 0);
+            Assert.IsTrue(encounter.Register(member));
+            Assert.IsTrue(encounter.Register(Member(reserve, 1)));
+            ActorRef original = ally.Actor;
+
+            List<FieldOrderReceipt> receipts = new();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.Rally));
+            yield return new WaitForFixedUpdate();
+            FieldOrderReceipt accepted = receipts.Find(receipt => receipt.Recipient == original);
+            Assert.That(accepted.OrderId, Is.Positive);
+            Assert.AreEqual(FieldOrderReceiptStatus.Accepted, accepted.Status);
+
+            member.enabled = false;
+            yield return new WaitForFixedUpdate();
+            member.enabled = true;
+            Assert.AreEqual(original, ally.Actor);
+            yield return new WaitForFixedUpdate();
+
+            List<FieldOrderReceipt> originalReceipts = receipts.FindAll(receipt => receipt.Recipient == original);
+            Assert.That(originalReceipts, Has.Count.EqualTo(2));
+            Assert.AreEqual(accepted.OrderId, originalReceipts[1].OrderId);
+            Assert.AreEqual(FieldOrderReceiptStatus.Failed, originalReceipts[1].Status);
+            Assert.AreEqual(1, encounter.AssignedOrderCount);
+
+            ally.gameObject.SetActive(false);
+            ally.gameObject.SetActive(true);
+            ActorRef current = ally.Actor;
+            Assert.That(current.IsValid, Is.True);
+            Assert.AreNotEqual(original, current);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(receipts.Exists(receipt => receipt.OrderId == accepted.OrderId && receipt.Recipient == current
+                && receipt.Status == FieldOrderReceiptStatus.Accepted));
+
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.ReleaseOrder));
+            yield return new WaitForFixedUpdate();
+            Assert.That(receipts.FindAll(receipt => receipt.Recipient == original), Has.Count.EqualTo(2));
+            Assert.IsTrue(receipts.Exists(receipt => receipt.OrderId == accepted.OrderId && receipt.Recipient == current
+                && receipt.Status == FieldOrderReceiptStatus.Cancelled));
+        }
+
+        [UnityTest]
+        public IEnumerator OrderReceipt3D_ImmediateEncounterRestartClosesThePreviousAttempt()
+        {
+            Surface("Rally floor", Vector3.down * 0.5f, new Vector3(24f, 1f, 24f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D ally = Actor("Ally", Vector3.back * 5f, CharacterBelong.Ally, CharacterFeature.Summon);
+            EncounterCombat3D encounter = new GameObject("Encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            Assert.IsTrue(encounter.Register(Member(ally, 0)));
+            ChallengeDefinition challenge = ScriptableObject.CreateInstance<ChallengeDefinition>();
+            _assets.Add(challenge);
+            EncounterSession3D session = encounter.gameObject.AddComponent<EncounterSession3D>();
+            session.ConfigureForTest(knight, challenge, EncounterTraits.GroupBattle);
+            Set(encounter, "objective", session);
+
+            List<FieldOrderReceipt> receipts = new();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+            bool restartFromEnded = false;
+            bool newOrderAccepted = false;
+            session.Ended += _ =>
+            {
+                if (!restartFromEnded) { return; }
+                restartFromEnded = false;
+                newOrderAccepted = session.TryStartEncounter() && encounter.TryIssue(knight, BroadcastAction.Rally);
+            };
+            Assert.IsTrue(session.TryStartEncounter());
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.Rally));
+            yield return new WaitForFixedUpdate();
+            Assert.That(receipts, Has.Count.EqualTo(1));
+            FieldOrderReceipt first = receipts[0];
+            Assert.AreEqual(FieldOrderReceiptStatus.Accepted, first.Status);
+
+            session.AbortEncounter();
+            Assert.IsTrue(session.TryStartEncounter());
+            Assert.IsNull(encounter.ActiveOrder);
+            yield return new WaitForFixedUpdate();
+            Assert.That(receipts, Has.Count.EqualTo(2));
+            Assert.AreEqual(first.OrderId, receipts[1].OrderId);
+            Assert.AreEqual(FieldOrderReceiptStatus.Cancelled, receipts[1].Status);
+
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.Rally));
+            yield return new WaitForFixedUpdate();
+            Assert.That(receipts, Has.Count.EqualTo(3));
+            Assert.That(receipts[2].OrderId, Is.GreaterThan(first.OrderId));
+            Assert.AreEqual(FieldOrderReceiptStatus.Accepted, receipts[2].Status);
+
+            restartFromEnded = true;
+            session.AbortEncounter();
+            Assert.IsTrue(newOrderAccepted);
+            Assert.AreEqual(BroadcastAction.Rally, encounter.ActiveOrder);
+            yield return new WaitForFixedUpdate();
+            Assert.That(receipts, Has.Count.EqualTo(5));
+            Assert.AreEqual(receipts[2].OrderId, receipts[3].OrderId);
+            Assert.AreEqual(FieldOrderReceiptStatus.Cancelled, receipts[3].Status);
+            Assert.That(receipts[4].OrderId, Is.GreaterThan(receipts[3].OrderId));
+            Assert.AreEqual(FieldOrderReceiptStatus.Accepted, receipts[4].Status);
+        }
+
+        [UnityTest]
         public IEnumerator OrderReceipt3D_CompletionCanIssueANewRally_WithoutClearingItsVersion()
         {
             Surface("Rally floor", Vector3.down * 0.5f, new Vector3(24f, 1f, 24f), Quaternion.identity);

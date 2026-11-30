@@ -15,26 +15,32 @@ namespace Game.Runtime
             ActorRef recipient = actor.Actor;
             order.rallyReceipts ??= new Dictionary<ActorRef, FieldOrderReceiptStatus>();
             if (order.rallyReceipts.TryGetValue(recipient, out FieldOrderReceiptStatus previous)
-                && (previous == status || previous == FieldOrderReceiptStatus.Accepted)) { return; }
+                && (previous == status || previous is FieldOrderReceiptStatus.Accepted or FieldOrderReceiptStatus.Failed)) { return; }
             order.rallyReceipts[recipient] = status;
             QueueOrderReceipt(order, recipient, status);
         }
+
+        private static bool HasFailedRally(Order order, ActorRef recipient)
+            => order.rallyReceipts != null && order.rallyReceipts.TryGetValue(recipient, out FieldOrderReceiptStatus status)
+                && status == FieldOrderReceiptStatus.Failed;
 
         private void DropMissingRallyRecipients(CharacterBelong faction, Order order)
         {
             if (order.rallyReceipts == null) { return; }
             _missingRallyRecipients.Clear();
-            foreach (ActorRef recipient in order.rallyReceipts.Keys)
+            foreach ((ActorRef recipient, FieldOrderReceiptStatus status) in order.rallyReceipts)
             {
+                if (status == FieldOrderReceiptStatus.Failed) { continue; }
                 if (!_participants.Contains(recipient)
-                    || !MultiLockTargeting3D.TryGetActor(recipient, out CharacterActor3D actor) || Faction(actor) != faction)
+                    || !MultiLockTargeting3D.TryGetActor(recipient, out CharacterActor3D actor) || !Drives(actor)
+                    || Faction(actor) != faction)
                 {
                     _missingRallyRecipients.Add(recipient);
                 }
             }
             foreach (ActorRef recipient in _missingRallyRecipients)
             {
-                order.rallyReceipts.Remove(recipient);
+                order.rallyReceipts[recipient] = FieldOrderReceiptStatus.Failed;
                 QueueOrderReceipt(order, recipient, FieldOrderReceiptStatus.Failed);
             }
         }
@@ -50,7 +56,10 @@ namespace Game.Runtime
         private void CloseRallyReceipts(Order order, FieldOrderReceiptStatus status)
         {
             if (order.rallyReceipts == null) { return; }
-            foreach (ActorRef recipient in order.rallyReceipts.Keys) { QueueOrderReceipt(order, recipient, status); }
+            foreach ((ActorRef recipient, FieldOrderReceiptStatus previous) in order.rallyReceipts)
+            {
+                if (previous != FieldOrderReceiptStatus.Failed) { QueueOrderReceipt(order, recipient, status); }
+            }
             order.rallyReceipts.Clear();
         }
 
@@ -62,7 +71,7 @@ namespace Game.Runtime
 
         private void PublishOrderReceipts()
         {
-            if (_publishingOrderReceipts || _queuedOrderReceipts.Count == 0) { return; }
+            if (_driving || _publishingOrderReceipts || _queuedOrderReceipts.Count == 0) { return; }
             GameEvents events = GameManager.Events;
             _publishingOrderReceipts = true;
             try
