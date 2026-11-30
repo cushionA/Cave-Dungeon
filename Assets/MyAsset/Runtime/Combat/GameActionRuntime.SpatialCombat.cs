@@ -8,7 +8,7 @@ namespace Game.Runtime
 {
     public sealed partial class GameActionRuntime
     {
-        // 観測者本人の視認済みスナップショットに、同じ実行の予備動作だけを足す。
+        // 視認済みのスナップショットに予備動作を足す。攻撃は Hands を占有するため同じ個体に同時に1件。
         internal void CaptureObservedAttackWindups3D(AIObservationContext observation, ActorRef observer)
         {
             if (!observation.TryGetActor(observer.Hash, out AIActorObservation self) || self.actor != observer) { return; }

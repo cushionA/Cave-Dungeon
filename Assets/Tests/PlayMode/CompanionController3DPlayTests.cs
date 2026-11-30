@@ -407,6 +407,11 @@ namespace Game.Tests.PlayMode
             ActorRef source = enemy.Actor;
             Assert.IsTrue(actions.Execute3D(knight, attack, source, out _));
             Assert.IsTrue(actions.Execute3D(enemy, attack, observer, out long first));
+            AttackInfo concurrent = MakeAttack();
+            concurrent.SetPersistentIdForTest("companion-native-tactic-secondary");
+            concurrent.resources = ActionResources.VerticalMovement;
+            Assert.IsFalse(actions.Execute3D(enemy, concurrent, observer, out _),
+                "Every spatial attack reserves Hands even when its authored resources do not.");
             actions.Execution.Tick(0.025f);
             Assert.IsTrue(actions.Execution.TryGetInstance(first, out ActionExecution started));
             Assert.That(started.phase, Is.EqualTo(AnimationPhase.Anticipation));

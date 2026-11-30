@@ -78,6 +78,7 @@ namespace Game.Runtime
             _judgment.Tick(deltaTime, null, Time.fixedTime);
         }
 
+        /// <summary>再利用する観測。呼び出し側は次回の Capture までに読み終える。</summary>
         internal AIObservationContext Capture()
         {
             _observation.BeginSnapshot(++_tick, Time.fixedTime);
