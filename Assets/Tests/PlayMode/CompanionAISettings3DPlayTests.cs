@@ -3,6 +3,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using System.Reflection;
 using Game.Core;
 using Game.Runtime;
@@ -114,6 +115,75 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ConfirmedTacticsAndLibrary_RoundTripThroughTheSlotWithoutSavingDrafts()
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero, "test.sister");
+            CompanionController3D scout = CreateCompanion("Scout", Vector3.right * 4f, "test.scout");
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            panel.OpenFor(sister);
+            yield return null;
+
+            AIMode linked = NewTactic("Mode library").modes[0];
+            string modeId = panel.Logic.ModeRegistry.Save(linked);
+            linked.modeId = modeId;
+            CompanionAIConfig preset = NewTactic("Preset mode");
+            preset.modes[0] = linked;
+            string tacticId = panel.Logic.TacticalRegistry.Save("Guard preset", preset);
+            AIMode edited = panel.Logic.EditingBuffer.modes[0];
+            edited.modeName = "Saved sister";
+            edited.actions = new[] { new ActionSlot { execType = ActionExecType.Attack, actionDefinitionId = "test.sword" } };
+            Assert.IsTrue(panel.Logic.UpdateModeInBuffer(0, edited));
+            Assert.IsTrue(panel.Logic.SetShortcutBinding(0, 1));
+            Submit(Root.Q<Button>("save-button"));
+            edited.modeName = "Draft";
+            Assert.IsTrue(panel.Logic.UpdateModeInBuffer(0, edited));
+
+            SaveManager saves = GameManager.Saves;
+            SaveSlotData stored = saves.Save(0);
+            string directory = Path.Combine(Path.GetTempPath(), nameof(CompanionAISettings3DPlayTests), Guid.NewGuid().ToString("N"));
+            try
+            {
+                SaveDataStore files = new SaveDataStore(directory);
+                Assert.IsTrue(files.TryWriteToDisk(stored));
+                saves.SetSlotData(0, files.ReadFromDisk(0));
+            }
+            finally { if (Directory.Exists(directory)) { Directory.Delete(directory, true); } }
+
+            CompanionAIConfig runtimeOnly = sister.GetAIConfig();
+            runtimeOnly.modeTransitionRules = new[] { new ModeTransitionRule { sourceModeIndex = 0, targetModeIndex = 1 } };
+            sister.SetAIConfig(runtimeOnly);
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(1, sister.ActiveModeIndex);
+
+            saves.SetSlotData(1, new SaveSlotData(1));
+            Assert.IsTrue(saves.Load(1));
+            Assert.AreEqual("Authored Sister", sister.GetAIConfig().modes[0].modeName);
+            Assert.AreEqual(0, sister.ActiveModeIndex);
+            Assert.IsFalse(panel.Logic.IsDirty);
+            Assert.That(panel.Logic.ModeRegistry.Count, Is.Zero);
+            Assert.That(panel.Logic.TacticalRegistry.Count, Is.Zero);
+
+            Assert.IsTrue(saves.Load(0));
+            Assert.AreEqual("Saved sister", sister.GetAIConfig().modes[0].modeName);
+            Assert.AreEqual("test.sword", sister.GetAIConfig().modes[0].actions.Single().actionDefinitionId);
+            Assert.AreEqual(1, sister.GetAIConfig().shortcutModeBindings[0]);
+            Assert.AreEqual("Authored Scout", scout.GetAIConfig().modes[0].modeName);
+            Assert.AreEqual("Saved sister", panel.Logic.EditingBuffer.modes[0].modeName);
+            Assert.IsFalse(panel.Logic.IsDirty);
+            Assert.AreEqual(modeId, panel.Logic.TacticalRegistry.GetById(tacticId).Value.modes[0].modeId);
+            linked.modeName = "Updated linked mode";
+            Assert.IsTrue(panel.Logic.ModeRegistry.UpdateById(modeId, linked));
+            Assert.AreEqual("Updated linked mode", panel.Logic.TacticalRegistry.GetById(tacticId).Value.modes[0].modeName);
+
+            Object.Destroy(sister.gameObject);
+            yield return null;
+            CompanionController3D next = CreateCompanion("Recreated sister", Vector3.zero, "test.sister");
+            yield return null;
+            Assert.AreEqual("Saved sister", next.GetAIConfig().modes[0].modeName);
+        }
+
+        [UnityTest]
         public IEnumerator Preset_SavingDoesNotApplyUntilThePlayerConfirms()
         {
             CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
@@ -187,7 +257,7 @@ namespace Game.Tests.PlayMode
             return panel.AddComponent<CompanionAISettingsController>();
         }
 
-        private CompanionController3D CreateCompanion(string name, Vector3 position)
+        private CompanionController3D CreateCompanion(string name, Vector3 position, string persistentId = null)
         {
             GameObject body = NewObject(name, position);
             CharacterInfo character = TestSceneHelper.CreateTestCharacterInfo(CharacterBelong.Ally, CharacterFeature.Companion);
@@ -195,6 +265,12 @@ namespace Game.Tests.PlayMode
             CharacterActor3D actor = body.AddComponent<CharacterActor3D>();
             actor.SetCharacterInfoForTest(character);
             CompanionController3D controller = body.AddComponent<CompanionController3D>();
+            if (persistentId != null)
+            {
+                const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+                typeof(CompanionController3D).GetField("persistentAiId", fields)?.SetValue(controller, persistentId);
+                typeof(CompanionController3D).GetField("tactics", fields).SetValue(controller, NewTactic("Authored " + name));
+            }
             body.SetActive(true);
             return controller;
         }

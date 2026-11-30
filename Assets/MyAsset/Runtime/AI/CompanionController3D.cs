@@ -17,6 +17,8 @@ namespace Game.Runtime
         [SerializeField] private CharacterActor3D knight;
         [SerializeField] private EncounterCombat3D groupCombat;
         [SerializeField] private CompanionAIConfig tactics;
+        [SerializeField, Tooltip("遠征スロットに確定戦術を保存する仲間の固定ID。空欄の仲間は配置設定を使います。")]
+        private string persistentAiId;
         [SerializeField] private AttackInfo[] attacks = Array.Empty<AttackInfo>();
         [SerializeField, Min(0.1f)] private float followDistance = 2.2f;
         [SerializeField, Min(0.1f)] private float sightRange = 15f;
@@ -41,6 +43,9 @@ namespace Game.Runtime
         private GameActionRuntime _actions;
         private CompanionMpManager _mp;
         private CompanionTactics3D _tactics;
+        private CompanionAIConfig _authoredTactics;
+        private SaveManager _aiSaveManager;
+        private ulong _aiLoadRevision;
         private ExpeditionSummonDeployment3D _deployment;
         private IDisposable _actorRemoved;
         private bool _groupWasDriving;
@@ -69,13 +74,19 @@ namespace Game.Runtime
         private void Awake()
         {
             _actor = GetComponent<CharacterActor3D>();
+            _authoredTactics = AIConfigurationCopy.Clone(tactics);
             _cooperationLoadout = knight != null ? knight.GetComponent<PlayerCombatLoadout3D>() : null;
             _deployment = GetComponent<ExpeditionSummonDeployment3D>();
             GetComponent<DamageReceiver>().BindCompanion(this);
         }
 
+        private void OnEnable() => SynchronizeSavedAIConfig();
+
+        private void Start() => SynchronizeSavedAIConfig();
+
         private void OnDisable()
         {
+            UnbindAISettingsSave();
             if (gameObject.activeInHierarchy && _owner.IsValid && _actor != null && _actor.Actor == _owner
                 && ReferenceEquals(_actions, GameManager.Actions))
             {
@@ -91,12 +102,72 @@ namespace Game.Runtime
         internal CompanionMpManager GetDamageBarrier(ActorRef target) =>
             _actor != null && _actor.Actor == target && BindActor() ? _mp : null;
 
-        public CompanionAIConfig GetAIConfig() => AIConfigurationCopy.Clone(tactics);
+        public CompanionAIConfig GetAIConfig() => CaptureAIConfig(tactics);
 
         public void SetAIConfig(CompanionAIConfig config)
         {
             tactics = AIConfigurationCopy.Clone(config);
             _tactics?.SetConfig(tactics);
+        }
+
+        internal void ConfirmAIConfig(CompanionAIConfig config)
+        {
+            CompanionAIConfig captured = CaptureAIConfig(config);
+            GameManager.CompanionAISettings?.SetConfirmed(persistentAiId, captured);
+            SetAIConfig(captured);
+        }
+
+        private CompanionAIConfig CaptureAIConfig(CompanionAIConfig config)
+        {
+            CompanionAIConfig captured = AIConfigurationCopy.Clone(config);
+            if (captured.modes == null || attacks == null) { return captured; }
+            string[] definitionIds = null;
+            foreach (AIMode mode in captured.modes)
+            {
+                ActionSlot[] slots = mode.actions;
+                if (slots == null) { continue; }
+                for (int i = 0; i < slots.Length; i++)
+                {
+                    ref ActionSlot slot = ref slots[i];
+                    if (slot.execType is not (ActionExecType.Attack or ActionExecType.Cast)
+                        || !string.IsNullOrEmpty(slot.actionDefinitionId) || (uint)slot.paramId >= (uint)attacks.Length) { continue; }
+                    definitionIds ??= Array.ConvertAll(attacks, attack => attack != null ? attack.PersistentId : null);
+                    string definitionId = definitionIds[slot.paramId];
+                    if (!string.IsNullOrEmpty(definitionId)
+                        && ActionDefinitionReference.Resolve(definitionId, slot.paramId, definitionIds, out _) == ActionDispatchStatus.Accepted)
+                    {
+                        slot.actionDefinitionId = definitionId;
+                    }
+                }
+            }
+            return captured;
+        }
+
+        internal void SynchronizeSavedAIConfig()
+        {
+            if (!isActiveAndEnabled || string.IsNullOrWhiteSpace(persistentAiId)) { return; }
+            SaveManager saves = GameManager.Saves;
+            ExpeditionCompanionAISettings settings = GameManager.CompanionAISettings;
+            if (saves == null || settings == null || (ReferenceEquals(_aiSaveManager, saves) && _aiLoadRevision == saves.LoadRevision))
+            {
+                return;
+            }
+            if (!ReferenceEquals(_aiSaveManager, saves))
+            {
+                UnbindAISettingsSave();
+                _aiSaveManager = saves;
+                saves.Loaded += OnAISettingsLoaded;
+            }
+            _aiLoadRevision = saves.LoadRevision;
+            SetAIConfig(settings.TryGetConfirmed(persistentAiId, out CompanionAIConfig saved) ? saved : _authoredTactics);
+        }
+
+        private void OnAISettingsLoaded(int _) => SynchronizeSavedAIConfig();
+
+        private void UnbindAISettingsSave()
+        {
+            if (_aiSaveManager != null) { _aiSaveManager.Loaded -= OnAISettingsLoaded; }
+            _aiSaveManager = null;
         }
 
         public static bool SupportsAIAction(ActionSlot slot) => CompanionTactics3D.Supports(ActionCommand.FromLegacySlot(slot).kind);
@@ -224,6 +295,7 @@ namespace Game.Runtime
             if (_owner == actor && actor.IsValid && _actor.IsAlive && ReferenceEquals(_actions, GameManager.Actions)) { return true; }
             ReleaseActor();
             if (!actor.IsValid || !_actor.IsAlive || GameManager.Actions == null) { return false; }
+            SynchronizeSavedAIConfig();
             _owner = actor;
             _actions = GameManager.Actions;
             _mp = new CompanionMpManager(new SoAExecutionWorld(GameManager.Data), actor.Hash, initialReserveMp, mpSettings);

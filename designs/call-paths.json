@@ -6316,8 +6316,8 @@
     "path": {
       "key": "persist-custom-ai-presets",
       "title": "確定したシスターのAI設定を遠征スロットで復元する",
-      "implementation_status": "planned",
-      "connection_status": "partial",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
       "verification": "unverified",
       "steps": [
         {
@@ -6331,8 +6331,18 @@
           "kind": "write"
         },
         {
+          "file": "Assets/MyAsset/Core/AI/RuleBuilder/ExpeditionCompanionAISettings.cs",
+          "symbol": "ExpeditionCompanionAISettings",
+          "kind": "write"
+        },
+        {
           "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
           "symbol": "SaveManager.Save / Load",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.SynchronizeSavedAIConfig",
           "kind": "call"
         },
         {
@@ -6341,8 +6351,10 @@
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "現行の編集と実行にスロット保存を接続する。永続ID付きの確定ルールとプリセットを再開時に適用し、現在の標的・一時モード・任務は再生成する。旧セーブでの既定値も確認する。"
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
+      ],
+      "notes": "遠征スロットでモード・戦術プリセットを保存し、固定IDを指定した仲間には確定済みの現在戦術も復元する。編集途中の内容・個体の登録世代・現在の標的やモードは保存しない。旧スロットでは作者設定と空のカスタム一覧を使う。実ディスクの往復と同じ固定IDの個体再作成を検証するPlayModeテストを追加。Unity実行結果は未記録。"
     }
   },
   {

@@ -74,6 +74,7 @@ namespace Game.Runtime
         public static ConsumableBelt ConsumableBelt => Instance != null ? Instance._core.ConsumableBelt : null;
         public static PlayerCombatLoadoutSelection CombatLoadout => Instance != null ? Instance._core.CombatLoadout : null;
         public static SaveManager Saves => Instance != null ? Instance._core.Saves : null;
+        internal static ExpeditionCompanionAISettings CompanionAISettings => Instance != null ? Instance._core.CompanionAISettings : null;
         internal static LevelUpLogic PlayerLevel => Instance != null ? Instance._core.PlayerLevel : null;
         internal static FlagManager Flags => Instance != null ? Instance._core.Flags : null;
         public static StatusEffectCatalog StatusEffectCatalog => Instance != null ? Instance._statusEffectCatalog : null;
