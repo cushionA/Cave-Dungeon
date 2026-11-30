@@ -453,7 +453,7 @@
       "tests": [
         "Assets/Tests/EditMode/EquipmentEffectTests.cs"
       ],
-      "notes": "再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。共通Equip APIと行動側の読取は実装済み。装備選択UIからこのAPIを呼ぶ処理は未接続。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
+      "notes": "再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。共通Equip APIと行動側の読取は実装済み。装備選択UIからこのAPIを呼ぶ処理は未接続。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。 2026-11-29追記。上記は旧経路の検証時点。3Dの戦闘準備→PlayerCombatLoadout3D→EquipmentStoreの武器1枠とコア反映はActionSystem_SharedExecution/select-native-3d-player-weapon-core-and-spellsで検証済み。二枠の武器と盾の残りはselect-native-3d-active-weapon-and-shieldで追跡する。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "e38df40ceadc869d58e760614cd0d06ecf3fc817dde196acbf42f2779cd8a5ec",
         "Assets/MyAsset/Runtime/GameManager.cs": "921e0e01b5f9a7128b903477d546612330800c536e86eba1a72b6297941d2006",
@@ -2277,7 +2277,7 @@
         "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs",
         "Assets/Tests/EditMode/Integration_EquipmentRegistrationTests.cs"
       ],
-      "notes": "装備攻防接続後は、Growth書き込み→全装備からの一度だけ再導出→SoA更新→通知へ変更。装備込みの最終上限内にある現在HP/MPを、素体だけの中間上限で制限しない。変更後のUnityコンパイル/実SoA/Runtime実行は未確認。既存ハッシュは変更前証拠のまま保持。経験値報酬・成長UI・SaveManager・シスター自動同期の呼出元は未接続のため全体はpartial。",
+      "notes": "装備攻防接続後は、Growth書き込み→全装備からの一度だけ再導出→SoA更新→通知へ変更。装備込みの最終上限内にある現在HP/MPを、素体だけの中間上限で制限しない。変更後のUnityコンパイル/実SoA/Runtime実行は未確認。既存ハッシュは変更前証拠のまま保持。経験値報酬・成長UI・SaveManager・シスター自動同期の呼出元は未接続のため全体はpartial。 2026-11-29追記。3D騎士の経験値・能力配分・保存への接続はDungeonExpedition_AllyRoster/earn-and-allocate-native-3d-player-growthで検証済み。上記の未接続は旧経路の検証時点。シスターの成長同期と、apply-authored-growth-to-remaining-derived-statsの導出値は別の確認範囲。",
       "verification_hashes": {
         "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs": "f8a0d126964467156b1abc0e9efc36143ba087fdb1ff053373838101f8924c0a",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "53d64261b950cc6a91569bf91671694de032349460646846a1563d40943f9577",
@@ -6158,6 +6158,1104 @@
         "Assets/Tests/EditMode/AIDecisionSystemTests.cs": "92341bc73da658ad0670551f49a61f188f11764ff87066b56f748359f21c060f",
         "Assets/Tests/EditMode/Performance_BaselineBenchmarks.cs": "c962db4c5067a25815132aa52539e78b3366b85eee2ff476a38bcb1d9527d628"
       }
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "project-observer-scoped-facts",
+      "title": "同じ3D観測tickから個体の知覚と陣営の報告を公開する",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.Capture",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Capture",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "既存の陣営目撃とシスター独自の観測が起点。床・高さ・物理世界、事実の出所と鮮度を持つ個体別の読み取り専用観測を接続する。上下の床・味方からの報告・未観測を区別する。"
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "project-action-and-threat-facts",
+      "title": "技の実行・危険・成立結果を個体の観測へ投影する",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs",
+          "symbol": "ActionDefinition.PersistentId",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs",
+          "symbol": "ActionCatalog.Capture",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.HandleSpatialExecution",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.CountNearbyHostileProjectiles",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ReceiveDamage3D",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "共有実行と近傍弾数は既存。予備動作と成立結果、実際のロックや範囲を見えた個体だけへ公開する。効果の実行、表示、AIの観測を同じ技と実行に結びつける。"
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "evaluate-shared-actor-policy",
+      "title": "シスター・戦闘NPC・敵・召喚のモードと行動ルールを同じ入出力で評価する",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIMode.cs",
+          "symbol": "AIMode",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIRule.cs",
+          "symbol": "AIRule",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Evaluate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
+          "symbol": "AIQueryKernel.Decide",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs",
+          "symbol": "AIDecisionResult",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "シスターの共有ルール実行を起点に3Dの戦闘NPC・敵・召喚へ接続する。イベント・状態への移行・定期確認を区別し、同じ機会の再評価で確率抽選や行動を重複させない。"
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "rank-feasible-targets-and-commit",
+      "title": "到達可能な標的・行動候補を比較し、競合時は次の候補へ進む",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
+          "symbol": "AIQueryKernel.Decide",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AITargetRelations.cs",
+          "symbol": "AITargetRelations",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.TryPrepare",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
+          "symbol": "JudgmentLoop.ApplyDecision",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs",
+          "symbol": "MissionAttackSlots3D.TryExecute",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "現行の接近経路と攻撃枠を候補比較へ接続する。現在の標的関係と受理済みの枠を区別する。標的が同じ二体の競合、別候補、対象世代・床・射線の失効、拒否時に現在の行動が維持されることを確認する。"
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "persist-custom-ai-presets",
+      "title": "確定したシスターのAI設定を遠征スロットで復元する",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs",
+          "symbol": "CompanionAISettingsController.OnSaveClicked",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/RuleBuilder/TacticalPresetRegistry.cs",
+          "symbol": "TacticalPresetRegistry",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.Save / Load",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Evaluate",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "現行の編集と実行にスロット保存を接続する。永続ID付きの確定ルールとプリセットを再開時に適用し、現在の標的・一時モード・任務は再生成する。旧セーブでの既定値も確認する。"
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "route-orders-reports-and-receipts",
+      "title": "騎士・敵指揮官・個体の号令と通知を同じ経路で配送する",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs",
+          "symbol": "PlayerCharacterInput3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/FieldOrder.cs",
+          "symbol": "FieldOrderCatalog.Allows",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs",
+          "symbol": "ExpeditionSummonDeployment3D.TryIssueExplorationOrder",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.TryIssue",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/GroupBattleHud3D.cs",
+          "symbol": "GroupBattleHud3D",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "探索用と遭遇用の既存受付を再利用し、指揮判断の提案、報告、個体の受理・保留・失敗・完了を配送する。同時の敵味方集合、不許可の発令、個体の応答と割当数の違いを確認する。"
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "assign-groups-and-formation-slots",
+      "title": "任務に担当個体と組・陣形枠を割り当てる",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs",
+          "symbol": "EncounterCombatant3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.Capture",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.AssignStation",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.TryPrepare",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "現在の固定配置を起点に、種・役割・HP・位置・到達時間で担当を選ぶ。二・三人組、複数陣形、任意モード、別経路、ワープの許可と空き床、担当交代時の枠解放を確認する。"
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "apply-order-mode-and-release",
+      "title": "任務にひもづく一時モードを行動として適用・終了する",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.TryIssue",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionCommand.cs",
+          "symbol": "ActionCommand",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/ModeController.cs",
+          "symbol": "ModeController",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "任務ID付きのモード変更は3Dの号令から未接続。適切な行動境界で切替え、終了・対象失効・期限で解除する。遅れた旧任務の通知が新任務を消さないことを確認する。"
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "synchronize-assigned-actions",
+      "title": "割当先の実行・対象を条件に協同行動を開始する",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Actions/ExecutionTypes.cs",
+          "symbol": "ActionExecutionEvent",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.HandleSpatialExecution",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs",
+          "symbol": "MissionAttackSlots3D.TryExecute",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "指定個体・実行・対象に一致する合図、準備完了、開始または命中の時刻、準備と実行それぞれの期限を任務へ接続する。樽などは発生元の実行IDと対象の実行時IDを照合して誤った対象を拒否する。役割欠員や中断で占有を解放する。"
+    }
+  },
+  {
+    "feature": "ExpeditionCheckpoint_Retry3D",
+    "path": {
+      "key": "restore-expedition-after-native-defeat",
+      "title": "3Dの敗北から通貨損失・同じスロットのチェックポイント再挑戦へ接続する",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/GameManager/ActorDeathEvent.cs",
+          "symbol": "ActorDeathEvent",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
+          "symbol": "EncounterSession3D.AbortEncounter",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Economy/CurrencyManager.cs",
+          "symbol": "CurrencyManager.ApplyDeathPenalty",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
+          "symbol": "ExpeditionSavePoint3D.RestoreKnight",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "タイトルからの生存個体の復元と、敗北後の再挑戦は別経路。騎士の敗北で一度だけ敗北状態へ移り、明示の再挑戦から現スロットの最新有効地点で復帰する。通貨残高のスロット保存を前提に、GDDの通貨損失（従来値20%）が復元で戻ったり、再送・失敗・再試行で二重計上されたりしないようにする。前試行の敵配置・ボス状態・臨時増援をリセットし、通常編成を復元する。3D敵の再配置経路もこの再試行で検証する。"
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "use-streamed-expedition-area-for-interaction-and-encounters",
+      "title": "加算ロードした区画のNPC・依頼目標・遭遇を同じ遠征の騎士へ接続する",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.IsLoadedAreaOf",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
+          "symbol": "PlayerCharacterInput3D.BeginInteraction",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D.TryGetDistanceSquared",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Integration/ExpeditionQuestGiver.cs",
+          "symbol": "ExpeditionQuestGiver.TryReadKnight",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
+          "symbol": "EncounterSession3D.TryReadKnight",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "区画のロードと転移用保存地点の例外は接続済み。一般のNPC・依頼と遭遇は騎士のGameObjectのScene一致を前提とする。永続騎士が隣の管理区画へ歩いて会話・依頼達成・遭遇参加でき、同じ物理世界でも管理外のシーンや解放中の区画は拒否する。再入場や重複通知で進行を二重計上しない。"
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "route-expedition-quest-dialogue-by-giver",
+      "title": "同じ区画の複数の依頼人を実際の会話相手で識別する",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/Integration/ExpeditionQuestDialogueLink.cs",
+          "symbol": "ExpeditionQuestDialogueLink.ResolveActiveQuest",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/Integration/ExpeditionQuestGiver.cs",
+          "symbol": "ExpeditionQuestGiver",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "現行リンクは候補が一つなら会話相手を照合せず、複数なら同一Sceneの先頭を選ぶ。NPC A/Bと各クエストの識別を会話の参加者に結び、登録順を逆にしても正しい依頼だけを受注・報告する。別NPCと無関係な会話から進捗が変化しない。"
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "match-stable-expedition-quest-defeat-subject",
+      "title": "討伐通知を作者が指定した対象IDとその試行の個体世代に結びつける",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/GameManager/ActorDeathEvent.cs",
+          "symbol": "ActorDeathEvent",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/Integration/QuestMachineBridge.cs",
+          "symbol": "QuestMachineBridge.OnCharacterDeath",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/Integration/ExpeditionQuestGiver.cs",
+          "symbol": "ExpeditionQuestGiver",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "現在のQuest Machine討伐通知は一時的な死亡個体hashを送る。作者指定の対象ID・種類と発行されたActorRefを照合し、同種類の別個体・世代・別区画や再送を除外する。セーブ再開で作者IDを復元し、決着前の古い通知が進行を増やさない。"
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "apply-native-3d-boss-phase-effects",
+      "title": "ボスの形態移行を遷移無敵・指定増援・試行終了時の解除へつなぐ",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/BossEncounter3D.cs",
+          "symbol": "BossEncounter3D.OnEncounterTick",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Boss/BossPhaseManager.cs",
+          "symbol": "BossPhaseTransitionResult",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Boss/BossControllerLogic.cs",
+          "symbol": "BossControllerLogic.GetCurrentPhaseModes",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Boss/BossAddSpawnLogic.cs",
+          "symbol": "BossAddSpawnLogic",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "HP等からの形態番号通知と撃破は接続済み。移行データの無敵時間と敵スポナー指定を3D試行で消費し、指定した増援だけを一回追加する。撤退・ロード・再戦で旧試行の無敵と増援を解除する。フェーズ別のAI方針はAICore_SharedDecision3Dの共通判断へ接続する。集団戦の味方増援枠とは区別する。"
+    }
+  },
+  {
+    "feature": "CharacterPhysics_Boundary",
+    "path": {
+      "key": "apply-native-3d-movement-status",
+      "title": "スタン・凍結・速度補正を3Dの通常移動と跳躍へ反映する",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Damage/CharacterStatusEffects.cs",
+          "symbol": "CharacterStatusEffects.BlocksMovement / MoveSpeedMultiplier",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.FixedUpdate",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.FixedUpdate",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "通常召喚の停止など一部に読み手があるが、騎士の歩行と跳躍はステータス由来の停止・速度補正を参照しない。騎士・シスター・敵・召喚で通常移動と跳躍の可否を確認し、効果解除で復帰する。強制ノックバック・落下と通常入力を区別する。"
+    }
+  },
+  {
+    "feature": "CompanionAI_SharedMp",
+    "path": {
+      "key": "resolve-native-periodic-damage-and-companion-barrier",
+      "title": "継続ダメージとシスターのMPバリア・消滅の契約を揃える",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs",
+          "symbol": "StatusEffectSystem.Tick",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ReceiveDamage3D",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs",
+          "symbol": "CompanionMpManager",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "現行の周期ダメージはHP・死亡を直接更新し、通常被弾で使うMPバリアと消滅を通らない。毒などが例外として貫通するか、共有バリアへ通すかを確定する。通常被弾と周期ダメージを比較し、MP枯渇・消滅中・敵の周期ダメージ・死亡通知の一回性を確認する。"
+    }
+  },
+  {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
+      "key": "select-native-3d-active-weapon-and-shield",
+      "title": "3Dの二枠の武器と物理盾の装備を操作・技・防御・保存へつなぐ",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs",
+          "symbol": "PlayerCombatLoadoutSelection",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.TryEquipWeapon",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "3Dの武器・コア・魔法選択は接続済み。保存と操作で選べる武器は一種類で、物理盾の装備選択は未接続。武器二枠と現武器、盾選択、盾でのガードと対応する技・表示を同じ現在装備から解決する。旧セーブ再開、装備不能時の拒否、動作中の装備切替境界を確認する。シスターの反射盾連携は別経路。"
+    }
+  },
+  {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
+      "key": "apply-native-3d-equipped-weight-and-grip",
+      "title": "装備重量と持ち方の導出値を3Dの戦闘・移動・表示へつなぐ",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs",
+          "symbol": "CharacterStatsSystem",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs",
+          "symbol": "EquipmentStatus",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs",
+          "symbol": "ActionCatalog.Capture",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "DF-02/DF-03の残り。総重量は共有値へ反映されるが、3Dモーターと技の現在性能の入力になっていない。重量上限、重量帯・持ち方と性能・技の関係を確定し、装備変更後に移動・技・表示が同じ結果を読み、繰り返した着脱やセーブ再開で値が累積しないことを確認する。"
+    }
+  },
+  {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
+      "key": "open-native-3d-routes-with-owned-movement-abilities",
+      "title": "装備・恒久の移動能力から3Dアクションと経路開通を判断する",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStore.cs",
+          "symbol": "EquipmentStore.GrantAbilityFlags",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs",
+          "symbol": "CharacterFlags",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/World/Gate/GateConditionChecker.cs",
+          "symbol": "GateConditionChecker.Evaluate",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "装備・恒久能力の合成とゲート条件のCoreは存在する。3D騎士の対応移動とシーン内の経路開閉につなぐ。能力取得の前後、装備解除時の一時能力、恒久獲得後の再開、開通した経路の再訪を確認する。複合フラグの一般的な起動経路やAI専用の跳躍リンクとは区別する。"
+    }
+  },
+  {
+    "feature": "ActionSystem_SharedExecution",
+    "path": {
+      "key": "apply-native-3d-projectile-count-and-spread",
+      "title": "設定された弾数・拡散角を3D通常弾の実際の発射へ反映する",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs",
+          "symbol": "ProjectileInfo.projectileCount / spreadAngle",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs",
+          "symbol": "ActionCatalog.Capture",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.ReleaseProjectiles3D",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "定義の弾数と拡散角は登録できるが、3D通常発射は前方に一発を出す。設定なしの単発、設定した発数・角度、明示マルチロックの一体一弾をそれぞれ確認する。現行の3Dが明示拒否する弾の貫通や接触型の反復ヒットは、この発射数の検証範囲外。"
+    }
+  },
+  {
+    "feature": "ActionSystem_SharedExecution",
+    "path": {
+      "key": "acquire-native-3d-homing-target-from-projectile-search",
+      "title": "3D追尾弾の索敵設定を対象の取得・失効後の挙動へつなぐ",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs",
+          "symbol": "AttackInfo",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.cs",
+          "symbol": "ProjectileManager.UpdateHomingTargets",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.SimulationTick",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "明示ロック・マルチロックの追尾は実行済み。3D弾は未指定または明示対象が失効した後の探索入口を持たない。自動取得・再探索を許す技とタイミングを決め、対象範囲・陣営・遮蔽・世代を再検査する。自動探索を騎士への明示ロック警告として扱わない。"
+    }
+  },
+  {
+    "feature": "ActionSystem_SharedExecution",
+    "path": {
+      "key": "apply-authored-native-3d-attack-motion-and-charge",
+      "title": "技の移動設定とチャージ設定を3D入力・実行・モーターへ接続する",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs",
+          "symbol": "ActionMovementProfile",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs",
+          "symbol": "ActionDefinition.chargeTimeMin / chargeTimeMax",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.QueueAttack",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.Execute3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "技移動をカタログに捕捉しても3D通常攻撃には適用されず、3D通常の攻撃要求のチャージ倍率は固定。設定した前進を壁・床の物理へ渡し、対応技だけチャージの時間・倍率・ループ表示を反映する。回避、マルチロック収集の長押し、中断・空中での契約を確認する。"
+    }
+  },
+  {
+    "feature": "ActionSystem_SharedExecution",
+    "path": {
+      "key": "present-native-3d-attack-audio-and-effects",
+      "title": "通常の武器・魔法の効果と音を技の実行・成立結果から再生する",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs",
+          "symbol": "AttackInfo",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs",
+          "symbol": "ActionCatalog.Capture",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.HandleSpatialExecution",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs",
+          "symbol": "CharacterAnimationController.Present3D",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "武器・魔法の実行フェーズに同期したクリップ、警告・着弾、一部アイテムのVFXは接続済み。通常技の詠唱・命中の音とエフェクト設定には3D実行への入力がない。設定した演出が対応フェーズ・成立した命中に一回発生し、中断や外れで後段の演出を再生しないことを確認する。"
+    }
+  },
+  {
+    "feature": "ActionSystem_SharedExecution",
+    "path": {
+      "key": "resolve-authored-native-3d-attack-damage-values",
+      "title": "技・魔法の作者向け威力設定と3Dの実ダメージを一致させる",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs",
+          "symbol": "AttackInfo.baseDamage",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs",
+          "symbol": "ActionCatalog.Capture",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs",
+          "symbol": "CombatDataHelper.TryCaptureAttack",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/HitResolver.cs",
+          "symbol": "HitResolver.Resolve",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "DF-03。baseDamageは作者UIにあるが3Dの実作用へ届かない。武器・盾・装備なしの参照元、基礎威力・技倍率・属性・能力値の意味を確定し、効かない欄は互換を扱う。近接と弾で同じ期待値を出し、発生時に固定する値と命中で読む値を検証する。"
+    }
+  },
+  {
+    "feature": "DamageSystem_HpArmorKnockback",
+    "path": {
+      "key": "recover-native-3d-defense-and-armor",
+      "title": "被弾後のアーマー回復・スタン終了処理を3D個体の固定tickへつなぐ",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
+          "symbol": "CharacterInfo",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.SimulationTick",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.TickRecovery",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/HitResolver.cs",
+          "symbol": "HitResolver.TickRecovery",
+          "kind": "write"
+        }
+      ],
+      "tests": [],
+      "notes": "3Dのアーマー値・設定・復元は接続済み。自然回復・遅延・スタン終了更新は旧BaseCharacterだけが呼ぶ。3Dで被弾後の設定時間と回復量、スタン終了の回復、死亡や個体世代変更での更新停止を確認する。"
+    }
+  },
+  {
+    "feature": "CharacterPhysics_Boundary",
+    "path": {
+      "key": "apply-native-3d-jump-tuning-and-cost",
+      "title": "キャラの跳躍設定・スタミナを3Dの跳躍受付へ接続する",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
+          "symbol": "CharacterInfo.jumpStaminaCost",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.FixedUpdate",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "3D通常ジャンプは接地とモーター側の高さを使う。作者の跳躍高さ・猶予・スタミナコストの適用元を確定し、受付で資源を消費する。資源不足・空中の拒否やバッファ再実行で二重に消費せず、踏切と着地を範囲内で確認する。"
+    }
+  },
+  {
+    "feature": "CharacterStats_SharedRegistration",
+    "path": {
+      "key": "apply-authored-growth-to-remaining-derived-stats",
+      "title": "成長能力値をスタミナ・防御等の合意済み導出値へつなぐ",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs",
+          "symbol": "PlayerProgression3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs",
+          "symbol": "CharacterStatsSystem",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs",
+          "symbol": "CharacterStatCalculator.CalculateDerived",
+          "kind": "write"
+        }
+      ],
+      "tests": [],
+      "notes": "3Dの経験値・振分・保存、HP/MP更新と係数付き装備攻撃補正は利用可能。設計に記載されたENDのスタミナ上限・回復やVIT/MNDの防御等は導出されていない部分がある。使用する能力と係数を確定し、振分と再開で同じ値になり、既存装備や状態効果を重複加算しないことを確認する。"
+    }
+  },
+  {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
+      "key": "migrate-native-3d-loadout-with-full-inventory",
+      "title": "旧スロットの所持品が満杯でも3D初期装備の移行を完了できるようにする",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs",
+          "symbol": "PlayerCombatLoadoutSelection.TryInitialize",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.Synchronize",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.Add",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.AssignStartingLoadout",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "装備データのない旧スロットでは、所持品への初期付与より先に初期化済みになる。満杯でAddが失敗すると必要な装備を失い、空きを作っても再試行されない。満杯・一部成功・空きの確保・再起動で、既存品を失わず初期付与が二重にならないことを確認する。"
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "align-ai-authored-resource-requirements",
+      "title": "AI作者の必要MP・スタミナ条件を観測値と同じ単位へ揃える",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/AIInfo.cs",
+          "symbol": "ActJudgeData.requiredMp / requiredStamina",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIInfoConverter.cs",
+          "symbol": "AIInfoConverter.TryBuildActConditions",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
+          "symbol": "AIQueryKernel.Decide",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "既知のAI-08。条件変換は作者の必要量を比率条件の閾値にそのまま渡す。絶対量か割合かを作者設定・UI・保存・観測で統一する。絶対量を採用する場合、必要MP20に対し15/50で不成立、30/200で成立し、スタミナにも同じ単位を適用する。旧規則の互換を確認する。"
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "execute-reactive-native-3d-guard",
+      "title": "シスター・戦闘NPC・敵・召喚が観測できた脅威に反応してガードする",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.ExecuteCommand",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.CaptureFrame",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.FixedUpdate",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
+          "symbol": "AIQueryKernel.Decide",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.TrySetGuarding",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage3D",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "シスターの近傍敵弾数からのガードは既存。project-action-and-threat-factsとevaluate-shared-actor-policyを使い、戦闘NPC・敵・召喚にも個体のルールに応じて共通ガードを選べるようにする。探索と集団戦で、見えた攻撃の予備動作または自身や護衛対象に届く敵弾に反応し、受理・向き・スタミナ・状態・終了を共通実行で扱う。同じ条件の味方弾・通過済みの弾・別の物理世界・無効な対象では反応せず、防御方向の有効な実ヒットでガード結果が成立することを確認する。ジャストガードは実際の受付時刻と被弾で決まる。"
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "move-with-defensive-facing-while-guarding-3d",
+      "title": "3Dで防御方向を保ったままガード歩きする",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.ApplyGuardInput",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.TryGetMovement",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.TrySetGuarding",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage3D",
+          "kind": "read"
+        }
+      ],
+      "tests": [],
+      "notes": "騎士は現在の構えを維持して移動できるが、移動方向を向いて通常速度で進む。個体AIのGuardはその場に留まる。ガードを選べる騎士・シスター・戦闘NPC・敵・召喚に、設定された移動可否と速度で防御方向を維持して移動する経路をつなぐ。横歩き・後退しながら正面の実ヒットを受けてガードでき、負傷やガード終了時には適切に移動・任務へ復帰する。移動方向と防御方向、行動制約と実際の接地を別々に検証する。"
+    }
+  },
+  {
+    "feature": "ParryGuard_GuardJudgment",
+    "path": {
+      "key": "apply-configurable-native-3d-guard-angle",
+      "title": "通常ガード・ジャストガード・ガードポイントの3D有効角度を設定する",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Guard/GuardStats.cs",
+          "symbol": "GuardStats.guardDirection",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage3D",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/HitResolver.cs",
+          "symbol": "HitResolver.Resolve",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs",
+          "symbol": "GuardJudgmentLogic.IsGuardDirectionValid",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "現行は水平の前方・後方・全周。前方の180度は固定。ガード設定から有効な水平全角を指定し、未指定では従来の前方・後方の180度と全周の挙動を維持する。近接・弾・範囲に共通の方向判定を使い、正面・境界角・角度外・背面、ガードポイント・ジャストガードを確認する。反射盾の接触形状とは別の経路。"
     }
   },
   {
@@ -10679,6 +11777,79 @@
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "96b702bd5f9320b80666edd445e8cbe664a13727017ed8a5fb42fbaf315d7e01",
         "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs": "32ac66f667c62ba2f0101c788592ade5cfaf171d9566b1119ae467a19e549841"
       }
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "equip-and-cast-native-3d-cooperation",
+      "title": "戦闘準備で連携スロットを選び、3Dのシスターが支援を発動する",
+      "implementation_status": "planned",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.RenderPage",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs",
+          "symbol": "PlayerCombatLoadoutSelection",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs",
+          "symbol": "PlayerCharacterInput3D.ConsumeCooperation",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.TryCooperate",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "mainの通常の防御支援はcoordinate-native-3d-companionで接続済み。戦闘準備で所持する支援を一枠に装備し、発動・支援別クールタイム・セーブ復元をつなぐ実装と検証はPR #110の9ae6a2bea3279e955317b62b5975015223cee437にある。mainへ統合する際に同じ経路キーの状態と証拠を更新する。"
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "reflect-direct-3d-projectiles-with-cooperation-shield",
+      "title": "3Dの反射盾を連携枠に装備し、敵の飛翔体を跳ね返す",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs",
+          "symbol": "PlayerCharacterInput3D.ConsumeCooperation",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.TryCooperate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.FindFirstContact",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/AttackContext.cs",
+          "symbol": "AttackContext.Capture",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.ApplyDamage",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "equip-and-cast-native-3d-cooperationに続く支援。反射盾への実弾接触、追尾解除と威力継承、手前の壁・背面・期限、遠征モックの実操作を確認したPR #111の9b9cbde2f5291f6591359025fe28ce30e63b95d8に実装と検証記録がある。mainへ統合する際に同じ経路キーの状態と証拠を更新する。"
     }
   }
 ]

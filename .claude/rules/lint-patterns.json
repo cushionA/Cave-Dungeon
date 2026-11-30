@@ -76,6 +76,19 @@
       "source": "unity-conventions.md L27"
     },
     {
+      "id": "CS-INPUT-001",
+      "severity": "error",
+      "language": ["cs"],
+      "scope": ["Assets/MyAsset/**/*.cs", "Assets/Integration/**/*.cs"],
+      "exclude": ["Assets/MyAsset/**/Editor/**", "Assets/MyAsset/**/Tests/**", "Assets/Integration/**/Editor/**", "Assets/Integration/**/Tests/**"],
+      "pattern": "(?<![\\w.@])(?:@?UnityEngine\\s*\\.\\s*@?Input\\b\\s*(?:\\.\\s*@?[A-Za-z_]\\w*|;)|@?Input\\s*\\.\\s*@?(?:Get(?:(?:Key|Button|MouseButton)(?:Down|Up)?|Axis(?:Raw)?|Touch|JoystickNames|AccelerationEvent|(?:LastPenContact|Pen)Event)|Reset(?:InputAxes|PenEvents)|ClearLastPenContactEvent|IsJoystickPreconfigured|acceleration(?:EventCount|Events)?|anyKey(?:Down)?|backButtonLeavesApp|compass|compensateSensors|composition(?:CursorPos|String)|deviceOrientation|gyro|ime(?:CompositionMode|IsSelected)|inputString|location|mouse(?:Position(?:Delta)?|Present|ScrollDelta)|multiTouchEnabled|penEventCount|simulateMouseWithTouches|stylusTouchSupported|touch(?:Count|es|PressureSupported|Supported))\\b)",
+      "multiline": true,
+      "code_only": true,
+      "message": "旧 UnityEngine.Input は新 Input System 専用設定のゲームコードで使用禁止",
+      "hint": "UnityEngine.InputSystem の InputAction または入力デバイスを使用する",
+      "source": "ProjectSettings/ProjectSettings.asset activeInputHandler"
+    },
+    {
       "id": "CS-PERF-001",
       "severity": "error",
       "language": ["cs"],

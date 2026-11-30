@@ -1,0 +1,30 @@
+name: Reference links
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  reference-links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the PR revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Run reference checker tests
+        run: python3 -B -m unittest discover -s tools -p test_check_reference_links.py
+
+      - name: Check repository reference links
+        run: python3 -B tools/check_reference_links.py
+
+      - name: Run feature DB tests
+        run: python3 -B -m unittest discover -s tools -p test_feature_db.py
+
+      - name: Check registered call path references
+        run: python3 -B tools/feature-db.py check-call-path-references
