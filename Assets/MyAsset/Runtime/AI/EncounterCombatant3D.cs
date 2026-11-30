@@ -42,7 +42,10 @@ namespace Game.Runtime
             _projectileGuardActions = null;
             _projectileGuard = 0;
             if (!(projectileGuardDuration > 0f) || !owner.IsValid
-                || GameManager.Data.GetDefenseState(owner.Hash).isGuarding) { return false; }
+                || GameManager.Data.GetDefenseState(owner.Hash).isGuarding || actions.IsPrimaryExecuting(owner.Hash))
+            {
+                return false;
+            }
             ProjectileManager3D projectiles = GameManager.Projectiles3D;
             if (projectiles == null || !projectiles.HasIncomingGuardableShot(Actor, projectileGuardDuration, sightObstructions)
                 || !actions.TrySetGuarding(owner.Hash, true, out long guard, projectileGuardDuration) || guard == 0)
