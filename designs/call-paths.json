@@ -6590,7 +6590,7 @@
       "title": "討伐通知を作者が指定した対象IDとその試行の個体世代に結びつける",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/GameManager/ActorDeathEvent.cs",
@@ -6621,7 +6621,15 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionQuestDefeatSubject3DPlayTests.cs"
       ],
-      "notes": "作者指定の対象ID・分類と、条件を開始した試行の個体世代を照合する。指定区画内で同じ世代の敵が実際に死亡したときだけ条件を成立させる。再送とセーブ再開では既存のジャーナル条件進捗を使い、未決着の再開では現在生きている対象を確定する。"
+      "notes": "作者指定の対象ID・分類と、条件を開始した試行の個体世代を照合する。指定区画内で同じ世代の敵が実際に死亡したときだけ条件を成立させる。再送とセーブ再開では既存のジャーナル条件進捗を使い、未決着の再開では現在生きている対象を確定する。 Unity 6000.6.8f1で討伐・遠征依頼・物語スロットのPlayMode 11件が成功。同種の別個体、世代、重複と再開を検証。",
+      "verification_hashes": {
+        "Assets/Integration/ExpeditionDefeatQuestCondition.cs": "06b4351df8551f5dd5763c1491aa1ec8657393a5456ee8d909f63ff19cdf0e22",
+        "Assets/Integration/ExpeditionQuestDefeatSubject3D.cs": "9408a7b3cc2dc810aaa41758908f1839c13a53a83d9fbe1f48b0082d6006a94a",
+        "Assets/Integration/PixelCrushersSaveSlotBridge.cs": "b130f7411ee1db455a3e66c66d7efd65d00992d64ce1d5980955230add286d08",
+        "Assets/MyAsset/Core/GameManager/ActorDeathEvent.cs": "b042089931d6fc409fa567b4f84366752b7b21bf881657286d7dd0a1f9e61557",
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "a21bec294b690263b02cee33a6a4e4dd924d5eb6fe1dab18339b8e53ed70ba17",
+        "Assets/Tests/PlayMode/ExpeditionQuestDefeatSubject3DPlayTests.cs": "20383f059352a0b1a2a5a1e43d9b0385cbefb5155fefd4aaaa819f0161022c46"
+      }
     }
   },
   {
