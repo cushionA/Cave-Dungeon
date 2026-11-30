@@ -248,6 +248,32 @@ namespace Game.Tests.PlayMode
             Assert.That(_knight.transform.position.z, Is.EqualTo(stopped).Within(0.001f));
         }
 
+        [UnityTest]
+        public IEnumerator GroundAttack_WhileHoldingHorizontalMovement_BuffersJumpUntilAttackEnds()
+        {
+            ConfigureMotionAttack(6f, 0f, 0f);
+            GameManager.Instance.enabled = true;
+            TapAttack();
+            yield return new WaitForFixedUpdate();
+
+            ActionExecutionSystem execution = GameManager.Actions.Execution;
+            Assert.IsTrue(execution.GetPrimary(_knight.Actor.Hash, out ActionExecution attack));
+            float beforeJump = _knight.transform.position.z;
+            InputSystem.QueueStateEvent(_gamepad, new GamepadState().WithButton(GamepadButton.South));
+            InputSystem.Update();
+            InputSystem.QueueStateEvent(_gamepad, new GamepadState());
+            InputSystem.Update();
+            yield return new WaitForFixedUpdate();
+
+            Assert.IsTrue(_knight.Motor.IsGrounded);
+            Assert.That(_knight.transform.position.z - beforeJump, Is.EqualTo(6f * Time.fixedDeltaTime).Within(0.006f));
+            Assert.IsTrue(execution.Cancel(attack.instanceId, force: true));
+            yield return new WaitForFixedUpdate();
+
+            Assert.IsFalse(_knight.Motor.IsGrounded);
+            Assert.That(_knight.Motor.Velocity.y, Is.GreaterThan(2f));
+        }
+
         private void ConfigureMotionAttack(float speed, float start, float duration)
         {
             _motionAttack = ScriptableObject.CreateInstance<AttackInfo>();
