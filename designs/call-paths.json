@@ -7114,7 +7114,7 @@
       "title": "AI作者の必要MP・スタミナ条件を観測値と同じ単位へ揃える",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/ScriptableObjects/AIInfo.cs",
@@ -7162,7 +7162,20 @@
         "Assets/Tests/EditMode/AIDecisionSystemTests.cs",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
       ],
-      "notes": "AI-08。作者の必要MPとスタミナを行動者の現在量に対する小数の下限として評価する。必要MP20なら15/50で不成立、30/200で成立。条件不成立時も既定行動へのフォールバックで必要量を迂回できない。3Dシスターの戦術UIは「現在MP」「現在スタミナ」の小数閾値を保存し、旧MP・スタミナ割合の番号と整数閾値を維持する。共通の観測・同期・Jobs判定を使用する。遠征スロットのAIプリセット復元は persist-custom-ai-presets で追跡する。"
+      "notes": "AI-08。作者の必要MPとスタミナを行動者の現在量に対する小数の下限として評価する。必要MP20なら15/50で不成立、30/200で成立。条件不成立時も既定行動へのフォールバックで必要量を迂回できない。3Dシスターの戦術UIは「現在MP」「現在スタミナ」の小数閾値を保存し、旧MP・スタミナ割合の番号と整数閾値を維持する。共通の観測・同期・Jobs判定を使用する。遠征スロットのAIプリセット復元は persist-custom-ai-presets で追跡する。 Unity 6000.6.8f1 EditModeで従来・観測・Jobsの判定と旧比率条件、PlayModeで3Dシスターの戦術UIとモード遷移を確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs": "aa2c01b9a990e548309cb9e1b4971ee4b28e5b108eafbc2744a799be89affb15",
+        "Assets/MyAsset/Core/AI/Core/AIInfoConverter.cs": "91821e0796abfe619ad4a34223de66fa0ff02336d5d2de5524d6aeac27aef8e7",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "c2dcb086968f8e9bba0b8d9e908dc9049fb01b4e371895a637bb9e1a80c8afb8",
+        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "90e2110cbd914bd821848138645c50097e07e358288916aa1d3d34bca9fc4f14",
+        "Assets/MyAsset/Core/AI/Core/ConditionEvaluator.cs": "b1e2fe614e16d8926849be8741760561d5084aca8edb21c1ff9b5634349de065",
+        "Assets/MyAsset/Core/ScriptableObjects/AIInfo.cs": "7c62ccf2f16b9c0c7ea08007209280bd8f015c6359819f9bdd7af29c41624e4b",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "20b10306db375277be736cfcd764695a6ee78f2453e9025904cb0efde06ef22d",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.Conditions.cs": "4c5ec756904e6f34e615e98d5f3ba5218a5a97f2690a2423844dfafe48b986aa",
+        "Assets/Tests/EditMode/AIDecisionSystemTests.cs": "0b21dd15dca142be449f5a075e7886410e636f21dfff8c036864df51fbc279b0",
+        "Assets/Tests/EditMode/AIInfoConverterTests.cs": "e94632ff48ccf0e0f0a4f87b5f8c29b3c3d69ebeaac5a2a606858cc7f70f6a1b",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "4ce080c47b462564360579f9421dab44881591c107cc99ca15ab5af40cf4db0e"
+      }
     }
   },
   {
