@@ -7,6 +7,7 @@ namespace Game.Runtime
     public class DamageReceiver : MonoBehaviour, IDamageable
     {
         private ManagedCharacter _character;
+        private CompanionController3D _companion3D;
         private int _objectHash;
         private SituationalBonusConfig _bonusConfig = SituationalBonusConfig.Default;
 
@@ -32,6 +33,8 @@ namespace Game.Runtime
             }
             if (_character is BaseCharacter character && character != null) { character.BindDamageReceiver(this); }
         }
+
+        internal void BindCompanion(CompanionController3D companion) => _companion3D = companion;
 
         public void SetGuarding(bool isGuarding)
         {
@@ -117,6 +120,10 @@ namespace Game.Runtime
         internal DamageResult ReceiveProjectileDamage3D(DamageData attack, Vector3 origin, PhysicsScene world)
             => attack.isProjectile ? ResolveDamage3D(attack, origin, world) : default;
 
+        /// <summary>爆心を攻撃の方向とし、起爆の原因になった個体の世代と陣営で爆風を解決する。</summary>
+        internal DamageResult ReceiveExplosionDamage3D(DamageData attack, Vector3 origin, PhysicsScene world)
+            => !attack.isProjectile ? ResolveDamage3D(attack, origin, world) : default;
+
         private DamageResult ResolveDamage3D(DamageData attack, Vector3 origin, PhysicsScene world)
         {
             if (!attack.attackContext.IsCaptured || !world.IsValid() || !IsFinite(origin)
@@ -129,10 +136,12 @@ namespace Game.Runtime
             Vector3 toAttacker = origin - target.Body.bounds.center;
             toAttacker.y = 0f;
             bool isAttackFromFront = Vector3.Dot(target.Motor.Facing, toAttacker) >= 0f;
-            return ResolveDamage(attack, isAttackFromFront);
+            Vector3 away = toAttacker.sqrMagnitude > 0.0001f ? -toAttacker.normalized
+                : -Vector3.ProjectOnPlane(target.Motor.Facing, Vector3.up).normalized;
+            return ResolveDamage(attack, isAttackFromFront, away);
         }
 
-        private DamageResult ResolveDamage(DamageData attack, bool isAttackFromFront)
+        private DamageResult ResolveDamage(DamageData attack, bool isAttackFromFront, Vector3 away = default)
         {
             int hash = ObjectHash;
             if (!GameManager.IsCharacterValid(hash))
@@ -162,6 +171,7 @@ namespace Game.Runtime
             }
 
             SoACharaDataDic data = GameManager.Data;
+            CompanionMpManager barrier = GetDamageBarrier(targetRef, data.GetFlags(hash).Feature);
             CharacterDefenseState defense = data.GetDefenseState(hash);
             defense.actionArmorConsumed = 0f;
             ActState previousState = data.GetFlags(hash).ActState;
@@ -173,6 +183,7 @@ namespace Game.Runtime
                     : GameManager.IsCharacterValid(attack.attackerHash)
                     ? data.GetStatusEffects(attack.attackerHash).AttackMultiplier : 1f,
                 isAttackFromFront = isAttackFromFront,
+                usesMpBarrier = barrier != null,
                 currentTime = Time.time,
                 bonusConfig = _bonusConfig,
             };
@@ -198,9 +209,19 @@ namespace Game.Runtime
             GameManager.Actions.Execution.ConsumeArmor(hash, result.actionArmorDamage);
             defense.actionArmorConsumed = GameManager.Actions.Execution.GetConsumedArmor(hash);
             data.GetDefenseState(hash) = defense;
-            if (!result.isKill && !(previousState == ActState.Flinch && result.hitReaction == HitReaction.Flinch))
+            if (result.totalDamage > 0)
             {
-                GameManager.Actions.React(hash, result.hitReaction);
+                barrier?.ApplyBarrierDamage(result.totalDamage);
+            }
+            if (!result.isKill && (!targetRef.IsValid || (actors != null && actors.IsCurrent(targetRef)))
+                && !(previousState == ActState.Flinch && result.hitReaction == HitReaction.Flinch))
+            {
+                if (_character is CharacterActor3D spatial && result.hitReaction == HitReaction.Knockback)
+                {
+                    Vector3 velocity = away * Mathf.Abs(resolution.knockback.x) + Vector3.up * resolution.knockback.y;
+                    GameManager.Actions.ReactKnockback3D(spatial, targetRef, velocity);
+                }
+                else { GameManager.Actions.React(hash, result.hitReaction); }
             }
             bool sameTarget = !targetRef.IsValid || (actors != null && actors.IsCurrent(targetRef));
             if (sameTarget && attack.attackContext.IsCaptured)
@@ -238,6 +259,17 @@ namespace Game.Runtime
                 character.ApplyPhysicsImpulse(resolution.knockback);
             }
             return result;
+        }
+
+        private CompanionMpManager GetDamageBarrier(ActorRef target, CharacterFeature feature)
+        {
+            if (!target.IsValid) { return null; }
+            if (_character is CompanionCharacter companion && companion != null)
+            {
+                return companion.AIController?.MpManager;
+            }
+            return _companion3D != null && (feature & CharacterFeature.Companion) != 0
+                ? _companion3D.GetDamageBarrier(target) : null;
         }
 
         private static bool IsAttackFromFront(in DamageData attack, BaseCharacter character)

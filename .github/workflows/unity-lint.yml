@@ -1,0 +1,29 @@
+name: Unity lint
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  legacy-input:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout the PR revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Run lint regression tests
+        run: python3 -B -m unittest discover -s tools -p test_lint_check.py
+
+      - name: Check for legacy Unity input
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 tools/lint_check.py --phase error --rule CS-INPUT-001 --diff "$BASE_SHA...$HEAD_SHA"

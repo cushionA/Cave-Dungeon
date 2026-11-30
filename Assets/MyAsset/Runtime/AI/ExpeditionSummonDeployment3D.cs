@@ -11,7 +11,7 @@ namespace Game.Runtime
     [DefaultExecutionOrder(50)]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(CharacterActor3D))]
-    public sealed class ExpeditionSummonDeployment3D : MonoBehaviour
+    public sealed partial class ExpeditionSummonDeployment3D : MonoBehaviour
     {
         private const float k_MinFollowDistance = 0.1f;
 
@@ -61,6 +61,12 @@ namespace Game.Runtime
             public GameObject root;
             public object reinforcementAttempt;
             public readonly List<(CharacterActor3D actor, string speciesId)> units = new();
+            public EncounterApproachRoutes3D followRoutes;
+            public long followTick;
+            public ExplorationOrder order;
+            public SaveManager orderSaves;
+            public ulong orderLoadRevision;
+            public MissionAttackSlots3D orderAttackSlots;
         }
 
         [SerializeField] private SpeciesPrefab[] speciesPrefabs = Array.Empty<SpeciesPrefab>();
@@ -69,8 +75,13 @@ namespace Game.Runtime
         [SerializeField] private EncounterCombat3D encounter;
         [SerializeField] private CharacterActor3D explorationLeader;
         [SerializeField, Min(k_MinFollowDistance)] private float followDistance = 2.2f;
+        [SerializeField, Tooltip("通常召喚が迂回に使う同じ区画の床上の点。空なら従来の直進追従を使う。")]
+        private Transform[] followWaypoints = Array.Empty<Transform>();
+        [SerializeField] private LayerMask followGroundLayers = Physics.DefaultRaycastLayers;
+        [SerializeField] private LayerMask followObstructionLayers = Physics.DefaultRaycastLayers;
 
         private readonly Collider[] _overlap = new Collider[1];
+        private readonly List<ActorRef> _followParticipants = new();
         private CharacterActor3D _sister;
         private Deployment _normal;
         private Deployment _reinforcements;
@@ -89,10 +100,19 @@ namespace Game.Runtime
             Deployment group = _normal;
             GameActionRuntime actions = GameManager.Actions;
             // 未設定の編成だけ対象外とする。設定済みの同行先を失っても重力と接地は進める。
-            if (_changing || group == null || ReferenceEquals(explorationLeader, null) || actions == null
-                || !HasValidFollowDistance()) { return; }
+            if (_changing || group == null) { return; }
+            if (ReferenceEquals(explorationLeader, null) || actions == null || !HasValidFollowDistance())
+            {
+                group.followRoutes = null;
+                ClearExplorationOrder(group);
+                return;
+            }
 
             CharacterActor3D leader = IsExplorationLeaderAvailable() ? explorationLeader : null;
+            PrepareExplorationOrder(group, leader);
+            if (!ReferenceEquals(group, _normal)) { return; }
+            PrepareFollowRoutes(group, leader);
+            bool routesSynced = Physics.autoSyncTransforms;
             for (int i = 0; ReferenceEquals(group, _normal) && i < group.units.Count; i++)
             {
                 CharacterActor3D actor = group.units[i].actor;
@@ -102,10 +122,47 @@ namespace Game.Runtime
                 ref readonly CharacterFlags flags = ref GameManager.Data.GetFlags(hash);
                 if (flags.IsVanished || flags.ActState == ActState.Dead || flags.Belong != CharacterBelong.Ally) { continue; }
 
+                EncounterApproachRoutes3D routes = group.followRoutes;
+                bool encounterOwnsMovement = actor.Motor.IsFinishingEncounterJump || (encounter != null && encounter.Drives(actor));
+                if (routes != null && encounterOwnsMovement)
+                {
+                    routes.Remove(actor.Actor);
+                    // 遭遇の開始・終了が駆動順の間に入っても、未実行の固定更新はモーターへ渡す。
+                    routes = null;
+                }
+
                 bool blocked = actions.IsMovementBlocked(hash) || GameManager.Data.GetStatusEffects(hash).BlocksMovement;
-                Vector3 direction = blocked ? Vector3.zero : CompanionTactics3D.FollowDirection(actor, leader, followDistance);
-                actor.Motor.SimulateFixedStep(direction, false, Time.fixedDeltaTime);
+                Vector3 direction = Vector3.zero;
+                if (!blocked)
+                {
+                    if (encounterOwnsMovement || !TryDriveExplorationOrder(group, actor, leader, routes, actions,
+                        ref routesSynced, out direction))
+                    {
+                        direction = FollowExplorationLeader(actor, leader, followDistance, routes, ref routesSynced);
+                    }
+                }
+                if (ReferenceEquals(group, _normal) && IsLive(actor) && actor.Body.enabled)
+                {
+                    actor.Motor.SimulateFixedStep(direction, false, Time.fixedDeltaTime);
+                }
             }
+        }
+
+        private void PrepareFollowRoutes(Deployment group, CharacterActor3D leader)
+        {
+            if (leader == null || followWaypoints == null || followWaypoints.Length == 0)
+            {
+                group.followRoutes = null;
+                return;
+            }
+
+            _followParticipants.Clear();
+            foreach ((CharacterActor3D actor, string _) in group.units)
+            {
+                if (actor != null) { _followParticipants.Add(actor.Actor); }
+            }
+            group.followRoutes ??= new EncounterApproachRoutes3D();
+            group.followRoutes.BeginObservation(++group.followTick, _followParticipants);
         }
 
         private bool HasValidFollowDistance()
@@ -400,7 +457,9 @@ namespace Game.Runtime
         {
             Deployment dismissed = deployment;
             deployment = null;
-            if (dismissed == null || dismissed.root == null) { return; }
+            if (dismissed == null) { return; }
+            ClearExplorationOrder(dismissed);
+            if (dismissed.root == null) { return; }
             foreach ((CharacterActor3D actor, string _) in dismissed.units)
             {
                 if (actor != null) { LeaveEncounter(actor); }

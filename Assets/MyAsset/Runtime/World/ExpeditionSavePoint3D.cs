@@ -26,8 +26,9 @@ namespace Game.Runtime
 
         public UnityEvent Saved => onSaved;
         public UnityEvent SaveFailed => onSaveFailed;
+        internal string SavePointId => savePointId;
 
-        private SaveDataStore Store => _store ??= new SaveDataStore(string.IsNullOrWhiteSpace(saveFolder)
+        internal SaveDataStore Store => _store ??= new SaveDataStore(string.IsNullOrWhiteSpace(saveFolder)
             ? Application.persistentDataPath : System.IO.Path.Combine(Application.persistentDataPath, saveFolder));
 
         private void Awake() => _interaction = GetComponent<NpcInteraction3D>();
@@ -66,48 +67,89 @@ namespace Game.Runtime
             _startupSaves = null;
         }
 
-        internal void SetStoreForTest(SaveDataStore store) => _store = store;
+        internal void UseSaveStore(SaveDataStore store) => _store = store;
+        internal void SetStoreForTest(SaveDataStore store) => UseSaveStore(store);
 
         public void SaveCurrentSlot()
         {
-            if (TrySaveCurrentSlot()) { onSaved.Invoke(); }
-            else { onSaveFailed.Invoke(); }
+            if (!TrySaveCurrentSlot()) { onSaveFailed.Invoke(); return; }
+            onSaved.Invoke();
+            if (TryGetComponent(out ExpeditionFastTravelPoint3D point)) { point.TryOpen(knight); }
         }
 
         public bool TrySaveCurrentSlot()
         {
             if (!TryGetKnight(out ActorRef actor) || !_interaction.TryGetDistanceSquared(knight, out _)) { return false; }
             SaveManager saves = GameManager.Saves;
+            FlagManager flags = GameManager.Flags;
+            string visitKey = null;
+            if (flags != null && TryGetComponent(out ExpeditionFastTravelPoint3D point)) { point.TryGetVisitKey(knight, out visitKey); }
             CharacterVitals vitals = GameManager.Data.GetVitals(actor.Hash);
             if (!ExpeditionCheckpoint.TrySaveCurrentSlot(saves, Store, gameObject.scene.path, savePointId, vitals,
-                out ExpeditionCheckpoint.Resources recovered)) { return false; }
+                out ExpeditionCheckpoint.Resources recovered, flags, visitKey)) { return false; }
 
-            if (ReferenceEquals(GameManager.Saves, saves) && knight != null && knight.Actor == actor && knight.IsAlive)
+            if (ReferenceEquals(GameManager.Saves, saves))
             {
-                recovered.ApplyRecovery(ref GameManager.Data.GetVitals(actor.Hash));
-                GameManager.Events?.FireSavePointUsed(savePointId);
+                if (visitKey != null && ReferenceEquals(GameManager.Flags, flags)) { flags.SetGlobalFlag(visitKey, true); }
+                if (knight != null && knight.Actor == actor && knight.IsAlive)
+                {
+                    recovered.ApplyRecovery(ref GameManager.Data.GetVitals(actor.Hash));
+                    GameManager.Events?.FireSavePointUsed(savePointId);
+                }
             }
             return true;
+        }
+
+        internal bool TryAutosaveCurrentSlot(ActorRef expectedActor, ExpeditionCheckpoint.AutosaveTicket? ticket = null,
+            System.Func<bool> canCommit = null)
+        {
+            if (!TryGetKnight(out ActorRef actor) || actor != expectedActor) { return false; }
+            CharacterVitals vitals = GameManager.Data.GetVitals(actor.Hash);
+            if (ticket.HasValue) { return ticket.Value.TryWrite(gameObject.scene.path, savePointId, vitals, canCommit); }
+            return ExpeditionCheckpoint.TryAutosaveCurrentSlot(GameManager.Saves, Store,
+                gameObject.scene.path, savePointId, vitals);
         }
 
         public bool TryRestoreCurrentSlot()
         {
             SaveManager saves = GameManager.Saves;
             if (saves == null || saves.LastLoadedSlot != null || saves.HasSaveData(saves.ActiveSlotIndex)
-                || gameObject.scene != SceneManager.GetActiveScene() || !TryGetKnight(out ActorRef actor)) { return false; }
-
-            Vector3 position = respawnAnchor.position;
-            Quaternion rotation = respawnAnchor.rotation;
-            if (!ExpeditionCheckpoint.TryRestoreCurrentSlot(saves, Store, gameObject.scene.path, savePointId,
-                out ExpeditionCheckpoint.Resources restored)) { return false; }
-            if (!ReferenceEquals(GameManager.Saves, saves) || !TryGetKnight(out ActorRef resumed) || resumed != actor) { return false; }
-
-            PlaceKnight(position, rotation);
-            restored.Restore(ref GameManager.Data.GetVitals(actor.Hash));
-            return true;
+                || gameObject.scene != SceneManager.GetActiveScene()) { return false; }
+            return RestoreKnight(saves, null);
         }
 
-        private bool TryGetKnight(out ActorRef actor)
+        internal bool TryRestoreFromTitle(SaveManager saves, ExpeditionSlot launch) => RestoreKnight(saves, launch);
+
+        private bool RestoreKnight(SaveManager saves, ExpeditionSlot? launch)
+        {
+            if (!TryGetKnight(out ActorRef actor)) { return false; }
+
+            CharacterActor3D owner = knight;
+            Vector3 position = respawnAnchor.position;
+            Quaternion rotation = respawnAnchor.rotation;
+            bool Place(ExpeditionCheckpoint.Resources resources)
+            {
+                if (!ReferenceEquals(GameManager.Saves, saves) || knight != owner
+                    || !TryGetKnight(out ActorRef resumed) || resumed != actor) { return false; }
+                PlaceKnight(owner, position, rotation);
+                resources.Restore(ref GameManager.Data.GetVitals(actor.Hash));
+                return true;
+            }
+
+            string scenePath = gameObject.scene.path;
+            ExpeditionCheckpoint.Resources restored;
+            bool loaded = launch.HasValue
+                ? ExpeditionLaunch.TryRestoreCheckpoint(saves, launch.Value, scenePath, savePointId, out restored, Place)
+                : ExpeditionCheckpoint.TryRestoreCurrentSlot(saves, Store, scenePath, savePointId, out restored, Place);
+            // Loaded observers apply growth and equipment caps after the checkpoint has been placed.
+            if (loaded && ReferenceEquals(GameManager.Saves, saves) && knight == owner && TryGetKnight(out ActorRef current))
+            {
+                restored.Restore(ref GameManager.Data.GetVitals(current.Hash));
+            }
+            return loaded;
+        }
+
+        internal bool TryGetKnight(out ActorRef actor)
         {
             actor = default;
             if (!isActiveAndEnabled || _interaction == null || _interaction.InteractionType != InteractionType.SavePoint
@@ -124,7 +166,7 @@ namespace Game.Runtime
             return (GameManager.Data.GetFlags(actor.Hash).Feature & CharacterFeature.Player) != 0;
         }
 
-        private void PlaceKnight(Vector3 position, Quaternion rotation)
+        internal static void PlaceKnight(CharacterActor3D knight, Vector3 position, Quaternion rotation)
         {
             CharacterMotor3D motor = knight.Motor;
             CharacterController body = knight.Body;

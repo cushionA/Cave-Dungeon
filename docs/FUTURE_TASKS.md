@@ -54,6 +54,46 @@ PRレビューや実装中に発生した「今すぐではないが後で対応
 
 ---
 
+## 3D遠征のアイテム・経済・進行条件（2026-11-28）
+
+- [ ] 🟡✓ **アイテム配置と拾得** `ExpeditionItems_WorldAcquisition3D`
+  - **背景** 消耗品の配置・拾得が動いている。探索で装備や魔法を手に入れる経路が必要。
+  - **仕様** アイテムと個数を設定した床置きや宝箱から既存の所持品へ渡す。一度きりの配置は取得済み状態をセーブスロットごとに保存する。
+  - **対象ファイル** `Assets/MyAsset/Runtime/Character/ConsumablePickup3D.cs`、`Assets/MyAsset/Core/Inventory/InventoryManager.cs`
+- [ ] 🟡✓ **敵撃破時のドロップ** `ExpeditionRewards_EnemyDrops3D`
+  - **背景** 撃破時の経験値と既存のドロップ抽選を、アイテム・通貨の獲得経路へつなぐ必要がある。
+  - **仕様** 敵ごとのテーブルを撃破時に一度評価する。アイテムは配置・拾得の仕組みを使い、通貨はショップと共通の残高へ加える。
+  - **対象ファイル** `Assets/MyAsset/Core/AI/Enemy/DropTable.cs`、`Assets/MyAsset/Core/AI/Enemy/LootRewardDistributor.cs`
+- [ ] 🟡✓ **ショップの購入・売却** `ExpeditionShop_BuySell3D`
+  - **背景** コアの売買処理を、店員NPCとプレイヤー向けの売買画面から利用できるようにする。
+  - **仕様** 商品・価格を設定し、既存の所持品と通貨で売買する。残高をセーブスロットごとに保存する。
+  - **対象ファイル** `Assets/MyAsset/Core/Shop/ShopLogic.cs`、`Assets/MyAsset/Core/Economy/CurrencyManager.cs`
+- [ ] 🟡✓ **フラグ条件とシーンの連動** `ExpeditionWorld_FlagConditions3D`
+  - **背景** 全体・マップ別フラグの保存と個別連動がある。マップ別フラグの区画切替と、シーン上で再利用できる条件設定が必要。
+  - **仕様** 複数のフラグを「すべて」「いずれか」で評価し、扉、宝箱、敵の出現や商品の解放をつなぐ。フラグの変更とロード復帰の両方で反映する。
+  - **対象ファイル** `Assets/MyAsset/Core/Save/FlagManager.cs`、`Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs`
+
+4件の計画と受け入れ条件は [機能DBの登録マニフェスト](../designs/call-paths.json) にある。別の作業コピーでは、リポジトリのルートから以下の手順で復元できる。すでに登録済みの `add` は省いてよい。
+
+```bash
+python tools/feature-db.py init
+python tools/feature-db.py add ExpeditionItems_WorldAcquisition3D --category system
+python tools/feature-db.py add ExpeditionRewards_EnemyDrops3D --category system --depends ExpeditionItems_WorldAcquisition3D
+python tools/feature-db.py add ExpeditionShop_BuySell3D --category system
+python tools/feature-db.py add ExpeditionWorld_FlagConditions3D --category system
+python tools/feature-db.py import-call-paths --file <(python -c '
+import json
+from pathlib import Path
+
+features = {
+    "ExpeditionItems_WorldAcquisition3D", "ExpeditionRewards_EnemyDrops3D",
+    "ExpeditionShop_BuySell3D", "ExpeditionWorld_FlagConditions3D",
+}
+rows = json.loads(Path("designs/call-paths.json").read_text(encoding="utf-8"))
+print(json.dumps([row for row in rows if row["feature"] in features], ensure_ascii=False))
+')
+```
+
 ## 3D化前のデータフロー整合（2026-10-26）
 
 敵・プレイヤー・シスターさんで入力元が異なっても、共通データの生成・反映・参照の契約を揃える。3D化とは分けて一項目ずつ進める。DF-00/01は実装・純ロジック検証済み。DF-02は装備付与フラグ・総重量に加え、攻防・6能力・最大HP/MP/SP/アーマーを共有データへ接続し、DF-05は共通実行側への入力転送を実装済み（Unity上の実行確認は保留）。DF-02の残りは重量上限・持ち方による性能の契約と接続。数式やバランス値が未確定の項目は、既存設定の意味を確認してから実装する。
@@ -168,7 +208,8 @@ PRレビューや実装中に発生した「今すぐではないが後で対応
   - **背景**: 戦闘移動と通常追従は、自己と相手の座標を同じ観測から取得する。戦闘接近では目的地点と経路を判断から実行へ渡す必要がある。
   - **仕様**: ① 観測収集・Nativeコピー・判定・地形照会の内訳を計測する。② 戦闘接近を先に接続し、確定した標的に対する地点・到達時間・射線・経路を渡して、遮蔽物を迂回する。③ 特殊移動リンクを追加し、能力に応じた溝越えと橋への迂回、着地の再確認を行う。④ 地形に応じて行動を変えるモードでは、標的選択・候補照会・行動判定を同じ観測でつなぐ。行動ルールには型付きの観測値を渡し、実行には選んだ行動・標的・候補・経路を渡す。
   - **検証済みのギミック利用**: 敵の `AIInfo` から、そのtickで選んだ標的に届く使い切りスイッチを起動できる。操作点の遮蔽、落下までの敵と味方の移動、競合や再配置を確認した。装置を選んだ後に味方が入れば発動を見送る。シスターはプレイヤーが罠を出るまでガードし、敵だけが残ったtickに1回起動する。[Unityの実験結果と再現手順](reports/experiments/2026-11-24_ai-terrain-gimmicks.md)
-  - **残るギミック利用**: 離れた操作地点までの経路、接触板への誘導、爆発物への攻撃、複数のスイッチが変える地形を扱う。効果地点と操作地点を区別し、現在の行動硬直と移動を含めて間に合うか判断する。
+  - **接近経路とギミック**: 3D遭遇では、同じ観測tickから実行者・標的の世代を特定し、選んだ経路を移動へ渡す。2Dでは平坦な経路を設定したスイッチへ歩いて起動し、接触板への誘導も扱う。設定した爆発物は近接や攻撃弾で起爆でき、AIは味方と遮蔽物を確認して単発の水平弾を撃つ。複数装置の連動や、上下の移動を含む一般の操作地点への経路が残る。
+  - **3Dの下りリンク**: 作者がリンクごとに最大落差を設定し、ジャンプ能力を持つ個体が指定床へ着地できる軌道だけを選ぶ。実床で着地から攻撃までを確認済み。上段への特殊移動と自動生成は検討を続ける。
   - **複数tickの判断**: 護衛への切替時点（踏切前・空中）、盾持ちの注意が味方へ向く間の側面移動、罠での待機・断念、目撃・足音による探索と護衛復帰を追う。継続中の意図・中断条件・期限、情報源と観測tick、護衛対象・脅威・移動先・照準点を `terrain-aware-action-selection` の確認条件に含める。
   - **標的の選択**: 同じtickで、登録プレイヤーを狙う敵と、スタン残り時間がモードの指定秒を超える敵を判定できる。両条件を指定したときは同じ候補に適用する。プレイヤーを守る判断でも、戦闘標的には選んだ敵を渡す。
   - **初撃の見込みと味方への委任**: 接近・硬直・予備動作を含めた初撃時刻を候補ごとに計算し、スタン解除に間に合うかを比べる。護衛への妨害依頼では、担当した味方の行動ID・期限・命中や空振りの結果をもとに、自分が引き取る時点を決める。
@@ -328,9 +369,49 @@ Remove-Item -LiteralPath $terrainImport
   - **対象ファイル**: `Assets/MyAsset/Runtime/Combat/DamageReceiver.cs` / `Assets/MyAsset/Runtime/Character/CompanionCharacter.cs` / `Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs` / `Assets/MyAsset/Core/Damage/HitResolver.cs` / `designs/systems/CompanionAI_Basic.md`
   - **関連PR**: -
 
-  - **現在の範囲**: 共有IsVanished・候補/通常被弾/身体移動/表示・既受理行動維持を接続済み。通常HP被弾をMPバリアへ置き換える仕様と復帰位置は未決定。
+  - **現在の範囲**: シスターの通常被弾は防御後の値を共有MPへ適用し、枯渇すると消滅する。既に受理した行動は共有実行器で進め、回復時は消滅地点へ復帰する。継続ダメージには別の適用経路がある。
 
 ---
+
+## 3DのAIと指揮のデータフロー
+
+- [ ] 🟡✓ **3D個体の共有観測と判断を接続する** — `AICore_SharedDecision3D`
+  - 個体の知覚と技・脅威の観測、シスター・敵・召喚の共通判断、標的と行動の候補比較、シスターの設定復元を接続する。 [データフローと受入条件](../designs/systems/AIDataFlow3D.md)
+- [ ] 🟡✓ **3Dの指揮・任務・陣形を接続する** — `AICore_CommandCoordination3D`
+  - 探索と遭遇の号令を起点に報告・受理の配送と、個体単位での任務、陣形・モード、協同行動の寿命をつなぐ。 [任務のデータ](../designs/systems/AIDataFlow3D.md#通知号令任務)
+
+初期化済みDBへ追加する場合は、未登録の親機能を作成し、該当する経路を取り込む。
+
+```bash
+python tools/feature-db.py add AICore_SharedDecision3D --category system
+python tools/feature-db.py add AICore_CommandCoordination3D --category system --depends AICore_SharedDecision3D
+python tools/feature-db.py import-call-paths --file <(python -c '
+import json
+from pathlib import Path
+
+features = {"AICore_SharedDecision3D", "AICore_CommandCoordination3D"}
+rows = json.loads(Path("designs/call-paths.json").read_text(encoding="utf-8"))
+print(json.dumps([row for row in rows if row["feature"] in features], ensure_ascii=False))
+')
+```
+
+### 接続の欠損と既存経路の瑕疵
+
+3Dの実行ソースと機能DBを照合し、既存の検証では到達していない経路を追加した。各行の `notes` に現行の挙動と実装時に通す対照ケースを記録する。追加分は計画・未検証として扱う。
+
+| 分野 | 追跡する欠損・瑕疵 | 親機能 |
+|---|---|---|
+| セーブと再挑戦 | 3Dの敗北 → 通貨損失 → 同じスロットでチェックポイント再開。前試行の敵・ボス・臨時増援の後始末も含む。 | `ExpeditionCheckpoint_Retry3D` |
+| マップ・依頼・ボス | 加算区画の会話・目標・遭遇、同室の依頼人の区別、討伐対象の安定IDと世代、ボス形態の追加効果と解除。 | `DungeonExpedition_AllyRoster` |
+| 移動・防御 | 状態異常による通常移動停止・速度補正、作者の跳躍コスト、アーマーの遅延回復とスタン終了。 | `CharacterPhysics_Boundary`、`DamageSystem_HpArmorKnockback` |
+| シスター | 継続ダメージが通常被弾のMPバリアを経由しない。貫通・消滅中の仕様を確定して検証する。 | `CompanionAI_SharedMp` |
+| 装備・成長 | 武器二枠と物理盾、重量・持ち方、移動能力による経路開通、満杯の旧セーブの初期装備移行、成長の残りの導出値。 | `EquipmentSystem_EquipUnequip`、`CharacterStats_SharedRegistration` |
+| 技・アニメーション | 通常弾の設定発数・拡散、追尾弾の自動索敵、技移動とチャージ、通常技の音とエフェクト、作者の威力入力。 | `ActionSystem_SharedExecution` |
+| AIの作者設定 | 必要MP・スタミナの値と観測比率の単位ずれ。 | `AICore_SharedDecision3D` |
+
+武器一枠とコアの装備選択、および騎士の経験値・振分・セーブには検証済みの3D経路がある。旧経路の `equipment-selection-gap` と `native-growth-commit` に該当経路を追記した。配置アイテム・ドロップ・店・複合フラグの4経路は既存の機能DB項目を参照する。 [経路マニフェスト](../designs/call-paths.json)・[拾得・ドロップ・店・フラグの登録PR](https://github.com/cushionA/Cave-Dungeon/pull/112)
+
+別環境で取り込む場合は、初期化済みDBに表の未登録の親機能を作り、対象行を `import-call-paths --file` に渡す。`ExpeditionCheckpoint_Retry3D` は `ExpeditionCheckpoint_SaveAndResume` に依存する。
 
 ## Runtime橋渡し（コンテンツ実装前に必須）
 
@@ -864,9 +945,11 @@ main に取り込まれた「仕様確定版」は新仕様 (perTargetHitLimit �
   - **対象ファイル**: 新規 `Assets/AddressableAssetsData/` / 既存 Runtime 内アセットロード経路 (Audio/VFX 実装時)
   - 優先度: 🟡 Medium (Audio/VFX 着手時に必須化、現状ランタイム需要なしのため待機)
 
-- [ ] 🟡✓ **本編のセーブ開始・再開を配線する** — 遠征の試作では入口の保存地点と、次周回の開始を接続済み
-  - **背景**: 試作では現在のスロットへの手動保存、休息での回復、起動時の指定地点からの再開を確認できる。
-  - **仕様**: 本編の保存地点を配置し、タイトル画面の新規ゲーム・スロット選択・ロードにつなぐ。マップ遷移やボス撃破からのオートセーブはトリガーを設定する。
+- [ ] 🟡✓ **本編のセーブ開始・再開を配線する** — 試作タイトルと遠征モックで開始・再開・オートセーブを接続
+  - **試作**: `ExpeditionTitle3DTestScene` で空きスロットから新規開始し、保存済みスロットから対応するシーンの保存地点へ戻る。遠征モックでは指定区画の読み込みと番人戦の勝利で現在の資源をオートセーブし、手動保存では休息で回復する。
+  - オートセーブからは、保存時の HP・MP・スタミナ・アーマーを現在の上限まで引き継ぎ、指定した `respawnAnchor` に戻る。制作時に、消耗した状態でも安全に再開できる地点を割り当てる。
+  - オートセーブを受理した後は、同じフレームの報酬処理が終わってから保存する。遠征シーンを意図してアンロードする処理は `WaitForPendingSave()` を待ってから進める。同じスロットへの後続の保存・削除、スロット切り替え、次周への更新で保留中の書き込みは失効する。
+  - **本編**: 起動時のタイトル、対応するステージと保存地点、オートセーブ対象の区画・遭遇を制作時に設定する。
   - **対象ファイル**: `Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs` / `Assets/Scenes/ExpeditionMock3DScene.unity` / 本編のタイトル画面とステージ
 
 - [x] **`FlagManager.SwitchMap` がストリーミング経路から自動呼び出しされない** — `LevelStreamingOrchestrator.AttachFlagManager(FlagManager)` を新設。`NotifyLoadComplete` で接続済みなら自動 SwitchMap(sceneName)。加えて `OnAreaLoadCompleted` / `OnAreaUnloadCompleted` イベントを公開
@@ -883,7 +966,8 @@ main に取り込まれた「仕様確定版」は新仕様 (perTargetHitLimit �
 
 - [ ] ポーズ ↔ `Time.timeScale` 連動ポリシー（メニュー/ポーズ画面表示時の挙動統一）
 - [ ] 入力リマップUI
-- [ ] ファストトラベル（セーブポイント間の移動）
+- [x] ファストトラベル（セーブポイント間の移動）
+  - 遠征モックの坑道入口と坑道奥で、同じセーブスロットの訪問済み地点を往復できる。[3D遠征モック](reports/experiments/2026-11-25_expedition-mock-3d.md)
 - [ ] マップピン / ミニマップ
 - [ ] インベントリの並び替え / お気に入り / カテゴリフィルタ
 - [ ] ショップの在庫管理 / 買戻し機能

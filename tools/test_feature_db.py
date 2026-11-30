@@ -6,6 +6,7 @@ import json
 import hashlib
 from pathlib import Path
 import sqlite3
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -210,6 +211,64 @@ class FeatureCallPathTests(unittest.TestCase):
         payload.pop("verification_hashes")
         self.capture(feature_db.set_call_path, "Status", payload)
         self.assertFalse(self.paths()[0]["verification_current"])
+
+
+class CallPathReferenceTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.manifest = self.root / "designs/call-paths.json"
+        self.manifest.parent.mkdir()
+        for file in ("Source.cs", "Tests.cs"):
+            (self.root / file).write_text("", encoding="utf-8")
+        self.git("init", "--quiet", "--template=")
+        self.git("add", "--", "Source.cs", "Tests.cs")
+        self.payload = {
+            "key": "call", "title": "経路",
+            "implementation_status": "implemented", "connection_status": "connected",
+            "verification": "unverified",
+            "steps": [{"file": "Source.cs", "symbol": "Source.Call", "kind": "entry"}],
+            "tests": ["Tests.cs"],
+        }
+
+    def git(self, *args):
+        subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True)
+
+    def check(self, payload):
+        self.manifest.write_text(json.dumps([{"feature": "Feature", "path": payload}]), encoding="utf-8")
+        with (
+            patch.object(feature_db, "PROJECT_ROOT", self.root),
+            patch.object(feature_db, "get_connection", side_effect=AssertionError("Database accessed")),
+            patch.object(feature_db.sys, "argv", ["feature-db.py", "check-call-path-references"]),
+            contextlib.redirect_stdout(io.StringIO()) as stdout,
+        ):
+            feature_db.main()
+        return stdout.getvalue()
+
+    def test_connected_sources_and_tests_are_checked_without_database(self):
+        self.assertIn("1 connected", self.check(self.payload))
+        (self.root / "Source.cs").rename(self.root / "Renamed.cs")
+        (self.root / "Tests.cs").unlink()
+        with self.assertRaisesRegex(ValueError, r"Feature/call: Source\.cs[\s\S]*Feature/call: Tests\.cs"):
+            self.check(self.payload)
+
+    def test_connected_paths_must_match_git_index_case_and_include_tracked_tests(self):
+        payload = copy.deepcopy(self.payload)
+        payload["steps"][0]["file"] = "source.cs"
+        self.git("rm", "--cached", "--", "Tests.cs")
+        with self.assertRaisesRegex(ValueError, r"Feature/call: Tests\.cs[\s\S]*Feature/call: source\.cs"):
+            self.check(payload)
+
+    def test_planned_or_unconnected_paths_may_name_future_files(self):
+        payload = copy.deepcopy(self.payload)
+        payload["steps"][0]["file"] = "FutureSource.cs"
+        payload["tests"] = ["FutureTests.cs"]
+        for implementation, connection in [("planned", "partial"), ("implemented", "unconnected")]:
+            with self.subTest(implementation=implementation, connection=connection):
+                payload["implementation_status"] = implementation
+                payload["connection_status"] = connection
+                self.assertIn("0 connected", self.check(payload))
 
 
 if __name__ == "__main__":

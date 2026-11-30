@@ -14,13 +14,15 @@ namespace Game.Runtime
         {
             public readonly ActorRef Owner;
             public readonly ActorRef Target;
+            public readonly ExplosiveProp3D Prop;
             public long GroupId;
             public bool Invalidated;
 
-            public Reservation(ActorRef owner, ActorRef target)
+            public Reservation(ActorRef owner, ActorRef target, ExplosiveProp3D prop)
             {
                 Owner = owner;
                 Target = target;
+                Prop = prop;
             }
         }
 
@@ -45,10 +47,21 @@ namespace Game.Runtime
 
         internal int ActiveCount => _reservations.Count;
 
-        internal bool TryExecute(CharacterActor3D owner, ActorRef target, AttackInfo attack, out long instanceId)
+        internal bool TryExecute(CharacterActor3D owner, ActorRef target, AttackInfo attack, out long instanceId,
+            bool allowDetonation = true)
+            => TryExecute(owner, target, attack, default, out instanceId, allowDetonation);
+
+        internal bool TryExecuteExplosive(CharacterActor3D owner, AttackInfo attack,
+            in EncounterExplosiveAim3D.Selection selection, out long instanceId)
+            => TryExecute(owner, selection.Enemy, attack, selection, out instanceId);
+
+        private bool TryExecute(CharacterActor3D owner, ActorRef target, AttackInfo attack,
+            in EncounterExplosiveAim3D.Selection selection, out long instanceId, bool allowDetonation = true)
         {
             instanceId = 0;
-            if (_disposed || !ReferenceEquals(_actions, GameManager.Actions) || owner == null || attack == null)
+            bool explosive = selection.Enemy.IsValid;
+            if (_disposed || !ReferenceEquals(_actions, GameManager.Actions) || owner == null || attack == null
+                || (explosive && selection.Prop == null))
             {
                 return false;
             }
@@ -63,23 +76,27 @@ namespace Game.Runtime
 
             foreach (Reservation existing in _reservations.Values)
             {
-                if (existing.Owner == attacker) { return false; }
+                if (existing.Owner == attacker || (explosive && existing.Prop == selection.Prop)) { return false; }
             }
 
             // 行動開始の通知は同期なので、その通知から再度要求されても枠を奪えないよう先に確保する。
-            Reservation pending = new Reservation(attacker, target);
+            Reservation pending = new Reservation(attacker, target, selection.Prop);
             _reservations.Add(target, pending);
             bool accepted = false;
             try
             {
-                accepted = _actions.Execute3D(owner, attack, target, out instanceId);
+                accepted = explosive
+                    ? _actions.TryExecuteExplosiveShot3D(owner, attack, selection, out instanceId)
+                    : allowDetonation ? _actions.Execute3D(owner, attack, target, out instanceId)
+                        : _actions.Execute3DWithoutDetonation(owner, attack, target, out instanceId);
                 return accepted;
             }
             finally
             {
                 bool active = _execution.TryGetGroupId(instanceId, out pending.GroupId)
                     && _execution.IsGroupActive(pending.GroupId);
-                if (!active || !accepted || _disposed || pending.Invalidated || !CanShareWorldAndFight(attacker, target))
+                if (!active || !accepted || _disposed || pending.Invalidated
+                    || !CanShareWorldAndFight(attacker, target, allowVanishedSource: true))
                 {
                     Release(pending, cancelExecution: active);
                 }
@@ -99,7 +116,7 @@ namespace Game.Runtime
                     {
                         if (reservation.GroupId != 0 && (reservation.Invalidated
                             || !_execution.IsGroupActive(reservation.GroupId)
-                            || !CanShareWorldAndFight(reservation.Owner, reservation.Target)))
+                            || !CanShareWorldAndFight(reservation.Owner, reservation.Target, allowVanishedSource: true)))
                         {
                             invalid = reservation;
                             break;
@@ -149,9 +166,9 @@ namespace Game.Runtime
             if (cancelExecution && reservation.GroupId != 0) { _execution.CancelGroup(reservation.GroupId); }
         }
 
-        private static bool CanShareWorldAndFight(ActorRef attacker, ActorRef target)
+        private static bool CanShareWorldAndFight(ActorRef attacker, ActorRef target, bool allowVanishedSource = false)
         {
-            if (!MultiLockTargeting3D.TryGetActor(attacker, out CharacterActor3D owner)
+            if (!TryGetSource(attacker, allowVanishedSource, out CharacterActor3D owner)
                 || !MultiLockTargeting3D.TryGetActor(target, out CharacterActor3D defender)
                 || owner.gameObject.scene.GetPhysicsScene() != defender.gameObject.scene.GetPhysicsScene())
             {
@@ -163,6 +180,16 @@ namespace Game.Runtime
             return sourceFlags.ActState != ActState.Dead && targetFlags.ActState != ActState.Dead
                 && AttackTargetRules.CanAffect(attacker, sourceFlags.Belong,
                     target, targetFlags.Belong, AttackTargetRelation.Hostile);
+        }
+
+        private static bool TryGetSource(ActorRef attacker, bool allowVanished, out CharacterActor3D owner)
+        {
+            if (MultiLockTargeting3D.TryGetActor(attacker, out owner)) { return true; }
+            // 受理済みの行動だけ、消滅中の同じ個体が持つ枠を完了まで保持する。
+            if (!allowVanished || GameManager.Actors?.IsCurrent(attacker) != true) { return false; }
+            owner = GameManager.Data.GetManaged(attacker.Hash) as CharacterActor3D;
+            return owner != null && owner.Actor == attacker && owner.IsAlive
+                && GameManager.Data.GetFlags(attacker.Hash).IsVanished;
         }
 
         public void Dispose()

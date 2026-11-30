@@ -5,12 +5,13 @@ using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
 {
-    /// <summary>遭遇の目撃に対し、既存の歩行モーターで到達できる射線付きの接近地点を選ぶ。</summary>
+    /// <summary>対象に近づくため、既存の歩行モーターで到達できる射線付きの地点を選ぶ。</summary>
     internal sealed class EncounterApproachRoutes3D
     {
         internal const int k_MaxWaypoints = 12;
         private const float k_MaxSegment = 12f;
         private const float k_MaxDirectApproach = 16f;
+        private const float k_DirectFollowProbeDistance = 1f;
         private const float k_FloorTolerance = 0.2f;
         private const float k_FloorProbeSpacing = 0.3f;
         private const float k_WaypointArrival = 0.12f;
@@ -21,6 +22,45 @@ namespace Game.Runtime
         private const int k_JumpArcSamples = 16;
         private const float k_LandingTolerance = 0.24f;
         private const float k_FailedJumpCooldown = 1f;
+
+        internal readonly struct Decision
+        {
+            public ActorRef Owner { get; }
+            public ActorRef Target { get; }
+            public long ObservationTick { get; }
+            public Vector3 ObservedTargetPosition { get; }
+            public ulong RouteId { get; }
+            public Vector3 ArrivalPoint { get; }
+            public float TravelSeconds { get; }
+
+            internal Decision(ActorRef owner, ActorRef target, long observationTick, Vector3 observedTargetPosition, ulong routeId,
+                Vector3 arrivalPoint, float travelSeconds)
+            {
+                Owner = owner;
+                Target = target;
+                ObservationTick = observationTick;
+                ObservedTargetPosition = observedTargetPosition;
+                RouteId = routeId;
+                ArrivalPoint = arrivalPoint;
+                TravelSeconds = travelSeconds;
+            }
+        }
+
+        private readonly struct ObservedTarget
+        {
+            public readonly ActorRef actor;
+            public readonly long tick;
+            public readonly Vector3 feet;
+            public readonly Vector3 center;
+
+            public ObservedTarget(ActorRef actor, long tick, Vector3 feet, Vector3 center)
+            {
+                this.actor = actor;
+                this.tick = tick;
+                this.feet = feet;
+                this.center = center;
+            }
+        }
 
         private readonly struct JumpArc
         {
@@ -40,8 +80,12 @@ namespace Game.Runtime
         {
             public readonly Vector3[] steps = new Vector3[k_MaxWaypoints + 1];
             public readonly EncounterJumpLink3D[] jumpSteps = new EncounterJumpLink3D[k_MaxWaypoints + 1];
+            public readonly float[] remainingCost = new float[k_MaxWaypoints + 1];
+            public ulong id;
+            public Scene scene;
             public ActorRef target;
-            public Vector3 targetPosition;
+            public AttackTargetRelation relation;
+            public Vector3 plannedTargetPosition;
             public int next = -1;
             public float retryAt;
             public float stalledTime;
@@ -69,6 +113,8 @@ namespace Game.Runtime
         private readonly int[] _previous = new int[k_MaxWaypoints + 1];
         private readonly bool[] _settled = new bool[k_MaxWaypoints + 1];
         private readonly Collider[] _overlaps = new Collider[8];
+        private long _observationTick;
+        private ulong _nextRouteId;
 
         internal void Remove(ActorRef owner) => _routes.Remove(owner);
 
@@ -97,8 +143,9 @@ namespace Game.Runtime
             }
         }
 
-        internal void Retain(List<ActorRef> participants)
+        internal void BeginObservation(long tick, List<ActorRef> participants)
         {
+            _observationTick = tick;
             foreach (ActorRef owner in _routes.Keys)
             {
                 if (!participants.Contains(owner)) { _retired.Add(owner); }
@@ -107,29 +154,101 @@ namespace Game.Runtime
             _retired.Clear();
         }
 
-        internal Vector3 GetDirection(CharacterActor3D actor, in EncounterSighting3D sighting, float attackRange,
-            Transform[] waypoints, EncounterJumpLink3D[] jumpLinks, LayerMask groundLayers, LayerMask blockers, out bool jumpPressed)
+        internal bool TryPrepare(CharacterActor3D actor, in EncounterSighting3D sighting, float attackRange,
+            Transform[] waypoints, EncounterJumpLink3D[] jumpLinks, LayerMask groundLayers, LayerMask blockers, out Decision decision)
+            => TryPrepare(actor, new ObservedTarget(sighting.Target, sighting.ObservationTick, sighting.Position, sighting.TargetCenter),
+                AttackTargetRelation.Hostile, attackRange, waypoints, jumpLinks, groundLayers, blockers, out decision);
+
+        internal Vector3 FollowLeader(CharacterActor3D actor, CharacterActor3D leader, float followDistance,
+            Transform[] waypoints, LayerMask groundLayers, LayerMask blockers)
         {
-            jumpPressed = false;
             Scene scene = actor.gameObject.scene;
-            if (!actor.Motor.IsGrounded || !(attackRange > 0f) || !float.IsFinite(attackRange)
-                || !MultiLockTargeting3D.TryGetActor(sighting.Target, out CharacterActor3D target)
-                || target.gameObject.scene != scene)
+            if (leader == null || leader.gameObject.scene != scene) { Remove(actor.Actor); return Vector3.zero; }
+
+            PhysicsScene world = scene.GetPhysicsScene();
+            if (!world.IsValid()) { return Vector3.zero; }
+            Vector3 targetFeet = leader.Motor.FeetPosition;
+            Vector3 targetCenter = leader.Body.bounds.center;
+            if ((actor.Motor.FeetPosition - targetFeet).sqrMagnitude <= followDistance * followDistance
+                && HasSight(world, actor.Body.bounds.center, targetCenter, blockers, leader.Body))
             {
                 Remove(actor.Actor);
                 return Vector3.zero;
             }
 
-            if (!_routes.TryGetValue(actor.Actor, out Route route))
+            ActorRef target = leader.Actor;
+            ObservedTarget observation = new(target, _observationTick, targetFeet, targetCenter);
+            if (TryPrepare(actor, observation, AttackTargetRelation.Friendly, followDistance, waypoints, null,
+                    groundLayers, blockers, out Decision route)
+                && TryFollow(actor, target, route, false, groundLayers, blockers, out Vector3 direction, out _))
+            {
+                return direction;
+            }
+            return ProbeDirectFollow(world, actor, leader, followDistance, groundLayers, blockers);
+        }
+
+        private Vector3 ProbeDirectFollow(PhysicsScene world, CharacterActor3D actor, CharacterActor3D leader,
+            float followDistance, LayerMask groundLayers, LayerMask blockers)
+        {
+            ActorRef owner = actor.Actor;
+            ActorRef target = leader.Actor;
+            if (!owner.IsValid || !actor.IsAlive || !actor.Body.enabled || !actor.Motor.IsGrounded
+                || GameManager.Data.GetFlags(owner.Hash).IsVanished || !MultiLockTargeting3D.TryGetActor(target, out _)
+                || !HasRelation(owner, target, AttackTargetRelation.Friendly)) { return Vector3.zero; }
+
+            Vector3 feet = actor.Motor.FeetPosition;
+            Vector3 offset = Horizontal(leader.Motor.FeetPosition - feet);
+            float distance = offset.magnitude;
+            float travel = Mathf.Min(distance - followDistance, k_DirectFollowProbeDistance);
+            float step = actor.Motor.MoveSpeed * Time.fixedDeltaTime;
+            if (!float.IsFinite(distance) || !(travel > 0f) || !float.IsFinite(step) || !(step > 0f)) { return Vector3.zero; }
+
+            Bounds bounds = actor.Body.bounds;
+            float radius = Mathf.Min(bounds.extents.x, bounds.extents.z);
+            Vector3 direction = offset / distance;
+            // 中継点を使えない時も、遮蔽物に向かわず次の短い床区間だけを進む。
+            if (!(radius > 0f) || !(bounds.size.y > 0f)
+                || !HasSight(world, bounds.center, leader.Body.bounds.center, blockers, leader.Body)
+                || !TryGetGround(world, feet, groundLayers, out _)
+                || !TryGetGround(world, feet + direction * travel, groundLayers, out Vector3 end)
+                || !CanWalk(world, feet, end, radius, bounds.size.y, groundLayers, blockers)
+                || !IsClearAt(world, end, radius, bounds.size.y, blockers, actor.Body)) { return Vector3.zero; }
+
+            return direction * Mathf.Min(1f, travel / step);
+        }
+
+        private bool TryPrepare(CharacterActor3D actor, in ObservedTarget observation, AttackTargetRelation relation,
+            float approachDistance, Transform[] waypoints, EncounterJumpLink3D[] jumpLinks, LayerMask groundLayers,
+            LayerMask blockers, out Decision decision)
+        {
+            decision = default;
+            if (observation.tick == 0 || observation.tick != _observationTick) { return false; }
+            ActorRef owner = actor.Actor;
+            if (!owner.IsValid || !actor.IsAlive || GameManager.Data.GetFlags(owner.Hash).IsVanished) { return false; }
+            Scene scene = actor.gameObject.scene;
+            float speed = actor.Motor.MoveSpeed;
+            if (!actor.Motor.IsGrounded || !(approachDistance > 0f) || !float.IsFinite(approachDistance)
+                || !(speed > 0f) || !float.IsFinite(speed)
+                || !MultiLockTargeting3D.TryGetActor(observation.actor, out CharacterActor3D target)
+                || target.gameObject.scene != scene || !HasRelation(owner, observation.actor, relation))
+            {
+                Remove(owner);
+                return false;
+            }
+
+            if (!_routes.TryGetValue(owner, out Route route))
             {
                 route = new Route();
-                _routes.Add(actor.Actor, route);
+                _routes.Add(owner, route);
             }
-            if (route.target != sighting.Target) { route.failedJump = default; }
-            if (route.target != sighting.Target || (route.targetPosition - sighting.Position).sqrMagnitude > k_TargetDrift * k_TargetDrift)
+            bool changedTarget = route.scene != scene || route.target != observation.actor || route.relation != relation;
+            if (changedTarget) { route.failedJump = default; }
+            if (changedTarget || (route.plannedTargetPosition - observation.feet).sqrMagnitude > k_TargetDrift * k_TargetDrift)
             {
-                route.target = sighting.Target;
-                route.targetPosition = sighting.Position;
+                route.scene = scene;
+                route.target = observation.actor;
+                route.relation = relation;
+                route.plannedTargetPosition = observation.feet;
                 route.next = -1;
                 route.retryAt = 0f;
             }
@@ -137,9 +256,8 @@ namespace Game.Runtime
             Vector3 feet = actor.Motor.FeetPosition;
             PhysicsScene world = scene.GetPhysicsScene();
             Bounds body = actor.Body.bounds;
-            float radius = Mathf.Min(body.extents.x, body.extents.z);
-            float height = body.size.y;
-            if (!world.IsValid() || !(radius > 0f) || !(height > 0f)) { return Vector3.zero; }
+            if (!world.IsValid() || !actor.Body.enabled || !(Mathf.Min(body.extents.x, body.extents.z) > 0f)
+                || !(body.size.y > 0f)) { return false; }
 
             while (route.next >= 0 && route.jumpSteps[route.next].Takeoff == null
                 && (route.steps[route.next] - feet).sqrMagnitude <= k_WaypointArrival * k_WaypointArrival)
@@ -147,42 +265,89 @@ namespace Game.Runtime
                 route.next--;
                 route.ResetProgress();
             }
-            if (route.next >= 0 && route.jumpSteps[route.next].Takeoff == null)
-            {
-                float distance = (route.steps[route.next] - feet).sqrMagnitude;
-                if (distance < route.bestDistance - 0.0025f) { route.ResetProgress(); route.bestDistance = distance; }
-                else { route.stalledTime += Time.fixedDeltaTime; }
-                float segmentLimit = route.next == 0 ? k_MaxDirectApproach : k_MaxSegment;
-                if (route.stalledTime >= k_StallTime
-                    || !CanWalk(world, feet, route.steps[route.next], radius, height, groundLayers, blockers, segmentLimit))
-                {
-                    route.next = -1;
-                    route.retryAt = 0f;
-                }
-            }
             if (route.next < 0 && Time.fixedTime >= route.retryAt)
             {
                 route.retryAt = Time.fixedTime + k_RetryDelay;
                 route.ResetProgress();
-                FindRoute(route, actor, world, target.Body, feet, sighting, attackRange, waypoints, jumpLinks, groundLayers, blockers);
+                FindRoute(route, actor, world, target.Body, feet, observation, approachDistance, waypoints, jumpLinks, groundLayers, blockers);
+                if (route.next >= 0) { route.id = ++_nextRouteId; }
             }
-            if (route.next < 0) { return Vector3.zero; }
+            if (route.next < 0) { return false; }
+
+            // ジャンプは踏切から着地点までの予測時間を、歩行は現在の足元からの残距離を使う。
+            float remaining = route.jumpSteps[route.next].Takeoff != null
+                ? route.remainingCost[route.next + 1]
+                : Vector3.Distance(feet, route.steps[route.next]) + route.remainingCost[route.next];
+            float travelSeconds = remaining / speed;
+            if (!float.IsFinite(travelSeconds)) { return false; }
+            decision = new Decision(owner, observation.actor, observation.tick, observation.feet, route.id, route.steps[0], travelSeconds);
+            return true;
+        }
+
+        internal bool TryFollow(CharacterActor3D actor, ActorRef target, in Decision decision, bool canJump,
+            LayerMask groundLayers, LayerMask blockers, out Vector3 direction, out bool jumpPressed)
+        {
+            direction = Vector3.zero;
+            jumpPressed = false;
+            Scene scene = actor.gameObject.scene;
+            if (decision.RouteId == 0 || decision.ObservationTick != _observationTick
+                || decision.Owner != actor.Actor || decision.Target != target
+                || !_routes.TryGetValue(decision.Owner, out Route route) || route.id != decision.RouteId
+                || route.scene != scene || route.target != target || route.next < 0 || route.airborne
+                || !actor.IsAlive || GameManager.Data.GetFlags(decision.Owner.Hash).IsVanished
+                || !actor.Motor.IsGrounded || !actor.Body.enabled
+                || !MultiLockTargeting3D.TryGetActor(target, out CharacterActor3D liveTarget)
+                || liveTarget.gameObject.scene != scene || !HasRelation(decision.Owner, target, route.relation)
+                || (liveTarget.Motor.FeetPosition - decision.ObservedTargetPosition).sqrMagnitude > k_TargetDrift * k_TargetDrift)
+            {
+                return false;
+            }
+
+            Vector3 feet = actor.Motor.FeetPosition;
+            PhysicsScene world = scene.GetPhysicsScene();
+            if (!world.IsValid()) { return false; }
             EncounterJumpLink3D jump = route.jumpSteps[route.next];
-            if (jump.Takeoff == null) { return Horizontal(route.steps[route.next] - feet).normalized; }
+            if (jump.Takeoff == null)
+            {
+                Vector3 offset = route.steps[route.next] - feet;
+                float distance = offset.sqrMagnitude;
+                if (distance < route.bestDistance - 0.0025f) { route.ResetProgress(); route.bestDistance = distance; }
+                else { route.stalledTime += Time.fixedDeltaTime; }
+                Bounds body = actor.Body.bounds;
+                float radius = Mathf.Min(body.extents.x, body.extents.z);
+                float segmentLimit = route.next == 0 ? k_MaxDirectApproach : k_MaxSegment;
+                if (route.stalledTime >= k_StallTime || !CanWalk(world, feet, route.steps[route.next], radius,
+                    body.size.y, groundLayers, blockers, segmentLimit))
+                {
+                    route.next = -1;
+                    route.retryAt = 0f;
+                    return false;
+                }
+                direction = Horizontal(offset).normalized;
+                return true;
+            }
 
             // グラフ探索から踏切に着くまでに、床や頭上の遮蔽が変わることがある。
-            if (jumpLinks == null || !TryGetSupport(world, jump.Takeoff.position, groundLayers, out RaycastHit support)
+            if (!canJump || !TryGetSupport(world, jump.Takeoff.position, groundLayers, out RaycastHit support)
                 || actor.Motor.Ground.Surface != support.collider
                 || !TryGetJumpArc(actor, world, feet, jump, groundLayers, blockers, out route.arc))
             {
                 RejectJump(route, jump);
-                return Vector3.zero;
+                return false;
             }
             route.airborne = true;
             route.interrupted = false;
             route.flightDeadline = Time.fixedTime + route.arc.duration + k_RetryDelay;
             jumpPressed = true;
-            return actor.Motor.EncounterJumpDirection(route.arc.landing, route.arc.groundSpeed, Time.fixedDeltaTime);
+            direction = actor.Motor.EncounterJumpDirection(route.arc.landing, route.arc.groundSpeed, Time.fixedDeltaTime);
+            return true;
+        }
+
+        private static bool HasRelation(ActorRef owner, ActorRef target, AttackTargetRelation relation)
+        {
+            SoACharaDataDic data = GameManager.Data;
+            return AttackTargetRules.CanAffect(owner, data.GetFlags(owner.Hash).Belong, target,
+                data.GetFlags(target.Hash).Belong, relation);
         }
 
         internal bool TryContinueJump(CharacterActor3D actor, bool movementBlocked, out Vector3 direction)
@@ -223,7 +388,7 @@ namespace Game.Runtime
         }
 
         private void FindRoute(Route route, CharacterActor3D actor, PhysicsScene world, CharacterController target,
-            Vector3 feet, in EncounterSighting3D sighting, float attackRange, Transform[] waypoints,
+            Vector3 feet, in ObservedTarget observation, float approachDistance, Transform[] waypoints,
             EncounterJumpLink3D[] jumpLinks, LayerMask groundLayers, LayerMask blockers)
         {
             Scene scene = actor.gameObject.scene;
@@ -269,16 +434,16 @@ namespace Game.Runtime
                 _settled[current] = true;
                 Vector3 start = _nodes[current];
 
-                Vector3 targetOffset = start - sighting.Position;
+                Vector3 targetOffset = start - observation.feet;
                 targetOffset.y = 0f;
-                Vector3 proposed = sighting.Position + Vector3.ClampMagnitude(targetOffset, attackRange * 0.75f);
+                Vector3 proposed = observation.feet + Vector3.ClampMagnitude(targetOffset, approachDistance * 0.75f);
                 if (TryGetGround(world, proposed, groundLayers, out Vector3 landing)
-                    && (landing - sighting.Position).sqrMagnitude <= attackRange * attackRange
+                    && (landing - observation.feet).sqrMagnitude <= approachDistance * approachDistance
                     && currentCost + Vector3.Distance(start, landing) < goalCost
                     && CanWalk(world, start, landing, radius, height, groundLayers, blockers,
                         current == 0 ? k_MaxDirectApproach : k_MaxSegment)
                     && IsClearAt(world, landing, radius, height, blockers, body)
-                    && HasSight(world, landing + aimOffset, sighting.TargetCenter, blockers, target))
+                    && HasSight(world, landing + aimOffset, observation.center, blockers, target))
                 {
                     goalNode = current;
                     goalCost = currentCost + Vector3.Distance(start, landing);
@@ -308,10 +473,12 @@ namespace Game.Runtime
             if (goalNode < 0) { return; }
             route.steps[++route.next] = goal;
             route.jumpSteps[route.next] = default;
+            route.remainingCost[route.next] = 0f;
             for (int node = goalNode; node > 0; node = _previous[node])
             {
                 route.steps[++route.next] = _nodes[node];
                 route.jumpSteps[route.next] = _jumps[node];
+                route.remainingCost[route.next] = goalCost - _costs[node];
             }
         }
 
@@ -346,10 +513,14 @@ namespace Game.Runtime
                 || !TryGetGround(world, link.Takeoff.position, groundLayers, out Vector3 takeoff)
                 || (start - takeoff).sqrMagnitude > k_LandingTolerance * k_LandingTolerance
                 || !TryGetSupport(world, link.Landing.position, groundLayers, out RaycastHit landing)
-                || landing.collider != link.LandingSurface || Mathf.Abs(landing.point.y - takeoff.y) > k_FloorTolerance)
+                || landing.collider != link.LandingSurface)
             {
                 return false;
             }
+
+            float drop = takeoff.y - landing.point.y;
+            if (drop < -k_FloorTolerance || (drop > k_FloorTolerance
+                && (!float.IsFinite(link.MaxDescent) || drop > link.MaxDescent))) { return false; }
 
             CharacterMotor3D motor = actor.Motor;
             float speed = motor.MoveSpeed;
@@ -382,6 +553,28 @@ namespace Game.Runtime
             }
             arc = new JumpArc(landing.point, duration, distance / travelTime);
             return true;
+        }
+
+        internal static Vector3 WalkStepTowardPoint(CharacterActor3D actor, Vector3 goal, float stopDistance,
+            LayerMask groundLayers, LayerMask blockers)
+        {
+            if (!actor.Motor.IsGrounded) { return Vector3.zero; }
+            Vector3 feet = actor.Motor.FeetPosition;
+            Vector3 offset = Horizontal(goal - feet);
+            float distance = offset.magnitude;
+            float travel = Mathf.Min(distance - stopDistance, k_DirectFollowProbeDistance);
+            float step = actor.Motor.MoveSpeed * Time.fixedDeltaTime;
+            if (!(travel > 0f) || !float.IsFinite(distance) || !(step > 0f) || !float.IsFinite(step)) { return Vector3.zero; }
+
+            PhysicsScene world = actor.gameObject.scene.GetPhysicsScene();
+            Vector3 direction = offset / distance;
+            Bounds body = actor.Body.bounds;
+            float radius = Mathf.Min(body.extents.x, body.extents.z);
+            if (!(radius > 0f) || !(body.size.y > 0f) || !world.IsValid()
+                || !TryGetGround(world, feet, groundLayers, out _)
+                || !TryGetGround(world, feet + direction * travel, groundLayers, out Vector3 end)
+                || !CanWalk(world, feet, end, radius, body.size.y, groundLayers, blockers)) { return Vector3.zero; }
+            return direction * Mathf.Min(1f, travel / step);
         }
 
         private static bool CanWalk(PhysicsScene world, Vector3 start, Vector3 end, float radius, float height,
