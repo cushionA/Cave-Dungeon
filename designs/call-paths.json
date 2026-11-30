@@ -434,30 +434,41 @@
     "feature": "EquipmentSystem_EquipUnequip",
     "path": {
       "key": "equipment-selection-gap",
-      "title": "装備選択UIから共通Equip入口への未接続区間",
+      "title": "3Dの戦闘準備で選んだ装備を共通装備へ反映する",
       "implementation_status": "implemented",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
-          "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.Equipment",
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.RenderPage",
           "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.TryEquipWeapon / TryEquipCore",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.ApplyEquipment",
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Core/Equipment/EquipmentStore.cs",
           "symbol": "EquipmentStore.Equip",
-          "kind": "call"
+          "kind": "write"
         }
       ],
       "tests": [
-        "Assets/Tests/EditMode/EquipmentEffectTests.cs"
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs"
       ],
-      "notes": "再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。共通Equip APIと行動側の読取は実装済み。装備選択UIからこのAPIを呼ぶ処理は未接続。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。 2026-11-29追記。上記は旧経路の検証時点。3Dの戦闘準備→PlayerCombatLoadout3D→EquipmentStoreの武器1枠とコア反映はActionSystem_SharedExecution/select-native-3d-player-weapon-core-and-spellsで検証済み。二枠の武器と盾の残りはselect-native-3d-active-weapon-and-shieldで追跡する。",
+      "notes": "現行3Dの戦闘準備で、所持する武器とコアを選ぶと同じ個体の共通装備へ反映する。Unity 6000.6.8f1の実UI操作で、キーボードとパッドから開く経路、未所持の候補を除くこと、装備結果を確認した。二枠の武器と物理盾はselect-native-3d-active-weapon-and-shieldで追跡する。旧2D試作には装備選択画面の実体がなく、この経路の対象は現行3D。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "e38df40ceadc869d58e760614cd0d06ecf3fc817dde196acbf42f2779cd8a5ec",
-        "Assets/MyAsset/Runtime/GameManager.cs": "921e0e01b5f9a7128b903477d546612330800c536e86eba1a72b6297941d2006",
-        "Assets/Tests/EditMode/EquipmentEffectTests.cs": "fff676a73a46210f9c8cf96c0fe9c0f6b8f18c51e502fd9bd1ce0763cd7bf843"
+        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "db437a1479551d645ef54251741b07bfe5b9fbab1d7ef3b0c409c91bc9305c3e",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "b8218dd46e3c8069d4d354cdd955f3731f2735a25b5ae71ddcfad943c5c03170",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "6ac934499a8195931129a1d9ba028f26eb5caf0840ac21749bc6b20ccc5f945b"
       }
     }
   },
@@ -5239,35 +5250,48 @@
     "feature": "SoA_DataFlowAudit",
     "path": {
       "key": "ai-settings-runtime-gap",
-      "title": "UI現在戦術の保存からcompanion実行への未接続区間",
+      "title": "確定した戦術を3D戦術画面で開いた仲間へ適用する",
       "implementation_status": "implemented",
-      "connection_status": "unconnected",
-      "verification": "unverified",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs",
+          "symbol": "CompanionAISettingsController.OnSaveClicked",
+          "kind": "entry"
+        },
+        {
           "file": "Assets/MyAsset/Core/UI/CompanionAISettingsLogic.cs",
-          "symbol": "CompanionAISettingsLogic.ApplyBufferToCurrentTactic",
+          "symbol": "CompanionAISettingsLogic.SaveBufferToEditingPreset",
           "kind": "write"
         },
         {
           "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs",
-          "symbol": "CompanionAISettingsController.OnSaveClicked / ShowPresetActionDialog",
+          "symbol": "CompanionAISettingsController.ApplyCompanionTactic",
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Character/CompanionCharacter.cs",
-          "symbol": "CompanionCharacter.InitializeAI",
-          "kind": "output"
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.SetAIConfig",
+          "kind": "write"
         },
         {
-          "file": "Assets/MyAsset/Core/AI/Companion/CompanionController.cs",
-          "symbol": "CompanionController.SetAIModes",
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.SetConfig",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "2026-10-27 SoA監査: ソースの接続確認と回帰テスト追加のみ。Unity型/APIコンパイル・Native/MonoBehaviour実行は未確認。 AI-04。UI内部のCurrentTactic更新と実キャラ設定更新は別。publish先/所有者/反映tick契約を決めて接続する。",
-      "verification_hashes": {}
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
+      ],
+      "notes": "現行3Dで、戦術の確定を開いた仲間の現在世代へ適用し、次の判断に使う。Unity 6000.6.8f1のPlayModeで、別個体への波及を防ぎ、プリセット保存だけでは適用せず、再登録後の世代を保護することを確認。スロット保存はpersist-custom-ai-presetsで、AI条件の評価は各条件の経路で追跡する。旧2D試作で調査したCompanionCharacterへの反映はこの経路の対象外。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/UI/CompanionAISettingsLogic.cs": "e4bc1e9b299d3ac1e67493882c80673009211d6770f1ad14ef063909ffaeffb6",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "7aec94bd3c2fb24ca5b6b6cf8f95a806c57bc637c12ef1f638bcbcb5c78b4919",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "20b10306db375277be736cfcd764695a6ee78f2453e9025904cb0efde06ef22d",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "a2b10b9b17c6de99086358016fdf2a3437db51a73636721ea027ffbbd42a30c1",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "181d09fa7ea5ac1562be8d5f1ea8addd7979e8602de724c515859a482e0e86d3"
+      }
     }
   },
   {
