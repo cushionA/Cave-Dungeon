@@ -300,6 +300,7 @@ namespace Game.Core
         Chest,
         Door,
         Switch,
+        ItemPickup,
     }
 
     public enum ItemCategory : byte
