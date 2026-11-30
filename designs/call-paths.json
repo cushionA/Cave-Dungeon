@@ -8715,8 +8715,8 @@
       "key": "restore-expedition-progress",
       "title": "解放・通常編成・周回を復元し臨時増援を片付ける",
       "implementation_status": "implemented",
-      "connection_status": "partial",
-      "verification": "runtime_tested",
+      "connection_status": "connected",
+      "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/GameManager/GameManagerCore.cs",
@@ -8762,6 +8762,11 @@
           "file": "Assets/MyAsset/Runtime/World/ExpeditionEncounterBudget3D.cs",
           "symbol": "ExpeditionEncounterBudget3D.Close",
           "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.OnSlotLoaded / Dismiss",
+          "kind": "output"
         }
       ],
       "tests": [
@@ -8774,7 +8779,7 @@
         "Assets/Tests/EditMode/SaveSystemCoreTests.cs",
         "Assets/Tests/EditMode/FlagManagerTests.cs"
       ],
-      "notes": "解放済みの種、通常編成、デッキ、周回と物語を同じスロットから復元する。欠落した旧フラグは初期化し、不正なフラグや物語の保存形式は拒否する。事前検証で拒否した場合は復元を開始せず、途中の失敗では各項目を依存先から戻す。成功時のみ個別に通知し、開いている遭遇の増援枠を閉じる。周回番号の項目がない旧セーブは初周として復元し、保存済みの値が不正なら他の項目を復元する前に拒否する。フラグの形式不正は他項目の適用前に拒否する。ロード完了通知中のスロット操作は拒否し、通知終了後の保存は受理する。マップ値のnull、辞書の型不一致、数値だけの保存項目を事前検証で拒否し、他の保存項目と現在のスロットを保持する。 Unity 6000.6.8f1でExpeditionSquadSaveTests 1件、ExpeditionAidUnlockPlayTests 1件、ExpeditionSquadPlayTests 2件、ExpeditionPlaythroughTests 13件、ExpeditionEncounterBudget3DPlayTests 4件、PixelCrushersStorySlotPlayTests 9件、SaveSystemCoreTests 17件、FlagManagerTests 19件が成功。",
+      "notes": "解放済みの種、通常編成、デッキ、周回と物語を同じスロットから復元する。欠落した旧フラグは初期化し、不正なフラグや物語の保存形式は拒否する。事前検証で拒否した場合は復元を開始せず、途中の失敗では各項目を依存先から戻す。成功時のみ通知して遭遇と臨時増援を片付ける。出撃中の通常召喚は読み込んだスロット・周回・確定編成と照合し、異なる出撃を解除する。周回番号の項目がない旧セーブは初周として復元し、保存済みの値が不正なら他の項目を復元する前に拒否する。フラグの形式不正は他項目の適用前に拒否する。ロード完了通知中のスロット操作は拒否し、通知終了後の保存は受理する。マップ値のnull、辞書の型不一致、数値だけの保存項目を事前検証で拒否し、他の保存項目と現在のスロットを保持する。 従来経路は Unity 6000.6.8f1でExpeditionSquadSaveTests 1件、ExpeditionAidUnlockPlayTests 1件、ExpeditionSquadPlayTests 2件、ExpeditionPlaythroughTests 13件、ExpeditionEncounterBudget3DPlayTests 4件、PixelCrushersStorySlotPlayTests 9件、SaveSystemCoreTests 17件、FlagManagerTests 19件が成功。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs": "caf061ce01c920367b375a2c9f88b0b1063f0d7eddf1f72e1a81c7a3b372108b",
         "Assets/MyAsset/Core/Common/Interfaces.cs": "2751d2d7734f6cc0788ab8ba42646505519562bca91e7fbe9d3b52e7e80897ef",

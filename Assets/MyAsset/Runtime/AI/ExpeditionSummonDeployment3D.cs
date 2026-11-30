@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Game.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -60,6 +61,9 @@ namespace Game.Runtime
         {
             public GameObject root;
             public object reinforcementAttempt;
+            public IReadOnlyList<ExpeditionSquad.Selection> confirmedSelection;
+            public int slot;
+            public int cycle;
             public readonly List<(CharacterActor3D actor, string speciesId)> units = new();
             public EncounterApproachRoutes3D followRoutes;
             public long followTick;
@@ -83,6 +87,7 @@ namespace Game.Runtime
         private readonly Collider[] _overlap = new Collider[1];
         private readonly List<ActorRef> _followParticipants = new();
         private CharacterActor3D _sister;
+        private SaveManager _saves;
         private Deployment _normal;
         private Deployment _reinforcements;
         private object _pendingReinforcementAttempt;
@@ -198,7 +203,47 @@ namespace Game.Runtime
             finally { _changing = false; }
         }
 
-        private void OnDisable() => DismissAll();
+        private void OnDisable()
+        {
+            ObserveSaves(null);
+            DismissAll();
+        }
+
+        private void ObserveSaves(SaveManager saves)
+        {
+            if (ReferenceEquals(_saves, saves)) { return; }
+            if (_saves != null) { _saves.Loaded -= OnSlotLoaded; }
+            _saves = saves;
+            if (_saves != null) { _saves.Loaded += OnSlotLoaded; }
+        }
+
+        private void OnSlotLoaded(int slot)
+        {
+            if (!ReferenceEquals(_saves, GameManager.Saves)) { return; }
+            _revision++;
+            bool previous = _changing;
+            _changing = true;
+            try
+            {
+                Dismiss(ref _reinforcements);
+                if (_normal == null) { return; }
+
+                ExpeditionSquad squad = GameManager.GetSubManager<ExpeditionSquadManager>()?.Squad;
+                if (_normal.slot != slot || _normal.cycle != GameManager.Playthrough?.CycleNumber
+                    || !MatchesConfirmedSelection(_normal.confirmedSelection, squad?.Confirmed))
+                {
+                    Dismiss(ref _normal);
+                    return;
+                }
+                ClearExplorationOrder(_normal);
+            }
+            finally { _changing = previous; }
+        }
+
+        private static bool MatchesConfirmedSelection(IReadOnlyList<ExpeditionSquad.Selection> deployed,
+            IReadOnlyList<ExpeditionSquad.Selection> restored) => restored != null && deployed.Count == restored.Count
+            && deployed.All(entry => restored.Any(candidate => entry.Count == candidate.Count
+                && string.Equals(entry.SpeciesId, candidate.SpeciesId, StringComparison.Ordinal)));
 
         /// <summary>シーンのイベントから、確定した通常編成を呼び出す。</summary>
         public void DeployConfirmed() => TryDeployConfirmed();
@@ -264,7 +309,9 @@ namespace Game.Runtime
         private bool TryDeploy(ExpeditionSquad squad, IReadOnlyList<ExpeditionSquad.Selection> selections,
             object reinforcementAttempt, ref Deployment current)
         {
-            if (_changing || !CanSummon()) { return false; }
+            SaveManager saves = GameManager.Saves;
+            if (_changing || saves == null || saves.IsApplyingLoad || !CanSummon()) { return false; }
+            ObserveSaves(saves);
             _changing = true;
             Deployment pending = null;
             uint revision = _revision;
@@ -285,7 +332,14 @@ namespace Game.Runtime
                 if (!TryPlanPlacements(scene, selections, placements)) { return false; }
 
                 GameObject root = new GameObject("[Expedition summons]");
-                pending = new Deployment { root = root, reinforcementAttempt = reinforcementAttempt };
+                pending = new Deployment
+                {
+                    root = root,
+                    reinforcementAttempt = reinforcementAttempt,
+                    confirmedSelection = reinforcementAttempt == null ? selections : null,
+                    slot = saves.LastLoadedSlot?.slotIndex ?? saves.ActiveSlotIndex,
+                    cycle = GameManager.Playthrough.CycleNumber,
+                };
                 root.SetActive(false);
                 SceneManager.MoveGameObjectToScene(root, scene);
                 foreach (Placement placement in placements)
