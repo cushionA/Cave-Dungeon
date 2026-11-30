@@ -11,6 +11,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -381,6 +382,74 @@ namespace Game.Tests.PlayMode
 
             yield return SceneManager.UnloadSceneAsync(_mock);
             CollectionAssert.AreEqual(new[] { ChallengeState.Failed }, endings);
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredMockMerchant_WhenKnightHoldsInteract_OpensItsSampleCatalog()
+        {
+            yield return LoadMock();
+
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            NpcInteraction3D merchant = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition mock merchant");
+            NpcInteraction3D supplies = Find<NpcInteraction3D>("Healing draught supplies");
+            UIDocument document = Find<UIDocument>("Expedition mock shop panel");
+            VisualElement root = document.rootVisualElement;
+            Assert.That(merchant.InteractionType, Is.EqualTo(InteractionType.Shop));
+            Assert.IsNotNull(merchant.GetComponent<ExpeditionShop3D>());
+            Assert.IsNotNull(root);
+
+            int initialHealing = GameManager.Inventory.GetCount(4101, ItemCategory.Consumable);
+            PlaceNear(supplies);
+            Assert.IsTrue(supplies.CanInteract(knight.Actor.Hash));
+            supplies.Interact(knight.Actor.Hash);
+            Assert.That(GameManager.Inventory.GetCount(4101, ItemCategory.Consumable), Is.EqualTo(initialHealing + 3));
+            PlaceNear(merchant);
+            Assert.IsTrue(merchant.CanInteract(knight.Actor.Hash));
+
+            Gamepad pad = InputSystem.AddDevice<Gamepad>();
+            try
+            {
+                input.SwitchCurrentControlScheme("Gamepad", pad);
+                Assert.That(input.currentActionMap.name, Is.EqualTo("Player"));
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.North));
+                InputSystem.Update();
+                Assert.IsNull(root.Q<VisualElement>("expedition-shop"));
+                yield return new WaitForSecondsRealtime(InputSystem.settings.defaultHoldTime + 0.1f);
+                InputSystem.QueueStateEvent(pad, new GamepadState());
+                InputSystem.Update();
+                yield return new WaitForFixedUpdate();
+
+                VisualElement shop = root.Q<VisualElement>("expedition-shop");
+                Assert.IsNotNull(shop);
+                Assert.That(input.currentActionMap.name, Is.EqualTo("UI"));
+                Assert.That(shop.Q<Label>("shop-owned-0").text, Does.Contain("回復薬（試験用）"));
+                Assert.That(shop.Q<Label>("shop-owned-1").text, Does.Contain("坑道の弩（試験用）"));
+                Assert.IsNotNull(shop.Q<Button>("shop-sell-0"));
+                Assert.IsNull(shop.Q<Button>("shop-sell-1"));
+
+                int balance = GameManager.Currency.Balance;
+                Submit(shop, "shop-sell-0");
+                Submit(shop, "shop-sell-0");
+                Submit(shop, "shop-sell-0");
+                Assert.That(GameManager.Currency.Balance, Is.EqualTo(balance + 24));
+                Assert.That(GameManager.Inventory.GetCount(4101, ItemCategory.Consumable), Is.EqualTo(initialHealing));
+                Submit(shop, "shop-buy-0");
+                Assert.That(GameManager.Currency.Balance, Is.EqualTo(balance + 4));
+                Assert.That(GameManager.Inventory.GetCount(4101, ItemCategory.Consumable), Is.EqualTo(initialHealing + 1));
+                Submit(shop, "shop-close");
+                Assert.IsNull(root.Q<VisualElement>("expedition-shop"));
+                Assert.That(input.currentActionMap.name, Is.EqualTo("Player"));
+            }
+            finally { InputSystem.RemoveDevice(pad); }
+
+            void PlaceNear(NpcInteraction3D marker)
+            {
+                knight.Body.enabled = false;
+                knight.transform.position = marker.transform.position + new Vector3(0f, 0.05f, -0.65f);
+                knight.Body.enabled = true;
+                Physics.SyncTransforms();
+            }
         }
 
         private IEnumerator LoadMock(bool makeActive = false)
