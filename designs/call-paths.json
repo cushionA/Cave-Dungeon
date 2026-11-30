@@ -6365,6 +6365,11 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
+          "symbol": "EncounterSession3D.AttemptVersion / NotifyEnded",
+          "kind": "event"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs",
           "symbol": "EncounterCombat3D.PublishOrderReceipts",
           "kind": "output"
@@ -6384,14 +6389,15 @@
         "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "騎士の入力と設定済み敵指揮官から出された3D集団戦の集合命令を、任務IDと対象の登録世代に紐付けて配送する。保留・受理・完了・失敗・取消の状況を個体ごとに扱う。失敗した世代の再割当を防ぎ、遭遇の即時再開では前の試行だけを取り消す。直前の実装では Unity 6000.6.8f1 の PlayMode 22 件が通過し、応答経路を除いた対照では同時発令、完了応答からの再発令、実キーボード入力の3件が失敗した。",
+      "notes": "騎士の入力と設定済み敵指揮官から出された3D集団戦の集合命令を、任務IDと対象の登録世代に紐付けて配送する。保留・受理・完了・失敗・取消の状況を個体ごとに扱う。失敗した世代の再割当を防ぎ、遭遇の即時再開では前の試行だけを取り消す。初回検証では Unity 6000.6.8f1 の PlayMode 22 件が通過し、応答経路を除いた対照では同時発令、完了応答からの再発令、実キーボード入力の3件が失敗した。 最終 PlayMode 24件が通過。再参加と同フレーム再開の対照では修正前に2件が失敗した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "b908e58fab84a0d22c581a55de088af5aa7b5fbf142e1de91de671b645331e98",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "cb8dbac39e3f652c2f206cc41d5b798a277ecb0966e6251f75194f911fd7b98a",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "66f3427716f22766ca8061b8681f727a956ae214d2972eb1f668a8e6b2978f85",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "c703dd5660977da02024e115860d8c1b94408114c541aac5be02078e665cbb65",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "7785f1384954279c48b92459abe40fdb4b20f0a362b4b8e34875bb4ee12f12af",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "a3a154de88e74959395d6b5a52dffbe3c385042f922286939ca2b96f61f0d7bb",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "872d79581494050fa9011cd3e1265cbf2b244357da359b1b1fea3642ce7cf673",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "8a320dc188e110e4766958099a19814b824adaa3f44d945f78ee38a9eca8d08d",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "c95ac83627be75c27632ab610d57a13603ff262c8ebfcb8b5850e717a4414daf",
         "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "ce01ec069fbaecb959be8ab60751cc3e6ef79af6cd37b9d926f45bbc9e15ad36"
       }
     }
