@@ -283,7 +283,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator LoadoutMigration_FullLegacyInventoryAndRestart_GrantsEachStarterOnce()
         {
-            const int starterWeapon = 1811, ownedWeapon = 1812, starterCore = 1813, starterSpell = 1814;
+            const int starterWeapon = 1811, ownedWeapon = 1812, starterCore = starterWeapon, starterSpell = 1814;
             const int firstMaterial = 10_000;
             const int empty = PlayerCombatLoadoutSelection.k_EmptyItem;
             EquipmentDefinition starterWeaponGear = CreateGear(EquipSlot.Weapon, 6);
@@ -333,6 +333,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(loadout.TryEquipWeapon(ownedWeapon));
             Assert.IsTrue(loadout.TryClearSpell(0));
             Assert.IsTrue(loadout.TrySelectSpellSlot(2));
+            Assert.AreEqual(1, inventory.Remove(starterWeapon, 1));
 
             _savePath = Path.Combine(Path.GetTempPath(), "PlayerLoadoutMigration-" + System.Guid.NewGuid().ToString("N"));
             SaveDataStore disk = new SaveDataStore(_savePath);
@@ -351,20 +352,17 @@ namespace Game.Tests.PlayMode
 
             Assert.IsFalse(GameManager.CombatLoadout.IsInitialized);
             Assert.AreEqual(ownedWeapon, loadout.CurrentWeaponId);
-            Assert.AreEqual(1, inventory.GetCount(starterWeapon, ItemCategory.Weapon));
+            Assert.AreEqual(0, inventory.GetCount(starterWeapon, ItemCategory.Weapon), "The vacated slot is available to the remaining starters.");
             Assert.AreEqual(1, inventory.GetCount(ownedWeapon, ItemCategory.Weapon));
-            Assert.AreEqual(1, inventory.Remove(firstMaterial + 1, 1));
-            yield return null;
             Assert.AreEqual(starterCore, loadout.CurrentCoreId);
             Assert.AreSame(coreGear, GameManager.Equipment.GetHolder(_knight.Actor.Hash).Core);
-            Assert.IsFalse(GameManager.CombatLoadout.IsInitialized);
-            Assert.AreEqual(1, inventory.Remove(firstMaterial + 2, 1));
+            Assert.AreEqual(1, inventory.Remove(firstMaterial + 1, 1));
             yield return null;
 
             Assert.IsTrue(GameManager.CombatLoadout.IsInitialized);
             Assert.AreEqual(InventoryManager.k_MaxSlotCount, inventory.ItemCount);
-            Assert.AreEqual(1, inventory.GetCount(firstMaterial + 3, ItemCategory.Material));
-            Assert.AreEqual(1, inventory.GetCount(starterWeapon, ItemCategory.Weapon));
+            Assert.AreEqual(1, inventory.GetCount(firstMaterial + 2, ItemCategory.Material));
+            Assert.AreEqual(0, inventory.GetCount(starterWeapon, ItemCategory.Weapon));
             Assert.AreEqual(1, inventory.GetCount(ownedWeapon, ItemCategory.Weapon));
             Assert.AreEqual(1, inventory.GetCount(starterCore, ItemCategory.Core));
             Assert.AreEqual(1, inventory.GetCount(starterSpell, ItemCategory.PlayerMagic));

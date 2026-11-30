@@ -7098,6 +7098,11 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs",
+          "symbol": "PlayerCombatLoadoutSelection.TryGrantStarter",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
           "symbol": "InventoryManager.Add",
           "kind": "update"
@@ -7117,7 +7122,7 @@
         "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs"
       ],
-      "notes": "初期付与が完了するまで、空いた枠に残りの武器・コア・魔法を付与する。カテゴリ別の所持数で付与済みを判定する。付与途中の選択・明示的な魔法枠クリアも同じスロットに保存する。満杯・一部成功・ディスク保存後の新しいGameManagerでのロード・付与完了をPlayModeの回帰対象とする。"
+      "notes": "初期付与が完了するまで、空いた枠に残りの武器・コア・魔法を付与する。受け取り済みはカテゴリと品目IDの組で保持する。付与途中の選択・明示的な魔法枠クリアも同じスロットに保存する。満杯・付与済み品の除去・ディスク保存後の新しいGameManagerでのロード・付与完了をPlayModeの回帰対象とする。"
     }
   },
   {

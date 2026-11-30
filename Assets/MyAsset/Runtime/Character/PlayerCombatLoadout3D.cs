@@ -329,21 +329,21 @@ namespace Game.Runtime
             {
                 if (option?.StartingOwned == true && FindWeapon(option.ItemId) == option)
                 {
-                    allGranted &= GrantStarter(option.ItemId, ItemCategory.Weapon);
+                    allGranted &= selection.TryGrantStarter(option.ItemId, ItemCategory.Weapon);
                 }
             }
             foreach (CoreOption option in cores)
             {
                 if (option?.StartingOwned == true && FindCore(option.ItemId) == option)
                 {
-                    allGranted &= GrantStarter(option.ItemId, ItemCategory.Core);
+                    allGranted &= selection.TryGrantStarter(option.ItemId, ItemCategory.Core);
                 }
             }
             foreach (SpellOption option in spells)
             {
                 if (option?.StartingOwned == true && FindSpell(option.ItemId) == option)
                 {
-                    allGranted &= GrantStarter(option.ItemId, ItemCategory.PlayerMagic);
+                    allGranted &= selection.TryGrantStarter(option.ItemId, ItemCategory.PlayerMagic);
                 }
             }
             selection.ApplyStarterSelection(

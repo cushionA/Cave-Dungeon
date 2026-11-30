@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -14,11 +15,24 @@ namespace Game.Core
         private enum StarterSelection { None = 0, Weapon = 1, Core = 2, Spell = 4, All = Weapon | Core | Spell }
 
         [Serializable]
+        private struct StarterGrant : IEquatable<StarterGrant>
+        {
+            public int itemId;
+            public ItemCategory category;
+
+            public bool Equals(StarterGrant other) => itemId == other.itemId && category == other.category;
+            public override bool Equals(object obj) => obj is StarterGrant other && Equals(other);
+            public override int GetHashCode() => HashCode.Combine(itemId, category);
+        }
+
+        [Serializable]
         private sealed class Snapshot
         {
             public bool initialized;
             [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
             public StarterSelection? pendingStarterSelections;
+            [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+            public StarterGrant[] resolvedStarterGrants;
             public int weaponId = k_EmptyItem;
             public int coreId = k_EmptyItem;
             public int activeSpellSlot;
@@ -29,6 +43,7 @@ namespace Game.Core
 
         private readonly InventoryManager _inventory;
         private readonly BeltShortcut _spellSlots = new BeltShortcut(k_SpellSlotCount);
+        private readonly HashSet<StarterGrant> _resolvedStarterGrants = new();
         // 初期選択がすべて決まった後も、所持品への付与が残っていれば None で継続する。
         private StarterSelection? _pendingStarterSelections;
         public string SaveId => "PlayerCombatLoadout";
@@ -47,6 +62,18 @@ namespace Game.Core
             if (IsInitialized) { return false; }
             IsInitialized = true;
             _pendingStarterSelections = null;
+            _resolvedStarterGrants.Clear();
+            return true;
+        }
+
+        public bool TryGrantStarter(int itemId, ItemCategory category)
+        {
+            if (IsInitialized || itemId < 0 || !IsStarterCategory(category)) { return false; }
+            _pendingStarterSelections ??= StarterSelection.All;
+            StarterGrant grant = new StarterGrant { itemId = itemId, category = category };
+            if (_resolvedStarterGrants.Contains(grant)) { return true; }
+            if (!Owns(itemId, category) && _inventory.Add(itemId, category, 1, 1) != 1) { return false; }
+            _resolvedStarterGrants.Add(grant);
             return true;
         }
 
@@ -133,21 +160,31 @@ namespace Game.Core
         private void RecordSelection(StarterSelection selected)
         {
             if (_pendingStarterSelections is StarterSelection pending) { _pendingStarterSelections = pending & ~selected; }
-            else { IsInitialized = true; }
+            else { TryInitialize(); }
         }
 
         private bool Owns(int itemId, ItemCategory category) => itemId >= 0 && _inventory.GetCount(itemId, category) > 0;
 
         private static bool IsValidSlot(int slot) => (uint)slot < k_SpellSlotCount;
 
+        private static bool IsStarterCategory(ItemCategory category) =>
+            category is ItemCategory.Weapon or ItemCategory.Core or ItemCategory.PlayerMagic;
+
         object ISaveable.Serialize()
         {
             int[] spellIds = new int[k_SpellSlotCount];
             for (int i = 0; i < spellIds.Length; i++) { spellIds[i] = GetSpellId(i); }
+            StarterGrant[] grants = null;
+            if (_resolvedStarterGrants.Count > 0)
+            {
+                grants = new StarterGrant[_resolvedStarterGrants.Count];
+                _resolvedStarterGrants.CopyTo(grants);
+            }
             return new Snapshot
             {
                 initialized = IsInitialized,
                 pendingStarterSelections = _pendingStarterSelections,
+                resolvedStarterGrants = grants,
                 weaponId = WeaponId,
                 coreId = CoreId,
                 activeSpellSlot = ActiveSpellSlot,
@@ -175,6 +212,14 @@ namespace Game.Core
             // Legacy slots and campaigns that have never initialized the loadout can receive the starters.
             IsInitialized = initialized;
             _pendingStarterSelections = initialized ? null : snapshot?.pendingStarterSelections;
+            _resolvedStarterGrants.Clear();
+            if (!initialized && snapshot?.resolvedStarterGrants != null)
+            {
+                foreach (StarterGrant grant in snapshot.resolvedStarterGrants)
+                {
+                    if (grant.itemId >= 0 && IsStarterCategory(grant.category)) { _resolvedStarterGrants.Add(grant); }
+                }
+            }
             WeaponId = snapshot != null && Owns(snapshot.weaponId, ItemCategory.Weapon) ? snapshot.weaponId : k_EmptyItem;
             CoreId = snapshot != null && Owns(snapshot.coreId, ItemCategory.Core) ? snapshot.coreId : k_EmptyItem;
             IsCooperationInitialized = snapshot?.cooperationInitialized == true;
