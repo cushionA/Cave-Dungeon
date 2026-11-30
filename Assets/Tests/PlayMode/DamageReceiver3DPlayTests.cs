@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
@@ -66,7 +67,63 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Damage3D_GuardPoint_OnAnAuthoredAttackUsesWorldFrontAndExpires()
+        public IEnumerator Damage3D_ShieldGuardAngle_AppliesToMeleeProjectilesAndExplosions()
+        {
+            CharacterActor3D defender = CreateActor(_room, CharacterBelong.Ally, Vector3.zero, 90f);
+            CharacterActor3D source = CreateActor(_room, CharacterBelong.Enemy, Vector3.right * 4f);
+            yield return null;
+
+            int hash = defender.Actor.Hash;
+            EquipmentDefinition shield = ScriptableObject.CreateInstance<EquipmentDefinition>();
+            _assets.Add(shield);
+            const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(EquipmentDefinition).GetField("_slot", fields).SetValue(shield, EquipSlot.Shield);
+            typeof(EquipmentDefinition).GetField("_statModifiers", fields).SetValue(shield, new EquipmentStatModifiers
+            {
+                overridesGuard = true,
+                bonusArmor = 50f,
+                guardStats = new GuardStats
+                {
+                    guardDirection = GuardDirection.Front, horizontalGuardAngle3D = 90f,
+                    guardStrength = 2f, slashCut = 0.5f,
+                },
+            });
+            GameManager.Equipment.Equip(hash, shield);
+            Assert.AreEqual(90f, GameManager.Data.GetCombatStats(hash).guardStats.horizontalGuardAngle3D);
+            GameManager.Data.GetVitals(hash).currentArmor = 50f;
+
+            DamageReceiver receiver = defender.GetComponent<DamageReceiver>();
+            receiver.SetGuarding(true);
+            Vector3 boundary = defender.Body.bounds.center + new Vector3(1f, 3f, 1f);
+            Vector3 outside = defender.Body.bounds.center + new Vector3(1f, 3f, 2f);
+            DamageData melee = Capture(source, defender);
+            Assert.AreEqual(GuardResult.JustGuard, receiver.ReceiveDamage3D(melee, source.transform.position).guardResult);
+            Assert.AreEqual(GuardResult.JustGuard, receiver.ReceiveDamage3D(melee, boundary).guardResult);
+
+            melee.feature |= AttackFeature.JustGuardImmune;
+            melee.guardDamage = 12f;
+            DamageData projectile = melee;
+            projectile.isProjectile = true;
+            PhysicsScene world = _room.GetPhysicsScene();
+            DamageResult projectileHit = receiver.ReceiveProjectileDamage3D(projectile, boundary, world);
+            DamageResult explosionHit = receiver.ReceiveExplosionDamage3D(melee, boundary, world);
+            Assert.AreEqual(GuardResult.Guarded, projectileHit.guardResult);
+            Assert.AreEqual(10f, projectileHit.guardDamage);
+            Assert.AreEqual(GuardResult.Guarded, explosionHit.guardResult);
+            Assert.AreEqual(10f, explosionHit.guardDamage);
+
+            Assert.AreEqual(GuardResult.NoGuard, receiver.ReceiveDamage3D(Capture(source, defender), outside).guardResult);
+            Assert.AreEqual(GuardResult.NoGuard, receiver.ReceiveProjectileDamage3D(projectile, outside, world).guardResult);
+            Assert.AreEqual(GuardResult.NoGuard, receiver.ReceiveExplosionDamage3D(melee, outside, world).guardResult);
+
+            Assert.AreSame(shield, GameManager.Equipment.Unequip(hash, EquipSlot.Shield));
+            Assert.AreEqual(0f, GameManager.Data.GetCombatStats(hash).guardStats.horizontalGuardAngle3D);
+            receiver.SetGuarding(true);
+            Assert.AreEqual(GuardResult.Guarded, receiver.ReceiveDamage3D(melee, outside).guardResult);
+        }
+
+        [UnityTest]
+        public IEnumerator Damage3D_GuardPoint_OnAnAuthoredAttackUsesTheConfiguredArcAndExpires()
         {
             CharacterActor3D defender = CreateActor(_room, CharacterBelong.Ally, Vector3.zero, 90f);
             CharacterActor3D front = CreateActor(_room, CharacterBelong.Enemy, Vector3.right * 2f);
@@ -77,7 +134,8 @@ namespace Game.Tests.PlayMode
             GameManager.Data.GetVitals(hash).currentArmor = 50f;
             GameManager.Data.GetCombatStats(hash).guardStats = new GuardStats
             {
-                guardDirection = GuardDirection.Front, guardStrength = 2f, slashCut = 0.5f,
+                guardDirection = GuardDirection.Front, horizontalGuardAngle3D = 90f,
+                guardStrength = 2f, slashCut = 0.5f,
             };
             MotionDefinition motion = ScriptableObject.CreateInstance<MotionDefinition>();
             motion.info = new MotionInfo { preMotionDuration = 0.5f, activeMotionDuration = 0.25f };
@@ -105,6 +163,11 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(GuardResult.Guarded, frontHit.guardResult);
             Assert.AreEqual(10f, frontHit.guardDamage);
             Assert.IsFalse(GameManager.Data.GetDefenseState(hash).isGuarding);
+
+            Vector3 outside = defender.Body.bounds.center + new Vector3(1f, 0f, 2f);
+            DamageResult outsideHit = receiver.ReceiveDamage3D(incoming, outside);
+            Assert.AreEqual(GuardResult.NoGuard, outsideHit.guardResult);
+            Assert.Greater(outsideHit.totalDamage, frontHit.totalDamage);
 
             DamageResult rearHit = receiver.ReceiveDamage3D(Capture(rear, defender), rear.transform.position);
             Assert.AreEqual(GuardResult.NoGuard, rearHit.guardResult);

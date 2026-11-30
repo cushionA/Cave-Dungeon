@@ -7229,14 +7229,19 @@
     "path": {
       "key": "apply-configurable-native-3d-guard-angle",
       "title": "通常ガード・ジャストガード・ガードポイントの3D有効角度を設定する",
-      "implementation_status": "planned",
-      "connection_status": "partial",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
       "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/Guard/GuardStats.cs",
-          "symbol": "GuardStats.guardDirection",
+          "symbol": "GuardStats.guardDirection / horizontalGuardAngle3D",
           "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs",
+          "symbol": "CharacterStatCalculator.CalculateDerived",
+          "kind": "write"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
@@ -7254,8 +7259,11 @@
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "現行は水平の前方・後方・全周。前方の180度は固定。ガード設定から有効な水平全角を指定し、未指定では従来の前方・後方の180度と全周の挙動を維持する。近接・弾・範囲に共通の方向判定を使い、正面・境界角・角度外・背面、ガードポイント・ジャストガードを確認する。反射盾の接触形状とは別の経路。"
+      "tests": [
+        "Assets/Tests/EditMode/HitResolverTests.cs",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs"
+      ],
+      "notes": "盾設定の水平全角を共有ガード値へ反映し、近接・弾・範囲で同じ3D方向判定を使う。正面・角度境界・角度外・背面、通常ガード、ジャストガード、ガードポイント、装備解除後の既定値を検証対象とする。反射盾の接触形状は独立した経路。"
     }
   },
   {

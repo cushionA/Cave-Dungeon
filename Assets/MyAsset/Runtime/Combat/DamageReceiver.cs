@@ -135,13 +135,16 @@ namespace Game.Runtime
 
             Vector3 toAttacker = origin - target.Body.bounds.center;
             toAttacker.y = 0f;
-            bool isAttackFromFront = Vector3.Dot(target.Motor.Facing, toAttacker) >= 0f;
+            Vector3 facing = target.Motor.Facing;
+            Vector2 horizontalAttackOffset = new Vector2(facing.z * toAttacker.x - facing.x * toAttacker.z,
+                Vector3.Dot(facing, toAttacker));
             Vector3 away = toAttacker.sqrMagnitude > 0.0001f ? -toAttacker.normalized
-                : -Vector3.ProjectOnPlane(target.Motor.Facing, Vector3.up).normalized;
-            return ResolveDamage(attack, isAttackFromFront, away);
+                : -Vector3.ProjectOnPlane(facing, Vector3.up).normalized;
+            return ResolveDamage(attack, horizontalAttackOffset.y >= 0f, away, horizontalAttackOffset);
         }
 
-        private DamageResult ResolveDamage(DamageData attack, bool isAttackFromFront, Vector3 away = default)
+        private DamageResult ResolveDamage(DamageData attack, bool isAttackFromFront, Vector3 away = default,
+            Vector2 horizontalAttackOffset = default)
         {
             int hash = ObjectHash;
             if (!GameManager.IsCharacterValid(hash))
@@ -183,6 +186,7 @@ namespace Game.Runtime
                     : GameManager.IsCharacterValid(attack.attackerHash)
                     ? data.GetStatusEffects(attack.attackerHash).AttackMultiplier : 1f,
                 isAttackFromFront = isAttackFromFront,
+                horizontalAttackOffset = horizontalAttackOffset,
                 usesMpBarrier = barrier != null,
                 currentTime = Time.time,
                 bonusConfig = _bonusConfig,
