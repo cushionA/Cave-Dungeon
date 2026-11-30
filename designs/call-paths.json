@@ -6845,28 +6845,41 @@
     "path": {
       "key": "acquire-native-3d-homing-target-from-projectile-search",
       "title": "3D追尾弾の索敵設定を対象の取得・失効後の挙動へつなぐ",
-      "implementation_status": "planned",
-      "connection_status": "unconnected",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
       "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs",
-          "symbol": "AttackInfo",
+          "symbol": "AttackInfo.projectileInfo.homingSearchRadius3D",
           "kind": "entry"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.cs",
-          "symbol": "ProjectileManager.UpdateHomingTargets",
+          "file": "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs",
+          "symbol": "ActionCatalog.Capture",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Combat/Projectile/BulletProfile.cs",
+          "symbol": "BulletProfile.homingSearchRadius3D",
           "kind": "read"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
-          "symbol": "ProjectileManager3D.SimulationTick",
+          "symbol": "ProjectileManager3D.SimulationTick / CollectLockWarnings",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Homing.cs",
+          "symbol": "ProjectileManager3D.ResolveAutomaticHomingTarget",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "明示ロック・マルチロックの追尾は実行済み。3D弾は未指定または明示対象が失効した後の探索入口を持たない。自動取得・再探索を許す技とタイミングを決め、対象範囲・陣営・遮蔽・世代を再検査する。自動探索を騎士への明示ロック警告として扱わない。"
+      "tests": [
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileHoming.cs"
+      ],
+      "notes": "正のhomingSearchRadius3Dを設定した3D追尾弾は、明示ロックがない飛翔tickで自動取得し、射線・範囲・陣営・世代等で失効したときに再探索する。0は従来どおり。検索結果は明示ロックの警告を発生させず、任意の解除や反射時には自動索敵も止める。"
     }
   },
   {

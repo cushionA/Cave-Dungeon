@@ -187,6 +187,9 @@ namespace Game.Core
         [ToggleGroup("hasProjectile")]
         [MinValue(0)] public float homingStrength;
         [ToggleGroup("hasProjectile")]
+        [Tooltip("3D追尾弾が現在位置から自動で標的を探す半径。0は自動索敵なし。")]
+        [MinValue(0)] public float homingSearchRadius3D;
+        [ToggleGroup("hasProjectile")]
         [MinValue(0)] public int pierceCount;
         [ToggleGroup("hasProjectile")]
         [MinValue(0)] public float aoeRadius;
