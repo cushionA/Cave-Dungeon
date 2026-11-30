@@ -6217,12 +6217,12 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "シスターが同じ3D物理空間で直接見た敵対個体の予備動作を、実行中の技と現在の個体の登録世代に紐付ける。観測は個体ごとで、フェーズが変わると消える。 Unity 6000.6.8f1 の PlayMode 44 件が通過。投影処理を除いた対照では追加の観測回帰1件が失敗した。",
+      "notes": "シスターが同じ3D物理空間で直接見た敵対個体の予備動作を、実行中の技と現在の個体の登録世代に紐付ける。観測は個体ごとで、フェーズが変わると消える。 Unity 6000.6.8f1 の最終PlayMode再検証で41件が通過。攻撃の共有Hands枠により、同じ個体の同時の予備動作を防ぐことも確認した。投影を除いた対照では観測回帰1件が失敗した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "3d8576b1197423237b6ba0d5657ffeb7472e0ee83655f1902ee434350623ad80",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "d4589a23aa173548b35d2c8b5312a14d8a1da10c0dc42de8f3e4eb4691849565",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "698467f6202e09efa6791ef7a81fc510f80ccf844c41d99ab41dc0f83c4e505a",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "1f5163a852e1468d61fe28514d3fd36b29c9195c441d1e7818b173272fba4e08"
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "13709bc63c430704e8ab523e99bf6bbf496c31dbbd0767149f00ea6df1c8ef28",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "23e859acde10f77f36521d3138f726d446a674bcb66718aa4607924c765daa9e",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "46fe1813032995de11bf3dbb525572497fb7f0f38cb1ad30a49dbb3e4688df8c"
       }
     }
   },
