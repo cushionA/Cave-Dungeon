@@ -38,6 +38,15 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void CurrencyManager_ApplyDeathPenalty_FloorsOneFifthAtMaximumBalance()
+        {
+            CurrencyManager manager = new CurrencyManager(int.MaxValue);
+
+            Assert.AreEqual(429496729, manager.ApplyDeathPenalty());
+            Assert.AreEqual(1717986918, manager.Balance);
+        }
+
+        [Test]
         public void CurrencyManager_SerializeDeserialize_RestoresBalance()
         {
             CurrencyManager manager = new CurrencyManager(500);

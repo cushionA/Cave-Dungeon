@@ -28,7 +28,7 @@ public class CurrencyManager
 ## デスペナルティ
 ```
 プレイヤー死亡 → OnCharacterDeath
-    → lostAmount = Mathf.FloorToInt(currentBalance * 0.2f)
+    → lostAmount = currentBalance / 5（整数の商）
     → currentBalance -= lostAmount
     → 最後のセーブポイントに復帰
 ```
