@@ -56,13 +56,24 @@ namespace Game.Runtime
                 return false;
             }
 
-            return !allowDetonation && entry.attack3D.shape == AttackShape3D.Projectile
-                ? ExecuteRestrictedShot3D(actor, definitionId, primaryTarget, selected, null, out instanceId)
-                : ExecuteSpatialRequest(actor, definitionId, primaryTarget, selected, out instanceId);
+            if (!allowDetonation && entry.attack3D.shape == AttackShape3D.Projectile)
+            {
+                return ExecuteRestrictedShot3D(actor, definitionId, primaryTarget, selected, null, out instanceId);
+            }
+
+            Vector2 forward = default;
+            if (entry.attack3D.shape == AttackShape3D.Melee
+                && entry.definition.moveSpeed > 0f && !entry.definition.movementUsesInput
+                && (entry.definition.resources & ActionResources.HorizontalMovement) != 0)
+            {
+                Vector3 facing = owner.Motor.Facing;
+                forward = new Vector2(facing.x, facing.z).normalized;
+            }
+            return ExecuteSpatialRequest(actor, definitionId, primaryTarget, selected, out instanceId, forward);
         }
 
         private bool ExecuteSpatialRequest(ActorRef actor, int definitionId, ActorRef primaryTarget,
-            ActionTargetSelection selected, out long instanceId)
+            ActionTargetSelection selected, out long instanceId, Vector2 forward = default)
             => Execution.TryStart(new ActionRequest
             {
                 ownerHash = actor.Hash,
@@ -71,9 +82,45 @@ namespace Game.Runtime
                 targetRef = primaryTarget,
                 selectedTargets = selected,
                 definitionId = definitionId,
+                direction = forward,
                 speedMultiplier = 1f,
                 chargeMultiplier = 1f,
             }, out instanceId, out _);
+
+        internal bool TryGetForwardAttackMotion3D(ActorRef owner, float deltaTime, out Vector3 velocity)
+        {
+            velocity = Vector3.zero;
+            if (!owner.IsValid || deltaTime <= 0f || !float.IsFinite(deltaTime)
+                || !Execution.TryGetMovementAction(owner.Hash, true, out ActionExecution current)
+                || current.ownerRef != owner || current.direction == Vector2.zero
+                || current.definition.moveSpeed <= 0f || current.definition.movementUsesInput
+                || !_catalog.TryGet(current.definitionId, out ActionCatalog.Entry entry)
+                || entry.attack3D.shape != AttackShape3D.Melee || _data.GetStatusEffects(owner.Hash).BlocksMovement)
+            {
+                return false;
+            }
+
+            ref readonly ActionDefinitionSnapshot definition = ref current.definition;
+            float stepEnd = current.elapsed + deltaTime;
+            if (definition.endMode == ActionEndMode.Timed)
+            {
+                float actionEnd = definition.durationMode == ActionDurationMode.Fixed ? definition.duration
+                    : definition.anticipationDuration + definition.activeDuration + definition.recoveryDuration;
+                stepEnd = Mathf.Min(stepEnd, actionEnd);
+            }
+            if (definition.moveDuration > 0f)
+            {
+                stepEnd = Mathf.Min(stepEnd, definition.moveStartTime + definition.moveDuration);
+            }
+
+            // 共通行動の経過時間が進む前に、移動区間とこの固定ステップが重なる秒数だけを適用する。
+            float movingSeconds = stepEnd - Mathf.Max(current.elapsed, definition.moveStartTime);
+            if (movingSeconds <= 0f) { return false; }
+
+            float speed = definition.moveSpeed * current.speedMultiplier * Mathf.Clamp01(movingSeconds / deltaTime);
+            velocity = new Vector3(current.direction.x, 0f, current.direction.y) * speed;
+            return true;
+        }
 
         private void HandleSpatialExecution(in ActionExecutionEvent notification, CharacterActor3D owner)
         {

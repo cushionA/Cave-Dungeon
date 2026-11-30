@@ -98,6 +98,11 @@ public class WeaponHolder : MonoBehaviour, IAbility
 命中履歴は攻撃の有効時間ごとに作り、対象を登録世代付きの `ActorRef` で区別する。対象が判定から出ても、同じ攻撃が続く間は回数と間隔を引き継ぐ。2D の近接は接触中、3D の近接と直接の床範囲攻撃は `Active` 中に再判定する。再命中時もその場の接触や床の条件を照合する。
 
 ## 攻撃移動 (AttackMover)
+
+3Dプレイヤーの接地中の近接攻撃では、`ActionMovementProfile` に設定した固定方向の移動を適用する。向きは攻撃が受理された時点の水平な正面を使う。`startTime` から `duration` の間、設定した `speed` で前進する。`duration` が 0 の場合は攻撃の終了まで前進する。固定ステップが移動区間の境界をまたぐときは重なった時間に応じた距離を `CharacterController` に渡す。壁と床は通常の3D移動と同じ衝突判定を使う。回避を先に処理し、攻撃の中断後は前進しない。
+
+入力量に応じた技移動、空中での攻撃移動、敵への接触時のすり抜け・停止・運搬は別途接続する。
+
 ```csharp
 public class AttackMover
 {

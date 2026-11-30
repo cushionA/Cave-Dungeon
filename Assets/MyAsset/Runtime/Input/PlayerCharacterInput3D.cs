@@ -329,6 +329,11 @@ namespace Game.Runtime
             {
                 _motor.SimulateVelocityStep(dodgeVelocity, deltaTime);
             }
+            else if (_actor != null && actionsRuntime != null && _motor.IsGrounded
+                && actionsRuntime.TryGetForwardAttackMotion3D(_actor.Actor, deltaTime, out Vector3 attackVelocity))
+            {
+                _motor.SimulateVelocityStep(attackVelocity, deltaTime);
+            }
             else { _motor.Simulate(moveDirection, jumpPressed, deltaTime); }
             ConsumeCooperation();
             ConsumeItemInput();

@@ -557,7 +557,7 @@ namespace Game.Core
             return selected != null;
         }
 
-        public bool TryGetMovement(int ownerHash, bool horizontal, out Vector2 velocity)
+        public bool TryGetMovementAction(int ownerHash, bool horizontal, out ActionExecution execution)
         {
             ActionResources resource = horizontal ? ActionResources.HorizontalMovement : ActionResources.VerticalMovement;
             Instance selected = null;
@@ -571,12 +571,17 @@ namespace Game.Core
                     selected = state;
                 }
             }
+            execution = selected != null ? CurrentSnapshot(selected) : default;
+            return selected != null;
+        }
+
+        public bool TryGetMovement(int ownerHash, bool horizontal, out Vector2 velocity)
+        {
             velocity = default;
-            if (selected == null)
+            if (!TryGetMovementAction(ownerHash, horizontal, out ActionExecution active))
             {
                 return false;
             }
-            ref readonly ActionExecution active = ref selected.execution;
             ref readonly ActionDefinitionSnapshot definition = ref active.definition;
             if ((definition.gameplay & ActionGameplayFlags.Move) != 0 && active.elapsed >= definition.moveStartTime
                 && (definition.moveDuration <= 0f || active.elapsed < definition.moveStartTime + definition.moveDuration))

@@ -6874,7 +6874,7 @@
     "path": {
       "key": "apply-authored-native-3d-attack-motion-and-charge",
       "title": "技の移動設定とチャージ設定を3D入力・実行・モーターへ接続する",
-      "implementation_status": "planned",
+      "implementation_status": "implemented",
       "connection_status": "partial",
       "verification": "unverified",
       "steps": [
@@ -6899,13 +6899,20 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.TryGetForwardAttackMotion3D",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
-          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "symbol": "CharacterMotor3D.SimulateVelocityStep",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "技移動をカタログに捕捉しても3D通常攻撃には適用されず、3D通常の攻撃要求のチャージ倍率は固定。設定した前進を壁・床の物理へ渡し、対応技だけチャージの時間・倍率・ループ表示を反映する。回避、マルチロック収集の長押し、中断・空中での契約を確認する。"
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs"
+      ],
+      "notes": "接地中の3Dプレイヤーの近接攻撃に、受理時の向きと設定区間に沿った前進を接続した。移動区間と固定ステップが重なる距離を壁・床の物理へ渡す。回避を優先し、攻撃の中断で前進が止まる。入力を使う技移動、空中、敵との接触時の動きと、チャージの時間・倍率・ループ表示およびマルチロックとの扱いは残る。"
     }
   },
   {
