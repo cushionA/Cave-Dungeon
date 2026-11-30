@@ -248,6 +248,55 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Defeat_WhenAcceptedTitleIsDisabled_ClosesTheOldWorldAndWaitsForExplicitRetry()
+        {
+            WriteCheckpoint(1, k_Point);
+            string original = File.ReadAllText(SlotFile(1));
+            yield return LoadTitle();
+            Submit(Slot(1));
+            yield return WaitFor(WorldStarted, "The expedition must already be active before staging a retry.");
+
+            Scene originalWorld = SceneManager.GetActiveScene();
+            GameManager.Currency.Add(67);
+            DefeatKnight(originalWorld);
+            Button retry = Find<UIDocument>(originalWorld, "Expedition next playthrough")
+                .rootVisualElement.Q<Button>("expedition-defeat-retry");
+            Assert.That(retry?.enabledInHierarchy, Is.True);
+
+            GameObject titleObject = null;
+            void DisableTitleDuringRetirement(Scene closed)
+            {
+                if (closed != originalWorld) { return; }
+                _title = SceneManager.GetActiveScene();
+                Assert.That(_title.path, Is.EqualTo(k_Title));
+                titleObject = Find<ExpeditionTitle3D>(_title, "Expedition title").gameObject;
+                titleObject.SetActive(false);
+            }
+
+            SceneManager.sceneUnloaded += DisableTitleDuringRetirement;
+            try
+            {
+                using NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled();
+                submit.target = retry;
+                retry.SendEvent(submit);
+                yield return WaitFor(() => titleObject != null && GameManager.Instance == null,
+                    "The old expedition should finish unloading while the title object is disabled.");
+            }
+            finally { SceneManager.sceneUnloaded -= DisableTitleDuringRetirement; }
+
+            Assert.That(originalWorld.isLoaded, Is.False);
+            Assert.That(File.ReadAllText(SlotFile(1)), Is.EqualTo(original));
+            titleObject.SetActive(true);
+            yield return WaitFor(() => Slot(1)?.enabledInHierarchy == true, "The enabled title should offer the pending retry.");
+            Assert.That(GameManager.Instance, Is.Null);
+            Assert.That(Slot(1).text, Is.EqualTo("再挑戦"));
+            Submit(Slot(1));
+            yield return WaitFor(WorldStarted, "The player should be able to retry after re-enabling the title.");
+            Assert.That(GameManager.Saves.ActiveSlotIndex, Is.EqualTo(1));
+            Assert.That(GameManager.Currency.Balance, Is.EqualTo(54));
+        }
+
+        [UnityTest]
         public IEnumerator Title_WhenSavedProgressChangesDuringContinue_RequiresReselection()
             => RejectChangedSlot(continueExisting: true);
 
