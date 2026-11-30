@@ -22,8 +22,9 @@ WeaponSystemのスキル・チャージ攻撃もProjectileSystemを使う。魔�
 
 - **2D** [ProjectileManager](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.cs) が更新と回収を管理し、[ProjectileController](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileController.cs) が接触と移動区間の判定を渡す。
 - **3D** [ProjectileManager3D](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs) が移動、追尾、3Dの衝突判定と命中処理を行う。
+- **詠唱と発射** 2Dの `Execute`、3Dの `Execute3D` は、どちらも共通アクションを開始する。`GameActionRuntime` は `ActionExecutionSystem.Changed` で行動の `Active` 到達を受け取り、実行IDを付けて各次元のマネージャーへ発射を渡す。3Dの魔法入力では `PlayerCharacterInput3D` が選択中の魔法と入力時の `ActorRef` を保持して固定更新に渡す。旧 `MagicCaster.OnFired` の購読はEditModeテストに限られる。
 - **共通契約** [AttackContext](../../Assets/MyAsset/Core/Damage/AttackContext.cs) は攻撃値・倍率・陣営・対象条件・命中時効果を世代付きの [ActorRef](../../Assets/MyAsset/Core/Common/ActorRef.cs) とともに保持する。発射済みの弾は射手の消失や同じhashの再登録後も、元の攻撃入力と発生元を使う。命中時は対象の登録世代と現在の陣営を照合する。2Dの子弾は親弾の攻撃入力を引き継ぐ。 [対象条件の共通契約](DamageSystem.md#対象条件の共通契約2026-10-27)
-- **回帰テスト** [射手消失・世代再利用後の攻撃入力](../../Assets/Tests/EditMode/DamageProjectileHitProcessorTests.cs)、[2Dの対象条件](../../Assets/Tests/PlayMode/ProjectileTargetPolicyPlayTests.cs)、[3Dの命中・射手消失](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs)。
+- **回帰テスト** [2Dの詠唱からの発射](../../Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs)、[3Dの魔法入力からの発射](../../Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs)、[射手消失・世代再利用後の攻撃入力](../../Assets/Tests/EditMode/DamageProjectileHitProcessorTests.cs)、[2Dの対象条件](../../Assets/Tests/PlayMode/ProjectileTargetPolicyPlayTests.cs)、[3Dの命中・射手消失](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs)。
 
 ## コンポーネント構成
 
@@ -40,7 +41,7 @@ WeaponSystemのスキル・チャージ攻撃もProjectileSystemを使う。魔�
 ### MagicAction（魔法固有フロー）
 | コンポーネント | 責務 | MonoBehaviour? |
 |--------------|------|---------------|
-| GameActionRuntime / ActionExecutionSystem | 共通アクションの詠唱→Active発射 | Yes / No |
+| GameActionRuntime / ActionExecutionSystem | 共通アクションの詠唱→Active発射 | No |
 | ActionCatalog | 作者入力の検証と登録時snapshot | No |
 | MagicDefinition | 発射用の値データ（BulletProfile・AttackContext含む） | No (struct) |
 

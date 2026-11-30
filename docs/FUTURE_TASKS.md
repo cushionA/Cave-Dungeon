@@ -525,16 +525,10 @@ main に取り込まれた「仕様確定版」は新仕様 (perTargetHitLimit �
     - **MPコストは全弾で1回** (アクション単位で消費)
     - **発射中の追加入力受付なし**
     - **発生した弾丸はキャンセル不能** (アクションキャンセルされても発生保証)
-  - 対象: `MagicCaster` / `ProjectileController` スポーン経路 / `ActionPhaseCoordinator` / `MagicDefinition` / `BulletProfile`
+  - 共通アクションが `Active` に入ると `GameActionRuntime` が各次元の発射処理を呼ぶ。ShotAnchor と `spawnAtTarget` を追加する際は、この経路で発射位置を解決する。 [魔法システムの現行実装](../designs/systems/MagicSystem.md#現行実装)
   - **PR #35 第一段階**: `BulletProfile.spawnOffset` (Vector2, ローカル座標) を実装済みだが、新仕様では `ShotAnchor` Transform 方式への移行が予定されているため**廃止方向**
-  - **🚧 ブロッカー (2026-04-26 調査)**: ShotAnchor / spawnAtTarget を実装しても**呼ぶ経路が無い**ため YAGNI 状態で着手不可
-    - `MagicCaster.OnFired` を購読する Runtime ハンドラ (例: `MagicCasterController` / `RuntimeCastHandler`) が**未実装** (購読者 0 件)
-    - `ProjectileManager.SpawnProjectile` の外部呼び出しは **0 件** (内部 ChildBullet と Test のみが利用、PR #35 で追加された `_hitCounts` 等の管理機構もテスト経由でしか動かない状態)
-    - 従って Caster (魔法詠唱) → Manager (弾発射) の接続自体が先行タスク
-  - **着手の前提となる先行タスク**: Cast 行動の Runtime ハンドラ実装 (`MagicCaster.OnFired` 購読 → `GameManager.Projectiles.SpawnProjectile(casterHash, magic, position, direction, ...)` を呼ぶ MonoBehaviour、 position は ShotAnchor offset 込み)
   - **判断ポイント (要相談)**:
     - ShotAnchor を `[SerializeField] private Transform _shotAnchor;` 単純方式にするか、`Dictionary<string, Transform> + anchorKey` まで先行するか
-    - Caster Runtime ハンドラを Player 専用にするか、 全キャラ共通基盤 (BaseCharacter or 別 Component) にするか
     - 既存 `BulletProfile.spawnOffset` を一気に廃止するか、 段階的 deprecate にするか
 
 - [x] **追尾力の時間経過変動** — 実装完了 (PR #35)

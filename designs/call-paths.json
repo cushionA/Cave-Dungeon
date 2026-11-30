@@ -618,40 +618,82 @@
     "feature": "MagicSystem_CastingFlow",
     "path": {
       "key": "cast-to-runtime-gap",
-      "title": "詠唱完了イベントから実際の発射への未接続区間",
+      "title": "3Dの魔法入力を共通詠唱行動と飛翔体の発射につなぐ",
       "implementation_status": "implemented",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
-          "file": "Assets/MyAsset/Core/Combat/Magic/MagicCaster.cs",
-          "symbol": "MagicCaster.StartCast",
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.QueueAttack",
           "kind": "entry"
         },
         {
-          "file": "Assets/MyAsset/Core/Combat/Magic/MagicCaster.cs",
-          "symbol": "MagicCaster.Tick",
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.ResolveSpellAttack",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.FixedUpdate",
           "kind": "update"
         },
         {
-          "file": "Assets/MyAsset/Core/Combat/Magic/MagicCaster.cs",
-          "symbol": "MagicCaster.OnFired",
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.Execute3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs",
+          "symbol": "ActionCatalog.Register",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
+          "symbol": "ActionExecutionSystem.TryStart",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
+          "symbol": "ActionExecutionSystem.Changed",
           "kind": "event"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.cs",
-          "symbol": "ProjectileManager.SpawnProjectile",
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.HandleExecution",
           "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.HandleSpatialExecution",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.ReleaseProjectiles3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.Spawn",
+          "kind": "output"
         }
       ],
       "tests": [
-        "Assets/Tests/EditMode/MagicSystem_CastingFlowTests.cs"
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs"
       ],
-      "notes": "2026-10-26の残修正後はソース確認のみ。Unityコンパイル・実SoA/Runtime実行は未確認で、以下のハッシュと検証記録は変更前の証拠として保持する。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。旧単独ユーティリティMagicCaster.OnFiredを購読してSpawnProjectileへ渡すRuntime処理は未接続。実際の共通詠唱・発射はshared-cast-to-projectileを参照。この経路のOnFiredからSpawnProjectileの辺は未接続。",
+      "notes": "旧キーを引き継ぎ、実際の3D詠唱・発射を記録する。旧MagicCaster.OnFiredの購読はEditModeテストに限られる。2Dの共通詠唱はshared-cast-to-projectileを参照。2026-11-30にmain 4e7bcd3と同じ対象ソースをUnity 6000.6.8f1で検証し、PlayMode 546件が通過。MagicSkill_WhenInputAndManaRemainValid_CastsOnceAndDoesNotCrossActorGenerationsで魔法入力、必要MP、入力時のActorRefの照合、Active時の実弾1発と命中を確認。Projectile3D_WaitsForActiveAndSweepsOnlyThroughItsWorldAtItsHeightでActive前の未発射、物理シーン・高さ・遮蔽物、発射元の実行IDを確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Combat/Magic/MagicCaster.cs": "098616c6ca9642a1d3344675e3409d747513c87488b7076ee8c0dc2cfbb4c5b0",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.cs": "2c93de46157eeab1d9466af7fb020d194412b1504e47b1392626b7e4e051fd6b",
-        "Assets/Tests/EditMode/MagicSystem_CastingFlowTests.cs": "cfa2d3c1b4e12b45517340e0b703ba744c603e6d0d77d28e863fefe916c17583"
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "906affd99f13b1d343389f12e8cf59e9e9f396eebcc43cb2b44d9427016616c8",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "db437a1479551d645ef54251741b07bfe5b9fbab1d7ef3b0c409c91bc9305c3e",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "623b1a5ad74c7922c92c43b1c585875e6cf80874b047929683e06782912fc212",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "51dbe300b4ffb75417862df9483470855a7814d11eeff80f6e741db1c875c076",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "eb4d205605b5fb743bd55fb6977b3f82c6f9361a2e52b7b1611e6d4d1bcae438",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8"
       }
     }
   },
@@ -1807,14 +1849,14 @@
     "feature": "MagicSystem_CastingFlow",
     "path": {
       "key": "shared-cast-to-projectile",
-      "title": "共通詠唱行動のActive到達から発生元ID付き飛翔体を発射",
+      "title": "2Dの共通詠唱行動がActiveに入ると実行ID付きの飛翔体を発射する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs",
-          "symbol": "ActionExecutorController.ExecuteAction",
+          "symbol": "ActionExecutorController.ExecuteAttack / ExecuteCommand",
           "kind": "entry"
         },
         {
@@ -1854,10 +1896,19 @@
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs"
+        "Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs",
+        "Assets/Tests/PlayMode/MultiLockCastPlayTests.cs"
       ],
-      "notes": "2026-10-26の飛翔体管理修正後、接続をソースで確認。Unity型/APIコンパイル・Native SoA・Physics2D・callback実行は未確認。純pool/移動/作者変換の証拠は新しい専用経路を参照。",
-      "verification_hashes": {}
+      "notes": "2026-11-30にmain 4e7bcd3と同じ対象ソースをUnity 6000.6.8f1で検証し、PlayMode 546件が通過。ActionRuntime_CastEntersActive_SpawnsProjectilesOnceWithExecutionIdでGameActionRuntime.ExecuteからMP消費、Active前の未発射、実行IDと射手を持つ実弾の一度限りの生成を確認。MultiLockCast_TargetsDisappearOrExecutionIsInterrupted_ProducesNoProjectileでExecuteCommandからの詠唱を確認し、中断時と有効な対象を失った際は発射しない。3Dの共通詠唱はcast-to-runtime-gapを参照。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "906affd99f13b1d343389f12e8cf59e9e9f396eebcc43cb2b44d9427016616c8",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "623b1a5ad74c7922c92c43b1c585875e6cf80874b047929683e06782912fc212",
+        "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs": "9fb2c4bcb81e619c5c411475410b3bc18e34a32c45292589723a26afb83cd847",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.cs": "eaa8ff18dba28bb2d10a172c3d67190ee0a46be240df7da5577b36bcc5d2ed83",
+        "Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs": "9ae4d833a14d51e0a559ccb63980d1f519f416b9a969176fe727048894ff6f15",
+        "Assets/Tests/PlayMode/MultiLockCastPlayTests.cs": "5d316b66471fdac6598cf956c8f2acfc9ef846016581c56d79a8e79fc5eac12b"
+      }
     }
   },
   {
