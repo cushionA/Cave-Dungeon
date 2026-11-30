@@ -46,6 +46,10 @@ namespace Game.Runtime
         internal bool TryInteract(CharacterActor3D player)
         {
             if (!TryGetDistanceSquared(player, out _)) { return false; }
+            if (interactionType == InteractionType.Shop && TryGetComponent(out ExpeditionShop3D shop))
+            {
+                return shop.TryOpen(player);
+            }
             if (interactionType == InteractionType.SavePoint && TryGetComponent(out ExpeditionFastTravelPoint3D point)
                 && !TryGetComponent(out ExpeditionSavePoint3D _))
             {

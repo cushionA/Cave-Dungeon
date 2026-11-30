@@ -8,14 +8,24 @@ Section: 1 — MVP
 - 入力: CurrencySystem（残高）、InventorySystem（所持品）、IInteractable（ショップNPC）
 - 出力: アイテム追加/通貨消費
 
+## 3D遠征の店
+
+店員に `NpcInteraction3D` を付け、種別を `Shop` に設定する。同じオブジェクトの `ExpeditionShop3D` に商品カタログと、`UIDocument` を持つ `ExpeditionShopPanel3D` を割り当てる。`ExpeditionShopCatalog3D` の各行にはアイテムID、カテゴリ、表示名、正の買値と最大スタック数を設定する。店員を騎士の操作対象に加えると、操作から売買を開ける。[店員の設定](../../Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs)・[商品カタログ](../../Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs)
+
+1回の操作で1個を売買する。ゲーム全体の所持品と残高に対して取引し、所持金や空き枠が足りなければどちらも維持する。両方の値は通常のセーブで同じスロットに保存される。売買画面は操作した騎士の登録世代、店員との距離、画面を開いたときの入力マップとスロットを照合する。騎士が離れる、入力を切り替える、セーブを読み込むなどで取引できなくなれば閉じる。[売買画面](../../Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs)
+
 ## コンポーネント構成
 | コンポーネント | 責務 | MonoBehaviour? |
 |--------------|------|---------------|
-| ShopController | ショップUIロジック | Yes (IInteractable) |
-| ShopInventory | 商品ラインナップ定義 | No (ScriptableObject) |
-| ShopUI | UI表示・操作 | Yes |
+| `NpcInteraction3D` / `ExpeditionShop3D` | 店員への操作と売買画面への接続 | Yes |
+| `ExpeditionShopCatalog3D` | アイテムと値段の商品設定 | No (ScriptableObject) |
+| `ExpeditionShopPanel3D` | 表示と操作、取引時の権限確認 | Yes |
+| `ShopLogic` | 通貨と所持品の取引 | No |
 
-## インタフェース
+## 有限在庫の初期案
+
+現在の3D店の商品は繰り返し購入できる。有限在庫とフラグによる商品行の表示切替は引き続き扱う。
+
 ```csharp
 [CreateAssetMenu]
 public class ShopInventory : ScriptableObject

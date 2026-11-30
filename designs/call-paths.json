@@ -127,14 +127,29 @@
     "path": {
       "key": "trade-authored-items-at-a-shop-npc",
       "title": "店員NPCから購入・売却し、所持品と残高を保存する",
-      "implementation_status": "planned",
+      "implementation_status": "implemented",
       "connection_status": "partial",
       "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
-          "symbol": "NpcInteraction3D.Interact",
+          "symbol": "NpcInteraction3D.TryInteract",
           "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs",
+          "symbol": "ExpeditionShop3D.TryOpen",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs",
+          "symbol": "ExpeditionShopCatalog3D.GetListing",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs",
+          "symbol": "ExpeditionShopPanel3D.TryOpen / Trade",
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Core/Shop/ShopLogic.cs",
@@ -163,9 +178,10 @@
         }
       ],
       "tests": [
-        "Assets/Tests/EditMode/ShopSystemCoreTests.cs"
+        "Assets/Tests/EditMode/ShopSystemCoreTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs"
       ],
-      "notes": "既存の取引処理は、指定したIDとカテゴリの所持品のみを売却し、購入時に空きがなければ残高を戻す。店員NPCの商品・価格と売買画面を取引処理・所持品・共通の残高へ接続する。店員とのやり取りから購入・売却を行い、所持金不足や所持品の空き不足では状態を維持することを確かめる。取引後の所持数と残高を保存し、同じスロットで復元する。",
+      "notes": "店員NPCに指定した商品を正の買値で表示し、共通の売買処理、所持品、保存対象の残高へ接続する。PlayModeでは騎士の操作から購入・売却、所持金と空き枠の不足、スロットの復元、入力と個体を切り替えた後の操作を対照にする。有限在庫、物語フラグによる商品行の切替、遠征シーンへの配置が残る。",
       "verification_hashes": {}
     }
   },
