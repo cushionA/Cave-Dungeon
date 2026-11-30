@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using Game.Core;
@@ -22,6 +21,7 @@ namespace Game.Runtime
 
         private const string k_OpenFailed = "このスロットを開けませんでした。";
         private const string k_SlotChanged = "セーブが変更されました。スロットを選び直してください。";
+        private enum Retirement { None, FailedLaunch, DefeatedExpedition }
 
         private readonly List<Behaviour> _suspendedPresentation = new();
         private SaveDataStore _store;
@@ -29,7 +29,7 @@ namespace Game.Runtime
         private Button[] _buttons;
         private bool _busy;
         private bool _cancelled;
-        private bool _retiring;
+        private Retirement _retirement;
         private GameManager _retiringManager;
         private string _failure;
         private Scene _sourceScene;
@@ -56,9 +56,19 @@ namespace Game.Runtime
 
         private void Update()
         {
-            if (!_retiring || _retiringManager != null) { return; }
-            _retiring = false;
-            FinishLaunchFailure();
+            if (_retirement == Retirement.None || _retiringManager != null) { return; }
+            Retirement completed = _retirement;
+            _retirement = Retirement.None;
+            _retiringManager = null;
+            if (completed == Retirement.FailedLaunch)
+            {
+                FinishLaunchFailure();
+                return;
+            }
+
+            _busy = false;
+            BuildPanel();
+            if (!_cancelled) { Launch(_retry.Slot, newGame: false); }
         }
 
         private void BuildPanel()
@@ -250,7 +260,7 @@ namespace Game.Runtime
             LevelStreamingController streaming = GameManager.LevelStreaming;
             if (_busy || _retry != null || retry == null || store == null || GameManager.Instance != defeatedWorld
                 || !isActiveAndEnabled || !origin.isLoaded || origin == title || !SupportsScene(retry.ScenePath)
-                || streaming?.Orchestrator?.State is StreamingState.Loading or StreamingState.Unloading)
+                || IsStreamingBusy(streaming))
             {
                 return false;
             }
@@ -263,9 +273,10 @@ namespace Game.Runtime
             }
             Scene previous = SceneManager.GetActiveScene();
             if (!SceneManager.SetActiveScene(title)) { return false; }
-            if (!canRetire() || !retry.IsCheckpointCurrent())
+            if (this == null || !isActiveAndEnabled || SceneManager.GetActiveScene() != title
+                || IsStreamingBusy(streaming) || !canRetire() || !retry.IsCheckpointCurrent())
             {
-                if (previous.isLoaded) { SceneManager.SetActiveScene(previous); }
+                if (previous.isLoaded && SceneManager.GetActiveScene() == title) { SceneManager.SetActiveScene(previous); }
                 return false;
             }
             if (streaming != null) { streaming.enabled = false; }
@@ -273,23 +284,38 @@ namespace Game.Runtime
             _retry = retry;
             _store = store;
             _busy = true;
-            StartCoroutine(RetireDefeatedExpedition(defeatedWorld, origin, oldAreas));
+            oldAreas.Add(origin);
+            RetireDefeatedExpedition(defeatedWorld, oldAreas);
             return true;
         }
 
-        private IEnumerator RetireDefeatedExpedition(GameManager world, Scene origin, List<Scene> areas)
-        {
-            foreach (Scene area in areas)
-            {
-                if (area.isLoaded) { yield return SceneManager.UnloadSceneAsync(area); }
-            }
-            if (origin.isLoaded) { yield return SceneManager.UnloadSceneAsync(origin); }
-            if (world != null) { Destroy(world.gameObject); }
-            while (world != null) { yield return null; }
+        private static bool IsStreamingBusy(LevelStreamingController streaming) =>
+            streaming?.Orchestrator?.State is StreamingState.Loading or StreamingState.Unloading;
 
-            _busy = false;
-            BuildPanel();
-            if (isActiveAndEnabled) { Launch(_retry.Slot, newGame: false); }
+        private void RetireDefeatedExpedition(GameManager world, List<Scene> scenes)
+        {
+            int index = 0;
+            RetireNext(null);
+
+            // 受理済みの遠征の終了は、タイトルの表示を無効にしても最後まで行う。
+            void RetireNext(AsyncOperation _)
+            {
+                while (index < scenes.Count)
+                {
+                    Scene scene = scenes[index++];
+                    AsyncOperation unload = scene.isLoaded ? SceneManager.UnloadSceneAsync(scene) : null;
+                    if (unload == null) { continue; }
+                    unload.completed += RetireNext;
+                    return;
+                }
+
+                if (world != null) { Destroy(world.gameObject); }
+                if (this != null)
+                {
+                    _retirement = Retirement.DefeatedExpedition;
+                    _retiringManager = world;
+                }
+            }
         }
 
         private void RetireFailedWorld(GameManager manager)
@@ -298,7 +324,7 @@ namespace Game.Runtime
             if (this == null) { RestorePresentation(); }
             else
             {
-                _retiring = true;
+                _retirement = Retirement.FailedLaunch;
                 _retiringManager = manager;
             }
         }

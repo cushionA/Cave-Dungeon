@@ -148,18 +148,9 @@ namespace Game.Tests.PlayMode
             yield return WaitFor(WorldStarted, "The defeated expedition must start from its authored checkpoint.");
 
             Scene originalWorld = SceneManager.GetActiveScene();
-            CharacterActor3D knight = Find<CharacterActor3D>(originalWorld, "[PLACEHOLDER] Knight");
-            CharacterActor3D boss = Find<CharacterActor3D>(originalWorld, "[PLACEHOLDER] Cave Sentinel");
             GameManager defeatedManager = GameManager.Instance;
             GameManager.Currency.Add(67);
-            ActorRef fallen = knight.Actor;
-            ActorRef previousBoss = boss.Actor;
-            AttackMotionData motion = new AttackMotionData { motionValue = 1000f, attackElement = Element.Slash };
-            Assert.IsTrue(CombatDataHelper.TryCaptureAttack(boss.ObjectHash, motion,
-                GameManager.Data, GameManager.Actors, out AttackContext context));
-            DamageData damage = CombatDataHelper.BuildDamageData(boss.ObjectHash, knight.ObjectHash, motion, context.AttackStats);
-            context.ApplyTo(ref damage, fallen);
-            Assert.IsTrue(knight.GetComponent<DamageReceiver>().ReceiveDamage3D(damage, boss.transform.position).isKill);
+            (ActorRef fallen, ActorRef previousBoss) = DefeatKnight(originalWorld);
             GameManager.Events.FireCharacterDeath(fallen, previousBoss);
             yield return new WaitForFixedUpdate();
 
@@ -206,6 +197,54 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Currency.Balance, Is.EqualTo(54));
             Assert.That(_store.ReadFromDisk(1).entries[GameManager.Currency.SaveId], Is.EqualTo(54));
             Assert.That(File.ReadAllText(SlotFile(0)), Is.EqualTo(unrelatedSlot));
+        }
+
+        [UnityTest]
+        public IEnumerator Defeat_WhenStagedTitleIsDisabledOnActivation_KeepsTheFallenWorldAndSlot()
+        {
+            WriteCheckpoint(1, k_Point);
+            string original = File.ReadAllText(SlotFile(1));
+            yield return LoadTitle();
+            Submit(Slot(1));
+            yield return WaitFor(WorldStarted, "The expedition must already be active before staging a retry.");
+
+            Scene originalWorld = SceneManager.GetActiveScene();
+            GameManager defeatedManager = GameManager.Instance;
+            GameManager.Currency.Add(67);
+            DefeatKnight(originalWorld);
+            Button retry = Find<UIDocument>(originalWorld, "Expedition next playthrough")
+                .rootVisualElement.Q<Button>("expedition-defeat-retry");
+            Assert.That(retry?.enabledInHierarchy, Is.True);
+
+            bool disabledTitle = false;
+            void DisableTitleOnActivation(Scene _, Scene current)
+            {
+                if (current.path != k_Title) { return; }
+                _title = current;
+                Find<ExpeditionTitle3D>(current, "Expedition title").gameObject.SetActive(false);
+                disabledTitle = true;
+            }
+
+            SceneManager.activeSceneChanged += DisableTitleOnActivation;
+            try
+            {
+                using NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled();
+                submit.target = retry;
+                retry.SendEvent(submit);
+                yield return WaitFor(() => disabledTitle && !_title.isLoaded,
+                    "Disabling a title during activation should discard only that title.");
+            }
+            finally { SceneManager.activeSceneChanged -= DisableTitleOnActivation; }
+
+            Assert.That(originalWorld.isLoaded, Is.True);
+            Assert.That(SceneManager.GetActiveScene(), Is.EqualTo(originalWorld));
+            Assert.That(GameManager.Instance, Is.SameAs(defeatedManager));
+            Assert.That(defeatedManager.isActiveAndEnabled, Is.True);
+            Assert.That(GameManager.LevelStreaming.isActiveAndEnabled, Is.True);
+            Assert.That(GameManager.Saves.ActiveSlotIndex, Is.EqualTo(1));
+            Assert.That(GameManager.Currency.Balance, Is.EqualTo(67));
+            Assert.That(File.ReadAllText(SlotFile(1)), Is.EqualTo(original));
+            Assert.That(retry.enabledInHierarchy, Is.True);
         }
 
         [UnityTest]
@@ -367,6 +406,21 @@ namespace Game.Tests.PlayMode
         }
 
         private bool WorldStarted() => SceneManager.GetActiveScene().path == k_Mock && !_title.isLoaded;
+
+        private static (ActorRef Knight, ActorRef Boss) DefeatKnight(Scene world)
+        {
+            CharacterActor3D knight = Find<CharacterActor3D>(world, "[PLACEHOLDER] Knight");
+            CharacterActor3D boss = Find<CharacterActor3D>(world, "[PLACEHOLDER] Cave Sentinel");
+            ActorRef fallen = knight.Actor;
+            ActorRef attacker = boss.Actor;
+            AttackMotionData motion = new AttackMotionData { motionValue = 1000f, attackElement = Element.Slash };
+            Assert.IsTrue(CombatDataHelper.TryCaptureAttack(boss.ObjectHash, motion,
+                GameManager.Data, GameManager.Actors, out AttackContext context));
+            DamageData damage = CombatDataHelper.BuildDamageData(boss.ObjectHash, knight.ObjectHash, motion, context.AttackStats);
+            context.ApplyTo(ref damage, fallen);
+            Assert.IsTrue(knight.GetComponent<DamageReceiver>().ReceiveDamage3D(damage, boss.transform.position).isKill);
+            return (fallen, attacker);
+        }
 
         private void WriteCheckpoint(int slot, string point)
         {
