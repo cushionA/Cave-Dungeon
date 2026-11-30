@@ -67,7 +67,8 @@ namespace Game.Tests.PlayMode
         }
 
         private PlayerCombatLoadout3D CreateKnight(PlayerCombatLoadout3D.WeaponOption[] weapons = null,
-            PlayerCombatLoadout3D.CoreOption[] cores = null, PlayerCombatLoadout3D.SpellOption[] spells = null)
+            PlayerCombatLoadout3D.CoreOption[] cores = null, PlayerCombatLoadout3D.SpellOption[] spells = null,
+            PlayerCombatLoadout3D.ShieldOption[] shields = null)
         {
             if (_knight != null)
             {
@@ -76,12 +77,13 @@ namespace Game.Tests.PlayMode
             }
             _knight = CreateActor("Knight", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Player);
             PlayerCombatLoadout3D loadout = null;
-            if (weapons != null || cores != null || spells != null)
+            if (weapons != null || cores != null || spells != null || shields != null)
             {
                 loadout = _knight.gameObject.AddComponent<PlayerCombatLoadout3D>();
                 if (weapons != null) { SetField(loadout, "weapons", weapons); }
                 if (cores != null) { SetField(loadout, "cores", cores); }
                 if (spells != null) { SetField(loadout, "spells", spells); }
+                if (shields != null) { SetField(loadout, "shields", shields); }
             }
             _playerInput = _knight.gameObject.AddComponent<PlayerInput>();
             _playerInput.actions = _actions;
@@ -276,6 +278,7 @@ namespace Game.Tests.PlayMode
         {
             const int firstId = 1811, secondId = 1812;
             AttackInfo first = CreateProjectile("First weapon", AttackCategory.Ranged, windup: 0.2f);
+            first.movement = new ActionMovementProfile { speed = 1f, duration = 0.2f };
             AttackInfo second = CreateProjectile("Second weapon", AttackCategory.Ranged);
             PlayerCombatLoadout3D loadout = CreateKnight(weapons: new[]
             {
@@ -287,15 +290,71 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(loadout.TryAssignWeapon(0, firstId));
             Assert.IsTrue(loadout.TryAssignWeapon(1, secondId));
             Assert.IsTrue(GameManager.Actions.Execute3D(_knight, first, out long attack));
+            Assert.IsTrue(GameManager.Actions.BeginJump(_knight.Actor.Hash));
+            Assert.IsTrue(GameManager.Actions.Execution.GetPrimary(_knight.Actor.Hash, out ActionExecution primary));
+            Assert.AreEqual(ActState.Jumping, primary.definition.actState);
             Assert.IsFalse(loadout.TrySelectWeaponSlot(1));
             Assert.IsFalse(loadout.TryAssignWeapon(1, firstId));
+            Assert.IsFalse(loadout.TryClearWeaponSlot(0));
             Assert.AreEqual(firstId, loadout.CurrentWeaponId);
+            Assert.AreEqual(secondId, loadout.GetWeaponId(1));
             Assert.IsTrue(GameManager.Actions.Execution.TryGetInstance(attack, out _));
 
             GameManager.Actions.Execution.Tick(1f);
             Assert.IsTrue(loadout.TrySelectWeaponSlot(1));
             Assert.AreSame(second, loadout.ResolveWeaponAttack());
+            GameManager.Actions.EndJump(_knight.Actor.Hash);
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Shield_WhenGuardingAndThenReregistered_KeepsTheActionAndRefreshesTheDisplay()
+        {
+            const int firstId = 1841, secondId = 1842;
+            EquipmentDefinition first = CreateGear(EquipSlot.Shield, 0);
+            EquipmentDefinition second = CreateGear(EquipSlot.Shield, 0);
+            var firstShield = new PlayerCombatLoadout3D.ShieldOption();
+            var secondShield = new PlayerCombatLoadout3D.ShieldOption();
+            SetField(firstShield, "itemId", firstId);
+            SetField(firstShield, "equipment", first);
+            SetField(secondShield, "itemId", secondId);
+            SetField(secondShield, "equipment", second);
+            PlayerCombatLoadout3D loadout = CreateKnight(shields: new[] { firstShield, secondShield });
+            GameObject firstVisual = new GameObject("First shield");
+            GameObject secondVisual = new GameObject("Second shield");
+            firstVisual.transform.SetParent(_knight.transform, false);
+            secondVisual.transform.SetParent(_knight.transform, false);
+            SetField(firstShield, "visual", firstVisual);
+            SetField(secondShield, "visual", secondVisual);
+            Assert.AreEqual(1, GameManager.Inventory.Add(firstId, ItemCategory.Shield, 1, 1));
+            Assert.AreEqual(1, GameManager.Inventory.Add(secondId, ItemCategory.Shield, 1, 1));
+
+            ActorRef original = _knight.Actor;
+            Assert.IsTrue(loadout.TryEquipShield(firstId));
+            Assert.IsTrue(GameManager.Actions.TrySetGuarding(original.Hash, true, out long guard));
+            Assert.IsFalse(loadout.TryEquipShield(secondId));
+            Assert.IsFalse(loadout.TryEquipShield(PlayerCombatLoadoutSelection.k_EmptyItem));
+            Assert.IsTrue(GameManager.Actions.Execution.TryGetInstance(guard, out _));
+            Assert.AreEqual(firstId, loadout.CurrentShieldId);
+            Assert.AreSame(first, GameManager.Equipment.GetHolder(original.Hash).Shield);
+            Assert.IsTrue(firstVisual.activeSelf);
+            Assert.IsFalse(secondVisual.activeSelf);
+
+            _knight.enabled = false;
+            Assert.IsFalse(GameManager.Actors.IsCurrent(original));
+            yield return null;
+            Assert.IsFalse(firstVisual.activeSelf);
+            Assert.IsFalse(secondVisual.activeSelf);
+
+            Assert.IsTrue(GameManager.CombatLoadout.TryEquipShield(secondId));
+            _knight.enabled = true;
+            ActorRef current = _knight.Actor;
+            Assert.AreEqual(original.Hash, current.Hash);
+            Assert.AreNotEqual(original, current);
+            yield return null;
+            Assert.AreSame(second, GameManager.Equipment.GetHolder(current.Hash).Shield);
+            Assert.IsFalse(firstVisual.activeSelf);
+            Assert.IsTrue(secondVisual.activeSelf);
         }
 
         [UnityTest]

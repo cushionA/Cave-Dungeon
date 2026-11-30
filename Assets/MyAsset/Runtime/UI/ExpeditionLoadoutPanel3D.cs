@@ -97,6 +97,7 @@ namespace Game.Runtime
             _gameplayMap = gameplayMap;
             _menuMap = menuMap;
             _weaponEditingSlot = loadout.ActiveWeaponSlot;
+            if (!IsSectionAvailable(_section)) { _section = Section.Weapons; }
             _input.SwitchCurrentActionMap(menuMap.name);
             BuildDocument(_document.rootVisualElement);
             ShowStatus(string.Empty);
@@ -201,7 +202,7 @@ namespace Game.Runtime
                 (string id, string label) = s_Sections[i];
                 Button button = NewButton($"loadout-tab-{id}", label, () => Select(section));
                 button.style.flexGrow = 1f;
-                if (section == Section.Cooperation && loadout.CooperationOptions.Count == 0)
+                if (!IsSectionAvailable(section))
                 {
                     button.style.display = DisplayStyle.None;
                 }
@@ -221,11 +222,18 @@ namespace Game.Runtime
 
         private void Select(Section section)
         {
-            if (!CanEdit()) { return; }
+            if (!CanEdit() || !IsSectionAvailable(section)) { return; }
             _section = section;
             ShowStatus(string.Empty);
             RenderPage();
         }
+
+        private bool IsSectionAvailable(Section section) => section switch
+        {
+            Section.Cooperation => loadout.CooperationOptions.Count > 0,
+            Section.Shields => loadout.Shields.Count > 0,
+            _ => true,
+        };
 
         private void RenderPage()
         {

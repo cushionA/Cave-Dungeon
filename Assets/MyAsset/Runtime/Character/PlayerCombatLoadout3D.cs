@@ -137,6 +137,7 @@ namespace Game.Runtime
         [SerializeField] private int startingCooperationId = PlayerCombatLoadoutSelection.k_EmptyItem;
         [SerializeField] private ShieldOption[] shields = Array.Empty<ShieldOption>();
 
+        private readonly List<ActionExecution> _activeEquipmentActions = new();
         private CharacterActor3D _actor;
         private PlayerCharacterInput3D _input;
         private SaveManager _saves;
@@ -250,8 +251,18 @@ namespace Game.Runtime
             return true;
         }
 
-        private bool IsEquipmentChangeLocked() => GameManager.Actions?.Execution.GetPrimary(_actor.Actor.Hash, out ActionExecution action) == true
-            && (action.definition.gameplay & (ActionGameplayFlags.Attack | ActionGameplayFlags.Cast | ActionGameplayFlags.Guard)) != 0;
+        private bool IsEquipmentChangeLocked()
+        {
+            ActionExecutionSystem execution = GameManager.Actions?.Execution;
+            if (execution == null) { return false; }
+            const ActionGameplayFlags equipmentActions = ActionGameplayFlags.Attack | ActionGameplayFlags.Cast | ActionGameplayFlags.Guard;
+            execution.CopyActive(_actor.Actor.Hash, _activeEquipmentActions);
+            foreach (ActionExecution action in _activeEquipmentActions)
+            {
+                if (!action.definition.motionOnly && (action.definition.gameplay & equipmentActions) != 0) { return true; }
+            }
+            return false;
+        }
 
         private void CompleteWeaponChange(int previous)
         {
@@ -325,8 +336,14 @@ namespace Game.Runtime
 
         private bool Synchronize()
         {
-            if (!isActiveAndEnabled || _actor == null || !_actor.IsAlive || GameManager.CombatLoadout == null) { return false; }
+            if (!isActiveAndEnabled || _actor == null) { return false; }
             ActorRef owner = _actor.Actor;
+            if (!owner.IsValid)
+            {
+                SynchronizeShieldVisual(default, null);
+                return false;
+            }
+            if (!_actor.IsAlive || GameManager.CombatLoadout == null) { return false; }
             if ((GameManager.Data.GetFlags(owner.Hash).Feature & CharacterFeature.Player) == 0) { return false; }
             ObserveSaves();
             PlayerCombatLoadoutSelection selection = GameManager.CombatLoadout;

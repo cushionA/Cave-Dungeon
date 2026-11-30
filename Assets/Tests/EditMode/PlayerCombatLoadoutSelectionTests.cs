@@ -146,6 +146,28 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Save_ShieldOnlyOnAnOldSlot_KeepsStarterInitializationAvailable()
+        {
+            const int shield = 7202;
+            using var source = new GameManagerCore();
+            Assert.AreEqual(1, source.Inventory.Add(shield, ItemCategory.Shield, 1, 1));
+            PlayerCombatLoadoutSelection selection = source.CombatLoadout;
+            SaveSlotData legacy = source.Saves.Save(0);
+            Assert.IsTrue(legacy.entries.Remove(selection.SaveId));
+            Assert.IsTrue(source.Saves.Load(0));
+            Assert.IsTrue(selection.TryEquipShield(shield));
+
+            SaveSlotData snapshot = source.Saves.Save(0);
+            snapshot.entries[selection.SaveId] = JObject.FromObject(snapshot.entries[selection.SaveId]);
+            using var restored = new GameManagerCore();
+            restored.Saves.SetSlotData(0, snapshot);
+            Assert.IsTrue(restored.Saves.Load(0));
+            Assert.AreEqual(shield, restored.CombatLoadout.ShieldId);
+            Assert.IsFalse(restored.CombatLoadout.IsInitialized);
+            Assert.IsTrue(restored.CombatLoadout.TryInitialize());
+        }
+
+        [Test]
         public void Save_ExplicitEmptyAndLegacyMissing_DistinguishStarterEligibility()
         {
             using var world = new GameManagerCore();

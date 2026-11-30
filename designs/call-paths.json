@@ -6788,7 +6788,7 @@
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs"
       ],
-      "notes": "戦闘準備から所持品を照合して武器二枠・使用中の枠・盾を編集する。旧セーブの一枠は最初の枠に復元する。実行中の技を維持し、次の通常攻撃で使用中の武器を参照する。物理盾は共有防御値と作者設定の表示へ反映する。 Unity 6000.6.8f1 で EditMode 10件と PlayMode 6件が通過し、修正前の武器枠保存の対照1件が失敗した。",
+      "notes": "戦闘準備から所持品を照合して武器二枠・使用中の枠・盾を編集する。旧セーブの一枠は最初の枠に復元し、盾だけの編集後も初期付与を続ける。複数の動作が並行しても実行中の攻撃・詠唱・ガードを維持する。物理盾は共有防御値と騎士の登録世代に応じた表示へ反映し、盾が未設定の場合はタブを隠す。直前の実装では Unity 6000.6.8f1 で EditMode 10件と PlayMode 6件が通過し、修正前の武器枠保存の対照1件が失敗した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
         "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "ec9ad238f61e3d347414854055e8a2ae97806723516138ad0599d259bf859e6c",

@@ -168,8 +168,16 @@ namespace Game.Tests.PlayMode
             yield return null;
             Assert.AreEqual("UI", input.currentActionMap.name);
             Assert.AreEqual("残り 2 pt", root.Q<Label>("loadout-points").text);
+            Submit(root, "loadout-tab-shields");
             Submit(root, "loadout-close");
             Assert.AreEqual("Player", input.currentActionMap.name);
+
+            SetField(loadout, "shields", System.Array.Empty<PlayerCombatLoadout3D.ShieldOption>());
+            Tap(gamepad, new GamepadState { leftTrigger = 1f }, new GamepadState());
+            yield return null;
+            Assert.AreEqual(DisplayStyle.None, root.Q<Button>("loadout-tab-shields").style.display.value);
+            Assert.IsNull(root.Q<Button>("loadout-shield-clear"));
+            Assert.IsNotNull(root.Q<Button>("loadout-weapon-slot-0"));
         }
 
         private PlayerCombatLoadout3D CreateKnight(InputActionAsset actions, out CharacterActor3D knight,

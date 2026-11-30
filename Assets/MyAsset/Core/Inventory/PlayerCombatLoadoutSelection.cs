@@ -89,6 +89,7 @@ namespace Game.Core
         public bool TryEquipShield(int itemId)
         {
             if (itemId != k_EmptyItem && !Owns(itemId, ItemCategory.Shield)) { return false; }
+            // 盾の保存は武器・コア・魔法の初期付与を完了させない。
             ShieldId = itemId;
             return true;
         }
