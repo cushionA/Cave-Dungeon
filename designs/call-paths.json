@@ -6842,15 +6842,17 @@
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs"
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs",
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs"
       ],
-      "notes": "通常弾は未設定で1発、複数なら前方または単体照準を基準に仰角を保って水平に等分する。360度では方向を重ねず、マルチロックでは有効な対象へ1発ずつ割り当てる。PlayModeで発射数・命中・照準・全周・マルチロックを確認する。 Unity 6000.6.8f1 PlayModeで水平3方向、単体照準の仰角、全周4方向、マルチロックと単発を確認。",
+      "notes": "通常弾は未設定で1発、複数なら前方または単体照準を基準に仰角を保って水平に等分する。360度では方向を重ねず、マルチロックでは有効な対象へ1発ずつ割り当てる。PlayModeで発射数・命中・照準・全周・マルチロックを確認する。 Unity 6000.6.8f1で通常・追尾・角度0・全周・全周直前・射程外・マルチロックのPlayModeと、不正な拡散角4件のEditModeを確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "7acd9a6551e9e3c1b25c0147be9913d33372c82eb4142c2a255bac451d5dac63",
         "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "623b1a5ad74c7922c92c43b1c585875e6cf80874b047929683e06782912fc212",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "c7e9b9627c73eff95961ea642c6cf5bca900bf9eefaf82da6ebc4e2c67699377",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "8c7702a43034f5895f039cda70a1321cd8bd271a5da15ef0484d776484c54aba",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "27a769218fc527a3e6e38811b0a22ee1ecf04088ecca53451fee9f287ecbc3f4"
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "6f02e37cbcb83ecf6d616e3501d2af236d90fc65ccb5cd1b8455995622f8200a",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "19380273231f7680cd76adff88088a99abd117ab5158b8e2ccb9a71d03e18af0"
       }
     }
   },
