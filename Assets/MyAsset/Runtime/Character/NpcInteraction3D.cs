@@ -12,7 +12,8 @@ namespace Game.Runtime
         [SerializeField] private InteractionType interactionType = InteractionType.NpcDialog;
         [SerializeField] private string interactionPrompt = "話す";
         [SerializeField, Min(0.1f)] private float interactionRadius = 2f;
-        [SerializeField] private UnityEvent onInteracted = new UnityEvent();
+        [SerializeField, Tooltip("床置きと宝箱は全量を受け取った時点で通知します。")]
+        private UnityEvent onInteracted = new UnityEvent();
         private WorldItemPickup3D _pickup;
 
         public InteractionType InteractionType => interactionType;
@@ -68,7 +69,11 @@ namespace Game.Runtime
             {
                 return point.TryOpen(player);
             }
-            if (_pickup != null && !_pickup.TryCollect()) { return false; }
+            if (_pickup != null)
+            {
+                if (!_pickup.TryCollect(out bool depleted)) { return false; }
+                if (!depleted) { return true; }
+            }
             onInteracted.Invoke();
             return true;
         }

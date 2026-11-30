@@ -22,8 +22,11 @@ namespace Game.Runtime
         private ItemEntry[] _items;
         private int[] _remaining;
         private bool _spawnedDrop;
+        private bool _dropRemoved;
         private NpcInteraction3D _interaction;
         private SaveManager _saves;
+        private ulong _loadRevision;
+        private ulong _slotRevision;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() => s_Active.Clear();
@@ -53,6 +56,8 @@ namespace Game.Runtime
 
         private void Awake()
         {
+            _interaction = GetComponent<NpcInteraction3D>();
+            _interaction.BindPickup(this, chest);
             if (items == null || items.Length == 0 || (!respawnOnAreaReload && string.IsNullOrWhiteSpace(placementId))) { return; }
             HashSet<(ItemCategory, int)> ids = new HashSet<(ItemCategory, int)>();
             foreach (ItemEntry item in items)
@@ -65,30 +70,29 @@ namespace Game.Runtime
                 _remaining = new int[_items.Length];
                 ResetRemaining();
             }
-            _interaction = GetComponent<NpcInteraction3D>();
-            _interaction.BindPickup(this, chest);
         }
 
         private void OnEnable()
         {
-            if (_items == null) { return; }
+            if (_items == null || _dropRemoved) { return; }
             s_Active.Add(this);
-            RefreshSaveBinding();
+            TrySynchronizeSlot();
             RefreshVisual();
         }
 
         private void Start()
         {
             if (_items == null) { return; }
-            RefreshSaveBinding();
+            TrySynchronizeSlot();
             RefreshVisual();
         }
 
-        private void OnDisable()
+        private void OnDisable() => s_Active.Remove(this);
+
+        // フラグで無効になった配置もスロット切替を受ける。
+        private void OnDestroy()
         {
-            s_Active.Remove(this);
             if (_saves != null) { _saves.Loaded -= OnSaveLoaded; }
-            _saves = null;
         }
 
         internal static bool TryFindInteraction(CharacterActor3D knight, ref float bestDistance, out NpcInteraction3D target)
@@ -108,19 +112,14 @@ namespace Game.Runtime
         {
             get
             {
-                WorldItemCollection collection = GameManager.WorldItems;
-                if (!isActiveAndEnabled || _items == null || collection == null
-                    || GameManager.Saves.IsApplyingLoad) { return false; }
-                for (int index = 0; index < _items.Length; index++)
-                {
-                    if (GetRemaining(collection, index) > 0) { return true; }
-                }
-                return false;
+                return isActiveAndEnabled && _items != null && TrySynchronizeSlot()
+                    && !_saves.IsApplyingLoad && HasRemaining(GameManager.WorldItems);
             }
         }
 
-        internal bool TryCollect()
+        internal bool TryCollect(out bool depleted)
         {
+            depleted = false;
             if (!HasItems) { return false; }
             WorldItemCollection collection = GameManager.WorldItems;
             bool added = false;
@@ -135,12 +134,20 @@ namespace Game.Runtime
                 }
                 else { added |= collection.Collect(placementId, item) > 0; }
             }
-            if (added)
+            if (!added) { return false; }
+            depleted = !HasRemaining(collection);
+            if (_spawnedDrop && depleted) { RemoveDrop(); }
+            else { RefreshVisual(); }
+            return true;
+        }
+
+        private bool HasRemaining(WorldItemCollection collection)
+        {
+            for (int index = 0; index < _items.Length; index++)
             {
-                if (_spawnedDrop && !HasItems) { RemoveDrop(); }
-                else { RefreshVisual(); }
+                if (GetRemaining(collection, index) > 0) { return true; }
             }
-            return added;
+            return false;
         }
 
         private int GetRemaining(WorldItemCollection collection, int index) => respawnOnAreaReload
@@ -151,20 +158,36 @@ namespace Game.Runtime
             for (int index = 0; index < _items.Length; index++) { _remaining[index] = _items[index].count; }
         }
 
-        private void RefreshSaveBinding()
+        private bool TrySynchronizeSlot()
         {
+            if (_dropRemoved) { return false; }
             SaveManager saves = GameManager.Saves;
-            if (ReferenceEquals(saves, _saves)) { return; }
-            if (_saves != null) { _saves.Loaded -= OnSaveLoaded; }
-            _saves = saves;
-            if (_saves != null) { _saves.Loaded += OnSaveLoaded; }
+            if (saves == null) { return false; }
+            bool sameManager = ReferenceEquals(saves, _saves);
+            if (sameManager && saves.LoadRevision == _loadRevision && saves.ActiveSlotRevision == _slotRevision) { return true; }
+
+            bool hadSlot = _saves != null;
+            if (!sameManager)
+            {
+                if (hadSlot) { _saves.Loaded -= OnSaveLoaded; }
+                _saves = saves;
+                _saves.Loaded += OnSaveLoaded;
+            }
+            _loadRevision = saves.LoadRevision;
+            _slotRevision = saves.ActiveSlotRevision;
+            if (!hadSlot) { return true; }
+            if (_spawnedDrop)
+            {
+                RemoveDrop();
+                return false;
+            }
+            if (respawnOnAreaReload) { ResetRemaining(); }
+            return true;
         }
 
         private void OnSaveLoaded(int _)
         {
-            if (_spawnedDrop) { RemoveDrop(); return; }
-            if (respawnOnAreaReload) { ResetRemaining(); }
-            RefreshVisual();
+            if (TrySynchronizeSlot() && isActiveAndEnabled) { RefreshVisual(); }
         }
 
         private void RefreshVisual()
@@ -177,7 +200,8 @@ namespace Game.Runtime
 
         private void RemoveDrop()
         {
-            gameObject.SetActive(false);
+            // 近傍検索中は利用不可にし、検索リストからの削除は破棄時に行う。
+            _dropRemoved = true;
             Destroy(gameObject);
         }
     }
