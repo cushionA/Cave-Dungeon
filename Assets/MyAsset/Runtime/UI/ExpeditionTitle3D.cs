@@ -138,6 +138,12 @@ namespace Game.Runtime
                 _status.text = "探索中のゲームを終了してから開いてください。";
                 return;
             }
+            if (_retry != null && !_retry.IsCheckpointCurrent())
+            {
+                _failure = k_SlotChanged;
+                FinishLaunchFailure();
+                return;
+            }
 
             ExpeditionSlot saved = ExpeditionLaunch.ReadSlot(Store, slot, SupportsScene);
             ExpeditionSlotStatus expected = newGame ? ExpeditionSlotStatus.Empty : ExpeditionSlotStatus.Ready;
@@ -257,7 +263,7 @@ namespace Game.Runtime
             }
             Scene previous = SceneManager.GetActiveScene();
             if (!SceneManager.SetActiveScene(title)) { return false; }
-            if (!canRetire())
+            if (!canRetire() || !retry.IsCheckpointCurrent())
             {
                 if (previous.isLoaded) { SceneManager.SetActiveScene(previous); }
                 return false;

@@ -17,6 +17,8 @@ namespace Game.Core
         public string ScenePath => _checkpoint.ScenePath;
         public string SavePointId => _checkpoint.SavePointId;
 
+        public bool IsCheckpointCurrent() => !_applying && !_completed && HasUnchangedCheckpoint();
+
         private ExpeditionRetry(SaveDataStore store, ExpeditionSlot checkpoint, ulong diskRevision, int defeatedBalance)
         {
             _store = store;
@@ -46,7 +48,7 @@ namespace Game.Core
             resources = default;
             if (_applying || _completed || saves == null || saves.ActiveSlotIndex != Slot || placeKnight == null
                 || !string.Equals(ScenePath, scenePath, StringComparison.Ordinal)
-                || !string.Equals(SavePointId, savePointId, StringComparison.Ordinal) || !IsCurrent()) { return false; }
+                || !string.Equals(SavePointId, savePointId, StringComparison.Ordinal) || !HasUnchangedCheckpoint()) { return false; }
 
             var candidate = new SaveSlotData(Slot)
             {
@@ -59,13 +61,13 @@ namespace Game.Core
             try
             {
                 _completed = ExpeditionCheckpoint.TryRestoreSlot(saves, Slot, candidate, scenePath, savePointId,
-                    out resources, placeKnight, () => IsCurrent() && _store.TryWriteToDisk(candidate));
+                    out resources, placeKnight, () => HasUnchangedCheckpoint() && _store.TryWriteToDisk(candidate));
                 return _completed;
             }
             finally { _applying = false; }
         }
 
-        private bool IsCurrent() => _store.GetSlotRevision(Slot) == _diskRevision
+        private bool HasUnchangedCheckpoint() => _store.GetSlotRevision(Slot) == _diskRevision
             && ExpeditionLaunch.TryReadUnchangedSlot(_store, Slot, path => path == ScenePath, _checkpoint, out _);
     }
 }

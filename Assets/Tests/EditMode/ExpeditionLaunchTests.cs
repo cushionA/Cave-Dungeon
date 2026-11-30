@@ -218,6 +218,7 @@ namespace Game.Tests.EditMode
             SaveCheckpoint(world);
             string original = File.ReadAllText(SlotFile(0));
             Assert.IsTrue(ExpeditionRetry.TryPrepare(_store, 0, 67, path => path == k_CampScene, out ExpeditionRetry retry));
+            Assert.IsTrue(retry.IsCheckpointCurrent());
             world.Saves.SetActiveSlot(1);
             Assert.IsFalse(retry.TryRestoreCheckpoint(world.Saves, k_CampScene, k_SavePoint, out _, _ => true));
             world.Saves.SetActiveSlot(0);
@@ -228,6 +229,7 @@ namespace Game.Tests.EditMode
             SaveSlotData newer = _store.ReadFromDisk(0);
             newer.entries[world.Currency.SaveId] = 130;
             Assert.IsTrue(_store.TryWriteToDisk(newer));
+            Assert.IsFalse(retry.IsCheckpointCurrent());
             bool attempted = false;
             Assert.IsFalse(retry.TryRestoreCheckpoint(world.Saves, k_CampScene, k_SavePoint, out _, _ => attempted = true));
             Assert.IsFalse(attempted);
