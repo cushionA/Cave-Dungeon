@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Reflection;
 using Game.Core;
 using Game.Runtime;
@@ -27,6 +28,7 @@ namespace Game.Tests.PlayMode
         private PlayerInput _playerInput;
         private CharacterActor3D _knight;
         private bool _isolatedInput;
+        private string _savePath;
 
         [UnitySetUp]
         public IEnumerator CreateRoom()
@@ -50,12 +52,7 @@ namespace Game.Tests.PlayMode
             _room = SceneManager.CreateScene(nameof(PlayerCombatLoadout3DPlayTests),
                 new CreateSceneParameters(LocalPhysicsMode.Physics3D));
             SceneManager.SetActiveScene(_room);
-            GameObject world = new GameObject("Loadout test world");
-            world.SetActive(false);
-            world.AddComponent<ProjectileManager3D>();
-            world.AddComponent<GameManager>();
-            world.SetActive(true);
-            GameManager.Instance.enabled = false;
+            CreateWorld();
 
             GameObject floor = new GameObject("Floor");
             floor.transform.position = Vector3.down * 0.5f;
@@ -64,6 +61,16 @@ namespace Game.Tests.PlayMode
             CreateKnight();
             yield return new WaitForFixedUpdate();
             yield return null;
+        }
+
+        private static void CreateWorld()
+        {
+            GameObject world = new GameObject("Loadout test world");
+            world.SetActive(false);
+            world.AddComponent<ProjectileManager3D>();
+            world.AddComponent<GameManager>();
+            world.SetActive(true);
+            GameManager.Instance.enabled = false;
         }
 
         private PlayerCombatLoadout3D CreateKnight(PlayerCombatLoadout3D.WeaponOption[] weapons = null,
@@ -107,6 +114,8 @@ namespace Game.Tests.PlayMode
             if (_actions != null) { Object.Destroy(_actions); }
             foreach (ScriptableObject asset in _assets) { Object.Destroy(asset); }
             _assets.Clear();
+            if (_savePath != null && Directory.Exists(_savePath)) { Directory.Delete(_savePath, true); }
+            _savePath = null;
             yield return null;
             if (_isolatedInput)
             {
@@ -269,6 +278,99 @@ namespace Game.Tests.PlayMode
             Fly();
             Assert.AreEqual(60, Hp(far));
             Assert.AreEqual(80, Hp(near));
+        }
+
+        [UnityTest]
+        public IEnumerator LoadoutMigration_FullLegacyInventoryAndRestart_GrantsEachStarterOnce()
+        {
+            const int starterWeapon = 1811, ownedWeapon = 1812, starterCore = 1813, starterSpell = 1814;
+            const int firstMaterial = 10_000;
+            const int empty = PlayerCombatLoadoutSelection.k_EmptyItem;
+            EquipmentDefinition starterWeaponGear = CreateGear(EquipSlot.Weapon, 6);
+            EquipmentDefinition ownedWeaponGear = CreateGear(EquipSlot.Weapon, 10);
+            EquipmentDefinition coreGear = CreateGear(EquipSlot.Core, 4, AbilityFlag.DoubleJump);
+            var weapons = new[]
+            {
+                Weapon(starterWeapon, starterWeaponGear, CreateProjectile("Starter shot", AttackCategory.Ranged)),
+                Weapon(ownedWeapon, ownedWeaponGear, CreateProjectile("Owned shot", AttackCategory.Ranged)),
+            };
+            var cores = new[] { Core(starterCore, coreGear) };
+            var spells = new[] { Spell(starterSpell, CreateProjectile("Starter spell", AttackCategory.Magic)) };
+            foreach (var weapon in weapons) { SetField(weapon, "startingOwned", true); }
+            SetField(cores[0], "startingOwned", true);
+            SetField(spells[0], "startingOwned", true);
+
+            PlayerCombatLoadout3D CreateStarterLoadout()
+            {
+                PlayerCombatLoadout3D component = CreateKnight(weapons, cores, spells);
+                SetField(component, "startingWeaponId", starterWeapon);
+                SetField(component, "startingCoreId", starterCore);
+                SetField(component, "startingSpellId", starterSpell);
+                return component;
+            }
+
+            InventoryManager inventory = GameManager.Inventory;
+            Assert.AreEqual(1, inventory.Add(ownedWeapon, ItemCategory.Weapon, 1, 1));
+            for (int i = 0; i < InventoryManager.k_MaxSlotCount - 1; i++)
+            {
+                Assert.AreEqual(1, inventory.Add(firstMaterial + i, ItemCategory.Material, 1, 1));
+            }
+            SaveSlotData legacy = GameManager.Saves.Save(0);
+            Assert.IsTrue(legacy.entries.Remove(GameManager.CombatLoadout.SaveId));
+            PlayerCombatLoadout3D loadout = CreateStarterLoadout();
+
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            Assert.IsFalse(GameManager.CombatLoadout.IsInitialized);
+            Assert.AreEqual(InventoryManager.k_MaxSlotCount, inventory.ItemCount);
+            Assert.AreEqual(empty, loadout.CurrentWeaponId);
+
+            Assert.AreEqual(1, inventory.Remove(firstMaterial, 1));
+            yield return null;
+            Assert.AreEqual(1, inventory.GetCount(starterWeapon, ItemCategory.Weapon));
+            Assert.AreEqual(starterWeapon, loadout.CurrentWeaponId);
+            Assert.AreSame(starterWeaponGear, GameManager.Equipment.GetHolder(_knight.Actor.Hash).Weapon);
+            Assert.IsFalse(GameManager.CombatLoadout.IsInitialized);
+            Assert.IsTrue(loadout.TryEquipWeapon(ownedWeapon));
+            Assert.IsTrue(loadout.TryClearSpell(0));
+            Assert.IsTrue(loadout.TrySelectSpellSlot(2));
+
+            _savePath = Path.Combine(Path.GetTempPath(), "PlayerLoadoutMigration-" + System.Guid.NewGuid().ToString("N"));
+            SaveDataStore disk = new SaveDataStore(_savePath);
+            Assert.IsTrue(disk.TryWriteToDisk(GameManager.Saves.Save(0)));
+            _knight.gameObject.SetActive(false);
+            Object.Destroy(GameManager.Instance.gameObject);
+            yield return null;
+            CreateWorld();
+            SaveSlotData restored = disk.ReadFromDisk(0);
+            Assert.IsNotNull(restored);
+            GameManager.Saves.SetSlotData(0, restored);
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            inventory = GameManager.Inventory;
+            loadout = CreateStarterLoadout();
+            yield return null;
+
+            Assert.IsFalse(GameManager.CombatLoadout.IsInitialized);
+            Assert.AreEqual(ownedWeapon, loadout.CurrentWeaponId);
+            Assert.AreEqual(1, inventory.GetCount(starterWeapon, ItemCategory.Weapon));
+            Assert.AreEqual(1, inventory.GetCount(ownedWeapon, ItemCategory.Weapon));
+            Assert.AreEqual(1, inventory.Remove(firstMaterial + 1, 1));
+            yield return null;
+            Assert.AreEqual(starterCore, loadout.CurrentCoreId);
+            Assert.AreSame(coreGear, GameManager.Equipment.GetHolder(_knight.Actor.Hash).Core);
+            Assert.IsFalse(GameManager.CombatLoadout.IsInitialized);
+            Assert.AreEqual(1, inventory.Remove(firstMaterial + 2, 1));
+            yield return null;
+
+            Assert.IsTrue(GameManager.CombatLoadout.IsInitialized);
+            Assert.AreEqual(InventoryManager.k_MaxSlotCount, inventory.ItemCount);
+            Assert.AreEqual(1, inventory.GetCount(firstMaterial + 3, ItemCategory.Material));
+            Assert.AreEqual(1, inventory.GetCount(starterWeapon, ItemCategory.Weapon));
+            Assert.AreEqual(1, inventory.GetCount(ownedWeapon, ItemCategory.Weapon));
+            Assert.AreEqual(1, inventory.GetCount(starterCore, ItemCategory.Core));
+            Assert.AreEqual(1, inventory.GetCount(starterSpell, ItemCategory.PlayerMagic));
+            Assert.AreEqual(ownedWeapon, loadout.CurrentWeaponId);
+            Assert.AreEqual(empty, loadout.GetSpellId(0));
+            Assert.AreEqual(2, loadout.ActiveSpellSlot);
         }
 
         [UnityTest]

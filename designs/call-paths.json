@@ -7078,14 +7078,14 @@
     "path": {
       "key": "migrate-native-3d-loadout-with-full-inventory",
       "title": "旧スロットの所持品が満杯でも3D初期装備の移行を完了できるようにする",
-      "implementation_status": "planned",
-      "connection_status": "partial",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
       "verification": "unverified",
       "steps": [
         {
-          "file": "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs",
-          "symbol": "PlayerCombatLoadoutSelection.TryInitialize",
-          "kind": "read"
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.Loaded",
+          "kind": "event"
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
@@ -7093,18 +7093,31 @@
           "kind": "entry"
         },
         {
-          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
-          "symbol": "InventoryManager.Add",
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.AssignStartingLoadout",
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
-          "symbol": "PlayerCombatLoadout3D.AssignStartingLoadout",
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.Add",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs",
+          "symbol": "PlayerCombatLoadoutSelection.ApplyStarterSelection",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs",
+          "symbol": "PlayerCombatLoadoutSelection.Serialize / Deserialize",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "装備データのない旧スロットでは、所持品への初期付与より先に初期化済みになる。満杯でAddが失敗すると必要な装備を失い、空きを作っても再試行されない。満杯・一部成功・空きの確保・再起動で、既存品を失わず初期付与が二重にならないことを確認する。"
+      "tests": [
+        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs"
+      ],
+      "notes": "初期付与が完了するまで、空いた枠に残りの武器・コア・魔法を付与する。カテゴリ別の所持数で付与済みを判定する。付与途中の選択・明示的な魔法枠クリアも同じスロットに保存する。満杯・一部成功・ディスク保存後の新しいGameManagerでのロード・付与完了をPlayModeの回帰対象とする。"
     }
   },
   {

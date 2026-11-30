@@ -10,10 +10,15 @@ namespace Game.Core
         public const int k_SpellSlotCount = 3;
         public const int k_EmptyItem = -1;
 
+        [Flags]
+        private enum StarterSelection { None = 0, Weapon = 1, Core = 2, Spell = 4, All = Weapon | Core | Spell }
+
         [Serializable]
         private sealed class Snapshot
         {
             public bool initialized;
+            [JsonProperty(NullValueHandling = NullValueHandling.Ignore)]
+            public StarterSelection? pendingStarterSelections;
             public int weaponId = k_EmptyItem;
             public int coreId = k_EmptyItem;
             public int activeSpellSlot;
@@ -24,6 +29,8 @@ namespace Game.Core
 
         private readonly InventoryManager _inventory;
         private readonly BeltShortcut _spellSlots = new BeltShortcut(k_SpellSlotCount);
+        // 初期選択がすべて決まった後も、所持品への付与が残っていれば None で継続する。
+        private StarterSelection? _pendingStarterSelections;
         public string SaveId => "PlayerCombatLoadout";
         public bool IsInitialized { get; private set; }
         public bool IsCooperationInitialized { get; private set; }
@@ -39,7 +46,31 @@ namespace Game.Core
         {
             if (IsInitialized) { return false; }
             IsInitialized = true;
+            _pendingStarterSelections = null;
             return true;
+        }
+
+        public void ApplyStarterSelection(int weaponId, int coreId, int spellId, bool allStartersGranted)
+        {
+            if (IsInitialized) { return; }
+            StarterSelection pending = _pendingStarterSelections ?? StarterSelection.All;
+            if ((pending & StarterSelection.Weapon) != 0 && Owns(weaponId, ItemCategory.Weapon))
+            {
+                WeaponId = weaponId;
+                pending &= ~StarterSelection.Weapon;
+            }
+            if ((pending & StarterSelection.Core) != 0 && Owns(coreId, ItemCategory.Core))
+            {
+                CoreId = coreId;
+                pending &= ~StarterSelection.Core;
+            }
+            if ((pending & StarterSelection.Spell) != 0 && Owns(spellId, ItemCategory.PlayerMagic))
+            {
+                _spellSlots.SetSlot(0, spellId);
+                pending &= ~StarterSelection.Spell;
+            }
+            if (allStartersGranted) { TryInitialize(); }
+            else { _pendingStarterSelections = pending; }
         }
 
         public bool TryInitializeCooperation()
@@ -53,7 +84,7 @@ namespace Game.Core
         {
             if (!Owns(itemId, ItemCategory.Weapon)) { return false; }
             WeaponId = itemId;
-            IsInitialized = true;
+            RecordSelection(StarterSelection.Weapon);
             return true;
         }
 
@@ -61,7 +92,7 @@ namespace Game.Core
         {
             if (!Owns(itemId, ItemCategory.Core)) { return false; }
             CoreId = itemId;
-            IsInitialized = true;
+            RecordSelection(StarterSelection.Core);
             return true;
         }
 
@@ -79,7 +110,7 @@ namespace Game.Core
         {
             if (!IsValidSlot(slot) || !Owns(itemId, ItemCategory.PlayerMagic)) { return false; }
             _spellSlots.SetSlot(slot, itemId);
-            IsInitialized = true;
+            RecordSelection(slot == 0 ? StarterSelection.Spell : StarterSelection.None);
             return true;
         }
 
@@ -87,7 +118,7 @@ namespace Game.Core
         {
             if (!IsValidSlot(slot)) { return false; }
             _spellSlots.ClearSlot(slot);
-            IsInitialized = true;
+            RecordSelection(slot == 0 ? StarterSelection.Spell : StarterSelection.None);
             return true;
         }
 
@@ -95,8 +126,14 @@ namespace Game.Core
         {
             if (!IsValidSlot(slot)) { return false; }
             _spellSlots.Select(slot);
-            IsInitialized = true;
+            RecordSelection(StarterSelection.None);
             return true;
+        }
+
+        private void RecordSelection(StarterSelection selected)
+        {
+            if (_pendingStarterSelections is StarterSelection pending) { _pendingStarterSelections = pending & ~selected; }
+            else { IsInitialized = true; }
         }
 
         private bool Owns(int itemId, ItemCategory category) => itemId >= 0 && _inventory.GetCount(itemId, category) > 0;
@@ -110,6 +147,7 @@ namespace Game.Core
             return new Snapshot
             {
                 initialized = IsInitialized,
+                pendingStarterSelections = _pendingStarterSelections,
                 weaponId = WeaponId,
                 coreId = CoreId,
                 activeSpellSlot = ActiveSpellSlot,
@@ -136,6 +174,7 @@ namespace Game.Core
         {
             // Legacy slots and campaigns that have never initialized the loadout can receive the starters.
             IsInitialized = initialized;
+            _pendingStarterSelections = initialized ? null : snapshot?.pendingStarterSelections;
             WeaponId = snapshot != null && Owns(snapshot.weaponId, ItemCategory.Weapon) ? snapshot.weaponId : k_EmptyItem;
             CoreId = snapshot != null && Owns(snapshot.coreId, ItemCategory.Core) ? snapshot.coreId : k_EmptyItem;
             IsCooperationInitialized = snapshot?.cooperationInitialized == true;
