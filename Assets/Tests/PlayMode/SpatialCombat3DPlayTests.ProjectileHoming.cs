@@ -91,7 +91,10 @@ namespace Game.Tests.PlayMode
             attack.multiLockRange = 0f;
             attack.projectileInfo.homingSearchRadius3D = 9f;
             Assert.That(GameManager.Actions.Execute3D(caster, attack, out long shot), Is.True);
-            Step(0.22f);
+            // 発射したtickの時間で弾も進むので、初回の飛翔を固定tick一回分にそろえる。
+            Step(0.19f);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+            Step(k_PhysicsStep);
             AdvanceProjectileFlight(8);
             Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(1));
 
