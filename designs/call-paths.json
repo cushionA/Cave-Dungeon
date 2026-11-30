@@ -7017,7 +7017,7 @@
       "title": "キャラの跳躍設定・スタミナを3Dの跳躍受付へ接続する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
@@ -7063,7 +7063,15 @@
       "tests": [
         "Assets/Tests/PlayMode/PlayerJumpInput3DPlayTests.cs"
       ],
-      "notes": "3Dプレイヤーの通常ジャンプへ指定高さと入力・接地の猶予を接続。共通のジャンプ行動が受理した押下でスタミナを一度だけ消費し、着地でその行動を終了する。開始通知中に中断された場合も受理済みの押下を消費する。資源不足と空中入力の再試行、足場からの離脱、高度と着地、開始通知中の中断と入力無効化をPlayModeテストで確認する。"
+      "notes": "3Dプレイヤーの通常ジャンプへ指定高さと入力・接地の猶予を接続。共通のジャンプ行動が受理した押下でスタミナを一度だけ消費し、着地でその行動を終了する。開始通知中に中断された場合も受理済みの押下を消費する。資源不足と空中入力の再試行、足場からの離脱、高度と着地、開始通知中の中断と入力無効化をPlayModeテストで確認する。 Unity 6000.6.8f1 PlayerJumpInput3DPlayTestsのPlayMode 5件で高さ・着地・受付猶予・再消費・通知中の入力無効化を確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "906affd99f13b1d343389f12e8cf59e9e9f396eebcc43cb2b44d9427016616c8",
+        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "5734ae42917396b70f2330bd6a7e6874a3febe50c2d980118a12f29c13fef8d0",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "d315ecf7cec06c4ce4032c5d7cbf8673fc384fa08e0a9787c447e6eb83096cde",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "04714b353350c7d04ed49303f9aad4aae955cb128f3f8a92f7ab9b9acac5ae7c",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "502c2ec0f8fe73bca4b87f89d0db1d6502844c5b8d3531b6cf7c2de32b4b4210",
+        "Assets/Tests/PlayMode/PlayerJumpInput3DPlayTests.cs": "65f9fb7f8de779e38cfa4c4a4b36a829481f59276ced8c88440e25beece243d7"
+      }
     }
   },
   {
