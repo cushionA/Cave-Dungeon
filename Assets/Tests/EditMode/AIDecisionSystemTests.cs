@@ -179,6 +179,71 @@ namespace Game.Tests.EditMode
             Assert.IsFalse(ConditionEvaluator.Evaluate(stamina, 1, 0, _observations.Observation));
         }
 
+        [TestCase(AIConditionType.MpAmount)]
+        [TestCase(AIConditionType.StaminaAmount)]
+        public void ResourceRange_UsesObservedTargetAndRequiresFiniteValuesAndBounds(AIConditionType type)
+        {
+            AICondition range = new AICondition
+            {
+                conditionType = type, compareOp = CompareOp.InRange, amountOperandA = 20.25f, amountOperandB = 30.5f,
+            };
+            ref CharacterVitals owner = ref _data.GetVitals(1);
+            owner.currentMp = owner.currentStamina = 0f;
+
+            bool Evaluate(float amount)
+            {
+                ref CharacterVitals target = ref _data.GetVitals(10);
+                target.currentMp = target.currentStamina = amount;
+                _observations.Capture(++_tick, 0f);
+                return ConditionEvaluator.Evaluate(range, 1, 10, _observations.Observation);
+            }
+
+            Assert.IsFalse(Evaluate(20f));
+            Assert.IsTrue(Evaluate(20.25f));
+            Assert.IsFalse(ConditionEvaluator.Evaluate(range, 1, 0, _observations.Observation));
+            Assert.IsTrue(Evaluate(30.5f));
+            Assert.IsFalse(Evaluate(30.75f));
+            Assert.IsFalse(Evaluate(float.NaN));
+            Assert.IsFalse(Evaluate(float.PositiveInfinity));
+
+            range.amountOperandB = float.PositiveInfinity;
+            Assert.IsFalse(Evaluate(25f));
+            range.amountOperandB = 30.5f;
+            range.amountOperandA = float.NaN;
+            Assert.IsFalse(Evaluate(25f));
+        }
+
+        [TestCase(0, 0)]
+        [TestCase(1, 1)]
+        public void ResourceGatedAction_WhenIneligibleCanUseOnlyADistinctFallback(int fallback, int firstDispatches)
+        {
+            AIMode mode = CreateMode();
+            mode.defaultActionIndex = fallback;
+            mode.actions = new[]
+            {
+                new ActionSlot { execType = ActionExecType.Attack, paramId = 7 },
+                new ActionSlot { execType = ActionExecType.Attack, paramId = 8 },
+            };
+            mode.actionRules = new[] { new AIRule { actionIndex = 0, conditions = new[]
+            {
+                new AICondition { conditionType = AIConditionType.MpAmount, compareOp = CompareOp.GreaterEqual,
+                    amountOperandA = 20f, filter = new TargetFilter { includeSelf = true } },
+            } } };
+
+            RecordingBackend backend = new RecordingBackend();
+            using JudgmentLoop loop = CreateLoop(1, backend);
+            loop.SetMode(mode);
+            _data.GetVitals(1).currentMp = 19.5f;
+            RunTick(_core.AIDecisions, loop, 0.02f);
+            Assert.That(backend.Count, Is.EqualTo(firstDispatches));
+            if (firstDispatches > 0) { Assert.That(backend.Action, Is.EqualTo(8)); }
+
+            _data.GetVitals(1).currentMp = 20f;
+            RunTick(_core.AIDecisions, loop, 0.02f);
+            Assert.That(backend.Count, Is.EqualTo(firstDispatches + 1));
+            Assert.That(backend.Action, Is.EqualTo(7));
+        }
+
         [TestCase("legacy")]
         [TestCase("observed")]
         [TestCase("scheduled")]

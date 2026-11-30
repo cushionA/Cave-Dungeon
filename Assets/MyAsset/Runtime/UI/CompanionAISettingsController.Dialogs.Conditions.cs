@@ -425,12 +425,16 @@ namespace Game.Runtime
                 compareDropdown.AddToClassList("condition-row__op");
                 compareDropdown.RegisterValueChangedCallback(evt =>
                 {
-                    CompareOp before = current.compareOp;
+                    bool wasRange = current.compareOp == CompareOp.InRange;
                     current.compareOp = (CompareOp)compareDropdown.index;
+                    bool isRange = current.compareOp == CompareOp.InRange;
+                    if (isRange && !wasRange && current.UsesResourceAmount && float.IsFinite(current.amountOperandA)
+                        && (!float.IsFinite(current.amountOperandB) || current.amountOperandB < current.amountOperandA))
+                    {
+                        current.amountOperandB = current.amountOperandA;
+                    }
                     onChanged?.Invoke(current);
                     // InRange へ切替/離脱した時に上限入力欄の有無が変わるので再構築
-                    bool wasRange = before == CompareOp.InRange;
-                    bool isRange = current.compareOp == CompareOp.InRange;
                     if (wasRange != isRange)
                     {
                         rebuildAfterOp?.Invoke();
@@ -535,7 +539,11 @@ namespace Game.Runtime
                         });
                         container.Add(upper);
                     }
-                    Toggle self = new Toggle("自身") { value = current.filter.includeSelf, tooltip = "オフのときは標的の量を比較します" };
+                    Toggle self = new Toggle("自身")
+                    {
+                        value = current.filter.includeSelf,
+                        tooltip = "オフのときは標的の量を比較します。標的がいない場合は成立しません。",
+                    };
                     self.RegisterValueChangedCallback(evt =>
                     {
                         current.filter.includeSelf = evt.newValue;

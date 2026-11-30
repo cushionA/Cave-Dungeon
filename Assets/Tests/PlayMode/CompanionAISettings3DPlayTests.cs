@@ -168,6 +168,40 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ResourceConditionPicker_RangeStartsAtLowerBoundAndPreservesAnEditedUpperBound()
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            sister.SetAIConfig(NewTactic("Resource range"));
+            panel.OpenFor(sister);
+            yield return null;
+
+            MethodInfo buildRow = typeof(CompanionAISettingsController).GetMethod("BuildConditionRow",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(buildRow);
+            AICondition current = new AICondition
+            {
+                conditionType = AIConditionType.MpAmount, compareOp = CompareOp.GreaterEqual, amountOperandA = 20.5f,
+                filter = new TargetFilter { includeSelf = true },
+            };
+            Action<AICondition> update = value => current = value;
+            VisualElement row = (VisualElement)buildRow.Invoke(panel, new object[] { current, update });
+            Root.Add(row);
+
+            row.Q<DropdownField>(className: "condition-row__op").index = (int)CompareOp.InRange;
+            Assert.That(current.amountOperandB, Is.EqualTo(20.5f));
+            FloatField upper = row.Query<FloatField>().ToList().Single(field => field.label == "上限");
+            Assert.That(upper.value, Is.EqualTo(20.5f));
+            upper.value = 22.75f;
+
+            row.Q<DropdownField>(className: "condition-row__op").index = (int)CompareOp.GreaterEqual;
+            row.Q<DropdownField>(className: "condition-row__op").index = (int)CompareOp.InRange;
+            Assert.That(current.amountOperandB, Is.EqualTo(22.75f));
+            Assert.That(row.Query<FloatField>().ToList().Single(field => field.label == "上限").value, Is.EqualTo(22.75f));
+        }
+
+        [UnityTest]
         public IEnumerator Preset_SavingDoesNotApplyUntilThePlayerConfirms()
         {
             CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
