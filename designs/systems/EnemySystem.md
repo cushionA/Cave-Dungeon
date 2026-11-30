@@ -56,12 +56,14 @@ AIMode "通常":
 
 3Dの敵では `DefeatExperience3D` に経験値と通貨の下限・上限を設定する。通貨は上下限を含む整数から抽選する。下限は0以上とし、上限が下限以下なら下限の固定報酬になる。騎士・同行者・遠征召喚による敵の撃破を登録世代ごとに一度だけ処理し、通貨は騎士の死亡状況や経験値上限によらず共有残高に加える。撃破の処理中にセーブスロットを読み込んだ場合は復元された残高を使い、読み込み前の撃破分の通貨通知を省く。[敵の報酬設定](../../Assets/MyAsset/Runtime/World/DefeatExperience3D.cs)・[3Dの撃破処理](../../Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs)
 
+同じコンポーネントの `Item Drops` に、品目ID、カテゴリ、スタック上限、出現率（0〜1）、正の個数範囲を行ごとに設定する。出現抽選に当たった行は、上下限を含む整数の個数を別に抽選する。当たった品は敵の足元にまとめて置く。騎士が拾うと所持品に入った数だけ移り、入り切らなかった品は区画に残る。未取得の品は区画のアンロードやスロットの再読込で消え、拾った品と加算済みの通貨は遠征の保存対象になる。[ドロップ抽選](../../Assets/MyAsset/Core/AI/Enemy/DropTable.cs)・[3D拾得](../../Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs)
+
 ```
 敵HP <= 0 → GameManager.Events.OnCharacterDeath
     ↓
 1. 経験値配布 → OnExpGained(killerHash, expAmount)
 2. 通貨ドロップ → OnCurrencyChanged(amount)
-3. アイテムドロップ → DropTable.Roll() → LootDropper.SpawnLoot()
+3. アイテムドロップ → DropTableEvaluator.RollItem() → WorldItemPickup3D.Spawn()
 4. 死亡演出（フィードバック）
 5. EnemyPool に返却 or Destroy
 6. SoAコンテナから Remove(hash)

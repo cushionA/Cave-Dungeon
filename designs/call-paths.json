@@ -79,7 +79,7 @@
     "path": {
       "key": "grant-item-and-currency-drops-on-enemy-defeat",
       "title": "3Dの敵撃破からアイテム・通貨の報酬を獲得する",
-      "implementation_status": "planned",
+      "implementation_status": "implemented",
       "connection_status": "partial",
       "verification": "unverified",
       "steps": [
@@ -89,14 +89,29 @@
           "kind": "event"
         },
         {
-          "file": "Assets/MyAsset/Core/AI/Enemy/DropTable.cs",
-          "symbol": "DropTableEvaluator.Evaluate",
+          "file": "Assets/MyAsset/Runtime/World/DefeatExperience3D.cs",
+          "symbol": "DefeatExperience3D.TryClaim / SpawnItemDrops",
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Core/AI/Enemy/LootRewardDistributor.cs",
-          "symbol": "LootRewardDistributor.Distribute",
+          "file": "Assets/MyAsset/Core/AI/Enemy/DropTable.cs",
+          "symbol": "DropTableEvaluator.RollItem / RollCurrencyInclusive",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs",
+          "symbol": "WorldItemPickup3D.Spawn / TryCollect",
           "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D.TryInteract",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs",
+          "symbol": "WorldItemCollection.CollectTransient",
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
@@ -107,10 +122,18 @@
           "file": "Assets/MyAsset/Core/Economy/CurrencyManager.cs",
           "symbol": "CurrencyManager.Add",
           "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.Save / Load",
+          "kind": "update"
         }
       ],
-      "tests": [],
-      "notes": "敵ごとのテーブルでアイテムを抽選し、出現した品を ExpeditionItems_WorldAcquisition3D の経路で拾う。抽選に外れた場合を含め、撃破で獲得したアイテム・通貨と経験値が重複せず、所持品と残高が同じスロットから復元されることを確認する。通貨の実行経路は grant-currency-on-native-3d-enemy-defeat に記録する。",
+      "tests": [
+        "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs"
+      ],
+      "notes": "敵の Item Drops で当たった品を一つの一時配置にまとめ、ExpeditionItems_WorldAcquisition3D の経路で拾う。撃破は登録世代ごとに一度処理し、同じスロットの所持品・残高・経験値を復元する。確率と個数の境界、容量不足の部分取得、撃破中のスロット読み込みを回帰テストの対象とする。本番の敵ごとの品目・率・数量の設定を残す。通貨の実行経路は grant-currency-on-native-3d-enemy-defeat に記録する。",
       "verification_hashes": {}
     }
   },

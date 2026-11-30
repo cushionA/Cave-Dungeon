@@ -107,7 +107,8 @@ namespace Game.Runtime
 
         private void OnDeathResolved(ActorDeathEvent death)
         {
-            if (!TryReadPlayer(out ActorRef player) || !GameManager.Actors.IsCurrent(death.Dead)) { return; }
+            if (!TryReadPlayer(out ActorRef player) || _saves.IsApplyingLoad
+                || !GameManager.Actors.IsCurrent(death.Dead)) { return; }
 
             SoACharaDataDic data = GameManager.Data;
             CharacterFlags dead = data.GetFlags(death.Dead.Hash);
@@ -128,6 +129,8 @@ namespace Game.Runtime
             int previousBalance = currency.Balance;
             currency.Add(reward.RollCurrency());
             int earnedCurrency = currency.Balance - previousBalance;
+            // 経験値の通知でスロットが変わる前に、撃破時のスロットで拾得品を登録する。
+            reward.SpawnItemDrops();
             if (experience > 0) { Award(player, experience); }
             if (earnedCurrency > 0 && TryReadPlayer(out ActorRef current) && current == player && _saves.LoadRevision == revision)
             {
