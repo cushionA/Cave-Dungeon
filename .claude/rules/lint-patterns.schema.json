@@ -37,8 +37,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "pattern": "^[A-Z]+-[A-Z]+-\\d{3}$",
-            "description": "パターンID（例: CS-STYLE-001）"
+            "pattern": "^[A-Z]+(?:-[A-Z]+)+-\\d{3}$",
+            "description": "パターンID（例: CS-STYLE-001、CS-PERF-NONALLOC-001）"
           },
           "severity": {
             "enum": ["error", "warning", "info"],
@@ -73,6 +73,11 @@
             "type": "boolean",
             "default": false,
             "description": "true の場合 re.DOTALL を有効化（複数行マッチ）"
+          },
+          "code_only": {
+            "type": "boolean",
+            "default": false,
+            "description": "C# のコメントとリテラルを除外し、変更行と新たに有効化されたコードを調べる"
           },
           "message": {
             "type": "string",

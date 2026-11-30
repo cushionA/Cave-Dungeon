@@ -4,6 +4,8 @@ Stryker .NET を使った mutation testing の運用規約。
 テストカバレッジ (line coverage) では検出できない「テストが意味のあるアサーションを書いているか」を
 mutation score で評価する。
 
+[実行ラッパー](../../tools/mutation-runner.sh) は起動コマンドを表示する段階。実際のStryker実行と `create-feature` への組み込みは [将来タスク](../../docs/FUTURE_TASKS.md) に記録している。以下の閾値と運用は導入時の方針。
+
 ## 用語
 
 | 用語 | 意味 |
@@ -49,23 +51,15 @@ Unity プロジェクトは csproj が動的生成 (Editor 起動時) される�
 
 詳細は実環境検証時に `tools/mutation-runner.sh` を更新する (現状は MVP スケルトン)。
 
-## 運用フロー
+## 導入後の運用フロー
 
 ### 通常開発
-1. `python tools/feature-db.py update <feature>` で全テスト Pass を確認
-2. （オプション）`bash tools/mutation-runner.sh --feature <feature>` で mutation 計測
+1. [Unityテストの手順](../skills/run-tests/SKILL.md)で実行し、結果を feature-db に記録
+2. 対象機能に絞ってStrykerを実行
 3. mutation score < 80% なら `tools/mutation-report.py` の **survived 一覧** からテスト追加
 
 ### create-feature SKILL での opt-in
-Phase 23 の人間 gate (implement-gate) に追加で:
-
-```bash
-# 環境変数で ON にしたときのみ Stryker 実行
-MUTATION_TESTING=1 python tools/feature-db.py update <feature>
-```
-
-`MUTATION_TESTING=1` が無ければ通常フローと同じ。`create-feature` SKILL は本変数を読み、
-ON ならば mutation-runner.sh を呼ぶ (将来、本格運用時に SKILL.md を更新)。
+Strykerの実行手順が確立した段階で、`MUTATION_TESTING=1` を指定した場合に対象機能の計測を行う手順を追加する。
 
 ### 月次 review
 全 feature の mutation score を集計し `docs/reports/analysis/mutation-{YYYY-MM}.md` に記録。
