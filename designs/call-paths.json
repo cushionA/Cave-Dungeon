@@ -116,7 +116,7 @@
       "title": "全体・マップ別の複数フラグでシーンの状態を変える",
       "implementation_status": "implemented",
       "connection_status": "partial",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/Save/FlagManager.cs",
@@ -153,8 +153,16 @@
         "Assets/Tests/EditMode/FlagManagerTests.cs",
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs"
       ],
-      "notes": "全体・マップ別の真偽をAll/Anyで評価し、扉を含むシーン内オブジェクトの有効状態へ反映する。加算ロード、先読み、スロット復元、活動区画の解放、取得済み状態での再配置を検証対象とする。本編の依頼・ボス・扉・敵・宝箱の配置と、3Dショップの商品行への接続を残す。",
-      "verification_hashes": {}
+      "notes": "全体・マップ別の真偽をAll/Anyで評価し、扉を含むシーン内オブジェクトの有効状態へ反映する。加算ロード、先読み、スロット復元、活動区画の解放、取得済み状態での再配置を検証対象とする。本編の依頼・ボス・扉・敵・宝箱の配置と、3Dショップの商品行への接続を残す。 Unity 6000.6.8f1で対象ブランチのFlagManager EditMode 20件、LevelStreaming3D PlayMode 3件が成功。所定状態を反映する仕組みを検証し、本編の配置・ショップ商品行は残件。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Save/FlagConditionSet.cs": "a8b4d17c1d75fc4e3b8507d333dba0c59ce7349ca9a686fd7649db86587e8472",
+        "Assets/MyAsset/Core/Save/FlagManager.cs": "5b8e238781b3c7a746fc26395b82e5853cce99e46dbaf1ade4c972b209ba74fc",
+        "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs": "ba3921feeb5044c6897ca0c5a2cd4340227395b2a69049944ee1a6c8bc41e44e",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "8e2d7608133f3e2b79ed1dac0b59c5527b6f4d248008478271a7ed37d68d2704",
+        "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "45add6f535ea1b2bff9b969581afe58d96a53cd395d31a3930e6d62cc34068d1",
+        "Assets/Tests/EditMode/FlagManagerTests.cs": "4983b4706ef5e203f5ce5378b83d3f83babe8797ac7054896e6e9a584a9bd536",
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "e2833742e8fdd298705306fe4dbcbca5fb7240c30872989b8952d3aeb3d66fd1"
+      }
     }
   },
   {
