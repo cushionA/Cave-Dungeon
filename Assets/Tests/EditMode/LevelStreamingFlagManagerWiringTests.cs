@@ -61,6 +61,26 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void RestoreActiveMapFlags_WhenResolverReturnsNull_KeepsCurrentMap()
+        {
+            const string previousMap = "Assets/Scenes/Area_Forest.unity";
+            _flagManager.SwitchMap(previousMap);
+            _flagManager.SetLocalFlag("chest_1", true);
+
+            string resolvedMap = null;
+            _orchestrator.AttachFlagManager(_flagManager, _ => resolvedMap);
+
+            Assert.That(_flagManager.CurrentMapId, Is.EqualTo(previousMap));
+            Assert.That(_flagManager.GetLocalFlag("chest_1"), Is.True);
+
+            resolvedMap = "Assets/Scenes/PersistentScene.unity";
+            _orchestrator.RestoreActiveMapFlags();
+
+            Assert.That(_flagManager.CurrentMapId, Is.EqualTo(resolvedMap));
+            Assert.That(_flagManager.GetLocalFlag("chest_1"), Is.False);
+        }
+
+        [Test]
         public void NoFlagManager_AreaLoadComplete_DoesNotThrow()
         {
             // FlagManager 未接続時は何も呼ばれないことを検証（NullRef ガード）

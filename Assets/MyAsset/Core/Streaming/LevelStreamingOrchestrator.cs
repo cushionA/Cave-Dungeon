@@ -34,7 +34,7 @@ namespace Game.Core
         private string _previousActiveScene;
 
         /// <summary>
-        /// ロードした区画が初めて活動中のマップになったときに呼ばれる。引数はシーン名（=マップID）。
+        /// ロードした区画が初めて活動中のマップになったときに呼ばれる。引数は区画のシーンキー。
         /// 先読みだけでは通知せず、通常移動または転移で到着が成立したときに通知する。
         /// </summary>
         public event Action<string> OnAreaLoadCompleted;
@@ -76,7 +76,10 @@ namespace Game.Core
 
         /// <summary>セーブを復元した後も、ローカルフラグの選択を活動区画に合わせる。</summary>
         public void RestoreActiveMapFlags()
-            => _flagManager?.SwitchMap(_mapIdForScene?.Invoke(_logic.ActiveScene) ?? _logic.ActiveScene);
+        {
+            string scene = _logic.ActiveScene;
+            _flagManager?.SwitchMap(_mapIdForScene == null ? scene : _mapIdForScene(scene));
+        }
 
         /// <summary>エリアシーンをロードし、ロード済みまたは先読み中ならその区画を遷移に使う。</summary>
         public bool RequestAreaLoad(string sceneName)
