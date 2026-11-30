@@ -140,6 +140,12 @@ DamageReceiver.ReceiveDamage(data)
 9. HP <= 0 → OnCharacterDeath発火
 ```
 
+## 3Dのアーマー回復
+
+`CharacterInfo` の `armorRecoveryRate` と `armorRecoveryDelay` は個体登録時に `CharacterDefenseState` に入る。ダメージを受けると回復待ちを設定し、固定tickで待ちが終わった次のtickから `armorRecoveryRate` 毎秒で基礎アーマーを回復する。上限は共有の `maxArmor` とする。怯み・ガード崩れ・気絶・吹き飛びから復帰すると、そのtickで `maxArmor` まで回復する。
+
+`GameManager` は固定tickで行動と飛翔体を進め、観測確定の前に `CharacterActor3D` から `DamageReceiver.TickRecovery` を呼ぶ。tick開始時に捕捉した世代が有効で、個体と受信側が稼働中の場合に処理する。死亡時にアーマー回復処理を停止し、途中で同じハッシュに再登録された個体は次のtickから更新する。
+
 ## 機能分解
 | 機能名 | 説明 | テスト種別 | 優先度 |
 |--------|------|-----------|--------|

@@ -79,6 +79,14 @@ namespace Game.Runtime
             }
         }
 
+        internal void PrepareObservationTick(float deltaTime)
+        {
+            if (_damageReceiver != null && _damageReceiver.isActiveAndEnabled)
+            {
+                _damageReceiver.TickRecovery(deltaTime);
+            }
+        }
+
         internal void RecoverPlayerStamina(float deltaTime, bool dodging)
         {
             ref CharacterVitals vitals = ref GameManager.Data.GetVitals(_objectHash);

@@ -6981,19 +6981,24 @@
     "path": {
       "key": "recover-native-3d-defense-and-armor",
       "title": "被弾後のアーマー回復・スタン終了処理を3D個体の固定tickへつなぐ",
-      "implementation_status": "planned",
-      "connection_status": "partial",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
       "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
-          "symbol": "CharacterInfo",
-          "kind": "read"
+          "symbol": "CharacterInfo.CreateRegistration",
+          "kind": "entry"
         },
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
           "symbol": "GameManager.SimulationTick",
           "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.PrepareObservationTick",
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
@@ -7006,8 +7011,11 @@
           "kind": "write"
         }
       ],
-      "tests": [],
-      "notes": "3Dのアーマー値・設定・復元は接続済み。自然回復・遅延・スタン終了更新は旧BaseCharacterだけが呼ぶ。3Dで被弾後の設定時間と回復量、スタン終了の回復、死亡や個体世代変更での更新停止を確認する。"
+      "tests": [
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs",
+        "Assets/Tests/EditMode/HitResolverTests.cs"
+      ],
+      "notes": "固定tickの行動・飛翔体更新後、現行世代の生存3D個体から共通のアーマー回復を実行。被弾後の遅延・速度・上限、ひるみ終了時の全回復、死亡時の停止、tick途中で再登録した世代の更新時期を回帰テストで扱う。"
     }
   },
   {
