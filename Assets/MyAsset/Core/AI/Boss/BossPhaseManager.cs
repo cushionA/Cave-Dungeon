@@ -21,6 +21,7 @@ namespace Game.Core
     public class BossPhaseManager
     {
         private readonly BossPhaseData[] _phases;
+        private readonly BossAddSpawnLogic _addSpawns = new BossAddSpawnLogic();
         private int _currentPhase;
         private bool _pendingTransition;
 
@@ -110,7 +111,7 @@ namespace Game.Core
                 newPhase = _currentPhase,
                 invincibleTime = nextData.transitionInvincibleTime,
                 spawnAdds = nextData.spawnAdds,
-                addSpawnerIds = nextData.addSpawnerIds ?? new string[0]
+                addSpawnerIds = _addSpawns.GetSpawnersForPhase(nextData),
             };
         }
 
