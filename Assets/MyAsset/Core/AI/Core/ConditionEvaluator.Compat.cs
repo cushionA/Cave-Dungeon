@@ -18,7 +18,7 @@ namespace Game.Core
             List<int> allHashes = null, List<int> allyHashes = null)
         {
             float value = GetConditionValue(condition, ownerHash, targetHash, data, currentTime, scoreTracker, allHashes, allyHashes);
-            return !float.IsNaN(value) && Compare(value, condition.compareOp, condition.operandA, condition.operandB);
+            return !float.IsNaN(value) && Compare(value, condition);
         }
 
         /// <summary>
@@ -92,6 +92,15 @@ namespace Game.Core
                     }
                     ref CharacterVitals vitals = ref data.GetVitals(hash);
                     return vitals.maxStamina > 0f ? vitals.currentStamina / vitals.maxStamina * 100f : 0f;
+                }
+
+                case AIConditionType.MpAmount:
+                case AIConditionType.StaminaAmount:
+                {
+                    int hash = ResolveTargetHash(condition.filter, ownerHash, targetHash);
+                    if (!data.TryGetValue(hash, out _)) { return float.NaN; }
+                    ref CharacterVitals vitals = ref data.GetVitals(hash);
+                    return condition.conditionType == AIConditionType.MpAmount ? vitals.currentMp : vitals.currentStamina;
                 }
 
                 case AIConditionType.ArmorRatio:

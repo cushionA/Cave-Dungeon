@@ -114,6 +114,60 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ResourceConditionPicker_AppliesDecimalAmountsTo3DCompanion()
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            sister.SetAIConfig(NewTactic("Needs resources"));
+            panel.OpenFor(sister);
+            yield return null;
+
+            MethodInfo buildRow = typeof(CompanionAISettingsController).GetMethod("BuildConditionRow",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(buildRow);
+
+            AICondition EditAmount(string typeLabel, float amount)
+            {
+                AICondition condition = default;
+                Action<AICondition> update = changed => condition = changed;
+                VisualElement row = (VisualElement)buildRow.Invoke(panel, new object[] { condition, update });
+                Root.Add(row);
+                DropdownField picker = row.Q<DropdownField>(className: "condition-row__type");
+                Assert.That(picker.choices, Does.Contain(typeLabel));
+                picker.index = picker.choices.IndexOf(typeLabel);
+                FloatField field = row.Q<FloatField>();
+                Assert.IsNotNull(field);
+                field.value = amount;
+                return condition;
+            }
+
+            AICondition mp = EditAmount("現在MP", 20f);
+            AICondition stamina = EditAmount("現在スタミナ", 20.5f);
+            panel.Logic.SetTransitionRulesInBuffer(new[] { new ModeTransitionRule
+            {
+                sourceModeIndex = 0,
+                targetModeIndex = 1,
+                conditions = new[] { mp, stamina },
+            } });
+            Submit(Root.Q<Button>("save-button"));
+
+            CompanionAIConfig saved = JsonUtility.FromJson<CompanionAIConfig>(JsonUtility.ToJson(sister.GetAIConfig()));
+            AICondition restored = saved.modeTransitionRules.Single().conditions[1];
+            Assert.AreEqual(AIConditionType.StaminaAmount, restored.conditionType);
+            Assert.AreEqual(20.5f, restored.amountOperandA);
+            Assert.IsTrue(restored.filter.includeSelf);
+
+            CharacterActor3D actor = sister.GetComponent<CharacterActor3D>();
+            SetResources(actor, 15f, 50, 30f, 50f);
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(0, sister.ActiveModeIndex);
+            SetResources(actor, 30f, 200, 20.5f, 200f);
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(1, sister.ActiveModeIndex);
+        }
+
+        [UnityTest]
         public IEnumerator Preset_SavingDoesNotApplyUntilThePlayerConfirms()
         {
             CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
@@ -217,6 +271,15 @@ namespace Game.Tests.PlayMode
             },
             shortcutModeBindings = CompanionAISettingsLogic.CreateDefaultShortcutBindings(),
         };
+
+        private static void SetResources(CharacterActor3D actor, float mp, int maxMp, float stamina, float maxStamina)
+        {
+            ref CharacterVitals vitals = ref GameManager.Data.GetVitals(actor.Actor.Hash);
+            vitals.currentMp = mp;
+            vitals.maxMp = maxMp;
+            vitals.currentStamina = stamina;
+            vitals.maxStamina = maxStamina;
+        }
 
         private static void Submit(Button button)
         {

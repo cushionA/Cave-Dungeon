@@ -232,7 +232,8 @@ namespace Game.Core
         private static bool TryBuildActConditions(ActData act, out AICondition[] result)
         {
             AICondition trigger = ConvertTriggerJudge(act.triggerJudge);
-            if (act.triggerJudge.condition != TriggerConditionType.Always && trigger.conditionType == AIConditionType.None)
+            if ((act.triggerJudge.condition != TriggerConditionType.Always && trigger.conditionType == AIConditionType.None)
+                || !float.IsFinite(act.actJudge.requiredStamina) || !float.IsFinite(act.actJudge.requiredMp))
             {
                 result = null;
                 return false;
@@ -256,9 +257,9 @@ namespace Game.Core
             {
                 conditions.Add(new AICondition
                 {
-                    conditionType = AIConditionType.StaminaRatio,
+                    conditionType = AIConditionType.StaminaAmount,
                     compareOp = CompareOp.GreaterEqual,
-                    operandA = Mathf.RoundToInt(act.actJudge.requiredStamina),
+                    amountOperandA = act.actJudge.requiredStamina,
                     filter = new TargetFilter { includeSelf = true },
                 });
             }
@@ -268,9 +269,9 @@ namespace Game.Core
             {
                 conditions.Add(new AICondition
                 {
-                    conditionType = AIConditionType.MpRatio,
+                    conditionType = AIConditionType.MpAmount,
                     compareOp = CompareOp.GreaterEqual,
-                    operandA = Mathf.RoundToInt(act.actJudge.requiredMp),
+                    amountOperandA = act.actJudge.requiredMp,
                     filter = new TargetFilter { includeSelf = true },
                 });
             }
@@ -425,7 +426,7 @@ namespace Game.Core
             int firstInteraction = -1;
             foreach (AIRule rule in executableRules)
             {
-                if (Array.Exists(rule.conditions, AICompiledMode.IsLineOfSightCondition)) { continue; }
+                if (Array.Exists(rule.conditions, AICompiledMode.IsFallbackGate)) { continue; }
                 int index = rule.actionIndex;
                 if (actions[index].execType == ActionExecType.Sustained)
                 {

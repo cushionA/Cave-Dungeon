@@ -270,10 +270,11 @@ namespace Game.Tests.EditMode
             bool hasHpRange = false;
             for (int i = 0; i < conditions.Length; i++)
             {
-                if (conditions[i].conditionType == AIConditionType.StaminaRatio)
+                if (conditions[i].conditionType == AIConditionType.StaminaAmount)
                 {
                     hasStamina = true;
                     Assert.AreEqual(CompareOp.GreaterEqual, conditions[i].compareOp);
+                    Assert.AreEqual(20f, conditions[i].amountOperandA);
                 }
                 if (conditions[i].conditionType == AIConditionType.HpRatio &&
                     conditions[i].compareOp == CompareOp.InRange)

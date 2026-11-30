@@ -99,6 +99,12 @@ namespace Game.Core
                     if (condition.conditionType == AIConditionType.StaminaRatio) { value = actor.staminaPercent; }
                     if (condition.conditionType == AIConditionType.ArmorRatio) { value = actor.armorPercent; }
                     return true;
+                case AIConditionType.MpAmount:
+                case AIConditionType.StaminaAmount:
+                    if (!world.TryGetActor(hash, out AIActorObservation resourceOwner)) { return false; }
+                    value = condition.conditionType == AIConditionType.MpAmount
+                        ? resourceOwner.currentMp : resourceOwner.currentStamina;
+                    return float.IsFinite(value);
                 case AIConditionType.Distance:
                     if (!world.TryGetActor(ownerHash, out AIActorObservation owner)
                         || !world.TryGetActor(targetHash, out AIActorObservation target) || target.physicsScene != owner.physicsScene) { return false; }
@@ -447,7 +453,7 @@ namespace Game.Core
             {
                 AICondition condition = program.GetCondition(rule.conditionStart + i);
                 if (!TryConditionValue(condition, ownerHash, targetHash, ref world, out float value)
-                    || !ConditionEvaluator.Compare(value, condition.compareOp, condition.operandA, condition.operandB)) { return false; }
+                    || !ConditionEvaluator.Compare(value, condition)) { return false; }
             }
             return true;
         }

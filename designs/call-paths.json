@@ -7112,8 +7112,8 @@
     "path": {
       "key": "align-ai-authored-resource-requirements",
       "title": "AI作者の必要MP・スタミナ条件を観測値と同じ単位へ揃える",
-      "implementation_status": "planned",
-      "connection_status": "partial",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
       "verification": "unverified",
       "steps": [
         {
@@ -7127,18 +7127,42 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.Conditions.cs",
+          "symbol": "CompanionAISettingsController.BuildConditionInputWidgets",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Capture",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
-          "symbol": "AIObservationContext",
+          "symbol": "AIActorObservation.Capture",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
+          "symbol": "AIDecisionSystem.NativeWorld.TryGetActor",
           "kind": "read"
         },
         {
           "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
-          "symbol": "AIQueryKernel.Decide",
+          "symbol": "AIQueryKernel.TryConditionValue",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/ConditionEvaluator.cs",
+          "symbol": "ConditionEvaluator.Compare",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "既知のAI-08。条件変換は作者の必要量を比率条件の閾値にそのまま渡す。絶対量か割合かを作者設定・UI・保存・観測で統一する。絶対量を採用する場合、必要MP20に対し15/50で不成立、30/200で成立し、スタミナにも同じ単位を適用する。旧規則の互換を確認する。"
+      "tests": [
+        "Assets/Tests/EditMode/AIInfoConverterTests.cs",
+        "Assets/Tests/EditMode/AIDecisionSystemTests.cs",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
+      ],
+      "notes": "AI-08。作者の必要MPとスタミナを行動者の現在量に対する小数の下限として評価する。必要MP20なら15/50で不成立、30/200で成立。条件不成立時も既定行動へのフォールバックで必要量を迂回できない。3Dシスターの戦術UIは「現在MP」「現在スタミナ」の小数閾値を保存し、旧MP・スタミナ割合の番号と整数閾値を維持する。共通の観測・同期・Jobs判定を使用する。遠征スロットのAIプリセット復元は persist-custom-ai-presets で追跡する。"
     }
   },
   {

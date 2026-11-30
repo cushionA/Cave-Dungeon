@@ -27,6 +27,8 @@ namespace Game.Core
             EnumSelect,
             /// <summary>追加入力なし</summary>
             None,
+            /// <summary>MP・スタミナの現在量を小数で入力</summary>
+            ResourceAmount,
         }
 
         /// <summary>
@@ -41,6 +43,10 @@ namespace Game.Core
                 case AIConditionType.StaminaRatio:
                 case AIConditionType.ArmorRatio:
                     return WidgetKind.Ratio;
+
+                case AIConditionType.MpAmount:
+                case AIConditionType.StaminaAmount:
+                    return WidgetKind.ResourceAmount;
 
                 case AIConditionType.Count:
                 case AIConditionType.Distance:
@@ -78,6 +84,8 @@ namespace Game.Core
                 case AIConditionType.MpRatio:        return "MP割合";
                 case AIConditionType.StaminaRatio:   return "スタミナ割合";
                 case AIConditionType.ArmorRatio:     return "アーマー割合";
+                case AIConditionType.MpAmount:       return "現在MP";
+                case AIConditionType.StaminaAmount:  return "現在スタミナ";
                 case AIConditionType.Distance:       return "距離[m]";
                 case AIConditionType.NearbyFaction:  return "周囲の陣営";
                 case AIConditionType.ProjectileNear: return "近接飛翔体（旧条件・無効）";
@@ -109,6 +117,10 @@ namespace Game.Core
                     return "対象のスタミナ割合(0-100%)と比較します";
                 case AIConditionType.ArmorRatio:
                     return "対象のアーマー割合(0-100%)と比較します";
+                case AIConditionType.MpAmount:
+                    return "現在のMP量と比較します。小数を入力できます";
+                case AIConditionType.StaminaAmount:
+                    return "現在のスタミナ量と比較します。小数を入力できます";
                 case AIConditionType.Distance:
                     return "対象との距離[m]と比較します";
                 case AIConditionType.NearbyFaction:
@@ -162,13 +174,13 @@ namespace Game.Core
         /// <summary>
         /// この条件タイプが比較演算子(CompareOp)による選択をサポートするか。
         /// IntegerBitmask/FactionFlags は HasFlag/HasAny の2択のみ。
-        /// Ratio/Integer は Less/LessEqual/Equal/GreaterEqual/Greater/NotEqual。
+        /// Ratio/Integer/ResourceAmount は数値比較をサポートする。
         /// None は非表示。
         /// </summary>
         public static bool SupportsNumericCompare(AIConditionType type)
         {
             WidgetKind kind = GetWidgetKind(type);
-            return kind == WidgetKind.Ratio || kind == WidgetKind.Integer;
+            return kind is WidgetKind.Ratio or WidgetKind.Integer or WidgetKind.ResourceAmount;
         }
 
         /// <summary>
@@ -234,7 +246,8 @@ namespace Game.Core
         /// </summary>
         public static CompareOp GetDefaultCompareOp(AIConditionType type)
         {
-            if (type == AIConditionType.NearbyHostileProjectileCount) { return CompareOp.GreaterEqual; }
+            if (type is AIConditionType.NearbyHostileProjectileCount or AIConditionType.MpAmount
+                or AIConditionType.StaminaAmount) { return CompareOp.GreaterEqual; }
             if (type == AIConditionType.ProjectileNear) { return CompareOp.LessEqual; }
             WidgetKind kind = GetWidgetKind(type);
             switch (kind)

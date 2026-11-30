@@ -553,7 +553,7 @@ bool EvaluateAll(AICondition[] conditions, int selfHash, int targetHash)
 }
 ```
 
-AIConditionType: None, Count, HpRatio, MpRatio, StaminaRatio, ArmorRatio, Distance, NearbyFaction, ObjectNearby, DamageScore, EventFired, SelfActState, TargetLineOfSight, NearbyHostileProjectileCount
+AIConditionType: None, Count, HpRatio, MpRatio, StaminaRatio, ArmorRatio, Distance, NearbyFaction, ObjectNearby, DamageScore, EventFired, SelfActState, TargetLineOfSight, NearbyHostileProjectileCount, MpAmount, StaminaAmount
 
 CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRange, HasFlag, HasAny
 
