@@ -6918,6 +6918,54 @@
   {
     "feature": "ActionSystem_SharedExecution",
     "path": {
+      "key": "apply-authored-grounded-native-3d-melee-forward-motion",
+      "title": "接地中の3D近接攻撃に設定済みの前進を適用する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs",
+          "symbol": "ActionMovementProfile",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.QueueAttack",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.Execute3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.TryGetForwardAttackMotion3D",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulateVelocityStep",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs"
+      ],
+      "notes": "接地中の3Dプレイヤーの近接攻撃は受理時の向きを保持し、設定区間と固定ステップが重なる距離を既存のモーターへ渡す。 Unity 6000.6.8f1で対象ブランチのPlayMode 7件とEditMode 51件が成功。設定距離、受付時の向き、壁、中断、回避との競合を確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs": "c8e687e19a93bb22c78d09992243761b5d85bb817a0367d9b50f04a292730944",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "6c649771eb57cca1b788150ebe01b1073906a76e583f18122a342a15aba0a40c",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "64a79ff5f6d5c730928458792a72dbd17c3626098d049bf9a6f47fbf1930b055",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "6830ac68f486cb43b282018b6e285fbf46fe9af22342b9c89de9566ef37790de"
+      }
+    }
+  },
+  {
+    "feature": "ActionSystem_SharedExecution",
+    "path": {
       "key": "present-native-3d-attack-audio-and-effects",
       "title": "通常の武器・魔法の効果と音を技の実行・成立結果から再生する",
       "implementation_status": "planned",
