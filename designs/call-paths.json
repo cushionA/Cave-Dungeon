@@ -114,7 +114,7 @@
     "path": {
       "key": "wire-combined-story-flags-to-scene-actions",
       "title": "全体・マップ別の複数フラグでシーンの状態を変える",
-      "implementation_status": "planned",
+      "implementation_status": "implemented",
       "connection_status": "partial",
       "verification": "unverified",
       "steps": [
@@ -129,23 +129,31 @@
           "kind": "entry"
         },
         {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.BindFlagsToActiveArea",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs",
           "symbol": "LevelStreamingOrchestrator.AttachFlagManager",
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Runtime/World/ExpeditionEventEntry3D.cs",
-          "symbol": "ExpeditionEventEntry3D",
+          "file": "Assets/MyAsset/Core/Save/FlagConditionSet.cs",
+          "symbol": "FlagConditionSet.IsMet",
           "kind": "read"
         },
         {
-          "file": "Assets/MyAsset/Core/World/Gate/GateController.cs",
-          "symbol": "GateStateController.TryOpen",
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs",
+          "symbol": "ExpeditionFlagState3D.Refresh",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "既存の全体・マップ別フラグを再利用し、3Dで区画を移動した時に正しいマップのフラグを扱う。各フラグの真偽をすべて・いずれかで評価し、扉の開閉や敵・宝箱の出現、商品の解放をUnity設定からつなぐ。実シーンで依頼完了とボス撃破の組み合わせ、スロット切替、区画再読込とロード復帰を確認する。扉などの状態は復帰時に反映し、一度きりの報酬の再付与を防ぐ。",
+      "tests": [
+        "Assets/Tests/EditMode/FlagManagerTests.cs",
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs"
+      ],
+      "notes": "全体・マップ別の真偽をAll/Anyで評価し、扉を含むシーン内オブジェクトの有効状態へ反映する。加算ロード、先読み、スロット復元、活動区画の解放、取得済み状態での再配置を検証対象とする。本編の依頼・ボス・扉・敵・宝箱の配置と、3Dショップの商品行への接続を残す。",
       "verification_hashes": {}
     }
   },

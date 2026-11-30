@@ -30,6 +30,7 @@ namespace Game.Core
         private readonly Dictionary<string, AreaPreload> _preloads = new();
         private readonly Dictionary<string, AreaPreload> _preloadedAreas = new();
         private FlagManager _flagManager;
+        private Func<string, string> _mapIdForScene;
         private string _previousActiveScene;
 
         /// <summary>
@@ -64,13 +65,18 @@ namespace Game.Core
         }
 
         /// <summary>
-        /// エリアロード完了時に自動で SwitchMap するよう FlagManager を接続する。
-        /// 接続済みの場合は上書きする（nullで解除）。
+        /// 現在と後続の活動区画をFlagManagerへ接続する。mapIdForSceneでシーンの別名を解決できる。
         /// </summary>
-        public void AttachFlagManager(FlagManager flagManager)
+        public void AttachFlagManager(FlagManager flagManager, Func<string, string> mapIdForScene = null)
         {
             _flagManager = flagManager;
+            _mapIdForScene = mapIdForScene;
+            RestoreActiveMapFlags();
         }
+
+        /// <summary>セーブを復元した後も、ローカルフラグの選択を活動区画に合わせる。</summary>
+        public void RestoreActiveMapFlags()
+            => _flagManager?.SwitchMap(_mapIdForScene?.Invoke(_logic.ActiveScene) ?? _logic.ActiveScene);
 
         /// <summary>エリアシーンをロードし、ロード済みまたは先読み中ならその区画を遷移に使う。</summary>
         public bool RequestAreaLoad(string sceneName)
@@ -127,7 +133,7 @@ namespace Game.Core
             bool firstArrival = _preloadedAreas.Remove(sceneName);
             if (!string.Equals(previous, sceneName, StringComparison.Ordinal))
             {
-                _flagManager?.SwitchMap(sceneName);
+                RestoreActiveMapFlags();
                 _events.FireAreaTransition(previous, sceneName);
             }
             if (firstArrival) { OnAreaLoadCompleted?.Invoke(sceneName); }
@@ -186,16 +192,10 @@ namespace Game.Core
             if (preload) { _preloadedAreas.Add(sceneName, request); }
             _previousActiveScene = _logic.ActiveScene;
             _logic.CompleteLoad(sceneName, makeActive: !preload);
+            if (!preload) { RestoreActiveMapFlags(); }
             _events.FireSceneLoadCompleted(sceneName);
             if (preload) { return; }
             _events.FireAreaTransition(_previousActiveScene, sceneName);
-
-            // FlagManager が接続されていればマップローカルフラグセットを切り替え
-            if (_flagManager != null)
-            {
-                _flagManager.SwitchMap(sceneName);
-            }
-
             OnAreaLoadCompleted?.Invoke(sceneName);
         }
 
@@ -218,7 +218,9 @@ namespace Game.Core
         public void ForgetUnloadedArea(string sceneName)
         {
             _preloadedAreas.Remove(sceneName);
+            string previous = _logic.ActiveScene;
             _logic.ForgetUnloadedArea(sceneName);
+            if (previous != _logic.ActiveScene) { RestoreActiveMapFlags(); }
         }
 
         /// <summary>指定シーンがロード済みか。</summary>

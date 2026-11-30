@@ -23,6 +23,14 @@ Section: 1 — MVP
 
 周回番号の保存項目がない旧セーブは初周として復元する。保存項目がある場合は、1以上かつ `int` の範囲内の整数を受け付ける。値が不正な場合は他の保存項目を復元する前にロードを中止し、現在の周回とスロットを保持する。[周回番号の復元](../../Assets/MyAsset/Core/Save/ExpeditionPlaythrough.cs)
 
+## 3D区画の進行フラグ
+
+`ExpeditionFlagState3D` を区画内の有効なオブジェクトに置く。各条件でフラグID、`Global` または `Map Local`、真偽を指定し、全条件の成立には `All`、いずれかの成立には `Any` を選ぶ。未設定のフラグは偽として扱い、`Expects False` で判定を反転する。条件が空の `All` は常に成立する。成立時と不成立時に有効にする対象を、それぞれ `Active When Met` と `Active When Unmet` に設定する。例えば、閉扉のメッシュとコライダーは不成立側に、条件達成後に出現する敵や宝箱は成立側に置く。状態を管理するコンポーネントは切替対象の外に置く。[条件の評価](../../Assets/MyAsset/Core/Save/FlagConditionSet.cs) [シーンへの反映](../../Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs)
+
+マップ条件はフラグを読む物体の区画を参照する。区画IDにはシーンのアセットパスを使い、生成したシーンではシーン名を使う。既存の `SetLocalFlag` が参照する活動区画は到着が成立した時点で更新される。先読みでは出発側の選択を保ち、スロットの復元後は活動中の区画の保存状態を反映する。シーンの再読込時は再配置された物体に同じ条件を適用する。[ストリーミング連携](../../Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs)
+
+依頼やイベントで既に保存する進行フラグを条件に指定できる。ボス戦の `On Completed` などの確定通知は `Mark Global Flag` または `Mark Local Flag` へつなげる。宝箱を一度だけ受け取れるようにするには、取得成功後に取得済みのフラグを立て、宝箱の出現条件にそのフラグの偽を追加する。条件反映は対象の有効状態を設定する。商品の行単位の出現条件は3Dショップの取引画面から同じ `FlagConditionSet` を評価する経路で扱う。
+
 ## 次の周回を始める
 
 指定したクリアイベントを `ExpeditionNextPlaythroughPanel.MarkCampaignCleared` へつなぐ。遭遇を指定する場合は `Completed` でクリアを記録する。パネルで「次の周回へ」を選んで確認すると、次周回の状態を適用し、現在のスロットへディスク保存できた時点で確定してシーンを切り替える。適用または書き込みに失敗した場合は直前の周回とクリア状態に戻る。確認後にスロットやロード状態が変わった場合は、もう一度選び直す。[パネルの実装](../../Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs)
