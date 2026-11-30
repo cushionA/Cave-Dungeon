@@ -145,7 +145,7 @@ namespace Game.Runtime
             {
                 return Vector3.zero;
             }
-            if (actor.Motor.IsGrounded && offset.sqrMagnitude <= range * range
+            if (actor.Motor.IsGrounded && !actor.Motor.IsGuarding && offset.sqrMagnitude <= range * range
                 && CompanionTactics3D.CanSee(actor, target, range, followObstructionLayers))
             {
                 routes?.Remove(owner);

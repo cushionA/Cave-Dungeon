@@ -7190,10 +7190,15 @@
     "path": {
       "key": "move-with-defensive-facing-while-guarding-3d",
       "title": "3Dで防御方向を保ったままガード歩きする",
-      "implementation_status": "planned",
-      "connection_status": "partial",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
       "verification": "unverified",
       "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
+          "symbol": "CharacterInfo.walkSpeed",
+          "kind": "entry"
+        },
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
           "symbol": "PlayerCharacterInput3D.ApplyGuardInput",
@@ -7210,8 +7215,23 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.Awake",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs",
+          "symbol": "ExpeditionSummonDeployment3D.FocusExplorationAttack",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
-          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "symbol": "CharacterMotor3D.Simulate",
           "kind": "output"
         },
         {
@@ -7220,8 +7240,11 @@
           "kind": "read"
         }
       ],
-      "tests": [],
-      "notes": "騎士は現在の構えを維持して移動できるが、移動方向を向いて通常速度で進む。個体AIのGuardはその場に留まる。ガードを選べる騎士・シスター・戦闘NPC・敵・召喚に、設定された移動可否と速度で防御方向を維持して移動する経路をつなぐ。横歩き・後退しながら正面の実ヒットを受けてガードでき、負傷やガード終了時には適切に移動・任務へ復帰する。移動方向と防御方向、行動制約と実際の接地を別々に検証する。"
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerGuardInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
+      ],
+      "notes": "受理済みのガードと接地を読んで歩行速度を適用し、移動入力と被弾の防御方向を分離する。騎士の横歩き・後退と正面被弾、移動無効設定、怯み、シスターの別方向への追従とガード終了を検証対象とする。戦闘NPC・敵・召喚が脅威からガードを選ぶ条件は execute-reactive-native-3d-guard で扱う。"
     }
   },
   {

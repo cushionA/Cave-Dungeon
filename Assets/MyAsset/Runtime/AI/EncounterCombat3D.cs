@@ -309,7 +309,7 @@ namespace Game.Runtime
 
             Vector3 move = Vector3.zero;
             bool jumpPressed = false;
-            if (canAttack && hasSight && member.Attack != null && actor.Motor.IsGrounded
+            if (canAttack && hasSight && member.Attack != null && actor.Motor.IsGrounded && !actor.Motor.IsGuarding
                 && _observation.CanSee(owner, sighting.Target))
             {
                 Vector3 offset = sighting.Position - actor.Motor.FeetPosition;

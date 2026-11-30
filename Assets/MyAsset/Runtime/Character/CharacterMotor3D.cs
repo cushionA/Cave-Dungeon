@@ -45,6 +45,7 @@ namespace Game.Runtime
         [SerializeField] private LayerMask groundLayers = Physics.DefaultRaycastLayers;
 
         private CharacterController _controller;
+        private CharacterActor3D _actor;
         private GroundContact _groundFromMove;
         private float _verticalSpeed;
         private float _minimumGroundNormalY;
@@ -65,10 +66,19 @@ namespace Game.Runtime
         internal float Gravity => gravity;
         internal float JumpLaunchSpeed => Mathf.Sqrt(2f * gravity * jumpHeight);
         internal bool IsFinishingEncounterJump => !IsGrounded && HasCurrentDetachedJump();
+        internal bool IsGuarding => TryGetGuardingActor(out _);
 
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
+        }
+
+        internal void BindActor(CharacterActor3D actor) => _actor = actor;
+
+        private bool TryGetGuardingActor(out ActorRef owner)
+        {
+            owner = _actor != null ? _actor.Actor : default;
+            return owner.IsValid && GameManager.Data.GetDefenseState(owner.Hash).isGuarding;
         }
 
         private void OnDisable() => ResetMotion();
@@ -162,6 +172,7 @@ namespace Game.Runtime
             }
 
             bool knockback = HasCurrentKnockback();
+            bool traversalOverride = false;
             if (knockback)
             {
                 if (_knockback.landed) { return; }
@@ -190,6 +201,7 @@ namespace Game.Runtime
                     jumpPressed = false;
                     oncePerFixedStep = true;
                     useVelocity = false;
+                    traversalOverride = true;
                 }
             }
 
@@ -202,13 +214,24 @@ namespace Game.Runtime
 
             Vector3 move = new Vector3(movement.x, 0f, movement.z);
             if (!useVelocity) { move = Vector3.ClampMagnitude(move, 1f); }
-            if (!knockback && move.sqrMagnitude > 0f)
+            float speed = useVelocity ? 1f : moveSpeed;
+            if (!knockback && !useVelocity && !traversalOverride && TryGetGuardingActor(out ActorRef owner))
+            {
+                if (GameManager.Data.GetStatusEffects(owner.Hash).BlocksMovement
+                    || GameManager.Actions.IsMovementBlocked(owner.Hash)) { move = Vector3.zero; }
+                if (IsGrounded)
+                {
+                    float walkSpeed = _actor.Definition.walkSpeed;
+                    speed = float.IsFinite(walkSpeed) && walkSpeed > 0f ? walkSpeed : 0f;
+                }
+            }
+            else if (!knockback && move.sqrMagnitude > 0f)
             {
                 transform.rotation = Quaternion.LookRotation(move, Vector3.up);
             }
 
             float verticalDistance = CalculateVerticalDistance(jumpPressed, deltaTime);
-            Vector3 displacement = move * ((useVelocity ? 1f : moveSpeed) * deltaTime) + Vector3.up * verticalDistance;
+            Vector3 displacement = move * (speed * deltaTime) + Vector3.up * verticalDistance;
             _groundFromMove = default;
             _minimumGroundNormalY = Mathf.Max(0.01f, Mathf.Cos(_controller.slopeLimit * Mathf.Deg2Rad));
 

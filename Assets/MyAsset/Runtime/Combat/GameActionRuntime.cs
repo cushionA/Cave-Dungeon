@@ -246,14 +246,15 @@ namespace Game.Runtime
             SyncDefense(owner);
         }
 
-        public bool TrySetGuarding(int owner, bool guarding, out long instanceId, float duration = 0f, long replaceGroupId = 0)
+        public bool TrySetGuarding(int owner, bool guarding, out long instanceId, float duration = 0f, long replaceGroupId = 0,
+            Vector2 direction3D = default)
         {
             instanceId = 0;
             if (!GameManager.IsCharacterValid(owner)) { return false; }
             bool reuse = duration <= 0f && _held.TryGetValue((owner, Builtin.Guard), out long active)
                 && Execution.TryGetInstance(active, out ActionExecution existing) && existing.definition.endMode == ActionEndMode.Held
                 && (replaceGroupId == 0 || existing.groupId == replaceGroupId);
-            if (guarding && !reuse && !StartBuiltin(owner, Builtin.Guard, default, duration: duration, replaceGroupId: replaceGroupId)) { return false; }
+            if (guarding && !reuse && !StartBuiltin(owner, Builtin.Guard, direction3D, duration: duration, replaceGroupId: replaceGroupId)) { return false; }
             if (!guarding) { ReleaseHeld(owner, Builtin.Guard); }
             if (guarding) { _held.TryGetValue((owner, Builtin.Guard), out instanceId); }
             SyncDefense(owner);
@@ -502,6 +503,11 @@ namespace Game.Runtime
             }
             if (spatial != null)
             {
+                if (notification.kind == ActionSignalKind.Started && (current.definition.gameplay & ActionGameplayFlags.Guard) != 0
+                    && current.direction.sqrMagnitude > 0.001f)
+                {
+                    spatial.transform.rotation = Quaternion.LookRotation(new Vector3(current.direction.x, 0f, current.direction.y));
+                }
                 HandleSpatialExecution(notification, spatial);
                 SyncDefense(owner);
                 _events.FireActionExecution(notification);

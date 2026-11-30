@@ -16,6 +16,7 @@ namespace Game.Tests.PlayMode
         private readonly InputTestFixture _devices = new InputTestFixture();
         private InputActionAsset _actions;
         private CharacterInfo _info;
+        private CharacterInfo _enemyInfo;
         private Scene _scene;
         private Scene _previousScene;
         private PlayerInput _input;
@@ -74,6 +75,7 @@ namespace Game.Tests.PlayMode
             TestSceneHelper.Cleanup();
             Object.Destroy(_actions);
             Object.Destroy(_info);
+            if (_enemyInfo != null) { Object.Destroy(_enemyInfo); }
             yield return null;
             _devices.TearDown();
         }
@@ -144,11 +146,71 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(IsGuarding());
         }
 
+        [UnityTest]
+        public IEnumerator GuardWalk_UsesAuthoredSpeedAndKeepsFrontWhileSidesteppingAndBackingAway()
+        {
+            GameObject floor = new GameObject("Guard walk floor");
+            floor.transform.position = Vector3.down * 0.5f;
+            floor.AddComponent<BoxCollider>().size = new Vector3(16f, 1f, 16f);
+            _knight.Body.center = Vector3.up;
+            _knight.transform.position = Vector3.up * 0.04f;
+            Physics.SyncTransforms();
+            CharacterMotor3D motor = _knight.Motor;
+            for (int step = 0; step < 16 && !motor.IsGrounded; step++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(motor.IsGrounded);
+
+            GameObject enemyBody = new GameObject("Guard attack source");
+            enemyBody.SetActive(false);
+            enemyBody.transform.position = Vector3.forward * 3f;
+            CharacterActor3D enemy = enemyBody.AddComponent<CharacterActor3D>();
+            _enemyInfo = TestSceneHelper.CreateTestCharacterInfo(CharacterBelong.Enemy, CharacterFeature.Minion);
+            enemy.SetCharacterInfoForTest(_enemyInfo);
+            enemyBody.SetActive(true);
+
+            SetPadGuard(true, Vector2.right);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(IsGuarding());
+            Assert.IsTrue(motor.IsGrounded);
+            Assert.AreEqual(_info.walkSpeed, motor.Velocity.x, 0.02f);
+            Assert.That(Vector3.Dot(motor.Facing, Vector3.forward), Is.GreaterThan(0.999f));
+
+            SetPadGuard(true, Vector2.down);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(motor.IsGrounded);
+            Assert.AreEqual(-_info.walkSpeed, motor.Velocity.z, 0.02f);
+            Assert.That(Vector3.Dot(motor.Facing, Vector3.forward), Is.GreaterThan(0.999f));
+            AttackMotionData slash = new AttackMotionData { attackElement = Element.Slash, motionValue = 1f };
+            Assert.IsTrue(CombatDataHelper.TryCaptureAttack(enemy.ObjectHash, slash,
+                GameManager.Data, GameManager.Actors, out AttackContext context));
+            DamageData attack = CombatDataHelper.BuildDamageData(enemy.ObjectHash, _knight.ObjectHash, slash, context.AttackStats);
+            context.ApplyTo(ref attack, _knight.Actor);
+            attack.feature |= AttackFeature.JustGuardImmune;
+            DamageReceiver receiver = _knight.GetComponent<DamageReceiver>();
+            Assert.AreEqual(GuardResult.Guarded, receiver.ReceiveDamage3D(attack, enemy.transform.position).guardResult);
+
+            _info.walkSpeed = 0f;
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(IsGuarding());
+            Assert.AreEqual(0f, motor.Velocity.z, 0.02f);
+
+            _info.walkSpeed = 3f;
+            GameManager.Actions.React(_knight.ObjectHash, HitReaction.Flinch);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(IsGuarding());
+            Assert.AreEqual(0f, motor.Velocity.z, 0.02f);
+            SetPadGuard(false, Vector2.right);
+            GameManager.Actions.Execution.Tick(HitReactionLogic.k_FlinchDuration + Time.fixedDeltaTime);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(IsGuarding());
+            Assert.AreEqual(motor.MoveSpeed, motor.Velocity.x, 0.02f);
+            Assert.That(Vector3.Dot(motor.Facing, Vector3.right), Is.GreaterThan(0.999f));
+        }
+
         private bool IsGuarding() => GameManager.Data.GetDefenseState(_knight.Actor.Hash).isGuarding;
 
-        private void SetPadGuard(bool pressed)
+        private void SetPadGuard(bool pressed, Vector2 move = default)
         {
-            GamepadState state = new GamepadState().WithButton(GamepadButton.LeftShoulder, pressed);
+            GamepadState state = new GamepadState { leftStick = move }.WithButton(GamepadButton.LeftShoulder, pressed);
             InputSystem.QueueStateEvent(_pad, state);
             InputSystem.Update();
         }
