@@ -197,10 +197,10 @@ namespace Game.Runtime
                 }
                 else
                 {
-                    GameActionRuntime actions = GameManager.Actions;
+                    GameActionRuntime detachedActions = GameManager.Actions;
                     _detachedJump.interrupted |= Time.fixedTime >= _detachedJump.deadline
                         || (Collisions & (CollisionFlags.Above | CollisionFlags.Sides)) != 0
-                        || (actions != null && (actions.IsMovementBlocked(_detachedJump.actor.Hash)
+                        || (detachedActions != null && (detachedActions.IsMovementBlocked(_detachedJump.actor.Hash)
                             || GameManager.Data.GetStatusEffects(_detachedJump.actor.Hash).BlocksActions));
                     movement = _detachedJump.interrupted ? Vector3.zero
                         : EncounterJumpDirection(_detachedJump.landing, _detachedJump.groundSpeed, deltaTime);
