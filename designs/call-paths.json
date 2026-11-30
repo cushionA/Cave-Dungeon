@@ -6750,7 +6750,7 @@
       "title": "戦闘準備で武器二枠と盾を選び通常攻撃・防御・表示へ反映する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
@@ -6788,8 +6788,18 @@
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs"
       ],
-      "notes": "戦闘準備から所持品を照合して武器二枠・使用中の枠・盾を編集する。旧セーブの一枠は最初の枠に復元する。実行中の技を維持し、次の通常攻撃で使用中の武器を参照する。物理盾は共有防御値と作者設定の表示へ反映する。",
-      "verification_hashes": {}
+      "notes": "戦闘準備から所持品を照合して武器二枠・使用中の枠・盾を編集する。旧セーブの一枠は最初の枠に復元する。実行中の技を維持し、次の通常攻撃で使用中の武器を参照する。物理盾は共有防御値と作者設定の表示へ反映する。 Unity 6000.6.8f1 で EditMode 10件と PlayMode 6件が通過し、修正前の武器枠保存の対照1件が失敗した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
+        "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "ec9ad238f61e3d347414854055e8a2ae97806723516138ad0599d259bf859e6c",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "162861965362191057af80f528fdabb243ddd7e7721cb7bf9c256cf95c8b2dad",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "51dbe300b4ffb75417862df9483470855a7814d11eeff80f6e741db1c875c076",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "5793509ced3c8e984be8ab02a8d7b3416ff31f5cfb64c4cc34693c73fde2e144",
+        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "68e26db1e01a8ff62e05808bd78ab3fec6d72d71a4992f8cf0b24295d7065426",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "44f32457cd508a34eb20bd929280fda0e4493aaf749aadfa72aed6ccbc7e8bed",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "ce520b3442862cbdab8a79b9db9740f4f5def26d76ce7168471489fb645ce0bc"
+      }
     }
   },
   {
