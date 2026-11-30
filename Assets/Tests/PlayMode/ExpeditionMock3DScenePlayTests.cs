@@ -357,6 +357,74 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AreaPickup_RequiresManagedActivationAcrossScenes()
+        {
+            yield return LoadMock();
+
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            LevelStreamingController streaming = GameManager.LevelStreaming;
+            ItemEntry item = new ItemEntry { itemId = 995, category = ItemCategory.Material, count = 1, maxStack = 1 };
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(k_PassageA, new LoadSceneParameters(LoadSceneMode.Additive));
+            Scene area = SceneManager.GetSceneByPath(k_PassageA);
+            Assert.That(area.GetPhysicsScene(), Is.EqualTo(_mock.GetPhysicsScene()));
+            NpcInteraction3D pickup = AddLoot(knight.Motor.FeetPosition, "mock.world.area", false, item);
+            SceneManager.MoveGameObjectToScene(pickup.gameObject, area);
+            Assert.IsFalse(pickup.TryInteract(knight), "Sharing the physics scene does not make this unmanaged area reachable.");
+            yield return SceneManager.UnloadSceneAsync(area);
+
+            Assert.That(streaming.Orchestrator.RequestAreaPreload(k_PassageA), Is.Not.Null);
+            yield return WaitForArea(streaming, k_PassageA);
+            area = SceneManager.GetSceneByPath(k_PassageA);
+            pickup = AddLoot(knight.Motor.FeetPosition, "mock.world.area", false, item);
+            SceneManager.MoveGameObjectToScene(pickup.gameObject, area);
+            Assert.IsFalse(pickup.TryInteract(knight), "A preloaded area is not available before arrival.");
+            Assert.IsTrue(streaming.Orchestrator.TryActivateLoadedArea(k_PassageA));
+            Assert.IsTrue(pickup.TryInteract(knight));
+            Assert.That(GameManager.Inventory.GetCount(item.itemId, item.category), Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredWorldLoot_ExpeditionMockMakesPreviouslyUnownedEquipmentSelectable()
+        {
+            yield return LoadMock();
+
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            PlayerCombatLoadout3D loadout = knight.GetComponent<PlayerCombatLoadout3D>();
+            Assert.IsFalse(loadout.OwnsWeapon(4203));
+            Assert.IsFalse(loadout.OwnsCore(4213));
+            Assert.IsFalse(loadout.OwnsSpell(4223));
+
+            NpcInteraction3D[] interactions = _mock.GetRootGameObjects()
+                .SelectMany(root => root.GetComponentsInChildren<NpcInteraction3D>(true)).ToArray();
+            NpcInteraction3D weapon = interactions.SingleOrDefault(item => item.name == "[PLACEHOLDER] Expedition weapon pickup");
+            NpcInteraction3D chest = interactions.SingleOrDefault(item => item.name == "[PLACEHOLDER] Expedition supply chest");
+            Assert.IsNotNull(weapon, "The mock scene needs an authored weapon pickup.");
+            Assert.IsNotNull(chest, "The mock scene needs an authored chest.");
+
+            yield return WalkNear(knight, weapon.transform.position);
+            Assert.IsTrue(weapon.TryInteract(knight));
+            yield return WalkNear(knight, chest.transform.position);
+            int potions = GameManager.Inventory.GetConsumableCount(4101);
+            Assert.IsTrue(chest.TryInteract(knight));
+            Assert.That(GameManager.Inventory.GetConsumableCount(4101), Is.EqualTo(potions + 2));
+            Assert.IsFalse(chest.TryInteract(knight));
+
+            ExpeditionLoadoutPanel3D panel = Find<ExpeditionLoadoutPanel3D>("Expedition loadout and growth");
+            panel.Open();
+            VisualElement root = panel.GetComponent<UIDocument>().rootVisualElement;
+            Submit(root, "loadout-weapon-4203");
+            Assert.That(loadout.CurrentWeaponId, Is.EqualTo(4203));
+            Submit(root, "loadout-tab-cores");
+            Submit(root, "loadout-core-4213");
+            Assert.That(loadout.CurrentCoreId, Is.EqualTo(4213));
+            Submit(root, "loadout-tab-magic");
+            Submit(root, "loadout-magic-4223");
+            Assert.That(loadout.GetSpellId(0), Is.EqualTo(4223));
+            Submit(root, "loadout-close");
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredExpedition_ReflectionDrillReturnsAHostileBoltToItsCaster()
         {
             yield return LoadMock();

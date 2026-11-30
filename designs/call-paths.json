@@ -9,6 +9,11 @@
       "verification": "unverified",
       "steps": [
         {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "Expedition weapon pickup / Expedition supply chest",
+          "kind": "entry"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
           "symbol": "PlayerCharacterInput3D.BeginInteraction / ConsumeInteraction",
           "kind": "entry"
@@ -17,6 +22,11 @@
           "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
           "symbol": "NpcInteraction3D.TryInteract",
           "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.IsLoadedAreaOf",
+          "kind": "read"
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs",
@@ -48,7 +58,7 @@
         "Assets/Tests/EditMode/WorldItemCollectionTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "床置きと宝箱を騎士の操作に登録し、所持品に入った個数だけを取得する。一度きりの配置は配置ID・カテゴリ・品目ID別の取得済み数量をスロットに保存する。再生成対象は区画中の残数を保持する。遠征モックの装備カタログを使い、拾った武器・コア・魔法の装備候補、宝箱と旧スロットの再読込時の取得量を確認する。部分取得では完了通知を出さず、全量を受け取った時点で一度通知する。無効化中の再読込後は、再生成対象の残数を初期化し、敵ドロップの一時配置を破棄する。",
+      "notes": "遠征モックに未所持の武器の床置きと、コア・魔法・回復薬入りの宝箱を配置した。品目と装備候補を同じIDで結び、騎士と同じシーンまたは遠征の活動中の加算区画で取得できる。所持品に入った個数だけを移し、一度きりの配置は配置ID・カテゴリ・品目ID別の取得済み数量をスロットに保存する。全量を受け取った時点で完了を通知する。再生成対象は区画中の残数を保持し、非表示中でもロード時に初期化する。同じ条件で敵ドロップの一時配置を破棄する。モックの実配置からの装備切替、先読み・管理外区画の拒否、部分取得後の完了通知、旧スロットと残数の復元を回帰テストの対象とする。",
       "verification_hashes": {}
     }
   },

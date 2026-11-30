@@ -1,7 +1,6 @@
 using Game.Core;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
 {
@@ -51,7 +50,11 @@ namespace Game.Runtime
             {
                 if (_pickup != null)
                 {
-                    if (gameObject.scene.GetPhysicsScene() != player.gameObject.scene.GetPhysicsScene()) { return false; }
+                    LevelStreamingController streaming = GameManager.LevelStreaming;
+                    if (streaming == null || !streaming.IsLoadedAreaOf(player.gameObject.scene, gameObject.scene, requireActive: true))
+                    {
+                        return false;
+                    }
                 }
                 else if (interactionType != InteractionType.SavePoint || !TryGetComponent(out ExpeditionFastTravelPoint3D point)
                     || !point.IsAvailableTo(player)) { return false; }
