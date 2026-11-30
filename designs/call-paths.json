@@ -2223,18 +2223,23 @@
       "key": "native-growth-commit",
       "title": "成長入力を共通更新APIから共有値へ反映して能力値変更を通知",
       "implementation_status": "implemented",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs",
+          "symbol": "PlayerProgression3D.ApplyGrowth",
+          "kind": "entry"
+        },
         {
           "file": "Assets/MyAsset/Core/LevelUp/LevelUpLogic.cs",
           "symbol": "LevelUpLogic.Growth",
-          "kind": "entry"
+          "kind": "read"
         },
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
           "symbol": "GameManager.ApplyCharacterGrowth",
-          "kind": "entry"
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Core/GameManager/GameManagerCore.cs",
@@ -2242,23 +2247,23 @@
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs",
-          "symbol": "SoACharaDataDic.GetGrowth",
-          "kind": "write"
-        },
-        {
           "file": "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs",
-          "symbol": "CharacterStatsSystem.Recalculate",
+          "symbol": "CharacterStatsSystem.ApplyGrowth",
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Core/Equipment/EquipmentStatCalculator.cs",
-          "symbol": "EquipmentStatCalculator.Calculate",
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs",
+          "symbol": "CharacterStatCalculator.CalculateDerived",
           "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Core/Equipment/SoAEquipmentWorld.cs",
           "symbol": "SoAEquipmentWorld.CommitActor",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs",
+          "symbol": "SoACharaDataDic.GetGrowth",
           "kind": "write"
         },
         {
@@ -2274,19 +2279,25 @@
       ],
       "tests": [
         "Assets/Tests/EditMode/Integration_CharacterRegistrationTests.cs",
+        "Assets/Tests/EditMode/Integration_EquipmentRegistrationTests.cs",
         "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs",
-        "Assets/Tests/EditMode/Integration_EquipmentRegistrationTests.cs"
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs"
       ],
-      "notes": "装備攻防接続後は、Growth書き込み→全装備からの一度だけ再導出→SoA更新→通知へ変更。装備込みの最終上限内にある現在HP/MPを、素体だけの中間上限で制限しない。変更後のUnityコンパイル/実SoA/Runtime実行は未確認。既存ハッシュは変更前証拠のまま保持。経験値報酬・成長UI・SaveManager・シスター自動同期の呼出元は未接続のため全体はpartial。 2026-11-29追記。3D騎士の経験値・能力配分・保存への接続はDungeonExpedition_AllyRoster/earn-and-allocate-native-3d-player-growthで検証済み。上記の未接続は旧経路の検証時点。シスターの成長同期と、apply-authored-growth-to-remaining-derived-statsの導出値は別の確認範囲。",
+      "notes": "騎士の経験値・配分・セーブ復元が公開する成長を共通APIへ渡す。基礎値・成長・装備を一度に再導出し、装備込みの上限で現在値を制限する。成長と利用値をSoAへ反映してから能力値変更を通知する。Unity 6000.6.8f1でmain 4e7bcd3のEditMode 2クラス11件とPlayMode 2クラス5件が成功。成長入力・共有値・通知順、装備中の残量保持、3Dでの適用と再登録、騎士の能力配分・保存復元を確認。シスターの自動同期はレベルアップ設計の別項目で、追加の能力導出はapply-authored-growth-to-remaining-derived-statsで追跡する。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs": "f8a0d126964467156b1abc0e9efc36143ba087fdb1ff053373838101f8924c0a",
-        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "53d64261b950cc6a91569bf91671694de032349460646846a1563d40943f9577",
-        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "d668df907f91eab89c838fd28edd9a27dd05ce685eaaf1335261f77421e167d9",
-        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "fcad03a3a0b95d7db791713204c5b30fe4d08404042126fc81f4c24fb142beef",
-        "Assets/MyAsset/Core/LevelUp/LevelUpLogic.cs": "25edc26538220fe869289e2c6945516329d698e24996c1ab8d6ef7a09d146e89",
-        "Assets/MyAsset/Runtime/GameManager.cs": "921e0e01b5f9a7128b903477d546612330800c536e86eba1a72b6297941d2006",
+        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs": "3fd3cd21debd4e9aa6d2eea0d8bf3b89392fda85739ca237c3a0d393d05fd8c6",
+        "Assets/MyAsset/Core/Equipment/SoAEquipmentWorld.cs": "68204caebf0ae4b30600e3b70bfdc0e503fd8bfaf641d4101e326998f678bc3f",
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "970d7710584e29e67cc3aea84dd9cbd75df2e20c9302cf482137d5b947f768a5",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "189cb73d9cb497c594c2c30f59ef57f41dcb0ac89542c5b2238109d42ec004e0",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "0e8280a2a75a99d48ab5f56c92be9afea650be6d9faddacbcab138dbd043631f",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "19721f467b7c96680264ba777e65f799ff28b4b62ca0fab52c2bd084a39ce0a3",
+        "Assets/MyAsset/Core/LevelUp/LevelUpLogic.cs": "31d8f789d4dd966859b357315aee4250c4d16ac29bc68bb976f4fa291fbbd306",
+        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "3d62ef67959f06f5a914e5d9539c25663f271b37e5d447c772766a3f63fa877d",
+        "Assets/MyAsset/Runtime/GameManager.cs": "606684ce62e8fb27c13b49074a891a562bd9c0b9a0df8d294e51625eb3b19d17",
         "Assets/Tests/EditMode/Integration_CharacterRegistrationTests.cs": "dd80679a612b134c667bca32cb54420546ae5ec0514487e52772008c36100475",
-        "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs": "219e36587e99a9e0fba4283be42bf38ed16c7a974a2a04088f4d6a44b3b9bbb7"
+        "Assets/Tests/EditMode/Integration_EquipmentRegistrationTests.cs": "d9a69c40af6eb0da217a220a6e65234fa7995d690920c8696bfe5f9fa7183f1e",
+        "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs": "9985df71ab4f63aa544d8445c139d825de89e7adde83a39a9064045fb18ecb7a",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "c36ff8b5e3014a89ec64fa841f0ae2cadffe08030dccb06b594efde9f2fc7107"
       }
     }
   },
