@@ -7193,6 +7193,55 @@
   {
     "feature": "AICore_SharedDecision3D",
     "path": {
+      "key": "react-to-visible-straight-projectile-in-encounter-3d",
+      "title": "遭遇の個体が視認した直進弾に反応して構える",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs",
+          "symbol": "EncounterCombatant3D.HoldProjectileGuard",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.ReactiveGuard.cs",
+          "symbol": "ProjectileManager3D.HasIncomingGuardableShot",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.TrySetGuarding",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage3D",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+      ],
+      "notes": "反応を有効にした遭遇個体が現在の防御角度で受けられる敵対直進弾を検出したとき、既存のガードを開始する。 Unity 6000.6.8f1の遭遇PlayModeで有効設定、最初の命中対象、遮蔽とガード時間を確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "eac9e1163d92771f499962085697af0e016606e131cf3cc0ae4054d6fe3b62c2",
+        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "16a10d34ed3aa16d9eaea9468379ad2004a55e005587f3c3b2d5d82f3e038d5b",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.ReactiveGuard.cs": "2910dd30cd4f6d08dbc79f2923c0742db702a207a4cdd31728cdf2c009a5a5fa",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "69f914e91a1832a8379cd422e5c83121a2cbefe71f453846b84bfea84bff1234"
+      }
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
       "key": "move-with-defensive-facing-while-guarding-3d",
       "title": "3Dで防御方向を保ったままガード歩きする",
       "implementation_status": "planned",
