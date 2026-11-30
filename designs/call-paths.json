@@ -6564,6 +6564,16 @@
       "verification": "unverified",
       "steps": [
         {
+          "file": "Assets/Scenes/ExpeditionQuest3DTestScene.unity",
+          "symbol": "ExpeditionQuestDialogueLink.questConversant",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "ExpeditionQuestDialogueLink.questConversant",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
           "symbol": "NpcInteraction3D",
           "kind": "entry"

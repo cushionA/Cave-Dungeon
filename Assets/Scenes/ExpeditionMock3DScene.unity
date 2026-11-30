@@ -4427,6 +4427,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Runtime.ExpeditionQuestDialogueLink
   questGiver: {fileID: 1256213700}
+  questConversant: {fileID: 355878821}
 --- !u!114 &1256213700
 MonoBehaviour:
   m_ObjectHideFlags: 0
