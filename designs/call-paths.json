@@ -6879,7 +6879,7 @@
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileHoming.cs"
       ],
-      "notes": "正のhomingSearchRadius3Dを設定した3D追尾弾は、明示ロックがない飛翔tickで自動取得し、射線・範囲・陣営・世代等で失効したときに再探索する。0は従来どおり。検索結果は明示ロックの警告を発生させず、任意の解除や反射時には自動索敵も止める。 Unity 6000.6.8f1で追尾5件のPlayModeと不正な索敵半径3件のEditModeが成功。物理世界・射線・世代・設定なしの互換を確認。",
+      "notes": "正のhomingSearchRadius3Dを設定した3D追尾弾は、明示ロックがない飛翔tickで自動取得し、射線・範囲・陣営・世代等で失効したときに再探索する。0は従来どおり。検索結果は明示ロックの警告を発生させない。保持中の明示ロックを手動解除した弾と盾で反射された弾は自動索敵を止める。 Unity 6000.6.8f1で追尾5件のPlayModeと不正な索敵半径3件のEditModeが成功。物理世界・射線・世代・設定なしの互換を確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Combat/Projectile/BulletProfile.cs": "cb1f6000dddef13be23db476d4499b0191c560cff88fae98da0c6d579d8a57d2",
         "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "76d0a70b3c79ed2fe3dedec0d6d6b75ad020ef483aba3e133190ff1e60d7fbe6",

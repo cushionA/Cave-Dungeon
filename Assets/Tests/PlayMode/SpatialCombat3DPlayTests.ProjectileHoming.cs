@@ -107,6 +107,41 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator HomingProjectile3D_WhenExplicitLockIsReleased_DoesNotAcquireAnotherTarget()
+        {
+            CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f));
+            CharacterActor3D original = CreateActor(_room, "Explicit target", new Vector3(0f, 0.1f, 8f), CharacterBelong.Ally);
+            CharacterActor3D fallback = CreateActor(_room, "Automatic candidate", new Vector3(2.5f, 0.1f, 6f), CharacterBelong.Ally);
+            yield return null;
+            SynchronizeWorld(_room);
+
+            AttackInfo attack = CreateProjectile(BulletMoveType.Homing);
+            attack.multiLockRange = 0f;
+            attack.projectileInfo.homingSearchRadius3D = 9f;
+            Assert.That(GameManager.Actions.Execute3D(caster, attack, original.Actor, out _), Is.True);
+            Step(0.19f);
+            Step(k_PhysicsStep);
+            List<ProjectileLockWarning> warnings = new List<ProjectileLockWarning>();
+            ProjectileManager3D projectiles = GameManager.Projectiles3D;
+            projectiles.CollectLockWarnings(original.Actor, warnings);
+            Assert.That(warnings, Has.Count.EqualTo(1));
+            ulong lease = warnings[0].LeaseId;
+            Assert.That(projectiles.ReleaseExplicitLock(lease), Is.True);
+            Assert.That(projectiles.ReleaseExplicitLock(lease), Is.False);
+            projectiles.CollectLockWarnings(original.Actor, warnings);
+            Assert.That(warnings, Is.Empty);
+
+            original.transform.position += Vector3.left * 4f;
+            SynchronizeWorld(_room);
+            AdvanceProjectileFlight(40);
+            Assert.That(projectiles.ActiveCount, Is.EqualTo(1));
+            Assert.That(_hits, Is.Empty);
+            AdvanceProjectileFlight(40);
+            Assert.That(projectiles.ActiveCount, Is.Zero);
+            AssertHealthy(original, fallback);
+        }
+
+        [UnityTest]
         public IEnumerator HomingProjectile3D_WhenSearchRadiusIsOmitted_PreservesUnaimedStraightFlight()
         {
             CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f));

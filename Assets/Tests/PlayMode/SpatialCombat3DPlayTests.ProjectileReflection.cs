@@ -40,6 +40,36 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ProjectileReflection3D_WithAutoSearchEnabled_KeepsTheReflectedHeading()
+        {
+            (CharacterActor3D knight, CharacterActor3D sister) = CreateShieldPair();
+            CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 4.5f));
+            CharacterActor3D fallback = CreateActor(_room, "Return-flight candidate", new Vector3(1.5f, 0.1f, 8.5f));
+            yield return null;
+            Assert.That(ProjectileReflectionShield3D.TryActivate(sister, knight, 2f, 0.75f), Is.True);
+            LaunchAtShieldBearer(caster, knight, homingSearchRadius3D: 9f);
+            ProjectileManager3D projectiles = GameManager.Projectiles3D;
+            List<ProjectileLockWarning> warnings = new List<ProjectileLockWarning>();
+            projectiles.CollectLockWarnings(knight.Actor, warnings);
+            Assert.That(warnings, Has.Count.EqualTo(1));
+
+            Step(0.06f);
+            Assert.That(projectiles.ActiveCount, Is.EqualTo(1));
+            projectiles.CollectLockWarnings(knight.Actor, warnings);
+            Assert.That(warnings, Is.Empty);
+            caster.transform.position += Vector3.left * 3.5f;
+            SynchronizeWorld(_room);
+
+            AdvanceProjectileFlight(10);
+            Assert.That(projectiles.ActiveCount, Is.EqualTo(1));
+            Assert.That(_hits, Is.Empty);
+            AdvanceProjectileFlight(80);
+            Assert.That(projectiles.ActiveCount, Is.Zero);
+            Assert.That(_hits, Is.Empty);
+            AssertHealthy(knight, sister, caster, fallback);
+        }
+
+        [UnityTest]
         public IEnumerator ProjectileReflection3D_NearerWallTakesPriority()
         {
             CharacterActor3D knight = CreateActor(_room, "Knight", new Vector3(0f, 0.1f, 0f),
@@ -185,7 +215,7 @@ namespace Game.Tests.PlayMode
             return (knight, sister);
         }
 
-        private long LaunchAtShieldBearer(CharacterActor3D caster, CharacterActor3D bearer)
+        private long LaunchAtShieldBearer(CharacterActor3D caster, CharacterActor3D bearer, float homingSearchRadius3D = 0f)
         {
             Vector3 offset = bearer.transform.position - caster.transform.position;
             caster.transform.rotation = Quaternion.LookRotation(offset);
@@ -194,6 +224,7 @@ namespace Game.Tests.PlayMode
             attack.multiLockRange = 0f;
             attack.attack3D.targetLayers = LayerMask.GetMask("Player");
             attack.projectileInfo.speed = 50f;
+            attack.projectileInfo.homingSearchRadius3D = homingSearchRadius3D;
             Assert.That(GameManager.Actions.Execute3D(caster, attack, bearer.Actor, out long instanceId), Is.True);
             Step(0.18f);
             Step(0.025f);
