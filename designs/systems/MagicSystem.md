@@ -22,6 +22,7 @@ WeaponSystemのスキル・チャージ攻撃もProjectileSystemを使う。魔�
 
 - **2D** [ProjectileManager](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.cs) が更新と回収を管理し、[ProjectileController](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileController.cs) が接触と移動区間の判定を渡す。
 - **3D** [ProjectileManager3D](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs) が移動、追尾、3Dの衝突判定と命中処理を行う。
+- **3D通常弾の発射** `AttackInfo` の `projectileCount` が未設定なら1発を向いている方向へ放つ。単体を指定した場合はその照準が基準になる。複数弾は `spreadAngle` の全角に収まるよう水平に等間隔で放ち、照準の仰角は保つ。360度は全周を等分し、方向を重ねない。マルチロックでは有効な対象へ1発ずつ割り当てる。[3D実行と発射](../../Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs)
 - **共通契約** [AttackContext](../../Assets/MyAsset/Core/Damage/AttackContext.cs) は攻撃値・倍率・陣営・対象条件・命中時効果を世代付きの [ActorRef](../../Assets/MyAsset/Core/Common/ActorRef.cs) とともに保持する。発射済みの弾は射手の消失や同じhashの再登録後も、元の攻撃入力と発生元を使う。命中時は対象の登録世代と現在の陣営を照合する。2Dの子弾は親弾の攻撃入力を引き継ぐ。 [対象条件の共通契約](DamageSystem.md#対象条件の共通契約2026-10-27)
 - **回帰テスト** [射手消失・世代再利用後の攻撃入力](../../Assets/Tests/EditMode/DamageProjectileHitProcessorTests.cs)、[2Dの対象条件](../../Assets/Tests/PlayMode/ProjectileTargetPolicyPlayTests.cs)、[3Dの命中・射手消失](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs)。
 

@@ -118,6 +118,38 @@ namespace Game.Runtime
             return ActivateShot(shot, magic.projectilePrefab, ref warning);
         }
 
+        internal void SpawnSpread(Scene scene, Vector3 position, Vector3 direction, float spreadAngle,
+            in AttackProfile3D shape, in MagicDefinition magic, in AttackMotionData attack,
+            in AttackContext context, ActorRef explicitTarget, ExplosiveContact explosiveContact)
+        {
+            int count = magic.bulletCount;
+            float firstOffset = 0f;
+            float angleStep = 0f;
+            if (count > 1)
+            {
+                const float fullCircle = 360f;
+                if (spreadAngle == fullCircle)
+                {
+                    angleStep = spreadAngle / count;
+                }
+                else
+                {
+                    firstOffset = -spreadAngle / 2f;
+                    angleStep = spreadAngle / (count - 1);
+                }
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                float offset = firstOffset + angleStep * i;
+                Vector3 heading = offset == 0f ? direction : Quaternion.AngleAxis(offset, Vector3.up) * direction;
+                if (!Spawn(scene, position, heading, shape, magic, attack, context, explicitTarget, explosiveContact))
+                {
+                    break;
+                }
+            }
+        }
+
         private Shot CreateShot(Scene scene, Vector3 position, Vector3 direction, in AttackProfile3D shape,
             in MagicDefinition magic, in AttackMotionData attack, in AttackContext context, ActorRef explicitTarget,
             GroundAttack3D? groundImpact = null)

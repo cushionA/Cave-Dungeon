@@ -188,7 +188,7 @@ namespace Game.Runtime
                 }
                 else
                 {
-                    ReleaseProjectiles3D(owner, current.targetRef, combat, context);
+                    ReleaseProjectiles3D(owner, current.targetRef, combat, context, EntrySpread(current.definitionId));
                 }
                 if (consumable != null) { ShowConsumableEffect(consumable, owner, combat); }
                 return;
@@ -241,31 +241,36 @@ namespace Game.Runtime
         }
 
         private void ReleaseProjectiles3D(CharacterActor3D owner, ActorRef primary, CombatExecution combat,
-            in AttackContext context)
+            in AttackContext context, float spreadAngle)
         {
             ProjectileManager3D manager = GameManager.Projectiles3D;
             if (manager == null) { return; }
             Scene scene = owner.gameObject.scene;
             Vector3 origin = MultiLockTargeting3D.Origin(owner, combat.attack3D);
             Vector3 forward = owner.Motor.Facing;
-            if (combat.multiLockRange <= 0f && !primary.IsValid)
+            if (combat.multiLockRange <= 0f)
             {
-                manager.Spawn(scene, origin, forward, combat.attack3D, combat.magic, combat.attack, context,
-                    default, combat.explosiveContact3D);
+                Vector3 direction = forward;
+                if (primary.IsValid)
+                {
+                    float range = combat.magic.bulletProfile.speed * combat.magic.bulletProfile.lifeTime;
+                    if (!_spatialTargeting.TryGetCandidate(owner, primary, combat.attack3D, context.TargetRelations,
+                        range, out Vector3 position)) { return; }
+                    Vector3 offset = position - origin;
+                    if (offset.sqrMagnitude > 0f) { direction = offset.normalized; }
+                }
+                manager.SpawnSpread(scene, origin, direction, spreadAngle, combat.attack3D, combat.magic,
+                    combat.attack, context, primary, combat.explosiveContact3D);
                 return;
             }
 
-            bool multiLock = combat.multiLockRange > 0f;
-            float range = multiLock ? combat.multiLockRange
-                : combat.magic.bulletProfile.speed * combat.magic.bulletProfile.lifeTime;
-            AttackTargetRelation relations = multiLock
-                ? context.TargetRelations & AttackTargetRelation.Hostile : context.TargetRelations;
-            int count = multiLock ? combat.multiLockTargets.Count : 1;
-            for (int i = 0; i < count; i++)
+            AttackTargetRelation relations = context.TargetRelations & AttackTargetRelation.Hostile;
+            for (int i = 0; i < combat.multiLockTargets.Count; i++)
             {
                 if (owner == null || owner.Actor != context.Owner) { break; }
-                ActorRef target = multiLock ? combat.multiLockTargets[i] : primary;
-                if (!_spatialTargeting.TryGetCandidate(owner, target, combat.attack3D, relations, range, out Vector3 position))
+                ActorRef target = combat.multiLockTargets[i];
+                if (!_spatialTargeting.TryGetCandidate(owner, target, combat.attack3D, relations,
+                    combat.multiLockRange, out Vector3 position))
                 {
                     continue;
                 }
