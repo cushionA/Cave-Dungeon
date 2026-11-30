@@ -6321,6 +6321,11 @@
       "verification": "unverified",
       "steps": [
         {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "CompanionController3D.persistentAiId",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs",
           "symbol": "CompanionAISettingsController.OnSaveClicked",
           "kind": "entry"
@@ -6352,9 +6357,10 @@
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "遠征スロットでモード・戦術プリセットを保存し、固定IDを指定した仲間には確定済みの現在戦術も復元する。編集途中の内容・個体の登録世代・現在の標的やモードは保存しない。旧スロットでは作者設定と空のカスタム一覧を使う。実ディスクの往復と同じ固定IDの個体再作成を検証するPlayModeテストを追加。Unity実行結果は未記録。"
+      "notes": "遠征スロットでモード・戦術プリセットを保存し、固定IDを指定した仲間には確定済みの現在戦術も復元する。編集途中の内容・個体の登録世代・現在の標的やモードは保存しない。旧スロットでは作者設定と空のカスタム一覧を使う。実ディスクの往復と同じ固定IDの個体再作成を検証するPlayModeテストを追加。Unity実行結果は未記録。 遠征モックではシスターの固定IDに expedition.sister を設定し、スロットごとの確定戦術を確認する。"
     }
   },
   {
