@@ -2134,7 +2134,7 @@
       "title": "全陣営のCharacterInfoを基礎・成長・利用値へ転記してから登録通知",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Data/PlayerInfo.asset",
@@ -2152,13 +2152,28 @@
           "kind": "entry"
         },
         {
-          "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
-          "symbol": "CharacterInfo.CreateRegistration",
+          "file": "Assets/MyAsset/Runtime/Character/BaseCharacter.cs",
+          "symbol": "BaseCharacter.Start",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.Register",
           "kind": "entry"
         },
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.RegisterCharacter",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
           "symbol": "GameManager.RegisterCharacterInternal",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
+          "symbol": "CharacterInfo.CreateRegistration",
           "kind": "call"
         },
         {
@@ -2178,17 +2193,17 @@
         },
         {
           "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs",
+          "symbol": "SoACharaDataDic.Add",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs",
           "symbol": "SoACharaDataDic.GetBaseStats",
           "kind": "write"
         },
         {
           "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs",
           "symbol": "SoACharaDataDic.GetGrowth",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs",
-          "symbol": "SoACharaDataDic.GetVitals",
           "kind": "write"
         },
         {
@@ -2201,19 +2216,21 @@
         "Assets/Tests/EditMode/Integration_CharacterRegistrationTests.cs",
         "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs"
       ],
-      "notes": "再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 実SourceGeneratorとUnity付属コンパイラでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Native結合5件とPlayMode2件を追加してコンパイルのみ確認、Unity内実行は保留。三陣営の通知前初期化、既存PlayerInfo/BasicEnemyInfo/CompanionInfoの数値維持、移動設定、低レベル登録の基礎列とレベル整合を検証するテストを含む。アセットの初期レベル1・基礎6能力0を明示し、既存バランス値は変更しない。",
+      "notes": "Unity 6000.6.8f1でmain 4e7bcd3と同一の実装・テストを実行し、Integration_CharacterRegistrationTestsのEditMode 5件とCharacterStatRegistrationFlowTestsのPlayMode 3件が成功。プレイヤー・敵・同行者の登録通知からSoAの初期値が読めること、既存3アセットの能力・移動値、低レベルの基礎値と成長レベルの整合、3D実体の初期成長値を確認した。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs": "f8a0d126964467156b1abc0e9efc36143ba087fdb1ff053373838101f8924c0a",
-        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "53d64261b950cc6a91569bf91671694de032349460646846a1563d40943f9577",
-        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "d668df907f91eab89c838fd28edd9a27dd05ce685eaaf1335261f77421e167d9",
-        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "fcad03a3a0b95d7db791713204c5b30fe4d08404042126fc81f4c24fb142beef",
-        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "7b6b9fe6d7249e1505987ba180880dbc5828d0714810c86399a4bad060fe1723",
-        "Assets/MyAsset/Runtime/GameManager.cs": "921e0e01b5f9a7128b903477d546612330800c536e86eba1a72b6297941d2006",
+        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs": "3fd3cd21debd4e9aa6d2eea0d8bf3b89392fda85739ca237c3a0d393d05fd8c6",
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "970d7710584e29e67cc3aea84dd9cbd75df2e20c9302cf482137d5b947f768a5",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "189cb73d9cb497c594c2c30f59ef57f41dcb0ac89542c5b2238109d42ec004e0",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "0e8280a2a75a99d48ab5f56c92be9afea650be6d9faddacbcab138dbd043631f",
+        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "5734ae42917396b70f2330bd6a7e6874a3febe50c2d980118a12f29c13fef8d0",
+        "Assets/MyAsset/Data/BasicEnemyInfo.asset": "608b54785d86c1d3ed549704fa04e9c5575cb38d03d44721ab3f4f58f553753f",
+        "Assets/MyAsset/Data/CompanionInfo.asset": "5946007145923bdf45a8e41f92fd53fc7a99b93e2ba1245501616e9116755de1",
+        "Assets/MyAsset/Data/PlayerInfo.asset": "5e28c3f72629909532b53a237309213490f45632c090678b1a64db64db45ba3a",
+        "Assets/MyAsset/Runtime/Character/BaseCharacter.cs": "bfc06f683fc7cf32212ce39a5cb5311a403cb4909aeb7d2f8a73b1ac6dc35491",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "6d980fe371d4bc5d554a4840b6cade59fe9dcb58d297f9c85a10a38417e6fb8b",
+        "Assets/MyAsset/Runtime/GameManager.cs": "606684ce62e8fb27c13b49074a891a562bd9c0b9a0df8d294e51625eb3b19d17",
         "Assets/Tests/EditMode/Integration_CharacterRegistrationTests.cs": "dd80679a612b134c667bca32cb54420546ae5ec0514487e52772008c36100475",
-        "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs": "219e36587e99a9e0fba4283be42bf38ed16c7a974a2a04088f4d6a44b3b9bbb7",
-        "Assets/MyAsset/Data/PlayerInfo.asset": "e96b29a7f3fab6a67834882901aad90ec2e75abcd2b706ea319c61b751b80b3a",
-        "Assets/MyAsset/Data/BasicEnemyInfo.asset": "d1fbe898b7b7fc7d34c1922a130b9207e4513df88fb892bbc1a673935251d9ce",
-        "Assets/MyAsset/Data/CompanionInfo.asset": "35bffa3e149f99a97e3301bc3daf4fc496506e5de52e810efca3f315df3c4172"
+        "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs": "9985df71ab4f63aa544d8445c139d825de89e7adde83a39a9064045fb18ecb7a"
       }
     }
   },
@@ -2297,12 +2314,22 @@
       "title": "初回生成とプール再取得で同じ基礎値・初期成長・残量を登録",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Character/BaseCharacter.cs",
           "symbol": "BaseCharacter.Start",
           "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.OnEnable / Start",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.Register",
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
@@ -2323,6 +2350,16 @@
           "file": "Assets/MyAsset/Runtime/Character/BaseCharacter.cs",
           "symbol": "BaseCharacter.OnPoolReturn",
           "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.OnDisable",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.UnregisterCharacter",
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Core/GameManager/GameManagerCore.cs",
@@ -2354,15 +2391,16 @@
         "Assets/Tests/EditMode/Integration_CharacterRegistrationTests.cs",
         "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs"
       ],
-      "notes": "再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 実SourceGeneratorとUnity付属コンパイラで全5アセンブリのコンパイル成功。成長を反映して残量を減らした個体を返却・再取得し、CharacterInfoの基礎値・初期レベル・配分0・導出後満タンへ戻すNativeテストを追加しコンパイル確認のみ。Unity内実行はユーザー指定で保留。保存成長を維持して再生成する入力元は、成長スナップショットを明示的に再登録する必要がある。",
+      "notes": "Unity 6000.6.8f1でmain 4e7bcd3と同一の実装・テストを実行し、Integration_CharacterRegistrationTestsのEditMode 5件とCharacterStatRegistrationFlowTestsのPlayMode 3件が成功。2D実体はプール返却と再取得、3D実体は無効化と有効化で再登録を確認した。再登録はCharacterInfoから初期レベル・配分・HP・MPを組み直す。セーブ済み成長の再適用はnative-growth-commitで追跡する。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs": "f8a0d126964467156b1abc0e9efc36143ba087fdb1ff053373838101f8924c0a",
-        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "d668df907f91eab89c838fd28edd9a27dd05ce685eaaf1335261f77421e167d9",
-        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "7b6b9fe6d7249e1505987ba180880dbc5828d0714810c86399a4bad060fe1723",
-        "Assets/MyAsset/Runtime/Character/BaseCharacter.cs": "94b279e916f3dce27cc50e2434426f3fa859b8aa04daab6042de0c8a7c128414",
-        "Assets/MyAsset/Runtime/GameManager.cs": "921e0e01b5f9a7128b903477d546612330800c536e86eba1a72b6297941d2006",
+        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs": "3fd3cd21debd4e9aa6d2eea0d8bf3b89392fda85739ca237c3a0d393d05fd8c6",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "189cb73d9cb497c594c2c30f59ef57f41dcb0ac89542c5b2238109d42ec004e0",
+        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "5734ae42917396b70f2330bd6a7e6874a3febe50c2d980118a12f29c13fef8d0",
+        "Assets/MyAsset/Runtime/Character/BaseCharacter.cs": "bfc06f683fc7cf32212ce39a5cb5311a403cb4909aeb7d2f8a73b1ac6dc35491",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "6d980fe371d4bc5d554a4840b6cade59fe9dcb58d297f9c85a10a38417e6fb8b",
+        "Assets/MyAsset/Runtime/GameManager.cs": "606684ce62e8fb27c13b49074a891a562bd9c0b9a0df8d294e51625eb3b19d17",
         "Assets/Tests/EditMode/Integration_CharacterRegistrationTests.cs": "dd80679a612b134c667bca32cb54420546ae5ec0514487e52772008c36100475",
-        "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs": "219e36587e99a9e0fba4283be42bf38ed16c7a974a2a04088f4d6a44b3b9bbb7"
+        "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs": "9985df71ab4f63aa544d8445c139d825de89e7adde83a39a9064045fb18ecb7a"
       }
     }
   },
