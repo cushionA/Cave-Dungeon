@@ -415,7 +415,7 @@ namespace Game.Tests.PlayMode
                         actionRules = new[] { new AIRule
                         {
                             actionIndex = 0,
-                            conditions = new[] { new AICondition { conditionType = AIConditionType.Distance, compareOp = CompareOp.Less, operandA = 6f } },
+                            conditions = new[] { new AICondition { conditionType = AIConditionType.Distance, compareOp = CompareOp.Less, operandA = 6 } },
                         } },
                         defaultActionIndex = -1,
                     },
