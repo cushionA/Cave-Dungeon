@@ -7395,10 +7395,64 @@
         "Assets/Tests/PlayMode/SceneGimmickCombatTests.cs",
         "Assets/Tests/EditMode/Performance_AIObservationWorkloads.cs"
       ],
-      "notes": "既存の100体×100候補のベンチマークは、距離順の標的選択について観測生成から反映までの時間とGCを測り、先頭1体の標的を照合する。同期側はJudgmentLoop.EvaluateObserved、Burst側はNativeコピー後のDecisionJob.Executeから共通のDecideを呼ぶ。戦闘移動と向きはGameManager.TryGetTargetOffset、通常追従はCompanionCharacter.TryGetFollowPositionsからGameManager.TryGetObservedPairを使う。同じtick・現世代の自己と相手をまとめて読み、片方の観測が欠けたときだけ双方の予備座標を取得する。実測したコピー負荷を基に共有を選ぶ場合はJob完了までバッファを固定する。同じ観測インスタンスを渡す8体・32体・100体の3ケースを追加し、全個体の標的世代と攻撃ルール、発行回数が一致した。同期とBurstの時間、観測、Burstの準備・コピーとスケジュール・完了・反映、計測スレッドのGCを記録した。地形照会、Job内の判定単独、共有バッファの切替条件は未検証。 Physics2Dの実測と射線観測のNativeコピーはprofile-observed-2d-target-sightへ記録した。ほかの地形照会、Job内の判定単独と共有切替は残る。",
+      "notes": "既存の100体×100候補のベンチマークは、距離順の標的選択について観測生成から反映までの時間とGCを測り、先頭1体の標的を照合する。同期側はJudgmentLoop.EvaluateObserved、Burst側はNativeコピー後のDecisionJob.Executeから共通のDecideを呼ぶ。戦闘移動と向きはGameManager.TryGetTargetOffset、通常追従はCompanionCharacter.TryGetFollowPositionsからGameManager.TryGetObservedPairを使う。同じtick・現世代の自己と相手をまとめて読み、片方の観測が欠けたときだけ双方の予備座標を取得する。実測したコピー負荷を基に共有を選ぶ場合はJob完了までバッファを固定する。同じ観測インスタンスを渡す8体・32体・100体の3ケースを追加し、全個体の標的世代と攻撃ルール、発行回数が一致した。同期とBurstの時間、観測、Burstの準備・コピーとスケジュール・完了・反映、計測スレッドのGCを記録した。地形照会、Job内の判定単独、共有バッファの切替条件は未検証。 Physics2Dの実測と射線観測のNativeコピーはprofile-observed-2d-target-sightへ記録した。ほかの地形照会、Job内の判定単独と共有切替は残る。 同じコアAI観測を使う合成CPU負荷の3ケースはprofile-shared-core-observation-workloadsに記録した。",
       "verification_hashes": {
         "Assets/Tests/EditMode/Performance_AIObservationWorkloads.cs": "35794d2e439f018d097a63e0231af14ebef4dbe097a6c0ae7027e590ce1c69e3",
         "docs/reports/experiments/2026-11-24_ai-terrain-gimmicks.md": "cf2595803346f300bd75fb9bace5de253b6dda0323c046055b2d54f3512120a6"
+      }
+    }
+  },
+  {
+    "feature": "AICore_TerrainDecisionDataFlow",
+    "path": {
+      "key": "profile-shared-core-observation-workloads",
+      "title": "同じコアAI観測を使う同期判断とBurst一括判断を計測する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "logic_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationCoordinator.cs",
+          "symbol": "AIObservationCoordinator.Capture",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
+          "symbol": "JudgmentLoop.UseObservation / EvaluateObserved / PrepareTick",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
+          "symbol": "AIDecisionSystem.BeginTick / CaptureWorld / Schedule",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
+          "symbol": "AIQueryKernel.Decide",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
+          "symbol": "AIDecisionSystem.CompleteAndApply",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/Performance_AIObservationWorkloads.cs"
+      ],
+      "notes": "Unity 6000.6.8f1の基準実行（07243e3）でCompareSharedSnapshotの3ケースが成功。EditModeの合成データを使い、判断する個体・候補・ルール数をそれぞれ8・32・1、32・64・4、100・100・8に設定した。同期とBurstに同じ観測を渡し、全個体の観測tick、標的の世代、攻撃ルール、指示回数を照合した。観測取得、同期とBurstの判断、Burstの準備・Nativeコピーとスケジュール・完了・反映、計測スレッドのGCを記録した。数値はこのCPU計測用の負荷に対応する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs": "63402fd54528711e3838088c74f7ed879f204bb0b28533af00135a103bcc8e0b",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "b1a9d42549ebcf7572f72b0723c42a24e9a6647f3ca9b19689f9a9eb5910d06e",
+        "Assets/MyAsset/Core/AI/Core/AIObservationCoordinator.cs": "4038fc326cfee9fb16ae22bd6df39fff35b45c288b4db79df03d2ff9ea8be342",
+        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b333e2aadf452130ec3aea273f62e7dce56f96eced210c9ef2b2343f36493193",
+        "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "3741d244d117f332dee2adfd21d684c93c762b0273cccfeb195d763beaf8d09b",
+        "Assets/Tests/EditMode/Performance_AIObservationWorkloads.cs": "35794d2e439f018d097a63e0231af14ebef4dbe097a6c0ae7027e590ce1c69e3"
       }
     }
   },
@@ -7495,8 +7549,67 @@
         "Assets/Tests/EditMode/AIDecisionSystemTests.cs",
         "Assets/Tests/PlayMode/AIExecutionBridgeTests.cs"
       ],
-      "notes": "現在のMoveToTargetは開始時と継続中に観測座標から標的への方向を求める。AIDecisionResultには観測tick、判定revision、実行者と標的のActorRef、actionIndexがある。戦闘接近では実行者の攻撃が標的に届く地点を候補とし、ナビと物理照会で到達可否・所要時間・着地点の空き・射線を求める。選んだ候補IDと経路ハンドルを移動に渡す。同じtickで標的がAからBに変わったらB向けの候補を使い、遮蔽物を迂回して選んだ攻撃地点へ着くことを確かめる。標的の世代交代、経路の閉塞、進捗停止では古い経路を破棄して再探索する。シスターの合流ワープは通常追従で扱う。 スタン中の候補へ接近する試験では、候補のスタン解除までの残り時間と、現在の行動が終わってから接近し初撃が当たるまでの所要時間を比べる。距離の上限ちょうど、初撃と解除が同時、現在の行動に硬直が残る場合を別々に確認する。 3D遭遇の歩行迂回はroute-native-3d-encounter-approachで接続済み。共通の判断結果から経路を渡す処理、特殊移動、初撃時刻の比較は残る。",
+      "notes": "現在のMoveToTargetは開始時と継続中に観測座標から標的への方向を求める。AIDecisionResultには観測tick、判定revision、実行者と標的のActorRef、actionIndexがある。戦闘接近では実行者の攻撃が標的に届く地点を候補とし、ナビと物理照会で到達可否・所要時間・着地点の空き・射線を求める。選んだ候補IDと経路ハンドルを移動に渡す。同じtickで標的がAからBに変わったらB向けの候補を使い、遮蔽物を迂回して選んだ攻撃地点へ着くことを確かめる。標的の世代交代、経路の閉塞、進捗停止では古い経路を破棄して再探索する。シスターの合流ワープは通常追従で扱う。 スタン中の候補へ接近する試験では、候補のスタン解除までの残り時間と、現在の行動が終わってから接近し初撃が当たるまでの所要時間を比べる。距離の上限ちょうど、初撃と解除が同時、現在の行動に硬直が残る場合を別々に確認する。 3D遭遇の歩行迂回はroute-native-3d-encounter-approachで接続済み。共通の判断結果から経路を渡す処理、特殊移動、初撃時刻の比較は残る。 2Dの直接接近で使う座標と物理ワールドの照合はsteer-2d-combat-movement-from-observed-pairに記録した。",
       "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "AICore_TerrainDecisionDataFlow",
+    "path": {
+      "key": "steer-2d-combat-movement-from-observed-pair",
+      "title": "2Dの戦闘接近で実行者と標的の観測位置を照合する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.CaptureSimulationObservation",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs",
+          "symbol": "ActionExecutorController.ExecuteCommand / Dispatch",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.TryGetTargetOffset / TryGetObservedPair",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.TrySetLocomotion",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs",
+          "symbol": "ActionExecutorController.RefreshAIMovement",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
+          "symbol": "ActionExecutionSystem.UpdateInput",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.Groups.cs",
+          "symbol": "ActionExecutionSystem.CancelGroup",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/SceneGimmickCombatTests.cs"
+      ],
+      "notes": "Unity 6000.6.8f1の基準実行（07243e3）でSceneGimmickCombatTestsのCombatMovement系4ケースが成功。MoveToTargetは現世代の実行者と標的について、同じ固定tickの座標から向きを求める。標的を登録し直して観測が欠けたときは、双方の現在座標を使う。物理ワールドの分離を観測済みと片方が未観測の場合で確認し、新規指示を拒否して既存の追従を止める。観測にいないデータ専用個体は既定の物理ワールドとして照合する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.Groups.cs": "0ef6d1cd810dde290510bd379001bc4a025bc69864b27270aa8eaebffb4d6167",
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "906affd99f13b1d343389f12e8cf59e9e9f396eebcc43cb2b44d9427016616c8",
+        "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs": "9fb2c4bcb81e619c5c411475410b3bc18e34a32c45292589723a26afb83cd847",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
+        "Assets/MyAsset/Runtime/GameManager.cs": "606684ce62e8fb27c13b49074a891a562bd9c0b9a0df8d294e51625eb3b19d17",
+        "Assets/Tests/PlayMode/SceneGimmickCombatTests.cs": "86f2728c15ac83d5bc27f621e2f78007344773f4edf9ecb11b3505a4b048a689"
+      }
     }
   },
   {
