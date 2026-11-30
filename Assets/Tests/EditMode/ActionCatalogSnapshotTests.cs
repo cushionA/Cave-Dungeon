@@ -259,6 +259,24 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(1.4f, magic.bulletProfile.explodeRadius);
         }
 
+        [TestCase(-0.01f)]
+        [TestCase(360.01f)]
+        [TestCase(float.NaN)]
+        [TestCase(float.PositiveInfinity)]
+        public void ActionCatalog_Invalid3DProjectileSpread_RejectsWithoutClampingAndCanRetry(float invalidAngle)
+        {
+            AttackInfo attack = CreateAttack();
+            attack.attack3D = new AttackProfile3D { shape = AttackShape3D.Projectile, projectileRadius = 0.16f };
+            attack.projectileInfo.spreadAngle = invalidAngle;
+            Assert.Throws<ArgumentException>(() => _catalog.Register(attack));
+            Assert.AreEqual(0, _execution.DefinitionCount);
+
+            attack.projectileInfo.spreadAngle = 359.99f;
+            int id = _catalog.Register(attack);
+            Assert.IsTrue(_catalog.TryGet(id, out ActionCatalog.Entry entry));
+            Assert.AreEqual(359.99f, entry.spreadAngle);
+        }
+
         [Test]
         public void ActionCatalog_PacketArraysAreMutated_LeavesLaterAttackAndMagicPacketsUnchanged()
         {
