@@ -1,10 +1,11 @@
 # Unity Game Make Pipeline — SisterGame
 
+作業別の参照先と公式資料の取得方法は [AGENTS.md](AGENTS.md) を参照してください。
+
 ## 環境とプロジェクト設定
-- Unity: `C:\Program Files\Unity\Hub\Editor\6000.3.9f1\Editor\Unity.exe`
-- Project: `C:\Users\tatuk\Desktop\GameDev\SisterGame`
+- プロジェクトルートはこのファイルのあるディレクトリ。Editor版は [ProjectVersion.txt](ProjectSettings/ProjectVersion.txt) を参照する。
 - Feature DB: `python tools/feature-db.py <command>` (init/add/update/get/list/assets/add-asset/bind/summary)
-- **Unity Version**: 6000.3.9f1 / **Rendering Pipeline**: Built-in（URP/HDRP 未使用）
+- 描画パイプラインは [GraphicsSettings](ProjectSettings/GraphicsSettings.asset) と [QualitySettings](ProjectSettings/QualitySettings.asset) の両方を確認する。品質設定が指定するパイプラインは既定の設定を上書きする。
 - **Input System**: New Input System（`activeInputHandler: 1`）
 - **Scripting Backend**: Mono (Standalone/Editor) / IL2CPP (Android) / **.NET**: Standard 2.1 相当
 
@@ -12,14 +13,14 @@
 - 骸骨騎士とシスターが進む3Dダンジョン探索アクションRPG。少人数で探索し、道中でNPC魔物の物語を進めると、魔物溜まりや指定ボス戦でシスターが援軍を呼ぶ。企画と既存プロトタイプから引き継ぐ仕組みは[GDD](designs/game-design.md)を参照。
 - 独自アーキテクチャ: SoA + SourceGenerator、GameManager 中央ハブ、ハッシュベース O(1) アクセス
 - コーギーエンジンからの脱却・自前設計
-- 設計文書: `Architect/` ディレクトリの 6 本（00 概要 / 01 データコンテナ / 02 ベースキャラ / 03 武器戦闘 / 04 ダメージ / 05 AI / 06 情報クラス）
+- 設計文書: [アーキテクチャ資料](Architect) と [システム別設計](designs/systems)
 
 ## 原則
 - TDD: テスト作成 → 実装 → テスト通過 を 1 セットとして記録する
 - 仮素材方式: アセット未準備の場合はプレースホルダーで進め、参照を後から差し替え可能にする
 - テンプレート活用: 複雑な GameObject はテンプレートから派生させる
 - 修正容易性: LLM 出力は人間が修正しやすい構造（小さなクラス、明確な命名、設定の外出し）
-- アーキテクチャ準拠: `Architect/` の設計文書に従う（SoA、GameManager 中央ハブ、ハッシュベースアクセス）
+- アーキテクチャ準拠: [アーキテクチャ規約](.claude/rules/architecture.md) と作業対象の現行設計に従う。
 
 ## 用語定義
 - **セクション**: GDD の論理的な単位。`/design-game` で分割される（例: セクション 1 = MVP）
@@ -62,7 +63,7 @@
 
 ## ディレクトリ構成
 - `Assets/MyAsset/` — ゲームコード（GameCode.asmdef）
-- `Assets/ODCGenerator/` — SourceGenerator DLL
+- [Packages/manifest.json](Packages/manifest.json) — SourceGeneratorを含むContainerPackなどの依存定義
 - `Assets/Scenes/` — Unity シーン
 - `Architect/` — アーキテクチャ設計文書
 - `instruction-formats/` — AI 向け構造化指示フォーマット（animator-state-machine / scene-layout / stage-layout-2d / ui-structure / asset-request / feature-spec / event-scene）
@@ -92,7 +93,7 @@
 - テスト名: `[機能名]_[条件]_[期待結果]`
 - テスト完了時は `python tools/feature-db.py update` で記録
 - 詳細: `.claude/rules/test-driven.md`
-- **Mutation Testing**（Wave 5 Phase 14、opt-in）: `MUTATION_TESTING=1` でテスト品質を 80% mutation score 閾値で評価。詳細: `.claude/rules/mutation.md`
+- Mutation Testingの計画は [mutation.md](.claude/rules/mutation.md) を参照する。[実行ラッパー](tools/mutation-runner.sh) は起動コマンドを表示する段階。
 
 ## ログ規約
 - AI 用ログ: `AILogger.Log()` — Editor Build のみ有効、LLM が状態把握に使用

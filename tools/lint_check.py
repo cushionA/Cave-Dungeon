@@ -23,9 +23,8 @@ import json
 import re
 import subprocess
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 
 # Windows UTF-8 対策
 if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
@@ -37,6 +36,14 @@ if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PATTERNS_FILE = REPO_ROOT / ".claude" / "rules" / "lint-patterns.json"
+PATTERN_ID = re.compile(r"^[A-Z]+(?:-[A-Z]+)+-\d{3}$")
+CSHARP_NON_CODE = re.compile(
+    r'//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)'
+    r'|(?P<quotes>"{3,})[\s\S]*?(?P=quotes)(?!")'
+    r'|@"(?:""|[^"])*"'
+    r'|"(?:\\[^\n]|[^"\\\n])*"'
+    r"|'(?:\\[^\n]|[^'\\\n])*'"
+)
 
 # 言語 → 拡張子マッピング
 LANG_EXT_MAP: dict[str, list[str]] = {
@@ -57,6 +64,7 @@ class Finding:
     message: str
     hint: str = ""
     source: str = ""
+    end_line: int = 0
 
     def to_dict(self) -> dict:
         d: dict = {
@@ -94,10 +102,9 @@ def validate_patterns_schema(patterns: list[dict]) -> None:
     """
     jsonschema 非依存の最低限スキーマ検証。
     必須フィールド: id, severity, pattern, message
-    id 形式: ^[A-Z]+-[A-Z]+-\\d{3}$
+    id 形式: 大文字の区分を2つ以上と末尾の3桁の番号
     severity: error | warning | info
     """
-    id_re = re.compile(r"^[A-Z]+-[A-Z]+-\d{3}$")
     valid_severities = {"error", "warning", "info"}
     errors: list[str] = []
     for i, pat in enumerate(patterns):
@@ -105,8 +112,8 @@ def validate_patterns_schema(patterns: list[dict]) -> None:
             if req not in pat:
                 errors.append(f"patterns[{i}]: missing required field '{req}'")
         pid = pat.get("id", "")
-        if pid and not id_re.match(pid):
-            errors.append(f"patterns[{i}] id={pid!r}: does not match ^[A-Z]+-[A-Z]+-\\d{{3}}$")
+        if not isinstance(pid, str) or not PATTERN_ID.fullmatch(pid):
+            errors.append(f"patterns[{i}] id={pid!r}: does not match {PATTERN_ID.pattern}")
         sev = pat.get("severity", "")
         if sev and sev not in valid_severities:
             errors.append(f"patterns[{i}] id={pid!r}: invalid severity {sev!r}")
@@ -143,20 +150,16 @@ def normalize_repo_relative(file_path: str) -> str:
 
 
 def path_matches_globs(file_path: str, globs: list[str]) -> bool:
-    """
-    fnmatch でパス glob 判定。いずれかにマッチすれば True。
-    PurePath.match() は Python 3.12 未満で ** をサポートしないため fnmatch を使用。
-    パスセパレータを / に正規化してから比較する。
-    """
-    if not globs:
-        return True  # 空 = 制限なし（全体に適用）
-    # Windows のバックスラッシュを / に統一
-    normalized = file_path.replace("\\", "/")
-    for glob in globs:
-        norm_glob = glob.replace("\\", "/")
-        if fnmatch.fnmatch(normalized, norm_glob):
-            return True
-    return False
+    def matches(parts: list[str], pattern: list[str]) -> bool:
+        if not pattern:
+            return not parts
+        first, *remaining = pattern
+        if first == "**":
+            return any(matches(parts[index:], remaining) for index in range(len(parts) + 1))
+        return bool(parts) and fnmatch.fnmatchcase(parts[0], first) and matches(parts[1:], remaining)
+
+    parts = file_path.replace("\\", "/").split("/")
+    return not globs or any(matches(parts, glob.replace("\\", "/").split("/")) for glob in globs)
 
 
 def get_lang_for_file(file_path: str) -> str:
@@ -190,7 +193,8 @@ def scan_text(
     """
     findings: list[Finding] = []
     file_lang = get_lang_for_file(file_path)
-    lines = text.splitlines()
+    lines = text.split("\n")
+    code = None
 
     for pat in patterns:
         # language フィルタ
@@ -221,12 +225,18 @@ def scan_text(
             )
             continue
 
+        scan_source = text
+        if pat.get("code_only", False):
+            if code is None:
+                code = CSHARP_NON_CODE.sub(lambda match: re.sub(r"[^\n]", " ", match[0]), text)
+            scan_source = code
+
         if pat.get("multiline", False):
             # マルチライン: 全体テキストに対してマッチ、行番号は match.start() から計算
-            for m in regex.finditer(text):
+            for m in regex.finditer(scan_source):
                 # マッチ開始位置の行番号を計算
                 lineno = text[: m.start()].count("\n") + start_line
-                matched_line = lines[lineno - start_line] if (lineno - start_line) < len(lines) else ""
+                matched_line = lines[lineno - start_line]
                 pid = pat["id"]
                 if is_lint_ignore_line(matched_line, pid):
                     continue
@@ -236,17 +246,19 @@ def scan_text(
                         severity=pat["severity"],
                         file=file_path,
                         line=lineno,
-                        matched=m.group(0)[:120],
+                        matched=text[m.start():min(m.end(), m.start() + 120)],
                         message=pat["message"],
                         hint=pat.get("hint", ""),
                         source=pat.get("source", ""),
+                        end_line=lineno + m[0].count("\n"),
                     )
                 )
         else:
             # 行単位マッチ
-            for lineno, line in enumerate(lines, start=start_line):
+            for lineno, line in enumerate(scan_source.split("\n"), start=start_line):
+                original_line = lines[lineno - start_line]
                 pid = pat["id"]
-                if is_lint_ignore_line(line, pid):
+                if is_lint_ignore_line(original_line, pid):
                     continue
                 for m in regex.finditer(line):
                     findings.append(
@@ -255,10 +267,11 @@ def scan_text(
                             severity=pat["severity"],
                             file=file_path,
                             line=lineno,
-                            matched=m.group(0)[:120],
+                            matched=original_line[m.start():min(m.end(), m.start() + 120)],
                             message=pat["message"],
                             hint=pat.get("hint", ""),
                             source=pat.get("source", ""),
+                            end_line=lineno,
                         )
                     )
 
@@ -379,68 +392,95 @@ def handle_file(file_path_str: str, phase: str, patterns: list[dict]) -> int:
     return 0
 
 
+def git_output(*args: str) -> str:
+    return subprocess.run(
+        ["git", *args],
+        check=True,
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        cwd=REPO_ROOT,
+    ).stdout
+
+
+def scan_code_diff(
+    text: str, file_path: str, patterns: list[dict], base: str, hunks: list[tuple[range, range]],
+) -> list[Finding]:
+    findings = scan_text(text, file_path, patterns)
+    changed_lines = {line for _, after in hunks for line in after}
+    reported = []
+    baseline = None
+    for finding in findings:
+        if not changed_lines.isdisjoint(range(finding.line, finding.end_line + 1)):
+            reported.append(finding)
+            continue
+        if baseline is None:
+            old_text = git_output("show", "--end-of-options", f"{base}:{file_path}")
+            baseline = {(item.pattern_id, item.line, item.matched)
+                        for item in scan_text(old_text, file_path, patterns)}
+        offset = 0
+        for before, after in hunks:
+            if after.stop > finding.line:
+                break
+            offset = before.stop - after.stop
+        if (finding.pattern_id, finding.line + offset, finding.matched) not in baseline:
+            reported.append(finding)
+    return reported
+
+
 def handle_diff(diff_spec: str, phase: str, patterns: list[dict]) -> int:
-    """
-    git diff <base>..<head> の追加行を検査するモード。
-    PR レビュー用。
-    """
-    try:
-        result = subprocess.run(
-            ["git", "diff", "--unified=0", diff_spec, "--", "*.cs"],
-            capture_output=True,
-            text=True,
-            cwd=str(REPO_ROOT),
-        )
-        diff_output = result.stdout
-    except Exception as e:
-        print(f"ERROR: git diff failed: {e}", file=sys.stderr)
-        return 2
-
-    # diff を解析して追加行を抽出
     all_findings: list[Finding] = []
-    current_file: Optional[str] = None
-    current_new_line: int = 0
-    added_lines: list[str] = []
-    added_start: int = 0
-
-    for line in diff_output.splitlines():
-        if line.startswith("+++ b/"):
-            if current_file and added_lines:
-                text = "\n".join(added_lines)
-                all_findings.extend(
-                    scan_text(text, current_file, patterns, start_line=added_start)
-                )
-            current_file = line[6:]
-            added_lines = []
-            added_start = 0
-
-        elif line.startswith("@@ "):
-            # @@ -old_start,old_count +new_start,new_count @@
-            if current_file and added_lines:
-                text = "\n".join(added_lines)
-                all_findings.extend(
-                    scan_text(text, current_file, patterns, start_line=added_start)
-                )
-                added_lines = []
-
-            m = re.search(r"\+(\d+)", line)
-            if m:
-                current_new_line = int(m.group(1))
-                added_start = current_new_line
-            else:
-                current_new_line = 1
-                added_start = 1
-
-        elif line.startswith("+") and not line.startswith("+++"):
-            added_lines.append(line[1:])
-            current_new_line += 1
-
-    # 残りを処理
-    if current_file and added_lines:
-        text = "\n".join(added_lines)
-        all_findings.extend(
-            scan_text(text, current_file, patterns, start_line=added_start)
+    code_patterns = [pattern for pattern in patterns if pattern.get("code_only")]
+    fragment_patterns = [pattern for pattern in patterns if not pattern.get("code_only")]
+    try:
+        patch = git_output(
+            "-c", "core.quotePath=false", "diff", "--unified=0", "--no-color",
+            "--inter-hunk-context=0", "--no-ext-diff", "--no-textconv", "--no-renames",
+            "--src-prefix=a/", "--dst-prefix=b/",
+            "--end-of-options", diff_spec, "--", "*.cs",
         )
+        changed: dict[str, list[tuple[range, range]]] = {}
+        file_path = None
+        for line in patch.split("\n"):
+            if line.startswith("diff --git "):
+                file_path = None
+            elif line.startswith("+++ b/") and file_path is None:
+                file_path = line[6:].removesuffix("\t")
+            elif file_path and (hunk := re.match(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", line)):
+                old_count = int(hunk[2] or 1)
+                new_count = int(hunk[4] or 1)
+                # 0 行の hunk は、範囲の直前の行を指す。
+                old_start = int(hunk[1]) + (old_count == 0)
+                new_start = int(hunk[3]) + (new_count == 0)
+                before = range(old_start, old_start + old_count)
+                after = range(new_start, new_start + new_count)
+                changed.setdefault(file_path, []).append((before, after))
+
+        base, separator, head = diff_spec.partition("...")
+        if not separator:
+            base, separator, head = diff_spec.partition("..")
+        if separator == "..." and code_patterns and changed:
+            base = git_output("merge-base", base or "HEAD", head or "HEAD").strip()
+        for file_path, hunks in changed.items():
+            text = (
+                git_output("show", "--end-of-options", f"{head or 'HEAD'}:{file_path}")
+                if separator
+                else (REPO_ROOT / file_path).read_text(encoding="utf-8", errors="replace")
+            )
+            if code_patterns:
+                all_findings.extend(scan_code_diff(text, file_path, code_patterns, base or "HEAD", hunks))
+            if fragment_patterns:
+                lines = text.split("\n")
+                for _, after in hunks:
+                    if after:
+                        fragment = "\n".join(lines[after.start - 1:after.stop - 1])
+                        all_findings.extend(scan_text(fragment, file_path, fragment_patterns, start_line=after.start))
+    except subprocess.CalledProcessError as e:
+        print(f"ERROR: git diff failed: {e.stderr.strip()}", file=sys.stderr)
+        return 2
+    except OSError as e:
+        print(f"ERROR: cannot read diff: {e}", file=sys.stderr)
+        return 2
 
     res = build_result(all_findings, phase)
     print(json.dumps(res, ensure_ascii=False, indent=2))
@@ -460,6 +500,7 @@ def main() -> int:
     )
     mode.add_argument("--file", type=str, help="単一ファイル検査")
     mode.add_argument("--diff", type=str, help="git diff 検査（例: main..HEAD）")
+    parser.add_argument("--rule", help="指定したIDのルールだけを検査")
     parser.add_argument(
         "--phase",
         choices=["warn", "error"],
@@ -470,6 +511,14 @@ def main() -> int:
 
     patterns = load_patterns()
     validate_patterns_schema(patterns)
+    if args.rule:
+        patterns = [pattern for pattern in patterns if pattern["id"] == args.rule]
+        if len(patterns) != 1:
+            parser.error(f"rule must identify exactly one pattern: {args.rule}")
+        try:
+            re.compile(patterns[0]["pattern"])
+        except re.error as e:
+            parser.error(f"invalid regex for {args.rule}: {e}")
 
     if args.hook_stdin:
         return handle_hook_stdin(args.phase, patterns)

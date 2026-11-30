@@ -16,32 +16,29 @@ Unity Test Frameworkでテストを実行し、結果をレポートする。
 - シーン構築・複数機能の一括検証・バグ修正ループが必要なら `/playtest` を使う
   （`/playtest` は内部的に本スキルを呼ばず、直接 Unity CLI/MCP を叩く）
 
-## テスト実行方法（優先順位）
+## テスト実行方法
 
-### 方法1: MCP経由（Unityエディタが起動中の場合 — 推奨）
+### UnityエディタにMCPで接続済みの場合
 
-```python
-# テスト実行（非同期）
-result = run_tests(mode="EditMode")  # or "PlayMode"
-job_id = result["job_id"]
+対象の作業ツリーを開いているエディタに接続する。`run_tests` に `mode="EditMode"` または `mode="PlayMode"` を渡し、返された `job_id` で `get_test_job` を呼ぶ。完了までは `wait_timeout=60` と `include_failed_tests=True` で結果を確認する。
 
-# 完了待ち
-result = get_test_job(job_id=job_id, wait_timeout=120, include_failed_tests=True)
-```
+### WindowsローカルのCLI
 
-MCP経由のメリット:
-- エディタ起動済みなら高速（バッチモード起動の待ち時間なし）
-- 失敗テストの詳細を直接取得可能
-- コンソールエラーも同時に確認可能
-
-### 方法2: CLI（エディタが閉じている場合）
+対象プロジェクトをエディタで閉じ、対象のプロジェクトルートでUnity CLIを実行する。使用するEditor版は [ProjectVersion.txt](../../../ProjectSettings/ProjectVersion.txt) から解決される。`All` の場合は両方のモードを実行する。
 
 ```bash
-"C:\Program Files\Unity\Hub\Editor\6000.3.9f1\Editor\Unity.exe" \
-  -quit -batchmode \
-  -projectPath "C:\Users\tatuk\Desktop\GameDev\SisterGame" \
-  -runTests -testPlatform EditMode \
-  -testResults TestResults.xml
+unity test . --mode EditMode --output TestResults-EditMode.xml --non-interactive
+unity test . --mode PlayMode --output TestResults-PlayMode.xml --non-interactive
+```
+
+Unity Editorを直接起動する場合は、プロジェクト指定の版の実行ファイルに `-batchmode -runTests` を渡す。`-quit` はテスト完了前に終了するため併用しない。引数の詳細は [テスト規約](../../rules/test-driven.md#cli-引数cicd) を参照する。
+
+### Linux x86_64・Codex Cloud
+
+[環境のセットアップ](../../../README.md#codex-cloudでのunity実行) 後に、対象のプロジェクトルートで [テストランナー](../../../scripts/run-unity-tests.sh) を実行する。`All` は `EditMode` または `PlayMode` に置き換えられる。
+
+```bash
+bash scripts/run-unity-tests.sh All
 ```
 
 ## テスト実行後の追加チェック
@@ -54,7 +51,7 @@ MCP経由のメリット:
 read_console(
     action="get",
     types=["error", "warning"],
-    count=20,
+    count="20",
     format="detailed"
 )
 ```
@@ -73,13 +70,13 @@ read_console(
 manage_scene(action="get_hierarchy", page_size=100)
 
 # スクリーンショットで視覚確認
-manage_scene(action="screenshot", include_image=True, max_resolution=512)
+manage_camera(action="screenshot", capture_source="scene_view", include_image=True, max_resolution=512)
 ```
 
 ## 結果解析
 
 ### TestResults.xml 解析（CLI使用時）
-TestResults.xml を読み込んで要約する。
+今回の実行で生成されたNUnit XMLを読み、実行・成功・失敗・スキップの件数と失敗理由を報告する。XMLが生成されない場合や実行件数が0の場合は、実行ログから原因を確認する。
 
 ### レポート出力
 

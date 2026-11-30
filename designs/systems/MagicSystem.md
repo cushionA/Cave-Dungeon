@@ -4,7 +4,7 @@ Section: 2 — AI・仲間・連携
 ## 責務
 2つのサブシステムから構成:
 
-1. **ProjectileSystem（飛翔体基盤）**: 全ての飛翔体（魔法弾、スキル衝撃波、チャージ攻撃弾、敵の遠距離攻撃）の共通基盤。発射→飛翔→ヒット判定を統一処理する。発射時の `AttackContext` と世代付き `ActorRef` を保持し、射手の消失・ID再利用後も元の攻撃入力で処理する。
+1. **ProjectileSystem（飛翔体基盤）**: 魔法弾、スキル衝撃波、チャージ攻撃弾、敵の遠距離攻撃を扱う。2Dと3Dの実装は発射・飛翔・命中を個別に処理し、攻撃入力の保持と命中対象の契約を共有する。
 2. **MagicAction（魔法アクション）**: 詠唱→発動モーション→ProjectileSystemで弾丸生成、という魔法固有のフローを管理する。プレイヤー・NPC共通。
 
 WeaponSystemのスキル・チャージ攻撃もProjectileSystemを使う。魔法以外の飛翔体発射元はProjectileSystemを直接呼ぶ。
@@ -15,12 +15,19 @@ WeaponSystemのスキル・チャージ攻撃もProjectileSystemを使う。魔�
 
 ## アーキテクチャ準拠
 - SoAコンテナ経由でキャラクターデータにアクセス（GetComponent排除）
-- 弾丸の移動・寿命計算は Core に集約し、固定tickから一括実行する。現実装はメインスレッドの managed pool。Jobs / Burst / Entities への移行は未実装
+- 2Dの弾丸の移動・寿命計算は Core に集約し、メインスレッドの固定tickから一括実行する。3Dは専用Managerが弾の移動と寿命を管理する
 - 作者入力は `AttackInfo` / `ActionDefinition`。登録時に `ActionCatalog` が値を捕捉し、発射用の値型 `MagicDefinition` を作る
+
+## 現行実装
+
+- **2D** [ProjectileManager](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.cs) が更新と回収を管理し、[ProjectileController](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileController.cs) が接触と移動区間の判定を渡す。
+- **3D** [ProjectileManager3D](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs) が移動、追尾、3Dの衝突判定と命中処理を行う。
+- **共通契約** [AttackContext](../../Assets/MyAsset/Core/Damage/AttackContext.cs) は攻撃値・倍率・陣営・対象条件・命中時効果を世代付きの [ActorRef](../../Assets/MyAsset/Core/Common/ActorRef.cs) とともに保持する。発射済みの弾は射手の消失や同じhashの再登録後も、元の攻撃入力と発生元を使う。命中時は対象の登録世代と現在の陣営を照合する。2Dの子弾は親弾の攻撃入力を引き継ぐ。 [対象条件の共通契約](DamageSystem.md#対象条件の共通契約2026-10-27)
+- **回帰テスト** [射手消失・世代再利用後の攻撃入力](../../Assets/Tests/EditMode/DamageProjectileHitProcessorTests.cs)、[2Dの対象条件](../../Assets/Tests/PlayMode/ProjectileTargetPolicyPlayTests.cs)、[3Dの命中・射手消失](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs)。
 
 ## コンポーネント構成
 
-### ProjectileSystem（飛翔体基盤 — 全飛翔体共通）
+### ProjectileSystem（2Dの構成）
 | コンポーネント | 責務 | MonoBehaviour? |
 |--------------|------|---------------|
 | ProjectileManager | 発射、固定tick、Coreと表示の同時回収、Prefab別表示プール | Yes |
@@ -37,7 +44,7 @@ WeaponSystemのスキル・チャージ攻撃もProjectileSystemを使う。魔�
 | ActionCatalog | 作者入力の検証と登録時snapshot | No |
 | MagicDefinition | 発射用の値データ（BulletProfile・AttackContext含む） | No (struct) |
 
-### 利用関係
+### 2Dでの利用関係
 ```
 AttackInfo / ActionDefinition → ActionCatalog → GameActionRuntime
                                               ↓ Active時に1回
@@ -48,7 +55,7 @@ AttackInfo / ActionDefinition → ActionCatalog → GameActionRuntime
 
 ---
 
-## 現行の管理契約（2026-10-26）
+## 2D実装の管理契約（2026-10-26）
 
 - `GameManager` の固定tickから更新する。tick開始時点の貸出世代を対象にし、その途中で生まれた子弾は次のtickから更新する。
 - Core状態とControllerの返却はManagerの同じ経路で行う。返却予約とtick作業は貸出世代を照合し、以前の予約が再利用後の弾に作用しない。Core poolも二重返却・別poolへの返却を受け付けない。
@@ -59,13 +66,13 @@ AttackInfo / ActionDefinition → ActionCatalog → GameActionRuntime
 - 発射時の攻撃入力と既に受理したアクションの発射保証を維持する。新規発射は消失した射手から受け付けない。発射済み弾とその子弾は元の捕捉済み入力を使う。
 - 2026-10-27: `AttackTargetPolicy` と共通 `AttackTargetRules` を近接・弾の接触/sweep・爆発・明示/自動追尾へ接続した。発射元から見た敵対・友好・自分・中立を指定し、発射元の陣営と対象条件は発射時に捕捉、相手の陣営は命中時に確認する。対象外は命中数の消費や爆発・子弾発動より前に除く。詳細と旧直接APIの互換境界は `DamageSystem.md` の「対象条件の共通契約」を参照。
 
-ShotAnchor、appearDelay / moveStartDelayの二分化、複数Profile、未実装の特性は `docs/FUTURE_TASKS.md` の継続項目。これらを実装済みとして扱わない。
+ShotAnchor、appearDelay / moveStartDelayの二分化、複数Profile、未実装の特性は [今後のタスク](../../docs/FUTURE_TASKS.md) の継続項目。これらを実装済みとして扱わない。
 
-## 以下は初期設計案
+## 初期設計案（旧2D試作の履歴）
 
-以下の型定義・Job例・魔法専用フローは初期案を残したもの。現行実装の型・状態取得・更新経路は上記とソースを参照する。とくに `MagicDefinition : ScriptableObject`、命中時の射手ステータス読出し、Jobによる移動、再帰子弾は現行の契約ではない。
+以下の型定義、Job例、魔法専用フロー、機能分解は2D試作の初期案。修正や機能追加では [現行実装](#現行実装) の契約、コード、テストを参照する。
 
-## 魔法データ定義（MagicDefinition）
+### 魔法データ定義（MagicDefinition）
 
 ```csharp
 /// <summary>
@@ -105,7 +112,7 @@ public class MagicDefinition : ScriptableObject
 }
 ```
 
-### Enum定義
+#### Enum定義
 
 ```csharp
 public enum MagicType : byte
@@ -135,7 +142,7 @@ public enum FireType : byte
 
 ---
 
-## BulletProfile（弾丸挙動プロファイル）
+### BulletProfile（弾丸挙動プロファイル）
 
 ```csharp
 /// <summary>
@@ -207,7 +214,7 @@ public enum ChildBulletTrigger : byte
 
 ---
 
-## 魔法発動フロー
+### 魔法発動フロー
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -276,7 +283,7 @@ public enum ChildBulletTrigger : byte
 
 ---
 
-## MagicCaster
+### MagicCaster
 
 ```csharp
 /// <summary>
@@ -335,7 +342,7 @@ public class MagicCaster : MonoBehaviour
 
 ---
 
-## ProjectileController
+### ProjectileController
 
 ```csharp
 /// <summary>
@@ -432,146 +439,11 @@ public class ProjectileController : MonoBehaviour
 
 ---
 
-## Projectile（個別弾丸）
+### Projectile（個別弾丸）
 
-### 設計方針: ヒット時にコンテナ経由でステータス取得
-弾丸は発射時に**キャスターのGameObject（hash）と残りヒット回数のみ記録**する。
-命中時にcasterHashからコンテナ経由でCombatStats等の最新ステータスを取得してダメージ/効果を計算する。
+初期案では命中時に射手の状態を読み、射手の登録解除に合わせて弾を回収する構成を検討した。現行の攻撃入力・命中対象・更新経路は [現行実装](#現行実装) を参照。
 
-**メリット:**
-- 弾丸にステータスのコピーを持たせない → SoAの一元管理と一致
-- 発射後にバフがかかっても命中時に反映される（ゲームプレイ上の利点）
-- 弾丸が持つデータが最小限（hash + remainingHits + magic参照のみ）
-
-**キャスター死亡時:** casterHashがコンテナに存在しない → 弾丸消滅（シンプル）
-
-```csharp
-/// <summary>
-/// 個別弾丸のMonoBehaviour。衝突検出、ヒット処理、ライフタイム管理。
-/// 弾丸自体にはステータスのコピーを持たない。
-/// 命中時にcasterHashからコンテナ経由で最新ステータスを取得する。
-/// </summary>
-public class Projectile : MonoBehaviour
-{
-    private ProjectileController _controller;
-    private MagicDefinition _magic;
-    private int _casterHash;           // 発射者のhash（コンテナアクセス用）
-    private int _bulletIndex;
-    private int _remainingHits;        // 残り有効ヒット回数
-    private Rigidbody2D _rb;
-    private HashSet<int> _hitTargets;  // 多段ヒット防止
-
-    public void Initialize(ProjectileController controller, MagicDefinition magic,
-                           int casterHash, int bulletIndex)
-    {
-        _controller = controller;
-        _magic = magic;
-        _casterHash = casterHash;
-        _bulletIndex = bulletIndex;
-        _remainingHits = magic.bulletProfile.hitLimit;
-        _hitTargets = new HashSet<int>();
-
-        // ライフタイム開始
-        LifeTimeAsync(magic.bulletProfile.lifeTime).Forget();
-    }
-
-    public void SetVelocity(float3 velocity)
-    {
-        _rb.linearVelocity = new Vector2(velocity.x, velocity.y);
-    }
-
-    void FixedUpdate()
-    {
-        // キャスターが死亡（コンテナから消えた）→ 弾丸消滅
-        if (!GameManager.Data.TryGetValue(_casterHash, out int _))
-        {
-            Despawn();
-        }
-    }
-
-    void OnTriggerEnter2D(Collider2D other)
-    {
-        int targetHash = other.gameObject.GetHashCode();
-
-        // 自分自身除外
-        if (targetHash == _casterHash) return;
-
-        // 多段ヒット防止
-        if (_hitTargets.Contains(targetHash)) return;
-        _hitTargets.Add(targetHash);
-
-        // MagicType別処理（ヒット時にコンテナから最新ステータス取得）
-        ProcessHit(targetHash);
-
-        // ヒットVFX・SE
-
-        // remainingHits管理
-        if (_remainingHits > 0 &&
-            !_magic.bulletProfile.feature.HasFlag(BulletFeature.Pierce))
-        {
-            _remainingHits--;
-            if (_remainingHits <= 0)
-            {
-                CheckChildBullet(ChildBulletTrigger.OnHit);
-                Despawn();
-            }
-        }
-    }
-
-    private void ProcessHit(int targetHash)
-    {
-        if (!GameManager.Data.TryGetValue(targetHash, out int _)) return;
-        if (!GameManager.Data.TryGetValue(_casterHash, out int _)) return;
-
-        // キャスターの最新ステータスをコンテナから取得
-        ref CombatStats casterStats = ref GameManager.Data.GetCombatStats(_casterHash);
-        ref CharacterFlags casterFlags = ref GameManager.Data.GetFlags(_casterHash);
-
-        switch (_magic.magicType)
-        {
-            case MagicType.Attack:
-                // 攻撃力はコンテナの最新値を使う（バフ反映済み）
-                DamageData damage = new DamageData
-                {
-                    attackerHash = _casterHash,
-                    defenderHash = targetHash,
-                    damage = casterStats.attack,          // 最新の攻撃力
-                    motionValue = _magic.motionValue,
-                    attackElement = Element.Strike,            // 魔法はデフォルト打撃属性（魔法定義で上書き可）
-                    statusEffect = _magic.statusEffect,
-                    feature = AttackFeature.None,
-                };
-                DamageSystem.ApplyDamage(damage);
-                break;
-
-            case MagicType.Recover:
-                ref CharacterVitals targetVitals = ref GameManager.Data.GetVitals(targetHash);
-                // 回復量もキャスターのステータスでスケーリング可能
-                targetVitals.currentHp = (short)Math.Min(
-                    targetVitals.currentHp + _magic.healAmount,
-                    targetVitals.maxHp);
-                targetVitals.UpdateRatios();
-                break;
-
-            case MagicType.Support:
-                // バフ/デバフ適用
-                ApplyBuff(targetHash, _magic.buffModifier, _magic.buffDuration);
-                break;
-        }
-    }
-
-    private void Despawn()
-    {
-        CheckChildBullet(ChildBulletTrigger.OnDestroy);
-        _controller.OnBulletDestroyed(_bulletIndex);
-        ProjectilePool.Return(this);
-    }
-}
-```
-
----
-
-## ProjectileMoveJob
+### ProjectileMoveJob
 
 ```csharp
 /// <summary>
@@ -633,7 +505,7 @@ public struct ProjectileMoveJob : IJobParallelForTransform
 
 ---
 
-## 連携アクションとの統合
+### 連携アクションとの統合
 
 CoopAction で使う支援魔法もMagicSystemを通じて発動する:
 
@@ -656,36 +528,35 @@ public async UniTask<bool> Cast(MagicDefinition magic, int targetHash,
 
 ---
 
-## インタフェース
+### インタフェース
 - `MagicCaster.Cast()` → 外部からの魔法発動要求
 - `MagicCaster.InterruptCast()` → 怯み時の詠唱中断
 - `DamageSystem.ApplyDamage()` → 攻撃魔法のダメージ処理
 - `GameManager.Events.OnMagicCast` → UIフィードバック（MP減少表示等）
 - `ProjectilePool` → 弾丸オブジェクトのプーリング
 
-## 機能分解
+### 機能分解
 
-### ProjectileSystem（飛翔体基盤 — 全発射元共通）
+#### ProjectileSystem（飛翔体基盤 — 全発射元共通）
 | 機能名 | 説明 | テスト種別 | 優先度 |
 |--------|------|-----------|--------|
 | Projectile_Movement | BulletMoveType別の移動計算（直進/追尾/放物線） | EditMode | High |
-| Projectile_HitDetection | 命中判定、casterHash→コンテナ経由でステータス取得、remainingHits管理 | EditMode | High |
-| Projectile_Lifecycle | 生成・消滅・キャスター死亡時の自動消滅 | EditMode | High |
+| Projectile_HitDetection | 命中判定とremainingHits管理 | EditMode | High |
+| Projectile_Lifecycle | 弾丸の生成・消滅 | EditMode | High |
 | Projectile_MoveJob | Job Systemでの並列移動計算 | EditMode | Medium |
 | Projectile_ChildSpawn | 子弾の再帰的生成 | EditMode | Medium |
 | Projectile_Pool | 弾丸オブジェクトのプーリング | EditMode | Medium |
 
-### MagicAction（魔法固有フロー）
+#### MagicAction（魔法固有フロー）
 | 機能名 | 説明 | テスト種別 | 優先度 |
 |--------|------|-----------|--------|
 | Magic_CastFlow | 詠唱→発動モーション→ProjectileSystem呼び出し | EditMode | High |
 | Magic_HitProcessing | MagicType別のヒット処理（攻撃/回復/バフ） | EditMode | High |
 | Magic_CastInterruption | 詠唱中断（怯み時） | EditMode | Medium |
 
-## 設計メモ
+### 設計メモ
 - **ProjectileSystemは全飛翔体の共通基盤**。魔法弾、スキル衝撃波、チャージ弾、敵遠距離攻撃が全て同じ仕組み
 - 参考コードの責務分離を継承しつつリネーム（BulletController→ProjectileController等）
-- **弾丸はcasterHashのみ記録**。命中時にコンテナから最新ステータスを取得してダメージ計算
 - プレイヤーもNPCも同じMagicCasterを使う（発動トリガーが入力かAI判定かの違いだけ）
 - WeaponSystemのスキル・チャージ攻撃はMagicCasterを経由せずProjectileControllerを直接呼ぶ
 - BulletProfileの子弾は再帰的定義（子弾のプロファイルが子弾を持てる）

@@ -12,7 +12,7 @@ PR #47 で導入された PostToolUse 静的分析 hook（`tools/lint_check.py` 
 
 ### 検査パターンの source of truth
 
-- **`.claude/rules/lint-patterns.json`** — 40 パターンの regex / severity / source ヒット履歴を含む
+- **`.claude/rules/lint-patterns.json`** — 検査パターンの regex / severity / source ヒット履歴を含む
 - **`.claude/rules/lint-patterns.schema.json`** — 上記 JSON の構造定義（draft-07）
 
 各パターンは `id` / `severity (error / warning / info)` / `regex` / `message` / `source`（規約ファイルの引用箇所）を持つ。
@@ -36,7 +36,17 @@ PR #47 で導入された PostToolUse 静的分析 hook（`tools/lint_check.py` 
 |-------|------|
 | `--hook-stdin` | hook から呼ばれる本番経路（`.claude/hooks/lint-check.sh` 経由）。stdin で Claude Code hook JSON を受け取り、`tool_input.file_path` / `tool_input.content` / `tool_input.new_string` を解析 |
 | `--file <path>` | 開発時の手動チェック。既存ファイル全体を解析 |
-| `--diff <hash>` | git ベースの差分チェック（将来拡張） |
+| `--diff <base>...<head>` | マージベースから PR の HEAD までの追加行を検査 |
+
+### PRで旧Inputを検査する
+
+GitHub Actions の `Unity lint / legacy-input` は `CS-INPUT-001` を使い、自前のゲームコードで旧 `UnityEngine.Input` の呼び出しが追加・有効化されると失敗する。ローカルでも同じ差分を検査できる。
+
+```bash
+python tools/lint_check.py --phase error --rule CS-INPUT-001 --diff origin/main...HEAD
+```
+
+違反時は終了コード `1`、設定や差分取得のエラー時は `2` を返す。
 
 ## phase 設計（warn → error の段階昇格）
 
@@ -131,7 +141,7 @@ A. `.claude/settings.json` の `matcher` で対象を絞り込む（現状は `W
 
 ### Q. JSONSchema バリデーションエラー（lint-patterns.json）
 A. `tools/lint_check.py` は jsonschema 外部依存なしで手動検証（id 形式 / severity / 必須フィールド）。
-スキーマ違反時は `WARN: schema validation failed: ...` を stderr 出力するが処理は継続する。
+スキーマ違反時は `SCHEMA ERROR` を stderr に出力し、終了コード `2` を返す。
 
 ### Q. `MD-EMOJI-001` の regex error が出る
 A. `[\u{1F300}...]` は Python re では不正な Unicode escape。`tools/lint_check.py` は `re.error` を catch して該当パターンを WARN として skip し、他のパターン処理を継続する設計。
@@ -145,7 +155,7 @@ cat .claude/settings.json | python -m json.tool
 
 ## 関連
 
-- `.claude/rules/lint-patterns.json` — 40 パターン（source of truth）
+- `.claude/rules/lint-patterns.json` — 検査パターンの source of truth
 - `.claude/rules/lint-patterns.schema.json` — JSON Schema
 - `.claude/rules/lint-observation-log.md` — 観察ログ（P11-T6 で集計）
 - `.claude/rules/wave0-audit.md` § B — 各パターンの規約引用

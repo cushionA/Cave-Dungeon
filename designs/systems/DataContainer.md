@@ -5,7 +5,7 @@ Section: 1 — MVP
 SoACharaDataDicを中核とするキャラクターデータの一元管理。SourceGeneratorにより情報クラスからSoAコンテナ・アクセサを自動生成する。
 
 ## 依存
-- 入力: CharacterInfo（ScriptableObject）、BaseCharacter登録
+- 入力は `CharacterInfo`（ScriptableObject）と 2D・3D 共通のキャラクター登録。
 - 出力: ハッシュベースO(1)データアクセス（ref return）
 
 ## コンポーネント構成
@@ -17,24 +17,21 @@ SoACharaDataDicを中核とするキャラクターデータの一元管理。So
 
 ## インタフェース
 ```csharp
-// GameManager.Data 経由でアクセス
-ref CharacterBaseInfo GetBaseInfo(int objectHash);
-ref CharacterAtkStatus GetAtkStatus(int objectHash);
-ref CharacterDefStatus GetDefStatus(int objectHash);
-ref StaminaInfo GetStaminaInfo(int objectHash);
-ref MoveStatus GetMoveStatus(int objectHash);
-ref EquipmentStatus GetEquipmentStatus(int objectHash);
-// ... 他のSoA構造体も同様
-int Add(int hash, BaseCharacter managed, ...structs);
-void Remove(int hash);
+ref CharacterVitals GetVitals(int hash);
+ref CombatStats GetCombatStats(int hash);
+ref CharacterFlags GetFlags(int hash);
+ref MoveParams GetMoveParams(int hash);
+ref EquipmentStatus GetEquipmentStatus(int hash);
 bool TryGetValue(int hash, out int index);
 ```
 
+呼び出し側は `GameManager.Data` から [SoACharaDataDic のアクセサ](../../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs) を使う。登録・解除の入口は [GameManager](../../Assets/MyAsset/Runtime/GameManager.cs) を参照する。
+
 ## データフロー
 ```
-CharacterInfo (SO) → BaseCharacter.Initialize() → SoACharaDataDic.Add()
-                                                    ↓
-全システム → GameManager.Data.Get<Struct>(hash) → ref return (コピーなし)
+CharacterInfo (SO) → GameManager.RegisterCharacter → GameManagerCore → SoACharaDataDic
+                                                                         ↓
+各システム → GameManager.Data のハッシュベースアクセサ → ref return
 ```
 
 ## 機能分解
@@ -47,6 +44,6 @@ CharacterInfo (SO) → BaseCharacter.Initialize() → SoACharaDataDic.Add()
 | Dispose | UnsafeListのメモリ解放 | EditMode | Medium |
 
 ## 設計メモ
-- アーキテクチャ01に完全準拠。SourceGenerator DLLは `Assets/ODCGenerator/` に配置済み
+- 生成対象の定義は [SoACharaDataDic の ContainerSetting](../../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs) を参照する。SourceGenerator は [manifest](../../Packages/manifest.json) の `com.zabuton.container-pack` に同梱される。解決済みのリビジョンは [packages-lock.json](../../Packages/packages-lock.json)、ゲーム側の `ODC.ContainerPack.Runtime` 参照は [Game.Core.asmdef](../../Assets/MyAsset/Core/Game.Core.asmdef) で確認する。
 - UnsafeList<T>を使用するためUnity.Collections依存
 - swap-back削除のため、indexはフレーム内でのみ有効（キャッシュ禁止）
