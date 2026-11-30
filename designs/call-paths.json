@@ -6522,7 +6522,7 @@
       "title": "加算ロードした区画のNPC・依頼目標・遭遇を同じ遠征の騎士へ接続する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs",
@@ -6563,7 +6563,16 @@
       "tests": [
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs"
       ],
-      "notes": "永続騎士の通常操作、依頼ジャーナルと遭遇試行を利用中の加算区画へ接続した。先読みのみ・管理外・解放中の区画を除外する。NPC操作は入力時の相手と騎士世代、遭遇は開始時の騎士世代を照合する。セーブを復元すると以前の押下・処理待ちの操作と遭遇試行が失効する。区画を解放しても依頼進捗は永続ジャーナルに残り、報告を二重に処理しない。実際の区画ロードと解放を通すPlayModeテストを追加。Unity実行結果は未記録。"
+      "notes": "永続騎士の通常操作、依頼ジャーナルと遭遇試行を利用中の加算区画へ接続した。先読みのみ・管理外・解放中の区画を除外する。NPC操作は入力時の相手と騎士世代、遭遇は開始時の騎士世代を照合する。セーブを復元すると以前の押下・処理待ちの操作と遭遇試行が失効する。区画を解放しても依頼進捗は永続ジャーナルに残り、報告を二重に処理しない。実際の区画ロードと解放を通すPlayModeテストを追加。Unity実行結果は未記録。 Unity 6000.6.8f1で対象ブランチのLevelStreaming3DPlayTests 5件が成功。加算ロード、未管理区画と解放中の拒否、依頼再入場、個体世代とスロット復元時の入力・遭遇を確認。",
+      "verification_hashes": {
+        "Assets/Integration/ExpeditionQuestGiver.cs": "5cce653d64c7f62f6179e44e8dee76eabdc18309298ca868efdf214f8f3921b4",
+        "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs": "be1f0b3f9ed73014690e2826ff2c57657f6626bd121157b310a0742705f9ca6a",
+        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "4c016a701bb5166d35f124b0c1e50283775e99db152740128eec3192a4ae76db",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "72660e68482fbd5cf687d6291417e0a4a5726fab1ca4641cafff72fac9dee9ef",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "80aca39376aab81a6c0b6c30e110b1fee6632b17d0013ef3d4f3ff62ed045371",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "e01d11079ff80d41168103cf9ecfd3518cd8fedd124c8967e67dcfed678e1212",
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "986ef60462ea338fe81234a97737db569e629b7e3b6780876b6fd5587cfbffdc"
+      }
     }
   },
   {
