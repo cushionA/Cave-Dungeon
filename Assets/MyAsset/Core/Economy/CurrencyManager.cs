@@ -9,6 +9,7 @@ namespace Game.Core
     public class CurrencyManager : ISaveableWithMissingEntry
     {
         public const float k_DeathPenaltyRate = 0.2f;
+        internal const string k_SaveId = "CurrencyManager";
 
         private readonly int _initialBalance;
         private int _balance;
@@ -80,7 +81,7 @@ namespace Game.Core
 
         // ===== ISaveable =====
 
-        public string SaveId => "CurrencyManager";
+        public string SaveId => k_SaveId;
 
         object ISaveable.Serialize()
         {

@@ -1,8 +1,11 @@
 using System;
 using System.IO;
+using System.Text.RegularExpressions;
 using Game.Core;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace Game.Tests.EditMode
 {
@@ -143,6 +146,92 @@ namespace Game.Tests.EditMode
             File.WriteAllText(backup, "{");
             Assert.AreEqual(ExpeditionSlotStatus.Unavailable, Read(0).Status);
             Assert.AreEqual("{", File.ReadAllText(backup));
+        }
+
+        [Test]
+        public void Retry_AfterPlacement_DurablyRestoresTheSameSlotWithOnePenalty()
+        {
+            using var world = new GameManagerCore();
+            world.Currency.Add(120);
+            SaveCheckpoint(world);
+            string otherSlot = File.ReadAllText(SlotFile(0));
+            world.Saves.SetActiveSlot(1);
+            SaveCheckpoint(world);
+            Assert.IsTrue(ExpeditionRetry.TryPrepare(_store, 1, 67, path => path == k_CampScene, out ExpeditionRetry retry));
+            int loaded = 0;
+            world.Saves.Loaded += slot =>
+            {
+                loaded++;
+                Assert.AreEqual(1, slot);
+                Assert.AreEqual(54, world.Currency.Balance);
+                Assert.AreEqual(54, _store.ReadFromDisk(1).entries[world.Currency.SaveId]);
+            };
+
+            bool placed = false;
+            Assert.IsTrue(retry.TryRestoreCheckpoint(world.Saves, k_CampScene, k_SavePoint, out _, resources =>
+            {
+                placed = true;
+                Assert.AreEqual(100, resources.Hp);
+                Assert.AreEqual(120, _store.ReadFromDisk(1).entries[world.Currency.SaveId]);
+                return true;
+            }));
+            Assert.IsTrue(placed);
+            Assert.AreEqual(1, loaded);
+            Assert.AreEqual(54, world.Currency.Balance);
+            Assert.AreEqual(54, _store.ReadFromDisk(1).entries[world.Currency.SaveId]);
+            Assert.AreEqual(otherSlot, File.ReadAllText(SlotFile(0)));
+            Assert.IsFalse(retry.TryRestoreCheckpoint(world.Saves, k_CampScene, k_SavePoint, out _, _ => true));
+            Assert.AreEqual(1, loaded);
+        }
+
+        [Test]
+        public void Retry_WhenDiskWriteFails_RollsBackAndAllowsTheSameAttemptAgain()
+        {
+            using var world = new GameManagerCore();
+            world.Currency.Add(120);
+            SaveCheckpoint(world);
+            world.Flags.SetGlobalFlag("unsaved", true);
+            string original = File.ReadAllText(SlotFile(0));
+            Assert.IsTrue(ExpeditionRetry.TryPrepare(_store, 0, 67, path => path == k_CampScene, out ExpeditionRetry retry));
+            string temp = SlotFile(0) + SaveDataStore.k_TempExtension;
+            Directory.CreateDirectory(temp);
+
+            LogAssert.Expect(LogType.Error, new Regex(@"\[SaveDataStore\] 一時ファイル書き込みに失敗しました"));
+            Assert.IsFalse(retry.TryRestoreCheckpoint(world.Saves, k_CampScene, k_SavePoint, out _, _ => true));
+            Assert.AreEqual(original, File.ReadAllText(SlotFile(0)));
+            Assert.AreEqual(120, world.Currency.Balance);
+            Assert.IsTrue(world.Flags.GetGlobalFlag("unsaved"));
+            Assert.AreEqual(0UL, world.Saves.LoadRevision);
+
+            Directory.Delete(temp);
+            Assert.IsTrue(retry.TryRestoreCheckpoint(world.Saves, k_CampScene, k_SavePoint, out _, _ => true));
+            Assert.AreEqual(54, world.Currency.Balance);
+            Assert.IsFalse(world.Flags.GetGlobalFlag("unsaved"));
+            Assert.AreEqual(1UL, world.Saves.LoadRevision);
+        }
+
+        [Test]
+        public void Retry_RejectsDifferentSlotsUnplacedKnightsAndAReplacedCheckpoint()
+        {
+            using var world = new GameManagerCore();
+            world.Currency.Add(120);
+            SaveCheckpoint(world);
+            string original = File.ReadAllText(SlotFile(0));
+            Assert.IsTrue(ExpeditionRetry.TryPrepare(_store, 0, 67, path => path == k_CampScene, out ExpeditionRetry retry));
+            world.Saves.SetActiveSlot(1);
+            Assert.IsFalse(retry.TryRestoreCheckpoint(world.Saves, k_CampScene, k_SavePoint, out _, _ => true));
+            world.Saves.SetActiveSlot(0);
+            Assert.IsFalse(retry.TryRestoreCheckpoint(world.Saves, k_CampScene, k_SavePoint, out _, _ => false));
+            Assert.AreEqual(120, world.Currency.Balance);
+            Assert.AreEqual(original, File.ReadAllText(SlotFile(0)));
+
+            SaveSlotData newer = _store.ReadFromDisk(0);
+            newer.entries[world.Currency.SaveId] = 130;
+            Assert.IsTrue(_store.TryWriteToDisk(newer));
+            bool attempted = false;
+            Assert.IsFalse(retry.TryRestoreCheckpoint(world.Saves, k_CampScene, k_SavePoint, out _, _ => attempted = true));
+            Assert.IsFalse(attempted);
+            Assert.AreEqual(130, _store.ReadFromDisk(0).entries[world.Currency.SaveId]);
         }
 
         private ExpeditionSlot Read(int slot) => ExpeditionLaunch.ReadSlot(_store, slot,

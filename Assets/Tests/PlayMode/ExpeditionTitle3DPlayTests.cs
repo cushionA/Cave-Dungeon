@@ -137,6 +137,78 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Defeat_ExplicitRetryReopensTheSameSlotWithANewKnightAndOneCurrencyPenalty()
+        {
+            WriteCheckpoint(0, k_Point);
+            WriteCheckpoint(1, k_Point);
+            string unrelatedSlot = File.ReadAllText(SlotFile(0));
+            string original = File.ReadAllText(SlotFile(1));
+            yield return LoadTitle();
+            Submit(Slot(1));
+            yield return WaitFor(WorldStarted, "The defeated expedition must start from its authored checkpoint.");
+
+            Scene originalWorld = SceneManager.GetActiveScene();
+            CharacterActor3D knight = Find<CharacterActor3D>(originalWorld, "[PLACEHOLDER] Knight");
+            CharacterActor3D boss = Find<CharacterActor3D>(originalWorld, "[PLACEHOLDER] Cave Sentinel");
+            GameManager defeatedManager = GameManager.Instance;
+            GameManager.Currency.Add(67);
+            ActorRef fallen = knight.Actor;
+            ActorRef previousBoss = boss.Actor;
+            AttackMotionData motion = new AttackMotionData { motionValue = 1000f, attackElement = Element.Slash };
+            Assert.IsTrue(CombatDataHelper.TryCaptureAttack(boss.ObjectHash, motion,
+                GameManager.Data, GameManager.Actors, out AttackContext context));
+            DamageData damage = CombatDataHelper.BuildDamageData(boss.ObjectHash, knight.ObjectHash, motion, context.AttackStats);
+            context.ApplyTo(ref damage, fallen);
+            Assert.IsTrue(knight.GetComponent<DamageReceiver>().ReceiveDamage3D(damage, boss.transform.position).isKill);
+            GameManager.Events.FireCharacterDeath(fallen, previousBoss);
+            yield return new WaitForFixedUpdate();
+
+            Assert.That(GameManager.Instance, Is.SameAs(defeatedManager));
+            Assert.That(GameManager.Currency.Balance, Is.EqualTo(67));
+            Assert.That(File.ReadAllText(SlotFile(1)), Is.EqualTo(original));
+            Button retry = Find<UIDocument>(originalWorld, "Expedition next playthrough")
+                .rootVisualElement.Q<Button>("expedition-defeat-retry");
+            Assert.That(retry?.enabledInHierarchy, Is.True, "A native knight defeat must expose explicit retry.");
+
+            void ObserveRetryTitle(Scene scene, LoadSceneMode _)
+            {
+                if (scene.path == k_Title) { _title = scene; }
+            }
+
+            SceneManager.sceneLoaded += ObserveRetryTitle;
+            try
+            {
+                using NavigationSubmitEvent first = NavigationSubmitEvent.GetPooled();
+                first.target = retry;
+                retry.SendEvent(first);
+                using NavigationSubmitEvent repeated = NavigationSubmitEvent.GetPooled();
+                repeated.target = retry;
+                retry.SendEvent(repeated);
+                yield return WaitFor(() => WorldStarted() && SceneManager.GetActiveScene() != originalWorld,
+                    "Explicit retry should replace the old expedition using the same slot.");
+            }
+            finally { SceneManager.sceneLoaded -= ObserveRetryTitle; }
+
+            Scene world = SceneManager.GetActiveScene();
+            CharacterActor3D resumed = Find<CharacterActor3D>(world, "[PLACEHOLDER] Knight");
+            CharacterActor3D resetBoss = Find<CharacterActor3D>(world, "[PLACEHOLDER] Cave Sentinel");
+            Transform anchor = Find<ExpeditionSavePoint3D>(world, "[PLACEHOLDER] Expedition save point")
+                .transform.Find("Resume anchor");
+            Assert.That(originalWorld.isLoaded, Is.False);
+            Assert.That(GameManager.Instance, Is.Not.SameAs(defeatedManager));
+            Assert.That(GameManager.Saves.ActiveSlotIndex, Is.EqualTo(1));
+            Assert.That(resumed.Actor, Is.Not.EqualTo(fallen));
+            Assert.That(resumed.IsAlive, Is.True);
+            Assert.That(Vector3.Distance(resumed.transform.position, anchor.position), Is.LessThan(0.08f));
+            Assert.That(resetBoss.Actor, Is.Not.EqualTo(previousBoss));
+            Assert.That(resetBoss.IsAlive, Is.True);
+            Assert.That(Find<BossEncounter3D>(world, "Cave Sentinel encounter").CurrentPhase, Is.Zero);
+            Assert.That(GameManager.Currency.Balance, Is.EqualTo(54));
+            Assert.That(_store.ReadFromDisk(1).entries[GameManager.Currency.SaveId], Is.EqualTo(54));
+            Assert.That(File.ReadAllText(SlotFile(0)), Is.EqualTo(unrelatedSlot));
+        }
+
+        [UnityTest]
         public IEnumerator Title_WhenSavedProgressChangesDuringContinue_RequiresReselection()
             => RejectChangedSlot(continueExisting: true);
 

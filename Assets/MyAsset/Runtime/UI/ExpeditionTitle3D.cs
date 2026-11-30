@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using Game.Core;
@@ -35,6 +36,7 @@ namespace Game.Runtime
         private int _requestedSlot;
         private string _requestedScene;
         private ExpeditionSlot _requestedSave;
+        private ExpeditionRetry _retry;
 
         private SaveDataStore Store => _store ??= new SaveDataStore(string.IsNullOrWhiteSpace(saveFolder)
             ? Application.persistentDataPath : Path.Combine(Application.persistentDataPath, saveFolder));
@@ -85,28 +87,29 @@ namespace Game.Runtime
             heading.style.marginBottom = 20;
             panel.Add(heading);
 
-            _buttons = new Button[SaveManager.k_MaxSlots];
+            _buttons = new Button[_retry == null ? SaveManager.k_MaxSlots : 1];
             Button first = null;
             for (int slot = 0; slot < _buttons.Length; slot++)
             {
-                int index = slot;
-                ExpeditionSlot saved = ExpeditionLaunch.ReadSlot(Store, slot, SupportsScene);
+                int index = _retry?.Slot ?? slot;
+                ExpeditionSlot saved = ExpeditionLaunch.ReadSlot(Store, index, SupportsScene);
                 var row = new VisualElement();
                 row.style.flexDirection = FlexDirection.Row;
                 row.style.alignItems = Align.Center;
                 row.style.justifyContent = Justify.SpaceBetween;
                 row.style.marginBottom = 10;
-                row.Add(new Label(SlotText(slot, saved)));
+                row.Add(new Label(SlotText(index, saved)));
 
                 bool empty = saved.Status == ExpeditionSlotStatus.Empty;
                 var button = new Button(() => Launch(index, empty))
                 {
-                    name = $"expedition-slot-{slot}",
-                    text = empty ? "はじめから" : "つづきから",
+                    name = $"expedition-slot-{index}",
+                    text = _retry != null ? "再挑戦" : empty ? "はじめから" : "つづきから",
                 };
                 button.style.minWidth = 120;
                 button.style.minHeight = 38;
-                button.SetEnabled(empty ? SupportsScene(newGameScenePath) : saved.Status == ExpeditionSlotStatus.Ready);
+                button.SetEnabled(!_busy && (_retry != null ? saved.Status == ExpeditionSlotStatus.Ready
+                    : empty ? SupportsScene(newGameScenePath) : saved.Status == ExpeditionSlotStatus.Ready));
                 row.Add(button);
                 panel.Add(row);
                 _buttons[slot] = button;
@@ -129,6 +132,7 @@ namespace Game.Runtime
         private void Launch(int slot, bool newGame)
         {
             if (_busy || gameObject.scene != SceneManager.GetActiveScene()) { return; }
+            if (_retry != null && (slot != _retry.Slot || newGame)) { return; }
             if (GameManager.Instance != null)
             {
                 _status.text = "探索中のゲームを終了してから開いてください。";
@@ -138,7 +142,8 @@ namespace Game.Runtime
             ExpeditionSlot saved = ExpeditionLaunch.ReadSlot(Store, slot, SupportsScene);
             ExpeditionSlotStatus expected = newGame ? ExpeditionSlotStatus.Empty : ExpeditionSlotStatus.Ready;
             string scenePath = newGame ? newGameScenePath : saved.ScenePath;
-            if (saved.Status != expected || !SupportsScene(scenePath) || SceneManager.GetSceneByPath(scenePath).isLoaded)
+            if (saved.Status != expected || !SupportsScene(scenePath) || SceneManager.GetSceneByPath(scenePath).isLoaded
+                || (_retry != null && (saved.ScenePath != _retry.ScenePath || saved.SavePointId != _retry.SavePointId)))
             {
                 _failure = k_OpenFailed;
                 FinishLaunchFailure();
@@ -229,7 +234,56 @@ namespace Game.Runtime
             if (saves.ActiveSlotIndex != _requestedSlot) { return false; }
             if (current.Status == ExpeditionSlotStatus.Empty) { return true; }
             if (current.SavePointId == null) { return ExpeditionLaunch.TryRestoreStart(saves, current, world.path); }
-            return matchingPoint != null && matchingPoint.TryRestoreFromTitle(saves, current);
+            return matchingPoint != null && matchingPoint.TryRestoreFromTitle(saves, current, _retry);
+        }
+
+        internal bool TryAcceptRetry(ExpeditionRetry retry, SaveDataStore store, GameManager defeatedWorld, Func<bool> canRetire)
+        {
+            Scene title = gameObject.scene;
+            Scene origin = defeatedWorld != null ? defeatedWorld.OriginScene : default;
+            LevelStreamingController streaming = GameManager.LevelStreaming;
+            if (_busy || _retry != null || retry == null || store == null || GameManager.Instance != defeatedWorld
+                || !isActiveAndEnabled || !origin.isLoaded || origin == title || !SupportsScene(retry.ScenePath)
+                || streaming?.Orchestrator?.State is StreamingState.Loading or StreamingState.Unloading)
+            {
+                return false;
+            }
+
+            var oldAreas = new List<Scene>();
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+            {
+                Scene scene = SceneManager.GetSceneAt(i);
+                if (streaming != null && streaming.IsLoadedAreaOf(origin, scene)) { oldAreas.Add(scene); }
+            }
+            Scene previous = SceneManager.GetActiveScene();
+            if (!SceneManager.SetActiveScene(title)) { return false; }
+            if (!canRetire())
+            {
+                if (previous.isLoaded) { SceneManager.SetActiveScene(previous); }
+                return false;
+            }
+            if (streaming != null) { streaming.enabled = false; }
+            defeatedWorld.enabled = false;
+            _retry = retry;
+            _store = store;
+            _busy = true;
+            StartCoroutine(RetireDefeatedExpedition(defeatedWorld, origin, oldAreas));
+            return true;
+        }
+
+        private IEnumerator RetireDefeatedExpedition(GameManager world, Scene origin, List<Scene> areas)
+        {
+            foreach (Scene area in areas)
+            {
+                if (area.isLoaded) { yield return SceneManager.UnloadSceneAsync(area); }
+            }
+            if (origin.isLoaded) { yield return SceneManager.UnloadSceneAsync(origin); }
+            if (world != null) { Destroy(world.gameObject); }
+            while (world != null) { yield return null; }
+
+            _busy = false;
+            BuildPanel();
+            if (isActiveAndEnabled) { Launch(_retry.Slot, newGame: false); }
         }
 
         private void RetireFailedWorld(GameManager manager)

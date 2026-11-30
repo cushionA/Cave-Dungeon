@@ -115,12 +115,13 @@ namespace Game.Runtime
             SaveManager saves = GameManager.Saves;
             if (saves == null || saves.LastLoadedSlot != null || saves.HasSaveData(saves.ActiveSlotIndex)
                 || gameObject.scene != SceneManager.GetActiveScene()) { return false; }
-            return RestoreKnight(saves, null);
+            return RestoreKnight(saves, null, null);
         }
 
-        internal bool TryRestoreFromTitle(SaveManager saves, ExpeditionSlot launch) => RestoreKnight(saves, launch);
+        internal bool TryRestoreFromTitle(SaveManager saves, ExpeditionSlot launch, ExpeditionRetry retry = null)
+            => RestoreKnight(saves, launch, retry);
 
-        private bool RestoreKnight(SaveManager saves, ExpeditionSlot? launch)
+        private bool RestoreKnight(SaveManager saves, ExpeditionSlot? launch, ExpeditionRetry retry)
         {
             if (!TryGetKnight(out ActorRef actor)) { return false; }
 
@@ -138,9 +139,13 @@ namespace Game.Runtime
 
             string scenePath = gameObject.scene.path;
             ExpeditionCheckpoint.Resources restored;
-            bool loaded = launch.HasValue
-                ? ExpeditionLaunch.TryRestoreCheckpoint(saves, launch.Value, scenePath, savePointId, out restored, Place)
-                : ExpeditionCheckpoint.TryRestoreCurrentSlot(saves, Store, scenePath, savePointId, out restored, Place);
+            bool loaded;
+            if (retry != null) { loaded = retry.TryRestoreCheckpoint(saves, scenePath, savePointId, out restored, Place); }
+            else if (launch.HasValue)
+            {
+                loaded = ExpeditionLaunch.TryRestoreCheckpoint(saves, launch.Value, scenePath, savePointId, out restored, Place);
+            }
+            else { loaded = ExpeditionCheckpoint.TryRestoreCurrentSlot(saves, Store, scenePath, savePointId, out restored, Place); }
             // Loaded observers apply growth and equipment caps after the checkpoint has been placed.
             if (loaded && ReferenceEquals(GameManager.Saves, saves) && knight == owner && TryGetKnight(out ActorRef current))
             {
@@ -165,6 +170,10 @@ namespace Game.Runtime
             actor = knight.Actor;
             return (GameManager.Data.GetFlags(actor.Hash).Feature & CharacterFeature.Player) != 0;
         }
+
+        internal bool IsCurrentDefeatedKnight(ActorRef actor) => actor.IsValid && knight != null && knight.Actor == actor
+            && !knight.IsAlive && GameManager.Data.GetFlags(actor.Hash).ActState == ActState.Dead
+            && (GameManager.Data.GetFlags(actor.Hash).Feature & CharacterFeature.Player) != 0;
 
         internal static void PlaceKnight(CharacterActor3D knight, Vector3 position, Quaternion rotation)
         {
