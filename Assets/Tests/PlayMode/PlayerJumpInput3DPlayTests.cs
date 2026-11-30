@@ -2,6 +2,7 @@ using System.Collections;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using R3;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -127,6 +128,70 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(motor.IsGrounded);
             Assert.That(apex - ground, Is.EqualTo(k_JumpHeight).Within(0.13f));
             Assert.That(GameManager.Data.GetFlags(owner).ActState, Is.Not.EqualTo(ActState.Jumping));
+        }
+
+        [UnityTest]
+        public IEnumerator Jump_InterruptedDuringAcceptance_ConsumesTheBufferedPressOnce()
+        {
+            ActorRef owner = _knight.Actor;
+            int accepted = 0;
+            using System.IDisposable subscription = GameManager.Events.OnActionExecution.Subscribe(change =>
+            {
+                if (change.kind != ActionSignalKind.Started || change.execution.ownerRef != owner
+                    || change.execution.definition.actState != ActState.Jumping) { return; }
+
+                accepted++;
+                if (accepted == 1) { GameManager.Actions.Execution.Cancel(change.execution.instanceId, force: true); }
+            });
+
+            float stamina = Stamina();
+            TapJump();
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(1, accepted);
+            Assert.IsTrue(_knight.Motor.IsGrounded);
+            Assert.AreEqual(stamina - k_JumpCost, Stamina());
+
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(1, accepted, "The interrupted action already accepted this press.");
+            Assert.IsTrue(_knight.Motor.IsGrounded);
+            Assert.AreEqual(stamina - k_JumpCost, Stamina());
+
+            TapJump();
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(2, accepted);
+            Assert.IsFalse(_knight.Motor.IsGrounded);
+            Assert.AreEqual(stamina - 2f * k_JumpCost, Stamina());
+        }
+
+        [UnityTest]
+        public IEnumerator Jump_WhenInputDriverIsDisabledDuringAcceptance_LeavesNoAirborneAction()
+        {
+            ActorRef owner = _knight.Actor;
+            PlayerCharacterInput3D input = _knight.GetComponent<PlayerCharacterInput3D>();
+            bool interrupted = false;
+            using System.IDisposable subscription = GameManager.Events.OnActionExecution.Subscribe(change =>
+            {
+                if (interrupted || change.kind != ActionSignalKind.Started || change.execution.ownerRef != owner
+                    || change.execution.definition.actState != ActState.Jumping) { return; }
+
+                interrupted = true;
+                input.enabled = false;
+            });
+
+            float stamina = Stamina();
+            TapJump();
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(interrupted);
+            Assert.IsFalse(input.isActiveAndEnabled);
+            Assert.IsTrue(_knight.Motor.IsGrounded);
+            Assert.AreEqual(ActState.Neutral, GameManager.Data.GetFlags(owner.Hash).ActState);
+            Assert.AreEqual(stamina - k_JumpCost, Stamina());
+            Assert.IsFalse(GameManager.Actions.Execution.GetPrimary(owner.Hash, out _));
+
+            input.enabled = true;
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(_knight.Motor.IsGrounded, "Enabling the input driver must not replay the earlier press.");
+            Assert.AreEqual(stamina - k_JumpCost, Stamina());
         }
 
         [UnityTest]

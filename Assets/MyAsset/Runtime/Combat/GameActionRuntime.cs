@@ -232,8 +232,7 @@ namespace Game.Runtime
 
             float cost = _data.GetMoveParams(owner.Hash).jumpStaminaCost;
             return cost >= 0f && Finite(cost) && Finite(_data.GetVitals(owner.Hash).currentStamina)
-                && StartBuiltin(owner.Hash, Builtin.Jump, Vector2.up, out instance)
-                && Execution.TryGetInstance(instance, out _);
+                && StartBuiltin(owner.Hash, Builtin.Jump, Vector2.up, out instance);
         }
 
         internal void EndJump3D(ActorRef owner, long instance)

@@ -331,24 +331,24 @@ namespace Game.Runtime
             }
 
             bool jumpRequested = _jumpPending && !movementBlocked;
-            bool jumped = false;
+            bool jumpAccepted = false;
             if (TryGetDodgeMovement(actionsRuntime, out Vector3 dodgeVelocity))
             {
                 _motor.SimulateVelocityStep(dodgeVelocity, deltaTime);
             }
             else if (_actor != null)
             {
-                jumped = _motor.SimulatePlayerStep(moveDirection, jumpRequested, deltaTime, _actor, actionsRuntime);
+                jumpAccepted = _motor.SimulatePlayerStep(moveDirection, jumpRequested, deltaTime, _actor, actionsRuntime);
             }
             else
             {
-                jumped = jumpRequested && _motor.IsGrounded;
-                _motor.Simulate(moveDirection, jumped, deltaTime);
+                jumpAccepted = jumpRequested && _motor.IsGrounded;
+                _motor.Simulate(moveDirection, jumpAccepted, deltaTime);
             }
             if (_jumpPending)
             {
                 _jumpBufferRemaining -= deltaTime;
-                if (jumped || _jumpBufferRemaining <= 0f) { ClearJump(); }
+                if (jumpAccepted || _jumpBufferRemaining <= 0f) { ClearJump(); }
             }
             ConsumeCooperation();
             ConsumeItemInput();

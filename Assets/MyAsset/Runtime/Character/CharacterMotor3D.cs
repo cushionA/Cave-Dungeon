@@ -52,6 +52,7 @@ namespace Game.Runtime
         private double _lastSimulatedFixedTime = double.NegativeInfinity;
         private double _lastSupportedFixedTime = double.NegativeInfinity;
         private (GameActionRuntime Runtime, ActorRef Owner, long Instance) _playerJump;
+        private int _playerJumpFinishRevision;
         private DetachedJump _detachedJump;
 
         /// <summary>直近の移動で接地したコライダーと、ワールド座標の接触点・法線。</summary>
@@ -164,6 +165,7 @@ namespace Game.Runtime
 
         internal void FinishPlayerJump()
         {
+            _playerJumpFinishRevision++;
             (GameActionRuntime runtime, ActorRef owner, long instance) = _playerJump;
             _playerJump = default;
             if (instance != 0) { runtime.EndJump3D(owner, instance); }
@@ -224,22 +226,30 @@ namespace Game.Runtime
                 transform.rotation = Quaternion.LookRotation(move, Vector3.up);
             }
 
+            bool jumpAccepted = false;
             float launchSpeed = 0f;
             if (jumpPressed && player != null)
             {
                 jumpPressed = false;
                 ActorRef owner = player.Actor;
                 float speed = PlayerJumpLaunchSpeed(owner, player.Definition, deltaTime);
+                int finishRevision = _playerJumpFinishRevision;
                 if (speed > 0f && actions != null && actions.TryBeginJump3D(owner, out long instance))
                 {
-                    if (this == null || !isActiveAndEnabled || !_controller.enabled || player == null
+                    // 開始通知で中断されても、この押下の消費は確定している。
+                    jumpAccepted = true;
+                    if (finishRevision != _playerJumpFinishRevision || this == null || !isActiveAndEnabled
+                        || !_controller.enabled || player == null
                         || !player.isActiveAndEnabled || !player.IsAlive || player.Actor != owner)
                     {
                         actions.EndJump3D(owner, instance);
-                        return false;
+                        return true;
                     }
-                    _playerJump = (actions, owner, instance);
-                    launchSpeed = speed;
+                    if (actions.Execution.TryGetInstance(instance, out _))
+                    {
+                        _playerJump = (actions, owner, instance);
+                        launchSpeed = speed;
+                    }
                 }
             }
 
@@ -260,8 +270,8 @@ namespace Game.Runtime
             if (launchSpeed > 0f || (jumpPressed && supported)) { _lastSupportedFixedTime = double.NegativeInfinity; }
             else if (supported || IsGrounded) { _lastSupportedFixedTime = Time.fixedTimeAsDouble; }
             if (knockback && IsGrounded) { _knockback.landed = true; }
-            if (IsGrounded) { FinishPlayerJump(); }
-            return launchSpeed > 0f;
+            if (IsGrounded && _playerJump.Instance != 0) { FinishPlayerJump(); }
+            return jumpAccepted;
         }
 
         private float PlayerJumpLaunchSpeed(ActorRef owner, CharacterInfo definition, float deltaTime)
