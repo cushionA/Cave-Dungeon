@@ -11,6 +11,7 @@ namespace Game.Core
     {
         public long actionInstanceId;
         [NonSerialized] public ActionTargetSelection? selectedTargets;
+        [NonSerialized] public AttackPresentationCue hitPresentation3D;
         [FoldoutGroup("対象条件")]
         public AttackTargetPolicy targetPolicy;
         [FoldoutGroup("基本")]

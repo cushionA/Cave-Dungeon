@@ -99,6 +99,7 @@ namespace Game.Runtime
                 attack.motionValue = consumable != null ? 1f : attack.motionValue * current.chargeMultiplier;
                 attack.equipmentStatusEffects = consumable != null ? null
                     : GameManager.Equipment.GetOnHitEffects(owner.ObjectHash, entry.equipmentSource);
+                if (consumable != null) { attack.hitPresentation3D = default; }
                 StartingExplosiveShot? explosiveShot = TakeStartingExplosiveShot(current);
                 CombatExecution capture = new CombatExecution
                 {
@@ -172,14 +173,25 @@ namespace Game.Runtime
                 return;
             }
 
+            AttackPresentationCue activation = default;
+            Scene activationScene = default;
+            Vector3 activationPosition = default;
+            Quaternion activationRotation = default;
+            if (consumable == null && _catalog.TryGet(current.definitionId, out ActionCatalog.Entry activeEntry)
+                && activeEntry.attackSettings.ActivationPresentation.IsConfigured
+                && Execution.CanApplyExecutionEffects(current.instanceId))
+            {
+                activation = activeEntry.attackSettings.ActivationPresentation;
+                activationScene = owner.gameObject.scene;
+                activationPosition = owner.Body.bounds.center;
+                activationRotation = owner.transform.rotation;
+            }
+
             if (combat.magic.groundImpactRange > 0f)
             {
                 ReleaseGroundProjectile3D(owner, current.targetRef, combat, context);
-                if (consumable != null) { ShowConsumableEffect(consumable, owner, combat); }
-                return;
             }
-
-            if (combat.attack3D.shape == AttackShape3D.Projectile)
+            else if (combat.attack3D.shape == AttackShape3D.Projectile)
             {
                 ClearGroundWarning(combat);
                 if (combat.explosiveAim3D is EncounterExplosiveAim3D.Selection explosiveAim)
@@ -190,21 +202,26 @@ namespace Game.Runtime
                 {
                     ReleaseProjectiles3D(owner, current.targetRef, combat, context);
                 }
-                if (consumable != null) { ShowConsumableEffect(consumable, owner, combat); }
-                return;
-            }
-
-            BeginSpatialRepeat(owner, current, combat, context);
-            if (combat.repeat3D == null) { ClearGroundWarning(combat); }
-            if (combat.attack3D.shape == AttackShape3D.GroundArea)
-            {
-                ResolveGroundAttack3D(owner, combat, context, current.phaseElapsed);
             }
             else
             {
-                ResolveMelee3D(owner, combat, context, current.phaseElapsed);
+                BeginSpatialRepeat(owner, current, combat, context);
+                if (combat.repeat3D == null) { ClearGroundWarning(combat); }
+                if (combat.attack3D.shape == AttackShape3D.GroundArea)
+                {
+                    ResolveGroundAttack3D(owner, combat, context, current.phaseElapsed);
+                }
+                else
+                {
+                    ResolveMelee3D(owner, combat, context, current.phaseElapsed);
+                }
             }
+
             if (consumable != null) { ShowConsumableEffect(consumable, owner, combat); }
+            else if (activation.IsConfigured)
+            {
+                AttackPresentation3D.Play(activationScene, activationPosition, activationRotation, activation);
+            }
         }
 
         private bool WarnsPlayer3D(CharacterActor3D owner, AttackTargetRelation targets)
@@ -411,7 +428,7 @@ namespace Game.Runtime
             if (!(target.Damageable is DamageReceiver receiver)) { return; }
             DamageData damage = CombatDataHelper.BuildDamageData(context.Owner.Hash, target.Actor.Hash, attack, context.AttackStats);
             context.ApplyTo(ref damage, target.Actor);
-            receiver.ReceiveDamage3D(damage, origin);
+            receiver.ReceiveDamage3D(damage, origin, attack.hitPresentation3D);
         }
     }
 }

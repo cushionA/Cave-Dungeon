@@ -6913,13 +6913,13 @@
     "path": {
       "key": "present-native-3d-attack-audio-and-effects",
       "title": "通常の武器・魔法の効果と音を技の実行・成立結果から再生する",
-      "implementation_status": "planned",
-      "connection_status": "partial",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
       "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs",
-          "symbol": "AttackInfo",
+          "symbol": "AttackInfo.effectSoundInfo",
           "kind": "entry"
         },
         {
@@ -6928,18 +6928,35 @@
           "kind": "read"
         },
         {
+          "file": "Assets/MyAsset/Core/Actions/AttackExecutionSettings.cs",
+          "symbol": "AttackExecutionSettings.ActivationPresentation",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
           "symbol": "GameActionRuntime.HandleSpatialExecution",
           "kind": "event"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs",
-          "symbol": "CharacterAnimationController.Present3D",
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.ApplyDamage",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage3D",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs",
+          "symbol": "AttackPresentation3D.Play",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "武器・魔法の実行フェーズに同期したクリップ、警告・着弾、一部アイテムのVFXは接続済み。通常技の詠唱・命中の音とエフェクト設定には3D実行への入力がない。設定した演出が対応フェーズ・成立した命中に一回発生し、中断や外れで後段の演出を再生しないことを確認する。"
+      "tests": [
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.AttackPresentation.cs"
+      ],
+      "notes": "登録時に発動・命中のPrefabと音源を捕捉する。通常の3D技はActiveで発動演出を1回、成立した接触ごとに被弾位置で命中演出を1回再生する。予備動作での中断・無効な接触では後段の演出を出さず、飛翔体は射手が消えた後にも捕捉済みの演出を使う。"
     }
   },
   {
