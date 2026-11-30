@@ -58,19 +58,94 @@
         "Assets/Tests/EditMode/WorldItemCollectionTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "遠征モックに未所持の武器の床置きと、コア・魔法・回復薬入りの宝箱を配置した。品目と装備候補を同じIDで結び、騎士と同じシーンまたは遠征の活動中の加算区画で取得できる。所持品に入った個数だけを移し、一度きりの配置は配置ID・カテゴリ・品目ID別の取得済み数量をスロットに保存する。全量を受け取った時点で完了を通知する。再生成対象は区画中の残数を保持し、非表示中でもロード時に初期化する。同じ条件で敵ドロップの一時配置を破棄する。モックの実配置からの装備切替、先読み・管理外区画の拒否、部分取得後の完了通知、旧スロットと残数の復元を回帰テストの対象とする。 Unity 6000.6.8f1で対象ブランチの WorldItemCollection EditMode 2件、ExpeditionMock3D PlayMode 12件が成功。",
+      "notes": "遠征モックに未所持の武器の床置きと、コア・魔法・回復薬入りの宝箱を配置した。品目と装備候補を同じIDで結び、騎士と同じシーンまたは遠征の活動中の加算区画で取得できる。所持品に入った個数だけを移し、一度きりの配置は配置ID・カテゴリ・品目ID別の取得済み数量をスロットに保存する。全量を受け取った時点で完了を通知する。再生成対象は区画中の残数を保持し、非表示中でもロード時に初期化する。同じ条件で敵ドロップの一時配置を破棄する。モックの実配置からの装備切替、先読み・管理外区画の拒否、部分取得後の完了通知、旧スロットと残数の復元を回帰テストの対象とする。 Unity 6000.6.8f1で対象ブランチの WorldItemCollection EditMode 2件、ExpeditionMock3D PlayMode 12件が成功。 敵の撃破アイテムを含む統合版でEditMode 2件と遠征モックPlayMode 12件を再検証した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "a9a23c4085b8b1d41406f12dc56fa3609f4c6073c90ce41e02c8c018a0478c8b",
         "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "b0234439719252303989498c77b96df7fb9d353a1167016ee76433294b90d677",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
         "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "4f65ed278b248614cb5d012758a4ba45243c0aec1351b7554347afeb94f7801f",
-        "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "e88b544b0984a807c1a936ba4724c35ddcad8b231c77eced64340d268894fd0d",
+        "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "6ab2d637c24ca7fd9a1ec8813f9ce809e4ba0e5d50d520b48fd088edecbd5732",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "30cd43866cf8b872f0d36e4e13da2531c16edf557a324b3a21e0998fda8ececf",
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "d50aed4fe92c2f503b3709a425c7dc9739c1848f7be215d078797f2dc5fec325",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "b8218dd46e3c8069d4d354cdd955f3731f2735a25b5ae71ddcfad943c5c03170",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "721cc2608a57570bdc1718d82d05185ca15ba07297b9818366ddf6eff4f04f9a",
         "Assets/Tests/EditMode/WorldItemCollectionTests.cs": "73a43ef5ce666d1431e6c5e071f83836a96311ed3be2f96ac50874593d954955",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "8eca5a70d3587e4e21dbe8f49a37f95a10ef5eac1b5233b884540252b6a36c67"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionRewards_EnemyDrops3D",
+    "path": {
+      "key": "collect-configured-native-3d-enemy-item-drops",
+      "title": "設定した敵の撃破アイテムを足元から拾い取得分を保存する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs",
+          "symbol": "PlayerProgression3D.OnDeathResolved",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/DefeatExperience3D.cs",
+          "symbol": "DefeatExperience3D.TryClaim / SpawnItemDrops",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Enemy/DropTable.cs",
+          "symbol": "DropTableEvaluator.RollItem / RollCurrencyInclusive",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs",
+          "symbol": "WorldItemPickup3D.Spawn / TryCollect",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D.TryInteract",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs",
+          "symbol": "WorldItemCollection.CollectTransient",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.Add",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Economy/CurrencyManager.cs",
+          "symbol": "CurrencyManager.Add",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.Save / Load",
+          "kind": "update"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs"
+      ],
+      "notes": "品目を設定した3Dの敵を味方が倒すと、抽選で当たった品を足元の一時配置にまとめる。所持枠に入る分を取得し、取得分と獲得経験値・通貨を同じスロットに保存する。スロットをロードすると未取得の一時配置を破棄する。 Unity 6000.6.8f1 で抽選のEditMode 25件と3D撃破のPlayMode 4件が通過。実装前には撃破アイテムのPlayMode 2件が失敗。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Enemy/DropTable.cs": "baec13d7b34d31fe7802595a45cb44fb991a0c1df61aab91a0f7039afd5e64bc",
+        "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "301c1cf074c21ac6461869260c5e277a5e8918d5849001390c2f95598e6fb8cc",
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "a9a23c4085b8b1d41406f12dc56fa3609f4c6073c90ce41e02c8c018a0478c8b",
+        "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "b0234439719252303989498c77b96df7fb9d353a1167016ee76433294b90d677",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
+        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "4f65ed278b248614cb5d012758a4ba45243c0aec1351b7554347afeb94f7801f",
+        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "ce2b632a04ae33acfb182e226e95ee87f80adcb1f4b06d8b5e3b52883dfdfa81",
+        "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "6ab2d637c24ca7fd9a1ec8813f9ce809e4ba0e5d50d520b48fd088edecbd5732",
+        "Assets/MyAsset/Runtime/World/DefeatExperience3D.cs": "43f136b284071733e4886e7a81076bf57d9a96f4c2d3ee66b98ce09744ae0c4c",
+        "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs": "6f2f0549bfec7dc8ec1c0fcb06b9430e2f574012d47187d49e054e4f04d72143",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "df345df7c525df624d84300af4e0c7823f4e6d3f18a0dda35c837ebcb4bbb5ca"
       }
     }
   },
@@ -177,16 +252,16 @@
         "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs"
       ],
-      "notes": "3Dの撃破通知から、敵の設定範囲の上下限を含む整数通貨を同一個体の登録世代ごとに一度だけ共有残高へ加える。固定額および逆順の範囲は非負の下限を使う。経験値と残高を同じスロットに保存し、通貨項目がない旧スロットは初期残高へ戻す。 Unity 6000.6.8f1で対象ブランチの通貨・敵報酬EditMode 24件と3D撃破PlayMode 2件が成功。設定上下限と最大整数を含む抽選を検証。",
+      "notes": "3Dの撃破通知から、敵の設定範囲の上下限を含む整数通貨を同一個体の登録世代ごとに一度だけ共有残高へ加える。固定額および逆順の範囲は非負の下限を使う。経験値と残高を同じスロットに保存し、通貨項目がない旧スロットは初期残高へ戻す。 Unity 6000.6.8f1で対象ブランチの通貨・敵報酬EditMode 24件と3D撃破PlayMode 2件が成功。設定上下限と最大整数を含む抽選を検証。 敵の撃破アイテムを含む統合版でEditMode 32件とPlayMode 4件を再検証した。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Enemy/DropTable.cs": "799e4123d50bcde9e49bc41ed48b4536ecf77ec722beb85aa62ec4e1acf516c3",
+        "Assets/MyAsset/Core/AI/Enemy/DropTable.cs": "baec13d7b34d31fe7802595a45cb44fb991a0c1df61aab91a0f7039afd5e64bc",
         "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "301c1cf074c21ac6461869260c5e277a5e8918d5849001390c2f95598e6fb8cc",
-        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "756d10d438d28326b6b6d5b85968cb97cb76379e2b27d7e77e5cc384c8da4e9c",
-        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "b2daf850d67316ac974e8499bdc2d108f64988abb928a5e934822b37f4fac6b2",
-        "Assets/MyAsset/Runtime/World/DefeatExperience3D.cs": "98c3da6f491bfb3b6a9e6a25e3a498c8e3da2c0900c228f8419ee23b2e9f539b",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "43366aff2abe91cef588b006a51183c3de0ad030c971843f37b540b320634940",
+        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "ce2b632a04ae33acfb182e226e95ee87f80adcb1f4b06d8b5e3b52883dfdfa81",
+        "Assets/MyAsset/Runtime/World/DefeatExperience3D.cs": "43f136b284071733e4886e7a81076bf57d9a96f4c2d3ee66b98ce09744ae0c4c",
         "Assets/Tests/EditMode/CurrencySystemCoreTests.cs": "a1644ea5c0f85e7ba8ae3fa64d156f54316895dd0ae53d227b9e70a36f0e5792",
-        "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs": "64352f056b91940ee7b22da3a0edb7b5d1f19cf4acc98de2d94d741690ffda4c",
-        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "c740510818c22dd894e341a7b127c7ab1be974908dd7ecb4a8f94b671ab3ca20"
+        "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs": "6f2f0549bfec7dc8ec1c0fcb06b9430e2f574012d47187d49e054e4f04d72143",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "df345df7c525df624d84300af4e0c7823f4e6d3f18a0dda35c837ebcb4bbb5ca"
       }
     }
   },
