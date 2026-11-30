@@ -9175,7 +9175,7 @@
       "key": "show-lock-and-area-warnings",
       "title": "騎士を明示ロックした弾の飛来方向と、範囲攻撃の床予告を表示",
       "implementation_status": "implemented",
-      "connection_status": "partial",
+      "connection_status": "connected",
       "verification": "runtime_tested",
       "steps": [
         {
@@ -9229,13 +9229,18 @@
           "kind": "output"
         },
         {
+          "file": "Assets/Scenes/CharacterMotor3DTestScene.unity",
+          "symbol": "CharacterMotor3DTestScene / Ground bolt caster / ProjectileLockWarningHud3D",
+          "kind": "entry"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs",
           "symbol": "GroundAttack3D.ShowWarning",
           "kind": "output"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
-          "symbol": "GameActionRuntime.ResolveGroundAttack3D",
+          "symbol": "GameActionRuntime.HandleSpatialExecution / ResolveGroundAttack3D",
           "kind": "call"
         },
         {
@@ -9247,6 +9252,16 @@
           "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.GroundImpact.cs",
           "symbol": "ProjectileManager3D.AdvanceGroundImpact",
           "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.CollectLockWarnings",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ProjectileLockWarningHud3D.cs",
+          "symbol": "ProjectileLockWarningHud3D.LateUpdate",
+          "kind": "output"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",

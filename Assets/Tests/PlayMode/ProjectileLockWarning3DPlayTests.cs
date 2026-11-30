@@ -164,6 +164,58 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator WarningHud3D_GroundProjectileAimedAtSister_ShowsBridgeWarningWithoutKnightArc()
+        {
+            BoxCollider lower = CreateFloor("Lower floor", 0f, 8f);
+            BoxCollider bridge = CreateFloor("Upper bridge", 2f, 2f);
+            _caster.transform.position += Vector3.up * 2.1f;
+            CharacterActor3D sister = CreateActor("Sister above the knight", Vector3.up * 2.1f, CharacterBelong.Ally);
+            Physics.SyncTransforms();
+            PhysicsScene physics = _room.GetPhysicsScene();
+            for (int i = 0; i < 30; i++)
+            {
+                _knight.Motor.Simulate(Vector3.zero, false, 0.02f);
+                _caster.Motor.Simulate(Vector3.zero, false, 0.02f);
+                sister.Motor.Simulate(Vector3.zero, false, 0.02f);
+                physics.Simulate(0.02f);
+            }
+            Assert.That(_knight.Motor.Ground.Surface, Is.SameAs(lower));
+            Assert.That(_caster.Motor.Ground.Surface, Is.SameAs(bridge));
+            Assert.That(sister.Motor.Ground.Surface, Is.SameAs(bridge));
+            int knightHp = GameManager.Data.GetVitals(_knight.Actor.Hash).currentHp;
+            int sisterHp = GameManager.Data.GetVitals(sister.Actor.Hash).currentHp;
+
+            AttackInfo bomb = Projectile();
+            bomb.projectileInfo.groundImpactRange = 8f;
+            bomb.projectileInfo.aoeRadius = 1.8f;
+            bomb.attack3D.obstructionLayers = LayerMask.GetMask("Ground");
+            Assert.That(GameManager.Actions.Execute3D(_caster, bomb, sister.Actor, out _), Is.True);
+            yield return null;
+
+            GroundAttackWarning3D floorWarning = FindFloorWarning();
+            Assert.That(floorWarning, Is.Not.Null);
+            Assert.That(floorWarning.transform.position.y, Is.EqualTo(2f).Within(0.04f));
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+            Assert.That(Overlay.Directions, Is.Empty);
+
+            Step(0.07f);
+            yield return null;
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(1));
+            Assert.That(FindFloorWarning(), Is.SameAs(floorWarning));
+            GameManager.Projectiles3D.CollectLockWarnings(sister.Actor, _warnings);
+            Assert.That(_warnings, Has.Count.EqualTo(1), "The projectile carries the Sister's mark while passing near the knight.");
+            Assert.That(Overlay.Directions, Is.Empty);
+
+            Step(0.8f);
+            yield return null;
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+            Assert.That(FindFloorWarning(), Is.Null);
+            Assert.That(Overlay.Directions, Is.Empty);
+            Assert.That(GameManager.Data.GetVitals(_knight.Actor.Hash).currentHp, Is.EqualTo(knightHp));
+            Assert.That(GameManager.Data.GetVitals(sister.Actor.Hash).currentHp, Is.LessThan(sisterHp));
+        }
+
+        [UnityTest]
         public IEnumerator WarningHud3D_AnExplicitStraightShotPassesTheKnight_HidesItsArcBeforeItExpires()
         {
             Assert.That(GameManager.Actions.Execute3D(_caster, Projectile(multilock: true),
@@ -288,6 +340,26 @@ namespace Game.Tests.PlayMode
             GameObject obj = new GameObject(name);
             SceneManager.MoveGameObjectToScene(obj, _room);
             return obj;
+        }
+
+        private BoxCollider CreateFloor(string name, float height, float width)
+        {
+            GameObject floor = CreateObject(name);
+            floor.transform.position = new Vector3(0f, height - 0.25f, 3f);
+            floor.layer = LayerMask.NameToLayer("Ground");
+            BoxCollider collider = floor.AddComponent<BoxCollider>();
+            collider.size = new Vector3(width, 0.5f, 18f);
+            return collider;
+        }
+
+        private GroundAttackWarning3D FindFloorWarning()
+        {
+            foreach (GameObject root in _room.GetRootGameObjects())
+            {
+                GroundAttackWarning3D warning = root.GetComponent<GroundAttackWarning3D>();
+                if (warning != null && warning.isActiveAndEnabled) { return warning; }
+            }
+            return null;
         }
 
         private AttackInfo Projectile(bool multilock = false, float lifetime = 3f)
