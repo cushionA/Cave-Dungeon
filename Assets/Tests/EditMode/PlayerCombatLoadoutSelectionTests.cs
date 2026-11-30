@@ -88,6 +88,64 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Save_TwoWeaponSlots_UsesTheOwnedWeaponInTheActiveSlot()
+        {
+            const int secondWeapon = 7102;
+            using var world = new GameManagerCore();
+            world.Inventory.Add(k_Weapon, ItemCategory.Weapon, 1, 1);
+            world.Inventory.Add(secondWeapon, ItemCategory.Weapon, 1, 1);
+            PlayerCombatLoadoutSelection loadout = world.CombatLoadout;
+            SaveSlotData slot = world.Saves.Save(0);
+            slot.entries[loadout.SaveId] = new JObject
+            {
+                ["initialized"] = true,
+                ["weaponId"] = k_Weapon,
+                ["weaponIds"] = new JArray(k_Weapon, secondWeapon),
+                ["activeWeaponSlot"] = 1,
+            };
+            Assert.IsTrue(world.Saves.Load(0));
+            Assert.AreEqual(secondWeapon, loadout.WeaponId);
+        }
+
+        [Test]
+        public void Save_WeaponSelectionAndShield_RestoresOwnedSlotsAndUsesLegacyWeaponInFirstSlot()
+        {
+            const int secondWeapon = 7102, shield = 7202;
+            using var world = new GameManagerCore();
+            world.Inventory.Add(k_Weapon, ItemCategory.Weapon, 1, 1);
+            world.Inventory.Add(secondWeapon, ItemCategory.Weapon, 1, 1);
+            world.Inventory.Add(shield, ItemCategory.Shield, 1, 1);
+            PlayerCombatLoadoutSelection loadout = world.CombatLoadout;
+            SaveSlotData legacy = world.Saves.Save(0);
+            legacy.entries[loadout.SaveId] = new JObject { ["initialized"] = true, ["weaponId"] = k_Weapon };
+            Assert.IsTrue(world.Saves.Load(0));
+            Assert.AreEqual(k_Weapon, loadout.GetWeaponId(0));
+            Assert.AreEqual(PlayerCombatLoadoutSelection.k_EmptyItem, loadout.GetWeaponId(1));
+            Assert.AreEqual(PlayerCombatLoadoutSelection.k_EmptyItem, loadout.ShieldId);
+            Assert.IsFalse(loadout.TryEquipShield(k_Weapon));
+            Assert.IsFalse(loadout.TrySelectWeaponSlot(1));
+            Assert.IsTrue(loadout.TryAssignWeapon(1, secondWeapon));
+            Assert.AreEqual(k_Weapon, loadout.WeaponId);
+            Assert.IsTrue(loadout.TrySelectWeaponSlot(1));
+            Assert.IsTrue(loadout.TryEquipShield(shield));
+            Assert.IsNotNull(world.Saves.Save(1));
+
+            Assert.IsTrue(world.Saves.Load(0));
+            Assert.IsTrue(world.Saves.Load(1));
+            Assert.AreEqual(1, loadout.ActiveWeaponSlot);
+            Assert.AreEqual(k_Weapon, loadout.GetWeaponId(0));
+            Assert.AreEqual(secondWeapon, loadout.WeaponId);
+            Assert.AreEqual(shield, loadout.ShieldId);
+
+            Assert.IsTrue(loadout.TryAssignWeapon(0, secondWeapon));
+            Assert.AreEqual(secondWeapon, loadout.GetWeaponId(0));
+            Assert.AreEqual(k_Weapon, loadout.WeaponId);
+            Assert.IsTrue(loadout.TryClearWeaponSlot(1));
+            Assert.AreEqual(0, loadout.ActiveWeaponSlot);
+            Assert.AreEqual(secondWeapon, loadout.WeaponId);
+        }
+
+        [Test]
         public void Save_ExplicitEmptyAndLegacyMissing_DistinguishStarterEligibility()
         {
             using var world = new GameManagerCore();

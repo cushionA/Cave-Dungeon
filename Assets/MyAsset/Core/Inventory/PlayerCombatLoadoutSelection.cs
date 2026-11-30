@@ -8,6 +8,7 @@ namespace Game.Core
     public sealed class PlayerCombatLoadoutSelection : ISaveableWithMissingEntry
     {
         public const int k_SpellSlotCount = 3;
+        public const int k_WeaponSlotCount = 2;
         public const int k_EmptyItem = -1;
 
         [Serializable]
@@ -20,14 +21,20 @@ namespace Game.Core
             public int[] spellIds;
             public bool cooperationInitialized;
             public int? cooperationId;
+            public int[] weaponIds;
+            public int activeWeaponSlot;
+            public int shieldId = k_EmptyItem;
         }
 
         private readonly InventoryManager _inventory;
         private readonly BeltShortcut _spellSlots = new BeltShortcut(k_SpellSlotCount);
+        private readonly BeltShortcut _weaponSlots = new BeltShortcut(k_WeaponSlotCount);
         public string SaveId => "PlayerCombatLoadout";
         public bool IsInitialized { get; private set; }
         public bool IsCooperationInitialized { get; private set; }
-        public int WeaponId { get; private set; } = k_EmptyItem;
+        public int ActiveWeaponSlot => _weaponSlots.ActiveIndex;
+        public int WeaponId => _weaponSlots.ActiveItemId;
+        public int ShieldId { get; private set; } = k_EmptyItem;
         public int CoreId { get; private set; } = k_EmptyItem;
         public int ActiveSpellSlot => _spellSlots.ActiveIndex;
         public int CooperationId { get; private set; } = k_EmptyItem;
@@ -49,11 +56,40 @@ namespace Game.Core
             return true;
         }
 
-        public bool TryEquipWeapon(int itemId)
+        public bool TryEquipWeapon(int itemId) => TryAssignWeapon(ActiveWeaponSlot, itemId);
+
+        public int GetWeaponId(int slot) => IsValidWeaponSlot(slot) ? _weaponSlots.GetItemId(slot) : k_EmptyItem;
+
+        public bool TryAssignWeapon(int slot, int itemId)
         {
-            if (!Owns(itemId, ItemCategory.Weapon)) { return false; }
-            WeaponId = itemId;
+            if (!IsValidWeaponSlot(slot) || !Owns(itemId, ItemCategory.Weapon)) { return false; }
+            int other = 1 - slot;
+            if (GetWeaponId(other) == itemId) { _weaponSlots.SetSlot(other, GetWeaponId(slot)); }
+            _weaponSlots.SetSlot(slot, itemId);
             IsInitialized = true;
+            return true;
+        }
+
+        public bool TrySelectWeaponSlot(int slot)
+        {
+            if (!IsValidWeaponSlot(slot) || !Owns(GetWeaponId(slot), ItemCategory.Weapon)) { return false; }
+            _weaponSlots.Select(slot);
+            return true;
+        }
+
+        public bool TryClearWeaponSlot(int slot)
+        {
+            if (!IsValidWeaponSlot(slot)) { return false; }
+            _weaponSlots.ClearSlot(slot);
+            if (slot == ActiveWeaponSlot && Owns(GetWeaponId(1 - slot), ItemCategory.Weapon)) { _weaponSlots.Select(1 - slot); }
+            IsInitialized = true;
+            return true;
+        }
+
+        public bool TryEquipShield(int itemId)
+        {
+            if (itemId != k_EmptyItem && !Owns(itemId, ItemCategory.Shield)) { return false; }
+            ShieldId = itemId;
             return true;
         }
 
@@ -103,6 +139,8 @@ namespace Game.Core
 
         private static bool IsValidSlot(int slot) => (uint)slot < k_SpellSlotCount;
 
+        private static bool IsValidWeaponSlot(int slot) => (uint)slot < k_WeaponSlotCount;
+
         object ISaveable.Serialize()
         {
             int[] spellIds = new int[k_SpellSlotCount];
@@ -116,6 +154,9 @@ namespace Game.Core
                 spellIds = spellIds,
                 cooperationInitialized = IsCooperationInitialized,
                 cooperationId = CooperationId,
+                weaponIds = new[] { GetWeaponId(0), GetWeaponId(1) },
+                activeWeaponSlot = ActiveWeaponSlot,
+                shieldId = ShieldId,
             };
         }
 
@@ -136,7 +177,9 @@ namespace Game.Core
         {
             // Legacy slots and campaigns that have never initialized the loadout can receive the starters.
             IsInitialized = initialized;
-            WeaponId = snapshot != null && Owns(snapshot.weaponId, ItemCategory.Weapon) ? snapshot.weaponId : k_EmptyItem;
+            RestoreWeapons(snapshot);
+            int shieldId = snapshot?.shieldId ?? k_EmptyItem;
+            ShieldId = Owns(shieldId, ItemCategory.Shield) ? shieldId : k_EmptyItem;
             CoreId = snapshot != null && Owns(snapshot.coreId, ItemCategory.Core) ? snapshot.coreId : k_EmptyItem;
             IsCooperationInitialized = snapshot?.cooperationInitialized == true;
             int cooperationId = snapshot?.cooperationId ?? k_EmptyItem;
@@ -148,6 +191,22 @@ namespace Game.Core
             }
             int activeSlot = snapshot?.activeSpellSlot ?? 0;
             _spellSlots.Select(IsValidSlot(activeSlot) ? activeSlot : 0);
+        }
+
+        private void RestoreWeapons(Snapshot snapshot)
+        {
+            int first = snapshot?.weaponId ?? k_EmptyItem;
+            int second = k_EmptyItem;
+            if (snapshot?.weaponIds is int[] stored)
+            {
+                first = stored.Length > 0 ? stored[0] : k_EmptyItem;
+                second = stored.Length > 1 ? stored[1] : k_EmptyItem;
+            }
+            _weaponSlots.SetSlot(0, Owns(first, ItemCategory.Weapon) ? first : k_EmptyItem);
+            _weaponSlots.SetSlot(1, second != first && Owns(second, ItemCategory.Weapon) ? second : k_EmptyItem);
+            int active = snapshot?.activeWeaponSlot ?? 0;
+            if (IsValidWeaponSlot(active) && GetWeaponId(active) != k_EmptyItem) { _weaponSlots.Select(active); }
+            else { _weaponSlots.Select(GetWeaponId(0) == k_EmptyItem && GetWeaponId(1) != k_EmptyItem ? 1 : 0); }
         }
     }
 }

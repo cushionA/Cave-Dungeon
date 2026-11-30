@@ -272,6 +272,33 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator WeaponSlot_DuringAcceptedWindup_LeavesTheCurrentWeaponUntilTheActionEnds()
+        {
+            const int firstId = 1811, secondId = 1812;
+            AttackInfo first = CreateProjectile("First weapon", AttackCategory.Ranged, windup: 0.2f);
+            AttackInfo second = CreateProjectile("Second weapon", AttackCategory.Ranged);
+            PlayerCombatLoadout3D loadout = CreateKnight(weapons: new[]
+            {
+                Weapon(firstId, CreateGear(EquipSlot.Weapon, 1), first),
+                Weapon(secondId, CreateGear(EquipSlot.Weapon, 2), second),
+            });
+            GameManager.Inventory.Add(firstId, ItemCategory.Weapon, 1, 1);
+            GameManager.Inventory.Add(secondId, ItemCategory.Weapon, 1, 1);
+            Assert.IsTrue(loadout.TryAssignWeapon(0, firstId));
+            Assert.IsTrue(loadout.TryAssignWeapon(1, secondId));
+            Assert.IsTrue(GameManager.Actions.Execute3D(_knight, first, out long attack));
+            Assert.IsFalse(loadout.TrySelectWeaponSlot(1));
+            Assert.IsFalse(loadout.TryAssignWeapon(1, firstId));
+            Assert.AreEqual(firstId, loadout.CurrentWeaponId);
+            Assert.IsTrue(GameManager.Actions.Execution.TryGetInstance(attack, out _));
+
+            GameManager.Actions.Execution.Tick(1f);
+            Assert.IsTrue(loadout.TrySelectWeaponSlot(1));
+            Assert.AreSame(second, loadout.ResolveWeaponAttack());
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator LoadoutSkill_SelectingOrClearingAnOwnedSpellSlot_DeterminesTheCastAndCost()
         {
             const int quickId = 1805, heavyId = 1806;

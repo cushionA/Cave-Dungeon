@@ -6740,7 +6740,56 @@
         }
       ],
       "tests": [],
-      "notes": "3Dの武器・コア・魔法選択は接続済み。保存と操作で選べる武器は一種類で、物理盾の装備選択は未接続。武器二枠と現武器、盾選択、盾でのガードと対応する技・表示を同じ現在装備から解決する。旧セーブ再開、装備不能時の拒否、動作中の装備切替境界を確認する。シスターの反射盾連携は別経路。"
+      "notes": "戦闘準備で武器二枠と現在武器を選び、所持する物理盾の防御・表示とともに保存する経路は select-saved-native-3d-weapon-slots-and-shield を参照する。盾固有技と武器・魔法の入力の割り当てを確定し、作者が指定した技・実際の盾を本編へつなぐ。シスターの反射盾連携は別経路。"
+    }
+  },
+  {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
+      "key": "select-saved-native-3d-weapon-slots-and-shield",
+      "title": "戦闘準備で武器二枠と盾を選び通常攻撃・防御・表示へ反映する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.RenderWeapons / RenderShields",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.TryAssignWeapon / TrySelectWeaponSlot / TryEquipShield",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs",
+          "symbol": "PlayerCombatLoadoutSelection.TryAssignWeapon / TryEquipShield / Serialize / Deserialize",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStore.cs",
+          "symbol": "EquipmentStore.Equip / Unequip",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.QueueAttack",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage3D",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs"
+      ],
+      "notes": "戦闘準備から所持品を照合して武器二枠・使用中の枠・盾を編集する。旧セーブの一枠は最初の枠に復元する。実行中の技を維持し、次の通常攻撃で使用中の武器を参照する。物理盾は共有防御値と作者設定の表示へ反映する。",
+      "verification_hashes": {}
     }
   },
   {

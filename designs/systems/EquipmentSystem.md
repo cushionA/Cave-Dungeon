@@ -44,6 +44,12 @@ Section: 1 — MVP
 | EquipmentComboData | 装備組み合わせ効果（ScriptableObject） | No |
 | EquipmentComboRegistry | 全コンビネーション効果の登録・検索 | No |
 
+## 3D遠征の武器枠と盾
+
+戦闘準備の「武器」で二つの枠を編集し、「この枠の武器を使う」で通常攻撃の武器を切り替える。所持する武器から選び、別枠にある品を選ぶと両枠の内容が入れ替わる。使用中の枠を空にすると、もう一方に所持中の武器がある場合はそちらを使用する。攻撃・詠唱・ガードの実行中は、使用中の武器と盾の変更を受け付けない。
+
+「盾」では所持する物理盾を選ぶ。盾の装備定義から防御性能を共有値に反映し、表示用の子オブジェクトを設定した場合は選択に合わせて表示する。盾を外すと騎士本人の防御設定を使う。二つの武器・使用中の枠・盾は同じスロットに保存し、武器が一つの旧スロットでは最初の枠に復元する。[戦闘準備](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs)・[装備の反映](../../Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs)・[装備の保存](../../Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs)
+
 ## インタフェース
 ```csharp
 public class EquipmentManager
