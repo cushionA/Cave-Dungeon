@@ -19,7 +19,9 @@ namespace Game.Tests.PlayMode
         private const string k_NodeId = "defeat";
         private const string k_SubjectId = "mine.sentinel";
         private readonly List<ScriptableObject> _assets = new();
+        private GameObject _serializer;
         private Component _journal;
+        private ScriptableObject _questAsset;
         private Scene _room;
         private Scene _otherRoom;
 
@@ -39,9 +41,13 @@ namespace Game.Tests.PlayMode
             yield return null;
             yield return null;
 
-            object quest = FindQuest();
-            Assert.IsNotNull(quest);
-            SetState(quest, "Active");
+            Type questMachine = FindType("PixelCrushers.QuestMachine.QuestMachine");
+            Type questType = _questAsset.GetType();
+            questMachine.GetMethod("RegisterQuestAsset", new[] { questType }).Invoke(null, new object[] { _questAsset });
+            object accepted = questMachine.GetMethod("GiveQuestToQuester", new[] { questType, _journal.GetType() })
+                .Invoke(null, new object[] { _questAsset, _journal });
+            Assert.IsNotNull(accepted);
+            Assert.AreSame(accepted, FindQuest());
             SetState(ActiveNode(), "Active");
             SaveManager saves = GameManager.Saves;
             Assert.IsTrue(saves.Save(0).entries.ContainsKey("PixelCrushers.Story"));
@@ -81,6 +87,12 @@ namespace Game.Tests.PlayMode
         {
             if (_otherRoom.isLoaded) { yield return SceneManager.UnloadSceneAsync(_otherRoom); }
             if (_room.isLoaded) { yield return SceneManager.UnloadSceneAsync(_room); }
+            if (_questAsset != null)
+            {
+                FindType("PixelCrushers.QuestMachine.QuestMachine")
+                    .GetMethod("UnregisterQuestAsset", new[] { _questAsset.GetType() }).Invoke(null, new object[] { _questAsset });
+            }
+            Object.Destroy(_serializer);
             foreach (ScriptableObject asset in _assets) { Object.Destroy(asset); }
             _assets.Clear();
             TestSceneHelper.Cleanup();
@@ -89,20 +101,25 @@ namespace Game.Tests.PlayMode
 
         private void CreateQuest(CharacterActor3D target)
         {
+            _serializer = new GameObject("Quest save serializer");
+            _serializer.AddComponent(FindType("PixelCrushers.SaveSystem"));
+            _serializer.AddComponent(FindType("PixelCrushers.JsonDataSerializer"));
+
             GameObject story = AddToScene("Quest journal", _room);
             story.SetActive(false);
-            story.AddComponent(FindType("PixelCrushers.SaveSystem"));
-            story.AddComponent(FindType("PixelCrushers.JsonDataSerializer"));
-            story.AddComponent(FindType("PixelCrushers.QuestMachine.QuestMachineConfiguration"));
+            Component configuration = story.AddComponent(FindType("PixelCrushers.QuestMachine.QuestMachineConfiguration"));
+            Property(configuration, "allowOnlyOneInstance").SetValue(configuration, false);
             _journal = story.AddComponent(FindType("PixelCrushers.QuestMachine.QuestJournal"));
             Property(_journal, "includeInSavedGameData").SetValue(_journal, true);
             Property(_journal, "saveQuestsToJson").SetValue(_journal, true);
 
             Type questType = FindType("PixelCrushers.QuestMachine.Quest");
-            ScriptableObject quest = ScriptableObject.CreateInstance(questType);
-            _assets.Add(quest);
-            questType.GetMethod("Initialize").Invoke(quest, null);
-            Property(quest, "id").SetValue(quest, StringField(k_QuestId));
+            _questAsset = ScriptableObject.CreateInstance(questType);
+            _assets.Add(_questAsset);
+            questType.GetMethod("Initialize").Invoke(_questAsset, null);
+            Property(_questAsset, "id").SetValue(_questAsset, StringField(k_QuestId));
+            object startNode = Property(_questAsset, "startNode").GetValue(_questAsset);
+            Property(startNode, "id").SetValue(startNode, StringField(k_QuestId + ".start"));
 
             Type nodeType = FindType("PixelCrushers.QuestMachine.QuestNode");
             Type conditionNode = FindType("PixelCrushers.QuestMachine.QuestNodeType");
@@ -112,8 +129,7 @@ namespace Game.Tests.PlayMode
             IList conditions = (IList)Property(set, "conditionList").GetValue(set);
             conditions.Add(CreateCondition(k_SubjectId));
             conditions.Add(CreateCondition("mine.another-subject"));
-            ((IList)Property(quest, "nodeList").GetValue(quest)).Add(node);
-            ((IList)Property(_journal, "questList").GetValue(_journal)).Add(quest);
+            ((IList)Property(_questAsset, "nodeList").GetValue(_questAsset)).Add(node);
 
             Component saveBridge = story.AddComponent(FindType("Game.Runtime.PixelCrushersSaveSlotBridge"));
             SetField(saveBridge, "questJournal", _journal);
@@ -121,7 +137,7 @@ namespace Game.Tests.PlayMode
             if (subjectType != null)
             {
                 Component subject = story.AddComponent(subjectType);
-                SetField(subject, "quest", quest);
+                SetField(subject, "quest", _questAsset);
                 SetField(subject, "journal", _journal);
                 SetField(subject, "target", target);
                 SetField(subject, "subjectId", k_SubjectId);
