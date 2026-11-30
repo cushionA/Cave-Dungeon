@@ -129,6 +129,67 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Deployment_WhenTwoSameSpeciesSummonsEnterCombat_SelectsSeparateTargets()
+        {
+            Assert.That(_squad.TryConfirm(new[] { new ExpeditionSquad.Selection("scout", 2) }), Is.True);
+            EncounterCombat3D encounter = NewObject("Encounter", Vector3.zero).AddComponent<EncounterCombat3D>();
+            EncounterCombatant3D template = _scoutPrefab.gameObject.AddComponent<EncounterCombatant3D>();
+            MotionDefinition motion = ScriptableObject.CreateInstance<MotionDefinition>();
+            _assets.Add(motion);
+            motion.info = new MotionInfo { preMotionDuration = 0.5f, activeMotionDuration = 0.15f, recoveryDuration = 0.2f };
+            AttackInfo attack = ScriptableObject.CreateInstance<AttackInfo>();
+            _assets.Add(attack);
+            attack.motion = motion;
+            attack.attack3D = new AttackProfile3D
+            {
+                shape = AttackShape3D.Melee,
+                localCenter = new Vector3(0f, 0.9f, 1.8f),
+                halfExtents = new Vector3(0.65f, 0.55f, 1.8f),
+                targetLayers = Physics.DefaultRaycastLayers,
+            };
+            SetSerializedField(template, "attack", attack);
+            SetSerializedField(template, "attackRange", 3.5f);
+
+            // どちらの敵も攻撃範囲内に置き、各出現地点で最も近い敵を変える。
+            Vector3 offset = Vector3.forward * 1.3f;
+            CharacterActor3D firstEnemy = CreateCharacter("Enemy by first slot", _positions[0].position + offset,
+                CharacterFeature.Minion, CharacterBelong.Enemy);
+            CharacterActor3D secondEnemy = CreateCharacter("Enemy by second slot", _positions[1].position + offset,
+                CharacterFeature.Minion, CharacterBelong.Enemy);
+            firstEnemy.gameObject.SetActive(true);
+            secondEnemy.gameObject.SetActive(true);
+            Assert.That(encounter.Register(secondEnemy.gameObject.AddComponent<EncounterCombatant3D>()), Is.True);
+            Assert.That(encounter.Register(firstEnemy.gameObject.AddComponent<EncounterCombatant3D>()), Is.True);
+
+            Configure(encounter);
+            _deployment.DeployConfirmed();
+            _deployment.CopyActiveSummons(_summons);
+            Assert.That(_summons, Has.Count.EqualTo(2));
+            Assert.That(_summons[0].SpeciesId, Is.EqualTo("scout"));
+            Assert.That(_summons[1].SpeciesId, Is.EqualTo("scout"));
+            ActorRef firstSummon = _summons[0].Actor;
+            ActorRef secondSummon = _summons[1].Actor;
+            Assert.That(firstSummon, Is.Not.EqualTo(secondSummon));
+            GameManager.Instance.enabled = true;
+
+            ActionExecutionSystem execution = GameManager.Actions.Execution;
+            ActionExecution firstAttack = default;
+            ActionExecution secondAttack = default;
+            for (int step = 0; step < 20; step++)
+            {
+                yield return new WaitForFixedUpdate();
+                bool firstAttacking = execution.GetPrimary(firstSummon.Hash, out firstAttack);
+                bool secondAttacking = execution.GetPrimary(secondSummon.Hash, out secondAttack);
+                if (firstAttacking && secondAttacking) { break; }
+            }
+
+            Assert.That(firstAttack.ownerRef, Is.EqualTo(firstSummon));
+            Assert.That(firstAttack.targetRef, Is.EqualTo(firstEnemy.Actor));
+            Assert.That(secondAttack.ownerRef, Is.EqualTo(secondSummon));
+            Assert.That(secondAttack.targetRef, Is.EqualTo(secondEnemy.Actor));
+        }
+
+        [UnityTest]
         public IEnumerator Deployment_WhenAnyPrefabOrNativeSlotIsUnavailable_DoesNotPartiallyRegister()
         {
             int before = GameManager.Data.Count;
