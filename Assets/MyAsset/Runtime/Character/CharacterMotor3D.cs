@@ -45,6 +45,7 @@ namespace Game.Runtime
         [SerializeField] private LayerMask groundLayers = Physics.DefaultRaycastLayers;
 
         private CharacterController _controller;
+        private CharacterActor3D _statusOwner;
         private GroundContact _groundFromMove;
         private float _verticalSpeed;
         private float _minimumGroundNormalY;
@@ -61,7 +62,7 @@ namespace Game.Runtime
         public Vector3 FeetPosition => _controller.transform.TransformPoint(
             _controller.center - Vector3.up * (_controller.height * 0.5f));
         public Vector3 Facing => transform.forward;
-        internal float MoveSpeed => moveSpeed;
+        internal float MoveSpeed => ResolveMoveSpeed(ReadMovementStatus());
         internal float Gravity => gravity;
         internal float JumpLaunchSpeed => Mathf.Sqrt(2f * gravity * jumpHeight);
         internal bool IsFinishingEncounterJump => !IsGrounded && HasCurrentDetachedJump();
@@ -72,6 +73,20 @@ namespace Game.Runtime
         }
 
         private void OnDisable() => ResetMotion();
+
+        internal void BindStatusOwner(CharacterActor3D owner) => _statusOwner = owner;
+
+        private CharacterStatusEffects ReadMovementStatus()
+        {
+            ActorRef owner = _statusOwner != null ? _statusOwner.Actor : default;
+            return owner.IsValid ? GameManager.Data.GetStatusEffects(owner.Hash) : default;
+        }
+
+        private float ResolveMoveSpeed(in CharacterStatusEffects status)
+        {
+            float speed = moveSpeed * status.MoveSpeedMultiplier;
+            return !status.BlocksMovement && float.IsFinite(speed) ? speed : 0f;
+        }
 
         internal void ResetMotion()
         {
@@ -118,10 +133,11 @@ namespace Game.Runtime
 
         internal Vector3 EncounterJumpDirection(Vector3 landing, float groundSpeed, float deltaTime)
         {
-            if (!(moveSpeed > 0f) || !(deltaTime > 0f)) { return Vector3.zero; }
+            float speed = MoveSpeed;
+            if (!(speed > 0f) || !(deltaTime > 0f)) { return Vector3.zero; }
             Vector3 offset = landing - FeetPosition;
             offset.y = 0f;
-            return Vector3.ClampMagnitude(offset / (moveSpeed * deltaTime), groundSpeed / moveSpeed);
+            return Vector3.ClampMagnitude(offset / (speed * deltaTime), groundSpeed / speed);
         }
 
         private bool HasCurrentDetachedJump() => _detachedJump.actor.IsValid && _detachedJump.owner != null
@@ -200,6 +216,19 @@ namespace Game.Runtime
                 _lastSimulatedFixedTime = fixedTime;
             }
 
+            float planarSpeed = 1f;
+            if (!knockback)
+            {
+                CharacterStatusEffects status = ReadMovementStatus();
+                if (status.BlocksMovement)
+                {
+                    movement = Vector3.zero;
+                    jumpPressed = false;
+                }
+                // 回避の速度は共通行動で補正済み。
+                if (!useVelocity) { planarSpeed = ResolveMoveSpeed(status); }
+            }
+
             Vector3 move = new Vector3(movement.x, 0f, movement.z);
             if (!useVelocity) { move = Vector3.ClampMagnitude(move, 1f); }
             if (!knockback && move.sqrMagnitude > 0f)
@@ -208,7 +237,7 @@ namespace Game.Runtime
             }
 
             float verticalDistance = CalculateVerticalDistance(jumpPressed, deltaTime);
-            Vector3 displacement = move * ((useVelocity ? 1f : moveSpeed) * deltaTime) + Vector3.up * verticalDistance;
+            Vector3 displacement = move * (planarSpeed * deltaTime) + Vector3.up * verticalDistance;
             _groundFromMove = default;
             _minimumGroundNormalY = Mathf.Max(0.01f, Mathf.Cos(_controller.slopeLimit * Mathf.Deg2Rad));
 

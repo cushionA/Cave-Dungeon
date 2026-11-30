@@ -6651,8 +6651,8 @@
     "path": {
       "key": "apply-native-3d-movement-status",
       "title": "スタン・凍結・速度補正を3Dの通常移動と跳躍へ反映する",
-      "implementation_status": "planned",
-      "connection_status": "partial",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
       "verification": "unverified",
       "steps": [
         {
@@ -6666,18 +6666,36 @@
           "kind": "entry"
         },
         {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.FixedUpdate",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "entry"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
           "symbol": "ExpeditionSummonDeployment3D.FixedUpdate",
-          "kind": "read"
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.Awake",
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
-          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "symbol": "CharacterMotor3D.Simulate",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "通常召喚の停止など一部に読み手があるが、騎士の歩行と跳躍はステータス由来の停止・速度補正を参照しない。騎士・シスター・敵・召喚で通常移動と跳躍の可否を確認し、効果解除で復帰する。強制ノックバック・落下と通常入力を区別する。"
+      "tests": [
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.MovementStatus.cs",
+        "Assets/Tests/EditMode/StatusEffectWiringTests.cs"
+      ],
+      "notes": "登録個体の状態異常を共通3Dモーターで読み、スタン・凍結時の通常の水平移動と新規の跳躍を止める。遅延・加速を通常移動と経路計算の速度へ反映し、空中の重力と強制ノックバックを維持する。騎士・シスター・敵・召喚のモーター入口で回帰を確認する。"
     }
   },
   {
