@@ -147,6 +147,7 @@ namespace Game.Core
         // 新規購読時は上記ルールに従うこと。
         public event Action<DamageResult, int, int> OnDamageDealtEvent;
         public event Action<int, int> OnCharacterDeathEvent;
+        public event Action<ActorDeathEvent> OnCharacterDeathResolvedEvent;
 
         // ===== Fire methods =====
 
@@ -188,7 +189,7 @@ namespace Game.Core
                 deadHash = LiveHash(dead);
                 killerHash = LiveHash(killer);
             }
-            _onCharacterDeathResolved.OnNext(new ActorDeathEvent(dead, killer));
+            PublishResolvedDeath(dead, killer);
             if (dead.IsValid) { deadHash = LiveHash(dead); }
             if (killer.IsValid) { killerHash = LiveHash(killer); }
             _onCharacterDeath.OnNext((deadHash, killerHash));
@@ -198,7 +199,7 @@ namespace Game.Core
         }
         public void FireCharacterDeath(ActorRef dead, ActorRef killer)
         {
-            _onCharacterDeathResolved.OnNext(new ActorDeathEvent(dead, killer));
+            PublishResolvedDeath(dead, killer);
             int deadHash = LiveHash(dead);
             int killerHash = LiveHash(killer);
             _onCharacterDeath.OnNext((deadHash, killerHash));
@@ -206,6 +207,13 @@ namespace Game.Core
             killerHash = LiveHash(killer);
             OnCharacterDeathEvent?.Invoke(deadHash, killerHash);
         }
+        private void PublishResolvedDeath(ActorRef dead, ActorRef killer)
+        {
+            ActorDeathEvent notification = new ActorDeathEvent(dead, killer);
+            _onCharacterDeathResolved.OnNext(notification);
+            OnCharacterDeathResolvedEvent?.Invoke(notification);
+        }
+
         private int LiveHash(ActorRef actor) => _actors != null && _actors.IsCurrent(actor) ? actor.Hash : 0;
         public void FireGuardEvent(int defenderHash, int attackerHash, GuardResult result)
             => _onGuardEvent.OnNext((defenderHash, attackerHash, result));

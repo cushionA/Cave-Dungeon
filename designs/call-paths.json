@@ -6588,8 +6588,8 @@
     "path": {
       "key": "match-stable-expedition-quest-defeat-subject",
       "title": "討伐通知を作者が指定した対象IDとその試行の個体世代に結びつける",
-      "implementation_status": "planned",
-      "connection_status": "partial",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
       "verification": "unverified",
       "steps": [
         {
@@ -6598,18 +6598,30 @@
           "kind": "event"
         },
         {
-          "file": "Assets/Integration/QuestMachineBridge.cs",
-          "symbol": "QuestMachineBridge.OnCharacterDeath",
+          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
+          "symbol": "GameEvents.OnCharacterDeathResolvedEvent",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/Integration/ExpeditionQuestDefeatSubject3D.cs",
+          "symbol": "ExpeditionQuestDefeatSubject3D.RefreshAttempt / OnDeathResolved",
           "kind": "call"
         },
         {
-          "file": "Assets/Integration/ExpeditionQuestGiver.cs",
-          "symbol": "ExpeditionQuestGiver",
+          "file": "Assets/Integration/ExpeditionDefeatQuestCondition.cs",
+          "symbol": "ExpeditionDefeatQuestCondition.IsWaitingFor / QuestCondition.SetTrue",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/Integration/PixelCrushersSaveSlotBridge.cs",
+          "symbol": "PixelCrushersSaveSlotBridge",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "現在のQuest Machine討伐通知は一時的な死亡個体hashを送る。作者指定の対象ID・種類と発行されたActorRefを照合し、同種類の別個体・世代・別区画や再送を除外する。セーブ再開で作者IDを復元し、決着前の古い通知が進行を増やさない。"
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionQuestDefeatSubject3DPlayTests.cs"
+      ],
+      "notes": "作者指定の対象ID・分類と、条件を開始した試行の個体世代を照合する。指定区画内で同じ世代の敵が実際に死亡したときだけ条件を成立させる。再送とセーブ再開では既存のジャーナル条件進捗を使い、未決着の再開では現在生きている対象を確定する。"
     }
   },
   {
