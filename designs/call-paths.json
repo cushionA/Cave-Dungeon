@@ -6559,8 +6559,8 @@
     "path": {
       "key": "route-expedition-quest-dialogue-by-giver",
       "title": "同じ区画の複数の依頼人を実際の会話相手で識別する",
-      "implementation_status": "planned",
-      "connection_status": "partial",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
       "verification": "unverified",
       "steps": [
         {
@@ -6570,7 +6570,7 @@
         },
         {
           "file": "Assets/Integration/ExpeditionQuestDialogueLink.cs",
-          "symbol": "ExpeditionQuestDialogueLink.ResolveActiveQuest",
+          "symbol": "ExpeditionQuestDialogueLink.ResolveQuest",
           "kind": "call"
         },
         {
@@ -6579,8 +6579,10 @@
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "現行リンクは候補が一つなら会話相手を照合せず、複数なら同一Sceneの先頭を選ぶ。NPC A/Bと各クエストの識別を会話の参加者に結び、登録順を逆にしても正しい依頼だけを受注・報告する。別NPCと無関係な会話から進捗が変化しない。"
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs"
+      ],
+      "notes": "会話の現在の相手を依頼リンクの明示参照と照合する。試作と検証シーンで工兵長へ参照を設定し、同じ区画の別の相手・重複割当・会話外の受注と報告を拒否する。"
     }
   },
   {

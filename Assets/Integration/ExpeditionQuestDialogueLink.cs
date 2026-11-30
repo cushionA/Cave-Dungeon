@@ -5,11 +5,12 @@ using UnityEngine.Scripting;
 
 namespace Game.Runtime
 {
-    /// <summary>Dialogue System の会話からシーン内の依頼を参照する。</summary>
+    /// <summary>Dialogue System の会話相手と依頼を結びつける。</summary>
     [DisallowMultipleComponent]
     public sealed class ExpeditionQuestDialogueLink : MonoBehaviour
     {
         [SerializeField] private ExpeditionQuestGiver questGiver;
+        [SerializeField] private Transform questConversant;
 
         private static readonly List<ExpeditionQuestDialogueLink> s_activeLinks = new List<ExpeditionQuestDialogueLink>();
 
@@ -40,36 +41,38 @@ namespace Game.Runtime
         [Preserve]
         public static double ExpeditionQuestStage()
         {
-            ExpeditionQuestGiver quest = ResolveActiveQuest();
+            ExpeditionQuestGiver quest = ResolveQuest(DialogueManager.currentConversant);
             return quest != null ? quest.Stage : -1;
         }
 
         [Preserve]
         public static bool ExpeditionAcceptQuest()
         {
-            ExpeditionQuestGiver quest = ResolveActiveQuest();
+            if (!DialogueManager.isConversationActive) { return false; }
+            ExpeditionQuestGiver quest = ResolveQuest(DialogueManager.instance.activeConversation?.conversant);
             return quest != null && quest.TryAccept();
         }
 
         [Preserve]
         public static bool ExpeditionReportQuest()
         {
-            ExpeditionQuestGiver quest = ResolveActiveQuest();
+            if (!DialogueManager.isConversationActive) { return false; }
+            ExpeditionQuestGiver quest = ResolveQuest(DialogueManager.instance.activeConversation?.conversant);
             return quest != null && quest.TryReport();
         }
 
-        private static ExpeditionQuestGiver ResolveActiveQuest()
+        private static ExpeditionQuestGiver ResolveQuest(Transform conversant)
         {
-            if (s_activeLinks.Count == 1) { return s_activeLinks[0].questGiver; }
-
-            Transform conversant = DialogueManager.currentConversant;
             if (conversant == null) { return null; }
+            ExpeditionQuestGiver matchedGiver = null;
             foreach (ExpeditionQuestDialogueLink link in s_activeLinks)
             {
-                if (link.gameObject.scene == conversant.gameObject.scene) { return link.questGiver; }
+                Transform expected = link.questConversant != null ? link.questConversant : link.transform;
+                if (expected != conversant || link.questGiver == null || !link.questGiver.isActiveAndEnabled) { continue; }
+                if (matchedGiver != null) { return null; }
+                matchedGiver = link.questGiver;
             }
-
-            return null;
+            return matchedGiver;
         }
     }
 }

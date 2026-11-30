@@ -159,6 +159,8 @@
 
 `ExpeditionQuest3DTestScene` では、工兵長のそばでE／パッドのY・△を長押しして依頼を受ける。北の測量標へ行って報告すると、Quest Machineの成功通知で工兵が解放される。シスターとの会話から「探索編成を開く」を選び、デッキを保存または読み込み、人数・コストを確認して編成を確定する。シスターに改めて話しかけて「確定した編成を呼ぶ」を選ぶと出撃する。会話、依頼進捗、解放、編成とデッキは同じゲームのセーブスロットで扱う。[遠征の3D試作部屋](../Assets/Scenes/ExpeditionQuest3DTestScene.unity)
 
+依頼ごとに `ExpeditionQuestDialogueLink` の `Quest Giver` と `Quest Conversant` を設定する。会話相手には `DialogueSystemTrigger` に指定したNPCのTransformを割り当てる。会話の段階表示・受注・報告は、現在の相手に一意に対応する依頼を使う。
+
 ## システムと制作範囲
 
 戦闘・成長には既存のSoAデータ、GameManager、入力・装備・魔法・インベントリ・UIを使う。AIの観測と行動実行、装置、既存召喚の寿命管理、アリーナ・ボスのフェーズ管理が接続候補になる。この作業コピーにある2D物理、タイルマップ、固定召喚枠は従来プロトタイプの実装。3D区画の通行・射線・出現位置・カメラと可変編成は段階1・2で実地確認する。[既存システム設計](dependency-graph.md)・[召喚システム](systems/SummonSystem.md)
