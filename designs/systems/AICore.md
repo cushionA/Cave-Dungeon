@@ -607,6 +607,10 @@ CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRang
 
 離陸後に遭遇が止まったり、個体が遭遇から外れたりした場合は、キャラクターモーターが着地まで駆動を引き継ぐ。空中で障害物に当たるか移動が封じられた場合は、水平方向の誘導を止めて重力を適用する。[空中移動の引き継ぎ](../../Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs)
 
+## 3Dの戦闘・個体AI・指揮
+
+3Dでは観測→判断→行動受付の境界をシスター・敵・召喚で共用する設計とする。攻撃標的・護衛対象・連携相手・配置基準を別々に持ち、通知と号令は共通の配送を使う。現行の接続、技とアニメーションの参照、任務と陣形のデータ、機能DBの受入条件を以下に記録する。 [3Dのデータフロー](AIDataFlow3D.md)
+
 ## DamageScoreTracker
 - DamageScoreEntry[4-8] per character（SoAコンテナ管理）
 - ダメージ受領時: score += actualDamage × 倍率（ヘイト上昇状態なら1.2倍等）

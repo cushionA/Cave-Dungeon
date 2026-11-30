@@ -11,12 +11,12 @@ PostToolUse / pre-build / post-build / pre-release の 4 種類の hook を Unit
 
 | hook スクリプト | トリガー | 用途 |
 |----------------|---------|------|
-| `.claude/hooks/unity-console-check.sh` | PostToolUse(Write/Edit/MultiEdit) | unity-mcp `read_console` 連動でエラー検出 (P22-T1) |
+| `.claude/hooks/unity-console-check.sh` | PostToolUse(Write/Edit/MultiEdit) | UniCli の `Console.GetLog` でエラーを検出 (P22-T1) |
 | `.claude/hooks/pre-build-validate.sh` | ビルド前 | placeholder 数 / asmdef / Addressable 設定検証 (P22-T2) |
-| `.claude/hooks/post-build-test.sh` | ビルド後 | Unity CLI で PlayMode テスト実行 (P22-T3) |
+| `.claude/hooks/post-build-test.sh` | ビルド後 | UniCli または Unity Editor のバッチモードで PlayMode テスト実行 (P22-T3) |
 | `.claude/hooks/pre-release-size-check.sh` | リリース前 | APK / IPA / exe サイズ回帰検出 (P22-T4) |
 
-## 現状 (2026-04-25)
+## フックの実装状況
 
 すべて**雛形実装**として配置。**UniCli (`.claude/skills/unicli/`) を最優先 backend** として動作する。Editor 起動中なら Named Pipe IPC で最速・最軽量。Editor 未起動・UniCli 未インストール環境では skip / batch mode フォールバック。
 
@@ -24,17 +24,17 @@ PostToolUse / pre-build / post-build / pre-release の 4 種類の hook を Unit
 
 > **本プロジェクトでは UniCli を最優先で使う。**
 > Named Pipe IPC で起動コストがほぼゼロ、Editor のロックも競合しない。
-> MCP は将来 CLI が整備された時の補助、batch は CI 専用と位置づける。
+> シェルフック内の MCP 経路は未実装。ビルド後テストは Editor を閉じた環境でバッチモードを使える。
 
 | 優先度 | backend | 条件 | 特徴 |
 |-------|---------|------|------|
 | **🥇 第一選択** | **unicli** | Unity Editor 起動中 + UniCli インストール済み | **最速・最軽量** (Named Pipe IPC)、ロック競合なし |
 | 🥈 第二（将来） | claude-mcp | MCP CLI 整備後（現状未確立） | unity-mcp サーバー経由 |
-| 🥉 第三（CI） | batch | UNITY_PATH 指定 + Editor 未起動 | 低速（フルロード）、CI 専用 |
+| 🥉 第三 | batch | ビルド後テストで `UNITY_PATH` を指定し、対象プロジェクトの Editor を閉じた状態 | Editor をフルロード |
 | ⏸ 退避 | skip | いずれも不可 | warning なしで exit（開発を止めない） |
 
-各 hook で `UNITY_CLI_BACKEND=unicli\|mcp\|batch\|auto` (デフォルト `auto` = unicli 最優先) で明示制御可能。
-**ローカル開発では `unicli check` で接続を確認しておく**ことを推奨（接続失敗時は warning なしで skip するため、hook が動いていない事に気付けない）。
+`UNITY_CLI_BACKEND` の値はフックごとに異なる。ビルド後テストは `auto`（UniCli の次にバッチモード）、`unicli`、`batch` を選べる。コンソール検査は `auto`、`unicli` を使う。ビルド前検査は `shell` で UniCli を省略できる。
+ローカルで UniCli を使う場合は `unicli check` で接続を確認する。コンソール検査は接続できない場合に警告を出さず終了する。
 
 ### 各 hook の実装状況
 
@@ -79,13 +79,13 @@ PostToolUse / pre-build / post-build / pre-release の 4 種類の hook を Unit
 | 変数 | デフォルト | 用途 |
 |------|-----------|------|
 | `UNITY_HOOK_PHASE` | warn | unity-console-check の error 昇格制御 |
-| `UNITY_PATH` | `C:/Program Files/Unity/Hub/Editor/6000.3.9f1/Editor/Unity.exe` | post-build-test の Unity 実行パス |
+| `UNITY_PATH` | スクリプト内の旧 Windows 向け固定パス | post-build-test のバッチ実行時は [ProjectVersion.txt](../../ProjectSettings/ProjectVersion.txt) の版に合う Editor の実行パスを明示する |
 | `BUILD_OUTPUT_DIR` | `Builds/` | pre-release-size-check の対象ディレクトリ |
 | `SIZE_REGRESSION_THRESHOLD_PCT` | 10 | pre-release-size-check の警告閾値 |
 
 ## 注意点
 
-- **Unity CLI のロック競合**: `post-build-test.sh` は Unity Editor が起動中だとロックエラーになる。MCP 経由 `run_tests` を推奨
+- ビルド後フックのバッチモードは、同じプロジェクトを Editor で開いているとロックが競合する。起動中は UniCli に接続する。通常のテスト実行は [run-tests スキル](../skills/run-tests/SKILL.md) を参照する。
 - **placeholder アセット**: `pre-build-validate.sh` はリリースビルド時のみ placeholder 残存をエラー扱い。dev ビルドでは許容
 - **サイズ履歴**: `.claude/build-size-history.tsv` に追記される。`.gitignore` に追加推奨（リリースタグ単位で git にコミットする運用も可）
 

@@ -9,6 +9,7 @@ Usage:
   python feature-db.py get <name>                    # Get single feature
   python feature-db.py set-call-path <name> --file <JSON> # Register or replace an ordered call path
   python feature-db.py import-call-paths --file designs/call-paths.json # Atomically restore a tracked manifest
+  python feature-db.py check-call-path-references  # Check connected manifest references against Git
   python feature-db.py call-paths [name]             # Show implementation, connection, evidence and stale paths
   python feature-db.py list [--status <status>] [--section <id>]  # List features
   python feature-db.py assets [--status pending|placed]  # List assets
@@ -21,6 +22,7 @@ import sys
 import os
 import hashlib
 import re
+import subprocess
 from pathlib import Path
 from datetime import datetime, timezone
 
@@ -60,12 +62,17 @@ def get_connection():
     conn.commit()
     return conn
 
-def _call_path_file(value):
+def _call_path_relative(value):
     if not isinstance(value, str) or not value.strip():
         raise ValueError('Call path files must be nonempty project-relative paths')
     path = Path(value)
     if path.is_absolute() or path.drive or '..' in path.parts:
         raise ValueError(f'Call path file must stay within the project: {value}')
+    return path.as_posix()
+
+
+def _call_path_file(value):
+    path = _call_path_relative(value)
     root = PROJECT_ROOT.resolve()
     resolved = (root / path).resolve()
     if not resolved.is_relative_to(root) or not resolved.is_file():
@@ -78,7 +85,7 @@ def _call_path_hash(file):
         return None
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
-def _validate_call_path(payload):
+def _validate_call_path(payload, resolve_file=_call_path_file):
     if not isinstance(payload, dict):
         raise ValueError('Call path must be a JSON object')
     for field in ('key', 'title'):
@@ -98,11 +105,11 @@ def _validate_call_path(payload):
             raise ValueError('Each call path step needs a nonempty symbol')
         if not isinstance(step.get('kind'), str) or step['kind'] not in CALL_PATH_STEP_KINDS:
             raise ValueError(f'Call path step kind must be one of {sorted(CALL_PATH_STEP_KINDS)}')
-        normalized_steps.append({'file': _call_path_file(step.get('file')), 'symbol': step['symbol'], 'kind': step['kind']})
+        normalized_steps.append({'file': resolve_file(step.get('file')), 'symbol': step['symbol'], 'kind': step['kind']})
     tests = payload.get('tests', [])
     if not isinstance(tests, list):
         raise ValueError('Call path tests must be a list of project-relative paths')
-    normalized_tests = [_call_path_file(file) for file in tests]
+    normalized_tests = [resolve_file(file) for file in tests]
     notes = payload.get('notes', '')
     if not isinstance(notes, str):
         raise ValueError('Call path notes must be a string')
@@ -117,7 +124,7 @@ def _validate_call_path(payload):
     for file, fingerprint in hashes.items():
         if not isinstance(fingerprint, str) or re.fullmatch(r'[0-9a-fA-F]{64}', fingerprint) is None:
             raise ValueError('Call path verification hashes must be 64 hexadecimal characters')
-        normalized_file = _call_path_file(file)
+        normalized_file = resolve_file(file)
         if normalized_file in normalized_hashes:
             raise ValueError(f'Duplicate verification hash file: {normalized_file}')
         normalized_hashes[normalized_file] = fingerprint.lower()
@@ -158,7 +165,7 @@ def set_call_path(name, payload):
         conn.close()
     print(f"Registered call path: {name}/{payload['key']}")
 
-def import_call_paths(entries):
+def _validate_call_path_manifest(entries, resolve_file):
     if not isinstance(entries, list) or not entries:
         raise ValueError('Call path manifest must be a nonempty list of feature/path objects')
     validated = []
@@ -166,12 +173,17 @@ def import_call_paths(entries):
     for entry in entries:
         if not isinstance(entry, dict) or not isinstance(entry.get('feature'), str) or not entry['feature'].strip():
             raise ValueError('Each manifest entry requires a feature name and path object')
-        payload = _validate_call_path(entry.get('path'))
+        payload = _validate_call_path(entry.get('path'), resolve_file)
         identity = (entry['feature'], payload['key'])
         if identity in seen:
             raise ValueError(f'Duplicate call path in manifest: {identity[0]}/{identity[1]}')
         seen.add(identity)
         validated.append((entry['feature'], payload))
+    return validated
+
+
+def import_call_paths(entries):
+    validated = _validate_call_path_manifest(entries, _call_path_file)
     conn = get_connection()
     try:
         resolved = []
@@ -186,6 +198,31 @@ def import_call_paths(entries):
     finally:
         conn.close()
     print(f'Registered {len(validated)} call paths')
+
+def check_call_path_references():
+    manifest = PROJECT_ROOT / 'designs/call-paths.json'
+    entries = _validate_call_path_manifest(json.loads(manifest.read_text(encoding='utf-8-sig')), _call_path_relative)
+    try:
+        tracked_output = subprocess.check_output(
+            ['git', 'ls-files', '--cached', '-z'], cwd=PROJECT_ROOT, stderr=subprocess.PIPE, encoding='utf-8',
+        )
+    except subprocess.CalledProcessError as error:
+        raise ValueError(f'Could not list Git tracked files: {error.stderr.strip()}') from error
+    tracked = set(tracked_output.split('\0'))
+    connected = 0
+    missing = []
+    for name, payload in entries:
+        if payload['implementation_status'] != 'implemented' or payload['connection_status'] != 'connected':
+            continue
+        connected += 1
+        files = {step['file'] for step in payload['steps']} | set(payload['tests'])
+        for file in sorted(files):
+            if file not in tracked or not (PROJECT_ROOT / file).is_file():
+                missing.append(f"{name}/{payload['key']}: {file}")
+    if missing:
+        raise ValueError('Connected call paths reference files missing from the Git checkout:\n' + '\n'.join(missing))
+    print(f'Checked references for {connected} connected call paths')
+
 
 def _read_call_paths(conn, name=None):
     query = 'SELECT p.*, f.name AS feature_name FROM feature_call_paths p JOIN features f ON f.id=p.feature_id'
@@ -576,6 +613,10 @@ def main():
             raise ValueError('Usage: feature-db.py import-call-paths --file <JSON>')
         with open(sys.argv[3], encoding='utf-8-sig') as manifest_file:
             import_call_paths(json.load(manifest_file))
+    elif cmd == 'check-call-path-references':
+        if len(sys.argv) != 2:
+            raise ValueError('Usage: feature-db.py check-call-path-references')
+        check_call_path_references()
     elif cmd == 'list':
         status, section = None, None
         i = 2

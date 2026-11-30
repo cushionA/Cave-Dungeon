@@ -54,6 +54,46 @@ PRレビューや実装中に発生した「今すぐではないが後で対応
 
 ---
 
+## 3D遠征のアイテム・経済・進行条件（2026-11-28）
+
+- [ ] 🟡✓ **アイテム配置と拾得** `ExpeditionItems_WorldAcquisition3D`
+  - **背景** 消耗品の配置・拾得が動いている。探索で装備や魔法を手に入れる経路が必要。
+  - **仕様** アイテムと個数を設定した床置きや宝箱から既存の所持品へ渡す。一度きりの配置は取得済み状態をセーブスロットごとに保存する。
+  - **対象ファイル** `Assets/MyAsset/Runtime/Character/ConsumablePickup3D.cs`、`Assets/MyAsset/Core/Inventory/InventoryManager.cs`
+- [ ] 🟡✓ **敵撃破時のドロップ** `ExpeditionRewards_EnemyDrops3D`
+  - **背景** 撃破時の経験値と既存のドロップ抽選を、アイテム・通貨の獲得経路へつなぐ必要がある。
+  - **仕様** 敵ごとのテーブルを撃破時に一度評価する。アイテムは配置・拾得の仕組みを使い、通貨はショップと共通の残高へ加える。
+  - **対象ファイル** `Assets/MyAsset/Core/AI/Enemy/DropTable.cs`、`Assets/MyAsset/Core/AI/Enemy/LootRewardDistributor.cs`
+- [ ] 🟡✓ **ショップの購入・売却** `ExpeditionShop_BuySell3D`
+  - **背景** コアの売買処理を、店員NPCとプレイヤー向けの売買画面から利用できるようにする。
+  - **仕様** 商品・価格を設定し、既存の所持品と通貨で売買する。残高をセーブスロットごとに保存する。
+  - **対象ファイル** `Assets/MyAsset/Core/Shop/ShopLogic.cs`、`Assets/MyAsset/Core/Economy/CurrencyManager.cs`
+- [ ] 🟡✓ **フラグ条件とシーンの連動** `ExpeditionWorld_FlagConditions3D`
+  - **背景** 全体・マップ別フラグの保存と個別連動がある。マップ別フラグの区画切替と、シーン上で再利用できる条件設定が必要。
+  - **仕様** 複数のフラグを「すべて」「いずれか」で評価し、扉、宝箱、敵の出現や商品の解放をつなぐ。フラグの変更とロード復帰の両方で反映する。
+  - **対象ファイル** `Assets/MyAsset/Core/Save/FlagManager.cs`、`Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs`
+
+4件の計画と受け入れ条件は [機能DBの登録マニフェスト](../designs/call-paths.json) にある。別の作業コピーでは、リポジトリのルートから以下の手順で復元できる。すでに登録済みの `add` は省いてよい。
+
+```bash
+python tools/feature-db.py init
+python tools/feature-db.py add ExpeditionItems_WorldAcquisition3D --category system
+python tools/feature-db.py add ExpeditionRewards_EnemyDrops3D --category system --depends ExpeditionItems_WorldAcquisition3D
+python tools/feature-db.py add ExpeditionShop_BuySell3D --category system
+python tools/feature-db.py add ExpeditionWorld_FlagConditions3D --category system
+python tools/feature-db.py import-call-paths --file <(python -c '
+import json
+from pathlib import Path
+
+features = {
+    "ExpeditionItems_WorldAcquisition3D", "ExpeditionRewards_EnemyDrops3D",
+    "ExpeditionShop_BuySell3D", "ExpeditionWorld_FlagConditions3D",
+}
+rows = json.loads(Path("designs/call-paths.json").read_text(encoding="utf-8"))
+print(json.dumps([row for row in rows if row["feature"] in features], ensure_ascii=False))
+')
+```
+
 ## 3D化前のデータフロー整合（2026-10-26）
 
 敵・プレイヤー・シスターさんで入力元が異なっても、共通データの生成・反映・参照の契約を揃える。3D化とは分けて一項目ずつ進める。DF-00/01は実装・純ロジック検証済み。DF-02は装備付与フラグ・総重量に加え、攻防・6能力・最大HP/MP/SP/アーマーを共有データへ接続し、DF-05は共通実行側への入力転送を実装済み（Unity上の実行確認は保留）。DF-02の残りは重量上限・持ち方による性能の契約と接続。数式やバランス値が未確定の項目は、既存設定の意味を確認してから実装する。
@@ -332,6 +372,46 @@ Remove-Item -LiteralPath $terrainImport
   - **現在の範囲**: シスターの通常被弾は防御後の値を共有MPへ適用し、枯渇すると消滅する。既に受理した行動は共有実行器で進め、回復時は消滅地点へ復帰する。継続ダメージには別の適用経路がある。
 
 ---
+
+## 3DのAIと指揮のデータフロー
+
+- [ ] 🟡✓ **3D個体の共有観測と判断を接続する** — `AICore_SharedDecision3D`
+  - 個体の知覚と技・脅威の観測、シスター・敵・召喚の共通判断、標的と行動の候補比較、シスターの設定復元を接続する。 [データフローと受入条件](../designs/systems/AIDataFlow3D.md)
+- [ ] 🟡✓ **3Dの指揮・任務・陣形を接続する** — `AICore_CommandCoordination3D`
+  - 探索と遭遇の号令を起点に報告・受理の配送と、個体単位での任務、陣形・モード、協同行動の寿命をつなぐ。 [任務のデータ](../designs/systems/AIDataFlow3D.md#通知号令任務)
+
+初期化済みDBへ追加する場合は、未登録の親機能を作成し、該当する経路を取り込む。
+
+```bash
+python tools/feature-db.py add AICore_SharedDecision3D --category system
+python tools/feature-db.py add AICore_CommandCoordination3D --category system --depends AICore_SharedDecision3D
+python tools/feature-db.py import-call-paths --file <(python -c '
+import json
+from pathlib import Path
+
+features = {"AICore_SharedDecision3D", "AICore_CommandCoordination3D"}
+rows = json.loads(Path("designs/call-paths.json").read_text(encoding="utf-8"))
+print(json.dumps([row for row in rows if row["feature"] in features], ensure_ascii=False))
+')
+```
+
+### 接続の欠損と既存経路の瑕疵
+
+3Dの実行ソースと機能DBを照合し、既存の検証では到達していない経路を追加した。各行の `notes` に現行の挙動と実装時に通す対照ケースを記録する。追加分は計画・未検証として扱う。
+
+| 分野 | 追跡する欠損・瑕疵 | 親機能 |
+|---|---|---|
+| セーブと再挑戦 | 3Dの敗北 → 通貨損失 → 同じスロットでチェックポイント再開。前試行の敵・ボス・臨時増援の後始末も含む。 | `ExpeditionCheckpoint_Retry3D` |
+| マップ・依頼・ボス | 加算区画の会話・目標・遭遇、同室の依頼人の区別、討伐対象の安定IDと世代、ボス形態の追加効果と解除。 | `DungeonExpedition_AllyRoster` |
+| 移動・防御 | 状態異常による通常移動停止・速度補正、作者の跳躍コスト、アーマーの遅延回復とスタン終了。 | `CharacterPhysics_Boundary`、`DamageSystem_HpArmorKnockback` |
+| シスター | 継続ダメージが通常被弾のMPバリアを経由しない。貫通・消滅中の仕様を確定して検証する。 | `CompanionAI_SharedMp` |
+| 装備・成長 | 武器二枠と物理盾、重量・持ち方、移動能力による経路開通、満杯の旧セーブの初期装備移行、成長の残りの導出値。 | `EquipmentSystem_EquipUnequip`、`CharacterStats_SharedRegistration` |
+| 技・アニメーション | 通常弾の設定発数・拡散、追尾弾の自動索敵、技移動とチャージ、通常技の音とエフェクト、作者の威力入力。 | `ActionSystem_SharedExecution` |
+| AIの作者設定 | 必要MP・スタミナの値と観測比率の単位ずれ。 | `AICore_SharedDecision3D` |
+
+武器一枠とコアの装備選択、および騎士の経験値・振分・セーブには検証済みの3D経路がある。旧経路の `equipment-selection-gap` と `native-growth-commit` に該当経路を追記した。配置アイテム・ドロップ・店・複合フラグの4経路は既存の機能DB項目を参照する。 [経路マニフェスト](../designs/call-paths.json)・[拾得・ドロップ・店・フラグの登録PR](https://github.com/cushionA/Cave-Dungeon/pull/112)
+
+別環境で取り込む場合は、初期化済みDBに表の未登録の親機能を作り、対象行を `import-call-paths --file` に渡す。`ExpeditionCheckpoint_Retry3D` は `ExpeditionCheckpoint_SaveAndResume` に依存する。
 
 ## Runtime橋渡し（コンテンツ実装前に必須）
 
