@@ -4,6 +4,7 @@ using System.Reflection;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using R3;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -23,6 +24,7 @@ namespace Game.Tests.PlayMode
         private PlayerInput _input;
         private PlayerCharacterInput3D _adapter;
         private EncounterCombat3D _encounter;
+        private CharacterActor3D _ally;
         private CharacterActor3D _enemy;
         private Camera _camera;
         private Keyboard _keyboard;
@@ -61,14 +63,14 @@ namespace Game.Tests.PlayMode
             _camera.pixelRect = new Rect(0f, 0f, 640f, 480f);
 
             CharacterActor3D knight = CreateActor("Knight", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Player);
-            CharacterActor3D ally = CreateActor("Ally", new Vector3(-5f, 0f, 0f), CharacterBelong.Ally, CharacterFeature.Minion);
+            _ally = CreateActor("Ally", new Vector3(-5f, 0f, 0f), CharacterBelong.Ally, CharacterFeature.Minion);
             _enemy = CreateActor("Enemy", new Vector3(0.05f, 0f, 6f), CharacterBelong.Enemy, CharacterFeature.Minion);
-            ally.gameObject.SetActive(true);
+            _ally.gameObject.SetActive(true);
             _enemy.gameObject.SetActive(true);
             _encounter = new GameObject("Encounter").AddComponent<EncounterCombat3D>();
             SetField(_encounter, "knight", knight);
             SetField(_encounter, "obstructionLayers", (LayerMask)1);
-            Assert.IsTrue(_encounter.Register(ally.gameObject.AddComponent<EncounterCombatant3D>()));
+            Assert.IsTrue(_encounter.Register(_ally.gameObject.AddComponent<EncounterCombatant3D>()));
             Assert.IsTrue(_encounter.Register(_enemy.gameObject.AddComponent<EncounterCombatant3D>()));
 
             _input = knight.gameObject.AddComponent<PlayerInput>();
@@ -98,6 +100,27 @@ namespace Game.Tests.PlayMode
             _actorSettings.Clear();
             yield return null;
             _devices.TearDown();
+        }
+
+        [UnityTest]
+        public IEnumerator OrderReceipt3D_KeyboardRally_ReportsTheAssignedActorsGeneration()
+        {
+            List<FieldOrderReceipt> receipts = new();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+            TapKeyboard();
+            Assert.That(receipts, Is.Empty);
+            yield return new WaitForFixedUpdate();
+
+            Assert.That(receipts, Has.Count.EqualTo(1));
+            FieldOrderReceipt receipt = receipts[0];
+            Assert.That(receipt.OrderId, Is.Positive);
+            Assert.That(receipt.ObservationTick, Is.Positive);
+            Assert.AreEqual(FieldOrderIssuer.Player, receipt.Issuer);
+            Assert.AreEqual(BroadcastAction.Rally, receipt.Action);
+            Assert.AreEqual(_adapter.GetComponent<CharacterActor3D>().Actor, receipt.Source);
+            Assert.AreEqual(_ally.Actor, receipt.Recipient);
+            Assert.AreEqual(FieldOrderReceiptStatus.Accepted, receipt.Status);
+            Assert.AreEqual(1, _encounter.AssignedOrderCount);
         }
 
         [UnityTest]

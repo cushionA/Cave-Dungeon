@@ -4,6 +4,7 @@ using System.Reflection;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using R3;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -39,6 +40,96 @@ namespace Game.Tests.PlayMode
             foreach (ScriptableObject asset in _assets) { Object.Destroy(asset); }
             _assets.Clear();
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator OrderReceipt3D_OpposingRallies_DistinguishPendingAndFailedActorsFromAssignments()
+        {
+            Surface("Rally floor", Vector3.down * 0.5f, new Vector3(24f, 1f, 24f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", Vector3.back * 7f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D ally = Actor("Ally", Vector3.back * 3f, CharacterBelong.Ally, CharacterFeature.Summon);
+            CharacterActor3D commander = Actor("Commander", Vector3.forward * 7f, CharacterBelong.Enemy, CharacterFeature.Boss);
+            CharacterActor3D guard = Actor("Guard", Vector3.forward * 3f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            EncounterCombat3D encounter = new GameObject("Encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            Set(encounter, "enemyCommander", commander);
+            Assert.IsTrue(encounter.Register(Member(ally, 0)));
+            Assert.IsTrue(encounter.Register(Member(commander, 0)));
+            Assert.IsTrue(encounter.Register(Member(guard, 1)));
+            ActorRef allyRef = ally.Actor;
+            ActorRef guardRef = guard.Actor;
+            Assert.IsTrue(GameManager.StatusEffects.Apply(allyRef.Hash,
+                new StatusEffectInfo { effect = StatusEffectId.Freeze, duration = 2f }));
+
+            List<FieldOrderReceipt> receipts = new();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.Rally));
+            Assert.IsTrue(encounter.TryIssue(commander, FieldOrderIssuer.EnemyCommander, BroadcastAction.Rally));
+            yield return new WaitForFixedUpdate();
+
+            FieldOrderReceipt pending = receipts.Find(receipt => receipt.Recipient == allyRef);
+            FieldOrderReceipt opposing = receipts.Find(receipt => receipt.Recipient == guardRef);
+            Assert.That(pending.OrderId, Is.Positive);
+            Assert.That(opposing.OrderId, Is.GreaterThan(pending.OrderId));
+            Assert.AreEqual(FieldOrderReceiptStatus.Pending, pending.Status);
+            Assert.AreEqual(FieldOrderReceiptStatus.Accepted, opposing.Status);
+            Assert.AreEqual(commander.Actor, opposing.Source);
+            Assert.AreEqual(FieldOrderIssuer.EnemyCommander, opposing.Issuer);
+            Assert.AreEqual(0, encounter.AssignedOrderCount);
+            Assert.IsFalse(encounter.TryIssue(knight, FieldOrderIssuer.EnemyCommander, BroadcastAction.ReleaseOrder));
+
+            Assert.IsTrue(GameManager.StatusEffects.Remove(allyRef.Hash, StatusEffectId.Freeze));
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(1, encounter.AssignedOrderCount);
+            Assert.IsTrue(receipts.Exists(receipt => receipt.OrderId == pending.OrderId && receipt.Recipient == allyRef
+                && receipt.Status == FieldOrderReceiptStatus.Accepted));
+            ally.gameObject.SetActive(false);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(receipts.Exists(receipt => receipt.OrderId == pending.OrderId && receipt.Recipient == allyRef
+                && receipt.Status == FieldOrderReceiptStatus.Failed));
+            Assert.That(receipts.FindAll(receipt => receipt.Recipient == guardRef), Has.Count.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator OrderReceipt3D_CompletionCanIssueANewRally_WithoutClearingItsVersion()
+        {
+            Surface("Rally floor", Vector3.down * 0.5f, new Vector3(24f, 1f, 24f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D ally = Actor("Ally", new Vector3(-0.85f, 0f, -0.85f), CharacterBelong.Ally, CharacterFeature.Summon);
+            EncounterCombat3D encounter = new GameObject("Encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            Assert.IsTrue(encounter.Register(Member(ally, 0)));
+            List<FieldOrderReceipt> receipts = new();
+            bool replacementAccepted = false;
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipt =>
+            {
+                receipts.Add(receipt);
+                if (receipt.Status == FieldOrderReceiptStatus.Completed && !replacementAccepted)
+                {
+                    knight.transform.position = Vector3.forward * 6f;
+                    replacementAccepted = encounter.TryIssue(knight, BroadcastAction.Rally);
+                }
+            });
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.Rally));
+            yield return new WaitForFixedUpdate();
+
+            Assert.IsTrue(replacementAccepted);
+            Assert.AreEqual(BroadcastAction.Rally, encounter.ActiveOrder);
+            Assert.That(receipts, Has.Count.EqualTo(2));
+            Assert.AreEqual(FieldOrderReceiptStatus.Accepted, receipts[0].Status);
+            Assert.AreEqual(FieldOrderReceiptStatus.Completed, receipts[1].Status);
+            Assert.AreEqual(receipts[0].OrderId, receipts[1].OrderId);
+            yield return new WaitForFixedUpdate();
+            Assert.That(receipts, Has.Count.EqualTo(3));
+            Assert.That(receipts[2].OrderId, Is.GreaterThan(receipts[1].OrderId));
+            Assert.AreEqual(FieldOrderReceiptStatus.Accepted, receipts[2].Status);
+
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.ReleaseOrder));
+            yield return new WaitForFixedUpdate();
+            Assert.IsNull(encounter.ActiveOrder);
+            Assert.That(receipts, Has.Count.EqualTo(4));
+            Assert.AreEqual(receipts[2].OrderId, receipts[3].OrderId);
+            Assert.AreEqual(FieldOrderReceiptStatus.Cancelled, receipts[3].Status);
         }
 
         [UnityTest]
