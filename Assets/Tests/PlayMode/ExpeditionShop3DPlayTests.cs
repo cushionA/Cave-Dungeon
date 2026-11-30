@@ -229,6 +229,28 @@ namespace Game.Tests.PlayMode
             yield return null;
         }
 
+        [UnityTest]
+        public IEnumerator Shop_WhenInputIsSuspended_ClosesAndReturnsToGameplayWhenInputResumes()
+        {
+            GameManager.Currency.Add(k_StartingBalance);
+            OpenFromMerchant();
+            _input.DeactivateInput();
+            yield return null;
+            Assert.IsFalse(ShopIsVisible());
+            Assert.IsFalse(_input.inputIsActive);
+            _input.ActivateInput();
+            Assert.That(_input.currentActionMap.name, Is.EqualTo("Player"));
+
+            OpenFromMerchant();
+            Button beforeSuspension = ButtonNamed("shop-buy-0");
+            _input.DeactivateInput();
+            _input.ActivateInput();
+            Submit(beforeSuspension);
+            AssertTradeState(k_StartingBalance, 0, 0);
+            Assert.IsFalse(ShopIsVisible());
+            Assert.That(_input.currentActionMap.name, Is.EqualTo("Player"));
+        }
+
         private VisualElement ShopRoot => _document.rootVisualElement.Q<VisualElement>("expedition-shop");
 
         private bool ShopIsVisible()

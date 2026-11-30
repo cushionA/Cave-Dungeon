@@ -10,6 +10,8 @@ namespace Game.Runtime
     [RequireComponent(typeof(UIDocument))]
     public sealed class ExpeditionShopPanel3D : MonoBehaviour
     {
+        private enum MenuInputState { Active, Disabled, Released }
+
         private readonly List<(ExpeditionShopCatalog3D.Listing listing, Label owned)> _rows = new();
         private UIDocument _document;
         private VisualElement _root;
@@ -23,7 +25,7 @@ namespace Game.Runtime
         private PlayerInput _input;
         private InputActionMap _gameplayMap;
         private InputActionMap _menuMap;
-        private bool _inputLost;
+        private MenuInputState _inputState;
         private SaveManager _saves;
         private ulong _slotRevision;
         private ulong _loadRevision;
@@ -62,7 +64,7 @@ namespace Game.Runtime
             _input = input;
             _gameplayMap = gameplay;
             _menuMap = menu;
-            _inputLost = false;
+            _inputState = MenuInputState.Active;
             _saves = saves;
             _slotRevision = saves.ActiveSlotRevision;
             _loadRevision = saves.LoadRevision;
@@ -93,21 +95,23 @@ namespace Game.Runtime
 
             PlayerInput input = _input;
             InputActionMap gameplay = _gameplayMap;
-            bool restoreInput = !_inputLost && _menuMap != null && input != null
-                && input.isActiveAndEnabled && ReferenceEquals(input.currentActionMap, _menuMap);
+            InputActionMap menu = _menuMap;
+            bool restoreInput = _inputState != MenuInputState.Released && menu != null && input != null
+                && input.isActiveAndEnabled && ReferenceEquals(input.currentActionMap, menu);
             _input = null;
             _menuMap = _gameplayMap = null;
-            _inputLost = false;
+            _inputState = MenuInputState.Active;
             if (!restoreInput) { return; }
-            if (input.inputIsActive) { input.SwitchCurrentActionMap(gameplay.name); }
+            if (input.inputIsActive && menu.enabled) { input.SwitchCurrentActionMap(gameplay.name); }
             else { input.currentActionMap = null; }
         }
 
         private bool IsDocumentAvailable() => isActiveAndEnabled && _document != null && _document.isActiveAndEnabled
-            && _document.rootVisualElement != null;
+            && _document.rootVisualElement?.panel != null;
 
         private bool CanTrade() => IsDocumentAvailable() && ReferenceEquals(_root, _document.rootVisualElement)
-            && !_inputLost && _input != null && _input.isActiveAndEnabled && _input.inputIsActive && _menuMap.enabled
+            && _inputState == MenuInputState.Active && _input != null && _input.isActiveAndEnabled
+            && _input.inputIsActive && _menuMap.enabled
             && ReferenceEquals(_input.currentActionMap, _menuMap)
             && _saves != null && ReferenceEquals(_saves, GameManager.Saves) && !_saves.IsApplyingLoad
             && _slotRevision == _saves.ActiveSlotRevision && _loadRevision == _saves.LoadRevision
@@ -116,7 +120,20 @@ namespace Game.Runtime
 
         private void ObserveInputMap(object source, InputActionChange change)
         {
-            if (change == InputActionChange.ActionMapDisabled && ReferenceEquals(source, _menuMap)) { _inputLost = true; }
+            if (_inputState == MenuInputState.Disabled && change == InputActionChange.ActionMapEnabled
+                && _input != null && source is InputActionMap active && !ReferenceEquals(active, _menuMap)
+                && ReferenceEquals(_input.currentActionMap, active))
+            {
+                _inputState = MenuInputState.Released;
+                return;
+            }
+            if (change != InputActionChange.ActionMapDisabled || !ReferenceEquals(source, _menuMap)
+                || _inputState == MenuInputState.Released) { return; }
+
+            // マップ切替では、無効化通知より先に PlayerInput が現在のマップを外す。
+            // 入力の一時停止は同じマップを保持するので、閉じるときに破棄できる。
+            _inputState = _input != null && ReferenceEquals(_input.currentActionMap, _menuMap)
+                ? MenuInputState.Disabled : MenuInputState.Released;
         }
 
         private static bool HasValidListings(ExpeditionShopCatalog3D catalog)
