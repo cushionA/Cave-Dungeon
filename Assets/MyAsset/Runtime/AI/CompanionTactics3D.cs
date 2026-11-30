@@ -72,13 +72,13 @@ namespace Game.Runtime
         internal void Evaluate(float deltaTime)
         {
             if (!_hasModes) { return; }
-            Capture();
-            if (!_judgment.UseObservation(_observation, _targets)) { return; }
-            _modes.EvaluateTransitions(_ownerRef.Hash, _judgment.CurrentTargetHash, _observation);
+            AIObservationContext observation = Capture();
+            if (!_judgment.UseObservation(observation, _targets)) { return; }
+            _modes.EvaluateTransitions(_ownerRef.Hash, _judgment.CurrentTargetHash, observation);
             _judgment.Tick(deltaTime, null, Time.fixedTime);
         }
 
-        private void Capture()
+        internal AIObservationContext Capture()
         {
             _observation.BeginSnapshot(++_tick, Time.fixedTime);
             PhysicsScene world = _owner.gameObject.scene.GetPhysicsScene();
@@ -99,6 +99,7 @@ namespace Game.Runtime
                 _observation.AddActor(AIActorObservation.Capture(reference, vitals, data.GetCombatStats(hash), data.GetFlags(hash)));
                 _targets.Register(reference);
             }
+            _actions.CaptureObservedAttackWindups3D(_observation, _ownerRef);
             foreach (ActorRef previous in _previous)
             {
                 if (!_observation.Contains(previous)) { _targets.Remove(previous); }
@@ -115,6 +116,7 @@ namespace Game.Runtime
                 _observation.SetNearbyHostileProjectileCount(_ownerRef, count);
             }
             if (_knight != null) { _observation.SetProtectedPlayer(_knight.Actor); }
+            return _observation;
         }
 
         internal static bool CanSee(CharacterActor3D source, CharacterActor3D target, float range, LayerMask obstructions)

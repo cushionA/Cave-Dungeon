@@ -6224,13 +6224,25 @@
           "kind": "event"
         },
         {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Capture",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.CaptureObservedAttackWindups3D",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
-          "symbol": "AIObservationContext",
+          "symbol": "AIObservationContext.TryGetObservedAttackWindup3D",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "共有実行と近傍弾数は既存。予備動作と成立結果、実際のロックや範囲を見えた個体だけへ公開する。効果の実行、表示、AIの観測を同じ技と実行に結びつける。"
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
+      ],
+      "notes": "シスターが同じ3D物理空間で直接見た敵対個体の予備動作を、その個体と技の実行に結びつけて記録する。明けた視界と遮蔽、実行フェーズの移行、個体の再登録、別の観測者と味方の技をPlayModeで対照にする。保存用の技ID、確定したロック、警告範囲、成立した命中結果、他の3D戦闘個体への接続が残る。"
     }
   },
   {

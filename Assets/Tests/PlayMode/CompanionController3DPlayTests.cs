@@ -386,6 +386,67 @@ namespace Game.Tests.PlayMode
             }
         }
 
+        [UnityTest]
+        public IEnumerator NativeAttackWindup_OnlyCurrentVisibleOpponentIsInTheObserversSnapshot()
+        {
+            GameManager.Instance.enabled = false;
+            CharacterActor3D knight = Actor("Knight", Vector3.right, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D enemy = Actor("Enemy", Vector3.forward * 4f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            BoxCollider wall = new GameObject("Windup cover").AddComponent<BoxCollider>();
+            wall.gameObject.layer = LayerMask.NameToLayer("Ground");
+            wall.transform.position = new Vector3(0f, 0.8f, 2f);
+            wall.enabled = false;
+
+            AttackInfo attack = MakeAttack();
+            attack.attack3D.targetLayers = LayerMask.GetMask("Player", "Enemy");
+            GameActionRuntime actions = GameManager.Actions;
+            using CompanionTactics3D tactics = new CompanionTactics3D(sister, knight, actions, null, 8f,
+                LayerMask.GetMask("Ground"), 1f);
+            ActorRef observer = sister.Actor;
+            ActorRef source = enemy.Actor;
+            Assert.IsTrue(actions.Execute3D(knight, attack, source, out _));
+            Assert.IsTrue(actions.Execute3D(enemy, attack, observer, out long first));
+            actions.Execution.Tick(0.025f);
+            Assert.IsTrue(actions.Execution.TryGetInstance(first, out ActionExecution started));
+            Assert.That(started.phase, Is.EqualTo(AnimationPhase.Anticipation));
+
+            AIObservationContext observation = tactics.Capture();
+            Assert.IsTrue(observation.TryGetObservedAttackWindup3D(observer, source, out AIObservedAttackWindup3D windup));
+            Assert.That(windup.ExecutionId, Is.EqualTo(first));
+            Assert.That(windup.DefinitionId, Is.EqualTo(started.definitionId));
+            Assert.That(windup.PhaseElapsed, Is.EqualTo(started.phaseElapsed));
+            Assert.IsTrue(observation.Contains(knight.Actor));
+            Assert.IsFalse(observation.TryGetObservedAttackWindup3D(observer, knight.Actor, out _));
+            Assert.IsFalse(observation.TryGetObservedAttackWindup3D(knight.Actor, source, out _));
+
+            wall.enabled = true;
+            Assert.IsTrue(observation.TryGetObservedAttackWindup3D(observer, source, out _));
+            observation = tactics.Capture();
+            Assert.IsFalse(observation.Contains(source));
+            Assert.IsFalse(observation.TryGetObservedAttackWindup3D(observer, source, out _));
+
+            wall.enabled = false;
+            actions.Execution.Tick(0.1f);
+            Assert.IsTrue(actions.Execution.TryGetInstance(first, out ActionExecution active));
+            Assert.That(active.phase, Is.EqualTo(AnimationPhase.Active));
+            observation = tactics.Capture();
+            Assert.IsTrue(observation.Contains(source));
+            Assert.IsFalse(observation.TryGetObservedAttackWindup3D(observer, source, out _));
+
+            enemy.gameObject.SetActive(false);
+            enemy.gameObject.SetActive(true);
+            ActorRef replacement = enemy.Actor;
+            Assert.That(replacement.Hash, Is.EqualTo(source.Hash));
+            Assert.That(replacement, Is.Not.EqualTo(source));
+            Assert.IsTrue(actions.Execute3D(enemy, attack, observer, out long second));
+            observation = tactics.Capture();
+            Assert.IsFalse(observation.TryGetObservedAttackWindup3D(observer, source, out _));
+            Assert.IsTrue(observation.TryGetObservedAttackWindup3D(observer, replacement, out windup));
+            Assert.That(windup.ExecutionId, Is.EqualTo(second));
+            yield return null;
+        }
+
         private AttackInfo MakeAttack()
         {
             MotionDefinition motion = ScriptableObject.CreateInstance<MotionDefinition>();
