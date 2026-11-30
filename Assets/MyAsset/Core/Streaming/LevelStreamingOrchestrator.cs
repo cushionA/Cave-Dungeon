@@ -226,5 +226,9 @@ namespace Game.Core
         {
             return _logic.IsLoaded(sceneName);
         }
+
+        /// <summary>通常移動や転移ですでに利用を開始した区画か。</summary>
+        public bool IsAvailableArea(string sceneName)
+            => !string.IsNullOrEmpty(sceneName) && IsLoaded(sceneName) && !_preloadedAreas.ContainsKey(sceneName);
     }
 }

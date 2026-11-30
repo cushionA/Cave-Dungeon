@@ -48,6 +48,11 @@ namespace Game.Runtime
                 _heldInteractionTarget = target;
                 _heldInteractionOwner = owner;
             }
+            if (NpcInteraction3D.TryFindStreamedNpc(_actor, ref nearestDistance, out NpcInteraction3D streamedNpc))
+            {
+                _heldInteractionTarget = streamedNpc;
+                _heldInteractionOwner = owner;
+            }
             if (_actor.TryGetComponent(out ExpeditionFastTravel3D fastTravel)
                 && fastTravel.TryFindInteraction(nearestDistance, out NpcInteraction3D nearbyCheckpoint))
             {

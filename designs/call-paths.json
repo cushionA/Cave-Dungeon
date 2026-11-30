@@ -6520,13 +6520,18 @@
     "path": {
       "key": "use-streamed-expedition-area-for-interaction-and-encounters",
       "title": "加算ロードした区画のNPC・依頼目標・遭遇を同じ遠征の騎士へ接続する",
-      "implementation_status": "planned",
-      "connection_status": "partial",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
       "verification": "unverified",
       "steps": [
         {
+          "file": "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs",
+          "symbol": "LevelStreamingOrchestrator.IsAvailableArea",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
-          "symbol": "LevelStreamingController.IsLoadedAreaOf",
+          "symbol": "LevelStreamingController.CanUseExpeditionScene",
           "kind": "read"
         },
         {
@@ -6536,7 +6541,12 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
-          "symbol": "NpcInteraction3D.TryGetDistanceSquared",
+          "symbol": "NpcInteraction3D.TryFindStreamedNpc",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.FindPersistentKnight",
           "kind": "read"
         },
         {
@@ -6550,8 +6560,10 @@
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "区画のロードと転移用保存地点の例外は接続済み。一般のNPC・依頼と遭遇は騎士のGameObjectのScene一致を前提とする。永続騎士が隣の管理区画へ歩いて会話・依頼達成・遭遇参加でき、同じ物理世界でも管理外のシーンや解放中の区画は拒否する。再入場や重複通知で進行を二重計上しない。"
+      "tests": [
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs"
+      ],
+      "notes": "永続騎士の通常操作、依頼ジャーナルと遭遇試行を利用中の加算区画へ接続した。先読みのみ・管理外・解放中の区画を除外する。NPC操作は入力時の相手と騎士世代、遭遇は開始時の騎士世代を照合する。区画を解放しても依頼進捗は永続ジャーナルに残り、報告を二重に処理しない。実際の区画ロードと解放を通すPlayModeテストを追加。Unity実行結果は未記録。"
     }
   },
   {
