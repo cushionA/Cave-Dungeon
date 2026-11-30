@@ -6561,7 +6561,7 @@
       "title": "同じ区画の複数の依頼人を実際の会話相手で識別する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/Scenes/ExpeditionQuest3DTestScene.unity",
@@ -6592,7 +6592,15 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs"
       ],
-      "notes": "会話の現在の相手を依頼リンクの明示参照と照合する。試作と検証シーンで工兵長へ参照を設定し、同じ区画の別の相手・重複割当・会話外の受注と報告を拒否する。"
+      "notes": "会話の現在の相手を依頼リンクの明示参照と照合する。試作と検証シーンで工兵長へ参照を設定し、同じ区画の別の相手・重複割当・会話外の受注と報告を拒否する。 Unity 6000.6.8f1で対象ブランチの遠征シーンPlayMode 7件が成功。2人の依頼人、登録順、無関係な会話、重複割当、会話外の報告を検証。",
+      "verification_hashes": {
+        "Assets/Integration/ExpeditionQuestDialogueLink.cs": "c3510bee4090d0d4010af299014f5758e45fce18953473f3a2be7603a5e5c63b",
+        "Assets/Integration/ExpeditionQuestGiver.cs": "0e3133114d9c00d37a79da0d69ccc22e18e7ac18c56c27ad8011af60f1f20ccc",
+        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "23a29fd9c203fa5a5e8fc50a047115ad4a4fb9b0ffb84bf31bdb485823444bce",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "c5ef522e665a4341f609bf91599e3096ce78b09d5ca52fd5f6bd31a526092a77",
+        "Assets/Scenes/ExpeditionQuest3DTestScene.unity": "2c82543199ce564fbfa703043483bb3dcd982fce9e66841fb57819614cc0bd92",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "8c81f2f88905bdb03bde71ad86b06eaca483430155f341d195cd7280e4378f34"
+      }
     }
   },
   {
