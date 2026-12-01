@@ -7,6 +7,10 @@ namespace Game.Core
     {
         public const float k_SellPriceRatio = 0.4f;
 
+        /// <summary>購入数が1個までの装備・技をすでに所持しているか。</summary>
+        public static bool IsAlreadyOwnedUniqueItem(InventoryManager inventory, int itemId, ItemCategory category)
+            => inventory.HasUniqueEquipmentOrAbility(itemId, category);
+
         /// <summary>
         /// 購入。所持済みの装備・技を除外し、通貨を消費してインベントリへ追加する。
         /// 戻り値: 購入成功か。
@@ -14,7 +18,7 @@ namespace Game.Core
         public static bool TryBuy(CurrencyManager currency, InventoryManager inventory,
             int itemId, ItemCategory category, int price, int maxStack)
         {
-            if (inventory.HasUniqueEquipmentOrAbility(itemId, category) || !currency.TrySpend(price))
+            if (IsAlreadyOwnedUniqueItem(inventory, itemId, category) || !currency.TrySpend(price))
             {
                 return false;
             }

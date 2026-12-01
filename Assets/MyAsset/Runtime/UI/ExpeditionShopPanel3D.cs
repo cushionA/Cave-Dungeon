@@ -252,6 +252,10 @@ namespace Game.Runtime
                 _status.text = ShopLogic.TrySell(currency, inventory, listing.ItemId, listing.Category, listing.BuyPrice)
                     ? "売却しました" : "売却できる品がありません";
             }
+            else if (ShopLogic.IsAlreadyOwnedUniqueItem(inventory, listing.ItemId, listing.Category))
+            {
+                _status.text = "すでに所持しています";
+            }
             else if (RemainingStock(listing) == 0)
             {
                 _status.text = "売り切れです";
