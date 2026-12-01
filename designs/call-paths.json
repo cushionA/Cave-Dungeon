@@ -6545,9 +6545,14 @@
       "key": "restore-expedition-after-native-defeat",
       "title": "3Dの敗北から通貨損失・同じスロットのチェックポイント再挑戦へ接続する",
       "implementation_status": "implemented",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "Expedition defeat",
+          "kind": "entry"
+        },
         {
           "file": "Assets/MyAsset/Core/GameManager/ActorDeathEvent.cs",
           "symbol": "ActorDeathEvent",
@@ -6574,6 +6579,11 @@
           "kind": "write"
         },
         {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs",
+          "symbol": "ExpeditionCheckpoint.TryRestoreSlot",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
           "symbol": "ExpeditionSavePoint3D.RestoreKnight",
           "kind": "output"
@@ -6583,7 +6593,19 @@
         "Assets/Tests/EditMode/ExpeditionLaunchTests.cs",
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs"
       ],
-      "notes": "タイトルからの通常再開とは別に、型付きの騎士死亡を起点に明示の再挑戦を受け付ける。保存していた地点へ新しい遠征を開き、同スロットに敗北時残高の20%を切り捨てて差し引いた残高を確定する。配置・書き込み失敗時の保存状態の巻き戻し、試作シーンの騎士とボスの再生成を検査するテストを追加した。敗北画面のシーンへの配置とUnityでの検証は未確認。編成や増援を含む実シーン全体の再挑戦は今後の検証に含める。"
+      "notes": "タイトルからの通常再開とは別に、型付きの騎士死亡を起点に明示の再挑戦を受け付ける。保存していた地点へ新しい遠征を開き、同スロットに敗北時残高の20%を切り捨てて差し引いた残高を確定する。配置・書き込み失敗時の保存状態の巻き戻し、試作シーンの騎士とボスの再生成を検査するテストを追加した。遠征モックの敗北画面を実際の保存地点とタイトルに接続した。タイトルが有効化中に無効になった場合は敗北した遠征を維持し、終了を受理した後は遠征の終了を完了して明示操作を待つ。編成や増援を含む本編シーンでの再挑戦は今後の検証に含める。 Unity 6000.6.8f1 の EditMode 19件と PlayMode 10件が通過。敗北画面のない対照1件と、タイトル無効化の修正前の対照2件の失敗を確認した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "8462268af2cdc5d3777ad446e6b79cf8936d41b2a1d5d71fbcab2c42769b8f6a",
+        "Assets/MyAsset/Core/GameManager/ActorDeathEvent.cs": "b042089931d6fc409fa567b4f84366752b7b21bf881657286d7dd0a1f9e61557",
+        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs": "06b286170077931b0597db72604ed4ec09fad085640ab9762e2175eedc8580eb",
+        "Assets/MyAsset/Core/Save/ExpeditionRetry.cs": "15329aef3e38c2fb55f5ac78fe9c5f547b1a75ac5d7db767288d16c9fd69bd06",
+        "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs": "19b245717d75bb601f0985537527281a79714b091f5c993c06f47362f45929bd",
+        "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "b0bcb4604acaf198ebc4a7c7cfb03df8dab3d8df7c27ca4c76f86a3bbcae4913",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "1ffc32a224b77b65807b7a5b261d2147b2fa416d1b5b47892e921826d21fe9ce",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "395977a3cfe504b394beed81d982face9e21a19b767edfe18654d2b138489bf6",
+        "Assets/Tests/EditMode/ExpeditionLaunchTests.cs": "45b321624a6ecc17e65435c28b8290ba8cfc067a230da9a854e134c5abd22cc4",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "a25210e8e00060416b15a71583dbed46e8ba9b917c02bc41f929bea4c9439aa7"
+      }
     }
   },
   {
