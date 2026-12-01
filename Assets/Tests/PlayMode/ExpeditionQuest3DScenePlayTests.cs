@@ -64,10 +64,10 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse((bool)RunLua("return ExpeditionReportQuest()", "asBool"));
 
             Talk(knight, questNpc);
-            yield return ChooseResponse("ExpeditionAcceptQuest");
+            yield return ChooseResponse(_dialogueManager, "ExpeditionAcceptQuest");
             Assert.AreEqual(1, ReadStage());
             Assert.IsFalse((bool)RunLua("return ExpeditionAcceptQuest()", "asBool"));
-            yield return CloseConversation();
+            yield return CloseConversation(_dialogueManager);
 
             Vector3 center = objective.transform.TransformPoint(objective.center);
             Vector3 bodyOffset = knight.Body.transform.TransformVector(knight.Body.center);
@@ -83,17 +83,17 @@ namespace Game.Tests.PlayMode
             Assert.IsEmpty(squad.GetUnlockedSpecies());
 
             Talk(knight, questNpc);
-            yield return ChooseResponse("ExpeditionReportQuest");
+            yield return ChooseResponse(_dialogueManager, "ExpeditionReportQuest");
             Assert.AreEqual(3, ReadStage());
             Assert.IsFalse((bool)RunLua("return ExpeditionReportQuest()", "asBool"));
             Assert.AreEqual(k_SpeciesId, squad.GetUnlockedSpecies().Single().SpeciesId);
             Assert.IsTrue(GameManager.ExpeditionAid.IsUnlocked(k_SpeciesId));
-            yield return CloseConversation();
+            yield return CloseConversation(_dialogueManager);
 
             Assert.IsFalse(panel.gameObject.activeInHierarchy);
             Talk(knight, sister);
-            yield return ChooseResponse("ExpeditionOpenSquadPanel");
-            yield return CloseConversation();
+            yield return ChooseResponse(_dialogueManager, "ExpeditionOpenSquadPanel");
+            yield return CloseConversation(_dialogueManager);
             Assert.IsTrue(panel.isActiveAndEnabled);
             VisualElement squadRoot = panel.GetComponent<UIDocument>().rootVisualElement;
             VisualElement speciesRow = squadRoot.Q("expedition-species-row");
@@ -115,8 +115,8 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(panel.isActiveAndEnabled);
 
             Talk(knight, sister);
-            yield return ChooseResponse("ExpeditionTryDeployConfirmed");
-            yield return CloseConversation();
+            yield return ChooseResponse(_dialogueManager, "ExpeditionTryDeployConfirmed");
+            yield return CloseConversation(_dialogueManager);
             var summons = new List<ExpeditionSummonDeployment3D.DeployedSummon>();
             deployment.CopyActiveSummons(summons);
             Assert.That(summons.Count, Is.EqualTo(1));
@@ -137,7 +137,7 @@ namespace Game.Tests.PlayMode
         [UnityTearDown]
         public IEnumerator UnloadRoom()
         {
-            if (IsConversationActive()) { _dialogueManager.GetMethod("StopConversation").Invoke(null, null); }
+            if (IsConversationActive(_dialogueManager)) { _dialogueManager.GetMethod("StopConversation").Invoke(null, null); }
             if (_scene.isLoaded) { yield return SceneManager.UnloadSceneAsync(_scene); }
             Time.timeScale = _previousTimeScale;
             TestSceneHelper.Cleanup();
@@ -185,13 +185,13 @@ namespace Game.Tests.PlayMode
             Assert.That(Vector3.Distance(knight.Motor.FeetPosition, summon.Motor.FeetPosition), Is.LessThanOrEqualTo(followDistanceTolerance));
         }
 
-        private IEnumerator ChooseResponse(string script)
+        internal static IEnumerator ChooseResponse(Type dialogueManager, string script)
         {
             Type argsType = FindIntegrationType("PixelCrushers.DialogueSystem.SelectedResponseEventArgs");
             for (int frame = 0; frame < 60; frame++)
             {
-                object state = ReadDialogue("currentConversationState");
-                object view = ReadDialogue("conversationView");
+                object state = ReadDialogue(dialogueManager, "currentConversationState");
+                object view = ReadDialogue(dialogueManager, "conversationView");
                 if (state != null && view != null)
                 {
                     Array responses = (Array)ReadField(state, "pcResponses");
@@ -218,15 +218,16 @@ namespace Game.Tests.PlayMode
             Assert.Fail($"The authored conversation did not provide a response for {script}.");
         }
 
-        private IEnumerator CloseConversation()
+        internal static IEnumerator CloseConversation(Type dialogueManager)
         {
-            if (IsConversationActive()) { _dialogueManager.GetMethod("StopConversation").Invoke(null, null); }
+            if (IsConversationActive(dialogueManager)) { dialogueManager.GetMethod("StopConversation").Invoke(null, null); }
             yield return null;
-            Assert.IsFalse(IsConversationActive());
+            Assert.IsFalse(IsConversationActive(dialogueManager));
             Assert.That(Time.timeScale, Is.GreaterThan(0f));
         }
 
-        private bool IsConversationActive() => _dialogueManager != null && (bool)ReadDialogue("isConversationActive");
+        internal static bool IsConversationActive(Type dialogueManager) => dialogueManager != null
+            && (bool)ReadDialogue(dialogueManager, "isConversationActive");
 
         private static void Submit(Button button)
         {
@@ -240,7 +241,7 @@ namespace Game.Tests.PlayMode
             }
         }
 
-        private object ReadDialogue(string property) => _dialogueManager.GetProperty(property).GetValue(null);
+        private static object ReadDialogue(Type dialogueManager, string property) => dialogueManager.GetProperty(property).GetValue(null);
 
         private int ReadStage() => (int)RunLua("return ExpeditionQuestStage()", "asInt");
 
@@ -257,7 +258,7 @@ namespace Game.Tests.PlayMode
         private static object ReadField(object instance, string name, BindingFlags visibility = BindingFlags.Public)
             => instance.GetType().GetField(name, BindingFlags.Instance | visibility).GetValue(instance);
 
-        private static Type FindIntegrationType(string name) => Type.GetType($"{name}, Assembly-CSharp")
+        internal static Type FindIntegrationType(string name) => Type.GetType($"{name}, Assembly-CSharp")
             ?? Type.GetType($"{name}, Assembly-CSharp-firstpass", throwOnError: true);
     }
 }
