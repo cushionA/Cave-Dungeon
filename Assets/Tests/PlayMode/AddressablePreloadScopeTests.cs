@@ -1,0 +1,91 @@
+using System;
+using System.Threading.Tasks;
+using System.Collections;
+using Cysharp.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.TestTools;
+using Game.Runtime;
+using NUnit.Framework;
+using UnityEngine.ResourceManagement;
+using UnityEngine.ResourceManagement.AsyncOperations;
+
+namespace Game.Tests.PlayMode
+{
+    public class AddressablePreloadScopeTests
+    {
+        private sealed class DeferredLoad : AsyncOperationBase<string>
+        {
+            public bool Released { get; private set; }
+            protected override void Execute() { }
+            protected override void Destroy() => Released = true;
+            public void Finish(bool success) => Complete(success ? "loaded" : null, success, success ? null : "provider failed");
+        }
+
+        [UnityTest]
+        public IEnumerator ConcurrentRequestsWaitForTheSameResultAndRetryAfterFailure()
+        {
+            using var manager = new ResourceManager();
+            using var preloads = new AddressablePreloadScope();
+            var first = new DeferredLoad();
+            Task a = preloads.Load("stage-a", () => manager.StartOperation(first, default)).AsTask();
+            Task b = preloads.Load("stage-a", () => throw new AssertionException("duplicate load")).AsTask();
+            Assert.IsFalse(a.IsCompleted || b.IsCompleted);
+            first.Finish(false);
+            float end = Time.realtimeSinceStartup + 4f;
+            while (!a.IsCompleted && Time.realtimeSinceStartup < end) { yield return null; }
+            Assert.IsTrue(a.IsFaulted && b.IsFaulted);
+            Assert.CatchAsync(async () => await a);
+            Assert.CatchAsync(async () => await b);
+            Assert.IsTrue(first.Released);
+            var retry = new DeferredLoad();
+            Task ready = preloads.Load("stage-a", () => manager.StartOperation(retry, default)).AsTask();
+            retry.Finish(true);
+            Assert.IsTrue(ready.IsCompletedSuccessfully);
+            Assert.IsFalse(retry.Released);
+            preloads.Release("stage-a");
+            Assert.IsTrue(retry.Released);
+        }
+
+        [Test]
+        public void ReenterWhilePreviousLoadIsFinishingWaitsForTheNewHandle()
+        {
+            using var manager = new ResourceManager();
+            using var preloads = new AddressablePreloadScope();
+            var old = new DeferredLoad();
+            Task abandoned = preloads.Load("stage-a", () => manager.StartOperation(old, default)).AsTask();
+            preloads.Release("stage-a");
+            Assert.CatchAsync<OperationCanceledException>(async () => await abandoned);
+            var next = new DeferredLoad();
+            Task reentry = preloads.Load("stage-a", () => manager.StartOperation(next, default)).AsTask();
+            old.Finish(true);
+            Assert.IsTrue(old.Released);
+            Assert.IsFalse(reentry.IsCompleted);
+            next.Finish(true);
+            Assert.IsTrue(reentry.IsCompletedSuccessfully);
+            preloads.Dispose();
+            Assert.IsTrue(next.Released);
+        }
+
+        [Test]
+        public void DestroyDuringInitializationCancelsWaitersAndPreventsFurtherAcquisition()
+        {
+            using var manager = new ResourceManager();
+            using var preloads = new AddressablePreloadScope();
+            var init = new DeferredLoad();
+            int labelsStarted = 0;
+            async Task Boot()
+            {
+                await preloads.Load("initialize", () => manager.StartOperation(init, default));
+                labelsStarted++;
+                await preloads.Load("label", () => manager.CreateCompletedOperation("unused", null));
+            }
+            Task boot = Boot();
+            preloads.Dispose();
+            init.Finish(true);
+            Assert.CatchAsync<OperationCanceledException>(async () => await boot);
+            Assert.AreEqual(0, labelsStarted);
+            Assert.IsTrue(init.Released);
+            Assert.CatchAsync<OperationCanceledException>(async () => await preloads.Load("late", () => throw new AssertionException("late load")));
+        }
+    }
+}

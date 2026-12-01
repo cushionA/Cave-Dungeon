@@ -3,6 +3,7 @@
     "rootNamespace": "",
     "references": [
         "Game.Core",
+        "Unity.ResourceManager",
         "Unity.InputSystem",
         "UniTask",
         "R3.Unity",

@@ -3,6 +3,7 @@
     "rootNamespace": "Game.Tests.PlayMode",
     "references": [
         "Game.Core",
+        "Unity.ResourceManager",
         "GameCode",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
