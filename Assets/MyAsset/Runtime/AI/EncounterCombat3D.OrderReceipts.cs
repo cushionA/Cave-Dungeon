@@ -15,10 +15,14 @@ namespace Game.Runtime
             ActorRef recipient = actor.Actor;
             order.recipientReceipts ??= new Dictionary<ActorRef, FieldOrderReceiptStatus>();
             if (order.recipientReceipts.TryGetValue(recipient, out FieldOrderReceiptStatus previous)
-                && (previous == status || previous is FieldOrderReceiptStatus.Accepted or FieldOrderReceiptStatus.Failed)) { return; }
+                && (previous == status || IsTerminalOrderReceipt(previous)
+                    || (previous == FieldOrderReceiptStatus.Accepted && status == FieldOrderReceiptStatus.Pending))) { return; }
             order.recipientReceipts[recipient] = status;
             QueueOrderReceipt(order, recipient, status);
         }
+
+        private static bool IsTerminalOrderReceipt(FieldOrderReceiptStatus status)
+            => status is FieldOrderReceiptStatus.Completed or FieldOrderReceiptStatus.Failed or FieldOrderReceiptStatus.Cancelled;
 
         private static bool HasFailedRally(Order order, ActorRef recipient)
             => order.recipientReceipts != null && order.recipientReceipts.TryGetValue(recipient, out FieldOrderReceiptStatus status)
@@ -30,7 +34,7 @@ namespace Game.Runtime
             _missingOrderRecipients.Clear();
             foreach ((ActorRef recipient, FieldOrderReceiptStatus status) in order.recipientReceipts)
             {
-                if (status == FieldOrderReceiptStatus.Failed) { continue; }
+                if (IsTerminalOrderReceipt(status)) { continue; }
                 if (!_participants.Contains(recipient)
                     || !MultiLockTargeting3D.TryGetActor(recipient, out CharacterActor3D actor) || !Drives(actor)
                     || Faction(actor) != faction)
@@ -58,7 +62,7 @@ namespace Game.Runtime
             if (order.recipientReceipts == null) { return; }
             foreach ((ActorRef recipient, FieldOrderReceiptStatus previous) in order.recipientReceipts)
             {
-                if (previous == FieldOrderReceiptStatus.Failed) { continue; }
+                if (IsTerminalOrderReceipt(previous)) { continue; }
                 FieldOrderReceiptStatus final = order.action == BroadcastAction.FocusFire
                     && status == FieldOrderReceiptStatus.Completed && previous != FieldOrderReceiptStatus.Accepted
                     ? FieldOrderReceiptStatus.Cancelled : status;
