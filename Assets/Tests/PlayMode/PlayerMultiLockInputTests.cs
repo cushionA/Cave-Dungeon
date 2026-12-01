@@ -220,6 +220,9 @@ namespace Game.Tests.PlayMode
             SetStick(Vector2.zero);
             SetStick(new Vector2(-0.8f, -0.8f));
             AssertMarks(a, b, c);
+            SetStick(Vector2.zero);
+            Release(_pad.rightShoulder);
+            AssertMarks();
         }
 
         [UnityTest]
