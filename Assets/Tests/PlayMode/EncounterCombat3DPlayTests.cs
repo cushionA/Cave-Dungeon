@@ -241,6 +241,103 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(FieldOrderReceiptStatus.Cancelled, receipts[3].Status);
         }
 
+        private enum DefenseReceiptCase { ArriveThenRelease, ReleaseEarly, LoseFloor, ReplaceRecipient }
+
+        [UnityTest]
+        public IEnumerator DefendReceipt3D_CompletesOnTheOrderedFloorAndHoldsUntilRelease()
+            => CheckDefendReceipts(DefenseReceiptCase.ArriveThenRelease);
+
+        [UnityTest]
+        public IEnumerator DefendReceipt3D_ExplicitReleaseBeforeArrivalCancelsTheRecipient()
+            => CheckDefendReceipts(DefenseReceiptCase.ReleaseEarly);
+
+        [UnityTest]
+        public IEnumerator DefendReceipt3D_InvalidFloorBeforeArrivalFailsTheRecipient()
+            => CheckDefendReceipts(DefenseReceiptCase.LoseFloor);
+
+        [UnityTest]
+        public IEnumerator DefendReceipt3D_ReplacementGenerationReceivesItsOwnAcceptance()
+            => CheckDefendReceipts(DefenseReceiptCase.ReplaceRecipient);
+
+        private IEnumerator CheckDefendReceipts(DefenseReceiptCase scenario)
+        {
+            Surface("Approach", new Vector3(0f, -0.5f, -2.5f), new Vector3(12f, 1f, 7f), Quaternion.identity);
+            BoxCollider floor = Surface("Assigned floor", new Vector3(0f, -0.5f, 2f),
+                new Vector3(12f, 1f, 2f), Quaternion.identity);
+            Transform front = At("Front", new Vector3(0f, 0f, 2f));
+            CharacterActor3D knight = Actor("Knight", new Vector3(2f, 0.04f, -3f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D guard = Actor("Guard", new Vector3(0f, 0.04f, -2f), CharacterBelong.Ally, CharacterFeature.Summon);
+            var encounter = new GameObject("Defense order").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            Set(encounter, "alliedFrontStation", front);
+            Assert.IsTrue(encounter.Register(Member(guard, 0)));
+
+            List<FieldOrderReceipt> receipts = new();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipt =>
+            {
+                if (receipt.Action == BroadcastAction.DefendPoint) { receipts.Add(receipt); }
+            });
+            Physics.SyncTransforms();
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.DefendPoint, position: front.position, surface: floor));
+            ActorRef original = guard.Actor;
+            yield return new WaitForFixedUpdate();
+            Assert.That(encounter.GetAssignedStation(guard), Is.SameAs(front));
+            Assert.That(guard.Motor.Ground.Surface, Is.Not.SameAs(floor));
+            Assert.That(receipts.ConvertAll(r => r.Status), Is.EqualTo(new[] { FieldOrderReceiptStatus.Accepted }));
+            long orderId = receipts[0].OrderId;
+
+            if (scenario == DefenseReceiptCase.ReplaceRecipient)
+            {
+                guard.enabled = false;
+                guard.enabled = true;
+                Assert.AreNotEqual(original, guard.Actor);
+                yield return new WaitForFixedUpdate();
+                Assert.That(receipts.ConvertAll(r => (r.Recipient, r.Status)), Is.EqualTo(new[]
+                {
+                    (original, FieldOrderReceiptStatus.Accepted), (original, FieldOrderReceiptStatus.Failed),
+                    (guard.Actor, FieldOrderReceiptStatus.Accepted),
+                }));
+                Assert.That(receipts.TrueForAll(r => r.OrderId == orderId && r.Source == knight.Actor), Is.True);
+                yield break;
+            }
+
+            if (scenario == DefenseReceiptCase.ArriveThenRelease)
+            {
+                for (int step = 0; step < 80 && !receipts.Exists(r => r.Status == FieldOrderReceiptStatus.Completed); step++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.That(guard.Motor.Ground.Surface, Is.SameAs(floor));
+                Assert.That(receipts.ConvertAll(r => r.Status), Is.EqualTo(new[]
+                {
+                    FieldOrderReceiptStatus.Accepted, FieldOrderReceiptStatus.Completed,
+                }));
+                Assert.That(encounter.ActiveOrder, Is.EqualTo(BroadcastAction.DefendPoint));
+                yield return new WaitForFixedUpdate();
+                Assert.That(encounter.GetAssignedStation(guard), Is.SameAs(front));
+                Assert.That(encounter.AssignedOrderCount, Is.EqualTo(1));
+                Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.ReleaseOrder));
+                yield return new WaitForFixedUpdate();
+                Assert.That(receipts, Has.Count.EqualTo(2), "A completed arrival does not receive a second terminal receipt.");
+            }
+            else
+            {
+                bool losesFloor = scenario == DefenseReceiptCase.LoseFloor;
+                if (losesFloor) { floor.enabled = false; }
+                else { Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.ReleaseOrder)); }
+                yield return new WaitForFixedUpdate();
+                Assert.That(receipts.ConvertAll(r => r.Status), Is.EqualTo(new[]
+                {
+                    FieldOrderReceiptStatus.Accepted,
+                    losesFloor ? FieldOrderReceiptStatus.Failed : FieldOrderReceiptStatus.Cancelled,
+                }));
+            }
+
+            Assert.That(encounter.ActiveOrder, Is.Null);
+            Assert.That(receipts.TrueForAll(r => r.OrderId == orderId && r.Source == knight.Actor
+                && r.Recipient == original), Is.True);
+        }
+
         [UnityTest]
         public IEnumerator BridgeDefense_HasOneFrontAndTransfersWhenItsOwnerLeaves()
         {
