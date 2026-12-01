@@ -5,7 +5,7 @@ namespace Game.Runtime
 {
     public sealed partial class EncounterCombat3D
     {
-        private readonly Queue<FieldOrderReceipt> _queuedOrderReceipts = new();
+        private readonly Queue<(GameEvents origin, FieldOrderReceipt receipt)> _queuedOrderReceipts = new();
         private readonly List<ActorRef> _missingRallyRecipients = new();
         private bool _publishingOrderReceipts;
 
@@ -65,23 +65,24 @@ namespace Game.Runtime
 
         private void QueueOrderReceipt(Order order, ActorRef recipient, FieldOrderReceiptStatus status)
         {
-            _queuedOrderReceipts.Enqueue(new FieldOrderReceipt(order.id, _observation.Tick, order.action,
-                order.issuer, order.source, recipient, status));
+            _queuedOrderReceipts.Enqueue((order.receiptOrigin, new FieldOrderReceipt(order.id, _observation.Tick, order.action,
+                order.issuer, order.source, recipient, status)));
         }
 
         private void PublishOrderReceipts()
         {
             if (_driving || _publishingOrderReceipts || _queuedOrderReceipts.Count == 0) { return; }
-            GameEvents events = GameManager.Events;
             _publishingOrderReceipts = true;
             try
             {
                 // 応答の購読から次の号令が出ても、終了済みの号令を取り除いた後に配送する。
-                while (_queuedOrderReceipts.Count != 0 && events != null && ReferenceEquals(events, GameManager.Events))
+                while (_queuedOrderReceipts.TryDequeue(out var queued))
                 {
-                    events.FireFieldOrderReceipt(_queuedOrderReceipts.Dequeue());
+                    if (queued.origin != null && ReferenceEquals(queued.origin, GameManager.Events))
+                    {
+                        queued.origin.FireFieldOrderReceipt(queued.receipt);
+                    }
                 }
-                _queuedOrderReceipts.Clear();
             }
             finally { _publishingOrderReceipts = false; }
         }
