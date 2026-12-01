@@ -604,6 +604,77 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AuthoredModeSync_ReleaseLetsTheCurrentSustainedIdleExpire()
+        {
+            yield return LoadMock(makeActive: true);
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            CharacterActor3D sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
+            var companion = sister.GetComponent<CompanionController3D>();
+            var deployment = sister.GetComponent<ExpeditionSummonDeployment3D>();
+            const string species = "goblin-engineer";
+            Assert.IsTrue(GameManager.ExpeditionAid.TryComplete("test.mine-survey.report",
+                new[] { new ExpeditionAidUnlocks.Completion("test.mine-survey.report", species) }));
+            ExpeditionSquad squad = GameManager.GetSubManager<ExpeditionSquadManager>().Squad;
+            Assert.IsTrue(squad.TryConfirm(new[] { new ExpeditionSquad.Selection(species, 1) }));
+            Assert.IsTrue(deployment.TryDeployConfirmed());
+
+            const float duration = 0.3f;
+            const string idleId = "test.expedition.mode-sync-idle";
+            CompanionAIConfig config = companion.GetAIConfig();
+            config.modes = new[]
+            {
+                new AIMode { modeId = "test.expedition.mode-sync-base", defaultActionIndex = -1 },
+                new AIMode
+                {
+                    modeId = idleId,
+                    modeName = "任務中は待機",
+                    actionRules = System.Array.Empty<AIRule>(),
+                    actions = new[] { new ActionSlot
+                    {
+                        execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Idle, paramValue = duration,
+                    } },
+                    defaultActionIndex = 0,
+                    judgeInterval = new Vector2(0.02f, 0.02f),
+                },
+            };
+            config.modeTransitionRules = System.Array.Empty<ModeTransitionRule>();
+            companion.SetAIConfig(config);
+            yield return new WaitForFixedUpdate();
+
+            var receipts = new List<FieldOrderReceipt>();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+            var issueMode = typeof(ExpeditionSummonDeployment3D).GetMethod("TryIssueExplorationModeSync",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Assert.IsNotNull(issueMode);
+            Assert.IsTrue((bool)issueMode.Invoke(deployment, new object[] { companion, idleId }));
+            for (int i = 0; i < 30 && companion.ActiveModeIndex != 1; i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.AreEqual(1, companion.ActiveModeIndex);
+            FieldOrderReceipt accepted = receipts.Single(receipt => receipt.Recipient == sister.Actor
+                && receipt.Action == BroadcastAction.ModeSync && receipt.Status == FieldOrderReceiptStatus.Accepted);
+
+            Vector3 before = sister.Motor.FeetPosition;
+            double releasedAt = Time.fixedTimeAsDouble;
+            Assert.IsTrue(deployment.TryIssueExplorationOrder(knight, BroadcastAction.ReleaseOrder));
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(1, companion.ActiveModeIndex, "Release must preserve the already accepted Idle at its boundary.");
+            Assert.That(Vector3.ProjectOnPlane(sister.Motor.FeetPosition - before, Vector3.up).sqrMagnitude,
+                Is.LessThan(0.0001f));
+            Assert.That(receipts.Count(receipt => receipt.OrderId == accepted.OrderId
+                && receipt.Status == FieldOrderReceiptStatus.Cancelled), Is.EqualTo(1));
+
+            while (Time.fixedTimeAsDouble < releasedAt + duration * 3f && companion.ActiveModeIndex != 0)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsNull(deployment.ActiveExplorationOrder);
+            Assert.AreEqual(0, companion.ActiveModeIndex, "The released Idle must expire without scheduling itself again.");
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredDialogueModeSync_RestoresFollowWhenTheProtectedKnightReregisters()
             => VerifyAuthoredDialogueModeSync(loseTarget: true);
 
