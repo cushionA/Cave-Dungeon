@@ -491,6 +491,16 @@ namespace Game.Tests.PlayMode
             CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
             knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
             PlayerCombatLoadout3D loadout = knight.GetComponent<PlayerCombatLoadout3D>();
+            PlayerCombatLoadout3D.ShieldOption option = loadout.Shields.Single(item => item.ItemId == shieldId);
+            GameObject shieldVisual = option.Visual;
+            Assert.IsNotNull(shieldVisual, "The practice shield must reference its authored plate.");
+            Assert.That(shieldVisual.transform.parent.name, Is.EqualTo("Left arm"));
+            Assert.That(shieldVisual.transform.parent.IsChildOf(knight.transform), Is.True);
+            Assert.That(shieldVisual.GetComponentsInChildren<MeshRenderer>(true), Is.Not.Empty);
+            Assert.That(shieldVisual.GetComponentsInChildren<Collider>(true), Is.Empty);
+            Assert.That(shieldVisual.activeSelf, Is.False);
+            SaveManager saves = GameManager.Saves;
+            Assert.IsNotNull(saves.Save(1));
             NpcInteraction3D chest = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition supply chest");
             NpcInteraction3D table = Find<NpcInteraction3D>("Expedition equipment table");
             VisualElement root = Find<UIDocument>("Expedition loadout and growth").rootVisualElement;
@@ -506,20 +516,37 @@ namespace Game.Tests.PlayMode
             Submit(root, "loadout-tab-shields");
             Submit(root, $"loadout-shield-{shieldId}");
             Assert.AreEqual(shieldId, loadout.CurrentShieldId);
-            EquipmentDefinition shield = loadout.Shields.Single(option => option.ItemId == shieldId).Equipment;
+            EquipmentDefinition shield = option.Equipment;
+            Assert.That(shieldVisual.activeInHierarchy, Is.True);
             int owner = knight.Actor.Hash;
             Assert.AreSame(shield, GameManager.Equipment.GetHolder(owner).Shield);
-            SaveManager saves = GameManager.Saves;
             Assert.IsNotNull(saves.Save(0));
 
             Submit(root, "loadout-shield-clear");
             Assert.IsNull(GameManager.Equipment.GetHolder(owner).Shield);
+            Assert.That(shieldVisual.activeSelf, Is.False);
             Assert.IsTrue(saves.Load(0));
             yield return null;
             Assert.IsNull(root.Q("expedition-loadout"));
             Assert.AreEqual(shieldId, loadout.CurrentShieldId);
             Assert.AreSame(shield, GameManager.Equipment.GetHolder(owner).Shield);
             Assert.That(GameManager.Inventory.GetCount(shieldId, ItemCategory.Shield), Is.EqualTo(1));
+            Assert.That(shieldVisual.activeInHierarchy, Is.True);
+
+            Assert.IsTrue(loadout.TrySwitchGrip(knight.Actor));
+            Assert.AreEqual(GripMode.TwoHanded, GameManager.Data.GetEquipmentStatus(owner).gripMode);
+            Assert.AreEqual(shieldId, loadout.CurrentShieldId);
+            Assert.IsNull(GameManager.Equipment.GetHolder(owner).Shield);
+            Assert.That(shieldVisual.activeSelf, Is.False);
+            Assert.IsTrue(saves.Load(0));
+            yield return null;
+            Assert.AreEqual(GripMode.OneHanded, GameManager.Data.GetEquipmentStatus(owner).gripMode);
+            Assert.AreSame(shield, GameManager.Equipment.GetHolder(owner).Shield);
+            Assert.That(shieldVisual.activeInHierarchy, Is.True);
+            Assert.IsTrue(saves.Load(1));
+            yield return null;
+            Assert.IsNull(GameManager.Equipment.GetHolder(owner).Shield);
+            Assert.That(shieldVisual.activeSelf, Is.False);
             yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
         }
 

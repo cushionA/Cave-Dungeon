@@ -164,6 +164,55 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator WarningHud3D_WhenReleasedAttackIsInterrupted_ClearsOnlyItsFlyingLocks()
+        {
+            GameActionRuntime runtime = GameManager.Actions;
+            ProjectileManager3D projectiles = GameManager.Projectiles3D;
+            ActorRef[] targets = { _knight.Actor };
+            AttackInfo attack = Projectile(multilock: true);
+            attack.projectileInfo.trajectory = BulletMoveType.Homing;
+            attack.projectileInfo.homingStrength = 20f;
+
+            Assert.That(runtime.Execute3D(_caster, attack, targets, out long interrupted), Is.True);
+            Step(0.1f);
+            yield return null;
+            Assert.That(Overlay.Directions, Has.Count.EqualTo(1));
+            ulong released = GetWarningLease(_knight.Actor);
+
+            Assert.That(runtime.Execute3D(_otherCaster, attack, targets, out long uninterrupted), Is.True);
+            Step(0.1f);
+            yield return null;
+            Assert.That(Overlay.Directions, Has.Count.EqualTo(2));
+            Assert.That(projectiles.ActiveCount, Is.EqualTo(2));
+
+            Assert.That(runtime.Execution.Cancel(interrupted, force: true), Is.True);
+            yield return null;
+            Assert.That(Overlay.Directions, Has.Count.EqualTo(1));
+            Assert.That(projectiles.ActiveCount, Is.EqualTo(2));
+            ulong remaining = GetWarningLease(_knight.Actor);
+            Assert.That(remaining, Is.Not.EqualTo(released));
+
+            Step(0.2f);
+            yield return null;
+            Assert.That(runtime.Execution.TryGetInstance(uninterrupted, out _), Is.False);
+            Assert.That(GetWarningLease(_knight.Actor), Is.EqualTo(remaining));
+
+            List<long> hits = new List<long>();
+            void RecordHit(DamageResult result, int _, int target)
+            {
+                if (target == _knight.Actor.Hash && result.totalDamage > 0) { hits.Add(result.actionInstanceId); }
+            }
+            _knight.transform.position += Vector3.right * 2f;
+            GameManager.Events.OnDamageDealtEvent += RecordHit;
+            try
+            {
+                for (int i = 0; i < 80 && hits.Count < 2; i++) { Step(0.02f); }
+            }
+            finally { GameManager.Events.OnDamageDealtEvent -= RecordHit; }
+            Assert.That(hits, Is.EquivalentTo(new[] { interrupted, uninterrupted }));
+        }
+
+        [UnityTest]
         public IEnumerator WarningHud3D_AnExplicitStraightShotPassesTheKnight_HidesItsArcBeforeItExpires()
         {
             Assert.That(GameManager.Actions.Execute3D(_caster, Projectile(multilock: true),

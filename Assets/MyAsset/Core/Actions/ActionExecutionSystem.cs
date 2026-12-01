@@ -268,6 +268,7 @@ namespace Game.Core
             }
 
             instanceId = _nextInstanceId++;
+            bool holdsCharge = request.holdForCharge && definition.chargeTimeMin > 0f;
             Instance state = new Instance
             {
                 execution = new ActionExecution
@@ -277,9 +278,11 @@ namespace Game.Core
                     targetHash = request.targetHash, targetRef = request.targetRef, direction = request.direction,
                     selectedTargets = request.selectedTargets,
                     targetPosition = request.targetPosition, speedMultiplier = request.speedMultiplier == 0f ? 1f : request.speedMultiplier,
-                    chargeMultiplier = request.chargeMultiplier,
+                    chargeMultiplier = holdsCharge ? 1f : request.chargeMultiplier,
+                    holdForCharge = holdsCharge,
                     forced = request.forced, sourceInstanceId = request.sourceInstanceId, definition = definition,
-                    phase = definition.anticipationDuration > 0f ? AnimationPhase.Anticipation : AnimationPhase.Active,
+                    phase = definition.anticipationDuration > 0f ? AnimationPhase.Anticipation
+                        : holdsCharge ? AnimationPhase.Charging : AnimationPhase.Active,
                 },
                 armorConsumed = definition.effects.Count > 0 ? new float[definition.effects.Count] : Array.Empty<float>(),
                 triggeredTransitions = definition.transitions.Count > 0 ? new bool[definition.transitions.Count] : Array.Empty<bool>(),
@@ -434,12 +437,27 @@ namespace Game.Core
             PruneCompletedSources();
         }
 
+        public bool ReleaseAuthoredCharge(long instanceId, ActorRef owner)
+        {
+            if (!owner.IsValid || !_instances.TryGetValue(instanceId, out Instance state)
+                || !state.execution.holdForCharge || state.execution.ownerRef != owner
+                || !IsCurrentExecutionOwner(state.execution)) { return false; }
+            return Release(instanceId);
+        }
+
         public bool Release(long instanceId)
         {
             using GroupMutation mutation = new GroupMutation(this);
             if (!_instances.TryGetValue(instanceId, out Instance state) || state.execution.released)
             {
                 return false;
+            }
+            if (state.execution.phase == AnimationPhase.Charging)
+            {
+                float min = state.execution.definition.chargeTimeMin;
+                float max = state.execution.definition.chargeTimeMax;
+                float progress = Mathf.Clamp01((state.execution.phaseElapsed - min) / (max - min));
+                state.execution.chargeMultiplier = Mathf.Lerp(1f, state.execution.definition.chargeDamageMultiplier, progress);
             }
             state.execution.released = true;
             Notify(state, ActionSignalKind.Released);
@@ -448,6 +466,7 @@ namespace Game.Core
                 ChangePhase(state, AnimationPhase.Recovery, 0f);
                 Advance(instanceId, 0f);
             }
+            else if (state.execution.phase == AnimationPhase.Charging) { Advance(instanceId, 0f); }
             return true;
         }
 
@@ -557,7 +576,7 @@ namespace Game.Core
             return selected != null;
         }
 
-        public bool TryGetMovement(int ownerHash, bool horizontal, out Vector2 velocity)
+        public bool TryGetMovementAction(int ownerHash, bool horizontal, out ActionExecution execution)
         {
             ActionResources resource = horizontal ? ActionResources.HorizontalMovement : ActionResources.VerticalMovement;
             Instance selected = null;
@@ -571,12 +590,17 @@ namespace Game.Core
                     selected = state;
                 }
             }
+            execution = selected != null ? CurrentSnapshot(selected) : default;
+            return selected != null;
+        }
+
+        public bool TryGetMovement(int ownerHash, bool horizontal, out Vector2 velocity)
+        {
             velocity = default;
-            if (selected == null)
+            if (!TryGetMovementAction(ownerHash, horizontal, out ActionExecution active))
             {
                 return false;
             }
-            ref readonly ActionExecution active = ref selected.execution;
             ref readonly ActionDefinitionSnapshot definition = ref active.definition;
             if ((definition.gameplay & ActionGameplayFlags.Move) != 0 && active.elapsed >= definition.moveStartTime
                 && (definition.moveDuration <= 0f || active.elapsed < definition.moveStartTime + definition.moveDuration))
@@ -740,11 +764,15 @@ namespace Game.Core
                     }
                 }
             }
-            if (active.definition.endMode == ActionEndMode.Timed && active.definition.durationMode == ActionDurationMode.Fixed)
+            bool charging = active.phase == AnimationPhase.Charging;
+            if (!charging)
             {
-                deltaTime = Math.Min(deltaTime, Math.Max(0f, active.definition.duration - active.elapsed));
+                if (active.definition.endMode == ActionEndMode.Timed && active.definition.durationMode == ActionDurationMode.Fixed)
+                {
+                    deltaTime = Math.Min(deltaTime, Math.Max(0f, active.definition.duration - active.elapsed));
+                }
+                state.execution.elapsed += deltaTime;
             }
-            state.execution.elapsed += deltaTime;
             state.execution.phaseElapsed += deltaTime;
             while (_instances.TryGetValue(id, out state))
             {
@@ -759,7 +787,17 @@ namespace Game.Core
                             CompleteFixedIfExpired(state);
                             return;
                         }
-                        ChangePhase(state, AnimationPhase.Active, active.phaseElapsed - duration);
+                        float remaining = active.phaseElapsed - duration;
+                        if (active.holdForCharge && !active.released)
+                        {
+                            state.execution.elapsed -= remaining;
+                            ChangePhase(state, AnimationPhase.Charging, remaining);
+                        }
+                        else { ChangePhase(state, AnimationPhase.Active, remaining); }
+                        break;
+                    case AnimationPhase.Charging:
+                        if (!active.released) { return; }
+                        ChangePhase(state, AnimationPhase.Active, 0f);
                         break;
                     case AnimationPhase.Active:
                         if (active.definition.endMode != ActionEndMode.Timed)
@@ -1000,7 +1038,7 @@ namespace Game.Core
             ActState state = primary.definition.actState;
             if (state == ActState.Attacking || state == ActState.AttackPrep || state == ActState.AttackRecovery)
             {
-                return primary.phase == AnimationPhase.Anticipation ? ActState.AttackPrep
+                return primary.phase == AnimationPhase.Anticipation || primary.phase == AnimationPhase.Charging ? ActState.AttackPrep
                     : primary.phase == AnimationPhase.Recovery ? ActState.AttackRecovery : ActState.Attacking;
             }
             return state;
@@ -1019,6 +1057,7 @@ namespace Game.Core
         {
             ActionExecution execution = state.execution;
             float duration = execution.phase == AnimationPhase.Anticipation ? execution.definition.anticipationDuration
+                : execution.phase == AnimationPhase.Charging ? execution.definition.chargeTimeMax
                 : execution.phase == AnimationPhase.Recovery ? execution.definition.recoveryDuration : execution.definition.activeDuration;
             execution.normalizedTime = duration > 0f ? Math.Min(1f, execution.phaseElapsed / duration) : 0f;
             execution.canCancel = execution.definition.cancelPoint >= 0f

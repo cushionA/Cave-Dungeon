@@ -109,7 +109,7 @@ namespace Game.Core
             _world.CommitActor(ownerHash, actor);
         }
 
-        private static EquipmentStatModifiers GetModifiers(IEquippable item) =>
+        internal static EquipmentStatModifiers GetModifiers(IEquippable item) =>
             item is IEquipmentStatsProvider provider ? provider.StatModifiers : default;
     }
 }

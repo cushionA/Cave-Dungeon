@@ -13,6 +13,8 @@ namespace Game.Runtime
         private sealed class CombatExecution
         {
             public AttackMotionData attack;
+            public ElementalStatus authoredBaseDamage;
+            public AttackEquipmentSource? authoredEquipmentDamageSource;
             public MagicDefinition magic;
             public bool projectile;
             public float multiLockRange;

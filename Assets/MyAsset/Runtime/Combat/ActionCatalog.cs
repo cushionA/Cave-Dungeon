@@ -20,6 +20,8 @@ namespace Game.Runtime
             public readonly float spreadAngle;
             public readonly float multiLockRange;
             public readonly AttackProfile3D attack3D;
+            public readonly ElementalStatus authoredBaseDamage;
+            public readonly AttackEquipmentSource? authoredEquipmentDamageSource;
             private readonly AttackMotionData _attack;
             private readonly MagicDefinition _magic;
 
@@ -30,7 +32,8 @@ namespace Game.Runtime
                 MagicDefinition magic = default, bool isAttack = false, bool projectile = false,
                 ActionVariant variant = ActionVariant.Default, AttackEquipmentSource equipmentSource = default,
                 AttackContactType contactType = default, float spreadAngle = 0f, float multiLockRange = 0f,
-                AttackProfile3D attack3D = default)
+                AttackProfile3D attack3D = default, ElementalStatus authoredBaseDamage = default,
+                AttackEquipmentSource? authoredEquipmentDamageSource = null)
             {
                 this.definition = new ActionDefinitionSnapshot(definition);
                 this.presentation = presentation;
@@ -43,6 +46,8 @@ namespace Game.Runtime
                 this.spreadAngle = spreadAngle;
                 this.multiLockRange = multiLockRange;
                 this.attack3D = attack3D;
+                this.authoredBaseDamage = authoredBaseDamage;
+                this.authoredEquipmentDamageSource = authoredEquipmentDamageSource;
                 attack.equipmentStatusEffects = CaptureEquipmentEffects(attack.equipmentStatusEffects);
                 magic.equipmentStatusEffects = CaptureEquipmentEffects(magic.equipmentStatusEffects);
                 _attack = attack;
@@ -51,7 +56,8 @@ namespace Game.Runtime
 
             public Entry WithDefinition(ActionDefinitionData data, ActionVariant variant = ActionVariant.Default)
                 => new Entry(data, presentation, attackSettings, _attack, _magic, isAttack, projectile,
-                    variant, equipmentSource, contactType, spreadAngle, multiLockRange, attack3D);
+                    variant, equipmentSource, contactType, spreadAngle, multiLockRange, attack3D, authoredBaseDamage,
+                    authoredEquipmentDamageSource);
 
             // packetは実行ごとに書換える。カタログ内部の配列は渡さない。
             public AttackMotionData CreateAttack()
@@ -194,6 +200,8 @@ namespace Game.Runtime
                 staminaCost = asset.staminaCost, mpCost = asset.mpCost, staminaPerSecond = asset.staminaPerSecond,
                 anticipationDuration = motion.preMotionDuration, activeDuration = motion.activeMotionDuration,
                 recoveryDuration = motion.recoveryDuration, cancelAfter = asset.cancelAfter,
+                chargeTimeMin = asset.chargeTimeMin, chargeTimeMax = asset.chargeTimeMax,
+                chargeDamageMultiplier = asset.chargeDamageMultiplier,
                 cancelPoint = asset.cancelPoint, endMode = asset.endMode, actState = asset.actState,
                 durationMode = asset.durationMode, duration = asset.duration, gameplay = asset.gameplay,
                 effects = asset.actionEffects, moveSpeed = asset.movement.speed, moveStartTime = asset.movement.startTime,
@@ -246,7 +254,9 @@ namespace Game.Runtime
             };
             return new Entry(data, presentation, AttackExecutionSettings.Capture(attack), hit, magic,
                 true, projectile, equipmentSource: attack.equipmentSource, contactType: attack.contactType,
-                spreadAngle: attack.projectileInfo.spreadAngle, multiLockRange: attack.multiLockRange, attack3D: attack.attack3D);
+                spreadAngle: attack.projectileInfo.spreadAngle, multiLockRange: attack.multiLockRange, attack3D: attack.attack3D,
+                authoredBaseDamage: attack.baseDamage,
+                authoredEquipmentDamageSource: attack.useEquipmentDamageSource ? attack.equipmentSource : null);
         }
 
         public int Register(ActionDefinition asset, ActionVariant variant)
@@ -323,7 +333,9 @@ namespace Game.Runtime
         private static void ValidateAttack(AttackInfo attack)
         {
             AttackTargetRules.Validate(attack.targetPolicy);
-            if (!NonNegative(attack.damageMultiplier) || !NonNegative(attack.guardDamage)
+            if (!NonNegative(attack.damageMultiplier)
+                || (attack.chargeTimeMin > 0f && !Finite(attack.damageMultiplier * Math.Max(1f, attack.chargeDamageMultiplier)))
+                || !NonNegative(attack.guardDamage)
                 || !NonNegative(attack.armorBreakValue) || !NonNegative(attack.justGuardResistance)
                 || attack.justGuardResistance > 100f || attack.healAmount < 0
                 || !NonNegative(attack.inputWindow) || !NonNegative(attack.airHangDuration)

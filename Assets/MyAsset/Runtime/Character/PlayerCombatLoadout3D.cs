@@ -37,11 +37,14 @@ namespace Game.Runtime
             [SerializeField] private EquipmentDefinition equipment;
             [SerializeField, Tooltip("騎士の表示リグに置く盾の子オブジェクト。")]
             private GameObject visual;
+            [SerializeField, Tooltip("ガード中の強攻撃入力で使う任意の3D盾技。")]
+            private AttackInfo technique;
 
             public int ItemId => itemId;
             public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? equipment?.name : displayName;
             internal EquipmentDefinition Equipment => equipment;
             internal GameObject Visual => visual;
+            internal AttackInfo Technique => technique;
         }
 
         [Serializable]
@@ -328,6 +331,21 @@ namespace Game.Runtime
 
         internal AttackInfo ResolveWeaponAttack() => Synchronize() && Owns(CurrentWeaponId, ItemCategory.Weapon)
             ? FindWeapon(CurrentWeaponId)?.Attack : null;
+
+        internal ShieldOption ResolveShieldTechnique(ActorRef owner)
+        {
+            if (!isActiveAndEnabled || _actor == null || _actor.Actor != owner || GameManager.Actors?.IsCurrent(owner) != true
+                || GameManager.Data.GetEquipmentStatus(owner.Hash).gripMode != GripMode.OneHanded
+                || !OwnsShield(CurrentShieldId)) { return null; }
+
+            ShieldOption selected = FindShield(CurrentShieldId);
+            AttackInfo technique = selected?.Technique;
+            if (technique == null || technique.attack3D.shape == AttackShape3D.None
+                || technique.equipmentSource != AttackEquipmentSource.Shield
+                || MultiLockTargeting3D.GetRange(technique) > 0f
+                || GameManager.Equipment.GetHolder(owner.Hash).Shield != selected.Equipment) { return null; }
+            return selected;
+        }
 
         internal AttackInfo ResolveSpellAttack()
         {
