@@ -78,6 +78,51 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator EncounterAttack_WhileHoldingItsOwnSlot_KeepsItsFacingThroughTheHit()
+        {
+            Surface("Floor", new Vector3(0f, -0.25f, 0f), new Vector3(8f, 0.5f, 8f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Reserved target", new Vector3(0f, 0.04f, 1.1f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D alternative = Actor("Free target", new Vector3(1.4f, 0.04f, 0f), CharacterBelong.Ally, CharacterFeature.Summon);
+            CharacterActor3D fighter = Actor("Attacker", new Vector3(0f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            knight.gameObject.layer = alternative.gameObject.layer = LayerMask.NameToLayer("Player");
+            fighter.gameObject.layer = LayerMask.NameToLayer("Enemy");
+
+            EncounterCombat3D battle = new GameObject("Attack winding up").AddComponent<EncounterCombat3D>();
+            Set(battle, "knight", knight);
+            Set(battle, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            EncounterCombatant3D member = Member(fighter, -1);
+            AttackInfo attack = CreateMeleeAttack();
+            attack.resources &= ~ActionResources.HorizontalMovement;
+            Set(member, "attack", attack);
+            Set(member, "attackRange", 1.6f);
+            Assert.IsTrue(battle.Register(member));
+            Assert.IsTrue(battle.Register(Member(alternative, 1)));
+
+            int knightHp = GameManager.Data.GetVitals(knight.Actor.Hash).currentHp;
+            int alternativeHp = GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp;
+            ActionExecution firstAction = default;
+            for (int step = 0; step < 20 && !GameManager.Actions.Execution.GetPrimary(fighter.Actor.Hash, out firstAction); step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(firstAction.targetRef, Is.EqualTo(knight.Actor));
+            Assert.That(firstAction.phase, Is.EqualTo(AnimationPhase.Anticipation));
+            Assert.IsFalse(GameManager.Actions.IsMovementBlocked(fighter.Actor.Hash));
+
+            Vector3 initialFacing = fighter.transform.forward;
+            bool keptFacing = true;
+            for (int step = 0; step < 20; step++)
+            {
+                yield return new WaitForFixedUpdate();
+                keptFacing &= Vector3.Dot(fighter.transform.forward, initialFacing) > 0.99f;
+                if (GameManager.Data.GetVitals(knight.Actor.Hash).currentHp < knightHp
+                    || GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp < alternativeHp) { break; }
+            }
+            Assert.That((keptFacing, GameManager.Data.GetVitals(knight.Actor.Hash).currentHp < knightHp,
+                GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp < alternativeHp), Is.EqualTo((true, true, false)));
+        }
+
+        [UnityTest]
         public IEnumerator EncounterAttack_WhenNearestSlotIsReserved_ExecutesAgainstTheNextDirectTarget()
             => CheckContestedAttack(focusFire: false);
 

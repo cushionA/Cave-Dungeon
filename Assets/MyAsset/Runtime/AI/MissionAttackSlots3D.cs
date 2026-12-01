@@ -49,6 +49,9 @@ namespace Game.Runtime
 
         internal bool IsTargetReserved(ActorRef target) => _reservations.ContainsKey(target);
 
+        internal bool IsTargetReservedByOther(ActorRef target, ActorRef owner)
+            => _reservations.TryGetValue(target, out Reservation reservation) && reservation.Owner != owner;
+
         internal bool TryExecute(CharacterActor3D owner, ActorRef target, AttackInfo attack, out long instanceId,
             bool allowDetonation = true)
             => TryExecute(owner, target, attack, default, out instanceId, allowDetonation);

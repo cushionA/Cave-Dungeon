@@ -315,7 +315,8 @@ namespace Game.Runtime
                 Vector3 offset = sighting.Position - actor.Motor.FeetPosition;
                 if (offset.sqrMagnitude <= member.AttackRange * member.AttackRange)
                 {
-                    if (_attackSlots.IsTargetReserved(sighting.Target) && !HasTargetOrder(faction)
+                    if (_attackSlots.IsTargetReservedByOther(sighting.Target, owner) && !HasTargetOrder(faction)
+                        && !actions.IsPrimaryExecuting(owner.Hash)
                         && TryChooseUnreservedAttackTarget(faction, actor, member.AttackRange, out EncounterSighting3D alternate))
                     {
                         sighting = alternate;

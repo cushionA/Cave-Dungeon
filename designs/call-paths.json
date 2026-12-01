@@ -3430,8 +3430,8 @@
       ],
       "notes": "同じ対象世代の枠を一件だけ確保し、行動の受理とグループに結び付ける。拒否、終了、中断、参加個体の失効で枠を返す。 Unity 6000.6.8f1でMissionAttackSlots3DPlayTests 4件、GroupBattle3DScenePlayTests 1件が成功。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "5d13ae98721cc340321386d4a3d4071b5059ff2224a2a5506d703de21a0541b4",
-        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "8ff98e6c22331bc863d0080f97a2460c18ce2d7fc542a3100540cb738fac8e33",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "6dbba15b0d705fdc39f8bac78d23e26520d27ef265bc7f4a1ddfabba35e75d6e",
+        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "02ef8bde03476ea059e5a077f848fb03c3dcb24b7ff3efd13f3f8e11615a3c78",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "906affd99f13b1d343389f12e8cf59e9e9f396eebcc43cb2b44d9427016616c8",
         "Assets/Tests/PlayMode/MissionAttackSlots3DPlayTests.cs": "e9cc532cf9a65b2e8bd6ff6823f8bfe8cc0fd9cd371e4b3749ec68920408fbae",
@@ -6327,7 +6327,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs",
-          "symbol": "MissionAttackSlots3D.IsTargetReserved",
+          "symbol": "MissionAttackSlots3D.IsTargetReservedByOther",
           "kind": "read"
         },
         {
@@ -6349,12 +6349,12 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "最寄りの標的に受理済みの攻撃枠があるとき、同じ観測tickで直接見えた同じ物理空間・射程内の空き標的を距離順に選ぶ。集中攻撃・標的指定中は切り替えない。Unity 6000.6.8f1 の PlayMode で、一体目が近い標的の枠を保持したまま二体目の攻撃が別の標的で受理されることと、集中攻撃中は二体目が指定を保つことを確認。",
+      "notes": "他の個体が最寄りの標的の攻撃枠を使っているとき、同じ観測tickで直接見えた同じ物理空間・射程内の空き標的を距離順に選ぶ。集中攻撃・標的指定中は切り替えない。Unity 6000.6.8f1 の PlayMode で、一体目が近い標的の枠を保持したまま二体目の攻撃が別の標的で受理されることと、集中攻撃中は二体目が指定を保つことを確認。 自分の枠を保持中または攻撃実行中は切り替えない。水平移動を占有しない攻撃についても、予備動作中の向きと最初の命中対象を確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "5d13ae98721cc340321386d4a3d4071b5059ff2224a2a5506d703de21a0541b4",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "6dbba15b0d705fdc39f8bac78d23e26520d27ef265bc7f4a1ddfabba35e75d6e",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "d99912d3fbec7609a8fe2b8f3318251b9118126552a7a2d30e9adba86435ba3b",
-        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "8ff98e6c22331bc863d0080f97a2460c18ce2d7fc542a3100540cb738fac8e33",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "8996a4e79bb39371f215eca2d32225045850deba155f7873e0db79463478f47f"
+        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "02ef8bde03476ea059e5a077f848fb03c3dcb24b7ff3efd13f3f8e11615a3c78",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "b747a10c914ecd325fb4a716001e3bbf62a8f906045239c876af40aa7d643211"
       }
     }
   },
