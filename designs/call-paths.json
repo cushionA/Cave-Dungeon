@@ -11363,7 +11363,8 @@
         "Assets/Tests/PlayMode/GroundAttack3DPlayTests.cs": "a1bc4ea8a7624af67ae62770c6b48db210ab0036fd408cbde154deac2d8c3d0a",
         "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "d5dd0952882cfa784a72ed756c680175d62e1d1cdf84969b234e4bc0d3ba831f",
         "Assets/Tests/PlayMode/ProjectileLockWarningPlayTests.cs": "79a4895cac5b5d61bc84f0018d46577c9b717343f807103457894fa27a725e82",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8"
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.GroundWarningUnload.cs": "bf24be89bf991054b70ae301abd94315677893c851531cc189a6e8a59079d5bd"
       }
     }
   },
