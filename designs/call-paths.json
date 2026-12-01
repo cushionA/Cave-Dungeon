@@ -6912,7 +6912,7 @@
       "tests": [
         "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs"
       ],
-      "notes": "接地した3Dプレイヤーの近接前進はapply-authored-grounded-native-3d-melee-forward-motionで確認した。作者指定の溜めはcharge-authored-native-3d-player-attack-on-releaseで接続した。入力を使う技移動、空中での技移動、敵との接触時の動きは残る。"
+      "notes": "接地した3Dプレイヤーの作者指定近接前進はapply-authored-grounded-native-3d-melee-forward-motion、作者指定の溜めはcharge-authored-native-3d-player-attack-on-releaseで接続した。この単独構成で実入力による溜め解放後の前進と、空中で地上専用の前進が発生しないことを確認した。マルチロック入力競合と発射後の中断警告を含む統合検証は別に記録する。入力を使う技移動、空中専用の技移動、敵接触時の移動応答は別の移動仕様で扱う。"
     }
   },
   {
@@ -6962,9 +6962,10 @@
       ],
       "tests": [
         "Assets/Tests/EditMode/ActionExecutionAuthoredChargeTests.cs",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs"
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs"
       ],
-      "notes": "作者設定のある技は同じ入力と個体世代の解放までチャージ相を保持する。短押し、途中の線形補間、最大以降、定義の再登録、世代交代と入力マップ無効化を確認。3Dの実入力から溜め用クリップを再生し、解放で指定倍率を直撃弾の実HP減少へ反映する。既存マルチロックは対象選択を続ける。 Unity 6000.6.8f1のEditMode 163件、PlayMode 58件が成功。",
+      "notes": "作者設定のある技は同じ入力と個体世代の解放までチャージ相を保持する。短押し、途中の線形補間、最大以降、定義の再登録、世代交代と入力マップ無効化を確認。3Dの実入力から溜め用クリップを再生し、解放で指定倍率を直撃弾の実HP減少へ反映する。既存マルチロックは対象選択を続ける。 Unity 6000.6.8f1のEditMode 163件、PlayMode 58件が成功。 同じ機能の単独構成で追加のPlayMode 2件が成功。実ボタン入力で溜め中は接地前進を保留し、解放後に設定距離まで進む。空中では攻撃が成立し、接地専用の前進を適用しない。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Actions/ActionDefinitionSnapshot.cs": "2c321cb80f259ccc5fb836593a59e01785e2899017e6f48e6cd8a3c1bd05e205",
         "Assets/MyAsset/Core/Actions/ActionDefinitionValidator.cs": "39a74b3095356ae044c1a9f0a723b484fd3f0f629ed891c375b8a00415d35fd0",
@@ -6979,7 +6980,8 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "7f8e72456d11a870f0a50e540030bf3c4d2b8fb5929159ca13283ade9051f6bb",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "15d37b3d523e33ee5fd6be3a7deff952a1d6e53eb66ae95bf0e9c0a1cdd7228e",
         "Assets/Tests/EditMode/ActionExecutionAuthoredChargeTests.cs": "0db84f95901f91df33b223b43a6db50e010d594ef788863743249d02bbc66b64",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "3df8e9f530b7c0048a022a240780ceea364d1a07513e0d143edaab71a33e71e0"
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "3df8e9f530b7c0048a022a240780ceea364d1a07513e0d143edaab71a33e71e0",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "feb1b07b99b54e4b4150704a1c507a9a5e4ff92672f4925fb91116223a2998c2"
       }
     }
   },
@@ -7021,13 +7023,13 @@
       "tests": [
         "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs"
       ],
-      "notes": "接地中の3Dプレイヤーの近接攻撃は受理時の向きを保持し、設定区間と固定ステップが重なる距離を既存のモーターへ渡す。水平移動を拘束する既存のルールでジャンプ入力を保留し、猶予内に攻撃が中断されると踏み切れる。チャージと他の移動は元の経路で追跡する。 Unity 6000.6.8f1で対象ブランチのPlayMode 8件とEditMode 51件が成功。設定距離、受付時の向き、壁、中断、保留したジャンプ入力を確認。",
+      "notes": "接地中の3Dプレイヤーの近接攻撃は受理時の向きを保持し、設定区間と固定ステップが重なる距離を既存のモーターへ渡す。水平移動を拘束する既存のルールでジャンプ入力を保留し、猶予内に攻撃が中断されると踏み切れる。チャージと他の移動は元の経路で追跡する。 Unity 6000.6.8f1で対象ブランチのPlayMode 8件とEditMode 51件が成功。設定距離、受付時の向き、壁、中断、保留したジャンプ入力を確認。 チャージを含む単独構成で、溜め解放後の前進量と空中で前進しないことを追加のPlayMode 2件で確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs": "c8e687e19a93bb22c78d09992243761b5d85bb817a0367d9b50f04a292730944",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "897b081cf38c77a19230965639f50477189e068767ece511645c7175d527d20f",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "15d37b3d523e33ee5fd6be3a7deff952a1d6e53eb66ae95bf0e9c0a1cdd7228e",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "994103d43f43fa8bf10f2d441c341b3904665c445c1797f3b6d37a32c25e00a5"
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "feb1b07b99b54e4b4150704a1c507a9a5e4ff92672f4925fb91116223a2998c2"
       }
     }
   },
