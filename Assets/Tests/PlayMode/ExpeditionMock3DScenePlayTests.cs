@@ -1107,6 +1107,9 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Playthrough.CycleNumber, Is.EqualTo(1));
             Assert.IsFalse(GameManager.ExpeditionAid.IsUnlocked("goblin-engineer"));
             Assert.IsFalse(flags.GetLocalFlag(k_Mock, bossFlag));
+            // The mock grants a starter crossbow for other routes. Use an unowned crossbow in these shop slots.
+            Assert.That(GameManager.Inventory.GetCount(crossbowId, ItemCategory.Weapon), Is.EqualTo(1));
+            Assert.That(GameManager.Inventory.Remove(crossbowId, 1), Is.EqualTo(1));
             AssertCrossbowAvailability(false);
             int originalCount = GameManager.Inventory.GetCount(crossbowId, ItemCategory.Weapon);
             int originalBalance = GameManager.Currency.Balance;
@@ -1153,6 +1156,14 @@ namespace Game.Tests.PlayMode
             Submit(panel, "shop-buy-1");
             Assert.That(GameManager.Inventory.GetCount(crossbowId, ItemCategory.Weapon), Is.EqualTo(count + 1));
             Assert.That(GameManager.Currency.Balance, Is.EqualTo(balance - price));
+            Assert.That(panel.Q<Label>("shop-status").text, Is.EqualTo("購入しました"));
+
+            GameManager.Currency.Add(price);
+            int balanceBeforeRepeat = GameManager.Currency.Balance;
+            Submit(panel, "shop-buy-1");
+            Assert.That(panel.Q<Label>("shop-status").text, Is.EqualTo("すでに所持しています"));
+            Assert.That(GameManager.Inventory.GetCount(crossbowId, ItemCategory.Weapon), Is.EqualTo(count + 1));
+            Assert.That(GameManager.Currency.Balance, Is.EqualTo(balanceBeforeRepeat));
 
             Assert.IsTrue(saves.Load(0));
             Assert.IsFalse(flags.GetLocalFlag(k_Mock, bossFlag));
