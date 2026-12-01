@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using Game.Core;
 
@@ -181,6 +182,81 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(2, inventory.ItemCount);
             Assert.AreEqual(5, inventory.GetCount(1));
             Assert.AreEqual(3, inventory.GetCount(2));
+        }
+
+        [Test]
+        public void InventoryManager_LegacyJsonRoundTrip_PreservesKeyEntriesAndRegularSlotCapacity()
+        {
+            const int keyId = 1000;
+            const int regularSlots = InventoryManager.k_MaxSlotCount - 3;
+            var legacyEntries = new List<ItemEntry>();
+            for (int i = 0; i < regularSlots; i++)
+            {
+                legacyEntries.Add(new ItemEntry { itemId = i, category = ItemCategory.Weapon, count = 1, maxStack = 1 });
+            }
+            legacyEntries.Insert(0, new ItemEntry { itemId = keyId, category = ItemCategory.KeyItem, count = 0, maxStack = 5 });
+            legacyEntries.Add(new ItemEntry { itemId = keyId, category = ItemCategory.KeyItem, count = 5, maxStack = 5 });
+            legacyEntries.Add(new ItemEntry { itemId = keyId, category = ItemCategory.KeyItem, count = 2, maxStack = 5 });
+            JArray legacyJson = JArray.Parse(JArray.FromObject(legacyEntries).ToString());
+
+            var inventory = new InventoryManager();
+            ISaveable saveable = inventory;
+            saveable.Deserialize(legacyJson);
+
+            Assert.AreEqual(legacyEntries.Count, inventory.ItemCount);
+            Assert.AreEqual(7, inventory.GetCount(keyId, ItemCategory.KeyItem));
+            Assert.AreEqual(0, inventory.Add(keyId, ItemCategory.KeyItem, 1, 1));
+            Assert.That(saveable.Serialize(), Is.TypeOf<List<ItemEntry>>());
+            Assert.IsTrue(JToken.DeepEquals(legacyJson, JArray.FromObject(saveable.Serialize())));
+
+            Assert.AreEqual(1, inventory.Add(keyId, ItemCategory.Shield, 4, 1));
+            Assert.AreEqual(0, inventory.Add(keyId, ItemCategory.Shield, 1, 1));
+            Assert.AreEqual(1, inventory.Add(1001, ItemCategory.Shield, 1, 1));
+            Assert.AreEqual(1, inventory.Add(1002, ItemCategory.Shield, 1, 1));
+            Assert.AreEqual(InventoryManager.k_MaxSlotCount, inventory.RegularSlotCount);
+            Assert.AreEqual(0, inventory.Add(1003, ItemCategory.Shield, 1, 1));
+            Assert.AreEqual(1, inventory.Add(1002, ItemCategory.KeyItem, 2, 9));
+            Assert.AreEqual(1, inventory.GetCount(1002, ItemCategory.Shield));
+            Assert.AreEqual(1, inventory.GetCount(1002, ItemCategory.KeyItem));
+            Assert.AreEqual(7, inventory.GetCount(keyId, ItemCategory.KeyItem));
+        }
+
+        [TestCase(0)]
+        [TestCase(-3)]
+        public void InventoryManager_Add_ReusesFirstNonpositiveLegacyKeyEntry(int legacyCount)
+        {
+            const int keyId = 1000;
+            var entries = new List<ItemEntry>
+            {
+                new ItemEntry { itemId = keyId, category = ItemCategory.Material, count = 2, maxStack = 5 },
+                new ItemEntry { itemId = keyId, category = ItemCategory.KeyItem, count = legacyCount, maxStack = 5 },
+                new ItemEntry { itemId = keyId, category = ItemCategory.KeyItem, count = 0, maxStack = 3 },
+            };
+            var inventory = new InventoryManager();
+            ISaveable saveable = inventory;
+            saveable.Deserialize(JArray.FromObject(entries));
+
+            CollectionAssert.AreEqual(entries, (List<ItemEntry>)saveable.Serialize());
+            Assert.AreEqual(1, inventory.Add(keyId, ItemCategory.KeyItem, int.MaxValue, int.MaxValue));
+            Assert.AreEqual(0, inventory.Add(keyId, ItemCategory.KeyItem, 1, 1));
+            entries[1] = new ItemEntry { itemId = keyId, category = ItemCategory.KeyItem, count = 1, maxStack = 1 };
+            CollectionAssert.AreEqual(entries, (List<ItemEntry>)saveable.Serialize());
+        }
+
+        [Test]
+        public void InventoryManager_Add_OverfullLegacyInventoryAllowsOnlyNewKeySlots()
+        {
+            var entries = new List<ItemEntry>();
+            for (int i = 0; i <= InventoryManager.k_MaxSlotCount; i++)
+            {
+                entries.Add(new ItemEntry { itemId = i, category = ItemCategory.Weapon, count = 1, maxStack = 1 });
+            }
+            var inventory = new InventoryManager();
+            ((ISaveable)inventory).Deserialize(entries);
+
+            Assert.AreEqual(1, inventory.Add(1000, ItemCategory.KeyItem, 1, 1));
+            Assert.AreEqual(0, inventory.Add(1001, ItemCategory.Weapon, 1, 1));
+            Assert.AreEqual(entries.Count + 1, inventory.ItemCount);
         }
 
         [Test]
