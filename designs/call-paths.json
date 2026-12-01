@@ -17719,14 +17719,14 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
-          "symbol": "EncounterCombat3D.Drive / AssignedOrderCount",
+          "symbol": "EncounterCombat3D.EndOrder / AssignedOrderCount",
           "kind": "output"
         }
       ],
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "床に対して保存した防衛座標を固定更新で再検査し、床コライダーが有効なまま縮んで座標の支持を失った場合に号令と割り当てを解除する。Unity 6000.6.8f1 で修正前の PlayMode 1件は DefendPoint が残って失敗（PlayMode.nDB1GxCj）。修正後は遭遇18件、号令入力2件、集団戦シーン1件の計21件が成功（PlayMode.1K9YqSgo）。 上記は旧先端 b894737 の検証記録。統合後の実行結果は別途記録する。",
+      "notes": "床に対して保存した防衛座標を固定更新で再検査し、床コライダーが有効なまま縮んで座標の支持を失った場合に号令と割り当てを解除する。Unity 6000.6.8f1 で修正前の PlayMode 1件は DefendPoint が残って失敗（PlayMode.nDB1GxCj）。修正後は遭遇18件、号令入力2件、集団戦シーン1件の計21件が成功（PlayMode.1K9YqSgo）。 上記は旧先端 b894737 の検証記録。統合後の実行結果は別途記録する。 統合版のテストは、支持を失った受領者へ失敗応答が届くことも確認する。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "728efefda1c5a3e6e0e607555aaa0694158b0a2503ef6d3c85d8d96510bc49f1",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "d99912d3fbec7609a8fe2b8f3318251b9118126552a7a2d30e9adba86435ba3b",
