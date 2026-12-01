@@ -223,6 +223,117 @@ namespace Game.Tests.PlayMode
             public void Deserialize(object data) => _onDeserialize();
         }
 
+        [UnityTest]
+        public IEnumerator DefeatItems_WhenPartyKills_PicksUpRolledRowsAndRestoresRewardsTogether()
+        {
+            CharacterActor3D knight = CreateActor("Knight", CharacterBelong.Ally, CharacterFeature.Player, Vector3.zero);
+            PlayerProgression3D growth = knight.gameObject.AddComponent<PlayerProgression3D>();
+            CharacterActor3D target = CreateActor("Item carrier", CharacterBelong.Enemy, CharacterFeature.Minion, Vector3.forward);
+            DefeatExperience3D reward = target.gameObject.AddComponent<DefeatExperience3D>();
+            JsonUtility.FromJsonOverwrite(@"{
+                ""experience"": 25, ""currencyMin"": 15, ""currencyMax"": 15,
+                ""itemDrops"": [
+                    { ""entry"": { ""itemId"": 5012, ""dropRate"": 1, ""minCount"": 1, ""maxCount"": 1 }, ""category"": 6, ""maxStack"": 10 },
+                    { ""entry"": { ""itemId"": 5012, ""dropRate"": 1, ""minCount"": 2, ""maxCount"": 2 }, ""category"": 3, ""maxStack"": 4 },
+                    { ""entry"": { ""itemId"": 5012, ""dropRate"": 1, ""minCount"": 1, ""maxCount"": 1 }, ""category"": 3, ""maxStack"": 4 },
+                    { ""entry"": { ""itemId"": 5013, ""dropRate"": 0, ""minCount"": 1, ""maxCount"": 1 }, ""category"": 6, ""maxStack"": 10 }
+                ]
+            }", reward);
+            SaveManager saves = GameManager.Saves;
+            saves.SetSlotData(0, new SaveSlotData(0));
+            InventoryManager inventory = GameManager.Inventory;
+            inventory.Add(5011, ItemCategory.Material, InventoryManager.k_MaxSlotCount - 1, 1);
+            inventory.Add(5012, ItemCategory.Consumable, 1, 4);
+            yield return null;
+
+            ActorRef generation = target.Actor;
+            Assert.IsTrue(Strike(knight, target).isKill);
+            GameManager.Events.FireCharacterDeath(generation, knight.Actor);
+            Assert.AreEqual(25, growth.CurrentExp);
+            Assert.AreEqual(15, GameManager.Currency.Balance);
+            Assert.AreEqual(0, inventory.GetCount(5012, ItemCategory.Material));
+            Assert.AreEqual(1, inventory.GetCount(5012, ItemCategory.Consumable), "The drop stays in the room until picked up.");
+            Assert.AreEqual(1, CountDrops());
+
+            NpcInteraction3D pickup = FindDrop(knight);
+            Assert.IsNotNull(pickup);
+            Assert.IsTrue(pickup.TryInteract(knight), "The consumable fits in its stack even when the first drop row cannot fit.");
+            Assert.AreEqual(0, inventory.GetCount(5012, ItemCategory.Material));
+            Assert.AreEqual(4, inventory.GetCount(5012, ItemCategory.Consumable));
+            Assert.AreSame(pickup, FindDrop(knight));
+            Assert.AreEqual(1, inventory.Remove(5011, 1));
+            Assert.IsTrue(pickup.TryInteract(knight));
+            Assert.AreEqual(1, inventory.GetCount(5012, ItemCategory.Material));
+            Assert.AreEqual(0, inventory.GetCount(5013, ItemCategory.Material));
+            Assert.IsNull(FindDrop(knight));
+
+            Assert.IsNotNull(saves.Save(1));
+            Assert.IsTrue(saves.Load(0));
+            Assert.AreEqual(0, inventory.GetCount(5012));
+            Assert.AreEqual(0, GameManager.Currency.Balance);
+            Assert.IsTrue(saves.Load(1));
+            Assert.AreEqual(1, inventory.GetCount(5012, ItemCategory.Material));
+            Assert.AreEqual(4, inventory.GetCount(5012, ItemCategory.Consumable));
+            Assert.AreEqual(15, GameManager.Currency.Balance);
+            Assert.AreEqual(25, growth.CurrentExp);
+            Assert.IsNull(FindDrop(knight));
+        }
+
+        [UnityTest]
+        public IEnumerator DefeatItems_WhenExperienceLoadsAnotherSlot_DiscardsPriorDropAndAllowsNewGeneration()
+        {
+            CharacterActor3D knight = CreateActor("Knight", CharacterBelong.Ally, CharacterFeature.Player, Vector3.zero);
+            PlayerProgression3D growth = knight.gameObject.AddComponent<PlayerProgression3D>();
+            CharacterActor3D target = CreateActor("Item carrier", CharacterBelong.Enemy, CharacterFeature.Minion, Vector3.forward);
+            DefeatExperience3D reward = target.gameObject.AddComponent<DefeatExperience3D>();
+            JsonUtility.FromJsonOverwrite(@"{
+                ""experience"": 25, ""currencyMin"": 15, ""currencyMax"": 15,
+                ""itemDrops"": [
+                    { ""entry"": { ""itemId"": 5012, ""dropRate"": 1, ""minCount"": 1, ""maxCount"": 1 }, ""category"": 6, ""maxStack"": 10 }
+                ]
+            }", reward);
+            SaveManager saves = GameManager.Saves;
+            saves.SetSlotData(1, new SaveSlotData(1));
+            yield return null;
+
+            bool sawDrop = false;
+            bool loaded = false;
+            ActorRef prior = target.Actor;
+            using (GameManager.Events.OnExpGained.Subscribe(_ =>
+            {
+                sawDrop = FindDrop(knight) != null;
+                loaded = saves.Load(1);
+            }))
+            {
+                Assert.IsTrue(Strike(knight, target).isKill);
+            }
+            Assert.IsTrue(sawDrop);
+            Assert.IsTrue(loaded);
+            Assert.IsNull(FindDrop(knight));
+            Assert.AreEqual(0, GameManager.Currency.Balance);
+            Assert.AreEqual(0, growth.CurrentExp);
+            yield return null;
+            Assert.AreEqual(0, CountDrops());
+
+            target.gameObject.SetActive(false);
+            target.gameObject.SetActive(true);
+            Assert.AreNotEqual(prior, target.Actor);
+            GameManager.Events.FireCharacterDeath(prior, knight.Actor);
+            Assert.AreEqual(0, CountDrops());
+            Assert.IsTrue(Strike(knight, target).isKill);
+            Assert.AreEqual(1, CountDrops());
+            Assert.IsNotNull(FindDrop(knight));
+        }
+
+        private int CountDrops() => Array.FindAll(_room.GetRootGameObjects(), root => root.TryGetComponent(out WorldItemPickup3D _)).Length;
+
+        private static NpcInteraction3D FindDrop(CharacterActor3D knight)
+        {
+            float distance = float.PositiveInfinity;
+            WorldItemPickup3D.TryFindInteraction(knight, ref distance, out NpcInteraction3D pickup);
+            return pickup;
+        }
+
         private CharacterActor3D CreateActor(string title, CharacterBelong belong, CharacterFeature feature, Vector3 position)
         {
             GameObject owner = NewObject(title, position);
@@ -260,7 +371,7 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
         }
 
-        private static DamageResult Strike(CharacterActor3D source, CharacterActor3D defender)
+        internal static DamageResult Strike(CharacterActor3D source, CharacterActor3D defender)
         {
             AttackMotionData motion = new AttackMotionData { attackElement = Element.Slash, motionValue = 100f };
             Assert.IsTrue(CombatDataHelper.TryCaptureAttack(source.ObjectHash, motion,

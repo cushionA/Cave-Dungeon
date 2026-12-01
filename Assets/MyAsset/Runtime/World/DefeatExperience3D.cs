@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
 
@@ -9,11 +10,20 @@ namespace Game.Runtime
     [RequireComponent(typeof(CharacterActor3D))]
     public sealed class DefeatExperience3D : MonoBehaviour
     {
+        [Serializable]
+        private struct ItemDrop
+        {
+            public DropEntry entry;
+            public ItemCategory category;
+            [Min(1)] public int maxStack;
+        }
+
         private static readonly System.Random s_LootRandom = new();
 
         [SerializeField, Min(0)] private int experience;
         [SerializeField, Min(0)] private int currencyMin;
         [SerializeField, Min(0)] private int currencyMax;
+        [SerializeField] private ItemDrop[] itemDrops;
 
         private CharacterActor3D _actor;
         private ActorRef _claimed;
@@ -31,5 +41,30 @@ namespace Game.Runtime
         }
 
         internal int RollCurrency() => DropTableEvaluator.RollCurrencyInclusive(currencyMin, currencyMax, s_LootRandom);
+
+        internal void SpawnItemDrops()
+        {
+            if (itemDrops == null) { return; }
+
+            List<ItemEntry> rolled = null;
+            foreach (ItemDrop drop in itemDrops)
+            {
+                ItemEntry item = new ItemEntry
+                {
+                    itemId = drop.entry.itemId,
+                    category = drop.category,
+                    count = drop.entry.minCount,
+                    maxStack = drop.maxStack,
+                };
+                if (!WorldItemPickup3D.CanPlace(item)) { continue; }
+                item.count = DropTableEvaluator.RollItem(drop.entry, s_LootRandom);
+                if (item.count > 0) { (rolled ??= new List<ItemEntry>()).Add(item); }
+            }
+
+            if (rolled != null)
+            {
+                WorldItemPickup3D.Spawn(gameObject.scene, _actor.Motor.FeetPosition, rolled.ToArray());
+            }
+        }
     }
 }

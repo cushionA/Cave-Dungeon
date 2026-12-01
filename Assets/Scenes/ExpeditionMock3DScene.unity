@@ -2016,6 +2016,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: GameCode::Game.Runtime.DefeatExperience3D
   experience: 150
+  currencyMin: 0
+  currencyMax: 0
+  itemDrops:
+  - entry:
+      itemId: 4101
+      dropRate: 1
+      minCount: 1
+      maxCount: 1
+    category: 3
+    maxStack: 99
 --- !u!1 &593082225
 GameObject:
   m_ObjectHideFlags: 0

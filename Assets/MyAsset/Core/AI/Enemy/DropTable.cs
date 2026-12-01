@@ -88,9 +88,20 @@ namespace Game.Core
             return (int)(minimum + Math.Min(range, (long)(range * roll)));
         }
 
-        public static int RollCurrencyInclusive(int minimum, int maximum, Random random)
+        public static int RollCurrencyInclusive(int minimum, int maximum, Random random) =>
+            RollCountInclusive(Math.Max(0, minimum), maximum, random);
+
+        public static int RollItem(in DropEntry entry, Random random)
         {
-            minimum = Math.Max(0, minimum);
+            if (entry.itemId < 0 || entry.minCount <= 0 || entry.maxCount < entry.minCount
+                || !(entry.dropRate > 0f && entry.dropRate <= 1f)
+                || (entry.dropRate < 1f && random.NextDouble() >= entry.dropRate)) { return 0; }
+
+            return RollCountInclusive(entry.minCount, entry.maxCount, random);
+        }
+
+        private static int RollCountInclusive(int minimum, int maximum, Random random)
+        {
             if (maximum <= minimum) { return minimum; }
 
             // int.MaxValue を含む範囲は、一つ下にずらして Random.Next の排他的上限に収める。

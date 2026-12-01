@@ -115,6 +115,9 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(knight.Motor.IsGrounded);
             Assert.That(knight.Motor.Ground.Surface.gameObject.scene, Is.EqualTo(_mock));
 
+            const int healingDraughtId = 4101;
+            InventoryManager inventory = GameManager.Inventory;
+            int carriedPotions = inventory.GetConsumableCount(healingDraughtId);
             yield return DefeatSentinel(knight, input, sentinel);
 
             Assert.IsFalse(sentinel.IsAlive);
@@ -122,6 +125,13 @@ namespace Game.Tests.PlayMode
             PlayerProgression3D growth = knight.GetComponent<PlayerProgression3D>();
             Assert.AreEqual(2, growth.Level);
             Assert.AreEqual(150, growth.CurrentExp);
+            Assert.That(inventory.GetConsumableCount(healingDraughtId), Is.EqualTo(carriedPotions));
+            yield return WalkNear(knight, sentinel.Motor.FeetPosition + Vector3.back);
+            float nearest = float.PositiveInfinity;
+            Assert.IsTrue(WorldItemPickup3D.TryFindInteraction(knight, ref nearest, out NpcInteraction3D loot));
+            Assert.IsTrue(loot.TryInteract(knight));
+            Assert.That(inventory.GetConsumableCount(healingDraughtId), Is.EqualTo(carriedPotions + 1));
+            Assert.IsFalse(loot.TryInteract(knight));
             yield return null;
             Assert.IsTrue(GameManager.NextPlaythrough.CanBeginNext);
             Assert.That(nextCycle.style.display.value, Is.EqualTo(DisplayStyle.Flex));
