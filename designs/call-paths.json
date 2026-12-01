@@ -6929,7 +6929,7 @@
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs"
       ],
-      "notes": "戦闘準備から所持品を照合して武器二枠・使用中の枠・盾を編集する。旧セーブの一枠は最初の枠に復元し、盾だけの編集後も初期付与を続ける。複数の動作が並行しても実行中の攻撃・詠唱・ガードを維持する。物理盾は共有防御値と騎士の登録世代に応じた表示へ反映し、盾が未設定の場合はタブを隠す。直前の実装では Unity 6000.6.8f1 で最終 EditMode 12件と PlayMode 8件が通過。武器の空き枠移動と、初回更新の未装備盾表示は修正前に各1件が失敗した。 Unity 6000.6.8f1 で遠征モックの PlayMode 6件が成功。実配置の装備台で剣と弩を二枠に入れ、ロードで両枠と使用中の第2枠を復元し、通常攻撃が参照する弩の定義と装備画面の使用中表示を確認した。検証用の物理盾を装備し、通常の前方3D近接攻撃をガードすると、盾なしに比べてHP損失は半分、スタミナ損失は20から5になった。Unity 6000.6.8f1 で PlayerCombatLoadout3DPlayTests 8件が成功。遠征モックの試作盾の取得・装着・解除・復元は collect-and-equip-native-3d-mock-shield を参照する。配置アイテムとの統合後に戦闘準備1件と3D装備8件の PlayMode が成功（PlayMode.tG20XQZB）。 持ち方の切替後に3D装備9件と戦闘準備1件が成功（PlayMode.I5B5GEtp）。",
+      "notes": "戦闘準備から所持品を照合して武器二枠・使用中の枠・盾を編集する。旧セーブの一枠は最初の枠に復元し、盾だけの編集後も初期付与を続ける。複数の動作が並行しても実行中の攻撃・詠唱・ガードを維持する。物理盾は共有防御値と騎士の登録世代に応じた表示へ反映し、盾が未設定の場合はタブを隠す。直前の実装では Unity 6000.6.8f1 で最終 EditMode 12件と PlayMode 8件が通過。武器の空き枠移動と、初回更新の未装備盾表示は修正前に各1件が失敗した。 Unity 6000.6.8f1 で遠征モックの PlayMode 6件が成功。実配置の装備台で剣と弩を二枠に入れ、ロードで両枠と使用中の第2枠を復元し、通常攻撃が参照する弩の定義と装備画面の使用中表示を確認した。検証用の物理盾を装備し、通常の前方3D近接攻撃をガードすると、盾なしに比べてHP損失は半分、スタミナ損失は20から5になった。Unity 6000.6.8f1 で PlayerCombatLoadout3DPlayTests 8件が成功。遠征モックの試作盾の取得・装着・解除・復元は collect-and-equip-native-3d-mock-shield を参照する。配置アイテムとの統合後に戦闘準備1件と3D装備8件の PlayMode が成功（PlayMode.tG20XQZB）。 持ち方の切替後に3D装備9件と戦闘準備1件が成功（PlayMode.I5B5GEtp）。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
@@ -6938,13 +6938,13 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b178253422764af65668d117ddbc8bc81558f59107f8bc2332123bde9e9ad8a7",
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
         "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "145919daa7e18baf536004888d0fc9f80d67d287ce842ec44c09abe10237a98b",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "d9c637bc6b9beac98d3d2ccce8cc597a017f2284b86d227574839b0b156a209f",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "258859a02f9f1b179af259f300bdfca8d863db565f740f5dc9e4c1e5f084989a",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "3037ebaa6e865a869952cacf714983e508bcfff610907279e483252b25a1b9de",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "074cf6cf67643cb0b934f02b6897a53fafd3c8ddc33da83c2eeb98965b54dc9c",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "e9f4a55accc3b841da61f081760d68192b5146a2dbd5bdaedd50c79d561407e0",
         "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "5a53fb3beb832b403e309eb5e498375007187d82cf2ae1f58ff7272fc6d98cde",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "1b03ee7833fb1c582863d966872366226009dd8b1dfcc153b90952052b3c0290",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "389f37919f2c11f961a1a07a12781bdb17015481e3a8bd431cff2d99934fe935"
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "28fcd726462175ec45badd6d3b28d240db1f81f478670138340d1c9fbd452003"
       }
     }
   },
@@ -7001,13 +7001,13 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "遠征モックの既存補給宝箱と騎士の装備候補は同じ盾カテゴリ・ID 4231 を使う。試作盾の装備定義は騎士の既存ガード性能を維持する。装備台で装備・解除し、ロードで所持と装備を復元する。物理盾の防御変更と実命中は select-saved-native-3d-weapon-slots-and-shield の検証を参照する。Unity 6000.6.8f1 の PlayMode では配線前に開封後の盾所持が0で失敗（PlayMode.1qQiit0n）、配線後は遠征モック15件が成功（PlayMode.WXdZMoG4）。 持ち方切替後の 1d6cef2 を Unity 6000.6.8f1 で再検証し、実配置モック15件が通過した（PlayMode.5KLL30MV）。",
+      "notes": "遠征モックの既存補給宝箱と騎士の装備候補は同じ盾カテゴリ・ID 4231 を使う。試作盾の装備定義は騎士の既存ガード性能を維持する。装備台で装備・解除し、ロードで所持と装備を復元する。物理盾の防御変更と実命中は select-saved-native-3d-weapon-slots-and-shield の検証を参照する。Unity 6000.6.8f1 の PlayMode では配線前に開封後の盾所持が0で失敗（PlayMode.1qQiit0n）、配線後は遠征モック15件が成功（PlayMode.WXdZMoG4）。 持ち方切替後の 1d6cef2 を Unity 6000.6.8f1 で再検証し、実配置モック15件が通過した（PlayMode.5KLL30MV）。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "145919daa7e18baf536004888d0fc9f80d67d287ce842ec44c09abe10237a98b",
         "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "b0234439719252303989498c77b96df7fb9d353a1167016ee76433294b90d677",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionPracticeShield3D.asset": "ec206f38bc9d19c86ac0d12fbcc9fffe0d2ab15e764c15a20d614025852748a5",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "d9c637bc6b9beac98d3d2ccce8cc597a017f2284b86d227574839b0b156a209f",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "258859a02f9f1b179af259f300bdfca8d863db565f740f5dc9e4c1e5f084989a",
         "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "d4874b1ffbe936f13bee032cc9fc545a348a00b6d54e48868ee3cafa8f76b5f9",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "e9f4a55accc3b841da61f081760d68192b5146a2dbd5bdaedd50c79d561407e0",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "a1e2bd218f5a68dc7c93594f8a60f8da51cbb44258e4c5a82986e5f4055573c3",
@@ -10419,14 +10419,14 @@
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs",
         "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs"
       ],
-      "notes": "設定済みの武器と魔法を実入力で発動する。武器・コア交換を次弾へ反映し、飛翔中の弾は発射時の能力で命中する。成長APIを3D個体へ反映する。選択画面と経験値の経路は関連する機能DBの経路に記録する。 Unity 6000.6.8f1でPlayerCombatLoadout3DPlayTests 4件、CharacterStatRegistrationFlowTests 3件が成功。",
+      "notes": "設定済みの武器と魔法を実入力で発動する。武器・コア交換を次弾へ反映し、飛翔中の弾は発射時の能力で命中する。成長APIを3D個体へ反映する。選択画面と経験値の経路は関連する機能DBの経路に記録する。 Unity 6000.6.8f1でPlayerCombatLoadout3DPlayTests 4件、CharacterStatRegistrationFlowTests 3件が成功。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。",
       "verification_hashes": {
         "Assets/MyAsset/Core/LevelUp/LevelUpLogic.cs": "31d8f789d4dd966859b357315aee4250c4d16ac29bc68bb976f4fa291fbbd306",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
         "Assets/MyAsset/Runtime/GameManager.cs": "34cfbf5da41630380d09450174792a42854cedef9a9278937ab98359310eb619",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "3037ebaa6e865a869952cacf714983e508bcfff610907279e483252b25a1b9de",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "074cf6cf67643cb0b934f02b6897a53fafd3c8ddc33da83c2eeb98965b54dc9c",
         "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs": "9985df71ab4f63aa544d8445c139d825de89e7adde83a39a9064045fb18ecb7a",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "389f37919f2c11f961a1a07a12781bdb17015481e3a8bd431cff2d99934fe935"
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "28fcd726462175ec45badd6d3b28d240db1f81f478670138340d1c9fbd452003"
       }
     }
   },
@@ -10912,7 +10912,7 @@
         "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "Tab／LTから武器・コアを選び、習得した魔法を3枠に登録する。剣と弩で通常攻撃が変わり、コアの能力補正を適用し、Q／RBは選択中の魔法を使う。所持・選択・空き枠を保存し、旧セーブには初期候補を反映する。 Unity 6000.6.8f1でExpeditionLoadoutPanel3DPlayTests 1件、PlayerCombatLoadout3DPlayTests 4件、PlayerCombatLoadoutSelectionTests 4件、ExpeditionMock3DScenePlayTests 2件が成功。 武器二枠と盾の追加後、Unity 6000.6.8f1 で選択・保存 EditMode 12件、戦闘準備 1件、装備 PlayMode 8件、遠征モック PlayMode 6件が成功。",
+      "notes": "Tab／LTから武器・コアを選び、習得した魔法を3枠に登録する。剣と弩で通常攻撃が変わり、コアの能力補正を適用し、Q／RBは選択中の魔法を使う。所持・選択・空き枠を保存し、旧セーブには初期候補を反映する。 Unity 6000.6.8f1でExpeditionLoadoutPanel3DPlayTests 1件、PlayerCombatLoadout3DPlayTests 4件、PlayerCombatLoadoutSelectionTests 4件、ExpeditionMock3DScenePlayTests 2件が成功。 武器二枠と盾の追加後、Unity 6000.6.8f1 で選択・保存 EditMode 12件、戦闘準備 1件、装備 PlayMode 8件、遠征モック PlayMode 6件が成功。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
@@ -10932,17 +10932,17 @@
         "Assets/MyAsset/Data/PLACEHOLDER_MineCrossbow3D.asset.meta": "9b70cf95c63550b67779c7d1f253172119968e4b805a42362106c7facbca80f2",
         "Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset": "88449e971e69ac9e767a7e2f4a36c636cb81afb16fd586a07808fbfb3c735e9e",
         "Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset.meta": "25785df65f3ced39e6737e72cf19bbb78f52a998b5c2d692c69a67c80b11ea0b",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "d9c637bc6b9beac98d3d2ccce8cc597a017f2284b86d227574839b0b156a209f",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "258859a02f9f1b179af259f300bdfca8d863db565f740f5dc9e4c1e5f084989a",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
         "Assets/MyAsset/Runtime/GameManager.cs": "34cfbf5da41630380d09450174792a42854cedef9a9278937ab98359310eb619",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "3037ebaa6e865a869952cacf714983e508bcfff610907279e483252b25a1b9de",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "074cf6cf67643cb0b934f02b6897a53fafd3c8ddc33da83c2eeb98965b54dc9c",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "e9f4a55accc3b841da61f081760d68192b5146a2dbd5bdaedd50c79d561407e0",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "a1e2bd218f5a68dc7c93594f8a60f8da51cbb44258e4c5a82986e5f4055573c3",
         "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "5a53fb3beb832b403e309eb5e498375007187d82cf2ae1f58ff7272fc6d98cde",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "1b03ee7833fb1c582863d966872366226009dd8b1dfcc153b90952052b3c0290",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b178253422764af65668d117ddbc8bc81558f59107f8bc2332123bde9e9ad8a7",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "389f37919f2c11f961a1a07a12781bdb17015481e3a8bd431cff2d99934fe935",
-        "designs/systems/WeaponSystem.md": "08d4cbc5c803a1eb9e391c2d5580f44878b28c26664031ab98812782c15921f6"
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "28fcd726462175ec45badd6d3b28d240db1f81f478670138340d1c9fbd452003",
+        "designs/systems/WeaponSystem.md": "14af99107308e0738df94f16c240beab3ae44d5b422167022d3b23bf514e168c"
       }
     }
   },
@@ -12151,12 +12151,12 @@
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "仲間用魔法として所持している支援を1枠に装備する。防御支援と攻撃支援の操作、支援ごとのクールタイム、所持品とセーブの復元、旧セーブでの初期設定を確認した。 所持枠が満杯の旧セーブでは防御支援を維持する。発動開始の通知中にシスターの連携担当を破棄した場合は、開始済みの実行を取り消す。 未装備の表示と再装備、開始通知中に騎士が交代した場合の中止、初期化されていない保存に含まれるID 0の拒否と正規のID 0の保存復元を確認した。 支援の無効化を開始前に確認し、効果を付与できた場合だけクールタイムを確定する。受理後に付与に失敗した連携は中断する。 武器二枠と盾の追加後、Unity 6000.6.8f1 で選択・保存 EditMode 12件、連携入力 PlayMode 8件、遠征モック PlayMode 6件が成功。 持ち方切替後の 1d6cef2 を Unity 6000.6.8f1 で再検証し、実配置モック15件と連携入力8件が通過した（PlayMode.5KLL30MV）。",
+      "notes": "仲間用魔法として所持している支援を1枠に装備する。防御支援と攻撃支援の操作、支援ごとのクールタイム、所持品とセーブの復元、旧セーブでの初期設定を確認した。 所持枠が満杯の旧セーブでは防御支援を維持する。発動開始の通知中にシスターの連携担当を破棄した場合は、開始済みの実行を取り消す。 未装備の表示と再装備、開始通知中に騎士が交代した場合の中止、初期化されていない保存に含まれるID 0の拒否と正規のID 0の保存復元を確認した。 支援の無効化を開始前に確認し、効果を付与できた場合だけクールタイムを確定する。受理後に付与に失敗した連携は中断する。 武器二枠と盾の追加後、Unity 6000.6.8f1 で選択・保存 EditMode 12件、連携入力 PlayMode 8件、遠征モック PlayMode 6件が成功。 持ち方切替後の 1d6cef2 を Unity 6000.6.8f1 で再検証し、実配置モック15件と連携入力8件が通過した（PlayMode.5KLL30MV）。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "07736920ccf4c9614a9ad6b9ed6693748b20694b3873574e9bc92fb94d2f3dad",
         "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "145919daa7e18baf536004888d0fc9f80d67d287ce842ec44c09abe10237a98b",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "7aec94bd3c2fb24ca5b6b6cf8f95a806c57bc637c12ef1f638bcbcb5c78b4919",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "d9c637bc6b9beac98d3d2ccce8cc597a017f2284b86d227574839b0b156a209f",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "258859a02f9f1b179af259f300bdfca8d863db565f740f5dc9e4c1e5f084989a",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs": "9332f1a5bb10b8f7013395192a841ea6e813c241a2e7792d8044aee6a07b3563",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "e9f4a55accc3b841da61f081760d68192b5146a2dbd5bdaedd50c79d561407e0",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "a1e2bd218f5a68dc7c93594f8a60f8da51cbb44258e4c5a82986e5f4055573c3",
@@ -12232,12 +12232,12 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs"
       ],
-      "notes": "遠征の戦闘準備、実入力、配置した射手の直進弾、追尾弾のロック解除と威力継承を確認した。手前の壁、背面、円盤の縁、期限、張り直し、射手の再登録を個別に検証した。 武器二枠と盾の追加後、Unity 6000.6.8f1 で連携入力 PlayMode 8件、反射 PlayMode 8件、遠征モック PlayMode 6件が成功。 持ち方切替後の 1d6cef2 を Unity 6000.6.8f1 で再検証し、実配置モック15件、連携入力8件、弾反射8件が通過した（PlayMode.5KLL30MV）。",
+      "notes": "遠征の戦闘準備、実入力、配置した射手の直進弾、追尾弾のロック解除と威力継承を確認した。手前の壁、背面、円盤の縁、期限、張り直し、射手の再登録を個別に検証した。 武器二枠と盾の追加後、Unity 6000.6.8f1 で連携入力 PlayMode 8件、反射 PlayMode 8件、遠征モック PlayMode 6件が成功。 持ち方切替後の 1d6cef2 を Unity 6000.6.8f1 で再検証し、実配置モック15件、連携入力8件、弾反射8件が通過した（PlayMode.5KLL30MV）。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/AttackContext.cs": "0a775c795483667775da743e9aeadd6b1b383f67dfd593d12c1fef22c53c9772",
         "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "9c139b54301cf9edab6666ddc8c7df1b78cc98d022d3e67e60f6a02a85d8f54a",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "7aec94bd3c2fb24ca5b6b6cf8f95a806c57bc637c12ef1f638bcbcb5c78b4919",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "d9c637bc6b9beac98d3d2ccce8cc597a017f2284b86d227574839b0b156a209f",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "258859a02f9f1b179af259f300bdfca8d863db565f740f5dc9e4c1e5f084989a",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileReflectionShield3D.cs": "ccd85a2ae57b155087a8edd1abccce6d005ac546ff1317c9e229ed77cc8981e9",
         "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs": "ff6048b72ca8617801f4f3629282c328dc523da8da50b8bd94832bd9190b79a6",
