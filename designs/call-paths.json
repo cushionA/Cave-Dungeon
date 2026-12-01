@@ -6818,7 +6818,7 @@
       "title": "騎士の現在の移動能力で3D通路の遮蔽を開閉する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "runtime_tested",
+      "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/Equipment/EquipmentStore.cs",
@@ -6869,7 +6869,7 @@
       "tests": [
         "Assets/Tests/PlayMode/AbilityGate3DPlayTests.cs"
       ],
-      "notes": "作者が騎士・単一能力・通路を塞ぐコライダーを指定する。同じ3D物理シーンにいる登録済みの騎士の現在能力から、有効化時と固定更新で遮蔽を切り替える。現在の個体への装備・解除・恒久能力付与とエリア再訪を扱う。移動技、獲得元、永続ゲートの保存、実シーン配置は親経路で追跡する。 Unity 6000.6.8f1 で PlayMode 3件が通過。通路制御なしの対照では3件が失敗した。",
+      "notes": "作者が騎士・単一能力・通路を塞ぐBoxColliderを指定する。同じ3D物理シーンにいる登録済みの騎士の現在能力から、有効化時と固定更新で遮蔽を切り替える。現在の個体への装備・解除・恒久能力付与とエリア再訪を扱う。開通中に現在能力を失った場合は、騎士のカプセルが通路の箱との重なりを抜けるまで閉鎖を保留する。移動技、獲得元、永続ゲートの保存、実シーン配置は親経路で追跡する。閉鎖保留の追加前は Unity 6000.6.8f1 で PlayMode 3件が通過し、通路制御なしの対照では3件が失敗した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs": "82232a760285fb46942fcfc23d06a125d4dc760c80df0666566b418e30398069",
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",

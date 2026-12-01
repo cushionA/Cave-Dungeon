@@ -76,6 +76,41 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AbilityGate3D_WhenAbilityIsRemovedInsideARotatedBarrier_WaitsForTheCapsuleToClear()
+        {
+            CharacterActor3D knight = CreateActor(CharacterFeature.Player);
+            ActorRef owner = knight.Actor;
+            BoxCollider barrier = CreateGate(knight.gameObject.scene, knight, AbilityFlag.WallKick);
+            barrier.size = new Vector3(0.08f, 2f, 6f);
+            barrier.center = new Vector3(0.2f, 0f, 0.5f);
+            barrier.transform.rotation = Quaternion.Euler(0f, 45f, 20f);
+            barrier.transform.localScale = new Vector3(1.5f, 1f, 0.8f);
+
+            EquipmentDefinition core = ScriptableObject.CreateInstance<EquipmentDefinition>();
+            _assets.Add(core);
+            SetField(core, "_slot", EquipSlot.Core);
+            SetField(core, "_grantedFlags", AbilityFlag.WallKick);
+            GameManager.Equipment.Equip(owner.Hash, core);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(barrier.enabled);
+
+            Vector3 gateCenter = barrier.transform.TransformPoint(barrier.center);
+            Vector3 capsuleCenter = knight.Body.bounds.center;
+            Vector3 normal = barrier.transform.right;
+            knight.transform.position += gateCenter + normal * (knight.Body.radius * 0.5f) - capsuleCenter;
+            Physics.SyncTransforms();
+            Assert.AreSame(core, GameManager.Equipment.Unequip(owner.Hash, EquipSlot.Core));
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(barrier.enabled, "The body still overlaps the thin barrier.");
+
+            knight.transform.position += normal * (knight.Body.radius * 1.5f);
+            Physics.SyncTransforms();
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(barrier.enabled, "The body cleared the actual box even though it is still within its world AABB.");
+            Assert.IsTrue(barrier.bounds.Contains(knight.Body.bounds.center));
+        }
+
+        [UnityTest]
         public IEnumerator AbilityGate3D_WhenKnightLifeEnds_RechecksTheNewRegistration()
         {
             CharacterActor3D knight = CreateActor(CharacterFeature.Player);
