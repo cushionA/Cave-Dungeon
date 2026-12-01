@@ -13,6 +13,7 @@ namespace Game.Core
             public bool[] triggeredTransitions;
             public bool[] pendingTransitions;
             public bool hitConfirmed;
+            public bool chargeReady;
         }
 
         private struct QueuedRequest
@@ -796,7 +797,15 @@ namespace Game.Core
                         else { ChangePhase(state, AnimationPhase.Active, remaining); }
                         break;
                     case AnimationPhase.Charging:
-                        if (!active.released) { return; }
+                        if (!active.released)
+                        {
+                            if (!state.chargeReady && active.phaseElapsed >= active.definition.chargeTimeMax)
+                            {
+                                state.chargeReady = true;
+                                Notify(state, ActionSignalKind.ChargeReady);
+                            }
+                            return;
+                        }
                         ChangePhase(state, AnimationPhase.Active, 0f);
                         break;
                     case AnimationPhase.Active:

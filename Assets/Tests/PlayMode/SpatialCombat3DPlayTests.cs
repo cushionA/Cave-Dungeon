@@ -70,6 +70,38 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SharedAttack_WhenRoomsUnload_StaysWithSurvivingActorAndRecapturesOnReentry()
+        {
+            CharacterActor3D departing = CreateActor(_room, "Departing actor", Vector3.zero);
+            CharacterActor3D survivor = CreateActor(_otherRoom, "Surviving actor", Vector3.zero);
+            AttackInfo attack = CreateAttack(AttackShape3D.Melee);
+            attack.inputWindow = 0.2f;
+            yield return null;
+            GameActionRuntime actions = GameManager.Actions;
+            int departedHash = departing.Actor.Hash;
+            Assert.IsTrue(actions.Execute3D(departing, attack, out _));
+            Assert.IsTrue(actions.Execute3D(survivor, attack, out long survivingInstance));
+            attack.inputWindow = 0.8f;
+
+            yield return SceneManager.UnloadSceneAsync(_room);
+            Assert.IsTrue(actions.Execution.TryGetInstance(survivingInstance, out _));
+            Assert.IsTrue(actions.TryGetAttackSettings(attack, ActionVariant.Default, out AttackExecutionSettings shared));
+            Assert.AreEqual(0.2f, shared.InputWindow);
+            yield return SceneManager.UnloadSceneAsync(_otherRoom);
+            Assert.IsFalse(actions.TryGetAttackSettings(attack, ActionVariant.Default, out _));
+            int remaining = actions.Execution.DefinitionCount;
+            Assert.IsFalse(actions.PlayMotion(departedHash, attack.motion, out _));
+            Assert.AreEqual(remaining, actions.Execution.DefinitionCount);
+
+            _room = SceneManager.CreateScene("SpatialCombat3D", new CreateSceneParameters(LocalPhysicsMode.Physics3D));
+            CharacterActor3D returning = CreateActor(_room, "Returning actor", Vector3.zero);
+            yield return null;
+            Assert.IsTrue(actions.Execute3D(returning, attack, out _));
+            Assert.IsTrue(actions.TryGetAttackSettings(attack, ActionVariant.Default, out AttackExecutionSettings reloaded));
+            Assert.AreEqual(0.8f, reloaded.InputWindow);
+        }
+
+        [UnityTest]
         public IEnumerator Melee3D_EntersActive_HitsOnlyTheNearestOpposingActorInTheVolumeAndWorld()
         {
             CharacterActor3D attacker = CreateActor(_room, "Knight", new Vector3(0f, 0.1f, 0f), CharacterBelong.Ally);

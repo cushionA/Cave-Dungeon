@@ -294,6 +294,77 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
         }
 
+        [UnityTest]
+        public IEnumerator AuthoredCharge_PlaysCapturedStartAndMaximumSoundsOnceWhileHeld()
+        {
+            AttackInfo spell = ConfigureAuthoredCharge();
+            AudioClip start = AudioClip.Create("Charge start", 80_000, 1, 8_000, false);
+            AudioClip ready = AudioClip.Create("Charge ready", 80_000, 1, 8_000, false);
+            _assets.Add(start);
+            _assets.Add(ready);
+            spell.effectSoundInfo = new EffectSoundInfo { chargeSound = start, chargeCompleteSound = ready };
+            yield return null;
+
+            SetButton(_pad.buttonWest, true);
+            yield return new WaitForFixedUpdate();
+            ActionExecutionSystem execution = GameManager.Actions.Execution;
+            spell.effectSoundInfo = default;
+            Assert.That(CountSounds(start), Is.Zero);
+            execution.Tick(0.3f);
+            Assert.That(CountSounds(start), Is.EqualTo(1));
+            Assert.That(CountSounds(ready), Is.Zero);
+            execution.Tick(0.7f);
+            execution.Tick(2f);
+            Assert.That(CountSounds(ready), Is.EqualTo(1));
+            SetButton(_pad.buttonWest, false);
+            yield return new WaitForFixedUpdate();
+            Assert.That(CountSounds(start), Is.EqualTo(1));
+            Assert.That(CountSounds(ready), Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredCharge_ReleasingEarlyOrRetiringTheActorSkipsTheMaximumSound()
+        {
+            AttackInfo spell = ConfigureAuthoredCharge();
+            AudioClip ready = AudioClip.Create("Unreached charge", 80_000, 1, 8_000, false);
+            _assets.Add(ready);
+            spell.effectSoundInfo = new EffectSoundInfo { chargeCompleteSound = ready };
+            yield return null;
+            ActionExecutionSystem execution = GameManager.Actions.Execution;
+            SetButton(_pad.buttonWest, true);
+            yield return new WaitForFixedUpdate();
+            execution.Tick(0.3f);
+            SetButton(_pad.buttonWest, false);
+            yield return new WaitForFixedUpdate();
+            execution.Tick(2f);
+            Assert.That(CountSounds(ready), Is.Zero);
+
+            SetButton(_pad.buttonWest, true);
+            yield return new WaitForFixedUpdate();
+            execution.Tick(0.3f);
+            Assert.That(execution.GetPrimary(_knight.Actor.Hash, out ActionExecution holding), Is.True);
+            Assert.That(holding.phase, Is.EqualTo(AnimationPhase.Charging));
+            ActorRef previous = _knight.Actor;
+            _knight.enabled = false;
+            _knight.enabled = true;
+            Assert.That(_knight.Actor, Is.Not.EqualTo(previous));
+            execution.Tick(2f);
+            Assert.That(CountSounds(ready), Is.Zero);
+        }
+
+        private int CountSounds(AudioClip clip)
+        {
+            int count = 0;
+            foreach (GameObject root in _scene.GetRootGameObjects())
+            {
+                foreach (AudioSource source in root.GetComponentsInChildren<AudioSource>(true))
+                {
+                    if (source.clip == clip) { count++; }
+                }
+            }
+            return count;
+        }
+
         private AttackInfo ConfigureAuthoredCharge()
         {
             AttackInfo spell = CreateSkill();

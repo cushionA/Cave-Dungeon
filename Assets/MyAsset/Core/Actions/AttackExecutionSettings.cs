@@ -17,6 +17,8 @@ namespace Game.Core
         public float DivingLandingRecoveryDuration { get; }
         public AudioClip LandingSound { get; }
         public AudioClip GuardWarningSound { get; }
+        public AudioClip ChargeStartSound { get; }
+        public AudioClip ChargeReadySound { get; }
         public AttackPresentationCue ActivationPresentation { get; }
 
         private AttackExecutionSettings(AttackInfo source)
@@ -32,6 +34,8 @@ namespace Game.Core
             DivingLandingRecoveryDuration = source.divingLandingRecoveryDuration;
             LandingSound = source.effectSoundInfo.landingSound;
             GuardWarningSound = source.effectSoundInfo.guardWarningSound;
+            ChargeStartSound = source.effectSoundInfo.chargeSound;
+            ChargeReadySound = source.effectSoundInfo.chargeCompleteSound;
             ActivationPresentation = new AttackPresentationCue(source.effectSoundInfo.castEffect,
                 source.effectSoundInfo.attackSound);
         }

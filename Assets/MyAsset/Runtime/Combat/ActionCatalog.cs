@@ -95,6 +95,16 @@ namespace Game.Runtime
             public ActionTransitionDefinition[] transitions;
         }
 
+        private sealed class Registration
+        {
+            public readonly UnityEngine.ScriptableObject source;
+            public int owners;
+            public Registration(UnityEngine.ScriptableObject source) => this.source = source;
+        }
+
+        // Explicit registration uses the default owner and lives until this catalog is discarded.
+        private readonly Dictionary<ActorRef, HashSet<int>> _ownedDefinitions = new();
+        private readonly Dictionary<int, Registration> _registrations = new();
         private readonly ActionExecutionSystem _execution;
         private readonly Dictionary<ActionDefinition, int> _actions = new Dictionary<ActionDefinition, int>();
         private readonly Dictionary<MotionDefinition, int> _motions = new Dictionary<MotionDefinition, int>();
@@ -120,11 +130,18 @@ namespace Game.Runtime
             return found && _entries.TryGetValue(id, out entry);
         }
 
-        public int Register(ActionDefinition asset)
+        public int Register(ActionDefinition asset) => Register(asset, default(ActorRef));
+
+        public int Register(ActionDefinition asset, ActorRef owner)
         {
             if (asset == null) { throw new ArgumentNullException(nameof(asset)); }
-            if (_actions.TryGetValue(asset, out int existing)) { return existing; }
+            int id = _actions.TryGetValue(asset, out int existing) ? existing : RegisterGraph(asset);
+            Retain(owner, id);
+            return id;
+        }
 
+        private int RegisterGraph(ActionDefinition asset)
+        {
             // 全到達先を先に検証・捕捉する。失敗したgraphを共有実行器へ途中公開しない。
             Dictionary<ActionDefinition, Draft> drafts = new Dictionary<ActionDefinition, Draft>();
             List<Draft> ordered = new List<Draft>();
@@ -160,6 +177,7 @@ namespace Game.Runtime
                     int id = created[draft.source];
                     _actions.Add(draft.source, id);
                     _entries.Add(id, draft.entry);
+                    _registrations.Add(id, new Registration(draft.source));
                 }
                 return created[asset];
             }
@@ -169,9 +187,52 @@ namespace Game.Runtime
                 {
                     _execution.UnregisterDefinition(action.Value);
                     _entries.Remove(action.Value);
+                    _registrations.Remove(action.Value);
                     _actions.Remove(action.Key);
                 }
                 throw;
+            }
+        }
+
+        public void Retain(ActorRef owner, int id)
+        {
+            if (!_registrations.TryGetValue(id, out Registration registration)) { return; }
+            if (!_ownedDefinitions.TryGetValue(owner, out HashSet<int> owned))
+            {
+                owned = new HashSet<int>();
+                _ownedDefinitions.Add(owner, owned);
+            }
+            RetainGraph(id, registration, owned);
+        }
+
+        private void RetainGraph(int id, Registration registration, HashSet<int> owned)
+        {
+            if (!owned.Add(id)) { return; }
+            registration.owners++;
+            var transitions = _entries[id].definition.transitions;
+            for (int i = 0; i < transitions.Count; i++)
+            {
+                int next = transitions[i].nextDefinitionId;
+                RetainGraph(next, _registrations[next], owned);
+            }
+        }
+
+        public void ReleaseOwner(ActorRef owner)
+        {
+            if (!owner.IsValid || !_ownedDefinitions.Remove(owner, out HashSet<int> owned)) { return; }
+            foreach (int id in owned)
+            {
+                Registration registration = _registrations[id];
+                if (--registration.owners != 0) { continue; }
+                if (registration.source is ActionDefinition action) { _actions.Remove(action); }
+                else { _motions.Remove((MotionDefinition)registration.source); }
+                _registrations.Remove(id);
+                _entries.Remove(id);
+            }
+            // Unregistering queued requests can notify listeners. Expose the complete catalog change first.
+            foreach (int id in owned)
+            {
+                if (!_registrations.ContainsKey(id)) { _execution.UnregisterDefinition(id); }
             }
         }
 
@@ -305,10 +366,16 @@ namespace Game.Runtime
             return id;
         }
 
-        public int Register(MotionDefinition asset)
+        public int Register(MotionDefinition asset) => Register(asset, default(ActorRef));
+
+        public int Register(MotionDefinition asset, ActorRef owner)
         {
             if (asset == null) { throw new ArgumentNullException(nameof(asset)); }
-            if (_motions.TryGetValue(asset, out int existing)) { return existing; }
+            if (_motions.TryGetValue(asset, out int existing))
+            {
+                Retain(owner, existing);
+                return existing;
+            }
             ValidatePresentation(asset);
             MotionInfo motion = asset.info;
             if (asset.Duration <= 0f && motion.activeClip != null) { motion.activeMotionDuration = motion.activeClip.length; }
@@ -323,6 +390,8 @@ namespace Game.Runtime
             data.id = id;
             _motions.Add(asset, id);
             _entries.Add(id, new Entry(data, MotionPresentationData.Capture(asset, motion)));
+            _registrations.Add(id, new Registration(asset));
+            Retain(owner, id);
             return id;
         }
 

@@ -12,6 +12,8 @@ Section: 1 — MVP
 
 `ActionDefinition` / `AttackInfo` / `MotionDefinition` は編集用の入力で、`ActionCatalog.Register` が到達する遷移グラフ全体を検証・捕捉してから共通実行器へ登録する。失敗時は既存の登録を維持し、循環参照は登録IDへ解決する。同じSOの再登録と後から作る空中・落下variantは、初回の捕捉値を使う。
 
+3D個体が使う技・消耗品のアクションと単体モーションは、使用者の登録世代ごとに保持する。技は初回に捕捉した遷移先まで共有し、最後の使用者が退場した時にカタログと実行器の両方から登録を外す。別区画の使用者が残れば同じ定義を使い続け、全員の退場後に再入場するとその時点の設定から登録する。明示的に登録した定義はセッション全体で保持する。発射済みの弾は命中演出を自分で保持し、射手の退場後も着弾まで再生できる。[定義の登録と解放](../../Assets/MyAsset/Runtime/Combat/ActionCatalog.cs)
+
 - `ActionDefinitionSnapshot` は費用・時間・移動・効果・遷移をprivateな不変payloadへ捕捉し、実行状態・照会・通知はその参照と同じ読取専用ビューを共有する。入力配列・返却値から内部定義を書き換えられず、派生登録用の `ToData()` だけが独立した編集可能コピーを返す。このmanaged参照は実行定義側の所有物で、Native格納用のキャラ構造体へ入れない。
 - `UpdateDefinition`は値と配列要素を比較し、内容が同じなら既存の捕捉済みpayloadを再利用する。同じ配列参照でも要素変更を検出し、内容が変われば独立した定義を再捕捉する。queued要求・versionや実行中snapshotの意味は維持する。
 - `ActionDefinitionValidator` が有限・非負の数値、enum/flags、遷移のID・trigger・時間、時間合算を検証する。カタログは表示・攻撃・弾・空中物理と派生値のoverflowも登録前に検証する。0秒の技、Held/Manual、有限負値のキャンセル無効指定は維持する。
@@ -33,6 +35,8 @@ Tab／LT で戦闘準備を開き、所持品の武器・コアと習得済み�
 
 `chargeTimeMin` が0の技は従来どおり押下で実行する。正の最小時間を設定した技では、予備動作の後に溜めへ進み、同じ入力と個体世代の解放で有効時間へ進む。最小時間未満は倍率1、最小時間の1から `chargeTimeMax` の `chargeDamageMultiplier` まで線形に補間する。最大時間は倍率の上限に達する時間で、解放まで発動を待つ。溜め中は設定した `chargeLoopClip` を繰り返し、3Dでループが未設定なら予備動作クリップの最終ポーズを保持する。解放時に決まった倍率を発動に渡す。マルチロック対応の押下・解放は標的選択を優先する。入力の無効化や個体の交代で解除された保持は攻撃を発動しない。 [攻撃定義](../../Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs)・[3D入力](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs)
 
+技の登録時に `chargeSound` と `chargeCompleteSound` を捕捉する。長押しで溜めに入ると開始音を、同じ実行が `chargeTimeMax` に達すると完了音を、騎士の位置で各1回鳴らす。最大到達後もボタンを保持できる。溜めに入る前の解放では開始音を鳴らさず、途中での解放・中断・個体交代では未到達の完了音を鳴らさない。
+
 ## 3Dのモーション再生
 
 キャラクターの `Animation Controller` に表示用の `CharacterAnimationController` を設定する。そのAnimatorで基本姿勢と技のクリップを混ぜる。試作の騎士は `Speed`、`Grounded`、`Guarding`、`Dodging` をAnimatorに渡して待機・歩行・空中・ガード・回避を表示する。座標と接地は3Dモーターが確定する。[3Dキャラクター](../../Assets/MyAsset/Runtime/Character/CharacterActor3D.cs) [再生処理](../../Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs)
@@ -40,6 +44,8 @@ Tab／LT で戦闘準備を開き、所持品の武器・コアと習得済み�
 武器は技と表示用の子オブジェクトを指定する。魔法とアイテムはそれぞれの行動定義からモーションを取る。3Dの非ループクリップは共通実行器のフェーズ進捗に合わせて再生する。予備動作・有効時間・硬直、命中・発射・アイテム消費は共通実行器と各効果処理で進む。実行中の技は選択済みのクリップと武器表示を保ち、完了や中断で姿勢レイヤーを片付ける。[装備と武器表示](../../Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs) [共有実行](../../Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs)
 
 3Dの通常技では、`AttackInfo.effectSoundInfo` の発動用Prefab（`castEffect`）と効果音（`attackSound`）を登録時に捕捉し、技が `Active` に入ったときに発生元の位置で一度再生する。近接・床範囲・飛翔体の命中が成立したときは、捕捉した `hitEffect` と `hitSound` を被弾個体の位置で再生する。ガードで受けた接触も含め、空振り・無敵などで無効となった接触では命中演出を出さない。発射後に射手が消えても弾は捕捉済みの命中演出を使用する。未設定の演出は省略し、音源とPrefabは該当する3Dシーンで生成・回収する。単発Prefabの表示時間は1.25秒。アイテムの効果と既存の攻撃予告はそれぞれの経路で再生する。[3Dの演出再生](../../Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs)
+
+発動・命中・溜めの音源は再生する区画ごとに共有する。同時に鳴る音には別の3D音源を貸し出し、再生が終わるとゲーム時間の停止中でもクリップ参照を外して次の音に再利用する。併設した演出Prefabは単独で表示を続け、音源の再利用で表示位置を変えない。区画を解放すると再生中・待機中の音源をともに破棄する。
 
 ## コンポーネント構成
 

@@ -506,6 +506,7 @@ namespace Game.Runtime
             {
                 if (_core.Actors.TryGet(hash, out ActorRef actor)) { _fieldOrders.Forget(actor); }
                 _core.UnregisterCharacter(hash);
+                _actions?.ReleaseDefinitions(actor);
                 // 下回ったら再警告できるようフラグ復帰
                 if (_capacityWarningFired && _core.Data != null
                     && (float)_core.Data.Count / k_InitialContainerCapacity < k_CapacityWarningThreshold)
