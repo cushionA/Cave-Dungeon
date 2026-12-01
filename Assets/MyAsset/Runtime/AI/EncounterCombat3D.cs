@@ -24,6 +24,8 @@ namespace Game.Runtime
             internal Dictionary<ActorRef, FieldOrderReceiptStatus> rallyReceipts;
             internal ActorRef hitLeader;
             internal ActorRef hitFollower;
+            internal double assignedHitDeadline;
+            internal float assignedHitExecutionSeconds;
             internal long leadInstance;
             internal long leadGroup;
             internal bool confirmedHit;
@@ -56,6 +58,10 @@ namespace Game.Runtime
         private EncounterCombatant3D assignedHitLeader;
         [SerializeField, Tooltip("先行役が指定対象に命中し、攻撃枠を解放してから攻撃する。")]
         private EncounterCombatant3D assignedHitFollower;
+        [SerializeField, Min(0f), Tooltip("集中攻撃の発令から先行攻撃が受理されるまでの秒数。0は期限なし。")]
+        private float assignedHitPreparationSeconds;
+        [SerializeField, Min(0f), Tooltip("先行攻撃の受理から後続攻撃が受理されるまでの秒数。0は期限なし。")]
+        private float assignedHitExecutionSeconds;
 
         internal readonly struct AssignedHitAdmission
         {
@@ -182,6 +188,8 @@ namespace Game.Runtime
             {
                 order.hitLeader = assignedHitLeader.Actor.Actor;
                 order.hitFollower = assignedHitFollower.Actor.Actor;
+                order.assignedHitDeadline = AssignedHitDeadline(assignedHitPreparationSeconds);
+                order.assignedHitExecutionSeconds = assignedHitExecutionSeconds;
             }
             if (_orders.TryGetValue(faction, out Order previous))
             {
@@ -536,6 +544,7 @@ namespace Game.Runtime
                 order.leadInstance = instance;
                 if (!actions.Execution.TryGetGroupId(instance, out order.leadGroup)
                     || !actions.Execution.IsGroupActive(order.leadGroup)) { EndAssignedHit(order); }
+                else { order.assignedHitDeadline = AssignedHitDeadline(order.assignedHitExecutionSeconds); }
             }
             else { EndAssignedHit(order); }
             return true;
@@ -544,7 +553,12 @@ namespace Game.Runtime
         private bool IsAssignedHitMember(EncounterCombatant3D member) => member != null && member.isActiveAndEnabled
             && _combatants.Contains(member) && IsParticipant(member.Actor) && Faction(member.Actor) == CharacterBelong.Ally;
 
+        private static double AssignedHitDeadline(float seconds) => seconds > 0f && float.IsFinite(seconds)
+            ? Time.fixedTimeAsDouble + seconds
+            : double.PositiveInfinity;
+
         private bool IsCurrentAssignedHit(Order order) => order != null && IsRunning && !order.sequenceEnded
+            && Time.fixedTimeAsDouble < order.assignedHitDeadline
             && _orders.TryGetValue(CharacterBelong.Ally, out Order current) && current.id == order.id
             && IsAssignedHitMember(assignedHitLeader) && assignedHitLeader.Actor.Actor == order.hitLeader
             && IsAssignedHitMember(assignedHitFollower) && assignedHitFollower.Actor.Actor == order.hitFollower
