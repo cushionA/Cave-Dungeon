@@ -326,10 +326,10 @@
       ],
       "notes": "Unity 6000.6.8f1でショップ・所持品・通貨のEditMode 23件が成功。他カテゴリと同じIDの売却、指定カテゴリが未所持の場合、満杯時の購入返金を確認。店員NPCとの接続は元の経路で追跡する。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "4fea41e99f5e537b8fb22ca90f3dc118cf5bfb4e44eb2abcdefa19368f777e45",
+        "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "301c1cf074c21ac6461869260c5e277a5e8918d5849001390c2f95598e6fb8cc",
         "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "583a2920ae6b7000f666bcc6d97f0b1f3671050ffba15708f2bdf65a6bdf758f",
         "Assets/MyAsset/Core/Shop/ShopLogic.cs": "b947963d71b951d1ae97922f9dc8c07d5a746bc62fe2112929f8ec0ba543ac26",
-        "Assets/Tests/EditMode/CurrencySystemCoreTests.cs": "4681087ee882757265d7ce0eeffa03c5145cd2e597a2c38d9860c368a4c9d65c",
+        "Assets/Tests/EditMode/CurrencySystemCoreTests.cs": "a1644ea5c0f85e7ba8ae3fa64d156f54316895dd0ae53d227b9e70a36f0e5792",
         "Assets/Tests/EditMode/InventorySystemTests.cs": "152072b18da501ccb7e525e483b855e17b19fb6f833a69c5a5b49f15e3f2fe5a",
         "Assets/Tests/EditMode/ShopSystemCoreTests.cs": "7d04e52f80f5c84c0ae0d8a838265d8962ec39e74b00b8617cad980de2454f72"
       }
