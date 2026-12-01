@@ -103,27 +103,7 @@ namespace Game.Tests.PlayMode
             Assert.That(nextCycle.style.display.value, Is.EqualTo(DisplayStyle.None));
             Assert.IsTrue(encounter.IsRunning);
 
-            yield return WalkForward(knight, sentinel.transform.position.z - 1.75f);
-            Assert.IsTrue(knight.Motor.IsGrounded);
-            Assert.That(knight.Motor.Ground.Surface.gameObject.scene, Is.EqualTo(_mock));
-
-            AttackInfo sword = new SerializedObject(input).FindProperty("attack3D").objectReferenceValue as AttackInfo;
-            Assert.IsNotNull(sword);
-            Assert.That(sword.attack3D.shape, Is.EqualTo(AttackShape3D.Melee));
-            GameActionRuntime actions = GameManager.Actions;
-            for (int strike = 0; strike < 16 && sentinel.IsAlive; strike++)
-            {
-                int healthBefore = GameManager.Data.GetVitals(sentinel.ObjectHash).currentHp;
-                Assert.IsTrue(actions.Execute3D(knight, sword, out long instanceId));
-                for (int step = 0; step < 60 && actions.Execution.TryGetInstance(instanceId, out _); step++)
-                {
-                    yield return new WaitForFixedUpdate();
-                }
-                Assert.IsFalse(actions.Execution.TryGetInstance(instanceId, out _));
-                Assert.That(GameManager.Data.GetVitals(sentinel.ObjectHash).currentHp, Is.LessThan(healthBefore));
-            }
-
-            Assert.IsFalse(sentinel.IsAlive);
+            yield return DefeatSentinel(knight, input, sentinel);
             Assert.That(encounter.Result.state, Is.EqualTo(ChallengeState.Completed));
             PlayerProgression3D growth = knight.GetComponent<PlayerProgression3D>();
             Assert.AreEqual(2, growth.Level);
@@ -131,6 +111,72 @@ namespace Game.Tests.PlayMode
             yield return null;
             Assert.IsTrue(GameManager.NextPlaythrough.CanBeginNext);
             Assert.That(nextCycle.style.display.value, Is.EqualTo(DisplayStyle.Flex));
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredSentinel_OnSecondPlaythrough_UnlocksEngineerForDeployment()
+        {
+            const string species = "goblin-engineer";
+            const int slot = 1;
+            yield return LoadMock(makeActive: true);
+            GameManager.Saves.SetActiveSlot(slot);
+            var store = new SaveDataStore(_saveDirectory);
+            var selection = new[] { new ExpeditionSquad.Selection(species, 1) };
+
+            Assert.That(GameManager.Playthrough.CycleNumber, Is.EqualTo(1));
+            Assert.IsFalse(store.HasSlotFile(slot));
+            Assert.IsFalse(GameManager.ExpeditionAid.IsUnlocked(species));
+            yield return ReachAndDefeatSentinel();
+            Assert.IsFalse(GameManager.ExpeditionAid.IsUnlocked(species));
+            ExpeditionSquad squad = GameManager.GetSubManager<ExpeditionSquadManager>().Squad;
+            Assert.IsFalse(squad.TryConfirm(selection));
+
+            Scene firstCycle = _mock;
+            void UseRestartedMock(Scene scene, LoadSceneMode mode)
+            {
+                if (scene.path != k_Mock || mode != LoadSceneMode.Single) { return; }
+                _mock = scene;
+                ExpeditionEvent3DScenePlayTests.UseSaveStore(scene, store);
+            }
+
+            UIDocument cycleDocument = Find<UIDocument>("Expedition next playthrough");
+            VisualElement cycleUi = cycleDocument.rootVisualElement;
+            Assert.That(cycleUi.Q<Button>("next-cycle-open").style.display.value, Is.EqualTo(DisplayStyle.Flex));
+            SceneManager.sceneLoaded += UseRestartedMock;
+            try
+            {
+                Submit(cycleUi, "next-cycle-open");
+                Assert.That(cycleUi.Q<Button>("next-cycle-confirm").style.display.value, Is.EqualTo(DisplayStyle.Flex));
+                Submit(cycleUi, "next-cycle-confirm");
+                float deadline = Time.realtimeSinceStartup + 10f;
+                while (_mock == firstCycle && Time.realtimeSinceStartup < deadline) { yield return null; }
+                Assert.AreNotEqual(firstCycle, _mock, "Confirmation must reopen the authored expedition.");
+            }
+            finally { SceneManager.sceneLoaded -= UseRestartedMock; }
+
+            yield return new WaitForFixedUpdate();
+            Assert.That(SceneManager.GetActiveScene(), Is.EqualTo(_mock));
+            Assert.That(GameManager.Playthrough.CycleNumber, Is.EqualTo(2));
+            Assert.That(GameManager.Saves.ActiveSlotIndex, Is.EqualTo(slot));
+            SaveSlotData saved = store.ReadFromDisk(slot);
+            Assert.IsNotNull(saved);
+            Assert.AreEqual(2, saved.entries[GameManager.Playthrough.SaveId]);
+            Assert.IsFalse(GameManager.ExpeditionAid.IsUnlocked(species));
+
+            yield return ReachAndDefeatSentinel();
+            Assert.IsTrue(GameManager.ExpeditionAid.IsUnlocked(species));
+            squad = GameManager.GetSubManager<ExpeditionSquadManager>().Squad;
+            Assert.That(squad.GetUnlockedSpecies().Select(candidate => candidate.SpeciesId), Does.Contain(species));
+            Assert.IsTrue(squad.TryConfirm(selection));
+
+            ExpeditionSummonDeployment3D deployment = Find<ExpeditionSummonDeployment3D>("[PLACEHOLDER] Expedition sister");
+            Assert.IsTrue(deployment.TryDeployConfirmed());
+            var summons = new List<ExpeditionSummonDeployment3D.DeployedSummon>();
+            deployment.CopyActiveSummons(summons);
+            ExpeditionSummonDeployment3D.DeployedSummon summon = summons.Single();
+            Assert.That(summon.SpeciesId, Is.EqualTo(species));
+            Assert.IsFalse(summon.IsReinforcement);
+            Assert.IsTrue(GameManager.Actors.IsCurrent(summon.Actor));
         }
 
         [UnityTest]
@@ -381,6 +427,50 @@ namespace Game.Tests.PlayMode
 
             yield return SceneManager.UnloadSceneAsync(_mock);
             CollectionAssert.AreEqual(new[] { ChallengeState.Failed }, endings);
+        }
+
+        private IEnumerator ReachAndDefeatSentinel()
+        {
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            PlayerCharacterInput3D input = knight.GetComponent<PlayerCharacterInput3D>();
+            input.enabled = false;
+            BossEncounter3D encounter = Find<BossEncounter3D>("Cave Sentinel encounter");
+            CharacterActor3D sentinel = Find<CharacterActor3D>("[PLACEHOLDER] Cave Sentinel");
+            Assert.IsTrue(encounter.IsRunning);
+            Assert.IsTrue(sentinel.IsAlive);
+
+            LevelStreamingController streaming = GameManager.LevelStreaming;
+            yield return WalkForward(knight, 1f);
+            yield return WaitForArea(streaming, k_PassageA);
+            yield return WalkForward(knight, 5.8f);
+            yield return WaitForArea(streaming, k_PassageB);
+            yield return DefeatSentinel(knight, input, sentinel);
+            Assert.That(encounter.Result.state, Is.EqualTo(ChallengeState.Completed));
+        }
+
+        private IEnumerator DefeatSentinel(CharacterActor3D knight, PlayerCharacterInput3D input, CharacterActor3D sentinel)
+        {
+            yield return WalkForward(knight, sentinel.transform.position.z - 1.75f);
+            Assert.IsTrue(knight.Motor.IsGrounded);
+            Assert.That(knight.Motor.Ground.Surface.gameObject.scene, Is.EqualTo(_mock));
+
+            AttackInfo sword = new SerializedObject(input).FindProperty("attack3D").objectReferenceValue as AttackInfo;
+            Assert.IsNotNull(sword);
+            Assert.That(sword.attack3D.shape, Is.EqualTo(AttackShape3D.Melee));
+            GameActionRuntime actions = GameManager.Actions;
+            for (int strike = 0; strike < 16 && sentinel.IsAlive; strike++)
+            {
+                int healthBefore = GameManager.Data.GetVitals(sentinel.ObjectHash).currentHp;
+                Assert.IsTrue(actions.Execute3D(knight, sword, out long instanceId));
+                for (int step = 0; step < 60 && actions.Execution.TryGetInstance(instanceId, out _); step++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.IsFalse(actions.Execution.TryGetInstance(instanceId, out _));
+                Assert.That(GameManager.Data.GetVitals(sentinel.ObjectHash).currentHp, Is.LessThan(healthBefore));
+            }
+
+            Assert.IsFalse(sentinel.IsAlive);
         }
 
         private IEnumerator LoadMock(bool makeActive = false)
