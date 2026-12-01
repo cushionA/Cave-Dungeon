@@ -385,6 +385,13 @@ namespace Game.Tests.PlayMode
 
         [UnityTest]
         public IEnumerator AuthoredExplorationFocus_EngineerReportsAndHitsTheSelectedCaster()
+            => RunAuthoredExplorationFocus(loseSupport: false);
+
+        [UnityTest]
+        public IEnumerator AuthoredExplorationFocus_WhenEngineersSupportIsDisabled_WaitsForGroundAndHitsUnderSameOrder()
+            => RunAuthoredExplorationFocus(loseSupport: true);
+
+        private IEnumerator RunAuthoredExplorationFocus(bool loseSupport)
         {
             yield return LoadMock(makeActive: true);
             CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
@@ -420,7 +427,57 @@ namespace Game.Tests.PlayMode
             Assert.That(receipts[0].Recipient, Is.EqualTo(engineer));
             long firstOrder = receipts[0].OrderId;
 
-            Assert.IsTrue(GameManager.StatusEffects.Remove(engineer.Hash, StatusEffectId.Freeze));
+            if (loseSupport)
+            {
+                Assert.True(MultiLockTargeting3D.TryGetActor(engineer, out CharacterActor3D shooter));
+                EncounterCombatant3D combatant = shooter.GetComponent<EncounterCombatant3D>();
+                Vector3 castFeet = caster.Motor.FeetPosition;
+                Vector3 towardKnight = knight.Motor.FeetPosition - castFeet;
+                towardKnight.y = 0f;
+                Vector3 standing = castFeet + towardKnight.normalized * 2f + Vector3.up;
+                var supportObject = new GameObject("Engineer test support");
+                SceneManager.MoveGameObjectToScene(supportObject, _mock);
+                supportObject.layer = LayerMask.NameToLayer("Ground");
+                supportObject.transform.position = standing - Vector3.up * 0.1f;
+                BoxCollider support = supportObject.AddComponent<BoxCollider>();
+                support.size = new Vector3(2f, 0.2f, 2f);
+                PlaceOnSupport();
+
+                int starts = 0;
+                using System.IDisposable attemptListener = GameManager.Events.OnActionExecution.Subscribe(notice =>
+                {
+                    if (notice.kind == ActionSignalKind.Started && notice.execution.ownerRef == engineer
+                        && notice.execution.targetRef == target) { starts++; }
+                });
+                support.enabled = false;
+                Assert.That(shooter.Motor.IsGrounded, Is.True, "The last movement sample still has support.");
+                Assert.IsTrue(GameManager.StatusEffects.Remove(engineer.Hash, StatusEffectId.Freeze));
+                yield return new WaitForFixedUpdate();
+                Assert.That(starts, Is.Zero, "An invalid support must not authorize a native attack slot.");
+                Assert.That(hits, Is.Empty);
+                Assert.That(shooter.Motor.IsGrounded, Is.False);
+                yield return new WaitForFixedUpdate();
+                Assert.That(starts, Is.Zero);
+                Assert.That(receipts.Last().OrderId, Is.EqualTo(firstOrder));
+                Assert.That(receipts.Last().Status, Is.EqualTo(FieldOrderReceiptStatus.Pending));
+
+                support.enabled = true;
+                PlaceOnSupport();
+
+                void PlaceOnSupport()
+                {
+                    shooter.Motor.enabled = false;
+                    shooter.transform.position = standing + Vector3.up * 0.08f;
+                    Physics.SyncTransforms();
+                    shooter.Motor.enabled = true;
+                    for (int step = 0; step < 12; step++) { shooter.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime); }
+                    Assert.That(shooter.Motor.Ground.Surface, Is.SameAs(support));
+                    Assert.That(Vector3.Distance(shooter.Motor.FeetPosition, caster.Motor.FeetPosition),
+                        Is.LessThan(combatant.AttackRange));
+                    Assert.True(CompanionTactics3D.CanSee(shooter, caster, combatant.AttackRange, LayerMask.GetMask("Ground")));
+                }
+            }
+            else { Assert.IsTrue(GameManager.StatusEffects.Remove(engineer.Hash, StatusEffectId.Freeze)); }
             int fullHp = GameManager.Data.GetVitals(target.Hash).currentHp;
             for (int step = 0; step < 200 && hits.Count == 0; step++) { yield return new WaitForFixedUpdate(); }
             Assert.That(hits, Is.Not.Empty);
