@@ -44,7 +44,8 @@ namespace Game.Runtime
         private CompanionMpManager _mp;
         private CompanionTactics3D _tactics;
         private CompanionAIConfig _authoredTactics;
-        private SaveManager _aiSaveManager;
+        private SaveManager _observedAISaves;
+        private SaveManager _appliedAISaves;
         private ulong _aiLoadRevision;
         private ExpeditionSummonDeployment3D _deployment;
         private IDisposable _actorRemoved;
@@ -148,26 +149,26 @@ namespace Game.Runtime
             if (!isActiveAndEnabled || string.IsNullOrWhiteSpace(persistentAiId)) { return; }
             SaveManager saves = GameManager.Saves;
             ExpeditionCompanionAISettings settings = GameManager.CompanionAISettings;
-            if (saves == null || settings == null || (ReferenceEquals(_aiSaveManager, saves) && _aiLoadRevision == saves.LoadRevision))
-            {
-                return;
-            }
-            if (!ReferenceEquals(_aiSaveManager, saves))
+            if (saves == null || settings == null) { return; }
+            if (!ReferenceEquals(_observedAISaves, saves))
             {
                 UnbindAISettingsSave();
-                _aiSaveManager = saves;
+                _observedAISaves = saves;
                 saves.Loaded += OnAISettingsLoaded;
             }
-            _aiLoadRevision = saves.LoadRevision;
+            if (ReferenceEquals(_appliedAISaves, saves) && _aiLoadRevision == saves.LoadRevision) { return; }
+
             SetAIConfig(settings.TryGetConfirmed(persistentAiId, out CompanionAIConfig saved) ? saved : _authoredTactics);
+            _appliedAISaves = saves;
+            _aiLoadRevision = saves.LoadRevision;
         }
 
         private void OnAISettingsLoaded(int _) => SynchronizeSavedAIConfig();
 
         private void UnbindAISettingsSave()
         {
-            if (_aiSaveManager != null) { _aiSaveManager.Loaded -= OnAISettingsLoaded; }
-            _aiSaveManager = null;
+            if (_observedAISaves != null) { _observedAISaves.Loaded -= OnAISettingsLoaded; }
+            _observedAISaves = null;
         }
 
         public static bool SupportsAIAction(ActionSlot slot) => CompanionTactics3D.Supports(ActionCommand.FromLegacySlot(slot).kind);

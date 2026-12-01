@@ -115,6 +115,33 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SavedTactics_ReenablePreservesRuntimeConfigUntilAnotherSlotIsLoaded()
+        {
+            const string persistentId = "test.sister";
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero, persistentId);
+            yield return null;
+
+            SaveManager saves = GameManager.Saves;
+            GameManager.CompanionAISettings.SetConfirmed(persistentId, NewTactic("Saved sister"));
+            saves.Save(0);
+            saves.SetSlotData(1, new SaveSlotData(1));
+
+            sister.SetAIConfig(NewTactic("Runtime sister"));
+            sister.enabled = false;
+            sister.enabled = true;
+            Assert.AreEqual("Runtime sister", sister.GetAIConfig().modes[0].modeName);
+
+            sister.enabled = false;
+            Assert.IsTrue(saves.Load(1));
+            Assert.AreEqual("Runtime sister", sister.GetAIConfig().modes[0].modeName);
+            sister.enabled = true;
+            Assert.AreEqual("Authored Sister", sister.GetAIConfig().modes[0].modeName);
+
+            Assert.IsTrue(saves.Load(0));
+            Assert.AreEqual("Saved sister", sister.GetAIConfig().modes[0].modeName);
+        }
+
+        [UnityTest]
         public IEnumerator ConfirmedTacticsAndLibrary_RoundTripThroughTheSlotWithoutSavingDrafts()
         {
             CompanionController3D sister = CreateCompanion("Sister", Vector3.zero, "test.sister");

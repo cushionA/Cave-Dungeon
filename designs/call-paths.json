@@ -6360,16 +6360,16 @@
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "遠征スロットでモード・戦術プリセットを保存し、固定IDを指定した仲間には確定済みの現在戦術も復元する。編集途中の内容・個体の登録世代・現在の標的やモードは保存しない。旧スロットでは作者設定と空のカスタム一覧を使う。実ディスクの往復と同じ固定IDの個体再作成を検証するPlayModeテストを追加。Unity実行結果は未記録。 遠征モックではシスターの固定IDに expedition.sister を設定し、スロットごとの確定戦術を確認する。 Unity 6000.6.8f1で対象ブランチの戦術UI・遠征モックPlayMode 11件が成功。ディスク保存、確定と編集中の状態、同じ固定IDの再生成、実シーンの2スロットを検証。",
+      "notes": "遠征スロットでモード・戦術プリセットを保存し、固定IDを指定した仲間には確定済みの現在戦術も復元する。編集途中の内容・個体の登録世代・現在の標的やモードは保存しない。確定戦術がないスロットでは配置時の設定を使い、旧スロットではカスタム一覧が空になる。同じ仲間を一時的に無効化して再有効化する場合は、スロットをロードしていなければ現在の戦術を維持する。無効中にロードされた場合は再有効化時に復元する。遠征モックのシスターは expedition.sister を固定IDとして使う。Unity 6000.6.8f1 で戦術設定UI・仲間AI・遠征モックの PlayMode 18件が成功し、ディスク保存、下書きの破棄、個体の再生成、再有効化、実シーンのスロット切替を検証した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/RuleBuilder/ExpeditionCompanionAISettings.cs": "6abd2cc7d0b2c51f72c52849773317d8279f8bf98bdd5d03031745d445da44ae",
         "Assets/MyAsset/Core/AI/RuleBuilder/TacticalPresetRegistry.cs": "57ffb54d1defff47f0e8c983a9e79d94d0f7917116957df9b0f32ca082e60100",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "52ea54ea0af3272668cfdf015325fb3ac2d9ad678a0a95a81f3a143ccba16ba4",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "afd6ea20371758503e2fcfe0a51fb2335e5a0f34a8bbefd2850266b6474a8e11",
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "20b10306db375277be736cfcd764695a6ee78f2453e9025904cb0efde06ef22d",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "be19b9443baaeee558010f9c9c8cd88bfc42c59ce664898781c7ca07d62912ad",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "dfdcd77468717b192f1165f09241d05425f4e6a855168e3f16ce2c41d84b9477",
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "157498c9373dd667691dee971ec51f77a129a47bdc4f0c34f63bffa6b96c8d51",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "8a3f25fa05501949a82dbe69658f222da344994c0acc9ede4721afe201604d8d",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "a74e7a01fc238a6900dc3f6ad8f6d926784ae0f2a6d8f9bfe4c23ef6e77cce98"
       }
     }
