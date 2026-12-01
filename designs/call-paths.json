@@ -6973,7 +6973,80 @@
         }
       ],
       "tests": [],
-      "notes": "DF-03。通常の3D近接と直進弾の技倍率は apply-authored-native-3d-attack-multiplier を参照。baseDamageは作者UIにあるが3Dの実作用へ届かない。基礎威力と武器・盾・装備なしの参照元、属性・能力値・補正の適用順と固定時点を確定し、既存アセットと作者UIの互換を扱う。"
+      "notes": "DF-03。通常の3D近接と直進弾の技倍率は apply-authored-native-3d-attack-multiplier を参照。技が明示する属性の基礎値、対応する導出済み補正、発動時の固定は apply-authored-native-3d-base-damage-channels で検証した。武器・盾・装備なしそれぞれの専用技が使う攻撃力の参照元は検証が残る。"
+    }
+  },
+  {
+    "feature": "ActionSystem_SharedExecution",
+    "path": {
+      "key": "apply-authored-native-3d-base-damage-channels",
+      "title": "作者が設定した属性の基礎威力を3D技の発動時に固定する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs",
+          "symbol": "AttackInfo.baseDamage",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/AttackInfoEditor.cs",
+          "symbol": "AttackInfoEditor.DescribeAttackPower",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs",
+          "symbol": "ActionCatalog.Entry.authoredBaseDamage",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.HandleSpatialExecution",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs",
+          "symbol": "CombatDataHelper.TryCaptureAttack / ComposeAttackChannel",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/AttackContext.cs",
+          "symbol": "AttackContext.Capture",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/HitResolver.cs",
+          "symbol": "HitResolver.Resolve",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.DamageValues.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs"
+      ],
+      "notes": "実アセットの弩の刺突、炎円の炎、全属性0の騎士の剣で、属性防御を持つ対象の命中結果とHPを確認した。弩は発射後に武器を外しても発射時の威力を使い、正の設定がある技は対応属性の導出済み補正を一度だけ加える。全属性0の技は従来の導出済み攻撃力を使う。 Unity 6000.6.8f1 の修正前は2件失敗・1件成功（PlayMode.zdOfMw8m）、修正後のPlayModeは39件成功（PlayMode.huKJuVhD）。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs": "641482e79e4e71608704152a243867e3cc26949e353858b397e02d9a02b9642f",
+        "Assets/MyAsset/Core/Damage/AttackContext.cs": "0a775c795483667775da743e9aeadd6b1b383f67dfd593d12c1fef22c53c9772",
+        "Assets/MyAsset/Core/Damage/DamageCalculator.cs": "00f3f5c759495ffc1b62fa3801245980c217622bf8bc3717ac7ed94e7d4bf415",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "5c34e3f089e9103cf57e562a48a24dba9ab843a16b5cf144c6967ecfa2ff7db2",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "0e8280a2a75a99d48ab5f56c92be9afea650be6d9faddacbcab138dbd043631f",
+        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "7acd9a6551e9e3c1b25c0147be9913d33372c82eb4142c2a255bac451d5dac63",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBowEquipment.asset": "ea9c460f799928e5c8c693a29c00a27d0a2876da0099aee907453ba6dfdea158",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberCore.asset": "02fd6956cbd3538c81d2619ca44374dd1d71d00a23ef1134100745192d7c995c",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset": "ed7218289ce4601e9024d613ad742b856be465edb4ca105ae20bc4f40bab1416",
+        "Assets/MyAsset/Data/PLACEHOLDER_KnightSword3D.asset": "95ff5712f08664d5c1f807c8833de78b69b0b578b60be06689e04a623005c34a",
+        "Assets/MyAsset/Data/PLACEHOLDER_MineCrossbow3D.asset": "a95e47ebc6cd600aad3eac7dd7b28dc9de6d6f7c3066a49f1ed424c7ceb05793",
+        "Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset": "88449e971e69ac9e767a7e2f4a36c636cb81afb16fd586a07808fbfb3c735e9e",
+        "Assets/MyAsset/Editor/AttackInfoEditor.cs": "6e12f585475e4b85c8a06f21c85e9bea3cd02984b02004e3b6a9c43ce738f7c1",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "4c119a073065df89179f168cd48af9dcbf561d26e8005de8be9c922c657782a8",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f6172aecf3c4043da65490af57c0431442b11833d08f348e63d11c6aa27cbaaa",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "d6ae17612422aaa48ada5a988857b4f8c3ce32261f6ff5f4a477727dd1ca82fa",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.DamageValues.cs": "930db05853b117b119e6d746127b4ea8f3f2dd1282e2b98d6807781243f51083",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8",
+        "designs/systems/DamageSystem.md": "c6aab549bf1353ccec2d7f3c02111cd2f5a5e65eb945ece2e2d5c466f1339e14"
+      }
     }
   },
   {
