@@ -11923,5 +11923,40 @@
         "designs/systems/CoopAction.md": "b4951d394f6d9ba7a3eff60b8cba63689c43474fa7e9957d5ea4e52bf24bc239"
       }
     }
+  },
+  {
+    "feature": "ExpeditionItems_WorldAcquisition3D",
+    "path": {
+      "key": "resolve-authored-chest-consumable-definition",
+      "title": "補給宝箱の回復薬を既存の消耗品定義から取得し使用する",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "expedition.mock.supply-chest（PR #132 で追加）",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/ConsumableDefinition.cs",
+          "symbol": "ConsumableDefinition.ItemId / MaxStack",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.Add",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerItemUse3D.cs",
+          "symbol": "PlayerItemUse3D.TryUseActive",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "PR #132 の配置経路を前提に、回復薬 4101 の数値指定を既存定義アセット参照と個数に置き換える。保存済みの配置 ID と品目キーを引き継ぎ、同一キーの重複や壊れた参照を拒否する。受入条件は designs/systems/ItemIdentity3D.md を参照。",
+      "verification_hashes": {}
+    }
   }
 ]
