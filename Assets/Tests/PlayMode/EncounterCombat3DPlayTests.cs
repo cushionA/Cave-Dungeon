@@ -509,6 +509,90 @@ namespace Game.Tests.PlayMode
                 && receipt.Source == knight.Actor && receipt.Recipient == recipient), Is.True);
         }
 
+        [UnityTest]
+        public IEnumerator EncounterAttack_WhenTheNextReservedAlternativeLosesSight_UsesTheThirdTargetInTheSameTick()
+            => CheckContestedAttackAfterCoverMoves(true);
+
+        [UnityTest]
+        public IEnumerator EncounterAttack_WhenTheNextReservedAlternativeKeepsSight_UsesTheNearerTarget()
+            => CheckContestedAttackAfterCoverMoves(false);
+
+        private IEnumerator CheckContestedAttackAfterCoverMoves(bool moveCover)
+        {
+            Surface("Floor", new Vector3(0f, -0.25f, 0f), new Vector3(8f, 0.5f, 8f), Quaternion.identity);
+            BoxCollider cover = Surface("Off-axis cover", new Vector3(3.5f, 0.75f, -0.35f),
+                new Vector3(0.22f, 1.5f, 0.22f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Nearest target", new Vector3(0f, 0.04f, 0f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D nearer = Actor("Nearer alternative", new Vector3(1.45f, 0.04f, 0f), CharacterBelong.Ally, CharacterFeature.Summon);
+            CharacterActor3D farther = Actor("Farther alternative", new Vector3(0.5f, 0.04f, -2.05f), CharacterBelong.Ally, CharacterFeature.Summon);
+            CharacterActor3D first = Actor("First attacker", new Vector3(-0.5f, 0.04f, -0.7f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D second = Actor("Second attacker", new Vector3(0.5f, 0.04f, -0.7f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            knight.gameObject.layer = nearer.gameObject.layer = farther.gameObject.layer = LayerMask.NameToLayer("Player");
+            first.gameObject.layer = second.gameObject.layer = LayerMask.NameToLayer("Enemy");
+
+            var battle = new GameObject("Contested attack with moving cover").AddComponent<EncounterCombat3D>();
+            Set(battle, "knight", knight);
+            LayerMask obstacles = LayerMask.GetMask("Ground");
+            Set(battle, "obstructionLayers", obstacles);
+            EncounterCombatant3D firstMember = Member(first, -1);
+            EncounterCombatant3D secondMember = Member(second, 0);
+            AttackInfo attack = CreateMeleeAttack();
+            Set(firstMember, "attack", attack);
+            Set(secondMember, "attack", attack);
+            Set(firstMember, "attackRange", 1.6f);
+            Set(secondMember, "attackRange", 1.6f);
+            Assert.IsTrue(battle.Register(secondMember));
+            Assert.IsTrue(battle.Register(firstMember));
+            Assert.IsTrue(battle.Register(Member(nearer, 1)));
+            Assert.IsTrue(battle.Register(Member(farther, 2)));
+
+            Physics.SyncTransforms();
+            _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
+            long firstId = 0;
+            double firstTick = -1d;
+            double secondTick = -2d;
+            var secondTargets = new List<ActorRef>();
+            bool nearerWasVisible = false;
+            bool fartherWasVisible = false;
+            using System.IDisposable starts = GameManager.Events.OnActionExecution.Subscribe(notice =>
+            {
+                if (notice.kind != ActionSignalKind.Started) { return; }
+                ActionExecution action = notice.execution;
+                if (action.ownerRef == second.Actor)
+                {
+                    secondTargets.Add(action.targetRef);
+                    secondTick = Time.fixedTimeAsDouble;
+                }
+                if (action.ownerRef != first.Actor || action.targetRef != knight.Actor || firstId != 0) { return; }
+                firstId = action.instanceId;
+                firstTick = Time.fixedTimeAsDouble;
+                nearerWasVisible = CompanionTactics3D.CanSee(second, nearer, 4f, obstacles);
+                fartherWasVisible = CompanionTactics3D.CanSee(second, farther, 4f, obstacles);
+                if (moveCover) { cover.transform.position = new Vector3(0.975f, 0.75f, -0.35f); }
+            });
+
+            for (int step = 0; step < 20 && firstId == 0; step++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(firstId, Is.Positive);
+            Assert.IsTrue(nearerWasVisible);
+            Assert.IsTrue(fartherWasVisible);
+            Physics.SyncTransforms();
+            Assert.That(CompanionTactics3D.CanSee(second, nearer, 4f, obstacles), Is.EqualTo(!moveCover));
+            Assert.IsTrue(CompanionTactics3D.CanSee(second, farther, 4f, obstacles));
+            Assert.IsTrue(GameManager.Actions.Execution.TryGetInstance(firstId, out ActionExecution firstAction));
+            Assert.AreEqual(knight.Actor, firstAction.targetRef);
+            Assert.IsTrue(GameManager.Actions.Execution.TryGetGroupId(firstId, out long firstGroup));
+            Assert.IsTrue(GameManager.Actions.Execution.IsGroupActive(firstGroup));
+
+            var slotsField = typeof(EncounterCombat3D).GetField("_attackSlots",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Assert.IsNotNull(slotsField);
+            var slots = (MissionAttackSlots3D)slotsField.GetValue(battle);
+            Assert.IsTrue(slots.IsTargetReservedByOther(knight.Actor, second.Actor));
+            CollectionAssert.AreEqual(new[] { moveCover ? farther.Actor : nearer.Actor }, secondTargets);
+            Assert.AreEqual(firstTick, secondTick);
+            Assert.That(slots.ActiveCount, Is.EqualTo(2));
+        }
+
         private IEnumerator CheckContestedAttack(bool focusFire)
         {
             Surface("Floor", new Vector3(0f, -0.25f, 0f), new Vector3(8f, 0.5f, 8f), Quaternion.identity);
