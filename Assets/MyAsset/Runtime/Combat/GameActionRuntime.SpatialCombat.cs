@@ -8,6 +8,26 @@ namespace Game.Runtime
 {
     public sealed partial class GameActionRuntime
     {
+        // 視認済みのスナップショットに予備動作を足す。攻撃は Hands を占有するため同じ個体に同時に1件。
+        internal void CaptureObservedAttackWindups3D(AIObservationContext observation, ActorRef observer)
+        {
+            if (!observation.TryGetActor(observer.Hash, out AIActorObservation self) || self.actor != observer) { return; }
+
+            foreach (KeyValuePair<long, CombatExecution> pair in _combat)
+            {
+                if (pair.Value.attack3D.shape == AttackShape3D.None
+                    || !Execution.TryGetInstance(pair.Key, out ActionExecution execution)
+                    || execution.phase != AnimationPhase.Anticipation
+                    || !observation.TryGetActor(execution.ownerRef.Hash, out AIActorObservation source)
+                    || source.actor != execution.ownerRef
+                    || AttackTargetRules.GetRelation(self.flags.Belong, source.flags.Belong, source.actor == observer)
+                        != AttackTargetRelation.Hostile) { continue; }
+
+                observation.SetObservedAttackWindup3D(observer, new AIObservedAttackWindup3D(source.actor,
+                    execution.instanceId, execution.definitionId, execution.phaseElapsed));
+            }
+        }
+
         private Collider[] _spatialOverlaps = new Collider[16];
         private readonly MultiLockTargeting3D _spatialTargeting = new MultiLockTargeting3D();
 

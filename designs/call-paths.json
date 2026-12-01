@@ -6283,6 +6283,43 @@
   {
     "feature": "AICore_SharedDecision3D",
     "path": {
+      "key": "observe-visible-native-3d-attack-windup",
+      "title": "シスターが視認した3Dの敵技の予備動作を観測する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Capture",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.CaptureObservedAttackWindups3D",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.TryGetObservedAttackWindup3D",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
+      ],
+      "notes": "シスターが同じ3D物理空間で直接見た敵対個体の予備動作を、実行中の技と現在の個体の登録世代に紐付ける。観測は個体ごとで、フェーズが変わると消える。 Unity 6000.6.8f1 の最終PlayMode再検証で41件が通過。攻撃の共有Hands枠により、同じ個体の同時の予備動作を防ぐことも確認した。投影を除いた対照では観測回帰1件が失敗した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "3d8576b1197423237b6ba0d5657ffeb7472e0ee83655f1902ee434350623ad80",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "13709bc63c430704e8ab523e99bf6bbf496c31dbbd0767149f00ea6df1c8ef28",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "23e859acde10f77f36521d3138f726d446a674bcb66718aa4607924c765daa9e",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "46fe1813032995de11bf3dbb525572497fb7f0f38cb1ad30a49dbb3e4688df8c"
+      }
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
       "key": "project-action-and-threat-facts",
       "title": "技の実行・危険・成立結果を個体の観測へ投影する",
       "implementation_status": "planned",
@@ -6315,13 +6352,25 @@
           "kind": "event"
         },
         {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Capture",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.CaptureObservedAttackWindups3D",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
-          "symbol": "AIObservationContext",
+          "symbol": "AIObservationContext.TryGetObservedAttackWindup3D",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "共有実行と近傍弾数は既存。予備動作と成立結果、実際のロックや範囲を見えた個体だけへ公開する。効果の実行、表示、AIの観測を同じ技と実行に結びつける。"
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
+      ],
+      "notes": "シスターが同じ3D物理空間で直接見た敵対個体の予備動作を、その個体と技の実行に結びつけて記録する。明けた視界と遮蔽、実行フェーズの移行、個体の再登録、別の観測者と味方の技をPlayModeで対照にする。保存用の技ID、確定したロック、警告範囲、成立した命中結果、他の3D戦闘個体への接続が残る。"
     }
   },
   {
