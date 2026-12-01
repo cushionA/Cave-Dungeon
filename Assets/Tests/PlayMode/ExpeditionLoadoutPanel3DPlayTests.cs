@@ -21,6 +21,8 @@ namespace Game.Tests.PlayMode
         private const int k_UnownedWeapon = 3;
         private const int k_Core = 4;
         private const int k_Spell = 5;
+        private const int k_Shield = 6;
+        private const int k_UnownedShield = 7;
 
         private readonly List<ScriptableObject> _assets = new List<ScriptableObject>();
         private readonly List<InputDevice> _devices = new List<InputDevice>();
@@ -85,8 +87,20 @@ namespace Game.Tests.PlayMode
             EquipmentDefinition sword = Gear(EquipSlot.Weapon);
             EquipmentDefinition otherWeapon = Gear(EquipSlot.Weapon);
             EquipmentDefinition core = Gear(EquipSlot.Core);
+            EquipmentDefinition shield = Gear(EquipSlot.Shield);
+            SetField(shield, "_statModifiers", new EquipmentStatModifiers
+            {
+                overridesGuard = true,
+                guardStats = new GuardStats { guardStrength = 45f, slashCut = 0.75f, guardDirection = GuardDirection.Front },
+            });
             PlayerCombatLoadout3D loadout = CreateKnight(bindings, out CharacterActor3D knight,
                 out PlayerInput input, out PlayerProgression3D progression);
+            GameObject shieldVisual = new GameObject("Shield display");
+            shieldVisual.transform.SetParent(knight.transform, false);
+            PlayerCombatLoadout3D.ShieldOption shieldOption = Option<PlayerCombatLoadout3D.ShieldOption>(k_Shield, "盾", shield);
+            SetField(shieldOption, "visual", shieldVisual);
+            SetField(loadout, "shields", new[] { shieldOption,
+                Option<PlayerCombatLoadout3D.ShieldOption>(k_UnownedShield, "未取得の盾", Gear(EquipSlot.Shield)) });
             SetField(loadout, "weapons", new[]
             {
                 Option<PlayerCombatLoadout3D.WeaponOption>(k_Sword, "剣", sword, slash),
@@ -100,6 +114,7 @@ namespace Game.Tests.PlayMode
             GameManager.Inventory.Add(k_OtherWeapon, ItemCategory.Weapon, 1, 1);
             GameManager.Inventory.Add(k_Core, ItemCategory.Core, 1, 1);
             GameManager.Inventory.Add(k_Spell, ItemCategory.PlayerMagic, 1, 1);
+            GameManager.Inventory.Add(k_Shield, ItemCategory.Shield, 1, 1);
             _knightObject.SetActive(true);
             input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
             UIDocument document = CreatePanel(loadout);
@@ -123,6 +138,27 @@ namespace Game.Tests.PlayMode
             Submit(root, $"loadout-weapon-{k_OtherWeapon}");
             Assert.AreEqual(k_OtherWeapon, loadout.CurrentWeaponId);
             Assert.AreSame(otherWeapon, GameManager.Equipment.GetHolder(knight.Actor.Hash).Weapon);
+
+            Submit(root, "loadout-weapon-slot-1");
+            Assert.IsFalse(root.Q<Button>("loadout-weapon-activate").enabledInHierarchy);
+            Submit(root, $"loadout-weapon-{k_Sword}");
+            Assert.AreSame(otherWeapon, GameManager.Equipment.GetHolder(knight.Actor.Hash).Weapon);
+            Submit(root, "loadout-weapon-activate");
+            Assert.AreEqual(1, loadout.ActiveWeaponSlot);
+            Assert.AreSame(sword, GameManager.Equipment.GetHolder(knight.Actor.Hash).Weapon);
+
+            Assert.IsFalse(shieldVisual.activeSelf);
+            float unarmedCut = GameManager.Data.GetCombatStats(knight.Actor.Hash).guardStats.slashCut;
+            Submit(root, "loadout-tab-shields");
+            Assert.IsNull(root.Q<Button>($"loadout-shield-{k_UnownedShield}"));
+            Submit(root, $"loadout-shield-{k_Shield}");
+            Assert.AreSame(shield, GameManager.Equipment.GetHolder(knight.Actor.Hash).Shield);
+            Assert.AreEqual(0.75f, GameManager.Data.GetCombatStats(knight.Actor.Hash).guardStats.slashCut);
+            Assert.IsTrue(shieldVisual.activeSelf);
+            Submit(root, "loadout-shield-clear");
+            Assert.IsNull(GameManager.Equipment.GetHolder(knight.Actor.Hash).Shield);
+            Assert.AreEqual(unarmedCut, GameManager.Data.GetCombatStats(knight.Actor.Hash).guardStats.slashCut);
+            Assert.IsFalse(shieldVisual.activeSelf);
 
             Submit(root, "loadout-tab-cores");
             Submit(root, $"loadout-core-{k_Core}");
@@ -154,8 +190,16 @@ namespace Game.Tests.PlayMode
             yield return null;
             Assert.AreEqual("UI", input.currentActionMap.name);
             Assert.AreEqual("残り 2 pt", root.Q<Label>("loadout-points").text);
+            Submit(root, "loadout-tab-shields");
             Submit(root, "loadout-close");
             Assert.AreEqual("Player", input.currentActionMap.name);
+
+            SetField(loadout, "shields", System.Array.Empty<PlayerCombatLoadout3D.ShieldOption>());
+            Tap(gamepad, new GamepadState { leftTrigger = 1f }, new GamepadState());
+            yield return null;
+            Assert.AreEqual(DisplayStyle.None, root.Q<Button>("loadout-tab-shields").style.display.value);
+            Assert.IsNull(root.Q<Button>("loadout-shield-clear"));
+            Assert.IsNotNull(root.Q<Button>("loadout-weapon-slot-0"));
         }
 
         private TDevice AddDevice<TDevice>() where TDevice : InputDevice

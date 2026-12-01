@@ -6037,6 +6037,11 @@ MonoBehaviour:
     attack: {fileID: 11400000, guid: 86861e91998492be19ccdd63ddd161b7, type: 2}
     visual: {fileID: 1801525245}
     startingOwned: 0
+  shields:
+  - itemId: 4231
+    displayName: "\u8A66\u4F5C\u76FE"
+    equipment: {fileID: 11400000, guid: 62f7235460cd834c387d0b047df8f21e, type: 2}
+    visual: {fileID: 0}
   cores:
   - itemId: 4211
     displayName: "\u63A2\u7D22\u306E\u30B3\u30A2"
@@ -12432,6 +12437,12 @@ MonoBehaviour:
     maxStack: 0
     useConsumableDefinition: 1
     consumable: {fileID: 11400000, guid: 3892f7909c8990779b98f54c9895931e, type: 2}
+  - itemId: 4231
+    category: 1
+    count: 1
+    maxStack: 1
+    useConsumableDefinition: 0
+    consumable: {fileID: 0}
   chest: 1
   respawnOnAreaReload: 0
   availableVisual: {fileID: 1254312280}

@@ -30,6 +30,24 @@ namespace Game.Runtime
         }
 
         [Serializable]
+        public sealed class ShieldOption
+        {
+            [SerializeField, Min(0)] private int itemId;
+            [SerializeField] private string displayName;
+            [SerializeField] private EquipmentDefinition equipment;
+            [SerializeField, Tooltip("騎士の表示リグに置く盾の子オブジェクト。")]
+            private GameObject visual;
+            [SerializeField, Tooltip("ガード中の強攻撃入力で使う任意の3D盾技。")]
+            private AttackInfo technique;
+
+            public int ItemId => itemId;
+            public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? equipment?.name : displayName;
+            internal EquipmentDefinition Equipment => equipment;
+            internal GameObject Visual => visual;
+            internal AttackInfo Technique => technique;
+        }
+
+        [Serializable]
         public sealed class CoreOption
         {
             [SerializeField, Min(0)] private int itemId;
@@ -120,22 +138,34 @@ namespace Game.Runtime
         [SerializeField] private int startingCoreId = PlayerCombatLoadoutSelection.k_EmptyItem;
         [SerializeField] private int startingSpellId = PlayerCombatLoadoutSelection.k_EmptyItem;
         [SerializeField] private int startingCooperationId = PlayerCombatLoadoutSelection.k_EmptyItem;
+        [SerializeField] private ShieldOption[] shields = Array.Empty<ShieldOption>();
 
+        private readonly List<ActionExecution> _activeEquipmentActions = new();
         private CharacterActor3D _actor;
         private PlayerCharacterInput3D _input;
         private SaveManager _saves;
         private ActorRef _equipmentOwner;
+        private WeaponOption _gripWeapon;
         private ActorRef _weaponVisualOwner;
         private WeaponOption _shownWeapon;
         private long _weaponVisualDeferredBy;
         private EquipmentDefinition _appliedWeapon;
         private EquipmentDefinition _appliedCore;
+        private ActorRef _shieldVisualOwner;
+        private ShieldOption _shownShield;
+        private bool _shieldVisualSynchronized;
+        private EquipmentDefinition _appliedShield;
 
         public IReadOnlyList<WeaponOption> Weapons => weapons;
+        public IReadOnlyList<ShieldOption> Shields => shields ?? Array.Empty<ShieldOption>();
         public IReadOnlyList<CoreOption> Cores => cores;
         public IReadOnlyList<SpellOption> Spells => spells;
         public IReadOnlyList<CooperationOption> CooperationOptions => cooperationOptions ?? Array.Empty<CooperationOption>();
         public int CurrentWeaponId => GameManager.CombatLoadout?.WeaponId ?? PlayerCombatLoadoutSelection.k_EmptyItem;
+        public int CurrentShieldId => GameManager.CombatLoadout?.ShieldId ?? PlayerCombatLoadoutSelection.k_EmptyItem;
+        public int WeaponSlotCount => PlayerCombatLoadoutSelection.k_WeaponSlotCount;
+        public int ActiveWeaponSlot => GameManager.CombatLoadout?.ActiveWeaponSlot ?? 0;
+        public int GetWeaponId(int slot) => GameManager.CombatLoadout?.GetWeaponId(slot) ?? PlayerCombatLoadoutSelection.k_EmptyItem;
         public int CurrentCoreId => GameManager.CombatLoadout?.CoreId ?? PlayerCombatLoadoutSelection.k_EmptyItem;
         public int CurrentCooperationId => GameManager.CombatLoadout?.CooperationId ?? PlayerCombatLoadoutSelection.k_EmptyItem;
         internal bool HasCooperationOptions => cooperationOptions != null && cooperationOptions.Length > 0;
@@ -161,14 +191,19 @@ namespace Game.Runtime
             _saves = null;
             ActorRef equipmentOwner = _equipmentOwner;
             _equipmentOwner = default;
+            _gripWeapon = null;
+            ResetGrip(equipmentOwner);
             _weaponVisualOwner = default;
             _shownWeapon = null;
             _weaponVisualDeferredBy = 0;
             ApplyEquipment(equipmentOwner, null, ref _appliedWeapon, EquipSlot.Weapon);
             ApplyEquipment(equipmentOwner, null, ref _appliedCore, EquipSlot.Core);
+            ApplyEquipment(equipmentOwner, null, ref _appliedShield, EquipSlot.Shield);
+            SynchronizeShieldVisual(default, null);
         }
 
         public bool OwnsWeapon(int itemId) => FindWeapon(itemId) != null && Owns(itemId, ItemCategory.Weapon);
+        public bool OwnsShield(int itemId) => FindShield(itemId) != null && Owns(itemId, ItemCategory.Shield);
         public bool OwnsCore(int itemId) => FindCore(itemId) != null && Owns(itemId, ItemCategory.Core);
         public bool OwnsSpell(int itemId) => FindSpell(itemId) != null && Owns(itemId, ItemCategory.PlayerMagic);
         public bool OwnsCooperation(int itemId) => FindCooperation(itemId) != null && Owns(itemId, ItemCategory.CompanionMagic);
@@ -185,6 +220,78 @@ namespace Game.Runtime
             if (!Synchronize() || !OwnsCore(itemId) || !GameManager.CombatLoadout.TryEquipCore(itemId)) { return false; }
             Synchronize();
             return true;
+        }
+
+        public bool TryAssignWeapon(int slot, int itemId)
+        {
+            if (!Synchronize() || !OwnsWeapon(itemId)) { return false; }
+            int previous = CurrentWeaponId;
+            if ((slot == ActiveWeaponSlot || itemId == previous) && IsEquipmentChangeLocked()) { return false; }
+            if (!GameManager.CombatLoadout.TryAssignWeapon(slot, itemId)) { return false; }
+            CompleteWeaponChange(previous);
+            return true;
+        }
+
+        public bool TrySelectWeaponSlot(int slot)
+        {
+            if (!Synchronize() || !OwnsWeapon(GetWeaponId(slot)) || IsEquipmentChangeLocked()) { return false; }
+            int previous = CurrentWeaponId;
+            if (!GameManager.CombatLoadout.TrySelectWeaponSlot(slot)) { return false; }
+            CompleteWeaponChange(previous);
+            return true;
+        }
+
+        public bool TryClearWeaponSlot(int slot)
+        {
+            if (!Synchronize() || (slot == ActiveWeaponSlot && IsEquipmentChangeLocked())) { return false; }
+            int previous = CurrentWeaponId;
+            if (!GameManager.CombatLoadout.TryClearWeaponSlot(slot)) { return false; }
+            CompleteWeaponChange(previous);
+            return true;
+        }
+
+        public bool TryEquipShield(int itemId)
+        {
+            if (!Synchronize() || (itemId != PlayerCombatLoadoutSelection.k_EmptyItem && !OwnsShield(itemId))
+                || IsEquipmentChangeLocked() || !GameManager.CombatLoadout.TryEquipShield(itemId)) { return false; }
+            Synchronize();
+            return true;
+        }
+
+        internal bool TrySwitchGrip(ActorRef owner)
+        {
+            if (!Synchronize() || _actor.Actor != owner || _gripWeapon == null || IsEquipmentChangeLocked()) { return false; }
+
+            ref EquipmentStatus equipment = ref GameManager.Data.GetEquipmentStatus(owner.Hash);
+            equipment.gripMode = equipment.gripMode == GripMode.OneHanded ? GripMode.TwoHanded : GripMode.OneHanded;
+            return Synchronize();
+        }
+
+        private static void ResetGrip(ActorRef owner)
+        {
+            if (owner.IsValid && GameManager.Actors?.IsCurrent(owner) == true)
+            {
+                GameManager.Data.GetEquipmentStatus(owner.Hash).gripMode = GripMode.OneHanded;
+            }
+        }
+
+        private bool IsEquipmentChangeLocked()
+        {
+            ActionExecutionSystem execution = GameManager.Actions?.Execution;
+            if (execution == null) { return false; }
+            const ActionGameplayFlags equipmentActions = ActionGameplayFlags.Attack | ActionGameplayFlags.Cast | ActionGameplayFlags.Guard;
+            execution.CopyActive(_actor.Actor.Hash, _activeEquipmentActions);
+            foreach (ActionExecution action in _activeEquipmentActions)
+            {
+                if (!action.definition.motionOnly && (action.definition.gameplay & equipmentActions) != 0) { return true; }
+            }
+            return false;
+        }
+
+        private void CompleteWeaponChange(int previous)
+        {
+            if (_input != null && previous != CurrentWeaponId) { _input.ClearLoadoutCombatInput(); }
+            Synchronize();
         }
 
         public bool TryAssignSpell(int slot, int itemId) =>
@@ -225,6 +332,21 @@ namespace Game.Runtime
         internal AttackInfo ResolveWeaponAttack() => Synchronize() && Owns(CurrentWeaponId, ItemCategory.Weapon)
             ? FindWeapon(CurrentWeaponId)?.Attack : null;
 
+        internal ShieldOption ResolveShieldTechnique(ActorRef owner)
+        {
+            if (!isActiveAndEnabled || _actor == null || _actor.Actor != owner || GameManager.Actors?.IsCurrent(owner) != true
+                || GameManager.Data.GetEquipmentStatus(owner.Hash).gripMode != GripMode.OneHanded
+                || !OwnsShield(CurrentShieldId)) { return null; }
+
+            ShieldOption selected = FindShield(CurrentShieldId);
+            AttackInfo technique = selected?.Technique;
+            if (technique == null || technique.attack3D.shape == AttackShape3D.None
+                || technique.equipmentSource != AttackEquipmentSource.Shield
+                || MultiLockTargeting3D.GetRange(technique) > 0f
+                || GameManager.Equipment.GetHolder(owner.Hash).Shield != selected.Equipment) { return null; }
+            return selected;
+        }
+
         internal AttackInfo ResolveSpellAttack()
         {
             if (!Synchronize()) { return null; }
@@ -243,6 +365,7 @@ namespace Game.Runtime
 
         private void OnSlotLoaded(int _)
         {
+            ResetGrip(_equipmentOwner);
             if (_input != null)
             {
                 _input.ClearLoadoutCombatInput();
@@ -253,8 +376,14 @@ namespace Game.Runtime
 
         private bool Synchronize()
         {
-            if (!isActiveAndEnabled || _actor == null || !_actor.IsAlive || GameManager.CombatLoadout == null) { return false; }
+            if (!isActiveAndEnabled || _actor == null) { return false; }
             ActorRef owner = _actor.Actor;
+            if (!owner.IsValid)
+            {
+                SynchronizeShieldVisual(default, null);
+                return false;
+            }
+            if (!_actor.IsAlive || GameManager.CombatLoadout == null) { return false; }
             if ((GameManager.Data.GetFlags(owner.Hash).Feature & CharacterFeature.Player) == 0) { return false; }
             ObserveSaves();
             PlayerCombatLoadoutSelection selection = GameManager.CombatLoadout;
@@ -264,11 +393,18 @@ namespace Game.Runtime
             if (_equipmentOwner != owner)
             {
                 _equipmentOwner = owner;
+                _gripWeapon = null;
                 _appliedWeapon = null;
                 _appliedCore = null;
+                _appliedShield = null;
             }
             int weaponId = selection.WeaponId;
             WeaponOption weapon = Owns(weaponId, ItemCategory.Weapon) ? FindWeapon(weaponId) : null;
+            if (!ReferenceEquals(_gripWeapon, weapon))
+            {
+                _gripWeapon = weapon;
+                ResetGrip(owner);
+            }
             ApplyEquipment(owner, weapon?.Equipment, ref _appliedWeapon, EquipSlot.Weapon);
             if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
             SynchronizeWeaponVisual(owner, weapon);
@@ -276,6 +412,13 @@ namespace Game.Runtime
             int coreId = selection.CoreId;
             EquipmentDefinition core = Owns(coreId, ItemCategory.Core) ? FindCore(coreId)?.Equipment : null;
             ApplyEquipment(owner, core, ref _appliedCore, EquipSlot.Core);
+            if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
+            int shieldId = selection.ShieldId;
+            ShieldOption shield = GameManager.Data.GetEquipmentStatus(owner.Hash).gripMode != GripMode.TwoHanded
+                && Owns(shieldId, ItemCategory.Shield) ? FindShield(shieldId) : null;
+            ApplyEquipment(owner, shield?.Equipment, ref _appliedShield, EquipSlot.Shield);
+            if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
+            SynchronizeShieldVisual(owner, shield);
             return isActiveAndEnabled && _actor.Actor == owner;
         }
 
@@ -317,9 +460,26 @@ namespace Game.Runtime
             if (!owner.IsValid || GameManager.Actors?.IsCurrent(owner) != true) { return; }
             EquipmentStore store = GameManager.Equipment;
             IReadOnlyEquipmentHolder holder = store.GetHolder(owner.Hash);
-            IEquippable equipped = slot == EquipSlot.Weapon ? holder.Weapon : holder.Core;
+            IEquippable equipped = slot switch { EquipSlot.Weapon => holder.Weapon, EquipSlot.Shield => holder.Shield, _ => holder.Core };
             if (desired != null && !ReferenceEquals(desired, equipped)) { store.Equip(owner.Hash, desired); }
             if (desired == null && previous != null && ReferenceEquals(previous, equipped)) { store.Unequip(owner.Hash, slot); }
+        }
+
+        private void SynchronizeShieldVisual(ActorRef owner, ShieldOption shield)
+        {
+            if (_shieldVisualSynchronized && _shieldVisualOwner == owner && ReferenceEquals(_shownShield, shield)) { return; }
+            _shieldVisualSynchronized = true;
+            _shieldVisualOwner = owner;
+            _shownShield = shield;
+            GameObject selected = shield?.Visual;
+            foreach (ShieldOption option in Shields)
+            {
+                GameObject visual = option?.Visual;
+                if (visual == null || visual == gameObject || !visual.transform.IsChildOf(transform)) { continue; }
+                bool visible = visual == selected;
+                if (visual.activeSelf != visible) { visual.SetActive(visible); }
+                if (_shieldVisualOwner != owner || !ReferenceEquals(_shownShield, shield)) { return; }
+            }
         }
 
         private void AssignStartingLoadout(PlayerCombatLoadoutSelection selection)
@@ -354,7 +514,7 @@ namespace Game.Runtime
                     missingStarters++;
                 }
             }
-            if (missingStarters > InventoryManager.k_MaxSlotCount - inventory.ItemCount) { return; }
+            if (missingStarters > InventoryManager.k_MaxSlotCount - inventory.RegularSlotCount) { return; }
             foreach (CooperationOption option in cooperationOptions)
             {
                 if (IsCooperationStarter(option) && !GrantStarter(option.ItemId, ItemCategory.CompanionMagic)) { return; }
@@ -384,6 +544,12 @@ namespace Game.Runtime
             return option != null && option.Equipment != null && option.Equipment.Slot == EquipSlot.Core ? option : null;
         }
 
+        private ShieldOption FindShield(int id)
+        {
+            ShieldOption option = FindUnique(shields, id, static entry => entry.ItemId);
+            return option != null && option.Equipment != null && option.Equipment.Slot == EquipSlot.Shield ? option : null;
+        }
+
         private SpellOption FindSpell(int id)
         {
             SpellOption option = FindUnique(spells, id, static entry => entry.ItemId);
@@ -401,7 +567,7 @@ namespace Game.Runtime
 
         private static T FindUnique<T>(T[] options, int id, Func<T, int> getId) where T : class
         {
-            if (id < 0) { return null; }
+            if (id < 0 || options == null) { return null; }
             T match = null;
             foreach (T option in options)
             {

@@ -73,6 +73,8 @@ namespace Game.Tests.EditMode
             var story = new StorySave("native-story") { Value = 29 };
             core.Saves.Register(story);
             core.Flags.SetGlobalFlag(k_StoryFlag, true);
+            var key = new ItemEntry { itemId = 807, category = ItemCategory.KeyItem, count = 1, maxStack = 1 };
+            Assert.AreEqual(1, core.WorldItems.Collect("entrance/vault", key));
             next.MarkCleared();
             SaveSlotData original = core.Saves.Save(0);
             Assert.IsTrue(_store.TryWriteToDisk(original));
@@ -97,6 +99,8 @@ namespace Game.Tests.EditMode
             Assert.IsTrue(next.CanBeginNext);
             Assert.IsNull(next.StartScenePath);
             Assert.AreEqual(31, story.Value);
+            Assert.AreEqual(1, core.Inventory.GetCount(key.itemId, key.category));
+            Assert.AreEqual(0, core.WorldItems.GetRemaining("entrance/vault", key));
             Assert.AreEqual(0, notifications);
 
             Directory.Delete(blockedTemporaryPath);
@@ -105,6 +109,36 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(0, story.Value);
             Assert.AreEqual(1, notifications);
             Assert.AreEqual(originalFile, File.ReadAllText(path + SaveDataStore.k_BackupExtension));
+        }
+
+        [Test]
+        public void NextPlaythrough_ColdStartRestoresEquipmentAndOnlyProgressionKeyReceiptsReopen()
+        {
+            using var original = new GameManagerCore();
+            const int sharedId = 807;
+            var key = new ItemEntry { itemId = sharedId, category = ItemCategory.KeyItem, count = 1, maxStack = 1 };
+            var weapon = new ItemEntry { itemId = sharedId, category = ItemCategory.Weapon, count = 1, maxStack = 1 };
+            var material = new ItemEntry { itemId = 9, category = ItemCategory.Material, count = 2, maxStack = 99 };
+            Assert.AreEqual(1, original.WorldItems.Collect("entrance/vault", key));
+            Assert.AreEqual(1, original.WorldItems.Collect("entrance/vault", weapon));
+            Assert.AreEqual(2, original.WorldItems.Collect("vault/7/807", material));
+            Assert.IsTrue(original.CombatLoadout.TryEquipWeapon(sharedId));
+            original.NextPlaythrough.MarkCleared();
+            Assert.IsTrue(_store.TryWriteToDisk(original.Saves.Save(0)));
+            Assert.IsTrue(original.NextPlaythrough.TryBeginNextPlaythrough(0, original.Saves.LoadRevision, 1, k_StartScene, _store));
+
+            using var restored = new GameManagerCore();
+            Assert.IsTrue(restored.NextPlaythrough.TryRestoreStartSlot(0, k_StartScene, new SaveDataStore(_directory)));
+            Assert.AreEqual(2, restored.Playthrough.CycleNumber);
+            Assert.AreEqual(0, restored.Inventory.GetCount(sharedId, ItemCategory.KeyItem));
+            Assert.AreEqual(1, restored.Inventory.GetCount(sharedId, ItemCategory.Weapon));
+            Assert.AreEqual(2, restored.Inventory.GetCount(material.itemId, material.category));
+            Assert.AreEqual(sharedId, restored.CombatLoadout.WeaponId);
+            Assert.AreEqual(0, restored.WorldItems.GetRemaining("entrance/vault", weapon));
+            Assert.AreEqual(0, restored.WorldItems.GetRemaining("vault/7/807", material));
+            Assert.AreEqual(1, restored.WorldItems.GetRemaining("entrance/vault", key));
+            Assert.AreEqual(1, restored.WorldItems.Collect("entrance/vault", key));
+            Assert.AreEqual(0, restored.WorldItems.Collect("entrance/vault", key));
         }
 
         [Test]

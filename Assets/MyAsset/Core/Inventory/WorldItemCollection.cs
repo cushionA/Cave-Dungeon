@@ -6,8 +6,10 @@ using Newtonsoft.Json.Linq;
 namespace Game.Core
 {
     /// <summary>一度きりの配置ごとに、所持品へ移した個数を遠征スロットへ保存する。</summary>
-    public sealed class WorldItemCollection : ISaveableWithMissingEntry, ISaveableLoadPreflight
+    public sealed class WorldItemCollection : ISaveableWithMissingEntry, ISaveableLoadPreflight, ISaveableForNextPlaythrough
     {
+        private static readonly string s_KeyCategory = ((int)ItemCategory.KeyItem).ToString(CultureInfo.InvariantCulture);
+
         private readonly InventoryManager _inventory;
         private Dictionary<string, int> _collected = new Dictionary<string, int>(StringComparer.Ordinal);
 
@@ -35,12 +37,30 @@ namespace Game.Core
             return added;
         }
 
+        /// <summary>宝箱を操作した騎士がすでに持つ装備・技を、所持数を変えずに受領済みにする。</summary>
+        public bool TryAcknowledgeOwnedChestItem(string placementId, in ItemEntry item)
+        {
+            if (string.IsNullOrWhiteSpace(placementId) || !CanPlace(item)
+                || !_inventory.HasUniqueEquipmentOrAbility(item.itemId, item.category)) { return false; }
+
+            string key = ReceiptKey(placementId, item);
+            if (GetRemaining(key, item.count) <= 0) { return false; }
+            _collected[key] = item.count;
+            return true;
+        }
+
         public int CollectTransient(in ItemEntry item, int remaining)
         {
             if (remaining <= 0 || !CanPlace(item)) { return 0; }
             int maxStack = InventoryManager.CanStack(item.category) ? item.maxStack : 1;
             return _inventory.Add(item.itemId, item.category, Math.Min(item.count, remaining), maxStack);
         }
+
+        /// <summary>追加されなかった配置品が、通常枠の空きを必要としているか。</summary>
+        public bool RejectedByRegularCapacity(in ItemEntry item) =>
+            item.category != ItemCategory.KeyItem
+            && !_inventory.HasUniqueEquipmentOrAbility(item.itemId, item.category)
+            && _inventory.RegularSlotCount >= InventoryManager.k_MaxSlotCount;
 
         private int GetRemaining(string key, int count) =>
             _collected.TryGetValue(key, out int collected) ? Math.Max(0, count - collected) : count;
@@ -50,6 +70,32 @@ namespace Game.Core
                 + item.itemId.ToString(CultureInfo.InvariantCulture);
 
         object ISaveable.Serialize() => new Dictionary<string, int>(_collected, StringComparer.Ordinal);
+
+        object ISaveableForNextPlaythrough.SerializeForNextPlaythrough()
+        {
+            var retained = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (KeyValuePair<string, int> receipt in _collected)
+            {
+                if (!IsKeyItemReceipt(receipt.Key)) { retained.Add(receipt.Key, receipt.Value); }
+            }
+            return retained;
+        }
+
+        private static bool IsKeyItemReceipt(string key)
+        {
+            // 配置IDにスラッシュを含められるので、最後の2区切りだけを読む。
+            int itemSeparator = key.LastIndexOf('/');
+            if (itemSeparator <= 0) { return false; }
+            int categorySeparator = key.LastIndexOf('/', itemSeparator - 1);
+            if (categorySeparator <= 0
+                || !key.AsSpan(categorySeparator + 1, itemSeparator - categorySeparator - 1).SequenceEqual(s_KeyCategory.AsSpan()))
+            {
+                return false;
+            }
+            ReadOnlySpan<char> itemId = key.AsSpan(itemSeparator + 1);
+            return int.TryParse(itemId, NumberStyles.None, CultureInfo.InvariantCulture, out int numericId)
+                && itemId.SequenceEqual(numericId.ToString(CultureInfo.InvariantCulture).AsSpan());
+        }
 
         void ISaveable.Deserialize(object data) => _collected = Read(data);
 
