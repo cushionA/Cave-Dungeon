@@ -115,7 +115,8 @@ namespace Game.Runtime
             if (!IsRunning) { return false; }
             ObserveObjective();
             if (!IsRunning || !IsParticipant(source) || !IsCommander(source, issuer)
-                || !FieldOrderCatalog.Allows(action, issuer)) { return false; }
+                || !FieldOrderCatalog.Allows(action, issuer)
+                || (action == BroadcastAction.Rally && !source.Body.enabled)) { return false; }
 
             CharacterBelong faction = Faction(source);
             if (action == BroadcastAction.ReleaseOrder)
@@ -459,8 +460,10 @@ namespace Game.Runtime
         private void ExpireOrder(CharacterBelong faction)
         {
             if (!_orders.TryGetValue(faction, out Order order)) { return; }
-            if (!_participants.Contains(order.source)
-                || !MultiLockTargeting3D.TryGetActor(order.source, out CharacterActor3D leader) || Faction(leader) != faction
+            if (!MultiLockTargeting3D.TryGetActor(order.source, out CharacterActor3D leader) || Faction(leader) != faction
+                || (order.action == BroadcastAction.Rally
+                    ? !IsParticipant(leader) || !IsCommander(leader, order.issuer)
+                    : !_participants.Contains(order.source))
                 || (order.target.IsValid && (!_participants.Contains(order.target)
                     || !MultiLockTargeting3D.TryGetActor(order.target, out CharacterActor3D target)
                     || Faction(target) != (faction == CharacterBelong.Ally ? CharacterBelong.Enemy : CharacterBelong.Ally)))
