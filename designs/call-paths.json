@@ -163,7 +163,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/WorldItemPickup3DPlayTests.cs"
       ],
-      "notes": "遠征モックに未所持の武器の床置きと、コア・魔法・回復薬入りの宝箱を配置した。品目と装備候補を同じIDで結び、騎士と同じシーンまたは遠征の活動中の加算区画で取得できる。所持品に入った個数だけを移し、一度きりの配置は配置ID・カテゴリ・品目ID別の取得済み数量をスロットに保存する。全量を受け取った時点で完了を通知する。再生成対象は区画中の残数を保持し、非表示中でもロード時に初期化する。同じ条件で敵ドロップの一時配置を破棄する。モックの実配置からの装備切替、先読み・管理外区画の拒否、部分取得後の完了通知、旧スロットと残数の復元を回帰テストの対象とする。 Unity 6000.6.8f1で対象ブランチの WorldItemCollection EditMode 2件、ExpeditionMock3D PlayMode 12件が成功。 補給宝箱の回復薬は既存定義を参照し、配置IDと旧取得記録を引き継ぐ。 PR #132 の後続 531cc7a を Unity 6000.6.8f1 で検証し、PlayMode 14件（PlayMode.l01GBudn）と EditMode 2件（EditMode.A0S30ogP）が通過。 区画フラグを含む #193 のツリーで、遠征モックのPlayMode 13件（PlayMode.OhsBjD5s）が成功。実配置品の取得、加算区画の稼働条件、旧スロットの定義付き補給箱の残数を確認。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 武器二枠との統合後に、既存補給宝箱の試作盾4231を含む遠征モックの PlayMode 15件が成功（PlayMode.WXdZMoG4）。 統合0d92c96で床置き、同スロットの受領記録、部分取得、加算区画、所持済み装備の宝箱を再確認した（PlayMode.1xjEQAJr）。 UI入力を隔離した8b69604で同じPlayMode 23件がすべて成功（PlayMode.J0wOXTB5）。該当ケースはWorldPickups_UnlockWeaponCoreAndSpellAndRememberLootedChest、Chest_WhenOnlyPartFits_RemainsInteractableAndNotifiesOnceWhenEmpty。 配置ID未設定、不正・重複行、定義参照の欠落を初期化時に警告する。正常な再生成配置と敵ドロップからは警告しない。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 該当ケースはWorldPickups_UnlockWeaponCoreAndSpellAndRememberLootedChest、Chest_WhenOnlyPartFits_RemainsInteractableAndNotifiesOnceWhenEmpty、AuthoredPickup_WithDuplicateItemKey_WarnsWithRowAndCannotBePickedUp、SpawnedDrop_WithoutAuthoredFields_ActivatesWithoutWarning。 床置きと一時ドロップの既所持装備は、実E長押しで「すでに所持しています。」と通知する。所持数・配置の受領記録は維持し、一時ドロップは再読込で消える。通知なしのc356a62では該当2件が失敗した（PlayMode.lH0uMxdr）。 3afbf93のPlayMode.ubENz3Hbで再確認した該当ケースはAuthoredFloorWeapon_WhenAlreadyOwned_ShowsReasonAndKeepsItsReceipt、SpawnedWeaponDrop_WhenAlreadyOwned_ShowsReasonAndRemainsUntilReload、Chest_WhenOnlyPartFits_RemainsInteractableAndNotifiesOnceWhenEmpty。 受領と所持品の関連EditModeも成功した（EditMode.YmhiGbOM）。 main統合eb306fdのPlayMode.OPiJ64qrで成功した該当ケースはAuthoredFloorWeapon_WhenAlreadyOwned_ShowsReasonAndKeepsItsReceipt、SpawnedWeaponDrop_WhenAlreadyOwned_ShowsReasonAndRemainsUntilReload、Chest_WhenOnlyPartFits_RemainsInteractableAndNotifiesOnceWhenEmpty、SpawnedDrop_WithoutAuthoredFields_ActivatesWithoutWarning。 統合版 58e6721 で SpawnedPickup_WhenSlotChangesBeforeLookup_SelectsTheCurrentDrop が成功（PlayMode.NOMrouNQ）。",
+      "notes": "遠征モックに未所持の武器の床置きと、コア・魔法・回復薬入りの宝箱を配置した。品目と装備候補を同じIDで結び、騎士と同じシーンまたは遠征の活動中の加算区画で取得できる。所持品に入った個数だけを移し、一度きりの配置は配置ID・カテゴリ・品目ID別の取得済み数量をスロットに保存する。全量を受け取った時点で完了を通知する。再生成対象は区画中の残数を保持し、非表示中でもロード時に初期化する。同じ条件で敵ドロップの一時配置を破棄する。モックの実配置からの装備切替、先読み・管理外区画の拒否、部分取得後の完了通知、旧スロットと残数の復元を回帰テストの対象とする。 Unity 6000.6.8f1で対象ブランチの WorldItemCollection EditMode 2件、ExpeditionMock3D PlayMode 12件が成功。 補給宝箱の回復薬は既存定義を参照し、配置IDと旧取得記録を引き継ぐ。 PR #132 の後続 531cc7a を Unity 6000.6.8f1 で検証し、PlayMode 14件（PlayMode.l01GBudn）と EditMode 2件（EditMode.A0S30ogP）が通過。 区画フラグを含む #193 のツリーで、遠征モックのPlayMode 13件（PlayMode.OhsBjD5s）が成功。実配置品の取得、加算区画の稼働条件、旧スロットの定義付き補給箱の残数を確認。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 武器二枠との統合後に、既存補給宝箱の試作盾4231を含む遠征モックの PlayMode 15件が成功（PlayMode.WXdZMoG4）。 統合0d92c96で床置き、同スロットの受領記録、部分取得、加算区画、所持済み装備の宝箱を再確認した（PlayMode.1xjEQAJr）。 UI入力を隔離した8b69604で同じPlayMode 23件がすべて成功（PlayMode.J0wOXTB5）。該当ケースはWorldPickups_UnlockWeaponCoreAndSpellAndRememberLootedChest、Chest_WhenOnlyPartFits_RemainsInteractableAndNotifiesOnceWhenEmpty。 配置ID未設定、不正・重複行、定義参照の欠落を初期化時に警告する。正常な再生成配置と敵ドロップからは警告しない。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 該当ケースはWorldPickups_UnlockWeaponCoreAndSpellAndRememberLootedChest、Chest_WhenOnlyPartFits_RemainsInteractableAndNotifiesOnceWhenEmpty、AuthoredPickup_WithDuplicateItemKey_WarnsWithRowAndCannotBePickedUp、SpawnedDrop_WithoutAuthoredFields_ActivatesWithoutWarning。 床置きと一時ドロップの既所持装備は、実E長押しで「すでに所持しています。」と通知する。所持数・配置の受領記録は維持し、一時ドロップは再読込で消える。通知なしのc356a62では該当2件が失敗した（PlayMode.lH0uMxdr）。 3afbf93のPlayMode.ubENz3Hbで再確認した該当ケースはAuthoredFloorWeapon_WhenAlreadyOwned_ShowsReasonAndKeepsItsReceipt、SpawnedWeaponDrop_WhenAlreadyOwned_ShowsReasonAndRemainsUntilReload、Chest_WhenOnlyPartFits_RemainsInteractableAndNotifiesOnceWhenEmpty。 受領と所持品の関連EditModeも成功した（EditMode.YmhiGbOM）。 main統合eb306fdのPlayMode.OPiJ64qrで成功した該当ケースはAuthoredFloorWeapon_WhenAlreadyOwned_ShowsReasonAndKeepsItsReceipt、SpawnedWeaponDrop_WhenAlreadyOwned_ShowsReasonAndRemainsUntilReload、Chest_WhenOnlyPartFits_RemainsInteractableAndNotifiesOnceWhenEmpty、SpawnedDrop_WithoutAuthoredFields_ActivatesWithoutWarning。 旧先端 76aec40 の記録。Unity 6000.6.8f1 で 8359ca8 の実配置の拾得、部分取得、登録区画およびスロット復元を再確認した（PlayMode.gYnplDxU）。 旧先端 487c764 の記録。9fd439bの実行で確認したケース（PlayMode.xFcCHqa3）はWorldPickups_UnlockWeaponCoreAndSpellAndRememberLootedChest、Chest_WhenOnlyPartFits_RemainsInteractableAndNotifiesOnceWhenEmpty、AreaPickup_RequiresManagedActivationAcrossScenes。 統合版 58e6721 で SpawnedPickup_WhenSlotChangesBeforeLookup_SelectsTheCurrentDrop が成功（PlayMode.NOMrouNQ）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "79a55529da350c2a62eeec5646069cec01e5c13794c50a86cb993d38a898ef08",
         "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "daf279c9fb7323d696d6c7a3645b4fd9bad5c8eb48ff38c6bc52285119e86fa2",
@@ -3849,7 +3849,7 @@
         "Assets/Tests/EditMode/CharacterStatsSystemTests.cs",
         "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs"
       ],
-      "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。 2026-10-27 SoA監査: 外部.NET8/C#9の実source/実NUnitをリンクした純suite623件成功、source変更0。前460＋新規監査77＋今回初実行の既存AI86。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRuleの宣言抽出を使用。Unity型/API・Native SoA・fake-null・MonoBehaviour・Physics2D実行は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/soa-audit-final-*、SoAAuditFlow-README.txt。 2026-10-27: 外部.NET/C#9で純ロジック/変換460件成功、実行中source変更0。実CharacterInfoを含む実ソースをリンクし、Unity値/参照の最小adapterと宣言抽出を使用。Unity型/API・Native SoA・Physics2D・MonoBehaviour実行は含めない。証拠: /workspace/.cave-dungeon/action-flow-harness/resistance-candidate-*、ResistanceFlow-README.txt。 2026-10-26構造整理後、外部.NET8/C#9・実Core/NUnitLite/R3で197件成功・source変更0。Unity値型/属性の最小境界とMagicDefinition/ModeTransitionRuleの値宣言抽出を使用。Unity型/APIコンパイル・Native/Runtime/物理実行は未確認。HitResolverTestsは追加した消滅拒否1件だけ実行。証拠: /workspace/.cave-dungeon/action-flow-harness/。 追加のEditModeでは、係数の0・負値・NaN・正負の無限大、装備による負のENDと下限0、装備解除による現在値の上限制限を確認した。 Unity 6000.6.8f1 で 2e5fa5e の能力値・装備・再計算の33件が通過（EditMode.eOOR8G3R）。 統合32effd2の CharacterStatsSystemTests 9件と EquipmentDerivedStatsTests 19件が通過（EditMode.W6Dc6M8B）。 Unity 6000.6.8f1 の統合 e38ef1a で PlayMode 93件（PlayMode.yxdUBjHl）、EditMode 96件（EditMode.bWQAJu9l）が通過。",
+      "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。 2026-10-27 SoA監査: 外部.NET8/C#9の実source/実NUnitをリンクした純suite623件成功、source変更0。前460＋新規監査77＋今回初実行の既存AI86。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRuleの宣言抽出を使用。Unity型/API・Native SoA・fake-null・MonoBehaviour・Physics2D実行は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/soa-audit-final-*、SoAAuditFlow-README.txt。 2026-10-27: 外部.NET/C#9で純ロジック/変換460件成功、実行中source変更0。実CharacterInfoを含む実ソースをリンクし、Unity値/参照の最小adapterと宣言抽出を使用。Unity型/API・Native SoA・Physics2D・MonoBehaviour実行は含めない。証拠: /workspace/.cave-dungeon/action-flow-harness/resistance-candidate-*、ResistanceFlow-README.txt。 2026-10-26構造整理後、外部.NET8/C#9・実Core/NUnitLite/R3で197件成功・source変更0。Unity値型/属性の最小境界とMagicDefinition/ModeTransitionRuleの値宣言抽出を使用。Unity型/APIコンパイル・Native/Runtime/物理実行は未確認。HitResolverTestsは追加した消滅拒否1件だけ実行。証拠: /workspace/.cave-dungeon/action-flow-harness/。 追加のEditModeでは、係数の0・負値・NaN・正負の無限大、装備による負のENDと下限0、装備解除による現在値の上限制限を確認した。 Unity 6000.6.8f1 で 2e5fa5e の能力値・装備・再計算の33件が通過（EditMode.eOOR8G3R）。 統合32effd2の CharacterStatsSystemTests 9件と EquipmentDerivedStatsTests 19件が通過（EditMode.W6Dc6M8B）。 Unity 6000.6.8f1 の統合 e38ef1a で PlayMode 93件（PlayMode.yxdUBjHl）、EditMode 96件（EditMode.bWQAJu9l）が通過。 旧先端 a18fc1ca の記録。統合86f8121の CharacterStatsSystemTests 9件と EquipmentDerivedStatsTests 19件が通過（EditMode.BaNzPPhq）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs": "6645eddec65ac8ed2fa84dcb83be87bec704414eba9f6a8870b30a6b8293483f",
         "Assets/MyAsset/Core/Equipment/IEquipmentWorld.cs": "ccb8149e7a6cc12f5c97e826b698bf85a606de52d4c61869ca1206d380888a54",
@@ -7166,6 +7166,119 @@
     }
   },
   {
+    "feature": "AICore_TerrainDecisionDataFlow",
+    "path": {
+      "key": "gate-observed-native-3d-sister-actions-by-target-line-of-sight",
+      "title": "3Dシスターが同じ観測の射線を使って行動を選ぶ",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Capture / CanSee",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.SetTargetLineOfSight",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
+          "symbol": "JudgmentLoop.EvaluateObserved",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
+          "symbol": "AIQueryKernel.TryConditionValue",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.ExecuteCommand",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
+      ],
+      "notes": "射線条件を持つ戦術で、同じ3D観測時点で目撃したActorRefの組から射線が通る値を登録する。遮蔽物を外すと同じ敵へ射線条件付きの攻撃が命中し、遮蔽物を戻すと既定のガードへ切り替わる。Unity 6000.6.8f1のPlayMode 7件が成功。 統合で同一観測の射線実装は既存の project-native-sister-direct-line-of-sight を共有し、遮蔽のある既定ガードと開通後の命中を比較する試験を追加した。統合版の再検証結果は別に記録する。 統合9d9d4c5でUnity 6000.6.8f1の対象PlayModeが成功（PlayMode.OFK1FSV9）。遮蔽中に既定のガードを選び、射線が通ると条件付きの技が実際に命中することを確認した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "e84f5004e78ab2e82fed55eedd5e90a3a9f69b0bdafa32651d9bf666060894f8",
+        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "90e2110cbd914bd821848138645c50097e07e358288916aa1d3d34bca9fc4f14",
+        "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "3741d244d117f332dee2adfd21d684c93c762b0273cccfeb195d763beaf8d09b",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "d9eee53ae0767bfa6527e42cafe45045d892bb86fedfbc78c9cc70a41212f44f",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "004afbec151b9ce022ca4e6aeeb4ff47bfbc9f6250875c7498d13c80118ba61c",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "c2a473f68c29742b305c8bfa995b043797f5b86c5541bcb5208c5f6ce765fde9"
+      }
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "select-observed-last-attacker-for-companion-tactics-3d",
+      "title": "3Dでシスターに成立した命中を最終攻撃者の選択へ渡す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ReceiveDamage3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
+          "symbol": "GameEvents.OnDamageDealtEvent",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.RecordIncomingHit",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Capture",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.RecordLastAttacker",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
+          "symbol": "AIDecisionSystem.NativeWorld.TryGetLastAttacker",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
+          "symbol": "AIQueryKernel.SelectTarget",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
+        "Assets/Tests/EditMode/AIObservationContextTests.cs",
+        "Assets/Tests/EditMode/AIDecisionSystemTests.cs"
+      ],
+      "notes": "確定した正のダメージの発生元を現在の個体観測と照合する。遮蔽中は発生元や別の敵を選ばず、視認できた場合に選択する。セーブ復元前に成立した命中や、登録世代が一致しない発生元は選択へ渡さない。ダメージスコアの観測とは独立する。Unity 6000.6.8f1 の CompanionController3DPlayTests 8件と AIObservationContextTests・AIDecisionSystemTests 計66件が成功。スロット復元でも管理と個体の登録世代を保ち、復元前の命中を選択せず、復元後に成立した命中から再開することを確認した。 統合9d9d4c5でUnity 6000.6.8f1の対象PlayModeが成功（PlayMode.OFK1FSV9）。命中した攻撃者だけを視認時に選択し、スロット復元前に記録した攻撃者を引き継がないことを確認した。EditModeの観測と判断の全74件も成功（EditMode.byH89XtV）。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs": "c7e165ecc768241921adfc359faa4aa5f4462b4dc5f39a33fe4b4535a2d08f56",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "e84f5004e78ab2e82fed55eedd5e90a3a9f69b0bdafa32651d9bf666060894f8",
+        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "90e2110cbd914bd821848138645c50097e07e358288916aa1d3d34bca9fc4f14",
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "f7777135f99a3d36edc5f240023c80a38f28dbf8d9ac3947095e3c5866293f2d",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "004afbec151b9ce022ca4e6aeeb4ff47bfbc9f6250875c7498d13c80118ba61c",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "bee0c495ae1619f5a0659dde2f3267477c4828fc8155b82d97c894afe4c7d7fe",
+        "Assets/Tests/EditMode/AIDecisionSystemTests.cs": "d09ddd70f0ccc34b03a08b85cc0b103c3236fb986c1999e630af90fbdbff1a65",
+        "Assets/Tests/EditMode/AIObservationContextTests.cs": "28b6c88ab5c6ccce4328a7bdd398e3720c06b4a9f4c245bb7c39638f042097b6",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "c2a473f68c29742b305c8bfa995b043797f5b86c5541bcb5208c5f6ce765fde9"
+      }
+    }
+  },
+  {
     "feature": "AICore_SharedDecision3D",
     "path": {
       "key": "project-native-sister-direct-line-of-sight",
@@ -9600,7 +9713,7 @@
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs"
       ],
-      "notes": "戦闘準備から所持品を照合して武器二枠・使用中の枠・盾を編集する。旧セーブの一枠は最初の枠に復元し、盾だけの編集後も初期付与を続ける。複数の動作が並行しても実行中の攻撃・詠唱・ガードを維持する。物理盾は共有防御値と騎士の登録世代に応じた表示へ反映し、盾が未設定の場合はタブを隠す。直前の実装では Unity 6000.6.8f1 で最終 EditMode 12件と PlayMode 8件が通過。武器の空き枠移動と、初回更新の未装備盾表示は修正前に各1件が失敗した。 Unity 6000.6.8f1 で遠征モックの PlayMode 6件が成功。実配置の装備台で剣と弩を二枠に入れ、ロードで両枠と使用中の第2枠を復元し、通常攻撃が参照する弩の定義と装備画面の使用中表示を確認した。検証用の物理盾を装備し、通常の前方3D近接攻撃をガードすると、盾なしに比べてHP損失は半分、スタミナ損失は20から5になった。Unity 6000.6.8f1 で PlayerCombatLoadout3DPlayTests 8件が成功。遠征モックの試作盾の取得・装着・解除・復元は collect-and-equip-native-3d-mock-shield を参照する。配置アイテムとの統合後に戦闘準備1件と3D装備8件の PlayMode が成功（PlayMode.tG20XQZB）。 持ち方の切替後に3D装備9件と戦闘準備1件が成功（PlayMode.I5B5GEtp）。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。 UI入力を隔離した8b69604で同じPlayMode 23件がすべて成功（PlayMode.J0wOXTB5）。該当ケースはAuthoredExpedition_WeaponTableRestoresBothSlotsAndTheActiveWeapon、AuthoredWorldLoot_ShieldFromSupplyChestCanBeEquippedAndRestored。 main統合eb306fdのPlayMode.OPiJ64qrで成功した該当ケースはAuthoredExpedition_WeaponTableRestoresBothSlotsAndTheActiveWeapon、LoadoutMigration_FullLegacyInventoryAndRestart_GrantsEachStarterOnce、Shield_WhenGuardingAFrontMeleeHit_ReducesHealthAndStaminaLoss。 main統合eb306fdのEditMode.pto7l7qGで成功した該当ケースはSave_WeaponSelectionAndShield_RestoresOwnedSlotsAndUsesLegacyWeaponInFirstSlot、Save_PartialStarterMigration_RestoresPendingDefaultAndPreservesSpellSlotChoice。",
+      "notes": "戦闘準備から所持品を照合して武器二枠・使用中の枠・盾を編集する。旧セーブの一枠は最初の枠に復元し、盾だけの編集後も初期付与を続ける。複数の動作が並行しても実行中の攻撃・詠唱・ガードを維持する。物理盾は共有防御値と騎士の登録世代に応じた表示へ反映し、盾が未設定の場合はタブを隠す。直前の実装では Unity 6000.6.8f1 で最終 EditMode 12件と PlayMode 8件が通過。武器の空き枠移動と、初回更新の未装備盾表示は修正前に各1件が失敗した。 Unity 6000.6.8f1 で遠征モックの PlayMode 6件が成功。実配置の装備台で剣と弩を二枠に入れ、ロードで両枠と使用中の第2枠を復元し、通常攻撃が参照する弩の定義と装備画面の使用中表示を確認した。検証用の物理盾を装備し、通常の前方3D近接攻撃をガードすると、盾なしに比べてHP損失は半分、スタミナ損失は20から5になった。Unity 6000.6.8f1 で PlayerCombatLoadout3DPlayTests 8件が成功。遠征モックの試作盾の取得・装着・解除・復元は collect-and-equip-native-3d-mock-shield を参照する。配置アイテムとの統合後に戦闘準備1件と3D装備8件の PlayMode が成功（PlayMode.tG20XQZB）。 持ち方の切替後に3D装備9件と戦闘準備1件が成功（PlayMode.I5B5GEtp）。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。 UI入力を隔離した8b69604で同じPlayMode 23件がすべて成功（PlayMode.J0wOXTB5）。該当ケースはAuthoredExpedition_WeaponTableRestoresBothSlotsAndTheActiveWeapon、AuthoredWorldLoot_ShieldFromSupplyChestCanBeEquippedAndRestored。 main統合eb306fdのPlayMode.OPiJ64qrで成功した該当ケースはAuthoredExpedition_WeaponTableRestoresBothSlotsAndTheActiveWeapon、LoadoutMigration_FullLegacyInventoryAndRestart_GrantsEachStarterOnce、Shield_WhenGuardingAFrontMeleeHit_ReducesHealthAndStaminaLoss。 main統合eb306fdのEditMode.pto7l7qGで成功した該当ケースはSave_WeaponSelectionAndShield_RestoresOwnedSlotsAndUsesLegacyWeaponInFirstSlot、Save_PartialStarterMigration_RestoresPendingDefaultAndPreservesSpellSlotChoice。 旧先端 7850872 の記録。Unity 6000.6.8f1 で 7104fa6 の武器枠の切替・行動中の選択維持・持ち替えと盾の復元を再確認した（PlayMode.3TltRVSx）。 旧先端 76aec40 の記録。Unity 6000.6.8f1 で 8359ca8 の武器枠の切替・行動中の選択維持・持ち替えと盾の復元を再確認した（PlayMode.gYnplDxU）。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "341d1434f27c63e346b7869bff33d47a6bf5743935f4a72c4843d5976f143f88",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "1f858e1407cb026d13bb1483bde1cd7a1dc034e835498b63331c11dbf9aa705d",
@@ -9857,7 +9970,7 @@
         "Assets/Tests/EditMode/InventorySystemTests.cs",
         "Assets/Tests/EditMode/ShopSystemCoreTests.cs"
       ],
-      "notes": "#154 0826f487 と #187 12686ee の統合 5ba63b8 で EditMode 36件が成功（EditMode.bX2f1VlN）。装備と技の同一カテゴリ・IDの上限1個、支払前の重複拒否、旧保存の保持、通常枠と進行鍵の共存を確認した。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 確認したフィクスチャはUniqueItemOwnershipTests、ShopSystemCoreTests。 main統合eb306fdのEditMode.pto7l7qGで成功した該当ケースはAddAndShop_KeepExistingDuplicatesAndRejectAnotherPurchase。",
+      "notes": "#154 0826f487 と #187 12686ee の統合 5ba63b8 で EditMode 36件が成功（EditMode.bX2f1VlN）。装備と技の同一カテゴリ・IDの上限1個、支払前の重複拒否、旧保存の保持、通常枠と進行鍵の共存を確認した。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 確認したフィクスチャはUniqueItemOwnershipTests、ShopSystemCoreTests。 main統合eb306fdのEditMode.pto7l7qGで成功した該当ケースはAddAndShop_KeepExistingDuplicatesAndRejectAnotherPurchase。 旧先端 487c764 の記録。9fd439bの実行で確認したケース（EditMode.W7qLpcQ1）はAdd_GrantsOnePerCategoryAndId(CompanionMagic)、Add_GrantsOnePerCategoryAndId(Core)、Add_GrantsOnePerCategoryAndId(PlayerMagic)、Add_GrantsOnePerCategoryAndId(Shield)、Add_GrantsOnePerCategoryAndId(Weapon)、AddAndShop_KeepExistingDuplicatesAndRejectAnotherPurchase。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Common/Enums.cs": "5e4a74bea6e2203b5a0fda207b2434d7fdd86ceaa6b458d5a86780a6370bded0",
         "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "301c1cf074c21ac6461869260c5e277a5e8918d5849001390c2f95598e6fb8cc",
@@ -14271,7 +14384,7 @@
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "実シーンの境界を越えて加算ロードとアンロードを行う。騎士の同じ登録世代を保ち、外部アンロードで残った読み込み済み情報を取り除く。 Unity 6000.6.8f1でLevelStreaming3DPlayTests 1件、ExpeditionMock3DScenePlayTests 1件が成功。 UI入力を隔離した8b69604で同じPlayMode 23件がすべて成功（PlayMode.J0wOXTB5）。該当ケースはAuthoredExpedition_SisterWardsKnightAndNativeRouteStreamsBothPassages。 非アクティブな監視を再有効化すると、その間に復元したスロットの区画フラグを即座に反映する。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 該当ケースはNativeBoundary_StreamsActualAdjacentAreasAndPreservesPersistentKnight、StoryFlags_WhilePreloadingRestoringAndUnloading_FollowTheLiveArea、AuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt、StoryFlagBinding_DisabledAcrossSlotLoadProjectsCurrentFlagsOnEnable。 3afbf93のPlayMode.ubENz3Hbで再確認した該当ケースはNativeBoundary_StreamsActualAdjacentAreasAndPreservesPersistentKnight、AuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。 main統合eb306fdのPlayMode.OPiJ64qrで成功した該当ケースはNativeBoundary_StreamsActualAdjacentAreasAndPreservesPersistentKnight、AuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。",
+      "notes": "実シーンの境界を越えて加算ロードとアンロードを行う。騎士の同じ登録世代を保ち、外部アンロードで残った読み込み済み情報を取り除く。 Unity 6000.6.8f1でLevelStreaming3DPlayTests 1件、ExpeditionMock3DScenePlayTests 1件が成功。 UI入力を隔離した8b69604で同じPlayMode 23件がすべて成功（PlayMode.J0wOXTB5）。該当ケースはAuthoredExpedition_SisterWardsKnightAndNativeRouteStreamsBothPassages。 非アクティブな監視を再有効化すると、その間に復元したスロットの区画フラグを即座に反映する。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 該当ケースはNativeBoundary_StreamsActualAdjacentAreasAndPreservesPersistentKnight、StoryFlags_WhilePreloadingRestoringAndUnloading_FollowTheLiveArea、AuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt、StoryFlagBinding_DisabledAcrossSlotLoadProjectsCurrentFlagsOnEnable。 3afbf93のPlayMode.ubENz3Hbで再確認した該当ケースはNativeBoundary_StreamsActualAdjacentAreasAndPreservesPersistentKnight、AuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。 main統合eb306fdのPlayMode.OPiJ64qrで成功した該当ケースはNativeBoundary_StreamsActualAdjacentAreasAndPreservesPersistentKnight、AuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。 旧先端 76aec40 の記録。Unity 6000.6.8f1 で 8359ca8 の実シーンの二つの区画を移動する加算ロードとアンロードを再確認した（PlayMode.gYnplDxU）。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs": "09c1af53d469a3f57f2d4458ac948158a9e2c1670fa986edf743a7d3e4adb671",
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "3969e17b31a93b85395d1472ae8b38b8de399fe276594efdd1ee95b3a90ee812",
@@ -14318,7 +14431,7 @@
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs",
         "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs"
       ],
-      "notes": "設定済みの武器と魔法を実入力で発動する。武器・コア交換を次弾へ反映し、飛翔中の弾は発射時の能力で命中する。成長APIを3D個体へ反映する。選択画面と経験値の経路は関連する機能DBの経路に記録する。 Unity 6000.6.8f1でPlayerCombatLoadout3DPlayTests 4件、CharacterStatRegistrationFlowTests 3件が成功。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。",
+      "notes": "設定済みの武器と魔法を実入力で発動する。武器・コア交換を次弾へ反映し、飛翔中の弾は発射時の能力で命中する。成長APIを3D個体へ反映する。選択画面と経験値の経路は関連する機能DBの経路に記録する。 Unity 6000.6.8f1でPlayerCombatLoadout3DPlayTests 4件、CharacterStatRegistrationFlowTests 3件が成功。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。 旧先端 7850872 の記録。Unity 6000.6.8f1 で 7104fa6 の変更した攻撃受付と武器・コアを更新した直後の発射・命中を再確認した（PlayMode.3TltRVSx）。 旧先端 76aec40 の記録。Unity 6000.6.8f1 で 8359ca8 の変更した攻撃受付と武器・コアを更新した直後の発射・命中を再確認した（PlayMode.gYnplDxU）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/LevelUp/LevelUpLogic.cs": "31d8f789d4dd966859b357315aee4250c4d16ac29bc68bb976f4fa291fbbd306",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
@@ -14811,7 +14924,7 @@
         "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "Tab／LTから武器・コアを選び、習得した魔法を3枠に登録する。剣と弩で通常攻撃が変わり、コアの能力補正を適用し、Q／RBは選択中の魔法を使う。所持・選択・空き枠を保存し、旧セーブには初期候補を反映する。 Unity 6000.6.8f1でExpeditionLoadoutPanel3DPlayTests 1件、PlayerCombatLoadout3DPlayTests 4件、PlayerCombatLoadoutSelectionTests 4件、ExpeditionMock3DScenePlayTests 2件が成功。 武器二枠と盾の追加後、Unity 6000.6.8f1 で選択・保存 EditMode 12件、戦闘準備 1件、装備 PlayMode 8件、遠征モック PlayMode 6件が成功。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。 UI入力を隔離した8b69604で同じPlayMode 23件がすべて成功（PlayMode.J0wOXTB5）。該当ケースはAuthoredExpedition_EquipmentTableAndSurveyLeadToPlayerGrowth。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。 7851d69の作者シーンと照合した成功ケース（PlayMode.lwyuHzRn）はAuthoredExpedition_EquipmentTableAndSurveyLeadToPlayerGrowth。 main統合eb306fdのPlayMode.OPiJ64qrで成功した該当ケースはAuthoredExpedition_EquipmentTableAndSurveyLeadToPlayerGrowth、LoadoutMigration_FullLegacyInventoryAndRestart_GrantsEachStarterOnce、LoadoutAttack_AfterEquippingOwnedWeaponAndCore_UsesTheSelectedAttackAndStats、LoadoutSkill_SelectingOrClearingAnOwnedSpellSlot_DeterminesTheCastAndCost。 main統合eb306fdのEditMode.pto7l7qGで成功した該当ケースはSave_PartialStarterMigration_RestoresPendingDefaultAndPreservesSpellSlotChoice。",
+      "notes": "Tab／LTから武器・コアを選び、習得した魔法を3枠に登録する。剣と弩で通常攻撃が変わり、コアの能力補正を適用し、Q／RBは選択中の魔法を使う。所持・選択・空き枠を保存し、旧セーブには初期候補を反映する。 Unity 6000.6.8f1でExpeditionLoadoutPanel3DPlayTests 1件、PlayerCombatLoadout3DPlayTests 4件、PlayerCombatLoadoutSelectionTests 4件、ExpeditionMock3DScenePlayTests 2件が成功。 武器二枠と盾の追加後、Unity 6000.6.8f1 で選択・保存 EditMode 12件、戦闘準備 1件、装備 PlayMode 8件、遠征モック PlayMode 6件が成功。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。 UI入力を隔離した8b69604で同じPlayMode 23件がすべて成功（PlayMode.J0wOXTB5）。該当ケースはAuthoredExpedition_EquipmentTableAndSurveyLeadToPlayerGrowth。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。 7851d69の作者シーンと照合した成功ケース（PlayMode.lwyuHzRn）はAuthoredExpedition_EquipmentTableAndSurveyLeadToPlayerGrowth。 main統合eb306fdのPlayMode.OPiJ64qrで成功した該当ケースはAuthoredExpedition_EquipmentTableAndSurveyLeadToPlayerGrowth、LoadoutMigration_FullLegacyInventoryAndRestart_GrantsEachStarterOnce、LoadoutAttack_AfterEquippingOwnedWeaponAndCore_UsesTheSelectedAttackAndStats、LoadoutSkill_SelectingOrClearingAnOwnedSpellSlot_DeterminesTheCastAndCost。 main統合eb306fdのEditMode.pto7l7qGで成功した該当ケースはSave_PartialStarterMigration_RestoresPendingDefaultAndPreservesSpellSlotChoice。 旧先端 7850872 の記録。Unity 6000.6.8f1 で 7104fa6 の武器・コアを選んだ後の通常攻撃と、魔法枠の選択・解除・費用を再確認した（PlayMode.3TltRVSx）。 旧先端 76aec40 の記録。Unity 6000.6.8f1 で 8359ca8 の武器・コアを選んだ後の通常攻撃と、魔法枠の選択・解除・費用を再確認した（PlayMode.gYnplDxU）。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
@@ -14890,7 +15003,7 @@
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "測量地点で発見報酬を、番人を倒すと撃破報酬を得る。重複発見と同じ敵の重複通知を防ぎ、レベルアップで得たポイントの配分を現在の騎士に適用する。経験値と配分を保存する。 Unity 6000.6.8f1でPlayerProgression3DPlayTests 2件、ExpeditionLoadoutPanel3DPlayTests 1件、ExpeditionMock3DScenePlayTests 2件が成功。 成長と遠征の実3DをUnity 6000.6.8f1のPlayMode 10件（PlayMode.J2aLq4nR）で再検証。 装備画面変更後に Unity 6000.6.8f1 で成長 PlayMode 2件、戦闘準備 1件、遠征モック PlayMode 6件が成功。 Unity 6000.6.8f1 の統合 32effd2 で PlayMode 71件（PlayMode.EZGbW5Nt）、EditMode 119件（EditMode.W6Dc6M8B）が通過。 装備画面変更後に Unity 6000.6.8f1 で成長 PlayMode 2件、戦闘準備 1件、遠征モック PlayMode 6件が成功。 468bec2 の 実配置の測量報酬と成長配分 の各試験は成功した（PlayMode.8fZxzOM7）。試作盾の技参照一行を追加した b3df1af では補給箱からの取得・装備・保存復元も再確認した（PlayMode.2A8EeJVQ）。 Unity 6000.6.8f1 の統合 e38ef1a で PlayMode 93件（PlayMode.yxdUBjHl）、EditMode 96件（EditMode.bWQAJu9l）が通過。 UI入力を隔離した8b69604で同じPlayMode 23件がすべて成功（PlayMode.J0wOXTB5）。該当ケースはAuthoredExpedition_EquipmentTableAndSurveyLeadToPlayerGrowth。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。 7851d69の作者シーンと照合した成功ケース（PlayMode.lwyuHzRn）はAuthoredExpedition_EquipmentTableAndSurveyLeadToPlayerGrowth。",
+      "notes": "測量地点で発見報酬を、番人を倒すと撃破報酬を得る。重複発見と同じ敵の重複通知を防ぎ、レベルアップで得たポイントの配分を現在の騎士に適用する。経験値と配分を保存する。 Unity 6000.6.8f1でPlayerProgression3DPlayTests 2件、ExpeditionLoadoutPanel3DPlayTests 1件、ExpeditionMock3DScenePlayTests 2件が成功。 成長と遠征の実3DをUnity 6000.6.8f1のPlayMode 10件（PlayMode.J2aLq4nR）で再検証。 装備画面変更後に Unity 6000.6.8f1 で成長 PlayMode 2件、戦闘準備 1件、遠征モック PlayMode 6件が成功。 Unity 6000.6.8f1 の統合 32effd2 で PlayMode 71件（PlayMode.EZGbW5Nt）、EditMode 119件（EditMode.W6Dc6M8B）が通過。 装備画面変更後に Unity 6000.6.8f1 で成長 PlayMode 2件、戦闘準備 1件、遠征モック PlayMode 6件が成功。 468bec2 の 実配置の測量報酬と成長配分 の各試験は成功した（PlayMode.8fZxzOM7）。試作盾の技参照一行を追加した b3df1af では補給箱からの取得・装備・保存復元も再確認した（PlayMode.2A8EeJVQ）。 Unity 6000.6.8f1 の統合 e38ef1a で PlayMode 93件（PlayMode.yxdUBjHl）、EditMode 96件（EditMode.bWQAJu9l）が通過。 UI入力を隔離した8b69604で同じPlayMode 23件がすべて成功（PlayMode.J0wOXTB5）。該当ケースはAuthoredExpedition_EquipmentTableAndSurveyLeadToPlayerGrowth。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。 7851d69の作者シーンと照合した成功ケース（PlayMode.lwyuHzRn）はAuthoredExpedition_EquipmentTableAndSurveyLeadToPlayerGrowth。 旧先端 76aec40 の記録。Unity 6000.6.8f1 で 8359ca8 の実配置の測量・戦闘準備・成長配分を再確認した（PlayMode.gYnplDxU）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "51e831a981d017773995fb2204b58d7c121bf890dbdbdc2822c67b4180cdec4a",
         "Assets/MyAsset/Core/LevelUp/LevelUpLogic.cs": "31d8f789d4dd966859b357315aee4250c4d16ac29bc68bb976f4fa291fbbd306",
@@ -16055,7 +16168,7 @@
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "仲間用魔法として所持している支援を1枠に装備する。防御支援と攻撃支援の操作、支援ごとのクールタイム、所持品とセーブの復元、旧セーブでの初期設定を確認した。 所持枠が満杯の旧セーブでは防御支援を維持する。発動開始の通知中にシスターの連携担当を破棄した場合は、開始済みの実行を取り消す。 未装備の表示と再装備、開始通知中に騎士が交代した場合の中止、初期化されていない保存に含まれるID 0の拒否と正規のID 0の保存復元を確認した。 支援の無効化を開始前に確認し、効果を付与できた場合だけクールタイムを確定する。受理後に付与に失敗した連携は中断する。 武器二枠と盾の追加後、Unity 6000.6.8f1 で選択・保存 EditMode 12件、連携入力 PlayMode 8件、遠征モック PlayMode 6件が成功。 持ち方切替後の 1d6cef2 を Unity 6000.6.8f1 で再検証し、実配置モック15件と連携入力8件が通過した（PlayMode.5KLL30MV）。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。 UI入力を隔離した8b69604で同じPlayMode 23件がすべて成功（PlayMode.J0wOXTB5）。該当ケースはAuthoredExpedition_EquipmentTableAndSurveyLeadToPlayerGrowth、AuthoredExpedition_SisterWardsKnightAndNativeRouteStreamsBothPassages。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。 7851d69の作者シーンと照合した成功ケース（PlayMode.lwyuHzRn）はAuthoredExpedition_EquipmentTableAndSurveyLeadToPlayerGrowth、AuthoredExpedition_SisterWardsKnightAndNativeRouteStreamsBothPassages。 468bec2 の 実配置の連携選択とシスターの防御支援 の各試験は成功した（PlayMode.8fZxzOM7）。試作盾の技参照一行を追加した b3df1af では補給箱からの取得・装備・保存復元も再確認した（PlayMode.2A8EeJVQ）。",
+      "notes": "仲間用魔法として所持している支援を1枠に装備する。防御支援と攻撃支援の操作、支援ごとのクールタイム、所持品とセーブの復元、旧セーブでの初期設定を確認した。 所持枠が満杯の旧セーブでは防御支援を維持する。発動開始の通知中にシスターの連携担当を破棄した場合は、開始済みの実行を取り消す。 未装備の表示と再装備、開始通知中に騎士が交代した場合の中止、初期化されていない保存に含まれるID 0の拒否と正規のID 0の保存復元を確認した。 支援の無効化を開始前に確認し、効果を付与できた場合だけクールタイムを確定する。受理後に付与に失敗した連携は中断する。 武器二枠と盾の追加後、Unity 6000.6.8f1 で選択・保存 EditMode 12件、連携入力 PlayMode 8件、遠征モック PlayMode 6件が成功。 持ち方切替後の 1d6cef2 を Unity 6000.6.8f1 で再検証し、実配置モック15件と連携入力8件が通過した（PlayMode.5KLL30MV）。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。 UI入力を隔離した8b69604で同じPlayMode 23件がすべて成功（PlayMode.J0wOXTB5）。該当ケースはAuthoredExpedition_EquipmentTableAndSurveyLeadToPlayerGrowth、AuthoredExpedition_SisterWardsKnightAndNativeRouteStreamsBothPassages。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。 7851d69の作者シーンと照合した成功ケース（PlayMode.lwyuHzRn）はAuthoredExpedition_EquipmentTableAndSurveyLeadToPlayerGrowth、AuthoredExpedition_SisterWardsKnightAndNativeRouteStreamsBothPassages。 468bec2 の 実配置の連携選択とシスターの防御支援 の各試験は成功した（PlayMode.8fZxzOM7）。試作盾の技参照一行を追加した b3df1af では補給箱からの取得・装備・保存復元も再確認した（PlayMode.2A8EeJVQ）。 旧先端 76aec40 の記録。Unity 6000.6.8f1 で 8359ca8 の実配置の装備台での連携選択とシスターの防御支援を再確認した（PlayMode.gYnplDxU）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "07736920ccf4c9614a9ad6b9ed6693748b20694b3873574e9bc92fb94d2f3dad",
         "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "145919daa7e18baf536004888d0fc9f80d67d287ce842ec44c09abe10237a98b",
@@ -16136,7 +16249,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs"
       ],
-      "notes": "遠征の戦闘準備、実入力、配置した射手の直進弾、追尾弾のロック解除と威力継承を確認した。手前の壁、背面、円盤の縁、期限、張り直し、射手の再登録を個別に検証した。 武器二枠と盾の追加後、Unity 6000.6.8f1 で連携入力 PlayMode 8件、反射 PlayMode 8件、遠征モック PlayMode 6件が成功。 持ち方切替後の 1d6cef2 を Unity 6000.6.8f1 で再検証し、実配置モック15件、連携入力8件、弾反射8件が通過した（PlayMode.5KLL30MV）。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。 UI入力を隔離した8b69604で同じPlayMode 23件がすべて成功（PlayMode.J0wOXTB5）。該当ケースはAuthoredExpedition_ReflectionDrillReturnsAHostileBoltToItsCaster。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。 468bec2 の 実配置の射手への反射と、同一の弾管理コードによる個別の反射境界8件 の各試験は成功した（PlayMode.8fZxzOM7）。試作盾の技参照一行を追加した b3df1af では補給箱からの取得・装備・保存復元も再確認した（PlayMode.2A8EeJVQ）。",
+      "notes": "遠征の戦闘準備、実入力、配置した射手の直進弾、追尾弾のロック解除と威力継承を確認した。手前の壁、背面、円盤の縁、期限、張り直し、射手の再登録を個別に検証した。 武器二枠と盾の追加後、Unity 6000.6.8f1 で連携入力 PlayMode 8件、反射 PlayMode 8件、遠征モック PlayMode 6件が成功。 持ち方切替後の 1d6cef2 を Unity 6000.6.8f1 で再検証し、実配置モック15件、連携入力8件、弾反射8件が通過した（PlayMode.5KLL30MV）。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。 UI入力を隔離した8b69604で同じPlayMode 23件がすべて成功（PlayMode.J0wOXTB5）。該当ケースはAuthoredExpedition_ReflectionDrillReturnsAHostileBoltToItsCaster。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。 468bec2 の 実配置の射手への反射と、同一の弾管理コードによる個別の反射境界8件 の各試験は成功した（PlayMode.8fZxzOM7）。試作盾の技参照一行を追加した b3df1af では補給箱からの取得・装備・保存復元も再確認した（PlayMode.2A8EeJVQ）。 旧先端 76aec40 の記録。Unity 6000.6.8f1 で 8359ca8 の実配置の射手からの直進弾の反射と命中を再確認した（PlayMode.gYnplDxU）。 今回は実配置とその試験の証拠を更新し、弾管理の個別反射境界は再検証が残る。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/AttackContext.cs": "0a775c795483667775da743e9aeadd6b1b383f67dfd593d12c1fef22c53c9772",
         "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "9c139b54301cf9edab6666ddc8c7df1b78cc98d022d3e67e60f6a02a85d8f54a",
@@ -16279,7 +16392,7 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "補給宝箱の1行が既存の回復薬定義と配置個数を使う。旧形式の宝箱で一部を拾ったスロットを復元し、定義参照へ切り替えた宝箱から残数だけを取得して既存ベルトで使用した。配置IDと品目キーを維持するため取得済み品の再取得を防ぐ。同一カテゴリとIDの重複行および参照切れは配置として受け付けない。 PR #132 の後続 531cc7a を Unity 6000.6.8f1 で検証し、PlayMode 14件（PlayMode.l01GBudn）と EditMode 2件（EditMode.A0S30ogP）が通過。 区画フラグを含む #193 のツリーで、遠征モックのPlayMode 13件（PlayMode.OhsBjD5s）が成功。実配置品の取得、加算区画の稼働条件、旧スロットの定義付き補給箱の残数を確認。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 Unity 6000.6.8f1のe1d9ae4でPlayMode 23件（PlayMode.xCSnn7Nu）、EditMode 49件（EditMode.Ct3M5n12）が通過。 統合0d92c96でSupplyChest_WhenPotionRowChangesToDefinition_PreservesLegacyReceiptが成功（PlayMode.1xjEQAJr）。 UI入力を隔離した8b69604で同じPlayMode 23件がすべて成功（PlayMode.J0wOXTB5）。該当ケースはSupplyChest_WhenPotionRowChangesToDefinition_PreservesLegacyReceipt。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 該当ケースはSupplyChest_WhenPotionRowChangesToDefinition_PreservesLegacyReceipt。 3afbf93のPlayMode.ubENz3Hbで再確認した該当ケースはSupplyChest_WhenPotionRowChangesToDefinition_PreservesLegacyReceipt。 main統合eb306fdのPlayMode.OPiJ64qrで成功した該当ケースはSupplyChest_WhenPotionRowChangesToDefinition_PreservesLegacyReceipt。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 統合版 58e6721（Unity 6000.6.8f1）では対象経路の試験を含む PlayMode 205/206 件、EditMode 367/367 件が成功（PlayMode.NOMrouNQ、EditMode.fyy2W6r8）。一括実行で入力初期化に失敗した PlayerDodgeInput3DPlayTests の1件は、同じ版の単独実行 13/13 件に含まれ成功（PlayMode.uCHxcm0c）。",
+      "notes": "補給宝箱の1行が既存の回復薬定義と配置個数を使う。旧形式の宝箱で一部を拾ったスロットを復元し、定義参照へ切り替えた宝箱から残数だけを取得して既存ベルトで使用した。配置IDと品目キーを維持するため取得済み品の再取得を防ぐ。同一カテゴリとIDの重複行および参照切れは配置として受け付けない。 PR #132 の後続 531cc7a を Unity 6000.6.8f1 で検証し、PlayMode 14件（PlayMode.l01GBudn）と EditMode 2件（EditMode.A0S30ogP）が通過。 区画フラグを含む #193 のツリーで、遠征モックのPlayMode 13件（PlayMode.OhsBjD5s）が成功。実配置品の取得、加算区画の稼働条件、旧スロットの定義付き補給箱の残数を確認。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 Unity 6000.6.8f1のe1d9ae4でPlayMode 23件（PlayMode.xCSnn7Nu）、EditMode 49件（EditMode.Ct3M5n12）が通過。 統合0d92c96でSupplyChest_WhenPotionRowChangesToDefinition_PreservesLegacyReceiptが成功（PlayMode.1xjEQAJr）。 UI入力を隔離した8b69604で同じPlayMode 23件がすべて成功（PlayMode.J0wOXTB5）。該当ケースはSupplyChest_WhenPotionRowChangesToDefinition_PreservesLegacyReceipt。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 該当ケースはSupplyChest_WhenPotionRowChangesToDefinition_PreservesLegacyReceipt。 3afbf93のPlayMode.ubENz3Hbで再確認した該当ケースはSupplyChest_WhenPotionRowChangesToDefinition_PreservesLegacyReceipt。 main統合eb306fdのPlayMode.OPiJ64qrで成功した該当ケースはSupplyChest_WhenPotionRowChangesToDefinition_PreservesLegacyReceipt。 旧先端 76aec40 の記録。Unity 6000.6.8f1 で 8359ca8 の回復薬の定義参照に切り替えた際の旧取得記録を再確認した（PlayMode.gYnplDxU）。 旧先端 487c764 の記録。9fd439bの実行で確認したケース（PlayMode.xFcCHqa3）はSupplyChest_WhenPotionRowChangesToDefinition_PreservesLegacyReceipt、AuthoredWorldLoot_ExpeditionMockMakesPreviouslyUnownedEquipmentSelectable。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 統合版 58e6721（Unity 6000.6.8f1）では対象経路の試験を含む PlayMode 205/206 件、EditMode 367/367 件が成功（PlayMode.NOMrouNQ、EditMode.fyy2W6r8）。一括実行で入力初期化に失敗した PlayerDodgeInput3DPlayTests の1件は、同じ版の単独実行 13/13 件に含まれ成功（PlayMode.uCHxcm0c）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Inventory/ConsumableDefinition.cs": "427596b62edc2c07dfae0d24753dbd2f152095aa12c39778a5b4efed2e3c6a2f",
         "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "daf279c9fb7323d696d6c7a3645b4fd9bad5c8eb48ff38c6bc52285119e86fa2",
@@ -17690,6 +17803,113 @@
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "7995f92a414d705fed20af8c08b30b080b69101e30762384184825423f8c1134",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8",
         "designs/systems/LevelUpSystem.md": "8f729ea04ab33caf4f8c36e9880a17cb3ab29f1108532aea19bdb109c9363501"
+      }
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "expire-native-3d-encounter-defend-point-without-floor",
+      "title": "3D集団戦で防衛地点の床が支持を失ったら号令と割り当てを解除する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.TryIssue / TryGetFloorPoint",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.Capture",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.ExpireOrder / TryGetFloorPoint",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.EndOrder / AssignedOrderCount",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+      ],
+      "notes": "床に対して保存した防衛座標を固定更新で再検査し、床コライダーが有効なまま縮んで座標の支持を失った場合に号令と割り当てを解除する。Unity 6000.6.8f1 で修正前の PlayMode 1件は DefendPoint が残って失敗（PlayMode.nDB1GxCj）。修正後は遭遇18件、号令入力2件、集団戦シーン1件の計21件が成功（PlayMode.1K9YqSgo）。 上記は旧先端 b894737 の検証記録。統合後の実行結果は別途記録する。 統合版のテストは、支持を失った受領者へ失敗応答が届くことも確認する。 統合9d9d4c5でUnity 6000.6.8f1の対象PlayModeが成功（PlayMode.OFK1FSV9）。コライダーを有効にしたまま縮小したときの号令・割当の解除と、受領者への失敗応答を確認した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "17f0e56cb1d64abbe036c32164de5f794e3f3ea8081bf9bfa026be2d8aef6faf",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "413ef7f13e941310160166ad0226fc933b01ca78fc53f310d0f6dfc137d7c046"
+      }
+    }
+  },
+  {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
+      "key": "derive-native-3d-equipped-total-weight",
+      "title": "3Dの武器・コアの装備変更とスロット復元から総重量を再集計する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.TryEquipWeapon / TryEquipCore",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.Load / NotifyLoaded",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.OnSlotLoaded / Synchronize / ApplyEquipment",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStore.cs",
+          "symbol": "EquipmentStore.Equip / Unequip",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs",
+          "symbol": "EquipmentHolder.GetTotalWeight",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs",
+          "symbol": "CharacterStatsSystem.Commit",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/SoAEquipmentWorld.cs",
+          "symbol": "SoAEquipmentWorld.CommitActor",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs",
+          "symbol": "EquipmentStatus.totalWeight",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs"
+      ],
+      "notes": "騎士が現在装備している武器・コアの定義から総重量を再集計し、共有の EquipmentStatus.totalWeight へ反映する。スロットのロードでは武器・コアの選択から再計算する。 Unity 6000.6.8f1 の PlayerCombatLoadout3DPlayTests 5件が成功。非0重量の武器・コアの装備と復元を2回繰り返し、総重量が11→17→11に戻ることを確認した。 上記は旧先端 f76e2d3 の検証記録。統合後の実行結果は別途記録する。 統合9d9d4c5でUnity 6000.6.8f1の対象PlayModeが成功（PlayMode.OFK1FSV9）。武器とコアの交換と同一スロットの復元を2回行い、総重量が毎回11→17→11になることを確認した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs": "6645eddec65ac8ed2fa84dcb83be87bec704414eba9f6a8870b30a6b8293483f",
+        "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs": "c5f51d841d20f1c057962b972e2a31f3c5b973a2d7a0fb1ccca0b700ed4b25d0",
+        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "9a4c27ab24a11c022649cf45f5813906226cd0b9329184501e5e317920eb0fb9",
+        "Assets/MyAsset/Core/Equipment/SoAEquipmentWorld.cs": "68204caebf0ae4b30600e3b70bfdc0e503fd8bfaf641d4101e326998f678bc3f",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "aa6ce9d3c14a7fd86b0fb0d67b05ac2efaaec6f8b0ec15f88268568af39ffe97",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "1f858e1407cb026d13bb1483bde1cd7a1dc034e835498b63331c11dbf9aa705d",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "e7ccbf9cf6c48575f20c6ff967fadd49d736d97e9fb46ba69f2666e50edef2b2",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "50426e974fcf19ae9a07a375c4473cd3eb1e86a79e0fd2a6f96d509732174745"
       }
     }
   }
