@@ -136,6 +136,15 @@ namespace Game.Core
         public float dodgeSpeedMultiplier = 2.5f;
 
         [TitleGroup("移動パラメータ")]
+        [Tooltip("3D回避の装備重量比率を求める作者指定の容量。0 の場合は重量補正なし。")]
+        [MinValue(0)]
+        public float dodgeWeightCapacity;
+
+        [TitleGroup("移動パラメータ")]
+        [Tooltip("3D回避速度の倍率。横軸は現在の総装備重量÷作者指定の容量。未設定なら従来の回避速度を使用。")]
+        public AnimationCurve dodgeSpeedByWeightRatio;
+
+        [TitleGroup("移動パラメータ")]
         [Tooltip("スプリント時の移動速度倍率（moveSpeed に対する倍率）")]
         [MinValue(0)]
         public float sprintSpeedMultiplier = 1.6f;

@@ -241,6 +241,77 @@ namespace Game.Tests.PlayMode
             yield return null;
         }
 
+        [UnityTest]
+        public IEnumerator KeyboardDodge_UsesTheAuthoredWeightCurveAtStartAndKeepsItsCostAndTiming()
+        {
+            _character.dodgeWeightCapacity = 10f;
+            _character.dodgeSpeedByWeightRatio = AnimationCurve.Linear(0f, 1f, 1f, 0.5f);
+            int owner = _knight.Actor.Hash;
+            GameActionRuntime actions = GameManager.Actions;
+            EquipmentDefinition light = CreateWeightedCore(2);
+            EquipmentDefinition heavy = CreateWeightedCore(8);
+            try
+            {
+                GameManager.Equipment.Equip(owner, light);
+                TapShift();
+                yield return new WaitForFixedUpdate();
+                Assert.IsTrue(actions.IsDodging(owner));
+                Assert.IsTrue(actions.Execution.EvaluateEffects(owner).isInvincible);
+                Assert.AreEqual(100f - k_DodgeCost, Stamina());
+                Assert.That(PlanarSpeed(), Is.EqualTo(8.1f).Within(0.025f));
+
+                GameManager.Equipment.Equip(owner, heavy);
+                yield return new WaitForFixedUpdate();
+                Assert.That(PlanarSpeed(), Is.EqualTo(8.1f).Within(0.025f));
+                actions.Execution.Tick(k_DodgeDuration - 0.01f);
+                Assert.IsTrue(actions.IsDodging(owner));
+                Assert.IsTrue(actions.Execution.EvaluateEffects(owner).isInvincible);
+                actions.Execution.Tick(0.02f);
+                yield return new WaitForFixedUpdate();
+                Assert.IsFalse(actions.IsDodging(owner));
+                Assert.IsFalse(actions.Execution.EvaluateEffects(owner).isInvincible);
+
+                TapShift();
+                yield return new WaitForFixedUpdate();
+                Assert.IsTrue(actions.IsDodging(owner));
+                Assert.That(PlanarSpeed(), Is.EqualTo(5.4f).Within(0.025f));
+                Assert.AreEqual(100f - 2f * k_DodgeCost, Stamina());
+                _input.SwitchCurrentActionMap("UI");
+                Assert.IsFalse(actions.IsDodging(owner));
+                Assert.IsFalse(actions.Execution.EvaluateEffects(owner).isInvincible);
+                yield return new WaitForFixedUpdate();
+                Assert.That(PlanarSpeed(), Is.Zero.Within(0.025f));
+                Assert.AreEqual(100f - 2f * k_DodgeCost, Stamina());
+
+                GameManager.Equipment.Unequip(owner, EquipSlot.Core);
+                _input.SwitchCurrentActionMap("Player");
+                TapShift();
+                yield return new WaitForFixedUpdate();
+                Assert.That(PlanarSpeed(), Is.EqualTo(k_DodgeSpeed).Within(0.025f));
+            }
+            finally
+            {
+                GameManager.Equipment.Unequip(owner, EquipSlot.Core);
+                Object.Destroy(light);
+                Object.Destroy(heavy);
+            }
+        }
+
+        private float PlanarSpeed()
+        {
+            Vector3 velocity = _knight.Motor.Velocity;
+            return new Vector2(velocity.x, velocity.z).magnitude;
+        }
+
+        private static EquipmentDefinition CreateWeightedCore(int weight)
+        {
+            EquipmentDefinition core = ScriptableObject.CreateInstance<EquipmentDefinition>();
+            var fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            typeof(EquipmentDefinition).GetField("_slot", fields).SetValue(core, EquipSlot.Core);
+            typeof(EquipmentDefinition).GetField("_weight", fields).SetValue(core, weight);
+            return core;
+        }
+
         private void AssertNoDodge(float stamina)
         {
             Assert.IsFalse(GameManager.Actions.IsDodging(_knight.Actor.Hash));
