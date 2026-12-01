@@ -127,6 +127,15 @@ namespace Game.Runtime
         /// <summary>最後に固定した観測を、その時点の世代付き参照で確認する。</summary>
         public bool CanSee(ActorRef observer, ActorRef target) => _visiblePairs.Contains((observer, target));
 
+        internal bool CanRetainSighting(ActorRef recipient, CharacterBelong faction, in EncounterSighting3D sighting)
+            => sighting.ObservationTick < Tick
+                && _participantsByActor.TryGetValue(recipient, out Participant observer)
+                && _participantsByActor.TryGetValue(sighting.Observer, out Participant source)
+                && _participantsByActor.TryGetValue(sighting.Target, out Participant target)
+                && observer.faction == faction && observer.faction == source.faction && observer.faction != target.faction
+                && observer.scope == source.scope && observer.scope == target.scope
+                && observer.world == sighting.World && observer.world == target.world && observer.world == source.world;
+
         /// <summary>観測時の位置から最も近い目撃を選ぶ。同じ相手なら自身の目撃を優先する。</summary>
         public bool TryChooseSighting(ActorRef recipient, ActorRef preferred, out EncounterSighting3D best)
         {

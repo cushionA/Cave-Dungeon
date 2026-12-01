@@ -6186,7 +6186,49 @@
         }
       ],
       "tests": [],
-      "notes": "遭遇内の現在目撃は select-recipient-scoped-native-3d-sighting を参照。3D座標・物理空間・そのtickの有効な支持床を、直接目撃と味方の目撃に同じ形で持たせた。最後に受けた報告の保持と、シスターの観測を含む共通形式への接続が残る。"
+      "notes": "遭遇内の現在目撃は select-recipient-scoped-native-3d-sighting、目撃が途切れた場合の自律接近は approach-native-3d-last-reported-position を参照。直接目撃・味方の目撃・古い地点・未観測を区別する。シスターの観測を含む共通形式や、報告を指揮判断へ配送する接続が残る。"
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "approach-native-3d-last-reported-position",
+      "title": "3D遭遇で目撃が途切れたとき最後の報告地点へ歩く",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.CaptureFrame / Drive",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.CanRetainSighting",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.WalkStepTowardPoint",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.OnEncounterEnded",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+      ],
+      "notes": "自律接近が使った同じ遭遇の目撃を、現在の目撃と分けて保持する。目撃が途切れたら現在の床・遮蔽物で歩ける範囲だけを進む。古い目撃を攻撃と号令に使わない。Unity 6000.6.8f1 の PlayMode で、味方の報告が途切れた後も旧位置へ接近し、到着・即時の試行再開・同じ対象の再登録で旧位置を破棄したことを確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "7c723e74d600e14fadb169f8902a991ca1393bd0ad865ac7a67c664e13ebb307",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "3f67928341f57bd6944792835126e9b282fa2f5416bab34c62753885720e90f8",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "917b0711b9e98fe731e68cc9b166c92ec1b7a8f9725a5abc00c715674f065069",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "ffe4b38ee1ae665d17df6c0fef496bb51d65fd3d0390d296e489cf44b6e6aa41"
+      }
     }
   },
   {
@@ -6230,10 +6272,10 @@
       ],
       "notes": "捕捉時点の受信者の3D座標で標的を選ぶ。受理済みの参加者は遭遇範囲を共有し、遭遇範囲の指定がない場合はシーンで分ける。同じ陣営・範囲・物理空間の味方の目撃を接近に使う。同じ標的を自身で目撃していれば直接目撃を選び、攻撃判断は直接目撃を要する。Unity 6000.6.8f1 PlayModeで目撃・遭遇戦闘22件を含む関連35件が成功。範囲指定のない加算シーン間は隔離し、範囲指定があっても物理空間が異なる個体を除外した。 同じXZで異なる支持床にいる標的について、高さ・物理空間・支持床を直接目撃と味方の目撃で読み、無効化した床を次のtickに引き継がないことを確認した。支持床のない目撃と標的未観測は区別する。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "c70e02e6f794d072b798ef496d2228bc4ab011178f9257368581a33319ad1b61",
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "3835772c0ea5379931a0f76afc0f25926f150cbe396261ebc1971637c8b1a290",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "3f67928341f57bd6944792835126e9b282fa2f5416bab34c62753885720e90f8",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "917b0711b9e98fe731e68cc9b166c92ec1b7a8f9725a5abc00c715674f065069",
         "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "6ee3f220d48374c775fa7239a69e8ae4823693371066f75ea5c6f18db61baddf",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "07d9631035018fe6d1fc5aabb7b1c1b2f0058fd1471a526f72ca5a86dadcb035",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "ffe4b38ee1ae665d17df6c0fef496bb51d65fd3d0390d296e489cf44b6e6aa41",
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "d414003709b7b6c7eaed0b90fccd1535cadac10f91e708673cc3b00dd9b94a57"
       }
     }
@@ -7481,7 +7523,7 @@
       ],
       "notes": "Unity 6000.6.8f1 Linux EditorのPlay Modeで、同じ物理シーンの4×8・16×32、開放と全面遮蔽を計測し、目撃数・直接目撃・同じ観測tickでの標的選択を照合した。計測2件と既存観測5件が成功。計測条件・時間・割り当て回数は実験記録を参照。ネイティブ遭遇の観測取得と読み出しの計測。共通判断、Burst、製品ビルドは範囲外。 支持床の観測追加後も同じ2条件を再計測し、実験記録に併記した。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "3835772c0ea5379931a0f76afc0f25926f150cbe396261ebc1971637c8b1a290",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "917b0711b9e98fe731e68cc9b166c92ec1b7a8f9725a5abc00c715674f065069",
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "d414003709b7b6c7eaed0b90fccd1535cadac10f91e708673cc3b00dd9b94a57",
         "docs/reports/experiments/2026-12-01_native-3d-observation-profile.md": "32aafee99eacf14e7b1d47a5aa8bf1e1a2b678cdc99d1ffc49b77b8b2404af08"
       }
