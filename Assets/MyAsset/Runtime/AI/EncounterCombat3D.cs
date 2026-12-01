@@ -344,7 +344,8 @@ namespace Game.Runtime
                 {
                     ready = _approachRoutes.TryPrepareCandidate(actor, sighting, member.AttackRange, approachWaypoints, links,
                         approachGroundLayers, obstructionLayers, out approach, out bool unreachable);
-                    if (!ready && unreachable && TryChooseApproachAlternative(faction, actor, sighting.Target, out routeTarget))
+                    if (!ready && unreachable && TryChooseApproachAlternative(faction, actor, sighting.Target,
+                        member.AttackRange, out routeTarget))
                     {
                         ready = _approachRoutes.TryPrepareCandidate(actor, routeTarget, member.AttackRange, approachWaypoints,
                             links, approachGroundLayers, obstructionLayers, out approach, out _);
@@ -383,24 +384,36 @@ namespace Game.Runtime
             && FieldOrderCatalog.RequiresTarget(order.action);
 
         private bool TryChooseApproachAlternative(CharacterBelong faction, CharacterActor3D actor, ActorRef excluded,
-            out EncounterSighting3D best)
+            float range, out EncounterSighting3D best)
         {
             best = default;
             ActorRef owner = actor.Actor;
             ActorRef retained = _approachRoutes.GetRetainedAlternative(owner, excluded);
             Vector3 feet = actor.Motor.FeetPosition;
+            float rangeSquared = range * range;
             float nearest = float.PositiveInfinity;
+            bool bestWasProbed = true;
             foreach (EncounterSighting3D sighting in _observation.SightingsFor(faction))
             {
                 if (sighting.Observer != owner || sighting.Target == excluded) { continue; }
-                if (sighting.Target == retained) { best = sighting; return true; }
                 float distance = (sighting.Position - feet).sqrMagnitude;
-                if (distance >= nearest) { continue; }
+                if (!float.IsFinite(distance) || distance <= rangeSquared && _attackSlots.IsTargetReserved(sighting.Target)) { continue; }
+                bool alreadyProbed = _approachRoutes.TryGetCandidateRetry(owner, sighting.Target, sighting.Position, out float retryAt);
+                if (alreadyProbed && Time.fixedTime < retryAt) { continue; }
+                if (!alreadyProbed && sighting.Target == retained) { best = sighting; return true; }
+                // 一巡するまでは未検査の標的を先に試す。
+                if (alreadyProbed && !bestWasProbed
+                    || alreadyProbed == bestWasProbed && (distance > nearest
+                        || distance == nearest && !ComesBefore(sighting.Target, best.Target))) { continue; }
                 nearest = distance;
+                bestWasProbed = alreadyProbed;
                 best = sighting;
             }
             return best.Target.IsValid;
         }
+
+        private static bool ComesBefore(ActorRef left, ActorRef right)
+            => left.Hash < right.Hash || left.Hash == right.Hash && left.Generation < right.Generation;
 
         private bool TryStartObservedAttack(CharacterActor3D actor, in EncounterSighting3D sighting, AttackInfo attack,
             GameActionRuntime actions, Vector3 offset)

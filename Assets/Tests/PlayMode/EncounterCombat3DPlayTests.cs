@@ -179,6 +179,61 @@ namespace Game.Tests.PlayMode
             => CheckAlternativeApproach(focusFire: true);
 
         [UnityTest]
+        public IEnumerator EncounterApproach_WhenTwoVisibleTargetsHaveNoRoute_UsesTheThirdTarget()
+            => CheckAlternativeApproach(focusFire: false, addIsolatedAlternate: true);
+
+        [UnityTest]
+        public IEnumerator EncounterApproach_WhenNextTargetSlotIsBusy_UsesAnotherReachableTarget()
+        {
+            Surface("Near bank", new Vector3(-2.75f, -0.25f, 0f), new Vector3(4.5f, 0.5f, 12f), Quaternion.identity);
+            Surface("Far bank", new Vector3(2.75f, -0.25f, 0f), new Vector3(4.5f, 0.5f, 12f), Quaternion.identity);
+            Surface("Gap cover", new Vector3(0f, 1.3f, 0f), new Vector3(0.2f, 2.6f, 12f), Quaternion.identity);
+            CharacterActor3D knight = Actor("First target beyond cover", new Vector3(0.9f, 0.04f, 0f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D busy = Actor("Reserved target", new Vector3(-1f, 0.04f, 2f), CharacterBelong.Ally, CharacterFeature.Summon);
+            CharacterActor3D alternative = Actor("Free target", new Vector3(-1f, 0.04f, -3.5f), CharacterBelong.Ally, CharacterFeature.Summon);
+            CharacterActor3D first = Actor("Slot holder", new Vector3(-1.2f, 0.04f, 2.8f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D fighter = Actor("Fighter", new Vector3(-0.9f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D scout = Actor("Scout", new Vector3(1.5f, 0.04f, 0.8f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            knight.gameObject.layer = busy.gameObject.layer = alternative.gameObject.layer = LayerMask.NameToLayer("Player");
+            first.gameObject.layer = fighter.gameObject.layer = scout.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            LayerMask ground = LayerMask.GetMask("Ground");
+            EncounterCombat3D battle = new GameObject("Busy alternate encounter").AddComponent<EncounterCombat3D>();
+            Set(battle, "knight", knight);
+            Set(battle, "approachWaypoints", new[] { At("Near-bank waypoint", new Vector3(-1f, 0f, -1.6f)) });
+            Set(battle, "obstructionLayers", ground);
+            Set(battle, "approachGroundLayers", ground);
+            EncounterCombatant3D holder = Member(first, -1);
+            AttackInfo longWindup = CreateMeleeAttack();
+            longWindup.motion.info = new MotionInfo { preMotionDuration = 3f, activeMotionDuration = 0.15f, recoveryDuration = 0.2f };
+            Set(holder, "attack", longWindup);
+            EncounterCombatant3D member = fighter.gameObject.AddComponent<EncounterCombatant3D>();
+            Set(member, "attack", CreateMeleeAttack());
+            Set(member, "attackRange", 2.1f);
+            Assert.IsTrue(battle.Register(holder));
+            Assert.IsTrue(battle.Register(member));
+            Assert.IsTrue(battle.Register(Member(scout, 1)));
+            Assert.IsTrue(battle.Register(Member(busy, 1)));
+            Assert.IsTrue(battle.Register(Member(alternative, 1)));
+            Physics.SyncTransforms();
+            _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
+            Assert.IsFalse(CompanionTactics3D.CanSee(fighter, knight, 8f, ground));
+            Assert.IsTrue(CompanionTactics3D.CanSee(scout, knight, 8f, ground));
+            Assert.IsTrue(CompanionTactics3D.CanSee(fighter, busy, 8f, ground));
+            Assert.IsTrue(CompanionTactics3D.CanSee(fighter, alternative, 8f, ground));
+
+            int fullHp = GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp;
+            for (int step = 0; step < 60 && GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp == fullHp; step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(GameManager.Actions.Execution.GetPrimary(first.Actor.Hash, out ActionExecution reservation));
+            Assert.That(reservation.targetRef, Is.EqualTo(busy.Actor));
+            Assert.That(reservation.phase, Is.EqualTo(AnimationPhase.Anticipation));
+            Assert.That(fighter.Motor.FeetPosition.z, Is.LessThan(-1f));
+            Assert.That(GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp, Is.LessThan(fullHp));
+        }
+
+        [UnityTest]
         public IEnumerator EncounterApproach_WhenPreferredRouteIsRetried_KeepsThePreparedAlternateUntilItCanSwitch()
         {
             Surface("Near bank", new Vector3(-2.75f, -0.25f, 2f), new Vector3(4f, 0.5f, 10f), Quaternion.identity);
@@ -231,7 +286,7 @@ namespace Game.Tests.PlayMode
             }
         }
 
-        private IEnumerator CheckAlternativeApproach(bool focusFire)
+        private IEnumerator CheckAlternativeApproach(bool focusFire, bool addIsolatedAlternate = false)
         {
             BoxCollider nearBank = Surface("Continuous floor", new Vector3(-2.75f, -0.25f, 2f),
                 new Vector3(4f, 0.5f, 10f), Quaternion.identity);
@@ -253,14 +308,23 @@ namespace Game.Tests.PlayMode
             Set(member, "attackRange", 1.6f);
             Assert.IsTrue(battle.Register(member));
             Assert.IsTrue(battle.Register(Member(alternative, 1)));
+            CharacterActor3D isolated = null;
+            if (addIsolatedAlternate)
+            {
+                isolated = Actor("Second target across the gap", new Vector3(1.5f, 0.04f, 1f), CharacterBelong.Ally, CharacterFeature.Summon);
+                isolated.gameObject.layer = LayerMask.NameToLayer("Player");
+                Assert.IsTrue(battle.Register(Member(isolated, 1)));
+            }
             Physics.SyncTransforms();
             _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
             Assert.That(CompanionTactics3D.CanSee(fighter, knight, 8f, ground), Is.True);
             Assert.That(CompanionTactics3D.CanSee(fighter, alternative, 8f, ground), Is.True);
+            if (isolated != null) { Assert.That(CompanionTactics3D.CanSee(fighter, isolated, 8f, ground), Is.True); }
             if (focusFire) { Assert.IsTrue(battle.TryIssue(fighter, FieldOrderIssuer.EnemyCommander, BroadcastAction.FocusFire, knight.Actor)); }
 
             int knightHp = GameManager.Data.GetVitals(knight.Actor.Hash).currentHp;
             int alternativeHp = GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp;
+            int isolatedHp = isolated != null ? GameManager.Data.GetVitals(isolated.Actor.Hash).currentHp : 0;
             for (int step = 0; step < 90 && GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp == alternativeHp; step++)
             {
                 yield return new WaitForFixedUpdate();
@@ -268,6 +332,7 @@ namespace Game.Tests.PlayMode
 
             Assert.That(fighter.Motor.Ground.Surface, Is.EqualTo(nearBank));
             Assert.That(GameManager.Data.GetVitals(knight.Actor.Hash).currentHp, Is.EqualTo(knightHp));
+            if (isolated != null) { Assert.That(GameManager.Data.GetVitals(isolated.Actor.Hash).currentHp, Is.EqualTo(isolatedHp)); }
             if (focusFire)
             {
                 Assert.That(fighter.Motor.FeetPosition.z, Is.EqualTo(0f).Within(0.05f));
