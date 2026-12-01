@@ -366,13 +366,15 @@ namespace Game.Runtime
             return _attackSlots.TryExecuteExplosive(actor, attack, selection, out _);
         }
 
+        private static bool IsActiveStation(Transform station) => station != null && station.gameObject.activeInHierarchy;
+
         private Transform AssignStation(EncounterCombatant3D member, ActorRef owner, CharacterBelong faction)
         {
             if (!member.PrefersFrontStation) { return null; }
             Transform front = faction == CharacterBelong.Ally ? alliedFrontStation : enemyFrontStation;
             Transform reserve = faction == CharacterBelong.Ally ? alliedReserveStation : enemyReserveStation;
-            Transform assigned = front != null && _occupiedStations.Add(front) ? front
-                : reserve != null && _occupiedStations.Add(reserve) ? reserve : null;
+            Transform assigned = IsActiveStation(front) && _occupiedStations.Add(front) ? front
+                : IsActiveStation(reserve) && _occupiedStations.Add(reserve) ? reserve : null;
             if (assigned != null) { _assignedStations.Add(owner, assigned); }
             return assigned;
         }
@@ -381,8 +383,8 @@ namespace Game.Runtime
         {
             Transform front = faction == CharacterBelong.Ally ? alliedFrontStation : enemyFrontStation;
             Transform reserve = faction == CharacterBelong.Ally ? alliedReserveStation : enemyReserveStation;
-            Transform station = front != null && CloseTo(front.position, destination) ? front
-                : reserve != null && CloseTo(reserve.position, destination) ? reserve : null;
+            Transform station = IsActiveStation(front) && CloseTo(front.position, destination) ? front
+                : IsActiveStation(reserve) && CloseTo(reserve.position, destination) ? reserve : null;
             if (station == null) { return true; }
             if (!_occupiedStations.Add(station)) { return false; }
             _assignedStations.Add(owner, station);
