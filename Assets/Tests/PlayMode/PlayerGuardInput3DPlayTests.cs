@@ -179,6 +179,22 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(motor.IsGrounded);
             Assert.AreEqual(-_info.walkSpeed, motor.Velocity.z, 0.02f);
             Assert.That(Vector3.Dot(motor.Facing, Vector3.forward), Is.GreaterThan(0.999f));
+
+            ActorRef owner = _knight.Actor;
+            Assert.IsTrue(GameManager.StatusEffects.Apply(owner.Hash,
+                new StatusEffectInfo { effect = StatusEffectId.Slow, modifier = 0.5f, duration = 2f }));
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(IsGuarding());
+            Assert.AreEqual(-_info.walkSpeed * 0.5f, motor.Velocity.z, 0.02f);
+            Assert.IsTrue(GameManager.StatusEffects.Remove(owner.Hash, StatusEffectId.Slow));
+            Assert.IsTrue(GameManager.StatusEffects.Apply(owner.Hash,
+                new StatusEffectInfo { effect = StatusEffectId.SpeedUp, modifier = 0.5f, duration = 2f }));
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(IsGuarding());
+            Assert.AreEqual(-_info.walkSpeed * 1.5f, motor.Velocity.z, 0.02f);
+            Assert.That(Vector3.Dot(motor.Facing, Vector3.forward), Is.GreaterThan(0.999f));
+            Assert.IsTrue(GameManager.StatusEffects.Remove(owner.Hash, StatusEffectId.SpeedUp));
+
             AttackMotionData slash = new AttackMotionData { attackElement = Element.Slash, motionValue = 1f };
             Assert.IsTrue(CombatDataHelper.TryCaptureAttack(enemy.ObjectHash, slash,
                 GameManager.Data, GameManager.Actors, out AttackContext context));
