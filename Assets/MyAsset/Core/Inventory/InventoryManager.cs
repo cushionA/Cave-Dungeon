@@ -84,13 +84,7 @@ namespace Game.Core
 
             if (category == ItemCategory.KeyItem)
             {
-                if (GetCount(itemId, ItemCategory.KeyItem) > 0)
-                {
-                    return 0;
-                }
-
-                _items.Add(new ItemEntry { itemId = itemId, category = category, count = 1, maxStack = 1 });
-                return 1;
+                return AddKeyItem(itemId);
             }
 
             int remaining = count;
@@ -142,6 +136,41 @@ namespace Game.Core
             }
 
             return added;
+        }
+
+        private int AddKeyItem(int itemId)
+        {
+            int reusableIndex = -1;
+            for (int i = 0; i < _items.Count; i++)
+            {
+                ItemEntry entry = _items[i];
+                if (entry.itemId != itemId || entry.category != ItemCategory.KeyItem)
+                {
+                    continue;
+                }
+
+                if (entry.count > 0)
+                {
+                    return 0;
+                }
+
+                if (reusableIndex == -1)
+                {
+                    reusableIndex = i;
+                }
+            }
+
+            ItemEntry key = new ItemEntry { itemId = itemId, category = ItemCategory.KeyItem, count = 1, maxStack = 1 };
+            if (reusableIndex >= 0)
+            {
+                _items[reusableIndex] = key;
+            }
+            else
+            {
+                _items.Add(key);
+            }
+
+            return 1;
         }
 
         /// <summary>
