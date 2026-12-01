@@ -507,7 +507,11 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(GameManager.Data.GetDefenseState(recipient.Hash).isGuarding);
             Assert.That(receipts.Count(r => r.OrderId == firstId && r.Status == FieldOrderReceiptStatus.Accepted), Is.EqualTo(1));
 
+            Assert.IsFalse(Issue("test.expedition.unknown-mode"));
             Assert.IsTrue(Issue(guardId));
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(GameManager.Data.GetDefenseState(recipient.Hash).isGuarding);
+            Assert.IsFalse(receipts.Any(r => r.OrderId != firstId && r.Status == FieldOrderReceiptStatus.Accepted));
             for (int i = 0; i < 40 && !receipts.Any(r => r.OrderId != firstId && r.Status == FieldOrderReceiptStatus.Accepted); i++)
             {
                 yield return new WaitForFixedUpdate();
