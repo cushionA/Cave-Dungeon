@@ -191,20 +191,20 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs"
       ],
-      "notes": "遠征モックに試験用の店員と商品を設定した。実際の長押し操作から共通売買へ進み、同じIDの別カテゴリや容量不足、所持金不足、入力停止時、スロット再開時を検証する。試験用の商品は既存回復薬と武器のIDを使う。 Unity 6000.6.8f1 の PlayMode 10件が通過。店員を配置する前は同じモックの長押し検証が失敗した。",
+      "notes": "遠征モックに試験用の店員と商品を設定した。実際の長押し操作から共通売買へ進み、同じIDの別カテゴリや容量不足、所持金不足、入力停止時、スロット再開時を検証する。試験用の商品は既存回復薬と武器のIDを使う。 Unity 6000.6.8f1 の PlayMode 10件が通過。店員を配置する前は同じモックの長押し検証が失敗した。 商品条件を含むUnity 6000.6.8f1 の店員・遠征モック・依頼のPlayMode 13件（PlayMode.izPvKXxO）が成功。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "301c1cf074c21ac6461869260c5e277a5e8918d5849001390c2f95598e6fb8cc",
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "756d10d438d28326b6b6d5b85968cb97cb76379e2b27d7e77e5cc384c8da4e9c",
         "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "583a2920ae6b7000f666bcc6d97f0b1f3671050ffba15708f2bdf65a6bdf758f",
         "Assets/MyAsset/Core/Shop/ShopLogic.cs": "b947963d71b951d1ae97922f9dc8c07d5a746bc62fe2112929f8ec0ba543ac26",
-        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "ab949bfbcc82ea040fb51984a23e21c6da4cd83b74e338df4b88e64b91952deb",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "2eba3b00e6a9cf334ee0bd1967219f05d69aed17f1889f3efe2ad5397cc456f8",
         "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "ff3bc5694868ea75a2a815081a9a20cd8eb20f96ca10aa94403db62481f0ad50",
-        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "dcf3edc88e89c2bdbece66043e1919c810c99eb2ace4f8596d6ac16ae1763964",
+        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "f38f234ae755d9e6d80fabb1c862664ef5eb60caf5b900fba547823971ec15c7",
         "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "f0219f360b5bb1dd545d07408729794d24a512fbdd2f9946744fcad693cb8435",
-        "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "c405fd898ddc49df95eb080df89bf3c69d5ab702df7af1136c28c7e2a86c9e05",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "2f5faa4a06bf23091029400b7e850eae4db5f67b823f39209a3856a3f7efb306",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "babf8e1d12939dafbaffdb8495c5311085e32187f4ac9069c3b8bf32bae1c357",
-        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "ea1c6d66b4853f9165884e511648cce2f477562fcacffc4fe595db34dbace8f5"
+        "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "fa8df1b4b8ecfff3c66fce1baf573747f8a8728b9d935fbaa41684f1f86e3421",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "315d5ad24b9ccb399bfbbdf13ef72767caac07d70d812a6e43241b4122ea92eb",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "58a58dd0c75a255b215fe348d005051720c9d5e1fbbb2b18452daf1d3e9b8a16",
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "fc896b3af66ce38ed7c5b7197a0fc5ddf1c6d568d06225017e0aa70a17c2da7d"
       }
     }
   },
@@ -277,20 +277,20 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs"
       ],
-      "notes": "遠征モックで店員を長押し操作し、配置した商品と買値を表示して購入・売却できる。売買は指定したIDとカテゴリの所持品および共通残高に反映する。店員を使うPlayModeでは所持金や空き枠が不足したときに残高・所持数を維持し、売買後の残高・所持品を同じスロットから復元した。Unity 6000.6.8f1 で PlayMode.jPEvajVa の10件が通過。遠征モックの店員と試験用の商品を含む検証済みのツリーを、PR #125と#142の正確なコミットを含む形で保持する。条件付き購入は gate-native-3d-shop-purchases-by-story-flags に記録する。有限在庫と本編商品の配置は今後の対象。",
+      "notes": "遠征モックで店員を長押し操作し、配置した商品と買値を表示して購入・売却できる。売買は指定したIDとカテゴリの所持品および共通残高に反映する。店員を使うPlayModeでは所持金や空き枠が不足したときに残高・所持数を維持し、売買後の残高・所持品を同じスロットから復元した。Unity 6000.6.8f1 で PlayMode.jPEvajVa の10件が通過。遠征モックの店員と試験用の商品を含む検証済みのツリーを、PR #125と#142の正確なコミットを含む形で保持する。条件付き購入は gate-native-3d-shop-purchases-by-story-flags に記録する。有限在庫と本編商品の配置は今後の対象。 商品条件を含むUnity 6000.6.8f1 の店員・遠征モック・依頼のPlayMode 13件（PlayMode.izPvKXxO）が成功。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "301c1cf074c21ac6461869260c5e277a5e8918d5849001390c2f95598e6fb8cc",
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "756d10d438d28326b6b6d5b85968cb97cb76379e2b27d7e77e5cc384c8da4e9c",
         "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "583a2920ae6b7000f666bcc6d97f0b1f3671050ffba15708f2bdf65a6bdf758f",
         "Assets/MyAsset/Core/Shop/ShopLogic.cs": "b947963d71b951d1ae97922f9dc8c07d5a746bc62fe2112929f8ec0ba543ac26",
-        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "ab949bfbcc82ea040fb51984a23e21c6da4cd83b74e338df4b88e64b91952deb",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "2eba3b00e6a9cf334ee0bd1967219f05d69aed17f1889f3efe2ad5397cc456f8",
         "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "ff3bc5694868ea75a2a815081a9a20cd8eb20f96ca10aa94403db62481f0ad50",
-        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "dcf3edc88e89c2bdbece66043e1919c810c99eb2ace4f8596d6ac16ae1763964",
+        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "f38f234ae755d9e6d80fabb1c862664ef5eb60caf5b900fba547823971ec15c7",
         "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "f0219f360b5bb1dd545d07408729794d24a512fbdd2f9946744fcad693cb8435",
-        "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "c405fd898ddc49df95eb080df89bf3c69d5ab702df7af1136c28c7e2a86c9e05",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "2f5faa4a06bf23091029400b7e850eae4db5f67b823f39209a3856a3f7efb306",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "babf8e1d12939dafbaffdb8495c5311085e32187f4ac9069c3b8bf32bae1c357",
-        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "ea1c6d66b4853f9165884e511648cce2f477562fcacffc4fe595db34dbace8f5"
+        "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "fa8df1b4b8ecfff3c66fce1baf573747f8a8728b9d935fbaa41684f1f86e3421",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "315d5ad24b9ccb399bfbbdf13ef72767caac07d70d812a6e43241b4122ea92eb",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "58a58dd0c75a255b215fe348d005051720c9d5e1fbbb2b18452daf1d3e9b8a16",
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "fc896b3af66ce38ed7c5b7197a0fc5ddf1c6d568d06225017e0aa70a17c2da7d"
       }
     }
   },
@@ -417,6 +417,46 @@
       "verification": "runtime_tested",
       "steps": [
         {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_MineSurveyQuest3D.asset",
+          "symbol": "Mine Survey / ExpeditionAidCompleted",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/Integration/ExpeditionQuestGiver.cs",
+          "symbol": "ExpeditionQuestGiver.TryReport",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/Integration/QuestMachineBridge.cs",
+          "symbol": "QuestMachineBridge",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/BossEncounter3D.cs",
+          "symbol": "BossEncounter3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
+          "symbol": "EncounterSession3D.onCompleted",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "Cave Sentinel / On Completed",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs",
+          "symbol": "ExpeditionFlagState3D.MarkLocalFlag",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset",
+          "symbol": "坑道の弩 4202 / purchaseConditions",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs",
           "symbol": "ExpeditionShopCatalog3D.Listing.CanPurchase",
           "kind": "entry"
@@ -454,19 +494,28 @@
       ],
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs"
       ],
-      "notes": "全体フラグと店員の区画フラグを All/Any で評価し、購入欄の表示と操作時の可否を決める。条件なしの従来品と売却可能な所持品を扱う。ロード直後の旧操作を無効にし、店を開き直してスロットのフラグを照合する。Unity 6000.6.8f1 の PlayMode 11件（PlayMode.ip7jkJ56）にて、既存の実配置店員と、店員の区画と異なるIDのフラグの除外、同じフレームでの条件更新、売却、2スロットの復元を確認。",
+      "notes": "全体フラグと店員の区画フラグを All/Any で評価し、購入欄の表示と操作時の可否を決める。条件なしの従来品と売却可能な所持品を扱う。ロード直後の旧操作を無効にし、店を開き直してスロットのフラグを照合する。Unity 6000.6.8f1 の PlayMode 11件（PlayMode.ip7jkJ56）にて、既存の実配置店員と、店員の区画と異なるIDのフラグの除外、同じフレームでの条件更新、売却、2スロットの復元を確認。 遠征モックの実配置では既存の坑道の弩4202を、測量成果の実報告で設定される全体フラグと番人の実撃破で設定される区画フラグの両方で解放する。既存価格と条件なしの回復薬を維持した状態で、購入操作、所持品と残高、条件の揃う前後の3スロットの復元を検証した。Unity 6000.6.8f1 の店員・遠征モック・依頼のPlayMode 13件（PlayMode.izPvKXxO）が成功。",
       "verification_hashes": {
+        "Assets/Integration/ExpeditionQuestGiver.cs": "0e3133114d9c00d37a79da0d69ccc22e18e7ac18c56c27ad8011af60f1f20ccc",
+        "Assets/Integration/QuestMachineBridge.cs": "4a6a0c8bf0552fc2c2c4a0fa8caeb74a6523867a5725babb06cf60fd34496a2c",
         "Assets/MyAsset/Core/Save/FlagConditionSet.cs": "a8b4d17c1d75fc4e3b8507d333dba0c59ce7349ca9a686fd7649db86587e8472",
         "Assets/MyAsset/Core/Save/FlagManager.cs": "5b8e238781b3c7a746fc26395b82e5853cce99e46dbaf1ade4c972b209ba74fc",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "2eba3b00e6a9cf334ee0bd1967219f05d69aed17f1889f3efe2ad5397cc456f8",
+        "Assets/MyAsset/Data/PLACEHOLDER_MineSurveyQuest3D.asset": "c5c328b8c00e246b0d70cacad142687f8b7fd3b01c31e6ff0771bf8d81678ebc",
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "8e2d7608133f3e2b79ed1dac0b59c5527b6f4d248008478271a7ed37d68d2704",
         "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "f38f234ae755d9e6d80fabb1c862664ef5eb60caf5b900fba547823971ec15c7",
+        "Assets/MyAsset/Runtime/World/BossEncounter3D.cs": "e747af82ed060712f60694a33678f42fce837145773eb19e8145aacbd4cbdc9d",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "d663fd2019ed396ff198b2dda383c462f98ee9a7c5b2fe6938830c6c9b8547cc",
+        "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "45add6f535ea1b2bff9b969581afe58d96a53cd395d31a3930e6d62cc34068d1",
         "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "f0219f360b5bb1dd545d07408729794d24a512fbdd2f9946744fcad693cb8435",
         "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "fa8df1b4b8ecfff3c66fce1baf573747f8a8728b9d935fbaa41684f1f86e3421",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "e1cb6bfeed43b66ffbc4ba712fc02d3836766ec6e638cead7553ef6682d11173",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "babf8e1d12939dafbaffdb8495c5311085e32187f4ac9069c3b8bf32bae1c357",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "315d5ad24b9ccb399bfbbdf13ef72767caac07d70d812a6e43241b4122ea92eb",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "58a58dd0c75a255b215fe348d005051720c9d5e1fbbb2b18452daf1d3e9b8a16",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "f394b1cbd61177ce4f59e0469bdc3bd1dcb688761360fe1f52eb61a447a33b7c",
         "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "fc896b3af66ce38ed7c5b7197a0fc5ddf1c6d568d06225017e0aa70a17c2da7d"
       }
     }

@@ -23,3 +23,12 @@ MonoBehaviour:
     displayName: "\u5751\u9053\u306E\u5F29\uFF08\u8A66\u9A13\u7528\uFF09"
     buyPrice: 35
     maxStack: 1
+    purchaseConditions:
+      mode: 0
+      requirements:
+      - scope: 0
+        flagId: expedition.ally.unlocked.goblin-engineer
+        expectsFalse: 0
+      - scope: 1
+        flagId: expedition.mock.sentinel.defeated
+        expectsFalse: 0

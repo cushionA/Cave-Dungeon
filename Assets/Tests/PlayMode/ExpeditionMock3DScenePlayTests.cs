@@ -108,21 +108,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(knight.Motor.IsGrounded);
             Assert.That(knight.Motor.Ground.Surface.gameObject.scene, Is.EqualTo(_mock));
 
-            AttackInfo sword = new SerializedObject(input).FindProperty("attack3D").objectReferenceValue as AttackInfo;
-            Assert.IsNotNull(sword);
-            Assert.That(sword.attack3D.shape, Is.EqualTo(AttackShape3D.Melee));
-            GameActionRuntime actions = GameManager.Actions;
-            for (int strike = 0; strike < 16 && sentinel.IsAlive; strike++)
-            {
-                int healthBefore = GameManager.Data.GetVitals(sentinel.ObjectHash).currentHp;
-                Assert.IsTrue(actions.Execute3D(knight, sword, out long instanceId));
-                for (int step = 0; step < 60 && actions.Execution.TryGetInstance(instanceId, out _); step++)
-                {
-                    yield return new WaitForFixedUpdate();
-                }
-                Assert.IsFalse(actions.Execution.TryGetInstance(instanceId, out _));
-                Assert.That(GameManager.Data.GetVitals(sentinel.ObjectHash).currentHp, Is.LessThan(healthBefore));
-            }
+            yield return DefeatSentinel(knight, input, sentinel);
 
             Assert.IsFalse(sentinel.IsAlive);
             Assert.That(encounter.Result.state, Is.EqualTo(ChallengeState.Completed));
@@ -449,6 +435,145 @@ namespace Game.Tests.PlayMode
                 knight.transform.position = marker.transform.position + new Vector3(0f, 0.05f, -0.65f);
                 knight.Body.enabled = true;
                 Physics.SyncTransforms();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot()
+        {
+            yield return LoadMock(makeActive: true);
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+
+            const int crossbowId = 4202;
+            const int price = 35;
+            const string bossFlag = "expedition.mock.sentinel.defeated";
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            PlayerCharacterInput3D controls = knight.GetComponent<PlayerCharacterInput3D>();
+            controls.enabled = false;
+            NpcInteraction3D merchant = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition mock merchant");
+            VisualElement root = Find<UIDocument>("Expedition mock shop panel").rootVisualElement;
+            FlagManager flags = GameManager.Flags;
+            SaveManager saves = GameManager.Saves;
+            // The authored boss autosaves to the active slot. Keep the two earlier snapshots in other slots.
+            saves.SetActiveSlot(2);
+            Assert.That(GameManager.Playthrough.CycleNumber, Is.EqualTo(1));
+            Assert.IsFalse(GameManager.ExpeditionAid.IsUnlocked("goblin-engineer"));
+            Assert.IsFalse(flags.GetLocalFlag(k_Mock, bossFlag));
+            AssertCrossbowAvailability(false);
+            int originalCount = GameManager.Inventory.GetCount(crossbowId, ItemCategory.Weapon);
+            int originalBalance = GameManager.Currency.Balance;
+            Assert.That(saves.Save(0), Is.Not.Null);
+
+            System.Type questType = System.Type.GetType("Game.Runtime.ExpeditionQuestGiver, Assembly-CSharp", throwOnError: true);
+            Component quest = _mock.GetRootGameObjects().SelectMany(item => item.GetComponentsInChildren(questType, true)).Single();
+            SerializedObject questSettings = new SerializedObject(quest);
+            BoxCollider objective = (BoxCollider)questSettings.FindProperty("objective").objectReferenceValue;
+            Assert.IsNotNull(objective);
+            Assert.IsTrue((bool)questType.GetMethod("TryAccept").Invoke(quest, null));
+            Vector3 center = objective.transform.TransformPoint(objective.center);
+            PlaceKnight(knight, center - knight.Body.transform.TransformVector(knight.Body.center));
+            yield return new WaitForFixedUpdate();
+            Assert.That(questType.GetProperty("Stage").GetValue(quest), Is.EqualTo(2));
+            Assert.IsTrue((bool)questType.GetMethod("TryReport").Invoke(quest, null));
+            yield return null;
+            Assert.That(questType.GetProperty("Stage").GetValue(quest), Is.EqualTo(3));
+            Assert.IsTrue(GameManager.ExpeditionAid.IsUnlocked("goblin-engineer"));
+            Assert.IsFalse(flags.GetLocalFlag(k_Mock, bossFlag));
+            Assert.That(saves.Save(1), Is.Not.Null);
+            AssertCrossbowAvailability(false);
+
+            BossEncounter3D encounter = Find<BossEncounter3D>("Cave Sentinel encounter");
+            CharacterActor3D sentinel = Find<CharacterActor3D>("[PLACEHOLDER] Cave Sentinel");
+            Assert.IsTrue(encounter.IsRunning);
+            PlaceKnight(knight, sentinel.Motor.FeetPosition + Vector3.back * 1.6f + Vector3.up * 0.04f);
+            knight.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+            yield return new WaitForFixedUpdate();
+            yield return DefeatSentinel(knight, controls, sentinel);
+            Assert.IsFalse(sentinel.IsAlive);
+            Assert.That(encounter.Result.state, Is.EqualTo(ChallengeState.Completed));
+            Assert.IsTrue(flags.GetLocalFlag(k_Mock, bossFlag));
+            AssertCrossbowAvailability(true);
+
+            GameManager.Currency.Add(price);
+            Assert.That(saves.Save(2), Is.Not.Null);
+            OpenMerchant();
+            VisualElement panel = root.Q<VisualElement>("expedition-shop");
+            Button buy = panel.Q<Button>("shop-buy-1");
+            Assert.That(buy.text, Is.EqualTo("買う 35"));
+            int count = GameManager.Inventory.GetCount(crossbowId, ItemCategory.Weapon);
+            int balance = GameManager.Currency.Balance;
+            Submit(panel, "shop-buy-1");
+            Assert.That(GameManager.Inventory.GetCount(crossbowId, ItemCategory.Weapon), Is.EqualTo(count + 1));
+            Assert.That(GameManager.Currency.Balance, Is.EqualTo(balance - price));
+
+            Assert.IsTrue(saves.Load(0));
+            Assert.IsFalse(flags.GetLocalFlag(k_Mock, bossFlag));
+            Assert.IsFalse(GameManager.ExpeditionAid.IsUnlocked("goblin-engineer"));
+            using (NavigationSubmitEvent stale = NavigationSubmitEvent.GetPooled())
+            {
+                stale.target = buy;
+                buy.SendEvent(stale);
+            }
+            Assert.That(GameManager.Inventory.GetCount(crossbowId, ItemCategory.Weapon), Is.EqualTo(originalCount));
+            Assert.That(GameManager.Currency.Balance, Is.EqualTo(originalBalance));
+            yield return null;
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            Assert.IsNull(root.Q<VisualElement>("expedition-shop"));
+            AssertCrossbowAvailability(false);
+
+            Assert.IsTrue(saves.Load(1));
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            Assert.IsTrue(GameManager.ExpeditionAid.IsUnlocked("goblin-engineer"));
+            Assert.IsFalse(flags.GetLocalFlag(k_Mock, bossFlag));
+            AssertCrossbowAvailability(false);
+
+            Assert.IsTrue(saves.Load(2));
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            Assert.IsTrue(GameManager.ExpeditionAid.IsUnlocked("goblin-engineer"));
+            Assert.IsTrue(flags.GetLocalFlag(k_Mock, bossFlag));
+            AssertCrossbowAvailability(true);
+
+            void OpenMerchant()
+            {
+                PlaceKnight(knight, merchant.transform.position + new Vector3(0f, 0.05f, -0.65f));
+                Assert.IsTrue(merchant.TryInteract(knight));
+            }
+
+            void AssertCrossbowAvailability(bool expected)
+            {
+                OpenMerchant();
+                VisualElement shop = root.Q<VisualElement>("expedition-shop");
+                Assert.IsNotNull(shop);
+                Assert.That(shop.Q<Button>("shop-buy-0").style.display.value, Is.Not.EqualTo(DisplayStyle.None));
+                Assert.That(shop.Q<Button>("shop-buy-1").style.display.value != DisplayStyle.None, Is.EqualTo(expected));
+                Submit(shop, "shop-close");
+            }
+        }
+
+        private static void PlaceKnight(CharacterActor3D knight, Vector3 position)
+        {
+            knight.Body.enabled = false;
+            knight.transform.position = position;
+            knight.Body.enabled = true;
+            Physics.SyncTransforms();
+        }
+
+        private static IEnumerator DefeatSentinel(CharacterActor3D knight, PlayerCharacterInput3D input, CharacterActor3D sentinel)
+        {
+            AttackInfo sword = new SerializedObject(input).FindProperty("attack3D").objectReferenceValue as AttackInfo;
+            Assert.IsNotNull(sword);
+            Assert.That(sword.attack3D.shape, Is.EqualTo(AttackShape3D.Melee));
+            GameActionRuntime actions = GameManager.Actions;
+            for (int strike = 0; strike < 16 && sentinel.IsAlive; strike++)
+            {
+                int healthBefore = GameManager.Data.GetVitals(sentinel.ObjectHash).currentHp;
+                Assert.IsTrue(actions.Execute3D(knight, sword, out long instanceId));
+                for (int step = 0; step < 60 && actions.Execution.TryGetInstance(instanceId, out _); step++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.IsFalse(actions.Execution.TryGetInstance(instanceId, out _));
+                Assert.That(GameManager.Data.GetVitals(sentinel.ObjectHash).currentHp, Is.LessThan(healthBefore));
             }
         }
 
