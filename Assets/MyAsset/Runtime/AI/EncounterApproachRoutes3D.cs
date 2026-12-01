@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
@@ -117,6 +118,7 @@ namespace Game.Runtime
         private readonly int[] _previous = new int[k_MaxWaypoints + 1];
         private readonly bool[] _settled = new bool[k_MaxWaypoints + 1];
         private readonly Collider[] _overlaps = new Collider[8];
+        private RaycastHit[] _landingArcHits = new RaycastHit[8];
         private long _observationTick;
         private ulong _nextRouteId;
 
@@ -142,7 +144,7 @@ namespace Game.Runtime
                 if (motor != null)
                 {
                     motor.FinishDetachedEncounterJump(actor, route.arc.landing, route.arc.groundSpeed,
-                        route.flightDeadline, route.interrupted);
+                        route.flightDeadline, route.interrupted || !HasActiveLandingSurface(route));
                 }
             }
         }
@@ -426,6 +428,13 @@ namespace Game.Runtime
                 data.GetFlags(target.Hash).Belong, relation);
         }
 
+        private static bool HasActiveLandingSurface(Route route)
+        {
+            Collider surface = route.jumpSteps[route.next].LandingSurface;
+            return surface != null && surface.enabled && surface.gameObject.activeInHierarchy
+                && surface.gameObject.scene == route.scene;
+        }
+
         internal bool TryContinueJump(CharacterActor3D actor, bool movementBlocked, out Vector3 direction)
         {
             direction = Vector3.zero;
@@ -446,7 +455,8 @@ namespace Game.Runtime
                 return false;
             }
 
-            route.interrupted |= movementBlocked || Time.fixedTime >= route.flightDeadline
+            // 指定床を失った後は、未確認の場所へ誘導せず鉛直移動だけを続ける。
+            route.interrupted |= movementBlocked || !HasActiveLandingSurface(route) || Time.fixedTime >= route.flightDeadline
                 || (motor.Collisions & (CollisionFlags.Above | CollisionFlags.Sides)) != 0;
             if (!route.interrupted)
             {
@@ -594,9 +604,15 @@ namespace Game.Runtime
                 return false;
             }
 
-            float drop = takeoff.y - landing.point.y;
-            if (drop < -k_FloorTolerance || (drop > k_FloorTolerance
-                && (!float.IsFinite(link.MaxDescent) || drop > link.MaxDescent))) { return false; }
+            float rise = landing.point.y - takeoff.y;
+            float heightDifference = Mathf.Abs(rise);
+            float heightLimit = rise > 0f ? link.MaxAscent : link.MaxDescent;
+            if (heightDifference > k_FloorTolerance
+                && (!float.IsFinite(heightLimit) || heightDifference > heightLimit)) { return false; }
+
+            // 上段の縁は、着地床のレイヤーが遮蔽の設定に含まれていない場合も検査する。
+            int landingLayer = 1 << landing.collider.gameObject.layer;
+            bool checkLandingSurface = rise > k_FloorTolerance && (blockers.value & landingLayer) == 0;
 
             CharacterMotor3D motor = actor.Motor;
             float speed = motor.MoveSpeed;
@@ -623,12 +639,33 @@ namespace Game.Runtime
                 Vector3 delta = point - previous;
                 float length = delta.magnitude;
                 Capsule(previous, radius, height, out Vector3 bottom, out Vector3 top);
-                if (length > 0.001f && world.CapsuleCast(bottom, top, radius, delta / length, out _, length,
-                    blockers, QueryTriggerInteraction.Ignore)) { return false; }
+                if (length > 0.001f)
+                {
+                    Vector3 direction = delta / length;
+                    if (world.CapsuleCast(bottom, top, radius, direction, out _, length, blockers, QueryTriggerInteraction.Ignore)
+                        || (checkLandingSurface && ArcHitsLandingSurface(world, bottom, top, radius, direction, length,
+                            landingLayer, landing.collider))) { return false; }
+                }
                 previous = point;
             }
             arc = new JumpArc(landing.point, duration, distance / travelTime);
             return true;
+        }
+
+        private bool ArcHitsLandingSurface(PhysicsScene world, Vector3 bottom, Vector3 top, float radius,
+            Vector3 direction, float length, int landingLayer, Collider landingSurface)
+        {
+            while (true)
+            {
+                int count = world.CapsuleCast(bottom, top, radius, direction, _landingArcHits, length, landingLayer,
+                    QueryTriggerInteraction.Ignore);
+                for (int i = 0; i < count; i++)
+                {
+                    if (_landingArcHits[i].collider == landingSurface) { return true; }
+                }
+                if (count < _landingArcHits.Length) { return false; }
+                Array.Resize(ref _landingArcHits, _landingArcHits.Length * 2);
+            }
         }
 
         internal static Vector3 WalkStepTowardPoint(CharacterActor3D actor, Vector3 goal, float stopDistance,
