@@ -6222,12 +6222,12 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "自律接近が使った同じ遭遇の目撃を、現在の目撃と分けて保持する。目撃が途切れたら現在の床・遮蔽物で歩ける範囲だけを進む。古い目撃を攻撃と号令に使わない。Unity 6000.6.8f1 の PlayMode で、味方の報告が途切れた後も旧位置へ接近し、到着・即時の試行再開・同じ対象の再登録で旧位置を破棄したことを確認。",
+      "notes": "自律接近が使った同じ遭遇の目撃を、現在の目撃と分けて保持する。目撃が途切れたら現在の床・遮蔽物で歩ける範囲だけを進む。古い目撃を攻撃と号令に使わない。Unity 6000.6.8f1 の PlayMode で、味方の報告が途切れた後も旧位置へ接近し、到着・即時の試行再開・同じ対象の再登録で旧位置を破棄したことを確認。 構成員の登録解除では、その個体が受信者、報告元、標的に当たる保持分を破棄する。遮蔽後に無関係な構成員を外しても、最後の報告地点への接近が続くことを確認。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "7c723e74d600e14fadb169f8902a991ca1393bd0ad865ac7a67c664e13ebb307",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "3f67928341f57bd6944792835126e9b282fa2f5416bab34c62753885720e90f8",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "c598477a0a1e0401341cb166d853dc6ef50fcd9f2ec86aa1258308257dd3d5fb",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "917b0711b9e98fe731e68cc9b166c92ec1b7a8f9725a5abc00c715674f065069",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "ffe4b38ee1ae665d17df6c0fef496bb51d65fd3d0390d296e489cf44b6e6aa41"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "a11b6c6071493691d5630fed7b90354cc327390221a081a34fcef2c5336d5cce"
       }
     }
   },
@@ -6272,10 +6272,10 @@
       ],
       "notes": "捕捉時点の受信者の3D座標で標的を選ぶ。受理済みの参加者は遭遇範囲を共有し、遭遇範囲の指定がない場合はシーンで分ける。同じ陣営・範囲・物理空間の味方の目撃を接近に使う。同じ標的を自身で目撃していれば直接目撃を選び、攻撃判断は直接目撃を要する。Unity 6000.6.8f1 PlayModeで目撃・遭遇戦闘22件を含む関連35件が成功。範囲指定のない加算シーン間は隔離し、範囲指定があっても物理空間が異なる個体を除外した。 同じXZで異なる支持床にいる標的について、高さ・物理空間・支持床を直接目撃と味方の目撃で読み、無効化した床を次のtickに引き継がないことを確認した。支持床のない目撃と標的未観測は区別する。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "3f67928341f57bd6944792835126e9b282fa2f5416bab34c62753885720e90f8",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "c598477a0a1e0401341cb166d853dc6ef50fcd9f2ec86aa1258308257dd3d5fb",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "917b0711b9e98fe731e68cc9b166c92ec1b7a8f9725a5abc00c715674f065069",
         "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "6ee3f220d48374c775fa7239a69e8ae4823693371066f75ea5c6f18db61baddf",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "ffe4b38ee1ae665d17df6c0fef496bb51d65fd3d0390d296e489cf44b6e6aa41",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "a11b6c6071493691d5630fed7b90354cc327390221a081a34fcef2c5336d5cce",
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "d414003709b7b6c7eaed0b90fccd1535cadac10f91e708673cc3b00dd9b94a57"
       }
     }

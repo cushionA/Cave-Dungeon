@@ -147,7 +147,11 @@ namespace Game.Tests.PlayMode
         public IEnumerator EncounterApproach_WhenTargetGenerationChanges_ClearsTheLastReport()
             => CheckLastReportApproach(restart: false, replaceTarget: true);
 
-        private IEnumerator CheckLastReportApproach(bool restart, bool replaceTarget)
+        [UnityTest]
+        public IEnumerator EncounterApproach_WhenUnrelatedMemberLeaves_KeepsWalkingToTheLastReport()
+            => CheckLastReportApproach(restart: false, replaceTarget: false, removeUnrelated: true);
+
+        private IEnumerator CheckLastReportApproach(bool restart, bool replaceTarget, bool removeUnrelated = false)
         {
             Surface("Floor", new Vector3(0f, -0.25f, 3f), new Vector3(20f, 0.5f, 14f), Quaternion.identity);
             CharacterActor3D knight = Actor("Knight", new Vector3(0f, 0.04f, 5f), CharacterBelong.Ally, CharacterFeature.Player);
@@ -174,6 +178,13 @@ namespace Game.Tests.PlayMode
             Set(member, "attack", CreateMeleeAttack());
             Assert.IsTrue(battle.Register(member));
             Assert.IsTrue(battle.Register(Member(scout, 1)));
+            EncounterCombatant3D unrelated = null;
+            if (removeUnrelated)
+            {
+                unrelated = Member(Actor("Unrelated member", new Vector3(-7f, 0.04f, -2f),
+                    CharacterBelong.Enemy, CharacterFeature.Minion), 2);
+                Assert.IsTrue(battle.Register(unrelated));
+            }
             if (session != null) { Assert.IsTrue(session.TryStartEncounter()); }
 
             Physics.SyncTransforms();
@@ -187,6 +198,13 @@ namespace Game.Tests.PlayMode
             Physics.SyncTransforms();
             Assert.IsFalse(battle.TryIssue(fighter, FieldOrderIssuer.EnemyCommander, BroadcastAction.FocusFire, knight.Actor));
             float whenLost = fighter.Motor.FeetPosition.z;
+
+            if (unrelated != null)
+            {
+                for (int step = 0; step < 3; step++) { yield return new WaitForFixedUpdate(); }
+                Assert.That(fighter.Motor.FeetPosition.z, Is.GreaterThan(whenLost + 0.1f));
+                battle.Unregister(unrelated);
+            }
 
             if (restart)
             {

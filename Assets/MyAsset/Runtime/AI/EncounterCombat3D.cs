@@ -87,8 +87,8 @@ namespace Game.Runtime
         public void Unregister(EncounterCombatant3D combatant)
         {
             if (combatant == null || !_combatants.Remove(combatant)) { return; }
-            _lastApproachSightings.Clear();
             ActorRef actor = combatant.Actor.Actor;
+            ForgetApproachSightingsFor(actor);
             _assignedStations.Remove(actor);
             _attackSlots?.Invalidate(actor);
             _approachRoutes?.Release(actor);
@@ -459,6 +459,22 @@ namespace Game.Runtime
                     _expiredApproachSightings.Add(item.Key);
                 }
             }
+            RemoveExpiredApproachSightings();
+        }
+
+        private void ForgetApproachSightingsFor(ActorRef actor)
+        {
+            _lastApproachSightings.Remove(actor);
+            foreach (var item in _lastApproachSightings)
+            {
+                EncounterSighting3D report = item.Value.sighting;
+                if (report.Observer == actor || report.Target == actor) { _expiredApproachSightings.Add(item.Key); }
+            }
+            RemoveExpiredApproachSightings();
+        }
+
+        private void RemoveExpiredApproachSightings()
+        {
             foreach (ActorRef owner in _expiredApproachSightings) { _lastApproachSightings.Remove(owner); }
             _expiredApproachSightings.Clear();
         }
