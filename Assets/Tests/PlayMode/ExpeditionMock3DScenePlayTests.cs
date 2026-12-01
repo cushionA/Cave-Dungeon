@@ -468,7 +468,7 @@ namespace Game.Tests.PlayMode
             CompanionAIConfig config = companion.GetAIConfig();
             const string guardId = "test.expedition.mode-sync-guard";
             const string followId = "test.expedition.mode-sync-follow";
-            AIMode follow = config.modes.Single();
+            AIMode follow = config.modes[0];
             follow.modeId = followId;
             AIMode guard = new AIMode
             {
@@ -543,6 +543,103 @@ namespace Game.Tests.PlayMode
                 Assert.IsNotNull(method, "The authored Sister order needs the native ModeSync intake.");
                 return (bool)method.Invoke(deployment, new object[] { companion, modeId });
             }
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredDialogueModeSync_RestoresFollowWhenTheProtectedKnightReregisters()
+            => VerifyAuthoredDialogueModeSync(loseTarget: true);
+
+        [UnityTest]
+        public IEnumerator AuthoredDialogueModeSync_RestoresFollowAfterTheSceneDeadline()
+            => VerifyAuthoredDialogueModeSync(loseTarget: false);
+
+        private IEnumerator VerifyAuthoredDialogueModeSync(bool loseTarget)
+        {
+            yield return LoadMock(makeActive: true);
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            CharacterActor3D sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
+            var companion = sister.GetComponent<CompanionController3D>();
+            var deployment = sister.GetComponent<ExpeditionSummonDeployment3D>();
+            var npc = sister.GetComponent<NpcInteraction3D>();
+            const string species = "goblin-engineer";
+            Assert.IsTrue(GameManager.ExpeditionAid.TryComplete("test.mine-survey.report",
+                new[] { new ExpeditionAidUnlocks.Completion("test.mine-survey.report", species) }));
+            ExpeditionSquad squad = GameManager.GetSubManager<ExpeditionSquadManager>().Squad;
+            Assert.IsTrue(squad.TryConfirm(new[] { new ExpeditionSquad.Selection(species, 1) }));
+            ActorRef sisterRef = sister.Actor;
+            var receipts = new List<FieldOrderReceipt>();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipt =>
+            {
+                if (receipt.Action == BroadcastAction.ModeSync) { receipts.Add(receipt); }
+            });
+
+            yield return WalkNear(knight, npc.transform.position + Vector3.back);
+            Assert.IsTrue(npc.CanInteract(knight.Actor.Hash));
+            Assert.IsTrue(GameManager.StatusEffects.Apply(sisterRef.Hash,
+                new StatusEffectInfo { effect = StatusEffectId.Freeze, duration = 20f }));
+            System.Type dialogue = ExpeditionQuest3DScenePlayTests.FindIntegrationType("PixelCrushers.DialogueSystem.DialogueManager");
+            float timeScale = Time.timeScale;
+            try
+            {
+                npc.Interact(knight.Actor.Hash);
+                yield return ExpeditionQuest3DScenePlayTests.ChooseResponse(dialogue, "ExpeditionTryDeployConfirmed");
+                yield return ExpeditionQuest3DScenePlayTests.CloseConversation(dialogue);
+            }
+            finally
+            {
+                if (ExpeditionQuest3DScenePlayTests.IsConversationActive(dialogue))
+                {
+                    dialogue.GetMethod("StopConversation").Invoke(null, null);
+                }
+                Time.timeScale = timeScale;
+            }
+
+            var summons = new List<ExpeditionSummonDeployment3D.DeployedSummon>();
+            deployment.CopyActiveSummons(summons);
+            ActorRef scout = summons.Single().Actor;
+            Assert.That(deployment.ActiveExplorationOrder, Is.EqualTo(BroadcastAction.ModeSync),
+                "The authored dialogue's deployment-success event should send ModeSync.");
+            for (int i = 0; i < 10 && receipts.Count == 0; i++) { yield return new WaitForFixedUpdate(); }
+            FieldOrderReceipt pending = receipts.Single();
+            Assert.That(pending.Status, Is.EqualTo(FieldOrderReceiptStatus.Pending));
+            Assert.That(pending.Source, Is.EqualTo(sisterRef));
+            Assert.That(pending.Recipient, Is.EqualTo(sisterRef));
+            Assert.That(companion.ActiveModeIndex, Is.Zero);
+            Assert.IsTrue(GameManager.StatusEffects.Remove(sisterRef.Hash, StatusEffectId.Freeze));
+
+            for (int i = 0; i < 40 && !GameManager.Data.GetDefenseState(sisterRef.Hash).isGuarding; i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(companion.ActiveModeIndex, Is.EqualTo(1));
+            Assert.IsTrue(GameManager.Data.GetDefenseState(sisterRef.Hash).isGuarding);
+            Assert.That(receipts.Count(r => r.OrderId == pending.OrderId && r.Status == FieldOrderReceiptStatus.Accepted), Is.EqualTo(1));
+
+            if (loseTarget)
+            {
+                ActorRef priorKnight = knight.Actor;
+                knight.gameObject.SetActive(false);
+                knight.gameObject.SetActive(true);
+                Assert.That(knight.Actor, Is.Not.EqualTo(priorKnight));
+                yield return new WaitForFixedUpdate();
+                Assert.That(deployment.ActiveExplorationOrder, Is.Null);
+                Assert.That(companion.ActiveModeIndex, Is.EqualTo(1), "The in-progress Guard keeps its native action boundary.");
+            }
+            else
+            {
+                for (int i = 0; i < 180 && deployment.ActiveExplorationOrder.HasValue; i++) { yield return new WaitForFixedUpdate(); }
+                Assert.That(deployment.ActiveExplorationOrder, Is.Null);
+            }
+
+            for (int i = 0; i < 40 && companion.ActiveModeIndex != 0; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(companion.ActiveModeIndex, Is.Zero);
+            Assert.IsFalse(GameManager.Data.GetDefenseState(sisterRef.Hash).isGuarding);
+            FieldOrderReceiptStatus expected = loseTarget ? FieldOrderReceiptStatus.Failed : FieldOrderReceiptStatus.Cancelled;
+            Assert.That(receipts.Count(r => r.OrderId == pending.OrderId && r.Status == expected), Is.EqualTo(1));
+            Assert.That(sister.Actor, Is.EqualTo(sisterRef));
+            deployment.CopyActiveSummons(summons);
+            Assert.That(summons.Single().Actor, Is.EqualTo(scout));
         }
 
         private IEnumerator LoadMock(bool makeActive = false)
