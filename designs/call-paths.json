@@ -7031,7 +7031,83 @@
         }
       ],
       "tests": [],
-      "notes": "DF-02/DF-03の残り。総重量は共有値へ反映されるが、3Dモーターと技の現在性能の入力になっていない。重量上限、重量帯・持ち方と性能・技の関係を確定し、装備変更後に移動・技・表示が同じ結果を読み、繰り返した着脱やセーブ再開で値が累積しないことを確認する。 一時的な持ち方の切替と盾の効果・表示は switch-native-3d-grip-and-suspend-selected-shield を参照する。"
+      "notes": "装備重量上限・装備画面・3D回避は apply-authored-str-and-end-to-native-weight-capacity を参照。持ち方による盾の効果・表示は switch-native-3d-grip-and-suspend-selected-shield を参照。重量帯・持ち方とその他の移動性能・技への入力には設計と接続の確認が残る。"
+    }
+  },
+  {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
+      "key": "apply-authored-str-and-end-to-native-weight-capacity",
+      "title": "配分・装備のSTRとENDを3Dの装備重量上限へ反映する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
+          "symbol": "CharacterInfo.CreateRegistration",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs",
+          "symbol": "PlayerProgression3D.TryAllocatePoint / OnSaveLoaded",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs",
+          "symbol": "CharacterStatCalculator.CalculateDerived",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs",
+          "symbol": "CharacterStatsSystem.Commit",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStore.cs",
+          "symbol": "EquipmentStore.Equip / Unequip",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs",
+          "symbol": "EquipmentStatus.totalWeight / maxWeightCapacity / weightRatio",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialDodge.cs",
+          "symbol": "GameActionRuntime.WeightBasedDodgeSpeedMultiplier",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.RenderGrowth",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
+        "Assets/Tests/EditMode/CharacterStatsSystemTests.cs",
+        "Assets/Tests/EditMode/CharacterStatCalculatorTests.cs",
+        "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs"
+      ],
+      "notes": "正の有限基準値で配分・装備のSTR/ENDを容量に反映する。総重量と容量を装備画面、1を超える比率を新規の3D回避で確認した。着脱、再配分、スロット復元、従来の作者容量と事前設定値の維持を検証した。 実装前は実3D命中の閾値140に対して100、容量10に対して0、装備画面の重量表示なしで各試験が失敗（PlayMode.zptMlwsf）。 Unity 6000.6.8f1 の統合 32effd2 で PlayMode 71件（PlayMode.EZGbW5Nt）、EditMode 119件（EditMode.W6Dc6M8B）が通過。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs": "c5f51d841d20f1c057962b972e2a31f3c5b973a2d7a0fb1ccca0b700ed4b25d0",
+        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "8da1fa3f30af7fdc9dc434adbc84f9129ff4815780f74f1a9e5f90aeb3281e5b",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "f92fceee0ad54bbf2a736103d70cf3f18b52c482bd7102291c28da89a09989a2",
+        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "aebc01b1674e691a1700e62a55f62995535e4ccf1c34c316d12c7f8d25d414a4",
+        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "3d62ef67959f06f5a914e5d9539c25663f271b37e5d447c772766a3f63fa877d",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialDodge.cs": "978d913cdc8fb56e0a11b534ae1415070dca97a259069343a236c8f183744a7f",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "ffe7f0a20706c20f3f9906dd93e10e0c8e100c998507e4eef861f6baf3056bd9",
+        "Assets/Tests/EditMode/CharacterStatCalculatorTests.cs": "f196c5e50b878390fc0135f0aefd38462b5094d54c1c68332ce194c3ae2e4fd4",
+        "Assets/Tests/EditMode/CharacterStatsSystemTests.cs": "86a16d3cde930257cdd889016227ee1f0877cf61f2ccb3dc7fcd3ccda7474a1c",
+        "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs": "86936f6f02cea5106cfa2e3596ed535c9a93bb89cadadc2d55e9ad9248c97ad8",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "82ef6b78d9b847810feff6958992426913e14826fd9295f5ecb028d3ff88ff1e",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "3e7d019a1ddfeb07a7b6755bef6288040062eb9b65e4d22eff68ceef587dda3c",
+        "designs/systems/EquipmentSystem.md": "f5df55dafc17050045ac15ff9f7fd2394ff879fd143541d9c65e1a96d8b4e57c"
+      }
     }
   },
   {
@@ -7362,9 +7438,9 @@
     "path": {
       "key": "apply-authored-growth-to-remaining-derived-stats",
       "title": "成長能力値をスタミナ・防御等の合意済み導出値へつなぐ",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs",
@@ -7380,10 +7456,62 @@
           "file": "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs",
           "symbol": "CharacterStatCalculator.CalculateDerived",
           "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
+          "symbol": "CharacterInfo.CreateRegistration",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/StatusEffectDefenseProfile.cs",
+          "symbol": "StatusEffectDefenseProfile.Combine / Resolve",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs",
+          "symbol": "EquipmentStatus.maxWeightCapacity",
+          "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "3Dの経験値・振分・保存、HP/MP更新と係数付き装備攻撃補正は利用可能。配分・装備のENDによるスタミナ上限と毎秒回復は apply-authored-end-to-native-stamina、VIT/MNDの物理・属性防御は apply-authored-vit-and-mnd-to-native-defense で検証した。状態異常耐性と最大重量の能力値補正には、係数と既存の効果経路の確認が残る。"
+      "tests": [
+        "Assets/Tests/EditMode/CharacterStatCalculatorTests.cs",
+        "Assets/Tests/EditMode/CharacterStatsSystemTests.cs",
+        "Assets/Tests/EditMode/DamageStatusEffectsTests.cs",
+        "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs",
+        "Assets/Tests/EditMode/StatusEffectApplicationTests.cs",
+        "Assets/Tests/EditMode/StatusEffectDefenseProfileTests.cs",
+        "Assets/Tests/EditMode/StatusEffectDefenseStoreTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs"
+      ],
+      "notes": "3Dの経験値・配分・保存、HP/MP更新と係数付き装備攻撃補正に続き、ENDのスタミナと回復（apply-authored-end-to-native-stamina）、VIT/MNDの物理・属性防御（apply-authored-vit-and-mnd-to-native-defense）、MNDの状態異常発症閾値（apply-authored-mnd-to-native-status-threshold）、STR/ENDの装備重量上限（apply-authored-str-and-end-to-native-weight-capacity）を確認した。 Unity 6000.6.8f1 の統合 32effd2 で PlayMode 71件（PlayMode.EZGbW5Nt）、EditMode 119件（EditMode.W6Dc6M8B）が通過。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Damage/StatusEffectDefenseProfile.cs": "d1eaf1ad219f486ada0381337d4f3bd576b48610bb4937491a9e1530384a18d5",
+        "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs": "c5f51d841d20f1c057962b972e2a31f3c5b973a2d7a0fb1ccca0b700ed4b25d0",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "8da1fa3f30af7fdc9dc434adbc84f9129ff4815780f74f1a9e5f90aeb3281e5b",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "f92fceee0ad54bbf2a736103d70cf3f18b52c482bd7102291c28da89a09989a2",
+        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "aebc01b1674e691a1700e62a55f62995535e4ccf1c34c316d12c7f8d25d414a4",
+        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "3d62ef67959f06f5a914e5d9539c25663f271b37e5d447c772766a3f63fa877d",
+        "Assets/Tests/EditMode/CharacterStatCalculatorTests.cs": "f196c5e50b878390fc0135f0aefd38462b5094d54c1c68332ce194c3ae2e4fd4",
+        "Assets/Tests/EditMode/CharacterStatsSystemTests.cs": "86a16d3cde930257cdd889016227ee1f0877cf61f2ccb3dc7fcd3ccda7474a1c",
+        "Assets/Tests/EditMode/DamageStatusEffectsTests.cs": "4e011d4fb1b2abd643350b65674747faadfd2b281b2fe5de831f842fffd5e6f1",
+        "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs": "86936f6f02cea5106cfa2e3596ed535c9a93bb89cadadc2d55e9ad9248c97ad8",
+        "Assets/Tests/EditMode/StatusEffectApplicationTests.cs": "e485c056dcd37343e9ad8310e19b585455535bf80a26940c836ccf599fabb946",
+        "Assets/Tests/EditMode/StatusEffectDefenseProfileTests.cs": "693208e8bbcb597fa66adbc1e1aba2b8b4c4842882c6c0a4dcbdbb85cf8d8b01",
+        "Assets/Tests/EditMode/StatusEffectDefenseStoreTests.cs": "4ecbeee66e5cd7f8aefc6ff41b3dfdc7e685a434e652bd6c4b2c5356dcfe35c2",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "82ef6b78d9b847810feff6958992426913e14826fd9295f5ecb028d3ff88ff1e",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b178253422764af65668d117ddbc8bc81558f59107f8bc2332123bde9e9ad8a7",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "3e7d019a1ddfeb07a7b6755bef6288040062eb9b65e4d22eff68ceef587dda3c",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "56833617be58f79b852bf91d902d34ab3b3daccf38bb07f494943bbaf867e786",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "7995f92a414d705fed20af8c08b30b080b69101e30762384184825423f8c1134",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8",
+        "designs/systems/EquipmentSystem.md": "f5df55dafc17050045ac15ff9f7fd2394ff879fd143541d9c65e1a96d8b4e57c",
+        "designs/systems/LevelUpSystem.md": "8f729ea04ab33caf4f8c36e9880a17cb3ab29f1108532aea19bdb109c9363501"
+      }
     }
   },
   {
@@ -7443,24 +7571,24 @@
         "Assets/Tests/EditMode/CharacterStatsSystemTests.cs",
         "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs"
       ],
-      "notes": "試験のキャラクターに係数を設定し、成長画面のEND配分から上限100→103、回復速度5→7、現在40の維持を確認した。実回復、装備補正との合成と解除、別スロットを経由した配分の復元も確認した。係数未設定の既存アセットは従来値を使う。 Unity 6000.6.8f1 で修正前の1件が失敗（PlayMode.G7IApFbU）。 修正後のPlayMode 9件（PlayMode.KVhKow9w）、EditMode 21件（EditMode.e4Qm8XaN）が通過。 追加のEditModeでは、係数の0・負値・NaN・正負の無限大、装備による負のENDと下限0、装備解除による現在値の上限制限を確認した。 Unity 6000.6.8f1 で 2e5fa5e の能力値・装備・再計算の33件が通過（EditMode.eOOR8G3R）。 防御成長を含むツリーで既存の回復・装備・スロット動作を再検証。Unity 6000.6.8f1のPlayMode 10件（PlayMode.J2aLq4nR）、EditMode 34件（EditMode.BaNzPPhq）が通過。",
+      "notes": "試験のキャラクターに係数を設定し、成長画面のEND配分から上限100→103、回復速度5→7、現在40の維持を確認した。実回復、装備補正との合成と解除、別スロットを経由した配分の復元も確認した。係数未設定の既存アセットは従来値を使う。 Unity 6000.6.8f1 で修正前の1件が失敗（PlayMode.G7IApFbU）。 修正後のPlayMode 9件（PlayMode.KVhKow9w）、EditMode 21件（EditMode.e4Qm8XaN）が通過。 追加のEditModeでは、係数の0・負値・NaN・正負の無限大、装備による負のENDと下限0、装備解除による現在値の上限制限を確認した。 Unity 6000.6.8f1 で 2e5fa5e の能力値・装備・再計算の33件が通過（EditMode.eOOR8G3R）。 防御成長を含むツリーで既存の回復・装備・スロット動作を再検証。Unity 6000.6.8f1のPlayMode 10件（PlayMode.J2aLq4nR）、EditMode 34件（EditMode.BaNzPPhq）が通過。 Unity 6000.6.8f1 の統合 32effd2 で PlayMode 71件（PlayMode.EZGbW5Nt）、EditMode 119件（EditMode.W6Dc6M8B）が通過。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/DataContainer/CharacterBaseStats.cs": "2c358492970bb6dc924f0e9beb9f3f440f6bac882c376d3b2c979586e4195fe0",
+        "Assets/MyAsset/Core/DataContainer/CharacterBaseStats.cs": "8f0dbc2d49adfde548d2a15af4e3d4e860a2bbf370990426683ed641b21af35c",
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
-        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "ab5bc6f7e766456cd3c4daacdefa8c641ee9f15a9d498a03a9bfae26927d0ada",
-        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "19721f467b7c96680264ba777e65f799ff28b4b62ca0fab52c2bd084a39ce0a3",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "8da1fa3f30af7fdc9dc434adbc84f9129ff4815780f74f1a9e5f90aeb3281e5b",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "f92fceee0ad54bbf2a736103d70cf3f18b52c482bd7102291c28da89a09989a2",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
-        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "90dd07791f49f263959901d760ac787b9dbcbc465715e76378acc4eeeaf28308",
+        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "aebc01b1674e691a1700e62a55f62995535e4ccf1c34c316d12c7f8d25d414a4",
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "6d980fe371d4bc5d554a4840b6cade59fe9dcb58d297f9c85a10a38417e6fb8b",
         "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "3d62ef67959f06f5a914e5d9539c25663f271b37e5d447c772766a3f63fa877d",
-        "Assets/MyAsset/Runtime/GameManager.cs": "606684ce62e8fb27c13b49074a891a562bd9c0b9a0df8d294e51625eb3b19d17",
-        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "b8218dd46e3c8069d4d354cdd955f3731f2735a25b5ae71ddcfad943c5c03170",
+        "Assets/MyAsset/Runtime/GameManager.cs": "34cfbf5da41630380d09450174792a42854cedef9a9278937ab98359310eb619",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "ffe7f0a20706c20f3f9906dd93e10e0c8e100c998507e4eef861f6baf3056bd9",
         "Assets/Tests/EditMode/CharacterStatsSystemTests.cs": "86a16d3cde930257cdd889016227ee1f0877cf61f2ccb3dc7fcd3ccda7474a1c",
         "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs": "86936f6f02cea5106cfa2e3596ed535c9a93bb89cadadc2d55e9ad9248c97ad8",
-        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "745166a6ca83b62d6631926b299498811c92f74fa193dc2a8230a8bbc4dccea2",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "8301934959fb74c47a736e94ef1c22b091a1dc7418115e787022a301a8d177af",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "82ef6b78d9b847810feff6958992426913e14826fd9295f5ecb028d3ff88ff1e",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b178253422764af65668d117ddbc8bc81558f59107f8bc2332123bde9e9ad8a7",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "56833617be58f79b852bf91d902d34ab3b3daccf38bb07f494943bbaf867e786",
-        "designs/systems/LevelUpSystem.md": "1eb1d14dd48dc910620d193d943d2e11d595f43888ad5e3a049f4bfe57d348de"
+        "designs/systems/LevelUpSystem.md": "8f729ea04ab33caf4f8c36e9880a17cb3ab29f1108532aea19bdb109c9363501"
       }
     }
   },
@@ -7517,22 +7645,102 @@
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "作者設定の非負整数係数で配分と装備のVITを斬撃・打撃・刺突防御へ、MNDを火・雷・光・闇防御へ反映する。係数未設定時と素体に含まれる基礎能力は従来どおり。直接防御との合算・装備解除と状態耐性の分離、3Dの実命中で斬撃と火の被ダメージが変わり、別スロットの配分に戻ると元の被ダメージになることを確認。 実装前80984acの同じ3D試験は斬撃防御21に対して10で失敗（PlayMode.CTbJzonZ）。 Unity 6000.6.8f1のPlayMode 10件（PlayMode.J2aLq4nR）、EditMode 34件（EditMode.BaNzPPhq）が通過。",
+      "notes": "作者設定の非負整数係数で配分と装備のVITを斬撃・打撃・刺突防御へ、MNDを火・雷・光・闇防御へ反映する。係数未設定時と素体に含まれる基礎能力は従来どおり。直接防御との合算・装備解除と状態耐性の分離、3Dの実命中で斬撃と火の被ダメージが変わり、別スロットの配分に戻ると元の被ダメージになることを確認。 実装前80984acの同じ3D試験は斬撃防御21に対して10で失敗（PlayMode.CTbJzonZ）。 Unity 6000.6.8f1のPlayMode 10件（PlayMode.J2aLq4nR）、EditMode 34件（EditMode.BaNzPPhq）が通過。 Unity 6000.6.8f1 の統合 32effd2 で PlayMode 71件（PlayMode.EZGbW5Nt）、EditMode 119件（EditMode.W6Dc6M8B）が通過。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "5c34e3f089e9103cf57e562a48a24dba9ab843a16b5cf144c6967ecfa2ff7db2",
-        "Assets/MyAsset/Core/DataContainer/CharacterBaseStats.cs": "2c358492970bb6dc924f0e9beb9f3f440f6bac882c376d3b2c979586e4195fe0",
-        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "ab5bc6f7e766456cd3c4daacdefa8c641ee9f15a9d498a03a9bfae26927d0ada",
-        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "19721f467b7c96680264ba777e65f799ff28b4b62ca0fab52c2bd084a39ce0a3",
-        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "90dd07791f49f263959901d760ac787b9dbcbc465715e76378acc4eeeaf28308",
+        "Assets/MyAsset/Core/DataContainer/CharacterBaseStats.cs": "8f0dbc2d49adfde548d2a15af4e3d4e860a2bbf370990426683ed641b21af35c",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "8da1fa3f30af7fdc9dc434adbc84f9129ff4815780f74f1a9e5f90aeb3281e5b",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "f92fceee0ad54bbf2a736103d70cf3f18b52c482bd7102291c28da89a09989a2",
+        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "aebc01b1674e691a1700e62a55f62995535e4ccf1c34c316d12c7f8d25d414a4",
         "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "3d62ef67959f06f5a914e5d9539c25663f271b37e5d447c772766a3f63fa877d",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
-        "Assets/Tests/EditMode/CharacterStatCalculatorTests.cs": "e615a02167c5e5a2cffedee45b9374f426c9ab7b28804fbb6387a73d1cffea50",
+        "Assets/Tests/EditMode/CharacterStatCalculatorTests.cs": "f196c5e50b878390fc0135f0aefd38462b5094d54c1c68332ce194c3ae2e4fd4",
         "Assets/Tests/EditMode/CharacterStatsSystemTests.cs": "86a16d3cde930257cdd889016227ee1f0877cf61f2ccb3dc7fcd3ccda7474a1c",
         "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs": "86936f6f02cea5106cfa2e3596ed535c9a93bb89cadadc2d55e9ad9248c97ad8",
-        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "745166a6ca83b62d6631926b299498811c92f74fa193dc2a8230a8bbc4dccea2",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "8301934959fb74c47a736e94ef1c22b091a1dc7418115e787022a301a8d177af",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "82ef6b78d9b847810feff6958992426913e14826fd9295f5ecb028d3ff88ff1e",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b178253422764af65668d117ddbc8bc81558f59107f8bc2332123bde9e9ad8a7",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "56833617be58f79b852bf91d902d34ab3b3daccf38bb07f494943bbaf867e786",
-        "designs/systems/LevelUpSystem.md": "1eb1d14dd48dc910620d193d943d2e11d595f43888ad5e3a049f4bfe57d348de"
+        "designs/systems/LevelUpSystem.md": "8f729ea04ab33caf4f8c36e9880a17cb3ab29f1108532aea19bdb109c9363501"
+      }
+    }
+  },
+  {
+    "feature": "CharacterStats_SharedRegistration",
+    "path": {
+      "key": "apply-authored-mnd-to-native-status-threshold",
+      "title": "配分・装備のMNDを3Dの状態異常発症閾値へ反映する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
+          "symbol": "CharacterInfo.CreateRegistration",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs",
+          "symbol": "PlayerProgression3D.TryAllocatePoint / OnSaveLoaded",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs",
+          "symbol": "CharacterStatCalculator.CalculateDerived",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs",
+          "symbol": "CharacterStatsSystem.Commit",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStore.cs",
+          "symbol": "EquipmentStore.Equip / Unequip",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/StatusEffectDefenseProfile.cs",
+          "symbol": "StatusEffectDefenseProfile.Combine / Resolve",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ReceiveDamage3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs",
+          "symbol": "StatusEffectSystem.ApplyApplications",
+          "kind": "call"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs",
+        "Assets/Tests/EditMode/StatusEffectDefenseProfileTests.cs",
+        "Assets/Tests/EditMode/StatusEffectDefenseStoreTests.cs",
+        "Assets/Tests/EditMode/DamageStatusEffectsTests.cs",
+        "Assets/Tests/EditMode/StatusEffectApplicationTests.cs",
+        "Assets/Tests/EditMode/CharacterStatCalculatorTests.cs"
+      ],
+      "notes": "有限の正係数で配分・装備のMNDを閾値倍率に一度加算する。実3D毒の発症、蓄積、装備の着脱、別スロット復元を確認した。蓄積軽減・ガードカット・免疫を維持する。 実装前は実3D命中の閾値140に対して100、容量10に対して0、装備画面の重量表示なしで各試験が失敗（PlayMode.zptMlwsf）。 Unity 6000.6.8f1 の統合 32effd2 で PlayMode 71件（PlayMode.EZGbW5Nt）、EditMode 119件（EditMode.W6Dc6M8B）が通過。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Damage/StatusEffectDefenseProfile.cs": "d1eaf1ad219f486ada0381337d4f3bd576b48610bb4937491a9e1530384a18d5",
+        "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "07736920ccf4c9614a9ad6b9ed6693748b20694b3873574e9bc92fb94d2f3dad",
+        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "8da1fa3f30af7fdc9dc434adbc84f9129ff4815780f74f1a9e5f90aeb3281e5b",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "f92fceee0ad54bbf2a736103d70cf3f18b52c482bd7102291c28da89a09989a2",
+        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "aebc01b1674e691a1700e62a55f62995535e4ccf1c34c316d12c7f8d25d414a4",
+        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "3d62ef67959f06f5a914e5d9539c25663f271b37e5d447c772766a3f63fa877d",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
+        "Assets/Tests/EditMode/CharacterStatCalculatorTests.cs": "f196c5e50b878390fc0135f0aefd38462b5094d54c1c68332ce194c3ae2e4fd4",
+        "Assets/Tests/EditMode/DamageStatusEffectsTests.cs": "4e011d4fb1b2abd643350b65674747faadfd2b281b2fe5de831f842fffd5e6f1",
+        "Assets/Tests/EditMode/StatusEffectApplicationTests.cs": "e485c056dcd37343e9ad8310e19b585455535bf80a26940c836ccf599fabb946",
+        "Assets/Tests/EditMode/StatusEffectDefenseProfileTests.cs": "693208e8bbcb597fa66adbc1e1aba2b8b4c4842882c6c0a4dcbdbb85cf8d8b01",
+        "Assets/Tests/EditMode/StatusEffectDefenseStoreTests.cs": "4ecbeee66e5cd7f8aefc6ff41b3dfdc7e685a434e652bd6c4b2c5356dcfe35c2",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "7995f92a414d705fed20af8c08b30b080b69101e30762384184825423f8c1134",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8",
+        "designs/systems/LevelUpSystem.md": "8f729ea04ab33caf4f8c36e9880a17cb3ab29f1108532aea19bdb109c9363501"
       }
     }
   },
@@ -11126,7 +11334,7 @@
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "測量地点で発見報酬を、番人を倒すと撃破報酬を得る。重複発見と同じ敵の重複通知を防ぎ、レベルアップで得たポイントの配分を現在の騎士に適用する。経験値と配分を保存する。 Unity 6000.6.8f1でPlayerProgression3DPlayTests 2件、ExpeditionLoadoutPanel3DPlayTests 1件、ExpeditionMock3DScenePlayTests 2件が成功。 成長と遠征の実3DをUnity 6000.6.8f1のPlayMode 10件（PlayMode.J2aLq4nR）で再検証。 装備画面変更後に Unity 6000.6.8f1 で成長 PlayMode 2件、戦闘準備 1件、遠征モック PlayMode 6件が成功。",
+      "notes": "測量地点で発見報酬を、番人を倒すと撃破報酬を得る。重複発見と同じ敵の重複通知を防ぎ、レベルアップで得たポイントの配分を現在の騎士に適用する。経験値と配分を保存する。 Unity 6000.6.8f1でPlayerProgression3DPlayTests 2件、ExpeditionLoadoutPanel3DPlayTests 1件、ExpeditionMock3DScenePlayTests 2件が成功。 成長と遠征の実3DをUnity 6000.6.8f1のPlayMode 10件（PlayMode.J2aLq4nR）で再検証。 装備画面変更後に Unity 6000.6.8f1 で成長 PlayMode 2件、戦闘準備 1件、遠征モック PlayMode 6件が成功。 Unity 6000.6.8f1 の統合 32effd2 で PlayMode 71件（PlayMode.EZGbW5Nt）、EditMode 119件（EditMode.W6Dc6M8B）が通過。",
       "verification_hashes": {
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "51e831a981d017773995fb2204b58d7c121bf890dbdbdc2822c67b4180cdec4a",
         "Assets/MyAsset/Core/LevelUp/LevelUpLogic.cs": "31d8f789d4dd966859b357315aee4250c4d16ac29bc68bb976f4fa291fbbd306",
@@ -11134,14 +11342,14 @@
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
         "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "3d62ef67959f06f5a914e5d9539c25663f271b37e5d447c772766a3f63fa877d",
         "Assets/MyAsset/Runtime/GameManager.cs": "34cfbf5da41630380d09450174792a42854cedef9a9278937ab98359310eb619",
-        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "e9f4a55accc3b841da61f081760d68192b5146a2dbd5bdaedd50c79d561407e0",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "ffe7f0a20706c20f3f9906dd93e10e0c8e100c998507e4eef861f6baf3056bd9",
         "Assets/MyAsset/Runtime/World/DefeatExperience3D.cs": "49fb68006f529221ce3f744b06e94575233672d7e02c9b956c9b32912f7c1385",
         "Assets/MyAsset/Runtime/World/ExplorationExperience3D.cs": "5b4795bda167f6a9d79c59af1b17bf4f56e01f3a41a9d194dca382251643fa08",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "a1e2bd218f5a68dc7c93594f8a60f8da51cbb44258e4c5a82986e5f4055573c3",
-        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "745166a6ca83b62d6631926b299498811c92f74fa193dc2a8230a8bbc4dccea2",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "82ef6b78d9b847810feff6958992426913e14826fd9295f5ecb028d3ff88ff1e",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b178253422764af65668d117ddbc8bc81558f59107f8bc2332123bde9e9ad8a7",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "56833617be58f79b852bf91d902d34ab3b3daccf38bb07f494943bbaf867e786",
-        "designs/systems/LevelUpSystem.md": "1eb1d14dd48dc910620d193d943d2e11d595f43888ad5e3a049f4bfe57d348de"
+        "designs/systems/LevelUpSystem.md": "8f729ea04ab33caf4f8c36e9880a17cb3ab29f1108532aea19bdb109c9363501"
       }
     }
   },
