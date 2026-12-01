@@ -553,7 +553,11 @@ namespace Game.Tests.PlayMode
         public IEnumerator AuthoredDialogueModeSync_RestoresFollowAfterTheSceneDeadline()
             => VerifyAuthoredDialogueModeSync(loseTarget: false);
 
-        private IEnumerator VerifyAuthoredDialogueModeSync(bool loseTarget)
+        [UnityTest]
+        public IEnumerator AuthoredDialogueModeSync_ZeroDurationHoldsAndManualDefendKeepsItsReceipts()
+            => VerifyAuthoredDialogueModeSync(loseTarget: false, verifyManualPriority: true);
+
+        private IEnumerator VerifyAuthoredDialogueModeSync(bool loseTarget, bool verifyManualPriority = false)
         {
             yield return LoadMock(makeActive: true);
             CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
@@ -575,8 +579,19 @@ namespace Game.Tests.PlayMode
             var receipts = new List<FieldOrderReceipt>();
             using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipt =>
             {
-                if (receipt.Action == BroadcastAction.ModeSync) { receipts.Add(receipt); }
+                if (receipt.Action == BroadcastAction.ModeSync || (verifyManualPriority && receipt.Action == BroadcastAction.DefendPoint))
+                {
+                    receipts.Add(receipt);
+                }
             });
+            float authoredDuration = new SerializedObject(deployment).FindProperty("dialogueDeploymentModeSeconds").floatValue;
+            if (verifyManualPriority)
+            {
+                Assert.That(authoredDuration, Is.Positive);
+                var settings = new SerializedObject(deployment);
+                settings.FindProperty("dialogueDeploymentModeSeconds").floatValue = 0f;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+            }
 
             yield return WalkNear(knight, npc.transform.position + Vector3.back);
             Assert.IsTrue(npc.CanInteract(knight.Actor.Hash));
@@ -621,6 +636,41 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(GameManager.Data.GetDefenseState(sisterRef.Hash).isGuarding);
             Assert.That(receipts.Count(r => r.OrderId == pending.OrderId && r.Status == FieldOrderReceiptStatus.Accepted), Is.EqualTo(1));
 
+            if (verifyManualPriority)
+            {
+                while (Time.fixedTimeAsDouble - dialogueStartedAt <= authoredDuration + 0.1d)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.That(deployment.ActiveExplorationOrder, Is.EqualTo(BroadcastAction.ModeSync));
+                Physics.SyncTransforms();
+                Assert.IsTrue(knight.gameObject.scene.GetPhysicsScene().Raycast(
+                    knight.Motor.FeetPosition + Vector3.up, Vector3.down, out RaycastHit ground, 2f,
+                    LayerMask.GetMask("Ground"), QueryTriggerInteraction.Ignore));
+                Assert.IsTrue(deployment.TryIssueExplorationOrder(knight, BroadcastAction.DefendPoint,
+                    position: ground.point, surface: ground.collider));
+                for (int i = 0; i < 20 && !receipts.Any(r => r.Action == BroadcastAction.DefendPoint); i++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.That(receipts.Count(r => r.OrderId == pending.OrderId && r.Status == FieldOrderReceiptStatus.Cancelled), Is.EqualTo(1));
+                FieldOrderReceipt defend = receipts.First(r => r.Action == BroadcastAction.DefendPoint);
+                Assert.That(defend.Source, Is.EqualTo(knight.Actor));
+
+                // 作者が登録した出撃成功イベントへ、同じ成功を再通知する。
+                var binding = dialogueActions.GetField("onDeploymentResult",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+                Assert.IsNotNull(binding);
+                var result = (UnityEngine.Events.UnityEvent<bool>)binding.GetValue(deploymentAction);
+                Assert.That(result.GetPersistentEventCount(), Is.EqualTo(1));
+                result.Invoke(true);
+                yield return new WaitForFixedUpdate();
+                Assert.That(deployment.ActiveExplorationOrder, Is.EqualTo(BroadcastAction.DefendPoint));
+                Assert.IsFalse(receipts.Any(r => r.Action == BroadcastAction.ModeSync && r.OrderId != pending.OrderId));
+                Assert.IsFalse(receipts.Any(r => r.OrderId == defend.OrderId && r.Status == FieldOrderReceiptStatus.Cancelled));
+                yield break;
+            }
+
             if (loseTarget)
             {
                 ActorRef priorKnight = knight.Actor;
@@ -635,7 +685,6 @@ namespace Game.Tests.PlayMode
             {
                 for (int i = 0; i < 180 && deployment.ActiveExplorationOrder.HasValue; i++) { yield return new WaitForFixedUpdate(); }
                 Assert.That(deployment.ActiveExplorationOrder, Is.Null);
-                float authoredDuration = new SerializedObject(deployment).FindProperty("dialogueDeploymentModeSeconds").floatValue;
                 Assert.That(authoredDuration, Is.Positive);
                 Assert.That(Time.fixedTimeAsDouble - dialogueStartedAt, Is.InRange(authoredDuration - 0.05d, authoredDuration + 0.2d));
             }
