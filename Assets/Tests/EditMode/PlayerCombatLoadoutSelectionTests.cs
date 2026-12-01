@@ -88,6 +88,31 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Save_PartialStarterMigration_RestoresPendingDefaultAndPreservesSpellSlotChoice()
+        {
+            using var source = new GameManagerCore();
+            source.Inventory.Add(k_Weapon, ItemCategory.Weapon, 1, 1);
+            source.CombatLoadout.ApplyStarterSelection(k_Weapon, k_Core, k_Spell, allStartersGranted: false);
+            Assert.AreEqual(k_Weapon, source.CombatLoadout.WeaponId);
+            Assert.AreEqual(-1, source.CombatLoadout.CoreId);
+            Assert.IsTrue(source.CombatLoadout.TrySelectSpellSlot(2));
+
+            using var restored = new GameManagerCore();
+            restored.Saves.SetSlotData(0, source.Saves.Save(0));
+            Assert.IsTrue(restored.Saves.Load(0));
+            Assert.IsFalse(restored.CombatLoadout.IsInitialized);
+            restored.Inventory.Add(k_Core, ItemCategory.Core, 1, 1);
+            restored.Inventory.Add(k_Spell, ItemCategory.PlayerMagic, 1, 1);
+            restored.CombatLoadout.ApplyStarterSelection(k_Weapon, k_Core, k_Spell, allStartersGranted: true);
+
+            Assert.IsTrue(restored.CombatLoadout.IsInitialized);
+            Assert.AreEqual(k_Weapon, restored.CombatLoadout.WeaponId);
+            Assert.AreEqual(k_Core, restored.CombatLoadout.CoreId);
+            Assert.AreEqual(k_Spell, restored.CombatLoadout.GetSpellId(0));
+            Assert.AreEqual(2, restored.CombatLoadout.ActiveSpellSlot);
+        }
+
+        [Test]
         public void Save_ExplicitEmptyAndLegacyMissing_DistinguishStarterEligibility()
         {
             using var world = new GameManagerCore();

@@ -8268,14 +8268,14 @@
     "path": {
       "key": "migrate-native-3d-loadout-with-full-inventory",
       "title": "旧スロットの所持品が満杯でも3D初期装備の移行を完了できるようにする",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
-          "file": "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs",
-          "symbol": "PlayerCombatLoadoutSelection.TryInitialize",
-          "kind": "read"
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.Loaded",
+          "kind": "event"
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
@@ -8283,18 +8283,44 @@
           "kind": "entry"
         },
         {
-          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
-          "symbol": "InventoryManager.Add",
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.AssignStartingLoadout",
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
-          "symbol": "PlayerCombatLoadout3D.AssignStartingLoadout",
+          "file": "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs",
+          "symbol": "PlayerCombatLoadoutSelection.TryGrantStarter",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.Add",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs",
+          "symbol": "PlayerCombatLoadoutSelection.ApplyStarterSelection",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs",
+          "symbol": "PlayerCombatLoadoutSelection.Serialize / Deserialize",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "装備データのない旧スロットでは、所持品への初期付与より先に初期化済みになる。満杯でAddが失敗すると必要な装備を失い、空きを作っても再試行されない。満杯・一部成功・空きの確保・再起動で、既存品を失わず初期付与が二重にならないことを確認する。"
+      "tests": [
+        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs"
+      ],
+      "notes": "初期付与が完了するまで、空いた枠に残りの武器・コア・魔法を付与する。受け取り済みはカテゴリと品目IDの組で保持する。付与途中の選択・明示的な魔法枠クリアも同じスロットに保存する。満杯・付与済み品の除去・ディスク保存後の新しいGameManagerでのロード・付与完了をPlayModeの回帰対象とする。 Unity 6000.6.8f1で旧スロットの満杯・一部付与・付与品の除去・ディスク保存後の再起動・残りの付与をPlayModeで確認。既存Selection EditModeを確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "a9a23c4085b8b1d41406f12dc56fa3609f4c6073c90ce41e02c8c018a0478c8b",
+        "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "ca27ff488a3c45455ea3180ba523452f354d332e720a32a152ca29736dd9feb8",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "f29fde91d57617537b6f9bfaa458e8029e620cd1c48d21a63664dbc3cf898e60",
+        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "11bb25cddcb705d81576d447372852f62ff5817c46b5bfe81fe1fbc0eba57744",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "47a911b42d0ff5dce986f09c4f332bb1cae85542f363e92df8f0d3757a141695"
+      }
     }
   },
   {
