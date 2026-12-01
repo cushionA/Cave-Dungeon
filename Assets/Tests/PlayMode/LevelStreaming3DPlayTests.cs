@@ -186,6 +186,42 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(reward.activeSelf);
         }
 
+        [UnityTest]
+        public IEnumerator StoryFlagBinding_DisabledAcrossSlotLoadProjectsCurrentFlagsOnEnable()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            _origin = SceneManager.CreateScene(nameof(LevelStreaming3DPlayTests));
+            CreateStreaming();
+            GameObject barrier = NewRoot("Flagged barrier", Vector3.zero);
+            const string accessFlag = "route-open";
+            var condition = new FlagCondition(FlagConditionScope.MapLocal, accessFlag);
+            ExpeditionFlagState3D binding = CreateFlagState(new FlagConditionSet(FlagConditionMode.All, condition),
+                barrier, false);
+            SaveManager saves = GameManager.Saves;
+            Assert.That(barrier.activeSelf, Is.True);
+            Assert.That(saves.Save(0), Is.Not.Null);
+
+            binding.MarkLocalFlag(accessFlag);
+            yield return null;
+            Assert.That(barrier.activeSelf, Is.False);
+            Assert.That(saves.Save(1), Is.Not.Null);
+
+            binding.gameObject.SetActive(false);
+            Assert.That(saves.Load(0), Is.True);
+            yield return null;
+            Assert.That(barrier.activeSelf, Is.False);
+            binding.gameObject.SetActive(true);
+            Assert.That(barrier.activeSelf, Is.True);
+
+            binding.gameObject.SetActive(false);
+            Assert.That(saves.Load(1), Is.True);
+            yield return null;
+            Assert.That(barrier.activeSelf, Is.True);
+            binding.gameObject.SetActive(true);
+            Assert.That(barrier.activeSelf, Is.False);
+        }
+
         private ExpeditionFlagState3D CreateFlagState(FlagConditionSet conditions, GameObject target, bool activeWhenMet)
         {
             GameObject root = NewRoot("Story flag bindings", Vector3.zero);
