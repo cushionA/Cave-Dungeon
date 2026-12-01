@@ -7,6 +7,7 @@ namespace Game.Runtime
     {
         private VisualElement _overlay;
         private VisualElement _contents;
+        private Label _discoveryProgress;
         private Label _status;
         private Button _close;
 
@@ -53,6 +54,14 @@ namespace Game.Runtime
                 panel.Add(currentPoint);
             }
 
+            _discoveryProgress = new Label
+            {
+                name = "fast-travel-discovery-progress",
+                pickingMode = PickingMode.Ignore,
+            };
+            _discoveryProgress.style.marginBottom = 8;
+            panel.Add(_discoveryProgress);
+
             var list = new ScrollView();
             list.style.flexShrink = 1f;
             _contents = list.contentContainer;
@@ -72,10 +81,15 @@ namespace Game.Runtime
         {
             _contents.Clear();
             Button first = null;
+            int total = 0;
+            int visited = 0;
             foreach (Destination destination in destinations)
             {
-                if (destination.pointId == _source.PointId || !TryFindDestination(destination.pointId, out _)
-                    || !IsVisited(destination)) { continue; }
+                if (!TryFindDestination(destination.pointId, out _)) { continue; }
+                total++;
+                if (!IsVisited(destination)) { continue; }
+                visited++;
+                if (destination.pointId == _source.PointId) { continue; }
                 var button = new Button(() => TryTravel(destination.pointId))
                 {
                     name = $"fast-travel-{destination.pointId}",
@@ -87,6 +101,7 @@ namespace Game.Runtime
                 if (first == null) { first = button; }
             }
 
+            _discoveryProgress.text = $"発見した転移地点 {visited}/{total}";
             _status.text = first == null && string.IsNullOrEmpty(message) ? "訪問済みの移動先はありません。" : message;
             Button focus = !IsTraveling && first != null ? first : _close;
             focus.schedule.Execute(focus.Focus);
