@@ -154,16 +154,16 @@
         "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs"
       ],
-      "notes": "3Dの撃破通知から、敵の設定範囲の上下限を含む整数通貨を同一個体の登録世代ごとに一度だけ共有残高へ加える。固定額および逆順の範囲は非負の下限を使う。経験値と残高を同じスロットに保存し、通貨項目がない旧スロットは初期残高へ戻す。 Unity 6000.6.8f1で対象ブランチの通貨・敵報酬EditMode 24件と3D撃破PlayMode 2件が成功。設定上下限と最大整数を含む抽選を検証。 実配置のフラグ経路を統合したツリーでもUnity 6000.6.8f1の3D成長PlayMode 2件（PlayMode.1ZTMFed2）が成功。実撃破時の共有残高と経験値、登録世代ごとの重複防止およびスロット復元を確認。",
+      "notes": "3Dの撃破通知から、敵の設定範囲の上下限を含む整数通貨を同一個体の登録世代ごとに一度だけ共有残高へ加える。固定額および逆順の範囲は非負の下限を使う。経験値と残高を同じスロットに保存し、通貨項目がない旧スロットは初期残高へ戻す。 Unity 6000.6.8f1で対象ブランチの通貨・敵報酬EditMode 24件と3D撃破PlayMode 2件が成功。設定上下限と最大整数を含む抽選を検証。 実配置のフラグ経路を統合したツリーでもUnity 6000.6.8f1の3D成長PlayMode 2件（PlayMode.1ZTMFed2）が成功。実撃破時の共有残高と経験値、登録世代ごとの重複防止およびスロット復元を確認。 Unity 6000.6.8f1の3D成長PlayMode 3件（PlayMode.THTZcEV3）で、スロット適用中の実撃破で復元した残高と経験値を維持し、古い標的世代の通知は無効、適用後の新しい世代の撃破では撃破報酬を一度だけ付与することを確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Enemy/DropTable.cs": "799e4123d50bcde9e49bc41ed48b4536ecf77ec722beb85aa62ec4e1acf516c3",
         "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "301c1cf074c21ac6461869260c5e277a5e8918d5849001390c2f95598e6fb8cc",
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "43366aff2abe91cef588b006a51183c3de0ad030c971843f37b540b320634940",
-        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "b2daf850d67316ac974e8499bdc2d108f64988abb928a5e934822b37f4fac6b2",
+        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "8416f6d4e2f18dc0565786d63d8bba2690844159fc3c4379af9b6611b093e045",
         "Assets/MyAsset/Runtime/World/DefeatExperience3D.cs": "98c3da6f491bfb3b6a9e6a25e3a498c8e3da2c0900c228f8419ee23b2e9f539b",
         "Assets/Tests/EditMode/CurrencySystemCoreTests.cs": "a1644ea5c0f85e7ba8ae3fa64d156f54316895dd0ae53d227b9e70a36f0e5792",
         "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs": "64352f056b91940ee7b22da3a0edb7b5d1f19cf4acc98de2d94d741690ffda4c",
-        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "c740510818c22dd894e341a7b127c7ab1be974908dd7ecb4a8f94b671ab3ca20"
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "2d4834e190d070f391897f8bc0fc35658397ee7865448f796100745b1f3f2e56"
       }
     }
   },
@@ -460,7 +460,7 @@
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs",
         "Assets/Tests/EditMode/WorldItemCollectionTests.cs"
       ],
-      "notes": "全体とシーンごとのフラグをAll/Anyで評価する。遠征モックの石碑では通常完了・スキップ・スロット復元で操作案内を切り替える。実際の測量報告と番人撃破が全体フラグと遠征モックのローカルフラグを設定し、既存の弩4202の購入条件になる。加算試験区画Bの任意の扉・前衛・宝箱は、測量フラグと区画Bのローカル試験フラグを使う。区画Bの入力はPlayModeで設定し、別区画の同名フラグ、扉のコライダー、前衛の登録世代、箱の取得記録、スロット切替と区画再読込を照合した。本編の配置は今後の対象。Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。",
+      "notes": "全体とシーンごとのフラグをAll/Anyで評価する。遠征モックの石碑では通常完了・スキップ・スロット復元で操作案内を切り替える。実際の測量報告と番人撃破が全体フラグと遠征モックのローカルフラグを設定し、既存の弩4202の購入条件になる。加算試験区画Bの任意の扉・前衛・宝箱は、測量フラグと区画Bのローカル試験フラグを使う。区画Bの入力はPlayModeで設定し、別区画の同名フラグ、扉のコライダー、前衛の登録世代、箱の取得記録、スロット切替と区画再読込を照合した。本編の配置は今後の対象。Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 旧版の作者配置から短いシーン名のローカルフラグを書き込む経路はなかった。シーンパスで同名区画を区別する。",
       "verification_hashes": {
         "Assets/Integration/ExpeditionQuestGiver.cs": "0e3133114d9c00d37a79da0d69ccc22e18e7ac18c56c27ad8011af60f1f20ccc",
         "Assets/MyAsset/Core/Save/FlagConditionSet.cs": "a8b4d17c1d75fc4e3b8507d333dba0c59ce7349ca9a686fd7649db86587e8472",
