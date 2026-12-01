@@ -1,8 +1,10 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using R3;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
@@ -79,6 +81,64 @@ namespace Game.Tests.PlayMode
             for (int i = 0; i < 65; i++) { yield return new WaitForFixedUpdate(); }
             Assert.That(Vector3.Distance(scout.Motor.FeetPosition, knight.Motor.FeetPosition), Is.InRange(2.02f, 2.23f));
             Assert.That(scout.Actor, Is.EqualTo(scoutIdentity));
+        }
+
+        [UnityTest]
+        public IEnumerator ExplorationRally_ReportsPendingAcceptedCompletedAndInvalidatedRecipients()
+        {
+            Vector3 spawn = _positions[0].position;
+            CharacterActor3D knight = CreateCharacter("Knight", spawn + Vector3.forward * 4f, CharacterFeature.Player);
+            CharacterActor3D scout = PrepareOrderGroup(knight);
+            Camera camera = OrderCamera(spawn);
+            using var input = new ExplorationOrderKeyboard(knight, _deployment, camera);
+            var receipts = new List<FieldOrderReceipt>();
+            using IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+            ActorRef original = scout.Actor;
+            ActorRef issuer = knight.Actor;
+            var freeze = new StatusEffectInfo { effect = StatusEffectId.Freeze, duration = 20f };
+
+            Assert.That(GameManager.StatusEffects.Apply(original.Hash, freeze), Is.True);
+            input.Tap();
+            yield return new WaitForFixedUpdate();
+            Assert.That(receipts, Has.Count.EqualTo(1));
+            FieldOrderReceipt pending = receipts[0];
+            Assert.That(pending.OrderId, Is.Positive);
+            Assert.That(pending.Source, Is.EqualTo(issuer));
+            Assert.That(pending.Recipient, Is.EqualTo(original));
+            Assert.That(pending.Status, Is.EqualTo(FieldOrderReceiptStatus.Pending));
+            Assert.That(GameManager.StatusEffects.Remove(original.Hash, StatusEffectId.Freeze), Is.True);
+
+            for (int i = 0; i < 65 && _deployment.ActiveExplorationOrder.HasValue; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(receipts, Has.Count.EqualTo(3));
+            Assert.That(receipts[1].Status, Is.EqualTo(FieldOrderReceiptStatus.Accepted));
+            Assert.That(receipts[2].Status, Is.EqualTo(FieldOrderReceiptStatus.Completed));
+            Assert.That(receipts[1].OrderId, Is.EqualTo(pending.OrderId));
+            Assert.That(receipts[2].OrderId, Is.EqualTo(pending.OrderId));
+            Assert.That(receipts[2].Recipient, Is.EqualTo(original));
+
+            knight.transform.position += Vector3.forward * 2f;
+            Physics.SyncTransforms();
+            Assert.That(GameManager.StatusEffects.Apply(original.Hash, freeze), Is.True);
+            input.Tap();
+            yield return new WaitForFixedUpdate();
+            Assert.That(receipts, Has.Count.EqualTo(4));
+            long secondOrder = receipts[3].OrderId;
+            Assert.That(secondOrder, Is.GreaterThan(pending.OrderId));
+            scout.gameObject.SetActive(false);
+            scout.gameObject.SetActive(true);
+            Assert.That(scout.Actor, Is.Not.EqualTo(original));
+            yield return new WaitForFixedUpdate();
+            Assert.That(receipts.Exists(receipt => receipt.OrderId == secondOrder && receipt.Recipient == original
+                && receipt.Status == FieldOrderReceiptStatus.Failed), Is.True);
+            Assert.That(receipts.Exists(receipt => receipt.OrderId == secondOrder && receipt.Recipient == scout.Actor
+                && receipt.Status == FieldOrderReceiptStatus.Accepted), Is.True);
+
+            Assert.That(_deployment.TryIssueExplorationOrder(knight, BroadcastAction.ReleaseOrder), Is.True);
+            yield return new WaitForFixedUpdate();
+            Assert.That(receipts.Exists(receipt => receipt.OrderId == secondOrder && receipt.Recipient == scout.Actor
+                && receipt.Status == FieldOrderReceiptStatus.Cancelled), Is.True);
+            Assert.That(receipts.Exists(receipt => receipt.OrderId == secondOrder && receipt.Recipient == original
+                && receipt.Status == FieldOrderReceiptStatus.Cancelled), Is.False);
         }
 
         [UnityTest]
