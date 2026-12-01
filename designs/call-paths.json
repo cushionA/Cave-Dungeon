@@ -6816,14 +6816,14 @@
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/CharacterMotor3DPlayTests.cs"
       ],
-      "notes": "実Unity PlayMode 13件（PlayMode.fOqZJY5x）が成功。同じ作者シーン・入力・試験を使う修正前は、能力を装備済みでも実Space入力で壁から離れなかった（PlayMode.CeFmBW2O）。能力なし・同じ壁への連続蹴りは不発となり、着地後は同じ壁を再び蹴れた。恒久能力を付与する報酬の作者配置と通路ゲートは上位経路で追跡する。",
+      "notes": "実Unity PlayMode 13件（PlayMode.fOqZJY5x）が成功。同じ作者シーン・入力・試験を使う修正前は、能力を装備済みでも実Space入力で壁から離れなかった（PlayMode.CeFmBW2O）。能力なし・同じ壁への連続蹴りは不発となり、着地後は同じ壁を再び蹴れた。恒久能力を付与する報酬の作者配置と通路ゲートは上位経路で追跡する。 任意習得標を配置した統合 b37938e で既存壁蹴り試験が成功（PlayMode.t8uIXzE1）。同じ選択の全17件のうち既存ランプ試験1件は、敵の警告生成がシーンのアンロードと競合した。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs": "82232a760285fb46942fcfc23d06a125d4dc760c80df0666566b418e30398069",
         "Assets/MyAsset/Core/Movement/AdvancedMovementLogic.cs": "ef13cea86e7fa232e7d6b2ddac175450924a67ceb2a4f1cb3ea0dbf4f3ab970e",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "00836f1f93d588f32472c303f6da8724106aa3101c4d4963f4120150efb1b32c",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "0c041d6f27101dde693664a091ea8e48ff5d7dee69af71458a617b934f76bd74",
-        "Assets/Scenes/CharacterMotor3DTestScene.unity": "49be52846ae97da61a84f4d080ada428cea164b8817b04c6f1d37db5cb9017a8",
+        "Assets/Scenes/CharacterMotor3DTestScene.unity": "d4cb6fe3e1dbdcc788ca14e3e0d5dd67c63afc400f38bcc6559fe970633c17cf",
         "Assets/Tests/PlayMode/CharacterMotor3DPlayTests.cs": "e37af9b19e5c12406c2716a788d125231d92d5609f6d5ca3108fb4e4c0f375cd",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7bf0b76ac1330008fec729d7c1645de7cca1b1480fec2e2f0aca2ea5c98a2efd",
         "designs/systems/PlayerMovement.md": "0ce8c64b9492b4eb2c78c2e71ec56b9951df77fdf1ab89df41d51b8e90d58b08"
@@ -6976,14 +6976,14 @@
       "tests": [
         "Assets/Tests/PlayMode/AbilityGate3DPlayTests.cs"
       ],
-      "notes": "Unity PlayMode テスト内で騎士・単一能力・通路を塞ぐ BoxCollider を構成し、AbilityGate3D コンポーネントの開閉と区画再訪を検証する。同じ3D物理シーンにいる登録済みの騎士の現在能力から、有効化時と固定更新で遮蔽を切り替える。現在の個体への装備・解除・恒久能力付与とエリア再訪を扱う。開通中に現在能力を失った場合は、騎士のカプセルが通路の箱との重なりを抜けるまで閉鎖を保留する。実シーンへの配置、移動技、恒久能力の獲得元と保存・復元は親経路で追跡する。閉鎖保留の追加前は Unity 6000.6.8f1 で PlayMode 3件が通過し、通路制御なしの対照では3件が失敗した。 Unity 6000.6.8f1 の最新 PlayMode 4件が通過。装備中に同じ能力を素体へ付与し、装備解除で装備由来フラグが空になっても、騎士が同じ登録世代で区画を再訪すると通路が開く。回転した通路の中で能力を失う回帰1件は修正前に失敗した。",
+      "notes": "Unity PlayMode テスト内で騎士・単一能力・通路を塞ぐ BoxCollider を構成し、AbilityGate3D コンポーネントの開閉と区画再訪を検証する。同じ3D物理シーンにいる登録済みの騎士の現在能力から、有効化時と固定更新で遮蔽を切り替える。現在の個体への装備・解除・恒久能力付与とエリア再訪を扱う。開通中に現在能力を失った場合は、騎士のカプセルが通路の箱との重なりを抜けるまで閉鎖を保留する。実シーンへの配置、移動技、恒久能力の獲得元と保存・復元は親経路で追跡する。閉鎖保留の追加前は Unity 6000.6.8f1 で PlayMode 3件が通過し、通路制御なしの対照では3件が失敗した。 Unity 6000.6.8f1 の最新 PlayMode 4件が通過。装備中に同じ能力を素体へ付与し、装備解除で装備由来フラグが空になっても、騎士が同じ登録世代で区画を再訪すると通路が開く。回転した通路の中で能力を失う回帰1件は修正前に失敗した。 恒久取得を統合した b37938e では、このゲート試験4件も成功（PlayMode.3tpxADiO）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs": "82232a760285fb46942fcfc23d06a125d4dc760c80df0666566b418e30398069",
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
         "Assets/MyAsset/Core/Equipment/SoAEquipmentWorld.cs": "68204caebf0ae4b30600e3b70bfdc0e503fd8bfaf641d4101e326998f678bc3f",
-        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "19721f467b7c96680264ba777e65f799ff28b4b62ca0fab52c2bd084a39ce0a3",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "1b3d8b40b95e5a028594ecf6b0cb9ec8650e2fff4028a4ed804c97eb7c33ddcb",
         "Assets/MyAsset/Core/World/Gate/GateConditionChecker.cs": "da7a2efba97ba70c71c34ac697a70b91ad28159d2b43750bd17706f9522cde37",
-        "Assets/MyAsset/Runtime/GameManager.cs": "606684ce62e8fb27c13b49074a891a562bd9c0b9a0df8d294e51625eb3b19d17",
+        "Assets/MyAsset/Runtime/GameManager.cs": "da43e1f10cc1fe940b0dfaa7f29baa56cb0b7d45ab762cc9ecc34c53a91bd58d",
         "Assets/MyAsset/Runtime/World/AbilityGate3D.cs": "b26bda11f95a254cda1bc79155f055c4478c54bcb34869ba2b4b8b2442953a98",
         "Assets/Tests/PlayMode/AbilityGate3DPlayTests.cs": "d1f1f400d086285395efc4c1ae1ef1b0be2d7d193a49417db324ca74a9d04653"
       }
@@ -12143,12 +12143,12 @@
         "Assets/Tests/EditMode/SaveSystemCoreTests.cs",
         "Assets/Tests/EditMode/Integration_EquipmentRegistrationTests.cs"
       ],
-      "notes": "実Unity PlayMode 4件（PlayMode.mLNmY11M）と既存互換確認のEditMode 25件（EditMode.9dy5opFw）が成功。旧スロットで恒久ビットが解除され、素体・装備と合成される。別スロット、ディスク再読込、不正な文字列・負数・範囲外値の拒否、先行登録した後継騎士への引継ぎと旧Actor解除後の取得を確認した。恒久報酬の作者配置と移動技・通路への接続は上位経路の残項目。",
+      "notes": "実Unity PlayMode 4件（PlayMode.mLNmY11M）と既存互換確認のEditMode 25件（EditMode.9dy5opFw）が成功。旧スロットで恒久ビットが解除され、素体・装備と合成される。別スロット、ディスク再読込、不正な文字列・負数・範囲外値の拒否、先行登録した後継騎士への引継ぎと旧Actor解除後の取得を確認した。恒久報酬の作者配置と移動技・通路への接続は上位経路の残項目。 恒久取得を統合した b37938e でこのPlayMode 4件を再実行し成功（PlayMode.3tpxADiO）。上記EditMode 25件は独立版の互換確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs": "82232a760285fb46942fcfc23d06a125d4dc760c80df0666566b418e30398069",
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "f6e3b81fd970c0781823e93d27fcaa198e9d86f12b8fc874ced6fb30bed666a5",
-        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "0dc5db80017d684ab7dd6ec569d51630be76ca152767cf4da5f0ee0372950dfb",
-        "Assets/MyAsset/Core/Save/PermanentPlayerAbilities.cs": "a1323da868c2dd2212d80f1cae9507441bb585cb43ca380219f7ce428a915f80",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "1b3d8b40b95e5a028594ecf6b0cb9ec8650e2fff4028a4ed804c97eb7c33ddcb",
+        "Assets/MyAsset/Core/Save/PermanentPlayerAbilities.cs": "b6646d9a1bae7918af3f6dba3b2268bafcff0e4082a56f8820e675427ec097d1",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "6d980fe371d4bc5d554a4840b6cade59fe9dcb58d297f9c85a10a38417e6fb8b",
         "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "3d62ef67959f06f5a914e5d9539c25663f271b37e5d447c772766a3f63fa877d",
