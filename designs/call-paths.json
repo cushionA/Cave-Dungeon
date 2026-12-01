@@ -6908,7 +6908,7 @@
       "key": "synchronize-assigned-actions",
       "title": "割当先の実行・対象を条件に協同行動を開始する",
       "implementation_status": "planned",
-      "connection_status": "unconnected",
+      "connection_status": "partial",
       "verification": "unverified",
       "steps": [
         {
@@ -6928,7 +6928,54 @@
         }
       ],
       "tests": [],
-      "notes": "指定個体・実行・対象に一致する合図、準備完了、開始または命中の時刻、準備と実行それぞれの期限を任務へ接続する。樽などは発生元の実行IDと対象の実行時IDを照合して誤った対象を拒否する。役割欠員や中断で占有を解放する。 既存の3D近接の命中確認と実被弾者の参照元は observe-native-3d-melee-hit-execution-and-target を参照。"
+      "notes": "指定個体・実行・対象に一致する合図、準備完了、開始または命中の時刻、準備と実行それぞれの期限を任務へ接続する。樽などは発生元の実行IDと対象の実行時IDを照合して誤った対象を拒否する。役割欠員や中断で占有を解放する。 既存の3D近接の命中確認と実被弾者の参照元は observe-native-3d-melee-hit-execution-and-target を参照。 集団戦の集中攻撃で指定した先行役の実命中と攻撃枠の解放を後続役が待つ経路は synchronize-authored-focus-fire-on-assigned-hit を参照。準備と実行に別個の時間期限を置く接続は残る。"
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "synchronize-authored-focus-fire-on-assigned-hit",
+      "title": "配置済みの先行役の実命中と攻撃枠の解放を待って集中攻撃を続ける",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/Scenes/GroupBattle3DTestScene.unity",
+          "symbol": "Group battle / Shield ally A / Sister",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.TryIssue",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.OnAssignedLeadDamage",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.OnAssignedLeadGroup",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs",
+          "symbol": "MissionAttackSlots3D.TryExecute",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
+      ],
+      "notes": "騎士が集中攻撃を発令した際、配置した盾兵Aの受理済みの実行IDと実被弾者を照合する。その攻撃枠が正常に解放された後、シスターは射線・射程・枠の検査を通って同じ相手に射撃する。先行攻撃を中断すると後続攻撃を開始しない。Unity 6000.6.8f1でシーンの役割参照を保存して再読込し、既存シーンの先行前射撃の再現と、修正版1471ba1の関連PlayMode 43件の成功を確認した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "2632abcd871fd4010d79d20e4cbd8718fc1f125c070785a9107ad10b0d99ace4",
+        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "dd00a3a287bbd02c169e5bd72d93a3dd52e3d32e1fae7ee55e2bc50e3717e4f8",
+        "Assets/Scenes/GroupBattle3DTestScene.unity": "6594b9c6fd83887278741455116de8af6bf8320d29ce6cb3fa00276ab31d4cdd",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "c7b7e67e47fabb96672054d680ea2b0d9ad6b47a48f2440c11daa4b774295418"
+      }
     }
   },
   {
