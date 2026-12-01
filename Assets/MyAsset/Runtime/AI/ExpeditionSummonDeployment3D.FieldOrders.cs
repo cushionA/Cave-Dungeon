@@ -11,7 +11,8 @@ namespace Game.Runtime
         private const float k_DefendArrival = 0.3f;
 
         [SerializeField] private string dialogueDeploymentModeId;
-        [SerializeField, Min(0f)] private float dialogueDeploymentModeSeconds;
+        [SerializeField, Min(0f), Tooltip("出撃会話の護衛モードを維持する秒数。0 は解除または別の号令に置き換わるまで維持。")]
+        private float dialogueDeploymentModeSeconds;
 
         private struct ExplorationOrder
         {
@@ -95,6 +96,8 @@ namespace Game.Runtime
                 || !IsSisterRallyRecipient() || source == null || source.gameObject != _sister.gameObject
                 || !source.TryResolveExplorationMode(modeId, out _)) { return false; }
 
+            if (protectLeader && HasCurrentManualExplorationOrder(group, saves)) { return false; }
+
             ActorRef target = protectLeader ? explorationLeader.Actor : default;
             if (protectLeader && !target.IsValid) { return false; }
             BeginExplorationOrder(group, saves, events, new ExplorationOrder
@@ -104,6 +107,14 @@ namespace Game.Runtime
                 modeDeadline = duration > 0f ? Time.fixedTimeAsDouble + duration : 0d,
             });
             return true;
+        }
+
+        private bool HasCurrentManualExplorationOrder(Deployment group, SaveManager saves)
+        {
+            FieldOrder command = group.order.command;
+            return ReferenceEquals(group.orderSaves, saves) && group.orderLoadRevision == saves.LoadRevision
+                && command.Issuer == FieldOrderIssuer.Player && command.Source == explorationLeader.Actor
+                && command.Action is BroadcastAction.Rally or BroadcastAction.FocusFire or BroadcastAction.DefendPoint;
         }
 
         private void BeginExplorationOrder(Deployment group, SaveManager saves, GameEvents events, ExplorationOrder order)
