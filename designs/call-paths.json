@@ -8148,7 +8148,7 @@
     "path": {
       "key": "execute-reactive-native-3d-guard",
       "title": "シスター・戦闘NPC・敵・召喚が観測できた脅威に反応してガードする",
-      "implementation_status": "planned",
+      "implementation_status": "implemented",
       "connection_status": "partial",
       "verification": "unverified",
       "steps": [
@@ -8159,12 +8159,17 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
-          "symbol": "EncounterCombat3D.CaptureFrame",
+          "symbol": "EncounterCombat3D.Drive",
           "kind": "read"
         },
         {
-          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
-          "symbol": "ExpeditionSummonDeployment3D.FixedUpdate",
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs",
+          "symbol": "EncounterCombatant3D.HoldProjectileGuard",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.ReactiveGuard.cs",
+          "symbol": "ProjectileManager3D.HasIncomingGuardableShot",
           "kind": "read"
         },
         {
@@ -8183,8 +8188,60 @@
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "シスターの近傍敵弾数からのガードは既存。project-action-and-threat-factsとevaluate-shared-actor-policyを使い、戦闘NPC・敵・召喚にも個体のルールに応じて共通ガードを選べるようにする。探索と集団戦で、見えた攻撃の予備動作または自身や護衛対象に届く敵弾に反応し、受理・向き・スタミナ・状態・終了を共通実行で扱う。同じ条件の味方弾・通過済みの弾・別の物理世界・無効な対象では反応せず、防御方向の有効な実ヒットでガード結果が成立することを確認する。ジャストガードは実際の受付時刻と被弾で決まる。"
+      "tests": ["Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"],
+      "notes": "遭遇に登録した個体は作者設定がある場合に限り、同じ物理世界で自身への可視の敵対直進弾を、現行の前方・後方・全周の構えと寿命を含む初回接触予測で判定する。共通実行の受付、実被弾のガード結果、終了を検証対象とする。予備動作・追尾弾・加速弾・範囲攻撃・護衛対象への脅威、探索中の個体、シスターの脅威予測と他の個体の共通ルール、任意角度の利用は残件。 遭遇で反応を有効にした個体が、既存の直進弾を通常の攻撃実行から受けた場合のガード結果も確認した。"
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "react-to-visible-straight-projectile-in-encounter-3d",
+      "title": "遭遇の個体が視認した直進弾に反応して構える",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs",
+          "symbol": "EncounterCombatant3D.HoldProjectileGuard",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.ReactiveGuard.cs",
+          "symbol": "ProjectileManager3D.HasIncomingGuardableShot",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.TrySetGuarding",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage3D",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+      ],
+      "notes": "反応を有効にした遭遇個体は、主アクションがないときに現在の防御角度で受けられる敵対直進弾を検出し、既存のガードを開始する。 Unity 6000.6.8f1で対象ブランチの遭遇PlayMode 19件が成功。遮蔽、ガード時刻、進路上の対象、移動を拘束しない攻撃の継続を確認。 既存の反射訓練用直進弾を通常の攻撃実行から発射し、有効化した遭遇個体が被弾前に構え、正面の実ヒットを通常ガードとして処理し、構えを終えることを確認した。 Unity 6000.6.8f1 の遭遇・被ダメージ PlayMode 26件が成功（PlayMode.A4Orb3wA）。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "eac9e1163d92771f499962085697af0e016606e131cf3cc0ae4054d6fe3b62c2",
+        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "44955182e5eb8762f1be8eee280d9fc606513fe2ddab4efe921628441e83cf3d",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.ReactiveGuard.cs": "2910dd30cd4f6d08dbc79f2923c0742db702a207a4cdd31728cdf2c009a5a5fa",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "ea41c4fe49951d1a39a14e4c040e6b379b8bd05cbc5a83b3c42c7d17f81dd136",
+        "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "9c139b54301cf9edab6666ddc8c7df1b78cc98d022d3e67e60f6a02a85d8f54a",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e"
+      }
     }
   },
   {
