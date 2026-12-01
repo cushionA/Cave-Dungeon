@@ -301,6 +301,10 @@ namespace Game.Tests.PlayMode
             => TraverseAscent(maxAscent: 0.75f, expectCrossing: false, disableAuthoredSupport: true);
 
         [UnityTest]
+        public IEnumerator EncounterTraversal_WhenUpperSupportDisappearsInFlight_StopsSteeringAndLandsBelow()
+            => TraverseAscent(maxAscent: 0.75f, expectCrossing: false, disableSupportDuringFlight: true);
+
+        [UnityTest]
         public IEnumerator EncounterApproach_OnlyChecksUnmaskedLayerForTheAuthoredLandingSurface()
         {
             const float upperHeight = 0.625f;
@@ -413,7 +417,7 @@ namespace Game.Tests.PlayMode
 
         private IEnumerator TraverseAscent(float? maxAscent, bool expectCrossing, float jumpHeight = 1.15f,
             bool rimIntersectsArc = false, float upperHeight = 0.625f, bool canUseJumpLinks = true,
-            bool disableAuthoredSupport = false)
+            bool disableAuthoredSupport = false, bool disableSupportDuringFlight = false)
         {
             const float lowerEdge = -0.75f;
             const float upperEnd = 4.75f;
@@ -468,15 +472,29 @@ namespace Game.Tests.PlayMode
             int fullHp = GameManager.Data.GetVitals(knightHash).currentHp;
             bool jumped = false;
             bool reachedUpperBank = false;
+            bool removedSupport = false;
+            float lastSupportedX = 0f;
             for (int step = 0; step < 125 && GameManager.Data.GetVitals(knightHash).currentHp == fullHp; step++)
             {
                 yield return new WaitForFixedUpdate();
                 jumped |= !fighter.Motor.IsGrounded && fighter.Motor.FeetPosition.y > 0.2f;
+                if (disableSupportDuringFlight && jumped && !removedSupport)
+                {
+                    lastSupportedX = fighter.Motor.FeetPosition.x;
+                    Assert.Less(lastSupportedX, lowerEdge);
+                    upperBank.enabled = false;
+                    removedSupport = true;
+                }
+                else if (removedSupport && !fighter.Motor.IsGrounded)
+                {
+                    Assert.That(fighter.Motor.FeetPosition.x, Is.EqualTo(lastSupportedX).Within(0.01f));
+                }
                 reachedUpperBank |= fighter.Motor.Ground.Surface == upperBank;
                 if (!reachedUpperBank) { Assert.AreEqual(fullHp, GameManager.Data.GetVitals(knightHash).currentHp); }
             }
 
-            Assert.AreEqual(expectCrossing, jumped, $"Fighter feet {fighter.Motor.FeetPosition}.");
+            Assert.AreEqual(disableSupportDuringFlight, removedSupport);
+            Assert.AreEqual(expectCrossing || disableSupportDuringFlight, jumped, $"Fighter feet {fighter.Motor.FeetPosition}.");
             Assert.AreEqual(expectCrossing, reachedUpperBank, $"Fighter feet {fighter.Motor.FeetPosition}.");
             Assert.AreSame(expectCrossing ? upperBank : lowerBank, fighter.Motor.Ground.Surface);
             Assert.AreEqual(expectCrossing, GameManager.Data.GetVitals(knightHash).currentHp < fullHp);
