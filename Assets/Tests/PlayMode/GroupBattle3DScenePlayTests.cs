@@ -162,6 +162,7 @@ namespace Game.Tests.PlayMode
             Assert.That(receipts.Count(r => r.OrderId == guarding.OrderId && r.Recipient == enemy.Actor
                 && r.Status == FieldOrderReceiptStatus.Cancelled), Is.EqualTo(1));
             Assert.IsFalse(receipts.Any(r => r.OrderId == pending.OrderId && r.Status == FieldOrderReceiptStatus.Cancelled));
+            Assert.IsFalse(receipts.Any(r => r.Issuer == FieldOrderIssuer.EnemyCommander && r.OrderId != guarding.OrderId));
 
             Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.ReleaseOrder));
             yield return new WaitForFixedUpdate();
