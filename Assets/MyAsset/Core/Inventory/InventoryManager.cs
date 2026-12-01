@@ -6,7 +6,7 @@ namespace Game.Core
 {
     public class InventoryManager : ISaveableWithMissingEntry
     {
-        /// <summary>インベントリの最大スロット数（暫定）</summary>
+        /// <summary>通常スロットの上限（KeyItem を除く）</summary>
         public const int k_MaxSlotCount = 99;
 
         private readonly List<ItemEntry> _items;
@@ -44,7 +44,26 @@ namespace Game.Core
 
         void ISaveableWithMissingEntry.RestoreMissingEntry() => _items.Clear();
 
+        /// <summary>KeyItem を含む所持エントリの総数。</summary>
         public int ItemCount => _items.Count;
+
+        /// <summary>上限の対象となる通常スロットの使用数。</summary>
+        public int RegularSlotCount
+        {
+            get
+            {
+                int count = 0;
+                for (int i = 0; i < _items.Count; i++)
+                {
+                    if (_items[i].category != ItemCategory.KeyItem)
+                    {
+                        count++;
+                    }
+                }
+
+                return count;
+            }
+        }
 
         public InventoryManager()
         {
@@ -53,7 +72,7 @@ namespace Game.Core
 
         /// <summary>
         /// アイテム追加。同一itemId・カテゴリの全スタックを走査して余裕があれば順次充填し、
-        /// 余剰分は新スロットとして追加する（k_MaxSlotCount まで）。
+        /// 余剰分は通常スロットの上限まで追加する。KeyItem は通常スロットを使わず、同じIDは1個まで新規取得できる。
         /// 戻り値: 実際に追加された数量（上限到達で受け入れ切れなかった分は加算されない）。
         /// </summary>
         public int Add(int itemId, ItemCategory category, int count, int maxStack)
@@ -61,6 +80,17 @@ namespace Game.Core
             if (count <= 0 || maxStack <= 0)
             {
                 return 0;
+            }
+
+            if (category == ItemCategory.KeyItem)
+            {
+                if (GetCount(itemId, ItemCategory.KeyItem) > 0)
+                {
+                    return 0;
+                }
+
+                _items.Add(new ItemEntry { itemId = itemId, category = category, count = 1, maxStack = 1 });
+                return 1;
             }
 
             int remaining = count;
@@ -88,8 +118,14 @@ namespace Game.Core
                 remaining -= toAdd;
             }
 
-            // Pass 2: 余剰分は新スロットに配置（k_MaxSlotCount 上限まで）
-            while (remaining > 0 && _items.Count < k_MaxSlotCount)
+            if (remaining == 0)
+            {
+                return added;
+            }
+
+            // Pass 2: 余剰分は新しい通常スロットに配置。
+            int availableSlots = k_MaxSlotCount - RegularSlotCount;
+            while (remaining > 0 && availableSlots > 0)
             {
                 int toAdd = Math.Min(remaining, maxStack);
                 ItemEntry newEntry = new ItemEntry
@@ -102,6 +138,7 @@ namespace Game.Core
                 _items.Add(newEntry);
                 added += toAdd;
                 remaining -= toAdd;
+                availableSlots--;
             }
 
             return added;

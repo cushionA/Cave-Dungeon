@@ -30,6 +30,76 @@
     }
   },
   {
+    "feature": "InventorySystem_KeyItemCapacity",
+    "path": {
+      "key": "key-items-outside-regular-inventory-capacity",
+      "title": "通常の所持枠が満杯でも進行必須品を取得する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.Add",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.RegularSlotCount",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.ISaveable.Serialize",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.ISaveable.Deserialize",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/InventorySystemTests.cs",
+        "Assets/Tests/EditMode/Integration_SaveSystemTests.cs"
+      ],
+      "notes": "KeyItem を通常99枠から除外し、同じIDの新規取得は1個までに制限する。旧セーブの数量・重複エントリと同じIDの別カテゴリを保持する。床置き・宝箱からの鍵の拾得は配置アイテムの経路で確認する。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "InventorySystem_KeyItemCapacity",
+    "path": {
+      "key": "cooperation-starters-use-regular-inventory-capacity",
+      "title": "旧セーブの初期連携付与に通常枠の空きを使う",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.InitializeCooperation",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.RegularSlotCount",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.Add",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs"
+      ],
+      "notes": "鍵を保持した旧セーブで、初期連携は通常枠に付与分の空きが揃った時点で有効になる。",
+      "verification_hashes": {}
+    }
+  },
+  {
     "feature": "ExpeditionRewards_EnemyDrops3D",
     "path": {
       "key": "grant-item-and-currency-drops-on-enemy-defeat",
