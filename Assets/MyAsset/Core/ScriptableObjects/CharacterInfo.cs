@@ -184,6 +184,10 @@ namespace Game.Core
         [Tooltip("3D回避速度の倍率。横軸は現在の総装備重量÷装備重量上限。未設定なら従来の回避速度を使用。")]
         public AnimationCurve dodgeSpeedByWeightRatio;
 
+        [TitleGroup("基礎ステータス")]
+        [Tooltip("3Dのスタミナ回復倍率。横軸は総装備重量÷導出した装備重量上限。未設定なら倍率1。")]
+        public AnimationCurve staminaRecoveryByWeightRatio;
+
         [TitleGroup("移動パラメータ")]
         [Tooltip("スプリント時の移動速度倍率（moveSpeed に対する倍率）")]
         [MinValue(0)]
