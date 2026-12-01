@@ -4,7 +4,7 @@ using Newtonsoft.Json.Linq;
 
 namespace Game.Core
 {
-    public class InventoryManager : ISaveableWithMissingEntry
+    public class InventoryManager : ISaveableWithMissingEntry, ISaveableForNextPlaythrough
     {
         /// <summary>通常スロットの上限（KeyItem を除く）</summary>
         public const int k_MaxSlotCount = 99;
@@ -18,6 +18,9 @@ namespace Game.Core
         {
             return new List<ItemEntry>(_items);
         }
+
+        object ISaveableForNextPlaythrough.SerializeForNextPlaythrough()
+            => _items.FindAll(item => item.category != ItemCategory.KeyItem);
 
         void ISaveable.Deserialize(object data)
         {

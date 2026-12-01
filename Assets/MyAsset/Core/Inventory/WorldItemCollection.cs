@@ -6,8 +6,10 @@ using Newtonsoft.Json.Linq;
 namespace Game.Core
 {
     /// <summary>一度きりの配置ごとに、所持品へ移した個数を遠征スロットへ保存する。</summary>
-    public sealed class WorldItemCollection : ISaveableWithMissingEntry, ISaveableLoadPreflight
+    public sealed class WorldItemCollection : ISaveableWithMissingEntry, ISaveableLoadPreflight, ISaveableForNextPlaythrough
     {
+        private static readonly string s_KeyCategory = ((int)ItemCategory.KeyItem).ToString(CultureInfo.InvariantCulture);
+
         private readonly InventoryManager _inventory;
         private Dictionary<string, int> _collected = new Dictionary<string, int>(StringComparer.Ordinal);
 
@@ -50,6 +52,32 @@ namespace Game.Core
                 + item.itemId.ToString(CultureInfo.InvariantCulture);
 
         object ISaveable.Serialize() => new Dictionary<string, int>(_collected, StringComparer.Ordinal);
+
+        object ISaveableForNextPlaythrough.SerializeForNextPlaythrough()
+        {
+            var retained = new Dictionary<string, int>(StringComparer.Ordinal);
+            foreach (KeyValuePair<string, int> receipt in _collected)
+            {
+                if (!IsKeyItemReceipt(receipt.Key)) { retained.Add(receipt.Key, receipt.Value); }
+            }
+            return retained;
+        }
+
+        private static bool IsKeyItemReceipt(string key)
+        {
+            // 配置IDにスラッシュを含められるので、最後の2区切りだけを読む。
+            int itemSeparator = key.LastIndexOf('/');
+            if (itemSeparator <= 0) { return false; }
+            int categorySeparator = key.LastIndexOf('/', itemSeparator - 1);
+            if (categorySeparator <= 0
+                || !key.AsSpan(categorySeparator + 1, itemSeparator - categorySeparator - 1).SequenceEqual(s_KeyCategory.AsSpan()))
+            {
+                return false;
+            }
+            ReadOnlySpan<char> itemId = key.AsSpan(itemSeparator + 1);
+            return int.TryParse(itemId, NumberStyles.None, CultureInfo.InvariantCulture, out int numericId)
+                && itemId.SequenceEqual(numericId.ToString(CultureInfo.InvariantCulture).AsSpan());
+        }
 
         void ISaveable.Deserialize(object data) => _collected = Read(data);
 
