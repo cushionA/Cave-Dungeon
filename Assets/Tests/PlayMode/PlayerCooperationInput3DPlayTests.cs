@@ -447,6 +447,8 @@ namespace Game.Tests.PlayMode
             {
                 Assert.That(inventory.Add(firstFiller + i, ItemCategory.Material, 1, 1), Is.EqualTo(1));
             }
+            const int keyId = 20_000;
+            Assert.That(inventory.Add(keyId, ItemCategory.KeyItem, 1, 1), Is.EqualTo(1));
             PlayerCombatLoadoutSelection selection = GameManager.CombatLoadout;
             SaveSlotData legacy = GameManager.Saves.Save(0);
             Assert.That(legacy.entries.Remove(selection.SaveId), Is.True);
@@ -480,7 +482,8 @@ namespace Game.Tests.PlayMode
             Assert.That(_loadout.OwnsCooperation(ward), Is.True);
             Assert.That(_loadout.OwnsCooperation(attack), Is.True);
             Assert.That(_loadout.CurrentCooperationId, Is.EqualTo(attack));
-            Assert.That(inventory.ItemCount, Is.EqualTo(InventoryManager.k_MaxSlotCount));
+            Assert.That(inventory.ItemCount, Is.EqualTo(InventoryManager.k_MaxSlotCount + 1));
+            Assert.That(inventory.GetCount(keyId, ItemCategory.KeyItem), Is.EqualTo(1));
 
             TapKeyboard();
             yield return new WaitForFixedUpdate();

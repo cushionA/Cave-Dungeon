@@ -119,6 +119,40 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void InventoryManager_Add_KeyItemFitsWhenNonSellableItemsFillRegularSlots()
+        {
+            for (int i = 0; i < InventoryManager.k_MaxSlotCount; i++)
+            {
+                Assert.AreEqual(1, _inventory.Add(i, ItemCategory.Weapon, 1, 1));
+            }
+
+            Assert.AreEqual(1, _inventory.Add(1000, ItemCategory.KeyItem, 1, 1));
+            Assert.AreEqual(0, _inventory.Add(1001, ItemCategory.Flavor, 1, 1));
+            Assert.AreEqual(1, _inventory.GetCount(1000, ItemCategory.KeyItem));
+            Assert.AreEqual(InventoryManager.k_MaxSlotCount + 1, _inventory.ItemCount);
+        }
+
+        [Test]
+        public void InventoryManager_Add_KeyItemCapsNewQuantityAndKeepsSameIdCategoriesSeparate()
+        {
+            const int sharedId = 10;
+            Assert.AreEqual(2, _inventory.Add(sharedId, ItemCategory.Material, 2, 5));
+
+            Assert.AreEqual(1, _inventory.Add(sharedId, ItemCategory.KeyItem, int.MaxValue, 1));
+            Assert.AreEqual(0, _inventory.Add(sharedId, ItemCategory.KeyItem, int.MaxValue, int.MaxValue));
+            Assert.AreEqual(1, _inventory.Add(11, ItemCategory.KeyItem, 5, 5));
+            Assert.AreEqual(1, _inventory.GetCount(sharedId, ItemCategory.KeyItem));
+            Assert.AreEqual(1, _inventory.GetCount(11, ItemCategory.KeyItem));
+            Assert.AreEqual(1, _inventory.GetByCategory(ItemCategory.KeyItem)[1].maxStack);
+            Assert.AreEqual(3, _inventory.Add(sharedId, ItemCategory.Material, 3, 5));
+            Assert.AreEqual(5, _inventory.GetCount(sharedId, ItemCategory.Material));
+            Assert.AreEqual(3, _inventory.ItemCount);
+
+            Assert.AreEqual(1, _inventory.Remove(11, 1));
+            Assert.AreEqual(1, _inventory.Add(11, ItemCategory.KeyItem, 1, 1));
+        }
+
+        [Test]
         public void InventoryManager_Remove_SpansMultipleStacks()
         {
             // Entry1(5) + Entry2(3) の2スタック状態を作る

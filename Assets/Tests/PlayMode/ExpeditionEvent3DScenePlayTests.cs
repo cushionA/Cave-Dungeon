@@ -129,6 +129,8 @@ namespace Game.Tests.PlayMode
             Assert.IsNotNull(_entry);
             Assert.IsFalse(_entry.IsPlaying);
             Assert.IsFalse(_entry.HasCompleted);
+            GameObject interactionSign = marker.transform.Find("Interaction sign").gameObject;
+            Assert.IsTrue(interactionSign.activeInHierarchy);
             PlaceAtMarker(knight, marker);
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(interaction.CanInteract(owner.Hash));
@@ -202,16 +204,19 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(SceneManager.GetSceneByPath(k_EventScene).isLoaded);
             Assert.IsTrue(GameManager.Flags.GetGlobalFlag(k_CompletionFlag));
             Assert.IsFalse(interaction.enabled);
+            Assert.IsFalse(interactionSign.activeInHierarchy, "The memorial must stop advertising an interaction after completion.");
 
             GameManager.Saves.Save(1);
             Assert.IsTrue(GameManager.Saves.Load(0));
             Assert.IsFalse(_entry.HasCompleted);
             Assert.IsTrue(interaction.CanInteract(owner.Hash));
+            yield return WaitFor(() => interactionSign.activeInHierarchy, "The earlier slot must show the memorial interaction sign.");
             yield return WaitForJournalRestore();
             Assert.IsTrue(GameManager.Saves.Load(1));
             Assert.IsTrue(_entry.HasCompleted);
             Assert.IsFalse(interaction.enabled);
             Assert.IsFalse(_entry.TryPlay());
+            yield return WaitFor(() => !interactionSign.activeInHierarchy, "The completed slot must hide the memorial interaction sign.");
             yield return WaitForJournalRestore();
         }
 

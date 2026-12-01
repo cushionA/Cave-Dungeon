@@ -31,6 +31,12 @@ namespace Game.Runtime
             Lua.RegisterFunction("SetFlagValue", this,
                 SymbolExtensions.GetMethodInfo(() => SetFlagValue(string.Empty, 0)));
 
+            if (player3D != null)
+            {
+                player3D.InventoryPickupFull += OnInventoryPickupFull;
+                player3D.InventoryPickupAlreadyOwned += OnInventoryPickupAlreadyOwned;
+            }
+
             // 会話イベントコールバック
             _controller = GetComponent<DialogueSystemController>();
             if (_controller == null) { _controller = DialogueManager.instance; }
@@ -43,6 +49,11 @@ namespace Game.Runtime
 
         private void OnDisable()
         {
+            if (player3D != null)
+            {
+                player3D.InventoryPickupFull -= OnInventoryPickupFull;
+                player3D.InventoryPickupAlreadyOwned -= OnInventoryPickupAlreadyOwned;
+            }
             // Lua関数解除
             Lua.UnregisterFunction("GetPlayerHP");
             Lua.UnregisterFunction("GetPlayerMP");
@@ -58,6 +69,9 @@ namespace Game.Runtime
             _controller = null;
             RestoreConversationTime();
         }
+
+        private void OnInventoryPickupFull() => _controller?.ShowAlert("所持品に空きがありません。");
+        private void OnInventoryPickupAlreadyOwned() => _controller?.ShowAlert("すでに所持しています。");
 
         private void OnConversationStarted(Transform actor)
         {
