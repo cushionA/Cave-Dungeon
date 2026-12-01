@@ -75,7 +75,11 @@ def build(args):
 
     development = args.mode == "development"
     demos = [] if development else DEMO_LIST.read_text(encoding="utf-8").splitlines()
-    with tempfile.TemporaryDirectory(prefix="cave-player-") as tmp:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    # Shader compilation and imported assets can occupy gigabytes. Use the build
+    # destination's disk even on hosts whose system temp directory is RAM-backed.
+    with tempfile.TemporaryDirectory(prefix=".cave-player-stage-", dir=output.parent) as tmp:
+        Path(tmp, ".gitignore").write_text("*\n", encoding="utf-8")
         stage = Path(tmp) / "project"
         excluded = stage_project(ROOT, stage, demos)
         request = Path(tmp) / "request.json"
@@ -83,9 +87,8 @@ def build(args):
             "target": args.target, "scenes": explicit, "output": str(output), "development": development,
             "forbidden": excluded, "report": str(report) if report else "",
         }), encoding="utf-8")
-        output.parent.mkdir(parents=True, exist_ok=True)
         command = ["unity", "build", str(stage), "--target", args.target,
-                   "--execute-method", "CavePlayerBuilder.Build", "--output", str(output)]
+                   "--execute-method", "CavePlayerBuilder.Build", "--output", str(output), "--allow-dirty-build"]
         subprocess.run(command, env={**os.environ, "CAVE_PLAYER_BUILD_REQUEST": str(request)}, check=True)
 
 

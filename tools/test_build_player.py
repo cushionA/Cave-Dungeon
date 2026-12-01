@@ -60,6 +60,8 @@ class PlayerBuildTests(unittest.TestCase):
                 return
             stage = Path(command[2])
             self.assertTrue((stage / self.scene).is_file())
+            self.assertEqual(stage.parent.parent, output.parent)
+            self.assertEqual((stage.parent / ".gitignore").read_text(), "*\n")
             self.assertIn("CavePlayerBuilder.Build", command)
             self.assertEqual(command[command.index("--output") + 1], str(output))
             request = json.loads(Path(options["env"]["CAVE_PLAYER_BUILD_REQUEST"]).read_text())
