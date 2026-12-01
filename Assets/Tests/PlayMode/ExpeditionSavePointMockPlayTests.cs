@@ -73,6 +73,68 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Saves.HasSaveData(0), Is.False);
         }
 
+        [UnityTest]
+        public IEnumerator AuthoredRetry_WhenDiskWriteFails_RestoresLiveKnightAndCanCommitOnce()
+        {
+            SaveDataStore store = new SaveDataStore(_saveFolder);
+            yield return LoadMock(store, activateBeforeStart: true);
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            ExpeditionSavePoint3D checkpoint = Find<ExpeditionSavePoint3D>("[PLACEHOLDER] Expedition save point");
+            Transform anchor = checkpoint.transform.Find("Resume anchor");
+            ExpeditionSavePoint3D.PlaceKnight(knight, anchor.position, anchor.rotation);
+            GameManager.Currency.Add(120);
+            Assert.IsTrue(checkpoint.GetComponent<NpcInteraction3D>().TryInteract(knight));
+            int slot = GameManager.Saves.ActiveSlotIndex;
+            string slotPath = Path.Combine(_saveFolder, "saves", $"slot_{slot}.json");
+            string originalSave = File.ReadAllText(slotPath);
+            string backupPath = slotPath + SaveDataStore.k_BackupExtension;
+            ulong originalLoad = GameManager.Saves.LoadRevision;
+            Assert.IsTrue(ExpeditionRetry.TryPrepare(store, slot, 67, path => path == k_Mock, out ExpeditionRetry retry));
+            ExpeditionSlot launch = ExpeditionLaunch.ReadSlot(store, slot, path => path == k_Mock);
+
+            Vector3 originalPosition = anchor.position + new Vector3(1f, 0f, 2f);
+            Quaternion originalRotation = Quaternion.Euler(0f, 67f, 0f);
+            ExpeditionSavePoint3D.PlaceKnight(knight, originalPosition, originalRotation);
+            ActorRef originalActor = knight.Actor;
+            CharacterVitals originalVitals = GameManager.Data.GetVitals(originalActor.Hash);
+            originalVitals.currentHp = 7;
+            originalVitals.currentMp = Math.Min(1, originalVitals.maxMp);
+            originalVitals.currentStamina = 8f;
+            originalVitals.currentArmor = Math.Min(1f, originalVitals.maxArmor);
+            GameManager.Data.GetVitals(originalActor.Hash) = originalVitals;
+            GameManager.Currency.Add(30);
+
+            string blockedTempPath = slotPath + SaveDataStore.k_TempExtension;
+            Directory.CreateDirectory(blockedTempPath);
+            LogAssert.Expect(LogType.Error, new Regex(@"\[SaveDataStore\] 一時ファイル書き込みに失敗しました"));
+            Assert.IsFalse(checkpoint.TryRestoreFromTitle(GameManager.Saves, launch, retry));
+            Assert.That(File.ReadAllText(slotPath), Is.EqualTo(originalSave));
+            Assert.That(File.Exists(backupPath), Is.False);
+            Assert.That(GameManager.Saves.LoadRevision, Is.EqualTo(originalLoad));
+            Assert.That(GameManager.Currency.Balance, Is.EqualTo(150));
+            Assert.That(knight.Actor, Is.EqualTo(originalActor));
+            Assert.That(Vector3.Distance(knight.transform.position, originalPosition), Is.LessThan(0.001f));
+            Assert.That(Quaternion.Angle(knight.transform.rotation, originalRotation), Is.LessThan(0.01f));
+            CharacterVitals rolledBack = GameManager.Data.GetVitals(originalActor.Hash);
+            Assert.That(rolledBack.currentHp, Is.EqualTo(originalVitals.currentHp));
+            Assert.That(rolledBack.currentMp, Is.EqualTo(originalVitals.currentMp));
+            Assert.That(rolledBack.currentStamina, Is.EqualTo(originalVitals.currentStamina));
+            Assert.That(rolledBack.currentArmor, Is.EqualTo(originalVitals.currentArmor));
+
+            Directory.Delete(blockedTempPath);
+            Assert.IsTrue(checkpoint.TryRestoreFromTitle(GameManager.Saves, launch, retry));
+            Assert.That(Vector3.Distance(knight.transform.position, anchor.position), Is.LessThan(0.001f));
+            Assert.That(Quaternion.Angle(knight.transform.rotation, anchor.rotation), Is.LessThan(0.01f));
+            AssertRecovered(knight);
+            Assert.That(GameManager.Currency.Balance, Is.EqualTo(54));
+            Assert.That(store.ReadFromDisk(slot)?.entries[GameManager.Currency.SaveId], Is.EqualTo(54));
+            Assert.That(File.ReadAllText(backupPath), Is.EqualTo(originalSave));
+            Assert.That(GameManager.Saves.LoadRevision, Is.EqualTo(originalLoad + 1));
+            Assert.IsFalse(checkpoint.TryRestoreFromTitle(GameManager.Saves, launch, retry));
+            Assert.That(File.ReadAllText(backupPath), Is.EqualTo(originalSave));
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+        }
+
         private IEnumerator SaveAndReopen(bool activateBeforeStart)
         {
             SaveDataStore store = new SaveDataStore(_saveFolder);
