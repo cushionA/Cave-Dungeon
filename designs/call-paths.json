@@ -6928,7 +6928,64 @@
         }
       ],
       "tests": [],
-      "notes": "指定個体・実行・対象に一致する合図、準備完了、開始または命中の時刻、準備と実行それぞれの期限を任務へ接続する。樽などは発生元の実行IDと対象の実行時IDを照合して誤った対象を拒否する。役割欠員や中断で占有を解放する。"
+      "notes": "指定個体・実行・対象に一致する合図、準備完了、開始または命中の時刻、準備と実行それぞれの期限を任務へ接続する。樽などは発生元の実行IDと対象の実行時IDを照合して誤った対象を拒否する。役割欠員や中断で占有を解放する。 既存の3D近接の命中確認と実被弾者の参照元は observe-native-3d-melee-hit-execution-and-target を参照。"
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "observe-native-3d-melee-hit-execution-and-target",
+      "title": "3D近接の命中確認と実被弾者を同じ実行IDで照合する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.Execute3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.ResolveMelee3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ReceiveDamage3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
+          "symbol": "GameEvents.FireDamageDealt",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
+          "symbol": "ActionExecutionSystem.Signal",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
+          "symbol": "GameEvents.FireActionExecution",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.HitConfirmation.cs"
+      ],
+      "notes": "通常の3D近接で実際に被弾した近い敵は、被害通知に発生元・被弾者の世代と実行IDが載る。同じ実行の HitConfirmed は行動要求で指定した別の標的を保持する。予備動作中と空振りでは両通知とも発生しない。2026-12-01、Unity 6000.6.8f1 Play Mode、45c33b1 の SpatialCombat3DPlayTests と ActionRuntimeFlowTests 46件成功、失敗・スキップ0。実行ID: goal-feature-db-sol-native-hit-confirmation/PlayMode.HyXV8Ykh。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "906affd99f13b1d343389f12e8cf59e9e9f396eebcc43cb2b44d9427016616c8",
+        "Assets/MyAsset/Core/Actions/ExecutionTypes.cs": "f27c84a5b2b3fee3babc96d84ad59ebfab9b1c5eb8e4e66be5055786d516c176",
+        "Assets/MyAsset/Core/Damage/DamageResult.cs": "a63cc7bae7d59e547b67b732d5a7d8af470d62070ca15a210515b628ed320ddd",
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "970d7710584e29e67cc3aea84dd9cbd75df2e20c9302cf482137d5b947f768a5",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.HitConfirmation.cs": "6e4634e359f11d04a137e3a4f8792b90bcc120b7b14be3a61e926bd7f6eb9f89",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8"
+      }
     }
   },
   {
