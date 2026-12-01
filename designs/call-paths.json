@@ -6387,6 +6387,55 @@
   {
     "feature": "AICore_CommandCoordination3D",
     "path": {
+      "key": "route-rally-from-configured-same-room-commander",
+      "title": "同室に設定された指揮官の集合号令を登録戦闘員へ届ける",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.TryIssue",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/FieldOrder.cs",
+          "symbol": "FieldOrderCatalog.Allows",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.ExpireOrder",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+      ],
+      "notes": "公開APIで発令した集合は、同室の指揮官の権限と発令者の登録世代を固定更新ごとに確認する。指揮官を観測・攻撃対象や移動担当に追加せず、登録済み召喚の移動、再登録・身体無効化・別室移動による旧号令の失効と、騎士の集合を検証した。配布シーンのAI自動発令と個体別応答は別経路。2026-12-01、Unity 6000.6.8f1 Play Mode。562e51e では発令成功後も召喚が動かず新規回帰が失敗。33a3066 では遭遇、号令入力、集団戦シーン、遠征モックの26件すべて成功、失敗・スキップ0。実行ID: goal-feature-db-sol-rally-commander-red/PlayMode.LnFVzBV1、goal-feature-db-sol-rally-commander-green/PlayMode.spMIT69D。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "fca55ef61bcae84b2228b4f7440dfb2ffb159588430f4463fe347e331726b697",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "426d6cbbb5668910ba8404f8f3db40ca1e3597c46bdca661fafd0bcaf3787b9d",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "6d980fe371d4bc5d554a4840b6cade59fe9dcb58d297f9c85a10a38417e6fb8b",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
+        "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "2fca5951625196ddd2b073c3877d1eb819063f421c8f5bdc162dda00d793be49",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "25cdf826f24e1ce2f019f4fd07b4bd7c98d0d2519bb6973eca7fab82ffc424c4"
+      }
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
       "key": "assign-groups-and-formation-slots",
       "title": "任務に担当個体と組・陣形枠を割り当てる",
       "implementation_status": "planned",
