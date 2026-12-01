@@ -841,6 +841,9 @@ namespace Game.Runtime
             Vector3 feet = actor.Motor.FeetPosition;
             ActorRef observer = actor.Actor;
             PhysicsScene world = actor.gameObject.scene.GetPhysicsScene();
+            var geometry = new MissionAttackSlots3D.ObservedGeometry(actor.Motor.Ground.Surface, range, sightRange, obstructionLayers);
+            // 先に受理した行動の通知から遮蔽物が動いた場合も、現在の射線で候補を比較する。
+            Physics.SyncTransforms();
             foreach (EncounterSighting3D sighting in _observation.SightingsFor(faction))
             {
                 if (sighting.Observer != observer || _attackSlots.IsTargetReserved(sighting.Target)) { continue; }
@@ -848,7 +851,7 @@ namespace Game.Runtime
                 if (!(distance <= rangeSquared) || distance >= nearest
                     || !MultiLockTargeting3D.TryGetActor(sighting.Target, out CharacterActor3D target)
                     || !IsParticipant(target) || target.gameObject.scene.GetPhysicsScene() != world
-                    || !((target.Motor.FeetPosition - feet).sqrMagnitude <= rangeSquared)) { continue; }
+                    || !geometry.IsCurrent(actor, sighting.Target, synchronizeTransforms: false)) { continue; }
 
                 nearest = distance;
                 best = sighting;
