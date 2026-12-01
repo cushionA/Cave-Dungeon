@@ -112,6 +112,47 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual("目標地点に到達", goalLabel.text);
         }
 
+        [UnityTest]
+        public IEnumerator AuthoredRoom_EqualPriorityShieldWithShorterWalkTakesTheBridge()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(k_ScenePath,
+                new LoadSceneParameters(LoadSceneMode.Additive, LocalPhysicsMode.Physics3D));
+            _scene = SceneManager.GetSceneByPath(k_ScenePath);
+
+            CharacterActor3D shieldA = Find("Shield ally A").GetComponent<CharacterActor3D>();
+            CharacterActor3D shieldB = Find("Shield ally B").GetComponent<CharacterActor3D>();
+            Transform front = Find("Allied front").transform;
+            Transform reserve = Find("Allied reserve").transform;
+            BoxCollider bridge = Find("Narrow bridge").GetComponent<BoxCollider>();
+            EncounterCombat3D encounter = Find("Group battle").GetComponent<EncounterCombat3D>();
+            encounter.enabled = false;
+
+            CharacterActor3D farther = shieldA.Actor.Hash.CompareTo(shieldB.Actor.Hash) < 0 ? shieldA : shieldB;
+            CharacterActor3D nearer = farther == shieldA ? shieldB : shieldA;
+            Vector3 nearerSpawn = shieldA.transform.position;
+            Vector3 fartherSpawn = shieldB.transform.position;
+            Place(nearer.Motor, nearerSpawn);
+            Place(farther.Motor, fartherSpawn);
+            Vector3 nearOffset = Vector3.ProjectOnPlane(front.position - nearer.Motor.FeetPosition, Vector3.up);
+            Vector3 farOffset = Vector3.ProjectOnPlane(front.position - farther.Motor.FeetPosition, Vector3.up);
+            Assert.That(nearOffset.sqrMagnitude, Is.LessThan(farOffset.sqrMagnitude));
+            encounter.enabled = true;
+
+            yield return new WaitForFixedUpdate();
+            Assert.AreSame(front, encounter.GetAssignedStation(nearer));
+            Assert.AreSame(reserve, encounter.GetAssignedStation(farther));
+            for (int i = 0; i < 150 && (nearer.Motor.Ground.Surface != bridge
+                || Vector3.Distance(nearer.Motor.FeetPosition, front.position) > 0.55f); i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.AreSame(front, encounter.GetAssignedStation(nearer));
+            Assert.AreSame(bridge, nearer.Motor.Ground.Surface);
+            Assert.That(Vector3.Distance(nearer.Motor.FeetPosition, front.position), Is.LessThanOrEqualTo(0.55f));
+        }
+
         private static void Place(CharacterMotor3D motor, Vector3 position)
         {
             motor.enabled = false;
