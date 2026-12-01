@@ -3208,11 +3208,11 @@
       "verification_hashes": {
         "Assets/Scenes/CharacterMotor3DTestScene.unity": "49be52846ae97da61a84f4d080ada428cea164b8817b04c6f1d37db5cb9017a8",
         "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs": "ff6048b72ca8617801f4f3629282c328dc523da8da50b8bd94832bd9190b79a6",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
-        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "623b1a5ad74c7922c92c43b1c585875e6cf80874b047929683e06782912fc212",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "e8d2d77d8ccd18b9bdde21bdba4588744c080dba48a4dafff6dd24a2febb9dfe",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "e0d3c9a9026aeb7c2e9e36c53815c26f926ac61c812848bb10f257912034b903",
         "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "2fca5951625196ddd2b073c3877d1eb819063f421c8f5bdc162dda00d793be49",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
-        "Assets/MyAsset/Runtime/GameManager.cs": "606684ce62e8fb27c13b49074a891a562bd9c0b9a0df8d294e51625eb3b19d17",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "333cb3ab6f4200dfd6e2d993f9262b4efccc1eff65efa27efddafbd0d0669c45",
+        "Assets/MyAsset/Runtime/GameManager.cs": "34cfbf5da41630380d09450174792a42854cedef9a9278937ab98359310eb619",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "3bbd719b65a177fbd16966799cc4c0d30dc32f6783c692824e7d60162b23ca24",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8",
@@ -6313,7 +6313,7 @@
       ],
       "notes": "中断した実行IDと発射者の世代に一致する弾の画面端警告を外す。同じ騎士を狙う別実行の警告は自然完了後も飛行中は残り、双方の弾は横移動した騎士を追尾して各実行IDで命中する。Unity 6000.6.8f1のPlayMode 6件が成功。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4bd9186954d28c44b7632b6ad46578b8502c209038354da041d76f343b6608e2",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "e8d2d77d8ccd18b9bdde21bdba4588744c080dba48a4dafff6dd24a2febb9dfe",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "333cb3ab6f4200dfd6e2d993f9262b4efccc1eff65efa27efddafbd0d0669c45",
         "Assets/MyAsset/Runtime/UI/ProjectileLockWarningHud3D.cs": "a1f5f33f3113b587d516df9b73fdadbfaca8ca4d411a45d7871b46e369a87f81",
         "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "aaddbc8b7a6b273ee4f4b9d6473e13cdd5b3df607de84e48d87cde1f33408658"
@@ -7290,12 +7290,12 @@
         "Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs": "c8e687e19a93bb22c78d09992243761b5d85bb817a0367d9b50f04a292730944",
         "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "81028d3cf6d815fe64709c16d6a9af4d64e5e3803f2405859814a7406f9992bd",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4bd9186954d28c44b7632b6ad46578b8502c209038354da041d76f343b6608e2",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "e8d2d77d8ccd18b9bdde21bdba4588744c080dba48a4dafff6dd24a2febb9dfe",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "333cb3ab6f4200dfd6e2d993f9262b4efccc1eff65efa27efddafbd0d0669c45",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "7f8e72456d11a870f0a50e540030bf3c4d2b8fb5929159ca13283ade9051f6bb",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "db8e989babe7402d52a70f296f13b1926ffbee752d4067a4bb7d0d45e1ae4071",
         "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "feb1b07b99b54e4b4150704a1c507a9a5e4ff92672f4925fb91116223a2998c2",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "86356bf1f4282aaa7b83f7c995c62018a1d2c3d6b02260d48628fac8db25bd03",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "c48457efc5658ec85c5c654f51f5f1972677deda793109f0c2b21a919fa644cc",
         "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "aaddbc8b7a6b273ee4f4b9d6473e13cdd5b3df607de84e48d87cde1f33408658"
       }
     }
@@ -7348,7 +7348,7 @@
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "7f8e72456d11a870f0a50e540030bf3c4d2b8fb5929159ca13283ade9051f6bb",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "db8e989babe7402d52a70f296f13b1926ffbee752d4067a4bb7d0d45e1ae4071",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "86356bf1f4282aaa7b83f7c995c62018a1d2c3d6b02260d48628fac8db25bd03"
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "c48457efc5658ec85c5c654f51f5f1972677deda793109f0c2b21a919fa644cc"
       }
     }
   },
@@ -7411,13 +7411,13 @@
         "Assets/MyAsset/Core/Common/Enums.cs": "a2bb639f034652b100c1364bcfef448231c7718a21f54c5ab61969d161dbaa14",
         "Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs": "c8e687e19a93bb22c78d09992243761b5d85bb817a0367d9b50f04a292730944",
         "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "81028d3cf6d815fe64709c16d6a9af4d64e5e3803f2405859814a7406f9992bd",
-        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "8e3eab6b825e19eba11e7657fb48bc2100f73eba5a4ee793a62dd0b1142551f3",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4bd9186954d28c44b7632b6ad46578b8502c209038354da041d76f343b6608e2",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "e0d3c9a9026aeb7c2e9e36c53815c26f926ac61c812848bb10f257912034b903",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "e8d2d77d8ccd18b9bdde21bdba4588744c080dba48a4dafff6dd24a2febb9dfe",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "333cb3ab6f4200dfd6e2d993f9262b4efccc1eff65efa27efddafbd0d0669c45",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "7f8e72456d11a870f0a50e540030bf3c4d2b8fb5929159ca13283ade9051f6bb",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "db8e989babe7402d52a70f296f13b1926ffbee752d4067a4bb7d0d45e1ae4071",
         "Assets/Tests/EditMode/ActionExecutionAuthoredChargeTests.cs": "0db84f95901f91df33b223b43a6db50e010d594ef788863743249d02bbc66b64",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "86356bf1f4282aaa7b83f7c995c62018a1d2c3d6b02260d48628fac8db25bd03",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "c48457efc5658ec85c5c654f51f5f1972677deda793109f0c2b21a919fa644cc",
         "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "feb1b07b99b54e4b4150704a1c507a9a5e4ff92672f4925fb91116223a2998c2"
       }
     }
@@ -7464,7 +7464,7 @@
       "verification_hashes": {
         "Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs": "c8e687e19a93bb22c78d09992243761b5d85bb817a0367d9b50f04a292730944",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4bd9186954d28c44b7632b6ad46578b8502c209038354da041d76f343b6608e2",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "e8d2d77d8ccd18b9bdde21bdba4588744c080dba48a4dafff6dd24a2febb9dfe",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "db8e989babe7402d52a70f296f13b1926ffbee752d4067a4bb7d0d45e1ae4071",
         "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "feb1b07b99b54e4b4150704a1c507a9a5e4ff92672f4925fb91116223a2998c2"
       }
@@ -7509,13 +7509,13 @@
     "path": {
       "key": "resolve-authored-native-3d-attack-damage-values",
       "title": "技・魔法の作者向け威力設定と3Dの実ダメージを一致させる",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs",
-          "symbol": "AttackInfo.baseDamage",
+          "symbol": "AttackInfo.baseDamage / useEquipmentDamageSource",
           "kind": "entry"
         },
         {
@@ -7524,8 +7524,18 @@
           "kind": "read"
         },
         {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.HandleSpatialExecution",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs",
           "symbol": "CombatDataHelper.TryCaptureAttack",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStore.cs",
+          "symbol": "EquipmentStore.CaptureAttackBonuses",
           "kind": "read"
         },
         {
@@ -7534,8 +7544,43 @@
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "DF-03。通常の3D近接と直進弾の技倍率は apply-authored-native-3d-attack-multiplier を参照。技が明示する属性の基礎値、対応する導出済み補正、発動時の固定は apply-authored-native-3d-base-damage-channels で検証した。武器・盾・装備なしそれぞれの専用技が使う攻撃力の参照元は検証が残る。"
+      "tests": [
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.DamageValues.cs",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs",
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs",
+        "Assets/Tests/EditMode/ActionExecutionAuthoredChargeTests.cs",
+        "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs",
+        "Assets/Tests/EditMode/Integration_EquipmentDamageFlowTests.cs"
+      ],
+      "notes": "DF-03の3D経路を検証した。正の基礎値を指定した技は、オプトイン時に武器とコア、盾とコア、コアのみのうち指定した直接攻撃補正を使う。全装備反映後の能力値で補正を計算し、全属性0とオプトアウトは従来の計算を使う。近接と直進弾で攻撃側の値を発動時に固定し、対象の防御は命中時に読む。実入力で盾技のHP減少と、設定属性にチャージ倍率が乗ることを確認した。 修正前は参照元を選ぶ3件が失敗、互換2件が成功（PlayMode.S2sKOIin）。 統合版468bec2はEditMode 82件が成功（EditMode.K2zCtslJ）。 PlayModeの一括実行は104件中103件成功（PlayMode.8fZxzOM7）。持ち替え試験1件の入力初期化例外は、同じ版の装備・盾技試験10件の再実行で再現せず、全10件が成功した（PlayMode.8Jv984rO）。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "5a6a1b734a4a3105f636675c1a177baa6fb7121ae09040a90fabe6539b4fb1ac",
+        "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs": "e196173cae7ae82a43b7a3759caa798329666a8f6707ec4d38ddc8712a266c78",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "5c34e3f089e9103cf57e562a48a24dba9ab843a16b5cf144c6967ecfa2ff7db2",
+        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "9a4c27ab24a11c022649cf45f5813906226cd0b9329184501e5e317920eb0fb9",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "cb554441aaa0304ec19e9be595e8b47c0c87848620f291864e1977729e376330",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "e2bf694b59a1a0ba92d5dd911ded4bf2e939311c174fd9aa9f601efcd061890e",
+        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "7d75e85f0ee3ec9b165e0ff96accd94df479f45d6d1407422f855b8401e5e70b",
+        "Assets/MyAsset/Data/PLACEHOLDER_KnightSword3D.asset": "95ff5712f08664d5c1f807c8833de78b69b0b578b60be06689e04a623005c34a",
+        "Assets/MyAsset/Data/PLACEHOLDER_MineCrossbow3D.asset": "a95e47ebc6cd600aad3eac7dd7b28dc9de6d6f7c3066a49f1ed424c7ceb05793",
+        "Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset": "88449e971e69ac9e767a7e2f4a36c636cb81afb16fd586a07808fbfb3c735e9e",
+        "Assets/MyAsset/Editor/AttackInfoEditor.cs": "a844c63adcd3b283c226761b7b36ec1913cbad4baaeaa651b89e26acd31cd2b6",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "258859a02f9f1b179af259f300bdfca8d863db565f740f5dc9e4c1e5f084989a",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "e0d3c9a9026aeb7c2e9e36c53815c26f926ac61c812848bb10f257912034b903",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "e8d2d77d8ccd18b9bdde21bdba4588744c080dba48a4dafff6dd24a2febb9dfe",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "6f13ffd9080c39fcf629bba7676821a8a2413bea67cf9908ddb0663596dda39b",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "333cb3ab6f4200dfd6e2d993f9262b4efccc1eff65efa27efddafbd0d0669c45",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "db8e989babe7402d52a70f296f13b1926ffbee752d4067a4bb7d0d45e1ae4071",
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "3bbd719b65a177fbd16966799cc4c0d30dc32f6783c692824e7d60162b23ca24",
+        "Assets/Tests/EditMode/ActionExecutionAuthoredChargeTests.cs": "0db84f95901f91df33b223b43a6db50e010d594ef788863743249d02bbc66b64",
+        "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs": "86936f6f02cea5106cfa2e3596ed535c9a93bb89cadadc2d55e9ad9248c97ad8",
+        "Assets/Tests/EditMode/Integration_EquipmentDamageFlowTests.cs": "31c2b88e64972a0a9da5ff3ef776625cd085ee35e127fe8778e433e5717919e8",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "43508439f168e6d8a3da4196ba91e48378c9b2995c9bf579df67a937e1a3771f",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "c48457efc5658ec85c5c654f51f5f1972677deda793109f0c2b21a919fa644cc",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.DamageValues.cs": "c058487d01a24c32bcf5877b61b657f96d13e71575af0dc16281af0cc24825a6",
+        "designs/systems/DamageSystem.md": "45b83392fc4f7411959f988d111d4a1d6e1e0798c3c2c63d0d412c606ba4a221"
+      }
     }
   },
   {
@@ -7589,25 +7634,25 @@
       ],
       "notes": "実アセットの弩の刺突、炎円の炎、全属性0の騎士の剣で、属性防御を持つ対象の命中結果とHPを確認した。弩は発射後に武器を外しても発射時の威力を使い、正の設定がある技は対応属性の導出済み補正を一度だけ加える。全属性0の技は従来の導出済み攻撃力を使う。 Unity 6000.6.8f1 の修正前は2件失敗・1件成功（PlayMode.zdOfMw8m）、修正後のPlayModeは39件成功（PlayMode.huKJuVhD）。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs": "641482e79e4e71608704152a243867e3cc26949e353858b397e02d9a02b9642f",
+        "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs": "e196173cae7ae82a43b7a3759caa798329666a8f6707ec4d38ddc8712a266c78",
         "Assets/MyAsset/Core/Damage/AttackContext.cs": "0a775c795483667775da743e9aeadd6b1b383f67dfd593d12c1fef22c53c9772",
         "Assets/MyAsset/Core/Damage/DamageCalculator.cs": "00f3f5c759495ffc1b62fa3801245980c217622bf8bc3717ac7ed94e7d4bf415",
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "5c34e3f089e9103cf57e562a48a24dba9ab843a16b5cf144c6967ecfa2ff7db2",
-        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "0e8280a2a75a99d48ab5f56c92be9afea650be6d9faddacbcab138dbd043631f",
-        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "7acd9a6551e9e3c1b25c0147be9913d33372c82eb4142c2a255bac451d5dac63",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "cb554441aaa0304ec19e9be595e8b47c0c87848620f291864e1977729e376330",
+        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "7d75e85f0ee3ec9b165e0ff96accd94df479f45d6d1407422f855b8401e5e70b",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBowEquipment.asset": "ea9c460f799928e5c8c693a29c00a27d0a2876da0099aee907453ba6dfdea158",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberCore.asset": "02fd6956cbd3538c81d2619ca44374dd1d71d00a23ef1134100745192d7c995c",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset": "ed7218289ce4601e9024d613ad742b856be465edb4ca105ae20bc4f40bab1416",
         "Assets/MyAsset/Data/PLACEHOLDER_KnightSword3D.asset": "95ff5712f08664d5c1f807c8833de78b69b0b578b60be06689e04a623005c34a",
         "Assets/MyAsset/Data/PLACEHOLDER_MineCrossbow3D.asset": "a95e47ebc6cd600aad3eac7dd7b28dc9de6d6f7c3066a49f1ed424c7ceb05793",
         "Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset": "88449e971e69ac9e767a7e2f4a36c636cb81afb16fd586a07808fbfb3c735e9e",
-        "Assets/MyAsset/Editor/AttackInfoEditor.cs": "6e12f585475e4b85c8a06f21c85e9bea3cd02984b02004e3b6a9c43ce738f7c1",
-        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "4c119a073065df89179f168cd48af9dcbf561d26e8005de8be9c922c657782a8",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f6172aecf3c4043da65490af57c0431442b11833d08f348e63d11c6aa27cbaaa",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "d6ae17612422aaa48ada5a988857b4f8c3ce32261f6ff5f4a477727dd1ca82fa",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.DamageValues.cs": "930db05853b117b119e6d746127b4ea8f3f2dd1282e2b98d6807781243f51083",
+        "Assets/MyAsset/Editor/AttackInfoEditor.cs": "a844c63adcd3b283c226761b7b36ec1913cbad4baaeaa651b89e26acd31cd2b6",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "e0d3c9a9026aeb7c2e9e36c53815c26f926ac61c812848bb10f257912034b903",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "e8d2d77d8ccd18b9bdde21bdba4588744c080dba48a4dafff6dd24a2febb9dfe",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "6f13ffd9080c39fcf629bba7676821a8a2413bea67cf9908ddb0663596dda39b",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.DamageValues.cs": "c058487d01a24c32bcf5877b61b657f96d13e71575af0dc16281af0cc24825a6",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8",
-        "designs/systems/DamageSystem.md": "c6aab549bf1353ccec2d7f3c02111cd2f5a5e65eb945ece2e2d5c466f1339e14"
+        "designs/systems/DamageSystem.md": "45b83392fc4f7411959f988d111d4a1d6e1e0798c3c2c63d0d412c606ba4a221"
       }
     }
   },
@@ -7666,16 +7711,16 @@
       ],
       "notes": "通常の3D近接と直進弾は登録時の damageMultiplier を AttackMotionData.motionValue に載せ、Active で取得した攻撃側の入力と、命中時の防御側の入力から解決する。斬撃攻撃力20・斬撃防御力12の対照で、倍率1.5は18、倍率2は25。両方の攻撃で命中通知とHP差分を確認。2026-12-01、Unity 6000.6.8f1 Play Mode、4b0fbc8 の SpatialCombat3DPlayTests 36件成功、失敗・スキップ0。実行ID: goal-feature-db-sol-authored-damage/PlayMode.QzpwwCfB。 3D技の設定属性を追加した b22d006 でも、近接・直進弾の倍率1.5で18、倍率2で25の2件が Unity 6000.6.8f1 の PlayMode で通過した（PlayMode.huKJuVhD、全39件）。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs": "641482e79e4e71608704152a243867e3cc26949e353858b397e02d9a02b9642f",
+        "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs": "e196173cae7ae82a43b7a3759caa798329666a8f6707ec4d38ddc8712a266c78",
         "Assets/MyAsset/Core/Common/CombatDataHelper.cs": "54e72d5cc9ebdc3dcf74eb12bd0dbcdd81c151f1fec9d80641ac97ba7150738f",
         "Assets/MyAsset/Core/Damage/DamageCalculator.cs": "00f3f5c759495ffc1b62fa3801245980c217622bf8bc3717ac7ed94e7d4bf415",
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "5c34e3f089e9103cf57e562a48a24dba9ab843a16b5cf144c6967ecfa2ff7db2",
-        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "7acd9a6551e9e3c1b25c0147be9913d33372c82eb4142c2a255bac451d5dac63",
-        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "4c119a073065df89179f168cd48af9dcbf561d26e8005de8be9c922c657782a8",
+        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "7d75e85f0ee3ec9b165e0ff96accd94df479f45d6d1407422f855b8401e5e70b",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "e0d3c9a9026aeb7c2e9e36c53815c26f926ac61c812848bb10f257912034b903",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f6172aecf3c4043da65490af57c0431442b11833d08f348e63d11c6aa27cbaaa",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.DamageValues.cs": "930db05853b117b119e6d746127b4ea8f3f2dd1282e2b98d6807781243f51083",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "e8d2d77d8ccd18b9bdde21bdba4588744c080dba48a4dafff6dd24a2febb9dfe",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "333cb3ab6f4200dfd6e2d993f9262b4efccc1eff65efa27efddafbd0d0669c45",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.DamageValues.cs": "c058487d01a24c32bcf5877b61b657f96d13e71575af0dc16281af0cc24825a6",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8"
       }
     }
@@ -10067,8 +10112,8 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "db8e989babe7402d52a70f296f13b1926ffbee752d4067a4bb7d0d45e1ae4071",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "7f8e72456d11a870f0a50e540030bf3c4d2b8fb5929159ca13283ade9051f6bb",
         "Assets/MyAsset/Runtime/UI/MultiLockMarkerHud3D.cs": "946153088d0e95f163f03b26a7453f16fff7e6a3d6ecb66df368a6f9045c5d9f",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4bd9186954d28c44b7632b6ad46578b8502c209038354da041d76f343b6608e2",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "86356bf1f4282aaa7b83f7c995c62018a1d2c3d6b02260d48628fac8db25bd03",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "e8d2d77d8ccd18b9bdde21bdba4588744c080dba48a4dafff6dd24a2febb9dfe",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "c48457efc5658ec85c5c654f51f5f1972677deda793109f0c2b21a919fa644cc",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7b7c05c5110915b28be5cb4c8856dfbfc8b070c802a2431032f2b00de5d58851"
       }
@@ -10177,7 +10222,7 @@
       "verification_hashes": {
         "Assets/Scenes/CharacterMotor3DTestScene.unity": "49be52846ae97da61a84f4d080ada428cea164b8817b04c6f1d37db5cb9017a8",
         "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs": "ff6048b72ca8617801f4f3629282c328dc523da8da50b8bd94832bd9190b79a6",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "e8d2d77d8ccd18b9bdde21bdba4588744c080dba48a4dafff6dd24a2febb9dfe",
         "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs": "084db86e82b91ede6738e417f7472c1514b1ad77df0c9e560bfb17c64f169b91",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7b7c05c5110915b28be5cb4c8856dfbfc8b070c802a2431032f2b00de5d58851",
@@ -11838,11 +11883,11 @@
         "Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset": "88449e971e69ac9e767a7e2f4a36c636cb81afb16fd586a07808fbfb3c735e9e",
         "Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset.meta": "25785df65f3ced39e6737e72cf19bbb78f52a998b5c2d692c69a67c80b11ea0b",
         "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "81028d3cf6d815fe64709c16d6a9af4d64e5e3803f2405859814a7406f9992bd",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "db437a1479551d645ef54251741b07bfe5b9fbab1d7ef3b0c409c91bc9305c3e",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4bd9186954d28c44b7632b6ad46578b8502c209038354da041d76f343b6608e2",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "15d37b3d523e33ee5fd6be3a7deff952a1d6e53eb66ae95bf0e9c0a1cdd7228e",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "afc3f5d82577af7a08f4c29728c5959381deca897773a88d3752a3b0b92d7101",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "258859a02f9f1b179af259f300bdfca8d863db565f740f5dc9e4c1e5f084989a",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "e8d2d77d8ccd18b9bdde21bdba4588744c080dba48a4dafff6dd24a2febb9dfe",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "6f13ffd9080c39fcf629bba7676821a8a2413bea67cf9908ddb0663596dda39b",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "db8e989babe7402d52a70f296f13b1926ffbee752d4067a4bb7d0d45e1ae4071",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "4ad398dffa4b4cc7d0127019ac74f3401b2b4cf32dfd47dad6cd0cfb638a256b",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "df4fe20eaad93407cea0a060dc8f72ec103ea61638f4337732bd2d0f3408857c"
       }
     }
@@ -12314,7 +12359,7 @@
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
         "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "b8667cc221cf7b2e9ad4d3e81491f9c6a60b9ac90a358bbc66998ac7def82684",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4bd9186954d28c44b7632b6ad46578b8502c209038354da041d76f343b6608e2",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "e8d2d77d8ccd18b9bdde21bdba4588744c080dba48a4dafff6dd24a2febb9dfe",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "333cb3ab6f4200dfd6e2d993f9262b4efccc1eff65efa27efddafbd0d0669c45",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ExplosiveProps.cs": "6ef11fb57e61acf57c2858beea01823c0c20a7f588f4457d68dae8afd12eb41c",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8"
