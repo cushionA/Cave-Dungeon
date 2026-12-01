@@ -158,7 +158,7 @@
       "title": "3Dの敵撃破からアイテム・通貨の報酬を獲得する",
       "implementation_status": "implemented",
       "connection_status": "partial",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs",
@@ -208,10 +208,26 @@
       ],
       "tests": [
         "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs",
-        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs"
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs",
+        "Assets/Tests/EditMode/Integration_EnemyDefeatFlowTests.cs"
       ],
-      "notes": "敵の Item Drops で当たった品を一つの一時配置にまとめ、ExpeditionItems_WorldAcquisition3D の経路で拾う。撃破は登録世代ごとに一度処理し、同じスロットの所持品・残高・経験値を復元する。確率と個数の境界、容量不足の部分取得、撃破中のスロット読み込みを回帰テストの対象とする。本番の敵ごとの品目・率・数量の設定を残す。通貨の実行経路は grant-currency-on-native-3d-enemy-defeat に記録する。乱数列を渡す計算は、品目ごとに一つの値を消費し、最小・最大個数を含む。乱数がなければ通貨は設定下限を使い、対応する値がない品目は抽選しない。PR #125 と #153 の統合版は Unity での再検証待ち。",
-      "verification_hashes": {}
+      "notes": "敵の Item Drops で当たった品を一つの一時配置にまとめ、ExpeditionItems_WorldAcquisition3D の経路で拾う。撃破は登録世代ごとに一度処理し、同じスロットの所持品・残高・経験値を復元する。確率と個数の境界、容量不足の部分取得、撃破中のスロット読み込みを回帰テストの対象とする。本番の敵ごとの品目・率・数量の設定を残す。通貨の実行経路は grant-currency-on-native-3d-enemy-defeat に記録する。乱数列を渡す計算は、品目ごとに一つの値を消費し、最小・最大個数を含む。乱数がなければ通貨は設定下限を使い、対応する値がない品目は抽選しない。 PR #125 と #153 の統合版 7e0ee08 を Unity 6000.6.8f1 で再検証した。EditMode 43件（EditMode.iyuKKG9y）、PlayMode 24件（PlayMode.XS1O4ZZ3）が通過。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Enemy/DropTable.cs": "a367ea2a254ff3f8a8ad76d15dcd11ad11d5edcb8441b5638171edc834d9a94e",
+        "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "301c1cf074c21ac6461869260c5e277a5e8918d5849001390c2f95598e6fb8cc",
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "a9a23c4085b8b1d41406f12dc56fa3609f4c6073c90ce41e02c8c018a0478c8b",
+        "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "b0234439719252303989498c77b96df7fb9d353a1167016ee76433294b90d677",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
+        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "4f65ed278b248614cb5d012758a4ba45243c0aec1351b7554347afeb94f7801f",
+        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "ce2b632a04ae33acfb182e226e95ee87f80adcb1f4b06d8b5e3b52883dfdfa81",
+        "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "6ab2d637c24ca7fd9a1ec8813f9ce809e4ba0e5d50d520b48fd088edecbd5732",
+        "Assets/MyAsset/Runtime/World/DefeatExperience3D.cs": "43f136b284071733e4886e7a81076bf57d9a96f4c2d3ee66b98ce09744ae0c4c",
+        "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs": "f4a326109d353e330a335a46f64d17680848329df4f712be1ab4df6214e1ac70",
+        "Assets/Tests/EditMode/Integration_EnemyDefeatFlowTests.cs": "3737f00a4178b5756c965a9afb5f4ab9a9f2377b3707791cee5de69860ff5ea1",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "f522167c8e3cf213140530bc2f077ddb97409f65fd46feb9b3d27d203d9a9411",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "67e774fc56adb077f65157eeefff7adbed526a22342938fc06d4a9523094badb"
+      }
     }
   },
   {
@@ -252,17 +268,19 @@
       "tests": [
         "Assets/Tests/EditMode/CurrencySystemCoreTests.cs",
         "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs",
-        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs"
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs"
       ],
-      "notes": "3Dの撃破通知から、敵の設定範囲の上下限を含む整数通貨を同一個体の登録世代ごとに一度だけ共有残高へ加える。固定額および逆順の範囲は非負の下限を使う。経験値と残高を同じスロットに保存し、通貨項目がない旧スロットは初期残高へ戻す。 Unity 6000.6.8f1で対象ブランチの通貨・敵報酬EditMode 24件と3D撃破PlayMode 2件が成功。設定上下限と最大整数を含む抽選を検証。 敵の撃破アイテムを含む統合版でEditMode 32件とPlayMode 4件を再検証した。 召喚のとどめを含む PlayMode 36件を再検証した。",
+      "notes": "3Dの撃破通知から、敵の設定範囲の上下限を含む整数通貨を同一個体の登録世代ごとに一度だけ共有残高へ加える。固定額および逆順の範囲は非負の下限を使う。経験値と残高を同じスロットに保存し、通貨項目がない旧スロットは初期残高へ戻す。 Unity 6000.6.8f1で対象ブランチの通貨・敵報酬EditMode 24件と3D撃破PlayMode 2件が成功。設定上下限と最大整数を含む抽選を検証。 敵の撃破アイテムを含む統合版でEditMode 32件とPlayMode 4件を再検証した。 召喚のとどめを含む PlayMode 36件を再検証した。 PR #125 と #153 の統合版 7e0ee08 を Unity 6000.6.8f1 で再検証した。EditMode 43件（EditMode.iyuKKG9y）、PlayMode 24件（PlayMode.XS1O4ZZ3）が通過。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Enemy/DropTable.cs": "baec13d7b34d31fe7802595a45cb44fb991a0c1df61aab91a0f7039afd5e64bc",
+        "Assets/MyAsset/Core/AI/Enemy/DropTable.cs": "a367ea2a254ff3f8a8ad76d15dcd11ad11d5edcb8441b5638171edc834d9a94e",
         "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "301c1cf074c21ac6461869260c5e277a5e8918d5849001390c2f95598e6fb8cc",
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "43366aff2abe91cef588b006a51183c3de0ad030c971843f37b540b320634940",
         "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "ce2b632a04ae33acfb182e226e95ee87f80adcb1f4b06d8b5e3b52883dfdfa81",
         "Assets/MyAsset/Runtime/World/DefeatExperience3D.cs": "43f136b284071733e4886e7a81076bf57d9a96f4c2d3ee66b98ce09744ae0c4c",
         "Assets/Tests/EditMode/CurrencySystemCoreTests.cs": "a1644ea5c0f85e7ba8ae3fa64d156f54316895dd0ae53d227b9e70a36f0e5792",
-        "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs": "6f2f0549bfec7dc8ec1c0fcb06b9430e2f574012d47187d49e054e4f04d72143",
+        "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs": "f4a326109d353e330a335a46f64d17680848329df4f712be1ab4df6214e1ac70",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "f522167c8e3cf213140530bc2f077ddb97409f65fd46feb9b3d27d203d9a9411",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "67e774fc56adb077f65157eeefff7adbed526a22342938fc06d4a9523094badb"
       }
     }
