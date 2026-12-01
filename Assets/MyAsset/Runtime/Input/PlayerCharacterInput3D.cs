@@ -23,6 +23,8 @@ namespace Game.Runtime
         private InputAction _guard;
         private InputAction _attack;
         private InputAction _skill;
+        private InputAction _gripSwitch;
+        private ActorRef _pendingGripSwitchOwner;
         private InputAction _pendingAttackAction;
         private AttackInfo _pendingAttack;
         private ActorRef _pendingAttackOwner;
@@ -63,6 +65,7 @@ namespace Game.Runtime
 
         private void BindActions(InputActionAsset actions)
         {
+            if (_gripSwitch != null) { _gripSwitch.performed -= QueueGripSwitch; }
             if (_move != null)
             {
                 _move.performed -= CaptureMove;
@@ -84,6 +87,8 @@ namespace Game.Runtime
             _guard = _gameplayMap?.FindAction("Guard");
             _attack = _gameplayMap?.FindAction("Attack");
             _skill = _gameplayMap?.FindAction("Skill");
+            _gripSwitch = _gameplayMap?.FindAction("GripSwitch");
+            if (_gripSwitch != null) { _gripSwitch.performed += QueueGripSwitch; }
             BindMultiLockLook(_gameplayMap?.FindAction("Look"));
             BindFieldOrder(_gameplayMap?.FindAction("FieldOrder"));
             BindInteraction(_gameplayMap?.FindAction("Interact"));
@@ -208,8 +213,28 @@ namespace Game.Runtime
             _pendingAttackOwner = owner;
         }
 
+        private void QueueGripSwitch(InputAction.CallbackContext context)
+        {
+            if (_playerInput.currentActionMap == context.action.actionMap && _actor != null && _actor.IsAlive)
+            {
+                _pendingGripSwitchOwner = _actor.Actor;
+            }
+        }
+
+        private void ConsumeGripSwitch()
+        {
+            ActorRef owner = _pendingGripSwitchOwner;
+            _pendingGripSwitchOwner = default;
+            if (owner.IsValid && _actor != null && _actor.IsAlive && _actor.Actor == owner
+                && _gripSwitch?.enabled == true && _playerInput.currentActionMap == _gameplayMap)
+            {
+                _combatLoadout?.TrySwitchGrip(owner);
+            }
+        }
+
         internal void ClearLoadoutCombatInput()
         {
+            _pendingGripSwitchOwner = default;
             ClearPendingAttack();
             CancelMultiLock();
         }
@@ -224,6 +249,7 @@ namespace Game.Runtime
             {
                 if (ReferenceEquals(changed, _jump)) { ClearJump(); }
                 if (ReferenceEquals(changed, _guard)) { ClearGuardInput(); }
+                if (ReferenceEquals(changed, _gripSwitch)) { _pendingGripSwitchOwner = default; }
                 if (ReferenceEquals(changed, _sprint)) { ClearDodgeInput(); }
                 if (ReferenceEquals(changed, _fieldOrderAction)) { CancelFieldOrderPress(); }
                 if (ReferenceEquals(changed, _interactAction)) { ClearInteraction(); }
@@ -237,6 +263,7 @@ namespace Game.Runtime
         private void ClearInput()
         {
             _moveInput = Vector2.zero;
+            _pendingGripSwitchOwner = default;
             ClearPendingAttack();
             CancelMultiLock();
             ClearJump();
@@ -268,6 +295,7 @@ namespace Game.Runtime
             if (!_motor.isActiveAndEnabled || (_actor != null && (!_actor.isActiveAndEnabled || !_actor.IsAlive)))
             {
                 ClearJump();
+                _pendingGripSwitchOwner = default;
                 ClearPendingAttack();
                 CancelMultiLock();
                 ClearGuardInput();
@@ -279,7 +307,11 @@ namespace Game.Runtime
                 return;
             }
 
-            if (ConsumeInteraction()) { return; }
+            if (ConsumeInteraction())
+            {
+                _pendingGripSwitchOwner = default;
+                return;
+            }
             GameActionRuntime actionsRuntime = GameManager.Actions;
             ApplyGuardInput(actionsRuntime);
             TryStartDodge(actionsRuntime);
@@ -332,6 +364,7 @@ namespace Game.Runtime
             else { _motor.Simulate(moveDirection, jumpPressed, deltaTime); }
             ConsumeCooperation();
             ConsumeItemInput();
+            ConsumeGripSwitch();
         }
 
         internal static Vector3 CameraRelativeDirection(Vector2 stick, Camera camera)

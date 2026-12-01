@@ -4,14 +4,39 @@
     "path": {
       "key": "collect-authored-world-items-and-chests",
       "title": "配置アイテムと宝箱から装備・魔法・消耗品を取得する",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
-          "file": "Assets/MyAsset/Runtime/Character/ConsumablePickup3D.cs",
-          "symbol": "ConsumablePickup3D.Collect",
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "Expedition weapon pickup / Expedition supply chest",
           "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
+          "symbol": "PlayerCharacterInput3D.BeginInteraction / ConsumeInteraction",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D.TryInteract",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.IsLoadedAreaOf",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs",
+          "symbol": "WorldItemPickup3D.TryCollect",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs",
+          "symbol": "WorldItemCollection.Collect / Deserialize",
+          "kind": "write"
         },
         {
           "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
@@ -19,14 +44,34 @@
           "kind": "write"
         },
         {
-          "file": "Assets/MyAsset/Core/Save/FlagManager.cs",
-          "symbol": "FlagManager.SetLocalFlag",
-          "kind": "write"
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.Save / Load",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.Open",
+          "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "配置アイテムと宝箱に品目・個数・再取得の可否を設定し、既存の所持品と装備選択につなぐ。受け取った数量だけを所持品へ移し、使い切りの配置は残数を保存する。遠征モックで拾った武器・コア・魔法が装備候補に出ることと、宝箱の残数・取得済み状態が保存・再起動・区画再読込後も復元されることを確認する。",
-      "verification_hashes": {}
+      "tests": [
+        "Assets/Tests/EditMode/WorldItemCollectionTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
+      ],
+      "notes": "遠征モックに未所持の武器の床置きと、コア・魔法・回復薬入りの宝箱を配置した。品目と装備候補を同じIDで結び、騎士と同じシーンまたは遠征の活動中の加算区画で取得できる。所持品に入った個数だけを移し、一度きりの配置は配置ID・カテゴリ・品目ID別の取得済み数量をスロットに保存する。全量を受け取った時点で完了を通知する。再生成対象は区画中の残数を保持し、非表示中でもロード時に初期化する。同じ条件で敵ドロップの一時配置を破棄する。モックの実配置からの装備切替、先読み・管理外区画の拒否、部分取得後の完了通知、旧スロットと残数の復元を回帰テストの対象とする。 Unity 6000.6.8f1で対象ブランチの WorldItemCollection EditMode 2件、ExpeditionMock3D PlayMode 12件が成功。 補給宝箱の回復薬は既存定義を参照し、配置IDと旧取得記録を引き継ぐ。 PR #132 の後続 531cc7a を Unity 6000.6.8f1 で検証し、PlayMode 14件（PlayMode.l01GBudn）と EditMode 2件（EditMode.A0S30ogP）が通過。 武器二枠との統合後に、既存補給宝箱の試作盾4231を含む遠征モックの PlayMode 15件が成功（PlayMode.WXdZMoG4）。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "a9a23c4085b8b1d41406f12dc56fa3609f4c6073c90ce41e02c8c018a0478c8b",
+        "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "b0234439719252303989498c77b96df7fb9d353a1167016ee76433294b90d677",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
+        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "4f65ed278b248614cb5d012758a4ba45243c0aec1351b7554347afeb94f7801f",
+        "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "d4874b1ffbe936f13bee032cc9fc545a348a00b6d54e48868ee3cafa8f76b5f9",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "30cd43866cf8b872f0d36e4e13da2531c16edf557a324b3a21e0998fda8ececf",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "d50aed4fe92c2f503b3709a425c7dc9739c1848f7be215d078797f2dc5fec325",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "e9f4a55accc3b841da61f081760d68192b5146a2dbd5bdaedd50c79d561407e0",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "a1e2bd218f5a68dc7c93594f8a60f8da51cbb44258e4c5a82986e5f4055573c3",
+        "Assets/Tests/EditMode/WorldItemCollectionTests.cs": "73a43ef5ce666d1431e6c5e071f83836a96311ed3be2f96ac50874593d954955",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b178253422764af65668d117ddbc8bc81558f59107f8bc2332123bde9e9ad8a7"
+      }
     }
   },
   {
@@ -6740,7 +6785,219 @@
         }
       ],
       "tests": [],
-      "notes": "3Dの武器・コア・魔法選択は接続済み。保存と操作で選べる武器は一種類で、物理盾の装備選択は未接続。武器二枠と現武器、盾選択、盾でのガードと対応する技・表示を同じ現在装備から解決する。旧セーブ再開、装備不能時の拒否、動作中の装備切替境界を確認する。シスターの反射盾連携は別経路。"
+      "notes": "戦闘準備で武器二枠と現在武器を選び、物理盾の共通ガード・表示・保存に反映する。遠征モックでの試作盾の取得と装備は collect-and-equip-native-3d-mock-shield を参照する。盾専用技の発動には WeaponSystem の盾技参照・MPコストと Common_Section1 の持ち方による入力優先の接続が残る。シスターの反射盾連携は別経路。"
+    }
+  },
+  {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
+      "key": "select-saved-native-3d-weapon-slots-and-shield",
+      "title": "戦闘準備で武器二枠と盾を選び通常攻撃・防御・表示へ反映する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "Expedition equipment table.onInteracted",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D.Interact",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.RenderWeapons / RenderShields",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.TryAssignWeapon / TrySelectWeaponSlot / TryEquipShield",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs",
+          "symbol": "PlayerCombatLoadoutSelection.TryAssignWeapon / TryEquipShield / Serialize / Deserialize",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.Save / Load / NotifyLoaded",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.OnSlotLoaded / ResolveWeaponAttack",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStore.cs",
+          "symbol": "EquipmentStore.Equip / Unequip",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.QueueAttack",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.Execute3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage3D",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs"
+      ],
+      "notes": "戦闘準備から所持品を照合して武器二枠・使用中の枠・盾を編集する。旧セーブの一枠は最初の枠に復元し、盾だけの編集後も初期付与を続ける。複数の動作が並行しても実行中の攻撃・詠唱・ガードを維持する。物理盾は共有防御値と騎士の登録世代に応じた表示へ反映し、盾が未設定の場合はタブを隠す。直前の実装では Unity 6000.6.8f1 で最終 EditMode 12件と PlayMode 8件が通過。武器の空き枠移動と、初回更新の未装備盾表示は修正前に各1件が失敗した。 Unity 6000.6.8f1 で遠征モックの PlayMode 6件が成功。実配置の装備台で剣と弩を二枠に入れ、ロードで両枠と使用中の第2枠を復元し、通常攻撃が参照する弩の定義と装備画面の使用中表示を確認した。検証用の物理盾を装備し、通常の前方3D近接攻撃をガードすると、盾なしに比べてHP損失は半分、スタミナ損失は20から5になった。Unity 6000.6.8f1 で PlayerCombatLoadout3DPlayTests 8件が成功。遠征モックの試作盾の取得・装着・解除・復元は collect-and-equip-native-3d-mock-shield を参照する。配置アイテムとの統合後に戦闘準備1件と3D装備8件の PlayMode が成功（PlayMode.tG20XQZB）。 持ち方の切替後に3D装備9件と戦闘準備1件が成功（PlayMode.I5B5GEtp）。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
+        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "4f65ed278b248614cb5d012758a4ba45243c0aec1351b7554347afeb94f7801f",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "a1e2bd218f5a68dc7c93594f8a60f8da51cbb44258e4c5a82986e5f4055573c3",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b178253422764af65668d117ddbc8bc81558f59107f8bc2332123bde9e9ad8a7",
+        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
+        "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "145919daa7e18baf536004888d0fc9f80d67d287ce842ec44c09abe10237a98b",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "d9c637bc6b9beac98d3d2ccce8cc597a017f2284b86d227574839b0b156a209f",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "3037ebaa6e865a869952cacf714983e508bcfff610907279e483252b25a1b9de",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "e9f4a55accc3b841da61f081760d68192b5146a2dbd5bdaedd50c79d561407e0",
+        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "5a53fb3beb832b403e309eb5e498375007187d82cf2ae1f58ff7272fc6d98cde",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "1b03ee7833fb1c582863d966872366226009dd8b1dfcc153b90952052b3c0290",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "389f37919f2c11f961a1a07a12781bdb17015481e3a8bd431cff2d99934fe935"
+      }
+    }
+  },
+  {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
+      "key": "collect-and-equip-native-3d-mock-shield",
+      "title": "遠征モックの補給宝箱で入手した試作盾を装備台で選択・復元する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "expedition.mock.supply-chest / Expedition equipment table",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs",
+          "symbol": "WorldItemPickup3D.TryCollect",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs",
+          "symbol": "WorldItemCollection.Collect / CollectTransient",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionPracticeShield3D.asset",
+          "symbol": "EquipmentDefinition.Slot = Shield",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.RenderShields",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.TryEquipShield / OnSlotLoaded",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs",
+          "symbol": "PlayerCombatLoadoutSelection.ShieldId / Serialize / Deserialize",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.Save / Load",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
+      ],
+      "notes": "遠征モックの既存補給宝箱と騎士の装備候補は同じ盾カテゴリ・ID 4231 を使う。試作盾の装備定義は騎士の既存ガード性能を維持する。装備台で装備・解除し、ロードで所持と装備を復元する。物理盾の防御変更と実命中は select-saved-native-3d-weapon-slots-and-shield の検証を参照する。Unity 6000.6.8f1 の PlayMode では配線前に開封後の盾所持が0で失敗（PlayMode.1qQiit0n）、配線後は遠征モック15件が成功（PlayMode.WXdZMoG4）。 持ち方切替後の 1d6cef2 を Unity 6000.6.8f1 で再検証し、実配置モック15件が通過した（PlayMode.5KLL30MV）。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "145919daa7e18baf536004888d0fc9f80d67d287ce842ec44c09abe10237a98b",
+        "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "b0234439719252303989498c77b96df7fb9d353a1167016ee76433294b90d677",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionPracticeShield3D.asset": "ec206f38bc9d19c86ac0d12fbcc9fffe0d2ab15e764c15a20d614025852748a5",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "d9c637bc6b9beac98d3d2ccce8cc597a017f2284b86d227574839b0b156a209f",
+        "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "d4874b1ffbe936f13bee032cc9fc545a348a00b6d54e48868ee3cafa8f76b5f9",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "e9f4a55accc3b841da61f081760d68192b5146a2dbd5bdaedd50c79d561407e0",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "a1e2bd218f5a68dc7c93594f8a60f8da51cbb44258e4c5a82986e5f4055573c3",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b178253422764af65668d117ddbc8bc81558f59107f8bc2332123bde9e9ad8a7"
+      }
+    }
+  },
+  {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
+      "key": "apply-authored-native-dodge-speed-by-equipped-weight",
+      "title": "作者が設定した装備重量比率から3D回避速度を決める",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
+          "symbol": "CharacterInfo.dodgeWeightCapacity / dodgeSpeedByWeightRatio",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs",
+          "symbol": "PlayerCharacterInput3D.TryStartDodge",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs",
+          "symbol": "EquipmentStatus.totalWeight",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.BaseDefinition",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialDodge.cs",
+          "symbol": "GameActionRuntime.WeightBasedDodgeSpeedMultiplier / TryGetDodge3DMovement",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs"
+      ],
+      "notes": "Unity PlayMode 7件（PlayMode.YuUPQ0uH）が成功。作者設定の軽装8.1・重装5.4と解除後の既存速度9を実入力とモーターで確認した。途中の着脱は次の回避に反映し、消費SP・無敵・時間・入力マップ切替時のキャンセルを維持した。設定未使用時の回避と共有行動の軸も確認した。接続前は実入力で軽装8.1を期待するところ既存9のままだった（PlayMode.tpcHaAog）。",
+      "verification_hashes": {
+        "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
+        "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs": "4b555446656574abb98da3fb1075e7f453e0cdc6c12ca85696c77bdb86236648",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "19721f467b7c96680264ba777e65f799ff28b4b62ca0fab52c2bd084a39ce0a3",
+        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "cec1416fdbd49988f0f3ea783a9f9655150f19320977d99b1ddfb60a897729ca",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialDodge.cs": "c176b5ab4c76001e42d94bfd2a936713e4f6f289d18cffd116f334ceb1b7fd35",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "feb854fc1b45f7748ecc26b5ebe2f47c5edb96a1d0f492737856d3b2c0cd4b14",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs": "d807c02264e36a9618f02cdf947dbb4b1c9447af874f7da0ee93d734bd3f79b0",
+        "Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs": "9ae4d833a14d51e0a559ccb63980d1f519f416b9a969176fe727048894ff6f15",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "bccf20a7db370b7c5e5ac994d0a0ac82b8f6634a861e46e06ec424c7801ffcfd",
+        "designs/systems/EquipmentSystem.md": "e0eb7cc4f86ae4a2d317d1b3188bc9b0c5c2fb55718e96651aa4944df6412e14"
+      }
     }
   },
   {
@@ -6774,7 +7031,63 @@
         }
       ],
       "tests": [],
-      "notes": "DF-02/DF-03の残り。総重量は共有値へ反映されるが、3Dモーターと技の現在性能の入力になっていない。重量上限、重量帯・持ち方と性能・技の関係を確定し、装備変更後に移動・技・表示が同じ結果を読み、繰り返した着脱やセーブ再開で値が累積しないことを確認する。"
+      "notes": "DF-02/DF-03の残り。総重量は共有値へ反映されるが、3Dモーターと技の現在性能の入力になっていない。重量上限、重量帯・持ち方と性能・技の関係を確定し、装備変更後に移動・技・表示が同じ結果を読み、繰り返した着脱やセーブ再開で値が累積しないことを確認する。 一時的な持ち方の切替と盾の効果・表示は switch-native-3d-grip-and-suspend-selected-shield を参照する。"
+    }
+  },
+  {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
+      "key": "switch-native-3d-grip-and-suspend-selected-shield",
+      "title": "3D騎士の持ち方と盾の有効状態を切り替える",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/InputSystem_Actions.inputactions",
+          "symbol": "Player/GripSwitch",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.QueueGripSwitch / ConsumeGripSwitch",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.TrySwitchGrip / ResetGrip",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs",
+          "symbol": "EquipmentStatus.gripMode",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStore.cs",
+          "symbol": "EquipmentStore.Equip / Unequip",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.SynchronizeShieldVisual",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs"
+      ],
+      "notes": "G／右スティック押下で、所持武器がある現在の騎士の片手持ちと両手持ちを切り替える。攻撃・詠唱・ガードの実行中は切替を拒否する。両手持ちでは選択した盾を保持したまま効果と表示を外し、片手持ちで戻す。持ち方はセーブに書かず、使用武器の変更・スロット復元・再登録で片手持ちに戻す。Unity 6000.6.8f1 で修正前は押下しても OneHanded のままで1件失敗（PlayMode.W8rujV3m）。修正後は3D装備9件と戦闘準備1件が成功（PlayMode.I5B5GEtp）。",
+      "verification_hashes": {
+        "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
+        "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs": "4b555446656574abb98da3fb1075e7f453e0cdc6c12ca85696c77bdb86236648",
+        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "d9c637bc6b9beac98d3d2ccce8cc597a017f2284b86d227574839b0b156a209f",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "3037ebaa6e865a869952cacf714983e508bcfff610907279e483252b25a1b9de",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "1b03ee7833fb1c582863d966872366226009dd8b1dfcc153b90952052b3c0290",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "389f37919f2c11f961a1a07a12781bdb17015481e3a8bd431cff2d99934fe935"
+      }
     }
   },
   {
@@ -8618,7 +8931,7 @@
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ac3324d1134bfa938202a766d06c878660c8eeb7084f3fa0e17ea0addd81e5c9",
         "Assets/MyAsset/Runtime/World/ExpeditionReinforcementDrill3D.cs": "17cb4c4475f16894295be34f4ae4afbac309ad6962d9c9516ed5b0c790c6f769",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "afc3f5d82577af7a08f4c29728c5959381deca897773a88d3752a3b0b92d7101",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "8301934959fb74c47a736e94ef1c22b091a1dc7418115e787022a301a8d177af",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "c0db32cadbc6fd67d1683e30080c8c6a341148a7ec80e1f203fc6773cd62fcb8",
         "docs/reports/experiments/2026-11-25_expedition-mock-3d.md": "4d63a678464e84f1a4e2449d849ac69ba96c325aeeef61080e3abe89e56f889b"
       }
     }
@@ -10197,11 +10510,11 @@
       "notes": "実シーンの境界を越えて加算ロードとアンロードを行う。騎士の同じ登録世代を保ち、外部アンロードで残った読み込み済み情報を取り除く。 Unity 6000.6.8f1でLevelStreaming3DPlayTests 1件、ExpeditionMock3DScenePlayTests 1件が成功。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs": "09c1af53d469a3f57f2d4458ac948158a9e2c1670fa986edf743a7d3e4adb671",
-        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "b66ebcc043602838f74a3a603b578bbd7dd88c5a11dab28094bc5d0d0293be0a",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "afc3f5d82577af7a08f4c29728c5959381deca897773a88d3752a3b0b92d7101",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "d50aed4fe92c2f503b3709a425c7dc9739c1848f7be215d078797f2dc5fec325",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "a1e2bd218f5a68dc7c93594f8a60f8da51cbb44258e4c5a82986e5f4055573c3",
         "Assets/Scenes/StreamingAreaA3DTestScene.unity": "d02e031e89ea52ef860a49a6e343b06d2f6ecfa8675c15dde1f13c5b973e7165",
         "Assets/Scenes/StreamingAreaB3DTestScene.unity": "65aa4bf38f0a3590cda4f1e37fe98f8bfc9155bf747095a430ec54ae66140861",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "8301934959fb74c47a736e94ef1c22b091a1dc7418115e787022a301a8d177af",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b178253422764af65668d117ddbc8bc81558f59107f8bc2332123bde9e9ad8a7",
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "fd8faad4d2a1459dccb60c88f19bc06c135a657987c3fbbc3ef1408580b7bb08",
         "ProjectSettings/EditorBuildSettings.asset": "874e4c18b7cab084ac90586bc6f36b7026609a16741a791c4841d482bfca1147"
       }
@@ -10245,10 +10558,10 @@
       "verification_hashes": {
         "Assets/MyAsset/Core/LevelUp/LevelUpLogic.cs": "31d8f789d4dd966859b357315aee4250c4d16ac29bc68bb976f4fa291fbbd306",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
-        "Assets/MyAsset/Runtime/GameManager.cs": "606684ce62e8fb27c13b49074a891a562bd9c0b9a0df8d294e51625eb3b19d17",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "51dbe300b4ffb75417862df9483470855a7814d11eeff80f6e741db1c875c076",
+        "Assets/MyAsset/Runtime/GameManager.cs": "34cfbf5da41630380d09450174792a42854cedef9a9278937ab98359310eb619",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "3037ebaa6e865a869952cacf714983e508bcfff610907279e483252b25a1b9de",
         "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs": "9985df71ab4f63aa544d8445c139d825de89e7adde83a39a9064045fb18ecb7a",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "eb4d205605b5fb743bd55fb6977b3f82c6f9361a2e52b7b1611e6d4d1bcae438"
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "389f37919f2c11f961a1a07a12781bdb17015481e3a8bd431cff2d99934fe935"
       }
     }
   },
@@ -10385,20 +10698,19 @@
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs"
       ],
-      "notes": "依頼、召喚、戦術設定、消耗品、Timelineの専用イベント、装備・魔法の選択と成長、ストリーミング、ボスと周回を同じ試作マップで確認する。モックでも工兵の追従先を設定し、会話からの出撃と追従は専用の依頼シーンで検証した。別の集団戦でプリセットを使って増援を呼び、訓練の成功と撤退を確認した。 Unity 6000.6.8f1でExpeditionMock3DScenePlayTests 3件、ExpeditionQuest3DScenePlayTests 1件、BossArena3DScenePlayTests 1件、ExpeditionNextPlaythroughScenePlayTests 1件、ExpeditionConsumablesMockScenePlayTests 1件、ExpeditionEvent3DScenePlayTests 2件、ExpeditionLoadoutPanel3DPlayTests 1件、PlayerProgression3DPlayTests 2件が成功。",
+      "notes": "依頼、召喚、戦術設定、消耗品、Timelineの専用イベント、装備・魔法の選択と成長、ストリーミング、ボスと周回を同じ試作マップで確認する。モックでも工兵の追従先を設定し、会話からの出撃と追従は専用の依頼シーンで検証した。別の集団戦でプリセットを使って増援を呼び、訓練の成功と撤退を確認した。 Unity 6000.6.8f1でExpeditionMock3DScenePlayTests 3件、ExpeditionQuest3DScenePlayTests 1件、BossArena3DScenePlayTests 1件、ExpeditionNextPlaythroughScenePlayTests 1件、ExpeditionConsumablesMockScenePlayTests 1件、ExpeditionEvent3DScenePlayTests 2件、ExpeditionLoadoutPanel3DPlayTests 1件、PlayerProgression3DPlayTests 2件が成功。 装備画面変更後に Unity 6000.6.8f1 で遠征モック PlayMode 6件と装備画面 1件が成功。試作時の記録は docs/reports/experiments/2026-11-25_expedition-mock-3d.md を参照。",
       "verification_hashes": {
         "Assets/Integration/ExpeditionQuestGiver.cs": "0e3133114d9c00d37a79da0d69ccc22e18e7ac18c56c27ad8011af60f1f20ccc",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "7aec94bd3c2fb24ca5b6b6cf8f95a806c57bc637c12ef1f638bcbcb5c78b4919",
-        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "b66ebcc043602838f74a3a603b578bbd7dd88c5a11dab28094bc5d0d0293be0a",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "d50aed4fe92c2f503b3709a425c7dc9739c1848f7be215d078797f2dc5fec325",
         "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs": "98c96bdc66ef6c3c9c3bbc59832993fe7a7f3ec6b53eda0f675f2bbcf4a09d3d",
         "Assets/MyAsset/Runtime/World/BossEncounter3D.cs": "e747af82ed060712f60694a33678f42fce837145773eb19e8145aacbd4cbdc9d",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "afc3f5d82577af7a08f4c29728c5959381deca897773a88d3752a3b0b92d7101",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "a1e2bd218f5a68dc7c93594f8a60f8da51cbb44258e4c5a82986e5f4055573c3",
         "Assets/Tests/PlayMode/BossArena3DScenePlayTests.cs": "82f5f0832c72b5c8cfc794f6eea90eaca8a7e33490ca3171184eb3d6d1fa5104",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "8301934959fb74c47a736e94ef1c22b091a1dc7418115e787022a301a8d177af",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b178253422764af65668d117ddbc8bc81558f59107f8bc2332123bde9e9ad8a7",
         "Assets/Tests/PlayMode/ExpeditionNextPlaythroughScenePlayTests.cs": "e1a7bba600a309bec9239cf489e5f2721574821d0d5ec9ebabcc38f29333b199",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "f394b1cbd61177ce4f59e0469bdc3bd1dcb688761360fe1f52eb61a447a33b7c",
         "ProjectSettings/EditorBuildSettings.asset": "874e4c18b7cab084ac90586bc6f36b7026609a16741a791c4841d482bfca1147",
-        "docs/reports/experiments/2026-11-25_expedition-mock-3d.md": "4d63a678464e84f1a4e2449d849ac69ba96c325aeeef61080e3abe89e56f889b",
         "Assets/MyAsset/Data/PLACEHOLDER_ConsumableUseParticles3D.mat": "79557a66ae41d5c2f1f88b4aacbed6c5e9cecad9197ec5bb8e653896e9e31105",
         "Assets/MyAsset/Data/PLACEHOLDER_ConsumableUseParticles3D.mat.meta": "fe42b7d20822347fe5375863c9a39e4d56a3279b6570059682716d4b7118d93a",
         "Assets/MyAsset/Data/PLACEHOLDER_EmberFlask3D.asset": "fe9eea37e38622bede433c17794d429e24366d17c984e4e5de65f479e11770bb",
@@ -10435,12 +10747,12 @@
         "Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset": "88449e971e69ac9e767a7e2f4a36c636cb81afb16fd586a07808fbfb3c735e9e",
         "Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset.meta": "25785df65f3ced39e6737e72cf19bbb78f52a998b5c2d692c69a67c80b11ea0b",
         "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "3d62ef67959f06f5a914e5d9539c25663f271b37e5d447c772766a3f63fa877d",
-        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "b8218dd46e3c8069d4d354cdd955f3731f2735a25b5ae71ddcfad943c5c03170",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "e9f4a55accc3b841da61f081760d68192b5146a2dbd5bdaedd50c79d561407e0",
         "Assets/MyAsset/Runtime/World/ExpeditionEventEntry3D.cs": "829777962f5ba16cf9f175ababea1f1c3c20d16e17f314f287fc78c678784020",
         "Assets/MyAsset/Runtime/World/ExplorationExperience3D.cs": "5b4795bda167f6a9d79c59af1b17bf4f56e01f3a41a9d194dca382251643fa08",
         "Assets/Scenes/ExpeditionEvent3DScene.unity": "b13e39fcabdb6d2819c40631f6d53b004afe4dfa3353dcc72b26e96c32d0d2f7",
         "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs": "bb64d8fa8f1b4d9411fd52063202bb9792b9faec2a83dcef0c0b36ea15394ba1",
-        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "6ac934499a8195931129a1d9ba028f26eb5caf0840ac21749bc6b20ccc5f945b",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "1b03ee7833fb1c582863d966872366226009dd8b1dfcc153b90952052b3c0290",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "c36ff8b5e3014a89ec64fa841f0ae2cadffe08030dccb06b594efde9f2fc7107",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "07cfc5beb8ed28560a1b81829588b62f7bc6688d0cce74e2afbf8c759f1cd123",
         "Assets/MyAsset/Runtime/World/ExpeditionReinforcementDrill3D.cs": "17cb4c4475f16894295be34f4ae4afbac309ad6962d9c9516ed5b0c790c6f769"
@@ -10735,13 +11047,13 @@
         "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "Tab／LTから武器・コアを選び、習得した魔法を3枠に登録する。剣と弩で通常攻撃が変わり、コアの能力補正を適用し、Q／RBは選択中の魔法を使う。所持・選択・空き枠を保存し、旧セーブには初期候補を反映する。 Unity 6000.6.8f1でExpeditionLoadoutPanel3DPlayTests 1件、PlayerCombatLoadout3DPlayTests 4件、PlayerCombatLoadoutSelectionTests 4件、ExpeditionMock3DScenePlayTests 2件が成功。",
+      "notes": "Tab／LTから武器・コアを選び、習得した魔法を3枠に登録する。剣と弩で通常攻撃が変わり、コアの能力補正を適用し、Q／RBは選択中の魔法を使う。所持・選択・空き枠を保存し、旧セーブには初期候補を反映する。 Unity 6000.6.8f1でExpeditionLoadoutPanel3DPlayTests 1件、PlayerCombatLoadout3DPlayTests 4件、PlayerCombatLoadoutSelectionTests 4件、ExpeditionMock3DScenePlayTests 2件が成功。 武器二枠と盾の追加後、Unity 6000.6.8f1 で選択・保存 EditMode 12件、戦闘準備 1件、装備 PlayMode 8件、遠征モック PlayMode 6件が成功。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
-        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "189cb73d9cb497c594c2c30f59ef57f41dcb0ac89542c5b2238109d42ec004e0",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "51e831a981d017773995fb2204b58d7c121bf890dbdbdc2822c67b4180cdec4a",
         "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "a9a23c4085b8b1d41406f12dc56fa3609f4c6073c90ce41e02c8c018a0478c8b",
-        "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "512a6dec911ff386b23061a83e34df0114e60500583170fba479d685f5a613f7",
+        "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "145919daa7e18baf536004888d0fc9f80d67d287ce842ec44c09abe10237a98b",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBowEquipment.asset": "ea9c460f799928e5c8c693a29c00a27d0a2876da0099aee907453ba6dfdea158",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBowEquipment.asset.meta": "4b66a6c65c6d71f572a151e8a7858954c0cfa9d5e2c44a10e62327436ff77290",
@@ -10755,16 +11067,16 @@
         "Assets/MyAsset/Data/PLACEHOLDER_MineCrossbow3D.asset.meta": "9b70cf95c63550b67779c7d1f253172119968e4b805a42362106c7facbca80f2",
         "Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset": "88449e971e69ac9e767a7e2f4a36c636cb81afb16fd586a07808fbfb3c735e9e",
         "Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset.meta": "25785df65f3ced39e6737e72cf19bbb78f52a998b5c2d692c69a67c80b11ea0b",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "db437a1479551d645ef54251741b07bfe5b9fbab1d7ef3b0c409c91bc9305c3e",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "d9c637bc6b9beac98d3d2ccce8cc597a017f2284b86d227574839b0b156a209f",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
-        "Assets/MyAsset/Runtime/GameManager.cs": "606684ce62e8fb27c13b49074a891a562bd9c0b9a0df8d294e51625eb3b19d17",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "51dbe300b4ffb75417862df9483470855a7814d11eeff80f6e741db1c875c076",
-        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "b8218dd46e3c8069d4d354cdd955f3731f2735a25b5ae71ddcfad943c5c03170",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "afc3f5d82577af7a08f4c29728c5959381deca897773a88d3752a3b0b92d7101",
-        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "10c5c9c2e7c115e8aa2542c97a5711d8743b15eb268bd377e7c091288f2a6f3d",
-        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "6ac934499a8195931129a1d9ba028f26eb5caf0840ac21749bc6b20ccc5f945b",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "8301934959fb74c47a736e94ef1c22b091a1dc7418115e787022a301a8d177af",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "eb4d205605b5fb743bd55fb6977b3f82c6f9361a2e52b7b1611e6d4d1bcae438",
+        "Assets/MyAsset/Runtime/GameManager.cs": "34cfbf5da41630380d09450174792a42854cedef9a9278937ab98359310eb619",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "3037ebaa6e865a869952cacf714983e508bcfff610907279e483252b25a1b9de",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "e9f4a55accc3b841da61f081760d68192b5146a2dbd5bdaedd50c79d561407e0",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "a1e2bd218f5a68dc7c93594f8a60f8da51cbb44258e4c5a82986e5f4055573c3",
+        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "5a53fb3beb832b403e309eb5e498375007187d82cf2ae1f58ff7272fc6d98cde",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "1b03ee7833fb1c582863d966872366226009dd8b1dfcc153b90952052b3c0290",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b178253422764af65668d117ddbc8bc81558f59107f8bc2332123bde9e9ad8a7",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "389f37919f2c11f961a1a07a12781bdb17015481e3a8bd431cff2d99934fe935",
         "designs/systems/WeaponSystem.md": "08d4cbc5c803a1eb9e391c2d5580f44878b28c26664031ab98812782c15921f6"
       }
     }
@@ -10814,20 +11126,20 @@
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "測量地点で発見報酬を、番人を倒すと撃破報酬を得る。重複発見と同じ敵の重複通知を防ぎ、レベルアップで得たポイントの配分を現在の騎士に適用する。経験値と配分を保存する。 Unity 6000.6.8f1でPlayerProgression3DPlayTests 2件、ExpeditionLoadoutPanel3DPlayTests 1件、ExpeditionMock3DScenePlayTests 2件が成功。 成長と遠征の実3DをUnity 6000.6.8f1のPlayMode 10件（PlayMode.J2aLq4nR）で再検証。",
+      "notes": "測量地点で発見報酬を、番人を倒すと撃破報酬を得る。重複発見と同じ敵の重複通知を防ぎ、レベルアップで得たポイントの配分を現在の騎士に適用する。経験値と配分を保存する。 Unity 6000.6.8f1でPlayerProgression3DPlayTests 2件、ExpeditionLoadoutPanel3DPlayTests 1件、ExpeditionMock3DScenePlayTests 2件が成功。 成長と遠征の実3DをUnity 6000.6.8f1のPlayMode 10件（PlayMode.J2aLq4nR）で再検証。 装備画面変更後に Unity 6000.6.8f1 で成長 PlayMode 2件、戦闘準備 1件、遠征モック PlayMode 6件が成功。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "189cb73d9cb497c594c2c30f59ef57f41dcb0ac89542c5b2238109d42ec004e0",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "51e831a981d017773995fb2204b58d7c121bf890dbdbdc2822c67b4180cdec4a",
         "Assets/MyAsset/Core/LevelUp/LevelUpLogic.cs": "31d8f789d4dd966859b357315aee4250c4d16ac29bc68bb976f4fa291fbbd306",
         "Assets/MyAsset/Core/Save/FlagManager.cs": "2fd7f35ae4e2fab2a8148e2f350f93c121f4cf92741ae9511d7403cac41be42d",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
         "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "3d62ef67959f06f5a914e5d9539c25663f271b37e5d447c772766a3f63fa877d",
-        "Assets/MyAsset/Runtime/GameManager.cs": "606684ce62e8fb27c13b49074a891a562bd9c0b9a0df8d294e51625eb3b19d17",
-        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "b8218dd46e3c8069d4d354cdd955f3731f2735a25b5ae71ddcfad943c5c03170",
+        "Assets/MyAsset/Runtime/GameManager.cs": "34cfbf5da41630380d09450174792a42854cedef9a9278937ab98359310eb619",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "e9f4a55accc3b841da61f081760d68192b5146a2dbd5bdaedd50c79d561407e0",
         "Assets/MyAsset/Runtime/World/DefeatExperience3D.cs": "49fb68006f529221ce3f744b06e94575233672d7e02c9b956c9b32912f7c1385",
         "Assets/MyAsset/Runtime/World/ExplorationExperience3D.cs": "5b4795bda167f6a9d79c59af1b17bf4f56e01f3a41a9d194dca382251643fa08",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "afc3f5d82577af7a08f4c29728c5959381deca897773a88d3752a3b0b92d7101",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "a1e2bd218f5a68dc7c93594f8a60f8da51cbb44258e4c5a82986e5f4055573c3",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "745166a6ca83b62d6631926b299498811c92f74fa193dc2a8230a8bbc4dccea2",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "8301934959fb74c47a736e94ef1c22b091a1dc7418115e787022a301a8d177af",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b178253422764af65668d117ddbc8bc81558f59107f8bc2332123bde9e9ad8a7",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "56833617be58f79b852bf91d902d34ab3b3daccf38bb07f494943bbaf867e786",
         "designs/systems/LevelUpSystem.md": "1eb1d14dd48dc910620d193d943d2e11d595f43888ad5e3a049f4bfe57d348de"
       }
@@ -11974,17 +12286,17 @@
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "仲間用魔法として所持している支援を1枠に装備する。防御支援と攻撃支援の操作、支援ごとのクールタイム、所持品とセーブの復元、旧セーブでの初期設定を確認した。 所持枠が満杯の旧セーブでは防御支援を維持する。発動開始の通知中にシスターの連携担当を破棄した場合は、開始済みの実行を取り消す。 未装備の表示と再装備、開始通知中に騎士が交代した場合の中止、初期化されていない保存に含まれるID 0の拒否と正規のID 0の保存復元を確認した。 支援の無効化を開始前に確認し、効果を付与できた場合だけクールタイムを確定する。受理後に付与に失敗した連携は中断する。",
+      "notes": "仲間用魔法として所持している支援を1枠に装備する。防御支援と攻撃支援の操作、支援ごとのクールタイム、所持品とセーブの復元、旧セーブでの初期設定を確認した。 所持枠が満杯の旧セーブでは防御支援を維持する。発動開始の通知中にシスターの連携担当を破棄した場合は、開始済みの実行を取り消す。 未装備の表示と再装備、開始通知中に騎士が交代した場合の中止、初期化されていない保存に含まれるID 0の拒否と正規のID 0の保存復元を確認した。 支援の無効化を開始前に確認し、効果を付与できた場合だけクールタイムを確定する。受理後に付与に失敗した連携は中断する。 武器二枠と盾の追加後、Unity 6000.6.8f1 で選択・保存 EditMode 12件、連携入力 PlayMode 8件、遠征モック PlayMode 6件が成功。 持ち方切替後の 1d6cef2 を Unity 6000.6.8f1 で再検証し、実配置モック15件と連携入力8件が通過した（PlayMode.5KLL30MV）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "07736920ccf4c9614a9ad6b9ed6693748b20694b3873574e9bc92fb94d2f3dad",
-        "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "512a6dec911ff386b23061a83e34df0114e60500583170fba479d685f5a613f7",
+        "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "145919daa7e18baf536004888d0fc9f80d67d287ce842ec44c09abe10237a98b",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "7aec94bd3c2fb24ca5b6b6cf8f95a806c57bc637c12ef1f638bcbcb5c78b4919",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "db437a1479551d645ef54251741b07bfe5b9fbab1d7ef3b0c409c91bc9305c3e",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "d9c637bc6b9beac98d3d2ccce8cc597a017f2284b86d227574839b0b156a209f",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs": "9332f1a5bb10b8f7013395192a841ea6e813c241a2e7792d8044aee6a07b3563",
-        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "b8218dd46e3c8069d4d354cdd955f3731f2735a25b5ae71ddcfad943c5c03170",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "afc3f5d82577af7a08f4c29728c5959381deca897773a88d3752a3b0b92d7101",
-        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "10c5c9c2e7c115e8aa2542c97a5711d8743b15eb268bd377e7c091288f2a6f3d",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "8301934959fb74c47a736e94ef1c22b091a1dc7418115e787022a301a8d177af",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "e9f4a55accc3b841da61f081760d68192b5146a2dbd5bdaedd50c79d561407e0",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "a1e2bd218f5a68dc7c93594f8a60f8da51cbb44258e4c5a82986e5f4055573c3",
+        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "5a53fb3beb832b403e309eb5e498375007187d82cf2ae1f58ff7272fc6d98cde",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b178253422764af65668d117ddbc8bc81558f59107f8bc2332123bde9e9ad8a7",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "7c9d0a0b8809487ce44c4390f537aebf9d3dbcd8e1dcad639d7210c3c06107d4",
         "designs/systems/CoopAction.md": "b4951d394f6d9ba7a3eff60b8cba63689c43474fa7e9957d5ea4e52bf24bc239"
       }
@@ -12055,22 +12367,72 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs"
       ],
-      "notes": "遠征の戦闘準備、実入力、配置した射手の直進弾、追尾弾のロック解除と威力継承を確認した。手前の壁、背面、円盤の縁、期限、張り直し、射手の再登録を個別に検証した。",
+      "notes": "遠征の戦闘準備、実入力、配置した射手の直進弾、追尾弾のロック解除と威力継承を確認した。手前の壁、背面、円盤の縁、期限、張り直し、射手の再登録を個別に検証した。 武器二枠と盾の追加後、Unity 6000.6.8f1 で連携入力 PlayMode 8件、反射 PlayMode 8件、遠征モック PlayMode 6件が成功。 持ち方切替後の 1d6cef2 を Unity 6000.6.8f1 で再検証し、実配置モック15件、連携入力8件、弾反射8件が通過した（PlayMode.5KLL30MV）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/AttackContext.cs": "0a775c795483667775da743e9aeadd6b1b383f67dfd593d12c1fef22c53c9772",
         "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "9c139b54301cf9edab6666ddc8c7df1b78cc98d022d3e67e60f6a02a85d8f54a",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "7aec94bd3c2fb24ca5b6b6cf8f95a806c57bc637c12ef1f638bcbcb5c78b4919",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "db437a1479551d645ef54251741b07bfe5b9fbab1d7ef3b0c409c91bc9305c3e",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "d9c637bc6b9beac98d3d2ccce8cc597a017f2284b86d227574839b0b156a209f",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileReflectionShield3D.cs": "ccd85a2ae57b155087a8edd1abccce6d005ac546ff1317c9e229ed77cc8981e9",
         "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs": "ff6048b72ca8617801f4f3629282c328dc523da8da50b8bd94832bd9190b79a6",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs": "9332f1a5bb10b8f7013395192a841ea6e813c241a2e7792d8044aee6a07b3563",
-        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "b8218dd46e3c8069d4d354cdd955f3731f2735a25b5ae71ddcfad943c5c03170",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "afc3f5d82577af7a08f4c29728c5959381deca897773a88d3752a3b0b92d7101",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "8301934959fb74c47a736e94ef1c22b091a1dc7418115e787022a301a8d177af",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "e9f4a55accc3b841da61f081760d68192b5146a2dbd5bdaedd50c79d561407e0",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "a1e2bd218f5a68dc7c93594f8a60f8da51cbb44258e4c5a82986e5f4055573c3",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b178253422764af65668d117ddbc8bc81558f59107f8bc2332123bde9e9ad8a7",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "7c9d0a0b8809487ce44c4390f537aebf9d3dbcd8e1dcad639d7210c3c06107d4",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs": "2e537b19cff8bc785172e17f4bb7daacc56db57b3d9e0edec623bd310fb6c70c",
         "designs/systems/CoopAction.md": "b4951d394f6d9ba7a3eff60b8cba63689c43474fa7e9957d5ea4e52bf24bc239"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionItems_WorldAcquisition3D",
+    "path": {
+      "key": "resolve-authored-chest-consumable-definition",
+      "title": "補給宝箱の回復薬を既存の消耗品定義から取得し使用する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "expedition.mock.supply-chest",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs",
+          "symbol": "WorldItemPickup3D.PlacementItem.TryResolve / TryCollect",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/ConsumableDefinition.cs",
+          "symbol": "ConsumableDefinition.ItemId / MaxStack",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs",
+          "symbol": "WorldItemCollection.Collect",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerItemUse3D.cs",
+          "symbol": "PlayerItemUse3D.TryUseActive",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
+      ],
+      "notes": "補給宝箱の1行が既存の回復薬定義と配置個数を使う。旧形式の宝箱で一部を拾ったスロットを復元し、定義参照へ切り替えた宝箱から残数だけを取得して既存ベルトで使用した。配置IDと品目キーを維持するため取得済み品の再取得を防ぐ。同一カテゴリとIDの重複行および参照切れは配置として受け付けない。 PR #132 の後続 531cc7a を Unity 6000.6.8f1 で検証し、PlayMode 14件（PlayMode.l01GBudn）と EditMode 2件（EditMode.A0S30ogP）が通過。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Inventory/ConsumableDefinition.cs": "427596b62edc2c07dfae0d24753dbd2f152095aa12c39778a5b4efed2e3c6a2f",
+        "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "b0234439719252303989498c77b96df7fb9d353a1167016ee76433294b90d677",
+        "Assets/MyAsset/Data/PLACEHOLDER_HealingDraught3D.asset": "2ad6a4ebbb6120bc29cb5b728e5272941da3ec9591ded8580acfc60d93578e93",
+        "Assets/MyAsset/Runtime/Character/PlayerItemUse3D.cs": "00d0603650ca341ff3276e994e195fb389b68b4acf6fde3887b7195a9ff15313",
+        "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "d4874b1ffbe936f13bee032cc9fc545a348a00b6d54e48868ee3cafa8f76b5f9",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "a1e2bd218f5a68dc7c93594f8a60f8da51cbb44258e4c5a82986e5f4055573c3",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b178253422764af65668d117ddbc8bc81558f59107f8bc2332123bde9e9ad8a7"
       }
     }
   }

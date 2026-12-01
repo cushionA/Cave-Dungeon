@@ -34,5 +34,6 @@ namespace Game.Core
         public CombatStats combat;
         /// <summary>素体・成長を含まない、全装備による6能力の加算合計。</summary>
         public StatModifier attributeModifiers;
+        public float? maxWeightCapacity;
     }
 }

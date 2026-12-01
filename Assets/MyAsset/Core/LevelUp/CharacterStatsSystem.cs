@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Game.Core
@@ -96,6 +97,14 @@ namespace Game.Core
             actor.equipment.attributeModifiers = derived.attributeModifiers;
             actor.equipment.activeFlags = holder != null ? holder.GetCombinedAbilityFlags() : AbilityFlag.None;
             actor.equipment.totalWeight = holder != null ? holder.GetTotalWeight() : 0;
+            actor.equipment.usesDerivedWeightCapacity = derived.maxWeightCapacity.HasValue;
+            if (derived.maxWeightCapacity is float capacity)
+            {
+                actor.equipment.maxWeightCapacity = capacity;
+                // 容量0で重量がある場合も、カーブへ渡せる最大の有限比率を保つ。
+                double weight = Math.Max(0f, actor.equipment.totalWeight);
+                actor.equipment.weightRatio = weight == 0d ? 0f : (float)Math.Min(float.MaxValue, weight / capacity);
+            }
             actor.publishedFlags = actor.intrinsicFlags | actor.equipment.activeFlags;
             _world.CommitActor(ownerHash, actor);
         }

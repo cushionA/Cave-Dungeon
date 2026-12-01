@@ -771,7 +771,8 @@ namespace Game.Runtime
                 value.moveDuration = value.duration;
                 value.moveSpeed = (move.dashSpeed > 0f ? move.dashSpeed
                     : move.moveSpeed * (move.dodgeSpeedMultiplier > 0f ? move.dodgeSpeedMultiplier : 2f))
-                    * _data.GetStatusEffects(owner).MoveSpeedMultiplier;
+                    * _data.GetStatusEffects(owner).MoveSpeedMultiplier
+                    * WeightBasedDodgeSpeedMultiplier(owner);
                 value.resources &= ~ActionResources.VerticalMovement;
                 value.gameplay = ActionGameplayFlags.Move;
                 value.staminaCost = move.dodgeStaminaCost;
