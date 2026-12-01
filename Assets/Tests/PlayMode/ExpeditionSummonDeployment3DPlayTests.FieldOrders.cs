@@ -159,6 +159,10 @@ namespace Game.Tests.PlayMode
             orderFloor.gameObject.layer = _floor.gameObject.layer;
             Camera camera = OrderCamera(station);
             using var input = new ExplorationOrderKeyboard(knight, _deployment, camera);
+            var receipts = new List<FieldOrderReceipt>();
+            using IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+            var freeze = new StatusEffectInfo { effect = StatusEffectId.Freeze, duration = 20f };
+            Assert.That(GameManager.StatusEffects.Apply(scout.Actor.Hash, freeze), Is.True);
             yield return new WaitForFixedUpdate();
 
             input.Tap(0.45);
@@ -166,20 +170,55 @@ namespace Game.Tests.PlayMode
             input.Aim(station);
             input.Tap();
             Assert.That(_deployment.ActiveExplorationOrder, Is.EqualTo(BroadcastAction.DefendPoint));
-            for (int i = 0; i < 65 && Vector3.Distance(scout.Motor.FeetPosition, station) > 0.32f; i++)
+            yield return new WaitForFixedUpdate();
+            Assert.That(receipts, Has.Count.EqualTo(1));
+            Assert.That(receipts[0].Status, Is.EqualTo(FieldOrderReceiptStatus.Pending));
+            Assert.That(receipts[0].Action, Is.EqualTo(BroadcastAction.DefendPoint));
+            Assert.That(receipts[0].Source, Is.EqualTo(knight.Actor));
+            Assert.That(receipts[0].Recipient, Is.EqualTo(scout.Actor));
+            long completedOrder = receipts[0].OrderId;
+            Assert.That(GameManager.StatusEffects.Remove(scout.Actor.Hash, StatusEffectId.Freeze), Is.True);
+
+            for (int i = 0; i < 65 && receipts.Count < 3; i++)
             {
                 yield return new WaitForFixedUpdate();
             }
+            Assert.That(receipts, Has.Count.EqualTo(3));
+            Assert.That(receipts[1].Status, Is.EqualTo(FieldOrderReceiptStatus.Accepted));
+            Assert.That(receipts[2].Status, Is.EqualTo(FieldOrderReceiptStatus.Completed));
+            Assert.That(receipts[2].OrderId, Is.EqualTo(completedOrder));
             Assert.That(Vector3.Distance(scout.Motor.FeetPosition, station), Is.LessThanOrEqualTo(0.32f));
             Assert.That(scout.Motor.Ground.Surface, Is.SameAs(orderFloor));
+            Vector3 defendedPosition = scout.Motor.FeetPosition;
+            yield return new WaitForFixedUpdate();
+            Assert.That(_deployment.ActiveExplorationOrder, Is.EqualTo(BroadcastAction.DefendPoint));
+            Assert.That(Vector3.Distance(scout.Motor.FeetPosition, defendedPosition), Is.LessThan(0.03f));
+            Assert.That(receipts, Has.Count.EqualTo(3));
 
             orderFloor.size = new Vector3(2f, 0.4f, 0.5f);
             yield return new WaitForFixedUpdate();
             Assert.That(orderFloor.enabled && orderFloor.gameObject.activeInHierarchy, Is.True);
             Assert.That(_deployment.ActiveExplorationOrder, Is.Null);
+            Assert.That(receipts, Has.Count.EqualTo(3));
             for (int i = 0; i < 65; i++) { yield return new WaitForFixedUpdate(); }
             Assert.That(scout.Motor.Ground.Surface, Is.SameAs(_floor));
             Assert.That(Vector3.Distance(scout.Motor.FeetPosition, knight.Motor.FeetPosition), Is.InRange(2.02f, 2.23f));
+
+            orderFloor.size = new Vector3(2f, 0.4f, 2f);
+            Assert.That(GameManager.StatusEffects.Apply(scout.Actor.Hash, freeze), Is.True);
+            input.Aim(station);
+            input.Tap();
+            yield return new WaitForFixedUpdate();
+            Assert.That(receipts, Has.Count.EqualTo(4));
+            Assert.That(receipts[3].Status, Is.EqualTo(FieldOrderReceiptStatus.Pending));
+            Assert.That(receipts[3].OrderId, Is.GreaterThan(completedOrder));
+
+            orderFloor.size = new Vector3(2f, 0.4f, 0.5f);
+            yield return new WaitForFixedUpdate();
+            Assert.That(_deployment.ActiveExplorationOrder, Is.Null);
+            Assert.That(receipts, Has.Count.EqualTo(5));
+            Assert.That(receipts[4].OrderId, Is.EqualTo(receipts[3].OrderId));
+            Assert.That(receipts[4].Status, Is.EqualTo(FieldOrderReceiptStatus.Failed));
         }
 
         [UnityTest]
