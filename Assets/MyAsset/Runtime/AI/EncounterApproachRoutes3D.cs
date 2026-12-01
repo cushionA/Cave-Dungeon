@@ -140,7 +140,7 @@ namespace Game.Runtime
                 if (motor != null)
                 {
                     motor.FinishDetachedEncounterJump(actor, route.arc.landing, route.arc.groundSpeed,
-                        route.flightDeadline, route.interrupted);
+                        route.flightDeadline, route.interrupted || !HasActiveLandingSurface(route));
                 }
             }
         }
@@ -352,6 +352,13 @@ namespace Game.Runtime
                 data.GetFlags(target.Hash).Belong, relation);
         }
 
+        private static bool HasActiveLandingSurface(Route route)
+        {
+            Collider surface = route.jumpSteps[route.next].LandingSurface;
+            return surface != null && surface.enabled && surface.gameObject.activeInHierarchy
+                && surface.gameObject.scene == route.scene;
+        }
+
         internal bool TryContinueJump(CharacterActor3D actor, bool movementBlocked, out Vector3 direction)
         {
             direction = Vector3.zero;
@@ -372,7 +379,8 @@ namespace Game.Runtime
                 return false;
             }
 
-            route.interrupted |= movementBlocked || Time.fixedTime >= route.flightDeadline
+            // 指定床を失った後は、未確認の場所へ誘導せず鉛直移動だけを続ける。
+            route.interrupted |= movementBlocked || !HasActiveLandingSurface(route) || Time.fixedTime >= route.flightDeadline
                 || (motor.Collisions & (CollisionFlags.Above | CollisionFlags.Sides)) != 0;
             if (!route.interrupted)
             {
