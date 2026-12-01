@@ -50,6 +50,8 @@ Section: 1 — MVP
 
 物理盾を設定した場合は「盾」に所持する装備を表示する。盾の装備定義から防御性能を共有値に反映し、表示用の子オブジェクトを設定した場合は騎士の登録世代と選択に合わせて表示する。盾を外すと騎士本人の防御設定を使う。二つの武器・使用中の枠・盾は同じスロットに保存し、武器が一つの旧スロットでは最初の枠に復元する。盾だけを変更した旧スロットでも、武器・コア・魔法の初期付与を続ける。[戦闘準備](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs)・[装備の反映](../../Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs)・[装備の保存](../../Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs)
 
+遠征モックでは補給宝箱で試作盾を一つ入手し、戦闘準備の「盾」で選択する。試作盾は騎士のガード性能を引き継ぎ、所持と選択は同じスロットから復元する。
+
 ## インタフェース
 ```csharp
 public class EquipmentManager
