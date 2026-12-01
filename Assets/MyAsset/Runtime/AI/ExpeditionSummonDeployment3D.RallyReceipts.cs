@@ -5,7 +5,7 @@ namespace Game.Runtime
 {
     public sealed partial class ExpeditionSummonDeployment3D
     {
-        private readonly Queue<FieldOrderReceipt> _explorationOrderReceipts = new();
+        private readonly Queue<(GameEvents origin, FieldOrderReceipt receipt)> _explorationOrderReceipts = new();
         private readonly List<ActorRef> _missingExplorationOrderRecipients = new();
         private long _orderObservationTick;
         private bool _drivingExploration;
@@ -82,21 +82,22 @@ namespace Game.Runtime
             => status is FieldOrderReceiptStatus.Completed or FieldOrderReceiptStatus.Failed or FieldOrderReceiptStatus.Cancelled;
 
         private void QueueExplorationOrderReceipt(in ExplorationOrder order, ActorRef recipient, FieldOrderReceiptStatus status)
-            => _explorationOrderReceipts.Enqueue(new FieldOrderReceipt(order.id, _orderObservationTick,
-                order.command.Action, order.command.Issuer, order.command.Source, recipient, status));
+            => _explorationOrderReceipts.Enqueue((order.receiptOrigin, new FieldOrderReceipt(order.id, _orderObservationTick,
+                order.command.Action, order.command.Issuer, order.command.Source, recipient, status)));
 
         private void PublishExplorationOrderReceipts()
         {
             if (_drivingExploration || _publishingExplorationOrderReceipts || _explorationOrderReceipts.Count == 0) { return; }
-            GameEvents events = GameManager.Events;
             _publishingExplorationOrderReceipts = true;
             try
             {
-                while (_explorationOrderReceipts.Count > 0 && events != null && ReferenceEquals(events, GameManager.Events))
+                while (_explorationOrderReceipts.TryDequeue(out var queued))
                 {
-                    events.FireFieldOrderReceipt(_explorationOrderReceipts.Dequeue());
+                    if (queued.origin != null && ReferenceEquals(queued.origin, GameManager.Events))
+                    {
+                        queued.origin.FireFieldOrderReceipt(queued.receipt);
+                    }
                 }
-                _explorationOrderReceipts.Clear();
             }
             finally { _publishingExplorationOrderReceipts = false; }
         }

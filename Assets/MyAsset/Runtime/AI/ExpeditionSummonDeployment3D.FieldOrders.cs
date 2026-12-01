@@ -16,6 +16,7 @@ namespace Game.Runtime
             public Collider surface;
             public Vector3 surfacePoint;
             public long id;
+            public GameEvents receiptOrigin;
             public string modeId;
             public Dictionary<ActorRef, (CharacterActor3D actor, FieldOrderReceiptStatus status)> recipients;
         }
@@ -34,7 +35,8 @@ namespace Game.Runtime
         {
             Deployment group = _normal;
             SaveManager saves = GameManager.Saves;
-            if (group == null || saves == null || !CanReceiveExplorationOrders(source)
+            GameEvents events = GameManager.Events;
+            if (group == null || saves == null || events == null || !CanReceiveExplorationOrders(source)
                 || !FieldOrderCatalog.Allows(action, FieldOrderIssuer.Player)) { return false; }
 
             if (action == BroadcastAction.ReleaseOrder)
@@ -64,7 +66,7 @@ namespace Game.Runtime
                     return false;
             }
 
-            BeginExplorationOrder(group, saves, order);
+            BeginExplorationOrder(group, saves, events, order);
             return true;
         }
 
@@ -72,11 +74,12 @@ namespace Game.Runtime
         {
             Deployment group = _normal;
             SaveManager saves = GameManager.Saves;
-            if (group == null || saves == null || !CanReceiveExplorationOrders(explorationLeader)
+            GameEvents events = GameManager.Events;
+            if (group == null || saves == null || events == null || !CanReceiveExplorationOrders(explorationLeader)
                 || !IsSisterRallyRecipient() || source == null || source.gameObject != _sister.gameObject
                 || !source.TryResolveExplorationMode(modeId, out _)) { return false; }
 
-            BeginExplorationOrder(group, saves, new ExplorationOrder
+            BeginExplorationOrder(group, saves, events, new ExplorationOrder
             {
                 command = new FieldOrder(BroadcastAction.ModeSync, FieldOrderIssuer.CompanionAI, _sister.Actor),
                 modeId = modeId,
@@ -84,9 +87,10 @@ namespace Game.Runtime
             return true;
         }
 
-        private void BeginExplorationOrder(Deployment group, SaveManager saves, ExplorationOrder order)
+        private void BeginExplorationOrder(Deployment group, SaveManager saves, GameEvents events, ExplorationOrder order)
         {
-            order.id = GameManager.Events.AllocateFieldOrderId();
+            order.id = events.AllocateFieldOrderId();
+            order.receiptOrigin = events;
             order.recipients = new();
             EndExplorationOrder(group, FieldOrderReceiptStatus.Cancelled);
             group.order = order;

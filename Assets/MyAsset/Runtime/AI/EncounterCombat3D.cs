@@ -15,6 +15,7 @@ namespace Game.Runtime
         private sealed class Order
         {
             internal long id;
+            internal GameEvents receiptOrigin;
             internal BroadcastAction action;
             internal FieldOrderIssuer issuer;
             internal ActorRef source;
@@ -112,7 +113,8 @@ namespace Game.Runtime
         public bool TryIssue(CharacterActor3D source, FieldOrderIssuer issuer, BroadcastAction action,
             ActorRef target = default, Vector3? position = null, Collider surface = null)
         {
-            if (!IsRunning) { return false; }
+            GameEvents events = GameManager.Events;
+            if (!IsRunning || events == null) { return false; }
             ObserveObjective();
             if (!IsRunning || !IsParticipant(source) || !IsCommander(source, issuer)
                 || !FieldOrderCatalog.Allows(action, issuer)) { return false; }
@@ -145,7 +147,8 @@ namespace Game.Runtime
                 return false;
             }
 
-            order.id = GameManager.Events.AllocateFieldOrderId();
+            order.id = events.AllocateFieldOrderId();
+            order.receiptOrigin = events;
             if (_orders.TryGetValue(faction, out Order previous))
             {
                 EndOrder(faction, previous, FieldOrderReceiptStatus.Cancelled);
