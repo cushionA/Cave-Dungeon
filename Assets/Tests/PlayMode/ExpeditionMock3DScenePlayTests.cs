@@ -375,6 +375,63 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(marker.activeInHierarchy);
         }
 
+        [UnityTest]
+        public IEnumerator AuthoredSupplyChest_WhenOnlyAcknowledgedGearFits_StillShowsTheFullAlert()
+        {
+            _pickupDevices = new InputTestFixture();
+            _pickupDevices.Setup();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            yield return LoadMock();
+
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            _pickupActions = InputActionAsset.FromJson(input.actions.ToJson());
+            input.actions = _pickupActions;
+            input.neverAutoSwitchControlSchemes = true;
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+            _pickupDevices.ScheduleFocusChangedEvent(true);
+            yield return new WaitForFixedUpdate();
+
+            NpcInteraction3D chest = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition supply chest");
+            yield return WalkNear(knight, chest.transform.position + Vector3.back * 0.5f);
+            Assert.IsTrue(chest.CanInteract(knight.Actor.Hash));
+
+            const int filler = 994;
+            const string placement = "expedition.mock.supply-chest";
+            const string fullMessage = "所持品に空きがありません。";
+            var gear = new[]
+            {
+                new ItemEntry { itemId = 4213, category = ItemCategory.Core, count = 1, maxStack = 1 },
+                new ItemEntry { itemId = 4223, category = ItemCategory.PlayerMagic, count = 1, maxStack = 1 },
+                new ItemEntry { itemId = 4231, category = ItemCategory.Shield, count = 1, maxStack = 1 },
+            };
+            var potion = new ItemEntry { itemId = 4101, category = ItemCategory.Consumable, count = 2, maxStack = 99 };
+            InventoryManager inventory = GameManager.Inventory;
+            foreach (ItemEntry row in gear) { Assert.That(inventory.Add(row.itemId, row.category, 1, 1), Is.EqualTo(1)); }
+            Assert.That(inventory.Add(potion.itemId, potion.category, 99, 99), Is.EqualTo(99));
+            int empty = InventoryManager.k_MaxSlotCount - inventory.RegularSlotCount;
+            Assert.That(inventory.Add(filler, ItemCategory.Material, empty, 1), Is.EqualTo(empty));
+
+            yield return HoldPickupKey(keyboard);
+            foreach (ItemEntry row in gear)
+            {
+                Assert.That(inventory.GetCount(row.itemId, row.category), Is.EqualTo(1));
+                Assert.That(GameManager.WorldItems.GetRemaining(placement, row), Is.Zero);
+            }
+            Assert.That(inventory.GetConsumableCount(potion.itemId), Is.EqualTo(99));
+            Assert.That(GameManager.WorldItems.GetRemaining(placement, potion), Is.EqualTo(2));
+            Assert.IsTrue(chest.CanInteract(knight.Actor.Hash));
+            for (int i = 0; i < 15 && !HasPickupAlert(fullMessage); i++) { yield return null; }
+            Assert.IsTrue(HasPickupAlert(fullMessage), "受領記録だけが進んでも、入らなかった消耗品の満杯を伝える");
+
+            Assert.That(inventory.Remove(filler, 1), Is.EqualTo(1));
+            yield return HoldPickupKey(keyboard);
+            Assert.That(inventory.GetConsumableCount(potion.itemId), Is.EqualTo(101));
+            Assert.That(GameManager.WorldItems.GetRemaining(placement, potion), Is.Zero);
+            Assert.IsFalse(chest.CanInteract(knight.Actor.Hash));
+        }
+
         private IEnumerator HoldPickupKey(Keyboard keyboard)
         {
             _pickupDevices.Press(keyboard.eKey, queueEventOnly: true);
