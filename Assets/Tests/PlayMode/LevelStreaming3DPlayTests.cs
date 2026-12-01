@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using Game.Core;
 using Game.Runtime;
@@ -184,6 +185,102 @@ namespace Game.Tests.PlayMode
             yield return null;
             Assert.IsFalse(gate.activeSelf);
             Assert.IsFalse(reward.activeSelf);
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredAreaBChest_RequiresItsLocalFlagAndPreservesReceiptAcrossReload()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            _origin = SceneManager.CreateScene(nameof(LevelStreaming3DPlayTests));
+            LevelStreamingOrchestrator streaming = CreateStreaming().Orchestrator;
+            const string questFlag = "expedition.ally.unlocked.goblin-engineer";
+            const string localFlag = "test.streaming.optional-chest-ready";
+            const int potionId = 4101;
+            Vector3 claimantPosition = new Vector3(-1.8f, 0.04f, 10.35f);
+            CharacterActor3D knight = CreateActor("Native Knight", CharacterFeature.Player, claimantPosition);
+            FlagManager flags = GameManager.Flags;
+            SaveManager saves = GameManager.Saves;
+
+            yield return PreloadArea(k_AreaA);
+            yield return PreloadArea(k_AreaB);
+            Assert.IsTrue(streaming.TryActivateLoadedArea(k_AreaB));
+            Scene areaB = SceneManager.GetSceneByPath(k_AreaB);
+            NpcInteraction3D chest = FindChest(areaB);
+            int before = GameManager.Inventory.GetConsumableCount(potionId);
+            AssertChest(false, false);
+            Assert.That(saves.Save(0), Is.Not.Null);
+
+            flags.SetGlobalFlag(questFlag, true);
+            flags.SetLocalFlag(k_AreaA, localFlag, true);
+            yield return null;
+            AssertChest(false, false);
+            Assert.AreEqual(before, GameManager.Inventory.GetConsumableCount(potionId));
+
+            ExpeditionFlagState3D binding = chest.GetComponentInParent<ExpeditionFlagState3D>(true);
+            Assert.IsTrue(binding.isActiveAndEnabled);
+            flags.SetGlobalFlag(questFlag, false);
+            binding.MarkLocalFlag(localFlag);
+            Assert.IsTrue(flags.GetLocalFlag(k_AreaB, localFlag));
+            yield return null;
+            AssertChest(false, false);
+
+            flags.SetGlobalFlag(questFlag, true);
+            yield return null;
+            AssertChest(true, true);
+            Assert.That(saves.Save(1), Is.Not.Null);
+            Assert.IsTrue(chest.TryInteract(knight));
+            Assert.AreEqual(before + 1, GameManager.Inventory.GetConsumableCount(potionId));
+            AssertChest(true, false);
+            Assert.That(saves.Save(2), Is.Not.Null);
+
+            yield return SceneManager.UnloadSceneAsync(areaB);
+            Assert.IsFalse(streaming.IsLoaded(k_AreaB));
+            Assert.IsTrue(saves.Load(2));
+            yield return PreloadArea(k_AreaB);
+            Assert.IsTrue(streaming.TryActivateLoadedArea(k_AreaB));
+            chest = FindChest(SceneManager.GetSceneByPath(k_AreaB));
+            AssertChest(true, false);
+            Assert.AreEqual(before + 1, GameManager.Inventory.GetConsumableCount(potionId));
+
+            Assert.IsTrue(saves.Load(0));
+            yield return null;
+            AssertChest(false, false);
+            Assert.AreEqual(before, GameManager.Inventory.GetConsumableCount(potionId));
+
+            Assert.IsTrue(saves.Load(1));
+            yield return null;
+            AssertChest(true, true);
+            Assert.AreEqual(before, GameManager.Inventory.GetConsumableCount(potionId));
+
+            IEnumerator PreloadArea(string path)
+            {
+                Assert.IsNotNull(streaming.RequestAreaPreload(path));
+                float deadline = Time.realtimeSinceStartup + 5f;
+                while (!streaming.IsLoaded(path) && Time.realtimeSinceStartup < deadline) { yield return null; }
+                Assert.IsTrue(streaming.IsLoaded(path), path);
+            }
+
+            static NpcInteraction3D FindChest(Scene area)
+            {
+                GameObject binding = area.GetRootGameObjects().Single(root => root.name == "[TEST] Area B reward flag binding");
+                Assert.IsTrue(binding.GetComponent<ExpeditionFlagState3D>().isActiveAndEnabled);
+                return binding.transform.Find("[TEST] Area B optional flag chest").GetComponent<NpcInteraction3D>();
+            }
+
+            void AssertChest(bool active, bool claimable)
+            {
+                Assert.AreEqual(active, chest.gameObject.activeInHierarchy);
+                BoxCollider marker = chest.GetComponentInChildren<BoxCollider>(true);
+                Assert.AreEqual(claimable, marker.gameObject.activeInHierarchy);
+                Physics.SyncTransforms();
+                Ray approach = new Ray(chest.transform.position + Vector3.up * 0.25f + Vector3.back, Vector3.forward);
+                bool hitMarker = Physics.RaycastAll(approach, 2f, Physics.AllLayers, QueryTriggerInteraction.Ignore)
+                    .Any(hit => hit.collider == marker);
+                Assert.AreEqual(claimable, hitMarker);
+                Assert.AreEqual(claimable, chest.CanInteract(knight.ObjectHash));
+                if (!claimable) { Assert.IsFalse(chest.TryInteract(knight)); }
+            }
         }
 
         private ExpeditionFlagState3D CreateFlagState(FlagConditionSet conditions, GameObject target, bool activeWhenMet)

@@ -35,6 +35,8 @@ Section: 1 — MVP
 
 遠征モックの石碑では、イベントの通常終了とスキップで保存する既存の完了フラグを、頭上の操作案内にも適用する。完了前のスロットでは案内を表示し、完了済みのスロットでは非表示にする。[遠征モック](../../Assets/Scenes/ExpeditionMock3DScene.unity)・[石碑のPlayMode試験](../../Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs)
 
+加算ロード試験の区画Bでは、通路脇の試験用宝箱を測量報告の全体フラグと区画Bの試験フラグの両方で表示する。箱の回復薬には配置IDを持つ既存の取得記録を使い、取得済みのスロットでは区画を読み直しても再取得できない。[区画Bの試験シーン](../../Assets/Scenes/StreamingAreaB3DTestScene.unity)
+
 ## 次の周回を始める
 
 指定したクリアイベントを `ExpeditionNextPlaythroughPanel.MarkCampaignCleared` へつなぐ。遭遇を指定する場合は `Completed` でクリアを記録する。パネルで「次の周回へ」を選んで確認すると、次周回の状態を適用し、現在のスロットへディスク保存できた時点で確定してシーンを切り替える。適用または書き込みに失敗した場合は直前の周回とクリア状態に戻る。確認後にスロットやロード状態が変わった場合は、もう一度選び直す。[パネルの実装](../../Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs)
