@@ -2,6 +2,52 @@
   {
     "feature": "ExpeditionItems_WorldAcquisition3D",
     "path": {
+      "key": "show-existing-dialogue-alert-when-native-pickup-has-no-space",
+      "title": "3D拾得で通常枠の空きが足りないとき既存アラートを表示する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
+          "symbol": "PlayerCharacterInput3D.ConsumeInteraction",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D.TryInteract",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs",
+          "symbol": "WorldItemPickup3D.TryCollect",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs",
+          "symbol": "WorldItemCollection.RejectedByRegularCapacity",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.InventoryPickupFull",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/Integration/DialogueSystemBridge.cs",
+          "symbol": "DialogueSystemBridge.OnInventoryPickupFull",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
+      ],
+      "notes": "作者配置の補給宝箱に長押し操作し、通常枠で残っている品目を1個も受け取れないとき既設の会話アラートを表示する。鍵と所持済みの装備・技は容量不足の判定から外す。部分取得と取得記録は従来どおり。"
+    }
+  },
+  {
+    "feature": "ExpeditionItems_WorldAcquisition3D",
+    "path": {
       "key": "collect-authored-world-items-and-chests",
       "title": "配置アイテムと宝箱から装備・魔法・消耗品を取得する",
       "implementation_status": "implemented",
