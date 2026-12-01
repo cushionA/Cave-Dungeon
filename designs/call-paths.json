@@ -75,6 +75,84 @@
     }
   },
   {
+    "feature": "InventorySystem_KeyItemCapacity",
+    "path": {
+      "key": "key-items-outside-regular-inventory-capacity",
+      "title": "通常の所持枠が満杯でも進行必須品を取得する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "logic_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.Add",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.RegularSlotCount",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.ISaveable.Serialize",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.ISaveable.Deserialize",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/InventorySystemTests.cs",
+        "Assets/Tests/EditMode/Integration_SaveSystemTests.cs"
+      ],
+      "notes": "#154 0826f487 と #187 12686ee の統合 5ba63b8 で EditMode 36件が成功（EditMode.bX2f1VlN）。旧鍵の数量・重複行・空行の再利用と同じIDの盾を保持した。通常99枠では追加の盾を拒否し、盾と同じIDの鍵は1個取得できた。床置き・宝箱からの鍵の拾得は配置アイテムの経路で確認する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "e124c0965c45be4a0cc0bc487185a9e35573034e59f697faa82a2aa9ca7188cf",
+        "Assets/Tests/EditMode/Integration_SaveSystemTests.cs": "78ad9036acfc30786c4fe09853198f82c123887ad8c1c0c69f79ffb00790d3fa",
+        "Assets/Tests/EditMode/InventorySystemTests.cs": "ded50e734d16b3a606eb7c4cc25d91d7310f999ca86959abd1db808b17ffa64a"
+      }
+    }
+  },
+  {
+    "feature": "InventorySystem_KeyItemCapacity",
+    "path": {
+      "key": "cooperation-starters-use-regular-inventory-capacity",
+      "title": "旧セーブの初期連携付与に通常枠の空きを使う",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.InitializeCooperation",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.RegularSlotCount",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.Add",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs"
+      ],
+      "notes": "#154 0826f487 と #187 12686ee の統合 5ba63b8 で PlayMode 1件が成功（PlayMode.OIHZaydh）。鍵を保持した旧セーブで、通常枠に付与分の空きが揃うまで既存の連携を維持し、空きが揃ったあとで実入力が新しい連携を使う。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "e124c0965c45be4a0cc0bc487185a9e35573034e59f697faa82a2aa9ca7188cf",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "80aec85a61497012785355d8d9cbf10be9ff47cb124f6b3b78da409cb4a5f75c",
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "32478f4d64cc54c406790af5ffbbf917c64998b9e8e94cd9cffbd79cb95b168a"
+      }
+    }
+  },
+  {
     "feature": "ExpeditionRewards_EnemyDrops3D",
     "path": {
       "key": "grant-item-and-currency-drops-on-enemy-defeat",
@@ -7102,6 +7180,53 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "074cf6cf67643cb0b934f02b6897a53fafd3c8ddc33da83c2eeb98965b54dc9c",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "1b03ee7833fb1c582863d966872366226009dd8b1dfcc153b90952052b3c0290",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "28fcd726462175ec45badd6d3b28d240db1f81f478670138340d1c9fbd452003"
+      }
+    }
+  },
+  {
+    "feature": "ItemSystem_OwnershipPolicy",
+    "path": {
+      "key": "prevent-duplicate-equipment-and-ability-acquisition",
+      "title": "装備と技の新規取得をカテゴリと品目IDごとに1個までにする",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "logic_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.Add",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.HasUniqueEquipmentOrAbility",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Shop/ShopLogic.cs",
+          "symbol": "ShopLogic.TryBuy",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.GetCount(int, ItemCategory)",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/UniqueItemOwnershipTests.cs",
+        "Assets/Tests/EditMode/InventorySystemTests.cs",
+        "Assets/Tests/EditMode/ShopSystemCoreTests.cs"
+      ],
+      "notes": "#154 0826f487 と #187 12686ee の統合 5ba63b8 で EditMode 36件が成功（EditMode.bX2f1VlN）。装備と技の同一カテゴリ・IDの上限1個、支払前の重複拒否、旧保存の保持、通常枠と進行鍵の共存を確認した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Common/Enums.cs": "840fc43144be2f92b5fde23d24cdd084bbf4892fff24e56e48c2e4f07a5faee0",
+        "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "4fea41e99f5e537b8fb22ca90f3dc118cf5bfb4e44eb2abcdefa19368f777e45",
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "e124c0965c45be4a0cc0bc487185a9e35573034e59f697faa82a2aa9ca7188cf",
+        "Assets/MyAsset/Core/Shop/ShopLogic.cs": "1675a7bc417762f576f0c03398ba85b70d29d719d18e37bbb6e4ef335e29f146",
+        "Assets/Tests/EditMode/InventorySystemTests.cs": "ded50e734d16b3a606eb7c4cc25d91d7310f999ca86959abd1db808b17ffa64a",
+        "Assets/Tests/EditMode/ShopSystemCoreTests.cs": "13724cf53115247bb2c0bb987074c8aaccfb6ea1cebea7f47e739f50c5d3fc0a",
+        "Assets/Tests/EditMode/UniqueItemOwnershipTests.cs": "b3d634ef60ca376f76423a03080ba6792283d9e32f923537b8de9a4bf8b975f7"
       }
     }
   },

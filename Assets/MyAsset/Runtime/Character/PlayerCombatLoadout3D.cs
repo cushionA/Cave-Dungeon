@@ -514,7 +514,7 @@ namespace Game.Runtime
                     missingStarters++;
                 }
             }
-            if (missingStarters > InventoryManager.k_MaxSlotCount - inventory.ItemCount) { return; }
+            if (missingStarters > InventoryManager.k_MaxSlotCount - inventory.RegularSlotCount) { return; }
             foreach (CooperationOption option in cooperationOptions)
             {
                 if (IsCooperationStarter(option) && !GrantStarter(option.ItemId, ItemCategory.CompanionMagic)) { return; }
