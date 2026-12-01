@@ -7203,14 +7203,14 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "射線条件を持つ戦術で、同じ3D観測時点で目撃したActorRefの組から射線が通る値を登録する。遮蔽物を外すと同じ敵へ射線条件付きの攻撃が命中し、遮蔽物を戻すと既定のガードへ切り替わる。Unity 6000.6.8f1のPlayMode 7件が成功。 統合で同一観測の射線実装は既存の project-native-sister-direct-line-of-sight を共有し、遮蔽のある既定ガードと開通後の命中を比較する試験を追加した。統合版の再検証結果は別に記録する。",
+      "notes": "射線条件を持つ戦術で、同じ3D観測時点で目撃したActorRefの組から射線が通る値を登録する。遮蔽物を外すと同じ敵へ射線条件付きの攻撃が命中し、遮蔽物を戻すと既定のガードへ切り替わる。Unity 6000.6.8f1のPlayMode 7件が成功。 統合で同一観測の射線実装は既存の project-native-sister-direct-line-of-sight を共有し、遮蔽のある既定ガードと開通後の命中を比較する試験を追加した。統合版の再検証結果は別に記録する。 統合9d9d4c5でUnity 6000.6.8f1の対象PlayModeが成功（PlayMode.OFK1FSV9）。遮蔽中に既定のガードを選び、射線が通ると条件付きの技が実際に命中することを確認した。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "b1a9d42549ebcf7572f72b0723c42a24e9a6647f3ca9b19689f9a9eb5910d06e",
-        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b333e2aadf452130ec3aea273f62e7dce56f96eced210c9ef2b2343f36493193",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "e84f5004e78ab2e82fed55eedd5e90a3a9f69b0bdafa32651d9bf666060894f8",
+        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "90e2110cbd914bd821848138645c50097e07e358288916aa1d3d34bca9fc4f14",
         "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "3741d244d117f332dee2adfd21d684c93c762b0273cccfeb195d763beaf8d09b",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "7aec94bd3c2fb24ca5b6b6cf8f95a806c57bc637c12ef1f638bcbcb5c78b4919",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "cbaedba9f8b8968a60cbc327891a852d9b1689cb39ea9407c86db896730812b8",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "189921a7e8228f4c13a5a9438c784e27324548059a361b730c3034d21dc4f23b"
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "d9eee53ae0767bfa6527e42cafe45045d892bb86fedfbc78c9cc70a41212f44f",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "004afbec151b9ce022ca4e6aeeb4ff47bfbc9f6250875c7498d13c80118ba61c",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "c2a473f68c29742b305c8bfa995b043797f5b86c5541bcb5208c5f6ce765fde9"
       }
     }
   },
@@ -7264,17 +7264,17 @@
         "Assets/Tests/EditMode/AIObservationContextTests.cs",
         "Assets/Tests/EditMode/AIDecisionSystemTests.cs"
       ],
-      "notes": "確定した正のダメージの発生元を現在の個体観測と照合する。遮蔽中は発生元や別の敵を選ばず、視認できた場合に選択する。セーブ復元前に成立した命中や、登録世代が一致しない発生元は選択へ渡さない。ダメージスコアの観測とは独立する。Unity 6000.6.8f1 の CompanionController3DPlayTests 8件と AIObservationContextTests・AIDecisionSystemTests 計66件が成功。スロット復元でも管理と個体の登録世代を保ち、復元前の命中を選択せず、復元後に成立した命中から再開することを確認した。",
+      "notes": "確定した正のダメージの発生元を現在の個体観測と照合する。遮蔽中は発生元や別の敵を選ばず、視認できた場合に選択する。セーブ復元前に成立した命中や、登録世代が一致しない発生元は選択へ渡さない。ダメージスコアの観測とは独立する。Unity 6000.6.8f1 の CompanionController3DPlayTests 8件と AIObservationContextTests・AIDecisionSystemTests 計66件が成功。スロット復元でも管理と個体の登録世代を保ち、復元前の命中を選択せず、復元後に成立した命中から再開することを確認した。 統合9d9d4c5でUnity 6000.6.8f1の対象PlayModeが成功（PlayMode.OFK1FSV9）。命中した攻撃者だけを視認時に選択し、スロット復元前に記録した攻撃者を引き継がないことを確認した。EditModeの観測と判断の全74件も成功（EditMode.byH89XtV）。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs": "2cd85f14f5023a46f5779566d7f8e03220201f5c0cd8c4bf15079ee3513e119c",
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "5e777f0a78e3e9fffeaf521ca0b6d3fcc5569ae6c9b351b726cd615b10afde72",
-        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b333e2aadf452130ec3aea273f62e7dce56f96eced210c9ef2b2343f36493193",
-        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "970d7710584e29e67cc3aea84dd9cbd75df2e20c9302cf482137d5b947f768a5",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "e44f4fcc4645a7d8c2aa6bc4c91e550839a38d830dcef8c07f80bbce7191698f",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
-        "Assets/Tests/EditMode/AIDecisionSystemTests.cs": "3483456cdff50c7d785b874c8486844fce8f8f7acaa8fe1bcb2a67433fc6aeff",
+        "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs": "c7e165ecc768241921adfc359faa4aa5f4462b4dc5f39a33fe4b4535a2d08f56",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "e84f5004e78ab2e82fed55eedd5e90a3a9f69b0bdafa32651d9bf666060894f8",
+        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "90e2110cbd914bd821848138645c50097e07e358288916aa1d3d34bca9fc4f14",
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "f7777135f99a3d36edc5f240023c80a38f28dbf8d9ac3947095e3c5866293f2d",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "004afbec151b9ce022ca4e6aeeb4ff47bfbc9f6250875c7498d13c80118ba61c",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "bee0c495ae1619f5a0659dde2f3267477c4828fc8155b82d97c894afe4c7d7fe",
+        "Assets/Tests/EditMode/AIDecisionSystemTests.cs": "d09ddd70f0ccc34b03a08b85cc0b103c3236fb986c1999e630af90fbdbff1a65",
         "Assets/Tests/EditMode/AIObservationContextTests.cs": "28b6c88ab5c6ccce4328a7bdd398e3720c06b4a9f4c245bb7c39638f042097b6",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "1f51e795b945f8ea2118b414cd5f0c060388c319865c35b22747607dc2597a49"
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "c2a473f68c29742b305c8bfa995b043797f5b86c5541bcb5208c5f6ce765fde9"
       }
     }
   },
@@ -17839,11 +17839,11 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "床に対して保存した防衛座標を固定更新で再検査し、床コライダーが有効なまま縮んで座標の支持を失った場合に号令と割り当てを解除する。Unity 6000.6.8f1 で修正前の PlayMode 1件は DefendPoint が残って失敗（PlayMode.nDB1GxCj）。修正後は遭遇18件、号令入力2件、集団戦シーン1件の計21件が成功（PlayMode.1K9YqSgo）。 上記は旧先端 b894737 の検証記録。統合後の実行結果は別途記録する。 統合版のテストは、支持を失った受領者へ失敗応答が届くことも確認する。",
+      "notes": "床に対して保存した防衛座標を固定更新で再検査し、床コライダーが有効なまま縮んで座標の支持を失った場合に号令と割り当てを解除する。Unity 6000.6.8f1 で修正前の PlayMode 1件は DefendPoint が残って失敗（PlayMode.nDB1GxCj）。修正後は遭遇18件、号令入力2件、集団戦シーン1件の計21件が成功（PlayMode.1K9YqSgo）。 上記は旧先端 b894737 の検証記録。統合後の実行結果は別途記録する。 統合版のテストは、支持を失った受領者へ失敗応答が届くことも確認する。 統合9d9d4c5でUnity 6000.6.8f1の対象PlayModeが成功（PlayMode.OFK1FSV9）。コライダーを有効にしたまま縮小したときの号令・割当の解除と、受領者への失敗応答を確認した。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "728efefda1c5a3e6e0e607555aaa0694158b0a2503ef6d3c85d8d96510bc49f1",
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "d99912d3fbec7609a8fe2b8f3318251b9118126552a7a2d30e9adba86435ba3b",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "d1baa3d8dc258270751816d6b5eef70f3ca7410ba2bceed9388edf2fb31379ec"
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "17f0e56cb1d64abbe036c32164de5f794e3f3ea8081bf9bfa026be2d8aef6faf",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "413ef7f13e941310160166ad0226fc933b01ca78fc53f310d0f6dfc137d7c046"
       }
     }
   },
@@ -17900,16 +17900,16 @@
       "tests": [
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs"
       ],
-      "notes": "騎士が現在装備している武器・コアの定義から総重量を再集計し、共有の EquipmentStatus.totalWeight へ反映する。スロットのロードでは武器・コアの選択から再計算する。 Unity 6000.6.8f1 の PlayerCombatLoadout3DPlayTests 5件が成功。非0重量の武器・コアの装備と復元を2回繰り返し、総重量が11→17→11に戻ることを確認した。 上記は旧先端 f76e2d3 の検証記録。統合後の実行結果は別途記録する。",
+      "notes": "騎士が現在装備している武器・コアの定義から総重量を再集計し、共有の EquipmentStatus.totalWeight へ反映する。スロットのロードでは武器・コアの選択から再計算する。 Unity 6000.6.8f1 の PlayerCombatLoadout3DPlayTests 5件が成功。非0重量の武器・コアの装備と復元を2回繰り返し、総重量が11→17→11に戻ることを確認した。 上記は旧先端 f76e2d3 の検証記録。統合後の実行結果は別途記録する。 統合9d9d4c5でUnity 6000.6.8f1の対象PlayModeが成功（PlayMode.OFK1FSV9）。武器とコアの交換と同一スロットの復元を2回行い、総重量が毎回11→17→11になることを確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs": "6645eddec65ac8ed2fa84dcb83be87bec704414eba9f6a8870b30a6b8293483f",
-        "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs": "4b555446656574abb98da3fb1075e7f453e0cdc6c12ca85696c77bdb86236648",
-        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
+        "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs": "c5f51d841d20f1c057962b972e2a31f3c5b973a2d7a0fb1ccca0b700ed4b25d0",
+        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "9a4c27ab24a11c022649cf45f5813906226cd0b9329184501e5e317920eb0fb9",
         "Assets/MyAsset/Core/Equipment/SoAEquipmentWorld.cs": "68204caebf0ae4b30600e3b70bfdc0e503fd8bfaf641d4101e326998f678bc3f",
-        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "19721f467b7c96680264ba777e65f799ff28b4b62ca0fab52c2bd084a39ce0a3",
-        "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "db437a1479551d645ef54251741b07bfe5b9fbab1d7ef3b0c409c91bc9305c3e",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "98ecd1088820349fea16b24672f24a0361ca6a8df47d295edb6bb6a35f64a226"
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "aa6ce9d3c14a7fd86b0fb0d67b05ac2efaaec6f8b0ec15f88268568af39ffe97",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "1f858e1407cb026d13bb1483bde1cd7a1dc034e835498b63331c11dbf9aa705d",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "e7ccbf9cf6c48575f20c6ff967fadd49d736d97e9fb46ba69f2666e50edef2b2",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "50426e974fcf19ae9a07a375c4473cd3eb1e86a79e0fd2a6f96d509732174745"
       }
     }
   }
