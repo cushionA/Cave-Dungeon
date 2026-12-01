@@ -128,13 +128,19 @@ namespace Game.Tests.PlayMode
             BoxCollider bridge = Find("Narrow bridge").GetComponent<BoxCollider>();
             EncounterCombat3D encounter = Find("Group battle").GetComponent<EncounterCombat3D>();
             encounter.enabled = false;
+            Find("[PLACEHOLDER] Knight").GetComponent<PlayerCharacterInput3D>().enabled = false;
 
             CharacterActor3D farther = shieldA.Actor.Hash.CompareTo(shieldB.Actor.Hash) < 0 ? shieldA : shieldB;
             CharacterActor3D nearer = farther == shieldA ? shieldB : shieldA;
             Vector3 nearerSpawn = shieldA.transform.position;
             Vector3 fartherSpawn = shieldB.transform.position;
-            Place(nearer.Motor, nearerSpawn);
-            Place(farther.Motor, fartherSpawn);
+            nearer.Body.enabled = false;
+            farther.Body.enabled = false;
+            nearer.transform.position = nearerSpawn;
+            farther.transform.position = fartherSpawn;
+            nearer.Body.enabled = true;
+            farther.Body.enabled = true;
+            Physics.SyncTransforms();
             Vector3 nearOffset = Vector3.ProjectOnPlane(front.position - nearer.Motor.FeetPosition, Vector3.up);
             Vector3 farOffset = Vector3.ProjectOnPlane(front.position - farther.Motor.FeetPosition, Vector3.up);
             Assert.That(nearOffset.sqrMagnitude, Is.LessThan(farOffset.sqrMagnitude));
