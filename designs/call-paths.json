@@ -6834,34 +6834,88 @@
     "feature": "EquipmentSystem_EquipUnequip",
     "path": {
       "key": "open-native-3d-routes-with-owned-movement-abilities",
-      "title": "装備・恒久の移動能力から3Dアクションと経路開通を判断する",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "title": "任意の3D試験通路で壁蹴りを恒久取得し再訪時に開通する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
-          "file": "Assets/MyAsset/Core/Equipment/EquipmentStore.cs",
-          "symbol": "EquipmentStore.GrantAbilityFlags",
+          "file": "Assets/Scenes/CharacterMotor3DTestScene.unity",
+          "symbol": "任意の壁蹴り習得標・通路",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
+          "symbol": "PlayerCharacterInput3D.ConsumeInteraction",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D.TryInteract",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/PermanentAbilityReward3D.cs",
+          "symbol": "PermanentAbilityReward3D.TryClaim",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs",
+          "symbol": "CharacterStatsSystem.GrantAbilityFlags",
           "kind": "write"
         },
         {
+          "file": "Assets/MyAsset/Core/Save/PermanentPlayerAbilities.cs",
+          "symbol": "PermanentPlayerAbilities.Grant / PublishLoaded",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameManagerCore.cs",
+          "symbol": "GameManagerCore.OnSlotLoaded",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs",
-          "symbol": "CharacterFlags",
+          "symbol": "CharacterFlags.AbilityFlags",
           "kind": "read"
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
-          "symbol": "CharacterMotor3D.SimulateFixedStep",
-          "kind": "call"
+          "symbol": "CharacterMotor3D.SimulatePlayerStep",
+          "kind": "output"
         },
         {
-          "file": "Assets/MyAsset/Core/World/Gate/GateConditionChecker.cs",
-          "symbol": "GateConditionChecker.Evaluate",
+          "file": "Assets/MyAsset/Runtime/World/AbilityGate3D.cs",
+          "symbol": "AbilityGate3D.RefreshPassage",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "装備・恒久能力の合成とゲート条件のCoreは存在する。3D騎士の対応移動とシーン内の経路開閉につなぐ。能力取得の前後、装備解除時の一時能力、恒久獲得後の再開、開通した経路の再訪を確認する。複合フラグの一般的な起動経路やAI専用の跳躍リンクとは区別する。 単一能力で通路コライダーを開閉する実行経路と同じ登録世代での再訪検証は gate-native-3d-passage-by-current-ability を参照する。恒久能力の取得元・スロットへの保存と再登録時の復元、3D移動技、実シーン配置は未接続。"
+      "tests": [
+        "Assets/Tests/PlayMode/NativePermanentAbilityRoute3DPlayTests.cs",
+        "Assets/Tests/PlayMode/AbilityGate3DPlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs"
+      ],
+      "notes": "Unity Editorで既存の3D移動試験に任意の習得標と通路を配置した。実E長押しで装備中にも壁蹴りを恒久取得でき、装備解除後の実Spaceによる壁蹴りと通路の物理通過、未取得スロットでの閉鎖、シーン再訪と取得済みスロットでの開通を確認した。統合 PlayMode 9件が成功（PlayMode.3tpxADiO）。同じシーンと入力の接続前は長押しで取得できなかった（PlayMode.e6SPBugj）。広い17件の選択では16件が成功し、既存ランプ試験1件は敵の警告生成がシーンのアンロードと競合した（PlayMode.t8uIXzE1）。対象は任意の試験通路。本編の取得配置・他の移動能力は別の配置・設計を要する。",
+      "verification_hashes": {
+        "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
+        "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs": "82232a760285fb46942fcfc23d06a125d4dc760c80df0666566b418e30398069",
+        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "f6e3b81fd970c0781823e93d27fcaa198e9d86f12b8fc874ced6fb30bed666a5",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "1b3d8b40b95e5a028594ecf6b0cb9ec8650e2fff4028a4ed804c97eb7c33ddcb",
+        "Assets/MyAsset/Core/Save/PermanentPlayerAbilities.cs": "b6646d9a1bae7918af3f6dba3b2268bafcff0e4082a56f8820e675427ec097d1",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
+        "Assets/MyAsset/Core/World/Gate/GateConditionChecker.cs": "da7a2efba97ba70c71c34ac697a70b91ad28159d2b43750bd17706f9522cde37",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "00836f1f93d588f32472c303f6da8724106aa3101c4d4963f4120150efb1b32c",
+        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "1348d3844079d8a8ba22f60c12d63044f3f5a5eb09ad427ffed15b4857b03071",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "622c77af0d5e18308e694b964aa6871f99ce4ef6cf50f760aaad3d94dad3cc65",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "0c041d6f27101dde693664a091ea8e48ff5d7dee69af71458a617b934f76bd74",
+        "Assets/MyAsset/Runtime/World/AbilityGate3D.cs": "b26bda11f95a254cda1bc79155f055c4478c54bcb34869ba2b4b8b2442953a98",
+        "Assets/MyAsset/Runtime/World/PermanentAbilityReward3D.cs": "cde838ffb33610419d81fedf2e48d0f33c6033a35d86c2f09ee5353c4e715dc4",
+        "Assets/Scenes/CharacterMotor3DTestScene.unity": "d4cb6fe3e1dbdcc788ca14e3e0d5dd67c63afc400f38bcc6559fe970633c17cf",
+        "Assets/Tests/PlayMode/AbilityGate3DPlayTests.cs": "d1f1f400d086285395efc4c1ae1ef1b0be2d7d193a49417db324ca74a9d04653",
+        "Assets/Tests/PlayMode/NativePermanentAbilityRoute3DPlayTests.cs": "dc4baf6aec63d9f41445e24ec0464257ef268fd077144d789a5a1e29a32550b7",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "7d7818190b10db02763d0aeba8c43b837f206330bc027fb801f2ece5b2146cda"
+      }
     }
   },
   {
