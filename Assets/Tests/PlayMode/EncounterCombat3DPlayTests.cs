@@ -337,7 +337,13 @@ namespace Game.Tests.PlayMode
             Set(encounter, "knight", knight);
             Set(encounter, "obstructionLayers", (LayerMask)0);
             Set(encounter, "approachGroundLayers", ground);
-            Set(encounter, "approachWaypoints", new[] { takeoff, landing, rampStart, rampEnd });
+            Transform rampQuarter = At("Ramp quarter", rampStart.position + incline * 0.25f);
+            Transform rampMiddle = At("Ramp middle", rampStart.position + incline * 0.5f);
+            Transform rampThreeQuarters = At("Ramp three quarters", rampStart.position + incline * 0.75f);
+            Set(encounter, "approachWaypoints", new[]
+            {
+                takeoff, landing, rampStart, rampQuarter, rampMiddle, rampThreeQuarters, rampEnd,
+            });
             Set(encounter, "approachJumpLinks", new[] { new EncounterJumpLink3D(takeoff, landing, landingPad, maxAscent: 0.75f) });
             EncounterCombatant3D member = fighter.gameObject.AddComponent<EncounterCombatant3D>();
             Set(member, "attack", CreateMeleeAttack());
