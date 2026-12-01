@@ -614,6 +614,8 @@ CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRang
 
 溝を越えるジャンプには `Approach Jump Links` で、同じシーンの中継点から踏切・着地を一方向で結び、着地先のコライダーを指定する。`Can Use Jump Links` を有効にした戦闘個体は、自分の移動速度とジャンプ設定で届き、上空と着地先が空いている場合に候補として使う。予定した足場に接地してから攻撃位置へ向かう。ジャンプを使えない個体や着地先が塞がっている場合は、通行可能な歩行経路を選ぶ。[ジャンプリンク](../../Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs)・[3D移動](../../Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs)
 
+踏切と着地の高さが0.2mを超えて異なる場合は、リンクの `Max Ascent` または `Max Descent` に許容する高低差を設定する。高い足場へのリンクは、個体の跳躍の下降側で着地点に届き、足場の縁と上空を通過できる場合に選べる。既定値は0で、従来のほぼ同じ高さのリンクに使える。 [跳躍軌道の照合](../../Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs)
+
 離陸後に遭遇が止まったり、個体が遭遇から外れたりした場合は、キャラクターモーターが着地まで駆動を引き継ぐ。空中で障害物に当たるか移動が封じられた場合は、水平方向の誘導を止めて重力を適用する。[空中移動の引き継ぎ](../../Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs)
 
 ## 3Dの戦闘・個体AI・指揮

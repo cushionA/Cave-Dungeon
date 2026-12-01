@@ -61,6 +61,9 @@ namespace Game.Runtime
         internal bool CanChangeOrderMode => !IsExecuting && !_actions.IsPrimaryExecuting(_ownerRef.Hash)
             && (_motion == ActionCommandKind.Unsupported || Time.fixedTime >= _motionEnd);
 
+        // 切替待ちの古い判断で持続行動を積み直すと、切替境界に到達できない。
+        internal bool CanEvaluateOrderMode(long attempt) => _modeAttempt == attempt && !_nextConfig.HasValue;
+
         internal void SetConfig(CompanionAIConfig config)
         {
             if (_modeAttempt != 0) { _nextConfig = config; }
@@ -114,7 +117,8 @@ namespace Game.Runtime
             _judgment.Tick(deltaTime, null, Time.fixedTime);
         }
 
-        private void Capture()
+        /// <summary>再利用する観測。呼び出し側は次回の Capture までに読み終える。</summary>
+        internal AIObservationContext Capture()
         {
             _observation.BeginSnapshot(++_tick, Time.fixedTime);
             PhysicsScene world = _owner.gameObject.scene.GetPhysicsScene();
@@ -135,6 +139,7 @@ namespace Game.Runtime
                 _observation.AddActor(AIActorObservation.Capture(reference, vitals, data.GetCombatStats(hash), data.GetFlags(hash)));
                 _targets.Register(reference);
             }
+            _actions.CaptureObservedAttackWindups3D(_observation, _ownerRef);
             foreach (ActorRef previous in _previous)
             {
                 if (!_observation.Contains(previous)) { _targets.Remove(previous); }
@@ -142,7 +147,13 @@ namespace Game.Runtime
             _previous.Clear();
             foreach (int hash in _observation.ActorHashes)
             {
-                if (_observation.TryGetActor(hash, out AIActorObservation actor)) { _previous.Add(actor.actor); }
+                if (!_observation.TryGetActor(hash, out AIActorObservation actor)) { continue; }
+                _previous.Add(actor.actor);
+                if (_judgment.RequiresTargetLineOfSight && actor.actor != _ownerRef)
+                {
+                    // このtickで個体を観測に加えたネイティブ射線を条件にも渡す。
+                    _observation.SetTargetLineOfSight(_ownerRef, actor.actor, true);
+                }
             }
             ProjectileManager3D projectiles = _judgment.RequiresNearbyHostileProjectileCount ? GameManager.Projectiles3D : null;
             if (projectiles != null && projectiles.isActiveAndEnabled && _observation.Contains(_ownerRef))
@@ -151,6 +162,7 @@ namespace Game.Runtime
                 _observation.SetNearbyHostileProjectileCount(_ownerRef, count);
             }
             if (_knight != null) { _observation.SetProtectedPlayer(_knight.Actor); }
+            return _observation;
         }
 
         internal static bool CanSee(CharacterActor3D source, CharacterActor3D target, float range, LayerMask obstructions)
@@ -183,6 +195,10 @@ namespace Game.Runtime
                 case ActionCommandKind.MoveToTarget: direction = FollowDirection(_owner, target, 1f); break;
                 case ActionCommandKind.Flee:
                 case ActionCommandKind.Retreat: direction = -FollowDirection(_owner, target, 0f); break;
+                case ActionCommandKind.Guard:
+                    if (!IsExecuting) { return false; }
+                    direction = FollowDirection(_owner, _knight, _followDistance);
+                    break;
             }
             return true;
         }
@@ -224,7 +240,8 @@ namespace Game.Runtime
             else
             {
                 float duration = command.sustained.duration > 0f ? command.sustained.duration : 0.3f;
-                if (command.kind == ActionCommandKind.Guard && !_actions.TrySetGuarding(ownerHash, true, out _instance, duration))
+                if (command.kind == ActionCommandKind.Guard
+                    && !_actions.TrySetGuarding(ownerHash, true, out _instance, duration, direction3D: GetObservedGuardDirection(target)))
                 {
                     return new ActionDispatchResult(ActionDispatchStatus.Rejected);
                 }
@@ -233,6 +250,18 @@ namespace Game.Runtime
                 _motionEnd = Time.fixedTime + duration;
             }
             return new ActionDispatchResult(ActionDispatchStatus.Accepted, _instance, targetRef: target);
+        }
+
+        private Vector2 GetObservedGuardDirection(ActorRef target)
+        {
+            if (!MultiLockTargeting3D.TryGetActor(target, out CharacterActor3D threat)
+                || threat.gameObject.scene.GetPhysicsScene() != _owner.gameObject.scene.GetPhysicsScene()) { return default; }
+            SoACharaDataDic data = GameManager.Data;
+            if (!AttackTargetRules.CanAffect(_ownerRef, data.GetFlags(_ownerRef.Hash).Belong,
+                target, data.GetFlags(target.Hash).Belong, AttackTargetRelation.Hostile)) { return default; }
+
+            Vector3 facing = threat.Motor.FeetPosition - _owner.Motor.FeetPosition;
+            return new Vector2(facing.x, facing.z);
         }
 
         public void CancelCurrent()

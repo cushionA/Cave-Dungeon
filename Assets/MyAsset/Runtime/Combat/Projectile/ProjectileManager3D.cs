@@ -66,6 +66,7 @@ namespace Game.Runtime
             public AttackContext context;
             public ActorRef assignedTarget;
             public ActorRef explicitTarget;
+            public bool suppressLockWarning;
             public bool canReleaseExplicitLock;
             public ActorRef automaticTarget;
             public int shooterLayerMask;
@@ -262,6 +263,17 @@ namespace Game.Runtime
             return false;
         }
 
+        internal void SuppressExecutionLockWarnings(ActorRef owner, long instanceId)
+        {
+            foreach (Shot shot in _active)
+            {
+                if (shot.context.Owner == owner && shot.attack.actionInstanceId == instanceId)
+                {
+                    shot.suppressLockWarning = true;
+                }
+            }
+        }
+
         /// <summary>同じ3D物理空間で、観測者に作用し得る近くの敵対弾を数える。</summary>
         public int CountNearbyHostileProjectiles(CharacterActor3D observer, float radius)
         {
@@ -302,7 +314,8 @@ namespace Game.Runtime
             {
                 foreach (Shot shot in _nearby)
                 {
-                    if (shot.explicitTarget != target || !CanSimulate(shot) || shot.delay > 0f || shot.Speed <= 0f) { continue; }
+                    if (shot.suppressLockWarning || shot.explicitTarget != target || !CanSimulate(shot)
+                        || shot.delay > 0f || shot.Speed <= 0f) { continue; }
                     if (GetTarget(shot, target) != defender) { continue; }
 
                     Vector3 fromTarget = shot.position - center;

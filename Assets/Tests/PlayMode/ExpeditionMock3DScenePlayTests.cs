@@ -128,6 +128,28 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AuthoredExpedition_RestoresTheSistersConfirmedTacticsInEachSlot()
+        {
+            yield return LoadMock();
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            CompanionController3D sister = Find<CompanionController3D>("[PLACEHOLDER] Expedition sister");
+            CompanionAIConfig tactic = sister.GetAIConfig();
+            Assert.IsNotEmpty(tactic.modes);
+
+            tactic.modes[0].modeName = "先行探索";
+            sister.ConfirmAIConfig(tactic);
+            GameManager.Saves.Save(0);
+            tactic.modes[0].modeName = "護衛";
+            sister.ConfirmAIConfig(tactic);
+            GameManager.Saves.Save(1);
+
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            Assert.AreEqual("先行探索", sister.GetAIConfig().modes[0].modeName);
+            Assert.IsTrue(GameManager.Saves.Load(1));
+            Assert.AreEqual("護衛", sister.GetAIConfig().modes[0].modeName);
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredExpedition_WeaponTableRestoresBothSlotsAndTheActiveWeapon()
         {
             const int swordId = 4201;
@@ -1289,6 +1311,13 @@ namespace Game.Tests.PlayMode
 
         [UnityTest]
         public IEnumerator AuthoredExplorationFocus_EngineerReportsAndHitsTheSelectedCaster()
+            => RunAuthoredExplorationFocus(loseSupport: false);
+
+        [UnityTest]
+        public IEnumerator AuthoredExplorationFocus_WhenEngineersSupportIsDisabled_WaitsForGroundAndHitsUnderSameOrder()
+            => RunAuthoredExplorationFocus(loseSupport: true);
+
+        private IEnumerator RunAuthoredExplorationFocus(bool loseSupport)
         {
             yield return LoadMock(makeActive: true);
             CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
@@ -1324,7 +1353,57 @@ namespace Game.Tests.PlayMode
             Assert.That(receipts[0].Recipient, Is.EqualTo(engineer));
             long firstOrder = receipts[0].OrderId;
 
-            Assert.IsTrue(GameManager.StatusEffects.Remove(engineer.Hash, StatusEffectId.Freeze));
+            if (loseSupport)
+            {
+                Assert.True(MultiLockTargeting3D.TryGetActor(engineer, out CharacterActor3D shooter));
+                EncounterCombatant3D combatant = shooter.GetComponent<EncounterCombatant3D>();
+                Vector3 castFeet = caster.Motor.FeetPosition;
+                Vector3 towardKnight = knight.Motor.FeetPosition - castFeet;
+                towardKnight.y = 0f;
+                Vector3 standing = castFeet + towardKnight.normalized * 2f + Vector3.up;
+                var supportObject = new GameObject("Engineer test support");
+                SceneManager.MoveGameObjectToScene(supportObject, _mock);
+                supportObject.layer = LayerMask.NameToLayer("Ground");
+                supportObject.transform.position = standing - Vector3.up * 0.1f;
+                BoxCollider support = supportObject.AddComponent<BoxCollider>();
+                support.size = new Vector3(2f, 0.2f, 2f);
+                PlaceOnSupport();
+
+                int starts = 0;
+                using System.IDisposable attemptListener = GameManager.Events.OnActionExecution.Subscribe(notice =>
+                {
+                    if (notice.kind == ActionSignalKind.Started && notice.execution.ownerRef == engineer
+                        && notice.execution.targetRef == target) { starts++; }
+                });
+                support.enabled = false;
+                Assert.That(shooter.Motor.IsGrounded, Is.True, "The last movement sample still has support.");
+                Assert.IsTrue(GameManager.StatusEffects.Remove(engineer.Hash, StatusEffectId.Freeze));
+                yield return new WaitForFixedUpdate();
+                Assert.That(starts, Is.Zero, "An invalid support must not authorize a native attack slot.");
+                Assert.That(hits, Is.Empty);
+                Assert.That(shooter.Motor.IsGrounded, Is.False);
+                yield return new WaitForFixedUpdate();
+                Assert.That(starts, Is.Zero);
+                Assert.That(receipts.Last().OrderId, Is.EqualTo(firstOrder));
+                Assert.That(receipts.Last().Status, Is.EqualTo(FieldOrderReceiptStatus.Pending));
+
+                support.enabled = true;
+                PlaceOnSupport();
+
+                void PlaceOnSupport()
+                {
+                    shooter.Motor.enabled = false;
+                    shooter.transform.position = standing + Vector3.up * 0.08f;
+                    Physics.SyncTransforms();
+                    shooter.Motor.enabled = true;
+                    for (int step = 0; step < 12; step++) { shooter.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime); }
+                    Assert.That(shooter.Motor.Ground.Surface, Is.SameAs(support));
+                    Assert.That(Vector3.Distance(shooter.Motor.FeetPosition, caster.Motor.FeetPosition),
+                        Is.LessThan(combatant.AttackRange));
+                    Assert.True(CompanionTactics3D.CanSee(shooter, caster, combatant.AttackRange, LayerMask.GetMask("Ground")));
+                }
+            }
+            else { Assert.IsTrue(GameManager.StatusEffects.Remove(engineer.Hash, StatusEffectId.Freeze)); }
             int fullHp = GameManager.Data.GetVitals(target.Hash).currentHp;
             for (int step = 0; step < 200 && hits.Count == 0; step++) { yield return new WaitForFixedUpdate(); }
             Assert.That(hits, Is.Not.Empty);
@@ -1332,6 +1411,7 @@ namespace Game.Tests.PlayMode
             Assert.That(receipts.Exists(receipt => receipt.OrderId == firstOrder
                 && receipt.Status == FieldOrderReceiptStatus.Accepted), Is.True);
             Assert.That(deployment.ActiveExplorationOrder, Is.EqualTo(BroadcastAction.FocusFire));
+            if (loseSupport) { yield break; }
 
             caster.gameObject.SetActive(false);
             caster.gameObject.SetActive(true);
@@ -1447,6 +1527,77 @@ namespace Game.Tests.PlayMode
                 Assert.IsNotNull(method, "The authored Sister order needs the native ModeSync intake.");
                 return (bool)method.Invoke(deployment, new object[] { companion, modeId });
             }
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredModeSync_ReleaseLetsTheCurrentSustainedIdleExpire()
+        {
+            yield return LoadMock(makeActive: true);
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            CharacterActor3D sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
+            var companion = sister.GetComponent<CompanionController3D>();
+            var deployment = sister.GetComponent<ExpeditionSummonDeployment3D>();
+            const string species = "goblin-engineer";
+            Assert.IsTrue(GameManager.ExpeditionAid.TryComplete("test.mine-survey.report",
+                new[] { new ExpeditionAidUnlocks.Completion("test.mine-survey.report", species) }));
+            ExpeditionSquad squad = GameManager.GetSubManager<ExpeditionSquadManager>().Squad;
+            Assert.IsTrue(squad.TryConfirm(new[] { new ExpeditionSquad.Selection(species, 1) }));
+            Assert.IsTrue(deployment.TryDeployConfirmed());
+
+            const float duration = 0.3f;
+            const string idleId = "test.expedition.mode-sync-idle";
+            CompanionAIConfig config = companion.GetAIConfig();
+            config.modes = new[]
+            {
+                new AIMode { modeId = "test.expedition.mode-sync-base", defaultActionIndex = -1 },
+                new AIMode
+                {
+                    modeId = idleId,
+                    modeName = "任務中は待機",
+                    actionRules = System.Array.Empty<AIRule>(),
+                    actions = new[] { new ActionSlot
+                    {
+                        execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Idle, paramValue = duration,
+                    } },
+                    defaultActionIndex = 0,
+                    judgeInterval = new Vector2(0.02f, 0.02f),
+                },
+            };
+            config.modeTransitionRules = System.Array.Empty<ModeTransitionRule>();
+            companion.SetAIConfig(config);
+            yield return new WaitForFixedUpdate();
+
+            var receipts = new List<FieldOrderReceipt>();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+            var issueMode = typeof(ExpeditionSummonDeployment3D).GetMethod("TryIssueExplorationModeSync",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Assert.IsNotNull(issueMode);
+            Assert.IsTrue((bool)issueMode.Invoke(deployment, new object[] { companion, idleId }));
+            for (int i = 0; i < 30 && companion.ActiveModeIndex != 1; i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.AreEqual(1, companion.ActiveModeIndex);
+            FieldOrderReceipt accepted = receipts.Single(receipt => receipt.Recipient == sister.Actor
+                && receipt.Action == BroadcastAction.ModeSync && receipt.Status == FieldOrderReceiptStatus.Accepted);
+
+            Vector3 before = sister.Motor.FeetPosition;
+            double releasedAt = Time.fixedTimeAsDouble;
+            Assert.IsTrue(deployment.TryIssueExplorationOrder(knight, BroadcastAction.ReleaseOrder));
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(1, companion.ActiveModeIndex, "Release must preserve the already accepted Idle at its boundary.");
+            Assert.That(Vector3.ProjectOnPlane(sister.Motor.FeetPosition - before, Vector3.up).sqrMagnitude,
+                Is.LessThan(0.0001f));
+            Assert.That(receipts.Count(receipt => receipt.OrderId == accepted.OrderId
+                && receipt.Status == FieldOrderReceiptStatus.Cancelled), Is.EqualTo(1));
+
+            while (Time.fixedTimeAsDouble < releasedAt + duration * 3f && companion.ActiveModeIndex != 0)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsNull(deployment.ActiveExplorationOrder);
+            Assert.AreEqual(0, companion.ActiveModeIndex, "The released Idle must expire without scheduling itself again.");
         }
 
         [UnityTest]

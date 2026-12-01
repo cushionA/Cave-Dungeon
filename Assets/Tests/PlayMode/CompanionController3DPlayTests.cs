@@ -16,6 +16,7 @@ namespace Game.Tests.PlayMode
         private readonly List<ScriptableObject> _assets = new List<ScriptableObject>();
         private Scene _previous;
         private Scene _room;
+        private Scene _foreignSightRoom;
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -39,6 +40,7 @@ namespace Game.Tests.PlayMode
         public IEnumerator TearDown()
         {
             if (_previous.isLoaded) { SceneManager.SetActiveScene(_previous); }
+            if (_foreignSightRoom.isLoaded) { yield return SceneManager.UnloadSceneAsync(_foreignSightRoom); }
             if (_room.isLoaded) { yield return SceneManager.UnloadSceneAsync(_room); }
             foreach (ScriptableObject asset in _assets) { Object.Destroy(asset); }
             _assets.Clear();
@@ -497,6 +499,293 @@ namespace Game.Tests.PlayMode
                     null, targetRelations: targets);
                 return projectiles.Spawn(_room, position, Vector3.back, shape, magic, default, context, default);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator AppliedTactic_LineOfSightGuardRequiresAnAdmittedHostile()
+            => LineOfSightGuardRequiresAnAdmittedActor(targetKnight: false);
+
+        [UnityTest]
+        public IEnumerator AppliedTactic_LineOfSightGuardRequiresAnAdmittedKnight()
+            => LineOfSightGuardRequiresAnAdmittedActor(targetKnight: true);
+
+        private IEnumerator LineOfSightGuardRequiresAnAdmittedActor(bool targetKnight)
+        {
+            CharacterBelong faction = targetKnight ? CharacterBelong.Ally : CharacterBelong.Enemy;
+            CharacterFeature feature = targetKnight ? CharacterFeature.Player : CharacterFeature.Minion;
+            CharacterActor3D knight = Actor("Knight", targetKnight ? Vector3.forward : Vector3.left,
+                CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D target = targetKnight ? knight : Actor("Enemy", Vector3.forward, faction, feature);
+            _foreignSightRoom = SceneManager.CreateScene("Foreign sight room", new CreateSceneParameters(LocalPhysicsMode.Physics3D));
+            Assert.IsTrue(SceneManager.SetActiveScene(_foreignSightRoom));
+            CharacterActor3D foreign = Actor("Foreign candidate", Vector3.forward * 0.7f, faction, feature);
+            Assert.IsTrue(SceneManager.SetActiveScene(_room));
+            Assert.AreNotEqual(_room.GetPhysicsScene(), foreign.gameObject.scene.GetPhysicsScene());
+
+            var screen = new GameObject("Sight screen");
+            screen.transform.position = new Vector3(0f, 0.8f, 0.5f);
+            BoxCollider occluder = screen.AddComponent<BoxCollider>();
+            occluder.size = new Vector3(0.6f, 1.6f, 0.12f);
+            CompanionController3D companion = sister.gameObject.AddComponent<CompanionController3D>();
+            companion.ConfigureForTest(knight);
+            companion.SetAIConfig(new CompanionAIConfig
+            {
+                modes = new[] { new AIMode
+                {
+                    targetRules = new[] { new AIRule { actionIndex = 0, probability = 100 } },
+                    targetSelects = new[] { new AITargetSelect { sortKey = TargetSortKey.Distance,
+                        filter = new TargetFilter { belong = faction, feature = feature } } },
+                    actions = new[] { new ActionSlot { execType = ActionExecType.Sustained,
+                        paramId = (int)SustainedAction.Guard, paramValue = 0.15f } },
+                    actionRules = new[] { new AIRule
+                    {
+                        actionIndex = 0,
+                        probability = 100,
+                        conditions = new[] { new AICondition { conditionType = AIConditionType.TargetLineOfSight,
+                            compareOp = CompareOp.Equal, operandA = 1 } },
+                    } },
+                    defaultActionIndex = -1,
+                } },
+            });
+
+            for (int i = 0; i < 8; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsFalse(Guarding(), "Neither an occluded candidate nor one in another physics world is observed.");
+            occluder.enabled = false;
+            Physics.SyncTransforms();
+            Assert.IsTrue(CompanionTactics3D.CanSee(sister, target, 8f, Physics.DefaultRaycastLayers));
+            for (int i = 0; i < 25 && !Guarding(); i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(Guarding(), "The existing positive line-of-sight rule should use the same native sight as target admission.");
+
+            occluder.enabled = true;
+            ActorRef oldTarget = target.Actor;
+            target.gameObject.SetActive(false);
+            target.gameObject.SetActive(true);
+            Assert.AreNotEqual(oldTarget, target.Actor);
+            for (int i = 0; i < 16; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsFalse(Guarding(), "An old visible generation cannot satisfy the rule for its occluded replacement.");
+            occluder.enabled = false;
+            for (int i = 0; i < 25 && !Guarding(); i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(Guarding(), "The new generation may qualify with its own current native sight.");
+
+            bool Guarding() => GameManager.Data.GetDefenseState(sister.Actor.Hash).isGuarding;
+        }
+
+        [UnityTest]
+        public IEnumerator NativeAttackWindup_OnlyCurrentVisibleOpponentIsInTheObserversSnapshot()
+        {
+            GameManager.Instance.enabled = false;
+            CharacterActor3D knight = Actor("Knight", Vector3.right, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D enemy = Actor("Enemy", Vector3.forward * 4f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            BoxCollider wall = new GameObject("Windup cover").AddComponent<BoxCollider>();
+            wall.gameObject.layer = LayerMask.NameToLayer("Ground");
+            wall.transform.position = new Vector3(0f, 0.8f, 2f);
+            wall.enabled = false;
+
+            AttackInfo attack = MakeAttack();
+            attack.attack3D.targetLayers = LayerMask.GetMask("Player", "Enemy");
+            GameActionRuntime actions = GameManager.Actions;
+            using CompanionTactics3D tactics = new CompanionTactics3D(sister, knight, actions, null, 8f,
+                LayerMask.GetMask("Ground"), 1f);
+            ActorRef observer = sister.Actor;
+            ActorRef source = enemy.Actor;
+            Assert.IsTrue(actions.Execute3D(knight, attack, source, out _));
+            Assert.IsTrue(actions.Execute3D(enemy, attack, observer, out long first));
+            AttackInfo concurrent = MakeAttack();
+            concurrent.SetPersistentIdForTest("companion-native-tactic-secondary");
+            concurrent.resources = ActionResources.VerticalMovement;
+            Assert.IsFalse(actions.Execute3D(enemy, concurrent, observer, out _),
+                "Every spatial attack reserves Hands even when its authored resources do not.");
+            actions.Execution.Tick(0.025f);
+            Assert.IsTrue(actions.Execution.TryGetInstance(first, out ActionExecution started));
+            Assert.That(started.phase, Is.EqualTo(AnimationPhase.Anticipation));
+
+            AIObservationContext observation = tactics.Capture();
+            Assert.IsTrue(observation.TryGetObservedAttackWindup3D(observer, source, out AIObservedAttackWindup3D windup));
+            Assert.That(windup.ExecutionId, Is.EqualTo(first));
+            Assert.That(windup.DefinitionId, Is.EqualTo(started.definitionId));
+            Assert.That(windup.PhaseElapsed, Is.EqualTo(started.phaseElapsed));
+            Assert.IsTrue(observation.Contains(knight.Actor));
+            Assert.IsFalse(observation.TryGetObservedAttackWindup3D(observer, knight.Actor, out _));
+            Assert.IsFalse(observation.TryGetObservedAttackWindup3D(knight.Actor, source, out _));
+
+            wall.enabled = true;
+            Assert.IsTrue(observation.TryGetObservedAttackWindup3D(observer, source, out _));
+            observation = tactics.Capture();
+            Assert.IsFalse(observation.Contains(source));
+            Assert.IsFalse(observation.TryGetObservedAttackWindup3D(observer, source, out _));
+
+            wall.enabled = false;
+            actions.Execution.Tick(0.1f);
+            Assert.IsTrue(actions.Execution.TryGetInstance(first, out ActionExecution active));
+            Assert.That(active.phase, Is.EqualTo(AnimationPhase.Active));
+            observation = tactics.Capture();
+            Assert.IsTrue(observation.Contains(source));
+            Assert.IsFalse(observation.TryGetObservedAttackWindup3D(observer, source, out _));
+
+            enemy.gameObject.SetActive(false);
+            enemy.gameObject.SetActive(true);
+            ActorRef replacement = enemy.Actor;
+            Assert.That(replacement.Hash, Is.EqualTo(source.Hash));
+            Assert.That(replacement, Is.Not.EqualTo(source));
+            Assert.IsTrue(actions.Execute3D(enemy, attack, observer, out long second));
+            observation = tactics.Capture();
+            Assert.IsFalse(observation.TryGetObservedAttackWindup3D(observer, source, out _));
+            Assert.IsTrue(observation.TryGetObservedAttackWindup3D(observer, replacement, out windup));
+            Assert.That(windup.ExecutionId, Is.EqualTo(second));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator AppliedTactic_NearbyHostileProjectileReducesMpLossThroughActualFrontGuard()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.left, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D enemy = Actor("Enemy", Vector3.forward * 2.5f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            CompanionController3D companion = sister.gameObject.AddComponent<CompanionController3D>();
+            companion.ConfigureForTest(knight);
+            typeof(CompanionController3D).GetField("mpSettings", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(companion, new CompanionMpSettings { maxReserveMp = 60, returnThresholdRatio = 0.5f });
+            int hash = sister.Actor.Hash;
+            GameManager.Data.GetCombatStats(hash).guardStats = new GuardStats
+            {
+                guardDirection = GuardDirection.Front, slashCut = 0.5f,
+            };
+            int hp = GameManager.Data.GetVitals(hash).currentHp;
+            float mp = GameManager.Data.GetVitals(hash).currentMp;
+            List<DamageResult> hits = new List<DamageResult>();
+            void RecordHit(DamageResult result, int _, int target)
+            {
+                if (target == hash) { hits.Add(result); }
+            }
+
+            GameManager.Events.OnDamageDealtEvent += RecordHit;
+            try
+            {
+                yield return new WaitForFixedUpdate();
+                Fire();
+                for (int i = 0; i < 50 && hits.Count == 0; i++) { yield return new WaitForFixedUpdate(); }
+                Assert.That(hits, Has.Count.EqualTo(1));
+                Assert.AreEqual(GuardResult.NoGuard, hits[0].guardResult);
+                float afterUnguarded = GameManager.Data.GetVitals(hash).currentMp;
+                Assert.AreEqual(mp - hits[0].totalDamage, afterUnguarded);
+                for (int i = 0; i < 30 && GameManager.Data.GetFlags(hash).ActState == ActState.Flinch; i++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+
+                companion.SetAIConfig(new CompanionAIConfig
+                {
+                    modes = new[]
+                    {
+                        new AIMode
+                        {
+                            actions = new[] { new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Guard, paramValue = 1f } },
+                            actionRules = new[]
+                            {
+                                new AIRule
+                                {
+                                    actionIndex = 0,
+                                    conditions = new[] { new AICondition
+                                    {
+                                        conditionType = AIConditionType.NearbyHostileProjectileCount,
+                                        compareOp = CompareOp.GreaterEqual, operandA = 1,
+                                    } },
+                                },
+                            },
+                            defaultActionIndex = -1,
+                        },
+                    },
+                });
+                Fire();
+                for (int i = 0; i < 50 && hits.Count < 2; i++) { yield return new WaitForFixedUpdate(); }
+                Assert.That(hits, Has.Count.EqualTo(2));
+                Assert.AreEqual(GuardResult.Guarded, hits[1].guardResult);
+                Assert.That(hits[1].totalDamage, Is.Positive.And.LessThan(hits[0].totalDamage));
+                Assert.AreEqual(afterUnguarded - hits[1].totalDamage, GameManager.Data.GetVitals(hash).currentMp);
+                Assert.AreEqual(hp, GameManager.Data.GetVitals(hash).currentHp);
+
+                for (int i = 0; i < 65 && GameManager.Data.GetDefenseState(hash).isGuarding; i++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.IsFalse(GameManager.Data.GetDefenseState(hash).isGuarding);
+            }
+            finally { GameManager.Events.OnDamageDealtEvent -= RecordHit; }
+
+            void Fire()
+            {
+                AttackProfile3D shape = new AttackProfile3D
+                {
+                    shape = AttackShape3D.Projectile, projectileRadius = 0.1f, targetLayers = LayerMask.GetMask("Player"),
+                };
+                MagicDefinition magic = new MagicDefinition
+                {
+                    magicType = MagicType.Attack,
+                    bulletProfile = new BulletProfile { moveType = BulletMoveType.Straight, speed = 5f, lifeTime = 2f },
+                };
+                AttackMotionData attack = new AttackMotionData
+                {
+                    attackElement = Element.Slash, motionValue = 1f, feature = AttackFeature.JustGuardImmune,
+                };
+                AttackContext context = AttackContext.Capture(enemy.Actor, new ElementalStatus { slash = 20 },
+                    1f, CharacterBelong.Enemy, null);
+                Assert.IsTrue(GameManager.Projectiles3D.Spawn(_room, enemy.Body.bounds.center, Vector3.back,
+                    shape, magic, attack, context, default));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator GuardWalk_CompanionFollowsKnightWhileFacingObservedEnemyAndResumesOnExpiry()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.right * 5f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D enemy = Actor("Enemy", Vector3.forward * 4f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            sister.transform.rotation = Quaternion.LookRotation(Vector3.back);
+            CharacterMotor3D motor = sister.Motor;
+            for (int step = 0; step < 16 && !motor.IsGrounded; step++)
+            {
+                motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(motor.IsGrounded);
+
+            CompanionController3D companion = sister.gameObject.AddComponent<CompanionController3D>();
+            companion.ConfigureForTest(knight);
+            companion.SetAIConfig(new CompanionAIConfig
+            {
+                modes = new[]
+                {
+                    new AIMode
+                    {
+                        targetRules = new[] { new AIRule { actionIndex = 0, probability = 100 } },
+                        targetSelects = new[] { new AITargetSelect { sortKey = TargetSortKey.Distance, filter = new TargetFilter { belong = CharacterBelong.Enemy } } },
+                        actions = new[] { new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Guard, paramValue = 0.25f } },
+                        actionRules = new[] { new AIRule
+                        {
+                            actionIndex = 0,
+                            conditions = new[] { new AICondition { conditionType = AIConditionType.Distance, compareOp = CompareOp.Less, operandA = 6 } },
+                        } },
+                        defaultActionIndex = -1,
+                    },
+                },
+            });
+            int hash = sister.Actor.Hash;
+            for (int step = 0; step < 16 && !IsGuarding(); step++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(IsGuarding());
+            Assert.IsTrue(motor.IsGrounded);
+            Assert.AreEqual(sister.Definition.walkSpeed, motor.Velocity.x, 0.02f);
+            Assert.That(Vector3.Dot(motor.Facing, Vector3.forward), Is.GreaterThan(0.99f));
+
+            Move(enemy, Vector3.forward * 20f);
+            for (int step = 0; step < 20 && IsGuarding(); step++) { yield return new WaitForFixedUpdate(); }
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(IsGuarding());
+            Assert.AreEqual(motor.MoveSpeed, motor.Velocity.x, 0.02f);
+            Assert.That(Vector3.Dot(motor.Facing, Vector3.right), Is.GreaterThan(0.99f));
+
+            bool IsGuarding() => GameManager.Data.GetDefenseState(hash).isGuarding;
         }
 
         private AttackInfo MakeAttack()

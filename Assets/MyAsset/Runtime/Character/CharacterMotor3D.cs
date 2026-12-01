@@ -66,14 +66,22 @@ namespace Game.Runtime
         public Vector3 FeetPosition => _controller.transform.TransformPoint(
             _controller.center - Vector3.up * (_controller.height * 0.5f));
         public Vector3 Facing => transform.forward;
-        internal float MoveSpeed => ResolveMoveSpeed(ReadMovementStatus());
+        internal float MoveSpeed => ResolveMoveSpeed(moveSpeed, ReadMovementStatus());
         internal float Gravity => gravity;
         internal float JumpLaunchSpeed => Mathf.Sqrt(2f * gravity * jumpHeight);
         internal bool IsFinishingEncounterJump => !IsGrounded && HasCurrentDetachedJump();
+        internal bool IsGuarding => TryGetGuardingActor(out _);
 
         private void Awake()
         {
             _controller = GetComponent<CharacterController>();
+        }
+
+        private bool TryGetGuardingActor(out ActorRef owner)
+        {
+            owner = _statusOwner != null ? _statusOwner.Actor : default;
+            SoACharaDataDic data = GameManager.Data;
+            return owner.IsValid && data != null && data.GetDefenseState(owner.Hash).isGuarding;
         }
 
         private void OnDisable() => ResetMotion();
@@ -83,12 +91,13 @@ namespace Game.Runtime
         private CharacterStatusEffects ReadMovementStatus()
         {
             ActorRef owner = _statusOwner != null ? _statusOwner.Actor : default;
-            return owner.IsValid ? GameManager.Data.GetStatusEffects(owner.Hash) : default;
+            SoACharaDataDic data = GameManager.Data;
+            return owner.IsValid && data != null ? data.GetStatusEffects(owner.Hash) : default;
         }
 
-        private float ResolveMoveSpeed(in CharacterStatusEffects status)
+        private static float ResolveMoveSpeed(float baseSpeed, in CharacterStatusEffects status)
         {
-            float speed = moveSpeed * status.MoveSpeedMultiplier;
+            float speed = baseSpeed * status.MoveSpeedMultiplier;
             return !status.BlocksMovement && float.IsFinite(speed) ? speed : 0f;
         }
 
@@ -197,6 +206,7 @@ namespace Game.Runtime
             }
 
             bool knockback = HasCurrentKnockback();
+            bool traversalOverride = false;
             if (knockback)
             {
                 if (_knockback.landed) { return false; }
@@ -225,6 +235,7 @@ namespace Game.Runtime
                     jumpPressed = false;
                     oncePerFixedStep = true;
                     useVelocity = false;
+                    traversalOverride = true;
                 }
             }
 
@@ -235,22 +246,32 @@ namespace Game.Runtime
                 _lastSimulatedFixedTime = fixedTime;
             }
 
+            CharacterStatusEffects status = knockback ? default : ReadMovementStatus();
             float planarSpeed = 1f;
             if (!knockback)
             {
-                CharacterStatusEffects status = ReadMovementStatus();
                 if (status.BlocksMovement)
                 {
                     movement = Vector3.zero;
                     jumpPressed = false;
                 }
                 // 回避の速度は共通行動で補正済み。
-                if (!useVelocity) { planarSpeed = ResolveMoveSpeed(status); }
+                if (!useVelocity) { planarSpeed = ResolveMoveSpeed(moveSpeed, status); }
             }
 
             Vector3 move = new Vector3(movement.x, 0f, movement.z);
             if (!useVelocity) { move = Vector3.ClampMagnitude(move, 1f); }
-            if (!knockback && move.sqrMagnitude > 0f)
+            if (!knockback && !useVelocity && !traversalOverride && TryGetGuardingActor(out ActorRef guardingActor))
+            {
+                if (GameManager.Actions?.IsMovementBlocked(guardingActor.Hash) == true) { move = Vector3.zero; }
+                if (IsGrounded)
+                {
+                    CharacterInfo definition = _statusOwner.Definition;
+                    float walkSpeed = definition != null ? definition.walkSpeed : 0f;
+                    planarSpeed = walkSpeed > 0f ? ResolveMoveSpeed(walkSpeed, status) : 0f;
+                }
+            }
+            else if (!knockback && move.sqrMagnitude > 0f)
             {
                 transform.rotation = Quaternion.LookRotation(move, Vector3.up);
             }
