@@ -599,6 +599,12 @@ CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRang
 
 「周囲の敵対飛翔体数」は、自分の周囲8ユニットの敵対弾を数える。以前の距離条件 `ProjectileNear` は保存値と設定値を読み込める。設定画面では旧条件として無効と表示する。[条件の種類](../../Assets/MyAsset/Core/AI/RuleBuilder/ConditionTypeMetadata.cs)
 
+### 3Dの爆発物を連動させる
+
+`ExplosiveProp3D` の `Linked Props` に、同じシーンの連動先を起爆したい順に設定する。近接または弾が指定コライダーを起爆すると、直接の連動先から順にたどる。分岐が合流したり循環したりしても各爆発物は一度だけ起爆する。無効な爆発物や別シーンの参照は通過しない。それぞれの爆風は設定された球範囲で、最初の攻撃者に対して敵対する個体へ火属性ダメージを与える。 [3D爆発物](../../Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs)
+
+遭遇の `Explosive Props` には直撃弾で狙う起点を設定する。観測した敵に連鎖のいずれかの爆風が届き、到達できる爆風すべてに味方がいなければ候補になる。弾の発射時にも連動先、敵、味方、射線を確認する。 [遭遇の爆発物選択](../../Assets/MyAsset/Runtime/AI/EncounterExplosiveAim3D.cs)
+
 ### 3D集団戦で障害を迂回する
 
 `EncounterCombat3D` の `Approach Waypoints` に、同じ部屋の床をつなぐ中継点を最大12個設定する。`Approach Ground Layers` には通行を支える床を、`Obstruction Layers` には通行や射線を遮る壁を指定する。通常の接近や集中攻撃では、同じ陣営が目撃した標的へ向けて、射程内の到達可能な地点を選ぶ。中継点と終点の間は個体の幅と床を照会し、通行可能な候補のうち短い経路を使う。攻撃は個体自身の射線が通ってから始める。標的の変化や通路の閉塞があれば次の経路を選び直す。[遭遇の移動](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs)・[接近経路](../../Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs)

@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
 {
-    /// <summary>指定した形状への攻撃で一度だけ起爆し、同じ物理シーンの敵へ火属性ダメージを与える。</summary>
+    /// <summary>指定した形状への攻撃や連動で一度だけ起爆し、同じ物理シーンの敵へ火属性ダメージを与える。</summary>
     /// <remarks>配置した爆発物は、エリアシーンを読み直すと未起爆の初期状態に戻る。</remarks>
     [DisallowMultipleComponent]
     public sealed class ExplosiveProp3D : MonoBehaviour
@@ -19,6 +19,8 @@ namespace Game.Runtime
         private Transform blastOrigin;
         [SerializeField, Min(0.01f)] private float blastRadius = 2f;
         [SerializeField, Min(1)] private int blastDamage = 30;
+        [SerializeField, Tooltip("同じシーンで連動して起爆する爆発物。")]
+        private ExplosiveProp3D[] linkedProps;
         [SerializeField] private UnityEvent onDetonated = new UnityEvent();
 
         public bool HasDetonated { get; private set; }
@@ -89,13 +91,78 @@ namespace Game.Runtime
         {
             ActorRegistry actors = GameManager.Actors;
             SoACharaDataDic data = GameManager.Data;
-            if (!strike.IsCaptured || actors == null || data == null
-                || !world.IsValid() || gameObject.scene.GetPhysicsScene() != world
+            Scene room = gameObject.scene;
+            if (!strike.IsCaptured || actors == null || data == null || !room.isLoaded
+                || !world.IsValid() || room.GetPhysicsScene() != world
                 || !TryGetBlast(out Vector3 center, out float radiusSquared))
             {
                 return false;
             }
 
+            if (linkedProps == null || linkedProps.Length == 0)
+            {
+                Detonate(strike, world, center, radiusSquared, actors, data);
+                return true;
+            }
+
+            using (ListPool<ExplosiveProp3D>.Get(out List<ExplosiveProp3D> chain))
+            using (HashSetPool<ExplosiveProp3D>.Get(out HashSet<ExplosiveProp3D> visited))
+            {
+                chain.Add(this);
+                visited.Add(this);
+                for (int i = 0; i < chain.Count; i++)
+                {
+                    if (!room.isLoaded || !ReferenceEquals(GameManager.Actors, actors)
+                        || !ReferenceEquals(GameManager.Data, data)) { break; }
+                    ExplosiveProp3D prop = chain[i];
+                    if (prop == null || prop.gameObject.scene != room || !prop.TryGetBlast(out center, out radiusSquared))
+                    {
+                        continue;
+                    }
+
+                    prop.AppendLiveLinks(chain, visited, room);
+                    prop.Detonate(strike, world, center, radiusSquared, actors, data);
+                }
+            }
+            return true;
+        }
+
+        internal void CaptureChain(List<ExplosiveProp3D> chain)
+        {
+            chain.Clear();
+            Scene room = gameObject.scene;
+            if (!room.isLoaded || !TryGetBlast(out _, out _)) { return; }
+
+            chain.Add(this);
+            if (linkedProps == null || linkedProps.Length == 0) { return; }
+
+            using (HashSetPool<ExplosiveProp3D>.Get(out HashSet<ExplosiveProp3D> visited))
+            {
+                visited.Add(this);
+                for (int i = 0; i < chain.Count; i++)
+                {
+                    chain[i].AppendLiveLinks(chain, visited, room);
+                }
+            }
+        }
+
+        private void AppendLiveLinks(List<ExplosiveProp3D> chain, HashSet<ExplosiveProp3D> visited, Scene room)
+        {
+            if (linkedProps == null) { return; }
+            foreach (ExplosiveProp3D prop in linkedProps)
+            {
+                if (prop != null && prop.gameObject.scene == room && !visited.Contains(prop)
+                    && prop.TryGetBlast(out _, out _))
+                {
+                    visited.Add(prop);
+                    chain.Add(prop);
+                }
+            }
+        }
+
+        private void Detonate(in AttackContext strike, PhysicsScene world, Vector3 center, float radiusSquared,
+            ActorRegistry actors, SoACharaDataDic data)
+        {
             HasDetonated = true;
             hitCollider.enabled = false;
             ElementalStatus stats = new ElementalStatus { fire = blastDamage };
@@ -107,7 +174,6 @@ namespace Game.Runtime
                 try { onDetonated?.Invoke(); }
                 catch (Exception exception) { Debug.LogException(exception, this); }
             }
-            return true;
         }
 
         internal bool TryGetBlast(out Vector3 center, out float radiusSquared)
