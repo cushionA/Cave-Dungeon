@@ -301,6 +301,7 @@ namespace Game.Core
         Door,
         Switch,
         ItemPickup,
+        AbilityReward,
     }
 
     public enum ItemCategory : byte

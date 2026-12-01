@@ -84,7 +84,9 @@ namespace Game.Runtime
             else if (!LevelStreamingController.CanUseExpeditionScene(player.gameObject.scene, gameObject.scene)) { return false; }
 
             distanceSquared = (player.Motor.FeetPosition - transform.position).sqrMagnitude;
-            return distanceSquared <= interactionRadius * interactionRadius;
+            return distanceSquared <= interactionRadius * interactionRadius
+                && (interactionType != InteractionType.AbilityReward
+                    || (TryGetComponent(out PermanentAbilityReward3D reward) && reward.CanClaim(player)));
         }
 
         internal bool TryInteract(CharacterActor3D player)
@@ -93,6 +95,10 @@ namespace Game.Runtime
             if (interactionType == InteractionType.Shop && TryGetComponent(out ExpeditionShop3D shop))
             {
                 return shop.TryOpen(player);
+            }
+            if (interactionType == InteractionType.AbilityReward)
+            {
+                return TryGetComponent(out PermanentAbilityReward3D reward) && reward.TryClaim(player);
             }
             if (interactionType == InteractionType.SavePoint && TryGetComponent(out ExpeditionFastTravelPoint3D point)
                 && !TryGetComponent(out ExpeditionSavePoint3D _))
