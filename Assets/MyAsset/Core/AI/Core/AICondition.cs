@@ -31,6 +31,15 @@ namespace Game.Core
         /// </summary>
         public int operandB;
 
+        /// <summary>MP・スタミナの現在量と比較する閾値。小数を保持する。</summary>
+        public float amountOperandA;
+
+        /// <summary>現在量の InRange 条件の上限値。</summary>
+        public float amountOperandB;
+
+        public readonly bool UsesResourceAmount =>
+            conditionType is AIConditionType.MpAmount or AIConditionType.StaminaAmount;
+
         /// <summary>チェック対象を絞り込むフィルター</summary>
         public TargetFilter filter;
     }

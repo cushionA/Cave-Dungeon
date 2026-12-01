@@ -9,7 +9,7 @@ namespace Game.Core
         {
             return observation != null
                 && observation.TryGetConditionValue(condition, ownerHash, targetHash, out float value)
-                && Compare(value, condition.compareOp, condition.operandA, condition.operandB);
+                && Compare(value, condition);
         }
 
         public static bool EvaluateAll(AICondition[] conditions, int ownerHash, int targetHash, AIObservationContext observation)
@@ -26,6 +26,27 @@ namespace Game.Core
         {
             switch (op)
             {
+                case CompareOp.HasFlag: return ((int)value & operandA) == operandA;
+                case CompareOp.HasAny: return ((int)value & operandA) != 0;
+                default: return CompareNumeric(value, op, operandA, operandB);
+            }
+        }
+
+        internal static bool Compare(float value, in AICondition condition)
+        {
+            if (!condition.UsesResourceAmount)
+            {
+                return Compare(value, condition.compareOp, condition.operandA, condition.operandB);
+            }
+            return float.IsFinite(value) && float.IsFinite(condition.amountOperandA)
+                && (condition.compareOp != CompareOp.InRange || float.IsFinite(condition.amountOperandB))
+                && CompareNumeric(value, condition.compareOp, condition.amountOperandA, condition.amountOperandB);
+        }
+
+        private static bool CompareNumeric(float value, CompareOp op, float operandA, float operandB)
+        {
+            switch (op)
+            {
                 case CompareOp.Less:         return value < operandA;
                 case CompareOp.LessEqual:    return value <= operandA;
                 case CompareOp.Equal:        return Mathf.Approximately(value, operandA);
@@ -33,8 +54,6 @@ namespace Game.Core
                 case CompareOp.Greater:      return value > operandA;
                 case CompareOp.NotEqual:     return !Mathf.Approximately(value, operandA);
                 case CompareOp.InRange:      return value >= operandA && value <= operandB;
-                case CompareOp.HasFlag:      return ((int)value & operandA) == operandA;
-                case CompareOp.HasAny:       return ((int)value & operandA) != 0;
                 default:                     return false;
             }
         }

@@ -61,8 +61,7 @@ namespace Game.Core
             selects = mode.targetSelects == null ? Array.Empty<AITargetSelect>() : (AITargetSelect[])mode.targetSelects.Clone();
             actions = mode.actions == null ? Array.Empty<ActionSlot>() : (ActionSlot[])mode.actions.Clone();
             int fallback = mode.defaultActionIndex;
-            if (requiresTargetLineOfSight && mode.actionRules != null
-                && IsOnlyLineOfSightGated(mode.actionRules, fallback))
+            if (mode.actionRules != null && IsOnlyConditionallyAvailable(mode.actionRules, fallback))
             {
                 fallback = -1;
             }
@@ -84,10 +83,13 @@ namespace Game.Core
         internal static bool IsLineOfSightCondition(AICondition condition) =>
             condition.conditionType == AIConditionType.TargetLineOfSight;
 
+        internal static bool IsFallbackGate(AICondition condition) =>
+            IsLineOfSightCondition(condition) || condition.UsesResourceAmount;
+
         internal static bool IsNearbyHostileProjectileCountCondition(AICondition condition) =>
             condition.conditionType == AIConditionType.NearbyHostileProjectileCount;
 
-        private static bool IsOnlyLineOfSightGated(AIRule[] rules, int actionIndex)
+        private static bool IsOnlyConditionallyAvailable(AIRule[] rules, int actionIndex)
         {
             bool hasMatchingRule = false;
             foreach (AIRule rule in rules)
@@ -96,7 +98,7 @@ namespace Game.Core
                 {
                     continue;
                 }
-                if (rule.conditions == null || !Array.Exists(rule.conditions, IsLineOfSightCondition))
+                if (rule.conditions == null || !Array.Exists(rule.conditions, IsFallbackGate))
                 {
                     return false;
                 }

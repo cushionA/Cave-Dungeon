@@ -64,13 +64,15 @@ namespace Game.Core
             public bool stunKnown;
         }
 
-        private struct Ratios
+        private struct VitalValues
         {
             public float hpPercent;
             public float hpFraction;
             public float mpPercent;
             public float staminaPercent;
             public float armorPercent;
+            public float currentMp;
+            public float currentStamina;
         }
 
         private readonly ActorRegistry _actors;
@@ -97,7 +99,7 @@ namespace Game.Core
         private NativeParallelHashMap<ulong, float> _scores;
         private NativeParallelHashMap<ulong, byte> _targetSight;
         private NativeArray<Vector2> _positions;
-        private NativeArray<Ratios> _ratios;
+        private NativeArray<VitalValues> _vitals;
         private NativeArray<int> _hp;
         private NativeArray<CharacterFlags> _flags;
         private NativeArray<AICombatValues> _combat;
@@ -250,7 +252,7 @@ namespace Game.Core
                 gimmicksAvailable = _observation.GimmicksAvailable,
                 gimmickCount = _observation.GimmickCount,
                 positions = _positions,
-                ratios = _ratios,
+                vitals = _vitals,
                 hp = _hp,
                 flags = _flags,
                 combat = _combat,
@@ -350,7 +352,7 @@ namespace Game.Core
             EnsureCapacity(ref _lastAttackers, count);
             EnsureCapacity(ref _targetCounts, count);
             EnsureCapacity(ref _positions, count);
-            EnsureCapacity(ref _ratios, count);
+            EnsureCapacity(ref _vitals, count);
             EnsureCapacity(ref _hp, count);
             EnsureCapacity(ref _flags, count);
             EnsureCapacity(ref _combat, count);
@@ -411,10 +413,11 @@ namespace Game.Core
                 _observation.TryGetTargetingCount(hash, out int targetingCount);
                 _targetCounts[i] = targetingCount;
                 _positions[i] = actor.position;
-                _ratios[i] = new Ratios
+                _vitals[i] = new VitalValues
                 {
                     hpPercent = actor.hpPercent, hpFraction = actor.hpFraction, mpPercent = actor.mpPercent,
-                    staminaPercent = actor.staminaPercent, armorPercent = actor.armorPercent
+                    staminaPercent = actor.staminaPercent, armorPercent = actor.armorPercent,
+                    currentMp = actor.currentMp, currentStamina = actor.currentStamina
                 };
                 _hp[i] = actor.currentHp;
                 _flags[i] = actor.flags;
@@ -569,7 +572,7 @@ namespace Game.Core
                 DisposeArray(ref _targetCounts);
                 DisposeArray(ref _snapshotHashes);
                 DisposeArray(ref _positions);
-                DisposeArray(ref _ratios);
+                DisposeArray(ref _vitals);
                 DisposeArray(ref _hp);
                 DisposeArray(ref _flags);
                 DisposeArray(ref _combat);
@@ -610,7 +613,7 @@ namespace Game.Core
             public NativeArray<int> targetCounts;
             public NativeArray<int> hashes;
             public NativeArray<Vector2> positions;
-            public NativeArray<Ratios> ratios;
+            public NativeArray<VitalValues> vitals;
             public NativeArray<int> hp;
             public NativeArray<CharacterFlags> flags;
             public NativeArray<AICombatValues> combat;
@@ -699,10 +702,11 @@ namespace Game.Core
             {
                 actor = default;
                 if (!TryGetIndex(hash, out int index)) { return false; }
-                Ratios ratio = ratios[index];
+                VitalValues values = vitals[index];
                 AICombatValues stats = combat[index];
                 actor = new AIActorObservation(actors[index], positions[index], flags[index], hp[index],
-                    ratio.hpPercent, ratio.hpFraction, ratio.mpPercent, ratio.staminaPercent, ratio.armorPercent,
+                    values.hpPercent, values.hpFraction, values.mpPercent, values.staminaPercent, values.armorPercent,
+                    values.currentMp, values.currentStamina,
                     stats.attack, stats.defense, stats.weaknesses, stats.physicsScene);
                 return true;
             }
@@ -779,7 +783,7 @@ namespace Game.Core
             public bool targetsAvailable;
             public int actorCount;
             [ReadOnly] public NativeArray<Vector2> positions;
-            [ReadOnly] public NativeArray<Ratios> ratios;
+            [ReadOnly] public NativeArray<VitalValues> vitals;
             [ReadOnly] public NativeArray<int> hp;
             [ReadOnly] public NativeArray<CharacterFlags> flags;
             [ReadOnly] public NativeArray<AICombatValues> combat;
@@ -799,7 +803,7 @@ namespace Game.Core
                 Request request = requests[index];
                 NativeWorld world = new NativeWorld
                 {
-                    indices = indices, positions = positions, ratios = ratios, hp = hp,
+                    indices = indices, positions = positions, vitals = vitals, hp = hp,
                     scores = scores, actors = actors, lastAttackers = lastAttackers, hashes = hashes,
                     nearbyHostileProjectileCounts = nearbyHostileProjectileCounts,
                     targetSight = targetSight,

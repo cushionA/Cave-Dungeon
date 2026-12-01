@@ -16,6 +16,8 @@ namespace Game.Core
         public readonly float hpFraction;
         public readonly float mpPercent;
         public readonly float staminaPercent;
+        public readonly float currentMp;
+        public readonly float currentStamina;
         public readonly float armorPercent;
         public readonly int attackPower;
         public readonly int defensePower;
@@ -34,6 +36,8 @@ namespace Game.Core
             hpFraction = vitals.maxHp > 0 ? (float)vitals.currentHp / vitals.maxHp : 0f;
             mpPercent = vitals.maxMp > 0 ? 100f * vitals.currentMp / vitals.maxMp : 0f;
             staminaPercent = vitals.maxStamina > 0 ? 100f * vitals.currentStamina / vitals.maxStamina : 0f;
+            currentMp = vitals.currentMp;
+            currentStamina = vitals.currentStamina;
             armorPercent = vitals.maxArmor > 0 ? 100f * vitals.currentArmor / vitals.maxArmor : 0f;
             attackPower = combat.attack.Total;
             defensePower = combat.defense.Total;
@@ -56,12 +60,14 @@ namespace Game.Core
 
         internal AIActorObservation(ActorRef actor, Vector2 position, CharacterFlags flags, int currentHp,
             float hpPercent, float hpFraction, float mpPercent, float staminaPercent, float armorPercent,
+            float currentMp, float currentStamina,
             int attackPower, int defensePower, Element weakPoints, PhysicsScene2D physicsScene)
         {
             this.physicsScene = physicsScene;
             this.actor = actor; this.position = position; this.flags = flags; this.currentHp = currentHp;
             this.hpPercent = hpPercent; this.hpFraction = hpFraction; this.mpPercent = mpPercent;
             this.staminaPercent = staminaPercent; this.armorPercent = armorPercent;
+            this.currentMp = currentMp; this.currentStamina = currentStamina;
             this.attackPower = attackPower; this.defensePower = defensePower; this.weakPoints = weakPoints;
         }
 

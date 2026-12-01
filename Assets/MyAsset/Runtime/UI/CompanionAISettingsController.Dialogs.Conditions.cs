@@ -124,19 +124,21 @@ namespace Game.Runtime
         {
             string typeLabel = ConditionTypeMetadata.GetLabel(cond.conditionType);
             string opSymbol = FormatCompareOpSymbol(cond.compareOp);
+            string operandA = cond.UsesResourceAmount ? cond.amountOperandA.ToString() : cond.operandA.ToString();
 
             string main;
             if (cond.compareOp == CompareOp.InRange)
             {
-                main = typeLabel + " " + cond.operandA + " ≤ X ≤ " + cond.operandB;
+                string operandB = cond.UsesResourceAmount ? cond.amountOperandB.ToString() : cond.operandB.ToString();
+                main = typeLabel + " " + operandA + " ≤ X ≤ " + operandB;
             }
             else if (cond.compareOp == CompareOp.HasFlag || cond.compareOp == CompareOp.HasAny)
             {
-                main = typeLabel + " " + opSymbol + " (" + cond.operandA + ")";
+                main = typeLabel + " " + opSymbol + " (" + operandA + ")";
             }
             else
             {
-                main = typeLabel + " " + opSymbol + " " + cond.operandA;
+                main = typeLabel + " " + opSymbol + " " + operandA;
             }
 
             // TargetFilter が制約を持っているときだけ末尾に追記（空のときに冗長な
@@ -145,6 +147,7 @@ namespace Game.Runtime
             {
                 main += " [" + FormatFilterSummary(cond.filter) + "]";
             }
+            if (cond.UsesResourceAmount) { main += cond.filter.includeSelf ? " [自身]" : " [標的]"; }
             return main;
         }
 
@@ -296,9 +299,13 @@ namespace Game.Runtime
                 {
                     return;
                 }
+                bool wasResourceAmount = current.UsesResourceAmount;
                 current.conditionType = allTypes[newIdx];
                 current.operandA = ConditionTypeMetadata.GetDefaultOperandA(current.conditionType);
                 current.operandB = 0;
+                current.amountOperandA = 0f;
+                current.amountOperandB = 0f;
+                if (current.UsesResourceAmount && !wasResourceAmount) { current.filter.includeSelf = true; }
                 // 種類に応じて CompareOp も初期化（例: SelfActState は Equal、Ratio/Integer は LessEqual）
                 current.compareOp = ConditionTypeMetadata.GetDefaultCompareOp(current.conditionType);
                 if (typeDropdown.choices.Count > allTypes.Length) { typeDropdown.choices.RemoveAt(allTypes.Length); }
@@ -332,6 +339,7 @@ namespace Game.Runtime
                          || cond.compareOp == CompareOp.Greater
                          || cond.compareOp == CompareOp.NotEqual;
                     break;
+                case ConditionTypeMetadata.WidgetKind.ResourceAmount:
                 case ConditionTypeMetadata.WidgetKind.Integer:
                     // Integer は下限+上限の 2 つの IntegerField が自然に並べられるため InRange 対応
                     valid = cond.compareOp == CompareOp.Less
@@ -396,7 +404,7 @@ namespace Game.Runtime
             {
                 // インデックスは CompareOp enum 値と一致させる (Less=0 ... NotEqual=5, InRange=6)
                 // Ratio は下限+上限の2値入力 UI が無いため InRange を除外する (NormalizeCompareOp と連動)
-                bool supportsInRange = kind == ConditionTypeMetadata.WidgetKind.Integer;
+                bool supportsInRange = kind is ConditionTypeMetadata.WidgetKind.Integer or ConditionTypeMetadata.WidgetKind.ResourceAmount;
                 List<string> opChoices = new List<string>
                 {
                     "<", "<=", "==", ">=", ">", "!=",
@@ -417,12 +425,16 @@ namespace Game.Runtime
                 compareDropdown.AddToClassList("condition-row__op");
                 compareDropdown.RegisterValueChangedCallback(evt =>
                 {
-                    CompareOp before = current.compareOp;
+                    bool wasRange = current.compareOp == CompareOp.InRange;
                     current.compareOp = (CompareOp)compareDropdown.index;
+                    bool isRange = current.compareOp == CompareOp.InRange;
+                    if (isRange && !wasRange && current.UsesResourceAmount && float.IsFinite(current.amountOperandA)
+                        && (!float.IsFinite(current.amountOperandB) || current.amountOperandB < current.amountOperandA))
+                    {
+                        current.amountOperandB = current.amountOperandA;
+                    }
                     onChanged?.Invoke(current);
                     // InRange へ切替/離脱した時に上限入力欄の有無が変わるので再構築
-                    bool wasRange = before == CompareOp.InRange;
-                    bool isRange = current.compareOp == CompareOp.InRange;
                     if (wasRange != isRange)
                     {
                         rebuildAfterOp?.Invoke();
@@ -505,6 +517,39 @@ namespace Game.Runtime
                         });
                         container.Add(fieldB);
                     }
+                    break;
+                }
+                case ConditionTypeMetadata.WidgetKind.ResourceAmount:
+                {
+                    string description = ConditionTypeMetadata.GetDescription(current.conditionType);
+                    bool isRange = current.compareOp == CompareOp.InRange;
+                    FloatField amount = BuildResourceAmountField(isRange ? "下限" : "量", current.amountOperandA,
+                        description, value =>
+                        {
+                            current.amountOperandA = value;
+                            onChanged?.Invoke(current);
+                        });
+                    container.Add(amount);
+                    if (isRange)
+                    {
+                        FloatField upper = BuildResourceAmountField("上限", current.amountOperandB, description, value =>
+                        {
+                            current.amountOperandB = value;
+                            onChanged?.Invoke(current);
+                        });
+                        container.Add(upper);
+                    }
+                    Toggle self = new Toggle("自身")
+                    {
+                        value = current.filter.includeSelf,
+                        tooltip = "オフのときは標的の量を比較します。標的がいない場合は成立しません。",
+                    };
+                    self.RegisterValueChangedCallback(evt =>
+                    {
+                        current.filter.includeSelf = evt.newValue;
+                        onChanged?.Invoke(current);
+                    });
+                    container.Add(self);
                     break;
                 }
                 case ConditionTypeMetadata.WidgetKind.FactionFlags:
@@ -620,6 +665,19 @@ namespace Game.Runtime
                     break;
                 }
             }
+        }
+
+        private static FloatField BuildResourceAmountField(string label, float initial, string description, Action<float> onChanged)
+        {
+            FloatField field = new FloatField(label) { value = initial, tooltip = description };
+            field.AddToClassList("condition-row__int");
+            field.RegisterValueChangedCallback(evt =>
+            {
+                float amount = float.IsFinite(evt.newValue) ? Mathf.Max(0f, evt.newValue) : evt.previousValue;
+                field.SetValueWithoutNotify(amount);
+                onChanged(amount);
+            });
+            return field;
         }
     }
 }

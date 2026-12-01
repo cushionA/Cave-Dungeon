@@ -456,6 +456,8 @@ namespace Game.Core
         SelfActState,
         TargetLineOfSight,
         NearbyHostileProjectileCount = 14,
+        MpAmount = 15,
+        StaminaAmount = 16,
     }
 
     public enum TargetSortKey : byte
