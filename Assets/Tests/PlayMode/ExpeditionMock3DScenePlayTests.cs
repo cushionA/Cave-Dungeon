@@ -326,12 +326,7 @@ namespace Game.Tests.PlayMode
             yield return LoadMock();
 
             CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
-            PlayerInput input = knight.GetComponent<PlayerInput>();
-            _pickupActions = InputActionAsset.FromJson(input.actions.ToJson());
-            input.actions = _pickupActions;
-            input.neverAutoSwitchControlSchemes = true;
-            input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
-            _pickupDevices.ScheduleFocusChangedEvent(true);
+            ConfigurePickupKeyboard(knight, keyboard, mouse);
             yield return new WaitForFixedUpdate();
 
             NpcInteraction3D chest = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition supply chest");
@@ -385,12 +380,7 @@ namespace Game.Tests.PlayMode
             yield return LoadMock();
 
             CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
-            PlayerInput input = knight.GetComponent<PlayerInput>();
-            _pickupActions = InputActionAsset.FromJson(input.actions.ToJson());
-            input.actions = _pickupActions;
-            input.neverAutoSwitchControlSchemes = true;
-            input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
-            _pickupDevices.ScheduleFocusChangedEvent(true);
+            ConfigurePickupKeyboard(knight, keyboard, mouse);
             yield return new WaitForFixedUpdate();
 
             NpcInteraction3D chest = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition supply chest");
@@ -430,6 +420,21 @@ namespace Game.Tests.PlayMode
             Assert.That(inventory.GetConsumableCount(potion.itemId), Is.EqualTo(101));
             Assert.That(GameManager.WorldItems.GetRemaining(placement, potion), Is.Zero);
             Assert.IsFalse(chest.CanInteract(knight.Actor.Hash));
+        }
+
+        private void ConfigurePickupKeyboard(CharacterActor3D knight, Keyboard keyboard, Mouse mouse)
+        {
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            _pickupActions = InputActionAsset.FromJson(input.actions.ToJson());
+            input.actions = _pickupActions;
+            input.neverAutoSwitchControlSchemes = true;
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+            // 試験の移動はWalkNearが担当する。作者のInteractと長押しだけを監視する。
+            foreach (InputAction action in input.currentActionMap.actions)
+            {
+                if (action.name != "Interact") { action.Disable(); }
+            }
+            _pickupDevices.ScheduleFocusChangedEvent(true);
         }
 
         private IEnumerator HoldPickupKey(Keyboard keyboard)
