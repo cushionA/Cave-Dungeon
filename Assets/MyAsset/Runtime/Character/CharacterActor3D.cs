@@ -43,6 +43,7 @@ namespace Game.Runtime
             _objectHash = gameObject.GetHashCode();
             _damageReceiver = GetComponent<DamageReceiver>();
             Motor = GetComponent<CharacterMotor3D>();
+            Motor.BindStatusOwner(this);
             Body = GetComponent<CharacterController>();
         }
 

@@ -7804,9 +7804,9 @@
     "path": {
       "key": "apply-native-3d-movement-status",
       "title": "スタン・凍結・速度補正を3Dの通常移動と跳躍へ反映する",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/Damage/CharacterStatusEffects.cs",
@@ -7819,18 +7819,47 @@
           "kind": "entry"
         },
         {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.FixedUpdate",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "entry"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
           "symbol": "ExpeditionSummonDeployment3D.FixedUpdate",
-          "kind": "read"
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.Awake",
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
-          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "symbol": "CharacterMotor3D.Simulate",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "通常召喚の停止など一部に読み手があるが、騎士の歩行と跳躍はステータス由来の停止・速度補正を参照しない。騎士・シスター・敵・召喚で通常移動と跳躍の可否を確認し、効果解除で復帰する。強制ノックバック・落下と通常入力を区別する。"
+      "tests": [
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.MovementStatus.cs",
+        "Assets/Tests/EditMode/StatusEffectWiringTests.cs"
+      ],
+      "notes": "登録個体の状態異常を共通3Dモーターで読み、スタン・凍結時の通常の水平移動と新規の跳躍を止める。遅延・加速を通常移動と経路計算の速度へ反映し、空中の重力と強制ノックバックを維持する。騎士・シスター・敵・召喚のモーター入口で回帰を確認する。 Unity 6000.6.8f1でSpatialCombat3DPlayTestsの状態異常3件とStatusEffectWiringTestsが成功。騎士・シスター・敵・召喚の速度、歩行・跳躍停止、解除、重力と強制反動を確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Damage/CharacterStatusEffects.cs": "4685846978f416fc4fec7bfa15a78fa0c81cca7b41863a8f6742d7ffead1421b",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "7aec94bd3c2fb24ca5b6b6cf8f95a806c57bc637c12ef1f638bcbcb5c78b4919",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "27d8cb20c6f6f3b5e78cc685c48c7d7971203bd6a3c8cdf80c40995acf6265de",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "07cfc5beb8ed28560a1b81829588b62f7bc6688d0cce74e2afbf8c759f1cd123",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "04eacf60b30eeb4aeda0b89961e873dffce9e88e4df8a98501ea4bd55402812c",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "9b937a99307075e6c8143d48a004ebb64725d2549da132a012c92597715f5ec2",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "51dbe300b4ffb75417862df9483470855a7814d11eeff80f6e741db1c875c076",
+        "Assets/Tests/EditMode/StatusEffectWiringTests.cs": "2a89f61f401672aa4fadbe4b4fa55c899077ab01246cd591641c7df63045a856",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.MovementStatus.cs": "eac21f7466441b759f519341f6e81bac4406c3ac9bdae86e2aaffed70adb9a77"
+      }
     }
   },
   {
