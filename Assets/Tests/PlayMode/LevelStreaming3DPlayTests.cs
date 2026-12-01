@@ -188,7 +188,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator AuthoredAreaBChest_RequiresItsLocalFlagAndPreservesReceiptAcrossReload()
+        public IEnumerator AuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt()
         {
             TestSceneHelper.Cleanup();
             yield return null;
@@ -206,15 +206,15 @@ namespace Game.Tests.PlayMode
             yield return PreloadArea(k_AreaB);
             Assert.IsTrue(streaming.TryActivateLoadedArea(k_AreaB));
             Scene areaB = SceneManager.GetSceneByPath(k_AreaB);
-            NpcInteraction3D chest = FindChest(areaB);
+            var (chest, gate, enemy) = FindSideLane(areaB);
             int before = GameManager.Inventory.GetConsumableCount(potionId);
-            AssertChest(false, false);
+            AssertSideLane(false, false);
             Assert.That(saves.Save(0), Is.Not.Null);
 
             flags.SetGlobalFlag(questFlag, true);
             flags.SetLocalFlag(k_AreaA, localFlag, true);
             yield return null;
-            AssertChest(false, false);
+            AssertSideLane(false, false);
             Assert.AreEqual(before, GameManager.Inventory.GetConsumableCount(potionId));
 
             ExpeditionFlagState3D binding = chest.GetComponentInParent<ExpeditionFlagState3D>(true);
@@ -223,34 +223,40 @@ namespace Game.Tests.PlayMode
             binding.MarkLocalFlag(localFlag);
             Assert.IsTrue(flags.GetLocalFlag(k_AreaB, localFlag));
             yield return null;
-            AssertChest(false, false);
+            AssertSideLane(false, false);
 
             flags.SetGlobalFlag(questFlag, true);
             yield return null;
-            AssertChest(true, true);
+            AssertSideLane(true, true);
             Assert.That(saves.Save(1), Is.Not.Null);
             Assert.IsTrue(chest.TryInteract(knight));
             Assert.AreEqual(before + 1, GameManager.Inventory.GetConsumableCount(potionId));
-            AssertChest(true, false);
+            AssertSideLane(true, false);
+            ActorRef claimedSlotEnemy = enemy.Actor;
             Assert.That(saves.Save(2), Is.Not.Null);
 
             yield return SceneManager.UnloadSceneAsync(areaB);
             Assert.IsFalse(streaming.IsLoaded(k_AreaB));
+            Assert.IsFalse(GameManager.Actors.IsCurrent(claimedSlotEnemy));
             Assert.IsTrue(saves.Load(2));
             yield return PreloadArea(k_AreaB);
             Assert.IsTrue(streaming.TryActivateLoadedArea(k_AreaB));
-            chest = FindChest(SceneManager.GetSceneByPath(k_AreaB));
-            AssertChest(true, false);
+            (chest, gate, enemy) = FindSideLane(SceneManager.GetSceneByPath(k_AreaB));
+            AssertSideLane(true, false);
+            ActorRef reloadedEnemy = enemy.Actor;
+            Assert.AreNotEqual(claimedSlotEnemy, reloadedEnemy);
             Assert.AreEqual(before + 1, GameManager.Inventory.GetConsumableCount(potionId));
 
             Assert.IsTrue(saves.Load(0));
             yield return null;
-            AssertChest(false, false);
+            AssertSideLane(false, false);
+            Assert.IsFalse(GameManager.Actors.IsCurrent(reloadedEnemy));
             Assert.AreEqual(before, GameManager.Inventory.GetConsumableCount(potionId));
 
             Assert.IsTrue(saves.Load(1));
             yield return null;
-            AssertChest(true, true);
+            AssertSideLane(true, true);
+            Assert.AreNotEqual(reloadedEnemy, enemy.Actor);
             Assert.AreEqual(before, GameManager.Inventory.GetConsumableCount(potionId));
 
             IEnumerator PreloadArea(string path)
@@ -261,26 +267,46 @@ namespace Game.Tests.PlayMode
                 Assert.IsTrue(streaming.IsLoaded(path), path);
             }
 
-            static NpcInteraction3D FindChest(Scene area)
+            static (NpcInteraction3D chest, BoxCollider gate, CharacterActor3D enemy) FindSideLane(Scene area)
             {
                 GameObject binding = area.GetRootGameObjects().Single(root => root.name == "[TEST] Area B reward flag binding");
                 Assert.IsTrue(binding.GetComponent<ExpeditionFlagState3D>().isActiveAndEnabled);
-                return binding.transform.Find("[TEST] Area B optional flag chest").GetComponent<NpcInteraction3D>();
+                NpcInteraction3D chest = binding.transform.Find("[TEST] Area B optional flag chest").GetComponent<NpcInteraction3D>();
+                BoxCollider gate = binding.transform.Find("[TEST] Area B optional closed gate").GetComponent<BoxCollider>();
+                CharacterActor3D enemy = binding.transform.Find("[TEST] Area B optional vanguard").GetComponent<CharacterActor3D>();
+                return (chest, gate, enemy);
             }
 
-            void AssertChest(bool active, bool claimable)
+            void AssertSideLane(bool active, bool claimable)
             {
                 Assert.AreEqual(active, chest.gameObject.activeInHierarchy);
+                Assert.AreEqual(!active, gate.gameObject.activeInHierarchy, "The closed gate tracks the story conditions.");
+                Assert.AreEqual(active, enemy.gameObject.activeInHierarchy, "The vanguard tracks the story conditions.");
+                Assert.AreEqual(active, enemy.Actor.IsValid);
+                if (active)
+                {
+                    ActorRef actor = enemy.Actor;
+                    Assert.IsTrue(GameManager.Actors.IsCurrent(actor));
+                    Assert.AreSame(enemy, GameManager.Data.GetManaged(actor.Hash));
+                    Assert.IsTrue(enemy.IsAlive);
+                    Assert.AreNotEqual(0, (int)(GameManager.Data.GetFlags(actor.Hash).Belong & CharacterBelong.Enemy));
+                }
+
                 BoxCollider marker = chest.GetComponentInChildren<BoxCollider>(true);
                 Assert.AreEqual(claimable, marker.gameObject.activeInHierarchy);
                 Physics.SyncTransforms();
-                Ray approach = new Ray(chest.transform.position + Vector3.up * 0.25f + Vector3.back, Vector3.forward);
-                bool hitMarker = Physics.RaycastAll(approach, 2f, Physics.AllLayers, QueryTriggerInteraction.Ignore)
-                    .Any(hit => hit.collider == marker);
-                Assert.AreEqual(claimable, hitMarker);
+                Vector3 gateApproach = gate.transform.position + Vector3.back;
+                Assert.AreEqual(!active, RayHits(gate, gateApproach));
+                gateApproach.x = 0f;
+                Assert.IsFalse(RayHits(gate, gateApproach), "The main passage stays clear.");
+                Assert.AreEqual(claimable, RayHits(marker, chest.transform.position + Vector3.up * 0.25f + Vector3.back));
                 Assert.AreEqual(claimable, chest.CanInteract(knight.ObjectHash));
                 if (!claimable) { Assert.IsFalse(chest.TryInteract(knight)); }
             }
+
+            static bool RayHits(Collider target, Vector3 origin) =>
+                Physics.RaycastAll(new Ray(origin, Vector3.forward), 2f, Physics.AllLayers, QueryTriggerInteraction.Ignore)
+                    .Any(hit => hit.collider == target);
         }
 
         private ExpeditionFlagState3D CreateFlagState(FlagConditionSet conditions, GameObject target, bool activeWhenMet)
