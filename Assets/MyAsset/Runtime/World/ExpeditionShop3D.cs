@@ -10,6 +10,18 @@ namespace Game.Runtime
         [SerializeField] private ExpeditionShopCatalog3D catalog;
         [SerializeField] private ExpeditionShopPanel3D panel;
 
+        [SerializeField] private string storeId;
+
+        internal string GetStockKey(in ExpeditionShopCatalog3D.Listing listing)
+        {
+            if (listing.StockLimit < 0 || !IsStableId(storeId) || !IsStableId(listing.ListingId)
+                || !catalog.HasUniqueFiniteListingId(listing.ListingId)) { return null; }
+            return storeId + ":" + listing.ListingId;
+        }
+
+        private static bool IsStableId(string id)
+            => !string.IsNullOrWhiteSpace(id) && id == id.Trim() && !id.Contains(':');
+
         private NpcInteraction3D _interaction;
 
         private void Awake() => _interaction = GetComponent<NpcInteraction3D>();

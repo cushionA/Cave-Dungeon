@@ -209,7 +209,7 @@ namespace Game.Runtime
                 Button buy = new Button(() => Trade(overlay, listing, sell: false))
                     { name = $"shop-buy-{i}", text = $"買う {listing.BuyPrice}" };
                 buttons.Add(buy);
-                if (CanPurchase(listing)) { firstBuy ??= buy; }
+                if (CanPurchase(listing) && RemainingStock(listing) != 0) { firstBuy ??= buy; }
                 if (InventoryManager.CanSell(listing.Category))
                 {
                     buttons.Add(new Button(() => Trade(overlay, listing, sell: true))
@@ -252,14 +252,18 @@ namespace Game.Runtime
                 _status.text = ShopLogic.TrySell(currency, inventory, listing.ItemId, listing.Category, listing.BuyPrice)
                     ? "売却しました" : "売却できる品がありません";
             }
+            else if (RemainingStock(listing) == 0)
+            {
+                _status.text = "売り切れです";
+            }
             else if (before < listing.BuyPrice)
             {
                 _status.text = "所持金が足りません";
             }
             else
             {
-                _status.text = ShopLogic.TryBuy(currency, inventory, listing.ItemId, listing.Category,
-                    listing.BuyPrice, listing.MaxStack) ? "購入しました" : "所持品に空きがありません";
+                _status.text = ShopLogic.TryBuy(currency, inventory, GameManager.ShopStock, _shop.GetStockKey(listing),
+                    listing.StockLimit, listing.ItemId, listing.Category, listing.BuyPrice, listing.MaxStack) ? "購入しました" : "所持品に空きがありません";
             }
 
             UpdateTotals();
@@ -271,6 +275,9 @@ namespace Game.Runtime
         private bool CanPurchase(in ExpeditionShopCatalog3D.Listing listing)
             => listing.CanPurchase(_flags, LevelStreamingController.GetFlagMapId(_shop.gameObject.scene));
 
+        private int RemainingStock(in ExpeditionShopCatalog3D.Listing listing)
+            => GameManager.ShopStock.Remaining(_shop.GetStockKey(listing), listing.StockLimit);
+
         private void UpdateTotals()
         {
             _listingRefreshPending = false;
@@ -281,7 +288,10 @@ namespace Game.Runtime
                 int count = inventory.GetCount(listing.ItemId, listing.Category);
                 bool canPurchase = CanPurchase(listing);
                 bool canSellOwned = count > 0 && InventoryManager.CanSell(listing.Category);
-                owned.text = $"{listing.DisplayName}　所持 {count}";
+                int stock = RemainingStock(listing);
+                owned.text = stock < 0 ? $"{listing.DisplayName}　所持 {count}"
+                    : $"{listing.DisplayName}　所持 {count}　在庫 {stock}";
+                buy.SetEnabled(stock != 0);
                 buy.style.display = canPurchase ? DisplayStyle.Flex : DisplayStyle.None;
                 row.style.display = canPurchase || canSellOwned ? DisplayStyle.Flex : DisplayStyle.None;
             }
