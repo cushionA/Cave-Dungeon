@@ -7,14 +7,18 @@ namespace Game.Core
     {
         public const float k_SellPriceRatio = 0.4f;
 
+        /// <summary>購入数が1個までの装備・技をすでに所持しているか。</summary>
+        public static bool IsAlreadyOwnedUniqueItem(InventoryManager inventory, int itemId, ItemCategory category)
+            => inventory.HasUniqueEquipmentOrAbility(itemId, category);
+
         /// <summary>
-        /// 購入。通貨チェック→消費→インベントリ追加。
+        /// 購入。所持済みの装備・技を除外し、通貨を消費してインベントリへ追加する。
         /// 戻り値: 購入成功か。
         /// </summary>
         public static bool TryBuy(CurrencyManager currency, InventoryManager inventory,
             int itemId, ItemCategory category, int price, int maxStack)
         {
-            if (!currency.TrySpend(price))
+            if (IsAlreadyOwnedUniqueItem(inventory, itemId, category) || !currency.TrySpend(price))
             {
                 return false;
             }
@@ -27,6 +31,19 @@ namespace Game.Core
                 return false;
             }
 
+            return true;
+        }
+
+        public static bool TryBuy(CurrencyManager currency, InventoryManager inventory, ShopStock stock,
+            string stockKey, int stockLimit, int itemId, ItemCategory category, int price, int maxStack)
+        {
+            if (stock.Remaining(stockKey, stockLimit) == 0
+                || !TryBuy(currency, inventory, itemId, category, price, maxStack))
+            {
+                return false;
+            }
+
+            stock.RecordPurchase(stockKey, stockLimit);
             return true;
         }
 

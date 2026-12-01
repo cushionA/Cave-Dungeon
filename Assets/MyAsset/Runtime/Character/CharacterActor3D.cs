@@ -25,6 +25,12 @@ namespace Game.Runtime
         public override bool Uses3DPhysics => true;
         internal CharacterInfo Definition => characterInfo;
         public ActorRef Actor => _world != null && _world.TryGetRegisteredActor(this, out ActorRef actor) ? actor : default;
+        public event System.Action InventoryPickupFull;
+        public event System.Action InventoryPickupAlreadyOwned;
+
+        internal void ReportInventoryPickupFull() => InventoryPickupFull?.Invoke();
+        internal void ReportInventoryPickupAlreadyOwned() => InventoryPickupAlreadyOwned?.Invoke();
+
         public CharacterMotor3D Motor { get; private set; }
         public CharacterController Body { get; private set; }
         public CharacterAnimationController AnimationController => animationController;

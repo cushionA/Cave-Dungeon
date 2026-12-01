@@ -10,7 +10,10 @@ using R3;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -25,6 +28,8 @@ namespace Game.Tests.PlayMode
         private readonly HashSet<GameObject> _existingVendorSaves = new HashSet<GameObject>();
         private Scene _mock;
         private string _saveDirectory;
+        private InputTestFixture _pickupDevices;
+        private InputActionAsset _pickupActions;
 
         [UnityTearDown]
         public IEnumerator UnloadMock()
@@ -42,6 +47,9 @@ namespace Game.Tests.PlayMode
             _existingVendorSaves.Clear();
             TestSceneHelper.Cleanup();
             yield return null;
+            if (_pickupActions != null) { Object.Destroy(_pickupActions); _pickupActions = null; }
+            _pickupDevices?.TearDown();
+            _pickupDevices = null;
             if (Directory.Exists(_saveDirectory)) { Directory.Delete(_saveDirectory, recursive: true); }
         }
 
@@ -107,21 +115,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(knight.Motor.IsGrounded);
             Assert.That(knight.Motor.Ground.Surface.gameObject.scene, Is.EqualTo(_mock));
 
-            AttackInfo sword = new SerializedObject(input).FindProperty("attack3D").objectReferenceValue as AttackInfo;
-            Assert.IsNotNull(sword);
-            Assert.That(sword.attack3D.shape, Is.EqualTo(AttackShape3D.Melee));
-            GameActionRuntime actions = GameManager.Actions;
-            for (int strike = 0; strike < 16 && sentinel.IsAlive; strike++)
-            {
-                int healthBefore = GameManager.Data.GetVitals(sentinel.ObjectHash).currentHp;
-                Assert.IsTrue(actions.Execute3D(knight, sword, out long instanceId));
-                for (int step = 0; step < 60 && actions.Execution.TryGetInstance(instanceId, out _); step++)
-                {
-                    yield return new WaitForFixedUpdate();
-                }
-                Assert.IsFalse(actions.Execution.TryGetInstance(instanceId, out _));
-                Assert.That(GameManager.Data.GetVitals(sentinel.ObjectHash).currentHp, Is.LessThan(healthBefore));
-            }
+            yield return DefeatSentinel(knight, input, sentinel);
 
             Assert.IsFalse(sentinel.IsAlive);
             Assert.That(encounter.Result.state, Is.EqualTo(ChallengeState.Completed));
@@ -131,6 +125,60 @@ namespace Game.Tests.PlayMode
             yield return null;
             Assert.IsTrue(GameManager.NextPlaythrough.CanBeginNext);
             Assert.That(nextCycle.style.display.value, Is.EqualTo(DisplayStyle.Flex));
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredExpedition_WeaponTableRestoresBothSlotsAndTheActiveWeapon()
+        {
+            const int swordId = 4201;
+            const int crossbowId = 4202;
+            yield return LoadMock();
+
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            PlayerCombatLoadout3D loadout = knight.GetComponent<PlayerCombatLoadout3D>();
+            UIDocument document = Find<UIDocument>("Expedition loadout and growth");
+            NpcInteraction3D table = Find<NpcInteraction3D>("Expedition equipment table");
+            int hash = knight.Actor.Hash;
+            Assert.AreEqual(swordId, loadout.GetWeaponId(0));
+            Assert.AreEqual(PlayerCombatLoadoutSelection.k_EmptyItem, loadout.GetWeaponId(1));
+
+            yield return WalkNear(knight, table.transform.position);
+            Assert.IsTrue(table.CanInteract(hash));
+            table.Interact(hash);
+            VisualElement root = document.rootVisualElement;
+            Submit(root, "loadout-weapon-slot-1");
+            Submit(root, $"loadout-weapon-{crossbowId}");
+            Assert.AreEqual(swordId, loadout.CurrentWeaponId);
+            Submit(root, "loadout-weapon-activate");
+            Assert.AreEqual(crossbowId, loadout.CurrentWeaponId);
+
+            SaveManager saves = GameManager.Saves;
+            Assert.IsNotNull(saves.Save(0));
+            Submit(root, "loadout-weapon-slot-0");
+            Submit(root, "loadout-weapon-activate");
+            Assert.AreEqual(swordId, loadout.CurrentWeaponId);
+            Submit(root, "loadout-weapon-slot-1");
+            Submit(root, "loadout-weapon-clear");
+            Assert.AreEqual(PlayerCombatLoadoutSelection.k_EmptyItem, loadout.GetWeaponId(1));
+
+            Assert.IsTrue(saves.Load(0));
+            yield return null;
+            Assert.AreEqual("Player", input.currentActionMap.name);
+            Assert.AreEqual(swordId, loadout.GetWeaponId(0));
+            Assert.AreEqual(crossbowId, loadout.GetWeaponId(1));
+            Assert.AreEqual(1, loadout.ActiveWeaponSlot);
+
+            PlayerCombatLoadout3D.WeaponOption crossbow = loadout.Weapons.Single(option => option.ItemId == crossbowId);
+            Assert.AreSame(crossbow.Equipment, GameManager.Equipment.GetHolder(hash).Weapon);
+            Assert.AreSame(crossbow.Attack, loadout.ResolveWeaponAttack());
+            Assert.IsTrue(table.CanInteract(hash));
+            table.Interact(hash);
+            Assert.AreEqual("UI", input.currentActionMap.name);
+            Assert.That(root.Q<Button>("loadout-weapon-slot-1").text, Does.Contain("（使用中）"));
+            Submit(root, "loadout-close");
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
         }
 
         [UnityTest]
@@ -200,6 +248,565 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(strength + 1, GameManager.Data.GetAttributes(hash).str);
             Submit(root, "loadout-close");
             Assert.AreEqual("Player", input.currentActionMap.name);
+        }
+
+        [UnityTest]
+        public IEnumerator WorldPickups_UnlockWeaponCoreAndSpellAndRememberLootedChest()
+        {
+            yield return LoadMock();
+
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            PlayerCombatLoadout3D loadout = knight.GetComponent<PlayerCombatLoadout3D>();
+            ExpeditionLoadoutPanel3D panel = Find<ExpeditionLoadoutPanel3D>("Expedition loadout and growth");
+            Assert.That(GameManager.Inventory.Remove(4202, 1), Is.EqualTo(1));
+            Assert.That(GameManager.Inventory.Remove(4212, 1), Is.EqualTo(1));
+            Assert.That(GameManager.Inventory.Remove(4222, 1), Is.EqualTo(1));
+            Assert.IsFalse(loadout.OwnsWeapon(4202));
+            Assert.IsFalse(loadout.OwnsCore(4212));
+            Assert.IsFalse(loadout.OwnsSpell(4222));
+
+            Vector3 nearKnight = knight.Motor.FeetPosition + Vector3.right * 0.5f;
+            NpcInteraction3D pickup = AddLoot(nearKnight, "mock.world.weapon", false,
+                new ItemEntry { itemId = 4202, category = ItemCategory.Weapon, count = 1, maxStack = 1 });
+            ItemEntry core = new ItemEntry { itemId = 4212, category = ItemCategory.Core, count = 1, maxStack = 1 };
+            ItemEntry spell = new ItemEntry { itemId = 4222, category = ItemCategory.PlayerMagic, count = 1, maxStack = 1 };
+            NpcInteraction3D chest = AddLoot(nearKnight, "mock.world.chest", true, core, spell);
+
+            float maxDistance = float.PositiveInfinity;
+            Assert.IsTrue(WorldItemPickup3D.TryFindInteraction(knight, ref maxDistance, out NpcInteraction3D found));
+            Assert.That(found, Is.SameAs(pickup));
+            Assert.That(found.InteractionType, Is.EqualTo(InteractionType.ItemPickup));
+            Assert.IsTrue(found.TryInteract(knight));
+            Assert.IsFalse(found.TryInteract(knight));
+
+            Assert.That(chest.InteractionType, Is.EqualTo(InteractionType.Chest));
+            Assert.IsTrue(chest.TryInteract(knight));
+            Assert.IsTrue(loadout.OwnsWeapon(4202));
+            Assert.IsTrue(loadout.OwnsCore(4212));
+            Assert.IsTrue(loadout.OwnsSpell(4222));
+            Assert.That(GameManager.Saves.Save(0), Is.Not.Null);
+            Object.Destroy(chest.gameObject);
+            yield return null;
+
+            chest = AddLoot(nearKnight, "mock.world.chest", true, spell, core);
+            Assert.IsFalse(chest.TryInteract(knight));
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            Assert.IsFalse(chest.TryInteract(knight));
+
+            panel.Open();
+            VisualElement root = panel.GetComponent<UIDocument>().rootVisualElement;
+            Assert.That(root.Q<Button>("loadout-weapon-4202"), Is.Not.Null);
+            Submit(root, "loadout-tab-cores");
+            Assert.That(root.Q<Button>("loadout-core-4212"), Is.Not.Null);
+            Submit(root, "loadout-tab-magic");
+            Assert.That(root.Q<Button>("loadout-magic-4222"), Is.Not.Null);
+            Submit(root, "loadout-close");
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredSupplyChest_WhenTheInventoryIsFull_KeepsItsReceiptAndShowsTheDialogueAlert()
+        {
+            _pickupDevices = new InputTestFixture();
+            _pickupDevices.Setup();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            yield return LoadMock();
+
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            ConfigurePickupKeyboard(knight, keyboard, mouse);
+            yield return new WaitForFixedUpdate();
+
+            NpcInteraction3D chest = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition supply chest");
+            WorldItemPickup3D pickup = chest.GetComponent<WorldItemPickup3D>();
+            GameObject marker = (GameObject)new SerializedObject(pickup).FindProperty("availableVisual").objectReferenceValue;
+            yield return WalkNear(knight, chest.transform.position + Vector3.back * 0.5f);
+            Assert.IsTrue(chest.CanInteract(knight.Actor.Hash));
+
+            const int filler = 994;
+            const string placementId = "expedition.mock.supply-chest";
+            const string fullMessage = "所持品に空きがありません。";
+            ItemEntry potion = new ItemEntry { itemId = 4101, category = ItemCategory.Consumable, count = 2, maxStack = 99 };
+            InventoryManager inventory = GameManager.Inventory;
+            Assert.That(inventory.Add(1102, ItemCategory.KeyItem, 1, 1), Is.EqualTo(1));
+            Assert.That(inventory.Add(4101, ItemCategory.Consumable, 98, 99), Is.EqualTo(98));
+            int missing = InventoryManager.k_MaxSlotCount - inventory.RegularSlotCount;
+            Assert.That(inventory.Add(filler, ItemCategory.Material, missing, 1), Is.EqualTo(missing));
+            Assert.That(inventory.RegularSlotCount, Is.EqualTo(InventoryManager.k_MaxSlotCount));
+
+            yield return HoldPickupKey(keyboard);
+            Assert.That(inventory.GetConsumableCount(4101), Is.EqualTo(99));
+            Assert.That(GameManager.WorldItems.GetRemaining(placementId, potion), Is.EqualTo(1));
+            Assert.IsTrue(marker.activeInHierarchy);
+            Assert.IsFalse(HasPickupAlert(fullMessage));
+
+            yield return HoldPickupKey(keyboard);
+            for (int i = 0; i < 15 && !HasPickupAlert(fullMessage); i++) { yield return null; }
+            Assert.IsTrue(HasPickupAlert(fullMessage), "実E長押しで既存アラートが満杯を伝える");
+            Assert.That(inventory.GetConsumableCount(4101), Is.EqualTo(99));
+            Assert.That(GameManager.WorldItems.GetRemaining(placementId, potion), Is.EqualTo(1));
+            Assert.IsTrue(marker.activeInHierarchy);
+            Assert.IsTrue(chest.CanInteract(knight.Actor.Hash));
+
+            Assert.That(inventory.Remove(filler, 4), Is.EqualTo(4));
+            yield return HoldPickupKey(keyboard);
+            Assert.That(inventory.GetConsumableCount(4101), Is.EqualTo(100));
+            Assert.That(GameManager.WorldItems.GetRemaining(placementId, potion), Is.Zero);
+            Assert.That(inventory.GetCount(4213, ItemCategory.Core), Is.EqualTo(1));
+            Assert.That(inventory.GetCount(4223, ItemCategory.PlayerMagic), Is.EqualTo(1));
+            Assert.That(inventory.GetCount(4231, ItemCategory.Shield), Is.EqualTo(1));
+            Assert.IsFalse(marker.activeInHierarchy);
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredSupplyChest_WhenOnlyAcknowledgedGearFits_StillShowsTheFullAlert()
+        {
+            _pickupDevices = new InputTestFixture();
+            _pickupDevices.Setup();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            yield return LoadMock();
+
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            ConfigurePickupKeyboard(knight, keyboard, mouse);
+            yield return new WaitForFixedUpdate();
+
+            NpcInteraction3D chest = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition supply chest");
+            yield return WalkNear(knight, chest.transform.position + Vector3.back * 0.5f);
+            Assert.IsTrue(chest.CanInteract(knight.Actor.Hash));
+
+            const int filler = 994;
+            const string placement = "expedition.mock.supply-chest";
+            const string fullMessage = "所持品に空きがありません。";
+            var gear = new[]
+            {
+                new ItemEntry { itemId = 4213, category = ItemCategory.Core, count = 1, maxStack = 1 },
+                new ItemEntry { itemId = 4223, category = ItemCategory.PlayerMagic, count = 1, maxStack = 1 },
+                new ItemEntry { itemId = 4231, category = ItemCategory.Shield, count = 1, maxStack = 1 },
+            };
+            var potion = new ItemEntry { itemId = 4101, category = ItemCategory.Consumable, count = 2, maxStack = 99 };
+            InventoryManager inventory = GameManager.Inventory;
+            foreach (ItemEntry row in gear) { Assert.That(inventory.Add(row.itemId, row.category, 1, 1), Is.EqualTo(1)); }
+            Assert.That(inventory.Add(potion.itemId, potion.category, 99, 99), Is.EqualTo(99));
+            int empty = InventoryManager.k_MaxSlotCount - inventory.RegularSlotCount;
+            Assert.That(inventory.Add(filler, ItemCategory.Material, empty, 1), Is.EqualTo(empty));
+
+            yield return HoldPickupKey(keyboard);
+            foreach (ItemEntry row in gear)
+            {
+                Assert.That(inventory.GetCount(row.itemId, row.category), Is.EqualTo(1));
+                Assert.That(GameManager.WorldItems.GetRemaining(placement, row), Is.Zero);
+            }
+            Assert.That(inventory.GetConsumableCount(potion.itemId), Is.EqualTo(99));
+            Assert.That(GameManager.WorldItems.GetRemaining(placement, potion), Is.EqualTo(2));
+            Assert.IsTrue(chest.CanInteract(knight.Actor.Hash));
+            for (int i = 0; i < 15 && !HasPickupAlert(fullMessage); i++) { yield return null; }
+            Assert.IsTrue(HasPickupAlert(fullMessage), "受領記録だけが進んでも、入らなかった消耗品の満杯を伝える");
+
+            Assert.That(inventory.Remove(filler, 1), Is.EqualTo(1));
+            yield return HoldPickupKey(keyboard);
+            Assert.That(inventory.GetConsumableCount(potion.itemId), Is.EqualTo(101));
+            Assert.That(GameManager.WorldItems.GetRemaining(placement, potion), Is.Zero);
+            Assert.IsFalse(chest.CanInteract(knight.Actor.Hash));
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredFloorWeapon_WhenAlreadyOwned_ShowsReasonAndKeepsItsReceipt()
+            => CheckAlreadyOwnedPickup(spawnDrop: false);
+
+        [UnityTest]
+        public IEnumerator SpawnedWeaponDrop_WhenAlreadyOwned_ShowsReasonAndRemainsUntilReload()
+            => CheckAlreadyOwnedPickup(spawnDrop: true);
+
+        private IEnumerator CheckAlreadyOwnedPickup(bool spawnDrop)
+        {
+            _pickupDevices = new InputTestFixture();
+            _pickupDevices.Setup();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            ConfigurePickupKeyboard(knight, keyboard, mouse);
+            yield return new WaitForFixedUpdate();
+
+            const string placementId = "expedition.mock.weapon-cache";
+            const string ownedMessage = "すでに所持しています。";
+            var item = new ItemEntry { itemId = 4203, category = ItemCategory.Weapon, count = 1, maxStack = 1 };
+            InventoryManager inventory = GameManager.Inventory;
+            Assert.That(inventory.Add(item.itemId, item.category, 1, 1), Is.EqualTo(1));
+            Assert.Less(inventory.RegularSlotCount, InventoryManager.k_MaxSlotCount);
+            Assert.IsNotNull(GameManager.Saves.Save(0));
+
+            NpcInteraction3D weapon = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition weapon pickup");
+            yield return WalkNear(knight, weapon.transform.position + Vector3.back * 0.5f);
+            if (spawnDrop)
+            {
+                weapon.gameObject.SetActive(false);
+                WorldItemPickup3D drop = WorldItemPickup3D.Spawn(_mock, knight.Motor.FeetPosition + Vector3.right * 0.3f, item);
+                Assert.IsNotNull(drop);
+                weapon = drop.GetComponent<NpcInteraction3D>();
+            }
+            Assert.IsTrue(weapon.CanInteract(knight.Actor.Hash));
+
+            yield return HoldPickupKey(keyboard);
+            for (int i = 0; i < 15 && !HasPickupAlert(ownedMessage); i++) { yield return null; }
+            Assert.IsTrue(HasPickupAlert(ownedMessage), "The real pickup should explain why the owned weapon cannot be added.");
+            Assert.That(inventory.GetCount(item.itemId, item.category), Is.EqualTo(1));
+            Assert.That(GameManager.WorldItems.GetRemaining(placementId, item), Is.EqualTo(1));
+            Assert.IsTrue(weapon.CanInteract(knight.Actor.Hash));
+
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            yield return null;
+            if (spawnDrop) { Assert.IsTrue(weapon == null); }
+            else { Assert.IsTrue(weapon.CanInteract(knight.Actor.Hash)); }
+        }
+
+        private void ConfigurePickupKeyboard(CharacterActor3D knight, Keyboard keyboard, Mouse mouse)
+        {
+            // 通知は表示だけを確かめる。別のUIアセットのポインター入力は模擬デバイスに接続しない。
+            Find<InputSystemUIInputModule>("Expedition UI Events").enabled = false;
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            _pickupActions = InputActionAsset.FromJson(input.actions.ToJson());
+            input.actions = _pickupActions;
+            input.neverAutoSwitchControlSchemes = true;
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+            // 試験の移動はWalkNearが担当する。作者のInteractと長押しだけを監視する。
+            foreach (InputAction action in input.currentActionMap.actions)
+            {
+                if (action.name != "Interact") { action.Disable(); }
+            }
+            _pickupDevices.ScheduleFocusChangedEvent(true);
+        }
+
+        private IEnumerator HoldPickupKey(Keyboard keyboard)
+        {
+            _pickupDevices.Press(keyboard.eKey, queueEventOnly: true);
+            yield return null;
+            yield return new WaitForSecondsRealtime(InputSystem.settings.defaultHoldTime + 0.1f);
+            yield return new WaitForFixedUpdate();
+            _pickupDevices.Release(keyboard.eKey, queueEventOnly: true);
+            yield return null;
+        }
+
+        private static bool HasPickupAlert(string message) => Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None)
+            .Select(document => document.rootVisualElement?.Q<Label>("AlertLabel"))
+            .Any(label => label != null && label.style.display.value == DisplayStyle.Flex && label.text == message);
+
+        [UnityTest]
+        public IEnumerator SupplyChest_WhenPotionRowChangesToDefinition_PreservesLegacyReceipt()
+        {
+            yield return LoadMock();
+
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            ConsumableDefinition potion = AssetDatabase.LoadAssetAtPath<ConsumableDefinition>(
+                "Assets/MyAsset/Data/PLACEHOLDER_HealingDraught3D.asset");
+            Assert.That(potion, Is.Not.Null);
+            Assert.That(potion.ItemId, Is.EqualTo(4101));
+            Assert.That(potion.MaxStack, Is.EqualTo(99));
+
+            const int fillerId = 4000;
+            const string placementId = "test.supply-chest";
+            Vector3 position = knight.Motor.FeetPosition + Vector3.right * 0.5f;
+            InventoryManager inventory = GameManager.Inventory;
+            Assert.That(inventory.Add(4101, ItemCategory.Consumable, 98, 99), Is.EqualTo(98));
+            int openSlots = InventoryManager.k_MaxSlotCount - inventory.ItemCount;
+            Assert.That(inventory.Add(fillerId, ItemCategory.Material, openSlots, 1), Is.EqualTo(openSlots));
+
+            NpcInteraction3D legacyChest = AddLoot(position, placementId, true,
+                new ItemEntry { itemId = 4101, category = ItemCategory.Consumable, count = 2, maxStack = 99 });
+            Assert.IsTrue(legacyChest.TryInteract(knight));
+            Assert.That(inventory.GetConsumableCount(4101), Is.EqualTo(99));
+            Assert.IsFalse(legacyChest.TryInteract(knight));
+            Assert.That(GameManager.Saves.Save(0), Is.Not.Null);
+            Object.Destroy(legacyChest.gameObject);
+            yield return null;
+
+            NpcInteraction3D chest = AddLootWithConsumable(position, placementId, potion, 2);
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            Assert.That(inventory.Remove(4101, 99), Is.EqualTo(99));
+            Assert.IsTrue(chest.TryInteract(knight));
+            ItemEntry received = inventory.GetByCategory(ItemCategory.Consumable).Single();
+            Assert.That(received.itemId, Is.EqualTo(4101));
+            Assert.That(received.count, Is.EqualTo(1));
+            Assert.That(received.maxStack, Is.EqualTo(99));
+            Assert.IsFalse(chest.TryInteract(knight));
+
+            Assert.IsTrue(GameManager.ConsumableBelt.TryAssign(0, 4101));
+            Assert.IsTrue(GameManager.ConsumableBelt.TrySelect(0));
+            Assert.IsTrue(knight.GetComponent<PlayerItemUse3D>().TryUseActive());
+        }
+
+        [UnityTest]
+        public IEnumerator SpawnedPickup_WhenTheSlotIsReloaded_RemovesUnclaimedDrop()
+        {
+            yield return LoadMock();
+
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            WorldItemPickup3D drop = WorldItemPickup3D.Spawn(_mock, knight.Motor.FeetPosition,
+                new ItemEntry { itemId = 999, category = ItemCategory.Material, count = 1, maxStack = 1 });
+            Assert.That(drop, Is.Not.Null);
+            Assert.IsTrue(drop.GetComponent<NpcInteraction3D>().CanInteract(knight.Actor.Hash));
+            Assert.That(GameManager.Saves.Save(0), Is.Not.Null);
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            yield return null;
+            Assert.IsTrue(drop == null);
+            Assert.That(GameManager.Inventory.GetCount(999, ItemCategory.Material), Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator RespawningPickup_WhenDisabledDuringSlotLoad_UsesTheNewSlotsInitialQuantity()
+        {
+            yield return LoadMock();
+
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            ItemEntry item = new ItemEntry { itemId = 991, category = ItemCategory.Material, count = 2, maxStack = 2 };
+            NpcInteraction3D source = AddLoot(knight.Motor.FeetPosition, "mock.world.repeatable", true, true, item);
+            Assert.IsTrue(source.TryInteract(knight));
+            Assert.That(GameManager.Inventory.GetCount(item.itemId, item.category), Is.EqualTo(2));
+            Assert.IsFalse(source.CanInteract(knight.Actor.Hash));
+
+            source.gameObject.SetActive(false);
+            GameManager.Saves.SetSlotData(1, new SaveSlotData(1));
+            Assert.IsTrue(GameManager.Saves.Load(1));
+            Assert.That(GameManager.Inventory.GetCount(item.itemId, item.category), Is.Zero);
+
+            source.gameObject.SetActive(true);
+            Assert.IsTrue(source.TryInteract(knight));
+            Assert.That(GameManager.Inventory.GetCount(item.itemId, item.category), Is.EqualTo(2));
+            Assert.IsFalse(source.CanInteract(knight.Actor.Hash));
+        }
+
+        [UnityTest]
+        public IEnumerator SpawnedPickup_WhenDisabledDuringSlotLoad_DoesNotSurviveTheReload()
+        {
+            yield return LoadMock();
+
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            ItemEntry item = new ItemEntry { itemId = 992, category = ItemCategory.Material, count = 2, maxStack = 2 };
+            WorldItemPickup3D drop = WorldItemPickup3D.Spawn(_mock, knight.Motor.FeetPosition, item);
+            Assert.That(drop, Is.Not.Null);
+            drop.gameObject.SetActive(false);
+
+            GameManager.Saves.SetSlotData(1, new SaveSlotData(1));
+            Assert.IsTrue(GameManager.Saves.Load(1));
+            yield return null;
+
+            Assert.IsTrue(drop == null);
+            Assert.That(GameManager.Inventory.GetCount(item.itemId, item.category), Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator Chest_WhenOnlyPartFits_RemainsInteractableAndNotifiesOnceWhenEmpty()
+        {
+            yield return LoadMock();
+
+            const int filler = 994;
+            const string completed = "mock.world.chest-claimed";
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            ItemEntry item = new ItemEntry { itemId = 993, category = ItemCategory.Material, count = 2, maxStack = 1 };
+            InventoryManager inventory = GameManager.Inventory;
+            int fill = InventoryManager.k_MaxSlotCount - inventory.ItemCount - 1;
+            Assert.That(inventory.Add(filler, ItemCategory.Material, fill, 1), Is.EqualTo(fill));
+            NpcInteraction3D chest = AddLoot(knight.Motor.FeetPosition, "mock.world.partial", true, item);
+            UnityEvent onInteracted = (UnityEvent)typeof(NpcInteraction3D).GetField("onInteracted",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(chest);
+            int notified = 0;
+            onInteracted.AddListener(() =>
+            {
+                notified++;
+                GameManager.Flags.SetGlobalFlag(completed, true);
+                chest.gameObject.SetActive(false);
+            });
+
+            Assert.IsTrue(chest.TryInteract(knight));
+            Assert.That(inventory.GetCount(item.itemId, item.category), Is.EqualTo(1));
+            Assert.IsTrue(chest.CanInteract(knight.Actor.Hash));
+            Assert.IsFalse(chest.TryInteract(knight));
+            Assert.IsFalse(GameManager.Flags.GetGlobalFlag(completed));
+            Assert.That(notified, Is.Zero);
+
+            Assert.That(inventory.Remove(filler, 1), Is.EqualTo(1));
+            Assert.IsTrue(chest.TryInteract(knight));
+            Assert.That(inventory.GetCount(item.itemId, item.category), Is.EqualTo(2));
+            Assert.IsTrue(GameManager.Flags.GetGlobalFlag(completed));
+            Assert.That(notified, Is.EqualTo(1));
+            chest.gameObject.SetActive(true);
+            Assert.IsFalse(chest.TryInteract(knight));
+            Assert.That(notified, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator AreaPickup_RequiresManagedActivationAcrossScenes()
+        {
+            yield return LoadMock();
+
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            LevelStreamingController streaming = GameManager.LevelStreaming;
+            ItemEntry item = new ItemEntry { itemId = 995, category = ItemCategory.Material, count = 1, maxStack = 1 };
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(k_PassageA, new LoadSceneParameters(LoadSceneMode.Additive));
+            Scene area = SceneManager.GetSceneByPath(k_PassageA);
+            Assert.That(area.GetPhysicsScene(), Is.EqualTo(_mock.GetPhysicsScene()));
+            NpcInteraction3D pickup = AddLoot(knight.Motor.FeetPosition, "mock.world.area", false, item);
+            SceneManager.MoveGameObjectToScene(pickup.gameObject, area);
+            Assert.IsFalse(pickup.TryInteract(knight), "Sharing the physics scene does not make this unmanaged area reachable.");
+            yield return SceneManager.UnloadSceneAsync(area);
+
+            Assert.That(streaming.Orchestrator.RequestAreaPreload(k_PassageA), Is.Not.Null);
+            yield return WaitForArea(streaming, k_PassageA);
+            area = SceneManager.GetSceneByPath(k_PassageA);
+            pickup = AddLoot(knight.Motor.FeetPosition, "mock.world.area", false, item);
+            SceneManager.MoveGameObjectToScene(pickup.gameObject, area);
+            Assert.IsFalse(pickup.TryInteract(knight), "A preloaded area is not available before arrival.");
+            Assert.IsTrue(streaming.Orchestrator.TryActivateLoadedArea(k_PassageA));
+            Assert.IsTrue(pickup.TryInteract(knight));
+            Assert.That(GameManager.Inventory.GetCount(item.itemId, item.category), Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredSupplyChest_WithAlreadyOwnedEquipment_RecordsEachRewardOnlyOnInteraction()
+        {
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            NpcInteraction3D chest = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition supply chest");
+            WorldItemPickup3D pickup = chest.GetComponent<WorldItemPickup3D>();
+            GameObject marker = (GameObject)new SerializedObject(pickup).FindProperty("availableVisual").objectReferenceValue;
+            yield return WalkNear(knight, chest.transform.position);
+
+            const string placement = "expedition.mock.supply-chest";
+            const int filler = 1944;
+            var equipment = new[]
+            {
+                new ItemEntry { itemId = 4213, category = ItemCategory.Core, count = 1, maxStack = 1 },
+                new ItemEntry { itemId = 4223, category = ItemCategory.PlayerMagic, count = 1, maxStack = 1 },
+                new ItemEntry { itemId = 4231, category = ItemCategory.Shield, count = 1, maxStack = 1 },
+            };
+            var potion = new ItemEntry { itemId = 4101, category = ItemCategory.Consumable, count = 2, maxStack = 99 };
+            InventoryManager inventory = GameManager.Inventory;
+            foreach (ItemEntry item in equipment)
+            {
+                Assert.That(inventory.Add(item.itemId, item.category, 1, 1), Is.EqualTo(1));
+            }
+            Assert.That(inventory.Add(potion.itemId, potion.category, 99, 99), Is.EqualTo(99));
+            int emptySlots = InventoryManager.k_MaxSlotCount - inventory.RegularSlotCount;
+            Assert.That(inventory.Add(filler, ItemCategory.Material, emptySlots, 1), Is.EqualTo(emptySlots));
+            UnityEvent completed = (UnityEvent)typeof(NpcInteraction3D).GetField("onInteracted",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(chest);
+            int completions = 0;
+            completed.AddListener(() => completions++);
+
+            Assert.IsTrue(chest.CanInteract(knight.Actor.Hash));
+            foreach (ItemEntry item in equipment)
+            {
+                Assert.That(GameManager.WorldItems.GetRemaining(placement, item), Is.EqualTo(1));
+            }
+            Assert.IsTrue(chest.TryInteract(knight), "所持済みの装備を同じ個数のまま受領済みにする");
+            foreach (ItemEntry item in equipment)
+            {
+                Assert.That(inventory.GetCount(item.itemId, item.category), Is.EqualTo(1));
+                Assert.That(GameManager.WorldItems.GetRemaining(placement, item), Is.Zero);
+            }
+            Assert.That(GameManager.WorldItems.GetRemaining(placement, potion), Is.EqualTo(2));
+            Assert.IsTrue(marker.activeInHierarchy);
+            Assert.That(completions, Is.Zero);
+            Assert.IsFalse(chest.TryInteract(knight));
+
+            Assert.That(inventory.Remove(filler, 1), Is.EqualTo(1));
+            Assert.IsTrue(chest.TryInteract(knight));
+            Assert.That(inventory.GetConsumableCount(potion.itemId), Is.EqualTo(101));
+            Assert.That(completions, Is.EqualTo(1));
+            Assert.IsFalse(marker.activeInHierarchy);
+            Assert.IsFalse(chest.CanInteract(knight.Actor.Hash));
+
+            SaveManager saves = GameManager.Saves;
+            Assert.IsNotNull(saves.Save(0));
+            Assert.IsTrue(saves.Load(0));
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            Assert.IsFalse(chest.TryInteract(knight));
+            Assert.That(completions, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredWorldLoot_ShieldFromSupplyChestCanBeEquippedAndRestored()
+        {
+            const int shieldId = 4231;
+            yield return LoadMock();
+
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            PlayerCombatLoadout3D loadout = knight.GetComponent<PlayerCombatLoadout3D>();
+            NpcInteraction3D chest = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition supply chest");
+            NpcInteraction3D table = Find<NpcInteraction3D>("Expedition equipment table");
+            VisualElement root = Find<UIDocument>("Expedition loadout and growth").rootVisualElement;
+            Assert.That(GameManager.Inventory.GetCount(shieldId, ItemCategory.Shield), Is.Zero);
+
+            yield return WalkNear(knight, chest.transform.position);
+            Assert.IsTrue(chest.TryInteract(knight));
+            Assert.That(GameManager.Inventory.GetCount(shieldId, ItemCategory.Shield), Is.EqualTo(1));
+            Assert.IsFalse(chest.TryInteract(knight));
+
+            yield return WalkNear(knight, table.transform.position);
+            Assert.IsTrue(table.TryInteract(knight));
+            Submit(root, "loadout-tab-shields");
+            Submit(root, $"loadout-shield-{shieldId}");
+            Assert.AreEqual(shieldId, loadout.CurrentShieldId);
+            EquipmentDefinition shield = loadout.Shields.Single(option => option.ItemId == shieldId).Equipment;
+            int owner = knight.Actor.Hash;
+            Assert.AreSame(shield, GameManager.Equipment.GetHolder(owner).Shield);
+            SaveManager saves = GameManager.Saves;
+            Assert.IsNotNull(saves.Save(0));
+
+            Submit(root, "loadout-shield-clear");
+            Assert.IsNull(GameManager.Equipment.GetHolder(owner).Shield);
+            Assert.IsTrue(saves.Load(0));
+            yield return null;
+            Assert.IsNull(root.Q("expedition-loadout"));
+            Assert.AreEqual(shieldId, loadout.CurrentShieldId);
+            Assert.AreSame(shield, GameManager.Equipment.GetHolder(owner).Shield);
+            Assert.That(GameManager.Inventory.GetCount(shieldId, ItemCategory.Shield), Is.EqualTo(1));
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredWorldLoot_ExpeditionMockMakesPreviouslyUnownedEquipmentSelectable()
+        {
+            yield return LoadMock();
+
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            PlayerCombatLoadout3D loadout = knight.GetComponent<PlayerCombatLoadout3D>();
+            Assert.IsFalse(loadout.OwnsWeapon(4203));
+            Assert.IsFalse(loadout.OwnsCore(4213));
+            Assert.IsFalse(loadout.OwnsSpell(4223));
+
+            NpcInteraction3D[] interactions = _mock.GetRootGameObjects()
+                .SelectMany(root => root.GetComponentsInChildren<NpcInteraction3D>(true)).ToArray();
+            NpcInteraction3D weapon = interactions.SingleOrDefault(item => item.name == "[PLACEHOLDER] Expedition weapon pickup");
+            NpcInteraction3D chest = interactions.SingleOrDefault(item => item.name == "[PLACEHOLDER] Expedition supply chest");
+            Assert.IsNotNull(weapon, "The mock scene needs an authored weapon pickup.");
+            Assert.IsNotNull(chest, "The mock scene needs an authored chest.");
+
+            yield return WalkNear(knight, weapon.transform.position);
+            Assert.IsTrue(weapon.TryInteract(knight));
+            yield return WalkNear(knight, chest.transform.position);
+            int potions = GameManager.Inventory.GetConsumableCount(4101);
+            Assert.IsTrue(chest.TryInteract(knight));
+            Assert.That(GameManager.Inventory.GetConsumableCount(4101), Is.EqualTo(potions + 2));
+            Assert.IsFalse(chest.TryInteract(knight));
+
+            ExpeditionLoadoutPanel3D panel = Find<ExpeditionLoadoutPanel3D>("Expedition loadout and growth");
+            panel.Open();
+            VisualElement root = panel.GetComponent<UIDocument>().rootVisualElement;
+            Submit(root, "loadout-weapon-4203");
+            Assert.That(loadout.CurrentWeaponId, Is.EqualTo(4203));
+            Submit(root, "loadout-tab-cores");
+            Submit(root, "loadout-core-4213");
+            Assert.That(loadout.CurrentCoreId, Is.EqualTo(4213));
+            Submit(root, "loadout-tab-magic");
+            Submit(root, "loadout-magic-4223");
+            Assert.That(loadout.GetSpellId(0), Is.EqualTo(4223));
+            Submit(root, "loadout-close");
         }
 
         [UnityTest]
@@ -381,6 +988,303 @@ namespace Game.Tests.PlayMode
 
             yield return SceneManager.UnloadSceneAsync(_mock);
             CollectionAssert.AreEqual(new[] { ChallengeState.Failed }, endings);
+        }
+
+        [UnityTest]
+        public IEnumerator NextPlaythrough_ProgressionKeyFromConfiguredChestCanBeCollectedAgain()
+        {
+            yield return LoadMock(makeActive: true);
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            const int keyId = 9130;
+            const int materialId = 9131;
+            NpcInteraction3D chest = AddLoot(knight.Motor.FeetPosition + Vector3.right * 0.5f, "fixture/entrance/key", true,
+                new ItemEntry { itemId = keyId, category = ItemCategory.KeyItem, count = 1, maxStack = 1 },
+                new ItemEntry { itemId = materialId, category = ItemCategory.Material, count = 2, maxStack = 99 });
+            Assert.IsTrue(chest.TryInteract(knight));
+            Assert.IsFalse(chest.TryInteract(knight));
+            Assert.AreEqual(1, GameManager.Inventory.GetCount(keyId, ItemCategory.KeyItem));
+            Assert.AreEqual(2, GameManager.Inventory.GetCount(materialId, ItemCategory.Material));
+            int equippedWeapon = GameManager.CombatLoadout.WeaponId;
+            Assert.AreNotEqual(PlayerCombatLoadoutSelection.k_EmptyItem, equippedWeapon);
+
+            SaveManager saves = GameManager.Saves;
+            var store = new SaveDataStore(_saveDirectory);
+            GameManager.NextPlaythrough.MarkCleared();
+            Assert.IsTrue(GameManager.NextPlaythrough.TryBeginNextPlaythrough(saves.ActiveSlotIndex, saves.LoadRevision, 1, k_Mock, store));
+            Assert.AreEqual(0, GameManager.Inventory.GetCount(keyId, ItemCategory.KeyItem));
+            Assert.AreEqual(equippedWeapon, GameManager.CombatLoadout.WeaponId);
+            Assert.IsTrue(chest.TryInteract(knight));
+            Assert.IsFalse(chest.TryInteract(knight));
+            Assert.AreEqual(1, GameManager.Inventory.GetCount(keyId, ItemCategory.KeyItem));
+            Assert.AreEqual(2, GameManager.Inventory.GetCount(materialId, ItemCategory.Material));
+        }
+
+        private NpcInteraction3D AddLoot(Vector3 position, string id, bool chest, params ItemEntry[] items) =>
+            AddLoot(position, id, chest, false, items);
+
+        private NpcInteraction3D AddLoot(Vector3 position, string id, bool chest, bool respawnOnAreaReload, params ItemEntry[] items) =>
+            AddLoot(position, id, chest, respawnOnAreaReload, items, null);
+
+        private NpcInteraction3D AddLootWithConsumable(Vector3 position, string id, ConsumableDefinition item, int count) =>
+            AddLoot(position, id, true, false, new[] { new ItemEntry { count = count } }, item);
+
+        private NpcInteraction3D AddLoot(Vector3 position, string id, bool chest, bool respawnOnAreaReload,
+            ItemEntry[] items, ConsumableDefinition consumable)
+        {
+            GameObject root = new GameObject(id);
+            root.SetActive(false);
+            SceneManager.MoveGameObjectToScene(root, _mock);
+            root.transform.position = position;
+            WorldItemPickup3D pickup = root.AddComponent<WorldItemPickup3D>();
+            SerializedObject serialized = new SerializedObject(pickup);
+            serialized.FindProperty("placementId").stringValue = id;
+            serialized.FindProperty("chest").boolValue = chest;
+            serialized.FindProperty("respawnOnAreaReload").boolValue = respawnOnAreaReload;
+            SerializedProperty grants = serialized.FindProperty("items");
+            grants.arraySize = items.Length;
+            for (int index = 0; index < items.Length; index++)
+            {
+                SerializedProperty row = grants.GetArrayElementAtIndex(index);
+                if (consumable != null)
+                {
+                    SerializedProperty source = row.FindPropertyRelative("useConsumableDefinition");
+                    Assert.That(source, Is.Not.Null);
+                    source.boolValue = true;
+                    row.FindPropertyRelative("consumable").objectReferenceValue = consumable;
+                    row.FindPropertyRelative("count").intValue = items[index].count;
+                    continue;
+                }
+                row.FindPropertyRelative("itemId").intValue = items[index].itemId;
+                row.FindPropertyRelative("category").enumValueIndex = (int)items[index].category;
+                row.FindPropertyRelative("count").intValue = items[index].count;
+                row.FindPropertyRelative("maxStack").intValue = items[index].maxStack;
+            }
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            root.SetActive(true);
+            return root.GetComponent<NpcInteraction3D>();
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredMockMerchant_WhenKnightHoldsInteract_OpensItsSampleCatalog()
+        {
+            yield return LoadMock();
+
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            NpcInteraction3D merchant = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition mock merchant");
+            NpcInteraction3D supplies = Find<NpcInteraction3D>("Healing draught supplies");
+            UIDocument document = Find<UIDocument>("Expedition mock shop panel");
+            VisualElement root = document.rootVisualElement;
+            Assert.That(merchant.InteractionType, Is.EqualTo(InteractionType.Shop));
+            Assert.IsNotNull(merchant.GetComponent<ExpeditionShop3D>());
+            Assert.IsNotNull(root);
+
+            int initialHealing = GameManager.Inventory.GetCount(4101, ItemCategory.Consumable);
+            PlaceNear(supplies);
+            Assert.IsTrue(supplies.CanInteract(knight.Actor.Hash));
+            supplies.Interact(knight.Actor.Hash);
+            Assert.That(GameManager.Inventory.GetCount(4101, ItemCategory.Consumable), Is.EqualTo(initialHealing + 3));
+            PlaceNear(merchant);
+            Assert.IsTrue(merchant.CanInteract(knight.Actor.Hash));
+
+            Gamepad pad = InputSystem.AddDevice<Gamepad>();
+            try
+            {
+                input.SwitchCurrentControlScheme("Gamepad", pad);
+                Assert.That(input.currentActionMap.name, Is.EqualTo("Player"));
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.North));
+                InputSystem.Update();
+                Assert.IsNull(root.Q<VisualElement>("expedition-shop"));
+                yield return new WaitForSecondsRealtime(InputSystem.settings.defaultHoldTime + 0.1f);
+                InputSystem.QueueStateEvent(pad, new GamepadState());
+                InputSystem.Update();
+                yield return new WaitForFixedUpdate();
+
+                VisualElement shop = root.Q<VisualElement>("expedition-shop");
+                Assert.IsNotNull(shop);
+                Assert.That(input.currentActionMap.name, Is.EqualTo("UI"));
+                ConsumableDefinition potion = AssetDatabase.LoadAssetAtPath<ConsumableDefinition>(
+                    "Assets/MyAsset/Data/PLACEHOLDER_HealingDraught3D.asset");
+                Assert.IsNotNull(potion);
+                Assert.That(shop.Q<Label>("shop-owned-0").text, Is.EqualTo($"{potion.DisplayName}　所持 {initialHealing + 3}"));
+                Assert.That(shop.Q<Button>("shop-buy-0").text, Is.EqualTo("買う 20"));
+                Assert.That(shop.Q<Label>("shop-owned-1").text, Does.Contain("坑道の弩（試験用）"));
+                Assert.IsNotNull(shop.Q<Button>("shop-sell-0"));
+                Assert.IsNull(shop.Q<Button>("shop-sell-1"));
+
+                int balance = GameManager.Currency.Balance;
+                Submit(shop, "shop-sell-0");
+                Submit(shop, "shop-sell-0");
+                Submit(shop, "shop-sell-0");
+                Assert.That(GameManager.Currency.Balance, Is.EqualTo(balance + 24));
+                Assert.That(GameManager.Inventory.GetCount(4101, ItemCategory.Consumable), Is.EqualTo(initialHealing));
+                Submit(shop, "shop-buy-0");
+                Assert.That(GameManager.Currency.Balance, Is.EqualTo(balance + 4));
+                Assert.That(GameManager.Inventory.GetCount(4101, ItemCategory.Consumable), Is.EqualTo(initialHealing + 1));
+                Submit(shop, "shop-close");
+                Assert.IsNull(root.Q<VisualElement>("expedition-shop"));
+                Assert.That(input.currentActionMap.name, Is.EqualTo("Player"));
+            }
+            finally { InputSystem.RemoveDevice(pad); }
+
+            void PlaceNear(NpcInteraction3D marker)
+            {
+                knight.Body.enabled = false;
+                knight.transform.position = marker.transform.position + new Vector3(0f, 0.05f, -0.65f);
+                knight.Body.enabled = true;
+                Physics.SyncTransforms();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot()
+        {
+            yield return LoadMock(makeActive: true);
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+
+            const int crossbowId = 4202;
+            const int price = 35;
+            const string bossFlag = "expedition.mock.sentinel.defeated";
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            PlayerCharacterInput3D controls = knight.GetComponent<PlayerCharacterInput3D>();
+            controls.enabled = false;
+            NpcInteraction3D merchant = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition mock merchant");
+            VisualElement root = Find<UIDocument>("Expedition mock shop panel").rootVisualElement;
+            FlagManager flags = GameManager.Flags;
+            SaveManager saves = GameManager.Saves;
+            // The authored boss autosaves to the active slot. Keep the two earlier snapshots in other slots.
+            saves.SetActiveSlot(2);
+            Assert.That(GameManager.Playthrough.CycleNumber, Is.EqualTo(1));
+            Assert.IsFalse(GameManager.ExpeditionAid.IsUnlocked("goblin-engineer"));
+            Assert.IsFalse(flags.GetLocalFlag(k_Mock, bossFlag));
+            // The mock grants a starter crossbow for other routes. Use an unowned crossbow in these shop slots.
+            Assert.That(GameManager.Inventory.GetCount(crossbowId, ItemCategory.Weapon), Is.EqualTo(1));
+            Assert.That(GameManager.Inventory.Remove(crossbowId, 1), Is.EqualTo(1));
+            AssertCrossbowAvailability(false);
+            int originalCount = GameManager.Inventory.GetCount(crossbowId, ItemCategory.Weapon);
+            int originalBalance = GameManager.Currency.Balance;
+            Assert.That(saves.Save(0), Is.Not.Null);
+
+            System.Type questType = System.Type.GetType("Game.Runtime.ExpeditionQuestGiver, Assembly-CSharp", throwOnError: true);
+            Component quest = _mock.GetRootGameObjects().SelectMany(item => item.GetComponentsInChildren(questType, true)).Single();
+            SerializedObject questSettings = new SerializedObject(quest);
+            BoxCollider objective = (BoxCollider)questSettings.FindProperty("objective").objectReferenceValue;
+            Assert.IsNotNull(objective);
+            Assert.IsTrue((bool)questType.GetMethod("TryAccept").Invoke(quest, null));
+            Vector3 center = objective.transform.TransformPoint(objective.center);
+            PlaceKnight(knight, center - knight.Body.transform.TransformVector(knight.Body.center));
+            yield return new WaitForFixedUpdate();
+            Assert.That(questType.GetProperty("Stage").GetValue(quest), Is.EqualTo(2));
+            Assert.IsTrue((bool)questType.GetMethod("TryReport").Invoke(quest, null));
+            yield return null;
+            Assert.That(questType.GetProperty("Stage").GetValue(quest), Is.EqualTo(3));
+            Assert.IsTrue(GameManager.ExpeditionAid.IsUnlocked("goblin-engineer"));
+            Assert.IsFalse(flags.GetLocalFlag(k_Mock, bossFlag));
+            Assert.That(saves.Save(1), Is.Not.Null);
+            AssertCrossbowAvailability(false);
+
+            BossEncounter3D encounter = Find<BossEncounter3D>("Cave Sentinel encounter");
+            CharacterActor3D sentinel = Find<CharacterActor3D>("[PLACEHOLDER] Cave Sentinel");
+            Assert.IsTrue(encounter.IsRunning);
+            PlaceKnight(knight, sentinel.Motor.FeetPosition + Vector3.back * 1.6f + Vector3.up * 0.04f);
+            knight.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+            yield return new WaitForFixedUpdate();
+            yield return DefeatSentinel(knight, controls, sentinel);
+            Assert.IsFalse(sentinel.IsAlive);
+            Assert.That(encounter.Result.state, Is.EqualTo(ChallengeState.Completed));
+            Assert.IsTrue(flags.GetLocalFlag(k_Mock, bossFlag));
+            AssertCrossbowAvailability(true);
+
+            GameManager.Currency.Add(price);
+            Assert.That(saves.Save(2), Is.Not.Null);
+            OpenMerchant();
+            VisualElement panel = root.Q<VisualElement>("expedition-shop");
+            Button buy = panel.Q<Button>("shop-buy-1");
+            Assert.That(buy.text, Is.EqualTo("買う 35"));
+            int count = GameManager.Inventory.GetCount(crossbowId, ItemCategory.Weapon);
+            int balance = GameManager.Currency.Balance;
+            Submit(panel, "shop-buy-1");
+            Assert.That(GameManager.Inventory.GetCount(crossbowId, ItemCategory.Weapon), Is.EqualTo(count + 1));
+            Assert.That(GameManager.Currency.Balance, Is.EqualTo(balance - price));
+            Assert.That(panel.Q<Label>("shop-status").text, Is.EqualTo("購入しました"));
+
+            GameManager.Currency.Add(price);
+            int balanceBeforeRepeat = GameManager.Currency.Balance;
+            Submit(panel, "shop-buy-1");
+            Assert.That(panel.Q<Label>("shop-status").text, Is.EqualTo("すでに所持しています"));
+            Assert.That(GameManager.Inventory.GetCount(crossbowId, ItemCategory.Weapon), Is.EqualTo(count + 1));
+            Assert.That(GameManager.Currency.Balance, Is.EqualTo(balanceBeforeRepeat));
+
+            Assert.IsTrue(saves.Load(0));
+            Assert.IsFalse(flags.GetLocalFlag(k_Mock, bossFlag));
+            Assert.IsFalse(GameManager.ExpeditionAid.IsUnlocked("goblin-engineer"));
+            using (NavigationSubmitEvent stale = NavigationSubmitEvent.GetPooled())
+            {
+                stale.target = buy;
+                buy.SendEvent(stale);
+            }
+            Assert.That(GameManager.Inventory.GetCount(crossbowId, ItemCategory.Weapon), Is.EqualTo(originalCount));
+            Assert.That(GameManager.Currency.Balance, Is.EqualTo(originalBalance));
+            yield return null;
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            Assert.IsNull(root.Q<VisualElement>("expedition-shop"));
+            AssertCrossbowAvailability(false);
+
+            Assert.IsTrue(saves.Load(1));
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            Assert.IsTrue(GameManager.ExpeditionAid.IsUnlocked("goblin-engineer"));
+            Assert.IsFalse(flags.GetLocalFlag(k_Mock, bossFlag));
+            AssertCrossbowAvailability(false);
+
+            Assert.IsTrue(saves.Load(2));
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            Assert.IsTrue(GameManager.ExpeditionAid.IsUnlocked("goblin-engineer"));
+            Assert.IsTrue(flags.GetLocalFlag(k_Mock, bossFlag));
+            AssertCrossbowAvailability(true);
+
+            void OpenMerchant()
+            {
+                PlaceKnight(knight, merchant.transform.position + new Vector3(0f, 0.05f, -0.65f));
+                Assert.IsTrue(merchant.TryInteract(knight));
+            }
+
+            void AssertCrossbowAvailability(bool expected)
+            {
+                OpenMerchant();
+                VisualElement shop = root.Q<VisualElement>("expedition-shop");
+                Assert.IsNotNull(shop);
+                Assert.That(shop.Q<Button>("shop-buy-0").style.display.value, Is.Not.EqualTo(DisplayStyle.None));
+                Assert.That(shop.Q<Button>("shop-buy-1").style.display.value != DisplayStyle.None, Is.EqualTo(expected));
+                Submit(shop, "shop-close");
+            }
+        }
+
+        private static void PlaceKnight(CharacterActor3D knight, Vector3 position)
+        {
+            knight.Body.enabled = false;
+            knight.transform.position = position;
+            knight.Body.enabled = true;
+            Physics.SyncTransforms();
+        }
+
+        private static IEnumerator DefeatSentinel(CharacterActor3D knight, PlayerCharacterInput3D input, CharacterActor3D sentinel)
+        {
+            AttackInfo sword = new SerializedObject(input).FindProperty("attack3D").objectReferenceValue as AttackInfo;
+            Assert.IsNotNull(sword);
+            Assert.That(sword.attack3D.shape, Is.EqualTo(AttackShape3D.Melee));
+            GameActionRuntime actions = GameManager.Actions;
+            for (int strike = 0; strike < 16 && sentinel.IsAlive; strike++)
+            {
+                int healthBefore = GameManager.Data.GetVitals(sentinel.ObjectHash).currentHp;
+                Assert.IsTrue(actions.Execute3D(knight, sword, out long instanceId));
+                for (int step = 0; step < 60 && actions.Execution.TryGetInstance(instanceId, out _); step++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.IsFalse(actions.Execution.TryGetInstance(instanceId, out _));
+                Assert.That(GameManager.Data.GetVitals(sentinel.ObjectHash).currentHp, Is.LessThan(healthBefore));
+            }
         }
 
         [UnityTest]

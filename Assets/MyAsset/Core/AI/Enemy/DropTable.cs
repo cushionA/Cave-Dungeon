@@ -40,9 +40,9 @@ namespace Game.Core
             DropResult result = new DropResult
             {
                 exp = table.expReward,
-                currency = table.currencyMin + (table.currencyMax > table.currencyMin && sampleCount > 0
-                    ? (int)(randomValues[0] * (table.currencyMax - table.currencyMin))
-                    : 0)
+                currency = table.currencyMax > table.currencyMin && sampleCount > 0
+                    ? EvaluateCurrency(table.currencyMin, table.currencyMax, randomValues[0])
+                    : table.currencyMin,
             };
 
             if (table.entries == null || table.entries.Length == 0)
@@ -78,6 +78,25 @@ namespace Game.Core
             result.droppedItemCount = count;
 
             return result;
+        }
+
+        public static int EvaluateCurrency(int minimum, int maximum, float roll)
+        {
+            if (maximum <= minimum || !(roll > 0f)) { return minimum; }
+            if (roll >= 1f) { return maximum; }
+            long range = (long)maximum - minimum;
+            return (int)(minimum + Math.Min(range, (long)(range * roll)));
+        }
+
+        public static int RollCurrencyInclusive(int minimum, int maximum, Random random)
+        {
+            minimum = Math.Max(0, minimum);
+            if (maximum <= minimum) { return minimum; }
+
+            // int.MaxValue を含む範囲は、一つ下にずらして Random.Next の排他的上限に収める。
+            return maximum == int.MaxValue
+                ? random.Next(minimum - 1, maximum) + 1
+                : random.Next(minimum, maximum + 1);
         }
     }
 }

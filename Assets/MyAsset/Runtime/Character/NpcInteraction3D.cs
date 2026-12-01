@@ -11,10 +11,19 @@ namespace Game.Runtime
         [SerializeField] private InteractionType interactionType = InteractionType.NpcDialog;
         [SerializeField] private string interactionPrompt = "話す";
         [SerializeField, Min(0.1f)] private float interactionRadius = 2f;
-        [SerializeField] private UnityEvent onInteracted = new UnityEvent();
+        [SerializeField, Tooltip("床置きと宝箱は全量を受け取った時点で通知します。")]
+        private UnityEvent onInteracted = new UnityEvent();
+        private WorldItemPickup3D _pickup;
 
         public InteractionType InteractionType => interactionType;
         public string InteractionPrompt => interactionPrompt;
+
+        internal void BindPickup(WorldItemPickup3D pickup, bool chest)
+        {
+            _pickup = pickup;
+            interactionType = chest ? InteractionType.Chest : InteractionType.ItemPickup;
+            interactionPrompt = chest ? "開ける" : "拾う";
+        }
 
         public bool CanInteract(int playerHash)
         {
@@ -30,14 +39,26 @@ namespace Game.Runtime
         {
             distanceSquared = 0f;
             if (!isActiveAndEnabled || player == null || !player.isActiveAndEnabled || !player.IsAlive
+                || (_pickup != null && !_pickup.HasItems)
                 || !(interactionRadius > 0f)
                 || !float.IsFinite(interactionRadius)
                 || (GameManager.Data.GetFlags(player.Actor.Hash).Feature & CharacterFeature.Player) == 0)
             {
                 return false;
             }
-            if (player.gameObject.scene != gameObject.scene && (interactionType != InteractionType.SavePoint
-                || !TryGetComponent(out ExpeditionFastTravelPoint3D point) || !point.IsAvailableTo(player))) { return false; }
+            if (player.gameObject.scene != gameObject.scene)
+            {
+                if (_pickup != null)
+                {
+                    LevelStreamingController streaming = GameManager.LevelStreaming;
+                    if (streaming == null || !streaming.IsLoadedAreaOf(player.gameObject.scene, gameObject.scene, requireActive: true))
+                    {
+                        return false;
+                    }
+                }
+                else if (interactionType != InteractionType.SavePoint || !TryGetComponent(out ExpeditionFastTravelPoint3D point)
+                    || !point.IsAvailableTo(player)) { return false; }
+            }
 
             distanceSquared = (player.Motor.FeetPosition - transform.position).sqrMagnitude;
             return distanceSquared <= interactionRadius * interactionRadius;
@@ -46,10 +67,21 @@ namespace Game.Runtime
         internal bool TryInteract(CharacterActor3D player)
         {
             if (!TryGetDistanceSquared(player, out _)) { return false; }
+            if (interactionType == InteractionType.Shop && TryGetComponent(out ExpeditionShop3D shop))
+            {
+                return shop.TryOpen(player);
+            }
             if (interactionType == InteractionType.SavePoint && TryGetComponent(out ExpeditionFastTravelPoint3D point)
                 && !TryGetComponent(out ExpeditionSavePoint3D _))
             {
                 return point.TryOpen(player);
+            }
+            if (_pickup != null)
+            {
+                bool progressed = _pickup.TryCollect(out bool depleted, out bool capacityBlocked, out bool alreadyOwned);
+                if (capacityBlocked) { player.ReportInventoryPickupFull(); }
+                else if (alreadyOwned) { player.ReportInventoryPickupAlreadyOwned(); }
+                if (!progressed || !depleted) { return progressed; }
             }
             onInteracted.Invoke();
             return true;
