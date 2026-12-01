@@ -134,14 +134,30 @@ namespace Game.Tests.PlayMode
             Assert.That(warnings, Is.Empty);
         }
 
+        private static readonly bool[] ChargedDamageSourceModes = { false, true };
+
         [UnityTest]
-        public IEnumerator AuthoredCharge_UsesTheLoopAndDeliversTheReleaseMultiplierToTheHit()
+        public IEnumerator AuthoredCharge_UsesTheLoopAndDeliversTheReleaseMultiplierToTheHit(
+            [ValueSource(nameof(ChargedDamageSourceModes))] bool useAuthoredDamageSource)
         {
             CharacterActor3D target = AddEnemy("Target", Vector3.forward * 3f);
             target.transform.rotation = Quaternion.LookRotation(Vector3.back);
             GameManager.Data.GetCombatStats(target.Actor.Hash).defense = default;
             int fullHp = GameManager.Data.GetVitals(target.Actor.Hash).currentHp;
             AttackInfo spell = ConfigureAuthoredCharge();
+            if (useAuthoredDamageSource)
+            {
+                spell.useEquipmentDamageSource = true;
+                spell.equipmentSource = AttackEquipmentSource.None;
+                spell.baseDamage = new ElementalStatus { fire = 7 };
+                EquipmentDefinition core = ScriptableObject.CreateInstance<EquipmentDefinition>();
+                _assets.Add(core);
+                const BindingFlags serialized = BindingFlags.Instance | BindingFlags.NonPublic;
+                typeof(EquipmentDefinition).GetField("_slot", serialized).SetValue(core, EquipSlot.Core);
+                typeof(EquipmentDefinition).GetField("_statModifiers", serialized).SetValue(core,
+                    new EquipmentStatModifiers { attackBonus = new ElementalStatus { fire = 6 } });
+                GameManager.Equipment.Equip(_knight.Actor.Hash, core);
+            }
             AnimationClip loop = new AnimationClip();
             _assets.Add(loop);
             MotionInfo motion = spell.motion.info;
@@ -177,7 +193,8 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(1));
 
             GameManager.Instance.SimulationTick(0.6f, Time.fixedTime);
-            Assert.AreEqual(fullHp - 20, GameManager.Data.GetVitals(target.Actor.Hash).currentHp);
+            int expectedDamage = useAuthoredDamageSource ? 26 : 20;
+            Assert.AreEqual(fullHp - expectedDamage, GameManager.Data.GetVitals(target.Actor.Hash).currentHp);
         }
 
 #if UNITY_EDITOR
