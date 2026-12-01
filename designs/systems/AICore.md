@@ -557,7 +557,7 @@ AIConditionType: None, Count, HpRatio, MpRatio, StaminaRatio, ArmorRatio, Distan
 
 CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRange, HasFlag, HasAny
 
-**シーン装置の利用**
+**2Dシーン装置の利用**
 
 1. シーンの装置に `AISceneGimmickController` を付け、認識ビット、操作点とその半径、効果の中心とその半径を設定する。たとえば落下物なら、操作点はレバー、効果の中心は落下先に置く。操作を遮るレイヤーの初期値は Ground。壁付けのレバーは操作点をプレイヤー側の面から少し離すと、壁自体で操作が遮られるのを防げる。
 2. `On Activated` に扉を開く、落下物を解放するなどのシーン側の処理を割り当てる。イベントは起動時に一度発火する。演出や物理効果が遅れる場合は、その秒数を `Effect Delay` に設定する。再有効化すると新しい使用世代になる。
@@ -605,7 +605,7 @@ CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRang
 
 遭遇の `Explosive Props` には直撃弾で狙う起点を設定する。観測した敵に連鎖のいずれかの爆風が届き、到達できる爆風すべてに味方がいなければ候補になる。弾の発射時にも連動先、敵、味方、射線を確認する。 [遭遇の爆発物選択](../../Assets/MyAsset/Runtime/AI/EncounterExplosiveAim3D.cs)
 
-独立した試作室では既存の直進弾を使う敵射手を配置し、射手が直接狙うのは起点だけ、騎士に届くのは連動先の爆風だけとする。 [爆発物の連動試作室](../../Assets/Scenes/ExplosiveChain3DTestScene.unity)
+独立した試作室では既存の直進弾を使う敵射手を配置し、射手が直接狙うのは起点だけ、騎士に届くのは連動先の爆風だけとする。機能台帳の `use-scene-gimmick` は、この3D爆発物の配置・近接と直撃弾による起爆・遭遇AIの射撃・同室の連動を受入範囲とする。3Dの接触板・レバー・上下移動を含む装置は個別の作者設計で扱う。 [爆発物の連動試作室](../../Assets/Scenes/ExplosiveChain3DTestScene.unity)
 
 
 ### 3D集団戦で障害を迂回する

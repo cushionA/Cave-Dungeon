@@ -213,7 +213,7 @@ print(json.dumps([row for row in rows if row["feature"] in features], ensure_asc
   - **複数tickの判断**: 護衛への切替時点（踏切前・空中）、盾持ちの注意が味方へ向く間の側面移動、罠での待機・断念、目撃・足音による探索と護衛復帰を追う。継続中の意図・中断条件・期限、情報源と観測tick、護衛対象・脅威・移動先・照準点を `terrain-aware-action-selection` の確認条件に含める。
   - **標的の選択**: 同じtickで、登録プレイヤーを狙う敵と、スタン残り時間がモードの指定秒を超える敵を判定できる。両条件を指定したときは同じ候補に適用する。プレイヤーを守る判断でも、戦闘標的には選んだ敵を渡す。
   - **初撃の見込みと味方への委任**: 接近・硬直・予備動作を含めた初撃時刻を候補ごとに計算し、スタン解除に間に合うかを比べる。護衛への妨害依頼では、担当した味方の行動ID・期限・命中や空振りの結果をもとに、自分が引き取る時点を決める。
-  - **機能DB**: `designs/call-paths.json` の同機能に7経路を登録。スイッチ操作は `activate-observed-gimmick`、護衛とスタンによる標的選択は `select-observed-threat-and-stun` で追跡する。`use-scene-gimmick` と `terrain-aware-action-selection` では接続済みの範囲と次の確認条件を記録する。`profile-and-share-observation` は座標の共通化を反映し、規模別計測を継続する。戦闘接近と特殊移動の2経路は計画段階。計測の基準は `AICore_BurstDecisionPipeline/snapshot-job-apply`。
+  - **機能DB**: `designs/call-paths.json` の同機能に7経路を登録。スイッチ操作は `activate-observed-gimmick`、護衛とスタンによる標的選択は `select-observed-threat-and-stun` で追跡する。`use-scene-gimmick` の現行3D範囲は、作者配置の爆発物を近接・直撃弾と遭遇AIの射撃で起爆し、同室で連動させる経路として接続済み。3Dの接触板・レバー・上下移動を含む装置は個別の作者設計で扱う。`terrain-aware-action-selection` では次の確認条件を記録する。`profile-and-share-observation` は座標の共通化を反映し、規模別計測を継続する。戦闘接近と特殊移動の2経路は計画段階。計測の基準は `AICore_BurstDecisionPipeline/snapshot-job-apply`。
 
 初期化済みの機能DBに親機能がない場合は、一度だけ登録する。
 
