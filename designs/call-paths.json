@@ -6228,13 +6228,13 @@
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "捕捉時点の受信者の3D座標で標的を選ぶ。同じ陣営・シーン・物理空間の味方による現在の目撃を接近に使い、同じ標的を自身で目撃していれば直接目撃を選ぶ。攻撃判断は直接目撃を要する。 Unity 6000.6.8f1 PlayModeで目撃・遭遇戦闘22件を含む関連35件が成功。別シーンの目撃を遮断する回帰は修正前の4e7bcd3で失敗し、修正後に成功した。",
+      "notes": "捕捉時点の受信者の3D座標で標的を選ぶ。受理済みの参加者は遭遇範囲を共有し、遭遇範囲の指定がない場合はシーンで分ける。同じ陣営・範囲・物理空間の味方の目撃を接近に使う。同じ標的を自身で目撃していれば直接目撃を選び、攻撃判断は直接目撃を要する。Unity 6000.6.8f1 PlayModeで目撃・遭遇戦闘22件を含む関連35件が成功。範囲指定のない加算シーン間は隔離し、範囲指定があっても物理空間が異なる個体を除外した。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "162d58d78af83a9e6ed327da70fb39d3c17f18df30e7e519738bbf652d99265a",
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "66f405caf064b78a56f91aea9132a9a96a50470dd5bfaf5c82f65e544db6b90e",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "c70e02e6f794d072b798ef496d2228bc4ab011178f9257368581a33319ad1b61",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "fb1ec903a8b430c774dfa7ea5f89cfd292904cc3bdf9ac92e0645de476a059e1",
         "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "99b498eaf91f6c59b37379c4a65f18da3c7d50af2bbe6ab5aa642d603d8ac571",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "07d9631035018fe6d1fc5aabb7b1c1b2f0058fd1471a526f72ca5a86dadcb035",
-        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "2e2e73e8fb4c2f60cfafcad0ea6c0ffa6d7a5290cb5984fc75b25a17b066fb29"
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "ea0fc10c62b63c87848460b9bf2c29e0ce061016e845e20ce4a3aafa0dbfc12b"
       }
     }
   },

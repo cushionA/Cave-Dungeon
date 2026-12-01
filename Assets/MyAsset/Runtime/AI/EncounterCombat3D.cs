@@ -206,7 +206,7 @@ namespace Game.Runtime
                 _participants.Add(member.Actor.Actor);
             }
             _activeCombatants.Sort(CompareAssignmentPriority);
-            _observation.Capture(_participants, sightRange, obstructionLayers);
+            _observation.Capture(_participants, sightRange, obstructionLayers, gameObject.scene);
             if (approachWaypoints?.Length > 0) { _approachRoutes ??= new EncounterApproachRoutes3D(); }
             _approachRoutes?.BeginObservation(_observation.Tick, _participants);
         }

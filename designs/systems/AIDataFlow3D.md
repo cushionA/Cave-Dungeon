@@ -114,4 +114,4 @@ flowchart LR
 
 接続・検証状況は機能DBに記録する。既存の地形・ギミック経路は `AICore_TerrainDecisionDataFlow`、現行の号令・集団戦は `DungeonExpedition_AllyRoster`、近傍の弾観測と3D表示は `Projectile_NearbyObservation` と `Animation_Native3DActionPresentation` を参照する。 [経路マニフェスト](../call-paths.json)・[DBへの取り込みと欠損・瑕疵の一覧](../../docs/FUTURE_TASKS.md#3dのaiと指揮のデータフロー)
 
-集団戦の標的選択は `select-recipient-scoped-native-3d-sighting` で追跡する。受信者の観測時の足元から標的を選び、同じ陣営・シーン・物理空間の目撃を接近に使う。同じ標的を自身でも目撃した場合は自身の目撃を選ぶ。攻撃判断は自身の目撃を要する。各目撃は観測tickと目撃した個体を持つ。シスターとの共通形式、床参照、最後の報告の保持は `project-observer-scoped-facts` で追跡する。 [3D遭遇の観測](../../Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs)
+集団戦の標的選択は `select-recipient-scoped-native-3d-sighting` で追跡する。受信者の観測時の足元から標的を選び、同じ陣営・遭遇範囲・物理空間の目撃を接近に使う。遭遇範囲は遭遇側が検査した参加者に適用する。遭遇範囲の指定がない観測はシーンごとに分ける。同じ標的を自身でも目撃した場合は自身の目撃を選ぶ。攻撃判断は自身の目撃を要する。各目撃は観測tickと目撃した個体を持つ。シスターとの共通形式、床参照、最後の報告の保持は `project-observer-scoped-facts` で追跡する。 [3D遭遇の観測](../../Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs)

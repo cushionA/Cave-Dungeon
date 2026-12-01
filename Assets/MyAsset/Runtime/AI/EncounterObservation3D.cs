@@ -13,17 +13,17 @@ namespace Game.Runtime
         {
             public readonly ActorRef actor;
             public readonly CharacterBelong faction;
-            public readonly Scene scene;
+            public readonly Scene scope;
             public readonly PhysicsScene world;
             public readonly CharacterController body;
             public readonly Vector3 bodyCenter;
             public readonly Vector3 position;
 
-            public Participant(ActorRef actor, CharacterBelong faction, Scene scene, PhysicsScene world, CharacterActor3D character)
+            public Participant(ActorRef actor, CharacterBelong faction, Scene scope, PhysicsScene world, CharacterActor3D character)
             {
                 this.actor = actor;
                 this.faction = faction;
-                this.scene = scene;
+                this.scope = scope;
                 this.world = world;
                 body = character.Body;
                 bodyCenter = body.bounds.center;
@@ -48,8 +48,8 @@ namespace Game.Runtime
 
         public long Tick { get; private set; }
 
-        /// <summary>同じシーンと物理空間にいる相手を、胴体間の距離と地形の遮蔽で確認する。</summary>
-        public void Capture(IReadOnlyList<ActorRef> participants, float sightRange, LayerMask obstructionLayers)
+        /// <summary>同じ範囲と物理空間にいる相手を確認する。遭遇範囲の指定時は参加資格の検査を呼び出し側が行う。</summary>
+        public void Capture(IReadOnlyList<ActorRef> participants, float sightRange, LayerMask obstructionLayers, Scene encounterScope = default)
         {
             Tick++;
             _participants.Clear();
@@ -76,7 +76,8 @@ namespace Game.Runtime
                 PhysicsScene world = scene.GetPhysicsScene();
                 if ((faction == CharacterBelong.Ally || faction == CharacterBelong.Enemy) && world.IsValid())
                 {
-                    var participant = new Participant(actor, faction, scene, world, character);
+                    Scene scope = encounterScope.IsValid() ? encounterScope : scene;
+                    var participant = new Participant(actor, faction, scope, world, character);
                     _participants.Add(participant);
                     _participantsByActor.Add(actor, participant);
                 }
@@ -89,7 +90,7 @@ namespace Game.Runtime
                 List<EncounterSighting3D> sightings = observer.faction == CharacterBelong.Ally ? _allySightings : _enemySightings;
                 foreach (Participant target in _participants)
                 {
-                    if (observer.faction == target.faction || observer.scene != target.scene || observer.world != target.world
+                    if (observer.faction == target.faction || observer.scope != target.scope || observer.world != target.world
                         || !HasSight(observer, target, rangeSquared, obstructionLayers))
                     {
                         continue;
@@ -127,7 +128,7 @@ namespace Game.Runtime
             {
                 if (preferred.IsValid && sighting.Target != preferred) { continue; }
                 Participant source = _participantsByActor[sighting.Observer];
-                if (source.scene != observer.scene || source.world != observer.world) { continue; }
+                if (source.scope != observer.scope || source.world != observer.world) { continue; }
 
                 float candidateDistance = (sighting.Position - observer.position).sqrMagnitude;
                 bool replacesReport = sighting.Target == best.Target && sighting.Observer == recipient;

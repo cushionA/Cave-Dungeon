@@ -99,6 +99,13 @@ namespace Game.Tests.PlayMode
             Assert.That(_observation.CanSee(observer, remote), Is.False);
             Assert.That(_observation.TryChooseSighting(observer, remote, out _), Is.False);
             Assert.That(_observation.TryChooseSighting(reporter, local, out _), Is.False);
+
+            ActorRef otherWorld = CreateActor(_otherRoom, "Enemy in another physics world", Vector3.right, CharacterBelong.Enemy).Actor;
+            _observation.Capture(new[] { observer, local, reporter, remote, otherWorld }, 4f, LayerMask.GetMask("Ground"), first);
+
+            Assert.That(_observation.CanSee(observer, remote), Is.True);
+            Assert.That(_observation.CanSee(observer, otherWorld), Is.False);
+            Assert.That(_observation.TryChooseSighting(observer, otherWorld, out _), Is.False);
             yield return null;
         }
 
