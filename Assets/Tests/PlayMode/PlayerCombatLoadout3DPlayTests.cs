@@ -19,7 +19,6 @@ namespace Game.Tests.PlayMode
         private const int k_ActorLayer = 8;
         private const int k_MagicCost = 12;
         private const float k_CastWindup = 0.2f;
-        private readonly InputTestFixture _devices = new InputTestFixture();
         private readonly List<ScriptableObject> _assets = new List<ScriptableObject>();
         private Scene _previousScene;
         private Scene _room;
@@ -27,7 +26,10 @@ namespace Game.Tests.PlayMode
         private Gamepad _pad;
         private PlayerInput _playerInput;
         private CharacterActor3D _knight;
-        private bool _isolatedInput;
+        private InputSettings.EditorInputBehaviorInPlayMode _previousEditorInputBehavior;
+        private InputSettings.BackgroundBehavior _previousBackgroundBehavior;
+        private bool _previousRunInBackground;
+        private bool _restoreInputSettings;
         private string _savePath;
 
         [UnitySetUp]
@@ -43,8 +45,14 @@ namespace Game.Tests.PlayMode
 #endif
             Assert.IsNotNull(source);
             string shippedActions = source.ToJson();
-            _devices.Setup();
-            _isolatedInput = true;
+            InputSettings settings = InputSystem.settings;
+            _previousEditorInputBehavior = settings.editorInputBehaviorInPlayMode;
+            _previousBackgroundBehavior = settings.backgroundBehavior;
+            _previousRunInBackground = Application.runInBackground;
+            _restoreInputSettings = true;
+            Application.runInBackground = true;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             _actions = InputActionAsset.FromJson(shippedActions);
             _pad = InputSystem.AddDevice<Gamepad>();
 
@@ -119,10 +127,14 @@ namespace Game.Tests.PlayMode
             if (_savePath != null && Directory.Exists(_savePath)) { Directory.Delete(_savePath, true); }
             _savePath = null;
             yield return null;
-            if (_isolatedInput)
+            if (_pad?.added == true) { InputSystem.RemoveDevice(_pad); }
+            if (_restoreInputSettings)
             {
-                _devices.TearDown();
-                _isolatedInput = false;
+                InputSettings settings = InputSystem.settings;
+                settings.editorInputBehaviorInPlayMode = _previousEditorInputBehavior;
+                settings.backgroundBehavior = _previousBackgroundBehavior;
+                Application.runInBackground = _previousRunInBackground;
+                _restoreInputSettings = false;
             }
             _pad = null;
         }

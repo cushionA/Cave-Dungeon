@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
+using UnityEngine.Pool;
 using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
@@ -167,7 +168,10 @@ namespace Game.Runtime
         internal static bool TryFindInteraction(CharacterActor3D knight, ref float bestDistance, out NpcInteraction3D target)
         {
             target = null;
-            foreach (WorldItemPickup3D pickup in s_Active)
+            // スロット同期で古いドロップを破棄すると、有効な配置の一覧が変わる。
+            using var candidatesLease = ListPool<WorldItemPickup3D>.Get(out List<WorldItemPickup3D> candidates);
+            candidates.AddRange(s_Active);
+            foreach (WorldItemPickup3D pickup in candidates)
             {
                 if (pickup == null || !pickup._interaction.TryGetDistanceSquared(knight, out float distance)
                     || distance >= bestDistance) { continue; }
@@ -293,7 +297,7 @@ namespace Game.Runtime
 
         private void RemoveDrop()
         {
-            // 近傍検索中は利用不可にし、検索リストからの削除は破棄時に行う。
+            // 破棄の完了を待たず、他の拾得操作からも利用不可にする。
             _dropRemoved = true;
             Destroy(gameObject);
         }

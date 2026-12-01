@@ -39,7 +39,15 @@ namespace Game.Tests.PlayMode
                 Scene passage = SceneManager.GetSceneByPath(path);
                 if (passage.isLoaded) { yield return SceneManager.UnloadSceneAsync(passage); }
             }
-            if (_mock.isLoaded) { yield return SceneManager.UnloadSceneAsync(_mock); }
+            if (_mock.isLoaded)
+            {
+                // An authored new cycle loads in Single mode, which removes the test runner's initial scene.
+                if (SceneManager.loadedSceneCount == 1)
+                {
+                    SceneManager.SetActiveScene(SceneManager.CreateScene("Expedition PlayMode test staging"));
+                }
+                yield return SceneManager.UnloadSceneAsync(_mock);
+            }
             foreach (GameObject root in ExpeditionEvent3DScenePlayTests.VendorSaveRoots())
             {
                 if (!_existingVendorSaves.Contains(root)) { Object.Destroy(root); }
@@ -633,6 +641,31 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(GameManager.ConsumableBelt.TryAssign(0, 4101));
             Assert.IsTrue(GameManager.ConsumableBelt.TrySelect(0));
             Assert.IsTrue(knight.GetComponent<PlayerItemUse3D>().TryUseActive());
+        }
+
+        [UnityTest]
+        public IEnumerator SpawnedPickup_WhenSlotChangesBeforeLookup_SelectsTheCurrentDrop()
+        {
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            SaveManager saves = GameManager.Saves;
+            var item = new ItemEntry { itemId = 9431, category = ItemCategory.Material, count = 1, maxStack = 1 };
+            Vector3 feet = knight.Motor.FeetPosition;
+            WorldItemPickup3D stale = WorldItemPickup3D.Spawn(_mock, feet, item);
+            Assert.IsNotNull(stale);
+            Assert.That(saves.ActiveSlotIndex, Is.Not.EqualTo(1));
+            saves.SetActiveSlot(1);
+            WorldItemPickup3D current = WorldItemPickup3D.Spawn(_mock, feet + Vector3.right * 0.2f, item);
+            Assert.IsNotNull(current);
+
+            float nearest = 1f;
+            Assert.IsTrue(WorldItemPickup3D.TryFindInteraction(knight, ref nearest, out NpcInteraction3D target));
+            Assert.AreSame(current.GetComponent<NpcInteraction3D>(), target);
+            Assert.IsTrue(target.TryInteract(knight));
+            Assert.That(GameManager.Inventory.GetCount(item.itemId, item.category), Is.EqualTo(1));
+            yield return null;
+            Assert.IsTrue(stale == null);
         }
 
         [UnityTest]
