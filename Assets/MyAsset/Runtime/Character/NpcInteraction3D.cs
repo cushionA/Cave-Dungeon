@@ -40,12 +40,14 @@ namespace Game.Runtime
                 || !TryGetComponent(out ExpeditionFastTravelPoint3D point) || !point.IsAvailableTo(player))) { return false; }
 
             distanceSquared = (player.Motor.FeetPosition - transform.position).sqrMagnitude;
-            return distanceSquared <= interactionRadius * interactionRadius;
+            return distanceSquared <= interactionRadius * interactionRadius
+                && (!TryGetComponent(out PermanentAbilityReward3D reward) || reward.CanClaim(player));
         }
 
         internal bool TryInteract(CharacterActor3D player)
         {
             if (!TryGetDistanceSquared(player, out _)) { return false; }
+            if (TryGetComponent(out PermanentAbilityReward3D reward)) { return reward.TryClaim(player); }
             if (interactionType == InteractionType.SavePoint && TryGetComponent(out ExpeditionFastTravelPoint3D point)
                 && !TryGetComponent(out ExpeditionSavePoint3D _))
             {
