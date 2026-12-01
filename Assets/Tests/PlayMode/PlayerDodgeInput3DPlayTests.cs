@@ -247,12 +247,16 @@ namespace Game.Tests.PlayMode
             _character.dodgeWeightCapacity = 10f;
             _character.dodgeSpeedByWeightRatio = AnimationCurve.Linear(0f, 1f, 1f, 0.5f);
             int owner = _knight.Actor.Hash;
+            GameManager.Data.GetEquipmentStatus(owner).maxWeightCapacity = 77f;
+            GameManager.Data.GetEquipmentStatus(owner).weightRatio = 0.9f;
             GameActionRuntime actions = GameManager.Actions;
             EquipmentDefinition light = CreateWeightedCore(2);
             EquipmentDefinition heavy = CreateWeightedCore(8);
             try
             {
                 GameManager.Equipment.Equip(owner, light);
+                Assert.AreEqual(77f, GameManager.Data.GetEquipmentStatus(owner).maxWeightCapacity);
+                Assert.AreEqual(0.9f, GameManager.Data.GetEquipmentStatus(owner).weightRatio);
                 TapShift();
                 yield return new WaitForFixedUpdate();
                 Assert.IsTrue(actions.IsDodging(owner));
@@ -297,18 +301,98 @@ namespace Game.Tests.PlayMode
             }
         }
 
+        [UnityTest]
+        public IEnumerator KeyboardDodge_UsesDerivedWeightCapacityAcrossEquipsAndSavedAllocations()
+        {
+            _knight.gameObject.SetActive(false);
+            _character.baseAttributes = new StatModifier { str = 4, end = 6 };
+            _character.dodgeWeightCapacity = 60f;
+            _character.dodgeSpeedByWeightRatio = AnimationCurve.Linear(0f, 1f, 2f, 0.5f);
+            typeof(Game.Core.CharacterInfo).GetField("baseEquipmentWeightCapacity")?.SetValue(_character, 10f);
+            typeof(Game.Core.CharacterInfo).GetField("equipmentWeightCapacityPerStr")?.SetValue(_character, 2f);
+            typeof(Game.Core.CharacterInfo).GetField("equipmentWeightCapacityPerEnd")?.SetValue(_character, 3f);
+            PlayerProgression3D growth = _knight.gameObject.AddComponent<PlayerProgression3D>();
+            _knight.gameObject.SetActive(true);
+            _input.SwitchCurrentControlScheme("Keyboard&Mouse", _keyboard, Mouse.current);
+            Physics.SyncTransforms();
+            for (int i = 0; i < 20 && !_knight.Motor.IsGrounded; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(_knight.Motor.IsGrounded);
+
+            int owner = _knight.Actor.Hash;
+            EquipmentDefinition light = CreateWeightedCore(6);
+            EquipmentDefinition heavy = CreateWeightedCore(24, new StatModifier { str = 1, end = 1 });
+            try
+            {
+                AssertWeight(0f, 10f, 0f);
+                GameManager.Equipment.Equip(owner, heavy);
+                AssertWeight(24f, 15f, 1.6f);
+                GameManager.Equipment.Equip(owner, light);
+                AssertWeight(6f, 10f, 0.6f);
+                GameManager.Equipment.Equip(owner, heavy);
+                AssertWeight(24f, 15f, 1.6f);
+                yield return AssertDodgeSpeed(5.4f);
+
+                Assert.IsTrue(growth.TryAwardExploration("weight-capacity-test", 100));
+                SaveManager saves = GameManager.Saves;
+                Assert.IsNotNull(saves.Save(0));
+                Assert.IsTrue(growth.TryAllocatePoint(StatType.Str));
+                AssertWeight(24f, 17f, 24f / 17f);
+                Assert.IsTrue(growth.TryAllocatePoint(StatType.End));
+                AssertWeight(24f, 20f, 1.2f);
+                Assert.IsNotNull(saves.Save(1));
+                yield return AssertDodgeSpeed(6.3f);
+
+                Assert.IsTrue(saves.Load(0));
+                AssertWeight(24f, 15f, 1.6f);
+                Assert.IsTrue(growth.TryAllocatePoint(StatType.End));
+                AssertWeight(24f, 18f, 24f / 18f);
+                Assert.IsTrue(saves.Load(1));
+                AssertWeight(24f, 20f, 1.2f);
+                GameManager.Equipment.Unequip(owner, EquipSlot.Core);
+                AssertWeight(0f, 15f, 0f);
+            }
+            finally
+            {
+                GameManager.Equipment.Unequip(owner, EquipSlot.Core);
+                Object.Destroy(light);
+                Object.Destroy(heavy);
+            }
+
+            void AssertWeight(float weight, float capacity, float ratio)
+            {
+                EquipmentStatus equipment = GameManager.Data.GetEquipmentStatus(owner);
+                Assert.That(equipment.totalWeight, Is.EqualTo(weight));
+                Assert.That(equipment.maxWeightCapacity, Is.EqualTo(capacity));
+                Assert.That(equipment.weightRatio, Is.EqualTo(ratio).Within(0.0001f));
+            }
+
+            IEnumerator AssertDodgeSpeed(float speed)
+            {
+                TapShift();
+                yield return new WaitForFixedUpdate();
+                Assert.IsTrue(GameManager.Actions.IsDodging(owner));
+                Assert.That(PlanarSpeed(), Is.EqualTo(speed).Within(0.025f));
+                _input.SwitchCurrentActionMap("UI");
+                yield return new WaitForFixedUpdate();
+                _input.SwitchCurrentActionMap("Player");
+                yield return new WaitForFixedUpdate();
+            }
+        }
+
         private float PlanarSpeed()
         {
             Vector3 velocity = _knight.Motor.Velocity;
             return new Vector2(velocity.x, velocity.z).magnitude;
         }
 
-        private static EquipmentDefinition CreateWeightedCore(int weight)
+        private static EquipmentDefinition CreateWeightedCore(int weight, StatModifier attributes = default)
         {
             EquipmentDefinition core = ScriptableObject.CreateInstance<EquipmentDefinition>();
             var fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
             typeof(EquipmentDefinition).GetField("_slot", fields).SetValue(core, EquipSlot.Core);
             typeof(EquipmentDefinition).GetField("_weight", fields).SetValue(core, weight);
+            typeof(EquipmentDefinition).GetField("_statModifiers", fields).SetValue(core,
+                new EquipmentStatModifiers { attributes = attributes });
             return core;
         }
 

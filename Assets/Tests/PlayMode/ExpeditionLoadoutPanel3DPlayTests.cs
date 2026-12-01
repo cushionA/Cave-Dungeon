@@ -87,6 +87,7 @@ namespace Game.Tests.PlayMode
             EquipmentDefinition sword = Gear(EquipSlot.Weapon);
             EquipmentDefinition otherWeapon = Gear(EquipSlot.Weapon);
             EquipmentDefinition core = Gear(EquipSlot.Core);
+            SetField(core, "_weight", 18);
             EquipmentDefinition shield = Gear(EquipSlot.Shield);
             SetField(shield, "_statModifiers", new EquipmentStatModifiers
             {
@@ -95,6 +96,8 @@ namespace Game.Tests.PlayMode
             });
             PlayerCombatLoadout3D loadout = CreateKnight(bindings, out CharacterActor3D knight,
                 out PlayerInput input, out PlayerProgression3D progression);
+            typeof(Game.Core.CharacterInfo).GetField("baseEquipmentWeightCapacity")?.SetValue(knight.Definition, 15f);
+            typeof(Game.Core.CharacterInfo).GetField("equipmentWeightCapacityPerStr")?.SetValue(knight.Definition, 2f);
             GameObject shieldVisual = new GameObject("Shield display");
             shieldVisual.transform.SetParent(knight.transform, false);
             PlayerCombatLoadout3D.ShieldOption shieldOption = Option<PlayerCombatLoadout3D.ShieldOption>(k_Shield, "盾", shield);
@@ -176,11 +179,16 @@ namespace Game.Tests.PlayMode
             Submit(root, $"loadout-magic-{k_Spell}");
 
             Submit(root, "loadout-tab-growth");
+            Label weight = root.Q<Label>("loadout-equipment-weight");
+            Assert.IsNotNull(weight);
+            Assert.AreEqual("重量 18 / 15", weight.text);
             Assert.AreEqual("残り 3 pt", root.Q<Label>("loadout-points").text);
             Submit(root, "loadout-stat-Vit");
             Assert.AreEqual("残り 2 pt", root.Q<Label>("loadout-points").text);
             Assert.AreEqual(1, progression.AllocatedStats.vit);
             Assert.AreEqual(startingHp + LevelUpLogic.k_HpPerVit, GameManager.Data.GetVitals(knight.Actor.Hash).maxHp);
+            Submit(root, "loadout-stat-Str");
+            Assert.AreEqual("重量 18 / 17", root.Q<Label>("loadout-equipment-weight").text);
             Cancel(root.Q<Button>("loadout-stat-Vit"));
             Assert.IsNull(root.Q("expedition-loadout"));
             Assert.AreEqual("Player", input.currentActionMap.name);
@@ -189,7 +197,7 @@ namespace Game.Tests.PlayMode
             Tap(gamepad, new GamepadState { leftTrigger = 1f }, new GamepadState());
             yield return null;
             Assert.AreEqual("UI", input.currentActionMap.name);
-            Assert.AreEqual("残り 2 pt", root.Q<Label>("loadout-points").text);
+            Assert.AreEqual("残り 1 pt", root.Q<Label>("loadout-points").text);
             Submit(root, "loadout-tab-shields");
             Submit(root, "loadout-close");
             Assert.AreEqual("Player", input.currentActionMap.name);
