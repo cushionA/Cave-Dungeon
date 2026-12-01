@@ -141,20 +141,20 @@ namespace Game.Runtime
             _sceneKeys.Clear();
             for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
             {
-                RegisterBuildScene(_sceneKeys, SceneUtility.GetScenePathByBuildIndex(i));
+                RegisterBuildScene(SceneUtility.GetScenePathByBuildIndex(i));
             }
         }
 
-        internal static void RegisterBuildScene(Dictionary<string, string> keys, string path)
+        internal void RegisterBuildScene(string path)
         {
-            keys[path] = path;
-            keys[Path.ChangeExtension(path, null)] = path;
+            _sceneKeys[path] = path;
+            _sceneKeys[Path.ChangeExtension(path, null)] = path;
             string name = Path.GetFileNameWithoutExtension(path);
             // 同名の区画は短名で選べない。完全パスなら個別に指定できる。
-            keys[name] = keys.TryGetValue(name, out string existing) && existing != path ? null : path;
+            _sceneKeys[name] = _sceneKeys.TryGetValue(name, out string existing) && existing != path ? null : path;
         }
 
-        private string GetSceneKey(string sceneName) =>
+        internal string GetSceneKey(string sceneName) =>
             sceneName != null && _sceneKeys.TryGetValue(sceneName, out string key) ? key : sceneName;
 
         private void OnDestroy()
@@ -327,8 +327,7 @@ namespace Game.Runtime
             // GetSceneAt はロード／解放中のシーンも含む。他の所有者による読み込みも待機列から除く。
             for (int i = 0; i < SceneManager.sceneCount; i++)
             {
-                Scene scene = SceneManager.GetSceneAt(i);
-                if (scene.path == key || scene.name == key) { return false; }
+                if (MatchesSceneKey(SceneManager.GetSceneAt(i), key)) { return false; }
             }
             return true;
         }
@@ -341,15 +340,33 @@ namespace Game.Runtime
                 _orchestrator.NotifyLoadFailed(sceneName);
                 return;
             }
-            _loadOperation = LoadAdditiveIfAvailable(GetSceneKey(sceneName));
+            string key = GetSceneKey(sceneName);
+            int previousSceneCount = SceneManager.sceneCount;
+            _loadOperation = LoadAdditiveIfAvailable(key);
             if (_loadOperation == null)
             {
                 HandleLoadFailure(sceneName);
                 return;
             }
             _loadOperationScene = sceneName;
-            // 加算要求がリスト末尾に作った個体を保持し、完了後に同名シーンを再検索しない。
-            _loadingArea = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
+            _loadingArea = FindNewlyAddedArea(previousSceneCount, key);
+        }
+
+        private static bool MatchesSceneKey(Scene scene, string key) => scene.path == key || scene.name == key;
+
+        internal static Scene FindNewlyAddedArea(int previousSceneCount, string key)
+        {
+            // 自身の加算要求で増えた範囲だけを調べ、対象を一意に特定できた場合に所有する。
+            Scene added = default;
+            int currentSceneCount = SceneManager.sceneCount;
+            for (int i = previousSceneCount; i < currentSceneCount; i++)
+            {
+                Scene candidate = SceneManager.GetSceneAt(i);
+                if (!MatchesSceneKey(candidate, key)) { continue; }
+                if (added.IsValid()) { return default; }
+                added = candidate;
+            }
+            return added;
         }
 
         private static AsyncOperation LoadAdditiveIfAvailable(string sceneName)

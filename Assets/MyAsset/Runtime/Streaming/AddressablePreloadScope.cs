@@ -19,12 +19,17 @@ namespace Game.Runtime
         public bool IsDisposed { get; private set; }
 
         /// <summary>同じキーの呼び出しは進行中または成功済みの取得を共有する。待機者を増やしても所有権はスコープに留まる。</summary>
+        /// <returns>取得の開始・完了時の失敗を伝えるタスク。失敗したキーは再試行できる。</returns>
         public UniTask Load(string key, Func<AsyncOperationHandle> acquire)
         {
             if (IsDisposed) { return UniTask.FromCanceled(); }
             if (_requests.TryGetValue(key, out Request current)) { return current.completion.Task; }
 
-            var request = new Request { handle = acquire() };
+            AsyncOperationHandle acquired;
+            try { acquired = acquire(); }
+            catch (Exception error) { return UniTask.FromException(error); }
+
+            var request = new Request { handle = acquired };
             _requests.Add(key, request);
             void Complete(AsyncOperationHandle handle)
             {

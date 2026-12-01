@@ -104,6 +104,64 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(new[] { k_AreaA }, loaded);
         }
 
+        [UnityTest]
+        public IEnumerator UndirectedBoundary_WithoutExit_ForgetsDeathAndRetirementAndAcceptsTheReusedKnight()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            _origin = SceneManager.CreateScene(nameof(UndirectedBoundary_WithoutExit_ForgetsDeathAndRetirementAndAcceptsTheReusedKnight));
+            LevelStreamingController streaming = CreateStreaming();
+            var loaded = new List<string>();
+            streaming.Orchestrator.OnAreaLoadCompleted += loaded.Add;
+            Assert.IsTrue(streaming.RequestAreaLoad(k_AreaA));
+            yield return WaitForSceneChange(loaded, k_AreaA);
+            CharacterActor3D knight = CreateActor("Reused knight", CharacterFeature.Player, Vector3.zero);
+            AreaBoundaryTrigger3D boundary = CreateRetryBoundary(k_AreaA, null);
+            ActorRef original = knight.Actor;
+            boundary.SendMessage("OnTriggerEnter", knight.Body);
+            Assert.IsTrue(streaming.Orchestrator.TryActivateLoadedArea(_origin.name));
+
+            GameManager.Data.GetVitals(original.Hash).currentHp = 0;
+            GameManager.Data.GetFlags(original.Hash).ActState = ActState.Dead;
+            GameManager.Events.FireCharacterDeath(original, default);
+            Assert.AreEqual(0, TrackedBoundaryPlayers(boundary), "Death must clean up even without Stay or Exit.");
+            boundary.SendMessage("OnTriggerStay", knight.Body);
+            Assert.AreEqual(_origin.name, streaming.Orchestrator.ActiveScene);
+            knight.gameObject.SetActive(false);
+            knight.gameObject.SetActive(true);
+            Assert.AreNotEqual(original, knight.Actor);
+            boundary.SendMessage("OnTriggerStay", knight.Body);
+            Assert.AreEqual(k_AreaA, streaming.Orchestrator.ActiveScene);
+
+            Assert.IsTrue(streaming.Orchestrator.TryActivateLoadedArea(_origin.name));
+            knight.enabled = false;
+            Assert.AreEqual(0, TrackedBoundaryPlayers(boundary), "A disabled actor does not send a trigger exit.");
+            knight.enabled = true;
+            boundary.SendMessage("OnTriggerStay", knight.Body);
+            Assert.AreEqual(k_AreaA, streaming.Orchestrator.ActiveScene);
+            GameManager.Events.FireCharacterDeath(original, default);
+            Assert.AreEqual(1, TrackedBoundaryPlayers(boundary), "An old generation cannot remove a new crossing.");
+
+            Assert.IsTrue(streaming.Orchestrator.TryActivateLoadedArea(_origin.name));
+            ExpeditionSavePoint3D.PlaceKnight(knight, boundary.transform.position, Quaternion.identity);
+            float deadline = Time.realtimeSinceStartup + 3f;
+            while (streaming.Orchestrator.ActiveScene != k_AreaA && Time.realtimeSinceStartup < deadline)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.AreEqual(k_AreaA, streaming.Orchestrator.ActiveScene, "A new physics contact starts another crossing after teleport.");
+            Object.Destroy(knight.gameObject);
+            yield return null;
+            Assert.AreEqual(0, TrackedBoundaryPlayers(boundary), "Destroying the knight must release the boundary entry.");
+        }
+
+        private static int TrackedBoundaryPlayers(AreaBoundaryTrigger3D boundary)
+        {
+            var entries = typeof(AreaBoundaryTrigger3D).GetField("_completed",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            return ((IDictionary)entries.GetValue(boundary)).Count;
+        }
+
         private AreaBoundaryTrigger3D CreateRetryBoundary(string load, string unload)
         {
             GameObject root = NewRoot("Boundary", Vector3.right * 100f);

@@ -47,6 +47,25 @@ namespace Game.Tests.PlayMode
         }
 
         [Test]
+        public void AcquisitionThatThrowsSynchronouslyReturnsAFailedTaskAndAllowsRetry()
+        {
+            using var manager = new ResourceManager();
+            using var preloads = new AddressablePreloadScope();
+            var failure = new InvalidOperationException("provider could not start");
+            UniTask failed = preloads.Load("stage-a", () => throw failure);
+            Assert.That(failed.Status, Is.EqualTo(UniTaskStatus.Faulted));
+            Assert.That(Assert.Throws<InvalidOperationException>(() => failed.GetAwaiter().GetResult()), Is.SameAs(failure));
+
+            var retry = new DeferredLoad();
+            Task ready = preloads.Load("stage-a", () => manager.StartOperation(retry, default)).AsTask();
+            Assert.IsFalse(ready.IsCompleted);
+            retry.Finish(true);
+            Assert.IsTrue(ready.IsCompletedSuccessfully);
+            preloads.Release("stage-a");
+            Assert.IsTrue(retry.Released);
+        }
+
+        [Test]
         public void ReenterWhilePreviousLoadIsFinishingWaitsForTheNewHandle()
         {
             using var manager = new ResourceManager();

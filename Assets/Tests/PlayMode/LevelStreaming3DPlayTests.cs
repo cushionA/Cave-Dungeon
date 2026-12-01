@@ -117,18 +117,29 @@ namespace Game.Tests.PlayMode
             Assert.That(SceneManager.GetSceneByPath(k_AreaB).isLoaded, Is.True);
         }
 
-        [Test]
-        public void SameBuildSceneNamesRequireTheFullPath()
+        [UnityTest]
+        public IEnumerator SameBuildSceneNamesRequireTheFullPath()
         {
             const string first = "Assets/First/Mine.unity";
             const string second = "Assets/Second/Mine.unity";
-            var keys = new Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase);
-            LevelStreamingController.RegisterBuildScene(keys, first);
-            Assert.AreEqual(first, keys["Mine"]);
-            LevelStreamingController.RegisterBuildScene(keys, second);
-            Assert.IsNull(keys["Mine"]);
-            Assert.AreEqual(first, keys[first]);
-            Assert.AreEqual(second, keys[second]);
+            TestSceneHelper.Cleanup();
+            yield return null;
+            _origin = SceneManager.CreateScene("Mine");
+            LevelStreamingController streaming = CreateStreaming();
+            Assert.IsTrue(streaming.IsPersistentScene(_origin));
+            streaming.RegisterBuildScene(first);
+            Assert.AreEqual(first, streaming.GetSceneKey("Mine"));
+            streaming.RegisterBuildScene(second);
+            Assert.IsNull(streaming.GetSceneKey("Mine"));
+            Assert.AreEqual(first, streaming.GetSceneKey(first));
+            Assert.AreEqual(second, streaming.GetSceneKey(second));
+            Assert.IsFalse(streaming.RequestAreaLoad("Mine"));
+            Assert.IsNull(streaming.Orchestrator.RequestAreaPreload("Mine"));
+            Assert.IsFalse(streaming.RequestAreaUnload("Mine"));
+            Assert.IsFalse(streaming.IsPersistentScene(_origin), "The ambiguous name must not resolve to the open scene.");
+            GameManager.Flags.SwitchMap("Previously selected map");
+            streaming.Orchestrator.RestoreActiveMapFlags();
+            Assert.AreEqual("Previously selected map", GameManager.Flags.CurrentMapId);
         }
 
         [UnityTest]
@@ -196,6 +207,7 @@ namespace Game.Tests.PlayMode
             Assert.IsNull(streaming.Orchestrator.RequestAreaPreload(shortA));
             Assert.IsFalse(streaming.RequestAreaUnload(shortA));
             Assert.IsFalse(streaming.Orchestrator.RequestAreaUnload(k_AreaA));
+            Assert.IsFalse(streaming.Orchestrator.IsUnloadWaitingForAreaChange(shortA));
             Assert.IsFalse(streaming.Orchestrator.IsLoaded(k_AreaA));
             Assert.IsFalse(streaming.IsLoadedAreaOf(_origin, _unmanaged));
             Assert.IsFalse(SceneManager.GetSceneByPath(k_AreaB).isLoaded);
@@ -205,12 +217,20 @@ namespace Game.Tests.PlayMode
             Assert.That(arrivals, Is.Empty);
             Assert.That(departures, Is.Empty);
 
+            CharacterActor3D knight = CreateActor("Knight", CharacterFeature.Player, Vector3.zero);
+            AreaBoundaryTrigger3D boundary = CreateRetryBoundary(null, shortA);
+            boundary.SendMessage("OnTriggerEnter", knight.Body);
             yield return SceneManager.UnloadSceneAsync(_unmanaged);
             Assert.That(departures, Is.Empty);
+            Assert.IsFalse(streaming.Orchestrator.IsUnloadWaitingForAreaChange(shortA));
             Assert.IsTrue(streaming.RequestAreaLoad(shortA));
             yield return WaitForSceneChange(arrivals, shortA);
             Assert.That(starts, Is.EqualTo(new[] { shortA }));
             Assert.IsTrue(streaming.IsLoadedAreaOf(_origin, SceneManager.GetSceneByPath(k_AreaA), requireActive: true));
+            Assert.IsTrue(streaming.Orchestrator.TryActivateLoadedArea(_origin.name));
+            boundary.SendMessage("OnTriggerStay", knight.Body);
+            Assert.IsTrue(streaming.IsLoadedAreaOf(_origin, SceneManager.GetSceneByPath(k_AreaA)),
+                "The boundary must consume the unowned unload during this crossing.");
         }
 
         [UnityTest]
@@ -226,17 +246,24 @@ namespace Game.Tests.PlayMode
             streaming.Orchestrator.OnAreaUnloadCompleted += departures.Add;
 
             Assert.IsTrue(streaming.RequestAreaLoad(k_AreaA));
+            int previousSceneCount = SceneManager.sceneCount;
             streaming.Orchestrator.ProcessQueue();
             Scene owned = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
+            int beforeExternalCopy = SceneManager.sceneCount;
+            Assert.IsFalse(LevelStreamingController.FindNewlyAddedArea(beforeExternalCopy, k_AreaA).IsValid());
             AsyncOperation externalLoad = SceneManager.LoadSceneAsync(k_AreaA, LoadSceneMode.Additive);
             _unmanaged = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
             Assert.AreNotEqual(owned, _unmanaged);
             yield return externalLoad;
             yield return WaitForSceneChange(arrivals, k_AreaA);
+            Assert.IsFalse(LevelStreamingController.FindNewlyAddedArea(previousSceneCount, k_AreaA).IsValid(),
+                "A range containing two matching instances cannot establish ownership.");
             Assert.IsTrue(streaming.IsLoadedAreaOf(_origin, owned));
             Assert.IsFalse(streaming.IsLoadedAreaOf(_origin, _unmanaged));
             Assert.IsTrue(streaming.RequestAreaLoad(k_AreaB));
             yield return WaitForSceneChange(arrivals, k_AreaB);
+            Assert.AreEqual(_unmanaged, LevelStreamingController.FindNewlyAddedArea(beforeExternalCopy, k_AreaA),
+                "Ignore B at the end of the list and match the requested scene key in the added range.");
             Assert.IsTrue(streaming.RequestAreaUnload("StreamingAreaA3DTestScene"));
             yield return WaitForSceneChange(departures, k_AreaA);
             Assert.IsFalse(owned.isLoaded);
