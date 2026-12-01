@@ -163,7 +163,7 @@ namespace Game.Tests.PlayMode
 
             // 左半分の受信者だけが最寄りの敵を直接見失う。右端の味方からは左端の敵も見える。
             wall.transform.position = new Vector3(-10.5f, 0.8f, 0f);
-            wall.size = new Vector3(20f, 2f, 0.3f);
+            wall.size = new Vector3(20f, 2f, 0.04f);
             MeasureSamples(Capture, "Native3D.Capture.Mixed");
             long mixedTick = _observation.Tick;
             MeasureSamples(ChooseTargets, "Native3D.SharedTargetSelection.Mixed");
@@ -175,7 +175,7 @@ namespace Game.Tests.PlayMode
                 EncounterSighting3D sighting = chosen[i];
                 CharacterActor3D nearest = targets.OrderBy(target => (target.Motor.FeetPosition - feet).sqrMagnitude).First();
                 bool direct = i >= observers.Length / 2;
-                Assert.That(sighting.Target, Is.EqualTo(nearest.Actor));
+                Assert.That(sighting.Target, Is.EqualTo(nearest.Actor), $"Recipient {i} must retain its nearest target through direct sight or a report.");
                 Assert.That(sighting.ObservationTick, Is.EqualTo(mixedTick));
                 Assert.That(sighting.Position, Is.EqualTo(nearest.Motor.FeetPosition));
                 Assert.That(sighting.World, Is.EqualTo(world));
