@@ -4,6 +4,7 @@ using System.Reflection;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using R3;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -188,8 +189,158 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(GameManager.ExpeditionAid.IsUnlocked(k_AidSpecies));
         }
 
+        [UnityTest]
+        public IEnumerator BossPhaseEffects_WhileTransitionInvincibilityIsActive_RejectsHitsUntilExpiry()
+        {
+            CharacterActor3D knight = CreateActor("Knight", CharacterBelong.Ally, CharacterFeature.Player, Vector3.back * 4f);
+            CharacterActor3D boss = CreateBoss();
+            float protectionSeconds = 3.5f * Time.fixedDeltaTime;
+            BossEncounter3D encounter = CreateEncounter(knight, boss, nextPhase: new BossPhaseData
+            {
+                transitionInvincibleTime = protectionSeconds,
+            });
+            yield return null;
+
+            Assert.IsTrue(encounter.TryStartEncounter());
+            Assert.IsFalse(Strike(knight, boss, motionValue: 9f).isKill);
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(1, encounter.CurrentPhase);
+
+            int hp = GameManager.Data.GetVitals(boss.Actor.Hash).currentHp;
+            Assert.AreEqual(0, Strike(knight, boss).totalDamage);
+            Assert.AreEqual(hp, GameManager.Data.GetVitals(boss.Actor.Hash).currentHp);
+            for (int i = 1; i < Mathf.CeilToInt(protectionSeconds / Time.fixedDeltaTime); i++)
+            {
+                yield return new WaitForFixedUpdate();
+                Assert.AreEqual(0, Strike(knight, boss).totalDamage);
+            }
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(Strike(knight, boss).isKill);
+            Assert.AreEqual(ChallengeState.Completed, encounter.Result.state);
+        }
+
+        [UnityTest]
+        public IEnumerator BossPhaseEffects_SpawnOwnedAddsOnceAndClearThemAcrossAbortLoadAndGenerationChange()
+        {
+            CharacterActor3D knight = CreateActor("Knight", CharacterBelong.Ally, CharacterFeature.Player, Vector3.back * 4f);
+            CharacterActor3D boss = CreateBoss();
+            CharacterActor3D selected = CreateActor("Selected add", CharacterBelong.Enemy, CharacterFeature.Minion,
+                Vector3.zero, activate: false);
+            CharacterActor3D omitted = CreateActor("Omitted add", CharacterBelong.Enemy, CharacterFeature.Minion,
+                Vector3.zero, activate: false);
+            Transform spawnPoint = At("Phase add point", Vector3.right * 5f).transform;
+            BossEncounter3D encounter = CreateEncounter(knight, boss, nextPhase: new BossPhaseData
+            {
+                transitionInvincibleTime = 1f, spawnAdds = true,
+                addSpawnerIds = new[] { "selected", "missing", "selected" },
+            });
+            encounter.ConfigurePhaseAddsForTest(new[]
+            {
+                new BossEncounter3D.PhaseAddSpawner("selected", selected, spawnPoint),
+                new BossEncounter3D.PhaseAddSpawner("omitted", omitted, spawnPoint),
+            });
+            GameManager.Saves.Save(0);
+            yield return null;
+
+            Assert.IsTrue(encounter.TryStartEncounter());
+            Assert.IsFalse(Strike(knight, boss, motionValue: 9f).isKill);
+            yield return new WaitForFixedUpdate();
+            List<CharacterActor3D> adds = RegisteredCopiesOf(selected);
+            Assert.That(adds, Has.Count.EqualTo(1));
+            Assert.That(RegisteredCopiesOf(omitted), Is.Empty);
+            Assert.AreEqual(_room, adds[0].gameObject.scene);
+            Assert.AreEqual(spawnPoint.position, adds[0].transform.position);
+            ActorRef firstAdd = adds[0].Actor;
+            yield return new WaitForFixedUpdate();
+            Assert.That(RegisteredCopiesOf(selected), Has.Count.EqualTo(1));
+            Assert.AreEqual(0, Strike(knight, boss).totalDamage);
+
+            encounter.AbortEncounter();
+            Assert.That(RegisteredCopiesOf(selected), Is.Empty);
+            Assert.IsFalse(GameManager.Actors.IsCurrent(firstAdd));
+            Assert.That(Strike(knight, boss, motionValue: 1f).totalDamage, Is.Positive);
+
+            Assert.IsTrue(encounter.TryStartEncounter());
+            yield return new WaitForFixedUpdate();
+            adds = RegisteredCopiesOf(selected);
+            Assert.That(adds, Has.Count.EqualTo(1));
+            ActorRef secondAdd = adds[0].Actor;
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            Assert.IsFalse(encounter.IsRunning);
+            Assert.IsFalse(GameManager.Actors.IsCurrent(secondAdd));
+            Assert.That(Strike(knight, boss, motionValue: 1f).totalDamage, Is.Positive);
+
+            Assert.IsTrue(encounter.TryStartEncounter());
+            yield return new WaitForFixedUpdate();
+            adds = RegisteredCopiesOf(selected);
+            Assert.That(adds, Has.Count.EqualTo(1));
+            ActorRef thirdAdd = adds[0].Actor;
+            Recycle(boss);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(encounter.IsRunning);
+            Assert.IsFalse(GameManager.Actors.IsCurrent(thirdAdd));
+            Assert.That(Strike(knight, boss, motionValue: 1f).totalDamage, Is.Positive);
+        }
+
+        [UnityTest]
+        public IEnumerator BossPhaseEffects_WhenAddRegistrationAbortsAttempt_DoesNotKeepSpawnsOrEmitPhaseChanged()
+        {
+            CharacterActor3D knight = CreateActor("Knight", CharacterBelong.Ally, CharacterFeature.Player, Vector3.back * 4f);
+            CharacterActor3D boss = CreateBoss();
+            CharacterActor3D first = CreateActor("First add", CharacterBelong.Enemy, CharacterFeature.Minion,
+                Vector3.zero, activate: false);
+            CharacterActor3D next = CreateActor("Next add", CharacterBelong.Enemy, CharacterFeature.Minion,
+                Vector3.zero, activate: false);
+            BossEncounter3D encounter = CreateEncounter(knight, boss, nextPhase: new BossPhaseData
+            {
+                transitionInvincibleTime = 1f, spawnAdds = true, addSpawnerIds = new[] { "first", "next" },
+            });
+            encounter.ConfigurePhaseAddsForTest(new[]
+            {
+                new BossEncounter3D.PhaseAddSpawner("first", first, At("First point", Vector3.left * 4f).transform),
+                new BossEncounter3D.PhaseAddSpawner("next", next, At("Next point", Vector3.right * 4f).transform),
+            });
+            int phaseChanges = 0;
+            UnityEngine.Events.UnityEvent<int> changed = new();
+            changed.AddListener(_ => phaseChanges++);
+            SetField(encounter, "onPhaseChanged", changed);
+            yield return null;
+
+            using System.IDisposable subscription = GameManager.Events.OnCharacterRegistered.Subscribe(hash =>
+            {
+                if (GameManager.Data.GetManaged(hash) is CharacterActor3D actor && actor.Definition == first.Definition)
+                {
+                    encounter.AbortEncounter();
+                }
+            });
+            Assert.IsTrue(encounter.TryStartEncounter());
+            Assert.IsFalse(Strike(knight, boss, motionValue: 9f).isKill);
+            yield return new WaitForFixedUpdate();
+
+            Assert.IsFalse(encounter.IsRunning);
+            Assert.AreEqual(0, phaseChanges);
+            Assert.That(RegisteredCopiesOf(first), Is.Empty);
+            Assert.That(RegisteredCopiesOf(next), Is.Empty);
+            Assert.That(Strike(knight, boss, motionValue: 1f).totalDamage, Is.Positive);
+        }
+
+        private static List<CharacterActor3D> RegisteredCopiesOf(CharacterActor3D template)
+        {
+            List<int> hashes = new();
+            GameManager.Data.GetAllHashes(hashes);
+            List<CharacterActor3D> copies = new();
+            foreach (int hash in hashes)
+            {
+                if (GameManager.Data.GetManaged(hash) is CharacterActor3D actor && actor.Definition == template.Definition)
+                {
+                    copies.Add(actor);
+                }
+            }
+            return copies;
+        }
+
         private BossEncounter3D CreateEncounter(CharacterActor3D knight, CharacterActor3D boss,
-            EncounterTraits traits = EncounterTraits.Boss)
+            EncounterTraits traits = EncounterTraits.Boss, BossPhaseData? nextPhase = null)
         {
             ChallengeDefinition challenge = ScriptableObject.CreateInstance<ChallengeDefinition>();
             _assets.Add(challenge);
@@ -203,7 +354,7 @@ namespace Game.Tests.PlayMode
                     phaseName = "Guard",
                     exitCondition = new PhaseCondition { type = PhaseConditionType.HpThreshold, threshold = 0.5f },
                 },
-                new BossPhaseData { phaseName = "Expose" },
+                nextPhase ?? new BossPhaseData { phaseName = "Expose" },
             };
             encounter.ConfigureBossForTest(boss, k_BossId, phases,
                 new[] { new ExpeditionAidUnlocks.BossRule(k_BossId, k_AidSpecies, 2) });
