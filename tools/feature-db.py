@@ -93,6 +93,10 @@ def _validate_call_path(payload, resolve_file=_call_path_file):
     for field in ('key', 'title'):
         if not isinstance(payload.get(field), str) or not payload[field].strip():
             raise ValueError(f'Call path {field} must be a nonempty string')
+    if 'previous_key' in payload:
+        previous = payload['previous_key']
+        if not isinstance(previous, str) or not previous.strip() or previous == payload['key']:
+            raise ValueError('Call path previous_key must be a nonempty string different from key')
     for field, choices in CALL_PATH_STATES.items():
         if not isinstance(payload.get(field), str) or payload[field] not in choices:
             raise ValueError(f'Call path {field} must be one of {sorted(choices)}')
@@ -139,6 +143,10 @@ def _validate_call_path(payload, resolve_file=_call_path_file):
             'verification_hashes': normalized_hashes}
 
 def _upsert_call_path(conn, feature_id, payload):
+    if 'previous_key' in payload:
+        # Keep the original row even if an older importer also created the new key.
+        conn.execute('UPDATE OR REPLACE feature_call_paths SET path_key=? WHERE feature_id=? AND path_key=?',
+                     (payload['key'], feature_id, payload['previous_key']))
     conn.execute("""
             INSERT INTO feature_call_paths (
                 feature_id, path_key, title, implementation_status, connection_status, verification,
@@ -176,10 +184,13 @@ def _validate_call_path_manifest(entries, resolve_file):
         if not isinstance(entry, dict) or not isinstance(entry.get('feature'), str) or not entry['feature'].strip():
             raise ValueError('Each manifest entry requires a feature name and path object')
         payload = _validate_call_path(entry.get('path'), resolve_file)
-        identity = (entry['feature'], payload['key'])
-        if identity in seen:
-            raise ValueError(f'Duplicate call path in manifest: {identity[0]}/{identity[1]}')
-        seen.add(identity)
+        for key in (payload['key'], payload.get('previous_key')):
+            if key is None:
+                continue
+            identity = (entry['feature'], key)
+            if identity in seen:
+                raise ValueError(f'Duplicate call path in manifest: {identity[0]}/{identity[1]}')
+            seen.add(identity)
         validated.append((entry['feature'], payload))
     return validated
 

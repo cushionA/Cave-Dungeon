@@ -98,7 +98,8 @@ class FeatureCallPathTests(unittest.TestCase):
         invalid_payloads = []
         for field, value in [("verification", "complete"), ("connection_status", "done"),
                              ("implementation_status", "done"), ("steps", []), ("tests", []),
-                             ("notes", ""), ("verification", []), ("tests", {})]:
+                             ("notes", ""), ("verification", []), ("tests", {}),
+                             ("previous_key", None), ("previous_key", " "), ("previous_key", self.payload["key"])]:
             payload = copy.deepcopy(self.payload)
             payload[field] = value
             invalid_payloads.append(payload)
@@ -181,6 +182,33 @@ class FeatureCallPathTests(unittest.TestCase):
         self.assertEqual(1, len(self.paths("Status")))
         self.assertEqual(1, len(self.paths("Unregistered")))
         self.assertEqual("logic_tested", self.paths()[0]["verification"])
+
+    def test_call_path_rename_converges_on_fresh_old_and_partially_updated_databases(self):
+        old = self.payload["key"]
+        new = "renamed"
+        renamed = {**self.payload, "key": new, "previous_key": old, "title": "訂正後"}
+        self.capture(feature_db.set_call_path, "Unregistered", self.payload)
+        for name, initial in [("fresh", []), ("old", [old]), ("current", [new]), ("both", [old, new])]:
+            with self.subTest(initial=initial):
+                self.capture(feature_db.add_feature, name)
+                for key in initial + ["unrelated"]:
+                    self.capture(feature_db.set_call_path, name, {**self.payload, "key": key})
+                for _ in range(2):
+                    self.capture(feature_db.import_call_paths, [{"feature": name, "path": renamed}])
+                self.assertEqual([(new, "訂正後"), ("unrelated", self.payload["title"])],
+                                 [(path["key"], path["title"]) for path in self.paths(name)])
+        self.assertEqual([old], [path["key"] for path in self.paths("Unregistered")])
+
+    def test_manifest_rejects_two_routes_claiming_the_same_previous_or_current_key(self):
+        old = self.payload["key"]
+        rename = {"feature": "Status", "path": {**self.payload, "key": "renamed", "previous_key": old}}
+        conflicts = [self.payload, {**self.payload, "key": "other", "previous_key": old}]
+        for path in conflicts:
+            entry = {"feature": "Status", "path": path}
+            for entries in ([rename, entry], [entry, rename]):
+                with self.assertRaisesRegex(ValueError, "Duplicate call path"):
+                    feature_db.import_call_paths(entries)
+                self.assertEqual([], self.paths())
 
     def test_call_path_bulk_cli_can_restore_missing_features_without_changing_existing_progress(self):
         self.capture(feature_db.update_feature, "Status", "complete", 3, 0)

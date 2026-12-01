@@ -82,52 +82,21 @@ public struct CoopComboStep
 ## 連携アクションの具体例
 
 ### ワープ連携
-```csharp
-public class WarpCoopAction : CoopActionBase
-{
-    // === 個別設定 ===
-    public bool warpBehindTarget;      // ターゲットの背後にワープするか
-    public float warpOffset;           // ワープ先のオフセット距離
 
-    public override void ExecuteCombo(int comboIndex, int companionHash, int targetHash)
-    {
-        ref CharacterVitals targetVitals = ref GameManager.Data.GetVitals(targetHash);
-        ref CharacterVitals selfVitals = ref GameManager.Data.GetVitals(companionHash);
+連携でワープするのは騎士だけ。シスターが術を発動し、選んだ対象の位置と向きから騎士の着地点を決める。
 
-        float2 targetPos = targetVitals.position;
-        float2 warpPos;
+元の参考実装は、コンボの各段で装備した連携の主対象、予備対象の順に候補を選び、どちらも見つからなければ術者自身を基準にする。対象条件には「シスターさん」がある。ワープ時には対象の向きと地面を調べ、対象から少しずらした位置にプレイヤーを移す。[対象条件](../../Architect/参考コード/AIコード/BrainStatusEditor.cs)・[連携対象の選択と騎士の移動](../../Architect/参考コード/AIコード/CombinationAbility.cs)
 
-        if (warpBehindTarget)
-        {
-            // ターゲットの背後（ターゲットの向きの反対側）
-            float facing = GetFacingDirection(targetHash);
-            warpPos = targetPos + new float2(-facing * warpOffset, 0);
-        }
-        else
-        {
-            // ターゲットのそば
-            warpPos = targetPos + new float2(warpOffset, 0);
-        }
+3D遠征では、戦闘準備で連携ワープの行き先を選べるようにする。現在は未接続。
 
-        // ワープ実行
-        selfVitals.position = warpPos;
-        // ワープエフェクト再生
-    }
-}
-```
+| 行き先 | 騎士の着地点 |
+|---|---|
+| シスターのそば | シスターの現在位置を基準に、騎士が立てる隣接位置へ移す。敵のロックは不要。 |
+| ロック中の敵の背後 | 騎士がロックした敵の現在の水平向きから背後を求め、騎士が立てる位置へ移す。 |
 
-設定例:
-```
-ワープ連携:
-  maxComboCount: 3
-  comboInputWindow: 0.8秒
-  comboSteps:
-    [0] targetSelect: Distance昇順(敵) → 最寄りの敵の背後へ
-    [1] targetSelect: HpRatio昇順(敵) → HP最低の敵の背後へ
-    [2] targetSelect: Distance昇順(味方) → 最寄りの味方のそばへ
-  warpBehindTarget: true（0,1段目）/ false（2段目）
-  warpOffset: 1.5
-```
+シスターは発動位置に留まる。騎士の足元と身体の空きを確認し、敵の背後を選んだときにロックが外れた場合や着地点が塞がれた場合は発動を見送る。シスター自身の戦術で騎士のロック対象を選ぶ機能は、独立したAI設定として扱う。
+
+旧設計には「最寄りの敵の背後 → 残りHP割合の最も低い敵の背後 → 最寄りの味方のそば」という3段の設定例がある。旧2D試作の `WarpCoopAction` は仲間の共有座標を書き換える。この試作と、元のゲームで騎士を移す連携は実装が異なる。[旧2D試作](../../Assets/MyAsset/Core/AI/Coop/WarpCoopAction.cs)
 
 ### 盾連携
 ```csharp
@@ -370,7 +339,7 @@ public class CompanionController : AIBrain
 | Coop_TargetPerStep | コンボ段ごとのターゲット条件評価 | EditMode | High |
 | Coop_Interruption | 行動割り込み・中断前行動の保存・再開 | EditMode | High |
 | Coop_CooldownTracker | クールタイム管理（MP消費時はタイマー変更なし） | EditMode | High |
-| Coop_WarpAction | ワープ連携（背後/そば、連続3回） | EditMode | Medium |
+| Coop_WarpAction | 騎士がシスターのそば／ロック中の敵の背後へ移動し、シスターはその場に留まる（3D予定） | PlayMode | Medium |
 | Coop_ShieldAction | 盾連携（反射・足場） | EditMode | Medium |
 
 ## 設計メモ

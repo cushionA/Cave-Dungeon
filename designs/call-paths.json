@@ -18826,12 +18826,18 @@
   {
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
-      "key": "warp-sister-behind-player-locked-enemy-in-native-3d",
-      "title": "連携時にシスターが騎士のロック中の敵の背後へ移動する設定を追加する",
+      "key": "warp-knight-to-sister-or-behind-player-locked-enemy-in-native-3d",
+      "previous_key": "warp-sister-behind-player-locked-enemy-in-native-3d",
+      "title": "連携ワープで騎士の行き先をシスターのそば／ロック中の敵の背後から選ぶ",
       "implementation_status": "planned",
       "connection_status": "unconnected",
       "verification": "unverified",
       "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.RenderPage",
+          "kind": "entry"
+        },
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs",
           "symbol": "PlayerCharacterInput3D.MultiLockTargets",
@@ -18854,10 +18860,11 @@
         }
       ],
       "tests": [
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs"
       ],
-      "notes": "[要望][連携] 現行3Dは騎士に防御支援・攻撃支援・反射盾を適用する。旧2Dの WarpCoopAction は targetHash を受けて共有座標を更新する。3Dの連携入力には騎士がマークした敵とその背後の着地点を渡す経路がない。追加案は「騎士のロック中の敵」を対象にする背後ワープを連携の選択肢にすること。受入条件は、離れた2体のうち選んだ敵の現在の水平向きから背後を求め、安全な床とシスターの立てる空間を確認して移動すること。対象の死亡・ロック解除・着地点閉塞時は誤移動やMP／クールタイム消費を防ぐ。複数マーク時の選択順を明示して試験する。"
+      "notes": "[要望][連携] 元の参考コード CombinationAbility.Combination は段ごとに主対象、予備対象、術者自身の順で基準を選ぶ。対象条件には「シスターさん」があり、CombinationDo が選んだ対象の向きと地面に合わせて騎士だけを移動させる。現行3Dの装備と連携入力で使えるのは防御支援・攻撃支援・反射盾。受入条件は、連携ワープの行き先を選び、シスターのそばへは敵のロックなしで、ロック中の敵の背後へは選択中の敵の現在の水平向きに合わせて騎士を移すこと。両方とも騎士が立てる床と空間を確認し、シスターは発動位置に留まる。敵の死亡・ロック解除・着地点の閉塞時は誤移動とMP・クールタイムの消費を防ぐ。複数マーク時の選択順を明示して試験する。シスターAIの対象選択は別経路。"
     }
   },
   {
