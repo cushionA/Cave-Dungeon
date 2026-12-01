@@ -483,6 +483,47 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AuthoredWorldLoot_ShieldFromSupplyChestCanBeEquippedAndRestored()
+        {
+            const int shieldId = 4231;
+            yield return LoadMock();
+
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            PlayerCombatLoadout3D loadout = knight.GetComponent<PlayerCombatLoadout3D>();
+            NpcInteraction3D chest = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition supply chest");
+            NpcInteraction3D table = Find<NpcInteraction3D>("Expedition equipment table");
+            VisualElement root = Find<UIDocument>("Expedition loadout and growth").rootVisualElement;
+            Assert.That(GameManager.Inventory.GetCount(shieldId, ItemCategory.Shield), Is.Zero);
+
+            yield return WalkNear(knight, chest.transform.position);
+            Assert.IsTrue(chest.TryInteract(knight));
+            Assert.That(GameManager.Inventory.GetCount(shieldId, ItemCategory.Shield), Is.EqualTo(1));
+            Assert.IsFalse(chest.TryInteract(knight));
+
+            yield return WalkNear(knight, table.transform.position);
+            Assert.IsTrue(table.TryInteract(knight));
+            Submit(root, "loadout-tab-shields");
+            Submit(root, $"loadout-shield-{shieldId}");
+            Assert.AreEqual(shieldId, loadout.CurrentShieldId);
+            EquipmentDefinition shield = loadout.Shields.Single(option => option.ItemId == shieldId).Equipment;
+            int owner = knight.Actor.Hash;
+            Assert.AreSame(shield, GameManager.Equipment.GetHolder(owner).Shield);
+            SaveManager saves = GameManager.Saves;
+            Assert.IsNotNull(saves.Save(0));
+
+            Submit(root, "loadout-shield-clear");
+            Assert.IsNull(GameManager.Equipment.GetHolder(owner).Shield);
+            Assert.IsTrue(saves.Load(0));
+            yield return null;
+            Assert.IsNull(root.Q("expedition-loadout"));
+            Assert.AreEqual(shieldId, loadout.CurrentShieldId);
+            Assert.AreSame(shield, GameManager.Equipment.GetHolder(owner).Shield);
+            Assert.That(GameManager.Inventory.GetCount(shieldId, ItemCategory.Shield), Is.EqualTo(1));
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredWorldLoot_ExpeditionMockMakesPreviouslyUnownedEquipmentSelectable()
         {
             yield return LoadMock();
