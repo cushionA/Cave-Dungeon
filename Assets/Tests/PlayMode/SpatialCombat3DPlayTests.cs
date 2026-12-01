@@ -240,6 +240,51 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Projectile3D_AppliesTheSharedExecutionChargeMultiplierToActualDamage()
+        {
+            CharacterActor3D regular = CreateActor(_room, "Regular caster", new Vector3(0f, 0.1f, 0f), CharacterBelong.Ally);
+            CharacterActor3D charged = CreateActor(_room, "Charged caster", new Vector3(4f, 0.1f, 0f), CharacterBelong.Ally);
+            CharacterActor3D regularTarget = CreateActor(_room, "Regular target", new Vector3(0f, 0.1f, 4f));
+            CharacterActor3D chargedTarget = CreateActor(_room, "Charged target", new Vector3(4f, 0.1f, 4f));
+            Quaternion towardCaster = Quaternion.LookRotation(Vector3.back);
+            regularTarget.transform.rotation = towardCaster;
+            chargedTarget.transform.rotation = towardCaster;
+            GameManager.Data.GetCombatStats(regularTarget.Actor.Hash).defense = default;
+            GameManager.Data.GetCombatStats(chargedTarget.Actor.Hash).defense = default;
+            yield return null;
+            SynchronizeWorld(_room);
+
+            AttackInfo spell = CreateProjectile(BulletMoveType.Straight);
+            GameActionRuntime runtime = GameManager.Actions;
+            int definition = runtime.RegisterDefinition(spell);
+            Assert.That(runtime.Execute3D(regular, spell, out long regularInstance), Is.True);
+            Assert.That(runtime.Execution.TryStart(new ActionRequest
+            {
+                ownerHash = charged.Actor.Hash,
+                ownerRef = charged.Actor,
+                definitionId = definition,
+                chargeMultiplier = 2f,
+                speedMultiplier = 1f,
+            }, out long chargedInstance, out _), Is.True);
+            Assert.That(runtime.Execution.TryGetInstance(regularInstance, out ActionExecution regularExecution), Is.True);
+            Assert.That(runtime.Execution.TryGetInstance(chargedInstance, out ActionExecution chargedExecution), Is.True);
+            Assert.That(regularExecution.chargeMultiplier, Is.EqualTo(1f));
+            Assert.That(chargedExecution.chargeMultiplier, Is.EqualTo(2f));
+
+            Step(0.12f);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+            Assert.That(_hits, Is.Empty);
+            Step(0.10f);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(2));
+
+            AdvanceProjectileFlight(35);
+            Assert.That(_hits, Has.Count.EqualTo(2));
+            AssertHit(regular.Actor, regularTarget, regularInstance);
+            AssertHit(charged.Actor, chargedTarget, chargedInstance);
+            Assert.That(k_InitialHp - Hp(chargedTarget), Is.EqualTo(2 * (k_InitialHp - Hp(regularTarget))));
+        }
+
+        [UnityTest]
         public IEnumerator MultiLockProjectile3D_AfterCoverAndActorReuse_LaunchesOnlyAtTheSurvivingMark()
         {
             CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f));

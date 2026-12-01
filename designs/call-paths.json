@@ -7963,7 +7963,61 @@
         }
       ],
       "tests": [],
-      "notes": "技移動をカタログに捕捉しても3D通常攻撃には適用されず、3D通常の攻撃要求のチャージ倍率は固定。設定した前進を壁・床の物理へ渡し、対応技だけチャージの時間・倍率・ループ表示を反映する。回避、マルチロック収集の長押し、中断・空中での契約を確認する。"
+      "notes": "技移動をカタログに捕捉しても3D通常攻撃には適用されず、3D通常の攻撃要求のチャージ倍率は固定。設定した前進を壁・床の物理へ渡し、対応技だけチャージの時間・倍率・ループ表示を反映する。回避、マルチロック収集の長押し、中断・空中での契約を確認する。 共通の実行要求で指定したチャージ倍率から3D直撃弾のHP減少までをapply-requested-charge-to-native-3d-projectile-hitで確認した。通常入力からの保持時間・溜め表示・作者設定の読取りは後続経路で追う。"
+    }
+  },
+  {
+    "feature": "ActionSystem_SharedExecution",
+    "path": {
+      "key": "apply-requested-charge-to-native-3d-projectile-hit",
+      "title": "共通実行で指定したチャージ倍率を3D直撃弾の命中ダメージに反映する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
+          "symbol": "ActionExecutionSystem.TryStart",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.HandleSpatialExecution",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.ReleaseProjectiles3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.Spawn / ApplyDamage",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Common/CombatDataHelper.cs",
+          "symbol": "CombatDataHelper.BuildDamageData",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ReceiveProjectileDamage3D",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs"
+      ],
+      "notes": "同じ3D技の作者ダメージ倍率を1とし、通常実行のチャージ倍率1と共通要求のチャージ倍率2を比較する。発動前に弾が出ないこと、発射された弾の命中実行IDと、チャージ倍率2によるHP減少が通常の2倍になることを確認した。Unity 6000.6.8f1のPlayMode 35件が成功。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "906affd99f13b1d343389f12e8cf59e9e9f396eebcc43cb2b44d9427016616c8",
+        "Assets/MyAsset/Core/Common/CombatDataHelper.cs": "54e72d5cc9ebdc3dcf74eb12bd0dbcdd81c151f1fec9d80641ac97ba7150738f",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "7af7059cf12ff478dfd54292a9ab079e116afe3fe65ba0a7d83824b4c706d380"
+      }
     }
   },
   {
