@@ -2,6 +2,42 @@
   {
     "feature": "ExpeditionItems_WorldAcquisition3D",
     "path": {
+      "key": "acknowledge-already-owned-unique-equipment-in-native-chests",
+      "title": "固定宝箱の所持済み装備と技を重複させず受領として記録する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D.TryInteract",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs",
+          "symbol": "WorldItemPickup3D.TryCollect",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.HasUniqueEquipmentOrAbility",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs",
+          "symbol": "WorldItemCollection.TryAcknowledgeOwnedChestItem",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
+      ],
+      "notes": "作者配置の固定宝箱を実際に操作したとき、同一カテゴリ・IDの既所持装備・技だけを所持数を変えず受領済みにする。満杯で入らない消耗品は残し、全行が済んだ操作で完了通知を一度だけ出す。保存後の再取得を防ぐ。"
+    }
+  },
+  {
+    "feature": "ExpeditionItems_WorldAcquisition3D",
+    "path": {
       "key": "collect-authored-world-items-and-chests",
       "title": "配置アイテムと宝箱から装備・魔法・消耗品を取得する",
       "implementation_status": "implemented",
