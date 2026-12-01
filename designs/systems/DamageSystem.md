@@ -51,6 +51,8 @@ Section: 1 — MVP
 
 ## ダメージ計算式（参考コード準拠）
 
+通常の3D近接攻撃と直進弾は、`AttackInfo.damageMultiplier` を技倍率として共通の属性別ダメージ計算に渡す。斬撃攻撃力20・斬撃防御力12でほかの補正がない命中は、倍率1.5で18、倍率2で25のHPダメージになる。`AttackInfo.baseDamage` の意味と装備別の攻撃力参照は DF-03 で確定する。 [威力入力の残りの仕様](../../docs/FUTURE_TASKS.md#3d化前のデータフロー整合2026-10-26)
+
 ### 1. 各属性ダメージ算出
 ```csharp
 static float CalcElementDamage(float atk, float def, float motionValue)

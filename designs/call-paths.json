@@ -6973,7 +6973,76 @@
         }
       ],
       "tests": [],
-      "notes": "DF-03。baseDamageは作者UIにあるが3Dの実作用へ届かない。武器・盾・装備なしの参照元、基礎威力・技倍率・属性・能力値の意味を確定し、効かない欄は互換を扱う。近接と弾で同じ期待値を出し、発生時に固定する値と命中で読む値を検証する。"
+      "notes": "DF-03。通常の3D近接と直進弾の技倍率は apply-authored-native-3d-attack-multiplier を参照。baseDamageは作者UIにあるが3Dの実作用へ届かない。基礎威力と武器・盾・装備なしの参照元、属性・能力値・補正の適用順と固定時点を確定し、既存アセットと作者UIの互換を扱う。"
+    }
+  },
+  {
+    "feature": "ActionSystem_SharedExecution",
+    "path": {
+      "key": "apply-authored-native-3d-attack-multiplier",
+      "title": "3D近接と直進弾の実ダメージに技倍率を適用する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs",
+          "symbol": "AttackInfo.damageMultiplier",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs",
+          "symbol": "ActionCatalog.Capture",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Common/CombatDataHelper.cs",
+          "symbol": "CombatDataHelper.BuildMotionData",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.HandleSpatialExecution",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs",
+          "symbol": "CombatDataHelper.TryCaptureAttack",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.ApplyDamage",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/HitResolver.cs",
+          "symbol": "HitResolver.Resolve",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.DamageValues.cs"
+      ],
+      "notes": "通常の3D近接と直進弾は登録時の damageMultiplier を AttackMotionData.motionValue に載せ、Active で取得した攻撃側の入力と、命中時の防御側の入力から解決する。斬撃攻撃力20・斬撃防御力12の対照で、倍率1.5は18、倍率2は25。両方の攻撃で命中通知とHP差分を確認。2026-12-01、Unity 6000.6.8f1 Play Mode、4b0fbc8 の SpatialCombat3DPlayTests 36件成功、失敗・スキップ0。実行ID: goal-feature-db-sol-authored-damage/PlayMode.QzpwwCfB。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs": "8d72b3c65ac6d80dfb5dde3d80a4a88ce1f23f08373f9855744075263dbd7267",
+        "Assets/MyAsset/Core/Common/CombatDataHelper.cs": "54e72d5cc9ebdc3dcf74eb12bd0dbcdd81c151f1fec9d80641ac97ba7150738f",
+        "Assets/MyAsset/Core/Damage/DamageCalculator.cs": "00f3f5c759495ffc1b62fa3801245980c217622bf8bc3717ac7ed94e7d4bf415",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "5c34e3f089e9103cf57e562a48a24dba9ab843a16b5cf144c6967ecfa2ff7db2",
+        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "7acd9a6551e9e3c1b25c0147be9913d33372c82eb4142c2a255bac451d5dac63",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "623b1a5ad74c7922c92c43b1c585875e6cf80874b047929683e06782912fc212",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.DamageValues.cs": "86faf85f422e130882d74bf6b5161c357b0d34753203a280b1747ea801a0ddf6",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8"
+      }
     }
   },
   {
