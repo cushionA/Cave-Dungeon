@@ -2902,12 +2902,12 @@
         "Assets/Tests/EditMode/CharacterStatsSystemTests.cs",
         "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs"
       ],
-      "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。 2026-10-27 SoA監査: 外部.NET8/C#9の実source/実NUnitをリンクした純suite623件成功、source変更0。前460＋新規監査77＋今回初実行の既存AI86。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRuleの宣言抽出を使用。Unity型/API・Native SoA・fake-null・MonoBehaviour・Physics2D実行は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/soa-audit-final-*、SoAAuditFlow-README.txt。 2026-10-27: 外部.NET/C#9で純ロジック/変換460件成功、実行中source変更0。実CharacterInfoを含む実ソースをリンクし、Unity値/参照の最小adapterと宣言抽出を使用。Unity型/API・Native SoA・Physics2D・MonoBehaviour実行は含めない。証拠: /workspace/.cave-dungeon/action-flow-harness/resistance-candidate-*、ResistanceFlow-README.txt。 2026-10-26構造整理後、外部.NET8/C#9・実Core/NUnitLite/R3で197件成功・source変更0。Unity値型/属性の最小境界とMagicDefinition/ModeTransitionRuleの値宣言抽出を使用。Unity型/APIコンパイル・Native/Runtime/物理実行は未確認。HitResolverTestsは追加した消滅拒否1件だけ実行。証拠: /workspace/.cave-dungeon/action-flow-harness/。 追加のEditModeでは、係数の0・負値・NaN・正負の無限大、装備による負のENDと下限0、装備解除による現在値の上限制限を確認した。 Unity 6000.6.8f1 で 2e5fa5e の能力値・装備・再計算の33件が通過（EditMode.eOOR8G3R）。 統合32effd2の CharacterStatsSystemTests 9件と EquipmentDerivedStatsTests 19件が通過（EditMode.W6Dc6M8B）。",
+      "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。 2026-10-27 SoA監査: 外部.NET8/C#9の実source/実NUnitをリンクした純suite623件成功、source変更0。前460＋新規監査77＋今回初実行の既存AI86。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRuleの宣言抽出を使用。Unity型/API・Native SoA・fake-null・MonoBehaviour・Physics2D実行は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/soa-audit-final-*、SoAAuditFlow-README.txt。 2026-10-27: 外部.NET/C#9で純ロジック/変換460件成功、実行中source変更0。実CharacterInfoを含む実ソースをリンクし、Unity値/参照の最小adapterと宣言抽出を使用。Unity型/API・Native SoA・Physics2D・MonoBehaviour実行は含めない。証拠: /workspace/.cave-dungeon/action-flow-harness/resistance-candidate-*、ResistanceFlow-README.txt。 2026-10-26構造整理後、外部.NET8/C#9・実Core/NUnitLite/R3で197件成功・source変更0。Unity値型/属性の最小境界とMagicDefinition/ModeTransitionRuleの値宣言抽出を使用。Unity型/APIコンパイル・Native/Runtime/物理実行は未確認。HitResolverTestsは追加した消滅拒否1件だけ実行。証拠: /workspace/.cave-dungeon/action-flow-harness/。 追加のEditModeでは、係数の0・負値・NaN・正負の無限大、装備による負のENDと下限0、装備解除による現在値の上限制限を確認した。 Unity 6000.6.8f1 で 2e5fa5e の能力値・装備・再計算の33件が通過（EditMode.eOOR8G3R）。 統合32effd2の CharacterStatsSystemTests 9件と EquipmentDerivedStatsTests 19件が通過（EditMode.W6Dc6M8B）。 Unity 6000.6.8f1 の統合 e38ef1a で PlayMode 93件（PlayMode.yxdUBjHl）、EditMode 96件（EditMode.bWQAJu9l）が通過。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs": "6645eddec65ac8ed2fa84dcb83be87bec704414eba9f6a8870b30a6b8293483f",
         "Assets/MyAsset/Core/Equipment/IEquipmentWorld.cs": "ccb8149e7a6cc12f5c97e826b698bf85a606de52d4c61869ca1206d380888a54",
-        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "8da1fa3f30af7fdc9dc434adbc84f9129ff4815780f74f1a9e5f90aeb3281e5b",
-        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "f92fceee0ad54bbf2a736103d70cf3f18b52c482bd7102291c28da89a09989a2",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "c7e27374ba500defa9b99d56565cbe20235ad601e11aa2202997cc617123bea6",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "e1b38463e91b6bde1b1aac6f9e68756f6be9bbe9a470fbdc27ccd1912444da82",
         "Assets/Tests/EditMode/CharacterStatsSystemTests.cs": "86a16d3cde930257cdd889016227ee1f0877cf61f2ccb3dc7fcd3ccda7474a1c",
         "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs": "86936f6f02cea5106cfa2e3596ed535c9a93bb89cadadc2d55e9ad9248c97ad8"
       }
@@ -7087,7 +7087,7 @@
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs"
       ],
-      "notes": "戦闘準備から所持品を照合して武器二枠・使用中の枠・盾を編集する。旧セーブの一枠は最初の枠に復元し、盾だけの編集後も初期付与を続ける。複数の動作が並行しても実行中の攻撃・詠唱・ガードを維持する。物理盾は共有防御値と騎士の登録世代に応じた表示へ反映し、盾が未設定の場合はタブを隠す。直前の実装では Unity 6000.6.8f1 で最終 EditMode 12件と PlayMode 8件が通過。武器の空き枠移動と、初回更新の未装備盾表示は修正前に各1件が失敗した。 Unity 6000.6.8f1 で遠征モックの PlayMode 6件が成功。実配置の装備台で剣と弩を二枠に入れ、ロードで両枠と使用中の第2枠を復元し、通常攻撃が参照する弩の定義と装備画面の使用中表示を確認した。検証用の物理盾を装備し、通常の前方3D近接攻撃をガードすると、盾なしに比べてHP損失は半分、スタミナ損失は20から5になった。Unity 6000.6.8f1 で PlayerCombatLoadout3DPlayTests 8件が成功。遠征モックの試作盾の取得・装着・解除・復元は collect-and-equip-native-3d-mock-shield を参照する。配置アイテムとの統合後に戦闘準備1件と3D装備8件の PlayMode が成功（PlayMode.tG20XQZB）。 持ち方の切替後に3D装備9件と戦闘準備1件が成功（PlayMode.I5B5GEtp）。 統合32effd2で実配置モック・戦闘準備・3D装備26件（PlayMode.EZGbW5Nt）、選択と保存の12件（EditMode.W6Dc6M8B）が通過。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。 5bd446e の実シーンで装備台の武器二枠・選択枠と補給盾の復元を再確認した（PlayMode.8fZxzOM7）。同じ版の装備実行試験10件も通過（PlayMode.8Jv984rO）。選択と保存12件の既存証跡は、a0d715e と同じ選択・保存処理と試験を参照する（EditMode.AhpGnJte）。装備UIは4d5715f と同じUI試験・装備操作・シーンの証跡を参照する（PlayMode.gYnplDxU）。 468bec2 の 装備台の武器二枠と弩の使用枠復元 の各試験は成功した（PlayMode.8fZxzOM7）。試作盾の技参照一行を追加した b3df1af では補給箱からの取得・装備・保存復元も再確認した（PlayMode.2A8EeJVQ）。",
+      "notes": "戦闘準備から所持品を照合して武器二枠・使用中の枠・盾を編集する。旧セーブの一枠は最初の枠に復元し、盾だけの編集後も初期付与を続ける。複数の動作が並行しても実行中の攻撃・詠唱・ガードを維持する。物理盾は共有防御値と騎士の登録世代に応じた表示へ反映し、盾が未設定の場合はタブを隠す。直前の実装では Unity 6000.6.8f1 で最終 EditMode 12件と PlayMode 8件が通過。武器の空き枠移動と、初回更新の未装備盾表示は修正前に各1件が失敗した。 Unity 6000.6.8f1 で遠征モックの PlayMode 6件が成功。実配置の装備台で剣と弩を二枠に入れ、ロードで両枠と使用中の第2枠を復元し、通常攻撃が参照する弩の定義と装備画面の使用中表示を確認した。検証用の物理盾を装備し、通常の前方3D近接攻撃をガードすると、盾なしに比べてHP損失は半分、スタミナ損失は20から5になった。Unity 6000.6.8f1 で PlayerCombatLoadout3DPlayTests 8件が成功。遠征モックの試作盾の取得・装着・解除・復元は collect-and-equip-native-3d-mock-shield を参照する。配置アイテムとの統合後に戦闘準備1件と3D装備8件の PlayMode が成功（PlayMode.tG20XQZB）。 持ち方の切替後に3D装備9件と戦闘準備1件が成功（PlayMode.I5B5GEtp）。 統合32effd2で実配置モック・戦闘準備・3D装備26件（PlayMode.EZGbW5Nt）、選択と保存の12件（EditMode.W6Dc6M8B）が通過。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。 5bd446e の実シーンで装備台の武器二枠・選択枠と補給盾の復元を再確認した（PlayMode.8fZxzOM7）。同じ版の装備実行試験10件も通過（PlayMode.8Jv984rO）。選択と保存12件の既存証跡は、a0d715e と同じ選択・保存処理と試験を参照する（EditMode.AhpGnJte）。装備UIは4d5715f と同じUI試験・装備操作・シーンの証跡を参照する（PlayMode.gYnplDxU）。 468bec2 の 装備台の武器二枠と弩の使用枠復元 の各試験は成功した（PlayMode.8fZxzOM7）。試作盾の技参照一行を追加した b3df1af では補給箱からの取得・装備・保存復元も再確認した（PlayMode.2A8EeJVQ）。 Unity 6000.6.8f1 の統合 e38ef1a で PlayMode 93件（PlayMode.yxdUBjHl）、EditMode 96件（EditMode.bWQAJu9l）が通過。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "e8d2d77d8ccd18b9bdde21bdba4588744c080dba48a4dafff6dd24a2febb9dfe",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
@@ -7159,7 +7159,7 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "遠征モックの既存補給宝箱と騎士の装備候補は同じ盾カテゴリ・ID 4231 を使う。試作盾の装備定義は騎士の既存ガード性能を維持する。装備台で装備・解除し、ロードで所持と装備を復元する。物理盾の防御変更と実命中は select-saved-native-3d-weapon-slots-and-shield の検証を参照する。Unity 6000.6.8f1 の PlayMode では配線前に開封後の盾所持が0で失敗（PlayMode.1qQiit0n）、配線後は遠征モック15件が成功（PlayMode.WXdZMoG4）。 持ち方切替後の 1d6cef2 を Unity 6000.6.8f1 で再検証し、実配置モック15件が通過した（PlayMode.5KLL30MV）。 統合32effd2の試作盾の配置・取得・装備を含む遠征モック15件が通過（PlayMode.EZGbW5Nt）。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。 左腕の表示リグに、衝突形状を持たない試作プレートを設定した。片手装備と装備の保存復元では表示し、初期状態・解除・両手持ち・未装備スロットでは隠れる。 Unity 6000.6.8f1 の実配置では表示未設定で1件失敗（PlayMode.7ZNLnopV）、表示設定後の 8359ca8 は装備・遠征モックのPlayMode 26件が通過（PlayMode.gYnplDxU）。 試作盾技を配置した b3df1af で該当する実配置のPlayModeを再確認した（PlayMode.2A8EeJVQ、全6件成功）。",
+      "notes": "遠征モックの既存補給宝箱と騎士の装備候補は同じ盾カテゴリ・ID 4231 を使う。試作盾の装備定義は騎士の既存ガード性能を維持する。装備台で装備・解除し、ロードで所持と装備を復元する。物理盾の防御変更と実命中は select-saved-native-3d-weapon-slots-and-shield の検証を参照する。Unity 6000.6.8f1 の PlayMode では配線前に開封後の盾所持が0で失敗（PlayMode.1qQiit0n）、配線後は遠征モック15件が成功（PlayMode.WXdZMoG4）。 持ち方切替後の 1d6cef2 を Unity 6000.6.8f1 で再検証し、実配置モック15件が通過した（PlayMode.5KLL30MV）。 統合32effd2の試作盾の配置・取得・装備を含む遠征モック15件が通過（PlayMode.EZGbW5Nt）。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。 左腕の表示リグに、衝突形状を持たない試作プレートを設定した。片手装備と装備の保存復元では表示し、初期状態・解除・両手持ち・未装備スロットでは隠れる。 Unity 6000.6.8f1 の実配置では表示未設定で1件失敗（PlayMode.7ZNLnopV）、表示設定後の 8359ca8 は装備・遠征モックのPlayMode 26件が通過（PlayMode.gYnplDxU）。 試作盾技を配置した b3df1af で該当する実配置のPlayModeを再確認した（PlayMode.2A8EeJVQ、全6件成功）。 Unity 6000.6.8f1 の統合 e38ef1a で PlayMode 93件（PlayMode.yxdUBjHl）、EditMode 96件（EditMode.bWQAJu9l）が通過。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "145919daa7e18baf536004888d0fc9f80d67d287ce842ec44c09abe10237a98b",
         "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "b0234439719252303989498c77b96df7fb9d353a1167016ee76433294b90d677",
@@ -7233,33 +7233,79 @@
     "path": {
       "key": "apply-native-3d-equipped-weight-and-grip",
       "title": "装備重量と持ち方の導出値を3Dの戦闘・移動・表示へつなぐ",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs",
-          "symbol": "CharacterStatsSystem",
-          "kind": "read"
+          "symbol": "CharacterStatsSystem.Commit",
+          "kind": "write"
         },
         {
           "file": "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs",
-          "symbol": "EquipmentStatus",
+          "symbol": "EquipmentStatus.totalWeight / maxWeightCapacity / weightRatio",
           "kind": "read"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs",
-          "symbol": "ActionCatalog.Capture",
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.RenderGrowth",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialDodge.cs",
+          "symbol": "GameActionRuntime.WeightBasedDodgeSpeedMultiplier",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.RecoverPlayerStamina / WeightStaminaRecoveryMultiplier",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.TrySwitchGrip / ResolveShieldTechnique",
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
-          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ReceiveDamage3D",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "装備重量上限・装備画面・3D回避は apply-authored-str-and-end-to-native-weight-capacity を参照。持ち方による盾の効果・表示は switch-native-3d-grip-and-suspend-selected-shield を参照。重量帯・持ち方とその他の移動性能・技への入力には設計と接続の確認が残る。"
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs",
+        "Assets/Tests/EditMode/CharacterStatsSystemTests.cs",
+        "Assets/Tests/EditMode/CharacterStatCalculatorTests.cs",
+        "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs"
+      ],
+      "notes": "作者設定で装備重量と能力値から容量と生の比率を導出する。装備画面は同じ総重量と容量、3D回避と回復は同じ比率を参照する（apply-authored-str-and-end-to-native-weight-capacity、apply-authored-native-stamina-recovery-by-equipped-weight）。 片手／両手持ちで盾の効果・表示・盾技の可否が変わる。実配置の試作盾の技を当て、旧スロットの装備・配分の復元と持ち方が片手に戻ることを確認した（switch-native-3d-grip-and-suspend-selected-shield、execute-authored-practice-shield-bash-in-mock）。 係数と曲線は作者が指定する。独立した回避距離と技ごとの攻撃速度は別の設計・実行項目。 Unity 6000.6.8f1 の統合 e38ef1a で PlayMode 93件（PlayMode.yxdUBjHl）、EditMode 96件（EditMode.bWQAJu9l）が通過。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs": "c5f51d841d20f1c057962b972e2a31f3c5b973a2d7a0fb1ccca0b700ed4b25d0",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "e1b38463e91b6bde1b1aac6f9e68756f6be9bbe9a470fbdc27ccd1912444da82",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionPracticeShield3D.asset": "ec206f38bc9d19c86ac0d12fbcc9fffe0d2ab15e764c15a20d614025852748a5",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionPracticeShieldBash3D.asset": "70dbddf7e95aaa73c36295fb733bdbe9c35ff71caec44f7417652ddd9dbfec56",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "83b328b97f2da6a14785b96e1f41738a6206a57aecc0c1232e64ffba5930e968",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "258859a02f9f1b179af259f300bdfca8d863db565f740f5dc9e4c1e5f084989a",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialDodge.cs": "978d913cdc8fb56e0a11b534ae1415070dca97a259069343a236c8f183744a7f",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "ffe7f0a20706c20f3f9906dd93e10e0c8e100c998507e4eef861f6baf3056bd9",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "afb12d4d90a2c85afe7fe43bacf5dfad9fd96edb56e94f1f67b28a7ad2dc578c",
+        "Assets/Tests/EditMode/CharacterStatCalculatorTests.cs": "f196c5e50b878390fc0135f0aefd38462b5094d54c1c68332ce194c3ae2e4fd4",
+        "Assets/Tests/EditMode/CharacterStatsSystemTests.cs": "86a16d3cde930257cdd889016227ee1f0877cf61f2ccb3dc7fcd3ccda7474a1c",
+        "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs": "86936f6f02cea5106cfa2e3596ed535c9a93bb89cadadc2d55e9ad9248c97ad8",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "e2a6881b2ab4853a1d348a4c7f0e57ab380becc3fb131cc033fab4fe868a873d",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "82ef6b78d9b847810feff6958992426913e14826fd9295f5ecb028d3ff88ff1e",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "f89dcb001116458adfe8e44be3166257404818af01c0ab1f92d1e189be7e24e3",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "43508439f168e6d8a3da4196ba91e48378c9b2995c9bf579df67a937e1a3771f",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "76b53a0d745e86f6f95f4aa04767340fce6d222859b4058eaebcfbe3f7971175",
+        "designs/systems/Common_Section1.md": "cb52adabcadac24805462f915bff2a70eeabf7e5df42c69045cb1d9907a1f039",
+        "designs/systems/EquipmentSystem.md": "535294bc706f0a3a23f7597e5a132e963ae4dbf65b24a24e3c3e5bbbb83408a0"
+      }
     }
   },
   {
@@ -7319,13 +7365,13 @@
         "Assets/Tests/EditMode/CharacterStatCalculatorTests.cs",
         "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs"
       ],
-      "notes": "正の有限基準値で配分・装備のSTR/ENDを容量に反映する。総重量と容量を装備画面、1を超える比率を新規の3D回避で確認した。着脱、再配分、スロット復元、従来の作者容量と事前設定値の維持を検証した。 実装前は実3D命中の閾値140に対して100、容量10に対して0、装備画面の重量表示なしで各試験が失敗（PlayMode.zptMlwsf）。 Unity 6000.6.8f1 の統合 32effd2 で PlayMode 71件（PlayMode.EZGbW5Nt）、EditMode 119件（EditMode.W6Dc6M8B）が通過。",
+      "notes": "正の有限基準値で配分・装備のSTR/ENDを容量に反映する。総重量と容量を装備画面、1を超える比率を新規の3D回避で確認した。着脱、再配分、スロット復元、従来の作者容量と事前設定値の維持を検証した。 実装前は実3D命中の閾値140に対して100、容量10に対して0、装備画面の重量表示なしで各試験が失敗（PlayMode.zptMlwsf）。 Unity 6000.6.8f1 の統合 32effd2 で PlayMode 71件（PlayMode.EZGbW5Nt）、EditMode 119件（EditMode.W6Dc6M8B）が通過。 Unity 6000.6.8f1 の統合 e38ef1a で PlayMode 93件（PlayMode.yxdUBjHl）、EditMode 96件（EditMode.bWQAJu9l）が通過。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs": "c5f51d841d20f1c057962b972e2a31f3c5b973a2d7a0fb1ccca0b700ed4b25d0",
-        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
-        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "8da1fa3f30af7fdc9dc434adbc84f9129ff4815780f74f1a9e5f90aeb3281e5b",
-        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "f92fceee0ad54bbf2a736103d70cf3f18b52c482bd7102291c28da89a09989a2",
-        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "aebc01b1674e691a1700e62a55f62995535e4ccf1c34c316d12c7f8d25d414a4",
+        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "9a4c27ab24a11c022649cf45f5813906226cd0b9329184501e5e317920eb0fb9",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "c7e27374ba500defa9b99d56565cbe20235ad601e11aa2202997cc617123bea6",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "e1b38463e91b6bde1b1aac6f9e68756f6be9bbe9a470fbdc27ccd1912444da82",
+        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "baa464ed14c674a0436b879494de94ab431c17b0d89181e6461bfdb205d7ea74",
         "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "3d62ef67959f06f5a914e5d9539c25663f271b37e5d447c772766a3f63fa877d",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialDodge.cs": "978d913cdc8fb56e0a11b534ae1415070dca97a259069343a236c8f183744a7f",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "ffe7f0a20706c20f3f9906dd93e10e0c8e100c998507e4eef861f6baf3056bd9",
@@ -7333,8 +7379,58 @@
         "Assets/Tests/EditMode/CharacterStatsSystemTests.cs": "86a16d3cde930257cdd889016227ee1f0877cf61f2ccb3dc7fcd3ccda7474a1c",
         "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs": "86936f6f02cea5106cfa2e3596ed535c9a93bb89cadadc2d55e9ad9248c97ad8",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "82ef6b78d9b847810feff6958992426913e14826fd9295f5ecb028d3ff88ff1e",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "3e7d019a1ddfeb07a7b6755bef6288040062eb9b65e4d22eff68ceef587dda3c",
-        "designs/systems/EquipmentSystem.md": "f5df55dafc17050045ac15ff9f7fd2394ff879fd143541d9c65e1a96d8b4e57c"
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "76b53a0d745e86f6f95f4aa04767340fce6d222859b4058eaebcfbe3f7971175",
+        "designs/systems/EquipmentSystem.md": "535294bc706f0a3a23f7597e5a132e963ae4dbf65b24a24e3c3e5bbbb83408a0"
+      }
+    }
+  },
+  {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
+      "key": "apply-authored-native-stamina-recovery-by-equipped-weight",
+      "title": "作者設定の装備重量比率から3Dスタミナ回復量を決める",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.AdvanceSharedSimulation",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
+          "symbol": "CharacterInfo.staminaRecoveryByWeightRatio",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs",
+          "symbol": "EquipmentStatus.totalWeight / maxWeightCapacity / weightRatio",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs",
+          "symbol": "CharacterStatsSystem.Commit",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.RecoverPlayerStamina / WeightStaminaRecoveryMultiplier",
+          "kind": "output"
+        }
+      ],
+      "notes": "作者のカーブが、装備重量上限から導出された比率をもとに回復増分を調整する。回避中は回復せず、終了後の重量超過、配分とスロット復元、無効カーブの等倍、上限を実入力で確認した。 実装前e9ff008では比率2で回避終了後の84.5を期待して実85だった（PlayMode.hndv5qom）。 Unity 6000.6.8f1 の統合 e38ef1a で PlayMode 93件（PlayMode.yxdUBjHl）、EditMode 96件（EditMode.bWQAJu9l）が通過。",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs"
+      ],
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs": "c5f51d841d20f1c057962b972e2a31f3c5b973a2d7a0fb1ccca0b700ed4b25d0",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "e1b38463e91b6bde1b1aac6f9e68756f6be9bbe9a470fbdc27ccd1912444da82",
+        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "baa464ed14c674a0436b879494de94ab431c17b0d89181e6461bfdb205d7ea74",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "83b328b97f2da6a14785b96e1f41738a6206a57aecc0c1232e64ffba5930e968",
+        "Assets/MyAsset/Runtime/GameManager.cs": "34cfbf5da41630380d09450174792a42854cedef9a9278937ab98359310eb619",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "76b53a0d745e86f6f95f4aa04767340fce6d222859b4058eaebcfbe3f7971175",
+        "designs/systems/EquipmentSystem.md": "535294bc706f0a3a23f7597e5a132e963ae4dbf65b24a24e3c3e5bbbb83408a0"
       }
     }
   },
@@ -7382,7 +7478,7 @@
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs"
       ],
-      "notes": "G／右スティック押下で、所持武器がある現在の騎士の片手持ちと両手持ちを切り替える。攻撃・詠唱・ガードの実行中は切替を拒否する。両手持ちでは選択した盾を保持したまま効果と表示を外し、片手持ちで戻す。持ち方はセーブに書かず、使用武器の変更・スロット復元・再登録で片手持ちに戻す。Unity 6000.6.8f1 で修正前は押下しても OneHanded のままで1件失敗（PlayMode.W8rujV3m）。修正後は3D装備9件と戦闘準備1件が成功（PlayMode.I5B5GEtp）。 統合32effd2の3D装備9件と戦闘準備2件が通過（PlayMode.EZGbW5Nt）。 盾技入力追加後の 0443e00 でも関連PlayModeが通過した（PlayMode.uqWCBOMe）。 盾技と溜め処理を統合した 7104fa6 の実入力から持ち替えと盾表示を再確認した。Unity 6000.6.8f1 のPlayMode 34件が成功（PlayMode.3TltRVSx）。 5bd446e の持ち替え・盾効果・装備一式を同じ版で再実行し10件が通過した（PlayMode.8Jv984rO）。一括実行の持ち替え試験は入力初期化例外で停止した（PlayMode.8fZxzOM7）。装備UIの旧証跡は4d5715f と同じ試験、装備操作、シーンに対応する（PlayMode.gYnplDxU）。",
+      "notes": "G／右スティック押下で、所持武器がある現在の騎士の片手持ちと両手持ちを切り替える。攻撃・詠唱・ガードの実行中は切替を拒否する。両手持ちでは選択した盾を保持したまま効果と表示を外し、片手持ちで戻す。持ち方はセーブに書かず、使用武器の変更・スロット復元・再登録で片手持ちに戻す。Unity 6000.6.8f1 で修正前は押下しても OneHanded のままで1件失敗（PlayMode.W8rujV3m）。修正後は3D装備9件と戦闘準備1件が成功（PlayMode.I5B5GEtp）。 統合32effd2の3D装備9件と戦闘準備2件が通過（PlayMode.EZGbW5Nt）。 盾技入力追加後の 0443e00 でも関連PlayModeが通過した（PlayMode.uqWCBOMe）。 盾技と溜め処理を統合した 7104fa6 の実入力から持ち替えと盾表示を再確認した。Unity 6000.6.8f1 のPlayMode 34件が成功（PlayMode.3TltRVSx）。 5bd446e の持ち替え・盾効果・装備一式を同じ版で再実行し10件が通過した（PlayMode.8Jv984rO）。一括実行の持ち替え試験は入力初期化例外で停止した（PlayMode.8fZxzOM7）。装備UIの旧証跡は4d5715f と同じ試験、装備操作、シーンに対応する（PlayMode.gYnplDxU）。 Unity 6000.6.8f1 の統合 e38ef1a で PlayMode 93件（PlayMode.yxdUBjHl）、EditMode 96件（EditMode.bWQAJu9l）が通過。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs": "c5f51d841d20f1c057962b972e2a31f3c5b973a2d7a0fb1ccca0b700ed4b25d0",
@@ -8178,22 +8274,22 @@
         "Assets/Tests/EditMode/CharacterStatsSystemTests.cs",
         "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs"
       ],
-      "notes": "試験のキャラクターに係数を設定し、成長画面のEND配分から上限100→103、回復速度5→7、現在40の維持を確認した。実回復、装備補正との合成と解除、別スロットを経由した配分の復元も確認した。係数未設定の既存アセットは従来値を使う。 Unity 6000.6.8f1 で修正前の1件が失敗（PlayMode.G7IApFbU）。 修正後のPlayMode 9件（PlayMode.KVhKow9w）、EditMode 21件（EditMode.e4Qm8XaN）が通過。 追加のEditModeでは、係数の0・負値・NaN・正負の無限大、装備による負のENDと下限0、装備解除による現在値の上限制限を確認した。 Unity 6000.6.8f1 で 2e5fa5e の能力値・装備・再計算の33件が通過（EditMode.eOOR8G3R）。 防御成長を含むツリーで既存の回復・装備・スロット動作を再検証。Unity 6000.6.8f1のPlayMode 10件（PlayMode.J2aLq4nR）、EditMode 34件（EditMode.BaNzPPhq）が通過。 Unity 6000.6.8f1 の統合 32effd2 で PlayMode 71件（PlayMode.EZGbW5Nt）、EditMode 119件（EditMode.W6Dc6M8B）が通過。",
+      "notes": "試験のキャラクターに係数を設定し、成長画面のEND配分から上限100→103、回復速度5→7、現在40の維持を確認した。実回復、装備補正との合成と解除、別スロットを経由した配分の復元も確認した。係数未設定の既存アセットは従来値を使う。 Unity 6000.6.8f1 で修正前の1件が失敗（PlayMode.G7IApFbU）。 修正後のPlayMode 9件（PlayMode.KVhKow9w）、EditMode 21件（EditMode.e4Qm8XaN）が通過。 追加のEditModeでは、係数の0・負値・NaN・正負の無限大、装備による負のENDと下限0、装備解除による現在値の上限制限を確認した。 Unity 6000.6.8f1 で 2e5fa5e の能力値・装備・再計算の33件が通過（EditMode.eOOR8G3R）。 防御成長を含むツリーで既存の回復・装備・スロット動作を再検証。Unity 6000.6.8f1のPlayMode 10件（PlayMode.J2aLq4nR）、EditMode 34件（EditMode.BaNzPPhq）が通過。 Unity 6000.6.8f1 の統合 32effd2 で PlayMode 71件（PlayMode.EZGbW5Nt）、EditMode 119件（EditMode.W6Dc6M8B）が通過。 Unity 6000.6.8f1 の統合 e38ef1a で PlayMode 93件（PlayMode.yxdUBjHl）、EditMode 96件（EditMode.bWQAJu9l）が通過。",
       "verification_hashes": {
         "Assets/MyAsset/Core/DataContainer/CharacterBaseStats.cs": "8f0dbc2d49adfde548d2a15af4e3d4e860a2bbf370990426683ed641b21af35c",
-        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
-        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "8da1fa3f30af7fdc9dc434adbc84f9129ff4815780f74f1a9e5f90aeb3281e5b",
-        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "f92fceee0ad54bbf2a736103d70cf3f18b52c482bd7102291c28da89a09989a2",
+        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "9a4c27ab24a11c022649cf45f5813906226cd0b9329184501e5e317920eb0fb9",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "c7e27374ba500defa9b99d56565cbe20235ad601e11aa2202997cc617123bea6",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "e1b38463e91b6bde1b1aac6f9e68756f6be9bbe9a470fbdc27ccd1912444da82",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
-        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "aebc01b1674e691a1700e62a55f62995535e4ccf1c34c316d12c7f8d25d414a4",
-        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "6d980fe371d4bc5d554a4840b6cade59fe9dcb58d297f9c85a10a38417e6fb8b",
+        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "baa464ed14c674a0436b879494de94ab431c17b0d89181e6461bfdb205d7ea74",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "83b328b97f2da6a14785b96e1f41738a6206a57aecc0c1232e64ffba5930e968",
         "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "3d62ef67959f06f5a914e5d9539c25663f271b37e5d447c772766a3f63fa877d",
         "Assets/MyAsset/Runtime/GameManager.cs": "34cfbf5da41630380d09450174792a42854cedef9a9278937ab98359310eb619",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "ffe7f0a20706c20f3f9906dd93e10e0c8e100c998507e4eef861f6baf3056bd9",
         "Assets/Tests/EditMode/CharacterStatsSystemTests.cs": "86a16d3cde930257cdd889016227ee1f0877cf61f2ccb3dc7fcd3ccda7474a1c",
         "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs": "86936f6f02cea5106cfa2e3596ed535c9a93bb89cadadc2d55e9ad9248c97ad8",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "82ef6b78d9b847810feff6958992426913e14826fd9295f5ecb028d3ff88ff1e",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b178253422764af65668d117ddbc8bc81558f59107f8bc2332123bde9e9ad8a7",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "f89dcb001116458adfe8e44be3166257404818af01c0ab1f92d1e189be7e24e3",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "56833617be58f79b852bf91d902d34ab3b3daccf38bb07f494943bbaf867e786",
         "designs/systems/LevelUpSystem.md": "8f729ea04ab33caf4f8c36e9880a17cb3ab29f1108532aea19bdb109c9363501"
       }
@@ -8252,20 +8348,20 @@
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "作者設定の非負整数係数で配分と装備のVITを斬撃・打撃・刺突防御へ、MNDを火・雷・光・闇防御へ反映する。係数未設定時と素体に含まれる基礎能力は従来どおり。直接防御との合算・装備解除と状態耐性の分離、3Dの実命中で斬撃と火の被ダメージが変わり、別スロットの配分に戻ると元の被ダメージになることを確認。 実装前80984acの同じ3D試験は斬撃防御21に対して10で失敗（PlayMode.CTbJzonZ）。 Unity 6000.6.8f1のPlayMode 10件（PlayMode.J2aLq4nR）、EditMode 34件（EditMode.BaNzPPhq）が通過。 Unity 6000.6.8f1 の統合 32effd2 で PlayMode 71件（PlayMode.EZGbW5Nt）、EditMode 119件（EditMode.W6Dc6M8B）が通過。",
+      "notes": "作者設定の非負整数係数で配分と装備のVITを斬撃・打撃・刺突防御へ、MNDを火・雷・光・闇防御へ反映する。係数未設定時と素体に含まれる基礎能力は従来どおり。直接防御との合算・装備解除と状態耐性の分離、3Dの実命中で斬撃と火の被ダメージが変わり、別スロットの配分に戻ると元の被ダメージになることを確認。 実装前80984acの同じ3D試験は斬撃防御21に対して10で失敗（PlayMode.CTbJzonZ）。 Unity 6000.6.8f1のPlayMode 10件（PlayMode.J2aLq4nR）、EditMode 34件（EditMode.BaNzPPhq）が通過。 Unity 6000.6.8f1 の統合 32effd2 で PlayMode 71件（PlayMode.EZGbW5Nt）、EditMode 119件（EditMode.W6Dc6M8B）が通過。 Unity 6000.6.8f1 の統合 e38ef1a で PlayMode 93件（PlayMode.yxdUBjHl）、EditMode 96件（EditMode.bWQAJu9l）が通過。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "5c34e3f089e9103cf57e562a48a24dba9ab843a16b5cf144c6967ecfa2ff7db2",
         "Assets/MyAsset/Core/DataContainer/CharacterBaseStats.cs": "8f0dbc2d49adfde548d2a15af4e3d4e860a2bbf370990426683ed641b21af35c",
-        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "8da1fa3f30af7fdc9dc434adbc84f9129ff4815780f74f1a9e5f90aeb3281e5b",
-        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "f92fceee0ad54bbf2a736103d70cf3f18b52c482bd7102291c28da89a09989a2",
-        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "aebc01b1674e691a1700e62a55f62995535e4ccf1c34c316d12c7f8d25d414a4",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "c7e27374ba500defa9b99d56565cbe20235ad601e11aa2202997cc617123bea6",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "e1b38463e91b6bde1b1aac6f9e68756f6be9bbe9a470fbdc27ccd1912444da82",
+        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "baa464ed14c674a0436b879494de94ab431c17b0d89181e6461bfdb205d7ea74",
         "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "3d62ef67959f06f5a914e5d9539c25663f271b37e5d447c772766a3f63fa877d",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
         "Assets/Tests/EditMode/CharacterStatCalculatorTests.cs": "f196c5e50b878390fc0135f0aefd38462b5094d54c1c68332ce194c3ae2e4fd4",
         "Assets/Tests/EditMode/CharacterStatsSystemTests.cs": "86a16d3cde930257cdd889016227ee1f0877cf61f2ccb3dc7fcd3ccda7474a1c",
         "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs": "86936f6f02cea5106cfa2e3596ed535c9a93bb89cadadc2d55e9ad9248c97ad8",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "82ef6b78d9b847810feff6958992426913e14826fd9295f5ecb028d3ff88ff1e",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b178253422764af65668d117ddbc8bc81558f59107f8bc2332123bde9e9ad8a7",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "f89dcb001116458adfe8e44be3166257404818af01c0ab1f92d1e189be7e24e3",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "56833617be58f79b852bf91d902d34ab3b3daccf38bb07f494943bbaf867e786",
         "designs/systems/LevelUpSystem.md": "8f729ea04ab33caf4f8c36e9880a17cb3ab29f1108532aea19bdb109c9363501"
       }
@@ -11862,7 +11958,7 @@
         "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "Tab／LTから武器・コアを選び、習得した魔法を3枠に登録する。剣と弩で通常攻撃が変わり、コアの能力補正を適用し、Q／RBは選択中の魔法を使う。所持・選択・空き枠を保存し、旧セーブには初期候補を反映する。 Unity 6000.6.8f1でExpeditionLoadoutPanel3DPlayTests 1件、PlayerCombatLoadout3DPlayTests 4件、PlayerCombatLoadoutSelectionTests 4件、ExpeditionMock3DScenePlayTests 2件が成功。 武器二枠と盾の追加後、Unity 6000.6.8f1 で選択・保存 EditMode 12件、戦闘準備 1件、装備 PlayMode 8件、遠征モック PlayMode 6件が成功。 統合32effd2で実配置モック・戦闘準備・3D装備26件（PlayMode.EZGbW5Nt）、選択と保存の12件（EditMode.W6Dc6M8B）が通過。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。 5bd446e の実配置と実入力で武器・コアによる攻撃と選んだ魔法の消費を確認した（PlayMode.8fZxzOM7、PlayMode.8Jv984rO）。装備UIと選択保存は、4d5715f および a0d715e と同じ該当処理・試験の旧証跡を参照する（PlayMode.gYnplDxU、EditMode.AhpGnJte）。 468bec2 の 実配置での通常武器・コア・魔法の選択 の各試験は成功した（PlayMode.8fZxzOM7）。試作盾の技参照一行を追加した b3df1af では補給箱からの取得・装備・保存復元も再確認した（PlayMode.2A8EeJVQ）。",
+      "notes": "Tab／LTから武器・コアを選び、習得した魔法を3枠に登録する。剣と弩で通常攻撃が変わり、コアの能力補正を適用し、Q／RBは選択中の魔法を使う。所持・選択・空き枠を保存し、旧セーブには初期候補を反映する。 Unity 6000.6.8f1でExpeditionLoadoutPanel3DPlayTests 1件、PlayerCombatLoadout3DPlayTests 4件、PlayerCombatLoadoutSelectionTests 4件、ExpeditionMock3DScenePlayTests 2件が成功。 武器二枠と盾の追加後、Unity 6000.6.8f1 で選択・保存 EditMode 12件、戦闘準備 1件、装備 PlayMode 8件、遠征モック PlayMode 6件が成功。 統合32effd2で実配置モック・戦闘準備・3D装備26件（PlayMode.EZGbW5Nt）、選択と保存の12件（EditMode.W6Dc6M8B）が通過。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。 5bd446e の実配置と実入力で武器・コアによる攻撃と選んだ魔法の消費を確認した（PlayMode.8fZxzOM7、PlayMode.8Jv984rO）。装備UIと選択保存は、4d5715f および a0d715e と同じ該当処理・試験の旧証跡を参照する（PlayMode.gYnplDxU、EditMode.AhpGnJte）。 468bec2 の 実配置での通常武器・コア・魔法の選択 の各試験は成功した（PlayMode.8fZxzOM7）。試作盾の技参照一行を追加した b3df1af では補給箱からの取得・装備・保存復元も再確認した（PlayMode.2A8EeJVQ）。 Unity 6000.6.8f1 の統合 e38ef1a で PlayMode 93件（PlayMode.yxdUBjHl）、EditMode 96件（EditMode.bWQAJu9l）が通過。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "9a4c27ab24a11c022649cf45f5813906226cd0b9329184501e5e317920eb0fb9",
@@ -11941,7 +12037,7 @@
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "測量地点で発見報酬を、番人を倒すと撃破報酬を得る。重複発見と同じ敵の重複通知を防ぎ、レベルアップで得たポイントの配分を現在の騎士に適用する。経験値と配分を保存する。 Unity 6000.6.8f1でPlayerProgression3DPlayTests 2件、ExpeditionLoadoutPanel3DPlayTests 1件、ExpeditionMock3DScenePlayTests 2件が成功。 成長と遠征の実3DをUnity 6000.6.8f1のPlayMode 10件（PlayMode.J2aLq4nR）で再検証。 装備画面変更後に Unity 6000.6.8f1 で成長 PlayMode 2件、戦闘準備 1件、遠征モック PlayMode 6件が成功。 Unity 6000.6.8f1 の統合 32effd2 で PlayMode 71件（PlayMode.EZGbW5Nt）、EditMode 119件（EditMode.W6Dc6M8B）が通過。 装備画面変更後に Unity 6000.6.8f1 で成長 PlayMode 2件、戦闘準備 1件、遠征モック PlayMode 6件が成功。 468bec2 の 実配置の測量報酬と成長配分 の各試験は成功した（PlayMode.8fZxzOM7）。試作盾の技参照一行を追加した b3df1af では補給箱からの取得・装備・保存復元も再確認した（PlayMode.2A8EeJVQ）。",
+      "notes": "測量地点で発見報酬を、番人を倒すと撃破報酬を得る。重複発見と同じ敵の重複通知を防ぎ、レベルアップで得たポイントの配分を現在の騎士に適用する。経験値と配分を保存する。 Unity 6000.6.8f1でPlayerProgression3DPlayTests 2件、ExpeditionLoadoutPanel3DPlayTests 1件、ExpeditionMock3DScenePlayTests 2件が成功。 成長と遠征の実3DをUnity 6000.6.8f1のPlayMode 10件（PlayMode.J2aLq4nR）で再検証。 装備画面変更後に Unity 6000.6.8f1 で成長 PlayMode 2件、戦闘準備 1件、遠征モック PlayMode 6件が成功。 Unity 6000.6.8f1 の統合 32effd2 で PlayMode 71件（PlayMode.EZGbW5Nt）、EditMode 119件（EditMode.W6Dc6M8B）が通過。 装備画面変更後に Unity 6000.6.8f1 で成長 PlayMode 2件、戦闘準備 1件、遠征モック PlayMode 6件が成功。 468bec2 の 実配置の測量報酬と成長配分 の各試験は成功した（PlayMode.8fZxzOM7）。試作盾の技参照一行を追加した b3df1af では補給箱からの取得・装備・保存復元も再確認した（PlayMode.2A8EeJVQ）。 Unity 6000.6.8f1 の統合 e38ef1a で PlayMode 93件（PlayMode.yxdUBjHl）、EditMode 96件（EditMode.bWQAJu9l）が通過。",
       "verification_hashes": {
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "51e831a981d017773995fb2204b58d7c121bf890dbdbdc2822c67b4180cdec4a",
         "Assets/MyAsset/Core/LevelUp/LevelUpLogic.cs": "31d8f789d4dd966859b357315aee4250c4d16ac29bc68bb976f4fa291fbbd306",
