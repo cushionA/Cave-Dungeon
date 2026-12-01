@@ -27,11 +27,17 @@ namespace Game.Runtime
                 || actor.Definition == null) { return 1f; }
 
             Game.Core.CharacterInfo definition = actor.Definition;
-            float capacity = definition.dodgeWeightCapacity;
             AnimationCurve curve = definition.dodgeSpeedByWeightRatio;
-            if (!(capacity > 0f) || !float.IsFinite(capacity) || curve == null || curve.length == 0) { return 1f; }
+            if (curve == null || curve.length == 0) { return 1f; }
 
-            float ratio = Mathf.Max(0f, _data.GetEquipmentStatus(ownerHash).totalWeight) / capacity;
+            EquipmentStatus equipment = _data.GetEquipmentStatus(ownerHash);
+            float ratio = equipment.weightRatio;
+            if (!equipment.usesDerivedWeightCapacity)
+            {
+                float capacity = definition.dodgeWeightCapacity;
+                if (!(capacity > 0f) || !float.IsFinite(capacity)) { return 1f; }
+                ratio = Mathf.Max(0f, equipment.totalWeight) / capacity;
+            }
             if (!float.IsFinite(ratio)) { return 1f; }
             float multiplier = curve.Evaluate(ratio);
             return multiplier > 0f && float.IsFinite(multiplier) ? multiplier : 1f;

@@ -48,8 +48,25 @@ namespace Game.Core
                     basis.staminaRecoveryRate, basis.staminaRecoveryDelay),
                 combat = combat,
                 attributeModifiers = modifiers,
+                maxWeightCapacity = CalculateWeightCapacity(basis, growth, weapon, shield, core),
             };
         }
+
+        private static float? CalculateWeightCapacity(in CharacterBaseStats basis, in CharacterGrowth growth,
+            in EquipmentStatModifiers weapon, in EquipmentStatModifiers shield, in EquipmentStatModifiers core)
+        {
+            float baseCapacity = basis.baseEquipmentWeightCapacity;
+            if (!(baseCapacity > 0f) || !float.IsFinite(baseCapacity)) { return null; }
+
+            long additionalStr = (long)growth.allocatedStats.str + weapon.attributes.str + shield.attributes.str + core.attributes.str;
+            long additionalEnd = (long)growth.allocatedStats.end + weapon.attributes.end + shield.attributes.end + core.attributes.end;
+            double capacity = baseCapacity + WeightGrowth(basis.equipmentWeightCapacityPerStr, additionalStr)
+                + WeightGrowth(basis.equipmentWeightCapacityPerEnd, additionalEnd);
+            return (float)Math.Max(0d, Math.Min(float.MaxValue, capacity));
+        }
+
+        private static double WeightGrowth(float rate, long points) =>
+            rate > 0f && float.IsFinite(rate) ? (double)rate * points : 0d;
 
         private static StatModifier AddAttributes(in StatModifier first, in StatModifier second, in StatModifier third)
         {

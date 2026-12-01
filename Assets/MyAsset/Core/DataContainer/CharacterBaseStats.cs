@@ -14,6 +14,9 @@ namespace Game.Core
         public float staminaRecoveryRate;
         public float staminaRecoveryDelay;
         public StatModifier attributes;
+        public float baseEquipmentWeightCapacity;
+        public float equipmentWeightCapacityPerStr;
+        public float equipmentWeightCapacityPerEnd;
         public CombatStats combat;
         public MoveParams movement;
         public AbilityFlag abilityFlags;
