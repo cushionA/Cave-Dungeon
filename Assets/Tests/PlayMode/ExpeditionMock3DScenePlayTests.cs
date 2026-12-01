@@ -434,6 +434,8 @@ namespace Game.Tests.PlayMode
                 Aim();
                 Tap();
                 Assert.That(deployment.ActiveExplorationOrder, Is.EqualTo(BroadcastAction.FocusFire));
+                Assert.IsFalse(deployment.TryIssueExplorationOrder(knight, BroadcastAction.FocusFire, target, aimRange: 0.5f));
+                Assert.That(deployment.ActiveExplorationOrder, Is.EqualTo(BroadcastAction.FocusFire));
                 yield return new WaitForFixedUpdate();
                 Assert.That(receipts, Has.Count.EqualTo(1));
                 Assert.That(receipts[0].Status, Is.EqualTo(FieldOrderReceiptStatus.Pending));
