@@ -139,15 +139,21 @@ namespace Game.Tests.PlayMode
         public IEnumerator AuthoredFocusFire_WithinBothDeadlines_SisterStillStartsAfterTheHit()
             => RunAssignedFocusFire(AssignedHitCase.WithinDeadlines);
 
+        private enum AssignedExplosiveCase { Normal, ReenabledInFlight, ReenabledBeforeAdmission }
+
         [UnityTest]
         public IEnumerator AssignedExplosive_WaitsForDirectDetonationAndCompletedLeadGroup()
-            => RunAssignedExplosive(reenableProp: false);
+            => RunAssignedExplosive(AssignedExplosiveCase.Normal);
 
         [UnityTest]
         public IEnumerator AssignedExplosive_ReenabledPropCannotSatisfyAnEarlierShot()
-            => RunAssignedExplosive(reenableProp: true);
+            => RunAssignedExplosive(AssignedExplosiveCase.ReenabledInFlight);
 
-        private IEnumerator RunAssignedExplosive(bool reenableProp)
+        [UnityTest]
+        public IEnumerator AssignedExplosive_ReenabledBeforeAdmission_ContinuesTheOriginalFocusOrder()
+            => RunAssignedExplosive(AssignedExplosiveCase.ReenabledBeforeAdmission);
+
+        private IEnumerator RunAssignedExplosive(AssignedExplosiveCase test)
         {
             const string donorScenePath = "Assets/Scenes/ExplosiveChain3DTestScene.unity";
             const string attackPath = "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset";
@@ -188,6 +194,7 @@ namespace Game.Tests.PlayMode
             var settings = new SerializedObject(encounter);
             settings.FindProperty("assignedDirectExplosive").objectReferenceValue = prop;
             settings.FindProperty("assignedHitExecutionSeconds").floatValue = 3f;
+            settings.FindProperty("assignedHitPreparationSeconds").floatValue = 0f;
             settings.ApplyModifiedPropertiesWithoutUndo();
 
             Place(knight.Motor, new Vector3(2.8f, 0.08f, -5.8f));
@@ -198,8 +205,59 @@ namespace Game.Tests.PlayMode
             prop.transform.position = new Vector3(3.1f, 0.95f, -2.9f);
             Physics.SyncTransforms();
 
-            ActionExecutionSystem execution = GameManager.Actions.Execution;
             ActorRef target = enemy.Actor;
+            if (test == AssignedExplosiveCase.ReenabledBeforeAdmission)
+            {
+                var receipts = new List<FieldOrderReceipt>();
+                ActorRef leadTarget = default;
+                using IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+                using IDisposable startsBeforeCue = GameManager.Events.OnActionExecution.Subscribe(notice =>
+                {
+                    if (notice.kind == ActionSignalKind.Started && notice.execution.ownerRef == lead.Actor)
+                    {
+                        leadTarget = notice.execution.targetRef;
+                    }
+                });
+                Assert.IsTrue(GameManager.StatusEffects.Apply(lead.Actor.Hash,
+                    new StatusEffectInfo { effect = StatusEffectId.Freeze, duration = 0.3f }));
+                Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.FocusFire, target));
+                for (int step = 0; step < 10 && !receipts.Any(IsLeadPending); step++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+
+                long originalOrder = receipts.Single(IsLeadPending).OrderId;
+                Assert.That(originalOrder, Is.Positive);
+                Assert.That(leadTarget.IsValid, Is.False);
+                Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+                prop.gameObject.SetActive(false);
+                prop.gameObject.SetActive(true);
+                Physics.SyncTransforms();
+
+                for (int step = 0; step < 90 && !receipts.Any(IsOriginalLeadAccepted); step++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+
+                Assert.That(receipts.Any(IsOriginalLeadAccepted), Is.True,
+                    "The same FocusFire order must let its former lead attack the enemy without the stale cue.");
+                Assert.That(leadTarget, Is.EqualTo(target));
+                Assert.That(enemy.Actor, Is.EqualTo(target));
+                Assert.That(enemy.IsAlive, Is.True);
+                Assert.That(prop.HasDetonated, Is.False);
+                yield break;
+
+                bool IsLeadPending(FieldOrderReceipt receipt) => IsLeadReceipt(receipt)
+                    && receipt.Status == FieldOrderReceiptStatus.Pending;
+
+                bool IsOriginalLeadAccepted(FieldOrderReceipt receipt) => IsLeadReceipt(receipt)
+                    && receipt.OrderId == originalOrder && receipt.Status == FieldOrderReceiptStatus.Accepted;
+
+                bool IsLeadReceipt(FieldOrderReceipt receipt) => receipt.Action == BroadcastAction.FocusFire
+                    && receipt.Source == knight.Actor && receipt.Recipient == lead.Actor;
+            }
+
+            ActionExecutionSystem execution = GameManager.Actions.Execution;
             int enemyHp = GameManager.Data.GetVitals(target.Hash).currentHp;
             long leadAction = 0;
             long leadGroup = 0;
@@ -250,7 +308,7 @@ namespace Game.Tests.PlayMode
                     Assert.IsFalse(detonated);
                     Assert.IsFalse(followerStarted);
                     Place(enemy.Motor, new Vector3(5.6f, 0.08f, -2.5f));
-                    if (reenableProp)
+                    if (test == AssignedExplosiveCase.ReenabledInFlight)
                     {
                         prop.gameObject.SetActive(false);
                         prop.gameObject.SetActive(true);
@@ -264,7 +322,7 @@ namespace Game.Tests.PlayMode
                 Assert.IsTrue(leadCompleted);
                 Assert.That(enemy.Actor, Is.EqualTo(target));
                 Assert.IsTrue(enemy.IsAlive);
-                if (reenableProp)
+                if (test == AssignedExplosiveCase.ReenabledInFlight)
                 {
                     Assert.IsFalse(detonated);
                     Assert.IsFalse(followerStarted);
