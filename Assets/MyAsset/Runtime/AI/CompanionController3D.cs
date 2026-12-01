@@ -214,6 +214,7 @@ namespace Game.Runtime
 
             bool movementBlocked = IsCooperating || _actions.IsMovementBlocked(_owner.Hash)
                 || GameManager.Data.GetStatusEffects(_owner.Hash).BlocksActions;
+            bool evaluateTactics = true;
             if (_tactics.HasOrderMode || _deployment?.ActiveExplorationOrder == BroadcastAction.ModeSync)
             {
                 // The active attempt is authoritative. Receipt delivery can occur after a replacement.
@@ -221,6 +222,7 @@ namespace Game.Runtime
                 int orderMode = 0;
                 long modeAttempt = _deployment != null ? _deployment.GetSisterModeSync(_actor, modeReady, out orderMode) : 0;
                 if (modeReady) { _tactics.UpdateOrderMode(modeAttempt, orderMode); }
+                else { evaluateTactics = _tactics.CanEvaluateOrderMode(modeAttempt); }
             }
 
             float rallyDistance = 0f;
@@ -237,7 +239,7 @@ namespace Game.Runtime
                 return;
             }
 
-            _tactics.Evaluate(delta);
+            if (evaluateTactics) { _tactics.Evaluate(delta); }
             Vector3 direction = _tactics.TryGetMovement(out Vector3 commanded) ? commanded
                 : CompanionTactics3D.FollowDirection(_actor, knight, followDistance);
             _actor.Motor.Simulate(_actions.IsMovementBlocked(_owner.Hash) ? Vector3.zero : direction, false, delta);

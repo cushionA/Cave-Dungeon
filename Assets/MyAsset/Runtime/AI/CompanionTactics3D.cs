@@ -61,6 +61,9 @@ namespace Game.Runtime
         internal bool CanChangeOrderMode => !IsExecuting && !_actions.IsPrimaryExecuting(_ownerRef.Hash)
             && (_motion == ActionCommandKind.Unsupported || Time.fixedTime >= _motionEnd);
 
+        // 切替待ちの古い判断で持続行動を積み直すと、切替境界に到達できない。
+        internal bool CanEvaluateOrderMode(long attempt) => _modeAttempt == attempt && !_nextConfig.HasValue;
+
         internal void SetConfig(CompanionAIConfig config)
         {
             if (_modeAttempt != 0) { _nextConfig = config; }
