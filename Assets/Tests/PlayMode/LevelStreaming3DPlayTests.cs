@@ -207,6 +207,42 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AutomaticEncounter_WhenSameSceneObjectiveBecomesAvailable_StartsOnce()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            _origin = SceneManager.CreateScene(nameof(AutomaticEncounter_WhenSameSceneObjectiveBecomesAvailable_StartsOnce));
+            CreateStreaming();
+            CharacterActor3D knight = CreateActor("Local knight", CharacterFeature.Player, Vector3.zero);
+            GameObject goalObject = NewRoot("Local objective", Vector3.forward * 20f);
+            BoxCollider goal = goalObject.AddComponent<BoxCollider>();
+            goal.isTrigger = true;
+            goal.enabled = false;
+            _challenge = ScriptableObject.CreateInstance<ChallengeDefinition>();
+            _challenge.SetForTest("waiting-goal", "Waiting goal", ChallengeType.TimeAttack, timeLimit: 15f);
+            EncounterGoal3D encounter = goalObject.AddComponent<EncounterGoal3D>();
+            encounter.ConfigureForTest(knight, _challenge, goal);
+            ((EncounterSession3D)encounter).ConfigureForTest(knight, _challenge, autoStart: true);
+            int starts = 0;
+            encounter.Started += () => starts++;
+
+            yield return null;
+            Assert.That(encounter.IsRunning, Is.False);
+            Assert.That(starts, Is.Zero);
+
+            goal.enabled = true;
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            Assert.That(encounter.IsRunning, Is.True);
+            Assert.That(starts, Is.EqualTo(1));
+
+            encounter.AbortEncounter();
+            yield return new WaitForFixedUpdate();
+            Assert.That(encounter.IsRunning, Is.False);
+            Assert.That(starts, Is.EqualTo(1));
+        }
+
+        [UnityTest]
         public IEnumerator StreamedEncounter_WithNoCrossSceneReferenceUsesThePersistentKnightGeneration()
         {
             TestSceneHelper.Cleanup();

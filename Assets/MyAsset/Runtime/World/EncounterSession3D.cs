@@ -29,7 +29,7 @@ namespace Game.Runtime
         private CharacterActor3D _participantKnight;
         private SaveManager _participantSaves;
         private ulong _participantLoadRevision;
-        private bool _waitingForStreamedArrival;
+        private bool _waitingForAutomaticStart;
 
         public EncounterTraits Traits => traits;
         public bool IsBossBattle => (traits & EncounterTraits.Boss) != 0;
@@ -51,19 +51,25 @@ namespace Game.Runtime
         protected void Start()
         {
             if (!startAutomatically || _runner.State != ChallengeState.Ready) { return; }
-            if (knight != null && knight.gameObject.scene == gameObject.scene) { TryStartEncounter(); }
-            else { _waitingForStreamedArrival = true; }
+            _waitingForAutomaticStart = true;
+            if (knight != null && knight.gameObject.scene == gameObject.scene) { TryStartEncounter(knight); }
         }
 
         protected void FixedUpdate()
         {
             if (!IsRunning)
             {
-                if (_waitingForStreamedArrival)
+                if (_waitingForAutomaticStart)
                 {
                     CharacterActor3D candidate = ResolveKnight();
-                    Collider ground = candidate != null ? candidate.Motor.Ground.Surface : null;
-                    if (ground != null && ground.gameObject.scene == gameObject.scene) { TryStartEncounter(candidate); }
+                    if (candidate == null) { return; }
+                    var room = gameObject.scene;
+                    Collider ground = candidate.Motor.Ground.Surface;
+                    if ((candidate == knight && candidate.gameObject.scene == room)
+                        || (ground != null && ground.gameObject.scene == room))
+                    {
+                        TryStartEncounter(candidate);
+                    }
                 }
                 return;
             }
@@ -98,7 +104,7 @@ namespace Game.Runtime
                 return false;
             }
 
-            _waitingForStreamedArrival = false;
+            _waitingForAutomaticStart = false;
             _participantKnight = candidate;
             _participant = actor;
             _participantSaves = saves;
