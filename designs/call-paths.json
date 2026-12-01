@@ -6859,7 +6859,7 @@
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs"
       ],
-      "notes": "戦闘準備から所持品を照合して武器二枠・使用中の枠・盾を編集する。旧セーブの一枠は最初の枠に復元し、盾だけの編集後も初期付与を続ける。複数の動作が並行しても実行中の攻撃・詠唱・ガードを維持する。物理盾は共有防御値と騎士の登録世代に応じた表示へ反映し、盾が未設定の場合はタブを隠す。直前の実装では Unity 6000.6.8f1 で最終 EditMode 12件と PlayMode 8件が通過。武器の空き枠移動と、初回更新の未装備盾表示は修正前に各1件が失敗した。 Unity 6000.6.8f1 で遠征モックの PlayMode 6件が成功。実配置の装備台で剣と弩を二枠に入れ、ロードで両枠と使用中の第2枠を復元し、通常攻撃が参照する弩の定義と装備画面の使用中表示を確認した。検証用の物理盾を装備し、通常の前方3D近接攻撃をガードすると、盾なしに比べてHP損失は半分、スタミナ損失は20から5になった。Unity 6000.6.8f1 で PlayerCombatLoadout3DPlayTests 8件が成功。遠征モックの試作盾の取得・装着・解除・復元は collect-and-equip-native-3d-mock-shield を参照する。配置アイテムとの統合後に戦闘準備1件と3D装備8件の PlayMode が成功（PlayMode.tG20XQZB）。",
+      "notes": "戦闘準備から所持品を照合して武器二枠・使用中の枠・盾を編集する。旧セーブの一枠は最初の枠に復元し、盾だけの編集後も初期付与を続ける。複数の動作が並行しても実行中の攻撃・詠唱・ガードを維持する。物理盾は共有防御値と騎士の登録世代に応じた表示へ反映し、盾が未設定の場合はタブを隠す。直前の実装では Unity 6000.6.8f1 で最終 EditMode 12件と PlayMode 8件が通過。武器の空き枠移動と、初回更新の未装備盾表示は修正前に各1件が失敗した。 Unity 6000.6.8f1 で遠征モックの PlayMode 6件が成功。実配置の装備台で剣と弩を二枠に入れ、ロードで両枠と使用中の第2枠を復元し、通常攻撃が参照する弩の定義と装備画面の使用中表示を確認した。検証用の物理盾を装備し、通常の前方3D近接攻撃をガードすると、盾なしに比べてHP損失は半分、スタミナ損失は20から5になった。Unity 6000.6.8f1 で PlayerCombatLoadout3DPlayTests 8件が成功。遠征モックの試作盾の取得・装着・解除・復元は collect-and-equip-native-3d-mock-shield を参照する。配置アイテムとの統合後に戦闘準備1件と3D装備8件の PlayMode が成功（PlayMode.tG20XQZB）。 持ち方の切替後に3D装備9件と戦闘準備1件が成功（PlayMode.I5B5GEtp）。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
@@ -6868,13 +6868,13 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b178253422764af65668d117ddbc8bc81558f59107f8bc2332123bde9e9ad8a7",
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
         "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "145919daa7e18baf536004888d0fc9f80d67d287ce842ec44c09abe10237a98b",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "cddcd38eceea2c9e01d5cfadd2ad311acc862a4d90c7f1013939622077163b55",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "d9c637bc6b9beac98d3d2ccce8cc597a017f2284b86d227574839b0b156a209f",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "51dbe300b4ffb75417862df9483470855a7814d11eeff80f6e741db1c875c076",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "3037ebaa6e865a869952cacf714983e508bcfff610907279e483252b25a1b9de",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "e9f4a55accc3b841da61f081760d68192b5146a2dbd5bdaedd50c79d561407e0",
         "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "5a53fb3beb832b403e309eb5e498375007187d82cf2ae1f58ff7272fc6d98cde",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "1b03ee7833fb1c582863d966872366226009dd8b1dfcc153b90952052b3c0290",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "0b283df0475a374d2465e40afab7b24be9db9b78b6d673644f4ec8201d8e9108"
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "389f37919f2c11f961a1a07a12781bdb17015481e3a8bd431cff2d99934fe935"
       }
     }
   },
@@ -6976,7 +6976,63 @@
         }
       ],
       "tests": [],
-      "notes": "DF-02/DF-03の残り。総重量は共有値へ反映されるが、3Dモーターと技の現在性能の入力になっていない。重量上限、重量帯・持ち方と性能・技の関係を確定し、装備変更後に移動・技・表示が同じ結果を読み、繰り返した着脱やセーブ再開で値が累積しないことを確認する。"
+      "notes": "DF-02/DF-03の残り。総重量は共有値へ反映されるが、3Dモーターと技の現在性能の入力になっていない。重量上限、重量帯・持ち方と性能・技の関係を確定し、装備変更後に移動・技・表示が同じ結果を読み、繰り返した着脱やセーブ再開で値が累積しないことを確認する。 一時的な持ち方の切替と盾の効果・表示は switch-native-3d-grip-and-suspend-selected-shield を参照する。"
+    }
+  },
+  {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
+      "key": "switch-native-3d-grip-and-suspend-selected-shield",
+      "title": "3D騎士の持ち方と盾の有効状態を切り替える",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/InputSystem_Actions.inputactions",
+          "symbol": "Player/GripSwitch",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.QueueGripSwitch / ConsumeGripSwitch",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.TrySwitchGrip / ResetGrip",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs",
+          "symbol": "EquipmentStatus.gripMode",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStore.cs",
+          "symbol": "EquipmentStore.Equip / Unequip",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.SynchronizeShieldVisual",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs"
+      ],
+      "notes": "G／右スティック押下で、所持武器がある現在の騎士の片手持ちと両手持ちを切り替える。攻撃・詠唱・ガードの実行中は切替を拒否する。両手持ちでは選択した盾を保持したまま効果と表示を外し、片手持ちで戻す。持ち方はセーブに書かず、使用武器の変更・スロット復元・再登録で片手持ちに戻す。Unity 6000.6.8f1 で修正前は押下しても OneHanded のままで1件失敗（PlayMode.W8rujV3m）。修正後は3D装備9件と戦闘準備1件が成功（PlayMode.I5B5GEtp）。",
+      "verification_hashes": {
+        "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
+        "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs": "4b555446656574abb98da3fb1075e7f453e0cdc6c12ca85696c77bdb86236648",
+        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "d9c637bc6b9beac98d3d2ccce8cc597a017f2284b86d227574839b0b156a209f",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "3037ebaa6e865a869952cacf714983e508bcfff610907279e483252b25a1b9de",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "1b03ee7833fb1c582863d966872366226009dd8b1dfcc153b90952052b3c0290",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "389f37919f2c11f961a1a07a12781bdb17015481e3a8bd431cff2d99934fe935"
+      }
     }
   },
   {
@@ -10298,9 +10354,9 @@
         "Assets/MyAsset/Core/LevelUp/LevelUpLogic.cs": "31d8f789d4dd966859b357315aee4250c4d16ac29bc68bb976f4fa291fbbd306",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
         "Assets/MyAsset/Runtime/GameManager.cs": "34cfbf5da41630380d09450174792a42854cedef9a9278937ab98359310eb619",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "51dbe300b4ffb75417862df9483470855a7814d11eeff80f6e741db1c875c076",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "3037ebaa6e865a869952cacf714983e508bcfff610907279e483252b25a1b9de",
         "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs": "9985df71ab4f63aa544d8445c139d825de89e7adde83a39a9064045fb18ecb7a",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "0b283df0475a374d2465e40afab7b24be9db9b78b6d673644f4ec8201d8e9108"
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "389f37919f2c11f961a1a07a12781bdb17015481e3a8bd431cff2d99934fe935"
       }
     }
   },
@@ -10806,16 +10862,16 @@
         "Assets/MyAsset/Data/PLACEHOLDER_MineCrossbow3D.asset.meta": "9b70cf95c63550b67779c7d1f253172119968e4b805a42362106c7facbca80f2",
         "Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset": "88449e971e69ac9e767a7e2f4a36c636cb81afb16fd586a07808fbfb3c735e9e",
         "Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset.meta": "25785df65f3ced39e6737e72cf19bbb78f52a998b5c2d692c69a67c80b11ea0b",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "cddcd38eceea2c9e01d5cfadd2ad311acc862a4d90c7f1013939622077163b55",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "d9c637bc6b9beac98d3d2ccce8cc597a017f2284b86d227574839b0b156a209f",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
         "Assets/MyAsset/Runtime/GameManager.cs": "34cfbf5da41630380d09450174792a42854cedef9a9278937ab98359310eb619",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "51dbe300b4ffb75417862df9483470855a7814d11eeff80f6e741db1c875c076",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "3037ebaa6e865a869952cacf714983e508bcfff610907279e483252b25a1b9de",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "e9f4a55accc3b841da61f081760d68192b5146a2dbd5bdaedd50c79d561407e0",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "a1e2bd218f5a68dc7c93594f8a60f8da51cbb44258e4c5a82986e5f4055573c3",
         "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "5a53fb3beb832b403e309eb5e498375007187d82cf2ae1f58ff7272fc6d98cde",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "1b03ee7833fb1c582863d966872366226009dd8b1dfcc153b90952052b3c0290",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b178253422764af65668d117ddbc8bc81558f59107f8bc2332123bde9e9ad8a7",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "0b283df0475a374d2465e40afab7b24be9db9b78b6d673644f4ec8201d8e9108",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "389f37919f2c11f961a1a07a12781bdb17015481e3a8bd431cff2d99934fe935",
         "designs/systems/WeaponSystem.md": "08d4cbc5c803a1eb9e391c2d5580f44878b28c26664031ab98812782c15921f6"
       }
     }

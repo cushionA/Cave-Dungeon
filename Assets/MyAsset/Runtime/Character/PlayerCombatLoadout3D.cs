@@ -142,6 +142,7 @@ namespace Game.Runtime
         private PlayerCharacterInput3D _input;
         private SaveManager _saves;
         private ActorRef _equipmentOwner;
+        private WeaponOption _gripWeapon;
         private ActorRef _weaponVisualOwner;
         private WeaponOption _shownWeapon;
         private long _weaponVisualDeferredBy;
@@ -187,6 +188,8 @@ namespace Game.Runtime
             _saves = null;
             ActorRef equipmentOwner = _equipmentOwner;
             _equipmentOwner = default;
+            _gripWeapon = null;
+            ResetGrip(equipmentOwner);
             _weaponVisualOwner = default;
             _shownWeapon = null;
             _weaponVisualDeferredBy = 0;
@@ -250,6 +253,23 @@ namespace Game.Runtime
                 || IsEquipmentChangeLocked() || !GameManager.CombatLoadout.TryEquipShield(itemId)) { return false; }
             Synchronize();
             return true;
+        }
+
+        internal bool TrySwitchGrip(ActorRef owner)
+        {
+            if (!Synchronize() || _actor.Actor != owner || _gripWeapon == null || IsEquipmentChangeLocked()) { return false; }
+
+            ref EquipmentStatus equipment = ref GameManager.Data.GetEquipmentStatus(owner.Hash);
+            equipment.gripMode = equipment.gripMode == GripMode.OneHanded ? GripMode.TwoHanded : GripMode.OneHanded;
+            return Synchronize();
+        }
+
+        private static void ResetGrip(ActorRef owner)
+        {
+            if (owner.IsValid && GameManager.Actors?.IsCurrent(owner) == true)
+            {
+                GameManager.Data.GetEquipmentStatus(owner.Hash).gripMode = GripMode.OneHanded;
+            }
         }
 
         private bool IsEquipmentChangeLocked()
@@ -327,6 +347,7 @@ namespace Game.Runtime
 
         private void OnSlotLoaded(int _)
         {
+            ResetGrip(_equipmentOwner);
             if (_input != null)
             {
                 _input.ClearLoadoutCombatInput();
@@ -354,12 +375,18 @@ namespace Game.Runtime
             if (_equipmentOwner != owner)
             {
                 _equipmentOwner = owner;
+                _gripWeapon = null;
                 _appliedWeapon = null;
                 _appliedCore = null;
                 _appliedShield = null;
             }
             int weaponId = selection.WeaponId;
             WeaponOption weapon = Owns(weaponId, ItemCategory.Weapon) ? FindWeapon(weaponId) : null;
+            if (!ReferenceEquals(_gripWeapon, weapon))
+            {
+                _gripWeapon = weapon;
+                ResetGrip(owner);
+            }
             ApplyEquipment(owner, weapon?.Equipment, ref _appliedWeapon, EquipSlot.Weapon);
             if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
             SynchronizeWeaponVisual(owner, weapon);
@@ -369,7 +396,8 @@ namespace Game.Runtime
             ApplyEquipment(owner, core, ref _appliedCore, EquipSlot.Core);
             if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
             int shieldId = selection.ShieldId;
-            ShieldOption shield = Owns(shieldId, ItemCategory.Shield) ? FindShield(shieldId) : null;
+            ShieldOption shield = GameManager.Data.GetEquipmentStatus(owner.Hash).gripMode != GripMode.TwoHanded
+                && Owns(shieldId, ItemCategory.Shield) ? FindShield(shieldId) : null;
             ApplyEquipment(owner, shield?.Equipment, ref _appliedShield, EquipSlot.Shield);
             if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
             SynchronizeShieldVisual(owner, shield);
