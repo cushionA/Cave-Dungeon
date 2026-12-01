@@ -736,6 +736,58 @@ namespace Game.Tests.PlayMode
             }
         }
 
+        [UnityTest]
+        public IEnumerator GuardWalk_CompanionFollowsKnightWhileFacingObservedEnemyAndResumesOnExpiry()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.right * 5f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D enemy = Actor("Enemy", Vector3.forward * 4f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            sister.transform.rotation = Quaternion.LookRotation(Vector3.back);
+            CharacterMotor3D motor = sister.Motor;
+            for (int step = 0; step < 16 && !motor.IsGrounded; step++)
+            {
+                motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(motor.IsGrounded);
+
+            CompanionController3D companion = sister.gameObject.AddComponent<CompanionController3D>();
+            companion.ConfigureForTest(knight);
+            companion.SetAIConfig(new CompanionAIConfig
+            {
+                modes = new[]
+                {
+                    new AIMode
+                    {
+                        targetRules = new[] { new AIRule { actionIndex = 0, probability = 100 } },
+                        targetSelects = new[] { new AITargetSelect { sortKey = TargetSortKey.Distance, filter = new TargetFilter { belong = CharacterBelong.Enemy } } },
+                        actions = new[] { new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Guard, paramValue = 0.25f } },
+                        actionRules = new[] { new AIRule
+                        {
+                            actionIndex = 0,
+                            conditions = new[] { new AICondition { conditionType = AIConditionType.Distance, compareOp = CompareOp.Less, operandA = 6 } },
+                        } },
+                        defaultActionIndex = -1,
+                    },
+                },
+            });
+            int hash = sister.Actor.Hash;
+            for (int step = 0; step < 16 && !IsGuarding(); step++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(IsGuarding());
+            Assert.IsTrue(motor.IsGrounded);
+            Assert.AreEqual(sister.Definition.walkSpeed, motor.Velocity.x, 0.02f);
+            Assert.That(Vector3.Dot(motor.Facing, Vector3.forward), Is.GreaterThan(0.99f));
+
+            Move(enemy, Vector3.forward * 20f);
+            for (int step = 0; step < 20 && IsGuarding(); step++) { yield return new WaitForFixedUpdate(); }
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(IsGuarding());
+            Assert.AreEqual(motor.MoveSpeed, motor.Velocity.x, 0.02f);
+            Assert.That(Vector3.Dot(motor.Facing, Vector3.right), Is.GreaterThan(0.99f));
+
+            bool IsGuarding() => GameManager.Data.GetDefenseState(hash).isGuarding;
+        }
+
         private AttackInfo MakeAttack()
         {
             MotionDefinition motion = ScriptableObject.CreateInstance<MotionDefinition>();
