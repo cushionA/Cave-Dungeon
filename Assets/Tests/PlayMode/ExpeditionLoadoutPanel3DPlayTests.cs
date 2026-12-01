@@ -136,6 +136,85 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual("Player", input.currentActionMap.name);
         }
 
+        [UnityTest]
+        public IEnumerator FieldGrowth_AllocatedEndAndEquipmentRecomputeStaminaWithoutRefilling()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            TestSceneHelper.CreateGameManager();
+            GameManager.Instance.enabled = false;
+            string actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/InputSystem_Actions.inputactions").ToJson();
+            _devices.Setup();
+            _mockDevices = true;
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            InputActionAsset bindings = InputActionAsset.FromJson(actions);
+            _assets.Add(bindings);
+            PlayerCombatLoadout3D loadout = CreateKnight(bindings, out CharacterActor3D knight,
+                out PlayerInput input, out PlayerProgression3D progression);
+            Game.Core.CharacterInfo definition = knight.Definition;
+            definition.baseAttributes = new StatModifier { end = 5 };
+            definition.maxStamina = 100f;
+            definition.staminaRecoveryRate = 5f;
+            definition.staminaRecoveryDelay = 1f;
+
+            // 追加の作者設定がない修正前も、実際の配分と結果の比較まで実行する。
+            typeof(Game.Core.CharacterInfo).GetField("maxStaminaPerEnd")?.SetValue(definition, 3f);
+            typeof(Game.Core.CharacterInfo).GetField("staminaRecoveryRatePerEnd")?.SetValue(definition, 2f);
+
+            _knightObject.SetActive(true);
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+            UIDocument document = CreatePanel(loadout);
+            yield return null;
+
+            int owner = knight.Actor.Hash;
+            SaveManager saves = GameManager.Saves;
+            Assert.IsNotNull(saves.Save(0));
+            AssertStamina(100f, 5f, 100f);
+            Assert.IsTrue(progression.TryAwardExploration("end-ui-test.discovery", 100));
+            GameManager.Data.GetVitals(owner).currentStamina = 40f;
+            Tap(keyboard, new KeyboardState(Key.Tab), new KeyboardState());
+            yield return null;
+            VisualElement root = document.rootVisualElement;
+            Assert.AreEqual("UI", input.currentActionMap.name);
+            Submit(root, "loadout-tab-growth");
+            Submit(root, "loadout-stat-End");
+            Assert.AreEqual(1, progression.AllocatedStats.end);
+            AssertStamina(103f, 7f, 40f);
+            Submit(root, "loadout-close");
+
+            knight.RecoverPlayerStamina(0.1f, dodging: false);
+            AssertStamina(103f, 7f, 40f);
+            knight.RecoverPlayerStamina(2f, dodging: false);
+            AssertStamina(103f, 7f, 47f);
+
+            EquipmentDefinition core = Gear(EquipSlot.Core);
+            SetField(core, "_statModifiers", new EquipmentStatModifiers
+            {
+                attributes = new StatModifier { end = 2 }, bonusStamina = 4f,
+            });
+            GameManager.Equipment.Equip(owner, core);
+            AssertStamina(113f, 11f, 47f);
+            GameManager.Equipment.Unequip(owner, EquipSlot.Core);
+            AssertStamina(103f, 7f, 47f);
+
+            Assert.IsNotNull(saves.Save(1));
+            Assert.IsTrue(saves.Load(0));
+            Assert.AreEqual(0, progression.AllocatedStats.end);
+            AssertStamina(100f, 5f, 47f);
+            Assert.IsTrue(saves.Load(1));
+            Assert.AreEqual(1, progression.AllocatedStats.end);
+            AssertStamina(103f, 7f, 47f);
+
+            void AssertStamina(float max, float recoveryRate, float current)
+            {
+                CharacterVitals vitals = GameManager.Data.GetVitals(owner);
+                Assert.That(vitals.maxStamina, Is.EqualTo(max).Within(0.001f));
+                Assert.That(vitals.staminaRecoveryRate, Is.EqualTo(recoveryRate).Within(0.001f));
+                Assert.That(vitals.currentStamina, Is.EqualTo(current).Within(0.001f));
+            }
+        }
+
         private PlayerCombatLoadout3D CreateKnight(InputActionAsset actions, out CharacterActor3D knight,
             out PlayerInput input, out PlayerProgression3D progression)
         {
