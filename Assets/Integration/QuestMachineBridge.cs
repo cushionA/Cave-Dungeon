@@ -38,6 +38,7 @@ namespace Game.Runtime
 
         private void OnCharacterDeath(int deadHash, int killerHash)
         {
+            if (deadHash == 0 || GameManager.Data?.GetManaged(deadHash) is CharacterActor3D) { return; }
             PixelCrushers.MessageSystem.SendMessage(
                 gameObject,
                 "EnemyDefeated",

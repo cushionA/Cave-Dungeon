@@ -98,6 +98,14 @@ public struct DropEntry
 - `GameManager.Events.OnItemAcquired` → InventorySystem が受信
 - `SaveSystem.OnRest` → EnemySpawner がリスポーン実行
 
+## 3Dの討伐クエスト
+
+Quest Machineの条件ノードに `ExpeditionDefeatQuestCondition` を追加し、作者が決める対象IDを設定する。同じ区画の `ExpeditionQuestDefeatSubject3D` に、クエスト・ジャーナル・ノードID・対象IDと、倒す3D敵の実体・分類を指定する。条件が有効になった試行で敵の登録世代を確定し、同じ世代の実際の死亡だけで条件が成立する。
+
+討伐条件は先行ノードの完了で有効になった場合も、同じクエストのノード状態通知で対象を取得する。現在の実配置に汎用 `EnemyDefeated` を条件にする3D討伐クエストはなく、3Dでは個体の登録世代を照合する専用条件を使う。試行開始時に登録済みの対象が既に死亡していると確認した場合は、後続の別世代をその試行の討伐として扱わない。
+
+ジャーナルは成立済みの条件をスロットに保存する。未決着の条件を読み直すと、その区画で生きている対象の登録世代を取得する。保存前の個体や別区画の敵から届いた死亡通知で、再開した試行の進捗は変わらない。[対象の照合](../../Assets/Integration/ExpeditionQuestDefeatSubject3D.cs)・[クエスト条件](../../Assets/Integration/ExpeditionDefeatQuestCondition.cs)
+
 ## 機能分解
 | 機能名 | 説明 | テスト種別 | 優先度 |
 |--------|------|-----------|--------|
