@@ -111,9 +111,12 @@ namespace Game.Tests.PlayMode
             Assert.That(sword.activeClip, Is.Not.SameAs(crossbow.activeClip));
             Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
 
+            int mixersBeforeStrike = _presentation.MixerCreationCount;
             yield return Press(GamepadButton.West);
             long strike = AnticipatingInstance();
             yield return PresentAt(strike, sword.preMotionDuration - k_ActiveSampleOffset, AnimationPhase.Anticipation);
+            Assert.AreEqual(mixersBeforeStrike + 1, _presentation.MixerCreationCount,
+                "The first anticipation clip should create only its final layer mixer.");
             Assert.AreEqual(initialHp, Hp(target));
             yield return PresentAt(strike, sword.preMotionDuration + k_ActiveSampleOffset, AnimationPhase.Active);
             Assert.That(Hp(target), Is.LessThan(initialHp));
