@@ -6230,7 +6230,7 @@
         }
       ],
       "tests": [],
-      "notes": "共有実行と近傍弾数は既存。予備動作と成立結果、実際のロックや範囲を見えた個体だけへ公開する。効果の実行、表示、AIの観測を同じ技と実行に結びつける。"
+      "notes": "共有実行と近傍弾数は既存。予備動作と成立結果、実際のロックや範囲を見えた個体だけへ公開する。効果の実行、表示、AIの観測を同じ技と実行に結びつける。 可視直進弾の反応ガードでは、受理した実行とガード成立時の発射元・標的・実行IDを照合し、別の物理世界の弾を観測しないことを検証した。"
     }
   },
   {
@@ -7228,17 +7228,18 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "反応を有効にした遭遇個体は、主アクションがないときに現在の防御角度で受けられる敵対直進弾を検出し、既存のガードを開始する。 Unity 6000.6.8f1で対象ブランチの遭遇PlayMode 19件が成功。遮蔽、ガード時刻、進路上の対象、移動を拘束しない攻撃の継続を確認。 既存の反射訓練用直進弾を通常の攻撃実行から発射し、有効化した遭遇個体が被弾前に構え、正面の実ヒットを通常ガードとして処理し、構えを終えることを確認した。 Unity 6000.6.8f1 の遭遇・被ダメージ PlayMode 26件が成功（PlayMode.A4Orb3wA）。",
+      "notes": "反応を有効にした遭遇個体は、主アクションがないときに現在の防御角度で受けられる敵対直進弾を検出し、既存のガードを開始する。 Unity 6000.6.8f1で対象ブランチの遭遇PlayMode 19件が成功。遮蔽、ガード時刻、進路上の対象、移動を拘束しない攻撃の継続を確認。 既存の反射訓練用直進弾を通常の攻撃実行から発射し、有効化した遭遇個体が被弾前に構え、正面の実ヒットを通常ガードとして処理し、構えを終えることを確認した。 Unity 6000.6.8f1 の遭遇・被ダメージ PlayMode 26件が成功（PlayMode.A4Orb3wA）。 実際に受理された攻撃の発射元・標的の世代と実行IDが、通常ガードで成立した命中結果まで一致した。同じ位置にある別の物理世界の実弾では構えなかった。Unity 6000.6.8f1 の遭遇・被ダメージPlayMode 26件が成功（PlayMode.KNq71LEb）。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "eac9e1163d92771f499962085697af0e016606e131cf3cc0ae4054d6fe3b62c2",
         "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "44955182e5eb8762f1be8eee280d9fc606513fe2ddab4efe921628441e83cf3d",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.ReactiveGuard.cs": "2910dd30cd4f6d08dbc79f2923c0742db702a207a4cdd31728cdf2c009a5a5fa",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "ea41c4fe49951d1a39a14e4c040e6b379b8bd05cbc5a83b3c42c7d17f81dd136",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "645add65adea8dc5ce921393b2c782002689f53082922a6a8c30d28e77b8cb84",
         "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "9c139b54301cf9edab6666ddc8c7df1b78cc98d022d3e67e60f6a02a85d8f54a",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e"
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "5c34e3f089e9103cf57e562a48a24dba9ab843a16b5cf144c6967ecfa2ff7db2"
       }
     }
   },
