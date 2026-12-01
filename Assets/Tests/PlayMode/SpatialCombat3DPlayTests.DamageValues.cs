@@ -118,6 +118,85 @@ namespace Game.Tests.PlayMode
             AssertSingleHit(attacker, target, instanceId);
             Assert.That(_hits[0].result.totalDamage, Is.EqualTo(authored.expectedDamage), authored.attack);
         }
+
+        private static readonly (AttackEquipmentSource source, bool enabled, bool zeroBase, bool projectile, int damage)[] SlotDamageCases =
+        {
+            (AttackEquipmentSource.Weapon, true, false, false, 17),
+            (AttackEquipmentSource.Shield, true, false, true, 43),
+            (AttackEquipmentSource.None, true, false, true, 7),
+            (AttackEquipmentSource.Shield, true, true, true, 46),
+            (AttackEquipmentSource.Shield, false, false, true, 52),
+        };
+
+        [UnityTest]
+        public IEnumerator NativeAttacks_UseOptedInEquipmentDamageSourceAtRelease(
+            [ValueSource(nameof(SlotDamageCases))] (AttackEquipmentSource source, bool enabled, bool zeroBase, bool projectile, int damage) test)
+        {
+            string asset = test.projectile ? "MineCrossbow3D" : "KnightSword3D";
+            AttackInfo original = AssetDatabase.LoadAssetAtPath<AttackInfo>($"Assets/MyAsset/Data/PLACEHOLDER_{asset}.asset");
+            Assert.IsNotNull(original);
+            AttackInfo attack = Object.Instantiate(original);
+            _assets.Add(attack);
+            attack.useEquipmentDamageSource = test.enabled;
+            attack.equipmentSource = test.source;
+            attack.baseDamage = test.zeroBase ? default : new ElementalStatus { pierce = 10 };
+            attack.damageMultiplier = 1f;
+            CreateAttackFloor("Attack floor", 0f);
+            CharacterActor3D attacker = CreateActor(_room, "Attacker", new Vector3(0f, 0.1f, 0f), CharacterBelong.Ally);
+            CharacterActor3D target = CreateActor(_room, "Target", new Vector3(0f, 0.1f, test.projectile ? 6f : 1.5f));
+            target.transform.rotation = Quaternion.LookRotation(Vector3.back);
+            yield return null;
+            Settle(attacker, target);
+
+            int owner = attacker.Actor.Hash;
+            int victim = target.Actor.Hash;
+            GameManager.Data.GetBaseStats(owner).combat.attack = new ElementalStatus { pierce = 3 };
+            GameManager.Equipment.Equip(owner, new SlotDamageEquipment(EquipSlot.Weapon,
+                new EquipmentStatModifiers { attackBonus = new ElementalStatus { pierce = 10 },
+                    attributes = new StatModifier { dex = 50 } }));
+            GameManager.Equipment.Equip(owner, new SlotDamageEquipment(EquipSlot.Shield,
+                new EquipmentStatModifiers { attackBonus = new ElementalStatus { pierce = 20 }, dexterityScaling = 2f }));
+            GameManager.Equipment.Equip(owner, new SlotDamageEquipment(EquipSlot.Core,
+                new EquipmentStatModifiers { attackBonus = new ElementalStatus { pierce = 5 } }));
+            Assert.That(GameManager.Data.GetCombatStats(owner).attack.pierce, Is.EqualTo(58));
+            GameManager.Data.GetCombatStats(victim).defense = new ElementalStatus { pierce = 10 };
+
+            Assert.IsTrue(GameManager.Actions.Execute3D(attacker, attack, out long instanceId));
+            if (test.projectile)
+            {
+                for (int step = 0; step < 70 && GameManager.Projectiles3D.ActiveCount == 0; step++) { Step(k_PhysicsStep); }
+                Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(1));
+                Assert.That(_hits, Is.Empty);
+                GameManager.Equipment.Unequip(owner, EquipSlot.Shield);
+                GameManager.Data.GetCombatStats(victim).defense.pierce = 15;
+                AdvanceProjectileFlight(40);
+            }
+            else
+            {
+                for (int step = 0; step < 70 && _hits.Count == 0; step++) { Step(k_PhysicsStep); }
+            }
+            AssertSingleHit(attacker, target, instanceId);
+            Assert.That(_hits[0].result.totalDamage, Is.EqualTo(test.damage));
+            Assert.That(Hp(target), Is.EqualTo(k_InitialHp - test.damage));
+        }
+
+        private sealed class SlotDamageEquipment : IEquippable, IEquipmentStatsProvider
+        {
+            public EquipSlot Slot { get; }
+            public int Weight => 0;
+            public AbilityFlag GrantedFlags => AbilityFlag.None;
+            public StatusEffectApplicationData[] OnHitEffects => System.Array.Empty<StatusEffectApplicationData>();
+            public EquipmentStatModifiers StatModifiers { get; }
+
+            public SlotDamageEquipment(EquipSlot slot, EquipmentStatModifiers modifiers)
+            {
+                Slot = slot;
+                StatModifiers = modifiers;
+            }
+
+            public void OnEquip(int ownerHash) { }
+            public void OnUnequip(int ownerHash) { }
+        }
 #endif
     }
 }
