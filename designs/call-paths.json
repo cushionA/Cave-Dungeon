@@ -7770,9 +7770,9 @@
     "path": {
       "key": "apply-native-3d-boss-phase-effects",
       "title": "ボスの形態移行を遷移無敵・指定増援・試行終了時の解除へつなぐ",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/World/BossEncounter3D.cs",
@@ -7781,22 +7781,46 @@
         },
         {
           "file": "Assets/MyAsset/Core/AI/Boss/BossPhaseManager.cs",
-          "symbol": "BossPhaseTransitionResult",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Boss/BossControllerLogic.cs",
-          "symbol": "BossControllerLogic.GetCurrentPhaseModes",
+          "symbol": "BossPhaseManager.TransitionToNextPhase",
           "kind": "read"
         },
         {
           "file": "Assets/MyAsset/Core/AI/Boss/BossAddSpawnLogic.cs",
-          "symbol": "BossAddSpawnLogic",
+          "symbol": "BossAddSpawnLogic.GetSpawnersForPhase",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/BossEncounter3D.PhaseEffects.cs",
+          "symbol": "BossEncounter3D.StartPhaseProtection / SpawnPhaseAdds",
           "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/HitResolver.cs",
+          "symbol": "HitResolver.Resolve",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/BossEncounter3D.cs",
+          "symbol": "BossEncounter3D.OnEncounterEnded",
+          "kind": "update"
         }
       ],
-      "tests": [],
-      "notes": "HP等からの形態番号通知と撃破は接続済み。移行データの無敵時間と敵スポナー指定を3D試行で消費し、指定した増援だけを一回追加する。撤退・ロード・再戦で旧試行の無敵と増援を解除する。フェーズ別のAI方針はAICore_SharedDecision3Dの共通判断へ接続する。集団戦の味方増援枠とは区別する。"
+      "tests": [
+        "Assets/Tests/PlayMode/BossEncounter3DPlayTests.cs",
+        "Assets/Tests/EditMode/BossSystem_PhaseManagerTests.cs",
+        "Assets/Tests/EditMode/BossSystem_AddSpawnTests.cs"
+      ],
+      "notes": "遷移先フェーズの時間をボスの登録世代にひもづく無敵効果へ、スポナーIDを設定された敵増援の配置へ接続。重複IDは同じ遷移で一回だけ追加し、撃破・撤退・ロード・再登録では試行が所有する効果と増援を解除する。フェーズ別AI方針はAICore_SharedDecision3Dで追跡する。 Unity 6000.6.8f1のBossEncounter3D PlayModeで無敵中と期限後の命中、設定IDの増援、再入時の解除を確認。既存の形態管理・増援EditModeも成功。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Boss/BossAddSpawnLogic.cs": "7953f36bf7261e2472c0ba2b899664ece6a080cacfb37ebef86d33086e42a4f1",
+        "Assets/MyAsset/Core/AI/Boss/BossPhaseManager.cs": "3372cde42d190aaeedcfe87fc61a18f8de18e3b1651536ede65eb0f3a15df4bc",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "5c34e3f089e9103cf57e562a48a24dba9ab843a16b5cf144c6967ecfa2ff7db2",
+        "Assets/MyAsset/Runtime/World/BossEncounter3D.PhaseEffects.cs": "cb37049a369288850aae2e4e836792937b1e2806fc8b56f4f73e9d1f5a889a73",
+        "Assets/MyAsset/Runtime/World/BossEncounter3D.cs": "73779021f61dc3c9af7f24bf60f44060ee724b73a692fbebf29ecf8e10296ca8",
+        "Assets/Tests/EditMode/BossSystem_AddSpawnTests.cs": "218f510f66e81b66e0d5c9227078b8342e673ab163a0b7f9e1b5b52108aa73d6",
+        "Assets/Tests/EditMode/BossSystem_PhaseManagerTests.cs": "d25831301ae64a995e63f993d2abb19493be6af658930a87d884284de0f4d448",
+        "Assets/Tests/PlayMode/BossEncounter3DPlayTests.cs": "e0a91ba20db2adda9e1593038770565b8f503797f1caabd326b08bc8766054e6"
+      }
     }
   },
   {
