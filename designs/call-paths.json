@@ -6827,7 +6827,7 @@
         }
       ],
       "tests": [],
-      "notes": "戦闘準備で武器二枠と現在武器を選び、物理盾の共通ガード・表示・保存に反映する。遠征モックでの試作盾の取得と装備は collect-and-equip-native-3d-mock-shield を参照する。設定された盾技の片手ガードからの発動と費用は execute-opt-in-native-3d-shield-technique を参照する。本編での盾技割当と専用技の威力参照元は未接続。シスターの反射盾連携は別経路。"
+      "notes": "戦闘準備で武器二枠と現在武器を選び、物理盾の共通ガード・表示・保存に反映する。遠征モックでの試作盾の取得・装備と左腕の表示切替は collect-and-equip-native-3d-mock-shield を参照する。設定された盾技の片手ガードからの発動と費用は execute-opt-in-native-3d-shield-technique を参照する。本編での盾技割当と専用技の威力参照元は未接続。シスターの反射盾連携は別経路。"
     }
   },
   {
@@ -7043,7 +7043,7 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "遠征モックの既存補給宝箱と騎士の装備候補は同じ盾カテゴリ・ID 4231 を使う。試作盾の装備定義は騎士の既存ガード性能を維持する。装備台で装備・解除し、ロードで所持と装備を復元する。物理盾の防御変更と実命中は select-saved-native-3d-weapon-slots-and-shield の検証を参照する。Unity 6000.6.8f1 の PlayMode では配線前に開封後の盾所持が0で失敗（PlayMode.1qQiit0n）、配線後は遠征モック15件が成功（PlayMode.WXdZMoG4）。 持ち方切替後の 1d6cef2 を Unity 6000.6.8f1 で再検証し、実配置モック15件が通過した（PlayMode.5KLL30MV）。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。",
+      "notes": "遠征モックの既存補給宝箱と騎士の装備候補は同じ盾カテゴリ・ID 4231 を使う。試作盾の装備定義は騎士の既存ガード性能を維持する。装備台で装備・解除し、ロードで所持と装備を復元する。物理盾の防御変更と実命中は select-saved-native-3d-weapon-slots-and-shield の検証を参照する。Unity 6000.6.8f1 の PlayMode では配線前に開封後の盾所持が0で失敗（PlayMode.1qQiit0n）、配線後は遠征モック15件が成功（PlayMode.WXdZMoG4）。 持ち方切替後の 1d6cef2 を Unity 6000.6.8f1 で再検証し、実配置モック15件が通過した（PlayMode.5KLL30MV）。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。 左腕の表示リグに、衝突形状を持たない試作プレートを設定した。片手装備と装備の保存復元では表示し、初期状態・解除・両手持ち・未装備スロットでは隠れる。 Unity 6000.6.8f1 の実配置では表示未設定で1件失敗（PlayMode.7ZNLnopV）、表示設定後の 8359ca8 は装備・遠征モックのPlayMode 26件が通過（PlayMode.gYnplDxU）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "145919daa7e18baf536004888d0fc9f80d67d287ce842ec44c09abe10237a98b",
         "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "b0234439719252303989498c77b96df7fb9d353a1167016ee76433294b90d677",
@@ -7052,8 +7052,8 @@
         "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "258859a02f9f1b179af259f300bdfca8d863db565f740f5dc9e4c1e5f084989a",
         "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "d4874b1ffbe936f13bee032cc9fc545a348a00b6d54e48868ee3cafa8f76b5f9",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "e9f4a55accc3b841da61f081760d68192b5146a2dbd5bdaedd50c79d561407e0",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "a1e2bd218f5a68dc7c93594f8a60f8da51cbb44258e4c5a82986e5f4055573c3",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b178253422764af65668d117ddbc8bc81558f59107f8bc2332123bde9e9ad8a7"
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "4ad398dffa4b4cc7d0127019ac74f3401b2b4cf32dfd47dad6cd0cfb638a256b",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "f89dcb001116458adfe8e44be3166257404818af01c0ab1f92d1e189be7e24e3"
       }
     }
   },
