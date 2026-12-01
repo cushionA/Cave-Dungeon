@@ -3428,14 +3428,14 @@
         "Assets/Tests/PlayMode/MissionAttackSlots3DPlayTests.cs",
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
       ],
-      "notes": "同じ対象世代の枠を一件だけ確保し、行動の受理とグループに結び付ける。拒否、終了、中断、参加個体の失効で枠を返す。 Unity 6000.6.8f1でMissionAttackSlots3DPlayTests 4件、GroupBattle3DScenePlayTests 1件が成功。 自分の攻撃枠を保持中の向きと、次候補への接近を同じ版へ取り込んだ後に、Unity 6000.6.8f1のPlayModeで関連56件を再検証した。 配置済みの同期攻撃を統合した307a50eで関連PlayMode 71件が成功した。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはAttackSlot_TwoAlliesRequestSameTargetTogether_OnlyAcceptedActionHoldsThroughRecovery。 1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはAttackSlot_StartNotificationReentersAndRemovesTarget_ProvisionalReservationCancelsAfterAcceptance、AttackSlot_TwoAlliesRequestSameTargetTogether_OnlyAcceptedActionHoldsThroughRecovery。 13437c0 の PlayMode でこの経路の登録済みフィクスチャが成功（PlayMode.argzoId3）。",
+      "notes": "同じ対象世代の枠を一件だけ確保し、行動の受理とグループに結び付ける。拒否、終了、中断、参加個体の失効で枠を返す。 Unity 6000.6.8f1でMissionAttackSlots3DPlayTests 4件、GroupBattle3DScenePlayTests 1件が成功。 自分の攻撃枠を保持中の向きと、次候補への接近を同じ版へ取り込んだ後に、Unity 6000.6.8f1のPlayModeで関連56件を再検証した。 配置済みの同期攻撃を統合した307a50eで関連PlayMode 71件が成功した。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはAttackSlot_TwoAlliesRequestSameTargetTogether_OnlyAcceptedActionHoldsThroughRecovery。 1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはAttackSlot_StartNotificationReentersAndRemovesTarget_ProvisionalReservationCancelsAfterAcceptance、AttackSlot_TwoAlliesRequestSameTargetTogether_OnlyAcceptedActionHoldsThroughRecovery。 13437c0 の PlayMode でこの経路の登録済みフィクスチャが成功（PlayMode.argzoId3）。 ed1d887 の PlayMode で登録済みフィクスチャが成功（PlayMode.9sX4urEo）。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "81dcc133ef280731a3e40b2b7d90b9d69a44e6aa61a4cb1bd7b72ea4719cf617",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "1e496079d7b0753a33b649a66a80ee5842ac12d13dbd0e3af897d351ec45d702",
         "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "571123d6eaa6f03b839ffb5d84c981ce841585785b35fa283777dcf2b76c2b10",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "341d1434f27c63e346b7869bff33d47a6bf5743935f4a72c4843d5976f143f88",
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "906affd99f13b1d343389f12e8cf59e9e9f396eebcc43cb2b44d9427016616c8",
         "Assets/Tests/PlayMode/MissionAttackSlots3DPlayTests.cs": "e9cc532cf9a65b2e8bd6ff6823f8bfe8cc0fd9cd371e4b3749ec68920408fbae",
-        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "13046caaf7979bceb4a31413deaa2336b8cae53c07a58df0ad6121864792c0c5",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "ed3ed87797efb63ab15659d0ef309790df59f0371297b1fa43d88105e8fe6a77",
         "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "8a320dc188e110e4766958099a19814b824adaa3f44d945f78ee38a9eca8d08d"
       }
     }
@@ -6805,15 +6805,15 @@
       "tests": [
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
       ],
-      "notes": "集団戦テストシーンでは、開始集合が有効な試行に限り、設定済みの敵指揮官の登録世代を確認し、固定更新から既存の集合号令を一度発令する。騎士の集合と同時進行し、敵前衛の移動と受理、味方の凍結中の保留、陣営ごとの異なる任務IDと独立した取消を確認。2026-12-01、Unity 6000.6.8f1 Play Mode。bba431c は敵の開始集合が届かず失敗。実行ID: goal-feature-db-sol-authored-enemy-rally-red/PlayMode.I0ROdTYC。9f96594 の集団戦実シーン、遭遇、号令入力、探索召喚、遠征モック、シスターの60件成功。実行ID: goal-feature-db-sol-authored-enemy-rally-green/PlayMode.i6eC1gzZ。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはAuthoredCommander_OpensItsOwnRallyAndReleasesOnlyItsSide。 作者指定の目撃条件を統合後、既存回帰を再実行。1f7aa82 の集団戦実シーン、3D遭遇・観測・攻撃枠、号令入力、探索召喚、遠征モックの92件成功。実行ID: goal-feature-db-sol-commander-reported-rally-green/PlayMode.uaAHmNMV。 13437c0 の PlayMode でこの経路の登録済みフィクスチャが成功（PlayMode.argzoId3）。",
+      "notes": "集団戦テストシーンでは、開始集合が有効な試行に限り、設定済みの敵指揮官の登録世代を確認し、固定更新から既存の集合号令を一度発令する。騎士の集合と同時進行し、敵前衛の移動と受理、味方の凍結中の保留、陣営ごとの異なる任務IDと独立した取消を確認。2026-12-01、Unity 6000.6.8f1 Play Mode。bba431c は敵の開始集合が届かず失敗。実行ID: goal-feature-db-sol-authored-enemy-rally-red/PlayMode.I0ROdTYC。9f96594 の集団戦実シーン、遭遇、号令入力、探索召喚、遠征モック、シスターの60件成功。実行ID: goal-feature-db-sol-authored-enemy-rally-green/PlayMode.i6eC1gzZ。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはAuthoredCommander_OpensItsOwnRallyAndReleasesOnlyItsSide。 作者指定の目撃条件を統合後、既存回帰を再実行。1f7aa82 の集団戦実シーン、3D遭遇・観測・攻撃枠、号令入力、探索召喚、遠征モックの92件成功。実行ID: goal-feature-db-sol-commander-reported-rally-green/PlayMode.uaAHmNMV。 13437c0 の PlayMode でこの経路の登録済みフィクスチャが成功（PlayMode.argzoId3）。 ed1d887 の PlayMode で登録済みフィクスチャが成功（PlayMode.9sX4urEo）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "b908e58fab84a0d22c581a55de088af5aa7b5fbf142e1de91de671b645331e98",
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "421e4c169c7fb02cfe9a568685a50496fd4a9a06ce8bb78250b73c8c5b8a647a",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "81dcc133ef280731a3e40b2b7d90b9d69a44e6aa61a4cb1bd7b72ea4719cf617",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "1e496079d7b0753a33b649a66a80ee5842ac12d13dbd0e3af897d351ec45d702",
         "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "8a320dc188e110e4766958099a19814b824adaa3f44d945f78ee38a9eca8d08d",
         "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
-        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "13046caaf7979bceb4a31413deaa2336b8cae53c07a58df0ad6121864792c0c5"
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "ed3ed87797efb63ab15659d0ef309790df59f0371297b1fa43d88105e8fe6a77"
       }
     }
   },
@@ -7385,10 +7385,10 @@
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/MissionAttackSlots3DPlayTests.cs"
       ],
-      "notes": "現行3D集団戦の集中攻撃。既定は実配置の盾兵Aの受理済み実行IDと敵の ActorRef に一致する実命中を確認し、先行の実行グループ完了と攻撃枠の解放を待ってシスターが同じ敵へ攻撃する。役割変更・中断・準備期限・実行期限で連携を終了する。任意の assignedDirectExplosive と正の有限な実行期限を設定すると、同じ敵の攻撃枠で受理された先行弾の実行ID、発生元 ActorRef、配置物とその有効化世代を照合し、直接起爆と先行グループ完了の両方が成立した場合だけ後続を解放する。連鎖起爆と反射は合図の発生元に含めない。任意設定の直接起爆は既存の集団戦シーンへ試験中だけ既存の弾と配置物を組み合わせて確認し、収録シーンの設定は変更していない。Unity 6000.6.8f1 PlayMode。6e97450 では実際に受理・発射しても指定物の起爆がなく、対象2件中1件が失敗（goal-feature-db-sol-assigned-prop-adjusted-red/PlayMode.jtBz9eZq）。13437c0 では実行完了と直接起爆後の後続開始、同じ生存敵への攻撃、発射後に再有効化された配置物の拒否、既存の命中・中断・期限と連鎖起爆を含む24件が成功（goal-feature-db-sol-assigned-prop-adjusted-green/PlayMode.argzoId3）。試験は実際に観測した合図の順序を確認した。",
+      "notes": "現行3D集団戦の集中攻撃。既定は実配置の盾兵Aの受理済み実行IDと敵の ActorRef に一致する実命中を確認し、先行の実行グループ完了と攻撃枠の解放を待ってシスターが同じ敵へ攻撃する。役割変更・中断・準備期限・実行期限で連携を終了する。任意の assignedDirectExplosive と正の有限な実行期限を設定すると、同じ敵の攻撃枠で受理された先行弾の実行ID、発生元 ActorRef、配置物とその有効化世代を照合し、直接起爆と先行グループ完了の両方が成立した場合だけ後続を解放する。連鎖起爆と反射は合図の発生元に含めない。任意設定の直接起爆は既存の集団戦シーンへ試験中だけ既存の弾と配置物を組み合わせて確認し、収録シーンの設定は変更していない。Unity 6000.6.8f1 PlayMode。6e97450 では実際に受理・発射しても指定物の起爆がなく、対象2件中1件が失敗（goal-feature-db-sol-assigned-prop-adjusted-red/PlayMode.jtBz9eZq）。13437c0 では実行完了と直接起爆後の後続開始、同じ生存敵への攻撃、発射後に再有効化された配置物の拒否、既存の命中・中断・期限と連鎖起爆を含む24件が成功（goal-feature-db-sol-assigned-prop-adjusted-green/PlayMode.argzoId3）。試験は実際に観測した合図の順序を確認した。 先行攻撃の受理前に指定物が失効した場合、起爆の役割指定を解除し、同じ集中攻撃IDで同じ敵への通常攻撃を続ける。受理済みの弾の判定は従来どおり。6124c7dでは装置の再有効化後に攻撃が受理されなかった（goal-feature-db-sol-assigned-prop-pending-red/PlayMode.LGXIupI4）。ed1d887では同じ号令の受理と同じ生存敵への攻撃開始を確認し、関連PlayMode 25件が成功（goal-feature-db-sol-assigned-prop-pending-green/PlayMode.9sX4urEo）。",
       "verification_hashes": {
         "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "9c139b54301cf9edab6666ddc8c7df1b78cc98d022d3e67e60f6a02a85d8f54a",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "81dcc133ef280731a3e40b2b7d90b9d69a44e6aa61a4cb1bd7b72ea4719cf617",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "1e496079d7b0753a33b649a66a80ee5842ac12d13dbd0e3af897d351ec45d702",
         "Assets/MyAsset/Runtime/AI/EncounterExplosiveAim3D.cs": "7e352178e46cb3079b4a39af977daa9718d5c1c388625c1904cb793e399ded50",
         "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "571123d6eaa6f03b839ffb5d84c981ce841585785b35fa283777dcf2b76c2b10",
         "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "523a01e315ae91cba7eb2261ed57c206f8d1c64450f1e450231b158bf9d06646",
@@ -7399,7 +7399,7 @@
         "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
         "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs": "a9f5dff1035e7f4c8d800a76457d3c1df3b9dcb32147c762dddfdf089bdf83d9",
         "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs": "b16818c238d176b7c296e0562b9f7e419db5a7869dfc351ccc0f41450933cc58",
-        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "13046caaf7979bceb4a31413deaa2336b8cae53c07a58df0ad6121864792c0c5",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "ed3ed87797efb63ab15659d0ef309790df59f0371297b1fa43d88105e8fe6a77",
         "Assets/Tests/PlayMode/MissionAttackSlots3DPlayTests.cs": "e9cc532cf9a65b2e8bd6ff6823f8bfe8cc0fd9cd371e4b3749ec68920408fbae"
       }
     }
@@ -7442,12 +7442,12 @@
       "tests": [
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
       ],
-      "notes": "騎士が集中攻撃を発令した際、配置した盾兵Aの受理済みの実行IDと実被弾者を照合する。その攻撃枠が正常に解放された後、シスターは射線・射程・枠の検査を通って同じ相手に射撃する。先行攻撃を中断すると後続攻撃を開始しない。Unity 6000.6.8f1でシーンの役割参照を保存して再読込し、既存シーンの先行前射撃の再現と、修正版1471ba1の関連PlayMode 43件の成功を確認した。 最終監査では307a50eの同じシーンと実装で、探索の号令応答を含むPlayMode 71件が成功した。 設定した準備期限は発令から先行攻撃の受理まで、実行期限は先行攻撃の受理から後続攻撃の受理まで。期限超過後も受理済みの先行攻撃は自然に完了する。Unity 6000.6.8f1で両期限の超過と期限内の成功を確認し、関連PlayMode 74件が成功した。既存シーンの設定は保持した。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはAuthoredFocusFire_InterruptedAssignedSwordDoesNotStartSister、AuthoredFocusFire_WaitsForAssignedSwordHitAndSlotReleaseBeforeSisterStarts、AuthoredFocusFire_WhenExecutionExpires_LeadingAttackFinishesWithoutSister、AuthoredFocusFire_WhenPreparationExpires_DoesNotAcceptALateLeadingAttack、AuthoredFocusFire_WithinBothDeadlines_SisterStillStartsAfterTheHit。 作者指定の目撃条件を統合後、既存回帰を再実行。1f7aa82 の集団戦実シーン、3D遭遇・観測・攻撃枠、号令入力、探索召喚、遠征モックの92件成功。実行ID: goal-feature-db-sol-commander-reported-rally-green/PlayMode.uaAHmNMV。 13437c0 の PlayMode でこの経路の登録済みフィクスチャが成功（PlayMode.argzoId3）。",
+      "notes": "騎士が集中攻撃を発令した際、配置した盾兵Aの受理済みの実行IDと実被弾者を照合する。その攻撃枠が正常に解放された後、シスターは射線・射程・枠の検査を通って同じ相手に射撃する。先行攻撃を中断すると後続攻撃を開始しない。Unity 6000.6.8f1でシーンの役割参照を保存して再読込し、既存シーンの先行前射撃の再現と、修正版1471ba1の関連PlayMode 43件の成功を確認した。 最終監査では307a50eの同じシーンと実装で、探索の号令応答を含むPlayMode 71件が成功した。 設定した準備期限は発令から先行攻撃の受理まで、実行期限は先行攻撃の受理から後続攻撃の受理まで。期限超過後も受理済みの先行攻撃は自然に完了する。Unity 6000.6.8f1で両期限の超過と期限内の成功を確認し、関連PlayMode 74件が成功した。既存シーンの設定は保持した。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはAuthoredFocusFire_InterruptedAssignedSwordDoesNotStartSister、AuthoredFocusFire_WaitsForAssignedSwordHitAndSlotReleaseBeforeSisterStarts、AuthoredFocusFire_WhenExecutionExpires_LeadingAttackFinishesWithoutSister、AuthoredFocusFire_WhenPreparationExpires_DoesNotAcceptALateLeadingAttack、AuthoredFocusFire_WithinBothDeadlines_SisterStillStartsAfterTheHit。 作者指定の目撃条件を統合後、既存回帰を再実行。1f7aa82 の集団戦実シーン、3D遭遇・観測・攻撃枠、号令入力、探索召喚、遠征モックの92件成功。実行ID: goal-feature-db-sol-commander-reported-rally-green/PlayMode.uaAHmNMV。 13437c0 の PlayMode でこの経路の登録済みフィクスチャが成功（PlayMode.argzoId3）。 ed1d887 の PlayMode で登録済みフィクスチャが成功（PlayMode.9sX4urEo）。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "81dcc133ef280731a3e40b2b7d90b9d69a44e6aa61a4cb1bd7b72ea4719cf617",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "1e496079d7b0753a33b649a66a80ee5842ac12d13dbd0e3af897d351ec45d702",
         "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "571123d6eaa6f03b839ffb5d84c981ce841585785b35fa283777dcf2b76c2b10",
         "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
-        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "13046caaf7979bceb4a31413deaa2336b8cae53c07a58df0ad6121864792c0c5"
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "ed3ed87797efb63ab15659d0ef309790df59f0371297b1fa43d88105e8fe6a77"
       }
     }
   },
@@ -8923,12 +8923,12 @@
       "tests": [
         "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs"
       ],
-      "notes": "独立の試作室で、既存の直進弾を使う敵射手の有効フェーズ、起点から連動先への起爆順、起点では騎士のHPが減らず連動先で減ることを確認した。Unity 6000.6.8f1のPlayModeで試作室1件と既存9件が成功。 13437c0 の PlayMode でこの経路の登録済みフィクスチャが成功（PlayMode.argzoId3）。",
+      "notes": "独立の試作室で、既存の直進弾を使う敵射手の有効フェーズ、起点から連動先への起爆順、起点では騎士のHPが減らず連動先で減ることを確認した。Unity 6000.6.8f1のPlayModeで試作室1件と既存9件が成功。 13437c0 の PlayMode でこの経路の登録済みフィクスチャが成功（PlayMode.argzoId3）。 ed1d887 の PlayMode で登録済みフィクスチャが成功（PlayMode.9sX4urEo）。",
       "verification_hashes": {
         "Assets/MyAsset/Data/PLACEHOLDER_BridgeCaster3D_Info.asset": "7c239cf4658b347361aeb3ad190b9e32842651688ffcfce1227b7b6357f7bf99",
         "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "9c139b54301cf9edab6666ddc8c7df1b78cc98d022d3e67e60f6a02a85d8f54a",
         "Assets/MyAsset/Data/PlayerInfo.asset": "5e28c3f72629909532b53a237309213490f45632c090678b1a64db64db45ba3a",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "81dcc133ef280731a3e40b2b7d90b9d69a44e6aa61a4cb1bd7b72ea4719cf617",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "1e496079d7b0753a33b649a66a80ee5842ac12d13dbd0e3af897d351ec45d702",
         "Assets/MyAsset/Runtime/AI/EncounterExplosiveAim3D.cs": "7e352178e46cb3079b4a39af977daa9718d5c1c388625c1904cb793e399ded50",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
         "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "523a01e315ae91cba7eb2261ed57c206f8d1c64450f1e450231b158bf9d06646",
@@ -12953,9 +12953,9 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs"
       ],
-      "notes": "登録した爆発物、目撃した敵の世代、味方の位置、実弾と同じ最初の接触を使う。弾の半径による遮断や遭遇未登録の味方がいる場合は通常の攻撃へ戻し、受理後の予備動作中に味方が入った場合は発射を中止する。 通常射撃へ戻った弾と、承認した物とは別の爆発物に先に当たる弾では起爆しない。 13437c0 の PlayMode でこの経路の登録済みフィクスチャが成功（PlayMode.argzoId3）。",
+      "notes": "登録した爆発物、目撃した敵の世代、味方の位置、実弾と同じ最初の接触を使う。弾の半径による遮断や遭遇未登録の味方がいる場合は通常の攻撃へ戻し、受理後の予備動作中に味方が入った場合は発射を中止する。 通常射撃へ戻った弾と、承認した物とは別の爆発物に先に当たる弾では起爆しない。 13437c0 の PlayMode でこの経路の登録済みフィクスチャが成功（PlayMode.argzoId3）。 ed1d887 の PlayMode で登録済みフィクスチャが成功（PlayMode.9sX4urEo）。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "81dcc133ef280731a3e40b2b7d90b9d69a44e6aa61a4cb1bd7b72ea4719cf617",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "1e496079d7b0753a33b649a66a80ee5842ac12d13dbd0e3af897d351ec45d702",
         "Assets/MyAsset/Runtime/AI/EncounterExplosiveAim3D.cs": "7e352178e46cb3079b4a39af977daa9718d5c1c388625c1904cb793e399ded50",
         "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "9dee8991708f85bbc7750b3f6ca12dc19921249361b9129725dd288658bd9182",
         "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "523a01e315ae91cba7eb2261ed57c206f8d1c64450f1e450231b158bf9d06646",
@@ -13245,16 +13245,16 @@
       "tests": [
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
       ],
-      "notes": "集団戦テストシーンで指揮官と同陣営の前衛Aを報告者に設定する。同じ遭遇・物理空間・観測tickの世代付き目撃だけで既存の開始集合を発令する。前の観測の旧世代と別前衛の目撃では発令せず、前衛Aが新世代で新たに目撃すると実前衛が集合へ動く。指揮官の視認がない集中攻撃は既存受付が拒否する。Unity 6000.6.8f1のSerializedObjectとSaveSceneで報告者の型付き参照を保存し、再読込で指揮官・開始設定・連携担当を確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。567f86a では目撃条件なしで開始集合が出て失敗。実行ID: goal-feature-db-sol-commander-reported-rally-red/PlayMode.pq5KPjEO。1f7aa82 の集団戦実シーン、3D遭遇・観測・攻撃枠、号令入力、探索召喚、遠征モックの92件成功。実行ID: goal-feature-db-sol-commander-reported-rally-green/PlayMode.uaAHmNMV。 13437c0 の PlayMode でこの経路の登録済みフィクスチャが成功（PlayMode.argzoId3）。",
+      "notes": "集団戦テストシーンで指揮官と同陣営の前衛Aを報告者に設定する。同じ遭遇・物理空間・観測tickの世代付き目撃だけで既存の開始集合を発令する。前の観測の旧世代と別前衛の目撃では発令せず、前衛Aが新世代で新たに目撃すると実前衛が集合へ動く。指揮官の視認がない集中攻撃は既存受付が拒否する。Unity 6000.6.8f1のSerializedObjectとSaveSceneで報告者の型付き参照を保存し、再読込で指揮官・開始設定・連携担当を確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。567f86a では目撃条件なしで開始集合が出て失敗。実行ID: goal-feature-db-sol-commander-reported-rally-red/PlayMode.pq5KPjEO。1f7aa82 の集団戦実シーン、3D遭遇・観測・攻撃枠、号令入力、探索召喚、遠征モックの92件成功。実行ID: goal-feature-db-sol-commander-reported-rally-green/PlayMode.uaAHmNMV。 13437c0 の PlayMode でこの経路の登録済みフィクスチャが成功（PlayMode.argzoId3）。 ed1d887 の PlayMode で登録済みフィクスチャが成功（PlayMode.9sX4urEo）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "b908e58fab84a0d22c581a55de088af5aa7b5fbf142e1de91de671b645331e98",
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "421e4c169c7fb02cfe9a568685a50496fd4a9a06ce8bb78250b73c8c5b8a647a",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "81dcc133ef280731a3e40b2b7d90b9d69a44e6aa61a4cb1bd7b72ea4719cf617",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "1e496079d7b0753a33b649a66a80ee5842ac12d13dbd0e3af897d351ec45d702",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
         "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "6ee3f220d48374c775fa7239a69e8ae4823693371066f75ea5c6f18db61baddf",
         "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
-        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "13046caaf7979bceb4a31413deaa2336b8cae53c07a58df0ad6121864792c0c5"
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "ed3ed87797efb63ab15659d0ef309790df59f0371297b1fa43d88105e8fe6a77"
       }
     }
   },
