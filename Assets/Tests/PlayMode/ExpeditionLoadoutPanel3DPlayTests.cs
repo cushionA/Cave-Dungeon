@@ -65,15 +65,7 @@ namespace Game.Tests.PlayMode
             TestSceneHelper.CreateGameManager();
             GameManager.Instance.enabled = false;
             string actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/InputSystem_Actions.inputactions").ToJson();
-            InputSettings settings = InputSystem.settings;
-            _previousEditorInputBehavior = settings.editorInputBehaviorInPlayMode;
-            _previousBackgroundBehavior = settings.backgroundBehavior;
-            _previousRunInBackground = Application.runInBackground;
-            _restoreInputSettings = true;
-            // Batch mode has no focused Game View, so synthetic keyboard events need player routing.
-            Application.runInBackground = true;
-            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
-            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            EnableBatchInput();
             Keyboard keyboard = AddDevice<Keyboard>();
             Mouse mouse = AddDevice<Mouse>();
             Gamepad gamepad = AddDevice<Gamepad>();
@@ -210,6 +202,19 @@ namespace Game.Tests.PlayMode
             Assert.IsNotNull(root.Q<Button>("loadout-weapon-slot-0"));
         }
 
+        private void EnableBatchInput()
+        {
+            InputSettings settings = InputSystem.settings;
+            _previousEditorInputBehavior = settings.editorInputBehaviorInPlayMode;
+            _previousBackgroundBehavior = settings.backgroundBehavior;
+            _previousRunInBackground = Application.runInBackground;
+            _restoreInputSettings = true;
+            // Batch mode has no focused Game View, so synthetic keyboard events need player routing.
+            Application.runInBackground = true;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        }
+
         private TDevice AddDevice<TDevice>() where TDevice : InputDevice
         {
             TDevice device = InputSystem.AddDevice<TDevice>();
@@ -225,10 +230,9 @@ namespace Game.Tests.PlayMode
             TestSceneHelper.CreateGameManager();
             GameManager.Instance.enabled = false;
             string actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/InputSystem_Actions.inputactions").ToJson();
-            _devices.Setup();
-            _mockDevices = true;
-            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
-            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            EnableBatchInput();
+            Keyboard keyboard = AddDevice<Keyboard>();
+            Mouse mouse = AddDevice<Mouse>();
             InputActionAsset bindings = InputActionAsset.FromJson(actions);
             _assets.Add(bindings);
             PlayerCombatLoadout3D loadout = CreateKnight(bindings, out CharacterActor3D knight,
