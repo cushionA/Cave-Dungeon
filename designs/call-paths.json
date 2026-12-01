@@ -38,6 +38,66 @@
   {
     "feature": "ExpeditionItems_WorldAcquisition3D",
     "path": {
+      "key": "show-existing-dialogue-alert-when-native-pickup-has-no-space",
+      "title": "3D拾得で通常枠の空きが足りないとき既存アラートを表示する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
+          "symbol": "PlayerCharacterInput3D.ConsumeInteraction",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D.TryInteract",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs",
+          "symbol": "WorldItemPickup3D.TryCollect",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs",
+          "symbol": "WorldItemCollection.RejectedByRegularCapacity",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.InventoryPickupFull",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/Integration/DialogueSystemBridge.cs",
+          "symbol": "DialogueSystemBridge.OnInventoryPickupFull",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/EditMode/WorldItemCollectionTests.cs"
+      ],
+      "notes": "作者の補給宝箱を実E長押しで操作し、部分取得では通知せず、空き不足で1個も取れないと既設UI ToolkitのAlertLabelに通知することを確認した。取得記録・宝箱を保ち、空きを作ると残りを取得できた。修正前は通知が無く失敗（PlayMode.FodkMW1p）。修正後9fd439bの単独PlayModeで1件成功（PlayMode.KRybH6FE）、取得・所持・旧セーブのEditMode 34件が成功（EditMode.W7qLpcQ1）。同じSHAの混合PlayModeでは16/17件。新規の入力試験だけがUnity InputSystem内のCached unprocessed valueエラーで中断した（PlayMode.xFcCHqa3）。",
+      "verification_hashes": {
+        "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
+        "Assets/Integration/DialogueSystemBridge.cs": "bcd07f4d6d3d37d7e4d9f19b4062668ad2fdd11285f3443c8ec2adc7a31ef3b7",
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "e124c0965c45be4a0cc0bc487185a9e35573034e59f697faa82a2aa9ca7188cf",
+        "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "841554f650097405c80bbad2ea839074d744196fbde8b3bb28f8d270dc60cf6e",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "29a60e28c5a5d4ca6f6b408f37cc342f0d4ff95791315148b227e9b48edee5bf",
+        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "df8e43f6cd52b87b1c07b938133a39dce0073f31c1d076aa775aa0cc0032653d",
+        "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "c34e67311deeb7647b2b3af25d1cc5abb4516219e81bfceb4e2093f318e93783",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "30cd43866cf8b872f0d36e4e13da2531c16edf557a324b3a21e0998fda8ececf",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "81d75172069a5931d0d8974ffb33061b941ccec50fb7a5883ccd3b94a79c979f",
+        "Assets/Tests/EditMode/WorldItemCollectionTests.cs": "73a43ef5ce666d1431e6c5e071f83836a96311ed3be2f96ac50874593d954955",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b72d5017fbee00435551965f4c596624160d8a954a41a61df808f4b6ad742512"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionItems_WorldAcquisition3D",
+    "path": {
       "key": "collect-authored-world-items-and-chests",
       "title": "配置アイテムと宝箱から装備・魔法・消耗品を取得する",
       "implementation_status": "implemented",

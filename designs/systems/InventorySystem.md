@@ -77,6 +77,7 @@ public enum ItemCategory : byte
 
 標準の配置は一度きりとし、配置IDを遠征内で一意かつ固定にする。入った分だけを品目ごとに記録し、空き不足で入らなかった分は残す。配置の `On Interacted` は全量を渡したときに通知する。通常のセーブで所持品と取得個数を同じスロットに保存し、スロットや区画を再読込しても再び取得できるのは残量だけとなる。`Respawn On Area Reload` を選んだ配置は、同じ区画にいる間は残量を保ち、区画やスロットを再読込すると初期量に戻る。敵ドロップの一時配置は、区画のアンロードかスロットの再読込で消える。保存による残量の切替は非表示中の配置にも適用する。 [3D拾得](../../Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs)・[取得個数の保存](../../Assets/MyAsset/Core/Inventory/WorldItemCollection.cs)
 
+遠征の通常操作で拾得を試みたとき、残っている品を通常枠の空き不足で1個も受け取れなければ、既存の会話アラートに「所持品に空きがありません。」と出す。空き不足で受け取れなかった品は配置に残り、続けて受け取れる。進行鍵、所持済みの装備・技、部分取得はこのアラートを出さない。[拾得からの通知](../../Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs)・[既存会話アラート](../../Assets/Integration/DialogueSystemBridge.cs)
 
 ## 所持枠
 通常枠は全カテゴリ共有で99枠。進行に必要な `KeyItem` だけを枠数から除き、通常枠が満杯でも取得できる。`KeyItem` は同じIDにつき1個まで取得でき、所持済みなら `Add` は0を返す。同じIDでも別カテゴリの所持品は別の品として扱う。

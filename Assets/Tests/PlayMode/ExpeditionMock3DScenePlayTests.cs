@@ -26,6 +26,8 @@ namespace Game.Tests.PlayMode
         private readonly HashSet<GameObject> _existingVendorSaves = new HashSet<GameObject>();
         private Scene _mock;
         private string _saveDirectory;
+        private InputTestFixture _pickupDevices;
+        private InputActionAsset _pickupActions;
 
         [UnityTearDown]
         public IEnumerator UnloadMock()
@@ -43,6 +45,9 @@ namespace Game.Tests.PlayMode
             _existingVendorSaves.Clear();
             TestSceneHelper.Cleanup();
             yield return null;
+            if (_pickupActions != null) { Object.Destroy(_pickupActions); _pickupActions = null; }
+            _pickupDevices?.TearDown();
+            _pickupDevices = null;
             if (Directory.Exists(_saveDirectory)) { Directory.Delete(_saveDirectory, recursive: true); }
         }
 
@@ -310,6 +315,79 @@ namespace Game.Tests.PlayMode
             Assert.That(root.Q<Button>("loadout-magic-4222"), Is.Not.Null);
             Submit(root, "loadout-close");
         }
+
+        [UnityTest]
+        public IEnumerator AuthoredSupplyChest_WhenTheInventoryIsFull_KeepsItsReceiptAndShowsTheDialogueAlert()
+        {
+            _pickupDevices = new InputTestFixture();
+            _pickupDevices.Setup();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            yield return LoadMock();
+
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            _pickupActions = InputActionAsset.FromJson(input.actions.ToJson());
+            input.actions = _pickupActions;
+            input.neverAutoSwitchControlSchemes = true;
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+            _pickupDevices.ScheduleFocusChangedEvent(true);
+            yield return new WaitForFixedUpdate();
+
+            NpcInteraction3D chest = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition supply chest");
+            WorldItemPickup3D pickup = chest.GetComponent<WorldItemPickup3D>();
+            GameObject marker = (GameObject)new SerializedObject(pickup).FindProperty("availableVisual").objectReferenceValue;
+            yield return WalkNear(knight, chest.transform.position + Vector3.back * 0.5f);
+            Assert.IsTrue(chest.CanInteract(knight.Actor.Hash));
+
+            const int filler = 994;
+            const string placementId = "expedition.mock.supply-chest";
+            const string fullMessage = "所持品に空きがありません。";
+            ItemEntry potion = new ItemEntry { itemId = 4101, category = ItemCategory.Consumable, count = 2, maxStack = 99 };
+            InventoryManager inventory = GameManager.Inventory;
+            Assert.That(inventory.Add(1102, ItemCategory.KeyItem, 1, 1), Is.EqualTo(1));
+            Assert.That(inventory.Add(4101, ItemCategory.Consumable, 98, 99), Is.EqualTo(98));
+            int missing = InventoryManager.k_MaxSlotCount - inventory.RegularSlotCount;
+            Assert.That(inventory.Add(filler, ItemCategory.Material, missing, 1), Is.EqualTo(missing));
+            Assert.That(inventory.RegularSlotCount, Is.EqualTo(InventoryManager.k_MaxSlotCount));
+
+            yield return HoldPickupKey(keyboard);
+            Assert.That(inventory.GetConsumableCount(4101), Is.EqualTo(99));
+            Assert.That(GameManager.WorldItems.GetRemaining(placementId, potion), Is.EqualTo(1));
+            Assert.IsTrue(marker.activeInHierarchy);
+            Assert.IsFalse(HasPickupAlert(fullMessage));
+
+            yield return HoldPickupKey(keyboard);
+            for (int i = 0; i < 15 && !HasPickupAlert(fullMessage); i++) { yield return null; }
+            Assert.IsTrue(HasPickupAlert(fullMessage), "実E長押しで既存アラートが満杯を伝える");
+            Assert.That(inventory.GetConsumableCount(4101), Is.EqualTo(99));
+            Assert.That(GameManager.WorldItems.GetRemaining(placementId, potion), Is.EqualTo(1));
+            Assert.IsTrue(marker.activeInHierarchy);
+            Assert.IsTrue(chest.CanInteract(knight.Actor.Hash));
+
+            Assert.That(inventory.Remove(filler, 4), Is.EqualTo(4));
+            yield return HoldPickupKey(keyboard);
+            Assert.That(inventory.GetConsumableCount(4101), Is.EqualTo(100));
+            Assert.That(GameManager.WorldItems.GetRemaining(placementId, potion), Is.Zero);
+            Assert.That(inventory.GetCount(4213, ItemCategory.Core), Is.EqualTo(1));
+            Assert.That(inventory.GetCount(4223, ItemCategory.PlayerMagic), Is.EqualTo(1));
+            Assert.That(inventory.GetCount(4231, ItemCategory.Shield), Is.EqualTo(1));
+            Assert.IsFalse(marker.activeInHierarchy);
+        }
+
+        private IEnumerator HoldPickupKey(Keyboard keyboard)
+        {
+            _pickupDevices.Press(keyboard.eKey, queueEventOnly: true);
+            InputSystem.Update();
+            yield return new WaitForSecondsRealtime(InputSystem.settings.defaultHoldTime + 0.1f);
+            yield return new WaitForFixedUpdate();
+            _pickupDevices.Release(keyboard.eKey, queueEventOnly: true);
+            InputSystem.Update();
+        }
+
+        private static bool HasPickupAlert(string message) => Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None)
+            .Select(document => document.rootVisualElement?.Q<Label>("AlertLabel"))
+            .Any(label => label != null && label.style.display.value == DisplayStyle.Flex && label.text == message);
 
         [UnityTest]
         public IEnumerator SupplyChest_WhenPotionRowChangesToDefinition_PreservesLegacyReceipt()

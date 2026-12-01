@@ -56,6 +56,12 @@ namespace Game.Core
             return _inventory.Add(item.itemId, item.category, Math.Min(item.count, remaining), maxStack);
         }
 
+        /// <summary>追加されなかった配置品が、通常枠の空きを必要としているか。</summary>
+        public bool RejectedByRegularCapacity(in ItemEntry item) =>
+            item.category != ItemCategory.KeyItem
+            && !_inventory.HasUniqueEquipmentOrAbility(item.itemId, item.category)
+            && _inventory.RegularSlotCount >= InventoryManager.k_MaxSlotCount;
+
         private int GetRemaining(string key, int count) =>
             _collected.TryGetValue(key, out int collected) ? Math.Max(0, count - collected) : count;
 
