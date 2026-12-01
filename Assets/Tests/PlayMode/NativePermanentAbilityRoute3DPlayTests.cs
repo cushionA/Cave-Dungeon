@@ -116,6 +116,31 @@ namespace Game.Tests.PlayMode
             Assert.That(knight.Motor.FeetPosition.x, Is.GreaterThan(gate.transform.position.x));
         }
 
+        [UnityTest]
+        public IEnumerator OrdinaryTalk_WithRewardComponent_StillDispatchesItsExistingEvent()
+        {
+            CharacterActor3D knight = FindInRoom<PlayerProgression3D>().GetComponent<CharacterActor3D>();
+            var npc = new GameObject("Conversation test");
+            SceneManager.MoveGameObjectToScene(npc, _scene);
+            npc.transform.position = knight.Motor.FeetPosition;
+            NpcInteraction3D interaction = npc.AddComponent<NpcInteraction3D>();
+            PermanentAbilityReward3D reward = npc.AddComponent<PermanentAbilityReward3D>();
+            SetField(reward, "ability", AbilityFlag.WallKick);
+            int talked = 0;
+            var conversation = new UnityEngine.Events.UnityEvent();
+            conversation.AddListener(() => talked++);
+            SetField(interaction, "onInteracted", conversation);
+
+            Assert.IsTrue(interaction.TryInteract(knight));
+            Assert.AreEqual(1, talked);
+            Assert.IsTrue(GameManager.Stats.CanGrantPermanentAbilityFlags(knight.Actor.Hash, AbilityFlag.WallKick));
+
+            Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(knight.Actor.Hash, AbilityFlag.WallKick));
+            Assert.IsTrue(interaction.TryInteract(knight));
+            Assert.AreEqual(2, talked);
+            yield return null;
+        }
+
         private IEnumerator LoadRoom()
         {
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(k_ScenePath,

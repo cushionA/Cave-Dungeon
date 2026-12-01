@@ -164,6 +164,36 @@ namespace Game.Tests.PlayMode
             yield return null;
         }
 
+        [UnityTest]
+        public IEnumerator AbilityGate3D_DisablingComponentWithKnightInside_DoesNotEnableTheBarrierOnTheKnight()
+        {
+            CharacterActor3D knight = CreateActor(CharacterFeature.Player);
+            ActorRef owner = knight.Actor;
+            BoxCollider barrier = CreateGate(knight.gameObject.scene, knight, AbilityFlag.WallKick);
+            EquipmentDefinition core = ScriptableObject.CreateInstance<EquipmentDefinition>();
+            _assets.Add(core);
+            SetField(core, "_slot", EquipSlot.Core);
+            SetField(core, "_grantedFlags", AbilityFlag.WallKick);
+            GameManager.Equipment.Equip(owner.Hash, core);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(barrier.enabled);
+
+            knight.transform.position += barrier.transform.position - knight.Body.bounds.center;
+            Physics.SyncTransforms();
+            AbilityGate3D gate = barrier.GetComponent<AbilityGate3D>();
+            gate.enabled = false;
+            Assert.IsFalse(barrier.enabled, "騎士に重なる実コライダーを有効化しない");
+
+            Assert.AreSame(core, GameManager.Equipment.Unequip(owner.Hash, EquipSlot.Core));
+            gate.enabled = true;
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(barrier.enabled);
+            knight.transform.position += Vector3.right * 2f;
+            Physics.SyncTransforms();
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(barrier.enabled);
+        }
+
         private Scene CreateRoom(string name, LocalPhysicsMode physics)
         {
             Scene room = SceneManager.CreateScene(name, new CreateSceneParameters(physics));
