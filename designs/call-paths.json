@@ -340,10 +340,15 @@
     "path": {
       "key": "wire-combined-story-flags-to-scene-actions",
       "title": "全体・マップ別の複数フラグでシーンの状態を変える",
-      "implementation_status": "planned",
+      "implementation_status": "implemented",
       "connection_status": "partial",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionEventEntry3D.cs",
+          "symbol": "ExpeditionEventEntry3D.RequestReturn",
+          "kind": "entry"
+        },
         {
           "file": "Assets/MyAsset/Core/Save/FlagManager.cs",
           "symbol": "FlagManager.SetGlobalFlag",
@@ -355,24 +360,51 @@
           "kind": "entry"
         },
         {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.BindFlagsToActiveArea",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs",
           "symbol": "LevelStreamingOrchestrator.AttachFlagManager",
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Runtime/World/ExpeditionEventEntry3D.cs",
-          "symbol": "ExpeditionEventEntry3D",
+          "file": "Assets/MyAsset/Core/Save/FlagConditionSet.cs",
+          "symbol": "FlagConditionSet.IsMet",
           "kind": "read"
         },
         {
-          "file": "Assets/MyAsset/Core/World/Gate/GateController.cs",
-          "symbol": "GateStateController.TryOpen",
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs",
+          "symbol": "ExpeditionFlagState3D.Refresh",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "Expedition event entrance / Interaction sign",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "既存の全体・マップ別フラグを再利用し、3Dで区画を移動した時に正しいマップのフラグを扱う。各フラグの真偽をすべて・いずれかで評価し、扉の開閉や敵・宝箱の出現、商品の解放をUnity設定からつなぐ。実シーンで依頼完了とボス撃破の組み合わせ、スロット切替、区画再読込とロード復帰を確認する。扉などの状態は復帰時に反映し、一度きりの報酬の再付与を防ぐ。",
-      "verification_hashes": {}
+      "tests": [
+        "Assets/Tests/EditMode/FlagManagerTests.cs",
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs",
+        "Assets/Tests/EditMode/LevelStreamingFlagManagerWiringTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs"
+      ],
+      "notes": "全体・マップ別の真偽をAll/Anyで評価し、扉を含むシーン内オブジェクトの有効状態へ反映する。加算ロード、先読み、スロット復元、活動区画の解放、取得済み状態での再配置を検証対象とする。本編の依頼・ボス・扉・敵・宝箱の配置と、3Dショップの商品行への接続を残す。 Unity 6000.6.8f1で対象ブランチのフラグEditMode 26件、3D区画PlayMode 3件が成功。未解決の区画IDで状態を上書きしないことを確認。本編配置・ショップ商品行は残件。 遠征モックの石碑では、既存の完了フラグで頭上の操作案内を切り替える。Unity 6000.6.8f1のPlayModeで長押しからの通常再生とスキップの2件が成功し、完了前・完了済みのスロットの切替で案内を復元した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Save/FlagConditionSet.cs": "a8b4d17c1d75fc4e3b8507d333dba0c59ce7349ca9a686fd7649db86587e8472",
+        "Assets/MyAsset/Core/Save/FlagManager.cs": "5b8e238781b3c7a746fc26395b82e5853cce99e46dbaf1ade4c972b209ba74fc",
+        "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs": "105662cc1b5c88658965e087f2896a34848b39a55df918926b63272dd76fa2b8",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "8e2d7608133f3e2b79ed1dac0b59c5527b6f4d248008478271a7ed37d68d2704",
+        "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "45add6f535ea1b2bff9b969581afe58d96a53cd395d31a3930e6d62cc34068d1",
+        "Assets/Tests/EditMode/FlagManagerTests.cs": "4983b4706ef5e203f5ce5378b83d3f83babe8797ac7054896e6e9a584a9bd536",
+        "Assets/Tests/EditMode/LevelStreamingFlagManagerWiringTests.cs": "4b6c0e577bc552c0f1ec2e4361e16cb44cc97fa3269ca8945a1633c9e6cfed32",
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "e2833742e8fdd298705306fe4dbcbca5fb7240c30872989b8952d3aeb3d66fd1",
+        "Assets/MyAsset/Runtime/World/ExpeditionEventEntry3D.cs": "829777962f5ba16cf9f175ababea1f1c3c20d16e17f314f287fc78c678784020",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "4e5e3d0a854c94aaf8863cdec1263886ce57c8dc0446b3e93ff7782b701aa140",
+        "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs": "f064c46a4a835c34c209acac2a084b8318151250f72e73ae80517ffa47c6854a"
+      }
     }
   },
   {

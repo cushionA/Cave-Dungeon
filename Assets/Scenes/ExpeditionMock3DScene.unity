@@ -6785,6 +6785,7 @@ GameObject:
   - component: {fileID: 1995592563}
   - component: {fileID: 1995592562}
   - component: {fileID: 1995592561}
+  - component: {fileID: 1995592564}
   m_Layer: 0
   m_Name: Expedition event entrance
   m_TagString: Untagged
@@ -6838,6 +6839,27 @@ MonoBehaviour:
   gameplayCamera: {fileID: 645297486}
   eventScenePath: Assets/Scenes/ExpeditionEvent3DScene.unity
   completionFlag: expedition.mock.mine-seal-opened
+--- !u!114 &1995592564
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1995592560}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 580d4e6f15f147e0853a4c1e1b543f2c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionFlagState3D
+  conditions:
+    mode: 0
+    requirements:
+    - scope: 0
+      flagId: expedition.mock.mine-seal-opened
+      expectsFalse: 0
+  activeWhenMet: []
+  activeWhenUnmet:
+  - {fileID: 1442608581}
 --- !u!4 &1995592563
 Transform:
   m_ObjectHideFlags: 0

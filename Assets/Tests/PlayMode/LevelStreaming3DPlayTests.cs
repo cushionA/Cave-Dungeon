@@ -99,6 +99,104 @@ namespace Game.Tests.PlayMode
             Assert.That(SceneManager.GetSceneByPath(k_AreaB).isLoaded, Is.True);
         }
 
+        [UnityTest]
+        public IEnumerator StoryFlags_WhilePreloadingRestoringAndUnloading_FollowTheLiveArea()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            _origin = SceneManager.CreateScene(nameof(LevelStreaming3DPlayTests));
+            LevelStreamingOrchestrator streaming = CreateStreaming().Orchestrator;
+            FlagManager flags = GameManager.Flags;
+            SaveManager saves = GameManager.Saves;
+            Assert.AreEqual(_origin.name, flags.CurrentMapId);
+            flags.SetLocalFlag("gate-ready", true);
+            saves.Save(0);
+
+            Assert.IsNotNull(streaming.RequestAreaPreload(k_AreaA));
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (!streaming.IsLoaded(k_AreaA) && Time.realtimeSinceStartup < deadline) { yield return null; }
+            Assert.IsTrue(streaming.IsLoaded(k_AreaA));
+            Assert.AreEqual(_origin.name, flags.CurrentMapId);
+            Assert.IsTrue(flags.GetLocalFlag("gate-ready"));
+
+            Assert.IsTrue(streaming.TryActivateLoadedArea(k_AreaA));
+            Assert.AreEqual(k_AreaA, flags.CurrentMapId);
+            Assert.IsFalse(flags.GetLocalFlag("gate-ready"));
+            flags.SetLocalFlag("gate-ready", true);
+            saves.Save(1);
+
+            Assert.IsTrue(saves.Load(0));
+            Assert.AreEqual(k_AreaA, flags.CurrentMapId);
+            Assert.IsFalse(flags.GetLocalFlag("gate-ready"));
+            Assert.IsTrue(saves.Load(1));
+            Assert.IsTrue(flags.GetLocalFlag("gate-ready"));
+
+            yield return SceneManager.UnloadSceneAsync(SceneManager.GetSceneByPath(k_AreaA));
+            Assert.AreEqual(_origin.name, flags.CurrentMapId);
+            Assert.IsTrue(flags.GetLocalFlag("gate-ready"));
+        }
+
+        [UnityTest]
+        public IEnumerator StoryFlagBindings_ProjectSceneObjectsAndPreserveClaimedRewardsAcrossSlots()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            _origin = SceneManager.CreateScene(nameof(LevelStreaming3DPlayTests));
+            CreateStreaming();
+            GameObject gate = NewRoot("Closed gate", Vector3.zero);
+            GameObject reward = NewRoot("Unclaimed chest", Vector3.forward);
+            FlagCondition quest = new FlagCondition(FlagConditionScope.Global, "quest-complete");
+            FlagCondition boss = new FlagCondition(FlagConditionScope.MapLocal, "boss-defeated");
+            FlagCondition unclaimed = new FlagCondition(FlagConditionScope.MapLocal, "chest-claimed", expectedValue: false);
+            ExpeditionFlagState3D gateState = CreateFlagState(new FlagConditionSet(FlagConditionMode.All, quest, boss), gate, false);
+            FlagConditionSet rewardConditions = new FlagConditionSet(FlagConditionMode.All, quest, boss, unclaimed);
+            ExpeditionFlagState3D rewardState = CreateFlagState(rewardConditions, reward, true);
+            Assert.IsTrue(gate.activeSelf);
+            Assert.IsFalse(reward.activeSelf);
+            SaveManager saves = GameManager.Saves;
+            saves.Save(0);
+
+            gateState.MarkGlobalFlag("quest-complete");
+            GameManager.Flags.SwitchMap("another-loaded-area");
+            GameManager.Flags.SetLocalFlag("boss-defeated", true);
+            yield return null;
+            Assert.IsTrue(gate.activeSelf);
+            Assert.IsFalse(reward.activeSelf);
+
+            gateState.MarkLocalFlag("boss-defeated");
+            yield return null;
+            Assert.IsFalse(gate.activeSelf);
+            Assert.IsTrue(reward.activeSelf);
+            rewardState.MarkLocalFlag("chest-claimed");
+            yield return null;
+            Assert.IsFalse(reward.activeSelf);
+            saves.Save(1);
+
+            Object.Destroy(rewardState.gameObject);
+            yield return null;
+            CreateFlagState(rewardConditions, reward, true);
+            Assert.IsFalse(reward.activeSelf);
+            Assert.IsTrue(saves.Load(0));
+            yield return null;
+            Assert.IsTrue(gate.activeSelf);
+            Assert.IsFalse(reward.activeSelf);
+            Assert.IsTrue(saves.Load(1));
+            yield return null;
+            Assert.IsFalse(gate.activeSelf);
+            Assert.IsFalse(reward.activeSelf);
+        }
+
+        private ExpeditionFlagState3D CreateFlagState(FlagConditionSet conditions, GameObject target, bool activeWhenMet)
+        {
+            GameObject root = NewRoot("Story flag bindings", Vector3.zero);
+            root.SetActive(false);
+            ExpeditionFlagState3D state = root.AddComponent<ExpeditionFlagState3D>();
+            SetField(state, "conditions", conditions);
+            SetField(state, activeWhenMet ? "activeWhenMet" : "activeWhenUnmet", new[] { target });
+            root.SetActive(true);
+            return state;
+        }
+
         private LevelStreamingController CreateStreaming()
         {
             GameObject manager = NewRoot("Streaming test GameManager", Vector3.zero);

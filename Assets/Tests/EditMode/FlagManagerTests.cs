@@ -274,6 +274,31 @@ namespace Game.Tests.EditMode
             Assert.AreEqual("map_forest", _flagManager.CurrentMapId);
         }
 
+        [Test]
+        public void StoryFlagConditions_MixedScopesAndExpectedValues_ReadOnlyTheirOwnMap()
+        {
+            FlagCondition quest = new FlagCondition(FlagConditionScope.Global, "quest-complete");
+            FlagCondition boss = new FlagCondition(FlagConditionScope.MapLocal, "boss-defeated");
+            FlagCondition unclaimed = new FlagCondition(FlagConditionScope.MapLocal, "claimed", expectedValue: false);
+            FlagConditionSet all = new FlagConditionSet(FlagConditionMode.All, quest, boss, unclaimed);
+            FlagConditionSet any = new FlagConditionSet(FlagConditionMode.Any, quest, boss);
+
+            _flagManager.SwitchMap("hall");
+            _flagManager.SetLocalFlag("mine", "boss-defeated", true);
+            Assert.AreEqual("hall", _flagManager.CurrentMapId);
+            Assert.IsTrue(any.IsMet(_flagManager, "mine"));
+            Assert.IsFalse(all.IsMet(_flagManager, "mine"));
+            Assert.IsFalse(any.IsMet(_flagManager, "hall"));
+
+            _flagManager.SetGlobalFlag("quest-complete", true);
+            Assert.IsTrue(all.IsMet(_flagManager, "mine"));
+            Assert.IsFalse(all.IsMet(_flagManager, "hall"));
+            Assert.IsFalse(all.IsMet(_flagManager, null));
+            _flagManager.SetLocalFlag("mine", "claimed", true);
+            Assert.IsFalse(all.IsMet(_flagManager, "mine"));
+            Assert.IsTrue(any.IsMet(_flagManager, "mine"));
+        }
+
         private sealed class TrackingSaveable : ISaveable
         {
             public string SaveId => "earlier";

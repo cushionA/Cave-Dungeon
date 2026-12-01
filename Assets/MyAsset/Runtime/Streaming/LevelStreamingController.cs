@@ -32,6 +32,7 @@ namespace Game.Runtime
         private AsyncOperation _unloadOperation;
         private string _unloadOperationScene;
         private readonly Dictionary<Scene, string> _streamedScenes = new Dictionary<Scene, string>();
+        private SaveManager _saves;
 
         // シーン有効性チェックの注入フック（テスト用）。null時は SceneManager.GetSceneByName を使用。
         private Func<string, bool> _sceneValidityChecker;
@@ -87,6 +88,7 @@ namespace Game.Runtime
 
             // エリアアンロード完了時に Enemy/Projectile プールを解放（ゾンビオブジェクト残留防止）
             _orchestrator.OnAreaUnloadCompleted += HandleAreaUnloadCompleted;
+            BindFlagsToActiveArea();
             SceneManager.sceneUnloaded -= HandleExternalUnload;
             SceneManager.sceneUnloaded += HandleExternalUnload;
         }
@@ -94,10 +96,28 @@ namespace Game.Runtime
         private void OnDestroy()
         {
             SceneManager.sceneUnloaded -= HandleExternalUnload;
+            if (_saves != null) { _saves.Loaded -= OnSaveLoaded; }
             if (_orchestrator != null)
             {
                 _orchestrator.OnAreaUnloadCompleted -= HandleAreaUnloadCompleted;
             }
+        }
+
+        private void BindFlagsToActiveArea()
+        {
+            _orchestrator.AttachFlagManager(GameManager.Flags, sceneName => GetFlagMapId(ResolveScene(sceneName)));
+            if (_saves != null) { _saves.Loaded -= OnSaveLoaded; }
+            _saves = GameManager.Saves;
+            if (_saves != null) { _saves.Loaded += OnSaveLoaded; }
+        }
+
+        private void OnSaveLoaded(int _) => _orchestrator.RestoreActiveMapFlags();
+
+        internal static string GetFlagMapId(Scene scene)
+        {
+            if (!scene.IsValid()) { return null; }
+            string path = scene.path;
+            return string.IsNullOrEmpty(path) ? scene.name : path;
         }
 
         /// <summary>
@@ -322,6 +342,7 @@ namespace Game.Runtime
                 loadCallback,
                 unloadCallback);
             _orchestrator.OnAreaUnloadCompleted += HandleAreaUnloadCompleted;
+            BindFlagsToActiveArea();
         }
 #endif
     }
