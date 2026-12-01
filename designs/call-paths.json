@@ -18902,5 +18902,756 @@
       ],
       "notes": "[要望][仲間AI] 現行戦術の「プレイヤーを狙う相手」は敵から騎士への関係を調べる。新たに騎士自身が選択した対象を使う任意フィルターを戦術卓に追加する。既存3Dの攻撃用マルチロックは入力保持中だけ対象世代を公開する。受入条件は、有効時にシスターの通常の視認・敵性条件と現在のマークの両方を満たす候補だけを残し、複数なら既存の距離・HP等の並び順を使うこと。候補なしは既存の次ルール設定に従う。ロック解除・死亡・世代交代・ロード後に古い対象を使わず、任意設定と旧セーブの既定動作を保つ。"
     }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "reload-ordinary-area-after-reversing-at-unload-boundary",
+      "title": "Bの境界で引き返すと、解放中のAに戻る要求が消えて床が再ロードされない",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/Scenes/StreamingAreaB3DTestScene.unity",
+          "symbol": "Native boundary out of A",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "Load passage A before return gap",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs",
+          "symbol": "AreaBoundaryTrigger3D.OnTriggerEnter",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs",
+          "symbol": "LevelStreamingOrchestrator.RequestAreaLoad",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Streaming/LevelStreamingLogic.cs",
+          "symbol": "LevelStreamingLogic.RequestLoad",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs",
+          "symbol": "LevelStreamingOrchestrator.NotifyUnloadComplete",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
+      ],
+      "notes": "[P1][マップ] 静的確認と.NET 8による既存Coreの再現。Aを通常移動でロードしてBに入り、Bの境界でAの解放が始まった後、Aの解放完了前に南向きの境界を通る。RequestAreaLoadは通常解放中のAをロード済みとして拒否する。再現では復路の要求2回ともfalse、解放後はAが無く再ロード要求0回。先読み取消し時だけreloadAfterUnloadが有効になる（LevelStreamingOrchestrator.cs 93–94行）。また北進中に復路トリガーの内側で折り返すと南向きのOnTriggerEnter自体が来ない。Bの解放境界はz=9.25、重なる南向き境界はz=8.7、もう一つはz=10.1。受入条件は、通常解放を保留して折り返し、解放後にAへの要求1件が残ること。両トリガーが重なる地点での反転でも、騎士がAの床に戻れ、遷移と報酬が重複しないこと。 Unity 6000.6.8f1で、実際のA/BシーンとLevelStreamingControllerによる加算ロード・非同期解放を使って現象を再現（PlayMode.iAk8I54L、1件成功は不具合再現の成立）。Aの実床にRaycastが当たる状態からBを活動中にし、A解放開始直後に南向き境界と同じRequestAreaLoad(A)を2回呼んだ。両方false、12フレーム待ってもAは未ロード、Bはロード済み、Aの床は破棄、同じ位置のRaycastはA床に当たらず、Aロード開始数は初回の1回だけ。解放後に独立した再要求を送るとAロード開始は2回となり同じRaycastが再び床に当たった。騎士の実操作と物理トリガー通過はこの試験では代替している。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "deduplicate-additive-area-requests-by-canonical-scene-identity",
+      "title": "同じ区画を短いシーン名と完全パスで指定すると二重にロードされる",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs",
+          "symbol": "sceneToLoad",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.RequestAreaLoad",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs",
+          "symbol": "LevelStreamingOrchestrator.RequestAreaLoad",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Streaming/LevelStreamingLogic.cs",
+          "symbol": "LevelStreamingLogic.RequestLoad",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.LoadAdditiveIfAvailable",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs",
+        "Assets/Tests/EditMode/LevelStreamingCoreTests.cs"
+      ],
+      "notes": "[P2][マップ] 静的確認と.NET 8による既存Coreの再現。AreaBoundaryTrigger3Dが明示的に受け付ける二つの表記で、一つのBuild Settings登録区画を続けて要求する。CoreのHashSetは入力文字列そのものをキーにするためロード要求が2回送られ、一方の解放後ももう一方がロード済み。Unity側はフルパスをビルド番号、短名を名前でそれぞれ加算ロードし、完了時は入力名を再検索する。現行A/B境界の設定はフルパスで統一されている。受入条件は、同一区画を両表記で同時・順次に要求してもUnityのシーン・ルート・インタラクションが各1組、ロードと到達通知各1回。どちらの表記で解放しても所有状態が一致し、同名の別シーンがある場合も誤解放しないこと。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "track-and-retire-fallback-area-scene-loads",
+      "title": "設定したフォールバック区画が管理外で加算ロードされ、失敗のたびに残る",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.HandleLoadFailure",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.InvokeFallbackLoad",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.LoadAdditiveIfAvailable",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.IsLoadedAreaOf",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.TryAcceptRetry",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LevelStreamingControllerFallbackTests.cs",
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs"
+      ],
+      "notes": "[P2][マップ] 静的確認。対応している設定でfallbackSceneNameにビルド登録済み区画を指定し、無効な隣接区画のロードを2回要求する。通常のOnLoadSceneRequestedと異なりInvokeFallbackLoadはAsyncOperationを保持せず、完了時に_streamedScenesやOrchestratorへ登録しない。フォールバック区画を操作・通常解放できず、同じ失敗で再度加算ロードされ、敗北時の所有区画列挙からも漏れる。現行ExpeditionMock3DScene.unity 1557行は空設定なので、既定の遠征では発火しない。既存テストは代替コールバックの引数まで。受入条件は、実シーンを用いて失敗を2回起こし、代替シーンは最大1つ・管理対象で、通常離脱または遠征終了後に古いシーン・関連オブジェクトが残らないこと。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "AssetManagement_ProductionPipeline",
+    "path": {
+      "key": "exclude-vendor-demo-audio-from-expedition-player",
+      "title": "遠征のシーンから参照しないデモ音声21本が配布ビルドに含まれる",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "scripts/setup-codex-unity.sh",
+          "symbol": "Restored the injected local asset archive.",
+          "kind": "entry"
+        },
+        {
+          "file": "Packages/com.yucchiy.unicli-server/Editor/Handlers/BuildHandler.cs",
+          "symbol": "BuildHandler.ResolveScenes",
+          "kind": "read"
+        },
+        {
+          "file": "Packages/com.yucchiy.unicli-server/Editor/Handlers/BuildHandler.cs",
+          "symbol": "BuildPipeline.BuildPlayer",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "[P3][ビルド] Unity 6000.6.8f1でタイトル・遠征・イベント・区画A/Bの5シーンを指定し、StandaloneLinux64の非Developmentビルドに成功（BuildReportの合計121,406,237 B）。DetailedBuildReportのsourceAssetPathごとに本体と付帯データを合算すると、Pixel CrushersのDemo/Resourcesにある18音源404,520 B、Master AudioのExampleScenes/Audio/Resourcesにある3音源16,936 Bが入る。5シーンの再帰依存にこれらのパスは0件。Resourcesを通じて計421,456 B（AudioClip全体425,696 Bの99.0%）が同梱された。標準の全有効7シーン（合計121,428,272 B）でも同じ21音源・同じ容量を確認。これはビルド中の素材のパック容量で、メモリ常駐量は未計測。受入条件は、この21音源を配布対象から除外し、必要なResourcesの動的読込と会話UIは動作すること。同じ5シーンの非Developmentビルドでデモ音源のパス0件を確認する。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "ActionDefinition_Compilation",
+    "path": {
+      "key": "release-area-action-presentation-assets-after-last-consumer",
+      "title": "区画の退場後も常駐の技カタログが区画専用の効果音・アニメ・エフェクトを保持する",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.Awake",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.Execute3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs",
+          "symbol": "ActionCatalog.Register",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Animation/MotionPresentationData.cs",
+          "symbol": "MotionPresentationData.Capture",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/AttackExecutionSettings.cs",
+          "symbol": "AttackExecutionSettings.Capture",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.RemoveOwner",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.AttackPresentation.cs"
+      ],
+      "notes": "[P2][素材寿命] 3D攻撃を受け付ける際に常駐のGameManagerが持つActionCatalogへ定義を登録する。区画の敵が退場してもRemoveOwnerが登録解除するのはその個体の組込み動作だけであり、カタログの辞書には作者の定義とキャプチャした演出参照が残る。同一アセットは再利用される。増加要因は新しい区画固有の技とその素材を順次使うこと。Unity 6000.6.8f1 PlayModeで同仕様の区画専用素材2組を作り、一方だけを常駐GameManagerの技カタログに登録。区画をアンロードしGCとResources.UnloadUnusedAssetsを実行すると、登録側ではAttackInfo・MotionDefinition・AnimationClip・AudioClip・FX Prefabの5種類がすべて残り、対照側は0種類だった。実データ全体の占有バイト数は未計測。受入条件は、区画A/Bを入退場し、他の個体・動作中の技・飛翔中の弾が使う共有素材を保ち、最後の利用者が退場した区画専用の定義と演出参照を解放できること。再入場で同じ技を正常に使用できること。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "ActionSystem_SharedExecution",
+    "path": {
+      "key": "recycle-native-3d-attack-audio-emitters-after-playback",
+      "title": "連続ヒット時の3D攻撃音源を再利用し、会話中も再生終了後に回収する",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "kind": "entry",
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.HandleSpatialExecution"
+        },
+        {
+          "kind": "call",
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage3D"
+        },
+        {
+          "kind": "output",
+          "file": "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs",
+          "symbol": "AttackPresentation3D.Play"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.AttackPresentation.cs"
+      ],
+      "notes": "[P2][音声] 静的確認。クリップを割り当てた発動・命中のたびに GameObject と AudioSource を新規生成する。N体に命中すれば命中だけでN組、発動音は別の1組。音だけの場合も回収を Object.Destroy(emission, clip.length) のゲーム時間に依存させているため、再生直後の会話で timeScale が0の間は再生済みのルートとクリップ参照が残る。実配置の22アセットでは発動・命中クリップが未指定であり、現在のゲームでフレーム落ちは実測していない。受入条件は設定済みの音で同時命中・複数回の戦闘を反復し、必要な同時発音数が同じなら再使用後の生成数が増えず、会話中も自然終了した音源の貸出とClip参照が解消し、区画解放時に再生と所有参照が残らないこと。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "ActionSystem_SharedExecution",
+    "path": {
+      "key": "connect-native-3d-charge-start-and-ready-sounds",
+      "title": "溜め開始音・完了音は技に指定しても3Dの溜め入力から再生されない",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "kind": "entry",
+          "file": "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs",
+          "symbol": "EffectSoundInfo.chargeSound"
+        },
+        {
+          "kind": "read",
+          "file": "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs",
+          "symbol": "EffectSoundInfo.chargeCompleteSound"
+        },
+        {
+          "kind": "call",
+          "file": "Assets/MyAsset/Core/Actions/AttackExecutionSettings.cs",
+          "symbol": "AttackExecutionSettings.Capture"
+        },
+        {
+          "kind": "update",
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
+          "symbol": "ActionExecutionSystem.ReleaseAuthoredCharge"
+        },
+        {
+          "kind": "output",
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.HandleSpatialExecution"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.AttackPresentation.cs"
+      ],
+      "notes": "[P2][音声] 静的確認。正の溜め時間を持つ3D技のサウンド欄に chargeSound と chargeCompleteSound を割り当ててボタンを保持する。双方とも宣言以外に読み手がなく、登録時に捕捉される発動音・命中音・危険予告音の経路へ渡らない。設置済みの音源不足とは別に、クリップを指定しても無音になる。受入条件は作者指定のクリップが溜め開始時と最大溜め到達時に各1回だけ再生され、早期解放・中断・個体交代で遅れた完了音を鳴らさず、未設定の技は従来の音のまま動くこと。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "ActionSystem_SharedExecution",
+    "path": {
+      "key": "initialize-native-3d-consumable-vfx-in-owner-scene",
+      "title": "消耗品VFXのAwake・OnEnableから利用者または対象の床の区画を使う",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.HandleSpatialExecution",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.Consumables3D.cs",
+          "symbol": "GameActionRuntime.ShowConsumableEffect",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerItemUse3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs"
+      ],
+      "notes": "[P2][エフェクト] 回復薬・火炎瓶の使用とVFXには接続済み。ExpeditionMock3DScene.unity:6023–6024に両方の作者定義がある。Unity 6000.6.8f1 Linux Editorで、区画を記録する有効Prefabを回復薬へ割り当て、ベルトによる実際の使用経路で再現（PlayMode.mcRKMlAB、初回OnEnableも観測した追試PlayMode.v51oy0XZ）。利用者側をアクティブにした対照ではAwake・OnEnable・最終配置は利用者区画で、OnEnableは1回。別シーンをアクティブにしたケースではAwakeと初回OnEnableはアクティブシーン、2回目のOnEnableと最終配置は利用者区画になり、初期化区画のテストが失敗した。GameActionRuntime.Consumables3D.cs:193–204は床または利用者のシーンを選ぶが、まず親なしで有効なPrefabをInstantiateし、選んだシーンへの移動をその後で行う。別の区画がアクティブな時、PrefabのAwake/OnEnableは生成元のシーンで実行され、シーン単位の演出管理への登録・物理ワールドの取得が対象区画と食い違う。作者配置の2種はplayOnAwakeの単発粒子で、そこに登録用スクリプトは含まれない。現行粒子の永久残留は確認していない。既存のPlayerItemUse3DPlayTests.cs:89は初期化後のsceneだけを検証する。受入条件は、単回の使用で初回有効化後の不要な再有効化がなく、別シーンをアクティブにして永続シーンの薬・加算区画の床攻撃を使い、OnEnableで捕捉したsceneとphysicsSceneが利用者または床と一致し、他区画には登録されず、期限切れ/区画アンロードで正しい登録が解除されること。消費前の割り込み、スロット読込および通常効果の回数を維持する。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "Animation_Native3DActionPresentation",
+    "path": {
+      "key": "avoid-double-mixer-creation-at-native-character-motion-start",
+      "title": "3D騎士の最初の動作レイヤーを表示するたび、同一呼び出しでミキサーを2回生成する",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "[PLACEHOLDER] Knight",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordMotion.asset",
+          "symbol": "preMotionClip / activeClip / recoveryClip",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs",
+          "symbol": "CharacterAnimationController.Present3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs",
+          "symbol": "CharacterAnimationController.EnsureGraph",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs",
+          "symbol": "CharacterAnimationController.RebuildMixer",
+          "kind": "update"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs"
+      ],
+      "notes": "[P2][キャラクター] 静的確認。攻撃終了後、騎士に実配置の剣・弩・アイテムの有効なクリップを再生する。CharacterAnimationController.cs:199–201 で最後の実行が終わるとグラフを解放し、次の開始時に EnsureGraph（229–238）がレイヤーのないミキサーを作る。直後に Present（139–147,159–168,184–187）が最初のレイヤーを追加し、RebuildMixer（259,276–279）が新規ミキサーに接続し直して最初のものを破棄する。実配置の剣は予備0.1秒、有効0.2秒、復帰0.15秒に異なる3クリップを設定し、単独で全3相を通るとミキサー生成は4回。そのうち1個は最初の描画前に生成・破棄する。受入条件は、新規グラフで最初のクリップ再生に必要なミキサー生成を1回とし、既存の重ね合わせ、ポーズ、中断、最終レイヤー終了時・キャラ無効化時の解放が保たれること。CPU時間は未計測。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "reuse-native-3d-summon-instances-within-scene-budget",
+      "title": "通常召喚の死亡補充と増援訓練の再出撃で同じ種のモデル階層を作り直す",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "[PLACEHOLDER] Drill engineer template",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.TryDeploy",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.RemoveUnit",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.Dismiss",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
+      ],
+      "notes": "[P3][キャラクター] 静的確認。工兵を解放後に遠征モックの増援訓練で増援・撤退・再投入、または依頼シーンで死亡補充を繰り返す。ExpeditionSummonDeployment3D.cs:364–382 は毎回新しい親を作り、配置数と同じ回数だけテンプレートを Instantiate する。死亡・解散では同じインスタンスを再利用せず、607,621–622 で破棄する。シーンに直接参照済みのテンプレートを複製する処理で、ディスクからの再ロードや解放漏れは確認していない。受入条件は、同種・同時数で繰り返した場合の親・モデル階層の生成破棄を測定し、既存の同時出撃・編成上限に沿った再利用でウォームアップ後の反復を抑えること。死亡補充、ActorRef世代、HP・位置・状態・遭遇登録の初期化、失敗時の巻き戻し、シーン終了時の最終解放を試験する。実機のフレーム時間・メモリは未計測。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "AssetManagement_ProductionPipeline",
+    "path": {
+      "key": "keep-generated-files-pending-until-unity-binding",
+      "title": "ファイルを置いた時点で素材が配置済みになり、Unity参照を差し替える一覧から消える",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "tools/generate-images.py",
+          "symbol": "def fetch",
+          "kind": "entry"
+        },
+        {
+          "file": "tools/generate-images.py",
+          "symbol": "shutil.copy2(src, dest)",
+          "kind": "write"
+        },
+        {
+          "file": "tools/feature-db.py",
+          "symbol": "def bind_asset",
+          "kind": "write"
+        },
+        {
+          "file": ".claude/skills/bind-assets/SKILL.md",
+          "symbol": "assets --status pending",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "tools/test_feature_db.py"
+      ],
+      "notes": "[P2][素材制作] 静的確認と隔離環境での再現。generate-images.fetch はコピーの直後に feature-db bind を呼ぶ。音声・再利用画像にも同じ手順が記載される。指定オブジェクトの参照を差し替える /bind-assets は pending だけを対象にするため、コピー済み素材が作業から外れる。ファイルのある仮プロジェクトで Unity 上の変更なしに placed となり pending 検索から消えることを確認。受入条件は制作済みで未接続の素材を一覧で追跡し、参照の差替えと確認が終わって初めて完了すること。参照先のない独立素材にも対応する。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "AssetManagement_ProductionPipeline",
+    "path": {
+      "key": "pass-asset-placement-map-to-binding-command",
+      "title": "制作指示の配置図がバインド手順の一覧に引き継がれない",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": ".claude/skills/create-feature/SKILL.md",
+          "symbol": "add-asset <id>",
+          "kind": "entry"
+        },
+        {
+          "file": "tools/feature-db.py",
+          "symbol": "def add_asset",
+          "kind": "write"
+        },
+        {
+          "file": "tools/feature-db.py",
+          "symbol": "def list_assets",
+          "kind": "read"
+        },
+        {
+          "file": ".claude/skills/bind-assets/SKILL.md",
+          "symbol": "assets --status pending",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "tools/test_feature_db.py"
+      ],
+      "notes": "[P2][素材制作] 静的確認とCLIでの再現。指示書のPlacement Mapはパス・対象オブジェクト・部品・プロパティを指定するが、create-featureの登録例はこれを渡さない。全項目を --path と --target で明示した例でも、DBへの保存と get の表示は正常だが、bind-assets が参照する assets --status pending は4欄すべてを省く。受入条件は配置図付きの要求を通常の登録手順で渡し、差替え時にも同じパスと対象プロパティを一意に取得できること。旧行の未指定値も扱う。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "AssetManagement_ProductionPipeline",
+    "path": {
+      "key": "skip-previous-generation-request-for-empty-selection",
+      "title": "今回の画像生成対象が0件でも前回の依頼が再送される",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "tools/generate-images.py",
+          "symbol": "def prepare",
+          "kind": "entry"
+        },
+        {
+          "file": "tools/generate-images.py",
+          "symbol": "No pending image assets found.",
+          "kind": "read"
+        },
+        {
+          "file": "tools/generate-images.py",
+          "symbol": "def run",
+          "kind": "call"
+        },
+        {
+          "file": "tools/generate-images.py",
+          "symbol": "def submit",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "[P2][素材制作] 静的確認と外部送信を模擬した再現。前回の非空のasset-gen-request.jsonを残して、登録のないIDだけをrun --asset-idsで指定すると、prepareは何も書かずに戻る。runは前回のファイルからtotalを読み、今回の対象が0件でもsubmitとfetchへ進んだ。受入条件は今回生成対象がなければ外部ジョブもファイル取込も0回となり、対象がある場合は今回選んだIDだけを処理すること。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "AssetManagement_ProductionPipeline",
+    "path": {
+      "key": "isolate-generated-images-by-download-run",
+      "title": "今回の生成結果に画像がなくても前回の画像を成果物として配置する",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "tools/generate-images.py",
+          "symbol": "def fetch",
+          "kind": "entry"
+        },
+        {
+          "file": "tools/generate-images.py",
+          "symbol": "api.kernels_output",
+          "kind": "call"
+        },
+        {
+          "file": "tools/generate-images.py",
+          "symbol": "generated_assets.zip",
+          "kind": "read"
+        },
+        {
+          "file": "tools/generate-images.py",
+          "symbol": "shutil.copy2(src, dest)",
+          "kind": "write"
+        }
+      ],
+      "tests": [],
+      "notes": "[P2][素材制作] 静的確認と外部取得を模擬した再現。fetchは共通のoutputとextractedを使い回し、今回のダウンロード一覧と配置する画像を照合しない。前回の同名画像だけを残して今回の一覧を空にすると、その古い内容を配置して Placed 1/1 と出力した。受入条件はダウンロードした当該実行の結果だけを配置し、欠落品や途中失敗で既存ファイルを上書きせず、完了にも数えないこと。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "AssetManagement_ProductionPipeline",
+    "path": {
+      "key": "retain-audio-library-index-while-source-is-unmounted",
+      "title": "音声ライブラリが一時的に読めないだけで以前の検索候補がすべて消える",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": ".claude/skills/generate-assets/SKILL.md",
+          "symbol": "index update",
+          "kind": "entry"
+        },
+        {
+          "file": "tools/asset-index.py",
+          "symbol": "def scan_library",
+          "kind": "read"
+        },
+        {
+          "file": "tools/asset-index.py",
+          "symbol": "def update_index",
+          "kind": "write"
+        },
+        {
+          "file": "tools/asset-index.py",
+          "symbol": "def search_index",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "[P2][素材制作] 静的確認と一時ディレクトリでの再現。登録済みライブラリ1件・音声1件のインデックスを作り、ディレクトリを一時的に外してupdateすると、scan_libraryは空の結果を返し、update_indexは実際の削除と同じ扱いで候補を0件にして保存した。受入条件は走査に失敗したライブラリの既存候補を保持し、走査できたライブラリの追加・削除は反映し、再接続後の更新で復帰すること。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "AssetManagement_ProductionPipeline",
+    "path": {
+      "key": "report-real-result-from-bulk-asset-registration",
+      "title": "案内された一括登録が旧プロジェクトの53件をすべてスキップして「登録完了」を返す",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "docs/wiki/ツール一覧.md",
+          "symbol": "python tools/register-assets.py",
+          "kind": "entry"
+        },
+        {
+          "file": "tools/register-assets.py",
+          "symbol": "def add",
+          "kind": "call"
+        },
+        {
+          "file": "tools/feature-db.py",
+          "symbol": "def add_asset",
+          "kind": "write"
+        },
+        {
+          "file": "tools/register-assets.py",
+          "symbol": "=== 登録完了 ===",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "tools/test_feature_db.py"
+      ],
+      "notes": "[P2][素材制作] 静的確認と隔離DBでの実行。現行マニフェストの全親機能を復元し、ツール一覧が「アセット登録」と案内するスクリプトを実行。ハードコードされたBLADE TRIGGER用の親機能23名はすべて未登録で、53件失敗・DBへの挿入0件なのに終了コード0で登録完了と表示された。受入条件は現行の素材要求を登録する入口を案内し、依存機能不足を含む失敗を成功と区別できること。過去の別作品専用データを現行DBへ一律に投入しない。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "AssetManagement_ProductionPipeline",
+    "path": {
+      "key": "enforce-placeholder-check-for-release-build-inputs",
+      "title": "リリース前検査は文書どおりの引数やシーン内の仮素材を通過させる",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": ".claude/hooks/pre-build-validate.sh",
+          "symbol": "--release | --dev",
+          "kind": "entry"
+        },
+        {
+          "file": ".claude/hooks/pre-build-validate.sh",
+          "symbol": "MODE=",
+          "kind": "read"
+        },
+        {
+          "file": ".claude/hooks/pre-build-validate.sh",
+          "symbol": "PLACEHOLDER_COUNT=",
+          "kind": "read"
+        },
+        {
+          "file": ".claude/hooks/pre-build-validate.sh",
+          "symbol": "validation passed",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "[P2][ビルド] 静的確認とshell版の再現。出荷対象を想定した小さなフィクスチャで、プレースホルダー名のPrefabを置き、文書どおり --release で実行すると exit 0、release では exit 1。同じオブジェクト名をシーンに置くと両方 exit 0。実装は引数をreleaseと比較し、*.prefabだけを走査する。受入条件はリリース対象シーンまたはその参照Prefabに残った仮素材を正式な呼出形式で検知し、対象外の開発用モックと開発ビルドは維持すること。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "AssetManagement_ProductionPipeline",
+    "path": {
+      "key": "connect-documented-player-build-entry-to-available-builder",
+      "title": "配布用ビルド手順がリポジトリに実装されていないEditorメソッドを指定する",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": ".claude/skills/build-game/SKILL.md",
+          "symbol": "-executeMethod BuildScript.Build",
+          "kind": "entry"
+        },
+        {
+          "file": "Packages/com.yucchiy.unicli-server/Editor/Handlers/BuildHandler.cs",
+          "symbol": "BuildPlayer.Build",
+          "kind": "call"
+        },
+        {
+          "file": "Packages/com.yucchiy.unicli-server/Editor/Handlers/BuildHandler.cs",
+          "symbol": "BuildPipeline.BuildPlayer",
+          "kind": "output"
+        }
+      ],
+      "tests": [],
+      "notes": "[P2][ビルド] 静的確認。/build-game のバッチ手順は BuildScript.Build を指定するが、追跡された C# コードにこの型・メソッドがない。Editorを起動せず、現行のLibrary/ScriptAssembliesとAssets/Pluginsの管理DLL175個もCecilで調べ、指定名の静的メソッドが0件であることを確認した。実際に同梱されたUniCliのBuildPlayer.Buildハンドラは有効シーンを選びBuildPipeline.BuildPlayerを呼ぶ。受入条件は文書化された入口から実在するビルダーへ到達し、対象プラットフォーム・シーン・出力先を反映したビルドで成否を返すこと。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "GameManager_Core",
+    "path": {
+      "key": "await-shared-addressable-stage-preload-and-retry-after-failure",
+      "title": "Addressables 導入時に同一区画の事前ロード完了を全要求で待ち、失敗後に再取得する",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "kind": "entry",
+          "file": "Assets/Integration/AddressableInitializer.cs",
+          "symbol": "AddressableInitializer.PreloadStageAsync"
+        },
+        {
+          "kind": "read",
+          "file": "Assets/Integration/AddressableInitializer.cs",
+          "symbol": "AddressableInitializer._stageHandles"
+        },
+        {
+          "kind": "update",
+          "file": "Assets/Integration/AddressableInitializer.cs",
+          "symbol": "AddressableInitializer.ReleaseStage"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs"
+      ],
+      "notes": "[P2][Addressables導入時] 静的確認。将来 AddressableInitializer を配置し、ステージ素材の取得に利用する場合の欠陥。現在の追跡対象シーン・Prefab・コードにはこのコンポーネントの配置や呼出しがない。同じ stageId をロード完了前に2回要求すると、62–70行で先行ハンドルを辞書に入れた後の2件目は待たず正常完了する。さらに Addressables 2.11.2 の LoadAssetsAsync(string, ...) はラベル欠落や依存取得失敗を Status=Failed・Result=null にし、AsyncOperationBase は Task を TrySetResult で完了する（パッケージ Runtime/Addressables.cs:1290、Runtime/ResourceManager/AsyncOperations/AsyncOperationBase.cs:396,471）。このクラスは Status を確認せず、失敗した stageId を明示解放まで保持するため、次の要求も正常扱いで取得しない。受入条件は同一区画への並行要求が1回の取得を共有し、全呼び出しが取得成功後にだけ正常完了すること。無効ラベルと一過性のプロバイダー障害で全待機者が失敗を受け取り、失敗した取得を保持せず、その後の同ID要求が再取得できること。起動ラベル・初期化失敗も成功として通知しないこと。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "GameManager_Core",
+    "path": {
+      "key": "prevent-addressable-preloads-from-outliving-bootstrap-destruction",
+      "title": "Addressables 導入時に初期化待機中のシーン破棄後も事前ロードが走り続ける",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "kind": "entry",
+          "file": "Assets/Integration/AddressableInitializer.cs",
+          "symbol": "AddressableInitializer.Start"
+        },
+        {
+          "kind": "call",
+          "file": "Assets/Integration/AddressableInitializer.cs",
+          "symbol": "AddressableInitializer.InitializeAsync"
+        },
+        {
+          "kind": "event",
+          "file": "Assets/Integration/AddressableInitializer.cs",
+          "symbol": "AddressableInitializer.OnDestroy"
+        },
+        {
+          "kind": "call",
+          "file": "Assets/Integration/AddressableInitializer.cs",
+          "symbol": "AddressableInitializer.PreloadLabelAsync"
+        },
+        {
+          "kind": "write",
+          "file": "Assets/Integration/AddressableInitializer.cs",
+          "symbol": "AddressableInitializer._preloadHandles"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs"
+      ],
+      "notes": "[P2][Addressables導入時] 静的確認。将来 AddressableInitializer を配置する場合の解放漏れ。起動直後の初期化・カタログ待機中（36行）に所有シーンを閉じると、OnDestroy（89–107行）はその時点に存在するハンドルだけを解放して終わる。別途継続する InitializeAsync は破棄を確認せず、完了後に各ラベルを LoadAssetsAsync して _preloadHandles に追加する（38–55行）。有効ラベルの資産は参照を持つ所有者が破棄後で、以降の OnDestroy がなく回収されない。回収した取得の遅延完了でも、現在のコードはその所有者の有効性を確認しない。受入条件は初期化完了前・各ラベルの取得完了前・完了直後でそれぞれ所有者を破棄し、破棄後は追加の取得や準備完了通知を開始せず、取得済みの所有ハンドルを一度だけ解放し、再入場時に旧所有者からの参照がなく新しい取得が成功すること。",
+      "verification_hashes": {}
+    }
   }
 ]
