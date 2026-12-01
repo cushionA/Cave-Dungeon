@@ -140,6 +140,57 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(50, growth.CurrentExp);
         }
 
+        [UnityTest]
+        public IEnumerator DefenseGrowth_WhenAllocatedAndRestored_ChangesNativePhysicalAndElementalHits()
+        {
+            CharacterActor3D knight = CreateActor("Knight", CharacterBelong.Ally, CharacterFeature.Player, Vector3.zero);
+            CharacterInfo definition = knight.Definition;
+            knight.gameObject.SetActive(false);
+            definition.maxHp = 1000;
+            definition.baseDefense = new ElementalStatus { slash = 10, fire = 13 };
+            typeof(CharacterInfo).GetField("physicalDefensePerVit")?.SetValue(definition, 11);
+            typeof(CharacterInfo).GetField("elementalDefensePerMnd")?.SetValue(definition, 13);
+            PlayerProgression3D growth = knight.gameObject.AddComponent<PlayerProgression3D>();
+            knight.gameObject.SetActive(true);
+            CharacterActor3D enemy = CreateActor("Attacker", CharacterBelong.Enemy, CharacterFeature.Minion, Vector3.forward * 2f);
+            yield return null;
+
+            SaveManager saves = GameManager.Saves;
+            Assert.IsNotNull(saves.Save(0));
+            Assert.IsTrue(growth.TryAwardExploration("defense-growth", 100));
+            int initialPhysical = Hit(Element.Slash, new ElementalStatus { slash = 60 });
+            int initialElemental = Hit(Element.Fire, new ElementalStatus { fire = 60 });
+            Assert.IsTrue(growth.TryAllocatePoint(StatType.Vit));
+            Assert.IsTrue(growth.TryAllocatePoint(StatType.Mnd));
+            int owner = knight.Actor.Hash;
+            Assert.AreEqual(21, GameManager.Data.GetCombatStats(owner).defense.slash);
+            Assert.AreEqual(26, GameManager.Data.GetCombatStats(owner).defense.fire);
+            int grownPhysical = Hit(Element.Slash, new ElementalStatus { slash = 60 });
+            int grownElemental = Hit(Element.Fire, new ElementalStatus { fire = 60 });
+            Assert.Less(grownPhysical, initialPhysical);
+            Assert.Less(grownElemental, initialElemental);
+            Assert.IsNotNull(saves.Save(1));
+
+            Assert.IsTrue(saves.Load(0));
+            Assert.AreEqual(initialPhysical, Hit(Element.Slash, new ElementalStatus { slash = 60 }));
+            Assert.AreEqual(initialElemental, Hit(Element.Fire, new ElementalStatus { fire = 60 }));
+            Assert.IsTrue(saves.Load(1));
+            Assert.AreEqual(grownPhysical, Hit(Element.Slash, new ElementalStatus { slash = 60 }));
+            Assert.AreEqual(grownElemental, Hit(Element.Fire, new ElementalStatus { fire = 60 }));
+
+            int Hit(Element element, ElementalStatus damage)
+            {
+                int hash = knight.Actor.Hash;
+                ref CharacterVitals vitals = ref GameManager.Data.GetVitals(hash);
+                vitals.currentHp = vitals.maxHp;
+                GameManager.Data.GetFlags(hash).ActState = ActState.Neutral;
+                GameManager.Data.GetCombatStats(enemy.Actor.Hash).attack = damage;
+                DamageResult result = Strike(enemy, knight, element, motionValue: 1f);
+                Assert.IsFalse(result.isKill, "A defense probe must leave the knight alive.");
+                return result.totalDamage;
+            }
+        }
+
         private CharacterActor3D CreateActor(string title, CharacterBelong belong, CharacterFeature feature, Vector3 position)
         {
             GameObject owner = NewObject(title, position);
@@ -177,9 +228,9 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
         }
 
-        private static DamageResult Strike(CharacterActor3D source, CharacterActor3D defender)
+        private static DamageResult Strike(CharacterActor3D source, CharacterActor3D defender, Element element = Element.Slash, float motionValue = 100f)
         {
-            AttackMotionData motion = new AttackMotionData { attackElement = Element.Slash, motionValue = 100f };
+            AttackMotionData motion = new AttackMotionData { attackElement = element, motionValue = motionValue };
             Assert.IsTrue(CombatDataHelper.TryCaptureAttack(source.ObjectHash, motion,
                 GameManager.Data, GameManager.Actors, out AttackContext captured));
             DamageData hit = CombatDataHelper.BuildDamageData(source.ObjectHash, defender.ObjectHash, motion, captured.AttackStats);
