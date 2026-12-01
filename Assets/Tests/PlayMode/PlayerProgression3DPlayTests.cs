@@ -170,6 +170,59 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(50, growth.CurrentExp);
         }
 
+        [UnityTest]
+        public IEnumerator DefeatExperience_WhenDamageResolvesDuringSlotApply_DoesNotChangeRestoredRewards()
+        {
+            CharacterActor3D knight = CreateActor("Knight", CharacterBelong.Ally, CharacterFeature.Player, Vector3.zero);
+            PlayerProgression3D progression = knight.gameObject.AddComponent<PlayerProgression3D>();
+            CharacterActor3D target = CreateActor("Sentinel", CharacterBelong.Enemy, CharacterFeature.Boss, Vector3.forward * 2f);
+            DefeatExperience3D reward = target.gameObject.AddComponent<DefeatExperience3D>();
+            SetField(reward, "experience", 25);
+            SetField(reward, "currencyMin", 15);
+            SetField(reward, "currencyMax", 15);
+            yield return null;
+
+            SaveManager saves = GameManager.Saves;
+            ActorRef oldTarget = target.Actor;
+            var trigger = new LoadTrigger(() =>
+            {
+                Assert.IsTrue(saves.IsApplyingLoad);
+                Assert.IsTrue(Strike(knight, target).isKill);
+            });
+            saves.Register(trigger);
+            GameManager.Currency.Add(9);
+            Assert.IsNotNull(saves.Save(0));
+            GameManager.Currency.Add(23);
+
+            List<(int amount, int total)> currency = new();
+            using IDisposable notifications = GameManager.Events.OnCurrencyChanged.Subscribe(change => currency.Add(change));
+            Assert.IsTrue(saves.Load(0));
+            Assert.AreEqual(9, GameManager.Currency.Balance);
+            Assert.AreEqual(0, progression.CurrentExp);
+            Assert.IsEmpty(currency);
+            saves.Unregister(trigger);
+
+            target.gameObject.SetActive(false);
+            target.gameObject.SetActive(true);
+            Assert.AreNotEqual(oldTarget, target.Actor);
+            GameManager.Events.FireCharacterDeath(oldTarget, knight.Actor);
+            Assert.AreEqual(9, GameManager.Currency.Balance);
+            Assert.IsTrue(Strike(knight, target).isKill);
+            Assert.AreEqual(24, GameManager.Currency.Balance);
+            Assert.AreEqual(25, progression.CurrentExp);
+            CollectionAssert.AreEqual(new[] { (15, 24) }, currency);
+        }
+
+        private sealed class LoadTrigger : ISaveable
+        {
+            private readonly Action _onDeserialize;
+
+            public LoadTrigger(Action onDeserialize) => _onDeserialize = onDeserialize;
+            public string SaveId => nameof(LoadTrigger);
+            public object Serialize() => true;
+            public void Deserialize(object data) => _onDeserialize();
+        }
+
         private CharacterActor3D CreateActor(string title, CharacterBelong belong, CharacterFeature feature, Vector3 position)
         {
             GameObject owner = NewObject(title, position);
