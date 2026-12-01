@@ -138,6 +138,8 @@ python tools/feature-db.py get "名前"  # 個別確認
 3. パッケージの自動解決を待つ
 4. `Assets/Scenes/` から任意のシーンを開く
 
+配布用Playerは `python tools/build_player.py` で作成する。標準シーンのリリース検査と、仮素材を使った遠征モックの非Developmentビルドはモードで選べる。[プラットフォーム別の出力とビルド手順](.claude/skills/build-game/SKILL.md)
+
 ### Codex CloudでのUnity実行
 
 Codex Cloudの環境編集で、このリポジトリのルートを作業ディレクトリとして次を実行する。Editor版は`ProjectSettings/ProjectVersion.txt`から取得する。

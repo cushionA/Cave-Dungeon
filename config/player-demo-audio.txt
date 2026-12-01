@@ -1,0 +1,21 @@
+Assets/Plugins/DarkTonic/MasterAudio/ExampleScenes/Audio/Resources/Chinese/hello.mp3
+Assets/Plugins/DarkTonic/MasterAudio/ExampleScenes/Audio/Resources/German/hello.mp3
+Assets/Plugins/DarkTonic/MasterAudio/ExampleScenes/Audio/Resources/Spanish/hello.mp3
+Assets/Plugins/Pixel Crushers/Dialogue System/Demo/Resources/Enemy_6_1.ogg
+Assets/Plugins/Pixel Crushers/Dialogue System/Demo/Resources/Enemy_6_2.ogg
+Assets/Plugins/Pixel Crushers/Dialogue System/Demo/Resources/Enemy_6_3.ogg
+Assets/Plugins/Pixel Crushers/Dialogue System/Demo/Resources/Player_1_4.ogg
+Assets/Plugins/Pixel Crushers/Dialogue System/Demo/Resources/Player_1_5.ogg
+Assets/Plugins/Pixel Crushers/Dialogue System/Demo/Resources/Player_1_7.ogg
+Assets/Plugins/Pixel Crushers/Dialogue System/Demo/Resources/Player_1_8.ogg
+Assets/Plugins/Pixel Crushers/Dialogue System/Demo/Resources/Player_2_6.ogg
+Assets/Plugins/Pixel Crushers/Dialogue System/Demo/Resources/Player_2_7.ogg
+Assets/Plugins/Pixel Crushers/Dialogue System/Demo/Resources/Player_2_8.ogg
+Assets/Plugins/Pixel Crushers/Dialogue System/Demo/Resources/Private_Hart_1_1.ogg
+Assets/Plugins/Pixel Crushers/Dialogue System/Demo/Resources/Private_Hart_1_2.ogg
+Assets/Plugins/Pixel Crushers/Dialogue System/Demo/Resources/Private_Hart_1_3.ogg
+Assets/Plugins/Pixel Crushers/Dialogue System/Demo/Resources/Private_Hart_1_6.ogg
+Assets/Plugins/Pixel Crushers/Dialogue System/Demo/Resources/Sergeant_Graves_2_2.ogg
+Assets/Plugins/Pixel Crushers/Dialogue System/Demo/Resources/Sergeant_Graves_2_3.ogg
+Assets/Plugins/Pixel Crushers/Dialogue System/Demo/Resources/Sergeant_Graves_2_4.ogg
+Assets/Plugins/Pixel Crushers/Dialogue System/Demo/Resources/Sergeant_Graves_2_5.ogg
