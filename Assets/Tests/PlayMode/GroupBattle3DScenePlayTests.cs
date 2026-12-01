@@ -143,6 +143,12 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
             Assert.AreSame(front, encounter.GetAssignedStation(nearer));
             Assert.AreSame(reserve, encounter.GetAssignedStation(farther));
+            var freeze = new StatusEffectInfo { effect = StatusEffectId.Freeze, duration = 20f };
+            Assert.IsTrue(GameManager.StatusEffects.Apply(nearer.Actor.Hash, freeze));
+            yield return new WaitForFixedUpdate();
+            Assert.AreSame(front, encounter.GetAssignedStation(nearer));
+            Assert.AreSame(reserve, encounter.GetAssignedStation(farther));
+            Assert.IsTrue(GameManager.StatusEffects.Remove(nearer.Actor.Hash, StatusEffectId.Freeze));
             for (int i = 0; i < 150 && (nearer.Motor.Ground.Surface != bridge
                 || Vector3.Distance(nearer.Motor.FeetPosition, front.position) > 0.55f); i++)
             {
@@ -151,6 +157,16 @@ namespace Game.Tests.PlayMode
             Assert.AreSame(front, encounter.GetAssignedStation(nearer));
             Assert.AreSame(bridge, nearer.Motor.Ground.Surface);
             Assert.That(Vector3.Distance(nearer.Motor.FeetPosition, front.position), Is.LessThanOrEqualTo(0.55f));
+
+            ActorRef oldOwner = nearer.Actor;
+            nearer.gameObject.SetActive(false);
+            yield return new WaitForFixedUpdate();
+            Assert.AreSame(front, encounter.GetAssignedStation(farther));
+            nearer.gameObject.SetActive(true);
+            Assert.AreNotEqual(oldOwner, nearer.Actor);
+            yield return new WaitForFixedUpdate();
+            Assert.AreSame(front, encounter.GetAssignedStation(farther));
+            Assert.AreSame(reserve, encounter.GetAssignedStation(nearer));
         }
 
         private static void Place(CharacterMotor3D motor, Vector3 position)
