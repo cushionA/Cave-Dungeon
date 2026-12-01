@@ -315,6 +315,12 @@ namespace Game.Runtime
                 Vector3 offset = sighting.Position - actor.Motor.FeetPosition;
                 if (offset.sqrMagnitude <= member.AttackRange * member.AttackRange)
                 {
+                    if (_attackSlots.IsTargetReserved(sighting.Target) && !HasTargetOrder(faction)
+                        && TryChooseUnreservedAttackTarget(faction, actor, member.AttackRange, out EncounterSighting3D alternate))
+                    {
+                        sighting = alternate;
+                        offset = sighting.Position - actor.Motor.FeetPosition;
+                    }
                     if (!TryShootExplosive(actor, sighting, member.Attack, actions))
                     {
                         Vector3 facing = Horizontal(offset);
@@ -348,6 +354,33 @@ namespace Game.Runtime
                 }
             }
             actor.Motor.SimulateFixedStep(move, jumpPressed, Time.fixedDeltaTime);
+        }
+
+        private bool HasTargetOrder(CharacterBelong faction) => _orders.TryGetValue(faction, out Order order)
+            && FieldOrderCatalog.RequiresTarget(order.action);
+
+        private bool TryChooseUnreservedAttackTarget(CharacterBelong faction, CharacterActor3D actor,
+            float range, out EncounterSighting3D best)
+        {
+            best = default;
+            float nearest = float.PositiveInfinity;
+            float rangeSquared = range * range;
+            Vector3 feet = actor.Motor.FeetPosition;
+            ActorRef observer = actor.Actor;
+            PhysicsScene world = actor.gameObject.scene.GetPhysicsScene();
+            foreach (EncounterSighting3D sighting in _observation.SightingsFor(faction))
+            {
+                if (sighting.Observer != observer || _attackSlots.IsTargetReserved(sighting.Target)) { continue; }
+                float distance = (sighting.Position - feet).sqrMagnitude;
+                if (!(distance <= rangeSquared) || distance >= nearest
+                    || !MultiLockTargeting3D.TryGetActor(sighting.Target, out CharacterActor3D target)
+                    || !IsParticipant(target) || target.gameObject.scene.GetPhysicsScene() != world
+                    || !((target.Motor.FeetPosition - feet).sqrMagnitude <= rangeSquared)) { continue; }
+
+                nearest = distance;
+                best = sighting;
+            }
+            return best.Target.IsValid;
         }
 
         private bool TryShootExplosive(CharacterActor3D actor, in EncounterSighting3D sighting, AttackInfo attack,

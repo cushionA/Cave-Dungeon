@@ -47,6 +47,8 @@ namespace Game.Runtime
 
         internal int ActiveCount => _reservations.Count;
 
+        internal bool IsTargetReserved(ActorRef target) => _reservations.ContainsKey(target);
+
         internal bool TryExecute(CharacterActor3D owner, ActorRef target, AttackInfo attack, out long instanceId,
             bool allowDetonation = true)
             => TryExecute(owner, target, attack, default, out instanceId, allowDetonation);
@@ -68,7 +70,7 @@ namespace Game.Runtime
             Refresh();
 
             ActorRef attacker = owner.Actor;
-            if (_disposed || _reservations.ContainsKey(target) || !CanShareWorldAndFight(attacker, target)
+            if (_disposed || IsTargetReserved(target) || !CanShareWorldAndFight(attacker, target)
                 || (attack.targetPolicy.Resolve(attack.magicType) & AttackTargetRelation.Hostile) == 0)
             {
                 return false;

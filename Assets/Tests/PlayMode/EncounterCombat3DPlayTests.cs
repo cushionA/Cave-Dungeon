@@ -78,6 +78,54 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator EncounterAttack_WhenNearestSlotIsReserved_ExecutesAgainstTheNextDirectTarget()
+            => CheckContestedAttack(focusFire: false);
+
+        [UnityTest]
+        public IEnumerator EncounterAttack_WithFocusFire_KeepsTheOrderedTargetWhenItsSlotIsReserved()
+            => CheckContestedAttack(focusFire: true);
+
+        private IEnumerator CheckContestedAttack(bool focusFire)
+        {
+            Surface("Floor", new Vector3(0f, -0.25f, 0f), new Vector3(8f, 0.5f, 8f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Nearest target", new Vector3(0f, 0.04f, 0f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D alternative = Actor("Second target", new Vector3(1.45f, 0.04f, 0f), CharacterBelong.Ally, CharacterFeature.Summon);
+            CharacterActor3D first = Actor("First attacker", new Vector3(-0.5f, 0.04f, -0.7f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D second = Actor("Second attacker", new Vector3(0.5f, 0.04f, -0.7f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            knight.gameObject.layer = alternative.gameObject.layer = LayerMask.NameToLayer("Player");
+            first.gameObject.layer = second.gameObject.layer = LayerMask.NameToLayer("Enemy");
+
+            EncounterCombat3D battle = new GameObject("Contested attack").AddComponent<EncounterCombat3D>();
+            Set(battle, "knight", knight);
+            Set(battle, "enemyCommander", first);
+            Set(battle, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            EncounterCombatant3D firstMember = Member(first, -1);
+            EncounterCombatant3D secondMember = Member(second, 0);
+            AttackInfo attack = CreateMeleeAttack();
+            Set(firstMember, "attack", attack);
+            Set(secondMember, "attack", attack);
+            Set(firstMember, "attackRange", 1.6f);
+            Set(secondMember, "attackRange", 1.6f);
+            Assert.IsTrue(battle.Register(secondMember));
+            Assert.IsTrue(battle.Register(firstMember));
+            Assert.IsTrue(battle.Register(Member(alternative, 1)));
+            if (focusFire) { Assert.IsTrue(battle.TryIssue(first, FieldOrderIssuer.EnemyCommander, BroadcastAction.FocusFire, knight.Actor)); }
+
+            Physics.SyncTransforms();
+            _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
+            ActionExecutionSystem actions = GameManager.Actions.Execution;
+            ActionExecution firstAction = default;
+            for (int step = 0; step < 20 && !actions.GetPrimary(first.Actor.Hash, out firstAction); step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(firstAction.targetRef, Is.EqualTo(knight.Actor));
+            bool secondAccepted = actions.GetPrimary(second.Actor.Hash, out ActionExecution secondAction);
+            Assert.That(secondAccepted, Is.EqualTo(!focusFire));
+            if (secondAccepted) { Assert.That(secondAction.targetRef, Is.EqualTo(alternative.Actor)); }
+        }
+
+        [UnityTest]
         public IEnumerator EncounterEnemy_WhenSightOpens_ClimbsInclineAndHitsOnTheRaisedDeck()
         {
             const float deckHeight = 1f;
