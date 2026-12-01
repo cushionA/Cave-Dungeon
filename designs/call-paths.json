@@ -3396,7 +3396,7 @@
       "title": "同じ3D個体への攻撃枠を行動グループに結び付ける",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
@@ -3428,9 +3428,9 @@
         "Assets/Tests/PlayMode/MissionAttackSlots3DPlayTests.cs",
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
       ],
-      "notes": "同じ対象世代の枠を一件だけ確保し、行動の受理とグループに結び付ける。拒否、終了、中断、参加個体の失効で枠を返す。 Unity 6000.6.8f1でMissionAttackSlots3DPlayTests 4件、GroupBattle3DScenePlayTests 1件が成功。 個別の修正で検証した記録。両修正を取り込んだ版はUnityでの再検証待ち。",
+      "notes": "同じ対象世代の枠を一件だけ確保し、行動の受理とグループに結び付ける。拒否、終了、中断、参加個体の失効で枠を返す。 Unity 6000.6.8f1でMissionAttackSlots3DPlayTests 4件、GroupBattle3DScenePlayTests 1件が成功。 自分の攻撃枠を保持中の向きと、次候補への接近を同じ版へ取り込んだ後に、Unity 6000.6.8f1のPlayModeで関連56件を再検証した。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "6dbba15b0d705fdc39f8bac78d23e26520d27ef265bc7f4a1ddfabba35e75d6e",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "84bb9f11ee8322ecd6dff7eb4172f89f18bf93e06c41e84fcdd5992ec1f1068f",
         "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "02ef8bde03476ea059e5a077f848fb03c3dcb24b7ff3efd13f3f8e11615a3c78",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "906affd99f13b1d343389f12e8cf59e9e9f396eebcc43cb2b44d9427016616c8",
@@ -6318,7 +6318,7 @@
       "title": "3D遭遇で最寄りの接近経路がない場合に次の標的を調べる",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
@@ -6349,13 +6349,13 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "中継点を使う自律接近で、最寄りの経路探索が失敗した場合だけ同じtickの直接目撃から次の一体を検査する。経路を採用するまでは進行状態を保ち、候補ごとに既存の再試行時刻で見直す。攻撃実行と標的指定は維持する。Unity 6000.6.8f1 PlayMode で、地続きの次候補への接近と命中、集中攻撃中の待機、床が開くまで経路IDを保ち再試行後に切り替えることを確認。 個別の修正で検証した記録。両修正を取り込んだ版はUnityでの再検証待ち。",
+      "notes": "中継点を使う自律接近で、最寄りの経路探索が失敗した場合だけ同じtickの直接目撃から次の一体を検査する。経路を採用するまでは進行状態を保ち、候補ごとに既存の再試行時刻で見直す。攻撃実行と標的指定は維持する。Unity 6000.6.8f1 PlayMode で、地続きの次候補への接近と命中、集中攻撃中の待機、床が開くまで経路IDを保ち再試行後に切り替えることを確認。 自分の攻撃枠を保持中の向きと、次候補への接近を同じ版へ取り込んだ後に、Unity 6000.6.8f1のPlayModeで関連56件を再検証した。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "7bccbaafa25ca8c37b06d2de572236148ab7dc1ef9ae8049ce54c2861eede692",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "5d188afb29d6f20ac85066f9e8d64f196a1f47facad948087e0ad16eefc0f9b1",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "84bb9f11ee8322ecd6dff7eb4172f89f18bf93e06c41e84fcdd5992ec1f1068f",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "d99912d3fbec7609a8fe2b8f3318251b9118126552a7a2d30e9adba86435ba3b",
-        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "8ff98e6c22331bc863d0080f97a2460c18ce2d7fc542a3100540cb738fac8e33",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "ee41ee3b211148ed6311d03bc0be5e156ca2455c17acfa4282b048c0458dabf5"
+        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "02ef8bde03476ea059e5a077f848fb03c3dcb24b7ff3efd13f3f8e11615a3c78",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "5d74506d51a42960eb1f4b00f50b349a0f2dc42151a763e76bb220b36a1a22aa"
       }
     }
   },
@@ -6366,7 +6366,7 @@
       "title": "3D遭遇で最寄りの攻撃枠が使用中なら射程内の次の目撃標的へ攻撃する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
@@ -6397,12 +6397,12 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "他の個体が最寄りの標的の攻撃枠を使っているとき、同じ観測tickで直接見えた同じ物理空間・射程内の空き標的を距離順に選ぶ。集中攻撃・標的指定中は切り替えない。Unity 6000.6.8f1 の PlayMode で、一体目が近い標的の枠を保持したまま二体目の攻撃が別の標的で受理されることと、集中攻撃中は二体目が指定を保つことを確認。 自分の枠を保持中または攻撃実行中は切り替えない。水平移動を占有しない攻撃についても、予備動作中の向きと最初の命中対象を確認。 個別の修正で検証した記録。両修正を取り込んだ版はUnityでの再検証待ち。",
+      "notes": "他の個体が最寄りの標的の攻撃枠を使っているとき、同じ観測tickで直接見えた同じ物理空間・射程内の空き標的を距離順に選ぶ。集中攻撃・標的指定中は切り替えない。Unity 6000.6.8f1 の PlayMode で、一体目が近い標的の枠を保持したまま二体目の攻撃が別の標的で受理されることと、集中攻撃中は二体目が指定を保つことを確認。 自分の枠を保持中または攻撃実行中は切り替えない。水平移動を占有しない攻撃についても、予備動作中の向きと最初の命中対象を確認。 自分の攻撃枠を保持中の向きと、次候補への接近を同じ版へ取り込んだ後に、Unity 6000.6.8f1のPlayModeで関連56件を再検証した。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "6dbba15b0d705fdc39f8bac78d23e26520d27ef265bc7f4a1ddfabba35e75d6e",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "84bb9f11ee8322ecd6dff7eb4172f89f18bf93e06c41e84fcdd5992ec1f1068f",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "d99912d3fbec7609a8fe2b8f3318251b9118126552a7a2d30e9adba86435ba3b",
         "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "02ef8bde03476ea059e5a077f848fb03c3dcb24b7ff3efd13f3f8e11615a3c78",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "b747a10c914ecd325fb4a716001e3bbf62a8f906045239c876af40aa7d643211"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "5d74506d51a42960eb1f4b00f50b349a0f2dc42151a763e76bb220b36a1a22aa"
       }
     }
   },
@@ -7601,7 +7601,7 @@
       "title": "3D遭遇で観測から選んだ接近経路を移動へ渡す",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
@@ -7632,13 +7632,13 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "経路を同じ観測時点の実行者・標的の世代と結び付ける。壁・橋の迂回と命中、標的変更、世代交代、同じ時点の閉塞と旧経路の拒否を確認した。 移動直前の拒否判定は選んだ観測の位置を基準とし、経路再計画は前回の計画位置を基準とする。 個別の修正で検証した記録。両修正を取り込んだ版はUnityでの再検証待ち。",
+      "notes": "経路を同じ観測時点の実行者・標的の世代と結び付ける。壁・橋の迂回と命中、標的変更、世代交代、同じ時点の閉塞と旧経路の拒否を確認した。 移動直前の拒否判定は選んだ観測の位置を基準とし、経路再計画は前回の計画位置を基準とする。 自分の攻撃枠を保持中の向きと、次候補への接近を同じ版へ取り込んだ後に、Unity 6000.6.8f1のPlayModeで関連56件を再検証した。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "7bccbaafa25ca8c37b06d2de572236148ab7dc1ef9ae8049ce54c2861eede692",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "5d188afb29d6f20ac85066f9e8d64f196a1f47facad948087e0ad16eefc0f9b1",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "84bb9f11ee8322ecd6dff7eb4172f89f18bf93e06c41e84fcdd5992ec1f1068f",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "d99912d3fbec7609a8fe2b8f3318251b9118126552a7a2d30e9adba86435ba3b",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "ee41ee3b211148ed6311d03bc0be5e156ca2455c17acfa4282b048c0458dabf5",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "5d74506d51a42960eb1f4b00f50b349a0f2dc42151a763e76bb220b36a1a22aa",
         "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "99b498eaf91f6c59b37379c4a65f18da3c7d50af2bbe6ab5aa642d603d8ac571"
       }
     }
