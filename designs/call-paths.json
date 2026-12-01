@@ -6451,7 +6451,65 @@
         "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "集団戦の既存受付に任務IDを付け、騎士と設定済み敵指揮官の集合について個体の保留・受理・失敗・完了・取消を配送する。同時の敵味方集合、不許可の発令、応答と配置数の違い、完了通知からの再発令を確認する。探索時の応答、敵指揮官AIの提案、個体からの目撃報告と支援要請が残る。"
+      "notes": "集団戦の既存受付に任務IDを付け、騎士と設定済み敵指揮官の集合について個体の保留・受理・失敗・完了・取消を配送する。同時の敵味方集合、不許可の発令、応答と配置数の違い、完了通知からの再発令を確認する。騎士が探索で出す集合号令の個体別応答は route-exploration-rally-receipts を参照。その他の探索号令の応答、敵指揮官AIの提案、個体からの目撃報告と支援要請が残る。"
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "route-exploration-rally-receipts",
+      "title": "探索の集合号令へ召喚とシスターの個体応答を返す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs",
+          "symbol": "PlayerCharacterInput3D.ReleaseFieldOrder",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs",
+          "symbol": "ExpeditionSummonDeployment3D.TryIssueExplorationOrder",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.DriveExploration",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.FixedUpdate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs",
+          "symbol": "ExpeditionSummonDeployment3D.PublishExplorationRallyReceipts",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
+          "symbol": "GameEvents.OnFieldOrderReceipt",
+          "kind": "event"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs"
+      ],
+      "notes": "騎士の探索入力から集合を発令し、召喚とシスターの既存の移動判断から共通の個体別応答を返す。凍結中の保留、解除後の受理と到着後の完了、再登録した旧個体世代の失敗と新世代の受理・明示取消を確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。7bf3181 では保留通知が届かず失敗。8a561b3 の探索召喚、シスター、3D遭遇、号令入力の50件が成功。実行ID: goal-feature-db-sol-exploration-rally-red/PlayMode.Lk7dX8PC、goal-feature-db-sol-exploration-rally-green/PlayMode.8zGpAaGn。",
+      "verification_hashes": {
+        "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
+        "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "b908e58fab84a0d22c581a55de088af5aa7b5fbf142e1de91de671b645331e98",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "951272c12db221d418df678b6ae91080a1ebc079ab7b083baafc4e4d2ab7aed2",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "bec24c04ae443014164be09ece4041a8e339ab9d1b2a837b5a7a951ec4dea86f",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "0c32f010d0ae8db1821cb94fc1d3e964898732b20ecb9321f8197a77a649fed1",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "e2ec8085f5ac536564acfd8189b245eb4c3bea7b870177ba1055292cf961f18d",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "a3a154de88e74959395d6b5a52dffbe3c385042f922286939ca2b96f61f0d7bb",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "c5e3f2d144c6ae5b9412187d4367d8de85f49facc0a084fff23847c37d863096",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ac3324d1134bfa938202a766d06c878660c8eeb7084f3fa0e17ea0addd81e5c9"
+      }
     }
   },
   {
