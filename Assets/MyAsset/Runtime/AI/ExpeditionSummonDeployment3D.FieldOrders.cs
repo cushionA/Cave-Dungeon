@@ -10,6 +10,9 @@ namespace Game.Runtime
         private const float k_RallyArrival = 1.15f;
         private const float k_DefendArrival = 0.3f;
 
+        [SerializeField] private string dialogueDeploymentModeId;
+        [SerializeField, Min(0f)] private float dialogueDeploymentModeSeconds;
+
         private struct ExplorationOrder
         {
             public FieldOrder command;
@@ -18,6 +21,7 @@ namespace Game.Runtime
             public long id;
             public GameEvents receiptOrigin;
             public string modeId;
+            public double modeDeadline;
             public Dictionary<ActorRef, (CharacterActor3D actor, FieldOrderReceiptStatus status)> recipients;
         }
 
@@ -70,7 +74,19 @@ namespace Game.Runtime
             return true;
         }
 
+        public void ApplyConfirmedDialogueMode(bool deployed)
+        {
+            if (!deployed || string.IsNullOrWhiteSpace(dialogueDeploymentModeId)
+                || !float.IsFinite(dialogueDeploymentModeSeconds) || dialogueDeploymentModeSeconds < 0f
+                || !TryGetComponent(out CompanionController3D sister)) { return; }
+            TryBeginExplorationModeSync(sister, dialogueDeploymentModeId, protectLeader: true,
+                duration: dialogueDeploymentModeSeconds);
+        }
+
         internal bool TryIssueExplorationModeSync(CompanionController3D source, string modeId)
+            => TryBeginExplorationModeSync(source, modeId, protectLeader: false, duration: 0f);
+
+        private bool TryBeginExplorationModeSync(CompanionController3D source, string modeId, bool protectLeader, float duration)
         {
             Deployment group = _normal;
             SaveManager saves = GameManager.Saves;
@@ -79,10 +95,13 @@ namespace Game.Runtime
                 || !IsSisterRallyRecipient() || source == null || source.gameObject != _sister.gameObject
                 || !source.TryResolveExplorationMode(modeId, out _)) { return false; }
 
+            ActorRef target = protectLeader ? explorationLeader.Actor : default;
+            if (protectLeader && !target.IsValid) { return false; }
             BeginExplorationOrder(group, saves, events, new ExplorationOrder
             {
-                command = new FieldOrder(BroadcastAction.ModeSync, FieldOrderIssuer.CompanionAI, _sister.Actor),
+                command = new FieldOrder(BroadcastAction.ModeSync, FieldOrderIssuer.CompanionAI, _sister.Actor, target),
                 modeId = modeId,
+                modeDeadline = duration > 0f ? Time.fixedTimeAsDouble + duration : 0d,
             });
             return true;
         }
@@ -98,24 +117,32 @@ namespace Game.Runtime
             group.orderLoadRevision = saves.LoadRevision;
         }
 
-        internal long GetSisterModeSync(CompanionController3D recipient, CharacterActor3D sister, bool ready, out int mode)
+        internal long GetSisterModeSync(CharacterActor3D sister, bool ready, out int mode)
         {
             mode = default;
             Deployment group = _normal;
-            if (group == null || sister != _sister || !IsSisterRallyRecipient()
+            if (group == null || sister != _sister
                 || !CanReceiveExplorationOrders(explorationLeader) || !ReferenceEquals(group.orderSaves, GameManager.Saves)
                 || group.orderSaves == null || group.orderLoadRevision != group.orderSaves.LoadRevision) { return 0; }
             ExplorationOrder order = group.order;
-            if (order.command.Action != BroadcastAction.ModeSync || order.command.Source != sister.Actor
-                || !recipient.TryResolveExplorationMode(order.modeId, out mode)) { return 0; }
+            if (order.command.Action != BroadcastAction.ModeSync || HasExpiredModeSync(order)
+                || !TryResolveCurrentSisterModeSync(order, explorationLeader, out mode)) { return 0; }
             RecordExplorationOrderReceipt(group, sister, ready ? FieldOrderReceiptStatus.Accepted : FieldOrderReceiptStatus.Pending);
             return order.id;
         }
 
-        private bool IsCurrentSisterModeSync(in ExplorationOrder order)
-            => IsSisterRallyRecipient() && order.command.Source == _sister.Actor
+        private bool TryResolveCurrentSisterModeSync(in ExplorationOrder order, CharacterActor3D leader, out int mode)
+        {
+            mode = default;
+            return IsSisterRallyRecipient() && order.command.Source == _sister.Actor
+                && (!order.command.Target.IsValid || (leader != null && order.command.Target == leader.Actor))
                 && _sister.TryGetComponent(out CompanionController3D controller)
-                && controller.TryResolveExplorationMode(order.modeId, out _);
+                && controller.TryResolveExplorationMode(order.modeId, out mode);
+        }
+
+        private static bool HasExpiredModeSync(in ExplorationOrder order)
+            => order.command.Action == BroadcastAction.ModeSync && order.modeDeadline > 0d
+                && Time.fixedTimeAsDouble >= order.modeDeadline;
 
         private void PrepareExplorationOrder(Deployment group, CharacterActor3D leader, ref bool transformsSynced)
         {
@@ -135,11 +162,17 @@ namespace Game.Runtime
             group.orderAttackSlots?.Refresh();
             FieldOrder command = group.order.command;
             if (!command.Source.IsValid) { return; }
-            if ((command.Action == BroadcastAction.ModeSync ? !IsCurrentSisterModeSync(group.order) : command.Source != leader.Actor)
+            if ((command.Action == BroadcastAction.ModeSync
+                    ? !TryResolveCurrentSisterModeSync(group.order, leader, out _) : command.Source != leader.Actor)
                 || command.Action == BroadcastAction.FocusFire && !TryGetHostile(leader, command.Target, out _)
                 || command.Action == BroadcastAction.DefendPoint && !TryGetDefendGround(group.order, ref transformsSynced, out _))
             {
                 EndExplorationOrder(group, FieldOrderReceiptStatus.Failed);
+                return;
+            }
+            if (HasExpiredModeSync(group.order))
+            {
+                EndExplorationOrder(group, FieldOrderReceiptStatus.Cancelled);
                 return;
             }
             FailMissingExplorationOrderRecipients(group.order);

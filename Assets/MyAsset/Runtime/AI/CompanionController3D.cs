@@ -219,7 +219,7 @@ namespace Game.Runtime
                 // The active attempt is authoritative. Receipt delivery can occur after a replacement.
                 bool modeReady = !movementBlocked && _tactics.CanChangeOrderMode;
                 int orderMode = 0;
-                long modeAttempt = _deployment != null ? _deployment.GetSisterModeSync(this, _actor, modeReady, out orderMode) : 0;
+                long modeAttempt = _deployment != null ? _deployment.GetSisterModeSync(_actor, modeReady, out orderMode) : 0;
                 if (modeReady) { _tactics.UpdateOrderMode(modeAttempt, orderMode); }
             }
 
