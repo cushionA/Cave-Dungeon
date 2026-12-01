@@ -32,6 +32,7 @@ namespace Game.Runtime
         public bool IsGroupBattle => (traits & EncounterTraits.GroupBattle) != 0;
         public bool IsRunning => _runner.State == ChallengeState.Running;
         public ChallengeResult Result => _runner.GetResult();
+        internal uint AttemptVersion { get; private set; }
 
         public event Action Started;
         public event Action<ChallengeState> Ended;
@@ -81,6 +82,7 @@ namespace Game.Runtime
             _participant = actor;
             _runner.SetPlayerHash(actor.Hash);
             _runner.Start(challenge);
+            AttemptVersion++;
             OnEncounterStarted();
             Started?.Invoke();
             return true;

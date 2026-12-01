@@ -383,6 +383,74 @@ namespace Game.Tests.PlayMode
             CollectionAssert.AreEqual(new[] { ChallengeState.Failed }, endings);
         }
 
+        [UnityTest]
+        public IEnumerator AuthoredExplorationFocus_EngineerReportsAndHitsTheSelectedCaster()
+        {
+            yield return LoadMock(makeActive: true);
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            CharacterActor3D caster = Find<CharacterActor3D>("[PLACEHOLDER] Reflection drill caster");
+            ExpeditionSummonDeployment3D deployment = Find<ExpeditionSummonDeployment3D>("[PLACEHOLDER] Expedition sister");
+
+            const string species = "goblin-engineer";
+            Assert.IsTrue(GameManager.ExpeditionAid.TryComplete("test.mine-survey.report",
+                new[] { new ExpeditionAidUnlocks.Completion("test.mine-survey.report", species) }));
+            ExpeditionSquad squad = GameManager.GetSubManager<ExpeditionSquadManager>().Squad;
+            Assert.IsTrue(squad.TryConfirm(new[] { new ExpeditionSquad.Selection(species, 1) }));
+            Assert.IsTrue(deployment.TryDeployConfirmed());
+            var summons = new List<ExpeditionSummonDeployment3D.DeployedSummon>();
+            deployment.CopyActiveSummons(summons);
+            ActorRef engineer = summons.Single(unit => !unit.IsReinforcement).Actor;
+            ActorRef target = caster.Actor;
+            var receipts = new List<FieldOrderReceipt>();
+            using System.IDisposable receiptListener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+            var hits = new List<DamageResult>();
+            using System.IDisposable hitListener = GameManager.Events.OnDamageDealt.Subscribe(hit =>
+            {
+                if (hit.result.attackerRef == engineer && hit.result.defenderRef == target) { hits.Add(hit.result); }
+            });
+            var freeze = new StatusEffectInfo { effect = StatusEffectId.Freeze, duration = 20f };
+            Assert.IsTrue(GameManager.StatusEffects.Apply(engineer.Hash, freeze));
+            Assert.IsTrue(deployment.TryIssueExplorationOrder(knight, BroadcastAction.FocusFire, target));
+            Assert.That(deployment.ActiveExplorationOrder, Is.EqualTo(BroadcastAction.FocusFire));
+            Assert.IsFalse(deployment.TryIssueExplorationOrder(knight, BroadcastAction.FocusFire, target, aimRange: 0.5f));
+            Assert.That(deployment.ActiveExplorationOrder, Is.EqualTo(BroadcastAction.FocusFire));
+            yield return new WaitForFixedUpdate();
+            Assert.That(receipts, Has.Count.EqualTo(1));
+            Assert.That(receipts[0].Status, Is.EqualTo(FieldOrderReceiptStatus.Pending));
+            Assert.That(receipts[0].Recipient, Is.EqualTo(engineer));
+            long firstOrder = receipts[0].OrderId;
+
+            Assert.IsTrue(GameManager.StatusEffects.Remove(engineer.Hash, StatusEffectId.Freeze));
+            int fullHp = GameManager.Data.GetVitals(target.Hash).currentHp;
+            for (int step = 0; step < 200 && hits.Count == 0; step++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(hits, Is.Not.Empty);
+            Assert.That(GameManager.Data.GetVitals(target.Hash).currentHp, Is.LessThan(fullHp));
+            Assert.That(receipts.Exists(receipt => receipt.OrderId == firstOrder
+                && receipt.Status == FieldOrderReceiptStatus.Accepted), Is.True);
+            Assert.That(deployment.ActiveExplorationOrder, Is.EqualTo(BroadcastAction.FocusFire));
+
+            caster.gameObject.SetActive(false);
+            caster.gameObject.SetActive(true);
+            Assert.That(caster.Actor, Is.Not.EqualTo(target));
+            yield return new WaitForFixedUpdate();
+            Assert.That(deployment.ActiveExplorationOrder, Is.Null);
+            Assert.That(receipts.FindAll(receipt => receipt.OrderId == firstOrder
+                && receipt.Status == FieldOrderReceiptStatus.Failed), Has.Count.EqualTo(1));
+            Assert.IsFalse(deployment.TryIssueExplorationOrder(knight, BroadcastAction.FocusFire, target));
+
+            Assert.IsTrue(GameManager.StatusEffects.Apply(engineer.Hash, freeze));
+            Assert.IsTrue(deployment.TryIssueExplorationOrder(knight, BroadcastAction.FocusFire, caster.Actor));
+            yield return new WaitForFixedUpdate();
+            long nextOrder = receipts.Last().OrderId;
+            Assert.That(nextOrder, Is.GreaterThan(firstOrder));
+            Assert.That(receipts.Last().Status, Is.EqualTo(FieldOrderReceiptStatus.Pending));
+            Assert.IsTrue(deployment.TryIssueExplorationOrder(knight, BroadcastAction.ReleaseOrder));
+            yield return new WaitForFixedUpdate();
+            Assert.That(deployment.ActiveExplorationOrder, Is.Null);
+            Assert.That(receipts.Last().OrderId, Is.EqualTo(nextOrder));
+            Assert.That(receipts.Last().Status, Is.EqualTo(FieldOrderReceiptStatus.Cancelled));
+        }
+
         private IEnumerator LoadMock(bool makeActive = false)
         {
             TestSceneHelper.Cleanup();

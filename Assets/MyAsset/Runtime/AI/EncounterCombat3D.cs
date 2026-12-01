@@ -7,18 +7,21 @@ namespace Game.Runtime
 {
     /// <summary>陣営別の観測から任務を割り当て、同じ遭遇の3D個体を一度ずつ進める。</summary>
     [DisallowMultipleComponent]
-    public sealed class EncounterCombat3D : MonoBehaviour
+    public sealed partial class EncounterCombat3D : MonoBehaviour
     {
         private const float StationArrival = 0.32f;
         private const float VerticalArrival = 0.6f;
 
         private sealed class Order
         {
+            internal long id;
             internal BroadcastAction action;
+            internal FieldOrderIssuer issuer;
             internal ActorRef source;
             internal ActorRef target;
             internal Collider surface;
             internal Vector3 localPoint;
+            internal Dictionary<ActorRef, FieldOrderReceiptStatus> rallyReceipts;
         }
 
         [SerializeField] private CharacterActor3D knight;
@@ -50,11 +53,12 @@ namespace Game.Runtime
         private readonly Dictionary<ActorRef, Transform> _assignedStations = new();
         private readonly HashSet<Transform> _occupiedStations = new();
         private readonly Dictionary<CharacterBelong, int> _orderAssignments = new();
-        private readonly HashSet<CharacterBelong> _unfinishedRallies = new();
+        private readonly HashSet<Order> _unfinishedRallies = new();
         private MissionAttackSlots3D _attackSlots;
         private EncounterApproachRoutes3D _approachRoutes;
         private EncounterExplosiveAim3D _explosiveAim;
         private EncounterSession3D _observedObjective;
+        private uint _observedAttempt;
         private bool _driving;
 
         private bool IsRunning => isActiveAndEnabled
@@ -75,6 +79,7 @@ namespace Game.Runtime
             _observedObjective = null;
             _approachRoutes?.HandOffCurrentJumps();
             ClearOrdersAndSlots();
+            PublishOrderReceipts();
         }
 
         public bool Register(EncounterCombatant3D combatant)
@@ -107,18 +112,22 @@ namespace Game.Runtime
         public bool TryIssue(CharacterActor3D source, FieldOrderIssuer issuer, BroadcastAction action,
             ActorRef target = default, Vector3? position = null, Collider surface = null)
         {
+            if (!IsRunning) { return false; }
+            ObserveObjective();
             if (!IsRunning || !IsParticipant(source) || !IsCommander(source, issuer)
                 || !FieldOrderCatalog.Allows(action, issuer)) { return false; }
 
             CharacterBelong faction = Faction(source);
             if (action == BroadcastAction.ReleaseOrder)
             {
-                _orders.Remove(faction);
-                _orderAssignments.Remove(faction);
+                if (_orders.TryGetValue(faction, out Order released))
+                {
+                    EndOrder(faction, released, FieldOrderReceiptStatus.Cancelled);
+                }
                 return true;
             }
 
-            Order order = new() { action = action, source = source.Actor };
+            Order order = new() { action = action, issuer = issuer, source = source.Actor };
             if (FieldOrderCatalog.RequiresTarget(action))
             {
                 if (!_driving) { CaptureFrame(); }
@@ -136,6 +145,11 @@ namespace Game.Runtime
                 return false;
             }
 
+            order.id = GameManager.Events.AllocateFieldOrderId();
+            if (_orders.TryGetValue(faction, out Order previous))
+            {
+                EndOrder(faction, previous, FieldOrderReceiptStatus.Cancelled);
+            }
             _orders[faction] = order;
             _orderAssignments.Remove(faction);
             return true;
@@ -149,11 +163,13 @@ namespace Game.Runtime
             {
                 ClearOrdersAndSlots();
                 _approachRoutes?.HandOffCurrentJumps();
+                PublishOrderReceipts();
                 return;
             }
 
-            _attackSlots ??= new MissionAttackSlots3D(actions, GameManager.Events);
-            _attackSlots.Refresh();
+            MissionAttackSlots3D attackSlots = _attackSlots ??= new MissionAttackSlots3D(actions, GameManager.Events);
+            attackSlots.Refresh();
+            if (!CanDriveAttempt(attackSlots)) { PublishOrderReceipts(); return; }
             CaptureFrame();
             _assignedStations.Clear();
             _occupiedStations.Clear();
@@ -167,7 +183,7 @@ namespace Game.Runtime
             {
                 foreach (EncounterCombatant3D member in _activeCombatants)
                 {
-                    if (!IsRunning) { break; }
+                    if (!CanDriveAttempt(attackSlots)) { break; }
                     if (member == null || !_combatants.Contains(member) || !IsParticipant(member.Actor)) { continue; }
                     CharacterActor3D actor = member.Actor;
                     CharacterBelong faction = Faction(actor);
@@ -178,20 +194,49 @@ namespace Game.Runtime
                 }
             }
             finally { _driving = false; }
-            FinishRally(CharacterBelong.Ally);
-            FinishRally(CharacterBelong.Enemy);
+            if (CanDriveAttempt(attackSlots))
+            {
+                FinishRally(CharacterBelong.Ally);
+                FinishRally(CharacterBelong.Enemy);
+            }
+            PublishOrderReceipts();
         }
+
+        private bool CanDriveAttempt(MissionAttackSlots3D attackSlots) => IsRunning && ReferenceEquals(_attackSlots, attackSlots);
 
         private void ObserveObjective()
         {
-            if (ReferenceEquals(_observedObjective, objective)) { return; }
+            if (ReferenceEquals(_observedObjective, objective))
+            {
+                if (_observedObjective != null && _observedAttempt != _observedObjective.AttemptVersion)
+                {
+                    _observedAttempt = _observedObjective.AttemptVersion;
+                    CloseEncounterAttempt();
+                }
+                return;
+            }
             if (_observedObjective != null) { _observedObjective.Ended -= OnEncounterEnded; }
             _approachRoutes?.HandOffCurrentJumps();
             _observedObjective = objective;
-            if (_observedObjective != null) { _observedObjective.Ended += OnEncounterEnded; }
+            if (_observedObjective != null)
+            {
+                _observedAttempt = _observedObjective.AttemptVersion;
+                _observedObjective.Ended += OnEncounterEnded;
+            }
         }
 
-        private void OnEncounterEnded(ChallengeState _) => _approachRoutes?.HandOffCurrentJumps();
+        private void OnEncounterEnded(ChallengeState _)
+        {
+            // 先に呼ばれた終了購読者が次の試行を開始し、発令している場合がある。
+            if (_observedObjective != null && _observedObjective.IsRunning) { ObserveObjective(); }
+            else { CloseEncounterAttempt(); }
+        }
+
+        private void CloseEncounterAttempt()
+        {
+            _approachRoutes?.HandOffCurrentJumps();
+            ClearOrdersAndSlots();
+        }
 
         private void CaptureFrame()
         {
@@ -220,18 +265,22 @@ namespace Game.Runtime
             Vector3 airborne = Vector3.zero;
             if (detachedJump || _approachRoutes != null && _approachRoutes.TryContinueJump(actor, movementBlocked, out airborne))
             {
-                if (_orders.TryGetValue(faction, out Order crossingOrder) && crossingOrder.action == BroadcastAction.Rally)
+                if (_orders.TryGetValue(faction, out Order crossingOrder) && crossingOrder.action == BroadcastAction.Rally
+                    && !HasFailedRally(crossingOrder, owner))
                 {
-                    _unfinishedRallies.Add(faction);
+                    _unfinishedRallies.Add(crossingOrder);
+                    RecordRallyReceipt(crossingOrder, actor, FieldOrderReceiptStatus.Pending);
                 }
                 if (!detachedJump) { actor.Motor.SimulateFixedStep(airborne, false, Time.fixedDeltaTime); }
                 return;
             }
             if (movementBlocked)
             {
-                if (_orders.TryGetValue(faction, out Order pending) && pending.action == BroadcastAction.Rally)
+                if (_orders.TryGetValue(faction, out Order pending) && pending.action == BroadcastAction.Rally
+                    && !HasFailedRally(pending, owner))
                 {
-                    _unfinishedRallies.Add(faction);
+                    _unfinishedRallies.Add(pending);
+                    RecordRallyReceipt(pending, actor, FieldOrderReceiptStatus.Pending);
                 }
                 else if (actions.IsPrimaryExecuting(owner.Hash))
                 {
@@ -251,11 +300,13 @@ namespace Game.Runtime
                 switch (order.action)
                 {
                     case BroadcastAction.Rally:
-                        if (MultiLockTargeting3D.TryGetActor(order.source, out CharacterActor3D leader))
+                        if (!HasFailedRally(order, owner)
+                            && MultiLockTargeting3D.TryGetActor(order.source, out CharacterActor3D leader))
                         {
                             destination = RallyPosition(leader, assigned);
                             canAttack = false;
-                            if (!CloseTo(actor.Motor.FeetPosition, destination.Value)) { _unfinishedRallies.Add(faction); }
+                            RecordRallyReceipt(order, actor, FieldOrderReceiptStatus.Accepted);
+                            if (!CloseTo(actor.Motor.FeetPosition, destination.Value)) { _unfinishedRallies.Add(order); }
                         }
                         break;
                     case BroadcastAction.DefendPoint:
@@ -515,17 +566,22 @@ namespace Game.Runtime
                     || Faction(target) != (faction == CharacterBelong.Ally ? CharacterBelong.Enemy : CharacterBelong.Ally)))
                 || (order.action == BroadcastAction.DefendPoint && !IsValidSurface(order.surface)))
             {
-                _orders.Remove(faction);
+                EndOrder(faction, order, FieldOrderReceiptStatus.Failed);
+                return;
             }
+            DropMissingRallyRecipients(faction, order);
         }
 
         private void ClearOrdersAndSlots()
         {
-            _attackSlots?.Dispose();
+            MissionAttackSlots3D attackSlots = _attackSlots;
             _attackSlots = null;
+            foreach (Order order in _orders.Values) { CloseRallyReceipts(order, FieldOrderReceiptStatus.Cancelled); }
             _orders.Clear();
             _orderAssignments.Clear();
+            _unfinishedRallies.Clear();
             _assignedStations.Clear();
+            attackSlots?.Dispose();
         }
 
         private static bool IsMovementBlocked(ActorRef actor, GameActionRuntime actions)
@@ -534,10 +590,10 @@ namespace Game.Runtime
         private void FinishRally(CharacterBelong faction)
         {
             if (_orders.TryGetValue(faction, out Order order) && order.action == BroadcastAction.Rally
-                && _orderAssignments.ContainsKey(faction) && !_unfinishedRallies.Contains(faction))
+                && _orderAssignments.ContainsKey(faction) && !_unfinishedRallies.Contains(order))
             {
-                _orders.Remove(faction);
-                _orderAssignments.Remove(faction);
+                ExpireOrder(faction);
+                EndOrder(faction, order, FieldOrderReceiptStatus.Completed);
             }
         }
 

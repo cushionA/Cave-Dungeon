@@ -13,6 +13,12 @@ namespace Game.Core
         private readonly ActorRegistry _actors;
         private Func<ActorRef, FieldOrderIssuer> _resolveFieldOrderIssuer;
         private Func<FieldOrder, bool> _receiveFieldOrder;
+        private readonly Subject<FieldOrderReceipt> _onFieldOrderReceipt = new();
+        private long _lastFieldOrderId;
+
+        public Observable<FieldOrderReceipt> OnFieldOrderReceipt => _onFieldOrderReceipt;
+        public long AllocateFieldOrderId() => ++_lastFieldOrderId;
+        public void FireFieldOrderReceipt(FieldOrderReceipt receipt) => _onFieldOrderReceipt.OnNext(receipt);
 
         public void SetFieldOrderReceiver(Func<ActorRef, FieldOrderIssuer> resolveIssuer, Func<FieldOrder, bool> receiver)
         {
@@ -246,6 +252,7 @@ namespace Game.Core
         public void Dispose()
         {
             SetFieldOrderReceiver(null, null);
+            _onFieldOrderReceipt.Dispose();
             _onActionExecution.Dispose();
             _onActionRequested.Dispose();
             _onCharacterRegistered.Dispose();

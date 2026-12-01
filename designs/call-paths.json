@@ -6490,6 +6490,63 @@
   {
     "feature": "AICore_CommandCoordination3D",
     "path": {
+      "key": "route-encounter-rally-order-receipts",
+      "title": "3D集団戦の集合命令に個体別の応答を配送する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs",
+          "symbol": "PlayerCharacterInput3D.ReleaseFieldOrder",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.TryIssue",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
+          "symbol": "EncounterSession3D.AttemptVersion / NotifyEnded",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs",
+          "symbol": "EncounterCombat3D.PublishOrderReceipts",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/FieldOrder.cs",
+          "symbol": "FieldOrderReceipt",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
+          "symbol": "GameEvents.OnFieldOrderReceipt",
+          "kind": "event"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+      ],
+      "notes": "騎士の入力と設定済み敵指揮官から出された3D集団戦の集合命令を、任務IDと対象の登録世代に紐付けて配送する。保留・受理・完了・失敗・取消の状況を個体ごとに扱う。失敗した世代の再割当を防ぎ、遭遇の即時再開では前の試行だけを取り消す。初回検証では Unity 6000.6.8f1 の PlayMode 22 件が通過し、応答経路を除いた対照では同時発令、完了応答からの再発令、実キーボード入力の3件が失敗した。 最終 PlayMode 24件が通過。再参加と同フレーム再開の対照では修正前に2件が失敗した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "b908e58fab84a0d22c581a55de088af5aa7b5fbf142e1de91de671b645331e98",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "c703dd5660977da02024e115860d8c1b94408114c541aac5be02078e665cbb65",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "7785f1384954279c48b92459abe40fdb4b20f0a362b4b8e34875bb4ee12f12af",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "a3a154de88e74959395d6b5a52dffbe3c385042f922286939ca2b96f61f0d7bb",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "8a320dc188e110e4766958099a19814b824adaa3f44d945f78ee38a9eca8d08d",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "c95ac83627be75c27632ab610d57a13603ff262c8ebfcb8b5850e717a4414daf",
+        "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "ce01ec069fbaecb959be8ab60751cc3e6ef79af6cd37b9d926f45bbc9e15ad36"
+      }
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
       "key": "route-orders-reports-and-receipts",
       "title": "騎士・敵指揮官・個体の号令と通知を同じ経路で配送する",
       "implementation_status": "planned",
@@ -6517,13 +6574,209 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs",
+          "symbol": "EncounterCombat3D.RecordRallyReceipt / PublishOrderReceipts",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
+          "symbol": "GameEvents.OnFieldOrderReceipt",
+          "kind": "event"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/UI/GroupBattleHud3D.cs",
           "symbol": "GroupBattleHud3D",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "探索用と遭遇用の既存受付を再利用し、指揮判断の提案、報告、個体の受理・保留・失敗・完了を配送する。同時の敵味方集合、不許可の発令、個体の応答と割当数の違いを確認する。"
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+      ],
+      "notes": "集団戦の既存受付に任務IDを付け、騎士と設定済み敵指揮官の集合について個体の保留・受理・失敗・完了・取消を配送する。同時の敵味方集合、不許可の発令、応答と配置数の違い、完了通知からの再発令を確認する。騎士が探索で出す集合・防衛・集中攻撃の個体別応答は route-exploration-rally-receipts、route-exploration-defend-point-receipts、route-exploration-focus-fire-receipts を参照。集中攻撃の成功完了条件、敵指揮官AIの提案、個体からの目撃報告と支援要請が残る。"
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "route-exploration-rally-receipts",
+      "title": "探索の集合号令へ召喚とシスターの個体応答を返す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs",
+          "symbol": "PlayerCharacterInput3D.ReleaseFieldOrder",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs",
+          "symbol": "ExpeditionSummonDeployment3D.TryIssueExplorationOrder",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.DriveExploration",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.FixedUpdate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs",
+          "symbol": "ExpeditionSummonDeployment3D.PublishExplorationOrderReceipts",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
+          "symbol": "GameEvents.OnFieldOrderReceipt",
+          "kind": "event"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs"
+      ],
+      "notes": "騎士の探索入力から集合を発令し、召喚とシスターの既存の移動判断から共通の個体別応答を返す。凍結中の保留、解除後の受理と到着後の完了、再登録した旧個体世代の失敗と新世代の受理・明示取消を確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。7bf3181 では保留通知が届かず失敗。8a561b3 の探索召喚、シスター、3D遭遇、号令入力の50件が成功。実行ID: goal-feature-db-sol-exploration-rally-red/PlayMode.Lk7dX8PC、goal-feature-db-sol-exploration-rally-green/PlayMode.8zGpAaGn。 防衛との統合後も 9a18d9f の同4フィクスチャ51件が成功。実行ID: goal-feature-db-sol-exploration-defend-receipt-green/PlayMode.KysnXhoC。 集中攻撃の個体応答追加後も、bb9118a の実シーン、探索召喚、シスター、3D遭遇、号令入力の57件が成功。実行ID: goal-feature-db-sol-exploration-focus-receipt-authored/PlayMode.5CWfsHcN。",
+      "verification_hashes": {
+        "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
+        "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "b908e58fab84a0d22c581a55de088af5aa7b5fbf142e1de91de671b645331e98",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "951272c12db221d418df678b6ae91080a1ebc079ab7b083baafc4e4d2ab7aed2",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "5d1522c5f589ff0b4642ef94f5072a68c22cc48db07f8dedd984c83a4d8eb80c",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "9203de8cf2f2628b933732bbfb07eeb084b0b9f611918bb4cf2637d90cdad10d",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "7b56c95e7580facb8faa75d5ae1abe3051fdbe41a04e8b4540534d89ac612e35",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "a3a154de88e74959395d6b5a52dffbe3c385042f922286939ca2b96f61f0d7bb",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "82dc1d574ea16c15014fcdbe3070554927e43c71d473f87d46ba444ff0754597",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ac3324d1134bfa938202a766d06c878660c8eeb7084f3fa0e17ea0addd81e5c9"
+      }
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "route-exploration-defend-point-receipts",
+      "title": "探索防衛の到着と足場失効を個体別に通知する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs",
+          "symbol": "PlayerCharacterInput3D.ReleaseFieldOrder",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs",
+          "symbol": "ExpeditionSummonDeployment3D.TryIssueExplorationOrder",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.DriveExploration",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs",
+          "symbol": "ExpeditionSummonDeployment3D.TryDriveExplorationOrder",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs",
+          "symbol": "ExpeditionSummonDeployment3D.PublishExplorationOrderReceipts",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
+          "symbol": "GameEvents.OnFieldOrderReceipt",
+          "kind": "event"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs"
+      ],
+      "notes": "探索の防衛号令を入力から発令し、召喚の移動保留・受理と指定した元の床での到着を記録する。到着の完了応答後も持ち場を維持し、足場失効時は未完了の担当だけに失敗を通知して通常追従へ戻る。2026-12-01、Unity 6000.6.8f1 Play Mode。9e78227 では保留通知が届かず失敗。9a18d9f の探索召喚、シスター、3D遭遇、号令入力の51件が成功。実行ID: goal-feature-db-sol-exploration-defend-receipt-red/PlayMode.jC8PsKwi、goal-feature-db-sol-exploration-defend-receipt-green/PlayMode.KysnXhoC。 集中攻撃の個体応答追加後も、bb9118a の実シーン、探索召喚、シスター、3D遭遇、号令入力の57件が成功。実行ID: goal-feature-db-sol-exploration-focus-receipt-authored/PlayMode.5CWfsHcN。",
+      "verification_hashes": {
+        "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
+        "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "b908e58fab84a0d22c581a55de088af5aa7b5fbf142e1de91de671b645331e98",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "7c723e74d600e14fadb169f8902a991ca1393bd0ad865ac7a67c664e13ebb307",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "5d1522c5f589ff0b4642ef94f5072a68c22cc48db07f8dedd984c83a4d8eb80c",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "9203de8cf2f2628b933732bbfb07eeb084b0b9f611918bb4cf2637d90cdad10d",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "7b56c95e7580facb8faa75d5ae1abe3051fdbe41a04e8b4540534d89ac612e35",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "a3a154de88e74959395d6b5a52dffbe3c385042f922286939ca2b96f61f0d7bb",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "82dc1d574ea16c15014fcdbe3070554927e43c71d473f87d46ba444ff0754597",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ac3324d1134bfa938202a766d06c878660c8eeb7084f3fa0e17ea0addd81e5c9"
+      }
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "route-exploration-focus-fire-receipts",
+      "title": "探索の集中攻撃で指定標的と担当召喚の個体応答を結ぶ",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs",
+          "symbol": "PlayerCharacterInput3D.ReleaseFieldOrder",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs",
+          "symbol": "ExpeditionSummonDeployment3D.TryIssueExplorationOrder",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.DriveExploration",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs",
+          "symbol": "ExpeditionSummonDeployment3D.FocusExplorationAttack",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs",
+          "symbol": "MissionAttackSlots3D.TryExecute",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs",
+          "symbol": "ExpeditionSummonDeployment3D.PublishExplorationOrderReceipts",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
+          "symbol": "GameEvents.OnFieldOrderReceipt",
+          "kind": "event"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs"
+      ],
+      "notes": "探索の集中攻撃で、攻撃可能な召喚は固定更新から保留を返し、指定標的に対する技の発動が受理されたときに受理を返す。標的の登録世代が失効すると失敗し、操作で解除すると取消になる。集中攻撃は継続号令として扱う。遠征モックの実シーンで騎士の探索号令を受け付け、ゴブリン技師の設定済みボルトの攻撃者・被弾者と実HP低下、照準距離超過を確認した。既存のキーボード回帰では出荷時のF操作から別物理ワールドと旧登録世代の排除を確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。4dcfd9f で保留通知がなく失敗。実行ID: goal-feature-db-sol-exploration-focus-receipt-red/PlayMode.rdxL4KVW。 bb9118a の実シーン、探索召喚、シスター、3D遭遇、号令入力の57件が成功。実行ID: goal-feature-db-sol-exploration-focus-receipt-authored/PlayMode.5CWfsHcN。",
+      "verification_hashes": {
+        "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
+        "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "b908e58fab84a0d22c581a55de088af5aa7b5fbf142e1de91de671b645331e98",
+        "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.asset": "f61e2324c4ed4ca4c4a43b1df7b823ed376d85a24d8cb3fe5088c21a89d898a6",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "5d1522c5f589ff0b4642ef94f5072a68c22cc48db07f8dedd984c83a4d8eb80c",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "9203de8cf2f2628b933732bbfb07eeb084b0b9f611918bb4cf2637d90cdad10d",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "7b56c95e7580facb8faa75d5ae1abe3051fdbe41a04e8b4540534d89ac612e35",
+        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "9dee8991708f85bbc7750b3f6ca12dc19921249361b9129725dd288658bd9182",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "a3a154de88e74959395d6b5a52dffbe3c385042f922286939ca2b96f61f0d7bb",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "afc3f5d82577af7a08f4c29728c5959381deca897773a88d3752a3b0b92d7101",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "7b50ccfba8df395655c9cf8f066ed80457207a6fc906467ce4609efe84760fbd",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "82dc1d574ea16c15014fcdbe3070554927e43c71d473f87d46ba444ff0754597"
+      }
     }
   },
   {
@@ -6591,7 +6844,62 @@
         }
       ],
       "tests": [],
-      "notes": "任務ID付きのモード変更は3Dの号令から未接続。適切な行動境界で切替え、終了・対象失効・期限で解除する。遅れた旧任務の通知が新任務を消さないことを確認する。"
+      "notes": "任務ID付きのモード変更は3Dの号令から未接続。適切な行動境界で切替え、終了・対象失効・期限で解除する。遅れた旧任務の通知が新任務を消さないことを確認する。 現行の探索防衛が足場を失った場合は release-exploration-defend-without-floor を参照。"
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "release-exploration-defend-without-floor",
+      "title": "探索の防衛地点から足場が失われたら通常追従に戻す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs",
+          "symbol": "PlayerCharacterInput3D.ReleaseFieldOrder",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs",
+          "symbol": "ExpeditionSummonDeployment3D.TryIssueExplorationOrder",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.FixedUpdate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs",
+          "symbol": "ExpeditionSummonDeployment3D.PrepareExplorationOrder",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs",
+          "symbol": "ExpeditionSummonDeployment3D.FollowExplorationLeader",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs"
+      ],
+      "notes": "入力を離すと ReleaseFieldOrder が防衛号令を発令する。発令後は固定更新の PrepareExplorationOrder が指定地点を元の床に対して確認する。床コライダーが有効なまま指定地点の足場を失うと、入力操作なしで防衛号令が失効し、召喚が通常追従に戻る。同じ召喚が床を移って通常追従距離に戻ることを確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。9377110 の新規回帰は床縮小後も防衛号令が残るため失敗。70d8a60 の ExpeditionSummonDeployment3DPlayTests 20件成功、失敗・スキップ0。実行ID: goal-feature-db-sol-order-release-red/PlayMode.aTh7GUDW、goal-feature-db-sol-order-release-green/PlayMode.U3juNFFd。 探索防衛の個体応答追加後も、9a18d9f の実キーボード回帰で足場を失った後の通常追従を確認し、同実行は51件成功。実行ID: goal-feature-db-sol-exploration-defend-receipt-green/PlayMode.KysnXhoC。 集中攻撃の個体応答追加後も、bb9118a の実シーン、探索召喚、シスター、3D遭遇、号令入力の57件が成功。実行ID: goal-feature-db-sol-exploration-focus-receipt-authored/PlayMode.5CWfsHcN。",
+      "verification_hashes": {
+        "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "5d1522c5f589ff0b4642ef94f5072a68c22cc48db07f8dedd984c83a4d8eb80c",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "7b56c95e7580facb8faa75d5ae1abe3051fdbe41a04e8b4540534d89ac612e35",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "a3a154de88e74959395d6b5a52dffbe3c385042f922286939ca2b96f61f0d7bb",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "82dc1d574ea16c15014fcdbe3070554927e43c71d473f87d46ba444ff0754597",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ac3324d1134bfa938202a766d06c878660c8eeb7084f3fa0e17ea0addd81e5c9"
+      }
     }
   },
   {
