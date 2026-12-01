@@ -12062,10 +12062,12 @@ MonoBehaviour:
     category: 4
     count: 1
     maxStack: 1
-  - itemId: 4101
-    category: 3
+  - itemId: 0
+    category: 0
     count: 2
-    maxStack: 99
+    maxStack: 0
+    useConsumableDefinition: 1
+    consumable: {fileID: 11400000, guid: 3892f7909c8990779b98f54c9895931e, type: 2}
   chest: 1
   respawnOnAreaReload: 0
   availableVisual: {fileID: 1254312280}
