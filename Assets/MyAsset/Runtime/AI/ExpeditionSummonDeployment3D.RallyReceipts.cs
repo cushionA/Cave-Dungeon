@@ -48,7 +48,8 @@ namespace Game.Runtime
 
         private bool CanRespondToExplorationOrder(in ExplorationOrder order, CharacterActor3D actor)
             => IsOrderRecipient(actor)
-                && (order.command.Action != BroadcastAction.FocusFire || TryGetOrderAttack(actor, out _));
+                && (order.command.Action != BroadcastAction.FocusFire || TryGetOrderAttack(actor, out _))
+                && (order.command.Action != BroadcastAction.ModeSync || actor == _sister);
 
         private void CompleteExplorationRally(Deployment group)
         {
