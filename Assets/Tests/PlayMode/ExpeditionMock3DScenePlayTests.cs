@@ -618,11 +618,15 @@ namespace Game.Tests.PlayMode
 
         private IEnumerator HoldPickupKey(Keyboard keyboard)
         {
-            _pickupDevices.Press(keyboard.eKey, queueEventOnly: true);
-            yield return null;
-            yield return new WaitForSecondsRealtime(InputSystem.settings.defaultHoldTime + 0.1f);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
+            InputSystem.Update();
+            // InputTestFixtureの時計は描画更新ごとに進むため、実時間の待機ではHold成立を保証できない。
+            _pickupDevices.currentTime += InputSystem.settings.defaultHoldTime + 0.05;
+            InputSystem.Update();
+            Assert.AreEqual(InputActionPhase.Performed, _pickupActions.FindAction("Player/Interact", true).phase);
             yield return new WaitForFixedUpdate();
-            _pickupDevices.Release(keyboard.eKey, queueEventOnly: true);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            InputSystem.Update();
             yield return null;
         }
 
