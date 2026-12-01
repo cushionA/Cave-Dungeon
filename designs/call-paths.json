@@ -6598,10 +6598,10 @@
     "feature": "AICore_CommandCoordination3D",
     "path": {
       "key": "route-orders-reports-and-receipts",
-      "title": "騎士・敵指揮官・個体の号令と通知を同じ経路で配送する",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "title": "現行3D遠征の号令・目撃報告・担当応答を配送する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs",
@@ -6619,6 +6619,26 @@
           "kind": "call"
         },
         {
+          "file": "Assets/Integration/ExpeditionDialogueActions.cs",
+          "symbol": "ExpeditionDialogueActions.TryDeployConfirmed",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs",
+          "symbol": "ExpeditionSummonDeployment3D.ApplyConfirmedDialogueMode / GetSisterModeSync",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.HasCurrentReport",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.IssueOpeningEnemyRally",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
           "symbol": "EncounterCombat3D.TryIssue",
           "kind": "call"
@@ -6632,18 +6652,36 @@
           "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
           "symbol": "GameEvents.OnFieldOrderReceipt",
           "kind": "event"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/UI/GroupBattleHud3D.cs",
-          "symbol": "GroupBattleHud3D",
-          "kind": "output"
         }
       ],
       "tests": [
         "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "集団戦の既存受付に任務IDを付け、騎士と設定済み敵指揮官の集合について個体の保留・受理・失敗・完了・取消を配送する。同時の敵味方集合、不許可の発令、応答と配置数の違い、完了通知からの再発令を確認する。騎士が探索で出す集合・防衛・集中攻撃の個体別応答は route-exploration-rally-receipts、route-exploration-defend-point-receipts、route-exploration-focus-fire-receipts を参照。試作の集団戦実シーンに設定した敵指揮官の開始集合は route-authored-enemy-opening-rally を参照。指定前衛の目撃から開始集合を発令する経路は route-authored-vanguard-report-to-enemy-opening-rally を参照。集団戦の集中攻撃の受理と撃破完了は route-encounter-focus-fire-defeat-receipts を参照。集団戦の地点防衛の受理と到着は route-encounter-defend-point-arrival-receipts を参照。その他の状況に応じた提案と個体からの支援要請は残る。"
+      "notes": "現行3D遠征で接続済みの号令と報告を対象とする。騎士・敵指揮官の集団戦集合、指定前衛の現在の目撃から始まる敵集合、集団戦の集中攻撃と地点防衛、騎士の探索集合・集中攻撃・地点防衛、配置済み出撃会話からのシスターのモード同期を、それぞれ既存の受付へ接続する。号令ID・発令権限・担当世代・発令元セッションを照合し、集団戦の配置数と個体別の応答を区別する。Unity 6000.6.8f1の9b81185のPlayMode 92件と、変更のない探索・会話経路の75e5e0bのPlayMode 109件の該当ケースを照合した。個体が自発的に支援を求める機能は、現行の作者設定に発信・受信経路がないため、発信条件と受信資格を設定する別の将来項目とする。",
+      "verification_hashes": {
+        "Assets/Integration/ExpeditionDialogueActions.cs": "fe961a583bcac3238a3ffaa8a71ee208fd937a5818ce8a168cd85b88cab2d1cc",
+        "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "b908e58fab84a0d22c581a55de088af5aa7b5fbf142e1de91de671b645331e98",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "8f1e8d08b6f7abe72dd01b5ea12bb868d025f766524663ed969c07b58c33964f",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "3a9f0c66c889fb12e6d082037f21013b585077211f400592faa871092d37fa5e",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "421e4c169c7fb02cfe9a568685a50496fd4a9a06ce8bb78250b73c8c5b8a647a",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "7cf4fb43660b5262f166b540144d0b08e7b4d5b6bbb9dd318eaa4685b1e5a89a",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "cc357d811f30b83ef7cee1fe236508ddff2368866251940ddff26acd477d3a4d",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "d5b49fa085dd0d7fc2d34792f52de030e5f3ed7d303bfce5f8f3f0734e44b2f0",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "a3a154de88e74959395d6b5a52dffbe3c385042f922286939ca2b96f61f0d7bb",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "5c1bdf354f57bd012abfbba2f22d413eda71bc50a22a02eb9b84fb82fb65cad5",
+        "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "6b3f1a13ad942729c7dd1966aae8197c137e319ac86a956c421e64782bcc1794",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "83d0015e02acc0be46d81a9a727d37d9f3ea6ac149af9f30f671df6c5abcb4e9",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "0f536c62c9d97bb91c176994013def8843ba8fd74a6714ce0dd303f22d06b894",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "42b97ed61f45450abc2614d81caaca387b6f54062d1c953401cd04ecbff9485a",
+        "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "ce01ec069fbaecb959be8ab60751cc3e6ef79af6cd37b9d926f45bbc9e15ad36"
+      }
     }
   },
   {
