@@ -58,7 +58,7 @@
         "Assets/Tests/EditMode/WorldItemCollectionTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "遠征モックに未所持の武器の床置きと、コア・魔法・回復薬入りの宝箱を配置した。品目と装備候補を同じIDで結び、騎士と同じシーンまたは遠征の活動中の加算区画で取得できる。所持品に入った個数だけを移し、一度きりの配置は配置ID・カテゴリ・品目ID別の取得済み数量をスロットに保存する。全量を受け取った時点で完了を通知する。再生成対象は区画中の残数を保持し、非表示中でもロード時に初期化する。同じ条件で敵ドロップの一時配置を破棄する。モックの実配置からの装備切替、先読み・管理外区画の拒否、部分取得後の完了通知、旧スロットと残数の復元を回帰テストの対象とする。 Unity 6000.6.8f1で対象ブランチの WorldItemCollection EditMode 2件、ExpeditionMock3D PlayMode 12件が成功。 補給宝箱の回復薬は既存定義を参照し、配置IDと旧取得記録を引き継ぐ。 PR #132 の後続 531cc7a を Unity 6000.6.8f1 で検証し、PlayMode 14件（PlayMode.l01GBudn）と EditMode 2件（EditMode.A0S30ogP）が通過。",
+      "notes": "遠征モックに未所持の武器の床置きと、コア・魔法・回復薬入りの宝箱を配置した。品目と装備候補を同じIDで結び、騎士と同じシーンまたは遠征の活動中の加算区画で取得できる。所持品に入った個数だけを移し、一度きりの配置は配置ID・カテゴリ・品目ID別の取得済み数量をスロットに保存する。全量を受け取った時点で完了を通知する。再生成対象は区画中の残数を保持し、非表示中でもロード時に初期化する。同じ条件で敵ドロップの一時配置を破棄する。モックの実配置からの装備切替、先読み・管理外区画の拒否、部分取得後の完了通知、旧スロットと残数の復元を回帰テストの対象とする。 Unity 6000.6.8f1で対象ブランチの WorldItemCollection EditMode 2件、ExpeditionMock3D PlayMode 12件が成功。 補給宝箱の回復薬は既存定義を参照し、配置IDと旧取得記録を引き継ぐ。 PR #132 の後続 531cc7a を Unity 6000.6.8f1 で検証し、PlayMode 14件（PlayMode.l01GBudn）と EditMode 2件（EditMode.A0S30ogP）が通過。 区画フラグを含む #193 のツリーで、遠征モックのPlayMode 13件（PlayMode.OhsBjD5s）が成功。実配置品の取得、加算区画の稼働条件、旧スロットの定義付き補給箱の残数を確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "a9a23c4085b8b1d41406f12dc56fa3609f4c6073c90ce41e02c8c018a0478c8b",
         "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "b0234439719252303989498c77b96df7fb9d353a1167016ee76433294b90d677",
@@ -66,9 +66,9 @@
         "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "4f65ed278b248614cb5d012758a4ba45243c0aec1351b7554347afeb94f7801f",
         "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "d4874b1ffbe936f13bee032cc9fc545a348a00b6d54e48868ee3cafa8f76b5f9",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "30cd43866cf8b872f0d36e4e13da2531c16edf557a324b3a21e0998fda8ececf",
-        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "d50aed4fe92c2f503b3709a425c7dc9739c1848f7be215d078797f2dc5fec325",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "3969e17b31a93b85395d1472ae8b38b8de399fe276594efdd1ee95b3a90ee812",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "b8218dd46e3c8069d4d354cdd955f3731f2735a25b5ae71ddcfad943c5c03170",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "81d75172069a5931d0d8974ffb33061b941ccec50fb7a5883ccd3b94a79c979f",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "bbcba7d0afb65022528bb731e650d74627942264b13cbc4c39dd2c4f323d23ab",
         "Assets/Tests/EditMode/WorldItemCollectionTests.cs": "73a43ef5ce666d1431e6c5e071f83836a96311ed3be2f96ac50874593d954955",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "70d39f46e24b0cdaf463dea38904e9c9eb864f2b919a0a661badc12ff6440205"
       }
@@ -12113,14 +12113,14 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "補給宝箱の1行が既存の回復薬定義と配置個数を使う。旧形式の宝箱で一部を拾ったスロットを復元し、定義参照へ切り替えた宝箱から残数だけを取得して既存ベルトで使用した。配置IDと品目キーを維持するため取得済み品の再取得を防ぐ。同一カテゴリとIDの重複行および参照切れは配置として受け付けない。 PR #132 の後続 531cc7a を Unity 6000.6.8f1 で検証し、PlayMode 14件（PlayMode.l01GBudn）と EditMode 2件（EditMode.A0S30ogP）が通過。",
+      "notes": "補給宝箱の1行が既存の回復薬定義と配置個数を使う。旧形式の宝箱で一部を拾ったスロットを復元し、定義参照へ切り替えた宝箱から残数だけを取得して既存ベルトで使用した。配置IDと品目キーを維持するため取得済み品の再取得を防ぐ。同一カテゴリとIDの重複行および参照切れは配置として受け付けない。 PR #132 の後続 531cc7a を Unity 6000.6.8f1 で検証し、PlayMode 14件（PlayMode.l01GBudn）と EditMode 2件（EditMode.A0S30ogP）が通過。 区画フラグを含む #193 のツリーで、遠征モックのPlayMode 13件（PlayMode.OhsBjD5s）が成功。実配置品の取得、加算区画の稼働条件、旧スロットの定義付き補給箱の残数を確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Inventory/ConsumableDefinition.cs": "427596b62edc2c07dfae0d24753dbd2f152095aa12c39778a5b4efed2e3c6a2f",
         "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "b0234439719252303989498c77b96df7fb9d353a1167016ee76433294b90d677",
         "Assets/MyAsset/Data/PLACEHOLDER_HealingDraught3D.asset": "2ad6a4ebbb6120bc29cb5b728e5272941da3ec9591ded8580acfc60d93578e93",
         "Assets/MyAsset/Runtime/Character/PlayerItemUse3D.cs": "00d0603650ca341ff3276e994e195fb389b68b4acf6fde3887b7195a9ff15313",
         "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "d4874b1ffbe936f13bee032cc9fc545a348a00b6d54e48868ee3cafa8f76b5f9",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "81d75172069a5931d0d8974ffb33061b941ccec50fb7a5883ccd3b94a79c979f",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "bbcba7d0afb65022528bb731e650d74627942264b13cbc4c39dd2c4f323d23ab",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "70d39f46e24b0cdaf463dea38904e9c9eb864f2b919a0a661badc12ff6440205"
       }
     }
