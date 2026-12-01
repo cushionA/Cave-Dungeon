@@ -153,7 +153,7 @@ namespace Game.Runtime
             depleted = false;
             if (!HasItems) { return false; }
             WorldItemCollection collection = GameManager.WorldItems;
-            bool added = false;
+            bool progressed = false;
             for (int index = 0; index < _items.Length; index++)
             {
                 ItemEntry item = _items[index];
@@ -161,11 +161,15 @@ namespace Game.Runtime
                 {
                     int amount = collection.CollectTransient(item, _remaining[index]);
                     _remaining[index] -= amount;
-                    added |= amount > 0;
+                    progressed |= amount > 0;
                 }
-                else { added |= collection.Collect(placementId, item) > 0; }
+                else
+                {
+                    progressed |= (chest && collection.TryAcknowledgeOwnedChestItem(placementId, item))
+                        || collection.Collect(placementId, item) > 0;
+                }
             }
-            if (!added) { return false; }
+            if (!progressed) { return false; }
             depleted = !HasRemaining(collection);
             if (_spawnedDrop && depleted) { RemoveDrop(); }
             else { RefreshVisual(); }

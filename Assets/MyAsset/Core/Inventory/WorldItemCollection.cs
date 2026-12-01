@@ -37,6 +37,18 @@ namespace Game.Core
             return added;
         }
 
+        /// <summary>宝箱を操作した騎士がすでに持つ装備・技を、所持数を変えずに受領済みにする。</summary>
+        public bool TryAcknowledgeOwnedChestItem(string placementId, in ItemEntry item)
+        {
+            if (string.IsNullOrWhiteSpace(placementId) || !CanPlace(item)
+                || !_inventory.HasUniqueEquipmentOrAbility(item.itemId, item.category)) { return false; }
+
+            string key = ReceiptKey(placementId, item);
+            if (GetRemaining(key, item.count) <= 0) { return false; }
+            _collected[key] = item.count;
+            return true;
+        }
+
         public int CollectTransient(in ItemEntry item, int remaining)
         {
             if (remaining <= 0 || !CanPlace(item)) { return 0; }
