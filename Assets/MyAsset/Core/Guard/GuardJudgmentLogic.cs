@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace Game.Core
 {
@@ -26,6 +27,8 @@ namespace Game.Core
 
         /// <summary>ジャストガード時のアーマー回復量</summary>
         public const float k_JustGuardArmorRecovery = 10f;
+
+        private const double k_AngleBoundaryToleranceDegrees = 0.0001d;
 
         /// <summary>
         /// ガード結果を判定する。
@@ -96,7 +99,9 @@ namespace Game.Core
             float currentStamina,
             float guardStrength,
             float guardDamage,
-            bool hasGuardPoint)
+            bool hasGuardPoint,
+            Vector2 horizontalAttackOffset = default,
+            float horizontalGuardAngle3D = 0f)
         {
             if (!isGuarding && !hasGuardPoint)
             {
@@ -104,7 +109,8 @@ namespace Game.Core
             }
 
             // ガード方向チェック
-            if (!IsGuardDirectionValid(guardDirection, isAttackFromFront))
+            if (!IsGuardDirectionValid(guardDirection, isAttackFromFront, horizontalAttackOffset,
+                horizontalGuardAngle3D))
             {
                 return default;
             }
@@ -164,6 +170,24 @@ namespace Game.Core
                 default:
                     return false;
             }
+        }
+
+        private static bool IsGuardDirectionValid(GuardDirection guardDirection, bool isAttackFromFront,
+            Vector2 horizontalAttackOffset, float horizontalGuardAngle3D)
+        {
+            if ((guardDirection != GuardDirection.Front && guardDirection != GuardDirection.Back)
+                || !float.IsFinite(horizontalGuardAngle3D) || horizontalGuardAngle3D <= 0f
+                || !float.IsFinite(horizontalAttackOffset.x) || !float.IsFinite(horizontalAttackOffset.y)
+                || (horizontalAttackOffset.x == 0f && horizontalAttackOffset.y == 0f))
+            {
+                return IsGuardDirectionValid(guardDirection, isAttackFromFront);
+            }
+
+            float alongGuard = guardDirection == GuardDirection.Back ? -horizontalAttackOffset.y : horizontalAttackOffset.y;
+            double angle = Math.Atan2(Math.Abs(horizontalAttackOffset.x), alongGuard) * (180d / Math.PI);
+            double halfAngle = Math.Min(horizontalGuardAngle3D * 0.5d, 180d);
+            return angle <= halfAngle + Math.Min(halfAngle * k_AngleBoundaryToleranceDegrees,
+                k_AngleBoundaryToleranceDegrees);
         }
 
         /// <summary>

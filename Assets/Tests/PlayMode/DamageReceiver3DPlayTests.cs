@@ -1,8 +1,10 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using R3;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -66,7 +68,63 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Damage3D_GuardPoint_OnAnAuthoredAttackUsesWorldFrontAndExpires()
+        public IEnumerator Damage3D_ShieldGuardAngle_AppliesToMeleeProjectilesAndExplosions()
+        {
+            CharacterActor3D defender = CreateActor(_room, CharacterBelong.Ally, Vector3.zero, 90f);
+            CharacterActor3D source = CreateActor(_room, CharacterBelong.Enemy, Vector3.right * 4f);
+            yield return null;
+
+            int hash = defender.Actor.Hash;
+            EquipmentDefinition shield = ScriptableObject.CreateInstance<EquipmentDefinition>();
+            _assets.Add(shield);
+            const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(EquipmentDefinition).GetField("_slot", fields).SetValue(shield, EquipSlot.Shield);
+            typeof(EquipmentDefinition).GetField("_statModifiers", fields).SetValue(shield, new EquipmentStatModifiers
+            {
+                overridesGuard = true,
+                bonusArmor = 50f,
+                guardStats = new GuardStats
+                {
+                    guardDirection = GuardDirection.Front, horizontalGuardAngle3D = 90f,
+                    guardStrength = 2f, slashCut = 0.5f,
+                },
+            });
+            GameManager.Equipment.Equip(hash, shield);
+            Assert.AreEqual(90f, GameManager.Data.GetCombatStats(hash).guardStats.horizontalGuardAngle3D);
+            GameManager.Data.GetVitals(hash).currentArmor = 50f;
+
+            DamageReceiver receiver = defender.GetComponent<DamageReceiver>();
+            receiver.SetGuarding(true);
+            Vector3 boundary = defender.Body.bounds.center + new Vector3(1f, 3f, 1f);
+            Vector3 outside = defender.Body.bounds.center + new Vector3(1f, 3f, 2f);
+            DamageData melee = Capture(source, defender);
+            Assert.AreEqual(GuardResult.JustGuard, receiver.ReceiveDamage3D(melee, source.transform.position).guardResult);
+            Assert.AreEqual(GuardResult.JustGuard, receiver.ReceiveDamage3D(melee, boundary).guardResult);
+
+            melee.feature |= AttackFeature.JustGuardImmune;
+            melee.guardDamage = 12f;
+            DamageData projectile = melee;
+            projectile.isProjectile = true;
+            PhysicsScene world = _room.GetPhysicsScene();
+            DamageResult projectileHit = receiver.ReceiveProjectileDamage3D(projectile, boundary, world);
+            DamageResult explosionHit = receiver.ReceiveExplosionDamage3D(melee, boundary, world);
+            Assert.AreEqual(GuardResult.Guarded, projectileHit.guardResult);
+            Assert.AreEqual(10f, projectileHit.guardDamage);
+            Assert.AreEqual(GuardResult.Guarded, explosionHit.guardResult);
+            Assert.AreEqual(10f, explosionHit.guardDamage);
+
+            Assert.AreEqual(GuardResult.NoGuard, receiver.ReceiveDamage3D(Capture(source, defender), outside).guardResult);
+            Assert.AreEqual(GuardResult.NoGuard, receiver.ReceiveProjectileDamage3D(projectile, outside, world).guardResult);
+            Assert.AreEqual(GuardResult.NoGuard, receiver.ReceiveExplosionDamage3D(melee, outside, world).guardResult);
+
+            Assert.AreSame(shield, GameManager.Equipment.Unequip(hash, EquipSlot.Shield));
+            Assert.AreEqual(0f, GameManager.Data.GetCombatStats(hash).guardStats.horizontalGuardAngle3D);
+            receiver.SetGuarding(true);
+            Assert.AreEqual(GuardResult.Guarded, receiver.ReceiveDamage3D(melee, outside).guardResult);
+        }
+
+        [UnityTest]
+        public IEnumerator Damage3D_GuardPoint_OnAnAuthoredAttackUsesTheConfiguredArcAndExpires()
         {
             CharacterActor3D defender = CreateActor(_room, CharacterBelong.Ally, Vector3.zero, 90f);
             CharacterActor3D front = CreateActor(_room, CharacterBelong.Enemy, Vector3.right * 2f);
@@ -77,7 +135,8 @@ namespace Game.Tests.PlayMode
             GameManager.Data.GetVitals(hash).currentArmor = 50f;
             GameManager.Data.GetCombatStats(hash).guardStats = new GuardStats
             {
-                guardDirection = GuardDirection.Front, guardStrength = 2f, slashCut = 0.5f,
+                guardDirection = GuardDirection.Front, horizontalGuardAngle3D = 90f,
+                guardStrength = 2f, slashCut = 0.5f,
             };
             MotionDefinition motion = ScriptableObject.CreateInstance<MotionDefinition>();
             motion.info = new MotionInfo { preMotionDuration = 0.5f, activeMotionDuration = 0.25f };
@@ -105,6 +164,11 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(GuardResult.Guarded, frontHit.guardResult);
             Assert.AreEqual(10f, frontHit.guardDamage);
             Assert.IsFalse(GameManager.Data.GetDefenseState(hash).isGuarding);
+
+            Vector3 outside = defender.Body.bounds.center + new Vector3(1f, 0f, 2f);
+            DamageResult outsideHit = receiver.ReceiveDamage3D(incoming, outside);
+            Assert.AreEqual(GuardResult.NoGuard, outsideHit.guardResult);
+            Assert.Greater(outsideHit.totalDamage, frontHit.totalDamage);
 
             DamageResult rearHit = receiver.ReceiveDamage3D(Capture(rear, defender), rear.transform.position);
             Assert.AreEqual(GuardResult.NoGuard, rearHit.guardResult);
@@ -288,9 +352,118 @@ namespace Game.Tests.PlayMode
             Assert.That(receiver.ReceiveDamage3D(Capture(source, defender), source.transform.position).totalDamage, Is.Positive);
         }
 
-        private CharacterActor3D CreateActor(Scene scene, CharacterBelong belong, Vector3 position, float yaw = 0f)
+        [UnityTest]
+        public IEnumerator ArmorRecovery3D_AfterAHit_WaitsForAuthoredDelayThenRecoversAtAuthoredRate()
         {
-            Game.Core.CharacterInfo info = TestSceneHelper.CreateTestCharacterInfo(belong, CharacterFeature.Minion);
+            CharacterActor3D defender = CreateArmoredDefender(recoveryRate: 8f, recoveryDelay: 0.125f);
+            CharacterActor3D source = CreateActor(_room, CharacterBelong.Enemy, Vector3.forward * 2f);
+            yield return null;
+
+            int hash = defender.Actor.Hash;
+            Assert.AreEqual(40f, GameManager.Data.GetVitals(hash).currentArmor);
+            DamageData hit = Capture(source, defender);
+            hit.armorBreakValue = 10f;
+            Assert.That(defender.GetComponent<DamageReceiver>()
+                .ReceiveDamage3D(hit, source.transform.position).totalDamage, Is.Positive);
+
+            GameManager.Instance.SimulationTick(0.0625f, 0.0625f);
+            Assert.AreEqual(30f, GameManager.Data.GetVitals(hash).currentArmor);
+            GameManager.Instance.SimulationTick(0.0625f, 0.125f);
+            Assert.AreEqual(30f, GameManager.Data.GetVitals(hash).currentArmor);
+            GameManager.Instance.SimulationTick(0.125f, 0.25f);
+            Assert.AreEqual(31f, GameManager.Data.GetVitals(hash).currentArmor);
+            GameManager.Instance.SimulationTick(1.25f, 1.5f);
+            Assert.AreEqual(40f, GameManager.Data.GetVitals(hash).currentArmor);
+        }
+
+        [UnityTest]
+        public IEnumerator ArmorRecovery3D_WhenFlinchEnds_RestoresArmorEvenWithNoNaturalRecovery()
+        {
+            CharacterActor3D defender = CreateArmoredDefender(recoveryRate: 0f, recoveryDelay: 1f);
+            CharacterActor3D source = CreateActor(_room, CharacterBelong.Enemy, Vector3.forward * 2f);
+            yield return null;
+
+            int hash = defender.Actor.Hash;
+            GameManager.Data.GetVitals(hash).currentArmor = 0f;
+            DamageReceiver receiver = defender.GetComponent<DamageReceiver>();
+            Assert.AreEqual(HitReaction.Flinch,
+                receiver.ReceiveDamage3D(Capture(source, defender), source.transform.position).hitReaction);
+
+            GameManager.Instance.SimulationTick(0.125f, 0.125f);
+            Assert.AreEqual(ActState.Flinch, GameManager.Data.GetFlags(hash).ActState);
+            Assert.AreEqual(0f, GameManager.Data.GetVitals(hash).currentArmor);
+            GameManager.Instance.SimulationTick(0.25f, 0.375f);
+            Assert.AreEqual(ActState.Neutral, GameManager.Data.GetFlags(hash).ActState);
+            Assert.AreEqual(40f, GameManager.Data.GetVitals(hash).currentArmor);
+        }
+
+        [UnityTest]
+        public IEnumerator ArmorRecovery3D_WhenFlinchingActorDies_LeavesArmorAndRecoveryTimerUntouched()
+        {
+            CharacterActor3D defender = CreateArmoredDefender(recoveryRate: 8f, recoveryDelay: 1f);
+            CharacterActor3D source = CreateActor(_room, CharacterBelong.Enemy, Vector3.forward * 2f);
+            yield return null;
+
+            int hash = defender.Actor.Hash;
+            GameManager.Data.GetVitals(hash).currentArmor = 0f;
+            DamageReceiver receiver = defender.GetComponent<DamageReceiver>();
+            DamageData hit = Capture(source, defender);
+            Assert.AreEqual(HitReaction.Flinch, receiver.ReceiveDamage3D(hit, source.transform.position).hitReaction);
+            GameManager.Instance.SimulationTick(0.125f, 0.125f);
+            Assert.AreEqual(ActState.Flinch, GameManager.Data.GetDefenseState(hash).previousActState);
+
+            hit.motionValue = 100f;
+            Assert.IsTrue(receiver.ReceiveDamage3D(hit, source.transform.position).isKill);
+            float recoveryTimer = GameManager.Data.GetDefenseState(hash).armorRecoveryTimer;
+            GameManager.Instance.SimulationTick(1f, 1.125f);
+
+            Assert.AreEqual(0f, GameManager.Data.GetVitals(hash).currentArmor);
+            Assert.AreEqual(recoveryTimer, GameManager.Data.GetDefenseState(hash).armorRecoveryTimer);
+        }
+
+        [UnityTest]
+        public IEnumerator ArmorRecovery3D_WhenActorReregistersDuringTick_DefersNewGenerationUntilNextTick()
+        {
+            CharacterActor3D defender = CreateArmoredDefender(recoveryRate: 8f, recoveryDelay: 0f);
+            CharacterActor3D source = CreateActor(_room, CharacterBelong.Enemy, Vector3.forward * 2f);
+            yield return null;
+
+            ActorRef previous = defender.Actor;
+            ActorRef trigger = source.Actor;
+            GameManager.Actions.React(trigger.Hash, HitReaction.Flinch);
+            using System.IDisposable subscription = GameManager.Events.OnActionExecution.Subscribe(change =>
+            {
+                if (change.kind == ActionSignalKind.Completed && change.execution.ownerRef == trigger)
+                {
+                    defender.enabled = false;
+                    defender.enabled = true;
+                    GameManager.Data.GetVitals(defender.Actor.Hash).currentArmor = 30f;
+                }
+            });
+            GameManager.Instance.SimulationTick(0.5f, 0.5f);
+
+            ActorRef replacement = defender.Actor;
+            Assert.AreEqual(previous.Hash, replacement.Hash);
+            Assert.IsFalse(GameManager.Actors.IsCurrent(previous));
+            Assert.IsTrue(GameManager.Actors.IsCurrent(replacement));
+            Assert.AreEqual(30f, GameManager.Data.GetVitals(replacement.Hash).currentArmor);
+            GameManager.Instance.SimulationTick(0.125f, 0.625f);
+            Assert.AreEqual(31f, GameManager.Data.GetVitals(replacement.Hash).currentArmor);
+        }
+
+        private CharacterActor3D CreateArmoredDefender(float recoveryRate, float recoveryDelay)
+        {
+            Game.Core.CharacterInfo info = TestSceneHelper.CreateTestCharacterInfo(CharacterBelong.Ally, CharacterFeature.Minion);
+            info.maxArmor = 40f;
+            info.armorRecoveryRate = recoveryRate;
+            info.armorRecoveryDelay = recoveryDelay;
+            return CreateActor(_room, CharacterBelong.Ally, Vector3.zero, info: info);
+        }
+
+        private CharacterActor3D CreateActor(Scene scene, CharacterBelong belong, Vector3 position, float yaw = 0f,
+            Game.Core.CharacterInfo info = null)
+        {
+            if (info == null) { info = TestSceneHelper.CreateTestCharacterInfo(belong, CharacterFeature.Minion); }
             _assets.Add(info);
             GameObject body = new GameObject("Damage3D Actor");
             body.SetActive(false);

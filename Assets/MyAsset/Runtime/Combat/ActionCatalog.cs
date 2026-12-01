@@ -224,6 +224,11 @@ namespace Game.Runtime
             data.gameplay |= projectile ? ActionGameplayFlags.Cast : ActionGameplayFlags.Attack;
             ActionDefinitionValidator.Validate(data);
             AttackMotionData hit = CombatDataHelper.BuildMotionData(attack);
+            if (attack.attack3D.shape != AttackShape3D.None)
+            {
+                hit.hitPresentation3D = new AttackPresentationCue(attack.effectSoundInfo.hitEffect,
+                    attack.effectSoundInfo.hitSound);
+            }
             MagicDefinition magic = new MagicDefinition
             {
                 magicName = attack.attackName, magicType = attack.magicType,
@@ -241,6 +246,7 @@ namespace Game.Runtime
                     moveType = attack.projectileInfo.trajectory, speed = attack.projectileInfo.speed,
                     lifeTime = attack.projectileInfo.lifetime, hitLimit = Math.Max(1, attack.projectileInfo.pierceCount + 1),
                     explodeRadius = attack.projectileInfo.aoeRadius, homingStrength = attack.projectileInfo.homingStrength,
+                    homingSearchRadius3D = attack.projectileInfo.homingSearchRadius3D,
                     features = attack.projectileInfo.aoeRadius > 0f ? BulletFeature.Explode : BulletFeature.None,
                 },
             };
@@ -355,6 +361,7 @@ namespace Game.Runtime
             }
             if (projectile.hasProjectile && (!NonNegative(projectile.speed) || !NonNegative(projectile.lifetime)
                 || !NonNegative(projectile.aoeRadius) || !NonNegative(projectile.homingStrength)
+                || !NonNegative(projectile.homingSearchRadius3D)
                 || !NonNegative(projectile.groundImpactRange)
                 || (projectile.groundImpactRange > 0f && (projectile.speed <= 0f
                     || projectile.aoeRadius <= 0f || projectile.projectileCount > 1))

@@ -232,6 +232,24 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(BulletMoveType.Homing, entry.CreateMagic().bulletProfile.moveType);
         }
 
+        [TestCase(-1f)]
+        [TestCase(float.NaN)]
+        [TestCase(float.PositiveInfinity)]
+        public void ActionCatalog_Invalid3DHomingSearchRadius_RejectsBeforeRegistrationAndCanRetry(float invalidRadius)
+        {
+            AttackInfo attack = CreateAttack();
+            attack.attack3D = new AttackProfile3D { shape = AttackShape3D.Projectile, projectileRadius = 0.16f };
+            attack.projectileInfo.trajectory = BulletMoveType.Homing;
+            attack.projectileInfo.homingSearchRadius3D = invalidRadius;
+
+            Assert.Throws<ArgumentException>(() => _catalog.Register(attack));
+            Assert.AreEqual(0, _execution.DefinitionCount);
+
+            attack.projectileInfo.homingSearchRadius3D = 5f;
+            int id = _catalog.Register(attack);
+            Assert.IsTrue(_catalog.TryGet(id, out _));
+        }
+
         [Test]
         public void ActionCatalog_3DGroundProjectile_RequiresPairedRangeAndRadiusAndACommittedTrajectory()
         {
@@ -257,6 +275,24 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(BulletMoveType.Straight, magic.bulletProfile.moveType);
             Assert.AreEqual(6f, magic.groundImpactRange);
             Assert.AreEqual(1.4f, magic.bulletProfile.explodeRadius);
+        }
+
+        [TestCase(-0.01f)]
+        [TestCase(360.01f)]
+        [TestCase(float.NaN)]
+        [TestCase(float.PositiveInfinity)]
+        public void ActionCatalog_Invalid3DProjectileSpread_RejectsWithoutClampingAndCanRetry(float invalidAngle)
+        {
+            AttackInfo attack = CreateAttack();
+            attack.attack3D = new AttackProfile3D { shape = AttackShape3D.Projectile, projectileRadius = 0.16f };
+            attack.projectileInfo.spreadAngle = invalidAngle;
+            Assert.Throws<ArgumentException>(() => _catalog.Register(attack));
+            Assert.AreEqual(0, _execution.DefinitionCount);
+
+            attack.projectileInfo.spreadAngle = 359.99f;
+            int id = _catalog.Register(attack);
+            Assert.IsTrue(_catalog.TryGet(id, out ActionCatalog.Entry entry));
+            Assert.AreEqual(359.99f, entry.spreadAngle);
         }
 
         [Test]

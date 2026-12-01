@@ -49,6 +49,7 @@ namespace Game.Runtime
             _objectHash = gameObject.GetHashCode();
             _damageReceiver = GetComponent<DamageReceiver>();
             Motor = GetComponent<CharacterMotor3D>();
+            Motor.BindStatusOwner(this);
             Body = GetComponent<CharacterController>();
         }
 
@@ -82,6 +83,14 @@ namespace Game.Runtime
             {
                 _animationOwner = actor;
                 animationController.Initialize3D(this, actor);
+            }
+        }
+
+        internal void PrepareObservationTick(float deltaTime)
+        {
+            if (_damageReceiver != null && _damageReceiver.isActiveAndEnabled)
+            {
+                _damageReceiver.TickRecovery(deltaTime);
             }
         }
 
