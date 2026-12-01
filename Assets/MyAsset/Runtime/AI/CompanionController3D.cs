@@ -199,14 +199,17 @@ namespace Game.Runtime
             _groupWasDriving = groupDriving;
             if (groupDriving || _mp.IsVanished || _actor.Motor.IsFinishingEncounterJump) { return; }
 
-            if (IsCooperating || _actions.IsMovementBlocked(_owner.Hash)
-                || GameManager.Data.GetStatusEffects(_owner.Hash).BlocksActions)
+            bool movementBlocked = IsCooperating || _actions.IsMovementBlocked(_owner.Hash)
+                || GameManager.Data.GetStatusEffects(_owner.Hash).BlocksActions;
+            float rallyDistance = 0f;
+            bool rally = _deployment != null && _deployment.TryGetSisterRally(_actor, knight, movementBlocked, out rallyDistance);
+            if (movementBlocked)
             {
                 _actor.Motor.Simulate(Vector3.zero, false, delta);
                 return;
             }
 
-            if (_deployment != null && _deployment.TryGetSisterRally(_actor, knight, out float rallyDistance))
+            if (rally)
             {
                 _actor.Motor.Simulate(CompanionTactics3D.FollowDirection(_actor, knight, rallyDistance), false, delta);
                 return;

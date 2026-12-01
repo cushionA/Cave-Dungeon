@@ -40,6 +40,8 @@ namespace Game.Tests.PlayMode
             Vector3 defend = new Vector3(spawn.x, 0f, spawn.z - 1.7f);
             Camera camera = OrderCamera(defend);
             using var input = new ExplorationOrderKeyboard(knight, _deployment, camera);
+            var receipts = new List<FieldOrderReceipt>();
+            using IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
             yield return new WaitForFixedUpdate();
             float originalSisterDistance = Vector3.Distance(knight.Motor.FeetPosition, sister.Motor.FeetPosition);
             Assert.That(originalSisterDistance, Is.GreaterThan(1.5f));
@@ -52,6 +54,10 @@ namespace Game.Tests.PlayMode
             Assert.That(_deployment.ActiveExplorationOrder, Is.Null);
             Assert.That(Vector3.Distance(scout.Motor.FeetPosition, knight.Motor.FeetPosition), Is.LessThan(1.22f));
             Assert.That(Vector3.Distance(sister.Motor.FeetPosition, knight.Motor.FeetPosition), Is.LessThan(1.22f));
+            Assert.That(receipts.Exists(receipt => receipt.Recipient == sister.Actor
+                && receipt.Status == FieldOrderReceiptStatus.Accepted), Is.True);
+            Assert.That(receipts.Exists(receipt => receipt.Recipient == sister.Actor
+                && receipt.Status == FieldOrderReceiptStatus.Completed), Is.True);
 
             input.Tap(0.45);
             input.Tap(0.45);

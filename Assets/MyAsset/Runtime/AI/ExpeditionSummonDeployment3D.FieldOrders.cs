@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -14,6 +15,8 @@ namespace Game.Runtime
             public FieldOrder command;
             public Collider surface;
             public Vector3 surfacePoint;
+            public long rallyId;
+            public Dictionary<ActorRef, (CharacterActor3D actor, FieldOrderReceiptStatus status)> rallyRecipients;
         }
 
         internal EncounterCombat3D OrderEncounter => encounter;
@@ -35,7 +38,7 @@ namespace Game.Runtime
 
             if (action == BroadcastAction.ReleaseOrder)
             {
-                group.order = default;
+                EndExplorationOrder(group, FieldOrderReceiptStatus.Cancelled);
                 return true;
             }
             if (!AnyOrderRecipients(group, action)) { return false; }
@@ -44,6 +47,8 @@ namespace Game.Runtime
             switch (action)
             {
                 case BroadcastAction.Rally:
+                    order.rallyId = GameManager.Events.AllocateFieldOrderId();
+                    order.rallyRecipients = new();
                     break;
                 case BroadcastAction.FocusFire:
                     if (!(aimRange > 0f) || !float.IsFinite(aimRange) || !TryGetHostile(source, target, out CharacterActor3D hostile)
@@ -60,6 +65,7 @@ namespace Game.Runtime
                     return false;
             }
 
+            EndExplorationOrder(group, FieldOrderReceiptStatus.Cancelled);
             group.order = order;
             group.orderSaves = saves;
             group.orderLoadRevision = saves.LoadRevision;
@@ -68,8 +74,12 @@ namespace Game.Runtime
 
         private void PrepareExplorationOrder(Deployment group, CharacterActor3D leader)
         {
-            if (leader == null || leader.gameObject.scene != gameObject.scene
-                || (encounter != null && encounter.CanReceivePlayerOrders(leader))
+            if (leader == null || leader.gameObject.scene != gameObject.scene)
+            {
+                ClearExplorationOrder(group, FieldOrderReceiptStatus.Failed);
+                return;
+            }
+            if ((encounter != null && encounter.CanReceivePlayerOrders(leader))
                 || (group.orderSaves != null && (!ReferenceEquals(group.orderSaves, GameManager.Saves)
                     || group.orderLoadRevision != group.orderSaves.LoadRevision)))
             {
@@ -82,16 +92,20 @@ namespace Game.Runtime
             if (!command.Source.IsValid) { return; }
             if (command.Source != leader.Actor
                 || command.Action == BroadcastAction.FocusFire && !TryGetHostile(leader, command.Target, out _)
-                || command.Action == BroadcastAction.DefendPoint && !IsOrderSurface(group.order.surface)
-                || command.Action == BroadcastAction.Rally && IsRallyComplete(group, leader))
+                || command.Action == BroadcastAction.DefendPoint && !IsOrderSurface(group.order.surface))
             {
-                group.order = default;
+                EndExplorationOrder(group, FieldOrderReceiptStatus.Failed);
+            }
+            else if (command.Action == BroadcastAction.Rally)
+            {
+                FailMissingExplorationRallyRecipients(group.order);
+                if (IsRallyComplete(group, leader)) { CompleteExplorationRally(group); }
             }
         }
 
-        private static void ClearExplorationOrder(Deployment group)
+        private void ClearExplorationOrder(Deployment group, FieldOrderReceiptStatus status = FieldOrderReceiptStatus.Cancelled)
         {
-            group.order = default;
+            EndExplorationOrder(group, status);
             group.orderSaves = null;
             MissionAttackSlots3D attackSlots = group.orderAttackSlots;
             group.orderAttackSlots = null;
@@ -108,6 +122,7 @@ namespace Game.Runtime
             switch (order.command.Action)
             {
                 case BroadcastAction.Rally:
+                    RecordExplorationRallyReceipt(group, actor, FieldOrderReceiptStatus.Accepted);
                     direction = FollowExplorationLeader(actor, leader, Mathf.Min(followDistance, k_RallyArrival), routes, ref transformsSynced);
                     return true;
                 case BroadcastAction.DefendPoint:
@@ -219,7 +234,7 @@ namespace Game.Runtime
             return true;
         }
 
-        internal bool TryGetSisterRally(CharacterActor3D sister, CharacterActor3D leader, out float distance)
+        internal bool TryGetSisterRally(CharacterActor3D sister, CharacterActor3D leader, bool movementBlocked, out float distance)
         {
             distance = Mathf.Min(followDistance, k_RallyArrival);
             Deployment group = _normal;
@@ -227,7 +242,10 @@ namespace Game.Runtime
                 || !CanReceiveExplorationOrders(leader) || group.orderSaves == null || !ReferenceEquals(group.orderSaves, GameManager.Saves)
                 || group.orderSaves.LoadRevision != group.orderLoadRevision) { return false; }
             FieldOrder command = group.order.command;
-            return command.Action == BroadcastAction.Rally && command.Source == leader.Actor;
+            if (command.Action != BroadcastAction.Rally || command.Source != leader.Actor) { return false; }
+            RecordExplorationRallyReceipt(group, sister,
+                movementBlocked ? FieldOrderReceiptStatus.Pending : FieldOrderReceiptStatus.Accepted);
+            return !movementBlocked;
         }
 
         private bool IsSisterRallyRecipient() => IsOrderRecipient(_sister)

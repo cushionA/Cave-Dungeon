@@ -96,6 +96,18 @@ namespace Game.Runtime
 
         private void FixedUpdate()
         {
+            _rallyObservationTick++;
+            _drivingExploration = true;
+            try { DriveExploration(); }
+            finally
+            {
+                _drivingExploration = false;
+                PublishExplorationRallyReceipts();
+            }
+        }
+
+        private void DriveExploration()
+        {
             // 増援の移動は指定遭遇が担当し、通常編成が探索に同行する。
             Deployment group = _normal;
             GameActionRuntime actions = GameManager.Actions;
@@ -133,6 +145,10 @@ namespace Game.Runtime
 
                 bool blocked = actions.IsMovementBlocked(hash) || GameManager.Data.GetStatusEffects(hash).BlocksMovement;
                 Vector3 direction = Vector3.zero;
+                if (blocked && !encounterOwnsMovement)
+                {
+                    RecordExplorationRallyReceipt(group, actor, FieldOrderReceiptStatus.Pending);
+                }
                 if (!blocked)
                 {
                     if (encounterOwnsMovement || !TryDriveExplorationOrder(group, actor, leader, routes, actions,
@@ -198,7 +214,11 @@ namespace Game.Runtime
             finally { _changing = false; }
         }
 
-        private void OnDisable() => DismissAll();
+        private void OnDisable()
+        {
+            DismissAll();
+            PublishExplorationRallyReceipts();
+        }
 
         /// <summary>シーンのイベントから、確定した通常編成を呼び出す。</summary>
         public void DeployConfirmed() => TryDeployConfirmed();
