@@ -15341,5 +15341,53 @@
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ac3324d1134bfa938202a766d06c878660c8eeb7084f3fa0e17ea0addd81e5c9"
       }
     }
+  },
+  {
+    "feature": "QuestSystem_Journal",
+    "path": {
+      "key": "read-native-3d-quest-journal",
+      "title": "3D遠征の戦闘準備から現在スロットの依頼一覧を読む",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.Open / Select",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/Integration/PixelCrushersSaveSlotBridge.cs",
+          "symbol": "IExpeditionQuestJournalSource.TryReadQuestJournal",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.RenderJournal",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs"
+      ],
+      "notes": "戦闘準備の依頼タブは同じシーンとセーブスロットのQuest Journalから進行中・完了済みの依頼名を表示する。遠征モックの実配置の工兵長から受注し、3D目標への到達・報告・完了と、スロット切替後の表示を確認した。会話中は戦闘準備を開かず、閉じる操作で探索入力へ戻る。変更前は依頼タブの欠落で1件が失敗（PlayMode.d0Lt38p7）。Unity 6000.6.8f1で 7a503ac の PlayMode 16件が通過（PlayMode.Vq229ZMT）。 外部一時停止で既に開いた戦闘準備が閉じることを PlayMode.zjMMEoOy で再現し、新規表示の時刻条件を維持して編集とキャンセルを続けられるようにした。Unity 6000.6.8f1 で装備画面1件（PlayMode.4PiAhhUn）と、会話中の表示拒否を含む遠征モック・依頼・Story 16件（PlayMode.bkBDl9A9）が成功。",
+      "verification_hashes": {
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "2ceb466dca111b354d90791258290bd66c4a77eff56388b7d265ba7770440ed7",
+        "Assets/Integration/PixelCrushersSaveSlotBridge.cs": "59c136170540e896ae3bc84eb32a1949a17a466040c6dbaef602f4be6bdfe895",
+        "Assets/Integration/ExpeditionQuestGiver.cs": "0e3133114d9c00d37a79da0d69ccc22e18e7ac18c56c27ad8011af60f1f20ccc",
+        "Assets/Integration/ExpeditionQuestDialogueLink.cs": "239b1c7cec588e0718e00e9f5abdbda77e4af1161a25dc11899e963dbac89023",
+        "Assets/Integration/DialogueSystemBridge.cs": "eb88e8298b4e546730bcb2e0ec11ba22830c50b1accf7efabc0b36e0c8f5e4a9",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "c0da5cbc9e9f6082d3297d66b8a5d5a016c27036aadc425ac09ac720cc990189",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "afc3f5d82577af7a08f4c29728c5959381deca897773a88d3752a3b0b92d7101",
+        "Assets/MyAsset/Data/PLACEHOLDER_MineSurveyQuest3D.asset": "c5c328b8c00e246b0d70cacad142687f8b7fd3b01c31e6ff0771bf8d81678ebc",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDialogue3D.asset": "e418b12a6ff6a55abe8e67d9e04d6b024c9a2ff9fa3064263827b792e0301aa1",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "a5a301fd2ab910fa8aa9c921a14401d917bfa04a8b5175557b4252817bc38f6b",
+        "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs": "3039a64410a9810f99648b7185a26f40c314f234c407381be1dc529d0511aa79",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "8301934959fb74c47a736e94ef1c22b091a1dc7418115e787022a301a8d177af"
+      }
+    }
   }
 ]

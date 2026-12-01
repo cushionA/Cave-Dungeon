@@ -190,6 +190,26 @@ namespace Game.Tests.PlayMode
             yield return null;
             Assert.AreEqual("UI", input.currentActionMap.name);
             Assert.AreEqual("残り 2 pt", root.Q<Label>("loadout-points").text);
+            float timeScale = Time.timeScale;
+            try
+            {
+                Time.timeScale = 0f;
+                yield return null;
+
+                Assert.That(root.Q("expedition-loadout"), Is.Not.Null);
+                Assert.AreEqual("UI", input.currentActionMap.name);
+                Submit(root, "loadout-stat-Vit");
+                Assert.AreEqual(2, progression.AllocatedStats.vit);
+                Cancel(root.Q<Button>("loadout-stat-Vit"));
+                Assert.IsNull(root.Q("expedition-loadout"));
+                Assert.AreEqual("Player", input.currentActionMap.name);
+                Assert.AreEqual(0f, Time.timeScale);
+            }
+            finally { Time.timeScale = timeScale; }
+
+            Tap(gamepad, new GamepadState { leftTrigger = 1f }, new GamepadState());
+            yield return null;
+            Assert.AreEqual("UI", input.currentActionMap.name);
             Submit(root, "loadout-tab-shields");
             Submit(root, "loadout-close");
             Assert.AreEqual("Player", input.currentActionMap.name);

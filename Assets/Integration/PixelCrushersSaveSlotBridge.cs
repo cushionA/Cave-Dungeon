@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using Game.Core;
 using Newtonsoft.Json;
@@ -8,6 +9,7 @@ using PixelCrushers;
 using PixelCrushers.DialogueSystem;
 using PixelCrushers.QuestMachine;
 using UnityEngine;
+using JournalQuestState = PixelCrushers.QuestMachine.QuestState;
 
 namespace Game.Runtime
 {
@@ -15,7 +17,7 @@ namespace Game.Runtime
     [DefaultExecutionOrder(100)]
     [DisallowMultipleComponent]
     public sealed class PixelCrushersSaveSlotBridge : MonoBehaviour, IResetOnNextPlaythrough,
-        ISaveableLoadPreflight, ISaveableWithLoadRollback
+        ISaveableLoadPreflight, ISaveableWithLoadRollback, IExpeditionQuestJournalSource
     {
         public const string k_SaveId = "PixelCrushers.Story";
         private const int k_Version = 1;
@@ -55,6 +57,23 @@ namespace Game.Runtime
 
         public string SaveId => k_SaveId;
         internal static bool IsRestoring => _restoreDepth != 0;
+
+        bool IExpeditionQuestJournalSource.TryReadQuestJournal(List<(string title, bool completed)> quests)
+        {
+            if (!isActiveAndEnabled || _saves == null || _saves != GameManager.Saves || _saves.IsApplyingLoad
+                || QuestMachine.isLoadingGame || questJournal == null || !questJournal.isActiveAndEnabled
+                || questJournal.gameObject.scene != gameObject.scene) { return false; }
+
+            foreach (Quest quest in questJournal.questList)
+            {
+                if (quest == null) { continue; }
+                JournalQuestState state = quest.GetState();
+                if (state != JournalQuestState.Active && state != JournalQuestState.Successful) { continue; }
+                string title = StringField.GetStringValue(quest.title);
+                if (!string.IsNullOrWhiteSpace(title)) { quests.Add((title, state == JournalQuestState.Successful)); }
+            }
+            return true;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetRuntimeState()

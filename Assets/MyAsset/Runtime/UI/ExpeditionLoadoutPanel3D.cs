@@ -7,16 +7,22 @@ using UnityEngine.UIElements;
 
 namespace Game.Runtime
 {
+    public interface IExpeditionQuestJournalSource
+    {
+        bool TryReadQuestJournal(List<(string title, bool completed)> quests);
+    }
+
     /// <summary>探索中の騎士の装備、魔法枠、連携、能力値を編集する。</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(UIDocument))]
     public sealed class ExpeditionLoadoutPanel3D : MonoBehaviour
     {
-        private enum Section { Weapons, Cores, Magic, Growth, Cooperation, Shields }
+        private enum Section { Weapons, Cores, Magic, Growth, Cooperation, Shields, Journal }
 
         private static readonly (string id, string title)[] s_Sections =
         {
             ("weapons", "武器"), ("cores", "コア"), ("magic", "魔法"), ("growth", "能力値"), ("cooperation", "連携"), ("shields", "盾"),
+            ("journal", "依頼"),
         };
 
         private static readonly (StatType stat, string title)[] s_Attributes =
@@ -28,6 +34,8 @@ namespace Game.Runtime
         [SerializeField] private PlayerCombatLoadout3D loadout;
 
         private readonly Button[] _tabs = new Button[s_Sections.Length];
+        private readonly List<(string title, bool completed)> _quests = new();
+        private IExpeditionQuestJournalSource _journal;
         private UIDocument _document;
         private CharacterActor3D _knight;
         private PlayerProgression3D _progression;
@@ -81,7 +89,7 @@ namespace Game.Runtime
 
         public void Open()
         {
-            if (_overlay != null || !IsAvailable()) { return; }
+            if (_overlay != null || Time.timeScale <= 0f || !IsAvailable()) { return; }
             InputActionAsset actions = _input.actions;
             if (actions == null) { return; }
             InputActionMap gameplayMap = actions.FindActionMap("Player");
@@ -96,6 +104,7 @@ namespace Game.Runtime
             _owner = _knight.Actor;
             _gameplayMap = gameplayMap;
             _menuMap = menuMap;
+            _journal = FindQuestJournal();
             _weaponEditingSlot = loadout.ActiveWeaponSlot;
             if (!IsSectionAvailable(_section)) { _section = Section.Weapons; }
             _input.SwitchCurrentActionMap(menuMap.name);
@@ -110,6 +119,8 @@ namespace Game.Runtime
             _overlay?.RemoveFromHierarchy();
             _root = _overlay = null;
             _body = null;
+            _journal = null;
+            _quests.Clear();
             _status = null;
             _saves = null;
             _owner = default;
@@ -232,6 +243,7 @@ namespace Game.Runtime
         {
             Section.Cooperation => loadout.CooperationOptions.Count > 0,
             Section.Shields => loadout.Shields.Count > 0,
+            Section.Journal => _journal != null,
             _ => true,
         };
 
@@ -266,6 +278,42 @@ namespace Game.Runtime
                 case Section.Shields:
                     RenderShields();
                     break;
+                case Section.Journal:
+                    RenderJournal();
+                    break;
+            }
+        }
+
+        private IExpeditionQuestJournalSource FindQuestJournal()
+        {
+            IExpeditionQuestJournalSource journal = null;
+            foreach (GameObject root in gameObject.scene.GetRootGameObjects())
+            {
+                foreach (IExpeditionQuestJournalSource source in root.GetComponentsInChildren<IExpeditionQuestJournalSource>())
+                {
+                    if (!source.TryReadQuestJournal(_quests)) { continue; }
+                    _quests.Clear();
+                    if (journal != null) { return null; }
+                    journal = source;
+                }
+            }
+            return journal;
+        }
+
+        private void RenderJournal()
+        {
+            _quests.Clear();
+            if (_journal?.TryReadQuestJournal(_quests) != true || _quests.Count == 0)
+            {
+                _body.Add(new Label("表示できる依頼がありません") { name = "loadout-journal-empty", pickingMode = PickingMode.Ignore });
+                return;
+            }
+            foreach ((string title, bool completed) in _quests)
+            {
+                var row = new Label($"{title}　{(completed ? "完了" : "進行中")}")
+                    { name = "loadout-journal-quest", pickingMode = PickingMode.Ignore };
+                row.style.whiteSpace = WhiteSpace.Normal;
+                _body.Add(row);
             }
         }
 
