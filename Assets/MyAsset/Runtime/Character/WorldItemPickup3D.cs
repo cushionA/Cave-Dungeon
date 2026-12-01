@@ -24,10 +24,14 @@ namespace Game.Runtime
             [SerializeField] private bool useConsumableDefinition;
             [SerializeField] private ConsumableDefinition consumable;
 
-            internal bool TryResolve(out ItemEntry item)
+            internal bool TryResolve(out ItemEntry item, out string error)
             {
                 item = default;
-                if (useConsumableDefinition && consumable == null) { return false; }
+                if (useConsumableDefinition && consumable == null)
+                {
+                    error = "requires a consumable definition.";
+                    return false;
+                }
                 item = new ItemEntry
                 {
                     itemId = useConsumableDefinition ? consumable.ItemId : itemId,
@@ -35,7 +39,13 @@ namespace Game.Runtime
                     count = count,
                     maxStack = useConsumableDefinition ? consumable.MaxStack : maxStack,
                 };
-                return CanPlace(item);
+                if (!CanPlace(item))
+                {
+                    error = "must use a valid category, a non-negative item ID, a positive count and a positive stack limit.";
+                    return false;
+                }
+                error = null;
+                return true;
             }
         }
 
@@ -86,12 +96,30 @@ namespace Game.Runtime
             _interaction.BindPickup(this, chest);
             if (!_spawnedDrop)
             {
-                if (items == null || items.Length == 0 || (!respawnOnAreaReload && string.IsNullOrWhiteSpace(placementId))) { return; }
+                if (items == null || items.Length == 0)
+                {
+                    WarnInvalidPlacement("items must contain at least one entry.");
+                    return;
+                }
+                if (!respawnOnAreaReload && string.IsNullOrWhiteSpace(placementId))
+                {
+                    WarnInvalidPlacement("placementId is required when respawnOnAreaReload is disabled.");
+                    return;
+                }
                 ItemEntry[] resolved = new ItemEntry[items.Length];
                 HashSet<(ItemCategory, int)> ids = new HashSet<(ItemCategory, int)>();
                 for (int index = 0; index < items.Length; index++)
                 {
-                    if (!items[index].TryResolve(out ItemEntry item) || !ids.Add((item.category, item.itemId))) { return; }
+                    if (!items[index].TryResolve(out ItemEntry item, out string error))
+                    {
+                        WarnInvalidPlacement($"items[{index}] {error}");
+                        return;
+                    }
+                    if (!ids.Add((item.category, item.itemId)))
+                    {
+                        WarnInvalidPlacement($"items[{index}] repeats category {item.category} and item ID {item.itemId}.");
+                        return;
+                    }
                     resolved[index] = item;
                 }
                 _items = resolved;
@@ -102,6 +130,9 @@ namespace Game.Runtime
                 ResetRemaining();
             }
         }
+
+        private void WarnInvalidPlacement(string reason) =>
+            Debug.LogWarning($"WorldItemPickup3D on '{name}': {reason}", this);
 
         private void OnEnable()
         {
