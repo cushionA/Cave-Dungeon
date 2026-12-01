@@ -430,7 +430,7 @@ namespace Game.Tests.PlayMode
                         actionIndex = 0,
                         probability = 100,
                         conditions = new[] { new AICondition { conditionType = AIConditionType.TargetLineOfSight,
-                            compareOp = CompareOp.Equal, operandA = 1f } },
+                            compareOp = CompareOp.Equal, operandA = 1 } },
                     } },
                     defaultActionIndex = -1,
                 } },
