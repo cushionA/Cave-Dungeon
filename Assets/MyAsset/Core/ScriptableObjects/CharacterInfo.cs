@@ -75,6 +75,16 @@ namespace Game.Core
         [MinValue(0)]
         public float staminaRecoveryRatePerEnd;
 
+        [TitleGroup("基礎ステータス")]
+        [Tooltip("配分・装備による体力1点あたりの斬撃・打撃・刺突防御加算")]
+        [MinValue(0)]
+        public int physicalDefensePerVit;
+
+        [TitleGroup("基礎ステータス")]
+        [Tooltip("配分・装備による精神1点あたりの火・雷・光・闇防御加算")]
+        [MinValue(0)]
+        public int elementalDefensePerMnd;
+
         // ─────────────────────────────────────────────
         //  属性攻撃力・防御力（7属性）
         // ─────────────────────────────────────────────
@@ -273,6 +283,8 @@ namespace Game.Core
                     staminaRecoveryDelay = staminaRecoveryDelay,
                     maxStaminaPerEnd = maxStaminaPerEnd,
                     staminaRecoveryRatePerEnd = staminaRecoveryRatePerEnd,
+                    physicalDefensePerVit = physicalDefensePerVit,
+                    elementalDefensePerMnd = elementalDefensePerMnd,
                     attributes = baseAttributes,
                     combat = new CombatStats
                     {

@@ -38,11 +38,18 @@ namespace Game.Core
             float recoveryRate = ApplyEndGrowth(basis.staminaRecoveryRate, basis.staminaRecoveryRatePerEnd, additionalEnd);
             float maxArmor = Math.Max(0f, basis.maxArmor + weapon.bonusArmor + shield.bonusArmor + core.bonusArmor);
 
+            // 基礎VIT/MNDは作者が設定した防御に含まれる。配分と装備の増減だけを導出する。
+            long additionalVit = (long)growth.allocatedStats.vit + weapon.attributes.vit + shield.attributes.vit + core.attributes.vit;
+            long additionalMnd = (long)growth.allocatedStats.mnd + weapon.attributes.mnd + shield.attributes.mnd + core.attributes.mnd;
+            double physicalDefense = (double)Math.Max(0, basis.physicalDefensePerVit) * additionalVit;
+            double elementalDefense = (double)Math.Max(0, basis.elementalDefensePerMnd) * additionalMnd;
+
             CombatStats combat = new CombatStats
             {
                 attack = AddChannels(basis.combat.attack,
                     ScaleAttackBonus(weapon, attributes), ScaleAttackBonus(shield, attributes), ScaleAttackBonus(core, attributes)),
-                defense = AddChannels(basis.combat.defense, weapon.defenseBonus, shield.defenseBonus, core.defenseBonus),
+                defense = AddChannels(basis.combat.defense, weapon.defenseBonus, shield.defenseBonus, core.defenseBonus,
+                    physicalDefense, elementalDefense),
                 statusDefense = StatusEffectDefenseProfile.Combine(basis.combat.statusDefense,
                     weapon.statusDefense, shield.statusDefense, core.statusDefense),
                 guardStats = shield.overridesGuard ? shield.guardStats : basis.combat.guardStats,
@@ -71,21 +78,21 @@ namespace Game.Core
         }
 
         private static ElementalStatus AddChannels(in ElementalStatus basis, in ElementalStatus weapon,
-            in ElementalStatus shield, in ElementalStatus core)
+            in ElementalStatus shield, in ElementalStatus core, double physicalGrowth = 0, double elementalGrowth = 0)
         {
             return new ElementalStatus
             {
-                slash = ClampStat((long)basis.slash + weapon.slash + shield.slash + core.slash),
-                strike = ClampStat((long)basis.strike + weapon.strike + shield.strike + core.strike),
-                pierce = ClampStat((long)basis.pierce + weapon.pierce + shield.pierce + core.pierce),
-                fire = ClampStat((long)basis.fire + weapon.fire + shield.fire + core.fire),
-                thunder = ClampStat((long)basis.thunder + weapon.thunder + shield.thunder + core.thunder),
-                light = ClampStat((long)basis.light + weapon.light + shield.light + core.light),
-                dark = ClampStat((long)basis.dark + weapon.dark + shield.dark + core.dark),
+                slash = ClampStat((long)basis.slash + weapon.slash + shield.slash + core.slash + physicalGrowth),
+                strike = ClampStat((long)basis.strike + weapon.strike + shield.strike + core.strike + physicalGrowth),
+                pierce = ClampStat((long)basis.pierce + weapon.pierce + shield.pierce + core.pierce + physicalGrowth),
+                fire = ClampStat((long)basis.fire + weapon.fire + shield.fire + core.fire + elementalGrowth),
+                thunder = ClampStat((long)basis.thunder + weapon.thunder + shield.thunder + core.thunder + elementalGrowth),
+                light = ClampStat((long)basis.light + weapon.light + shield.light + core.light + elementalGrowth),
+                dark = ClampStat((long)basis.dark + weapon.dark + shield.dark + core.dark + elementalGrowth),
             };
         }
 
-        private static int ClampStat(long value) => value <= 0 ? 0 : value >= int.MaxValue ? int.MaxValue : (int)value;
+        private static int ClampStat(double value) => value <= 0 ? 0 : value >= int.MaxValue ? int.MaxValue : (int)value;
 
         private static ElementalStatus ScaleAttackBonus(in EquipmentStatModifiers item, in StatModifier attributes)
         {
