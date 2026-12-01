@@ -134,6 +134,59 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AuthoredExpedition_WeaponTableRestoresBothSlotsAndTheActiveWeapon()
+        {
+            const int swordId = 4201;
+            const int crossbowId = 4202;
+            yield return LoadMock();
+
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            PlayerCombatLoadout3D loadout = knight.GetComponent<PlayerCombatLoadout3D>();
+            UIDocument document = Find<UIDocument>("Expedition loadout and growth");
+            NpcInteraction3D table = Find<NpcInteraction3D>("Expedition equipment table");
+            int hash = knight.Actor.Hash;
+            Assert.AreEqual(swordId, loadout.GetWeaponId(0));
+            Assert.AreEqual(PlayerCombatLoadoutSelection.k_EmptyItem, loadout.GetWeaponId(1));
+
+            yield return WalkNear(knight, table.transform.position);
+            Assert.IsTrue(table.CanInteract(hash));
+            table.Interact(hash);
+            VisualElement root = document.rootVisualElement;
+            Submit(root, "loadout-weapon-slot-1");
+            Submit(root, $"loadout-weapon-{crossbowId}");
+            Assert.AreEqual(swordId, loadout.CurrentWeaponId);
+            Submit(root, "loadout-weapon-activate");
+            Assert.AreEqual(crossbowId, loadout.CurrentWeaponId);
+
+            SaveManager saves = GameManager.Saves;
+            Assert.IsNotNull(saves.Save(0));
+            Submit(root, "loadout-weapon-slot-0");
+            Submit(root, "loadout-weapon-activate");
+            Assert.AreEqual(swordId, loadout.CurrentWeaponId);
+            Submit(root, "loadout-weapon-slot-1");
+            Submit(root, "loadout-weapon-clear");
+            Assert.AreEqual(PlayerCombatLoadoutSelection.k_EmptyItem, loadout.GetWeaponId(1));
+
+            Assert.IsTrue(saves.Load(0));
+            yield return null;
+            Assert.AreEqual("Player", input.currentActionMap.name);
+            Assert.AreEqual(swordId, loadout.GetWeaponId(0));
+            Assert.AreEqual(crossbowId, loadout.GetWeaponId(1));
+            Assert.AreEqual(1, loadout.ActiveWeaponSlot);
+
+            PlayerCombatLoadout3D.WeaponOption crossbow = loadout.Weapons.Single(option => option.ItemId == crossbowId);
+            Assert.AreSame(crossbow.Equipment, GameManager.Equipment.GetHolder(hash).Weapon);
+            Assert.AreSame(crossbow.Attack, loadout.ResolveWeaponAttack());
+            Assert.IsTrue(table.CanInteract(hash));
+            table.Interact(hash);
+            Assert.AreEqual("UI", input.currentActionMap.name);
+            Assert.That(root.Q<Button>("loadout-weapon-slot-1").text, Does.Contain("（使用中）"));
+            Submit(root, "loadout-close");
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredExpedition_EquipmentTableAndSurveyLeadToPlayerGrowth()
         {
             yield return LoadMock();
