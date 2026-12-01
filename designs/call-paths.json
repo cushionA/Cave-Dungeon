@@ -6587,13 +6587,28 @@
           "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
           "symbol": "ExpeditionSavePoint3D.RestoreKnight",
           "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs",
+          "symbol": "ExpeditionSquad.Confirmed",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.TryDeployConfirmed",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionEncounterBudget3D.cs",
+          "symbol": "ExpeditionEncounterBudget3D.IsOpen",
+          "kind": "read"
         }
       ],
       "tests": [
         "Assets/Tests/EditMode/ExpeditionLaunchTests.cs",
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs"
       ],
-      "notes": "タイトルからの通常再開とは別に、型付きの騎士死亡を起点に明示の再挑戦を受け付ける。保存していた地点へ新しい遠征を開き、同スロットに敗北時残高の20%を切り捨てて差し引いた残高を確定する。配置・書き込み失敗時の保存状態の巻き戻し、試作シーンの騎士とボスの再生成を検査するテストを追加した。遠征モックの敗北画面を実際の保存地点とタイトルに接続した。タイトルが有効化中に無効になった場合は敗北した遠征を維持し、終了を受理した後は遠征の終了を完了して明示操作を待つ。編成や増援を含む本編シーンでの再挑戦は今後の検証に含める。 Unity 6000.6.8f1 の EditMode 19件と PlayMode 10件が通過。敗北画面のない対照1件と、タイトル無効化の修正前の対照2件の失敗を確認した。 PR #145 を統合した 7874804 でも、Unity 6000.6.8f1 の EditMode 19件（EditMode.ZbNakQYL）と PlayMode 10件（PlayMode.i80nsiAw）が通過した。",
+      "notes": "タイトルからの通常再開とは別に、型付きの騎士死亡を起点に明示の再挑戦を受け付ける。保存していた地点へ新しい遠征を開き、同スロットに敗北時残高の20%を切り捨てて差し引いた残高を確定する。配置・書き込み失敗時の保存状態の巻き戻し、試作シーンの騎士とボスの再生成を検査するテストを追加した。遠征モックの敗北画面を実際の保存地点とタイトルに接続した。タイトルが有効化中に無効になった場合は敗北した遠征を維持し、終了を受理した後は遠征の終了を完了して明示操作を待つ。遠征モックとは別の本編配置での再挑戦は今後の検証に含める。 Unity 6000.6.8f1 の EditMode 19件と PlayMode 10件が通過。敗北画面のない対照1件と、タイトル無効化の修正前の対照2件の失敗を確認した。 PR #145 を統合した 7874804 でも、Unity 6000.6.8f1 の EditMode 19件（EditMode.ZbNakQYL）と PlayMode 10件（PlayMode.i80nsiAw）が通過した。 遠征モックでは、保存した通常編成1体と敗北時の通常召喚2体・臨時増援1体を区別する。再挑戦後は旧個体と訓練の予算・敵を引き継がず、通常編成1体を復元して明示操作から再出撃できることを確認した。Unity 6000.6.8f1 で 4da3afb の PlayMode 10件（PlayMode.gV9SzQ7r）が通過。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "02d9428637ca486c9bbd02eb0bde90c385aeeaf1c508743815d5fd113bfc464a",
         "Assets/MyAsset/Core/GameManager/ActorDeathEvent.cs": "b042089931d6fc409fa567b4f84366752b7b21bf881657286d7dd0a1f9e61557",
@@ -6604,7 +6619,10 @@
         "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "1ffc32a224b77b65807b7a5b261d2147b2fa416d1b5b47892e921826d21fe9ce",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "395977a3cfe504b394beed81d982face9e21a19b767edfe18654d2b138489bf6",
         "Assets/Tests/EditMode/ExpeditionLaunchTests.cs": "45b321624a6ecc17e65435c28b8290ba8cfc067a230da9a854e134c5abd22cc4",
-        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "a25210e8e00060416b15a71583dbed46e8ba9b917c02bc41f929bea4c9439aa7"
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "2e36a3efa35adf3959dd1ccb30854630a807b73023f1adf5cb54f0bd0819eccc",
+        "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs": "caf061ce01c920367b375a2c9f88b0b1063f0d7eddf1f72e1a81c7a3b372108b",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "07cfc5beb8ed28560a1b81829588b62f7bc6688d0cce74e2afbf8c759f1cd123",
+        "Assets/MyAsset/Runtime/World/ExpeditionEncounterBudget3D.cs": "2ccee45db1772aa58caca3682fb637e55e376839a9b1a44562c886f6221d2caf"
       }
     }
   },
