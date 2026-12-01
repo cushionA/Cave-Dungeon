@@ -6495,7 +6495,7 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs"
       ],
-      "notes": "騎士が探索で設定した防衛地点を元の床に対して固定更新ごとに確認する。床コライダーが有効なまま指定地点の足場を失うと防衛号令を解除し、召喚を通常追従に戻す。同じ召喚が床を移って通常追従距離に戻ることを確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。9377110 の新規回帰は床縮小後も防衛号令が残るため失敗。70d8a60 の ExpeditionSummonDeployment3DPlayTests 20件成功、失敗・スキップ0。実行ID: goal-feature-db-sol-order-release-red/PlayMode.aTh7GUDW、goal-feature-db-sol-order-release-green/PlayMode.U3juNFFd。",
+      "notes": "入力を離すと ReleaseFieldOrder が防衛号令を発令する。発令後は固定更新の PrepareExplorationOrder が指定地点を元の床に対して確認する。床コライダーが有効なまま指定地点の足場を失うと、入力操作なしで防衛号令が失効し、召喚が通常追従に戻る。同じ召喚が床を移って通常追従距離に戻ることを確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。9377110 の新規回帰は床縮小後も防衛号令が残るため失敗。70d8a60 の ExpeditionSummonDeployment3DPlayTests 20件成功、失敗・スキップ0。実行ID: goal-feature-db-sol-order-release-red/PlayMode.aTh7GUDW、goal-feature-db-sol-order-release-green/PlayMode.U3juNFFd。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "ba7f85e7909a23e93b040d2bcd9e825dd477874d433f2864dc5f8109a0409984",
