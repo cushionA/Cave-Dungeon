@@ -70,6 +70,7 @@ namespace Game.Runtime
         public static ExpeditionAidUnlocks ExpeditionAid => Instance != null ? Instance._core.ExpeditionAid : null;
         public static ExpeditionPlaythrough Playthrough => Instance != null ? Instance._core.Playthrough : null;
         public static ExpeditionNextPlaythrough NextPlaythrough => Instance != null ? Instance._core.NextPlaythrough : null;
+        public static CurrencyManager Currency => Instance != null ? Instance._core.Currency : null;
         public static InventoryManager Inventory => Instance != null ? Instance._core.Inventory : null;
         public static ConsumableBelt ConsumableBelt => Instance != null ? Instance._core.ConsumableBelt : null;
         public static PlayerCombatLoadoutSelection CombatLoadout => Instance != null ? Instance._core.CombatLoadout : null;

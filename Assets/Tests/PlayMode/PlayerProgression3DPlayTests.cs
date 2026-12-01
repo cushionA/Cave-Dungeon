@@ -118,14 +118,24 @@ namespace Game.Tests.PlayMode
             CharacterActor3D separateTarget = CreateActor("Separate target", CharacterBelong.Enemy, CharacterFeature.Minion, Vector3.forward * 4f);
             DefeatExperience3D separateReward = separateTarget.gameObject.AddComponent<DefeatExperience3D>();
             SetField(separateReward, "experience", 40);
+            SaveManager saves = GameManager.Saves;
+            Assert.IsTrue(saves.Save(0).entries.TryGetValue(nameof(CurrencyManager), out object startingBalance));
+            Assert.AreEqual(0, startingBalance);
+            SetField(reward, "currencyMin", 15);
+            SetField(reward, "currencyMax", 15);
+            SetField(separateReward, "currencyMin", 40);
+            SetField(separateReward, "currencyMax", 40);
             yield return null;
 
+            List<(int amount, int total)> currency = new();
+            using IDisposable rewards = GameManager.Events.OnCurrencyChanged.Subscribe(change => currency.Add(change));
             ActorRef defeated = target.Actor;
             GameManager.Events.FireCharacterDeath(defeated, knight.Actor);
             Assert.AreEqual(0, growth.CurrentExp, "An alive actor has no defeat reward.");
             Assert.IsTrue(Strike(outsider, separateTarget).isKill);
             GameManager.Events.FireCharacterDeath(separateTarget.Actor, knight.Actor);
             Assert.AreEqual(0, growth.CurrentExp, "An unaffiliated kill gives no player experience.");
+            Assert.IsEmpty(currency);
 
             Assert.IsTrue(Strike(sister, target).isKill);
             GameManager.Events.FireCharacterDeath(defeated, knight.Actor);
@@ -137,6 +147,26 @@ namespace Game.Tests.PlayMode
             GameManager.Events.FireCharacterDeath(defeated, knight.Actor);
             Assert.AreEqual(25, growth.CurrentExp);
             Assert.IsTrue(Strike(knight, target).isKill);
+            Assert.AreEqual(50, growth.CurrentExp);
+
+            target.gameObject.SetActive(false);
+            SetField(reward, "experience", 0);
+            target.gameObject.SetActive(true);
+            Assert.IsTrue(Strike(knight, target).isKill);
+            Assert.AreEqual(50, growth.CurrentExp, "Currency rewards can be granted without experience.");
+            CollectionAssert.AreEqual(new[] { (15, 15), (15, 30), (15, 45) }, currency);
+
+            _savePath = Path.Combine(Path.GetTempPath(), "DefeatCurrency3D-" + Guid.NewGuid().ToString("N"));
+            SaveDataStore disk = new SaveDataStore(_savePath);
+            SaveSlotData earned = saves.Save(1);
+            Assert.AreEqual(45, earned.entries[nameof(CurrencyManager)]);
+            Assert.IsTrue(disk.TryWriteToDisk(earned));
+            saves.SetSlotData(0, new SaveSlotData(0));
+            Assert.IsTrue(saves.Load(0));
+            Assert.AreEqual(0, saves.Save(0).entries[nameof(CurrencyManager)]);
+            saves.SetSlotData(1, disk.ReadFromDisk(1));
+            Assert.IsTrue(saves.Load(1));
+            Assert.AreEqual(45, saves.Save(1).entries[nameof(CurrencyManager)]);
             Assert.AreEqual(50, growth.CurrentExp);
         }
 

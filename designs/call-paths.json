@@ -54,14 +54,72 @@
           "kind": "output"
         },
         {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.Add",
+          "kind": "write"
+        },
+        {
           "file": "Assets/MyAsset/Core/Economy/CurrencyManager.cs",
           "symbol": "CurrencyManager.Add",
           "kind": "write"
         }
       ],
       "tests": [],
-      "notes": "既存の撃破通知から、敵ごとに設定されたテーブルに従ってアイテムを出現させ、ショップと共通の通貨残高へ加算する。出現した品は ExpeditionItems_WorldAcquisition3D の経路で拾う。実際の撃破での通貨・アイテム獲得と抽選に外れた場合を確認する。同じ個体の報酬と既存の経験値加算が重複せず、獲得した所持品と通貨が同じスロットで復元されることを確認する。",
+      "notes": "敵ごとのテーブルでアイテムを抽選し、出現した品を ExpeditionItems_WorldAcquisition3D の経路で拾う。抽選に外れた場合を含め、撃破で獲得したアイテム・通貨と経験値が重複せず、所持品と残高が同じスロットから復元されることを確認する。通貨の実行経路は grant-currency-on-native-3d-enemy-defeat に記録する。",
       "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "ExpeditionRewards_EnemyDrops3D",
+    "path": {
+      "key": "grant-currency-on-native-3d-enemy-defeat",
+      "title": "3Dの敵撃破で通貨を抽選し遠征の共有残高に記録する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs",
+          "symbol": "PlayerProgression3D.OnDeathResolved",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/DefeatExperience3D.cs",
+          "symbol": "DefeatExperience3D.TryClaim / RollCurrency",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Enemy/DropTable.cs",
+          "symbol": "DropTableEvaluator.RollCurrencyInclusive",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Economy/CurrencyManager.cs",
+          "symbol": "CurrencyManager.Add",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameManagerCore.cs",
+          "symbol": "GameManagerCore.Currency / Saves.Register",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/CurrencySystemCoreTests.cs",
+        "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs"
+      ],
+      "notes": "3Dの撃破通知から、敵の設定範囲の上下限を含む整数通貨を同一個体の登録世代ごとに一度だけ共有残高へ加える。固定額および逆順の範囲は非負の下限を使う。経験値と残高を同じスロットに保存し、通貨項目がない旧スロットは初期残高へ戻す。 Unity 6000.6.8f1で対象ブランチの通貨・敵報酬EditMode 24件と3D撃破PlayMode 2件が成功。設定上下限と最大整数を含む抽選を検証。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Enemy/DropTable.cs": "799e4123d50bcde9e49bc41ed48b4536ecf77ec722beb85aa62ec4e1acf516c3",
+        "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "02d9428637ca486c9bbd02eb0bde90c385aeeaf1c508743815d5fd113bfc464a",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "756d10d438d28326b6b6d5b85968cb97cb76379e2b27d7e77e5cc384c8da4e9c",
+        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "b2daf850d67316ac974e8499bdc2d108f64988abb928a5e934822b37f4fac6b2",
+        "Assets/MyAsset/Runtime/World/DefeatExperience3D.cs": "98c3da6f491bfb3b6a9e6a25e3a498c8e3da2c0900c228f8419ee23b2e9f539b",
+        "Assets/Tests/EditMode/CurrencySystemCoreTests.cs": "0777fb040cce651e4906d5c37f96d1e2eadf35ef06af655bce93bbbae6885244",
+        "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs": "64352f056b91940ee7b22da3a0edb7b5d1f19cf4acc98de2d94d741690ffda4c",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "c740510818c22dd894e341a7b127c7ab1be974908dd7ecb4a8f94b671ab3ca20"
+      }
     }
   },
   {
@@ -6614,33 +6672,86 @@
     "path": {
       "key": "restore-expedition-after-native-defeat",
       "title": "3Dの敗北から通貨損失・同じスロットのチェックポイント再挑戦へ接続する",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "Expedition next playthrough / ExpeditionDefeat3D",
+          "kind": "entry"
+        },
         {
           "file": "Assets/MyAsset/Core/GameManager/ActorDeathEvent.cs",
           "symbol": "ActorDeathEvent",
           "kind": "event"
         },
         {
-          "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
-          "symbol": "EncounterSession3D.AbortEncounter",
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs",
+          "symbol": "ExpeditionDefeat3D.BeginRetry",
           "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Core/Economy/CurrencyManager.cs",
-          "symbol": "CurrencyManager.ApplyDeathPenalty",
+          "symbol": "CurrencyManager.CalculateDeathPenalty",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.TryAcceptRetry",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionRetry.cs",
+          "symbol": "ExpeditionRetry.TryRestoreCheckpoint",
           "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs",
+          "symbol": "ExpeditionCheckpoint.TryRestoreSlot",
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
           "symbol": "ExpeditionSavePoint3D.RestoreKnight",
           "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs",
+          "symbol": "ExpeditionSquad.Confirmed",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.TryDeployConfirmed",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionEncounterBudget3D.cs",
+          "symbol": "ExpeditionEncounterBudget3D.IsOpen",
+          "kind": "read"
         }
       ],
-      "tests": [],
-      "notes": "タイトルからの生存個体の復元と、敗北後の再挑戦は別経路。騎士の敗北で一度だけ敗北状態へ移り、明示の再挑戦から現スロットの最新有効地点で復帰する。通貨残高のスロット保存を前提に、GDDの通貨損失（従来値20%）が復元で戻ったり、再送・失敗・再試行で二重計上されたりしないようにする。前試行の敵配置・ボス状態・臨時増援をリセットし、通常編成を復元する。3D敵の再配置経路もこの再試行で検証する。"
+      "tests": [
+        "Assets/Tests/EditMode/ExpeditionLaunchTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs"
+      ],
+      "notes": "タイトルからの通常再開とは別に、型付きの騎士死亡を起点に明示の再挑戦を受け付ける。保存していた地点へ新しい遠征を開き、同スロットに敗北時残高の20%を切り捨てて差し引いた残高を確定する。配置・書き込み失敗時の保存状態の巻き戻し、試作シーンの騎士とボスの再生成を検査するテストを追加した。遠征モックの敗北画面を実際の保存地点とタイトルに接続した。タイトルが有効化中に無効になった場合は敗北した遠征を維持し、終了を受理した後は遠征の終了を完了して明示操作を待つ。遠征モックとは別の本編配置での再挑戦は今後の検証に含める。 Unity 6000.6.8f1 の EditMode 19件と PlayMode 10件が通過。敗北画面のない対照1件と、タイトル無効化の修正前の対照2件の失敗を確認した。 PR #145 を統合した 7874804 でも、Unity 6000.6.8f1 の EditMode 19件（EditMode.ZbNakQYL）と PlayMode 10件（PlayMode.i80nsiAw）が通過した。 遠征モックでは、保存した通常編成1体と敗北時の通常召喚2体・臨時増援1体を区別する。再挑戦後は旧個体と訓練の予算・敵を引き継がず、通常編成1体を復元して明示操作から再出撃できることを確認した。Unity 6000.6.8f1 で 4da3afb の PlayMode 10件（PlayMode.gV9SzQ7r）が通過。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "02d9428637ca486c9bbd02eb0bde90c385aeeaf1c508743815d5fd113bfc464a",
+        "Assets/MyAsset/Core/GameManager/ActorDeathEvent.cs": "b042089931d6fc409fa567b4f84366752b7b21bf881657286d7dd0a1f9e61557",
+        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs": "06b286170077931b0597db72604ed4ec09fad085640ab9762e2175eedc8580eb",
+        "Assets/MyAsset/Core/Save/ExpeditionRetry.cs": "15329aef3e38c2fb55f5ac78fe9c5f547b1a75ac5d7db767288d16c9fd69bd06",
+        "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs": "19b245717d75bb601f0985537527281a79714b091f5c993c06f47362f45929bd",
+        "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "b0bcb4604acaf198ebc4a7c7cfb03df8dab3d8df7c27ca4c76f86a3bbcae4913",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "1ffc32a224b77b65807b7a5b261d2147b2fa416d1b5b47892e921826d21fe9ce",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "395977a3cfe504b394beed81d982face9e21a19b767edfe18654d2b138489bf6",
+        "Assets/Tests/EditMode/ExpeditionLaunchTests.cs": "45b321624a6ecc17e65435c28b8290ba8cfc067a230da9a854e134c5abd22cc4",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "2e36a3efa35adf3959dd1ccb30854630a807b73023f1adf5cb54f0bd0819eccc",
+        "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs": "caf061ce01c920367b375a2c9f88b0b1063f0d7eddf1f72e1a81c7a3b372108b",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "07cfc5beb8ed28560a1b81829588b62f7bc6688d0cce74e2afbf8c759f1cd123",
+        "Assets/MyAsset/Runtime/World/ExpeditionEncounterBudget3D.cs": "2ccee45db1772aa58caca3682fb637e55e376839a9b1a44562c886f6221d2caf"
+      }
     }
   },
   {

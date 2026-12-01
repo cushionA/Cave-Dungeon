@@ -38,6 +38,15 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void CurrencyManager_ApplyDeathPenalty_FloorsOneFifthAtMaximumBalance()
+        {
+            CurrencyManager manager = new CurrencyManager(int.MaxValue);
+
+            Assert.AreEqual(429496729, manager.ApplyDeathPenalty());
+            Assert.AreEqual(1717986918, manager.Balance);
+        }
+
+        [Test]
         public void CurrencyManager_SerializeDeserialize_RestoresBalance()
         {
             CurrencyManager manager = new CurrencyManager(500);
@@ -47,6 +56,22 @@ namespace Game.Tests.EditMode
             restored.DeserializeBalance(serialized);
 
             Assert.AreEqual(500, restored.Balance);
+        }
+
+        [Test]
+        public void CurrencyManager_LoadSlotMissingBalance_RestoresInitialBalance()
+        {
+            CurrencyManager manager = new CurrencyManager(5);
+            SaveManager saves = new SaveManager();
+            saves.Register(manager);
+            saves.SetSlotData(0, new SaveSlotData(0));
+            manager.Add(100);
+            saves.Save(1);
+
+            Assert.IsTrue(saves.Load(0));
+            Assert.AreEqual(5, manager.Balance);
+            Assert.IsTrue(saves.Load(1));
+            Assert.AreEqual(105, manager.Balance);
         }
 
         [Test]

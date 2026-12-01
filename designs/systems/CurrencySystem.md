@@ -14,6 +14,8 @@ Section: 1 — MVP
 | CurrencyManager | 通貨残高管理 | No (GameManager保持) |
 | DeathPenalty | 死亡時の通貨ロスト処理 | No |
 
+3D遠征の通貨残高は `GameManager.Currency` を通して共有し、所持品や経験値と同じスロットに保存する。通貨の項目がない旧スロットでは残高を初期値の0に戻す。[残高の管理](../../Assets/MyAsset/Core/Economy/CurrencyManager.cs)・[保存先の登録](../../Assets/MyAsset/Core/GameManager/GameManagerCore.cs)
+
 ## インタフェース
 ```csharp
 public class CurrencyManager
@@ -28,7 +30,7 @@ public class CurrencyManager
 ## デスペナルティ
 ```
 プレイヤー死亡 → OnCharacterDeath
-    → lostAmount = Mathf.FloorToInt(currentBalance * 0.2f)
+    → lostAmount = currentBalance / 5（整数の商）
     → currentBalance -= lostAmount
     → 最後のセーブポイントに復帰
 ```
