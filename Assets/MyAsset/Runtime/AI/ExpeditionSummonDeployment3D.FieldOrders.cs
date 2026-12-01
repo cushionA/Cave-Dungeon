@@ -63,11 +63,8 @@ namespace Game.Runtime
                     return false;
             }
 
-            if (action is BroadcastAction.Rally or BroadcastAction.DefendPoint)
-            {
-                order.id = GameManager.Events.AllocateFieldOrderId();
-                order.recipients = new();
-            }
+            order.id = GameManager.Events.AllocateFieldOrderId();
+            order.recipients = new();
             EndExplorationOrder(group, FieldOrderReceiptStatus.Cancelled);
             group.order = order;
             group.orderSaves = saves;
@@ -167,6 +164,7 @@ namespace Game.Runtime
             Vector3 offset = targetFeet - actor.Motor.FeetPosition;
             if (actions.IsPrimaryExecuting(owner.Hash) || GameManager.Data.GetStatusEffects(owner.Hash).BlocksActions)
             {
+                RecordExplorationOrderReceipt(group, actor, FieldOrderReceiptStatus.Pending);
                 return Vector3.zero;
             }
             if (actor.Motor.IsGrounded && offset.sqrMagnitude <= range * range
@@ -176,10 +174,17 @@ namespace Game.Runtime
                 offset.y = 0f;
                 if (offset.sqrMagnitude > 0.001f) { actor.transform.rotation = Quaternion.LookRotation(offset); }
                 group.orderAttackSlots ??= new MissionAttackSlots3D(actions, GameManager.Events);
-                group.orderAttackSlots.TryExecute(actor, target.Actor, combatant.Attack, out _);
+                long orderId = group.order.id;
+                bool accepted = group.orderAttackSlots.TryExecute(actor, target.Actor, combatant.Attack, out _);
+                if (group.order.id == orderId)
+                {
+                    RecordExplorationOrderReceipt(group, actor,
+                        accepted ? FieldOrderReceiptStatus.Accepted : FieldOrderReceiptStatus.Pending);
+                }
                 return Vector3.zero;
             }
 
+            RecordExplorationOrderReceipt(group, actor, FieldOrderReceiptStatus.Pending);
             var sighting = new EncounterSighting3D(owner, target.Actor, group.followTick, targetFeet, target.Body.bounds.center);
             if (routes != null && routes.TryPrepare(actor, sighting, range, followWaypoints, null, followGroundLayers,
                 followObstructionLayers, out EncounterApproachRoutes3D.Decision route))

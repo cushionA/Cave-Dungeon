@@ -14,7 +14,7 @@ namespace Game.Runtime
         private void RecordExplorationOrderReceipt(Deployment group, CharacterActor3D actor, FieldOrderReceiptStatus status)
         {
             ExplorationOrder order = group.order;
-            if (order.recipients == null || !IsOrderRecipient(actor)) { return; }
+            if (order.recipients == null || !CanRespondToExplorationOrder(order, actor)) { return; }
             ActorRef recipient = actor.Actor;
             if (order.recipients.TryGetValue(recipient, out var previous)
                 && (previous.status == status || IsTerminalOrderReceipt(previous.status)
@@ -33,7 +33,7 @@ namespace Game.Runtime
             foreach (var pair in order.recipients)
             {
                 (CharacterActor3D actor, FieldOrderReceiptStatus status) = pair.Value;
-                if (!IsTerminalOrderReceipt(status) && (!IsOrderRecipient(actor) || actor.Actor != pair.Key
+                if (!IsTerminalOrderReceipt(status) && (!CanRespondToExplorationOrder(order, actor) || actor.Actor != pair.Key
                     || (actor == _sister && !IsSisterRallyRecipient())))
                 {
                     _missingExplorationOrderRecipients.Add(pair.Key);
@@ -45,6 +45,10 @@ namespace Game.Runtime
                 QueueExplorationOrderReceipt(order, recipient, FieldOrderReceiptStatus.Failed);
             }
         }
+
+        private bool CanRespondToExplorationOrder(in ExplorationOrder order, CharacterActor3D actor)
+            => IsOrderRecipient(actor)
+                && (order.command.Action != BroadcastAction.FocusFire || TryGetOrderAttack(actor, out _));
 
         private void CompleteExplorationRally(Deployment group)
         {
