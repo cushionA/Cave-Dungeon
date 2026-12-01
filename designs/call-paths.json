@@ -7813,8 +7813,73 @@
         "Assets/Tests/EditMode/SceneGimmickDecisionTests.cs",
         "Assets/Tests/PlayMode/SceneGimmickCombatTests.cs"
       ],
-      "notes": "使い切りスイッチはactivate-observed-gimmick、接触板はarm-observed-target-contact-plateで検証した。退避地点まで敵を誘導する経路はlead-observed-pursuer-to-contact-plate、実際の近接命中で爆発物を起動する経路はdetonate-2d-prop-with-meleeで確認した。上下移動を含む操作点への経路、爆発物以外の連動装置は残る。 設定した平地の操作地点はapproach-and-operate-observed-2d-gimmick、攻撃弾による起爆とAIの単発直進弾はdetonate-2d-prop-with-projectileとaim-ai-projectile-at-observed-explosiveで検証済み。 3Dの近接と直撃弾による爆発物の起動はdetonate-native-3d-explosive-propで接続した。3D遭遇AIの単発直撃弾による装置選択はaim-native-3d-ai-projectile-at-explosiveで接続した。同じシーン内に設定した爆発物の連動はchain-native-3d-explosive-propsで接続した。",
+      "notes": "使い切りスイッチはactivate-observed-gimmick、接触板はarm-observed-target-contact-plateで検証した。退避地点まで敵を誘導する経路はlead-observed-pursuer-to-contact-plate、実際の近接命中で爆発物を起動する経路はdetonate-2d-prop-with-meleeで確認した。上下移動を含む操作点への経路、爆発物以外の連動装置は残る。 設定した平地の操作地点はapproach-and-operate-observed-2d-gimmick、攻撃弾による起爆とAIの単発直進弾はdetonate-2d-prop-with-projectileとaim-ai-projectile-at-observed-explosiveで検証済み。 3Dの近接と直撃弾による爆発物の起動はdetonate-native-3d-explosive-propで接続した。3D遭遇AIの単発直撃弾による装置選択はaim-native-3d-ai-projectile-at-explosiveで接続した。同じシーン内に設定した爆発物の連動はchain-native-3d-explosive-propsで接続した。 3D試作室に配置した射手と連動爆発物はuse-authored-native-3d-explosive-chain-roomで検証した。",
       "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "AICore_TerrainDecisionDataFlow",
+    "path": {
+      "key": "use-authored-native-3d-explosive-chain-room",
+      "title": "試作室の敵射手が起点を撃って配置済みの爆発物を連動させる",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExplosiveChain3DTestScene.unity",
+          "symbol": "Explosive chain drill",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.TryShootExplosive",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterExplosiveAim3D.cs",
+          "symbol": "EncounterExplosiveAim3D.TrySelect",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.ExplosiveShot3D.cs",
+          "symbol": "GameActionRuntime.ReleaseExplosiveShot3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.TryDetonateContact",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs",
+          "symbol": "ExplosiveProp3D.TryDetonate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ReceiveExplosionDamage3D",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs"
+      ],
+      "notes": "独立の試作室で、既存の直進弾を使う敵射手の有効フェーズ、起点から連動先への起爆順、起点では騎士のHPが減らず連動先で減ることを確認した。Unity 6000.6.8f1のPlayModeで試作室1件と既存9件が成功。",
+      "verification_hashes": {
+        "Assets/MyAsset/Data/PLACEHOLDER_BridgeCaster3D_Info.asset": "7c239cf4658b347361aeb3ad190b9e32842651688ffcfce1227b7b6357f7bf99",
+        "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "9c139b54301cf9edab6666ddc8c7df1b78cc98d022d3e67e60f6a02a85d8f54a",
+        "Assets/MyAsset/Data/PlayerInfo.asset": "5e28c3f72629909532b53a237309213490f45632c090678b1a64db64db45ba3a",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "27d8cb20c6f6f3b5e78cc685c48c7d7971203bd6a3c8cdf80c40995acf6265de",
+        "Assets/MyAsset/Runtime/AI/EncounterExplosiveAim3D.cs": "0e836839495913ba805f486fc80f183b50b29de9ff446b783efd3fbc1cdd5954",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
+        "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "ddc5616d97bb90a46c24b3a0a341237543852cca6890ef7a369db3421a81fa19",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.ExplosiveShot3D.cs": "9af8795630dbe2749ea189ff7c6b8f26126ba29474fe23f679fdf9e333b05a0c",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
+        "Assets/Scenes/ExplosiveChain3DTestScene.unity": "1200287017f636e26901d83d2e1f90e2d128ddce40c1ece5e706a7c7a7f4cf09",
+        "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs": "cefb83ef444ce59fa5f9b7e6ee8b2921f8f24eb51bd5745277aae2c9dc3a3162"
+      }
     }
   },
   {
