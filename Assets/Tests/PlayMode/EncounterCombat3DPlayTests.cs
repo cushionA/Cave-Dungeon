@@ -293,6 +293,14 @@ namespace Game.Tests.PlayMode
             => TraverseAscent(maxAscent: 0.75f, expectCrossing: false, rimIntersectsArc: true);
 
         [UnityTest]
+        public IEnumerator EncounterTraversal_WithoutJumpCapability_StaysOnLowerBankDespiteReachableAscent()
+            => TraverseAscent(maxAscent: 0.75f, expectCrossing: false, canUseJumpLinks: false);
+
+        [UnityTest]
+        public IEnumerator EncounterTraversal_WhenAuthoredUpperSupportIsDisabled_RejectsEquivalentFloor()
+            => TraverseAscent(maxAscent: 0.75f, expectCrossing: false, disableAuthoredSupport: true);
+
+        [UnityTest]
         public IEnumerator EncounterApproach_OnlyChecksUnmaskedLayerForTheAuthoredLandingSurface()
         {
             const float upperHeight = 0.625f;
@@ -404,7 +412,8 @@ namespace Game.Tests.PlayMode
         }
 
         private IEnumerator TraverseAscent(float? maxAscent, bool expectCrossing, float jumpHeight = 1.15f,
-            bool rimIntersectsArc = false, float upperHeight = 0.625f)
+            bool rimIntersectsArc = false, float upperHeight = 0.625f, bool canUseJumpLinks = true,
+            bool disableAuthoredSupport = false)
         {
             const float lowerEdge = -0.75f;
             const float upperEnd = 4.75f;
@@ -413,6 +422,13 @@ namespace Game.Tests.PlayMode
                 new Vector3(4f, 0.5f, 8f), Quaternion.identity);
             BoxCollider upperBank = Surface("Upper bank", new Vector3((upperEdge + upperEnd) * 0.5f, upperHeight - 0.25f, 0f),
                 new Vector3(upperEnd - upperEdge, 0.5f, 8f), Quaternion.identity);
+            BoxCollider linkedSupport = upperBank;
+            if (disableAuthoredSupport)
+            {
+                linkedSupport = Surface("Disabled authored support", upperBank.transform.position,
+                    upperBank.size, Quaternion.identity);
+                linkedSupport.enabled = false;
+            }
             float takeoffX = rimIntersectsArc ? -1.05f : -1.25f;
             Transform takeoff = At("Lower takeoff", new Vector3(takeoffX, 0f, 0f));
             Transform landing = At("Upper landing", new Vector3(1.25f, upperHeight, 0f));
@@ -430,19 +446,23 @@ namespace Game.Tests.PlayMode
             Set(encounter, "approachGroundLayers", ground);
             Set(encounter, "approachWaypoints", new[] { takeoff, landing });
             EncounterJumpLink3D link = maxAscent.HasValue
-                ? new EncounterJumpLink3D(takeoff, landing, upperBank, maxAscent: maxAscent.Value)
-                : new EncounterJumpLink3D(takeoff, landing, upperBank);
+                ? new EncounterJumpLink3D(takeoff, landing, linkedSupport, maxAscent: maxAscent.Value)
+                : new EncounterJumpLink3D(takeoff, landing, linkedSupport);
             Set(encounter, "approachJumpLinks", new[] { link });
             EncounterCombatant3D member = fighter.gameObject.AddComponent<EncounterCombatant3D>();
             Set(member, "attack", CreateMeleeAttack());
             Set(member, "attackRange", 1.6f);
-            Set(member, "canUseJumpLinks", true);
+            Set(member, "canUseJumpLinks", canUseJumpLinks);
             Assert.IsTrue(encounter.Register(member));
             Physics.SyncTransforms();
             PhysicsScene world = _room.GetPhysicsScene();
             world.Simulate(Time.fixedDeltaTime);
             Vector3 gap = new Vector3((lowerEdge + upperEdge) * 0.5f, 2f, 0f);
             Assert.IsFalse(world.Raycast(gap, Vector3.down, out _, 3f, ground, QueryTriggerInteraction.Ignore));
+
+            Assert.IsTrue(world.Raycast(landing.position + Vector3.up, Vector3.down,
+                out RaycastHit landingSupport, 2f, ground, QueryTriggerInteraction.Ignore));
+            Assert.AreSame(upperBank, landingSupport.collider);
 
             int knightHash = knight.Actor.Hash;
             int fullHp = GameManager.Data.GetVitals(knightHash).currentHp;
