@@ -19,6 +19,8 @@ namespace Game.Core
 
         [TitleGroup("ダメージ")]
         public ElementalStatus baseDamage;
+        [Tooltip("3Dで正の基礎値を設定した技は、指定した装備元とコアの攻撃補正だけを加える。")]
+        public bool useEquipmentDamageSource;
 
         [TitleGroup("ダメージ")]
         [MinValue(0)]

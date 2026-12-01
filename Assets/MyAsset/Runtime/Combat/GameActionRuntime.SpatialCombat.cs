@@ -166,6 +166,8 @@ namespace Game.Runtime
                 CombatExecution capture = new CombatExecution
                 {
                     attack = attack,
+                    authoredBaseDamage = entry.authoredBaseDamage,
+                    authoredEquipmentDamageSource = entry.authoredEquipmentDamageSource,
                     attack3D = entry.attack3D,
                     multiLockRange = MultiLockTargeting3D.SupportsLock(entry.attack3D.shape) ? entry.multiLockRange : 0f,
                     multiLockTargets = current.selectedTargets,
@@ -232,8 +234,9 @@ namespace Game.Runtime
             {
                 if (combat == null) { return; }
                 combat.attack.motionValue *= current.chargeMultiplier;
-                if (!CombatDataHelper.TryCaptureAttack(owner.ObjectHash, combat.attack, _data,
-                    GameManager.Actors, out context) || context.Owner != current.ownerRef)
+                if (!CombatDataHelper.TryCaptureAttack(owner.ObjectHash, combat.attack, combat.authoredBaseDamage, _data,
+                    GameManager.Actors, out context, GameManager.Equipment, combat.authoredEquipmentDamageSource)
+                    || context.Owner != current.ownerRef)
                 {
                     ClearGroundWarning(combat);
                     return;

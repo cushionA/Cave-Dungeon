@@ -384,11 +384,13 @@ namespace Game.Tests.PlayMode
             AttackInfo spell = CreateProjectile("Spell", AttackCategory.Magic, 7);
             AttackInfo technique = CreateProjectile("Shield technique", AttackCategory.Ranged, 3);
             technique.equipmentSource = AttackEquipmentSource.Shield;
+            technique.useEquipmentDamageSource = true;
+            technique.baseDamage = new ElementalStatus { slash = 8 };
             technique.priority = 10;
             AttackInfo blocked = CreateProjectile("Lower-priority technique", AttackCategory.Ranged, 3);
             blocked.equipmentSource = AttackEquipmentSource.Shield;
             blocked.priority = 1;
-            EquipmentDefinition shield = CreateGear(EquipSlot.Shield, 0);
+            EquipmentDefinition shield = CreateGear(EquipSlot.Shield, 4);
             StatusEffectDefinition slow = ScriptableObject.CreateInstance<StatusEffectDefinition>();
             _assets.Add(slow);
             slow.effect = StatusEffectId.Slow;
@@ -400,7 +402,7 @@ namespace Game.Tests.PlayMode
             PlayerCombatLoadout3D.ShieldOption option = Shield(shieldId, shield, technique);
             PlayerCombatLoadout3D.ShieldOption weak = Shield(weakId, CreateGear(EquipSlot.Shield, 0), blocked);
             PlayerCombatLoadout3D loadout = CreateKnight(
-                weapons: new[] { Weapon(weaponId, CreateGear(EquipSlot.Weapon, 0), weapon) },
+                weapons: new[] { Weapon(weaponId, CreateGear(EquipSlot.Weapon, 20), weapon) },
                 spells: new[] { Spell(spellId, spell) }, shields: new[] { option, weak });
             GameObject visual = new GameObject("Shield presentation");
             visual.transform.SetParent(_knight.transform, false);
@@ -429,7 +431,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(mana - 3, Mp());
             SendGuardAndTrigger(guard: false, trigger: false);
             Fly();
-            Assert.Less(Hp(target), 100);
+            Assert.AreEqual(88, Hp(target), "Shield technique uses its authored 8 plus shield 4.");
             Assert.AreEqual(0.5f, GameManager.Data.GetStatusEffects(target.Actor.Hash).MoveSpeedMultiplier);
             GameManager.Actions.Execution.Tick(0.5f);
 

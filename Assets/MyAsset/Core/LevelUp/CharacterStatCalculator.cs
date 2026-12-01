@@ -81,7 +81,7 @@ namespace Game.Core
 
         private static int ClampStat(long value) => value <= 0 ? 0 : value >= int.MaxValue ? int.MaxValue : (int)value;
 
-        private static ElementalStatus ScaleAttackBonus(in EquipmentStatModifiers item, in StatModifier attributes)
+        internal static ElementalStatus ScaleAttackBonus(in EquipmentStatModifiers item, in StatModifier attributes)
         {
             return new ElementalStatus
             {
