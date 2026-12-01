@@ -23,6 +23,10 @@ namespace Game.Runtime
         private InputAction _guard;
         private InputAction _attack;
         private InputAction _skill;
+        private InputAction _gripSwitch;
+        private ActorRef _pendingGripSwitchOwner;
+        private InputAction _shieldTechniqueAction;
+        private PlayerCombatLoadout3D.ShieldOption _pendingShieldTechnique;
         private InputAction _pendingAttackAction;
         private AttackInfo _pendingAttack;
         private ActorRef _pendingAttackOwner;
@@ -63,6 +67,7 @@ namespace Game.Runtime
 
         private void BindActions(InputActionAsset actions)
         {
+            if (_gripSwitch != null) { _gripSwitch.performed -= QueueGripSwitch; }
             if (_move != null)
             {
                 _move.performed -= CaptureMove;
@@ -76,6 +81,7 @@ namespace Game.Runtime
             }
             UnbindAttackAction(_attack);
             UnbindAttackAction(_skill);
+            UnbindAttackAction(_shieldTechniqueAction);
             ClearInput();
             _actions = actions;
             _gameplayMap = _actions != null ? _actions.FindActionMap("Player") : null;
@@ -84,6 +90,9 @@ namespace Game.Runtime
             _guard = _gameplayMap?.FindAction("Guard");
             _attack = _gameplayMap?.FindAction("Attack");
             _skill = _gameplayMap?.FindAction("Skill");
+            _shieldTechniqueAction = _gameplayMap?.FindAction("HeavyAttack");
+            _gripSwitch = _gameplayMap?.FindAction("GripSwitch");
+            if (_gripSwitch != null) { _gripSwitch.performed += QueueGripSwitch; }
             BindMultiLockLook(_gameplayMap?.FindAction("Look"));
             BindFieldOrder(_gameplayMap?.FindAction("FieldOrder"));
             BindInteraction(_gameplayMap?.FindAction("Interact"));
@@ -103,6 +112,7 @@ namespace Game.Runtime
             }
             BindAttackAction(_attack);
             BindAttackAction(_skill);
+            BindAttackAction(_shieldTechniqueAction);
         }
 
         private void BindAttackAction(InputAction action)
@@ -146,6 +156,7 @@ namespace Game.Runtime
         private void ClearGuardInput()
         {
             _heldGuardOwner = default;
+            if (_pendingShieldTechnique != null) { ClearPendingAttack(); }
             StopGuarding();
         }
 
@@ -192,10 +203,22 @@ namespace Game.Runtime
             if (context.control.device is Mouse mouse && ReferenceEquals(context.control, mouse.leftButton)
                 && ConsumableBeltPanel != null && ConsumableBeltPanel.BlocksGameplayClick(mouse.position.ReadValue())) { return; }
             ActorRef owner = _actor.Actor;
+            bool shieldTechnique = context.action == _shieldTechniqueAction;
             bool skill = context.action == _skill;
-            AttackInfo definition = _combatLoadout != null && _combatLoadout.isActiveAndEnabled
-                ? (skill ? _combatLoadout.ResolveSpellAttack() : _combatLoadout.ResolveWeaponAttack())
-                : (skill ? skill3D : attack3D);
+            PlayerCombatLoadout3D.ShieldOption shield = null;
+            AttackInfo definition;
+            if (shieldTechnique)
+            {
+                if (_heldGuardOwner != owner || _combatLoadout == null) { return; }
+                shield = _combatLoadout.ResolveShieldTechnique(owner);
+                definition = shield?.Technique;
+            }
+            else
+            {
+                definition = _combatLoadout != null && _combatLoadout.isActiveAndEnabled
+                    ? (skill ? _combatLoadout.ResolveSpellAttack() : _combatLoadout.ResolveWeaponAttack())
+                    : (skill ? skill3D : attack3D);
+            }
             if (definition == null || _actor.Actor != owner || !context.action.enabled
                 || _playerInput.currentActionMap != context.action.actionMap) { return; }
             if (MultiLockTargeting3D.GetRange(definition) > 0f)
@@ -204,12 +227,33 @@ namespace Game.Runtime
                 return;
             }
             _pendingAttackAction = context.action;
+            _pendingShieldTechnique = shield;
             _pendingAttack = definition;
             _pendingAttackOwner = owner;
         }
 
+        private void QueueGripSwitch(InputAction.CallbackContext context)
+        {
+            if (_playerInput.currentActionMap == context.action.actionMap && _actor != null && _actor.IsAlive)
+            {
+                _pendingGripSwitchOwner = _actor.Actor;
+            }
+        }
+
+        private void ConsumeGripSwitch()
+        {
+            ActorRef owner = _pendingGripSwitchOwner;
+            _pendingGripSwitchOwner = default;
+            if (owner.IsValid && _actor != null && _actor.IsAlive && _actor.Actor == owner
+                && _gripSwitch?.enabled == true && _playerInput.currentActionMap == _gameplayMap)
+            {
+                _combatLoadout?.TrySwitchGrip(owner);
+            }
+        }
+
         internal void ClearLoadoutCombatInput()
         {
+            _pendingGripSwitchOwner = default;
             ClearPendingAttack();
             CancelMultiLock();
         }
@@ -224,6 +268,7 @@ namespace Game.Runtime
             {
                 if (ReferenceEquals(changed, _jump)) { ClearJump(); }
                 if (ReferenceEquals(changed, _guard)) { ClearGuardInput(); }
+                if (ReferenceEquals(changed, _gripSwitch)) { _pendingGripSwitchOwner = default; }
                 if (ReferenceEquals(changed, _sprint)) { ClearDodgeInput(); }
                 if (ReferenceEquals(changed, _fieldOrderAction)) { CancelFieldOrderPress(); }
                 if (ReferenceEquals(changed, _interactAction)) { ClearInteraction(); }
@@ -237,6 +282,7 @@ namespace Game.Runtime
         private void ClearInput()
         {
             _moveInput = Vector2.zero;
+            _pendingGripSwitchOwner = default;
             ClearPendingAttack();
             CancelMultiLock();
             ClearJump();
@@ -251,6 +297,7 @@ namespace Game.Runtime
         private void ClearPendingAttack()
         {
             _pendingAttackAction = null;
+            _pendingShieldTechnique = null;
             _pendingAttack = null;
             _pendingAttackOwner = default;
         }
@@ -268,6 +315,7 @@ namespace Game.Runtime
             if (!_motor.isActiveAndEnabled || (_actor != null && (!_actor.isActiveAndEnabled || !_actor.IsAlive)))
             {
                 ClearJump();
+                _pendingGripSwitchOwner = default;
                 ClearPendingAttack();
                 CancelMultiLock();
                 ClearGuardInput();
@@ -279,7 +327,11 @@ namespace Game.Runtime
                 return;
             }
 
-            if (ConsumeInteraction()) { return; }
+            if (ConsumeInteraction())
+            {
+                _pendingGripSwitchOwner = default;
+                return;
+            }
             GameActionRuntime actionsRuntime = GameManager.Actions;
             ApplyGuardInput(actionsRuntime);
             TryStartDodge(actionsRuntime);
@@ -288,6 +340,7 @@ namespace Game.Runtime
             {
                 AttackInfo immediateAttack = _pendingAttack;
                 ActorRef immediateOwner = _pendingAttackOwner;
+                PlayerCombatLoadout3D.ShieldOption shield = _pendingShieldTechnique;
                 ClearPendingAttack();
                 if (actionsRuntime != null && _actor != null)
                 {
@@ -296,7 +349,11 @@ namespace Game.Runtime
                     {
                         actionsRuntime.Execute3D(_actor, _multiLockDefinition, _multiLockTargets, out _);
                     }
-                    else if (actor == immediateOwner)
+                    else if (actor == immediateOwner && (shield == null
+                        || (_heldGuardOwner == actor && _guardingOwner == actor && _combatLoadout != null
+                            && GameManager.Data.GetDefenseState(actor.Hash).isGuarding
+                            && ReferenceEquals(shield, _combatLoadout.ResolveShieldTechnique(actor))
+                            && shield.Technique == immediateAttack)))
                     {
                         actionsRuntime.Execute3D(_actor, immediateAttack, out _);
                     }
@@ -332,6 +389,7 @@ namespace Game.Runtime
             else { _motor.Simulate(moveDirection, jumpPressed, deltaTime); }
             ConsumeCooperation();
             ConsumeItemInput();
+            ConsumeGripSwitch();
         }
 
         internal static Vector3 CameraRelativeDirection(Vector2 stick, Camera camera)
