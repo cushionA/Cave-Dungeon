@@ -12,10 +12,12 @@ Usage:
   python feature-db.py check-call-path-references  # Check connected manifest references against Git
   python feature-db.py call-paths [name]             # Show implementation, connection, evidence and stale paths
   python feature-db.py list [--status <status>] [--section <id>]  # List features
+  python feature-db.py add-asset ID FEATURE TYPE DESCRIPTION [--path PATH] [--target OBJECT COMPONENT PROPERTY]
   python feature-db.py assets [--status pending|placed]  # List assets
   python feature-db.py bind <asset_id>               # Mark asset as placed
   python feature-db.py summary                       # Overall summary
 """
+import argparse
 import sqlite3
 import json
 import sys
@@ -459,6 +461,12 @@ def list_assets(status=None):
     print("-" * 90)
     for a in assets:
         print(f"{a['asset_id']:<8} {a['asset_type']:<12} {a['status']:<10} {a['priority']:<10} {a['feature_name']:<20} {a['description']}")
+        path = a["expected_path"]
+        target = [a["target_gameobject"], a["target_component"], a["target_property"]]
+        if path:
+            availability = 'ready' if (PROJECT_ROOT / path).is_file() else 'missing'
+            print(f"  File: {path} ({availability})")
+        print("  Target: " + (" / ".join(part or "?" for part in target) if any(target) else "(unspecified)"))
 
     pending = sum(1 for a in assets if a['status'] == 'pending')
     placed = sum(1 for a in assets if a['status'] == 'placed')
@@ -639,25 +647,18 @@ def main():
         status = sys.argv[3] if len(sys.argv) > 3 and sys.argv[2] == '--status' else None
         list_assets(status)
     elif cmd == 'add-asset':
-        # feature-db.py add-asset <id> <feature> <type> <description> [--priority high] [--path x] [--target go comp prop]
-        if len(sys.argv) < 6:
-            print("Usage: feature-db.py add-asset <id> <feature> <type> <description> [options]")
-            sys.exit(1)
-        aid, feat, atype, desc = sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
-        priority, path, tgo, tcomp, tprop, fmt = 'medium', None, None, None, None, None
-        i = 6
-        while i < len(sys.argv):
-            if sys.argv[i] == '--priority' and i+1 < len(sys.argv):
-                priority = sys.argv[i+1]; i += 2
-            elif sys.argv[i] == '--path' and i+1 < len(sys.argv):
-                path = sys.argv[i+1]; i += 2
-            elif sys.argv[i] == '--format' and i+1 < len(sys.argv):
-                fmt = sys.argv[i+1]; i += 2
-            elif sys.argv[i] == '--target' and i+3 < len(sys.argv):
-                tgo, tcomp, tprop = sys.argv[i+1], sys.argv[i+2], sys.argv[i+3]; i += 4
-            else:
-                i += 1
-        add_asset(aid, feat, atype, desc, fmt, priority, path, tgo, tcomp, tprop)
+        parser = argparse.ArgumentParser(prog="feature-db.py add-asset")
+        parser.add_argument("id")
+        parser.add_argument("feature")
+        parser.add_argument("type")
+        parser.add_argument("description")
+        parser.add_argument("--priority", choices=("high", "medium", "low"), default="medium")
+        parser.add_argument("--path")
+        parser.add_argument("--format")
+        parser.add_argument("--target", nargs=3, metavar=("OBJECT", "COMPONENT", "PROPERTY"))
+        args = parser.parse_args(sys.argv[2:])
+        add_asset(args.id, args.feature, args.type, args.description, args.format, args.priority,
+                  args.path, *(args.target or (None, None, None)))
     elif cmd == 'bind':
         bind_asset(sys.argv[2])
     elif cmd == 'summary':

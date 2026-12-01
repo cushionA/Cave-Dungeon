@@ -40,6 +40,9 @@ namespace Game.Runtime
         public AnimationBridge Bridge => _bridge;
         public int ActiveMotionCount => _layers.Count;
         public bool HasActiveGraph => _graph.IsValid();
+#if UNITY_EDITOR
+        internal int MixerCreationCount { get; private set; }
+#endif
 
         private void Awake()
         {
@@ -234,7 +237,6 @@ namespace Game.Runtime
                 _baseController = AnimatorControllerPlayable.Create(_graph, _animator.runtimeAnimatorController);
                 ApplyStoredParameters();
             }
-            RebuildMixer();
             _graph.Play();
         }
 
@@ -257,6 +259,9 @@ namespace Game.Runtime
             _orderedLayers.Sort(CompareLayers);
 
             _mixer = AnimationLayerMixerPlayable.Create(_graph, _orderedLayers.Count + 1);
+#if UNITY_EDITOR
+            MixerCreationCount++;
+#endif
             if (_baseController.IsValid())
             {
                 _graph.Connect(_baseController, 0, _mixer, 0);

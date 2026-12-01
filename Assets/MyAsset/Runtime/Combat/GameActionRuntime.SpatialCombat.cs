@@ -89,7 +89,7 @@ namespace Game.Runtime
             }
 
             ActorRef actor = owner.Actor;
-            int definitionId = _catalog.Register(definition);
+            int definitionId = _catalog.Register(definition, actor);
             if (!_catalog.TryGet(definitionId, out ActionCatalog.Entry entry)
                 || entry.attack3D.shape == AttackShape3D.None
                 || (entry.attack3D.shape == AttackShape3D.Projectile && GameManager.Projectiles3D == null)
@@ -243,6 +243,20 @@ namespace Game.Runtime
                     && WarnsPlayer3D(owner, attack.targetPolicy.Resolve()))
                 {
                     _attackWarnings.PlayDangerousMelee(entry.attackSettings.GuardWarningSound);
+                }
+            }
+
+            if (current.phase == AnimationPhase.Charging && !current.released && consumable == null
+                && (notification.kind == ActionSignalKind.PhaseChanged || notification.kind == ActionSignalKind.ChargeReady)
+                && _combat.ContainsKey(current.instanceId) && Execution.CanApplyExecutionEffects(current.instanceId)
+                && _catalog.TryGet(current.definitionId, out ActionCatalog.Entry charging))
+            {
+                AudioClip sound = notification.kind == ActionSignalKind.ChargeReady
+                    ? charging.attackSettings.ChargeReadySound : charging.attackSettings.ChargeStartSound;
+                if (sound != null)
+                {
+                    AttackPresentation3D.Play(owner.gameObject.scene, owner.Body.bounds.center, owner.transform.rotation,
+                        new AttackPresentationCue(null, sound));
                 }
             }
 

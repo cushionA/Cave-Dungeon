@@ -64,7 +64,7 @@ namespace Game.Runtime
             CharacterFlags flags = _data.GetFlags(actor.Hash);
             if (flags.IsVanished) { return false; }
 
-            try { definitionId = _catalog.Register(attack); }
+            try { definitionId = _catalog.Register(attack, actor); }
             catch (ArgumentException) { return false; }
             if (!_catalog.TryGet(definitionId, out ActionCatalog.Entry entry)
                 || entry.attack3D.shape != AttackShape3D.Projectile || entry.multiLockRange > 0f) { return false; }

@@ -38,6 +38,7 @@ namespace Game.Core
         Interrupted,
         Released,
         Custom,
+        ChargeReady,
     }
 
     [Flags]

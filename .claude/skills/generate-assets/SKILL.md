@@ -32,10 +32,10 @@ pendingアセットの自動生成・マッチングと、音声アセットラ�
    - 再利用可能なアセットは生成対象から除外され、レポートに表示される
    - 特定のアセットIDのみ: `python tools/generate-images.py prepare --asset-ids A001 A002`
 2. 出力を確認:
-   - 再利用可能アセットがあれば、ユーザーにコピー&bind実行を提案
+   - 再利用候補と配置パスをユーザーに提示
    - 新規生成が必要なアセットがあれば `designs/asset-gen-request.json` の内容を提示
 3. ユーザー承認後:
-   - 再利用アセット: 既存ファイルを `expected_path` にコピー → `feature-db bind` 実行
+   - 再利用アセット: 既存ファイルを `expected_path` にコピーして `/bind-assets` へ渡す
    - 新規生成: `python tools/generate-images.py submit` を実行
 4. Kaggle kernelが実行される旨をユーザーに通知
 5. 「`/generate-assets fetch` で結果を取り込めます」と案内
@@ -51,7 +51,7 @@ pendingアセットの自動生成・マッチングと、音声アセットラ�
 3. **再利用チェック**: 各pendingアセットについて:
    - `expected_path` に既にファイルが存在するか確認
    - 同じdescriptionで既にplacedの音声アセットがあるか確認（feature-db参照）
-   - 再利用可能なら生成対象から除外し、既存ファイルをコピー → bind
+   - 再利用可能なら生成対象から除外し、既存ファイルを配置パスへコピー
 4. 新規マッチングが必要なアセットのみ、descriptionをもとにインデックス検索:
    - `python tools/asset-index.py search "<description keywords>"` を実行
 5. 検索結果からLLMが最適な候補を選定（ファイル名、フォルダ名、サイズから判断）
@@ -60,14 +60,14 @@ pendingアセットの自動生成・マッチングと、音声アセットラ�
 6. 候補をユーザーに提示（アセットID、元の説明、選定候補、選定理由）
 7. ユーザー承認後:
    - 音声ファイルをUnityプロジェクトの `Assets/Audio/` にコピー
-   - `python tools/feature-db.py bind <asset_id>` で配置済みに更新
+   - `/bind-assets` へ渡し、Unity の差替えを確認するまで pending で追跡する
 8. 結果レポート出力
 
 ### `fetch` — Kaggle結果取り込み
 
 1. `python tools/generate-images.py status` で状態確認
 2. 完了していれば `python tools/generate-images.py fetch` を実行
-3. 配置結果を報告
+3. 今回の画像が揃ったら配置結果を報告し、`/bind-assets` で差替えを確認する。欠落・別の生成依頼の成果物・配置先の内容の競合はエラーとして表示される。
 
 ### `index <サブコマンド>` — 音声インデックス管理（旧 `/index-assets`）
 
@@ -84,7 +84,7 @@ pendingアセットの自動生成・マッチングと、音声アセットラ�
 #### `index update` — 差分更新
 
 1. `python tools/asset-index.py update` を実行
-2. 追加・削除されたファイル数を報告
+2. 追加・削除されたファイル数と、読み込めなかったライブラリを報告する。未接続のライブラリは前回の索引を保持し、再接続後の更新で再走査する。
 
 #### `index search <query>` — 検索+候補提示
 

@@ -1,0 +1,111 @@
+"""Build a Player from an isolated copy, retaining vendor assets in the working project."""
+import argparse
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+
+ROOT = Path(__file__).resolve().parents[1]
+DEMO_LIST = ROOT / "config" / "player-demo-audio.txt"
+EXPEDITION = [
+    "Assets/Scenes/ExpeditionTitle3DTestScene.unity",
+    "Assets/Scenes/ExpeditionMock3DScene.unity",
+    "Assets/Scenes/ExpeditionEvent3DScene.unity",
+    "Assets/Scenes/StreamingAreaA3DTestScene.unity",
+    "Assets/Scenes/StreamingAreaB3DTestScene.unity",
+]
+TARGETS = ["StandaloneWindows64", "StandaloneLinux64", "WebGL", "Android", "iOS"]
+
+
+def stage_project(root, stage, demos):
+    for name in ("Assets", "Packages", "ProjectSettings"):
+        shutil.copytree(root / name, stage / name)
+
+    # Retain resolved Git packages and compiled shader variants when available.
+    # The Editor can update both copies without changing the source checkout.
+    for cache in ("PackageCache", "ShaderCache"):
+        source_cache = root / "Library" / cache
+        if source_cache.is_dir():
+            shutil.copytree(source_cache, stage / "Library" / cache)
+
+    excluded = []
+    for path in demos:
+        source = stage / path
+        if not source.is_file():
+            continue
+        # Keep the GUID and the clip together. A real scene reference will still
+        # resolve and the builder can report it instead of shipping a broken link.
+        relocated = path.replace("/Resources/", "/PlayerBuildDemoAudio/")
+        if relocated == path:
+            raise ValueError(f"Expected a Resources asset in the demo list: {path}")
+        dest = stage / relocated
+        meta = Path(str(source) + ".meta")
+        dest_meta = Path(str(dest) + ".meta")
+        if not meta.is_file() or dest.exists() or dest_meta.exists():
+            raise ValueError(f"Cannot preserve the demo GUID in the build copy: {path}")
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        source.rename(dest)
+        meta.rename(dest_meta)
+        excluded.extend((path, relocated))
+    return excluded
+
+
+def build(args):
+    explicit = args.scene or (EXPEDITION if args.scenes == "expedition" else [])
+    for scene in explicit:
+        if not scene.startswith("Assets/") or ".." in Path(scene).parts or not scene.endswith(".unity") or not (ROOT / scene).is_file():
+            raise ValueError(f"Expected a project-relative Unity scene: {scene}")
+    output = args.output.resolve()
+    report = args.report.resolve() if args.report else None
+    inputs = [ROOT / name for name in ("Assets", "Packages", "ProjectSettings", "Library")]
+    for dest in (output, report):
+        if dest is not None and (dest == ROOT or any(dest.is_relative_to(path) for path in inputs)):
+            raise ValueError(f"Choose a build destination outside the project's inputs: {dest}")
+    if report == output:
+        raise ValueError("The build output and report must have different paths.")
+
+    validation = ["bash", str(ROOT / ".claude/hooks/pre-build-validate.sh"),
+                  "--release" if args.mode == "release" else "--dev"]
+    for path in explicit:
+        validation.extend(["--scene", path])
+    subprocess.run(validation, cwd=ROOT, check=True)
+
+    development = args.mode == "development"
+    demos = [] if development else DEMO_LIST.read_text(encoding="utf-8").splitlines()
+    output.parent.mkdir(parents=True, exist_ok=True)
+    # Shader compilation and imported assets can occupy gigabytes. Use the build
+    # destination's disk even on hosts whose system temp directory is RAM-backed.
+    with tempfile.TemporaryDirectory(prefix=".cave-player-stage-", dir=output.parent) as tmp:
+        Path(tmp, ".gitignore").write_text("*\n", encoding="utf-8")
+        stage = Path(tmp) / "project"
+        excluded = stage_project(ROOT, stage, demos)
+        request = Path(tmp) / "request.json"
+        request.write_text(json.dumps({
+            "target": args.target, "scenes": explicit, "output": str(output), "development": development,
+            "forbidden": excluded, "report": str(report) if report else "",
+        }), encoding="utf-8")
+        command = ["unity", "build", str(stage), "--target", args.target,
+                   "--execute-method", "CavePlayerBuilder.Build", "--output", str(output), "--allow-dirty-build"]
+        subprocess.run(command, env={**os.environ, "CAVE_PLAYER_BUILD_REQUEST": str(request)}, check=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--target", required=True, choices=TARGETS)
+    parser.add_argument("--output", required=True, type=Path, help="Unity Player locationPathName")
+    parser.add_argument("--report", type=Path, help="write a JSON summary of the successful BuildReport")
+    parser.add_argument("--mode", choices=["release", "mock", "development"], default="release")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--scenes", choices=["enabled", "expedition"], default="enabled")
+    group.add_argument("--scene", action="append", help="repeat for each scene in build order")
+    try:
+        build(parser.parse_args())
+    except (ValueError, OSError, subprocess.CalledProcessError) as error:
+        parser.exit(1, f"Player build failed: {error}\n")
+
+
+if __name__ == "__main__":
+    main()

@@ -106,6 +106,9 @@ namespace Game.Core
             return true;
         }
 
+        /// <summary>シーン側が解放を引き受けなかった場合、所有区画と直前の状態を保つ。</summary>
+        internal void CancelUnload(StreamingState previous) => _state = previous;
+
         /// <summary>アンロード完了通知。</summary>
         public void CompleteUnload(string sceneName)
         {

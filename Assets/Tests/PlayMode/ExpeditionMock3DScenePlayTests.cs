@@ -7,6 +7,7 @@ using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
 using R3;
+using Unity.PerformanceTesting;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -59,6 +60,37 @@ namespace Game.Tests.PlayMode
             _pickupDevices?.TearDown();
             _pickupDevices = null;
             if (Directory.Exists(_saveDirectory)) { Directory.Delete(_saveDirectory, recursive: true); }
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredReturnBoundary_ReversingInsideOverlapRestoresThePassage()
+        {
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            LevelStreamingController streaming = GameManager.LevelStreaming;
+            var arrivals = new List<string>();
+            var departures = new List<string>();
+            streaming.Orchestrator.OnAreaLoadCompleted += arrivals.Add;
+            streaming.Orchestrator.OnAreaUnloadCompleted += departures.Add;
+
+            yield return WalkForward(knight, 1f);
+            yield return WaitForArea(streaming, k_PassageA);
+            yield return WalkForward(knight, 5.8f);
+            yield return WaitForArea(streaming, k_PassageB);
+            yield return WalkForward(knight, 9.05f);
+            // 南向きの境界（中心z=8.7）を出る前に引き返す。新しいOnTriggerEnterは発生しない。
+            for (int step = 0; step < 5; step++)
+            {
+                knight.Motor.Simulate(Vector3.back, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (arrivals.Count < 3 && Time.realtimeSinceStartup < deadline) { yield return null; }
+            Assert.That(departures, Is.EqualTo(new[] { k_PassageA }));
+            Assert.That(arrivals, Is.EqualTo(new[] { k_PassageA, k_PassageB, k_PassageA }));
+            Assert.AreEqual(k_PassageA, streaming.Orchestrator.ActiveScene);
+            Assert.IsTrue(SceneManager.GetSceneByPath(k_PassageA).isLoaded);
         }
 
         [UnityTest]
@@ -586,11 +618,15 @@ namespace Game.Tests.PlayMode
 
         private IEnumerator HoldPickupKey(Keyboard keyboard)
         {
-            _pickupDevices.Press(keyboard.eKey, queueEventOnly: true);
-            yield return null;
-            yield return new WaitForSecondsRealtime(InputSystem.settings.defaultHoldTime + 0.1f);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
+            InputSystem.Update();
+            // InputTestFixtureの時計は描画更新ごとに進むため、実時間の待機ではHold成立を保証できない。
+            _pickupDevices.currentTime += InputSystem.settings.defaultHoldTime + 0.05;
+            InputSystem.Update();
+            Assert.AreEqual(InputActionPhase.Performed, _pickupActions.FindAction("Player/Interact", true).phase);
             yield return new WaitForFixedUpdate();
-            _pickupDevices.Release(keyboard.eKey, queueEventOnly: true);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            InputSystem.Update();
             yield return null;
         }
 
@@ -1003,6 +1039,59 @@ namespace Game.Tests.PlayMode
             for (int step = 0; step < 200 && !reflected; step++) { yield return new WaitForFixedUpdate(); }
             Assert.IsTrue(reflected);
             Assert.AreEqual(knightHp, GameManager.Data.GetVitals(knight.Actor.Hash).currentHp);
+        }
+
+        [UnityTest, Performance, Category("ExpeditionSummonProfile")]
+        public IEnumerator SummonLifecycleProfile_MeasuresReinforcementAtThreeActorCapacity()
+        {
+            yield return LoadMock(makeActive: true);
+            ExpeditionSummonLifecycleProfile.PrepareTwoEngineers();
+            var deployment = Find<ExpeditionSummonDeployment3D>("[PLACEHOLDER] Expedition sister");
+            var drill = Find<ExpeditionReinforcementDrill3D>("Reinforcement drill");
+            var budget = drill.GetComponent<ExpeditionEncounterBudget3D>();
+            var requested = new[] { new ExpeditionSquad.Selection(ExpeditionSummonLifecycleProfile.Species, 1) };
+            var units = new List<ExpeditionSummonDeployment3D.DeployedSummon>(3);
+            Assert.IsTrue(deployment.TryDeployConfirmed());
+            deployment.CopyActiveSummons(units);
+            Assert.AreEqual(2, units.Count);
+            ActorRef first = units[0].Actor;
+            ActorRef second = units[1].Actor;
+            var deploy = new ExpeditionSummonLifecycleProfile("Expedition.Reinforcement");
+            var withdraw = new ExpeditionSummonLifecycleProfile("Expedition.Withdraw");
+            float originalScale = Time.timeScale;
+            try
+            {
+                Time.timeScale = 0f;
+                for (int i = -ExpeditionSummonLifecycleProfile.Warmup; i < ExpeditionSummonLifecycleProfile.Samples; i++)
+                {
+                    bool measured = i >= 0;
+                    drill.Open();
+                    Assert.IsTrue(budget.CanDeployReinforcements);
+                    deploy.Begin();
+                    bool deployed = budget.TryDeployReinforcements(requested);
+                    deploy.End(measured);
+                    Assert.IsTrue(deployed);
+                    deployment.CopyActiveSummons(units);
+                    Assert.AreEqual(3, units.Count);
+                    ActorRef temporary = units[2].Actor;
+                    Assert.IsTrue(units[2].IsReinforcement);
+                    Assert.IsTrue(GameManager.Actors.IsCurrent(temporary));
+                    deploy.ObserveModel((CharacterActor3D)GameManager.Data.GetManaged(temporary.Hash), measured);
+                    yield return null;
+                    deploy.ObserveEditorFrame(measured);
+                    withdraw.Begin();
+                    drill.Withdraw();
+                    withdraw.End(measured);
+                    deployment.CopyActiveSummons(units);
+                    Assert.AreEqual(2, units.Count);
+                    Assert.AreEqual(first, units[0].Actor);
+                    Assert.AreEqual(second, units[1].Actor);
+                    Assert.IsFalse(GameManager.Actors.IsCurrent(temporary));
+                    yield return null;
+                    withdraw.ObserveEditorFrame(measured);
+                }
+            }
+            finally { Time.timeScale = originalScale; }
         }
 
         [UnityTest]

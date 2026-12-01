@@ -1478,6 +1478,7 @@ MonoBehaviour:
   speciesPrefabs:
   - speciesId: goblin-engineer
     prefab: {fileID: 6161839256852102499, guid: 3900b9219af9a4db2a89e7f0b2f8c52f, type: 3}
+    visualPrefab: {fileID: 1005026426901196515, guid: 7372d942df8641e8b068d73800799ecc, type: 3}
   deploymentPoints:
   - {fileID: 780145599}
   - {fileID: 1262718365}

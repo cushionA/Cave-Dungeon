@@ -21,14 +21,18 @@ namespace Game.Runtime
         {
             [SerializeField] private string speciesId;
             [SerializeField] private CharacterActor3D prefab;
+            [SerializeField, Tooltip("各個体に付ける独立した表示プレハブ。静的な単一メッシュのみ種別ごとに再利用する。")]
+            private GameObject visualPrefab;
 
             public string SpeciesId => speciesId;
             public CharacterActor3D Prefab => prefab;
+            public GameObject VisualPrefab => visualPrefab;
 
-            public SpeciesPrefab(string speciesId, CharacterActor3D prefab)
+            public SpeciesPrefab(string speciesId, CharacterActor3D prefab, GameObject visualPrefab = null)
             {
                 this.speciesId = speciesId;
                 this.prefab = prefab;
+                this.visualPrefab = visualPrefab;
             }
         }
 
@@ -48,8 +52,7 @@ namespace Game.Runtime
 
         private struct Placement
         {
-            public CharacterActor3D prefab;
-            public string speciesId;
+            public SpeciesPrefab species;
             public Vector3 position;
             public Quaternion rotation;
             public Vector3 center;
@@ -64,7 +67,7 @@ namespace Game.Runtime
             public IReadOnlyList<ExpeditionSquad.Selection> confirmedSelection;
             public int slot;
             public int cycle;
-            public readonly List<(CharacterActor3D actor, string speciesId)> units = new();
+            public readonly List<SummonUnit> units = new();
             public Dictionary<string, int> casualties;
             public EncounterApproachRoutes3D followRoutes;
             public long followTick;
@@ -226,6 +229,7 @@ namespace Game.Runtime
         {
             ObserveSaves(null);
             DismissAll();
+            ClearParkedVisuals();
             PublishExplorationOrderReceipts();
         }
 
@@ -374,8 +378,9 @@ namespace Game.Runtime
                 SceneManager.MoveGameObjectToScene(root, scene);
                 foreach (Placement placement in placements)
                 {
-                    CharacterActor3D actor = Instantiate(placement.prefab, placement.position, placement.rotation, root.transform);
-                    pending.units.Add((actor, placement.speciesId));
+                    CharacterActor3D actor = Instantiate(placement.species.Prefab, placement.position, placement.rotation, root.transform);
+                    var unit = new SummonUnit(actor, placement.species, AttachVisual(placement.species, actor.transform));
+                    pending.units.Add(unit);
                     actor.gameObject.SetActive(true);
                 }
 
@@ -479,21 +484,21 @@ namespace Game.Runtime
                 | OccupiedLayers(_normal) | OccupiedLayers(_reinforcements);
             foreach (ExpeditionSquad.Selection selection in selections)
             {
-                if (!TryGetPrefab(selection.SpeciesId, out CharacterActor3D prefab, out CharacterController body))
+                if (!TryGetPrefab(selection.SpeciesId, out SpeciesPrefab species, out CharacterController body))
                 {
                     return false;
                 }
                 for (int unit = 0; unit < selection.Count; unit++)
                 {
-                    if (!TryPlace(scene, world, blockingLayers, selection.SpeciesId, prefab, body, placements)) { return false; }
+                    if (!TryPlace(scene, world, blockingLayers, species, body, placements)) { return false; }
                 }
             }
             return true;
         }
 
-        private bool TryGetPrefab(string speciesId, out CharacterActor3D prefab, out CharacterController body)
+        private bool TryGetPrefab(string speciesId, out SpeciesPrefab species, out CharacterController body)
         {
-            prefab = null;
+            species = default;
             body = null;
             bool found = false;
             foreach (SpeciesPrefab entry in speciesPrefabs)
@@ -501,11 +506,17 @@ namespace Game.Runtime
                 if (!string.Equals(speciesId, entry.SpeciesId, StringComparison.Ordinal)) { continue; }
                 if (found) { return false; }
                 found = true;
-                prefab = entry.Prefab;
+                species = entry;
             }
+            CharacterActor3D prefab = species.Prefab;
             if (prefab == null || prefab.transform.parent != null || !prefab.enabled
                 || prefab.GetComponentsInChildren<ManagedCharacter>(true).Length != 1
                 || !prefab.TryGetComponent(out body) || !body.enabled) { return false; }
+
+            // An embedded visual is already cloned with the actor. A separate display must not register another actor.
+            GameObject visual = species.VisualPrefab;
+            if (visual != null && (visual.transform.IsChildOf(prefab.transform)
+                || visual.GetComponentInChildren<ManagedCharacter>(true) != null)) { return false; }
 
             Game.Core.CharacterInfo definition = prefab.Definition;
             if (definition == null || definition.belong != CharacterBelong.Ally || definition.maxHp <= 0
@@ -517,10 +528,10 @@ namespace Game.Runtime
             return true;
         }
 
-        private bool TryPlace(Scene scene, PhysicsScene world, int blockingLayers, string speciesId, CharacterActor3D prefab,
+        private bool TryPlace(Scene scene, PhysicsScene world, int blockingLayers, SpeciesPrefab species,
             CharacterController body, List<Placement> placements)
         {
-            Vector3 scale = prefab.transform.localScale;
+            Vector3 scale = species.Prefab.transform.localScale;
             if (!Finite(scale) || scale.x <= 0f || scale.y <= 0f || scale.z <= 0f) { return false; }
             float radius = body.radius * Mathf.Max(scale.x, scale.z);
             float halfSegment = Mathf.Max(0f, body.height * scale.y * 0.5f - radius);
@@ -542,7 +553,7 @@ namespace Game.Runtime
                 if (blocked != 0) { continue; }
                 placements.Add(new Placement
                 {
-                    prefab = prefab, speciesId = speciesId, position = point.position, rotation = rotation,
+                    species = species, position = point.position, rotation = rotation,
                     center = center, halfSegment = halfSegment, radius = radius,
                 });
                 return true;
@@ -599,11 +610,13 @@ namespace Game.Runtime
 
         private void RemoveUnit(Deployment deployment, int index)
         {
-            CharacterActor3D actor = deployment.units[index].actor;
+            SummonUnit unit = deployment.units[index];
             deployment.units.RemoveAt(index);
+            CharacterActor3D actor = unit.actor;
             if (actor == null) { return; }
             LeaveEncounter(actor);
             actor.gameObject.SetActive(false);
+            ParkVisual(unit);
             Destroy(actor.gameObject);
         }
 
@@ -619,6 +632,7 @@ namespace Game.Runtime
                 if (actor != null) { LeaveEncounter(actor); }
             }
             dismissed.root.SetActive(false);
+            foreach (SummonUnit unit in dismissed.units) { ParkVisual(unit); }
             Destroy(dismissed.root);
         }
 

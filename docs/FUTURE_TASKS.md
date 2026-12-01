@@ -937,6 +937,7 @@ main に取り込まれた「仕様確定版」は新仕様 (perTargetHitLimit �
     2. 方針記載のグループ (Core/Player/Enemies/Stage_*/UI/Audio_*/Events/Debug/Placeholder) を作成
     3. ランタイムコードを `AssetReference` / `LoadAssetAsync` 経由に置換 (既存 Inspector 直接参照は常駐オブジェクト間に限定)
     4. Placeholder/Debug ラベルのリリースビルド除外設定
+  - 区画先読みには `AddressableInitializer.PreloadStageAsync` を使う。同じ区画を待つ処理は取得を共有し、失敗した区画は再要求できる。区画離脱時は `ReleaseStage`、初期化コンポーネントの破棄時は起動時・区画別の保有分を解放する。
   - **対象ファイル**: 新規 `Assets/AddressableAssetsData/` / 既存 Runtime 内アセットロード経路 (Audio/VFX 実装時)
   - 優先度: 🟡 Medium (Audio/VFX 着手時に必須化、現状ランタイム需要なしのため待機)
 

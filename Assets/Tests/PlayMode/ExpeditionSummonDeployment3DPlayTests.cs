@@ -317,6 +317,149 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Actors.IsCurrent(survivor), Is.False);
         }
 
+#if UNITY_EDITOR
+        private void ConfigureEngineerVisuals()
+        {
+            GameObject body = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/MyAsset/Data/GoblinEngineer3D/Body.prefab");
+            Assert.That(body, Is.Not.Null);
+            _deployment.ConfigureForTest(new[]
+            {
+                new ExpeditionSummonDeployment3D.SpeciesPrefab("scout", _scoutPrefab, body),
+                new ExpeditionSummonDeployment3D.SpeciesPrefab("guard", _guardPrefab, body)
+            }, _positions, Physics.DefaultRaycastLayers);
+        }
+
+        [UnityTest]
+        public IEnumerator SummonVisual_WhenCasualtyIsRefilled_ReusesOnlyTheBodyAndKeepsSurvivor()
+        {
+            ConfigureEngineerVisuals();
+            SetSerializedField(_deployment, "refillCasualties", true);
+            Assert.IsTrue(_squad.TryConfirm(new[] { new ExpeditionSquad.Selection("scout", 2) }));
+            Assert.IsTrue(_deployment.TryDeployConfirmed());
+            _deployment.CopyActiveSummons(_summons);
+            ActorRef survivor = _summons[0].Actor;
+            ActorRef casualty = _summons[1].Actor;
+            CharacterActor3D fallen = GetUnit(casualty);
+            MeshRenderer body = fallen.GetComponentInChildren<MeshRenderer>();
+            Assert.IsNotNull(body);
+            Assert.AreNotSame(body, GetUnit(survivor).GetComponentInChildren<MeshRenderer>());
+            Assert.That(body.transform.localPosition, Is.EqualTo(new Vector3(0f, 0.81f, 0f)));
+            int inventoryNotifications = 0;
+            fallen.InventoryPickupFull += () => inventoryNotifications++;
+            fallen.ReportInventoryPickupFull();
+            fallen.gameObject.AddComponent<SphereCollider>().enabled = false;
+            GameManager.Data.GetVitals(survivor.Hash).currentHp = 1;
+            GameManager.Data.GetVitals(casualty.Hash).currentHp = 0;
+
+            Assert.IsTrue(_deployment.TryDeployConfirmed());
+            _deployment.CopyActiveSummons(_summons);
+            Assert.That(_summons, Has.Count.EqualTo(2));
+            Assert.AreEqual(survivor, _summons[0].Actor);
+            Assert.AreEqual(1, GameManager.Data.GetVitals(survivor.Hash).currentHp);
+            ActorRef replacement = _summons[1].Actor;
+            Assert.AreNotEqual(casualty, replacement);
+            Assert.IsFalse(GameManager.Actors.IsCurrent(casualty));
+            Assert.IsFalse(_deployment.TryDismiss(casualty));
+            CharacterActor3D unit = GetUnit(replacement);
+            Assert.AreNotSame(fallen, unit);
+            Assert.AreSame(body, unit.GetComponentInChildren<MeshRenderer>());
+            Assert.IsTrue(body.gameObject.activeInHierarchy);
+            Assert.IsNull(unit.GetComponent<SphereCollider>());
+            Assert.AreEqual(GameManager.Data.GetVitals(replacement.Hash).maxHp,
+                GameManager.Data.GetVitals(replacement.Hash).currentHp);
+            unit.ReportInventoryPickupFull();
+            Assert.AreEqual(1, inventoryNotifications);
+            yield return null;
+            Assert.IsTrue(fallen == null);
+        }
+
+        [UnityTest]
+        public IEnumerator SummonVisual_WhenAnInstanceHasExtraComponents_ReplacesItOnRedeployment()
+        {
+            ConfigureEngineerVisuals();
+            Assert.IsTrue(_squad.TryConfirm(new[] { new ExpeditionSquad.Selection("scout", 1) }));
+            Assert.IsTrue(_deployment.TryDeployConfirmed());
+            _deployment.CopyActiveSummons(_summons);
+            MeshRenderer modified = GetUnit(_summons[0].Actor).GetComponentInChildren<MeshRenderer>();
+            modified.gameObject.AddComponent<BoxCollider>().enabled = false;
+            _deployment.DismissAll();
+            Assert.IsTrue(_deployment.TryDeployConfirmed());
+            _deployment.CopyActiveSummons(_summons);
+            MeshRenderer clean = GetUnit(_summons[0].Actor).GetComponentInChildren<MeshRenderer>();
+            Assert.IsNotNull(clean);
+            Assert.AreNotSame(modified, clean);
+            Assert.IsNull(clean.GetComponent<BoxCollider>());
+            yield return null;
+            Assert.IsTrue(modified == null);
+        }
+
+        [UnityTest]
+        public IEnumerator SummonVisual_WhenSpeciesShareATemplate_SeparatesTheirModelsAndReleasesBothOnExit()
+        {
+            ConfigureEngineerVisuals();
+            Assert.IsTrue(_squad.TryConfirm(new[] { new ExpeditionSquad.Selection("scout", 1) }));
+            Assert.IsTrue(_deployment.TryDeployConfirmed());
+            _deployment.CopyActiveSummons(_summons);
+            MeshRenderer parked = GetUnit(_summons[0].Actor).GetComponentInChildren<MeshRenderer>();
+            _deployment.DismissAll();
+            Assert.IsFalse(parked.gameObject.activeInHierarchy);
+            Assert.IsTrue(_squad.TryConfirm(new[] { new ExpeditionSquad.Selection("guard", 1) }));
+            Assert.IsTrue(_deployment.TryDeployConfirmed());
+            _deployment.CopyActiveSummons(_summons);
+            MeshRenderer active = GetUnit(_summons[0].Actor).GetComponentInChildren<MeshRenderer>();
+            Assert.AreNotSame(parked, active);
+            Assert.IsTrue(active.gameObject.activeInHierarchy);
+
+            _deployment.enabled = false;
+            Assert.IsFalse(active.gameObject.activeInHierarchy);
+            yield return null;
+            Assert.IsTrue(parked == null);
+            Assert.IsTrue(active == null);
+        }
+        [UnityTest]
+        public IEnumerator SummonVisual_WhenParkedSpeciesExceedTheAvailableSlots_RetainsOneModelPerFreeSlot()
+        {
+            _positions = new[] { _positions[0] };
+            ConfigureEngineerVisuals();
+            Assert.IsTrue(_squad.TryConfirm(new[] { new ExpeditionSquad.Selection("scout", 1) }));
+            Assert.IsTrue(_deployment.TryDeployConfirmed());
+            _deployment.CopyActiveSummons(_summons);
+            MeshRenderer scout = GetUnit(_summons[0].Actor).GetComponentInChildren<MeshRenderer>();
+            _deployment.DismissAll();
+            Assert.IsTrue(_squad.TryConfirm(new[] { new ExpeditionSquad.Selection("guard", 1) }));
+            Assert.IsTrue(_deployment.TryDeployConfirmed());
+            _deployment.CopyActiveSummons(_summons);
+            MeshRenderer guard = GetUnit(_summons[0].Actor).GetComponentInChildren<MeshRenderer>();
+            _deployment.DismissAll();
+            yield return null;
+            Assert.AreEqual(1, (scout != null ? 1 : 0) + (guard != null ? 1 : 0));
+        }
+#endif
+
+        [UnityTest]
+        public IEnumerator SummonVisual_WhenSpeciesKeepsItsAuthoredHierarchy_ClonesTheWholePrefabEachTime()
+        {
+            GameObject authored = NewObject("Authored body", Vector3.zero);
+            authored.transform.SetParent(_scoutPrefab.transform, false);
+            authored.AddComponent<BoxCollider>().enabled = false;
+            Assert.IsTrue(_squad.TryConfirm(new[] { new ExpeditionSquad.Selection("scout", 1) }));
+            Assert.IsTrue(_deployment.TryDeployConfirmed());
+            _deployment.CopyActiveSummons(_summons);
+            Transform first = GetUnit(_summons[0].Actor).transform.Find("Authored body");
+            Assert.IsNotNull(first);
+            _deployment.DismissAll();
+
+            Assert.IsTrue(_deployment.TryDeployConfirmed());
+            _deployment.CopyActiveSummons(_summons);
+            Transform next = GetUnit(_summons[0].Actor).transform.Find("Authored body");
+            Assert.AreNotSame(first, next);
+            Assert.IsNotNull(next.GetComponent<BoxCollider>());
+            yield return null;
+            Assert.IsTrue(first == null);
+            Assert.IsTrue(authored != null);
+        }
+
         [UnityTest]
         public IEnumerator Deployment_WhenCancelledDuringRegistration_RollsBackTheWholeGroupAndCanRetry()
         {

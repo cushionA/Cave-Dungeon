@@ -12,7 +12,7 @@ PostToolUse / pre-build / post-build / pre-release の 4 種類の hook を Unit
 | hook スクリプト | トリガー | 用途 |
 |----------------|---------|------|
 | `.claude/hooks/unity-console-check.sh` | PostToolUse(Write/Edit/MultiEdit) | UniCli の `Console.GetLog` でエラーを検出 (P22-T1) |
-| `.claude/hooks/pre-build-validate.sh` | ビルド前 | placeholder 数 / asmdef / Addressable 設定検証 (P22-T2) |
+| `.claude/hooks/pre-build-validate.sh` | ビルド前 | 対象シーンと参照素材の仮素材検査 / asmdef 件数 / UniCli コンパイル確認 (P22-T2) |
 | `.claude/hooks/post-build-test.sh` | ビルド後 | UniCli または Unity Editor のバッチモードで PlayMode テスト実行 (P22-T3) |
 | `.claude/hooks/pre-release-size-check.sh` | リリース前 | APK / IPA / exe サイズ回帰検出 (P22-T4) |
 
@@ -41,7 +41,7 @@ PostToolUse / pre-build / post-build / pre-release の 4 種類の hook を Unit
 | hook | unicli backend | batch backend | mcp backend |
 |------|----------------|---------------|-------------|
 | `unity-console-check.sh` | ✅ `Console.GetLog --json` で error 件数取得 | - | TODO |
-| `pre-build-validate.sh` | TODO (`unicli exec` で asmdef 検証) | shell スタブ実装済 | - |
+| `pre-build-validate.sh` | TODO (`unicli exec` で asmdef 検証) | 対象シーンの仮素材を検査 | - |
 | `post-build-test.sh` | ✅ `TestRunner.RunPlayMode --json` | ✅ `Unity -batchmode -runTests` | - |
 | `pre-release-size-check.sh` | - (ファイルシステムのみ) | - | - |
 
@@ -86,7 +86,8 @@ PostToolUse / pre-build / post-build / pre-release の 4 種類の hook を Unit
 ## 注意点
 
 - ビルド後フックのバッチモードは、同じプロジェクトを Editor で開いているとロックが競合する。起動中は UniCli に接続する。通常のテスト実行は [run-tests スキル](../skills/run-tests/SKILL.md) を参照する。
-- **placeholder アセット**: `pre-build-validate.sh` はリリースビルド時のみ placeholder 残存をエラー扱い。dev ビルドでは許容
+- 対象シーンを指定する場合は `bash .claude/hooks/pre-build-validate.sh --release --scene Assets/Scenes/SampleScene.unity` を使用する。複数シーンは `--scene` を繰り返す。省略時は Build Settings の有効なシーンを検査する。
+- 対象シーンと、そのシリアライズ済み参照から到達する Prefab 等の `[PLACEHOLDER]` 名がリリース時のエラーになる。`--dev` では検出ファイルを表示して続行できる。
 - **サイズ履歴**: `.claude/build-size-history.tsv` に追記される。`.gitignore` に追加推奨（リリースタグ単位で git にコミットする運用も可）
 
 ## P22-T5〜T7 (外部 skill 輸入) について

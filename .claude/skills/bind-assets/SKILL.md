@@ -12,10 +12,10 @@ disable-model-invocation: true
 ## 手順
 
 1. **プレースホルダー検出**: シーン内の `[PLACEHOLDER]` 付きGameObjectを列挙
-2. **アセット照合**: `python tools/feature-db.py assets --status pending` で未配置アセットと配置先マッピングを確認
+2. **アセット照合**: `python tools/feature-db.py assets --status pending` で配置パス、ファイルの有無、対象 GameObject / コンポーネント / プロパティを確認
 3. **ファイル存在確認**: マッピングされたパスにアセットファイルが存在するか確認
-4. **バインド実行**: `.claude/rules/asset-workflow.md` の「本番アセット差替え手順」に従い実行
-5. **feature-db更新**: `python tools/feature-db.py bind` で配置完了アセットを記録
+4. **バインド実行**: 配置図の対象プロパティを差し替え、シーンまたはPrefabに保存した参照を確認する。対象欄が空の旧行は元の配置指示を確認する。Unity参照を持たない独立素材は、配置指示とファイルの一致を確認する。
+5. **feature-db更新**: 確認済みの素材ごとに `python tools/feature-db.py bind <asset_id>` を実行する。ファイルのみ配置済みで差替えを待つ素材は pending のまま残る。
 6. **結果レポート**:
 
 ```

@@ -1,0 +1,123 @@
+import argparse
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+import build_player
+
+
+class PlayerBuildTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.tmp = Path(temp.name)
+        self.project = self.tmp / "project"
+        for name in ("Assets", "Packages", "ProjectSettings"):
+            (self.project / name).mkdir(parents=True)
+        self.scene = "Assets/Scenes/Actual.unity"
+        self.demo = "Assets/Vendor/Demo/Resources/example.ogg"
+        self.ui = "Assets/Vendor/Resources/Dialogue UI.prefab"
+        self.keep = "Assets/Vendor/Demo/Resources/used.ogg"
+        for name in (self.scene, self.demo, self.ui, self.keep):
+            f = self.project / name
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(name.encode())
+            Path(str(f) + ".meta").write_bytes(b"unchanged " + name.encode())
+
+    def test_build_copy_excludes_only_listed_audio_from_resources_and_keeps_its_guid(self):
+        stage = self.tmp / "stage"
+        shader = Path("Library/ShaderCache/shader/test-variant.bin")
+        (self.project / shader).parent.mkdir(parents=True)
+        (self.project / shader).write_bytes(b"compiled")
+        missing = "Assets/Vendor/Demo/Resources/not-installed.ogg"
+        excluded = build_player.stage_project(self.project, stage, [self.demo, missing])
+        relocated = self.demo.replace("/Resources/", "/PlayerBuildDemoAudio/")
+        self.assertEqual(excluded, [self.demo, relocated])
+        self.assertEqual((stage / shader).read_bytes(), b"compiled")
+        (stage / shader).write_bytes(b"rebuilt")
+        self.assertEqual((self.project / shader).read_bytes(), b"compiled")
+        for suffix in ("", ".meta"):
+            self.assertFalse((stage / (self.demo + suffix)).exists())
+            self.assertEqual((stage / (relocated + suffix)).read_bytes(), (self.project / (self.demo + suffix)).read_bytes())
+            for keep in (self.keep, self.ui):
+                self.assertEqual((stage / (keep + suffix)).read_bytes(), (self.project / (keep + suffix)).read_bytes())
+
+    def test_command_propagates_selection_and_build_failure_and_cleans_stage(self):
+        demo_list = self.tmp / "samples.txt"
+        demo_list.write_text(self.demo)
+        output = self.tmp / "output" / "Test.x86_64"
+        report = self.tmp / "report.json"
+        args = argparse.Namespace(target="StandaloneLinux64", mode="release", scenes="enabled",
+                                  scene=[self.scene], output=output, report=report)
+        invoked = []
+        def run(command, **options):
+            invoked.append(command)
+            if command[0] == "bash":
+                self.assertEqual(command[2:], ["--release", "--scene", self.scene])
+                return
+            stage = Path(command[2])
+            self.assertTrue((stage / self.scene).is_file())
+            self.assertEqual(stage.parent.parent, output.parent)
+            self.assertEqual((stage.parent / ".gitignore").read_text(), "*\n")
+            self.assertIn("CavePlayerBuilder.Build", command)
+            self.assertEqual(command[command.index("--output") + 1], str(output))
+            request = json.loads(Path(options["env"]["CAVE_PLAYER_BUILD_REQUEST"]).read_text())
+            self.assertEqual(request["scenes"], [self.scene])
+            self.assertEqual(request["target"], "StandaloneLinux64")
+            self.assertFalse(request["development"])
+            self.assertEqual(request["report"], str(report))
+            self.assertIn(self.demo, request["forbidden"])
+            raise subprocess.CalledProcessError(8, command)
+
+        with patch.object(build_player, "ROOT", self.project), patch.object(build_player, "DEMO_LIST", demo_list), \
+                patch.object(subprocess, "run", side_effect=run), self.assertRaises(subprocess.CalledProcessError):
+            build_player.build(args)
+        self.assertEqual(len(invoked), 2)
+        self.assertFalse(Path(invoked[-1][2]).exists())
+        self.assertTrue((self.project / self.demo).is_file())
+
+    def test_release_validation_failure_does_not_start_unity(self):
+        args = argparse.Namespace(target="WebGL", mode="release", scenes="enabled", scene=None,
+                                  output=self.tmp / "out", report=None)
+        with patch.object(build_player, "ROOT", self.project), \
+                patch.object(subprocess, "run", side_effect=subprocess.CalledProcessError(1, "validate")) as run, \
+                self.assertRaises(subprocess.CalledProcessError):
+            build_player.build(args)
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(run.call_args.args[0][2:], ["--release"])
+
+    def test_mock_uses_expedition_order_and_development_keeps_sample_resources(self):
+        demo_list = self.tmp / "samples.txt"
+        demo_list.write_text(self.demo)
+        for scene in build_player.EXPEDITION:
+            (self.project / scene).write_text("scene")
+        for mode in ("mock", "development"):
+            with self.subTest(mode=mode):
+                args = argparse.Namespace(target="WebGL", mode=mode, scenes="expedition", scene=None,
+                                          output=self.tmp / "Web", report=None)
+
+                def check(command, **options):
+                    if command[0] == "bash":
+                        self.assertEqual(command[2], "--dev")
+                        self.assertEqual(command[4::2], build_player.EXPEDITION)
+                        return
+                    request = json.loads(Path(options["env"]["CAVE_PLAYER_BUILD_REQUEST"]).read_text())
+                    self.assertEqual(request["scenes"], build_player.EXPEDITION)
+                    self.assertEqual(request["development"], mode == "development")
+                    self.assertEqual((Path(command[2]) / self.demo).exists(), mode == "development")
+
+                with patch.object(build_player, "ROOT", self.project), patch.object(build_player, "DEMO_LIST", demo_list), \
+                        patch.object(subprocess, "run", side_effect=check):
+                    build_player.build(args)
+
+    def test_actual_exclusion_list_contains_only_known_sample_audio(self):
+        demos = build_player.DEMO_LIST.read_text().splitlines()
+        self.assertEqual(21, len(set(demos)))
+        dialogue = [p for p in demos if p.startswith("Assets/Plugins/Pixel Crushers/Dialogue System/Demo/Resources/")
+                    and Path(p).suffix == ".ogg"]
+        master = [p for p in demos if p.startswith("Assets/Plugins/DarkTonic/MasterAudio/ExampleScenes/Audio/Resources/")
+                  and Path(p).name == "hello.mp3"]
+        self.assertEqual((18, 3), (len(dialogue), len(master)))

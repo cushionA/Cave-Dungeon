@@ -410,6 +410,66 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void ActionCatalog_LastActorRetires_ReleasesCapturedGraphAndRecapturesOnReentry()
+        {
+            var first = new ActorRef(17, 1);
+            var second = new ActorRef(28, 2);
+            ActionDefinition root = CreateAction();
+            ActionDefinition shared = CreateAction();
+            root.transitions = new[] { new ActionTransitionDefinition { trigger = ActionSignalKind.Completed, next = shared } };
+            shared.transitions = new[] { new ActionTransitionDefinition { trigger = ActionSignalKind.Completed, next = shared } };
+            int rootId = _catalog.Register(root, first);
+            int sharedId = _catalog.Register(shared, second);
+            Assert.AreEqual(rootId, _catalog.Register(root, first));
+            Assert.AreEqual(2, _execution.DefinitionCount);
+
+            // A later authoring change must not affect ownership of the captured transition.
+            root.transitions = Array.Empty<ActionTransitionDefinition>();
+            _catalog.ReleaseOwner(second);
+            Assert.IsTrue(_catalog.TryGet(sharedId, out _));
+            var replacement = new ActorRef(first.Hash, 3);
+            Assert.AreEqual(sharedId, _catalog.Register(shared, replacement));
+            _catalog.ReleaseOwner(first);
+            Assert.IsFalse(_catalog.TryGet(rootId, out _));
+            Assert.IsTrue(_catalog.TryGet(sharedId, out _));
+            _catalog.ReleaseOwner(first);
+            Assert.AreEqual(1, _execution.DefinitionCount);
+            _catalog.ReleaseOwner(replacement);
+            Assert.AreEqual(0, _execution.DefinitionCount);
+            Assert.IsFalse(_catalog.TryGetRegistered(shared, ActionVariant.Default, out _));
+
+            int newRoot = _catalog.Register(root, replacement);
+            Assert.AreNotEqual(rootId, newRoot);
+            Assert.IsTrue(_catalog.TryGet(newRoot, out ActionCatalog.Entry entry));
+            Assert.AreEqual(0, entry.definition.transitions.Count);
+            _catalog.ReleaseOwner(replacement);
+            Assert.AreEqual(0, _execution.DefinitionCount);
+        }
+
+        [Test]
+        public void ActionCatalog_ExplicitRegistration_PreservesSharedActionsAndMotionsAfterActorRetires()
+        {
+            var owner = new ActorRef(17, 1);
+            ActionDefinition root = CreateAction();
+            ActionDefinition shared = CreateAction();
+            root.transitions = new[] { new ActionTransitionDefinition { trigger = ActionSignalKind.Completed, next = shared } };
+            MotionDefinition motion = CreateMotion();
+            MotionDefinition localMotion = CreateMotion();
+            int rootId = _catalog.Register(root, owner);
+            int sharedId = _catalog.Register(shared);
+            int motionId = _catalog.Register(motion, owner);
+            Assert.AreEqual(motionId, _catalog.Register(motion));
+            int localId = _catalog.Register(localMotion, owner);
+
+            _catalog.ReleaseOwner(owner);
+            Assert.IsFalse(_catalog.TryGet(rootId, out _));
+            Assert.IsFalse(_catalog.TryGet(localId, out _));
+            Assert.IsTrue(_catalog.TryGet(sharedId, out _));
+            Assert.IsTrue(_catalog.TryGet(motionId, out _));
+            Assert.AreEqual(2, _execution.DefinitionCount);
+        }
+
+        [Test]
         public void ActionCatalog_MotionAuthoringChanges_PreservesTimingAndPresentationSettings()
         {
             MotionDefinition motion = CreateMotion();

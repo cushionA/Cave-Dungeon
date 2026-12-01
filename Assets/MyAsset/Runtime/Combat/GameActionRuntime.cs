@@ -73,6 +73,7 @@ namespace Game.Runtime
         public void Attach(int owner, ActionExecutorController controller) => _controllers[owner] = controller;
         public int RegisterDefinition(ActionDefinition definition) => _catalog.Register(definition);
         public int RegisterMotion(MotionDefinition motion) => _catalog.Register(motion);
+        internal void ReleaseDefinitions(ActorRef owner) => _catalog.ReleaseOwner(owner);
         public void Detach(int owner, ActionExecutorController controller)
         {
             if (_controllers.TryGetValue(owner, out ActionExecutorController current) && current == controller)
@@ -179,11 +180,11 @@ namespace Game.Runtime
 
         public bool PlayMotion(int owner, MotionDefinition motion, out long instanceId)
         {
-            ActorRef ownerRef = default;
-            GameManager.Actors?.TryGet(owner, out ownerRef);
+            instanceId = 0;
+            if (GameManager.Actors == null || !GameManager.Actors.TryGet(owner, out ActorRef ownerRef)) { return false; }
             return Execution.TryStart(new ActionRequest
             {
-                ownerHash = owner, ownerRef = ownerRef, definitionId = _catalog.Register(motion), speedMultiplier = 1f,
+                ownerHash = owner, ownerRef = ownerRef, definitionId = _catalog.Register(motion, ownerRef), speedMultiplier = 1f,
             }, out instanceId);
         }
 
@@ -528,6 +529,10 @@ namespace Game.Runtime
             }
             if (spatial != null)
             {
+                if (notification.kind == ActionSignalKind.Started && current.ownerRef.IsValid)
+                {
+                    _catalog.Retain(current.ownerRef, current.definitionId);
+                }
                 if (notification.kind == ActionSignalKind.Started && (current.definition.gameplay & ActionGameplayFlags.Guard) != 0
                     && current.direction.sqrMagnitude > 0.001f)
                 {

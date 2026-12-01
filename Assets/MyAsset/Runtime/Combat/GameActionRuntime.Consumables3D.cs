@@ -76,7 +76,7 @@ namespace Game.Runtime
                 || !HasConsumableMp(_data.GetVitals(actor.Hash).currentMp, item.MpCost)) { return false; }
 
             int definitionId;
-            try { definitionId = _catalog.Register(item.UseAction); }
+            try { definitionId = _catalog.Register(item.UseAction, actor); }
             catch (ArgumentException) { return false; }
             // アクションの開始コストを使わず、アイテムの個数とMPを効果発揮時にまとめて確定する。
             if (!_catalog.TryGet(definitionId, out ActionCatalog.Entry entry)
@@ -196,10 +196,10 @@ namespace Game.Runtime
             if (!scene.isLoaded) { return; }
             Vector3 position = ground ? combat.groundAttack3D.Center + owner.transform.TransformVector(use.effectOffset)
                 : owner.transform.TransformPoint(use.effectOffset);
-            GameObject effect = UnityEngine.Object.Instantiate(use.effect, position, owner.transform.rotation);
+            GameObject effect = UnityEngine.Object.Instantiate(use.effect, position, owner.transform.rotation,
+                new InstantiateParameters { scene = scene });
             if (effect != null)
             {
-                if (scene.isLoaded && effect.scene != scene) { SceneManager.MoveGameObjectToScene(effect, scene); }
                 float seconds = Finite(use.effectLifetime) && use.effectLifetime > 0f ? use.effectLifetime : 1.25f;
                 UnityEngine.Object.Destroy(effect, seconds);
             }

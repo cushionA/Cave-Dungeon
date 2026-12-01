@@ -52,6 +52,37 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator RecoveryEffect_WhenUsedInAnAdditiveRoom_EnablesOnceInItsOwnerSceneAndLeavesWithIt()
+        {
+            GameObject source = CreateEffect("Additive potion effect");
+            Scene active = SceneManager.GetActiveScene();
+            Assert.AreNotEqual(_room, active);
+            SceneManager.MoveGameObjectToScene(source, active);
+            try
+            {
+                source.AddComponent<ConsumableEffectSceneRecorder>();
+                ConsumableDefinition potion = CreateItem(k_PotionId, CreateAction(k_Windup), 12, StatType.Mnd, 0f, source);
+                SetField(potion, "effectLifetime", 30f);
+                PlayerItemUse3D use = CreateUser(potion);
+                EquipItem(k_PotionId, 1);
+                yield return null;
+
+                Assert.IsTrue(use.TryUseActive(out _));
+                Execution.Tick(k_Windup + 0.01f);
+                GameObject effect = FindEffect(source);
+                Assert.IsNotNull(effect);
+                var recorder = effect.GetComponent<ConsumableEffectSceneRecorder>();
+                Assert.AreEqual(_room, recorder.AwakeScene);
+                Assert.AreEqual(_room, recorder.FirstEnableScene);
+                Assert.AreEqual(1, recorder.EnableCount);
+                Assert.AreEqual(0, Stock(k_PotionId));
+                yield return SceneManager.UnloadSceneAsync(_room);
+                Assert.IsTrue(effect == null);
+            }
+            finally { Object.Destroy(source); }
+        }
+
+        [UnityTest]
         public IEnumerator RecoveryItem_EntersActive_ConsumesOnceAndClampsScaledHealingWithAnEffect()
         {
             GameObject effectPrefab = CreateEffect("Potion effect");

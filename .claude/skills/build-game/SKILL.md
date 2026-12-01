@@ -3,39 +3,46 @@ name: build-game
 description: Build the Unity game for a target platform
 user-invocable: true
 disable-model-invocation: true
-argument-hint: <Platform> (WebGL|Windows|Android|iOS)
+argument-hint: <Platform> (Linux|Windows|WebGL|Android|iOS)
 ---
 
-# Build Game: $ARGUMENTS
+# ゲームをビルドする
 
-Unityプロジェクトを指定プラットフォーム向けにビルドする。
+1. 対象ブランチのEdit ModeとPlay Modeテストを実行する。失敗した場合はビルドを中止する。
+2. `/validate-scene` で配布対象シーンの参照を確認する。
+3. リポジトリのルートで Python 3.9以降、Bash、Unity CLIを使い、対象プラットフォームのEditorモジュールを準備する。標準のビルド設定で有効なシーンを、その順序でビルドする。
 
-## 手順
-
-1. **テスト実行**: ビルド前に全テストを実行
-   - Edit Mode テスト
-   - Play Mode テスト
-   - テストが1つでもFailしたらビルドを中止
-
-2. **シーン検証**: `/validate-scene` で全シーンの整合性を確認
-   - 参照切れがないか
-   - Placeholder残存の警告
-
-3. **ビルド実行**:
-   ```
-   Unity.exe -quit -batchmode -projectPath "[プロジェクトパス]" \
-     -executeMethod BuildScript.Build \
-     -buildTarget $0 \
-     -logFile build.log
+   ```bash
+   python tools/build_player.py --target StandaloneLinux64 --mode release \
+     --scenes enabled \
+     --output Build/Linux/SisterGame.x86_64 --report Build/Linux-report.json
    ```
 
-4. **結果報告**:
-   - ビルド成功/失敗
-   - ビルドサイズ
-   - 警告/エラーの要約
+   明示的に選択する場合は、`--scenes enabled` に替えて実在する各シーンを `--scene Assets/Scenes/…unity` の形でビルド順に渡す。リリースでは対象シーンとその参照先を `.claude/hooks/pre-build-validate.sh --release` で検査し、仮素材が残っている場合はUnityを起動する前に終了する。
 
-## 対応プラットフォーム
-- `WebGL` — ブラウザ向け
-- `Windows` — Windows Standalone (Win64)
-- `Android` — Android APK/AAB
-- `iOS` — iOS Xcode Project
+   現行の遠征モックをタイトルから開始する非Development Playerは次のコマンドで作る。
+
+   ```bash
+   python tools/build_player.py --target StandaloneLinux64 --mode mock --scenes expedition \
+     --output Build/Mock/Expedition.x86_64 --report Build/Mock-report.json
+   ```
+
+   `--mode mock` は仮素材を警告として扱い、`--scenes expedition` はタイトル・遠征本体・イベント・区画A/Bの5シーンを選択する。`--mode development` はDevelopment Buildを作り、デモ音声も開発時の配置を使う。Linuxのヘッドレス環境では、必要に応じてコマンドに `xvfb-run -a` を付ける。
+
+4. 終了コードを確認する。成功時に `--report` へ出力するJSONで、対象プラットフォーム、シーン順、Development設定、ビルド総バイト数、同梱音声・Resourcesを確認できる。
+
+## プラットフォームと出力
+
+| プラットフォーム | `--target` | `--output` の指定例 |
+|---|---|---|
+| Linux | StandaloneLinux64 | Build/Linux/SisterGame.x86_64 |
+| Windows | StandaloneWindows64 | Build/Windows/SisterGame.exe |
+| WebGL | WebGL | Build/WebGL |
+| Android | Android | Build/Android/SisterGame.apk または .aab |
+| iOS | iOS | Build/iOS |
+
+## プラグイン素材の同梱
+
+ビルダーは一時プロジェクトへAssets、Packages、ProjectSettingsをコピーする。リリースとモックでは、`config/player-demo-audio.txt` の21音源だけを、そのコピーでResourcesの外へ移す。`.meta` と音源は一緒に移動するため、元の参照GUIDで依存を検査できる。選択シーンがそれらの音源を参照する場合、またはBuildReportに対象音源が含まれた場合、コマンドはエラーを返す。配布時はこの入口を使う。Unityの通常のBuildボタンは編集中プロジェクトのResourcesを使用する。
+
+作業中のプラグインと私有アセットは元の場所に残る。出力先の親ディレクトリに一時コピーを作り、そのディスクでアセットをインポートする。元プロジェクトのパッケージとシェーダーのキャッシュがあれば、ビルドコピーへ引き継ぐ。終了時に一時プロジェクトを片づける。
