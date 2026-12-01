@@ -31,6 +31,8 @@ Section: 1 — MVP
 
 依頼やイベントで既に保存する進行フラグを条件に指定できる。ボス戦の `On Completed` などの確定通知は `Mark Global Flag` または `Mark Local Flag` へつなげる。宝箱を一度だけ受け取れるようにするには、取得成功後に取得済みのフラグを立て、宝箱の出現条件にそのフラグの偽を追加する。条件反映は対象の有効状態を設定する。商品の行単位の出現条件は3Dショップの取引画面から同じ `FlagConditionSet` を評価する経路で扱う。
 
+遠征モックの石碑では、イベントの通常終了とスキップで保存する既存の完了フラグを、頭上の操作案内にも適用する。完了前のスロットでは案内を表示し、完了済みのスロットでは非表示にする。[遠征モック](../../Assets/Scenes/ExpeditionMock3DScene.unity)・[石碑のPlayMode試験](../../Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs)
+
 ## 次の周回を始める
 
 指定したクリアイベントを `ExpeditionNextPlaythroughPanel.MarkCampaignCleared` へつなぐ。遭遇を指定する場合は `Completed` でクリアを記録する。パネルで「次の周回へ」を選んで確認すると、次周回の状態を適用し、現在のスロットへディスク保存できた時点で確定してシーンを切り替える。適用または書き込みに失敗した場合は直前の周回とクリア状態に戻る。確認後にスロットやロード状態が変わった場合は、もう一度選び直す。[パネルの実装](../../Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs)
