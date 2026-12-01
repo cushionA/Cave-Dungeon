@@ -49,7 +49,7 @@ namespace Game.Runtime
         private Collider _wallFromMove;
         private Vector3 _wallNormal;
         private double _wallObservedAt;
-        private int _lastKickedWall;
+        private Collider _lastKickedWall;
         private float _verticalSpeed;
         private float _minimumGroundNormalY;
         private double _lastSimulatedFixedTime = double.NegativeInfinity;
@@ -81,7 +81,7 @@ namespace Game.Runtime
         {
             Ground = default;
             _wallFromMove = null;
-            _lastKickedWall = AdvancedMovementLogic.k_NoWallId;
+            _lastKickedWall = null;
             Collisions = CollisionFlags.None;
             Velocity = Vector3.zero;
             _verticalSpeed = 0f;
@@ -244,7 +244,7 @@ namespace Game.Runtime
             {
                 _verticalSpeed = 0f;
             }
-            if (IsGrounded) { _lastKickedWall = AdvancedMovementLogic.k_NoWallId; }
+            if (IsGrounded) { _lastKickedWall = null; }
             if (knockback && IsGrounded) { _knockback.landed = true; }
             return groundJump || wallKick;
         }
@@ -253,13 +253,14 @@ namespace Game.Runtime
         {
             planarVelocity = Vector3.zero;
             Collider wall = _wallFromMove;
-            if (wall == null || !wall.enabled || !wall.gameObject.activeInHierarchy
+            if (wall == null || wall == _lastKickedWall || !wall.enabled || !wall.gameObject.activeInHierarchy
                 || wall.gameObject.scene.GetPhysicsScene() != gameObject.scene.GetPhysicsScene()
                 || Time.fixedTimeAsDouble - _wallObservedAt > deltaTime + 0.000001) { return false; }
 
-            Vector2 kick = AdvancedMovementLogic.TryWallKickWithAlternation(abilities, isTouchingWall: true,
-                jumpPressed: true, isFacingRight: true, wall.GetInstanceID(), _lastKickedWall, out _lastKickedWall);
+            Vector2 kick = AdvancedMovementLogic.TryWallKick(abilities, isTouchingWall: true,
+                jumpPressed: true, isFacingRight: true);
             if (kick == Vector2.zero) { return false; }
+            _lastKickedWall = wall;
             planarVelocity = Vector3.ProjectOnPlane(_wallNormal, Vector3.up).normalized * kick.x;
             _verticalSpeed = kick.y;
             return true;

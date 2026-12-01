@@ -6803,7 +6803,7 @@
         },
         {
           "file": "Assets/MyAsset/Core/Movement/AdvancedMovementLogic.cs",
-          "symbol": "AdvancedMovementLogic.TryWallKickWithAlternation",
+          "symbol": "AdvancedMovementLogic.TryWallKick",
           "kind": "call"
         },
         {
