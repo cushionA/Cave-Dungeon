@@ -27,6 +27,8 @@ WeaponSystemのスキル・チャージ攻撃もProjectileSystemを使う。魔�
 - **共通契約** [AttackContext](../../Assets/MyAsset/Core/Damage/AttackContext.cs) は攻撃値・倍率・陣営・対象条件・命中時効果を世代付きの [ActorRef](../../Assets/MyAsset/Core/Common/ActorRef.cs) とともに保持する。発射済みの弾は射手の消失や同じhashの再登録後も、元の攻撃入力と発生元を使う。命中時は対象の登録世代と現在の陣営を照合する。2Dの子弾は親弾の攻撃入力を引き継ぐ。 [対象条件の共通契約](DamageSystem.md#対象条件の共通契約2026-10-27)
 - **回帰テスト** [2Dの詠唱からの発射](../../Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs)、[3Dの魔法入力からの発射](../../Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs)、[射手消失・世代再利用後の攻撃入力](../../Assets/Tests/EditMode/DamageProjectileHitProcessorTests.cs)、[2Dの対象条件](../../Assets/Tests/PlayMode/ProjectileTargetPolicyPlayTests.cs)、[3Dの命中・射手消失](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs)。
 
+3D追尾弾は `AttackInfo.projectileInfo.homingSearchRadius3D` を正に設定すると、飛翔の固定tickで弾の現在位置から自動索敵する。明示ロックが有効な間はその標的を追う。明示ロックの失効後や初めから指定がないときは、同じ物理空間で射線が通り、範囲・陣営・個体世代の条件を満たす候補を進行方向との角度、距離、個体ハッシュの順で選ぶ。自動標的が射線・範囲・対象条件を外れたら再探索し、候補がなければ現在の方向へ飛ぶ。未設定や0では従来どおり明示ロックだけを追尾する。自動索敵では明示ロックの警告を表示しない。明示ロックのリースを手動で解除した弾と、盾で反射された弾は、自動索敵を終了してその時点の方向へ進む。標的が失効して自動索敵に移った後も、飛翔中の弾に対して発行済みの明示ロックのリースを一度だけ解除できる。最初から自動索敵だけの弾には明示ロックのリースを発行しない。[3D追尾弾の索敵](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Homing.cs)
+
 ## コンポーネント構成
 
 ### ProjectileSystem（2Dの構成）

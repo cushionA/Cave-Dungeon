@@ -66,6 +66,8 @@ namespace Game.Runtime
             public AttackContext context;
             public ActorRef assignedTarget;
             public ActorRef explicitTarget;
+            public bool canReleaseExplicitLock;
+            public ActorRef automaticTarget;
             public int shooterLayerMask;
             public ActorRef reflectedFrom;
             public GroundAttack3D? groundImpact;
@@ -185,6 +187,7 @@ namespace Game.Runtime
                     && profile.moveType != BulletMoveType.Homing)
                 || !float.IsFinite(profile.spawnDelay) || !float.IsFinite(profile.acceleration)
                 || !float.IsFinite(profile.homingStrength) || !float.IsFinite(profile.homingAcceleration)
+                || !float.IsFinite(profile.homingSearchRadius3D) || profile.homingSearchRadius3D < 0f
                 || magic.magicType != MagicType.Attack
                 || !context.IsCaptured || GameManager.Actors == null || !GameManager.Actors.IsCurrent(context.Owner))
             {
@@ -223,6 +226,7 @@ namespace Game.Runtime
                 if (!groundImpact.HasValue) { return null; }
                 shot.explicitTarget = default;
             }
+            shot.canReleaseExplicitLock = shot.explicitTarget.IsValid;
             return shot;
         }
 
@@ -246,13 +250,13 @@ namespace Game.Runtime
             return shot.active;
         }
 
-        /// <summary>この弾の明示ロックを外し、残りの飛行は現在の方向を保つ。</summary>
+        /// <summary>明示ロックの発行済みリースを解除し、標的を失った後も現在の方向を保つ。</summary>
         internal bool ReleaseExplicitLock(ulong leaseId)
         {
             foreach (Shot shot in _active)
             {
-                if (shot.leaseId != leaseId || !shot.explicitTarget.IsValid) { continue; }
-                shot.explicitTarget = default;
+                if (shot.leaseId != leaseId || !shot.canReleaseExplicitLock) { continue; }
+                StopHoming(shot);
                 return true;
             }
             return false;
@@ -338,6 +342,7 @@ namespace Game.Runtime
                     float remaining = shot.profile.lifeTime - shot.elapsed;
                     float duration = Mathf.Min(deltaTime - delay, remaining);
                     if (duration <= 0f) { continue; }
+                    if (target == null) { target = ResolveAutomaticHomingTarget(shot); }
                     Advance(shot, target, duration);
                     shot.elapsed += duration;
                     if (duration >= remaining) { Retire(shot); }
@@ -440,7 +445,7 @@ namespace Game.Runtime
             shot.context = shot.context.Reflect(newOwner, _data.GetFlags(newOwner.Hash).Belong);
             shot.shape.targetLayers = shot.shape.targetLayers.value | shot.shooterLayerMask;
             shot.assignedTarget = default;
-            shot.explicitTarget = default;
+            StopHoming(shot);
             shot.attack.actionInstanceId = 0;
             shot.explosiveContact = new ExplosiveContact(null);
             shot.direction = Vector3.Reflect(shot.direction, normal).normalized;
