@@ -6163,6 +6163,60 @@
   {
     "feature": "AICore_SharedDecision3D",
     "path": {
+      "key": "project-native-sister-direct-line-of-sight",
+      "title": "探索シスターが直接観測した個体の射線を既存の戦術条件へ渡す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.FixedUpdate",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Capture",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.SetTargetLineOfSight",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
+          "symbol": "AIQueryKernel.TryConditionValue",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.ExecuteCommand",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.TrySetGuarding",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
+      ],
+      "notes": "同じ固定更新のシスターの視認で受理した騎士・敵それぞれの登録世代に、既存の射線結果を渡す。射線条件を指定する戦術で実防御が始まり、遮蔽・別の物理空間・再登録前の旧世代は条件を満たさない。再登録した個体が自分の登録世代で視認されると防御が再開する。Unity 6000.6.8f1 Play Mode。2692349 はネイティブ視認が成立しても射線条件が判定できず2件失敗。実行ID: goal-feature-db-sol-native-sister-sight-red/PlayMode.AmyelnjG。e6f8a17 のシスター、AI設定、遠征モック、旧クエスト、遭遇観測の30件成功。実行ID: goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "b1a9d42549ebcf7572f72b0723c42a24e9a6647f3ca9b19689f9a9eb5910d06e",
+        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b333e2aadf452130ec3aea273f62e7dce56f96eced210c9ef2b2343f36493193",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "8f1e8d08b6f7abe72dd01b5ea12bb868d025f766524663ed969c07b58c33964f",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "eb545954493e684379a9531aef2318c3469c84a90cfc00b815879034d1894359",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "7fb710f80d73a5cdca93b75820a125385039928c6da8a089258cffa3c72d7b9f"
+      }
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
       "key": "project-observer-scoped-facts",
       "title": "同じ3D観測tickから個体の知覚と陣営の報告を公開する",
       "implementation_status": "planned",
@@ -6186,7 +6240,7 @@
         }
       ],
       "tests": [],
-      "notes": "遭遇内の現在目撃は select-recipient-scoped-native-3d-sighting、目撃が途切れた場合の自律接近は approach-native-3d-last-reported-position を参照。直接目撃・味方の目撃・古い地点・未観測を区別する。シスターの観測を含む共通形式や、報告を指揮判断へ配送する接続が残る。"
+      "notes": "遭遇内の現在目撃は select-recipient-scoped-native-3d-sighting、目撃が途切れた場合の自律接近は approach-native-3d-last-reported-position を参照。直接目撃・味方の目撃・古い地点・未観測を区別する。探索シスターの現在の直接射線は project-native-sister-direct-line-of-sight、指定前衛の目撃から指揮官が開始集合を出す経路は route-authored-vanguard-report-to-enemy-opening-rally を参照。個体間で共通に使う観測形式や一般の報告配送が残る。"
     }
   },
   {
@@ -7163,12 +7217,12 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs"
       ],
-      "notes": "探索シスターの3D出撃会話から護衛モードを発令し、既存の行動境界で適用する。明示解除、護衛対象の登録世代失効、作者期限で最新の戦術設定に戻り、旧任務の取消は後続任務に影響しない。出撃会話と失効条件は apply-authored-dialogue-mode-sync、明示解除と最新プリセットは apply-exploration-sister-mode-sync を参照。作者設定は遠征モックの探索シスターに限定する。39c0864 の遠征モック、クエスト、探索召喚、シスター、AI設定、集団戦実シーン、3D遭遇、号令入力の68件成功。実行ID: goal-feature-db-sol-authored-mode-sync-green/PlayMode.rTEEeLBX。",
+      "notes": "探索シスターの3D出撃会話から護衛モードを発令し、既存の行動境界で適用する。明示解除、護衛対象の登録世代失効、作者期限で最新の戦術設定に戻り、旧任務の取消は後続任務に影響しない。出撃会話と失効条件は apply-authored-dialogue-mode-sync、明示解除と最新プリセットは apply-exploration-sister-mode-sync を参照。作者設定は遠征モックの探索シスターに限定する。39c0864 の遠征モック、クエスト、探索召喚、シスター、AI設定、集団戦実シーン、3D遭遇、号令入力の68件成功。実行ID: goal-feature-db-sol-authored-mode-sync-green/PlayMode.rTEEeLBX。 探索シスターの射線観測を統合後、既存回帰を再実行。e6f8a17 のシスター、AI設定、遠征モック、旧クエスト、遭遇観測の30件成功。実行ID: goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA。",
       "verification_hashes": {
         "Assets/Integration/ExpeditionDialogueActions.cs": "fe961a583bcac3238a3ffaa8a71ee208fd937a5818ce8a168cd85b88cab2d1cc",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDialogue3D.asset": "e418b12a6ff6a55abe8e67d9e04d6b024c9a2ff9fa3064263827b792e0301aa1",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "8f1e8d08b6f7abe72dd01b5ea12bb868d025f766524663ed969c07b58c33964f",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "3a9f0c66c889fb12e6d082037f21013b585077211f400592faa871092d37fa5e",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "eb545954493e684379a9531aef2318c3469c84a90cfc00b815879034d1894359",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "33b4cd18d7a0f2e9f7557218fe27feb8980ea013601e19bf041753e631288d3b",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "d5b49fa085dd0d7fc2d34792f52de030e5f3ed7d303bfce5f8f3f0734e44b2f0",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "5c1bdf354f57bd012abfbba2f22d413eda71bc50a22a02eb9b84fb82fb65cad5",
@@ -7220,7 +7274,7 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "遠征モックのシスターにテストで追加した安定ID付きモードを明示指定する。凍結中の保留、実行中の防御を維持してからの切替、実防御の開始、旧任務の取消再配送、最新の設定への復帰を確認。シスターが発令者兼受領者で、通常のプレイヤー入力にモード同期は追加していない。2026-12-01、Unity 6000.6.8f1 Play Mode。b89ceb3 は専用受付がないため失敗。実行ID: goal-feature-db-sol-mode-sync-red/PlayMode.ZglS5enS。 719e4ae の遠征モック、探索召喚、シスター、集団戦実シーン、3D遭遇、号令入力の59件成功。実行ID: goal-feature-db-sol-mode-sync-green/PlayMode.g1npGQSb。 号令応答のセッション境界を修正後、既存回帰を再実行。85f1c57 の遠征モック、探索召喚、シスター、集団戦実シーン、3D遭遇、号令入力の61件成功。実行ID: goal-feature-db-sol-field-order-receipt-session-green/PlayMode.QIa5bBCA。 出撃会話のモード同期を接続後、既存回帰も再実行。39c0864 の遠征モック、クエスト、探索召喚、シスター、AI設定、集団戦実シーン、3D遭遇、号令入力の68件成功。実行ID: goal-feature-db-sol-authored-mode-sync-green/PlayMode.rTEEeLBX。",
+      "notes": "遠征モックのシスターにテストで追加した安定ID付きモードを明示指定する。凍結中の保留、実行中の防御を維持してからの切替、実防御の開始、旧任務の取消再配送、最新の設定への復帰を確認。シスターが発令者兼受領者で、通常のプレイヤー入力にモード同期は追加していない。2026-12-01、Unity 6000.6.8f1 Play Mode。b89ceb3 は専用受付がないため失敗。実行ID: goal-feature-db-sol-mode-sync-red/PlayMode.ZglS5enS。 719e4ae の遠征モック、探索召喚、シスター、集団戦実シーン、3D遭遇、号令入力の59件成功。実行ID: goal-feature-db-sol-mode-sync-green/PlayMode.g1npGQSb。 号令応答のセッション境界を修正後、既存回帰を再実行。85f1c57 の遠征モック、探索召喚、シスター、集団戦実シーン、3D遭遇、号令入力の61件成功。実行ID: goal-feature-db-sol-field-order-receipt-session-green/PlayMode.QIa5bBCA。 出撃会話のモード同期を接続後、既存回帰も再実行。39c0864 の遠征モック、クエスト、探索召喚、シスター、AI設定、集団戦実シーン、3D遭遇、号令入力の68件成功。実行ID: goal-feature-db-sol-authored-mode-sync-green/PlayMode.rTEEeLBX。 探索シスターの射線観測を統合後、既存回帰を再実行。e6f8a17 のシスター、AI設定、遠征モック、旧クエスト、遭遇観測の30件成功。実行ID: goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AIMode.cs": "f1d306f3fd6350052f94a40b47a4ecc5af2e2066aa4c2b962b938786a4df4197",
         "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
@@ -7228,7 +7282,7 @@
         "Assets/MyAsset/Core/AI/Core/ModeController.cs": "80e57eefa69c82ce61dec1feef230dabddab6bf5fa256dd8df64410f51572bcd",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "b908e58fab84a0d22c581a55de088af5aa7b5fbf142e1de91de671b645331e98",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "8f1e8d08b6f7abe72dd01b5ea12bb868d025f766524663ed969c07b58c33964f",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "3a9f0c66c889fb12e6d082037f21013b585077211f400592faa871092d37fa5e",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "eb545954493e684379a9531aef2318c3469c84a90cfc00b815879034d1894359",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "33b4cd18d7a0f2e9f7557218fe27feb8980ea013601e19bf041753e631288d3b",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "d5b49fa085dd0d7fc2d34792f52de030e5f3ed7d303bfce5f8f3f0734e44b2f0",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
@@ -7281,12 +7335,12 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs"
       ],
-      "notes": "遠征モックの既存シスター会話で、編成を出撃した成功通知から作者指定の安定IDを受け付け、凍結解除後に実際の防御を開始する。護衛対象の騎士が同フレームで再登録された場合と、このシーンの設定期限を過ぎた場合を別々に確認し、既存の行動境界で同行モードに復帰した。出撃失敗時は発令せず、解除後もシスターと召喚の登録世代を維持する。2026-12-01、Unity 6000.6.8f1 Play Mode。bb07976 では会話からモード同期が届かず2件失敗。実行ID: goal-feature-db-sol-authored-mode-sync-red/PlayMode.cjHLtqwq。39c0864 の遠征モック、クエスト、探索召喚、シスター、AI設定、集団戦実シーン、3D遭遇、号令入力の68件成功。実行ID: goal-feature-db-sol-authored-mode-sync-green/PlayMode.rTEEeLBX。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはAuthoredDialogueModeSync_RestoresFollowAfterTheSceneDeadline、AuthoredDialogueModeSync_RestoresFollowWhenTheProtectedKnightReregisters、AuthoredNPCQuest_ReportsOnlyAfterReachingThe3DObjective_DeploysAidThatFollowsKnight。",
+      "notes": "遠征モックの既存シスター会話で、編成を出撃した成功通知から作者指定の安定IDを受け付け、凍結解除後に実際の防御を開始する。護衛対象の騎士が同フレームで再登録された場合と、このシーンの設定期限を過ぎた場合を別々に確認し、既存の行動境界で同行モードに復帰した。出撃失敗時は発令せず、解除後もシスターと召喚の登録世代を維持する。2026-12-01、Unity 6000.6.8f1 Play Mode。bb07976 では会話からモード同期が届かず2件失敗。実行ID: goal-feature-db-sol-authored-mode-sync-red/PlayMode.cjHLtqwq。39c0864 の遠征モック、クエスト、探索召喚、シスター、AI設定、集団戦実シーン、3D遭遇、号令入力の68件成功。実行ID: goal-feature-db-sol-authored-mode-sync-green/PlayMode.rTEEeLBX。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはAuthoredDialogueModeSync_RestoresFollowAfterTheSceneDeadline、AuthoredDialogueModeSync_RestoresFollowWhenTheProtectedKnightReregisters、AuthoredNPCQuest_ReportsOnlyAfterReachingThe3DObjective_DeploysAidThatFollowsKnight。 探索シスターの射線観測を統合後、既存回帰を再実行。e6f8a17 のシスター、AI設定、遠征モック、旧クエスト、遭遇観測の30件成功。実行ID: goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA。",
       "verification_hashes": {
         "Assets/Integration/ExpeditionDialogueActions.cs": "fe961a583bcac3238a3ffaa8a71ee208fd937a5818ce8a168cd85b88cab2d1cc",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDialogue3D.asset": "e418b12a6ff6a55abe8e67d9e04d6b024c9a2ff9fa3064263827b792e0301aa1",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "8f1e8d08b6f7abe72dd01b5ea12bb868d025f766524663ed969c07b58c33964f",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "3a9f0c66c889fb12e6d082037f21013b585077211f400592faa871092d37fa5e",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "eb545954493e684379a9531aef2318c3469c84a90cfc00b815879034d1894359",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "33b4cd18d7a0f2e9f7557218fe27feb8980ea013601e19bf041753e631288d3b",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "d5b49fa085dd0d7fc2d34792f52de030e5f3ed7d303bfce5f8f3f0734e44b2f0",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "5c1bdf354f57bd012abfbba2f22d413eda71bc50a22a02eb9b84fb82fb65cad5",
@@ -11033,18 +11087,18 @@
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "既存UIから選択した3D個体へ戦術と自動遷移を反映する。見える個体を観測し、HP条件でモードを切り替えて実際の3D攻撃を行う。未対応の行動・条件と手動切替は試作確認記録に残す。 Unity 6000.6.8f1でCompanionAISettings3DPlayTests 3件、CompanionController3DPlayTests 2件が成功。 旧距離条件を無効表示し、周囲の敵対飛翔体数を別条件として選べることを確認した。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはAppliedTactic_LowHpChangesMode_AndNativeAttackHitsObservedEnemy、AuthoredModeSync_WaitsForBoundaryAndRestoresTheLatestSisterPreset。",
+      "notes": "既存UIから選択した3D個体へ戦術と自動遷移を反映する。見える個体を観測し、HP条件でモードを切り替えて実際の3D攻撃を行う。未対応の行動・条件と手動切替は試作確認記録に残す。 Unity 6000.6.8f1でCompanionAISettings3DPlayTests 3件、CompanionController3DPlayTests 2件が成功。 旧距離条件を無効表示し、周囲の敵対飛翔体数を別条件として選べることを確認した。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはAppliedTactic_LowHpChangesMode_AndNativeAttackHitsObservedEnemy、AuthoredModeSync_WaitsForBoundaryAndRestoresTheLatestSisterPreset。 探索シスターの射線観測を統合後、既存回帰を再実行。e6f8a17 のシスター、AI設定、遠征モック、旧クエスト、遭遇観測の30件成功。実行ID: goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "3741d244d117f332dee2adfd21d684c93c762b0273cccfeb195d763beaf8d09b",
         "Assets/MyAsset/Core/AI/Core/ModeController.cs": "80e57eefa69c82ce61dec1feef230dabddab6bf5fa256dd8df64410f51572bcd",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "8f1e8d08b6f7abe72dd01b5ea12bb868d025f766524663ed969c07b58c33964f",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "3a9f0c66c889fb12e6d082037f21013b585077211f400592faa871092d37fa5e",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "eb545954493e684379a9531aef2318c3469c84a90cfc00b815879034d1894359",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs": "9a5f9d4fcd141904ef8ba086e85c373c81b902be5745c8f8ad66ca42c2c4e72c",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "a2b10b9b17c6de99086358016fdf2a3437db51a73636721ea027ffbbd42a30c1",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "5c1bdf354f57bd012abfbba2f22d413eda71bc50a22a02eb9b84fb82fb65cad5",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "181d09fa7ea5ac1562be8d5f1ea8addd7979e8602de724c515859a482e0e86d3",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "7fd6342d91eed2a73fe3bdc1f260caa90f4d685cd146597dba74875cbb202f00"
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "7fb710f80d73a5cdca93b75820a125385039928c6da8a089258cffa3c72d7b9f"
       }
     }
   },
