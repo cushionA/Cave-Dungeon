@@ -7,6 +7,7 @@ using System.Reflection;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -164,6 +165,28 @@ namespace Game.Tests.PlayMode
             GameManager.Data.GetVitals(survivorRef.Hash).currentHp = woundedHp;
             SaveManager saves = GameManager.Saves;
             int slot = saves.ActiveSlotIndex;
+            saves.SetActiveSlot((slot + 1) % 3);
+            Assert.IsFalse(deployment.TryDeployConfirmed());
+            Assert.That(deployment.ActiveCount, Is.EqualTo(1));
+            saves.SetActiveSlot(slot);
+
+            Assert.IsTrue(squad.TryConfirm(new[] { new ExpeditionSquad.Selection(k_SpeciesId, 1) }));
+            Assert.IsFalse(deployment.TryDeployConfirmed());
+            Assert.IsTrue(squad.TryConfirm(new[] { new ExpeditionSquad.Selection(k_SpeciesId, 2) }));
+
+            ChallengeDefinition challenge = AssetDatabase.LoadAssetAtPath<ChallengeDefinition>(
+                "Assets/MyAsset/Data/PLACEHOLDER_CaveSentinelEncounter3D.asset");
+            Assert.IsNotNull(challenge);
+            GameObject testEncounter = new GameObject("Running encounter for refill guard");
+            SceneManager.MoveGameObjectToScene(testEncounter, _scene);
+            EncounterSession3D session = testEncounter.AddComponent<EncounterSession3D>();
+            session.ConfigureForTest(knight, challenge, EncounterTraits.GroupBattle);
+            Assert.IsTrue(session.TryStartEncounter());
+            Assert.IsFalse(deployment.TryDeployConfirmed());
+            Assert.IsTrue(session.IsRunning);
+            session.AbortEncounter();
+            UnityEngine.Object.Destroy(testEncounter);
+
             Talk(knight, sister);
             Vector3 survivorPosition = survivor.transform.position;
             yield return ChooseResponse("ExpeditionTryDeployConfirmed");
@@ -185,6 +208,13 @@ namespace Game.Tests.PlayMode
             yield return CloseConversation();
             deployment.CopyActiveSummons(summons);
             CollectionAssert.AreEqual(new[] { survivorRef, replacement }, summons.Select(unit => unit.Actor));
+
+            Assert.IsTrue(deployment.TryDismiss(replacement));
+            Talk(knight, sister);
+            yield return ChooseResponse("ExpeditionTryDeployConfirmed");
+            yield return CloseConversation();
+            deployment.CopyActiveSummons(summons);
+            Assert.That(summons.Single().Actor, Is.EqualTo(survivorRef));
         }
 
         [UnityTearDown]
