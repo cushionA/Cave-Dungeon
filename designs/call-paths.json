@@ -8485,7 +8485,7 @@
         "Assets/Tests/PlayMode/ExpeditionSquadPanelPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "遠征モックの増援訓練で、解放済みの工兵をプリセットから追加出撃する。集団戦の進行中に作者指定の追加人数とコストを照合する。ボス戦単独、集団戦単独、両方を設定した遭遇を確認した。クリア、撤退、再挑戦、旧状態の再読込の境界で臨時個体を片付け、通常編成は保持する。本編の遭遇設定は制作時に行い、ボスの形態移行による追加効果はapply-native-3d-boss-phase-effectsで追跡する。 Unity 6000.6.8f1でExpeditionEncounterBudget3DPlayTests 4件、ExpeditionSummonDeployment3DPlayTests 10件、EncounterGoal3DPlayTests 3件、ExpeditionSquadPanelPlayTests 3件、ExpeditionMock3DScenePlayTests 3件が成功。表示パネルが先に破棄された場合も増援だけを退場させ、遭遇の終了通知を一度に保つことを確認した。",
+      "notes": "遠征モックの増援訓練で、解放済みの工兵をプリセットから追加出撃する。集団戦の進行中に作者指定の追加人数とコストを照合する。ボス戦単独、集団戦単独、両方を設定した遭遇を確認した。クリア、撤退、再挑戦、旧状態の再読込の境界で臨時個体を片付け、通常編成は保持する。本編の遭遇設定は制作時に行い、ボスの形態移行による追加効果はapply-native-3d-boss-phase-effectsで追跡する。 Unity 6000.6.8f1でExpeditionEncounterBudget3DPlayTests 4件、ExpeditionSummonDeployment3DPlayTests 10件、EncounterGoal3DPlayTests 3件、ExpeditionSquadPanelPlayTests 3件、ExpeditionMock3DScenePlayTests 3件が成功。表示パネルが先に破棄された場合も増援だけを退場させ、遭遇の終了通知を一度に保つことを確認した。増援訓練の操作手順は docs/reports/experiments/2026-11-25_expedition-mock-3d.md を参照。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs": "caf061ce01c920367b375a2c9f88b0b1063f0d7eddf1f72e1a81c7a3b372108b",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
@@ -8499,8 +8499,7 @@
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ac3324d1134bfa938202a766d06c878660c8eeb7084f3fa0e17ea0addd81e5c9",
         "Assets/MyAsset/Runtime/World/ExpeditionReinforcementDrill3D.cs": "17cb4c4475f16894295be34f4ae4afbac309ad6962d9c9516ed5b0c790c6f769",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "afc3f5d82577af7a08f4c29728c5959381deca897773a88d3752a3b0b92d7101",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "8301934959fb74c47a736e94ef1c22b091a1dc7418115e787022a301a8d177af",
-        "docs/reports/experiments/2026-11-25_expedition-mock-3d.md": "4d63a678464e84f1a4e2449d849ac69ba96c325aeeef61080e3abe89e56f889b"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "8301934959fb74c47a736e94ef1c22b091a1dc7418115e787022a301a8d177af"
       }
     }
   },
