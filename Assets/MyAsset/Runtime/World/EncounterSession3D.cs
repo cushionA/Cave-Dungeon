@@ -26,6 +26,10 @@ namespace Game.Runtime
 
         private readonly ChallengeRunner _runner = new ChallengeRunner();
         private ActorRef _participant;
+        private CharacterActor3D _participantKnight;
+        private SaveManager _participantSaves;
+        private ulong _participantLoadRevision;
+        private bool _waitingForAutomaticStart;
 
         public EncounterTraits Traits => traits;
         public bool IsBossBattle => (traits & EncounterTraits.Boss) != 0;
@@ -33,11 +37,12 @@ namespace Game.Runtime
         public bool IsRunning => _runner.State == ChallengeState.Running;
         public ChallengeResult Result => _runner.GetResult();
         internal uint AttemptVersion { get; private set; }
+        internal CharacterActor3D ActiveKnight => IsRunning && HasCurrentParticipant() ? Knight : null;
 
         public event Action Started;
         public event Action<ChallengeState> Ended;
 
-        protected CharacterActor3D Knight => knight;
+        protected CharacterActor3D Knight => _participantKnight;
         protected virtual bool IsObjectiveAvailable => true;
         protected virtual bool CompletesAutomatically => false;
         protected virtual bool HasMetCompletionCondition() => true;
@@ -47,12 +52,29 @@ namespace Game.Runtime
 
         protected void Start()
         {
-            if (startAutomatically) { TryStartEncounter(); }
+            if (!startAutomatically || _runner.State != ChallengeState.Ready) { return; }
+            _waitingForAutomaticStart = true;
+            if (knight != null && knight.gameObject.scene == gameObject.scene) { TryStartEncounter(knight); }
         }
 
         protected void FixedUpdate()
         {
-            if (!IsRunning) { return; }
+            if (!IsRunning)
+            {
+                if (_waitingForAutomaticStart)
+                {
+                    CharacterActor3D candidate = ResolveKnight();
+                    if (candidate == null) { return; }
+                    var room = gameObject.scene;
+                    Collider ground = candidate.Motor.Ground.Surface;
+                    if ((candidate == knight && candidate.gameObject.scene == room)
+                        || (ground != null && ground.gameObject.scene == room))
+                    {
+                        TryStartEncounter(candidate);
+                    }
+                }
+                return;
+            }
             if (!HasCurrentParticipant())
             {
                 AbortEncounter();
@@ -73,13 +95,22 @@ namespace Game.Runtime
         protected void OnDisable() => AbortEncounter();
 
         public bool TryStartEncounter()
+            => TryStartEncounter(ResolveKnight());
+
+        private bool TryStartEncounter(CharacterActor3D candidate)
         {
-            if (IsRunning || !isActiveAndEnabled || challenge == null || !TryReadKnight(out ActorRef actor))
+            SaveManager saves = GameManager.Saves;
+            if (IsRunning || !isActiveAndEnabled || challenge == null || saves == null || saves.IsApplyingLoad
+                || !TryReadKnight(candidate, out ActorRef actor))
             {
                 return false;
             }
 
+            _waitingForAutomaticStart = false;
+            _participantKnight = candidate;
             _participant = actor;
+            _participantSaves = saves;
+            _participantLoadRevision = saves.LoadRevision;
             _runner.SetPlayerHash(actor.Hash);
             _runner.Start(challenge);
             AttemptVersion++;
@@ -100,19 +131,28 @@ namespace Game.Runtime
             if (_runner.Abort()) { NotifyEnded(); }
         }
 
-        private bool HasCurrentParticipant() => TryReadKnight(out ActorRef actor) && actor == _participant;
+        private CharacterActor3D ResolveKnight()
+        {
+            if (knight != null) { return knight; }
+            LevelStreamingController streaming = GameManager.LevelStreaming;
+            return streaming != null ? streaming.FindPersistentKnight(gameObject.scene) : null;
+        }
 
-        private bool TryReadKnight(out ActorRef actor)
+        private bool HasCurrentParticipant() => _participantSaves != null && ReferenceEquals(_participantSaves, GameManager.Saves)
+            && _participantSaves.LoadRevision == _participantLoadRevision
+            && TryReadKnight(_participantKnight, out ActorRef actor) && actor == _participant;
+
+        private bool TryReadKnight(CharacterActor3D candidate, out ActorRef actor)
         {
             actor = default;
             Scene room = gameObject.scene;
-            if (!room.isLoaded || knight == null || !knight.IsAlive || knight.gameObject.scene != room
-                || knight.Body == null || !knight.Body.enabled || !IsObjectiveAvailable)
+            if (candidate == null || !candidate.IsAlive || !LevelStreamingController.CanUseExpeditionScene(candidate.gameObject.scene, room)
+                || candidate.Body == null || !candidate.Body.enabled || !IsObjectiveAvailable)
             {
                 return false;
             }
 
-            actor = knight.Actor;
+            actor = candidate.Actor;
             CharacterFlags flags = GameManager.Data.GetFlags(actor.Hash);
             return (flags.Feature & CharacterFeature.Player) != 0 && !flags.IsVanished && flags.ActState != ActState.Dead;
         }
@@ -128,6 +168,8 @@ namespace Game.Runtime
         {
             ChallengeState state = _runner.State;
             _participant = default;
+            _participantKnight = null;
+            _participantSaves = null;
             OnEncounterEnded(state);
             Ended?.Invoke(state);
             if (state == ChallengeState.Completed) { onCompleted.Invoke(); }

@@ -2016,6 +2016,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: GameCode::Game.Runtime.DefeatExperience3D
   experience: 150
+  currencyMin: 0
+  currencyMax: 0
+  itemDrops:
+  - entry:
+      itemId: 4101
+      dropRate: 1
+      minCount: 1
+      maxCount: 1
+    category: 3
+    maxStack: 99
 --- !u!1 &593082225
 GameObject:
   m_ObjectHideFlags: 0
@@ -4467,6 +4477,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Runtime.ExpeditionQuestDialogueLink
   questGiver: {fileID: 1256213700}
+  questConversant: {fileID: 355878821}
 --- !u!114 &1256213700
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6691,6 +6702,7 @@ GameObject:
   - component: {fileID: 1854772306}
   - component: {fileID: 1854772305}
   - component: {fileID: 1854772304}
+  - component: {fileID: 1854772307}
   m_Layer: 0
   m_Name: Expedition next playthrough
   m_TagString: Untagged
@@ -12509,6 +12521,20 @@ Transform:
   - {fileID: 1254312283}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1854772307
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1854772303}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e677db70672d4f758595d598dbf14b91, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionDefeat3D
+  checkpoint: {fileID: 751845502}
+  titleScenePath: Assets/Scenes/ExpeditionTitle3DTestScene.unity
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

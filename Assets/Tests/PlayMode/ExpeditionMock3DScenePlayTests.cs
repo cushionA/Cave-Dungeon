@@ -115,6 +115,9 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(knight.Motor.IsGrounded);
             Assert.That(knight.Motor.Ground.Surface.gameObject.scene, Is.EqualTo(_mock));
 
+            const int healingDraughtId = 4101;
+            InventoryManager inventory = GameManager.Inventory;
+            int carriedPotions = inventory.GetConsumableCount(healingDraughtId);
             yield return DefeatSentinel(knight, input, sentinel);
 
             Assert.IsFalse(sentinel.IsAlive);
@@ -122,6 +125,13 @@ namespace Game.Tests.PlayMode
             PlayerProgression3D growth = knight.GetComponent<PlayerProgression3D>();
             Assert.AreEqual(2, growth.Level);
             Assert.AreEqual(150, growth.CurrentExp);
+            Assert.That(inventory.GetConsumableCount(healingDraughtId), Is.EqualTo(carriedPotions));
+            yield return WalkNear(knight, sentinel.Motor.FeetPosition + Vector3.back);
+            float nearest = float.PositiveInfinity;
+            Assert.IsTrue(WorldItemPickup3D.TryFindInteraction(knight, ref nearest, out NpcInteraction3D loot));
+            Assert.IsTrue(loot.TryInteract(knight));
+            Assert.That(inventory.GetConsumableCount(healingDraughtId), Is.EqualTo(carriedPotions + 1));
+            Assert.IsFalse(loot.TryInteract(knight));
             yield return null;
             Assert.IsTrue(GameManager.NextPlaythrough.CanBeginNext);
             Assert.That(nextCycle.style.display.value, Is.EqualTo(DisplayStyle.Flex));
@@ -201,6 +211,72 @@ namespace Game.Tests.PlayMode
             Assert.That(root.Q<Button>("loadout-weapon-slot-1").text, Does.Contain("（使用中）"));
             Submit(root, "loadout-close");
             yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredSentinel_OnSecondPlaythrough_UnlocksEngineerForDeployment()
+        {
+            const string species = "goblin-engineer";
+            const int slot = 1;
+            yield return LoadMock(makeActive: true);
+            GameManager.Saves.SetActiveSlot(slot);
+            var store = new SaveDataStore(_saveDirectory);
+            var selection = new[] { new ExpeditionSquad.Selection(species, 1) };
+
+            Assert.That(GameManager.Playthrough.CycleNumber, Is.EqualTo(1));
+            Assert.IsFalse(store.HasSlotFile(slot));
+            Assert.IsFalse(GameManager.ExpeditionAid.IsUnlocked(species));
+            yield return ReachAndDefeatSentinel();
+            Assert.IsFalse(GameManager.ExpeditionAid.IsUnlocked(species));
+            ExpeditionSquad squad = GameManager.GetSubManager<ExpeditionSquadManager>().Squad;
+            Assert.IsFalse(squad.TryConfirm(selection));
+
+            Scene firstCycle = _mock;
+            void UseRestartedMock(Scene scene, LoadSceneMode mode)
+            {
+                if (scene.path != k_Mock || mode != LoadSceneMode.Single) { return; }
+                _mock = scene;
+                ExpeditionEvent3DScenePlayTests.UseSaveStore(scene, store);
+            }
+
+            UIDocument cycleDocument = Find<UIDocument>("Expedition next playthrough");
+            VisualElement cycleUi = cycleDocument.rootVisualElement;
+            Assert.That(cycleUi.Q<Button>("next-cycle-open").style.display.value, Is.EqualTo(DisplayStyle.Flex));
+            SceneManager.sceneLoaded += UseRestartedMock;
+            try
+            {
+                Submit(cycleUi, "next-cycle-open");
+                Assert.That(cycleUi.Q<Button>("next-cycle-confirm").style.display.value, Is.EqualTo(DisplayStyle.Flex));
+                Submit(cycleUi, "next-cycle-confirm");
+                float deadline = Time.realtimeSinceStartup + 10f;
+                while (_mock == firstCycle && Time.realtimeSinceStartup < deadline) { yield return null; }
+                Assert.AreNotEqual(firstCycle, _mock, "Confirmation must reopen the authored expedition.");
+            }
+            finally { SceneManager.sceneLoaded -= UseRestartedMock; }
+
+            yield return new WaitForFixedUpdate();
+            Assert.That(SceneManager.GetActiveScene(), Is.EqualTo(_mock));
+            Assert.That(GameManager.Playthrough.CycleNumber, Is.EqualTo(2));
+            Assert.That(GameManager.Saves.ActiveSlotIndex, Is.EqualTo(slot));
+            SaveSlotData saved = store.ReadFromDisk(slot);
+            Assert.IsNotNull(saved);
+            Assert.AreEqual(2, saved.entries[GameManager.Playthrough.SaveId]);
+            Assert.IsFalse(GameManager.ExpeditionAid.IsUnlocked(species));
+
+            yield return ReachAndDefeatSentinel();
+            Assert.IsTrue(GameManager.ExpeditionAid.IsUnlocked(species));
+            squad = GameManager.GetSubManager<ExpeditionSquadManager>().Squad;
+            Assert.That(squad.GetUnlockedSpecies().Select(candidate => candidate.SpeciesId), Does.Contain(species));
+            Assert.IsTrue(squad.TryConfirm(selection));
+
+            ExpeditionSummonDeployment3D deployment = Find<ExpeditionSummonDeployment3D>("[PLACEHOLDER] Expedition sister");
+            Assert.IsTrue(deployment.TryDeployConfirmed());
+            var summons = new List<ExpeditionSummonDeployment3D.DeployedSummon>();
+            deployment.CopyActiveSummons(summons);
+            ExpeditionSummonDeployment3D.DeployedSummon summon = summons.Single();
+            Assert.That(summon.SpeciesId, Is.EqualTo(species));
+            Assert.IsFalse(summon.IsReinforcement);
+            Assert.IsTrue(GameManager.Actors.IsCurrent(summon.Actor));
         }
 
         [UnityTest]
@@ -1010,6 +1086,29 @@ namespace Game.Tests.PlayMode
 
             yield return SceneManager.UnloadSceneAsync(_mock);
             CollectionAssert.AreEqual(new[] { ChallengeState.Failed }, endings);
+        }
+
+        private IEnumerator ReachAndDefeatSentinel()
+        {
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            PlayerCharacterInput3D input = knight.GetComponent<PlayerCharacterInput3D>();
+            input.enabled = false;
+            BossEncounter3D encounter = Find<BossEncounter3D>("Cave Sentinel encounter");
+            CharacterActor3D sentinel = Find<CharacterActor3D>("[PLACEHOLDER] Cave Sentinel");
+            Assert.IsTrue(encounter.IsRunning);
+            Assert.IsTrue(sentinel.IsAlive);
+
+            LevelStreamingController streaming = GameManager.LevelStreaming;
+            yield return WalkForward(knight, 1f);
+            yield return WaitForArea(streaming, k_PassageA);
+            yield return WalkForward(knight, 5.8f);
+            yield return WaitForArea(streaming, k_PassageB);
+            yield return WalkForward(knight, sentinel.transform.position.z - 1.75f);
+            Assert.IsTrue(knight.Motor.IsGrounded);
+            Assert.That(knight.Motor.Ground.Surface.gameObject.scene, Is.EqualTo(_mock));
+            yield return DefeatSentinel(knight, input, sentinel);
+            Assert.IsFalse(sentinel.IsAlive);
+            Assert.That(encounter.Result.state, Is.EqualTo(ChallengeState.Completed));
         }
 
         [UnityTest]

@@ -22,8 +22,8 @@ namespace Game.Runtime
         {
             get
             {
-                if (!CanUseJournal) { return -1; }
-                Quest current = journal.FindQuest(quest.id);
+                if (!TryReadJournal(out QuestJournal activeJournal)) { return -1; }
+                Quest current = activeJournal.FindQuest(quest.id);
                 if (current == null) { return 0; }
 
                 QuestState state = current.GetState();
@@ -34,20 +34,17 @@ namespace Game.Runtime
             }
         }
 
-        private bool CanUseJournal => isActiveAndEnabled && !QuestMachine.isLoadingGame && journal != null
-            && journal.isActiveAndEnabled && quest != null && quest.isAsset && !StringField.IsNullOrEmpty(quest.id);
-
         public bool TryAccept()
         {
-            if (!CanUseJournal || !HasObjective() || !TryReadKnight(out _)
-                || journal.FindQuest(quest.id) != null || reachNodeId == reportNodeId
+            if (!TryReadJournal(out QuestJournal activeJournal) || !HasObjective() || !TryReadKnight(out _)
+                || activeJournal.FindQuest(quest.id) != null || reachNodeId == reportNodeId
                 || quest.GetNode(reachNodeId)?.nodeType != QuestNodeType.Condition
                 || quest.GetNode(reportNodeId)?.nodeType != QuestNodeType.Condition)
             {
                 return false;
             }
 
-            return QuestMachine.GiveQuestToQuester(quest, journal) != null;
+            return QuestMachine.GiveQuestToQuester(quest, activeJournal) != null;
         }
 
         public bool TryReport()
@@ -78,9 +75,9 @@ namespace Game.Runtime
         private bool TryGetActiveNode(string id, out QuestNode node)
         {
             node = null;
-            if (!CanUseJournal) { return false; }
+            if (!TryReadJournal(out QuestJournal activeJournal)) { return false; }
 
-            Quest current = journal.FindQuest(quest.id);
+            Quest current = activeJournal.FindQuest(quest.id);
             if (current == null || current.GetState() != QuestState.Active) { return false; }
 
             node = current.GetNode(id);
@@ -90,14 +87,48 @@ namespace Game.Runtime
         private bool HasObjective() => objective != null && objective.isTrigger && objective.enabled
             && objective.gameObject.activeInHierarchy && objective.gameObject.scene == gameObject.scene;
 
+        private bool TryReadJournal(out QuestJournal activeJournal)
+        {
+            activeJournal = null;
+            if (!isActiveAndEnabled || QuestMachine.isLoadingGame || quest == null || !quest.isAsset
+                || StringField.IsNullOrEmpty(quest.id)) { return false; }
+            if (journal != null)
+            {
+                activeJournal = journal;
+                return journal.isActiveAndEnabled;
+            }
+
+            CharacterActor3D player = ResolveKnight();
+            if (player == null) { return false; }
+            foreach (IdentifiableQuestListContainer container in QuestMachine.GetAllQuestListContainers().Values)
+            {
+                if (container is not QuestJournal candidate || !candidate.isActiveAndEnabled
+                    || candidate.gameObject.scene != player.gameObject.scene) { continue; }
+                if (activeJournal != null && activeJournal != candidate) { return false; }
+                activeJournal = candidate;
+            }
+            return activeJournal != null;
+        }
+
+        private CharacterActor3D ResolveKnight()
+        {
+            if (knight != null) { return knight; }
+            LevelStreamingController streaming = GameManager.LevelStreaming;
+            return streaming != null ? streaming.FindPersistentKnight(gameObject.scene) : null;
+        }
+
         private bool TryReadKnight(out CharacterController body)
         {
             body = null;
             Scene room = gameObject.scene;
-            if (!room.isLoaded || knight == null || !knight.IsAlive || knight.gameObject.scene != room) { return false; }
+            CharacterActor3D player = ResolveKnight();
+            if (player == null || !player.IsAlive || !LevelStreamingController.CanUseExpeditionScene(player.gameObject.scene, room))
+            {
+                return false;
+            }
 
-            CharacterFlags flags = GameManager.Data.GetFlags(knight.Actor.Hash);
-            body = knight.Body;
+            CharacterFlags flags = GameManager.Data.GetFlags(player.Actor.Hash);
+            body = player.Body;
             return body != null && body.enabled && (flags.Feature & CharacterFeature.Player) != 0
                 && !flags.IsVanished && flags.ActState != ActState.Dead;
         }

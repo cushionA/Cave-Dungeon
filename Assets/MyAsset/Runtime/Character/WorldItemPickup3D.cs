@@ -68,10 +68,17 @@ namespace Game.Runtime
         private static void ResetStatics() => s_Active.Clear();
 
         /// <summary>敵ドロップを現在の区画に置く。取得するまで、または区画・スロットの再読込まで残る。</summary>
-        public static WorldItemPickup3D Spawn(Scene scene, Vector3 position, ItemEntry item)
+        public static WorldItemPickup3D Spawn(Scene scene, Vector3 position, ItemEntry item) =>
+            Spawn(scene, position, new[] { item });
+
+        internal static WorldItemPickup3D Spawn(Scene scene, Vector3 position, ItemEntry[] items)
         {
-            if (!scene.IsValid() || !scene.isLoaded || !CanPlace(item)
+            if (!scene.IsValid() || !scene.isLoaded || items == null || items.Length == 0
                 || !float.IsFinite(position.x) || !float.IsFinite(position.y) || !float.IsFinite(position.z)) { return null; }
+            foreach (ItemEntry item in items)
+            {
+                if (!CanPlace(item)) { return null; }
+            }
 
             GameObject root = GameObject.CreatePrimitive(PrimitiveType.Cube);
             root.SetActive(false);
@@ -81,7 +88,7 @@ namespace Game.Runtime
             root.transform.localScale = Vector3.one * k_DropMarkerSize;
             root.GetComponent<Collider>().enabled = false;
             WorldItemPickup3D pickup = root.AddComponent<WorldItemPickup3D>();
-            pickup._items = new[] { item };
+            pickup._items = items;
             pickup.respawnOnAreaReload = true;
             pickup._spawnedDrop = true;
             root.SetActive(true);
