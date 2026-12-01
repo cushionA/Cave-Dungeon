@@ -6357,11 +6357,13 @@
         }
       ],
       "tests": [
+        "Assets/Tests/EditMode/SaveSystemCoreTests.cs",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "遠征スロットでモード・戦術プリセットを保存し、固定IDを指定した仲間には確定済みの現在戦術も復元する。編集途中の内容・個体の登録世代・現在の標的やモードは保存しない。確定戦術がないスロットでは配置時の設定を使い、旧スロットではカスタム一覧が空になる。同じ仲間を一時的に無効化して再有効化する場合は、スロットをロードしていなければ現在の戦術を維持する。無効中にロードされた場合は再有効化時に復元する。遠征モックのシスターは expedition.sister を固定IDとして使う。Unity 6000.6.8f1 で戦術設定UI・仲間AI・遠征モックの PlayMode 18件が成功し、ディスク保存、下書きの破棄、個体の再生成、再有効化、実シーンのスロット切替を検証した。",
+      "notes": "遠征スロットでモード・戦術プリセットを保存し、固定IDを指定した仲間には確定済みの現在戦術も復元する。編集途中の内容・個体の登録世代・現在の標的やモードは保存しない。確定戦術がないスロットでは配置時の設定を使い、旧スロットではカスタム一覧が空になる。同じ仲間を一時的に無効化して再有効化する場合は、スロットをロードしていなければ現在の戦術を維持する。無効中にロードされた場合は再有効化時に復元する。遠征モックのシスターは expedition.sister を固定IDとして使う。Unity 6000.6.8f1 で戦術設定UI・仲間AI・遠征モックの PlayMode 18件が成功し、ディスク保存、下書きの破棄、個体の再生成、再有効化、実シーンのスロット切替を検証した。 EditMode では、対応するモードプリセットがなくても戦術のモードが復元され、不明な保存形式の版・重複ID・上限超過を事前に拒否して現在の戦術とスロットを維持することを確認した。SaveSystemCoreTests 21件、AIRuleBuilder_TacticalPresetRegistryTests 13件が成功。",
       "verification_hashes": {
+        "Assets/Tests/EditMode/SaveSystemCoreTests.cs": "88056717ca9ade02c607504cd9257a3245e6afd5a70a684e52489e5e5bc5db82",
         "Assets/MyAsset/Core/AI/RuleBuilder/ExpeditionCompanionAISettings.cs": "6abd2cc7d0b2c51f72c52849773317d8279f8bf98bdd5d03031745d445da44ae",
         "Assets/MyAsset/Core/AI/RuleBuilder/TacticalPresetRegistry.cs": "57ffb54d1defff47f0e8c983a9e79d94d0f7917116957df9b0f32ca082e60100",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
@@ -8803,7 +8805,7 @@
         "Assets/Tests/EditMode/SaveSystemCoreTests.cs",
         "Assets/Tests/EditMode/FlagManagerTests.cs"
       ],
-      "notes": "解放済みの種、通常編成、デッキ、周回と物語を同じスロットから復元する。欠落した旧フラグは初期化し、不正なフラグや物語の保存形式は拒否する。事前検証で拒否した場合は復元を開始せず、途中の失敗では各項目を依存先から戻す。成功時のみ個別に通知し、開いている遭遇の増援枠を閉じる。周回番号の項目がない旧セーブは初周として復元し、保存済みの値が不正なら他の項目を復元する前に拒否する。フラグの形式不正は他項目の適用前に拒否する。ロード完了通知中のスロット操作は拒否し、通知終了後の保存は受理する。マップ値のnull、辞書の型不一致、数値だけの保存項目を事前検証で拒否し、他の保存項目と現在のスロットを保持する。 Unity 6000.6.8f1でExpeditionSquadSaveTests 1件、ExpeditionAidUnlockPlayTests 1件、ExpeditionSquadPlayTests 2件、ExpeditionPlaythroughTests 13件、ExpeditionEncounterBudget3DPlayTests 4件、PixelCrushersStorySlotPlayTests 9件、SaveSystemCoreTests 17件、FlagManagerTests 19件が成功。",
+      "notes": "解放済みの種、通常編成、デッキ、周回と物語を同じスロットから復元する。欠落した旧フラグは初期化し、不正なフラグや物語の保存形式は拒否する。事前検証で拒否した場合は復元を開始せず、途中の失敗では各項目を依存先から戻す。成功時のみ個別に通知し、開いている遭遇の増援枠を閉じる。周回番号の項目がない旧セーブは初周として復元し、保存済みの値が不正なら他の項目を復元する前に拒否する。フラグの形式不正は他項目の適用前に拒否する。ロード完了通知中のスロット操作は拒否し、通知終了後の保存は受理する。マップ値のnull、辞書の型不一致、数値だけの保存項目を事前検証で拒否し、他の保存項目と現在のスロットを保持する。 Unity 6000.6.8f1でExpeditionSquadSaveTests 1件、ExpeditionAidUnlockPlayTests 1件、ExpeditionSquadPlayTests 2件、ExpeditionPlaythroughTests 13件、ExpeditionEncounterBudget3DPlayTests 4件、PixelCrushersStorySlotPlayTests 9件、SaveSystemCoreTests 21件、FlagManagerTests 19件が成功。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs": "caf061ce01c920367b375a2c9f88b0b1063f0d7eddf1f72e1a81c7a3b372108b",
         "Assets/MyAsset/Core/Common/Interfaces.cs": "2751d2d7734f6cc0788ab8ba42646505519562bca91e7fbe9d3b52e7e80897ef",
@@ -8816,7 +8818,7 @@
         "Assets/Tests/EditMode/ExpeditionPlaythroughTests.cs": "0c3631c2d95cea48cad110109b2388690cbd1055a7d6ee897837f490421867be",
         "Assets/Tests/EditMode/ExpeditionSquadSaveTests.cs": "40202af78a6385e0e074089d9476945664f33926fea55a5f5ca4d6c638fd1e55",
         "Assets/Tests/EditMode/FlagManagerTests.cs": "db7b7a5eae5d3b144306f96ac5da5622382233b629227dfb0fbb193fb68d12f2",
-        "Assets/Tests/EditMode/SaveSystemCoreTests.cs": "dc5bb79b1fcc323801e8e3faf795387c2083d8dd32eeade7e7f2c98998ef18e4",
+        "Assets/Tests/EditMode/SaveSystemCoreTests.cs": "88056717ca9ade02c607504cd9257a3245e6afd5a70a684e52489e5e5bc5db82",
         "Assets/Tests/PlayMode/ExpeditionAidUnlockPlayTests.cs": "512955abd445599238d1da2886118683f39fd385b0279b86999ff5e927003f7a",
         "Assets/Tests/PlayMode/ExpeditionEncounterBudget3DPlayTests.cs": "07e34820c14f65a227d65009a7c9579db2c2584500790476227cc5803044eae6",
         "Assets/Tests/PlayMode/ExpeditionSquadPlayTests.cs": "df4a165b6c14c601875a12d34ddea75f84d5a12a0affc0c14aac54655c36ad25",

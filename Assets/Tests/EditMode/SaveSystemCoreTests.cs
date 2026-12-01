@@ -158,6 +158,78 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(0UL, _saveManager.LoadRevision);
         }
 
+        [TestCase(2, 0, false, TestName = "ExpeditionTactics_UnknownVersion_DoesNotApplySlot")]
+        [TestCase(1, 2, true, TestName = "ExpeditionTactics_DuplicateModeIds_DoNotApplySlot")]
+        [TestCase(1, 41, false, TestName = "ExpeditionTactics_TooManyModes_DoNotApplySlot")]
+        public void ExpeditionTactics_InvalidSnapshot_DoesNotApplySlot(int version, int modeCount, bool duplicateIds)
+        {
+            MockSaveable other = new MockSaveable { SaveId = "other", Value = 11 };
+            using ExpeditionCompanionAISettings settings = new();
+            _saveManager.Register(other);
+            _saveManager.Register(settings);
+            string savedModeId = settings.Modes.Save(new AIMode { modeName = "Live mode" });
+            CompanionAIConfig live = new CompanionAIConfig { modes = new[] { settings.Modes.GetById(savedModeId).Value } };
+            Assert.IsNotNull(settings.Tactics.Save("Live tactic", live));
+            settings.SetConfirmed("sister", live);
+
+            SaveSlotData prior = _saveManager.Save(0);
+            Assert.IsTrue(_saveManager.Load(0));
+            ulong revision = _saveManager.LoadRevision;
+            object liveSnapshot = ((ISaveable)settings).Serialize();
+            int notifications = 0;
+            _saveManager.Loaded += _ => notifications++;
+            string[] modes = new string[modeCount];
+            for (int i = 0; i < modes.Length; i++)
+            {
+                modes[i] = "{\"modeId\":\"mode-" + (duplicateIds ? 0 : i) + "\"}";
+            }
+            SaveSlotData rejected = new(1);
+            rejected.entries[other.SaveId] = 22;
+            rejected.entries[settings.SaveId] = $"{{\"version\":{version},\"modes\":[{string.Join(",", modes)}],\"tactics\":[],\"confirmed\":[]}}";
+            _saveManager.SetSlotData(1, rejected);
+
+            LogAssert.Expect(LogType.Error, new Regex(@"\[SaveManager\].*スロットの事前検証に失敗しました"));
+            Assert.IsFalse(_saveManager.Load(1));
+
+            Assert.AreEqual(11, other.Value);
+            Assert.AreEqual(1, other.DeserializationCount);
+            Assert.AreEqual(liveSnapshot, ((ISaveable)settings).Serialize());
+            Assert.AreEqual(0, _saveManager.ActiveSlotIndex);
+            Assert.AreSame(prior, _saveManager.LastLoadedSlot);
+            Assert.AreEqual(revision, _saveManager.LoadRevision);
+            Assert.AreEqual(0, notifications);
+        }
+
+        [Test]
+        public void ExpeditionTactics_UnlinkedModes_RoundTripAsEmbeddedCopies()
+        {
+            using ExpeditionCompanionAISettings settings = new();
+            _saveManager.Register(settings);
+            string removedModeId = settings.Modes.Save(new AIMode { modeName = "Former preset" });
+            string tacticId = settings.Tactics.Save("Tactic", new CompanionAIConfig
+            {
+                modes = new[]
+                {
+                    settings.Modes.GetById(removedModeId).Value,
+                    new AIMode { modeId = "", modeName = "Independent copy" },
+                },
+            });
+            Assert.IsTrue(settings.Modes.Delete(removedModeId));
+            Assert.IsNotNull(_saveManager.Save(0));
+            _saveManager.SetSlotData(1, new SaveSlotData(1));
+            Assert.IsTrue(_saveManager.Load(1));
+            Assert.That(settings.Tactics.Count, Is.Zero);
+
+            Assert.IsTrue(_saveManager.Load(0));
+
+            Assert.That(settings.Modes.Count, Is.Zero);
+            AIMode[] restored = settings.Tactics.GetById(tacticId).Value.modes;
+            Assert.AreEqual(removedModeId, restored[0].modeId);
+            Assert.AreEqual("Former preset", restored[0].modeName);
+            Assert.That(restored[1].modeId, Is.Empty);
+            Assert.AreEqual("Independent copy", restored[1].modeName);
+        }
+
         [Test]
         public void SaveManager_Load_WhenAListenerThrows_PublishesSuccessfullyAndNotifiesLaterListeners()
         {
