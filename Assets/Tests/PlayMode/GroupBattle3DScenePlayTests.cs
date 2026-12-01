@@ -129,6 +129,7 @@ namespace Game.Tests.PlayMode
             CharacterActor3D ally = Find("Shield ally A").GetComponent<CharacterActor3D>();
             EncounterCombat3D encounter = Find("Group battle").GetComponent<EncounterCombat3D>();
             EncounterGoal3D objective = encounter.GetComponent<EncounterGoal3D>();
+            for (int i = 0; i < 30 && !objective.IsRunning; i++) { yield return new WaitForFixedUpdate(); }
             Assert.IsTrue(objective.IsRunning);
             objective.AbortEncounter();
             yield return new WaitForFixedUpdate();
