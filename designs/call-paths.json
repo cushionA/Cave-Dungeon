@@ -6420,7 +6420,51 @@
         }
       ],
       "tests": [],
-      "notes": "現在の固定配置を起点に、種・役割・HP・位置・到達時間で担当を選ぶ。二・三人組、複数陣形、任意モード、別経路、ワープの許可と空き床、担当交代時の枠解放を確認する。"
+      "notes": "現在の固定配置を起点に、種・役割・HP・位置・到達時間で担当を選ぶ。固定枠の無効化と再割り当ては reassign-active-fixed-formation-slots を参照。二・三人組、複数陣形、任意モード、別経路、ワープの許可と空き床、組の担当交代時の枠解放を確認する。"
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "reassign-active-fixed-formation-slots",
+      "title": "集団戦の有効な固定陣形枠を割り当て直す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.FixedUpdate",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.IsActiveStation",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
+      ],
+      "notes": "固定更新の AssignStation と ReserveDefendStation は、無効なマーカーを候補から外す。有効な予備枠への移行、独立した床を指定する防衛号令、離脱・再有効化後の再割り当てを確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。b8a33f4 で新規回帰が無効化後の予備枠のアサーションで想定どおり失敗。6c1cdc3 で遭遇・集団戦シーン・号令入力・遠征の対象4フィクスチャ26件成功、失敗・スキップ0。実行ID: goal-feature-db-sol-formation-red/PlayMode.ylCQmUCs、goal-feature-db-sol-formation-green/PlayMode.HcirbbSf。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "a0011f364bf101f167ef18b5973c44a75a77d7abe1ac4f02075add05514fbb7e",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
+        "Assets/Scenes/GroupBattle3DTestScene.unity": "6dac38b8c282e8fcd9891173389d58c93a5b2f1a2f71e3875f00e777b2ae917f",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "b09bd17a8a64c950e7a2fb639be2a90b86f1c2ba52fd012e7d6e9beb2537e528",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "cacbaa923d1536e04591d338955628664f6bf41a6eaa3cf48db5faf6805dd095"
+      }
     }
   },
   {
