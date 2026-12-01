@@ -6192,6 +6192,97 @@
   {
     "feature": "AICore_SharedDecision3D",
     "path": {
+      "key": "approach-native-3d-last-reported-position",
+      "title": "3D遭遇で目撃が途切れたとき最後の報告地点へ歩く",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.CaptureFrame / Drive",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.CanRetainSighting",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.WalkStepTowardPoint",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.OnEncounterEnded",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+      ],
+      "notes": "自律接近が使った同じ遭遇の目撃を、現在の目撃と分けて保持する。目撃が途切れたら現在の床・遮蔽物で歩ける範囲だけを進む。古い目撃を攻撃と号令に使わない。Unity 6000.6.8f1 の PlayMode で、味方の報告が途切れた後も旧位置へ接近し、到着・即時の試行再開・同じ対象の再登録で旧位置を破棄したことを確認。 構成員の登録解除では、その個体が受信者、報告元、標的に当たる保持分を破棄する。遮蔽後に無関係な構成員を外しても、最後の報告地点への接近が続くことを確認。 1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはEncounterApproach_WhenEncounterRestarts_ClearsTheLastReport、EncounterApproach_WhenSightIsLost_WalksToLastReportAndClearsAtArrival、EncounterApproach_WhenTargetGenerationChanges_ClearsTheLastReport、EncounterApproach_WhenUnrelatedMemberLeaves_KeepsWalkingToTheLastReport。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "f916f97639c3e8e5c1000924dee2719a6f4b3ed4b7212e13d79d9fbe43fd33b3",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "df75c6a5855db6988eb8cb70b57543b096541bdf1bed725c761bdb5c7e66c078",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "e5ebddd1fc042d6df7e574b0ce17e24fe3ff27d6688b500e4b84687700035584"
+      }
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "select-recipient-scoped-native-3d-sighting",
+      "title": "遭遇個体が同じtickの直接目撃と味方の報告から相手を選ぶ",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.CaptureFrame",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.Capture",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.TryChooseSighting",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs",
+          "symbol": "EncounterSighting3D",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+      ],
+      "notes": "捕捉時点の受信者の3D座標で標的を選ぶ。受理済みの参加者は遭遇範囲を共有し、遭遇範囲の指定がない場合はシーンで分ける。同じ陣営・範囲・物理空間の味方の目撃を接近に使う。同じ標的を自身で目撃していれば直接目撃を選び、攻撃判断は直接目撃を要する。Unity 6000.6.8f1 PlayModeで目撃・遭遇戦闘22件を含む関連35件が成功。範囲指定のない加算シーン間は隔離し、範囲指定があっても物理空間が異なる個体を除外した。 同じXZで異なる支持床にいる標的について、高さ・物理空間・支持床を直接目撃と味方の目撃で読み、無効化した床を次のtickに引き継がないことを確認した。支持床のない目撃と標的未観測は区別する。 作者指定の目撃条件を統合後、既存回帰を再実行。1f7aa82 の集団戦実シーン、3D遭遇・観測・攻撃枠、号令入力、探索召喚、遠征モックの92件成功。実行ID: goal-feature-db-sol-commander-reported-rally-green/PlayMode.uaAHmNMV。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "df75c6a5855db6988eb8cb70b57543b096541bdf1bed725c761bdb5c7e66c078",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
+        "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "6ee3f220d48374c775fa7239a69e8ae4823693371066f75ea5c6f18db61baddf",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "e5ebddd1fc042d6df7e574b0ce17e24fe3ff27d6688b500e4b84687700035584",
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "33c9d4779b796e267734b775e67820f1877d449bf666ecfbc88e3da0ab0b6435"
+      }
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
       "key": "project-action-and-threat-facts",
       "title": "技の実行・危険・成立結果を個体の観測へ投影する",
       "implementation_status": "planned",
@@ -8362,63 +8453,93 @@
     "feature": "AICore_TerrainDecisionDataFlow",
     "path": {
       "key": "profile-and-share-observation",
-      "title": "AI観測の取得境界と同期・Burstの計測",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "title": "3D遭遇の固定更新で観測を共有し、実射線取得と標的選択を計測する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
-          "file": "Assets/MyAsset/Core/GameManager/SimulationTickRunner.cs",
-          "symbol": "SimulationTickRunner.Run",
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.FixedUpdate",
           "kind": "entry"
         },
         {
-          "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.CaptureSimulationObservation",
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.CaptureFrame",
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Core/AI/Core/AIObservationCoordinator.cs",
-          "symbol": "AIObservationCoordinator.Capture",
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.Capture",
           "kind": "write"
         },
         {
-          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
-          "symbol": "AIDecisionSystem.Schedule",
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.HasSight",
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
-          "symbol": "AIDecisionSystem.CaptureWorld",
-          "kind": "write"
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.HasCurrentReport",
+          "kind": "read"
         },
         {
-          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
-          "symbol": "AIQueryKernel.Decide",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
-          "symbol": "AIDecisionSystem.CompleteAndApply",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
-          "symbol": "JudgmentLoop.ApplyDecision",
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.TryChooseSighting",
           "kind": "output"
         }
       ],
       "tests": [
-        "Assets/Tests/EditMode/Performance_BaselineBenchmarks.cs",
-        "Assets/Tests/EditMode/AIDecisionSystemTests.cs",
-        "Assets/Tests/PlayMode/AIObservationFlowTests.cs",
-        "Assets/Tests/PlayMode/SceneGimmickCombatTests.cs",
-        "Assets/Tests/EditMode/Performance_AIObservationWorkloads.cs"
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
       ],
-      "notes": "既存の100体×100候補のベンチマークは、距離順の標的選択について観測生成から反映までの時間とGCを測り、先頭1体の標的を照合する。同期側はJudgmentLoop.EvaluateObserved、Burst側はNativeコピー後のDecisionJob.Executeから共通のDecideを呼ぶ。戦闘移動と向きはGameManager.TryGetTargetOffset、通常追従はCompanionCharacter.TryGetFollowPositionsからGameManager.TryGetObservedPairを使う。同じtick・現世代の自己と相手をまとめて読み、片方の観測が欠けたときだけ双方の予備座標を取得する。実測したコピー負荷を基に共有を選ぶ場合はJob完了までバッファを固定する。同じ観測インスタンスを渡す8体・32体・100体の3ケースを追加し、全個体の標的世代と攻撃ルール、発行回数が一致した。同期とBurstの時間、観測、Burstの準備・コピーとスケジュール・完了・反映、計測スレッドのGCを記録した。地形照会、Job内の判定単独、共有バッファの切替条件は未検証。 Physics2Dの実測と射線観測のNativeコピーはprofile-observed-2d-target-sightへ記録した。ほかの地形照会、Job内の判定単独と共有切替は残る。 3D遭遇内の射線取得と共有スナップショットの読み出しはprofile-native-3d-encounter-observationに記録した。3Dの共通判断・Burstとの接続は未計測。",
+      "notes": "現行の3D受入範囲は、遭遇の固定更新で一度取得した観測を、同じtickの個体の標的選択と指揮官の報告確認で共有する経路。Physics3Dの実射線と支持床を使い、4×8・16×32体の開放、全面遮蔽、半面遮蔽で取得と全味方の標的選択を計測した。個体の世代・物理空間・観測tick・支持床、本人の目撃と味方報告を照合した。集団戦実シーンで指定前衛の報告から集合を発令することも確認した。Unity 6000.6.8f1 Linux Editor。7d085f9のPlay Mode 9件と1f7aa82のPlay Mode 92件が成功。実行ID: goal-feature-db-sol-mixed-sighting-profile-final/PlayMode.2RpoEWI1、goal-feature-db-sol-commander-reported-rally-green/PlayMode.uaAHmNMV。計測値は実験記録を参照。旧2Dの同期・BurstとPhysics2Dの射線は旧2D実験記録およびprofile-observed-2d-target-sightに保持する。Job内の判定単独、Nativeバッファ共有への切替、3D共通判断・Burstは別の計測対象。",
       "verification_hashes": {
-        "Assets/Tests/EditMode/Performance_AIObservationWorkloads.cs": "35794d2e439f018d097a63e0231af14ebef4dbe097a6c0ae7027e590ce1c69e3",
-        "docs/reports/experiments/2026-11-24_ai-terrain-gimmicks.md": "cf2595803346f300bd75fb9bace5de253b6dda0323c046055b2d54f3512120a6"
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "df75c6a5855db6988eb8cb70b57543b096541bdf1bed725c761bdb5c7e66c078",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
+        "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "6ee3f220d48374c775fa7239a69e8ae4823693371066f75ea5c6f18db61baddf",
+        "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "e5ebddd1fc042d6df7e574b0ce17e24fe3ff27d6688b500e4b84687700035584",
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "33c9d4779b796e267734b775e67820f1877d449bf666ecfbc88e3da0ab0b6435",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "42b97ed61f45450abc2614d81caaca387b6f54062d1c953401cd04ecbff9485a",
+        "docs/reports/experiments/2026-12-01_native-3d-observation-profile.md": "19fb2224edfd4806ed99b99647ac21f2bb3823cf4519f314369a9417ce3d1782"
+      }
+    }
+  },
+  {
+    "feature": "AICore_TerrainDecisionDataFlow",
+    "path": {
+      "key": "profile-native-3d-encounter-observation",
+      "title": "3D遭遇の実射線取得と共有観測の標的選択を計測する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.Capture",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.HasSight",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.TryChooseSighting",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs"
+      ],
+      "notes": "Unity 6000.6.8f1 Linux EditorのPlay Modeで、同じ物理シーンの4×8・16×32、開放と全面遮蔽を計測し、目撃数・直接目撃・同じ観測tickでの標的選択を照合した。計測2件と既存観測5件が成功。計測条件・時間・割り当て回数は実験記録を参照。ネイティブ遭遇の観測取得と読み出しの計測。共通判断、Burst、製品ビルドは範囲外。 支持床の観測追加後も同じ2条件を再計測し、実験記録に併記した。 支持床ありで半面遮蔽を加え、直接目撃と味方報告の両方を選ぶ場合を計測した。既存の攻撃権限試験を含むPlayMode 9件が成功した。 1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはProfileNativeSight_FourObserversAndEightTargets、ProfileNativeSight_SixteenObserversAndThirtyTwoTargets。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "33c9d4779b796e267734b775e67820f1877d449bf666ecfbc88e3da0ab0b6435",
+        "docs/reports/experiments/2026-12-01_native-3d-observation-profile.md": "19fb2224edfd4806ed99b99647ac21f2bb3823cf4519f314369a9417ce3d1782"
       }
     }
   },
@@ -8471,52 +8592,64 @@
     "path": {
       "key": "combat-approach-route",
       "title": "戦闘接近の候補評価と選んだ経路の受け渡し",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
-          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
-          "symbol": "AIQueryKernel.Decide",
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.Capture",
           "kind": "entry"
         },
         {
-          "file": "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs",
-          "symbol": "AIDecisionResult",
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.TryPrepareCandidate / FindRoute",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.Decision",
           "kind": "write"
         },
         {
-          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
-          "symbol": "JudgmentLoop.ApplyDecision",
-          "kind": "call"
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.TryFollow",
+          "kind": "read"
         },
         {
-          "file": "Assets/MyAsset/Core/AI/Core/ActionExecutor.cs",
-          "symbol": "ActionExecutor.Execute",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs",
-          "symbol": "ActionExecutorController.ExecuteCommand",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs",
-          "symbol": "ActionExecutorController.Dispatch",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs",
-          "symbol": "ActionExecutorController.RefreshAIMovement",
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulateFixedStep",
           "kind": "output"
         }
       ],
       "tests": [
-        "Assets/Tests/EditMode/AIDecisionSystemTests.cs",
-        "Assets/Tests/PlayMode/AIExecutionBridgeTests.cs"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs"
       ],
-      "notes": "現在のMoveToTargetは開始時と継続中に観測座標から標的への方向を求める。AIDecisionResultには観測tick、判定revision、実行者と標的のActorRef、actionIndexがある。戦闘接近では実行者の攻撃が標的に届く地点を候補とし、ナビと物理照会で到達可否・所要時間・着地点の空き・射線を求める。選んだ候補IDと経路ハンドルを移動に渡す。同じtickで標的がAからBに変わったらB向けの候補を使い、遮蔽物を迂回して選んだ攻撃地点へ着くことを確かめる。標的の世代交代、経路の閉塞、進捗停止では古い経路を破棄して再探索する。シスターの合流ワープは通常追従で扱う。 スタン中の候補へ接近する試験では、候補のスタン解除までの残り時間と、現在の行動が終わってから接近し初撃が当たるまでの所要時間を比べる。距離の上限ちょうど、初撃と解除が同時、現在の行動に硬直が残る場合を別々に確認する。 3D遭遇の歩行迂回はroute-native-3d-encounter-approachで接続済み。共通の判断結果から経路を渡す処理、特殊移動、初撃時刻の比較は残る。",
-      "verification_hashes": {}
+      "notes": "現行ネイティブ3Dの戦闘接近を対象とする。観測した標的へ届く候補を支持床・通過幅・射線・移動時間で照合し、観測時点と実行者・標的の世代に結び付いた経路IDを既存のモーターへ渡す。実壁の迂回と命中、到達不能な標的から次候補への切替、同じ標的で古い判断や支持床を失った場合の再探索を確認した。床と射線が有効でも進捗が停止した場合は旧経路を失効させ、同じ標的へ新しい経路で進んで命中した。独立版a1986ebで進捗停止の回帰1件が通過（PlayMode.KhqgoHtv）。観測と指定床の統合版032d8d7で遭遇・目撃・召喚・集団戦・区画境界のPlayMode 89件が成功（PlayMode.q3yzEDPh）。 旧2DのAIDecisionResultと実行ブリッジの証跡はAIDecisionSystemTestsとAIExecutionBridgeTestsに残る。NavMeshハンドルとスタン解除に合わせる初撃時刻の計画は別の設計範囲。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "f916f97639c3e8e5c1000924dee2719a6f4b3ed4b7212e13d79d9fbe43fd33b3",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "df75c6a5855db6988eb8cb70b57543b096541bdf1bed725c761bdb5c7e66c078",
+        "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs": "1da598362b0e70f42ede6870374f2f8ddcad5acb9785dbafbbf01e803e3a683c",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
+        "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "6ee3f220d48374c775fa7239a69e8ae4823693371066f75ea5c6f18db61baddf",
+        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "dd00a3a287bbd02c169e5bd72d93a3dd52e3d32e1fae7ee55e2bc50e3717e4f8",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
+        "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "e5ebddd1fc042d6df7e574b0ce17e24fe3ff27d6688b500e4b84687700035584",
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "33c9d4779b796e267734b775e67820f1877d449bf666ecfbc88e3da0ab0b6435",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ac3324d1134bfa938202a766d06c878660c8eeb7084f3fa0e17ea0addd81e5c9",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "42b97ed61f45450abc2614d81caaca387b6f54062d1c953401cd04ecbff9485a",
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "fd8faad4d2a1459dccb60c88f19bc06c135a657987c3fbbc3ef1408580b7bb08"
+      }
     }
   },
   {
@@ -8557,7 +8690,7 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "経路を同じ観測時点の実行者・標的の世代と結び付ける。壁・橋の迂回と命中、標的変更、世代交代、同じ時点の閉塞と旧経路の拒否を確認した。 移動直前の拒否判定は選んだ観測の位置を基準とし、経路再計画は前回の計画位置を基準とする。 自分の攻撃枠を保持中の向きと、次候補への接近を同じ版へ取り込んだ後に、Unity 6000.6.8f1のPlayModeで関連56件を再検証した。 配置済みの同期攻撃を統合した307a50eで関連PlayMode 71件が成功した。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはEncounterApproach_WhenShortRouteCloses_ReplansAroundOtherSide。 1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはEncounterApproach_WhenShortRouteCloses_ReplansAroundOtherSide、EncounterApproach_WithAllySighting_DetoursAroundSolidWallAndHits。 a4c58d1のPlayModeで当経路の登録済みフィクスチャを再実行した（PlayMode.arabhuDc）。",
+      "notes": "経路を同じ観測時点の実行者・標的の世代と結び付ける。壁・橋の迂回と命中、標的変更、世代交代、同じ時点の閉塞と旧経路の拒否を確認した。 移動直前の拒否判定は選んだ観測の位置を基準とし、経路再計画は前回の計画位置を基準とする。 自分の攻撃枠を保持中の向きと、次候補への接近を同じ版へ取り込んだ後に、Unity 6000.6.8f1のPlayModeで関連56件を再検証した。 配置済みの同期攻撃を統合した307a50eで関連PlayMode 71件が成功した。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはEncounterApproach_WhenShortRouteCloses_ReplansAroundOtherSide。 1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはEncounterApproach_WhenShortRouteCloses_ReplansAroundOtherSide、EncounterApproach_WithAllySighting_DetoursAroundSolidWallAndHits。 a4c58d1のPlayModeで当経路の登録済みフィクスチャを再実行した（PlayMode.arabhuDc）。 上段リンクの追加後に遭遇と召喚展開のPlayMode 40件、上段判定の更新後に43件を独立構成で再検証した。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "e9dca778502a7018d8b6444b6a7976e612bf7faeb82dcd08631e7d766ac00dc4",
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "beaa96dffc962fb0c61291e9aabcd313cc0b37f7dd862a691d3452d5eb1fd463",
@@ -8573,52 +8706,55 @@
     "path": {
       "key": "special-terrain-traversal",
       "title": "能力に応じた特殊移動リンクと着地後の経路再開",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
-          "file": "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs",
-          "symbol": "ActionExecutorController.RefreshAIMovement",
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
           "kind": "entry"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
-          "symbol": "GameActionRuntime.BeginJump",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/Movement/GroundMovementLogic.cs",
-          "symbol": "GroundMovementLogic.TryStartJump",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Character/BaseCharacter.Physics.cs",
-          "symbol": "BaseCharacter.SetPhysicsVelocity",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Character/BaseCharacter.cs",
-          "symbol": "BaseCharacter.CaptureSimulationPhysics",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Physics/RigidbodyCharacterPhysics2D.cs",
-          "symbol": "RigidbodyCharacterPhysics2D.QueryGround",
+          "file": "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs",
+          "symbol": "EncounterJumpLink3D",
           "kind": "read"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
-          "symbol": "GameActionRuntime.EndJump",
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs",
+          "symbol": "EncounterCombatant3D.CanUseJumpLinks",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.FindRoute / TryFollow",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.TryContinueJump / RejectJump",
           "kind": "output"
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/PlayerActionCancellationTests.cs",
-        "Assets/Tests/PlayMode/CharacterPhysicsBoundaryTests.cs"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs"
       ],
-      "notes": "既存のプレイヤーはBeginJumpで行動を受理し、移動処理で鉛直速度を設定する。AIの選択経路からこの踏切と着地判定につなぐ。シーンの固定リンクIDに踏切・着地アンカー、動作、方向を持たせ、NavMeshリンクの実行時IDと対応させる。同程度の高さの溝・降下は自動生成の候補とし、登り・特殊動作は手配置する。能力で使えるリンクを絞り、歩行区間と特殊区間の順序を保つ。TestSceneBuilder.CreateGapの下には床が続くため、検証には床を分けた溝と迂回橋を使う。同じ目的地へ、跳べるキャラは溝を越え、歩行のみのキャラは橋を渡る。現行のQueryGroundが返す接地と法線に加え、予定した足場への着地を確認して歩行を再開する。別の足場への着地、着地失敗、着地点の閉塞では再探索する。 3D遭遇の片方向ジャンプと歩行の切替はtraverse-native-3d-jump-linksで接続した。3Dの下段へはリンクごとに最大落差を設定できる。既存2DのAIと特殊移動の接続や、上段向けのリンクとその他の特殊動作は残る。",
-      "verification_hashes": {}
+      "notes": "現行のネイティブ3Dで、検証用遭遇に手配置した踏切・着地アンカー、指定床、片方向リンクを対象に接続を確認した。ジャンプ能力と実モーターで溝・上り・下りを横断し、指定床に接地して接近と命中を続ける。能力がない場合や着地点が塞がれた場合は歩行経路を選ぶ。跳躍中に指定床を失うと水平誘導を止める。別の支持面に着地した後、設定した坂を経由して別の上段床へ進み、同じ標的に実際に命中した。Unity 6000.6.8f1の遭遇・召喚PlayModeは床喪失の修正後46件（23a56cd、PlayMode.c8t18jqH）、迂回後の命中を追加した版で47件（717c4c0、PlayMode.1Hmzm7Pj）が成功した。 検証対象のアンカーはテスト内の配置。出荷マップの配置、任意のNavMesh連携、リンクの自動生成、その他の特殊移動は別の経路で扱う。 旧2DのプレイヤーはBeginJumpとQueryGroundで踏切と接地を処理する。PlayerActionCancellationTestsとCharacterPhysicsBoundaryTestsはその既存経路の証跡として残し、今回の3D検証範囲には含めない。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "f916f97639c3e8e5c1000924dee2719a6f4b3ed4b7212e13d79d9fbe43fd33b3",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "df75c6a5855db6988eb8cb70b57543b096541bdf1bed725c761bdb5c7e66c078",
+        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "834791e50c6eb46c81b70015d9a5e25d081ebc5509aa4efc3e6d96469ff5e610",
+        "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs": "1da598362b0e70f42ede6870374f2f8ddcad5acb9785dbafbbf01e803e3a683c",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "e5ebddd1fc042d6df7e574b0ce17e24fe3ff27d6688b500e4b84687700035584",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ac3324d1134bfa938202a766d06c878660c8eeb7084f3fa0e17ea0addd81e5c9"
+      }
     }
   },
   {
@@ -8667,14 +8803,62 @@
       ],
       "notes": "同じ物理シーンの踏切、着地点と床を作者が指定する。ジャンプ能力と実モーターの距離、上空と着地先の空きを照合する。溝を越えて着地後に命中し、能力なしと着地先の閉塞では橋を渡る。遭遇が飛行中に終了した場合も着地し、古い接近行動はそこで終了する。 Unity 6000.6.8f1でEncounterCombat3DPlayTests 9件、ExpeditionSummonDeployment3DPlayTests 10件が成功。 遭遇の終了・無効化・破棄と参加解除で飛行中のモーターを引き継ぎ、着地後に旧経路を再開しないことを確認した。 下段へのジャンプはリンクごとに最大落差を指定する。実床で0.625m低い指定面への着地と命中、落差上限超過と着地点の閉塞時にジャンプを選ばないことを確認した。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはEncounterTraversal_WhenSessionEndsInFlight_LandsWithoutAttack、EncounterTraversal_WithDirectedJump_CrossesGapAndHitsAfterLanding。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。該当ケースはEncounterTraversal_WithDirectedJump_CrossesGapAndHitsAfterLanding、EncounterTraversal_WhenSessionEndsInFlight_LandsWithoutAttack。 1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはEncounterTraversal_WhenSessionEndsInFlight_LandsWithoutAttack、EncounterTraversal_WithDirectedJump_CrossesGapAndHitsAfterLanding。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "e9dca778502a7018d8b6444b6a7976e612bf7faeb82dcd08631e7d766ac00dc4",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "beaa96dffc962fb0c61291e9aabcd313cc0b37f7dd862a691d3452d5eb1fd463",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "f916f97639c3e8e5c1000924dee2719a6f4b3ed4b7212e13d79d9fbe43fd33b3",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "df75c6a5855db6988eb8cb70b57543b096541bdf1bed725c761bdb5c7e66c078",
         "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "834791e50c6eb46c81b70015d9a5e25d081ebc5509aa4efc3e6d96469ff5e610",
-        "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs": "a97a4d0acf53b5d64a7ec021cac6c74392ed73ff7cc8c3e8217a065c1b347a8d",
+        "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs": "1da598362b0e70f42ede6870374f2f8ddcad5acb9785dbafbbf01e803e3a683c",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "c42f5a8a2a9b6977bce27f861661c2927bb44d524d827110e667388ce7342b23",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "e5ebddd1fc042d6df7e574b0ce17e24fe3ff27d6688b500e4b84687700035584",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ac3324d1134bfa938202a766d06c878660c8eeb7084f3fa0e17ea0addd81e5c9",
-        "designs/systems/AICore.md": "0e80a0d6fcaaac2e1991cf5dbc0abe4e082a2fc07d758fa5167be75933e458de"
+        "designs/systems/AICore.md": "dbd80eb8855d125329f22e42e83c3ffc9edfe33570efdd0dbc5c09f544f9331a"
+      }
+    }
+  },
+  {
+    "feature": "AICore_TerrainDecisionDataFlow",
+    "path": {
+      "key": "traverse-native-3d-upward-jump-links",
+      "title": "3D遭遇の戦闘個体が設定済みの片方向リンクで上段へ跳ぶ",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs",
+          "symbol": "EncounterJumpLink3D.MaxAscent",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.FindRoute / TryGetJumpArc / TryFollow",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.TryContinueJump",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+      ],
+      "notes": "上段へのリンクに許容高低差を設定し、個体のジャンプ能力・水平速度・滞空時間と足場の縁を照合する。指定床へ着地した後に接近と攻撃を続ける。0.625m上の実床での着地と命中、設定上限・個体の跳躍上限を超える場合、足場の縁が軌道を遮る場合を回帰テストの対象とする。 Unity 6000.6.8f1 の遭遇と召喚展開の PlayMode 40件が通過。実装前は上段へ移動して命中する回帰1件が失敗した。 レビュー反映後の PlayMode 43件が通過。遮蔽外の別面まで調べた修正前の対照1件が失敗した。 到達可能な上段でも個体のリンク利用が無効なら下段に留まり、指定床が無効なときは同じ位置に別の支持床があっても代用しない。 Unity 6000.6.8f1 の遭遇・召喚 PlayMode 45件が成功（PlayMode.QQBSRN7m）。 実際の上段への跳躍中に指定床を失うと水平誘導を止め、下段の支持面に着地する。修正前は指定床を無効化した次の固定更新にも水平位置が変わった（PlayMode.WqTfJVDO）。Unity 6000.6.8f1の遭遇・召喚PlayMode 46件が成功（PlayMode.c8t18jqH）。 別の支持面を持つ上段に標的を残し、跳躍中に指定床を無効化した。下段への着地後に設定済みの坂を選び直し、上段の実床に接地してから同じ標的に命中した。Unity 6000.6.8f1の遭遇・召喚PlayMode 47件が成功（PlayMode.1Hmzm7Pj）。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "f916f97639c3e8e5c1000924dee2719a6f4b3ed4b7212e13d79d9fbe43fd33b3",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "df75c6a5855db6988eb8cb70b57543b096541bdf1bed725c761bdb5c7e66c078",
+        "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs": "1da598362b0e70f42ede6870374f2f8ddcad5acb9785dbafbbf01e803e3a683c",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "e5ebddd1fc042d6df7e574b0ce17e24fe3ff27d6688b500e4b84687700035584"
       }
     }
   },
@@ -12582,7 +12766,7 @@
       ],
       "notes": "同じ区画に指定された床の中継点を使い、登録済みの騎士の近くへ歩く。停止条件は追従距離と通視。実壁を迂回して同じ登録世代で追いつき、経路がすべて塞がれば停止して目の前の通路が開いた後に移動を再開する。中継点の未設定時は直進する。探索と戦闘の切り替え順が入れ替わっても物理更新を一度だけ進める。 迂回を準備できないときは、騎士への見通しと次の1m以内の区間の支持・通過幅を確認して直進する。探索範囲を超えた平床では再探索待ち中から歩き、溝の手前では止まることを確認した。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはNormalDeployment_WithAuthoredDetour_WalksAroundWallAndCatchesKnight。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。該当ケースはNormalDeployment_WithAuthoredDetour_WalksAroundWallAndCatchesKnight。 1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはNormalDeployment_WithAuthoredDetour_WalksAroundWallAndCatchesKnight。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "e9dca778502a7018d8b6444b6a7976e612bf7faeb82dcd08631e7d766ac00dc4",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "f916f97639c3e8e5c1000924dee2719a6f4b3ed4b7212e13d79d9fbe43fd33b3",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "7b56c95e7580facb8faa75d5ae1abe3051fdbe41a04e8b4540534d89ac612e35",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ac3324d1134bfa938202a766d06c878660c8eeb7084f3fa0e17ea0addd81e5c9"
