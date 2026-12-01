@@ -228,6 +228,67 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Capture_ReportsDistinctSupportsUntilTheFloorOrSightIsLost()
+        {
+            BoxCollider lowerFloor = NewObject(_room, "Lower floor", new Vector3(0f, -0.25f, 2f)).AddComponent<BoxCollider>();
+            BoxCollider upperFloor = NewObject(_room, "Upper floor", new Vector3(0f, 1.75f, 2f)).AddComponent<BoxCollider>();
+            lowerFloor.size = upperFloor.size = new Vector3(1.6f, 0.5f, 1.6f);
+            CharacterActor3D lower = CreateActor(_room, "Lower target", new Vector3(0f, 0.04f, 2f), CharacterBelong.Enemy);
+            CharacterActor3D upper = CreateActor(_room, "Upper target", new Vector3(0f, 2.04f, 2f), CharacterBelong.Enemy);
+            ActorRef observer = CreateActor(_room, "Observer", new Vector3(0f, 0f, -2f), CharacterBelong.Ally).Actor;
+            ActorRef scout = CreateActor(_room, "Scout", new Vector3(2f, 0f, 2f), CharacterBelong.Ally).Actor;
+            BoxCollider wall = CreateWall(new Vector3(0f, 1.5f, 0f));
+            wall.size = new Vector3(1.5f, 3f, 0.3f);
+            wall.enabled = false;
+            ActorRef[] participants = { observer, scout, lower.Actor, upper.Actor };
+            LayerMask obstacles = LayerMask.GetMask("Ground");
+            PhysicsScene world = _room.GetPhysicsScene();
+            Physics.SyncTransforms();
+            for (int step = 0; step < 12 && (lower.Motor.Ground.Surface != lowerFloor || upper.Motor.Ground.Surface != upperFloor); step++)
+            {
+                lower.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                upper.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(lower.Motor.Ground.Surface, Is.EqualTo(lowerFloor));
+            Assert.That(upper.Motor.Ground.Surface, Is.EqualTo(upperFloor));
+
+            _observation.Capture(participants, 8f, obstacles);
+            Assert.That(_observation.TryChooseSighting(observer, lower.Actor, out EncounterSighting3D lowerSight), Is.True);
+            Assert.That(_observation.TryChooseSighting(observer, upper.Actor, out EncounterSighting3D upperSight), Is.True);
+            Assert.That(lowerSight.Observer, Is.EqualTo(observer));
+            Assert.That(upperSight.Observer, Is.EqualTo(observer));
+            Assert.That(upperSight.Position.x, Is.EqualTo(lowerSight.Position.x));
+            Assert.That(upperSight.Position.z, Is.EqualTo(lowerSight.Position.z));
+            Assert.That(upperSight.Position.y - lowerSight.Position.y, Is.GreaterThan(1.9f));
+            Assert.That(lowerSight.GroundSurface, Is.EqualTo(lowerFloor));
+            Assert.That(upperSight.GroundSurface, Is.EqualTo(upperFloor));
+            Assert.That(lowerSight.World, Is.EqualTo(world));
+            Assert.That(upperSight.World, Is.EqualTo(world));
+
+            wall.enabled = true;
+            _observation.Capture(participants, 8f, obstacles);
+            Assert.That(_observation.TryChooseSighting(observer, upper.Actor, out EncounterSighting3D report), Is.True);
+            Assert.That(report.Observer, Is.EqualTo(scout));
+            Assert.That(report.ObservationTick, Is.EqualTo(_observation.Tick).And.GreaterThan(upperSight.ObservationTick));
+            Assert.That(report.Position, Is.EqualTo(upperSight.Position));
+            Assert.That(report.World, Is.EqualTo(world));
+            Assert.That(report.GroundSurface, Is.EqualTo(upperFloor));
+
+            upperFloor.enabled = false;
+            Assert.That(upper.Motor.Ground.Surface, Is.EqualTo(upperFloor));
+            _observation.Capture(participants, 8f, obstacles);
+            Assert.That(_observation.TryChooseSighting(observer, upper.Actor, out EncounterSighting3D unsupported), Is.True);
+            Assert.That(unsupported.GroundSurface, Is.Null);
+            Assert.That(_observation.TryChooseSighting(observer, lower.Actor, out EncounterSighting3D supported), Is.True);
+            Assert.That(supported.GroundSurface, Is.EqualTo(lowerFloor));
+            Assert.That(report.GroundSurface, Is.EqualTo(upperFloor));
+
+            _observation.Capture(new[] { observer, lower.Actor, upper.Actor }, 8f, obstacles);
+            Assert.That(_observation.TryChooseSighting(observer, upper.Actor, out _), Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator Capture_WhenTerrainMovesOrTargetReusesItsHash_RebuildsCurrentSightings()
         {
             CharacterActor3D ally = CreateActor(_room, "Observer", Vector3.zero, CharacterBelong.Ally);

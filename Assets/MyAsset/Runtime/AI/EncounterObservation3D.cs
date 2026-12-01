@@ -18,6 +18,7 @@ namespace Game.Runtime
             public readonly CharacterController body;
             public readonly Vector3 bodyCenter;
             public readonly Vector3 position;
+            public readonly Collider groundSurface;
 
             public Participant(ActorRef actor, CharacterBelong faction, Scene scope, PhysicsScene world, CharacterActor3D character)
             {
@@ -28,6 +29,15 @@ namespace Game.Runtime
                 body = character.Body;
                 bodyCenter = body.bounds.center;
                 position = character.Motor.FeetPosition;
+                groundSurface = CaptureGround(character.Motor.Ground.Surface, world);
+            }
+
+            private static Collider CaptureGround(Collider ground, PhysicsScene world)
+            {
+                if (ground == null || !ground.enabled) { return null; }
+                GameObject floor = ground.gameObject;
+                Scene floorScene = floor.scene;
+                return floor.activeInHierarchy && floorScene.isLoaded && floorScene.GetPhysicsScene() == world ? ground : null;
             }
         }
 
@@ -96,7 +106,8 @@ namespace Game.Runtime
                         continue;
                     }
 
-                    sightings.Add(new EncounterSighting3D(observer.actor, target.actor, Tick, target.position, target.bodyCenter));
+                    sightings.Add(new EncounterSighting3D(observer.actor, target.actor, Tick, target.position, target.bodyCenter,
+                        target.world, target.groundSurface));
                     _visiblePairs.Add((observer.actor, target.actor));
                 }
             }
