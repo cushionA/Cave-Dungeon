@@ -274,6 +274,53 @@ namespace Game.Tests.PlayMode
             Assert.That(_knight.Motor.Velocity.y, Is.GreaterThan(2f));
         }
 
+        [UnityTest]
+        public IEnumerator AuthoredCharge_KeepsTheForwardMotionWindowUntilRelease()
+        {
+            ConfigureMotionAttack(6f, 0.2f, 0.12f);
+            _motionAttack.chargeTimeMin = 0.1f;
+            _motionAttack.chargeTimeMax = 0.3f;
+            _motionAttack.chargeDamageMultiplier = 2f;
+            GameManager.Instance.enabled = true;
+            _input.SwitchCurrentControlScheme("Gamepad", _gamepad);
+            float start = _knight.transform.position.z;
+            InputSystem.QueueStateEvent(_gamepad, new GamepadState().WithButton(GamepadButton.West));
+            InputSystem.Update();
+            for (int i = 0; i < 30; i++) { yield return new WaitForFixedUpdate(); }
+
+            ActionExecutionSystem execution = GameManager.Actions.Execution;
+            Assert.IsTrue(execution.GetPrimary(_knight.Actor.Hash, out ActionExecution holding));
+            Assert.AreEqual(AnimationPhase.Charging, holding.phase);
+            Assert.That(_knight.transform.position.z, Is.EqualTo(start).Within(0.001f));
+
+            InputSystem.QueueStateEvent(_gamepad, new GamepadState());
+            InputSystem.Update();
+            for (int i = 0; i < 12; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(_knight.transform.position.z - start, Is.EqualTo(6f * 0.12f).Within(0.006f));
+        }
+
+        [UnityTest]
+        public IEnumerator AirborneAttack_DoesNotApplyTheGroundedForwardMotionWindow()
+        {
+            ConfigureMotionAttack(6f, 0f, 0.12f);
+            GameManager.Instance.enabled = true;
+            _input.SwitchCurrentControlScheme("Gamepad", _gamepad);
+            InputSystem.QueueStateEvent(_gamepad, new GamepadState().WithButton(GamepadButton.South));
+            InputSystem.Update();
+            InputSystem.QueueStateEvent(_gamepad, new GamepadState());
+            InputSystem.Update();
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(_knight.Motor.IsGrounded);
+
+            float start = _knight.transform.position.z;
+            TapAttack();
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(GameManager.Actions.Execution.GetPrimary(_knight.Actor.Hash, out _));
+            for (int i = 0; i < 8; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsFalse(_knight.Motor.IsGrounded);
+            Assert.That(_knight.transform.position.z, Is.EqualTo(start).Within(0.001f));
+        }
+
         private void ConfigureMotionAttack(float speed, float start, float duration)
         {
             _motionAttack = ScriptableObject.CreateInstance<AttackInfo>();
