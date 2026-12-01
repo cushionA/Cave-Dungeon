@@ -88,7 +88,7 @@ namespace Game.Runtime
 
         public void Open()
         {
-            if (_overlay != null || !IsAvailable()) { return; }
+            if (_overlay != null || Time.timeScale <= 0f || !IsAvailable()) { return; }
             InputActionAsset actions = _input.actions;
             if (actions == null) { return; }
             InputActionMap gameplayMap = actions.FindActionMap("Player");
@@ -132,7 +132,7 @@ namespace Game.Runtime
             _gameplayMap = _menuMap = null;
         }
 
-        private bool IsAvailable() => Time.timeScale > 0f && isActiveAndEnabled && _document != null && _document.isActiveAndEnabled
+        private bool IsAvailable() => isActiveAndEnabled && _document != null && _document.isActiveAndEnabled
             && _document.rootVisualElement != null && loadout != null && loadout.isActiveAndEnabled
             && loadout.gameObject.scene == gameObject.scene && _knight != null && _knight.IsAlive
             && _input != null && _input.isActiveAndEnabled && _input.inputIsActive;
