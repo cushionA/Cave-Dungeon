@@ -73,6 +73,7 @@ namespace Game.Runtime
         public static InventoryManager Inventory => Instance != null ? Instance._core.Inventory : null;
         public static ConsumableBelt ConsumableBelt => Instance != null ? Instance._core.ConsumableBelt : null;
         public static PlayerCombatLoadoutSelection CombatLoadout => Instance != null ? Instance._core.CombatLoadout : null;
+        public static WorldItemCollection WorldItems => Instance != null ? Instance._core.WorldItems : null;
         public static SaveManager Saves => Instance != null ? Instance._core.Saves : null;
         internal static LevelUpLogic PlayerLevel => Instance != null ? Instance._core.PlayerLevel : null;
         internal static FlagManager Flags => Instance != null ? Instance._core.Flags : null;
