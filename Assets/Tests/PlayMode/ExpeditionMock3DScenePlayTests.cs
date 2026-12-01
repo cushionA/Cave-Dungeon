@@ -11,6 +11,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -486,14 +487,17 @@ namespace Game.Tests.PlayMode
                 void Aim()
                 {
                     Physics.SyncTransforms();
-                    devices.Set(mouse.position, (Vector2)camera.WorldToScreenPoint(caster.Body.bounds.center));
+                    InputSystem.QueueStateEvent(mouse, new MouseState { position = camera.WorldToScreenPoint(caster.Body.bounds.center) });
+                    InputSystem.Update();
                 }
 
                 void Tap(double duration = 0.08)
                 {
-                    devices.Press(keyboard.fKey);
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.F));
+                    InputSystem.Update();
                     devices.currentTime += duration;
-                    devices.Release(keyboard.fKey);
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+                    InputSystem.Update();
                 }
             }
             finally
