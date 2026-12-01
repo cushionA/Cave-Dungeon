@@ -77,6 +77,23 @@ namespace Game.Core
             new AIActorObservation(actor, vitals, combat, flags, physicsScene);
     }
 
+    /// <summary>3Dで直接観測した技の予備動作。実行カタログと共通実行器のIDを使う。</summary>
+    public readonly struct AIObservedAttackWindup3D
+    {
+        public ActorRef Source { get; }
+        public long ExecutionId { get; }
+        public int DefinitionId { get; }
+        public float PhaseElapsed { get; }
+
+        public AIObservedAttackWindup3D(ActorRef source, long executionId, int definitionId, float phaseElapsed)
+        {
+            Source = source;
+            ExecutionId = executionId;
+            DefinitionId = definitionId;
+            PhaseElapsed = phaseElapsed;
+        }
+    }
+
     /// <summary>同じ固定tickの判断器が共有する値snapshot。取得していない情報はfalseで返す。</summary>
     public sealed class AIObservationContext
     {
@@ -89,6 +106,7 @@ namespace Game.Core
         private readonly Dictionary<ActorRef, ActorRef> _targets = new Dictionary<ActorRef, ActorRef>();
         private readonly Dictionary<ActorRef, float> _stunRemaining = new Dictionary<ActorRef, float>();
         private readonly Dictionary<ActorRef, int> _nearbyHostileProjectileCounts = new Dictionary<ActorRef, int>();
+        private readonly Dictionary<(ActorRef observer, ActorRef source), AIObservedAttackWindup3D> _attackWindups3D = new();
         private readonly Dictionary<(ActorRef owner, ActorRef target), bool> _targetLineOfSight = new();
         private readonly Dictionary<ActorRef, int> _targetCounts = new Dictionary<ActorRef, int>();
         private readonly List<AISceneGimmick> _gimmicks = new List<AISceneGimmick>();
@@ -133,6 +151,7 @@ namespace Game.Core
             _actors.Clear(); _hashes.Clear(); _scores.Clear(); _lastAttackers.Clear();
             _targets.Clear(); _targetCounts.Clear(); _stunRemaining.Clear(); _targetLineOfSight.Clear();
             _nearbyHostileProjectileCounts.Clear();
+            _attackWindups3D.Clear();
             ProtectedPlayer = default;
             _gimmicks.Clear();
             _gimmickIndices.Clear();
@@ -251,6 +270,18 @@ namespace Game.Core
 
         public bool TryGetActor(int hash, out AIActorObservation actor) => _actors.TryGetValue(hash, out actor);
         public bool Contains(ActorRef actor) => actor.IsValid && _actors.TryGetValue(actor.Hash, out AIActorObservation value) && value.actor.Equals(actor);
+
+        public void SetObservedAttackWindup3D(ActorRef observer, in AIObservedAttackWindup3D windup)
+        {
+            if (Contains(observer) && Contains(windup.Source)) { _attackWindups3D[(observer, windup.Source)] = windup; }
+        }
+
+        public bool TryGetObservedAttackWindup3D(ActorRef observer, ActorRef source, out AIObservedAttackWindup3D windup)
+        {
+            windup = default;
+            return Contains(observer) && Contains(source) && _attackWindups3D.TryGetValue((observer, source), out windup);
+        }
+
         public void SetDamageScoresAvailable() => _damageScoresAvailable = true;
         public void SetTargetRelationsAvailable() => _targetsAvailable = true;
 

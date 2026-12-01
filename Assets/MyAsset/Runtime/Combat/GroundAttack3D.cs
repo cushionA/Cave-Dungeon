@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -124,6 +125,21 @@ namespace Game.Runtime
             {
                 // 床のコライダーが残っていても、Unity はアンロード中の移動を拒否する。
                 Object.Destroy(warning);
+                return null;
+            }
+
+            Scene scene = _surface.gameObject.scene;
+            if (!scene.IsValid() || !scene.isLoaded) { return null; }
+
+            GameObject warning = new GameObject("[Ground Impact Warning 3D]");
+            try
+            {
+                SceneManager.MoveGameObjectToScene(warning, scene);
+            }
+            catch (ArgumentException)
+            {
+                // アンロードが始まると isLoaded が true でも Unity はシーン移動を拒否する。
+                UnityEngine.Object.Destroy(warning);
                 return null;
             }
 

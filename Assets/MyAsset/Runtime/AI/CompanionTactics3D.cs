@@ -114,7 +114,8 @@ namespace Game.Runtime
             _judgment.Tick(deltaTime, null, Time.fixedTime);
         }
 
-        private void Capture()
+        /// <summary>再利用する観測。呼び出し側は次回の Capture までに読み終える。</summary>
+        internal AIObservationContext Capture()
         {
             _observation.BeginSnapshot(++_tick, Time.fixedTime);
             PhysicsScene world = _owner.gameObject.scene.GetPhysicsScene();
@@ -135,6 +136,7 @@ namespace Game.Runtime
                 _observation.AddActor(AIActorObservation.Capture(reference, vitals, data.GetCombatStats(hash), data.GetFlags(hash)));
                 _targets.Register(reference);
             }
+            _actions.CaptureObservedAttackWindups3D(_observation, _ownerRef);
             foreach (ActorRef previous in _previous)
             {
                 if (!_observation.Contains(previous)) { _targets.Remove(previous); }
@@ -142,7 +144,13 @@ namespace Game.Runtime
             _previous.Clear();
             foreach (int hash in _observation.ActorHashes)
             {
-                if (_observation.TryGetActor(hash, out AIActorObservation actor)) { _previous.Add(actor.actor); }
+                if (!_observation.TryGetActor(hash, out AIActorObservation actor)) { continue; }
+                _previous.Add(actor.actor);
+                if (_judgment.RequiresTargetLineOfSight && actor.actor != _ownerRef)
+                {
+                    // このtickで個体を観測に加えたネイティブ射線を条件にも渡す。
+                    _observation.SetTargetLineOfSight(_ownerRef, actor.actor, true);
+                }
             }
             ProjectileManager3D projectiles = _judgment.RequiresNearbyHostileProjectileCount ? GameManager.Projectiles3D : null;
             if (projectiles != null && projectiles.isActiveAndEnabled && _observation.Contains(_ownerRef))
@@ -151,6 +159,7 @@ namespace Game.Runtime
                 _observation.SetNearbyHostileProjectileCount(_ownerRef, count);
             }
             if (_knight != null) { _observation.SetProtectedPlayer(_knight.Actor); }
+            return _observation;
         }
 
         internal static bool CanSee(CharacterActor3D source, CharacterActor3D target, float range, LayerMask obstructions)
