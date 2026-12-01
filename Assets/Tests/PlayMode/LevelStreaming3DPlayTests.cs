@@ -347,6 +347,85 @@ namespace Game.Tests.PlayMode
             Assert.That(battle.CanReceivePlayerOrders(knight), Is.False);
         }
 
+        [UnityTest]
+        public IEnumerator StreamedGroupBattle_WithWaypointsApproachesThePersistentKnightOnTheAreaFloor()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            _origin = SceneManager.CreateScene(nameof(StreamedGroupBattle_WithWaypointsApproachesThePersistentKnightOnTheAreaFloor));
+            LevelStreamingController streaming = CreateStreaming();
+            List<string> loaded = new List<string>();
+            streaming.Orchestrator.OnAreaLoadCompleted += loaded.Add;
+            Assert.IsTrue(streaming.RequestAreaLoad(k_AreaA));
+            yield return WaitForSceneChange(loaded, k_AreaA);
+            Scene area = SceneManager.GetSceneByPath(k_AreaA);
+            var knight = CreateActor("Persistent knight", CharacterFeature.Player, new Vector3(0f, 0.12f, 5.2f));
+            Vector3 start = new Vector3(0f, 0.04f, 1.8f);
+            var fighter = CreateActor("Area fighter", CharacterFeature.Minion, start, CharacterBelong.Enemy);
+            var scout = CreateActor("Area scout", CharacterFeature.Minion, new Vector3(1.7f, 0.04f, 4.8f), CharacterBelong.Enemy);
+            knight.gameObject.layer = LayerMask.NameToLayer("Player");
+            fighter.gameObject.layer = scout.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            SceneManager.MoveGameObjectToScene(fighter.gameObject, area);
+            SceneManager.MoveGameObjectToScene(scout.gameObject, area);
+
+            GameObject wall = NewRoot("Solid cover in streamed area", new Vector3(0f, 1.2f, 3.45f));
+            SceneManager.MoveGameObjectToScene(wall, area);
+            wall.layer = LayerMask.NameToLayer("Ground");
+            wall.AddComponent<BoxCollider>().size = new Vector3(1.5f, 2.4f, 0.45f);
+            BoxCollider originFloor = NewRoot("Overlapping floor from origin", new Vector3(0f, -0.2f, 5.2f)).AddComponent<BoxCollider>();
+            originFloor.size = new Vector3(1.2f, 0.5f, 1.2f);
+            Transform near = NewRoot("Near waypoint", new Vector3(1.45f, 0f, 2.7f)).transform;
+            Transform far = NewRoot("Far waypoint", new Vector3(1.45f, 0f, 4.1f)).transform;
+            SceneManager.MoveGameObjectToScene(near.gameObject, area);
+            SceneManager.MoveGameObjectToScene(far.gameObject, area);
+
+            GameObject battleObject = NewRoot("Streamed waypoint battle", Vector3.zero);
+            SceneManager.MoveGameObjectToScene(battleObject, area);
+            _challenge = ScriptableObject.CreateInstance<ChallengeDefinition>();
+            _challenge.SetForTest("streamed-waypoints", "Streamed waypoints", ChallengeType.TimeAttack, timeLimit: 10f);
+            EncounterSession3D objective = battleObject.AddComponent<EncounterSession3D>();
+            objective.ConfigureForTest(null, _challenge, EncounterTraits.GroupBattle);
+            EncounterCombat3D battle = battleObject.AddComponent<EncounterCombat3D>();
+            SetField(battle, "objective", objective);
+            SetField(battle, "approachWaypoints", new[] { near, far });
+            SetField(battle, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            SetField(battle, "approachGroundLayers", (LayerMask)LayerMask.GetMask("Default"));
+            EncounterCombatant3D member = fighter.gameObject.AddComponent<EncounterCombatant3D>();
+            SetField(member, "attackRange", 1.6f);
+            SetField(member, "attack", CreateBattleAttack());
+            EncounterCombatant3D observer = scout.gameObject.AddComponent<EncounterCombatant3D>();
+            SetField(observer, "prefersFrontStation", true);
+            Assert.IsTrue(battle.Register(member));
+            Assert.IsTrue(battle.Register(observer));
+            Assert.IsTrue(objective.TryStartEncounter());
+
+            Physics.SyncTransforms();
+            for (int step = 0; step < 14; step++)
+            {
+                knight.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(knight.Motor.Ground.Surface, Is.EqualTo(originFloor));
+            Vector3 displaced = fighter.Motor.FeetPosition - start;
+            Assert.That(new Vector2(displaced.x, displaced.z).magnitude, Is.LessThan(0.05f));
+            originFloor.enabled = false;
+
+            int fullHp = GameManager.Data.GetVitals(knight.Actor.Hash).currentHp;
+            bool passedWaypoint = false;
+            for (int step = 0; step < 150 && GameManager.Data.GetVitals(knight.Actor.Hash).currentHp == fullHp; step++)
+            {
+                knight.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+                Vector3 feet = fighter.Motor.FeetPosition;
+                passedWaypoint |= feet.x > 1.05f && Mathf.Abs(feet.z - wall.transform.position.z) < 0.35f;
+            }
+
+            Assert.That(knight.Motor.Ground.Surface.gameObject.scene, Is.EqualTo(area));
+            Assert.That(knight.gameObject.scene, Is.EqualTo(_origin));
+            Assert.That(passedWaypoint, Is.True, $"Fighter stopped at {fighter.Motor.FeetPosition}.");
+            Assert.That(GameManager.Data.GetVitals(knight.Actor.Hash).currentHp, Is.LessThan(fullHp));
+        }
+
 #if UNITY_EDITOR
         [UnityTest]
         public IEnumerator StreamedQuest_UsesThePersistentJournalAndKeepsProgressAfterUnloading()

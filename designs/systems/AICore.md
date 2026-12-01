@@ -603,6 +603,8 @@ CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRang
 
 `EncounterCombat3D` の `Approach Waypoints` に、同じ部屋の床をつなぐ中継点を最大12個設定する。`Approach Ground Layers` には通行を支える床を、`Obstruction Layers` には通行や射線を遮る壁を指定する。通常の接近や集中攻撃では、同じ陣営が目撃した標的へ向けて、射程内の到達可能な地点を選ぶ。中継点と終点の間は個体の幅と床を照会し、通行可能な候補のうち短い経路を使う。攻撃は個体自身の射線が通ってから始める。標的の変化や通路の閉塞があれば次の経路を選び直す。[遭遇の移動](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs)・[接近経路](../../Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs)
 
+加算区画では、その区画の遭遇試行に参加している永続騎士へ、配置済みの中継点を使って接近できる。騎士は所属シーンを保ち、同じ物理空間にある遭遇区画の床に接地している間だけ区画外シーンからの標的として扱う。接近経路を選ぶときと追従するときに、この条件を確認する。
+
 溝を越えるジャンプには `Approach Jump Links` で、同じシーンの中継点から踏切・着地を一方向で結び、着地先のコライダーを指定する。`Can Use Jump Links` を有効にした戦闘個体は、自分の移動速度とジャンプ設定で届き、上空と着地先が空いている場合に候補として使う。予定した足場に接地してから攻撃位置へ向かう。ジャンプを使えない個体や着地先が塞がっている場合は、通行可能な歩行経路を選ぶ。[ジャンプリンク](../../Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs)・[3D移動](../../Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs)
 
 離陸後に遭遇が止まったり、個体が遭遇から外れたりした場合は、キャラクターモーターが着地まで駆動を引き継ぐ。空中で障害物に当たるか移動が封じられた場合は、水平方向の誘導を止めて重力を適用する。[空中移動の引き継ぎ](../../Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs)

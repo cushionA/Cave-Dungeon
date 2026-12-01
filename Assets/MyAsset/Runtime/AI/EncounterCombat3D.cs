@@ -202,7 +202,12 @@ namespace Game.Runtime
             _participants.Clear();
             _activeCombatants.Clear();
             CharacterActor3D currentKnight = CurrentKnight;
-            if (IsParticipant(currentKnight)) { _participants.Add(currentKnight.Actor); }
+            ActorRef externalKnight = default;
+            if (IsParticipant(currentKnight))
+            {
+                _participants.Add(currentKnight.Actor);
+                if (currentKnight.gameObject.scene != gameObject.scene) { externalKnight = currentKnight.Actor; }
+            }
             _combatants.RemoveWhere(member => member == null);
             foreach (EncounterCombatant3D member in _combatants)
             {
@@ -213,7 +218,7 @@ namespace Game.Runtime
             _activeCombatants.Sort(CompareAssignmentPriority);
             _observation.Capture(_participants, sightRange, obstructionLayers);
             if (approachWaypoints?.Length > 0) { _approachRoutes ??= new EncounterApproachRoutes3D(); }
-            _approachRoutes?.BeginObservation(_observation.Tick, _participants);
+            _approachRoutes?.BeginObservation(_observation.Tick, _participants, externalKnight);
         }
 
         private void Drive(EncounterCombatant3D member, CharacterActor3D actor, CharacterBelong faction,

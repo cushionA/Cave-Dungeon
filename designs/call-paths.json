@@ -6583,13 +6583,13 @@
       "verification_hashes": {
         "Assets/Integration/ExpeditionQuestGiver.cs": "5cce653d64c7f62f6179e44e8dee76eabdc18309298ca868efdf214f8f3921b4",
         "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs": "be1f0b3f9ed73014690e2826ff2c57657f6626bd121157b310a0742705f9ca6a",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "7d91aa6b5aea4fba80f2db8acdc459144662e9231946b998e397c15d6085f8fb",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "c1efbeba1c063320de50af4461a3c561bf1553a4674c73a9640f84820cf0a8fa",
         "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "4c016a701bb5166d35f124b0c1e50283775e99db152740128eec3192a4ae76db",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "72660e68482fbd5cf687d6291417e0a4a5726fab1ca4641cafff72fac9dee9ef",
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "80aca39376aab81a6c0b6c30e110b1fee6632b17d0013ef3d4f3ff62ed045371",
         "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "593430d3ddaf6b80eaa816ee107dd874131d4c44cfd07cd18cda46ed48337e40",
         "Assets/Tests/PlayMode/EncounterGoal3DPlayTests.cs": "c317ef80bdf81aae6ced10ac3afdf1fdca0c883ba32f4ee7b6d2bc5bc0975210",
-        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "4c6ec64c1905c776ed99c5c5b63cdc7c6b5cef0ee50f88d2931e8e3da655c959"
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "f1e08c70d693c5d12c783f1aeb81081ba9acdd01d537108ee7c3954d96fa0792"
       }
     }
   },
@@ -7553,9 +7553,19 @@
           "kind": "entry"
         },
         {
+          "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
+          "symbol": "EncounterSession3D.ActiveKnight",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
-          "symbol": "EncounterCombat3D",
+          "symbol": "EncounterCombat3D.CaptureFrame / Drive",
           "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.BeginObservation",
+          "kind": "write"
         },
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
@@ -7574,16 +7584,20 @@
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs"
       ],
-      "notes": "経路を同じ観測時点の実行者・標的の世代と結び付ける。壁・橋の迂回と命中、標的変更、世代交代、同じ時点の閉塞と旧経路の拒否を確認した。 移動直前の拒否判定は選んだ観測の位置を基準とし、経路再計画は前回の計画位置を基準とする。",
+      "notes": "経路を同じ観測時点の実行者・標的の世代と結び付ける。壁・橋の迂回と命中、標的変更、世代交代、同じ時点の閉塞と旧経路の拒否を確認した。 移動直前の拒否判定は選んだ観測の位置を基準とし、経路再計画は前回の計画位置を基準とする。 加算区画の遭遇が認めた永続騎士は、区画の床に接地している間だけ中継点を使う戦闘接近の標的になる。計画と追従で世代・足場・物理空間を確認する。Unity 6000.6.8f1 PlayMode で、永続シーンの床にいる間は進まず、加算区画の床に接地した後に壁を迂回して命中することを検証した。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "7c723e74d600e14fadb169f8902a991ca1393bd0ad865ac7a67c664e13ebb307",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "27d8cb20c6f6f3b5e78cc685c48c7d7971203bd6a3c8cdf80c40995acf6265de",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "2caa4d0efd6fd03c0a755084e09eba5e08bf3b97b5a79780b7f84e76f3713bc3",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "c1efbeba1c063320de50af4461a3c561bf1553a4674c73a9640f84820cf0a8fa",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "d99912d3fbec7609a8fe2b8f3318251b9118126552a7a2d30e9adba86435ba3b",
+        "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "99b498eaf91f6c59b37379c4a65f18da3c7d50af2bbe6ab5aa642d603d8ac571",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "593430d3ddaf6b80eaa816ee107dd874131d4c44cfd07cd18cda46ed48337e40",
+        "Assets/Scenes/StreamingAreaA3DTestScene.unity": "d02e031e89ea52ef860a49a6e343b06d2f6ecfa8675c15dde1f13c5b973e7165",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "07d9631035018fe6d1fc5aabb7b1c1b2f0058fd1471a526f72ca5a86dadcb035",
-        "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "99b498eaf91f6c59b37379c4a65f18da3c7d50af2bbe6ab5aa642d603d8ac571"
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "f1e08c70d693c5d12c783f1aeb81081ba9acdd01d537108ee7c3954d96fa0792"
       }
     }
   },
