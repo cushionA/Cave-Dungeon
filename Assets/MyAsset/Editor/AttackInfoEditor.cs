@@ -55,8 +55,16 @@ namespace Game.Editor
             ElementalStatus authored = info.baseDamage;
             if (!CombatDataHelper.UsesAuthoredAttackChannels(authored)) { return "攻撃力: キャラクターの全属性"; }
 
+            string source = info.useEquipmentDamageSource
+                ? info.equipmentSource switch
+                {
+                    AttackEquipmentSource.Weapon => "武器とコア",
+                    AttackEquipmentSource.Shield => "盾とコア",
+                    _ => "コア",
+                }
+                : "全装備由来の導出済み補正";
             return $"設定基礎値: 斬 {authored.slash} / 打 {authored.strike} / 突 {authored.pierce} / "
-                + $"炎 {authored.fire} / 雷 {authored.thunder} / 聖 {authored.light} / 闇 {authored.dark}（設定属性の補正を発動時に適用）";
+                + $"炎 {authored.fire} / 雷 {authored.thunder} / 聖 {authored.light} / 闇 {authored.dark}（{source}を設定属性に発動時に適用）";
         }
 
         private void ValidateAttackInfo(AttackInfo info)

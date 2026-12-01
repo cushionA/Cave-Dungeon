@@ -97,6 +97,20 @@ namespace Game.Core
                 ? holder.GetOnHitEffects(source) : Array.Empty<StatusEffectApplicationData>();
         }
 
+        internal void CaptureAttackBonuses(int ownerHash, AttackEquipmentSource source, in StatModifier attributes,
+            out ElementalStatus equipmentBonus, out ElementalStatus coreBonus)
+        {
+            _holders.TryGetValue(ownerHash, out EquipmentHolder holder);
+            IEquippable selected = source switch
+            {
+                AttackEquipmentSource.Weapon => holder?.Weapon,
+                AttackEquipmentSource.Shield => holder?.Shield,
+                _ => null,
+            };
+            equipmentBonus = CharacterStatCalculator.ScaleAttackBonus(CharacterStatsSystem.GetModifiers(selected), attributes);
+            coreBonus = CharacterStatCalculator.ScaleAttackBonus(CharacterStatsSystem.GetModifiers(holder?.Core), attributes);
+        }
+
         public void Clear()
         {
             List<int> owners = new List<int>(_holders.Keys);

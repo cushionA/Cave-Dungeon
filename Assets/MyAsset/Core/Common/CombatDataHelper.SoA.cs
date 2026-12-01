@@ -8,7 +8,8 @@ namespace Game.Core
             => TryCaptureAttack(ownerHash, motion, default, data, actors, out context);
 
         public static bool TryCaptureAttack(int ownerHash, in AttackMotionData motion, in ElementalStatus authoredBase,
-            SoACharaDataDic data, ActorRegistry actors, out AttackContext context)
+            SoACharaDataDic data, ActorRegistry actors, out AttackContext context,
+            EquipmentStore equipment = null, AttackEquipmentSource? equipmentDamageSource = null)
         {
             context = default;
             if (data == null || actors == null || !actors.TryGet(ownerHash, out ActorRef owner)
@@ -16,7 +17,16 @@ namespace Game.Core
             ElementalStatus attack = data.GetCombatStats(ownerHash).attack;
             if (UsesAuthoredAttackChannels(authoredBase))
             {
-                attack = ComposeAuthoredAttack(authoredBase, attack, data.GetBaseStats(ownerHash).combat.attack);
+                if (equipmentDamageSource.HasValue && equipment != null)
+                {
+                    equipment.CaptureAttackBonuses(ownerHash, equipmentDamageSource.Value, data.GetAttributes(ownerHash),
+                        out ElementalStatus selectedBonus, out ElementalStatus coreBonus);
+                    attack = ComposeAuthoredAttack(authoredBase, selectedBonus, coreBonus, secondSign: 1);
+                }
+                else
+                {
+                    attack = ComposeAuthoredAttack(authoredBase, attack, data.GetBaseStats(ownerHash).combat.attack, secondSign: -1);
+                }
             }
 
             context = AttackContext.Capture(owner, attack,
@@ -30,22 +40,22 @@ namespace Game.Core
                 || attack.thunder > 0 || attack.light > 0 || attack.dark > 0;
 
         private static ElementalStatus ComposeAuthoredAttack(in ElementalStatus authoredBase,
-            in ElementalStatus derived, in ElementalStatus intrinsic)
+            in ElementalStatus first, in ElementalStatus second, int secondSign)
             => new ElementalStatus
             {
-                slash = ComposeAttackChannel(authoredBase.slash, derived.slash, intrinsic.slash),
-                strike = ComposeAttackChannel(authoredBase.strike, derived.strike, intrinsic.strike),
-                pierce = ComposeAttackChannel(authoredBase.pierce, derived.pierce, intrinsic.pierce),
-                fire = ComposeAttackChannel(authoredBase.fire, derived.fire, intrinsic.fire),
-                thunder = ComposeAttackChannel(authoredBase.thunder, derived.thunder, intrinsic.thunder),
-                light = ComposeAttackChannel(authoredBase.light, derived.light, intrinsic.light),
-                dark = ComposeAttackChannel(authoredBase.dark, derived.dark, intrinsic.dark),
+                slash = ComposeAttackChannel(authoredBase.slash, first.slash, second.slash, secondSign),
+                strike = ComposeAttackChannel(authoredBase.strike, first.strike, second.strike, secondSign),
+                pierce = ComposeAttackChannel(authoredBase.pierce, first.pierce, second.pierce, secondSign),
+                fire = ComposeAttackChannel(authoredBase.fire, first.fire, second.fire, secondSign),
+                thunder = ComposeAttackChannel(authoredBase.thunder, first.thunder, second.thunder, secondSign),
+                light = ComposeAttackChannel(authoredBase.light, first.light, second.light, secondSign),
+                dark = ComposeAttackChannel(authoredBase.dark, first.dark, second.dark, secondSign),
             };
 
-        private static int ComposeAttackChannel(int authoredBase, int derived, int intrinsic)
+        private static int ComposeAttackChannel(int authoredBase, int first, int second, int secondSign)
         {
             if (authoredBase <= 0) { return 0; }
-            long value = (long)authoredBase + derived - intrinsic;
+            long value = (long)authoredBase + first + (long)second * secondSign;
             return (int)System.Math.Max(0L, System.Math.Min(int.MaxValue, value));
         }
 
