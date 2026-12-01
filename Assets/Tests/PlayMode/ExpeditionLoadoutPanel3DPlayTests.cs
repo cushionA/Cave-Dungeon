@@ -23,10 +23,9 @@ namespace Game.Tests.PlayMode
         private const int k_Spell = 5;
 
         private readonly List<ScriptableObject> _assets = new List<ScriptableObject>();
-        private readonly InputTestFixture _devices = new InputTestFixture();
+        private readonly List<InputDevice> _devices = new List<InputDevice>();
         private GameObject _knightObject;
         private GameObject _hud;
-        private bool _mockDevices;
 
         [UnityTearDown]
         public IEnumerator TearDown()
@@ -37,7 +36,11 @@ namespace Game.Tests.PlayMode
             _assets.Clear();
             TestSceneHelper.Cleanup();
             yield return null;
-            if (_mockDevices) { _devices.TearDown(); _mockDevices = false; }
+            foreach (InputDevice device in _devices)
+            {
+                if (device.added) { InputSystem.RemoveDevice(device); }
+            }
+            _devices.Clear();
         }
 
         [UnityTest]
@@ -48,11 +51,9 @@ namespace Game.Tests.PlayMode
             TestSceneHelper.CreateGameManager();
             GameManager.Instance.enabled = false;
             string actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/InputSystem_Actions.inputactions").ToJson();
-            _devices.Setup();
-            _mockDevices = true;
-            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
-            Mouse mouse = InputSystem.AddDevice<Mouse>();
-            Gamepad gamepad = InputSystem.AddDevice<Gamepad>();
+            Keyboard keyboard = AddDevice<Keyboard>();
+            Mouse mouse = AddDevice<Mouse>();
+            Gamepad gamepad = AddDevice<Gamepad>();
 
             InputActionAsset bindings = InputActionAsset.FromJson(actions);
             _assets.Add(bindings);
@@ -134,6 +135,13 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual("残り 2 pt", root.Q<Label>("loadout-points").text);
             Submit(root, "loadout-close");
             Assert.AreEqual("Player", input.currentActionMap.name);
+        }
+
+        private TDevice AddDevice<TDevice>() where TDevice : InputDevice
+        {
+            TDevice device = InputSystem.AddDevice<TDevice>();
+            _devices.Add(device);
+            return device;
         }
 
         private PlayerCombatLoadout3D CreateKnight(InputActionAsset actions, out CharacterActor3D knight,
