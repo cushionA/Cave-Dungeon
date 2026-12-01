@@ -12,6 +12,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -424,6 +425,8 @@ namespace Game.Tests.PlayMode
 
         private void ConfigurePickupKeyboard(CharacterActor3D knight, Keyboard keyboard, Mouse mouse)
         {
+            // 通知は表示だけを確かめる。別のUIアセットのポインター入力は模擬デバイスに接続しない。
+            Find<InputSystemUIInputModule>("Expedition UI Events").enabled = false;
             PlayerInput input = knight.GetComponent<PlayerInput>();
             _pickupActions = InputActionAsset.FromJson(input.actions.ToJson());
             input.actions = _pickupActions;
