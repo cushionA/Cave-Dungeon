@@ -66,7 +66,7 @@ namespace Game.Runtime
         private void QueueOrderReceipt(Order order, ActorRef recipient, FieldOrderReceiptStatus status)
         {
             _queuedOrderReceipts.Enqueue((order.receiptOrigin, new FieldOrderReceipt(order.id, _observation.Tick, order.action,
-                order.issuer, order.source, recipient, status));
+                order.issuer, order.source, recipient, status)));
         }
 
         private void PublishOrderReceipts()
