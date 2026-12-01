@@ -88,16 +88,17 @@ namespace Game.Runtime
 
         internal bool TryExecute(CharacterActor3D owner, ActorRef target, AttackInfo attack, out long instanceId,
             bool allowDetonation = true, ObservedGeometry geometry = default,
-            EncounterCombat3D.AssignedHitAdmission assignedHit = default)
-            => TryExecute(owner, target, attack, default, out instanceId, allowDetonation, geometry, assignedHit);
+            EncounterCombat3D.FocusAttackAdmission focusAttack = default)
+            => TryExecute(owner, target, attack, default, out instanceId, allowDetonation, geometry, focusAttack);
 
         internal bool TryExecuteExplosive(CharacterActor3D owner, AttackInfo attack,
-            in EncounterExplosiveAim3D.Selection selection, out long instanceId, ObservedGeometry geometry = default)
-            => TryExecute(owner, selection.Enemy, attack, selection, out instanceId, true, geometry, default);
+            in EncounterExplosiveAim3D.Selection selection, out long instanceId, ObservedGeometry geometry = default,
+            EncounterCombat3D.FocusAttackAdmission focusAttack = default)
+            => TryExecute(owner, selection.Enemy, attack, selection, out instanceId, true, geometry, focusAttack);
 
         private bool TryExecute(CharacterActor3D owner, ActorRef target, AttackInfo attack,
             in EncounterExplosiveAim3D.Selection selection, out long instanceId, bool allowDetonation, ObservedGeometry geometry,
-            EncounterCombat3D.AssignedHitAdmission assignedHit)
+            EncounterCombat3D.FocusAttackAdmission focusAttack)
         {
             instanceId = 0;
             bool explosive = selection.Enemy.IsValid;
@@ -119,7 +120,7 @@ namespace Game.Runtime
             {
                 if (existing.Owner == attacker || (explosive && existing.Prop == selection.Prop)) { return false; }
             }
-            if (!assignedHit.IsCurrent(attacker, target) || !geometry.IsCurrent(owner, target)) { return false; }
+            if (!focusAttack.IsCurrent(attacker, target) || !geometry.IsCurrent(owner, target)) { return false; }
 
             // 行動開始の通知は同期なので、その通知から再度要求されても枠を奪えないよう先に確保する。
             Reservation pending = new Reservation(attacker, target, selection.Prop);

@@ -22,7 +22,7 @@ namespace Game.Runtime
             internal ActorRef target;
             internal Collider surface;
             internal Vector3 localPoint;
-            internal Dictionary<ActorRef, FieldOrderReceiptStatus> rallyReceipts;
+            internal Dictionary<ActorRef, FieldOrderReceiptStatus> recipientReceipts;
             internal bool commanderAnchorsRally;
             internal ActorRef hitLeader;
             internal ActorRef hitFollower;
@@ -67,22 +67,22 @@ namespace Game.Runtime
         [SerializeField, Min(0f), Tooltip("先行攻撃の受理から後続攻撃が受理されるまでの秒数。0は期限なし。")]
         private float assignedHitExecutionSeconds;
 
-        internal readonly struct AssignedHitAdmission
+        internal readonly struct FocusAttackAdmission
         {
             private readonly EncounterCombat3D _encounter;
             private readonly long _orderId;
 
-            internal AssignedHitAdmission(EncounterCombat3D encounter, long orderId)
+            internal FocusAttackAdmission(EncounterCombat3D encounter, long orderId)
             {
                 _encounter = encounter;
                 _orderId = orderId;
             }
 
             internal bool IsCurrent(ActorRef owner, ActorRef target) => ReferenceEquals(_encounter, null)
-                || (_encounter != null && _encounter.CanStartAssignedHit(_orderId, owner, target));
+                || (_encounter != null && _encounter.CanStartFocusAttack(_orderId, owner, target));
         }
 
-        private GameEvents _assignedHitEvents;
+        private GameEvents _orderDamageEvents;
         private ActionExecutionSystem _assignedHitExecution;
 
         private readonly HashSet<EncounterCombatant3D> _combatants = new();
@@ -215,6 +215,10 @@ namespace Game.Runtime
             }
             _orders[faction] = order;
             _orderAssignments.Remove(faction);
+            if (action == BroadcastAction.FocusFire && GameManager.Actions is GameActionRuntime actions)
+            {
+                ObserveOrderCombat(actions);
+            }
             return true;
         }
 
@@ -231,9 +235,8 @@ namespace Game.Runtime
             }
 
             MissionAttackSlots3D attackSlots = _attackSlots ??= new MissionAttackSlots3D(actions, GameManager.Events);
-            if (_orders.TryGetValue(CharacterBelong.Ally, out Order current)
-                && current.hitLeader.IsValid && !current.sequenceEnded) { ObserveAssignedHit(actions); }
-            else { StopObservingAssignedHit(); }
+            if (HasFocusOrder(CharacterBelong.Ally) || HasFocusOrder(CharacterBelong.Enemy)) { ObserveOrderCombat(actions); }
+            else { StopObservingOrderCombat(); }
             attackSlots.Refresh();
             if (!CanDriveAttempt(attackSlots)) { PublishOrderReceipts(); return; }
             CaptureFrame();
@@ -382,6 +385,10 @@ namespace Game.Runtime
             GameActionRuntime actions)
         {
             ActorRef owner = actor.Actor;
+            if (member.Attack != null && _orders.TryGetValue(faction, out Order focus) && focus.action == BroadcastAction.FocusFire)
+            {
+                RecordOrderReceipt(focus, actor, FieldOrderReceiptStatus.Pending);
+            }
             bool movementBlocked = IsMovementBlocked(owner, actions);
             bool detachedJump = actor.Motor.IsFinishingEncounterJump;
             Vector3 airborne = Vector3.zero;
@@ -391,7 +398,7 @@ namespace Game.Runtime
                     && CanReceiveRally(crossingOrder, owner))
                 {
                     _unfinishedRallies.Add(crossingOrder);
-                    RecordRallyReceipt(crossingOrder, actor, FieldOrderReceiptStatus.Pending);
+                    RecordOrderReceipt(crossingOrder, actor, FieldOrderReceiptStatus.Pending);
                 }
                 if (!detachedJump) { actor.Motor.SimulateFixedStep(airborne, false, Time.fixedDeltaTime); }
                 return;
@@ -402,7 +409,7 @@ namespace Game.Runtime
                     && CanReceiveRally(pending, owner))
                 {
                     _unfinishedRallies.Add(pending);
-                    RecordRallyReceipt(pending, actor, FieldOrderReceiptStatus.Pending);
+                    RecordOrderReceipt(pending, actor, FieldOrderReceiptStatus.Pending);
                 }
                 else if (actions.IsPrimaryExecuting(owner.Hash))
                 {
@@ -427,7 +434,7 @@ namespace Game.Runtime
                         {
                             destination = RallyPosition(leader, assigned);
                             canAttack = false;
-                            RecordRallyReceipt(order, actor, FieldOrderReceiptStatus.Accepted);
+                            RecordOrderReceipt(order, actor, FieldOrderReceiptStatus.Accepted);
                             if (!CloseTo(actor.Motor.FeetPosition, destination.Value)) { _unfinishedRallies.Add(order); }
                         }
                         break;
@@ -620,19 +627,30 @@ namespace Game.Runtime
         private bool TryStartObservedAttack(CharacterActor3D actor, in EncounterSighting3D sighting, AttackInfo attack,
             float attackRange, GameActionRuntime actions, Vector3 offset)
         {
+            MissionAttackSlots3D slots = _attackSlots;
+            if (slots == null) { return false; }
             var geometry = new MissionAttackSlots3D.ObservedGeometry(actor.Motor.Ground.Surface, attackRange, sightRange, obstructionLayers);
-            _orders.TryGetValue(CharacterBelong.Ally, out Order order);
+            CharacterBelong faction = Faction(actor);
+            _orders.TryGetValue(faction, out Order order);
             ActorRef owner = actor.Actor;
-            bool lead = order != null && order.hitLeader == owner && order.target == sighting.Target;
-            bool follow = order != null && order.hitFollower == owner && order.target == sighting.Target;
-            if (!lead && !follow && TryShootExplosive(actor, sighting, attack, actions, geometry)) { return true; }
-            Vector3 facing = Horizontal(offset);
-            if (facing.sqrMagnitude > 0.001f) { actor.transform.rotation = Quaternion.LookRotation(facing); }
-            var admission = lead || follow ? new AssignedHitAdmission(this, order.id) : default;
-            bool accepted = _attackSlots.TryExecute(actor, sighting.Target, attack, out long instance,
-                allowDetonation: !lead && !follow && (explosiveProps == null || explosiveProps.Length == 0),
-                geometry: geometry, assignedHit: admission);
-            if (!accepted || !lead && !follow || !IsCurrentAssignedHit(order)) { return accepted; }
+            bool focus = order != null && order.action == BroadcastAction.FocusFire && order.target == sighting.Target;
+            bool lead = focus && order.hitLeader == owner;
+            bool follow = focus && order.hitFollower == owner;
+            var admission = focus ? new FocusAttackAdmission(this, order.id) : default;
+            bool accepted = !lead && !follow && TryShootExplosive(actor, sighting, attack, actions, slots, geometry, admission);
+            long instance = 0;
+            if (!accepted)
+            {
+                if (!CanDriveAttempt(slots) || (focus && !IsCurrentFocusOrder(faction, order))) { return false; }
+                Vector3 facing = Horizontal(offset);
+                if (facing.sqrMagnitude > 0.001f) { actor.transform.rotation = Quaternion.LookRotation(facing); }
+                accepted = slots.TryExecute(actor, sighting.Target, attack, out instance,
+                    allowDetonation: !lead && !follow && (explosiveProps == null || explosiveProps.Length == 0),
+                    geometry: geometry, focusAttack: admission);
+            }
+            if (!accepted || !focus || actor.Actor != owner || !IsCurrentFocusOrder(faction, order)) { return accepted; }
+            RecordOrderReceipt(order, actor, FieldOrderReceiptStatus.Accepted);
+            if (!lead && !follow || !IsCurrentAssignedHit(order)) { return true; }
 
             if (lead)
             {
@@ -662,37 +680,68 @@ namespace Game.Runtime
             && MultiLockTargeting3D.TryGetActor(order.target, out CharacterActor3D target) && IsParticipant(target)
             && Faction(target) == CharacterBelong.Enemy;
 
-        private bool CanStartAssignedHit(long orderId, ActorRef owner, ActorRef target) =>
-            _orders.TryGetValue(CharacterBelong.Ally, out Order order) && order.id == orderId
-            && order.target == target && IsCurrentAssignedHit(order)
-            && (owner == order.hitLeader && order.leadInstance == 0
-                || owner == order.hitFollower && order.followerReady);
+        private bool HasFocusOrder(CharacterBelong faction)
+            => _orders.TryGetValue(faction, out Order order) && order.action == BroadcastAction.FocusFire;
 
-        private void ObserveAssignedHit(GameActionRuntime actions)
+        private bool IsCurrentFocusOrder(CharacterBelong faction, Order order)
+            => IsRunning && ReferenceEquals(order.receiptOrigin, GameManager.Events)
+                && (_observedObjective == null || _observedObjective.AttemptVersion == _observedAttempt)
+                && _orders.TryGetValue(faction, out Order current) && ReferenceEquals(order, current);
+
+        private bool CanStartFocusAttack(long orderId, ActorRef owner, ActorRef target)
         {
-            if (ReferenceEquals(_assignedHitEvents, GameManager.Events)
+            if (!MultiLockTargeting3D.TryGetActor(owner, out CharacterActor3D actor) || !Drives(actor)) { return false; }
+            CharacterBelong faction = Faction(actor);
+            if (!_orders.TryGetValue(faction, out Order order) || order.id != orderId || order.target != target
+                || !IsCurrentFocusOrder(faction, order)) { return false; }
+            if (owner == order.hitLeader) { return order.leadInstance == 0 && IsCurrentAssignedHit(order); }
+            return owner != order.hitFollower || (order.followerReady && IsCurrentAssignedHit(order));
+        }
+
+        private void ObserveOrderCombat(GameActionRuntime actions)
+        {
+            if (ReferenceEquals(_orderDamageEvents, GameManager.Events)
                 && ReferenceEquals(_assignedHitExecution, actions.Execution)) { return; }
-            StopObservingAssignedHit();
-            _assignedHitEvents = GameManager.Events;
+            StopObservingOrderCombat();
+            _orderDamageEvents = GameManager.Events;
             _assignedHitExecution = actions.Execution;
-            _assignedHitEvents.OnDamageDealtEvent += OnAssignedLeadDamage;
+            _orderDamageEvents.OnDamageDealtEvent += OnOrderDamage;
             _assignedHitExecution.GroupChanged += OnAssignedLeadGroup;
         }
 
-        private void StopObservingAssignedHit()
+        private void StopObservingOrderCombat()
         {
-            if (_assignedHitEvents != null) { _assignedHitEvents.OnDamageDealtEvent -= OnAssignedLeadDamage; }
+            if (_orderDamageEvents != null) { _orderDamageEvents.OnDamageDealtEvent -= OnOrderDamage; }
             if (_assignedHitExecution != null) { _assignedHitExecution.GroupChanged -= OnAssignedLeadGroup; }
-            _assignedHitEvents = null;
+            _orderDamageEvents = null;
             _assignedHitExecution = null;
         }
 
-        private void OnAssignedLeadDamage(DamageResult result, int _, int __)
+        private void OnOrderDamage(DamageResult result, int _, int __)
+        {
+            OnAssignedLeadDamage(result);
+            if (!result.isKill || !result.defenderRef.IsValid) { return; }
+
+            // 致死の被害通知は、ボスが遭遇を終える撃破通知より先に届く。
+            CompleteFocusOnDefeat(CharacterBelong.Ally, result.defenderRef);
+            CompleteFocusOnDefeat(CharacterBelong.Enemy, result.defenderRef);
+        }
+
+        private void OnAssignedLeadDamage(in DamageResult result)
         {
             if (_orders.TryGetValue(CharacterBelong.Ally, out Order order) && IsCurrentAssignedHit(order)
                 && order.leadInstance != 0 && result.actionInstanceId == order.leadInstance
                 && result.attackerRef == order.hitLeader && result.defenderRef == order.target
                 && result.totalDamage > 0) { order.confirmedHit = true; }
+        }
+
+        private void CompleteFocusOnDefeat(CharacterBelong faction, ActorRef defeated)
+        {
+            if (_orders.TryGetValue(faction, out Order order) && order.action == BroadcastAction.FocusFire
+                && order.target == defeated && IsCurrentFocusOrder(faction, order))
+            {
+                EndOrder(faction, order, FieldOrderReceiptStatus.Completed);
+            }
         }
 
         private void OnAssignedLeadGroup(ActionGroupEvent notice)
@@ -741,7 +790,8 @@ namespace Game.Runtime
         }
 
         private bool TryShootExplosive(CharacterActor3D actor, in EncounterSighting3D sighting, AttackInfo attack,
-            GameActionRuntime actions, MissionAttackSlots3D.ObservedGeometry geometry)
+            GameActionRuntime actions, MissionAttackSlots3D slots,
+            MissionAttackSlots3D.ObservedGeometry geometry, FocusAttackAdmission focusAttack)
         {
             if (explosiveProps == null || explosiveProps.Length == 0 || attack.attack3D.shape != AttackShape3D.Projectile)
             {
@@ -753,7 +803,7 @@ namespace Game.Runtime
 
             Vector3 facing = Horizontal(selection.HitCollider.bounds.center - actor.Motor.FeetPosition);
             if (facing.sqrMagnitude > 0.001f) { actor.transform.rotation = Quaternion.LookRotation(facing); }
-            return _attackSlots.TryExecuteExplosive(actor, attack, selection, out _, geometry);
+            return slots.TryExecuteExplosive(actor, attack, selection, out _, geometry, focusAttack);
         }
 
         private Transform AssignStation(EncounterCombatant3D member, ActorRef owner, CharacterBelong faction)
@@ -795,7 +845,7 @@ namespace Game.Runtime
                 return;
             }
             if (order.hitLeader.IsValid && !order.sequenceEnded && !IsCurrentAssignedHit(order)) { EndAssignedHit(order); }
-            DropMissingRallyRecipients(faction, order);
+            DropMissingOrderRecipients(faction, order);
         }
 
         private void ClearOrdersAndSlots()
@@ -803,8 +853,8 @@ namespace Game.Runtime
             _lastApproachSightings.Clear();
             MissionAttackSlots3D attackSlots = _attackSlots;
             _attackSlots = null;
-            StopObservingAssignedHit();
-            foreach (Order order in _orders.Values) { CloseRallyReceipts(order, FieldOrderReceiptStatus.Cancelled); }
+            StopObservingOrderCombat();
+            foreach (Order order in _orders.Values) { CloseOrderReceipts(order, FieldOrderReceiptStatus.Cancelled); }
             _orders.Clear();
             _orderAssignments.Clear();
             _unfinishedRallies.Clear();
