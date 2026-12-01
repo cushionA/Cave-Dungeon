@@ -223,6 +223,29 @@ namespace Game.Runtime
         }
         public bool BeginJump(int owner) => StartBuiltin(owner, Builtin.Jump, Vector2.up);
         public void EndJump(int owner) => ReleaseHeld(owner, Builtin.Jump);
+
+        internal bool TryBeginJump3D(ActorRef owner, out long instance)
+        {
+            instance = 0;
+            if (GameManager.Actors == null || !GameManager.Actors.IsCurrent(owner)
+                || Execution.IsResourceOccupied(owner.Hash, ActionResources.VerticalMovement)) { return false; }
+
+            float cost = _data.GetMoveParams(owner.Hash).jumpStaminaCost;
+            return cost >= 0f && Finite(cost) && Finite(_data.GetVitals(owner.Hash).currentStamina)
+                && StartBuiltin(owner.Hash, Builtin.Jump, Vector2.up, out instance);
+        }
+
+        internal void EndJump3D(ActorRef owner, long instance)
+        {
+            if (_held.TryGetValue((owner.Hash, Builtin.Jump), out long held) && held == instance)
+            {
+                _held.Remove((owner.Hash, Builtin.Jump));
+            }
+            if (!Execution.TryGetInstance(instance, out ActionExecution action) || action.ownerRef != owner) { return; }
+            Execution.Release(instance);
+            Execution.Complete(instance);
+        }
+
         public bool IsDodging(int owner) => IsHeld(owner, Builtin.Dodge);
         public bool TryIdle(int owner, out long instanceId, float duration = 0f, long replaceGroupId = 0)
         {

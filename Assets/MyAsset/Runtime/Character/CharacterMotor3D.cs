@@ -1,6 +1,7 @@
 using Game.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using CharacterInfo = Game.Core.CharacterInfo;
 
 namespace Game.Runtime
 {
@@ -49,6 +50,9 @@ namespace Game.Runtime
         private float _verticalSpeed;
         private float _minimumGroundNormalY;
         private double _lastSimulatedFixedTime = double.NegativeInfinity;
+        private double _lastSupportedFixedTime = double.NegativeInfinity;
+        private (GameActionRuntime Runtime, ActorRef Owner, long Instance) _playerJump;
+        private int _playerJumpFinishRevision;
         private DetachedJump _detachedJump;
 
         /// <summary>直近の移動で接地したコライダーと、ワールド座標の接触点・法線。</summary>
@@ -82,6 +86,8 @@ namespace Game.Runtime
             _detachedJump = default;
             _knockback = default;
             _lastSimulatedFixedTime = double.NegativeInfinity;
+            _lastSupportedFixedTime = double.NegativeInfinity;
+            FinishPlayerJump();
         }
 
         private void FixedUpdate()
@@ -153,18 +159,31 @@ namespace Game.Runtime
         internal void SimulateVelocityStep(Vector3 planarVelocity, float deltaTime)
             => Simulate(planarVelocity, false, deltaTime, oncePerFixedStep: true, useVelocity: true);
 
-        private void Simulate(Vector3 movement, bool jumpPressed, float deltaTime, bool oncePerFixedStep, bool useVelocity = false)
+        internal bool SimulatePlayerStep(Vector3 movement, bool jumpPressed, float deltaTime,
+            CharacterActor3D player, GameActionRuntime actions)
+            => Simulate(movement, jumpPressed, deltaTime, oncePerFixedStep: true, player: player, actions: actions);
+
+        internal void FinishPlayerJump()
+        {
+            _playerJumpFinishRevision++;
+            (GameActionRuntime runtime, ActorRef owner, long instance) = _playerJump;
+            _playerJump = default;
+            if (instance != 0) { runtime.EndJump3D(owner, instance); }
+        }
+
+        private bool Simulate(Vector3 movement, bool jumpPressed, float deltaTime, bool oncePerFixedStep,
+            bool useVelocity = false, CharacterActor3D player = null, GameActionRuntime actions = null)
         {
             if (!isActiveAndEnabled || !_controller.enabled || deltaTime <= 0f
                 || float.IsNaN(deltaTime) || float.IsInfinity(deltaTime))
             {
-                return;
+                return false;
             }
 
             bool knockback = HasCurrentKnockback();
             if (knockback)
             {
-                if (_knockback.landed) { return; }
+                if (_knockback.landed) { return false; }
                 movement = _knockback.planarVelocity;
                 jumpPressed = false;
                 oncePerFixedStep = true;
@@ -175,15 +194,15 @@ namespace Game.Runtime
                 if (!HasCurrentDetachedJump()) { _detachedJump = default; }
                 else if (IsGrounded)
                 {
-                    if (_lastSimulatedFixedTime == Time.fixedTimeAsDouble) { return; }
+                    if (_lastSimulatedFixedTime == Time.fixedTimeAsDouble) { return false; }
                     _detachedJump = default;
                 }
                 else
                 {
-                    GameActionRuntime actions = GameManager.Actions;
+                    GameActionRuntime detachedActions = GameManager.Actions;
                     _detachedJump.interrupted |= Time.fixedTime >= _detachedJump.deadline
                         || (Collisions & (CollisionFlags.Above | CollisionFlags.Sides)) != 0
-                        || (actions != null && (actions.IsMovementBlocked(_detachedJump.actor.Hash)
+                        || (detachedActions != null && (detachedActions.IsMovementBlocked(_detachedJump.actor.Hash)
                             || GameManager.Data.GetStatusEffects(_detachedJump.actor.Hash).BlocksActions));
                     movement = _detachedJump.interrupted ? Vector3.zero
                         : EncounterJumpDirection(_detachedJump.landing, _detachedJump.groundSpeed, deltaTime);
@@ -196,7 +215,7 @@ namespace Game.Runtime
             if (oncePerFixedStep)
             {
                 double fixedTime = Time.fixedTimeAsDouble;
-                if (_lastSimulatedFixedTime == fixedTime) { return; }
+                if (_lastSimulatedFixedTime == fixedTime) { return false; }
                 _lastSimulatedFixedTime = fixedTime;
             }
 
@@ -207,7 +226,35 @@ namespace Game.Runtime
                 transform.rotation = Quaternion.LookRotation(move, Vector3.up);
             }
 
-            float verticalDistance = CalculateVerticalDistance(jumpPressed, deltaTime);
+            bool jumpAccepted = false;
+            float launchSpeed = 0f;
+            if (jumpPressed && player != null)
+            {
+                jumpPressed = false;
+                ActorRef owner = player.Actor;
+                float speed = PlayerJumpLaunchSpeed(owner, player.Definition, deltaTime);
+                int finishRevision = _playerJumpFinishRevision;
+                if (speed > 0f && actions != null && actions.TryBeginJump3D(owner, out long instance))
+                {
+                    // 開始通知で中断されても、この押下の消費は確定している。
+                    jumpAccepted = true;
+                    if (finishRevision != _playerJumpFinishRevision || this == null || !isActiveAndEnabled
+                        || !_controller.enabled || player == null
+                        || !player.isActiveAndEnabled || !player.IsAlive || player.Actor != owner)
+                    {
+                        actions.EndJump3D(owner, instance);
+                        return true;
+                    }
+                    if (actions.Execution.TryGetInstance(instance, out _))
+                    {
+                        _playerJump = (actions, owner, instance);
+                        launchSpeed = speed;
+                    }
+                }
+            }
+
+            bool supported = IsGrounded;
+            float verticalDistance = CalculateVerticalDistance(jumpPressed, launchSpeed, deltaTime);
             Vector3 displacement = move * ((useVelocity ? 1f : moveSpeed) * deltaTime) + Vector3.up * verticalDistance;
             _groundFromMove = default;
             _minimumGroundNormalY = Mathf.Max(0.01f, Mathf.Cos(_controller.slopeLimit * Mathf.Deg2Rad));
@@ -220,12 +267,31 @@ namespace Game.Runtime
             {
                 _verticalSpeed = 0f;
             }
+            if (launchSpeed > 0f || (jumpPressed && supported)) { _lastSupportedFixedTime = double.NegativeInfinity; }
+            else if (supported || IsGrounded) { _lastSupportedFixedTime = Time.fixedTimeAsDouble; }
             if (knockback && IsGrounded) { _knockback.landed = true; }
+            if (IsGrounded && _playerJump.Instance != 0) { FinishPlayerJump(); }
+            return jumpAccepted;
         }
 
-        private float CalculateVerticalDistance(bool jumpPressed, float deltaTime)
+        private float PlayerJumpLaunchSpeed(ActorRef owner, CharacterInfo definition, float deltaTime)
         {
-            if (IsGrounded)
+            if (!owner.IsValid || definition == null || !(definition.jumpHeight > 0f)) { return 0f; }
+            if (!IsGrounded)
+            {
+                float coyoteTime = GameManager.Data.GetMoveParams(owner.Hash).coyoteTime;
+                if (!(coyoteTime > 0f) || !float.IsFinite(coyoteTime)
+                    || Time.fixedTimeAsDouble - _lastSupportedFixedTime > coyoteTime) { return 0f; }
+            }
+
+            float speed = Mathf.Sqrt(2f * gravity * definition.jumpHeight);
+            return speed > 0.5f * gravity * deltaTime && float.IsFinite(speed) ? speed : 0f;
+        }
+
+        private float CalculateVerticalDistance(bool jumpPressed, float launchSpeed, float deltaTime)
+        {
+            if (launchSpeed > 0f) { _verticalSpeed = launchSpeed; }
+            else if (IsGrounded)
             {
                 if (!jumpPressed)
                 {
