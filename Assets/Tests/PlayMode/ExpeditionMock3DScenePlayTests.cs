@@ -184,6 +184,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual("UI", input.currentActionMap.name);
             Assert.That(root.Q<Button>("loadout-weapon-slot-1").text, Does.Contain("（使用中）"));
             Submit(root, "loadout-close");
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
         }
 
         [UnityTest]
