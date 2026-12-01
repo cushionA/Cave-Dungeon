@@ -1,13 +1,16 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using Unity.PerformanceTesting;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using CharacterInfo = Game.Core.CharacterInfo;
+using Object = UnityEngine.Object;
 
 namespace Game.Tests.PlayMode
 {
@@ -78,6 +81,85 @@ namespace Game.Tests.PlayMode
             Assert.That(_observation.CanSee(ally.Actor, remote.Actor), Is.False);
             yield return null;
         }
+
+        [UnityTest, Performance, Category("AITerrainProfile")]
+        public IEnumerator ProfileNativeSight_FourObserversAndEightTargets()
+        {
+            ProfileNativeSight(4, 8);
+            yield return null;
+        }
+
+        [UnityTest, Performance, Category("AITerrainProfile")]
+        public IEnumerator ProfileNativeSight_SixteenObserversAndThirtyTwoTargets()
+        {
+            ProfileNativeSight(16, 32);
+            yield return null;
+        }
+
+        private void ProfileNativeSight(int observerCount, int targetCount)
+        {
+            const float sightRange = 48f;
+            ActorRef[] participants = new ActorRef[observerCount + targetCount];
+            CharacterActor3D[] observers = new CharacterActor3D[observerCount];
+            CharacterActor3D[] targets = new CharacterActor3D[targetCount];
+            EncounterSighting3D[] chosen = new EncounterSighting3D[observerCount];
+            LayerMask obstruction = LayerMask.GetMask("Ground");
+            for (int i = 0; i < observerCount; i++)
+            {
+                float x = Mathf.Lerp(-18f, 18f, (float)i / (observerCount - 1));
+                observers[i] = CreateActor(_room, $"Observer {i}", new Vector3(x, 0f, -2f), CharacterBelong.Ally);
+                participants[i] = observers[i].Actor;
+            }
+            for (int i = 0; i < targetCount; i++)
+            {
+                float x = Mathf.Lerp(-18f, 18f, (float)i / (targetCount - 1));
+                targets[i] = CreateActor(_room, $"Target {i}", new Vector3(x, 0f, 2f), CharacterBelong.Enemy);
+                participants[observerCount + i] = targets[i].Actor;
+            }
+            BoxCollider wall = CreateWall(new Vector3(0f, 0.8f, 0f));
+            wall.size = new Vector3(40f, 2f, 0.3f);
+
+            foreach (bool covered in new[] { false, true })
+            {
+                wall.enabled = covered;
+                string suffix = covered ? "Covered" : "Open";
+                MeasureSamples(Capture, "Native3D.Capture." + suffix);
+
+                long tick = _observation.Tick;
+                MeasureSamples(ChooseTargets, "Native3D.SharedTargetSelection." + suffix);
+                Assert.That(_observation.Tick, Is.EqualTo(tick));
+                int expectedPerFaction = covered ? 0 : observerCount * targetCount;
+                Assert.That(_observation.SightingsFor(CharacterBelong.Ally), Has.Count.EqualTo(expectedPerFaction));
+                Assert.That(_observation.SightingsFor(CharacterBelong.Enemy), Has.Count.EqualTo(expectedPerFaction));
+                for (int i = 0; i < observerCount; i++)
+                {
+                    if (covered)
+                    {
+                        Assert.That(chosen[i].Target.IsValid, Is.False);
+                        continue;
+                    }
+                    Assert.That(chosen[i].Observer, Is.EqualTo(observers[i].Actor));
+                    Assert.That(chosen[i].ObservationTick, Is.EqualTo(tick));
+                    Assert.That(_observation.CanSee(observers[i].Actor, chosen[i].Target), Is.True);
+                    Vector3 feet = observers[i].Motor.FeetPosition;
+                    float nearest = targets.Min(target => (target.Motor.FeetPosition - feet).sqrMagnitude);
+                    Assert.That((chosen[i].Position - feet).sqrMagnitude, Is.EqualTo(nearest).Within(0.001f));
+                }
+            }
+
+            void Capture() => _observation.Capture(participants, sightRange, obstruction, _room);
+
+            void ChooseTargets()
+            {
+                for (int i = 0; i < observers.Length; i++)
+                {
+                    _observation.TryChooseSighting(participants[i], default, out chosen[i]);
+                }
+            }
+        }
+
+        private static void MeasureSamples(Action action, string name) =>
+            Measure.Method(action).SampleGroup(name).WarmupCount(3).MeasurementCount(12).IterationsPerMeasurement(64).GC().Run();
 
         [UnityTest]
         public IEnumerator Capture_WhenAdditiveScenesSharePhysics_SeparatesTheirSightings()
