@@ -207,19 +207,27 @@ namespace Game.Tests.PlayMode
                 fireCut = 0.5f,
             };
             int fullHp = GameManager.Data.GetVitals(defenderHash).currentHp;
-            GuardResult guardResult = GuardResult.NoGuard;
+            DamageResult guardedHit = default;
             int hits = 0;
             void ObserveHit(DamageResult result, int attacker, int victim)
             {
                 if (attacker != knightHash || victim != defenderHash) { return; }
                 hits++;
-                guardResult = result.guardResult;
+                guardedHit = result;
             }
 
             GameManager.Events.OnDamageDealtEvent += ObserveHit;
             try
             {
-                Assert.IsTrue(GameManager.Actions.Execute3D(knight, bolt, defender.Actor, out _));
+                yield return CheckForeignProjectileDoesNotTriggerGuard(bolt, defender);
+
+                ActorRef shooter = knight.Actor;
+                ActorRef target = defender.Actor;
+                ActionExecutionSystem execution = GameManager.Actions.Execution;
+                Assert.IsTrue(GameManager.Actions.Execute3D(knight, bolt, target, out long attackId));
+                Assert.IsTrue(execution.TryGetInstance(attackId, out ActionExecution accepted));
+                Assert.AreEqual(shooter, accepted.ownerRef);
+                Assert.AreEqual(target, accepted.targetRef);
                 bool guardedBeforeImpact = false;
                 for (int step = 0; step < 140 && hits == 0; step++)
                 {
@@ -229,7 +237,10 @@ namespace Game.Tests.PlayMode
 
                 Assert.IsTrue(guardedBeforeImpact);
                 Assert.That(hits, Is.EqualTo(1));
-                Assert.That(guardResult, Is.EqualTo(GuardResult.Guarded));
+                Assert.That(guardedHit.guardResult, Is.EqualTo(GuardResult.Guarded));
+                Assert.AreEqual(attackId, guardedHit.actionInstanceId);
+                Assert.AreEqual(shooter, guardedHit.attackerRef);
+                Assert.AreEqual(target, guardedHit.defenderRef);
                 Assert.That(GameManager.Data.GetVitals(defenderHash).currentHp, Is.LessThan(fullHp));
                 Assert.That(Vector3.Dot(defender.Motor.Facing, Vector3.forward), Is.GreaterThan(0.999f));
                 for (int step = 0; step < 30 && GameManager.Data.GetDefenseState(defenderHash).isGuarding; step++)
@@ -239,6 +250,37 @@ namespace Game.Tests.PlayMode
                 Assert.IsFalse(GameManager.Data.GetDefenseState(defenderHash).isGuarding);
             }
             finally { GameManager.Events.OnDamageDealtEvent -= ObserveHit; }
+        }
+        private IEnumerator CheckForeignProjectileDoesNotTriggerGuard(AttackInfo bolt, CharacterActor3D observer)
+        {
+            Scene remote = SceneManager.CreateScene("Foreign projectile world",
+                new CreateSceneParameters(LocalPhysicsMode.Physics3D));
+            try
+            {
+                CharacterActor3D remoteShooter = Actor("Foreign archer", new Vector3(0f, 0.04f, 2f),
+                    CharacterBelong.Ally, CharacterFeature.Player);
+                SceneManager.MoveGameObjectToScene(remoteShooter.gameObject, remote);
+                remoteShooter.transform.rotation = Quaternion.LookRotation(Vector3.back);
+                remoteShooter.gameObject.layer = LayerMask.NameToLayer("Player");
+                Assert.AreNotEqual(_room.GetPhysicsScene(), remote.GetPhysicsScene());
+                Assert.IsTrue(GameManager.Actions.Execute3D(remoteShooter, bolt, out _));
+                ProjectileManager3D projectiles = GameManager.Projectiles3D;
+                for (int step = 0; step < 100 && projectiles.ActiveCount == 0; step++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+
+                Assert.That(projectiles.ActiveCount, Is.EqualTo(1));
+                yield return new WaitForFixedUpdate();
+                Assert.IsFalse(GameManager.Data.GetDefenseState(observer.Actor.Hash).isGuarding);
+                Assert.IsFalse(projectiles.HasIncomingGuardableShot(observer, 0.45f, LayerMask.GetMask("Ground")));
+                projectiles.ClearAll();
+                yield return SceneManager.UnloadSceneAsync(remote);
+            }
+            finally
+            {
+                if (remote.isLoaded) { SceneManager.UnloadSceneAsync(remote); }
+            }
         }
 #endif
 
