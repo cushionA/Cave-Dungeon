@@ -6816,7 +6816,7 @@
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/CharacterMotor3DPlayTests.cs"
       ],
-      "notes": "実Unity PlayMode 13件（PlayMode.fOqZJY5x）が成功。同じ作者シーン・入力・試験を使う修正前は、能力を装備済みでも実Space入力で壁から離れなかった（PlayMode.CeFmBW2O）。能力なし・同じ壁への連続蹴りは不発となり、着地後は同じ壁を再び蹴れた。恒久能力を付与する報酬の作者配置と通路ゲートは上位経路で追跡する。 任意習得標を配置した統合 b37938e で既存壁蹴り試験が成功（PlayMode.t8uIXzE1）。同じ選択の全17件のうち既存ランプ試験1件は、敵の警告生成がシーンのアンロードと競合した。",
+      "notes": "実Unity PlayMode 13件（PlayMode.fOqZJY5x）が成功。同じ作者シーン・入力・試験を使う修正前は、能力を装備済みでも実Space入力で壁から離れなかった（PlayMode.CeFmBW2O）。能力なし・同じ壁への連続蹴りは不発となり、着地後は同じ壁を再び蹴れた。恒久能力を付与する報酬の作者配置と通路ゲートは上位経路で追跡する。 任意習得標を配置した統合 b37938e で既存壁蹴り試験が成功（PlayMode.t8uIXzE1）。同じ選択の全17件のうち既存ランプ試験1件は、敵の警告生成がシーンのアンロードと競合した。 区画アンロード時の床警告修正を統合した 43e640a では元のランプ試験を含む移動シーン8件が通過した（PlayMode.zeCxMBXM、選択全17件）。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs": "82232a760285fb46942fcfc23d06a125d4dc760c80df0666566b418e30398069",
@@ -6976,7 +6976,7 @@
       "tests": [
         "Assets/Tests/PlayMode/AbilityGate3DPlayTests.cs"
       ],
-      "notes": "Unity PlayMode テスト内で騎士・単一能力・通路を塞ぐ BoxCollider を構成し、AbilityGate3D コンポーネントの開閉と区画再訪を検証する。同じ3D物理シーンにいる登録済みの騎士の現在能力から、有効化時と固定更新で遮蔽を切り替える。現在の個体への装備・解除・恒久能力付与とエリア再訪を扱う。開通中に現在能力を失った場合は、騎士のカプセルが通路の箱との重なりを抜けるまで閉鎖を保留する。実シーンへの配置、移動技、恒久能力の獲得元と保存・復元は親経路で追跡する。閉鎖保留の追加前は Unity 6000.6.8f1 で PlayMode 3件が通過し、通路制御なしの対照では3件が失敗した。 Unity 6000.6.8f1 の最新 PlayMode 4件が通過。装備中に同じ能力を素体へ付与し、装備解除で装備由来フラグが空になっても、騎士が同じ登録世代で区画を再訪すると通路が開く。回転した通路の中で能力を失う回帰1件は修正前に失敗した。 恒久取得を統合した b37938e では、このゲート試験4件も成功（PlayMode.3tpxADiO）。",
+      "notes": "Unity PlayMode テスト内で騎士・単一能力・通路を塞ぐ BoxCollider を構成し、AbilityGate3D コンポーネントの開閉と区画再訪を検証する。同じ3D物理シーンにいる登録済みの騎士の現在能力から、有効化時と固定更新で遮蔽を切り替える。現在の個体への装備・解除・恒久能力付与とエリア再訪を扱う。開通中に現在能力を失った場合は、騎士のカプセルが通路の箱との重なりを抜けるまで閉鎖を保留する。実シーンへの配置、移動技、恒久能力の獲得元と保存・復元は親経路で追跡する。閉鎖保留の追加前は Unity 6000.6.8f1 で PlayMode 3件が通過し、通路制御なしの対照では3件が失敗した。 Unity 6000.6.8f1 の最新 PlayMode 4件が通過。装備中に同じ能力を素体へ付与し、装備解除で装備由来フラグが空になっても、騎士が同じ登録世代で区画を再訪すると通路が開く。回転した通路の中で能力を失う回帰1件は修正前に失敗した。 恒久取得を統合した b37938e では、このゲート試験4件も成功（PlayMode.3tpxADiO）。 区画アンロード時の床警告修正を統合した 43e640a でもゲート4件が通過した（PlayMode.zeCxMBXM、選択全17件）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs": "82232a760285fb46942fcfc23d06a125d4dc760c80df0666566b418e30398069",
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
@@ -12145,7 +12145,7 @@
         "Assets/Tests/EditMode/SaveSystemCoreTests.cs",
         "Assets/Tests/EditMode/Integration_EquipmentRegistrationTests.cs"
       ],
-      "notes": "実Unity PlayMode 4件（PlayMode.mLNmY11M）と既存互換確認のEditMode 25件（EditMode.9dy5opFw）が成功。旧スロットで恒久ビットが解除され、素体・装備と合成される。別スロット、ディスク再読込、不正な文字列・負数・範囲外値の拒否、先行登録した後継騎士への引継ぎと旧Actor解除後の取得を確認した。恒久報酬の作者配置と移動技・通路への接続は上位経路の残項目。 恒久取得を統合した b37938e でこのPlayMode 4件を再実行し成功（PlayMode.3tpxADiO）。上記EditMode 25件は独立版の互換確認。",
+      "notes": "実Unity PlayMode 4件（PlayMode.mLNmY11M）と既存互換確認のEditMode 25件（EditMode.9dy5opFw）が成功。旧スロットで恒久ビットが解除され、素体・装備と合成される。別スロット、ディスク再読込、不正な文字列・負数・範囲外値の拒否、先行登録した後継騎士への引継ぎと旧Actor解除後の取得を確認した。恒久報酬の作者配置と移動技・通路への接続は上位経路の残項目。 恒久取得を統合した b37938e でこのPlayMode 4件を再実行し成功（PlayMode.3tpxADiO）。上記EditMode 25件は独立版の互換確認。 区画アンロード時の床警告修正を統合した 43e640a でも恒久能力のPlayMode 4件が通過した（PlayMode.zeCxMBXM、選択全17件）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs": "82232a760285fb46942fcfc23d06a125d4dc760c80df0666566b418e30398069",
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "f6e3b81fd970c0781823e93d27fcaa198e9d86f12b8fc874ced6fb30bed666a5",
