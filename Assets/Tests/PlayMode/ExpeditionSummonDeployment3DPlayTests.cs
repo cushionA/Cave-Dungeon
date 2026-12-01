@@ -129,6 +129,61 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator DefeatRewards_WhenRegisteredSummonLandsKillingBlow_GrantsEachRewardOnce()
+        {
+            const int itemId = 5012;
+            CharacterActor3D knight = CreateCharacter("Knight", new Vector3(0f, 0.04f, -2f), CharacterFeature.Player);
+            PlayerProgression3D growth = knight.gameObject.AddComponent<PlayerProgression3D>();
+            SetSerializedField(growth, "summonDeployment", _deployment);
+            knight.gameObject.SetActive(true);
+            Configure(leader: knight);
+
+            Assert.That(_squad.TryConfirm(new[] { new ExpeditionSquad.Selection("scout", 1) }), Is.True);
+            Assert.That(_deployment.TryDeployConfirmed(), Is.True);
+            _deployment.CopyActiveSummons(_summons);
+            Assert.That(_summons, Has.Count.EqualTo(1));
+            ActorRef source = _summons[0].Actor;
+            CharacterActor3D summon = GetUnit(source);
+            Assert.That(summon.Actor, Is.EqualTo(source));
+            Assert.That(GameManager.Data.GetFlags(source.Hash).Feature, Is.EqualTo(CharacterFeature.Summon));
+
+            CharacterActor3D enemy = CreateCharacter("Item carrier", new Vector3(1f, 0.04f, -2f),
+                CharacterFeature.Minion, CharacterBelong.Enemy);
+            DefeatExperience3D reward = enemy.gameObject.AddComponent<DefeatExperience3D>();
+            JsonUtility.FromJsonOverwrite(@"{
+                ""experience"": 25, ""currencyMin"": 15, ""currencyMax"": 15,
+                ""itemDrops"": [
+                    { ""entry"": { ""itemId"": 5012, ""dropRate"": 1, ""minCount"": 1, ""maxCount"": 1 }, ""category"": 6, ""maxStack"": 10 }
+                ]
+            }", reward);
+            enemy.gameObject.SetActive(true);
+            yield return null;
+
+            var experience = new List<(int characterHash, int amount)>();
+            var currency = new List<(int amount, int newTotal)>();
+            using IDisposable expEvents = GameManager.Events.OnExpGained.Subscribe(change => experience.Add(change));
+            using IDisposable currencyEvents = GameManager.Events.OnCurrencyChanged.Subscribe(change => currency.Add(change));
+            ActorRef defeated = enemy.Actor;
+            Assert.That(GameManager.Actors.IsCurrent(source), Is.True);
+            Assert.That(PlayerProgression3DPlayTests.Strike(summon, enemy).isKill, Is.True);
+            Assert.That(growth.CurrentExp, Is.EqualTo(25));
+            Assert.That(GameManager.Currency.Balance, Is.EqualTo(15));
+            Assert.That(GameManager.Inventory.GetCount(itemId, ItemCategory.Material), Is.Zero);
+
+            float distance = float.PositiveInfinity;
+            Assert.That(WorldItemPickup3D.TryFindInteraction(knight, ref distance, out NpcInteraction3D pickup), Is.True);
+            GameManager.Events.FireCharacterDeath(defeated, source);
+            Assert.That(growth.CurrentExp, Is.EqualTo(25));
+            Assert.That(GameManager.Currency.Balance, Is.EqualTo(15));
+            CollectionAssert.AreEqual(new[] { (knight.Actor.Hash, 25) }, experience);
+            CollectionAssert.AreEqual(new[] { (15, 15) }, currency);
+            Assert.That(pickup.TryInteract(knight), Is.True);
+            Assert.That(GameManager.Inventory.GetCount(itemId, ItemCategory.Material), Is.EqualTo(1));
+            distance = float.PositiveInfinity;
+            Assert.That(WorldItemPickup3D.TryFindInteraction(knight, ref distance, out _), Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator Deployment_WhenAnyPrefabOrNativeSlotIsUnavailable_DoesNotPartiallyRegister()
         {
             int before = GameManager.Data.Count;

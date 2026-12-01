@@ -318,7 +318,7 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
         }
 
-        private static DamageResult Strike(CharacterActor3D source, CharacterActor3D defender)
+        internal static DamageResult Strike(CharacterActor3D source, CharacterActor3D defender)
         {
             AttackMotionData motion = new AttackMotionData { attackElement = Element.Slash, motionValue = 100f };
             Assert.IsTrue(CombatDataHelper.TryCaptureAttack(source.ObjectHash, motion,
