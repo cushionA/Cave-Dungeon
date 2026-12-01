@@ -6682,14 +6682,14 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs"
       ],
-      "notes": "入力を離すと ReleaseFieldOrder が防衛号令を発令する。発令後は固定更新の PrepareExplorationOrder が指定地点を元の床に対して確認する。床コライダーが有効なまま指定地点の足場を失うと、入力操作なしで防衛号令が失効し、召喚が通常追従に戻る。同じ召喚が床を移って通常追従距離に戻ることを確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。9377110 の新規回帰は床縮小後も防衛号令が残るため失敗。70d8a60 の ExpeditionSummonDeployment3DPlayTests 20件成功、失敗・スキップ0。実行ID: goal-feature-db-sol-order-release-red/PlayMode.aTh7GUDW、goal-feature-db-sol-order-release-green/PlayMode.U3juNFFd。",
+      "notes": "入力を離すと ReleaseFieldOrder が防衛号令を発令する。発令後は固定更新の PrepareExplorationOrder が指定地点を元の床に対して確認する。床コライダーが有効なまま指定地点の足場を失うと、入力操作なしで防衛号令が失効し、召喚が通常追従に戻る。同じ召喚が床を移って通常追従距離に戻ることを確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。9377110 の新規回帰は床縮小後も防衛号令が残るため失敗。70d8a60 の ExpeditionSummonDeployment3DPlayTests 20件成功、失敗・スキップ0。実行ID: goal-feature-db-sol-order-release-red/PlayMode.aTh7GUDW、goal-feature-db-sol-order-release-green/PlayMode.U3juNFFd。 探索防衛の個体応答追加後も、9a18d9f の実キーボード回帰で足場を失った後の通常追従を確認し、同実行は51件成功。実行ID: goal-feature-db-sol-exploration-defend-receipt-green/PlayMode.KysnXhoC。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
-        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "ba7f85e7909a23e93b040d2bcd9e825dd477874d433f2864dc5f8109a0409984",
-        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "9005aad66283ab9e87f04c8bdbca6d19b8bdf4078c18ac13eda0b99313e57b0a",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "568dcadf2398aac8bf06d33e30648df59bdd337cc9f103bcb18e74efa0382534",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "7b56c95e7580facb8faa75d5ae1abe3051fdbe41a04e8b4540534d89ac612e35",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "a3a154de88e74959395d6b5a52dffbe3c385042f922286939ca2b96f61f0d7bb",
-        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "664aa6fcd5cd1f0d67588e5ae0bbdf62339795a4512afdb64734ed2e92df6d7d",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "82dc1d574ea16c15014fcdbe3070554927e43c71d473f87d46ba444ff0754597",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ac3324d1134bfa938202a766d06c878660c8eeb7084f3fa0e17ea0addd81e5c9"
       }
     }
