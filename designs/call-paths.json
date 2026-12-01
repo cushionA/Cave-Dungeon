@@ -6308,12 +6308,12 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "シスターが同じ3D物理空間で直接見た敵対個体の予備動作を、実行中の技と現在の個体の登録世代に紐付ける。観測は個体ごとで、フェーズが変わると消える。 Unity 6000.6.8f1 の最終PlayMode再検証で41件が通過。攻撃の共有Hands枠により、同じ個体の同時の予備動作を防ぐことも確認した。投影を除いた対照では観測回帰1件が失敗した。",
+      "notes": "シスターが同じ3D物理空間で直接見た敵対個体の予備動作を、実行中の技と現在の個体の登録世代に紐付ける。観測は個体ごとで、フェーズが変わると消える。 Unity 6000.6.8f1 の最終PlayMode再検証で41件が通過。攻撃の共有Hands枠により、同じ個体の同時の予備動作を防ぐことも確認した。投影を除いた対照では観測回帰1件が失敗した。 Unity 6000.6.8f1で統合cd19c74の選択PlayMode 19件が成功（PlayMode.YpXrMzhu）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "3d8576b1197423237b6ba0d5657ffeb7472e0ee83655f1902ee434350623ad80",
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "d39a6dce3fc4747c1e203258206bd568e4e4da89f16c60149f6332eb87e30b30",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f0e84c5c81b89821322b8390a7294e7be1a1d8169c4f5b8f3c83d7d0baebc842",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "46fe1813032995de11bf3dbb525572497fb7f0f38cb1ad30a49dbb3e4688df8c"
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "c6217ac7e6ed74e3f44c55a815372a04d382759446c4d51f1e9febc2f32aed83",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "e7b8dded19605135d4a6df513c7a61554da2a8f3afc8a3575d59bc76db681e0c"
       }
     }
   },
@@ -6322,55 +6322,65 @@
     "path": {
       "key": "project-action-and-threat-facts",
       "title": "技の実行・危険・成立結果を個体の観測へ投影する",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
-        {
-          "file": "Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs",
-          "symbol": "ActionDefinition.PersistentId",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs",
-          "symbol": "ActionCatalog.Capture",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
-          "symbol": "GameActionRuntime.HandleSpatialExecution",
-          "kind": "event"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
-          "symbol": "ProjectileManager3D.CountNearbyHostileProjectiles",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
-          "symbol": "DamageReceiver.ReceiveDamage3D",
-          "kind": "event"
-        },
         {
           "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
           "symbol": "CompanionTactics3D.Capture",
-          "kind": "call"
+          "kind": "entry"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
-          "symbol": "GameActionRuntime.CaptureObservedAttackWindups3D",
-          "kind": "read"
+          "symbol": "GameActionRuntime.CaptureObservedAttackWindups3D / CaptureTargetedMeleeWindups3D",
+          "kind": "write"
         },
         {
-          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
-          "symbol": "AIObservationContext.TryGetObservedAttackWindup3D",
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.SuppressExecutionLockWarnings / CollectLockWarnings",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs",
+          "symbol": "GroundAttack3D.ShowWarning",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage3D",
           "kind": "output"
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.GroundWarningUnload.cs"
       ],
-      "notes": "シスターが同じ3D物理空間で直接見た敵対個体の予備動作を、その個体と技の実行に結びつけて記録する。明けた視界と遮蔽、実行フェーズの移行、個体の再登録、別の観測者と味方の技をPlayModeで対照にする。保存用の技ID、確定したロック、警告範囲、成立した命中結果、他の3D戦闘個体への接続が残る。 同じ観測tickの視認と、明示標的付きの近接予備動作をガードの受付へ渡す経路はreact-to-targeted-visible-native-3d-melee-windupで検証した。 独立した直進弾の構成では、ガード成立時の発射元・標的・実行IDの一致と別の物理世界の除外を確認した。 実行単位のロック警告解除は独立版suppress-interrupted-native-3d-projectile-lock-warningsで確認した。"
+      "notes": "現行ネイティブ3Dでは、視認した予備動作を個体と実行IDに結び付け、明示標的付き近接を同じ観測のガード受付へ渡す。ロック警告は該当する実行の中断、弾の通過、対象の世代を照合して表示する。地面警告は同じ支持面での命中と中断・区画終了を確認した。通常ガードの実被弾では同じ実行IDと発生元・標的の世代を照合した。未設定の脅威種別や任意の受信者への共通配送は別の範囲。 Unity 6000.6.8f1で統合cd19c74の選択PlayMode 19件が成功（PlayMode.YpXrMzhu）。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "3d8576b1197423237b6ba0d5657ffeb7472e0ee83655f1902ee434350623ad80",
+        "Assets/MyAsset/Core/Damage/DamageResult.cs": "a63cc7bae7d59e547b67b732d5a7d8af470d62070ca15a210515b628ed320ddd",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "5c34e3f089e9103cf57e562a48a24dba9ab843a16b5cf144c6967ecfa2ff7db2",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "d39a6dce3fc4747c1e203258206bd568e4e4da89f16c60149f6332eb87e30b30",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.GroundProjectiles3D.cs": "d334e318319470b5440ab235194523a7d07e3e37ec8e6f4838c047fc93e5db21",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "c6217ac7e6ed74e3f44c55a815372a04d382759446c4d51f1e9febc2f32aed83",
+        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "8d123fd31efe050e8361aaf2a00cecc2f4c2a926a021735eb288847b7731bf12",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.GroundImpact.cs": "722cd5ff7894660b6b0a0992de5ebda690046c34fca5f3647e2616dd10ce1d67",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "333cb3ab6f4200dfd6e2d993f9262b4efccc1eff65efa27efddafbd0d0669c45",
+        "Assets/MyAsset/Runtime/UI/ProjectileLockWarningHud3D.cs": "a1f5f33f3113b587d516df9b73fdadbfaca8ca4d411a45d7871b46e369a87f81",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "e7b8dded19605135d4a6df513c7a61554da2a8f3afc8a3575d59bc76db681e0c",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "4e85549e4fe3e9e104465e0416925728b4bb3f65403eb59d361ed4091d2e36e4",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "b228ab0bcc29e6aef77ed06b0f81184a7c300a4bf4ab045288500646bf582875",
+        "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "aaddbc8b7a6b273ee4f4b9d6473e13cdd5b3df607de84e48d87cde1f33408658",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.GroundWarningUnload.cs": "bf24be89bf991054b70ae301abd94315677893c851531cc189a6e8a59079d5bd",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8"
+      }
     }
   },
   {
@@ -6406,9 +6416,9 @@
       "tests": [
         "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs"
       ],
-      "notes": "中断した実行IDと発射者の世代に一致する弾の画面端警告を外す。同じ騎士を狙う別実行の警告は自然完了後も飛行中は残り、双方の弾は横移動した騎士を追尾して各実行IDで命中する。Unity 6000.6.8f1のPlayMode 6件が成功。",
+      "notes": "中断した実行IDと発射者の世代に一致する弾の画面端警告を外す。同じ騎士を狙う別実行の警告は自然完了後も飛行中は残り、双方の弾は横移動した騎士を追尾して各実行IDで命中する。Unity 6000.6.8f1のPlayMode 6件が成功。 Unity 6000.6.8f1で統合cd19c74の選択PlayMode 19件が成功（PlayMode.YpXrMzhu）。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "d7d3cd1c618f62794515ef2c368dd92159917982b300d629ce419991a6bc17e0",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "c6217ac7e6ed74e3f44c55a815372a04d382759446c4d51f1e9febc2f32aed83",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "333cb3ab6f4200dfd6e2d993f9262b4efccc1eff65efa27efddafbd0d0669c45",
         "Assets/MyAsset/Runtime/UI/ProjectileLockWarningHud3D.cs": "a1f5f33f3113b587d516df9b73fdadbfaca8ca4d411a45d7871b46e369a87f81",
         "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "aaddbc8b7a6b273ee4f4b9d6473e13cdd5b3df607de84e48d87cde1f33408658"
@@ -8240,8 +8250,8 @@
       "key": "execute-reactive-native-3d-guard",
       "title": "シスター・戦闘NPC・敵・召喚が観測できた脅威に反応してガードする",
       "implementation_status": "implemented",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
@@ -8251,22 +8261,17 @@
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
           "symbol": "EncounterCombat3D.Drive",
-          "kind": "read"
+          "kind": "entry"
         },
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs",
-          "symbol": "EncounterCombatant3D.HoldProjectileGuard",
+          "symbol": "EncounterCombatant3D.HoldReactiveGuard",
           "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.ReactiveGuard.cs",
           "symbol": "ProjectileManager3D.HasIncomingGuardableShot",
           "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
-          "symbol": "AIQueryKernel.Decide",
-          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
@@ -8280,9 +8285,28 @@
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs"
       ],
-      "notes": "遭遇に登録した個体は作者設定がある場合に限り、同じ物理世界で自身への可視の敵対直進弾を、現行の前方・後方・全周の構えと寿命を含む初回接触予測で判定する。共通実行の受付、実被弾のガード結果、終了を検証対象とする。予備動作・追尾弾・加速弾・範囲攻撃・護衛対象への脅威、探索中の個体、シスターの脅威予測と他の個体の共通ルール、任意角度の利用は残件。 遭遇で反応を有効にした個体が、既存の直進弾を通常の攻撃実行から受けた場合のガード結果も確認した。 設定を有効にした3D遭遇個体は、自分を明示標的とする可視の近接予備動作からも共通ガードへ進む。react-to-targeted-visible-native-3d-melee-windupで実被弾まで確認した。 独立版#171ではシスターが正面の実弾をガードしてMP消費を抑えるところまで検証した。"
+      "notes": "現行ネイティブ3Dでは、検証用遭遇で設定を有効にした個体が、自身に届く可視の直進弾や自身を明示標的とした近接予備動作に同じ防御方向と共通ガードで反応する。既定無効、別の標的・物理世界、遮蔽、世代交代、背面を照合し、正面の実命中で通常ガードを確認した。シスターの作者設定による近傍弾ルールは実弾のガード結果をMP消費に反映する。護衛対象宛ての脅威、複雑な弾道、その他の未設定の個体行動は別の範囲。 Unity 6000.6.8f1で統合cd19c74の選択PlayMode 19件が成功（PlayMode.YpXrMzhu）。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "317c034eb6a3b84ca6d5c1e7638942bcf13f7753a70cf20c5b05ceb525bc0155",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "5c34e3f089e9103cf57e562a48a24dba9ab843a16b5cf144c6967ecfa2ff7db2",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "d39a6dce3fc4747c1e203258206bd568e4e4da89f16c60149f6332eb87e30b30",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "1d823281c081581198471ad2d0a5ad64b3f9064f4e5b462ed0db32ed9b0281bc",
+        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "ed882692ef1ea6677cf8d74ab6143e3eacb06a9c1c817d53cc372922d6b1d968",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "c6217ac7e6ed74e3f44c55a815372a04d382759446c4d51f1e9febc2f32aed83",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.ReactiveGuard.cs": "2910dd30cd4f6d08dbc79f2923c0742db702a207a4cdd31728cdf2c009a5a5fa",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "333cb3ab6f4200dfd6e2d993f9262b4efccc1eff65efa27efddafbd0d0669c45",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "e7b8dded19605135d4a6df513c7a61554da2a8f3afc8a3575d59bc76db681e0c",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "4e85549e4fe3e9e104465e0416925728b4bb3f65403eb59d361ed4091d2e36e4",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "b228ab0bcc29e6aef77ed06b0f81184a7c300a4bf4ab045288500646bf582875"
+      }
     }
   },
   {
@@ -8301,7 +8325,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs",
-          "symbol": "EncounterCombatant3D.HoldProjectileGuard",
+          "symbol": "EncounterCombatant3D.HoldReactiveGuard",
           "kind": "call"
         },
         {
@@ -8323,17 +8347,17 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "反応を有効にした遭遇個体は、主アクションがないときに現在の防御角度で受けられる敵対直進弾を検出し、既存のガードを開始する。 Unity 6000.6.8f1で対象ブランチの遭遇PlayMode 19件が成功。遮蔽、ガード時刻、進路上の対象、移動を拘束しない攻撃の継続を確認。 既存の反射訓練用直進弾を通常の攻撃実行から発射し、有効化した遭遇個体が被弾前に構え、正面の実ヒットを通常ガードとして処理し、構えを終えることを確認した。 Unity 6000.6.8f1 の遭遇・被ダメージ PlayMode 26件が成功（PlayMode.A4Orb3wA）。 実際に受理された攻撃の発射元・標的の世代と実行IDが、通常ガードで成立した命中結果まで一致した。同じ位置にある別の物理世界の実弾では構えなかった。Unity 6000.6.8f1 の遭遇・被ダメージPlayMode 26件が成功（PlayMode.KNq71LEb）。 独立版e9f2e6c で通常ガードの実命中と実行IDの照合、別の物理世界の弾を観測しないことを確認した（PlayMode.KNq71LEb）。",
+      "notes": "反応を有効にした遭遇個体は、主アクションがないときに現在の防御角度で受けられる敵対直進弾を検出し、既存のガードを開始する。 Unity 6000.6.8f1で対象ブランチの遭遇PlayMode 19件が成功。遮蔽、ガード時刻、進路上の対象、移動を拘束しない攻撃の継続を確認。 既存の反射訓練用直進弾を通常の攻撃実行から発射し、有効化した遭遇個体が被弾前に構え、正面の実ヒットを通常ガードとして処理し、構えを終えることを確認した。 Unity 6000.6.8f1 の遭遇・被ダメージ PlayMode 26件が成功（PlayMode.A4Orb3wA）。 実際に受理された攻撃の発射元・標的の世代と実行IDが、通常ガードで成立した命中結果まで一致した。同じ位置にある別の物理世界の実弾では構えなかった。Unity 6000.6.8f1 の遭遇・被ダメージPlayMode 26件が成功（PlayMode.KNq71LEb）。 独立版e9f2e6c で通常ガードの実命中と実行IDの照合、別の物理世界の弾を観測しないことを確認した（PlayMode.KNq71LEb）。 Unity 6000.6.8f1で統合cd19c74の選択PlayMode 19件が成功（PlayMode.YpXrMzhu）。",
       "verification_hashes": {
+        "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "9c139b54301cf9edab6666ddc8c7df1b78cc98d022d3e67e60f6a02a85d8f54a",
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "1d823281c081581198471ad2d0a5ad64b3f9064f4e5b462ed0db32ed9b0281bc",
         "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "ed882692ef1ea6677cf8d74ab6143e3eacb06a9c1c817d53cc372922d6b1d968",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "c6217ac7e6ed74e3f44c55a815372a04d382759446c4d51f1e9febc2f32aed83",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.ReactiveGuard.cs": "2910dd30cd4f6d08dbc79f2923c0742db702a207a4cdd31728cdf2c009a5a5fa",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "402bfea0f5f6740cef7eba2334e3f28ea443d27d09090f1248d38c07cf61779e",
-        "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "9c139b54301cf9edab6666ddc8c7df1b78cc98d022d3e67e60f6a02a85d8f54a",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f0e84c5c81b89821322b8390a7294e7be1a1d8169c4f5b8f3c83d7d0baebc842",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e"
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "333cb3ab6f4200dfd6e2d993f9262b4efccc1eff65efa27efddafbd0d0669c45",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "b228ab0bcc29e6aef77ed06b0f81184a7c300a4bf4ab045288500646bf582875"
       }
     }
   },
@@ -8380,7 +8404,7 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "設定を有効にした遭遇の個体は、同じ観測tickで自身が視認した敵の近接が現在の自分を標的にしている場合、既存の防御方向とガードを使う。通常ガードの実被弾に攻撃の世代と実行IDが一致した。既定無効、別標的、遮蔽、標的世代の交代、別物理世界では構えない。修正前は可視の陽性条件のみ失敗し5件が成功（PlayMode.TVOihm3B）。修正後はUnity 6000.6.8f1の関連67件が成功（PlayMode.XPF1H3hS）。",
+      "notes": "設定を有効にした遭遇の個体は、同じ観測tickで自身が視認した敵の近接が現在の自分を標的にしている場合、既存の防御方向とガードを使う。通常ガードの実被弾に攻撃の世代と実行IDが一致した。既定無効、別標的、遮蔽、標的世代の交代、別物理世界では構えない。修正前は可視の陽性条件のみ失敗し5件が成功（PlayMode.TVOihm3B）。修正後はUnity 6000.6.8f1の関連67件が成功（PlayMode.XPF1H3hS）。 Unity 6000.6.8f1で統合cd19c74の選択PlayMode 19件が成功（PlayMode.YpXrMzhu）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "3d8576b1197423237b6ba0d5657ffeb7472e0ee83655f1902ee434350623ad80",
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "5c34e3f089e9103cf57e562a48a24dba9ab843a16b5cf144c6967ecfa2ff7db2",
@@ -8388,9 +8412,9 @@
         "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "ed882692ef1ea6677cf8d74ab6143e3eacb06a9c1c817d53cc372922d6b1d968",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f0e84c5c81b89821322b8390a7294e7be1a1d8169c4f5b8f3c83d7d0baebc842",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "c6217ac7e6ed74e3f44c55a815372a04d382759446c4d51f1e9febc2f32aed83",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "402bfea0f5f6740cef7eba2334e3f28ea443d27d09090f1248d38c07cf61779e"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "b228ab0bcc29e6aef77ed06b0f81184a7c300a4bf4ab045288500646bf582875"
       }
     }
   },
@@ -8442,16 +8466,16 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "同じ物理世界の同じ正面直進弾で、作者ルール適用前の無防備と適用後の通常ガードを比較した。ガード防御の軽減結果がMP消費に反映され、HPは維持される。弾の消滅後は設定した時間で構えを終える。Unity 6000.6.8f1のPlayMode 7件が成功。",
+      "notes": "同じ物理世界の同じ正面直進弾で、作者ルール適用前の無防備と適用後の通常ガードを比較した。ガード防御の軽減結果がMP消費に反映され、HPは維持される。弾の消滅後は設定した時間で構えを終える。Unity 6000.6.8f1のPlayMode 7件が成功。 Unity 6000.6.8f1で統合cd19c74の選択PlayMode 19件が成功（PlayMode.YpXrMzhu）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "317c034eb6a3b84ca6d5c1e7638942bcf13f7753a70cf20c5b05ceb525bc0155",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b333e2aadf452130ec3aea273f62e7dce56f96eced210c9ef2b2343f36493193",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "7aec94bd3c2fb24ca5b6b6cf8f95a806c57bc637c12ef1f638bcbcb5c78b4919",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "20b10306db375277be736cfcd764695a6ee78f2453e9025904cb0efde06ef22d",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "8f1e8d08b6f7abe72dd01b5ea12bb868d025f766524663ed969c07b58c33964f",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "d39a6dce3fc4747c1e203258206bd568e4e4da89f16c60149f6332eb87e30b30",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "07046d551313945a617a32574769d23cd12932254392d4b98518895b0ab45751"
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "333cb3ab6f4200dfd6e2d993f9262b4efccc1eff65efa27efddafbd0d0669c45",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "e7b8dded19605135d4a6df513c7a61554da2a8f3afc8a3575d59bc76db681e0c"
       }
     }
   },
