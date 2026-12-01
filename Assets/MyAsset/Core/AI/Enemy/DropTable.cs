@@ -31,12 +31,16 @@ namespace Game.Core
             public int droppedItemCount;
         }
 
+        /// <summary>
+        /// 先頭の乱数は通貨、以降は品目行の順に使う。乱数がなければ通貨は下限、品目行は抽選対象外。
+        /// </summary>
         public static DropResult Evaluate(DropTableData table, float[] randomValues)
         {
+            int sampleCount = randomValues?.Length ?? 0;
             DropResult result = new DropResult
             {
                 exp = table.expReward,
-                currency = table.currencyMax > table.currencyMin
+                currency = table.currencyMax > table.currencyMin && sampleCount > 0
                     ? EvaluateCurrency(table.currencyMin, table.currencyMax, randomValues[0])
                     : table.currencyMin,
             };
@@ -52,19 +56,17 @@ namespace Game.Core
             int[] tempCounts = new int[table.entries.Length];
             int count = 0;
 
-            for (int i = 0; i < table.entries.Length; i++)
+            for (int i = 0; i < table.entries.Length && i + 1 < sampleCount; i++)
             {
-                int rvIndex = i + 1;
-                float rv = rvIndex < randomValues.Length ? randomValues[rvIndex] : 0f;
+                float rv = randomValues[i + 1];
                 if (rv < table.entries[i].dropRate)
                 {
                     tempIds[count] = table.entries[i].itemId;
-                    int range = table.entries[i].maxCount - table.entries[i].minCount;
-                    tempCounts[count] = table.entries[i].minCount + (range > 0 ? (int)(rv / table.entries[i].dropRate * range) : 0);
-                    if (tempCounts[count] < table.entries[i].minCount)
-                    {
-                        tempCounts[count] = table.entries[i].minCount;
-                    }
+                    int minimum = table.entries[i].minCount;
+                    long range = (long)table.entries[i].maxCount - minimum;
+                    double hitFraction = Math.Max(0d, (double)rv / table.entries[i].dropRate);
+                    long offset = range > 0 ? (long)(hitFraction * (range + 1)) : 0;
+                    tempCounts[count] = (int)(minimum + offset);
                     count++;
                 }
             }

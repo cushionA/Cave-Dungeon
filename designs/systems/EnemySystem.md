@@ -89,6 +89,10 @@ public struct DropEntry
 }
 ```
 
+### 乱数列を渡す抽選処理
+
+`DropTableEvaluator.Evaluate` は先頭の乱数を通貨に使い、残りを品目行に順に対応させる。品目は `[0, 1)` の乱数が行の当選率を下回ったときに当選する。当選範囲を指定個数の数だけ等分し、最小・最大の両方を含む個数に変換する。乱数がない品目行は抽選を省略し、通貨の乱数がない場合は設定された下限を使う。 [抽選処理](../../Assets/MyAsset/Core/AI/Enemy/DropTable.cs)
+
 ## インタフェース
 - `GameManager.Events.OnCharacterDeath` → 撃破処理トリガー
 - `GameManager.Events.OnExpGained` → LevelUpSystem が受信

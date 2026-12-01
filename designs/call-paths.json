@@ -210,7 +210,7 @@
         "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs"
       ],
-      "notes": "敵の Item Drops で当たった品を一つの一時配置にまとめ、ExpeditionItems_WorldAcquisition3D の経路で拾う。撃破は登録世代ごとに一度処理し、同じスロットの所持品・残高・経験値を復元する。確率と個数の境界、容量不足の部分取得、撃破中のスロット読み込みを回帰テストの対象とする。本番の敵ごとの品目・率・数量の設定を残す。通貨の実行経路は grant-currency-on-native-3d-enemy-defeat に記録する。",
+      "notes": "敵の Item Drops で当たった品を一つの一時配置にまとめ、ExpeditionItems_WorldAcquisition3D の経路で拾う。撃破は登録世代ごとに一度処理し、同じスロットの所持品・残高・経験値を復元する。確率と個数の境界、容量不足の部分取得、撃破中のスロット読み込みを回帰テストの対象とする。本番の敵ごとの品目・率・数量の設定を残す。通貨の実行経路は grant-currency-on-native-3d-enemy-defeat に記録する。乱数列を渡す計算は、品目ごとに一つの値を消費し、最小・最大個数を含む。乱数がなければ通貨は設定下限を使い、対応する値がない品目は抽選しない。PR #125 と #153 の統合版は Unity での再検証待ち。",
       "verification_hashes": {}
     }
   },
