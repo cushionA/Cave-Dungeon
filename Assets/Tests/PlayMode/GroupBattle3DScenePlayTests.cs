@@ -175,6 +175,55 @@ namespace Game.Tests.PlayMode
             Assert.AreSame(reserve, encounter.GetAssignedStation(nearer));
         }
 
+        [UnityTest]
+        public IEnumerator AuthoredRoom_ThirdShieldWaitsForAVacantReserveStation()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(k_ScenePath,
+                new LoadSceneParameters(LoadSceneMode.Additive, LocalPhysicsMode.Physics3D));
+            _scene = SceneManager.GetSceneByPath(k_ScenePath);
+            Find("[PLACEHOLDER] Knight").GetComponent<PlayerCharacterInput3D>().enabled = false;
+            CharacterActor3D shieldA = Find("Shield ally A").GetComponent<CharacterActor3D>();
+            CharacterActor3D shieldB = Find("Shield ally B").GetComponent<CharacterActor3D>();
+            Transform front = Find("Allied front").transform;
+            Transform reserve = Find("Allied reserve").transform;
+            EncounterCombat3D encounter = Find("Group battle").GetComponent<EncounterCombat3D>();
+            encounter.enabled = false;
+            GameObject clone = Object.Instantiate(shieldA.gameObject, shieldA.transform.position + Vector3.right * 2f,
+                shieldA.transform.rotation, shieldA.transform.parent);
+            var candidates = new[] { shieldA, shieldB, clone.GetComponent<CharacterActor3D>() }
+                .OrderBy(actor => actor.Actor.Hash).ToArray();
+            foreach (CharacterActor3D actor in candidates) { encounter.Unregister(actor.GetComponent<EncounterCombatant3D>()); }
+            CharacterActor3D joining = candidates[0];
+            for (int i = 1; i < candidates.Length; i++)
+            {
+                Assert.IsTrue(encounter.Register(candidates[i].GetComponent<EncounterCombatant3D>()));
+            }
+            encounter.enabled = true;
+            yield return new WaitForFixedUpdate();
+
+            CharacterActor3D frontOwner = candidates.Skip(1).Single(actor => encounter.GetAssignedStation(actor) == front);
+            CharacterActor3D reserveOwner = candidates.Skip(1).Single(actor => encounter.GetAssignedStation(actor) == reserve);
+            Assert.IsTrue(encounter.Register(joining.GetComponent<EncounterCombatant3D>()));
+            yield return new WaitForFixedUpdate();
+            Assert.AreSame(front, encounter.GetAssignedStation(frontOwner));
+            Assert.AreSame(reserve, encounter.GetAssignedStation(reserveOwner));
+            Assert.IsNull(encounter.GetAssignedStation(joining));
+
+            ActorRef priorReserve = reserveOwner.Actor;
+            reserveOwner.gameObject.SetActive(false);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(GameManager.Actors.IsCurrent(priorReserve));
+            Assert.AreSame(front, encounter.GetAssignedStation(frontOwner));
+            Assert.AreSame(reserve, encounter.GetAssignedStation(joining));
+            reserveOwner.gameObject.SetActive(true);
+            Assert.AreNotEqual(priorReserve, reserveOwner.Actor);
+            yield return new WaitForFixedUpdate();
+            Assert.AreSame(reserve, encounter.GetAssignedStation(joining));
+            Assert.IsNull(encounter.GetAssignedStation(reserveOwner));
+        }
+
         private static void Place(CharacterMotor3D motor, Vector3 position)
         {
             motor.enabled = false;
