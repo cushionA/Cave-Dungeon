@@ -66,6 +66,7 @@ namespace Game.Runtime
             public AttackContext context;
             public ActorRef assignedTarget;
             public ActorRef explicitTarget;
+            public bool canReleaseExplicitLock;
             public ActorRef automaticTarget;
             public int shooterLayerMask;
             public ActorRef reflectedFrom;
@@ -193,6 +194,7 @@ namespace Game.Runtime
                 if (!groundImpact.HasValue) { return null; }
                 shot.explicitTarget = default;
             }
+            shot.canReleaseExplicitLock = shot.explicitTarget.IsValid;
             return shot;
         }
 
@@ -216,12 +218,12 @@ namespace Game.Runtime
             return shot.active;
         }
 
-        /// <summary>この弾の明示ロックを外し、残りの飛行は現在の方向を保つ。</summary>
+        /// <summary>明示ロックの発行済みリースを解除し、標的を失った後も現在の方向を保つ。</summary>
         internal bool ReleaseExplicitLock(ulong leaseId)
         {
             foreach (Shot shot in _active)
             {
-                if (shot.leaseId != leaseId || !shot.explicitTarget.IsValid) { continue; }
+                if (shot.leaseId != leaseId || !shot.canReleaseExplicitLock) { continue; }
                 StopHoming(shot);
                 return true;
             }

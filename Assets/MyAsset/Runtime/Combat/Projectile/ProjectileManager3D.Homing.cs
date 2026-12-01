@@ -78,6 +78,7 @@ namespace Game.Runtime
 
         private static void StopHoming(Shot shot)
         {
+            shot.canReleaseExplicitLock = false;
             shot.explicitTarget = default;
             shot.automaticTarget = default;
             shot.profile.homingSearchRadius3D = 0f;
