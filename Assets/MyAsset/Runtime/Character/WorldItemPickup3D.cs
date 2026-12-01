@@ -154,7 +154,8 @@ namespace Game.Runtime
             capacityBlocked = false;
             if (!HasItems) { return false; }
             WorldItemCollection collection = GameManager.WorldItems;
-            bool progressed = false;
+            bool granted = false;
+            bool acknowledged = false;
             for (int index = 0; index < _items.Length; index++)
             {
                 ItemEntry item = _items[index];
@@ -162,15 +163,18 @@ namespace Game.Runtime
                 {
                     int amount = collection.CollectTransient(item, _remaining[index]);
                     _remaining[index] -= amount;
-                    progressed |= amount > 0;
+                    granted |= amount > 0;
+                }
+                else if (chest && collection.TryAcknowledgeOwnedChestItem(placementId, item))
+                {
+                    acknowledged = true;
                 }
                 else
                 {
-                    progressed |= (chest && collection.TryAcknowledgeOwnedChestItem(placementId, item))
-                        || collection.Collect(placementId, item) > 0;
+                    granted |= collection.Collect(placementId, item) > 0;
                 }
             }
-            if (!progressed)
+            if (!granted)
             {
                 for (int index = 0; index < _items.Length; index++)
                 {
@@ -178,8 +182,8 @@ namespace Game.Runtime
                     capacityBlocked = true;
                     break;
                 }
-                return false;
             }
+            if (!granted && !acknowledged) { return false; }
             depleted = !HasRemaining(collection);
             if (_spawnedDrop && depleted) { RemoveDrop(); }
             else { RefreshVisual(); }
