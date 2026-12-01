@@ -236,20 +236,20 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs"
       ],
-      "notes": "遠征モックに試験用の店員と商品を設定した。実際の長押し操作から共通売買へ進み、同じIDの別カテゴリや容量不足、所持金不足、入力停止時、スロット再開時を検証する。試験用の商品は既存回復薬と武器のIDを使う。 Unity 6000.6.8f1 の PlayMode 10件が通過。店員を配置する前は同じモックの長押し検証が失敗した。 商品条件を含むUnity 6000.6.8f1 の店員・遠征モック・依頼のPlayMode 13件（PlayMode.izPvKXxO）が成功。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 有限在庫を追加した cc3cedd を Unity 6000.6.8f1 で再検証し、既存の店・商品条件を含む PlayMode が通過（PlayMode.SA3BpQ9E）。",
+      "notes": "遠征モックに試験用の店員と商品を設定した。実際の長押し操作から共通売買へ進み、同じIDの別カテゴリや容量不足、所持金不足、入力停止時、スロット再開時を検証する。試験用の商品は既存回復薬と武器のIDを使う。 Unity 6000.6.8f1 の PlayMode 10件が通過。店員を配置する前は同じモックの長押し検証が失敗した。 商品条件を含むUnity 6000.6.8f1 の店員・遠征モック・依頼のPlayMode 13件（PlayMode.izPvKXxO）が成功。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 有限在庫を追加した cc3cedd を Unity 6000.6.8f1 で再検証し、既存の店・商品条件を含む PlayMode が通過（PlayMode.SA3BpQ9E）。 Unity 6000.6.8f1のe1d9ae4でPlayMode 23件（PlayMode.xCSnn7Nu）、EditMode 49件（EditMode.Ct3M5n12）が通過。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "301c1cf074c21ac6461869260c5e277a5e8918d5849001390c2f95598e6fb8cc",
-        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "43366aff2abe91cef588b006a51183c3de0ad030c971843f37b540b320634940",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "e182c2c6d85a54f81c6c3b1187f177c3d389cb0cfc2b9fe6e0fa1732ae7dd3c3",
         "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "583a2920ae6b7000f666bcc6d97f0b1f3671050ffba15708f2bdf65a6bdf758f",
-        "Assets/MyAsset/Core/Shop/ShopLogic.cs": "b947963d71b951d1ae97922f9dc8c07d5a746bc62fe2112929f8ec0ba543ac26",
-        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "2eba3b00e6a9cf334ee0bd1967219f05d69aed17f1889f3efe2ad5397cc456f8",
+        "Assets/MyAsset/Core/Shop/ShopLogic.cs": "d07c0c7bd575f3441c44e7625510e52c3717c00d46b1cbe8eb51accdb543f7a0",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "d30151e032d4d38ebe0e2d3d92e93a93ec14eee14846dcc18792b340f4973d51",
         "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "ee88bb0c3d7ba8844edcebcd66bcd4249bc483676eb01b5e5be5d31ab4313e04",
-        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "f38f234ae755d9e6d80fabb1c862664ef5eb60caf5b900fba547823971ec15c7",
-        "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "f0219f360b5bb1dd545d07408729794d24a512fbdd2f9946744fcad693cb8435",
-        "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "fa8df1b4b8ecfff3c66fce1baf573747f8a8728b9d935fbaa41684f1f86e3421",
+        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "13f54bda0348a72127e1c77c9f402e4071bd8616bfaf51b19759cda8ebe73afa",
+        "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "0941558a54814179f04c510bef11a18244c463115132f868bb4df9782cfe1865",
+        "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "7b8d2fd96c6d24b13962acc14671f2ab4c3ebd462c697ca4f3d9983157a53705",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "49c780aa8f91b372d3c5293f357227557be91177b88f7a36bbee3fa4914ffda2",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "48344f97f7ca8f64e06f908341a216934812590785763171d7a09eb1e40c48f3",
-        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "fc896b3af66ce38ed7c5b7197a0fc5ddf1c6d568d06225017e0aa70a17c2da7d"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "333f5f61662b7530ae8580837b982591adfefce6122b84b7eac8b1b2e7841fcd",
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "bc06cb3ddc9c31ebc88de1e18059f2ac55cd95e2656bdca29ea1e0b2e4eda50b"
       }
     }
   },
@@ -322,20 +322,86 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs"
       ],
-      "notes": "遠征モックで店員を長押し操作し、配置した商品と買値を表示して購入・売却できる。売買は指定したIDとカテゴリの所持品および共通残高に反映する。店員を使うPlayModeでは所持金や空き枠が不足したときに残高・所持数を維持し、売買後の残高・所持品を同じスロットから復元した。Unity 6000.6.8f1 で PlayMode.jPEvajVa の10件が通過。遠征モックの店員と試験用の商品を含む検証済みのツリーを、PR #125と#142の正確なコミットを含む形で保持する。条件付き購入は gate-native-3d-shop-purchases-by-story-flags に記録する。有限在庫は persist-finite-shop-stock-by-save-slot に記録し、本編商品の配置は今後の対象。 商品条件を含むUnity 6000.6.8f1 の店員・遠征モック・依頼のPlayMode 13件（PlayMode.izPvKXxO）が成功。 有限在庫を追加した cc3cedd を Unity 6000.6.8f1 で再検証し、既存の店・商品条件を含む PlayMode が通過（PlayMode.SA3BpQ9E）。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。",
+      "notes": "遠征モックで店員を長押し操作し、配置した商品と買値を表示して購入・売却できる。売買は指定したIDとカテゴリの所持品および共通残高に反映する。店員を使うPlayModeでは所持金や空き枠が不足したときに残高・所持数を維持し、売買後の残高・所持品を同じスロットから復元した。Unity 6000.6.8f1 で PlayMode.jPEvajVa の10件が通過。遠征モックの店員と試験用の商品を含む検証済みのツリーを、PR #125と#142の正確なコミットを含む形で保持する。条件付き購入は gate-native-3d-shop-purchases-by-story-flags に記録する。有限在庫は persist-finite-shop-stock-by-save-slot に記録し、本編商品の配置は今後の対象。 商品条件を含むUnity 6000.6.8f1 の店員・遠征モック・依頼のPlayMode 13件（PlayMode.izPvKXxO）が成功。 有限在庫を追加した cc3cedd を Unity 6000.6.8f1 で再検証し、既存の店・商品条件を含む PlayMode が通過（PlayMode.SA3BpQ9E）。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 Unity 6000.6.8f1のe1d9ae4でPlayMode 23件（PlayMode.xCSnn7Nu）、EditMode 49件（EditMode.Ct3M5n12）が通過。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "301c1cf074c21ac6461869260c5e277a5e8918d5849001390c2f95598e6fb8cc",
-        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "43366aff2abe91cef588b006a51183c3de0ad030c971843f37b540b320634940",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "e182c2c6d85a54f81c6c3b1187f177c3d389cb0cfc2b9fe6e0fa1732ae7dd3c3",
         "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "583a2920ae6b7000f666bcc6d97f0b1f3671050ffba15708f2bdf65a6bdf758f",
-        "Assets/MyAsset/Core/Shop/ShopLogic.cs": "b947963d71b951d1ae97922f9dc8c07d5a746bc62fe2112929f8ec0ba543ac26",
-        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "2eba3b00e6a9cf334ee0bd1967219f05d69aed17f1889f3efe2ad5397cc456f8",
+        "Assets/MyAsset/Core/Shop/ShopLogic.cs": "d07c0c7bd575f3441c44e7625510e52c3717c00d46b1cbe8eb51accdb543f7a0",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "d30151e032d4d38ebe0e2d3d92e93a93ec14eee14846dcc18792b340f4973d51",
         "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "ee88bb0c3d7ba8844edcebcd66bcd4249bc483676eb01b5e5be5d31ab4313e04",
-        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "f38f234ae755d9e6d80fabb1c862664ef5eb60caf5b900fba547823971ec15c7",
-        "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "f0219f360b5bb1dd545d07408729794d24a512fbdd2f9946744fcad693cb8435",
-        "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "fa8df1b4b8ecfff3c66fce1baf573747f8a8728b9d935fbaa41684f1f86e3421",
+        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "13f54bda0348a72127e1c77c9f402e4071bd8616bfaf51b19759cda8ebe73afa",
+        "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "0941558a54814179f04c510bef11a18244c463115132f868bb4df9782cfe1865",
+        "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "7b8d2fd96c6d24b13962acc14671f2ab4c3ebd462c697ca4f3d9983157a53705",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "49c780aa8f91b372d3c5293f357227557be91177b88f7a36bbee3fa4914ffda2",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "48344f97f7ca8f64e06f908341a216934812590785763171d7a09eb1e40c48f3",
-        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "fc896b3af66ce38ed7c5b7197a0fc5ddf1c6d568d06225017e0aa70a17c2da7d"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "333f5f61662b7530ae8580837b982591adfefce6122b84b7eac8b1b2e7841fcd",
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "bc06cb3ddc9c31ebc88de1e18059f2ac55cd95e2656bdca29ea1e0b2e4eda50b"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionShop_BuySell3D",
+    "path": {
+      "key": "resolve-authored-merchant-consumable-definition",
+      "title": "既存店員の回復薬を共通の消耗品定義から販売する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D.TryInteract",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset",
+          "symbol": "回復薬商品行の定義参照と買値20",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_HealingDraught3D.asset",
+          "symbol": "回復薬4101と名称・スタック上限",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs",
+          "symbol": "ExpeditionShopCatalog3D.Listing.ItemId / Category / DisplayName / MaxStack",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs",
+          "symbol": "ExpeditionShop3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs",
+          "symbol": "ExpeditionShopPanel3D",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Shop/ShopLogic.cs",
+          "symbol": "ShopLogic.TryBuy / TrySell",
+          "kind": "call"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs"
+      ],
+      "notes": "遠征モックの店員を長押しして開く既存の回復薬で、共通定義のID・名称・最大スタック・消耗品カテゴリを使う。買値20と旧設定を保持。別の有限商品で共通定義の最大スタックと店ごとの価格・在庫が併用でき、参照が無効な対象は表示されないことを確認した。実装前は旧表示名と旧スタック1で2件失敗（PlayMode.soHTT4A0）。 Unity 6000.6.8f1のe1d9ae4でPlayMode 23件（PlayMode.xCSnn7Nu）、EditMode 49件（EditMode.Ct3M5n12）が通過。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Inventory/ConsumableDefinition.cs": "427596b62edc2c07dfae0d24753dbd2f152095aa12c39778a5b4efed2e3c6a2f",
+        "Assets/MyAsset/Core/Shop/ShopLogic.cs": "d07c0c7bd575f3441c44e7625510e52c3717c00d46b1cbe8eb51accdb543f7a0",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "d30151e032d4d38ebe0e2d3d92e93a93ec14eee14846dcc18792b340f4973d51",
+        "Assets/MyAsset/Data/PLACEHOLDER_HealingDraught3D.asset": "2ad6a4ebbb6120bc29cb5b728e5272941da3ec9591ded8580acfc60d93578e93",
+        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "ee88bb0c3d7ba8844edcebcd66bcd4249bc483676eb01b5e5be5d31ab4313e04",
+        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "13f54bda0348a72127e1c77c9f402e4071bd8616bfaf51b19759cda8ebe73afa",
+        "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "0941558a54814179f04c510bef11a18244c463115132f868bb4df9782cfe1865",
+        "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "7b8d2fd96c6d24b13962acc14671f2ab4c3ebd462c697ca4f3d9983157a53705",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "49c780aa8f91b372d3c5293f357227557be91177b88f7a36bbee3fa4914ffda2",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "333f5f61662b7530ae8580837b982591adfefce6122b84b7eac8b1b2e7841fcd",
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "bc06cb3ddc9c31ebc88de1e18059f2ac55cd95e2656bdca29ea1e0b2e4eda50b",
+        "designs/systems/ShopSystem.md": "2baedaae0e0269a8fff08bb5fe1f1d09497c77a51796619a3c6410b71daf0801"
       }
     }
   },
@@ -574,26 +640,26 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs"
       ],
-      "notes": "全体フラグと店員の区画フラグを All/Any で評価し、購入欄の表示と操作時の可否を決める。条件なしの従来品と売却可能な所持品を扱う。ロード直後の旧操作を無効にし、店を開き直してスロットのフラグを照合する。Unity 6000.6.8f1 の PlayMode 11件（PlayMode.ip7jkJ56）にて、既存の実配置店員と、店員の区画と異なるIDのフラグの除外、同じフレームでの条件更新、売却、2スロットの復元を確認。 遠征モックの実配置では既存の坑道の弩4202を、測量成果の実報告で設定される全体フラグと番人の実撃破で設定される区画フラグの両方で解放する。既存価格と条件なしの回復薬を維持した状態で、購入操作、所持品と残高、条件の揃う前後の3スロットの復元を検証した。Unity 6000.6.8f1 の店員・遠征モック・依頼のPlayMode 13件（PlayMode.izPvKXxO）が成功。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 有限在庫を追加した cc3cedd を Unity 6000.6.8f1 で再検証し、既存の店・商品条件を含む PlayMode が通過（PlayMode.SA3BpQ9E）。",
+      "notes": "全体フラグと店員の区画フラグを All/Any で評価し、購入欄の表示と操作時の可否を決める。条件なしの従来品と売却可能な所持品を扱う。ロード直後の旧操作を無効にし、店を開き直してスロットのフラグを照合する。Unity 6000.6.8f1 の PlayMode 11件（PlayMode.ip7jkJ56）にて、既存の実配置店員と、店員の区画と異なるIDのフラグの除外、同じフレームでの条件更新、売却、2スロットの復元を確認。 遠征モックの実配置では既存の坑道の弩4202を、測量成果の実報告で設定される全体フラグと番人の実撃破で設定される区画フラグの両方で解放する。既存価格と条件なしの回復薬を維持した状態で、購入操作、所持品と残高、条件の揃う前後の3スロットの復元を検証した。Unity 6000.6.8f1 の店員・遠征モック・依頼のPlayMode 13件（PlayMode.izPvKXxO）が成功。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 有限在庫を追加した cc3cedd を Unity 6000.6.8f1 で再検証し、既存の店・商品条件を含む PlayMode が通過（PlayMode.SA3BpQ9E）。 Unity 6000.6.8f1のe1d9ae4でPlayMode 23件（PlayMode.xCSnn7Nu）、EditMode 49件（EditMode.Ct3M5n12）が通過。",
       "verification_hashes": {
         "Assets/Integration/ExpeditionQuestGiver.cs": "0e3133114d9c00d37a79da0d69ccc22e18e7ac18c56c27ad8011af60f1f20ccc",
         "Assets/Integration/QuestMachineBridge.cs": "4a6a0c8bf0552fc2c2c4a0fa8caeb74a6523867a5725babb06cf60fd34496a2c",
         "Assets/MyAsset/Core/Save/FlagConditionSet.cs": "a8b4d17c1d75fc4e3b8507d333dba0c59ce7349ca9a686fd7649db86587e8472",
         "Assets/MyAsset/Core/Save/FlagManager.cs": "5b8e238781b3c7a746fc26395b82e5853cce99e46dbaf1ade4c972b209ba74fc",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
-        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "2eba3b00e6a9cf334ee0bd1967219f05d69aed17f1889f3efe2ad5397cc456f8",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "d30151e032d4d38ebe0e2d3d92e93a93ec14eee14846dcc18792b340f4973d51",
         "Assets/MyAsset/Data/PLACEHOLDER_MineSurveyQuest3D.asset": "c5c328b8c00e246b0d70cacad142687f8b7fd3b01c31e6ff0771bf8d81678ebc",
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "3969e17b31a93b85395d1472ae8b38b8de399fe276594efdd1ee95b3a90ee812",
-        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "f38f234ae755d9e6d80fabb1c862664ef5eb60caf5b900fba547823971ec15c7",
+        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "13f54bda0348a72127e1c77c9f402e4071bd8616bfaf51b19759cda8ebe73afa",
         "Assets/MyAsset/Runtime/World/BossEncounter3D.cs": "e747af82ed060712f60694a33678f42fce837145773eb19e8145aacbd4cbdc9d",
         "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "d663fd2019ed396ff198b2dda383c462f98ee9a7c5b2fe6938830c6c9b8547cc",
         "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "45add6f535ea1b2bff9b969581afe58d96a53cd395d31a3930e6d62cc34068d1",
-        "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "f0219f360b5bb1dd545d07408729794d24a512fbdd2f9946744fcad693cb8435",
-        "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "fa8df1b4b8ecfff3c66fce1baf573747f8a8728b9d935fbaa41684f1f86e3421",
+        "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "0941558a54814179f04c510bef11a18244c463115132f868bb4df9782cfe1865",
+        "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "7b8d2fd96c6d24b13962acc14671f2ab4c3ebd462c697ca4f3d9983157a53705",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "49c780aa8f91b372d3c5293f357227557be91177b88f7a36bbee3fa4914ffda2",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "48344f97f7ca8f64e06f908341a216934812590785763171d7a09eb1e40c48f3",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "333f5f61662b7530ae8580837b982591adfefce6122b84b7eac8b1b2e7841fcd",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "f394b1cbd61177ce4f59e0469bdc3bd1dcb688761360fe1f52eb61a447a33b7c",
-        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "fc896b3af66ce38ed7c5b7197a0fc5ddf1c6d568d06225017e0aa70a17c2da7d"
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "bc06cb3ddc9c31ebc88de1e18059f2ac55cd95e2656bdca29ea1e0b2e4eda50b"
       }
     }
   },
@@ -12573,24 +12639,24 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/EditMode/ShopSystemCoreTests.cs"
       ],
-      "notes": "試験内で店と有限商品を設定し、同じ売買画面で在庫切れ、再表示、別店舗、記録のない旧スロット、ディスクからの復元を確認した。所持金・所持品の失敗時には消費せず、売却では補充しない。既存の遠征モックの回復薬と条件付きの弩は無限のまま。 Unity 6000.6.8f1 で bfd0cc6 の失敗を確認し、cc3cedd の PlayMode（PlayMode.SA3BpQ9E）と EditMode（EditMode.YsXfYeuE）が通過。",
+      "notes": "試験内で店と有限商品を設定し、同じ売買画面で在庫切れ、再表示、別店舗、記録のない旧スロット、ディスクからの復元を確認した。所持金・所持品の失敗時には消費せず、売却では補充しない。既存の遠征モックの回復薬と条件付きの弩は無限のまま。 Unity 6000.6.8f1 で bfd0cc6 の失敗を確認し、cc3cedd の PlayMode（PlayMode.SA3BpQ9E）と EditMode（EditMode.YsXfYeuE）が通過。 Unity 6000.6.8f1のe1d9ae4でPlayMode 23件（PlayMode.xCSnn7Nu）、EditMode 49件（EditMode.Ct3M5n12）が通過。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "301c1cf074c21ac6461869260c5e277a5e8918d5849001390c2f95598e6fb8cc",
-        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "138dfcf27fa001e26a3808892a1c5b2a6f4a816e8e26cff1ce1da954258f2a3c",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "e182c2c6d85a54f81c6c3b1187f177c3d389cb0cfc2b9fe6e0fa1732ae7dd3c3",
         "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "583a2920ae6b7000f666bcc6d97f0b1f3671050ffba15708f2bdf65a6bdf758f",
         "Assets/MyAsset/Core/Save/SaveDataStore.cs": "2fd539a53787260045681d3bb94662097ba6b6dd6a22e35b4c4b4dcd9cc7f0d3",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
         "Assets/MyAsset/Core/Shop/ShopLogic.cs": "d07c0c7bd575f3441c44e7625510e52c3717c00d46b1cbe8eb51accdb543f7a0",
         "Assets/MyAsset/Core/Shop/ShopStock.cs": "fcc0721ea17068e07c66ab79b514db107b88c6821ac50df88bda5387486488d1",
-        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "ff3bc5694868ea75a2a815081a9a20cd8eb20f96ca10aa94403db62481f0ad50",
-        "Assets/MyAsset/Runtime/GameManager.cs": "fd153e89d2e47bd3ddff836688619a377b48d3863a3b4ab9249886087cc7aede",
+        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "ee88bb0c3d7ba8844edcebcd66bcd4249bc483676eb01b5e5be5d31ab4313e04",
+        "Assets/MyAsset/Runtime/GameManager.cs": "8b78d919426d06cdae9714410dcadd2150bbecbcf14f1b3552ab87de3d10944c",
         "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "13f54bda0348a72127e1c77c9f402e4071bd8616bfaf51b19759cda8ebe73afa",
         "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "0941558a54814179f04c510bef11a18244c463115132f868bb4df9782cfe1865",
-        "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "f4e7a3f782a4bb1b3716649337c6d2c619573a79f290a2311eb89033cadaaef4",
+        "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "7b8d2fd96c6d24b13962acc14671f2ab4c3ebd462c697ca4f3d9983157a53705",
         "Assets/Tests/EditMode/ShopSystemCoreTests.cs": "7d04e52f80f5c84c0ae0d8a838265d8962ec39e74b00b8617cad980de2454f72",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "58a58dd0c75a255b215fe348d005051720c9d5e1fbbb2b18452daf1d3e9b8a16",
-        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "96e6044e99d03d6906f7124d33e31a02b1f9b34d3d960c0f9e8d35df23891674",
-        "designs/systems/ShopSystem.md": "d0dd11460e6efb6687d28363615c94f83e7ac957b163a1ebd1c11127c66897e5"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "333f5f61662b7530ae8580837b982591adfefce6122b84b7eac8b1b2e7841fcd",
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "bc06cb3ddc9c31ebc88de1e18059f2ac55cd95e2656bdca29ea1e0b2e4eda50b",
+        "designs/systems/ShopSystem.md": "2baedaae0e0269a8fff08bb5fe1f1d09497c77a51796619a3c6410b71daf0801"
       }
     }
   },
@@ -12632,7 +12698,7 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "補給宝箱の1行が既存の回復薬定義と配置個数を使う。旧形式の宝箱で一部を拾ったスロットを復元し、定義参照へ切り替えた宝箱から残数だけを取得して既存ベルトで使用した。配置IDと品目キーを維持するため取得済み品の再取得を防ぐ。同一カテゴリとIDの重複行および参照切れは配置として受け付けない。 PR #132 の後続 531cc7a を Unity 6000.6.8f1 で検証し、PlayMode 14件（PlayMode.l01GBudn）と EditMode 2件（EditMode.A0S30ogP）が通過。 区画フラグを含む #193 のツリーで、遠征モックのPlayMode 13件（PlayMode.OhsBjD5s）が成功。実配置品の取得、加算区画の稼働条件、旧スロットの定義付き補給箱の残数を確認。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。",
+      "notes": "補給宝箱の1行が既存の回復薬定義と配置個数を使う。旧形式の宝箱で一部を拾ったスロットを復元し、定義参照へ切り替えた宝箱から残数だけを取得して既存ベルトで使用した。配置IDと品目キーを維持するため取得済み品の再取得を防ぐ。同一カテゴリとIDの重複行および参照切れは配置として受け付けない。 PR #132 の後続 531cc7a を Unity 6000.6.8f1 で検証し、PlayMode 14件（PlayMode.l01GBudn）と EditMode 2件（EditMode.A0S30ogP）が通過。 区画フラグを含む #193 のツリーで、遠征モックのPlayMode 13件（PlayMode.OhsBjD5s）が成功。実配置品の取得、加算区画の稼働条件、旧スロットの定義付き補給箱の残数を確認。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 Unity 6000.6.8f1のe1d9ae4でPlayMode 23件（PlayMode.xCSnn7Nu）、EditMode 49件（EditMode.Ct3M5n12）が通過。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Inventory/ConsumableDefinition.cs": "427596b62edc2c07dfae0d24753dbd2f152095aa12c39778a5b4efed2e3c6a2f",
         "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "b0234439719252303989498c77b96df7fb9d353a1167016ee76433294b90d677",
@@ -12640,7 +12706,7 @@
         "Assets/MyAsset/Runtime/Character/PlayerItemUse3D.cs": "00d0603650ca341ff3276e994e195fb389b68b4acf6fde3887b7195a9ff15313",
         "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "d4874b1ffbe936f13bee032cc9fc545a348a00b6d54e48868ee3cafa8f76b5f9",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "49c780aa8f91b372d3c5293f357227557be91177b88f7a36bbee3fa4914ffda2",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "48344f97f7ca8f64e06f908341a216934812590785763171d7a09eb1e40c48f3"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "333f5f61662b7530ae8580837b982591adfefce6122b84b7eac8b1b2e7841fcd"
       }
     }
   }
