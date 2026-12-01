@@ -10,6 +10,9 @@ namespace Game.Core
         private readonly GameEvents _events;
         private readonly Dictionary<int, AbilityFlag> _notifiedFlags = new Dictionary<int, AbilityFlag>();
 
+        private int _permanentOwner;
+        private PermanentPlayerAbilities _permanentAbilities;
+
         internal CharacterStatsSystem(IEquipmentWorld world, EquipmentStore equipment, GameEvents events)
         {
             _world = world;
@@ -24,7 +27,30 @@ namespace Game.Core
                 ? actor.publishedFlags : AbilityFlag.None);
         }
 
-        internal void Unregister(int ownerHash) => _notifiedFlags.Remove(ownerHash);
+        internal void SetPermanentAbilityOwner(int ownerHash, PermanentPlayerAbilities abilities)
+        {
+            int previousOwner = _permanentOwner;
+            _permanentOwner = ownerHash;
+            _permanentAbilities = abilities;
+            if (Recalculate(ownerHash, false) && TryGetActor(ownerHash, out EquipmentActorState actor))
+            {
+                _notifiedFlags[ownerHash] = actor.publishedFlags;
+            }
+            if (previousOwner != 0) { Recalculate(previousOwner); }
+        }
+
+        internal void RefreshPermanentAbilityOwner()
+        {
+            if (_permanentOwner != 0) { Recalculate(_permanentOwner); }
+        }
+
+        internal void Unregister(int ownerHash)
+        {
+            _notifiedFlags.Remove(ownerHash);
+            if (ownerHash != _permanentOwner) { return; }
+            _permanentOwner = 0;
+            _permanentAbilities = null;
+        }
 
         internal void ClearEquipment(int ownerHash)
         {
@@ -56,9 +82,16 @@ namespace Game.Core
         {
             if (!_equipment.TryGetMutableHolder(ownerHash, out EquipmentHolder holder)
                 || !TryGetActor(ownerHash, out EquipmentActorState actor)) { return false; }
-            AbilityFlag intrinsic = actor.intrinsicFlags | flags;
-            if (intrinsic == actor.intrinsicFlags) { return false; }
-            actor.intrinsicFlags = intrinsic;
+            if (ownerHash == _permanentOwner)
+            {
+                if (!_permanentAbilities.Grant(flags)) { return false; }
+            }
+            else
+            {
+                AbilityFlag intrinsic = actor.intrinsicFlags | flags;
+                if (intrinsic == actor.intrinsicFlags) { return false; }
+                actor.intrinsicFlags = intrinsic;
+            }
             Commit(ownerHash, holder, ref actor);
             PublishChanges(ownerHash, holder);
             return true;
@@ -96,7 +129,8 @@ namespace Game.Core
             actor.equipment.attributeModifiers = derived.attributeModifiers;
             actor.equipment.activeFlags = holder != null ? holder.GetCombinedAbilityFlags() : AbilityFlag.None;
             actor.equipment.totalWeight = holder != null ? holder.GetTotalWeight() : 0;
-            actor.publishedFlags = actor.intrinsicFlags | actor.equipment.activeFlags;
+            AbilityFlag permanent = ownerHash == _permanentOwner ? _permanentAbilities.PublishedFlags : AbilityFlag.None;
+            actor.publishedFlags = actor.intrinsicFlags | actor.equipment.activeFlags | permanent;
             _world.CommitActor(ownerHash, actor);
         }
 

@@ -11976,5 +11976,63 @@
         "designs/systems/CoopAction.md": "b4951d394f6d9ba7a3eff60b8cba63689c43474fa7e9957d5ea4e52bf24bc239"
       }
     }
+  },
+  {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
+      "key": "persist-native-knights-permanent-ability-grants",
+      "title": "遠征の騎士が恒久取得した能力を保存し再登録時に復元する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.RegisterCharacter(CharacterActor3D, CharacterInfo)",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameManagerCore.cs",
+          "symbol": "GameManagerCore.RegisterCharacterData / OnSlotLoaded",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs",
+          "symbol": "CharacterStatsSystem.GrantAbilityFlags",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/PermanentPlayerAbilities.cs",
+          "symbol": "PermanentPlayerAbilities",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs",
+          "symbol": "CharacterFlags.AbilityFlags",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs",
+        "Assets/Tests/EditMode/CharacterStatsSystemTests.cs",
+        "Assets/Tests/EditMode/SaveSystemCoreTests.cs",
+        "Assets/Tests/EditMode/Integration_EquipmentRegistrationTests.cs"
+      ],
+      "notes": "実Unity PlayMode 4件（PlayMode.mLNmY11M）と既存互換確認のEditMode 25件（EditMode.9dy5opFw）が成功。旧スロットで恒久ビットが解除され、素体・装備と合成される。別スロット、ディスク再読込、不正な文字列・負数・範囲外値の拒否、先行登録した後継騎士への引継ぎと旧Actor解除後の取得を確認した。恒久報酬の作者配置と移動技・通路への接続は上位経路の残項目。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs": "82232a760285fb46942fcfc23d06a125d4dc760c80df0666566b418e30398069",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "f6e3b81fd970c0781823e93d27fcaa198e9d86f12b8fc874ced6fb30bed666a5",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "0dc5db80017d684ab7dd6ec569d51630be76ca152767cf4da5f0ee0372950dfb",
+        "Assets/MyAsset/Core/Save/PermanentPlayerAbilities.cs": "a1323da868c2dd2212d80f1cae9507441bb585cb43ca380219f7ce428a915f80",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "6d980fe371d4bc5d554a4840b6cade59fe9dcb58d297f9c85a10a38417e6fb8b",
+        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "3d62ef67959f06f5a914e5d9539c25663f271b37e5d447c772766a3f63fa877d",
+        "Assets/MyAsset/Runtime/GameManager.cs": "da43e1f10cc1fe940b0dfaa7f29baa56cb0b7d45ab762cc9ecc34c53a91bd58d",
+        "Assets/Tests/EditMode/CharacterStatsSystemTests.cs": "79effd3ef4d7b76232129746dfdb61acd59ef6bd625ce68dde728aa84d14364b",
+        "Assets/Tests/EditMode/Integration_EquipmentRegistrationTests.cs": "d9a69c40af6eb0da217a220a6e65234fa7995d690920c8696bfe5f9fa7183f1e",
+        "Assets/Tests/EditMode/SaveSystemCoreTests.cs": "dc5bb79b1fcc323801e8e3faf795387c2083d8dd32eeade7e7f2c98998ef18e4",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "7d7818190b10db02763d0aeba8c43b837f206330bc027fb801f2ece5b2146cda"
+      }
+    }
   }
 ]

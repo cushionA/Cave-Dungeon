@@ -37,6 +37,7 @@ namespace Game.Core
         public LevelUpLogic PlayerLevel { get; }
         public PlayerCombatLoadoutSelection CombatLoadout { get; }
         public SaveManager Saves { get; }
+        private readonly PermanentPlayerAbilities _permanentAbilities;
         public bool IsInitialized => _initialized;
 
         public GameManagerCore()
@@ -59,6 +60,9 @@ namespace Game.Core
             Saves.Register(ConsumableBelt);
             Saves.Register(PlayerLevel);
             Saves.Register(CombatLoadout);
+            _permanentAbilities = new PermanentPlayerAbilities(Saves);
+            Saves.Register(_permanentAbilities);
+            Saves.Loaded += OnSlotLoaded;
             RegisterSubManager(Saves);
         }
 
@@ -105,17 +109,19 @@ namespace Game.Core
             return RegisterCharacterData(hash, basis, growth, vitals, flags, managed, defenseState);
         }
 
-        public int RegisterCharacter(int hash, in CharacterRegistration registration, ManagedCharacter managed = null)
+        public int RegisterCharacter(int hash, in CharacterRegistration registration, ManagedCharacter managed = null,
+            bool ownsPermanentAbilities = false)
         {
             CharacterVitals vitals = CharacterStatCalculator.CreateVitals(registration.baseStats, registration.growth);
             CharacterFlags flags = registration.flags;
             flags.AbilityFlags = registration.baseStats.abilityFlags;
             return RegisterCharacterData(hash, registration.baseStats, registration.growth,
-                vitals, flags, managed, registration.defenseState);
+                vitals, flags, managed, registration.defenseState, ownsPermanentAbilities);
         }
 
         private int RegisterCharacterData(int hash, in CharacterBaseStats basis, in CharacterGrowth growth,
-            CharacterVitals vitals, CharacterFlags flags, ManagedCharacter managed, CharacterDefenseState defenseState)
+            CharacterVitals vitals, CharacterFlags flags, ManagedCharacter managed, CharacterDefenseState defenseState,
+            bool ownsPermanentAbilities = false)
         {
             if (hash == 0) { throw new ArgumentOutOfRangeException(nameof(hash)); }
             if (_actors.TryGet(hash, out _) || _data.TryGetValue(hash, out _))
@@ -125,7 +131,7 @@ namespace Game.Core
             basis.combat.statusDefense.Validate();
             int index = _data.Add(hash, vitals, basis.combat, flags, basis.movement,
                 default, default, default, managed);
-            _actors.Register(hash);
+            ActorRef registered = _actors.Register(hash);
             _data.GetBaseStats(hash) = basis;
             _data.GetGrowth(hash) = growth;
             defenseState.previousActState = flags.ActState;
@@ -134,8 +140,18 @@ namespace Game.Core
             _statusEffects.Register(hash);
             _equipment.Register(hash);
             _actions.RegisterActor(hash);
-            _events.FireCharacterRegistered(hash);
+            if (ownsPermanentAbilities && (flags.Feature & CharacterFeature.Player) != 0)
+            {
+                Stats.SetPermanentAbilityOwner(hash, _permanentAbilities);
+            }
+            if (_actors.IsCurrent(registered)) { _events.FireCharacterRegistered(hash); }
             return index;
+        }
+
+        private void OnSlotLoaded(int _)
+        {
+            _permanentAbilities.PublishLoaded();
+            Stats?.RefreshPermanentAbilityOwner();
         }
 
         public void ApplyCharacterGrowth(int hash, in CharacterGrowth growth)

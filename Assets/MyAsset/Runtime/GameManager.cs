@@ -451,7 +451,8 @@ namespace Game.Runtime
         public int RegisterCharacter(CharacterActor3D actor, CharacterInfo info)
         {
             CharacterRegistration registration = info.CreateRegistration(Physics.gravity.magnitude);
-            int result = _core.RegisterCharacter(actor.ObjectHash, registration, actor);
+            int result = _core.RegisterCharacter(actor.ObjectHash, registration, actor,
+                ownsPermanentAbilities: actor.TryGetComponent<PlayerProgression3D>(out _));
             WarnIfCapacityUsageHigh();
             return result;
         }
