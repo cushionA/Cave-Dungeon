@@ -26,24 +26,13 @@ Section: 1 — MVP
 | `ExpeditionShopPanel3D` | 表示と操作、取引時の権限確認 | Yes |
 | `ShopLogic` | 通貨と所持品の取引 | No |
 
-## 有限在庫の初期案
+## 有限在庫
 
-現在の3D店の商品は繰り返し購入できる。有限在庫は別途扱う。
+商品行は既定で無限在庫（コア上の値は `-1`）。有限にするには、店員の `Store Id` と商品行の `Listing Id` を設定し、行の `Has Limited Stock` を有効にして `Stock Limit` を指定する。上限が0なら最初から売り切れ。IDは大文字と小文字を区別し、前後の空白とコロンは使えない。有限行のIDは一つのカタログ内で重複させない。IDが空欄または重複する有限行は購入できない。
 
-```csharp
-[CreateAssetMenu]
-public class ShopInventory : ScriptableObject
-{
-    [Serializable]
-    public struct ShopEntry
-    {
-        public ItemData item;
-        public int price;
-        public int stockLimit;  // -1 = 無限
-    }
-    public ShopEntry[] entries;
-}
-```
+`Store Id` はカタログを共有する別店舗間でも一意にする。同じ店の複数の配置に同じ `Store Id` と `Listing Id` を設定すると、同一商品の在庫を共有する。商品行を移動するときもIDは維持する。
+
+購入に成功した数量を店・商品行ごとに通常のセーブに記録する。売却、画面の再表示、同じスロットの再読込で在庫は補充されない。在庫記録を持たない旧セーブでは設定した上限を使う。
 
 ## 購入フロー
 ```

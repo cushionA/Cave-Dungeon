@@ -30,6 +30,19 @@ namespace Game.Core
             return true;
         }
 
+        public static bool TryBuy(CurrencyManager currency, InventoryManager inventory, ShopStock stock,
+            string stockKey, int stockLimit, int itemId, ItemCategory category, int price, int maxStack)
+        {
+            if (stock.Remaining(stockKey, stockLimit) == 0
+                || !TryBuy(currency, inventory, itemId, category, price, maxStack))
+            {
+                return false;
+            }
+
+            stock.RecordPurchase(stockKey, stockLimit);
+            return true;
+        }
+
         /// <summary>
         /// 売却。売却可否チェック→インベントリから削除→通貨追加。
         /// 戻り値: 売却成功か。
