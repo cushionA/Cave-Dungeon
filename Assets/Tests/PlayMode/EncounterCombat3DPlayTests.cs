@@ -406,6 +406,109 @@ namespace Game.Tests.PlayMode
         public IEnumerator EncounterAttack_WithFocusFire_KeepsTheOrderedTargetWhenItsSlotIsReserved()
             => CheckContestedAttack(focusFire: true);
 
+        [UnityTest]
+        public IEnumerator FocusFireReceipt3D_CompletesOnlyOnLethalHitBeforeTheBossEncounterCloses()
+            => CheckFocusFireReceipts(removeTarget: false);
+
+        [UnityTest]
+        public IEnumerator FocusFireReceipt3D_WhenTargetGenerationIsReplaced_ReportsFailureWithoutCompletion()
+            => CheckFocusFireReceipts(removeTarget: true);
+
+        private IEnumerator CheckFocusFireReceipts(bool removeTarget)
+        {
+            Surface("Focus floor", Vector3.down * 0.25f, new Vector3(12f, 0.5f, 12f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", new Vector3(-2f, 0.04f, -3f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D fighter = Actor("Sword ally", new Vector3(0f, 0.04f, -1.2f), CharacterBelong.Ally, CharacterFeature.Summon);
+            CharacterActor3D boss = Actor("Focus target", new Vector3(0f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Boss);
+            knight.gameObject.layer = fighter.gameObject.layer = LayerMask.NameToLayer("Player");
+            boss.gameObject.layer = LayerMask.NameToLayer("Enemy");
+
+            var battle = new GameObject("Focus encounter").AddComponent<EncounterCombat3D>();
+            Set(battle, "knight", knight);
+            Set(battle, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            EncounterCombatant3D member = Member(fighter, 0);
+            AttackInfo sword = CreateMeleeAttack();
+            AttackProfile3D profile = sword.attack3D;
+            profile.targetLayers = LayerMask.GetMask("Enemy");
+            sword.attack3D = profile;
+            Set(member, "attack", sword);
+            Set(member, "attackRange", 1.6f);
+            Assert.IsTrue(battle.Register(member));
+            Assert.IsTrue(battle.Register(Member(boss, 0)));
+
+            BossEncounter3D session = null;
+            if (!removeTarget)
+            {
+                ChallengeDefinition challenge = ScriptableObject.CreateInstance<ChallengeDefinition>();
+                _assets.Add(challenge);
+                challenge.SetForTest("focus-boss", "Focus encounter", ChallengeType.BossRush);
+                session = battle.gameObject.AddComponent<BossEncounter3D>();
+                session.ConfigureForTest(knight, challenge, EncounterTraits.GroupBattle);
+                session.ConfigureBossForTest(boss, "focus-boss", new[] { new BossPhaseData { phaseName = "Focus" } },
+                    System.Array.Empty<ExpeditionAidUnlocks.BossRule>());
+                Set(battle, "objective", session);
+                Assert.IsTrue(session.TryStartEncounter());
+            }
+
+            ActorRef recipient = fighter.Actor;
+            ActorRef target = boss.Actor;
+            List<FieldOrderReceipt> receipts = new();
+            List<DamageResult> hits = new();
+            bool started = false;
+            bool acceptedBeforeExecution = false;
+            using System.IDisposable actionListener = GameManager.Events.OnActionExecution.Subscribe(notice =>
+            {
+                if (notice.kind == ActionSignalKind.Started && notice.execution.ownerRef == recipient
+                    && notice.execution.targetRef == target) { started = true; }
+            });
+            using System.IDisposable receiptListener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipt =>
+            {
+                if (receipt.Recipient != recipient || receipt.Action != BroadcastAction.FocusFire) { return; }
+                if (receipt.Status == FieldOrderReceiptStatus.Accepted && !started) { acceptedBeforeExecution = true; }
+                receipts.Add(receipt);
+            });
+            using System.IDisposable hitListener = GameManager.Events.OnDamageDealt.Subscribe(damage =>
+            {
+                if (damage.result.attackerRef == recipient && damage.result.defenderRef == target) { hits.Add(damage.result); }
+            });
+            Physics.SyncTransforms();
+            _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
+            Assert.IsTrue(battle.TryIssue(knight, BroadcastAction.FocusFire, target));
+            for (int step = 0; step < 30 && !started; step++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(started, Is.True, "The fighter's real slot and execution must accept the target.");
+            Assert.That(acceptedBeforeExecution, Is.False);
+
+            FieldOrderReceiptStatus terminal;
+            if (removeTarget)
+            {
+                boss.enabled = false;
+                boss.enabled = true;
+                Assert.That(boss.Actor, Is.Not.EqualTo(target));
+                terminal = FieldOrderReceiptStatus.Failed;
+            }
+            else
+            {
+                for (int step = 0; step < 60 && hits.Count == 0; step++) { yield return new WaitForFixedUpdate(); }
+                Assert.That(hits, Has.Count.EqualTo(1));
+                Assert.That(hits[0].isKill, Is.False);
+                Assert.That(session.IsRunning, Is.True);
+                Assert.That(receipts.Exists(receipt => receipt.Status == FieldOrderReceiptStatus.Completed), Is.False);
+                GameManager.Data.GetVitals(target.Hash).currentHp = 1;
+                for (int step = 0; step < 100 && session.IsRunning; step++) { yield return new WaitForFixedUpdate(); }
+                Assert.That(hits.Exists(hit => hit.isKill && hit.defenderRef == target), Is.True);
+                Assert.That(session.Result.state, Is.EqualTo(ChallengeState.Completed));
+                terminal = FieldOrderReceiptStatus.Completed;
+            }
+
+            yield return new WaitForFixedUpdate();
+            Assert.That(battle.ActiveOrder, Is.Null);
+            CollectionAssert.AreEqual(new[] { FieldOrderReceiptStatus.Pending, FieldOrderReceiptStatus.Accepted, terminal },
+                receipts.ConvertAll(receipt => receipt.Status));
+            Assert.That(receipts[0].OrderId, Is.GreaterThan(0));
+            Assert.That(receipts.TrueForAll(receipt => receipt.OrderId == receipts[0].OrderId
+                && receipt.Source == knight.Actor && receipt.Recipient == recipient), Is.True);
+        }
+
         private IEnumerator CheckContestedAttack(bool focusFire)
         {
             Surface("Floor", new Vector3(0f, -0.25f, 0f), new Vector3(8f, 0.5f, 8f), Quaternion.identity);
