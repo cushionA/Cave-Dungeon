@@ -210,7 +210,7 @@
         "Assets/Tests/EditMode/LevelStreamingFlagManagerWiringTests.cs",
         "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs"
       ],
-      "notes": "全体・マップ別の真偽をAll/Anyで評価し、扉を含むシーン内オブジェクトの有効状態へ反映する。加算ロード、先読み、スロット復元、活動区画の解放、取得済み状態での再配置を検証対象とする。本編の依頼・ボス・扉・敵・宝箱の配置と、3Dショップの商品行への接続を残す。 Unity 6000.6.8f1で対象ブランチのフラグEditMode 26件、3D区画PlayMode 3件が成功。未解決の区画IDで状態を上書きしないことを確認。本編配置・ショップ商品行は残件。 遠征モックの石碑では、既存の完了フラグで頭上の操作案内を切り替える。Unity 6000.6.8f1のPlayModeで長押しからの通常再生とスキップの2件が成功し、完了前・完了済みのスロットの切替で案内を復元した。 試験用の実配置宝箱と取得記録は gate-authored-streamed-chest-with-story-flags に記録する。",
+      "notes": "全体・マップ別の真偽をAll/Anyで評価し、扉を含むシーン内オブジェクトの有効状態へ反映する。加算ロード、先読み、スロット復元、活動区画の解放、取得済み状態での再配置を検証対象とする。本編の依頼・ボス・扉・敵・宝箱の配置と、3Dショップの商品行への接続を残す。 Unity 6000.6.8f1で対象ブランチのフラグEditMode 26件、3D区画PlayMode 3件が成功。未解決の区画IDで状態を上書きしないことを確認。本編配置・ショップ商品行は残件。 遠征モックの石碑では、既存の完了フラグで頭上の操作案内を切り替える。Unity 6000.6.8f1のPlayModeで長押しからの通常再生とスキップの2件が成功し、完了前・完了済みのスロットの切替で案内を復元した。 試験用の実配置宝箱と取得記録は gate-authored-streamed-chest-with-story-flags に記録する。 任意の扉と敵の実配置は wire-authored-streamed-gate-and-enemy-with-story-flags に記録する。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Save/FlagConditionSet.cs": "a8b4d17c1d75fc4e3b8507d333dba0c59ce7349ca9a686fd7649db86587e8472",
         "Assets/MyAsset/Core/Save/FlagManager.cs": "5b8e238781b3c7a746fc26395b82e5853cce99e46dbaf1ade4c972b209ba74fc",
@@ -284,7 +284,7 @@
       "tests": [
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs"
       ],
-      "notes": "区画Bに配置した通路脇の試験用宝箱は既存の測量フラグと区画Bの試験フラグが両方真のときに表示する。同名の区画Aフラグと片方だけでは表示・衝突・取得を許可しない。既存回復薬4101を取得すると配置IDで取得済みとなり、取得済みスロットで区画を加算ロードし直しても再取得できない。試験ではフラグ入力を設定し、現物の箱のコライダーと騎士の取得操作を通す。Unity 6000.6.8f1 の区画PlayMode 4件（PlayMode.7f5MQ0Yh）が成功。",
+      "notes": "区画Bに配置した通路脇の試験用宝箱は既存の測量フラグと区画Bの試験フラグが両方真のときに表示する。同名の区画Aフラグと片方だけでは表示・衝突・取得を許可しない。既存回復薬4101を取得すると配置IDで取得済みとなり、取得済みスロットで区画を加算ロードし直しても再取得できない。試験ではフラグ入力を設定し、現物の箱のコライダーと騎士の取得操作を通す。Unity 6000.6.8f1 の区画PlayMode 4件（PlayMode.7f5MQ0Yh）が成功。 扉・敵を同じ区画に追加したツリーでも区画PlayMode 4件（PlayMode.FQHdncii）にて取得済み状態の復元を確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "b0234439719252303989498c77b96df7fb9d353a1167016ee76433294b90d677",
         "Assets/MyAsset/Core/Save/FlagConditionSet.cs": "a8b4d17c1d75fc4e3b8507d333dba0c59ce7349ca9a686fd7649db86587e8472",
@@ -295,8 +295,70 @@
         "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "d4874b1ffbe936f13bee032cc9fc545a348a00b6d54e48868ee3cafa8f76b5f9",
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "3969e17b31a93b85395d1472ae8b38b8de399fe276594efdd1ee95b3a90ee812",
         "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "45add6f535ea1b2bff9b969581afe58d96a53cd395d31a3930e6d62cc34068d1",
-        "Assets/Scenes/StreamingAreaB3DTestScene.unity": "8ece48b83ec5866669c9da5c298d0487839f6fc67209e6b3bebd90cb2456fbc4",
-        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "58cfcfbf58211ce8aa271ad7eabbd77684e39a69e287e0f5fb586bcfedddf95c"
+        "Assets/Scenes/StreamingAreaB3DTestScene.unity": "34ff783b64d062e0e5a056b3d743a0d007654dd181216204047fe67bf39ce381",
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "e0fa4b9079245af4686976e53cd563c5e53b0a1dc5ecc6fdf754a59cd1f50d71"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionWorld_FlagConditions3D",
+    "path": {
+      "key": "wire-authored-streamed-gate-and-enemy-with-story-flags",
+      "title": "加算試験区画Bの任意の扉と敵を複合フラグに接続する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/Scenes/StreamingAreaB3DTestScene.unity",
+          "symbol": "Area B optional closed gate and vanguard",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs",
+          "symbol": "ExpeditionFlagState3D.MarkLocalFlag / Refresh",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/FlagConditionSet.cs",
+          "symbol": "FlagConditionSet.IsMet",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/FlagManager.cs",
+          "symbol": "FlagManager.GetGlobalFlag / GetLocalFlag",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.GetFlagMapId",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.Load",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.OnEnable / OnDisable",
+          "kind": "event"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs"
+      ],
+      "notes": "区画Bの通路脇で、全体の測量フラグとBローカルの試験フラグの両方が成立すると扉が開き、既存前衛の試験個体が有効になる。試験でBローカルの設定をシーン内のフラグ監視へ渡し、別区画の同名フラグは無効であることを確認。実コライダーの照会、主通路を遮らないこと、敵の登録世代、区画の解放・再読込およびスロット切替を検証する。Unity 6000.6.8f1 の区画PlayMode 4件（PlayMode.FQHdncii）が成功。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Save/FlagConditionSet.cs": "a8b4d17c1d75fc4e3b8507d333dba0c59ce7349ca9a686fd7649db86587e8472",
+        "Assets/MyAsset/Core/Save/FlagManager.cs": "5b8e238781b3c7a746fc26395b82e5853cce99e46dbaf1ade4c972b209ba74fc",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
+        "Assets/MyAsset/Data/BasicEnemyInfo.asset": "608b54785d86c1d3ed549704fa04e9c5575cb38d03d44721ab3f4f58f553753f",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "6d980fe371d4bc5d554a4840b6cade59fe9dcb58d297f9c85a10a38417e6fb8b",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "3969e17b31a93b85395d1472ae8b38b8de399fe276594efdd1ee95b3a90ee812",
+        "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "45add6f535ea1b2bff9b969581afe58d96a53cd395d31a3930e6d62cc34068d1",
+        "Assets/Scenes/StreamingAreaB3DTestScene.unity": "34ff783b64d062e0e5a056b3d743a0d007654dd181216204047fe67bf39ce381",
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "e0fa4b9079245af4686976e53cd563c5e53b0a1dc5ecc6fdf754a59cd1f50d71"
       }
     }
   },
