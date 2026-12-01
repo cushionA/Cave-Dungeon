@@ -99,6 +99,19 @@ namespace Game.Runtime
             _tactics?.SetConfig(tactics);
         }
 
+        internal bool TryResolveExplorationMode(string modeId, out int index)
+        {
+            index = -1;
+            if (string.IsNullOrWhiteSpace(modeId) || tactics.modes == null) { return false; }
+            for (int i = 0; i < tactics.modes.Length; i++)
+            {
+                if (!string.Equals(tactics.modes[i].modeId, modeId, System.StringComparison.Ordinal)) { continue; }
+                if (index >= 0) { return false; }
+                index = i;
+            }
+            return index >= 0;
+        }
+
         public static bool SupportsAIAction(ActionSlot slot) => CompanionTactics3D.Supports(ActionCommand.FromLegacySlot(slot).kind);
 
         public bool TryCooperate(CharacterActor3D requester)
@@ -199,14 +212,26 @@ namespace Game.Runtime
             _groupWasDriving = groupDriving;
             if (groupDriving || _mp.IsVanished || _actor.Motor.IsFinishingEncounterJump) { return; }
 
-            if (IsCooperating || _actions.IsMovementBlocked(_owner.Hash)
-                || GameManager.Data.GetStatusEffects(_owner.Hash).BlocksActions)
+            bool movementBlocked = IsCooperating || _actions.IsMovementBlocked(_owner.Hash)
+                || GameManager.Data.GetStatusEffects(_owner.Hash).BlocksActions;
+            if (_tactics.HasOrderMode || _deployment?.ActiveExplorationOrder == BroadcastAction.ModeSync)
+            {
+                // The active attempt is authoritative. Receipt delivery can occur after a replacement.
+                bool modeReady = !movementBlocked && _tactics.CanChangeOrderMode;
+                int orderMode = 0;
+                long modeAttempt = _deployment != null ? _deployment.GetSisterModeSync(_actor, modeReady, out orderMode) : 0;
+                if (modeReady) { _tactics.UpdateOrderMode(modeAttempt, orderMode); }
+            }
+
+            float rallyDistance = 0f;
+            bool rally = _deployment != null && _deployment.TryGetSisterRally(_actor, knight, movementBlocked, out rallyDistance);
+            if (movementBlocked)
             {
                 _actor.Motor.Simulate(Vector3.zero, false, delta);
                 return;
             }
 
-            if (_deployment != null && _deployment.TryGetSisterRally(_actor, knight, out float rallyDistance))
+            if (rally)
             {
                 _actor.Motor.Simulate(CompanionTactics3D.FollowDirection(_actor, knight, rallyDistance), false, delta);
                 return;

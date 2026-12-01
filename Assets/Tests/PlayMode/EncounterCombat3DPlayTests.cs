@@ -4,6 +4,7 @@ using System.Reflection;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using R3;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -14,6 +15,7 @@ namespace Game.Tests.PlayMode
     public sealed class EncounterCombat3DPlayTests
     {
         private enum FlightTransition { None, CompleteSession, CompleteAfterMemberDisabled, DisableController, DestroyController }
+        private enum AttackGeometryChange { None, CoverMovesIntoSight, SupportDisables }
 
         private readonly List<ScriptableObject> _assets = new();
         private Scene _previous;
@@ -39,6 +41,301 @@ namespace Game.Tests.PlayMode
             foreach (ScriptableObject asset in _assets) { Object.Destroy(asset); }
             _assets.Clear();
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator OrderReceipt3D_OpposingRallies_DistinguishPendingAndFailedActorsFromAssignments()
+        {
+            Surface("Rally floor", Vector3.down * 0.5f, new Vector3(24f, 1f, 24f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", Vector3.back * 7f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D ally = Actor("Ally", Vector3.back * 3f, CharacterBelong.Ally, CharacterFeature.Summon);
+            CharacterActor3D commander = Actor("Commander", Vector3.forward * 7f, CharacterBelong.Enemy, CharacterFeature.Boss);
+            CharacterActor3D guard = Actor("Guard", Vector3.forward * 3f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            EncounterCombat3D encounter = new GameObject("Encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            Set(encounter, "enemyCommander", commander);
+            Assert.IsTrue(encounter.Register(Member(ally, 0)));
+            Assert.IsTrue(encounter.Register(Member(commander, 0)));
+            Assert.IsTrue(encounter.Register(Member(guard, 1)));
+            ActorRef allyRef = ally.Actor;
+            ActorRef guardRef = guard.Actor;
+            Assert.IsTrue(GameManager.StatusEffects.Apply(allyRef.Hash,
+                new StatusEffectInfo { effect = StatusEffectId.Freeze, duration = 2f }));
+
+            List<FieldOrderReceipt> receipts = new();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.Rally));
+            Assert.IsTrue(encounter.TryIssue(commander, FieldOrderIssuer.EnemyCommander, BroadcastAction.Rally));
+            yield return new WaitForFixedUpdate();
+
+            FieldOrderReceipt pending = receipts.Find(receipt => receipt.Recipient == allyRef);
+            FieldOrderReceipt opposing = receipts.Find(receipt => receipt.Recipient == guardRef);
+            Assert.That(pending.OrderId, Is.Positive);
+            Assert.That(opposing.OrderId, Is.GreaterThan(pending.OrderId));
+            Assert.AreEqual(FieldOrderReceiptStatus.Pending, pending.Status);
+            Assert.AreEqual(FieldOrderReceiptStatus.Accepted, opposing.Status);
+            Assert.AreEqual(commander.Actor, opposing.Source);
+            Assert.AreEqual(FieldOrderIssuer.EnemyCommander, opposing.Issuer);
+            Assert.AreEqual(0, encounter.AssignedOrderCount);
+            Assert.IsFalse(encounter.TryIssue(knight, FieldOrderIssuer.EnemyCommander, BroadcastAction.ReleaseOrder));
+
+            Assert.IsTrue(GameManager.StatusEffects.Remove(allyRef.Hash, StatusEffectId.Freeze));
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(1, encounter.AssignedOrderCount);
+            Assert.IsTrue(receipts.Exists(receipt => receipt.OrderId == pending.OrderId && receipt.Recipient == allyRef
+                && receipt.Status == FieldOrderReceiptStatus.Accepted));
+            ally.gameObject.SetActive(false);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(receipts.Exists(receipt => receipt.OrderId == pending.OrderId && receipt.Recipient == allyRef
+                && receipt.Status == FieldOrderReceiptStatus.Failed));
+            Assert.That(receipts.FindAll(receipt => receipt.Recipient == guardRef), Has.Count.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator OrderReceipt3D_FailedRecipientRemainsTerminalUntilItsGenerationChanges()
+        {
+            Surface("Rally floor", Vector3.down * 0.5f, new Vector3(24f, 1f, 24f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D ally = Actor("Ally", Vector3.back * 5f, CharacterBelong.Ally, CharacterFeature.Summon);
+            CharacterActor3D reserve = Actor("Reserve", Vector3.forward * 7f, CharacterBelong.Ally, CharacterFeature.Summon);
+            EncounterCombat3D encounter = new GameObject("Encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            EncounterCombatant3D member = Member(ally, 0);
+            Assert.IsTrue(encounter.Register(member));
+            Assert.IsTrue(encounter.Register(Member(reserve, 1)));
+            ActorRef original = ally.Actor;
+
+            List<FieldOrderReceipt> receipts = new();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.Rally));
+            yield return new WaitForFixedUpdate();
+            FieldOrderReceipt accepted = receipts.Find(receipt => receipt.Recipient == original);
+            Assert.That(accepted.OrderId, Is.Positive);
+            Assert.AreEqual(FieldOrderReceiptStatus.Accepted, accepted.Status);
+
+            member.enabled = false;
+            yield return new WaitForFixedUpdate();
+            member.enabled = true;
+            Assert.AreEqual(original, ally.Actor);
+            yield return new WaitForFixedUpdate();
+
+            List<FieldOrderReceipt> originalReceipts = receipts.FindAll(receipt => receipt.Recipient == original);
+            Assert.That(originalReceipts, Has.Count.EqualTo(2));
+            Assert.AreEqual(accepted.OrderId, originalReceipts[1].OrderId);
+            Assert.AreEqual(FieldOrderReceiptStatus.Failed, originalReceipts[1].Status);
+            Assert.AreEqual(1, encounter.AssignedOrderCount);
+
+            ally.gameObject.SetActive(false);
+            ally.gameObject.SetActive(true);
+            ActorRef current = ally.Actor;
+            Assert.That(current.IsValid, Is.True);
+            Assert.AreNotEqual(original, current);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(receipts.Exists(receipt => receipt.OrderId == accepted.OrderId && receipt.Recipient == current
+                && receipt.Status == FieldOrderReceiptStatus.Accepted));
+
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.ReleaseOrder));
+            yield return new WaitForFixedUpdate();
+            Assert.That(receipts.FindAll(receipt => receipt.Recipient == original), Has.Count.EqualTo(2));
+            Assert.IsTrue(receipts.Exists(receipt => receipt.OrderId == accepted.OrderId && receipt.Recipient == current
+                && receipt.Status == FieldOrderReceiptStatus.Cancelled));
+        }
+
+        [UnityTest]
+        public IEnumerator OrderReceipt3D_ImmediateEncounterRestartClosesThePreviousAttempt()
+        {
+            Surface("Rally floor", Vector3.down * 0.5f, new Vector3(24f, 1f, 24f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D ally = Actor("Ally", Vector3.back * 5f, CharacterBelong.Ally, CharacterFeature.Summon);
+            EncounterCombat3D encounter = new GameObject("Encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            Assert.IsTrue(encounter.Register(Member(ally, 0)));
+            ChallengeDefinition challenge = ScriptableObject.CreateInstance<ChallengeDefinition>();
+            _assets.Add(challenge);
+            EncounterSession3D session = encounter.gameObject.AddComponent<EncounterSession3D>();
+            session.ConfigureForTest(knight, challenge, EncounterTraits.GroupBattle);
+            Set(encounter, "objective", session);
+
+            List<FieldOrderReceipt> receipts = new();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+            bool restartFromEnded = false;
+            bool newOrderAccepted = false;
+            session.Ended += _ =>
+            {
+                if (!restartFromEnded) { return; }
+                restartFromEnded = false;
+                newOrderAccepted = session.TryStartEncounter() && encounter.TryIssue(knight, BroadcastAction.Rally);
+            };
+            Assert.IsTrue(session.TryStartEncounter());
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.Rally));
+            yield return new WaitForFixedUpdate();
+            Assert.That(receipts, Has.Count.EqualTo(1));
+            FieldOrderReceipt first = receipts[0];
+            Assert.AreEqual(FieldOrderReceiptStatus.Accepted, first.Status);
+
+            session.AbortEncounter();
+            Assert.IsTrue(session.TryStartEncounter());
+            Assert.IsNull(encounter.ActiveOrder);
+            yield return new WaitForFixedUpdate();
+            Assert.That(receipts, Has.Count.EqualTo(2));
+            Assert.AreEqual(first.OrderId, receipts[1].OrderId);
+            Assert.AreEqual(FieldOrderReceiptStatus.Cancelled, receipts[1].Status);
+
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.Rally));
+            yield return new WaitForFixedUpdate();
+            Assert.That(receipts, Has.Count.EqualTo(3));
+            Assert.That(receipts[2].OrderId, Is.GreaterThan(first.OrderId));
+            Assert.AreEqual(FieldOrderReceiptStatus.Accepted, receipts[2].Status);
+
+            restartFromEnded = true;
+            session.AbortEncounter();
+            Assert.IsTrue(newOrderAccepted);
+            Assert.AreEqual(BroadcastAction.Rally, encounter.ActiveOrder);
+            yield return new WaitForFixedUpdate();
+            Assert.That(receipts, Has.Count.EqualTo(5));
+            Assert.AreEqual(receipts[2].OrderId, receipts[3].OrderId);
+            Assert.AreEqual(FieldOrderReceiptStatus.Cancelled, receipts[3].Status);
+            Assert.That(receipts[4].OrderId, Is.GreaterThan(receipts[3].OrderId));
+            Assert.AreEqual(FieldOrderReceiptStatus.Accepted, receipts[4].Status);
+        }
+
+        [UnityTest]
+        public IEnumerator OrderReceipt3D_CompletionCanIssueANewRally_WithoutClearingItsVersion()
+        {
+            Surface("Rally floor", Vector3.down * 0.5f, new Vector3(24f, 1f, 24f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D ally = Actor("Ally", new Vector3(-0.85f, 0f, -0.85f), CharacterBelong.Ally, CharacterFeature.Summon);
+            EncounterCombat3D encounter = new GameObject("Encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            Assert.IsTrue(encounter.Register(Member(ally, 0)));
+            List<FieldOrderReceipt> receipts = new();
+            bool replacementAccepted = false;
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipt =>
+            {
+                receipts.Add(receipt);
+                if (receipt.Status == FieldOrderReceiptStatus.Completed && !replacementAccepted)
+                {
+                    knight.transform.position = Vector3.forward * 6f;
+                    replacementAccepted = encounter.TryIssue(knight, BroadcastAction.Rally);
+                }
+            });
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.Rally));
+            yield return new WaitForFixedUpdate();
+
+            Assert.IsTrue(replacementAccepted);
+            Assert.AreEqual(BroadcastAction.Rally, encounter.ActiveOrder);
+            Assert.That(receipts, Has.Count.EqualTo(2));
+            Assert.AreEqual(FieldOrderReceiptStatus.Accepted, receipts[0].Status);
+            Assert.AreEqual(FieldOrderReceiptStatus.Completed, receipts[1].Status);
+            Assert.AreEqual(receipts[0].OrderId, receipts[1].OrderId);
+            yield return new WaitForFixedUpdate();
+            Assert.That(receipts, Has.Count.EqualTo(3));
+            Assert.That(receipts[2].OrderId, Is.GreaterThan(receipts[1].OrderId));
+            Assert.AreEqual(FieldOrderReceiptStatus.Accepted, receipts[2].Status);
+
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.ReleaseOrder));
+            yield return new WaitForFixedUpdate();
+            Assert.IsNull(encounter.ActiveOrder);
+            Assert.That(receipts, Has.Count.EqualTo(4));
+            Assert.AreEqual(receipts[2].OrderId, receipts[3].OrderId);
+            Assert.AreEqual(FieldOrderReceiptStatus.Cancelled, receipts[3].Status);
+        }
+
+        private enum DefenseReceiptCase { ArriveThenRelease, ReleaseEarly, LoseFloor, ReplaceRecipient }
+
+        [UnityTest]
+        public IEnumerator DefendReceipt3D_CompletesOnTheOrderedFloorAndHoldsUntilRelease()
+            => CheckDefendReceipts(DefenseReceiptCase.ArriveThenRelease);
+
+        [UnityTest]
+        public IEnumerator DefendReceipt3D_ExplicitReleaseBeforeArrivalCancelsTheRecipient()
+            => CheckDefendReceipts(DefenseReceiptCase.ReleaseEarly);
+
+        [UnityTest]
+        public IEnumerator DefendReceipt3D_InvalidFloorBeforeArrivalFailsTheRecipient()
+            => CheckDefendReceipts(DefenseReceiptCase.LoseFloor);
+
+        [UnityTest]
+        public IEnumerator DefendReceipt3D_ReplacementGenerationReceivesItsOwnAcceptance()
+            => CheckDefendReceipts(DefenseReceiptCase.ReplaceRecipient);
+
+        private IEnumerator CheckDefendReceipts(DefenseReceiptCase scenario)
+        {
+            Surface("Approach", new Vector3(0f, -0.5f, -2.5f), new Vector3(12f, 1f, 7f), Quaternion.identity);
+            BoxCollider floor = Surface("Assigned floor", new Vector3(0f, -0.5f, 2f),
+                new Vector3(12f, 1f, 2f), Quaternion.identity);
+            Transform front = At("Front", new Vector3(0f, 0f, 2f));
+            CharacterActor3D knight = Actor("Knight", new Vector3(2f, 0.04f, -3f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D guard = Actor("Guard", new Vector3(0f, 0.04f, -2f), CharacterBelong.Ally, CharacterFeature.Summon);
+            var encounter = new GameObject("Defense order").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            Set(encounter, "alliedFrontStation", front);
+            Assert.IsTrue(encounter.Register(Member(guard, 0)));
+
+            List<FieldOrderReceipt> receipts = new();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipt =>
+            {
+                if (receipt.Action == BroadcastAction.DefendPoint) { receipts.Add(receipt); }
+            });
+            Physics.SyncTransforms();
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.DefendPoint, position: front.position, surface: floor));
+            ActorRef original = guard.Actor;
+            yield return new WaitForFixedUpdate();
+            Assert.That(encounter.GetAssignedStation(guard), Is.SameAs(front));
+            Assert.That(guard.Motor.Ground.Surface, Is.Not.SameAs(floor));
+            Assert.That(receipts.ConvertAll(r => r.Status), Is.EqualTo(new[] { FieldOrderReceiptStatus.Accepted }));
+            long orderId = receipts[0].OrderId;
+
+            if (scenario == DefenseReceiptCase.ReplaceRecipient)
+            {
+                guard.enabled = false;
+                guard.enabled = true;
+                Assert.AreNotEqual(original, guard.Actor);
+                yield return new WaitForFixedUpdate();
+                Assert.That(receipts.ConvertAll(r => (r.Recipient, r.Status)), Is.EqualTo(new[]
+                {
+                    (original, FieldOrderReceiptStatus.Accepted), (original, FieldOrderReceiptStatus.Failed),
+                    (guard.Actor, FieldOrderReceiptStatus.Accepted),
+                }));
+                Assert.That(receipts.TrueForAll(r => r.OrderId == orderId && r.Source == knight.Actor), Is.True);
+                yield break;
+            }
+
+            if (scenario == DefenseReceiptCase.ArriveThenRelease)
+            {
+                for (int step = 0; step < 80 && !receipts.Exists(r => r.Status == FieldOrderReceiptStatus.Completed); step++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.That(guard.Motor.Ground.Surface, Is.SameAs(floor));
+                Assert.That(receipts.ConvertAll(r => r.Status), Is.EqualTo(new[]
+                {
+                    FieldOrderReceiptStatus.Accepted, FieldOrderReceiptStatus.Completed,
+                }));
+                Assert.That(encounter.ActiveOrder, Is.EqualTo(BroadcastAction.DefendPoint));
+                yield return new WaitForFixedUpdate();
+                Assert.That(encounter.GetAssignedStation(guard), Is.SameAs(front));
+                Assert.That(encounter.AssignedOrderCount, Is.EqualTo(1));
+                Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.ReleaseOrder));
+                yield return new WaitForFixedUpdate();
+                Assert.That(receipts, Has.Count.EqualTo(2), "A completed arrival does not receive a second terminal receipt.");
+            }
+            else
+            {
+                bool losesFloor = scenario == DefenseReceiptCase.LoseFloor;
+                if (losesFloor) { floor.enabled = false; }
+                else { Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.ReleaseOrder)); }
+                yield return new WaitForFixedUpdate();
+                Assert.That(receipts.ConvertAll(r => r.Status), Is.EqualTo(new[]
+                {
+                    FieldOrderReceiptStatus.Accepted,
+                    losesFloor ? FieldOrderReceiptStatus.Failed : FieldOrderReceiptStatus.Cancelled,
+                }));
+            }
+
+            Assert.That(encounter.ActiveOrder, Is.Null);
+            Assert.That(receipts.TrueForAll(r => r.OrderId == orderId && r.Source == knight.Actor
+                && r.Recipient == original), Is.True);
         }
 
         [UnityTest]
@@ -75,6 +372,453 @@ namespace Game.Tests.PlayMode
             Assert.IsNull(encounter.GetAssignedStation(first));
             Assert.AreSame(front, encounter.GetAssignedStation(second));
             Assert.AreEqual(1, encounter.AssignedOrderCount);
+        }
+
+        [UnityTest]
+        public IEnumerator EncounterAttack_WhenEarlierStartMovesCover_RejectsTheStaleSighting()
+            => CheckAttackGeometryRecheck(AttackGeometryChange.CoverMovesIntoSight);
+
+        [UnityTest]
+        public IEnumerator EncounterAttack_WhenEarlierStartDisablesSupport_RejectsTheStaleGrounding()
+            => CheckAttackGeometryRecheck(AttackGeometryChange.SupportDisables);
+
+        [UnityTest]
+        public IEnumerator EncounterAttack_WhenEarlierStartLeavesGeometryAlone_AcceptsBothAttacks()
+            => CheckAttackGeometryRecheck(AttackGeometryChange.None);
+
+        private IEnumerator CheckAttackGeometryRecheck(AttackGeometryChange change)
+        {
+            Surface("First lane floor", new Vector3(-3f, -0.25f, 0.8f), new Vector3(3f, 0.5f, 4f), Quaternion.identity);
+            BoxCollider secondSupport = Surface("Second attacker's floor", new Vector3(3f, -0.25f, -0.4f),
+                new Vector3(3f, 0.5f, 2f), Quaternion.identity);
+            Surface("Second target's floor", new Vector3(3f, -0.25f, 1.6f), new Vector3(3f, 0.5f, 2f), Quaternion.identity);
+            BoxCollider cover = Surface("Off-axis cover", new Vector3(8f, 0.8f, 0.7f),
+                new Vector3(1.4f, 1.6f, 0.22f), Quaternion.identity);
+            CharacterActor3D knight = Actor("First target", new Vector3(-3f, 0.04f, 1.4f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D secondTarget = Actor("Second target", new Vector3(3f, 0.04f, 1.4f), CharacterBelong.Ally, CharacterFeature.Summon);
+            CharacterActor3D first = Actor("First attacker", new Vector3(-3f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D second = Actor("Second attacker", new Vector3(3f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            knight.gameObject.layer = secondTarget.gameObject.layer = LayerMask.NameToLayer("Player");
+            first.gameObject.layer = second.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            Physics.SyncTransforms();
+            for (int step = 0; step < 12 && (!first.Motor.IsGrounded || !second.Motor.IsGrounded); step++)
+            {
+                first.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                second.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(first.Motor.IsGrounded);
+            Assert.That(second.Motor.Ground.Surface, Is.EqualTo(secondSupport));
+
+            EncounterCombat3D battle = new GameObject("Reentrant terrain change").AddComponent<EncounterCombat3D>();
+            Set(battle, "knight", knight);
+            LayerMask ground = LayerMask.GetMask("Ground");
+            Set(battle, "obstructionLayers", ground);
+            EncounterCombatant3D firstMember = Member(first, -1);
+            EncounterCombatant3D secondMember = Member(second, 0);
+            AttackInfo attack = CreateMeleeAttack();
+            Set(firstMember, "attack", attack);
+            Set(secondMember, "attack", attack);
+            Assert.IsTrue(battle.Register(secondMember));
+            Assert.IsTrue(battle.Register(firstMember));
+            Assert.IsTrue(battle.Register(Member(secondTarget, 1)));
+
+            bool firstStarted = false;
+            bool secondStarted = false;
+            bool secondCouldSeeBeforeChange = false;
+            bool secondWasGroundedBeforeChange = false;
+            using System.IDisposable listener = GameManager.Events.OnActionExecution.Subscribe(notification =>
+            {
+                if (notification.kind != ActionSignalKind.Started) { return; }
+                if (notification.execution.ownerRef == second.Actor && notification.execution.targetRef == secondTarget.Actor)
+                {
+                    secondStarted = true;
+                }
+                if (notification.execution.ownerRef != first.Actor || notification.execution.targetRef != knight.Actor) { return; }
+
+                firstStarted = true;
+                secondCouldSeeBeforeChange = CompanionTactics3D.CanSee(second, secondTarget, 4f, ground);
+                secondWasGroundedBeforeChange = second.Motor.Ground.Surface == secondSupport;
+                if (change == AttackGeometryChange.CoverMovesIntoSight) { cover.transform.position = new Vector3(3f, 0.8f, 0.7f); }
+                if (change == AttackGeometryChange.SupportDisables) { secondSupport.enabled = false; }
+            });
+
+            for (int step = 0; step < 12 && !firstStarted; step++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(firstStarted);
+            Assert.IsTrue(secondCouldSeeBeforeChange);
+            Assert.IsTrue(secondWasGroundedBeforeChange);
+            Assert.That(secondStarted, Is.EqualTo(change == AttackGeometryChange.None));
+        }
+
+        [UnityTest]
+        public IEnumerator EncounterAttack_WhileHoldingItsOwnSlot_KeepsItsFacingThroughTheHit()
+        {
+            Surface("Floor", new Vector3(0f, -0.25f, 0f), new Vector3(8f, 0.5f, 8f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Reserved target", new Vector3(0f, 0.04f, 1.1f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D alternative = Actor("Free target", new Vector3(1.4f, 0.04f, 0f), CharacterBelong.Ally, CharacterFeature.Summon);
+            CharacterActor3D fighter = Actor("Attacker", new Vector3(0f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            knight.gameObject.layer = alternative.gameObject.layer = LayerMask.NameToLayer("Player");
+            fighter.gameObject.layer = LayerMask.NameToLayer("Enemy");
+
+            EncounterCombat3D battle = new GameObject("Attack winding up").AddComponent<EncounterCombat3D>();
+            Set(battle, "knight", knight);
+            Set(battle, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            EncounterCombatant3D member = Member(fighter, -1);
+            AttackInfo attack = CreateMeleeAttack();
+            attack.resources &= ~ActionResources.HorizontalMovement;
+            Set(member, "attack", attack);
+            Set(member, "attackRange", 1.6f);
+            Assert.IsTrue(battle.Register(member));
+            Assert.IsTrue(battle.Register(Member(alternative, 1)));
+
+            int knightHp = GameManager.Data.GetVitals(knight.Actor.Hash).currentHp;
+            int alternativeHp = GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp;
+            ActionExecution firstAction = default;
+            for (int step = 0; step < 20 && !GameManager.Actions.Execution.GetPrimary(fighter.Actor.Hash, out firstAction); step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(firstAction.targetRef, Is.EqualTo(knight.Actor));
+            Assert.That(firstAction.phase, Is.EqualTo(AnimationPhase.Anticipation));
+            Assert.IsFalse(GameManager.Actions.IsMovementBlocked(fighter.Actor.Hash));
+
+            Vector3 initialFacing = fighter.transform.forward;
+            bool keptFacing = true;
+            for (int step = 0; step < 20; step++)
+            {
+                yield return new WaitForFixedUpdate();
+                keptFacing &= Vector3.Dot(fighter.transform.forward, initialFacing) > 0.99f;
+                if (GameManager.Data.GetVitals(knight.Actor.Hash).currentHp < knightHp
+                    || GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp < alternativeHp) { break; }
+            }
+            Assert.That((keptFacing, GameManager.Data.GetVitals(knight.Actor.Hash).currentHp < knightHp,
+                GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp < alternativeHp), Is.EqualTo((true, true, false)));
+        }
+
+        [UnityTest]
+        public IEnumerator EncounterAttack_WhenNearestSlotIsReserved_ExecutesAgainstTheNextDirectTarget()
+            => CheckContestedAttack(focusFire: false);
+
+        [UnityTest]
+        public IEnumerator EncounterAttack_WithFocusFire_KeepsTheOrderedTargetWhenItsSlotIsReserved()
+            => CheckContestedAttack(focusFire: true);
+
+        [UnityTest]
+        public IEnumerator FocusFireReceipt3D_CompletesOnlyOnLethalHitBeforeTheBossEncounterCloses()
+            => CheckFocusFireReceipts(removeTarget: false);
+
+        [UnityTest]
+        public IEnumerator FocusFireReceipt3D_WhenTargetGenerationIsReplaced_ReportsFailureWithoutCompletion()
+            => CheckFocusFireReceipts(removeTarget: true);
+
+        private IEnumerator CheckFocusFireReceipts(bool removeTarget)
+        {
+            Surface("Focus floor", Vector3.down * 0.25f, new Vector3(12f, 0.5f, 12f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", new Vector3(-2f, 0.04f, -3f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D fighter = Actor("Sword ally", new Vector3(0f, 0.04f, -1.2f), CharacterBelong.Ally, CharacterFeature.Summon);
+            CharacterActor3D boss = Actor("Focus target", new Vector3(0f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Boss);
+            knight.gameObject.layer = fighter.gameObject.layer = LayerMask.NameToLayer("Player");
+            boss.gameObject.layer = LayerMask.NameToLayer("Enemy");
+
+            var battle = new GameObject("Focus encounter").AddComponent<EncounterCombat3D>();
+            Set(battle, "knight", knight);
+            Set(battle, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            EncounterCombatant3D member = Member(fighter, 0);
+            AttackInfo sword = CreateMeleeAttack();
+            AttackProfile3D profile = sword.attack3D;
+            profile.targetLayers = LayerMask.GetMask("Enemy");
+            sword.attack3D = profile;
+            Set(member, "attack", sword);
+            Set(member, "attackRange", 1.6f);
+            Assert.IsTrue(battle.Register(member));
+            Assert.IsTrue(battle.Register(Member(boss, 0)));
+
+            BossEncounter3D session = null;
+            if (!removeTarget)
+            {
+                ChallengeDefinition challenge = ScriptableObject.CreateInstance<ChallengeDefinition>();
+                _assets.Add(challenge);
+                challenge.SetForTest("focus-boss", "Focus encounter", ChallengeType.BossRush);
+                session = battle.gameObject.AddComponent<BossEncounter3D>();
+                session.ConfigureForTest(knight, challenge, EncounterTraits.GroupBattle | EncounterTraits.Boss);
+                session.ConfigureBossForTest(boss, "focus-boss", new[] { new BossPhaseData { phaseName = "Focus" } },
+                    System.Array.Empty<ExpeditionAidUnlocks.BossRule>());
+                Set(battle, "objective", session);
+                Assert.IsTrue(session.TryStartEncounter());
+            }
+
+            ActorRef recipient = fighter.Actor;
+            ActorRef target = boss.Actor;
+            List<FieldOrderReceipt> receipts = new();
+            List<DamageResult> hits = new();
+            bool started = false;
+            bool acceptedBeforeExecution = false;
+            using System.IDisposable actionListener = GameManager.Events.OnActionExecution.Subscribe(notice =>
+            {
+                if (notice.kind == ActionSignalKind.Started && notice.execution.ownerRef == recipient
+                    && notice.execution.targetRef == target) { started = true; }
+            });
+            using System.IDisposable receiptListener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipt =>
+            {
+                if (receipt.Recipient != recipient || receipt.Action != BroadcastAction.FocusFire) { return; }
+                if (receipt.Status == FieldOrderReceiptStatus.Accepted && !started) { acceptedBeforeExecution = true; }
+                receipts.Add(receipt);
+            });
+            using System.IDisposable hitListener = GameManager.Events.OnDamageDealt.Subscribe(damage =>
+            {
+                if (damage.result.attackerRef == recipient && damage.result.defenderRef == target) { hits.Add(damage.result); }
+            });
+            Physics.SyncTransforms();
+            _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
+            Assert.IsTrue(battle.TryIssue(knight, BroadcastAction.FocusFire, target));
+            for (int step = 0; step < 30 && !started; step++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(started, Is.True, "The fighter's real slot and execution must accept the target.");
+            Assert.That(acceptedBeforeExecution, Is.False);
+
+            FieldOrderReceiptStatus terminal;
+            if (removeTarget)
+            {
+                boss.enabled = false;
+                boss.enabled = true;
+                Assert.That(boss.Actor, Is.Not.EqualTo(target));
+                terminal = FieldOrderReceiptStatus.Failed;
+            }
+            else
+            {
+                for (int step = 0; step < 60 && hits.Count == 0; step++) { yield return new WaitForFixedUpdate(); }
+                Assert.That(hits, Has.Count.EqualTo(1));
+                Assert.That(hits[0].isKill, Is.False);
+                Assert.That(session.IsRunning, Is.True);
+                Assert.That(receipts.Exists(receipt => receipt.Status == FieldOrderReceiptStatus.Completed), Is.False);
+                GameManager.Data.GetVitals(target.Hash).currentHp = 1;
+                for (int step = 0; step < 100 && session.IsRunning; step++) { yield return new WaitForFixedUpdate(); }
+                Assert.That(hits.Exists(hit => hit.isKill && hit.defenderRef == target), Is.True);
+                Assert.That(session.Result.state, Is.EqualTo(ChallengeState.Completed));
+                terminal = FieldOrderReceiptStatus.Completed;
+            }
+
+            yield return new WaitForFixedUpdate();
+            Assert.That(battle.ActiveOrder, Is.Null);
+            CollectionAssert.AreEqual(new[] { FieldOrderReceiptStatus.Pending, FieldOrderReceiptStatus.Accepted, terminal },
+                receipts.ConvertAll(receipt => receipt.Status));
+            Assert.That(receipts[0].OrderId, Is.GreaterThan(0));
+            Assert.That(receipts.TrueForAll(receipt => receipt.OrderId == receipts[0].OrderId
+                && receipt.Source == knight.Actor && receipt.Recipient == recipient), Is.True);
+        }
+
+        private IEnumerator CheckContestedAttack(bool focusFire)
+        {
+            Surface("Floor", new Vector3(0f, -0.25f, 0f), new Vector3(8f, 0.5f, 8f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Nearest target", new Vector3(0f, 0.04f, 0f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D alternative = Actor("Second target", new Vector3(1.45f, 0.04f, 0f), CharacterBelong.Ally, CharacterFeature.Summon);
+            CharacterActor3D first = Actor("First attacker", new Vector3(-0.5f, 0.04f, -0.7f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D second = Actor("Second attacker", new Vector3(0.5f, 0.04f, -0.7f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            knight.gameObject.layer = alternative.gameObject.layer = LayerMask.NameToLayer("Player");
+            first.gameObject.layer = second.gameObject.layer = LayerMask.NameToLayer("Enemy");
+
+            EncounterCombat3D battle = new GameObject("Contested attack").AddComponent<EncounterCombat3D>();
+            Set(battle, "knight", knight);
+            Set(battle, "enemyCommander", first);
+            Set(battle, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            EncounterCombatant3D firstMember = Member(first, -1);
+            EncounterCombatant3D secondMember = Member(second, 0);
+            AttackInfo attack = CreateMeleeAttack();
+            Set(firstMember, "attack", attack);
+            Set(secondMember, "attack", attack);
+            Set(firstMember, "attackRange", 1.6f);
+            Set(secondMember, "attackRange", 1.6f);
+            Assert.IsTrue(battle.Register(secondMember));
+            Assert.IsTrue(battle.Register(firstMember));
+            Assert.IsTrue(battle.Register(Member(alternative, 1)));
+            if (focusFire) { Assert.IsTrue(battle.TryIssue(first, FieldOrderIssuer.EnemyCommander, BroadcastAction.FocusFire, knight.Actor)); }
+
+            Physics.SyncTransforms();
+            _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
+            ActionExecutionSystem actions = GameManager.Actions.Execution;
+            ActionExecution firstAction = default;
+            for (int step = 0; step < 20 && !actions.GetPrimary(first.Actor.Hash, out firstAction); step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(firstAction.targetRef, Is.EqualTo(knight.Actor));
+            bool secondAccepted = actions.GetPrimary(second.Actor.Hash, out ActionExecution secondAction);
+            Assert.That(secondAccepted, Is.EqualTo(!focusFire));
+            if (secondAccepted) { Assert.That(secondAction.targetRef, Is.EqualTo(alternative.Actor)); }
+        }
+
+        [UnityTest]
+        public IEnumerator EncounterApproach_WhenNearestVisibleTargetHasNoRoute_UsesTheNextReachableTarget()
+            => CheckAlternativeApproach(focusFire: false);
+
+        [UnityTest]
+        public IEnumerator EncounterApproach_WithUnreachableFocusFireTarget_DoesNotSwitchTargets()
+            => CheckAlternativeApproach(focusFire: true);
+
+        [UnityTest]
+        public IEnumerator EncounterApproach_WhenTwoVisibleTargetsHaveNoRoute_UsesTheThirdTarget()
+            => CheckAlternativeApproach(focusFire: false, addIsolatedAlternate: true);
+
+        [UnityTest]
+        public IEnumerator EncounterApproach_WhenNextTargetSlotIsBusy_UsesAnotherReachableTarget()
+        {
+            Surface("Near bank", new Vector3(-2.75f, -0.25f, 0f), new Vector3(4.5f, 0.5f, 12f), Quaternion.identity);
+            Surface("Far bank", new Vector3(2.75f, -0.25f, 0f), new Vector3(4.5f, 0.5f, 12f), Quaternion.identity);
+            Surface("Gap cover", new Vector3(0f, 1.3f, 0f), new Vector3(0.2f, 2.6f, 12f), Quaternion.identity);
+            CharacterActor3D knight = Actor("First target beyond cover", new Vector3(0.9f, 0.04f, 0f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D busy = Actor("Reserved target", new Vector3(-1f, 0.04f, 2f), CharacterBelong.Ally, CharacterFeature.Summon);
+            CharacterActor3D alternative = Actor("Free target", new Vector3(-1f, 0.04f, -3.5f), CharacterBelong.Ally, CharacterFeature.Summon);
+            CharacterActor3D first = Actor("Slot holder", new Vector3(-1.2f, 0.04f, 2.8f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D fighter = Actor("Fighter", new Vector3(-0.9f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D scout = Actor("Scout", new Vector3(1.5f, 0.04f, 0.8f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            knight.gameObject.layer = busy.gameObject.layer = alternative.gameObject.layer = LayerMask.NameToLayer("Player");
+            first.gameObject.layer = fighter.gameObject.layer = scout.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            LayerMask ground = LayerMask.GetMask("Ground");
+            EncounterCombat3D battle = new GameObject("Busy alternate encounter").AddComponent<EncounterCombat3D>();
+            Set(battle, "knight", knight);
+            Set(battle, "approachWaypoints", new[] { At("Near-bank waypoint", new Vector3(-1f, 0f, -1.6f)) });
+            Set(battle, "obstructionLayers", ground);
+            Set(battle, "approachGroundLayers", ground);
+            EncounterCombatant3D holder = Member(first, -1);
+            AttackInfo longWindup = CreateMeleeAttack();
+            longWindup.motion.info = new MotionInfo { preMotionDuration = 3f, activeMotionDuration = 0.15f, recoveryDuration = 0.2f };
+            Set(holder, "attack", longWindup);
+            EncounterCombatant3D member = fighter.gameObject.AddComponent<EncounterCombatant3D>();
+            Set(member, "attack", CreateMeleeAttack());
+            Set(member, "attackRange", 2.1f);
+            Assert.IsTrue(battle.Register(holder));
+            Assert.IsTrue(battle.Register(member));
+            Assert.IsTrue(battle.Register(Member(scout, 1)));
+            Assert.IsTrue(battle.Register(Member(busy, 1)));
+            Assert.IsTrue(battle.Register(Member(alternative, 1)));
+            Physics.SyncTransforms();
+            _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
+            Assert.IsFalse(CompanionTactics3D.CanSee(fighter, knight, 8f, ground));
+            Assert.IsTrue(CompanionTactics3D.CanSee(scout, knight, 8f, ground));
+            Assert.IsTrue(CompanionTactics3D.CanSee(fighter, busy, 8f, ground));
+            Assert.IsTrue(CompanionTactics3D.CanSee(fighter, alternative, 8f, ground));
+
+            int fullHp = GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp;
+            for (int step = 0; step < 60 && GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp == fullHp; step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(GameManager.Actions.Execution.GetPrimary(first.Actor.Hash, out ActionExecution reservation));
+            Assert.That(reservation.targetRef, Is.EqualTo(busy.Actor));
+            Assert.That(reservation.phase, Is.EqualTo(AnimationPhase.Anticipation));
+            Assert.That(fighter.Motor.FeetPosition.z, Is.LessThan(-1f));
+            Assert.That(GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp, Is.LessThan(fullHp));
+        }
+
+        [UnityTest]
+        public IEnumerator EncounterApproach_WhenPreferredRouteIsRetried_KeepsThePreparedAlternateUntilItCanSwitch()
+        {
+            Surface("Near bank", new Vector3(-2.75f, -0.25f, 2f), new Vector3(4f, 0.5f, 10f), Quaternion.identity);
+            Surface("Far bank", new Vector3(2.75f, -0.25f, 2f), new Vector3(4f, 0.5f, 10f), Quaternion.identity);
+            CharacterActor3D fighter = Actor("Fighter", new Vector3(-2.3f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D preferred = Actor("Preferred target", new Vector3(1.5f, 0.04f, 0f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D alternate = Actor("Alternate target", new Vector3(-2.3f, 0.04f, 5f), CharacterBelong.Ally, CharacterFeature.Summon);
+            LayerMask ground = LayerMask.GetMask("Ground");
+            Transform[] waypoints = { At("Near-bank waypoint", new Vector3(-2.3f, 0f, 2.5f)) };
+            List<ActorRef> participants = new() { fighter.Actor, preferred.Actor, alternate.Actor };
+            EncounterApproachRoutes3D routes = new();
+            Physics.SyncTransforms();
+            for (int step = 0; step < 12 && !fighter.Motor.IsGrounded; step++)
+            {
+                fighter.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(fighter.Motor.IsGrounded, Is.True);
+
+            routes.BeginObservation(1, participants);
+            Assert.IsFalse(Prepare(preferred, 1, out _, out bool unreachable));
+            Assert.IsTrue(unreachable);
+            Assert.IsTrue(Prepare(alternate, 1, out EncounterApproachRoutes3D.Decision original, out _));
+            for (int step = 0; step < 16; step++) { yield return new WaitForFixedUpdate(); }
+
+            routes.BeginObservation(2, participants);
+            Assert.IsFalse(Prepare(preferred, 2, out _, out unreachable));
+            Assert.IsTrue(unreachable);
+            Assert.IsTrue(Prepare(alternate, 2, out EncounterApproachRoutes3D.Decision retained, out _));
+            Assert.That(retained.RouteId, Is.EqualTo(original.RouteId));
+            Assert.IsTrue(routes.TryFollow(fighter, alternate.Actor, retained, false, ground, ground, out _, out _));
+
+            Surface("Open crossing", new Vector3(0f, -0.25f, 0f), new Vector3(1.6f, 0.5f, 3f), Quaternion.identity);
+            Physics.SyncTransforms();
+            Assert.IsFalse(Prepare(preferred, 2, out _, out _));
+            for (int step = 0; step < 16; step++) { yield return new WaitForFixedUpdate(); }
+
+            routes.BeginObservation(3, participants);
+            Assert.IsTrue(Prepare(alternate, 3, out EncounterApproachRoutes3D.Decision currentAlternate, out _));
+            Assert.That(currentAlternate.RouteId, Is.EqualTo(retained.RouteId));
+            Assert.IsTrue(Prepare(preferred, 3, out EncounterApproachRoutes3D.Decision switched, out _));
+            Assert.That(switched.Target, Is.EqualTo(preferred.Actor));
+            Assert.That(switched.RouteId, Is.Not.EqualTo(retained.RouteId));
+            Assert.IsFalse(routes.TryFollow(fighter, alternate.Actor, currentAlternate, false, ground, ground, out _, out _));
+
+            bool Prepare(CharacterActor3D target, long tick, out EncounterApproachRoutes3D.Decision route, out bool noRoute)
+            {
+                EncounterSighting3D sighting = new(fighter.Actor, target.Actor, tick, target.Motor.FeetPosition, target.Body.bounds.center);
+                return routes.TryPrepareCandidate(fighter, sighting, 1.6f, waypoints, null, ground, ground, out route, out noRoute);
+            }
+        }
+
+        private IEnumerator CheckAlternativeApproach(bool focusFire, bool addIsolatedAlternate = false)
+        {
+            BoxCollider nearBank = Surface("Continuous floor", new Vector3(-2.75f, -0.25f, 2f),
+                new Vector3(4f, 0.5f, 10f), Quaternion.identity);
+            Surface("Isolated floor", new Vector3(2.75f, -0.25f, 2f), new Vector3(4f, 0.5f, 10f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Near target across the gap", new Vector3(1.5f, 0.04f, 0f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D alternative = Actor("Further target on this bank", new Vector3(-2.3f, 0.04f, 5f), CharacterBelong.Ally, CharacterFeature.Summon);
+            CharacterActor3D fighter = Actor("Fighter", new Vector3(-2.3f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            knight.gameObject.layer = alternative.gameObject.layer = LayerMask.NameToLayer("Player");
+            fighter.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            LayerMask ground = LayerMask.GetMask("Ground");
+            EncounterCombat3D battle = new GameObject("Split-floor encounter").AddComponent<EncounterCombat3D>();
+            Set(battle, "knight", knight);
+            Set(battle, "enemyCommander", fighter);
+            Set(battle, "approachWaypoints", new[] { At("Near-bank waypoint", new Vector3(-2.3f, 0f, 2.5f)) });
+            Set(battle, "approachGroundLayers", ground);
+            Set(battle, "obstructionLayers", ground);
+            EncounterCombatant3D member = fighter.gameObject.AddComponent<EncounterCombatant3D>();
+            Set(member, "attack", CreateMeleeAttack());
+            Set(member, "attackRange", 1.6f);
+            Assert.IsTrue(battle.Register(member));
+            Assert.IsTrue(battle.Register(Member(alternative, 1)));
+            CharacterActor3D isolated = null;
+            if (addIsolatedAlternate)
+            {
+                isolated = Actor("Second target across the gap", new Vector3(1.5f, 0.04f, 1f), CharacterBelong.Ally, CharacterFeature.Summon);
+                isolated.gameObject.layer = LayerMask.NameToLayer("Player");
+                Assert.IsTrue(battle.Register(Member(isolated, 1)));
+            }
+            Physics.SyncTransforms();
+            _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
+            Assert.That(CompanionTactics3D.CanSee(fighter, knight, 8f, ground), Is.True);
+            Assert.That(CompanionTactics3D.CanSee(fighter, alternative, 8f, ground), Is.True);
+            if (isolated != null) { Assert.That(CompanionTactics3D.CanSee(fighter, isolated, 8f, ground), Is.True); }
+            if (focusFire) { Assert.IsTrue(battle.TryIssue(fighter, FieldOrderIssuer.EnemyCommander, BroadcastAction.FocusFire, knight.Actor)); }
+
+            int knightHp = GameManager.Data.GetVitals(knight.Actor.Hash).currentHp;
+            int alternativeHp = GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp;
+            int isolatedHp = isolated != null ? GameManager.Data.GetVitals(isolated.Actor.Hash).currentHp : 0;
+            for (int step = 0; step < 90 && GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp == alternativeHp; step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+
+            Assert.That(fighter.Motor.Ground.Surface, Is.EqualTo(nearBank));
+            Assert.That(GameManager.Data.GetVitals(knight.Actor.Hash).currentHp, Is.EqualTo(knightHp));
+            if (isolated != null) { Assert.That(GameManager.Data.GetVitals(isolated.Actor.Hash).currentHp, Is.EqualTo(isolatedHp)); }
+            if (focusFire)
+            {
+                Assert.That(fighter.Motor.FeetPosition.z, Is.EqualTo(0f).Within(0.05f));
+                Assert.That(GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp, Is.EqualTo(alternativeHp));
+            }
+            else
+            {
+                Assert.That(fighter.Motor.FeetPosition.z, Is.GreaterThan(3f));
+                Assert.That(GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp, Is.LessThan(alternativeHp));
+            }
         }
 
         [UnityTest]
@@ -134,6 +878,111 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator EncounterApproach_WhenShortRouteCloses_ReplansAroundOtherSide()
             => TraverseWall(closeShortRoute: true);
+
+        [UnityTest]
+        public IEnumerator EncounterApproach_WhenSightIsLost_WalksToLastReportAndClearsAtArrival()
+            => CheckLastReportApproach(restart: false, replaceTarget: false);
+
+        [UnityTest]
+        public IEnumerator EncounterApproach_WhenEncounterRestarts_ClearsTheLastReport()
+            => CheckLastReportApproach(restart: true, replaceTarget: false);
+
+        [UnityTest]
+        public IEnumerator EncounterApproach_WhenTargetGenerationChanges_ClearsTheLastReport()
+            => CheckLastReportApproach(restart: false, replaceTarget: true);
+
+        [UnityTest]
+        public IEnumerator EncounterApproach_WhenUnrelatedMemberLeaves_KeepsWalkingToTheLastReport()
+            => CheckLastReportApproach(restart: false, replaceTarget: false, removeUnrelated: true);
+
+        private IEnumerator CheckLastReportApproach(bool restart, bool replaceTarget, bool removeUnrelated = false)
+        {
+            Surface("Floor", new Vector3(0f, -0.25f, 3f), new Vector3(20f, 0.5f, 14f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", new Vector3(0f, 0.04f, 5f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D fighter = Actor("Fighter", new Vector3(0f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D scout = Actor("Scout", new Vector3(1.5f, 0.04f, 4f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            knight.gameObject.layer = LayerMask.NameToLayer("Player");
+            fighter.gameObject.layer = scout.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            EncounterCombat3D battle = new GameObject("Last report encounter").AddComponent<EncounterCombat3D>();
+            Set(battle, "knight", knight);
+            Set(battle, "enemyCommander", fighter);
+            Set(battle, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            Set(battle, "sightRange", 4f);
+            EncounterSession3D session = null;
+            if (!replaceTarget)
+            {
+                session = battle.gameObject.AddComponent<EncounterSession3D>();
+                ChallengeDefinition challenge = ScriptableObject.CreateInstance<ChallengeDefinition>();
+                _assets.Add(challenge);
+                challenge.SetForTest("last-report", "Last report", ChallengeType.TimeAttack, timeLimit: 10f);
+                session.ConfigureForTest(knight, challenge, EncounterTraits.GroupBattle);
+                Set(battle, "objective", session);
+            }
+            EncounterCombatant3D member = fighter.gameObject.AddComponent<EncounterCombatant3D>();
+            Set(member, "attack", CreateMeleeAttack());
+            Assert.IsTrue(battle.Register(member));
+            Assert.IsTrue(battle.Register(Member(scout, 1)));
+            EncounterCombatant3D unrelated = null;
+            if (removeUnrelated)
+            {
+                unrelated = Member(Actor("Unrelated member", new Vector3(-7f, 0.04f, -2f),
+                    CharacterBelong.Enemy, CharacterFeature.Minion), 2);
+                Assert.IsTrue(battle.Register(unrelated));
+            }
+            if (session != null) { Assert.IsTrue(session.TryStartEncounter()); }
+
+            Physics.SyncTransforms();
+            for (int step = 0; step < 8 && fighter.Motor.FeetPosition.z < 0.1f; step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(fighter.Motor.FeetPosition.z, Is.InRange(0.1f, 0.8f));
+            Vector3 reportedPosition = knight.Motor.FeetPosition;
+            knight.transform.position = new Vector3(7f, 0.04f, 5f);
+            Physics.SyncTransforms();
+            Assert.IsFalse(battle.TryIssue(fighter, FieldOrderIssuer.EnemyCommander, BroadcastAction.FocusFire, knight.Actor));
+            float whenLost = fighter.Motor.FeetPosition.z;
+
+            if (unrelated != null)
+            {
+                for (int step = 0; step < 3; step++) { yield return new WaitForFixedUpdate(); }
+                Assert.That(fighter.Motor.FeetPosition.z, Is.GreaterThan(whenLost + 0.1f));
+                battle.Unregister(unrelated);
+            }
+
+            if (restart)
+            {
+                session.AbortEncounter();
+                Assert.IsTrue(session.TryStartEncounter());
+            }
+            if (replaceTarget)
+            {
+                ActorRef original = knight.Actor;
+                knight.gameObject.SetActive(false);
+                knight.gameObject.SetActive(true);
+                Assert.That(knight.Actor, Is.Not.EqualTo(original));
+            }
+            if (restart || replaceTarget)
+            {
+                for (int step = 0; step < 8; step++) { yield return new WaitForFixedUpdate(); }
+                Assert.That(battle.Drives(fighter), Is.True);
+                Assert.That(fighter.Motor.FeetPosition.z, Is.EqualTo(whenLost).Within(0.02f));
+                yield break;
+            }
+
+            for (int step = 0; step < 100 && fighter.Motor.FeetPosition.z < reportedPosition.z - 0.35f; step++)
+            {
+                yield return new WaitForFixedUpdate();
+                Assert.IsFalse(GameManager.Actions.Execution.GetPrimary(fighter.Actor.Hash, out _));
+            }
+            Assert.That(fighter.Motor.FeetPosition.z, Is.InRange(reportedPosition.z - 0.35f, reportedPosition.z));
+            Assert.That(fighter.Motor.FeetPosition.x, Is.EqualTo(reportedPosition.x).Within(0.05f));
+            for (int step = 0; step < 3; step++) { yield return new WaitForFixedUpdate(); }
+            fighter.transform.position -= Vector3.forward;
+            float afterArrival = fighter.Motor.FeetPosition.z;
+            for (int step = 0; step < 8; step++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(fighter.Motor.FeetPosition.z, Is.EqualTo(afterArrival).Within(0.02f));
+        }
 
         [UnityTest]
         public IEnumerator EncounterApproach_WithDistantVisibleTarget_UsesClearLongDirectFloor()
@@ -554,6 +1403,54 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
             Assert.IsFalse(encounter.TryIssue(knight, BroadcastAction.DefendPoint, position: front.position, surface: floor));
             Assert.IsNull(encounter.GetAssignedStation(shield));
+        }
+
+        [UnityTest]
+        public IEnumerator Rally_WithConfiguredCommanderOutsideCombatRoster_TransfersOnlyWhileSourceIsCurrent()
+        {
+            Surface("Rally floor", Vector3.down * 0.5f, new Vector3(18f, 1f, 18f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", Vector3.back * 5f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D commander = Actor("Sister", Vector3.forward * 5f, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D scout = Actor("Scout", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Summon);
+            var encounter = new GameObject("Encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            Set(encounter, "alliedCommander", commander);
+            Assert.That(encounter.Register(Member(scout, 0)), Is.True);
+
+            Assert.That(encounter.TryIssue(commander, FieldOrderIssuer.CompanionAI, BroadcastAction.Rally), Is.True);
+            for (int i = 0; i < 8; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(scout.Motor.FeetPosition.z, Is.GreaterThan(0.25f));
+            Assert.That(encounter.ActiveOrder, Is.EqualTo(BroadcastAction.Rally));
+            Assert.That(encounter.AssignedOrderCount, Is.EqualTo(1));
+            Assert.That(encounter.Drives(commander), Is.False);
+
+            ActorRef formerSource = commander.Actor;
+            commander.enabled = false;
+            commander.enabled = true;
+            Assert.That(commander.Actor, Is.Not.EqualTo(formerSource));
+            yield return new WaitForFixedUpdate();
+            Assert.That(encounter.ActiveOrder, Is.Null);
+            Assert.That(encounter.TryIssue(commander, FieldOrderIssuer.CompanionAI, BroadcastAction.Rally), Is.True);
+
+            commander.Body.enabled = false;
+            yield return new WaitForFixedUpdate();
+            Assert.That(encounter.ActiveOrder, Is.Null);
+            Assert.That(encounter.TryIssue(commander, FieldOrderIssuer.CompanionAI, BroadcastAction.Rally), Is.False);
+            commander.Body.enabled = true;
+
+            Assert.That(encounter.TryIssue(commander, FieldOrderIssuer.CompanionAI, BroadcastAction.Rally), Is.True);
+            SceneManager.MoveGameObjectToScene(commander.gameObject, _previous);
+            yield return new WaitForFixedUpdate();
+            BroadcastAction? orderFromOtherRoom = encounter.ActiveOrder;
+            bool issuedFromOtherRoom = encounter.TryIssue(commander, FieldOrderIssuer.CompanionAI, BroadcastAction.Rally);
+            SceneManager.MoveGameObjectToScene(commander.gameObject, _room);
+            Assert.That(orderFromOtherRoom, Is.Null);
+            Assert.That(issuedFromOtherRoom, Is.False);
+
+            float scoutZ = scout.Motor.FeetPosition.z;
+            Assert.That(encounter.TryIssue(knight, BroadcastAction.Rally), Is.True);
+            for (int i = 0; i < 8; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(scout.Motor.FeetPosition.z, Is.LessThan(scoutZ - 0.25f));
         }
 
         private static EncounterCombatant3D Member(CharacterActor3D actor, int priority)
