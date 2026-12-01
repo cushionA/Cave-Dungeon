@@ -140,9 +140,14 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator FastTravel_WhenVisitIsSaved_ReopensUnloadedAreaWithSameKnightAndSlot()
         {
+            Assert.IsNotNull(_streaming.Orchestrator.RequestAreaPreload(k_DestinationPath));
+            yield return Until(() => _streaming.Orchestrator.IsLoaded(k_DestinationPath),
+                "Preloading the passage must not discover its transfer point.");
+            Assert.That(_streaming.Orchestrator.ActiveScene, Is.EqualTo(_origin.name));
             Assert.IsTrue(_home.GetComponent<NpcInteraction3D>().TryInteract(_knight));
             Assert.IsTrue(_travel.IsOpen);
             AssertCurrentPoint(k_Home, "Camp");
+            AssertDiscoveryProgress(1, 2);
             Assert.IsNull(ButtonFor(k_Passage));
             Assert.AreEqual("UI", _input.currentActionMap?.name);
             Submit(_document.rootVisualElement.Q<Button>("fast-travel-close"));
@@ -150,11 +155,15 @@ namespace Game.Tests.PlayMode
 
             yield return VisitPassageAndReturn();
             Assert.IsTrue(_checkpoint.TrySaveCurrentSlot());
+            Assert.IsTrue(_travel.TryOpen(_home));
+            AssertDiscoveryProgress(2, 2);
+            _travel.Close();
             SaveManager saves = GameManager.Saves;
             saves.SetSlotData(k_Slot, _store.ReadFromDisk(k_Slot));
             saves.SetSlotData(2, new SaveSlotData(2));
             Assert.IsTrue(saves.Load(2));
             Assert.IsTrue(_travel.TryOpen(_home));
+            AssertDiscoveryProgress(1, 2);
             Assert.IsNull(ButtonFor(k_Passage), "An older slot without unlock flags cannot borrow a visited point.");
             _travel.Close();
             Assert.IsTrue(saves.Load(k_Slot));
@@ -171,6 +180,7 @@ namespace Game.Tests.PlayMode
             using var transition = GameManager.Events.OnAreaTransition.Subscribe(transitions.Add);
 
             Assert.IsTrue(_travel.TryOpen(_home));
+            AssertDiscoveryProgress(2, 2);
             Assert.IsFalse(SceneManager.GetSceneByPath(k_DestinationPath).isLoaded);
             Submit(ButtonFor(k_Passage));
             Assert.IsTrue(_travel.IsTraveling);
@@ -199,6 +209,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(SceneManager.GetSceneByPath(k_DestinationPath), _knight.Motor.Ground.Surface.gameObject.scene);
             Assert.IsTrue(_passage.GetComponent<NpcInteraction3D>().TryInteract(_knight));
             AssertCurrentPoint(k_Passage, "Passage");
+            AssertDiscoveryProgress(2, 2);
             Assert.That(ButtonFor(k_Home)?.text, Is.EqualTo("Camp"));
             _travel.Close();
         }
@@ -264,6 +275,7 @@ namespace Game.Tests.PlayMode
         {
             GameManager.Flags.SetGlobalFlag($"expedition.fast-travel.visited.{_origin.path}#{k_Passage}", true);
             Assert.IsTrue(_travel.TryOpen(_home));
+            AssertDiscoveryProgress(2, 2);
             Assert.IsNotNull(ButtonFor(k_Passage));
             yield return null;
         }
@@ -611,6 +623,12 @@ namespace Game.Tests.PlayMode
         }
 
         private Button ButtonFor(string id) => _document.rootVisualElement.Q<Button>($"fast-travel-{id}");
+
+        private void AssertDiscoveryProgress(int visited, int total)
+        {
+            Label progress = _document.rootVisualElement.Q<Label>("fast-travel-discovery-progress");
+            Assert.That(progress?.text, Is.EqualTo($"発見した転移地点 {visited}/{total}"));
+        }
 
         private void AssertCurrentPoint(string pointId, string displayName)
         {
