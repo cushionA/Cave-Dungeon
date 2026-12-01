@@ -354,6 +354,9 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator StaminaRecovery_WhenDodgeEnds_ResumesAtTheConfiguredRateAndClamps()
         {
+            typeof(Game.Core.CharacterInfo).GetField("staminaRecoveryByWeightRatio")?.SetValue(_character,
+                AnimationCurve.Linear(0f, 1f, 2f, 0.5f));
+            GameManager.Data.GetEquipmentStatus(_knight.Actor.Hash).weightRatio = 2f;
             TapShift();
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(GameManager.Actions.IsDodging(_knight.Actor.Hash));
@@ -370,6 +373,76 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(101f - k_DodgeCost, Stamina());
             world.SimulationTick(1f, 1.28125f);
             Assert.AreEqual(100f, Stamina());
+        }
+
+        [UnityTest]
+        public IEnumerator StaminaRecovery_AuthoredWeightCurveReadsTheCurrentCapacityAfterSlotRestore()
+        {
+            _knight.gameObject.SetActive(false);
+            _character.baseEquipmentWeightCapacity = 10f;
+            _character.equipmentWeightCapacityPerStr = 10f;
+            var curveField = typeof(Game.Core.CharacterInfo).GetField("staminaRecoveryByWeightRatio");
+            curveField?.SetValue(_character, AnimationCurve.Linear(0f, 1f, 2f, 0.5f));
+            PlayerProgression3D growth = _knight.gameObject.AddComponent<PlayerProgression3D>();
+            _knight.gameObject.SetActive(true);
+            _input.SwitchCurrentControlScheme("Keyboard&Mouse", _keyboard, Mouse.current);
+            Physics.SyncTransforms();
+            for (int i = 0; i < 20 && !_knight.Motor.IsGrounded; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(_knight.Motor.IsGrounded);
+
+            int owner = _knight.Actor.Hash;
+            EquipmentDefinition heavy = CreateWeightedCore(20);
+            try
+            {
+                GameManager.Equipment.Equip(owner, heavy);
+                Assert.AreEqual(2f, GameManager.Data.GetEquipmentStatus(owner).weightRatio);
+                TapShift();
+                yield return new WaitForFixedUpdate();
+                Assert.IsTrue(GameManager.Actions.IsDodging(owner));
+
+                float time = 0f;
+                Tick(0.0625f);
+                Tick(0.125f);
+                Tick(0.03125f);
+                Assert.AreEqual(84f, Stamina(), "Recovery remains paused during the dodge.");
+                Tick(0.0625f);
+                Assert.IsFalse(GameManager.Actions.IsDodging(owner));
+                Assert.AreEqual(84.5f, Stamina(), "Weight ratio 2 uses its real curve value after the dodge.");
+
+                Assert.IsTrue(growth.TryAwardExploration("weight-recovery-test", 100));
+                SaveManager saves = GameManager.Saves;
+                Assert.IsNotNull(saves.Save(0));
+                Assert.IsTrue(growth.TryAllocatePoint(StatType.Str));
+                Assert.AreEqual(1f, GameManager.Data.GetEquipmentStatus(owner).weightRatio);
+                Assert.IsNotNull(saves.Save(1));
+                Tick(0.25f);
+                Assert.AreEqual(87.5f, Stamina());
+
+                Assert.IsTrue(saves.Load(0));
+                Tick(0.25f);
+                Assert.AreEqual(89.5f, Stamina());
+                Assert.IsTrue(saves.Load(1));
+                Tick(0.25f);
+                Assert.AreEqual(92.5f, Stamina());
+
+                curveField?.SetValue(_character, AnimationCurve.Constant(0f, 2f, 0f));
+                Tick(0.25f);
+                Assert.AreEqual(96.5f, Stamina(), "A nonpositive multiplier uses the normal recovery rate.");
+                GameManager.Equipment.Unequip(owner, EquipSlot.Core);
+                Tick(0.25f);
+                Assert.AreEqual(100f, Stamina(), "The recovery gain still clamps to the current maximum.");
+
+                void Tick(float delta)
+                {
+                    time += delta;
+                    GameManager.Instance.SimulationTick(delta, time);
+                }
+            }
+            finally
+            {
+                GameManager.Equipment.Unequip(owner, EquipSlot.Core);
+                Object.Destroy(heavy);
+            }
         }
 
         [UnityTest]
