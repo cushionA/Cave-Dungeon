@@ -589,9 +589,13 @@ namespace Game.Tests.PlayMode
             Assert.That(encounter.TryIssue(commander, FieldOrderIssuer.CompanionAI, BroadcastAction.Rally), Is.False);
             commander.Body.enabled = true;
 
+            Assert.That(encounter.TryIssue(commander, FieldOrderIssuer.CompanionAI, BroadcastAction.Rally), Is.True);
             SceneManager.MoveGameObjectToScene(commander.gameObject, _previous);
+            yield return new WaitForFixedUpdate();
+            BroadcastAction? orderFromOtherRoom = encounter.ActiveOrder;
             bool issuedFromOtherRoom = encounter.TryIssue(commander, FieldOrderIssuer.CompanionAI, BroadcastAction.Rally);
             SceneManager.MoveGameObjectToScene(commander.gameObject, _room);
+            Assert.That(orderFromOtherRoom, Is.Null);
             Assert.That(issuedFromOtherRoom, Is.False);
 
             float scoutZ = scout.Motor.FeetPosition.z;
