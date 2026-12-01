@@ -6800,34 +6800,77 @@
     "feature": "EquipmentSystem_EquipUnequip",
     "path": {
       "key": "select-native-3d-active-weapon-and-shield",
-      "title": "3Dの二枠の武器と物理盾の装備を操作・技・防御・保存へつなぐ",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "title": "3D遠征で使用武器と物理盾を選び、装備・表示・技に反映する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
-          "file": "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs",
-          "symbol": "PlayerCombatLoadoutSelection",
-          "kind": "read"
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "Expedition equipment table / 試作盾4231",
+          "kind": "entry"
         },
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
-          "symbol": "ExpeditionLoadoutPanel3D",
+          "symbol": "ExpeditionLoadoutPanel3D.RenderWeapons / RenderShields",
           "kind": "entry"
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
-          "symbol": "PlayerCombatLoadout3D.TryEquipWeapon",
+          "symbol": "PlayerCombatLoadout3D.TryAssignWeapon / TrySelectWeaponSlot / TryEquipShield",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs",
+          "symbol": "PlayerCombatLoadoutSelection.Serialize / Deserialize",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.Save / Load",
           "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
-          "symbol": "PlayerCharacterInput3D",
+          "symbol": "PlayerCharacterInput3D.QueueGripSwitch / QueueAttack",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.SynchronizeShieldVisual / ResolveShieldTechnique",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.Execute3D / HandleSpatialExecution",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "戦闘準備で武器二枠と現在武器を選び、物理盾の共通ガード・表示・保存に反映する。遠征モックでの試作盾の取得・装備と左腕の表示切替は collect-and-equip-native-3d-mock-shield を参照する。設定された盾技の片手ガードからの発動と費用は execute-opt-in-native-3d-shield-technique を参照する。遠征モックの試作盾に設定した技と盾の威力参照は execute-authored-practice-shield-bash-in-mock を参照する。本編の他の盾への技の割当と、全装備での入力優先の確認は残る。シスターの反射盾連携は別経路。"
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs",
+        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs"
+      ],
+      "notes": "現行の3D遠征モックで、装備台から武器二枠と使用枠を選び、保存後に弩の使用枠と通常攻撃の参照を復元した（PlayMode.8fZxzOM7 の装備台試験成功）。旧保存の武器と盾は同じ選択・保存コードで復元した（EditMode.AhpGnJte）。物理盾の前方ガードによるHP・スタミナ損失の変化と片手・両手の切替は隔離PlayMode 10件で確認した（PlayMode.8Jv984rO）。その後のシーン変更は試作盾4231の技参照一行のみ。b3df1af で実配置の入手・左腕表示・保存復元と、片手ガード中の打撃が盾参照で3 HPの命中を出すことを再確認した（PlayMode.2A8EeJVQ、全6件成功）。製品データの打撃5と倍率0.75は試作盾4231専用。盾技未設定の装備では既存入力を使う。シスターの連携反射盾は別経路。",
+      "verification_hashes": {
+        "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
+        "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs": "e196173cae7ae82a43b7a3759caa798329666a8f6707ec4d38ddc8712a266c78",
+        "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "145919daa7e18baf536004888d0fc9f80d67d287ce842ec44c09abe10237a98b",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionPracticeShield3D.asset": "ec206f38bc9d19c86ac0d12fbcc9fffe0d2ab15e764c15a20d614025852748a5",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionPracticeShieldBash3D.asset": "70dbddf7e95aaa73c36295fb733bdbe9c35ff71caec44f7417652ddd9dbfec56",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "258859a02f9f1b179af259f300bdfca8d863db565f740f5dc9e4c1e5f084989a",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "e8d2d77d8ccd18b9bdde21bdba4588744c080dba48a4dafff6dd24a2febb9dfe",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "db8e989babe7402d52a70f296f13b1926ffbee752d4067a4bb7d0d45e1ae4071",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "e9f4a55accc3b841da61f081760d68192b5146a2dbd5bdaedd50c79d561407e0",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "afb12d4d90a2c85afe7fe43bacf5dfad9fd96edb56e94f1f67b28a7ad2dc578c",
+        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "5a53fb3beb832b403e309eb5e498375007187d82cf2ae1f58ff7272fc6d98cde",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "e2a6881b2ab4853a1d348a4c7f0e57ab380becc3fb131cc033fab4fe868a873d",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "f89dcb001116458adfe8e44be3166257404818af01c0ab1f92d1e189be7e24e3",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "43508439f168e6d8a3da4196ba91e48378c9b2995c9bf579df67a937e1a3771f"
+      }
     }
   },
   {
