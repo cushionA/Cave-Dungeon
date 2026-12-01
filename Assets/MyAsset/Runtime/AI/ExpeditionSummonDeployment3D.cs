@@ -96,13 +96,13 @@ namespace Game.Runtime
 
         private void FixedUpdate()
         {
-            _rallyObservationTick++;
+            _orderObservationTick++;
             _drivingExploration = true;
             try { DriveExploration(); }
             finally
             {
                 _drivingExploration = false;
-                PublishExplorationRallyReceipts();
+                PublishExplorationOrderReceipts();
             }
         }
 
@@ -147,7 +147,7 @@ namespace Game.Runtime
                 Vector3 direction = Vector3.zero;
                 if (blocked && !encounterOwnsMovement)
                 {
-                    RecordExplorationRallyReceipt(group, actor, FieldOrderReceiptStatus.Pending);
+                    RecordExplorationOrderReceipt(group, actor, FieldOrderReceiptStatus.Pending);
                 }
                 if (!blocked)
                 {
@@ -217,7 +217,7 @@ namespace Game.Runtime
         private void OnDisable()
         {
             DismissAll();
-            PublishExplorationRallyReceipts();
+            PublishExplorationOrderReceipts();
         }
 
         /// <summary>シーンのイベントから、確定した通常編成を呼び出す。</summary>

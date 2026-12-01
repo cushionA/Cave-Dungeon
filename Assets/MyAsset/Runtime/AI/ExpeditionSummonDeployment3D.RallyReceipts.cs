@@ -5,42 +5,44 @@ namespace Game.Runtime
 {
     public sealed partial class ExpeditionSummonDeployment3D
     {
-        private readonly Queue<FieldOrderReceipt> _explorationRallyReceipts = new();
-        private readonly List<ActorRef> _missingExplorationRallyRecipients = new();
-        private long _rallyObservationTick;
+        private readonly Queue<FieldOrderReceipt> _explorationOrderReceipts = new();
+        private readonly List<ActorRef> _missingExplorationOrderRecipients = new();
+        private long _orderObservationTick;
         private bool _drivingExploration;
-        private bool _publishingExplorationRallyReceipts;
+        private bool _publishingExplorationOrderReceipts;
 
-        private void RecordExplorationRallyReceipt(Deployment group, CharacterActor3D actor, FieldOrderReceiptStatus status)
+        private void RecordExplorationOrderReceipt(Deployment group, CharacterActor3D actor, FieldOrderReceiptStatus status)
         {
             ExplorationOrder order = group.order;
-            if (order.rallyRecipients == null || !IsOrderRecipient(actor)) { return; }
+            if (order.recipients == null || !IsOrderRecipient(actor)) { return; }
             ActorRef recipient = actor.Actor;
-            if (order.rallyRecipients.TryGetValue(recipient, out var previous)
-                && (previous.status == status || previous.status is FieldOrderReceiptStatus.Accepted or FieldOrderReceiptStatus.Failed))
+            if (order.recipients.TryGetValue(recipient, out var previous)
+                && (previous.status == status || IsTerminalOrderReceipt(previous.status)
+                    || (previous.status == FieldOrderReceiptStatus.Accepted && status == FieldOrderReceiptStatus.Pending)))
             {
                 return;
             }
-            order.rallyRecipients[recipient] = (actor, status);
-            QueueExplorationRallyReceipt(order, recipient, status);
+            order.recipients[recipient] = (actor, status);
+            QueueExplorationOrderReceipt(order, recipient, status);
         }
 
-        private void FailMissingExplorationRallyRecipients(in ExplorationOrder order)
+        private void FailMissingExplorationOrderRecipients(in ExplorationOrder order)
         {
-            _missingExplorationRallyRecipients.Clear();
-            foreach (var pair in order.rallyRecipients)
+            if (order.recipients == null) { return; }
+            _missingExplorationOrderRecipients.Clear();
+            foreach (var pair in order.recipients)
             {
                 (CharacterActor3D actor, FieldOrderReceiptStatus status) = pair.Value;
-                if (status != FieldOrderReceiptStatus.Failed && (!IsOrderRecipient(actor) || actor.Actor != pair.Key
+                if (!IsTerminalOrderReceipt(status) && (!IsOrderRecipient(actor) || actor.Actor != pair.Key
                     || (actor == _sister && !IsSisterRallyRecipient())))
                 {
-                    _missingExplorationRallyRecipients.Add(pair.Key);
+                    _missingExplorationOrderRecipients.Add(pair.Key);
                 }
             }
-            foreach (ActorRef recipient in _missingExplorationRallyRecipients)
+            foreach (ActorRef recipient in _missingExplorationOrderRecipients)
             {
-                order.rallyRecipients[recipient] = (null, FieldOrderReceiptStatus.Failed);
-                QueueExplorationRallyReceipt(order, recipient, FieldOrderReceiptStatus.Failed);
+                order.recipients[recipient] = (null, FieldOrderReceiptStatus.Failed);
+                QueueExplorationOrderReceipt(order, recipient, FieldOrderReceiptStatus.Failed);
             }
         }
 
@@ -48,11 +50,11 @@ namespace Game.Runtime
         {
             if (IsSisterRallyRecipient())
             {
-                RecordExplorationRallyReceipt(group, _sister, FieldOrderReceiptStatus.Accepted);
+                RecordExplorationOrderReceipt(group, _sister, FieldOrderReceiptStatus.Accepted);
             }
             foreach ((CharacterActor3D actor, string _) in group.units)
             {
-                RecordExplorationRallyReceipt(group, actor, FieldOrderReceiptStatus.Accepted);
+                RecordExplorationOrderReceipt(group, actor, FieldOrderReceiptStatus.Accepted);
             }
             EndExplorationOrder(group, FieldOrderReceiptStatus.Completed);
         }
@@ -61,34 +63,37 @@ namespace Game.Runtime
         {
             ExplorationOrder order = group.order;
             group.order = default;
-            if (order.rallyRecipients == null) { return; }
-            foreach (var pair in order.rallyRecipients)
+            if (order.recipients == null) { return; }
+            foreach (var pair in order.recipients)
             {
-                if (pair.Value.status != FieldOrderReceiptStatus.Failed)
+                if (!IsTerminalOrderReceipt(pair.Value.status))
                 {
-                    QueueExplorationRallyReceipt(order, pair.Key, status);
+                    QueueExplorationOrderReceipt(order, pair.Key, status);
                 }
             }
         }
 
-        private void QueueExplorationRallyReceipt(in ExplorationOrder order, ActorRef recipient, FieldOrderReceiptStatus status)
-            => _explorationRallyReceipts.Enqueue(new FieldOrderReceipt(order.rallyId, _rallyObservationTick,
+        private static bool IsTerminalOrderReceipt(FieldOrderReceiptStatus status)
+            => status is FieldOrderReceiptStatus.Completed or FieldOrderReceiptStatus.Failed or FieldOrderReceiptStatus.Cancelled;
+
+        private void QueueExplorationOrderReceipt(in ExplorationOrder order, ActorRef recipient, FieldOrderReceiptStatus status)
+            => _explorationOrderReceipts.Enqueue(new FieldOrderReceipt(order.id, _orderObservationTick,
                 order.command.Action, order.command.Issuer, order.command.Source, recipient, status));
 
-        private void PublishExplorationRallyReceipts()
+        private void PublishExplorationOrderReceipts()
         {
-            if (_drivingExploration || _publishingExplorationRallyReceipts || _explorationRallyReceipts.Count == 0) { return; }
+            if (_drivingExploration || _publishingExplorationOrderReceipts || _explorationOrderReceipts.Count == 0) { return; }
             GameEvents events = GameManager.Events;
-            _publishingExplorationRallyReceipts = true;
+            _publishingExplorationOrderReceipts = true;
             try
             {
-                while (_explorationRallyReceipts.Count > 0 && events != null && ReferenceEquals(events, GameManager.Events))
+                while (_explorationOrderReceipts.Count > 0 && events != null && ReferenceEquals(events, GameManager.Events))
                 {
-                    events.FireFieldOrderReceipt(_explorationRallyReceipts.Dequeue());
+                    events.FireFieldOrderReceipt(_explorationOrderReceipts.Dequeue());
                 }
-                _explorationRallyReceipts.Clear();
+                _explorationOrderReceipts.Clear();
             }
-            finally { _publishingExplorationRallyReceipts = false; }
+            finally { _publishingExplorationOrderReceipts = false; }
         }
     }
 }
