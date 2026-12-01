@@ -3159,7 +3159,7 @@
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs"
       ],
-      "notes": "3Dの弾は直進または割り当てた個体の追尾を行う。AIの主標的を先に保持し、射程・世代・射線を発射直前に再確認して、有効な標的に一発ずつ割り当てる。3D物理の球スイープが遮蔽物と命中を判定し、発射元の退場後でもその弾は捕捉済みの攻撃力で命中する。再出現した個体へ古い明示ロックを引き継がない。 Unity 6000.6.8f1でActionCatalogSnapshotTests 51件、SpatialCombat3DPlayTests 17件、CharacterMotor3DScenePlayTests 7件が成功。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンの発射と3D飛翔体の経路を再確認した。",
+      "notes": "3Dの弾は直進または割り当てた個体の追尾を行う。AIの主標的を先に保持し、射程・世代・射線を発射直前に再確認して、有効な標的に一発ずつ割り当てる。3D物理の球スイープが遮蔽物と命中を判定し、発射元の退場後でもその弾は捕捉済みの攻撃力で命中する。再出現した個体へ古い明示ロックを引き継がない。 Unity 6000.6.8f1でActionCatalogSnapshotTests 51件、SpatialCombat3DPlayTests 17件、CharacterMotor3DScenePlayTests 7件が成功。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンの発射と3D飛翔体の経路を再確認した。 該当する成功ケースは AuthoredScene_SkillHoldsASwordTargetMarkAndFiresOnRelease、MultiLockProjectile3D_AfterCoverAndActorReuse_LaunchesOnlyAtTheSurvivingMark。",
       "verification_hashes": {
         "Assets/Scenes/CharacterMotor3DTestScene.unity": "a10e3e53c487a491327d4b26353e346d85adb22901dc85c0f7eadbf4ab36927c",
         "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs": "ff6048b72ca8617801f4f3629282c328dc523da8da50b8bd94832bd9190b79a6",
@@ -3167,11 +3167,11 @@
         "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "623b1a5ad74c7922c92c43b1c585875e6cf80874b047929683e06782912fc212",
         "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "2fca5951625196ddd2b073c3877d1eb819063f421c8f5bdc162dda00d793be49",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
-        "Assets/MyAsset/Runtime/GameManager.cs": "606684ce62e8fb27c13b49074a891a562bd9c0b9a0df8d294e51625eb3b19d17",
+        "Assets/MyAsset/Runtime/GameManager.cs": "da43e1f10cc1fe940b0dfaa7f29baa56cb0b7d45ab762cc9ecc34c53a91bd58d",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "3bbd719b65a177fbd16966799cc4c0d30dc32f6783c692824e7d60162b23ca24",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7b7c05c5110915b28be5cb4c8856dfbfc8b070c802a2431032f2b00de5d58851",
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7bf0b76ac1330008fec729d7c1645de7cca1b1480fec2e2f0aca2ea5c98a2efd",
         "Assets/MyAsset/Core/Combat/AttackProfile3D.cs": "d043b01e82c3214c38ed1baae13bf6b26d775ff067e520e13aa1f218888fa0cd",
         "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.asset": "f61e2324c4ed4ca4c4a43b1df7b823ed376d85a24d8cb3fe5088c21a89d898a6",
         "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.prefab": "6d76887a10bba17a66b6f9e02ddecb459c8a2300abddb1d5ecbda3a89710e5a1",
@@ -4025,16 +4025,16 @@
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/PlayerCharacterInput3DPlayTests.cs"
       ],
-      "notes": "専用シーンの3D CharacterControllerに既存の移動・ジャンプ入力を接続。XZのカメラ相対移動、Y重力・ジャンプ、壁と天井の衝突・斜面を確認。足元の位置・向きと接地コライダー、接触点・法線をワールド座標で公開し、同じ水平位置にある橋面と下の床を区別する。専用シーンで坂から橋面まで歩き、下の通路も通る。GameManagerの個体登録と3D攻撃判定はregister-spatial-actorとresolve-native-3d-attackで扱う。Unity 6000.6.8f1のEditMode 6件、PlayMode 8件が成功。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンのランプ移動と橋の上下を再確認した。",
+      "notes": "専用シーンの3D CharacterControllerに既存の移動・ジャンプ入力を接続。XZのカメラ相対移動、Y重力・ジャンプ、壁と天井の衝突・斜面を確認。足元の位置・向きと接地コライダー、接触点・法線をワールド座標で公開し、同じ水平位置にある橋面と下の床を区別する。専用シーンで坂から橋面まで歩き、下の通路も通る。GameManagerの個体登録と3D攻撃判定はregister-spatial-actorとresolve-native-3d-attackで扱う。Unity 6000.6.8f1のEditMode 6件、PlayMode 8件が成功。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンのランプ移動と橋の上下を再確認した。 該当する成功ケースは AuthoredScene_WhenWalkingUpTheRampAndUnderTheBridge_ReportsBothSurfaces、AuthoredCollisionWall_JumpInputKicksAwayOnlyWhenOwnedAndAfterLanding。",
       "verification_hashes": {
         "Assets/Scenes/CharacterMotor3DTestScene.unity": "a10e3e53c487a491327d4b26353e346d85adb22901dc85c0f7eadbf4ab36927c",
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "51dbe300b4ffb75417862df9483470855a7814d11eeff80f6e741db1c875c076",
-        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "0c041d6f27101dde693664a091ea8e48ff5d7dee69af71458a617b934f76bd74",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "00836f1f93d588f32472c303f6da8724106aa3101c4d4963f4120150efb1b32c",
         "Assets/MyAsset/Runtime/Camera/CameraFollow3D.cs": "2b01bbbfa2495aaa56fc50607b3e3ab31435627d8a87b53ee2a3e426ecc7045e",
         "Assets/Tests/EditMode/PlayerCharacterInput3DEditModeTests.cs": "d823ec5b0c4536b00be2fb359dc74c39675a17dbc814986e23780ec90dfa6246",
         "Assets/Tests/PlayMode/CharacterMotor3DPlayTests.cs": "e37af9b19e5c12406c2716a788d125231d92d5609f6d5ca3108fb4e4c0f375cd",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7b7c05c5110915b28be5cb4c8856dfbfc8b070c802a2431032f2b00de5d58851",
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7bf0b76ac1330008fec729d7c1645de7cca1b1480fec2e2f0aca2ea5c98a2efd",
         "Assets/Tests/PlayMode/PlayerCharacterInput3DPlayTests.cs": "2efaa333328daf3d939fcbe1ab0fbbbb3dd2c3bda5b90d9c9d4f24a7a9a8c906"
       }
     }
@@ -9595,14 +9595,14 @@
         "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs"
       ],
-      "notes": "騎士の現行世代への明示ロックと、接近する弾の貸出ID・3D方向を照合する。未割当、他の個体への割当、通過、解除、消滅では弧が出ない。操作カメラを回すと弧の位置が更新される。 Unity 6000.6.8f1でProjectileLockWarning3DPlayTests 3件、CharacterMotor3DScenePlayTests 7件が成功。 Linux Playerで橋面の床予告、発射後の方向警告、消去を目視確認した。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンと3D警告のPlayModeを再確認した。",
+      "notes": "騎士の現行世代への明示ロックと、接近する弾の貸出ID・3D方向を照合する。未割当、他の個体への割当、通過、解除、消滅では弧が出ない。操作カメラを回すと弧の位置が更新される。 Unity 6000.6.8f1でProjectileLockWarning3DPlayTests 3件、CharacterMotor3DScenePlayTests 7件が成功。 Linux Playerで橋面の床予告、発射後の方向警告、消去を目視確認した。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンと3D警告のPlayModeを再確認した。 該当する成功ケースは AuthoredScene_BoltCasterWarnsTheKnightBeforeImpactAndClearsOnHit。",
       "verification_hashes": {
         "Assets/Scenes/CharacterMotor3DTestScene.unity": "a10e3e53c487a491327d4b26353e346d85adb22901dc85c0f7eadbf4ab36927c",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
         "Assets/MyAsset/Runtime/UI/ProjectileLockWarningHud3D.cs": "a1f5f33f3113b587d516df9b73fdadbfaca8ca4d411a45d7871b46e369a87f81",
         "Assets/MyAsset/Runtime/UI/HudController.ProjectileWarnings.cs": "21f86a8ac441a907167dce9e934ea1f0a86cb655e93847f85daf5930c8f98cd8",
         "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "00d95a0e961c5e1c298cc64b168ea44d383123f88f7058fc6ac4d9814d4fa74e",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7b7c05c5110915b28be5cb4c8856dfbfc8b070c802a2431032f2b00de5d58851"
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7bf0b76ac1330008fec729d7c1645de7cca1b1480fec2e2f0aca2ea5c98a2efd"
       }
     }
   },
@@ -9650,14 +9650,14 @@
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs"
       ],
-      "notes": "同じ3D物理空間の騎士に敵対するジャストガード不可の近接攻撃だけで、予備動作の開始時に警告音を再生する。攻撃に設定された音を使い、未設定なら共通の低い警告音を使う。通常の近接は警告音も飛来方向の弧も出さない。テストは音源の再生開始を確認。 Unity 6000.6.8f1でSpatialCombat3DPlayTests 17件、CharacterMotor3DScenePlayTests 7件が成功。 Linux Playerで通常近接は無音、危険近接の予備動作で警告音が鳴ることを操作と録音で確認した。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンと3D戦闘の危険近接警告を再確認した。",
+      "notes": "同じ3D物理空間の騎士に敵対するジャストガード不可の近接攻撃だけで、予備動作の開始時に警告音を再生する。攻撃に設定された音を使い、未設定なら共通の低い警告音を使う。通常の近接は警告音も飛来方向の弧も出さない。テストは音源の再生開始を確認。 Unity 6000.6.8f1でSpatialCombat3DPlayTests 17件、CharacterMotor3DScenePlayTests 7件が成功。 Linux Playerで通常近接は無音、危険近接の予備動作で警告音が鳴ることを操作と録音で確認した。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンと3D戦闘の危険近接警告を再確認した。 該当する成功ケースは AuthoredScene_RegularAndDangerousMelee_DifferByWindupAudioAndNeverDrawAnArc。",
       "verification_hashes": {
         "Assets/Scenes/CharacterMotor3DTestScene.unity": "a10e3e53c487a491327d4b26353e346d85adb22901dc85c0f7eadbf4ab36927c",
         "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs": "ff6048b72ca8617801f4f3629282c328dc523da8da50b8bd94832bd9190b79a6",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
         "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs": "084db86e82b91ede6738e417f7472c1514b1ad77df0c9e560bfb17c64f169b91",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7b7c05c5110915b28be5cb4c8856dfbfc8b070c802a2431032f2b00de5d58851",
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7bf0b76ac1330008fec729d7c1645de7cca1b1480fec2e2f0aca2ea5c98a2efd",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.MeleeWarning.cs": "c1447cd659b8af217873d719d3c67cd901593353399c737ef08799f34d49bbb3",
         "Assets/MyAsset/Data/PLACEHOLDER_RegularMelee3D.asset": "7c562a3dda538773989dffc6f69a59daf074b483b10fbc9e985e7aa6ebf16d00",
         "Assets/MyAsset/Data/PLACEHOLDER_DangerousMelee3D.asset": "78ec37b5fe0ee29f2c9d5b81e2d073ef5cd720eccccecf315d52acb8ec24e785",
