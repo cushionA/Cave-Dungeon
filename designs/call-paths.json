@@ -712,11 +712,11 @@
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs",
         "Assets/Tests/EditMode/WorldItemCollectionTests.cs"
       ],
-      "notes": "全体とシーンごとのフラグをAll/Anyで評価する。遠征モックの石碑では通常完了・スキップ・スロット復元で操作案内を切り替える。実際の測量報告と番人撃破が全体フラグと遠征モックのローカルフラグを設定し、既存の弩4202の購入条件になる。加算試験区画Bの任意の扉・前衛・宝箱は、測量フラグと区画Bのローカル試験フラグを使う。区画Bの入力はPlayModeで設定し、別区画の同名フラグ、扉のコライダー、前衛の登録世代、箱の取得記録、スロット切替と区画再読込を照合した。本編の配置は今後の対象。Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 旧版の作者配置から短いシーン名のローカルフラグを書き込む経路はなかった。シーンパスで同名区画を区別する。 main統合eb306fdのPlayMode.OPiJ64qrで成功した該当ケースはAuthoredMemorial_WhenSkipped_RestoresGameplayAndDoesNotReplay、AuthoredMemorial_WhenTimelineFinishes_RestoresGameplayForTheSameKnightOnce、AuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot、AuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt、StoryFlagBinding_DisabledAcrossSlotLoadProjectsCurrentFlagsOnEnable。",
+      "notes": "全体とシーンごとのフラグをAll/Anyで評価する。遠征モックの石碑では通常完了・スキップ・スロット復元で操作案内を切り替える。実際の測量報告と番人撃破が全体フラグと遠征モックのローカルフラグを設定し、既存の弩4202の購入条件になる。加算試験区画Bの任意の扉・前衛・宝箱は、測量フラグと区画Bのローカル試験フラグを使う。区画Bの入力はPlayModeで設定し、別区画の同名フラグ、扉のコライダー、前衛の登録世代、箱の取得記録、スロット切替と区画再読込を照合した。本編の配置は今後の対象。Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 旧版の作者配置から短いシーン名のローカルフラグを書き込む経路はなかった。シーンパスで同名区画を区別する。 main統合eb306fdのPlayMode.OPiJ64qrで成功した該当ケースはAuthoredMemorial_WhenSkipped_RestoresGameplayAndDoesNotReplay、AuthoredMemorial_WhenTimelineFinishes_RestoresGameplayForTheSameKnightOnce、AuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot、AuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt、StoryFlagBinding_DisabledAcrossSlotLoadProjectsCurrentFlagsOnEnable。 明示的な区画IDがnull・空・空白だけのローカル書き込みは警告を出し、現在の区画や保存値を維持し、Changedを送らない。f190683のEditMode.jTHS1YEqで3件が失敗、bdebc53のEditMode.Xh5qBmfhで3件とも成功。 bdebc53のPlayMode.HJQCnu2Sで再確認した該当ケースはAuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt、Shop_PurchaseFlagsUseMerchantSceneAndRejectAStaleBuyWithoutBlockingSales、AuthoredMemorial_WhenSkipped_RestoresGameplayAndDoesNotReplay、AuthoredMemorial_WhenTimelineFinishes_RestoresGameplayForTheSameKnightOnce、StoryFlagBinding_DisabledAcrossSlotLoadProjectsCurrentFlagsOnEnable。",
       "verification_hashes": {
         "Assets/Integration/ExpeditionQuestGiver.cs": "0e3133114d9c00d37a79da0d69ccc22e18e7ac18c56c27ad8011af60f1f20ccc",
         "Assets/MyAsset/Core/Save/FlagConditionSet.cs": "a8b4d17c1d75fc4e3b8507d333dba0c59ce7349ca9a686fd7649db86587e8472",
-        "Assets/MyAsset/Core/Save/FlagManager.cs": "5b8e238781b3c7a746fc26395b82e5853cce99e46dbaf1ade4c972b209ba74fc",
+        "Assets/MyAsset/Core/Save/FlagManager.cs": "6ead7f14f11fb43445310dafe7794cff7a9f4f6bd4af345706851ea2ae52d08e",
         "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs": "105662cc1b5c88658965e087f2896a34848b39a55df918926b63272dd76fa2b8",
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "3969e17b31a93b85395d1472ae8b38b8de399fe276594efdd1ee95b3a90ee812",
         "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "c729e162756c74d133738b006abad973e25818fdea474552c4046420f5ccc1d7",
@@ -725,7 +725,7 @@
         "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "45add6f535ea1b2bff9b969581afe58d96a53cd395d31a3930e6d62cc34068d1",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "3ca53717b307769b0266ad32726c8908b8abda39e55717b30a52f2aab165f6f1",
         "Assets/Scenes/StreamingAreaB3DTestScene.unity": "34ff783b64d062e0e5a056b3d743a0d007654dd181216204047fe67bf39ce381",
-        "Assets/Tests/EditMode/FlagManagerTests.cs": "4983b4706ef5e203f5ce5378b83d3f83babe8797ac7054896e6e9a584a9bd536",
+        "Assets/Tests/EditMode/FlagManagerTests.cs": "25f4507e6eeb1fd2633204ee19f6d5b965cbb79be3c9a4f0647d0373ec6238e1",
         "Assets/Tests/EditMode/LevelStreamingFlagManagerWiringTests.cs": "4b6c0e577bc552c0f1ec2e4361e16cb44cc97fa3269ca8945a1633c9e6cfed32",
         "Assets/Tests/EditMode/WorldItemCollectionTests.cs": "73a43ef5ce666d1431e6c5e071f83836a96311ed3be2f96ac50874593d954955",
         "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs": "f064c46a4a835c34c209acac2a084b8318151250f72e73ae80517ffa47c6854a",
@@ -826,12 +826,12 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs"
       ],
-      "notes": "全体フラグと店員の区画フラグを All/Any で評価し、購入欄の表示と操作時の可否を決める。条件なしの従来品と売却可能な所持品を扱う。ロード直後の旧操作を無効にし、店を開き直してスロットのフラグを照合する。Unity 6000.6.8f1 の PlayMode 11件（PlayMode.ip7jkJ56）にて、既存の実配置店員と、店員の区画と異なるIDのフラグの除外、同じフレームでの条件更新、売却、2スロットの復元を確認。 遠征モックの実配置では既存の坑道の弩4202を、測量成果の実報告で設定される全体フラグと番人の実撃破で設定される区画フラグの両方で解放する。既存価格と条件なしの回復薬を維持した状態で、購入操作、所持品と残高、条件の揃う前後の3スロットの復元を検証した。Unity 6000.6.8f1 の店員・遠征モック・依頼のPlayMode 13件（PlayMode.izPvKXxO）が成功。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 有限在庫を追加した cc3cedd を Unity 6000.6.8f1 で再検証し、既存の店・商品条件を含む PlayMode が通過（PlayMode.SA3BpQ9E）。 Unity 6000.6.8f1のe1d9ae4でPlayMode 23件（PlayMode.xCSnn7Nu）、EditMode 49件（EditMode.Ct3M5n12）が通過。 実配置の弩は未所持の試験スロットで購入し、同じ画面での再購入は「すでに所持しています」と表示して所持数と残高を維持することを確認した。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 該当ケースはShop_PurchaseFlagsUseMerchantSceneAndRejectAStaleBuyWithoutBlockingSales、AuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot。 3afbf93のPlayMode.ubENz3Hbで再確認した該当ケースはAuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot、Shop_PurchaseFlagsUseMerchantSceneAndRejectAStaleBuyWithoutBlockingSales。 main統合eb306fdのPlayMode.OPiJ64qrで成功した該当ケースはShop_PurchaseFlagsUseMerchantSceneAndRejectAStaleBuyWithoutBlockingSales、AuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot、AuthoredNPCQuest_ReportsOnlyAfterReachingThe3DObjective_DeploysAidThatFollowsKnight。",
+      "notes": "全体フラグと店員の区画フラグを All/Any で評価し、購入欄の表示と操作時の可否を決める。条件なしの従来品と売却可能な所持品を扱う。ロード直後の旧操作を無効にし、店を開き直してスロットのフラグを照合する。Unity 6000.6.8f1 の PlayMode 11件（PlayMode.ip7jkJ56）にて、既存の実配置店員と、店員の区画と異なるIDのフラグの除外、同じフレームでの条件更新、売却、2スロットの復元を確認。 遠征モックの実配置では既存の坑道の弩4202を、測量成果の実報告で設定される全体フラグと番人の実撃破で設定される区画フラグの両方で解放する。既存価格と条件なしの回復薬を維持した状態で、購入操作、所持品と残高、条件の揃う前後の3スロットの復元を検証した。Unity 6000.6.8f1 の店員・遠征モック・依頼のPlayMode 13件（PlayMode.izPvKXxO）が成功。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 有限在庫を追加した cc3cedd を Unity 6000.6.8f1 で再検証し、既存の店・商品条件を含む PlayMode が通過（PlayMode.SA3BpQ9E）。 Unity 6000.6.8f1のe1d9ae4でPlayMode 23件（PlayMode.xCSnn7Nu）、EditMode 49件（EditMode.Ct3M5n12）が通過。 実配置の弩は未所持の試験スロットで購入し、同じ画面での再購入は「すでに所持しています」と表示して所持数と残高を維持することを確認した。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 該当ケースはShop_PurchaseFlagsUseMerchantSceneAndRejectAStaleBuyWithoutBlockingSales、AuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot。 3afbf93のPlayMode.ubENz3Hbで再確認した該当ケースはAuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot、Shop_PurchaseFlagsUseMerchantSceneAndRejectAStaleBuyWithoutBlockingSales。 main統合eb306fdのPlayMode.OPiJ64qrで成功した該当ケースはShop_PurchaseFlagsUseMerchantSceneAndRejectAStaleBuyWithoutBlockingSales、AuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot、AuthoredNPCQuest_ReportsOnlyAfterReachingThe3DObjective_DeploysAidThatFollowsKnight。 bdebc53のPlayMode.HJQCnu2Sで再確認した該当ケースはShop_PurchaseFlagsUseMerchantSceneAndRejectAStaleBuyWithoutBlockingSales、AuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot。",
       "verification_hashes": {
         "Assets/Integration/ExpeditionQuestGiver.cs": "0e3133114d9c00d37a79da0d69ccc22e18e7ac18c56c27ad8011af60f1f20ccc",
         "Assets/Integration/QuestMachineBridge.cs": "96a7d657592880aeb020cba0ace103ca692f6f1b9d152c72fa6a218efbd04d23",
         "Assets/MyAsset/Core/Save/FlagConditionSet.cs": "a8b4d17c1d75fc4e3b8507d333dba0c59ce7349ca9a686fd7649db86587e8472",
-        "Assets/MyAsset/Core/Save/FlagManager.cs": "5b8e238781b3c7a746fc26395b82e5853cce99e46dbaf1ade4c972b209ba74fc",
+        "Assets/MyAsset/Core/Save/FlagManager.cs": "6ead7f14f11fb43445310dafe7794cff7a9f4f6bd4af345706851ea2ae52d08e",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "1f858e1407cb026d13bb1483bde1cd7a1dc034e835498b63331c11dbf9aa705d",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "d30151e032d4d38ebe0e2d3d92e93a93ec14eee14846dcc18792b340f4973d51",
         "Assets/MyAsset/Data/PLACEHOLDER_MineSurveyQuest3D.asset": "c5c328b8c00e246b0d70cacad142687f8b7fd3b01c31e6ff0771bf8d81678ebc",
@@ -907,11 +907,11 @@
       "tests": [
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs"
       ],
-      "notes": "区画Bに配置した通路脇の試験用宝箱は既存の測量フラグと区画Bの試験フラグが両方真のときに表示する。同名の区画Aフラグと片方だけでは表示・衝突・取得を許可しない。既存回復薬4101を取得すると配置IDで取得済みとなり、取得済みスロットで区画を加算ロードし直しても再取得できない。試験ではフラグ入力を設定し、現物の箱のコライダーと騎士の取得操作を通す。Unity 6000.6.8f1 の区画PlayMode 4件（PlayMode.7f5MQ0Yh）が成功。 扉・敵を同じ区画に追加したツリーでも区画PlayMode 4件（PlayMode.FQHdncii）にて取得済み状態の復元を確認。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 該当ケースはAuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。 3afbf93のPlayMode.ubENz3Hbで再確認した該当ケースはAuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。",
+      "notes": "区画Bに配置した通路脇の試験用宝箱は既存の測量フラグと区画Bの試験フラグが両方真のときに表示する。同名の区画Aフラグと片方だけでは表示・衝突・取得を許可しない。既存回復薬4101を取得すると配置IDで取得済みとなり、取得済みスロットで区画を加算ロードし直しても再取得できない。試験ではフラグ入力を設定し、現物の箱のコライダーと騎士の取得操作を通す。Unity 6000.6.8f1 の区画PlayMode 4件（PlayMode.7f5MQ0Yh）が成功。 扉・敵を同じ区画に追加したツリーでも区画PlayMode 4件（PlayMode.FQHdncii）にて取得済み状態の復元を確認。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 該当ケースはAuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。 3afbf93のPlayMode.ubENz3Hbで再確認した該当ケースはAuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。 bdebc53のPlayMode.HJQCnu2Sで再確認した該当ケースはAuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "daf279c9fb7323d696d6c7a3645b4fd9bad5c8eb48ff38c6bc52285119e86fa2",
         "Assets/MyAsset/Core/Save/FlagConditionSet.cs": "a8b4d17c1d75fc4e3b8507d333dba0c59ce7349ca9a686fd7649db86587e8472",
-        "Assets/MyAsset/Core/Save/FlagManager.cs": "5b8e238781b3c7a746fc26395b82e5853cce99e46dbaf1ade4c972b209ba74fc",
+        "Assets/MyAsset/Core/Save/FlagManager.cs": "6ead7f14f11fb43445310dafe7794cff7a9f4f6bd4af345706851ea2ae52d08e",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "1f858e1407cb026d13bb1483bde1cd7a1dc034e835498b63331c11dbf9aa705d",
         "Assets/MyAsset/Data/PLACEHOLDER_HealingDraught3D.asset": "2ad6a4ebbb6120bc29cb5b728e5272941da3ec9591ded8580acfc60d93578e93",
         "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "f575cf70667db28a5929fd916fa40fc6fd9c927fac749d8b51e3f09c3c826ee1",
@@ -971,10 +971,10 @@
       "tests": [
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs"
       ],
-      "notes": "区画Bの通路脇で、全体の測量フラグとBローカルの試験フラグの両方が成立すると扉が開き、既存前衛の試験個体が有効になる。試験でBローカルの設定をシーン内のフラグ監視へ渡し、別区画の同名フラグは無効であることを確認。実コライダーの照会、主通路を遮らないこと、敵の登録世代、区画の解放・再読込およびスロット切替を検証する。Unity 6000.6.8f1 の区画PlayMode 4件（PlayMode.FQHdncii）が成功。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 該当ケースはAuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。 3afbf93のPlayMode.ubENz3Hbで再確認した該当ケースはAuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。",
+      "notes": "区画Bの通路脇で、全体の測量フラグとBローカルの試験フラグの両方が成立すると扉が開き、既存前衛の試験個体が有効になる。試験でBローカルの設定をシーン内のフラグ監視へ渡し、別区画の同名フラグは無効であることを確認。実コライダーの照会、主通路を遮らないこと、敵の登録世代、区画の解放・再読込およびスロット切替を検証する。Unity 6000.6.8f1 の区画PlayMode 4件（PlayMode.FQHdncii）が成功。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 該当ケースはAuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。 3afbf93のPlayMode.ubENz3Hbで再確認した該当ケースはAuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。 bdebc53のPlayMode.HJQCnu2Sで再確認した該当ケースはAuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Save/FlagConditionSet.cs": "a8b4d17c1d75fc4e3b8507d333dba0c59ce7349ca9a686fd7649db86587e8472",
-        "Assets/MyAsset/Core/Save/FlagManager.cs": "5b8e238781b3c7a746fc26395b82e5853cce99e46dbaf1ade4c972b209ba74fc",
+        "Assets/MyAsset/Core/Save/FlagManager.cs": "6ead7f14f11fb43445310dafe7794cff7a9f4f6bd4af345706851ea2ae52d08e",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "1f858e1407cb026d13bb1483bde1cd7a1dc034e835498b63331c11dbf9aa705d",
         "Assets/MyAsset/Data/BasicEnemyInfo.asset": "608b54785d86c1d3ed549704fa04e9c5575cb38d03d44721ab3f4f58f553753f",
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "ec27203fef6b97b29efe68b8a910cf7ce3f96f3ea288a9f4d2a622a106796983",
@@ -13380,9 +13380,9 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs"
       ],
-      "notes": "坑道の石碑からイベントシーンを加算ロードし、専用カメラとTimelineを再生する。終了とスキップで一度だけ完了を保存し、イベントシーンを解放して、元の3D騎士にカメラと操作を返す。 Unity 6000.6.8f1でExpeditionEvent3DScenePlayTests 2件が成功。",
+      "notes": "坑道の石碑からイベントシーンを加算ロードし、専用カメラとTimelineを再生する。終了とスキップで一度だけ完了を保存し、イベントシーンを解放して、元の3D騎士にカメラと操作を返す。 Unity 6000.6.8f1でExpeditionEvent3DScenePlayTests 2件が成功。 bdebc53のPlayMode.HJQCnu2Sで再確認した該当ケースはAuthoredMemorial_WhenSkipped_RestoresGameplayAndDoesNotReplay、AuthoredMemorial_WhenTimelineFinishes_RestoresGameplayForTheSameKnightOnce。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Save/FlagManager.cs": "2fd7f35ae4e2fab2a8148e2f350f93c121f4cf92741ae9511d7403cac41be42d",
+        "Assets/MyAsset/Core/Save/FlagManager.cs": "6ead7f14f11fb43445310dafe7794cff7a9f4f6bd4af345706851ea2ae52d08e",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEvent3D.playable": "a05358d306718286a0f4cdce01c46dee28df37a92b10bb000eedc559a4e0404b",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEvent3D.playable.meta": "524abb0acb936b707edb327d3ee6bec6259038e3cf92b9cf90081b452b590cd0",
