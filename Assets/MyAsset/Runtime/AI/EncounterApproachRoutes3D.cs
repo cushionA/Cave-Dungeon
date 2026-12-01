@@ -118,6 +118,7 @@ namespace Game.Runtime
         private readonly bool[] _settled = new bool[k_MaxWaypoints + 1];
         private readonly Collider[] _overlaps = new Collider[8];
         private long _observationTick;
+        private ActorRef _observedExternalKnight;
         private ulong _nextRouteId;
 
         internal void Remove(ActorRef owner) => _routes.Remove(owner);
@@ -147,9 +148,10 @@ namespace Game.Runtime
             }
         }
 
-        internal void BeginObservation(long tick, List<ActorRef> participants)
+        internal void BeginObservation(long tick, List<ActorRef> participants, ActorRef externalKnight = default)
         {
             _observationTick = tick;
+            _observedExternalKnight = externalKnight.IsValid && participants.Contains(externalKnight) ? externalKnight : default;
             foreach (var item in _routes)
             {
                 if (!participants.Contains(item.Key)) { _retired.Add(item.Key); }
@@ -282,7 +284,7 @@ namespace Game.Runtime
             if (!actor.Motor.IsGrounded || !(approachDistance > 0f) || !float.IsFinite(approachDistance)
                 || !(speed > 0f) || !float.IsFinite(speed)
                 || !MultiLockTargeting3D.TryGetActor(observation.actor, out CharacterActor3D target)
-                || target.gameObject.scene != scene || !HasRelation(owner, observation.actor, relation))
+                || !CanApproachTarget(scene, target) || !HasRelation(owner, observation.actor, relation))
             {
                 if (candidate == null || (_routes.TryGetValue(owner, out Route active) && candidate == active)) { Remove(owner); }
                 return false;
@@ -373,7 +375,7 @@ namespace Game.Runtime
                 || !actor.IsAlive || GameManager.Data.GetFlags(decision.Owner.Hash).IsVanished
                 || !actor.Motor.IsGrounded || !actor.Body.enabled
                 || !MultiLockTargeting3D.TryGetActor(target, out CharacterActor3D liveTarget)
-                || liveTarget.gameObject.scene != scene || !HasRelation(decision.Owner, target, route.relation)
+                || !CanApproachTarget(scene, liveTarget) || !HasRelation(decision.Owner, target, route.relation)
                 || (liveTarget.Motor.FeetPosition - decision.ObservedTargetPosition).sqrMagnitude > k_TargetDrift * k_TargetDrift)
             {
                 return false;
@@ -669,6 +671,17 @@ namespace Game.Runtime
                 if (!TryGetGround(world, Vector3.Lerp(start, end, (float)i / samples), groundLayers, out _)) { return false; }
             }
             return true;
+        }
+
+        private bool CanApproachTarget(Scene encounterScene, CharacterActor3D target)
+        {
+            Scene targetScene = target.gameObject.scene;
+            if (targetScene == encounterScene) { return true; }
+            if (target.Actor != _observedExternalKnight || targetScene.GetPhysicsScene() != encounterScene.GetPhysicsScene()) { return false; }
+
+            Collider support = target.Motor.Ground.Surface;
+            return support != null && support.enabled && support.gameObject.activeInHierarchy
+                && support.gameObject.scene == encounterScene;
         }
 
         private static bool TryGetGround(PhysicsScene world, Vector3 point, LayerMask groundLayers, out Vector3 ground)

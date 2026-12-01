@@ -13,8 +13,10 @@ namespace Game.Runtime
         private InputAction _interactAction;
         private NpcInteraction3D _heldInteractionTarget;
         private ActorRef _heldInteractionOwner;
+        private (SaveManager Manager, ulong Revision) _heldInteractionSave;
         private NpcInteraction3D _pendingInteractionTarget;
         private ActorRef _pendingInteractionOwner;
+        private (SaveManager Manager, ulong Revision) _pendingInteractionSave;
 
         private void BindInteraction(InputAction action)
         {
@@ -37,7 +39,11 @@ namespace Game.Runtime
         {
             _heldInteractionTarget = null;
             _heldInteractionOwner = default;
+            _heldInteractionSave = default;
             if (!TryGetInteractionOwner(out ActorRef owner)) { return; }
+            SaveManager saves = GameManager.Saves;
+            if (saves == null || saves.IsApplyingLoad) { return; }
+            _heldInteractionSave = (saves, saves.LoadRevision);
 
             float nearestDistance = float.PositiveInfinity;
             foreach (NpcInteraction3D target in interactionTargets ?? Array.Empty<NpcInteraction3D>())
@@ -53,6 +59,11 @@ namespace Game.Runtime
                 _heldInteractionTarget = nearbyPickup;
                 _heldInteractionOwner = owner;
             }
+            if (NpcInteraction3D.TryFindStreamedNpc(_actor, ref nearestDistance, out NpcInteraction3D streamedNpc))
+            {
+                _heldInteractionTarget = streamedNpc;
+                _heldInteractionOwner = owner;
+            }
             if (_actor.TryGetComponent(out ExpeditionFastTravel3D fastTravel)
                 && fastTravel.TryFindInteraction(nearestDistance, out NpcInteraction3D nearbyCheckpoint))
             {
@@ -63,38 +74,49 @@ namespace Game.Runtime
 
         private void QueueInteraction(InputAction.CallbackContext context)
         {
-            if (_heldInteractionTarget == null || !TryGetInteractionOwner(out ActorRef owner)
+            if (_heldInteractionTarget == null || !IsInteractionSaveCurrent(_heldInteractionSave)
+                || !TryGetInteractionOwner(out ActorRef owner)
                 || owner != _heldInteractionOwner || !_heldInteractionTarget.TryGetDistanceSquared(_actor, out _))
             {
                 return;
             }
             _pendingInteractionTarget = _heldInteractionTarget;
             _pendingInteractionOwner = owner;
+            _pendingInteractionSave = _heldInteractionSave;
         }
 
         private void CancelInteractionPress(InputAction.CallbackContext context)
         {
             _heldInteractionTarget = null;
             _heldInteractionOwner = default;
+            _heldInteractionSave = default;
         }
 
         private void ClearInteraction()
         {
             _heldInteractionTarget = null;
             _heldInteractionOwner = default;
+            _heldInteractionSave = default;
             _pendingInteractionTarget = null;
             _pendingInteractionOwner = default;
+            _pendingInteractionSave = default;
         }
 
         private bool ConsumeInteraction()
         {
             NpcInteraction3D target = _pendingInteractionTarget;
             ActorRef pressedOwner = _pendingInteractionOwner;
+            (SaveManager Manager, ulong Revision) save = _pendingInteractionSave;
             _pendingInteractionTarget = null;
             _pendingInteractionOwner = default;
-            return target != null && TryGetInteractionOwner(out ActorRef owner) && owner == pressedOwner
+            _pendingInteractionSave = default;
+            return target != null && IsInteractionSaveCurrent(save) && TryGetInteractionOwner(out ActorRef owner) && owner == pressedOwner
                 && target.TryInteract(_actor);
         }
+
+        private static bool IsInteractionSaveCurrent((SaveManager Manager, ulong Revision) save)
+            => save.Manager != null && ReferenceEquals(save.Manager, GameManager.Saves)
+                && !save.Manager.IsApplyingLoad && save.Manager.LoadRevision == save.Revision;
 
         private bool TryGetInteractionOwner(out ActorRef owner)
         {
