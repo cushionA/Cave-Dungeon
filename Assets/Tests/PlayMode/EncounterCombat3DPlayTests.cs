@@ -168,6 +168,87 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator EncounterApproach_WhenWalkingDoesNotProgress_InvalidatesOldRouteAndResumesToSameTarget()
+        {
+            BoxCollider floor = Surface("Unchanged walkable floor", Vector3.down * 0.25f,
+                new Vector3(8f, 0.5f, 14f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", new Vector3(0f, 0.04f, 4f),
+                CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D fighter = Actor("Fighter", Vector3.up * 0.04f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            knight.gameObject.layer = LayerMask.NameToLayer("Player");
+            fighter.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            yield return new WaitForFixedUpdate();
+            fighter.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+            Assert.AreSame(floor, fighter.Motor.Ground.Surface);
+
+            var routes = new EncounterApproachRoutes3D();
+            var participants = new List<ActorRef> { fighter.Actor, knight.Actor };
+            var waypoints = new[] { At("Walkway", Vector3.forward * 2f) };
+            LayerMask ground = LayerMask.GetMask("Ground");
+            ActorRef target = knight.Actor;
+            int tick = 0;
+            bool Prepare(out EncounterApproachRoutes3D.Decision decision)
+            {
+                routes.BeginObservation(++tick, participants);
+                var sighting = new EncounterSighting3D(fighter.Actor, target, tick,
+                    knight.Motor.FeetPosition, knight.Body.bounds.center);
+                return routes.TryPrepare(fighter, sighting, 1.6f, waypoints, null, ground, 0, out decision);
+            }
+
+            Vector3 initialFeet = fighter.Motor.FeetPosition;
+            float beganAt = Time.fixedTime;
+            ulong oldId = 0;
+            EncounterApproachRoutes3D.Decision stalled = default;
+            for (int step = 0; step < 60; step++)
+            {
+                Assert.IsTrue(Prepare(out EncounterApproachRoutes3D.Decision current));
+                if (oldId == 0) { oldId = current.RouteId; }
+                Assert.AreEqual(oldId, current.RouteId);
+                if (!routes.TryFollow(fighter, target, current, false, ground, 0, out _, out _))
+                {
+                    stalled = current;
+                    break;
+                }
+
+                // Floor and sight stay valid while the mover produces no horizontal progress.
+                yield return new WaitForFixedUpdate();
+                fighter.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                Assert.AreSame(floor, fighter.Motor.Ground.Surface);
+                Assert.That((fighter.Motor.FeetPosition - initialFeet).sqrMagnitude, Is.LessThan(0.001f));
+            }
+
+            Assert.That(Time.fixedTime - beganAt, Is.GreaterThanOrEqualTo(0.45f));
+            Assert.AreEqual(oldId, stalled.RouteId);
+            Assert.IsFalse(routes.TryFollow(fighter, target, stalled, false, ground, 0, out _, out _));
+            Assert.IsTrue(Prepare(out EncounterApproachRoutes3D.Decision replacement));
+            Assert.AreNotEqual(oldId, replacement.RouteId);
+            Assert.AreEqual(target, replacement.Target);
+
+            for (int step = 0; step < 65 && (fighter.Motor.FeetPosition - knight.Motor.FeetPosition).sqrMagnitude > 2.25f; step++)
+            {
+                Assert.IsTrue(routes.TryFollow(fighter, target, replacement, false, ground, 0, out Vector3 move, out bool jump));
+                Assert.IsFalse(jump);
+                fighter.Motor.Simulate(move, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+                if ((fighter.Motor.FeetPosition - knight.Motor.FeetPosition).sqrMagnitude > 2.25f)
+                {
+                    Assert.IsTrue(Prepare(out replacement));
+                }
+            }
+            Assert.That((fighter.Motor.FeetPosition - knight.Motor.FeetPosition).sqrMagnitude, Is.LessThanOrEqualTo(2.25f));
+            Assert.AreSame(floor, fighter.Motor.Ground.Surface);
+            Assert.AreEqual(target, knight.Actor);
+
+            int fullHp = GameManager.Data.GetVitals(target.Hash).currentHp;
+            Assert.IsTrue(GameManager.Actions.Execute3D(fighter, CreateMeleeAttack(), target, out _));
+            for (int step = 0; step < 25 && GameManager.Data.GetVitals(target.Hash).currentHp == fullHp; step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(GameManager.Data.GetVitals(target.Hash).currentHp, Is.LessThan(fullHp));
+        }
+
+        [UnityTest]
         public IEnumerator EncounterApproach_WhenObservationOrTargetChanges_RejectsOldRouteDecision()
         {
             Surface("Floor", new Vector3(0f, -0.25f, 0f), new Vector3(16f, 0.5f, 10f), Quaternion.identity);
