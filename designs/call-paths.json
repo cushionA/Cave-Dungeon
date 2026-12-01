@@ -3421,11 +3421,11 @@
         "Assets/Tests/PlayMode/PlayerGuardInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs"
       ],
-      "notes": "右クリックやパッドの左肩ボタンを押している間は共通のガード行動を維持する。解放、操作マップ変更、フォーカス喪失、無効化でガードを終える。既存の正面・背面でのガード判定に接続する。 Unity 6000.6.8f1でPlayerGuardInput3DPlayTests 1件、DamageReceiver3DPlayTests 2件が成功。",
+      "notes": "右クリックやパッドの左肩ボタンを押している間は共通のガード行動を維持する。解放、操作マップ変更、フォーカス喪失、無効化でガードを終える。既存の正面・背面でのガード判定に接続する。 Unity 6000.6.8f1でPlayerGuardInput3DPlayTests 1件、DamageReceiver3DPlayTests 2件が成功。 盾技入力追加後の 0443e00 でも関連PlayModeが通過した（PlayMode.uqWCBOMe）。",
       "verification_hashes": {
         "Assets/Scenes/CharacterMotor3DTestScene.unity": "49be52846ae97da61a84f4d080ada428cea164b8817b04c6f1d37db5cb9017a8",
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "51dbe300b4ffb75417862df9483470855a7814d11eeff80f6e741db1c875c076",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "074cf6cf67643cb0b934f02b6897a53fafd3c8ddc33da83c2eeb98965b54dc9c",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
         "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "0320a823635261ba465f88a29a77d70c6d77e923ebff14a9755fa1665be9bab4",
@@ -6785,7 +6785,77 @@
         }
       ],
       "tests": [],
-      "notes": "戦闘準備で武器二枠と現在武器を選び、物理盾の共通ガード・表示・保存に反映する。遠征モックでの試作盾の取得と装備は collect-and-equip-native-3d-mock-shield を参照する。盾専用技の発動には WeaponSystem の盾技参照・MPコストと Common_Section1 の持ち方による入力優先の接続が残る。シスターの反射盾連携は別経路。"
+      "notes": "戦闘準備で武器二枠と現在武器を選び、物理盾の共通ガード・表示・保存に反映する。遠征モックでの試作盾の取得と装備は collect-and-equip-native-3d-mock-shield を参照する。設定された盾技の片手ガードからの発動と費用は execute-opt-in-native-3d-shield-technique を参照する。本編での盾技割当と専用技の威力参照元は未接続。シスターの反射盾連携は別経路。"
+    }
+  },
+  {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
+      "key": "execute-opt-in-native-3d-shield-technique",
+      "title": "片手ガード中に装備した盾の設定技を発動する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/InputSystem_Actions.inputactions",
+          "symbol": "Player.Guard / HeavyAttack",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.QueueAttack / FixedUpdate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.ResolveShieldTechnique",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.Execute3D / HandleSpatialExecution",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
+          "symbol": "ActionExecutionSystem.TryStart",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs",
+          "symbol": "EquipmentHolder.GetOnHitEffects",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.ApplyDamage",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerGuardInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs"
+      ],
+      "notes": "試験の盾に3D技を設定し、パッドの左ショルダーと右トリガーから発動した。盾だけに付けた減速が実命中に届き、優先度が低い技の拒否では同じガードを保ちMPと弾を消費しなかった。両手持ちで盾技と盾表示を外し、右ショルダーの選択魔法を維持した。本編の盾に新しい技の割当はない。Unity 6000.6.8f1 の修正前は1件が失敗（PlayMode.v98s7gmI）、修正後の5 fixtureは21件成功（PlayMode.uqWCBOMe）。",
+      "verification_hashes": {
+        "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "906affd99f13b1d343389f12e8cf59e9e9f396eebcc43cb2b44d9427016616c8",
+        "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs": "6645eddec65ac8ed2fa84dcb83be87bec704414eba9f6a8870b30a6b8293483f",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "258859a02f9f1b179af259f300bdfca8d863db565f740f5dc9e4c1e5f084989a",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "074cf6cf67643cb0b934f02b6897a53fafd3c8ddc33da83c2eeb98965b54dc9c",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "4e85549e4fe3e9e104465e0416925728b4bb3f65403eb59d361ed4091d2e36e4",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "1b03ee7833fb1c582863d966872366226009dd8b1dfcc153b90952052b3c0290",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "28fcd726462175ec45badd6d3b28d240db1f81f478670138340d1c9fbd452003",
+        "Assets/Tests/PlayMode/PlayerGuardInput3DPlayTests.cs": "acbb2f68063748226f62ff632718f4ae42ad0d2a6ce00a80fea4352736eaafc8",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "080ef2200a1319f282b7cec95cacc414899a8881c567901066768060fab43add",
+        "designs/systems/WeaponSystem.md": "14af99107308e0738df94f16c240beab3ae44d5b422167022d3b23bf514e168c"
+      }
     }
   },
   {
@@ -7023,15 +7093,15 @@
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs"
       ],
-      "notes": "G／右スティック押下で、所持武器がある現在の騎士の片手持ちと両手持ちを切り替える。攻撃・詠唱・ガードの実行中は切替を拒否する。両手持ちでは選択した盾を保持したまま効果と表示を外し、片手持ちで戻す。持ち方はセーブに書かず、使用武器の変更・スロット復元・再登録で片手持ちに戻す。Unity 6000.6.8f1 で修正前は押下しても OneHanded のままで1件失敗（PlayMode.W8rujV3m）。修正後は3D装備9件と戦闘準備1件が成功（PlayMode.I5B5GEtp）。",
+      "notes": "G／右スティック押下で、所持武器がある現在の騎士の片手持ちと両手持ちを切り替える。攻撃・詠唱・ガードの実行中は切替を拒否する。両手持ちでは選択した盾を保持したまま効果と表示を外し、片手持ちで戻す。持ち方はセーブに書かず、使用武器の変更・スロット復元・再登録で片手持ちに戻す。Unity 6000.6.8f1 で修正前は押下しても OneHanded のままで1件失敗（PlayMode.W8rujV3m）。修正後は3D装備9件と戦闘準備1件が成功（PlayMode.I5B5GEtp）。 盾技入力追加後の 0443e00 でも関連PlayModeが通過した（PlayMode.uqWCBOMe）。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs": "4b555446656574abb98da3fb1075e7f453e0cdc6c12ca85696c77bdb86236648",
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "d9c637bc6b9beac98d3d2ccce8cc597a017f2284b86d227574839b0b156a209f",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "3037ebaa6e865a869952cacf714983e508bcfff610907279e483252b25a1b9de",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "258859a02f9f1b179af259f300bdfca8d863db565f740f5dc9e4c1e5f084989a",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "074cf6cf67643cb0b934f02b6897a53fafd3c8ddc33da83c2eeb98965b54dc9c",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "1b03ee7833fb1c582863d966872366226009dd8b1dfcc153b90952052b3c0290",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "389f37919f2c11f961a1a07a12781bdb17015481e3a8bd431cff2d99934fe935"
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "28fcd726462175ec45badd6d3b28d240db1f81f478670138340d1c9fbd452003"
       }
     }
   },
