@@ -9,6 +9,7 @@ using PixelCrushers;
 using PixelCrushers.DialogueSystem;
 using PixelCrushers.QuestMachine;
 using UnityEngine;
+using JournalQuestState = PixelCrushers.QuestMachine.QuestState;
 
 namespace Game.Runtime
 {
@@ -66,10 +67,10 @@ namespace Game.Runtime
             foreach (Quest quest in questJournal.questList)
             {
                 if (quest == null) { continue; }
-                QuestState state = quest.GetState();
-                if (state != QuestState.Active && state != QuestState.Successful) { continue; }
+                JournalQuestState state = quest.GetState();
+                if (state != JournalQuestState.Active && state != JournalQuestState.Successful) { continue; }
                 string title = StringField.GetStringValue(quest.title);
-                if (!string.IsNullOrWhiteSpace(title)) { quests.Add((title, state == QuestState.Successful)); }
+                if (!string.IsNullOrWhiteSpace(title)) { quests.Add((title, state == JournalQuestState.Successful)); }
             }
             return true;
         }
