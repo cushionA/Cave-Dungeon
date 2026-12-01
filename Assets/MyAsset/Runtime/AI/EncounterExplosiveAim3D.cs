@@ -1,6 +1,8 @@
+using System;
 using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
+using UnityEngine.Pool;
 using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
@@ -21,9 +23,12 @@ namespace Game.Runtime
             internal Scene Scene { get; }
             internal float SightRange { get; }
             internal LayerMask ObservationBlockers { get; }
+            internal ulong AssignedPropGeneration { get; }
+            internal Action<ActorRef, long> ConfirmAssignedDetonation { get; }
 
             internal Selection(EncounterExplosiveAim3D aim, CharacterActor3D owner, ActorRef enemy,
-                ExplosiveProp3D prop, float sightRange, LayerMask observationBlockers)
+                ExplosiveProp3D prop, float sightRange, LayerMask observationBlockers,
+                ulong assignedPropGeneration = 0, Action<ActorRef, long> confirmAssignedDetonation = null)
             {
                 _aim = aim;
                 Owner = owner.Actor;
@@ -33,6 +38,8 @@ namespace Game.Runtime
                 Scene = owner.gameObject.scene;
                 SightRange = sightRange;
                 ObservationBlockers = observationBlockers;
+                AssignedPropGeneration = assignedPropGeneration;
+                ConfirmAssignedDetonation = confirmAssignedDetonation;
             }
 
             internal bool TryGetLaunchDirection(CharacterActor3D owner, in AttackProfile3D shape, in BulletProfile profile,
@@ -55,8 +62,7 @@ namespace Game.Runtime
             {
                 ExplosiveProp3D prop = props[i];
                 if (prop == null || prop.gameObject.scene != owner.gameObject.scene
-                    || !prop.TryGetBlast(out Vector3 center, out float radiusSquared)
-                    || (sighting.TargetCenter - center).sqrMagnitude > radiusSquared) { continue; }
+                    || !ChainReaches(prop, sighting.TargetCenter)) { continue; }
 
                 Selection candidate = new(this, owner, sighting.Target, prop, sightRange, blockers);
                 float distance = (candidate.HitCollider.bounds.center - ownerCenter).sqrMagnitude;
@@ -79,12 +85,12 @@ namespace Game.Runtime
             if (owner == null || owner.Actor != selection.Owner || context.Owner != selection.Owner || !owner.IsAlive
                 || owner.gameObject.scene != selection.Scene || !selection.Scene.isLoaded || prop == null
                 || prop.gameObject.scene != selection.Scene || prop.HitCollider != selection.HitCollider
-                || !prop.TryGetBlast(out Vector3 center, out float radiusSquared)
+                || (selection.ConfirmAssignedDetonation != null && prop.Generation != selection.AssignedPropGeneration)
+                || !prop.TryGetBlast(out _, out _)
                 || !MultiLockTargeting3D.TryGetActor(selection.Enemy, out CharacterActor3D enemy)
                 || enemy.gameObject.scene != selection.Scene
                 || !AttackTargetRules.CanAffect(selection.Owner, context.Belong, selection.Enemy,
-                    GameManager.Data.GetFlags(selection.Enemy.Hash).Belong, AttackTargetRelation.Hostile)
-                || (enemy.Body.bounds.center - center).sqrMagnitude > radiusSquared) { return false; }
+                    GameManager.Data.GetFlags(selection.Enemy.Hash).Belong, AttackTargetRelation.Hostile)) { return false; }
 
             PhysicsScene world = selection.Scene.GetPhysicsScene();
             if (!world.IsValid() || !CanStillSee(owner, enemy, world, selection.SightRange, selection.ObservationBlockers))
@@ -99,10 +105,33 @@ namespace Game.Runtime
             float distance = Mathf.Min(length, profile.speed * profile.lifeTime);
             if (projectiles == null || !(distance > 0f) || !float.IsFinite(length)
                 || !projectiles.CanHitExplosiveFirst(owner, prop, origin, offset / length, distance, shape, context)
-                || HasAllyInBlast(context, world, center, radiusSquared)) { return false; }
+                || !ChainReaches(prop, enemy.Body.bounds.center, context, world, checkAllies: true)) { return false; }
 
             direction = offset / length;
             return true;
+        }
+
+        private bool ChainReaches(ExplosiveProp3D prop, Vector3 target, AttackContext shooter = default,
+            PhysicsScene world = default, bool checkAllies = false)
+        {
+            using (ListPool<ExplosiveProp3D>.Get(out List<ExplosiveProp3D> chain))
+            {
+                prop.CaptureChain(chain);
+                if (checkAllies)
+                {
+                    _actorHashes.Clear();
+                    GameManager.Data.GetAllHashes(_actorHashes);
+                }
+                bool reaches = false;
+                foreach (ExplosiveProp3D linked in chain)
+                {
+                    if (!linked.TryGetBlast(out Vector3 center, out float radiusSquared)) { continue; }
+                    if (checkAllies && HasAllyInBlast(shooter, world, center, radiusSquared)) { return false; }
+                    reaches |= (target - center).sqrMagnitude <= radiusSquared;
+                    if (!checkAllies && reaches) { return true; }
+                }
+                return reaches;
+            }
         }
 
         private static bool CanStillSee(CharacterActor3D owner, CharacterActor3D enemy, PhysicsScene world,
@@ -120,8 +149,6 @@ namespace Game.Runtime
         {
             SoACharaDataDic data = GameManager.Data;
             ActorRegistry actors = GameManager.Actors;
-            _actorHashes.Clear();
-            data.GetAllHashes(_actorHashes);
             foreach (int hash in _actorHashes)
             {
                 if (!actors.TryGet(hash, out ActorRef candidate)

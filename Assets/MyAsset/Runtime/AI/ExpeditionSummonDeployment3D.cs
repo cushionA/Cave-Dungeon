@@ -96,6 +96,18 @@ namespace Game.Runtime
 
         private void FixedUpdate()
         {
+            _orderObservationTick++;
+            _drivingExploration = true;
+            try { DriveExploration(); }
+            finally
+            {
+                _drivingExploration = false;
+                PublishExplorationOrderReceipts();
+            }
+        }
+
+        private void DriveExploration()
+        {
             // 増援の移動は指定遭遇が担当し、通常編成が探索に同行する。
             Deployment group = _normal;
             GameActionRuntime actions = GameManager.Actions;
@@ -109,10 +121,10 @@ namespace Game.Runtime
             }
 
             CharacterActor3D leader = IsExplorationLeaderAvailable() ? explorationLeader : null;
-            PrepareExplorationOrder(group, leader);
+            bool routesSynced = Physics.autoSyncTransforms;
+            PrepareExplorationOrder(group, leader, ref routesSynced);
             if (!ReferenceEquals(group, _normal)) { return; }
             PrepareFollowRoutes(group, leader);
-            bool routesSynced = Physics.autoSyncTransforms;
             for (int i = 0; ReferenceEquals(group, _normal) && i < group.units.Count; i++)
             {
                 CharacterActor3D actor = group.units[i].actor;
@@ -133,6 +145,10 @@ namespace Game.Runtime
 
                 bool blocked = actions.IsMovementBlocked(hash) || GameManager.Data.GetStatusEffects(hash).BlocksMovement;
                 Vector3 direction = Vector3.zero;
+                if (blocked && !encounterOwnsMovement)
+                {
+                    RecordExplorationOrderReceipt(group, actor, FieldOrderReceiptStatus.Pending);
+                }
                 if (!blocked)
                 {
                     if (encounterOwnsMovement || !TryDriveExplorationOrder(group, actor, leader, routes, actions,
@@ -198,7 +214,11 @@ namespace Game.Runtime
             finally { _changing = false; }
         }
 
-        private void OnDisable() => DismissAll();
+        private void OnDisable()
+        {
+            DismissAll();
+            PublishExplorationOrderReceipts();
+        }
 
         /// <summary>シーンのイベントから、確定した通常編成を呼び出す。</summary>
         public void DeployConfirmed() => TryDeployConfirmed();

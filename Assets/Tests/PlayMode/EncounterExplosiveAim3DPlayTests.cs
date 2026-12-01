@@ -161,6 +161,53 @@ namespace Game.Tests.PlayMode
             Assert.That(_prop.HasDetonated, Is.False);
         }
 
+        [UnityTest]
+        public IEnumerator ExplosiveAim_WhenOnlyLinkedPropReachesEnemy_FiresAtTheAuthoredTrigger()
+        {
+            CreateEncounter();
+            ExplosiveProp3D downstream = CreateProp("Linked barrel", new Vector3(2.4f, 0.95f, 5f));
+            Set(_prop, "blastRadius", 0.5f);
+            Set(_prop, "linkedProps", new[] { downstream });
+            int fullHp = Hp(_knight);
+
+            for (int step = 0; step < 85 && !downstream.HasDetonated; step++) { yield return new WaitForFixedUpdate(); }
+
+            Assert.That(_prop.HasDetonated, Is.True);
+            Assert.That(downstream.HasDetonated, Is.True);
+            Assert.That(Hp(_knight), Is.LessThan(fullHp));
+        }
+
+        [UnityTest]
+        public IEnumerator ExplosiveAim_WhenAllyEntersLinkedBlastDuringWindup_DoesNotReleaseCommittedShot()
+        {
+            CreateEncounter();
+            ExplosiveProp3D downstream = CreateProp("Linked barrel", new Vector3(-3.5f, 0.95f, 5f));
+            Set(_prop, "linkedProps", new[] { downstream });
+            CharacterActor3D ally = CreateActor("Entering ally", new Vector3(-5.8f, 0.04f, 5f), CharacterBelong.Enemy);
+            ActionExecutionSystem execution = GameManager.Actions.Execution;
+            ActionExecution shot = default;
+            for (int step = 0; step < 30; step++)
+            {
+                yield return new WaitForFixedUpdate();
+                if (execution.GetPrimary(_caster.Actor.Hash, out shot) && shot.phase == AnimationPhase.Anticipation) { break; }
+            }
+            Assert.That(shot.instanceId, Is.Not.Zero);
+            Assert.That(shot.phase, Is.EqualTo(AnimationPhase.Anticipation));
+            ally.transform.position = new Vector3(-3.5f, 0.04f, 4f);
+
+            ActionExecution current = default;
+            for (int step = 0; step < 30; step++)
+            {
+                yield return new WaitForFixedUpdate();
+                if (!execution.TryGetInstance(shot.instanceId, out current) || current.phase == AnimationPhase.Active) { break; }
+            }
+
+            Assert.That(current.phase, Is.EqualTo(AnimationPhase.Active));
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+            Assert.That(_prop.HasDetonated, Is.False);
+            Assert.That(downstream.HasDetonated, Is.False);
+        }
+
         private void CreateEncounter(Vector3? knightPosition = null)
         {
             _caster = CreateActor("Caster", Vector3.up * 0.04f, CharacterBelong.Enemy);

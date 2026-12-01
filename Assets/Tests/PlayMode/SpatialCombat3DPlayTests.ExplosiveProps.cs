@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Reflection;
 using Game.Core;
 using Game.Runtime;
@@ -199,6 +200,54 @@ namespace Game.Tests.PlayMode
             Assert.That(detonations, Is.EqualTo(1));
             AssertSingleBlastHit(caster, victim);
             AssertHealthy(carrier);
+        }
+
+        [UnityTest]
+        public IEnumerator ExplosiveChain3D_MeleeFollowsAuthoredBranchesAndCyclesOnceInTheSameScene()
+        {
+            CharacterActor3D attacker = CreateActor(_room, "Knight", new Vector3(0f, 0.1f, 0f), CharacterBelong.Ally);
+            CharacterActor3D victim = CreateActor(_room, "Hostile at the last prop", new Vector3(0f, 0.1f, 11f));
+            ExplosiveProp3D root = CreateExplosiveProp(new Vector3(0f, 1f, 1.8f), out _);
+            ExplosiveProp3D left = CreateExplosiveProp(new Vector3(-3f, 1f, 6f), out _);
+            ExplosiveProp3D right = CreateExplosiveProp(new Vector3(3f, 1f, 6f), out _);
+            ExplosiveProp3D end = CreateExplosiveProp(new Vector3(1f, 1f, 11f), out _);
+            ExplosiveProp3D foreign = CreateExplosiveProp(end.transform.position, out _);
+            SceneManager.MoveGameObjectToScene(foreign.gameObject, _otherRoom);
+            ExplosiveProp3D unrelated = CreateExplosiveProp(root.transform.position + Vector3.right, out _);
+            ExplosiveProp3D inactive = CreateExplosiveProp(new Vector3(6f, 1f, 7f), out _);
+            ExplosiveProp3D behindInactive = CreateExplosiveProp(new Vector3(6f, 1f, 10f), out _);
+            inactive.gameObject.SetActive(false);
+            SetLinks(root, left, right, foreign, inactive);
+            SetLinks(inactive, behindInactive);
+            SetLinks(left, end);
+            SetLinks(right, end);
+            SetLinks(end, root);
+            List<ExplosiveProp3D> detonated = new();
+            foreach (ExplosiveProp3D prop in new[] { root, left, right, end })
+            {
+                prop.OnDetonated.AddListener(() => detonated.Add(prop));
+            }
+
+            yield return null;
+            SynchronizeWorld(_room);
+            SynchronizeWorld(_otherRoom);
+            AttackInfo melee = CreateAttack(AttackShape3D.Melee);
+            melee.attack3D.targetLayers |= LayerMask.GetMask("Default");
+            Assert.That(GameManager.Actions.Execute3D(attacker, melee, out _), Is.True);
+            Step(0.25f);
+
+            Assert.That(detonated, Is.EqualTo(new[] { root, left, right, end }));
+            AssertSingleBlastHit(attacker, victim);
+            Assert.That(foreign.HasDetonated, Is.False);
+            Assert.That(unrelated.HasDetonated, Is.False);
+            Assert.That(inactive.HasDetonated, Is.False);
+            Assert.That(behindInactive.HasDetonated, Is.False);
+        }
+
+        private static void SetLinks(ExplosiveProp3D source, params ExplosiveProp3D[] links)
+        {
+            typeof(ExplosiveProp3D).GetField("linkedProps", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(source, links);
         }
 
         private ExplosiveProp3D CreateExplosiveProp(Vector3 position, out BoxCollider hit, int damage = 30)
