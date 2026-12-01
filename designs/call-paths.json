@@ -277,7 +277,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs"
       ],
-      "notes": "遠征モックで店員を長押し操作し、配置した商品と買値を表示して購入・売却できる。売買は指定したIDとカテゴリの所持品および共通残高に反映する。店員を使うPlayModeでは所持金や空き枠が不足したときに残高・所持数を維持し、売買後の残高・所持品を同じスロットから復元した。Unity 6000.6.8f1 で PlayMode.jPEvajVa の10件が通過。遠征モックの店員と試験用の商品を含む検証済みのツリーを、PR #125と#142の正確なコミットを含む形で保持する。有限在庫、物語条件による商品行の解放、本編の店と商品の配置は今後の対象。",
+      "notes": "遠征モックで店員を長押し操作し、配置した商品と買値を表示して購入・売却できる。売買は指定したIDとカテゴリの所持品および共通残高に反映する。店員を使うPlayModeでは所持金や空き枠が不足したときに残高・所持数を維持し、売買後の残高・所持品を同じスロットから復元した。Unity 6000.6.8f1 で PlayMode.jPEvajVa の10件が通過。遠征モックの店員と試験用の商品を含む検証済みのツリーを、PR #125と#142の正確なコミットを含む形で保持する。条件付き購入は gate-native-3d-shop-purchases-by-story-flags に記録する。有限在庫と本編商品の配置は今後の対象。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "301c1cf074c21ac6461869260c5e277a5e8918d5849001390c2f95598e6fb8cc",
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "756d10d438d28326b6b6d5b85968cb97cb76379e2b27d7e77e5cc384c8da4e9c",
@@ -391,7 +391,7 @@
         "Assets/Tests/EditMode/LevelStreamingFlagManagerWiringTests.cs",
         "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs"
       ],
-      "notes": "全体・マップ別の真偽をAll/Anyで評価し、扉を含むシーン内オブジェクトの有効状態へ反映する。加算ロード、先読み、スロット復元、活動区画の解放、取得済み状態での再配置を検証対象とする。本編の依頼・ボス・扉・敵・宝箱の配置と、3Dショップの商品行への接続を残す。 Unity 6000.6.8f1で対象ブランチのフラグEditMode 26件、3D区画PlayMode 3件が成功。未解決の区画IDで状態を上書きしないことを確認。本編配置・ショップ商品行は残件。 遠征モックの石碑では、既存の完了フラグで頭上の操作案内を切り替える。Unity 6000.6.8f1のPlayModeで長押しからの通常再生とスキップの2件が成功し、完了前・完了済みのスロットの切替で案内を復元した。",
+      "notes": "全体・マップ別の真偽をAll/Anyで評価し、扉を含むシーン内オブジェクトの有効状態へ反映する。加算ロード、先読み、スロット復元、活動区画の解放、取得済み状態での再配置を検証対象とする。実配置への依頼・ボスからの複合条件接続を残す。 Unity 6000.6.8f1で対象ブランチのフラグEditMode 26件、3D区画PlayMode 3件が成功。未解決の区画IDで状態を上書きしないことを確認。 遠征モックの石碑では、既存の完了フラグで頭上の操作案内を切り替える。Unity 6000.6.8f1のPlayModeで長押しからの通常再生とスキップの2件が成功し、完了前・完了済みのスロットの切替で案内を復元した。 店舗の商品行で使う購入条件は gate-native-3d-shop-purchases-by-story-flags に記録する。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Save/FlagConditionSet.cs": "a8b4d17c1d75fc4e3b8507d333dba0c59ce7349ca9a686fd7649db86587e8472",
         "Assets/MyAsset/Core/Save/FlagManager.cs": "5b8e238781b3c7a746fc26395b82e5853cce99e46dbaf1ade4c972b209ba74fc",
@@ -404,6 +404,70 @@
         "Assets/MyAsset/Runtime/World/ExpeditionEventEntry3D.cs": "829777962f5ba16cf9f175ababea1f1c3c20d16e17f314f287fc78c678784020",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "4e5e3d0a854c94aaf8863cdec1263886ce57c8dc0446b3e93ff7782b701aa140",
         "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs": "f064c46a4a835c34c209acac2a084b8318151250f72e73ae80517ffa47c6854a"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionWorld_FlagConditions3D",
+    "path": {
+      "key": "gate-native-3d-shop-purchases-by-story-flags",
+      "title": "店員の区画と進行フラグで商品を購入できるようにする",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs",
+          "symbol": "ExpeditionShopCatalog3D.Listing.CanPurchase",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs",
+          "symbol": "ExpeditionShop3D.TryOpen",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.GetFlagMapId",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/FlagConditionSet.cs",
+          "symbol": "FlagConditionSet.IsMet",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/FlagManager.cs",
+          "symbol": "FlagManager.Changed",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.Load / LoadRevision",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs",
+          "symbol": "ExpeditionShopPanel3D.UpdateTotals / Trade",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
+      ],
+      "notes": "全体フラグと店員の区画フラグを All/Any で評価し、購入欄の表示と操作時の可否を決める。条件なしの従来品と売却可能な所持品を扱う。ロード直後の旧操作を無効にし、店を開き直してスロットのフラグを照合する。Unity 6000.6.8f1 の PlayMode 11件（PlayMode.ip7jkJ56）にて、既存の実配置店員と、店員の区画と異なるIDのフラグの除外、同じフレームでの条件更新、売却、2スロットの復元を確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Save/FlagConditionSet.cs": "a8b4d17c1d75fc4e3b8507d333dba0c59ce7349ca9a686fd7649db86587e8472",
+        "Assets/MyAsset/Core/Save/FlagManager.cs": "5b8e238781b3c7a746fc26395b82e5853cce99e46dbaf1ade4c972b209ba74fc",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "8e2d7608133f3e2b79ed1dac0b59c5527b6f4d248008478271a7ed37d68d2704",
+        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "f38f234ae755d9e6d80fabb1c862664ef5eb60caf5b900fba547823971ec15c7",
+        "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "f0219f360b5bb1dd545d07408729794d24a512fbdd2f9946744fcad693cb8435",
+        "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "fa8df1b4b8ecfff3c66fce1baf573747f8a8728b9d935fbaa41684f1f86e3421",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "e1cb6bfeed43b66ffbc4ba712fc02d3836766ec6e638cead7553ef6682d11173",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "babf8e1d12939dafbaffdb8495c5311085e32187f4ac9069c3b8bf32bae1c357",
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "fc896b3af66ce38ed7c5b7197a0fc5ddf1c6d568d06225017e0aa70a17c2da7d"
       }
     }
   },

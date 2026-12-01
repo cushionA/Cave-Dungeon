@@ -251,6 +251,80 @@ namespace Game.Tests.PlayMode
             Assert.That(_input.currentActionMap.name, Is.EqualTo("Player"));
         }
 
+        [UnityTest]
+        public IEnumerator Shop_PurchaseFlagsUseMerchantSceneAndRejectAStaleBuyWithoutBlockingSales()
+        {
+            const int allItem = k_ItemId + 1;
+            const int anyItem = k_ItemId + 2;
+            const string globalId = "test.shop.global";
+            const string localId = "test.shop.local";
+            const string otherMap = "test.other-shop-area";
+            FlagCondition global = new FlagCondition(FlagConditionScope.Global, globalId);
+            FlagCondition local = new FlagCondition(FlagConditionScope.MapLocal, localId);
+            SetField(_catalog, "listings", new[]
+            {
+                new ExpeditionShopCatalog3D.Listing(k_ItemId, ItemCategory.Consumable, "通常品", k_BuyPrice, 3),
+                new ExpeditionShopCatalog3D.Listing(allItem, ItemCategory.Consumable, "両方の条件", k_BuyPrice, 3,
+                    new FlagConditionSet(FlagConditionMode.All, global, local)),
+                new ExpeditionShopCatalog3D.Listing(anyItem, ItemCategory.Consumable, "いずれかの条件", k_BuyPrice, 3,
+                    new FlagConditionSet(FlagConditionMode.Any, global, local)),
+            });
+
+            FlagManager flags = GameManager.Flags;
+            SaveManager saves = GameManager.Saves;
+            InventoryManager inventory = GameManager.Inventory;
+            CurrencyManager currency = GameManager.Currency;
+            currency.Add(k_StartingBalance);
+            Assert.That(inventory.Add(allItem, ItemCategory.Consumable, 1, 3), Is.EqualTo(1));
+            flags.SwitchMap(otherMap);
+            flags.SetLocalFlag(otherMap, localId, true);
+            Assert.That(saves.Save(0), Is.Not.Null);
+            OpenFromMerchant();
+
+            Button standard = ButtonNamed("shop-buy-0");
+            Button all = ButtonNamed("shop-buy-1");
+            Button any = ButtonNamed("shop-buy-2");
+            Assert.That(standard.style.display.value, Is.Not.EqualTo(DisplayStyle.None));
+            Assert.That(all.style.display.value, Is.EqualTo(DisplayStyle.None));
+            Assert.That(any.style.display.value, Is.EqualTo(DisplayStyle.None));
+
+            flags.SetGlobalFlag(globalId, true);
+            yield return null;
+            Assert.That(all.style.display.value, Is.EqualTo(DisplayStyle.None));
+            Assert.That(any.style.display.value, Is.Not.EqualTo(DisplayStyle.None));
+            flags.SetLocalFlag(_room.name, localId, true);
+            yield return null;
+            Assert.That(all.style.display.value, Is.Not.EqualTo(DisplayStyle.None));
+
+            flags.SetGlobalFlag(globalId, false);
+            Submit(all);
+            Assert.That(inventory.GetCount(allItem, ItemCategory.Consumable), Is.EqualTo(1));
+            Assert.That(currency.Balance, Is.EqualTo(k_StartingBalance));
+            Submit(ButtonNamed("shop-sell-1"));
+            Assert.That(inventory.GetCount(allItem, ItemCategory.Consumable), Is.Zero);
+            Assert.That(currency.Balance, Is.EqualTo(k_StartingBalance + k_SellPrice));
+
+            flags.SetGlobalFlag(globalId, true);
+            yield return null;
+            Submit(all);
+            Assert.That(inventory.GetCount(allItem, ItemCategory.Consumable), Is.EqualTo(1));
+            Assert.That(currency.Balance, Is.EqualTo(k_StartingBalance + k_SellPrice - k_BuyPrice));
+            Assert.That(saves.Save(1), Is.Not.Null);
+            Assert.IsTrue(saves.Load(0));
+            SubmitIfAvailable(all);
+            Assert.That(currency.Balance, Is.EqualTo(k_StartingBalance));
+            yield return null;
+            Assert.IsFalse(ShopIsVisible());
+            OpenFromMerchant();
+            Assert.That(ButtonNamed("shop-buy-1").style.display.value, Is.EqualTo(DisplayStyle.None));
+            Submit(ButtonNamed("shop-close"));
+
+            Assert.IsTrue(saves.Load(1));
+            OpenFromMerchant();
+            Assert.That(ButtonNamed("shop-buy-1").style.display.value, Is.Not.EqualTo(DisplayStyle.None));
+            Submit(ButtonNamed("shop-close"));
+        }
+
         private VisualElement ShopRoot => _document.rootVisualElement.Q<VisualElement>("expedition-shop");
 
         private bool ShopIsVisible()

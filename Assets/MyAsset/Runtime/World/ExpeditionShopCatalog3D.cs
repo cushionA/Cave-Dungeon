@@ -15,6 +15,7 @@ namespace Game.Runtime
             [SerializeField] private string displayName;
             [SerializeField, Min(1)] private int buyPrice;
             [SerializeField, Min(1)] private int maxStack;
+            [SerializeField] private FlagConditionSet purchaseConditions;
 
             public int ItemId => itemId;
             public ItemCategory Category => category;
@@ -23,13 +24,20 @@ namespace Game.Runtime
             public int MaxStack => maxStack;
 
             public Listing(int itemId, ItemCategory category, string displayName, int buyPrice, int maxStack)
+                : this(itemId, category, displayName, buyPrice, maxStack, default) { }
+
+            public Listing(int itemId, ItemCategory category, string displayName, int buyPrice, int maxStack,
+                FlagConditionSet purchaseConditions)
             {
                 this.itemId = itemId;
                 this.category = category;
                 this.displayName = displayName;
                 this.buyPrice = buyPrice;
                 this.maxStack = maxStack;
+                this.purchaseConditions = purchaseConditions;
             }
+
+            internal bool CanPurchase(FlagManager flags, string mapId) => purchaseConditions.IsMet(flags, mapId);
 
             internal bool IsValid => itemId >= 0 && buyPrice > 0 && maxStack > 0
                 && !string.IsNullOrWhiteSpace(displayName) && Enum.IsDefined(typeof(ItemCategory), category);

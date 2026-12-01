@@ -12,7 +12,7 @@ namespace Game.Runtime
     {
         private enum MenuInputState { Active, Disabled, Released }
 
-        private readonly List<(ExpeditionShopCatalog3D.Listing listing, Label owned)> _rows = new();
+        private readonly List<(ExpeditionShopCatalog3D.Listing listing, VisualElement row, Label owned, Button buy)> _rows = new();
         private UIDocument _document;
         private VisualElement _root;
         private VisualElement _overlay;
@@ -27,6 +27,8 @@ namespace Game.Runtime
         private InputActionMap _menuMap;
         private MenuInputState _inputState;
         private SaveManager _saves;
+        private FlagManager _flags;
+        private bool _listingRefreshPending;
         private ulong _slotRevision;
         private ulong _loadRevision;
 
@@ -42,7 +44,9 @@ namespace Game.Runtime
 
         private void LateUpdate()
         {
-            if (_overlay != null && (!CanTrade() || _overlay.parent != _root)) { Close(); }
+            if (_overlay == null) { return; }
+            if (!CanTrade() || _overlay.parent != _root) { Close(); return; }
+            if (_listingRefreshPending) { UpdateTotals(); }
         }
 
         internal bool TryOpen(ExpeditionShop3D shop, ExpeditionShopCatalog3D catalog, CharacterActor3D player)
@@ -66,6 +70,7 @@ namespace Game.Runtime
             _menuMap = menu;
             _inputState = MenuInputState.Active;
             _saves = saves;
+            _flags = GameManager.Flags;
             _slotRevision = saves.ActiveSlotRevision;
             _loadRevision = saves.LoadRevision;
             _root = _document.rootVisualElement;
@@ -77,6 +82,7 @@ namespace Game.Runtime
             }
 
             BuildDocument();
+            if (_flags != null) { _flags.Changed += ScheduleListingRefresh; }
             UpdateTotals();
             return true;
         }
@@ -92,6 +98,9 @@ namespace Game.Runtime
             _player = null;
             _owner = default;
             _saves = null;
+            if (_flags != null) { _flags.Changed -= ScheduleListingRefresh; }
+            _flags = null;
+            _listingRefreshPending = false;
 
             PlayerInput input = _input;
             InputActionMap gameplay = _gameplayMap;
@@ -200,7 +209,7 @@ namespace Game.Runtime
                 Button buy = new Button(() => Trade(overlay, listing, sell: false))
                     { name = $"shop-buy-{i}", text = $"買う {listing.BuyPrice}" };
                 buttons.Add(buy);
-                firstBuy ??= buy;
+                if (CanPurchase(listing)) { firstBuy ??= buy; }
                 if (InventoryManager.CanSell(listing.Category))
                 {
                     buttons.Add(new Button(() => Trade(overlay, listing, sell: true))
@@ -209,7 +218,7 @@ namespace Game.Runtime
                     });
                 }
                 row.Add(buttons);
-                _rows.Add((listing, owned));
+                _rows.Add((listing, row, owned, buy));
                 listings.Add(row);
             }
             frame.Add(listings);
@@ -229,6 +238,11 @@ namespace Game.Runtime
         {
             if (!ReferenceEquals(_overlay, overlay)) { return; }
             if (!CanTrade() || overlay.parent != _root) { Close(); return; }
+            if (!sell && !CanPurchase(listing))
+            {
+                _status.text = "購入条件を満たしていません";
+                return;
+            }
 
             CurrencyManager currency = GameManager.Currency;
             InventoryManager inventory = GameManager.Inventory;
@@ -252,13 +266,24 @@ namespace Game.Runtime
             if (currency.Balance != before) { GameManager.Events.FireCurrencyChanged(currency.Balance - before, currency.Balance); }
         }
 
+        private void ScheduleListingRefresh() => _listingRefreshPending = true;
+
+        private bool CanPurchase(in ExpeditionShopCatalog3D.Listing listing)
+            => listing.CanPurchase(_flags, LevelStreamingController.GetFlagMapId(_shop.gameObject.scene));
+
         private void UpdateTotals()
         {
+            _listingRefreshPending = false;
             _balance.text = $"所持金 {GameManager.Currency.Balance}";
             InventoryManager inventory = GameManager.Inventory;
-            foreach ((ExpeditionShopCatalog3D.Listing listing, Label owned) in _rows)
+            foreach ((ExpeditionShopCatalog3D.Listing listing, VisualElement row, Label owned, Button buy) in _rows)
             {
-                owned.text = $"{listing.DisplayName}　所持 {inventory.GetCount(listing.ItemId, listing.Category)}";
+                int count = inventory.GetCount(listing.ItemId, listing.Category);
+                bool canPurchase = CanPurchase(listing);
+                bool canSellOwned = count > 0 && InventoryManager.CanSell(listing.Category);
+                owned.text = $"{listing.DisplayName}　所持 {count}";
+                buy.style.display = canPurchase ? DisplayStyle.Flex : DisplayStyle.None;
+                row.style.display = canPurchase || canSellOwned ? DisplayStyle.Flex : DisplayStyle.None;
             }
         }
     }
