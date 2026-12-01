@@ -22,6 +22,8 @@ namespace Game.Tests.PlayMode
         private const string k_AreaB = "Assets/Scenes/StreamingAreaB3DTestScene.unity";
         private const string k_NotRegistered = "Assets/Scenes/StreamingMissingTestScene.unity";
         private readonly List<CharacterInfo> _characters = new List<CharacterInfo>();
+        private AttackInfo _battleAttack;
+        private MotionDefinition _battleMotion;
         private Scene _origin;
         private Scene _unmanaged;
         private ChallengeDefinition _challenge;
@@ -40,6 +42,8 @@ namespace Game.Tests.PlayMode
             if (_unmanaged.isLoaded) { yield return SceneManager.UnloadSceneAsync(_unmanaged); }
             foreach (CharacterInfo info in _characters) { Object.Destroy(info); }
             _characters.Clear();
+            if (_battleAttack != null) { Object.Destroy(_battleAttack); }
+            if (_battleMotion != null) { Object.Destroy(_battleMotion); }
             if (_challenge != null) { Object.Destroy(_challenge); }
             if (_actions != null) { Object.Destroy(_actions); }
             _devices?.TearDown();
@@ -294,6 +298,55 @@ namespace Game.Tests.PlayMode
             Assert.That(knight.gameObject.scene, Is.EqualTo(_origin));
         }
 
+        [UnityTest]
+        public IEnumerator StreamedGroupBattle_UsesTheAuthorizedPersistentKnightForOrdersAndCombat()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            _origin = SceneManager.CreateScene(nameof(StreamedGroupBattle_UsesTheAuthorizedPersistentKnightForOrdersAndCombat));
+            LevelStreamingController streaming = CreateStreaming();
+            List<string> loaded = new List<string>();
+            streaming.Orchestrator.OnAreaLoadCompleted += loaded.Add;
+            Assert.IsTrue(streaming.RequestAreaLoad(k_AreaA));
+            yield return WaitForSceneChange(loaded, k_AreaA);
+            Scene area = SceneManager.GetSceneByPath(k_AreaA);
+            CharacterActor3D knight = CreateActor("Persistent knight", CharacterFeature.Player, new Vector3(0f, 0.04f, 3.4f));
+            CharacterActor3D enemy = CreateActor("Area enemy", CharacterFeature.Minion, new Vector3(1.15f, 0.04f, 3.4f), CharacterBelong.Enemy);
+            knight.gameObject.layer = LayerMask.NameToLayer("Player");
+            enemy.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            SceneManager.MoveGameObjectToScene(enemy.gameObject, area);
+
+            GameObject battleObject = new GameObject("Streamed group battle");
+            SceneManager.MoveGameObjectToScene(battleObject, area);
+            _challenge = ScriptableObject.CreateInstance<ChallengeDefinition>();
+            _challenge.SetForTest("streamed-battle", "Streamed battle", ChallengeType.TimeAttack, timeLimit: 10f);
+            EncounterSession3D objective = battleObject.AddComponent<EncounterSession3D>();
+            objective.ConfigureForTest(null, _challenge, EncounterTraits.GroupBattle);
+            EncounterCombat3D battle = battleObject.AddComponent<EncounterCombat3D>();
+            SetField(battle, "objective", objective);
+            SetField(battle, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            EncounterCombatant3D member = enemy.gameObject.AddComponent<EncounterCombatant3D>();
+            SetField(member, "attackRange", 1.6f);
+            SetField(member, "attack", CreateBattleAttack());
+            Assert.IsTrue(battle.Register(member));
+            Assert.IsTrue(objective.TryStartEncounter());
+            Assert.That(knight.gameObject.scene, Is.EqualTo(_origin));
+            Assert.That(knight.gameObject.scene.GetPhysicsScene(), Is.EqualTo(area.GetPhysicsScene()));
+
+            bool canReceiveOrders = battle.CanReceivePlayerOrders(knight);
+            bool canDesignateEnemy = battle.TryIssue(knight, BroadcastAction.DesignateTarget, enemy.Actor);
+            Assert.That((canReceiveOrders, canDesignateEnemy), Is.EqualTo((true, true)),
+                "The session knight must be eligible to issue orders and able to see the designated enemy.");
+            int fullHp = GameManager.Data.GetVitals(knight.Actor.Hash).currentHp;
+            for (int step = 0; step < 60 && GameManager.Data.GetVitals(knight.Actor.Hash).currentHp == fullHp; step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(GameManager.Data.GetVitals(knight.Actor.Hash).currentHp, Is.LessThan(fullHp));
+            objective.AbortEncounter();
+            Assert.That(battle.CanReceivePlayerOrders(knight), Is.False);
+        }
+
 #if UNITY_EDITOR
         [UnityTest]
         public IEnumerator StreamedQuest_UsesThePersistentJournalAndKeepsProgressAfterUnloading()
@@ -435,7 +488,25 @@ namespace Game.Tests.PlayMode
             SetField(boundary, "expectedEntryDirection", Vector2.up);
         }
 
-        private CharacterActor3D CreateActor(string name, CharacterFeature feature, Vector3 position)
+        private AttackInfo CreateBattleAttack()
+        {
+            _battleMotion = ScriptableObject.CreateInstance<MotionDefinition>();
+            _battleMotion.info = new MotionInfo { preMotionDuration = 0.1f, activeMotionDuration = 0.15f, recoveryDuration = 0.2f };
+            _battleAttack = ScriptableObject.CreateInstance<AttackInfo>();
+            _battleAttack.motion = _battleMotion;
+            _battleAttack.damageMultiplier = 2f;
+            _battleAttack.attackElement = Element.Slash;
+            _battleAttack.attack3D = new AttackProfile3D
+            {
+                shape = AttackShape3D.Melee,
+                localCenter = new Vector3(0f, 0.8f, 0.95f),
+                halfExtents = new Vector3(0.65f, 0.55f, 0.95f),
+                targetLayers = LayerMask.GetMask("Player"),
+            };
+            return _battleAttack;
+        }
+
+        private CharacterActor3D CreateActor(string name, CharacterFeature feature, Vector3 position, CharacterBelong faction = CharacterBelong.Ally)
         {
             GameObject owner = NewRoot(name, position);
             owner.SetActive(false);
@@ -444,7 +515,7 @@ namespace Game.Tests.PlayMode
             body.height = 1.65f;
             body.center = Vector3.up * 0.825f;
             CharacterActor3D actor = owner.AddComponent<CharacterActor3D>();
-            CharacterInfo info = TestSceneHelper.CreateTestCharacterInfo(CharacterBelong.Ally, feature);
+            CharacterInfo info = TestSceneHelper.CreateTestCharacterInfo(faction, feature);
             _characters.Add(info);
             actor.SetCharacterInfoForTest(info);
             owner.SetActive(true);

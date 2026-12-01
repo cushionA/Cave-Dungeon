@@ -36,6 +36,7 @@ namespace Game.Runtime
         public bool IsGroupBattle => (traits & EncounterTraits.GroupBattle) != 0;
         public bool IsRunning => _runner.State == ChallengeState.Running;
         public ChallengeResult Result => _runner.GetResult();
+        internal CharacterActor3D ActiveKnight => IsRunning && HasCurrentParticipant() ? Knight : null;
 
         public event Action Started;
         public event Action<ChallengeState> Ended;

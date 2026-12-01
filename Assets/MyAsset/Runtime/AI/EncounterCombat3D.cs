@@ -58,10 +58,14 @@ namespace Game.Runtime
         private bool _driving;
 
         private bool IsRunning => isActiveAndEnabled
-            && (ReferenceEquals(objective, null) || (objective != null && objective.IsGroupBattle && objective.IsRunning));
-        public int AssignedOrderCount => IsParticipant(knight) && _orderAssignments.TryGetValue(Faction(knight), out int count) ? count : 0;
-        public BroadcastAction? ActiveOrder => IsParticipant(knight) && _orders.TryGetValue(Faction(knight), out Order order)
-            ? order.action : null;
+            && (ReferenceEquals(objective, null) || (objective != null && objective.gameObject.scene == gameObject.scene
+                && objective.IsGroupBattle && objective.IsRunning));
+        private CharacterActor3D CurrentKnight => ReferenceEquals(objective, null) ? knight
+            : IsRunning ? objective.ActiveKnight : null;
+        public int AssignedOrderCount => CurrentKnight is { } current && IsParticipant(current)
+            && _orderAssignments.TryGetValue(Faction(current), out int count) ? count : 0;
+        public BroadcastAction? ActiveOrder => CurrentKnight is { } current && IsParticipant(current)
+            && _orders.TryGetValue(Faction(current), out Order order) ? order.action : null;
 
         private void Awake()
         {
@@ -94,7 +98,7 @@ namespace Game.Runtime
             => actor != null && _assignedStations.TryGetValue(actor.Actor, out Transform station) ? station : null;
 
         internal bool Drives(CharacterActor3D actor) => IsRunning && IsParticipant(actor)
-            && actor.TryGetComponent(out EncounterCombatant3D combatant) && combatant.isActiveAndEnabled
+            && actor != CurrentKnight && actor.TryGetComponent(out EncounterCombatant3D combatant) && combatant.isActiveAndEnabled
             && _combatants.Contains(combatant);
 
         internal bool CanReceivePlayerOrders(CharacterActor3D source)
@@ -197,11 +201,12 @@ namespace Game.Runtime
         {
             _participants.Clear();
             _activeCombatants.Clear();
-            if (IsParticipant(knight)) { _participants.Add(knight.Actor); }
+            CharacterActor3D currentKnight = CurrentKnight;
+            if (IsParticipant(currentKnight)) { _participants.Add(currentKnight.Actor); }
             _combatants.RemoveWhere(member => member == null);
             foreach (EncounterCombatant3D member in _combatants)
             {
-                if (!member.isActiveAndEnabled || !IsParticipant(member.Actor)) { continue; }
+                if (!member.isActiveAndEnabled || member.Actor == currentKnight || !IsParticipant(member.Actor)) { continue; }
                 _activeCombatants.Add(member);
                 _participants.Add(member.Actor.Actor);
             }
@@ -442,12 +447,13 @@ namespace Game.Runtime
         }
 
         private bool IsParticipant(CharacterActor3D actor) => actor != null && actor.isActiveAndEnabled && actor.IsAlive
-            && actor.gameObject.scene == gameObject.scene
+            && (actor.gameObject.scene == gameObject.scene || (objective != null && actor == CurrentKnight
+                && actor.gameObject.scene.GetPhysicsScene() == gameObject.scene.GetPhysicsScene()))
             && !GameManager.Data.GetFlags(actor.Actor.Hash).IsVanished;
 
         private bool IsCommander(CharacterActor3D source, FieldOrderIssuer issuer) => issuer switch
         {
-            FieldOrderIssuer.Player => source == knight && (GameManager.Data.GetFlags(source.Actor.Hash).Feature & CharacterFeature.Player) != 0,
+            FieldOrderIssuer.Player => source == CurrentKnight && (GameManager.Data.GetFlags(source.Actor.Hash).Feature & CharacterFeature.Player) != 0,
             FieldOrderIssuer.CompanionAI => source == alliedCommander && Faction(source) == CharacterBelong.Ally,
             FieldOrderIssuer.EnemyCommander => source == enemyCommander && Faction(source) == CharacterBelong.Enemy,
             _ => false,
