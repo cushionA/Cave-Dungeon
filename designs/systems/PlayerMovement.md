@@ -100,6 +100,10 @@ MovementInfo → BaseCharacter → 各IAbility.Execute(info)
 | 重量ペナルティ反映 | weightRatio → 移動速度/ダッシュ速度補正 | EditMode | Medium |
 | 落下攻撃遷移 | 空中+下入力+攻撃 → DropAttackAbilityへ遷移 | PlayMode | Medium |
 
+## 3Dの壁蹴り
+
+騎士のジャンプ入力は、接地中または足場を離れた直後の猶予内では通常ジャンプに使う。通常ジャンプの離陸条件を満たさず空中にいる場合は、装備・素体・恒久取得を合成した `CharacterFlags.AbilityFlags` に `WallKick` があり、直近の固定ステップで接触した側面が有効なら壁を蹴る。法線の水平成分に沿って壁から離れる方向へ速度8、上へ速度10を適用する。水平速度の上書きは蹴ったステップだけで、次のステップから通常入力に戻る。最後に蹴ったコライダーを続けて蹴るには着地が必要。ジャンプ入力は通常ジャンプまたは壁蹴りが実行された時点で消費する。[3Dモーター](../../Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs)
+
 ## 設計メモ
 - 壁蹴り/壁張り付きのAbility自体はSection1で実装するが、それを有効化する装備はSection2
 - GroundDetectorは複数Raycast（足元3点）で安定した接地判定

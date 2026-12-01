@@ -8,10 +8,22 @@ namespace Game.Tests.EditMode
         private sealed class BoundaryRandom : System.Random
         {
             private readonly bool _upper;
+            private readonly double _chance;
 
             internal int Draws { get; private set; }
+            internal int ChanceDraws { get; private set; }
 
-            internal BoundaryRandom(bool upper) => _upper = upper;
+            internal BoundaryRandom(bool upper, double chance = 0d)
+            {
+                _upper = upper;
+                _chance = chance;
+            }
+
+            public override double NextDouble()
+            {
+                ChanceDraws++;
+                return _chance;
+            }
 
             public override int Next(int minValue, int maxValue)
             {
@@ -67,6 +79,34 @@ namespace Game.Tests.EditMode
         {
             BoundaryRandom random = new BoundaryRandom(upper: true);
             Assert.AreEqual(expected, DropTableEvaluator.RollCurrencyInclusive(minimum, maximum, random));
+            Assert.AreEqual(0, random.Draws);
+        }
+
+        [TestCase(0.25d, false, 2, 1)]
+        [TestCase(0.25d, true, 5, 1)]
+        [TestCase(0.5d, true, 0, 0)]
+        public void NativeItem_QuantityDrawUsesBothAuthoredBoundsOnlyOnSuccess(double chance, bool upper, int count, int quantityDraws)
+        {
+            DropEntry entry = new DropEntry { itemId = 1, dropRate = 0.5f, minCount = 2, maxCount = 5 };
+            BoundaryRandom random = new BoundaryRandom(upper, chance);
+
+            Assert.AreEqual(count, DropTableEvaluator.RollItem(entry, random));
+            Assert.AreEqual(1, random.ChanceDraws);
+            Assert.AreEqual(quantityDraws, random.Draws);
+        }
+
+        [TestCase(0f, 1, 2)]
+        [TestCase(1.1f, 1, 2)]
+        [TestCase(float.NaN, 1, 2)]
+        [TestCase(1f, 0, 2)]
+        [TestCase(1f, 3, 2)]
+        public void NativeItem_DisabledOrInvalidRowUsesNoRandomDraws(float rate, int minimum, int maximum)
+        {
+            DropEntry entry = new DropEntry { itemId = 1, dropRate = rate, minCount = minimum, maxCount = maximum };
+            BoundaryRandom random = new BoundaryRandom(upper: true);
+
+            Assert.AreEqual(0, DropTableEvaluator.RollItem(entry, random));
+            Assert.AreEqual(0, random.ChanceDraws);
             Assert.AreEqual(0, random.Draws);
         }
 

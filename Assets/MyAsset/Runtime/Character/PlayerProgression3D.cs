@@ -129,6 +129,8 @@ namespace Game.Runtime
             int previousBalance = currency.Balance;
             currency.Add(reward.RollCurrency());
             int earnedCurrency = currency.Balance - previousBalance;
+            // 経験値の通知でスロットが変わる前に、撃破時のスロットで拾得品を登録する。
+            reward.SpawnItemDrops();
             if (experience > 0) { Award(player, experience); }
             if (earnedCurrency > 0 && TryReadPlayer(out ActorRef current) && current == player && _saves.LoadRevision == revision)
             {

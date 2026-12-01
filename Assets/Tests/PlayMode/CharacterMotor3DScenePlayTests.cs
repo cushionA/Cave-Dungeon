@@ -383,6 +383,96 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Data.GetVitals(target.Actor.Hash).currentHp, Is.LessThan(initialHp));
         }
 
+        [UnityTest]
+        public IEnumerator AuthoredCollisionWall_JumpInputKicksAwayOnlyWhenOwnedAndAfterLanding()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            _devices.Setup();
+            _mockInputActive = true;
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            yield return LoadTestScene();
+
+            CharacterMotor3D motor = FindKnightMotor();
+            CharacterActor3D knight = motor.GetComponent<CharacterActor3D>();
+            PlayerInput input = motor.GetComponent<PlayerInput>();
+            _mockActions = InputActionAsset.FromJson(input.actions.ToJson());
+            input.actions = _mockActions;
+            input.neverAutoSwitchControlSchemes = true;
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+            _devices.ScheduleFocusChangedEvent(true);
+            yield return new WaitForFixedUpdate();
+
+            // 作者配置の Collision wall の西面に、通常ジャンプで触れる。
+            Place(motor, new Vector3(4.55f, 0.12f, -3.4f));
+            motor.Simulate(Vector3.right, true, k_Step);
+            TouchWall(motor);
+            yield return PressWallJump(keyboard, input);
+            Assert.That(motor.Velocity.x, Is.EqualTo(0f).Within(0.1f));
+            input.SwitchCurrentActionMap("UI");
+            input.SwitchCurrentActionMap("Player");
+
+            EquipmentDefinition core = ScriptableObject.CreateInstance<EquipmentDefinition>();
+            try
+            {
+                SetField(core, "_slot", EquipSlot.Core);
+                SetField(core, "_grantedFlags", AbilityFlag.WallKick);
+                GameManager.Equipment.Equip(knight.Actor.Hash, core);
+                Assert.AreEqual(AbilityFlag.WallKick, GameManager.Data.GetFlags(knight.Actor.Hash).AbilityFlags);
+
+                TouchWall(motor);
+                yield return PressWallJump(keyboard, input);
+                Assert.That(motor.Velocity.x, Is.LessThan(-7.5f));
+                Assert.That(motor.Velocity.y, Is.GreaterThan(9f));
+
+                TouchWall(motor);
+                yield return PressWallJump(keyboard, input);
+                Assert.That(motor.Velocity.x, Is.EqualTo(0f).Within(0.1f), "空中で同じ壁を連続して蹴れない");
+
+                for (int i = 0; i < 100 && !motor.IsGrounded; i++) { yield return new WaitForFixedUpdate(); }
+                Assert.IsTrue(motor.IsGrounded);
+                motor.Simulate(Vector3.right, true, k_Step);
+                TouchWall(motor);
+                yield return PressWallJump(keyboard, input);
+                Assert.That(motor.Velocity.x, Is.LessThan(-7.5f), "着地後の空中では同じ壁を蹴れる");
+            }
+            finally
+            {
+                GameManager.Equipment.Unequip(knight.Actor.Hash, EquipSlot.Core);
+                Object.Destroy(core);
+            }
+        }
+
+        private static void TouchWall(CharacterMotor3D motor)
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                motor.Simulate(Vector3.right, false, k_Step);
+                if ((motor.Collisions & CollisionFlags.Sides) != 0) { break; }
+            }
+            Assert.IsFalse(motor.IsGrounded);
+            Assert.That(motor.Collisions & CollisionFlags.Sides, Is.EqualTo(CollisionFlags.Sides));
+        }
+
+        private static IEnumerator PressWallJump(Keyboard keyboard, PlayerInput input)
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Space));
+            InputSystem.Update();
+            Assert.IsTrue(input.currentActionMap.FindAction("Jump").IsPressed());
+            yield return new WaitForFixedUpdate();
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            InputSystem.Update();
+        }
+
+        private static void SetField(object target, string name, object value)
+        {
+            System.Reflection.FieldInfo field = target.GetType().GetField(name,
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Assert.IsNotNull(field, name);
+            field.SetValue(target, value);
+        }
+
         private CharacterActor3D FindActor(string name) => _scene.GetRootGameObjects()
             .SelectMany(root => root.GetComponentsInChildren<CharacterActor3D>())
             .Single(actor => actor.name == name);

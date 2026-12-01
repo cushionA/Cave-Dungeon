@@ -313,6 +313,89 @@ namespace Game.Tests.PlayMode
             AssertDraught(hpAfterHit + heal, initialStock - 1);
         }
 
+        [UnityTest]
+        public IEnumerator PracticeShieldBash_WhenGuarding_HitsTheAuthoredNearbyEnemy()
+        {
+            const int shieldId = 4231;
+            PlayerCombatLoadout3D.ShieldOption shield = _loadout.Shields.Single(option => option.ItemId == shieldId);
+            AttackInfo bash = shield.Technique;
+            Assert.IsNotNull(bash, "Only the trial shield needs the authored bash.");
+            Assert.AreEqual(AttackEquipmentSource.Shield, bash.equipmentSource);
+            Assert.That(typeof(AttackInfo).GetField("useEquipmentDamageSource")?.GetValue(bash), Is.EqualTo(true));
+            Assert.AreEqual(AttackShape3D.Melee, bash.attack3D.shape);
+            Assert.IsFalse(bash.projectileInfo.hasProjectile);
+            Assert.That(bash.statusEffects, Is.Empty);
+            Assert.AreEqual(5, bash.baseDamage.strike);
+            Assert.AreEqual(5, bash.baseDamage.Total);
+            Assert.AreEqual(0.75f, bash.damageMultiplier);
+
+            NpcInteraction3D chest = FindRoot("[PLACEHOLDER] Expedition supply chest").GetComponent<NpcInteraction3D>();
+            ExpeditionSavePoint3D.PlaceKnight(_knight, chest.transform.position + Vector3.back * 0.7f + Vector3.up * 0.04f,
+                Quaternion.identity);
+            Assert.IsTrue(chest.TryInteract(_knight));
+            Assert.IsTrue(_loadout.TryEquipShield(shieldId));
+            Assert.IsTrue(shield.Visual.activeInHierarchy);
+            Assert.AreSame(_leftArm, shield.Visual.transform.parent);
+
+            CharacterActor3D target = FindRoot("[PLACEHOLDER] Reflection drill caster").GetComponent<CharacterActor3D>();
+            ExpeditionSavePoint3D.PlaceKnight(target, _knight.transform.position + Vector3.forward * 1.25f,
+                Quaternion.LookRotation(Vector3.back));
+            Assert.AreEqual(0, GameManager.Data.GetCombatStats(target.Actor.Hash).defense.strike);
+            int beforeHp = Hp(target);
+            int owner = _knight.Actor.Hash;
+            float beforeStamina = GameManager.Data.GetVitals(owner).currentStamina;
+            Quaternion idleLeft = _leftArm.localRotation;
+
+            var hits = new List<DamageResult>();
+            void Observe(DamageResult result, int attacker, int defender)
+            {
+                if (result.attackerRef == _knight.Actor && result.defenderRef == target.Actor) { hits.Add(result); }
+            }
+            GameManager.Events.OnDamageDealtEvent += Observe;
+            try
+            {
+                InputSystem.QueueStateEvent(_pad, new GamepadState().WithButton(GamepadButton.LeftShoulder));
+                for (int frame = 0; frame < 6 && !GameManager.Data.GetDefenseState(owner).isGuarding; frame++)
+                {
+                    yield return null;
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
+
+                var chord = new GamepadState().WithButton(GamepadButton.LeftShoulder);
+                chord.rightTrigger = 1f;
+                InputSystem.QueueStateEvent(_pad, chord);
+                for (int frame = 0; frame < 6 && !IsAnticipating(); frame++)
+                {
+                    yield return null;
+                    yield return new WaitForFixedUpdate();
+                }
+                long action = AnticipatingInstance();
+                MotionInfo motion = bash.GetMotion();
+                yield return PresentAt(action, motion.preMotionDuration - k_ActiveSampleOffset, AnimationPhase.Anticipation);
+                Assert.AreEqual(beforeHp, Hp(target));
+                Assert.That(Quaternion.Angle(idleLeft, _leftArm.localRotation), Is.GreaterThan(k_PoseTolerance));
+                yield return PresentAt(action, motion.preMotionDuration + k_ActiveSampleOffset, AnimationPhase.Active);
+                Assert.That(hits, Has.Count.EqualTo(1));
+                Assert.AreEqual(action, hits[0].actionInstanceId);
+                Assert.AreEqual(3, hits[0].totalDamage);
+                Assert.AreEqual(beforeHp - 3, Hp(target));
+                Assert.That(GameManager.Data.GetVitals(owner).currentStamina, Is.EqualTo(beforeStamina - bash.staminaCost));
+                Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
+                Assert.AreEqual(k_SwordId, _loadout.CurrentWeaponId);
+                Assert.IsTrue(shield.Visual.activeInHierarchy);
+            }
+            finally
+            {
+                InputSystem.QueueStateEvent(_pad, new GamepadState());
+                GameManager.Events.OnDamageDealtEvent -= Observe;
+            }
+
+            bool IsAnticipating() => _execution.GetPrimary(owner, out ActionExecution primary)
+                && primary.phase == AnimationPhase.Anticipation
+                && (primary.definition.gameplay & ActionGameplayFlags.Attack) != 0;
+        }
+
         private IEnumerator Press(GamepadButton button)
         {
             string name = button switch

@@ -223,7 +223,272 @@ namespace Game.Tests.PlayMode
             public void Deserialize(object data) => _onDeserialize();
         }
 
-        private CharacterActor3D CreateActor(string title, CharacterBelong belong, CharacterFeature feature, Vector3 position)
+        [UnityTest]
+        public IEnumerator DefenseGrowth_WhenAllocatedAndRestored_ChangesNativePhysicalAndElementalHits()
+        {
+            CharacterActor3D knight = CreateActor("Knight", CharacterBelong.Ally, CharacterFeature.Player, Vector3.zero);
+            CharacterInfo definition = knight.Definition;
+            knight.gameObject.SetActive(false);
+            definition.maxHp = 1000;
+            definition.baseDefense = new ElementalStatus { slash = 10, fire = 13 };
+            typeof(CharacterInfo).GetField("physicalDefensePerVit")?.SetValue(definition, 11);
+            typeof(CharacterInfo).GetField("elementalDefensePerMnd")?.SetValue(definition, 13);
+            PlayerProgression3D growth = knight.gameObject.AddComponent<PlayerProgression3D>();
+            knight.gameObject.SetActive(true);
+            CharacterActor3D enemy = CreateActor("Attacker", CharacterBelong.Enemy, CharacterFeature.Minion, Vector3.forward * 2f);
+            yield return null;
+
+            SaveManager saves = GameManager.Saves;
+            Assert.IsNotNull(saves.Save(0));
+            Assert.IsTrue(growth.TryAwardExploration("defense-growth", 100));
+            int initialPhysical = Hit(Element.Slash, new ElementalStatus { slash = 60 });
+            int initialElemental = Hit(Element.Fire, new ElementalStatus { fire = 60 });
+            Assert.IsTrue(growth.TryAllocatePoint(StatType.Vit));
+            Assert.IsTrue(growth.TryAllocatePoint(StatType.Mnd));
+            int owner = knight.Actor.Hash;
+            Assert.AreEqual(21, GameManager.Data.GetCombatStats(owner).defense.slash);
+            Assert.AreEqual(26, GameManager.Data.GetCombatStats(owner).defense.fire);
+            int grownPhysical = Hit(Element.Slash, new ElementalStatus { slash = 60 });
+            int grownElemental = Hit(Element.Fire, new ElementalStatus { fire = 60 });
+            Assert.Less(grownPhysical, initialPhysical);
+            Assert.Less(grownElemental, initialElemental);
+            Assert.IsNotNull(saves.Save(1));
+
+            Assert.IsTrue(saves.Load(0));
+            Assert.AreEqual(initialPhysical, Hit(Element.Slash, new ElementalStatus { slash = 60 }));
+            Assert.AreEqual(initialElemental, Hit(Element.Fire, new ElementalStatus { fire = 60 }));
+            Assert.IsTrue(saves.Load(1));
+            Assert.AreEqual(grownPhysical, Hit(Element.Slash, new ElementalStatus { slash = 60 }));
+            Assert.AreEqual(grownElemental, Hit(Element.Fire, new ElementalStatus { fire = 60 }));
+
+            int Hit(Element element, ElementalStatus damage)
+            {
+                int hash = knight.Actor.Hash;
+                ref CharacterVitals vitals = ref GameManager.Data.GetVitals(hash);
+                vitals.currentHp = vitals.maxHp;
+                GameManager.Data.GetFlags(hash).ActState = ActState.Neutral;
+                GameManager.Data.GetCombatStats(enemy.Actor.Hash).attack = damage;
+                DamageResult result = Strike(enemy, knight, element, motionValue: 1f);
+                Assert.IsFalse(result.isKill, "A defense probe must leave the knight alive.");
+                return result.totalDamage;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator DefeatItems_WhenPartyKills_PicksUpRolledRowsAndRestoresRewardsTogether()
+        {
+            CharacterActor3D knight = CreateActor("Knight", CharacterBelong.Ally, CharacterFeature.Player, Vector3.zero);
+            PlayerProgression3D growth = knight.gameObject.AddComponent<PlayerProgression3D>();
+            CharacterActor3D target = CreateActor("Item carrier", CharacterBelong.Enemy, CharacterFeature.Minion, Vector3.forward);
+            DefeatExperience3D reward = target.gameObject.AddComponent<DefeatExperience3D>();
+            JsonUtility.FromJsonOverwrite(@"{
+                ""experience"": 25, ""currencyMin"": 15, ""currencyMax"": 15,
+                ""itemDrops"": [
+                    { ""entry"": { ""itemId"": 5012, ""dropRate"": 1, ""minCount"": 1, ""maxCount"": 1 }, ""category"": 6, ""maxStack"": 10 },
+                    { ""entry"": { ""itemId"": 5012, ""dropRate"": 1, ""minCount"": 2, ""maxCount"": 2 }, ""category"": 3, ""maxStack"": 4 },
+                    { ""entry"": { ""itemId"": 5012, ""dropRate"": 1, ""minCount"": 1, ""maxCount"": 1 }, ""category"": 3, ""maxStack"": 4 },
+                    { ""entry"": { ""itemId"": 5013, ""dropRate"": 0, ""minCount"": 1, ""maxCount"": 1 }, ""category"": 6, ""maxStack"": 10 }
+                ]
+            }", reward);
+            SaveManager saves = GameManager.Saves;
+            saves.SetSlotData(0, new SaveSlotData(0));
+            InventoryManager inventory = GameManager.Inventory;
+            inventory.Add(5011, ItemCategory.Material, InventoryManager.k_MaxSlotCount - 1, 1);
+            inventory.Add(5012, ItemCategory.Consumable, 1, 4);
+            yield return null;
+
+            ActorRef generation = target.Actor;
+            Assert.IsTrue(Strike(knight, target).isKill);
+            GameManager.Events.FireCharacterDeath(generation, knight.Actor);
+            Assert.AreEqual(25, growth.CurrentExp);
+            Assert.AreEqual(15, GameManager.Currency.Balance);
+            Assert.AreEqual(0, inventory.GetCount(5012, ItemCategory.Material));
+            Assert.AreEqual(1, inventory.GetCount(5012, ItemCategory.Consumable), "The drop stays in the room until picked up.");
+            Assert.AreEqual(1, CountDrops());
+
+            NpcInteraction3D pickup = FindDrop(knight);
+            Assert.IsNotNull(pickup);
+            Assert.IsTrue(pickup.TryInteract(knight), "The consumable fits in its stack even when the first drop row cannot fit.");
+            Assert.AreEqual(0, inventory.GetCount(5012, ItemCategory.Material));
+            Assert.AreEqual(4, inventory.GetCount(5012, ItemCategory.Consumable));
+            Assert.AreSame(pickup, FindDrop(knight));
+            Assert.AreEqual(1, inventory.Remove(5011, 1));
+            Assert.IsTrue(pickup.TryInteract(knight));
+            Assert.AreEqual(1, inventory.GetCount(5012, ItemCategory.Material));
+            Assert.AreEqual(0, inventory.GetCount(5013, ItemCategory.Material));
+            Assert.IsNull(FindDrop(knight));
+
+            Assert.IsNotNull(saves.Save(1));
+            Assert.IsTrue(saves.Load(0));
+            Assert.AreEqual(0, inventory.GetCount(5012));
+            Assert.AreEqual(0, GameManager.Currency.Balance);
+            Assert.IsTrue(saves.Load(1));
+            Assert.AreEqual(1, inventory.GetCount(5012, ItemCategory.Material));
+            Assert.AreEqual(4, inventory.GetCount(5012, ItemCategory.Consumable));
+            Assert.AreEqual(15, GameManager.Currency.Balance);
+            Assert.AreEqual(25, growth.CurrentExp);
+            Assert.IsNull(FindDrop(knight));
+        }
+
+        [UnityTest]
+        public IEnumerator DefeatItems_WhenExperienceLoadsAnotherSlot_DiscardsPriorDropAndAllowsNewGeneration()
+        {
+            CharacterActor3D knight = CreateActor("Knight", CharacterBelong.Ally, CharacterFeature.Player, Vector3.zero);
+            PlayerProgression3D growth = knight.gameObject.AddComponent<PlayerProgression3D>();
+            CharacterActor3D target = CreateActor("Item carrier", CharacterBelong.Enemy, CharacterFeature.Minion, Vector3.forward);
+            DefeatExperience3D reward = target.gameObject.AddComponent<DefeatExperience3D>();
+            JsonUtility.FromJsonOverwrite(@"{
+                ""experience"": 25, ""currencyMin"": 15, ""currencyMax"": 15,
+                ""itemDrops"": [
+                    { ""entry"": { ""itemId"": 5012, ""dropRate"": 1, ""minCount"": 1, ""maxCount"": 1 }, ""category"": 6, ""maxStack"": 10 }
+                ]
+            }", reward);
+            SaveManager saves = GameManager.Saves;
+            saves.SetSlotData(1, new SaveSlotData(1));
+            yield return null;
+
+            bool sawDrop = false;
+            bool loaded = false;
+            ActorRef prior = target.Actor;
+            using (GameManager.Events.OnExpGained.Subscribe(_ =>
+            {
+                sawDrop = FindDrop(knight) != null;
+                loaded = saves.Load(1);
+            }))
+            {
+                Assert.IsTrue(Strike(knight, target).isKill);
+            }
+            Assert.IsTrue(sawDrop);
+            Assert.IsTrue(loaded);
+            Assert.IsNull(FindDrop(knight));
+            Assert.AreEqual(0, GameManager.Currency.Balance);
+            Assert.AreEqual(0, growth.CurrentExp);
+            yield return null;
+            Assert.AreEqual(0, CountDrops());
+
+            target.gameObject.SetActive(false);
+            target.gameObject.SetActive(true);
+            Assert.AreNotEqual(prior, target.Actor);
+            GameManager.Events.FireCharacterDeath(prior, knight.Actor);
+            Assert.AreEqual(0, CountDrops());
+            Assert.IsTrue(Strike(knight, target).isKill);
+            Assert.AreEqual(1, CountDrops());
+            Assert.IsNotNull(FindDrop(knight));
+        }
+
+        private int CountDrops() => Array.FindAll(_room.GetRootGameObjects(), root => root.TryGetComponent(out WorldItemPickup3D _)).Length;
+
+        private static NpcInteraction3D FindDrop(CharacterActor3D knight)
+        {
+            float distance = float.PositiveInfinity;
+            WorldItemPickup3D.TryFindInteraction(knight, ref distance, out NpcInteraction3D pickup);
+            return pickup;
+        }
+
+        [UnityTest]
+        public IEnumerator NativeKnightGrant_RestoresOnlyTheLoadedSlotsAbilitiesForTheCurrentActor()
+        {
+            CharacterActor3D knight = CreateActor("Knight", CharacterBelong.Ally, CharacterFeature.Player,
+                Vector3.zero, withProgression: true);
+            CharacterActor3D bystander = CreateActor("Bystander", CharacterBelong.Ally, CharacterFeature.Player,
+                Vector3.right * 2f);
+            ActorRef original = knight.Actor;
+            SaveManager saves = GameManager.Saves;
+            saves.SetSlotData(0, new SaveSlotData(0));
+            _savePath = Path.Combine(Path.GetTempPath(), "PlayerAbility3D-" + Guid.NewGuid().ToString("N"));
+            SaveDataStore disk = new SaveDataStore(_savePath);
+
+            EquipmentDefinition core = ScriptableObject.CreateInstance<EquipmentDefinition>();
+            try
+            {
+                GameManager.Data.GetBaseStats(original.Hash).abilityFlags = AbilityFlag.Swim;
+                SetField(core, "_slot", EquipSlot.Core);
+                SetField(core, "_grantedFlags", AbilityFlag.WallKick | AbilityFlag.AirDash);
+                GameManager.Equipment.Equip(original.Hash, core);
+
+                Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(bystander.Actor.Hash, AbilityFlag.GlideFloat));
+                Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(original.Hash, AbilityFlag.WallKick));
+                Assert.IsFalse(GameManager.Stats.GrantAbilityFlags(original.Hash, AbilityFlag.WallKick));
+                Assert.IsTrue(disk.TryWriteToDisk(saves.Save(1)));
+
+                Assert.IsTrue(saves.Load(0), "旧スロットもロードできる");
+                Assert.AreEqual(AbilityFlag.Swim | AbilityFlag.WallKick | AbilityFlag.AirDash,
+                    GameManager.Data.GetFlags(original.Hash).AbilityFlags);
+                Assert.AreSame(core, GameManager.Equipment.Unequip(original.Hash, EquipSlot.Core));
+                Assert.AreEqual(AbilityFlag.Swim, GameManager.Data.GetFlags(original.Hash).AbilityFlags);
+
+                Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(original.Hash, AbilityFlag.DoubleJump));
+                saves.Save(2);
+                SaveSlotData restored = disk.ReadFromDisk(1);
+                Assert.IsNotNull(restored);
+                saves.SetSlotData(1, restored);
+                Assert.IsTrue(saves.Load(1));
+                Assert.AreEqual(AbilityFlag.Swim | AbilityFlag.WallKick,
+                    GameManager.Data.GetFlags(original.Hash).AbilityFlags);
+
+                foreach (object invalid in new object[] { "invalid", -1L, (long)uint.MaxValue + 1 })
+                {
+                    var broken = new SaveSlotData(0);
+                    broken.entries["PermanentPlayerAbilities"] = invalid;
+                    saves.SetSlotData(0, broken);
+                    LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+                        @"\[SaveManager\].*スロットの事前検証に失敗しました"));
+                    Assert.IsFalse(saves.Load(0));
+                    Assert.AreEqual(AbilityFlag.Swim | AbilityFlag.WallKick,
+                        GameManager.Data.GetFlags(original.Hash).AbilityFlags);
+                }
+
+                knight.gameObject.SetActive(false);
+                CharacterActor3D replacement = CreateActor("Replacement knight", CharacterBelong.Ally,
+                    CharacterFeature.Player, Vector3.zero, withProgression: true);
+                Assert.AreNotEqual(original, replacement.Actor);
+                Assert.IsFalse(GameManager.Actors.IsCurrent(original));
+                Assert.AreEqual(AbilityFlag.WallKick, GameManager.Data.GetFlags(replacement.Actor.Hash).AbilityFlags);
+                Assert.AreEqual(AbilityFlag.GlideFloat, GameManager.Data.GetFlags(bystander.Actor.Hash).AbilityFlags);
+                Assert.IsTrue(saves.Load(2));
+                Assert.AreEqual(AbilityFlag.DoubleJump, GameManager.Data.GetFlags(replacement.Actor.Hash).AbilityFlags);
+                yield return null;
+            }
+            finally { Object.Destroy(core); }
+        }
+
+        [UnityTest]
+        public IEnumerator NativeKnightGrant_HandsOffWhenTheSuccessorRegistersBeforeThePreviousKnightLeaves()
+        {
+            CharacterActor3D previous = CreateActor("Previous knight", CharacterBelong.Ally,
+                CharacterFeature.Player, Vector3.zero, withProgression: true);
+            ActorRef previousRef = previous.Actor;
+            GameManager.Data.GetBaseStats(previousRef.Hash).abilityFlags = AbilityFlag.Swim;
+            Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(previousRef.Hash, AbilityFlag.WallKick));
+            GameManager.Saves.Save(0);
+
+            CharacterActor3D successor = CreateActor("Successor knight", CharacterBelong.Ally,
+                CharacterFeature.Player, Vector3.right * 2f, withProgression: true);
+            ActorRef successorRef = successor.Actor;
+            Assert.IsTrue(GameManager.Actors.IsCurrent(previousRef));
+            Assert.AreNotEqual(previousRef, successorRef);
+            Assert.AreEqual(AbilityFlag.WallKick, GameManager.Data.GetFlags(successorRef.Hash).AbilityFlags);
+            Assert.AreEqual(AbilityFlag.Swim, GameManager.Data.GetFlags(previousRef.Hash).AbilityFlags);
+            Assert.Throws<ArgumentException>(() => GameManager.Instance.RegisterCharacter(previous, _definitions[0]));
+            Assert.IsFalse(GameManager.Stats.GrantAbilityFlags(successorRef.Hash, AbilityFlag.WallKick));
+
+            Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(previousRef.Hash, AbilityFlag.GlideFloat));
+            Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(successorRef.Hash, AbilityFlag.DoubleJump));
+            previous.gameObject.SetActive(false);
+            Assert.IsFalse(GameManager.Actors.IsCurrent(previousRef));
+            Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(successorRef.Hash, AbilityFlag.AirDash));
+            GameManager.Saves.Save(1);
+
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            Assert.AreEqual(AbilityFlag.WallKick, GameManager.Data.GetFlags(successorRef.Hash).AbilityFlags);
+            Assert.IsTrue(GameManager.Saves.Load(1));
+            Assert.AreEqual(AbilityFlag.WallKick | AbilityFlag.DoubleJump | AbilityFlag.AirDash,
+                GameManager.Data.GetFlags(successorRef.Hash).AbilityFlags);
+            yield return null;
+        }
+
+        private CharacterActor3D CreateActor(string title, CharacterBelong belong, CharacterFeature feature, Vector3 position,
+            bool withProgression = false)
         {
             GameObject owner = NewObject(title, position);
             owner.SetActive(false);
@@ -236,6 +501,7 @@ namespace Game.Tests.PlayMode
             _definitions.Add(definition);
             CharacterActor3D actor = owner.AddComponent<CharacterActor3D>();
             actor.SetCharacterInfoForTest(definition);
+            if (withProgression) { owner.AddComponent<PlayerProgression3D>(); }
             owner.SetActive(true);
             return actor;
         }
@@ -260,9 +526,9 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
         }
 
-        private static DamageResult Strike(CharacterActor3D source, CharacterActor3D defender)
+        internal static DamageResult Strike(CharacterActor3D source, CharacterActor3D defender, Element element = Element.Slash, float motionValue = 100f)
         {
-            AttackMotionData motion = new AttackMotionData { attackElement = Element.Slash, motionValue = 100f };
+            AttackMotionData motion = new AttackMotionData { attackElement = element, motionValue = motionValue };
             Assert.IsTrue(CombatDataHelper.TryCaptureAttack(source.ObjectHash, motion,
                 GameManager.Data, GameManager.Actors, out AttackContext captured));
             DamageData hit = CombatDataHelper.BuildDamageData(source.ObjectHash, defender.ObjectHash, motion, captured.AttackStats);

@@ -30,6 +30,13 @@ namespace Game.Core
             {
                 return Reject("The total phase duration must be finite.", out error);
             }
+            if (!FiniteNonNegative(data.chargeTimeMin)
+                || (data.chargeTimeMin > 0f && (!Finite(data.chargeTimeMax) || data.chargeTimeMax <= data.chargeTimeMin
+                    || !Finite(data.chargeDamageMultiplier) || data.chargeDamageMultiplier <= 0f
+                    || data.endMode != ActionEndMode.Timed || data.motionOnly)))
+            {
+                return Reject("Authored charge requires increasing finite times, a positive multiplier, and a timed action.", out error);
+            }
             if (!FiniteNonNegative(data.duration)) { return Reject("duration must be finite and nonnegative.", out error); }
             if (!FiniteNonNegative(data.moveSpeed)) { return Reject("moveSpeed must be finite and nonnegative.", out error); }
             if (!FiniteNonNegative(data.moveStartTime)) { return Reject("moveStartTime must be finite and nonnegative.", out error); }

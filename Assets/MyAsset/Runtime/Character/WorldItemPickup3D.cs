@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
+using UnityEngine.Pool;
 using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
@@ -68,10 +69,17 @@ namespace Game.Runtime
         private static void ResetStatics() => s_Active.Clear();
 
         /// <summary>敵ドロップを現在の区画に置く。取得するまで、または区画・スロットの再読込まで残る。</summary>
-        public static WorldItemPickup3D Spawn(Scene scene, Vector3 position, ItemEntry item)
+        public static WorldItemPickup3D Spawn(Scene scene, Vector3 position, ItemEntry item) =>
+            Spawn(scene, position, new[] { item });
+
+        internal static WorldItemPickup3D Spawn(Scene scene, Vector3 position, ItemEntry[] items)
         {
-            if (!scene.IsValid() || !scene.isLoaded || !CanPlace(item)
+            if (!scene.IsValid() || !scene.isLoaded || items == null || items.Length == 0
                 || !float.IsFinite(position.x) || !float.IsFinite(position.y) || !float.IsFinite(position.z)) { return null; }
+            foreach (ItemEntry item in items)
+            {
+                if (!CanPlace(item)) { return null; }
+            }
 
             GameObject root = GameObject.CreatePrimitive(PrimitiveType.Cube);
             root.SetActive(false);
@@ -81,7 +89,7 @@ namespace Game.Runtime
             root.transform.localScale = Vector3.one * k_DropMarkerSize;
             root.GetComponent<Collider>().enabled = false;
             WorldItemPickup3D pickup = root.AddComponent<WorldItemPickup3D>();
-            pickup._items = new[] { item };
+            pickup._items = items;
             pickup.respawnOnAreaReload = true;
             pickup._spawnedDrop = true;
             root.SetActive(true);
@@ -160,7 +168,10 @@ namespace Game.Runtime
         internal static bool TryFindInteraction(CharacterActor3D knight, ref float bestDistance, out NpcInteraction3D target)
         {
             target = null;
-            foreach (WorldItemPickup3D pickup in s_Active)
+            // スロット同期で古いドロップを破棄すると、有効な配置の一覧が変わる。
+            using var candidatesLease = ListPool<WorldItemPickup3D>.Get(out List<WorldItemPickup3D> candidates);
+            candidates.AddRange(s_Active);
+            foreach (WorldItemPickup3D pickup in candidates)
             {
                 if (pickup == null || !pickup._interaction.TryGetDistanceSquared(knight, out float distance)
                     || distance >= bestDistance) { continue; }
@@ -286,7 +297,7 @@ namespace Game.Runtime
 
         private void RemoveDrop()
         {
-            // 近傍検索中は利用不可にし、検索リストからの削除は破棄時に行う。
+            // 破棄の完了を待たず、他の拾得操作からも利用不可にする。
             _dropRemoved = true;
             Destroy(gameObject);
         }

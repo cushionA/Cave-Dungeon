@@ -301,6 +301,7 @@ namespace Game.Core
         Door,
         Switch,
         ItemPickup,
+        AbilityReward,
     }
 
     public enum ItemCategory : byte
@@ -614,5 +615,7 @@ namespace Game.Core
         Active,
         /// <summary>硬直 — 行動後の隙。MotionInfo.recoveryDuration に対応</summary>
         Recovery,
+        /// <summary>予備動作後に入力の解放を待つ。</summary>
+        Charging,
     }
 }

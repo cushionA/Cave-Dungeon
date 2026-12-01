@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Game.Core
@@ -9,6 +10,9 @@ namespace Game.Core
         private readonly EquipmentStore _equipment;
         private readonly GameEvents _events;
         private readonly Dictionary<int, AbilityFlag> _notifiedFlags = new Dictionary<int, AbilityFlag>();
+
+        private int _permanentOwner;
+        private PermanentPlayerAbilities _permanentAbilities;
 
         internal CharacterStatsSystem(IEquipmentWorld world, EquipmentStore equipment, GameEvents events)
         {
@@ -24,7 +28,30 @@ namespace Game.Core
                 ? actor.publishedFlags : AbilityFlag.None);
         }
 
-        internal void Unregister(int ownerHash) => _notifiedFlags.Remove(ownerHash);
+        internal void SetPermanentAbilityOwner(int ownerHash, PermanentPlayerAbilities abilities)
+        {
+            int previousOwner = _permanentOwner;
+            _permanentOwner = ownerHash;
+            _permanentAbilities = abilities;
+            if (Recalculate(ownerHash, false) && TryGetActor(ownerHash, out EquipmentActorState actor))
+            {
+                _notifiedFlags[ownerHash] = actor.publishedFlags;
+            }
+            if (previousOwner != 0) { Recalculate(previousOwner); }
+        }
+
+        internal void RefreshPermanentAbilityOwner()
+        {
+            if (_permanentOwner != 0) { Recalculate(_permanentOwner); }
+        }
+
+        internal void Unregister(int ownerHash)
+        {
+            _notifiedFlags.Remove(ownerHash);
+            if (ownerHash != _permanentOwner) { return; }
+            _permanentOwner = 0;
+            _permanentAbilities = null;
+        }
 
         internal void ClearEquipment(int ownerHash)
         {
@@ -52,13 +79,24 @@ namespace Game.Core
             return true;
         }
 
+        /// <summary>現在の遠征騎士が、指定した能力をスロットに追加できるか。</summary>
+        public bool CanGrantPermanentAbilityFlags(int ownerHash, AbilityFlag flags) =>
+            ownerHash != 0 && ownerHash == _permanentOwner && _permanentAbilities.CanGrant(flags);
+
         public bool GrantAbilityFlags(int ownerHash, AbilityFlag flags)
         {
             if (!_equipment.TryGetMutableHolder(ownerHash, out EquipmentHolder holder)
                 || !TryGetActor(ownerHash, out EquipmentActorState actor)) { return false; }
-            AbilityFlag intrinsic = actor.intrinsicFlags | flags;
-            if (intrinsic == actor.intrinsicFlags) { return false; }
-            actor.intrinsicFlags = intrinsic;
+            if (ownerHash == _permanentOwner)
+            {
+                if (!_permanentAbilities.Grant(flags)) { return false; }
+            }
+            else
+            {
+                AbilityFlag intrinsic = actor.intrinsicFlags | flags;
+                if (intrinsic == actor.intrinsicFlags) { return false; }
+                actor.intrinsicFlags = intrinsic;
+            }
             Commit(ownerHash, holder, ref actor);
             PublishChanges(ownerHash, holder);
             return true;
@@ -96,11 +134,20 @@ namespace Game.Core
             actor.equipment.attributeModifiers = derived.attributeModifiers;
             actor.equipment.activeFlags = holder != null ? holder.GetCombinedAbilityFlags() : AbilityFlag.None;
             actor.equipment.totalWeight = holder != null ? holder.GetTotalWeight() : 0;
-            actor.publishedFlags = actor.intrinsicFlags | actor.equipment.activeFlags;
+            actor.equipment.usesDerivedWeightCapacity = derived.maxWeightCapacity.HasValue;
+            if (derived.maxWeightCapacity is float capacity)
+            {
+                actor.equipment.maxWeightCapacity = capacity;
+                // 容量0で重量がある場合も、カーブへ渡せる最大の有限比率を保つ。
+                double weight = Math.Max(0f, actor.equipment.totalWeight);
+                actor.equipment.weightRatio = weight == 0d ? 0f : (float)Math.Min(float.MaxValue, weight / capacity);
+            }
+            AbilityFlag permanent = ownerHash == _permanentOwner ? _permanentAbilities.PublishedFlags : AbilityFlag.None;
+            actor.publishedFlags = actor.intrinsicFlags | actor.equipment.activeFlags | permanent;
             _world.CommitActor(ownerHash, actor);
         }
 
-        private static EquipmentStatModifiers GetModifiers(IEquippable item) =>
+        internal static EquipmentStatModifiers GetModifiers(IEquippable item) =>
             item is IEquipmentStatsProvider provider ? provider.StatModifiers : default;
     }
 }

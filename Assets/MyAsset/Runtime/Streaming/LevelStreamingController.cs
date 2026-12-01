@@ -33,6 +33,7 @@ namespace Game.Runtime
         private string _unloadOperationScene;
         private readonly Dictionary<Scene, string> _streamedScenes = new Dictionary<Scene, string>();
         private SaveManager _saves;
+        private readonly List<int> _expeditionActorHashes = new List<int>();
 
         // シーン有効性チェックの注入フック（テスト用）。null時は SceneManager.GetSceneByName を使用。
         private Func<string, bool> _sceneValidityChecker;
@@ -41,6 +42,41 @@ namespace Game.Runtime
         private Action<string> _fallbackLoader;
 
         public LevelStreamingOrchestrator Orchestrator => _orchestrator;
+
+        /// <summary>騎士の所属シーンと同じか、同じ遠征で利用可能になった区画かを調べる。</summary>
+        public static bool CanUseExpeditionScene(Scene knightScene, Scene targetScene)
+        {
+            if (!targetScene.isLoaded) { return false; }
+            LevelStreamingController streaming = GameManager.LevelStreaming;
+            if (knightScene == targetScene)
+            {
+                return streaming == null || !streaming._streamedScenes.TryGetValue(targetScene, out string key)
+                    || streaming.IsAvailableArea(key);
+            }
+            return streaming != null && streaming.IsAvailableAreaOf(knightScene, targetScene);
+        }
+
+        /// <summary>シーン間参照を持たない区画から、永続シーンの現在の騎士を特定する。</summary>
+        public CharacterActor3D FindPersistentKnight(Scene area)
+        {
+            if (!isActiveAndEnabled || _orchestrator == null || GameManager.Data == null) { return null; }
+            Scene persistent = ResolveScene(_orchestrator.PersistentScene);
+            if (persistent != area && !IsAvailableAreaOf(persistent, area)) { return null; }
+
+            SoACharaDataDic data = GameManager.Data;
+            CharacterActor3D result = null;
+            _expeditionActorHashes.Clear();
+            data.GetAllHashes(_expeditionActorHashes);
+            foreach (int hash in _expeditionActorHashes)
+            {
+                if ((data.GetFlags(hash).Feature & CharacterFeature.Player) == 0
+                    || data.GetManaged(hash) is not CharacterActor3D candidate || !candidate.isActiveAndEnabled
+                    || candidate.gameObject.scene != persistent || !candidate.IsAlive) { continue; }
+                if (result != null) { return null; }
+                result = candidate;
+            }
+            return result;
+        }
 
         internal bool IsPersistentScene(Scene scene) => isActiveAndEnabled && _orchestrator != null && scene.isLoaded
             && ResolveScene(_orchestrator.PersistentScene) == scene;
@@ -51,6 +87,12 @@ namespace Game.Runtime
                 && _orchestrator.IsLoaded(key)
                 && (!requireActive || string.Equals(_orchestrator.ActiveScene, key, StringComparison.Ordinal))
                 && persistent.GetPhysicsScene() == area.GetPhysicsScene();
+
+        private bool IsAvailableAreaOf(Scene persistent, Scene area)
+            => IsLoadedAreaOf(persistent, area) && IsAvailableArea(_streamedScenes[area]);
+
+        private bool IsAvailableArea(string key)
+            => isActiveAndEnabled && key != _unloadOperationScene && _orchestrator?.IsAvailableArea(key) == true;
 
         /// <summary>IGameSubManager 初期化順。数値が小さいほど先。</summary>
         public int InitOrder => k_InitOrder;

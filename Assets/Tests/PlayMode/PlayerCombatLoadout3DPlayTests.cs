@@ -19,7 +19,6 @@ namespace Game.Tests.PlayMode
         private const int k_ActorLayer = 8;
         private const int k_MagicCost = 12;
         private const float k_CastWindup = 0.2f;
-        private readonly InputTestFixture _devices = new InputTestFixture();
         private readonly List<ScriptableObject> _assets = new List<ScriptableObject>();
         private Scene _previousScene;
         private Scene _room;
@@ -27,7 +26,10 @@ namespace Game.Tests.PlayMode
         private Gamepad _pad;
         private PlayerInput _playerInput;
         private CharacterActor3D _knight;
-        private bool _isolatedInput;
+        private InputSettings.EditorInputBehaviorInPlayMode _previousEditorInputBehavior;
+        private InputSettings.BackgroundBehavior _previousBackgroundBehavior;
+        private bool _previousRunInBackground;
+        private bool _restoreInputSettings;
         private string _savePath;
 
         [UnitySetUp]
@@ -43,8 +45,14 @@ namespace Game.Tests.PlayMode
 #endif
             Assert.IsNotNull(source);
             string shippedActions = source.ToJson();
-            _devices.Setup();
-            _isolatedInput = true;
+            InputSettings settings = InputSystem.settings;
+            _previousEditorInputBehavior = settings.editorInputBehaviorInPlayMode;
+            _previousBackgroundBehavior = settings.backgroundBehavior;
+            _previousRunInBackground = Application.runInBackground;
+            _restoreInputSettings = true;
+            Application.runInBackground = true;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             _actions = InputActionAsset.FromJson(shippedActions);
             _pad = InputSystem.AddDevice<Gamepad>();
 
@@ -119,10 +127,14 @@ namespace Game.Tests.PlayMode
             if (_savePath != null && Directory.Exists(_savePath)) { Directory.Delete(_savePath, true); }
             _savePath = null;
             yield return null;
-            if (_isolatedInput)
+            if (_pad?.added == true) { InputSystem.RemoveDevice(_pad); }
+            if (_restoreInputSettings)
             {
-                _devices.TearDown();
-                _isolatedInput = false;
+                InputSettings settings = InputSystem.settings;
+                settings.editorInputBehaviorInPlayMode = _previousEditorInputBehavior;
+                settings.backgroundBehavior = _previousBackgroundBehavior;
+                Application.runInBackground = _previousRunInBackground;
+                _restoreInputSettings = false;
             }
             _pad = null;
         }
@@ -393,11 +405,13 @@ namespace Game.Tests.PlayMode
             AttackInfo spell = CreateProjectile("Spell", AttackCategory.Magic, 7);
             AttackInfo technique = CreateProjectile("Shield technique", AttackCategory.Ranged, 3);
             technique.equipmentSource = AttackEquipmentSource.Shield;
+            technique.useEquipmentDamageSource = true;
+            technique.baseDamage = new ElementalStatus { slash = 8 };
             technique.priority = 10;
             AttackInfo blocked = CreateProjectile("Lower-priority technique", AttackCategory.Ranged, 3);
             blocked.equipmentSource = AttackEquipmentSource.Shield;
             blocked.priority = 1;
-            EquipmentDefinition shield = CreateGear(EquipSlot.Shield, 0);
+            EquipmentDefinition shield = CreateGear(EquipSlot.Shield, 4);
             StatusEffectDefinition slow = ScriptableObject.CreateInstance<StatusEffectDefinition>();
             _assets.Add(slow);
             slow.effect = StatusEffectId.Slow;
@@ -409,7 +423,7 @@ namespace Game.Tests.PlayMode
             PlayerCombatLoadout3D.ShieldOption option = Shield(shieldId, shield, technique);
             PlayerCombatLoadout3D.ShieldOption weak = Shield(weakId, CreateGear(EquipSlot.Shield, 0), blocked);
             PlayerCombatLoadout3D loadout = CreateKnight(
-                weapons: new[] { Weapon(weaponId, CreateGear(EquipSlot.Weapon, 0), weapon) },
+                weapons: new[] { Weapon(weaponId, CreateGear(EquipSlot.Weapon, 20), weapon) },
                 spells: new[] { Spell(spellId, spell) }, shields: new[] { option, weak });
             GameObject visual = new GameObject("Shield presentation");
             visual.transform.SetParent(_knight.transform, false);
@@ -438,7 +452,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(mana - 3, Mp());
             SendGuardAndTrigger(guard: false, trigger: false);
             Fly();
-            Assert.Less(Hp(target), 100);
+            Assert.AreEqual(88, Hp(target), "Shield technique uses its authored 8 plus shield 4.");
             Assert.AreEqual(0.5f, GameManager.Data.GetStatusEffects(target.Actor.Hash).MoveSpeedMultiplier);
             GameManager.Actions.Execution.Tick(0.5f);
 
