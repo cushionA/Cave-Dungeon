@@ -6818,7 +6818,7 @@
       "title": "騎士の現在の移動能力で3D通路の遮蔽を開閉する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/Equipment/EquipmentStore.cs",
@@ -6869,8 +6869,17 @@
       "tests": [
         "Assets/Tests/PlayMode/AbilityGate3DPlayTests.cs"
       ],
-      "notes": "作者が騎士・単一能力・通路を塞ぐコライダーを指定する。同じ3D物理シーンにいる登録済みの騎士の現在能力から、有効化時と固定更新で遮蔽を切り替える。現在の個体への装備・解除・恒久能力付与とエリア再訪を扱う。移動技、獲得元、永続ゲートの保存、実シーン配置は親経路で追跡する。",
-      "verification_hashes": {}
+      "notes": "作者が騎士・単一能力・通路を塞ぐコライダーを指定する。同じ3D物理シーンにいる登録済みの騎士の現在能力から、有効化時と固定更新で遮蔽を切り替える。現在の個体への装備・解除・恒久能力付与とエリア再訪を扱う。移動技、獲得元、永続ゲートの保存、実シーン配置は親経路で追跡する。 Unity 6000.6.8f1 で PlayMode 3件が通過。通路制御なしの対照では3件が失敗した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs": "82232a760285fb46942fcfc23d06a125d4dc760c80df0666566b418e30398069",
+        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
+        "Assets/MyAsset/Core/Equipment/SoAEquipmentWorld.cs": "68204caebf0ae4b30600e3b70bfdc0e503fd8bfaf641d4101e326998f678bc3f",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "19721f467b7c96680264ba777e65f799ff28b4b62ca0fab52c2bd084a39ce0a3",
+        "Assets/MyAsset/Core/World/Gate/GateConditionChecker.cs": "da7a2efba97ba70c71c34ac697a70b91ad28159d2b43750bd17706f9522cde37",
+        "Assets/MyAsset/Runtime/GameManager.cs": "606684ce62e8fb27c13b49074a891a562bd9c0b9a0df8d294e51625eb3b19d17",
+        "Assets/MyAsset/Runtime/World/AbilityGate3D.cs": "0b6f0004bfd4d4df991c990c6fae1a1126792aca269919a425ccf35610ca2307",
+        "Assets/Tests/PlayMode/AbilityGate3DPlayTests.cs": "37d4acc795397de419b0efe200b6d795bc052a8af36505d8b5aa5e3dcc4bdb2d"
+      }
     }
   },
   {
