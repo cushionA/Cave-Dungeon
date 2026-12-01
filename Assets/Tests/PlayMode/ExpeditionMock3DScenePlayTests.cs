@@ -111,6 +111,9 @@ namespace Game.Tests.PlayMode
             AttackInfo sword = new SerializedObject(input).FindProperty("attack3D").objectReferenceValue as AttackInfo;
             Assert.IsNotNull(sword);
             Assert.That(sword.attack3D.shape, Is.EqualTo(AttackShape3D.Melee));
+            const int healingDraughtId = 4101;
+            InventoryManager inventory = GameManager.Inventory;
+            int carriedPotions = inventory.GetConsumableCount(healingDraughtId);
             GameActionRuntime actions = GameManager.Actions;
             for (int strike = 0; strike < 16 && sentinel.IsAlive; strike++)
             {
@@ -129,6 +132,13 @@ namespace Game.Tests.PlayMode
             PlayerProgression3D growth = knight.GetComponent<PlayerProgression3D>();
             Assert.AreEqual(2, growth.Level);
             Assert.AreEqual(150, growth.CurrentExp);
+            Assert.That(inventory.GetConsumableCount(healingDraughtId), Is.EqualTo(carriedPotions));
+            yield return WalkNear(knight, sentinel.Motor.FeetPosition + Vector3.back);
+            float nearest = float.PositiveInfinity;
+            Assert.IsTrue(WorldItemPickup3D.TryFindInteraction(knight, ref nearest, out NpcInteraction3D loot));
+            Assert.IsTrue(loot.TryInteract(knight));
+            Assert.That(inventory.GetConsumableCount(healingDraughtId), Is.EqualTo(carriedPotions + 1));
+            Assert.IsFalse(loot.TryInteract(knight));
             yield return null;
             Assert.IsTrue(GameManager.NextPlaythrough.CanBeginNext);
             Assert.That(nextCycle.style.display.value, Is.EqualTo(DisplayStyle.Flex));

@@ -58,6 +58,8 @@ AIMode "通常":
 
 同じコンポーネントの `Item Drops` に、品目ID、カテゴリ、スタック上限、出現率（0〜1）、正の個数範囲を行ごとに設定する。出現抽選に当たった行は、上下限を含む整数の個数を別に抽選する。当たった品は敵の足元にまとめて置く。騎士が拾うと所持品に入った数だけ移り、入り切らなかった品は区画に残る。未取得の品は区画のアンロードやスロットの再読込で消え、拾った品と加算済みの通貨は遠征の保存対象になる。[ドロップ抽選](../../Assets/MyAsset/Core/AI/Enemy/DropTable.cs)・[3D拾得](../../Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs)
 
+遠征モックの坑道の番人は、撃破すると足元に回復薬を1個落とす。既存の補給宝箱や消耗品ベルトと同じ品目IDを使う。[遠征モック](../../Assets/Scenes/ExpeditionMock3DScene.unity)
+
 ```
 敵HP <= 0 → GameManager.Events.OnCharacterDeath
     ↓
