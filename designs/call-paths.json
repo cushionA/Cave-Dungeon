@@ -6956,18 +6956,18 @@
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs"
       ],
-      "notes": "接地時の作者指定近接前進、作者指定チャージ、マルチロック受理と中断の動作を検証した。出荷用パッド入力で前進時間と距離、物理壁での停止、中断後に再開しないこと、溜め中の前進保留と解放後の再開を確認。空中では攻撃が開始でき、接地専用の前進は適用しない。回避、短押し、溜め表示と実際のHP減少、マルチロック選択・発射も確認した。敵接触の移動応答、入力を使う技移動、空中専用の移動は別の移動仕様で扱う。 Unity 6000.6.8f1 の統合PlayMode 22件が成功。",
+      "notes": "接地時の作者指定近接前進、作者指定チャージ、マルチロック受理と中断の動作を検証した。出荷用パッド入力で前進時間と距離、物理壁での停止、中断後に再開しないこと、溜め中の前進保留と解放後の再開を確認。空中では攻撃が開始でき、接地専用の前進は適用しない。回避、短押し、溜め表示と実際のHP減少、マルチロック選択・発射も確認した。敵接触の移動応答、入力を使う技移動、空中専用の移動は別の移動仕様で扱う。 Unity 6000.6.8f1 の統合PlayMode 22件が成功。 3Dでは溜めループ未設定時に予備動作の最後の姿勢を表示し、上限時間後も解放まで発射しないことを実入力で確認した。 Unity 6000.6.8f1 の関連PlayMode 76件が成功（PlayMode.mI1aiQL7）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "5a6a1b734a4a3105f636675c1a177baa6fb7121ae09040a90fabe6539b4fb1ac",
         "Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs": "c8e687e19a93bb22c78d09992243761b5d85bb817a0367d9b50f04a292730944",
-        "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "72728e6a6dbd36d6c26a3890a001dadbca79c446464d3ec28577869fa84a2719",
+        "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "81028d3cf6d815fe64709c16d6a9af4d64e5e3803f2405859814a7406f9992bd",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4bd9186954d28c44b7632b6ad46578b8502c209038354da041d76f343b6608e2",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "333cb3ab6f4200dfd6e2d993f9262b4efccc1eff65efa27efddafbd0d0669c45",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "7f8e72456d11a870f0a50e540030bf3c4d2b8fb5929159ca13283ade9051f6bb",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "15d37b3d523e33ee5fd6be3a7deff952a1d6e53eb66ae95bf0e9c0a1cdd7228e",
         "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "feb1b07b99b54e4b4150704a1c507a9a5e4ff92672f4925fb91116223a2998c2",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "5f07e8969ad42a27b5b130dd74d442525221b4de3ba21d86520e125d2d728a72",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "86356bf1f4282aaa7b83f7c995c62018a1d2c3d6b02260d48628fac8db25bd03",
         "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "aaddbc8b7a6b273ee4f4b9d6473e13cdd5b3df607de84e48d87cde1f33408658"
       }
     }
@@ -7020,7 +7020,7 @@
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "7f8e72456d11a870f0a50e540030bf3c4d2b8fb5929159ca13283ade9051f6bb",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "15d37b3d523e33ee5fd6be3a7deff952a1d6e53eb66ae95bf0e9c0a1cdd7228e",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "5f07e8969ad42a27b5b130dd74d442525221b4de3ba21d86520e125d2d728a72"
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "86356bf1f4282aaa7b83f7c995c62018a1d2c3d6b02260d48628fac8db25bd03"
       }
     }
   },
@@ -7074,7 +7074,7 @@
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs"
       ],
-      "notes": "作者設定のある技は同じ入力と個体世代の解放までチャージ相を保持する。短押し、途中の線形補間、最大以降、定義の再登録、世代交代と入力マップ無効化を確認。3Dの実入力から溜め用クリップを再生し、解放で指定倍率を直撃弾の実HP減少へ反映する。既存マルチロックは対象選択を続ける。 Unity 6000.6.8f1のEditMode 163件、PlayMode 58件が成功。 同じ機能の単独構成で追加のPlayMode 2件が成功。実ボタン入力で溜め中は接地前進を保留し、解放後に設定距離まで進む。空中では攻撃が成立し、接地専用の前進を適用しない。",
+      "notes": "作者設定のある技は同じ入力と個体世代の解放までチャージ相を保持する。短押し、途中の線形補間、最大以降、定義の再登録、世代交代と入力マップ無効化を確認。3Dの実入力から溜め用クリップを再生し、解放で指定倍率を直撃弾の実HP減少へ反映する。既存マルチロックは対象選択を続ける。 Unity 6000.6.8f1のEditMode 163件、PlayMode 58件が成功。 同じ機能の単独構成で追加のPlayMode 2件が成功。実ボタン入力で溜め中は接地前進を保留し、解放後に設定距離まで進む。空中では攻撃が成立し、接地専用の前進を適用しない。 3Dでは溜めループ未設定時に予備動作の最後の姿勢を表示し、上限時間後も解放まで発射しないことを実入力で確認した。 Unity 6000.6.8f1 の関連PlayMode 76件が成功（PlayMode.mI1aiQL7）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Actions/ActionDefinitionSnapshot.cs": "2c321cb80f259ccc5fb836593a59e01785e2899017e6f48e6cd8a3c1bd05e205",
         "Assets/MyAsset/Core/Actions/ActionDefinitionValidator.cs": "39a74b3095356ae044c1a9f0a723b484fd3f0f629ed891c375b8a00415d35fd0",
@@ -7082,14 +7082,14 @@
         "Assets/MyAsset/Core/Actions/ExecutionTypes.cs": "c201ba088992f431721d5f88453684b43f82a6431e7aae760bc42606e9f4a4ed",
         "Assets/MyAsset/Core/Common/Enums.cs": "9edfb119630cc87a9e2f900c20af13495104e91d5eb376028d630a1aaaba34e7",
         "Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs": "c8e687e19a93bb22c78d09992243761b5d85bb817a0367d9b50f04a292730944",
-        "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "72728e6a6dbd36d6c26a3890a001dadbca79c446464d3ec28577869fa84a2719",
+        "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "81028d3cf6d815fe64709c16d6a9af4d64e5e3803f2405859814a7406f9992bd",
         "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "8e3eab6b825e19eba11e7657fb48bc2100f73eba5a4ee793a62dd0b1142551f3",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4bd9186954d28c44b7632b6ad46578b8502c209038354da041d76f343b6608e2",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "333cb3ab6f4200dfd6e2d993f9262b4efccc1eff65efa27efddafbd0d0669c45",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "7f8e72456d11a870f0a50e540030bf3c4d2b8fb5929159ca13283ade9051f6bb",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "15d37b3d523e33ee5fd6be3a7deff952a1d6e53eb66ae95bf0e9c0a1cdd7228e",
         "Assets/Tests/EditMode/ActionExecutionAuthoredChargeTests.cs": "0db84f95901f91df33b223b43a6db50e010d594ef788863743249d02bbc66b64",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "5f07e8969ad42a27b5b130dd74d442525221b4de3ba21d86520e125d2d728a72",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "86356bf1f4282aaa7b83f7c995c62018a1d2c3d6b02260d48628fac8db25bd03",
         "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "feb1b07b99b54e4b4150704a1c507a9a5e4ff92672f4925fb91116223a2998c2"
       }
     }
@@ -9594,11 +9594,11 @@
       "notes": "対応した攻撃を押し続けて、実際のカメラに映る8方向から三体まで追加する。ボタンを離して弾別の割当または実際の近接命中へ渡す。入力マップ変更や無効化では消去し、通常の剣は押下で受け付ける。 Unity 6000.6.8f1でPlayerMultiLockInput3DPlayTests 3件、SpatialCombat3DPlayTests 17件、CharacterMotor3DScenePlayTests 7件が成功。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "51dbe300b4ffb75417862df9483470855a7814d11eeff80f6e741db1c875c076",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "5b7ab74e28265acb63652843fcf264396db0495bc763982ef6cac5124de2d94e",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "15d37b3d523e33ee5fd6be3a7deff952a1d6e53eb66ae95bf0e9c0a1cdd7228e",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "7f8e72456d11a870f0a50e540030bf3c4d2b8fb5929159ca13283ade9051f6bb",
         "Assets/MyAsset/Runtime/UI/MultiLockMarkerHud3D.cs": "946153088d0e95f163f03b26a7453f16fff7e6a3d6ecb66df368a6f9045c5d9f",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "080ef2200a1319f282b7cec95cacc414899a8881c567901066768060fab43add",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4bd9186954d28c44b7632b6ad46578b8502c209038354da041d76f343b6608e2",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "86356bf1f4282aaa7b83f7c995c62018a1d2c3d6b02260d48628fac8db25bd03",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7b7c05c5110915b28be5cb4c8856dfbfc8b070c802a2431032f2b00de5d58851"
       }
@@ -11299,12 +11299,12 @@
         "Assets/MyAsset/Data/PLACEHOLDER_KnightSword3D.asset.meta": "d154f4a09b6021c998ff30e9201b4d33bfb48bfd1cf81a88b974f07de71edc06",
         "Assets/MyAsset/Data/PLACEHOLDER_MineCrossbow3D.asset": "a95e47ebc6cd600aad3eac7dd7b28dc9de6d6f7c3066a49f1ed424c7ceb05793",
         "Assets/MyAsset/Data/PLACEHOLDER_MineCrossbow3D.asset.meta": "9b70cf95c63550b67779c7d1f253172119968e4b805a42362106c7facbca80f2",
-        "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "d2db8675c9cb6a2cc9a875f449a9f0751588a7a8aa168045b7d9dd48c1fa2735",
+        "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "81028d3cf6d815fe64709c16d6a9af4d64e5e3803f2405859814a7406f9992bd",
         "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "db437a1479551d645ef54251741b07bfe5b9fbab1d7ef3b0c409c91bc9305c3e",
-        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "623b1a5ad74c7922c92c43b1c585875e6cf80874b047929683e06782912fc212",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "8e3eab6b825e19eba11e7657fb48bc2100f73eba5a4ee793a62dd0b1142551f3",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4bd9186954d28c44b7632b6ad46578b8502c209038354da041d76f343b6608e2",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "51dbe300b4ffb75417862df9483470855a7814d11eeff80f6e741db1c875c076",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "15d37b3d523e33ee5fd6be3a7deff952a1d6e53eb66ae95bf0e9c0a1cdd7228e",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "afc3f5d82577af7a08f4c29728c5959381deca897773a88d3752a3b0b92d7101",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "df4fe20eaad93407cea0a060dc8f72ec103ea61638f4337732bd2d0f3408857c",
         "Assets/Tests/PlayMode/MotionPresentationTests.cs": "7294be77b764c8e45c4d03572f5dd7674f15b2e18f8830ad77d1d7644316f97e"
@@ -11368,7 +11368,7 @@
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicCircleRecovery.anim.meta": "304c53ed8c47901f9e43c0b2e66ee94d3d5f0058fa4c15470aff49bc90456f7a",
         "Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset": "88449e971e69ac9e767a7e2f4a36c636cb81afb16fd586a07808fbfb3c735e9e",
         "Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset.meta": "25785df65f3ced39e6737e72cf19bbb78f52a998b5c2d692c69a67c80b11ea0b",
-        "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "72728e6a6dbd36d6c26a3890a001dadbca79c446464d3ec28577869fa84a2719",
+        "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "81028d3cf6d815fe64709c16d6a9af4d64e5e3803f2405859814a7406f9992bd",
         "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "db437a1479551d645ef54251741b07bfe5b9fbab1d7ef3b0c409c91bc9305c3e",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4bd9186954d28c44b7632b6ad46578b8502c209038354da041d76f343b6608e2",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
@@ -11430,7 +11430,7 @@
         "Assets/MyAsset/Data/PLACEHOLDER_EmberFlaskMotion3D.asset.meta": "ba5ecb554291878f84ef870639f0a75f6a84c8f2129fc8ff1d5f116808f89042",
         "Assets/MyAsset/Data/PLACEHOLDER_HealingDraughtMotion3D.asset": "e06603ce6966b1b7f2092fdb67a538d59069a439adc13b021bd4689a2e87594b",
         "Assets/MyAsset/Data/PLACEHOLDER_HealingDraughtMotion3D.asset.meta": "f1d492d66b391910e35fc2457e11af45ebac101950ee5eea0880cda0608c7635",
-        "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "d2db8675c9cb6a2cc9a875f449a9f0751588a7a8aa168045b7d9dd48c1fa2735",
+        "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "81028d3cf6d815fe64709c16d6a9af4d64e5e3803f2405859814a7406f9992bd",
         "Assets/MyAsset/Runtime/Character/PlayerItemUse3D.cs": "00d0603650ca341ff3276e994e195fb389b68b4acf6fde3887b7195a9ff15313",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.Consumables3D.cs": "ff703ab5f5da164c557711352d5c5520d2fc5c0178905389451046ee60b20960",
