@@ -410,6 +410,57 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(chest.CanInteract(knight.Actor.Hash));
         }
 
+        [UnityTest]
+        public IEnumerator AuthoredFloorWeapon_WhenAlreadyOwned_ShowsReasonAndKeepsItsReceipt()
+            => CheckAlreadyOwnedPickup(spawnDrop: false);
+
+        [UnityTest]
+        public IEnumerator SpawnedWeaponDrop_WhenAlreadyOwned_ShowsReasonAndRemainsUntilReload()
+            => CheckAlreadyOwnedPickup(spawnDrop: true);
+
+        private IEnumerator CheckAlreadyOwnedPickup(bool spawnDrop)
+        {
+            _pickupDevices = new InputTestFixture();
+            _pickupDevices.Setup();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            ConfigurePickupKeyboard(knight, keyboard, mouse);
+            yield return new WaitForFixedUpdate();
+
+            const string placementId = "expedition.mock.weapon-cache";
+            const string ownedMessage = "すでに所持しています。";
+            var item = new ItemEntry { itemId = 4203, category = ItemCategory.Weapon, count = 1, maxStack = 1 };
+            InventoryManager inventory = GameManager.Inventory;
+            Assert.That(inventory.Add(item.itemId, item.category, 1, 1), Is.EqualTo(1));
+            Assert.Less(inventory.RegularSlotCount, InventoryManager.k_MaxSlotCount);
+            Assert.IsNotNull(GameManager.Saves.Save(0));
+
+            NpcInteraction3D weapon = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition weapon pickup");
+            yield return WalkNear(knight, weapon.transform.position + Vector3.back * 0.5f);
+            if (spawnDrop)
+            {
+                weapon.gameObject.SetActive(false);
+                WorldItemPickup3D drop = WorldItemPickup3D.Spawn(_mock, knight.Motor.FeetPosition + Vector3.right * 0.3f, item);
+                Assert.IsNotNull(drop);
+                weapon = drop.GetComponent<NpcInteraction3D>();
+            }
+            Assert.IsTrue(weapon.CanInteract(knight.Actor.Hash));
+
+            yield return HoldPickupKey(keyboard);
+            for (int i = 0; i < 15 && !HasPickupAlert(ownedMessage); i++) { yield return null; }
+            Assert.IsTrue(HasPickupAlert(ownedMessage), "The real pickup should explain why the owned weapon cannot be added.");
+            Assert.That(inventory.GetCount(item.itemId, item.category), Is.EqualTo(1));
+            Assert.That(GameManager.WorldItems.GetRemaining(placementId, item), Is.EqualTo(1));
+            Assert.IsTrue(weapon.CanInteract(knight.Actor.Hash));
+
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            yield return null;
+            if (spawnDrop) { Assert.IsTrue(weapon == null); }
+            else { Assert.IsTrue(weapon.CanInteract(knight.Actor.Hash)); }
+        }
+
         private void ConfigurePickupKeyboard(CharacterActor3D knight, Keyboard keyboard, Mouse mouse)
         {
             // 通知は表示だけを確かめる。別のUIアセットのポインター入力は模擬デバイスに接続しない。
