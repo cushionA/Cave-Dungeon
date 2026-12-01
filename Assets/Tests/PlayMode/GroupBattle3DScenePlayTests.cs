@@ -192,7 +192,8 @@ namespace Game.Tests.PlayMode
 
             Place(knight.Motor, new Vector3(2.8f, 0.08f, -5.8f));
             Place(lead.Motor, new Vector3(4f, 0.08f, -6f));
-            Place(follower.Motor, new Vector3(5.3f, 0.08f, -5.5f));
+            // 待機中も敵へ接近する。詠唱中に味方が爆発範囲へ入らない位置から始める。
+            Place(follower.Motor, new Vector3(7.3f, 0.08f, -6.3f));
             Place(enemy.Motor, new Vector3(4f, 0.08f, -2.5f));
             prop.transform.position = new Vector3(3.1f, 0.95f, -2.9f);
             Physics.SyncTransforms();
@@ -206,11 +207,19 @@ namespace Game.Tests.PlayMode
             bool launched = false;
             bool detonated = false;
             bool followerStarted = false;
+            string activeGeometry = "The accepted lead never entered Active.";
             prop.OnDetonated.AddListener(() => detonated = true);
             using IDisposable starts = GameManager.Events.OnActionExecution.Subscribe(notice =>
             {
-                if (notice.kind != ActionSignalKind.Started) { return; }
                 ActionExecution action = notice.execution;
+                if (notice.kind == ActionSignalKind.PhaseChanged && action.instanceId == leadAction
+                    && action.phase == AnimationPhase.Active)
+                {
+                    activeGeometry = $"At Active: prop {prop.transform.position}, lead {lead.Body.bounds.center}, "
+                        + $"follower {follower.Body.bounds.center}, knight {knight.Body.bounds.center}, "
+                        + $"target {enemy.Body.bounds.center}.";
+                }
+                if (notice.kind != ActionSignalKind.Started) { return; }
                 if (action.ownerRef == lead.Actor && action.targetRef == target && leadAction == 0)
                 {
                     leadAction = action.instanceId;
@@ -251,7 +260,7 @@ namespace Game.Tests.PlayMode
                 }
                 Assert.That(leadAction, Is.Positive);
                 Assert.That(leadGroup, Is.Positive);
-                Assert.IsTrue(launched, "The accepted lead must release a real projectile.");
+                Assert.IsTrue(launched, $"The accepted lead must release a real projectile. {activeGeometry}");
                 Assert.IsTrue(leadCompleted);
                 Assert.That(enemy.Actor, Is.EqualTo(target));
                 Assert.IsTrue(enemy.IsAlive);
