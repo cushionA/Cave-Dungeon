@@ -44,6 +44,8 @@ namespace Game.Tests.EditMode
         {
             const string listing = "merchant:potion";
             const string scenePath = "Assets/Scenes/ExpeditionEntrance.unity";
+            // EditModeにはゲーム起動時の許可リスト初期化がない。
+            SaveTypeRegistry.PrePopulatePrimitives();
             string directory = Path.Combine(Path.GetTempPath(), "ShopStockNextCycle-" + Guid.NewGuid().ToString("N"));
             try
             {
