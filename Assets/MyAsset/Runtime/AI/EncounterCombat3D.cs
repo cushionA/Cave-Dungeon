@@ -534,7 +534,7 @@ namespace Game.Runtime
 
             Vector3 move = Vector3.zero;
             bool jumpPressed = false;
-            if (canAttack && hasSighting && member.Attack != null && actor.Motor.IsGrounded
+            if (canAttack && hasSighting && member.Attack != null && actor.Motor.IsGrounded && !actor.Motor.IsGuarding
                 && sighting.Observer == owner)
             {
                 Vector3 offset = sighting.Position - actor.Motor.FeetPosition;
@@ -653,7 +653,7 @@ namespace Game.Runtime
             float attackRange, GameActionRuntime actions, Vector3 offset)
         {
             MissionAttackSlots3D slots = _attackSlots;
-            if (slots == null) { return false; }
+            if (slots == null || actor.Motor.IsGuarding) { return false; }
             var geometry = new MissionAttackSlots3D.ObservedGeometry(actor.Motor.Ground.Surface, attackRange, sightRange, obstructionLayers);
             CharacterBelong faction = Faction(actor);
             _orders.TryGetValue(faction, out Order order);

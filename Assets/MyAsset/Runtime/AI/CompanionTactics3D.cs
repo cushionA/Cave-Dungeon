@@ -183,6 +183,10 @@ namespace Game.Runtime
                 case ActionCommandKind.MoveToTarget: direction = FollowDirection(_owner, target, 1f); break;
                 case ActionCommandKind.Flee:
                 case ActionCommandKind.Retreat: direction = -FollowDirection(_owner, target, 0f); break;
+                case ActionCommandKind.Guard:
+                    if (!IsExecuting) { return false; }
+                    direction = FollowDirection(_owner, _knight, _followDistance);
+                    break;
             }
             return true;
         }
@@ -224,7 +228,8 @@ namespace Game.Runtime
             else
             {
                 float duration = command.sustained.duration > 0f ? command.sustained.duration : 0.3f;
-                if (command.kind == ActionCommandKind.Guard && !_actions.TrySetGuarding(ownerHash, true, out _instance, duration))
+                if (command.kind == ActionCommandKind.Guard
+                    && !_actions.TrySetGuarding(ownerHash, true, out _instance, duration, direction3D: GetObservedGuardDirection(target)))
                 {
                     return new ActionDispatchResult(ActionDispatchStatus.Rejected);
                 }
@@ -233,6 +238,18 @@ namespace Game.Runtime
                 _motionEnd = Time.fixedTime + duration;
             }
             return new ActionDispatchResult(ActionDispatchStatus.Accepted, _instance, targetRef: target);
+        }
+
+        private Vector2 GetObservedGuardDirection(ActorRef target)
+        {
+            if (!MultiLockTargeting3D.TryGetActor(target, out CharacterActor3D threat)
+                || threat.gameObject.scene.GetPhysicsScene() != _owner.gameObject.scene.GetPhysicsScene()) { return default; }
+            SoACharaDataDic data = GameManager.Data;
+            if (!AttackTargetRules.CanAffect(_ownerRef, data.GetFlags(_ownerRef.Hash).Belong,
+                target, data.GetFlags(target.Hash).Belong, AttackTargetRelation.Hostile)) { return default; }
+
+            Vector3 facing = threat.Motor.FeetPosition - _owner.Motor.FeetPosition;
+            return new Vector2(facing.x, facing.z);
         }
 
         public void CancelCurrent()
