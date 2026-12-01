@@ -63,10 +63,10 @@
         "Assets/Tests/EditMode/InventorySystemTests.cs",
         "Assets/Tests/EditMode/Integration_SaveSystemTests.cs"
       ],
-      "notes": "KeyItem を通常99枠から除外し、同じIDの新規取得は1個までに制限する。旧セーブの数量・重複エントリと同じIDの別カテゴリを保持する。床置き・宝箱からの鍵の拾得は配置アイテムの経路で確認する。 Unity 6000.6.8f1 の最終 EditMode 35件が通過。空の旧エントリを残す修正前の対照では2件が失敗した。",
+      "notes": "#154 0826f487 と #187 12686ee の統合 5ba63b8 で EditMode 36件が成功（EditMode.bX2f1VlN）。旧鍵の数量・重複行・空行の再利用と同じIDの盾を保持した。通常99枠では追加の盾を拒否し、盾と同じIDの鍵は1個取得できた。床置き・宝箱からの鍵の拾得は配置アイテムの経路で確認する。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "52defb5193e658588fe17ae92ec8a5a0d2d6e215fac85cb082e3f1a11d510a39",
-        "Assets/Tests/EditMode/Integration_SaveSystemTests.cs": "8e23cc4256ac18e3ba08695c2e593adae0a2898e7f454614bed28f5b451d6822",
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "e124c0965c45be4a0cc0bc487185a9e35573034e59f697faa82a2aa9ca7188cf",
+        "Assets/Tests/EditMode/Integration_SaveSystemTests.cs": "78ad9036acfc30786c4fe09853198f82c123887ad8c1c0c69f79ffb00790d3fa",
         "Assets/Tests/EditMode/InventorySystemTests.cs": "ded50e734d16b3a606eb7c4cc25d91d7310f999ca86959abd1db808b17ffa64a"
       }
     }
@@ -99,9 +99,9 @@
       "tests": [
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs"
       ],
-      "notes": "鍵を保持した旧セーブで、初期連携は通常枠に付与分の空きが揃った時点で有効になる。 配置アイテムのPRと組み合わせ、対象実装・テストが同じ Unity 6000.6.8f1 の連携入力・遠征の PlayMode 21件が通過。",
+      "notes": "#154 0826f487 と #187 12686ee の統合 5ba63b8 で PlayMode 1件が成功（PlayMode.OIHZaydh）。鍵を保持した旧セーブで、通常枠に付与分の空きが揃うまで既存の連携を維持し、空きが揃ったあとで実入力が新しい連携を使う。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "52defb5193e658588fe17ae92ec8a5a0d2d6e215fac85cb082e3f1a11d510a39",
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "e124c0965c45be4a0cc0bc487185a9e35573034e59f697faa82a2aa9ca7188cf",
         "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "80aec85a61497012785355d8d9cbf10be9ff47cb124f6b3b78da409cb4a5f75c",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "32478f4d64cc54c406790af5ffbbf917c64998b9e8e94cd9cffbd79cb95b168a"
       }
@@ -6890,13 +6890,13 @@
         "Assets/Tests/EditMode/InventorySystemTests.cs",
         "Assets/Tests/EditMode/ShopSystemCoreTests.cs"
       ],
-      "notes": "実Unity EditMode 22件（EditMode.gnxZIO01）が成功。武器・盾・コア・プレイヤー魔法・連携技をカテゴリと品目IDごとに1個まで新規取得できる。旧保存の個数と行を維持し、所持済み商品の購入は支払い前に拒否する。消耗品と素材の複数スタック、および装備や技に必要な通常枠を確認した。",
+      "notes": "#154 0826f487 と #187 12686ee の統合 5ba63b8 で EditMode 36件が成功（EditMode.bX2f1VlN）。装備と技の同一カテゴリ・IDの上限1個、支払前の重複拒否、旧保存の保持、通常枠と進行鍵の共存を確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Common/Enums.cs": "840fc43144be2f92b5fde23d24cdd084bbf4892fff24e56e48c2e4f07a5faee0",
         "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "4fea41e99f5e537b8fb22ca90f3dc118cf5bfb4e44eb2abcdefa19368f777e45",
-        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "54caa9ec136f6c1b34fdf25aa7c698f2e7038d5c212da48c9c50519d0c155b0c",
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "e124c0965c45be4a0cc0bc487185a9e35573034e59f697faa82a2aa9ca7188cf",
         "Assets/MyAsset/Core/Shop/ShopLogic.cs": "1675a7bc417762f576f0c03398ba85b70d29d719d18e37bbb6e4ef335e29f146",
-        "Assets/Tests/EditMode/InventorySystemTests.cs": "152072b18da501ccb7e525e483b855e17b19fb6f833a69c5a5b49f15e3f2fe5a",
+        "Assets/Tests/EditMode/InventorySystemTests.cs": "ded50e734d16b3a606eb7c4cc25d91d7310f999ca86959abd1db808b17ffa64a",
         "Assets/Tests/EditMode/ShopSystemCoreTests.cs": "13724cf53115247bb2c0bb987074c8aaccfb6ea1cebea7f47e739f50c5d3fc0a",
         "Assets/Tests/EditMode/UniqueItemOwnershipTests.cs": "b3d634ef60ca376f76423a03080ba6792283d9e32f923537b8de9a4bf8b975f7"
       }
