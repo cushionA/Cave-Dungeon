@@ -46,6 +46,34 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(30, unarmed.defense.fire);
         }
 
+        [TestCase(0f, 125f)]
+        [TestCase(-0.5f, 125f)]
+        [TestCase(float.NaN, 125f)]
+        [TestCase(float.PositiveInfinity, 125f)]
+        [TestCase(float.NegativeInfinity, 125f)]
+        [TestCase(0.5f, 225f)]
+        [TestCase(float.MaxValue, float.MaxValue)]
+        public void CharacterStats_MndThresholdRate_UsesOnlyFinitePositiveAuthoring(float rate, float expected)
+        {
+            CharacterBaseStats basis = Basis();
+            basis.combat.statusDefense = new StatusEffectDefenseProfile
+            {
+                thresholdMultiplierBonus = 0.25f,
+                commonReduction = 0.5f,
+                poison = new StatusEffectDefense { immune = true },
+            };
+            object authored = basis;
+            typeof(CharacterBaseStats).GetField("statusThresholdBonusPerMnd")?.SetValue(authored, rate);
+            basis = (CharacterBaseStats)authored;
+            var growth = new CharacterGrowth { level = 1, allocatedStats = new StatModifier { mnd = 2 } };
+            StatusEffectDefense poison = CharacterStatCalculator.CalculateDerived(basis, growth, default, default, default, default)
+                .combat.statusDefense.Resolve(StatusEffectId.Poison, 0.5f);
+
+            Assert.AreEqual(expected, poison.threshold);
+            Assert.AreEqual(0.75f, poison.accumulationReduction);
+            Assert.IsTrue(poison.immune);
+        }
+
         [Test]
         public void CharacterStats_Registration_FillsDerivedMaximaWithoutApplyingBaseAttributesTwice()
         {
