@@ -87,6 +87,7 @@ namespace Game.Runtime
 
         private readonly HashSet<EncounterCombatant3D> _combatants = new();
         private readonly List<EncounterCombatant3D> _activeCombatants = new();
+        private readonly List<(ActorRef target, AIObservedAttackWindup3D windup)> _targetedMeleeWindups = new();
         private readonly List<ActorRef> _participants = new();
         private readonly EncounterObservation3D _observation = new();
         private readonly Dictionary<CharacterBelong, Order> _orders = new();
@@ -237,6 +238,11 @@ namespace Game.Runtime
             attackSlots.Refresh();
             if (!CanDriveAttempt(attackSlots)) { PublishOrderReceipts(); return; }
             CaptureFrame();
+            _targetedMeleeWindups.Clear();
+            if (_activeCombatants.Exists(member => member.ObservesMeleeWindup))
+            {
+                actions.CaptureTargetedMeleeWindups3D(_observation, _targetedMeleeWindups);
+            }
             _assignedStations.Clear();
             _occupiedStations.Clear();
             _orderAssignments.Clear();
@@ -396,7 +402,7 @@ namespace Game.Runtime
                 if (!detachedJump) { actor.Motor.SimulateFixedStep(airborne, false, Time.fixedDeltaTime); }
                 return;
             }
-            bool reactiveGuard = !movementBlocked && member.HoldProjectileGuard(actions, obstructionLayers);
+            bool reactiveGuard = !movementBlocked && member.HoldReactiveGuard(actions, obstructionLayers, _targetedMeleeWindups);
             if (reactiveGuard && (!IsRunning || !IsParticipant(actor) || actor.Actor != owner)) { return; }
             if (movementBlocked || reactiveGuard)
             {

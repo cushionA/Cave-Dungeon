@@ -15,9 +15,7 @@ namespace Game.Runtime
 
             foreach (KeyValuePair<long, CombatExecution> pair in _combat)
             {
-                if (pair.Value.attack3D.shape == AttackShape3D.None
-                    || !Execution.TryGetInstance(pair.Key, out ActionExecution execution)
-                    || execution.phase != AnimationPhase.Anticipation
+                if (!TryGetNativeAttackWindup3D(pair, out ActionExecution execution)
                     || !observation.TryGetActor(execution.ownerRef.Hash, out AIActorObservation source)
                     || source.actor != execution.ownerRef
                     || AttackTargetRules.GetRelation(self.flags.Belong, source.flags.Belong, source.actor == observer)
@@ -27,6 +25,28 @@ namespace Game.Runtime
                     execution.instanceId, execution.definitionId, execution.phaseElapsed));
             }
         }
+
+        internal void CaptureTargetedMeleeWindups3D(EncounterObservation3D observation,
+            List<(ActorRef target, AIObservedAttackWindup3D windup)> windups)
+        {
+            foreach (KeyValuePair<long, CombatExecution> pair in _combat)
+            {
+                if (pair.Value.attack3D.shape != AttackShape3D.Melee
+                    || (pair.Value.attack.feature & AttackFeature.Unguardable) != 0
+                    || !TryGetNativeAttackWindup3D(pair, out ActionExecution action)
+                    || !action.targetRef.IsValid || !observation.CanSee(action.targetRef, action.ownerRef))
+                {
+                    continue;
+                }
+
+                windups.Add((action.targetRef, new AIObservedAttackWindup3D(action.ownerRef,
+                    action.instanceId, action.definitionId, action.phaseElapsed)));
+            }
+        }
+
+        private bool TryGetNativeAttackWindup3D(KeyValuePair<long, CombatExecution> pair, out ActionExecution execution)
+            => Execution.TryGetInstance(pair.Key, out execution) && execution.phase == AnimationPhase.Anticipation
+                && pair.Value.attack3D.shape != AttackShape3D.None;
 
         private Collider[] _spatialOverlaps = new Collider[16];
         private readonly MultiLockTargeting3D _spatialTargeting = new MultiLockTargeting3D();
