@@ -7,6 +7,7 @@ using System.Reflection;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using Unity.PerformanceTesting;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -34,6 +35,48 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator AuthoredNPCQuest_SisterRefillsOnlyTheCasualtyWithoutResettingTheSurvivor()
             => RunAuthoredQuest(refillCasualty: true);
+
+        [UnityTest, Performance, Category("ExpeditionSummonProfile")]
+        public IEnumerator SummonLifecycleProfile_MeasuresCasualtyRefillWithOneSurvivor()
+        {
+            yield return OpenQuestRoom();
+            ExpeditionSummonLifecycleProfile.PrepareTwoEngineers();
+            ExpeditionSummonDeployment3D deployment = FindInRoom<ExpeditionSummonDeployment3D>();
+            Assert.IsTrue(deployment.TryDeployConfirmed());
+            // Isolate the lifecycle from autonomous movement. Unscaled frames still retire destroyed objects.
+            Time.timeScale = 0f;
+            var units = new List<ExpeditionSummonDeployment3D.DeployedSummon>(2);
+            deployment.CopyActiveSummons(units);
+            Assert.AreEqual(2, units.Count);
+            ActorRef survivor = units[0].Actor;
+            GameManager.Data.GetVitals(survivor.Hash).currentHp = 1;
+            var profile = new ExpeditionSummonLifecycleProfile("Expedition.CasualtyRefill");
+            profile.ObserveModel((CharacterActor3D)GameManager.Data.GetManaged(units[1].Actor.Hash), false);
+
+            for (int i = -ExpeditionSummonLifecycleProfile.Warmup; i < ExpeditionSummonLifecycleProfile.Samples; i++)
+            {
+                bool measured = i >= 0;
+                ActorRef retired = units[1].Actor;
+                GameManager.Data.GetVitals(retired.Hash).currentHp = 0;
+                GameManager.Events.FireCharacterDeath(retired, default);
+                profile.Begin();
+                bool refilled = deployment.TryDeployConfirmed();
+                profile.End(measured);
+                Assert.IsTrue(refilled);
+                deployment.CopyActiveSummons(units);
+                Assert.AreEqual(2, units.Count);
+                Assert.AreEqual(survivor, units[0].Actor);
+                Assert.AreEqual(1, GameManager.Data.GetVitals(survivor.Hash).currentHp);
+                Assert.IsFalse(GameManager.Actors.IsCurrent(retired));
+                ActorRef replacement = units[1].Actor;
+                Assert.IsTrue(GameManager.Actors.IsCurrent(replacement));
+                Assert.AreEqual(GameManager.Data.GetVitals(replacement.Hash).maxHp,
+                    GameManager.Data.GetVitals(replacement.Hash).currentHp);
+                profile.ObserveModel((CharacterActor3D)GameManager.Data.GetManaged(replacement.Hash), measured);
+                yield return null;
+                profile.ObserveEditorFrame(measured);
+            }
+        }
 
         private IEnumerator RunAuthoredQuest(bool refillCasualty)
         {

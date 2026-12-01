@@ -7,6 +7,7 @@ using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
 using R3;
+using Unity.PerformanceTesting;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -1034,6 +1035,59 @@ namespace Game.Tests.PlayMode
             for (int step = 0; step < 200 && !reflected; step++) { yield return new WaitForFixedUpdate(); }
             Assert.IsTrue(reflected);
             Assert.AreEqual(knightHp, GameManager.Data.GetVitals(knight.Actor.Hash).currentHp);
+        }
+
+        [UnityTest, Performance, Category("ExpeditionSummonProfile")]
+        public IEnumerator SummonLifecycleProfile_MeasuresReinforcementAtThreeActorCapacity()
+        {
+            yield return LoadMock(makeActive: true);
+            ExpeditionSummonLifecycleProfile.PrepareTwoEngineers();
+            var deployment = Find<ExpeditionSummonDeployment3D>("[PLACEHOLDER] Expedition sister");
+            var drill = Find<ExpeditionReinforcementDrill3D>("Reinforcement drill");
+            var budget = drill.GetComponent<ExpeditionEncounterBudget3D>();
+            var requested = new[] { new ExpeditionSquad.Selection(ExpeditionSummonLifecycleProfile.Species, 1) };
+            var units = new List<ExpeditionSummonDeployment3D.DeployedSummon>(3);
+            Assert.IsTrue(deployment.TryDeployConfirmed());
+            deployment.CopyActiveSummons(units);
+            Assert.AreEqual(2, units.Count);
+            ActorRef first = units[0].Actor;
+            ActorRef second = units[1].Actor;
+            var deploy = new ExpeditionSummonLifecycleProfile("Expedition.Reinforcement");
+            var withdraw = new ExpeditionSummonLifecycleProfile("Expedition.Withdraw");
+            float originalScale = Time.timeScale;
+            try
+            {
+                Time.timeScale = 0f;
+                for (int i = -ExpeditionSummonLifecycleProfile.Warmup; i < ExpeditionSummonLifecycleProfile.Samples; i++)
+                {
+                    bool measured = i >= 0;
+                    drill.Open();
+                    Assert.IsTrue(budget.CanDeployReinforcements);
+                    deploy.Begin();
+                    bool deployed = budget.TryDeployReinforcements(requested);
+                    deploy.End(measured);
+                    Assert.IsTrue(deployed);
+                    deployment.CopyActiveSummons(units);
+                    Assert.AreEqual(3, units.Count);
+                    ActorRef temporary = units[2].Actor;
+                    Assert.IsTrue(units[2].IsReinforcement);
+                    Assert.IsTrue(GameManager.Actors.IsCurrent(temporary));
+                    deploy.ObserveModel((CharacterActor3D)GameManager.Data.GetManaged(temporary.Hash), measured);
+                    yield return null;
+                    deploy.ObserveEditorFrame(measured);
+                    withdraw.Begin();
+                    drill.Withdraw();
+                    withdraw.End(measured);
+                    deployment.CopyActiveSummons(units);
+                    Assert.AreEqual(2, units.Count);
+                    Assert.AreEqual(first, units[0].Actor);
+                    Assert.AreEqual(second, units[1].Actor);
+                    Assert.IsFalse(GameManager.Actors.IsCurrent(temporary));
+                    yield return null;
+                    withdraw.ObserveEditorFrame(measured);
+                }
+            }
+            finally { Time.timeScale = originalScale; }
         }
 
         [UnityTest]
