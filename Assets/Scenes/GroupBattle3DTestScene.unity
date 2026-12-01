@@ -3377,6 +3377,7 @@ MonoBehaviour:
   alliedCommander: {fileID: 38798918}
   enemyCommander: {fileID: 1004308228}
   enemyRallyOnStart: 1
+  enemyOpeningRallyReporter: {fileID: 611671650}
   initialCombatants:
   - {fileID: 1795949932}
   - {fileID: 2038970654}
