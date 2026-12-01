@@ -377,6 +377,110 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator GuardedHeavyInput_UsesSelectedShieldTechniqueAndKeepsRejectedGuard()
+        {
+            const int weaponId = 1850, shieldId = 1851, weakId = 1852, spellId = 1853;
+            AttackInfo weapon = CreateProjectile("Weapon", AttackCategory.Ranged);
+            AttackInfo spell = CreateProjectile("Spell", AttackCategory.Magic, 7);
+            AttackInfo technique = CreateProjectile("Shield technique", AttackCategory.Ranged, 3);
+            technique.equipmentSource = AttackEquipmentSource.Shield;
+            technique.priority = 10;
+            AttackInfo blocked = CreateProjectile("Lower-priority technique", AttackCategory.Ranged, 3);
+            blocked.equipmentSource = AttackEquipmentSource.Shield;
+            blocked.priority = 1;
+            EquipmentDefinition shield = CreateGear(EquipSlot.Shield, 0);
+            StatusEffectDefinition slow = ScriptableObject.CreateInstance<StatusEffectDefinition>();
+            _assets.Add(slow);
+            slow.effect = StatusEffectId.Slow;
+            slow.modifier = 0.5f;
+            SetField(shield, "_onHitStatusEffects", new[]
+            {
+                new StatusEffectApplication { definition = slow, mode = StatusEffectApplicationMode.Immediate },
+            });
+            PlayerCombatLoadout3D.ShieldOption option = Shield(shieldId, shield, technique);
+            PlayerCombatLoadout3D.ShieldOption weak = Shield(weakId, CreateGear(EquipSlot.Shield, 0), blocked);
+            PlayerCombatLoadout3D loadout = CreateKnight(
+                weapons: new[] { Weapon(weaponId, CreateGear(EquipSlot.Weapon, 0), weapon) },
+                spells: new[] { Spell(spellId, spell) }, shields: new[] { option, weak });
+            GameObject visual = new GameObject("Shield presentation");
+            visual.transform.SetParent(_knight.transform, false);
+            SetField(option, "visual", visual);
+            GameManager.Inventory.Add(weaponId, ItemCategory.Weapon, 1, 1);
+            GameManager.Inventory.Add(shieldId, ItemCategory.Shield, 1, 1);
+            GameManager.Inventory.Add(weakId, ItemCategory.Shield, 1, 1);
+            GameManager.Inventory.Add(spellId, ItemCategory.PlayerMagic, 1, 1);
+            Assert.IsTrue(loadout.TryAssignWeapon(0, weaponId));
+            Assert.IsTrue(loadout.TryEquipShield(shieldId));
+            Assert.IsTrue(loadout.TryAssignSpell(0, spellId));
+            CharacterActor3D target = CreateTarget("Shield technique target", Vector3.forward * 5f);
+            int owner = _knight.Actor.Hash;
+            yield return new WaitForFixedUpdate();
+            float mana = Mp();
+
+            SendGuardAndTrigger(guard: false, trigger: true);
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
+            SendGuardAndTrigger(guard: true, trigger: false);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
+            SendGuardAndTrigger(guard: true, trigger: true);
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
+            Assert.AreEqual(mana - 3, Mp());
+            SendGuardAndTrigger(guard: false, trigger: false);
+            Fly();
+            Assert.Less(Hp(target), 100);
+            Assert.AreEqual(0.5f, GameManager.Data.GetStatusEffects(target.Actor.Hash).MoveSpeedMultiplier);
+            GameManager.Actions.Execution.Tick(0.5f);
+
+            Assert.IsTrue(loadout.TryEquipShield(weakId));
+            SendGuardAndTrigger(guard: true, trigger: false);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(GameManager.Actions.Execution.GetPrimary(owner, out ActionExecution guard));
+            Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
+            SendGuardAndTrigger(guard: true, trigger: true);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(GameManager.Actions.Execution.TryGetInstance(guard.instanceId, out _));
+            Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
+            Assert.AreEqual(mana - 3, Mp());
+            Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
+
+            SendGuardAndTrigger(guard: false, trigger: false);
+            Assert.IsTrue(loadout.TryEquipShield(shieldId));
+            Tap(GamepadButton.RightStick);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(visual.activeSelf);
+            SendGuardAndTrigger(guard: true, trigger: true);
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
+            SendGuardAndTrigger(guard: false, trigger: false);
+
+            Tap(GamepadButton.RightShoulder);
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(mana - 10, Mp());
+            Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
+
+            static PlayerCombatLoadout3D.ShieldOption Shield(int id, EquipmentDefinition gear, AttackInfo attack)
+            {
+                var item = new PlayerCombatLoadout3D.ShieldOption();
+                SetField(item, "itemId", id);
+                SetField(item, "equipment", gear);
+                // 修正前でも実入力の結果を比較できるようにする。
+                typeof(PlayerCombatLoadout3D.ShieldOption).GetField("technique", BindingFlags.Instance | BindingFlags.NonPublic)
+                    ?.SetValue(item, attack);
+                return item;
+            }
+
+            void SendGuardAndTrigger(bool guard, bool trigger)
+            {
+                GamepadState state = new GamepadState().WithButton(GamepadButton.LeftShoulder, guard);
+                state.rightTrigger = trigger ? 1f : 0f;
+                InputSystem.QueueStateEvent(_pad, state);
+                InputSystem.Update();
+            }
+        }
+
+        [UnityTest]
         public IEnumerator GripSwitch_WithAnOwnedWeapon_SuspendsTheSelectedShieldAndResetsAtLoadoutBoundaries()
         {
             const int firstId = 1841, nextId = 1842, shieldId = 1843;
