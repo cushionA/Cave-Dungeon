@@ -30,6 +30,84 @@
     }
   },
   {
+    "feature": "InventorySystem_KeyItemCapacity",
+    "path": {
+      "key": "key-items-outside-regular-inventory-capacity",
+      "title": "通常の所持枠が満杯でも進行必須品を取得する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "logic_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.Add",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.RegularSlotCount",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.ISaveable.Serialize",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.ISaveable.Deserialize",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/InventorySystemTests.cs",
+        "Assets/Tests/EditMode/Integration_SaveSystemTests.cs"
+      ],
+      "notes": "KeyItem を通常99枠から除外し、同じIDの新規取得は1個までに制限する。旧セーブの数量・重複エントリと同じIDの別カテゴリを保持する。床置き・宝箱からの鍵の拾得は配置アイテムの経路で確認する。 Unity 6000.6.8f1 の最終 EditMode 35件が通過。空の旧エントリを残す修正前の対照では2件が失敗した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "52defb5193e658588fe17ae92ec8a5a0d2d6e215fac85cb082e3f1a11d510a39",
+        "Assets/Tests/EditMode/Integration_SaveSystemTests.cs": "8e23cc4256ac18e3ba08695c2e593adae0a2898e7f454614bed28f5b451d6822",
+        "Assets/Tests/EditMode/InventorySystemTests.cs": "ded50e734d16b3a606eb7c4cc25d91d7310f999ca86959abd1db808b17ffa64a"
+      }
+    }
+  },
+  {
+    "feature": "InventorySystem_KeyItemCapacity",
+    "path": {
+      "key": "cooperation-starters-use-regular-inventory-capacity",
+      "title": "旧セーブの初期連携付与に通常枠の空きを使う",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.InitializeCooperation",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.RegularSlotCount",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.Add",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs"
+      ],
+      "notes": "鍵を保持した旧セーブで、初期連携は通常枠に付与分の空きが揃った時点で有効になる。 配置アイテムのPRと組み合わせ、対象実装・テストが同じ Unity 6000.6.8f1 の連携入力・遠征の PlayMode 21件が通過。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "52defb5193e658588fe17ae92ec8a5a0d2d6e215fac85cb082e3f1a11d510a39",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "80aec85a61497012785355d8d9cbf10be9ff47cb124f6b3b78da409cb4a5f75c",
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "32478f4d64cc54c406790af5ffbbf917c64998b9e8e94cd9cffbd79cb95b168a"
+      }
+    }
+  },
+  {
     "feature": "ExpeditionRewards_EnemyDrops3D",
     "path": {
       "key": "grant-item-and-currency-drops-on-enemy-defeat",
