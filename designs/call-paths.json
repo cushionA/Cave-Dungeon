@@ -6420,7 +6420,7 @@
         }
       ],
       "tests": [],
-      "notes": "現在の固定配置を起点に、種・役割・HP・位置・到達時間で担当を選ぶ。固定枠の無効化と再割り当ては reassign-active-fixed-formation-slots を参照。二・三人組、複数陣形、任意モード、別経路、ワープの許可と空き床、組の担当交代時の枠解放を確認する。"
+      "notes": "現在の固定配置を起点に、種・役割・HP・位置・到達時間で担当を選ぶ。固定枠の無効化と再割り当ては reassign-active-fixed-formation-slots を参照。 同じ優先度の前衛候補を歩行時間で選ぶ固定枠は assign-role-matched-fixed-front-by-walk-time を参照。二・三人組、複数陣形、任意モード、別経路、ワープの許可と空き床、組の担当交代時の枠解放を確認する。"
     }
   },
   {
@@ -6457,13 +6457,63 @@
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
       ],
-      "notes": "固定更新の AssignStation と ReserveDefendStation は、無効なマーカーを候補から外す。有効な予備枠への移行、独立した床を指定する防衛号令、離脱・再有効化後の再割り当てを確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。b8a33f4 で新規回帰が無効化後の予備枠のアサーションで想定どおり失敗。6c1cdc3 で遭遇・集団戦シーン・号令入力・遠征の対象4フィクスチャ26件成功、失敗・スキップ0。実行ID: goal-feature-db-sol-formation-red/PlayMode.ylCQmUCs、goal-feature-db-sol-formation-green/PlayMode.HcirbbSf。",
+      "notes": "固定更新の AssignStation と ReserveDefendStation は、無効なマーカーを候補から外す。有効な予備枠への移行、独立した床を指定する防衛号令、離脱・再有効化後の再割り当てを確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。b8a33f4 で新規回帰が無効化後の予備枠のアサーションで想定どおり失敗。6c1cdc3 で遭遇・集団戦シーン・号令入力・遠征の対象4フィクスチャ26件成功、失敗・スキップ0。実行ID: goal-feature-db-sol-formation-red/PlayMode.ylCQmUCs、goal-feature-db-sol-formation-green/PlayMode.HcirbbSf。 前衛の担当選択追加後、無効マーカーと独立した防衛床の回帰も再実行。a4e9335 の集団戦実シーン、遭遇、号令入力、遠征の41件成功。実行ID: goal-feature-db-sol-formation-arrival-green/PlayMode.9gZvsV4H。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "a0011f364bf101f167ef18b5973c44a75a77d7abe1ac4f02075add05514fbb7e",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "d4ba88e62f0cab54f613ae3e96e0dcdefa1382a8f5c1c1bf8096adf2c1c366bd",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
         "Assets/Scenes/GroupBattle3DTestScene.unity": "6dac38b8c282e8fcd9891173389d58c93a5b2f1a2f71e3875f00e777b2ae917f",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "b09bd17a8a64c950e7a2fb639be2a90b86f1c2ba52fd012e7d6e9beb2537e528",
-        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "cacbaa923d1536e04591d338955628664f6bf41a6eaa3cf48db5faf6805dd095"
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "604d5074ff564f6ecc44225a77b33bfc565b2131f4d588e79419df6efd5d1ece"
+      }
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "assign-role-matched-fixed-front-by-walk-time",
+      "title": "集団戦の固定前衛を作者指定の優先度と歩行時間で割り当てる",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.FixedUpdate",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.ReserveDefaultFront",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs",
+          "symbol": "EncounterCombatant3D.PrefersFrontStation",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.AssignStation",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+      ],
+      "notes": "通常配置では前衛役の個体を優先度で比較し、同じ優先度なら既存の水平移動距離と移動速度から求めた歩行時間で空いた前衛枠を選ぶ。担当は移動中や凍結中も登録世代付きで保持する。個体離脱、マーカー失効、明示号令では枠を解放する。集団戦テストシーンの実際の二体の盾持ちを使い、橋への到着と旧世代の離脱後の引き継ぎを確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。8732741 では遠い個体が前衛枠を取るため失敗。実行ID: goal-feature-db-sol-formation-arrival-red/PlayMode.r5cR4C8z。a4e9335 の集団戦実シーン、遭遇、号令入力、遠征の41件成功。実行ID: goal-feature-db-sol-formation-arrival-green/PlayMode.9gZvsV4H。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "d4ba88e62f0cab54f613ae3e96e0dcdefa1382a8f5c1c1bf8096adf2c1c366bd",
+        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "834791e50c6eb46c81b70015d9a5e25d081ebc5509aa4efc3e6d96469ff5e610",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
+        "Assets/Scenes/GroupBattle3DTestScene.unity": "6dac38b8c282e8fcd9891173389d58c93a5b2f1a2f71e3875f00e777b2ae917f",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "b09bd17a8a64c950e7a2fb639be2a90b86f1c2ba52fd012e7d6e9beb2537e528",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "604d5074ff564f6ecc44225a77b33bfc565b2131f4d588e79419df6efd5d1ece"
       }
     }
   },
