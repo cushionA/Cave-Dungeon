@@ -93,6 +93,12 @@ namespace Game.Core
         /// <summary>指定マップだけにフラグを設定する。現在のマップ選択は維持する。</summary>
         public void SetLocalFlag(string mapId, string flagId, bool value)
         {
+            if (string.IsNullOrWhiteSpace(mapId))
+            {
+                UnityEngine.Debug.LogWarning($"[FlagManager] 有効なマップIDがないため、ローカルフラグ '{flagId}' は保存されません。");
+                return;
+            }
+
             Dictionary<string, bool> localFlags = GetOrCreateLocalFlags(mapId);
             bool changed = (localFlags.TryGetValue(flagId, out bool previous) && previous) != value;
             localFlags[flagId] = value;
