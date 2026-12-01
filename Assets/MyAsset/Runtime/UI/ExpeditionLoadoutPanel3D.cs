@@ -12,11 +12,11 @@ namespace Game.Runtime
     [RequireComponent(typeof(UIDocument))]
     public sealed class ExpeditionLoadoutPanel3D : MonoBehaviour
     {
-        private enum Section { Weapons, Cores, Magic, Growth, Cooperation }
+        private enum Section { Weapons, Cores, Magic, Growth, Cooperation, Shields }
 
         private static readonly (string id, string title)[] s_Sections =
         {
-            ("weapons", "武器"), ("cores", "コア"), ("magic", "魔法"), ("growth", "能力値"), ("cooperation", "連携"),
+            ("weapons", "武器"), ("cores", "コア"), ("magic", "魔法"), ("growth", "能力値"), ("cooperation", "連携"), ("shields", "盾"),
         };
 
         private static readonly (StatType stat, string title)[] s_Attributes =
@@ -45,6 +45,7 @@ namespace Game.Runtime
         private ScrollView _body;
         private Label _status;
         private Section _section;
+        private int _weaponEditingSlot;
         private bool _openPending;
 
         private void Awake()
@@ -95,6 +96,8 @@ namespace Game.Runtime
             _owner = _knight.Actor;
             _gameplayMap = gameplayMap;
             _menuMap = menuMap;
+            _weaponEditingSlot = loadout.ActiveWeaponSlot;
+            if (!IsSectionAvailable(_section)) { _section = Section.Weapons; }
             _input.SwitchCurrentActionMap(menuMap.name);
             BuildDocument(_document.rootVisualElement);
             ShowStatus(string.Empty);
@@ -199,7 +202,7 @@ namespace Game.Runtime
                 (string id, string label) = s_Sections[i];
                 Button button = NewButton($"loadout-tab-{id}", label, () => Select(section));
                 button.style.flexGrow = 1f;
-                if (section == Section.Cooperation && loadout.CooperationOptions.Count == 0)
+                if (!IsSectionAvailable(section))
                 {
                     button.style.display = DisplayStyle.None;
                 }
@@ -219,11 +222,18 @@ namespace Game.Runtime
 
         private void Select(Section section)
         {
-            if (!CanEdit()) { return; }
+            if (!CanEdit() || !IsSectionAvailable(section)) { return; }
             _section = section;
             ShowStatus(string.Empty);
             RenderPage();
         }
+
+        private bool IsSectionAvailable(Section section) => section switch
+        {
+            Section.Cooperation => loadout.CooperationOptions.Count > 0,
+            Section.Shields => loadout.Shields.Count > 0,
+            _ => true,
+        };
 
         private void RenderPage()
         {
@@ -232,8 +242,7 @@ namespace Game.Runtime
             switch (_section)
             {
                 case Section.Weapons:
-                    AddChoices("weapon", loadout.Weapons, option => option.ItemId, option => option.DisplayName,
-                        loadout.OwnsWeapon, loadout.CurrentWeaponId, loadout.TryEquipWeapon);
+                    RenderWeapons();
                     break;
                 case Section.Cores:
                     AddChoices("core", loadout.Cores, option => option.ItemId, option => option.DisplayName,
@@ -254,7 +263,60 @@ namespace Game.Runtime
                     AddChoices("cooperation", loadout.CooperationOptions, option => option.ItemId, option => option.DisplayName,
                         loadout.OwnsCooperation, equippedCooperation, loadout.TryEquipCooperation);
                     break;
+                case Section.Shields:
+                    RenderShields();
+                    break;
             }
+        }
+
+        private void RenderWeapons()
+        {
+            for (int i = 0; i < loadout.WeaponSlotCount; i++)
+            {
+                int slot = i;
+                string name = $"loadout-weapon-slot-{slot}";
+                string active = slot == loadout.ActiveWeaponSlot ? "（使用中）" : string.Empty;
+                Button button = NewButton(name, $"枠 {slot + 1}　{WeaponName(loadout.GetWeaponId(slot))}{active}",
+                    () => Change(name, () => { _weaponEditingSlot = slot; return true; }));
+                MarkSelected(button, slot == _weaponEditingSlot);
+                _body.Add(button);
+            }
+
+            int editedSlot = _weaponEditingSlot;
+            int itemId = loadout.GetWeaponId(editedSlot);
+            const string use = "loadout-weapon-activate";
+            Button activate = NewButton(use, "この枠の武器を使う", () => Change(use, () => loadout.TrySelectWeaponSlot(editedSlot)));
+            activate.SetEnabled(editedSlot != loadout.ActiveWeaponSlot && loadout.OwnsWeapon(itemId));
+            _body.Add(activate);
+            const string clear = "loadout-weapon-clear";
+            Button clearButton = NewButton(clear, "この枠を空にする", () => Change(clear, () => loadout.TryClearWeaponSlot(editedSlot)));
+            clearButton.SetEnabled(itemId >= 0);
+            _body.Add(clearButton);
+
+            AddChoices("weapon", loadout.Weapons, option => option.ItemId, option => option.DisplayName,
+                loadout.OwnsWeapon, itemId, id => loadout.TryAssignWeapon(editedSlot, id));
+        }
+
+        private string WeaponName(int id)
+        {
+            if (id < 0) { return "空き"; }
+            foreach (PlayerCombatLoadout3D.WeaponOption option in loadout.Weapons)
+            {
+                if (option != null && option.ItemId == id) { return option.DisplayName; }
+            }
+            return "不明な武器";
+        }
+
+        private void RenderShields()
+        {
+            const string clear = "loadout-shield-clear";
+            int equipped = loadout.CurrentShieldId;
+            Button clearButton = NewButton(clear, "盾を外す",
+                () => Change(clear, () => loadout.TryEquipShield(PlayerCombatLoadoutSelection.k_EmptyItem)));
+            clearButton.SetEnabled(equipped >= 0);
+            _body.Add(clearButton);
+            AddChoices("shield", loadout.Shields, option => option.ItemId, option => option.DisplayName,
+                loadout.OwnsShield, equipped, loadout.TryEquipShield);
         }
 
         private void RenderMagic()
