@@ -36,8 +36,11 @@ namespace Game.Runtime
             return selected.Count > 0 && Execute3D(owner, definition, default, selected, out instanceId);
         }
 
+        internal bool ExecutePlayerAttack3D(CharacterActor3D owner, AttackInfo definition, bool canHoldCharge, out long instanceId)
+            => Execute3D(owner, definition, default, default, out instanceId, holdForCharge: canHoldCharge);
+
         private bool Execute3D(CharacterActor3D owner, AttackInfo definition, ActorRef primaryTarget,
-            ActionTargetSelection selected, out long instanceId, bool allowDetonation = true)
+            ActionTargetSelection selected, out long instanceId, bool allowDetonation = true, bool holdForCharge = false)
         {
             instanceId = 0;
             if (owner == null || definition == null || !owner.IsAlive)
@@ -56,13 +59,25 @@ namespace Game.Runtime
                 return false;
             }
 
-            return !allowDetonation && entry.attack3D.shape == AttackShape3D.Projectile
-                ? ExecuteRestrictedShot3D(actor, definitionId, primaryTarget, selected, null, out instanceId)
-                : ExecuteSpatialRequest(actor, definitionId, primaryTarget, selected, out instanceId);
+            if (!allowDetonation && entry.attack3D.shape == AttackShape3D.Projectile)
+            {
+                return ExecuteRestrictedShot3D(actor, definitionId, primaryTarget, selected, null, out instanceId);
+            }
+
+            Vector2 forward = default;
+            if (entry.attack3D.shape == AttackShape3D.Melee
+                && entry.definition.moveSpeed > 0f && !entry.definition.movementUsesInput
+                && (entry.definition.resources & ActionResources.HorizontalMovement) != 0)
+            {
+                Vector3 facing = owner.Motor.Facing;
+                forward = new Vector2(facing.x, facing.z).normalized;
+            }
+            return ExecuteSpatialRequest(actor, definitionId, primaryTarget, selected, out instanceId, forward,
+                holdForCharge && entry.multiLockRange <= 0f);
         }
 
         private bool ExecuteSpatialRequest(ActorRef actor, int definitionId, ActorRef primaryTarget,
-            ActionTargetSelection selected, out long instanceId)
+            ActionTargetSelection selected, out long instanceId, Vector2 forward = default, bool holdForCharge = false)
             => Execution.TryStart(new ActionRequest
             {
                 ownerHash = actor.Hash,
@@ -71,15 +86,63 @@ namespace Game.Runtime
                 targetRef = primaryTarget,
                 selectedTargets = selected,
                 definitionId = definitionId,
+                direction = forward,
                 speedMultiplier = 1f,
                 chargeMultiplier = 1f,
+                holdForCharge = holdForCharge,
             }, out instanceId, out _);
+
+        internal bool TryGetForwardAttackMotion3D(ActorRef owner, float deltaTime, out Vector3 velocity)
+        {
+            velocity = Vector3.zero;
+            if (!owner.IsValid || deltaTime <= 0f || !float.IsFinite(deltaTime)
+                || !Execution.TryGetMovementAction(owner.Hash, true, out ActionExecution current)
+                || current.ownerRef != owner || current.direction == Vector2.zero || current.phase == AnimationPhase.Charging
+                || current.definition.moveSpeed <= 0f || current.definition.movementUsesInput
+                || !_catalog.TryGet(current.definitionId, out ActionCatalog.Entry entry)
+                || entry.attack3D.shape != AttackShape3D.Melee || _data.GetStatusEffects(owner.Hash).BlocksMovement)
+            {
+                return false;
+            }
+
+            ref readonly ActionDefinitionSnapshot definition = ref current.definition;
+            float stepEnd = current.elapsed + deltaTime;
+            if (current.holdForCharge && !current.released && current.phase == AnimationPhase.Anticipation)
+            {
+                stepEnd = Mathf.Min(stepEnd, definition.anticipationDuration);
+            }
+            if (definition.endMode == ActionEndMode.Timed)
+            {
+                float actionEnd = definition.durationMode == ActionDurationMode.Fixed ? definition.duration
+                    : definition.anticipationDuration + definition.activeDuration + definition.recoveryDuration;
+                stepEnd = Mathf.Min(stepEnd, actionEnd);
+            }
+            if (definition.moveDuration > 0f)
+            {
+                stepEnd = Mathf.Min(stepEnd, definition.moveStartTime + definition.moveDuration);
+            }
+
+            // 共通行動の経過時間が進む前に、移動区間とこの固定ステップが重なる秒数だけを適用する。
+            float movingSeconds = stepEnd - Mathf.Max(current.elapsed, definition.moveStartTime);
+            if (movingSeconds <= 0f) { return false; }
+
+            float speed = definition.moveSpeed * current.speedMultiplier * Mathf.Clamp01(movingSeconds / deltaTime);
+            velocity = new Vector3(current.direction.x, 0f, current.direction.y) * speed;
+            return true;
+        }
 
         private void HandleSpatialExecution(in ActionExecutionEvent notification, CharacterActor3D owner)
         {
             ref readonly ActionExecution current = ref notification.execution;
             if (notification.kind == ActionSignalKind.Completed || notification.kind == ActionSignalKind.Interrupted)
             {
+                if (notification.kind == ActionSignalKind.Interrupted
+                    && _combat.TryGetValue(current.instanceId, out CombatExecution interrupted)
+                    && interrupted.multiLockRange > 0f && interrupted.attack3D.shape == AttackShape3D.Projectile)
+                {
+                    ProjectileManager3D projectiles = GameManager.Projectiles3D;
+                    if (projectiles != null) { projectiles.SuppressExecutionLockWarnings(current.ownerRef, current.instanceId); }
+                }
                 RemoveCombat(current.instanceId);
                 _movementOutputs.Remove(current.instanceId);
                 return;
@@ -96,13 +159,15 @@ namespace Game.Runtime
             {
                 AttackMotionData attack = entry.CreateAttack();
                 attack.actionInstanceId = current.instanceId;
-                attack.motionValue = consumable != null ? 1f : attack.motionValue * current.chargeMultiplier;
+                if (consumable != null) { attack.motionValue = 1f; }
                 attack.equipmentStatusEffects = consumable != null ? null
                     : GameManager.Equipment.GetOnHitEffects(owner.ObjectHash, entry.equipmentSource);
                 StartingExplosiveShot? explosiveShot = TakeStartingExplosiveShot(current);
                 CombatExecution capture = new CombatExecution
                 {
                     attack = attack,
+                    authoredBaseDamage = entry.authoredBaseDamage,
+                    authoredEquipmentDamageSource = entry.authoredEquipmentDamageSource,
                     attack3D = entry.attack3D,
                     multiLockRange = MultiLockTargeting3D.SupportsLock(entry.attack3D.shape) ? entry.multiLockRange : 0f,
                     multiLockTargets = current.selectedTargets,
@@ -167,11 +232,17 @@ namespace Game.Runtime
                     return;
                 }
             }
-            else if (combat == null || !CombatDataHelper.TryCaptureAttack(owner.ObjectHash, combat.attack, _data,
-                GameManager.Actors, out context) || context.Owner != current.ownerRef)
+            else
             {
-                if (combat != null) { ClearGroundWarning(combat); }
-                return;
+                if (combat == null) { return; }
+                combat.attack.motionValue *= current.chargeMultiplier;
+                if (!CombatDataHelper.TryCaptureAttack(owner.ObjectHash, combat.attack, combat.authoredBaseDamage, _data,
+                    GameManager.Actors, out context, GameManager.Equipment, combat.authoredEquipmentDamageSource)
+                    || context.Owner != current.ownerRef)
+                {
+                    ClearGroundWarning(combat);
+                    return;
+                }
             }
 
             if (combat.magic.groundImpactRange > 0f)

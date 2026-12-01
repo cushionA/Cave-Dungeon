@@ -84,6 +84,75 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(baseDamage, StrikeWithStatus(knight, enemy, attack));
         }
 
+        [UnityTest]
+        public IEnumerator Melee3D_AuthoredMndThreshold_KeepsNativePoisonAndSlotRestoreInSync()
+        {
+            CharacterActor3D attacker = CreateActor(_room, "Poison attacker", new Vector3(0f, 0.1f, 0f));
+            CharacterActor3D knight = CreateActor(_room, "Knight", new Vector3(0f, 0.1f, 1.8f),
+                CharacterBelong.Ally, CharacterFeature.Player);
+            knight.gameObject.SetActive(false);
+            var definition = knight.Definition;
+            definition.baseAttributes = new StatModifier { mnd = 5 };
+            definition.statusResistance = 0.25f;
+            definition.statusDefense.poison.threshold = 80f;
+            typeof(Game.Core.CharacterInfo).GetField("statusThresholdBonusPerMnd")?.SetValue(definition, 0.5f);
+            PlayerProgression3D growth = knight.gameObject.AddComponent<PlayerProgression3D>();
+            knight.gameObject.SetActive(true);
+            yield return null;
+            SynchronizeWorld(_room);
+
+            int target = knight.Actor.Hash;
+            AttackInfo attack = CreateAttack(AttackShape3D.Melee);
+            attack.equipmentSource = AttackEquipmentSource.None;
+            attack.statusEffects = new[] { BuildUp(StatusEffectId.Poison, 100f) };
+            StatusEffectStore effects = GameManager.StatusEffects.Store;
+            SaveManager saves = GameManager.Saves;
+            Assert.IsNotNull(saves.Save(0));
+            Assert.That(Threshold(), Is.EqualTo(100f));
+            StrikeWithStatus(attacker, knight, attack);
+            Assert.IsTrue(effects.IsActive(target, StatusEffectId.Poison));
+            effects.ClearAll(target);
+
+            Assert.IsTrue(growth.TryAwardExploration("mnd-poison-test", 100));
+            Assert.IsTrue(growth.TryAllocatePoint(StatType.Mnd));
+            Assert.That(Threshold(), Is.EqualTo(140f));
+            Assert.That(GameManager.Data.GetCombatStats(target).statusDefense.Resolve(StatusEffectId.Poison).accumulationReduction,
+                Is.Zero);
+            StrikeWithStatus(attacker, knight, attack);
+            Assert.AreEqual(100f, effects.GetAccumulation(target, StatusEffectId.Poison));
+            Assert.IsFalse(effects.IsActive(target, StatusEffectId.Poison));
+            StrikeWithStatus(attacker, knight, attack);
+            Assert.IsTrue(effects.IsActive(target, StatusEffectId.Poison));
+            effects.ClearAll(target);
+
+            EquipmentDefinition core = CreateEquipment(EquipSlot.Core, new EquipmentStatModifiers
+            {
+                attributes = new StatModifier { mnd = 1 },
+                statusDefense = new StatusEffectDefenseProfile
+                {
+                    thresholdMultiplierBonus = 0.25f,
+                    poison = new StatusEffectDefense { threshold = 10f },
+                },
+            });
+            Assert.IsNull(GameManager.Equipment.Equip(target, core));
+            Assert.That(Threshold(), Is.EqualTo(225f));
+            Assert.AreSame(core, GameManager.Equipment.Unequip(target, EquipSlot.Core));
+            Assert.That(Threshold(), Is.EqualTo(140f));
+            Assert.IsNotNull(saves.Save(1));
+            Assert.IsTrue(saves.Load(0));
+            Assert.That(Threshold(), Is.EqualTo(100f));
+            StrikeWithStatus(attacker, knight, attack);
+            Assert.IsTrue(effects.IsActive(target, StatusEffectId.Poison));
+            effects.ClearAll(target);
+            Assert.IsTrue(saves.Load(1));
+            Assert.That(Threshold(), Is.EqualTo(140f));
+            StrikeWithStatus(attacker, knight, attack);
+            Assert.That(effects.GetAccumulation(target, StatusEffectId.Poison), Is.EqualTo(100f));
+            Assert.IsFalse(effects.IsActive(target, StatusEffectId.Poison));
+
+            float Threshold() => GameManager.Data.GetCombatStats(target).statusDefense.Resolve(StatusEffectId.Poison).threshold;
+        }
+
         private int StrikeWithStatus(CharacterActor3D source, CharacterActor3D target, AttackInfo attack)
         {
             int hitIndex = _hits.Count;

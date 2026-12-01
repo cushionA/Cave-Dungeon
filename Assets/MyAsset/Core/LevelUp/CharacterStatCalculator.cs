@@ -29,27 +29,60 @@ namespace Game.Core
             int maxMp = ClampStat((long)basis.maxMp
                 + ((long)growth.allocatedStats.mnd + modifiers.mnd) * LevelUpLogic.k_MpPerMnd
                 + weapon.bonusMp + (long)shield.bonusMp + core.bonusMp);
-            float maxStamina = Math.Max(0f, basis.maxStamina + weapon.bonusStamina + shield.bonusStamina + core.bonusStamina);
+            // 基礎END込みの作者値に、配分と装備による増減だけを足す。
+            long additionalEnd = (long)growth.allocatedStats.end + weapon.attributes.end
+                + shield.attributes.end + core.attributes.end;
+            float maxStamina = Math.Max(0f, ApplyEndGrowth(
+                basis.maxStamina + weapon.bonusStamina + shield.bonusStamina + core.bonusStamina,
+                basis.maxStaminaPerEnd, additionalEnd));
+            float recoveryRate = ApplyEndGrowth(basis.staminaRecoveryRate, basis.staminaRecoveryRatePerEnd, additionalEnd);
             float maxArmor = Math.Max(0f, basis.maxArmor + weapon.bonusArmor + shield.bonusArmor + core.bonusArmor);
+
+            // 基礎VIT/MNDは作者が設定した防御に含まれる。配分と装備の増減だけを導出する。
+            long additionalVit = (long)growth.allocatedStats.vit + weapon.attributes.vit + shield.attributes.vit + core.attributes.vit;
+            long additionalMnd = (long)growth.allocatedStats.mnd + weapon.attributes.mnd + shield.attributes.mnd + core.attributes.mnd;
+            double physicalDefense = (double)Math.Max(0, basis.physicalDefensePerVit) * additionalVit;
+            double elementalDefense = (double)Math.Max(0, basis.elementalDefensePerMnd) * additionalMnd;
+            float statusThresholdRate = basis.statusThresholdBonusPerMnd;
+            double statusThresholdBonus = statusThresholdRate > 0f && float.IsFinite(statusThresholdRate)
+                ? (double)statusThresholdRate * additionalMnd : 0d;
 
             CombatStats combat = new CombatStats
             {
                 attack = AddChannels(basis.combat.attack,
                     ScaleAttackBonus(weapon, attributes), ScaleAttackBonus(shield, attributes), ScaleAttackBonus(core, attributes)),
-                defense = AddChannels(basis.combat.defense, weapon.defenseBonus, shield.defenseBonus, core.defenseBonus),
+                defense = AddChannels(basis.combat.defense, weapon.defenseBonus, shield.defenseBonus, core.defenseBonus,
+                    physicalDefense, elementalDefense),
                 statusDefense = StatusEffectDefenseProfile.Combine(basis.combat.statusDefense,
-                    weapon.statusDefense, shield.statusDefense, core.statusDefense),
+                    weapon.statusDefense, shield.statusDefense, core.statusDefense, statusThresholdBonus),
                 guardStats = shield.overridesGuard ? shield.guardStats : basis.combat.guardStats,
                 knockbackResistance = basis.combat.knockbackResistance,
             };
             return new EquipmentDerivedStats
             {
                 vitals = ApplyVitalsLimits(current, growth.level, maxHp, maxMp, maxStamina, maxArmor,
-                    basis.staminaRecoveryRate, basis.staminaRecoveryDelay),
+                    recoveryRate, basis.staminaRecoveryDelay),
                 combat = combat,
                 attributeModifiers = modifiers,
+                maxWeightCapacity = CalculateWeightCapacity(basis, growth, weapon, shield, core),
             };
         }
+
+        private static float? CalculateWeightCapacity(in CharacterBaseStats basis, in CharacterGrowth growth,
+            in EquipmentStatModifiers weapon, in EquipmentStatModifiers shield, in EquipmentStatModifiers core)
+        {
+            float baseCapacity = basis.baseEquipmentWeightCapacity;
+            if (!(baseCapacity > 0f) || !float.IsFinite(baseCapacity)) { return null; }
+
+            long additionalStr = (long)growth.allocatedStats.str + weapon.attributes.str + shield.attributes.str + core.attributes.str;
+            long additionalEnd = (long)growth.allocatedStats.end + weapon.attributes.end + shield.attributes.end + core.attributes.end;
+            double capacity = baseCapacity + WeightGrowth(basis.equipmentWeightCapacityPerStr, additionalStr)
+                + WeightGrowth(basis.equipmentWeightCapacityPerEnd, additionalEnd);
+            return (float)Math.Max(0d, Math.Min(float.MaxValue, capacity));
+        }
+
+        private static double WeightGrowth(float rate, long points) =>
+            rate > 0f && float.IsFinite(rate) ? (double)rate * points : 0d;
 
         private static StatModifier AddAttributes(in StatModifier first, in StatModifier second, in StatModifier third)
         {
@@ -65,23 +98,23 @@ namespace Game.Core
         }
 
         private static ElementalStatus AddChannels(in ElementalStatus basis, in ElementalStatus weapon,
-            in ElementalStatus shield, in ElementalStatus core)
+            in ElementalStatus shield, in ElementalStatus core, double physicalGrowth = 0, double elementalGrowth = 0)
         {
             return new ElementalStatus
             {
-                slash = ClampStat((long)basis.slash + weapon.slash + shield.slash + core.slash),
-                strike = ClampStat((long)basis.strike + weapon.strike + shield.strike + core.strike),
-                pierce = ClampStat((long)basis.pierce + weapon.pierce + shield.pierce + core.pierce),
-                fire = ClampStat((long)basis.fire + weapon.fire + shield.fire + core.fire),
-                thunder = ClampStat((long)basis.thunder + weapon.thunder + shield.thunder + core.thunder),
-                light = ClampStat((long)basis.light + weapon.light + shield.light + core.light),
-                dark = ClampStat((long)basis.dark + weapon.dark + shield.dark + core.dark),
+                slash = ClampStat((long)basis.slash + weapon.slash + shield.slash + core.slash + physicalGrowth),
+                strike = ClampStat((long)basis.strike + weapon.strike + shield.strike + core.strike + physicalGrowth),
+                pierce = ClampStat((long)basis.pierce + weapon.pierce + shield.pierce + core.pierce + physicalGrowth),
+                fire = ClampStat((long)basis.fire + weapon.fire + shield.fire + core.fire + elementalGrowth),
+                thunder = ClampStat((long)basis.thunder + weapon.thunder + shield.thunder + core.thunder + elementalGrowth),
+                light = ClampStat((long)basis.light + weapon.light + shield.light + core.light + elementalGrowth),
+                dark = ClampStat((long)basis.dark + weapon.dark + shield.dark + core.dark + elementalGrowth),
             };
         }
 
-        private static int ClampStat(long value) => value <= 0 ? 0 : value >= int.MaxValue ? int.MaxValue : (int)value;
+        private static int ClampStat(double value) => value <= 0 ? 0 : value >= int.MaxValue ? int.MaxValue : (int)value;
 
-        private static ElementalStatus ScaleAttackBonus(in EquipmentStatModifiers item, in StatModifier attributes)
+        internal static ElementalStatus ScaleAttackBonus(in EquipmentStatModifiers item, in StatModifier attributes)
         {
             return new ElementalStatus
             {
@@ -136,7 +169,17 @@ namespace Game.Core
             return ApplyVitalsLimits(current, growth.level,
                 basis.maxHp + growth.allocatedStats.vit * LevelUpLogic.k_HpPerVit,
                 basis.maxMp + growth.allocatedStats.mnd * LevelUpLogic.k_MpPerMnd,
-                basis.maxStamina, basis.maxArmor, basis.staminaRecoveryRate, basis.staminaRecoveryDelay);
+                ApplyEndGrowth(basis.maxStamina, basis.maxStaminaPerEnd, growth.allocatedStats.end),
+                basis.maxArmor, ApplyEndGrowth(basis.staminaRecoveryRate, basis.staminaRecoveryRatePerEnd, growth.allocatedStats.end),
+                basis.staminaRecoveryDelay);
+        }
+
+        private static float ApplyEndGrowth(float baseline, float perPoint, long additionalEnd)
+        {
+            if (!(perPoint > 0f) || !float.IsFinite(perPoint)) { return baseline; }
+
+            double value = baseline + (double)perPoint * additionalEnd;
+            return (float)Math.Max(0d, Math.Min(float.MaxValue, value));
         }
 
         private static CharacterVitals ApplyVitalsLimits(in CharacterVitals current, int level,
