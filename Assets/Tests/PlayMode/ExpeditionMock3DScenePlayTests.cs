@@ -440,11 +440,11 @@ namespace Game.Tests.PlayMode
         private IEnumerator HoldPickupKey(Keyboard keyboard)
         {
             _pickupDevices.Press(keyboard.eKey, queueEventOnly: true);
-            InputSystem.Update();
+            yield return null;
             yield return new WaitForSecondsRealtime(InputSystem.settings.defaultHoldTime + 0.1f);
             yield return new WaitForFixedUpdate();
             _pickupDevices.Release(keyboard.eKey, queueEventOnly: true);
-            InputSystem.Update();
+            yield return null;
         }
 
         private static bool HasPickupAlert(string message) => Object.FindObjectsByType<UIDocument>(FindObjectsSortMode.None)
