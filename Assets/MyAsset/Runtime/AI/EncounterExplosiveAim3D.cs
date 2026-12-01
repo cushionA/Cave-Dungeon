@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
@@ -22,9 +23,12 @@ namespace Game.Runtime
             internal Scene Scene { get; }
             internal float SightRange { get; }
             internal LayerMask ObservationBlockers { get; }
+            internal ulong AssignedPropGeneration { get; }
+            internal Action<ActorRef, long> ConfirmAssignedDetonation { get; }
 
             internal Selection(EncounterExplosiveAim3D aim, CharacterActor3D owner, ActorRef enemy,
-                ExplosiveProp3D prop, float sightRange, LayerMask observationBlockers)
+                ExplosiveProp3D prop, float sightRange, LayerMask observationBlockers,
+                ulong assignedPropGeneration = 0, Action<ActorRef, long> confirmAssignedDetonation = null)
             {
                 _aim = aim;
                 Owner = owner.Actor;
@@ -34,6 +38,8 @@ namespace Game.Runtime
                 Scene = owner.gameObject.scene;
                 SightRange = sightRange;
                 ObservationBlockers = observationBlockers;
+                AssignedPropGeneration = assignedPropGeneration;
+                ConfirmAssignedDetonation = confirmAssignedDetonation;
             }
 
             internal bool TryGetLaunchDirection(CharacterActor3D owner, in AttackProfile3D shape, in BulletProfile profile,
@@ -79,6 +85,7 @@ namespace Game.Runtime
             if (owner == null || owner.Actor != selection.Owner || context.Owner != selection.Owner || !owner.IsAlive
                 || owner.gameObject.scene != selection.Scene || !selection.Scene.isLoaded || prop == null
                 || prop.gameObject.scene != selection.Scene || prop.HitCollider != selection.HitCollider
+                || (selection.ConfirmAssignedDetonation != null && prop.Generation != selection.AssignedPropGeneration)
                 || !prop.TryGetBlast(out _, out _)
                 || !MultiLockTargeting3D.TryGetActor(selection.Enemy, out CharacterActor3D enemy)
                 || enemy.gameObject.scene != selection.Scene

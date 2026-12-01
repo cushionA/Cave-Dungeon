@@ -30,6 +30,9 @@ namespace Game.Runtime
             internal float assignedHitExecutionSeconds;
             internal long leadInstance;
             internal long leadGroup;
+            internal bool leadCompleted;
+            internal ExplosiveProp3D directExplosive;
+            internal ulong directExplosiveGeneration;
             internal bool confirmedHit;
             internal bool followerReady;
             internal bool sequenceEnded;
@@ -62,7 +65,7 @@ namespace Game.Runtime
         private EncounterCombatant3D assignedHitLeader;
         [SerializeField, Tooltip("先行役が指定対象に命中し、攻撃枠を解放してから攻撃する。")]
         private EncounterCombatant3D assignedHitFollower;
-        [SerializeField, Tooltip("任意。先行役の直撃弾でこの装置を起爆した場合だけ後続へ合図する。")]
+        [SerializeField, Tooltip("任意。先行役の直撃弾でこの装置を起爆した場合だけ後続へ合図する。有限の実行期限が必要。")]
         private ExplosiveProp3D assignedDirectExplosive;
         [SerializeField, Min(0f), Tooltip("集中攻撃の発令から先行攻撃が受理されるまでの秒数。0は期限なし。")]
         private float assignedHitPreparationSeconds;
@@ -210,6 +213,16 @@ namespace Game.Runtime
                 order.hitFollower = assignedHitFollower.Actor.Actor;
                 order.assignedHitDeadline = AssignedHitDeadline(assignedHitPreparationSeconds);
                 order.assignedHitExecutionSeconds = assignedHitExecutionSeconds;
+                if (assignedDirectExplosive != null)
+                {
+                    order.directExplosive = assignedDirectExplosive;
+                    order.directExplosiveGeneration = assignedDirectExplosive.Generation;
+                    if (order.directExplosiveGeneration == 0 || !(assignedHitExecutionSeconds > 0f)
+                        || !float.IsFinite(assignedHitExecutionSeconds))
+                    {
+                        EndAssignedHit(order);
+                    }
+                }
             }
             if (_orders.TryGetValue(faction, out Order previous))
             {
@@ -649,9 +662,12 @@ namespace Game.Runtime
             bool lead = focus && order.hitLeader == owner;
             bool follow = focus && order.hitFollower == owner;
             var admission = focus ? new FocusAttackAdmission(this, order.id) : default;
-            bool accepted = !lead && !follow && TryShootExplosive(actor, sighting, attack, actions, slots, geometry, admission);
             long instance = 0;
-            if (!accepted)
+            bool directExplosive = lead && order.directExplosiveGeneration != 0;
+            bool accepted = directExplosive
+                ? TryShootAssignedExplosive(actor, sighting, attack, actions, slots, geometry, admission, order, out instance)
+                : !lead && !follow && TryShootExplosive(actor, sighting, attack, actions, slots, geometry, admission);
+            if (!accepted && !directExplosive)
             {
                 if (!CanDriveAttempt(slots) || (focus && !IsCurrentFocusOrder(faction, order))) { return false; }
                 Vector3 facing = Horizontal(offset);
@@ -742,7 +758,7 @@ namespace Game.Runtime
         private void OnAssignedLeadDamage(in DamageResult result)
         {
             if (_orders.TryGetValue(CharacterBelong.Ally, out Order order) && IsCurrentAssignedHit(order)
-                && order.leadInstance != 0 && result.actionInstanceId == order.leadInstance
+                && order.directExplosiveGeneration == 0 && order.leadInstance != 0 && result.actionInstanceId == order.leadInstance
                 && result.attackerRef == order.hitLeader && result.defenderRef == order.target
                 && result.totalDamage > 0) { order.confirmedHit = true; }
         }
@@ -760,11 +776,19 @@ namespace Game.Runtime
         {
             if (!_orders.TryGetValue(CharacterBelong.Ally, out Order order) || order.leadGroup == 0
                 || notice.groupId != order.leadGroup || notice.ownerRef != order.hitLeader) { return; }
-            if (notice.kind != ActionGroupSignalKind.Completed || !order.confirmedHit || !IsCurrentAssignedHit(order))
+            if (notice.kind != ActionGroupSignalKind.Completed || !IsCurrentAssignedHit(order)
+                || (!order.confirmedHit && order.directExplosiveGeneration == 0))
             {
                 EndAssignedHit(order);
                 return;
             }
+            order.leadCompleted = true;
+            ReleaseAssignedFollower(order);
+        }
+
+        private static void ReleaseAssignedFollower(Order order)
+        {
+            if (!order.leadCompleted || !order.confirmedHit) { return; }
             order.followerReady = true;
             order.leadGroup = 0;
         }
@@ -799,6 +823,34 @@ namespace Game.Runtime
                 best = sighting;
             }
             return best.Target.IsValid;
+        }
+
+        private bool TryShootAssignedExplosive(CharacterActor3D actor, in EncounterSighting3D sighting,
+            AttackInfo attack, GameActionRuntime actions, MissionAttackSlots3D slots,
+            MissionAttackSlots3D.ObservedGeometry geometry, FocusAttackAdmission admission, Order order, out long instance)
+        {
+            instance = 0;
+            ExplosiveProp3D prop = order.directExplosive;
+            if (!IsCurrentAssignedHit(order) || prop == null || prop.Generation != order.directExplosiveGeneration
+                || prop.gameObject.scene != actor.gameObject.scene) { return false; }
+
+            _explosiveAim ??= new EncounterExplosiveAim3D();
+            var selection = new EncounterExplosiveAim3D.Selection(_explosiveAim, actor, sighting.Target, prop,
+                sightRange, obstructionLayers, order.directExplosiveGeneration, ConfirmDirectDetonation);
+            if (!actions.CanAimExplosiveShot3D(actor, attack, selection)) { return false; }
+            Vector3 facing = Horizontal(selection.HitCollider.bounds.center - actor.Motor.FeetPosition);
+            if (facing.sqrMagnitude > 0.001f) { actor.transform.rotation = Quaternion.LookRotation(facing); }
+            return slots.TryExecuteExplosive(actor, attack, selection, out instance, geometry, admission);
+
+            void ConfirmDirectDetonation(ActorRef source, long actionId)
+            {
+                if (!IsCurrentAssignedHit(order) || source != order.hitLeader || actionId != order.leadInstance)
+                {
+                    return;
+                }
+                order.confirmedHit = true;
+                ReleaseAssignedFollower(order);
+            }
         }
 
         private bool TryShootExplosive(CharacterActor3D actor, in EncounterSighting3D sighting, AttackInfo attack,

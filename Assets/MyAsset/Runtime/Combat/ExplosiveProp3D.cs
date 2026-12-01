@@ -26,6 +26,9 @@ namespace Game.Runtime
         public bool HasDetonated { get; private set; }
         public UnityEvent OnDetonated => onDetonated;
         internal Collider HitCollider => hitCollider;
+        internal ulong Generation { get; private set; }
+
+        private void OnEnable() => Generation++;
 
         private bool HasLiveCollider => isActiveAndEnabled && !HasDetonated && hitCollider != null
             && hitCollider.gameObject == gameObject && hitCollider.enabled && !hitCollider.isTrigger;
