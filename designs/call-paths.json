@@ -6388,19 +6388,24 @@
     "feature": "AICore_CommandCoordination3D",
     "path": {
       "key": "assign-groups-and-formation-slots",
-      "title": "任務に担当個体と組・陣形枠を割り当てる",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "title": "現行3D集団戦の前衛役を固定前衛・予備枠に割り当てる",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs",
-          "symbol": "EncounterCombatant3D",
+          "symbol": "EncounterCombatant3D.PrefersFrontStation / AssignmentPriority",
           "kind": "entry"
         },
         {
-          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
-          "symbol": "EncounterObservation3D.Capture",
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.ReserveDefaultFront",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.RestoreDefaultReserve",
           "kind": "read"
         },
         {
@@ -6409,18 +6414,24 @@
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
-          "symbol": "EncounterApproachRoutes3D.TryPrepare",
-          "kind": "read"
-        },
-        {
           "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
           "symbol": "CharacterMotor3D.SimulateFixedStep",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "現在の固定配置を起点に、種・役割・HP・位置・到達時間で担当を選ぶ。固定枠の無効化と再割り当ては reassign-active-fixed-formation-slots を参照。 同じ優先度の前衛候補を歩行時間で選ぶ固定枠は assign-role-matched-fixed-front-by-walk-time を参照。二・三人組、複数陣形、任意モード、別経路、ワープの許可と空き床、組の担当交代時の枠解放を確認する。 固定予備枠の担当維持と離脱後の引継ぎは retain-native-fixed-reserve-until-vacancy を参照。"
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
+      ],
+      "notes": "配置済みの3D集団戦を対象とする。前衛役の作者指定と陣営別の固定前衛・予備の二枠を使う。空いた前衛には作者優先度、同順位では現行速度に基づく歩行時間を使い、同じ世代の担当は移動中・凍結中・到着後も枠を維持する。枠の無効化、明示防衛、所有者の世代失効時は、有効な候補で割り当て直す。実シーンの盾持ちに同じ役割で途中参加した三体目は予備が空いてから引き継ぐ。より大きい組、別形状の陣形、別の速度役割、ワープは現行シーンに作者設定がなく、将来の個別機能とする。固定枠の無効化、前衛の歩行時間比較、予備の引継ぎは reassign-active-fixed-formation-slots、assign-role-matched-fixed-front-by-walk-time、retain-native-fixed-reserve-until-vacancy を参照。dbf8ce7のUnity 6000.6.8f1 PlayModeで集団戦実シーン・遭遇の21件成功。実行ID: goal-feature-db-sol-native-reserve-vacancy-green/PlayMode.vnr9Eyn2。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "b3734f3a037db376033c6d3ebe1d963480bd7835b3af25cb162b673f6e7f5537",
+        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "834791e50c6eb46c81b70015d9a5e25d081ebc5509aa4efc3e6d96469ff5e610",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
+        "Assets/Scenes/GroupBattle3DTestScene.unity": "6dac38b8c282e8fcd9891173389d58c93a5b2f1a2f71e3875f00e777b2ae917f",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "b09bd17a8a64c950e7a2fb639be2a90b86f1c2ba52fd012e7d6e9beb2537e528",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "3b29a153b2c6835cfc61ccc13e2ddee99c87388edb978c8b11654818efeb41ab"
+      }
     }
   },
   {
