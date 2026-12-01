@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -18,6 +19,11 @@ namespace Game.Runtime
         [SerializeField, Tooltip("世界座標 X、Z の進入方向。ゼロなら方向を問わない。")]
         private Vector2 expectedEntryDirection;
 
+        private readonly HashSet<Collider> _crossed = new();
+
+        private void OnDisable() => _crossed.Clear();
+        private void OnTriggerExit(Collider other) => _crossed.Remove(other);
+
         private void Reset()
         {
             GetComponent<BoxCollider>().isTrigger = true;
@@ -26,7 +32,15 @@ namespace Game.Runtime
             body.useGravity = false;
         }
 
-        private void OnTriggerEnter(Collider other)
+        private void OnTriggerEnter(Collider other) => CheckCrossing(other);
+
+        private void OnTriggerStay(Collider other)
+        {
+            // 重なりの中で折り返した際には、再進入の通知が発生しない。
+            if (expectedEntryDirection.sqrMagnitude > Mathf.Epsilon) { CheckCrossing(other); }
+        }
+
+        private void CheckCrossing(Collider other)
         {
             if (!isActiveAndEnabled || other is not CharacterController body
                 || !body.TryGetComponent(out CharacterActor3D actor) || !actor.IsAlive
@@ -36,16 +50,20 @@ namespace Game.Runtime
             }
 
             ref readonly CharacterFlags flags = ref GameManager.Data.GetFlags(actor.Actor.Hash);
-            if ((flags.Feature & CharacterFeature.Player) == 0 || flags.IsVanished || flags.ActState == ActState.Dead
-                || !IsMovingInExpectedDirection(actor.Motor.Velocity)) { return; }
+            if ((flags.Feature & CharacterFeature.Player) == 0 || flags.IsVanished || flags.ActState == ActState.Dead) { return; }
+
+            if (expectedEntryDirection.sqrMagnitude > Mathf.Epsilon)
+            {
+                Vector3 velocity = actor.Motor.Velocity;
+                float progress = Vector2.Dot(new Vector2(velocity.x, velocity.z), expectedEntryDirection);
+                if (progress < 0f) { _crossed.Remove(other); }
+                if (progress <= 0f) { return; }
+            }
 
             LevelStreamingController streaming = GameManager.LevelStreaming;
-            if (streaming == null) { return; }
+            if (streaming == null || !_crossed.Add(other)) { return; }
             if (!string.IsNullOrWhiteSpace(sceneToLoad)) { streaming.RequestAreaLoad(sceneToLoad); }
             if (!string.IsNullOrWhiteSpace(sceneToUnload)) { streaming.RequestAreaUnload(sceneToUnload); }
         }
-
-        private bool IsMovingInExpectedDirection(Vector3 velocity) => expectedEntryDirection.sqrMagnitude <= Mathf.Epsilon
-            || Vector2.Dot(new Vector2(velocity.x, velocity.z), expectedEntryDirection) > 0f;
     }
 }

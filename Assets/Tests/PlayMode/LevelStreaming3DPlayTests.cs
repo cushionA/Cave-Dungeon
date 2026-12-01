@@ -117,6 +117,96 @@ namespace Game.Tests.PlayMode
             Assert.That(SceneManager.GetSceneByPath(k_AreaB).isLoaded, Is.True);
         }
 
+        [Test]
+        public void SameBuildSceneNamesRequireTheFullPath()
+        {
+            const string first = "Assets/First/Mine.unity";
+            const string second = "Assets/Second/Mine.unity";
+            var keys = new Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase);
+            LevelStreamingController.RegisterBuildScene(keys, first);
+            Assert.AreEqual(first, keys["Mine"]);
+            LevelStreamingController.RegisterBuildScene(keys, second);
+            Assert.IsNull(keys["Mine"]);
+            Assert.AreEqual(first, keys[first]);
+            Assert.AreEqual(second, keys[second]);
+        }
+
+        [UnityTest]
+        public IEnumerator ReversingDuringOrdinaryUnload_ReloadsActualFloorOnceAcrossSceneAliases()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            _origin = SceneManager.CreateScene(nameof(LevelStreaming3DPlayTests));
+            LevelStreamingController streaming = CreateStreaming();
+            var arrivals = new List<string>();
+            streaming.Orchestrator.OnAreaLoadCompleted += arrivals.Add;
+            const string shortA = "StreamingAreaA3DTestScene";
+
+            Assert.IsTrue(streaming.RequestAreaLoad(shortA));
+            Assert.IsFalse(streaming.RequestAreaLoad(k_AreaA));
+            yield return WaitForSceneChange(arrivals, shortA);
+            Scene firstInstance = SceneManager.GetSceneByPath(k_AreaA);
+            Assert.IsTrue(streaming.Orchestrator.IsLoaded(shortA));
+            Assert.IsTrue(streaming.RequestAreaLoad(k_AreaB));
+            yield return WaitForSceneChange(arrivals, k_AreaB);
+            Assert.IsTrue(streaming.RequestAreaUnload(shortA));
+            Assert.AreEqual(StreamingState.Unloading, streaming.Orchestrator.State);
+            arrivals.Clear();
+            Assert.IsTrue(streaming.RequestAreaLoad(k_AreaA));
+            Assert.IsFalse(streaming.RequestAreaLoad(shortA));
+            yield return WaitForSceneChange(arrivals, shortA);
+
+            Scene reloaded = SceneManager.GetSceneByPath(k_AreaA);
+            Assert.IsFalse(firstInstance.isLoaded);
+            Assert.IsTrue(reloaded.isLoaded);
+            Assert.AreEqual(1, Enumerable.Range(0, SceneManager.sceneCount).Count(i => SceneManager.GetSceneAt(i).path == k_AreaA));
+            Physics.SyncTransforms();
+            Assert.IsTrue(Physics.RaycastAll(new Vector3(0f, 2f, 3.75f), Vector3.down, 5f,
+                Physics.AllLayers, QueryTriggerInteraction.Ignore).Any(hit => hit.collider.gameObject.scene == reloaded
+                    && hit.collider.name == "Streaming Area A floor"));
+            Assert.That(arrivals, Is.EqualTo(new[] { shortA }));
+        }
+
+        [UnityTest]
+        public IEnumerator RepeatedFailedLoads_OwnOneFallbackAndReleaseItsActualScene()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            _origin = SceneManager.CreateScene(nameof(LevelStreaming3DPlayTests));
+            LevelStreamingController streaming = CreateStreaming();
+            const string shortA = "StreamingAreaA3DTestScene";
+            streaming.SetFallbackSceneNameForTest(shortA);
+            var arrivals = new List<string>();
+            var departures = new List<string>();
+            streaming.Orchestrator.OnAreaLoadCompleted += arrivals.Add;
+            streaming.Orchestrator.OnAreaUnloadCompleted += departures.Add;
+            string expected = $"[LevelStreamingController] Scene load failed for '{k_NotRegistered}'. Falling back to 'StreamingAreaA3DTestScene'.";
+
+            LogAssert.Expect(LogType.Error, expected);
+            Assert.IsTrue(streaming.RequestAreaLoad(k_NotRegistered));
+            yield return WaitForSceneChange(arrivals, shortA);
+            Scene fallback = SceneManager.GetSceneByPath(k_AreaA);
+            Assert.IsTrue(streaming.IsLoadedAreaOf(_origin, fallback, requireActive: true));
+
+            LogAssert.Expect(LogType.Error, expected);
+            Assert.IsTrue(streaming.RequestAreaLoad(k_NotRegistered));
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (streaming.Orchestrator.IsAreaLoadPending(k_NotRegistered) && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+            Assert.IsFalse(streaming.Orchestrator.IsAreaLoadPending(k_NotRegistered));
+            Assert.IsFalse(streaming.Orchestrator.IsAreaLoadPending(k_AreaA));
+            Assert.That(arrivals, Is.EqualTo(new[] { shortA }));
+            Assert.AreEqual(1, Enumerable.Range(0, SceneManager.sceneCount).Count(i => SceneManager.GetSceneAt(i).path == k_AreaA));
+            Assert.IsTrue(streaming.RequestAreaLoad(k_AreaB));
+            yield return WaitForSceneChange(arrivals, k_AreaB);
+            Assert.IsTrue(streaming.RequestAreaUnload(k_AreaA));
+            yield return WaitForSceneChange(departures, shortA);
+            Assert.IsFalse(fallback.isLoaded);
+            Assert.IsFalse(streaming.Orchestrator.IsLoaded("StreamingAreaA3DTestScene"));
+        }
+
         [UnityTest]
         public IEnumerator StoryFlags_WhilePreloadingRestoringAndUnloading_FollowTheLiveArea()
         {

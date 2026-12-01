@@ -62,6 +62,37 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AuthoredReturnBoundary_ReversingInsideOverlapRestoresThePassage()
+        {
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            LevelStreamingController streaming = GameManager.LevelStreaming;
+            var arrivals = new List<string>();
+            var departures = new List<string>();
+            streaming.Orchestrator.OnAreaLoadCompleted += arrivals.Add;
+            streaming.Orchestrator.OnAreaUnloadCompleted += departures.Add;
+
+            yield return WalkForward(knight, 1f);
+            yield return WaitForArea(streaming, k_PassageA);
+            yield return WalkForward(knight, 5.8f);
+            yield return WaitForArea(streaming, k_PassageB);
+            yield return WalkForward(knight, 9.05f);
+            // 南向きの境界（中心z=8.7）を出る前に引き返す。新しいOnTriggerEnterは発生しない。
+            for (int step = 0; step < 5; step++)
+            {
+                knight.Motor.Simulate(Vector3.back, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (arrivals.Count < 3 && Time.realtimeSinceStartup < deadline) { yield return null; }
+            Assert.That(departures, Is.EqualTo(new[] { k_PassageA }));
+            Assert.That(arrivals, Is.EqualTo(new[] { k_PassageA, k_PassageB, k_PassageA }));
+            Assert.AreEqual(k_PassageA, streaming.Orchestrator.ActiveScene);
+            Assert.IsTrue(SceneManager.GetSceneByPath(k_PassageA).isLoaded);
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredExpedition_SisterWardsKnightAndNativeRouteStreamsBothPassages()
         {
             yield return LoadMock();
