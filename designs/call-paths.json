@@ -6788,17 +6788,17 @@
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs"
       ],
-      "notes": "戦闘準備から所持品を照合して武器二枠・使用中の枠・盾を編集する。旧セーブの一枠は最初の枠に復元し、盾だけの編集後も初期付与を続ける。複数の動作が並行しても実行中の攻撃・詠唱・ガードを維持する。物理盾は共有防御値と騎士の登録世代に応じた表示へ反映し、盾が未設定の場合はタブを隠す。直前の実装では Unity 6000.6.8f1 の最終 EditMode 11件と PlayMode 7件が通過。初回実装前は武器枠保存の対照1件が失敗した。",
+      "notes": "戦闘準備から所持品を照合して武器二枠・使用中の枠・盾を編集する。旧セーブの一枠は最初の枠に復元し、盾だけの編集後も初期付与を続ける。複数の動作が並行しても実行中の攻撃・詠唱・ガードを維持する。物理盾は共有防御値と騎士の登録世代に応じた表示へ反映し、盾が未設定の場合はタブを隠す。直前の実装では Unity 6000.6.8f1 で最終 EditMode 12件と PlayMode 8件が通過。武器の空き枠移動と、初回更新の未装備盾表示は修正前に各1件が失敗した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
-        "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "7ed307e9a818e4b0d20ad0a98e17e4ea8b34489e2bbff2ba1f9b6304c7a97c98",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "61c25903ab336a605bd066629454c75b84dd9fc7bd340ccaf19d2ebfcc225abb",
+        "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "145919daa7e18baf536004888d0fc9f80d67d287ce842ec44c09abe10237a98b",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "cddcd38eceea2c9e01d5cfadd2ad311acc862a4d90c7f1013939622077163b55",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "51dbe300b4ffb75417862df9483470855a7814d11eeff80f6e741db1c875c076",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "e9f4a55accc3b841da61f081760d68192b5146a2dbd5bdaedd50c79d561407e0",
-        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "ab62969faf7f7dcfda7c60abf9aef5593a4c7558c89538148bb92cdad219b4af",
+        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "5a53fb3beb832b403e309eb5e498375007187d82cf2ae1f58ff7272fc6d98cde",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "fda450ec983d5282acbbfa9ec0db8c344a378ea627ffc4c9dbca126206fa0f74",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "47a8171979ae668a2afb2a159025c0bd901ebe10a8d764d41abb50ab248909cc"
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "d095474ed5cf5cfec23a8d30c7a67edada533acbb798867541329ad0f385a3b7"
       }
     }
   },
