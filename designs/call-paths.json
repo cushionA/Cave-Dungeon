@@ -5274,7 +5274,7 @@
     "feature": "SoA_DataFlowAudit",
     "path": {
       "key": "shared-input-consumer-gaps",
-      "title": "旧2D試作・3D遠征の対象外：MovementInfoの未消費6項目",
+      "title": "旧2D試作のMovementInfo未消費6項目（3D遠征の対象外）",
       "implementation_status": "implemented",
       "connection_status": "unconnected",
       "verification": "unverified",
