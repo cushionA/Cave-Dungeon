@@ -7893,12 +7893,12 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
-          "symbol": "ProjectileManager3D.SimulationTick / CollectLockWarnings",
+          "symbol": "ProjectileManager3D.SimulationTick / CollectLockWarnings / ReleaseExplicitLock",
           "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Homing.cs",
-          "symbol": "ProjectileManager3D.ResolveAutomaticHomingTarget",
+          "symbol": "ProjectileManager3D.ResolveAutomaticHomingTarget / StopHoming",
           "kind": "output"
         }
       ],
@@ -7907,15 +7907,15 @@
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileHoming.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs"
       ],
-      "notes": "正のhomingSearchRadius3Dを設定した3D追尾弾は、明示ロックがない飛翔tickで自動取得し、射線・範囲・陣営・世代等で失効したときに再探索する。0は従来どおり。検索結果は明示ロックの警告を発生させない。保持中の明示ロックを手動解除した弾と盾で反射された弾は自動索敵を止める。 Unity 6000.6.8f1で対象ブランチの追尾PlayMode 7件と不正な索敵半径EditMode 3件が成功。手動解除・盾反射後に自動索敵が始まらないことも検証。",
+      "notes": "正のhomingSearchRadius3Dを設定した3D追尾弾は、明示ロックがない飛翔tickで自動取得し、射線・範囲・陣営・世代等で失効したときに再探索する。0は従来どおり。検索結果は明示ロックの警告を発生させない。明示ロックの標的が死亡した後も、その弾が飛んでいる間は発行済みのリースで一度だけ自動索敵を止められる。手動解除と盾反射後は自動索敵を止める。Unity 6000.6.8f1のPlayModeで、実装前に死亡後の解除がfalseを返すことを再現した（goal-feature-db-p123-explicit-lease-red）。実装後に追尾7件、反射9件、マルチロック3件、指定起爆3件が成功した（goal-feature-db-p123-explicit-lease-green）。不正な索敵半径の既存EditMode証跡3件は対象ソースが一致する。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Combat/Projectile/BulletProfile.cs": "cb1f6000dddef13be23db476d4499b0191c560cff88fae98da0c6d579d8a57d2",
         "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "76d0a70b3c79ed2fe3dedec0d6d6b75ad020ef483aba3e133190ff1e60d7fbe6",
         "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "73a4c0e81817adc75ac0edbea7fa8c41b544cf2354bee8d8e1b845f353081206",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Homing.cs": "d8948f4f4f23355d965e9b85a7ec26804d17358a157336564ec005b533190318",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "6b98608e838e580b35f97b6390c36770f5dbaf263b980c7c07f547371babb96b",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Homing.cs": "8509b605c6637698c7799214ad93017b2966da98992e623abd340a9c3899859c",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "156544e3dfa4a2841f230ccbce69da97ac7dd40c80cddf24cd038a0892d2e4fe",
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "979fef6f58317a165583ca6a6206d4edd557f4b6ad61413c2ebd2ed1e1e85f82",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileHoming.cs": "cfb580008dfa5ad7a2c9708b64e003c3ef87f0afd4c0c7f297e6f703cae0cc0f",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileHoming.cs": "50e2788f448f070c32e5c629930780b44e58674a9bc54049068cdbb01f93b44b",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs": "8a963d6213908409edf797e87039296b159c8a7d8062079c7d9a9c1266d8e593"
       }
     }
