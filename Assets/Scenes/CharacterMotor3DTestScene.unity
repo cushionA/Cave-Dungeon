@@ -4348,7 +4348,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f018949c0bef4dea9570aeab4d49b6a7, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.NpcInteraction3D
-  interactionType: 2
+  interactionType: 6
   interactionPrompt: "\u58C1\u8E74\u308A\u3092\u7FD2\u5F97"
   interactionRadius: 1.4
   onInteracted:
