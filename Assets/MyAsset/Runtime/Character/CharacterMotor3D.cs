@@ -91,7 +91,8 @@ namespace Game.Runtime
         private CharacterStatusEffects ReadMovementStatus()
         {
             ActorRef owner = _statusOwner != null ? _statusOwner.Actor : default;
-            return owner.IsValid ? GameManager.Data.GetStatusEffects(owner.Hash) : default;
+            SoACharaDataDic data = GameManager.Data;
+            return owner.IsValid && data != null ? data.GetStatusEffects(owner.Hash) : default;
         }
 
         private static float ResolveMoveSpeed(float baseSpeed, in CharacterStatusEffects status)
@@ -245,7 +246,7 @@ namespace Game.Runtime
                 _lastSimulatedFixedTime = fixedTime;
             }
 
-            CharacterStatusEffects status = ReadMovementStatus();
+            CharacterStatusEffects status = knockback ? default : ReadMovementStatus();
             float planarSpeed = 1f;
             if (!knockback)
             {
@@ -267,7 +268,7 @@ namespace Game.Runtime
                 {
                     CharacterInfo definition = _statusOwner.Definition;
                     float walkSpeed = definition != null ? definition.walkSpeed : 0f;
-                    planarSpeed = ResolveMoveSpeed(Mathf.Max(0f, walkSpeed), status);
+                    planarSpeed = walkSpeed > 0f ? ResolveMoveSpeed(walkSpeed, status) : 0f;
                 }
             }
             else if (!knockback && move.sqrMagnitude > 0f)
