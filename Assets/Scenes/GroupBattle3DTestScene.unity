@@ -3371,6 +3371,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c946e85a85fb4d44961872f4541f3ab1, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombat3D
+  assignedHitLeader: {fileID: 1795949932}
+  assignedHitFollower: {fileID: 38798917}
   knight: {fileID: 1606096591}
   alliedCommander: {fileID: 38798918}
   enemyCommander: {fileID: 1004308228}
