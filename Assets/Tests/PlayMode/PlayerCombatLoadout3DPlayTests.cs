@@ -308,6 +308,25 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Shield_WithNoRegisteredOwnerOnFirstUpdate_HidesTheAuthoredVisual()
+        {
+            var shield = new PlayerCombatLoadout3D.ShieldOption();
+            SetField(shield, "itemId", 1841);
+            SetField(shield, "equipment", CreateGear(EquipSlot.Shield, 0));
+            CreateKnight(shields: new[] { shield });
+            _knight.enabled = false;
+            Assert.IsFalse(_knight.Actor.IsValid);
+
+            GameObject visual = new GameObject("Initially visible shield");
+            visual.transform.SetParent(_knight.transform, false);
+            SetField(shield, "visual", visual);
+            Assert.IsTrue(visual.activeSelf);
+            yield return null;
+
+            Assert.IsFalse(visual.activeSelf);
+        }
+
+        [UnityTest]
         public IEnumerator Shield_WhenGuardingAndThenReregistered_KeepsTheActionAndRefreshesTheDisplay()
         {
             const int firstId = 1841, secondId = 1842;

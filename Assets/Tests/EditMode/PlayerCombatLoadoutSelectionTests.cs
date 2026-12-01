@@ -146,6 +146,32 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void Save_WeaponMovedToAnEmptySlot_KeepsItActiveUntilExplicitlyCleared()
+        {
+            const int empty = PlayerCombatLoadoutSelection.k_EmptyItem;
+            using var world = new GameManagerCore();
+            PlayerCombatLoadoutSelection selection = world.CombatLoadout;
+            Assert.AreEqual(1, world.Inventory.Add(k_Weapon, ItemCategory.Weapon, 1, 1));
+            Assert.IsTrue(selection.TryAssignWeapon(0, k_Weapon));
+
+            Assert.IsTrue(selection.TryAssignWeapon(1, k_Weapon));
+            Assert.AreEqual(1, selection.ActiveWeaponSlot);
+            Assert.AreEqual(k_Weapon, selection.WeaponId);
+            Assert.AreEqual(empty, selection.GetWeaponId(0));
+            Assert.IsTrue(selection.TryAssignWeapon(0, k_Weapon));
+            Assert.AreEqual(0, selection.ActiveWeaponSlot);
+            Assert.AreEqual(k_Weapon, selection.WeaponId);
+            Assert.AreEqual(empty, selection.GetWeaponId(1));
+
+            Assert.IsTrue(selection.TryClearWeaponSlot(0));
+            world.Saves.Save(0);
+            Assert.IsTrue(world.Saves.Load(0));
+            Assert.AreEqual(empty, selection.WeaponId);
+            Assert.IsFalse(selection.TryInitialize());
+            Assert.AreEqual(1, world.Inventory.GetCount(k_Weapon, ItemCategory.Weapon));
+        }
+
+        [Test]
         public void Save_ShieldOnlyOnAnOldSlot_KeepsStarterInitializationAvailable()
         {
             const int shield = 7202;

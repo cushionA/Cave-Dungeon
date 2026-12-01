@@ -149,6 +149,7 @@ namespace Game.Runtime
         private EquipmentDefinition _appliedCore;
         private ActorRef _shieldVisualOwner;
         private ShieldOption _shownShield;
+        private bool _shieldVisualSynchronized;
         private EquipmentDefinition _appliedShield;
 
         public IReadOnlyList<WeaponOption> Weapons => weapons;
@@ -420,7 +421,8 @@ namespace Game.Runtime
 
         private void SynchronizeShieldVisual(ActorRef owner, ShieldOption shield)
         {
-            if (_shieldVisualOwner == owner && ReferenceEquals(_shownShield, shield)) { return; }
+            if (_shieldVisualSynchronized && _shieldVisualOwner == owner && ReferenceEquals(_shownShield, shield)) { return; }
+            _shieldVisualSynchronized = true;
             _shieldVisualOwner = owner;
             _shownShield = shield;
             GameObject selected = shield?.Visual;

@@ -64,8 +64,11 @@ namespace Game.Core
         {
             if (!IsValidWeaponSlot(slot) || !Owns(itemId, ItemCategory.Weapon)) { return false; }
             int other = 1 - slot;
-            if (GetWeaponId(other) == itemId) { _weaponSlots.SetSlot(other, GetWeaponId(slot)); }
+            int displaced = GetWeaponId(slot);
+            bool swaps = GetWeaponId(other) == itemId;
+            if (swaps) { _weaponSlots.SetSlot(other, displaced); }
             _weaponSlots.SetSlot(slot, itemId);
+            if (swaps && other == ActiveWeaponSlot && displaced == k_EmptyItem) { _weaponSlots.Select(slot); }
             IsInitialized = true;
             return true;
         }
