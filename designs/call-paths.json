@@ -2062,13 +2062,13 @@
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
         "Assets/Tests/PlayMode/CompanionSharedMpFlowTests.cs"
       ],
-      "notes": "2D・3Dで防御後の通常被弾をMPへ反映する。ジャストガードは消費なし。3Dでは回復後の同一地点への復帰と最後のMPで受理した連携を確認した。継続ダメージは別経路。 枯渇する被弾から受理済みの魔法と集団戦の攻撃枠を維持する。消滅中に3Dコントローラーを無効・再有効にしても消滅・予備MPを維持する。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはSisterBarrier_DepletingHitKeepsTheAcceptedGroupCastAndItsSlot。",
+      "notes": "2D・3Dで防御後の通常被弾をMPへ反映する。ジャストガードは消費なし。3Dでは回復後の同一地点への復帰と最後のMPで受理した連携を確認した。継続ダメージは別経路。 枯渇する被弾から受理済みの魔法と集団戦の攻撃枠を維持する。消滅中に3Dコントローラーを無効・再有効にしても消滅・予備MPを維持する。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはSisterBarrier_DepletingHitKeepsTheAcceptedGroupCastAndItsSlot。 シスターの射線観測統合後、e6f8a17のUnity 6000.6.8f1 PlayModeで該当ケースを再確認した（goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA、30件成功）。該当ケースはSisterBarrier_DepletingHitKeepsTheAcceptedGroupCastAndItsSlot、SisterBarrier_RoutesGuardAdjustedDamageToMp_AndReturnsAtTheSamePosition、SisterBarrier_ControllerToggleRetainsTheVanishedBodyUntilRecoveryOrActorRemoval。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "317c034eb6a3b84ca6d5c1e7638942bcf13f7753a70cf20c5b05ceb525bc0155",
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "5c34e3f089e9103cf57e562a48a24dba9ab843a16b5cf144c6967ecfa2ff7db2",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "8f1e8d08b6f7abe72dd01b5ea12bb868d025f766524663ed969c07b58c33964f",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "7fd6342d91eed2a73fe3bdc1f260caa90f4d685cd146597dba74875cbb202f00",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "7fb710f80d73a5cdca93b75820a125385039928c6da8a089258cffa3c72d7b9f",
         "Assets/Tests/PlayMode/CompanionSharedMpFlowTests.cs": "014b581b93c825d865796999a980a82862010bf18d110df5502ab1f67d330a6a",
         "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "dd00a3a287bbd02c169e5bd72d93a3dd52e3d32e1fae7ee55e2bc50e3717e4f8"
       }
@@ -11084,18 +11084,18 @@
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs"
       ],
-      "notes": "V／十字キー上で発動し、同一シーンの騎士とシスターを照合する。初回とクールタイム明けは無料、待機中の再使用はMPを消費する。発動中の重複と古い入力を拒否し、終了後は追従へ戻る。 Unity 6000.6.8f1でCompanionController3DPlayTests 2件、PlayerCooperationInput3DPlayTests 2件が成功。 遠征の戦闘準備で所持している支援を選び、支援別のクールタイムと共用MPを使う経路はequip-and-cast-native-3d-cooperationで検証した。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはCooperation_AppliesWard_ChargesRepeats_AndReturnsToFollowing。",
+      "notes": "V／十字キー上で発動し、同一シーンの騎士とシスターを照合する。初回とクールタイム明けは無料、待機中の再使用はMPを消費する。発動中の重複と古い入力を拒否し、終了後は追従へ戻る。 Unity 6000.6.8f1でCompanionController3DPlayTests 2件、PlayerCooperationInput3DPlayTests 2件が成功。 遠征の戦闘準備で所持している支援を選び、支援別のクールタイムと共用MPを使う経路はequip-and-cast-native-3d-cooperationで検証した。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはCooperation_AppliesWard_ChargesRepeats_AndReturnsToFollowing。 シスターの射線観測統合後、e6f8a17のUnity 6000.6.8f1 PlayModeで該当ケースを再確認した（goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA、30件成功）。該当ケースはCooperation_AppliesWard_ChargesRepeats_AndReturnsToFollowing、AuthoredExpedition_SisterWardsKnightAndNativeRouteStreamsBothPassages。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "317c034eb6a3b84ca6d5c1e7638942bcf13f7753a70cf20c5b05ceb525bc0155",
         "Assets/MyAsset/Core/AI/Coop/CoopCooldownTracker.cs": "e9cf5933ddae7fd7d56b540555649085da4977da37075d6522b1d62d50a79cab",
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "906affd99f13b1d343389f12e8cf59e9e9f396eebcc43cb2b44d9427016616c8",
         "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "07736920ccf4c9614a9ad6b9ed6693748b20694b3873574e9bc92fb94d2f3dad",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "8f1e8d08b6f7abe72dd01b5ea12bb868d025f766524663ed969c07b58c33964f",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "3a9f0c66c889fb12e6d082037f21013b585077211f400592faa871092d37fa5e",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "eb545954493e684379a9531aef2318c3469c84a90cfc00b815879034d1894359",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs": "9332f1a5bb10b8f7013395192a841ea6e813c241a2e7792d8044aee6a07b3563",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "51dbe300b4ffb75417862df9483470855a7814d11eeff80f6e741db1c875c076",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "5c1bdf354f57bd012abfbba2f22d413eda71bc50a22a02eb9b84fb82fb65cad5",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "7fd6342d91eed2a73fe3bdc1f260caa90f4d685cd146597dba74875cbb202f00",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "7fb710f80d73a5cdca93b75820a125385039928c6da8a089258cffa3c72d7b9f",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "7c9d0a0b8809487ce44c4390f537aebf9d3dbcd8e1dcad639d7210c3c06107d4"
       }
     }
@@ -11926,15 +11926,15 @@
         "Assets/Tests/EditMode/ProjectileSpatialIndexTests.cs",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "3DはXYZの球と同一PhysicsSceneで候補を絞る。味方の弾は数えず、敵弾が増えると設定されたガードを始め、弾の消去後は既存の持続時間に従ってガードを終える。 新しい条件を設定した場合に、従来のガード経路へ観測を渡す。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはAppliedTactic_NearbyHostileProjectileStartsGuard_AndClearLetsGuardExpire。",
+      "notes": "3DはXYZの球と同一PhysicsSceneで候補を絞る。味方の弾は数えず、敵弾が増えると設定されたガードを始め、弾の消去後は既存の持続時間に従ってガードを終える。 新しい条件を設定した場合に、従来のガード経路へ観測を渡す。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはAppliedTactic_NearbyHostileProjectileStartsGuard_AndClearLetsGuardExpire。 シスターの射線観測統合後、e6f8a17のUnity 6000.6.8f1 PlayModeで該当ケースを再確認した（goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA、30件成功）。該当ケースはAppliedTactic_NearbyHostileProjectileStartsGuard_AndClearLetsGuardExpire。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "b1a9d42549ebcf7572f72b0723c42a24e9a6647f3ca9b19689f9a9eb5910d06e",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b333e2aadf452130ec3aea273f62e7dce56f96eced210c9ef2b2343f36493193",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "3a9f0c66c889fb12e6d082037f21013b585077211f400592faa871092d37fa5e",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "eb545954493e684379a9531aef2318c3469c84a90cfc00b815879034d1894359",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileSpatialIndex.cs": "54067e8bc38861b2baf4f3a1d154282cbd1175661240ce26d852ca5b5c550d97",
         "Assets/Tests/EditMode/ProjectileSpatialIndexTests.cs": "508e2c9d7985b56248173b4bb6e95a72b3b96aff834a80677519f2a9f118a559",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "7fd6342d91eed2a73fe3bdc1f260caa90f4d685cd146597dba74875cbb202f00",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "7fb710f80d73a5cdca93b75820a125385039928c6da8a089258cffa3c72d7b9f",
         "Assets/MyAsset/Core/Common/Enums.cs": "840fc43144be2f92b5fde23d24cdd084bbf4892fff24e56e48c2e4f07a5faee0"
       }
     }
