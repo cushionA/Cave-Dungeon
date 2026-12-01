@@ -474,6 +474,7 @@ namespace Game.Tests.PlayMode
             {
                 modeId = guardId,
                 modeName = "任務の間だけ防御",
+                actionRules = System.Array.Empty<AIRule>(),
                 actions = new[] { new ActionSlot { execType = ActionExecType.Sustained,
                     paramId = (int)SustainedAction.Guard, paramValue = 0.2f } },
                 defaultActionIndex = 0,
