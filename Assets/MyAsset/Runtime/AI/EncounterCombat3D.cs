@@ -22,6 +22,13 @@ namespace Game.Runtime
             internal Collider surface;
             internal Vector3 localPoint;
             internal Dictionary<ActorRef, FieldOrderReceiptStatus> rallyReceipts;
+            internal ActorRef hitLeader;
+            internal ActorRef hitFollower;
+            internal long leadInstance;
+            internal long leadGroup;
+            internal bool confirmedHit;
+            internal bool followerReady;
+            internal bool sequenceEnded;
         }
 
         [SerializeField] private CharacterActor3D knight;
@@ -44,6 +51,29 @@ namespace Game.Runtime
         private EncounterJumpLink3D[] approachJumpLinks;
         [SerializeField, Tooltip("目撃した敵に対して直撃弾で起爆できる装置。最大12個。")]
         private ExplosiveProp3D[] explosiveProps;
+
+        [SerializeField, Tooltip("集中攻撃を開始する先行役。後続役と両方を設定した遭遇だけで有効。")]
+        private EncounterCombatant3D assignedHitLeader;
+        [SerializeField, Tooltip("先行役が指定対象に命中し、攻撃枠を解放してから攻撃する。")]
+        private EncounterCombatant3D assignedHitFollower;
+
+        internal readonly struct AssignedHitAdmission
+        {
+            private readonly EncounterCombat3D _encounter;
+            private readonly long _orderId;
+
+            internal AssignedHitAdmission(EncounterCombat3D encounter, long orderId)
+            {
+                _encounter = encounter;
+                _orderId = orderId;
+            }
+
+            internal bool IsCurrent(ActorRef owner, ActorRef target) => ReferenceEquals(_encounter, null)
+                || (_encounter != null && _encounter.CanStartAssignedHit(_orderId, owner, target));
+        }
+
+        private GameEvents _assignedHitEvents;
+        private ActionExecutionSystem _assignedHitExecution;
 
         private readonly HashSet<EncounterCombatant3D> _combatants = new();
         private readonly List<EncounterCombatant3D> _activeCombatants = new();
@@ -146,6 +176,13 @@ namespace Game.Runtime
             }
 
             order.id = GameManager.Events.AllocateFieldOrderId();
+            if (action == BroadcastAction.FocusFire && issuer == FieldOrderIssuer.Player
+                && assignedHitLeader != assignedHitFollower
+                && IsAssignedHitMember(assignedHitLeader) && IsAssignedHitMember(assignedHitFollower))
+            {
+                order.hitLeader = assignedHitLeader.Actor.Actor;
+                order.hitFollower = assignedHitFollower.Actor.Actor;
+            }
             if (_orders.TryGetValue(faction, out Order previous))
             {
                 EndOrder(faction, previous, FieldOrderReceiptStatus.Cancelled);
@@ -168,6 +205,9 @@ namespace Game.Runtime
             }
 
             MissionAttackSlots3D attackSlots = _attackSlots ??= new MissionAttackSlots3D(actions, GameManager.Events);
+            if (_orders.TryGetValue(CharacterBelong.Ally, out Order current)
+                && current.hitLeader.IsValid && !current.sequenceEnded) { ObserveAssignedHit(actions); }
+            else { StopObservingAssignedHit(); }
             attackSlots.Refresh();
             if (!CanDriveAttempt(attackSlots)) { PublishOrderReceipts(); return; }
             CaptureFrame();
@@ -340,6 +380,14 @@ namespace Game.Runtime
                         break;
                 }
                 if (destination.HasValue) { _orderAssignments[faction] = assigned + 1; }
+                if (order.hitFollower.IsValid && member == assignedHitFollower)
+                {
+                    canAttack &= owner == order.hitFollower && order.followerReady && !order.sequenceEnded;
+                }
+                if (order.hitLeader.IsValid && member == assignedHitLeader)
+                {
+                    canAttack &= owner == order.hitLeader && order.leadInstance == 0 && !order.sequenceEnded;
+                }
             }
 
             if (!destination.HasValue)
@@ -470,11 +518,93 @@ namespace Game.Runtime
             float attackRange, GameActionRuntime actions, Vector3 offset)
         {
             var geometry = new MissionAttackSlots3D.ObservedGeometry(actor.Motor.Ground.Surface, attackRange, sightRange, obstructionLayers);
-            if (TryShootExplosive(actor, sighting, attack, actions, geometry)) { return true; }
+            _orders.TryGetValue(CharacterBelong.Ally, out Order order);
+            ActorRef owner = actor.Actor;
+            bool lead = order != null && order.hitLeader == owner && order.target == sighting.Target;
+            bool follow = order != null && order.hitFollower == owner && order.target == sighting.Target;
+            if (!lead && !follow && TryShootExplosive(actor, sighting, attack, actions, geometry)) { return true; }
             Vector3 facing = Horizontal(offset);
             if (facing.sqrMagnitude > 0.001f) { actor.transform.rotation = Quaternion.LookRotation(facing); }
-            return _attackSlots.TryExecute(actor, sighting.Target, attack, out _,
-                allowDetonation: explosiveProps == null || explosiveProps.Length == 0, geometry: geometry);
+            var admission = lead || follow ? new AssignedHitAdmission(this, order.id) : default;
+            bool accepted = _attackSlots.TryExecute(actor, sighting.Target, attack, out long instance,
+                allowDetonation: !lead && !follow && (explosiveProps == null || explosiveProps.Length == 0),
+                geometry: geometry, assignedHit: admission);
+            if (!accepted || !lead && !follow || !IsCurrentAssignedHit(order)) { return accepted; }
+
+            if (lead)
+            {
+                order.leadInstance = instance;
+                if (!actions.Execution.TryGetGroupId(instance, out order.leadGroup)
+                    || !actions.Execution.IsGroupActive(order.leadGroup)) { EndAssignedHit(order); }
+            }
+            else { EndAssignedHit(order); }
+            return true;
+        }
+
+        private bool IsAssignedHitMember(EncounterCombatant3D member) => member != null && member.isActiveAndEnabled
+            && _combatants.Contains(member) && IsParticipant(member.Actor) && Faction(member.Actor) == CharacterBelong.Ally;
+
+        private bool IsCurrentAssignedHit(Order order) => order != null && IsRunning && !order.sequenceEnded
+            && _orders.TryGetValue(CharacterBelong.Ally, out Order current) && current.id == order.id
+            && IsAssignedHitMember(assignedHitLeader) && assignedHitLeader.Actor.Actor == order.hitLeader
+            && IsAssignedHitMember(assignedHitFollower) && assignedHitFollower.Actor.Actor == order.hitFollower
+            && MultiLockTargeting3D.TryGetActor(order.source, out CharacterActor3D source) && IsParticipant(source)
+            && IsCommander(source, order.issuer) && Faction(source) == CharacterBelong.Ally
+            && MultiLockTargeting3D.TryGetActor(order.target, out CharacterActor3D target) && IsParticipant(target)
+            && Faction(target) == CharacterBelong.Enemy;
+
+        private bool CanStartAssignedHit(long orderId, ActorRef owner, ActorRef target) =>
+            _orders.TryGetValue(CharacterBelong.Ally, out Order order) && order.id == orderId
+            && order.target == target && IsCurrentAssignedHit(order)
+            && (owner == order.hitLeader && order.leadInstance == 0
+                || owner == order.hitFollower && order.followerReady);
+
+        private void ObserveAssignedHit(GameActionRuntime actions)
+        {
+            if (ReferenceEquals(_assignedHitEvents, GameManager.Events)
+                && ReferenceEquals(_assignedHitExecution, actions.Execution)) { return; }
+            StopObservingAssignedHit();
+            _assignedHitEvents = GameManager.Events;
+            _assignedHitExecution = actions.Execution;
+            _assignedHitEvents.OnDamageDealtEvent += OnAssignedLeadDamage;
+            _assignedHitExecution.GroupChanged += OnAssignedLeadGroup;
+        }
+
+        private void StopObservingAssignedHit()
+        {
+            if (_assignedHitEvents != null) { _assignedHitEvents.OnDamageDealtEvent -= OnAssignedLeadDamage; }
+            if (_assignedHitExecution != null) { _assignedHitExecution.GroupChanged -= OnAssignedLeadGroup; }
+            _assignedHitEvents = null;
+            _assignedHitExecution = null;
+        }
+
+        private void OnAssignedLeadDamage(DamageResult result, int _, int __)
+        {
+            if (_orders.TryGetValue(CharacterBelong.Ally, out Order order) && IsCurrentAssignedHit(order)
+                && order.leadInstance != 0 && result.actionInstanceId == order.leadInstance
+                && result.attackerRef == order.hitLeader && result.defenderRef == order.target
+                && result.totalDamage > 0) { order.confirmedHit = true; }
+        }
+
+        private void OnAssignedLeadGroup(ActionGroupEvent notice)
+        {
+            if (!_orders.TryGetValue(CharacterBelong.Ally, out Order order) || order.leadGroup == 0
+                || notice.groupId != order.leadGroup || notice.ownerRef != order.hitLeader) { return; }
+            if (notice.kind != ActionGroupSignalKind.Completed || !order.confirmedHit || !IsCurrentAssignedHit(order))
+            {
+                EndAssignedHit(order);
+                return;
+            }
+            order.followerReady = true;
+            order.leadGroup = 0;
+        }
+
+        private static void EndAssignedHit(Order order)
+        {
+            order.leadGroup = 0;
+            order.confirmedHit = false;
+            order.followerReady = false;
+            order.sequenceEnded = true;
         }
 
         private bool TryChooseUnreservedAttackTarget(CharacterBelong faction, CharacterActor3D actor,
@@ -569,6 +699,7 @@ namespace Game.Runtime
                 EndOrder(faction, order, FieldOrderReceiptStatus.Failed);
                 return;
             }
+            if (order.hitLeader.IsValid && !order.sequenceEnded && !IsCurrentAssignedHit(order)) { EndAssignedHit(order); }
             DropMissingRallyRecipients(faction, order);
         }
 
@@ -576,6 +707,7 @@ namespace Game.Runtime
         {
             MissionAttackSlots3D attackSlots = _attackSlots;
             _attackSlots = null;
+            StopObservingAssignedHit();
             foreach (Order order in _orders.Values) { CloseRallyReceipts(order, FieldOrderReceiptStatus.Cancelled); }
             _orders.Clear();
             _orderAssignments.Clear();
