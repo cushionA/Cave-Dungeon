@@ -21,7 +21,7 @@ Update・入力コールバック・固定tickは `InputSamplingClock` の単調
 
 ## 旧入力6項目の移植範囲
 
-`SoA_DataFlowAudit/shared-input-consumer-gaps` は、旧2D試作で `BuildMovementInfo` が書き込み、ゲームプレイ側が読んでいない6項目の監査記録。状態異常の `RestrictInput` は、このうち会話と連携の値を取り消す。3D遠征ではこれら6項目を `MovementInfo` で渡す経路を移植対象外とする。共通アクション定義の各操作は次のとおり扱う。
+旧2D試作の `BuildMovementInfo` は、ゲームプレイ側が読んでいない6項目を書き込む。状態異常の `RestrictInput` は、このうち会話と連携の値を取り消す。3D遠征ではこれら6項目を `MovementInfo` で渡す経路を移植対象外とする。共通アクション定義の各操作は次のとおり扱う。
 
 | アクション | 3D遠征での接続と追跡先 |
 |---|---|
