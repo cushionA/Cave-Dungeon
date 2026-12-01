@@ -13,12 +13,17 @@ Usage:
   python tools/generate-images.py run [--asset-ids A001 A002]      # prepare+submit+monitor+fetch 一括
 """
 import builtins
+import contextlib
+import filecmp
 import json
 import os
 import shutil
 import sqlite3
 import sys
+import tempfile
 import time
+import uuid
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
@@ -39,21 +44,6 @@ def _utf8_open(file, mode="r", *args, **kwargs):
 if sys.platform == "win32":
     builtins.open = _utf8_open
 
-# --- Auth setup ---
-from dotenv import load_dotenv
-
-load_dotenv(Path(__file__).parent.parent / ".env")
-
-# Kaggle Python API v2.0.0 expects KAGGLE_API_TOKEN for access token auth
-# Our .env has KAGGLE_API_TOKEN already (KGAT_ prefix)
-# Also support legacy KAGGLE_KEY fallback
-if os.getenv("KAGGLE_API_TOKEN"):
-    pass  # Already set, access token auth will work
-elif os.getenv("KAGGLE_KEY"):
-    os.environ["KAGGLE_API_TOKEN"] = os.getenv("KAGGLE_KEY")
-
-from kaggle.api.kaggle_api_extended import KaggleApi
-
 # --- Paths ---
 SCRIPT_DIR = Path(__file__).parent.resolve()
 PROJECT_ROOT = SCRIPT_DIR.parent
@@ -61,13 +51,18 @@ CONFIG_PATH = PROJECT_ROOT / "config" / "asset-gen.json"
 REQUEST_PATH = PROJECT_ROOT / "designs" / "asset-gen-request.json"
 NOTEBOOK_DIR = PROJECT_ROOT / "notebooks" / "asset_gen"
 DB_PATH = PROJECT_ROOT / "feature-log.db"
-ASSET_SPEC_PATH = PROJECT_ROOT / "designs" / "asset-spec.json"
 
 IMAGE_ASSET_TYPES = {"Sprite", "Texture", "sprite", "texture", "Image", "image"}
 
 
-def _get_api() -> KaggleApi:
-    """認証済みKaggle APIインスタンスを取得"""
+def _get_api():
+    """認証は外部処理でのみ必要。ローカルの prepare は標準ライブラリで動作する。"""
+    from dotenv import load_dotenv
+    load_dotenv(PROJECT_ROOT / ".env")
+    if "KAGGLE_API_TOKEN" not in os.environ and os.getenv("KAGGLE_KEY"):
+        os.environ["KAGGLE_API_TOKEN"] = os.environ["KAGGLE_KEY"]
+
+    from kaggle.api.kaggle_api_extended import KaggleApi
     api = KaggleApi()
     api.authenticate()
     return api
@@ -101,19 +96,14 @@ def load_config():
         return json.load(f)
 
 
-def load_asset_spec():
-    if ASSET_SPEC_PATH.exists():
-        with open(ASSET_SPEC_PATH, "r", encoding="utf-8") as f:
-            return json.load(f)
-    return {}
-
-
 def get_pending_image_assets(asset_ids=None):
     """feature-dbからpending状態の画像系アセットを取得。"""
     if not DB_PATH.exists():
         print("Error: feature-log.db not found. Run 'python tools/feature-db.py init' first.", file=sys.stderr)
         sys.exit(1)
 
+    if asset_ids is not None and not asset_ids:
+        return []
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
 
@@ -189,46 +179,23 @@ def check_reusable_assets(assets, unity_project):
 def prepare(asset_ids=None):
     """生成リクエストJSONを作成。再利用可能なアセットは除外する。"""
     config = load_config()
-    asset_spec = load_asset_spec()
     unity_project = config.get("unity_project", ".")
     assets = get_pending_image_assets(asset_ids)
 
-    if not assets:
-        print("No pending image assets found.")
-        return
-
-    reusable, need_generation = check_reusable_assets(assets, unity_project)
+    reusable, need_generation = check_reusable_assets(assets, unity_project) if assets else ([], [])
     reuse_list = []
 
     if reusable:
         print(f"=== Reusable assets ({len(reusable)}) ===")
         for asset, existing_path, reason in reusable:
-            reason_text = {
-                "file_exists": "配置先に既存ファイルあり",
-                "same_description": "同じ説明のアセットが配置済み",
-                "name_match": "同名ファイルが既に存在",
-            }.get(reason, reason)
-            print(f"  {asset['asset_id']}: {reason_text} -> {existing_path}")
+            print(f"  {asset['asset_id']}: {reason} -> {existing_path}")
             reuse_list.append({
                 "asset_id": asset["asset_id"],
                 "reason": reason,
                 "existing_path": existing_path,
+                "expected_path": asset["expected_path"] or f"Assets/Sprites/{asset['asset_id']}.png",
                 "description": asset["description"],
             })
-
-    if not need_generation:
-        print("\nAll assets can be reused. No generation needed.")
-        if reusable:
-            reuse_data = {
-                "created_at": datetime.now(timezone.utc).isoformat(),
-                "reusable": reuse_list,
-                "assets": [],
-                "total": 0,
-            }
-            REQUEST_PATH.parent.mkdir(parents=True, exist_ok=True)
-            with open(REQUEST_PATH, "w", encoding="utf-8") as f:
-                json.dump(reuse_data, f, indent=2, ensure_ascii=False)
-        return
 
     kaggle_config = config.get("image_generation", {}).get("kaggle", {})
     default_size = kaggle_config.get("default_size", [512, 512])
@@ -255,6 +222,7 @@ def prepare(asset_ids=None):
 
     request_data = {
         "created_at": datetime.now(timezone.utc).isoformat(),
+        "generation_id": uuid.uuid4().hex,
         "model": kaggle_config.get("model", "sd-1.5"),
         "lora": kaggle_config.get("lora"),
         "reusable": reuse_list,
@@ -263,13 +231,20 @@ def prepare(asset_ids=None):
     }
 
     REQUEST_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with open(REQUEST_PATH, "w", encoding="utf-8") as f:
-        json.dump(request_data, f, indent=2, ensure_ascii=False)
+    output = tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=REQUEST_PATH.parent, delete=False)
+    staging = Path(output.name)
+    try:
+        with output:
+            json.dump(request_data, output, indent=2, ensure_ascii=False)
+        os.replace(staging, REQUEST_PATH)
+    finally:
+        staging.unlink(missing_ok=True)
 
     print(f"\nPrepared {len(requests)} image generation requests (skipped {len(reusable)} reusable)")
     print(f"Saved to: {REQUEST_PATH}")
     for req in requests:
         print(f"  {req['asset_id']}: {req['description'][:50]}")
+    return request_data
 
 
 def generate_notebook():
@@ -325,7 +300,7 @@ def generate_notebook():
         "cell_type": "code",
         "metadata": {},
         "source": [
-            f"request_data = json.loads('''{request_json}''')\n",
+            f"request_data = json.loads({request_json!r})\n",
             "\n",
             "os.makedirs('/kaggle/working/output', exist_ok=True)\n",
             "\n",
@@ -366,7 +341,10 @@ def generate_notebook():
             "import zipfile\n",
             "\n",
             "with zipfile.ZipFile('/kaggle/working/generated_assets.zip', 'w') as zf:\n",
-            "    for fname in os.listdir('/kaggle/working/output'):\n",
+            "    if request_data.get('generation_id'):\n",
+            "        zf.writestr('generation-id.txt', request_data['generation_id'])\n",
+            "    for asset in request_data['assets']:\n",
+            "        fname = asset['asset_id'] + '.png'\n",
             "        zf.write(f'/kaggle/working/output/{fname}', fname)\n",
             "\n",
             "print('Zipped to /kaggle/working/generated_assets.zip')\n",
@@ -425,6 +403,9 @@ def generate_notebook():
 
 def submit():
     """ノートブックを生成してKaggle Python APIでプッシュ。"""
+    if REQUEST_PATH.is_file() and not json.loads(REQUEST_PATH.read_text(encoding="utf-8"))["assets"]:
+        print("No assets need generation.")
+        return
     generate_notebook()
 
     print("Pushing to Kaggle via Python API...")
@@ -539,78 +520,89 @@ def monitor(check_interval: int = 60, max_hours: float = 2.0, initial_wait: int 
 
 def fetch():
     """Kaggle出力をPython APIでダウンロードしてAssets/に配置。"""
+    if not REQUEST_PATH.is_file():
+        raise ValueError("No request file. Run 'prepare' first.")
+    request = json.loads(REQUEST_PATH.read_text(encoding="utf-8"))
+    if not request["assets"]:
+        print("No assets need fetching.")
+        return
     config = load_config()
-    kaggle_config = config.get("image_generation", {}).get("kaggle", {})
-    kernel_id = kaggle_config.get("kernel_id")
-    unity_project = config.get("unity_project", ".")
-
+    kernel_id = config.get("image_generation", {}).get("kaggle", {}).get("kernel_id")
     if not kernel_id:
-        print("Error: kernel_id not set in config/asset-gen.json", file=sys.stderr)
-        sys.exit(1)
+        raise ValueError("kernel_id not set in config/asset-gen.json")
 
-    output_dir = NOTEBOOK_DIR / "output"
-    output_dir.mkdir(parents=True, exist_ok=True)
+    # 取得できなかったファイルを前回の展開先から補わない。
+    with tempfile.TemporaryDirectory() as tmp:
+        output = Path(tmp)
+        _get_api().kernels_output(kernel_id, str(output), quiet=True)
+        zip_path = output / "generated_assets.zip"
+        generation_id = request.get("generation_id")
+        if zip_path.is_file():
+            with zipfile.ZipFile(zip_path) as archive:
+                members = set(archive.namelist())
+                if generation_id and ("generation-id.txt" not in members
+                                      or archive.read("generation-id.txt").decode("utf-8") != generation_id):
+                    raise ValueError("Downloaded images belong to a different generation.")
+                for asset in request["assets"]:
+                    name = asset["asset_id"] + ".png"
+                    if name in members:
+                        archive.extract(name, output / "extracted")
+        elif generation_id:
+            raise ValueError("No result archive for this generation.")
 
-    print(f"Fetching output from {kernel_id} via Python API...")
-    try:
-        api = _get_api()
-        files, token = api.kernels_output(kernel_id, str(output_dir), quiet=True)
-        print(f"Downloaded {len(files)} files to {output_dir}")
-    except Exception as e:
-        print(f"Error fetching output: {e}", file=sys.stderr)
-        sys.exit(1)
+        project = PROJECT_ROOT / config.get("unity_project", ".")
+        locations = (output / "extracted",) if generation_id else (output, output / "output", output / "extracted")
+        sources = {}
+        for asset in request["assets"]:
+            name = asset["asset_id"] + ".png"
+            source = next((folder / name for folder in locations if (folder / name).is_file()), None)
+            if source is None:
+                raise ValueError(f"Missing {name} in the downloaded results.")
+            sources[asset["asset_id"]] = source
 
-    # ZIP展開（generated_assets.zipがある場合）
-    zip_path = output_dir / "generated_assets.zip"
-    if zip_path.exists():
-        import zipfile
-        extract_dir = output_dir / "extracted"
-        extract_dir.mkdir(exist_ok=True)
-        with zipfile.ZipFile(zip_path, "r") as zf:
-            zf.extractall(extract_dir)
-        print(f"Extracted ZIP to {extract_dir}")
+        if json.loads(REQUEST_PATH.read_text(encoding="utf-8")) != request:
+            raise ValueError("Asset request changed during download.")
+        install_images(request["assets"], sources, project)
+    print(f"Files ready: {len(request['assets'])}. Verify Unity references before marking assets as bound.")
 
-    # リクエストファイルを読んで配置先を決定
-    if not REQUEST_PATH.exists():
-        print("Error: No request file found. Cannot determine asset placement.", file=sys.stderr)
-        sys.exit(1)
 
-    with open(REQUEST_PATH, "r", encoding="utf-8") as f:
-        request_data = json.load(f)
+def install_images(assets, sources, project):
+    """配置図を照合してファイルを置く。差替え確認までは pending とする。"""
+    if not DB_PATH.is_file():
+        raise ValueError("Missing feature database for the downloaded request.")
+    with contextlib.closing(sqlite3.connect(DB_PATH)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        copies = []
+        for asset in assets:
+            asset_id, path = asset["asset_id"], asset["expected_path"]
+            row = db.execute("SELECT expected_path, status FROM pending_assets WHERE asset_id = ?", (asset_id,)).fetchone()
+            if row is None or (row[0] and row[0] != path):
+                raise ValueError(f"Placement map changed for {asset_id}.")
+            destination = project / path
+            source = sources[asset_id]
+            if destination.exists():
+                if not destination.is_file() or not filecmp.cmp(source, destination, shallow=False):
+                    raise ValueError(f"Destination already contains a different asset: {destination}")
+            elif row[1] == "placed":
+                raise ValueError(f"Previously bound destination is missing: {destination}")
+            else:
+                copies.append((source, destination))
 
-    placed = 0
-    for asset in request_data["assets"]:
-        asset_id = asset["asset_id"]
-        # 複数の候補パスを順に探す
-        candidates = [
-            output_dir / f"{asset_id}.png",
-            output_dir / "output" / f"{asset_id}.png",
-            output_dir / "extracted" / f"{asset_id}.png",
-        ]
-        src = None
-        for c in candidates:
-            if c.exists():
-                src = c
-                break
+            if not row[0]:
+                db.execute("UPDATE pending_assets SET expected_path = ? WHERE asset_id = ?", (path, asset_id))
 
-        if src is None:
-            print(f"  Warning: {asset_id}.png not found in output")
-            continue
-
-        dest = PROJECT_ROOT / unity_project / asset["expected_path"]
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(src, dest)
-        print(f"  Placed: {asset_id} -> {asset['expected_path']}")
-
-        # feature-dbでbind
-        import subprocess
-        subprocess.run(
-            [sys.executable, str(SCRIPT_DIR / "feature-db.py"), "bind", asset_id],
-            capture_output=True, text=True
-        )
-        placed += 1
-
-    print(f"\nPlaced {placed}/{len(request_data['assets'])} assets")
+        for source, destination in copies:
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            # Create exclusively to keep existing files intact. A partial copy can be retried.
+            with destination.open("xb") as output:
+                try:
+                    with source.open("rb") as image:
+                        shutil.copyfileobj(image, output)
+                    output.flush()
+                except OSError:
+                    output.close()
+                    destination.unlink(missing_ok=True)
+                    raise
 
 
 def run(asset_ids=None):
@@ -618,15 +610,7 @@ def run(asset_ids=None):
     print("=" * 60)
     print("=== Phase 1: Prepare ===")
     print("=" * 60)
-    prepare(asset_ids)
-
-    if not REQUEST_PATH.exists():
-        print("No request file generated. Nothing to submit.")
-        return
-
-    with open(REQUEST_PATH, "r", encoding="utf-8") as f:
-        request_data = json.load(f)
-
+    request_data = prepare(asset_ids)
     if request_data.get("total", 0) == 0:
         print("No assets need generation. Done.")
         return
@@ -689,4 +673,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except (OSError, ValueError, sqlite3.Error, zipfile.BadZipFile) as error:
+        sys.exit(f"Error: {error}")

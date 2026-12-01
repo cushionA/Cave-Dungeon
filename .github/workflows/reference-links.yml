@@ -26,5 +26,11 @@ jobs:
       - name: Run feature DB tests
         run: python3 -B -m unittest discover -s tools -p test_feature_db.py
 
+      - name: Run asset production tests
+        run: python3 -B -m unittest discover -s tools -p test_asset_production.py
+
+      - name: Test release build scene validation
+        run: bash tools/test_pre_build_validation.sh
+
       - name: Check registered call path references
         run: python3 -B tools/feature-db.py check-call-path-references

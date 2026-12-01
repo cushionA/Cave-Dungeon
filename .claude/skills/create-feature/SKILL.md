@@ -188,8 +188,11 @@ base.md ステップ 8 に従う。SisterGame 規約:
 必要アセットがある場合は `instruction-formats/asset-request.md` フォーマットでリストアップし、feature-db にも登録する。
 
 ```bash
-python tools/feature-db.py add-asset <id> "$0" <type> "<description>" --priority <high|medium|low>
+python tools/feature-db.py add-asset <id> "$0" <type> "<description>" --priority <high|medium|low> \
+    --path "<Placement Map の配置パス>" --target "<対象GameObject>" "<コンポーネント>" "<プロパティ>"
 ```
+
+Unity参照を持たない独立素材は配置パスだけを登録する。仕様にフォーマットの指定がある場合は `--format` も渡す。
 
 ---
 

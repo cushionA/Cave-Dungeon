@@ -36,10 +36,11 @@ Assets/
 1. アセットを上記ディレクトリ規則に従って配置
 2. Addressableに登録（適切なグループ・ラベル・アドレスを設定）
 3. `/bind-assets` を実行
-4. PlaceholderAssetコンポーネントが自動検出し、Addressable参照に差し替え
+4. 配置図の対象プロパティを差し替え、シーンまたはPrefabに保存した参照を確認
 5. `[PLACEHOLDER]` プレフィックスを除去
 6. PlaceholderAssetコンポーネントを削除
 7. `placeholder` ラベルを除去
+8. 確認できた素材を `python tools/feature-db.py bind <asset_id>` で完了にする。ファイルのコピー時点では差替え待ちとして追跡する。
 
 ---
 

@@ -8,7 +8,7 @@
 # - placeholder アセット数 (リリースビルドではエラー)
 #
 # 起動方法:
-#   bash .claude/hooks/pre-build-validate.sh [--release | --dev]
+#   bash .claude/hooks/pre-build-validate.sh [--release | --dev] [--scene Assets/Scenes/Name.unity ...]
 #
 # Backend (UNITY_CLI_BACKEND で明示制御可):
 #   🥇 unicli — `unicli exec Compile` でコンパイル検証、`unicli exec Console.GetLog` で error 確認 (推奨)
@@ -19,20 +19,32 @@
 
 set -uo pipefail
 
-cd "$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+HOOK_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)" || exit 1
+PROJECT_ROOT="$(git rev-parse --show-toplevel)" || exit 1
+cd "$PROJECT_ROOT" || exit 1
 
-MODE="${1:-dev}"
+MODE=dev
+if [[ ${1:-} == --release || ${1:-} == release ]]; then
+  MODE=release
+  shift
+elif [[ ${1:-} == --dev || ${1:-} == dev ]]; then
+  shift
+fi
 
 echo "=== pre-build validation ($MODE) ==="
 
-# 1. placeholder アセット数チェック
-PLACEHOLDER_COUNT=$(grep -r "\[PLACEHOLDER\]" Assets/ --include="*.prefab" 2>/dev/null | wc -l)
-echo "Placeholder count: $PLACEHOLDER_COUNT"
-
-if [ "$MODE" = "release" ] && [ "$PLACEHOLDER_COUNT" -gt 0 ]; then
-  echo "ERROR: Release build with $PLACEHOLDER_COUNT placeholder assets remaining"
-  exit 1
-fi
+PYTHON=python3
+command -v "$PYTHON" >/dev/null 2>&1 || PYTHON=python
+SCENES=()
+while [[ $# -gt 0 ]]; do
+  if [[ "$1" != --scene || $# -lt 2 || "$2" == --* ]]; then
+    echo "Usage: bash .claude/hooks/pre-build-validate.sh [--release | --dev] [--scene PATH ...]" >&2
+    exit 2
+  fi
+  SCENES+=(--scene "$2")
+  shift 2
+done
+"$PYTHON" "$HOOK_DIR/../../tools/check_build_placeholders.py" --mode "$MODE" "${SCENES[@]}" || exit $?
 
 # 2. asmdef 整合性チェック (TODO: Unity CLI の validate:project 相当)
 ASMDEF_COUNT=$(find Assets/ -name "*.asmdef" 2>/dev/null | wc -l)

@@ -13,6 +13,7 @@ import json
 import os
 import sys
 import re
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -41,11 +42,10 @@ def scan_library(lib_config):
     lib_name = lib_config["name"]
     entries = []
 
-    if not root.exists():
-        print(f"Warning: Library path does not exist: {root}", file=sys.stderr)
-        return entries
+    def report_walk_error(error):
+        raise error
 
-    for dirpath, _dirnames, filenames in os.walk(root):
+    for dirpath, _dirnames, filenames in os.walk(root, onerror=report_walk_error):
         for fname in filenames:
             ext = os.path.splitext(fname)[1].lower()
             if ext not in AUDIO_EXTENSIONS:
@@ -54,8 +54,9 @@ def scan_library(lib_config):
             rel_path = full_path.relative_to(root)
             folder = str(rel_path.parent) if str(rel_path.parent) != "." else ""
             name_no_ext = os.path.splitext(fname)[0]
-            size_kb = round(full_path.stat().st_size / 1024, 1)
-            mtime = full_path.stat().st_mtime
+            stat = full_path.stat()
+            size_kb = round(stat.st_size / 1024, 1)
+            mtime = stat.st_mtime
 
             entries.append({
                 "path": str(full_path).replace("\\", "/"),
@@ -71,38 +72,40 @@ def scan_library(lib_config):
     return entries
 
 
-def build_index(config):
-    """全ライブラリをフルスキャンしてインデックスを作成。"""
+def refresh_libraries(config, previous):
+    """読めたライブラリだけを置き換え、未接続のライブラリは前回分を維持する。"""
     now = datetime.now(timezone.utc).isoformat()
     libraries = []
-    all_files = []
-
+    files = []
     for lib in config.get("audio_libraries", []):
         print(f"Scanning: {lib['name']} ({lib['path']})...")
-        entries = scan_library(lib)
-        libraries.append({
-            "name": lib["name"],
-            "root": lib["path"],
-            "file_count": len(entries),
-        })
-        all_files.extend(entries)
+        try:
+            entries = scan_library(lib)
+        except OSError as error:
+            print(f"Warning: keeping previous entries for {lib['name']}: {error}", file=sys.stderr)
+            entries = [entry for entry in previous.get("files", []) if entry["library"] == lib["name"]]
+        libraries.append({"name": lib["name"], "root": lib["path"], "file_count": len(entries)})
+        files.extend(entries)
 
-    index = {
-        "version": 1,
-        "created_at": now,
-        "updated_at": now,
-        "libraries": libraries,
-        "files": all_files,
-    }
+    index = {**previous, "version": 1, "created_at": previous.get("created_at", now),
+             "updated_at": now, "libraries": libraries, "files": files}
+    target = get_index_path(config)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    output = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=target.parent, delete=False)
+    staging = Path(output.name)
+    try:
+        with output:
+            json.dump(index, output, ensure_ascii=False, indent=2)
+        os.replace(staging, target)
+    finally:
+        staging.unlink(missing_ok=True)
+    return index
 
-    index_path = get_index_path(config)
-    index_path.parent.mkdir(parents=True, exist_ok=True)
-    with open(index_path, "w", encoding="utf-8") as f:
-        json.dump(index, f, indent=2, ensure_ascii=False)
 
-    total = len(all_files)
-    print(f"Index built: {total} files from {len(libraries)} libraries")
-    print(f"Saved to: {index_path}")
+def build_index(config):
+    previous = load_index(config) if get_index_path(config).exists() else {}
+    index = refresh_libraries(config, previous)
+    print(f"Index built: {len(index['files'])} files from {len(index['libraries'])} libraries")
     return index
 
 
@@ -116,50 +119,11 @@ def load_index(config):
 
 
 def update_index(config):
-    """差分更新: 新規追加・削除を検出してインデックスを更新。"""
-    index = load_index(config)
-    existing_paths = {f["path"] for f in index["files"]}
-    existing_by_path = {f["path"]: f for f in index["files"]}
-
-    added = 0
-    removed = 0
-    current_paths = set()
-
-    for lib in config.get("audio_libraries", []):
-        entries = scan_library(lib)
-        for entry in entries:
-            current_paths.add(entry["path"])
-            if entry["path"] not in existing_paths:
-                index["files"].append(entry)
-                added += 1
-            elif entry["mtime"] > existing_by_path[entry["path"]].get("mtime", 0):
-                # ファイルが更新されている場合、エントリを更新
-                old_entry = existing_by_path[entry["path"]]
-                old_entry.update(entry)
-
-    # 削除されたファイルを除去
-    new_files = []
-    for f in index["files"]:
-        if f["path"] in current_paths:
-            new_files.append(f)
-        else:
-            removed += 1
-    index["files"] = new_files
-
-    # ライブラリ統計を更新
-    lib_counts = {}
-    for f in index["files"]:
-        lib_counts[f["library"]] = lib_counts.get(f["library"], 0) + 1
-    for lib_info in index["libraries"]:
-        lib_info["file_count"] = lib_counts.get(lib_info["name"], 0)
-
-    index["updated_at"] = datetime.now(timezone.utc).isoformat()
-
-    index_path = get_index_path(config)
-    with open(index_path, "w", encoding="utf-8") as f:
-        json.dump(index, f, indent=2, ensure_ascii=False)
-
-    print(f"Index updated: +{added} added, -{removed} removed")
+    previous = load_index(config)
+    index = refresh_libraries(config, previous)
+    before = {entry["path"] for entry in previous["files"]}
+    after = {entry["path"] for entry in index["files"]}
+    print(f"Index updated: +{len(after - before)} added, -{len(before - after)} removed")
     print(f"Total files: {len(index['files'])}")
 
 
