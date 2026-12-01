@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
@@ -334,6 +335,79 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
             Assert.That(_deployment.ActiveExplorationOrder, Is.Null);
             Assert.That(scout.Actor, Is.EqualTo(identity));
+        }
+
+        [UnityTest]
+        public IEnumerator ExplorationRally_ReceiptsStayWithTheIssuingEventSession()
+            => RallyReceiptsStayWithTheIssuingEventSession(inEncounter: false);
+
+        [UnityTest]
+        public IEnumerator EncounterRally_ReceiptsStayWithTheIssuingEventSession()
+            => RallyReceiptsStayWithTheIssuingEventSession(inEncounter: true);
+
+        private IEnumerator RallyReceiptsStayWithTheIssuingEventSession(bool inEncounter)
+        {
+            Vector3 spawn = _positions[0].position;
+            CharacterActor3D knight = CreateCharacter("Knight", spawn + Vector3.forward * 4f, CharacterFeature.Player);
+            EncounterCombat3D encounter = null;
+            if (inEncounter)
+            {
+                encounter = NewObject("Encounter", Vector3.zero).AddComponent<EncounterCombat3D>();
+                SetSerializedField(encounter, "knight", knight);
+                _scoutPrefab.gameObject.AddComponent<EncounterCombatant3D>();
+            }
+            CharacterActor3D scout = PrepareOrderGroup(knight, encounter);
+            Assert.IsTrue(GameManager.StatusEffects.Apply(scout.Actor.Hash,
+                new StatusEffectInfo { effect = StatusEffectId.Freeze, duration = 20f }));
+            yield return new WaitForFixedUpdate();
+
+            FieldInfo coreField = typeof(GameManager).GetField("_core", BindingFlags.Instance | BindingFlags.NonPublic);
+            object core = coreField.GetValue(GameManager.Instance);
+            FieldInfo eventsField = typeof(GameManagerCore).GetField("_events", BindingFlags.Instance | BindingFlags.NonPublic);
+            GameEvents original = GameManager.Events;
+            using var replacement = new GameEvents(GameManager.Actors);
+            var originalReceipts = new List<FieldOrderReceipt>();
+            var replacementReceipts = new List<FieldOrderReceipt>();
+            using IDisposable oldListener = original.OnFieldOrderReceipt.Subscribe(originalReceipts.Add);
+            using IDisposable newListener = replacement.OnFieldOrderReceipt.Subscribe(replacementReceipts.Add);
+            try
+            {
+                for (int phase = 0; phase < 2; phase++)
+                {
+                    eventsField.SetValue(core, original);
+                    Assert.IsTrue(Issue(BroadcastAction.Rally));
+                    yield return new WaitForFixedUpdate();
+                    Assert.That(originalReceipts, Has.Count.EqualTo(phase + 1));
+                    long oldId = originalReceipts[phase].OrderId;
+                    Assert.That(originalReceipts[phase].Status, Is.EqualTo(FieldOrderReceiptStatus.Pending));
+
+                    if (phase == 0) { Assert.IsTrue(Issue(BroadcastAction.ReleaseOrder)); }
+                    eventsField.SetValue(core, replacement);
+                    if (phase == 1) { Assert.IsTrue(Issue(BroadcastAction.ReleaseOrder)); }
+                    Assert.IsTrue(Issue(BroadcastAction.Rally));
+                    yield return new WaitForFixedUpdate();
+                    Assert.That(replacementReceipts, Has.Count.EqualTo(2 * phase + 1),
+                        "A cancellation belongs to its issuer's session even if release is processed in the replacement session.");
+                    FieldOrderReceipt pending = replacementReceipts[2 * phase];
+                    Assert.That(pending.Status, Is.EqualTo(FieldOrderReceiptStatus.Pending));
+                    Assert.That(pending.OrderId, Is.EqualTo(oldId), "The sessions deliberately reuse an order ID.");
+                    Assert.That(pending.Recipient, Is.EqualTo(scout.Actor));
+
+                    Assert.IsTrue(Issue(BroadcastAction.ReleaseOrder));
+                    yield return new WaitForFixedUpdate();
+                    Assert.That(replacementReceipts, Has.Count.EqualTo(2 * phase + 2));
+                    Assert.That(replacementReceipts[2 * phase + 1].Status, Is.EqualTo(FieldOrderReceiptStatus.Cancelled));
+                    Assert.That(replacementReceipts[2 * phase + 1].OrderId, Is.EqualTo(pending.OrderId));
+                }
+
+                eventsField.SetValue(core, null);
+                Assert.IsFalse(Issue(BroadcastAction.Rally));
+            }
+            finally { eventsField.SetValue(core, original); }
+
+            bool Issue(BroadcastAction action) => inEncounter
+                ? encounter.TryIssue(knight, action)
+                : _deployment.TryIssueExplorationOrder(knight, action);
         }
 
         private CharacterActor3D PrepareOrderGroup(CharacterActor3D knight, EncounterCombat3D encounter = null)
