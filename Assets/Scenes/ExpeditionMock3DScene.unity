@@ -2617,7 +2617,19 @@ MonoBehaviour:
   deployment: {fileID: 663687368}
   onDeploymentResult:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 663687368}
+        m_TargetAssemblyTypeName: Game.Runtime.ExpeditionSummonDeployment3D, GameCode
+        m_MethodName: ApplyConfirmedDialogueMode
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName:
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument:
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &663687368
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2643,6 +2655,8 @@ MonoBehaviour:
   encounter: {fileID: 1834883506}
   explorationLeader: {fileID: 1606096591}
   followDistance: 2.2
+  dialogueDeploymentModeId: 42df722b7b3141918ee4db162eefd9d4
+  dialogueDeploymentModeSeconds: 2
 --- !u!114 &663687369
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2741,6 +2755,19 @@ MonoBehaviour:
         paramId: 1
         paramValue: 0
         displayName: 
+      defaultActionIndex: 0
+      judgeInterval: {x: 0.4, y: 0.6}
+    - modeName: 出撃直後の護衛
+      modeId: 42df722b7b3141918ee4db162eefd9d4
+      targetRules: []
+      actionRules: []
+      targetSelects: []
+      actions:
+      - execType: 3
+        actionDefinitionId:
+        paramId: 5
+        paramValue: 0.25
+        displayName:
       defaultActionIndex: 0
       judgeInterval: {x: 0.4, y: 0.6}
     modeTransitionRules: []
