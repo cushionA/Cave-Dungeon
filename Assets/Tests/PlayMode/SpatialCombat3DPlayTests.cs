@@ -240,6 +240,86 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Projectile3D_WithAuthoredSpread_HitsAlongThreeHorizontalPaths()
+        {
+            CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f), CharacterBelong.Ally);
+            CharacterActor3D left = CreateActor(_room, "Left", new Vector3(-3f, 0.1f, 5.646f));
+            CharacterActor3D center = CreateActor(_room, "Center", new Vector3(0f, 0.1f, 6.45f));
+            CharacterActor3D right = CreateActor(_room, "Right", new Vector3(3f, 0.1f, 5.646f));
+            CharacterActor3D between = CreateActor(_room, "Between paths", new Vector3(1.5f, 0.1f, 6f));
+            yield return null;
+            SynchronizeWorld(_room);
+
+            AttackInfo attack = CreateProjectile(BulletMoveType.Straight);
+            attack.projectileInfo.projectileCount = 3;
+            attack.projectileInfo.spreadAngle = 60f;
+            Assert.That(GameManager.Actions.Execute3D(caster, attack, out long volley), Is.True);
+            Step(0.22f);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(3));
+            Assert.That(_hits, Is.Empty);
+
+            AdvanceProjectileFlight(40);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+            Assert.That(_hits, Has.Count.EqualTo(3));
+            AssertHit(caster.Actor, left, volley);
+            AssertHit(caster.Actor, center, volley);
+            AssertHit(caster.Actor, right, volley);
+            AssertHealthy(between);
+        }
+
+        [UnityTest]
+        public IEnumerator Projectile3D_WithSingleAim_SpreadPreservesTheTargetsElevation()
+        {
+            CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f), CharacterBelong.Ally);
+            CharacterActor3D primary = CreateActor(_room, "Aim point", new Vector3(5.196f, 2.1f, 3.45f));
+            CharacterActor3D left = CreateActor(_room, "Upper left", new Vector3(3f, 2.1f, 5.646f));
+            CharacterActor3D right = CreateActor(_room, "Upper right", new Vector3(6f, 2.1f, 0.45f));
+            yield return null;
+            SynchronizeWorld(_room);
+
+            AttackInfo attack = CreateProjectile(BulletMoveType.Straight);
+            attack.projectileInfo.projectileCount = 2;
+            attack.projectileInfo.spreadAngle = 60f;
+            Assert.That(GameManager.Actions.Execute3D(caster, attack, primary.Actor, out long volley), Is.True);
+            Step(0.22f);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(2));
+
+            AdvanceProjectileFlight(40);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+            Assert.That(_hits, Has.Count.EqualTo(2));
+            AssertHit(caster.Actor, left, volley);
+            AssertHit(caster.Actor, right, volley);
+            AssertHealthy(primary);
+        }
+
+        [UnityTest]
+        public IEnumerator Projectile3D_WithFullCircleSpread_HitsFourDistinctDirections()
+        {
+            CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f), CharacterBelong.Ally);
+            CharacterActor3D front = CreateActor(_room, "Front", new Vector3(0f, 0.1f, 6.45f));
+            CharacterActor3D right = CreateActor(_room, "Right", new Vector3(6f, 0.1f, 0.45f));
+            CharacterActor3D back = CreateActor(_room, "Back", new Vector3(0f, 0.1f, -5.55f));
+            CharacterActor3D left = CreateActor(_room, "Left", new Vector3(-6f, 0.1f, 0.45f));
+            yield return null;
+            SynchronizeWorld(_room);
+
+            AttackInfo attack = CreateProjectile(BulletMoveType.Straight);
+            attack.projectileInfo.projectileCount = 4;
+            attack.projectileInfo.spreadAngle = 360f;
+            Assert.That(GameManager.Actions.Execute3D(caster, attack, out long volley), Is.True);
+            Step(0.22f);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(4));
+
+            AdvanceProjectileFlight(40);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+            Assert.That(_hits, Has.Count.EqualTo(4));
+            AssertHit(caster.Actor, front, volley);
+            AssertHit(caster.Actor, right, volley);
+            AssertHit(caster.Actor, back, volley);
+            AssertHit(caster.Actor, left, volley);
+        }
+
+        [UnityTest]
         public IEnumerator Projectile3D_AppliesTheSharedExecutionChargeMultiplierToActualDamage()
         {
             CharacterActor3D regular = CreateActor(_room, "Regular caster", new Vector3(0f, 0.1f, 0f), CharacterBelong.Ally);
@@ -298,6 +378,8 @@ namespace Game.Tests.PlayMode
 
             ActorRef previous = reappeared.Actor;
             AttackInfo attack = CreateProjectile(BulletMoveType.Homing);
+            attack.projectileInfo.projectileCount = 4;
+            attack.projectileInfo.spreadAngle = 90f;
             Assert.That(GameManager.Actions.Execute3D(caster, attack, new[] { valid.Actor, previous, behindWall.Actor },
                 out long shot), Is.True);
             Step(0.1f);
@@ -358,6 +440,101 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
             AssertSingleHit(caster, target, instanceId);
             AssertHealthy(caster, decoy);
+        }
+
+        [UnityTest]
+        public IEnumerator HomingProjectile3D_WithSingleAim_SpreadsInitiallyThenConvergesOnTheSameTarget()
+        {
+            CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f));
+            CharacterActor3D target = CreateActor(_room, "Locked target", new Vector3(0f, 0.1f, 7f), CharacterBelong.Ally);
+            yield return null;
+            SynchronizeWorld(_room);
+
+            AttackInfo attack = CreateProjectile(BulletMoveType.Homing);
+            attack.multiLockRange = 0f;
+            attack.projectileInfo.projectileCount = 2;
+            attack.projectileInfo.spreadAngle = 60f;
+            Assert.That(GameManager.Actions.Execute3D(caster, attack, target.Actor, out long volley), Is.True);
+            Step(0.19f);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+            Step(k_PhysicsStep);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(2));
+            List<ProjectileLockWarning> warnings = new List<ProjectileLockWarning>();
+            GameManager.Projectiles3D.CollectLockWarnings(target.Actor, warnings);
+            Assert.That(warnings, Has.Count.EqualTo(2));
+            Assert.That(warnings[0].LeaseId, Is.Not.EqualTo(warnings[1].LeaseId));
+            Assert.That(Mathf.Abs(warnings[0].FromTarget.x - warnings[1].FromTarget.x), Is.GreaterThan(0.1f));
+
+            AdvanceProjectileFlight(55);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+            AssertVolleyHits(caster, target, volley, expectedCount: 2);
+        }
+
+        [UnityTest]
+        public IEnumerator Projectile3D_WithZeroSpread_FiresMultipleIndependentHitsInTheSameDirection()
+        {
+            CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f), CharacterBelong.Ally);
+            CharacterActor3D target = CreateActor(_room, "In the shared path", new Vector3(0f, 0.1f, 6f));
+            yield return null;
+            SynchronizeWorld(_room);
+
+            AttackInfo attack = CreateProjectile(BulletMoveType.Straight);
+            attack.projectileInfo.projectileCount = 3;
+            attack.projectileInfo.spreadAngle = 0f;
+            Assert.That(GameManager.Actions.Execute3D(caster, attack, out long volley), Is.True);
+            Step(0.22f);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(3));
+
+            AdvanceProjectileFlight(40);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+            AssertVolleyHits(caster, target, volley, expectedCount: 3);
+        }
+
+        [UnityTest]
+        public IEnumerator Projectile3D_WithNearFullSpread_KeepsTheAuthoredArc()
+        {
+            CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f), CharacterBelong.Ally);
+            CharacterActor3D front = CreateActor(_room, "Front", new Vector3(0f, 0.1f, 6.45f));
+            CharacterActor3D back = CreateActor(_room, "Back", new Vector3(0f, 0.1f, -5.55f));
+            yield return null;
+            SynchronizeWorld(_room);
+
+            AttackInfo attack = CreateProjectile(BulletMoveType.Straight);
+            attack.projectileInfo.projectileCount = 3;
+            attack.projectileInfo.spreadAngle = 359.99f;
+            Assert.That(GameManager.Actions.Execute3D(caster, attack, out long volley), Is.True);
+            Step(0.22f);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(3));
+
+            AdvanceProjectileFlight(40);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+            Assert.That(_hits, Has.Count.EqualTo(3));
+            Assert.That(_hits.FindAll(hit => hit.defender == back.Actor.Hash), Has.Count.EqualTo(2));
+            AssertHit(caster.Actor, front, volley);
+        }
+
+        [UnityTest]
+        public IEnumerator Projectile3D_WhenSingleAimMovesOutOfRangeDuringWindup_DoesNotLaunchAVolley()
+        {
+            CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f), CharacterBelong.Ally);
+            CharacterActor3D target = CreateActor(_room, "Original aim", new Vector3(0f, 0.1f, 7f));
+            CharacterActor3D inRange = CreateActor(_room, "Alternative in front", new Vector3(0f, 0.1f, 5f));
+            yield return null;
+            SynchronizeWorld(_room);
+
+            AttackInfo attack = CreateProjectile(BulletMoveType.Straight);
+            attack.projectileInfo.projectileCount = 3;
+            attack.projectileInfo.spreadAngle = 60f;
+            Assert.That(GameManager.Actions.Execute3D(caster, attack, target.Actor, out _), Is.True);
+            Step(0.1f);
+            target.transform.position += Vector3.forward * 15f;
+            SynchronizeWorld(_room);
+
+            Step(0.12f);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+            AdvanceProjectileFlight(30);
+            Assert.That(_hits, Is.Empty);
+            AssertHealthy(target, inRange);
         }
 
         [UnityTest]
@@ -775,6 +952,23 @@ namespace Game.Tests.PlayMode
         {
             Assert.That(_hits, Has.Count.EqualTo(1));
             AssertHit(attacker.Actor, defender, instanceId);
+        }
+
+        private void AssertVolleyHits(CharacterActor3D attacker, CharacterActor3D defender, long instanceId, int expectedCount)
+        {
+            Assert.That(_hits, Has.Count.EqualTo(expectedCount));
+            int totalDamage = 0;
+            foreach ((DamageResult result, int attackerHash, int defenderHash) in _hits)
+            {
+                Assert.That(result.attackerRef, Is.EqualTo(attacker.Actor));
+                Assert.That(result.defenderRef, Is.EqualTo(defender.Actor));
+                Assert.That(result.actionInstanceId, Is.EqualTo(instanceId));
+                Assert.That(attackerHash, Is.EqualTo(attacker.Actor.Hash));
+                Assert.That(defenderHash, Is.EqualTo(defender.Actor.Hash));
+                Assert.That(result.totalDamage, Is.GreaterThan(0));
+                totalDamage += result.totalDamage;
+            }
+            Assert.That(Hp(defender), Is.EqualTo(k_InitialHp - totalDamage));
         }
 
         private void AssertHit(ActorRef attacker, CharacterActor3D defender, long instanceId)
