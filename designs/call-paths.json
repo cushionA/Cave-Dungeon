@@ -6784,7 +6784,7 @@
       "title": "所有した壁蹴り能力で接触した3Dの壁を蹴る",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
@@ -6813,9 +6813,21 @@
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs"
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/CharacterMotor3DPlayTests.cs"
       ],
-      "notes": "既存の3Dテストシーンの壁で、装備からの能力を持つ場合のジャンプ入力、壁から離れる速度、同じ壁の連続蹴りを妨げる着地条件を確認する。恒久取得の配置と通路ゲートは上位経路で追跡する。"
+      "notes": "実Unity PlayMode 13件（PlayMode.fOqZJY5x）が成功。同じ作者シーン・入力・試験を使う修正前は、能力を装備済みでも実Space入力で壁から離れなかった（PlayMode.CeFmBW2O）。能力なし・同じ壁への連続蹴りは不発となり、着地後は同じ壁を再び蹴れた。恒久能力を付与する報酬の作者配置と通路ゲートは上位経路で追跡する。",
+      "verification_hashes": {
+        "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
+        "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs": "82232a760285fb46942fcfc23d06a125d4dc760c80df0666566b418e30398069",
+        "Assets/MyAsset/Core/Movement/AdvancedMovementLogic.cs": "ef13cea86e7fa232e7d6b2ddac175450924a67ceb2a4f1cb3ea0dbf4f3ab970e",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "00836f1f93d588f32472c303f6da8724106aa3101c4d4963f4120150efb1b32c",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "0c041d6f27101dde693664a091ea8e48ff5d7dee69af71458a617b934f76bd74",
+        "Assets/Scenes/CharacterMotor3DTestScene.unity": "49be52846ae97da61a84f4d080ada428cea164b8817b04c6f1d37db5cb9017a8",
+        "Assets/Tests/PlayMode/CharacterMotor3DPlayTests.cs": "e37af9b19e5c12406c2716a788d125231d92d5609f6d5ca3108fb4e4c0f375cd",
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7bf0b76ac1330008fec729d7c1645de7cca1b1480fec2e2f0aca2ea5c98a2efd",
+        "designs/systems/PlayerMovement.md": "0ce8c64b9492b4eb2c78c2e71ec56b9951df77fdf1ab89df41d51b8e90d58b08"
+      }
     }
   },
   {
