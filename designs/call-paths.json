@@ -36,7 +36,7 @@
       "title": "通常の所持枠が満杯でも進行必須品を取得する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "logic_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
@@ -63,8 +63,12 @@
         "Assets/Tests/EditMode/InventorySystemTests.cs",
         "Assets/Tests/EditMode/Integration_SaveSystemTests.cs"
       ],
-      "notes": "KeyItem を通常99枠から除外し、同じIDの新規取得は1個までに制限する。旧セーブの数量・重複エントリと同じIDの別カテゴリを保持する。床置き・宝箱からの鍵の拾得は配置アイテムの経路で確認する。",
-      "verification_hashes": {}
+      "notes": "KeyItem を通常99枠から除外し、同じIDの新規取得は1個までに制限する。旧セーブの数量・重複エントリと同じIDの別カテゴリを保持する。床置き・宝箱からの鍵の拾得は配置アイテムの経路で確認する。 Unity 6000.6.8f1 の所持品・旧セーブに関する EditMode を含む32件が通過。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "46c5e734cefc1a3a567cab235cf97b91d72f7e8d75b86a5dcf1ae223f7ae58e7",
+        "Assets/Tests/EditMode/Integration_SaveSystemTests.cs": "bbbbd5de7cb520996f753c684090ab447a811a980f95cf79a55b234e6b60ca0c",
+        "Assets/Tests/EditMode/InventorySystemTests.cs": "ded50e734d16b3a606eb7c4cc25d91d7310f999ca86959abd1db808b17ffa64a"
+      }
     }
   },
   {
@@ -74,7 +78,7 @@
       "title": "旧セーブの初期連携付与に通常枠の空きを使う",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
@@ -95,8 +99,12 @@
       "tests": [
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs"
       ],
-      "notes": "鍵を保持した旧セーブで、初期連携は通常枠に付与分の空きが揃った時点で有効になる。",
-      "verification_hashes": {}
+      "notes": "鍵を保持した旧セーブで、初期連携は通常枠に付与分の空きが揃った時点で有効になる。 Unity 6000.6.8f1 の連携入力・戦闘準備の PlayMode 13件が通過。通常枠が足りると初期連携を付与できることを確認した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "46c5e734cefc1a3a567cab235cf97b91d72f7e8d75b86a5dcf1ae223f7ae58e7",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "80aec85a61497012785355d8d9cbf10be9ff47cb124f6b3b78da409cb4a5f75c",
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "32478f4d64cc54c406790af5ffbbf917c64998b9e8e94cd9cffbd79cb95b168a"
+      }
     }
   },
   {
