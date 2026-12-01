@@ -7,6 +7,7 @@ namespace Game.Runtime
     {
         private VisualElement _overlay;
         private VisualElement _contents;
+        private Label _discoveryProgress;
         private Label _status;
         private Button _close;
 
@@ -41,6 +42,26 @@ namespace Game.Runtime
             heading.style.marginBottom = 8;
             panel.Add(heading);
 
+            if (TryFindDestination(_source.PointId, out Destination current))
+            {
+                var currentPoint = new Label($"現在地：{DisplayName(current)}")
+                {
+                    name = "fast-travel-current-point",
+                    pickingMode = PickingMode.Ignore,
+                };
+                currentPoint.style.whiteSpace = WhiteSpace.Normal;
+                currentPoint.style.marginBottom = 8;
+                panel.Add(currentPoint);
+            }
+
+            _discoveryProgress = new Label
+            {
+                name = "fast-travel-discovery-progress",
+                pickingMode = PickingMode.Ignore,
+            };
+            _discoveryProgress.style.marginBottom = 8;
+            panel.Add(_discoveryProgress);
+
             var list = new ScrollView();
             list.style.flexShrink = 1f;
             _contents = list.contentContainer;
@@ -53,18 +74,26 @@ namespace Game.Runtime
             RenderMenu(string.Empty);
         }
 
+        private static string DisplayName(Destination point) =>
+            string.IsNullOrWhiteSpace(point.displayName) ? point.pointId : point.displayName;
+
         private void RenderMenu(string message)
         {
             _contents.Clear();
             Button first = null;
+            int total = 0;
+            int visited = 0;
             foreach (Destination destination in destinations)
             {
-                if (destination.pointId == _source.PointId || !TryFindDestination(destination.pointId, out _)
-                    || !IsVisited(destination)) { continue; }
+                if (!TryFindDestination(destination.pointId, out _)) { continue; }
+                total++;
+                if (!IsVisited(destination)) { continue; }
+                visited++;
+                if (destination.pointId == _source.PointId) { continue; }
                 var button = new Button(() => TryTravel(destination.pointId))
                 {
                     name = $"fast-travel-{destination.pointId}",
-                    text = string.IsNullOrWhiteSpace(destination.displayName) ? destination.pointId : destination.displayName,
+                    text = DisplayName(destination),
                 };
                 button.style.minHeight = 32;
                 button.SetEnabled(!IsTraveling);
@@ -72,6 +101,7 @@ namespace Game.Runtime
                 if (first == null) { first = button; }
             }
 
+            _discoveryProgress.text = $"発見した転移地点 {visited}/{total}";
             _status.text = first == null && string.IsNullOrEmpty(message) ? "訪問済みの移動先はありません。" : message;
             Button focus = !IsTraveling && first != null ? first : _close;
             focus.schedule.Execute(focus.Focus);

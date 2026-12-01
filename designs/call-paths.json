@@ -12825,6 +12825,11 @@
           "kind": "write"
         },
         {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs",
+          "symbol": "ExpeditionFastTravel3D.OpenMenu / RenderMenu",
+          "kind": "output"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs",
           "symbol": "ExpeditionFastTravel3D.TryTravel",
           "kind": "call"
@@ -12844,20 +12849,20 @@
         "Assets/Tests/PlayMode/ExpeditionFastTravel3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionSavePointMockPlayTests.cs"
       ],
-      "notes": "訪問済み地点を同じスロットのフラグとして記録し、必要な区画を加算ロードして同じ騎士を動かす。安全な足場と空きを確認し、別スロット、通常の区画ロード、アンロード、床と壁を兼ねる形状による塞がりを確認する。 保存に失敗した地点は解放されず、中断時にこの転移だけが先読みした区画を解放する。通常の移動が利用する区画はそのまま引き渡す。 新しい訪問キーはシーンパスに依存せず、同じパスにある旧形式のフラグも利用できる。別の遠征の区画管理を参照した場合は移動を中止する。 先読みした区画への到着が成立した時点で通常と同じロード完了通知を一度送る。設定済みのオートセーブが同じスロットの現在資源を保存し、中止または到着失敗では通知しない。",
+      "notes": "訪問済み地点を同じスロットのフラグとして記録し、必要な区画を加算ロードして同じ騎士を動かす。安全な足場と空きを確認し、別スロット、通常の区画ロード、アンロード、床と壁を兼ねる形状による塞がりを確認する。 保存に失敗した地点は解放されず、中断時にこの転移だけが先読みした区画を解放する。通常の移動が利用する区画はそのまま引き渡す。 新しい訪問キーはシーンパスに依存せず、同じパスにある旧形式のフラグも利用できる。別の遠征の区画管理を参照した場合は移動を中止する。 先読みした区画への到着が成立した時点で通常と同じロード完了通知を一度送る。設定済みのオートセーブが同じスロットの現在資源を保存し、中止または到着失敗では通知しない。 3Dのファストトラベル画面には、開いた地点を「現在地」として表示する。現在地は選択肢に含まず、同じスロットで訪問済みの他地点だけ選べる。Unity 6000.6.8f1で修正前の表示欠落を再現し（PlayMode.gLOe9YAt）、1c68437 のPlayMode 18件（PlayMode.2FOqbUwz）で転移前後の現在地表示と既存の転移経路を確認した。 作者が登録した転移地点の発見済み数を表示する。未発見の名前は表示せず、先読みでは発見扱いにしない。実訪問で1/2から2/2へ変わり、未記録のスロットでは1/2に戻る。旧形式の訪問キーも発見数に含める。Unity 6000.6.8f1の転移と保存地点PlayMode 18件（PlayMode.2NrTyPCB）が成功。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
         "Assets/MyAsset/Core/Streaming/LevelStreamingLogic.cs": "1cf7fb44c4abcdd49d6e31405bdbc022a2a8defe724e90901866ac7e9161601e",
         "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs": "3b8c08ed0484874aae612a691cfe34561ad121383f71d397c577b5b61427aa80",
         "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "23a29fd9c203fa5a5e8fc50a047115ad4a4fb9b0ffb84bf31bdb485823444bce",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "622c77af0d5e18308e694b964aa6871f99ce4ef6cf50f760aaad3d94dad3cc65",
-        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs": "1b7b079b9477e7a2c4f33bbc86c37c328a448b719025372a9fc55e90d3522223",
-        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs": "db0f0b61a5d78a95bbceb8b8d8deaf7267c5925d9b93ff77ec88e64a0867d1cf",
+        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs": "9855edc50b1cf97d8703c4b9155e0409c1763945dfef3f48cde8fb7262aacc71",
+        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs": "bd3905265aedc0486e98d295742f9ab9a847c8d1b2ee02a2f90ef3c237eb2463",
         "Assets/MyAsset/Runtime/World/ExpeditionFastTravelPoint3D.cs": "e0e51bfd3b603fb7514e4c1621bf73e198eadaff73ca87406c1cf7ff8770ae12",
         "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "ded36006a0e9b38e6c39c92960bf90b6daea49dd3571f2e3cea3b611556d56ed",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "afc3f5d82577af7a08f4c29728c5959381deca897773a88d3752a3b0b92d7101",
         "Assets/Scenes/StreamingAreaB3DTestScene.unity": "65aa4bf38f0a3590cda4f1e37fe98f8bfc9155bf747095a430ec54ae66140861",
-        "Assets/Tests/PlayMode/ExpeditionFastTravel3DPlayTests.cs": "4771d2fa5bf3b6ac0101b3c5fe2ba810db39232be924e0d0372ce6606d9f7c0a",
+        "Assets/Tests/PlayMode/ExpeditionFastTravel3DPlayTests.cs": "63b015e1dab97474cc4a5e13bca6a83a53f1504f2697b0bc700d10d6f114b757",
         "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs": "9670ad5050aaed12e78e4f68a6c071ea500a0e82a51231f0aa3213996b1989ec",
         "Assets/Tests/PlayMode/ExpeditionSavePointMockPlayTests.cs": "daaccf3402c88c513e83e64fd47e61d0158dea83dbadc9cb630c980e6f963f8d",
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "b66ebcc043602838f74a3a603b578bbd7dd88c5a11dab28094bc5d0d0293be0a"
