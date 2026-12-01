@@ -6685,28 +6685,59 @@
     "path": {
       "key": "resolve-native-periodic-damage-and-companion-barrier",
       "title": "継続ダメージとシスターのMPバリア・消滅の契約を揃える",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
-          "file": "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs",
-          "symbol": "StatusEffectSystem.Tick",
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.AdvanceSharedSimulation",
           "kind": "entry"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
-          "symbol": "DamageReceiver.ReceiveDamage3D",
+          "file": "Assets/MyAsset/Core/Damage/StatusEffectStore.cs",
+          "symbol": "StatusEffectStore.TickAll",
           "kind": "read"
         },
         {
+          "file": "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs",
+          "symbol": "StatusEffectSystem.Tick",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.GetPeriodicDamageBarrier3D",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.GetDamageBarrier",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs",
-          "symbol": "CompanionMpManager",
+          "symbol": "CompanionMpManager.ApplyBarrierDamage",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.OnVanish / RestorePresentation",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "現行の周期ダメージはHP・死亡を直接更新し、通常被弾で使うMPバリアと消滅を通らない。毒などが例外として貫通するか、共有バリアへ通すかを確定する。通常被弾と周期ダメージを比較し、MP枯渇・消滅中・敵の周期ダメージ・死亡通知の一回性を確認する。"
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
+      ],
+      "notes": "現行世代の3Dシスターでは、状態異常が算出した周期ダメージを通常被弾と同じMPバリアで処理する。MP枯渇でコライダーを無効にし、消滅中は効果の持続時間だけが進む。残りMP、HP維持、消滅中に効果が切れた後の復帰、普通の3D敵のHP減少と一回の死亡通知を確認した。 Unity 6000.6.8f1のPlayMode 8件が成功。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "317c034eb6a3b84ca6d5c1e7638942bcf13f7753a70cf20c5b05ceb525bc0155",
+        "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "aee886ffbd568c92f48d92961e91e145a68e81b50950bf0177ca2f46f3a005a9",
+        "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "52297cc8aa6cbab6035c6c7809a098f96901931e1e4ca172fe684907ed068862",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "7aec94bd3c2fb24ca5b6b6cf8f95a806c57bc637c12ef1f638bcbcb5c78b4919",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "cdf43e32d78361d96c077c6bd90b3a6aac4d221c6d2b0596abf8ee904f24131c",
+        "Assets/MyAsset/Runtime/GameManager.cs": "964f14cabf022e7ce9a158c1baaf3d72d116c3755d12d3445be41cc69bc5dfbc",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "31ee6d84a265688ef350463043876d0940f23fffdff89f3759174c7f1227261e"
+      }
     }
   },
   {
