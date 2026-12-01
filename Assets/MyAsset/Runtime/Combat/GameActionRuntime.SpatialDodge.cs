@@ -26,7 +26,7 @@ namespace Game.Runtime
                 || (_data.GetFlags(ownerHash).Feature & CharacterFeature.Player) == 0
                 || actor.Definition == null) { return 1f; }
 
-            CharacterInfo definition = actor.Definition;
+            Game.Core.CharacterInfo definition = actor.Definition;
             float capacity = definition.dodgeWeightCapacity;
             AnimationCurve curve = definition.dodgeSpeedByWeightRatio;
             if (!(capacity > 0f) || !float.IsFinite(capacity) || curve == null || curve.length == 0) { return 1f; }
