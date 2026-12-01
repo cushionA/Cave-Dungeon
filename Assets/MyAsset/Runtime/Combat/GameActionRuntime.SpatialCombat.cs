@@ -8,6 +8,46 @@ namespace Game.Runtime
 {
     public sealed partial class GameActionRuntime
     {
+        // 視認済みのスナップショットに予備動作を足す。攻撃は Hands を占有するため同じ個体に同時に1件。
+        internal void CaptureObservedAttackWindups3D(AIObservationContext observation, ActorRef observer)
+        {
+            if (!observation.TryGetActor(observer.Hash, out AIActorObservation self) || self.actor != observer) { return; }
+
+            foreach (KeyValuePair<long, CombatExecution> pair in _combat)
+            {
+                if (!TryGetNativeAttackWindup3D(pair, out ActionExecution execution)
+                    || !observation.TryGetActor(execution.ownerRef.Hash, out AIActorObservation source)
+                    || source.actor != execution.ownerRef
+                    || AttackTargetRules.GetRelation(self.flags.Belong, source.flags.Belong, source.actor == observer)
+                        != AttackTargetRelation.Hostile) { continue; }
+
+                observation.SetObservedAttackWindup3D(observer, new AIObservedAttackWindup3D(source.actor,
+                    execution.instanceId, execution.definitionId, execution.phaseElapsed));
+            }
+        }
+
+        internal void CaptureTargetedMeleeWindups3D(EncounterObservation3D observation,
+            List<(ActorRef target, AIObservedAttackWindup3D windup)> windups)
+        {
+            foreach (KeyValuePair<long, CombatExecution> pair in _combat)
+            {
+                if (pair.Value.attack3D.shape != AttackShape3D.Melee
+                    || (pair.Value.attack.feature & AttackFeature.Unguardable) != 0
+                    || !TryGetNativeAttackWindup3D(pair, out ActionExecution action)
+                    || !action.targetRef.IsValid || !observation.CanSee(action.targetRef, action.ownerRef))
+                {
+                    continue;
+                }
+
+                windups.Add((action.targetRef, new AIObservedAttackWindup3D(action.ownerRef,
+                    action.instanceId, action.definitionId, action.phaseElapsed)));
+            }
+        }
+
+        private bool TryGetNativeAttackWindup3D(KeyValuePair<long, CombatExecution> pair, out ActionExecution execution)
+            => Execution.TryGetInstance(pair.Key, out execution) && execution.phase == AnimationPhase.Anticipation
+                && pair.Value.attack3D.shape != AttackShape3D.None;
+
         private Collider[] _spatialOverlaps = new Collider[16];
         private readonly MultiLockTargeting3D _spatialTargeting = new MultiLockTargeting3D();
 
@@ -80,6 +120,13 @@ namespace Game.Runtime
             ref readonly ActionExecution current = ref notification.execution;
             if (notification.kind == ActionSignalKind.Completed || notification.kind == ActionSignalKind.Interrupted)
             {
+                if (notification.kind == ActionSignalKind.Interrupted
+                    && _combat.TryGetValue(current.instanceId, out CombatExecution interrupted)
+                    && interrupted.multiLockRange > 0f && interrupted.attack3D.shape == AttackShape3D.Projectile)
+                {
+                    ProjectileManager3D projectiles = GameManager.Projectiles3D;
+                    if (projectiles != null) { projectiles.SuppressExecutionLockWarnings(current.ownerRef, current.instanceId); }
+                }
                 RemoveCombat(current.instanceId);
                 _movementOutputs.Remove(current.instanceId);
                 return;

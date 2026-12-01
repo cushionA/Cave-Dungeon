@@ -869,6 +869,108 @@ namespace Game.Tests.PlayMode
             }
         }
 
+        public enum MeleeGuardCase { Visible, Default, OtherTarget, Occluded, FormerTarget, SeparatePhysicsScene }
+
+        private static readonly MeleeGuardCase[] MeleeGuardCases =
+        {
+            MeleeGuardCase.Visible, MeleeGuardCase.Default, MeleeGuardCase.OtherTarget,
+            MeleeGuardCase.Occluded, MeleeGuardCase.FormerTarget, MeleeGuardCase.SeparatePhysicsScene,
+        };
+
+        [UnityTest]
+        public IEnumerator ReactiveMeleeGuard_UsesOnlyVisibleWindupDirectedAtTheCurrentParticipant(
+            [ValueSource(nameof(MeleeGuardCases))] MeleeGuardCase test)
+        {
+            Surface("Floor", Vector3.down * 0.25f, new Vector3(12f, 0.5f, 12f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", new Vector3(0f, 0.04f, 1.3f), CharacterBelong.Ally, CharacterFeature.Player);
+            knight.gameObject.layer = LayerMask.NameToLayer("Player");
+            knight.transform.rotation = Quaternion.LookRotation(Vector3.back);
+            CharacterActor3D defender = Actor("Guard", Vector3.up * 0.04f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            defender.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            EncounterCombat3D encounter = new GameObject("Melee guard encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            Set(encounter, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            EncounterCombatant3D member = Member(defender, 0);
+            Set(member, "projectileGuardDuration", 0.45f);
+            if (test != MeleeGuardCase.Default)
+            {
+                typeof(EncounterCombatant3D).GetField("guardVisibleMeleeWindup", BindingFlags.Instance | BindingFlags.NonPublic)
+                    ?.SetValue(member, true);
+            }
+            Assert.IsTrue(encounter.Register(member));
+            yield return new WaitForFixedUpdate();
+
+            Scene remote = default;
+            if (test == MeleeGuardCase.SeparatePhysicsScene)
+            {
+                remote = SceneManager.CreateScene("Foreign melee windup", new CreateSceneParameters(LocalPhysicsMode.Physics3D));
+                SceneManager.MoveGameObjectToScene(knight.gameObject, remote);
+                Assert.AreNotEqual(_room.GetPhysicsScene(), remote.GetPhysicsScene());
+            }
+            if (test == MeleeGuardCase.Occluded)
+            {
+                Surface("Windup cover", new Vector3(0f, 0.8f, 0.65f), new Vector3(1f, 1.6f, 0.1f), Quaternion.identity);
+            }
+
+            ActorRef target = defender.Actor;
+            if (test == MeleeGuardCase.OtherTarget)
+            {
+                CharacterActor3D other = Actor("Other target", new Vector3(2f, 0.04f, 0f),
+                    CharacterBelong.Enemy, CharacterFeature.Minion);
+                target = other.Actor;
+            }
+            AttackInfo attack = CreateMeleeAttack();
+            attack.attack3D.targetLayers = LayerMask.GetMask("Enemy");
+            attack.feature |= AttackFeature.JustGuardImmune;
+            GameActionRuntime actions = GameManager.Actions;
+            Assert.IsTrue(actions.Execute3D(knight, attack, target, out long instance));
+            Assert.IsTrue(actions.Execution.TryGetInstance(instance, out ActionExecution accepted));
+            Assert.AreEqual(target, accepted.targetRef);
+            Assert.AreEqual(knight.Actor, accepted.ownerRef);
+            Assert.AreEqual(AnimationPhase.Anticipation, accepted.phase);
+
+            if (test == MeleeGuardCase.FormerTarget)
+            {
+                defender.gameObject.SetActive(false);
+                defender.gameObject.SetActive(true);
+                Assert.AreNotEqual(target, defender.Actor);
+            }
+
+            int guard = defender.Actor.Hash;
+            GameManager.Data.GetCombatStats(guard).guardStats = new GuardStats
+            {
+                guardDirection = GuardDirection.Front,
+                slashCut = 0.5f,
+            };
+            DamageResult hit = default;
+            void ObserveHit(DamageResult result, int _, int victim)
+            {
+                if (victim == guard) { hit = result; }
+            }
+            GameManager.Events.OnDamageDealtEvent += ObserveHit;
+            try
+            {
+                yield return new WaitForFixedUpdate();
+                Assert.IsTrue(actions.Execution.TryGetInstance(instance, out ActionExecution windup));
+                Assert.AreEqual(AnimationPhase.Anticipation, windup.phase);
+                Assert.AreEqual(test == MeleeGuardCase.Visible, GameManager.Data.GetDefenseState(guard).isGuarding);
+                if (test == MeleeGuardCase.Visible)
+                {
+                    Assert.AreEqual(0L, hit.actionInstanceId);
+                    for (int step = 0; step < 25 && hit.actionInstanceId == 0; step++) { yield return new WaitForFixedUpdate(); }
+                    Assert.AreEqual(instance, hit.actionInstanceId);
+                    Assert.AreEqual(knight.Actor, hit.attackerRef);
+                    Assert.AreEqual(defender.Actor, hit.defenderRef);
+                    Assert.AreEqual(GuardResult.Guarded, hit.guardResult);
+                }
+            }
+            finally
+            {
+                GameManager.Events.OnDamageDealtEvent -= ObserveHit;
+                if (remote.isLoaded) { SceneManager.UnloadSceneAsync(remote); }
+            }
+        }
+
         [UnityTest]
         public IEnumerator ReactiveProjectileGuard_RequiresOptInAndAVisibleIncomingHitWithinTheGuardWindow()
         {

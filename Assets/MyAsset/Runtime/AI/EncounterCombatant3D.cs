@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using Game.Core;
+using UnityEngine.SceneManagement;
 using UnityEngine;
 
 namespace Game.Runtime
@@ -14,14 +16,16 @@ namespace Game.Runtime
         [SerializeField] private int assignmentPriority;
         [SerializeField] private Transform home;
         [SerializeField] private bool canUseJumpLinks;
-        [SerializeField, Min(0f), Tooltip("可視の直進弾に反応してガードする時間。0なら反応ガードを無効にする。")]
+        [SerializeField, Min(0f), Tooltip("可視の脅威に反応してガードする時間。0なら反応ガードを無効にする。")]
         private float projectileGuardDuration;
         [SerializeField, Tooltip("自己の観測値に基づく飛翔体ガードのルール。行動が未設定なら上の反応時間を使う。")]
         private AIMode projectileGuardPolicy;
+        [SerializeField, Tooltip("自身を明示標的にした可視の近接予備動作にも反応する。")]
+        private bool guardVisibleMeleeWindup;
 
         private CharacterActor3D _actor;
-        private GameActionRuntime _projectileGuardActions;
-        private long _projectileGuard;
+        private GameActionRuntime _reactiveGuardActions;
+        private long _reactiveGuard;
         private AIObservedActionPolicy _guardPolicy;
         private AIObservationContext _guardObservation;
 
@@ -33,20 +37,24 @@ namespace Game.Runtime
         internal Transform Home => home;
         internal bool CanUseJumpLinks => canUseJumpLinks;
 
-        internal bool HoldProjectileGuard(GameActionRuntime actions, LayerMask sightObstructions,
+        internal bool ObservesMeleeWindup => guardVisibleMeleeWindup
+            && projectileGuardDuration > 0f && float.IsFinite(projectileGuardDuration);
+
+        internal bool HoldReactiveGuard(GameActionRuntime actions, LayerMask sightObstructions,
+            IReadOnlyList<(ActorRef target, AIObservedAttackWindup3D windup)> targetedMeleeWindups,
             long observationTick, bool hasOrder)
         {
             bool hasPolicy = projectileGuardPolicy.actions is { Length: > 0 };
-            if (_projectileGuard == 0 && !hasPolicy && !(projectileGuardDuration > 0f)) { return false; }
+            if (_reactiveGuard == 0 && !hasPolicy && !(projectileGuardDuration > 0f)) { return false; }
             ActorRef owner = Actor.Actor;
-            if (ReferenceEquals(_projectileGuardActions, actions) && _projectileGuard != 0
-                && actions.Execution.TryGetInstance(_projectileGuard, out ActionExecution held) && held.ownerRef == owner)
+            if (ReferenceEquals(_reactiveGuardActions, actions) && _reactiveGuard != 0
+                && actions.Execution.TryGetInstance(_reactiveGuard, out ActionExecution held) && held.ownerRef == owner)
             {
                 return true;
             }
 
-            _projectileGuardActions = null;
-            _projectileGuard = 0;
+            _reactiveGuardActions = null;
+            _reactiveGuard = 0;
             if (!owner.IsValid || GameManager.Data.GetDefenseState(owner.Hash).isGuarding
                 || actions.IsPrimaryExecuting(owner.Hash))
             {
@@ -54,17 +62,22 @@ namespace Game.Runtime
             }
 
             float duration = projectileGuardDuration;
-            if (hasPolicy && (hasOrder || !TrySelectGuardDuration(owner, observationTick, out duration))) { return false; }
+            bool projectileAllowed = !hasPolicy || (!hasOrder && TrySelectGuardDuration(owner, observationTick, out duration));
             ProjectileManager3D projectiles = GameManager.Projectiles3D;
-            if (!(duration > 0f) || projectiles == null
-                || !projectiles.HasIncomingGuardableShot(Actor, duration, sightObstructions)
-                || !actions.TrySetGuarding(owner.Hash, true, out long guard, duration) || guard == 0)
+            bool incoming = projectileAllowed && duration > 0f && projectiles != null
+                && projectiles.HasIncomingGuardableShot(Actor, duration, sightObstructions);
+            if (!incoming && ObservesMeleeWindup && HasCurrentMeleeWindup(actions, owner, targetedMeleeWindups))
+            {
+                incoming = true;
+                duration = projectileGuardDuration;
+            }
+            if (!incoming || !actions.TrySetGuarding(owner.Hash, true, out long guard, duration) || guard == 0)
             {
                 return false;
             }
 
-            _projectileGuardActions = actions;
-            _projectileGuard = guard;
+            _reactiveGuardActions = actions;
+            _reactiveGuard = guard;
             return true;
         }
 
@@ -85,6 +98,35 @@ namespace Game.Runtime
             if (command.kind != ActionCommandKind.Guard) { return false; }
             duration = command.sustained.duration;
             return true;
+        }
+
+        private bool HasCurrentMeleeWindup(GameActionRuntime actions, ActorRef owner,
+            IReadOnlyList<(ActorRef target, AIObservedAttackWindup3D windup)> targetedMeleeWindups)
+        {
+            CharacterActor3D receiver = Actor;
+            PhysicsScene world = receiver.gameObject.scene.GetPhysicsScene();
+            GuardDirection direction = GameManager.Data.GetCombatStats(owner.Hash).guardStats.guardDirection;
+            CharacterBelong faction = GameManager.Data.GetFlags(owner.Hash).Belong;
+            foreach (var (target, windup) in targetedMeleeWindups)
+            {
+                if (target != owner || !actions.Execution.TryGetInstance(windup.ExecutionId, out ActionExecution action)
+                    || action.ownerRef != windup.Source || action.targetRef != owner || action.phase != AnimationPhase.Anticipation
+                    || !MultiLockTargeting3D.TryGetActor(windup.Source, out CharacterActor3D source)
+                    || source.gameObject.scene.GetPhysicsScene() != world
+                    || AttackTargetRules.GetRelation(faction, GameManager.Data.GetFlags(windup.Source.Hash).Belong, false)
+                        != AttackTargetRelation.Hostile)
+                {
+                    continue;
+                }
+
+                Vector3 offset = source.Body.bounds.center - receiver.Body.bounds.center;
+                offset.y = 0f;
+                if (GuardJudgmentLogic.IsGuardDirectionValid(direction, Vector3.Dot(receiver.Motor.Facing, offset) >= 0f))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
     }
 }
