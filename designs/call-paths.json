@@ -54,14 +54,72 @@
           "kind": "output"
         },
         {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.Add",
+          "kind": "write"
+        },
+        {
           "file": "Assets/MyAsset/Core/Economy/CurrencyManager.cs",
           "symbol": "CurrencyManager.Add",
           "kind": "write"
         }
       ],
       "tests": [],
-      "notes": "既存の撃破通知から、敵ごとに設定されたテーブルに従ってアイテムを出現させ、ショップと共通の通貨残高へ加算する。出現した品は ExpeditionItems_WorldAcquisition3D の経路で拾う。実際の撃破での通貨・アイテム獲得と抽選に外れた場合を確認する。同じ個体の報酬と既存の経験値加算が重複せず、獲得した所持品と通貨が同じスロットで復元されることを確認する。",
+      "notes": "敵ごとのテーブルでアイテムを抽選し、出現した品を ExpeditionItems_WorldAcquisition3D の経路で拾う。抽選に外れた場合を含め、撃破で獲得したアイテム・通貨と経験値が重複せず、所持品と残高が同じスロットから復元されることを確認する。通貨の実行経路は grant-currency-on-native-3d-enemy-defeat に記録する。",
       "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "ExpeditionRewards_EnemyDrops3D",
+    "path": {
+      "key": "grant-currency-on-native-3d-enemy-defeat",
+      "title": "3Dの敵撃破で通貨を抽選し遠征の共有残高に記録する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs",
+          "symbol": "PlayerProgression3D.OnDeathResolved",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/DefeatExperience3D.cs",
+          "symbol": "DefeatExperience3D.TryClaim / RollCurrency",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Enemy/DropTable.cs",
+          "symbol": "DropTableEvaluator.RollCurrencyInclusive",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Economy/CurrencyManager.cs",
+          "symbol": "CurrencyManager.Add",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameManagerCore.cs",
+          "symbol": "GameManagerCore.Currency / Saves.Register",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/CurrencySystemCoreTests.cs",
+        "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs"
+      ],
+      "notes": "3Dの撃破通知から、敵の設定範囲の上下限を含む整数通貨を同一個体の登録世代ごとに一度だけ共有残高へ加える。固定額および逆順の範囲は非負の下限を使う。経験値と残高を同じスロットに保存し、通貨項目がない旧スロットは初期残高へ戻す。 Unity 6000.6.8f1で対象ブランチの通貨・敵報酬EditMode 24件と3D撃破PlayMode 2件が成功。設定上下限と最大整数を含む抽選を検証。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Enemy/DropTable.cs": "799e4123d50bcde9e49bc41ed48b4536ecf77ec722beb85aa62ec4e1acf516c3",
+        "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "301c1cf074c21ac6461869260c5e277a5e8918d5849001390c2f95598e6fb8cc",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "756d10d438d28326b6b6d5b85968cb97cb76379e2b27d7e77e5cc384c8da4e9c",
+        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "b2daf850d67316ac974e8499bdc2d108f64988abb928a5e934822b37f4fac6b2",
+        "Assets/MyAsset/Runtime/World/DefeatExperience3D.cs": "98c3da6f491bfb3b6a9e6a25e3a498c8e3da2c0900c228f8419ee23b2e9f539b",
+        "Assets/Tests/EditMode/CurrencySystemCoreTests.cs": "a1644ea5c0f85e7ba8ae3fa64d156f54316895dd0ae53d227b9e70a36f0e5792",
+        "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs": "64352f056b91940ee7b22da3a0edb7b5d1f19cf4acc98de2d94d741690ffda4c",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "c740510818c22dd894e341a7b127c7ab1be974908dd7ecb4a8f94b671ab3ca20"
+      }
     }
   },
   {
