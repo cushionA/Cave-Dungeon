@@ -65,6 +65,7 @@ namespace Game.Runtime
             public int slot;
             public int cycle;
             public readonly List<(CharacterActor3D actor, string speciesId)> units = new();
+            public Dictionary<string, int> casualties;
             public EncounterApproachRoutes3D followRoutes;
             public long followTick;
             public ExplorationOrder order;
@@ -77,6 +78,8 @@ namespace Game.Runtime
         [SerializeField] private Transform[] deploymentPoints = Array.Empty<Transform>();
         [SerializeField] private LayerMask obstructionLayers = Physics.DefaultRaycastLayers;
         [SerializeField] private EncounterCombat3D encounter;
+        [SerializeField, Tooltip("探索の会話から、現在の通常編成で死亡した個体だけを補充する。")]
+        private bool refillCasualties;
         [SerializeField] private CharacterActor3D explorationLeader;
         [SerializeField, Min(k_MinFollowDistance)] private float followDistance = 2.2f;
         [SerializeField, Tooltip("通常召喚が迂回に使う同じ区画の床上の点。空なら従来の直進追従を使う。")]
@@ -331,22 +334,32 @@ namespace Game.Runtime
             ObserveSaves(saves);
             _changing = true;
             Deployment pending = null;
+            Deployment refill = null;
             uint revision = _revision;
             try
             {
                 RemoveRetiredUnits(ref current);
-                if (current != null || _revision != revision
+                refill = current;
+                if (_revision != revision
+                    || (refill != null && (reinforcementAttempt != null || !CanRefill(refill, saves, selections)))
                     || !squad.TryMeasure(selections, out int count, out int cost) || count == 0
-                    || (reinforcementAttempt == null && (count > squad.MaxCount || cost > squad.MaxCost))
-                    || count > deploymentPoints.Length || count > GameManager.Data.MaxCapacity - GameManager.Data.Count)
+                    || (reinforcementAttempt == null && (count > squad.MaxCount || cost > squad.MaxCost)))
                 {
                     return false;
                 }
 
+                IReadOnlyList<ExpeditionSquad.Selection> requested = selections;
+                if (refill != null)
+                {
+                    requested = MissingCasualties(refill, selections);
+                    if (!squad.TryMeasure(requested, out count, out _) || count == 0) { return false; }
+                }
+                if (count > deploymentPoints.Length || count > GameManager.Data.MaxCapacity - GameManager.Data.Count) { return false; }
+
                 Scene scene = gameObject.scene;
                 if (encounter != null && encounter.gameObject.scene != scene) { return false; }
                 List<Placement> placements = new List<Placement>(count);
-                if (!TryPlanPlacements(scene, selections, placements)) { return false; }
+                if (!TryPlanPlacements(scene, requested, placements)) { return false; }
 
                 GameObject root = new GameObject("[Expedition summons]");
                 pending = new Deployment
@@ -377,15 +390,76 @@ namespace Game.Runtime
                     }
                 }
 
-                current = pending;
+                if (refill == null)
+                {
+                    current = pending;
+                }
+                else
+                {
+                    if (!ReferenceEquals(current, refill) || !CanRefill(refill, saves, squad.Confirmed)) { return false; }
+                    foreach ((CharacterActor3D actor, string _) in pending.units)
+                    {
+                        actor.transform.SetParent(refill.root.transform, worldPositionStays: true);
+                        if (_revision != revision || !ReferenceEquals(current, refill)) { return false; }
+                    }
+                    if (!CanSummon() || !CanRefill(refill, saves, squad.Confirmed)
+                        || pending.units.Any(unit => !IsLive(unit.actor))) { return false; }
+
+                    refill.units.AddRange(pending.units);
+                    foreach (ExpeditionSquad.Selection selection in requested)
+                    {
+                        int remaining = refill.casualties[selection.SpeciesId] - selection.Count;
+                        if (remaining == 0) { refill.casualties.Remove(selection.SpeciesId); }
+                        else { refill.casualties[selection.SpeciesId] = remaining; }
+                    }
+                    Destroy(pending.root);
+                }
                 pending = null;
                 return true;
             }
             finally
             {
+                if (refill != null && pending != null)
+                {
+                    for (int i = pending.units.Count - 1; i >= 0; i--) { RemoveUnit(pending, i); }
+                }
                 Dismiss(ref pending);
                 _changing = false;
             }
+        }
+
+        private bool CanRefill(Deployment group, SaveManager saves, IReadOnlyList<ExpeditionSquad.Selection> selections)
+        {
+            if (!refillCasualties || (group.casualties == null || group.casualties.Count == 0) || encounter != null || _reinforcements != null
+                || group.root == null || !group.root.activeInHierarchy || !ReferenceEquals(saves, GameManager.Saves)
+                || saves.IsApplyingLoad || saves.ActiveSlotIndex != group.slot || group.cycle != GameManager.Playthrough?.CycleNumber
+                || !MatchesConfirmedSelection(group.confirmedSelection, selections)) { return false; }
+            foreach (GameObject root in gameObject.scene.GetRootGameObjects())
+            {
+                foreach (EncounterSession3D session in root.GetComponentsInChildren<EncounterSession3D>())
+                {
+                    if (session.IsRunning) { return false; }
+                }
+            }
+            return true;
+        }
+
+        private static List<ExpeditionSquad.Selection> MissingCasualties(Deployment group,
+            IReadOnlyList<ExpeditionSquad.Selection> selections)
+        {
+            List<ExpeditionSquad.Selection> missing = new List<ExpeditionSquad.Selection>();
+            foreach (ExpeditionSquad.Selection selection in selections)
+            {
+                int deficit = selection.Count;
+                foreach ((CharacterActor3D _, string species) in group.units)
+                {
+                    if (string.Equals(species, selection.SpeciesId, StringComparison.Ordinal)) { deficit--; }
+                }
+                if (!group.casualties.TryGetValue(selection.SpeciesId, out int casualties)) { continue; }
+                int count = Mathf.Min(deficit, casualties);
+                if (count > 0) { missing.Add(new ExpeditionSquad.Selection(selection.SpeciesId, count)); }
+            }
+            return missing;
         }
 
         private bool CanSummon()
@@ -494,7 +568,16 @@ namespace Game.Runtime
             if (current == null) { return; }
             for (int i = current.units.Count - 1; i >= 0 && ReferenceEquals(deployment, current); i--)
             {
-                if (!IsLive(current.units[i].actor)) { RemoveUnit(current, i); }
+                (CharacterActor3D actor, string species) = current.units[i];
+                if (IsLive(actor)) { continue; }
+                if (refillCasualties && ReferenceEquals(current, _normal) && actor != null && actor.Actor.IsValid
+                    && GameManager.Data.GetVitals(actor.Actor.Hash).currentHp <= 0)
+                {
+                    current.casualties ??= new Dictionary<string, int>(StringComparer.Ordinal);
+                    current.casualties.TryGetValue(species, out int previous);
+                    current.casualties[species] = previous + 1;
+                }
+                RemoveUnit(current, i);
             }
             if (ReferenceEquals(deployment, current) && current.units.Count == 0) { Dismiss(ref deployment); }
         }
