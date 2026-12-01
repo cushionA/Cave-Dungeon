@@ -11923,5 +11923,46 @@
         "designs/systems/CoopAction.md": "b4951d394f6d9ba7a3eff60b8cba63689c43474fa7e9957d5ea4e52bf24bc239"
       }
     }
+  },
+  {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
+      "key": "persist-native-knights-permanent-ability-grants",
+      "title": "遠征の騎士が恒久取得した能力を保存し再登録時に復元する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.RegisterCharacter(CharacterActor3D, CharacterInfo)",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameManagerCore.cs",
+          "symbol": "GameManagerCore.RegisterCharacterData / OnSlotLoaded",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs",
+          "symbol": "CharacterStatsSystem.GrantAbilityFlags",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/PermanentPlayerAbilities.cs",
+          "symbol": "PermanentPlayerAbilities",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs",
+          "symbol": "CharacterFlags.AbilityFlags",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs"
+      ],
+      "notes": "遠征の騎士の恒久ビットを既存の取得APIから記録し、ロード確定時と騎士の再登録時に素体・装備と合成する。旧スロットの恒久ビットは空として扱う。恒久報酬の作者配置と移動技・通路への接続は上位経路の残項目。"
+    }
   }
 ]

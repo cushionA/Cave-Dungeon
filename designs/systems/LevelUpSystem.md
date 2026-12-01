@@ -26,6 +26,10 @@ Section: 1 — MVP
 
 `LevelUpLogic` は経験値・未配分ポイント・配分操作・保存を担当し、`Growth` で共通入力を公開する。3Dの騎士は `PlayerProgression3D` が保存済みの成長を `GameManager.ApplyCharacterGrowth` に渡し、プレイヤーの再登録とセーブ読み込み時にも反映する。`statCaps` は追加配分値に適用する。[成長の接続](../../Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs)
 
+## 恒久能力の保存
+
+`PlayerProgression3D` が付いた遠征の騎士は、`CharacterStatsSystem.GrantAbilityFlags` で得た恒久能力を進行中のセーブ状態に記録する。現在の騎士が再登録されると、保存から復元した恒久能力を素体と装備の能力に合成する。旧スロットには恒久能力の記録がないため、空として読み込む。スロットのロードを確定してから現在の騎士に反映する。[恒久能力の保存](../../Assets/MyAsset/Core/Save/PermanentPlayerAbilities.cs)
+
 ## コンポーネント構成
 | コンポーネント | 責務 | MonoBehaviour? |
 |--------------|------|---------------|
