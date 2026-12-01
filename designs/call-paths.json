@@ -214,9 +214,19 @@
       "key": "trade-authored-items-at-a-shop-npc",
       "title": "店員NPCから購入・売却し、所持品と残高を保存する",
       "implementation_status": "implemented",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "Expedition mock merchant",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset",
+          "symbol": "ExpeditionShopCatalog3D.listings",
+          "kind": "read"
+        },
         {
           "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
           "symbol": "NpcInteraction3D.TryInteract",
@@ -264,11 +274,24 @@
         }
       ],
       "tests": [
-        "Assets/Tests/EditMode/ShopSystemCoreTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs"
       ],
-      "notes": "店員NPCに指定した商品を正の買値で表示し、共通の売買処理、所持品、保存対象の残高へ接続する。PlayModeでは騎士の操作から購入・売却、所持金と空き枠の不足、スロットの復元、入力と個体を切り替えた後の操作を対照にする。遠征モックでの実配置は trade-at-authored-3d-mock-merchant に記録する。有限在庫、物語フラグによる商品行の切替、本編の店と商品の配置が残る。",
-      "verification_hashes": {}
+      "notes": "遠征モックで店員を長押し操作し、配置した商品と買値を表示して購入・売却できる。売買は指定したIDとカテゴリの所持品および共通残高に反映する。店員を使うPlayModeでは所持金や空き枠が不足したときに残高・所持数を維持し、売買後の残高・所持品を同じスロットから復元した。Unity 6000.6.8f1 で PlayMode.jPEvajVa の10件が通過。遠征モックの店員と試験用の商品を含む検証済みのツリーを、PR #125と#142の正確なコミットを含む形で保持する。有限在庫、物語条件による商品行の解放、本編の店と商品の配置は今後の対象。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "301c1cf074c21ac6461869260c5e277a5e8918d5849001390c2f95598e6fb8cc",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "756d10d438d28326b6b6d5b85968cb97cb76379e2b27d7e77e5cc384c8da4e9c",
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "583a2920ae6b7000f666bcc6d97f0b1f3671050ffba15708f2bdf65a6bdf758f",
+        "Assets/MyAsset/Core/Shop/ShopLogic.cs": "b947963d71b951d1ae97922f9dc8c07d5a746bc62fe2112929f8ec0ba543ac26",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "ab949bfbcc82ea040fb51984a23e21c6da4cd83b74e338df4b88e64b91952deb",
+        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "ff3bc5694868ea75a2a815081a9a20cd8eb20f96ca10aa94403db62481f0ad50",
+        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "dcf3edc88e89c2bdbece66043e1919c810c99eb2ace4f8596d6ac16ae1763964",
+        "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "f0219f360b5bb1dd545d07408729794d24a512fbdd2f9946744fcad693cb8435",
+        "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "c405fd898ddc49df95eb080df89bf3c69d5ab702df7af1136c28c7e2a86c9e05",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "2f5faa4a06bf23091029400b7e850eae4db5f67b823f39209a3856a3f7efb306",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "babf8e1d12939dafbaffdb8495c5311085e32187f4ac9069c3b8bf32bae1c357",
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "ea1c6d66b4853f9165884e511648cce2f477562fcacffc4fe595db34dbace8f5"
+      }
     }
   },
   {
