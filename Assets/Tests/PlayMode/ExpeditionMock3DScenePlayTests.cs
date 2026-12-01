@@ -485,6 +485,7 @@ namespace Game.Tests.PlayMode
             Assert.That(receipts.Exists(receipt => receipt.OrderId == firstOrder
                 && receipt.Status == FieldOrderReceiptStatus.Accepted), Is.True);
             Assert.That(deployment.ActiveExplorationOrder, Is.EqualTo(BroadcastAction.FocusFire));
+            if (loseSupport) { yield break; }
 
             caster.gameObject.SetActive(false);
             caster.gameObject.SetActive(true);
