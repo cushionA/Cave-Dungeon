@@ -47,7 +47,7 @@ namespace Game.Tests.PlayMode
             Transform reserve = Find("Allied reserve").transform;
             EncounterCombat3D encounter = Find("Group battle").GetComponent<EncounterCombat3D>();
             encounter.enabled = false;
-            GameObject clone = Object.Instantiate(shieldA.gameObject, shieldA.transform.position + Vector3.right * 2f,
+            GameObject clone = UnityEngine.Object.Instantiate(shieldA.gameObject, shieldA.transform.position + Vector3.right * 2f,
                 shieldA.transform.rotation, shieldA.transform.parent);
             var candidates = new[] { shieldA, shieldB, clone.GetComponent<CharacterActor3D>() }
                 .OrderBy(actor => actor.Actor.Hash).ToArray();
