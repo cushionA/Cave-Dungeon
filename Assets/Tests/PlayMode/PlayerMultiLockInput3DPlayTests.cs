@@ -270,6 +270,40 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SkillHold_WhenOrdinaryAttackIsAlreadyQueued_UsesOnlyTheSelectedSkill()
+        {
+            CharacterActor3D target = AddEnemy("Target", new Vector3(0f, 1f, 3f));
+            AttackInfo normal = CreateSkill();
+            normal.multiLockRange = 0f;
+            typeof(PlayerCharacterInput3D).GetField("attack3D", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(_adapter, normal);
+            yield return null;
+            Physics.SyncTransforms();
+
+            SetButton(_pad.buttonWest, true);
+            SetButton(_pad.rightShoulder, true);
+            CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
+            yield return new WaitForFixedUpdate();
+            ActionExecutionSystem execution = GameManager.Actions.Execution;
+            Assert.IsFalse(execution.GetPrimary(_knight.Actor.Hash, out _));
+
+            SetButton(_pad.buttonWest, false);
+            SetButton(_pad.rightShoulder, false);
+            yield return new WaitForFixedUpdate();
+            execution.Tick(0.22f);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(1));
+            List<ProjectileLockWarning> warnings = new List<ProjectileLockWarning>();
+            GameManager.Projectiles3D.CollectLockWarnings(target.Actor, warnings);
+            Assert.That(warnings, Has.Count.EqualTo(1));
+
+            execution.Tick(0.4f);
+            SetButton(_pad.buttonWest, true);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(execution.GetPrimary(_knight.Actor.Hash, out ActionExecution ordinary));
+            Assert.AreEqual(GameManager.Actions.RegisterDefinition(normal), ordinary.definitionId);
+        }
+
+        [UnityTest]
         public IEnumerator AttackHold_WhenTheCameraRolls_UsesTheNewScreenDirections()
         {
             CharacterActor3D first = AddEnemy("First", new Vector3(0f, 1.2f, 3f));
