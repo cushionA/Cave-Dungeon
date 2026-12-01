@@ -26,6 +26,13 @@ namespace Game.Tests.PlayMode
 
         [UnityTest]
         public IEnumerator AuthoredNPCQuest_ReportsOnlyAfterReachingThe3DObjective_DeploysAidThatFollowsKnight()
+            => RunAuthoredQuest(refillCasualty: false);
+
+        [UnityTest]
+        public IEnumerator AuthoredNPCQuest_SisterRefillsOnlyTheCasualtyWithoutResettingTheSurvivor()
+            => RunAuthoredQuest(refillCasualty: true);
+
+        private IEnumerator RunAuthoredQuest(bool refillCasualty)
         {
             _previousTimeScale = Time.timeScale;
             Time.timeScale = 1f;
@@ -108,9 +115,10 @@ namespace Game.Tests.PlayMode
             Submit(loadPreset);
             Assert.AreEqual("1", squadRoot.Q<Label>("expedition-quantity").text);
             Assert.IsEmpty(squad.Confirmed);
+            if (refillCasualty) { Submit(squadRoot.Q<Button>("expedition-increase")); }
             Submit(squadRoot.Q<Button>("expedition-confirm"));
             Assert.AreEqual(k_SpeciesId, squad.Confirmed.Single().SpeciesId);
-            Assert.AreEqual(1, squad.ConfirmedCount);
+            Assert.AreEqual(refillCasualty ? 2 : 1, squad.ConfirmedCount);
             Submit(squadRoot.Q<Button>("expedition-close"));
             Assert.IsFalse(panel.isActiveAndEnabled);
 
@@ -119,12 +127,18 @@ namespace Game.Tests.PlayMode
             yield return CloseConversation();
             var summons = new List<ExpeditionSummonDeployment3D.DeployedSummon>();
             deployment.CopyActiveSummons(summons);
-            Assert.That(summons.Count, Is.EqualTo(1));
+            Assert.That(summons.Count, Is.EqualTo(refillCasualty ? 2 : 1));
             Assert.AreEqual(k_SpeciesId, summons[0].SpeciesId);
             ActorRef deployedActor = summons[0].Actor;
             Assert.IsTrue(GameManager.Actors.IsCurrent(deployedActor));
             CharacterActor3D summon = GameManager.Data.GetManaged(deployedActor.Hash) as CharacterActor3D;
             Assert.IsNotNull(summon);
+
+            if (refillCasualty)
+            {
+                yield return VerifyCasualtyRefill(knight, sister, deployment, squad, summons, summon);
+                yield break;
+            }
 
             yield return VerifySummonFollowsKnight(knight, summon);
 
@@ -132,6 +146,45 @@ namespace Game.Tests.PlayMode
             Assert.That(summons.Single().Actor, Is.EqualTo(deployedActor));
             Assert.IsTrue(GameManager.Actors.IsCurrent(deployedActor));
             Assert.That(summon.gameObject.scene, Is.EqualTo(_scene));
+        }
+
+        private IEnumerator VerifyCasualtyRefill(CharacterActor3D knight, NpcInteraction3D sister,
+            ExpeditionSummonDeployment3D deployment, ExpeditionSquad squad,
+            List<ExpeditionSummonDeployment3D.DeployedSummon> summons, CharacterActor3D survivor)
+        {
+            ActorRef survivorRef = survivor.Actor;
+            ActorRef lostRef = summons[1].Actor;
+            GameManager.Data.GetVitals(lostRef.Hash).currentHp = 0;
+            GameManager.Events.FireCharacterDeath(lostRef, default);
+            yield return null;
+            Assert.IsFalse(GameManager.Actors.IsCurrent(lostRef));
+            Assert.AreEqual(1, deployment.ActiveCount);
+
+            const int woundedHp = 1;
+            GameManager.Data.GetVitals(survivorRef.Hash).currentHp = woundedHp;
+            SaveManager saves = GameManager.Saves;
+            int slot = saves.ActiveSlotIndex;
+            Talk(knight, sister);
+            Vector3 survivorPosition = survivor.transform.position;
+            yield return ChooseResponse("ExpeditionTryDeployConfirmed");
+            deployment.CopyActiveSummons(summons);
+            Assert.That(summons.Count, Is.EqualTo(2), "The authored summon response should refill the casualty.");
+            Assert.That(summons[0].Actor, Is.EqualTo(survivorRef));
+            Assert.That(survivor.transform.position, Is.EqualTo(survivorPosition));
+            Assert.That(GameManager.Data.GetVitals(survivorRef.Hash).currentHp, Is.EqualTo(woundedHp));
+            Assert.That(summons[1].Actor, Is.Not.EqualTo(lostRef));
+            Assert.IsTrue(GameManager.Actors.IsCurrent(summons[1].Actor));
+            Assert.IsFalse(summons[1].IsReinforcement);
+            Assert.That(saves.ActiveSlotIndex, Is.EqualTo(slot));
+            Assert.That(squad.ConfirmedCount, Is.EqualTo(2));
+            yield return CloseConversation();
+
+            ActorRef replacement = summons[1].Actor;
+            Talk(knight, sister);
+            yield return ChooseResponse("ExpeditionTryDeployConfirmed");
+            yield return CloseConversation();
+            deployment.CopyActiveSummons(summons);
+            CollectionAssert.AreEqual(new[] { survivorRef, replacement }, summons.Select(unit => unit.Actor));
         }
 
         [UnityTearDown]
