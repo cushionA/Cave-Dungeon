@@ -327,6 +327,56 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Shield_WhenGuardingAFrontMeleeHit_ReducesHealthAndStaminaLoss()
+        {
+            const int shieldId = 1841;
+            EquipmentDefinition shield = CreateGear(EquipSlot.Shield, 0);
+            SetField(shield, "_statModifiers", new EquipmentStatModifiers
+            {
+                overridesGuard = true,
+                guardStats = new GuardStats { guardDirection = GuardDirection.Front, slashCut = 0.5f, guardStrength = 15f },
+            });
+            PlayerCombatLoadout3D.ShieldOption option = new();
+            SetField(option, "itemId", shieldId);
+            SetField(option, "equipment", shield);
+            PlayerCombatLoadout3D loadout = CreateKnight(shields: new[] { option });
+            Assert.AreEqual(1, GameManager.Inventory.Add(shieldId, ItemCategory.Shield, 1, 1));
+            CharacterActor3D attacker = CreateTarget("Front attacker", Vector3.forward * 1.2f);
+            AttackInfo slash = CreateAttack("Guarded slash", AttackCategory.Melee);
+            slash.feature = AttackFeature.JustGuardImmune;
+            slash.guardDamage = 20f;
+            slash.attack3D = new AttackProfile3D
+            {
+                shape = AttackShape3D.Melee, localCenter = new Vector3(0f, 0.8f, 1.2f),
+                halfExtents = new Vector3(0.5f, 0.8f, 0.5f), targetLayers = 1 << k_ActorLayer,
+            };
+            yield return new WaitForFixedUpdate();
+            Physics.SyncTransforms();
+            _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
+
+            int owner = _knight.Actor.Hash;
+            GameActionRuntime actions = GameManager.Actions;
+            (int hp, float stamina) unshielded = GuardAndMeasure();
+            Assert.That(unshielded.hp, Is.Positive);
+            Assert.That(unshielded.stamina, Is.EqualTo(20f));
+            Assert.IsTrue(loadout.TryEquipShield(shieldId));
+            (int hp, float stamina) shielded = GuardAndMeasure();
+            Assert.That(shielded.hp, Is.EqualTo(unshielded.hp / 2));
+            Assert.That(shielded.stamina, Is.EqualTo(5f));
+
+            (int hp, float stamina) GuardAndMeasure()
+            {
+                int hp = Hp(_knight);
+                float stamina = GameManager.Data.GetVitals(owner).currentStamina;
+                Assert.IsTrue(actions.TrySetGuarding(owner, true, out _));
+                Assert.IsTrue(actions.Execute3D(attacker, slash, _knight.Actor, out _));
+                actions.Execution.Tick(0.5f);
+                Assert.IsTrue(actions.TrySetGuarding(owner, false, out _));
+                return (hp - Hp(_knight), stamina - GameManager.Data.GetVitals(owner).currentStamina);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Shield_WhenGuardingAndThenReregistered_KeepsTheActionAndRefreshesTheDisplay()
         {
             const int firstId = 1841, secondId = 1842;

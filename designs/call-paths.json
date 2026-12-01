@@ -6798,6 +6798,11 @@
           "kind": "event"
         },
         {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.Execute3D",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
           "symbol": "DamageReceiver.ResolveDamage3D",
           "kind": "output"
@@ -6809,8 +6814,9 @@
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs"
       ],
-      "notes": "戦闘準備から所持品を照合して武器二枠・使用中の枠・盾を編集する。旧セーブの一枠は最初の枠に復元し、盾だけの編集後も初期付与を続ける。複数の動作が並行しても実行中の攻撃・詠唱・ガードを維持する。物理盾は共有防御値と騎士の登録世代に応じた表示へ反映し、盾が未設定の場合はタブを隠す。直前の実装では Unity 6000.6.8f1 で最終 EditMode 12件と PlayMode 8件が通過。武器の空き枠移動と、初回更新の未装備盾表示は修正前に各1件が失敗した。 Unity 6000.6.8f1 で遠征モックの PlayMode 6件が成功。実配置の装備台で剣と弩を二枠に入れ、ロードで両枠と使用中の第2枠を復元し、通常攻撃が参照する弩の定義と装備画面の使用中表示を確認した。物理盾は検証用オブジェクトで装備と防御共有値を確認済み。実シーンの物理盾の配置は未接続で、装備した物理盾による実命中の軽減は未検証。",
+      "notes": "戦闘準備から所持品を照合して武器二枠・使用中の枠・盾を編集する。旧セーブの一枠は最初の枠に復元し、盾だけの編集後も初期付与を続ける。複数の動作が並行しても実行中の攻撃・詠唱・ガードを維持する。物理盾は共有防御値と騎士の登録世代に応じた表示へ反映し、盾が未設定の場合はタブを隠す。直前の実装では Unity 6000.6.8f1 で最終 EditMode 12件と PlayMode 8件が通過。武器の空き枠移動と、初回更新の未装備盾表示は修正前に各1件が失敗した。 Unity 6000.6.8f1 で遠征モックの PlayMode 6件が成功。実配置の装備台で剣と弩を二枠に入れ、ロードで両枠と使用中の第2枠を復元し、通常攻撃が参照する弩の定義と装備画面の使用中表示を確認した。検証用の物理盾を装備し、通常の前方3D近接攻撃をガードすると、盾なしに比べてHP損失は半分、スタミナ損失は20から5になった。Unity 6000.6.8f1 で PlayerCombatLoadout3DPlayTests 8件が成功。実シーンへの物理盾の配置は未接続。",
       "verification_hashes": {
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
         "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "23a29fd9c203fa5a5e8fc50a047115ad4a4fb9b0ffb84bf31bdb485823444bce",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "afc3f5d82577af7a08f4c29728c5959381deca897773a88d3752a3b0b92d7101",
@@ -6823,7 +6829,7 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "e9f4a55accc3b841da61f081760d68192b5146a2dbd5bdaedd50c79d561407e0",
         "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "5a53fb3beb832b403e309eb5e498375007187d82cf2ae1f58ff7272fc6d98cde",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "fda450ec983d5282acbbfa9ec0db8c344a378ea627ffc4c9dbca126206fa0f74",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "d095474ed5cf5cfec23a8d30c7a67edada533acbb798867541329ad0f385a3b7"
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "0b283df0475a374d2465e40afab7b24be9db9b78b6d673644f4ec8201d8e9108"
       }
     }
   },
@@ -10182,7 +10188,7 @@
         "Assets/MyAsset/Runtime/GameManager.cs": "606684ce62e8fb27c13b49074a891a562bd9c0b9a0df8d294e51625eb3b19d17",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "51dbe300b4ffb75417862df9483470855a7814d11eeff80f6e741db1c875c076",
         "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs": "9985df71ab4f63aa544d8445c139d825de89e7adde83a39a9064045fb18ecb7a",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "eb4d205605b5fb743bd55fb6977b3f82c6f9361a2e52b7b1611e6d4d1bcae438"
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "0b283df0475a374d2465e40afab7b24be9db9b78b6d673644f4ec8201d8e9108"
       }
     }
   },
@@ -10698,7 +10704,7 @@
         "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "10c5c9c2e7c115e8aa2542c97a5711d8743b15eb268bd377e7c091288f2a6f3d",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "6ac934499a8195931129a1d9ba028f26eb5caf0840ac21749bc6b20ccc5f945b",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "635ec28da2572efe2c26075cbfdcc7936ca5a00287b2f7f1d3d6d5b68e146702",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "eb4d205605b5fb743bd55fb6977b3f82c6f9361a2e52b7b1611e6d4d1bcae438",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "0b283df0475a374d2465e40afab7b24be9db9b78b6d673644f4ec8201d8e9108",
         "designs/systems/WeaponSystem.md": "08d4cbc5c803a1eb9e391c2d5580f44878b28c26664031ab98812782c15921f6"
       }
     }
