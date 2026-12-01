@@ -42,7 +42,7 @@ namespace Game.Core
                 return false;
             }
 
-            int removed = inventory.Remove(itemId, 1);
+            int removed = inventory.Remove(itemId, category, 1);
             if (removed <= 0)
             {
                 return false;
