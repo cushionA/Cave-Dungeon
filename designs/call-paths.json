@@ -263,24 +263,44 @@
     "path": {
       "key": "grant-item-and-currency-drops-on-enemy-defeat",
       "title": "3Dの敵撃破からアイテム・通貨の報酬を獲得する",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "Cave Sentinel / DefeatExperience3D.itemDrops",
+          "kind": "entry"
+        },
         {
           "file": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs",
           "symbol": "PlayerProgression3D.OnDeathResolved",
           "kind": "event"
         },
         {
-          "file": "Assets/MyAsset/Core/AI/Enemy/DropTable.cs",
-          "symbol": "DropTableEvaluator.Evaluate",
+          "file": "Assets/MyAsset/Runtime/World/DefeatExperience3D.cs",
+          "symbol": "DefeatExperience3D.TryClaim / SpawnItemDrops",
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Core/AI/Enemy/LootRewardDistributor.cs",
-          "symbol": "LootRewardDistributor.Distribute",
+          "file": "Assets/MyAsset/Core/AI/Enemy/DropTable.cs",
+          "symbol": "DropTableEvaluator.RollItem / RollCurrencyInclusive",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs",
+          "symbol": "WorldItemPickup3D.Spawn / TryCollect",
           "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D.TryInteract",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs",
+          "symbol": "WorldItemCollection.CollectTransient",
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
@@ -291,13 +311,38 @@
           "file": "Assets/MyAsset/Core/Economy/CurrencyManager.cs",
           "symbol": "CurrencyManager.Add",
           "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.Save / Load",
+          "kind": "update"
         }
       ],
       "tests": [
-        "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs"
+        "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs",
+        "Assets/Tests/EditMode/Integration_EnemyDefeatFlowTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "敵ごとのテーブルでアイテムを抽選し、出現した品を ExpeditionItems_WorldAcquisition3D の経路で拾う。抽選に外れた場合を含め、撃破で獲得したアイテム・通貨と経験値が重複せず、所持品と残高が同じスロットから復元されることを確認する。通貨の実行経路は grant-currency-on-native-3d-enemy-defeat に記録する。 既存の撃破通知から、敵ごとに設定されたテーブルに従ってアイテムを出現させ、ショップと共通の通貨残高へ加算する。 出現した品は ExpeditionItems_WorldAcquisition3D の経路で拾う。 実際の撃破での通貨・アイテム獲得と抽選に外れた場合を確認する。 同じ個体の報酬と既存の経験値加算が重複せず、獲得した所持品と通貨が同じスロットで復元されることを確認する。 乱数列を渡す計算では、最小・最大個数と乱数不足時の扱いを Unity 6000.6.8f1 の EditMode 11件で確認した。",
-      "verification_hashes": {}
+      "notes": "遠征モックの坑道の番人を実際の剣技で倒し、設定された既存の回復薬1個を足元から拾う。各敵の Item Drops で選択された品を一時配置にまとめる。騎士、同行者、登録済みの遠征召喚による撃破は登録世代ごとに一度だけ確定する。抽選外れで品目が増えず、容量不足では入った分だけ移す。撃破中のスロット変更で未取得品を破棄し、取得した品目・経験値・通貨を同じスロットから復元する。Unity 6000.6.8f1 で PlayMode 37件（PlayMode.zmIRJCWj）と EditMode 45件（EditMode.TNXC0hEk）が通過。 上記は各対象ブランチでの実行記録。現在の統合版では同じ経路を再検証する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Enemy/DropTable.cs": "a367ea2a254ff3f8a8ad76d15dcd11ad11d5edcb8441b5638171edc834d9a94e",
+        "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "301c1cf074c21ac6461869260c5e277a5e8918d5849001390c2f95598e6fb8cc",
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "a9a23c4085b8b1d41406f12dc56fa3609f4c6073c90ce41e02c8c018a0478c8b",
+        "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "b0234439719252303989498c77b96df7fb9d353a1167016ee76433294b90d677",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
+        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "4f65ed278b248614cb5d012758a4ba45243c0aec1351b7554347afeb94f7801f",
+        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "ce2b632a04ae33acfb182e226e95ee87f80adcb1f4b06d8b5e3b52883dfdfa81",
+        "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "21265214f83137fb2df2af6cafcd49f1d2fb4f16cad11a869440291388ed9819",
+        "Assets/MyAsset/Runtime/World/DefeatExperience3D.cs": "43f136b284071733e4886e7a81076bf57d9a96f4c2d3ee66b98ce09744ae0c4c",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "297d70134d660427c36aeced74791b51f788bfadef22622b6c865b8b96f6b790",
+        "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs": "f4a326109d353e330a335a46f64d17680848329df4f712be1ab4df6214e1ac70",
+        "Assets/Tests/EditMode/Integration_EnemyDefeatFlowTests.cs": "3737f00a4178b5756c965a9afb5f4ab9a9f2377b3707791cee5de69860ff5ea1",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "d3c1fb6fa9947007adcae324f8651ec734001b69afdc82709f2526d9093e6732",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "f522167c8e3cf213140530bc2f077ddb97409f65fd46feb9b3d27d203d9a9411",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "67e774fc56adb077f65157eeefff7adbed526a22342938fc06d4a9523094badb"
+      }
     }
   },
   {
@@ -12651,7 +12696,7 @@
       "key": "restore-expedition-progress",
       "title": "解放・通常編成・周回を復元し臨時増援を片付ける",
       "implementation_status": "implemented",
-      "connection_status": "partial",
+      "connection_status": "connected",
       "verification": "runtime_tested",
       "steps": [
         {
@@ -12698,6 +12743,11 @@
           "file": "Assets/MyAsset/Runtime/World/ExpeditionEncounterBudget3D.cs",
           "symbol": "ExpeditionEncounterBudget3D.Close",
           "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.OnSlotLoaded / Dismiss",
+          "kind": "output"
         }
       ],
       "tests": [
@@ -12710,24 +12760,25 @@
         "Assets/Tests/EditMode/SaveSystemCoreTests.cs",
         "Assets/Tests/EditMode/FlagManagerTests.cs"
       ],
-      "notes": "解放済みの種、通常編成、デッキ、周回と物語を同じスロットから復元する。欠落した旧フラグは初期化し、不正なフラグや物語の保存形式は拒否する。事前検証で拒否した場合は復元を開始せず、途中の失敗では各項目を依存先から戻す。成功時のみ個別に通知し、開いている遭遇の増援枠を閉じる。周回番号の項目がない旧セーブは初周として復元し、保存済みの値が不正なら他の項目を復元する前に拒否する。フラグの形式不正は他項目の適用前に拒否する。ロード完了通知中のスロット操作は拒否し、通知終了後の保存は受理する。マップ値のnull、辞書の型不一致、数値だけの保存項目を事前検証で拒否し、他の保存項目と現在のスロットを保持する。 Unity 6000.6.8f1でExpeditionSquadSaveTests 1件、ExpeditionAidUnlockPlayTests 1件、ExpeditionSquadPlayTests 2件、ExpeditionPlaythroughTests 13件、ExpeditionEncounterBudget3DPlayTests 4件、PixelCrushersStorySlotPlayTests 9件、SaveSystemCoreTests 21件、FlagManagerTests 19件が成功。",
+      "notes": "解放済みの種、通常編成、デッキ、周回と物語を同じスロットから復元する。欠落した旧フラグは初期化し、不正なフラグや物語の保存形式は拒否する。事前検証で拒否した場合は復元を開始せず、途中の失敗では各項目を依存先から戻す。成功時のみ通知して遭遇と臨時増援を片付ける。出撃中の通常召喚は読み込んだスロット・周回・確定編成と照合し、異なる出撃を解除する。周回番号の項目がない旧セーブは初周として復元し、保存済みの値が不正なら他の項目を復元する前に拒否する。フラグの形式不正は他項目の適用前に拒否する。ロード完了通知中のスロット操作は拒否し、通知終了後の保存は受理する。マップ値のnull、辞書の型不一致、数値だけの保存項目を事前検証で拒否し、他の保存項目と現在のスロットを保持する。 従来経路は Unity 6000.6.8f1でExpeditionSquadSaveTests 1件、ExpeditionAidUnlockPlayTests 1件、ExpeditionSquadPlayTests 2件、ExpeditionPlaythroughTests 13件、ExpeditionEncounterBudget3DPlayTests 4件、PixelCrushersStorySlotPlayTests 9件、SaveSystemCoreTests 17件、FlagManagerTests 19件が成功。 Unity 6000.6.8f1で対象ブランチの全EditMode 2,393件、PlayMode 548件が成功。別・同一スロット、旧保存と失敗時の保持を検証。 通常召喚の死亡補充を含む統合ツリーのPlayMode 52件（PlayMode.q9ffg3Qr）とEditMode 61件（EditMode.mExsI6Zi）が成功。 先行の保存機能統合では SaveSystemCoreTests 21件が成功。 上記は各対象ブランチでの実行記録。現在の統合版では同じ経路を再検証する。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs": "caf061ce01c920367b375a2c9f88b0b1063f0d7eddf1f72e1a81c7a3b372108b",
-        "Assets/MyAsset/Core/Common/Interfaces.cs": "2751d2d7734f6cc0788ab8ba42646505519562bca91e7fbe9d3b52e7e80897ef",
-        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "189cb73d9cb497c594c2c30f59ef57f41dcb0ac89542c5b2238109d42ec004e0",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "756d10d438d28326b6b6d5b85968cb97cb76379e2b27d7e77e5cc384c8da4e9c",
         "Assets/MyAsset/Core/Save/ExpeditionPlaythrough.cs": "deefad2662e2133f7ee6345fd8b4d101cf9298f88347574bb1c8cb63525c4d82",
         "Assets/MyAsset/Core/Save/FlagManager.cs": "2fd7f35ae4e2fab2a8148e2f350f93c121f4cf92741ae9511d7403cac41be42d",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
-        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "d663fd2019ed396ff198b2dda383c462f98ee9a7c5b2fe6938830c6c9b8547cc",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "2cdb34c70dedd43bb953865e57469d926e99f8bc638076c16e15505ca21e5121",
         "Assets/MyAsset/Runtime/World/ExpeditionEncounterBudget3D.cs": "2ccee45db1772aa58caca3682fb637e55e376839a9b1a44562c886f6221d2caf",
         "Assets/Tests/EditMode/ExpeditionPlaythroughTests.cs": "0c3631c2d95cea48cad110109b2388690cbd1055a7d6ee897837f490421867be",
         "Assets/Tests/EditMode/ExpeditionSquadSaveTests.cs": "40202af78a6385e0e074089d9476945664f33926fea55a5f5ca4d6c638fd1e55",
         "Assets/Tests/EditMode/FlagManagerTests.cs": "db7b7a5eae5d3b144306f96ac5da5622382233b629227dfb0fbb193fb68d12f2",
-        "Assets/Tests/EditMode/SaveSystemCoreTests.cs": "88056717ca9ade02c607504cd9257a3245e6afd5a70a684e52489e5e5bc5db82",
+        "Assets/Tests/EditMode/SaveSystemCoreTests.cs": "dc5bb79b1fcc323801e8e3faf795387c2083d8dd32eeade7e7f2c98998ef18e4",
         "Assets/Tests/PlayMode/ExpeditionAidUnlockPlayTests.cs": "512955abd445599238d1da2886118683f39fd385b0279b86999ff5e927003f7a",
-        "Assets/Tests/PlayMode/ExpeditionEncounterBudget3DPlayTests.cs": "07e34820c14f65a227d65009a7c9579db2c2584500790476227cc5803044eae6",
+        "Assets/Tests/PlayMode/ExpeditionEncounterBudget3DPlayTests.cs": "083135a3a6068293fdc948a65e8941588d74fafbd5a975cd11b5b1681cf1d463",
         "Assets/Tests/PlayMode/ExpeditionSquadPlayTests.cs": "df4a165b6c14c601875a12d34ddea75f84d5a12a0affc0c14aac54655c36ad25",
         "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs": "3039a64410a9810f99648b7185a26f40c314f234c407381be1dc529d0511aa79",
+        "Assets/MyAsset/Core/Common/Interfaces.cs": "2751d2d7734f6cc0788ab8ba42646505519562bca91e7fbe9d3b52e7e80897ef",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "d663fd2019ed396ff198b2dda383c462f98ee9a7c5b2fe6938830c6c9b8547cc",
         "designs/systems/SaveSystem.md": "13cb6354141db7160416c5af80afa45bcf9dcede8c51c90959a8265f0233c2a7"
       }
     }
