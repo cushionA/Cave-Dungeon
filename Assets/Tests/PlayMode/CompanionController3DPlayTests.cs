@@ -16,6 +16,7 @@ namespace Game.Tests.PlayMode
         private readonly List<ScriptableObject> _assets = new List<ScriptableObject>();
         private Scene _previous;
         private Scene _room;
+        private Scene _foreignSightRoom;
 
         [UnitySetUp]
         public IEnumerator SetUp()
@@ -39,6 +40,7 @@ namespace Game.Tests.PlayMode
         public IEnumerator TearDown()
         {
             if (_previous.isLoaded) { SceneManager.SetActiveScene(_previous); }
+            if (_foreignSightRoom.isLoaded) { yield return SceneManager.UnloadSceneAsync(_foreignSightRoom); }
             if (_room.isLoaded) { yield return SceneManager.UnloadSceneAsync(_room); }
             foreach (ScriptableObject asset in _assets) { Object.Destroy(asset); }
             _assets.Clear();
@@ -384,6 +386,76 @@ namespace Game.Tests.PlayMode
                     null, targetRelations: targets);
                 return projectiles.Spawn(_room, position, Vector3.back, shape, magic, default, context, default);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator AppliedTactic_LineOfSightGuardRequiresAnAdmittedHostile()
+            => LineOfSightGuardRequiresAnAdmittedActor(targetKnight: false);
+
+        [UnityTest]
+        public IEnumerator AppliedTactic_LineOfSightGuardRequiresAnAdmittedKnight()
+            => LineOfSightGuardRequiresAnAdmittedActor(targetKnight: true);
+
+        private IEnumerator LineOfSightGuardRequiresAnAdmittedActor(bool targetKnight)
+        {
+            CharacterBelong faction = targetKnight ? CharacterBelong.Ally : CharacterBelong.Enemy;
+            CharacterFeature feature = targetKnight ? CharacterFeature.Player : CharacterFeature.Minion;
+            CharacterActor3D knight = Actor("Knight", targetKnight ? Vector3.forward : Vector3.left,
+                CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D target = targetKnight ? knight : Actor("Enemy", Vector3.forward, faction, feature);
+            _foreignSightRoom = SceneManager.CreateScene("Foreign sight room", new CreateSceneParameters(LocalPhysicsMode.Physics3D));
+            Assert.IsTrue(SceneManager.SetActiveScene(_foreignSightRoom));
+            CharacterActor3D foreign = Actor("Foreign candidate", Vector3.forward * 0.7f, faction, feature);
+            Assert.IsTrue(SceneManager.SetActiveScene(_room));
+            Assert.AreNotEqual(_room.GetPhysicsScene(), foreign.gameObject.scene.GetPhysicsScene());
+
+            var screen = new GameObject("Sight screen");
+            screen.transform.position = new Vector3(0f, 0.8f, 0.5f);
+            BoxCollider occluder = screen.AddComponent<BoxCollider>();
+            occluder.size = new Vector3(0.6f, 1.6f, 0.12f);
+            CompanionController3D companion = sister.gameObject.AddComponent<CompanionController3D>();
+            companion.ConfigureForTest(knight);
+            companion.SetAIConfig(new CompanionAIConfig
+            {
+                modes = new[] { new AIMode
+                {
+                    targetRules = new[] { new AIRule { actionIndex = 0, probability = 100 } },
+                    targetSelects = new[] { new AITargetSelect { sortKey = TargetSortKey.Distance,
+                        filter = new TargetFilter { belong = faction, feature = feature } } },
+                    actions = new[] { new ActionSlot { execType = ActionExecType.Sustained,
+                        paramId = (int)SustainedAction.Guard, paramValue = 0.15f } },
+                    actionRules = new[] { new AIRule
+                    {
+                        actionIndex = 0,
+                        probability = 100,
+                        conditions = new[] { new AICondition { conditionType = AIConditionType.TargetLineOfSight,
+                            compareOp = CompareOp.Equal, operandA = 1 } },
+                    } },
+                    defaultActionIndex = -1,
+                } },
+            });
+
+            for (int i = 0; i < 8; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsFalse(Guarding(), "Neither an occluded candidate nor one in another physics world is observed.");
+            occluder.enabled = false;
+            Physics.SyncTransforms();
+            Assert.IsTrue(CompanionTactics3D.CanSee(sister, target, 8f, Physics.DefaultRaycastLayers));
+            for (int i = 0; i < 25 && !Guarding(); i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(Guarding(), "The existing positive line-of-sight rule should use the same native sight as target admission.");
+
+            occluder.enabled = true;
+            ActorRef oldTarget = target.Actor;
+            target.gameObject.SetActive(false);
+            target.gameObject.SetActive(true);
+            Assert.AreNotEqual(oldTarget, target.Actor);
+            for (int i = 0; i < 16; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsFalse(Guarding(), "An old visible generation cannot satisfy the rule for its occluded replacement.");
+            occluder.enabled = false;
+            for (int i = 0; i < 25 && !Guarding(); i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(Guarding(), "The new generation may qualify with its own current native sight.");
+
+            bool Guarding() => GameManager.Data.GetDefenseState(sister.Actor.Hash).isGuarding;
         }
 
         private AttackInfo MakeAttack()

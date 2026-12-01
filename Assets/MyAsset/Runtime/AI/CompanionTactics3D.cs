@@ -142,7 +142,13 @@ namespace Game.Runtime
             _previous.Clear();
             foreach (int hash in _observation.ActorHashes)
             {
-                if (_observation.TryGetActor(hash, out AIActorObservation actor)) { _previous.Add(actor.actor); }
+                if (!_observation.TryGetActor(hash, out AIActorObservation actor)) { continue; }
+                _previous.Add(actor.actor);
+                if (_judgment.RequiresTargetLineOfSight && actor.actor != _ownerRef)
+                {
+                    // このtickで個体を観測に加えたネイティブ射線を条件にも渡す。
+                    _observation.SetTargetLineOfSight(_ownerRef, actor.actor, true);
+                }
             }
             ProjectileManager3D projectiles = _judgment.RequiresNearbyHostileProjectileCount ? GameManager.Projectiles3D : null;
             if (projectiles != null && projectiles.isActiveAndEnabled && _observation.Contains(_ownerRef))
