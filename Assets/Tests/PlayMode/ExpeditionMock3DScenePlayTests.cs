@@ -39,7 +39,15 @@ namespace Game.Tests.PlayMode
                 Scene passage = SceneManager.GetSceneByPath(path);
                 if (passage.isLoaded) { yield return SceneManager.UnloadSceneAsync(passage); }
             }
-            if (_mock.isLoaded) { yield return SceneManager.UnloadSceneAsync(_mock); }
+            if (_mock.isLoaded)
+            {
+                // An authored new cycle loads in Single mode, which removes the test runner's initial scene.
+                if (SceneManager.loadedSceneCount == 1)
+                {
+                    SceneManager.SetActiveScene(SceneManager.CreateScene("Expedition PlayMode test staging"));
+                }
+                yield return SceneManager.UnloadSceneAsync(_mock);
+            }
             foreach (GameObject root in ExpeditionEvent3DScenePlayTests.VendorSaveRoots())
             {
                 if (!_existingVendorSaves.Contains(root)) { Object.Destroy(root); }
