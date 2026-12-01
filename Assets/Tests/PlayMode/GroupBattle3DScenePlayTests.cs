@@ -438,6 +438,133 @@ namespace Game.Tests.PlayMode
                 new StatusEffectInfo { effect = StatusEffectId.Freeze, duration = 20f }));
         }
 
+        [UnityTest]
+        public IEnumerator AuthoredVanguard_SharedHpRuleSelectsGuardAgainstTheSameNativeBolt()
+        {
+            const string boltPath = "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset";
+            AttackInfo bolt = AssetDatabase.LoadAssetAtPath<AttackInfo>(boltPath);
+            Assert.IsNotNull(bolt);
+
+            TestSceneHelper.Cleanup();
+            yield return null;
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(k_ScenePath,
+                new LoadSceneParameters(LoadSceneMode.Additive, LocalPhysicsMode.Physics3D));
+            _scene = SceneManager.GetSceneByPath(k_ScenePath);
+            CharacterActor3D knight = Find("[PLACEHOLDER] Knight").GetComponent<CharacterActor3D>();
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            CharacterActor3D defender = Find("Enemy vanguard B").GetComponent<CharacterActor3D>();
+            EncounterCombatant3D member = defender.GetComponent<EncounterCombatant3D>();
+            EncounterCombat3D encounter = Find("Group battle").GetComponent<EncounterCombat3D>();
+            EncounterGoal3D objective = encounter.GetComponent<EncounterGoal3D>();
+            for (int i = 0; i < 30 && !objective.IsRunning; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(objective.IsRunning);
+            objective.AbortEncounter();
+            Find("Shield ally A").SetActive(false);
+            Find("Shield ally B").SetActive(false);
+            Find("[PLACEHOLDER] Sister").SetActive(false);
+            Find("Enemy vanguard A").SetActive(false);
+            Find("[PLACEHOLDER] Enemy caster").SetActive(false);
+            yield return new WaitForFixedUpdate();
+
+            var guardPost = new GameObject("Projectile guard proof post");
+            SceneManager.MoveGameObjectToScene(guardPost, _scene);
+            guardPost.transform.position = new Vector3(2f, 0.03f, 3f);
+            var memberSettings = new SerializedObject(member);
+            memberSettings.FindProperty("projectileGuardDuration").floatValue = 0.45f;
+            memberSettings.FindProperty("attack").objectReferenceValue = null;
+            memberSettings.FindProperty("home").objectReferenceValue = guardPost.transform;
+            memberSettings.FindProperty("prefersFrontStation").boolValue = false;
+            memberSettings.ApplyModifiedPropertiesWithoutUndo();
+            var policy = new AIMode
+            {
+                modeName = "Wounded projectile guard",
+                defaultActionIndex = -1,
+                actions = new[]
+                {
+                    new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Guard, paramValue = 0.45f },
+                },
+                actionRules = new[]
+                {
+                    new AIRule
+                    {
+                        actionIndex = 0,
+                        probability = 100,
+                        conditions = new[]
+                        {
+                            new AICondition
+                            {
+                                conditionType = AIConditionType.HpRatio,
+                                compareOp = CompareOp.Less,
+                                operandA = 50,
+                                filter = new TargetFilter { includeSelf = true },
+                            },
+                        },
+                    },
+                },
+            };
+            // 実装前の同じ弾でも旧来の時間設定だけでガードし、満タンの期待に反する。
+            typeof(EncounterCombatant3D).GetField("projectileGuardPolicy", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?.SetValue(member, policy);
+
+            Place(knight.Motor, new Vector3(2f, 0.03f, -1f));
+            Place(defender.Motor, guardPost.transform.position);
+            knight.transform.rotation = Quaternion.LookRotation(Vector3.forward);
+            defender.transform.rotation = Quaternion.LookRotation(Vector3.back);
+            Physics.SyncTransforms();
+            Assert.IsTrue(objective.TryStartEncounter());
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(defender.Motor.Ground.IsGrounded);
+            ActorRef shooter = knight.Actor;
+            ActorRef target = defender.Actor;
+            GameManager.Data.GetCombatStats(shooter.Hash).attack = new ElementalStatus { fire = 20 };
+            GameManager.Data.GetCombatStats(target.Hash).guardStats = new GuardStats
+            {
+                guardDirection = GuardDirection.Front,
+                fireCut = 0.5f,
+            };
+            var hits = new List<DamageResult>();
+            void Observe(DamageResult hit, int attacker, int victim)
+            {
+                if (attacker == shooter.Hash && victim == target.Hash) { hits.Add(hit); }
+            }
+            GameManager.Events.OnDamageDealtEvent += Observe;
+            try
+            {
+                yield return Shoot(100, false);
+                yield return Shoot(40, true);
+            }
+            finally
+            {
+                GameManager.Events.OnDamageDealtEvent -= Observe;
+            }
+
+            IEnumerator Shoot(int hpPercent, bool expectGuard)
+            {
+                for (int i = 0; i < 100 && GameManager.Actions.IsPrimaryExecuting(shooter.Hash); i++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+                int maxHp = GameManager.Data.GetVitals(target.Hash).maxHp;
+                GameManager.Data.GetVitals(target.Hash).currentHp = Mathf.Max(1, maxHp * hpPercent / 100);
+                hits.Clear();
+                Assert.IsTrue(GameManager.Actions.Execute3D(knight, bolt, target, out long attackId));
+                bool guardedBeforeImpact = false;
+                for (int i = 0; i < 140 && hits.Count == 0; i++)
+                {
+                    yield return new WaitForFixedUpdate();
+                    guardedBeforeImpact |= hits.Count == 0 && GameManager.Data.GetDefenseState(target.Hash).isGuarding;
+                }
+                Assert.That(hits.Count, Is.EqualTo(1), "Both HP cases must receive the authored bolt.");
+                DamageResult hit = hits[0];
+                Assert.AreEqual(attackId, hit.actionInstanceId);
+                Assert.AreEqual(shooter, hit.attackerRef);
+                Assert.AreEqual(target, hit.defenderRef);
+                Assert.AreEqual(expectGuard, guardedBeforeImpact,
+                    $"The shared HP rule should determine whether the vanguard guards before impact at {hpPercent}% HP.");
+                Assert.AreEqual(expectGuard, hit.guardResult == GuardResult.Guarded);
+            }
+        }
+
         private static void Place(CharacterMotor3D motor, Vector3 position)
         {
             motor.enabled = false;
