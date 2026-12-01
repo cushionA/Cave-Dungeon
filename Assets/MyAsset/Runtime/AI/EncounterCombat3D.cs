@@ -439,6 +439,11 @@ namespace Game.Runtime
                         }
                         break;
                     case BroadcastAction.DefendPoint:
+                        if (!IsValidSurface(order.surface))
+                        {
+                            EndOrder(faction, order, FieldOrderReceiptStatus.Failed);
+                            break;
+                        }
                         if (assigned < defendersPerOrder)
                         {
                             Vector3 point = order.surface.transform.TransformPoint(order.localPoint);
@@ -446,6 +451,11 @@ namespace Game.Runtime
                             {
                                 destination = point;
                                 canAttack = CloseTo(actor.Motor.FeetPosition, point) && actor.Motor.Ground.Surface == order.surface;
+                                RecordOrderReceipt(order, actor, FieldOrderReceiptStatus.Accepted);
+                                if (canAttack && TryGetFloorPoint(order.surface, point, out _))
+                                {
+                                    RecordOrderReceipt(order, actor, FieldOrderReceiptStatus.Completed);
+                                }
                             }
                         }
                         break;
