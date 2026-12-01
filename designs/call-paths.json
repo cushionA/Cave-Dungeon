@@ -10581,7 +10581,7 @@
       "key": "show-lock-and-area-warnings",
       "title": "騎士を明示ロックした弾の飛来方向と、範囲攻撃の床予告を表示",
       "implementation_status": "implemented",
-      "connection_status": "partial",
+      "connection_status": "connected",
       "verification": "runtime_tested",
       "steps": [
         {
@@ -10635,13 +10635,18 @@
           "kind": "output"
         },
         {
+          "file": "Assets/Scenes/CharacterMotor3DTestScene.unity",
+          "symbol": "CharacterMotor3DTestScene / Ground bolt caster / ProjectileLockWarningHud3D",
+          "kind": "entry"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs",
           "symbol": "GroundAttack3D.ShowWarning",
           "kind": "output"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
-          "symbol": "GameActionRuntime.ResolveGroundAttack3D",
+          "symbol": "GameActionRuntime.HandleSpatialExecution / ResolveGroundAttack3D",
           "kind": "call"
         },
         {
@@ -10653,6 +10658,16 @@
           "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.GroundImpact.cs",
           "symbol": "ProjectileManager3D.AdvanceGroundImpact",
           "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.CollectLockWarnings",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ProjectileLockWarningHud3D.cs",
+          "symbol": "ProjectileLockWarningHud3D.LateUpdate",
+          "kind": "output"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
@@ -10670,31 +10685,30 @@
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs"
       ],
-      "notes": "2D試作では弾ごとの明示ロックと貸出世代で赤い弧を描き、カメラの向き、通過、解除、消滅に追従する。地点指定の警告は予備動作から着弾・中断まで実際のXY当たり範囲と同期する。危険指定の敵近接だけで警告音を再生する。Unity 6000.6.8f1でEditMode ProjectileWarningDirectionTests 6/6件、PlayMode ProjectileLockWarningPlayTests 3/3件、PlayMode GroundAndMeleeWarningPlayTests 5/5件、PlayMode CoreAttackPrototypePlayTests 1/1件。 新しい3D試作では橋面の予告と同じ床への命中・中断時の消去を自動試験で確認。3D飛翔体の方向警告はshow-native-3d-lock-warningsで実行検証済み。3D爆発弾の床予告と方向警告の併用はimpact-native-3d-ground-projectileで実行検証済み。3Dの危険近接の警告音はplay-native-3d-danger-melee-warningで再生開始を検証済み。 Linux Playerで通常近接は無音、危険近接の予備動作で警告音が鳴ることを操作と録音で確認した。 Linux Playerで橋面の床予告、発射後の方向警告、消去を目視確認した。",
+      "notes": "2D試作では弾ごとの明示ロックと貸出世代で赤い弧を描き、カメラの向き、通過、解除、消滅に追従する。地点指定の警告は予備動作から着弾・中断まで実際のXY当たり範囲と同期する。危険指定の敵近接だけで警告音を再生する。Unity 6000.6.8f1でEditMode ProjectileWarningDirectionTests 6/6件、PlayMode ProjectileLockWarningPlayTests 3/3件、PlayMode GroundAndMeleeWarningPlayTests 5/5件、PlayMode CoreAttackPrototypePlayTests 1/1件。 新しい3D試作では橋面の予告と同じ床への命中・中断時の消去を自動試験で確認。3D飛翔体の方向警告はshow-native-3d-lock-warningsで実行検証済み。3D爆発弾の床予告と方向警告の併用はimpact-native-3d-ground-projectileで実行検証済み。3Dの危険近接の警告音はplay-native-3d-danger-melee-warningで再生開始を検証済み。 Linux Playerで通常近接は無音、危険近接の予備動作で警告音が鳴ることを操作と録音で確認した。 Linux Playerで橋面の床予告、発射後の方向警告、消去を目視確認した。 Unity 6000.6.8f1で対象ブランチの床予告・方向警告・実シーンPlayMode 18件が成功。区画解放中に予告を生成せず、別シーンにも描画を残さないことを確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
-        "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs": "084db86e82b91ede6738e417f7472c1514b1ad77df0c9e560bfb17c64f169b91",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.GroundImpact.cs": "4bd5d1808309478c73c805ce4297bc2d1b7d26e68c10e4c5eaed3a124b18de30",
         "Assets/MyAsset/Core/Combat/Projectile/Projectile.cs": "7e9680d064d8e704a44f39d532865bc7463fa3892abb2094ac137c57d0f3421f",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.LockWarnings.cs": "1cc0fe1f740e7d0b5e996f61da87c8de420d7e9e2affdbebf2057145ce07797f",
-        "Assets/MyAsset/Runtime/UI/HudController.ProjectileWarnings.cs": "21f86a8ac441a907167dce9e934ea1f0a86cb655e93847f85daf5930c8f98cd8",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.cs": "eaa8ff18dba28bb2d10a172c3d67190ee0a46be240df7da5577b36bcc5d2ed83",
-        "Assets/Tests/EditMode/ProjectileWarningDirectionTests.cs": "20db41076d396afdda5d9f79b033df8056d58d193eee7e3ad1df4f26497fe881",
-        "Assets/Tests/PlayMode/ProjectileLockWarningPlayTests.cs": "79a4895cac5b5d61bc84f0018d46577c9b717343f807103457894fa27a725e82",
-        "Assets/Tests/PlayMode/GroundAndMeleeWarningPlayTests.cs": "3248883cff8b4003d8f5ff9fb0bbc604b09ff00a66e90f10be39d42cee696eaa",
-        "Assets/Tests/PlayMode/CoreAttackPrototypePlayTests.cs": "9870eddcb4c89d57c2b1e4aea3617ed668ec31695932ff3f5840ae96ccaeb974",
-        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "ee949b26e8c87c27379efa29d13d767915911c4529991f6dde5f755533e20ff7",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
-        "Assets/Tests/PlayMode/GroundAttack3DPlayTests.cs": "3cfd26c6b535c391dc61dfa996d83e6417f9bebf88078b7862bb85aa9be04a64",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8",
+        "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs": "084db86e82b91ede6738e417f7472c1514b1ad77df0c9e560bfb17c64f169b91",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.GroundProjectiles3D.cs": "d334e318319470b5440ab235194523a7d07e3e37ec8e6f4838c047fc93e5db21",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
+        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "234d02e876aa6f172fb9dbc3b60bb71e994a6bc5fdf3e201b512a78e491bb80c",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.GroundImpact.cs": "4bd5d1808309478c73c805ce4297bc2d1b7d26e68c10e4c5eaed3a124b18de30",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.LockWarnings.cs": "1cc0fe1f740e7d0b5e996f61da87c8de420d7e9e2affdbebf2057145ce07797f",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.cs": "eaa8ff18dba28bb2d10a172c3d67190ee0a46be240df7da5577b36bcc5d2ed83",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.GroundImpact.cs": "722cd5ff7894660b6b0a0992de5ebda690046c34fca5f3647e2616dd10ce1d67",
-        "Assets/Scenes/CharacterMotor3DTestScene.unity": "49be52846ae97da61a84f4d080ada428cea164b8817b04c6f1d37db5cb9017a8",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.MeleeWarning.cs": "c1447cd659b8af217873d719d3c67cd901593353399c737ef08799f34d49bbb3",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
+        "Assets/MyAsset/Runtime/UI/HudController.ProjectileWarnings.cs": "21f86a8ac441a907167dce9e934ea1f0a86cb655e93847f85daf5930c8f98cd8",
         "Assets/MyAsset/Runtime/UI/ProjectileLockWarningHud3D.cs": "a1f5f33f3113b587d516df9b73fdadbfaca8ca4d411a45d7871b46e369a87f81",
+        "Assets/Scenes/CharacterMotor3DTestScene.unity": "49be52846ae97da61a84f4d080ada428cea164b8817b04c6f1d37db5cb9017a8",
+        "Assets/Tests/EditMode/ProjectileWarningDirectionTests.cs": "20db41076d396afdda5d9f79b033df8056d58d193eee7e3ad1df4f26497fe881",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7b7c05c5110915b28be5cb4c8856dfbfc8b070c802a2431032f2b00de5d58851",
-        "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "00d95a0e961c5e1c298cc64b168ea44d383123f88f7058fc6ac4d9814d4fa74e"
+        "Assets/Tests/PlayMode/CoreAttackPrototypePlayTests.cs": "9870eddcb4c89d57c2b1e4aea3617ed668ec31695932ff3f5840ae96ccaeb974",
+        "Assets/Tests/PlayMode/GroundAndMeleeWarningPlayTests.cs": "3248883cff8b4003d8f5ff9fb0bbc604b09ff00a66e90f10be39d42cee696eaa",
+        "Assets/Tests/PlayMode/GroundAttack3DPlayTests.cs": "a1bc4ea8a7624af67ae62770c6b48db210ab0036fd408cbde154deac2d8c3d0a",
+        "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "d5dd0952882cfa784a72ed756c680175d62e1d1cdf84969b234e4bc0d3ba831f",
+        "Assets/Tests/PlayMode/ProjectileLockWarningPlayTests.cs": "79a4895cac5b5d61bc84f0018d46577c9b717343f807103457894fa27a725e82",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8"
       }
     }
   },

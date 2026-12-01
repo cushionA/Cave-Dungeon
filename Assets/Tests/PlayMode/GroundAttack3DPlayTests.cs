@@ -103,6 +103,37 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator GroundAttack_WhenFloorSceneIsUnloading_DoesNotLeaveAWarningInTheActiveScene()
+        {
+            CreateFloor("Floor in departing room", 0f, 4f);
+            CharacterActor3D caster = CreateActor("Caster", new Vector3(0f, 0.15f, 0f));
+            Settle(caster);
+            Assert.IsTrue(GroundAttack3D.TryCreate(caster, 1f, out GroundAttack3D blast));
+            Scene fallbackScene = SceneManager.GetActiveScene();
+            Assert.That(fallbackScene, Is.Not.EqualTo(_room));
+            int fallbackWarnings = CountWarnings(fallbackScene);
+
+            GameObject warning = blast.ShowWarning();
+            Assert.That(warning, Is.Not.Null);
+            Assert.That(warning.scene, Is.EqualTo(_room));
+            Sprite sprite = warning.GetComponent<SpriteRenderer>().sprite;
+            Texture2D texture = sprite.texture;
+            AsyncOperation unload = SceneManager.UnloadSceneAsync(_room);
+            Assert.That(unload, Is.Not.Null);
+            ArgumentException rejectedMove = null;
+            GameObject lateWarning = null;
+            try { lateWarning = blast.ShowWarning(); }
+            catch (ArgumentException exception) { rejectedMove = exception; }
+
+            yield return unload;
+            yield return null;
+            Assert.That(rejectedMove, Is.Null);
+            Assert.That(lateWarning, Is.Null);
+            Assert.That(CountWarnings(fallbackScene), Is.EqualTo(fallbackWarnings));
+            Assert.IsTrue(warning == null && sprite == null && texture == null);
+        }
+
+        [UnityTest]
         public IEnumerator GroundAttack_WhenAimingAheadFromABridge_UsesOnlyTheIntendedTopPatch()
         {
             BoxCollider bridge = CreateFloor("Bridge", 4f, 2f);
@@ -184,6 +215,9 @@ namespace Game.Tests.PlayMode
             gameObject.transform.position = position;
             return gameObject;
         }
+
+        private static int CountWarnings(Scene scene) =>
+            Array.FindAll(scene.GetRootGameObjects(), root => root.name == "[Ground Impact Warning 3D]").Length;
 
         private void Settle(params CharacterActor3D[] actors)
         {
