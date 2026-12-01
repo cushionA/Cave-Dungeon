@@ -599,6 +599,10 @@ CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRang
 
 「周囲の敵対飛翔体数」は、自分の周囲8ユニットの敵対弾を数える。以前の距離条件 `ProjectileNear` は保存値と設定値を読み込める。設定画面では旧条件として無効と表示する。[条件の種類](../../Assets/MyAsset/Core/AI/RuleBuilder/ConditionTypeMetadata.cs)
 
+### 3Dシスターの行動に射線条件を付ける
+
+シスターの戦術で `TargetLineOfSight` を使うと、その観測で選択した標的への射線が通る場合に行動を選べる。`CompanionController3D` の `Obstruction Layers` を使った目撃判定の結果を、同じ観測時点の行動ルールへ渡す。遮蔽で目撃できない敵の射線は取得できないため、射線を必要とするルールは成立せず、設定済みの別の行動を選ぶ。 [シスターの戦術](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs)
+
 ### 3D集団戦で障害を迂回する
 
 `EncounterCombat3D` の `Approach Waypoints` に、同じ部屋の床をつなぐ中継点を最大12個設定する。`Approach Ground Layers` には通行を支える床を、`Obstruction Layers` には通行や射線を遮る壁を指定する。通常の接近や集中攻撃では、同じ陣営が目撃した標的へ向けて、射程内の到達可能な地点を選ぶ。中継点と終点の間は個体の幅と床を照会し、通行可能な候補のうち短い経路を使う。攻撃は個体自身の射線が通ってから始める。標的の変化や通路の閉塞があれば次の経路を選び直す。[遭遇の移動](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs)・[接近経路](../../Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs)

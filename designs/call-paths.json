@@ -7703,8 +7703,57 @@
         "Assets/Tests/EditMode/AIDecisionSystemTests.cs",
         "Assets/Tests/PlayMode/AIObservationFlowTests.cs"
       ],
-      "notes": "同期・Burstは共通のDecideで標的と行動を評価する。装置の種類、操作点の遮蔽、標的の予測位置と味方の動線を使った行動分岐はactivate-observed-gimmickで確認した。追撃・護衛・退避のモードには、同じtickで確定した標的について、戦術地点までの所要時間、到達先の射線・危険、合流までの猶予を渡す。NavMeshと物理照会は候補を準備するときに行う。未取得の値は数値比較を不成立とし、到達不可は到達可否で判定する。観測済みの0秒は有効な値とする。追撃ルールの試験では射線だけを塞いで既定行動に切り替わること、標的の切替時も同期・Burstで標的・行動・候補IDが一致することを確かめる。 複数tickの判断では、護衛対象・脅威・移動先・照準点を区別し、現在の意図と進行段階、最終目撃や足音の情報源と観測tick、中断可能な段階・待機期限を追う。踏切前と空中での護衛復帰、盾持ちが味方を向く間だけの側面移動、罠に敵が入り味方が出るまでの待機・断念、探索期限での護衛復帰は計画側の確認条件。 2体の敵が2人の味方への狙いを交換しても各人を狙う人数は同じになる。誰が誰を狙うかを同じ観測tickで参照し、妨害を任せた味方の受理・着手・結果をその行動IDと期限に結び付ける。空振りの確認、技終了後の着弾待ち、期限を過ぎた結果不明を区別する。旧行動の遅着通知で新しい担当を解除せず、味方が間に合わないときは妨害の引き取りと護衛を選び分ける。 護衛プレイヤーに向く標的関係と候補別のスタン残り時間はselect-observed-threat-and-stunで接続した。 2Dの射線条件はgate-observed-2d-actions-by-target-line-of-sightで接続し、同じ標的のまま遮蔽物を変えて待機と実行を確認した。",
+      "notes": "同期・Burstは共通のDecideで標的と行動を評価する。装置の種類、操作点の遮蔽、標的の予測位置と味方の動線を使った行動分岐はactivate-observed-gimmickで確認した。追撃・護衛・退避のモードには、同じtickで確定した標的について、戦術地点までの所要時間、到達先の射線・危険、合流までの猶予を渡す。NavMeshと物理照会は候補を準備するときに行う。未取得の値は数値比較を不成立とし、到達不可は到達可否で判定する。観測済みの0秒は有効な値とする。追撃ルールの試験では射線だけを塞いで既定行動に切り替わること、標的の切替時も同期・Burstで標的・行動・候補IDが一致することを確かめる。 複数tickの判断では、護衛対象・脅威・移動先・照準点を区別し、現在の意図と進行段階、最終目撃や足音の情報源と観測tick、中断可能な段階・待機期限を追う。踏切前と空中での護衛復帰、盾持ちが味方を向く間だけの側面移動、罠に敵が入り味方が出るまでの待機・断念、探索期限での護衛復帰は計画側の確認条件。 2体の敵が2人の味方への狙いを交換しても各人を狙う人数は同じになる。誰が誰を狙うかを同じ観測tickで参照し、妨害を任せた味方の受理・着手・結果をその行動IDと期限に結び付ける。空振りの確認、技終了後の着弾待ち、期限を過ぎた結果不明を区別する。旧行動の遅着通知で新しい担当を解除せず、味方が間に合わないときは妨害の引き取りと護衛を選び分ける。 護衛プレイヤーに向く標的関係と候補別のスタン残り時間はselect-observed-threat-and-stunで接続した。 2Dの射線条件はgate-observed-2d-actions-by-target-line-of-sightで接続し、同じ標的のまま遮蔽物を変えて待機と実行を確認した。 3Dシスターの目撃から射線条件付き行動を選ぶ経路はgate-observed-native-3d-sister-actions-by-target-line-of-sightで接続した。",
       "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "AICore_TerrainDecisionDataFlow",
+    "path": {
+      "key": "gate-observed-native-3d-sister-actions-by-target-line-of-sight",
+      "title": "3Dシスターが同じ観測の射線を使って行動を選ぶ",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Capture / CanSee",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.SetTargetLineOfSight",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
+          "symbol": "JudgmentLoop.EvaluateObserved",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
+          "symbol": "AIQueryKernel.TryConditionValue",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.ExecuteCommand",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
+      ],
+      "notes": "射線条件を持つ戦術で、同じ3D観測時点で目撃したActorRefの組から射線が通る値を登録する。遮蔽物を外すと同じ敵へ射線条件付きの攻撃が命中し、遮蔽物を戻すと既定のガードへ切り替わる。Unity 6000.6.8f1のPlayMode 7件が成功。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "b1a9d42549ebcf7572f72b0723c42a24e9a6647f3ca9b19689f9a9eb5910d06e",
+        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b333e2aadf452130ec3aea273f62e7dce56f96eced210c9ef2b2343f36493193",
+        "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "3741d244d117f332dee2adfd21d684c93c762b0273cccfeb195d763beaf8d09b",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "7aec94bd3c2fb24ca5b6b6cf8f95a806c57bc637c12ef1f638bcbcb5c78b4919",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "cbaedba9f8b8968a60cbc327891a852d9b1689cb39ea9407c86db896730812b8",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "189921a7e8228f4c13a5a9438c784e27324548059a361b730c3034d21dc4f23b"
+      }
     }
   },
   {

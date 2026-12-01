@@ -106,7 +106,13 @@ namespace Game.Runtime
             _previous.Clear();
             foreach (int hash in _observation.ActorHashes)
             {
-                if (_observation.TryGetActor(hash, out AIActorObservation actor)) { _previous.Add(actor.actor); }
+                if (!_observation.TryGetActor(hash, out AIActorObservation actor)) { continue; }
+                _previous.Add(actor.actor);
+                if (_judgment.RequiresTargetLineOfSight)
+                {
+                    // ここに残る相手は同じ観測でCanSeeを通過している。
+                    _observation.SetTargetLineOfSight(_ownerRef, actor.actor, true);
+                }
             }
             ProjectileManager3D projectiles = _judgment.RequiresNearbyHostileProjectileCount ? GameManager.Projectiles3D : null;
             if (projectiles != null && projectiles.isActiveAndEnabled && _observation.Contains(_ownerRef))
