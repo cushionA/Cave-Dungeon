@@ -8642,6 +8642,77 @@
   {
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
+      "key": "refill-authored-normal-summon-casualties",
+      "title": "指定した探索会話から通常召喚の死亡分だけを補充する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionQuest3DTestScene.unity",
+          "symbol": "Sister dialogue / Refill Casualties",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDialogue3D.asset",
+          "symbol": "ExpeditionTryDeployConfirmed",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/Integration/ExpeditionDialogueActions.cs",
+          "symbol": "ExpeditionDialogueActions.TryDeployConfirmed",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.TryDeployConfirmed / TryDeploy",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs",
+          "symbol": "ExpeditionSquad.Confirmed / TryMeasure",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.ActiveSlotIndex / Loaded",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
+          "symbol": "EncounterSession3D.IsRunning",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.Actor / OnEnable",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionEncounterBudget3DPlayTests.cs"
+      ],
+      "notes": "依頼試験シーンの既存シスター会話で、同じスロット・周回・確定編成の通常召喚から死亡分だけを補充する。生存個体の世代・現在HP・位置を保持し、連続実行・編成変更・別スロット・実行中の遭遇・任意解除からの追加を拒否する。Unity 6000.6.8f1の召喚・増援・依頼PlayMode 28件（PlayMode.wYnYh7Qq）が成功。",
+      "verification_hashes": {
+        "Assets/Integration/ExpeditionDialogueActions.cs": "fe961a583bcac3238a3ffaa8a71ee208fd937a5818ce8a168cd85b88cab2d1cc",
+        "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs": "caf061ce01c920367b375a2c9f88b0b1063f0d7eddf1f72e1a81c7a3b372108b",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDialogue3D.asset": "e418b12a6ff6a55abe8e67d9e04d6b024c9a2ff9fa3064263827b792e0301aa1",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "2cdb34c70dedd43bb953865e57469d926e99f8bc638076c16e15505ca21e5121",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "6d980fe371d4bc5d554a4840b6cade59fe9dcb58d297f9c85a10a38417e6fb8b",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "8a320dc188e110e4766958099a19814b824adaa3f44d945f78ee38a9eca8d08d",
+        "Assets/Scenes/ExpeditionQuest3DTestScene.unity": "ba99f411e54d4eaba1c39b12b41c2ce40c67505d627df0d4841e1012909f2fa4",
+        "Assets/Tests/PlayMode/ExpeditionEncounterBudget3DPlayTests.cs": "083135a3a6068293fdc948a65e8941588d74fafbd5a975cd11b5b1681cf1d463",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "51aaff555e036fe1203cf8ba4772681eb16e172eb40ff46d159c386089897deb",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ac3324d1134bfa938202a766d06c878660c8eeb7084f3fa0e17ea0addd81e5c9"
+      }
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
       "key": "expand-designated-encounter",
       "title": "指定した集団戦で味方の増援枠を一時拡張",
       "implementation_status": "implemented",
