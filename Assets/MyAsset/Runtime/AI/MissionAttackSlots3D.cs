@@ -10,6 +10,40 @@ namespace Game.Runtime
     /// <summary>同じ標的に向かう作戦行動を、受理された実行グループの寿命に合わせて調整する。</summary>
     internal sealed class MissionAttackSlots3D : IDisposable
     {
+        internal readonly struct ObservedGeometry
+        {
+            private readonly bool _checkGroundedAttack;
+            private readonly Collider _support;
+            private readonly float _attackRangeSquared;
+            private readonly float _sightRange;
+            private readonly LayerMask _obstructions;
+
+            internal ObservedGeometry(Collider support, float attackRange, float sightRange, LayerMask obstructions)
+            {
+                _checkGroundedAttack = true;
+                _support = support;
+                _attackRangeSquared = attackRange * attackRange;
+                _sightRange = sightRange;
+                _obstructions = obstructions;
+            }
+
+            internal bool IsCurrent(CharacterActor3D owner, ActorRef target)
+            {
+                if (!_checkGroundedAttack) { return true; }
+                if (_support == null || !_support.enabled || !_support.gameObject.activeInHierarchy
+                    || owner.Motor.Ground.Surface != _support
+                    || !MultiLockTargeting3D.TryGetActor(target, out CharacterActor3D defender)) { return false; }
+
+                Scene floorScene = _support.gameObject.scene;
+                if (!floorScene.isLoaded || floorScene.GetPhysicsScene() != owner.gameObject.scene.GetPhysicsScene()
+                    || !((defender.Motor.FeetPosition - owner.Motor.FeetPosition).sqrMagnitude <= _attackRangeSquared)) { return false; }
+
+                // 前の個体の実行開始通知で遮蔽物が動いた場合も、枠を取る前に確認する。
+                Physics.SyncTransforms();
+                return CompanionTactics3D.CanSee(owner, defender, _sightRange, _obstructions);
+            }
+        }
+
         private sealed class Reservation
         {
             public readonly ActorRef Owner;
@@ -47,16 +81,23 @@ namespace Game.Runtime
 
         internal int ActiveCount => _reservations.Count;
 
+        internal bool IsTargetReserved(ActorRef target) => _reservations.ContainsKey(target);
+
+        internal bool IsTargetReservedByOther(ActorRef target, ActorRef owner)
+            => _reservations.TryGetValue(target, out Reservation reservation) && reservation.Owner != owner;
+
         internal bool TryExecute(CharacterActor3D owner, ActorRef target, AttackInfo attack, out long instanceId,
-            bool allowDetonation = true)
-            => TryExecute(owner, target, attack, default, out instanceId, allowDetonation);
+            bool allowDetonation = true, ObservedGeometry geometry = default,
+            EncounterCombat3D.AssignedHitAdmission assignedHit = default)
+            => TryExecute(owner, target, attack, default, out instanceId, allowDetonation, geometry, assignedHit);
 
         internal bool TryExecuteExplosive(CharacterActor3D owner, AttackInfo attack,
-            in EncounterExplosiveAim3D.Selection selection, out long instanceId)
-            => TryExecute(owner, selection.Enemy, attack, selection, out instanceId);
+            in EncounterExplosiveAim3D.Selection selection, out long instanceId, ObservedGeometry geometry = default)
+            => TryExecute(owner, selection.Enemy, attack, selection, out instanceId, true, geometry, default);
 
         private bool TryExecute(CharacterActor3D owner, ActorRef target, AttackInfo attack,
-            in EncounterExplosiveAim3D.Selection selection, out long instanceId, bool allowDetonation = true)
+            in EncounterExplosiveAim3D.Selection selection, out long instanceId, bool allowDetonation, ObservedGeometry geometry,
+            EncounterCombat3D.AssignedHitAdmission assignedHit)
         {
             instanceId = 0;
             bool explosive = selection.Enemy.IsValid;
@@ -68,7 +109,7 @@ namespace Game.Runtime
             Refresh();
 
             ActorRef attacker = owner.Actor;
-            if (_disposed || _reservations.ContainsKey(target) || !CanShareWorldAndFight(attacker, target)
+            if (_disposed || IsTargetReserved(target) || !CanShareWorldAndFight(attacker, target)
                 || (attack.targetPolicy.Resolve(attack.magicType) & AttackTargetRelation.Hostile) == 0)
             {
                 return false;
@@ -78,6 +119,7 @@ namespace Game.Runtime
             {
                 if (existing.Owner == attacker || (explosive && existing.Prop == selection.Prop)) { return false; }
             }
+            if (!assignedHit.IsCurrent(attacker, target) || !geometry.IsCurrent(owner, target)) { return false; }
 
             // 行動開始の通知は同期なので、その通知から再度要求されても枠を奪えないよう先に確保する。
             Reservation pending = new Reservation(attacker, target, selection.Prop);

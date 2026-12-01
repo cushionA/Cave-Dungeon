@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -112,6 +113,129 @@ namespace Game.Tests.PlayMode
             Assert.IsNull(encounter.ActiveOrder);
             Assert.IsNull(encounter.GetAssignedStation(shieldA));
             Assert.AreEqual("目標地点に到達", goalLabel.text);
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredFocusFire_WaitsForAssignedSwordHitAndSlotReleaseBeforeSisterStarts()
+            => RunAssignedFocusFire(cancelLead: false);
+
+        [UnityTest]
+        public IEnumerator AuthoredFocusFire_InterruptedAssignedSwordDoesNotStartSister()
+            => RunAssignedFocusFire(cancelLead: true);
+
+        private IEnumerator RunAssignedFocusFire(bool cancelLead)
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(k_ScenePath,
+                new LoadSceneParameters(LoadSceneMode.Additive, LocalPhysicsMode.Physics3D));
+            _scene = SceneManager.GetSceneByPath(k_ScenePath);
+            CharacterActor3D knight = Find("[PLACEHOLDER] Knight").GetComponent<CharacterActor3D>();
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            CharacterActor3D shield = Find("Shield ally A").GetComponent<CharacterActor3D>();
+            CharacterActor3D sister = Find("[PLACEHOLDER] Sister").GetComponent<CharacterActor3D>();
+            CharacterActor3D enemy = Find("Enemy vanguard A").GetComponent<CharacterActor3D>();
+            EncounterCombat3D encounter = Find("Group battle").GetComponent<EncounterCombat3D>();
+            ActionExecutionSystem execution = GameManager.Actions.Execution;
+            long sword = 0;
+            long swordGroup = 0;
+            bool hitAssignedTarget = false;
+            bool swordEnded = false;
+            bool sisterStarted = false;
+            bool sisterStartedEarly = false;
+            ActorRef sisterTarget = default;
+            GameManager.Events.OnDamageDealtEvent += RecordHit;
+            execution.GroupChanged += RecordGroup;
+            try
+            {
+                using IDisposable subscription = GameManager.Events.OnActionExecution.Subscribe(notification =>
+                {
+                    if (notification.kind != ActionSignalKind.Started) { return; }
+                    ActionExecution action = notification.execution;
+                    if (action.ownerRef == shield.Actor && action.targetRef == enemy.Actor && sword == 0)
+                    {
+                        sword = action.instanceId;
+                        execution.TryGetGroupId(sword, out swordGroup);
+                    }
+                    if (action.ownerRef == sister.Actor && !sisterStarted)
+                    {
+                        sisterStarted = true;
+                        sisterTarget = action.targetRef;
+                        sisterStartedEarly = !hitAssignedTarget || !swordEnded;
+                    }
+                });
+                for (int step = 0; step < 30 && !encounter.CanReceivePlayerOrders(knight); step++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.That(encounter.CanReceivePlayerOrders(knight), Is.True, "The authored encounter has started.");
+                Place(knight.Motor, new Vector3(2.8f, 0.08f, -5.8f));
+                Place(shield.Motor, new Vector3(4f, 0.08f, -6f));
+                Place(sister.Motor, new Vector3(5.3f, 0.08f, -5.5f));
+                Place(enemy.Motor, new Vector3(4f, 0.08f, -2.5f));
+                Assert.That(sister.Motor.IsGrounded, Is.True);
+                Physics.SyncTransforms();
+                Assert.That(CompanionTactics3D.CanSee(knight, enemy, 18f, LayerMask.GetMask("Ground")),
+                    Is.True, "The issuing knight must directly see the assigned target.");
+                Assert.That(encounter.TryIssue(knight, BroadcastAction.FocusFire, enemy.Actor), Is.True);
+                for (int step = 0; step < 3; step++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.That(sisterStarted, Is.False, "Sister must wait even when her authored shot is in range.");
+                Place(shield.Motor, enemy.Motor.FeetPosition + new Vector3(0f, 0.08f, -1.25f));
+
+                for (int step = 0; step < 60 && sword == 0; step++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.That(sword, Is.Not.Zero);
+                if (cancelLead)
+                {
+                    Assert.That(hitAssignedTarget, Is.False);
+                    Assert.That(execution.CancelGroup(swordGroup), Is.True);
+                    Assert.That(execution.IsGroupActive(swordGroup), Is.False);
+                    for (int step = 0; step < 60 && !sisterStarted; step++)
+                    {
+                        yield return new WaitForFixedUpdate();
+                    }
+                    Assert.That(sisterStarted, Is.False);
+                    Assert.That(encounter.ActiveOrder, Is.EqualTo(BroadcastAction.FocusFire));
+                    yield break;
+                }
+                for (int step = 0; step < 180 && !sisterStarted; step++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.That(hitAssignedTarget, Is.True);
+                Assert.That(swordEnded, Is.True);
+                Assert.That(sisterStarted, Is.True);
+                Assert.That(sisterStartedEarly, Is.False);
+                Assert.That(sisterTarget, Is.EqualTo(enemy.Actor));
+            }
+            finally
+            {
+                execution.GroupChanged -= RecordGroup;
+                GameManager.Events.OnDamageDealtEvent -= RecordHit;
+            }
+
+            void RecordHit(DamageResult result, int attackerHash, int defenderHash)
+            {
+                if (sword != 0 && result.actionInstanceId == sword
+                    && result.attackerRef == shield.Actor && result.defenderRef == enemy.Actor && result.totalDamage > 0)
+                {
+                    hitAssignedTarget = true;
+                }
+            }
+
+            void RecordGroup(ActionGroupEvent notification)
+            {
+                if (swordGroup != 0 && notification.groupId == swordGroup && notification.ownerRef == shield.Actor
+                    && notification.kind == ActionGroupSignalKind.Completed)
+                {
+                    swordEnded = true;
+                }
+            }
         }
 
         [UnityTest]
