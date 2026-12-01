@@ -318,18 +318,24 @@ namespace Game.Runtime
                 moveDirection = CameraRelativeDirection(_moveInput, GameplayCamera);
             }
 
-            bool jumpPressed = _jumpPending && !movementBlocked && _motor.IsGrounded;
-            if (_jumpPending)
-            {
-                _jumpBufferRemaining -= deltaTime;
-                if (jumpPressed || _jumpBufferRemaining <= 0f) { ClearJump(); }
-            }
-
+            bool jumpExecuted = false;
             if (TryGetDodgeMovement(actionsRuntime, out Vector3 dodgeVelocity))
             {
                 _motor.SimulateVelocityStep(dodgeVelocity, deltaTime);
             }
-            else { _motor.Simulate(moveDirection, jumpPressed, deltaTime); }
+            else
+            {
+                AbilityFlag abilities = _actor != null && _actor.Actor.IsValid
+                    ? GameManager.Data.GetFlags(_actor.Actor.Hash).AbilityFlags : AbilityFlag.None;
+                jumpExecuted = _motor.SimulatePlayerStep(moveDirection, _jumpPending && !movementBlocked,
+                    abilities, deltaTime);
+            }
+
+            if (_jumpPending)
+            {
+                _jumpBufferRemaining -= deltaTime;
+                if (jumpExecuted || _jumpBufferRemaining <= 0f) { ClearJump(); }
+            }
             ConsumeCooperation();
             ConsumeItemInput();
         }

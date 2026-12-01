@@ -46,6 +46,10 @@ namespace Game.Runtime
 
         private CharacterController _controller;
         private GroundContact _groundFromMove;
+        private Collider _wallFromMove;
+        private Vector3 _wallNormal;
+        private double _wallObservedAt;
+        private int _lastKickedWall;
         private float _verticalSpeed;
         private float _minimumGroundNormalY;
         private double _lastSimulatedFixedTime = double.NegativeInfinity;
@@ -76,6 +80,8 @@ namespace Game.Runtime
         internal void ResetMotion()
         {
             Ground = default;
+            _wallFromMove = null;
+            _lastKickedWall = AdvancedMovementLogic.k_NoWallId;
             Collisions = CollisionFlags.None;
             Velocity = Vector3.zero;
             _verticalSpeed = 0f;
@@ -130,8 +136,16 @@ namespace Game.Runtime
 
         private void OnControllerColliderHit(ControllerColliderHit hit)
         {
-            if ((groundLayers.value & (1 << hit.gameObject.layer)) == 0 || hit.normal.y < _minimumGroundNormalY)
+            if ((groundLayers.value & (1 << hit.gameObject.layer)) == 0) { return; }
+            if (hit.normal.y < _minimumGroundNormalY)
             {
+                if (_wallFromMove == null && Mathf.Abs(hit.normal.y) < _minimumGroundNormalY
+                    && hit.collider is not CharacterController && hit.rigidbody == null)
+                {
+                    _wallFromMove = hit.collider;
+                    _wallNormal = hit.normal;
+                    _wallObservedAt = Time.fixedTimeAsDouble;
+                }
                 return;
             }
 
@@ -153,18 +167,22 @@ namespace Game.Runtime
         internal void SimulateVelocityStep(Vector3 planarVelocity, float deltaTime)
             => Simulate(planarVelocity, false, deltaTime, oncePerFixedStep: true, useVelocity: true);
 
-        private void Simulate(Vector3 movement, bool jumpPressed, float deltaTime, bool oncePerFixedStep, bool useVelocity = false)
+        internal bool SimulatePlayerStep(Vector3 movement, bool jumpPressed, AbilityFlag abilities, float deltaTime)
+            => Simulate(movement, jumpPressed, deltaTime, oncePerFixedStep: true, abilities: abilities);
+
+        private bool Simulate(Vector3 movement, bool jumpPressed, float deltaTime, bool oncePerFixedStep,
+            bool useVelocity = false, AbilityFlag abilities = AbilityFlag.None)
         {
             if (!isActiveAndEnabled || !_controller.enabled || deltaTime <= 0f
                 || float.IsNaN(deltaTime) || float.IsInfinity(deltaTime))
             {
-                return;
+                return false;
             }
 
             bool knockback = HasCurrentKnockback();
             if (knockback)
             {
-                if (_knockback.landed) { return; }
+                if (_knockback.landed) { return false; }
                 movement = _knockback.planarVelocity;
                 jumpPressed = false;
                 oncePerFixedStep = true;
@@ -175,7 +193,7 @@ namespace Game.Runtime
                 if (!HasCurrentDetachedJump()) { _detachedJump = default; }
                 else if (IsGrounded)
                 {
-                    if (_lastSimulatedFixedTime == Time.fixedTimeAsDouble) { return; }
+                    if (_lastSimulatedFixedTime == Time.fixedTimeAsDouble) { return false; }
                     _detachedJump = default;
                 }
                 else
@@ -196,7 +214,7 @@ namespace Game.Runtime
             if (oncePerFixedStep)
             {
                 double fixedTime = Time.fixedTimeAsDouble;
-                if (_lastSimulatedFixedTime == fixedTime) { return; }
+                if (_lastSimulatedFixedTime == fixedTime) { return false; }
                 _lastSimulatedFixedTime = fixedTime;
             }
 
@@ -207,9 +225,15 @@ namespace Game.Runtime
                 transform.rotation = Quaternion.LookRotation(move, Vector3.up);
             }
 
-            float verticalDistance = CalculateVerticalDistance(jumpPressed, deltaTime);
-            Vector3 displacement = move * ((useVelocity ? 1f : moveSpeed) * deltaTime) + Vector3.up * verticalDistance;
+            bool groundJump = jumpPressed && IsGrounded;
+            Vector3 planarVelocity = move * (useVelocity ? 1f : moveSpeed);
+            Vector3 kickVelocity = Vector3.zero;
+            bool wallKick = !IsGrounded && jumpPressed && TryWallKick(abilities, deltaTime, out kickVelocity);
+            if (wallKick) { planarVelocity = kickVelocity; }
+            float verticalDistance = CalculateVerticalDistance(groundJump, deltaTime);
+            Vector3 displacement = planarVelocity * deltaTime + Vector3.up * verticalDistance;
             _groundFromMove = default;
+            _wallFromMove = null;
             _minimumGroundNormalY = Mathf.Max(0.01f, Mathf.Cos(_controller.slopeLimit * Mathf.Deg2Rad));
 
             Vector3 previousPosition = transform.position;
@@ -220,7 +244,25 @@ namespace Game.Runtime
             {
                 _verticalSpeed = 0f;
             }
+            if (IsGrounded) { _lastKickedWall = AdvancedMovementLogic.k_NoWallId; }
             if (knockback && IsGrounded) { _knockback.landed = true; }
+            return groundJump || wallKick;
+        }
+
+        private bool TryWallKick(AbilityFlag abilities, float deltaTime, out Vector3 planarVelocity)
+        {
+            planarVelocity = Vector3.zero;
+            Collider wall = _wallFromMove;
+            if (wall == null || !wall.enabled || !wall.gameObject.activeInHierarchy
+                || wall.gameObject.scene.GetPhysicsScene() != gameObject.scene.GetPhysicsScene()
+                || Time.fixedTimeAsDouble - _wallObservedAt > deltaTime + 0.000001) { return false; }
+
+            Vector2 kick = AdvancedMovementLogic.TryWallKickWithAlternation(abilities, isTouchingWall: true,
+                jumpPressed: true, isFacingRight: true, wall.GetInstanceID(), _lastKickedWall, out _lastKickedWall);
+            if (kick == Vector2.zero) { return false; }
+            planarVelocity = Vector3.ProjectOnPlane(_wallNormal, Vector3.up).normalized * kick.x;
+            _verticalSpeed = kick.y;
+            return true;
         }
 
         private float CalculateVerticalDistance(bool jumpPressed, float deltaTime)
