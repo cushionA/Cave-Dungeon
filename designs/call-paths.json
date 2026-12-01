@@ -8954,7 +8954,7 @@
       "key": "restore-expedition-progress",
       "title": "解放・通常編成・周回を復元し臨時増援を片付ける",
       "implementation_status": "implemented",
-      "connection_status": "partial",
+      "connection_status": "connected",
       "verification": "runtime_tested",
       "steps": [
         {
@@ -9001,6 +9001,11 @@
           "file": "Assets/MyAsset/Runtime/World/ExpeditionEncounterBudget3D.cs",
           "symbol": "ExpeditionEncounterBudget3D.Close",
           "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.OnSlotLoaded / Dismiss",
+          "kind": "output"
         }
       ],
       "tests": [
@@ -9013,25 +9018,23 @@
         "Assets/Tests/EditMode/SaveSystemCoreTests.cs",
         "Assets/Tests/EditMode/FlagManagerTests.cs"
       ],
-      "notes": "解放済みの種、通常編成、デッキ、周回と物語を同じスロットから復元する。欠落した旧フラグは初期化し、不正なフラグや物語の保存形式は拒否する。事前検証で拒否した場合は復元を開始せず、途中の失敗では各項目を依存先から戻す。成功時のみ個別に通知し、開いている遭遇の増援枠を閉じる。周回番号の項目がない旧セーブは初周として復元し、保存済みの値が不正なら他の項目を復元する前に拒否する。フラグの形式不正は他項目の適用前に拒否する。ロード完了通知中のスロット操作は拒否し、通知終了後の保存は受理する。マップ値のnull、辞書の型不一致、数値だけの保存項目を事前検証で拒否し、他の保存項目と現在のスロットを保持する。 Unity 6000.6.8f1でExpeditionSquadSaveTests 1件、ExpeditionAidUnlockPlayTests 1件、ExpeditionSquadPlayTests 2件、ExpeditionPlaythroughTests 13件、ExpeditionEncounterBudget3DPlayTests 4件、PixelCrushersStorySlotPlayTests 9件、SaveSystemCoreTests 17件、FlagManagerTests 19件が成功。",
+      "notes": "解放済みの種、通常編成、デッキ、周回と物語を同じスロットから復元する。欠落した旧フラグは初期化し、不正なフラグや物語の保存形式は拒否する。事前検証で拒否した場合は復元を開始せず、途中の失敗では各項目を依存先から戻す。成功時のみ通知して遭遇と臨時増援を片付ける。出撃中の通常召喚は読み込んだスロット・周回・確定編成と照合し、異なる出撃を解除する。周回番号の項目がない旧セーブは初周として復元し、保存済みの値が不正なら他の項目を復元する前に拒否する。フラグの形式不正は他項目の適用前に拒否する。ロード完了通知中のスロット操作は拒否し、通知終了後の保存は受理する。マップ値のnull、辞書の型不一致、数値だけの保存項目を事前検証で拒否し、他の保存項目と現在のスロットを保持する。 従来経路は Unity 6000.6.8f1でExpeditionSquadSaveTests 1件、ExpeditionAidUnlockPlayTests 1件、ExpeditionSquadPlayTests 2件、ExpeditionPlaythroughTests 13件、ExpeditionEncounterBudget3DPlayTests 4件、PixelCrushersStorySlotPlayTests 9件、SaveSystemCoreTests 17件、FlagManagerTests 19件が成功。 Unity 6000.6.8f1で対象ブランチの全EditMode 2,393件、PlayMode 548件が成功。別・同一スロット、旧保存と失敗時の保持を検証。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs": "caf061ce01c920367b375a2c9f88b0b1063f0d7eddf1f72e1a81c7a3b372108b",
-        "Assets/MyAsset/Core/Common/Interfaces.cs": "2751d2d7734f6cc0788ab8ba42646505519562bca91e7fbe9d3b52e7e80897ef",
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "189cb73d9cb497c594c2c30f59ef57f41dcb0ac89542c5b2238109d42ec004e0",
         "Assets/MyAsset/Core/Save/ExpeditionPlaythrough.cs": "deefad2662e2133f7ee6345fd8b4d101cf9298f88347574bb1c8cb63525c4d82",
         "Assets/MyAsset/Core/Save/FlagManager.cs": "2fd7f35ae4e2fab2a8148e2f350f93c121f4cf92741ae9511d7403cac41be42d",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
-        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "d663fd2019ed396ff198b2dda383c462f98ee9a7c5b2fe6938830c6c9b8547cc",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "d8cc5c07ca83db8b198c2f0a40fa4c2772110253efcd1b88c77ef5901eaeaa9e",
         "Assets/MyAsset/Runtime/World/ExpeditionEncounterBudget3D.cs": "2ccee45db1772aa58caca3682fb637e55e376839a9b1a44562c886f6221d2caf",
         "Assets/Tests/EditMode/ExpeditionPlaythroughTests.cs": "0c3631c2d95cea48cad110109b2388690cbd1055a7d6ee897837f490421867be",
         "Assets/Tests/EditMode/ExpeditionSquadSaveTests.cs": "40202af78a6385e0e074089d9476945664f33926fea55a5f5ca4d6c638fd1e55",
         "Assets/Tests/EditMode/FlagManagerTests.cs": "db7b7a5eae5d3b144306f96ac5da5622382233b629227dfb0fbb193fb68d12f2",
         "Assets/Tests/EditMode/SaveSystemCoreTests.cs": "dc5bb79b1fcc323801e8e3faf795387c2083d8dd32eeade7e7f2c98998ef18e4",
         "Assets/Tests/PlayMode/ExpeditionAidUnlockPlayTests.cs": "512955abd445599238d1da2886118683f39fd385b0279b86999ff5e927003f7a",
-        "Assets/Tests/PlayMode/ExpeditionEncounterBudget3DPlayTests.cs": "07e34820c14f65a227d65009a7c9579db2c2584500790476227cc5803044eae6",
+        "Assets/Tests/PlayMode/ExpeditionEncounterBudget3DPlayTests.cs": "083135a3a6068293fdc948a65e8941588d74fafbd5a975cd11b5b1681cf1d463",
         "Assets/Tests/PlayMode/ExpeditionSquadPlayTests.cs": "df4a165b6c14c601875a12d34ddea75f84d5a12a0affc0c14aac54655c36ad25",
-        "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs": "3039a64410a9810f99648b7185a26f40c314f234c407381be1dc529d0511aa79",
-        "designs/systems/SaveSystem.md": "13cb6354141db7160416c5af80afa45bcf9dcede8c51c90959a8265f0233c2a7"
+        "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs": "3039a64410a9810f99648b7185a26f40c314f234c407381be1dc529d0511aa79"
       }
     }
   },

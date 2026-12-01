@@ -110,6 +110,76 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator RestoreProgress_AcrossSlots_RetiresBothOldDeploymentsOnlyOnSuccessfulLoad()
+        {
+            SaveManager saves = GameManager.Saves;
+            ExpeditionDeckPresets presets = GameManager.GetSubManager<ExpeditionSquadManager>().Presets;
+            Assert.IsTrue(GameManager.Playthrough.TryBeginNextPlaythrough(1));
+            Assert.IsTrue(presets.TrySave(0, s_ExtraScouts));
+            Assert.IsNotNull(saves.Save(1));
+
+            EncounterGoal3D encounter = CreateEncounter("slot boundary", new Vector3(0f, 1f, 4f), EncounterTraits.GroupBattle);
+            ExpeditionEncounterBudget3D budget = CreateBudget(encounter);
+            Assert.IsTrue(_deployment.TryDeployConfirmed());
+            Assert.IsTrue(encounter.TryStartEncounter());
+            Assert.IsTrue(budget.TryDeployReinforcements(s_ExtraScouts));
+            List<ExpeditionSummonDeployment3D.DeployedSummon> before = new();
+            _deployment.CopyActiveSummons(before);
+            Assert.AreEqual(3, before.Count);
+
+            SaveSlotData invalid = new SaveSlotData(2);
+            invalid.entries[GameManager.Playthrough.SaveId] = 0;
+            saves.SetSlotData(2, invalid);
+            LogAssert.Expect(LogType.Error, "[SaveManager] スロットの事前検証に失敗しました (slot=2): ExpeditionPlaythrough の周回番号が無効です。");
+            Assert.IsFalse(saves.Load(2));
+            Assert.IsTrue(encounter.IsRunning);
+            Assert.AreEqual(0, saves.ActiveSlotIndex);
+            Assert.AreEqual(2, GameManager.Playthrough.CycleNumber);
+            Assert.AreEqual(3, _deployment.ActiveCount);
+            foreach (ExpeditionSummonDeployment3D.DeployedSummon summon in before)
+            {
+                Assert.IsTrue(GameManager.Actors.IsCurrent(summon.Actor));
+            }
+
+            Assert.IsTrue(saves.Load(1));
+            Assert.IsFalse(encounter.IsRunning);
+            Assert.IsFalse(budget.IsOpen);
+            Assert.AreEqual(0, _deployment.ActiveCount);
+            foreach (ExpeditionSummonDeployment3D.DeployedSummon summon in before)
+            {
+                Assert.IsFalse(GameManager.Actors.IsCurrent(summon.Actor));
+            }
+            Assert.IsTrue(GameManager.ExpeditionAid.IsUnlocked("scout"));
+            Assert.AreEqual(2, GameManager.Playthrough.CycleNumber);
+            Assert.AreEqual(1, _squad.ConfirmedCount);
+            Assert.IsTrue(presets.TryGet(0, out IReadOnlyList<ExpeditionSquad.Selection> deck));
+            Assert.AreEqual(2, deck[0].Count);
+            Assert.IsTrue(_deployment.TryDeployConfirmed());
+
+            saves.SetSlotData(2, new SaveSlotData(2));
+            Assert.IsTrue(saves.Load(2));
+            Assert.AreEqual(1, GameManager.Playthrough.CycleNumber);
+            Assert.IsFalse(GameManager.ExpeditionAid.IsUnlocked("scout"));
+            Assert.AreEqual(0, _squad.ConfirmedCount);
+            Assert.IsFalse(presets.TryGet(0, out _));
+            Assert.AreEqual(0, _deployment.ActiveCount);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator RestoreProgress_SameSlotChangesConfirmedSquad_RetiresUnmatchedNormalSummons()
+        {
+            Assert.IsTrue(_deployment.TryDeployConfirmed());
+            Assert.AreEqual(1, _deployment.ActiveCount);
+            Assert.IsTrue(_squad.TryConfirm(System.Array.Empty<ExpeditionSquad.Selection>()));
+            Assert.IsNotNull(GameManager.Saves.Save(0));
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            Assert.AreEqual(0, _squad.ConfirmedCount);
+            Assert.AreEqual(0, _deployment.ActiveCount);
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator Reinforcements_OtherAttemptEnds_PreservesTheOwningAttemptsActors()
         {
             EncounterGoal3D first = CreateEncounter("first", new Vector3(-4f, 1f, 4f), EncounterTraits.GroupBattle);
