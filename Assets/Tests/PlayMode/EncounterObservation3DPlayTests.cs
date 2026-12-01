@@ -14,6 +14,7 @@ namespace Game.Tests.PlayMode
     public sealed class EncounterObservation3DPlayTests
     {
         private readonly List<CharacterInfo> _characters = new List<CharacterInfo>();
+        private readonly List<Scene> _additionalScenes = new List<Scene>();
         private readonly EncounterObservation3D _observation = new EncounterObservation3D();
         private Scene _room;
         private Scene _otherRoom;
@@ -35,6 +36,11 @@ namespace Game.Tests.PlayMode
         {
             if (_room.isLoaded) { yield return SceneManager.UnloadSceneAsync(_room); }
             if (_otherRoom.isLoaded) { yield return SceneManager.UnloadSceneAsync(_otherRoom); }
+            foreach (Scene scene in _additionalScenes)
+            {
+                if (scene.isLoaded) { yield return SceneManager.UnloadSceneAsync(scene); }
+            }
+            _additionalScenes.Clear();
             foreach (CharacterInfo character in _characters) { Object.Destroy(character); }
             _characters.Clear();
             TestSceneHelper.Cleanup();
@@ -70,6 +76,65 @@ namespace Game.Tests.PlayMode
             Assert.That(_observation.CanSee(ally.Actor, above.Actor), Is.False);
             Assert.That(_observation.CanSee(ally.Actor, unlisted.Actor), Is.False);
             Assert.That(_observation.CanSee(ally.Actor, remote.Actor), Is.False);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_WhenAdditiveScenesSharePhysics_SeparatesTheirSightings()
+        {
+            Scene first = SceneManager.CreateScene("FirstAdditiveEncounter");
+            Scene second = SceneManager.CreateScene("SecondAdditiveEncounter");
+            _additionalScenes.Add(first);
+            _additionalScenes.Add(second);
+            ActorRef observer = CreateActor(first, "Observer", Vector3.zero, CharacterBelong.Ally).Actor;
+            ActorRef local = CreateActor(first, "Local enemy", Vector3.forward, CharacterBelong.Enemy).Actor;
+            ActorRef reporter = CreateActor(second, "Remote ally", Vector3.zero, CharacterBelong.Ally).Actor;
+            ActorRef remote = CreateActor(second, "Remote enemy", Vector3.right, CharacterBelong.Enemy).Actor;
+            Assert.That(first.GetPhysicsScene(), Is.EqualTo(second.GetPhysicsScene()));
+
+            _observation.Capture(new[] { observer, local, reporter, remote }, 4f, LayerMask.GetMask("Ground"));
+
+            Assert.That(_observation.CanSee(observer, local), Is.True);
+            Assert.That(_observation.CanSee(reporter, remote), Is.True);
+            Assert.That(_observation.CanSee(observer, remote), Is.False);
+            Assert.That(_observation.TryChooseSighting(observer, remote, out _), Is.False);
+            Assert.That(_observation.TryChooseSighting(reporter, local, out _), Is.False);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator TryChooseSighting_WhenRecipientMovesOrLosesSight_UsesOnlyCapturedFacts()
+        {
+            CharacterActor3D first = CreateActor(_room, "First ally", Vector3.zero, CharacterBelong.Ally);
+            CharacterActor3D second = CreateActor(_room, "Second ally", Vector3.zero, CharacterBelong.Ally);
+            CharacterActor3D near = CreateActor(_room, "Raised enemy", new Vector3(0f, 1f, 2f), CharacterBelong.Enemy);
+            CharacterActor3D far = CreateActor(_room, "Far enemy", new Vector3(0f, 0f, 4f), CharacterBelong.Enemy);
+            ActorRef unlisted = CreateActor(_room, "Unlisted ally", Vector3.right, CharacterBelong.Ally).Actor;
+            ActorRef[] participants = { first.Actor, second.Actor, near.Actor, far.Actor };
+            int obstacles = LayerMask.GetMask("Ground");
+            _observation.Capture(participants, 5f, obstacles);
+            ActorRef firstReporter = _observation.SightingsFor(CharacterBelong.Ally).First().Observer;
+            CharacterActor3D recipient = firstReporter == first.Actor ? second : first;
+            long tick = _observation.Tick;
+            Vector3 capturedPosition = near.Motor.FeetPosition;
+
+            recipient.transform.position = new Vector3(0f, 0f, 8f);
+            near.transform.position = new Vector3(0f, 1f, 2.5f);
+            Assert.That(_observation.TryChooseSighting(recipient.Actor, default, out EncounterSighting3D sighting), Is.True);
+            Assert.That(sighting.Target, Is.EqualTo(near.Actor));
+            Assert.That(sighting.Observer, Is.EqualTo(recipient.Actor));
+            Assert.That(sighting.ObservationTick, Is.EqualTo(tick));
+            Assert.That(sighting.Position, Is.EqualTo(capturedPosition));
+            Assert.That(_observation.TryChooseSighting(unlisted, default, out _), Is.False);
+
+            _observation.Capture(participants, 5f, obstacles);
+            Assert.That(_observation.TryChooseSighting(recipient.Actor, near.Actor, out EncounterSighting3D report), Is.True);
+            Assert.That(report.Observer, Is.EqualTo(firstReporter));
+            Assert.That(report.ObservationTick, Is.EqualTo(_observation.Tick));
+            Assert.That(_observation.CanSee(recipient.Actor, near.Actor), Is.False);
+
+            _observation.Capture(new[] { recipient.Actor, near.Actor, far.Actor }, 5f, obstacles);
+            Assert.That(_observation.TryChooseSighting(recipient.Actor, near.Actor, out _), Is.False);
             yield return null;
         }
 

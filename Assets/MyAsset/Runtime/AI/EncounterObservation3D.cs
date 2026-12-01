@@ -13,15 +13,17 @@ namespace Game.Runtime
         {
             public readonly ActorRef actor;
             public readonly CharacterBelong faction;
+            public readonly Scene scene;
             public readonly PhysicsScene world;
             public readonly CharacterController body;
             public readonly Vector3 bodyCenter;
             public readonly Vector3 position;
 
-            public Participant(ActorRef actor, CharacterBelong faction, PhysicsScene world, CharacterActor3D character)
+            public Participant(ActorRef actor, CharacterBelong faction, Scene scene, PhysicsScene world, CharacterActor3D character)
             {
                 this.actor = actor;
                 this.faction = faction;
+                this.scene = scene;
                 this.world = world;
                 body = character.Body;
                 bodyCenter = body.bounds.center;
@@ -31,7 +33,7 @@ namespace Game.Runtime
 
         private static readonly Comparison<Participant> s_CompareParticipants = CompareParticipants;
         private readonly List<Participant> _participants = new List<Participant>(24);
-        private readonly HashSet<ActorRef> _seenParticipants = new HashSet<ActorRef>();
+        private readonly Dictionary<ActorRef, Participant> _participantsByActor = new Dictionary<ActorRef, Participant>(24);
         private readonly HashSet<(ActorRef observer, ActorRef target)> _visiblePairs = new HashSet<(ActorRef, ActorRef)>();
         private readonly List<EncounterSighting3D> _allySightings = new List<EncounterSighting3D>(24);
         private readonly List<EncounterSighting3D> _enemySightings = new List<EncounterSighting3D>(24);
@@ -46,12 +48,12 @@ namespace Game.Runtime
 
         public long Tick { get; private set; }
 
-        /// <summary>同じ物理空間内の相手を、胴体間の距離と地形の遮蔽で確認する。</summary>
+        /// <summary>同じシーンと物理空間にいる相手を、胴体間の距離と地形の遮蔽で確認する。</summary>
         public void Capture(IReadOnlyList<ActorRef> participants, float sightRange, LayerMask obstructionLayers)
         {
             Tick++;
             _participants.Clear();
-            _seenParticipants.Clear();
+            _participantsByActor.Clear();
             _visiblePairs.Clear();
             _allySightings.Clear();
             _enemySightings.Clear();
@@ -64,16 +66,19 @@ namespace Game.Runtime
             for (int i = 0; i < participants.Count; i++)
             {
                 ActorRef actor = participants[i];
-                if (!_seenParticipants.Add(actor) || !MultiLockTargeting3D.TryGetActor(actor, out CharacterActor3D character))
+                if (_participantsByActor.ContainsKey(actor) || !MultiLockTargeting3D.TryGetActor(actor, out CharacterActor3D character))
                 {
                     continue;
                 }
 
                 CharacterBelong faction = BattleFaction(GameManager.Data.GetFlags(actor.Hash).Belong);
-                PhysicsScene world = character.gameObject.scene.GetPhysicsScene();
+                Scene scene = character.gameObject.scene;
+                PhysicsScene world = scene.GetPhysicsScene();
                 if ((faction == CharacterBelong.Ally || faction == CharacterBelong.Enemy) && world.IsValid())
                 {
-                    _participants.Add(new Participant(actor, faction, world, character));
+                    var participant = new Participant(actor, faction, scene, world, character);
+                    _participants.Add(participant);
+                    _participantsByActor.Add(actor, participant);
                 }
             }
 
@@ -84,7 +89,7 @@ namespace Game.Runtime
                 List<EncounterSighting3D> sightings = observer.faction == CharacterBelong.Ally ? _allySightings : _enemySightings;
                 foreach (Participant target in _participants)
                 {
-                    if (observer.faction == target.faction || observer.world != target.world
+                    if (observer.faction == target.faction || observer.scene != target.scene || observer.world != target.world
                         || !HasSight(observer, target, rangeSquared, obstructionLayers))
                     {
                         continue;
@@ -109,6 +114,29 @@ namespace Game.Runtime
 
         /// <summary>最後に固定した観測を、その時点の世代付き参照で確認する。</summary>
         public bool CanSee(ActorRef observer, ActorRef target) => _visiblePairs.Contains((observer, target));
+
+        /// <summary>観測時の位置から最も近い目撃を選ぶ。同じ相手なら自身の目撃を優先する。</summary>
+        public bool TryChooseSighting(ActorRef recipient, ActorRef preferred, out EncounterSighting3D best)
+        {
+            best = default;
+            if (!_participantsByActor.TryGetValue(recipient, out Participant observer)) { return false; }
+
+            float distanceSquared = float.PositiveInfinity;
+            List<EncounterSighting3D> sightings = observer.faction == CharacterBelong.Ally ? _allySightings : _enemySightings;
+            foreach (EncounterSighting3D sighting in sightings)
+            {
+                if (preferred.IsValid && sighting.Target != preferred) { continue; }
+                Participant source = _participantsByActor[sighting.Observer];
+                if (source.scene != observer.scene || source.world != observer.world) { continue; }
+
+                float candidateDistance = (sighting.Position - observer.position).sqrMagnitude;
+                bool replacesReport = sighting.Target == best.Target && sighting.Observer == recipient;
+                if (candidateDistance >= distanceSquared && !replacesReport) { continue; }
+                distanceSquared = candidateDistance;
+                best = sighting;
+            }
+            return best.Target.IsValid;
+        }
 
         private static bool HasSight(in Participant observer, in Participant target, float rangeSquared, LayerMask obstructionLayers)
         {

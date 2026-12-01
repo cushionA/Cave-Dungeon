@@ -241,7 +241,7 @@ namespace Game.Runtime
                 return;
             }
 
-            bool hasSight = TryChooseTarget(faction, actor, default, out EncounterSighting3D sighting);
+            bool hasSighting = _observation.TryChooseSighting(owner, default, out EncounterSighting3D sighting);
             Vector3? destination = null;
             bool canAttack = true;
             bool approachesTarget = false;
@@ -270,18 +270,18 @@ namespace Game.Runtime
                         }
                         break;
                     case BroadcastAction.FocusFire:
-                        hasSight = TryChooseTarget(faction, actor, order.target, out sighting);
-                        if (hasSight)
+                        hasSighting = _observation.TryChooseSighting(owner, order.target, out sighting);
+                        if (hasSighting)
                         {
                             destination = sighting.Position;
                             approachesTarget = true;
                         }
                         else { canAttack = false; }
                         break;
-                    case BroadcastAction.DesignateTarget when !hasSight:
-                        if (TryChooseTarget(faction, actor, order.target, out EncounterSighting3D ordered))
+                    case BroadcastAction.DesignateTarget when !hasSighting:
+                        if (_observation.TryChooseSighting(owner, order.target, out EncounterSighting3D ordered))
                         {
-                            hasSight = true;
+                            hasSighting = true;
                             sighting = ordered;
                             destination = ordered.Position;
                             approachesTarget = true;
@@ -300,7 +300,7 @@ namespace Game.Runtime
                     canAttack &= CloseTo(actor.Motor.FeetPosition, station.position);
                 }
                 else if (member.Home != null) { destination = member.Home.position; }
-                else if (hasSight && !member.PrefersFrontStation)
+                else if (hasSighting && !member.PrefersFrontStation)
                 {
                     destination = sighting.Position;
                     approachesTarget = true;
@@ -309,8 +309,8 @@ namespace Game.Runtime
 
             Vector3 move = Vector3.zero;
             bool jumpPressed = false;
-            if (canAttack && hasSight && member.Attack != null && actor.Motor.IsGrounded
-                && _observation.CanSee(owner, sighting.Target))
+            if (canAttack && hasSighting && member.Attack != null && actor.Motor.IsGrounded
+                && sighting.Observer == owner)
             {
                 Vector3 offset = sighting.Position - actor.Motor.FeetPosition;
                 if (offset.sqrMagnitude <= member.AttackRange * member.AttackRange)
@@ -387,22 +387,6 @@ namespace Game.Runtime
             if (!_occupiedStations.Add(station)) { return false; }
             _assignedStations.Add(owner, station);
             return true;
-        }
-
-        private bool TryChooseTarget(CharacterBelong faction, CharacterActor3D actor, ActorRef preferred,
-            out EncounterSighting3D best)
-        {
-            best = default;
-            float distance = float.PositiveInfinity;
-            foreach (EncounterSighting3D sighting in _observation.SightingsFor(faction))
-            {
-                if (preferred.IsValid && sighting.Target != preferred) { continue; }
-                float candidateDistance = (sighting.Position - actor.Motor.FeetPosition).sqrMagnitude;
-                if (candidateDistance >= distance) { continue; }
-                distance = candidateDistance;
-                best = sighting;
-            }
-            return best.Target.IsValid;
         }
 
         private void ExpireOrder(CharacterBelong faction)
