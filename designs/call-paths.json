@@ -7537,13 +7537,14 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "経路を同じ観測時点の実行者・標的の世代と結び付ける。壁・橋の迂回と命中、標的変更、世代交代、同じ時点の閉塞と旧経路の拒否を確認した。 移動直前の拒否判定は選んだ観測の位置を基準とし、経路再計画は前回の計画位置を基準とする。 上段リンクの追加後に遭遇と召喚展開の PlayMode 40件を再検証した。",
+      "notes": "経路を同じ観測時点の実行者・標的の世代と結び付ける。壁・橋の迂回と命中、標的変更、世代交代、同じ時点の閉塞と旧経路の拒否を確認した。 移動直前の拒否判定は選んだ観測の位置を基準とし、経路再計画は前回の計画位置を基準とする。 上段リンクの追加後に遭遇と召喚展開の PlayMode 40件を再検証した。 上段判定の更新後に遭遇と召喚展開の PlayMode 43件を再検証した。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "ae0d9187c9ed50b73a7de873aeff8a797bc1d6c6eac1c9b8be2c6df00d692af2",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "2d659283a1aa1e117d1e7ff5ad9132a6fbfabffa76ad7f1e107fcc15fc8bd05d",
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "27d8cb20c6f6f3b5e78cc685c48c7d7971203bd6a3c8cdf80c40995acf6265de",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "d99912d3fbec7609a8fe2b8f3318251b9118126552a7a2d30e9adba86435ba3b",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "0e384f1af9dd9fadf3ebbfe071d92bc8e87f99557f7a0aa07dccb0163f63f01c"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "29da66d1d9c2887c7796cc39f6da43d8b53c961f32d8942c5bede3d269d80c5c",
+        "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "99b498eaf91f6c59b37379c4a65f18da3c7d50af2bbe6ab5aa642d603d8ac571"
       }
     }
   },
@@ -7644,14 +7645,16 @@
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs"
       ],
-      "notes": "同じ物理シーンの踏切、着地点と床を作者が指定する。ジャンプ能力と実モーターの距離、上空と着地先の空きを照合する。溝を越えて着地後に命中し、能力なしと着地先の閉塞では橋を渡る。遭遇が飛行中に終了した場合も着地し、古い接近行動はそこで終了する。 Unity 6000.6.8f1でEncounterCombat3DPlayTests 9件、ExpeditionSummonDeployment3DPlayTests 10件が成功。 遭遇の終了・無効化・破棄と参加解除で飛行中のモーターを引き継ぎ、着地後に旧経路を再開しないことを確認した。 下段へのジャンプはリンクごとに最大落差を指定する。実床で0.625m低い指定面への着地と命中、落差上限超過と着地点の閉塞時にジャンプを選ばないことを確認した。 上段リンクの追加後に遭遇と召喚展開の PlayMode 40件を再検証した。",
+      "notes": "同じ物理シーンの踏切、着地点と床を作者が指定する。ジャンプ能力と実モーターの距離、上空と着地先の空きを照合する。溝を越えて着地後に命中し、能力なしと着地先の閉塞では橋を渡る。遭遇が飛行中に終了した場合も着地し、古い接近行動はそこで終了する。 Unity 6000.6.8f1でEncounterCombat3DPlayTests 9件、ExpeditionSummonDeployment3DPlayTests 10件が成功。 遭遇の終了・無効化・破棄と参加解除で飛行中のモーターを引き継ぎ、着地後に旧経路を再開しないことを確認した。 下段へのジャンプはリンクごとに最大落差を指定する。実床で0.625m低い指定面への着地と命中、落差上限超過と着地点の閉塞時にジャンプを選ばないことを確認した。 上段リンクの追加後に遭遇と召喚展開の PlayMode 40件を再検証した。 上段判定の更新後に遭遇と召喚展開の PlayMode 43件を再検証した。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "ae0d9187c9ed50b73a7de873aeff8a797bc1d6c6eac1c9b8be2c6df00d692af2",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "2d659283a1aa1e117d1e7ff5ad9132a6fbfabffa76ad7f1e107fcc15fc8bd05d",
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "27d8cb20c6f6f3b5e78cc685c48c7d7971203bd6a3c8cdf80c40995acf6265de",
         "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs": "1da598362b0e70f42ede6870374f2f8ddcad5acb9785dbafbbf01e803e3a683c",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "0e384f1af9dd9fadf3ebbfe071d92bc8e87f99557f7a0aa07dccb0163f63f01c",
-        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ac3324d1134bfa938202a766d06c878660c8eeb7084f3fa0e17ea0addd81e5c9"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "29da66d1d9c2887c7796cc39f6da43d8b53c961f32d8942c5bede3d269d80c5c",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ac3324d1134bfa938202a766d06c878660c8eeb7084f3fa0e17ea0addd81e5c9",
+        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "834791e50c6eb46c81b70015d9a5e25d081ebc5509aa4efc3e6d96469ff5e610",
+        "designs/systems/AICore.md": "dbd80eb8855d125329f22e42e83c3ffc9edfe33570efdd0dbc5c09f544f9331a"
       }
     }
   },
@@ -7693,13 +7696,13 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "上段へのリンクに許容高低差を設定し、個体のジャンプ能力・水平速度・滞空時間と足場の縁を照合する。指定床へ着地した後に接近と攻撃を続ける。0.625m上の実床での着地と命中、設定上限・個体の跳躍上限を超える場合、足場の縁が軌道を遮る場合を回帰テストの対象とする。 Unity 6000.6.8f1 の遭遇と召喚展開の PlayMode 40件が通過。実装前は上段へ移動して命中する回帰1件が失敗した。",
+      "notes": "上段へのリンクに許容高低差を設定し、個体のジャンプ能力・水平速度・滞空時間と足場の縁を照合する。指定床へ着地した後に接近と攻撃を続ける。0.625m上の実床での着地と命中、設定上限・個体の跳躍上限を超える場合、足場の縁が軌道を遮る場合を回帰テストの対象とする。 Unity 6000.6.8f1 の遭遇と召喚展開の PlayMode 40件が通過。実装前は上段へ移動して命中する回帰1件が失敗した。 レビュー反映後の PlayMode 43件が通過。遮蔽外の別面まで調べた修正前の対照1件が失敗した。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "ae0d9187c9ed50b73a7de873aeff8a797bc1d6c6eac1c9b8be2c6df00d692af2",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "2d659283a1aa1e117d1e7ff5ad9132a6fbfabffa76ad7f1e107fcc15fc8bd05d",
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "27d8cb20c6f6f3b5e78cc685c48c7d7971203bd6a3c8cdf80c40995acf6265de",
         "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs": "1da598362b0e70f42ede6870374f2f8ddcad5acb9785dbafbbf01e803e3a683c",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "0e384f1af9dd9fadf3ebbfe071d92bc8e87f99557f7a0aa07dccb0163f63f01c"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "29da66d1d9c2887c7796cc39f6da43d8b53c961f32d8942c5bede3d269d80c5c"
       }
     }
   },
