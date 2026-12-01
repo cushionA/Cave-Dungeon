@@ -39,6 +39,8 @@ flowchart LR
 
 観測は一回の判断に対して読み取り専用とし、観測tickをそろえる。位置は高さを含む3D座標を公開する。距離を条件に使うときは、水平距離・空間距離・通行経路の距離や時間を用途に合わせて選ぶ。事実には取得元と時刻を持たせ、直接確認した現在値、味方から報告された最終値、未観測を区別する。未観測のHPや飛翔体数をゼロ扱いしない。
 
+`ActJudgeData.requiredMp` と `requiredStamina` は、行動者の現在量に対する下限を小数で指定する。0は条件なし。必要量のある作者の行動は条件を満たしたときに候補となる。3Dシスターの戦術編集では「現在MP」「現在スタミナ」で現在量を、既存の「MP割合」「スタミナ割合」で0〜100%を比較する。必要MP20なら15/50で不成立、30/200で成立する。既存の保存済み割合条件は同じ番号と整数閾値で読み込む。
+
 | 観測するもの | 個体が使うデータ | 指揮判断が使うデータ |
 |---|---|---|
 | 自分と味方 | 自分のHP・MP・スタミナ・状態異常・移動能力、現在の技・行動可能時点と利用可能な技。味方の種類・位置・役割・HP・実行状態は観測または報告で判明した分。 | 任務の候補になる自陣の個体、位置、種と能力、健康状態、今の役割・実行状態・稼働状況。 |
@@ -118,6 +120,7 @@ flowchart LR
 | 2 | `AICore_SharedDecision3D` | `evaluate-shared-actor-policy` — シスター・戦闘NPC・敵・召喚が同じ入出力で設定に従ってルールを評価できる。単発イベントの再配信でも抽選や行動が重複しない。 |
 | 2 | `AICore_SharedDecision3D` | `rank-feasible-targets-and-commit` — 最寄りの敵に枠がない二体が別の有効候補を選べる。古い対象世代、階、射線を使った提案は受理しない。 |
 | 2 | `AICore_SharedDecision3D` | `persist-custom-ai-presets` — シスターの確定したルールと設定がスロットを再開しても使え、戦闘中の対象・モード上書き・任務が復元されない。 |
+| 2 | `AICore_SharedDecision3D` | `align-ai-authored-resource-requirements` — 作者設定とシスターの戦術で現在MP・スタミナの小数閾値を比較する。同期・Jobs判定と旧割合条件の保存互換を確認する。 |
 | 2 | `AICore_SharedDecision3D` | `execute-reactive-native-3d-guard` — 共通の脅威観測からガードを選び、探索・集団戦で実際に到達した攻撃に対して効果が成立する。 |
 | 2 | `AICore_SharedDecision3D` | `move-with-defensive-facing-while-guarding-3d` — 実際に横歩き・後退しながら防御方向を維持し、正面の攻撃をガードする。 |
 | 2 | `ParryGuard_GuardJudgment` | `apply-configurable-native-3d-guard-angle` — 水平の有効角を指定できる。従来設定、正面・境界・角度外、ジャストガードと技中のガードポイントを確認する。 |

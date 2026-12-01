@@ -118,6 +118,135 @@ namespace Game.Tests.EditMode
         [TestCase("legacy")]
         [TestCase("observed")]
         [TestCase("scheduled")]
+        public void AuthoredResourceRequirements_UseCurrentAmountsWithoutRoundingOrFallback(string path)
+        {
+            AIInfo info = ScriptableObject.CreateInstance<AIInfo>();
+            try
+            {
+                info.actDataList = new[] { new ActData
+                {
+                    actType = ActType.Attack, attackInfoIndex = 7, weight = 100f,
+                    actJudge = new ActJudgeData { requiredMp = 20f, requiredStamina = 20.5f },
+                } };
+                info.modes = new[] { new CharacterModeData { availableActIndices = new[] { 0 } } };
+                AIMode mode = AIInfoConverter.ConvertModes(info)[0];
+                mode.judgeInterval = Vector2.zero;
+                RecordingBackend backend = new RecordingBackend();
+                using JudgmentLoop loop = CreateLoop(1, backend);
+                loop.SetMode(mode);
+
+                void Tick(float mp, int maxMp, float stamina, float maxStamina)
+                {
+                    ref CharacterVitals vitals = ref _data.GetVitals(1);
+                    vitals.currentMp = mp;
+                    vitals.maxMp = maxMp;
+                    vitals.currentStamina = stamina;
+                    vitals.maxStamina = maxStamina;
+                    if (path == "scheduled") { RunTick(_core.AIDecisions, loop, 0.02f); }
+                    else
+                    {
+                        if (path == "observed") { BeginTick(_core.AIDecisions, loop); }
+                        loop.Tick(0.02f, null, 0f);
+                    }
+                }
+
+                Tick(15f, 50, 30f, 50f);
+                Assert.That(backend.Count, Is.Zero, "30% MP is below 20 MP in this pool.");
+                Tick(30f, 200, 20.25f, 50f);
+                Assert.That(backend.Count, Is.Zero, "20.25 stamina is below the 20.5 requirement.");
+                Tick(30f, 200, 20.5f, 200f);
+                Assert.That(backend.Count, Is.EqualTo(1), "15% MP and 10.25% stamina meet the absolute costs.");
+                Assert.That(backend.Action, Is.EqualTo(7));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(info); }
+        }
+
+        [Test]
+        public void SavedResourceRatioConditions_PreservePercentSemantics()
+        {
+            AICondition mp = JsonUtility.FromJson<AICondition>(
+                "{\"conditionType\":3,\"compareOp\":3,\"operandA\":20,\"filter\":{\"includeSelf\":true}}");
+            AICondition stamina = JsonUtility.FromJson<AICondition>(
+                "{\"conditionType\":4,\"compareOp\":3,\"operandA\":20,\"filter\":{\"includeSelf\":true}}");
+            ref CharacterVitals vitals = ref _data.GetVitals(1);
+            vitals.currentMp = 15f;
+            vitals.maxMp = 50;
+            vitals.currentStamina = 30f;
+            vitals.maxStamina = 200f;
+            _observations.Capture(++_tick, 0f);
+
+            Assert.IsTrue(ConditionEvaluator.Evaluate(mp, 1, 0, _observations.Observation));
+            Assert.IsFalse(ConditionEvaluator.Evaluate(stamina, 1, 0, _observations.Observation));
+        }
+
+        [TestCase(AIConditionType.MpAmount)]
+        [TestCase(AIConditionType.StaminaAmount)]
+        public void ResourceRange_UsesObservedTargetAndRequiresFiniteValuesAndBounds(AIConditionType type)
+        {
+            AICondition range = new AICondition
+            {
+                conditionType = type, compareOp = CompareOp.InRange, amountOperandA = 20.25f, amountOperandB = 30.5f,
+            };
+            ref CharacterVitals owner = ref _data.GetVitals(1);
+            owner.currentMp = owner.currentStamina = 0f;
+
+            bool Evaluate(float amount)
+            {
+                ref CharacterVitals target = ref _data.GetVitals(10);
+                target.currentMp = target.currentStamina = amount;
+                _observations.Capture(++_tick, 0f);
+                return ConditionEvaluator.Evaluate(range, 1, 10, _observations.Observation);
+            }
+
+            Assert.IsFalse(Evaluate(20f));
+            Assert.IsTrue(Evaluate(20.25f));
+            Assert.IsFalse(ConditionEvaluator.Evaluate(range, 1, 0, _observations.Observation));
+            Assert.IsTrue(Evaluate(30.5f));
+            Assert.IsFalse(Evaluate(30.75f));
+            Assert.IsFalse(Evaluate(float.NaN));
+            Assert.IsFalse(Evaluate(float.PositiveInfinity));
+
+            range.amountOperandB = float.PositiveInfinity;
+            Assert.IsFalse(Evaluate(25f));
+            range.amountOperandB = 30.5f;
+            range.amountOperandA = float.NaN;
+            Assert.IsFalse(Evaluate(25f));
+        }
+
+        [TestCase(0, 0)]
+        [TestCase(1, 1)]
+        public void ResourceGatedAction_WhenIneligibleCanUseOnlyADistinctFallback(int fallback, int firstDispatches)
+        {
+            AIMode mode = CreateMode();
+            mode.defaultActionIndex = fallback;
+            mode.actions = new[]
+            {
+                new ActionSlot { execType = ActionExecType.Attack, paramId = 7 },
+                new ActionSlot { execType = ActionExecType.Attack, paramId = 8 },
+            };
+            mode.actionRules = new[] { new AIRule { actionIndex = 0, conditions = new[]
+            {
+                new AICondition { conditionType = AIConditionType.MpAmount, compareOp = CompareOp.GreaterEqual,
+                    amountOperandA = 20f, filter = new TargetFilter { includeSelf = true } },
+            } } };
+
+            RecordingBackend backend = new RecordingBackend();
+            using JudgmentLoop loop = CreateLoop(1, backend);
+            loop.SetMode(mode);
+            _data.GetVitals(1).currentMp = 19.5f;
+            RunTick(_core.AIDecisions, loop, 0.02f);
+            Assert.That(backend.Count, Is.EqualTo(firstDispatches));
+            if (firstDispatches > 0) { Assert.That(backend.Action, Is.EqualTo(8)); }
+
+            _data.GetVitals(1).currentMp = 20f;
+            RunTick(_core.AIDecisions, loop, 0.02f);
+            Assert.That(backend.Count, Is.EqualTo(firstDispatches + 1));
+            Assert.That(backend.Action, Is.EqualTo(7));
+        }
+
+        [TestCase("legacy")]
+        [TestCase("observed")]
+        [TestCase("scheduled")]
         public void TargetRules_ExhaustedEmptySelectionClearsTargetAndFallbackReadsPriorTarget(string path)
         {
             using var loop = CreateLoop(1, new RecordingBackend());

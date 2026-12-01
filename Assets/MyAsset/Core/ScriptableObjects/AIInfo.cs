@@ -215,8 +215,10 @@ namespace Game.Core
     public struct ActJudgeData
     {
         [MinValue(0)]
+        [Tooltip("行動を選ぶために必要な現在MP（実数）。0は条件なし。")]
         public float requiredMp;
         [MinValue(0)]
+        [Tooltip("行動を選ぶために必要な現在スタミナ（実数）。0は条件なし。")]
         public float requiredStamina;
         [Range(0f, 1f)]
         public float minHpRatio;

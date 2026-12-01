@@ -8484,9 +8484,9 @@
     "path": {
       "key": "align-ai-authored-resource-requirements",
       "title": "AI作者の必要MP・スタミナ条件を観測値と同じ単位へ揃える",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/ScriptableObjects/AIInfo.cs",
@@ -8499,18 +8499,55 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.Conditions.cs",
+          "symbol": "CompanionAISettingsController.BuildConditionInputWidgets",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Capture",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
-          "symbol": "AIObservationContext",
+          "symbol": "AIActorObservation.Capture",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
+          "symbol": "AIDecisionSystem.NativeWorld.TryGetActor",
           "kind": "read"
         },
         {
           "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
-          "symbol": "AIQueryKernel.Decide",
+          "symbol": "AIQueryKernel.TryConditionValue",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/ConditionEvaluator.cs",
+          "symbol": "ConditionEvaluator.Compare",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "既知のAI-08。条件変換は作者の必要量を比率条件の閾値にそのまま渡す。絶対量か割合かを作者設定・UI・保存・観測で統一する。絶対量を採用する場合、必要MP20に対し15/50で不成立、30/200で成立し、スタミナにも同じ単位を適用する。旧規則の互換を確認する。"
+      "tests": [
+        "Assets/Tests/EditMode/AIInfoConverterTests.cs",
+        "Assets/Tests/EditMode/AIDecisionSystemTests.cs",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
+      ],
+      "notes": "AI-08。作者の必要MPとスタミナを行動者の現在量に対する小数の下限として評価する。必要MP20なら15/50で不成立、30/200で成立。条件不成立時も既定行動へのフォールバックで必要量を迂回できない。3Dシスターの戦術UIは「現在MP」「現在スタミナ」の小数閾値を保存し、旧MP・スタミナ割合の番号と整数閾値を維持する。共通の観測・同期・Jobs判定を使用する。遠征スロットのAIプリセット復元は persist-custom-ai-presets で追跡する。 Unity 6000.6.8f1で現在量と旧比率、別行動へのフォールバック、有限値と標的、3DシスターのUIと範囲入力を検証。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs": "aa2c01b9a990e548309cb9e1b4971ee4b28e5b108eafbc2744a799be89affb15",
+        "Assets/MyAsset/Core/AI/Core/AIInfoConverter.cs": "91821e0796abfe619ad4a34223de66fa0ff02336d5d2de5524d6aeac27aef8e7",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "c2dcb086968f8e9bba0b8d9e908dc9049fb01b4e371895a637bb9e1a80c8afb8",
+        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "90e2110cbd914bd821848138645c50097e07e358288916aa1d3d34bca9fc4f14",
+        "Assets/MyAsset/Core/AI/Core/ConditionEvaluator.cs": "b1e2fe614e16d8926849be8741760561d5084aca8edb21c1ff9b5634349de065",
+        "Assets/MyAsset/Core/ScriptableObjects/AIInfo.cs": "7c62ccf2f16b9c0c7ea08007209280bd8f015c6359819f9bdd7af29c41624e4b",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "20b10306db375277be736cfcd764695a6ee78f2453e9025904cb0efde06ef22d",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.Conditions.cs": "e9edaa0efcc4013cd6a57b2111f3e7f3aabef29ed209abbaf88cabea0a9c9281",
+        "Assets/Tests/EditMode/AIDecisionSystemTests.cs": "d09ddd70f0ccc34b03a08b85cc0b103c3236fb986c1999e630af90fbdbff1a65",
+        "Assets/Tests/EditMode/AIInfoConverterTests.cs": "e94632ff48ccf0e0f0a4f87b5f8c29b3c3d69ebeaac5a2a606858cc7f70f6a1b",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "cd5eec517f45dee3d47e7aa3eab68e34a59fbe2a2dcac3ebee6e7263a26af4a9"
+      }
     }
   },
   {
