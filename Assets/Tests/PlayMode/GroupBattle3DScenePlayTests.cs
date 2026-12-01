@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
@@ -133,6 +134,8 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(objective.IsRunning);
             objective.AbortEncounter();
             yield return new WaitForFixedUpdate();
+            typeof(EncounterCombat3D).GetField("enemyOpeningRallyReporter", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?.SetValue(encounter, null);
 
             var receipts = new List<FieldOrderReceipt>();
             using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
@@ -171,6 +174,102 @@ namespace Game.Tests.PlayMode
             Assert.IsNull(encounter.ActiveOrder);
             Assert.That(receipts.Count(r => r.OrderId == pending.OrderId && r.Recipient == ally.Actor
                 && r.Status == FieldOrderReceiptStatus.Cancelled), Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredCommander_OnlyCurrentConfiguredVanguardReportCanStartRally()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(k_ScenePath,
+                new LoadSceneParameters(LoadSceneMode.Additive, LocalPhysicsMode.Physics3D));
+            _scene = SceneManager.GetSceneByPath(k_ScenePath);
+            CharacterActor3D knight = Find("[PLACEHOLDER] Knight").GetComponent<CharacterActor3D>();
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            CharacterActor3D commander = Find("[PLACEHOLDER] Enemy caster").GetComponent<CharacterActor3D>();
+            CharacterActor3D reporter = Find("Enemy vanguard A").GetComponent<CharacterActor3D>();
+            CharacterActor3D other = Find("Enemy vanguard B").GetComponent<CharacterActor3D>();
+            EncounterCombat3D encounter = Find("Group battle").GetComponent<EncounterCombat3D>();
+            EncounterGoal3D objective = encounter.GetComponent<EncounterGoal3D>();
+            for (int i = 0; i < 30 && !objective.IsRunning; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(objective.IsRunning);
+            objective.AbortEncounter();
+            yield return new WaitForFixedUpdate();
+            Find("Shield ally A").SetActive(false);
+            Find("Shield ally B").SetActive(false);
+            Find("[PLACEHOLDER] Sister").SetActive(false);
+            Place(knight.Motor, new Vector3(2f, 0.03f, -3f));
+            Place(commander.Motor, new Vector3(2f, 0.03f, 3f));
+            Place(reporter.Motor, new Vector3(4f, 0.03f, 3f));
+            Place(other.Motor, new Vector3(0f, 0.03f, 3f));
+            BoxCollider commanderScreen = MakeScreen(2f, 0.8f);
+            BoxCollider reporterScreen = MakeScreen(3f, 0.5f);
+            reporterScreen.enabled = false;
+
+            var observation = (EncounterObservation3D)typeof(EncounterCombat3D)
+                .GetField("_observation", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(encounter);
+            ActorRef oldReporter = reporter.Actor;
+            observation.Capture(new[] { knight.Actor, commander.Actor, oldReporter, other.Actor }, 18f,
+                1 << commanderScreen.gameObject.layer, _scene);
+            long previousTick = observation.Tick;
+            Assert.IsTrue(observation.CanSee(oldReporter, knight.Actor));
+            Assert.IsFalse(observation.CanSee(commander.Actor, knight.Actor));
+            reporter.gameObject.SetActive(false);
+            Assert.IsFalse(GameManager.Actors.IsCurrent(oldReporter));
+            reporterScreen.enabled = true;
+
+            var receipts = new List<FieldOrderReceipt>();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+            Freeze(commander);
+            Freeze(other);
+            Assert.IsTrue(objective.TryStartEncounter());
+            yield return new WaitForFixedUpdate();
+            Assert.That(observation.Tick, Is.GreaterThan(previousTick));
+            Assert.IsTrue(observation.CanSee(other.Actor, knight.Actor), "The other vanguard reports a real sighting.");
+            Assert.IsFalse(observation.CanSee(oldReporter, knight.Actor));
+            Assert.IsFalse(receipts.Any(r => r.Issuer == FieldOrderIssuer.EnemyCommander),
+                "A stale report or the wrong vanguard must not trigger the authored opening Rally.");
+
+            reporter.gameObject.SetActive(true);
+            Assert.That(reporter.Actor, Is.Not.EqualTo(oldReporter));
+            Freeze(reporter);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(observation.CanSee(reporter.Actor, knight.Actor));
+            Assert.IsFalse(receipts.Any(r => r.Issuer == FieldOrderIssuer.EnemyCommander));
+
+            reporterScreen.enabled = false;
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(observation.CanSee(reporter.Actor, knight.Actor));
+            Assert.IsFalse(observation.CanSee(commander.Actor, knight.Actor));
+            FieldOrderReceipt waiting = receipts.Single(r => r.Issuer == FieldOrderIssuer.EnemyCommander
+                && r.Recipient == other.Actor && r.Status == FieldOrderReceiptStatus.Pending);
+            Assert.That(waiting.Source, Is.EqualTo(commander.Actor));
+            Assert.That(waiting.ObservationTick, Is.EqualTo(observation.Tick));
+            Assert.IsFalse(encounter.TryIssue(commander, FieldOrderIssuer.EnemyCommander, BroadcastAction.FocusFire, knight.Actor));
+            Assert.IsTrue(GameManager.StatusEffects.Remove(other.Actor.Hash, StatusEffectId.Freeze));
+            Vector3 start = other.Motor.FeetPosition;
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(receipts.Any(r => r.OrderId == waiting.OrderId && r.Recipient == other.Actor
+                && r.Status == FieldOrderReceiptStatus.Accepted));
+            Assert.That(Vector3.Distance(start, other.Motor.FeetPosition), Is.GreaterThan(0.01f));
+            Assert.IsTrue(encounter.TryIssue(commander, FieldOrderIssuer.EnemyCommander, BroadcastAction.ReleaseOrder));
+            yield return new WaitForFixedUpdate();
+            Assert.That(receipts.Count(r => r.OrderId == waiting.OrderId && r.Recipient == other.Actor
+                && r.Status == FieldOrderReceiptStatus.Cancelled), Is.EqualTo(1));
+
+            BoxCollider MakeScreen(float x, float width)
+            {
+                var screen = new GameObject("Test line of sight screen");
+                SceneManager.MoveGameObjectToScene(screen, _scene);
+                screen.layer = LayerMask.NameToLayer("Ground");
+                screen.transform.position = new Vector3(x, 1f, 0f);
+                BoxCollider blocker = screen.AddComponent<BoxCollider>();
+                blocker.size = new Vector3(width, 2f, 0.3f);
+                return blocker;
+            }
+
+            static void Freeze(CharacterActor3D actor) => Assert.IsTrue(GameManager.StatusEffects.Apply(actor.Actor.Hash,
+                new StatusEffectInfo { effect = StatusEffectId.Freeze, duration = 20f }));
         }
 
         private static void Place(CharacterMotor3D motor, Vector3 position)
