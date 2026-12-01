@@ -50,6 +50,8 @@ namespace Game.Runtime
                 || GameManager.Data.GetStatusEffects(_actor.Actor.Hash).BlocksActions) { return; }
 
             CancelMultiLock();
+            ClearPendingAttack();
+            CancelChargingInput();
             _multiLockAction = context.action;
             _multiLockButton = button;
             _multiLockDefinition = definition;

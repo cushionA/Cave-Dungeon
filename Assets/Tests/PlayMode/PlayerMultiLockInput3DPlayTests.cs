@@ -17,7 +17,7 @@ namespace Game.Tests.PlayMode
     {
         private const int k_ActorLayer = 8;
         private readonly InputTestFixture _devices = new InputTestFixture();
-        private readonly List<ScriptableObject> _assets = new List<ScriptableObject>();
+        private readonly List<Object> _assets = new List<Object>();
         private InputActionAsset _actions;
         private Scene _previousScene;
         private Scene _scene;
@@ -85,7 +85,7 @@ namespace Game.Tests.PlayMode
             }
             TestSceneHelper.Cleanup();
             Object.Destroy(_actions);
-            foreach (ScriptableObject asset in _assets) { Object.Destroy(asset); }
+            foreach (Object asset in _assets) { Object.Destroy(asset); }
             _assets.Clear();
             yield return null;
             _devices.TearDown();
@@ -135,6 +135,161 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AuthoredCharge_UsesTheLoopAndDeliversTheReleaseMultiplierToTheHit()
+        {
+            CharacterActor3D target = AddEnemy("Target", Vector3.forward * 3f);
+            target.transform.rotation = Quaternion.LookRotation(Vector3.back);
+            GameManager.Data.GetCombatStats(target.Actor.Hash).defense = default;
+            int fullHp = GameManager.Data.GetVitals(target.Actor.Hash).currentHp;
+            AttackInfo spell = ConfigureAuthoredCharge();
+            AnimationClip loop = new AnimationClip();
+            _assets.Add(loop);
+            MotionInfo motion = spell.motion.info;
+            motion.chargeLoopClip = loop;
+            spell.motion.info = motion;
+            CharacterAnimationController presentation = _knight.gameObject.AddComponent<CharacterAnimationController>();
+            typeof(CharacterActor3D).GetField("animationController", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(_knight, presentation);
+            presentation.Initialize3D(_knight, _knight.Actor);
+            yield return null;
+            Physics.SyncTransforms();
+
+            SetButton(_pad.buttonWest, true);
+            yield return new WaitForFixedUpdate();
+            GameActionRuntime runtime = GameManager.Actions;
+            Assert.IsTrue(runtime.Execution.GetPrimary(_knight.Actor.Hash, out ActionExecution windup));
+            Assert.AreEqual(AnimationPhase.Anticipation, windup.phase);
+            runtime.Execution.Tick(0.2f);
+            runtime.Execution.Tick(0.5f);
+            runtime.Present();
+            Assert.IsTrue(runtime.Execution.TryGetInstance(windup.instanceId, out ActionExecution holding));
+            Assert.AreEqual(AnimationPhase.Charging, holding.phase);
+            Assert.IsTrue(presentation.HasMotion(windup.instanceId));
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+
+            SetButton(_pad.buttonWest, false);
+            yield return new WaitForFixedUpdate();
+            runtime.Present();
+            Assert.IsTrue(runtime.Execution.TryGetInstance(windup.instanceId, out ActionExecution released));
+            Assert.AreEqual(AnimationPhase.Active, released.phase);
+            Assert.AreEqual(2f, released.chargeMultiplier);
+            Assert.IsFalse(presentation.HasMotion(windup.instanceId));
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(1));
+
+            GameManager.Instance.SimulationTick(0.6f, Time.fixedTime);
+            Assert.AreEqual(fullHp - 20, GameManager.Data.GetVitals(target.Actor.Hash).currentHp);
+        }
+
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator AuthoredCharge_WithoutLoop_HoldsFinalAnticipationPoseUntilRelease()
+        {
+            AttackInfo spell = ConfigureAuthoredCharge();
+            Transform marker = new GameObject("Pose marker").transform;
+            marker.SetParent(_knight.transform, false);
+            AnimationClip anticipation = new AnimationClip();
+            _assets.Add(anticipation);
+            UnityEditor.AnimationUtility.SetEditorCurve(anticipation,
+                UnityEditor.EditorCurveBinding.FloatCurve(marker.name, typeof(Transform), "m_LocalPosition.y"),
+                AnimationCurve.Linear(0f, 0f, 0.2f, 1f));
+            MotionInfo motion = spell.motion.info;
+            motion.preMotionClip = anticipation;
+            spell.motion.info = motion;
+            CharacterAnimationController presentation = _knight.gameObject.AddComponent<CharacterAnimationController>();
+            typeof(CharacterActor3D).GetField("animationController", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(_knight, presentation);
+            presentation.Initialize3D(_knight, _knight.Actor);
+            yield return null;
+
+            SetButton(_pad.buttonWest, true);
+            yield return new WaitForFixedUpdate();
+            GameActionRuntime runtime = GameManager.Actions;
+            Assert.IsTrue(runtime.Execution.GetPrimary(_knight.Actor.Hash, out ActionExecution windup));
+            Assert.AreEqual(AnimationPhase.Anticipation, windup.phase);
+
+            runtime.Execution.Tick(0.2f);
+            runtime.Execution.Tick(0.4f);
+            runtime.Present();
+            yield return null;
+            Assert.IsTrue(runtime.Execution.TryGetInstance(windup.instanceId, out ActionExecution holding));
+            Assert.AreEqual(AnimationPhase.Charging, holding.phase);
+            Assert.IsTrue(presentation.HasMotion(windup.instanceId));
+            Assert.That(marker.localPosition.y, Is.EqualTo(1f).Within(0.01f));
+
+            runtime.Execution.Tick(1f);
+            runtime.Present();
+            yield return null;
+            Assert.That(marker.localPosition.y, Is.EqualTo(1f).Within(0.01f));
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+
+            SetButton(_pad.buttonWest, false);
+            yield return new WaitForFixedUpdate();
+            runtime.Present();
+            Assert.IsTrue(runtime.Execution.TryGetInstance(windup.instanceId, out ActionExecution released));
+            Assert.AreEqual(AnimationPhase.Active, released.phase);
+            Assert.AreEqual(3f, released.chargeMultiplier);
+            Assert.IsFalse(presentation.HasMotion(windup.instanceId));
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(1));
+        }
+#endif
+
+        [UnityTest]
+        public IEnumerator AuthoredCharge_TapStillAttacksAndMapOrGenerationChangeCancelsTheHold()
+        {
+            ConfigureAuthoredCharge();
+            yield return null;
+
+            SetButton(_pad.buttonWest, true);
+            SetButton(_pad.buttonWest, false);
+            yield return new WaitForFixedUpdate();
+            ActionExecutionSystem execution = GameManager.Actions.Execution;
+            Assert.IsTrue(execution.GetPrimary(_knight.Actor.Hash, out ActionExecution tap));
+            execution.Tick(0.21f);
+            Assert.IsTrue(execution.TryGetInstance(tap.instanceId, out ActionExecution active));
+            Assert.AreEqual(AnimationPhase.Active, active.phase);
+            Assert.AreEqual(1f, active.chargeMultiplier);
+            execution.Tick(0.5f);
+            GameManager.Projectiles3D.ClearAll();
+
+            SetButton(_pad.buttonWest, true);
+            yield return new WaitForFixedUpdate();
+            execution.Tick(0.5f);
+            Assert.IsTrue(execution.GetPrimary(_knight.Actor.Hash, out ActionExecution beforeSwitch));
+            Assert.AreEqual(AnimationPhase.Charging, beforeSwitch.phase);
+            _playerInput.SwitchCurrentActionMap("UI");
+            _playerInput.SwitchCurrentActionMap("Player");
+            SetButton(_pad.buttonWest, false);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(execution.TryGetInstance(beforeSwitch.instanceId, out _));
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+
+            SetButton(_pad.buttonWest, true);
+            yield return new WaitForFixedUpdate();
+            execution.Tick(0.5f);
+            Assert.IsTrue(execution.GetPrimary(_knight.Actor.Hash, out ActionExecution beforeReuse));
+            ActorRef former = _knight.Actor;
+            _knight.enabled = false;
+            _knight.enabled = true;
+            Assert.AreNotEqual(former, _knight.Actor);
+            SetButton(_pad.buttonWest, false);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(execution.TryGetInstance(beforeReuse.instanceId, out _));
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+        }
+
+        private AttackInfo ConfigureAuthoredCharge()
+        {
+            AttackInfo spell = CreateSkill();
+            spell.multiLockRange = 0f;
+            spell.chargeTimeMin = 0.25f;
+            spell.chargeTimeMax = 0.75f;
+            spell.chargeDamageMultiplier = 3f;
+            typeof(PlayerCharacterInput3D).GetField("attack3D", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(_adapter, spell);
+            return spell;
+        }
+
+        [UnityTest]
         public IEnumerator SkillHold_DisablingMapOrActor_CancelsTheSelectedAttack()
         {
             CharacterActor3D target = AddEnemy("Target", new Vector3(0f, 1f, 3f));
@@ -165,6 +320,40 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
             GameManager.Actions.Execution.Tick(0.25f);
             Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator SkillHold_WhenOrdinaryAttackIsAlreadyQueued_UsesOnlyTheSelectedSkill()
+        {
+            CharacterActor3D target = AddEnemy("Target", new Vector3(0f, 1f, 3f));
+            AttackInfo normal = CreateSkill();
+            normal.multiLockRange = 0f;
+            typeof(PlayerCharacterInput3D).GetField("attack3D", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(_adapter, normal);
+            yield return null;
+            Physics.SyncTransforms();
+
+            SetButton(_pad.buttonWest, true);
+            SetButton(_pad.rightShoulder, true);
+            CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
+            yield return new WaitForFixedUpdate();
+            ActionExecutionSystem execution = GameManager.Actions.Execution;
+            Assert.IsFalse(execution.GetPrimary(_knight.Actor.Hash, out _));
+
+            SetButton(_pad.buttonWest, false);
+            SetButton(_pad.rightShoulder, false);
+            yield return new WaitForFixedUpdate();
+            execution.Tick(0.22f);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(1));
+            List<ProjectileLockWarning> warnings = new List<ProjectileLockWarning>();
+            GameManager.Projectiles3D.CollectLockWarnings(target.Actor, warnings);
+            Assert.That(warnings, Has.Count.EqualTo(1));
+
+            execution.Tick(0.4f);
+            SetButton(_pad.buttonWest, true);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(execution.GetPrimary(_knight.Actor.Hash, out ActionExecution ordinary));
+            Assert.AreEqual(GameManager.Actions.RegisterDefinition(normal), ordinary.definitionId);
         }
 
         [UnityTest]
