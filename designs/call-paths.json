@@ -5274,7 +5274,7 @@
     "feature": "SoA_DataFlowAudit",
     "path": {
       "key": "shared-input-consumer-gaps",
-      "title": "共有入力のinteract/cooperation/weapon/grip/menu/mapが未消費",
+      "title": "旧2D試作・3D遠征の対象外：MovementInfoの未消費6項目",
       "implementation_status": "implemented",
       "connection_status": "unconnected",
       "verification": "unverified",
@@ -5296,7 +5296,7 @@
         }
       ],
       "tests": [],
-      "notes": "ファイル分割後の宣言同値は確認済み。Native経路の旧検証段階は維持し、移動前のhashはdesigns/struct-organization.jsonの履歴へ記録。 2026-10-27 SoA監査: ソースの接続確認と回帰テスト追加のみ。Unity型/APIコンパイル・Native/MonoBehaviour実行は未確認。 ROOT-INPUT-UNCONNECTED。入力生成と状態異常での制限writerはあるが、この6項目のgameplay consumerはない。他の直接UI経路の有無とは区別する。",
+      "notes": "ファイル分割後の宣言同値は確認済み。Native経路の旧検証段階は維持し、移動前のhashはdesigns/struct-organization.jsonの履歴へ記録。 2026-10-27 SoA監査: ソースの接続確認と回帰テスト追加のみ。Unity型/APIコンパイル・Native/MonoBehaviour実行は未確認。 ROOT-INPUT-UNCONNECTED。入力生成と状態異常での制限writerはあるが、この6項目のgameplay consumerはない。他の直接UI経路の有無とは区別する。 3D遠征への移植対象外は、この6項目をMovementInfoで渡す旧2D試作の経路。接続・検証の状態は旧監査のまま維持する。3Dの操作先と保留事項はdesigns/systems/InputSystem.mdを参照。",
       "verification_hashes": {}
     }
   },
@@ -6774,7 +6774,7 @@
         }
       ],
       "tests": [],
-      "notes": "DF-02/DF-03の残り。総重量は共有値へ反映されるが、3Dモーターと技の現在性能の入力になっていない。重量上限、重量帯・持ち方と性能・技の関係を確定し、装備変更後に移動・技・表示が同じ結果を読み、繰り返した着脱やセーブ再開で値が累積しないことを確認する。"
+      "notes": "DF-02/DF-03の残り。総重量は共有値へ反映されるが、3Dモーターと技の現在性能の入力になっていない。3Dの片手・両手を選ぶ操作入口と、持ち方の変更を受理できる条件を定める。重量上限、重量帯・持ち方と性能・技の関係を確定し、装備変更後に移動・技・盾・表示が同じ装備状態に従い、繰り返した着脱やセーブ再開で値が累積しないことを確認する。"
     }
   },
   {
