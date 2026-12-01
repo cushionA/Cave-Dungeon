@@ -413,7 +413,8 @@ namespace Game.Runtime
                 || (order.target.IsValid && (!_participants.Contains(order.target)
                     || !MultiLockTargeting3D.TryGetActor(order.target, out CharacterActor3D target)
                     || Faction(target) != (faction == CharacterBelong.Ally ? CharacterBelong.Enemy : CharacterBelong.Ally)))
-                || (order.action == BroadcastAction.DefendPoint && !IsValidSurface(order.surface)))
+                || (order.action == BroadcastAction.DefendPoint && (order.surface == null
+                    || !TryGetFloorPoint(order.surface, order.surface.transform.TransformPoint(order.localPoint), out _))))
             {
                 _orders.Remove(faction);
             }

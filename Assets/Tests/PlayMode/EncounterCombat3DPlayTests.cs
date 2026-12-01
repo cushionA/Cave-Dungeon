@@ -284,6 +284,31 @@ namespace Game.Tests.PlayMode
         public IEnumerator EncounterTraversal_WhenControllerIsDestroyedInFlight_ActorStillLands()
             => TraverseGap(canJump: true, blockLanding: false, transition: FlightTransition.DestroyController);
 
+        [UnityTest]
+        public IEnumerator DefendPoint_WhenTheActiveFloorNoLongerSupportsThePoint_ReleasesTheOrder()
+        {
+            BoxCollider floor = Surface("Defense floor", Vector3.down * 0.5f,
+                new Vector3(8f, 1f, 8f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", Vector3.back * 2f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D defender = Actor("Defender", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Summon);
+            EncounterCombat3D encounter = new GameObject("Encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            Assert.IsTrue(encounter.Register(Member(defender, 0)));
+            yield return new WaitForFixedUpdate();
+
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.DefendPoint, position: Vector3.right * 3f, surface: floor));
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(BroadcastAction.DefendPoint, encounter.ActiveOrder);
+            Assert.AreEqual(1, encounter.AssignedOrderCount);
+
+            floor.size = new Vector3(2f, 1f, 8f);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(floor.enabled && floor.gameObject.activeInHierarchy);
+
+            Assert.IsNull(encounter.ActiveOrder);
+            Assert.AreEqual(0, encounter.AssignedOrderCount);
+        }
+
         private IEnumerator TraverseDescent(float maxDescent, bool blockLanding, bool expectCrossing)
         {
             const float upperHeight = 0.625f;
