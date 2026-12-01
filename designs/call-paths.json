@@ -6370,7 +6370,49 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "シスターが同じ3D物理空間で直接見た敵対個体の予備動作を、その個体と技の実行に結びつけて記録する。明けた視界と遮蔽、実行フェーズの移行、個体の再登録、別の観測者と味方の技をPlayModeで対照にする。保存用の技ID、確定したロック、警告範囲、成立した命中結果、他の3D戦闘個体への接続が残る。 同じ観測tickの視認と、明示標的付きの近接予備動作をガードの受付へ渡す経路はreact-to-targeted-visible-native-3d-melee-windupで検証した。 独立した直進弾の構成では、ガード成立時の発射元・標的・実行IDの一致と別の物理世界の除外を確認した。"
+      "notes": "シスターが同じ3D物理空間で直接見た敵対個体の予備動作を、その個体と技の実行に結びつけて記録する。明けた視界と遮蔽、実行フェーズの移行、個体の再登録、別の観測者と味方の技をPlayModeで対照にする。保存用の技ID、確定したロック、警告範囲、成立した命中結果、他の3D戦闘個体への接続が残る。 同じ観測tickの視認と、明示標的付きの近接予備動作をガードの受付へ渡す経路はreact-to-targeted-visible-native-3d-melee-windupで検証した。 独立した直進弾の構成では、ガード成立時の発射元・標的・実行IDの一致と別の物理世界の除外を確認した。 実行単位のロック警告解除は独立版suppress-interrupted-native-3d-projectile-lock-warningsで確認した。"
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "suppress-interrupted-native-3d-projectile-lock-warnings",
+      "title": "中断した3Dマルチロック実行の飛翔体警告を外す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.HandleSpatialExecution",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.SuppressExecutionLockWarnings",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.CollectLockWarnings",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ProjectileLockWarningHud3D.cs",
+          "symbol": "ProjectileLockWarningHud3D.LateUpdate",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs"
+      ],
+      "notes": "中断した実行IDと発射者の世代に一致する弾の画面端警告を外す。同じ騎士を狙う別実行の警告は自然完了後も飛行中は残り、双方の弾は横移動した騎士を追尾して各実行IDで命中する。Unity 6000.6.8f1のPlayMode 6件が成功。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "d7d3cd1c618f62794515ef2c368dd92159917982b300d629ce419991a6bc17e0",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "333cb3ab6f4200dfd6e2d993f9262b4efccc1eff65efa27efddafbd0d0669c45",
+        "Assets/MyAsset/Runtime/UI/ProjectileLockWarningHud3D.cs": "a1f5f33f3113b587d516df9b73fdadbfaca8ca4d411a45d7871b46e369a87f81",
+        "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "aaddbc8b7a6b273ee4f4b9d6473e13cdd5b3df607de84e48d87cde1f33408658"
+      }
     }
   },
   {

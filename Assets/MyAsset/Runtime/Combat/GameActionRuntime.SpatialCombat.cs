@@ -120,6 +120,13 @@ namespace Game.Runtime
             ref readonly ActionExecution current = ref notification.execution;
             if (notification.kind == ActionSignalKind.Completed || notification.kind == ActionSignalKind.Interrupted)
             {
+                if (notification.kind == ActionSignalKind.Interrupted
+                    && _combat.TryGetValue(current.instanceId, out CombatExecution interrupted)
+                    && interrupted.multiLockRange > 0f && interrupted.attack3D.shape == AttackShape3D.Projectile)
+                {
+                    ProjectileManager3D projectiles = GameManager.Projectiles3D;
+                    if (projectiles != null) { projectiles.SuppressExecutionLockWarnings(current.ownerRef, current.instanceId); }
+                }
                 RemoveCombat(current.instanceId);
                 _movementOutputs.Remove(current.instanceId);
                 return;
