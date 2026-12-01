@@ -204,6 +204,47 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Shop_DefinitionListingUsesCanonicalItemWhilePreservingFiniteStockAndPrice()
+        {
+            ConsumableDefinition potion = AssetDatabase.LoadAssetAtPath<ConsumableDefinition>(
+                "Assets/MyAsset/Data/PLACEHOLDER_HealingDraught3D.asset");
+            Assert.IsNotNull(potion);
+            ExpeditionShop3D shop = _merchant.GetComponent<ExpeditionShop3D>();
+            SetField(shop, "storeId", "defined-test-stock");
+            object defined = new ExpeditionShopCatalog3D.Listing(k_ItemId, ItemCategory.Material, "Raw legacy fallback", 25, 1);
+            SetField(defined, "hasLimitedStock", true);
+            SetField(defined, "stockLimit", 1);
+            SetField(defined, "listingId", "fixed-potion-stock");
+            typeof(ExpeditionShopCatalog3D.Listing).GetField("useConsumableDefinition", BindingFlags.Instance | BindingFlags.NonPublic)?.SetValue(defined, true);
+            typeof(ExpeditionShopCatalog3D.Listing).GetField("consumable", BindingFlags.Instance | BindingFlags.NonPublic)?.SetValue(defined, potion);
+
+            object broken = new ExpeditionShopCatalog3D.Listing(k_ItemId, ItemCategory.Consumable, "Broken reference", 20, 99);
+            typeof(ExpeditionShopCatalog3D.Listing).GetField("useConsumableDefinition", BindingFlags.Instance | BindingFlags.NonPublic)?.SetValue(broken, true);
+            var resolved = (ExpeditionShopCatalog3D.Listing)defined;
+            Assert.That(resolved.MaxStack, Is.EqualTo(potion.MaxStack));
+            SetField(_catalog, "listings", new[] { resolved, (ExpeditionShopCatalog3D.Listing)broken });
+            GameManager.Currency.Add(60);
+            GameManager.Inventory.Add(potion.ItemId, ItemCategory.Consumable, potion.MaxStack - 1, potion.MaxStack);
+            OpenFromMerchant();
+            Label row = _document.rootVisualElement.Q<Label>("shop-owned-0");
+            Assert.That(row.text, Is.EqualTo($"{potion.DisplayName}　所持 {potion.MaxStack - 1}　在庫 1"));
+            Assert.IsNull(_document.rootVisualElement.Q<Button>("shop-buy-1"));
+            Button buy = ButtonNamed("shop-buy-0");
+            Assert.That(buy.text, Is.EqualTo("買う 25"));
+            Submit(buy);
+            Assert.AreEqual(35, GameManager.Currency.Balance);
+            Assert.AreEqual(potion.MaxStack, GameManager.Inventory.GetConsumableCount(potion.ItemId));
+            var stack = GameManager.Inventory.GetByCategory(ItemCategory.Consumable)[0];
+            Assert.AreEqual(potion.MaxStack, stack.maxStack);
+            Assert.AreEqual(0, GameManager.Inventory.GetCount(k_ItemId, ItemCategory.Material));
+            Assert.IsFalse(buy.enabledInHierarchy);
+            Submit(ButtonNamed("shop-close"));
+            OpenFromMerchant();
+            Assert.IsFalse(ButtonNamed("shop-buy-0").enabledInHierarchy);
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator Shop_FiniteStockSurvivesReopeningAndSlotLoadWithoutSharingAcrossStores()
         {
             ExpeditionShop3D firstShop = _merchant.GetComponent<ExpeditionShop3D>();

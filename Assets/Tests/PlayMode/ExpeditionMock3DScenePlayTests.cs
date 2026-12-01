@@ -721,7 +721,11 @@ namespace Game.Tests.PlayMode
                 VisualElement shop = root.Q<VisualElement>("expedition-shop");
                 Assert.IsNotNull(shop);
                 Assert.That(input.currentActionMap.name, Is.EqualTo("UI"));
-                Assert.That(shop.Q<Label>("shop-owned-0").text, Does.Contain("回復薬（試験用）"));
+                ConsumableDefinition potion = AssetDatabase.LoadAssetAtPath<ConsumableDefinition>(
+                    "Assets/MyAsset/Data/PLACEHOLDER_HealingDraught3D.asset");
+                Assert.IsNotNull(potion);
+                Assert.That(shop.Q<Label>("shop-owned-0").text, Is.EqualTo($"{potion.DisplayName}　所持 {initialHealing + 3}"));
+                Assert.That(shop.Q<Button>("shop-buy-0").text, Is.EqualTo("買う 20"));
                 Assert.That(shop.Q<Label>("shop-owned-1").text, Does.Contain("坑道の弩（試験用）"));
                 Assert.IsNotNull(shop.Q<Button>("shop-sell-0"));
                 Assert.IsNull(shop.Q<Button>("shop-sell-1"));
