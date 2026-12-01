@@ -6276,7 +6276,7 @@
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "917b0711b9e98fe731e68cc9b166c92ec1b7a8f9725a5abc00c715674f065069",
         "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "6ee3f220d48374c775fa7239a69e8ae4823693371066f75ea5c6f18db61baddf",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "a11b6c6071493691d5630fed7b90354cc327390221a081a34fcef2c5336d5cce",
-        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "d414003709b7b6c7eaed0b90fccd1535cadac10f91e708673cc3b00dd9b94a57"
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "33c9d4779b796e267734b775e67820f1877d449bf666ecfbc88e3da0ab0b6435"
       }
     }
   },
@@ -7521,11 +7521,11 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 Linux EditorのPlay Modeで、同じ物理シーンの4×8・16×32、開放と全面遮蔽を計測し、目撃数・直接目撃・同じ観測tickでの標的選択を照合した。計測2件と既存観測5件が成功。計測条件・時間・割り当て回数は実験記録を参照。ネイティブ遭遇の観測取得と読み出しの計測。共通判断、Burst、製品ビルドは範囲外。 支持床の観測追加後も同じ2条件を再計測し、実験記録に併記した。",
+      "notes": "Unity 6000.6.8f1 Linux EditorのPlay Modeで、同じ物理シーンの4×8・16×32、開放と全面遮蔽を計測し、目撃数・直接目撃・同じ観測tickでの標的選択を照合した。計測2件と既存観測5件が成功。計測条件・時間・割り当て回数は実験記録を参照。ネイティブ遭遇の観測取得と読み出しの計測。共通判断、Burst、製品ビルドは範囲外。 支持床の観測追加後も同じ2条件を再計測し、実験記録に併記した。 支持床ありで半面遮蔽を加え、直接目撃と味方報告の両方を選ぶ場合を計測した。既存の攻撃権限試験を含むPlayMode 9件が成功した。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "917b0711b9e98fe731e68cc9b166c92ec1b7a8f9725a5abc00c715674f065069",
-        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "d414003709b7b6c7eaed0b90fccd1535cadac10f91e708673cc3b00dd9b94a57",
-        "docs/reports/experiments/2026-12-01_native-3d-observation-profile.md": "32aafee99eacf14e7b1d47a5aa8bf1e1a2b678cdc99d1ffc49b77b8b2404af08"
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "33c9d4779b796e267734b775e67820f1877d449bf666ecfbc88e3da0ab0b6435",
+        "docs/reports/experiments/2026-12-01_native-3d-observation-profile.md": "0f6617c8c40cca2135ef987f7dd9c265ef661d44c4bd54dd62f80c27eacb171c"
       }
     }
   },
