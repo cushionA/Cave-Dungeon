@@ -11370,7 +11370,7 @@
         "Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset.meta": "25785df65f3ced39e6737e72cf19bbb78f52a998b5c2d692c69a67c80b11ea0b",
         "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "72728e6a6dbd36d6c26a3890a001dadbca79c446464d3ec28577869fa84a2719",
         "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "db437a1479551d645ef54251741b07bfe5b9fbab1d7ef3b0c409c91bc9305c3e",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "897b081cf38c77a19230965639f50477189e068767ece511645c7175d527d20f",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4bd9186954d28c44b7632b6ad46578b8502c209038354da041d76f343b6608e2",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "15d37b3d523e33ee5fd6be3a7deff952a1d6e53eb66ae95bf0e9c0a1cdd7228e",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "afc3f5d82577af7a08f4c29728c5959381deca897773a88d3752a3b0b92d7101",
@@ -11845,8 +11845,8 @@
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
         "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "b8667cc221cf7b2e9ad4d3e81491f9c6a60b9ac90a358bbc66998ac7def82684",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "897b081cf38c77a19230965639f50477189e068767ece511645c7175d527d20f",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4bd9186954d28c44b7632b6ad46578b8502c209038354da041d76f343b6608e2",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "333cb3ab6f4200dfd6e2d993f9262b4efccc1eff65efa27efddafbd0d0669c45",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ExplosiveProps.cs": "6ef11fb57e61acf57c2858beea01823c0c20a7f588f4457d68dae8afd12eb41c",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8"
       }
