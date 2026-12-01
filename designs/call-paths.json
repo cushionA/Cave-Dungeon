@@ -6746,6 +6746,47 @@
   {
     "feature": "EquipmentSystem_EquipUnequip",
     "path": {
+      "key": "apply-authored-native-dodge-speed-by-equipped-weight",
+      "title": "作者が設定した装備重量比率から3D回避速度を決める",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
+          "symbol": "CharacterInfo.dodgeWeightCapacity / dodgeSpeedByWeightRatio",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs",
+          "symbol": "PlayerCharacterInput3D.TryStartDodge",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs",
+          "symbol": "EquipmentStatus.totalWeight",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.BaseDefinition",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialDodge.cs",
+          "symbol": "GameActionRuntime.WeightBasedDodgeSpeedMultiplier / TryGetDodge3DMovement",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs"
+      ],
+      "notes": "3D騎士に容量と回避速度カーブを設定した場合のみ、共有の現在総重量と容量の比率を使って回避開始時の速度を決める。未設定なら既存速度を使用する。回避中の着脱は次の回避に反映し、回避時間、無敵、SP消費、キャンセルには既存規則を使う。"
+    }
+  },
+  {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
       "key": "apply-native-3d-equipped-weight-and-grip",
       "title": "装備重量と持ち方の導出値を3Dの戦闘・移動・表示へつなぐ",
       "implementation_status": "planned",

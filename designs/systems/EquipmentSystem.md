@@ -33,6 +33,10 @@ Section: 1 — MVP
 
 状態効果の攻防倍率は従来どおり命中時に適用し、装備の導出値へ焼き込まない。重量の合計・能力フラグの反映は既存の共通入口で継続する。重量上限の算出、持ち方の性能差、技ごとの攻撃入力契約（DF-03）、装備選択UI・見た目の切り替えはこの数値反映とは別の接続項目。
 
+## 3D回避速度の重量補正
+
+`CharacterInfo` の `dodgeWeightCapacity` に正の有限な容量、`dodgeSpeedByWeightRatio` に速度倍率のカーブを設定すると、3D騎士の回避開始時に `EquipmentStatus.totalWeight / dodgeWeightCapacity` をカーブへ渡す。1を超える比率もカーブに渡す。未設定または無効な値では従来の速度を使用する。速度は回避開始時の値を使い、回避時間、無敵、消費SP、キャンセルを維持する。既存のキャラ定義は従来の速度を使う。[回避速度の算出](../../Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialDodge.cs)
+
 ## コンポーネント構成
 | コンポーネント | 責務 | MonoBehaviour? |
 |--------------|------|---------------|
