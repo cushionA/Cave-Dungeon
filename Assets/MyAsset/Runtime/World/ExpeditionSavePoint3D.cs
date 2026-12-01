@@ -128,10 +128,17 @@ namespace Game.Runtime
             CharacterActor3D owner = knight;
             Vector3 position = respawnAnchor.position;
             Quaternion rotation = respawnAnchor.rotation;
+            Scene previousScene = owner.gameObject.scene;
+            CharacterMotor3D previousMotor = owner.Motor;
+            CharacterController previousBody = owner.Body;
+            owner.transform.GetPositionAndRotation(out Vector3 previousPosition, out Quaternion previousRotation);
+            CharacterVitals previousVitals = GameManager.Data.GetVitals(actor.Hash);
+            bool placed = false;
             bool Place(ExpeditionCheckpoint.Resources resources)
             {
                 if (!ReferenceEquals(GameManager.Saves, saves) || knight != owner
                     || !TryGetKnight(out ActorRef resumed) || resumed != actor) { return false; }
+                placed = true;
                 PlaceKnight(owner, position, rotation);
                 resources.Restore(ref GameManager.Data.GetVitals(actor.Hash));
                 return true;
@@ -140,7 +147,22 @@ namespace Game.Runtime
             string scenePath = gameObject.scene.path;
             ExpeditionCheckpoint.Resources restored;
             bool loaded;
-            if (retry != null) { loaded = retry.TryRestoreCheckpoint(saves, scenePath, savePointId, out restored, Place); }
+            if (retry != null)
+            {
+                loaded = retry.TryRestoreCheckpoint(saves, scenePath, savePointId, out restored, Place);
+                if (!loaded && placed && ReferenceEquals(GameManager.Saves, saves) && knight == owner && owner != null
+                    && owner.Actor == actor && GameManager.Actors.IsCurrent(actor) && owner.gameObject.scene == previousScene
+                    && owner.Motor == previousMotor && previousMotor != null && previousMotor.isActiveAndEnabled
+                    && owner.Body == previousBody && previousBody != null && previousBody.enabled)
+                {
+                    PlaceKnight(owner, previousPosition, previousRotation);
+                    ref CharacterVitals vitals = ref GameManager.Data.GetVitals(actor.Hash);
+                    vitals.currentHp = previousVitals.currentHp;
+                    vitals.currentMp = previousVitals.currentMp;
+                    vitals.currentStamina = previousVitals.currentStamina;
+                    vitals.currentArmor = previousVitals.currentArmor;
+                }
+            }
             else if (launch.HasValue)
             {
                 loaded = ExpeditionLaunch.TryRestoreCheckpoint(saves, launch.Value, scenePath, savePointId, out restored, Place);
