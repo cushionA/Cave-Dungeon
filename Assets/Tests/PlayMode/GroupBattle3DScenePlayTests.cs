@@ -149,6 +149,7 @@ namespace Game.Tests.PlayMode
             Assert.That(guarding.Source, Is.EqualTo(commander.Actor));
             Assert.That(guarding.Issuer, Is.EqualTo(FieldOrderIssuer.EnemyCommander));
             Assert.That(guarding.Action, Is.EqualTo(BroadcastAction.Rally));
+            Assert.IsFalse(receipts.Any(r => r.OrderId == guarding.OrderId && r.Recipient == commander.Actor));
             Assert.That(Vector3.Distance(enemy.Motor.FeetPosition, enemyStart), Is.GreaterThan(0.01f));
             FieldOrderReceipt pending = receipts.Single(r => r.Recipient == ally.Actor
                 && r.Status == FieldOrderReceiptStatus.Pending);
