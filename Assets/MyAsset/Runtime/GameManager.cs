@@ -39,6 +39,8 @@ namespace Game.Runtime
         private readonly Dictionary<int, ActorRef> _decisionActors = new Dictionary<int, ActorRef>();
         private Func<int, bool> _canApplyAIDecision;
         private readonly SimulationTickRunner _simulation = new SimulationTickRunner();
+        private static readonly Func<ActorRef, CompanionMpManager> s_PeriodicDamageBarrier =
+            DamageReceiver.GetPeriodicDamageBarrier3D;
         private static readonly ProfilerMarker s_PrepareMarker = new ProfilerMarker("GameLoop.PrepareAI");
         private static readonly ProfilerMarker s_TargetLineOfSightMarker = new ProfilerMarker("AI.Observation.TargetLineOfSight");
         private static readonly ProfilerMarker s_DecisionMarker = new ProfilerMarker("GameLoop.AI.ScheduleAndComplete");
@@ -194,7 +196,7 @@ namespace Game.Runtime
         void ISimulationTickWorld.AdvanceSharedSimulation(float deltaTime, float currentTime)
         {
             _observations.BeginTick(currentTime);
-            _core.StatusEffects.Tick(deltaTime);
+            _core.StatusEffects.Tick(deltaTime, s_PeriodicDamageBarrier);
             _core.Actions.Tick(deltaTime);
             _actions.Tick();
             ProjectileManager projectiles = Projectiles;

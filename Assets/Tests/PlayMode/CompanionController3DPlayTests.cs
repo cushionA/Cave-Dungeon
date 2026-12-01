@@ -166,6 +166,119 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SisterBarrier_PeriodicDamageConsumesMpAndExpiresWhileVanished()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.back * 2f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D enemy = Actor("Enemy", Vector3.forward * 3f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            CompanionController3D companion = sister.gameObject.AddComponent<CompanionController3D>();
+            companion.ConfigureForTest(knight);
+            typeof(CompanionController3D).GetField("mpSettings", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(companion, new CompanionMpSettings
+                {
+                    baseRecoveryRate = 75f, vanishRecoveryMultiplier = 2f, returnThresholdRatio = 0.5f, maxReserveMp = 60,
+                });
+            yield return new WaitForFixedUpdate();
+
+            // AIを止めてMP回復を固定し、通常の共有シミュレーションから各周期を進める。
+            companion.enabled = false;
+            int hash = sister.Actor.Hash;
+            int hp = GameManager.Data.GetVitals(hash).currentHp;
+            GameManager.Data.GetVitals(hash).currentMp = 8f;
+            int hits = 0;
+            int deaths = 0;
+            void CountDamage(DamageResult damage, int source, int target)
+            {
+                if (target != hash) { return; }
+                Assert.AreEqual(enemy.Actor.Hash, source);
+                Assert.AreEqual(StatusEffectId.Poison, damage.appliedEffect);
+                Assert.IsFalse(damage.isKill);
+                hits++;
+            }
+            void CountDeath(int target, int _) { if (target == hash) { deaths++; } }
+            GameManager.Events.OnDamageDealtEvent += CountDamage;
+            GameManager.Events.OnCharacterDeathEvent += CountDeath;
+            try
+            {
+                Assert.IsTrue(GameManager.StatusEffects.Apply(hash, new StatusEffectInfo
+                {
+                    effect = StatusEffectId.Poison, duration = 0.5f, tickInterval = 0.125f, tickDamage = 5f,
+                }, enemy.Actor.Hash));
+
+                GameManager.Instance.SimulationTick(0.125f, Time.time);
+                Assert.AreEqual(3f, GameManager.Data.GetVitals(hash).currentMp);
+                Assert.AreEqual(hp, GameManager.Data.GetVitals(hash).currentHp);
+                Assert.AreEqual(1, hits);
+
+                GameManager.Instance.SimulationTick(0.125f, Time.time);
+                Assert.AreEqual(0f, GameManager.Data.GetVitals(hash).currentMp);
+                Assert.AreEqual(hp, GameManager.Data.GetVitals(hash).currentHp);
+                Assert.IsTrue(GameManager.Data.GetFlags(hash).IsVanished);
+                Assert.IsFalse(sister.Body.enabled);
+                Assert.AreEqual(2, hits);
+                Assert.AreEqual(0, deaths);
+                Assert.IsTrue(GameManager.StatusEffects.Store.IsActive(hash, StatusEffectId.Poison));
+
+                GameManager.Instance.SimulationTick(0.25f, Time.time);
+                Assert.AreEqual(0f, GameManager.Data.GetVitals(hash).currentMp);
+                Assert.AreEqual(hp, GameManager.Data.GetVitals(hash).currentHp);
+                Assert.AreEqual(2, hits);
+                Assert.IsFalse(GameManager.StatusEffects.Store.IsActive(hash, StatusEffectId.Poison));
+
+                companion.enabled = true;
+                for (int i = 0; i < 30 && GameManager.Data.GetFlags(hash).IsVanished; i++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.IsFalse(GameManager.Data.GetFlags(hash).IsVanished);
+                Assert.IsTrue(sister.Body.enabled);
+                Assert.AreEqual(hp, GameManager.Data.GetVitals(hash).currentHp);
+                Assert.AreEqual(2, hits);
+                Assert.AreEqual(0, deaths);
+            }
+            finally
+            {
+                GameManager.Events.OnDamageDealtEvent -= CountDamage;
+                GameManager.Events.OnCharacterDeathEvent -= CountDeath;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator PeriodicDamage_Ordinary3DEnemyDiesAndNotifiesOnce()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.back * 2f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D enemy = Actor("Enemy", Vector3.forward * 3f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            yield return new WaitForFixedUpdate();
+
+            int hash = enemy.Actor.Hash;
+            float mp = GameManager.Data.GetVitals(hash).currentMp;
+            GameManager.Data.GetVitals(hash).currentHp = 7;
+            int deaths = 0;
+            void CountDeath(int target, int source)
+            {
+                if (target != hash) { return; }
+                Assert.AreEqual(knight.Actor.Hash, source);
+                deaths++;
+            }
+            GameManager.Events.OnCharacterDeathEvent += CountDeath;
+            try
+            {
+                Assert.IsTrue(GameManager.StatusEffects.Apply(hash, new StatusEffectInfo
+                {
+                    effect = StatusEffectId.Poison, duration = 0.5f, tickInterval = 0.125f, tickDamage = 5f,
+                }, knight.Actor.Hash));
+
+                GameManager.Instance.SimulationTick(0.5f, Time.time);
+                Assert.AreEqual(0, GameManager.Data.GetVitals(hash).currentHp);
+                Assert.AreEqual(mp, GameManager.Data.GetVitals(hash).currentMp);
+                Assert.AreEqual(ActState.Dead, GameManager.Data.GetFlags(hash).ActState);
+                Assert.AreEqual(1, deaths);
+                Assert.IsFalse(GameManager.StatusEffects.Store.IsActive(hash, StatusEffectId.Poison));
+            }
+            finally { GameManager.Events.OnCharacterDeathEvent -= CountDeath; }
+        }
+
+        [UnityTest]
         public IEnumerator SisterBarrier_DepletingHitKeepsTheAcceptedGroupCastAndItsSlot()
         {
             CharacterActor3D knight = Actor("Knight", Vector3.back * 2f, CharacterBelong.Ally, CharacterFeature.Player);

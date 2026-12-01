@@ -8,7 +8,7 @@ Usage:
   python feature-db.py update <name> --status <status> [--test-passed N] [--test-failed N]
   python feature-db.py get <name>                    # Get single feature
   python feature-db.py set-call-path <name> --file <JSON> # Register or replace an ordered call path
-  python feature-db.py import-call-paths --file designs/call-paths.json # Atomically restore a tracked manifest
+  python feature-db.py import-call-paths --file designs/call-paths.json [--create-missing-features]
   python feature-db.py check-call-path-references  # Check connected manifest references against Git
   python feature-db.py call-paths [name]             # Show implementation, connection, evidence and stale paths
   python feature-db.py list [--status <status>] [--section <id>]  # List features
@@ -182,19 +182,25 @@ def _validate_call_path_manifest(entries, resolve_file):
     return validated
 
 
-def import_call_paths(entries):
+def import_call_paths(entries, *, create_missing_features=False):
     validated = _validate_call_path_manifest(entries, _call_path_file)
+    feature_names = dict.fromkeys(name for name, _ in validated)
     conn = get_connection()
     try:
-        resolved = []
-        for name, payload in validated:
-            feature = conn.execute('SELECT id FROM features WHERE name=?', (name,)).fetchone()
-            if feature is None:
-                raise ValueError(f"Feature '{name}' not found")
-            resolved.append((feature['id'], payload))
         with conn:
-            for feature_id, payload in resolved:
-                _upsert_call_path(conn, feature_id, payload)
+            if create_missing_features:
+                conn.executemany(
+                    'INSERT INTO features(name) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM features WHERE name=?)',
+                    ((name, name) for name in feature_names),
+                )
+            feature_ids = {}
+            for name in feature_names:
+                feature = conn.execute('SELECT id FROM features WHERE name=?', (name,)).fetchone()
+                if feature is None:
+                    raise ValueError(f"Feature '{name}' not found")
+                feature_ids[name] = feature['id']
+            for name, payload in validated:
+                _upsert_call_path(conn, feature_ids[name], payload)
     finally:
         conn.close()
     print(f'Registered {len(validated)} call paths')
@@ -609,10 +615,11 @@ def main():
             raise ValueError('Usage: feature-db.py call-paths [feature]')
         list_call_paths(sys.argv[2] if len(sys.argv) == 3 else None)
     elif cmd == 'import-call-paths':
-        if len(sys.argv) != 4 or sys.argv[2] != '--file':
-            raise ValueError('Usage: feature-db.py import-call-paths --file <JSON>')
+        options = sys.argv[4:]
+        if len(sys.argv) < 4 or sys.argv[2] != '--file' or options not in ([], ['--create-missing-features']):
+            raise ValueError('Usage: feature-db.py import-call-paths --file <JSON> [--create-missing-features]')
         with open(sys.argv[3], encoding='utf-8-sig') as manifest_file:
-            import_call_paths(json.load(manifest_file))
+            import_call_paths(json.load(manifest_file), create_missing_features=bool(options))
     elif cmd == 'check-call-path-references':
         if len(sys.argv) != 2:
             raise ValueError('Usage: feature-db.py check-call-path-references')

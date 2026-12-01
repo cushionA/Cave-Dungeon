@@ -261,6 +261,20 @@ namespace Game.Runtime
             return result;
         }
 
+        internal static CompanionMpManager GetPeriodicDamageBarrier3D(ActorRef target)
+        {
+            SoACharaDataDic data = GameManager.Data;
+            if (!target.IsValid || GameManager.Actors?.IsCurrent(target) != true
+                || data == null || !data.TryGetValue(target.Hash, out _)
+                || data.GetManaged(target.Hash) is not CharacterActor3D actor || actor == null || actor.Actor != target
+                || actor.Damageable is not DamageReceiver receiver || receiver == null || receiver._character != actor)
+            {
+                return null;
+            }
+
+            return receiver.GetDamageBarrier(target, data.GetFlags(target.Hash).Feature);
+        }
+
         private CompanionMpManager GetDamageBarrier(ActorRef target, CharacterFeature feature)
         {
             if (!target.IsValid) { return null; }

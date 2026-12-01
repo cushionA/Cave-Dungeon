@@ -27,6 +27,8 @@ Section: 1 — MVP
 
 Tab／LT で戦闘準備を開き、所持品の武器・コアと習得済みの魔法から選択する。武器を交換すると通常攻撃の定義が変わり、コアは共通の装備処理から能力値に反映する。魔法は3枠に登録でき、選択した枠を Q／RB で使う。装備品IDと各枠の登録・選択は同じセーブスロットに保存する。[装備と魔法枠](../../Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs)・[戦闘準備](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs)
 
+戦闘装備の記録がない旧セーブには、シーンに設定された初期の武器・コア・魔法を所持品の空きに応じて付与する。所持済みの品はそのまま使い、空きができるたびに残りを付与する。移行中は品目のカテゴリとIDごとに受け取り済みを保存する。途中で受け取った品を所持品から除いても、空いた枠には残りの初期品を入れる。初期設定の装備や魔法は入手時点で使えるようにする。途中でプレイヤーが装備を替えたり魔法枠を空けたりした場合はその選択を優先する。付与途中で保存したスロットを読み直しても、所持品と選択を復元して残りの付与を続ける。[装備の保存](../../Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs)
+
 ## 3Dのモーション再生
 
 キャラクターの `Animation Controller` に表示用の `CharacterAnimationController` を設定する。そのAnimatorで基本姿勢と技のクリップを混ぜる。試作の騎士は `Speed`、`Grounded`、`Guarding`、`Dodging` をAnimatorに渡して待機・歩行・空中・ガード・回避を表示する。座標と接地は3Dモーターが確定する。[3Dキャラクター](../../Assets/MyAsset/Runtime/Character/CharacterActor3D.cs) [再生処理](../../Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs)

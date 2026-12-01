@@ -214,7 +214,7 @@ print(json.dumps([row for row in rows if row["feature"] in features], ensure_asc
   - **複数tickの判断**: 護衛への切替時点（踏切前・空中）、盾持ちの注意が味方へ向く間の側面移動、罠での待機・断念、目撃・足音による探索と護衛復帰を追う。継続中の意図・中断条件・期限、情報源と観測tick、護衛対象・脅威・移動先・照準点を `terrain-aware-action-selection` の確認条件に含める。
   - **標的の選択**: 同じtickで、登録プレイヤーを狙う敵と、スタン残り時間がモードの指定秒を超える敵を判定できる。両条件を指定したときは同じ候補に適用する。プレイヤーを守る判断でも、戦闘標的には選んだ敵を渡す。
   - **初撃の見込みと味方への委任**: 接近・硬直・予備動作を含めた初撃時刻を候補ごとに計算し、スタン解除に間に合うかを比べる。護衛への妨害依頼では、担当した味方の行動ID・期限・命中や空振りの結果をもとに、自分が引き取る時点を決める。
-  - **機能DB**: `designs/call-paths.json` の同機能に7経路を登録。スイッチ操作は `activate-observed-gimmick`、護衛とスタンによる標的選択は `select-observed-threat-and-stun` で追跡する。`use-scene-gimmick` と `terrain-aware-action-selection` では接続済みの範囲と次の確認条件を記録する。`profile-and-share-observation` は座標の共通化を反映し、規模別計測を継続する。戦闘接近と特殊移動の2経路は計画段階。計測の基準は `AICore_BurstDecisionPipeline/snapshot-job-apply`。
+  - **機能DB**: `designs/call-paths.json` の同機能に7経路を登録。スイッチ操作は `activate-observed-gimmick`、護衛とスタンによる標的選択は `select-observed-threat-and-stun` で追跡する。`use-scene-gimmick` の現行3D範囲は、作者配置の爆発物を近接・直撃弾と遭遇AIの射撃で起爆し、同室で連動させる経路として接続済み。3Dの接触板・レバー・上下移動を含む装置は個別の作者設計で扱う。`terrain-aware-action-selection` では次の確認条件を記録する。`profile-and-share-observation` は座標の共通化を反映し、規模別計測を継続する。戦闘接近と特殊移動の2経路は計画段階。計測の基準は `AICore_BurstDecisionPipeline/snapshot-job-apply`。
 
 初期化済みの機能DBに親機能がない場合は、一度だけ登録する。
 
@@ -526,16 +526,10 @@ main に取り込まれた「仕様確定版」は新仕様 (perTargetHitLimit �
     - **MPコストは全弾で1回** (アクション単位で消費)
     - **発射中の追加入力受付なし**
     - **発生した弾丸はキャンセル不能** (アクションキャンセルされても発生保証)
-  - 対象: `MagicCaster` / `ProjectileController` スポーン経路 / `ActionPhaseCoordinator` / `MagicDefinition` / `BulletProfile`
+  - 共通アクションが `Active` に入ると `GameActionRuntime` が各次元の発射処理を呼ぶ。ShotAnchor と `spawnAtTarget` を追加する際は、この経路で発射位置を解決する。 [魔法システムの現行実装](../designs/systems/MagicSystem.md#現行実装)
   - **PR #35 第一段階**: `BulletProfile.spawnOffset` (Vector2, ローカル座標) を実装済みだが、新仕様では `ShotAnchor` Transform 方式への移行が予定されているため**廃止方向**
-  - **🚧 ブロッカー (2026-04-26 調査)**: ShotAnchor / spawnAtTarget を実装しても**呼ぶ経路が無い**ため YAGNI 状態で着手不可
-    - `MagicCaster.OnFired` を購読する Runtime ハンドラ (例: `MagicCasterController` / `RuntimeCastHandler`) が**未実装** (購読者 0 件)
-    - `ProjectileManager.SpawnProjectile` の外部呼び出しは **0 件** (内部 ChildBullet と Test のみが利用、PR #35 で追加された `_hitCounts` 等の管理機構もテスト経由でしか動かない状態)
-    - 従って Caster (魔法詠唱) → Manager (弾発射) の接続自体が先行タスク
-  - **着手の前提となる先行タスク**: Cast 行動の Runtime ハンドラ実装 (`MagicCaster.OnFired` 購読 → `GameManager.Projectiles.SpawnProjectile(casterHash, magic, position, direction, ...)` を呼ぶ MonoBehaviour、 position は ShotAnchor offset 込み)
   - **判断ポイント (要相談)**:
     - ShotAnchor を `[SerializeField] private Transform _shotAnchor;` 単純方式にするか、`Dictionary<string, Transform> + anchorKey` まで先行するか
-    - Caster Runtime ハンドラを Player 専用にするか、 全キャラ共通基盤 (BaseCharacter or 別 Component) にするか
     - 既存 `BulletProfile.spawnOffset` を一気に廃止するか、 段階的 deprecate にするか
 
 - [x] **追尾力の時間経過変動** — 実装完了 (PR #35)

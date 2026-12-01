@@ -96,6 +96,9 @@ namespace Game.Runtime
             public float flightDeadline;
             public bool airborne;
             public bool interrupted;
+            public bool unreachable;
+            public Route candidate;
+            public Dictionary<ActorRef, (Vector3 position, float retryAt)> failedCandidates;
 
             public void ResetProgress()
             {
@@ -106,6 +109,7 @@ namespace Game.Runtime
 
         private readonly Dictionary<ActorRef, Route> _routes = new();
         private readonly List<ActorRef> _retired = new();
+        private readonly List<ActorRef> _retiredCandidates = new();
         private readonly Vector3[] _nodes = new Vector3[k_MaxWaypoints + 1];
         private readonly Transform[] _markers = new Transform[k_MaxWaypoints + 1];
         private readonly EncounterJumpLink3D[] _jumps = new EncounterJumpLink3D[k_MaxWaypoints + 1];
@@ -146,9 +150,18 @@ namespace Game.Runtime
         internal void BeginObservation(long tick, List<ActorRef> participants)
         {
             _observationTick = tick;
-            foreach (ActorRef owner in _routes.Keys)
+            foreach (var item in _routes)
             {
-                if (!participants.Contains(owner)) { _retired.Add(owner); }
+                if (!participants.Contains(item.Key)) { _retired.Add(item.Key); }
+                else if (item.Value.failedCandidates is { } failures)
+                {
+                    foreach (ActorRef target in failures.Keys)
+                    {
+                        if (!participants.Contains(target)) { _retiredCandidates.Add(target); }
+                    }
+                    foreach (ActorRef target in _retiredCandidates) { failures.Remove(target); }
+                    _retiredCandidates.Clear();
+                }
             }
             foreach (ActorRef owner in _retired) { Release(owner); }
             _retired.Clear();
@@ -157,7 +170,45 @@ namespace Game.Runtime
         internal bool TryPrepare(CharacterActor3D actor, in EncounterSighting3D sighting, float attackRange,
             Transform[] waypoints, EncounterJumpLink3D[] jumpLinks, LayerMask groundLayers, LayerMask blockers, out Decision decision)
             => TryPrepare(actor, new ObservedTarget(sighting.Target, sighting.ObservationTick, sighting.Position, sighting.TargetCenter),
-                AttackTargetRelation.Hostile, attackRange, waypoints, jumpLinks, groundLayers, blockers, out decision);
+                AttackTargetRelation.Hostile, attackRange, waypoints, jumpLinks, groundLayers, blockers, null, false, out decision, out _);
+
+        internal bool TryPrepareCandidate(CharacterActor3D actor, in EncounterSighting3D sighting, float attackRange,
+            Transform[] waypoints, EncounterJumpLink3D[] jumpLinks, LayerMask groundLayers, LayerMask blockers,
+            out Decision decision, out bool unreachable)
+        {
+            ActorRef owner = actor.Actor;
+            _routes.TryGetValue(owner, out Route active);
+            if (active != null && active.scene != actor.gameObject.scene) { active.failedCandidates?.Clear(); }
+            Route route = active == null || active.target == sighting.Target ? active : (active.candidate ??= new Route());
+            var observation = new ObservedTarget(sighting.Target, sighting.ObservationTick, sighting.Position, sighting.TargetCenter);
+            if (!TryPrepare(actor, observation, AttackTargetRelation.Hostile, attackRange, waypoints, jumpLinks,
+                groundLayers, blockers, route, true, out decision, out unreachable)) { return false; }
+
+            if (active != null && route != active)
+            {
+                // 検査できた候補だけを採用し、再試行時刻と進行状態は相手ごとに保つ。
+                active.candidate = null;
+                route.candidate = active;
+                route.failedCandidates = active.failedCandidates;
+                active.failedCandidates = null;
+                _routes[owner] = route;
+            }
+            return true;
+        }
+
+        internal ActorRef GetRetainedAlternative(ActorRef owner, ActorRef preferred)
+            => _routes.TryGetValue(owner, out Route route) && route.target != preferred && route.next >= 0
+                ? route.target : default;
+
+        internal bool TryGetCandidateRetry(ActorRef owner, ActorRef target, Vector3 position, out float retryAt)
+        {
+            retryAt = 0f;
+            if (!_routes.TryGetValue(owner, out Route route) || route.failedCandidates == null
+                || !route.failedCandidates.TryGetValue(target, out var failed)
+                || (failed.position - position).sqrMagnitude > k_TargetDrift * k_TargetDrift) { return false; }
+            retryAt = failed.retryAt;
+            return true;
+        }
 
         internal Vector3 FollowLeader(CharacterActor3D actor, CharacterActor3D leader, float followDistance,
             Transform[] waypoints, LayerMask groundLayers, LayerMask blockers)
@@ -179,7 +230,7 @@ namespace Game.Runtime
             ActorRef target = leader.Actor;
             ObservedTarget observation = new(target, _observationTick, targetFeet, targetCenter);
             if (TryPrepare(actor, observation, AttackTargetRelation.Friendly, followDistance, waypoints, null,
-                    groundLayers, blockers, out Decision route)
+                    groundLayers, blockers, null, false, out Decision route, out _)
                 && TryFollow(actor, target, route, false, groundLayers, blockers, out Vector3 direction, out _))
             {
                 return direction;
@@ -219,9 +270,10 @@ namespace Game.Runtime
 
         private bool TryPrepare(CharacterActor3D actor, in ObservedTarget observation, AttackTargetRelation relation,
             float approachDistance, Transform[] waypoints, EncounterJumpLink3D[] jumpLinks, LayerMask groundLayers,
-            LayerMask blockers, out Decision decision)
+            LayerMask blockers, Route candidate, bool rememberFailures, out Decision decision, out bool unreachable)
         {
             decision = default;
+            unreachable = false;
             if (observation.tick == 0 || observation.tick != _observationTick) { return false; }
             ActorRef owner = actor.Actor;
             if (!owner.IsValid || !actor.IsAlive || GameManager.Data.GetFlags(owner.Hash).IsVanished) { return false; }
@@ -232,11 +284,19 @@ namespace Game.Runtime
                 || !MultiLockTargeting3D.TryGetActor(observation.actor, out CharacterActor3D target)
                 || target.gameObject.scene != scene || !HasRelation(owner, observation.actor, relation))
             {
-                Remove(owner);
+                if (candidate == null || (_routes.TryGetValue(owner, out Route active) && candidate == active)) { Remove(owner); }
                 return false;
             }
 
-            if (!_routes.TryGetValue(owner, out Route route))
+            if (rememberFailures && TryGetCandidateRetry(owner, observation.actor, observation.feet, out float retryAt)
+                && Time.fixedTime < retryAt)
+            {
+                unreachable = true;
+                return false;
+            }
+
+            Route route = candidate;
+            if (route == null && !_routes.TryGetValue(owner, out route))
             {
                 route = new Route();
                 _routes.Add(owner, route);
@@ -251,6 +311,7 @@ namespace Game.Runtime
                 route.plannedTargetPosition = observation.feet;
                 route.next = -1;
                 route.retryAt = 0f;
+                route.unreachable = false;
             }
 
             Vector3 feet = actor.Motor.FeetPosition;
@@ -270,9 +331,24 @@ namespace Game.Runtime
                 route.retryAt = Time.fixedTime + k_RetryDelay;
                 route.ResetProgress();
                 FindRoute(route, actor, world, target.Body, feet, observation, approachDistance, waypoints, jumpLinks, groundLayers, blockers);
-                if (route.next >= 0) { route.id = ++_nextRouteId; }
+                route.unreachable = route.next < 0;
+                if (rememberFailures)
+                {
+                    Route stored = _routes[owner];
+                    if (route.unreachable)
+                    {
+                        stored.failedCandidates ??= new Dictionary<ActorRef, (Vector3, float)>();
+                        stored.failedCandidates[observation.actor] = (observation.feet, route.retryAt);
+                    }
+                    else { stored.failedCandidates?.Remove(observation.actor); }
+                }
+                if (!route.unreachable) { route.id = ++_nextRouteId; }
             }
-            if (route.next < 0) { return false; }
+            if (route.next < 0)
+            {
+                unreachable = route.unreachable;
+                return false;
+            }
 
             // ジャンプは踏切から着地点までの予測時間を、歩行は現在の足元からの残距離を使う。
             float remaining = route.jumpSteps[route.next].Takeoff != null

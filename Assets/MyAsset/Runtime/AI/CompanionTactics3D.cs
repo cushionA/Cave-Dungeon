@@ -25,6 +25,9 @@ namespace Game.Runtime
         private readonly JudgmentLoop _judgment;
         private readonly ModeController _modes;
         private bool _hasModes;
+        private long _modeAttempt;
+        private int _modeBeforeOrder;
+        private CompanionAIConfig? _nextConfig;
         private long _tick;
         private long _instance;
         private ActionCommandKind _motion;
@@ -53,7 +56,37 @@ namespace Game.Runtime
             _modes = new ModeController(_judgment);
         }
 
+        internal bool HasOrderMode => _modeAttempt != 0;
+
+        internal bool CanChangeOrderMode => !IsExecuting && !_actions.IsPrimaryExecuting(_ownerRef.Hash)
+            && (_motion == ActionCommandKind.Unsupported || Time.fixedTime >= _motionEnd);
+
         internal void SetConfig(CompanionAIConfig config)
+        {
+            if (_modeAttempt != 0) { _nextConfig = config; }
+            else { ApplyConfig(config); }
+        }
+
+        internal void UpdateOrderMode(long attempt, int mode)
+        {
+            if (_nextConfig.HasValue)
+            {
+                ApplyConfig(_nextConfig.Value);
+                _nextConfig = null;
+                _modeBeforeOrder = _modes.CurrentModeIndex;
+            }
+            else if (attempt != 0 && _modeAttempt == 0)
+            {
+                _modeBeforeOrder = _modes.CurrentModeIndex;
+            }
+
+            if (attempt == 0 && _modeAttempt == 0) { return; }
+            _modeAttempt = attempt;
+            int index = attempt != 0 ? mode : _modeBeforeOrder;
+            if (_modes.CurrentModeIndex != index) { _modes.SwitchMode(index); }
+        }
+
+        private void ApplyConfig(CompanionAIConfig config)
         {
             _hasModes = config.modes?.Length > 0;
             _modes.SetModes(config.modes, config.modeTransitionRules);
@@ -74,7 +107,10 @@ namespace Game.Runtime
             if (!_hasModes) { return; }
             Capture();
             if (!_judgment.UseObservation(_observation, _targets)) { return; }
-            _modes.EvaluateTransitions(_ownerRef.Hash, _judgment.CurrentTargetHash, _observation);
+            if (_modeAttempt == 0)
+            {
+                _modes.EvaluateTransitions(_ownerRef.Hash, _judgment.CurrentTargetHash, _observation);
+            }
             _judgment.Tick(deltaTime, null, Time.fixedTime);
         }
 

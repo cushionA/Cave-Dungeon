@@ -15,15 +15,38 @@ namespace Game.Runtime
         {
             private readonly bool _restricted;
             private readonly Collider _allowed;
+            private readonly ExplosiveProp3D _assignedProp;
+            private readonly ulong _assignedPropGeneration;
+            private readonly Action<ActorRef, long> _confirmAssignedDetonation;
 
             // 既定値は通常の着弾。AIは許可した装置だけを起爆し、未指定なら着弾だけ行う。
-            internal ExplosiveContact(Collider allowed)
+            internal ExplosiveContact(Collider allowed, ExplosiveProp3D assignedProp = null,
+                ulong assignedPropGeneration = 0, Action<ActorRef, long> confirmAssignedDetonation = null)
             {
                 _restricted = true;
                 _allowed = allowed;
+                _assignedProp = assignedProp;
+                _assignedPropGeneration = assignedPropGeneration;
+                _confirmAssignedDetonation = confirmAssignedDetonation;
             }
 
             internal bool Allows(Collider contact) => !_restricted || contact == _allowed;
+
+            internal void TryDetonate(ExplosiveProp3D prop, in AttackContext context, Scene scene, PhysicsScene world, long actionId)
+            {
+                if (_confirmAssignedDetonation == null)
+                {
+                    prop.TryDetonate(context, world);
+                    return;
+                }
+
+                if (actionId != 0 && prop == _assignedProp && prop.Generation == _assignedPropGeneration
+                    && prop.gameObject.scene == scene
+                    && prop.TryDetonate(context, world))
+                {
+                    _confirmAssignedDetonation(context.Owner, actionId);
+                }
+            }
         }
 
         private sealed class Shot
@@ -403,7 +426,10 @@ namespace Game.Runtime
             Contact current = FindFirstContact(shot, distance);
             if (current.propCollider != contact.propCollider || !Mathf.Approximately(current.distance, contact.distance)) { return; }
             ExplosiveProp3D prop = ExplosiveProp3D.FindLiveContact(current.propCollider);
-            if (prop != null) { prop.TryDetonate(shot.context, shot.world); }
+            if (prop != null)
+            {
+                shot.explosiveContact.TryDetonate(prop, shot.context, shot.scene, shot.world, shot.attack.actionInstanceId);
+            }
         }
 
         private static void ApplyDamage(Shot shot, CharacterActor3D defender, ActorRef actor, Vector3 origin)

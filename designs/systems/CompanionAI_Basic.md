@@ -127,6 +127,8 @@ public class CompanionMpManager
 - ジャストガードも適用可能（AIルールで条件設定）
 - ガードブレイク相当 = MP大量消費（一撃消滅もありうる）
 
+3Dのシスターが毒などで受ける周期ダメージも、状態異常が算出した量を同じMPバリアへ渡す。消滅中は残り時間が進み、周期ダメージによるMP消費・被弾通知は発生しない。復帰の時点で効果が残っていれば、次の周期から再びMPを消費する。通常の3D個体は周期ダメージをHPに受ける。バリアの被弾通知が持つ `DamageResult.totalDamage` は、通常被弾と周期ダメージのどちらでもバリアに渡したダメージ量を示す。残りMPがその量を下回る場合も、通知の値は渡した量のままとする。 [状態異常の周期処理](../../Assets/MyAsset/Core/Damage/StatusEffectSystem.cs)・[3Dシスターの受け側](../../Assets/MyAsset/Runtime/Combat/DamageReceiver.cs)
+
 ## 追従ロジック
 ```
 distance = |companion.position - player.position|

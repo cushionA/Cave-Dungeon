@@ -182,6 +182,55 @@ class FeatureCallPathTests(unittest.TestCase):
         self.assertEqual(1, len(self.paths("Unregistered")))
         self.assertEqual("logic_tested", self.paths()[0]["verification"])
 
+    def test_call_path_bulk_cli_can_restore_missing_features_without_changing_existing_progress(self):
+        self.capture(feature_db.update_feature, "Status", "complete", 3, 0)
+        existing = json.loads(self.capture(feature_db.get_feature, "Status"))
+        entries = [
+            {"feature": "Missing", "path": self.payload},
+            {"feature": "Missing", "path": {**self.payload, "key": "second-path"}},
+            {"feature": "Status", "path": self.payload},
+        ]
+        manifest = self.root / "call-paths.json"
+        manifest.write_text(json.dumps(entries), encoding="utf-8")
+        args = ["feature-db.py", "import-call-paths", "--file", str(manifest), "--create-missing-features"]
+        with patch.object(feature_db.sys, "argv", args):
+            self.capture(feature_db.main)
+            self.capture(feature_db.main)
+
+        restored = json.loads(self.capture(feature_db.get_feature, "Missing"))
+        self.assertEqual("in_progress", restored["status"])
+        self.assertEqual(0, restored["tests_passed"])
+        self.assertEqual(["hit-to-status", "second-path"], [path["key"] for path in self.paths("Missing")])
+        current = json.loads(self.capture(feature_db.get_feature, "Status"))
+        self.assertEqual(1, len(current.pop("call_paths")))
+        existing.pop("call_paths")
+        self.assertEqual("registered", current.pop("call_path_registration"))
+        existing.pop("call_path_registration")
+        self.assertEqual(existing, current)
+
+    def test_call_path_restore_rolls_back_missing_features_and_paths_on_write_error(self):
+        entries = [
+            {"feature": "First", "path": self.payload},
+            {"feature": "Second", "path": {**self.payload, "key": "blocked"}},
+        ]
+        with contextlib.closing(sqlite3.connect(feature_db.DB_PATH)) as connection:
+            connection.execute("""
+                CREATE TRIGGER block_second_path BEFORE INSERT ON feature_call_paths
+                WHEN NEW.path_key = 'blocked'
+                BEGIN
+                    SELECT RAISE(ABORT, 'cannot insert blocked path');
+                END
+            """)
+        with self.assertRaisesRegex(sqlite3.IntegrityError, "cannot insert blocked path"):
+            feature_db.import_call_paths(entries, create_missing_features=True)
+
+        with contextlib.closing(sqlite3.connect(feature_db.DB_PATH)) as connection:
+            self.assertEqual(0, connection.execute("SELECT count(*) FROM feature_call_paths").fetchone()[0])
+            self.assertEqual(
+                ["Status", "Unregistered"],
+                [row[0] for row in connection.execute("SELECT name FROM features ORDER BY name")],
+            )
+
     def test_call_path_reimport_preserves_outdated_evidence_hashes(self):
         entries = [{"feature": "Status", "path": self.payload}]
         self.capture(feature_db.import_call_paths, entries)

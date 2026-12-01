@@ -33,6 +33,7 @@ namespace Game.Runtime
         private Vector2 _moveInput;
         private float _jumpBufferRemaining;
         private bool _jumpPending;
+        private ActorRef _jumpOwner;
         private ActorRef _heldGuardOwner;
         private ActorRef _guardingOwner;
 
@@ -57,6 +58,7 @@ namespace Game.Runtime
         {
             InputSystem.onActionChange -= OnActionChange;
             BindActions(null);
+            if (_motor != null) { _motor.FinishPlayerJump(); }
         }
 
         private void OnApplicationFocus(bool focused)
@@ -139,9 +141,12 @@ namespace Game.Runtime
 
         private void QueueJump(InputAction.CallbackContext context)
         {
-            if (_playerInput.currentActionMap != context.action.actionMap) { return; }
+            if (_playerInput.currentActionMap != context.action.actionMap
+                || (_actor != null && (!_actor.isActiveAndEnabled || !_actor.IsAlive))) { return; }
             _jumpPending = true;
-            _jumpBufferRemaining = _jumpBufferDuration;
+            _jumpOwner = _actor != null ? _actor.Actor : default;
+            float duration = _actor != null ? _actor.Definition.jumpBufferTime : _jumpBufferDuration;
+            _jumpBufferRemaining = float.IsFinite(duration) ? Mathf.Max(0f, duration) : 0f;
         }
 
         private void BeginGuard(InputAction.CallbackContext context)
@@ -306,6 +311,7 @@ namespace Game.Runtime
         {
             _jumpPending = false;
             _jumpBufferRemaining = 0f;
+            _jumpOwner = default;
         }
 
         private void FixedUpdate()
@@ -375,18 +381,32 @@ namespace Game.Runtime
                 moveDirection = CameraRelativeDirection(_moveInput, GameplayCamera);
             }
 
-            bool jumpPressed = _jumpPending && !movementBlocked && _motor.IsGrounded;
-            if (_jumpPending)
+            if (_jumpPending && (_jump == null || !_jump.enabled || _playerInput.currentActionMap != _gameplayMap
+                || (_actor != null && _actor.Actor != _jumpOwner)))
             {
-                _jumpBufferRemaining -= deltaTime;
-                if (jumpPressed || _jumpBufferRemaining <= 0f) { ClearJump(); }
+                ClearJump();
             }
 
+            bool jumpRequested = _jumpPending && !movementBlocked;
+            bool jumpAccepted = false;
             if (TryGetDodgeMovement(actionsRuntime, out Vector3 dodgeVelocity))
             {
                 _motor.SimulateVelocityStep(dodgeVelocity, deltaTime);
             }
-            else { _motor.Simulate(moveDirection, jumpPressed, deltaTime); }
+            else if (_actor != null)
+            {
+                jumpAccepted = _motor.SimulatePlayerStep(moveDirection, jumpRequested, deltaTime, _actor, actionsRuntime);
+            }
+            else
+            {
+                jumpAccepted = jumpRequested && _motor.IsGrounded;
+                _motor.Simulate(moveDirection, jumpAccepted, deltaTime);
+            }
+            if (_jumpPending)
+            {
+                _jumpBufferRemaining -= deltaTime;
+                if (jumpAccepted || _jumpBufferRemaining <= 0f) { ClearJump(); }
+            }
             ConsumeCooperation();
             ConsumeItemInput();
             ConsumeGripSwitch();

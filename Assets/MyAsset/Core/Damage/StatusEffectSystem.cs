@@ -162,7 +162,9 @@ namespace Game.Core
             Store.ClearAll(hash);
         }
 
-        public void Tick(float deltaTime)
+        public void Tick(float deltaTime) => Tick(deltaTime, null);
+
+        public void Tick(float deltaTime, Func<ActorRef, CompanionMpManager> findPeriodicDamageBarrier)
         {
             Store.TickAll(deltaTime, _ticks);
             for (int i = 0; i < _ticks.Count; i++)
@@ -173,16 +175,27 @@ namespace Game.Core
                 {
                     continue;
                 }
-                ref CharacterVitals vitals = ref _data.GetVitals(tick.targetHash);
-                int hp = vitals.currentHp;
+                int hp = _data.GetVitals(tick.targetHash).currentHp;
                 if (hp <= 0)
                 {
                     continue;
                 }
 
-                int actualDamage = Math.Min(hp, tick.damage);
-                vitals.currentHp = hp - actualDamage;
-                bool isKill = actualDamage == hp;
+                CompanionMpManager barrier = findPeriodicDamageBarrier?.Invoke(tick.targetRef);
+                if (barrier != null && barrier.IsVanished) { continue; }
+
+                int actualDamage = tick.damage;
+                bool isKill = false;
+                if (barrier != null)
+                {
+                    barrier.ApplyBarrierDamage(actualDamage);
+                }
+                else
+                {
+                    actualDamage = Math.Min(hp, actualDamage);
+                    _data.GetVitals(tick.targetHash).currentHp = hp - actualDamage;
+                    isKill = actualDamage == hp;
+                }
                 if (isKill)
                 {
                     _data.GetFlags(tick.targetHash).ActState = ActState.Dead;

@@ -135,6 +135,7 @@ namespace Game.Runtime
             _overlay?.RemoveFromHierarchy();
             _overlay = null;
             _contents = null;
+            _discoveryProgress = null;
             _status = null;
             _source = null;
             _saves = null;

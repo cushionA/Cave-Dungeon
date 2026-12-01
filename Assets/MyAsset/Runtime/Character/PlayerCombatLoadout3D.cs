@@ -387,7 +387,7 @@ namespace Game.Runtime
             if ((GameManager.Data.GetFlags(owner.Hash).Feature & CharacterFeature.Player) == 0) { return false; }
             ObserveSaves();
             PlayerCombatLoadoutSelection selection = GameManager.CombatLoadout;
-            if (selection.TryInitialize()) { AssignStartingLoadout(selection); }
+            if (!selection.IsInitialized) { AssignStartingLoadout(selection); }
             InitializeCooperation(selection);
 
             if (_equipmentOwner != owner)
@@ -484,21 +484,33 @@ namespace Game.Runtime
 
         private void AssignStartingLoadout(PlayerCombatLoadoutSelection selection)
         {
+            bool allGranted = true;
             foreach (WeaponOption option in weapons)
             {
-                if (option?.StartingOwned == true && FindWeapon(option.ItemId) == option) { GrantStarter(option.ItemId, ItemCategory.Weapon); }
+                if (option?.StartingOwned == true && FindWeapon(option.ItemId) == option)
+                {
+                    allGranted &= selection.TryGrantStarter(option.ItemId, ItemCategory.Weapon);
+                }
             }
             foreach (CoreOption option in cores)
             {
-                if (option?.StartingOwned == true && FindCore(option.ItemId) == option) { GrantStarter(option.ItemId, ItemCategory.Core); }
+                if (option?.StartingOwned == true && FindCore(option.ItemId) == option)
+                {
+                    allGranted &= selection.TryGrantStarter(option.ItemId, ItemCategory.Core);
+                }
             }
             foreach (SpellOption option in spells)
             {
-                if (option?.StartingOwned == true && FindSpell(option.ItemId) == option) { GrantStarter(option.ItemId, ItemCategory.PlayerMagic); }
+                if (option?.StartingOwned == true && FindSpell(option.ItemId) == option)
+                {
+                    allGranted &= selection.TryGrantStarter(option.ItemId, ItemCategory.PlayerMagic);
+                }
             }
-            if (FindWeapon(startingWeaponId) != null) { selection.TryEquipWeapon(startingWeaponId); }
-            if (FindCore(startingCoreId) != null) { selection.TryEquipCore(startingCoreId); }
-            if (FindSpell(startingSpellId) != null) { selection.TryAssignSpell(0, startingSpellId); }
+            selection.ApplyStarterSelection(
+                FindWeapon(startingWeaponId)?.ItemId ?? PlayerCombatLoadoutSelection.k_EmptyItem,
+                FindCore(startingCoreId)?.ItemId ?? PlayerCombatLoadoutSelection.k_EmptyItem,
+                FindSpell(startingSpellId)?.ItemId ?? PlayerCombatLoadoutSelection.k_EmptyItem,
+                allGranted);
         }
 
         private void InitializeCooperation(PlayerCombatLoadoutSelection selection)
