@@ -39,6 +39,7 @@ namespace Game.Runtime
         [SerializeField] private CharacterActor3D alliedCommander;
         [SerializeField] private CharacterActor3D enemyCommander;
         [SerializeField] private bool enemyRallyOnStart;
+        [SerializeField] private CharacterActor3D enemyOpeningRallyReporter;
         [SerializeField] private EncounterCombatant3D[] initialCombatants;
         [SerializeField] private EncounterSession3D objective;
         [SerializeField, Min(0.1f)] private float sightRange = 16f;
@@ -322,6 +323,12 @@ namespace Game.Runtime
             if (_openingEnemyRallyCommander.IsValid && _openingEnemyRallyCommander != commander)
             {
                 _openingEnemyRallyAttempt = 0;
+                return;
+            }
+
+            if (!ReferenceEquals(enemyOpeningRallyReporter, null)
+                && (enemyOpeningRallyReporter == null || !_observation.HasCurrentReport(commander, enemyOpeningRallyReporter.Actor)))
+            {
                 return;
             }
 

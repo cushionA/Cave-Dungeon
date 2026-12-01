@@ -127,6 +127,25 @@ namespace Game.Runtime
         /// <summary>最後に固定した観測を、その時点の世代付き参照で確認する。</summary>
         public bool CanSee(ActorRef observer, ActorRef target) => _visiblePairs.Contains((observer, target));
 
+        internal bool HasCurrentReport(ActorRef recipient, ActorRef reporter)
+        {
+            ActorRegistry actors = GameManager.Actors;
+            if (recipient == reporter || actors == null || !actors.IsCurrent(recipient) || !actors.IsCurrent(reporter)
+                || !_participantsByActor.TryGetValue(recipient, out Participant receiver)
+                || !_participantsByActor.TryGetValue(reporter, out Participant source)
+                || source.faction != receiver.faction || source.scope != receiver.scope || source.world != receiver.world)
+            {
+                return false;
+            }
+
+            foreach (EncounterSighting3D sighting in SightingsFor(source.faction))
+            {
+                if (sighting.Observer == reporter && sighting.ObservationTick == Tick
+                    && sighting.World == receiver.world && actors.IsCurrent(sighting.Target)) { return true; }
+            }
+            return false;
+        }
+
         internal bool CanRetainSighting(ActorRef recipient, CharacterBelong faction, in EncounterSighting3D sighting)
             => sighting.ObservationTick < Tick
                 && _participantsByActor.TryGetValue(recipient, out Participant observer)
