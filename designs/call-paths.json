@@ -6780,6 +6780,47 @@
   {
     "feature": "EquipmentSystem_EquipUnequip",
     "path": {
+      "key": "kick-away-from-native-3d-wall-with-owned-ability",
+      "title": "所有した壁蹴り能力で接触した3Dの壁を蹴る",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.QueueJump / FixedUpdate",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs",
+          "symbol": "CharacterFlags.AbilityFlags",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.OnControllerColliderHit / SimulatePlayerStep",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Movement/AdvancedMovementLogic.cs",
+          "symbol": "AdvancedMovementLogic.TryWallKickWithAlternation",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.Simulate",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs"
+      ],
+      "notes": "既存の3Dテストシーンの壁で、装備からの能力を持つ場合のジャンプ入力、壁から離れる速度、同じ壁の連続蹴りを妨げる着地条件を確認する。恒久取得の配置と通路ゲートは上位経路で追跡する。"
+    }
+  },
+  {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
       "key": "open-native-3d-routes-with-owned-movement-abilities",
       "title": "装備・恒久の移動能力から3Dアクションと経路開通を判断する",
       "implementation_status": "planned",
