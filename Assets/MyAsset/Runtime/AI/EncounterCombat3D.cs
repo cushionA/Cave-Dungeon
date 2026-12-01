@@ -62,6 +62,8 @@ namespace Game.Runtime
         private EncounterCombatant3D assignedHitLeader;
         [SerializeField, Tooltip("先行役が指定対象に命中し、攻撃枠を解放してから攻撃する。")]
         private EncounterCombatant3D assignedHitFollower;
+        [SerializeField, Tooltip("任意。先行役の直撃弾でこの装置を起爆した場合だけ後続へ合図する。")]
+        private ExplosiveProp3D assignedDirectExplosive;
         [SerializeField, Min(0f), Tooltip("集中攻撃の発令から先行攻撃が受理されるまでの秒数。0は期限なし。")]
         private float assignedHitPreparationSeconds;
         [SerializeField, Min(0f), Tooltip("先行攻撃の受理から後続攻撃が受理されるまでの秒数。0は期限なし。")]

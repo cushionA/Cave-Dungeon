@@ -139,6 +139,137 @@ namespace Game.Tests.PlayMode
         public IEnumerator AuthoredFocusFire_WithinBothDeadlines_SisterStillStartsAfterTheHit()
             => RunAssignedFocusFire(AssignedHitCase.WithinDeadlines);
 
+        [UnityTest]
+        public IEnumerator AssignedExplosive_WaitsForDirectDetonationAndCompletedLeadGroup()
+            => RunAssignedExplosive(reenableProp: false);
+
+        [UnityTest]
+        public IEnumerator AssignedExplosive_ReenabledPropCannotSatisfyAnEarlierShot()
+            => RunAssignedExplosive(reenableProp: true);
+
+        private IEnumerator RunAssignedExplosive(bool reenableProp)
+        {
+            const string donorScenePath = "Assets/Scenes/ExplosiveChain3DTestScene.unity";
+            const string attackPath = "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset";
+            TestSceneHelper.Cleanup();
+            yield return null;
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(k_ScenePath,
+                new LoadSceneParameters(LoadSceneMode.Additive, LocalPhysicsMode.Physics3D));
+            _scene = SceneManager.GetSceneByPath(k_ScenePath);
+            var encounter = Find("Group battle").GetComponent<EncounterCombat3D>();
+            var knight = Find("[PLACEHOLDER] Knight").GetComponent<CharacterActor3D>();
+            var lead = Find("Shield ally A").GetComponent<CharacterActor3D>();
+            var follower = Find("[PLACEHOLDER] Sister").GetComponent<CharacterActor3D>();
+            var enemy = Find("Enemy vanguard A").GetComponent<CharacterActor3D>();
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            Find("Shield ally B").SetActive(false);
+            Find("Enemy vanguard B").SetActive(false);
+            Find("[PLACEHOLDER] Enemy caster").SetActive(false);
+            for (int step = 0; step < 30 && !encounter.CanReceivePlayerOrders(knight); step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(encounter.CanReceivePlayerOrders(knight), Is.True);
+            Assert.IsTrue(GameManager.StatusEffects.Apply(enemy.Actor.Hash,
+                new StatusEffectInfo { effect = StatusEffectId.Freeze, duration = 20f }));
+
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(donorScenePath,
+                new LoadSceneParameters(LoadSceneMode.Additive, LocalPhysicsMode.Physics3D));
+            Scene donorScene = SceneManager.GetSceneByPath(donorScenePath);
+            ExplosiveProp3D prop = UnityEngine.Object.Instantiate(donorScene.GetRootGameObjects()
+                .Single(item => item.name == "Linked explosive").GetComponent<ExplosiveProp3D>());
+            SceneManager.MoveGameObjectToScene(prop.gameObject, _scene);
+            yield return SceneManager.UnloadSceneAsync(donorScene);
+
+            var leadSettings = new SerializedObject(lead.GetComponent<EncounterCombatant3D>());
+            leadSettings.FindProperty("attack").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AttackInfo>(attackPath);
+            leadSettings.FindProperty("attackRange").floatValue = 6.5f;
+            leadSettings.ApplyModifiedPropertiesWithoutUndo();
+            var settings = new SerializedObject(encounter);
+            settings.FindProperty("assignedDirectExplosive").objectReferenceValue = prop;
+            settings.FindProperty("assignedHitExecutionSeconds").floatValue = 3f;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+
+            Place(knight.Motor, new Vector3(2.8f, 0.08f, -5.8f));
+            Place(lead.Motor, new Vector3(4f, 0.08f, -6f));
+            Place(follower.Motor, new Vector3(5.3f, 0.08f, -5.5f));
+            Place(enemy.Motor, new Vector3(4f, 0.08f, -2.5f));
+            prop.transform.position = new Vector3(3.1f, 0.95f, -2.9f);
+            Physics.SyncTransforms();
+
+            ActionExecutionSystem execution = GameManager.Actions.Execution;
+            ActorRef target = enemy.Actor;
+            int enemyHp = GameManager.Data.GetVitals(target.Hash).currentHp;
+            long leadAction = 0;
+            long leadGroup = 0;
+            bool leadCompleted = false;
+            bool launched = false;
+            bool detonated = false;
+            bool followerStarted = false;
+            prop.OnDetonated.AddListener(() => detonated = true);
+            using IDisposable starts = GameManager.Events.OnActionExecution.Subscribe(notice =>
+            {
+                if (notice.kind != ActionSignalKind.Started) { return; }
+                ActionExecution action = notice.execution;
+                if (action.ownerRef == lead.Actor && action.targetRef == target && leadAction == 0)
+                {
+                    leadAction = action.instanceId;
+                    execution.TryGetGroupId(leadAction, out leadGroup);
+                }
+                if (action.ownerRef != follower.Actor || followerStarted) { return; }
+                Assert.That(action.targetRef, Is.EqualTo(target));
+                Assert.IsTrue(leadCompleted);
+                Assert.IsTrue(detonated);
+                followerStarted = true;
+            });
+
+            void ObserveGroup(ActionGroupEvent notice)
+            {
+                if (leadGroup != 0 && notice.ownerRef == lead.Actor && notice.groupId == leadGroup
+                    && notice.kind == ActionGroupSignalKind.Completed) { leadCompleted = true; }
+            }
+
+            execution.GroupChanged += ObserveGroup;
+            try
+            {
+                Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.FocusFire, target));
+                for (int step = 0; step < 175 && !followerStarted; step++)
+                {
+                    yield return new WaitForFixedUpdate();
+                    if (launched || leadAction == 0 || GameManager.Projectiles3D.ActiveCount == 0) { continue; }
+                    Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(1));
+                    Assert.IsFalse(detonated);
+                    Assert.IsFalse(followerStarted);
+                    Place(enemy.Motor, new Vector3(5.6f, 0.08f, -2.5f));
+                    if (reenableProp)
+                    {
+                        prop.gameObject.SetActive(false);
+                        prop.gameObject.SetActive(true);
+                        Physics.SyncTransforms();
+                    }
+                    launched = true;
+                }
+                Assert.That(leadAction, Is.Positive);
+                Assert.That(leadGroup, Is.Positive);
+                Assert.IsTrue(launched, "The accepted lead must release a real projectile.");
+                Assert.IsTrue(leadCompleted);
+                Assert.That(enemy.Actor, Is.EqualTo(target));
+                Assert.IsTrue(enemy.IsAlive);
+                if (reenableProp)
+                {
+                    Assert.IsFalse(detonated);
+                    Assert.IsFalse(followerStarted);
+                    Assert.That(GameManager.Data.GetVitals(target.Hash).currentHp, Is.EqualTo(enemyHp));
+                }
+                else
+                {
+                    Assert.IsTrue(detonated, "The accepted lead projectile must detonate the configured prop.");
+                    Assert.IsTrue(followerStarted);
+                }
+            }
+            finally { execution.GroupChanged -= ObserveGroup; }
+        }
+
         private IEnumerator RunAssignedFocusFire(AssignedHitCase test)
         {
             TestSceneHelper.Cleanup();
