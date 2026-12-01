@@ -27,11 +27,16 @@ namespace Game.Core
                 ? actor.publishedFlags : AbilityFlag.None);
         }
 
-        internal void RegisterPermanentAbilityOwner(int ownerHash, PermanentPlayerAbilities abilities)
+        internal void SetPermanentAbilityOwner(int ownerHash, PermanentPlayerAbilities abilities)
         {
-            if (_permanentOwner != 0) { return; }
+            int previousOwner = _permanentOwner;
             _permanentOwner = ownerHash;
             _permanentAbilities = abilities;
+            if (Recalculate(ownerHash, false) && TryGetActor(ownerHash, out EquipmentActorState actor))
+            {
+                _notifiedFlags[ownerHash] = actor.publishedFlags;
+            }
+            if (previousOwner != 0) { Recalculate(previousOwner); }
         }
 
         internal void RefreshPermanentAbilityOwner()

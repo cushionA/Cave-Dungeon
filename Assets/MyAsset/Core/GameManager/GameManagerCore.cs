@@ -131,20 +131,20 @@ namespace Game.Core
             basis.combat.statusDefense.Validate();
             int index = _data.Add(hash, vitals, basis.combat, flags, basis.movement,
                 default, default, default, managed);
-            _actors.Register(hash);
+            ActorRef registered = _actors.Register(hash);
             _data.GetBaseStats(hash) = basis;
             _data.GetGrowth(hash) = growth;
             defenseState.previousActState = flags.ActState;
             defenseState.continuousJustGuardUntil = -1f;
             _data.GetDefenseState(hash) = defenseState;
             _statusEffects.Register(hash);
-            if (ownsPermanentAbilities && (flags.Feature & CharacterFeature.Player) != 0)
-            {
-                Stats.RegisterPermanentAbilityOwner(hash, _permanentAbilities);
-            }
             _equipment.Register(hash);
             _actions.RegisterActor(hash);
-            _events.FireCharacterRegistered(hash);
+            if (ownsPermanentAbilities && (flags.Feature & CharacterFeature.Player) != 0)
+            {
+                Stats.SetPermanentAbilityOwner(hash, _permanentAbilities);
+            }
+            if (_actors.IsCurrent(registered)) { _events.FireCharacterRegistered(hash); }
             return index;
         }
 
