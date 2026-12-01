@@ -71,6 +71,8 @@ flowchart LR
 
 遭遇の個体設定 `Projectile Guard Duration` に正の秒数を指定すると、共通の近傍弾観測半径内で、現在の防御方向へ向かう可視の敵対直進弾に反応する。弾の初回接触がその個体であり、ガードが終了する固定更新より前に届き、主アクションを実行していない場合に、その時間だけ共通ガードを要求する。近傍弾数によるシスターの既存ルールは引き続き利用できる。受理した反応ガード中はその場で構え、終了後は遭遇での移動と攻撃判断を続ける。既定値の0では個体の反応を無効にする。[遭遇の個体設定](../../Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs) [直進弾の予測](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.ReactiveGuard.cs)
 
+個体の `Guard Visible Melee Windup` を有効にすると、同じ秒数で、自分を明示標的とする近接の予備動作にも反応する。遭遇の観測tickで個体自身が同じ物理世界の敵を視認しており、現在の防御方向から受けられる場合に構える。動作・標的・発射元の世代はガード受理の直前にも照合し、実際の被弾でガードを成立させる。 [遭遇個体のガード](../../Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs)
+
 少数時は同期判定を比較基準にする。対象数が増えた場合は観測から結果までを3Dで計測し、純粋な候補評価に既存のJobs/Burstを使い分ける。Unityの物理照会、行動受付、アニメーションは従来の実行境界を使う。Sentis・モデルの学習と導入は保留とし、判断境界に特定の推論形式を要求しない。 [既存の計測記録](../../docs/reports/experiments/2026-11-24_ai-terrain-gimmicks.md)
 
 ## 通知・号令・任務
