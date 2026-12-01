@@ -16,9 +16,11 @@ namespace Game.Core
 
         public PermanentPlayerAbilities(SaveManager saves) => _saves = saves;
 
+        public bool CanGrant(AbilityFlag flags) => !_saves.IsApplyingLoad && (_savedFlags & flags) != flags;
+
         public bool Grant(AbilityFlag flags)
         {
-            if (_saves.IsApplyingLoad || (_savedFlags & flags) == flags) { return false; }
+            if (!CanGrant(flags)) { return false; }
             _savedFlags |= flags;
             PublishedFlags = _savedFlags;
             return true;

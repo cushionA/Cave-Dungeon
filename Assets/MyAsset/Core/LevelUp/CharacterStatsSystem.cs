@@ -78,6 +78,10 @@ namespace Game.Core
             return true;
         }
 
+        /// <summary>現在の遠征騎士が、指定した能力をスロットに追加できるか。</summary>
+        public bool CanGrantPermanentAbilityFlags(int ownerHash, AbilityFlag flags) =>
+            ownerHash != 0 && ownerHash == _permanentOwner && _permanentAbilities.CanGrant(flags);
+
         public bool GrantAbilityFlags(int ownerHash, AbilityFlag flags)
         {
             if (!_equipment.TryGetMutableHolder(ownerHash, out EquipmentHolder holder)
