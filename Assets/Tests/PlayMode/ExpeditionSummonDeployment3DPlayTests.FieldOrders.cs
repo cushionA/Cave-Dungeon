@@ -349,6 +349,7 @@ namespace Game.Tests.PlayMode
         {
             Vector3 spawn = _positions[0].position;
             CharacterActor3D knight = CreateCharacter("Knight", spawn + Vector3.forward * 4f, CharacterFeature.Player);
+            knight.gameObject.SetActive(true);
             EncounterCombat3D encounter = null;
             if (inEncounter)
             {
