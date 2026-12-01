@@ -731,7 +731,7 @@ namespace Game.Core
             public bool TryGetLastAttacker(int owner, out ActorRef attacker)
             {
                 attacker = default;
-                if (!scoresAvailable || !TryGetIndex(owner, out int index)) { return false; }
+                if (!TryGetIndex(owner, out int index)) { return false; }
                 attacker = lastAttackers[index];
                 return attacker.IsValid;
             }

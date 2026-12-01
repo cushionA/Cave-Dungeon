@@ -7217,6 +7217,70 @@
   {
     "feature": "AICore_SharedDecision3D",
     "path": {
+      "key": "select-observed-last-attacker-for-companion-tactics-3d",
+      "title": "3Dでシスターに成立した命中を最終攻撃者の選択へ渡す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ReceiveDamage3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
+          "symbol": "GameEvents.OnDamageDealtEvent",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.RecordIncomingHit",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Capture",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.RecordLastAttacker",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
+          "symbol": "AIDecisionSystem.NativeWorld.TryGetLastAttacker",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
+          "symbol": "AIQueryKernel.SelectTarget",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
+        "Assets/Tests/EditMode/AIObservationContextTests.cs",
+        "Assets/Tests/EditMode/AIDecisionSystemTests.cs"
+      ],
+      "notes": "確定した正のダメージの発生元を現在の個体観測と照合する。遮蔽中は発生元や別の敵を選ばず、視認できた場合に選択する。セーブ復元前に成立した命中や、登録世代が一致しない発生元は選択へ渡さない。ダメージスコアの観測とは独立する。Unity 6000.6.8f1 の CompanionController3DPlayTests 8件と AIObservationContextTests・AIDecisionSystemTests 計66件が成功。スロット復元でも管理と個体の登録世代を保ち、復元前の命中を選択せず、復元後に成立した命中から再開することを確認した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs": "2cd85f14f5023a46f5779566d7f8e03220201f5c0cd8c4bf15079ee3513e119c",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "5e777f0a78e3e9fffeaf521ca0b6d3fcc5569ae6c9b351b726cd615b10afde72",
+        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b333e2aadf452130ec3aea273f62e7dce56f96eced210c9ef2b2343f36493193",
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "970d7710584e29e67cc3aea84dd9cbd75df2e20c9302cf482137d5b947f768a5",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "e44f4fcc4645a7d8c2aa6bc4c91e550839a38d830dcef8c07f80bbce7191698f",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
+        "Assets/Tests/EditMode/AIDecisionSystemTests.cs": "3483456cdff50c7d785b874c8486844fce8f8f7acaa8fe1bcb2a67433fc6aeff",
+        "Assets/Tests/EditMode/AIObservationContextTests.cs": "28b6c88ab5c6ccce4328a7bdd398e3720c06b4a9f4c245bb7c39638f042097b6",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "1f51e795b945f8ea2118b414cd5f0c060388c319865c35b22747607dc2597a49"
+      }
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
       "key": "project-native-sister-direct-line-of-sight",
       "title": "探索シスターが直接観測した個体の射線を既存の戦術条件へ渡す",
       "implementation_status": "implemented",

@@ -867,6 +867,103 @@ namespace Game.Tests.PlayMode
             bool IsGuarding() => GameManager.Data.GetDefenseState(hash).isGuarding;
         }
 
+        [UnityTest]
+        public IEnumerator AppliedTactic_LastAttackerTargetsOnlyTheVisibleActorThatLandedTheHit()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.left * 2f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D attacker = Actor("Attacker", Vector3.forward * 1.5f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D bystander = Actor("Bystander", Vector3.right * 1.25f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            ConfigureLastAttackerTactic(knight, sister);
+            yield return new WaitForFixedUpdate();
+            int attackerHp = GameManager.Data.GetVitals(attacker.Actor.Hash).currentHp;
+            int bystanderHp = GameManager.Data.GetVitals(bystander.Actor.Hash).currentHp;
+
+            LandHitOnSister(attacker, sister);
+
+            BoxCollider partition = new GameObject("Opaque partition").AddComponent<BoxCollider>();
+            partition.transform.position = new Vector3(0f, 0.85f, 0.75f);
+            partition.size = new Vector3(0.9f, 1.7f, 0.05f);
+            for (int i = 0; i < 30; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(GameManager.Data.GetVitals(attacker.Actor.Hash).currentHp, Is.EqualTo(attackerHp));
+            Assert.That(GameManager.Data.GetVitals(bystander.Actor.Hash).currentHp, Is.EqualTo(bystanderHp));
+
+            partition.enabled = false;
+            for (int i = 0; i < 60 && GameManager.Data.GetVitals(attacker.Actor.Hash).currentHp == attackerHp; i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(GameManager.Data.GetVitals(attacker.Actor.Hash).currentHp, Is.LessThan(attackerHp));
+            Assert.That(GameManager.Data.GetVitals(bystander.Actor.Hash).currentHp, Is.EqualTo(bystanderHp));
+        }
+
+        [UnityTest]
+        public IEnumerator AppliedTactic_LastAttackerForgetsHitsFromBeforeSlotRestore()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.left * 2f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D attacker = Actor("Attacker", Vector3.forward * 1.5f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            ConfigureLastAttackerTactic(knight, sister);
+            yield return new WaitForFixedUpdate();
+
+            SaveManager saves = GameManager.Saves;
+            ActorRef owner = sister.Actor;
+            ActorRef source = attacker.Actor;
+            ulong previousRevision = saves.LoadRevision;
+            int attackerHp = GameManager.Data.GetVitals(source.Hash).currentHp;
+            Assert.IsNotNull(saves.Save(0));
+            LandHitOnSister(attacker, sister);
+            Assert.IsTrue(saves.Load(0));
+            Assert.AreSame(saves, GameManager.Saves);
+            Assert.AreEqual(previousRevision + 1, saves.LoadRevision);
+            Assert.AreEqual(owner, sister.Actor);
+            Assert.AreEqual(source, attacker.Actor);
+
+            for (int i = 0; i < 45; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(GameManager.Data.GetVitals(source.Hash).currentHp, Is.EqualTo(attackerHp));
+
+            LandHitOnSister(attacker, sister);
+            for (int i = 0; i < 60 && GameManager.Data.GetVitals(source.Hash).currentHp == attackerHp; i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(GameManager.Data.GetVitals(source.Hash).currentHp, Is.LessThan(attackerHp));
+        }
+
+        private void ConfigureLastAttackerTactic(CharacterActor3D knight, CharacterActor3D sister)
+        {
+            CompanionController3D companion = sister.gameObject.AddComponent<CompanionController3D>();
+            companion.ConfigureForTest(knight);
+            AttackInfo sword = MakeAttack();
+            typeof(CompanionController3D).GetField("attacks", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(companion, new[] { sword });
+            companion.SetAIConfig(new CompanionAIConfig
+            {
+                modes = new[] { new AIMode
+                {
+                    targetRules = new[] { new AIRule { actionIndex = 0, probability = 100 } },
+                    targetSelects = new[] { new AITargetSelect
+                    {
+                        sortKey = TargetSortKey.LastAttacker,
+                        isDescending = true,
+                        filter = new TargetFilter { belong = CharacterBelong.Enemy },
+                    } },
+                    actions = new[] { new ActionSlot { execType = ActionExecType.Attack, actionDefinitionId = sword.PersistentId } },
+                    actionRules = System.Array.Empty<AIRule>(),
+                } },
+            });
+        }
+
+        private static void LandHitOnSister(CharacterActor3D attacker, CharacterActor3D sister)
+        {
+            DamageData incoming = new DamageData { motionValue = 1f, attackElement = Element.Slash };
+            AttackContext context = AttackContext.Capture(attacker.Actor, new ElementalStatus { slash = 20 },
+                1f, CharacterBelong.Enemy, null, targetRelations: AttackTargetRelation.Hostile);
+            context.ApplyTo(ref incoming, sister.Actor);
+            Assert.That(sister.GetComponent<DamageReceiver>().ReceiveDamage3D(incoming, attacker.transform.position).totalDamage,
+                Is.Positive);
+        }
+
         private AttackInfo MakeAttack()
         {
             MotionDefinition motion = ScriptableObject.CreateInstance<MotionDefinition>();
