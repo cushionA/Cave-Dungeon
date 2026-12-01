@@ -63,6 +63,17 @@ namespace Game.Core
                 return 0;
             }
 
+            if (IsUniqueEquipmentOrAbility(category))
+            {
+                if (HasUniqueEquipmentOrAbility(itemId, category) || _items.Count >= k_MaxSlotCount)
+                {
+                    return 0;
+                }
+
+                _items.Add(new ItemEntry { itemId = itemId, category = category, count = 1, maxStack = 1 });
+                return 1;
+            }
+
             int remaining = count;
             int added = 0;
 
@@ -196,6 +207,13 @@ namespace Game.Core
             }
             return (int)Math.Min(total, int.MaxValue);
         }
+
+        internal bool HasUniqueEquipmentOrAbility(int itemId, ItemCategory category) =>
+            IsUniqueEquipmentOrAbility(category) && GetCount(itemId, category) > 0;
+
+        private static bool IsUniqueEquipmentOrAbility(ItemCategory category) =>
+            category is ItemCategory.Weapon or ItemCategory.Shield or ItemCategory.Core
+                or ItemCategory.PlayerMagic or ItemCategory.CompanionMagic;
 
         /// <summary>
         /// 売却可否。Consumable/Material のみ true。

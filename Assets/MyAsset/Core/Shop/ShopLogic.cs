@@ -8,13 +8,13 @@ namespace Game.Core
         public const float k_SellPriceRatio = 0.4f;
 
         /// <summary>
-        /// 購入。通貨チェック→消費→インベントリ追加。
+        /// 購入。所持済みの装備・技を除外し、通貨を消費してインベントリへ追加する。
         /// 戻り値: 購入成功か。
         /// </summary>
         public static bool TryBuy(CurrencyManager currency, InventoryManager inventory,
             int itemId, ItemCategory category, int price, int maxStack)
         {
-            if (!currency.TrySpend(price))
+            if (inventory.HasUniqueEquipmentOrAbility(itemId, category) || !currency.TrySpend(price))
             {
                 return false;
             }
