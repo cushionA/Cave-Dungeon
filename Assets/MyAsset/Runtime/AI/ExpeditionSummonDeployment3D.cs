@@ -109,10 +109,10 @@ namespace Game.Runtime
             }
 
             CharacterActor3D leader = IsExplorationLeaderAvailable() ? explorationLeader : null;
-            PrepareExplorationOrder(group, leader);
+            bool routesSynced = Physics.autoSyncTransforms;
+            PrepareExplorationOrder(group, leader, ref routesSynced);
             if (!ReferenceEquals(group, _normal)) { return; }
             PrepareFollowRoutes(group, leader);
-            bool routesSynced = Physics.autoSyncTransforms;
             for (int i = 0; ReferenceEquals(group, _normal) && i < group.units.Count; i++)
             {
                 CharacterActor3D actor = group.units[i].actor;
