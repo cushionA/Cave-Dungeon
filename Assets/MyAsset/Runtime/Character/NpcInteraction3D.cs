@@ -74,7 +74,11 @@ namespace Game.Runtime
             }
             if (_pickup != null)
             {
-                if (!_pickup.TryCollect(out bool depleted)) { return false; }
+                if (!_pickup.TryCollect(out bool depleted, out bool capacityBlocked))
+                {
+                    if (capacityBlocked) { player.ReportInventoryPickupFull(); }
+                    return false;
+                }
                 if (!depleted) { return true; }
             }
             onInteracted.Invoke();

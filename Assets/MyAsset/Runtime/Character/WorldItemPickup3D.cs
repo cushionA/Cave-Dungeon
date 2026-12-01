@@ -148,9 +148,10 @@ namespace Game.Runtime
             }
         }
 
-        internal bool TryCollect(out bool depleted)
+        internal bool TryCollect(out bool depleted, out bool capacityBlocked)
         {
             depleted = false;
+            capacityBlocked = false;
             if (!HasItems) { return false; }
             WorldItemCollection collection = GameManager.WorldItems;
             bool added = false;
@@ -165,7 +166,16 @@ namespace Game.Runtime
                 }
                 else { added |= collection.Collect(placementId, item) > 0; }
             }
-            if (!added) { return false; }
+            if (!added)
+            {
+                for (int index = 0; index < _items.Length; index++)
+                {
+                    if (GetRemaining(collection, index) <= 0 || !collection.RejectedByRegularCapacity(_items[index])) { continue; }
+                    capacityBlocked = true;
+                    break;
+                }
+                return false;
+            }
             depleted = !HasRemaining(collection);
             if (_spawnedDrop && depleted) { RemoveDrop(); }
             else { RefreshVisual(); }
