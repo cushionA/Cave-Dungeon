@@ -41,13 +41,17 @@ namespace Game.Runtime
 
             distanceSquared = (player.Motor.FeetPosition - transform.position).sqrMagnitude;
             return distanceSquared <= interactionRadius * interactionRadius
-                && (!TryGetComponent(out PermanentAbilityReward3D reward) || reward.CanClaim(player));
+                && (interactionType != InteractionType.AbilityReward
+                    || (TryGetComponent(out PermanentAbilityReward3D reward) && reward.CanClaim(player)));
         }
 
         internal bool TryInteract(CharacterActor3D player)
         {
             if (!TryGetDistanceSquared(player, out _)) { return false; }
-            if (TryGetComponent(out PermanentAbilityReward3D reward)) { return reward.TryClaim(player); }
+            if (interactionType == InteractionType.AbilityReward)
+            {
+                return TryGetComponent(out PermanentAbilityReward3D reward) && reward.TryClaim(player);
+            }
             if (interactionType == InteractionType.SavePoint && TryGetComponent(out ExpeditionFastTravelPoint3D point)
                 && !TryGetComponent(out ExpeditionSavePoint3D _))
             {

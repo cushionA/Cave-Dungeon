@@ -33,7 +33,10 @@ namespace Game.Runtime
 
         private void OnDisable()
         {
-            if (HasBarrier()) { closedCollider.enabled = true; }
+            if (HasBarrier() && (!closedCollider.gameObject.activeInHierarchy || !KnightOverlapsBarrier()))
+            {
+                closedCollider.enabled = true;
+            }
         }
 
         private bool HasBarrier() => closedCollider != null && !closedCollider.isTrigger
