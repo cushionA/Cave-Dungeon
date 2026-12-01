@@ -26,9 +26,10 @@ namespace Game.Tests.PlayMode
         private readonly List<InputDevice> _devices = new List<InputDevice>();
         private GameObject _knightObject;
         private GameObject _hud;
-        private InputSettings _previousInputSettings;
-        private InputSettings _testInputSettings;
+        private InputSettings.EditorInputBehaviorInPlayMode _previousEditorInputBehavior;
+        private InputSettings.BackgroundBehavior _previousBackgroundBehavior;
         private bool _previousRunInBackground;
+        private bool _restoreInputSettings;
 
         [UnityTearDown]
         public IEnumerator TearDown()
@@ -44,13 +45,13 @@ namespace Game.Tests.PlayMode
                 if (device.added) { InputSystem.RemoveDevice(device); }
             }
             _devices.Clear();
-            if (_testInputSettings != null)
+            if (_restoreInputSettings)
             {
-                InputSystem.settings = _previousInputSettings;
+                InputSettings settings = InputSystem.settings;
+                settings.editorInputBehaviorInPlayMode = _previousEditorInputBehavior;
+                settings.backgroundBehavior = _previousBackgroundBehavior;
                 Application.runInBackground = _previousRunInBackground;
-                Object.Destroy(_testInputSettings);
-                _testInputSettings = null;
-                _previousInputSettings = null;
+                _restoreInputSettings = false;
             }
         }
 
@@ -62,14 +63,15 @@ namespace Game.Tests.PlayMode
             TestSceneHelper.CreateGameManager();
             GameManager.Instance.enabled = false;
             string actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/InputSystem_Actions.inputactions").ToJson();
-            _previousInputSettings = InputSystem.settings;
+            InputSettings settings = InputSystem.settings;
+            _previousEditorInputBehavior = settings.editorInputBehaviorInPlayMode;
+            _previousBackgroundBehavior = settings.backgroundBehavior;
             _previousRunInBackground = Application.runInBackground;
-            _testInputSettings = Object.Instantiate(_previousInputSettings);
+            _restoreInputSettings = true;
             // Batch mode has no focused Game View, so synthetic keyboard events need player routing.
-            _testInputSettings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
-            _testInputSettings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             Application.runInBackground = true;
-            InputSystem.settings = _testInputSettings;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             Keyboard keyboard = AddDevice<Keyboard>();
             Mouse mouse = AddDevice<Mouse>();
             Gamepad gamepad = AddDevice<Gamepad>();
