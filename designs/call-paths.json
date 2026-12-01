@@ -18672,7 +18672,7 @@
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "[P2][性能] 共有観測の取得と標的選択は接続済み。8e49bddのEncounterCombat3D.cs:478 と EncounterObservation3D.cs:165–176 で、選択する側が陣営の目撃すべてを再走査する。開放条件16対32では双方に512件ずつあり、味方16体の通常選択1回ずつで8,192件を読む。双方48体が選択する条件なら24,576件。既存の計測記録 docs/reports/experiments/2026-12-01_native-3d-observation-profile.md の#209統合節では開放時の取得714.53µs、味方16体だけの選択667.03µs。これは過去のLinux Editor測定で、現行Playerや全遭遇のフレーム時間ではない。受信者別の距離・直接目撃優先・報告元・同順位・世代を維持して重複走査を削減し、4対8・16対32の両陣営で、開放/部分遮蔽/全遮蔽の結果・CPU時間・GCを改修前後で照合する。"
+      "notes": "[P2][性能] 共有観測の取得と標的選択は接続済み。8e49bddのEncounterCombat3D.cs:478 と EncounterObservation3D.cs:165–176 で、選択する側が陣営の目撃すべてを再走査する。開放条件16対32では双方に512件ずつあり、味方16体の通常選択1回ずつで8,192件を読む。双方48体が選択する条件なら24,576件。既存の計測記録 docs/reports/experiments/2026-12-01_native-3d-observation-profile.md の#209統合節では開放時の取得714.53µs、味方16体だけの選択667.03µs。これは過去のLinux Editor測定で、現行Playerや全遭遇のフレーム時間ではない。受信者別の距離・直接目撃優先・報告元・同順位・世代を維持して重複走査を削減し、4対8・16対32の両陣営で、開放/部分遮蔽/全遮蔽の結果・CPU時間・GCを改修前後で照合する。 今回の Unity 6000.6.8f1 Linux Editor の既存ベンチマークでも、4対8の開放時は取得45.4 µs・味方4体の選択9.80 µs、16対32の開放時は取得743.2 µs・味方16体の選択636.0 µs、全面遮蔽時は684.4 µs・1.72 µsだった。各条件3組暖機後、64回×12組の中央値を1回分に換算した。"
     }
   },
   {
