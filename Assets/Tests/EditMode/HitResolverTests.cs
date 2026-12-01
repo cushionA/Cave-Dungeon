@@ -42,6 +42,36 @@ namespace Game.Tests.EditMode
             };
         }
 
+        [TestCase(GuardDirection.Front, 90f, 1f, 1f, true)]
+        [TestCase(GuardDirection.Front, 90f, -1.01f, 1f, false)]
+        [TestCase(GuardDirection.Back, 90f, -1f, -1f, true)]
+        [TestCase(GuardDirection.Back, 90f, 1.01f, -1f, false)]
+        [TestCase(GuardDirection.Front, 270f, 2f, -1f, true)]
+        [TestCase(GuardDirection.Front, 270f, 0f, -1f, false)]
+        [TestCase(GuardDirection.Front, 0f, 1f, 0f, true)]
+        [TestCase(GuardDirection.Back, 0f, 1f, 0f, false)]
+        [TestCase(GuardDirection.Both, 90f, 1f, 0f, true)]
+        [TestCase(GuardDirection.Front, 90f, 0f, 0f, true)]
+        public void HitResolver_HorizontalGuardAngle_UsesTheConfiguredArcAndLegacyFallback(
+            GuardDirection direction, float degrees, float side, float forward, bool succeeds)
+        {
+            CharacterVitals vitals = Vitals();
+            CharacterFlags flags = default;
+            CharacterDefenseState defense = new CharacterDefenseState { isGuarding = true, guardElapsedTime = 1f };
+            CombatStats combat = Combat(2f);
+            combat.guardStats.guardDirection = direction;
+            combat.guardStats.horizontalGuardAngle3D = degrees;
+            HitContext context = Context();
+            context.isAttackFromFront = forward >= 0f;
+            context.horizontalAttackOffset = new Vector2(side, forward);
+
+            DamageResult result = HitResolver.Resolve(Attack(12f), ref vitals, in combat,
+                ref flags, ref defense, context).result;
+
+            Assert.AreEqual(succeeds ? GuardResult.Guarded : GuardResult.NoGuard, result.guardResult);
+            Assert.AreEqual(succeeds ? 90f : 100f, vitals.currentStamina);
+        }
+
         [Test]
         public void HitResolver_VanishedTarget_IgnoresDamageWithoutChangingResourcesOrGuard()
         {

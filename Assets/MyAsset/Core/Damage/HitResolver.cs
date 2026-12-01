@@ -9,6 +9,8 @@ namespace Game.Core
         public CharacterStatusEffects targetEffects;
         public float attackerAttackMultiplier;
         public bool isAttackFromFront;
+        /// <summary>3Dの防御者から見た攻撃原点への水平変位。Xは右、Yは前。方向がなければ既存の前後判定を使う。</summary>
+        public Vector2 horizontalAttackOffset;
         public bool usesMpBarrier;
         public float currentTime;
         public SituationalBonusConfig bonusConfig;
@@ -57,7 +59,8 @@ namespace Game.Core
                 attack.feature, combat.guardStats.guardDirection, context.isAttackFromFront,
                 effects.hasGuardAttackEffect, vitals.currentStamina,
                 combat.guardStats.guardStrength, attack.guardDamage,
-                hasGuardPoint: effects.hasGuardPoint && canGuard);
+                hasGuardPoint: effects.hasGuardPoint && canGuard,
+                context.horizontalAttackOffset, combat.guardStats.horizontalGuardAngle3D);
 
             if (guard.result == GuardResult.JustGuard)
             {
