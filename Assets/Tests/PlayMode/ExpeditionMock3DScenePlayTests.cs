@@ -258,6 +258,51 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SupplyChest_WhenPotionRowChangesToDefinition_PreservesLegacyReceipt()
+        {
+            yield return LoadMock();
+
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            ConsumableDefinition potion = AssetDatabase.LoadAssetAtPath<ConsumableDefinition>(
+                "Assets/MyAsset/Data/PLACEHOLDER_HealingDraught3D.asset");
+            Assert.That(potion, Is.Not.Null);
+            Assert.That(potion.ItemId, Is.EqualTo(4101));
+            Assert.That(potion.MaxStack, Is.EqualTo(99));
+
+            const int fillerId = 4000;
+            const string placementId = "test.supply-chest";
+            Vector3 position = knight.Motor.FeetPosition + Vector3.right * 0.5f;
+            InventoryManager inventory = GameManager.Inventory;
+            Assert.That(inventory.Add(4101, ItemCategory.Consumable, 98, 99), Is.EqualTo(98));
+            int openSlots = InventoryManager.k_MaxSlotCount - inventory.ItemCount;
+            Assert.That(inventory.Add(fillerId, ItemCategory.Material, openSlots, 1), Is.EqualTo(openSlots));
+
+            NpcInteraction3D legacyChest = AddLoot(position, placementId, true,
+                new ItemEntry { itemId = 4101, category = ItemCategory.Consumable, count = 2, maxStack = 99 });
+            Assert.IsTrue(legacyChest.TryInteract(knight));
+            Assert.That(inventory.GetConsumableCount(4101), Is.EqualTo(99));
+            Assert.IsFalse(legacyChest.TryInteract(knight));
+            Assert.That(GameManager.Saves.Save(0), Is.Not.Null);
+            Object.Destroy(legacyChest.gameObject);
+            yield return null;
+
+            NpcInteraction3D chest = AddLootWithConsumable(position, placementId, potion, 2);
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            Assert.That(inventory.Remove(4101, 99), Is.EqualTo(99));
+            Assert.IsTrue(chest.TryInteract(knight));
+            ItemEntry received = inventory.GetByCategory(ItemCategory.Consumable).Single();
+            Assert.That(received.itemId, Is.EqualTo(4101));
+            Assert.That(received.count, Is.EqualTo(1));
+            Assert.That(received.maxStack, Is.EqualTo(99));
+            Assert.IsFalse(chest.TryInteract(knight));
+
+            Assert.IsTrue(GameManager.ConsumableBelt.TryAssign(0, 4101));
+            Assert.IsTrue(GameManager.ConsumableBelt.TrySelect(0));
+            Assert.IsTrue(knight.GetComponent<PlayerItemUse3D>().TryUseActive());
+        }
+
+        [UnityTest]
         public IEnumerator SpawnedPickup_WhenTheSlotIsReloaded_RemovesUnclaimedDrop()
         {
             yield return LoadMock();
@@ -608,7 +653,14 @@ namespace Game.Tests.PlayMode
         private NpcInteraction3D AddLoot(Vector3 position, string id, bool chest, params ItemEntry[] items) =>
             AddLoot(position, id, chest, false, items);
 
-        private NpcInteraction3D AddLoot(Vector3 position, string id, bool chest, bool respawnOnAreaReload, params ItemEntry[] items)
+        private NpcInteraction3D AddLoot(Vector3 position, string id, bool chest, bool respawnOnAreaReload, params ItemEntry[] items) =>
+            AddLoot(position, id, chest, respawnOnAreaReload, items, null);
+
+        private NpcInteraction3D AddLootWithConsumable(Vector3 position, string id, ConsumableDefinition item, int count) =>
+            AddLoot(position, id, true, false, new[] { new ItemEntry { count = count } }, item);
+
+        private NpcInteraction3D AddLoot(Vector3 position, string id, bool chest, bool respawnOnAreaReload,
+            ItemEntry[] items, ConsumableDefinition consumable)
         {
             GameObject root = new GameObject(id);
             root.SetActive(false);
@@ -624,6 +676,15 @@ namespace Game.Tests.PlayMode
             for (int index = 0; index < items.Length; index++)
             {
                 SerializedProperty row = grants.GetArrayElementAtIndex(index);
+                if (consumable != null)
+                {
+                    SerializedProperty source = row.FindPropertyRelative("useConsumableDefinition");
+                    Assert.That(source, Is.Not.Null);
+                    source.boolValue = true;
+                    row.FindPropertyRelative("consumable").objectReferenceValue = consumable;
+                    row.FindPropertyRelative("count").intValue = items[index].count;
+                    continue;
+                }
                 row.FindPropertyRelative("itemId").intValue = items[index].itemId;
                 row.FindPropertyRelative("category").enumValueIndex = (int)items[index].category;
                 row.FindPropertyRelative("count").intValue = items[index].count;

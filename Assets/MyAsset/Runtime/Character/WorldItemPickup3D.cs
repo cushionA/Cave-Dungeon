@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
@@ -13,8 +14,33 @@ namespace Game.Runtime
         private const float k_DropMarkerSize = 0.35f;
         private static readonly List<WorldItemPickup3D> s_Active = new List<WorldItemPickup3D>();
 
+        [Serializable]
+        private struct PlacementItem
+        {
+            [SerializeField] private int itemId;
+            [SerializeField] private ItemCategory category;
+            [SerializeField, Min(1)] private int count;
+            [SerializeField] private int maxStack;
+            [SerializeField] private bool useConsumableDefinition;
+            [SerializeField] private ConsumableDefinition consumable;
+
+            internal bool TryResolve(out ItemEntry item)
+            {
+                item = default;
+                if (useConsumableDefinition && consumable == null) { return false; }
+                item = new ItemEntry
+                {
+                    itemId = useConsumableDefinition ? consumable.ItemId : itemId,
+                    category = useConsumableDefinition ? ItemCategory.Consumable : category,
+                    count = count,
+                    maxStack = useConsumableDefinition ? consumable.MaxStack : maxStack,
+                };
+                return CanPlace(item);
+            }
+        }
+
         [SerializeField] private string placementId;
-        [SerializeField] private ItemEntry[] items;
+        [SerializeField] private PlacementItem[] items;
         [SerializeField] private bool chest;
         [SerializeField] private bool respawnOnAreaReload;
         [SerializeField] private GameObject availableVisual;
@@ -45,7 +71,7 @@ namespace Game.Runtime
             root.transform.localScale = Vector3.one * k_DropMarkerSize;
             root.GetComponent<Collider>().enabled = false;
             WorldItemPickup3D pickup = root.AddComponent<WorldItemPickup3D>();
-            pickup.items = new[] { item };
+            pickup._items = new[] { item };
             pickup.respawnOnAreaReload = true;
             pickup._spawnedDrop = true;
             root.SetActive(true);
@@ -58,13 +84,18 @@ namespace Game.Runtime
         {
             _interaction = GetComponent<NpcInteraction3D>();
             _interaction.BindPickup(this, chest);
-            if (items == null || items.Length == 0 || (!respawnOnAreaReload && string.IsNullOrWhiteSpace(placementId))) { return; }
-            HashSet<(ItemCategory, int)> ids = new HashSet<(ItemCategory, int)>();
-            foreach (ItemEntry item in items)
+            if (!_spawnedDrop)
             {
-                if (!CanPlace(item) || !ids.Add((item.category, item.itemId))) { return; }
+                if (items == null || items.Length == 0 || (!respawnOnAreaReload && string.IsNullOrWhiteSpace(placementId))) { return; }
+                ItemEntry[] resolved = new ItemEntry[items.Length];
+                HashSet<(ItemCategory, int)> ids = new HashSet<(ItemCategory, int)>();
+                for (int index = 0; index < items.Length; index++)
+                {
+                    if (!items[index].TryResolve(out ItemEntry item) || !ids.Add((item.category, item.itemId))) { return; }
+                    resolved[index] = item;
+                }
+                _items = resolved;
             }
-            _items = (ItemEntry[])items.Clone();
             if (respawnOnAreaReload)
             {
                 _remaining = new int[_items.Length];
