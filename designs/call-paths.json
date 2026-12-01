@@ -6827,7 +6827,80 @@
         }
       ],
       "tests": [],
-      "notes": "戦闘準備で武器二枠と現在武器を選び、物理盾の共通ガード・表示・保存に反映する。遠征モックでの試作盾の取得・装備と左腕の表示切替は collect-and-equip-native-3d-mock-shield を参照する。設定された盾技の片手ガードからの発動と費用は execute-opt-in-native-3d-shield-technique を参照する。本編での盾技割当と専用技の威力参照元は未接続。シスターの反射盾連携は別経路。"
+      "notes": "戦闘準備で武器二枠と現在武器を選び、物理盾の共通ガード・表示・保存に反映する。遠征モックでの試作盾の取得・装備と左腕の表示切替は collect-and-equip-native-3d-mock-shield を参照する。設定された盾技の片手ガードからの発動と費用は execute-opt-in-native-3d-shield-technique を参照する。遠征モックの試作盾に設定した技と盾の威力参照は execute-authored-practice-shield-bash-in-mock を参照する。本編の他の盾への技の割当と、全装備での入力優先の確認は残る。シスターの反射盾連携は別経路。"
+    }
+  },
+  {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
+      "key": "execute-authored-practice-shield-bash-in-mock",
+      "title": "遠征モックの試作盾でガードから打撃を当てる",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "試作盾4231の技参照",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionPracticeShieldBash3D.asset",
+          "symbol": "試作盾の打撃",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_ShieldBashMotion.asset",
+          "symbol": "既存ガードクリップを参照する盾技モーション",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.QueueAttack / FixedUpdate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.ResolveShieldTechnique",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.Execute3D / HandleSpatialExecution",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs",
+          "symbol": "CombatDataHelper.TryCaptureAttack",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/HitResolver.cs",
+          "symbol": "HitResolver.Resolve",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
+      ],
+      "notes": "補給宝箱から入手した試作盾4231を装備し、実際のパッドの左ショルダー＋右トリガーで既存ガード姿勢を使う近接技を発動した。盾を威力参照元に設定し、打撃5と倍率0.75で実配置の打撃防御0の敵に3 HPのダメージを与えた。予備動作中はHPを維持し、有効相で一度だけ命中した。既存の剣と回復薬の設定を使う試験も通過した。Unity 6000.6.8f1 で技未設定は1件失敗（PlayMode.6pUIRoZe）、b3df1af の設定後は実配置と動作の6件が成功（PlayMode.2A8EeJVQ）。",
+      "verification_hashes": {
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Guard.anim": "af0f7777ff87fc8e1ab7d17eb5da24652064e53f5faa8d6e396b7653368d714f",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_ShieldBashMotion.asset": "fd3d31ae803207c4f54e02656e7546c5706b21e6c17be5739f7bc0c1ca4eb802",
+        "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
+        "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs": "e196173cae7ae82a43b7a3759caa798329666a8f6707ec4d38ddc8712a266c78",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "5c34e3f089e9103cf57e562a48a24dba9ab843a16b5cf144c6967ecfa2ff7db2",
+        "Assets/MyAsset/Data/PLACEHOLDER_BridgeCaster3D_Info.asset": "7c239cf4658b347361aeb3ad190b9e32842651688ffcfce1227b7b6357f7bf99",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionPracticeShield3D.asset": "ec206f38bc9d19c86ac0d12fbcc9fffe0d2ab15e764c15a20d614025852748a5",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionPracticeShieldBash3D.asset": "70dbddf7e95aaa73c36295fb733bdbe9c35ff71caec44f7417652ddd9dbfec56",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "258859a02f9f1b179af259f300bdfca8d863db565f740f5dc9e4c1e5f084989a",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "e8d2d77d8ccd18b9bdde21bdba4588744c080dba48a4dafff6dd24a2febb9dfe",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "db8e989babe7402d52a70f296f13b1926ffbee752d4067a4bb7d0d45e1ae4071",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "afb12d4d90a2c85afe7fe43bacf5dfad9fd96edb56e94f1f67b28a7ad2dc578c",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "e2a6881b2ab4853a1d348a4c7f0e57ab380becc3fb131cc033fab4fe868a873d",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "f89dcb001116458adfe8e44be3166257404818af01c0ab1f92d1e189be7e24e3"
+      }
     }
   },
   {
@@ -7043,7 +7116,7 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "遠征モックの既存補給宝箱と騎士の装備候補は同じ盾カテゴリ・ID 4231 を使う。試作盾の装備定義は騎士の既存ガード性能を維持する。装備台で装備・解除し、ロードで所持と装備を復元する。物理盾の防御変更と実命中は select-saved-native-3d-weapon-slots-and-shield の検証を参照する。Unity 6000.6.8f1 の PlayMode では配線前に開封後の盾所持が0で失敗（PlayMode.1qQiit0n）、配線後は遠征モック15件が成功（PlayMode.WXdZMoG4）。 持ち方切替後の 1d6cef2 を Unity 6000.6.8f1 で再検証し、実配置モック15件が通過した（PlayMode.5KLL30MV）。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。 左腕の表示リグに、衝突形状を持たない試作プレートを設定した。片手装備と装備の保存復元では表示し、初期状態・解除・両手持ち・未装備スロットでは隠れる。 Unity 6000.6.8f1 の実配置では表示未設定で1件失敗（PlayMode.7ZNLnopV）、表示設定後の 8359ca8 は装備・遠征モックのPlayMode 26件が通過（PlayMode.gYnplDxU）。",
+      "notes": "遠征モックの既存補給宝箱と騎士の装備候補は同じ盾カテゴリ・ID 4231 を使う。試作盾の装備定義は騎士の既存ガード性能を維持する。装備台で装備・解除し、ロードで所持と装備を復元する。物理盾の防御変更と実命中は select-saved-native-3d-weapon-slots-and-shield の検証を参照する。Unity 6000.6.8f1 の PlayMode では配線前に開封後の盾所持が0で失敗（PlayMode.1qQiit0n）、配線後は遠征モック15件が成功（PlayMode.WXdZMoG4）。 持ち方切替後の 1d6cef2 を Unity 6000.6.8f1 で再検証し、実配置モック15件が通過した（PlayMode.5KLL30MV）。 盾技の入力を追加した同一ソースを Unity 6000.6.8f1 で再検証した。 入力・装備のPlayMode 21件（PlayMode.uqWCBOMe）、 補足PlayMode 34件（PlayMode.c7MWjywA）と 選択保存のEditMode 12件（EditMode.AhpGnJte）が通過。 左腕の表示リグに、衝突形状を持たない試作プレートを設定した。片手装備と装備の保存復元では表示し、初期状態・解除・両手持ち・未装備スロットでは隠れる。 Unity 6000.6.8f1 の実配置では表示未設定で1件失敗（PlayMode.7ZNLnopV）、表示設定後の 8359ca8 は装備・遠征モックのPlayMode 26件が通過（PlayMode.gYnplDxU）。 試作盾技を配置した b3df1af で該当する実配置のPlayModeを再確認した（PlayMode.2A8EeJVQ、全6件成功）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "145919daa7e18baf536004888d0fc9f80d67d287ce842ec44c09abe10237a98b",
         "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "b0234439719252303989498c77b96df7fb9d353a1167016ee76433294b90d677",
@@ -7052,7 +7125,7 @@
         "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "258859a02f9f1b179af259f300bdfca8d863db565f740f5dc9e4c1e5f084989a",
         "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "d4874b1ffbe936f13bee032cc9fc545a348a00b6d54e48868ee3cafa8f76b5f9",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "e9f4a55accc3b841da61f081760d68192b5146a2dbd5bdaedd50c79d561407e0",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "4ad398dffa4b4cc7d0127019ac74f3401b2b4cf32dfd47dad6cd0cfb638a256b",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "afb12d4d90a2c85afe7fe43bacf5dfad9fd96edb56e94f1f67b28a7ad2dc578c",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "f89dcb001116458adfe8e44be3166257404818af01c0ab1f92d1e189be7e24e3"
       }
     }
@@ -11789,7 +11862,7 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs",
         "Assets/Tests/PlayMode/MotionPresentationTests.cs"
       ],
-      "notes": "剣と弩で捕捉したモーションが変わる。有効フェーズの直前と直後に、姿勢と命中・発射の結果を確認した。持ち替え時は、前の技が完了するかキャンセルで新しい技に替わるまで旧武器を表示する。",
+      "notes": "剣と弩で捕捉したモーションが変わる。有効フェーズの直前と直後に、姿勢と命中・発射の結果を確認した。持ち替え時は、前の技が完了するかキャンセルで新しい技に替わるまで旧武器を表示する。 試作盾技を配置した b3df1af で該当する実配置のPlayModeを再確認した（PlayMode.2A8EeJVQ、全6件成功）。",
       "verification_hashes": {
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller": "c8ce56fdf2b9509174ca2c820daf5165a7cbe431093c0b177491eaeb0f3da1f9",
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller.meta": "59f3f53d3317ae3ad812178d53390e4c1583da7ba94a2c86675ede60fb1cd3c0",
@@ -11814,13 +11887,13 @@
         "Assets/MyAsset/Data/PLACEHOLDER_MineCrossbow3D.asset": "a95e47ebc6cd600aad3eac7dd7b28dc9de6d6f7c3066a49f1ed424c7ceb05793",
         "Assets/MyAsset/Data/PLACEHOLDER_MineCrossbow3D.asset.meta": "9b70cf95c63550b67779c7d1f253172119968e4b805a42362106c7facbca80f2",
         "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "81028d3cf6d815fe64709c16d6a9af4d64e5e3803f2405859814a7406f9992bd",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "db437a1479551d645ef54251741b07bfe5b9fbab1d7ef3b0c409c91bc9305c3e",
-        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "8e3eab6b825e19eba11e7657fb48bc2100f73eba5a4ee793a62dd0b1142551f3",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4bd9186954d28c44b7632b6ad46578b8502c209038354da041d76f343b6608e2",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "15d37b3d523e33ee5fd6be3a7deff952a1d6e53eb66ae95bf0e9c0a1cdd7228e",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "afc3f5d82577af7a08f4c29728c5959381deca897773a88d3752a3b0b92d7101",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "df4fe20eaad93407cea0a060dc8f72ec103ea61638f4337732bd2d0f3408857c",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "258859a02f9f1b179af259f300bdfca8d863db565f740f5dc9e4c1e5f084989a",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "e0d3c9a9026aeb7c2e9e36c53815c26f926ac61c812848bb10f257912034b903",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "e8d2d77d8ccd18b9bdde21bdba4588744c080dba48a4dafff6dd24a2febb9dfe",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "6f13ffd9080c39fcf629bba7676821a8a2413bea67cf9908ddb0663596dda39b",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "db8e989babe7402d52a70f296f13b1926ffbee752d4067a4bb7d0d45e1ae4071",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "afb12d4d90a2c85afe7fe43bacf5dfad9fd96edb56e94f1f67b28a7ad2dc578c",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "e2a6881b2ab4853a1d348a4c7f0e57ab380becc3fb131cc033fab4fe868a873d",
         "Assets/Tests/PlayMode/MotionPresentationTests.cs": "7294be77b764c8e45c4d03572f5dd7674f15b2e18f8830ad77d1d7644316f97e"
       }
     }
@@ -11868,7 +11941,7 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs"
       ],
-      "notes": "登録した火炎円の詠唱・発動・復帰の姿勢と、有効フェーズ先頭で一度だけ起きる地面範囲の命中を確認した。完了後は技のレイヤーを片付ける。",
+      "notes": "登録した火炎円の詠唱・発動・復帰の姿勢と、有効フェーズ先頭で一度だけ起きる地面範囲の命中を確認した。完了後は技のレイヤーを片付ける。 試作盾技を配置した b3df1af で該当する実配置のPlayModeを再確認した（PlayMode.2A8EeJVQ、全6件成功）。",
       "verification_hashes": {
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller": "c8ce56fdf2b9509174ca2c820daf5165a7cbe431093c0b177491eaeb0f3da1f9",
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller.meta": "59f3f53d3317ae3ad812178d53390e4c1583da7ba94a2c86675ede60fb1cd3c0",
@@ -11887,8 +11960,8 @@
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "e8d2d77d8ccd18b9bdde21bdba4588744c080dba48a4dafff6dd24a2febb9dfe",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "6f13ffd9080c39fcf629bba7676821a8a2413bea67cf9908ddb0663596dda39b",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "db8e989babe7402d52a70f296f13b1926ffbee752d4067a4bb7d0d45e1ae4071",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "4ad398dffa4b4cc7d0127019ac74f3401b2b4cf32dfd47dad6cd0cfb638a256b",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "df4fe20eaad93407cea0a060dc8f72ec103ea61638f4337732bd2d0f3408857c"
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "afb12d4d90a2c85afe7fe43bacf5dfad9fd96edb56e94f1f67b28a7ad2dc578c",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "e2a6881b2ab4853a1d348a4c7f0e57ab380becc3fb131cc033fab4fe868a873d"
       }
     }
   },
@@ -11936,7 +12009,7 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs"
       ],
-      "notes": "アイテム装備から使用すると有効フェーズで一度だけ消費・回復し、発揮前の実被弾で消費せず基本姿勢へ戻る。",
+      "notes": "アイテム装備から使用すると有効フェーズで一度だけ消費・回復し、発揮前の実被弾で消費せず基本姿勢へ戻る。 試作盾技を配置した b3df1af で該当する実配置のPlayModeを再確認した（PlayMode.2A8EeJVQ、全6件成功）。",
       "verification_hashes": {
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller": "c8ce56fdf2b9509174ca2c820daf5165a7cbe431093c0b177491eaeb0f3da1f9",
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller.meta": "59f3f53d3317ae3ad812178d53390e4c1583da7ba94a2c86675ede60fb1cd3c0",
@@ -11948,9 +12021,9 @@
         "Assets/MyAsset/Runtime/Character/PlayerItemUse3D.cs": "00d0603650ca341ff3276e994e195fb389b68b4acf6fde3887b7195a9ff15313",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.Consumables3D.cs": "ff703ab5f5da164c557711352d5c5520d2fc5c0178905389451046ee60b20960",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "afc3f5d82577af7a08f4c29728c5959381deca897773a88d3752a3b0b92d7101",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "df4fe20eaad93407cea0a060dc8f72ec103ea61638f4337732bd2d0f3408857c",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "6f13ffd9080c39fcf629bba7676821a8a2413bea67cf9908ddb0663596dda39b",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "afb12d4d90a2c85afe7fe43bacf5dfad9fd96edb56e94f1f67b28a7ad2dc578c",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "e2a6881b2ab4853a1d348a4c7f0e57ab380becc3fb131cc033fab4fe868a873d",
         "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs": "4e394eeeaf71ddc82765268f47aaad973cc1a6d3ea1868264d565256b113a445"
       }
     }
