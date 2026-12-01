@@ -6593,9 +6593,9 @@
         "Assets/Tests/EditMode/ExpeditionLaunchTests.cs",
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs"
       ],
-      "notes": "タイトルからの通常再開とは別に、型付きの騎士死亡を起点に明示の再挑戦を受け付ける。保存していた地点へ新しい遠征を開き、同スロットに敗北時残高の20%を切り捨てて差し引いた残高を確定する。配置・書き込み失敗時の保存状態の巻き戻し、試作シーンの騎士とボスの再生成を検査するテストを追加した。遠征モックの敗北画面を実際の保存地点とタイトルに接続した。タイトルが有効化中に無効になった場合は敗北した遠征を維持し、終了を受理した後は遠征の終了を完了して明示操作を待つ。編成や増援を含む本編シーンでの再挑戦は今後の検証に含める。 Unity 6000.6.8f1 の EditMode 19件と PlayMode 10件が通過。敗北画面のない対照1件と、タイトル無効化の修正前の対照2件の失敗を確認した。",
+      "notes": "タイトルからの通常再開とは別に、型付きの騎士死亡を起点に明示の再挑戦を受け付ける。保存していた地点へ新しい遠征を開き、同スロットに敗北時残高の20%を切り捨てて差し引いた残高を確定する。配置・書き込み失敗時の保存状態の巻き戻し、試作シーンの騎士とボスの再生成を検査するテストを追加した。遠征モックの敗北画面を実際の保存地点とタイトルに接続した。タイトルが有効化中に無効になった場合は敗北した遠征を維持し、終了を受理した後は遠征の終了を完了して明示操作を待つ。編成や増援を含む本編シーンでの再挑戦は今後の検証に含める。 Unity 6000.6.8f1 の EditMode 19件と PlayMode 10件が通過。敗北画面のない対照1件と、タイトル無効化の修正前の対照2件の失敗を確認した。 PR #145 を統合した 7874804 でも、Unity 6000.6.8f1 の EditMode 19件（EditMode.ZbNakQYL）と PlayMode 10件（PlayMode.i80nsiAw）が通過した。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "8462268af2cdc5d3777ad446e6b79cf8936d41b2a1d5d71fbcab2c42769b8f6a",
+        "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "02d9428637ca486c9bbd02eb0bde90c385aeeaf1c508743815d5fd113bfc464a",
         "Assets/MyAsset/Core/GameManager/ActorDeathEvent.cs": "b042089931d6fc409fa567b4f84366752b7b21bf881657286d7dd0a1f9e61557",
         "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs": "06b286170077931b0597db72604ed4ec09fad085640ab9762e2175eedc8580eb",
         "Assets/MyAsset/Core/Save/ExpeditionRetry.cs": "15329aef3e38c2fb55f5ac78fe9c5f547b1a75ac5d7db767288d16c9fd69bd06",
