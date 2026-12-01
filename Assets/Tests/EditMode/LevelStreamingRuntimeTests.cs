@@ -222,6 +222,28 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void RefusedUnload_PreservesResidencyAndSendsNoCleanup()
+        {
+            bool ownsArea = false;
+            var departures = new List<string>();
+            var streaming = new LevelStreamingOrchestrator("Home", _events, _ => { }, null, null, _ => ownsArea);
+            streaming.OnAreaUnloadCompleted += departures.Add;
+            Assert.IsTrue(streaming.RequestAreaLoad("A"));
+            streaming.ProcessQueue();
+            streaming.NotifyLoadComplete("A");
+            Assert.IsTrue(streaming.TryActivateLoadedArea("Home"));
+
+            Assert.IsFalse(streaming.RequestAreaUnload("A"));
+            Assert.IsTrue(streaming.IsAvailableArea("A"));
+            Assert.AreEqual(StreamingState.Loaded, streaming.State);
+            Assert.That(departures, Is.Empty);
+            ownsArea = true;
+            Assert.IsTrue(streaming.RequestAreaUnload("A"));
+            streaming.NotifyUnloadComplete("A");
+            Assert.That(departures, Is.EqualTo(new[] { "A" }));
+        }
+
+        [Test]
         public void OrdinaryUnload_ReversalQueuesOneReloadAfterCompletion()
         {
             _orchestrator.RequestAreaLoad("A");

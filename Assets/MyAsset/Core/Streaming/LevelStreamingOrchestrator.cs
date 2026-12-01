@@ -28,7 +28,8 @@ namespace Game.Core
         // 所有中の同一区画は同じ要求に合流する。通知・フラグには最初の要求で使った名前を返す。
         private readonly Dictionary<string, string> _namesByKey = new();
         private readonly Action<string> _loadSceneCallback;
-        private readonly Action<string> _unloadSceneCallback;
+        private readonly Func<string, bool> _beginUnload;
+        private readonly Func<string, bool> _canStartLoad;
         private readonly HashSet<string> _pendingLoads;
         private readonly Dictionary<string, AreaPreload> _preloads = new();
         private readonly Dictionary<string, AreaPreload> _preloadedAreas = new();
@@ -60,6 +61,12 @@ namespace Game.Core
             Action<string> loadSceneCallback,
             Action<string> unloadSceneCallback,
             Func<string, string> sceneKey = null)
+            : this(persistentScene, events, loadSceneCallback, sceneKey, null,
+                name => { unloadSceneCallback(name); return true; }) { }
+
+        public LevelStreamingOrchestrator(string persistentScene, GameEvents events,
+            Action<string> loadSceneCallback, Func<string, string> sceneKey,
+            Func<string, bool> canStartLoad, Func<string, bool> beginUnload)
         {
             _sceneKey = sceneKey ?? (name => name);
             string persistentKey = _sceneKey(persistentScene);
@@ -67,7 +74,8 @@ namespace Game.Core
             _logic = new LevelStreamingLogic(persistentScene);
             _events = events;
             _loadSceneCallback = loadSceneCallback;
-            _unloadSceneCallback = unloadSceneCallback;
+            _beginUnload = beginUnload;
+            _canStartLoad = canStartLoad;
             _pendingLoads = new HashSet<string>();
             _previousActiveScene = persistentScene;
         }
@@ -120,7 +128,8 @@ namespace Game.Core
 
         private bool QueueLoad(string sceneName, bool reloadAfterUnload = false)
         {
-            if (_pendingLoads.Contains(sceneName))
+            if (_pendingLoads.Contains(sceneName)
+                || (!reloadAfterUnload && _canStartLoad != null && !_canStartLoad(sceneName)))
             {
                 return false;
             }
@@ -154,6 +163,22 @@ namespace Game.Core
 
         public bool IsAreaLoadPending(string sceneName) => _pendingLoads.Contains(GetRegisteredName(sceneName));
 
+        /// <summary>常駐済みの到着先を、別区画の解放完了後に活動化できる。</summary>
+        public bool IsActivationWaitingForUnload(string sceneName)
+        {
+            if (_unloadingScene == null) { return false; }
+            string area = GetRegisteredName(sceneName);
+            return area != _unloadingScene && area != _logic.ActiveScene && _logic.IsLoaded(area);
+        }
+
+        /// <summary>進行中の読込・解放や活動区画の切替後に、離脱先を解放できる。</summary>
+        public bool IsUnloadWaitingForAreaChange(string sceneName)
+        {
+            string area = GetRegisteredName(sceneName);
+            if (area == null || area == _logic.PersistentScene || area == _unloadingScene) { return false; }
+            return _pendingLoads.Contains(area) || (_logic.IsLoaded(area) && (_unloadingScene != null || area == _logic.ActiveScene));
+        }
+
         /// <summary>ロード済みの区画へ移動できた時点で、前回のロードを再実行せずに活動中のマップを切り替える。</summary>
         public bool TryActivateLoadedArea(string sceneName)
         {
@@ -175,14 +200,18 @@ namespace Game.Core
         public bool RequestAreaUnload(string sceneName)
         {
             sceneName = GetRegisteredName(sceneName);
+            StreamingState previous = _logic.State;
             if (_unloadingScene != null || !_logic.RequestUnload(sceneName))
             {
                 return false;
             }
 
             _unloadingScene = sceneName;
-            _unloadSceneCallback(sceneName);
-            return true;
+            if (_beginUnload(sceneName)) { return true; }
+
+            _unloadingScene = null;
+            _logic.CancelUnload(previous);
+            return false;
         }
 
         /// <summary>
@@ -206,7 +235,8 @@ namespace Game.Core
 
             while (_logic.BeginNextLoad() is string nextScene)
             {
-                if (_preloads.TryGetValue(nextScene, out AreaPreload preload) && preload.Discarded)
+                if ((_preloads.TryGetValue(nextScene, out AreaPreload preload) && preload.Discarded)
+                    || (_canStartLoad != null && !_canStartLoad(nextScene)))
                 {
                     NotifyLoadFailed(nextScene);
                     continue;

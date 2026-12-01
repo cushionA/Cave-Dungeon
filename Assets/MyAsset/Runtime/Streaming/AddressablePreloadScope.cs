@@ -5,7 +5,7 @@ using UnityEngine.ResourceManagement.AsyncOperations;
 
 namespace Game.Runtime
 {
-    /// <summary>同じラベルの待機者が完了を共有し、所有者ごとに取得を解放する。</summary>
+    /// <summary>このスコープがキーごとに1つの取得ハンドルを所有し、全待機者に完了を通知する。</summary>
     public sealed class AddressablePreloadScope : IDisposable
     {
         private sealed class Request
@@ -18,6 +18,7 @@ namespace Game.Runtime
         private readonly Dictionary<string, Request> _requests = new();
         public bool IsDisposed { get; private set; }
 
+        /// <summary>同じキーの呼び出しは進行中または成功済みの取得を共有する。待機者を増やしても所有権はスコープに留まる。</summary>
         public UniTask Load(string key, Func<AsyncOperationHandle> acquire)
         {
             if (IsDisposed) { return UniTask.FromCanceled(); }
@@ -46,6 +47,7 @@ namespace Game.Runtime
             return request.completion.Task;
         }
 
+        /// <summary>所有者がキーの利用を終える際に1回呼ぶ。完了前の解放はそのキーの全待機者をキャンセルする。</summary>
         public void Release(string key)
         {
             if (!_requests.Remove(key, out Request request)) { return; }

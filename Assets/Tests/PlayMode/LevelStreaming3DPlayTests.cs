@@ -17,7 +17,7 @@ using Type = System.Type;
 
 namespace Game.Tests.PlayMode
 {
-    public sealed class LevelStreaming3DPlayTests
+    public sealed partial class LevelStreaming3DPlayTests
     {
         private const string k_AreaA = "Assets/Scenes/StreamingAreaA3DTestScene.unity";
         private const string k_AreaB = "Assets/Scenes/StreamingAreaB3DTestScene.unity";
@@ -165,6 +165,85 @@ namespace Game.Tests.PlayMode
                 Physics.AllLayers, QueryTriggerInteraction.Ignore).Any(hit => hit.collider.gameObject.scene == reloaded
                     && hit.collider.name == "Streaming Area A floor"));
             Assert.That(arrivals, Is.EqualTo(new[] { shortA }));
+        }
+
+        [UnityTest]
+        public IEnumerator ExternalAreaLoad_RejectsQueuedAndLaterRequestsWithoutFallbackOrPoolCleanup()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            _origin = SceneManager.CreateScene(nameof(LevelStreaming3DPlayTests));
+            LevelStreamingController streaming = CreateStreaming();
+            streaming.SetFallbackSceneNameForTest(k_AreaB);
+            var starts = new List<string>();
+            var arrivals = new List<string>();
+            var departures = new List<string>();
+            using var subscription = GameManager.Events.OnSceneLoadStarted.Subscribe(starts.Add);
+            streaming.Orchestrator.OnAreaLoadCompleted += arrivals.Add;
+            streaming.Orchestrator.OnAreaUnloadCompleted += departures.Add;
+
+            const string shortA = "StreamingAreaA3DTestScene";
+            Assert.IsTrue(streaming.RequestAreaLoad(shortA));
+            // The external caller reserves its instance after the request but before the queue is processed.
+            AsyncOperation externalLoad = SceneManager.LoadSceneAsync(k_AreaA, LoadSceneMode.Additive);
+            _unmanaged = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
+            streaming.Orchestrator.ProcessQueue();
+            Assert.IsFalse(streaming.Orchestrator.IsAreaLoadPending(k_AreaA));
+            yield return externalLoad;
+            Assert.IsTrue(_unmanaged.isLoaded);
+
+            Assert.IsFalse(streaming.RequestAreaLoad(k_AreaA));
+            Assert.IsNull(streaming.Orchestrator.RequestAreaPreload(shortA));
+            Assert.IsFalse(streaming.RequestAreaUnload(shortA));
+            Assert.IsFalse(streaming.Orchestrator.RequestAreaUnload(k_AreaA));
+            Assert.IsFalse(streaming.Orchestrator.IsLoaded(k_AreaA));
+            Assert.IsFalse(streaming.IsLoadedAreaOf(_origin, _unmanaged));
+            Assert.IsFalse(SceneManager.GetSceneByPath(k_AreaB).isLoaded);
+            Assert.AreEqual(_origin.name, streaming.Orchestrator.ActiveScene);
+            Assert.AreEqual(_origin.name, GameManager.Flags.CurrentMapId);
+            Assert.That(starts, Is.Empty);
+            Assert.That(arrivals, Is.Empty);
+            Assert.That(departures, Is.Empty);
+
+            yield return SceneManager.UnloadSceneAsync(_unmanaged);
+            Assert.That(departures, Is.Empty);
+            Assert.IsTrue(streaming.RequestAreaLoad(shortA));
+            yield return WaitForSceneChange(arrivals, shortA);
+            Assert.That(starts, Is.EqualTo(new[] { shortA }));
+            Assert.IsTrue(streaming.IsLoadedAreaOf(_origin, SceneManager.GetSceneByPath(k_AreaA), requireActive: true));
+        }
+
+        [UnityTest]
+        public IEnumerator ConcurrentExternalCopy_UnloadsOnlyTheSceneCreatedByStreaming()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            _origin = SceneManager.CreateScene(nameof(LevelStreaming3DPlayTests));
+            LevelStreamingController streaming = CreateStreaming();
+            var arrivals = new List<string>();
+            var departures = new List<string>();
+            streaming.Orchestrator.OnAreaLoadCompleted += arrivals.Add;
+            streaming.Orchestrator.OnAreaUnloadCompleted += departures.Add;
+
+            Assert.IsTrue(streaming.RequestAreaLoad(k_AreaA));
+            streaming.Orchestrator.ProcessQueue();
+            Scene owned = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
+            AsyncOperation externalLoad = SceneManager.LoadSceneAsync(k_AreaA, LoadSceneMode.Additive);
+            _unmanaged = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
+            Assert.AreNotEqual(owned, _unmanaged);
+            yield return externalLoad;
+            yield return WaitForSceneChange(arrivals, k_AreaA);
+            Assert.IsTrue(streaming.IsLoadedAreaOf(_origin, owned));
+            Assert.IsFalse(streaming.IsLoadedAreaOf(_origin, _unmanaged));
+            Assert.IsTrue(streaming.RequestAreaLoad(k_AreaB));
+            yield return WaitForSceneChange(arrivals, k_AreaB);
+            Assert.IsTrue(streaming.RequestAreaUnload("StreamingAreaA3DTestScene"));
+            yield return WaitForSceneChange(departures, k_AreaA);
+            Assert.IsFalse(owned.isLoaded);
+            Assert.IsTrue(_unmanaged.isLoaded);
+            Assert.IsFalse(streaming.RequestAreaLoad(k_AreaA));
+            Assert.IsFalse(streaming.RequestAreaUnload(k_AreaA));
+            Assert.That(departures, Is.EqualTo(new[] { k_AreaA }));
         }
 
         [UnityTest]

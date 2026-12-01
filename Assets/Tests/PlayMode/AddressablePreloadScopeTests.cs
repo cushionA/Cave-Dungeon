@@ -66,6 +66,41 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(next.Released);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void OneStageOwnerReleasesAllItsWaitersWithoutReleasingOtherStages(bool finishBeforeRelease)
+        {
+            using var manager = new ResourceManager();
+            using var preloads = new AddressablePreloadScope();
+            var stage = new DeferredLoad();
+            var neighbor = new DeferredLoad();
+            Task first = preloads.Load("stage-a", () => manager.StartOperation(stage, default)).AsTask();
+            Task second = preloads.Load("stage-a", () => throw new AssertionException("duplicate load")).AsTask();
+            Task other = preloads.Load("stage-b", () => manager.StartOperation(neighbor, default)).AsTask();
+            if (finishBeforeRelease)
+            {
+                stage.Finish(true);
+                Assert.IsTrue(first.IsCompletedSuccessfully && second.IsCompletedSuccessfully);
+                Task late = preloads.Load("stage-a", () => throw new AssertionException("duplicate load")).AsTask();
+                Assert.IsTrue(late.IsCompletedSuccessfully);
+            }
+
+            preloads.Release("stage-a");
+            if (!finishBeforeRelease)
+            {
+                Assert.CatchAsync<OperationCanceledException>(async () => await first);
+                Assert.CatchAsync<OperationCanceledException>(async () => await second);
+                stage.Finish(true);
+            }
+            Assert.IsTrue(stage.Released);
+            Assert.IsFalse(other.IsCompleted);
+            neighbor.Finish(true);
+            Assert.IsTrue(other.IsCompletedSuccessfully);
+            Assert.IsFalse(neighbor.Released);
+            preloads.Release("stage-b");
+            Assert.IsTrue(neighbor.Released);
+        }
+
         [Test]
         public void DestroyDuringInitializationCancelsWaitersAndPreventsFurtherAcquisition()
         {

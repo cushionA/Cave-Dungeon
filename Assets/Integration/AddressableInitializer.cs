@@ -35,9 +35,11 @@ namespace Game.Runtime
             catch (Exception error) { Debug.LogException(error, this); }
         }
 
+        /// <summary>区画の素材が利用可能になるまで待つ。同じ区画を複数箇所から待っても、その区画の所有者は1つ。</summary>
         public UniTask PreloadStageAsync(string stageId) => _stages.Load(stageId,
             () => Addressables.LoadAssetsAsync<UnityEngine.Object>($"stage-{stageId}", false));
 
+        /// <summary>区画の寿命を管理する呼び出し元が、全利用終了時に1回呼ぶ。取得中なら全待機者にキャンセルが届く。</summary>
         public void ReleaseStage(string stageId) => _stages.Release(stageId);
 
         private void OnDestroy()

@@ -30,6 +30,7 @@ namespace Game.Runtime
         private LevelStreamingOrchestrator _orchestrator;
         private AsyncOperation _loadOperation;
         private string _loadOperationScene;
+        private Scene _loadingArea;
         private AsyncOperation _unloadOperation;
         private string _unloadOperationScene;
         private readonly Dictionary<string, string> _sceneKeys = new(StringComparer.OrdinalIgnoreCase);
@@ -37,10 +38,10 @@ namespace Game.Runtime
         private SaveManager _saves;
         private readonly List<int> _expeditionActorHashes = new List<int>();
 
-        // シーン有効性チェックの注入フック（テスト用）。null時は SceneManager.GetSceneByName を使用。
+        // テスト時は、取得したシーンのロード完了判定を差し替えられる。
         private Func<string, bool> _sceneValidityChecker;
 
-        // フォールバックロード発動フック（テスト用）。null時は SceneManager.LoadSceneAsync を実行。
+        // テスト時は、通常の区画ロード要求を経由するフォールバックを差し替えられる。
         private Action<string> _fallbackLoader;
 
         public LevelStreamingOrchestrator Orchestrator => _orchestrator;
@@ -126,7 +127,7 @@ namespace Game.Runtime
 
             IndexBuildScenes();
             _orchestrator = new LevelStreamingOrchestrator(
-                persistentSceneName, events, OnLoadSceneRequested, OnUnloadSceneRequested, GetSceneKey);
+                persistentSceneName, events, OnLoadSceneRequested, GetSceneKey, CanStartAreaLoad, TryBeginAreaUnload);
 
             // エリアアンロード完了時に Enemy/Projectile プールを解放（ゾンビオブジェクト残留防止）
             _orchestrator.OnAreaUnloadCompleted += HandleAreaUnloadCompleted;
@@ -235,9 +236,10 @@ namespace Game.Runtime
         /// </summary>
         private void HandleLoadComplete(string sceneName)
         {
-            if (IsSceneValid(sceneName))
+            Scene scene = _loadingArea;
+            _loadingArea = default;
+            if (_sceneValidityChecker?.Invoke(sceneName) ?? (scene.IsValid() && scene.isLoaded))
             {
-                Scene scene = ResolveScene(sceneName);
                 if (scene.isLoaded) { _streamedScenes[scene] = sceneName; }
                 _orchestrator.NotifyLoadComplete(sceneName);
                 return;
@@ -272,18 +274,6 @@ namespace Game.Runtime
 
             Debug.LogError($"[LevelStreamingController] Scene load failed for '{sceneName}'. Falling back to '{fallbackSceneName}'.");
             InvokeFallbackLoad(fallbackSceneName);
-        }
-
-        /// <summary>シーンがロード済みかつ有効か検証する。注入フックがあれば優先。</summary>
-        private bool IsSceneValid(string sceneName)
-        {
-            if (_sceneValidityChecker != null)
-            {
-                return _sceneValidityChecker(sceneName);
-            }
-
-            Scene scene = ResolveScene(sceneName);
-            return scene.IsValid() && scene.isLoaded;
         }
 
         private Scene ResolveScene(string sceneName)
@@ -331,12 +321,24 @@ namespace Game.Runtime
             return _orchestrator.RequestAreaUnload(sceneName);
         }
 
+        private bool CanStartAreaLoad(string sceneName)
+        {
+            string key = GetSceneKey(sceneName);
+            // GetSceneAt はロード／解放中のシーンも含む。他の所有者による読み込みも待機列から除く。
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+            {
+                Scene scene = SceneManager.GetSceneAt(i);
+                if (scene.path == key || scene.name == key) { return false; }
+            }
+            return true;
+        }
+
         private void OnLoadSceneRequested(string sceneName)
         {
-            // 所有していない既存の同一シーンを重複ロードしたり、後で解放したりしない。
-            if (ResolveScene(sceneName).isLoaded)
+            // SceneLoadStarted の購読者が同じ区画を先に読み始めた場合も、取得や代替ロードはしない。
+            if (!CanStartAreaLoad(sceneName))
             {
-                HandleLoadFailure(sceneName);
+                _orchestrator.NotifyLoadFailed(sceneName);
                 return;
             }
             _loadOperation = LoadAdditiveIfAvailable(GetSceneKey(sceneName));
@@ -346,6 +348,8 @@ namespace Game.Runtime
                 return;
             }
             _loadOperationScene = sceneName;
+            // 加算要求がリスト末尾に作った個体を保持し、完了後に同名シーンを再検索しない。
+            _loadingArea = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
         }
 
         private static AsyncOperation LoadAdditiveIfAvailable(string sceneName)
@@ -359,21 +363,19 @@ namespace Game.Runtime
             return Application.CanStreamedLevelBeLoaded(sceneName) ? SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Additive) : null;
         }
 
-        private void OnUnloadSceneRequested(string sceneName)
+        private bool TryBeginAreaUnload(string sceneName)
         {
             Scene scene = default;
             foreach (var owned in _streamedScenes)
             {
                 if (owned.Value == sceneName) { scene = owned.Key; break; }
             }
-            if (!scene.IsValid() || !scene.isLoaded)
-            {
-                _orchestrator.NotifyUnloadComplete(sceneName);
-                return;
-            }
+            if (!scene.IsValid() || !scene.isLoaded || _unloadOperation != null) { return false; }
 
             _unloadOperation = SceneManager.UnloadSceneAsync(scene);
+            if (_unloadOperation == null) { return false; }
             _unloadOperationScene = sceneName;
+            return true;
         }
 
 #if UNITY_INCLUDE_TESTS
