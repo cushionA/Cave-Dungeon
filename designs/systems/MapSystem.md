@@ -35,6 +35,10 @@ camera.position = ClampToBounds(camera.position, currentAreaBounds);
 - エリア一覧 + 探索率表示
 - ファストトラベル先の選択（SaveSystemと連携）
 
+## 3D遠征の訪問地点表示
+
+3D遠征では、ファストトラベル地点を操作すると開いた地点の名前を「現在地」として表示する。移動先には同じセーブスロットで訪問済みの他の地点を表示する。訪問フラグは配置された地点IDで保存する。 [転移画面](../../Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs)・[訪問記録](SaveSystem.md)
+
 ## 機能分解
 | 機能名 | 説明 | テスト種別 | 優先度 |
 |--------|------|-----------|--------|

@@ -41,6 +41,18 @@ namespace Game.Runtime
             heading.style.marginBottom = 8;
             panel.Add(heading);
 
+            if (TryFindDestination(_source.PointId, out Destination current))
+            {
+                var currentPoint = new Label($"現在地：{DisplayName(current)}")
+                {
+                    name = "fast-travel-current-point",
+                    pickingMode = PickingMode.Ignore,
+                };
+                currentPoint.style.whiteSpace = WhiteSpace.Normal;
+                currentPoint.style.marginBottom = 8;
+                panel.Add(currentPoint);
+            }
+
             var list = new ScrollView();
             list.style.flexShrink = 1f;
             _contents = list.contentContainer;
@@ -53,6 +65,9 @@ namespace Game.Runtime
             RenderMenu(string.Empty);
         }
 
+        private static string DisplayName(Destination point) =>
+            string.IsNullOrWhiteSpace(point.displayName) ? point.pointId : point.displayName;
+
         private void RenderMenu(string message)
         {
             _contents.Clear();
@@ -64,7 +79,7 @@ namespace Game.Runtime
                 var button = new Button(() => TryTravel(destination.pointId))
                 {
                     name = $"fast-travel-{destination.pointId}",
-                    text = string.IsNullOrWhiteSpace(destination.displayName) ? destination.pointId : destination.displayName,
+                    text = DisplayName(destination),
                 };
                 button.style.minHeight = 32;
                 button.SetEnabled(!IsTraveling);
