@@ -3430,8 +3430,8 @@
       ],
       "notes": "同じ対象世代の枠を一件だけ確保し、行動の受理とグループに結び付ける。拒否、終了、中断、参加個体の失効で枠を返す。 Unity 6000.6.8f1でMissionAttackSlots3DPlayTests 4件、GroupBattle3DScenePlayTests 1件が成功。 自分の攻撃枠を保持中の向きと、次候補への接近を同じ版へ取り込んだ後に、Unity 6000.6.8f1のPlayModeで関連56件を再検証した。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "7abe69dc80929b815c5e91a16f12d9e959c9d39941fb4b7a3e635871c1b0944d",
-        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "02ef8bde03476ea059e5a077f848fb03c3dcb24b7ff3efd13f3f8e11615a3c78",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "e0bf8159329dee084b31fb23be4907ad3dc3a9f2a9b2e57730700967e33cfe04",
+        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "2c38f525f8d445be958b8659423ba476093f2148f260e92f6ba02dd75790d514",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "906affd99f13b1d343389f12e8cf59e9e9f396eebcc43cb2b44d9427016616c8",
         "Assets/Tests/PlayMode/MissionAttackSlots3DPlayTests.cs": "e9cc532cf9a65b2e8bd6ff6823f8bfe8cc0fd9cd371e4b3749ec68920408fbae",
@@ -6308,7 +6308,54 @@
         }
       ],
       "tests": [],
-      "notes": "現行の接近経路と攻撃枠を候補比較へ接続する。現在の標的関係と受理済みの枠を区別する。標的が同じ二体の競合、別候補、対象世代・床・射線の失効、拒否時に現在の行動が維持されることを確認する。 3D遭遇の射程内の攻撃枠競合は select-next-visible-when-native-3d-attack-slot-is-reserved を参照。 3D遭遇で直接目撃した次候補の中継点による接近は select-next-reachable-native-3d-approach-target を参照。全AIの到達時間・技の発生と受付の共通比較は残る。"
+      "notes": "現行の接近経路と攻撃枠を候補比較へ接続する。現在の標的関係と受理済みの枠を区別する。標的が同じ二体の競合、別候補、対象世代・床・射線の失効、拒否時に現在の行動が維持されることを確認する。 3D遭遇の射程内の攻撃枠競合は select-next-visible-when-native-3d-attack-slot-is-reserved を参照。 3D遭遇で直接目撃した次候補の中継点による接近は select-next-reachable-native-3d-approach-target を参照。全AIの到達時間・技の発生と受付の共通比較は残る。 3D遭遇で枠の確保直前に支持床・射線の有効性を確認する経路は recheck-native-3d-attack-geometry-before-slot を参照。"
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "recheck-native-3d-attack-geometry-before-slot",
+      "title": "3D遭遇で攻撃枠を確保する直前に支持床と射線を再確認する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.TryStartObservedAttack",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs",
+          "symbol": "MissionAttackSlots3D.TryExecute",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs",
+          "symbol": "MissionAttackSlots3D.ObservedGeometry.IsCurrent",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.CanSee",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs",
+          "symbol": "MissionAttackSlots3D.TryExecute",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+      ],
+      "notes": "接地を前提にする3D遭遇の攻撃で、枠の確保直前に支持面・物理空間・射程・射線を確認する。Unity 6000.6.8f1 PlayMode で、同じ固定tickに先行個体の行動開始通知が後続個体の支持面を無効化する場合と遮蔽物を射線に移す場合の受理拒否を再現し、有効な床・射線では両個体の攻撃が受理されることを確認した。関連6 fixture 61件が成功した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "e0bf8159329dee084b31fb23be4907ad3dc3a9f2a9b2e57730700967e33cfe04",
+        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "2c38f525f8d445be958b8659423ba476093f2148f260e92f6ba02dd75790d514",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "20b10306db375277be736cfcd764695a6ee78f2453e9025904cb0efde06ef22d",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "953c41ef26ea0799359b4c93e10a0e13b489abd80b3eb3b9a857c1998d13a060"
+      }
     }
   },
   {
@@ -6352,10 +6399,10 @@
       "notes": "中継点を使う自律接近で、最寄りの経路探索が失敗した場合だけ同じtickの直接目撃から次の一体を検査する。経路を採用するまでは進行状態を保ち、候補ごとに既存の再試行時刻で見直す。攻撃実行と標的指定は維持する。Unity 6000.6.8f1 PlayMode で、地続きの次候補への接近と命中、集中攻撃中の待機、床が開くまで経路IDを保ち再試行後に切り替えることを確認。 自分の攻撃枠を保持中の向きと、次候補への接近を同じ版へ取り込んだ後に、Unity 6000.6.8f1のPlayModeで関連56件を再検証した。 同じtickの追加探索は一体に抑え、経路失敗は登録世代・観測位置と従来の再試行時刻で保持する。候補を一巡してから再試行し、射程内で枠が埋まった候補は飛ばす。最初の二体に経路がない場合と、二体目の攻撃枠が実際に保持されている場合の両方で、三体目への接近と命中をPlayModeで確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "e9dca778502a7018d8b6444b6a7976e612bf7faeb82dcd08631e7d766ac00dc4",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "7abe69dc80929b815c5e91a16f12d9e959c9d39941fb4b7a3e635871c1b0944d",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "e0bf8159329dee084b31fb23be4907ad3dc3a9f2a9b2e57730700967e33cfe04",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "d99912d3fbec7609a8fe2b8f3318251b9118126552a7a2d30e9adba86435ba3b",
-        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "02ef8bde03476ea059e5a077f848fb03c3dcb24b7ff3efd13f3f8e11615a3c78",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "caad23caa792fdaa3440b35a380ccfa4956aa7eff07def30075b166943469af5"
+        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "2c38f525f8d445be958b8659423ba476093f2148f260e92f6ba02dd75790d514",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "953c41ef26ea0799359b4c93e10a0e13b489abd80b3eb3b9a857c1998d13a060"
       }
     }
   },
@@ -6399,10 +6446,10 @@
       ],
       "notes": "他の個体が最寄りの標的の攻撃枠を使っているとき、同じ観測tickで直接見えた同じ物理空間・射程内の空き標的を距離順に選ぶ。集中攻撃・標的指定中は切り替えない。Unity 6000.6.8f1 の PlayMode で、一体目が近い標的の枠を保持したまま二体目の攻撃が別の標的で受理されることと、集中攻撃中は二体目が指定を保つことを確認。 自分の枠を保持中または攻撃実行中は切り替えない。水平移動を占有しない攻撃についても、予備動作中の向きと最初の命中対象を確認。 自分の攻撃枠を保持中の向きと、次候補への接近を同じ版へ取り込んだ後に、Unity 6000.6.8f1のPlayModeで関連56件を再検証した。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "7abe69dc80929b815c5e91a16f12d9e959c9d39941fb4b7a3e635871c1b0944d",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "e0bf8159329dee084b31fb23be4907ad3dc3a9f2a9b2e57730700967e33cfe04",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "d99912d3fbec7609a8fe2b8f3318251b9118126552a7a2d30e9adba86435ba3b",
-        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "02ef8bde03476ea059e5a077f848fb03c3dcb24b7ff3efd13f3f8e11615a3c78",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "caad23caa792fdaa3440b35a380ccfa4956aa7eff07def30075b166943469af5"
+        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "2c38f525f8d445be958b8659423ba476093f2148f260e92f6ba02dd75790d514",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "953c41ef26ea0799359b4c93e10a0e13b489abd80b3eb3b9a857c1998d13a060"
       }
     }
   },
@@ -7635,10 +7682,10 @@
       "notes": "経路を同じ観測時点の実行者・標的の世代と結び付ける。壁・橋の迂回と命中、標的変更、世代交代、同じ時点の閉塞と旧経路の拒否を確認した。 移動直前の拒否判定は選んだ観測の位置を基準とし、経路再計画は前回の計画位置を基準とする。 自分の攻撃枠を保持中の向きと、次候補への接近を同じ版へ取り込んだ後に、Unity 6000.6.8f1のPlayModeで関連56件を再検証した。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "e9dca778502a7018d8b6444b6a7976e612bf7faeb82dcd08631e7d766ac00dc4",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "7abe69dc80929b815c5e91a16f12d9e959c9d39941fb4b7a3e635871c1b0944d",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "e0bf8159329dee084b31fb23be4907ad3dc3a9f2a9b2e57730700967e33cfe04",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "d99912d3fbec7609a8fe2b8f3318251b9118126552a7a2d30e9adba86435ba3b",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "caad23caa792fdaa3440b35a380ccfa4956aa7eff07def30075b166943469af5",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "953c41ef26ea0799359b4c93e10a0e13b489abd80b3eb3b9a857c1998d13a060",
         "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "99b498eaf91f6c59b37379c4a65f18da3c7d50af2bbe6ab5aa642d603d8ac571"
       }
     }
