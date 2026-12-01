@@ -126,6 +126,8 @@ namespace Game.Runtime
                 return;
             }
             AnimationClip clip = SelectClip(execution.phase, presentation.Motion);
+            bool holdAnticipation = retimeToPhase && execution.phase == AnimationPhase.Charging && clip == null;
+            if (holdAnticipation) { clip = presentation.Motion.preMotionClip; }
             if (clip == null || (retimeToPhase && !_animator.isActiveAndEnabled))
             {
                 EndExecution(execution.instanceId);
@@ -169,7 +171,8 @@ namespace Game.Runtime
             bool loop = execution.phase == AnimationPhase.Charging || (execution.phase == AnimationPhase.Active
                 && (presentation.Loop || execution.definition.endMode == ActionEndMode.Held));
             double phaseTime = System.Math.Max(0d, execution.phaseElapsed);
-            double clipTime = loop && clip.length > 0f ? phaseTime % clip.length
+            double clipTime = holdAnticipation ? clip.length
+                : loop && clip.length > 0f ? phaseTime % clip.length
                 : retimeToPhase ? execution.normalizedTime * clip.length
                 : System.Math.Min(phaseTime, clip.length);
             layer.playable.SetTime(clipTime);
