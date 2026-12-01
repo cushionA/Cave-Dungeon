@@ -6905,7 +6905,59 @@
         }
       ],
       "tests": [],
-      "notes": "技移動をカタログに捕捉しても3D通常攻撃には適用されず、3D通常の攻撃要求のチャージ倍率は固定。設定した前進を壁・床の物理へ渡し、対応技だけチャージの時間・倍率・ループ表示を反映する。回避、マルチロック収集の長押し、中断・空中での契約を確認する。"
+      "notes": "技移動をカタログに捕捉しても3D通常攻撃には適用されず、3D通常の攻撃要求のチャージ倍率は固定。設定した前進を壁・床の物理へ渡し、対応技だけチャージの時間・倍率・ループ表示を反映する。回避、マルチロック収集の長押し、中断・空中での契約を確認する。 3Dでマルチロック収集を受理した時点の先行攻撃入力の解除はprioritize-accepted-native-3d-multilock-over-pending-attackで確認した。"
+    }
+  },
+  {
+    "feature": "ActionSystem_SharedExecution",
+    "path": {
+      "key": "prioritize-accepted-native-3d-multilock-over-pending-attack",
+      "title": "3Dのマルチロック受理時に先行した通常攻撃入力を解除する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/InputSystem_Actions.inputactions",
+          "symbol": "Player.Attack / Player.Skill",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.QueueAttack",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs",
+          "symbol": "PlayerCharacterInput3D.BeginMultiLock",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.ClearPendingAttack",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs",
+          "symbol": "PlayerCharacterInput3D.ReleaseMultiLock",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.FixedUpdate",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs"
+      ],
+      "notes": "出荷用ゲームパッド設定で同じ固定更新前に通常攻撃とロック対応技能を順に押す。収集中に先行した通常攻撃を開始せず、解放で選んだ相手にだけ弾を発射し、その後の新規通常押下も受け付ける。 Unity 6000.6.8f1のPlayMode 4件が成功。",
+      "verification_hashes": {
+        "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "37506dbf0d51f896b4dd4600fe86ba2e6bfc8c0acc791b41bf24cbc8bf3d5483",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "51dbe300b4ffb75417862df9483470855a7814d11eeff80f6e741db1c875c076",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "25c3505fed2bfc11c6c49c6889b1aaeb32cec1c367684bb4854f37ce43f7e9b8"
+      }
     }
   },
   {
