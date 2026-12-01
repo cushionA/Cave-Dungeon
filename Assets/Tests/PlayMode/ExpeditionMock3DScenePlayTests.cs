@@ -388,6 +388,7 @@ namespace Game.Tests.PlayMode
         public IEnumerator AuthoredExplorationFocus_EngineerReportsAndHitsTheSelectedCaster()
         {
             var devices = new InputTestFixture();
+            PlayerInput input = null;
             devices.Setup();
             try
             {
@@ -397,7 +398,7 @@ namespace Game.Tests.PlayMode
                 CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
                 CharacterActor3D caster = Find<CharacterActor3D>("[PLACEHOLDER] Reflection drill caster");
                 ExpeditionSummonDeployment3D deployment = Find<ExpeditionSummonDeployment3D>("[PLACEHOLDER] Expedition sister");
-                var input = knight.GetComponent<PlayerInput>();
+                input = knight.GetComponent<PlayerInput>();
                 input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
                 var adapter = knight.GetComponent<PlayerCharacterInput3D>();
                 var cameraObject = new GameObject("Focus test camera");
@@ -491,7 +492,11 @@ namespace Game.Tests.PlayMode
                     InputSystem.Update();
                 }
             }
-            finally { devices.TearDown(); }
+            finally
+            {
+                if (input != null) { input.enabled = false; }
+                devices.TearDown();
+            }
         }
 
         private IEnumerator LoadMock(bool makeActive = false)
