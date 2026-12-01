@@ -755,6 +755,54 @@ namespace Game.Tests.PlayMode
             Assert.IsNull(encounter.GetAssignedStation(shield));
         }
 
+        [UnityTest]
+        public IEnumerator Rally_WithConfiguredCommanderOutsideCombatRoster_TransfersOnlyWhileSourceIsCurrent()
+        {
+            Surface("Rally floor", Vector3.down * 0.5f, new Vector3(18f, 1f, 18f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", Vector3.back * 5f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D commander = Actor("Sister", Vector3.forward * 5f, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D scout = Actor("Scout", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Summon);
+            var encounter = new GameObject("Encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            Set(encounter, "alliedCommander", commander);
+            Assert.That(encounter.Register(Member(scout, 0)), Is.True);
+
+            Assert.That(encounter.TryIssue(commander, FieldOrderIssuer.CompanionAI, BroadcastAction.Rally), Is.True);
+            for (int i = 0; i < 8; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(scout.Motor.FeetPosition.z, Is.GreaterThan(0.25f));
+            Assert.That(encounter.ActiveOrder, Is.EqualTo(BroadcastAction.Rally));
+            Assert.That(encounter.AssignedOrderCount, Is.EqualTo(1));
+            Assert.That(encounter.Drives(commander), Is.False);
+
+            ActorRef formerSource = commander.Actor;
+            commander.enabled = false;
+            commander.enabled = true;
+            Assert.That(commander.Actor, Is.Not.EqualTo(formerSource));
+            yield return new WaitForFixedUpdate();
+            Assert.That(encounter.ActiveOrder, Is.Null);
+            Assert.That(encounter.TryIssue(commander, FieldOrderIssuer.CompanionAI, BroadcastAction.Rally), Is.True);
+
+            commander.Body.enabled = false;
+            yield return new WaitForFixedUpdate();
+            Assert.That(encounter.ActiveOrder, Is.Null);
+            Assert.That(encounter.TryIssue(commander, FieldOrderIssuer.CompanionAI, BroadcastAction.Rally), Is.False);
+            commander.Body.enabled = true;
+
+            Assert.That(encounter.TryIssue(commander, FieldOrderIssuer.CompanionAI, BroadcastAction.Rally), Is.True);
+            SceneManager.MoveGameObjectToScene(commander.gameObject, _previous);
+            yield return new WaitForFixedUpdate();
+            BroadcastAction? orderFromOtherRoom = encounter.ActiveOrder;
+            bool issuedFromOtherRoom = encounter.TryIssue(commander, FieldOrderIssuer.CompanionAI, BroadcastAction.Rally);
+            SceneManager.MoveGameObjectToScene(commander.gameObject, _room);
+            Assert.That(orderFromOtherRoom, Is.Null);
+            Assert.That(issuedFromOtherRoom, Is.False);
+
+            float scoutZ = scout.Motor.FeetPosition.z;
+            Assert.That(encounter.TryIssue(knight, BroadcastAction.Rally), Is.True);
+            for (int i = 0; i < 8; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(scout.Motor.FeetPosition.z, Is.LessThan(scoutZ - 0.25f));
+        }
+
         private static EncounterCombatant3D Member(CharacterActor3D actor, int priority)
         {
             EncounterCombatant3D member = actor.gameObject.AddComponent<EncounterCombatant3D>();
