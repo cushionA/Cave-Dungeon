@@ -7,6 +7,7 @@ using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
 using R3;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -115,15 +116,29 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual("目標地点に到達", goalLabel.text);
         }
 
+        private enum AssignedHitCase { Normal, Cancelled, PreparationExpired, ExecutionExpired, WithinDeadlines }
+
         [UnityTest]
         public IEnumerator AuthoredFocusFire_WaitsForAssignedSwordHitAndSlotReleaseBeforeSisterStarts()
-            => RunAssignedFocusFire(cancelLead: false);
+            => RunAssignedFocusFire(AssignedHitCase.Normal);
 
         [UnityTest]
         public IEnumerator AuthoredFocusFire_InterruptedAssignedSwordDoesNotStartSister()
-            => RunAssignedFocusFire(cancelLead: true);
+            => RunAssignedFocusFire(AssignedHitCase.Cancelled);
 
-        private IEnumerator RunAssignedFocusFire(bool cancelLead)
+        [UnityTest]
+        public IEnumerator AuthoredFocusFire_WhenPreparationExpires_DoesNotAcceptALateLeadingAttack()
+            => RunAssignedFocusFire(AssignedHitCase.PreparationExpired);
+
+        [UnityTest]
+        public IEnumerator AuthoredFocusFire_WhenExecutionExpires_LeadingAttackFinishesWithoutSister()
+            => RunAssignedFocusFire(AssignedHitCase.ExecutionExpired);
+
+        [UnityTest]
+        public IEnumerator AuthoredFocusFire_WithinBothDeadlines_SisterStillStartsAfterTheHit()
+            => RunAssignedFocusFire(AssignedHitCase.WithinDeadlines);
+
+        private IEnumerator RunAssignedFocusFire(AssignedHitCase test)
         {
             TestSceneHelper.Cleanup();
             yield return null;
@@ -136,6 +151,7 @@ namespace Game.Tests.PlayMode
             CharacterActor3D sister = Find("[PLACEHOLDER] Sister").GetComponent<CharacterActor3D>();
             CharacterActor3D enemy = Find("Enemy vanguard A").GetComponent<CharacterActor3D>();
             EncounterCombat3D encounter = Find("Group battle").GetComponent<EncounterCombat3D>();
+            ConfigureAssignedHitDeadlines(encounter, test);
             ActionExecutionSystem execution = GameManager.Actions.Execution;
             long sword = 0;
             long swordGroup = 0;
@@ -189,8 +205,15 @@ namespace Game.Tests.PlayMode
                 {
                     yield return new WaitForFixedUpdate();
                 }
+                if (test == AssignedHitCase.PreparationExpired)
+                {
+                    Assert.That(sword, Is.Zero, "A late sword must not start under the expired preparation assignment.");
+                    Assert.That(sisterStarted, Is.False);
+                    Assert.That(encounter.ActiveOrder, Is.EqualTo(BroadcastAction.FocusFire));
+                    yield break;
+                }
                 Assert.That(sword, Is.Not.Zero);
-                if (cancelLead)
+                if (test == AssignedHitCase.Cancelled)
                 {
                     Assert.That(hitAssignedTarget, Is.False);
                     Assert.That(execution.CancelGroup(swordGroup), Is.True);
@@ -209,6 +232,12 @@ namespace Game.Tests.PlayMode
                 }
                 Assert.That(hitAssignedTarget, Is.True);
                 Assert.That(swordEnded, Is.True);
+                if (test == AssignedHitCase.ExecutionExpired)
+                {
+                    Assert.That(sisterStarted, Is.False, "The real late hit must not authorize a chained attack.");
+                    Assert.That(encounter.ActiveOrder, Is.EqualTo(BroadcastAction.FocusFire));
+                    yield break;
+                }
                 Assert.That(sisterStarted, Is.True);
                 Assert.That(sisterStartedEarly, Is.False);
                 Assert.That(sisterTarget, Is.EqualTo(enemy.Actor));
@@ -295,6 +324,19 @@ namespace Game.Tests.PlayMode
             Assert.IsNull(encounter.ActiveOrder);
             Assert.That(receipts.Count(r => r.OrderId == pending.OrderId && r.Recipient == ally.Actor
                 && r.Status == FieldOrderReceiptStatus.Cancelled), Is.EqualTo(1));
+        }
+
+        private static void ConfigureAssignedHitDeadlines(EncounterCombat3D encounter, AssignedHitCase test)
+        {
+            if (test == AssignedHitCase.Normal || test == AssignedHitCase.Cancelled) { return; }
+            var settings = new SerializedObject(encounter);
+            SerializedProperty preparation = settings.FindProperty("assignedHitPreparationSeconds");
+            SerializedProperty execution = settings.FindProperty("assignedHitExecutionSeconds");
+            // 変更前も同じフィクスチャを実行し、未実装の期限を無視した挙動で失敗させる。
+            if (preparation == null || execution == null) { return; }
+            preparation.floatValue = test == AssignedHitCase.PreparationExpired ? Time.fixedDeltaTime : 2f;
+            execution.floatValue = test == AssignedHitCase.ExecutionExpired ? Time.fixedDeltaTime : 2f;
+            settings.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static void Place(CharacterMotor3D motor, Vector3 position)
