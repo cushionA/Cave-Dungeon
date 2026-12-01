@@ -6218,29 +6218,65 @@
     "feature": "AICore_SharedDecision3D",
     "path": {
       "key": "project-observer-scoped-facts",
-      "title": "同じ3D観測tickから個体の知覚と陣営の報告を公開する",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "title": "現行3Dの遭遇と探索で受信者ごとの観測を使う",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
-          "symbol": "EncounterObservation3D.Capture",
+          "symbol": "EncounterObservation3D.Capture / TryChooseSighting / HasCurrentReport",
           "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.CaptureFrame / TryGetApproachReport",
+          "kind": "read"
         },
         {
           "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
           "symbol": "CompanionTactics3D.Capture",
-          "kind": "read"
+          "kind": "entry"
         },
         {
           "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
-          "symbol": "AIObservationContext",
+          "symbol": "AIObservationContext.SetTargetLineOfSight",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs",
+          "symbol": "EncounterCombatant3D.TrySelectGuardDuration",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs",
+          "symbol": "AIObservedActionPolicy.TryChoose",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "遭遇内の現在目撃は select-recipient-scoped-native-3d-sighting、目撃が途切れた場合の自律接近は approach-native-3d-last-reported-position を参照。直接目撃・味方の目撃・古い地点・未観測を区別する。探索シスターの現在の直接射線は project-native-sister-direct-line-of-sight、指定前衛の目撃から指揮官が開始集合を出す経路は route-authored-vanguard-report-to-enemy-opening-rally を参照。個体間で共通に使う観測形式や一般の報告配送が残る。"
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
+      ],
+      "notes": "現行3Dの受信者別の観測。遭遇では同じ観測tickの3D位置・物理空間・支持床を、個体世代と目撃元に結び付けて固定する。直接目撃、同じ遭遇の味方の報告、見失ったときの最後の地点、未観測を区別する。指定前衛の現在の報告は指揮官の集合判断でも使う。探索シスターは独自の観測tickで、同じ物理空間にいる現在世代の個体を直接視認し、射線を戦術へ渡す。遭遇前衛の反応ガードは遭遇tick番号を用い、判断時に取得した自分のHPなどを共通ルールへ渡す。全シーン共通の観測時計や形式、未観測の能力値の共有は対象外。Unity 6000.6.8f1の20f35f6で該当PlayMode 65件成功。実行ID: goal-feature-db-sol-native-shared-guard-green/PlayMode.ycwaGajY。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "941b7d22db8f1dbbe5b222dd9a1881e07eee81ba2eac0a837d6ffbb2983ab972",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "b1a9d42549ebcf7572f72b0723c42a24e9a6647f3ca9b19689f9a9eb5910d06e",
+        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b333e2aadf452130ec3aea273f62e7dce56f96eced210c9ef2b2343f36493193",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "8f1e8d08b6f7abe72dd01b5ea12bb868d025f766524663ed969c07b58c33964f",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "eb545954493e684379a9531aef2318c3469c84a90cfc00b815879034d1894359",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "3f35b21abf71f6b5b82e9eb7292801e4038c0320a3ddc4938cc0e877c4693353",
+        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "ef316451ae5d42f2d97927934ac0aedd07fc493aeebcb9925b660755fbf40fab",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
+        "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "6ee3f220d48374c775fa7239a69e8ae4823693371066f75ea5c6f18db61baddf",
+        "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "7fb710f80d73a5cdca93b75820a125385039928c6da8a089258cffa3c72d7b9f",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "3df218d2ee34871f5278baef27eabf302cb14c7512acb32d850f69ff26f9217c",
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "33c9d4779b796e267734b775e67820f1877d449bf666ecfbc88e3da0ab0b6435",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "43b63c5f2699cdc305868250bab8622ed8c2e2cf61bad9653211bcdf7e297c39"
+      }
     }
   },
   {
@@ -6276,12 +6312,12 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "自律接近が使った同じ遭遇の目撃を、現在の目撃と分けて保持する。目撃が途切れたら現在の床・遮蔽物で歩ける範囲だけを進む。古い目撃を攻撃と号令に使わない。Unity 6000.6.8f1 の PlayMode で、味方の報告が途切れた後も旧位置へ接近し、到着・即時の試行再開・同じ対象の再登録で旧位置を破棄したことを確認。 構成員の登録解除では、その個体が受信者、報告元、標的に当たる保持分を破棄する。遮蔽後に無関係な構成員を外しても、最後の報告地点への接近が続くことを確認。 1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはEncounterApproach_WhenEncounterRestarts_ClearsTheLastReport、EncounterApproach_WhenSightIsLost_WalksToLastReportAndClearsAtArrival、EncounterApproach_WhenTargetGenerationChanges_ClearsTheLastReport、EncounterApproach_WhenUnrelatedMemberLeaves_KeepsWalkingToTheLastReport。",
+      "notes": "自律接近が使った同じ遭遇の目撃を、現在の目撃と分けて保持する。目撃が途切れたら現在の床・遮蔽物で歩ける範囲だけを進む。古い目撃を攻撃と号令に使わない。Unity 6000.6.8f1 の PlayMode で、味方の報告が途切れた後も旧位置へ接近し、到着・即時の試行再開・同じ対象の再登録で旧位置を破棄したことを確認。 構成員の登録解除では、その個体が受信者、報告元、標的に当たる保持分を破棄する。遮蔽後に無関係な構成員を外しても、最後の報告地点への接近が続くことを確認。 1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはEncounterApproach_WhenEncounterRestarts_ClearsTheLastReport、EncounterApproach_WhenSightIsLost_WalksToLastReportAndClearsAtArrival、EncounterApproach_WhenTargetGenerationChanges_ClearsTheLastReport、EncounterApproach_WhenUnrelatedMemberLeaves_KeepsWalkingToTheLastReport。 20f35f6のPlayModeで再検証。該当ケースはEncounterApproach_WhenEncounterRestarts_ClearsTheLastReport、EncounterApproach_WhenSightIsLost_WalksToLastReportAndClearsAtArrival、EncounterApproach_WhenTargetGenerationChanges_ClearsTheLastReport、EncounterApproach_WhenUnrelatedMemberLeaves_KeepsWalkingToTheLastReport。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "e9dca778502a7018d8b6444b6a7976e612bf7faeb82dcd08631e7d766ac00dc4",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "df75c6a5855db6988eb8cb70b57543b096541bdf1bed725c761bdb5c7e66c078",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "3f35b21abf71f6b5b82e9eb7292801e4038c0320a3ddc4938cc0e877c4693353",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "dc928ca7820d78fc9bf8acf00d5da835e0b769f9bbdb4097fecc42c458517aa9"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "3df218d2ee34871f5278baef27eabf302cb14c7512acb32d850f69ff26f9217c"
       }
     }
   },
@@ -6324,12 +6360,12 @@
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "捕捉時点の受信者の3D座標で標的を選ぶ。受理済みの参加者は遭遇範囲を共有し、遭遇範囲の指定がない場合はシーンで分ける。同じ陣営・範囲・物理空間の味方の目撃を接近に使う。同じ標的を自身で目撃していれば直接目撃を選び、攻撃判断は直接目撃を要する。Unity 6000.6.8f1 PlayModeで目撃・遭遇戦闘22件を含む関連35件が成功。範囲指定のない加算シーン間は隔離し、範囲指定があっても物理空間が異なる個体を除外した。 同じXZで異なる支持床にいる標的について、高さ・物理空間・支持床を直接目撃と味方の目撃で読み、無効化した床を次のtickに引き継がないことを確認した。支持床のない目撃と標的未観測は区別する。 作者指定の目撃条件を統合後、既存回帰を再実行。1f7aa82 の集団戦実シーン、3D遭遇・観測・攻撃枠、号令入力、探索召喚、遠征モックの92件成功。実行ID: goal-feature-db-sol-commander-reported-rally-green/PlayMode.uaAHmNMV。",
+      "notes": "捕捉時点の受信者の3D座標で標的を選ぶ。受理済みの参加者は遭遇範囲を共有し、遭遇範囲の指定がない場合はシーンで分ける。同じ陣営・範囲・物理空間の味方の目撃を接近に使う。同じ標的を自身で目撃していれば直接目撃を選び、攻撃判断は直接目撃を要する。Unity 6000.6.8f1 PlayModeで目撃・遭遇戦闘22件を含む関連35件が成功。範囲指定のない加算シーン間は隔離し、範囲指定があっても物理空間が異なる個体を除外した。 同じXZで異なる支持床にいる標的について、高さ・物理空間・支持床を直接目撃と味方の目撃で読み、無効化した床を次のtickに引き継がないことを確認した。支持床のない目撃と標的未観測は区別する。 作者指定の目撃条件を統合後、既存回帰を再実行。1f7aa82 の集団戦実シーン、3D遭遇・観測・攻撃枠、号令入力、探索召喚、遠征モックの92件成功。実行ID: goal-feature-db-sol-commander-reported-rally-green/PlayMode.uaAHmNMV。 20f35f6のPlayModeで再検証。該当ケースはEncounterApproach_WithAllySighting_DetoursAroundSolidWallAndHits、Capture_ReportsDistinctSupportsUntilTheFloorOrSightIsLost、Capture_WhenAdditiveScenesSharePhysics_SeparatesTheirSightings、Capture_WhenTerrainMovesOrTargetReusesItsHash_RebuildsCurrentSightings、TryChooseSighting_WhenRecipientMovesOrLosesSight_UsesOnlyCapturedFacts。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "df75c6a5855db6988eb8cb70b57543b096541bdf1bed725c761bdb5c7e66c078",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "3f35b21abf71f6b5b82e9eb7292801e4038c0320a3ddc4938cc0e877c4693353",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
         "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "6ee3f220d48374c775fa7239a69e8ae4823693371066f75ea5c6f18db61baddf",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "dc928ca7820d78fc9bf8acf00d5da835e0b769f9bbdb4097fecc42c458517aa9",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "3df218d2ee34871f5278baef27eabf302cb14c7512acb32d850f69ff26f9217c",
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "33c9d4779b796e267734b775e67820f1877d449bf666ecfbc88e3da0ab0b6435"
       }
     }
@@ -6936,16 +6972,16 @@
       "tests": [
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
       ],
-      "notes": "集団戦テストシーンで指揮官と同陣営の前衛Aを報告者に設定する。同じ遭遇・物理空間・観測tickの世代付き目撃だけで既存の開始集合を発令する。前の観測の旧世代と別前衛の目撃では発令せず、前衛Aが新世代で新たに目撃すると実前衛が集合へ動く。指揮官の視認がない集中攻撃は既存受付が拒否する。Unity 6000.6.8f1のSerializedObjectとSaveSceneで報告者の型付き参照を保存し、再読込で指揮官・開始設定・連携担当を確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。567f86a では目撃条件なしで開始集合が出て失敗。実行ID: goal-feature-db-sol-commander-reported-rally-red/PlayMode.pq5KPjEO。1f7aa82 の集団戦実シーン、3D遭遇・観測・攻撃枠、号令入力、探索召喚、遠征モックの92件成功。実行ID: goal-feature-db-sol-commander-reported-rally-green/PlayMode.uaAHmNMV。",
+      "notes": "集団戦テストシーンで指揮官と同陣営の前衛Aを報告者に設定する。同じ遭遇・物理空間・観測tickの世代付き目撃だけで既存の開始集合を発令する。前の観測の旧世代と別前衛の目撃では発令せず、前衛Aが新世代で新たに目撃すると実前衛が集合へ動く。指揮官の視認がない集中攻撃は既存受付が拒否する。Unity 6000.6.8f1のSerializedObjectとSaveSceneで報告者の型付き参照を保存し、再読込で指揮官・開始設定・連携担当を確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。567f86a では目撃条件なしで開始集合が出て失敗。実行ID: goal-feature-db-sol-commander-reported-rally-red/PlayMode.pq5KPjEO。1f7aa82 の集団戦実シーン、3D遭遇・観測・攻撃枠、号令入力、探索召喚、遠征モックの92件成功。実行ID: goal-feature-db-sol-commander-reported-rally-green/PlayMode.uaAHmNMV。 20f35f6のPlayModeで再検証。該当ケースはAuthoredCommander_OnlyCurrentConfiguredVanguardReportCanStartRally。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "b908e58fab84a0d22c581a55de088af5aa7b5fbf142e1de91de671b645331e98",
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "95e480907a4a6a3565458c583055d0361a5513a92248b4fe5526c4a509b6018b",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "df75c6a5855db6988eb8cb70b57543b096541bdf1bed725c761bdb5c7e66c078",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "3f35b21abf71f6b5b82e9eb7292801e4038c0320a3ddc4938cc0e877c4693353",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
         "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "6ee3f220d48374c775fa7239a69e8ae4823693371066f75ea5c6f18db61baddf",
         "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
-        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "42b97ed61f45450abc2614d81caaca387b6f54062d1c953401cd04ecbff9485a"
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "43b63c5f2699cdc305868250bab8622ed8c2e2cf61bad9653211bcdf7e297c39"
       }
     }
   },
