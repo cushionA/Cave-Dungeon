@@ -373,7 +373,8 @@ namespace Game.Tests.PlayMode
                 new Vector3(4f, 0.5f, 8f), Quaternion.identity);
             BoxCollider upperBank = Surface("Upper bank", new Vector3((upperEdge + upperEnd) * 0.5f, upperHeight - 0.25f, 0f),
                 new Vector3(upperEnd - upperEdge, 0.5f, 8f), Quaternion.identity);
-            Transform takeoff = At("Lower takeoff", new Vector3(-1.25f, 0f, 0f));
+            float takeoffX = rimIntersectsArc ? -1.05f : -1.25f;
+            Transform takeoff = At("Lower takeoff", new Vector3(takeoffX, 0f, 0f));
             Transform landing = At("Upper landing", new Vector3(1.25f, upperHeight, 0f));
             CharacterActor3D knight = Actor("Knight", new Vector3(3.45f, upperHeight + 0.04f, 0f),
                 CharacterBelong.Ally, CharacterFeature.Player);
