@@ -67,6 +67,8 @@ flowchart LR
 - **実行受付で再検査する。** 提案は観測tick、個体参照、選んだ対象・技、モードや命令の版を持つ。受付は現時点での世代、範囲・射線・床、状態、必要資源、対象条件、攻撃枠を再確認する。占有競合は遭遇や地点・対象の範囲で裁定する。受理した実行にだけ占有を発行し、拒否した提案で現在の行動を消さない。中断、終了、死亡、消滅、アンロードで属する予約を解放する。
 - **実行結果を観測へ戻す。** `ActionCommand` の受付、移動の結果、`ActionExecution` のフェーズ・中断、実際の命中・回復と任務の受理状況を次の観測へ戻す。発射済みの弾は弾管理が追い続け、射手の技が終わっても弾は自身の寿命で処理する。
 
+遭遇の個体設定 `Projectile Guard Duration` に正の秒数を指定すると、共通の近傍弾観測半径内で、現在の防御方向へ向かう可視の敵対直進弾に反応する。弾の初回接触がその個体であり、ガードが終了する固定更新より前に届き、主アクションを実行していない場合に、その時間だけ共通ガードを要求する。近傍弾数によるシスターの既存ルールは引き続き利用できる。受理した反応ガード中はその場で構え、終了後は遭遇での移動と攻撃判断を続ける。既定値の0では個体の反応を無効にする。[遭遇の個体設定](../../Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs) [直進弾の予測](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.ReactiveGuard.cs)
+
 少数時は同期判定を比較基準にする。対象数が増えた場合は観測から結果までを3Dで計測し、純粋な候補評価に既存のJobs/Burstを使い分ける。Unityの物理照会、行動受付、アニメーションは従来の実行境界を使う。Sentis・モデルの学習と導入は保留とし、判断境界に特定の推論形式を要求しない。 [既存の計測記録](../../docs/reports/experiments/2026-11-24_ai-terrain-gimmicks.md)
 
 ## 通知・号令・任務
@@ -109,11 +111,11 @@ flowchart LR
 
 ## 現在の接続と機能DB
 
-現行の3Dでは、シスターが個別に観測とモード・行動ルールを評価する。集団戦は遭遇側が配置と移動を指示し、参加する敵は近い目撃標的と設定された攻撃を使う。陣営内の目撃共有、遭遇の接近経路と攻撃枠、飛翔体近傍観測、騎士からの探索・集団戦号令は利用できる。3D共通の個体判断、観測可能な技・味方の行動の公開、敵指揮官による任務発行、個別応答と陣形の割当は以下の経路で追跡する。 [シスターの判断](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs)・[3D遭遇](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs)・[攻撃枠](../../Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs)
+現行の3Dでは、シスターが個別に観測とモード・行動ルールを評価する。 射線条件を使う戦術には、同じ固定更新でシスターが直接視認した個体の射線を登録世代付きで渡す。遮蔽された相手や別の物理空間の個体は未観測とする。集団戦は遭遇側が配置と移動を指示し、参加する敵は近い目撃標的と設定された攻撃を使う。陣営内の目撃共有、遭遇の接近経路と攻撃枠、飛翔体近傍観測、騎士からの探索・集団戦号令は利用できる。3D共通の個体判断、観測可能な技・味方の行動の公開、敵指揮官による任務発行、個別応答と陣形の割当は以下の経路で追跡する。 [シスターの判断](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs)・[3D遭遇](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs)・[攻撃枠](../../Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs)
 
 | 実装順 | 親機能 | 経路キーと実装時の受入条件 |
 |---|---|---|
-| 1 | `AICore_SharedDecision3D` | `project-observer-scoped-facts` — 上下の床、個体の目撃、味方の報告、未観測を区別して同じ形式で読む。 |
+| 1 | `AICore_SharedDecision3D` | `project-observer-scoped-facts` — 現行の遭遇で支持床・直接目撃・味方報告・未観測を区別し、探索シスターの直接視認と前衛自身のガード判断も、それぞれの観測範囲で扱う。 |
 | 1 | `AICore_SharedDecision3D` | `project-action-and-threat-facts` — 見えた予備動作、危険範囲、近づいた敵弾、成立した命中を別々に読む。技と表示・判定が同じ実行を参照する。 |
 | 2 | `AICore_SharedDecision3D` | `evaluate-shared-actor-policy` — シスター・戦闘NPC・敵・召喚が同じ入出力で設定に従ってルールを評価できる。単発イベントの再配信でも抽選や行動が重複しない。 |
 | 2 | `AICore_SharedDecision3D` | `rank-feasible-targets-and-commit` — 最寄りの敵に枠がない二体が別の有効候補を選べる。古い対象世代、階、射線を使った提案は受理しない。 |
@@ -128,7 +130,9 @@ flowchart LR
 
 接続・検証状況は機能DBに記録する。既存の地形・ギミック経路は `AICore_TerrainDecisionDataFlow`、現行の号令・集団戦は `DungeonExpedition_AllyRoster`、近傍の弾観測と3D表示は `Projectile_NearbyObservation` と `Animation_Native3DActionPresentation` を参照する。 [経路マニフェスト](../call-paths.json)・[DBへの取り込みと欠損・瑕疵の一覧](../../docs/FUTURE_TASKS.md#3dのaiと指揮のデータフロー)
 
-集団戦の標的選択は `select-recipient-scoped-native-3d-sighting` で追跡する。受信者の観測時の足元から標的を選び、同じ陣営・遭遇範囲・物理空間の目撃を接近に使う。遭遇範囲は遭遇側が検査した参加者に適用する。遭遇範囲の指定がない観測はシーンごとに分ける。同じ標的を自身でも目撃した場合は自身の目撃を選ぶ。攻撃判断は自身の目撃を要する。各目撃は観測tickと目撃した個体を持つ。シスターとの共通形式、床参照、最後の報告の保持は `project-observer-scoped-facts` で追跡する。 [3D遭遇の観測](../../Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs)
+集団戦の標的選択は `select-recipient-scoped-native-3d-sighting` で追跡する。受信者の観測時の足元から標的を選び、同じ陣営・遭遇範囲・物理空間の目撃を接近に使う。遭遇範囲は遭遇側が検査した参加者に適用する。遭遇範囲の指定がない観測はシーンごとに分ける。同じ標的を自身でも目撃した場合は自身の目撃を選ぶ。攻撃判断は自身の目撃を要する。各目撃は観測tickと目撃した個体を持つ。現行の受信者別観測は `project-observer-scoped-facts` で追跡する。 [3D遭遇の観測](../../Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs)
+
+探索シスターは自身の固定更新で取得した直接射線を、観測した個体の登録世代に結び付けて戦術条件へ渡す。遭遇前衛の反応ガードは遭遇のtick番号を引き継ぎ、自分のHPなどはガードを判断する時点で取得する。全シーンで取得時点や観測形式を共通化する場合は、受信者の権限と未観測の扱いを含めて別途設計する。
 
 遭遇の目撃は標的の足元の3D座標、物理空間、そのtickで有効だった支持床を持つ。味方の目撃を使うときも同じ値を受け取る。支持床を確認できなかった目撃と、標的自体を未観測の場合を区別する。無効になった床は次の観測から除く。
 

@@ -136,6 +136,29 @@ namespace Game.Core
         }
     }
 
+    /// <summary>対象選択を行わず、現在の観測から作者ルールの行動だけを選ぶ。</summary>
+    public sealed class AIObservedActionPolicy
+    {
+        private readonly AICompiledMode _mode;
+
+        public AIObservedActionPolicy(in AIMode mode) => _mode = new AICompiledMode(mode);
+
+        public bool TryChoose(AIObservationContext observation, ActorRef owner, out ActionSlot action)
+        {
+            action = default;
+            if (!observation.Contains(owner)) { return false; }
+
+            var world = new AIManagedWorld { observation = observation };
+            var program = new AIManagedProgram { mode = _mode };
+            var input = new AIManagedCandidates { hashes = observation.ActorHashes };
+            AIDecisionResult result = AIQueryKernel.Decide(owner.Hash, 0, selectTarget: false, selectAction: true,
+                ref world, ref program, ref input);
+            if (result.actionIndex < 0) { return false; }
+            action = _mode.actions[result.actionIndex];
+            return true;
+        }
+    }
+
     internal struct AIManagedProgram : IAIProgram
     {
         public AICompiledMode mode;

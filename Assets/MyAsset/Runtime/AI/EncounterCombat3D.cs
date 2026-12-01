@@ -418,7 +418,10 @@ namespace Game.Runtime
                 if (!detachedJump) { actor.Motor.SimulateFixedStep(airborne, false, Time.fixedDeltaTime); }
                 return;
             }
-            if (movementBlocked)
+            bool reactiveGuard = !movementBlocked && member.HoldProjectileGuard(actions, obstructionLayers,
+                _observation.Tick, _orders.ContainsKey(faction));
+            if (reactiveGuard && (!IsRunning || !IsParticipant(actor) || actor.Actor != owner)) { return; }
+            if (movementBlocked || reactiveGuard)
             {
                 if (_orders.TryGetValue(faction, out Order pending) && pending.action == BroadcastAction.Rally
                     && CanReceiveRally(pending, owner))
