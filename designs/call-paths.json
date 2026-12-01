@@ -6497,14 +6497,14 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs"
       ],
-      "notes": "騎士の探索入力から集合を発令し、召喚とシスターの既存の移動判断から共通の個体別応答を返す。凍結中の保留、解除後の受理と到着後の完了、再登録した旧個体世代の失敗と新世代の受理・明示取消を確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。7bf3181 では保留通知が届かず失敗。8a561b3 の探索召喚、シスター、3D遭遇、号令入力の50件が成功。実行ID: goal-feature-db-sol-exploration-rally-red/PlayMode.Lk7dX8PC、goal-feature-db-sol-exploration-rally-green/PlayMode.8zGpAaGn。 防衛との統合後も 9a18d9f の同4フィクスチャ51件が成功。実行ID: goal-feature-db-sol-exploration-defend-receipt-green/PlayMode.KysnXhoC。 集中攻撃の個体応答追加後も、bb9118a の実シーン、探索召喚、シスター、3D遭遇、号令入力の57件が成功。実行ID: goal-feature-db-sol-exploration-focus-receipt-authored/PlayMode.5CWfsHcN。",
+      "notes": "騎士の探索入力から集合を発令し、召喚とシスターの既存の移動判断から共通の個体別応答を返す。凍結中の保留、解除後の受理と到着後の完了、再登録した旧個体世代の失敗と新世代の受理・明示取消を確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。7bf3181 では保留通知が届かず失敗。8a561b3 の探索召喚、シスター、3D遭遇、号令入力の50件が成功。実行ID: goal-feature-db-sol-exploration-rally-red/PlayMode.Lk7dX8PC、goal-feature-db-sol-exploration-rally-green/PlayMode.8zGpAaGn。 防衛との統合後も 9a18d9f の同4フィクスチャ51件が成功。実行ID: goal-feature-db-sol-exploration-defend-receipt-green/PlayMode.KysnXhoC。 集中攻撃の個体応答追加後も、bb9118a の実シーン、探索召喚、シスター、3D遭遇、号令入力の57件が成功。実行ID: goal-feature-db-sol-exploration-focus-receipt-authored/PlayMode.5CWfsHcN。 モード同期の試作を追加後、既存回帰も再実行。719e4ae の遠征モック、探索召喚、シスター、集団戦実シーン、3D遭遇、号令入力の59件成功。実行ID: goal-feature-db-sol-mode-sync-green/PlayMode.g1npGQSb。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "b908e58fab84a0d22c581a55de088af5aa7b5fbf142e1de91de671b645331e98",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "951272c12db221d418df678b6ae91080a1ebc079ab7b083baafc4e4d2ab7aed2",
-        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "5d1522c5f589ff0b4642ef94f5072a68c22cc48db07f8dedd984c83a4d8eb80c",
-        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "9203de8cf2f2628b933732bbfb07eeb084b0b9f611918bb4cf2637d90cdad10d",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "ae48dc4994b3abf9f8620b4cd2cc0944d62ea4984beb08f1138b955fde7575cc",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "e4f1cd1a73d124bba32a9514b63b60e15744f1b8197653bf639a2f2c68ad703f",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "9bbde8288bf6601dcf3ed70048d42d528724ba0bf4deea19260cfed2ff7490b9",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "7b56c95e7580facb8faa75d5ae1abe3051fdbe41a04e8b4540534d89ac612e35",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "a3a154de88e74959395d6b5a52dffbe3c385042f922286939ca2b96f61f0d7bb",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "82dc1d574ea16c15014fcdbe3070554927e43c71d473f87d46ba444ff0754597",
@@ -6555,14 +6555,14 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs"
       ],
-      "notes": "探索の防衛号令を入力から発令し、召喚の移動保留・受理と指定した元の床での到着を記録する。到着の完了応答後も持ち場を維持し、足場失効時は未完了の担当だけに失敗を通知して通常追従へ戻る。2026-12-01、Unity 6000.6.8f1 Play Mode。9e78227 では保留通知が届かず失敗。9a18d9f の探索召喚、シスター、3D遭遇、号令入力の51件が成功。実行ID: goal-feature-db-sol-exploration-defend-receipt-red/PlayMode.jC8PsKwi、goal-feature-db-sol-exploration-defend-receipt-green/PlayMode.KysnXhoC。 集中攻撃の個体応答追加後も、bb9118a の実シーン、探索召喚、シスター、3D遭遇、号令入力の57件が成功。実行ID: goal-feature-db-sol-exploration-focus-receipt-authored/PlayMode.5CWfsHcN。",
+      "notes": "探索の防衛号令を入力から発令し、召喚の移動保留・受理と指定した元の床での到着を記録する。到着の完了応答後も持ち場を維持し、足場失効時は未完了の担当だけに失敗を通知して通常追従へ戻る。2026-12-01、Unity 6000.6.8f1 Play Mode。9e78227 では保留通知が届かず失敗。9a18d9f の探索召喚、シスター、3D遭遇、号令入力の51件が成功。実行ID: goal-feature-db-sol-exploration-defend-receipt-red/PlayMode.jC8PsKwi、goal-feature-db-sol-exploration-defend-receipt-green/PlayMode.KysnXhoC。 集中攻撃の個体応答追加後も、bb9118a の実シーン、探索召喚、シスター、3D遭遇、号令入力の57件が成功。実行ID: goal-feature-db-sol-exploration-focus-receipt-authored/PlayMode.5CWfsHcN。 モード同期の試作を追加後、既存回帰も再実行。719e4ae の遠征モック、探索召喚、シスター、集団戦実シーン、3D遭遇、号令入力の59件成功。実行ID: goal-feature-db-sol-mode-sync-green/PlayMode.g1npGQSb。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "b908e58fab84a0d22c581a55de088af5aa7b5fbf142e1de91de671b645331e98",
         "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "7c723e74d600e14fadb169f8902a991ca1393bd0ad865ac7a67c664e13ebb307",
-        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "5d1522c5f589ff0b4642ef94f5072a68c22cc48db07f8dedd984c83a4d8eb80c",
-        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "9203de8cf2f2628b933732bbfb07eeb084b0b9f611918bb4cf2637d90cdad10d",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "e4f1cd1a73d124bba32a9514b63b60e15744f1b8197653bf639a2f2c68ad703f",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "9bbde8288bf6601dcf3ed70048d42d528724ba0bf4deea19260cfed2ff7490b9",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "7b56c95e7580facb8faa75d5ae1abe3051fdbe41a04e8b4540534d89ac612e35",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "a3a154de88e74959395d6b5a52dffbe3c385042f922286939ca2b96f61f0d7bb",
@@ -6620,19 +6620,19 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs"
       ],
-      "notes": "探索の集中攻撃で、攻撃可能な召喚は固定更新から保留を返し、指定標的に対する技の発動が受理されたときに受理を返す。標的の登録世代が失効すると失敗し、操作で解除すると取消になる。集中攻撃は継続号令として扱う。遠征モックの実シーンで騎士の探索号令を受け付け、ゴブリン技師の設定済みボルトの攻撃者・被弾者と実HP低下、照準距離超過を確認した。既存のキーボード回帰では出荷時のF操作から別物理ワールドと旧登録世代の排除を確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。4dcfd9f で保留通知がなく失敗。実行ID: goal-feature-db-sol-exploration-focus-receipt-red/PlayMode.rdxL4KVW。 bb9118a の実シーン、探索召喚、シスター、3D遭遇、号令入力の57件が成功。実行ID: goal-feature-db-sol-exploration-focus-receipt-authored/PlayMode.5CWfsHcN。",
+      "notes": "探索の集中攻撃で、攻撃可能な召喚は固定更新から保留を返し、指定標的に対する技の発動が受理されたときに受理を返す。標的の登録世代が失効すると失敗し、操作で解除すると取消になる。集中攻撃は継続号令として扱う。遠征モックの実シーンで騎士の探索号令を受け付け、ゴブリン技師の設定済みボルトの攻撃者・被弾者と実HP低下、照準距離超過を確認した。既存のキーボード回帰では出荷時のF操作から別物理ワールドと旧登録世代の排除を確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。4dcfd9f で保留通知がなく失敗。実行ID: goal-feature-db-sol-exploration-focus-receipt-red/PlayMode.rdxL4KVW。 bb9118a の実シーン、探索召喚、シスター、3D遭遇、号令入力の57件が成功。実行ID: goal-feature-db-sol-exploration-focus-receipt-authored/PlayMode.5CWfsHcN。 モード同期の試作を追加後、既存回帰も再実行。719e4ae の遠征モック、探索召喚、シスター、集団戦実シーン、3D遭遇、号令入力の59件成功。実行ID: goal-feature-db-sol-mode-sync-green/PlayMode.g1npGQSb。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "b908e58fab84a0d22c581a55de088af5aa7b5fbf142e1de91de671b645331e98",
         "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.asset": "f61e2324c4ed4ca4c4a43b1df7b823ed376d85a24d8cb3fe5088c21a89d898a6",
-        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "5d1522c5f589ff0b4642ef94f5072a68c22cc48db07f8dedd984c83a4d8eb80c",
-        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "9203de8cf2f2628b933732bbfb07eeb084b0b9f611918bb4cf2637d90cdad10d",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "e4f1cd1a73d124bba32a9514b63b60e15744f1b8197653bf639a2f2c68ad703f",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "9bbde8288bf6601dcf3ed70048d42d528724ba0bf4deea19260cfed2ff7490b9",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "7b56c95e7580facb8faa75d5ae1abe3051fdbe41a04e8b4540534d89ac612e35",
         "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "9dee8991708f85bbc7750b3f6ca12dc19921249361b9129725dd288658bd9182",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "a3a154de88e74959395d6b5a52dffbe3c385042f922286939ca2b96f61f0d7bb",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "afc3f5d82577af7a08f4c29728c5959381deca897773a88d3752a3b0b92d7101",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "7b50ccfba8df395655c9cf8f066ed80457207a6fc906467ce4609efe84760fbd",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "01225b002bd4f57643094765c9886fbcfc5175e96b60160c3726262fe5efc6ba",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "82dc1d574ea16c15014fcdbe3070554927e43c71d473f87d46ba444ff0754597"
       }
     }
@@ -6682,7 +6682,7 @@
       "key": "apply-order-mode-and-release",
       "title": "任務にひもづく一時モードを行動として適用・終了する",
       "implementation_status": "planned",
-      "connection_status": "unconnected",
+      "connection_status": "partial",
       "verification": "unverified",
       "steps": [
         {
@@ -6702,7 +6702,67 @@
         }
       ],
       "tests": [],
-      "notes": "任務ID付きのモード変更は3Dの号令から未接続。適切な行動境界で切替え、終了・対象失効・期限で解除する。遅れた旧任務の通知が新任務を消さないことを確認する。 現行の探索防衛が足場を失った場合は release-exploration-defend-without-floor を参照。"
+      "notes": "探索シスターへ安定IDで明示指定する一時モードは apply-exploration-sister-mode-sync を参照。実シーンのテストで任務IDと行動境界、旧任務通知と最新プリセットへの復帰を確認した。製品の発令経路、対象付き役割の失効と期限は残る。探索防衛の足場失効は release-exploration-defend-without-floor を参照。"
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "apply-exploration-sister-mode-sync",
+      "title": "探索シスターの明示モード同期を行動境界で適用して解除する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs",
+          "symbol": "ExpeditionSummonDeployment3D.TryIssueExplorationModeSync",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs",
+          "symbol": "ExpeditionSummonDeployment3D.BeginExplorationOrder",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.FixedUpdate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs",
+          "symbol": "ExpeditionSummonDeployment3D.GetSisterModeSync",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.UpdateOrderMode",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.ExecuteCommand",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
+      ],
+      "notes": "遠征モックのシスターにテストで追加した安定ID付きモードを明示指定する。凍結中の保留、実行中の防御を維持してからの切替、実防御の開始、旧任務の取消再配送、最新の設定への復帰を確認。シスターが発令者兼受領者で、通常のプレイヤー入力にモード同期は追加していない。2026-12-01、Unity 6000.6.8f1 Play Mode。b89ceb3 は専用受付がないため失敗。実行ID: goal-feature-db-sol-mode-sync-red/PlayMode.ZglS5enS。 719e4ae の遠征モック、探索召喚、シスター、集団戦実シーン、3D遭遇、号令入力の59件成功。実行ID: goal-feature-db-sol-mode-sync-green/PlayMode.g1npGQSb。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/AIMode.cs": "f1d306f3fd6350052f94a40b47a4ecc5af2e2066aa4c2b962b938786a4df4197",
+        "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
+        "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "3741d244d117f332dee2adfd21d684c93c762b0273cccfeb195d763beaf8d09b",
+        "Assets/MyAsset/Core/AI/Core/ModeController.cs": "80e57eefa69c82ce61dec1feef230dabddab6bf5fa256dd8df64410f51572bcd",
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "b908e58fab84a0d22c581a55de088af5aa7b5fbf142e1de91de671b645331e98",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "ae48dc4994b3abf9f8620b4cd2cc0944d62ea4984beb08f1138b955fde7575cc",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "3a9f0c66c889fb12e6d082037f21013b585077211f400592faa871092d37fa5e",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "e4f1cd1a73d124bba32a9514b63b60e15744f1b8197653bf639a2f2c68ad703f",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "9bbde8288bf6601dcf3ed70048d42d528724ba0bf4deea19260cfed2ff7490b9",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "afc3f5d82577af7a08f4c29728c5959381deca897773a88d3752a3b0b92d7101",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "01225b002bd4f57643094765c9886fbcfc5175e96b60160c3726262fe5efc6ba"
+      }
     }
   },
   {
@@ -6748,10 +6808,10 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs"
       ],
-      "notes": "入力を離すと ReleaseFieldOrder が防衛号令を発令する。発令後は固定更新の PrepareExplorationOrder が指定地点を元の床に対して確認する。床コライダーが有効なまま指定地点の足場を失うと、入力操作なしで防衛号令が失効し、召喚が通常追従に戻る。同じ召喚が床を移って通常追従距離に戻ることを確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。9377110 の新規回帰は床縮小後も防衛号令が残るため失敗。70d8a60 の ExpeditionSummonDeployment3DPlayTests 20件成功、失敗・スキップ0。実行ID: goal-feature-db-sol-order-release-red/PlayMode.aTh7GUDW、goal-feature-db-sol-order-release-green/PlayMode.U3juNFFd。 探索防衛の個体応答追加後も、9a18d9f の実キーボード回帰で足場を失った後の通常追従を確認し、同実行は51件成功。実行ID: goal-feature-db-sol-exploration-defend-receipt-green/PlayMode.KysnXhoC。 集中攻撃の個体応答追加後も、bb9118a の実シーン、探索召喚、シスター、3D遭遇、号令入力の57件が成功。実行ID: goal-feature-db-sol-exploration-focus-receipt-authored/PlayMode.5CWfsHcN。",
+      "notes": "入力を離すと ReleaseFieldOrder が防衛号令を発令する。発令後は固定更新の PrepareExplorationOrder が指定地点を元の床に対して確認する。床コライダーが有効なまま指定地点の足場を失うと、入力操作なしで防衛号令が失効し、召喚が通常追従に戻る。同じ召喚が床を移って通常追従距離に戻ることを確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。9377110 の新規回帰は床縮小後も防衛号令が残るため失敗。70d8a60 の ExpeditionSummonDeployment3DPlayTests 20件成功、失敗・スキップ0。実行ID: goal-feature-db-sol-order-release-red/PlayMode.aTh7GUDW、goal-feature-db-sol-order-release-green/PlayMode.U3juNFFd。 探索防衛の個体応答追加後も、9a18d9f の実キーボード回帰で足場を失った後の通常追従を確認し、同実行は51件成功。実行ID: goal-feature-db-sol-exploration-defend-receipt-green/PlayMode.KysnXhoC。 集中攻撃の個体応答追加後も、bb9118a の実シーン、探索召喚、シスター、3D遭遇、号令入力の57件が成功。実行ID: goal-feature-db-sol-exploration-focus-receipt-authored/PlayMode.5CWfsHcN。 モード同期の試作を追加後、既存回帰も再実行。719e4ae の遠征モック、探索召喚、シスター、集団戦実シーン、3D遭遇、号令入力の59件成功。実行ID: goal-feature-db-sol-mode-sync-green/PlayMode.g1npGQSb。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
-        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "5d1522c5f589ff0b4642ef94f5072a68c22cc48db07f8dedd984c83a4d8eb80c",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "e4f1cd1a73d124bba32a9514b63b60e15744f1b8197653bf639a2f2c68ad703f",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "7b56c95e7580facb8faa75d5ae1abe3051fdbe41a04e8b4540534d89ac612e35",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "a3a154de88e74959395d6b5a52dffbe3c385042f922286939ca2b96f61f0d7bb",
