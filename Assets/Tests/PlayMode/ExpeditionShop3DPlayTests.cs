@@ -1,0 +1,394 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.Globalization;
+using System.Reflection;
+using Game.Core;
+using Game.Runtime;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace Game.Tests.PlayMode
+{
+    public sealed class ExpeditionShop3DPlayTests
+    {
+        private const int k_ItemId = 1702;
+        private const int k_BuyPrice = 25;
+        private const int k_SellPrice = 10;
+        private const int k_StartingBalance = 87;
+
+        private readonly InputTestFixture _devices = new InputTestFixture();
+        private bool _mockDevices;
+        private Scene _room;
+        private Scene _originalScene;
+        private InputActionAsset _actions;
+        private Keyboard _keyboard;
+        private PlayerInput _input;
+        private CharacterActor3D _knight;
+        private Game.Core.CharacterInfo _info;
+        private UIDocument _document;
+        private NpcInteraction3D _merchant;
+        private ExpeditionShopCatalog3D _catalog;
+
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+
+            InputActionAsset source = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/InputSystem_Actions.inputactions");
+            Assert.IsNotNull(source);
+            string shippedActions = source.ToJson();
+            _devices.Setup();
+            _mockDevices = true;
+            _actions = InputActionAsset.FromJson(shippedActions);
+            _keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+
+            _originalScene = SceneManager.GetActiveScene();
+            _room = SceneManager.CreateScene(nameof(ExpeditionShop3DPlayTests), new CreateSceneParameters(LocalPhysicsMode.Physics3D));
+            Assert.IsTrue(SceneManager.SetActiveScene(_room));
+            TestSceneHelper.CreateGameManager();
+            GameManager.Instance.enabled = false;
+
+            GameObject floor = new GameObject("Shop floor");
+            floor.transform.position = Vector3.down * 0.5f;
+            floor.AddComponent<BoxCollider>().size = new Vector3(12f, 1f, 12f);
+            GameObject body = new GameObject("Shop knight");
+            body.SetActive(false);
+            CharacterController controller = body.AddComponent<CharacterController>();
+            controller.center = Vector3.up * 0.8f;
+            controller.height = 1.6f;
+            controller.radius = 0.3f;
+            _knight = body.AddComponent<CharacterActor3D>();
+            _info = TestSceneHelper.CreateTestCharacterInfo();
+            _knight.SetCharacterInfoForTest(_info);
+            _input = body.AddComponent<PlayerInput>();
+            _input.actions = _actions;
+            _input.defaultActionMap = "Player";
+            _input.neverAutoSwitchControlSchemes = true;
+            PlayerCharacterInput3D adapter = body.AddComponent<PlayerCharacterInput3D>();
+
+            GameObject hud = new GameObject("Shop panel");
+            hud.SetActive(false);
+            _document = hud.AddComponent<UIDocument>();
+            _document.panelSettings = AssetDatabase.LoadAssetAtPath<PanelSettings>("Assets/MyAsset/UI/GamePanelSettings.asset");
+            Assert.IsNotNull(_document.panelSettings);
+            ExpeditionShopPanel3D panel = hud.AddComponent<ExpeditionShopPanel3D>();
+
+            GameObject merchant = new GameObject("Shop merchant");
+            merchant.SetActive(false);
+            merchant.transform.position = Vector3.forward;
+            _merchant = merchant.AddComponent<NpcInteraction3D>();
+            SetField(_merchant, "interactionType", InteractionType.Shop);
+            ExpeditionShop3D shop = merchant.AddComponent<ExpeditionShop3D>();
+            _catalog = ScriptableObject.CreateInstance<ExpeditionShopCatalog3D>();
+            SetField(_catalog, "listings", new[]
+            {
+                new ExpeditionShopCatalog3D.Listing(k_ItemId, ItemCategory.Consumable, "回復薬", k_BuyPrice, 3),
+            });
+            SetField(shop, "catalog", _catalog);
+            SetField(shop, "panel", panel);
+            SetField(adapter, "interactionTargets", new[] { _merchant });
+
+            hud.SetActive(true);
+            merchant.SetActive(true);
+            body.SetActive(true);
+            _input.SwitchCurrentControlScheme("Keyboard&Mouse", _keyboard, mouse);
+            yield return null;
+        }
+
+        [UnityTearDown]
+        public IEnumerator TearDown()
+        {
+            if (_originalScene.isLoaded) { SceneManager.SetActiveScene(_originalScene); }
+            if (_room.isLoaded) { yield return SceneManager.UnloadSceneAsync(_room); }
+            if (_catalog != null) { Object.Destroy(_catalog); }
+            if (_actions != null) { Object.Destroy(_actions); }
+            if (_info != null) { Object.Destroy(_info); }
+            TestSceneHelper.Cleanup();
+            yield return null;
+            if (_mockDevices)
+            {
+                _devices.TearDown();
+                _mockDevices = false;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Shop_WhenKnightTradesFromTheMerchant_RestoresBalanceAndExactItemInTheSameSlot()
+        {
+            GameManager.Currency.Add(k_StartingBalance);
+            Assert.That(GameManager.Inventory.Add(k_ItemId, ItemCategory.Material, 2, 3), Is.EqualTo(2));
+            Assert.IsTrue(_merchant.CanInteract(_knight.Actor.Hash));
+            Assert.IsFalse(ShopIsVisible());
+
+            PressInteract(true);
+            Assert.IsFalse(ShopIsVisible());
+            _devices.currentTime += InputSystem.settings.defaultHoldTime + 0.05;
+            InputSystem.Update();
+            PressInteract(false);
+            yield return new WaitForFixedUpdate();
+
+            AssertShopShowsBalance(k_StartingBalance);
+            Submit(ButtonNamed("shop-buy-0"));
+            AssertTradeState(k_StartingBalance - k_BuyPrice, 1, 2);
+            Submit(ButtonNamed("shop-buy-0"));
+            Submit(ButtonNamed("shop-sell-0"));
+            const int savedBalance = k_StartingBalance - 2 * k_BuyPrice + k_SellPrice;
+            AssertTradeState(savedBalance, 1, 2);
+            AssertShopShowsBalance(savedBalance);
+            Assert.That(GameManager.Saves.Save(0), Is.Not.Null);
+
+            Button previousBuyButton = ButtonNamed("shop-buy-0");
+            GameManager.Saves.SetSlotData(1, new SaveSlotData(1));
+            Assert.IsTrue(GameManager.Saves.Load(1));
+            AssertTradeState(0, 0, 0);
+            GameManager.Currency.Add(k_StartingBalance);
+            SubmitIfAvailable(previousBuyButton);
+            AssertTradeState(k_StartingBalance, 0, 0);
+            yield return null;
+            Assert.IsFalse(ShopIsVisible());
+
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            AssertTradeState(savedBalance, 1, 2);
+            OpenFromMerchant();
+            AssertShopShowsBalance(savedBalance);
+            Submit(ButtonNamed("shop-close"));
+            Assert.IsFalse(ShopIsVisible());
+        }
+
+        [UnityTest]
+        public IEnumerator Shop_WhenBalanceOrInventoryCapacityIsInsufficient_LeavesBothUnchanged()
+        {
+            const int shortBalance = k_BuyPrice - 1;
+            GameManager.Currency.Add(k_BuyPrice);
+            OpenFromMerchant();
+            AssertShopShowsBalance(k_BuyPrice);
+            Button affordable = ButtonNamed("shop-buy-0");
+            Assert.IsTrue(affordable.enabledInHierarchy);
+            Assert.IsTrue(GameManager.Currency.TrySpend(1));
+            SubmitIfAvailable(affordable);
+            SubmitIfAvailable(ButtonNamed("shop-sell-0"));
+            AssertTradeState(shortBalance, 0, 0);
+            Submit(ButtonNamed("shop-close"));
+
+            GameManager.Currency.Add(k_StartingBalance - shortBalance);
+            OpenFromMerchant();
+            AssertShopShowsBalance(k_StartingBalance);
+            Button withRoom = ButtonNamed("shop-buy-0");
+            Assert.IsTrue(withRoom.enabledInHierarchy);
+            InventoryManager inventory = GameManager.Inventory;
+            for (int index = 0; index < InventoryManager.k_MaxSlotCount; index++)
+            {
+                Assert.That(inventory.Add(3000 + index, ItemCategory.Material, 1, 1), Is.EqualTo(1));
+            }
+            SubmitIfAvailable(withRoom);
+            AssertTradeState(k_StartingBalance, 0, 0);
+            Assert.That(inventory.ItemCount, Is.EqualTo(InventoryManager.k_MaxSlotCount));
+            Assert.That(inventory.GetCount(3000, ItemCategory.Material), Is.EqualTo(1));
+
+            Assert.That(inventory.Remove(3000, 1), Is.EqualTo(1));
+            Submit(ButtonNamed("shop-close"));
+            OpenFromMerchant();
+            Submit(ButtonNamed("shop-buy-0"));
+            AssertTradeState(k_StartingBalance - k_BuyPrice, 1, 0);
+            Assert.That(inventory.ItemCount, Is.EqualTo(InventoryManager.k_MaxSlotCount));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Shop_WhenInputOrActorLifetimeChanges_RejectsPreviouslyOpenedControls()
+        {
+            GameManager.Currency.Add(k_StartingBalance);
+            OpenFromMerchant();
+            Button beforeMapSwitch = ButtonNamed("shop-buy-0");
+            _input.SwitchCurrentActionMap("Player");
+            _input.SwitchCurrentActionMap("UI");
+            Submit(beforeMapSwitch);
+            AssertTradeState(k_StartingBalance, 0, 0);
+            Assert.IsFalse(ShopIsVisible());
+            Assert.That(_input.currentActionMap.name, Is.EqualTo("UI"));
+
+            _input.SwitchCurrentActionMap("Player");
+            OpenFromMerchant();
+            Button beforeRegistration = ButtonNamed("shop-buy-0");
+            ActorRef previousActor = _knight.Actor;
+            _knight.enabled = false;
+            _knight.enabled = true;
+            Assert.That(_knight.Actor, Is.Not.EqualTo(previousActor));
+            Submit(beforeRegistration);
+            AssertTradeState(k_StartingBalance, 0, 0);
+            Assert.IsFalse(ShopIsVisible());
+            Assert.That(_input.currentActionMap.name, Is.EqualTo("Player"));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Shop_WhenInputIsSuspended_ClosesAndReturnsToGameplayWhenInputResumes()
+        {
+            GameManager.Currency.Add(k_StartingBalance);
+            OpenFromMerchant();
+            _input.DeactivateInput();
+            yield return null;
+            Assert.IsFalse(ShopIsVisible());
+            Assert.IsFalse(_input.inputIsActive);
+            _input.ActivateInput();
+            Assert.That(_input.currentActionMap.name, Is.EqualTo("Player"));
+
+            OpenFromMerchant();
+            Button beforeSuspension = ButtonNamed("shop-buy-0");
+            _input.DeactivateInput();
+            _input.ActivateInput();
+            Submit(beforeSuspension);
+            AssertTradeState(k_StartingBalance, 0, 0);
+            Assert.IsFalse(ShopIsVisible());
+            Assert.That(_input.currentActionMap.name, Is.EqualTo("Player"));
+        }
+
+        [UnityTest]
+        public IEnumerator Shop_PurchaseFlagsUseMerchantSceneAndRejectAStaleBuyWithoutBlockingSales()
+        {
+            const int allItem = k_ItemId + 1;
+            const int anyItem = k_ItemId + 2;
+            const string globalId = "test.shop.global";
+            const string localId = "test.shop.local";
+            const string otherMap = "test.other-shop-area";
+            FlagCondition global = new FlagCondition(FlagConditionScope.Global, globalId);
+            FlagCondition local = new FlagCondition(FlagConditionScope.MapLocal, localId);
+            SetField(_catalog, "listings", new[]
+            {
+                new ExpeditionShopCatalog3D.Listing(k_ItemId, ItemCategory.Consumable, "通常品", k_BuyPrice, 3),
+                new ExpeditionShopCatalog3D.Listing(allItem, ItemCategory.Consumable, "両方の条件", k_BuyPrice, 3,
+                    new FlagConditionSet(FlagConditionMode.All, global, local)),
+                new ExpeditionShopCatalog3D.Listing(anyItem, ItemCategory.Consumable, "いずれかの条件", k_BuyPrice, 3,
+                    new FlagConditionSet(FlagConditionMode.Any, global, local)),
+            });
+
+            FlagManager flags = GameManager.Flags;
+            SaveManager saves = GameManager.Saves;
+            InventoryManager inventory = GameManager.Inventory;
+            CurrencyManager currency = GameManager.Currency;
+            currency.Add(k_StartingBalance);
+            Assert.That(inventory.Add(allItem, ItemCategory.Consumable, 1, 3), Is.EqualTo(1));
+            flags.SwitchMap(otherMap);
+            flags.SetLocalFlag(otherMap, localId, true);
+            Assert.That(saves.Save(0), Is.Not.Null);
+            OpenFromMerchant();
+
+            Button standard = ButtonNamed("shop-buy-0");
+            Button all = ButtonNamed("shop-buy-1");
+            Button any = ButtonNamed("shop-buy-2");
+            Assert.That(standard.style.display.value, Is.Not.EqualTo(DisplayStyle.None));
+            Assert.That(all.style.display.value, Is.EqualTo(DisplayStyle.None));
+            Assert.That(any.style.display.value, Is.EqualTo(DisplayStyle.None));
+
+            flags.SetGlobalFlag(globalId, true);
+            yield return null;
+            Assert.That(all.style.display.value, Is.EqualTo(DisplayStyle.None));
+            Assert.That(any.style.display.value, Is.Not.EqualTo(DisplayStyle.None));
+            flags.SetLocalFlag(_room.name, localId, true);
+            yield return null;
+            Assert.That(all.style.display.value, Is.Not.EqualTo(DisplayStyle.None));
+
+            flags.SetGlobalFlag(globalId, false);
+            Submit(all);
+            Assert.That(inventory.GetCount(allItem, ItemCategory.Consumable), Is.EqualTo(1));
+            Assert.That(currency.Balance, Is.EqualTo(k_StartingBalance));
+            Submit(ButtonNamed("shop-sell-1"));
+            Assert.That(inventory.GetCount(allItem, ItemCategory.Consumable), Is.Zero);
+            Assert.That(currency.Balance, Is.EqualTo(k_StartingBalance + k_SellPrice));
+
+            flags.SetGlobalFlag(globalId, true);
+            yield return null;
+            Submit(all);
+            Assert.That(inventory.GetCount(allItem, ItemCategory.Consumable), Is.EqualTo(1));
+            Assert.That(currency.Balance, Is.EqualTo(k_StartingBalance + k_SellPrice - k_BuyPrice));
+            Assert.That(saves.Save(1), Is.Not.Null);
+            Assert.IsTrue(saves.Load(0));
+            SubmitIfAvailable(all);
+            Assert.That(currency.Balance, Is.EqualTo(k_StartingBalance));
+            yield return null;
+            Assert.IsFalse(ShopIsVisible());
+            OpenFromMerchant();
+            Assert.That(ButtonNamed("shop-buy-1").style.display.value, Is.EqualTo(DisplayStyle.None));
+            Submit(ButtonNamed("shop-close"));
+
+            Assert.IsTrue(saves.Load(1));
+            OpenFromMerchant();
+            Assert.That(ButtonNamed("shop-buy-1").style.display.value, Is.Not.EqualTo(DisplayStyle.None));
+            Submit(ButtonNamed("shop-close"));
+        }
+
+        private VisualElement ShopRoot => _document.rootVisualElement.Q<VisualElement>("expedition-shop");
+
+        private bool ShopIsVisible()
+        {
+            VisualElement shop = ShopRoot;
+            return shop != null && shop.visible && shop.style.display.value != DisplayStyle.None;
+        }
+
+        private void OpenFromMerchant()
+        {
+            IInteractable merchant = _merchant;
+            Assert.IsTrue(merchant.CanInteract(_knight.Actor.Hash));
+            merchant.Interact(_knight.Actor.Hash);
+        }
+
+        private void AssertShopShowsBalance(int expected)
+        {
+            Assert.IsTrue(ShopIsVisible());
+            Label balance = ShopRoot.Q<Label>("shop-balance");
+            Assert.IsNotNull(balance);
+            Assert.That(balance.text, Does.Contain(expected.ToString(CultureInfo.InvariantCulture)));
+            Assert.IsNotNull(ShopRoot.Q<Label>("shop-status"));
+        }
+
+        private static void AssertTradeState(int balance, int consumables, int materials)
+        {
+            Assert.That(GameManager.Currency.Balance, Is.EqualTo(balance));
+            Assert.That(GameManager.Inventory.GetCount(k_ItemId, ItemCategory.Consumable), Is.EqualTo(consumables));
+            Assert.That(GameManager.Inventory.GetCount(k_ItemId, ItemCategory.Material), Is.EqualTo(materials));
+        }
+
+        private Button ButtonNamed(string name)
+        {
+            Button button = ShopRoot?.Q<Button>(name);
+            Assert.IsNotNull(button, name);
+            return button;
+        }
+
+        private static void Submit(Button button)
+        {
+            Assert.IsTrue(button.enabledInHierarchy);
+            Assert.IsNotNull(button.panel);
+            using NavigationSubmitEvent evt = NavigationSubmitEvent.GetPooled();
+            evt.target = button;
+            button.SendEvent(evt);
+        }
+
+        private static void SubmitIfAvailable(Button button)
+        {
+            if (button.panel != null && button.enabledInHierarchy) { Submit(button); }
+        }
+
+        private void PressInteract(bool pressed)
+        {
+            InputSystem.QueueStateEvent(_keyboard, pressed ? new KeyboardState(Key.E) : new KeyboardState());
+            InputSystem.Update();
+        }
+
+        private static void SetField(object target, string name, object value)
+        {
+            FieldInfo field = target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(field, name);
+            field.SetValue(target, value);
+        }
+    }
+}
+#endif

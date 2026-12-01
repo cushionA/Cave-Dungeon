@@ -6,10 +6,11 @@ namespace Game.Core
     /// 通貨の獲得・消費・残高管理を担当。
     /// デスペナルティ（残高の20%ロスト）にも対応。
     /// </summary>
-    public class CurrencyManager : ISaveable
+    public class CurrencyManager : ISaveableWithMissingEntry
     {
         public const float k_DeathPenaltyRate = 0.2f;
 
+        private readonly int _initialBalance;
         private int _balance;
 
         /// <summary>現在の残高。</summary>
@@ -17,7 +18,8 @@ namespace Game.Core
 
         public CurrencyManager(int initialBalance = 0)
         {
-            _balance = Math.Max(0, initialBalance);
+            _initialBalance = Math.Max(0, initialBalance);
+            _balance = _initialBalance;
         }
 
         /// <summary>通貨を追加。amount が 0 以下なら無視。int.MaxValue で飽和する。</summary>
@@ -88,5 +90,7 @@ namespace Game.Core
             int balance = Convert.ToInt32(data);
             DeserializeBalance(balance);
         }
+
+        void ISaveableWithMissingEntry.RestoreMissingEntry() => _balance = _initialBalance;
     }
 }

@@ -40,6 +40,23 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void ShopLogic_TryBuy_FullInventory_RestoresCurrencyAndKeepsOtherCategory()
+        {
+            const int itemId = 1;
+            CurrencyManager currency = new CurrencyManager(100);
+            InventoryManager inventory = new InventoryManager();
+            Assert.AreEqual(InventoryManager.k_MaxSlotCount,
+                inventory.Add(itemId, ItemCategory.Material, InventoryManager.k_MaxSlotCount, 1));
+
+            Assert.IsFalse(ShopLogic.TryBuy(currency, inventory, itemId, ItemCategory.Consumable, 50, 10));
+
+            Assert.AreEqual(100, currency.Balance);
+            Assert.AreEqual(0, inventory.GetCount(itemId, ItemCategory.Consumable));
+            Assert.AreEqual(InventoryManager.k_MaxSlotCount, inventory.GetCount(itemId, ItemCategory.Material));
+            Assert.AreEqual(InventoryManager.k_MaxSlotCount, inventory.ItemCount);
+        }
+
+        [Test]
         public void ShopLogic_TrySell_AddsCurrencyAndRemovesItem()
         {
             CurrencyManager currency = new CurrencyManager(0);
@@ -57,6 +74,40 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(40, expectedSellPrice);
             Assert.AreEqual(40, currency.Balance);
             Assert.AreEqual(0, inventory.GetCount(itemId));
+        }
+
+        [TestCase(ItemCategory.KeyItem)]
+        [TestCase(ItemCategory.Material)]
+        public void ShopLogic_TrySell_MatchingIdInTwoCategories_RemovesOnlyRequestedStack(ItemCategory otherCategory)
+        {
+            const int itemId = 1;
+            CurrencyManager currency = new CurrencyManager(10);
+            InventoryManager inventory = new InventoryManager();
+            inventory.Add(itemId, otherCategory, 1, 1);
+            inventory.Add(itemId, ItemCategory.Consumable, 2, 1);
+
+            Assert.IsTrue(ShopLogic.TrySell(currency, inventory, itemId, ItemCategory.Consumable, 99));
+
+            Assert.AreEqual(1, inventory.GetCount(itemId, otherCategory));
+            Assert.AreEqual(1, inventory.GetCount(itemId, ItemCategory.Consumable));
+            Assert.AreEqual(2, inventory.ItemCount);
+            Assert.AreEqual(49, currency.Balance);
+        }
+
+        [Test]
+        public void ShopLogic_TrySell_IdExistsOnlyInAnotherCategory_KeepsInventoryAndCurrency()
+        {
+            const int itemId = 1;
+            CurrencyManager currency = new CurrencyManager(10);
+            InventoryManager inventory = new InventoryManager();
+            inventory.Add(itemId, ItemCategory.KeyItem, 1, 1);
+
+            Assert.IsFalse(ShopLogic.TrySell(currency, inventory, itemId, ItemCategory.Material, 100));
+
+            Assert.AreEqual(1, inventory.GetCount(itemId, ItemCategory.KeyItem));
+            Assert.AreEqual(0, inventory.GetCount(itemId, ItemCategory.Material));
+            Assert.AreEqual(1, inventory.ItemCount);
+            Assert.AreEqual(10, currency.Balance);
         }
 
         [Test]

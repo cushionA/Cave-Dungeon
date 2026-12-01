@@ -8,14 +8,28 @@ Section: 1 — MVP
 - 入力: CurrencySystem（残高）、InventorySystem（所持品）、IInteractable（ショップNPC）
 - 出力: アイテム追加/通貨消費
 
+## 3D遠征の店
+
+店員に `NpcInteraction3D` を付け、種別を `Shop` に設定する。同じオブジェクトの `ExpeditionShop3D` に商品カタログと、`UIDocument` を持つ `ExpeditionShopPanel3D` を割り当てる。`ExpeditionShopCatalog3D` の各行にはアイテムID、カテゴリ、表示名、正の買値と最大スタック数を設定する。店員を騎士の操作対象に加えると、操作から売買を開ける。[店員の設定](../../Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs)・[商品カタログ](../../Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs)
+
+1回の操作で1個を売買する。ゲーム全体の所持品と残高に対して取引し、所持金や空き枠が足りなければどちらも維持する。両方の値は通常のセーブで同じスロットに保存される。売買画面は操作した騎士の登録世代、店員との距離、画面を開いたときの入力マップとスロットを照合する。騎士が離れる、入力を切り替える、セーブを読み込むなどで取引できなくなれば閉じる。[売買画面](../../Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs)
+
+商品行の `Purchase Conditions` に全体フラグと区画フラグを設定し、All または Any で購入条件を指定できる。区画フラグは店員のシーンで照合する。既定の空欄では購入できる。条件が変わると購入表示を更新し、決定の瞬間にもその条件を確認する。売却可能な所持品は購入条件にかかわらず売却できる。スロットを読み込んだ後で店を開くと復元済みのフラグを使う。
+
+遠征モックの試験用の弩は、坑道の測量依頼を報告して工兵を解放し、同じシーンで坑道の番人を倒すと購入できる。番人の遭遇の完了イベントが区画フラグを記録する。回復薬は最初から販売する。[試験用の商品カタログ](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset)
+
 ## コンポーネント構成
 | コンポーネント | 責務 | MonoBehaviour? |
 |--------------|------|---------------|
-| ShopController | ショップUIロジック | Yes (IInteractable) |
-| ShopInventory | 商品ラインナップ定義 | No (ScriptableObject) |
-| ShopUI | UI表示・操作 | Yes |
+| `NpcInteraction3D` / `ExpeditionShop3D` | 店員への操作と売買画面への接続 | Yes |
+| `ExpeditionShopCatalog3D` | アイテムと値段の商品設定 | No (ScriptableObject) |
+| `ExpeditionShopPanel3D` | 表示と操作、取引時の権限確認 | Yes |
+| `ShopLogic` | 通貨と所持品の取引 | No |
 
-## インタフェース
+## 有限在庫の初期案
+
+現在の3D店の商品は繰り返し購入できる。有限在庫は別途扱う。
+
 ```csharp
 [CreateAssetMenu]
 public class ShopInventory : ScriptableObject
@@ -48,6 +62,9 @@ public class ShopInventory : ScriptableObject
 | 商品ラインナップ | ScriptableObjectで定義 | EditMode | Medium |
 | 在庫管理 | 有限在庫のカウント | EditMode | Low |
 
+## 売却処理
+
+売却できるのは消耗品と素材。アイテムIDとカテゴリがどちらも一致するスタックから1個を取り除き、買値の40%を切り捨てた額を受け取る。指定した品がなければ取引を拒否し、所持品と残高を維持する。[取引処理](../../Assets/MyAsset/Core/Shop/ShopLogic.cs)
+
 ## 設計メモ
-- 売却額は買値の30%程度（バランスシートで調整）
 - 商品ラインナップはストーリー進行で変化する可能性（Section3以降）

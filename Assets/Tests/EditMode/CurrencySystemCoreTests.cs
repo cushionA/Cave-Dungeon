@@ -50,6 +50,22 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void CurrencyManager_LoadSlotMissingBalance_RestoresInitialBalance()
+        {
+            CurrencyManager manager = new CurrencyManager(5);
+            SaveManager saves = new SaveManager();
+            saves.Register(manager);
+            saves.SetSlotData(0, new SaveSlotData(0));
+            manager.Add(100);
+            saves.Save(1);
+
+            Assert.IsTrue(saves.Load(0));
+            Assert.AreEqual(5, manager.Balance);
+            Assert.IsTrue(saves.Load(1));
+            Assert.AreEqual(105, manager.Balance);
+        }
+
+        [Test]
         public void CurrencyManager_Add_WhenOverflowWouldOccur_ClampsToIntMax()
         {
             CurrencyManager manager = new CurrencyManager(int.MaxValue - 10);

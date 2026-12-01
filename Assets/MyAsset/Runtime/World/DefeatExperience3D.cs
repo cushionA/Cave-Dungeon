@@ -1,3 +1,4 @@
+using System;
 using Game.Core;
 using UnityEngine;
 
@@ -8,7 +9,11 @@ namespace Game.Runtime
     [RequireComponent(typeof(CharacterActor3D))]
     public sealed class DefeatExperience3D : MonoBehaviour
     {
+        private static readonly System.Random s_LootRandom = new();
+
         [SerializeField, Min(0)] private int experience;
+        [SerializeField, Min(0)] private int currencyMin;
+        [SerializeField, Min(0)] private int currencyMax;
 
         private CharacterActor3D _actor;
         private ActorRef _claimed;
@@ -18,11 +23,13 @@ namespace Game.Runtime
         internal bool TryClaim(ActorRef defeated, out int amount)
         {
             amount = 0;
-            if (!isActiveAndEnabled || experience <= 0 || !defeated.IsValid
+            if (!isActiveAndEnabled || !defeated.IsValid
                 || _actor.Actor != defeated || _claimed == defeated) { return false; }
             _claimed = defeated;
-            amount = experience;
+            amount = Math.Max(0, experience);
             return true;
         }
+
+        internal int RollCurrency() => DropTableEvaluator.RollCurrencyInclusive(currencyMin, currencyMax, s_LootRandom);
     }
 }

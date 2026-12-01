@@ -120,8 +120,19 @@ namespace Game.Runtime
 
             if (!GameManager.Actors.IsCurrent(death.Killer) || !IsPartyKiller(death.Killer, player)) { return; }
             CharacterBelong killerBelong = data.GetFlags(death.Killer.Hash).Belong;
-            if ((killerBelong & CharacterBelong.Ally) != 0 && AttackTargetRules.CanAffect(death.Killer, killerBelong,
-                death.Dead, dead.Belong, AttackTargetRelation.Hostile)) { Award(player, experience); }
+            if ((killerBelong & CharacterBelong.Ally) == 0 || !AttackTargetRules.CanAffect(death.Killer, killerBelong,
+                death.Dead, dead.Belong, AttackTargetRelation.Hostile)) { return; }
+
+            ulong revision = _saves.LoadRevision;
+            CurrencyManager currency = GameManager.Currency;
+            int previousBalance = currency.Balance;
+            currency.Add(reward.RollCurrency());
+            int earnedCurrency = currency.Balance - previousBalance;
+            if (experience > 0) { Award(player, experience); }
+            if (earnedCurrency > 0 && TryReadPlayer(out ActorRef current) && current == player && _saves.LoadRevision == revision)
+            {
+                _events.FireCurrencyChanged(earnedCurrency, currency.Balance);
+            }
         }
 
         private bool IsPartyKiller(ActorRef killer, ActorRef player)

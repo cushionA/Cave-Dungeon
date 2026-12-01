@@ -32,6 +32,7 @@ namespace Game.Core
         public ExpeditionAidUnlocks ExpeditionAid { get; }
         public ExpeditionPlaythrough Playthrough { get; }
         public ExpeditionNextPlaythrough NextPlaythrough { get; }
+        public CurrencyManager Currency { get; }
         public InventoryManager Inventory { get; }
         public ConsumableBelt ConsumableBelt { get; }
         public LevelUpLogic PlayerLevel { get; }
@@ -47,6 +48,7 @@ namespace Game.Core
             Flags = new FlagManager();
             ExpeditionAid = new ExpeditionAidUnlocks(Flags);
             Playthrough = new ExpeditionPlaythrough();
+            Currency = new CurrencyManager();
             Inventory = new InventoryManager();
             ConsumableBelt = new ConsumableBelt(Inventory);
             PlayerLevel = new LevelUpLogic();
@@ -57,6 +59,7 @@ namespace Game.Core
             Saves.Register(Flags);
             Saves.Register(Playthrough);
             Saves.Register(NextPlaythrough);
+            Saves.Register(Currency);
             Saves.Register(Inventory);
             Saves.Register(ConsumableBelt);
             Saves.Register(PlayerLevel);
