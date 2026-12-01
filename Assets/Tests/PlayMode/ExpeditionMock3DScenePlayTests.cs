@@ -134,6 +134,28 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AuthoredExpedition_RestoresTheSistersConfirmedTacticsInEachSlot()
+        {
+            yield return LoadMock();
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            CompanionController3D sister = Find<CompanionController3D>("[PLACEHOLDER] Expedition sister");
+            CompanionAIConfig tactic = sister.GetAIConfig();
+            Assert.IsNotEmpty(tactic.modes);
+
+            tactic.modes[0].modeName = "先行探索";
+            sister.ConfirmAIConfig(tactic);
+            GameManager.Saves.Save(0);
+            tactic.modes[0].modeName = "護衛";
+            sister.ConfirmAIConfig(tactic);
+            GameManager.Saves.Save(1);
+
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            Assert.AreEqual("先行探索", sister.GetAIConfig().modes[0].modeName);
+            Assert.IsTrue(GameManager.Saves.Load(1));
+            Assert.AreEqual("護衛", sister.GetAIConfig().modes[0].modeName);
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredExpedition_EquipmentTableAndSurveyLeadToPlayerGrowth()
         {
             yield return LoadMock();

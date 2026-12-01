@@ -2773,6 +2773,7 @@ MonoBehaviour:
     modeTransitionRules: []
     shortcutModeBindings: ffffffffffffffffffffffffffffffffi
     manualOverrideTimeoutSeconds: 0
+  persistentAiId: expedition.sister
   attacks:
   - {fileID: 11400000, guid: 0f499d332469dacda9f7a0237ee3f600, type: 2}
   - {fileID: 11400000, guid: 7295114ea564084dfb3c47f8085f9841, type: 2}

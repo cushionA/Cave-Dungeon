@@ -9,7 +9,7 @@ namespace Game.Core
     /// </summary>
     public class TacticalPresetRegistry : IDisposable
     {
-        private const int k_MaxPresets = 20;
+        internal const int k_MaxPresets = 20;
         private readonly Dictionary<string, CompanionAIConfig> _configs = new Dictionary<string, CompanionAIConfig>();
         private ModePresetRegistry _modeRegistry;
 
@@ -84,6 +84,12 @@ namespace Game.Core
             int index = 0;
             foreach (CompanionAIConfig config in _configs.Values) { result[index++] = AIConfigurationCopy.Clone(config); }
             return result;
+        }
+
+        internal void ReplacePresets(CompanionAIConfig[] tactics)
+        {
+            _configs.Clear();
+            foreach (CompanionAIConfig tactic in tactics) { _configs.Add(tactic.configId, AIConfigurationCopy.Clone(tactic)); }
         }
 
         /// <summary>

@@ -10,7 +10,7 @@ namespace Game.Core
     /// </summary>
     public class ModePresetRegistry
     {
-        private const int k_MaxPresets = 40;
+        internal const int k_MaxPresets = 40;
         private readonly Dictionary<string, AIMode> _modes = new Dictionary<string, AIMode>();
         private readonly Dictionary<string, ulong> _versions = new Dictionary<string, ulong>();
         private ulong _nextVersion;
@@ -102,6 +102,17 @@ namespace Game.Core
             int index = 0;
             foreach (AIMode mode in _modes.Values) { result[index++] = AIConfigurationCopy.Clone(mode); }
             return result;
+        }
+
+        internal void ReplacePresets(AIMode[] modes)
+        {
+            _modes.Clear();
+            _versions.Clear();
+            foreach (AIMode mode in modes)
+            {
+                _modes.Add(mode.modeId, AIConfigurationCopy.Clone(mode));
+                _versions.Add(mode.modeId, ++_nextVersion);
+            }
         }
     }
 }

@@ -36,6 +36,7 @@ namespace Game.Core
         public ConsumableBelt ConsumableBelt { get; }
         public LevelUpLogic PlayerLevel { get; }
         public PlayerCombatLoadoutSelection CombatLoadout { get; }
+        public ExpeditionCompanionAISettings CompanionAISettings { get; }
         public SaveManager Saves { get; }
         public bool IsInitialized => _initialized;
 
@@ -50,6 +51,7 @@ namespace Game.Core
             ConsumableBelt = new ConsumableBelt(Inventory);
             PlayerLevel = new LevelUpLogic();
             CombatLoadout = new PlayerCombatLoadoutSelection(Inventory);
+            CompanionAISettings = new ExpeditionCompanionAISettings();
             Saves = new SaveManager();
             NextPlaythrough = new ExpeditionNextPlaythrough(Saves, Flags, Playthrough);
             Saves.Register(Flags);
@@ -59,6 +61,7 @@ namespace Game.Core
             Saves.Register(ConsumableBelt);
             Saves.Register(PlayerLevel);
             Saves.Register(CombatLoadout);
+            Saves.Register(CompanionAISettings);
             RegisterSubManager(Saves);
         }
 
@@ -166,6 +169,7 @@ namespace Game.Core
             }
 
             NextPlaythrough.Dispose();
+            CompanionAISettings.Dispose();
             foreach (IGameSubManager mgr in _subManagers)
             {
                 mgr.Dispose();

@@ -45,6 +45,8 @@ namespace Game.Runtime
         private CompanionAISettingsLogic _logic;
         private ModePresetRegistry _modeRegistry;
         private TacticalPresetRegistry _tacticalRegistry;
+        private TacticalPresetRegistry _ownedTacticalRegistry;
+        private SaveManager _presetSaves;
         private ActionTypeRegistry _actionTypeRegistry;
 
         // UI参照
@@ -130,6 +132,7 @@ namespace Game.Runtime
             {
                 _modeRegistry = new ModePresetRegistry();
                 _tacticalRegistry = new TacticalPresetRegistry(_modeRegistry);
+                _ownedTacticalRegistry = _tacticalRegistry;
             }
             _logic = new CompanionAISettingsLogic(_modeRegistry, _tacticalRegistry);
 
@@ -180,13 +183,15 @@ namespace Game.Runtime
 
         private void OnDisable()
         {
+            if (_presetSaves != null) { _presetSaves.Loaded -= OnPresetSlotLoaded; }
+            _presetSaves = null;
             TeardownInputActions();
             UnregisterEventHandlers();
         }
 
         private void OnDestroy()
         {
-            _tacticalRegistry?.Dispose();
+            _ownedTacticalRegistry?.Dispose();
         }
 
         // =========================================================================
@@ -1440,9 +1445,39 @@ namespace Game.Runtime
         {
             _editedActor3D = default;
             if (!TryReadCompanion(companion3D, out _companionActor3D)) { return false; }
+            BindPresetLibrary();
             _editedActor3D = _companionActor3D.Actor;
+            companion3D.SynchronizeSavedAIConfig();
             _logic.LoadCurrentTactic(companion3D.GetAIConfig());
             return true;
+        }
+
+        private void BindPresetLibrary()
+        {
+            SaveManager saves = GameManager.Saves;
+            if (!ReferenceEquals(_presetSaves, saves))
+            {
+                if (_presetSaves != null) { _presetSaves.Loaded -= OnPresetSlotLoaded; }
+                _presetSaves = saves;
+                if (saves != null) { saves.Loaded += OnPresetSlotLoaded; }
+            }
+
+            ExpeditionCompanionAISettings settings = GameManager.CompanionAISettings;
+            if (_useSharedRegistries || settings == null || ReferenceEquals(_tacticalRegistry, settings.Tactics)) { return; }
+            _modeRegistry = settings.Modes;
+            _tacticalRegistry = settings.Tactics;
+            _logic = new CompanionAISettingsLogic(_modeRegistry, _tacticalRegistry);
+        }
+
+        private void OnPresetSlotLoaded(int _)
+        {
+            if (_dialogLayer != null)
+            {
+                _dialogLayer.Clear();
+                CloseDialog();
+            }
+            if (!LoadCompanionTactic()) { _logic.SwitchEditingTarget(null, force: true); }
+            RefreshAll();
         }
 
         private static bool TryReadCompanion(CompanionController3D companion, out CharacterActor3D actor)
@@ -1462,7 +1497,7 @@ namespace Game.Runtime
 
         private void ApplyCompanionTactic()
         {
-            if (companion3D != null) { companion3D.SetAIConfig(_logic.CurrentTactic); }
+            if (companion3D != null) { companion3D.ConfirmAIConfig(_logic.CurrentTactic); }
         }
 
         /// <summary>
