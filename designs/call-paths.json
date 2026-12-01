@@ -11931,7 +11931,7 @@
       "title": "遠征の騎士が恒久取得した能力を保存し再登録時に復元する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
@@ -11960,9 +11960,24 @@
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs"
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs",
+        "Assets/Tests/EditMode/CharacterStatsSystemTests.cs",
+        "Assets/Tests/EditMode/SaveSystemCoreTests.cs"
       ],
-      "notes": "遠征の騎士の恒久ビットを既存の取得APIから記録し、ロード確定時と騎士の再登録時に素体・装備と合成する。旧スロットの恒久ビットは空として扱う。恒久報酬の作者配置と移動技・通路への接続は上位経路の残項目。"
+      "notes": "実Unity PlayMode 3件（PlayMode.HCvMJMs4）とEditMode 19件（EditMode.0DQu982V）が成功。旧スロットで恒久ビットが解除され、装備・素体と別管理される。別スロット、ディスク再読込、破損スロットの拒否、異なるActorRefでの再登録を確認した。恒久報酬の作者配置と移動技・通路への接続は上位経路の残項目。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs": "82232a760285fb46942fcfc23d06a125d4dc760c80df0666566b418e30398069",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "1e5ec5ca37557d046c9f772330ae58bbaff228f1be6a691717f15b5647649106",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "77f9e2db59e4b9c4e28b4ad71c9ba057a581fac916e6a2a97ead1337ef473338",
+        "Assets/MyAsset/Core/Save/PermanentPlayerAbilities.cs": "a1323da868c2dd2212d80f1cae9507441bb585cb43ca380219f7ce428a915f80",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "6d980fe371d4bc5d554a4840b6cade59fe9dcb58d297f9c85a10a38417e6fb8b",
+        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "3d62ef67959f06f5a914e5d9539c25663f271b37e5d447c772766a3f63fa877d",
+        "Assets/MyAsset/Runtime/GameManager.cs": "da43e1f10cc1fe940b0dfaa7f29baa56cb0b7d45ab762cc9ecc34c53a91bd58d",
+        "Assets/Tests/EditMode/CharacterStatsSystemTests.cs": "79effd3ef4d7b76232129746dfdb61acd59ef6bd625ce68dde728aa84d14364b",
+        "Assets/Tests/EditMode/SaveSystemCoreTests.cs": "dc5bb79b1fcc323801e8e3faf795387c2083d8dd32eeade7e7f2c98998ef18e4",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "3139bb53a30e43231ceca13e00421dc58efa88ad2ce8260b4b822de898f3ce20"
+      }
     }
   }
 ]
