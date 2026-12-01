@@ -562,6 +562,10 @@ namespace Game.Tests.PlayMode
             var companion = sister.GetComponent<CompanionController3D>();
             var deployment = sister.GetComponent<ExpeditionSummonDeployment3D>();
             var npc = sister.GetComponent<NpcInteraction3D>();
+            System.Type dialogueActions = ExpeditionQuest3DScenePlayTests.FindIntegrationType("Game.Runtime.ExpeditionDialogueActions");
+            Component deploymentAction = sister.GetComponent(dialogueActions);
+            Assert.IsFalse((bool)dialogueActions.GetMethod("TryDeployConfirmed").Invoke(deploymentAction, null));
+            Assert.IsNull(deployment.ActiveExplorationOrder);
             const string species = "goblin-engineer";
             Assert.IsTrue(GameManager.ExpeditionAid.TryComplete("test.mine-survey.report",
                 new[] { new ExpeditionAidUnlocks.Completion("test.mine-survey.report", species) }));
@@ -580,6 +584,7 @@ namespace Game.Tests.PlayMode
                 new StatusEffectInfo { effect = StatusEffectId.Freeze, duration = 20f }));
             System.Type dialogue = ExpeditionQuest3DScenePlayTests.FindIntegrationType("PixelCrushers.DialogueSystem.DialogueManager");
             float timeScale = Time.timeScale;
+            double dialogueStartedAt = Time.fixedTimeAsDouble;
             try
             {
                 npc.Interact(knight.Actor.Hash);
@@ -630,6 +635,9 @@ namespace Game.Tests.PlayMode
             {
                 for (int i = 0; i < 180 && deployment.ActiveExplorationOrder.HasValue; i++) { yield return new WaitForFixedUpdate(); }
                 Assert.That(deployment.ActiveExplorationOrder, Is.Null);
+                float authoredDuration = new SerializedObject(deployment).FindProperty("dialogueDeploymentModeSeconds").floatValue;
+                Assert.That(authoredDuration, Is.Positive);
+                Assert.That(Time.fixedTimeAsDouble - dialogueStartedAt, Is.InRange(authoredDuration - 0.05d, authoredDuration + 0.2d));
             }
 
             for (int i = 0; i < 40 && companion.ActiveModeIndex != 0; i++) { yield return new WaitForFixedUpdate(); }
