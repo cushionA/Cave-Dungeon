@@ -148,6 +148,41 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ExplorationKeyboardDefend_WhenOrderPointLosesItsFloor_ResumesFollowing()
+        {
+            Vector3 spawn = _positions[0].position;
+            CharacterActor3D knight = CreateCharacter("Knight", spawn + Vector3.forward * 2f, CharacterFeature.Player);
+            CharacterActor3D scout = PrepareOrderGroup(knight);
+            Vector3 station = new Vector3(spawn.x, 0.04f, spawn.z - 1.7f);
+            BoxCollider orderFloor = CreateBox("Defend floor", station + new Vector3(0f, -0.2f, -0.65f),
+                new Vector3(2f, 0.4f, 2f));
+            orderFloor.gameObject.layer = _floor.gameObject.layer;
+            Camera camera = OrderCamera(station);
+            using var input = new ExplorationOrderKeyboard(knight, _deployment, camera);
+            yield return new WaitForFixedUpdate();
+
+            input.Tap(0.45);
+            input.Tap(0.45);
+            input.Aim(station);
+            input.Tap();
+            Assert.That(_deployment.ActiveExplorationOrder, Is.EqualTo(BroadcastAction.DefendPoint));
+            for (int i = 0; i < 65 && Vector3.Distance(scout.Motor.FeetPosition, station) > 0.32f; i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(Vector3.Distance(scout.Motor.FeetPosition, station), Is.LessThanOrEqualTo(0.32f));
+            Assert.That(scout.Motor.Ground.Surface, Is.SameAs(orderFloor));
+
+            orderFloor.size = new Vector3(2f, 0.4f, 0.5f);
+            yield return new WaitForFixedUpdate();
+            Assert.That(orderFloor.enabled && orderFloor.gameObject.activeInHierarchy, Is.True);
+            Assert.That(_deployment.ActiveExplorationOrder, Is.Null);
+            for (int i = 0; i < 65; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(scout.Motor.Ground.Surface, Is.SameAs(_floor));
+            Assert.That(Vector3.Distance(scout.Motor.FeetPosition, knight.Motor.FeetPosition), Is.InRange(2.02f, 2.23f));
+        }
+
+        [UnityTest]
         public IEnumerator ExplorationKeyboardFocus_RejectsAForeignWorldAndDropsTheOldTargetGeneration()
         {
             Vector3 spawn = _positions[0].position;

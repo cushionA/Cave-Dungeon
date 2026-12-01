@@ -72,7 +72,7 @@ namespace Game.Runtime
             return true;
         }
 
-        private void PrepareExplorationOrder(Deployment group, CharacterActor3D leader)
+        private void PrepareExplorationOrder(Deployment group, CharacterActor3D leader, ref bool transformsSynced)
         {
             if (leader == null || leader.gameObject.scene != gameObject.scene)
             {
@@ -92,7 +92,7 @@ namespace Game.Runtime
             if (!command.Source.IsValid) { return; }
             if (command.Source != leader.Actor
                 || command.Action == BroadcastAction.FocusFire && !TryGetHostile(leader, command.Target, out _)
-                || command.Action == BroadcastAction.DefendPoint && !IsOrderSurface(group.order.surface))
+                || command.Action == BroadcastAction.DefendPoint && !TryGetDefendGround(group.order, ref transformsSynced, out _))
             {
                 EndExplorationOrder(group, FieldOrderReceiptStatus.Failed);
             }
@@ -126,17 +126,14 @@ namespace Game.Runtime
                     direction = FollowExplorationLeader(actor, leader, Mathf.Min(followDistance, k_RallyArrival), routes, ref transformsSynced);
                     return true;
                 case BroadcastAction.DefendPoint:
-                    routes?.Remove(actor.Actor);
-                    SyncOrderTransforms(ref transformsSynced);
-                    if (IsOrderSurface(order.surface))
+                    if (!TryGetDefendGround(order, ref transformsSynced, out Vector3 ground))
                     {
-                        Vector3 point = order.surface.transform.TransformPoint(order.surfacePoint);
-                        if (TryGetOrderFloor(order.surface, point, out Vector3 ground))
-                        {
-                            direction = EncounterApproachRoutes3D.WalkStepTowardPoint(actor, ground, k_DefendArrival,
-                                followGroundLayers, followObstructionLayers);
-                        }
+                        group.order = default;
+                        return false;
                     }
+                    routes?.Remove(actor.Actor);
+                    direction = EncounterApproachRoutes3D.WalkStepTowardPoint(actor, ground, k_DefendArrival,
+                        followGroundLayers, followObstructionLayers);
                     return true;
                 case BroadcastAction.FocusFire:
                     if (!TryGetOrderAttack(actor, out EncounterCombatant3D combatant)
@@ -255,6 +252,15 @@ namespace Game.Runtime
             && actor.gameObject.scene == gameObject.scene && (encounter == null || !encounter.Drives(actor))
             && GameManager.Data.GetFlags(actor.Actor.Hash).Belong == CharacterBelong.Ally
             && !GameManager.Data.GetFlags(actor.Actor.Hash).IsVanished;
+
+        private bool TryGetDefendGround(in ExplorationOrder order, ref bool transformsSynced, out Vector3 floor)
+        {
+            floor = default;
+            if (order.surface == null) { return false; }
+            SyncOrderTransforms(ref transformsSynced);
+            Vector3 point = order.surface.transform.TransformPoint(order.surfacePoint);
+            return TryGetOrderFloor(order.surface, point, out floor);
+        }
 
         private bool TryGetOrderFloor(Collider surface, Vector3 point, out Vector3 floor)
         {
