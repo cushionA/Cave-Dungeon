@@ -264,7 +264,10 @@ namespace Game.Runtime
                 if (offset.sqrMagnitude > 0.001f) { actor.transform.rotation = Quaternion.LookRotation(offset); }
                 group.orderAttackSlots ??= new MissionAttackSlots3D(actions, GameManager.Events);
                 long orderId = group.order.id;
-                bool accepted = group.orderAttackSlots.TryExecute(actor, target.Actor, combatant.Attack, out _);
+                var geometry = new MissionAttackSlots3D.ObservedGeometry(
+                    actor.Motor.Ground.Surface, range, range, followObstructionLayers);
+                bool accepted = group.orderAttackSlots.TryExecute(actor, target.Actor, combatant.Attack, out _,
+                    geometry: geometry);
                 if (group.order.id == orderId)
                 {
                     RecordExplorationOrderReceipt(group, actor,
