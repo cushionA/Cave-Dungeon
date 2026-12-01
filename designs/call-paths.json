@@ -8682,9 +8682,9 @@
     "path": {
       "key": "apply-native-3d-movement-status",
       "title": "スタン・凍結・速度補正を3Dの通常移動と跳躍へ反映する",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/Damage/CharacterStatusEffects.cs",
@@ -8697,18 +8697,47 @@
           "kind": "entry"
         },
         {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.FixedUpdate",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "entry"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
           "symbol": "ExpeditionSummonDeployment3D.FixedUpdate",
-          "kind": "read"
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.Awake",
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
-          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "symbol": "CharacterMotor3D.Simulate",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "通常召喚の停止など一部に読み手があるが、騎士の歩行と跳躍はステータス由来の停止・速度補正を参照しない。騎士・シスター・敵・召喚で通常移動と跳躍の可否を確認し、効果解除で復帰する。強制ノックバック・落下と通常入力を区別する。"
+      "tests": [
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.MovementStatus.cs",
+        "Assets/Tests/EditMode/StatusEffectWiringTests.cs"
+      ],
+      "notes": "登録個体の状態異常を共通3Dモーターで読み、スタン・凍結時の通常の水平移動と新規の跳躍を止める。遅延・加速を通常移動と経路計算の速度へ反映し、空中の重力と強制ノックバックを維持する。騎士・シスター・敵・召喚のモーター入口で回帰を確認する。 Unity 6000.6.8f1でSpatialCombat3DPlayTestsの状態異常3件とStatusEffectWiringTestsが成功。騎士・シスター・敵・召喚の速度、歩行・跳躍停止、解除、重力と強制反動を確認。 統合 daf9941 のUnity 6000.6.8f1で、対象PlayMode 140件とEditMode 96件が通過。状態異常3件、3Dモーターとプレイヤー入力・跳躍、遭遇およびシスターの既存テストを確認した。StatusEffectWiringTestsと召喚の探索専用回帰は今回の実行対象外。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Damage/CharacterStatusEffects.cs": "4685846978f416fc4fec7bfa15a78fa0c81cca7b41863a8f6742d7ffead1421b",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "8f1e8d08b6f7abe72dd01b5ea12bb868d025f766524663ed969c07b58c33964f",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "1e496079d7b0753a33b649a66a80ee5842ac12d13dbd0e3af897d351ec45d702",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "07cfc5beb8ed28560a1b81829588b62f7bc6688d0cce74e2afbf8c759f1cd123",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "14f6dc4f30e97b5d6fb64e7c11258c3f8d056e752d3a196e3977a5efd7eeacba",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "cddc22be6504fecd7c1e69e0a0e0a50e5efad7d55686d1a2a6b9269fb38a76ab",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "39ed7b8cc5d2bfebfef5fc28642145c59c6a319ceae64e203fdadd8b091aff48",
+        "Assets/Tests/EditMode/StatusEffectWiringTests.cs": "2a89f61f401672aa4fadbe4b4fa55c899077ab01246cd591641c7df63045a856",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.MovementStatus.cs": "eac21f7466441b759f519341f6e81bac4406c3ac9bdae86e2aaffed70adb9a77"
+      }
     }
   },
   {
@@ -8759,14 +8788,14 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "現行世代の3Dシスターでは、状態異常が算出した周期ダメージを通常被弾と同じMPバリアで処理する。MP枯渇でコライダーを無効にし、消滅中は効果の持続時間だけが進む。残りMP、HP維持、消滅中に効果が切れた後の復帰、普通の3D敵のHP減少と一回の死亡通知を確認した。 Unity 6000.6.8f1のPlayMode 8件が成功。",
+      "notes": "現行世代の3Dシスターでは、状態異常が算出した周期ダメージを通常被弾と同じMPバリアで処理する。MP枯渇でコライダーを無効にし、消滅中は効果の持続時間だけが進む。残りMP、HP維持、消滅中に効果が切れた後の復帰、普通の3D敵のHP減少と一回の死亡通知を確認した。 Unity 6000.6.8f1のPlayMode 8件が成功。 統合 daf9941 のUnity 6000.6.8f1で、対象PlayMode 140件とEditMode 96件が通過。消滅中もMPバリアで受ける周期ダメージと、通常の3D敵の死亡通知が一度だけ発生することを確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "317c034eb6a3b84ca6d5c1e7638942bcf13f7753a70cf20c5b05ceb525bc0155",
         "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "aee886ffbd568c92f48d92961e91e145a68e81b50950bf0177ca2f46f3a005a9",
         "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "52297cc8aa6cbab6035c6c7809a098f96901931e1e4ca172fe684907ed068862",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "7aec94bd3c2fb24ca5b6b6cf8f95a806c57bc637c12ef1f638bcbcb5c78b4919",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "cdf43e32d78361d96c077c6bd90b3a6aac4d221c6d2b0596abf8ee904f24131c",
-        "Assets/MyAsset/Runtime/GameManager.cs": "964f14cabf022e7ce9a158c1baaf3d72d116c3755d12d3445be41cc69bc5dfbc",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "8f1e8d08b6f7abe72dd01b5ea12bb868d025f766524663ed969c07b58c33964f",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "bee0c495ae1619f5a0659dde2f3267477c4828fc8155b82d97c894afe4c7d7fe",
+        "Assets/MyAsset/Runtime/GameManager.cs": "a12146a71505a152c868fa7affdc088f15ceb5afca8d325d134f8b243cc70719",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "31ee6d84a265688ef350463043876d0940f23fffdff89f3759174c7f1227261e"
       }
     }
@@ -9208,9 +9237,9 @@
     "path": {
       "key": "apply-native-3d-projectile-count-and-spread",
       "title": "設定された弾数・拡散角を3D通常弾の実際の発射へ反映する",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs",
@@ -9225,11 +9254,27 @@
         {
           "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
           "symbol": "GameActionRuntime.ReleaseProjectiles3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.SpawnSpread / Spawn",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "定義の弾数と拡散角は登録できるが、3D通常発射は前方に一発を出す。設定なしの単発、設定した発数・角度、明示マルチロックの一体一弾をそれぞれ確認する。現行の3Dが明示拒否する弾の貫通や接触型の反復ヒットは、この発射数の検証範囲外。"
+      "tests": [
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs",
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs"
+      ],
+      "notes": "通常弾は未設定で1発、複数なら前方または単体照準を基準に仰角を保って水平に等分する。360度では方向を重ねず、マルチロックでは有効な対象へ1発ずつ割り当てる。PlayModeで発射数・命中・照準・全周・マルチロックを確認する。 Unity 6000.6.8f1で通常・追尾・角度0・全周・全周直前・射程外・マルチロックのPlayModeと、不正な拡散角4件のEditModeを確認。 統合 daf9941 のUnity 6000.6.8f1で、対象PlayMode 140件とEditMode 96件が通過。通常・単体照準・0度・全周・全周直前・追尾・マルチロックと不正な拡散角を確認した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "76d0a70b3c79ed2fe3dedec0d6d6b75ad020ef483aba3e133190ff1e60d7fbe6",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "47110bd8abcb80d382d7bb580c928a5dd51e43f48675e781e12857fb6d7a030a",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "ab1cc9daf48d1d8d2507df46b9e79aae57b368c2554573c5cc9c778f17cfa6d2",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a4a654db9534391e2b5fc97753d7afdd24339463cb5210d11f3ad058b77e749e",
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "6c334bfc5b5aedaba3440865895143ffd797e24f2c2ce66ef15225fa7f6e3e91",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "dbffb51181b712983c48a5eab8db7a06b181079b935707b1c88ceef620eca655"
+      }
     }
   },
   {
@@ -9272,14 +9317,14 @@
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileHoming.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs"
       ],
-      "notes": "正のhomingSearchRadius3Dを設定した3D追尾弾は、明示ロックがない飛翔tickで自動取得し、射線・範囲・陣営・世代等で失効したときに再探索する。0は従来どおり。検索結果は明示ロックの警告を発生させない。明示ロックの標的が死亡した後も、その弾が飛んでいる間は発行済みのリースで一度だけ自動索敵を止められる。手動解除と盾反射後は自動索敵を止める。Unity 6000.6.8f1のPlayModeで、実装前に死亡後の解除がfalseを返すことを再現した（goal-feature-db-p123-explicit-lease-red）。実装後に追尾7件、反射9件、マルチロック3件、指定起爆3件が成功した（goal-feature-db-p123-explicit-lease-green）。不正な索敵半径の既存EditMode証跡3件は対象ソースが一致する。",
+      "notes": "正のhomingSearchRadius3Dを設定した3D追尾弾は、明示ロックがない飛翔tickで自動取得し、射線・範囲・陣営・世代等で失効したときに再探索する。0は従来どおり。検索結果は明示ロックの警告を発生させない。明示ロックの標的が死亡した後も、その弾が飛んでいる間は発行済みのリースで一度だけ自動索敵を止められる。手動解除と盾反射後は自動索敵を止める。Unity 6000.6.8f1のPlayModeで、実装前に死亡後の解除がfalseを返すことを再現した（goal-feature-db-p123-explicit-lease-red）。実装後に追尾7件、反射9件、マルチロック3件、指定起爆3件が成功した（goal-feature-db-p123-explicit-lease-green）。不正な索敵半径の既存EditMode証跡3件は対象ソースが一致する。 統合 daf9941 のUnity 6000.6.8f1で、対象PlayMode 140件とEditMode 96件が通過。不正な索敵半径、可視対象の取得と再取得、元の標的が死亡した後のリース解除、反射とロック警告を確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Combat/Projectile/BulletProfile.cs": "cb1f6000dddef13be23db476d4499b0191c560cff88fae98da0c6d579d8a57d2",
         "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "76d0a70b3c79ed2fe3dedec0d6d6b75ad020ef483aba3e133190ff1e60d7fbe6",
-        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "73a4c0e81817adc75ac0edbea7fa8c41b544cf2354bee8d8e1b845f353081206",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "47110bd8abcb80d382d7bb580c928a5dd51e43f48675e781e12857fb6d7a030a",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Homing.cs": "8509b605c6637698c7799214ad93017b2966da98992e623abd340a9c3899859c",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "156544e3dfa4a2841f230ccbce69da97ac7dd40c80cddf24cd038a0892d2e4fe",
-        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "979fef6f58317a165583ca6a6206d4edd557f4b6ad61413c2ebd2ed1e1e85f82",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a4a654db9534391e2b5fc97753d7afdd24339463cb5210d11f3ad058b77e749e",
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "6c334bfc5b5aedaba3440865895143ffd797e24f2c2ce66ef15225fa7f6e3e91",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileHoming.cs": "50e2788f448f070c32e5c629930780b44e58674a9bc54049068cdbb01f93b44b",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs": "8a963d6213908409edf797e87039296b159c8a7d8062079c7d9a9c1266d8e593"
       }
@@ -9383,13 +9428,13 @@
     "path": {
       "key": "present-native-3d-attack-audio-and-effects",
       "title": "通常の武器・魔法の効果と音を技の実行・成立結果から再生する",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs",
-          "symbol": "AttackInfo",
+          "symbol": "AttackInfo.effectSoundInfo",
           "kind": "entry"
         },
         {
@@ -9398,18 +9443,45 @@
           "kind": "read"
         },
         {
+          "file": "Assets/MyAsset/Core/Actions/AttackExecutionSettings.cs",
+          "symbol": "AttackExecutionSettings.ActivationPresentation",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
           "symbol": "GameActionRuntime.HandleSpatialExecution",
           "kind": "event"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs",
-          "symbol": "CharacterAnimationController.Present3D",
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.ApplyDamage",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage3D",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs",
+          "symbol": "AttackPresentation3D.Play",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "武器・魔法の実行フェーズに同期したクリップ、警告・着弾、一部アイテムのVFXは接続済み。通常技の詠唱・命中の音とエフェクト設定には3D実行への入力がない。設定した演出が対応フェーズ・成立した命中に一回発生し、中断や外れで後段の演出を再生しないことを確認する。"
+      "tests": [
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.AttackPresentation.cs"
+      ],
+      "notes": "登録時に発動・命中のPrefabと音源を捕捉する。通常の3D技はActiveで発動演出を1回、成立した接触ごとに被弾位置で命中演出を1回再生する。予備動作での中断・無効な接触では後段の演出を出さず、飛翔体は射手が消えた後にも捕捉済みの演出を使う。 Unity 6000.6.8f1 PlayModeで近接、射手退場後の飛翔体、キャンセル・空振り・無敵による演出の抑止を検証。 統合 daf9941 のUnity 6000.6.8f1で、対象PlayMode 140件とEditMode 96件が通過。発動と近接命中、射手退場後の飛翔体命中、中断・空振り・無敵での抑止を確認した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Actions/AttackExecutionSettings.cs": "c6a3a8c9f5a81131a9c90d1780c1f19261eb415af7110db999dc500305a2f351",
+        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "76d0a70b3c79ed2fe3dedec0d6d6b75ad020ef483aba3e133190ff1e60d7fbe6",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "47110bd8abcb80d382d7bb580c928a5dd51e43f48675e781e12857fb6d7a030a",
+        "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs": "19f08ddeec581bc1f8a604a5c9ea9e1a4e007b951c3c6027218afd1197c4d990",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "bee0c495ae1619f5a0659dde2f3267477c4828fc8155b82d97c894afe4c7d7fe",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "ab1cc9daf48d1d8d2507df46b9e79aae57b368c2554573c5cc9c778f17cfa6d2",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a4a654db9534391e2b5fc97753d7afdd24339463cb5210d11f3ad058b77e749e",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.AttackPresentation.cs": "1d8429881e9b59c41838c44bc2178ed8587f589cc10d32f609ce4e2ad6b28893"
+      }
     }
   },
   {
@@ -9451,19 +9523,24 @@
     "path": {
       "key": "recover-native-3d-defense-and-armor",
       "title": "被弾後のアーマー回復・スタン終了処理を3D個体の固定tickへつなぐ",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
-          "symbol": "CharacterInfo",
-          "kind": "read"
+          "symbol": "CharacterInfo.CreateRegistration",
+          "kind": "entry"
         },
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
           "symbol": "GameManager.SimulationTick",
           "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.PrepareObservationTick",
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
@@ -9476,8 +9553,20 @@
           "kind": "write"
         }
       ],
-      "tests": [],
-      "notes": "3Dのアーマー値・設定・復元は接続済み。自然回復・遅延・スタン終了更新は旧BaseCharacterだけが呼ぶ。3Dで被弾後の設定時間と回復量、スタン終了の回復、死亡や個体世代変更での更新停止を確認する。"
+      "tests": [
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs",
+        "Assets/Tests/EditMode/HitResolverTests.cs"
+      ],
+      "notes": "固定tickの行動・飛翔体更新後、現行世代の生存3D個体から共通のアーマー回復を実行。被弾後の遅延・速度・上限、ひるみ終了時の全回復、死亡時の停止、tick途中で再登録した世代の更新時期を回帰テストで扱う。 Unity 6000.6.8f1で対象ブランチのHitResolver EditMode 26件とDamageReceiver3D PlayMode 10件が成功。 統合 daf9941 のUnity 6000.6.8f1で、対象PlayMode 140件とEditMode 96件が通過。被弾後の回復待機・回復率、ひるみ終了、死亡、固定tick途中の再登録を含むDamageReceiver3Dの11件とHitResolverの36件が通過。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "d4eac2009dd864687a87a1ca05a7df173ec53680d661ea4de4d67b9ec0910892",
+        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "5734ae42917396b70f2330bd6a7e6874a3febe50c2d980118a12f29c13fef8d0",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "14f6dc4f30e97b5d6fb64e7c11258c3f8d056e752d3a196e3977a5efd7eeacba",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "bee0c495ae1619f5a0659dde2f3267477c4828fc8155b82d97c894afe4c7d7fe",
+        "Assets/MyAsset/Runtime/GameManager.cs": "a12146a71505a152c868fa7affdc088f15ceb5afca8d325d134f8b243cc70719",
+        "Assets/Tests/EditMode/HitResolverTests.cs": "4510e8b2595640d45194f7799eeb20f85f47baf2370e9dc7c9ba0c0b8616d998",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "d9ae1c74812803b23920f3423d1afda85b77e034f7bdffff3745b20969178e8f"
+      }
     }
   },
   {
@@ -9870,14 +9959,19 @@
     "path": {
       "key": "apply-configurable-native-3d-guard-angle",
       "title": "通常ガード・ジャストガード・ガードポイントの3D有効角度を設定する",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/Guard/GuardStats.cs",
-          "symbol": "GuardStats.guardDirection",
+          "symbol": "GuardStats.guardDirection / horizontalGuardAngle3D",
           "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs",
+          "symbol": "CharacterStatCalculator.CalculateDerived",
+          "kind": "write"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
@@ -9895,8 +9989,20 @@
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "現行は水平の前方・後方・全周。前方の180度は固定。ガード設定から有効な水平全角を指定し、未指定では従来の前方・後方の180度と全周の挙動を維持する。近接・弾・範囲に共通の方向判定を使い、正面・境界角・角度外・背面、ガードポイント・ジャストガードを確認する。反射盾の接触形状とは別の経路。"
+      "tests": [
+        "Assets/Tests/EditMode/HitResolverTests.cs",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs"
+      ],
+      "notes": "盾設定の水平全角を共有ガード値へ反映し、近接・弾・範囲で同じ3D方向判定を使う。正面・角度境界・角度外・背面、通常ガード、ジャストガード、ガードポイント、装備解除後の既定値を検証対象とする。反射盾の接触形状は独立した経路。 Unity 6000.6.8f1で対象ブランチのHitResolver EditMode 36件とDamageReceiver3D PlayMode 7件が成功。 統合 daf9941 のUnity 6000.6.8f1で、対象PlayMode 140件とEditMode 96件が通過。HitResolverの角度境界と従来互換、およびDamageReceiver3Dの近接・飛翔体・爆風、ガードポイントを確認した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "d4eac2009dd864687a87a1ca05a7df173ec53680d661ea4de4d67b9ec0910892",
+        "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "33f130125853e7b4be4cbe3ce781179e80db00fdd16923bdb861db141579f8d1",
+        "Assets/MyAsset/Core/Guard/GuardStats.cs": "8b7405f0634fb0cff634e17ced8d4319705f68636045ed57564bcb39ce7ca5c6",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "0e8280a2a75a99d48ab5f56c92be9afea650be6d9faddacbcab138dbd043631f",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "bee0c495ae1619f5a0659dde2f3267477c4828fc8155b82d97c894afe4c7d7fe",
+        "Assets/Tests/EditMode/HitResolverTests.cs": "4510e8b2595640d45194f7799eeb20f85f47baf2370e9dc7c9ba0c0b8616d998",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "d9ae1c74812803b23920f3423d1afda85b77e034f7bdffff3745b20969178e8f"
+      }
     }
   },
   {

@@ -99,6 +99,7 @@ namespace Game.Runtime
                 attack.motionValue = consumable != null ? 1f : attack.motionValue * current.chargeMultiplier;
                 attack.equipmentStatusEffects = consumable != null ? null
                     : GameManager.Equipment.GetOnHitEffects(owner.ObjectHash, entry.equipmentSource);
+                if (consumable != null) { attack.hitPresentation3D = default; }
                 StartingExplosiveShot? explosiveShot = TakeStartingExplosiveShot(current);
                 CombatExecution capture = new CombatExecution
                 {
@@ -174,14 +175,25 @@ namespace Game.Runtime
                 return;
             }
 
+            AttackPresentationCue activation = default;
+            Scene activationScene = default;
+            Vector3 activationPosition = default;
+            Quaternion activationRotation = default;
+            if (consumable == null && _catalog.TryGet(current.definitionId, out ActionCatalog.Entry activeEntry)
+                && activeEntry.attackSettings.ActivationPresentation.IsConfigured
+                && Execution.CanApplyExecutionEffects(current.instanceId))
+            {
+                activation = activeEntry.attackSettings.ActivationPresentation;
+                activationScene = owner.gameObject.scene;
+                activationPosition = owner.Body.bounds.center;
+                activationRotation = owner.transform.rotation;
+            }
+
             if (combat.magic.groundImpactRange > 0f)
             {
                 ReleaseGroundProjectile3D(owner, current.targetRef, combat, context);
-                if (consumable != null) { ShowConsumableEffect(consumable, owner, combat); }
-                return;
             }
-
-            if (combat.attack3D.shape == AttackShape3D.Projectile)
+            else if (combat.attack3D.shape == AttackShape3D.Projectile)
             {
                 ClearGroundWarning(combat);
                 if (combat.explosiveAim3D is EncounterExplosiveAim3D.Selection explosiveAim)
@@ -190,23 +202,28 @@ namespace Game.Runtime
                 }
                 else
                 {
-                    ReleaseProjectiles3D(owner, current.targetRef, combat, context);
+                    ReleaseProjectiles3D(owner, current.targetRef, combat, context, EntrySpread(current.definitionId));
                 }
-                if (consumable != null) { ShowConsumableEffect(consumable, owner, combat); }
-                return;
-            }
-
-            BeginSpatialRepeat(owner, current, combat, context);
-            if (combat.repeat3D == null) { ClearGroundWarning(combat); }
-            if (combat.attack3D.shape == AttackShape3D.GroundArea)
-            {
-                ResolveGroundAttack3D(owner, combat, context, current.phaseElapsed);
             }
             else
             {
-                ResolveMelee3D(owner, combat, context, current.phaseElapsed);
+                BeginSpatialRepeat(owner, current, combat, context);
+                if (combat.repeat3D == null) { ClearGroundWarning(combat); }
+                if (combat.attack3D.shape == AttackShape3D.GroundArea)
+                {
+                    ResolveGroundAttack3D(owner, combat, context, current.phaseElapsed);
+                }
+                else
+                {
+                    ResolveMelee3D(owner, combat, context, current.phaseElapsed);
+                }
             }
+
             if (consumable != null) { ShowConsumableEffect(consumable, owner, combat); }
+            else if (activation.IsConfigured)
+            {
+                AttackPresentation3D.Play(activationScene, activationPosition, activationRotation, activation);
+            }
         }
 
         private bool WarnsPlayer3D(CharacterActor3D owner, AttackTargetRelation targets)
@@ -243,31 +260,36 @@ namespace Game.Runtime
         }
 
         private void ReleaseProjectiles3D(CharacterActor3D owner, ActorRef primary, CombatExecution combat,
-            in AttackContext context)
+            in AttackContext context, float spreadAngle)
         {
             ProjectileManager3D manager = GameManager.Projectiles3D;
             if (manager == null) { return; }
             Scene scene = owner.gameObject.scene;
             Vector3 origin = MultiLockTargeting3D.Origin(owner, combat.attack3D);
             Vector3 forward = owner.Motor.Facing;
-            if (combat.multiLockRange <= 0f && !primary.IsValid)
+            if (combat.multiLockRange <= 0f)
             {
-                manager.Spawn(scene, origin, forward, combat.attack3D, combat.magic, combat.attack, context,
-                    default, combat.explosiveContact3D);
+                Vector3 direction = forward;
+                if (primary.IsValid)
+                {
+                    float range = combat.magic.bulletProfile.speed * combat.magic.bulletProfile.lifeTime;
+                    if (!_spatialTargeting.TryGetCandidate(owner, primary, combat.attack3D, context.TargetRelations,
+                        range, out Vector3 position)) { return; }
+                    Vector3 offset = position - origin;
+                    if (offset.sqrMagnitude > 0f) { direction = offset.normalized; }
+                }
+                manager.SpawnSpread(scene, origin, direction, spreadAngle, combat.attack3D, combat.magic,
+                    combat.attack, context, primary, combat.explosiveContact3D);
                 return;
             }
 
-            bool multiLock = combat.multiLockRange > 0f;
-            float range = multiLock ? combat.multiLockRange
-                : combat.magic.bulletProfile.speed * combat.magic.bulletProfile.lifeTime;
-            AttackTargetRelation relations = multiLock
-                ? context.TargetRelations & AttackTargetRelation.Hostile : context.TargetRelations;
-            int count = multiLock ? combat.multiLockTargets.Count : 1;
-            for (int i = 0; i < count; i++)
+            AttackTargetRelation relations = context.TargetRelations & AttackTargetRelation.Hostile;
+            for (int i = 0; i < combat.multiLockTargets.Count; i++)
             {
                 if (owner == null || owner.Actor != context.Owner) { break; }
-                ActorRef target = multiLock ? combat.multiLockTargets[i] : primary;
-                if (!_spatialTargeting.TryGetCandidate(owner, target, combat.attack3D, relations, range, out Vector3 position))
+                ActorRef target = combat.multiLockTargets[i];
+                if (!_spatialTargeting.TryGetCandidate(owner, target, combat.attack3D, relations,
+                    combat.multiLockRange, out Vector3 position))
                 {
                     continue;
                 }
@@ -413,7 +435,7 @@ namespace Game.Runtime
             if (!(target.Damageable is DamageReceiver receiver)) { return; }
             DamageData damage = CombatDataHelper.BuildDamageData(context.Owner.Hash, target.Actor.Hash, attack, context.AttackStats);
             context.ApplyTo(ref damage, target.Actor);
-            receiver.ReceiveDamage3D(damage, origin);
+            receiver.ReceiveDamage3D(damage, origin, attack.hitPresentation3D);
         }
     }
 }
