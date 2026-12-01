@@ -10,6 +10,12 @@ namespace Game.Core
         object SerializeForSlot(int slotIndex);
     }
 
+    /// <summary>次周用の保存に残す項目だけを、実行状態を変更せず取得する。</summary>
+    internal interface ISaveableForNextPlaythrough : ISaveable
+    {
+        object SerializeForNextPlaythrough();
+    }
+
     /// <summary>
     /// セーブデータ管理（スロット制）。
     /// ISaveableを登録し、スロット単位でシリアライズ/デシリアライズを行う。
@@ -160,8 +166,15 @@ namespace Game.Core
                 foreach (ISaveable saveable in _saveables.ToArray())
                 {
                     if (forNextPlaythrough && saveable is IResetOnNextPlaythrough) { continue; }
-                    slotData.entries[saveable.SaveId] = saveable is ISaveableForDestinationSlot destination
-                        ? destination.SerializeForSlot(slotIndex) : saveable.Serialize();
+                    if (forNextPlaythrough && saveable is ISaveableForNextPlaythrough next)
+                    {
+                        slotData.entries[saveable.SaveId] = next.SerializeForNextPlaythrough();
+                    }
+                    else
+                    {
+                        slotData.entries[saveable.SaveId] = saveable is ISaveableForDestinationSlot destination
+                            ? destination.SerializeForSlot(slotIndex) : saveable.Serialize();
+                    }
                 }
                 return slotData;
             }

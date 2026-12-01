@@ -32,11 +32,14 @@ namespace Game.Core
         public ExpeditionAidUnlocks ExpeditionAid { get; }
         public ExpeditionPlaythrough Playthrough { get; }
         public ExpeditionNextPlaythrough NextPlaythrough { get; }
+        public CurrencyManager Currency { get; }
+        public ShopStock ShopStock { get; }
         public InventoryManager Inventory { get; }
         public ConsumableBelt ConsumableBelt { get; }
         public LevelUpLogic PlayerLevel { get; }
         public PlayerCombatLoadoutSelection CombatLoadout { get; }
         public ExpeditionCompanionAISettings CompanionAISettings { get; }
+        public WorldItemCollection WorldItems { get; }
         public SaveManager Saves { get; }
         public bool IsInitialized => _initialized;
 
@@ -47,21 +50,27 @@ namespace Game.Core
             Flags = new FlagManager();
             ExpeditionAid = new ExpeditionAidUnlocks(Flags);
             Playthrough = new ExpeditionPlaythrough();
+            Currency = new CurrencyManager();
+            ShopStock = new ShopStock();
             Inventory = new InventoryManager();
             ConsumableBelt = new ConsumableBelt(Inventory);
             PlayerLevel = new LevelUpLogic();
             CombatLoadout = new PlayerCombatLoadoutSelection(Inventory);
             CompanionAISettings = new ExpeditionCompanionAISettings();
+            WorldItems = new WorldItemCollection(Inventory);
             Saves = new SaveManager();
             NextPlaythrough = new ExpeditionNextPlaythrough(Saves, Flags, Playthrough);
             Saves.Register(Flags);
             Saves.Register(Playthrough);
             Saves.Register(NextPlaythrough);
+            Saves.Register(Currency);
+            Saves.Register(ShopStock);
             Saves.Register(Inventory);
             Saves.Register(ConsumableBelt);
             Saves.Register(PlayerLevel);
             Saves.Register(CombatLoadout);
             Saves.Register(CompanionAISettings);
+            Saves.Register(WorldItems);
             RegisterSubManager(Saves);
         }
 

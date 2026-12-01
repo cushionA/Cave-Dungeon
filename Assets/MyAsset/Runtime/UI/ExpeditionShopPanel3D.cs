@@ -1,0 +1,304 @@
+using System.Collections.Generic;
+using Game.Core;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UIElements;
+
+namespace Game.Runtime
+{
+    [DisallowMultipleComponent]
+    [RequireComponent(typeof(UIDocument))]
+    public sealed class ExpeditionShopPanel3D : MonoBehaviour
+    {
+        private enum MenuInputState { Active, Disabled, Released }
+
+        private readonly List<(ExpeditionShopCatalog3D.Listing listing, VisualElement row, Label owned, Button buy)> _rows = new();
+        private UIDocument _document;
+        private VisualElement _root;
+        private VisualElement _overlay;
+        private Label _balance;
+        private Label _status;
+        private ExpeditionShop3D _shop;
+        private ExpeditionShopCatalog3D _catalog;
+        private CharacterActor3D _player;
+        private ActorRef _owner;
+        private PlayerInput _input;
+        private InputActionMap _gameplayMap;
+        private InputActionMap _menuMap;
+        private MenuInputState _inputState;
+        private SaveManager _saves;
+        private FlagManager _flags;
+        private bool _listingRefreshPending;
+        private ulong _slotRevision;
+        private ulong _loadRevision;
+
+        private void Awake() => _document = GetComponent<UIDocument>();
+
+        private void OnEnable() => InputSystem.onActionChange += ObserveInputMap;
+
+        private void OnDisable()
+        {
+            InputSystem.onActionChange -= ObserveInputMap;
+            Close();
+        }
+
+        private void LateUpdate()
+        {
+            if (_overlay == null) { return; }
+            if (!CanTrade() || _overlay.parent != _root) { Close(); return; }
+            if (_listingRefreshPending) { UpdateTotals(); }
+        }
+
+        internal bool TryOpen(ExpeditionShop3D shop, ExpeditionShopCatalog3D catalog, CharacterActor3D player)
+        {
+            if (_menuMap != null || !IsDocumentAvailable() || !player.TryGetComponent(out PlayerInput input)
+                || !input.isActiveAndEnabled || !input.inputIsActive) { return false; }
+
+            InputActionMap gameplay = input.actions?.FindActionMap("Player");
+            InputActionMap menu = input.actions?.FindActionMap("UI");
+            SaveManager saves = GameManager.Saves;
+            if (gameplay == null || !gameplay.enabled || menu == null || !ReferenceEquals(gameplay, input.currentActionMap)
+                || saves == null || saves.IsApplyingLoad || GameManager.Currency == null || GameManager.Inventory == null
+                || !HasValidListings(catalog)) { return false; }
+
+            _shop = shop;
+            _catalog = catalog;
+            _player = player;
+            _owner = player.Actor;
+            _input = input;
+            _gameplayMap = gameplay;
+            _menuMap = menu;
+            _inputState = MenuInputState.Active;
+            _saves = saves;
+            _flags = GameManager.Flags;
+            _slotRevision = saves.ActiveSlotRevision;
+            _loadRevision = saves.LoadRevision;
+            _root = _document.rootVisualElement;
+            input.SwitchCurrentActionMap(menu.name);
+            if (!CanTrade())
+            {
+                Close();
+                return false;
+            }
+
+            BuildDocument();
+            if (_flags != null) { _flags.Changed += ScheduleListingRefresh; }
+            UpdateTotals();
+            return true;
+        }
+
+        public void Close()
+        {
+            _overlay?.RemoveFromHierarchy();
+            _root = _overlay = null;
+            _balance = _status = null;
+            _rows.Clear();
+            _shop = null;
+            _catalog = null;
+            _player = null;
+            _owner = default;
+            _saves = null;
+            if (_flags != null) { _flags.Changed -= ScheduleListingRefresh; }
+            _flags = null;
+            _listingRefreshPending = false;
+
+            PlayerInput input = _input;
+            InputActionMap gameplay = _gameplayMap;
+            InputActionMap menu = _menuMap;
+            bool restoreInput = _inputState != MenuInputState.Released && menu != null && input != null
+                && input.isActiveAndEnabled && ReferenceEquals(input.currentActionMap, menu);
+            _input = null;
+            _menuMap = _gameplayMap = null;
+            _inputState = MenuInputState.Active;
+            if (!restoreInput) { return; }
+            if (input.inputIsActive && menu.enabled) { input.SwitchCurrentActionMap(gameplay.name); }
+            else { input.currentActionMap = null; }
+        }
+
+        private bool IsDocumentAvailable() => isActiveAndEnabled && _document != null && _document.isActiveAndEnabled
+            && _document.rootVisualElement?.panel != null;
+
+        private bool CanTrade() => IsDocumentAvailable() && ReferenceEquals(_root, _document.rootVisualElement)
+            && _inputState == MenuInputState.Active && _input != null && _input.isActiveAndEnabled
+            && _input.inputIsActive && _menuMap.enabled
+            && ReferenceEquals(_input.currentActionMap, _menuMap)
+            && _saves != null && ReferenceEquals(_saves, GameManager.Saves) && !_saves.IsApplyingLoad
+            && _slotRevision == _saves.ActiveSlotRevision && _loadRevision == _saves.LoadRevision
+            && _shop != null && _player != null && _owner.IsValid && _owner == _player.Actor
+            && _shop.IsAvailableTo(_player, _catalog);
+
+        private void ObserveInputMap(object source, InputActionChange change)
+        {
+            if (_inputState == MenuInputState.Disabled && change == InputActionChange.ActionMapEnabled
+                && _input != null && source is InputActionMap active && !ReferenceEquals(active, _menuMap)
+                && ReferenceEquals(_input.currentActionMap, active))
+            {
+                _inputState = MenuInputState.Released;
+                return;
+            }
+            if (change != InputActionChange.ActionMapDisabled || !ReferenceEquals(source, _menuMap)
+                || _inputState == MenuInputState.Released) { return; }
+
+            // マップ切替では、無効化通知より先に PlayerInput が現在のマップを外す。
+            // 入力の一時停止は同じマップを保持するので、閉じるときに破棄できる。
+            _inputState = _input != null && ReferenceEquals(_input.currentActionMap, _menuMap)
+                ? MenuInputState.Disabled : MenuInputState.Released;
+        }
+
+        private static bool HasValidListings(ExpeditionShopCatalog3D catalog)
+        {
+            for (int i = 0; i < catalog.Count; i++)
+            {
+                if (catalog.GetListing(i).IsValid) { return true; }
+            }
+            return false;
+        }
+
+        private void BuildDocument()
+        {
+            VisualElement overlay = new VisualElement { name = "expedition-shop" };
+            _overlay = overlay;
+            overlay.style.position = Position.Absolute;
+            overlay.style.left = overlay.style.right = overlay.style.top = overlay.style.bottom = 0f;
+            overlay.style.alignItems = Align.Center;
+            overlay.style.justifyContent = Justify.Center;
+            overlay.style.backgroundColor = new Color(0.02f, 0.04f, 0.06f, 0.72f);
+            overlay.RegisterCallback<NavigationCancelEvent>(evt =>
+            {
+                evt.StopPropagation();
+                if (ReferenceEquals(_overlay, overlay)) { Close(); }
+            });
+
+            VisualElement frame = new VisualElement();
+            frame.style.width = Length.Percent(88f);
+            frame.style.maxWidth = 480f;
+            frame.style.maxHeight = Length.Percent(84f);
+            frame.style.paddingLeft = frame.style.paddingRight = frame.style.paddingTop = frame.style.paddingBottom = 12f;
+            frame.style.backgroundColor = new Color(0.10f, 0.14f, 0.20f);
+            frame.style.color = Color.white;
+
+            VisualElement heading = new VisualElement();
+            heading.style.flexDirection = FlexDirection.Row;
+            heading.style.justifyContent = Justify.SpaceBetween;
+            Label title = new Label("ショップ");
+            title.style.fontSize = 18f;
+            title.style.unityFontStyleAndWeight = FontStyle.Bold;
+            heading.Add(title);
+            Button close = new Button(() => { if (ReferenceEquals(_overlay, overlay)) { Close(); } })
+                { name = "shop-close", text = "閉じる" };
+            heading.Add(close);
+            frame.Add(heading);
+            _balance = new Label { name = "shop-balance" };
+            frame.Add(_balance);
+
+            ScrollView listings = new ScrollView();
+            listings.style.flexShrink = 1f;
+            Button firstBuy = null;
+            for (int i = 0; i < _catalog.Count; i++)
+            {
+                ExpeditionShopCatalog3D.Listing listing = _catalog.GetListing(i);
+                if (!listing.IsValid) { continue; }
+
+                VisualElement row = new VisualElement();
+                row.style.marginTop = 8f;
+                Label owned = new Label { name = $"shop-owned-{i}" };
+                owned.style.whiteSpace = WhiteSpace.Normal;
+                row.Add(owned);
+                VisualElement buttons = new VisualElement();
+                buttons.style.flexDirection = FlexDirection.Row;
+                Button buy = new Button(() => Trade(overlay, listing, sell: false))
+                    { name = $"shop-buy-{i}", text = $"買う {listing.BuyPrice}" };
+                buttons.Add(buy);
+                if (CanPurchase(listing) && RemainingStock(listing) != 0) { firstBuy ??= buy; }
+                if (InventoryManager.CanSell(listing.Category))
+                {
+                    buttons.Add(new Button(() => Trade(overlay, listing, sell: true))
+                    {
+                        name = $"shop-sell-{i}", text = $"売る {ShopLogic.CalculateSellPrice(listing.BuyPrice)}",
+                    });
+                }
+                row.Add(buttons);
+                _rows.Add((listing, row, owned, buy));
+                listings.Add(row);
+            }
+            frame.Add(listings);
+            _status = new Label { name = "shop-status" };
+            _status.style.whiteSpace = WhiteSpace.Normal;
+            frame.Add(_status);
+            overlay.Add(frame);
+            _root.Add(overlay);
+            Button focus = firstBuy ?? close;
+            focus.schedule.Execute(() =>
+            {
+                if (ReferenceEquals(_overlay, overlay) && focus.panel != null) { focus.Focus(); }
+            });
+        }
+
+        private void Trade(VisualElement overlay, in ExpeditionShopCatalog3D.Listing listing, bool sell)
+        {
+            if (!ReferenceEquals(_overlay, overlay)) { return; }
+            if (!CanTrade() || overlay.parent != _root) { Close(); return; }
+            if (!sell && !CanPurchase(listing))
+            {
+                _status.text = "購入条件を満たしていません";
+                return;
+            }
+
+            CurrencyManager currency = GameManager.Currency;
+            InventoryManager inventory = GameManager.Inventory;
+            int before = currency.Balance;
+            if (sell)
+            {
+                _status.text = ShopLogic.TrySell(currency, inventory, listing.ItemId, listing.Category, listing.BuyPrice)
+                    ? "売却しました" : "売却できる品がありません";
+            }
+            else if (ShopLogic.IsAlreadyOwnedUniqueItem(inventory, listing.ItemId, listing.Category))
+            {
+                _status.text = "すでに所持しています";
+            }
+            else if (RemainingStock(listing) == 0)
+            {
+                _status.text = "売り切れです";
+            }
+            else if (before < listing.BuyPrice)
+            {
+                _status.text = "所持金が足りません";
+            }
+            else
+            {
+                _status.text = ShopLogic.TryBuy(currency, inventory, GameManager.ShopStock, _shop.GetStockKey(listing),
+                    listing.StockLimit, listing.ItemId, listing.Category, listing.BuyPrice, listing.MaxStack) ? "購入しました" : "所持品に空きがありません";
+            }
+
+            UpdateTotals();
+            if (currency.Balance != before) { GameManager.Events.FireCurrencyChanged(currency.Balance - before, currency.Balance); }
+        }
+
+        private void ScheduleListingRefresh() => _listingRefreshPending = true;
+
+        private bool CanPurchase(in ExpeditionShopCatalog3D.Listing listing)
+            => listing.CanPurchase(_flags, LevelStreamingController.GetFlagMapId(_shop.gameObject.scene));
+
+        private int RemainingStock(in ExpeditionShopCatalog3D.Listing listing)
+            => GameManager.ShopStock.Remaining(_shop.GetStockKey(listing), listing.StockLimit);
+
+        private void UpdateTotals()
+        {
+            _listingRefreshPending = false;
+            _balance.text = $"所持金 {GameManager.Currency.Balance}";
+            InventoryManager inventory = GameManager.Inventory;
+            foreach ((ExpeditionShopCatalog3D.Listing listing, VisualElement row, Label owned, Button buy) in _rows)
+            {
+                int count = inventory.GetCount(listing.ItemId, listing.Category);
+                bool canPurchase = CanPurchase(listing);
+                bool canSellOwned = count > 0 && InventoryManager.CanSell(listing.Category);
+                int stock = RemainingStock(listing);
+                owned.text = stock < 0 ? $"{listing.DisplayName}　所持 {count}"
+                    : $"{listing.DisplayName}　所持 {count}　在庫 {stock}";
+                buy.SetEnabled(stock != 0);
+                buy.style.display = canPurchase ? DisplayStyle.Flex : DisplayStyle.None;
+                row.style.display = canPurchase || canSellOwned ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+        }
+    }
+}

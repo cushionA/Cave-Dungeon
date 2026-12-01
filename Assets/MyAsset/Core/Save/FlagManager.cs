@@ -30,6 +30,9 @@ namespace Game.Core
         /// <summary>現在のマップID。SwitchMap未呼び出し時はnull。</summary>
         public string CurrentMapId => _currentMapId;
 
+        /// <summary>フラグの真偽が変わったときに通知する。スロットの復元完了はSaveManager.Loadedで通知する。</summary>
+        public event Action Changed;
+
         public FlagManager()
         {
             _globalFlags = new Dictionary<string, bool>();
@@ -42,7 +45,9 @@ namespace Game.Core
         /// <summary>グローバルフラグを設定する。</summary>
         public void SetGlobalFlag(string flagId, bool value)
         {
+            bool changed = GetGlobalFlag(flagId) != value;
             _globalFlags[flagId] = value;
+            if (changed) { Changed?.Invoke(); }
         }
 
         /// <summary>グローバルフラグを取得する。未設定の場合はfalse。</summary>
@@ -67,10 +72,7 @@ namespace Game.Core
 
             _currentMapId = mapId;
 
-            if (!_mapLocalFlags.ContainsKey(mapId))
-            {
-                _mapLocalFlags[mapId] = new Dictionary<string, bool>();
-            }
+            GetOrCreateLocalFlags(mapId);
         }
 
         /// <summary>現在マップのローカルフラグを設定する。</summary>
@@ -85,25 +87,33 @@ namespace Game.Core
                 return;
             }
 
-            _mapLocalFlags[_currentMapId][flagId] = value;
+            SetLocalFlag(_currentMapId, flagId, value);
+        }
+
+        /// <summary>指定マップだけにフラグを設定する。現在のマップ選択は維持する。</summary>
+        public void SetLocalFlag(string mapId, string flagId, bool value)
+        {
+            Dictionary<string, bool> localFlags = GetOrCreateLocalFlags(mapId);
+            bool changed = (localFlags.TryGetValue(flagId, out bool previous) && previous) != value;
+            localFlags[flagId] = value;
+            if (changed) { Changed?.Invoke(); }
         }
 
         /// <summary>現在マップのローカルフラグを取得する。未設定またはマップ未切替時はfalse。</summary>
-        public bool GetLocalFlag(string flagId)
-        {
-            if (_currentMapId == null)
-            {
-                return false;
-            }
+        public bool GetLocalFlag(string flagId) => GetLocalFlag(_currentMapId, flagId);
 
-            if (_mapLocalFlags.TryGetValue(_currentMapId, out Dictionary<string, bool> localFlags))
+        /// <summary>指定マップのローカルフラグを取得する。未設定の場合はfalse。</summary>
+        public bool GetLocalFlag(string mapId, string flagId) => mapId != null
+            && _mapLocalFlags.TryGetValue(mapId, out Dictionary<string, bool> localFlags)
+            && localFlags.TryGetValue(flagId, out bool value) && value;
+
+        private Dictionary<string, bool> GetOrCreateLocalFlags(string mapId)
+        {
+            if (!_mapLocalFlags.TryGetValue(mapId, out Dictionary<string, bool> localFlags))
             {
-                if (localFlags.TryGetValue(flagId, out bool value))
-                {
-                    return value;
-                }
+                _mapLocalFlags.Add(mapId, localFlags = new Dictionary<string, bool>());
             }
-            return false;
+            return localFlags;
         }
 
         // ===== ISaveable =====

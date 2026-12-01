@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 894a8a24ad0843f8b76c8795c5f276d6, type: 3}
+  m_Name: PLACEHOLDER_ExpeditionMockShopCatalog3D
+  m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionShopCatalog3D
+  listings:
+  - itemId: 4101
+    category: 3
+    displayName: "\u56DE\u5FA9\u85AC\uFF08\u8A66\u9A13\u7528\uFF09"
+    buyPrice: 20
+    maxStack: 99
+    useConsumableDefinition: 1
+    consumable: {fileID: 11400000, guid: 3892f7909c8990779b98f54c9895931e, type: 2}
+  - itemId: 4202
+    category: 0
+    displayName: "\u5751\u9053\u306E\u5F29\uFF08\u8A66\u9A13\u7528\uFF09"
+    buyPrice: 35
+    maxStack: 1
+    purchaseConditions:
+      mode: 0
+      requirements:
+      - scope: 0
+        flagId: expedition.ally.unlocked.goblin-engineer
+        expectsFalse: 0
+      - scope: 1
+        flagId: expedition.mock.sentinel.defeated
+        expectsFalse: 0
