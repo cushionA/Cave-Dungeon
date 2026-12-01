@@ -9,6 +9,7 @@ using Game.Runtime;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -132,6 +133,82 @@ namespace Game.Tests.PlayMode
             Assert.That(summons.Single().Actor, Is.EqualTo(deployedActor));
             Assert.IsTrue(GameManager.Actors.IsCurrent(deployedActor));
             Assert.That(summon.gameObject.scene, Is.EqualTo(_scene));
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredJournal_ListsAcceptedAndCompletedQuestsFromTheCurrentSlot()
+        {
+            const string mock = "Assets/Scenes/ExpeditionMock3DScene.unity";
+            _previousTimeScale = Time.timeScale;
+            Time.timeScale = 1f;
+            TestSceneHelper.Cleanup();
+            yield return null;
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(mock, new LoadSceneParameters(LoadSceneMode.Additive));
+            _scene = SceneManager.GetSceneByPath(mock);
+            Assert.IsTrue(SceneManager.SetActiveScene(_scene));
+            yield return null;
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+
+            _dialogueManager = FindIntegrationType("PixelCrushers.DialogueSystem.DialogueManager");
+            Type giverType = FindIntegrationType("Game.Runtime.ExpeditionQuestGiver");
+            Component giver = _scene.GetRootGameObjects()
+                .SelectMany(root => root.GetComponentsInChildren(giverType, true)).Single();
+            CharacterActor3D knight = (CharacterActor3D)ReadField(giver, "knight", BindingFlags.NonPublic);
+            BoxCollider goal = (BoxCollider)ReadField(giver, "objective", BindingFlags.NonPublic);
+            NpcInteraction3D foreman = _scene.GetRootGameObjects()
+                .SelectMany(root => root.GetComponentsInChildren<NpcInteraction3D>(true))
+                .Single(npc => npc.name == "[PLACEHOLDER] Mine foreman");
+            ExpeditionLoadoutPanel3D loadout = FindInRoom<ExpeditionLoadoutPanel3D>();
+            VisualElement panel = loadout.GetComponent<UIDocument>().rootVisualElement;
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            SaveManager saves = GameManager.Saves;
+            Assert.That(saves.Save(0), Is.Not.Null);
+
+            void ReadJournal(string expected)
+            {
+                loadout.Open();
+                Assert.That(input.currentActionMap.name, Is.EqualTo("UI"));
+                Submit(panel.Q<Button>("loadout-tab-journal"));
+                Label row = panel.Q<Label>("loadout-journal-quest");
+                Assert.That(row?.text, Is.EqualTo(expected));
+                if (expected == null) { Assert.That(panel.Q<Label>("loadout-journal-empty"), Is.Not.Null); }
+                using NavigationCancelEvent cancel = NavigationCancelEvent.GetPooled();
+                Button tab = panel.Q<Button>("loadout-tab-journal");
+                cancel.target = tab;
+                tab.SendEvent(cancel);
+                Assert.That(input.currentActionMap.name, Is.EqualTo("Player"));
+                Assert.That(panel.Q("expedition-loadout"), Is.Null);
+            }
+
+            ReadJournal(null);
+            Talk(knight, foreman);
+            Assert.IsTrue(IsConversationActive());
+            loadout.Open();
+            Assert.That(panel.Q("expedition-loadout"), Is.Null);
+            yield return ChooseResponse("ExpeditionAcceptQuest");
+            yield return CloseConversation();
+            ReadJournal("坑道の測量　進行中");
+            Assert.That(saves.Save(1), Is.Not.Null);
+
+            Vector3 center = goal.transform.TransformPoint(goal.center);
+            Place(knight, center - knight.Body.transform.TransformVector(knight.Body.center));
+            yield return new WaitForFixedUpdate();
+            Talk(knight, foreman);
+            yield return ChooseResponse("ExpeditionReportQuest");
+            yield return CloseConversation();
+            ReadJournal("坑道の測量　完了");
+            Assert.That(saves.Save(2), Is.Not.Null);
+
+            Assert.IsTrue(saves.Load(0));
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            ReadJournal(null);
+            Assert.IsTrue(saves.Load(1));
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            ReadJournal("坑道の測量　進行中");
+            Assert.IsTrue(saves.Load(2));
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            ReadJournal("坑道の測量　完了");
         }
 
         [UnityTearDown]
