@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -112,11 +113,24 @@ namespace Game.Runtime
         {
             if (!IsValid) { return null; }
 
+            Scene scene = _surface.gameObject.scene;
+            if (!scene.IsValid() || !scene.isLoaded) { return null; }
+
+            GameObject warning = new GameObject("[Ground Impact Warning 3D]");
+            try
+            {
+                SceneManager.MoveGameObjectToScene(warning, scene);
+            }
+            catch (ArgumentException)
+            {
+                // アンロードが始まると isLoaded が true でも Unity はシーン移動を拒否する。
+                UnityEngine.Object.Destroy(warning);
+                return null;
+            }
+
             Texture2D texture = CreateWarningTexture();
             Sprite sprite = Sprite.Create(texture, new Rect(0f, 0f, k_WarningResolution, k_WarningResolution),
                 new Vector2(0.5f, 0.5f), k_WarningResolution, 0, SpriteMeshType.FullRect);
-            GameObject warning = new GameObject("[Ground Impact Warning 3D]");
-            SceneManager.MoveGameObjectToScene(warning, _surface.gameObject.scene);
             warning.transform.localScale = Vector3.one * (2f * _radius);
             SpriteRenderer renderer = warning.AddComponent<SpriteRenderer>();
             renderer.sprite = sprite;

@@ -3061,7 +3061,7 @@
         "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "623b1a5ad74c7922c92c43b1c585875e6cf80874b047929683e06782912fc212",
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "906affd99f13b1d343389f12e8cf59e9e9f396eebcc43cb2b44d9427016616c8",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
-        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "ee949b26e8c87c27379efa29d13d767915911c4529991f6dde5f755533e20ff7",
+        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "8d123fd31efe050e8361aaf2a00cecc2f4c2a926a021735eb288847b7731bf12",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "5c34e3f089e9103cf57e562a48a24dba9ab843a16b5cf144c6967ecfa2ff7db2",
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "3bbd719b65a177fbd16966799cc4c0d30dc32f6783c692824e7d60162b23ca24",
@@ -3303,7 +3303,7 @@
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
         "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "623b1a5ad74c7922c92c43b1c585875e6cf80874b047929683e06782912fc212",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.GroundProjectiles3D.cs": "d334e318319470b5440ab235194523a7d07e3e37ec8e6f4838c047fc93e5db21",
-        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "ee949b26e8c87c27379efa29d13d767915911c4529991f6dde5f755533e20ff7",
+        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "8d123fd31efe050e8361aaf2a00cecc2f4c2a926a021735eb288847b7731bf12",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.GroundImpact.cs": "722cd5ff7894660b6b0a0992de5ebda690046c34fca5f3647e2616dd10ce1d67",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
         "Assets/MyAsset/Runtime/UI/ProjectileLockWarningHud3D.cs": "a1f5f33f3113b587d516df9b73fdadbfaca8ca4d411a45d7871b46e369a87f81",
@@ -10568,9 +10568,10 @@
         "Assets/Tests/PlayMode/GroundAttack3DPlayTests.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs",
-        "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs"
+        "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.GroundWarningUnload.cs"
       ],
-      "notes": "2D試作では弾ごとの明示ロックと貸出世代で赤い弧を描き、カメラの向き、通過、解除、消滅に追従する。地点指定の警告は予備動作から着弾・中断まで実際のXY当たり範囲と同期する。危険指定の敵近接だけで警告音を再生する。Unity 6000.6.8f1でEditMode ProjectileWarningDirectionTests 6/6件、PlayMode ProjectileLockWarningPlayTests 3/3件、PlayMode GroundAndMeleeWarningPlayTests 5/5件、PlayMode CoreAttackPrototypePlayTests 1/1件。 新しい3D試作では橋面の予告と同じ床への命中・中断時の消去を自動試験で確認。3D飛翔体の方向警告はshow-native-3d-lock-warningsで実行検証済み。3D爆発弾の床予告と方向警告の併用はimpact-native-3d-ground-projectileで実行検証済み。3Dの危険近接の警告音はplay-native-3d-danger-melee-warningで再生開始を検証済み。 Linux Playerで通常近接は無音、危険近接の予備動作で警告音が鳴ることを操作と録音で確認した。 Linux Playerで橋面の床予告、発射後の方向警告、消去を目視確認した。",
+      "notes": "2D試作では弾ごとの明示ロックと貸出世代で赤い弧を描き、カメラの向き、通過、解除、消滅に追従する。地点指定の警告は予備動作から着弾・中断まで実際のXY当たり範囲と同期する。危険指定の敵近接だけで警告音を再生する。Unity 6000.6.8f1でEditMode ProjectileWarningDirectionTests 6/6件、PlayMode ProjectileLockWarningPlayTests 3/3件、PlayMode GroundAndMeleeWarningPlayTests 5/5件、PlayMode CoreAttackPrototypePlayTests 1/1件。 新しい3D試作では橋面の予告と同じ床への命中・中断時の消去を自動試験で確認。3D飛翔体の方向警告はshow-native-3d-lock-warningsで実行検証済み。3D爆発弾の床予告と方向警告の併用はimpact-native-3d-ground-projectileで実行検証済み。3Dの危険近接の警告音はplay-native-3d-danger-melee-warningで再生開始を検証済み。 Linux Playerで通常近接は無音、危険近接の予備動作で警告音が鳴ることを操作と録音で確認した。 Linux Playerで橋面の床予告、発射後の方向警告、消去を目視確認した。 3Dの支持床がある区画のアンロード中は警告を作らず、生成元区画にも残さない。Unity 6000.6.8f1のPlayModeでこの回帰と既存の床警告・地面弾・衝突を含む42件が成功した。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
         "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs": "084db86e82b91ede6738e417f7472c1514b1ad77df0c9e560bfb17c64f169b91",
@@ -10583,7 +10584,7 @@
         "Assets/Tests/PlayMode/ProjectileLockWarningPlayTests.cs": "79a4895cac5b5d61bc84f0018d46577c9b717343f807103457894fa27a725e82",
         "Assets/Tests/PlayMode/GroundAndMeleeWarningPlayTests.cs": "3248883cff8b4003d8f5ff9fb0bbc604b09ff00a66e90f10be39d42cee696eaa",
         "Assets/Tests/PlayMode/CoreAttackPrototypePlayTests.cs": "9870eddcb4c89d57c2b1e4aea3617ed668ec31695932ff3f5840ae96ccaeb974",
-        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "ee949b26e8c87c27379efa29d13d767915911c4529991f6dde5f755533e20ff7",
+        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "8d123fd31efe050e8361aaf2a00cecc2f4c2a926a021735eb288847b7731bf12",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
         "Assets/Tests/PlayMode/GroundAttack3DPlayTests.cs": "3cfd26c6b535c391dc61dfa996d83e6417f9bebf88078b7862bb85aa9be04a64",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8",
@@ -10594,7 +10595,8 @@
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
         "Assets/MyAsset/Runtime/UI/ProjectileLockWarningHud3D.cs": "a1f5f33f3113b587d516df9b73fdadbfaca8ca4d411a45d7871b46e369a87f81",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7b7c05c5110915b28be5cb4c8856dfbfc8b070c802a2431032f2b00de5d58851",
-        "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "00d95a0e961c5e1c298cc64b168ea44d383123f88f7058fc6ac4d9814d4fa74e"
+        "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "00d95a0e961c5e1c298cc64b168ea44d383123f88f7058fc6ac4d9814d4fa74e",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.GroundWarningUnload.cs": "bf24be89bf991054b70ae301abd94315677893c851531cc189a6e8a59079d5bd"
       }
     }
   },
