@@ -85,18 +85,16 @@ namespace Game.Tests.PlayMode
         [UnityTest, Performance, Category("AITerrainProfile")]
         public IEnumerator ProfileNativeSight_FourObserversAndEightTargets()
         {
-            ProfileNativeSight(4, 8);
-            yield return null;
+            yield return ProfileNativeSight(4, 8);
         }
 
         [UnityTest, Performance, Category("AITerrainProfile")]
         public IEnumerator ProfileNativeSight_SixteenObserversAndThirtyTwoTargets()
         {
-            ProfileNativeSight(16, 32);
-            yield return null;
+            yield return ProfileNativeSight(16, 32);
         }
 
-        private void ProfileNativeSight(int observerCount, int targetCount)
+        private IEnumerator ProfileNativeSight(int observerCount, int targetCount)
         {
             const float sightRange = 48f;
             ActorRef[] participants = new ActorRef[observerCount + targetCount];
@@ -118,6 +116,22 @@ namespace Game.Tests.PlayMode
             }
             BoxCollider wall = CreateWall(new Vector3(0f, 0.8f, 0f));
             wall.size = new Vector3(40f, 2f, 0.3f);
+
+            GameObject floorObject = NewObject(_room, "Target support", new Vector3(0f, -0.25f, 2f));
+            floorObject.layer = LayerMask.NameToLayer("Ground");
+            BoxCollider floor = floorObject.AddComponent<BoxCollider>();
+            floor.size = new Vector3(40f, 0.5f, 2f);
+            Physics.SyncTransforms();
+            for (int step = 0; step < 12 && targets.Any(target => target.Motor.Ground.Surface != floor); step++)
+            {
+                foreach (CharacterActor3D target in targets)
+                {
+                    target.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                }
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(targets.All(target => target.Motor.Ground.Surface == floor), Is.True);
+            PhysicsScene world = _room.GetPhysicsScene();
 
             foreach (bool covered in new[] { false, true })
             {
@@ -145,6 +159,31 @@ namespace Game.Tests.PlayMode
                     float nearest = targets.Min(target => (target.Motor.FeetPosition - feet).sqrMagnitude);
                     Assert.That((chosen[i].Position - feet).sqrMagnitude, Is.EqualTo(nearest).Within(0.001f));
                 }
+            }
+
+            // 左半分の受信者だけが最寄りの敵を直接見失う。右端の味方からは左端の敵も見える。
+            wall.transform.position = new Vector3(-10.5f, 0.8f, 0f);
+            wall.size = new Vector3(20f, 2f, 0.3f);
+            MeasureSamples(Capture, "Native3D.Capture.Mixed");
+            long mixedTick = _observation.Tick;
+            MeasureSamples(ChooseTargets, "Native3D.SharedTargetSelection.Mixed");
+            Assert.That(_observation.Tick, Is.EqualTo(mixedTick));
+            for (int i = 0; i < observers.Length; i++)
+            {
+                ActorRef recipient = observers[i].Actor;
+                Vector3 feet = observers[i].Motor.FeetPosition;
+                EncounterSighting3D sighting = chosen[i];
+                CharacterActor3D nearest = targets.OrderBy(target => (target.Motor.FeetPosition - feet).sqrMagnitude).First();
+                bool direct = i >= observers.Length / 2;
+                Assert.That(sighting.Target, Is.EqualTo(nearest.Actor));
+                Assert.That(sighting.ObservationTick, Is.EqualTo(mixedTick));
+                Assert.That(sighting.Position, Is.EqualTo(nearest.Motor.FeetPosition));
+                Assert.That(sighting.World, Is.EqualTo(world));
+                Assert.That(sighting.GroundSurface, Is.SameAs(floor));
+                Assert.That(sighting.Observer == recipient, Is.EqualTo(direct));
+                Assert.That(_observation.CanSee(sighting.Observer, sighting.Target), Is.True);
+                // 攻撃を許可する受信者本人の目撃は、味方の報告では追加されない。
+                Assert.That(_observation.CanSee(recipient, sighting.Target), Is.EqualTo(direct));
             }
 
             void Capture() => _observation.Capture(participants, sightRange, obstruction, _room);
