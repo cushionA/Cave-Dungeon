@@ -8220,13 +8220,13 @@
     "path": {
       "key": "present-native-3d-attack-audio-and-effects",
       "title": "通常の武器・魔法の効果と音を技の実行・成立結果から再生する",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs",
-          "symbol": "AttackInfo",
+          "symbol": "AttackInfo.effectSoundInfo",
           "kind": "entry"
         },
         {
@@ -8235,18 +8235,45 @@
           "kind": "read"
         },
         {
+          "file": "Assets/MyAsset/Core/Actions/AttackExecutionSettings.cs",
+          "symbol": "AttackExecutionSettings.ActivationPresentation",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
           "symbol": "GameActionRuntime.HandleSpatialExecution",
           "kind": "event"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs",
-          "symbol": "CharacterAnimationController.Present3D",
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.ApplyDamage",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage3D",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs",
+          "symbol": "AttackPresentation3D.Play",
           "kind": "output"
         }
       ],
-      "tests": [],
-      "notes": "武器・魔法の実行フェーズに同期したクリップ、警告・着弾、一部アイテムのVFXは接続済み。通常技の詠唱・命中の音とエフェクト設定には3D実行への入力がない。設定した演出が対応フェーズ・成立した命中に一回発生し、中断や外れで後段の演出を再生しないことを確認する。"
+      "tests": [
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.AttackPresentation.cs"
+      ],
+      "notes": "登録時に発動・命中のPrefabと音源を捕捉する。通常の3D技はActiveで発動演出を1回、成立した接触ごとに被弾位置で命中演出を1回再生する。予備動作での中断・無効な接触では後段の演出を出さず、飛翔体は射手が消えた後にも捕捉済みの演出を使う。 Unity 6000.6.8f1 PlayModeで近接、射手退場後の飛翔体、キャンセル・空振り・無敵による演出の抑止を検証。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Actions/AttackExecutionSettings.cs": "c6a3a8c9f5a81131a9c90d1780c1f19261eb415af7110db999dc500305a2f351",
+        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "7acd9a6551e9e3c1b25c0147be9913d33372c82eb4142c2a255bac451d5dac63",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "b8fe77254677ed4ee5dec72736b354765a73db8f677457758f63ccf1d3926e9d",
+        "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs": "19f08ddeec581bc1f8a604a5c9ea9e1a4e007b951c3c6027218afd1197c4d990",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "1bc0e2fb5f42cc92b1cd405a23886ad3ae04cd8b0060711abf5f1ffb3bd0c112",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f7a8cf25fc0d58923190a7fbfb9f0ceb18b6cf405d2e589d8bcbb8e7262a8385",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "b69a50d6d846549daf49c6dee157527db88a32659dd558fe9a79c1668716047b",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.AttackPresentation.cs": "1d8429881e9b59c41838c44bc2178ed8587f589cc10d32f609ce4e2ad6b28893"
+      }
     }
   },
   {

@@ -470,7 +470,7 @@ namespace Game.Runtime
             DamageData damage = CombatDataHelper.BuildDamageData(shot.context.Owner.Hash, actor.Hash,
                 shot.attack, shot.context.AttackStats, isProjectile: true);
             shot.context.ApplyTo(ref damage, actor);
-            receiver.ReceiveProjectileDamage3D(damage, origin, shot.world);
+            receiver.ReceiveProjectileDamage3D(damage, origin, shot.world, shot.attack.hitPresentation3D);
         }
 
         private static ProjectileSpatialSample<PhysicsScene> SampleFlight(Shot shot)

@@ -103,7 +103,8 @@ namespace Game.Runtime
         }
 
         /// <summary>3Dで検出した接触から、コライダーと同じ物理ワールドの現行個体へダメージを渡す。</summary>
-        internal DamageResult ReceiveDamage3D(DamageData attack, Vector3 origin)
+        internal DamageResult ReceiveDamage3D(DamageData attack, Vector3 origin,
+            AttackPresentationCue presentation = default)
         {
             ActorRef attacker = attack.attackContext.Owner;
             if (attack.isProjectile || GameManager.Actors == null || !GameManager.Actors.IsCurrent(attacker)
@@ -113,18 +114,20 @@ namespace Game.Runtime
                 return default;
             }
 
-            return ResolveDamage3D(attack, origin, source.gameObject.scene.GetPhysicsScene());
+            return ResolveDamage3D(attack, origin, source.gameObject.scene.GetPhysicsScene(), presentation);
         }
 
         /// <summary>射手が消えた後も、発射時の攻撃入力と物理ワールドで飛翔体の命中を処理する。</summary>
-        internal DamageResult ReceiveProjectileDamage3D(DamageData attack, Vector3 origin, PhysicsScene world)
-            => attack.isProjectile ? ResolveDamage3D(attack, origin, world) : default;
+        internal DamageResult ReceiveProjectileDamage3D(DamageData attack, Vector3 origin, PhysicsScene world,
+            AttackPresentationCue presentation = default)
+            => attack.isProjectile ? ResolveDamage3D(attack, origin, world, presentation) : default;
 
         /// <summary>爆心を攻撃の方向とし、起爆の原因になった個体の世代と陣営で爆風を解決する。</summary>
         internal DamageResult ReceiveExplosionDamage3D(DamageData attack, Vector3 origin, PhysicsScene world)
             => !attack.isProjectile ? ResolveDamage3D(attack, origin, world) : default;
 
-        private DamageResult ResolveDamage3D(DamageData attack, Vector3 origin, PhysicsScene world)
+        private DamageResult ResolveDamage3D(DamageData attack, Vector3 origin, PhysicsScene world,
+            AttackPresentationCue presentation = default)
         {
             if (!attack.attackContext.IsCaptured || !world.IsValid() || !IsFinite(origin)
                 || _character is not CharacterActor3D target || target == null || !target.IsAlive
@@ -133,14 +136,21 @@ namespace Game.Runtime
                 return default;
             }
 
-            Vector3 toAttacker = origin - target.Body.bounds.center;
+            Scene scene = target.gameObject.scene;
+            Vector3 hitPosition = target.Body.bounds.center;
+            Vector3 toAttacker = origin - hitPosition;
             toAttacker.y = 0f;
             Vector3 facing = target.Motor.Facing;
             Vector2 horizontalAttackOffset = new Vector2(facing.z * toAttacker.x - facing.x * toAttacker.z,
                 Vector3.Dot(facing, toAttacker));
             Vector3 away = toAttacker.sqrMagnitude > 0.0001f ? -toAttacker.normalized
                 : -Vector3.ProjectOnPlane(facing, Vector3.up).normalized;
-            return ResolveDamage(attack, horizontalAttackOffset.y >= 0f, away, horizontalAttackOffset);
+            DamageResult result = ResolveDamage(attack, horizontalAttackOffset.y >= 0f, away, horizontalAttackOffset);
+            if (result.defenderRef.IsValid && result.defenderRef == attack.defenderRef && presentation.IsConfigured)
+            {
+                AttackPresentation3D.Play(scene, hitPosition, Quaternion.identity, presentation);
+            }
+            return result;
         }
 
         private DamageResult ResolveDamage(DamageData attack, bool isAttackFromFront, Vector3 away = default,

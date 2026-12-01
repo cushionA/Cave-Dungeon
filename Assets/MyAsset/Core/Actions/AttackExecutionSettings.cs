@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game.Core
 {
-    /// <summary>入力受付と空中物理が使う、登録時に確定した攻撃設定。</summary>
+    /// <summary>入力受付・空中物理・演出が使う、登録時に確定した攻撃設定。</summary>
     public readonly struct AttackExecutionSettings
     {
         public float InputWindow { get; }
@@ -17,6 +17,7 @@ namespace Game.Core
         public float DivingLandingRecoveryDuration { get; }
         public AudioClip LandingSound { get; }
         public AudioClip GuardWarningSound { get; }
+        public AttackPresentationCue ActivationPresentation { get; }
 
         private AttackExecutionSettings(AttackInfo source)
         {
@@ -31,6 +32,8 @@ namespace Game.Core
             DivingLandingRecoveryDuration = source.divingLandingRecoveryDuration;
             LandingSound = source.effectSoundInfo.landingSound;
             GuardWarningSound = source.effectSoundInfo.guardWarningSound;
+            ActivationPresentation = new AttackPresentationCue(source.effectSoundInfo.castEffect,
+                source.effectSoundInfo.attackSound);
         }
 
         public static AttackExecutionSettings Capture(AttackInfo source)

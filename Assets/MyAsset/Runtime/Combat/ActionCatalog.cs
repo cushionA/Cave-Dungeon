@@ -224,6 +224,11 @@ namespace Game.Runtime
             data.gameplay |= projectile ? ActionGameplayFlags.Cast : ActionGameplayFlags.Attack;
             ActionDefinitionValidator.Validate(data);
             AttackMotionData hit = CombatDataHelper.BuildMotionData(attack);
+            if (attack.attack3D.shape != AttackShape3D.None)
+            {
+                hit.hitPresentation3D = new AttackPresentationCue(attack.effectSoundInfo.hitEffect,
+                    attack.effectSoundInfo.hitSound);
+            }
             MagicDefinition magic = new MagicDefinition
             {
                 magicName = attack.attackName, magicType = attack.magicType,
