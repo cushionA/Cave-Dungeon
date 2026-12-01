@@ -65,15 +65,7 @@ namespace Game.Tests.PlayMode
             TestSceneHelper.CreateGameManager();
             GameManager.Instance.enabled = false;
             string actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/InputSystem_Actions.inputactions").ToJson();
-            InputSettings settings = InputSystem.settings;
-            _previousEditorInputBehavior = settings.editorInputBehaviorInPlayMode;
-            _previousBackgroundBehavior = settings.backgroundBehavior;
-            _previousRunInBackground = Application.runInBackground;
-            _restoreInputSettings = true;
-            // Batch mode has no focused Game View, so synthetic keyboard events need player routing.
-            Application.runInBackground = true;
-            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
-            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            EnableBatchInput();
             Keyboard keyboard = AddDevice<Keyboard>();
             Mouse mouse = AddDevice<Mouse>();
             Gamepad gamepad = AddDevice<Gamepad>();
@@ -87,6 +79,7 @@ namespace Game.Tests.PlayMode
             EquipmentDefinition sword = Gear(EquipSlot.Weapon);
             EquipmentDefinition otherWeapon = Gear(EquipSlot.Weapon);
             EquipmentDefinition core = Gear(EquipSlot.Core);
+            SetField(core, "_weight", 18);
             EquipmentDefinition shield = Gear(EquipSlot.Shield);
             SetField(shield, "_statModifiers", new EquipmentStatModifiers
             {
@@ -95,6 +88,8 @@ namespace Game.Tests.PlayMode
             });
             PlayerCombatLoadout3D loadout = CreateKnight(bindings, out CharacterActor3D knight,
                 out PlayerInput input, out PlayerProgression3D progression);
+            typeof(Game.Core.CharacterInfo).GetField("baseEquipmentWeightCapacity")?.SetValue(knight.Definition, 15f);
+            typeof(Game.Core.CharacterInfo).GetField("equipmentWeightCapacityPerStr")?.SetValue(knight.Definition, 2f);
             GameObject shieldVisual = new GameObject("Shield display");
             shieldVisual.transform.SetParent(knight.transform, false);
             PlayerCombatLoadout3D.ShieldOption shieldOption = Option<PlayerCombatLoadout3D.ShieldOption>(k_Shield, "盾", shield);
@@ -176,11 +171,16 @@ namespace Game.Tests.PlayMode
             Submit(root, $"loadout-magic-{k_Spell}");
 
             Submit(root, "loadout-tab-growth");
+            Label weight = root.Q<Label>("loadout-equipment-weight");
+            Assert.IsNotNull(weight);
+            Assert.AreEqual("重量 18 / 15", weight.text);
             Assert.AreEqual("残り 3 pt", root.Q<Label>("loadout-points").text);
             Submit(root, "loadout-stat-Vit");
             Assert.AreEqual("残り 2 pt", root.Q<Label>("loadout-points").text);
             Assert.AreEqual(1, progression.AllocatedStats.vit);
             Assert.AreEqual(startingHp + LevelUpLogic.k_HpPerVit, GameManager.Data.GetVitals(knight.Actor.Hash).maxHp);
+            Submit(root, "loadout-stat-Str");
+            Assert.AreEqual("重量 18 / 17", root.Q<Label>("loadout-equipment-weight").text);
             Cancel(root.Q<Button>("loadout-stat-Vit"));
             Assert.IsNull(root.Q("expedition-loadout"));
             Assert.AreEqual("Player", input.currentActionMap.name);
@@ -189,7 +189,7 @@ namespace Game.Tests.PlayMode
             Tap(gamepad, new GamepadState { leftTrigger = 1f }, new GamepadState());
             yield return null;
             Assert.AreEqual("UI", input.currentActionMap.name);
-            Assert.AreEqual("残り 2 pt", root.Q<Label>("loadout-points").text);
+            Assert.AreEqual("残り 1 pt", root.Q<Label>("loadout-points").text);
             float timeScale = Time.timeScale;
             try
             {
@@ -222,11 +222,102 @@ namespace Game.Tests.PlayMode
             Assert.IsNotNull(root.Q<Button>("loadout-weapon-slot-0"));
         }
 
+        private void EnableBatchInput()
+        {
+            InputSettings settings = InputSystem.settings;
+            _previousEditorInputBehavior = settings.editorInputBehaviorInPlayMode;
+            _previousBackgroundBehavior = settings.backgroundBehavior;
+            _previousRunInBackground = Application.runInBackground;
+            _restoreInputSettings = true;
+            // Batch mode has no focused Game View, so synthetic keyboard events need player routing.
+            Application.runInBackground = true;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        }
+
         private TDevice AddDevice<TDevice>() where TDevice : InputDevice
         {
             TDevice device = InputSystem.AddDevice<TDevice>();
             _devices.Add(device);
             return device;
+        }
+
+        [UnityTest]
+        public IEnumerator FieldGrowth_AllocatedEndAndEquipmentRecomputeStaminaWithoutRefilling()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            TestSceneHelper.CreateGameManager();
+            GameManager.Instance.enabled = false;
+            string actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/InputSystem_Actions.inputactions").ToJson();
+            EnableBatchInput();
+            Keyboard keyboard = AddDevice<Keyboard>();
+            Mouse mouse = AddDevice<Mouse>();
+            InputActionAsset bindings = InputActionAsset.FromJson(actions);
+            _assets.Add(bindings);
+            PlayerCombatLoadout3D loadout = CreateKnight(bindings, out CharacterActor3D knight,
+                out PlayerInput input, out PlayerProgression3D progression);
+            Game.Core.CharacterInfo definition = knight.Definition;
+            definition.baseAttributes = new StatModifier { end = 5 };
+            definition.maxStamina = 100f;
+            definition.staminaRecoveryRate = 5f;
+            definition.staminaRecoveryDelay = 1f;
+
+            // 追加の作者設定がない修正前も、実際の配分と結果の比較まで実行する。
+            typeof(Game.Core.CharacterInfo).GetField("maxStaminaPerEnd")?.SetValue(definition, 3f);
+            typeof(Game.Core.CharacterInfo).GetField("staminaRecoveryRatePerEnd")?.SetValue(definition, 2f);
+
+            _knightObject.SetActive(true);
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+            UIDocument document = CreatePanel(loadout);
+            yield return null;
+
+            int owner = knight.Actor.Hash;
+            SaveManager saves = GameManager.Saves;
+            Assert.IsNotNull(saves.Save(0));
+            AssertStamina(100f, 5f, 100f);
+            Assert.IsTrue(progression.TryAwardExploration("end-ui-test.discovery", 100));
+            GameManager.Data.GetVitals(owner).currentStamina = 40f;
+            Tap(keyboard, new KeyboardState(Key.Tab), new KeyboardState());
+            yield return null;
+            VisualElement root = document.rootVisualElement;
+            Assert.AreEqual("UI", input.currentActionMap.name);
+            Submit(root, "loadout-tab-growth");
+            Submit(root, "loadout-stat-End");
+            Assert.AreEqual(1, progression.AllocatedStats.end);
+            AssertStamina(103f, 7f, 40f);
+            Submit(root, "loadout-close");
+
+            knight.RecoverPlayerStamina(0.1f, dodging: false);
+            AssertStamina(103f, 7f, 40f);
+            knight.RecoverPlayerStamina(2f, dodging: false);
+            AssertStamina(103f, 7f, 47f);
+
+            EquipmentDefinition core = Gear(EquipSlot.Core);
+            SetField(core, "_statModifiers", new EquipmentStatModifiers
+            {
+                attributes = new StatModifier { end = 2 }, bonusStamina = 4f,
+            });
+            GameManager.Equipment.Equip(owner, core);
+            AssertStamina(113f, 11f, 47f);
+            GameManager.Equipment.Unequip(owner, EquipSlot.Core);
+            AssertStamina(103f, 7f, 47f);
+
+            Assert.IsNotNull(saves.Save(1));
+            Assert.IsTrue(saves.Load(0));
+            Assert.AreEqual(0, progression.AllocatedStats.end);
+            AssertStamina(100f, 5f, 47f);
+            Assert.IsTrue(saves.Load(1));
+            Assert.AreEqual(1, progression.AllocatedStats.end);
+            AssertStamina(103f, 7f, 47f);
+
+            void AssertStamina(float max, float recoveryRate, float current)
+            {
+                CharacterVitals vitals = GameManager.Data.GetVitals(owner);
+                Assert.That(vitals.maxStamina, Is.EqualTo(max).Within(0.001f));
+                Assert.That(vitals.staminaRecoveryRate, Is.EqualTo(recoveryRate).Within(0.001f));
+                Assert.That(vitals.currentStamina, Is.EqualTo(current).Within(0.001f));
+            }
         }
 
         private PlayerCombatLoadout3D CreateKnight(InputActionAsset actions, out CharacterActor3D knight,

@@ -421,6 +421,13 @@ namespace Game.Runtime
 
         private void RenderGrowth()
         {
+            if (!CanEdit()) { return; }
+            EquipmentStatus equipment = GameManager.Data.GetEquipmentStatus(_owner.Hash);
+            if (equipment.usesDerivedWeightCapacity)
+            {
+                _body.Add(new Label($"重量 {equipment.totalWeight:0.##} / {equipment.maxWeightCapacity:0.##}")
+                    { name = "loadout-equipment-weight", pickingMode = PickingMode.Ignore });
+            }
             if (_progression == null || !_progression.isActiveAndEnabled)
             {
                 _body.Add(new Label("能力値を表示できません") { pickingMode = PickingMode.Ignore });

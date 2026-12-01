@@ -90,7 +90,11 @@ namespace Game.Core
         /// <summary>素体から毎回再導出する。装備の閾値は加算後1以上にし、倍率はResolveで適用する。</summary>
         public static StatusEffectDefenseProfile Combine(in StatusEffectDefenseProfile basis,
             in StatusEffectDefenseProfile weapon, in StatusEffectDefenseProfile shield,
-            in StatusEffectDefenseProfile core)
+            in StatusEffectDefenseProfile core) => Combine(basis, weapon, shield, core, 0d);
+
+        internal static StatusEffectDefenseProfile Combine(in StatusEffectDefenseProfile basis,
+            in StatusEffectDefenseProfile weapon, in StatusEffectDefenseProfile shield,
+            in StatusEffectDefenseProfile core, double growthThresholdBonus)
         {
             basis.Validate();
             weapon.Validate();
@@ -100,7 +104,7 @@ namespace Game.Core
             {
                 commonReduction = AddFinite(basis.commonReduction, weapon.commonReduction, shield.commonReduction, core.commonReduction),
                 thresholdMultiplierBonus = AddFinite(basis.thresholdMultiplierBonus, weapon.thresholdMultiplierBonus,
-                    shield.thresholdMultiplierBonus, core.thresholdMultiplierBonus),
+                    shield.thresholdMultiplierBonus, core.thresholdMultiplierBonus, growthThresholdBonus),
                 poison = CombineEffect(basis.poison, weapon.poison, shield.poison, core.poison),
                 burn = CombineEffect(basis.burn, weapon.burn, shield.burn, core.burn),
                 bleed = CombineEffect(basis.bleed, weapon.bleed, shield.bleed, core.bleed),
@@ -139,9 +143,9 @@ namespace Game.Core
             };
         }
 
-        private static float AddFinite(float first, float second, float third, float fourth)
+        private static float AddFinite(float first, float second, float third, float fourth, double adjustment = 0d)
         {
-            double sum = (double)first + second + third + fourth;
+            double sum = (double)first + second + third + fourth + adjustment;
             return (float)Math.Min(float.MaxValue, Math.Max(-float.MaxValue, sum));
         }
 

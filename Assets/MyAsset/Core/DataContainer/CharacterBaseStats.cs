@@ -13,7 +13,15 @@ namespace Game.Core
         public float maxArmor;
         public float staminaRecoveryRate;
         public float staminaRecoveryDelay;
+        public float maxStaminaPerEnd;
+        public float staminaRecoveryRatePerEnd;
+        public int physicalDefensePerVit;
+        public int elementalDefensePerMnd;
+        public float statusThresholdBonusPerMnd;
         public StatModifier attributes;
+        public float baseEquipmentWeightCapacity;
+        public float equipmentWeightCapacityPerStr;
+        public float equipmentWeightCapacityPerEnd;
         public CombatStats combat;
         public MoveParams movement;
         public AbilityFlag abilityFlags;
