@@ -6555,7 +6555,7 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs"
       ],
-      "notes": "騎士の探索入力から集合を発令し、召喚とシスターの既存の移動判断から共通の個体別応答を返す。凍結中の保留、解除後の受理と到着後の完了、再登録した旧個体世代の失敗と新世代の受理・明示取消を確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。7bf3181 では保留通知が届かず失敗。8a561b3 の探索召喚、シスター、3D遭遇、号令入力の50件が成功。実行ID: goal-feature-db-sol-exploration-rally-red/PlayMode.Lk7dX8PC、goal-feature-db-sol-exploration-rally-green/PlayMode.8zGpAaGn。",
+      "notes": "騎士の探索入力から集合を発令し、召喚とシスターの既存の移動判断から共通の個体別応答を返す。凍結中の保留、解除後の受理と到着後の完了、再登録した旧個体世代の失敗と新世代の受理・明示取消を確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。7bf3181 では保留通知が届かず失敗。8a561b3 の探索召喚、シスター、3D遭遇、号令入力の50件が成功。実行ID: goal-feature-db-sol-exploration-rally-red/PlayMode.Lk7dX8PC、goal-feature-db-sol-exploration-rally-green/PlayMode.8zGpAaGn。 通常召喚の死亡補充を含む統合ツリーのPlayMode 52件（PlayMode.q9ffg3Qr）が成功。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
@@ -6563,7 +6563,7 @@
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "951272c12db221d418df678b6ae91080a1ebc079ab7b083baafc4e4d2ab7aed2",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "bec24c04ae443014164be09ece4041a8e339ab9d1b2a837b5a7a951ec4dea86f",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "0c32f010d0ae8db1821cb94fc1d3e964898732b20ecb9321f8197a77a649fed1",
-        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "e2ec8085f5ac536564acfd8189b245eb4c3bea7b870177ba1055292cf961f18d",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "2cdb34c70dedd43bb953865e57469d926e99f8bc638076c16e15505ca21e5121",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "a3a154de88e74959395d6b5a52dffbe3c385042f922286939ca2b96f61f0d7bb",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "c5e3f2d144c6ae5b9412187d4367d8de85f49facc0a084fff23847c37d863096",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ac3324d1134bfa938202a766d06c878660c8eeb7084f3fa0e17ea0addd81e5c9"
@@ -6737,7 +6737,7 @@
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionSavePointMockPlayTests.cs"
       ],
-      "notes": "タイトルからの通常再開とは別に、型付きの騎士死亡を起点に明示の再挑戦を受け付ける。保存していた地点へ新しい遠征を開き、同スロットに敗北時残高の20%を切り捨てて差し引いた残高を確定する。配置・書き込み失敗時の保存状態の巻き戻し、試作シーンの騎士とボスの再生成を検査するテストを追加した。遠征モックの敗北画面を実際の保存地点とタイトルに接続した。タイトルが有効化中に無効になった場合は敗北した遠征を維持し、終了を受理した後は遠征の終了を完了して明示操作を待つ。遠征モックとは別の本編配置での再挑戦は今後の検証に含める。 Unity 6000.6.8f1 の EditMode 19件と PlayMode 10件が通過。敗北画面のない対照1件と、タイトル無効化の修正前の対照2件の失敗を確認した。 PR #145 を統合した 7874804 でも、Unity 6000.6.8f1 の EditMode 19件（EditMode.ZbNakQYL）と PlayMode 10件（PlayMode.i80nsiAw）が通過した。 遠征モックでは、保存した通常編成1体と敗北時の通常召喚2体・臨時増援1体を区別する。再挑戦後は旧個体と訓練の予算・敵を引き継がず、通常編成1体を復元して明示操作から再出撃できることを確認した。Unity 6000.6.8f1 で 4da3afb の PlayMode 10件（PlayMode.gV9SzQ7r）が通過。 6a10db5 を Unity 6000.6.8f1 で再検証（ExpeditionLaunchTests 11件, ExpeditionTitle3DPlayTests 10件, ExpeditionSavePointMockPlayTests 4件）。 実配置の保存地点で一時ファイルの書き込みを失敗させ、騎士の同一世代の位置・向きと現在資源、通貨、更新前のスロットを維持した。障害解除後に同じ再挑戦を一度だけ確定できた。 修正前 PlayMode.kP4BAqxy で仮配置が残ることを再現し、修正後 PlayMode.QBYzRUNF・EditMode.f4D8yoGS が通過。",
+      "notes": "タイトルからの通常再開とは別に、型付きの騎士死亡を起点に明示の再挑戦を受け付ける。保存していた地点へ新しい遠征を開き、同スロットに敗北時残高の20%を切り捨てて差し引いた残高を確定する。配置・書き込み失敗時の保存状態の巻き戻し、試作シーンの騎士とボスの再生成を検査するテストを追加した。遠征モックの敗北画面を実際の保存地点とタイトルに接続した。タイトルが有効化中に無効になった場合は敗北した遠征を維持し、終了を受理した後は遠征の終了を完了して明示操作を待つ。遠征モックとは別の本編配置での再挑戦は今後の検証に含める。 Unity 6000.6.8f1 の EditMode 19件と PlayMode 10件が通過。敗北画面のない対照1件と、タイトル無効化の修正前の対照2件の失敗を確認した。 PR #145 を統合した 7874804 でも、Unity 6000.6.8f1 の EditMode 19件（EditMode.ZbNakQYL）と PlayMode 10件（PlayMode.i80nsiAw）が通過した。 遠征モックでは、保存した通常編成1体と敗北時の通常召喚2体・臨時増援1体を区別する。再挑戦後は旧個体と訓練の予算・敵を引き継がず、通常編成1体を復元して明示操作から再出撃できることを確認した。Unity 6000.6.8f1 で 4da3afb の PlayMode 10件（PlayMode.gV9SzQ7r）が通過。 6a10db5 を Unity 6000.6.8f1 で再検証（ExpeditionLaunchTests 11件, ExpeditionTitle3DPlayTests 10件, ExpeditionSavePointMockPlayTests 4件）。 実配置の保存地点で一時ファイルの書き込みを失敗させ、騎士の同一世代の位置・向きと現在資源、通貨、更新前のスロットを維持した。障害解除後に同じ再挑戦を一度だけ確定できた。 修正前 PlayMode.kP4BAqxy で仮配置が残ることを再現し、修正後 PlayMode.QBYzRUNF・EditMode.f4D8yoGS が通過。 通常召喚の死亡補充を含む統合ツリーのPlayMode 52件（PlayMode.q9ffg3Qr）とEditMode 61件（EditMode.mExsI6Zi）が成功。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "02d9428637ca486c9bbd02eb0bde90c385aeeaf1c508743815d5fd113bfc464a",
         "Assets/MyAsset/Core/GameManager/ActorDeathEvent.cs": "b042089931d6fc409fa567b4f84366752b7b21bf881657286d7dd0a1f9e61557",
@@ -6750,7 +6750,7 @@
         "Assets/Tests/EditMode/ExpeditionLaunchTests.cs": "45b321624a6ecc17e65435c28b8290ba8cfc067a230da9a854e134c5abd22cc4",
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "2e36a3efa35adf3959dd1ccb30854630a807b73023f1adf5cb54f0bd0819eccc",
         "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs": "caf061ce01c920367b375a2c9f88b0b1063f0d7eddf1f72e1a81c7a3b372108b",
-        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "07cfc5beb8ed28560a1b81829588b62f7bc6688d0cce74e2afbf8c759f1cd123",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "2cdb34c70dedd43bb953865e57469d926e99f8bc638076c16e15505ca21e5121",
         "Assets/MyAsset/Runtime/World/ExpeditionEncounterBudget3D.cs": "2ccee45db1772aa58caca3682fb637e55e376839a9b1a44562c886f6221d2caf",
         "Assets/Tests/PlayMode/ExpeditionSavePointMockPlayTests.cs": "37674531e99befba4fd8947e09aa023b4c24d89fd401df067d5c1f5b564f3289",
         "designs/systems/SaveSystem.md": "be0de4ba718e4477e7746edde4e81e32eccfce121275780c387fc1cd8281132b"
@@ -9092,14 +9092,14 @@
         "Assets/Tests/EditMode/SaveSystemCoreTests.cs",
         "Assets/Tests/EditMode/FlagManagerTests.cs"
       ],
-      "notes": "解放済みの種、通常編成、デッキ、周回と物語を同じスロットから復元する。欠落した旧フラグは初期化し、不正なフラグや物語の保存形式は拒否する。事前検証で拒否した場合は復元を開始せず、途中の失敗では各項目を依存先から戻す。成功時のみ通知して遭遇と臨時増援を片付ける。出撃中の通常召喚は読み込んだスロット・周回・確定編成と照合し、異なる出撃を解除する。周回番号の項目がない旧セーブは初周として復元し、保存済みの値が不正なら他の項目を復元する前に拒否する。フラグの形式不正は他項目の適用前に拒否する。ロード完了通知中のスロット操作は拒否し、通知終了後の保存は受理する。マップ値のnull、辞書の型不一致、数値だけの保存項目を事前検証で拒否し、他の保存項目と現在のスロットを保持する。 従来経路は Unity 6000.6.8f1でExpeditionSquadSaveTests 1件、ExpeditionAidUnlockPlayTests 1件、ExpeditionSquadPlayTests 2件、ExpeditionPlaythroughTests 13件、ExpeditionEncounterBudget3DPlayTests 4件、PixelCrushersStorySlotPlayTests 9件、SaveSystemCoreTests 17件、FlagManagerTests 19件が成功。 Unity 6000.6.8f1で対象ブランチの全EditMode 2,393件、PlayMode 548件が成功。別・同一スロット、旧保存と失敗時の保持を検証。",
+      "notes": "解放済みの種、通常編成、デッキ、周回と物語を同じスロットから復元する。欠落した旧フラグは初期化し、不正なフラグや物語の保存形式は拒否する。事前検証で拒否した場合は復元を開始せず、途中の失敗では各項目を依存先から戻す。成功時のみ通知して遭遇と臨時増援を片付ける。出撃中の通常召喚は読み込んだスロット・周回・確定編成と照合し、異なる出撃を解除する。周回番号の項目がない旧セーブは初周として復元し、保存済みの値が不正なら他の項目を復元する前に拒否する。フラグの形式不正は他項目の適用前に拒否する。ロード完了通知中のスロット操作は拒否し、通知終了後の保存は受理する。マップ値のnull、辞書の型不一致、数値だけの保存項目を事前検証で拒否し、他の保存項目と現在のスロットを保持する。 従来経路は Unity 6000.6.8f1でExpeditionSquadSaveTests 1件、ExpeditionAidUnlockPlayTests 1件、ExpeditionSquadPlayTests 2件、ExpeditionPlaythroughTests 13件、ExpeditionEncounterBudget3DPlayTests 4件、PixelCrushersStorySlotPlayTests 9件、SaveSystemCoreTests 17件、FlagManagerTests 19件が成功。 Unity 6000.6.8f1で対象ブランチの全EditMode 2,393件、PlayMode 548件が成功。別・同一スロット、旧保存と失敗時の保持を検証。 通常召喚の死亡補充を含む統合ツリーのPlayMode 52件（PlayMode.q9ffg3Qr）とEditMode 61件（EditMode.mExsI6Zi）が成功。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs": "caf061ce01c920367b375a2c9f88b0b1063f0d7eddf1f72e1a81c7a3b372108b",
-        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "189cb73d9cb497c594c2c30f59ef57f41dcb0ac89542c5b2238109d42ec004e0",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "756d10d438d28326b6b6d5b85968cb97cb76379e2b27d7e77e5cc384c8da4e9c",
         "Assets/MyAsset/Core/Save/ExpeditionPlaythrough.cs": "deefad2662e2133f7ee6345fd8b4d101cf9298f88347574bb1c8cb63525c4d82",
         "Assets/MyAsset/Core/Save/FlagManager.cs": "2fd7f35ae4e2fab2a8148e2f350f93c121f4cf92741ae9511d7403cac41be42d",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
-        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "d8cc5c07ca83db8b198c2f0a40fa4c2772110253efcd1b88c77ef5901eaeaa9e",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "2cdb34c70dedd43bb953865e57469d926e99f8bc638076c16e15505ca21e5121",
         "Assets/MyAsset/Runtime/World/ExpeditionEncounterBudget3D.cs": "2ccee45db1772aa58caca3682fb637e55e376839a9b1a44562c886f6221d2caf",
         "Assets/Tests/EditMode/ExpeditionPlaythroughTests.cs": "0c3631c2d95cea48cad110109b2388690cbd1055a7d6ee897837f490421867be",
         "Assets/Tests/EditMode/ExpeditionSquadSaveTests.cs": "40202af78a6385e0e074089d9476945664f33926fea55a5f5ca4d6c638fd1e55",
