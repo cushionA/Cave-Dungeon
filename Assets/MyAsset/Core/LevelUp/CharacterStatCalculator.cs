@@ -43,6 +43,9 @@ namespace Game.Core
             long additionalMnd = (long)growth.allocatedStats.mnd + weapon.attributes.mnd + shield.attributes.mnd + core.attributes.mnd;
             double physicalDefense = (double)Math.Max(0, basis.physicalDefensePerVit) * additionalVit;
             double elementalDefense = (double)Math.Max(0, basis.elementalDefensePerMnd) * additionalMnd;
+            float statusThresholdRate = basis.statusThresholdBonusPerMnd;
+            double statusThresholdBonus = statusThresholdRate > 0f && float.IsFinite(statusThresholdRate)
+                ? (double)statusThresholdRate * additionalMnd : 0d;
 
             CombatStats combat = new CombatStats
             {
@@ -51,7 +54,7 @@ namespace Game.Core
                 defense = AddChannels(basis.combat.defense, weapon.defenseBonus, shield.defenseBonus, core.defenseBonus,
                     physicalDefense, elementalDefense),
                 statusDefense = StatusEffectDefenseProfile.Combine(basis.combat.statusDefense,
-                    weapon.statusDefense, shield.statusDefense, core.statusDefense),
+                    weapon.statusDefense, shield.statusDefense, core.statusDefense, statusThresholdBonus),
                 guardStats = shield.overridesGuard ? shield.guardStats : basis.combat.guardStats,
                 knockbackResistance = basis.combat.knockbackResistance,
             };

@@ -17,6 +17,7 @@ namespace Game.Core
         public float staminaRecoveryRatePerEnd;
         public int physicalDefensePerVit;
         public int elementalDefensePerMnd;
+        public float statusThresholdBonusPerMnd;
         public StatModifier attributes;
         public CombatStats combat;
         public MoveParams movement;

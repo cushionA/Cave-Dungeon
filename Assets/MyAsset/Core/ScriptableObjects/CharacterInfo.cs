@@ -85,6 +85,11 @@ namespace Game.Core
         [MinValue(0)]
         public int elementalDefensePerMnd;
 
+        [TitleGroup("基礎ステータス")]
+        [Tooltip("配分・装備による精神1点あたりの状態異常の蓄積発症閾値倍率への加算")]
+        [MinValue(0)]
+        public float statusThresholdBonusPerMnd;
+
         // ─────────────────────────────────────────────
         //  属性攻撃力・防御力（7属性）
         // ─────────────────────────────────────────────
@@ -285,6 +290,7 @@ namespace Game.Core
                     staminaRecoveryRatePerEnd = staminaRecoveryRatePerEnd,
                     physicalDefensePerVit = physicalDefensePerVit,
                     elementalDefensePerMnd = elementalDefensePerMnd,
+                    statusThresholdBonusPerMnd = statusThresholdBonusPerMnd,
                     attributes = baseAttributes,
                     combat = new CombatStats
                     {
