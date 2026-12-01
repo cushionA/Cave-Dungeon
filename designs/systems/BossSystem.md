@@ -14,6 +14,10 @@ Section: 3 — 世界の広がり
 
 フェーズ遷移はボスのHP割合、遭遇経過時間、開始した行動数を `BossControllerLogic` に渡して評価する。`onPhaseChanged` は移行先のフェーズ番号を通知する。撃破は戦闘開始時に登録したボス個体の死亡通知で確定し、クリア時は `onCompleted` を呼ぶ。撤退やロードでは試行を終了する。[ボス戦の試作部屋](../../Assets/Scenes/BossArena3DTestScene.unity)
 
+遷移先の `transitionInvincibleTime` が正のとき、`BossEncounter3D` はボスの登録世代に無敵効果を付ける。効果が重なる間は終了時点が遅い方まで有効とする。効果は通常の被弾判定で参照され、遷移を起こした固定更新から指定時間まで継続する。他の行動を中断せず、フェーズ条件の行動開始数にも加えない。
+
+敵の増援はボス遭遇の `phaseAddSpawners` にID、3D敵プレハブ、その区画内の出現位置を設定する。遷移先で `spawnAdds` を有効にし、`addSpawnerIds` に記載したIDごとに増援を一体出す。同じ遷移内の重複IDは一回にまとめ、対応がないIDや複数の設定に一致するIDは読み飛ばす。集団戦に参加させる場合は `phaseAddCombat` に遭遇の戦闘制御を設定し、プレハブに `EncounterCombatant3D` を付ける。撃破・撤退・ロード・ボスの再登録で試行が終了し、その試行の無敵効果と敵増援を解除する。[3Dの形態移行処理](../../Assets/MyAsset/Runtime/World/BossEncounter3D.PhaseEffects.cs)
+
 周回の召喚解放を付ける場合は、ボスID、召喚する種ID、最低周回と任意の前提フラグを `aidRules` に設定する。試行の開始から撃破までの周回を照合して解放する。[召喚解放の条件](../../Assets/MyAsset/Core/AI/Summon/ExpeditionAidUnlocks.Bosses.cs)
 
 ## コンポーネント構成

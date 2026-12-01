@@ -7,7 +7,7 @@ using UnityEngine.Events;
 namespace Game.Runtime
 {
     /// <summary>配置したボス個体の撃破で、3D遭遇の完了と周回条件付きの解放を進める。</summary>
-    public sealed class BossEncounter3D : EncounterSession3D
+    public sealed partial class BossEncounter3D : EncounterSession3D
     {
         [SerializeField] private CharacterActor3D boss;
         [SerializeField] private string bossId;
@@ -19,6 +19,7 @@ namespace Game.Runtime
         private BossControllerLogic _controller;
         private SaveManager _saves;
         private IDisposable _deathSubscription;
+        private IDisposable _removedSubscription;
         private IDisposable _actionSubscription;
         private IDisposable _aidSubscription;
         private int _actionCount;
@@ -51,9 +52,11 @@ namespace Game.Runtime
         {
             _attemptBoss = boss.Actor;
             _controller = new BossControllerLogic(phases ?? Array.Empty<BossPhaseData>(), bossId);
+            _phaseAttempt = new PhaseAttempt(_attemptBoss, GameManager.Actions.Execution, phaseAddCombat);
             _saves = GameManager.Saves;
             _saves.Loaded += OnSaveLoaded;
             _deathSubscription = GameManager.Events.OnCharacterDeathResolved.Subscribe(OnCharacterDeath);
+            _removedSubscription = GameManager.Events.OnCharacterRemoved.Subscribe(OnCharacterRemoved);
             _actionSubscription = GameManager.Events.OnActionExecution.Subscribe(OnActionExecution);
             _aidSubscription = GameManager.ExpeditionAid.ObserveBossDefeats(_controller, GameManager.Playthrough, aidRules);
             _controller.StartEncounter();
@@ -61,17 +64,28 @@ namespace Game.Runtime
 
         protected override void OnEncounterTick(float deltaTime)
         {
+            PhaseAttempt attempt = _phaseAttempt;
+            AdvancePhaseProtection(attempt, deltaTime);
+            if (!IsCurrentPhaseAttempt(attempt)) { return; }
+
             CharacterVitals vitals = GameManager.Data.GetVitals(_attemptBoss.Hash);
             float hpRatio = vitals.maxHp > 0 ? (float)vitals.currentHp / vitals.maxHp : 0f;
             BossPhaseTransitionResult transition = _controller.UpdateEncounter(hpRatio, deltaTime, _actionCount);
-            if (transition.transitioned) { onPhaseChanged.Invoke(transition.newPhase); }
+            if (!transition.transitioned) { return; }
+
+            StartPhaseProtection(attempt, transition.invincibleTime);
+            if (!IsCurrentPhaseAttempt(attempt)) { return; }
+            SpawnPhaseAdds(attempt, transition.addSpawnerIds);
+            if (IsCurrentPhaseAttempt(attempt)) { onPhaseChanged.Invoke(transition.newPhase); }
         }
 
         protected override void OnEncounterEnded(ChallengeState state)
         {
             BossControllerLogic controller = _controller;
             IDisposable aidSubscription = _aidSubscription;
+            PhaseAttempt attempt = _phaseAttempt;
             _controller = null;
+            _phaseAttempt = null;
             _attemptBoss = default;
             _actionCount = 0;
             _defeatConfirmed = false;
@@ -79,12 +93,15 @@ namespace Game.Runtime
             _saves = null;
             _deathSubscription.Dispose();
             _deathSubscription = null;
+            _removedSubscription.Dispose();
+            _removedSubscription = null;
             _actionSubscription.Dispose();
             _actionSubscription = null;
             _aidSubscription = null;
 
             try
             {
+                ReleasePhaseEffects(attempt);
                 if (state == ChallengeState.Completed) { controller.OnDefeated(); }
             }
             finally { aidSubscription.Dispose(); }
@@ -105,7 +122,17 @@ namespace Game.Runtime
 
         private void OnActionExecution(ActionExecutionEvent action)
         {
-            if (action.kind == ActionSignalKind.Started && action.execution.ownerRef == _attemptBoss) { _actionCount++; }
+            PhaseAttempt attempt = _phaseAttempt;
+            if (attempt != null && action.kind == ActionSignalKind.Started && action.execution.ownerRef == attempt.Boss
+                && action.execution.definitionId != attempt.ProtectionDefinition) { _actionCount++; }
+        }
+
+        private void OnCharacterRemoved(int hash)
+        {
+            if (_attemptBoss.IsValid && hash == _attemptBoss.Hash && GameManager.Actors?.IsCurrent(_attemptBoss) != true)
+            {
+                AbortEncounter();
+            }
         }
 
         private void OnSaveLoaded(int _) => AbortEncounter();
