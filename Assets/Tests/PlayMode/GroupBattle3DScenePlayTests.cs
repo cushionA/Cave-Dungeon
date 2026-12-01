@@ -115,6 +115,13 @@ namespace Game.Tests.PlayMode
 
         [UnityTest]
         public IEnumerator AuthoredFocusFire_WaitsForAssignedSwordHitAndSlotReleaseBeforeSisterStarts()
+            => RunAssignedFocusFire(cancelLead: false);
+
+        [UnityTest]
+        public IEnumerator AuthoredFocusFire_InterruptedAssignedSwordDoesNotStartSister()
+            => RunAssignedFocusFire(cancelLead: true);
+
+        private IEnumerator RunAssignedFocusFire(bool cancelLead)
         {
             TestSceneHelper.Cleanup();
             yield return null;
@@ -165,11 +172,28 @@ namespace Game.Tests.PlayMode
                 Assert.That(sisterStarted, Is.False, "Sister must wait even when her authored shot is in range.");
                 Place(shield.Motor, enemy.Motor.FeetPosition + new Vector3(0f, 0.08f, -1.25f));
 
-                for (int step = 0; step < 180 && !sisterStarted; step++)
+                for (int step = 0; step < 60 && sword == 0; step++)
                 {
                     yield return new WaitForFixedUpdate();
                 }
                 Assert.That(sword, Is.Not.Zero);
+                if (cancelLead)
+                {
+                    Assert.That(hitAssignedTarget, Is.False);
+                    Assert.That(execution.CancelGroup(swordGroup), Is.True);
+                    Assert.That(execution.IsGroupActive(swordGroup), Is.False);
+                    for (int step = 0; step < 60 && !sisterStarted; step++)
+                    {
+                        yield return new WaitForFixedUpdate();
+                    }
+                    Assert.That(sisterStarted, Is.False);
+                    Assert.That(encounter.ActiveOrder, Is.EqualTo(BroadcastAction.FocusFire));
+                    yield break;
+                }
+                for (int step = 0; step < 180 && !sisterStarted; step++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
                 Assert.That(hitAssignedTarget, Is.True);
                 Assert.That(swordEnded, Is.True);
                 Assert.That(sisterStarted, Is.True);
