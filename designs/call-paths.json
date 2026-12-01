@@ -3421,11 +3421,11 @@
         "Assets/Tests/PlayMode/PlayerGuardInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs"
       ],
-      "notes": "右クリックやパッドの左肩ボタンを押している間は共通のガード行動を維持する。解放、操作マップ変更、フォーカス喪失、無効化でガードを終える。既存の正面・背面でのガード判定に接続する。 Unity 6000.6.8f1でPlayerGuardInput3DPlayTests 1件、DamageReceiver3DPlayTests 2件が成功。 盾技入力追加後の 0443e00 でも関連PlayModeが通過した（PlayMode.uqWCBOMe）。",
+      "notes": "右クリックやパッドの左肩ボタンを押している間は共通のガード行動を維持する。解放、操作マップ変更、フォーカス喪失、無効化でガードを終える。既存の正面・背面でのガード判定に接続する。 Unity 6000.6.8f1でPlayerGuardInput3DPlayTests 1件、DamageReceiver3DPlayTests 2件が成功。 盾技入力追加後の 0443e00 でも関連PlayModeが通過した（PlayMode.uqWCBOMe）。 盾技と溜め処理を統合した 7104fa6 の実入力からガード入力を再確認した。Unity 6000.6.8f1 のPlayMode 34件が成功（PlayMode.3TltRVSx）。",
       "verification_hashes": {
         "Assets/Scenes/CharacterMotor3DTestScene.unity": "49be52846ae97da61a84f4d080ada428cea164b8817b04c6f1d37db5cb9017a8",
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "074cf6cf67643cb0b934f02b6897a53fafd3c8ddc33da83c2eeb98965b54dc9c",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "db8e989babe7402d52a70f296f13b1926ffbee752d4067a4bb7d0d45e1ae4071",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
         "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "0320a823635261ba465f88a29a77d70c6d77e923ebff14a9755fa1665be9bab4",
@@ -6882,21 +6882,21 @@
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs"
       ],
-      "notes": "試験の盾に3D技を設定し、パッドの左ショルダーと右トリガーから発動した。盾だけに付けた減速が実命中に届き、優先度が低い技の拒否では同じガードを保ちMPと弾を消費しなかった。両手持ちで盾技と盾表示を外し、右ショルダーの選択魔法を維持した。本編の盾に新しい技の割当はない。Unity 6000.6.8f1 の修正前は1件が失敗（PlayMode.v98s7gmI）、修正後の5 fixtureは21件成功（PlayMode.uqWCBOMe）。",
+      "notes": "試験の盾に3D技を設定し、パッドの左ショルダーと右トリガーから発動した。盾だけに付けた減速が実命中に届き、優先度が低い技の拒否では同じガードを保ちMPと弾を消費しなかった。両手持ちで盾技と盾表示を外し、右ショルダーの選択魔法を維持した。本編の盾に新しい技の割当はない。Unity 6000.6.8f1 の修正前は1件が失敗（PlayMode.v98s7gmI）、修正後の5 fixtureは21件成功（PlayMode.uqWCBOMe）。 盾技と溜め処理を統合した 7104fa6 の実入力からガード中の盾技・予約拒否を再確認した。Unity 6000.6.8f1 のPlayMode 34件が成功（PlayMode.3TltRVSx）。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
-        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "906affd99f13b1d343389f12e8cf59e9e9f396eebcc43cb2b44d9427016616c8",
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "5a6a1b734a4a3105f636675c1a177baa6fb7121ae09040a90fabe6539b4fb1ac",
         "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs": "6645eddec65ac8ed2fa84dcb83be87bec704414eba9f6a8870b30a6b8293483f",
         "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "258859a02f9f1b179af259f300bdfca8d863db565f740f5dc9e4c1e5f084989a",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "074cf6cf67643cb0b934f02b6897a53fafd3c8ddc33da83c2eeb98965b54dc9c",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4bd9186954d28c44b7632b6ad46578b8502c209038354da041d76f343b6608e2",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "333cb3ab6f4200dfd6e2d993f9262b4efccc1eff65efa27efddafbd0d0669c45",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "db8e989babe7402d52a70f296f13b1926ffbee752d4067a4bb7d0d45e1ae4071",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "4e85549e4fe3e9e104465e0416925728b4bb3f65403eb59d361ed4091d2e36e4",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "1b03ee7833fb1c582863d966872366226009dd8b1dfcc153b90952052b3c0290",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "28fcd726462175ec45badd6d3b28d240db1f81f478670138340d1c9fbd452003",
         "Assets/Tests/PlayMode/PlayerGuardInput3DPlayTests.cs": "acbb2f68063748226f62ff632718f4ae42ad0d2a6ce00a80fea4352736eaafc8",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "080ef2200a1319f282b7cec95cacc414899a8881c567901066768060fab43add",
-        "designs/systems/WeaponSystem.md": "14af99107308e0738df94f16c240beab3ae44d5b422167022d3b23bf514e168c"
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "86356bf1f4282aaa7b83f7c995c62018a1d2c3d6b02260d48628fac8db25bd03",
+        "designs/systems/WeaponSystem.md": "0cc545b50e6d9bb29b3d0ef5b055291b3eaf0e6669b9b68bec0f072fd0497eae"
       }
     }
   },
@@ -7135,13 +7135,13 @@
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs"
       ],
-      "notes": "G／右スティック押下で、所持武器がある現在の騎士の片手持ちと両手持ちを切り替える。攻撃・詠唱・ガードの実行中は切替を拒否する。両手持ちでは選択した盾を保持したまま効果と表示を外し、片手持ちで戻す。持ち方はセーブに書かず、使用武器の変更・スロット復元・再登録で片手持ちに戻す。Unity 6000.6.8f1 で修正前は押下しても OneHanded のままで1件失敗（PlayMode.W8rujV3m）。修正後は3D装備9件と戦闘準備1件が成功（PlayMode.I5B5GEtp）。 盾技入力追加後の 0443e00 でも関連PlayModeが通過した（PlayMode.uqWCBOMe）。",
+      "notes": "G／右スティック押下で、所持武器がある現在の騎士の片手持ちと両手持ちを切り替える。攻撃・詠唱・ガードの実行中は切替を拒否する。両手持ちでは選択した盾を保持したまま効果と表示を外し、片手持ちで戻す。持ち方はセーブに書かず、使用武器の変更・スロット復元・再登録で片手持ちに戻す。Unity 6000.6.8f1 で修正前は押下しても OneHanded のままで1件失敗（PlayMode.W8rujV3m）。修正後は3D装備9件と戦闘準備1件が成功（PlayMode.I5B5GEtp）。 盾技入力追加後の 0443e00 でも関連PlayModeが通過した（PlayMode.uqWCBOMe）。 盾技と溜め処理を統合した 7104fa6 の実入力から持ち替えと盾表示を再確認した。Unity 6000.6.8f1 のPlayMode 34件が成功（PlayMode.3TltRVSx）。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs": "4b555446656574abb98da3fb1075e7f453e0cdc6c12ca85696c77bdb86236648",
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
         "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "258859a02f9f1b179af259f300bdfca8d863db565f740f5dc9e4c1e5f084989a",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "074cf6cf67643cb0b934f02b6897a53fafd3c8ddc33da83c2eeb98965b54dc9c",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "db8e989babe7402d52a70f296f13b1926ffbee752d4067a4bb7d0d45e1ae4071",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "1b03ee7833fb1c582863d966872366226009dd8b1dfcc153b90952052b3c0290",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "28fcd726462175ec45badd6d3b28d240db1f81f478670138340d1c9fbd452003"
       }
@@ -7284,7 +7284,7 @@
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs"
       ],
-      "notes": "接地時の作者指定近接前進、作者指定チャージ、マルチロック受理と中断の動作を検証した。出荷用パッド入力で前進時間と距離、物理壁での停止、中断後に再開しないこと、溜め中の前進保留と解放後の再開を確認。空中では攻撃が開始でき、接地専用の前進は適用しない。回避、短押し、溜め表示と実際のHP減少、マルチロック選択・発射も確認した。敵接触の移動応答、入力を使う技移動、空中専用の移動は別の移動仕様で扱う。 Unity 6000.6.8f1 の統合PlayMode 22件が成功。 3Dでは溜めループ未設定時に予備動作の最後の姿勢を表示し、上限時間後も解放まで発射しないことを実入力で確認した。 Unity 6000.6.8f1 の関連PlayMode 76件が成功（PlayMode.mI1aiQL7）。",
+      "notes": "接地時の作者指定近接前進、作者指定チャージ、マルチロック受理と中断の動作を検証した。出荷用パッド入力で前進時間と距離、物理壁での停止、中断後に再開しないこと、溜め中の前進保留と解放後の再開を確認。空中では攻撃が開始でき、接地専用の前進は適用しない。回避、短押し、溜め表示と実際のHP減少、マルチロック選択・発射も確認した。敵接触の移動応答、入力を使う技移動、空中専用の移動は別の移動仕様で扱う。 Unity 6000.6.8f1 の統合PlayMode 22件が成功。 3Dでは溜めループ未設定時に予備動作の最後の姿勢を表示し、上限時間後も解放まで発射しないことを実入力で確認した。 Unity 6000.6.8f1 の関連PlayMode 76件が成功（PlayMode.mI1aiQL7）。 盾技と溜め処理を統合した 7104fa6 の実入力から技移動と溜め姿勢を再確認した。Unity 6000.6.8f1 のPlayMode 34件が成功（PlayMode.3TltRVSx）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "5a6a1b734a4a3105f636675c1a177baa6fb7121ae09040a90fabe6539b4fb1ac",
         "Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs": "c8e687e19a93bb22c78d09992243761b5d85bb817a0367d9b50f04a292730944",
@@ -7293,7 +7293,7 @@
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4bd9186954d28c44b7632b6ad46578b8502c209038354da041d76f343b6608e2",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "333cb3ab6f4200dfd6e2d993f9262b4efccc1eff65efa27efddafbd0d0669c45",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "7f8e72456d11a870f0a50e540030bf3c4d2b8fb5929159ca13283ade9051f6bb",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "15d37b3d523e33ee5fd6be3a7deff952a1d6e53eb66ae95bf0e9c0a1cdd7228e",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "db8e989babe7402d52a70f296f13b1926ffbee752d4067a4bb7d0d45e1ae4071",
         "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "feb1b07b99b54e4b4150704a1c507a9a5e4ff92672f4925fb91116223a2998c2",
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "86356bf1f4282aaa7b83f7c995c62018a1d2c3d6b02260d48628fac8db25bd03",
         "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "aaddbc8b7a6b273ee4f4b9d6473e13cdd5b3df607de84e48d87cde1f33408658"
@@ -7343,11 +7343,11 @@
       "tests": [
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs"
       ],
-      "notes": "出荷用ゲームパッド設定で同じ固定更新前に通常攻撃とロック対応技能を順に押す。収集中に先行した通常攻撃を開始せず、解放で選んだ相手にだけ弾を発射し、その後の新規通常押下も受け付ける。 Unity 6000.6.8f1のPlayMode 4件が成功。",
+      "notes": "出荷用ゲームパッド設定で同じ固定更新前に通常攻撃とロック対応技能を順に押す。収集中に先行した通常攻撃を開始せず、解放で選んだ相手にだけ弾を発射し、その後の新規通常押下も受け付ける。 Unity 6000.6.8f1のPlayMode 4件が成功。 盾技と溜め処理を統合した 7104fa6 の実入力から同時入力時のマルチロック優先を再確認した。Unity 6000.6.8f1 のPlayMode 34件が成功（PlayMode.3TltRVSx）。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "7f8e72456d11a870f0a50e540030bf3c4d2b8fb5929159ca13283ade9051f6bb",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "15d37b3d523e33ee5fd6be3a7deff952a1d6e53eb66ae95bf0e9c0a1cdd7228e",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "db8e989babe7402d52a70f296f13b1926ffbee752d4067a4bb7d0d45e1ae4071",
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "86356bf1f4282aaa7b83f7c995c62018a1d2c3d6b02260d48628fac8db25bd03"
       }
     }
@@ -7402,20 +7402,20 @@
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs"
       ],
-      "notes": "作者設定のある技は同じ入力と個体世代の解放までチャージ相を保持する。短押し、途中の線形補間、最大以降、定義の再登録、世代交代と入力マップ無効化を確認。3Dの実入力から溜め用クリップを再生し、解放で指定倍率を直撃弾の実HP減少へ反映する。既存マルチロックは対象選択を続ける。 Unity 6000.6.8f1のEditMode 163件、PlayMode 58件が成功。 同じ機能の単独構成で追加のPlayMode 2件が成功。実ボタン入力で溜め中は接地前進を保留し、解放後に設定距離まで進む。空中では攻撃が成立し、接地専用の前進を適用しない。 3Dでは溜めループ未設定時に予備動作の最後の姿勢を表示し、上限時間後も解放まで発射しないことを実入力で確認した。 Unity 6000.6.8f1 の関連PlayMode 76件が成功（PlayMode.mI1aiQL7）。",
+      "notes": "作者設定のある技は同じ入力と個体世代の解放までチャージ相を保持する。短押し、途中の線形補間、最大以降、定義の再登録、世代交代と入力マップ無効化を確認。3Dの実入力から溜め用クリップを再生し、解放で指定倍率を直撃弾の実HP減少へ反映する。既存マルチロックは対象選択を続ける。 Unity 6000.6.8f1のEditMode 163件、PlayMode 58件が成功。 同じ機能の単独構成で追加のPlayMode 2件が成功。実ボタン入力で溜め中は接地前進を保留し、解放後に設定距離まで進む。空中では攻撃が成立し、接地専用の前進を適用しない。 3Dでは溜めループ未設定時に予備動作の最後の姿勢を表示し、上限時間後も解放まで発射しないことを実入力で確認した。 Unity 6000.6.8f1 の関連PlayMode 76件が成功（PlayMode.mI1aiQL7）。 盾技と溜め処理を統合した 7104fa6 の実入力から姿勢保持と入力解放を再確認した。Unity 6000.6.8f1 のPlayMode 34件が成功（PlayMode.3TltRVSx）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Actions/ActionDefinitionSnapshot.cs": "2c321cb80f259ccc5fb836593a59e01785e2899017e6f48e6cd8a3c1bd05e205",
         "Assets/MyAsset/Core/Actions/ActionDefinitionValidator.cs": "39a74b3095356ae044c1a9f0a723b484fd3f0f629ed891c375b8a00415d35fd0",
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "5a6a1b734a4a3105f636675c1a177baa6fb7121ae09040a90fabe6539b4fb1ac",
         "Assets/MyAsset/Core/Actions/ExecutionTypes.cs": "c201ba088992f431721d5f88453684b43f82a6431e7aae760bc42606e9f4a4ed",
-        "Assets/MyAsset/Core/Common/Enums.cs": "9edfb119630cc87a9e2f900c20af13495104e91d5eb376028d630a1aaaba34e7",
+        "Assets/MyAsset/Core/Common/Enums.cs": "a2bb639f034652b100c1364bcfef448231c7718a21f54c5ab61969d161dbaa14",
         "Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs": "c8e687e19a93bb22c78d09992243761b5d85bb817a0367d9b50f04a292730944",
         "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "81028d3cf6d815fe64709c16d6a9af4d64e5e3803f2405859814a7406f9992bd",
         "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "8e3eab6b825e19eba11e7657fb48bc2100f73eba5a4ee793a62dd0b1142551f3",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4bd9186954d28c44b7632b6ad46578b8502c209038354da041d76f343b6608e2",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "333cb3ab6f4200dfd6e2d993f9262b4efccc1eff65efa27efddafbd0d0669c45",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "7f8e72456d11a870f0a50e540030bf3c4d2b8fb5929159ca13283ade9051f6bb",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "15d37b3d523e33ee5fd6be3a7deff952a1d6e53eb66ae95bf0e9c0a1cdd7228e",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "db8e989babe7402d52a70f296f13b1926ffbee752d4067a4bb7d0d45e1ae4071",
         "Assets/Tests/EditMode/ActionExecutionAuthoredChargeTests.cs": "0db84f95901f91df33b223b43a6db50e010d594ef788863743249d02bbc66b64",
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "86356bf1f4282aaa7b83f7c995c62018a1d2c3d6b02260d48628fac8db25bd03",
         "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "feb1b07b99b54e4b4150704a1c507a9a5e4ff92672f4925fb91116223a2998c2"
@@ -7460,12 +7460,12 @@
       "tests": [
         "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs"
       ],
-      "notes": "接地中の3Dプレイヤーの近接攻撃は受理時の向きを保持し、設定区間と固定ステップが重なる距離を既存のモーターへ渡す。水平移動を拘束する既存のルールでジャンプ入力を保留し、猶予内に攻撃が中断されると踏み切れる。チャージと他の移動は元の経路で追跡する。 Unity 6000.6.8f1で対象ブランチのPlayMode 8件とEditMode 51件が成功。設定距離、受付時の向き、壁、中断、保留したジャンプ入力を確認。 チャージを含む単独構成で、溜め解放後の前進量と空中で前進しないことを追加のPlayMode 2件で確認した。",
+      "notes": "接地中の3Dプレイヤーの近接攻撃は受理時の向きを保持し、設定区間と固定ステップが重なる距離を既存のモーターへ渡す。水平移動を拘束する既存のルールでジャンプ入力を保留し、猶予内に攻撃が中断されると踏み切れる。チャージと他の移動は元の経路で追跡する。 Unity 6000.6.8f1で対象ブランチのPlayMode 8件とEditMode 51件が成功。設定距離、受付時の向き、壁、中断、保留したジャンプ入力を確認。 チャージを含む単独構成で、溜め解放後の前進量と空中で前進しないことを追加のPlayMode 2件で確認した。 盾技と溜め処理を統合した 7104fa6 の実入力から接地時の技移動を再確認した。Unity 6000.6.8f1 のPlayMode 34件が成功（PlayMode.3TltRVSx）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs": "c8e687e19a93bb22c78d09992243761b5d85bb817a0367d9b50f04a292730944",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4bd9186954d28c44b7632b6ad46578b8502c209038354da041d76f343b6608e2",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "15d37b3d523e33ee5fd6be3a7deff952a1d6e53eb66ae95bf0e9c0a1cdd7228e",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "db8e989babe7402d52a70f296f13b1926ffbee752d4067a4bb7d0d45e1ae4071",
         "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "feb1b07b99b54e4b4150704a1c507a9a5e4ff92672f4925fb91116223a2998c2"
       }
     }
@@ -9919,10 +9919,10 @@
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs"
       ],
-      "notes": "対応した攻撃を押し続けて、実際のカメラに映る8方向から三体まで追加する。ボタンを離して弾別の割当または実際の近接命中へ渡す。入力マップ変更や無効化では消去し、通常の剣は押下で受け付ける。 Unity 6000.6.8f1でPlayerMultiLockInput3DPlayTests 3件、SpatialCombat3DPlayTests 17件、CharacterMotor3DScenePlayTests 7件が成功。",
+      "notes": "対応した攻撃を押し続けて、実際のカメラに映る8方向から三体まで追加する。ボタンを離して弾別の割当または実際の近接命中へ渡す。入力マップ変更や無効化では消去し、通常の剣は押下で受け付ける。 Unity 6000.6.8f1でPlayerMultiLockInput3DPlayTests 3件、SpatialCombat3DPlayTests 17件、CharacterMotor3DScenePlayTests 7件が成功。 盾技と溜め処理を統合した 7104fa6 の実入力から既存のマルチロック入力を再確認した。Unity 6000.6.8f1 のPlayMode 34件が成功（PlayMode.3TltRVSx）。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "15d37b3d523e33ee5fd6be3a7deff952a1d6e53eb66ae95bf0e9c0a1cdd7228e",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "db8e989babe7402d52a70f296f13b1926ffbee752d4067a4bb7d0d45e1ae4071",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "7f8e72456d11a870f0a50e540030bf3c4d2b8fb5929159ca13283ade9051f6bb",
         "Assets/MyAsset/Runtime/UI/MultiLockMarkerHud3D.cs": "946153088d0e95f163f03b26a7453f16fff7e6a3d6ecb66df368a6f9045c5d9f",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "4bd9186954d28c44b7632b6ad46578b8502c209038354da041d76f343b6608e2",
