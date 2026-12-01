@@ -335,6 +335,111 @@ namespace Game.Tests.PlayMode
             => TraverseWall(closeShortRoute: true);
 
         [UnityTest]
+        public IEnumerator EncounterApproach_WhenSightIsLost_WalksToLastReportAndClearsAtArrival()
+            => CheckLastReportApproach(restart: false, replaceTarget: false);
+
+        [UnityTest]
+        public IEnumerator EncounterApproach_WhenEncounterRestarts_ClearsTheLastReport()
+            => CheckLastReportApproach(restart: true, replaceTarget: false);
+
+        [UnityTest]
+        public IEnumerator EncounterApproach_WhenTargetGenerationChanges_ClearsTheLastReport()
+            => CheckLastReportApproach(restart: false, replaceTarget: true);
+
+        [UnityTest]
+        public IEnumerator EncounterApproach_WhenUnrelatedMemberLeaves_KeepsWalkingToTheLastReport()
+            => CheckLastReportApproach(restart: false, replaceTarget: false, removeUnrelated: true);
+
+        private IEnumerator CheckLastReportApproach(bool restart, bool replaceTarget, bool removeUnrelated = false)
+        {
+            Surface("Floor", new Vector3(0f, -0.25f, 3f), new Vector3(20f, 0.5f, 14f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", new Vector3(0f, 0.04f, 5f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D fighter = Actor("Fighter", new Vector3(0f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D scout = Actor("Scout", new Vector3(1.5f, 0.04f, 4f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            knight.gameObject.layer = LayerMask.NameToLayer("Player");
+            fighter.gameObject.layer = scout.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            EncounterCombat3D battle = new GameObject("Last report encounter").AddComponent<EncounterCombat3D>();
+            Set(battle, "knight", knight);
+            Set(battle, "enemyCommander", fighter);
+            Set(battle, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            Set(battle, "sightRange", 4f);
+            EncounterSession3D session = null;
+            if (!replaceTarget)
+            {
+                session = battle.gameObject.AddComponent<EncounterSession3D>();
+                ChallengeDefinition challenge = ScriptableObject.CreateInstance<ChallengeDefinition>();
+                _assets.Add(challenge);
+                challenge.SetForTest("last-report", "Last report", ChallengeType.TimeAttack, timeLimit: 10f);
+                session.ConfigureForTest(knight, challenge, EncounterTraits.GroupBattle);
+                Set(battle, "objective", session);
+            }
+            EncounterCombatant3D member = fighter.gameObject.AddComponent<EncounterCombatant3D>();
+            Set(member, "attack", CreateMeleeAttack());
+            Assert.IsTrue(battle.Register(member));
+            Assert.IsTrue(battle.Register(Member(scout, 1)));
+            EncounterCombatant3D unrelated = null;
+            if (removeUnrelated)
+            {
+                unrelated = Member(Actor("Unrelated member", new Vector3(-7f, 0.04f, -2f),
+                    CharacterBelong.Enemy, CharacterFeature.Minion), 2);
+                Assert.IsTrue(battle.Register(unrelated));
+            }
+            if (session != null) { Assert.IsTrue(session.TryStartEncounter()); }
+
+            Physics.SyncTransforms();
+            for (int step = 0; step < 8 && fighter.Motor.FeetPosition.z < 0.1f; step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(fighter.Motor.FeetPosition.z, Is.InRange(0.1f, 0.8f));
+            Vector3 reportedPosition = knight.Motor.FeetPosition;
+            knight.transform.position = new Vector3(7f, 0.04f, 5f);
+            Physics.SyncTransforms();
+            Assert.IsFalse(battle.TryIssue(fighter, FieldOrderIssuer.EnemyCommander, BroadcastAction.FocusFire, knight.Actor));
+            float whenLost = fighter.Motor.FeetPosition.z;
+
+            if (unrelated != null)
+            {
+                for (int step = 0; step < 3; step++) { yield return new WaitForFixedUpdate(); }
+                Assert.That(fighter.Motor.FeetPosition.z, Is.GreaterThan(whenLost + 0.1f));
+                battle.Unregister(unrelated);
+            }
+
+            if (restart)
+            {
+                session.AbortEncounter();
+                Assert.IsTrue(session.TryStartEncounter());
+            }
+            if (replaceTarget)
+            {
+                ActorRef original = knight.Actor;
+                knight.gameObject.SetActive(false);
+                knight.gameObject.SetActive(true);
+                Assert.That(knight.Actor, Is.Not.EqualTo(original));
+            }
+            if (restart || replaceTarget)
+            {
+                for (int step = 0; step < 8; step++) { yield return new WaitForFixedUpdate(); }
+                Assert.That(battle.Drives(fighter), Is.True);
+                Assert.That(fighter.Motor.FeetPosition.z, Is.EqualTo(whenLost).Within(0.02f));
+                yield break;
+            }
+
+            for (int step = 0; step < 100 && fighter.Motor.FeetPosition.z < reportedPosition.z - 0.35f; step++)
+            {
+                yield return new WaitForFixedUpdate();
+                Assert.IsFalse(GameManager.Actions.Execution.GetPrimary(fighter.Actor.Hash, out _));
+            }
+            Assert.That(fighter.Motor.FeetPosition.z, Is.InRange(reportedPosition.z - 0.35f, reportedPosition.z));
+            Assert.That(fighter.Motor.FeetPosition.x, Is.EqualTo(reportedPosition.x).Within(0.05f));
+            for (int step = 0; step < 3; step++) { yield return new WaitForFixedUpdate(); }
+            fighter.transform.position -= Vector3.forward;
+            float afterArrival = fighter.Motor.FeetPosition.z;
+            for (int step = 0; step < 8; step++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(fighter.Motor.FeetPosition.z, Is.EqualTo(afterArrival).Within(0.02f));
+        }
+
+        [UnityTest]
         public IEnumerator EncounterApproach_WithDistantVisibleTarget_UsesClearLongDirectFloor()
         {
             Surface("Long floor", new Vector3(0f, -0.25f, 0f), new Vector3(20f, 0.5f, 6f), Quaternion.identity);
