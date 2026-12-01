@@ -4,6 +4,7 @@ using System.Reflection;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using R3;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -14,6 +15,7 @@ namespace Game.Tests.PlayMode
     public sealed class EncounterCombat3DPlayTests
     {
         private enum FlightTransition { None, CompleteSession, CompleteAfterMemberDisabled, DisableController, DestroyController }
+        private enum AttackGeometryChange { None, CoverMovesIntoSight, SupportDisables }
 
         private readonly List<ScriptableObject> _assets = new();
         private Scene _previous;
@@ -75,6 +77,82 @@ namespace Game.Tests.PlayMode
             Assert.IsNull(encounter.GetAssignedStation(first));
             Assert.AreSame(front, encounter.GetAssignedStation(second));
             Assert.AreEqual(1, encounter.AssignedOrderCount);
+        }
+
+        [UnityTest]
+        public IEnumerator EncounterAttack_WhenEarlierStartMovesCover_RejectsTheStaleSighting()
+            => CheckAttackGeometryRecheck(AttackGeometryChange.CoverMovesIntoSight);
+
+        [UnityTest]
+        public IEnumerator EncounterAttack_WhenEarlierStartDisablesSupport_RejectsTheStaleGrounding()
+            => CheckAttackGeometryRecheck(AttackGeometryChange.SupportDisables);
+
+        [UnityTest]
+        public IEnumerator EncounterAttack_WhenEarlierStartLeavesGeometryAlone_AcceptsBothAttacks()
+            => CheckAttackGeometryRecheck(AttackGeometryChange.None);
+
+        private IEnumerator CheckAttackGeometryRecheck(AttackGeometryChange change)
+        {
+            Surface("First lane floor", new Vector3(-3f, -0.25f, 0.8f), new Vector3(3f, 0.5f, 4f), Quaternion.identity);
+            BoxCollider secondSupport = Surface("Second attacker's floor", new Vector3(3f, -0.25f, -0.4f),
+                new Vector3(3f, 0.5f, 2f), Quaternion.identity);
+            Surface("Second target's floor", new Vector3(3f, -0.25f, 1.6f), new Vector3(3f, 0.5f, 2f), Quaternion.identity);
+            BoxCollider cover = Surface("Off-axis cover", new Vector3(8f, 0.8f, 0.7f),
+                new Vector3(1.4f, 1.6f, 0.22f), Quaternion.identity);
+            CharacterActor3D knight = Actor("First target", new Vector3(-3f, 0.04f, 1.4f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D secondTarget = Actor("Second target", new Vector3(3f, 0.04f, 1.4f), CharacterBelong.Ally, CharacterFeature.Summon);
+            CharacterActor3D first = Actor("First attacker", new Vector3(-3f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D second = Actor("Second attacker", new Vector3(3f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            knight.gameObject.layer = secondTarget.gameObject.layer = LayerMask.NameToLayer("Player");
+            first.gameObject.layer = second.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            Physics.SyncTransforms();
+            for (int step = 0; step < 12 && (!first.Motor.IsGrounded || !second.Motor.IsGrounded); step++)
+            {
+                first.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                second.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(first.Motor.IsGrounded);
+            Assert.That(second.Motor.Ground.Surface, Is.EqualTo(secondSupport));
+
+            EncounterCombat3D battle = new GameObject("Reentrant terrain change").AddComponent<EncounterCombat3D>();
+            Set(battle, "knight", knight);
+            LayerMask ground = LayerMask.GetMask("Ground");
+            Set(battle, "obstructionLayers", ground);
+            EncounterCombatant3D firstMember = Member(first, -1);
+            EncounterCombatant3D secondMember = Member(second, 0);
+            AttackInfo attack = CreateMeleeAttack();
+            Set(firstMember, "attack", attack);
+            Set(secondMember, "attack", attack);
+            Assert.IsTrue(battle.Register(secondMember));
+            Assert.IsTrue(battle.Register(firstMember));
+            Assert.IsTrue(battle.Register(Member(secondTarget, 1)));
+
+            bool firstStarted = false;
+            bool secondStarted = false;
+            bool secondCouldSeeBeforeChange = false;
+            bool secondWasGroundedBeforeChange = false;
+            using System.IDisposable listener = GameManager.Events.OnActionExecution.Subscribe(notification =>
+            {
+                if (notification.kind != ActionSignalKind.Started) { return; }
+                if (notification.execution.ownerRef == second.Actor && notification.execution.targetRef == secondTarget.Actor)
+                {
+                    secondStarted = true;
+                }
+                if (notification.execution.ownerRef != first.Actor || notification.execution.targetRef != knight.Actor) { return; }
+
+                firstStarted = true;
+                secondCouldSeeBeforeChange = CompanionTactics3D.CanSee(second, secondTarget, 4f, ground);
+                secondWasGroundedBeforeChange = second.Motor.Ground.Surface == secondSupport;
+                if (change == AttackGeometryChange.CoverMovesIntoSight) { cover.transform.position = new Vector3(3f, 0.8f, 0.7f); }
+                if (change == AttackGeometryChange.SupportDisables) { secondSupport.enabled = false; }
+            });
+
+            for (int step = 0; step < 12 && !firstStarted; step++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(firstStarted);
+            Assert.IsTrue(secondCouldSeeBeforeChange);
+            Assert.IsTrue(secondWasGroundedBeforeChange);
+            Assert.That(secondStarted, Is.EqualTo(change == AttackGeometryChange.None));
         }
 
         [UnityTest]

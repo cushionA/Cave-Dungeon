@@ -322,7 +322,7 @@ namespace Game.Runtime
                         sighting = alternate;
                         offset = sighting.Position - actor.Motor.FeetPosition;
                     }
-                    TryStartObservedAttack(actor, sighting, member.Attack, actions, offset);
+                    TryStartObservedAttack(actor, sighting, member.Attack, member.AttackRange, actions, offset);
                     _approachRoutes?.Remove(owner);
                     actor.Motor.SimulateFixedStep(Vector3.zero, false, Time.fixedDeltaTime);
                     return;
@@ -357,7 +357,7 @@ namespace Game.Runtime
                     if (routeTarget.Target != sighting.Target && offset.sqrMagnitude <= member.AttackRange * member.AttackRange)
                     {
                         if (!_attackSlots.IsTargetReserved(routeTarget.Target)
-                            && TryStartObservedAttack(actor, routeTarget, member.Attack, actions, offset))
+                            && TryStartObservedAttack(actor, routeTarget, member.Attack, member.AttackRange, actions, offset))
                         {
                             _approachRoutes.Remove(owner);
                         }
@@ -416,13 +416,14 @@ namespace Game.Runtime
             => left.Hash < right.Hash || left.Hash == right.Hash && left.Generation < right.Generation;
 
         private bool TryStartObservedAttack(CharacterActor3D actor, in EncounterSighting3D sighting, AttackInfo attack,
-            GameActionRuntime actions, Vector3 offset)
+            float attackRange, GameActionRuntime actions, Vector3 offset)
         {
-            if (TryShootExplosive(actor, sighting, attack, actions)) { return true; }
+            var geometry = new MissionAttackSlots3D.ObservedGeometry(actor.Motor.Ground.Surface, attackRange, sightRange, obstructionLayers);
+            if (TryShootExplosive(actor, sighting, attack, actions, geometry)) { return true; }
             Vector3 facing = Horizontal(offset);
             if (facing.sqrMagnitude > 0.001f) { actor.transform.rotation = Quaternion.LookRotation(facing); }
             return _attackSlots.TryExecute(actor, sighting.Target, attack, out _,
-                allowDetonation: explosiveProps == null || explosiveProps.Length == 0);
+                allowDetonation: explosiveProps == null || explosiveProps.Length == 0, geometry: geometry);
         }
 
         private bool TryChooseUnreservedAttackTarget(CharacterBelong faction, CharacterActor3D actor,
@@ -450,7 +451,7 @@ namespace Game.Runtime
         }
 
         private bool TryShootExplosive(CharacterActor3D actor, in EncounterSighting3D sighting, AttackInfo attack,
-            GameActionRuntime actions)
+            GameActionRuntime actions, MissionAttackSlots3D.ObservedGeometry geometry)
         {
             if (explosiveProps == null || explosiveProps.Length == 0 || attack.attack3D.shape != AttackShape3D.Projectile)
             {
@@ -462,7 +463,7 @@ namespace Game.Runtime
 
             Vector3 facing = Horizontal(selection.HitCollider.bounds.center - actor.Motor.FeetPosition);
             if (facing.sqrMagnitude > 0.001f) { actor.transform.rotation = Quaternion.LookRotation(facing); }
-            return _attackSlots.TryExecuteExplosive(actor, attack, selection, out _);
+            return _attackSlots.TryExecuteExplosive(actor, attack, selection, out _, geometry);
         }
 
         private Transform AssignStation(EncounterCombatant3D member, ActorRef owner, CharacterBelong faction)
