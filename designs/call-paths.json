@@ -6778,6 +6778,42 @@
     }
   },
   {
+    "feature": "ItemSystem_OwnershipPolicy",
+    "path": {
+      "key": "prevent-duplicate-equipment-and-ability-acquisition",
+      "title": "装備と技の新規取得をカテゴリと品目IDごとに1個までにする",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.Add",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.HasUniqueEquipmentOrAbility",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Shop/ShopLogic.cs",
+          "symbol": "ShopLogic.TryBuy",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.GetCount(int, ItemCategory)",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/UniqueItemOwnershipTests.cs"
+      ],
+      "notes": "武器・盾・コア・プレイヤー魔法・連携技の新規取得をカテゴリとIDごとに1個に制限する。旧保存にある在庫を保持し、所持済み商品の購入は支払い前に拒否する。消耗品と素材の複数スタック、および装備や技に必要な通常枠を維持する。"
+    }
+  },
+  {
     "feature": "EquipmentSystem_EquipUnequip",
     "path": {
       "key": "open-native-3d-routes-with-owned-movement-abilities",
