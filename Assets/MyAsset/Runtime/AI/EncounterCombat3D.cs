@@ -396,7 +396,8 @@ namespace Game.Runtime
                 if (!detachedJump) { actor.Motor.SimulateFixedStep(airborne, false, Time.fixedDeltaTime); }
                 return;
             }
-            bool reactiveGuard = !movementBlocked && member.HoldProjectileGuard(actions, obstructionLayers);
+            bool reactiveGuard = !movementBlocked && member.HoldProjectileGuard(actions, obstructionLayers,
+                _observation.Tick, _orders.ContainsKey(faction));
             if (reactiveGuard && (!IsRunning || !IsParticipant(actor) || actor.Actor != owner)) { return; }
             if (movementBlocked || reactiveGuard)
             {
