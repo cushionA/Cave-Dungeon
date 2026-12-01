@@ -908,7 +908,22 @@ namespace Game.Runtime
                 EndOrder(faction, order, FieldOrderReceiptStatus.Failed);
                 return;
             }
-            if (order.hitLeader.IsValid && !order.sequenceEnded && !IsCurrentAssignedHit(order)) { EndAssignedHit(order); }
+            if (order.hitLeader.IsValid && !order.sequenceEnded)
+            {
+                ExplosiveProp3D prop = order.directExplosive;
+                if (!IsCurrentAssignedHit(order)) { EndAssignedHit(order); }
+                else if (order.leadInstance == 0 && order.directExplosiveGeneration != 0
+                    && (prop == null || !prop.isActiveAndEnabled || prop.HasDetonated
+                        || prop.Generation != order.directExplosiveGeneration || prop.gameObject.scene != gameObject.scene))
+                {
+                    // 古い装置を待ち続けず、同じ号令で対象への通常攻撃を続ける。
+                    EndAssignedHit(order);
+                    order.hitLeader = default;
+                    order.hitFollower = default;
+                    order.directExplosive = null;
+                    order.directExplosiveGeneration = 0;
+                }
+            }
             DropMissingOrderRecipients(faction, order);
         }
 
