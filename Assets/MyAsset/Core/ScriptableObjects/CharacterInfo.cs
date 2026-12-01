@@ -44,6 +44,21 @@ namespace Game.Core
         public StatModifier baseAttributes;
 
         [TitleGroup("基礎ステータス")]
+        [Tooltip("装備重量上限の基準値。正の有限値で能力による導出を有効にする。")]
+        [MinValue(0)]
+        public float baseEquipmentWeightCapacity;
+
+        [TitleGroup("基礎ステータス")]
+        [Tooltip("配分・装備による筋力1点あたりの装備重量上限加算")]
+        [MinValue(0)]
+        public float equipmentWeightCapacityPerStr;
+
+        [TitleGroup("基礎ステータス")]
+        [Tooltip("配分・装備による持久力1点あたりの装備重量上限加算")]
+        [MinValue(0)]
+        public float equipmentWeightCapacityPerEnd;
+
+        [TitleGroup("基礎ステータス")]
         [MinValue(1)]
         public int maxHp;
 
@@ -64,6 +79,31 @@ namespace Game.Core
         [Tooltip("消費後の回復開始までの遅延（秒）")]
         [MinValue(0)]
         public float staminaRecoveryDelay;
+
+        [TitleGroup("基礎ステータス")]
+        [Tooltip("配分・装備による持久力1点あたりの最大スタミナ加算")]
+        [MinValue(0)]
+        public float maxStaminaPerEnd;
+
+        [TitleGroup("基礎ステータス")]
+        [Tooltip("配分・装備による持久力1点あたりの毎秒スタミナ回復加算")]
+        [MinValue(0)]
+        public float staminaRecoveryRatePerEnd;
+
+        [TitleGroup("基礎ステータス")]
+        [Tooltip("配分・装備による体力1点あたりの斬撃・打撃・刺突防御加算")]
+        [MinValue(0)]
+        public int physicalDefensePerVit;
+
+        [TitleGroup("基礎ステータス")]
+        [Tooltip("配分・装備による精神1点あたりの火・雷・光・闇防御加算")]
+        [MinValue(0)]
+        public int elementalDefensePerMnd;
+
+        [TitleGroup("基礎ステータス")]
+        [Tooltip("配分・装備による精神1点あたりの状態異常の蓄積発症閾値倍率への加算")]
+        [MinValue(0)]
+        public float statusThresholdBonusPerMnd;
 
         // ─────────────────────────────────────────────
         //  属性攻撃力・防御力（7属性）
@@ -134,6 +174,19 @@ namespace Game.Core
         [Tooltip("回避中の移動速度倍率（moveSpeed に対する倍率）。MoveParams.dashSpeed が設定されている場合はそちらを優先")]
         [MinValue(0)]
         public float dodgeSpeedMultiplier = 2.5f;
+
+        [TitleGroup("移動パラメータ")]
+        [Tooltip("3D回避の装備重量比率を求める重量上限の導出が未設定の場合に使う容量。0 の場合は重量補正なし。")]
+        [MinValue(0)]
+        public float dodgeWeightCapacity;
+
+        [TitleGroup("移動パラメータ")]
+        [Tooltip("3D回避速度の倍率。横軸は現在の総装備重量÷装備重量上限。未設定なら従来の回避速度を使用。")]
+        public AnimationCurve dodgeSpeedByWeightRatio;
+
+        [TitleGroup("基礎ステータス")]
+        [Tooltip("3Dのスタミナ回復倍率。横軸は総装備重量÷導出した装備重量上限。未設定なら倍率1。")]
+        public AnimationCurve staminaRecoveryByWeightRatio;
 
         [TitleGroup("移動パラメータ")]
         [Tooltip("スプリント時の移動速度倍率（moveSpeed に対する倍率）")]
@@ -261,7 +314,15 @@ namespace Game.Core
                     maxArmor = maxArmor,
                     staminaRecoveryRate = staminaRecoveryRate,
                     staminaRecoveryDelay = staminaRecoveryDelay,
+                    maxStaminaPerEnd = maxStaminaPerEnd,
+                    staminaRecoveryRatePerEnd = staminaRecoveryRatePerEnd,
+                    physicalDefensePerVit = physicalDefensePerVit,
+                    elementalDefensePerMnd = elementalDefensePerMnd,
+                    statusThresholdBonusPerMnd = statusThresholdBonusPerMnd,
                     attributes = baseAttributes,
+                    baseEquipmentWeightCapacity = baseEquipmentWeightCapacity,
+                    equipmentWeightCapacityPerStr = equipmentWeightCapacityPerStr,
+                    equipmentWeightCapacityPerEnd = equipmentWeightCapacityPerEnd,
                     combat = new CombatStats
                     {
                         attack = baseAttack,

@@ -15,6 +15,66 @@ namespace Game.Tests.EditMode
         };
 
         [Test]
+        public void CharacterStats_DefenseRates_UseOnlyAllocatedAndEquippedAttributesAndKeepDirectBonuses()
+        {
+            CharacterBaseStats basis = Basis();
+            basis.combat.defense = new ElementalStatus { slash = 10, strike = 11, pierce = 12, fire = 21, thunder = 22, light = 23, dark = 24 };
+            var growth = new CharacterGrowth { level = 1, allocatedStats = new StatModifier { vit = 2, mnd = 3 } };
+            var shield = new EquipmentStatModifiers
+            {
+                attributes = new StatModifier { vit = 1, mnd = -1 },
+                defenseBonus = new ElementalStatus { slash = 4, fire = 7 },
+            };
+            Assert.AreEqual(14, CharacterStatCalculator.CalculateDerived(basis, growth, default, default, shield, default).combat.defense.slash);
+
+            object authored = basis;
+            typeof(CharacterBaseStats).GetField("physicalDefensePerVit")?.SetValue(authored, 2);
+            typeof(CharacterBaseStats).GetField("elementalDefensePerMnd")?.SetValue(authored, 3);
+            basis = (CharacterBaseStats)authored;
+
+            CombatStats armed = CharacterStatCalculator.CalculateDerived(basis, growth, default, default, shield, default).combat;
+            Assert.AreEqual(20, armed.defense.slash);
+            Assert.AreEqual(17, armed.defense.strike);
+            Assert.AreEqual(18, armed.defense.pierce);
+            Assert.AreEqual(34, armed.defense.fire);
+            Assert.AreEqual(28, armed.defense.thunder);
+            Assert.AreEqual(29, armed.defense.light);
+            Assert.AreEqual(30, armed.defense.dark);
+            Assert.AreEqual(basis.combat.statusDefense, armed.statusDefense);
+            CombatStats unarmed = CharacterStatCalculator.CalculateDerived(basis, growth, default, default, default, default).combat;
+            Assert.AreEqual(14, unarmed.defense.slash);
+            Assert.AreEqual(30, unarmed.defense.fire);
+        }
+
+        [TestCase(0f, 125f)]
+        [TestCase(-0.5f, 125f)]
+        [TestCase(float.NaN, 125f)]
+        [TestCase(float.PositiveInfinity, 125f)]
+        [TestCase(float.NegativeInfinity, 125f)]
+        [TestCase(0.5f, 225f)]
+        [TestCase(float.MaxValue, float.MaxValue)]
+        public void CharacterStats_MndThresholdRate_UsesOnlyFinitePositiveAuthoring(float rate, float expected)
+        {
+            CharacterBaseStats basis = Basis();
+            basis.combat.statusDefense = new StatusEffectDefenseProfile
+            {
+                thresholdMultiplierBonus = 0.25f,
+                commonReduction = 0.5f,
+                poison = new StatusEffectDefense { immune = true },
+            };
+            object authored = basis;
+            typeof(CharacterBaseStats).GetField("statusThresholdBonusPerMnd")?.SetValue(authored, rate);
+            basis = (CharacterBaseStats)authored;
+            var growth = new CharacterGrowth { level = 1, allocatedStats = new StatModifier { mnd = 2 } };
+            StatusEffectDefense poison = CharacterStatCalculator.CalculateDerived(basis, growth, default, default, default, default)
+                .combat.statusDefense.Resolve(StatusEffectId.Poison, 0.5f);
+
+            Assert.AreEqual(expected, poison.threshold);
+            Assert.AreEqual(0.75f, poison.accumulationReduction);
+            Assert.IsTrue(poison.immune);
+        }
+
+        [Test]
         public void CharacterStats_Registration_FillsDerivedMaximaWithoutApplyingBaseAttributesTwice()
         {
             CharacterBaseStats basis = Basis();

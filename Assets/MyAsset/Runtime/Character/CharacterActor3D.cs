@@ -114,10 +114,25 @@ namespace Game.Runtime
                 _staminaRecoveryWait = Mathf.Max(0f, _staminaRecoveryWait - deltaTime);
                 if (!dodging && vitals.staminaRecoveryRate > 0f && current < vitals.maxStamina)
                 {
-                    vitals.currentStamina = Mathf.Min(vitals.maxStamina, current + vitals.staminaRecoveryRate * recoveryTime);
+                    float multiplier = WeightStaminaRecoveryMultiplier();
+                    float next = multiplier == 1f
+                        ? current + vitals.staminaRecoveryRate * recoveryTime
+                        : (float)(current + (double)vitals.staminaRecoveryRate * recoveryTime * multiplier);
+                    vitals.currentStamina = Mathf.Min(vitals.maxStamina, next);
                 }
             }
             _lastStamina = vitals.currentStamina;
+        }
+
+        private float WeightStaminaRecoveryMultiplier()
+        {
+            AnimationCurve curve = characterInfo.staminaRecoveryByWeightRatio;
+            if (curve == null || curve.length == 0) { return 1f; }
+
+            EquipmentStatus equipment = GameManager.Data.GetEquipmentStatus(_objectHash);
+            if (!equipment.usesDerivedWeightCapacity || !float.IsFinite(equipment.weightRatio)) { return 1f; }
+            float multiplier = curve.Evaluate(equipment.weightRatio);
+            return multiplier > 0f && float.IsFinite(multiplier) ? multiplier : 1f;
         }
 
         internal void ReleaseAnimation()

@@ -47,6 +47,9 @@ namespace Game.Core
         public float anticipationDuration => Data.anticipationDuration;
         public float activeDuration => Data.activeDuration;
         public float recoveryDuration => Data.recoveryDuration;
+        public float chargeTimeMin => Data.chargeTimeMin;
+        public float chargeTimeMax => Data.chargeTimeMax;
+        public float chargeDamageMultiplier => Data.chargeDamageMultiplier;
         public float cancelAfter => Data.cancelAfter;
         public float cancelPoint => Data.cancelPoint;
         public ActionEndMode endMode => Data.endMode;
@@ -79,6 +82,9 @@ namespace Game.Core
                 && captured.anticipationDuration == source.anticipationDuration
                 && captured.activeDuration == source.activeDuration
                 && captured.recoveryDuration == source.recoveryDuration
+                && captured.chargeTimeMin == source.chargeTimeMin
+                && captured.chargeTimeMax == source.chargeTimeMax
+                && captured.chargeDamageMultiplier == source.chargeDamageMultiplier
                 && captured.cancelAfter == source.cancelAfter
                 && captured.cancelPoint == source.cancelPoint
                 && captured.endMode == source.endMode

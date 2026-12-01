@@ -29,6 +29,10 @@ Tab／LT で戦闘準備を開き、所持品の武器・コアと習得済み�
 
 戦闘装備の記録がない旧セーブには、シーンに設定された初期の武器・コア・魔法を所持品の空きに応じて付与する。所持済みの品はそのまま使い、空きができるたびに残りを付与する。移行中は品目のカテゴリとIDごとに受け取り済みを保存する。途中で受け取った品を所持品から除いても、空いた枠には残りの初期品を入れる。初期設定の装備や魔法は入手時点で使えるようにする。途中でプレイヤーが装備を替えたり魔法枠を空けたりした場合はその選択を優先する。付与途中で保存したスロットを読み直しても、所持品と選択を復元して残りの付与を続ける。[装備の保存](../../Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs)
 
+## 3Dの作者指定チャージ
+
+`chargeTimeMin` が0の技は従来どおり押下で実行する。正の最小時間を設定した技では、予備動作の後に溜めへ進み、同じ入力と個体世代の解放で有効時間へ進む。最小時間未満は倍率1、最小時間の1から `chargeTimeMax` の `chargeDamageMultiplier` まで線形に補間する。最大時間は倍率の上限に達する時間で、解放まで発動を待つ。溜め中は設定した `chargeLoopClip` を繰り返し、3Dでループが未設定なら予備動作クリップの最終ポーズを保持する。解放時に決まった倍率を発動に渡す。マルチロック対応の押下・解放は標的選択を優先する。入力の無効化や個体の交代で解除された保持は攻撃を発動しない。 [攻撃定義](../../Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs)・[3D入力](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs)
+
 ## 3Dのモーション再生
 
 キャラクターの `Animation Controller` に表示用の `CharacterAnimationController` を設定する。そのAnimatorで基本姿勢と技のクリップを混ぜる。試作の騎士は `Speed`、`Grounded`、`Guarding`、`Dodging` をAnimatorに渡して待機・歩行・空中・ガード・回避を表示する。座標と接地は3Dモーターが確定する。[3Dキャラクター](../../Assets/MyAsset/Runtime/Character/CharacterActor3D.cs) [再生処理](../../Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs)
@@ -102,6 +106,13 @@ public class WeaponHolder : MonoBehaviour, IAbility
 命中履歴は攻撃の有効時間ごとに作り、対象を登録世代付きの `ActorRef` で区別する。対象が判定から出ても、同じ攻撃が続く間は回数と間隔を引き継ぐ。2D の近接は接触中、3D の近接と直接の床範囲攻撃は `Active` 中に再判定する。再命中時もその場の接触や床の条件を照合する。
 
 ## 攻撃移動 (AttackMover)
+
+3Dプレイヤーの接地中の近接攻撃では、`ActionMovementProfile` に設定した固定方向の移動を適用する。向きは攻撃が受理された時点の水平な正面を使う。`startTime` から `duration` の間、設定した `speed` で前進する。`duration` が 0 の場合は攻撃の終了まで前進する。固定ステップが移動区間の境界をまたぐときは重なった時間に応じた距離を `CharacterController` に渡す。壁と床は通常の3D移動と同じ衝突判定を使う。回避を先に処理し、攻撃の中断後は前進しない。
+
+固定方向の前進には、近接攻撃が実行中に `HorizontalMovement` を占有している必要がある。固定方向の技がこの行動リソースを占有している間、ジャンプ入力は既存の猶予時間だけ保留される。猶予内に攻撃が終了し、接地していれば踏み切る。この制限は前進の速度や移動区間の設定に依存しない。
+
+入力量に応じた技移動、空中での攻撃移動、敵への接触時のすり抜け・停止・運搬は別途接続する。
+
 ```csharp
 public class AttackMover
 {
