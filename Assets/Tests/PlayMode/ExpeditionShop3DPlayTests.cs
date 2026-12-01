@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections;
 using System.Globalization;
+using System.IO;
 using System.Reflection;
 using Game.Core;
 using Game.Runtime;
@@ -199,6 +200,86 @@ namespace Game.Tests.PlayMode
             Submit(ButtonNamed("shop-buy-0"));
             AssertTradeState(k_StartingBalance - k_BuyPrice, 1, 0);
             Assert.That(inventory.ItemCount, Is.EqualTo(InventoryManager.k_MaxSlotCount));
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Shop_FiniteStockSurvivesReopeningAndSlotLoadWithoutSharingAcrossStores()
+        {
+            ExpeditionShop3D firstShop = _merchant.GetComponent<ExpeditionShop3D>();
+            SetField(firstShop, "storeId", "supply-north");
+            object listing = new ExpeditionShopCatalog3D.Listing(k_ItemId, ItemCategory.Consumable, "回復薬", k_BuyPrice, 3);
+            SetField(listing, "hasLimitedStock", true);
+            SetField(listing, "stockLimit", 1);
+            SetField(listing, "listingId", "draught");
+            SetField(_catalog, "listings", new[] { (ExpeditionShopCatalog3D.Listing)listing });
+            GameManager.Currency.Add(k_BuyPrice - 1);
+            OpenFromMerchant();
+            Button buy = ButtonNamed("shop-buy-0");
+            Submit(buy);
+            AssertTradeState(k_BuyPrice - 1, 0, 0);
+            Assert.IsTrue(buy.enabledInHierarchy);
+
+            GameManager.Currency.Add(k_StartingBalance - k_BuyPrice + 1);
+            for (int index = 0; index < InventoryManager.k_MaxSlotCount; index++)
+            {
+                Assert.That(GameManager.Inventory.Add(3000 + index, ItemCategory.Material, 1, 1), Is.EqualTo(1));
+            }
+            Submit(buy);
+            AssertTradeState(k_StartingBalance, 0, 0);
+            Assert.IsTrue(buy.enabledInHierarchy);
+            Assert.That(GameManager.Inventory.Remove(3000, 1), Is.EqualTo(1));
+
+            Submit(buy);
+            AssertTradeState(k_StartingBalance - k_BuyPrice, 1, 0);
+            Assert.IsFalse(buy.enabledInHierarchy);
+            SubmitIfAvailable(buy);
+            AssertTradeState(k_StartingBalance - k_BuyPrice, 1, 0);
+            Submit(ButtonNamed("shop-sell-0"));
+            Assert.IsFalse(buy.enabledInHierarchy, "売却は補充しない");
+            Submit(ButtonNamed("shop-close"));
+
+            OpenFromMerchant();
+            Assert.IsFalse(ButtonNamed("shop-buy-0").enabledInHierarchy);
+            Submit(ButtonNamed("shop-close"));
+            SaveSlotData exhausted = GameManager.Saves.Save(0);
+            Assert.IsNotNull(exhausted);
+
+            GameObject other = new GameObject("Other shop merchant");
+            other.transform.position = _merchant.transform.position;
+            NpcInteraction3D otherInteraction = other.AddComponent<NpcInteraction3D>();
+            SetField(otherInteraction, "interactionType", InteractionType.Shop);
+            ExpeditionShop3D otherShop = other.AddComponent<ExpeditionShop3D>();
+            SetField(otherShop, "storeId", "supply-south");
+            SetField(otherShop, "catalog", _catalog);
+            SetField(otherShop, "panel", _document.GetComponent<ExpeditionShopPanel3D>());
+            otherInteraction.Interact(_knight.Actor.Hash);
+            Assert.IsTrue(ButtonNamed("shop-buy-0").enabledInHierarchy);
+            Submit(ButtonNamed("shop-close"));
+
+            GameManager.Saves.SetSlotData(1, new SaveSlotData(1));
+            Assert.IsTrue(GameManager.Saves.Load(1));
+            OpenFromMerchant();
+            Assert.IsTrue(ButtonNamed("shop-buy-0").enabledInHierarchy, "旧セーブには有限在庫の記録がない");
+            Submit(ButtonNamed("shop-close"));
+
+            string directory = Path.Combine(Path.GetTempPath(), "CaveShopStock-" + System.Guid.NewGuid().ToString("N"));
+            try
+            {
+                var store = new SaveDataStore(directory);
+                Assert.IsTrue(store.TryWriteToDisk(exhausted));
+                SaveSlotData fromDisk = store.ReadFromDisk(0);
+                Assert.IsNotNull(fromDisk);
+                GameManager.Saves.SetSlotData(0, fromDisk);
+                Assert.IsTrue(GameManager.Saves.Load(0));
+                OpenFromMerchant();
+                Assert.IsFalse(ButtonNamed("shop-buy-0").enabledInHierarchy);
+                AssertTradeState(k_StartingBalance - k_BuyPrice + k_SellPrice, 0, 0);
+            }
+            finally
+            {
+                if (Directory.Exists(directory)) { Directory.Delete(directory, true); }
+            }
             yield return null;
         }
 

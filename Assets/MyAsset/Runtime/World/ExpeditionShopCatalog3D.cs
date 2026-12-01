@@ -17,6 +17,13 @@ namespace Game.Runtime
             [SerializeField, Min(1)] private int maxStack;
             [SerializeField] private FlagConditionSet purchaseConditions;
 
+            [SerializeField] private bool hasLimitedStock;
+            [SerializeField, Min(0)] private int stockLimit;
+            [SerializeField] private string listingId;
+
+            internal int StockLimit => hasLimitedStock ? stockLimit : -1;
+            internal string ListingId => listingId;
+
             public int ItemId => itemId;
             public ItemCategory Category => category;
             public string DisplayName => displayName;
@@ -35,6 +42,9 @@ namespace Game.Runtime
                 this.buyPrice = buyPrice;
                 this.maxStack = maxStack;
                 this.purchaseConditions = purchaseConditions;
+                hasLimitedStock = false;
+                stockLimit = 0;
+                listingId = null;
             }
 
             internal bool CanPurchase(FlagManager flags, string mapId) => purchaseConditions.IsMet(flags, mapId);
@@ -46,6 +56,19 @@ namespace Game.Runtime
         [SerializeField] private Listing[] listings = Array.Empty<Listing>();
 
         internal int Count => listings?.Length ?? 0;
+        internal bool HasUniqueFiniteListingId(string id)
+        {
+            int matches = 0;
+            foreach (Listing listing in listings)
+            {
+                if (listing.StockLimit >= 0 && string.Equals(listing.ListingId, id, StringComparison.Ordinal))
+                {
+                    matches++;
+                }
+            }
+            return matches == 1;
+        }
+
         internal Listing GetListing(int index) => listings[index];
     }
 }
