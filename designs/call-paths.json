@@ -18822,5 +18822,85 @@
       ],
       "notes": "[P3][性能] 騎士の装備状態と表示の同期は接続済み。8e49bddの静的確認。PlayerCombatLoadout3D.cs:186,401–419 は装備変更の有無に関係なく描画フレームごとに所持数を確認し、InventoryManager.cs:270–281 が毎回全所持エントリを走査する。片手で武器・コア・盾を設定した全99エントリの例では、静止中でも3×99件/フレーム。装備選択画面を開かなくても発生する。絶対時間は未計測。装備・所持数・登録世代・ロード等の変更に追従しつつ、変化のないフレームで全走査しないことを計測する。攻撃終了まで遅延する武器表示、両手持ち、取得・売却・スロット切替も回帰確認する。"
     }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "warp-sister-behind-player-locked-enemy-in-native-3d",
+      "title": "連携時にシスターが騎士のロック中の敵の背後へ移動する設定を追加する",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs",
+          "symbol": "PlayerCharacterInput3D.MultiLockTargets",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs",
+          "symbol": "PlayerCharacterInput3D.ConsumeCooperation",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.TryResolveCooperation",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.TryCooperate",
+          "kind": "call"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs"
+      ],
+      "notes": "[要望][連携] 現行3Dは騎士に防御支援・攻撃支援・反射盾を適用する。旧2Dの WarpCoopAction は targetHash を受けて共有座標を更新する。3Dの連携入力には騎士がマークした敵とその背後の着地点を渡す経路がない。追加案は「騎士のロック中の敵」を対象にする背後ワープを連携の選択肢にすること。受入条件は、離れた2体のうち選んだ敵の現在の水平向きから背後を求め、安全な床とシスターの立てる空間を確認して移動すること。対象の死亡・ロック解除・着地点閉塞時は誤移動やMP／クールタイム消費を防ぐ。複数マーク時の選択順を明示して試験する。"
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "filter-sister-tactic-targets-by-current-player-locks",
+      "title": "シスターの戦術で「騎士がロック中の敵」を対象として選べるようにする",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs",
+          "symbol": "PlayerCharacterInput3D.MultiLockTargets",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.TargetFilter.cs",
+          "symbol": "CompanionAISettingsController.BuildTargetFilterSection",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/RuleBuilder/ExpeditionCompanionAISettings.cs",
+          "symbol": "ExpeditionCompanionAISettings.SetConfirmed",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Capture",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
+          "symbol": "AIQueryKernel.MatchesFilter / SelectTarget",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs",
+        "Assets/Tests/EditMode/AICore_TargetSelectorExtendedTests.cs"
+      ],
+      "notes": "[要望][仲間AI] 現行戦術の「プレイヤーを狙う相手」は敵から騎士への関係を調べる。新たに騎士自身が選択した対象を使う任意フィルターを戦術卓に追加する。既存3Dの攻撃用マルチロックは入力保持中だけ対象世代を公開する。受入条件は、有効時にシスターの通常の視認・敵性条件と現在のマークの両方を満たす候補だけを残し、複数なら既存の距離・HP等の並び順を使うこと。候補なしは既存の次ルール設定に従う。ロック解除・死亡・世代交代・ロード後に古い対象を使わず、任意設定と旧セーブの既定動作を保つ。"
+    }
   }
 ]
