@@ -6389,15 +6389,15 @@
         "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "騎士の入力と設定済み敵指揮官から出された3D集団戦の集合命令を、任務IDと対象の登録世代に紐付けて配送する。保留・受理・完了・失敗・取消の状況を個体ごとに扱う。失敗した世代の再割当を防ぎ、遭遇の即時再開では前の試行だけを取り消す。初回検証では Unity 6000.6.8f1 の PlayMode 22 件が通過し、応答経路を除いた対照では同時発令、完了応答からの再発令、実キーボード入力の3件が失敗した。 最終 PlayMode 24件が通過。再参加と同フレーム再開の対照では修正前に2件が失敗した。",
+      "notes": "騎士の入力と設定済み敵指揮官から出された3D集団戦の集合命令を、任務IDと対象の登録世代に紐付けて配送する。保留・受理・完了・失敗・取消の状況を個体ごとに扱う。失敗した世代の再割当を防ぎ、遭遇の即時再開では前の試行だけを取り消す。初回検証では Unity 6000.6.8f1 の PlayMode 22 件が通過し、応答経路を除いた対照では同時発令、完了応答からの再発令、実キーボード入力の3件が失敗した。 最終 PlayMode 24件が通過。再参加と同フレーム再開の対照では修正前に2件が失敗した。 実シーンの開始集合を統合後、既存回帰も再実行。9f96594 の集団戦実シーン、遭遇、号令入力、探索召喚、遠征モック、シスターの60件成功。実行ID: goal-feature-db-sol-authored-enemy-rally-green/PlayMode.i6eC1gzZ。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "b908e58fab84a0d22c581a55de088af5aa7b5fbf142e1de91de671b645331e98",
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "c703dd5660977da02024e115860d8c1b94408114c541aac5be02078e665cbb65",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "7785f1384954279c48b92459abe40fdb4b20f0a362b4b8e34875bb4ee12f12af",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "fdb3d09fbf95946c1a0dcc1a3dbaf0bac924ffafea8da03880499fb88aa5fc9f",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "a3a154de88e74959395d6b5a52dffbe3c385042f922286939ca2b96f61f0d7bb",
         "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "8a320dc188e110e4766958099a19814b824adaa3f44d945f78ee38a9eca8d08d",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "c95ac83627be75c27632ab610d57a13603ff262c8ebfcb8b5850e717a4414daf",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "5c0c8ac97a72d14b3cea299581a149ce8f9ae0e2124e24122b9b15ce7c81cae8",
         "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "ce01ec069fbaecb959be8ab60751cc3e6ef79af6cd37b9d926f45bbc9e15ad36"
       }
     }
@@ -6451,7 +6451,62 @@
         "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "集団戦の既存受付に任務IDを付け、騎士と設定済み敵指揮官の集合について個体の保留・受理・失敗・完了・取消を配送する。同時の敵味方集合、不許可の発令、応答と配置数の違い、完了通知からの再発令を確認する。騎士が探索で出す集合・防衛・集中攻撃の個体別応答は route-exploration-rally-receipts、route-exploration-defend-point-receipts、route-exploration-focus-fire-receipts を参照。集中攻撃の成功完了条件、敵指揮官AIの提案、個体からの目撃報告と支援要請が残る。"
+      "notes": "集団戦の既存受付に任務IDを付け、騎士と設定済み敵指揮官の集合について個体の保留・受理・失敗・完了・取消を配送する。同時の敵味方集合、不許可の発令、応答と配置数の違い、完了通知からの再発令を確認する。騎士が探索で出す集合・防衛・集中攻撃の個体別応答は route-exploration-rally-receipts、route-exploration-defend-point-receipts、route-exploration-focus-fire-receipts を参照。試作の集団戦実シーンに設定した敵指揮官の開始集合は route-authored-enemy-opening-rally を参照。集中攻撃の成功完了条件、敵指揮官AIの状況に応じた提案、個体からの目撃報告と支援要請が残る。"
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "route-authored-enemy-opening-rally",
+      "title": "作者が設定した敵指揮官から試行開始時の集合を配送する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
+          "symbol": "EncounterSession3D.TryStartEncounter",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.OnEncounterStarted",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.IssueOpeningEnemyRally",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.TryIssue",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs",
+          "symbol": "EncounterCombat3D.PublishOrderReceipts",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
+          "symbol": "GameEvents.OnFieldOrderReceipt",
+          "kind": "event"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
+      ],
+      "notes": "集団戦テストシーンでは、開始集合が有効な試行に限り、設定済みの敵指揮官の登録世代を確認し、固定更新から既存の集合号令を一度発令する。騎士の集合と同時進行し、敵前衛の移動と受理、味方の凍結中の保留、陣営ごとの異なる任務IDと独立した取消を確認。2026-12-01、Unity 6000.6.8f1 Play Mode。bba431c は敵の開始集合が届かず失敗。実行ID: goal-feature-db-sol-authored-enemy-rally-red/PlayMode.I0ROdTYC。9f96594 の集団戦実シーン、遭遇、号令入力、探索召喚、遠征モック、シスターの60件成功。実行ID: goal-feature-db-sol-authored-enemy-rally-green/PlayMode.i6eC1gzZ。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "b908e58fab84a0d22c581a55de088af5aa7b5fbf142e1de91de671b645331e98",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "c703dd5660977da02024e115860d8c1b94408114c541aac5be02078e665cbb65",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "fdb3d09fbf95946c1a0dcc1a3dbaf0bac924ffafea8da03880499fb88aa5fc9f",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "8a320dc188e110e4766958099a19814b824adaa3f44d945f78ee38a9eca8d08d",
+        "Assets/Scenes/GroupBattle3DTestScene.unity": "76b10b99e043ef6df537b2802cd6f9c5d23d4a8ad5b49194be429891fd11aee6",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "0a3997a6cd9c363cdaf665e530982bbf095aef3f5beba3fe5c1251069718c4a5"
+      }
     }
   },
   {
@@ -6675,14 +6730,14 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "公開APIで発令した集合は、同室の指揮官の権限と発令者の登録世代を固定更新ごとに確認する。指揮官を観測・攻撃対象や移動担当に追加せず、登録済み召喚の移動、再登録・身体無効化・別室移動による旧号令の失効と、騎士の集合を検証した。配布シーンのAI自動発令と個体別応答は別経路。2026-12-01、Unity 6000.6.8f1 Play Mode。562e51e では発令成功後も召喚が動かず新規回帰が失敗。33a3066 では遭遇、号令入力、集団戦シーン、遠征モックの26件すべて成功、失敗・スキップ0。実行ID: goal-feature-db-sol-rally-commander-red/PlayMode.LnFVzBV1、goal-feature-db-sol-rally-commander-green/PlayMode.spMIT69D。",
+      "notes": "公開APIで発令した集合は、同室の指揮官の権限と発令者の登録世代を固定更新ごとに確認する。指揮官を観測・攻撃対象や移動担当に追加せず、登録済み召喚の移動、再登録・身体無効化・別室移動による旧号令の失効と、騎士の集合を検証した。配布シーンのAI自動発令と個体別応答は別経路。2026-12-01、Unity 6000.6.8f1 Play Mode。562e51e では発令成功後も召喚が動かず新規回帰が失敗。33a3066 では遭遇、号令入力、集団戦シーン、遠征モックの26件すべて成功、失敗・スキップ0。実行ID: goal-feature-db-sol-rally-commander-red/PlayMode.LnFVzBV1、goal-feature-db-sol-rally-commander-green/PlayMode.spMIT69D。 実シーンの開始集合を統合後、既存回帰も再実行。9f96594 の集団戦実シーン、遭遇、号令入力、探索召喚、遠征モック、シスターの60件成功。実行ID: goal-feature-db-sol-authored-enemy-rally-green/PlayMode.i6eC1gzZ。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "fca55ef61bcae84b2228b4f7440dfb2ffb159588430f4463fe347e331726b697",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "426d6cbbb5668910ba8404f8f3db40ca1e3597c46bdca661fafd0bcaf3787b9d",
+        "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "fdb3d09fbf95946c1a0dcc1a3dbaf0bac924ffafea8da03880499fb88aa5fc9f",
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "6d980fe371d4bc5d554a4840b6cade59fe9dcb58d297f9c85a10a38417e6fb8b",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
         "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "2fca5951625196ddd2b073c3877d1eb819063f421c8f5bdc162dda00d793be49",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "25cdf826f24e1ce2f019f4fd07b4bd7c98d0d2519bb6973eca7fab82ffc424c4"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "5c0c8ac97a72d14b3cea299581a149ce8f9ae0e2124e24122b9b15ce7c81cae8"
       }
     }
   },
