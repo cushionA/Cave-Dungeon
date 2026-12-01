@@ -272,6 +272,47 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator LoadoutWeight_WhenEquipmentChangesAndSlotReloads_RecalculatesFromCurrentGear()
+        {
+            const int swordId = 1801, bowId = 1802, firstCoreId = 1803, nextCoreId = 1804;
+            EquipmentDefinition sword = CreateGear(EquipSlot.Weapon, 0, weight: 8);
+            EquipmentDefinition bow = CreateGear(EquipSlot.Weapon, 0, weight: 12);
+            EquipmentDefinition firstCore = CreateGear(EquipSlot.Core, 0, weight: 3);
+            EquipmentDefinition nextCore = CreateGear(EquipSlot.Core, 0, weight: 5);
+            AttackInfo swordAttack = CreateAttack("Sword", AttackCategory.Melee);
+            swordAttack.attack3D = new AttackProfile3D
+            {
+                shape = AttackShape3D.Melee, localCenter = new Vector3(0f, 0.8f, 1.2f), halfExtents = Vector3.one,
+            };
+            PlayerCombatLoadout3D loadout = CreateKnight(
+                weapons: new[] { Weapon(swordId, sword, swordAttack), Weapon(bowId, bow, CreateProjectile("Bow", AttackCategory.Ranged)) },
+                cores: new[] { Core(firstCoreId, firstCore), Core(nextCoreId, nextCore) });
+            yield return null;
+            int owner = _knight.Actor.Hash;
+            Assert.AreEqual(0f, GameManager.Data.GetEquipmentStatus(owner).totalWeight);
+
+            Assert.AreEqual(1, GameManager.Inventory.Add(swordId, ItemCategory.Weapon, 1, 1));
+            Assert.AreEqual(1, GameManager.Inventory.Add(bowId, ItemCategory.Weapon, 1, 1));
+            Assert.AreEqual(1, GameManager.Inventory.Add(firstCoreId, ItemCategory.Core, 1, 1));
+            Assert.AreEqual(1, GameManager.Inventory.Add(nextCoreId, ItemCategory.Core, 1, 1));
+            Assert.IsTrue(loadout.TryEquipWeapon(swordId));
+            Assert.IsTrue(loadout.TryEquipCore(firstCoreId));
+            Assert.AreEqual(11f, GameManager.Data.GetEquipmentStatus(owner).totalWeight);
+            Assert.IsNotNull(GameManager.Saves.Save(0));
+
+            for (int i = 0; i < 2; i++)
+            {
+                Assert.IsTrue(loadout.TryEquipWeapon(bowId));
+                Assert.IsTrue(loadout.TryEquipCore(nextCoreId));
+                Assert.AreEqual(17f, GameManager.Data.GetEquipmentStatus(owner).totalWeight);
+                Assert.IsTrue(GameManager.Saves.Load(0));
+                Assert.AreEqual(swordId, loadout.CurrentWeaponId);
+                Assert.AreEqual(firstCoreId, loadout.CurrentCoreId);
+                Assert.AreEqual(11f, GameManager.Data.GetEquipmentStatus(owner).totalWeight);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator LoadoutSkill_SelectingOrClearingAnOwnedSpellSlot_DeterminesTheCastAndCost()
         {
             const int quickId = 1805, heavyId = 1806;
@@ -412,10 +453,11 @@ namespace Game.Tests.PlayMode
             return attack;
         }
 
-        private EquipmentDefinition CreateGear(EquipSlot slot, int attackBonus, AbilityFlag flags = AbilityFlag.None)
+        private EquipmentDefinition CreateGear(EquipSlot slot, int attackBonus, AbilityFlag flags = AbilityFlag.None, int weight = 0)
         {
             EquipmentDefinition gear = ScriptableObject.CreateInstance<EquipmentDefinition>();
             SetField(gear, "_slot", slot);
+            SetField(gear, "_weight", weight);
             SetField(gear, "_grantedFlags", flags);
             SetField(gear, "_statModifiers", new EquipmentStatModifiers { attackBonus = new ElementalStatus { slash = attackBonus } });
             _assets.Add(gear);
