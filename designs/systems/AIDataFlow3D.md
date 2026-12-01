@@ -121,3 +121,9 @@ flowchart LR
 | 4 | `AICore_CommandCoordination3D` | `synchronize-assigned-actions` — 指定した味方・技・対象の合図でだけ連携が起きる。担当不在・合図の不成立で期限内に解除できる。 |
 
 接続・検証状況は機能DBに記録する。既存の地形・ギミック経路は `AICore_TerrainDecisionDataFlow`、現行の号令・集団戦は `DungeonExpedition_AllyRoster`、近傍の弾観測と3D表示は `Projectile_NearbyObservation` と `Animation_Native3DActionPresentation` を参照する。 [経路マニフェスト](../call-paths.json)・[DBへの取り込みと欠損・瑕疵の一覧](../../docs/FUTURE_TASKS.md#3dのaiと指揮のデータフロー)
+
+集団戦の標的選択は `select-recipient-scoped-native-3d-sighting` で追跡する。受信者の観測時の足元から標的を選び、同じ陣営・遭遇範囲・物理空間の目撃を接近に使う。遭遇範囲は遭遇側が検査した参加者に適用する。遭遇範囲の指定がない観測はシーンごとに分ける。同じ標的を自身でも目撃した場合は自身の目撃を選ぶ。攻撃判断は自身の目撃を要する。各目撃は観測tickと目撃した個体を持つ。シスターとの共通形式、床参照、最後の報告の保持は `project-observer-scoped-facts` で追跡する。 [3D遭遇の観測](../../Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs)
+
+遭遇の目撃は標的の足元の3D座標、物理空間、そのtickで有効だった支持床を持つ。味方の目撃を使うときも同じ値を受け取る。支持床を確認できなかった目撃と、標的自体を未観測の場合を区別する。無効になった床は次の観測から除く。
+
+自律で接近する個体は、現在の目撃がなくなったときに同じ遭遇で最後に使った目撃地点へ歩く。報告地点への移動は現在の足元の高さ・床・遮蔽物を確認し、移動区間が通る場合に限る。現在の直接目撃や味方の目撃、号令、配置、帰還先を優先する。古い目撃で攻撃や号令を受理しない。到着、参加個体の世代や陣営・物理空間の失効、遭遇の終了で保持を終える。
