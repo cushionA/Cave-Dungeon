@@ -52,6 +52,9 @@ namespace Game.Core
         /// <summary>homingStrength の時間変動量。0 で一定（互換）。</summary>
         public float homingAcceleration;
 
+        /// <summary>3D追尾弾が自動取得・維持に使う索敵半径。0で無効。</summary>
+        public float homingSearchRadius3D;
+
         /// <summary>startScale を安全に取得する（0 は 1f として扱う）。</summary>
         public readonly float GetEffectiveStartScale()
         {
