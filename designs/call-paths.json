@@ -7553,52 +7553,55 @@
     "path": {
       "key": "special-terrain-traversal",
       "title": "能力に応じた特殊移動リンクと着地後の経路再開",
-      "implementation_status": "planned",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
-          "file": "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs",
-          "symbol": "ActionExecutorController.RefreshAIMovement",
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
           "kind": "entry"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
-          "symbol": "GameActionRuntime.BeginJump",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/Movement/GroundMovementLogic.cs",
-          "symbol": "GroundMovementLogic.TryStartJump",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Character/BaseCharacter.Physics.cs",
-          "symbol": "BaseCharacter.SetPhysicsVelocity",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Character/BaseCharacter.cs",
-          "symbol": "BaseCharacter.CaptureSimulationPhysics",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Physics/RigidbodyCharacterPhysics2D.cs",
-          "symbol": "RigidbodyCharacterPhysics2D.QueryGround",
+          "file": "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs",
+          "symbol": "EncounterJumpLink3D",
           "kind": "read"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
-          "symbol": "GameActionRuntime.EndJump",
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs",
+          "symbol": "EncounterCombatant3D.CanUseJumpLinks",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.FindRoute / TryFollow",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.TryContinueJump / RejectJump",
           "kind": "output"
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/PlayerActionCancellationTests.cs",
-        "Assets/Tests/PlayMode/CharacterPhysicsBoundaryTests.cs"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs"
       ],
-      "notes": "既存のプレイヤーはBeginJumpで行動を受理し、移動処理で鉛直速度を設定する。AIの選択経路からこの踏切と着地判定につなぐ。シーンの固定リンクIDに踏切・着地アンカー、動作、方向を持たせ、NavMeshリンクの実行時IDと対応させる。同程度の高さの溝・降下は自動生成の候補とし、登り・特殊動作は手配置する。能力で使えるリンクを絞り、歩行区間と特殊区間の順序を保つ。TestSceneBuilder.CreateGapの下には床が続くため、検証には床を分けた溝と迂回橋を使う。同じ目的地へ、跳べるキャラは溝を越え、歩行のみのキャラは橋を渡る。現行のQueryGroundが返す接地と法線に加え、予定した足場への着地を確認して歩行を再開する。別の足場への着地、着地失敗、着地点の閉塞では再探索する。 3D遭遇の片方向ジャンプと歩行の切替はtraverse-native-3d-jump-linksで接続した。3Dの下段へはリンクごとに最大落差を設定でき、上段への跳躍はtraverse-native-3d-upward-jump-linksで追う。2DのAIと特殊移動の接続、リンクの自動生成、その他の特殊動作は残る。 上段リンクについては、個体がリンクを利用できることと、指定床が実際の支持面であることを追加検証した。 3Dの跳躍中に指定床を失った場合は水平誘導を止め、実床への接地まで鉛直移動を続けることを検証した。 3Dの検証用遭遇では、指定床の喪失後に別の歩行経路を選び直し、同じ標的への接近と実命中まで確認した。",
-      "verification_hashes": {}
+      "notes": "現行のネイティブ3Dで、検証用遭遇に手配置した踏切・着地アンカー、指定床、片方向リンクを対象に接続を確認した。ジャンプ能力と実モーターで溝・上り・下りを横断し、指定床に接地して接近と命中を続ける。能力がない場合や着地点が塞がれた場合は歩行経路を選ぶ。跳躍中に指定床を失うと水平誘導を止める。別の支持面に着地した後、設定した坂を経由して別の上段床へ進み、同じ標的に実際に命中した。Unity 6000.6.8f1の遭遇・召喚PlayModeは床喪失の修正後46件（23a56cd、PlayMode.c8t18jqH）、迂回後の命中を追加した版で47件（717c4c0、PlayMode.1Hmzm7Pj）が成功した。 検証対象のアンカーはテスト内の配置。出荷マップの配置、任意のNavMesh連携、リンクの自動生成、その他の特殊移動は別の経路で扱う。 旧2DのプレイヤーはBeginJumpとQueryGroundで踏切と接地を処理する。PlayerActionCancellationTestsとCharacterPhysicsBoundaryTestsはその既存経路の証跡として残し、今回の3D検証範囲には含めない。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "8e2e7c93ac4e7733e8e7b123f832c65b0b8889948e2401c73e8e155a8e4e2d12",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "27d8cb20c6f6f3b5e78cc685c48c7d7971203bd6a3c8cdf80c40995acf6265de",
+        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "834791e50c6eb46c81b70015d9a5e25d081ebc5509aa4efc3e6d96469ff5e610",
+        "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs": "1da598362b0e70f42ede6870374f2f8ddcad5acb9785dbafbbf01e803e3a683c",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "1ac9e174ee4e2826d33d508e3023e564866672e956532a2345f7b7ea72f0101c",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ac3324d1134bfa938202a766d06c878660c8eeb7084f3fa0e17ea0addd81e5c9"
+      }
     }
   },
   {
