@@ -7166,6 +7166,55 @@
     }
   },
   {
+    "feature": "AICore_TerrainDecisionDataFlow",
+    "path": {
+      "key": "gate-observed-native-3d-sister-actions-by-target-line-of-sight",
+      "title": "3Dシスターが同じ観測の射線を使って行動を選ぶ",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Capture / CanSee",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.SetTargetLineOfSight",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
+          "symbol": "JudgmentLoop.EvaluateObserved",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
+          "symbol": "AIQueryKernel.TryConditionValue",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.ExecuteCommand",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
+      ],
+      "notes": "射線条件を持つ戦術で、同じ3D観測時点で目撃したActorRefの組から射線が通る値を登録する。遮蔽物を外すと同じ敵へ射線条件付きの攻撃が命中し、遮蔽物を戻すと既定のガードへ切り替わる。Unity 6000.6.8f1のPlayMode 7件が成功。 統合で同一観測の射線実装は既存の project-native-sister-direct-line-of-sight を共有し、遮蔽のある既定ガードと開通後の命中を比較する試験を追加した。統合版の再検証結果は別に記録する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "b1a9d42549ebcf7572f72b0723c42a24e9a6647f3ca9b19689f9a9eb5910d06e",
+        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b333e2aadf452130ec3aea273f62e7dce56f96eced210c9ef2b2343f36493193",
+        "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "3741d244d117f332dee2adfd21d684c93c762b0273cccfeb195d763beaf8d09b",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "7aec94bd3c2fb24ca5b6b6cf8f95a806c57bc637c12ef1f638bcbcb5c78b4919",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "cbaedba9f8b8968a60cbc327891a852d9b1689cb39ea9407c86db896730812b8",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "189921a7e8228f4c13a5a9438c784e27324548059a361b730c3034d21dc4f23b"
+      }
+    }
+  },
+  {
     "feature": "AICore_SharedDecision3D",
     "path": {
       "key": "project-native-sister-direct-line-of-sight",

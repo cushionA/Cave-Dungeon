@@ -439,6 +439,85 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AppliedTactic_RequiredSightSelectsGuardBehindCoverAndHitsWhenClear()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.left * 2f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D enemy = Actor("Enemy", Vector3.forward * 1.35f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            GameObject cover = new GameObject("Sight cover");
+            cover.transform.position = new Vector3(0f, 0.8f, 0.67f);
+            BoxCollider wall = cover.AddComponent<BoxCollider>();
+            wall.size = new Vector3(2f, 2f, 0.15f);
+
+            CompanionController3D companion = sister.gameObject.AddComponent<CompanionController3D>();
+            companion.ConfigureForTest(knight);
+            AttackInfo sword = MakeAttack();
+            typeof(CompanionController3D).GetField("attacks", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(companion, new[] { sword });
+            companion.SetAIConfig(new CompanionAIConfig
+            {
+                modes = new[]
+                {
+                    new AIMode
+                    {
+                        targetRules = new[] { new AIRule { actionIndex = 0, probability = 100 } },
+                        targetSelects = new[]
+                        {
+                            new AITargetSelect
+                            {
+                                sortKey = TargetSortKey.Distance,
+                                filter = new TargetFilter { belong = CharacterBelong.Enemy },
+                            },
+                        },
+                        actions = new[]
+                        {
+                            new ActionSlot { execType = ActionExecType.Attack, actionDefinitionId = sword.PersistentId },
+                            new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Guard, paramValue = 0.1f },
+                        },
+                        actionRules = new[]
+                        {
+                            new AIRule
+                            {
+                                conditions = new[] { new AICondition
+                                {
+                                    conditionType = AIConditionType.TargetLineOfSight, compareOp = CompareOp.Equal, operandA = 1,
+                                } },
+                                actionIndex = 0, probability = 100,
+                            },
+                        },
+                        defaultActionIndex = 1,
+                    },
+                },
+            });
+            ActorRef target = enemy.Actor;
+            int hp = GameManager.Data.GetVitals(target.Hash).currentHp;
+            int owner = sister.Actor.Hash;
+            for (int i = 0; i < 30 && !GameManager.Data.GetDefenseState(owner).isGuarding; i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
+            Assert.AreEqual(hp, GameManager.Data.GetVitals(target.Hash).currentHp);
+
+            wall.enabled = false;
+            for (int i = 0; i < 60 && GameManager.Data.GetVitals(target.Hash).currentHp == hp; i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.AreEqual(target, enemy.Actor);
+            int injuredHp = GameManager.Data.GetVitals(target.Hash).currentHp;
+            Assert.Less(injuredHp, hp);
+
+            wall.enabled = true;
+            for (int i = 0; i < 60 && !GameManager.Data.GetDefenseState(owner).isGuarding; i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
+            Assert.AreEqual(injuredHp, GameManager.Data.GetVitals(target.Hash).currentHp);
+        }
+
+        [UnityTest]
         public IEnumerator AppliedTactic_NearbyHostileProjectileStartsGuard_AndClearLetsGuardExpire()
         {
             CharacterActor3D knight = Actor("Knight", Vector3.left, CharacterBelong.Ally, CharacterFeature.Player);
