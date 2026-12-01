@@ -273,6 +273,14 @@ namespace Game.Tests.PlayMode
             => TraverseAscent(maxAscent: 0.75f, expectCrossing: true);
 
         [UnityTest]
+        public IEnumerator EncounterTraversal_WithoutAuthoredAscent_StaysOnLowerBank()
+            => TraverseAscent(maxAscent: null, expectCrossing: false);
+
+        [UnityTest]
+        public IEnumerator EncounterTraversal_WithoutAuthoredAscent_CrossesRiseWithinFloorTolerance()
+            => TraverseAscent(maxAscent: null, expectCrossing: true, upperHeight: 0.1875f);
+
+        [UnityTest]
         public IEnumerator EncounterTraversal_WhenRiseExceedsAuthoredAscent_StaysOnLowerBank()
             => TraverseAscent(maxAscent: 0.3f, expectCrossing: false);
 
@@ -283,6 +291,39 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator EncounterTraversal_WhenUpperRimIntersectsTheArc_StaysOnLowerBank()
             => TraverseAscent(maxAscent: 0.75f, expectCrossing: false, rimIntersectsArc: true);
+
+        [UnityTest]
+        public IEnumerator EncounterApproach_OnlyChecksUnmaskedLayerForTheAuthoredLandingSurface()
+        {
+            const float upperHeight = 0.625f;
+            Surface("Lower bank", new Vector3(-2.75f, -0.25f, 0f), new Vector3(4f, 0.5f, 8f), Quaternion.identity);
+            BoxCollider upperBank = Surface("Upper bank", new Vector3(2.75f, upperHeight - 0.25f, 0f),
+                new Vector3(4f, 0.5f, 8f), Quaternion.identity);
+            Surface("Overhead floor", new Vector3(-0.2f, 2.4f, 0f), new Vector3(0.4f, 0.4f, 1f), Quaternion.identity);
+            Transform takeoff = At("Lower takeoff", new Vector3(-1.25f, 0f, 0f));
+            Transform landing = At("Upper landing", new Vector3(1.25f, upperHeight, 0f));
+            CharacterActor3D fighter = Actor("Fighter", new Vector3(-3.45f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D knight = Actor("Knight", new Vector3(3.45f, upperHeight + 0.04f, 0f), CharacterBelong.Ally, CharacterFeature.Player);
+            Set(fighter.Motor, "moveSpeed", 6f);
+            Physics.SyncTransforms();
+            for (int step = 0; step < 12 && !fighter.Motor.IsGrounded; step++)
+            {
+                yield return new WaitForFixedUpdate();
+                fighter.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+            }
+            Assert.IsTrue(fighter.Motor.IsGrounded);
+
+            LayerMask ground = LayerMask.GetMask("Ground");
+            Transform[] waypoints = { takeoff, landing };
+            EncounterJumpLink3D[] links = { new(takeoff, landing, upperBank, maxAscent: 0.75f) };
+            EncounterSighting3D sighting = new(fighter.Actor, knight.Actor, 1, knight.Motor.FeetPosition, knight.Body.bounds.center);
+            EncounterApproachRoutes3D routes = new();
+            routes.BeginObservation(1, new List<ActorRef> { fighter.Actor, knight.Actor });
+            Assert.IsTrue(routes.TryPrepare(fighter, sighting, 1.6f, waypoints, links, ground, 0, out _));
+
+            routes.Remove(fighter.Actor);
+            Assert.IsFalse(routes.TryPrepare(fighter, sighting, 1.6f, waypoints, links, ground, ground, out _));
+        }
 
         [UnityTest]
         public IEnumerator EncounterTraversal_WhenSessionEndsInFlight_LandsWithoutAttack()
@@ -362,10 +403,9 @@ namespace Game.Tests.PlayMode
             }
         }
 
-        private IEnumerator TraverseAscent(float maxAscent, bool expectCrossing, float jumpHeight = 1.15f,
-            bool rimIntersectsArc = false)
+        private IEnumerator TraverseAscent(float? maxAscent, bool expectCrossing, float jumpHeight = 1.15f,
+            bool rimIntersectsArc = false, float upperHeight = 0.625f)
         {
-            const float upperHeight = 0.625f;
             const float lowerEdge = -0.75f;
             const float upperEnd = 4.75f;
             float upperEdge = rimIntersectsArc ? -0.65f : 0.75f;
@@ -389,7 +429,10 @@ namespace Game.Tests.PlayMode
             Set(encounter, "obstructionLayers", (LayerMask)0);
             Set(encounter, "approachGroundLayers", ground);
             Set(encounter, "approachWaypoints", new[] { takeoff, landing });
-            Set(encounter, "approachJumpLinks", new[] { new EncounterJumpLink3D(takeoff, landing, upperBank, maxAscent: maxAscent) });
+            EncounterJumpLink3D link = maxAscent.HasValue
+                ? new EncounterJumpLink3D(takeoff, landing, upperBank, maxAscent: maxAscent.Value)
+                : new EncounterJumpLink3D(takeoff, landing, upperBank);
+            Set(encounter, "approachJumpLinks", new[] { link });
             EncounterCombatant3D member = fighter.gameObject.AddComponent<EncounterCombatant3D>();
             Set(member, "attack", CreateMeleeAttack());
             Set(member, "attackRange", 1.6f);
