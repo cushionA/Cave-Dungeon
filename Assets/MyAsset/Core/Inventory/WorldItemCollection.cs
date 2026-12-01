@@ -41,7 +41,7 @@ namespace Game.Core
         public bool TryAcknowledgeOwnedChestItem(string placementId, in ItemEntry item)
         {
             if (string.IsNullOrWhiteSpace(placementId) || !CanPlace(item)
-                || !_inventory.HasUniqueEquipmentOrAbility(item.itemId, item.category)) { return false; }
+                || !IsAlreadyOwnedUniqueItem(item)) { return false; }
 
             string key = ReceiptKey(placementId, item);
             if (GetRemaining(key, item.count) <= 0) { return false; }
@@ -56,10 +56,14 @@ namespace Game.Core
             return _inventory.Add(item.itemId, item.category, Math.Min(item.count, remaining), maxStack);
         }
 
+        /// <summary>配置した装備・技をすでに所持しているか。</summary>
+        public bool IsAlreadyOwnedUniqueItem(in ItemEntry item) =>
+            _inventory.HasUniqueEquipmentOrAbility(item.itemId, item.category);
+
         /// <summary>追加されなかった配置品が、通常枠の空きを必要としているか。</summary>
         public bool RejectedByRegularCapacity(in ItemEntry item) =>
             item.category != ItemCategory.KeyItem
-            && !_inventory.HasUniqueEquipmentOrAbility(item.itemId, item.category)
+            && !IsAlreadyOwnedUniqueItem(item)
             && _inventory.RegularSlotCount >= InventoryManager.k_MaxSlotCount;
 
         private int GetRemaining(string key, int count) =>

@@ -78,8 +78,9 @@ namespace Game.Runtime
             }
             if (_pickup != null)
             {
-                bool progressed = _pickup.TryCollect(out bool depleted, out bool capacityBlocked);
+                bool progressed = _pickup.TryCollect(out bool depleted, out bool capacityBlocked, out bool alreadyOwned);
                 if (capacityBlocked) { player.ReportInventoryPickupFull(); }
+                else if (alreadyOwned) { player.ReportInventoryPickupAlreadyOwned(); }
                 if (!progressed || !depleted) { return progressed; }
             }
             onInteracted.Invoke();
