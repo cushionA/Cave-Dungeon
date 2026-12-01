@@ -12,7 +12,6 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -321,13 +320,13 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(marker.activeInHierarchy);
         }
 
-        private static IEnumerator HoldPickupKey(Keyboard keyboard)
+        private IEnumerator HoldPickupKey(Keyboard keyboard)
         {
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
+            _pickupDevices.Press(keyboard.eKey, queueEventOnly: true);
             InputSystem.Update();
             yield return new WaitForSecondsRealtime(InputSystem.settings.defaultHoldTime + 0.1f);
             yield return new WaitForFixedUpdate();
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            _pickupDevices.Release(keyboard.eKey, queueEventOnly: true);
             InputSystem.Update();
         }
 
