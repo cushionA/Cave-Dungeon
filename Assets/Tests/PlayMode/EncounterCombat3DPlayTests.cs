@@ -443,7 +443,7 @@ namespace Game.Tests.PlayMode
                 _assets.Add(challenge);
                 challenge.SetForTest("focus-boss", "Focus encounter", ChallengeType.BossRush);
                 session = battle.gameObject.AddComponent<BossEncounter3D>();
-                session.ConfigureForTest(knight, challenge, EncounterTraits.GroupBattle);
+                session.ConfigureForTest(knight, challenge, EncounterTraits.GroupBattle | EncounterTraits.Boss);
                 session.ConfigureBossForTest(boss, "focus-boss", new[] { new BossPhaseData { phaseName = "Focus" } },
                     System.Array.Empty<ExpeditionAidUnlocks.BossRule>());
                 Set(battle, "objective", session);
