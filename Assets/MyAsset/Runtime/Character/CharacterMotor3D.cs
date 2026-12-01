@@ -66,7 +66,7 @@ namespace Game.Runtime
         public Vector3 FeetPosition => _controller.transform.TransformPoint(
             _controller.center - Vector3.up * (_controller.height * 0.5f));
         public Vector3 Facing => transform.forward;
-        internal float MoveSpeed => ResolveMoveSpeed(ReadMovementStatus());
+        internal float MoveSpeed => ResolveMoveSpeed(moveSpeed, ReadMovementStatus());
         internal float Gravity => gravity;
         internal float JumpLaunchSpeed => Mathf.Sqrt(2f * gravity * jumpHeight);
         internal bool IsFinishingEncounterJump => !IsGrounded && HasCurrentDetachedJump();
@@ -261,9 +261,9 @@ namespace Game.Runtime
 
             Vector3 move = new Vector3(movement.x, 0f, movement.z);
             if (!useVelocity) { move = Vector3.ClampMagnitude(move, 1f); }
-            if (!knockback && !useVelocity && !traversalOverride && TryGetGuardingActor(out ActorRef owner))
+            if (!knockback && !useVelocity && !traversalOverride && TryGetGuardingActor(out ActorRef guardingActor))
             {
-                if (GameManager.Actions?.IsMovementBlocked(owner.Hash) == true) { move = Vector3.zero; }
+                if (GameManager.Actions?.IsMovementBlocked(guardingActor.Hash) == true) { move = Vector3.zero; }
                 if (IsGrounded)
                 {
                     CharacterInfo definition = _statusOwner.Definition;
