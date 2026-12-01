@@ -15,6 +15,8 @@ namespace Game.Runtime
             [SerializeField] private string displayName;
             [SerializeField, Min(1)] private int buyPrice;
             [SerializeField, Min(1)] private int maxStack;
+            [SerializeField] private bool useConsumableDefinition;
+            [SerializeField] private ConsumableDefinition consumable;
             [SerializeField] private FlagConditionSet purchaseConditions;
 
             [SerializeField] private bool hasLimitedStock;
@@ -24,11 +26,13 @@ namespace Game.Runtime
             internal int StockLimit => hasLimitedStock ? stockLimit : -1;
             internal string ListingId => listingId;
 
-            public int ItemId => itemId;
-            public ItemCategory Category => category;
-            public string DisplayName => displayName;
+            private ConsumableDefinition Definition => consumable != null ? consumable : null;
+
+            public int ItemId => useConsumableDefinition ? Definition?.ItemId ?? -1 : itemId;
+            public ItemCategory Category => useConsumableDefinition ? ItemCategory.Consumable : category;
+            public string DisplayName => useConsumableDefinition ? Definition?.DisplayName : displayName;
             public int BuyPrice => buyPrice;
-            public int MaxStack => maxStack;
+            public int MaxStack => useConsumableDefinition ? Definition?.MaxStack ?? 0 : maxStack;
 
             public Listing(int itemId, ItemCategory category, string displayName, int buyPrice, int maxStack)
                 : this(itemId, category, displayName, buyPrice, maxStack, default) { }
@@ -41,6 +45,8 @@ namespace Game.Runtime
                 this.displayName = displayName;
                 this.buyPrice = buyPrice;
                 this.maxStack = maxStack;
+                useConsumableDefinition = false;
+                consumable = null;
                 this.purchaseConditions = purchaseConditions;
                 hasLimitedStock = false;
                 stockLimit = 0;
@@ -49,8 +55,8 @@ namespace Game.Runtime
 
             internal bool CanPurchase(FlagManager flags, string mapId) => purchaseConditions.IsMet(flags, mapId);
 
-            internal bool IsValid => itemId >= 0 && buyPrice > 0 && maxStack > 0
-                && !string.IsNullOrWhiteSpace(displayName) && Enum.IsDefined(typeof(ItemCategory), category);
+            internal bool IsValid => ItemId >= 0 && BuyPrice > 0 && MaxStack > 0
+                && !string.IsNullOrWhiteSpace(DisplayName) && Enum.IsDefined(typeof(ItemCategory), Category);
         }
 
         [SerializeField] private Listing[] listings = Array.Empty<Listing>();
