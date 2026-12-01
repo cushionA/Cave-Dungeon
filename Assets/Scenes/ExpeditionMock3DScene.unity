@@ -6029,6 +6029,7 @@ MonoBehaviour:
     displayName: "\u8A66\u4F5C\u76FE"
     equipment: {fileID: 11400000, guid: 62f7235460cd834c387d0b047df8f21e, type: 2}
     visual: {fileID: 1722716202}
+    technique: {fileID: 11400000, guid: 455e8970314fca7d89249108fa70c77d, type: 2}
   cores:
   - itemId: 4211
     displayName: "\u63A2\u7D22\u306E\u30B3\u30A2"
