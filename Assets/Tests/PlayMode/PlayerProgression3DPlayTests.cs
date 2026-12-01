@@ -140,7 +140,72 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(50, growth.CurrentExp);
         }
 
-        private CharacterActor3D CreateActor(string title, CharacterBelong belong, CharacterFeature feature, Vector3 position)
+        [UnityTest]
+        public IEnumerator NativeKnightGrant_RestoresOnlyTheLoadedSlotsAbilitiesForTheCurrentActor()
+        {
+            CharacterActor3D knight = CreateActor("Knight", CharacterBelong.Ally, CharacterFeature.Player,
+                Vector3.zero, withProgression: true);
+            CharacterActor3D bystander = CreateActor("Bystander", CharacterBelong.Ally, CharacterFeature.Player,
+                Vector3.right * 2f);
+            ActorRef original = knight.Actor;
+            SaveManager saves = GameManager.Saves;
+            saves.SetSlotData(0, new SaveSlotData(0));
+            _savePath = Path.Combine(Path.GetTempPath(), "PlayerAbility3D-" + Guid.NewGuid().ToString("N"));
+            SaveDataStore disk = new SaveDataStore(_savePath);
+
+            EquipmentDefinition core = ScriptableObject.CreateInstance<EquipmentDefinition>();
+            try
+            {
+                GameManager.Data.GetBaseStats(original.Hash).abilityFlags = AbilityFlag.Swim;
+                SetField(core, "_slot", EquipSlot.Core);
+                SetField(core, "_grantedFlags", AbilityFlag.WallKick | AbilityFlag.AirDash);
+                GameManager.Equipment.Equip(original.Hash, core);
+
+                Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(bystander.Actor.Hash, AbilityFlag.GlideFloat));
+                Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(original.Hash, AbilityFlag.WallKick));
+                Assert.IsFalse(GameManager.Stats.GrantAbilityFlags(original.Hash, AbilityFlag.WallKick));
+                Assert.IsTrue(disk.TryWriteToDisk(saves.Save(1)));
+
+                Assert.IsTrue(saves.Load(0), "旧スロットもロードできる");
+                Assert.AreEqual(AbilityFlag.Swim | AbilityFlag.WallKick | AbilityFlag.AirDash,
+                    GameManager.Data.GetFlags(original.Hash).AbilityFlags);
+                Assert.AreSame(core, GameManager.Equipment.Unequip(original.Hash, EquipSlot.Core));
+                Assert.AreEqual(AbilityFlag.Swim, GameManager.Data.GetFlags(original.Hash).AbilityFlags);
+
+                Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(original.Hash, AbilityFlag.DoubleJump));
+                saves.Save(2);
+                SaveSlotData restored = disk.ReadFromDisk(1);
+                Assert.IsNotNull(restored);
+                saves.SetSlotData(1, restored);
+                Assert.IsTrue(saves.Load(1));
+                Assert.AreEqual(AbilityFlag.Swim | AbilityFlag.WallKick,
+                    GameManager.Data.GetFlags(original.Hash).AbilityFlags);
+
+                var broken = new SaveSlotData(0);
+                broken.entries["PermanentPlayerAbilities"] = "invalid";
+                saves.SetSlotData(0, broken);
+                LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex(
+                    @"\[SaveManager\].*スロットの事前検証に失敗しました"));
+                Assert.IsFalse(saves.Load(0));
+                Assert.AreEqual(AbilityFlag.Swim | AbilityFlag.WallKick,
+                    GameManager.Data.GetFlags(original.Hash).AbilityFlags);
+
+                knight.gameObject.SetActive(false);
+                CharacterActor3D replacement = CreateActor("Replacement knight", CharacterBelong.Ally,
+                    CharacterFeature.Player, Vector3.zero, withProgression: true);
+                Assert.AreNotEqual(original, replacement.Actor);
+                Assert.IsFalse(GameManager.Actors.IsCurrent(original));
+                Assert.AreEqual(AbilityFlag.WallKick, GameManager.Data.GetFlags(replacement.Actor.Hash).AbilityFlags);
+                Assert.AreEqual(AbilityFlag.GlideFloat, GameManager.Data.GetFlags(bystander.Actor.Hash).AbilityFlags);
+                Assert.IsTrue(saves.Load(2));
+                Assert.AreEqual(AbilityFlag.DoubleJump, GameManager.Data.GetFlags(replacement.Actor.Hash).AbilityFlags);
+                yield return null;
+            }
+            finally { Object.Destroy(core); }
+        }
+
+        private CharacterActor3D CreateActor(string title, CharacterBelong belong, CharacterFeature feature, Vector3 position,
+            bool withProgression = false)
         {
             GameObject owner = NewObject(title, position);
             owner.SetActive(false);
@@ -153,6 +218,7 @@ namespace Game.Tests.PlayMode
             _definitions.Add(definition);
             CharacterActor3D actor = owner.AddComponent<CharacterActor3D>();
             actor.SetCharacterInfoForTest(definition);
+            if (withProgression) { owner.AddComponent<PlayerProgression3D>(); }
             owner.SetActive(true);
             return actor;
         }
