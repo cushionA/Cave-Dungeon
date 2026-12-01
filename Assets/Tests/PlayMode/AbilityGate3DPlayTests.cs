@@ -65,8 +65,15 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
             AssertBarrier(barrier, true);
 
-            Assert.IsTrue(GameManager.Equipment.GrantAbilityFlags(owner.Hash, AbilityFlag.WallKick));
+            GameManager.Equipment.Equip(owner.Hash, core);
             yield return new WaitForFixedUpdate();
+            AssertBarrier(barrier, false);
+
+            // 装備で解放済みの能力を素体へ追加しても、装備解除で失われない。
+            Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(owner.Hash, AbilityFlag.WallKick));
+            Assert.AreSame(core, GameManager.Equipment.Unequip(owner.Hash, EquipSlot.Core));
+            yield return new WaitForFixedUpdate();
+            Assert.That(GameManager.Data.GetEquipmentStatus(owner.Hash).activeFlags, Is.EqualTo(AbilityFlag.None));
             AssertBarrier(barrier, false);
 
             yield return SceneManager.UnloadSceneAsync(room);

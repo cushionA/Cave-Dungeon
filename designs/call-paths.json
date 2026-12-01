@@ -6808,7 +6808,7 @@
         }
       ],
       "tests": [],
-      "notes": "装備・恒久能力の合成とゲート条件のCoreは存在する。3D騎士の対応移動とシーン内の経路開閉につなぐ。能力取得の前後、装備解除時の一時能力、恒久獲得後の再開、開通した経路の再訪を確認する。複合フラグの一般的な起動経路やAI専用の跳躍リンクとは区別する。 単一能力で通路コライダーを開閉する実行経路はgate-native-3d-passage-by-current-abilityを参照する。"
+      "notes": "装備・恒久能力の合成とゲート条件のCoreは存在する。3D騎士の対応移動とシーン内の経路開閉につなぐ。能力取得の前後、装備解除時の一時能力、恒久獲得後の再開、開通した経路の再訪を確認する。複合フラグの一般的な起動経路やAI専用の跳躍リンクとは区別する。 単一能力で通路コライダーを開閉する実行経路と同じ登録世代での再訪検証は gate-native-3d-passage-by-current-ability を参照する。恒久能力の取得元・スロットへの保存と再登録時の復元、3D移動技、実シーン配置は未接続。"
     }
   },
   {
@@ -6869,7 +6869,7 @@
       "tests": [
         "Assets/Tests/PlayMode/AbilityGate3DPlayTests.cs"
       ],
-      "notes": "作者が騎士・単一能力・通路を塞ぐBoxColliderを指定する。同じ3D物理シーンにいる登録済みの騎士の現在能力から、有効化時と固定更新で遮蔽を切り替える。現在の個体への装備・解除・恒久能力付与とエリア再訪を扱う。開通中に現在能力を失った場合は、騎士のカプセルが通路の箱との重なりを抜けるまで閉鎖を保留する。移動技、獲得元、永続ゲートの保存、実シーン配置は親経路で追跡する。閉鎖保留の追加前は Unity 6000.6.8f1 で PlayMode 3件が通過し、通路制御なしの対照では3件が失敗した。 レビュー反映後の Unity 6000.6.8f1 PlayMode 4件が通過。回転した通路の中で能力を失う回帰1件は修正前に失敗した。",
+      "notes": "作者が騎士・単一能力・通路を塞ぐBoxColliderを指定する。同じ3D物理シーンにいる登録済みの騎士の現在能力から、有効化時と固定更新で遮蔽を切り替える。現在の個体への装備・解除・恒久能力付与とエリア再訪を扱う。開通中に現在能力を失った場合は、騎士のカプセルが通路の箱との重なりを抜けるまで閉鎖を保留する。移動技、獲得元、永続ゲートの保存、実シーン配置は親経路で追跡する。閉鎖保留の追加前は Unity 6000.6.8f1 で PlayMode 3件が通過し、通路制御なしの対照では3件が失敗した。 Unity 6000.6.8f1 の最新 PlayMode 4件が通過。装備中に同じ能力を素体へ付与し、装備解除で装備由来フラグが空になっても、騎士が同じ登録世代で区画を再訪すると通路が開く。回転した通路の中で能力を失う回帰1件は修正前に失敗した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs": "82232a760285fb46942fcfc23d06a125d4dc760c80df0666566b418e30398069",
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "f452d4a4c89b9befaf0a34fe4790779024415b82de6240d563b9a106dde5a8b2",
@@ -6878,7 +6878,7 @@
         "Assets/MyAsset/Core/World/Gate/GateConditionChecker.cs": "da7a2efba97ba70c71c34ac697a70b91ad28159d2b43750bd17706f9522cde37",
         "Assets/MyAsset/Runtime/GameManager.cs": "606684ce62e8fb27c13b49074a891a562bd9c0b9a0df8d294e51625eb3b19d17",
         "Assets/MyAsset/Runtime/World/AbilityGate3D.cs": "b26bda11f95a254cda1bc79155f055c4478c54bcb34869ba2b4b8b2442953a98",
-        "Assets/Tests/PlayMode/AbilityGate3DPlayTests.cs": "e1c58a3b9f5fd069e169aaa51526505ed2512e8a0e20c3060a5af8349670ac7b"
+        "Assets/Tests/PlayMode/AbilityGate3DPlayTests.cs": "d1f1f400d086285395efc4c1ae1ef1b0be2d7d193a49417db324ca74a9d04653"
       }
     }
   },
