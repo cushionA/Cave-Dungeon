@@ -1255,8 +1255,8 @@
       ],
       "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。 2026-10-27 SoA監査: 外部.NET8/C#9の実source/実NUnitをリンクした純suite623件成功、source変更0。前460＋新規監査77＋今回初実行の既存AI86。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRuleの宣言抽出を使用。Unity型/API・Native SoA・fake-null・MonoBehaviour・Physics2D実行は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/soa-audit-final-*、SoAAuditFlow-README.txt。 2026-10-26 SO変換整理後、外部.NET8/C#9・実Core/実SO宣言/実ActionCatalog/NUnitLite/R3で265件成功、source変更0。UnityObjectは不活性な参照、Destroyはno-op、属性/値型の最小境界とMagicDefinition/ModeTransitionRule値宣言抽出を使用。Unity型/API・シリアライズ・fake-null・Native/Runtime/物理実行は未確認。HitResolverTestsは消滅拒否1件のみ、他linked fixtureは全件実行。証拠: /workspace/.cave-dungeon/action-flow-harness/definitions-final-*。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "906affd99f13b1d343389f12e8cf59e9e9f396eebcc43cb2b44d9427016616c8",
-        "Assets/MyAsset/Core/Actions/ExecutionTypes.cs": "f27c84a5b2b3fee3babc96d84ad59ebfab9b1c5eb8e4e66be5055786d516c176",
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "5a6a1b734a4a3105f636675c1a177baa6fb7121ae09040a90fabe6539b4fb1ac",
+        "Assets/MyAsset/Core/Actions/ExecutionTypes.cs": "c201ba088992f431721d5f88453684b43f82a6431e7aae760bc42606e9f4a4ed",
         "Assets/Tests/EditMode/ActionExecutionTests.cs": "f56698ec23dc8b7037a8c684f6b0a90681d0c3288ebc0fe085d5ad97adebc9a6"
       }
     }
@@ -2673,8 +2673,8 @@
       "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。 2026-10-27 SoA監査: 外部.NET8/C#9の実source/実NUnitをリンクした純suite623件成功、source変更0。前460＋新規監査77＋今回初実行の既存AI86。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRuleの宣言抽出を使用。Unity型/API・Native SoA・fake-null・MonoBehaviour・Physics2D実行は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/soa-audit-final-*、SoAAuditFlow-README.txt。 2026-10-26 SO変換整理後、外部.NET8/C#9・実Core/実SO宣言/実ActionCatalog/NUnitLite/R3で265件成功、source変更0。UnityObjectは不活性な参照、Destroyはno-op、属性/値型の最小境界とMagicDefinition/ModeTransitionRule値宣言抽出を使用。Unity型/API・シリアライズ・fake-null・Native/Runtime/物理実行は未確認。HitResolverTestsは消滅拒否1件のみ、他linked fixtureは全件実行。証拠: /workspace/.cave-dungeon/action-flow-harness/definitions-final-*。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.Groups.cs": "0ef6d1cd810dde290510bd379001bc4a025bc69864b27270aa8eaebffb4d6167",
-        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "906affd99f13b1d343389f12e8cf59e9e9f396eebcc43cb2b44d9427016616c8",
-        "Assets/MyAsset/Core/Actions/ExecutionTypes.cs": "f27c84a5b2b3fee3babc96d84ad59ebfab9b1c5eb8e4e66be5055786d516c176",
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "5a6a1b734a4a3105f636675c1a177baa6fb7121ae09040a90fabe6539b4fb1ac",
+        "Assets/MyAsset/Core/Actions/ExecutionTypes.cs": "c201ba088992f431721d5f88453684b43f82a6431e7aae760bc42606e9f4a4ed",
         "Assets/Tests/EditMode/ActionExecutionContinuationTests.cs": "1f97d4e5771de2222245bfe4d0ac9fa8e52d21d44c3bbb7fb51abcb2c6a36d93",
         "Assets/Tests/EditMode/ActionExecutionGroupTests.cs": "294d5545f084a0f5ece00e758439f9689ee7b0bc70a0036939a8d4bc4e1dbc59"
       }
@@ -4899,7 +4899,7 @@
       "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。 2026-10-27 SoA監査: 外部.NET8/C#9の実source/実NUnitをリンクした純suite623件成功、source変更0。前460＋新規監査77＋今回初実行の既存AI86。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRuleの宣言抽出を使用。Unity型/API・Native SoA・fake-null・MonoBehaviour・Physics2D実行は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/soa-audit-final-*、SoAAuditFlow-README.txt。26件。旧実Core26件中24失敗→修正後成功。Runtimeの出力入口は別Native経路。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.Groups.cs": "0ef6d1cd810dde290510bd379001bc4a025bc69864b27270aa8eaebffb4d6167",
-        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "4d4620da3fee0e3f12444905ad8fe9c7e60843881da803c65b4bcd10f7bb0ad3",
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "5a6a1b734a4a3105f636675c1a177baa6fb7121ae09040a90fabe6539b4fb1ac",
         "Assets/Tests/EditMode/ActionExecutionInputValidationTests.cs": "4941ea982abab6396b6029b100b084bbaa8a6be2cecdef3fa0852e0f206a772b"
       }
     }
@@ -5487,7 +5487,7 @@
       "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。選択中にcallback/外部通知を行わず内部refは返さない。公開取得・通知の時点固定snapshotは維持。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.Groups.cs": "0ef6d1cd810dde290510bd379001bc4a025bc69864b27270aa8eaebffb4d6167",
-        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "4d4620da3fee0e3f12444905ad8fe9c7e60843881da803c65b4bcd10f7bb0ad3",
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "5a6a1b734a4a3105f636675c1a177baa6fb7121ae09040a90fabe6539b4fb1ac",
         "Assets/Tests/EditMode/ActionExecutionGroupTests.cs": "294d5545f084a0f5ece00e758439f9689ee7b0bc70a0036939a8d4bc4e1dbc59",
         "Assets/Tests/EditMode/ActionExecutionTests.cs": "f56698ec23dc8b7037a8c684f6b0a90681d0c3288ebc0fe085d5ad97adebc9a6"
       }
@@ -6912,7 +6912,75 @@
       "tests": [
         "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs"
       ],
-      "notes": "接地した3Dプレイヤーの近接前進は apply-authored-grounded-native-3d-melee-forward-motion に実装と検証経路を記録する。この経路には、入力を使う技移動、空中、敵との接触時の動き、チャージの時間・倍率・ループ表示およびマルチロックとの扱いが残る。"
+      "notes": "接地した3Dプレイヤーの近接前進はapply-authored-grounded-native-3d-melee-forward-motionで確認した。作者指定の溜めはcharge-authored-native-3d-player-attack-on-releaseで接続した。入力を使う技移動、空中での技移動、敵との接触時の動きは残る。"
+    }
+  },
+  {
+    "feature": "ActionSystem_SharedExecution",
+    "path": {
+      "key": "charge-authored-native-3d-player-attack-on-release",
+      "title": "3Dプレイヤーの攻撃を作者設定に従って溜めて解放する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs",
+          "symbol": "ActionDefinition.chargeTimeMin / chargeTimeMax / chargeDamageMultiplier",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs",
+          "symbol": "ActionCatalog.Capture",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.QueueAttack / UpdateChargingInput",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
+          "symbol": "ActionExecutionSystem.Advance / ReleaseAuthoredCharge",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs",
+          "symbol": "CharacterAnimationController.Present3D",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.HandleSpatialExecution",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.ApplyDamage",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/ActionExecutionAuthoredChargeTests.cs",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs"
+      ],
+      "notes": "作者設定のある技は同じ入力と個体世代の解放までチャージ相を保持する。短押し、途中の線形補間、最大以降、定義の再登録、世代交代と入力マップ無効化を確認。3Dの実入力から溜め用クリップを再生し、解放で指定倍率を直撃弾の実HP減少へ反映する。既存マルチロックは対象選択を続ける。 Unity 6000.6.8f1のEditMode 163件、PlayMode 58件が成功。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Actions/ActionDefinitionSnapshot.cs": "2c321cb80f259ccc5fb836593a59e01785e2899017e6f48e6cd8a3c1bd05e205",
+        "Assets/MyAsset/Core/Actions/ActionDefinitionValidator.cs": "39a74b3095356ae044c1a9f0a723b484fd3f0f629ed891c375b8a00415d35fd0",
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "5a6a1b734a4a3105f636675c1a177baa6fb7121ae09040a90fabe6539b4fb1ac",
+        "Assets/MyAsset/Core/Actions/ExecutionTypes.cs": "c201ba088992f431721d5f88453684b43f82a6431e7aae760bc42606e9f4a4ed",
+        "Assets/MyAsset/Core/Common/Enums.cs": "9edfb119630cc87a9e2f900c20af13495104e91d5eb376028d630a1aaaba34e7",
+        "Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs": "c8e687e19a93bb22c78d09992243761b5d85bb817a0367d9b50f04a292730944",
+        "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "72728e6a6dbd36d6c26a3890a001dadbca79c446464d3ec28577869fa84a2719",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "8e3eab6b825e19eba11e7657fb48bc2100f73eba5a4ee793a62dd0b1142551f3",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "897b081cf38c77a19230965639f50477189e068767ece511645c7175d527d20f",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "7f8e72456d11a870f0a50e540030bf3c4d2b8fb5929159ca13283ade9051f6bb",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "15d37b3d523e33ee5fd6be3a7deff952a1d6e53eb66ae95bf0e9c0a1cdd7228e",
+        "Assets/Tests/EditMode/ActionExecutionAuthoredChargeTests.cs": "0db84f95901f91df33b223b43a6db50e010d594ef788863743249d02bbc66b64",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "3df8e9f530b7c0048a022a240780ceea364d1a07513e0d143edaab71a33e71e0"
+      }
     }
   },
   {
@@ -6957,8 +7025,8 @@
       "verification_hashes": {
         "Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs": "c8e687e19a93bb22c78d09992243761b5d85bb817a0367d9b50f04a292730944",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "6c649771eb57cca1b788150ebe01b1073906a76e583f18122a342a15aba0a40c",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "64a79ff5f6d5c730928458792a72dbd17c3626098d049bf9a6f47fbf1930b055",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "897b081cf38c77a19230965639f50477189e068767ece511645c7175d527d20f",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "15d37b3d523e33ee5fd6be3a7deff952a1d6e53eb66ae95bf0e9c0a1cdd7228e",
         "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "994103d43f43fa8bf10f2d441c341b3904665c445c1797f3b6d37a32c25e00a5"
       }
     }
@@ -11189,11 +11257,11 @@
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicCircleRecovery.anim.meta": "304c53ed8c47901f9e43c0b2e66ee94d3d5f0058fa4c15470aff49bc90456f7a",
         "Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset": "88449e971e69ac9e767a7e2f4a36c636cb81afb16fd586a07808fbfb3c735e9e",
         "Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset.meta": "25785df65f3ced39e6737e72cf19bbb78f52a998b5c2d692c69a67c80b11ea0b",
-        "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "d2db8675c9cb6a2cc9a875f449a9f0751588a7a8aa168045b7d9dd48c1fa2735",
+        "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "72728e6a6dbd36d6c26a3890a001dadbca79c446464d3ec28577869fa84a2719",
         "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "db437a1479551d645ef54251741b07bfe5b9fbab1d7ef3b0c409c91bc9305c3e",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "897b081cf38c77a19230965639f50477189e068767ece511645c7175d527d20f",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "51dbe300b4ffb75417862df9483470855a7814d11eeff80f6e741db1c875c076",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "15d37b3d523e33ee5fd6be3a7deff952a1d6e53eb66ae95bf0e9c0a1cdd7228e",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "afc3f5d82577af7a08f4c29728c5959381deca897773a88d3752a3b0b92d7101",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "df4fe20eaad93407cea0a060dc8f72ec103ea61638f4337732bd2d0f3408857c"
       }
@@ -11666,7 +11734,7 @@
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
         "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "b8667cc221cf7b2e9ad4d3e81491f9c6a60b9ac90a358bbc66998ac7def82684",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "897b081cf38c77a19230965639f50477189e068767ece511645c7175d527d20f",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ExplosiveProps.cs": "6ef11fb57e61acf57c2858beea01823c0c20a7f588f4457d68dae8afd12eb41c",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8"

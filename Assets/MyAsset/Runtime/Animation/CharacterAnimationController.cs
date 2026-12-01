@@ -166,8 +166,8 @@ namespace Game.Runtime
                 rebuild = true;
             }
 
-            bool loop = execution.phase == AnimationPhase.Active
-                && (presentation.Loop || execution.definition.endMode == ActionEndMode.Held);
+            bool loop = execution.phase == AnimationPhase.Charging || (execution.phase == AnimationPhase.Active
+                && (presentation.Loop || execution.definition.endMode == ActionEndMode.Held));
             double phaseTime = System.Math.Max(0d, execution.phaseElapsed);
             double clipTime = loop && clip.length > 0f ? phaseTime % clip.length
                 : retimeToPhase ? execution.normalizedTime * clip.length
@@ -374,6 +374,7 @@ namespace Game.Runtime
             switch (phase)
             {
                 case AnimationPhase.Anticipation: return motion.preMotionClip;
+                case AnimationPhase.Charging: return motion.chargeLoopClip;
                 case AnimationPhase.Active: return motion.activeClip;
                 case AnimationPhase.Recovery: return motion.recoveryClip;
                 default: return null;

@@ -1,6 +1,7 @@
 using Game.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 namespace Game.Runtime
 {
@@ -26,6 +27,14 @@ namespace Game.Runtime
         private InputAction _pendingAttackAction;
         private AttackInfo _pendingAttack;
         private ActorRef _pendingAttackOwner;
+        private ButtonControl _pendingAttackButton;
+        private bool _pendingAttackReleased;
+        private GameActionRuntime _chargeRuntime;
+        private InputAction _chargeAction;
+        private ButtonControl _chargeButton;
+        private ActorRef _chargeOwner;
+        private long _chargeInstance;
+        private bool _chargeReleasePending;
         private Vector2 _moveInput;
         private float _jumpBufferRemaining;
         private bool _jumpPending;
@@ -109,14 +118,27 @@ namespace Game.Runtime
         {
             if (action == null) { return; }
             action.performed += QueueAttack;
-            action.canceled += ReleaseMultiLock;
+            action.canceled += ReleaseAttack;
         }
 
         private void UnbindAttackAction(InputAction action)
         {
             if (action == null) { return; }
             action.performed -= QueueAttack;
-            action.canceled -= ReleaseMultiLock;
+            action.canceled -= ReleaseAttack;
+        }
+
+        private void ReleaseAttack(InputAction.CallbackContext context)
+        {
+            ReleaseMultiLock(context);
+            if (context.action == _pendingAttackAction && ReferenceEquals(context.control, _pendingAttackButton))
+            {
+                _pendingAttackReleased = true;
+            }
+            if (context.action == _chargeAction && ReferenceEquals(context.control, _chargeButton))
+            {
+                _chargeReleasePending = true;
+            }
         }
 
         private void CaptureMove(InputAction.CallbackContext context)
@@ -204,6 +226,8 @@ namespace Game.Runtime
                 return;
             }
             _pendingAttackAction = context.action;
+            _pendingAttackButton = context.control as ButtonControl;
+            _pendingAttackReleased = false;
             _pendingAttack = definition;
             _pendingAttackOwner = owner;
         }
@@ -211,6 +235,7 @@ namespace Game.Runtime
         internal void ClearLoadoutCombatInput()
         {
             ClearPendingAttack();
+            CancelChargingInput();
             CancelMultiLock();
         }
 
@@ -229,6 +254,7 @@ namespace Game.Runtime
                 if (ReferenceEquals(changed, _interactAction)) { ClearInteraction(); }
                 if (ReferenceEquals(changed, _cooperationAction)) { _pendingCooperation = default; }
                 if (ReferenceEquals(changed, _pendingAttackAction)) { ClearPendingAttack(); }
+                if (ReferenceEquals(changed, _chargeAction)) { CancelChargingInput(); }
                 if (ReferenceEquals(changed, _multiLockAction)) { CancelMultiLock(); }
                 CancelItemInputIfDisabled(changed);
             }
@@ -238,6 +264,7 @@ namespace Game.Runtime
         {
             _moveInput = Vector2.zero;
             ClearPendingAttack();
+            CancelChargingInput();
             CancelMultiLock();
             ClearJump();
             ClearGuardInput();
@@ -251,8 +278,71 @@ namespace Game.Runtime
         private void ClearPendingAttack()
         {
             _pendingAttackAction = null;
+            _pendingAttackButton = null;
+            _pendingAttackReleased = false;
             _pendingAttack = null;
             _pendingAttackOwner = default;
+        }
+
+        private void BeginQueuedAttack(GameActionRuntime runtime, AttackInfo attack, InputAction action, ButtonControl button, bool released)
+        {
+            if (!runtime.ExecutePlayerAttack3D(_actor, attack, button != null, out long instance)
+                || !runtime.Execution.TryGetInstance(instance, out ActionExecution execution) || !execution.holdForCharge) { return; }
+            _chargeRuntime = runtime;
+            _chargeAction = action;
+            _chargeButton = button;
+            _chargeOwner = execution.ownerRef;
+            _chargeInstance = instance;
+            _chargeReleasePending = released;
+            UpdateChargingInput(runtime);
+        }
+
+        private void UpdateChargingInput(GameActionRuntime runtime)
+        {
+            if (_chargeInstance == 0) { return; }
+            if (!ReferenceEquals(runtime, _chargeRuntime) || _actor == null || _actor.Actor != _chargeOwner
+                || _chargeAction == null || !_chargeAction.enabled || _playerInput.currentActionMap != _gameplayMap
+                || !_chargeButton.device.added || GameManager.Data.GetFlags(_chargeOwner.Hash).IsVanished
+                || GameManager.Data.GetStatusEffects(_chargeOwner.Hash).BlocksActions)
+            {
+                CancelChargingInput();
+                return;
+            }
+            if (!runtime.Execution.TryGetInstance(_chargeInstance, out ActionExecution execution)
+                || execution.ownerRef != _chargeOwner)
+            {
+                ClearChargingInput();
+            }
+            else if (_chargeReleasePending)
+            {
+                long instance = _chargeInstance;
+                ActorRef owner = _chargeOwner;
+                ClearChargingInput();
+                runtime.Execution.ReleaseAuthoredCharge(instance, owner);
+            }
+        }
+
+        private void CancelChargingInput()
+        {
+            GameActionRuntime runtime = _chargeRuntime;
+            long instance = _chargeInstance;
+            ActorRef owner = _chargeOwner;
+            ClearChargingInput();
+            if (runtime != null && ReferenceEquals(runtime, GameManager.Actions)
+                && runtime.Execution.TryGetInstance(instance, out ActionExecution execution) && execution.ownerRef == owner)
+            {
+                runtime.Execution.Cancel(instance, force: true);
+            }
+        }
+
+        private void ClearChargingInput()
+        {
+            _chargeRuntime = null;
+            _chargeAction = null;
+            _chargeButton = null;
+            _chargeOwner = default;
+            _chargeInstance = 0;
+            _chargeReleasePending = false;
         }
 
         private void ClearJump()
@@ -269,6 +359,7 @@ namespace Game.Runtime
             {
                 ClearJump();
                 ClearPendingAttack();
+                CancelChargingInput();
                 CancelMultiLock();
                 ClearGuardInput();
                 ClearDodgeInput();
@@ -283,10 +374,14 @@ namespace Game.Runtime
             GameActionRuntime actionsRuntime = GameManager.Actions;
             ApplyGuardInput(actionsRuntime);
             TryStartDodge(actionsRuntime);
+            UpdateChargingInput(actionsRuntime);
             if (_multiLockAction != null && !IsMultiLockInputActive()) { CancelMultiLock(); }
             if (_pendingAttack != null || _multiLockReleasePending)
             {
                 AttackInfo immediateAttack = _pendingAttack;
+                InputAction immediateAction = _pendingAttackAction;
+                ButtonControl immediateButton = _pendingAttackButton;
+                bool immediateReleased = _pendingAttackReleased;
                 ActorRef immediateOwner = _pendingAttackOwner;
                 ClearPendingAttack();
                 if (actionsRuntime != null && _actor != null)
@@ -298,7 +393,7 @@ namespace Game.Runtime
                     }
                     else if (actor == immediateOwner)
                     {
-                        actionsRuntime.Execute3D(_actor, immediateAttack, out _);
+                        BeginQueuedAttack(actionsRuntime, immediateAttack, immediateAction, immediateButton, immediateReleased);
                     }
                     if (_actor == null || !_actor.isActiveAndEnabled || !_actor.IsAlive || _actor.Actor != actor)
                     {

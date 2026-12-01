@@ -194,6 +194,8 @@ namespace Game.Runtime
                 staminaCost = asset.staminaCost, mpCost = asset.mpCost, staminaPerSecond = asset.staminaPerSecond,
                 anticipationDuration = motion.preMotionDuration, activeDuration = motion.activeMotionDuration,
                 recoveryDuration = motion.recoveryDuration, cancelAfter = asset.cancelAfter,
+                chargeTimeMin = asset.chargeTimeMin, chargeTimeMax = asset.chargeTimeMax,
+                chargeDamageMultiplier = asset.chargeDamageMultiplier,
                 cancelPoint = asset.cancelPoint, endMode = asset.endMode, actState = asset.actState,
                 durationMode = asset.durationMode, duration = asset.duration, gameplay = asset.gameplay,
                 effects = asset.actionEffects, moveSpeed = asset.movement.speed, moveStartTime = asset.movement.startTime,
@@ -323,7 +325,9 @@ namespace Game.Runtime
         private static void ValidateAttack(AttackInfo attack)
         {
             AttackTargetRules.Validate(attack.targetPolicy);
-            if (!NonNegative(attack.damageMultiplier) || !NonNegative(attack.guardDamage)
+            if (!NonNegative(attack.damageMultiplier)
+                || (attack.chargeTimeMin > 0f && !Finite(attack.damageMultiplier * Math.Max(1f, attack.chargeDamageMultiplier)))
+                || !NonNegative(attack.guardDamage)
                 || !NonNegative(attack.armorBreakValue) || !NonNegative(attack.justGuardResistance)
                 || attack.justGuardResistance > 100f || attack.healAmount < 0
                 || !NonNegative(attack.inputWindow) || !NonNegative(attack.airHangDuration)

@@ -36,8 +36,11 @@ namespace Game.Runtime
             return selected.Count > 0 && Execute3D(owner, definition, default, selected, out instanceId);
         }
 
+        internal bool ExecutePlayerAttack3D(CharacterActor3D owner, AttackInfo definition, bool canHoldCharge, out long instanceId)
+            => Execute3D(owner, definition, default, default, out instanceId, holdForCharge: canHoldCharge);
+
         private bool Execute3D(CharacterActor3D owner, AttackInfo definition, ActorRef primaryTarget,
-            ActionTargetSelection selected, out long instanceId, bool allowDetonation = true)
+            ActionTargetSelection selected, out long instanceId, bool allowDetonation = true, bool holdForCharge = false)
         {
             instanceId = 0;
             if (owner == null || definition == null || !owner.IsAlive)
@@ -69,11 +72,12 @@ namespace Game.Runtime
                 Vector3 facing = owner.Motor.Facing;
                 forward = new Vector2(facing.x, facing.z).normalized;
             }
-            return ExecuteSpatialRequest(actor, definitionId, primaryTarget, selected, out instanceId, forward);
+            return ExecuteSpatialRequest(actor, definitionId, primaryTarget, selected, out instanceId, forward,
+                holdForCharge && entry.multiLockRange <= 0f);
         }
 
         private bool ExecuteSpatialRequest(ActorRef actor, int definitionId, ActorRef primaryTarget,
-            ActionTargetSelection selected, out long instanceId, Vector2 forward = default)
+            ActionTargetSelection selected, out long instanceId, Vector2 forward = default, bool holdForCharge = false)
             => Execution.TryStart(new ActionRequest
             {
                 ownerHash = actor.Hash,
@@ -85,6 +89,7 @@ namespace Game.Runtime
                 direction = forward,
                 speedMultiplier = 1f,
                 chargeMultiplier = 1f,
+                holdForCharge = holdForCharge,
             }, out instanceId, out _);
 
         internal bool TryGetForwardAttackMotion3D(ActorRef owner, float deltaTime, out Vector3 velocity)
@@ -92,7 +97,7 @@ namespace Game.Runtime
             velocity = Vector3.zero;
             if (!owner.IsValid || deltaTime <= 0f || !float.IsFinite(deltaTime)
                 || !Execution.TryGetMovementAction(owner.Hash, true, out ActionExecution current)
-                || current.ownerRef != owner || current.direction == Vector2.zero
+                || current.ownerRef != owner || current.direction == Vector2.zero || current.phase == AnimationPhase.Charging
                 || current.definition.moveSpeed <= 0f || current.definition.movementUsesInput
                 || !_catalog.TryGet(current.definitionId, out ActionCatalog.Entry entry)
                 || entry.attack3D.shape != AttackShape3D.Melee || _data.GetStatusEffects(owner.Hash).BlocksMovement)
@@ -102,6 +107,10 @@ namespace Game.Runtime
 
             ref readonly ActionDefinitionSnapshot definition = ref current.definition;
             float stepEnd = current.elapsed + deltaTime;
+            if (current.holdForCharge && !current.released && current.phase == AnimationPhase.Anticipation)
+            {
+                stepEnd = Mathf.Min(stepEnd, definition.anticipationDuration);
+            }
             if (definition.endMode == ActionEndMode.Timed)
             {
                 float actionEnd = definition.durationMode == ActionDurationMode.Fixed ? definition.duration
@@ -143,7 +152,7 @@ namespace Game.Runtime
             {
                 AttackMotionData attack = entry.CreateAttack();
                 attack.actionInstanceId = current.instanceId;
-                attack.motionValue = consumable != null ? 1f : attack.motionValue * current.chargeMultiplier;
+                if (consumable != null) { attack.motionValue = 1f; }
                 attack.equipmentStatusEffects = consumable != null ? null
                     : GameManager.Equipment.GetOnHitEffects(owner.ObjectHash, entry.equipmentSource);
                 StartingExplosiveShot? explosiveShot = TakeStartingExplosiveShot(current);
@@ -212,11 +221,16 @@ namespace Game.Runtime
                     return;
                 }
             }
-            else if (combat == null || !CombatDataHelper.TryCaptureAttack(owner.ObjectHash, combat.attack, _data,
-                GameManager.Actors, out context) || context.Owner != current.ownerRef)
+            else
             {
-                if (combat != null) { ClearGroundWarning(combat); }
-                return;
+                if (combat == null) { return; }
+                combat.attack.motionValue *= current.chargeMultiplier;
+                if (!CombatDataHelper.TryCaptureAttack(owner.ObjectHash, combat.attack, _data,
+                    GameManager.Actors, out context) || context.Owner != current.ownerRef)
+                {
+                    ClearGroundWarning(combat);
+                    return;
+                }
             }
 
             if (combat.magic.groundImpactRange > 0f)

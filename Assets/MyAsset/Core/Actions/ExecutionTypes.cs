@@ -65,6 +65,9 @@ namespace Game.Core
         public float anticipationDuration;
         public float activeDuration;
         public float recoveryDuration;
+        public float chargeTimeMin;
+        public float chargeTimeMax;
+        public float chargeDamageMultiplier;
         public float cancelAfter;
         public float cancelPoint;
         public ActionEndMode endMode;
@@ -110,6 +113,7 @@ namespace Game.Core
         /// <summary>新しいrootを受理できる場合だけ、指定した既存グループ全体を置換する。</summary>
         public long replaceGroupId;
         public bool detached;
+        public bool holdForCharge;
         public float chargeMultiplier;
     }
 
@@ -146,6 +150,7 @@ namespace Game.Core
         public AnimationPhase phase;
         public bool canCancel;
         public bool forced;
+        public bool holdForCharge;
         public bool released;
         public long sourceInstanceId;
         public ActionDefinitionSnapshot definition;
