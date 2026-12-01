@@ -29,7 +29,11 @@ namespace Game.Tests.PlayMode
             _previous = SceneManager.GetActiveScene();
             _room = SceneManager.CreateScene("Encounter combat 3D", new CreateSceneParameters(LocalPhysicsMode.Physics3D));
             SceneManager.SetActiveScene(_room);
-            TestSceneHelper.CreateGameManager();
+            GameObject world = new GameObject("Encounter test GameManager");
+            world.SetActive(false);
+            world.AddComponent<ProjectileManager3D>();
+            world.AddComponent<GameManager>();
+            world.SetActive(true);
         }
 
         [UnityTearDown]
@@ -619,6 +623,230 @@ namespace Game.Tests.PlayMode
                 Assert.That(fighter.Motor.FeetPosition.z, Is.GreaterThan(3f));
                 Assert.That(GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp, Is.LessThan(alternativeHp));
             }
+        }
+
+        [UnityTest]
+        public IEnumerator ReactiveProjectileGuard_RequiresOptInAndAVisibleIncomingHitWithinTheGuardWindow()
+        {
+            Surface("Floor", Vector3.down * 0.25f, new Vector3(24f, 0.5f, 24f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", new Vector3(4f, 0.04f, 5f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D defender = Actor("Defender", Vector3.up * 0.04f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D friendly = Actor("Friendly to defender", new Vector3(-4f, 0.04f, 5f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            defender.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            EncounterCombat3D encounter = new GameObject("Reactive guard encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            Set(encounter, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            EncounterCombatant3D member = Member(defender, 0);
+            Assert.IsTrue(encounter.Register(member));
+            yield return new WaitForFixedUpdate();
+            int hash = defender.Actor.Hash;
+            GameManager.Data.GetCombatStats(hash).guardStats = new GuardStats { guardDirection = GuardDirection.Front, slashCut = 0.5f };
+            ProjectileManager3D projectiles = GameManager.Projectiles3D;
+
+            SpawnGuardTestShot(knight, defender, Vector3.forward * 2f, Vector3.back);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(IsGuarding(), "A combatant must opt in before reacting.");
+            projectiles.ClearAll();
+
+            Set(member, "projectileGuardDuration", 0.04f);
+            SpawnGuardTestShot(knight, defender, Vector3.forward * 2f, Vector3.back);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(IsGuarding(), "The guard would expire before impact.");
+            projectiles.ClearAll();
+            Set(member, "projectileGuardDuration", 0.45f);
+
+            SpawnGuardTestShot(knight, defender, Vector3.forward * 2f, Vector3.forward);
+            SpawnGuardTestShot(knight, defender, Vector3.back * 2f, Vector3.forward);
+            SpawnGuardTestShot(friendly, defender, Vector3.forward * 2f, Vector3.back);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(IsGuarding(), "Leaving, rear and friendly shots cannot trigger a front guard.");
+            projectiles.ClearAll();
+
+            BoxCollider cover = Surface("Sight blocker", new Vector3(0f, 0.8f, 1f), new Vector3(1f, 1f, 0.2f), Quaternion.identity);
+            SpawnGuardTestShot(knight, defender, Vector3.forward * 2f, Vector3.back);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(IsGuarding(), "Cover blocks sight even when the shot can fly through it.");
+            cover.enabled = false;
+            projectiles.ClearAll();
+
+            GuardResult hit = GuardResult.NoGuard;
+            GameManager.Events.OnDamageDealtEvent += (result, _, victim) =>
+            {
+                if (victim == hash) { hit = result.guardResult; }
+            };
+            SpawnGuardTestShot(knight, defender, Vector3.forward * 2f, Vector3.back);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(IsGuarding());
+            Assert.That(Vector3.Dot(defender.Motor.Facing, Vector3.forward), Is.GreaterThan(0.999f));
+            for (int step = 0; step < 20 && projectiles.ActiveCount > 0; step++) { yield return new WaitForFixedUpdate(); }
+            Assert.AreEqual(GuardResult.Guarded, hit);
+            for (int step = 0; step < 30 && IsGuarding(); step++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsFalse(IsGuarding());
+
+            bool IsGuarding() => GameManager.Data.GetDefenseState(hash).isGuarding;
+        }
+
+        [UnityTest]
+        public IEnumerator ReactiveProjectileGuard_DuringCancelableHandsOnlyAttack_PreservesThePrimaryAction()
+        {
+            const float guardDuration = 0.45f;
+            Surface("Floor", Vector3.down * 0.25f, new Vector3(24f, 0.5f, 24f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", new Vector3(4f, 0.04f, 5f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D defender = Actor("Defender", Vector3.up * 0.04f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            defender.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            EncounterCombat3D encounter = new GameObject("Reactive guard encounter").AddComponent<EncounterCombat3D>();
+            LayerMask sightObstructions = LayerMask.GetMask("Ground");
+            Set(encounter, "knight", knight);
+            Set(encounter, "obstructionLayers", sightObstructions);
+            EncounterCombatant3D member = Member(defender, 0);
+            Set(member, "projectileGuardDuration", guardDuration);
+            Assert.IsTrue(encounter.Register(member));
+            yield return new WaitForFixedUpdate();
+
+            AttackInfo attack = CreateMeleeAttack();
+            attack.resources = ActionResources.Hands;
+            attack.priority = 1;
+            attack.cancelAfter = 0f;
+            GameActionRuntime actions = GameManager.Actions;
+            int hash = defender.Actor.Hash;
+            Assert.IsTrue(actions.Execute3D(defender, attack, out long attackId));
+            Assert.IsTrue(actions.IsPrimaryExecuting(hash));
+            Assert.IsFalse(actions.IsMovementBlocked(hash));
+            Assert.IsTrue(actions.Execution.TryGetInstance(attackId, out ActionExecution committed) && committed.canCancel);
+
+            SpawnGuardTestShot(knight, defender, Vector3.forward * 2f, Vector3.back);
+            Assert.IsTrue(GameManager.Projectiles3D.HasIncomingGuardableShot(defender, guardDuration, sightObstructions));
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(actions.Execution.TryGetInstance(attackId, out _));
+            Assert.IsFalse(GameManager.Data.GetDefenseState(hash).isGuarding);
+        }
+
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator ReactiveProjectileGuard_AuthoredDrillBoltUsesGuardedDamagePath()
+        {
+            const string boltPath = "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset";
+            AttackInfo bolt = UnityEditor.AssetDatabase.LoadAssetAtPath<AttackInfo>(boltPath);
+            Assert.IsNotNull(bolt);
+            Surface("Floor", Vector3.down * 0.25f, new Vector3(24f, 0.5f, 24f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", new Vector3(0f, 0.04f, 4f), CharacterBelong.Ally, CharacterFeature.Player);
+            knight.transform.rotation = Quaternion.LookRotation(Vector3.back);
+            knight.gameObject.layer = LayerMask.NameToLayer("Player");
+            CharacterActor3D defender = Actor("Defender", Vector3.up * 0.04f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            defender.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            EncounterCombat3D encounter = new GameObject("Reactive guard encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            Set(encounter, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            EncounterCombatant3D member = Member(defender, 0);
+            Set(member, "projectileGuardDuration", 0.45f);
+            Assert.IsTrue(encounter.Register(member));
+            yield return new WaitForFixedUpdate();
+
+            int defenderHash = defender.Actor.Hash;
+            int knightHash = knight.Actor.Hash;
+            GameManager.Data.GetCombatStats(knightHash).attack = new ElementalStatus { fire = 20 };
+            GameManager.Data.GetCombatStats(defenderHash).guardStats = new GuardStats
+            {
+                guardDirection = GuardDirection.Front,
+                fireCut = 0.5f,
+            };
+            int fullHp = GameManager.Data.GetVitals(defenderHash).currentHp;
+            DamageResult guardedHit = default;
+            int hits = 0;
+            void ObserveHit(DamageResult result, int attacker, int victim)
+            {
+                if (attacker != knightHash || victim != defenderHash) { return; }
+                hits++;
+                guardedHit = result;
+            }
+
+            GameManager.Events.OnDamageDealtEvent += ObserveHit;
+            try
+            {
+                yield return CheckForeignProjectileDoesNotTriggerGuard(bolt, defender);
+
+                ActorRef shooter = knight.Actor;
+                ActorRef target = defender.Actor;
+                ActionExecutionSystem execution = GameManager.Actions.Execution;
+                Assert.IsTrue(GameManager.Actions.Execute3D(knight, bolt, target, out long attackId));
+                Assert.IsTrue(execution.TryGetInstance(attackId, out ActionExecution accepted));
+                Assert.AreEqual(shooter, accepted.ownerRef);
+                Assert.AreEqual(target, accepted.targetRef);
+                bool guardedBeforeImpact = false;
+                for (int step = 0; step < 140 && hits == 0; step++)
+                {
+                    yield return new WaitForFixedUpdate();
+                    guardedBeforeImpact |= hits == 0 && GameManager.Data.GetDefenseState(defenderHash).isGuarding;
+                }
+
+                Assert.IsTrue(guardedBeforeImpact);
+                Assert.That(hits, Is.EqualTo(1));
+                Assert.That(guardedHit.guardResult, Is.EqualTo(GuardResult.Guarded));
+                Assert.AreEqual(attackId, guardedHit.actionInstanceId);
+                Assert.AreEqual(shooter, guardedHit.attackerRef);
+                Assert.AreEqual(target, guardedHit.defenderRef);
+                Assert.That(GameManager.Data.GetVitals(defenderHash).currentHp, Is.LessThan(fullHp));
+                Assert.That(Vector3.Dot(defender.Motor.Facing, Vector3.forward), Is.GreaterThan(0.999f));
+                for (int step = 0; step < 30 && GameManager.Data.GetDefenseState(defenderHash).isGuarding; step++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.IsFalse(GameManager.Data.GetDefenseState(defenderHash).isGuarding);
+            }
+            finally { GameManager.Events.OnDamageDealtEvent -= ObserveHit; }
+        }
+        private IEnumerator CheckForeignProjectileDoesNotTriggerGuard(AttackInfo bolt, CharacterActor3D observer)
+        {
+            Scene remote = SceneManager.CreateScene("Foreign projectile world",
+                new CreateSceneParameters(LocalPhysicsMode.Physics3D));
+            try
+            {
+                CharacterActor3D remoteShooter = Actor("Foreign archer", new Vector3(0f, 0.04f, 2f),
+                    CharacterBelong.Ally, CharacterFeature.Player);
+                SceneManager.MoveGameObjectToScene(remoteShooter.gameObject, remote);
+                remoteShooter.transform.rotation = Quaternion.LookRotation(Vector3.back);
+                remoteShooter.gameObject.layer = LayerMask.NameToLayer("Player");
+                Assert.AreNotEqual(_room.GetPhysicsScene(), remote.GetPhysicsScene());
+                Assert.IsTrue(GameManager.Actions.Execute3D(remoteShooter, bolt, out _));
+                ProjectileManager3D projectiles = GameManager.Projectiles3D;
+                for (int step = 0; step < 100 && projectiles.ActiveCount == 0; step++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+
+                Assert.That(projectiles.ActiveCount, Is.EqualTo(1));
+                yield return new WaitForFixedUpdate();
+                Assert.IsFalse(GameManager.Data.GetDefenseState(observer.Actor.Hash).isGuarding);
+                Assert.IsFalse(projectiles.HasIncomingGuardableShot(observer, 0.45f, LayerMask.GetMask("Ground")));
+                projectiles.ClearAll();
+                yield return SceneManager.UnloadSceneAsync(remote);
+            }
+            finally
+            {
+                if (remote.isLoaded) { SceneManager.UnloadSceneAsync(remote); }
+            }
+        }
+#endif
+
+        private void SpawnGuardTestShot(CharacterActor3D source, CharacterActor3D defender, Vector3 offset, Vector3 direction)
+        {
+            AttackMotionData attack = new AttackMotionData
+            {
+                attackElement = Element.Slash, motionValue = 1f, guardDamage = 4f, feature = AttackFeature.JustGuardImmune,
+            };
+            AttackContext context = AttackContext.Capture(source.Actor, new ElementalStatus { slash = 10 }, 1f,
+                GameManager.Data.GetFlags(source.Actor.Hash).Belong, null, targetRelations: AttackTargetRelation.All);
+            AttackProfile3D shape = new AttackProfile3D
+            {
+                shape = AttackShape3D.Projectile, projectileRadius = 0.1f, targetLayers = LayerMask.GetMask("Enemy"),
+            };
+            MagicDefinition magic = new MagicDefinition
+            {
+                magicType = MagicType.Attack,
+                bulletProfile = new BulletProfile { moveType = BulletMoveType.Straight, speed = 8f, lifeTime = 2f },
+            };
+            Assert.IsTrue(GameManager.Projectiles3D.Spawn(_room, defender.Body.bounds.center + offset,
+                direction, shape, magic, attack, context, defender.Actor));
         }
 
         [UnityTest]
