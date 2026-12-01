@@ -8,7 +8,9 @@ namespace Game.Core
     /// </summary>
     public class CurrencyManager : ISaveableWithMissingEntry
     {
-        public const float k_DeathPenaltyRate = 0.2f;
+        private const int k_DeathPenaltyDivisor = 5;
+        public const float k_DeathPenaltyRate = 1f / k_DeathPenaltyDivisor;
+        internal const string k_SaveId = "CurrencyManager";
 
         private readonly int _initialBalance;
         private int _balance;
@@ -59,10 +61,12 @@ namespace Game.Core
         /// <summary>デスペナルティ。残高の20%を失う（切り捨て）。失った額を返す。</summary>
         public int ApplyDeathPenalty()
         {
-            int lost = (int)(_balance * k_DeathPenaltyRate);
+            int lost = CalculateDeathPenalty(_balance);
             _balance -= lost;
             return lost;
         }
+
+        internal static int CalculateDeathPenalty(int balance) => balance / k_DeathPenaltyDivisor;
 
         /// <summary>永続化用: 残高をシリアライズ。</summary>
         public int SerializeBalance()
@@ -78,7 +82,7 @@ namespace Game.Core
 
         // ===== ISaveable =====
 
-        public string SaveId => "CurrencyManager";
+        public string SaveId => k_SaveId;
 
         object ISaveable.Serialize()
         {

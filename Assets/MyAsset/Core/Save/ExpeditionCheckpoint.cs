@@ -178,7 +178,7 @@ namespace Game.Core
         }
 
         internal static bool TryRestoreSlot(SaveManager saves, int slot, SaveSlotData saved, string scenePath, string savePointId,
-            out Resources restored, Func<Resources, bool> placeKnight)
+            out Resources restored, Func<Resources, bool> placeKnight, Func<bool> commit = null)
         {
             restored = default;
             Snapshot snapshot = ReadCheckpoint(saved);
@@ -187,7 +187,8 @@ namespace Game.Core
                 || !string.Equals(snapshot.savePointId, savePointId, StringComparison.Ordinal)) { return false; }
 
             Resources resources = ToResources(snapshot);
-            if (!saves.TryLoadSlot(slot, saved, placeKnight == null ? null : () => placeKnight(resources))) { return false; }
+            if (!saves.TryLoadSlot(slot, saved, placeKnight == null && commit == null ? null
+                : () => placeKnight?.Invoke(resources) != false && commit?.Invoke() != false)) { return false; }
             restored = resources;
             return true;
         }
