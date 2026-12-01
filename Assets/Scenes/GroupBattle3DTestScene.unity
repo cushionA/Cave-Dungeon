@@ -3374,6 +3374,7 @@ MonoBehaviour:
   knight: {fileID: 1606096591}
   alliedCommander: {fileID: 38798918}
   enemyCommander: {fileID: 1004308228}
+  enemyRallyOnStart: 1
   initialCombatants:
   - {fileID: 1795949932}
   - {fileID: 2038970654}

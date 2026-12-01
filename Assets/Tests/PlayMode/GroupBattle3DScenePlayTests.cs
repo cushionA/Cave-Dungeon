@@ -1,9 +1,11 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using R3;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -110,6 +112,62 @@ namespace Game.Tests.PlayMode
             Assert.IsNull(encounter.ActiveOrder);
             Assert.IsNull(encounter.GetAssignedStation(shieldA));
             Assert.AreEqual("目標地点に到達", goalLabel.text);
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredCommander_OpensItsOwnRallyAndReleasesOnlyItsSide()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(k_ScenePath,
+                new LoadSceneParameters(LoadSceneMode.Additive, LocalPhysicsMode.Physics3D));
+            _scene = SceneManager.GetSceneByPath(k_ScenePath);
+            CharacterActor3D knight = Find("[PLACEHOLDER] Knight").GetComponent<CharacterActor3D>();
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            CharacterActor3D commander = Find("[PLACEHOLDER] Enemy caster").GetComponent<CharacterActor3D>();
+            CharacterActor3D enemy = Find("Enemy vanguard A").GetComponent<CharacterActor3D>();
+            CharacterActor3D ally = Find("Shield ally A").GetComponent<CharacterActor3D>();
+            EncounterCombat3D encounter = Find("Group battle").GetComponent<EncounterCombat3D>();
+            EncounterGoal3D objective = encounter.GetComponent<EncounterGoal3D>();
+            Assert.IsTrue(objective.IsRunning);
+            objective.AbortEncounter();
+            yield return new WaitForFixedUpdate();
+
+            var receipts = new List<FieldOrderReceipt>();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+            Assert.IsTrue(GameManager.StatusEffects.Apply(ally.Actor.Hash,
+                new StatusEffectInfo { effect = StatusEffectId.Freeze, duration = 20f }));
+            Vector3 enemyStart = enemy.Motor.FeetPosition;
+            Assert.IsTrue(objective.TryStartEncounter());
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.Rally));
+            for (int i = 0; i < 12 && !receipts.Any(r => r.Recipient == enemy.Actor
+                && r.Status == FieldOrderReceiptStatus.Accepted); i++) { yield return new WaitForFixedUpdate(); }
+
+            FieldOrderReceipt guarding = receipts.SingleOrDefault(r => r.Recipient == enemy.Actor
+                && r.Status == FieldOrderReceiptStatus.Accepted);
+            Assert.That(guarding.OrderId, Is.Positive, "The authored enemy commander should send Rally on encounter start.");
+            Assert.That(guarding.Source, Is.EqualTo(commander.Actor));
+            Assert.That(guarding.Issuer, Is.EqualTo(FieldOrderIssuer.EnemyCommander));
+            Assert.That(guarding.Action, Is.EqualTo(BroadcastAction.Rally));
+            Assert.That(Vector3.Distance(enemy.Motor.FeetPosition, enemyStart), Is.GreaterThan(0.01f));
+            FieldOrderReceipt pending = receipts.Single(r => r.Recipient == ally.Actor
+                && r.Status == FieldOrderReceiptStatus.Pending);
+            Assert.That(pending.Source, Is.EqualTo(knight.Actor));
+            Assert.That(pending.Issuer, Is.EqualTo(FieldOrderIssuer.Player));
+            Assert.That(pending.OrderId, Is.Not.EqualTo(guarding.OrderId));
+
+            Assert.IsTrue(encounter.TryIssue(commander, FieldOrderIssuer.EnemyCommander, BroadcastAction.ReleaseOrder));
+            yield return new WaitForFixedUpdate();
+            Assert.That(encounter.ActiveOrder, Is.EqualTo(BroadcastAction.Rally));
+            Assert.That(receipts.Count(r => r.OrderId == guarding.OrderId && r.Recipient == enemy.Actor
+                && r.Status == FieldOrderReceiptStatus.Cancelled), Is.EqualTo(1));
+            Assert.IsFalse(receipts.Any(r => r.OrderId == pending.OrderId && r.Status == FieldOrderReceiptStatus.Cancelled));
+
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.ReleaseOrder));
+            yield return new WaitForFixedUpdate();
+            Assert.IsNull(encounter.ActiveOrder);
+            Assert.That(receipts.Count(r => r.OrderId == pending.OrderId && r.Recipient == ally.Actor
+                && r.Status == FieldOrderReceiptStatus.Cancelled), Is.EqualTo(1));
         }
 
         private static void Place(CharacterMotor3D motor, Vector3 position)
