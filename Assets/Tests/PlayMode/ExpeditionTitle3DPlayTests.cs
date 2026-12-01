@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Game.Core;
@@ -142,13 +143,16 @@ namespace Game.Tests.PlayMode
             WriteCheckpoint(0, k_Point);
             WriteCheckpoint(1, k_Point);
             string unrelatedSlot = File.ReadAllText(SlotFile(0));
-            string original = File.ReadAllText(SlotFile(1));
             yield return LoadTitle();
             Submit(Slot(1));
             yield return WaitFor(WorldStarted, "The defeated expedition must start from its authored checkpoint.");
 
             Scene originalWorld = SceneManager.GetActiveScene();
             GameManager defeatedManager = GameManager.Instance;
+            List<ExpeditionSummonDeployment3D.DeployedSummon> priorSummons = PrepareRosterBeforeDefeat(originalWorld);
+            ActorRef oldOpponent = Find<CharacterActor3D>(originalWorld, "[PLACEHOLDER] Drill opponent").Actor;
+            Assert.IsTrue(GameManager.Actors.IsCurrent(oldOpponent));
+            string original = File.ReadAllText(SlotFile(1));
             GameManager.Currency.Add(67);
             (ActorRef fallen, ActorRef previousBoss) = DefeatKnight(originalWorld);
             GameManager.Events.FireCharacterDeath(fallen, previousBoss);
@@ -197,6 +201,28 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Currency.Balance, Is.EqualTo(54));
             Assert.That(_store.ReadFromDisk(1).entries[GameManager.Currency.SaveId], Is.EqualTo(54));
             Assert.That(File.ReadAllText(SlotFile(0)), Is.EqualTo(unrelatedSlot));
+
+            Assert.IsFalse(Find<EncounterGoal3D>(world, "Reinforcement drill").IsRunning);
+            Assert.IsFalse(Find<ExpeditionEncounterBudget3D>(world, "Reinforcement drill").IsOpen);
+            Assert.IsFalse(Find<CharacterActor3D>(world, "[PLACEHOLDER] Drill opponent").gameObject.activeInHierarchy);
+            Assert.IsFalse(GameManager.Actors.IsCurrent(oldOpponent));
+            foreach (ExpeditionSummonDeployment3D.DeployedSummon unit in priorSummons)
+            {
+                Assert.IsFalse(GameManager.Actors.IsCurrent(unit.Actor));
+            }
+
+            ExpeditionSquad squad = GameManager.GetSubManager<ExpeditionSquadManager>().Squad;
+            Assert.That(squad.ConfirmedCount, Is.EqualTo(1));
+            Assert.That(squad.Confirmed.Single().SpeciesId, Is.EqualTo("goblin-engineer"));
+            ExpeditionSummonDeployment3D deployment = Find<ExpeditionSummonDeployment3D>(world, "[PLACEHOLDER] Expedition sister");
+            Assert.That(deployment.ActiveCount, Is.Zero);
+            Assert.IsTrue(deployment.TryDeployConfirmed());
+            var redeployed = new List<ExpeditionSummonDeployment3D.DeployedSummon>();
+            deployment.CopyActiveSummons(redeployed);
+            Assert.That(redeployed, Has.Count.EqualTo(1));
+            Assert.IsFalse(redeployed[0].IsReinforcement);
+            Assert.IsTrue(GameManager.Actors.IsCurrent(redeployed[0].Actor));
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
         }
 
         [UnityTest]
@@ -455,6 +481,32 @@ namespace Game.Tests.PlayMode
         }
 
         private bool WorldStarted() => SceneManager.GetActiveScene().path == k_Mock && !_title.isLoaded;
+
+        private static List<ExpeditionSummonDeployment3D.DeployedSummon> PrepareRosterBeforeDefeat(Scene world)
+        {
+            const string engineer = "goblin-engineer";
+            const string report = "test.mine-survey.report";
+            var savedRoster = new[] { new ExpeditionSquad.Selection(engineer, 1) };
+            ExpeditionSquad squad = GameManager.GetSubManager<ExpeditionSquadManager>().Squad;
+            Assert.IsTrue(GameManager.ExpeditionAid.TryComplete(report,
+                new[] { new ExpeditionAidUnlocks.Completion(report, engineer) }));
+            Assert.IsTrue(squad.TryConfirm(savedRoster));
+            ExpeditionSavePoint3D checkpoint = Find<ExpeditionSavePoint3D>(world, "[PLACEHOLDER] Expedition save point");
+            Assert.IsTrue(checkpoint.TrySaveCurrentSlot());
+
+            Assert.IsTrue(squad.TryConfirm(new[] { new ExpeditionSquad.Selection(engineer, 2) }));
+            ExpeditionReinforcementDrill3D drill = Find<ExpeditionReinforcementDrill3D>(world, "Reinforcement drill");
+            drill.Open();
+            ExpeditionSummonDeployment3D deployment = Find<ExpeditionSummonDeployment3D>(world, "[PLACEHOLDER] Expedition sister");
+            Assert.IsTrue(deployment.TryDeployConfirmed());
+            Assert.IsTrue(drill.GetComponent<ExpeditionEncounterBudget3D>().TryDeployReinforcements(savedRoster));
+            Find<ExpeditionSquadPanel>(world, "Expedition squad panel").Close();
+            var deployed = new List<ExpeditionSummonDeployment3D.DeployedSummon>();
+            deployment.CopyActiveSummons(deployed);
+            Assert.That(deployed.Count(unit => !unit.IsReinforcement), Is.EqualTo(2));
+            Assert.That(deployed.Count(unit => unit.IsReinforcement), Is.EqualTo(1));
+            return deployed;
+        }
 
         private static (ActorRef Knight, ActorRef Boss) DefeatKnight(Scene world)
         {
