@@ -322,13 +322,7 @@ namespace Game.Runtime
                         sighting = alternate;
                         offset = sighting.Position - actor.Motor.FeetPosition;
                     }
-                    if (!TryShootExplosive(actor, sighting, member.Attack, actions))
-                    {
-                        Vector3 facing = Horizontal(offset);
-                        if (facing.sqrMagnitude > 0.001f) { actor.transform.rotation = Quaternion.LookRotation(facing); }
-                        _attackSlots.TryExecute(actor, sighting.Target, member.Attack, out _,
-                            allowDetonation: explosiveProps == null || explosiveProps.Length == 0);
-                    }
+                    TryStartObservedAttack(actor, sighting, member.Attack, actions, offset);
                     _approachRoutes?.Remove(owner);
                     actor.Motor.SimulateFixedStep(Vector3.zero, false, Time.fixedDeltaTime);
                     return;
@@ -338,12 +332,40 @@ namespace Game.Runtime
             if (approachesTarget && canAttack && member.Attack != null && approachWaypoints?.Length > 0)
             {
                 EncounterJumpLink3D[] links = member.CanUseJumpLinks ? approachJumpLinks : null;
-                if (_approachRoutes.TryPrepare(actor, sighting, member.AttackRange, approachWaypoints, links,
-                    approachGroundLayers, obstructionLayers, out EncounterApproachRoutes3D.Decision approach))
+                EncounterSighting3D routeTarget = sighting;
+                EncounterApproachRoutes3D.Decision approach;
+                bool ready;
+                if (HasTargetOrder(faction) || actions.IsPrimaryExecuting(owner.Hash))
                 {
-                    // この観測で選んだ相手と経路を受け取り、移動前に区間を再確認する。
-                    _approachRoutes.TryFollow(actor, sighting.Target, approach, links != null,
-                        approachGroundLayers, obstructionLayers, out move, out jumpPressed);
+                    ready = _approachRoutes.TryPrepare(actor, sighting, member.AttackRange, approachWaypoints, links,
+                        approachGroundLayers, obstructionLayers, out approach);
+                }
+                else
+                {
+                    ready = _approachRoutes.TryPrepareCandidate(actor, sighting, member.AttackRange, approachWaypoints, links,
+                        approachGroundLayers, obstructionLayers, out approach, out bool unreachable);
+                    if (!ready && unreachable && TryChooseApproachAlternative(faction, actor, sighting.Target, out routeTarget))
+                    {
+                        ready = _approachRoutes.TryPrepareCandidate(actor, routeTarget, member.AttackRange, approachWaypoints,
+                            links, approachGroundLayers, obstructionLayers, out approach, out _);
+                    }
+                }
+                if (ready)
+                {
+                    Vector3 offset = routeTarget.Position - actor.Motor.FeetPosition;
+                    if (routeTarget.Target != sighting.Target && offset.sqrMagnitude <= member.AttackRange * member.AttackRange)
+                    {
+                        if (!_attackSlots.IsTargetReserved(routeTarget.Target)
+                            && TryStartObservedAttack(actor, routeTarget, member.Attack, actions, offset))
+                        {
+                            _approachRoutes.Remove(owner);
+                        }
+                    }
+                    else
+                    {
+                        _approachRoutes.TryFollow(actor, routeTarget.Target, approach, links != null,
+                            approachGroundLayers, obstructionLayers, out move, out jumpPressed);
+                    }
                 }
             }
             else
@@ -359,6 +381,36 @@ namespace Game.Runtime
 
         private bool HasTargetOrder(CharacterBelong faction) => _orders.TryGetValue(faction, out Order order)
             && FieldOrderCatalog.RequiresTarget(order.action);
+
+        private bool TryChooseApproachAlternative(CharacterBelong faction, CharacterActor3D actor, ActorRef excluded,
+            out EncounterSighting3D best)
+        {
+            best = default;
+            ActorRef owner = actor.Actor;
+            ActorRef retained = _approachRoutes.GetRetainedAlternative(owner, excluded);
+            Vector3 feet = actor.Motor.FeetPosition;
+            float nearest = float.PositiveInfinity;
+            foreach (EncounterSighting3D sighting in _observation.SightingsFor(faction))
+            {
+                if (sighting.Observer != owner || sighting.Target == excluded) { continue; }
+                if (sighting.Target == retained) { best = sighting; return true; }
+                float distance = (sighting.Position - feet).sqrMagnitude;
+                if (distance >= nearest) { continue; }
+                nearest = distance;
+                best = sighting;
+            }
+            return best.Target.IsValid;
+        }
+
+        private bool TryStartObservedAttack(CharacterActor3D actor, in EncounterSighting3D sighting, AttackInfo attack,
+            GameActionRuntime actions, Vector3 offset)
+        {
+            if (TryShootExplosive(actor, sighting, attack, actions)) { return true; }
+            Vector3 facing = Horizontal(offset);
+            if (facing.sqrMagnitude > 0.001f) { actor.transform.rotation = Quaternion.LookRotation(facing); }
+            return _attackSlots.TryExecute(actor, sighting.Target, attack, out _,
+                allowDetonation: explosiveProps == null || explosiveProps.Length == 0);
+        }
 
         private bool TryChooseUnreservedAttackTarget(CharacterBelong faction, CharacterActor3D actor,
             float range, out EncounterSighting3D best)

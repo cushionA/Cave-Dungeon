@@ -171,6 +171,116 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator EncounterApproach_WhenNearestVisibleTargetHasNoRoute_UsesTheNextReachableTarget()
+            => CheckAlternativeApproach(focusFire: false);
+
+        [UnityTest]
+        public IEnumerator EncounterApproach_WithUnreachableFocusFireTarget_DoesNotSwitchTargets()
+            => CheckAlternativeApproach(focusFire: true);
+
+        [UnityTest]
+        public IEnumerator EncounterApproach_WhenPreferredRouteIsRetried_KeepsThePreparedAlternateUntilItCanSwitch()
+        {
+            Surface("Near bank", new Vector3(-2.75f, -0.25f, 2f), new Vector3(4f, 0.5f, 10f), Quaternion.identity);
+            Surface("Far bank", new Vector3(2.75f, -0.25f, 2f), new Vector3(4f, 0.5f, 10f), Quaternion.identity);
+            CharacterActor3D fighter = Actor("Fighter", new Vector3(-2.3f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D preferred = Actor("Preferred target", new Vector3(1.5f, 0.04f, 0f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D alternate = Actor("Alternate target", new Vector3(-2.3f, 0.04f, 5f), CharacterBelong.Ally, CharacterFeature.Summon);
+            LayerMask ground = LayerMask.GetMask("Ground");
+            Transform[] waypoints = { At("Near-bank waypoint", new Vector3(-2.3f, 0f, 2.5f)) };
+            List<ActorRef> participants = new() { fighter.Actor, preferred.Actor, alternate.Actor };
+            EncounterApproachRoutes3D routes = new();
+            Physics.SyncTransforms();
+            for (int step = 0; step < 12 && !fighter.Motor.IsGrounded; step++)
+            {
+                fighter.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(fighter.Motor.IsGrounded, Is.True);
+
+            routes.BeginObservation(1, participants);
+            Assert.IsFalse(Prepare(preferred, 1, out _, out bool unreachable));
+            Assert.IsTrue(unreachable);
+            Assert.IsTrue(Prepare(alternate, 1, out EncounterApproachRoutes3D.Decision original, out _));
+            for (int step = 0; step < 16; step++) { yield return new WaitForFixedUpdate(); }
+
+            routes.BeginObservation(2, participants);
+            Assert.IsFalse(Prepare(preferred, 2, out _, out unreachable));
+            Assert.IsTrue(unreachable);
+            Assert.IsTrue(Prepare(alternate, 2, out EncounterApproachRoutes3D.Decision retained, out _));
+            Assert.That(retained.RouteId, Is.EqualTo(original.RouteId));
+            Assert.IsTrue(routes.TryFollow(fighter, alternate.Actor, retained, false, ground, ground, out _, out _));
+
+            Surface("Open crossing", new Vector3(0f, -0.25f, 0f), new Vector3(1.6f, 0.5f, 3f), Quaternion.identity);
+            Physics.SyncTransforms();
+            Assert.IsFalse(Prepare(preferred, 2, out _, out _));
+            for (int step = 0; step < 16; step++) { yield return new WaitForFixedUpdate(); }
+
+            routes.BeginObservation(3, participants);
+            Assert.IsTrue(Prepare(alternate, 3, out EncounterApproachRoutes3D.Decision currentAlternate, out _));
+            Assert.That(currentAlternate.RouteId, Is.EqualTo(retained.RouteId));
+            Assert.IsTrue(Prepare(preferred, 3, out EncounterApproachRoutes3D.Decision switched, out _));
+            Assert.That(switched.Target, Is.EqualTo(preferred.Actor));
+            Assert.That(switched.RouteId, Is.Not.EqualTo(retained.RouteId));
+            Assert.IsFalse(routes.TryFollow(fighter, alternate.Actor, currentAlternate, false, ground, ground, out _, out _));
+
+            bool Prepare(CharacterActor3D target, long tick, out EncounterApproachRoutes3D.Decision route, out bool noRoute)
+            {
+                EncounterSighting3D sighting = new(fighter.Actor, target.Actor, tick, target.Motor.FeetPosition, target.Body.bounds.center);
+                return routes.TryPrepareCandidate(fighter, sighting, 1.6f, waypoints, null, ground, ground, out route, out noRoute);
+            }
+        }
+
+        private IEnumerator CheckAlternativeApproach(bool focusFire)
+        {
+            BoxCollider nearBank = Surface("Continuous floor", new Vector3(-2.75f, -0.25f, 2f),
+                new Vector3(4f, 0.5f, 10f), Quaternion.identity);
+            Surface("Isolated floor", new Vector3(2.75f, -0.25f, 2f), new Vector3(4f, 0.5f, 10f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Near target across the gap", new Vector3(1.5f, 0.04f, 0f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D alternative = Actor("Further target on this bank", new Vector3(-2.3f, 0.04f, 5f), CharacterBelong.Ally, CharacterFeature.Summon);
+            CharacterActor3D fighter = Actor("Fighter", new Vector3(-2.3f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            knight.gameObject.layer = alternative.gameObject.layer = LayerMask.NameToLayer("Player");
+            fighter.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            LayerMask ground = LayerMask.GetMask("Ground");
+            EncounterCombat3D battle = new GameObject("Split-floor encounter").AddComponent<EncounterCombat3D>();
+            Set(battle, "knight", knight);
+            Set(battle, "enemyCommander", fighter);
+            Set(battle, "approachWaypoints", new[] { At("Near-bank waypoint", new Vector3(-2.3f, 0f, 2.5f)) });
+            Set(battle, "approachGroundLayers", ground);
+            Set(battle, "obstructionLayers", ground);
+            EncounterCombatant3D member = fighter.gameObject.AddComponent<EncounterCombatant3D>();
+            Set(member, "attack", CreateMeleeAttack());
+            Set(member, "attackRange", 1.6f);
+            Assert.IsTrue(battle.Register(member));
+            Assert.IsTrue(battle.Register(Member(alternative, 1)));
+            Physics.SyncTransforms();
+            _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
+            Assert.That(CompanionTactics3D.CanSee(fighter, knight, 8f, ground), Is.True);
+            Assert.That(CompanionTactics3D.CanSee(fighter, alternative, 8f, ground), Is.True);
+            if (focusFire) { Assert.IsTrue(battle.TryIssue(fighter, FieldOrderIssuer.EnemyCommander, BroadcastAction.FocusFire, knight.Actor)); }
+
+            int knightHp = GameManager.Data.GetVitals(knight.Actor.Hash).currentHp;
+            int alternativeHp = GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp;
+            for (int step = 0; step < 90 && GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp == alternativeHp; step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+
+            Assert.That(fighter.Motor.Ground.Surface, Is.EqualTo(nearBank));
+            Assert.That(GameManager.Data.GetVitals(knight.Actor.Hash).currentHp, Is.EqualTo(knightHp));
+            if (focusFire)
+            {
+                Assert.That(fighter.Motor.FeetPosition.z, Is.EqualTo(0f).Within(0.05f));
+                Assert.That(GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp, Is.EqualTo(alternativeHp));
+            }
+            else
+            {
+                Assert.That(fighter.Motor.FeetPosition.z, Is.GreaterThan(3f));
+                Assert.That(GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp, Is.LessThan(alternativeHp));
+            }
+        }
+
+        [UnityTest]
         public IEnumerator EncounterEnemy_WhenSightOpens_ClimbsInclineAndHitsOnTheRaisedDeck()
         {
             const float deckHeight = 1f;
