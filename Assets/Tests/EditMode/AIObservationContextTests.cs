@@ -173,13 +173,16 @@ namespace Game.Tests.EditMode
             observation.AddActor(Actor(1, 1, CharacterBelong.Ally, Vector2.zero));
             observation.AddActor(Actor(2, 2, CharacterBelong.Enemy, Vector2.right));
             observation.AddActor(Actor(3, 3, CharacterBelong.Enemy, Vector2.left));
-            observation.SetDamageScoresAvailable();
             AITargetSelect select = new AITargetSelect
             {
                 sortKey = TargetSortKey.LastAttacker, isDescending = true,
                 filter = new TargetFilter { belong = CharacterBelong.Enemy },
             };
             Assert.AreEqual(0, TargetSelector.SelectTarget(select, 1, observation));
+            observation.RecordLastAttacker(new ActorRef(1, 1), new ActorRef(2, 2));
+            Assert.AreEqual(2, TargetSelector.SelectTarget(select, 1, observation));
+            Assert.IsFalse(observation.TryGetDamageScore(1, 2, out _));
+            observation.SetDamageScoresAvailable();
             observation.RecordDamageScore(new ActorRef(1, 1), new ActorRef(2, 2), 100f);
             observation.RecordDamageScore(new ActorRef(1, 1), new ActorRef(3, 3), 5f);
             observation.RecordLastAttacker(new ActorRef(1, 1), new ActorRef(2, 2));

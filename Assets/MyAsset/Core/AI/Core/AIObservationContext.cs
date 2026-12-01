@@ -107,7 +107,7 @@ namespace Game.Core
         internal bool TryGetLastAttacker(int ownerHash, out ActorRef attacker)
         {
             attacker = default;
-            return _damageScoresAvailable && TryGetActor(ownerHash, out AIActorObservation owner)
+            return TryGetActor(ownerHash, out AIActorObservation owner)
                 && _lastAttackers.TryGetValue(owner.actor, out attacker);
         }
 

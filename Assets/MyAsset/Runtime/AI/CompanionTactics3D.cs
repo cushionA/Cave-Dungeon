@@ -13,6 +13,8 @@ namespace Game.Runtime
         private readonly ActorRef _ownerRef;
         private readonly CharacterActor3D _knight;
         private readonly GameActionRuntime _actions;
+        private readonly GameEvents _events;
+        private readonly SaveManager _saves;
         private readonly AttackInfo[] _attacks;
         private readonly string[] _attackIds;
         private readonly float _sightRange;
@@ -29,6 +31,8 @@ namespace Game.Runtime
         private long _instance;
         private ActionCommandKind _motion;
         private ActorRef _motionTarget;
+        private ActorRef _lastAttacker;
+        private ulong _lastAttackerLoadRevision;
         private float _motionEnd;
 
         public int ActiveModeIndex => _modes.CurrentModeIndex;
@@ -42,6 +46,8 @@ namespace Game.Runtime
             _ownerRef = owner.Actor;
             _knight = knight;
             _actions = actions;
+            _events = GameManager.Events;
+            _saves = GameManager.Saves;
             _attacks = attacks ?? Array.Empty<AttackInfo>();
             _attackIds = Array.ConvertAll(_attacks, attack => attack != null ? attack.PersistentId : null);
             _sightRange = sightRange;
@@ -51,6 +57,7 @@ namespace Game.Runtime
             executor.SetExecutionBackend(this);
             _judgment = new JudgmentLoop(executor, GameManager.Data, _ownerRef.Hash);
             _modes = new ModeController(_judgment);
+            _events.OnDamageDealtEvent += RecordIncomingHit;
         }
 
         internal void SetConfig(CompanionAIConfig config)
@@ -115,6 +122,19 @@ namespace Game.Runtime
                 _observation.SetNearbyHostileProjectileCount(_ownerRef, count);
             }
             if (_knight != null) { _observation.SetProtectedPlayer(_knight.Actor); }
+            if (_lastAttacker.IsValid && _lastAttackerLoadRevision == _saves.LoadRevision)
+            {
+                _observation.RecordLastAttacker(_ownerRef, _lastAttacker);
+            }
+        }
+
+        private void RecordIncomingHit(DamageResult hit, int _, int __)
+        {
+            if (hit.defenderRef != _ownerRef || hit.totalDamage <= 0 || !hit.attackerRef.IsValid
+                || _saves.IsApplyingLoad) { return; }
+
+            _lastAttacker = hit.attackerRef;
+            _lastAttackerLoadRevision = _saves.LoadRevision;
         }
 
         internal static bool CanSee(CharacterActor3D source, CharacterActor3D target, float range, LayerMask obstructions)
@@ -211,6 +231,7 @@ namespace Game.Runtime
 
         public void Dispose()
         {
+            _events.OnDamageDealtEvent -= RecordIncomingHit;
             _judgment.Dispose();
             _judgment.Executor.SetExecutionBackend(null);
         }
