@@ -6550,7 +6550,7 @@
       "steps": [
         {
           "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
-          "symbol": "Expedition defeat",
+          "symbol": "Expedition next playthrough / ExpeditionDefeat3D",
           "kind": "entry"
         },
         {
