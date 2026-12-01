@@ -107,7 +107,8 @@ namespace Game.Runtime
 
         private void OnDeathResolved(ActorDeathEvent death)
         {
-            if (!TryReadPlayer(out ActorRef player) || !GameManager.Actors.IsCurrent(death.Dead)) { return; }
+            if (!TryReadPlayer(out ActorRef player) || _saves.IsApplyingLoad
+                || !GameManager.Actors.IsCurrent(death.Dead)) { return; }
 
             SoACharaDataDic data = GameManager.Data;
             CharacterFlags dead = data.GetFlags(death.Dead.Hash);
