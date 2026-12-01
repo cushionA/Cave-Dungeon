@@ -3428,15 +3428,15 @@
         "Assets/Tests/PlayMode/MissionAttackSlots3DPlayTests.cs",
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
       ],
-      "notes": "同じ対象世代の枠を一件だけ確保し、行動の受理とグループに結び付ける。拒否、終了、中断、参加個体の失効で枠を返す。 Unity 6000.6.8f1でMissionAttackSlots3DPlayTests 4件、GroupBattle3DScenePlayTests 1件が成功。 自分の攻撃枠を保持中の向きと、次候補への接近を同じ版へ取り込んだ後に、Unity 6000.6.8f1のPlayModeで関連56件を再検証した。",
+      "notes": "同じ対象世代の枠を一件だけ確保し、行動の受理とグループに結び付ける。拒否、終了、中断、参加個体の失効で枠を返す。 Unity 6000.6.8f1でMissionAttackSlots3DPlayTests 4件、GroupBattle3DScenePlayTests 1件が成功。 自分の攻撃枠を保持中の向きと、次候補への接近を同じ版へ取り込んだ後に、Unity 6000.6.8f1のPlayModeで関連56件を再検証した。 配置済みの同期攻撃を統合した307a50eで関連PlayMode 71件が成功した。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "e0bf8159329dee084b31fb23be4907ad3dc3a9f2a9b2e57730700967e33cfe04",
-        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "2c38f525f8d445be958b8659423ba476093f2148f260e92f6ba02dd75790d514",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "2632abcd871fd4010d79d20e4cbd8718fc1f125c070785a9107ad10b0d99ace4",
+        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "dd00a3a287bbd02c169e5bd72d93a3dd52e3d32e1fae7ee55e2bc50e3717e4f8",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "906affd99f13b1d343389f12e8cf59e9e9f396eebcc43cb2b44d9427016616c8",
         "Assets/Tests/PlayMode/MissionAttackSlots3DPlayTests.cs": "e9cc532cf9a65b2e8bd6ff6823f8bfe8cc0fd9cd371e4b3749ec68920408fbae",
-        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "cacbaa923d1536e04591d338955628664f6bf41a6eaa3cf48db5faf6805dd095",
-        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "d663fd2019ed396ff198b2dda383c462f98ee9a7c5b2fe6938830c6c9b8547cc"
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "c7b7e67e47fabb96672054d680ea2b0d9ad6b47a48f2440c11daa4b774295418",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "8a320dc188e110e4766958099a19814b824adaa3f44d945f78ee38a9eca8d08d"
       }
     }
   },
@@ -6349,12 +6349,12 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "接地を前提にする3D遭遇の攻撃で、枠の確保直前に支持面・物理空間・射程・射線を確認する。Unity 6000.6.8f1 PlayMode で、同じ固定tickに先行個体の行動開始通知が後続個体の支持面を無効化する場合と遮蔽物を射線に移す場合の受理拒否を再現し、有効な床・射線では両個体の攻撃が受理されることを確認した。関連6 fixture 61件が成功した。",
+      "notes": "接地を前提にする3D遭遇の攻撃で、枠の確保直前に支持面・物理空間・射程・射線を確認する。Unity 6000.6.8f1 PlayMode で、同じ固定tickに先行個体の行動開始通知が後続個体の支持面を無効化する場合と遮蔽物を射線に移す場合の受理拒否を再現し、有効な床・射線では両個体の攻撃が受理されることを確認した。関連6 fixture 61件が成功した。 配置済みの同期攻撃を統合した307a50eで関連PlayMode 71件が成功した。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "e0bf8159329dee084b31fb23be4907ad3dc3a9f2a9b2e57730700967e33cfe04",
-        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "2c38f525f8d445be958b8659423ba476093f2148f260e92f6ba02dd75790d514",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "2632abcd871fd4010d79d20e4cbd8718fc1f125c070785a9107ad10b0d99ace4",
+        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "dd00a3a287bbd02c169e5bd72d93a3dd52e3d32e1fae7ee55e2bc50e3717e4f8",
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "20b10306db375277be736cfcd764695a6ee78f2453e9025904cb0efde06ef22d",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "953c41ef26ea0799359b4c93e10a0e13b489abd80b3eb3b9a857c1998d13a060"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "88dcb1c369e3282fbd1472cf2366370f88a4d41b8a487a05b0c1bed82343c1c5"
       }
     }
   },
@@ -6396,13 +6396,13 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "中継点を使う自律接近で、最寄りの経路探索が失敗した場合だけ同じtickの直接目撃から次の一体を検査する。経路を採用するまでは進行状態を保ち、候補ごとに既存の再試行時刻で見直す。攻撃実行と標的指定は維持する。Unity 6000.6.8f1 PlayMode で、地続きの次候補への接近と命中、集中攻撃中の待機、床が開くまで経路IDを保ち再試行後に切り替えることを確認。 自分の攻撃枠を保持中の向きと、次候補への接近を同じ版へ取り込んだ後に、Unity 6000.6.8f1のPlayModeで関連56件を再検証した。 同じtickの追加探索は一体に抑え、経路失敗は登録世代・観測位置と従来の再試行時刻で保持する。候補を一巡してから再試行し、射程内で枠が埋まった候補は飛ばす。最初の二体に経路がない場合と、二体目の攻撃枠が実際に保持されている場合の両方で、三体目への接近と命中をPlayModeで確認した。",
+      "notes": "中継点を使う自律接近で、最寄りの経路探索が失敗した場合だけ同じtickの直接目撃から次の一体を検査する。経路を採用するまでは進行状態を保ち、候補ごとに既存の再試行時刻で見直す。攻撃実行と標的指定は維持する。Unity 6000.6.8f1 PlayMode で、地続きの次候補への接近と命中、集中攻撃中の待機、床が開くまで経路IDを保ち再試行後に切り替えることを確認。 自分の攻撃枠を保持中の向きと、次候補への接近を同じ版へ取り込んだ後に、Unity 6000.6.8f1のPlayModeで関連56件を再検証した。 同じtickの追加探索は一体に抑え、経路失敗は登録世代・観測位置と従来の再試行時刻で保持する。候補を一巡してから再試行し、射程内で枠が埋まった候補は飛ばす。最初の二体に経路がない場合と、二体目の攻撃枠が実際に保持されている場合の両方で、三体目への接近と命中をPlayModeで確認した。 配置済みの同期攻撃を統合した307a50eで関連PlayMode 71件が成功した。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "e9dca778502a7018d8b6444b6a7976e612bf7faeb82dcd08631e7d766ac00dc4",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "e0bf8159329dee084b31fb23be4907ad3dc3a9f2a9b2e57730700967e33cfe04",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "2632abcd871fd4010d79d20e4cbd8718fc1f125c070785a9107ad10b0d99ace4",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "d99912d3fbec7609a8fe2b8f3318251b9118126552a7a2d30e9adba86435ba3b",
-        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "2c38f525f8d445be958b8659423ba476093f2148f260e92f6ba02dd75790d514",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "953c41ef26ea0799359b4c93e10a0e13b489abd80b3eb3b9a857c1998d13a060"
+        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "dd00a3a287bbd02c169e5bd72d93a3dd52e3d32e1fae7ee55e2bc50e3717e4f8",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "88dcb1c369e3282fbd1472cf2366370f88a4d41b8a487a05b0c1bed82343c1c5"
       }
     }
   },
@@ -6444,12 +6444,12 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "他の個体が最寄りの標的の攻撃枠を使っているとき、同じ観測tickで直接見えた同じ物理空間・射程内の空き標的を距離順に選ぶ。集中攻撃・標的指定中は切り替えない。Unity 6000.6.8f1 の PlayMode で、一体目が近い標的の枠を保持したまま二体目の攻撃が別の標的で受理されることと、集中攻撃中は二体目が指定を保つことを確認。 自分の枠を保持中または攻撃実行中は切り替えない。水平移動を占有しない攻撃についても、予備動作中の向きと最初の命中対象を確認。 自分の攻撃枠を保持中の向きと、次候補への接近を同じ版へ取り込んだ後に、Unity 6000.6.8f1のPlayModeで関連56件を再検証した。",
+      "notes": "他の個体が最寄りの標的の攻撃枠を使っているとき、同じ観測tickで直接見えた同じ物理空間・射程内の空き標的を距離順に選ぶ。集中攻撃・標的指定中は切り替えない。Unity 6000.6.8f1 の PlayMode で、一体目が近い標的の枠を保持したまま二体目の攻撃が別の標的で受理されることと、集中攻撃中は二体目が指定を保つことを確認。 自分の枠を保持中または攻撃実行中は切り替えない。水平移動を占有しない攻撃についても、予備動作中の向きと最初の命中対象を確認。 自分の攻撃枠を保持中の向きと、次候補への接近を同じ版へ取り込んだ後に、Unity 6000.6.8f1のPlayModeで関連56件を再検証した。 配置済みの同期攻撃を統合した307a50eで関連PlayMode 71件が成功した。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "e0bf8159329dee084b31fb23be4907ad3dc3a9f2a9b2e57730700967e33cfe04",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "2632abcd871fd4010d79d20e4cbd8718fc1f125c070785a9107ad10b0d99ace4",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "d99912d3fbec7609a8fe2b8f3318251b9118126552a7a2d30e9adba86435ba3b",
-        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "2c38f525f8d445be958b8659423ba476093f2148f260e92f6ba02dd75790d514",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "953c41ef26ea0799359b4c93e10a0e13b489abd80b3eb3b9a857c1998d13a060"
+        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "dd00a3a287bbd02c169e5bd72d93a3dd52e3d32e1fae7ee55e2bc50e3717e4f8",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "88dcb1c369e3282fbd1472cf2366370f88a4d41b8a487a05b0c1bed82343c1c5"
       }
     }
   },
@@ -6531,15 +6531,15 @@
         "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "騎士の入力と設定済み敵指揮官から出された3D集団戦の集合命令を、任務IDと対象の登録世代に紐付けて配送する。保留・受理・完了・失敗・取消の状況を個体ごとに扱う。失敗した世代の再割当を防ぎ、遭遇の即時再開では前の試行だけを取り消す。初回検証では Unity 6000.6.8f1 の PlayMode 22 件が通過し、応答経路を除いた対照では同時発令、完了応答からの再発令、実キーボード入力の3件が失敗した。 最終 PlayMode 24件が通過。再参加と同フレーム再開の対照では修正前に2件が失敗した。",
+      "notes": "騎士の入力と設定済み敵指揮官から出された3D集団戦の集合命令を、任務IDと対象の登録世代に紐付けて配送する。保留・受理・完了・失敗・取消の状況を個体ごとに扱う。失敗した世代の再割当を防ぎ、遭遇の即時再開では前の試行だけを取り消す。初回検証では Unity 6000.6.8f1 の PlayMode 22 件が通過し、応答経路を除いた対照では同時発令、完了応答からの再発令、実キーボード入力の3件が失敗した。 最終 PlayMode 24件が通過。再参加と同フレーム再開の対照では修正前に2件が失敗した。 配置済みの同期攻撃を統合した307a50eで関連PlayMode 71件が成功した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "b908e58fab84a0d22c581a55de088af5aa7b5fbf142e1de91de671b645331e98",
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "c703dd5660977da02024e115860d8c1b94408114c541aac5be02078e665cbb65",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "7785f1384954279c48b92459abe40fdb4b20f0a362b4b8e34875bb4ee12f12af",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "2632abcd871fd4010d79d20e4cbd8718fc1f125c070785a9107ad10b0d99ace4",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "a3a154de88e74959395d6b5a52dffbe3c385042f922286939ca2b96f61f0d7bb",
         "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "8a320dc188e110e4766958099a19814b824adaa3f44d945f78ee38a9eca8d08d",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "c95ac83627be75c27632ab610d57a13603ff262c8ebfcb8b5850e717a4414daf",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "88dcb1c369e3282fbd1472cf2366370f88a4d41b8a487a05b0c1bed82343c1c5",
         "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "ce01ec069fbaecb959be8ab60751cc3e6ef79af6cd37b9d926f45bbc9e15ad36"
       }
     }
@@ -6697,12 +6697,12 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs"
       ],
-      "notes": "探索の防衛号令を入力から発令し、召喚の移動保留・受理と指定した元の床での到着を記録する。到着の完了応答後も持ち場を維持し、足場失効時は未完了の担当だけに失敗を通知して通常追従へ戻る。2026-12-01、Unity 6000.6.8f1 Play Mode。9e78227 では保留通知が届かず失敗。9a18d9f の探索召喚、シスター、3D遭遇、号令入力の51件が成功。実行ID: goal-feature-db-sol-exploration-defend-receipt-red/PlayMode.jC8PsKwi、goal-feature-db-sol-exploration-defend-receipt-green/PlayMode.KysnXhoC。 集中攻撃の個体応答追加後も、bb9118a の実シーン、探索召喚、シスター、3D遭遇、号令入力の57件が成功。実行ID: goal-feature-db-sol-exploration-focus-receipt-authored/PlayMode.5CWfsHcN。",
+      "notes": "探索の防衛号令を入力から発令し、召喚の移動保留・受理と指定した元の床での到着を記録する。到着の完了応答後も持ち場を維持し、足場失効時は未完了の担当だけに失敗を通知して通常追従へ戻る。2026-12-01、Unity 6000.6.8f1 Play Mode。9e78227 では保留通知が届かず失敗。9a18d9f の探索召喚、シスター、3D遭遇、号令入力の51件が成功。実行ID: goal-feature-db-sol-exploration-defend-receipt-red/PlayMode.jC8PsKwi、goal-feature-db-sol-exploration-defend-receipt-green/PlayMode.KysnXhoC。 集中攻撃の個体応答追加後も、bb9118a の実シーン、探索召喚、シスター、3D遭遇、号令入力の57件が成功。実行ID: goal-feature-db-sol-exploration-focus-receipt-authored/PlayMode.5CWfsHcN。 配置済みの同期攻撃を統合した307a50eで関連PlayMode 71件が成功した。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "b908e58fab84a0d22c581a55de088af5aa7b5fbf142e1de91de671b645331e98",
-        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "7c723e74d600e14fadb169f8902a991ca1393bd0ad865ac7a67c664e13ebb307",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "e9dca778502a7018d8b6444b6a7976e612bf7faeb82dcd08631e7d766ac00dc4",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "5d1522c5f589ff0b4642ef94f5072a68c22cc48db07f8dedd984c83a4d8eb80c",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "9203de8cf2f2628b933732bbfb07eeb084b0b9f611918bb4cf2637d90cdad10d",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "7b56c95e7580facb8faa75d5ae1abe3051fdbe41a04e8b4540534d89ac612e35",
@@ -6762,7 +6762,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs"
       ],
-      "notes": "探索の集中攻撃で、攻撃可能な召喚は固定更新から保留を返し、指定標的に対する技の発動が受理されたときに受理を返す。標的の登録世代が失効すると失敗し、操作で解除すると取消になる。集中攻撃は継続号令として扱う。遠征モックの実シーンで騎士の探索号令を受け付け、ゴブリン技師の設定済みボルトの攻撃者・被弾者と実HP低下、照準距離超過を確認した。既存のキーボード回帰では出荷時のF操作から別物理ワールドと旧登録世代の排除を確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。4dcfd9f で保留通知がなく失敗。実行ID: goal-feature-db-sol-exploration-focus-receipt-red/PlayMode.rdxL4KVW。 bb9118a の実シーン、探索召喚、シスター、3D遭遇、号令入力の57件が成功。実行ID: goal-feature-db-sol-exploration-focus-receipt-authored/PlayMode.5CWfsHcN。",
+      "notes": "探索の集中攻撃で、攻撃可能な召喚は固定更新から保留を返し、指定標的に対する技の発動が受理されたときに受理を返す。標的の登録世代が失効すると失敗し、操作で解除すると取消になる。集中攻撃は継続号令として扱う。遠征モックの実シーンで騎士の探索号令を受け付け、ゴブリン技師の設定済みボルトの攻撃者・被弾者と実HP低下、照準距離超過を確認した。既存のキーボード回帰では出荷時のF操作から別物理ワールドと旧登録世代の排除を確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。4dcfd9f で保留通知がなく失敗。実行ID: goal-feature-db-sol-exploration-focus-receipt-red/PlayMode.rdxL4KVW。 bb9118a の実シーン、探索召喚、シスター、3D遭遇、号令入力の57件が成功。実行ID: goal-feature-db-sol-exploration-focus-receipt-authored/PlayMode.5CWfsHcN。 配置済みの同期攻撃を統合した307a50eで関連PlayMode 71件が成功した。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
@@ -6771,7 +6771,7 @@
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "5d1522c5f589ff0b4642ef94f5072a68c22cc48db07f8dedd984c83a4d8eb80c",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "9203de8cf2f2628b933732bbfb07eeb084b0b9f611918bb4cf2637d90cdad10d",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "7b56c95e7580facb8faa75d5ae1abe3051fdbe41a04e8b4540534d89ac612e35",
-        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "9dee8991708f85bbc7750b3f6ca12dc19921249361b9129725dd288658bd9182",
+        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "dd00a3a287bbd02c169e5bd72d93a3dd52e3d32e1fae7ee55e2bc50e3717e4f8",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "a3a154de88e74959395d6b5a52dffbe3c385042f922286939ca2b96f61f0d7bb",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "afc3f5d82577af7a08f4c29728c5959381deca897773a88d3752a3b0b92d7101",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "7b50ccfba8df395655c9cf8f066ed80457207a6fc906467ce4609efe84760fbd",
@@ -6969,7 +6969,7 @@
       "tests": [
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
       ],
-      "notes": "騎士が集中攻撃を発令した際、配置した盾兵Aの受理済みの実行IDと実被弾者を照合する。その攻撃枠が正常に解放された後、シスターは射線・射程・枠の検査を通って同じ相手に射撃する。先行攻撃を中断すると後続攻撃を開始しない。Unity 6000.6.8f1でシーンの役割参照を保存して再読込し、既存シーンの先行前射撃の再現と、修正版1471ba1の関連PlayMode 43件の成功を確認した。",
+      "notes": "騎士が集中攻撃を発令した際、配置した盾兵Aの受理済みの実行IDと実被弾者を照合する。その攻撃枠が正常に解放された後、シスターは射線・射程・枠の検査を通って同じ相手に射撃する。先行攻撃を中断すると後続攻撃を開始しない。Unity 6000.6.8f1でシーンの役割参照を保存して再読込し、既存シーンの先行前射撃の再現と、修正版1471ba1の関連PlayMode 43件の成功を確認した。 最終監査では307a50eの同じシーンと実装で、探索の号令応答を含むPlayMode 71件が成功した。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "2632abcd871fd4010d79d20e4cbd8718fc1f125c070785a9107ad10b0d99ace4",
         "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "dd00a3a287bbd02c169e5bd72d93a3dd52e3d32e1fae7ee55e2bc50e3717e4f8",
@@ -7021,12 +7021,12 @@
       "tests": [
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.HitConfirmation.cs"
       ],
-      "notes": "通常の3D近接で実際に被弾した近い敵は、被害通知に発生元・被弾者の世代と実行IDが載る。同じ実行の HitConfirmed は行動要求で指定した別の標的を保持する。予備動作中と空振りでは両通知とも発生しない。2026-12-01、Unity 6000.6.8f1 Play Mode、45c33b1 の SpatialCombat3DPlayTests と ActionRuntimeFlowTests 46件成功、失敗・スキップ0。実行ID: goal-feature-db-sol-native-hit-confirmation/PlayMode.HyXV8Ykh。",
+      "notes": "通常の3D近接で実際に被弾した近い敵は、被害通知に発生元・被弾者の世代と実行IDが載る。同じ実行の HitConfirmed は行動要求で指定した別の標的を保持する。予備動作中と空振りでは両通知とも発生しない。2026-12-01、Unity 6000.6.8f1 Play Mode、45c33b1 の SpatialCombat3DPlayTests と ActionRuntimeFlowTests 46件成功、失敗・スキップ0。実行ID: goal-feature-db-sol-native-hit-confirmation/PlayMode.HyXV8Ykh。 配置済みの同期攻撃を統合した307a50eで関連PlayMode 71件が成功した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "906affd99f13b1d343389f12e8cf59e9e9f396eebcc43cb2b44d9427016616c8",
         "Assets/MyAsset/Core/Actions/ExecutionTypes.cs": "f27c84a5b2b3fee3babc96d84ad59ebfab9b1c5eb8e4e66be5055786d516c176",
         "Assets/MyAsset/Core/Damage/DamageResult.cs": "a63cc7bae7d59e547b67b732d5a7d8af470d62070ca15a210515b628ed320ddd",
-        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "970d7710584e29e67cc3aea84dd9cbd75df2e20c9302cf482137d5b947f768a5",
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "b908e58fab84a0d22c581a55de088af5aa7b5fbf142e1de91de671b645331e98",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
@@ -8091,13 +8091,13 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "経路を同じ観測時点の実行者・標的の世代と結び付ける。壁・橋の迂回と命中、標的変更、世代交代、同じ時点の閉塞と旧経路の拒否を確認した。 移動直前の拒否判定は選んだ観測の位置を基準とし、経路再計画は前回の計画位置を基準とする。 自分の攻撃枠を保持中の向きと、次候補への接近を同じ版へ取り込んだ後に、Unity 6000.6.8f1のPlayModeで関連56件を再検証した。",
+      "notes": "経路を同じ観測時点の実行者・標的の世代と結び付ける。壁・橋の迂回と命中、標的変更、世代交代、同じ時点の閉塞と旧経路の拒否を確認した。 移動直前の拒否判定は選んだ観測の位置を基準とし、経路再計画は前回の計画位置を基準とする。 自分の攻撃枠を保持中の向きと、次候補への接近を同じ版へ取り込んだ後に、Unity 6000.6.8f1のPlayModeで関連56件を再検証した。 配置済みの同期攻撃を統合した307a50eで関連PlayMode 71件が成功した。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "e9dca778502a7018d8b6444b6a7976e612bf7faeb82dcd08631e7d766ac00dc4",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "e0bf8159329dee084b31fb23be4907ad3dc3a9f2a9b2e57730700967e33cfe04",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "2632abcd871fd4010d79d20e4cbd8718fc1f125c070785a9107ad10b0d99ace4",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "d99912d3fbec7609a8fe2b8f3318251b9118126552a7a2d30e9adba86435ba3b",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "953c41ef26ea0799359b4c93e10a0e13b489abd80b3eb3b9a857c1998d13a060",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "88dcb1c369e3282fbd1472cf2366370f88a4d41b8a487a05b0c1bed82343c1c5",
         "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "99b498eaf91f6c59b37379c4a65f18da3c7d50af2bbe6ab5aa642d603d8ac571"
       }
     }
