@@ -7070,7 +7070,85 @@
         }
       ],
       "tests": [],
-      "notes": "3Dの経験値・振分・保存、HP/MP更新と係数付き装備攻撃補正は利用可能。設計に記載されたENDのスタミナ上限・回復やVIT/MNDの防御等は導出されていない部分がある。使用する能力と係数を確定し、振分と再開で同じ値になり、既存装備や状態効果を重複加算しないことを確認する。"
+      "notes": "3Dの経験値・振分・保存、HP/MP更新と係数付き装備攻撃補正は利用可能。配分したSTRと装備の係数が近接命中に届く検証は apply-allocated-strength-to-native-3d-melee を参照。ENDのスタミナ上限・回復、VIT/MNDの防御等は使用する能力と係数を確定し、振分と再開で同じ値になり、既存装備や状態効果を重複加算しないことを確認する。"
+    }
+  },
+  {
+    "feature": "CharacterStats_SharedRegistration",
+    "path": {
+      "key": "apply-allocated-strength-to-native-3d-melee",
+      "title": "配分した筋力を装備の係数から3D近接ダメージへ反映する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs",
+          "symbol": "PlayerProgression3D.TryAllocatePoint",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.ApplyCharacterGrowth",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs",
+          "symbol": "CharacterStatsSystem.ApplyGrowth",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs",
+          "symbol": "CharacterStatCalculator.CalculateDerived",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStatCalculator.cs",
+          "symbol": "EquipmentStatCalculator.CalculateScaledAttack",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/SoAEquipmentWorld.cs",
+          "symbol": "SoAEquipmentWorld.CommitActor",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.HandleSpatialExecution",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs",
+          "symbol": "CombatDataHelper.TryCaptureAttack",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/HitResolver.cs",
+          "symbol": "HitResolver.Resolve",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Growth.cs"
+      ],
+      "notes": "探索経験値の受領と通常の3D配分入口を使い、装備に設定したSTR係数で近接への反映を検証した。同じ装備と防御条件で、配分前の命中通知とHP差分は16、STRを1配分すると25、SaveManagerの配分前スロットと配分済みスロットを読み込むと16・25に戻る。Unity 6000.6.8f1 Play Mode、9ef51ef の SpatialCombat3DPlayTests と PlayerProgression3DPlayTests 37件成功、失敗・スキップ0。実行ID: goal-feature-db-sol-native-growth-stats/PlayMode.RruhvAzj。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs": "8d72b3c65ac6d80dfb5dde3d80a4a88ce1f23f08373f9855744075263dbd7267",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "5c34e3f089e9103cf57e562a48a24dba9ab843a16b5cf144c6967ecfa2ff7db2",
+        "Assets/MyAsset/Core/Equipment/EquipmentStatCalculator.cs": "11d71bfc252e04d3926f96d21f1830807c2960084fb6adaebe519caec657ec4a",
+        "Assets/MyAsset/Core/Equipment/SoAEquipmentWorld.cs": "68204caebf0ae4b30600e3b70bfdc0e503fd8bfaf641d4101e326998f678bc3f",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "189cb73d9cb497c594c2c30f59ef57f41dcb0ac89542c5b2238109d42ec004e0",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "0e8280a2a75a99d48ab5f56c92be9afea650be6d9faddacbcab138dbd043631f",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "19721f467b7c96680264ba777e65f799ff28b4b62ca0fab52c2bd084a39ce0a3",
+        "Assets/MyAsset/Core/LevelUp/LevelUpLogic.cs": "31d8f789d4dd966859b357315aee4250c4d16ac29bc68bb976f4fa291fbbd306",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
+        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "3d62ef67959f06f5a914e5d9539c25663f271b37e5d447c772766a3f63fa877d",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
+        "Assets/MyAsset/Runtime/GameManager.cs": "606684ce62e8fb27c13b49074a891a562bd9c0b9a0df8d294e51625eb3b19d17",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Growth.cs": "11b573f56f5427600c3b3400870a1cf0579f81adc40322aa162d600d509ea453",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "e936cac2f97ac8b03c4bf9f5ed1d7791d1a5355a99bbe3a28548c2315a550dcc",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8"
+      }
     }
   },
   {
