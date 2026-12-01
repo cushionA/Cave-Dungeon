@@ -33,6 +33,118 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AuthoredRoom_ThirdShieldWaitsForAVacantReserveStation()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(k_ScenePath,
+                new LoadSceneParameters(LoadSceneMode.Additive, LocalPhysicsMode.Physics3D));
+            _scene = SceneManager.GetSceneByPath(k_ScenePath);
+            Find("[PLACEHOLDER] Knight").GetComponent<PlayerCharacterInput3D>().enabled = false;
+            CharacterActor3D shieldA = Find("Shield ally A").GetComponent<CharacterActor3D>();
+            CharacterActor3D shieldB = Find("Shield ally B").GetComponent<CharacterActor3D>();
+            Transform front = Find("Allied front").transform;
+            Transform reserve = Find("Allied reserve").transform;
+            EncounterCombat3D encounter = Find("Group battle").GetComponent<EncounterCombat3D>();
+            encounter.enabled = false;
+            GameObject clone = Object.Instantiate(shieldA.gameObject, shieldA.transform.position + Vector3.right * 2f,
+                shieldA.transform.rotation, shieldA.transform.parent);
+            var candidates = new[] { shieldA, shieldB, clone.GetComponent<CharacterActor3D>() }
+                .OrderBy(actor => actor.Actor.Hash).ToArray();
+            foreach (CharacterActor3D actor in candidates) { encounter.Unregister(actor.GetComponent<EncounterCombatant3D>()); }
+            CharacterActor3D joining = candidates[0];
+            for (int i = 1; i < candidates.Length; i++)
+            {
+                Assert.IsTrue(encounter.Register(candidates[i].GetComponent<EncounterCombatant3D>()));
+            }
+            encounter.enabled = true;
+            yield return new WaitForFixedUpdate();
+
+            CharacterActor3D frontOwner = candidates.Skip(1).Single(actor => encounter.GetAssignedStation(actor) == front);
+            CharacterActor3D reserveOwner = candidates.Skip(1).Single(actor => encounter.GetAssignedStation(actor) == reserve);
+            Assert.IsTrue(encounter.Register(joining.GetComponent<EncounterCombatant3D>()));
+            yield return new WaitForFixedUpdate();
+            Assert.AreSame(front, encounter.GetAssignedStation(frontOwner));
+            Assert.AreSame(reserve, encounter.GetAssignedStation(reserveOwner));
+            Assert.IsNull(encounter.GetAssignedStation(joining));
+
+            ActorRef priorReserve = reserveOwner.Actor;
+            reserveOwner.gameObject.SetActive(false);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(GameManager.Actors.IsCurrent(priorReserve));
+            Assert.AreSame(front, encounter.GetAssignedStation(frontOwner));
+            Assert.AreSame(reserve, encounter.GetAssignedStation(joining));
+            reserveOwner.gameObject.SetActive(true);
+            Assert.AreNotEqual(priorReserve, reserveOwner.Actor);
+            yield return new WaitForFixedUpdate();
+            Assert.AreSame(reserve, encounter.GetAssignedStation(joining));
+            Assert.IsNull(encounter.GetAssignedStation(reserveOwner));
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredRoom_EqualPriorityShieldWithShorterWalkTakesTheBridge()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(k_ScenePath,
+                new LoadSceneParameters(LoadSceneMode.Additive, LocalPhysicsMode.Physics3D));
+            _scene = SceneManager.GetSceneByPath(k_ScenePath);
+
+            CharacterActor3D shieldA = Find("Shield ally A").GetComponent<CharacterActor3D>();
+            CharacterActor3D shieldB = Find("Shield ally B").GetComponent<CharacterActor3D>();
+            Transform front = Find("Allied front").transform;
+            Transform reserve = Find("Allied reserve").transform;
+            BoxCollider bridge = Find("Narrow bridge").GetComponent<BoxCollider>();
+            EncounterCombat3D encounter = Find("Group battle").GetComponent<EncounterCombat3D>();
+            encounter.enabled = false;
+            Find("[PLACEHOLDER] Knight").GetComponent<PlayerCharacterInput3D>().enabled = false;
+
+            CharacterActor3D farther = shieldA.Actor.Hash.CompareTo(shieldB.Actor.Hash) < 0 ? shieldA : shieldB;
+            CharacterActor3D nearer = farther == shieldA ? shieldB : shieldA;
+            Vector3 nearerSpawn = shieldA.transform.position;
+            Vector3 fartherSpawn = shieldB.transform.position;
+            nearer.Body.enabled = false;
+            farther.Body.enabled = false;
+            nearer.transform.position = nearerSpawn;
+            farther.transform.position = fartherSpawn;
+            nearer.Body.enabled = true;
+            farther.Body.enabled = true;
+            Physics.SyncTransforms();
+            Vector3 nearOffset = Vector3.ProjectOnPlane(front.position - nearer.Motor.FeetPosition, Vector3.up);
+            Vector3 farOffset = Vector3.ProjectOnPlane(front.position - farther.Motor.FeetPosition, Vector3.up);
+            Assert.That(nearOffset.sqrMagnitude, Is.LessThan(farOffset.sqrMagnitude));
+            encounter.enabled = true;
+
+            yield return new WaitForFixedUpdate();
+            Assert.AreSame(front, encounter.GetAssignedStation(nearer));
+            Assert.AreSame(reserve, encounter.GetAssignedStation(farther));
+            var freeze = new StatusEffectInfo { effect = StatusEffectId.Freeze, duration = 20f };
+            Assert.IsTrue(GameManager.StatusEffects.Apply(nearer.Actor.Hash, freeze));
+            yield return new WaitForFixedUpdate();
+            Assert.AreSame(front, encounter.GetAssignedStation(nearer));
+            Assert.AreSame(reserve, encounter.GetAssignedStation(farther));
+            Assert.IsTrue(GameManager.StatusEffects.Remove(nearer.Actor.Hash, StatusEffectId.Freeze));
+            for (int i = 0; i < 150 && (nearer.Motor.Ground.Surface != bridge
+                || Vector3.Distance(nearer.Motor.FeetPosition, front.position) > 0.55f); i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.AreSame(front, encounter.GetAssignedStation(nearer));
+            Assert.AreSame(bridge, nearer.Motor.Ground.Surface);
+            Assert.That(Vector3.Distance(nearer.Motor.FeetPosition, front.position), Is.LessThanOrEqualTo(0.55f));
+
+            ActorRef oldOwner = nearer.Actor;
+            nearer.gameObject.SetActive(false);
+            yield return new WaitForFixedUpdate();
+            Assert.AreSame(front, encounter.GetAssignedStation(farther));
+            nearer.gameObject.SetActive(true);
+            Assert.AreNotEqual(oldOwner, nearer.Actor);
+            yield return new WaitForFixedUpdate();
+            Assert.AreSame(front, encounter.GetAssignedStation(farther));
+            Assert.AreSame(reserve, encounter.GetAssignedStation(nearer));
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredRoom_ShieldsSplitStationsAndOnlyTheKnightCanReachTheObjective()
         {
             TestSceneHelper.Cleanup();

@@ -97,6 +97,10 @@ namespace Game.Runtime
         private readonly Dictionary<CharacterBelong, Order> _orders = new();
         private readonly Dictionary<ActorRef, Transform> _assignedStations = new();
         private readonly HashSet<Transform> _occupiedStations = new();
+        private (ActorRef actor, Transform station) _alliedDefaultFront;
+        private (ActorRef actor, Transform station) _enemyDefaultFront;
+        private (ActorRef actor, Transform station) _alliedDefaultReserve;
+        private (ActorRef actor, Transform station) _enemyDefaultReserve;
         private readonly Dictionary<CharacterBelong, int> _orderAssignments = new();
         private readonly HashSet<Order> _unfinishedRallies = new();
         private readonly Dictionary<ActorRef, (CharacterBelong faction, EncounterSighting3D sighting)> _lastApproachSightings = new();
@@ -146,6 +150,10 @@ namespace Game.Runtime
             if (combatant == null || !_combatants.Remove(combatant)) { return; }
             ActorRef actor = combatant.Actor.Actor;
             ForgetApproachSightingsFor(actor);
+            if (_alliedDefaultFront.actor == actor) { ReleaseDefaultStation(ref _alliedDefaultFront); }
+            if (_enemyDefaultFront.actor == actor) { ReleaseDefaultStation(ref _enemyDefaultFront); }
+            if (_alliedDefaultReserve.actor == actor) { ReleaseDefaultStation(ref _alliedDefaultReserve); }
+            if (_enemyDefaultReserve.actor == actor) { ReleaseDefaultStation(ref _enemyDefaultReserve); }
             _assignedStations.Remove(actor);
             _attackSlots?.Invalidate(actor);
             _approachRoutes?.Release(actor);
@@ -228,6 +236,16 @@ namespace Game.Runtime
             {
                 EndOrder(faction, previous, FieldOrderReceiptStatus.Cancelled);
             }
+            if (faction == CharacterBelong.Ally)
+            {
+                ReleaseDefaultStation(ref _alliedDefaultFront);
+                ReleaseDefaultStation(ref _alliedDefaultReserve);
+            }
+            else if (faction == CharacterBelong.Enemy)
+            {
+                ReleaseDefaultStation(ref _enemyDefaultFront);
+                ReleaseDefaultStation(ref _enemyDefaultReserve);
+            }
             _orders[faction] = order;
             _orderAssignments.Remove(faction);
             if (action == BroadcastAction.FocusFire && GameManager.Actions is GameActionRuntime actions)
@@ -262,6 +280,10 @@ namespace Game.Runtime
             ExpireOrder(CharacterBelong.Ally);
             ExpireOrder(CharacterBelong.Enemy);
             IssueOpeningEnemyRally();
+            ReserveDefaultFront(CharacterBelong.Ally, alliedFrontStation, actions, ref _alliedDefaultFront);
+            ReserveDefaultFront(CharacterBelong.Enemy, enemyFrontStation, actions, ref _enemyDefaultFront);
+            RestoreDefaultReserve(CharacterBelong.Ally, alliedFrontStation, alliedReserveStation, ref _alliedDefaultReserve);
+            RestoreDefaultReserve(CharacterBelong.Enemy, enemyFrontStation, enemyReserveStation, ref _enemyDefaultReserve);
 
             _driving = true;
             try
@@ -873,14 +895,94 @@ namespace Game.Runtime
             return slots.TryExecuteExplosive(actor, attack, selection, out _, geometry, focusAttack);
         }
 
+        private static bool IsActiveStation(Transform station) => station != null && station.gameObject.activeInHierarchy;
+
+        private void ReserveDefaultFront(CharacterBelong faction, Transform station, GameActionRuntime actions,
+            ref (ActorRef actor, Transform station) claim)
+        {
+            if (_orders.ContainsKey(faction) || !IsActiveStation(station) || _occupiedStations.Contains(station))
+            {
+                claim = default;
+                return;
+            }
+
+            ActorRef selected = default;
+            int priority = int.MaxValue;
+            float walkTime = float.PositiveInfinity;
+            foreach (EncounterCombatant3D member in _activeCombatants)
+            {
+                if (!member.PrefersFrontStation) { continue; }
+                CharacterActor3D actor = member.Actor;
+                if (Faction(actor) != faction) { continue; }
+                ActorRef owner = actor.Actor;
+                if (claim.station == station && claim.actor == owner)
+                {
+                    selected = owner;
+                    break;
+                }
+                float speed = actor.Motor.MoveSpeed;
+                if (!(speed > 0f) || IsMovementBlocked(owner, actions) || actor.Motor.IsFinishingEncounterJump) { continue; }
+                float candidateTime = Horizontal(station.position - actor.Motor.FeetPosition).magnitude / speed;
+                if (!float.IsFinite(candidateTime) || member.AssignmentPriority > priority
+                    || (member.AssignmentPriority == priority && candidateTime >= walkTime)) { continue; }
+                selected = owner;
+                priority = member.AssignmentPriority;
+                walkTime = candidateTime;
+            }
+
+            claim = default;
+            if (!selected.IsValid) { return; }
+            claim = (selected, station);
+            _occupiedStations.Add(station);
+            _assignedStations.Add(selected, station);
+        }
+
+        private void RestoreDefaultReserve(CharacterBelong faction, Transform front, Transform station,
+            ref (ActorRef actor, Transform station) claim)
+        {
+            ActorRef owner = claim.actor;
+            if (!owner.IsValid || claim.station != station || !IsActiveStation(front) || !IsActiveStation(station)
+                || _orders.ContainsKey(faction) || _occupiedStations.Contains(station) || _assignedStations.ContainsKey(owner)
+                || !MultiLockTargeting3D.TryGetActor(owner, out CharacterActor3D actor)
+                || !actor.TryGetComponent(out EncounterCombatant3D member) || !member.isActiveAndEnabled
+                || !_activeCombatants.Contains(member) || !member.PrefersFrontStation || Faction(actor) != faction)
+            {
+                claim = default;
+                return;
+            }
+
+            _occupiedStations.Add(station);
+            _assignedStations.Add(owner, station);
+        }
+
+        private void ReleaseDefaultStation(ref (ActorRef actor, Transform station) claim)
+        {
+            if (claim.actor.IsValid && _assignedStations.TryGetValue(claim.actor, out Transform station)
+                && station == claim.station)
+            {
+                _assignedStations.Remove(claim.actor);
+                _occupiedStations.Remove(station);
+            }
+            claim = default;
+        }
+
         private Transform AssignStation(EncounterCombatant3D member, ActorRef owner, CharacterBelong faction)
         {
             if (!member.PrefersFrontStation) { return null; }
+            if (_assignedStations.TryGetValue(owner, out Transform reserved)) { return reserved; }
             Transform front = faction == CharacterBelong.Ally ? alliedFrontStation : enemyFrontStation;
             Transform reserve = faction == CharacterBelong.Ally ? alliedReserveStation : enemyReserveStation;
-            Transform assigned = front != null && _occupiedStations.Add(front) ? front
-                : reserve != null && _occupiedStations.Add(reserve) ? reserve : null;
-            if (assigned != null) { _assignedStations.Add(owner, assigned); }
+            Transform assigned = IsActiveStation(front) && _occupiedStations.Add(front) ? front
+                : IsActiveStation(reserve) && _occupiedStations.Add(reserve) ? reserve : null;
+            if (assigned != null)
+            {
+                _assignedStations.Add(owner, assigned);
+                if (assigned == reserve && !_orders.ContainsKey(faction))
+                {
+                    if (faction == CharacterBelong.Ally) { _alliedDefaultReserve = (owner, assigned); }
+                    else { _enemyDefaultReserve = (owner, assigned); }
+                }
+            }
             return assigned;
         }
 
@@ -888,8 +990,8 @@ namespace Game.Runtime
         {
             Transform front = faction == CharacterBelong.Ally ? alliedFrontStation : enemyFrontStation;
             Transform reserve = faction == CharacterBelong.Ally ? alliedReserveStation : enemyReserveStation;
-            Transform station = front != null && CloseTo(front.position, destination) ? front
-                : reserve != null && CloseTo(reserve.position, destination) ? reserve : null;
+            Transform station = IsActiveStation(front) && CloseTo(front.position, destination) ? front
+                : IsActiveStation(reserve) && CloseTo(reserve.position, destination) ? reserve : null;
             if (station == null) { return true; }
             if (!_occupiedStations.Add(station)) { return false; }
             _assignedStations.Add(owner, station);
@@ -941,6 +1043,10 @@ namespace Game.Runtime
             _orderAssignments.Clear();
             _unfinishedRallies.Clear();
             _assignedStations.Clear();
+            _alliedDefaultFront = default;
+            _enemyDefaultFront = default;
+            _alliedDefaultReserve = default;
+            _enemyDefaultReserve = default;
             attackSlots?.Dispose();
         }
 

@@ -48,6 +48,50 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator BridgeDefense_WhenFrontMarkerIsInactive_ReassignsOnlyAvailableStations()
+        {
+            BoxCollider floor = Surface("Floor", Vector3.down * 0.5f, new Vector3(16f, 1f, 16f), Quaternion.identity);
+            Transform frontMarkers = At("Front markers", Vector3.zero);
+            Transform front = At("Front", new Vector3(-2f, 0f, 1f));
+            front.SetParent(frontMarkers);
+            Transform reserve = At("Reserve", new Vector3(-4f, 0f, 1f));
+            CharacterActor3D knight = Actor("Knight", new Vector3(0f, 0f, -4f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D first = Actor("Shield 1", new Vector3(-2f, 0f, -2f), CharacterBelong.Ally, CharacterFeature.Summon);
+            CharacterActor3D second = Actor("Shield 2", new Vector3(-4f, 0f, -2f), CharacterBelong.Ally, CharacterFeature.Summon);
+            var encounter = new GameObject("Encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            Set(encounter, "alliedFrontStation", front);
+            Set(encounter, "alliedReserveStation", reserve);
+            Assert.IsTrue(encounter.Register(Member(second, 0)));
+            Assert.IsTrue(encounter.Register(Member(first, -1)));
+
+            yield return new WaitForFixedUpdate();
+            Assert.AreSame(front, encounter.GetAssignedStation(first));
+            Assert.AreSame(reserve, encounter.GetAssignedStation(second));
+
+            frontMarkers.gameObject.SetActive(false);
+            yield return new WaitForFixedUpdate();
+            Assert.AreSame(reserve, encounter.GetAssignedStation(first));
+            Assert.IsNull(encounter.GetAssignedStation(second));
+
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.DefendPoint, position: front.position, surface: floor));
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(1, encounter.AssignedOrderCount);
+            Assert.IsNull(encounter.GetAssignedStation(first));
+            Assert.AreSame(reserve, encounter.GetAssignedStation(second));
+
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.ReleaseOrder));
+            first.gameObject.SetActive(false);
+            yield return new WaitForFixedUpdate();
+            Assert.IsNull(encounter.GetAssignedStation(first));
+            Assert.AreSame(reserve, encounter.GetAssignedStation(second));
+
+            frontMarkers.gameObject.SetActive(true);
+            yield return new WaitForFixedUpdate();
+            Assert.AreSame(front, encounter.GetAssignedStation(second));
+        }
+
+        [UnityTest]
         public IEnumerator OrderReceipt3D_OpposingRallies_DistinguishPendingAndFailedActorsFromAssignments()
         {
             Surface("Rally floor", Vector3.down * 0.5f, new Vector3(24f, 1f, 24f), Quaternion.identity);
