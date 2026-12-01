@@ -27,7 +27,7 @@ namespace Game.Runtime
                 _obstructions = obstructions;
             }
 
-            internal bool IsCurrent(CharacterActor3D owner, ActorRef target)
+            internal bool IsCurrent(CharacterActor3D owner, ActorRef target, bool synchronizeTransforms = true)
             {
                 if (!_checkGroundedAttack) { return true; }
                 if (_support == null || !_support.enabled || !_support.gameObject.activeInHierarchy
@@ -39,7 +39,7 @@ namespace Game.Runtime
                     || !((defender.Motor.FeetPosition - owner.Motor.FeetPosition).sqrMagnitude <= _attackRangeSquared)) { return false; }
 
                 // 前の個体の実行開始通知で遮蔽物が動いた場合も、枠を取る前に確認する。
-                Physics.SyncTransforms();
+                if (synchronizeTransforms) { Physics.SyncTransforms(); }
                 return CompanionTactics3D.CanSee(owner, defender, _sightRange, _obstructions);
             }
         }
