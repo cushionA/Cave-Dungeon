@@ -209,9 +209,16 @@ namespace Game.Runtime
                     case BaseCharacter character when character != null && character.gameObject.activeInHierarchy:
                         character.PrepareObservationTick(deltaTime);
                         break;
-                    case CharacterActor3D knight when knight != null && knight.isActiveAndEnabled
-                        && (_core.Data.GetFlags(actor.Hash).Feature & CharacterFeature.Player) != 0:
-                        knight.RecoverPlayerStamina(deltaTime, _actions.IsDodging(actor.Hash));
+                    case CharacterActor3D spatial when spatial != null && spatial.isActiveAndEnabled:
+                        CharacterFlags flags = _core.Data.GetFlags(actor.Hash);
+                        if (flags.ActState != ActState.Dead && _core.Data.GetVitals(actor.Hash).currentHp > 0)
+                        {
+                            spatial.PrepareObservationTick(deltaTime);
+                        }
+                        if ((flags.Feature & CharacterFeature.Player) != 0)
+                        {
+                            spatial.RecoverPlayerStamina(deltaTime, _actions.IsDodging(actor.Hash));
+                        }
                         break;
                 }
             }
