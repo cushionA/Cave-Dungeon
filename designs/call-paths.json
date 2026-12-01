@@ -712,11 +712,11 @@
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs",
         "Assets/Tests/EditMode/WorldItemCollectionTests.cs"
       ],
-      "notes": "全体とシーンごとのフラグをAll/Anyで評価する。遠征モックの石碑では通常完了・スキップ・スロット復元で操作案内を切り替える。実際の測量報告と番人撃破が全体フラグと遠征モックのローカルフラグを設定し、既存の弩4202の購入条件になる。加算試験区画Bの任意の扉・前衛・宝箱は、測量フラグと区画Bのローカル試験フラグを使う。区画Bの入力はPlayModeで設定し、別区画の同名フラグ、扉のコライダー、前衛の登録世代、箱の取得記録、スロット切替と区画再読込を照合した。本編の配置は今後の対象。Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 旧版の作者配置から短いシーン名のローカルフラグを書き込む経路はなかった。シーンパスで同名区画を区別する。 main統合eb306fdのPlayMode.OPiJ64qrで成功した該当ケースはAuthoredMemorial_WhenSkipped_RestoresGameplayAndDoesNotReplay、AuthoredMemorial_WhenTimelineFinishes_RestoresGameplayForTheSameKnightOnce、AuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot、AuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt、StoryFlagBinding_DisabledAcrossSlotLoadProjectsCurrentFlagsOnEnable。",
+      "notes": "全体とシーンごとのフラグをAll/Anyで評価する。遠征モックの石碑では通常完了・スキップ・スロット復元で操作案内を切り替える。実際の測量報告と番人撃破が全体フラグと遠征モックのローカルフラグを設定し、既存の弩4202の購入条件になる。加算試験区画Bの任意の扉・前衛・宝箱は、測量フラグと区画Bのローカル試験フラグを使う。区画Bの入力はPlayModeで設定し、別区画の同名フラグ、扉のコライダー、前衛の登録世代、箱の取得記録、スロット切替と区画再読込を照合した。本編の配置は今後の対象。Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 旧版の作者配置から短いシーン名のローカルフラグを書き込む経路はなかった。シーンパスで同名区画を区別する。 main統合eb306fdのPlayMode.OPiJ64qrで成功した該当ケースはAuthoredMemorial_WhenSkipped_RestoresGameplayAndDoesNotReplay、AuthoredMemorial_WhenTimelineFinishes_RestoresGameplayForTheSameKnightOnce、AuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot、AuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt、StoryFlagBinding_DisabledAcrossSlotLoadProjectsCurrentFlagsOnEnable。 明示的な区画IDがnull・空・空白だけのローカル書き込みは警告を出し、現在の区画や保存値を維持し、Changedを送らない。f190683のEditMode.jTHS1YEqで3件が失敗、bdebc53のEditMode.Xh5qBmfhで3件とも成功。 bdebc53のPlayMode.HJQCnu2Sで再確認した該当ケースはAuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt、Shop_PurchaseFlagsUseMerchantSceneAndRejectAStaleBuyWithoutBlockingSales、AuthoredMemorial_WhenSkipped_RestoresGameplayAndDoesNotReplay、AuthoredMemorial_WhenTimelineFinishes_RestoresGameplayForTheSameKnightOnce、StoryFlagBinding_DisabledAcrossSlotLoadProjectsCurrentFlagsOnEnable。",
       "verification_hashes": {
         "Assets/Integration/ExpeditionQuestGiver.cs": "0e3133114d9c00d37a79da0d69ccc22e18e7ac18c56c27ad8011af60f1f20ccc",
         "Assets/MyAsset/Core/Save/FlagConditionSet.cs": "a8b4d17c1d75fc4e3b8507d333dba0c59ce7349ca9a686fd7649db86587e8472",
-        "Assets/MyAsset/Core/Save/FlagManager.cs": "5b8e238781b3c7a746fc26395b82e5853cce99e46dbaf1ade4c972b209ba74fc",
+        "Assets/MyAsset/Core/Save/FlagManager.cs": "6ead7f14f11fb43445310dafe7794cff7a9f4f6bd4af345706851ea2ae52d08e",
         "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs": "105662cc1b5c88658965e087f2896a34848b39a55df918926b63272dd76fa2b8",
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "3969e17b31a93b85395d1472ae8b38b8de399fe276594efdd1ee95b3a90ee812",
         "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "c729e162756c74d133738b006abad973e25818fdea474552c4046420f5ccc1d7",
@@ -725,7 +725,7 @@
         "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "45add6f535ea1b2bff9b969581afe58d96a53cd395d31a3930e6d62cc34068d1",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "3ca53717b307769b0266ad32726c8908b8abda39e55717b30a52f2aab165f6f1",
         "Assets/Scenes/StreamingAreaB3DTestScene.unity": "34ff783b64d062e0e5a056b3d743a0d007654dd181216204047fe67bf39ce381",
-        "Assets/Tests/EditMode/FlagManagerTests.cs": "4983b4706ef5e203f5ce5378b83d3f83babe8797ac7054896e6e9a584a9bd536",
+        "Assets/Tests/EditMode/FlagManagerTests.cs": "25f4507e6eeb1fd2633204ee19f6d5b965cbb79be3c9a4f0647d0373ec6238e1",
         "Assets/Tests/EditMode/LevelStreamingFlagManagerWiringTests.cs": "4b6c0e577bc552c0f1ec2e4361e16cb44cc97fa3269ca8945a1633c9e6cfed32",
         "Assets/Tests/EditMode/WorldItemCollectionTests.cs": "73a43ef5ce666d1431e6c5e071f83836a96311ed3be2f96ac50874593d954955",
         "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs": "f064c46a4a835c34c209acac2a084b8318151250f72e73ae80517ffa47c6854a",
@@ -826,12 +826,12 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs"
       ],
-      "notes": "全体フラグと店員の区画フラグを All/Any で評価し、購入欄の表示と操作時の可否を決める。条件なしの従来品と売却可能な所持品を扱う。ロード直後の旧操作を無効にし、店を開き直してスロットのフラグを照合する。Unity 6000.6.8f1 の PlayMode 11件（PlayMode.ip7jkJ56）にて、既存の実配置店員と、店員の区画と異なるIDのフラグの除外、同じフレームでの条件更新、売却、2スロットの復元を確認。 遠征モックの実配置では既存の坑道の弩4202を、測量成果の実報告で設定される全体フラグと番人の実撃破で設定される区画フラグの両方で解放する。既存価格と条件なしの回復薬を維持した状態で、購入操作、所持品と残高、条件の揃う前後の3スロットの復元を検証した。Unity 6000.6.8f1 の店員・遠征モック・依頼のPlayMode 13件（PlayMode.izPvKXxO）が成功。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 有限在庫を追加した cc3cedd を Unity 6000.6.8f1 で再検証し、既存の店・商品条件を含む PlayMode が通過（PlayMode.SA3BpQ9E）。 Unity 6000.6.8f1のe1d9ae4でPlayMode 23件（PlayMode.xCSnn7Nu）、EditMode 49件（EditMode.Ct3M5n12）が通過。 実配置の弩は未所持の試験スロットで購入し、同じ画面での再購入は「すでに所持しています」と表示して所持数と残高を維持することを確認した。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 該当ケースはShop_PurchaseFlagsUseMerchantSceneAndRejectAStaleBuyWithoutBlockingSales、AuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot。 3afbf93のPlayMode.ubENz3Hbで再確認した該当ケースはAuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot、Shop_PurchaseFlagsUseMerchantSceneAndRejectAStaleBuyWithoutBlockingSales。 main統合eb306fdのPlayMode.OPiJ64qrで成功した該当ケースはShop_PurchaseFlagsUseMerchantSceneAndRejectAStaleBuyWithoutBlockingSales、AuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot、AuthoredNPCQuest_ReportsOnlyAfterReachingThe3DObjective_DeploysAidThatFollowsKnight。",
+      "notes": "全体フラグと店員の区画フラグを All/Any で評価し、購入欄の表示と操作時の可否を決める。条件なしの従来品と売却可能な所持品を扱う。ロード直後の旧操作を無効にし、店を開き直してスロットのフラグを照合する。Unity 6000.6.8f1 の PlayMode 11件（PlayMode.ip7jkJ56）にて、既存の実配置店員と、店員の区画と異なるIDのフラグの除外、同じフレームでの条件更新、売却、2スロットの復元を確認。 遠征モックの実配置では既存の坑道の弩4202を、測量成果の実報告で設定される全体フラグと番人の実撃破で設定される区画フラグの両方で解放する。既存価格と条件なしの回復薬を維持した状態で、購入操作、所持品と残高、条件の揃う前後の3スロットの復元を検証した。Unity 6000.6.8f1 の店員・遠征モック・依頼のPlayMode 13件（PlayMode.izPvKXxO）が成功。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 有限在庫を追加した cc3cedd を Unity 6000.6.8f1 で再検証し、既存の店・商品条件を含む PlayMode が通過（PlayMode.SA3BpQ9E）。 Unity 6000.6.8f1のe1d9ae4でPlayMode 23件（PlayMode.xCSnn7Nu）、EditMode 49件（EditMode.Ct3M5n12）が通過。 実配置の弩は未所持の試験スロットで購入し、同じ画面での再購入は「すでに所持しています」と表示して所持数と残高を維持することを確認した。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 該当ケースはShop_PurchaseFlagsUseMerchantSceneAndRejectAStaleBuyWithoutBlockingSales、AuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot。 3afbf93のPlayMode.ubENz3Hbで再確認した該当ケースはAuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot、Shop_PurchaseFlagsUseMerchantSceneAndRejectAStaleBuyWithoutBlockingSales。 main統合eb306fdのPlayMode.OPiJ64qrで成功した該当ケースはShop_PurchaseFlagsUseMerchantSceneAndRejectAStaleBuyWithoutBlockingSales、AuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot、AuthoredNPCQuest_ReportsOnlyAfterReachingThe3DObjective_DeploysAidThatFollowsKnight。 bdebc53のPlayMode.HJQCnu2Sで再確認した該当ケースはShop_PurchaseFlagsUseMerchantSceneAndRejectAStaleBuyWithoutBlockingSales、AuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot。",
       "verification_hashes": {
         "Assets/Integration/ExpeditionQuestGiver.cs": "0e3133114d9c00d37a79da0d69ccc22e18e7ac18c56c27ad8011af60f1f20ccc",
         "Assets/Integration/QuestMachineBridge.cs": "96a7d657592880aeb020cba0ace103ca692f6f1b9d152c72fa6a218efbd04d23",
         "Assets/MyAsset/Core/Save/FlagConditionSet.cs": "a8b4d17c1d75fc4e3b8507d333dba0c59ce7349ca9a686fd7649db86587e8472",
-        "Assets/MyAsset/Core/Save/FlagManager.cs": "5b8e238781b3c7a746fc26395b82e5853cce99e46dbaf1ade4c972b209ba74fc",
+        "Assets/MyAsset/Core/Save/FlagManager.cs": "6ead7f14f11fb43445310dafe7794cff7a9f4f6bd4af345706851ea2ae52d08e",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "1f858e1407cb026d13bb1483bde1cd7a1dc034e835498b63331c11dbf9aa705d",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "d30151e032d4d38ebe0e2d3d92e93a93ec14eee14846dcc18792b340f4973d51",
         "Assets/MyAsset/Data/PLACEHOLDER_MineSurveyQuest3D.asset": "c5c328b8c00e246b0d70cacad142687f8b7fd3b01c31e6ff0771bf8d81678ebc",
@@ -907,11 +907,11 @@
       "tests": [
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs"
       ],
-      "notes": "区画Bに配置した通路脇の試験用宝箱は既存の測量フラグと区画Bの試験フラグが両方真のときに表示する。同名の区画Aフラグと片方だけでは表示・衝突・取得を許可しない。既存回復薬4101を取得すると配置IDで取得済みとなり、取得済みスロットで区画を加算ロードし直しても再取得できない。試験ではフラグ入力を設定し、現物の箱のコライダーと騎士の取得操作を通す。Unity 6000.6.8f1 の区画PlayMode 4件（PlayMode.7f5MQ0Yh）が成功。 扉・敵を同じ区画に追加したツリーでも区画PlayMode 4件（PlayMode.FQHdncii）にて取得済み状態の復元を確認。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 該当ケースはAuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。 3afbf93のPlayMode.ubENz3Hbで再確認した該当ケースはAuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。",
+      "notes": "区画Bに配置した通路脇の試験用宝箱は既存の測量フラグと区画Bの試験フラグが両方真のときに表示する。同名の区画Aフラグと片方だけでは表示・衝突・取得を許可しない。既存回復薬4101を取得すると配置IDで取得済みとなり、取得済みスロットで区画を加算ロードし直しても再取得できない。試験ではフラグ入力を設定し、現物の箱のコライダーと騎士の取得操作を通す。Unity 6000.6.8f1 の区画PlayMode 4件（PlayMode.7f5MQ0Yh）が成功。 扉・敵を同じ区画に追加したツリーでも区画PlayMode 4件（PlayMode.FQHdncii）にて取得済み状態の復元を確認。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 該当ケースはAuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。 3afbf93のPlayMode.ubENz3Hbで再確認した該当ケースはAuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。 bdebc53のPlayMode.HJQCnu2Sで再確認した該当ケースはAuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "daf279c9fb7323d696d6c7a3645b4fd9bad5c8eb48ff38c6bc52285119e86fa2",
         "Assets/MyAsset/Core/Save/FlagConditionSet.cs": "a8b4d17c1d75fc4e3b8507d333dba0c59ce7349ca9a686fd7649db86587e8472",
-        "Assets/MyAsset/Core/Save/FlagManager.cs": "5b8e238781b3c7a746fc26395b82e5853cce99e46dbaf1ade4c972b209ba74fc",
+        "Assets/MyAsset/Core/Save/FlagManager.cs": "6ead7f14f11fb43445310dafe7794cff7a9f4f6bd4af345706851ea2ae52d08e",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "1f858e1407cb026d13bb1483bde1cd7a1dc034e835498b63331c11dbf9aa705d",
         "Assets/MyAsset/Data/PLACEHOLDER_HealingDraught3D.asset": "2ad6a4ebbb6120bc29cb5b728e5272941da3ec9591ded8580acfc60d93578e93",
         "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "f575cf70667db28a5929fd916fa40fc6fd9c927fac749d8b51e3f09c3c826ee1",
@@ -971,10 +971,10 @@
       "tests": [
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs"
       ],
-      "notes": "区画Bの通路脇で、全体の測量フラグとBローカルの試験フラグの両方が成立すると扉が開き、既存前衛の試験個体が有効になる。試験でBローカルの設定をシーン内のフラグ監視へ渡し、別区画の同名フラグは無効であることを確認。実コライダーの照会、主通路を遮らないこと、敵の登録世代、区画の解放・再読込およびスロット切替を検証する。Unity 6000.6.8f1 の区画PlayMode 4件（PlayMode.FQHdncii）が成功。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 該当ケースはAuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。 3afbf93のPlayMode.ubENz3Hbで再確認した該当ケースはAuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。",
+      "notes": "区画Bの通路脇で、全体の測量フラグとBローカルの試験フラグの両方が成立すると扉が開き、既存前衛の試験個体が有効になる。試験でBローカルの設定をシーン内のフラグ監視へ渡し、別区画の同名フラグは無効であることを確認。実コライダーの照会、主通路を遮らないこと、敵の登録世代、区画の解放・再読込およびスロット切替を検証する。Unity 6000.6.8f1 の区画PlayMode 4件（PlayMode.FQHdncii）が成功。 Unity 6000.6.8f1の統合ツリーでPlayMode 27件（PlayMode.S83zWXo5）とEditMode 28件（EditMode.6bBpnX2e）が成功。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 該当ケースはAuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。 3afbf93のPlayMode.ubENz3Hbで再確認した該当ケースはAuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。 bdebc53のPlayMode.HJQCnu2Sで再確認した該当ケースはAuthoredAreaBSideLane_ProjectsItsScopedFlagsAndPreservesChestReceipt。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Save/FlagConditionSet.cs": "a8b4d17c1d75fc4e3b8507d333dba0c59ce7349ca9a686fd7649db86587e8472",
-        "Assets/MyAsset/Core/Save/FlagManager.cs": "5b8e238781b3c7a746fc26395b82e5853cce99e46dbaf1ade4c972b209ba74fc",
+        "Assets/MyAsset/Core/Save/FlagManager.cs": "6ead7f14f11fb43445310dafe7794cff7a9f4f6bd4af345706851ea2ae52d08e",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "1f858e1407cb026d13bb1483bde1cd7a1dc034e835498b63331c11dbf9aa705d",
         "Assets/MyAsset/Data/BasicEnemyInfo.asset": "608b54785d86c1d3ed549704fa04e9c5575cb38d03d44721ab3f4f58f553753f",
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "ec27203fef6b97b29efe68b8a910cf7ce3f96f3ea288a9f4d2a622a106796983",
@@ -9148,15 +9148,15 @@
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.MovementStatus.cs",
         "Assets/Tests/EditMode/StatusEffectWiringTests.cs"
       ],
-      "notes": "登録個体の状態異常を共通3Dモーターで読み、スタン・凍結時の通常の水平移動と新規の跳躍を止める。遅延・加速を通常移動と経路計算の速度へ反映し、空中の重力と強制ノックバックを維持する。騎士・シスター・敵・召喚のモーター入口で回帰を確認する。 Unity 6000.6.8f1でSpatialCombat3DPlayTestsの状態異常3件とStatusEffectWiringTestsが成功。騎士・シスター・敵・召喚の速度、歩行・跳躍停止、解除、重力と強制反動を確認。",
+      "notes": "登録個体の状態異常を共通3Dモーターで読み、スタン・凍結時の通常の水平移動と新規の跳躍を止める。遅延・加速を通常移動と経路計算の速度へ反映し、空中の重力と強制ノックバックを維持する。騎士・シスター・敵・召喚のモーター入口で回帰を確認する。 Unity 6000.6.8f1でSpatialCombat3DPlayTestsの状態異常3件とStatusEffectWiringTestsが成功。騎士・シスター・敵・召喚の速度、歩行・跳躍停止、解除、重力と強制反動を確認。 統合 daf9941 のUnity 6000.6.8f1で、対象PlayMode 140件とEditMode 96件が通過。状態異常3件、3Dモーターとプレイヤー入力・跳躍、遭遇およびシスターの既存テストを確認した。StatusEffectWiringTestsと召喚の探索専用回帰は今回の実行対象外。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/CharacterStatusEffects.cs": "4685846978f416fc4fec7bfa15a78fa0c81cca7b41863a8f6742d7ffead1421b",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "7aec94bd3c2fb24ca5b6b6cf8f95a806c57bc637c12ef1f638bcbcb5c78b4919",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "27d8cb20c6f6f3b5e78cc685c48c7d7971203bd6a3c8cdf80c40995acf6265de",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "8f1e8d08b6f7abe72dd01b5ea12bb868d025f766524663ed969c07b58c33964f",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "1e496079d7b0753a33b649a66a80ee5842ac12d13dbd0e3af897d351ec45d702",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "07cfc5beb8ed28560a1b81829588b62f7bc6688d0cce74e2afbf8c759f1cd123",
-        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "04eacf60b30eeb4aeda0b89961e873dffce9e88e4df8a98501ea4bd55402812c",
-        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "9b937a99307075e6c8143d48a004ebb64725d2549da132a012c92597715f5ec2",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "51dbe300b4ffb75417862df9483470855a7814d11eeff80f6e741db1c875c076",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "14f6dc4f30e97b5d6fb64e7c11258c3f8d056e752d3a196e3977a5efd7eeacba",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "cddc22be6504fecd7c1e69e0a0e0a50e5efad7d55686d1a2a6b9269fb38a76ab",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "39ed7b8cc5d2bfebfef5fc28642145c59c6a319ceae64e203fdadd8b091aff48",
         "Assets/Tests/EditMode/StatusEffectWiringTests.cs": "2a89f61f401672aa4fadbe4b4fa55c899077ab01246cd591641c7df63045a856",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.MovementStatus.cs": "eac21f7466441b759f519341f6e81bac4406c3ac9bdae86e2aaffed70adb9a77"
       }
@@ -9210,14 +9210,14 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "現行世代の3Dシスターでは、状態異常が算出した周期ダメージを通常被弾と同じMPバリアで処理する。MP枯渇でコライダーを無効にし、消滅中は効果の持続時間だけが進む。残りMP、HP維持、消滅中に効果が切れた後の復帰、普通の3D敵のHP減少と一回の死亡通知を確認した。 Unity 6000.6.8f1のPlayMode 8件が成功。",
+      "notes": "現行世代の3Dシスターでは、状態異常が算出した周期ダメージを通常被弾と同じMPバリアで処理する。MP枯渇でコライダーを無効にし、消滅中は効果の持続時間だけが進む。残りMP、HP維持、消滅中に効果が切れた後の復帰、普通の3D敵のHP減少と一回の死亡通知を確認した。 Unity 6000.6.8f1のPlayMode 8件が成功。 統合 daf9941 のUnity 6000.6.8f1で、対象PlayMode 140件とEditMode 96件が通過。消滅中もMPバリアで受ける周期ダメージと、通常の3D敵の死亡通知が一度だけ発生することを確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "317c034eb6a3b84ca6d5c1e7638942bcf13f7753a70cf20c5b05ceb525bc0155",
         "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "aee886ffbd568c92f48d92961e91e145a68e81b50950bf0177ca2f46f3a005a9",
         "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "52297cc8aa6cbab6035c6c7809a098f96901931e1e4ca172fe684907ed068862",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "7aec94bd3c2fb24ca5b6b6cf8f95a806c57bc637c12ef1f638bcbcb5c78b4919",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "cdf43e32d78361d96c077c6bd90b3a6aac4d221c6d2b0596abf8ee904f24131c",
-        "Assets/MyAsset/Runtime/GameManager.cs": "964f14cabf022e7ce9a158c1baaf3d72d116c3755d12d3445be41cc69bc5dfbc",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "8f1e8d08b6f7abe72dd01b5ea12bb868d025f766524663ed969c07b58c33964f",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "bee0c495ae1619f5a0659dde2f3267477c4828fc8155b82d97c894afe4c7d7fe",
+        "Assets/MyAsset/Runtime/GameManager.cs": "a12146a71505a152c868fa7affdc088f15ceb5afca8d325d134f8b243cc70719",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "31ee6d84a265688ef350463043876d0940f23fffdff89f3759174c7f1227261e"
       }
     }
@@ -9688,14 +9688,14 @@
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs",
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs"
       ],
-      "notes": "通常弾は未設定で1発、複数なら前方または単体照準を基準に仰角を保って水平に等分する。360度では方向を重ねず、マルチロックでは有効な対象へ1発ずつ割り当てる。PlayModeで発射数・命中・照準・全周・マルチロックを確認する。 Unity 6000.6.8f1で通常・追尾・角度0・全周・全周直前・射程外・マルチロックのPlayModeと、不正な拡散角4件のEditModeを確認。",
+      "notes": "通常弾は未設定で1発、複数なら前方または単体照準を基準に仰角を保って水平に等分する。360度では方向を重ねず、マルチロックでは有効な対象へ1発ずつ割り当てる。PlayModeで発射数・命中・照準・全周・マルチロックを確認する。 Unity 6000.6.8f1で通常・追尾・角度0・全周・全周直前・射程外・マルチロックのPlayModeと、不正な拡散角4件のEditModeを確認。 統合 daf9941 のUnity 6000.6.8f1で、対象PlayMode 140件とEditMode 96件が通過。通常・単体照準・0度・全周・全周直前・追尾・マルチロックと不正な拡散角を確認した。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "7acd9a6551e9e3c1b25c0147be9913d33372c82eb4142c2a255bac451d5dac63",
-        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "623b1a5ad74c7922c92c43b1c585875e6cf80874b047929683e06782912fc212",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "c7e9b9627c73eff95961ea642c6cf5bca900bf9eefaf82da6ebc4e2c67699377",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "8c7702a43034f5895f039cda70a1321cd8bd271a5da15ef0484d776484c54aba",
-        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "6f02e37cbcb83ecf6d616e3501d2af236d90fc65ccb5cd1b8455995622f8200a",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "19380273231f7680cd76adff88088a99abd117ab5158b8e2ccb9a71d03e18af0"
+        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "76d0a70b3c79ed2fe3dedec0d6d6b75ad020ef483aba3e133190ff1e60d7fbe6",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "47110bd8abcb80d382d7bb580c928a5dd51e43f48675e781e12857fb6d7a030a",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "ab1cc9daf48d1d8d2507df46b9e79aae57b368c2554573c5cc9c778f17cfa6d2",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a4a654db9534391e2b5fc97753d7afdd24339463cb5210d11f3ad058b77e749e",
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "6c334bfc5b5aedaba3440865895143ffd797e24f2c2ce66ef15225fa7f6e3e91",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "dbffb51181b712983c48a5eab8db7a06b181079b935707b1c88ceef620eca655"
       }
     }
   },
@@ -9739,14 +9739,14 @@
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileHoming.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs"
       ],
-      "notes": "正のhomingSearchRadius3Dを設定した3D追尾弾は、明示ロックがない飛翔tickで自動取得し、射線・範囲・陣営・世代等で失効したときに再探索する。0は従来どおり。検索結果は明示ロックの警告を発生させない。明示ロックの標的が死亡した後も、その弾が飛んでいる間は発行済みのリースで一度だけ自動索敵を止められる。手動解除と盾反射後は自動索敵を止める。Unity 6000.6.8f1のPlayModeで、実装前に死亡後の解除がfalseを返すことを再現した（goal-feature-db-p123-explicit-lease-red）。実装後に追尾7件、反射9件、マルチロック3件、指定起爆3件が成功した（goal-feature-db-p123-explicit-lease-green）。不正な索敵半径の既存EditMode証跡3件は対象ソースが一致する。",
+      "notes": "正のhomingSearchRadius3Dを設定した3D追尾弾は、明示ロックがない飛翔tickで自動取得し、射線・範囲・陣営・世代等で失効したときに再探索する。0は従来どおり。検索結果は明示ロックの警告を発生させない。明示ロックの標的が死亡した後も、その弾が飛んでいる間は発行済みのリースで一度だけ自動索敵を止められる。手動解除と盾反射後は自動索敵を止める。Unity 6000.6.8f1のPlayModeで、実装前に死亡後の解除がfalseを返すことを再現した（goal-feature-db-p123-explicit-lease-red）。実装後に追尾7件、反射9件、マルチロック3件、指定起爆3件が成功した（goal-feature-db-p123-explicit-lease-green）。不正な索敵半径の既存EditMode証跡3件は対象ソースが一致する。 統合 daf9941 のUnity 6000.6.8f1で、対象PlayMode 140件とEditMode 96件が通過。不正な索敵半径、可視対象の取得と再取得、元の標的が死亡した後のリース解除、反射とロック警告を確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Combat/Projectile/BulletProfile.cs": "cb1f6000dddef13be23db476d4499b0191c560cff88fae98da0c6d579d8a57d2",
         "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "76d0a70b3c79ed2fe3dedec0d6d6b75ad020ef483aba3e133190ff1e60d7fbe6",
-        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "73a4c0e81817adc75ac0edbea7fa8c41b544cf2354bee8d8e1b845f353081206",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "47110bd8abcb80d382d7bb580c928a5dd51e43f48675e781e12857fb6d7a030a",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Homing.cs": "8509b605c6637698c7799214ad93017b2966da98992e623abd340a9c3899859c",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "156544e3dfa4a2841f230ccbce69da97ac7dd40c80cddf24cd038a0892d2e4fe",
-        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "979fef6f58317a165583ca6a6206d4edd557f4b6ad61413c2ebd2ed1e1e85f82",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a4a654db9534391e2b5fc97753d7afdd24339463cb5210d11f3ad058b77e749e",
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "6c334bfc5b5aedaba3440865895143ffd797e24f2c2ce66ef15225fa7f6e3e91",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileHoming.cs": "50e2788f448f070c32e5c629930780b44e58674a9bc54049068cdbb01f93b44b",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs": "8a963d6213908409edf797e87039296b159c8a7d8062079c7d9a9c1266d8e593"
       }
@@ -9893,15 +9893,15 @@
       "tests": [
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.AttackPresentation.cs"
       ],
-      "notes": "登録時に発動・命中のPrefabと音源を捕捉する。通常の3D技はActiveで発動演出を1回、成立した接触ごとに被弾位置で命中演出を1回再生する。予備動作での中断・無効な接触では後段の演出を出さず、飛翔体は射手が消えた後にも捕捉済みの演出を使う。 Unity 6000.6.8f1 PlayModeで近接、射手退場後の飛翔体、キャンセル・空振り・無敵による演出の抑止を検証。",
+      "notes": "登録時に発動・命中のPrefabと音源を捕捉する。通常の3D技はActiveで発動演出を1回、成立した接触ごとに被弾位置で命中演出を1回再生する。予備動作での中断・無効な接触では後段の演出を出さず、飛翔体は射手が消えた後にも捕捉済みの演出を使う。 Unity 6000.6.8f1 PlayModeで近接、射手退場後の飛翔体、キャンセル・空振り・無敵による演出の抑止を検証。 統合 daf9941 のUnity 6000.6.8f1で、対象PlayMode 140件とEditMode 96件が通過。発動と近接命中、射手退場後の飛翔体命中、中断・空振り・無敵での抑止を確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Actions/AttackExecutionSettings.cs": "c6a3a8c9f5a81131a9c90d1780c1f19261eb415af7110db999dc500305a2f351",
-        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "7acd9a6551e9e3c1b25c0147be9913d33372c82eb4142c2a255bac451d5dac63",
-        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "b8fe77254677ed4ee5dec72736b354765a73db8f677457758f63ccf1d3926e9d",
+        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "76d0a70b3c79ed2fe3dedec0d6d6b75ad020ef483aba3e133190ff1e60d7fbe6",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "47110bd8abcb80d382d7bb580c928a5dd51e43f48675e781e12857fb6d7a030a",
         "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs": "19f08ddeec581bc1f8a604a5c9ea9e1a4e007b951c3c6027218afd1197c4d990",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "1bc0e2fb5f42cc92b1cd405a23886ad3ae04cd8b0060711abf5f1ffb3bd0c112",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f7a8cf25fc0d58923190a7fbfb9f0ceb18b6cf405d2e589d8bcbb8e7262a8385",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "b69a50d6d846549daf49c6dee157527db88a32659dd558fe9a79c1668716047b",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "bee0c495ae1619f5a0659dde2f3267477c4828fc8155b82d97c894afe4c7d7fe",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "ab1cc9daf48d1d8d2507df46b9e79aae57b368c2554573c5cc9c778f17cfa6d2",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a4a654db9534391e2b5fc97753d7afdd24339463cb5210d11f3ad058b77e749e",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.AttackPresentation.cs": "1d8429881e9b59c41838c44bc2178ed8587f589cc10d32f609ce4e2ad6b28893"
       }
     }
@@ -9979,15 +9979,15 @@
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs",
         "Assets/Tests/EditMode/HitResolverTests.cs"
       ],
-      "notes": "固定tickの行動・飛翔体更新後、現行世代の生存3D個体から共通のアーマー回復を実行。被弾後の遅延・速度・上限、ひるみ終了時の全回復、死亡時の停止、tick途中で再登録した世代の更新時期を回帰テストで扱う。 Unity 6000.6.8f1で対象ブランチのHitResolver EditMode 26件とDamageReceiver3D PlayMode 10件が成功。",
+      "notes": "固定tickの行動・飛翔体更新後、現行世代の生存3D個体から共通のアーマー回復を実行。被弾後の遅延・速度・上限、ひるみ終了時の全回復、死亡時の停止、tick途中で再登録した世代の更新時期を回帰テストで扱う。 Unity 6000.6.8f1で対象ブランチのHitResolver EditMode 26件とDamageReceiver3D PlayMode 10件が成功。 統合 daf9941 のUnity 6000.6.8f1で、対象PlayMode 140件とEditMode 96件が通過。被弾後の回復待機・回復率、ひるみ終了、死亡、固定tick途中の再登録を含むDamageReceiver3Dの11件とHitResolverの36件が通過。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Damage/HitResolver.cs": "5c34e3f089e9103cf57e562a48a24dba9ab843a16b5cf144c6967ecfa2ff7db2",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "d4eac2009dd864687a87a1ca05a7df173ec53680d661ea4de4d67b9ec0910892",
         "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "5734ae42917396b70f2330bd6a7e6874a3febe50c2d980118a12f29c13fef8d0",
-        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "7ef14d7dae5c383b251c6467a1199c63dec892f6d006a4e5058841e38078ced9",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
-        "Assets/MyAsset/Runtime/GameManager.cs": "613605b9514db2698c89f47bea6f0e74b7463060477be4c9733a1bfae6855e17",
-        "Assets/Tests/EditMode/HitResolverTests.cs": "4f3f83a63b42f06c415b6792ffd82fb8a2ca45b3a076e821904dcfb75d80c5eb",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "d10cc344bb3f0f6c01a58067b8004aaf41694545ebcf6279ee0b6230c7a9e6f3"
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "14f6dc4f30e97b5d6fb64e7c11258c3f8d056e752d3a196e3977a5efd7eeacba",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "bee0c495ae1619f5a0659dde2f3267477c4828fc8155b82d97c894afe4c7d7fe",
+        "Assets/MyAsset/Runtime/GameManager.cs": "a12146a71505a152c868fa7affdc088f15ceb5afca8d325d134f8b243cc70719",
+        "Assets/Tests/EditMode/HitResolverTests.cs": "4510e8b2595640d45194f7799eeb20f85f47baf2370e9dc7c9ba0c0b8616d998",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "d9ae1c74812803b23920f3423d1afda85b77e034f7bdffff3745b20969178e8f"
       }
     }
   },
@@ -10643,15 +10643,15 @@
         "Assets/Tests/EditMode/HitResolverTests.cs",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs"
       ],
-      "notes": "盾設定の水平全角を共有ガード値へ反映し、近接・弾・範囲で同じ3D方向判定を使う。正面・角度境界・角度外・背面、通常ガード、ジャストガード、ガードポイント、装備解除後の既定値を検証対象とする。反射盾の接触形状は独立した経路。 Unity 6000.6.8f1で対象ブランチのHitResolver EditMode 36件とDamageReceiver3D PlayMode 7件が成功。",
+      "notes": "盾設定の水平全角を共有ガード値へ反映し、近接・弾・範囲で同じ3D方向判定を使う。正面・角度境界・角度外・背面、通常ガード、ジャストガード、ガードポイント、装備解除後の既定値を検証対象とする。反射盾の接触形状は独立した経路。 Unity 6000.6.8f1で対象ブランチのHitResolver EditMode 36件とDamageReceiver3D PlayMode 7件が成功。 統合 daf9941 のUnity 6000.6.8f1で、対象PlayMode 140件とEditMode 96件が通過。HitResolverの角度境界と従来互換、およびDamageReceiver3Dの近接・飛翔体・爆風、ガードポイントを確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "d4eac2009dd864687a87a1ca05a7df173ec53680d661ea4de4d67b9ec0910892",
         "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "33f130125853e7b4be4cbe3ce781179e80db00fdd16923bdb861db141579f8d1",
         "Assets/MyAsset/Core/Guard/GuardStats.cs": "8b7405f0634fb0cff634e17ced8d4319705f68636045ed57564bcb39ce7ca5c6",
         "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "0e8280a2a75a99d48ab5f56c92be9afea650be6d9faddacbcab138dbd043631f",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "97b34444f82ceba0c306a0d05a9a34779c81f0ecf86a7e587c1ddea41fecec32",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "bee0c495ae1619f5a0659dde2f3267477c4828fc8155b82d97c894afe4c7d7fe",
         "Assets/Tests/EditMode/HitResolverTests.cs": "4510e8b2595640d45194f7799eeb20f85f47baf2370e9dc7c9ba0c0b8616d998",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "9901e85a7ba077c9ba98fdc8b25964f417d9b7eaeb3f021d069aa93339da33a9"
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "d9ae1c74812803b23920f3423d1afda85b77e034f7bdffff3745b20969178e8f"
       }
     }
   },
@@ -14301,9 +14301,9 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs"
       ],
-      "notes": "坑道の石碑からイベントシーンを加算ロードし、専用カメラとTimelineを再生する。終了とスキップで一度だけ完了を保存し、イベントシーンを解放して、元の3D騎士にカメラと操作を返す。 Unity 6000.6.8f1でExpeditionEvent3DScenePlayTests 2件が成功。",
+      "notes": "坑道の石碑からイベントシーンを加算ロードし、専用カメラとTimelineを再生する。終了とスキップで一度だけ完了を保存し、イベントシーンを解放して、元の3D騎士にカメラと操作を返す。 Unity 6000.6.8f1でExpeditionEvent3DScenePlayTests 2件が成功。 bdebc53のPlayMode.HJQCnu2Sで再確認した該当ケースはAuthoredMemorial_WhenSkipped_RestoresGameplayAndDoesNotReplay、AuthoredMemorial_WhenTimelineFinishes_RestoresGameplayForTheSameKnightOnce。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Save/FlagManager.cs": "2fd7f35ae4e2fab2a8148e2f350f93c121f4cf92741ae9511d7403cac41be42d",
+        "Assets/MyAsset/Core/Save/FlagManager.cs": "6ead7f14f11fb43445310dafe7794cff7a9f4f6bd4af345706851ea2ae52d08e",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEvent3D.playable": "a05358d306718286a0f4cdce01c46dee28df37a92b10bb000eedc559a4e0404b",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEvent3D.playable.meta": "524abb0acb936b707edb327d3ee6bec6259038e3cf92b9cf90081b452b590cd0",
