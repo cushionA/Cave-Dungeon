@@ -29,7 +29,13 @@ namespace Game.Core
             int maxMp = ClampStat((long)basis.maxMp
                 + ((long)growth.allocatedStats.mnd + modifiers.mnd) * LevelUpLogic.k_MpPerMnd
                 + weapon.bonusMp + (long)shield.bonusMp + core.bonusMp);
-            float maxStamina = Math.Max(0f, basis.maxStamina + weapon.bonusStamina + shield.bonusStamina + core.bonusStamina);
+            // 基礎END込みの作者値に、配分と装備による増減だけを足す。
+            long additionalEnd = (long)growth.allocatedStats.end + weapon.attributes.end
+                + shield.attributes.end + core.attributes.end;
+            float maxStamina = Math.Max(0f, ApplyEndGrowth(
+                basis.maxStamina + weapon.bonusStamina + shield.bonusStamina + core.bonusStamina,
+                basis.maxStaminaPerEnd, additionalEnd));
+            float recoveryRate = ApplyEndGrowth(basis.staminaRecoveryRate, basis.staminaRecoveryRatePerEnd, additionalEnd);
             float maxArmor = Math.Max(0f, basis.maxArmor + weapon.bonusArmor + shield.bonusArmor + core.bonusArmor);
 
             CombatStats combat = new CombatStats
@@ -45,7 +51,7 @@ namespace Game.Core
             return new EquipmentDerivedStats
             {
                 vitals = ApplyVitalsLimits(current, growth.level, maxHp, maxMp, maxStamina, maxArmor,
-                    basis.staminaRecoveryRate, basis.staminaRecoveryDelay),
+                    recoveryRate, basis.staminaRecoveryDelay),
                 combat = combat,
                 attributeModifiers = modifiers,
             };
@@ -136,7 +142,17 @@ namespace Game.Core
             return ApplyVitalsLimits(current, growth.level,
                 basis.maxHp + growth.allocatedStats.vit * LevelUpLogic.k_HpPerVit,
                 basis.maxMp + growth.allocatedStats.mnd * LevelUpLogic.k_MpPerMnd,
-                basis.maxStamina, basis.maxArmor, basis.staminaRecoveryRate, basis.staminaRecoveryDelay);
+                ApplyEndGrowth(basis.maxStamina, basis.maxStaminaPerEnd, growth.allocatedStats.end),
+                basis.maxArmor, ApplyEndGrowth(basis.staminaRecoveryRate, basis.staminaRecoveryRatePerEnd, growth.allocatedStats.end),
+                basis.staminaRecoveryDelay);
+        }
+
+        private static float ApplyEndGrowth(float baseline, float perPoint, long additionalEnd)
+        {
+            if (!(perPoint > 0f) || !float.IsFinite(perPoint)) { return baseline; }
+
+            double value = baseline + (double)perPoint * additionalEnd;
+            return (float)Math.Max(0d, Math.Min(float.MaxValue, value));
         }
 
         private static CharacterVitals ApplyVitalsLimits(in CharacterVitals current, int level,

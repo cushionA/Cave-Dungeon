@@ -65,6 +65,16 @@ namespace Game.Core
         [MinValue(0)]
         public float staminaRecoveryDelay;
 
+        [TitleGroup("基礎ステータス")]
+        [Tooltip("配分・装備による持久力1点あたりの最大スタミナ加算")]
+        [MinValue(0)]
+        public float maxStaminaPerEnd;
+
+        [TitleGroup("基礎ステータス")]
+        [Tooltip("配分・装備による持久力1点あたりの毎秒スタミナ回復加算")]
+        [MinValue(0)]
+        public float staminaRecoveryRatePerEnd;
+
         // ─────────────────────────────────────────────
         //  属性攻撃力・防御力（7属性）
         // ─────────────────────────────────────────────
@@ -261,6 +271,8 @@ namespace Game.Core
                     maxArmor = maxArmor,
                     staminaRecoveryRate = staminaRecoveryRate,
                     staminaRecoveryDelay = staminaRecoveryDelay,
+                    maxStaminaPerEnd = maxStaminaPerEnd,
+                    staminaRecoveryRatePerEnd = staminaRecoveryRatePerEnd,
                     attributes = baseAttributes,
                     combat = new CombatStats
                     {

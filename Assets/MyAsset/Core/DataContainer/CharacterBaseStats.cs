@@ -13,6 +13,8 @@ namespace Game.Core
         public float maxArmor;
         public float staminaRecoveryRate;
         public float staminaRecoveryDelay;
+        public float maxStaminaPerEnd;
+        public float staminaRecoveryRatePerEnd;
         public StatModifier attributes;
         public CombatStats combat;
         public MoveParams movement;
