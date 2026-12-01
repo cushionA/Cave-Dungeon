@@ -130,6 +130,7 @@ namespace Game.Tests.PlayMode
             streaming.RegisterBuildScene(first);
             Assert.AreEqual(first, streaming.GetSceneKey("Mine"));
             streaming.RegisterBuildScene(second);
+            LogAssert.Expect(LogType.Error, "[LevelStreamingController] Multiple build scenes are named 'Mine'. Specify the full scene path.");
             Assert.IsNull(streaming.GetSceneKey("Mine"));
             Assert.AreEqual(first, streaming.GetSceneKey(first));
             Assert.AreEqual(second, streaming.GetSceneKey(second));

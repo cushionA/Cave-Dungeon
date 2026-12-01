@@ -18964,7 +18964,7 @@
         "Assets/Tests/EditMode/LevelStreamingRuntimeTests.cs": "8b5236e671c1714704c4355a172e7a60d2d72e1d7ab770ac98758be1dc94ccbf",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "b7758d79179990345c6b430d234156bca079cb341636700e7f3d0a2925988a9c",
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.BoundaryStay.cs": "cd53e67afa4dd22f4341d8e1348a0ae2868d67a0cf91c86fcab58e100c228999",
-        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "5056613d469c0e74316ab4b0837e9a871694b3fb2e93ed9de594ec462bd8e29c"
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "9db8d973e9299444ff7ab7ae0b673d14f0cac04b3c294fb52746716fb95fd367"
       }
     }
   },
@@ -19012,14 +19012,14 @@
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs",
         "Assets/Tests/EditMode/LevelStreamingRuntimeTests.cs"
       ],
-      "notes": "[P2][マップ] Build Settingsのパスで区画を識別し、短名と完全パスの二重要求は一組の床と一度の到達になる。同名別区画の短名は曖昧なため拒否し、完全パスを使用できる。\n改修前の調査。静的確認と.NET 8による既存Coreの再現。AreaBoundaryTrigger3Dが明示的に受け付ける二つの表記で、一つのBuild Settings登録区画を続けて要求する。CoreのHashSetは入力文字列そのものをキーにするためロード要求が2回送られ、一方の解放後ももう一方がロード済み。Unity側はフルパスをビルド番号、短名を名前でそれぞれ加算ロードし、完了時は入力名を再検索する。現行A/B境界の設定はフルパスで統一されている。受入条件は、同一区画を両表記で同時・順次に要求してもUnityのシーン・ルート・インタラクションが各1組、ロードと到達通知各1回。どちらの表記で解放しても所有状態が一致し、同名の別シーンがある場合も誤解放しないこと。\nPR #238の回帰確認。外部が先に確保した区画への通常ロード・先読み・解放を拒否し、外部解放後に再要求できることをPlayModeで確認した。遠征の確保後に同じシーンの外部コピーを開いた場合も、遠征の個体だけを解放した。EditModeで解放開始を拒否した場合に常駐状態を保ち、プール回収を呼ばないことを確認した。加算で増えたシーンの中からキーに一致する個体を一意に識別し、候補が0件・複数件の場合は所有しない。同名の短名要求を拒否し、活動マップのフラグを維持することも確認した。",
+      "notes": "[P2][マップ] Build Settingsのパスで区画を識別し、短名と完全パスの二重要求は一組の床と一度の到達になる。同名別区画の短名は曖昧なため拒否し、完全パスを使用できる。\n改修前の調査。静的確認と.NET 8による既存Coreの再現。AreaBoundaryTrigger3Dが明示的に受け付ける二つの表記で、一つのBuild Settings登録区画を続けて要求する。CoreのHashSetは入力文字列そのものをキーにするためロード要求が2回送られ、一方の解放後ももう一方がロード済み。Unity側はフルパスをビルド番号、短名を名前でそれぞれ加算ロードし、完了時は入力名を再検索する。現行A/B境界の設定はフルパスで統一されている。受入条件は、同一区画を両表記で同時・順次に要求してもUnityのシーン・ルート・インタラクションが各1組、ロードと到達通知各1回。どちらの表記で解放しても所有状態が一致し、同名の別シーンがある場合も誤解放しないこと。\nPR #238の回帰確認。外部が先に確保した区画への通常ロード・先読み・解放を拒否し、外部解放後に再要求できることをPlayModeで確認した。遠征の確保後に同じシーンの外部コピーを開いた場合も、遠征の個体だけを解放した。EditModeで解放開始を拒否した場合に常駐状態を保ち、プール回収を呼ばないことを確認した。加算で増えたシーンの中からキーに一致する個体を一意に識別し、候補が0件・複数件の場合は所有しない。同名の短名要求を拒否し、活動マップのフラグを維持することも確認した。同名シーンを短名で指定した場合は完全パスを案内するエラーを初回だけ記録する。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Streaming/LevelStreamingLogic.cs": "f0a8637d9ac7ae5c69ad9289ffd176434ab1b24f838367adc3ea17df774b91ac",
         "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs": "3c5561c18bfe34e61e165ef67d288741e6aac328bc711cfc9b79bbc771318675",
         "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs": "921786d67ef395f1efb7e2d6654ed52eb884154e1e12db8a03fd62384931721d",
-        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "90154e4c6e63e3d684d7a5a06c0a488f1f8bc0dc6858886c4bb4e4e382058219",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "3f2cf2f84e9ac2cb2587e4e37ec5f5778f55da09b697e2de6a6e314eddcf3d3e",
         "Assets/Tests/EditMode/LevelStreamingRuntimeTests.cs": "8b5236e671c1714704c4355a172e7a60d2d72e1d7ab770ac98758be1dc94ccbf",
-        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "5056613d469c0e74316ab4b0837e9a871694b3fb2e93ed9de594ec462bd8e29c"
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "9db8d973e9299444ff7ab7ae0b673d14f0cac04b3c294fb52746716fb95fd367"
       }
     }
   },
@@ -19064,9 +19064,9 @@
       ],
       "notes": "[P2][マップ] 区画ロードが失敗すると代替区画を管理対象として1回だけ読み込み、通常退場で実シーンを解放する。代替区画自体の失敗は再帰しない。\n改修前の調査。静的確認。対応している設定でfallbackSceneNameにビルド登録済み区画を指定し、無効な隣接区画のロードを2回要求する。通常のOnLoadSceneRequestedと異なりInvokeFallbackLoadはAsyncOperationを保持せず、完了時に_streamedScenesやOrchestratorへ登録しない。フォールバック区画を操作・通常解放できず、同じ失敗で再度加算ロードされ、敗北時の所有区画列挙からも漏れる。現行ExpeditionMock3DScene.unity 1557行は空設定なので、既定の遠征では発火しない。既存テストは代替コールバックの引数まで。受入条件は、実シーンを用いて失敗を2回起こし、代替シーンは最大1つ・管理対象で、通常離脱または遠征終了後に古いシーン・関連オブジェクトが残らないこと。\nPR #238の回帰確認。待機中に外部が同じシーンを確保した場合、待機を解除し、フォールバックの起動・到着・退場通知と活動マップの変更が起きないことを、フォールバックを設定した実シーンで確認した。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "90154e4c6e63e3d684d7a5a06c0a488f1f8bc0dc6858886c4bb4e4e382058219",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "3f2cf2f84e9ac2cb2587e4e37ec5f5778f55da09b697e2de6a6e314eddcf3d3e",
         "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "b0bcb4604acaf198ebc4a7c7cfb03df8dab3d8df7c27ca4c76f86a3bbcae4913",
-        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "5056613d469c0e74316ab4b0837e9a871694b3fb2e93ed9de594ec462bd8e29c",
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "9db8d973e9299444ff7ab7ae0b673d14f0cac04b3c294fb52746716fb95fd367",
         "Assets/Tests/PlayMode/LevelStreamingControllerFallbackTests.cs": "478008da56e8bac3d2cbd594fa616735237a80563cf0c8c4e797090e49606ed8"
       }
     }

@@ -34,6 +34,7 @@ namespace Game.Runtime
         private AsyncOperation _unloadOperation;
         private string _unloadOperationScene;
         private readonly Dictionary<string, string> _sceneKeys = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _reportedAmbiguousNames = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<Scene, string> _streamedScenes = new Dictionary<Scene, string>();
         private SaveManager _saves;
         private readonly List<int> _expeditionActorHashes = new List<int>();
@@ -139,6 +140,7 @@ namespace Game.Runtime
         private void IndexBuildScenes()
         {
             _sceneKeys.Clear();
+            _reportedAmbiguousNames.Clear();
             for (int i = 0; i < SceneManager.sceneCountInBuildSettings; i++)
             {
                 RegisterBuildScene(SceneUtility.GetScenePathByBuildIndex(i));
@@ -154,8 +156,15 @@ namespace Game.Runtime
             _sceneKeys[name] = _sceneKeys.TryGetValue(name, out string existing) && existing != path ? null : path;
         }
 
-        internal string GetSceneKey(string sceneName) =>
-            sceneName != null && _sceneKeys.TryGetValue(sceneName, out string key) ? key : sceneName;
+        internal string GetSceneKey(string sceneName)
+        {
+            if (sceneName == null || !_sceneKeys.TryGetValue(sceneName, out string key)) { return sceneName; }
+            if (key == null && _reportedAmbiguousNames.Add(sceneName))
+            {
+                Debug.LogError($"[LevelStreamingController] Multiple build scenes are named '{sceneName}'. Specify the full scene path.", this);
+            }
+            return key;
+        }
 
         private void OnDestroy()
         {
