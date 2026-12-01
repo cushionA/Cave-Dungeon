@@ -25,10 +25,13 @@ namespace Game.Tests.PlayMode
         private const int k_UnownedShield = 7;
 
         private readonly List<ScriptableObject> _assets = new List<ScriptableObject>();
-        private readonly InputTestFixture _devices = new InputTestFixture();
+        private readonly List<InputDevice> _devices = new List<InputDevice>();
         private GameObject _knightObject;
         private GameObject _hud;
-        private bool _mockDevices;
+        private InputSettings.EditorInputBehaviorInPlayMode _previousEditorInputBehavior;
+        private InputSettings.BackgroundBehavior _previousBackgroundBehavior;
+        private bool _previousRunInBackground;
+        private bool _restoreInputSettings;
 
         [UnityTearDown]
         public IEnumerator TearDown()
@@ -39,7 +42,19 @@ namespace Game.Tests.PlayMode
             _assets.Clear();
             TestSceneHelper.Cleanup();
             yield return null;
-            if (_mockDevices) { _devices.TearDown(); _mockDevices = false; }
+            foreach (InputDevice device in _devices)
+            {
+                if (device.added) { InputSystem.RemoveDevice(device); }
+            }
+            _devices.Clear();
+            if (_restoreInputSettings)
+            {
+                InputSettings settings = InputSystem.settings;
+                settings.editorInputBehaviorInPlayMode = _previousEditorInputBehavior;
+                settings.backgroundBehavior = _previousBackgroundBehavior;
+                Application.runInBackground = _previousRunInBackground;
+                _restoreInputSettings = false;
+            }
         }
 
         [UnityTest]
@@ -50,11 +65,18 @@ namespace Game.Tests.PlayMode
             TestSceneHelper.CreateGameManager();
             GameManager.Instance.enabled = false;
             string actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/InputSystem_Actions.inputactions").ToJson();
-            _devices.Setup();
-            _mockDevices = true;
-            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
-            Mouse mouse = InputSystem.AddDevice<Mouse>();
-            Gamepad gamepad = InputSystem.AddDevice<Gamepad>();
+            InputSettings settings = InputSystem.settings;
+            _previousEditorInputBehavior = settings.editorInputBehaviorInPlayMode;
+            _previousBackgroundBehavior = settings.backgroundBehavior;
+            _previousRunInBackground = Application.runInBackground;
+            _restoreInputSettings = true;
+            // Batch mode has no focused Game View, so synthetic keyboard events need player routing.
+            Application.runInBackground = true;
+            settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            Keyboard keyboard = AddDevice<Keyboard>();
+            Mouse mouse = AddDevice<Mouse>();
+            Gamepad gamepad = AddDevice<Gamepad>();
 
             InputActionAsset bindings = InputActionAsset.FromJson(actions);
             _assets.Add(bindings);
@@ -178,6 +200,13 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(DisplayStyle.None, root.Q<Button>("loadout-tab-shields").style.display.value);
             Assert.IsNull(root.Q<Button>("loadout-shield-clear"));
             Assert.IsNotNull(root.Q<Button>("loadout-weapon-slot-0"));
+        }
+
+        private TDevice AddDevice<TDevice>() where TDevice : InputDevice
+        {
+            TDevice device = InputSystem.AddDevice<TDevice>();
+            _devices.Add(device);
+            return device;
         }
 
         private PlayerCombatLoadout3D CreateKnight(InputActionAsset actions, out CharacterActor3D knight,
