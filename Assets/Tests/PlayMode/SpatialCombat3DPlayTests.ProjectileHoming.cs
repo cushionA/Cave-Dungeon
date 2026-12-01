@@ -142,6 +142,47 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator HomingProjectile3D_WhenExplicitTargetDies_ReportedLeaseStillStopsAutomaticHoming()
+        {
+            CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f));
+            CharacterActor3D original = CreateActor(_room, "Explicit target", new Vector3(0f, 0.1f, 8f), CharacterBelong.Ally);
+            CharacterActor3D fallback = CreateActor(_room, "Automatic candidate", new Vector3(2.5f, 0.1f, 6f), CharacterBelong.Ally);
+            yield return null;
+            SynchronizeWorld(_room);
+
+            AttackInfo attack = CreateProjectile(BulletMoveType.Homing);
+            attack.multiLockRange = 0f;
+            attack.projectileInfo.homingSearchRadius3D = 9f;
+            Assert.That(GameManager.Actions.Execute3D(caster, attack, original.Actor, out _), Is.True);
+            Step(0.19f);
+            Step(k_PhysicsStep);
+            ProjectileManager3D projectiles = GameManager.Projectiles3D;
+            List<ProjectileLockWarning> warnings = new List<ProjectileLockWarning>();
+            projectiles.CollectLockWarnings(original.Actor, warnings);
+            Assert.That(warnings, Has.Count.EqualTo(1));
+            ulong lease = warnings[0].LeaseId;
+
+            GameManager.Data.GetVitals(original.Actor.Hash).currentHp = 0;
+            Assert.That(original.IsAlive, Is.False);
+            Step(k_PhysicsStep);
+            Assert.That(projectiles.ActiveCount, Is.EqualTo(1));
+            projectiles.CollectLockWarnings(fallback.Actor, warnings);
+            Assert.That(warnings, Is.Empty);
+            Assert.That(projectiles.ReleaseExplicitLock(lease), Is.True);
+            Assert.That(projectiles.ReleaseExplicitLock(lease), Is.False);
+
+            // 解除時の進路から標的を外し、再追尾がなければ当たらない状態にする。
+            fallback.transform.position += Vector3.left * 5f;
+            SynchronizeWorld(_room);
+            AdvanceProjectileFlight(40);
+            Assert.That(projectiles.ActiveCount, Is.EqualTo(1));
+            AdvanceProjectileFlight(40);
+            Assert.That(projectiles.ActiveCount, Is.Zero);
+            Assert.That(_hits, Is.Empty);
+            AssertHealthy(fallback);
+        }
+
+        [UnityTest]
         public IEnumerator HomingProjectile3D_WhenSearchRadiusIsOmitted_PreservesUnaimedStraightFlight()
         {
             CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f));
