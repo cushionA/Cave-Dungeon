@@ -180,6 +180,59 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(fullHp - 20, GameManager.Data.GetVitals(target.Actor.Hash).currentHp);
         }
 
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator AuthoredCharge_WithoutLoop_HoldsFinalAnticipationPoseUntilRelease()
+        {
+            AttackInfo spell = ConfigureAuthoredCharge();
+            Transform marker = new GameObject("Pose marker").transform;
+            marker.SetParent(_knight.transform, false);
+            AnimationClip anticipation = new AnimationClip();
+            _assets.Add(anticipation);
+            UnityEditor.AnimationUtility.SetEditorCurve(anticipation,
+                UnityEditor.EditorCurveBinding.FloatCurve(marker.name, typeof(Transform), "m_LocalPosition.y"),
+                AnimationCurve.Linear(0f, 0f, 0.2f, 1f));
+            MotionInfo motion = spell.motion.info;
+            motion.preMotionClip = anticipation;
+            spell.motion.info = motion;
+            CharacterAnimationController presentation = _knight.gameObject.AddComponent<CharacterAnimationController>();
+            typeof(CharacterActor3D).GetField("animationController", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(_knight, presentation);
+            presentation.Initialize3D(_knight, _knight.Actor);
+            yield return null;
+
+            SetButton(_pad.buttonWest, true);
+            yield return new WaitForFixedUpdate();
+            GameActionRuntime runtime = GameManager.Actions;
+            Assert.IsTrue(runtime.Execution.GetPrimary(_knight.Actor.Hash, out ActionExecution windup));
+            Assert.AreEqual(AnimationPhase.Anticipation, windup.phase);
+
+            runtime.Execution.Tick(0.2f);
+            runtime.Execution.Tick(0.4f);
+            runtime.Present();
+            yield return null;
+            Assert.IsTrue(runtime.Execution.TryGetInstance(windup.instanceId, out ActionExecution holding));
+            Assert.AreEqual(AnimationPhase.Charging, holding.phase);
+            Assert.IsTrue(presentation.HasMotion(windup.instanceId));
+            Assert.That(marker.localPosition.y, Is.EqualTo(1f).Within(0.01f));
+
+            runtime.Execution.Tick(1f);
+            runtime.Present();
+            yield return null;
+            Assert.That(marker.localPosition.y, Is.EqualTo(1f).Within(0.01f));
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+
+            SetButton(_pad.buttonWest, false);
+            yield return new WaitForFixedUpdate();
+            runtime.Present();
+            Assert.IsTrue(runtime.Execution.TryGetInstance(windup.instanceId, out ActionExecution released));
+            Assert.AreEqual(AnimationPhase.Active, released.phase);
+            Assert.AreEqual(3f, released.chargeMultiplier);
+            Assert.IsFalse(presentation.HasMotion(windup.instanceId));
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(1));
+        }
+#endif
+
         [UnityTest]
         public IEnumerator AuthoredCharge_TapStillAttacksAndMapOrGenerationChangeCancelsTheHold()
         {
