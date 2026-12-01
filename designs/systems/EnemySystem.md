@@ -86,7 +86,7 @@ public struct DropEntry
 
 ### 乱数列を渡す抽選処理
 
-`DropTableEvaluator.Evaluate` は先頭の乱数を通貨に使い、残りを品目行に順に対応させる。品目は `[0, 1)` の乱数が行の当選率を下回ったときに当選する。当選範囲を指定個数の数だけ等分し、最小・最大の両方を含む個数に変換する。乱数がない品目行は抽選を省略し、通貨の乱数がない場合は設定された下限を使う。 [抽選処理](../../Assets/MyAsset/Core/AI/Enemy/DropTable.cs)
+`DropTableEvaluator.Evaluate` は先頭の乱数を通貨に使い、残りを品目行に順に対応させる。各品目行は、対応する `[0, 1)` の乱数がその行の当選率を下回ったときに当選する。行ごとに当落を判定するため、1回の撃破で複数行が当選することがある。当選範囲を指定個数の数だけ等分し、最小・最大の両方を含む個数に変換する。乱数がない品目行は抽選を省略し、通貨の乱数がない場合は設定された下限を使う。 [抽選処理](../../Assets/MyAsset/Core/AI/Enemy/DropTable.cs)
 
 ## インタフェース
 - `GameManager.Events.OnCharacterDeath` → 撃破処理トリガー
@@ -108,6 +108,5 @@ public struct DropEntry
 ## 設計メモ
 - 雑魚敵数種のみ。ボスAIはSection3のBossSystem
 - 敵のAIMode定義はAIInfo（ScriptableObject）で設定
-- ドロップテーブルは確率ベース（重み付き抽選）
 - SavePoint休息でリスポーンするが、ボスは除外（Section3）
 - EnemyPoolはSection2時点でSimplePool実装、大量敵対応はSection3以降で拡張
