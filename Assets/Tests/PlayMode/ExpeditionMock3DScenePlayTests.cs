@@ -11,7 +11,6 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -389,6 +388,7 @@ namespace Game.Tests.PlayMode
         {
             var devices = new InputTestFixture();
             PlayerInput input = null;
+            InputActionAsset testActions = null;
             devices.Setup();
             try
             {
@@ -399,8 +399,15 @@ namespace Game.Tests.PlayMode
                 CharacterActor3D caster = Find<CharacterActor3D>("[PLACEHOLDER] Reflection drill caster");
                 ExpeditionSummonDeployment3D deployment = Find<ExpeditionSummonDeployment3D>("[PLACEHOLDER] Expedition sister");
                 input = knight.GetComponent<PlayerInput>();
-                input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
                 var adapter = knight.GetComponent<PlayerCharacterInput3D>();
+                adapter.enabled = false;
+                input.enabled = false;
+                testActions = InputActionAsset.FromJson(input.actions.ToJson());
+                input.actions = testActions;
+                input.neverAutoSwitchControlSchemes = true;
+                input.enabled = true;
+                input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+                adapter.enabled = true;
                 var cameraObject = new GameObject("Focus test camera");
                 SceneManager.MoveGameObjectToScene(cameraObject, _mock);
                 var camera = cameraObject.AddComponent<Camera>();
@@ -479,23 +486,21 @@ namespace Game.Tests.PlayMode
                 void Aim()
                 {
                     Physics.SyncTransforms();
-                    InputSystem.QueueStateEvent(mouse, new MouseState { position = camera.WorldToScreenPoint(caster.Body.bounds.center) });
-                    InputSystem.Update();
+                    devices.Set(mouse.position, (Vector2)camera.WorldToScreenPoint(caster.Body.bounds.center));
                 }
 
                 void Tap(double duration = 0.08)
                 {
-                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.F));
-                    InputSystem.Update();
+                    devices.Press(keyboard.fKey);
                     devices.currentTime += duration;
-                    InputSystem.QueueStateEvent(keyboard, new KeyboardState());
-                    InputSystem.Update();
+                    devices.Release(keyboard.fKey);
                 }
             }
             finally
             {
                 if (input != null) { input.enabled = false; }
                 devices.TearDown();
+                if (testActions != null) { Object.Destroy(testActions); }
             }
         }
 
