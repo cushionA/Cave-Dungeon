@@ -745,6 +745,36 @@ namespace Game.Tests.PlayMode
             CollectionAssert.AreEqual(new[] { ChallengeState.Failed }, endings);
         }
 
+        [UnityTest]
+        public IEnumerator NextPlaythrough_ProgressionKeyFromConfiguredChestCanBeCollectedAgain()
+        {
+            yield return LoadMock(makeActive: true);
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            const int keyId = 9130;
+            const int materialId = 9131;
+            NpcInteraction3D chest = AddLoot(knight.Motor.FeetPosition + Vector3.right * 0.5f, "fixture/entrance/key", true,
+                new ItemEntry { itemId = keyId, category = ItemCategory.KeyItem, count = 1, maxStack = 1 },
+                new ItemEntry { itemId = materialId, category = ItemCategory.Material, count = 2, maxStack = 99 });
+            Assert.IsTrue(chest.TryInteract(knight));
+            Assert.IsFalse(chest.TryInteract(knight));
+            Assert.AreEqual(1, GameManager.Inventory.GetCount(keyId, ItemCategory.KeyItem));
+            Assert.AreEqual(2, GameManager.Inventory.GetCount(materialId, ItemCategory.Material));
+            int equippedWeapon = GameManager.CombatLoadout.WeaponId;
+            Assert.AreNotEqual(PlayerCombatLoadoutSelection.k_EmptyItem, equippedWeapon);
+
+            SaveManager saves = GameManager.Saves;
+            var store = new SaveDataStore(_saveDirectory);
+            GameManager.NextPlaythrough.MarkCleared();
+            Assert.IsTrue(GameManager.NextPlaythrough.TryBeginNextPlaythrough(saves.ActiveSlotIndex, saves.LoadRevision, 1, k_Mock, store));
+            Assert.AreEqual(0, GameManager.Inventory.GetCount(keyId, ItemCategory.KeyItem));
+            Assert.AreEqual(equippedWeapon, GameManager.CombatLoadout.WeaponId);
+            Assert.IsTrue(chest.TryInteract(knight));
+            Assert.IsFalse(chest.TryInteract(knight));
+            Assert.AreEqual(1, GameManager.Inventory.GetCount(keyId, ItemCategory.KeyItem));
+            Assert.AreEqual(2, GameManager.Inventory.GetCount(materialId, ItemCategory.Material));
+        }
+
         private NpcInteraction3D AddLoot(Vector3 position, string id, bool chest, params ItemEntry[] items) =>
             AddLoot(position, id, chest, false, items);
 
