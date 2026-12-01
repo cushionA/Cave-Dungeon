@@ -452,6 +452,105 @@ namespace Game.Tests.PlayMode
             yield return null;
         }
 
+        [UnityTest]
+        public IEnumerator AppliedTactic_NearbyHostileProjectileReducesMpLossThroughActualFrontGuard()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.left, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D enemy = Actor("Enemy", Vector3.forward * 2.5f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            CompanionController3D companion = sister.gameObject.AddComponent<CompanionController3D>();
+            companion.ConfigureForTest(knight);
+            typeof(CompanionController3D).GetField("mpSettings", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(companion, new CompanionMpSettings { maxReserveMp = 60, returnThresholdRatio = 0.5f });
+            int hash = sister.Actor.Hash;
+            GameManager.Data.GetCombatStats(hash).guardStats = new GuardStats
+            {
+                guardDirection = GuardDirection.Front, slashCut = 0.5f,
+            };
+            int hp = GameManager.Data.GetVitals(hash).currentHp;
+            float mp = GameManager.Data.GetVitals(hash).currentMp;
+            List<DamageResult> hits = new List<DamageResult>();
+            void RecordHit(DamageResult result, int _, int target)
+            {
+                if (target == hash) { hits.Add(result); }
+            }
+
+            GameManager.Events.OnDamageDealtEvent += RecordHit;
+            try
+            {
+                yield return new WaitForFixedUpdate();
+                Fire();
+                for (int i = 0; i < 50 && hits.Count == 0; i++) { yield return new WaitForFixedUpdate(); }
+                Assert.That(hits, Has.Count.EqualTo(1));
+                Assert.AreEqual(GuardResult.NoGuard, hits[0].guardResult);
+                float afterUnguarded = GameManager.Data.GetVitals(hash).currentMp;
+                Assert.AreEqual(mp - hits[0].totalDamage, afterUnguarded);
+                for (int i = 0; i < 30 && GameManager.Data.GetFlags(hash).ActState == ActState.Flinch; i++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+
+                companion.SetAIConfig(new CompanionAIConfig
+                {
+                    modes = new[]
+                    {
+                        new AIMode
+                        {
+                            actions = new[] { new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Guard, paramValue = 1f } },
+                            actionRules = new[]
+                            {
+                                new AIRule
+                                {
+                                    actionIndex = 0,
+                                    conditions = new[] { new AICondition
+                                    {
+                                        conditionType = AIConditionType.NearbyHostileProjectileCount,
+                                        compareOp = CompareOp.GreaterEqual, operandA = 1,
+                                    } },
+                                },
+                            },
+                            defaultActionIndex = -1,
+                        },
+                    },
+                });
+                Fire();
+                for (int i = 0; i < 50 && hits.Count < 2; i++) { yield return new WaitForFixedUpdate(); }
+                Assert.That(hits, Has.Count.EqualTo(2));
+                Assert.AreEqual(GuardResult.Guarded, hits[1].guardResult);
+                Assert.That(hits[1].totalDamage, Is.Positive.And.LessThan(hits[0].totalDamage));
+                Assert.AreEqual(afterUnguarded - hits[1].totalDamage, GameManager.Data.GetVitals(hash).currentMp);
+                Assert.AreEqual(hp, GameManager.Data.GetVitals(hash).currentHp);
+
+                for (int i = 0; i < 65 && GameManager.Data.GetDefenseState(hash).isGuarding; i++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.IsFalse(GameManager.Data.GetDefenseState(hash).isGuarding);
+            }
+            finally { GameManager.Events.OnDamageDealtEvent -= RecordHit; }
+
+            void Fire()
+            {
+                AttackProfile3D shape = new AttackProfile3D
+                {
+                    shape = AttackShape3D.Projectile, projectileRadius = 0.1f, targetLayers = LayerMask.GetMask("Player"),
+                };
+                MagicDefinition magic = new MagicDefinition
+                {
+                    magicType = MagicType.Attack,
+                    bulletProfile = new BulletProfile { moveType = BulletMoveType.Straight, speed = 5f, lifeTime = 2f },
+                };
+                AttackMotionData attack = new AttackMotionData
+                {
+                    attackElement = Element.Slash, motionValue = 1f, feature = AttackFeature.JustGuardImmune,
+                };
+                AttackContext context = AttackContext.Capture(enemy.Actor, new ElementalStatus { slash = 20 },
+                    1f, CharacterBelong.Enemy, null);
+                Assert.IsTrue(GameManager.Projectiles3D.Spawn(_room, enemy.Body.bounds.center, Vector3.back,
+                    shape, magic, attack, context, default));
+            }
+        }
+
         private AttackInfo MakeAttack()
         {
             MotionDefinition motion = ScriptableObject.CreateInstance<MotionDefinition>();
