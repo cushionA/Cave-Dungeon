@@ -7182,7 +7182,68 @@
         }
       ],
       "tests": [],
-      "notes": "シスターの近傍敵弾数からのガードは既存。project-action-and-threat-factsとevaluate-shared-actor-policyを使い、戦闘NPC・敵・召喚にも個体のルールに応じて共通ガードを選べるようにする。探索と集団戦で、見えた攻撃の予備動作または自身や護衛対象に届く敵弾に反応し、受理・向き・スタミナ・状態・終了を共通実行で扱う。同じ条件の味方弾・通過済みの弾・別の物理世界・無効な対象では反応せず、防御方向の有効な実ヒットでガード結果が成立することを確認する。ジャストガードは実際の受付時刻と被弾で決まる。"
+      "notes": "シスターの近傍敵弾数からのガードは既存。project-action-and-threat-factsとevaluate-shared-actor-policyを使い、戦闘NPC・敵・召喚にも個体のルールに応じて共通ガードを選べるようにする。探索と集団戦で、見えた攻撃の予備動作または自身や護衛対象に届く敵弾に反応し、受理・向き・スタミナ・状態・終了を共通実行で扱う。同じ条件の味方弾・通過済みの弾・別の物理世界・無効な対象では反応せず、防御方向の有効な実ヒットでガード結果が成立することを確認する。ジャストガードは実際の受付時刻と被弾で決まる。 シスターについて、近傍弾数の作者ルールから正面の実弾の被弾結果までをguard-nearby-hostile-projectile-with-sister-tactic-3dで確認した。弾道による脅威予測は別の経路で追う。"
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "guard-nearby-hostile-projectile-with-sister-tactic-3d",
+      "title": "3Dシスターの近傍弾ルールから実際の正面ガードとMP消費へつなぐ",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Capture",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.CountNearbyHostileProjectiles",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
+          "symbol": "AIQueryKernel.TryConditionValue",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.ExecuteCommand",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.TrySetGuarding",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ReceiveProjectileDamage3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs",
+          "symbol": "CompanionMpManager.ApplyBarrierDamage",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
+      ],
+      "notes": "同じ物理世界の同じ正面直進弾で、作者ルール適用前の無防備と適用後の通常ガードを比較した。ガード防御の軽減結果がMP消費に反映され、HPは維持される。弾の消滅後は設定した時間で構えを終える。Unity 6000.6.8f1のPlayMode 7件が成功。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "317c034eb6a3b84ca6d5c1e7638942bcf13f7753a70cf20c5b05ceb525bc0155",
+        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b333e2aadf452130ec3aea273f62e7dce56f96eced210c9ef2b2343f36493193",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "7aec94bd3c2fb24ca5b6b6cf8f95a806c57bc637c12ef1f638bcbcb5c78b4919",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "20b10306db375277be736cfcd764695a6ee78f2453e9025904cb0efde06ef22d",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "07046d551313945a617a32574769d23cd12932254392d4b98518895b0ab45751"
+      }
     }
   },
   {
