@@ -103,6 +103,7 @@ namespace Game.Runtime
                 CombatExecution capture = new CombatExecution
                 {
                     attack = attack,
+                    authoredBaseDamage = entry.authoredBaseDamage,
                     attack3D = entry.attack3D,
                     multiLockRange = MultiLockTargeting3D.SupportsLock(entry.attack3D.shape) ? entry.multiLockRange : 0f,
                     multiLockTargets = current.selectedTargets,
@@ -165,8 +166,8 @@ namespace Game.Runtime
                     return;
                 }
             }
-            else if (combat == null || !CombatDataHelper.TryCaptureAttack(owner.ObjectHash, combat.attack, _data,
-                GameManager.Actors, out context) || context.Owner != current.ownerRef)
+            else if (combat == null || !CombatDataHelper.TryCaptureAttack(owner.ObjectHash, combat.attack,
+                combat.authoredBaseDamage, _data, GameManager.Actors, out context) || context.Owner != current.ownerRef)
             {
                 if (combat != null) { ClearGroundWarning(combat); }
                 return;

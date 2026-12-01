@@ -30,9 +30,10 @@ namespace Game.Editor
             string projText = info.projectileInfo.hasProjectile ? "あり" : "なし";
             string knockText = info.knockbackInfo.hasKnockback ? "あり" : "なし";
 
+            string damageSummary = DescribeAttackPower(info);
             EditorGUILayout.HelpBox(
                 $"【{info.attackName}】 カテゴリ: {info.category} / 属性: {info.attackElement}\n" +
-                $"ダメージ合計: {info.baseDamage.Total} × {info.damageMultiplier:F1}\n" +
+                $"{damageSummary} / 技倍率: {info.damageMultiplier:F1}\n" +
                 $"モーション: {totalDuration:F2}s（予備{motion.preMotionDuration:F2} + " +
                 $"攻撃{motion.activeMotionDuration:F2} + 回復{motion.recoveryDuration:F2}）\n" +
                 $"コスト: MP{info.mpCost} / スタミナ{info.staminaCost}\n" +
@@ -47,6 +48,17 @@ namespace Game.Editor
             ValidateAttackInfo(info);
         }
 
+        private static string DescribeAttackPower(AttackInfo info)
+        {
+            if (info.attack3D.shape == AttackShape3D.None) { return $"基礎設定値の合計: {info.baseDamage.Total}"; }
+
+            ElementalStatus authored = info.baseDamage;
+            if (!CombatDataHelper.UsesAuthoredAttackChannels(authored)) { return "攻撃力: キャラクターの全属性"; }
+
+            return $"設定基礎値: 斬 {authored.slash} / 打 {authored.strike} / 突 {authored.pierce} / "
+                + $"炎 {authored.fire} / 雷 {authored.thunder} / 聖 {authored.light} / 闇 {authored.dark}（設定属性の補正を発動時に適用）";
+        }
+
         private void ValidateAttackInfo(AttackInfo info)
         {
             MotionInfo motion = info.GetMotion();
@@ -55,7 +67,8 @@ namespace Game.Editor
                 EditorGUILayout.HelpBox("attackName が未設定です。", MessageType.Error);
             }
 
-            if (info.baseDamage.Total <= 0 && info.category != AttackCategory.Support)
+            if (info.attack3D.shape == AttackShape3D.None && info.baseDamage.Total <= 0
+                && info.category != AttackCategory.Support)
             {
                 EditorGUILayout.HelpBox("baseDamage の合計が0です（Support以外では異常）。", MessageType.Warning);
             }

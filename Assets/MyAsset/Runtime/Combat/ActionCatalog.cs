@@ -20,6 +20,7 @@ namespace Game.Runtime
             public readonly float spreadAngle;
             public readonly float multiLockRange;
             public readonly AttackProfile3D attack3D;
+            public readonly ElementalStatus authoredBaseDamage;
             private readonly AttackMotionData _attack;
             private readonly MagicDefinition _magic;
 
@@ -30,7 +31,7 @@ namespace Game.Runtime
                 MagicDefinition magic = default, bool isAttack = false, bool projectile = false,
                 ActionVariant variant = ActionVariant.Default, AttackEquipmentSource equipmentSource = default,
                 AttackContactType contactType = default, float spreadAngle = 0f, float multiLockRange = 0f,
-                AttackProfile3D attack3D = default)
+                AttackProfile3D attack3D = default, ElementalStatus authoredBaseDamage = default)
             {
                 this.definition = new ActionDefinitionSnapshot(definition);
                 this.presentation = presentation;
@@ -43,6 +44,7 @@ namespace Game.Runtime
                 this.spreadAngle = spreadAngle;
                 this.multiLockRange = multiLockRange;
                 this.attack3D = attack3D;
+                this.authoredBaseDamage = authoredBaseDamage;
                 attack.equipmentStatusEffects = CaptureEquipmentEffects(attack.equipmentStatusEffects);
                 magic.equipmentStatusEffects = CaptureEquipmentEffects(magic.equipmentStatusEffects);
                 _attack = attack;
@@ -51,7 +53,7 @@ namespace Game.Runtime
 
             public Entry WithDefinition(ActionDefinitionData data, ActionVariant variant = ActionVariant.Default)
                 => new Entry(data, presentation, attackSettings, _attack, _magic, isAttack, projectile,
-                    variant, equipmentSource, contactType, spreadAngle, multiLockRange, attack3D);
+                    variant, equipmentSource, contactType, spreadAngle, multiLockRange, attack3D, authoredBaseDamage);
 
             // packetは実行ごとに書換える。カタログ内部の配列は渡さない。
             public AttackMotionData CreateAttack()
@@ -246,7 +248,8 @@ namespace Game.Runtime
             };
             return new Entry(data, presentation, AttackExecutionSettings.Capture(attack), hit, magic,
                 true, projectile, equipmentSource: attack.equipmentSource, contactType: attack.contactType,
-                spreadAngle: attack.projectileInfo.spreadAngle, multiLockRange: attack.multiLockRange, attack3D: attack.attack3D);
+                spreadAngle: attack.projectileInfo.spreadAngle, multiLockRange: attack.multiLockRange, attack3D: attack.attack3D,
+                authoredBaseDamage: attack.baseDamage);
         }
 
         public int Register(ActionDefinition asset, ActionVariant variant)
