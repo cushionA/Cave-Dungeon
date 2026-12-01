@@ -163,13 +163,24 @@ namespace Game.Tests.PlayMode
                         sisterStartedEarly = !hitAssignedTarget || !swordEnded;
                     }
                 });
+                for (int step = 0; step < 30 && !encounter.CanReceivePlayerOrders(knight); step++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.That(encounter.CanReceivePlayerOrders(knight), Is.True, "The authored encounter has started.");
                 Place(knight.Motor, new Vector3(2.8f, 0.08f, -5.8f));
                 Place(shield.Motor, new Vector3(4f, 0.08f, -6f));
                 Place(sister.Motor, new Vector3(5.3f, 0.08f, -5.5f));
                 Place(enemy.Motor, new Vector3(4f, 0.08f, -2.5f));
                 Assert.That(sister.Motor.IsGrounded, Is.True);
+                Physics.SyncTransforms();
+                Assert.That(CompanionTactics3D.CanSee(knight, enemy, 18f, LayerMask.GetMask("Ground")),
+                    Is.True, "The issuing knight must directly see the assigned target.");
                 Assert.That(encounter.TryIssue(knight, BroadcastAction.FocusFire, enemy.Actor), Is.True);
-                yield return new WaitForFixedUpdate();
+                for (int step = 0; step < 3; step++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
                 Assert.That(sisterStarted, Is.False, "Sister must wait even when her authored shot is in range.");
                 Place(shield.Motor, enemy.Motor.FeetPosition + new Vector3(0f, 0.08f, -1.25f));
 
