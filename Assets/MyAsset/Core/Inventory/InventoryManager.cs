@@ -113,11 +113,14 @@ namespace Game.Core
         /// 空になったスタックはエントリごと除去する。
         /// 戻り値: 実際に削除された数量（総数不足時は削れた分だけ返る）。
         /// </summary>
-        public int Remove(int itemId, int count) => Remove(itemId, count, category: null);
+        public int Remove(int itemId, int count) => RemoveMatching(itemId, count, category: null);
 
-        internal bool TryRemoveConsumable(int itemId) => itemId >= 0 && Remove(itemId, 1, ItemCategory.Consumable) == 1;
+        /// <summary>指定したIDとカテゴリのスタックから削除し、実際に削除した数量を返す。</summary>
+        internal int Remove(int itemId, ItemCategory category, int count) => RemoveMatching(itemId, count, category);
 
-        private int Remove(int itemId, int count, ItemCategory? category)
+        internal bool TryRemoveConsumable(int itemId) => itemId >= 0 && Remove(itemId, ItemCategory.Consumable, 1) == 1;
+
+        private int RemoveMatching(int itemId, int count, ItemCategory? category)
         {
             if (count <= 0)
             {

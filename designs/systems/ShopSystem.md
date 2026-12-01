@@ -48,6 +48,9 @@ public class ShopInventory : ScriptableObject
 | 商品ラインナップ | ScriptableObjectで定義 | EditMode | Medium |
 | 在庫管理 | 有限在庫のカウント | EditMode | Low |
 
+## 売却処理
+
+売却できるのは消耗品と素材。アイテムIDとカテゴリがどちらも一致するスタックから1個を取り除き、買値の40%を切り捨てた額を受け取る。指定した品がなければ取引を拒否し、所持品と残高を維持する。[取引処理](../../Assets/MyAsset/Core/Shop/ShopLogic.cs)
+
 ## 設計メモ
-- 売却額は買値の30%程度（バランスシートで調整）
 - 商品ラインナップはストーリー進行で変化する可能性（Section3以降）
