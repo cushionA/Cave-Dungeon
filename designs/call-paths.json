@@ -6750,7 +6750,7 @@
       "title": "作者が設定した装備重量比率から3D回避速度を決める",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
@@ -6779,9 +6779,23 @@
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs"
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs"
       ],
-      "notes": "3D騎士に容量と回避速度カーブを設定した場合のみ、共有の現在総重量と容量の比率を使って回避開始時の速度を決める。未設定なら既存速度を使用する。回避中の着脱は次の回避に反映し、回避時間、無敵、SP消費、キャンセルには既存規則を使う。"
+      "notes": "Unity PlayMode 7件（PlayMode.YuUPQ0uH）が成功。作者設定の軽装8.1・重装5.4と解除後の既存速度9を実入力とモーターで確認した。途中の着脱は次の回避に反映し、消費SP・無敵・時間・入力マップ切替時のキャンセルを維持した。設定未使用時の回避と共有行動の軸も確認した。接続前は実入力で軽装8.1を期待するところ既存9のままだった（PlayMode.tpcHaAog）。",
+      "verification_hashes": {
+        "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
+        "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs": "4b555446656574abb98da3fb1075e7f453e0cdc6c12ca85696c77bdb86236648",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "19721f467b7c96680264ba777e65f799ff28b4b62ca0fab52c2bd084a39ce0a3",
+        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "cec1416fdbd49988f0f3ea783a9f9655150f19320977d99b1ddfb60a897729ca",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialDodge.cs": "c176b5ab4c76001e42d94bfd2a936713e4f6f289d18cffd116f334ceb1b7fd35",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "feb854fc1b45f7748ecc26b5ebe2f47c5edb96a1d0f492737856d3b2c0cd4b14",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs": "d807c02264e36a9618f02cdf947dbb4b1c9447af874f7da0ee93d734bd3f79b0",
+        "Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs": "9ae4d833a14d51e0a559ccb63980d1f519f416b9a969176fe727048894ff6f15",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "bccf20a7db370b7c5e5ac994d0a0ac82b8f6634a861e46e06ec424c7801ffcfd",
+        "designs/systems/EquipmentSystem.md": "e0eb7cc4f86ae4a2d317d1b3188bc9b0c5c2fb55718e96651aa4944df6412e14"
+      }
     }
   },
   {
