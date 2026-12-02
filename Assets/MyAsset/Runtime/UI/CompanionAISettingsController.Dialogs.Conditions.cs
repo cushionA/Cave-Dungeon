@@ -161,6 +161,7 @@ namespace Game.Runtime
                 || f.distanceRange.x > 0f
                 || f.distanceRange.y > 0f
                 || f.targetsProtectedPlayer
+                || f.lockedByPlayer
                 || f.stunMustLastBeyondSeconds > 0f;
         }
 

@@ -481,11 +481,45 @@ namespace Game.Tests.EditMode
             AIMode[] result = AIInfoConverter.ConvertModes(info);
 
             Assert.IsNotNull(result[0].targetRules);
-            Assert.IsTrue(result[0].targetRules.Length > 0, "Should generate target rules from detection range");
+            Assert.AreEqual(1, result[0].targetRules.Length);
             Assert.IsNotNull(result[0].targetSelects);
-            Assert.IsTrue(result[0].targetSelects.Length > 0, "Should generate target selects");
+            Assert.AreEqual(1, result[0].targetSelects.Length);
+            Assert.IsFalse(result[0].targetSelects[0].filter.lockedByPlayer);
 
             Object.DestroyImmediate(info);
+        }
+
+        [TestCase(false, 0f)]
+        [TestCase(true, 2f)]
+        public void ConvertModes_PlayerLockPriorityPreservesOtherFiltersAndNearestFallback(bool protectsPlayer, float stunSeconds)
+        {
+            AIInfo info = CreateSingleModeInfo(CharacterMode.Combat);
+            try
+            {
+                info.modes[0].lockedByPlayer = true;
+                info.modes[0].targetsProtectedPlayer = protectsPlayer;
+                info.modes[0].stunMustLastBeyondSeconds = stunSeconds;
+                AIMode mode = AIInfoConverter.ConvertModes(info)[0];
+
+                Assert.AreEqual(2, mode.targetRules.Length);
+                Assert.AreEqual(2, mode.targetSelects.Length);
+                Assert.AreEqual(0, mode.targetRules[0].actionIndex);
+                Assert.AreEqual(1, mode.targetRules[1].actionIndex);
+                AITargetSelect priority = mode.targetSelects[0];
+                AITargetSelect fallback = mode.targetSelects[1];
+                Assert.IsTrue(priority.filter.lockedByPlayer);
+                Assert.AreEqual(protectsPlayer, priority.filter.targetsProtectedPlayer);
+                Assert.AreEqual(stunSeconds, priority.filter.stunMustLastBeyondSeconds);
+                Assert.IsTrue(priority.continueIfEmpty);
+                Assert.IsFalse(fallback.filter.lockedByPlayer);
+                Assert.IsFalse(fallback.filter.targetsProtectedPlayer);
+                Assert.AreEqual(0f, fallback.filter.stunMustLastBeyondSeconds);
+                Assert.AreEqual(TargetSortKey.Distance, fallback.sortKey);
+                Assert.IsFalse(fallback.isDescending);
+                Assert.AreEqual(priority.filter.belong, fallback.filter.belong);
+                Assert.AreEqual(priority.filter.distanceRange, fallback.filter.distanceRange);
+            }
+            finally { Object.DestroyImmediate(info); }
         }
 
         // --- Helper ---
