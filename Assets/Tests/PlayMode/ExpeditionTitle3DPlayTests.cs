@@ -15,7 +15,7 @@ using UnityEngine.UIElements;
 
 namespace Game.Tests.PlayMode
 {
-    public sealed class ExpeditionTitle3DPlayTests
+    public sealed partial class ExpeditionTitle3DPlayTests
     {
         private const string k_Title = "Assets/Scenes/ExpeditionTitle3DTestScene.unity";
         private const string k_Mock = "Assets/Scenes/ExpeditionMock3DScene.unity";

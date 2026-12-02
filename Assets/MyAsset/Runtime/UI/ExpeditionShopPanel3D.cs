@@ -10,6 +10,8 @@ namespace Game.Runtime
     [RequireComponent(typeof(UIDocument))]
     public sealed class ExpeditionShopPanel3D : MonoBehaviour
     {
+        [SerializeField] private ExpeditionItemPresentationCatalog3D itemPresentation;
+
         private enum MenuInputState { Active, Disabled, Released }
 
         private readonly List<(ExpeditionShopCatalog3D.Listing listing, VisualElement row, Label owned, Button buy)> _rows = new();
@@ -190,6 +192,7 @@ namespace Game.Runtime
             frame.Add(heading);
             _balance = new Label { name = "shop-balance" };
             frame.Add(_balance);
+            _player.TryGetComponent(out PlayerCombatLoadout3D loadout);
 
             ScrollView listings = new ScrollView();
             listings.style.flexShrink = 1f;
@@ -204,6 +207,10 @@ namespace Game.Runtime
                 Label owned = new Label { name = $"shop-owned-{i}" };
                 owned.style.whiteSpace = WhiteSpace.Normal;
                 row.Add(owned);
+                string details = listing.Consumable != null ? ExpeditionItemDisplay.DescribeConsumable(listing.Consumable)
+                    : ExpeditionEquipmentDescription.FromLoadout(loadout, listing.Category, listing.ItemId);
+                row.Add(new ExpeditionItemDisplay(itemPresentation, listing.Category, listing.ItemId, listing.DisplayName,
+                    details ?? $"1枠の上限 {listing.MaxStack} 個"));
                 VisualElement buttons = new VisualElement();
                 buttons.style.flexDirection = FlexDirection.Row;
                 Button buy = new Button(() => Trade(overlay, listing, sell: false))

@@ -97,6 +97,105 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator BeltPanel_FollowsItemsTabModeAndPreservesSelectionOnReopen()
+        {
+            const string preference = "CaveDungeon.Items.DisplayMode";
+            bool hadPreference = PlayerPrefs.HasKey(preference);
+            int previous = PlayerPrefs.GetInt(preference);
+            try
+            {
+                PlayerPrefs.DeleteKey(preference);
+                TestSceneHelper.Cleanup();
+                yield return null;
+                TestSceneHelper.CreateGameManager();
+                GameManager.Instance.enabled = false;
+
+                PlayerItemUse3D itemUse = CreateKnight(out _, out _);
+                ConsumableDefinition potion = AssetDatabase.LoadAssetAtPath<ConsumableDefinition>(
+                    "Assets/MyAsset/Data/PLACEHOLDER_HealingDraught3D.asset");
+                ConsumableDefinition flask = AssetDatabase.LoadAssetAtPath<ConsumableDefinition>(
+                    "Assets/MyAsset/Data/PLACEHOLDER_EmberFlask3D.asset");
+                ExpeditionItemPresentationCatalog3D catalog = AssetDatabase.LoadAssetAtPath<ExpeditionItemPresentationCatalog3D>(
+                    "Assets/MyAsset/Data/ExpeditionItemPresentation3D.asset");
+                Assert.IsTrue(catalog.TryGet(ItemCategory.Consumable, potion.ItemId, out ExpeditionItemPresentationCatalog3D.Entry authored));
+                Assert.IsNotNull(authored.Icon);
+                Assert.IsNotEmpty(authored.FlavorText);
+                SetField(itemUse, "items", new[] { potion, flask });
+                Assert.AreEqual(1, GameManager.Inventory.Add(potion.ItemId, ItemCategory.Consumable, 1, potion.MaxStack));
+                UIDocument document = CreatePanel(itemUse, catalog: catalog);
+                yield return null;
+
+                VisualElement root = document.rootVisualElement;
+                Submit(root.Q<Button>("consumable-belt-open"));
+                Submit(root.Q<Button>("consumable-belt-slot-2"));
+                Submit(root.Q<Button>($"consumable-belt-item-{potion.ItemId}"));
+                VisualElement card = root.Q($"item-display-Consumable-{potion.ItemId}");
+                Assert.AreEqual(DisplayStyle.Flex, card.Q<Label>("item-display-details").style.display.value);
+                StringAssert.Contains($"HP回復 {potion.BasePower}", card.Q<Label>("item-display-details").text);
+                Assert.AreEqual(DisplayStyle.None, card.Q<Image>("item-display-icon").style.display.value);
+                Assert.AreEqual(DisplayStyle.None, root.Q($"item-display-Consumable-{flask.ItemId}").style.display.value);
+
+                Assert.IsNull(root.Q<Button>("item-display-mode"));
+                ExpeditionItemDisplaySettings.Mode = ExpeditionItemDisplayMode.IconAndFlavor;
+                Assert.AreEqual((int)ExpeditionItemDisplayMode.IconAndFlavor, PlayerPrefs.GetInt(preference, -1));
+                Assert.AreEqual(DisplayStyle.None, card.Q<Label>("item-display-details").style.display.value);
+                Assert.AreEqual(DisplayStyle.Flex, card.Q<Image>("item-display-icon").style.display.value);
+                Assert.AreSame(authored.Icon, card.Q<Image>("item-display-icon").sprite);
+                Assert.AreEqual(authored.FlavorText, card.Q<Label>("item-display-flavor").text);
+
+                Submit(root.Q<Button>("consumable-belt-close"));
+                ConsumableBeltPanel3D beltPanel = document.GetComponent<ConsumableBeltPanel3D>();
+                beltPanel.enabled = false;
+                beltPanel.enabled = true;
+                Submit(root.Q<Button>("consumable-belt-open"));
+                VisualElement reopened = root.Q($"item-display-Consumable-{potion.ItemId}");
+                Assert.AreNotSame(card, reopened);
+                Assert.AreEqual(DisplayStyle.Flex, reopened.Q<Label>("item-display-flavor").style.display.value);
+                Assert.AreEqual(2, GameManager.ConsumableBelt.ActiveIndex);
+                Assert.AreEqual(potion.ItemId, GameManager.ConsumableBelt.ActiveItemId);
+                Assert.AreEqual(1, GameManager.Inventory.GetConsumableCount(potion.ItemId));
+
+                ExpeditionItemDisplaySettings.Mode = ExpeditionItemDisplayMode.Details;
+                Assert.AreEqual(DisplayStyle.Flex, reopened.Q<Label>("item-display-details").style.display.value);
+                Assert.AreEqual(DisplayStyle.None, reopened.Q<Image>("item-display-icon").style.display.value);
+            }
+            finally
+            {
+                if (hadPreference) { PlayerPrefs.SetInt(preference, previous); }
+                else { PlayerPrefs.DeleteKey(preference); }
+                PlayerPrefs.Save();
+            }
+        }
+
+        [Test]
+        public void ItemDisplay_UnknownStoredModeAndMissingPresentationStillIdentifyTheItem()
+        {
+            const string preference = "CaveDungeon.Items.DisplayMode";
+            bool hadPreference = PlayerPrefs.HasKey(preference);
+            int previous = PlayerPrefs.GetInt(preference);
+            try
+            {
+                PlayerPrefs.SetInt(preference, 77);
+                Assert.AreEqual(ExpeditionItemDisplayMode.Details, ExpeditionItemDisplaySettings.Mode);
+                ExpeditionItemDisplay details = new ExpeditionItemDisplay(null, ItemCategory.Weapon, 17, null, null);
+                StringAssert.Contains("武器", details.Q<Label>("item-display-details").text);
+                StringAssert.Contains("17", details.Q<Label>("item-display-details").text);
+                ExpeditionItemDisplaySettings.Mode = ExpeditionItemDisplayMode.IconAndFlavor;
+                ExpeditionItemDisplay flavor = new ExpeditionItemDisplay(null, ItemCategory.Weapon, 17, "鉄の剣", null);
+                Assert.AreEqual(DisplayStyle.None, flavor.Q<Image>("item-display-icon").style.display.value);
+                Assert.AreEqual(DisplayStyle.Flex, flavor.Q<Label>("item-display-fallback").style.display.value);
+                StringAssert.Contains("鉄の剣", flavor.Q<Label>("item-display-flavor").text);
+                StringAssert.Contains("17", flavor.Q<Label>("item-display-flavor").text);
+            }
+            finally
+            {
+                if (hadPreference) { PlayerPrefs.SetInt(preference, previous); }
+                else { PlayerPrefs.DeleteKey(preference); }
+                PlayerPrefs.Save();
+            }
+        }
+
+        [UnityTest]
         public IEnumerator BeltPanel_MenuOpensFromKeyboardAndGamepad_AndRequiresTheCurrentGameplayMap()
         {
             TestSceneHelper.Cleanup();
@@ -242,7 +341,8 @@ namespace Game.Tests.PlayMode
             return item;
         }
 
-        private UIDocument CreatePanel(PlayerItemUse3D itemUse, PanelSettings settings = null)
+        private UIDocument CreatePanel(PlayerItemUse3D itemUse, PanelSettings settings = null,
+            ExpeditionItemPresentationCatalog3D catalog = null)
         {
             _hud = new GameObject("Consumable belt panel");
             _hud.SetActive(false);
@@ -250,6 +350,7 @@ namespace Game.Tests.PlayMode
             document.panelSettings = settings ?? AssetDatabase.LoadAssetAtPath<PanelSettings>("Assets/MyAsset/UI/GamePanelSettings.asset");
             ConsumableBeltPanel3D panel = _hud.AddComponent<ConsumableBeltPanel3D>();
             SetField(panel, "itemUse", itemUse);
+            SetField(panel, "itemPresentation", catalog);
             _hud.SetActive(true);
             return document;
         }

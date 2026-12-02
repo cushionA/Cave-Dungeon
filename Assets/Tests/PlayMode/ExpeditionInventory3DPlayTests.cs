@@ -1,0 +1,64 @@
+#if UNITY_EDITOR
+using System.Collections;
+using Game.Core;
+using Game.Runtime;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace Game.Tests.PlayMode
+{
+    public sealed partial class ExpeditionMock3DScenePlayTests
+    {
+        [UnityTest]
+        public IEnumerator AuthoredItemsTab_ListsEquippedAndStackedItemsByCategoryAndTracksInventoryChanges()
+        {
+            yield return LoadMock();
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            var table = Find<NpcInteraction3D>("Expedition equipment table");
+            var preparation = Find<UIDocument>("Expedition loadout and growth").rootVisualElement;
+            var loadout = knight.GetComponent<PlayerCombatLoadout3D>();
+            int sword = loadout.CurrentWeaponId;
+            Assert.GreaterOrEqual(sword, 0);
+            InventoryManager inventory = GameManager.Inventory;
+            const int sharedId = 97912;
+            const int potion = 4101;
+            Assert.AreEqual(1, inventory.Add(potion, ItemCategory.Consumable, 1, 99));
+            Assert.IsTrue(GameManager.ConsumableBelt.TryAssign(0, potion));
+            Assert.AreEqual(5, inventory.Add(sharedId, ItemCategory.Material, 5, 2));
+            Assert.AreEqual(1, inventory.Add(sharedId, ItemCategory.KeyItem, 1, 1));
+
+            PlaceKnight(knight, table.transform.position + new Vector3(0f, 0.05f, -0.65f));
+            Assert.IsTrue(table.TryInteract(knight));
+            Submit(preparation, "prep-tab-items");
+            VisualElement page = preparation.Q("prep-page-items");
+            VisualElement list = page.Q<ScrollView>("prep-items-list");
+            Assert.IsNotNull(page.Q<Button>("item-display-mode"));
+            string material = $"inventory-Material-{sharedId}";
+            Assert.AreEqual(1, list.Query(name: material).ToList().Count);
+            VisualElement materialRow = list.Q(material);
+            Assert.AreEqual("×5", materialRow.Q<Label>("inventory-count").text);
+            Assert.AreEqual("×1", list.Q($"inventory-KeyItem-{sharedId}").Q<Label>("inventory-count").text);
+            StringAssert.Contains(sharedId.ToString(), list.Q(material).Q<Label>("inventory-name").text);
+            Assert.AreEqual("装備中", list.Q($"inventory-Weapon-{sword}").Q<Label>("inventory-assignment").text);
+
+            Assert.AreEqual("ベルト登録中", list.Q($"inventory-Consumable-{potion}").Q<Label>("inventory-assignment").text);
+            int potions = inventory.GetConsumableCount(potion);
+            Assert.AreEqual(potions, inventory.Remove(potion, potions));
+            Assert.AreEqual(3, inventory.Remove(sharedId, 3));
+            float deadline = Time.realtimeSinceStartup + 3f;
+            while (list.Q(material).Q<Label>("inventory-count").text != "×2" && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+            Assert.AreEqual("在庫なし", list.Q($"inventory-Consumable-{potion}").Q<Label>("inventory-count").text);
+            Assert.AreEqual(potion, GameManager.ConsumableBelt.GetItemId(0));
+            Assert.AreSame(materialRow, list.Q(material));
+            Assert.AreEqual("×2", materialRow.Q<Label>("inventory-count").text);
+            Assert.AreEqual(sword, loadout.CurrentWeaponId);
+            Submit(preparation, "loadout-close");
+        }
+    }
+}
+#endif

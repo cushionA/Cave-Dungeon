@@ -1,0 +1,75 @@
+.config-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.config-embedded {
+    flex-grow: 1;
+    flex-shrink: 1;
+    align-items: stretch;
+}
+
+.config-card {
+    width: 92%;
+    max-width: 900px;
+    max-height: 92%;
+    align-self: center;
+    padding: 20px 26px;
+}
+
+.config-embedded .config-card {
+    width: 100%;
+    max-height: 100%;
+}
+
+#config-panel Label {
+    font-size: 24px;
+    white-space: normal;
+}
+
+#config-panel .config-heading {
+    font-size: 34px;
+    -unity-font-style: bold;
+}
+
+.config-guide {
+    margin: 6px 0;
+}
+
+#config-help {
+    min-height: 60px;
+}
+
+.config-button {
+    font-size: 24px;
+    min-height: 54px;
+    padding: 5px 16px;
+    margin: 3px 2px;
+    white-space: normal;
+}
+
+.config-devices {
+    flex-direction: row;
+}
+
+.config-devices Button {
+    flex-grow: 1;
+}
+
+#config-keys, #config-binding-controls, #config-binding-list {
+    flex-shrink: 1;
+}
+
+#config-binding-list {
+    min-height: 60px;
+    max-height: 510px;
+}
+
+.config-binding-row {
+    -unity-text-align: middle-left;
+}

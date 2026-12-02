@@ -48,6 +48,7 @@ namespace Game.Runtime
             scroll.Add(basicSection);
 
             TextField nameField = new TextField("モード名");
+            nameField.tooltip = "戦術のモード一覧や切り替え条件に表示する名前です。";
             nameField.value = working.modeName ?? "";
             nameField.AddToClassList("mode-detail-field");
             nameField.RegisterValueChangedCallback(evt => working.modeName = evt.newValue);
@@ -59,7 +60,7 @@ namespace Game.Runtime
 
             FloatField intervalMin = new FloatField("判定間隔 最小(秒)");
             intervalMin.value = working.judgeInterval.x;
-            intervalMin.tooltip = "AI判定を行う最短インターバル";
+            intervalMin.tooltip = "次に行動や条件を見直すまでの最短時間です。短くすると変化に早く反応します。";
             intervalMin.RegisterValueChangedCallback(evt =>
             {
                 Vector2 v = working.judgeInterval;
@@ -70,7 +71,7 @@ namespace Game.Runtime
 
             FloatField intervalMax = new FloatField("判定間隔 最大(秒)");
             intervalMax.value = working.judgeInterval.y;
-            intervalMax.tooltip = "AI判定を行う最長インターバル（ゆらぎ用）";
+            intervalMax.tooltip = "次の判定まで待つ時間は、最小と最大の間から選ばれます。";
             intervalMax.RegisterValueChangedCallback(evt =>
             {
                 Vector2 v = working.judgeInterval;
@@ -189,6 +190,7 @@ namespace Game.Runtime
             VisualElement unifiedList = new VisualElement();
             unifiedList.AddToClassList("mode-detail-list");
             unifiedList.AddToClassList("unified-action-list");
+            unifiedList.RegisterCallback<NavigationMoveEvent>(OnUnifiedActionListMove, TrickleDown.TrickleDown);
             actionSection.Add(unifiedList);
 
             // struct working を reassign する必要があるので getter/setter closure で書き戻す
@@ -243,7 +245,6 @@ namespace Game.Runtime
             dialog.Add(buttons);
 
             ShowDialog(dialog);
-            AttachTooltipHandlers(dialog);
         }
 
         // =====================================================================
@@ -256,6 +257,23 @@ namespace Game.Runtime
         // 中間メニュー（編集/複製/削除の選択）は廃止し、詳細ダイアログのフッターに
         // 「別条件で複製」「削除」を配置する（モックアップ仕様）。
         // =====================================================================
+
+        private static void OnUnifiedActionListMove(NavigationMoveEvent evt)
+        {
+            if (evt.direction is not (NavigationMoveEvent.Direction.Up or NavigationMoveEvent.Direction.Down)
+                || evt.currentTarget is not VisualElement list || evt.target is not Button row || row.parent != list)
+            {
+                return;
+            }
+
+            // 標準の方向探索から外れるスクロール範囲外の行にも順に移動できるようにする。
+            int index = list.IndexOf(row) + (evt.direction == NavigationMoveEvent.Direction.Down ? 1 : -1);
+            if (index < 0 || index >= list.childCount || list[index] is not Button next) { return; }
+            row.focusController.IgnoreEvent(evt);
+            evt.StopPropagation();
+            next.Focus();
+            list.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(next);
+        }
 
         /// <summary>
         /// 「行動」統合リストを描画する。AIMode(struct) の丸ごと再構築が必要なので
@@ -287,11 +305,9 @@ namespace Game.Runtime
             {
                 int idx = i;
                 AIRule rule = rules[idx];
-                VisualElement row = BuildUnifiedActionRow(rule, mode, idx, isDefault: false);
-                row.RegisterCallback<ClickEvent>(evt =>
-                {
-                    OpenActionRuleEditorForIndex(idx, isNewlyAdded: false, getMode, setMode, rebuild);
-                });
+                Button row = new Button(() =>
+                    OpenActionRuleEditorForIndex(idx, isNewlyAdded: false, getMode, setMode, rebuild));
+                PopulateUnifiedActionRow(row, rule, mode, idx, isDefault: false);
                 container.Add(row);
             }
 
@@ -299,10 +315,10 @@ namespace Game.Runtime
             // Phase 5 方針: デフォルトは「何もしない」固定表示。クリック不可・編集不可。
             // 内部 defaultActionIndex は従来通り保持するが UI からは編集しない
             // （別 Phase で runtime 側に "Idle" アクションを追加したら連動させる）。
-            VisualElement defaultRow = BuildUnifiedActionRow(default, mode, -1, isDefault: true);
+            VisualElement defaultRow = new VisualElement();
+            PopulateUnifiedActionRow(defaultRow, default, mode, -1, isDefault: true);
             container.Add(defaultRow);
 
-            AttachTooltipHandlers(container);
         }
 
         /// <summary>
@@ -368,16 +384,12 @@ namespace Game.Runtime
         /// 通常行: [優先度] 行動名 ─ 条件サマリ
         /// デフォルト行: [DEFAULT] 何もしない ─ ルール不一致時の既定行動（編集不可）
         /// </summary>
-        private VisualElement BuildUnifiedActionRow(AIRule rule, AIMode mode, int priorityIdx, bool isDefault)
+        private void PopulateUnifiedActionRow(VisualElement row, AIRule rule, AIMode mode, int priorityIdx, bool isDefault)
         {
-            VisualElement row = new VisualElement();
             row.AddToClassList("unified-action-row");
             if (isDefault)
             {
                 row.AddToClassList("unified-action-row--default");
-                // デフォルト行はクリックを吸わない（背後要素もクリック不可で問題ないが、
-                // hover 効果を消すことで「編集できる要素ではない」という非言語的シグナルを送る）
-                row.pickingMode = PickingMode.Ignore;
             }
 
             // 左端: 優先度番号 or DEFAULTバッジ
@@ -435,10 +447,8 @@ namespace Game.Runtime
 
             // 行全体にツールチップでも詳細を再掲
             row.tooltip = isDefault
-                ? "デフォルト行動（ルール不一致時に実行）— 何もしない"
-                : FormatRuleActionName(rule, mode) + " / " + FormatRuleConditionSummary(rule, isDefault);
-
-            return row;
+                ? "どの行動ルールも選ばれなかったときに使う既定の行動です。"
+                : $"優先順位 {priorityIdx + 1}。{FormatRuleConditionSummary(rule, false)}。発動確率 {rule.probability}% で「{actionText}」を選びます。決定で条件と行動を編集できます。";
         }
 
         /// <summary>
@@ -550,7 +560,6 @@ namespace Game.Runtime
                     });
             });
             UpdateActionChipLabel(actionChip, ResolveActionSlotFromRule(working, parentMode));
-            actionChip.tooltip = "この行動を別のものに差し替え";
             actionChip.AddToClassList("action-chip");
             actionSection.Add(actionChip);
 
@@ -654,7 +663,6 @@ namespace Game.Runtime
             dialog.Add(footer);
 
             ShowDialog(dialog);
-            AttachTooltipHandlers(dialog);
         }
 
         /// <summary>
@@ -664,7 +672,8 @@ namespace Game.Runtime
         private void UpdateActionChipLabel(Button chip, ActionSlot slot)
         {
             string name = ResolveActionSlotLabel(slot);
-            chip.text = string.IsNullOrEmpty(name) ? "(未設定) — クリックして選択" : name;
+            chip.text = string.IsNullOrEmpty(name) ? "(未設定) — 選択してください" : name;
+            chip.tooltip = "このルールが成立したときの行動です。決定で行動の候補を開きます。";
         }
 
         /// <summary>
@@ -816,6 +825,7 @@ namespace Game.Runtime
                 });
             });
             addCondButton.text = "＋ 条件を追加";
+            addCondButton.tooltip = "モードを切り替える条件を追加します。複数あるときは、すべて満たす必要があります。";
             addCondButton.AddToClassList("mode-detail-add-button");
             conditionsSection.Add(addCondButton);
 
@@ -882,7 +892,6 @@ namespace Game.Runtime
             dialog.Add(buttons);
 
             ShowDialog(dialog);
-            AttachTooltipHandlers(dialog);
         }
 
         // =========================================================================

@@ -1,0 +1,28 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Template name="binding-row" src="project://database/Assets/MyAsset/UI/ExpeditionConfigBindingRow.uxml"/>
+    <ui:VisualElement name="config-card" class="expedition-menu-panel config-card">
+        <ui:Label name="config-title" text="設定" class="config-heading" picking-mode="Ignore"/>
+        <ui:Label name="config-keys-title" text="キーコンフィグ" class="config-heading" picking-mode="Ignore"/>
+        <ui:Label text="クリックで選択。方向キー・十字キーで移動し、Enter・パッド決定で選択、Esc・パッド戻るで戻ります。" class="config-guide" picking-mode="Ignore"/>
+        <ui:Label name="config-help" picking-mode="Ignore"/>
+        <ui:VisualElement name="config-home">
+            <ui:Button name="config-bindings" text="キーコンフィグ" tooltip="キーボード・マウス、ゲームパッドの探索・戦闘操作を確認・変更します。" class="expedition-menu-button config-button"/>
+            <ui:Button name="config-close" text="閉じる" tooltip="設定を閉じて元の画面に戻ります。" class="expedition-menu-button config-button"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="config-keys">
+            <ui:VisualElement name="config-binding-controls">
+                <ui:VisualElement class="config-devices">
+                    <ui:Button name="config-keyboard" text="キーボード・マウス" tooltip="キーボード・マウスに割り当てた操作を表示します。" class="expedition-menu-button config-button"/>
+                    <ui:Button name="config-gamepad" text="ゲームパッド" tooltip="ゲームパッドに割り当てた操作を表示します。" class="expedition-menu-button config-button"/>
+                </ui:VisualElement>
+                <ui:ScrollView name="config-binding-list">
+                    <ui:Instance template="binding-row" name="config-binding-row-template"/>
+                </ui:ScrollView>
+                <ui:Button name="config-reset" text="両方の割り当てを初期化" tooltip="キーボード・マウスとゲームパッドの操作を初期設定に戻します。" class="expedition-menu-button config-button"/>
+                <ui:Button name="config-back" text="設定に戻る" tooltip="キーコンフィグを閉じます。" class="expedition-menu-button config-button"/>
+            </ui:VisualElement>
+            <ui:Label name="config-binding-status" picking-mode="Ignore"/>
+            <ui:Button name="config-cancel-binding" text="入力待ちを取り消す" tooltip="この変更を取り消し、前の割り当てを使います。" class="expedition-menu-button config-button"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

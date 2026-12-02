@@ -954,7 +954,8 @@
     scale: 1.01 1.01;
 }
 
-.action-picker-item:focus {
+.action-picker-item:focus,
+.action-picker-unavailable:focus > .action-picker-item {
     border-width: 2px;
     border-color: var(--color-accent);
 }
@@ -1232,7 +1233,8 @@
     transition-timing-function: linear;
 }
 
-.unified-action-row:hover {
+.unified-action-row:hover,
+.unified-action-row:focus {
     background-color: var(--color-bg-item-hover);
     border-left-color: var(--color-accent);
     scale: var(--scale-row);

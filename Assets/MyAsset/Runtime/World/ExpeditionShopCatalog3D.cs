@@ -25,6 +25,7 @@ namespace Game.Runtime
 
             internal int StockLimit => hasLimitedStock ? stockLimit : -1;
             internal string ListingId => listingId;
+            internal ConsumableDefinition Consumable => useConsumableDefinition ? Definition : null;
 
             private ConsumableDefinition Definition => consumable != null ? consumable : null;
 

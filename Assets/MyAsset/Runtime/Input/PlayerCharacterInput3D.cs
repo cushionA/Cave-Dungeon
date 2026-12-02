@@ -94,6 +94,7 @@ namespace Game.Runtime
             UnbindAttackAction(_skill);
             UnbindAttackAction(_shieldTechniqueAction);
             ClearInput();
+            ExpeditionKeyBindings.ApplySaved(actions);
             _actions = actions;
             _gameplayMap = _actions != null ? _actions.FindActionMap("Player") : null;
             _move = _gameplayMap?.FindAction("Move");

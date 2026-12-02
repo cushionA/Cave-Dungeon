@@ -50,6 +50,9 @@ namespace Game.Core
         /// <summary>KeyItem を含む所持エントリの総数。</summary>
         public int ItemCount => _items.Count;
 
+        /// <summary>所持リストの指定位置にあるスタックを値で返す。</summary>
+        public ItemEntry GetEntry(int index) => _items[index];
+
         /// <summary>上限の対象となる通常スロットの使用数。</summary>
         public int RegularSlotCount
         {

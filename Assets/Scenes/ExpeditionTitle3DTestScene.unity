@@ -153,6 +153,9 @@ MonoBehaviour:
   supportedScenePaths:
   - Assets/Scenes/ExpeditionMock3DScene.unity
   saveFolder: ExpeditionMock3D
+  gameplayActions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
+  configStyles: {fileID: 7433441132597879392, guid: 4574c90a35ec4024b365496ee040bd6f, type: 3}
+  configTemplate: {fileID: 9197481963319205126, guid: 5e8cdcb5d2544e57993233762a4046fe, type: 3}
   transitionPresentation:
   - {fileID: 1427173262}
   - {fileID: 1427173263}

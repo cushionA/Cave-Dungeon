@@ -15,8 +15,10 @@ namespace Game.Runtime
     /// <summary>探索中の騎士の装備、魔法枠、連携、能力値を編集する。</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(UIDocument))]
-    public sealed class ExpeditionLoadoutPanel3D : MonoBehaviour
+    public sealed partial class ExpeditionLoadoutPanel3D : MonoBehaviour
     {
+        [SerializeField] private ExpeditionItemPresentationCatalog3D itemPresentation;
+
         private enum Section { Weapons, Cores, Magic, Growth, Cooperation, Shields, Journal }
 
         private static readonly (string id, string title)[] s_Sections =
@@ -32,8 +34,11 @@ namespace Game.Runtime
         };
 
         [SerializeField] private PlayerCombatLoadout3D loadout;
+        [SerializeField] private StyleSheet configStyles;
+        [SerializeField] private VisualTreeAsset configTemplate;
 
         private readonly Button[] _tabs = new Button[s_Sections.Length];
+        private readonly ExpeditionConfigPanel _config = new();
         private readonly List<(string title, bool completed)> _quests = new();
         private IExpeditionQuestJournalSource _journal;
         private UIDocument _document;
@@ -82,7 +87,8 @@ namespace Game.Runtime
         private void LateUpdate()
         {
             if (_overlay != null && !CanEdit()) { Close(); }
-            else if (_overlay != null && _section == Section.Cooperation && _displayedWarpDestination != EquippedWarpDestination())
+            else if (_overlay != null && _page == PreparationPage.Loadout && _section == Section.Cooperation
+                && _displayedWarpDestination != EquippedWarpDestination())
             {
                 Button focused = _body.panel?.focusController.focusedElement as Button;
                 RenderPage(focused != null && _body.contentContainer.Contains(focused) ? focused.name : null);
@@ -115,13 +121,15 @@ namespace Game.Runtime
             if (!IsSectionAvailable(_section)) { _section = Section.Weapons; }
             _input.SwitchCurrentActionMap(menuMap.name);
             BuildDocument(_document.rootVisualElement);
-            ShowStatus(string.Empty);
-            RenderPage();
-            Focus(_tabs[(int)_section]);
+            ShowPage(PreparationPage.Loadout);
         }
 
         public void Close()
         {
+            _config.Close(restoreFocus: false);
+            _inventory.Close();
+            Array.Clear(_pageTabs, 0, _pageTabs.Length);
+            Array.Clear(_pages, 0, _pages.Length);
             _overlay?.RemoveFromHierarchy();
             _root = _overlay = null;
             _body = null;
@@ -140,7 +148,7 @@ namespace Game.Runtime
             _gameplayMap = _menuMap = null;
         }
 
-        private bool IsAvailable() => isActiveAndEnabled && _document != null && _document.isActiveAndEnabled
+        private bool IsAvailable() => isActiveAndEnabled && preparationTemplate != null && _document != null && _document.isActiveAndEnabled
             && _document.rootVisualElement != null && loadout != null && loadout.isActiveAndEnabled
             && loadout.gameObject.scene == gameObject.scene && _knight != null && _knight.IsAlive
             && _input != null && _input.isActiveAndEnabled && _input.inputIsActive;
@@ -183,63 +191,9 @@ namespace Game.Runtime
             }
         }
 
-        private void BuildDocument(VisualElement root)
-        {
-            _root = root;
-            _overlay = new VisualElement { name = "expedition-loadout" };
-            _overlay.style.position = Position.Absolute;
-            _overlay.style.left = _overlay.style.right = _overlay.style.top = _overlay.style.bottom = 0f;
-            _overlay.style.alignItems = Align.Center;
-            _overlay.style.justifyContent = Justify.Center;
-            _overlay.style.backgroundColor = new Color(0.02f, 0.04f, 0.06f, 0.72f);
-            _overlay.RegisterCallback<NavigationCancelEvent>(evt => { evt.StopPropagation(); Close(); });
-
-            VisualElement panel = new VisualElement();
-            panel.style.width = Length.Percent(86f);
-            panel.style.maxWidth = 440f;
-            panel.style.maxHeight = Length.Percent(84f);
-            panel.style.paddingLeft = panel.style.paddingRight = panel.style.paddingTop = panel.style.paddingBottom = 12f;
-            panel.style.backgroundColor = new Color(0.10f, 0.14f, 0.20f);
-            panel.style.color = Color.white;
-            VisualElement heading = new VisualElement();
-            heading.style.flexDirection = FlexDirection.Row;
-            heading.style.justifyContent = Justify.SpaceBetween;
-            Label title = new Label("戦闘準備") { pickingMode = PickingMode.Ignore };
-            title.style.fontSize = 18f;
-            title.style.unityFontStyleAndWeight = FontStyle.Bold;
-            heading.Add(title);
-            heading.Add(NewButton("loadout-close", "閉じる", Close));
-            panel.Add(heading);
-
-            VisualElement tabs = new VisualElement();
-            tabs.style.flexDirection = FlexDirection.Row;
-            for (int i = 0; i < s_Sections.Length; i++)
-            {
-                Section section = (Section)i;
-                (string id, string label) = s_Sections[i];
-                Button button = NewButton($"loadout-tab-{id}", label, () => Select(section));
-                button.style.flexGrow = 1f;
-                if (!IsSectionAvailable(section))
-                {
-                    button.style.display = DisplayStyle.None;
-                }
-                _tabs[i] = button;
-                tabs.Add(button);
-            }
-            panel.Add(tabs);
-            _body = new ScrollView();
-            _body.style.flexShrink = 1f;
-            panel.Add(_body);
-            _status = new Label { name = "loadout-status", pickingMode = PickingMode.Ignore };
-            _status.style.whiteSpace = WhiteSpace.Normal;
-            panel.Add(_status);
-            _overlay.Add(panel);
-            root.Add(_overlay);
-        }
-
         private void Select(Section section)
         {
-            if (!CanEdit() || !IsSectionAvailable(section)) { return; }
+            if (!CanEdit() || _page != PreparationPage.Loadout || !IsSectionAvailable(section)) { return; }
             _section = section;
             ShowStatus(string.Empty);
             RenderPage();
@@ -263,7 +217,7 @@ namespace Game.Runtime
                     RenderWeapons();
                     break;
                 case Section.Cores:
-                    AddChoices("core", loadout.Cores, option => option.ItemId, option => option.DisplayName,
+                    AddChoices("core", ItemCategory.Core, loadout.Cores, option => option.ItemId, option => option.DisplayName,
                         loadout.OwnsCore, loadout.CurrentCoreId, loadout.TryEquipCore);
                     break;
                 case Section.Magic:
@@ -347,7 +301,7 @@ namespace Game.Runtime
             clearButton.SetEnabled(itemId >= 0);
             _body.Add(clearButton);
 
-            AddChoices("weapon", loadout.Weapons, option => option.ItemId, option => option.DisplayName,
+            AddChoices("weapon", ItemCategory.Weapon, loadout.Weapons, option => option.ItemId, option => option.DisplayName,
                 loadout.OwnsWeapon, itemId, id => loadout.TryAssignWeapon(editedSlot, id));
         }
 
@@ -368,7 +322,7 @@ namespace Game.Runtime
             {
                 _body.Add(new Label("連携が未装備です") { name = "loadout-cooperation-empty", pickingMode = PickingMode.Ignore });
             }
-            AddChoices("cooperation", loadout.CooperationOptions, option => option.ItemId, option => option.DisplayName,
+            AddChoices("cooperation", ItemCategory.CompanionMagic, loadout.CooperationOptions, option => option.ItemId, option => option.DisplayName,
                 loadout.OwnsCooperation, equipped, loadout.TryEquipCooperation);
             _displayedWarpDestination = EquippedWarpDestination();
             if (!_displayedWarpDestination.HasValue) { return; }
@@ -398,7 +352,7 @@ namespace Game.Runtime
                 () => Change(clear, () => loadout.TryEquipShield(PlayerCombatLoadoutSelection.k_EmptyItem)));
             clearButton.SetEnabled(equipped >= 0);
             _body.Add(clearButton);
-            AddChoices("shield", loadout.Shields, option => option.ItemId, option => option.DisplayName,
+            AddChoices("shield", ItemCategory.Shield, loadout.Shields, option => option.ItemId, option => option.DisplayName,
                 loadout.OwnsShield, equipped, loadout.TryEquipShield);
         }
 
@@ -421,7 +375,7 @@ namespace Game.Runtime
             clearButton.SetEnabled(selectedSpell >= 0);
             _body.Add(clearButton);
             _body.Add(new Label("選択中の枠にセット") { pickingMode = PickingMode.Ignore });
-            AddChoices("magic", loadout.Spells, option => option.ItemId, option => option.DisplayName,
+            AddChoices("magic", ItemCategory.PlayerMagic, loadout.Spells, option => option.ItemId, option => option.DisplayName,
                 loadout.OwnsSpell, selectedSpell, id => loadout.TryAssignSpell(activeSlot, id));
         }
 
@@ -435,7 +389,7 @@ namespace Game.Runtime
             return "不明な魔法";
         }
 
-        private void AddChoices<T>(string category, IReadOnlyList<T> options, Func<T, int> itemId, Func<T, string> displayName,
+        private void AddChoices<T>(string group, ItemCategory category, IReadOnlyList<T> options, Func<T, int> itemId, Func<T, string> displayName,
             Func<int, bool> owns, int equipped, Func<int, bool> change) where T : class
         {
             bool hasChoices = false;
@@ -444,11 +398,14 @@ namespace Game.Runtime
                 if (option == null) { continue; }
                 int id = itemId(option);
                 if (!owns(id)) { continue; }
-                string name = $"loadout-{category}-{id}";
+                string name = $"loadout-{group}-{id}";
                 bool selected = id == equipped;
-                Button button = NewButton(name, displayName(option), () => Change(name, () => selected || change(id)));
+                string title = displayName(option);
+                Button button = NewButton(name, title, () => Change(name, () => selected || change(id)));
                 MarkSelected(button, selected);
                 _body.Add(button);
+                _body.Add(new ExpeditionItemDisplay(itemPresentation, category, id, title,
+                    ExpeditionEquipmentDescription.Describe(option)));
                 hasChoices = true;
             }
             if (!hasChoices) { _body.Add(new Label("所持している品がありません") { pickingMode = PickingMode.Ignore }); }
@@ -494,7 +451,7 @@ namespace Game.Runtime
 
         private void Change(string focusName, Func<bool> change)
         {
-            if (!CanEdit()) { return; }
+            if (!CanEdit() || _page != PreparationPage.Loadout) { return; }
             bool accepted = change();
             if (!CanEdit()) { Close(); return; }
             ShowStatus(accepted ? string.Empty : "変更できませんでした");
@@ -513,11 +470,13 @@ namespace Game.Runtime
         });
 
         private static void MarkSelected(Button button, bool selected)
-        {
-            button.style.backgroundColor = selected ? new StyleColor(new Color(0.36f, 0.28f, 0.14f)) : new StyleColor(StyleKeyword.Null);
-            button.style.unityFontStyleAndWeight = selected ? FontStyle.Bold : FontStyle.Normal;
-        }
+            => button.EnableInClassList("expedition-menu-tab--selected", selected);
 
-        private static Button NewButton(string name, string title, Action click) => new Button(click) { name = name, text = title };
+        private static Button NewButton(string name, string title, Action click)
+        {
+            var button = new Button(click) { name = name, text = title };
+            button.AddToClassList("expedition-menu-button");
+            return button;
+        }
     }
 }

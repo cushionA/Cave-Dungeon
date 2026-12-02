@@ -87,6 +87,7 @@ namespace Game.Core
                 case AIConditionType.MpAmount:       return "現在MP";
                 case AIConditionType.StaminaAmount:  return "現在スタミナ";
                 case AIConditionType.Distance:       return "距離[m]";
+                case AIConditionType.TargetLineOfSight: return "標的への視線";
                 case AIConditionType.NearbyFaction:  return "周囲の陣営";
                 case AIConditionType.ProjectileNear: return "近接飛翔体（旧条件・無効）";
                 case AIConditionType.NearbyHostileProjectileCount: return "周囲の敵対飛翔体数";
@@ -106,7 +107,7 @@ namespace Game.Core
             switch (type)
             {
                 case AIConditionType.None:
-                    return "条件を無効化します（常に true）";
+                    return "毎回成立するルールにするには、条件をすべて削除して条件欄を空にします";
                 case AIConditionType.Count:
                     return "フィルターに合致する対象の数と比較します";
                 case AIConditionType.HpRatio:
@@ -123,20 +124,22 @@ namespace Game.Core
                     return "現在のスタミナ量と比較します。小数を入力できます";
                 case AIConditionType.Distance:
                     return "対象との距離[m]と比較します";
+                case AIConditionType.TargetLineOfSight:
+                    return "シスターから標的を見通せるときは1、遮られているときは0として判定します。標的や視線の情報がない場合は成立しません";
                 case AIConditionType.NearbyFaction:
-                    return "周囲にいる陣営ビットフラグをチェックします";
+                    return "周囲の人数を陣営別に調べたい場合は、「対象数」で陣営と比較する人数を指定できます";
                 case AIConditionType.ProjectileNear:
                     return "旧データの距離条件です。現在は成立しません";
                 case AIConditionType.NearbyHostileProjectileCount:
                     return $"自分の周囲{AIObservationContext.NearbyHostileProjectileRadius:0}m以内にある敵対飛翔体の数を比較します";
                 case AIConditionType.ObjectNearby:
-                    return "周囲の認識対象オブジェクトのビットフラグをチェックします";
+                    return "周囲に選んだ種類のオブジェクトがあるかを調べます";
                 case AIConditionType.DamageScore:
                     return "対象から受けた累積ダメージスコアと比較します";
                 case AIConditionType.EventFired:
-                    return "AI イベントフラグ（被弾/回避成功 等）のビットをチェックします";
+                    return "被弾や支援などの出来事を調べる条件です。3D遠征ではイベントを取得できないため成立しません";
                 case AIConditionType.SelfActState:
-                    return "自分の ActState のビットをチェックします";
+                    return "シスターが現在どの行動状態にあるかを調べます";
                 default:
                     return "";
             }

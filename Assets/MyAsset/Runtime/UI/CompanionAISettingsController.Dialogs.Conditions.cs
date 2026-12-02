@@ -70,7 +70,7 @@ namespace Game.Runtime
                     });
                 });
                 body.text = FormatConditionSummary(cond);
-                body.tooltip = "クリックして条件の詳細を編集";
+                body.tooltip = ConditionTypeMetadata.GetDescription(cond.conditionType) + "\n選ぶと、この条件の設定を変更できます。";
                 body.AddToClassList("condition-chip__body");
                 chip.Add(body);
 
@@ -111,8 +111,6 @@ namespace Game.Runtime
                     container.Add(andLabel);
                 }
             }
-
-            AttachTooltipHandlers(container);
         }
 
         /// <summary>
@@ -222,7 +220,6 @@ namespace Game.Runtime
             dialog.Add(buttons);
 
             ShowDialog(dialog);
-            AttachTooltipHandlers(dialog);
         }
 
         private VisualElement BuildConditionRow(AICondition initial, Action<AICondition> onChanged)
@@ -310,6 +307,7 @@ namespace Game.Runtime
                 current.compareOp = ConditionTypeMetadata.GetDefaultCompareOp(current.conditionType);
                 if (typeDropdown.choices.Count > allTypes.Length) { typeDropdown.choices.RemoveAt(allTypes.Length); }
                 typeDropdown.tooltip = ConditionTypeMetadata.GetDescription(current.conditionType);
+                if (_displayedHelp == typeDropdown) { DisplayTooltip(typeDropdown); }
                 onChanged?.Invoke(current);
                 rebuildInputs();
                 RefreshCandidateFilter();
@@ -420,8 +418,8 @@ namespace Game.Runtime
                 }
                 compareDropdown = new DropdownField("比較", opChoices, opIdx);
                 compareDropdown.tooltip = supportsInRange
-                    ? "比較方法\n ・範囲内: operandA <= 値 <= operandB の範囲判定（下限+上限の2値入力）"
-                    : "比較方法";
+                    ? "調べた値と入力値を比べます。「範囲内」は下限から上限までの両端を含みます。"
+                    : "調べた割合と入力した割合を比べます。例えば「<=」と50を選ぶと、50%以下で条件が成立します。";
                 compareDropdown.AddToClassList("condition-row__op");
                 compareDropdown.RegisterValueChangedCallback(evt =>
                 {
@@ -447,9 +445,7 @@ namespace Game.Runtime
                 List<string> opChoices = new List<string> { "選択を全て満たす", "選択のいずれか満たす" };
                 int opIdx = current.compareOp == CompareOp.HasAny ? 1 : 0;
                 compareDropdown = new DropdownField("一致条件", opChoices, opIdx);
-                compareDropdown.tooltip = "チェックした項目をどう評価するか\n"
-                    + " ・全て満たす: 選択した全ビットが立っている必要あり\n"
-                    + " ・いずれか満たす: 選択したどれか1つでも立っていればOK";
+                compareDropdown.tooltip = "チェックした項目がすべてそろったときに成立させるか、ひとつでもあれば成立させるかを選びます。";
                 compareDropdown.AddToClassList("condition-row__op");
                 compareDropdown.RegisterValueChangedCallback(evt =>
                 {
@@ -496,7 +492,9 @@ namespace Game.Runtime
                 {
                     IntegerField field = new IntegerField("値");
                     field.value = current.operandA;
-                    field.tooltip = ConditionTypeMetadata.GetDescription(current.conditionType);
+                    field.tooltip = current.compareOp == CompareOp.InRange
+                        ? "範囲の下限を入力します。この値と同じ場合も含みます。"
+                        : ConditionTypeMetadata.GetDescription(current.conditionType);
                     field.AddToClassList("condition-row__int");
                     field.RegisterValueChangedCallback(evt =>
                     {
@@ -509,6 +507,7 @@ namespace Game.Runtime
                     {
                         IntegerField fieldB = new IntegerField("上限");
                         fieldB.value = current.operandB;
+                        fieldB.tooltip = "範囲の上限を入力します。この値と同じ場合も含みます。";
                         fieldB.AddToClassList("condition-row__int");
                         fieldB.RegisterValueChangedCallback(evt =>
                         {
@@ -524,7 +523,7 @@ namespace Game.Runtime
                     string description = ConditionTypeMetadata.GetDescription(current.conditionType);
                     bool isRange = current.compareOp == CompareOp.InRange;
                     FloatField amount = BuildResourceAmountField(isRange ? "下限" : "量", current.amountOperandA,
-                        description, value =>
+                        isRange ? "条件が成立する最小の量を入力します。小数も指定できます。" : description, value =>
                         {
                             current.amountOperandA = value;
                             onChanged?.Invoke(current);
@@ -532,7 +531,8 @@ namespace Game.Runtime
                     container.Add(amount);
                     if (isRange)
                     {
-                        FloatField upper = BuildResourceAmountField("上限", current.amountOperandB, description, value =>
+                        FloatField upper = BuildResourceAmountField("上限", current.amountOperandB,
+                            "条件が成立する最大の量を入力します。小数も指定できます。", value =>
                         {
                             current.amountOperandB = value;
                             onChanged?.Invoke(current);
@@ -566,6 +566,7 @@ namespace Game.Runtime
                             continue;
                         }
                         Toggle toggle = new Toggle(belong.ToString());
+                        toggle.tooltip = $"{GetFactionName(belong)}を一致条件に加えます。";
                         toggle.value = (current.operandA & (int)belong) != 0;
                         toggle.AddToClassList("condition-row__flag-toggle");
                         toggle.RegisterValueChangedCallback(evt =>
@@ -609,7 +610,9 @@ namespace Game.Runtime
                         int mask = 1 << bitIndex;
                         Toggle toggle = new Toggle(bitLabels[bit]);
                         toggle.value = (current.operandA & mask) != 0;
-                        toggle.tooltip = bitLabels[bit];
+                        toggle.tooltip = current.conditionType == AIConditionType.ObjectNearby
+                            ? $"周囲で「{bitLabels[bit]}」を見つけたかを調べます。"
+                            : $"「{bitLabels[bit]}」を、判定したい出来事に加えます。";
                         toggle.AddToClassList("condition-row__flag-toggle");
                         toggle.RegisterValueChangedCallback(evt =>
                         {
@@ -649,7 +652,7 @@ namespace Game.Runtime
                     int initialIdx = Mathf.Clamp(current.operandA, 0, names.Length - 1);
                     DropdownField enumDropdown = new DropdownField(
                         "値", new List<string>(names), initialIdx);
-                    enumDropdown.tooltip = ConditionTypeMetadata.GetDescription(current.conditionType);
+                    enumDropdown.tooltip = "シスターの現在の行動と照らし合わせる状態を選びます。";
                     enumDropdown.AddToClassList("condition-row__op");
                     enumDropdown.RegisterValueChangedCallback(evt =>
                     {

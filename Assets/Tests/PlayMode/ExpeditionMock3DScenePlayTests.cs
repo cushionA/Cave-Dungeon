@@ -21,7 +21,7 @@ using UnityEngine.UIElements;
 
 namespace Game.Tests.PlayMode
 {
-    public sealed class ExpeditionMock3DScenePlayTests
+    public sealed partial class ExpeditionMock3DScenePlayTests
     {
         private const string k_Mock = "Assets/Scenes/ExpeditionMock3DScene.unity";
         private const string k_PassageA = "Assets/Scenes/StreamingAreaA3DTestScene.unity";
@@ -1404,6 +1404,61 @@ namespace Game.Tests.PlayMode
                 knight.transform.position = marker.transform.position + new Vector3(0f, 0.05f, -0.65f);
                 knight.Body.enabled = true;
                 Physics.SyncTransforms();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredItemViews_ItemsTabControlsShopAndLoadoutWithoutBuyingOrEquipping()
+        {
+            yield return LoadMock();
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            var merchant = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition mock merchant");
+            var table = Find<NpcInteraction3D>("Expedition equipment table");
+            var shop = Find<UIDocument>("Expedition mock shop panel").rootVisualElement;
+            var preparation = Find<UIDocument>("Expedition loadout and growth").rootVisualElement;
+            const string preference = "CaveDungeon.Items.DisplayMode";
+            bool hadPreference = PlayerPrefs.HasKey(preference);
+            int savedValue = PlayerPrefs.GetInt(preference);
+            ExpeditionItemDisplayMode originalMode = ExpeditionItemDisplaySettings.Mode;
+            int originalBalance = GameManager.Currency.Balance;
+            int originalWeapon = knight.GetComponent<PlayerCombatLoadout3D>().CurrentWeaponId;
+            try
+            {
+                ExpeditionItemDisplaySettings.Mode = ExpeditionItemDisplayMode.Details;
+                PlaceKnight(knight, table.transform.position + new Vector3(0f, 0.05f, -0.65f));
+                Assert.IsTrue(table.TryInteract(knight));
+                var sword = preparation.Q("item-display-Weapon-4201");
+                Assert.IsNotNull(sword);
+                Assert.That(sword.Q<Label>("item-display-details").text, Does.Contain("重量"));
+
+                Submit(preparation, "prep-tab-items");
+                yield return null;
+                Submit(preparation, "item-display-mode");
+                Assert.That(ExpeditionItemDisplaySettings.Mode, Is.EqualTo(ExpeditionItemDisplayMode.IconAndFlavor));
+                Submit(preparation, "prep-tab-loadout");
+                yield return null;
+                sword = preparation.Q<Button>("loadout-weapon-4201").parent.Q("item-display-Weapon-4201");
+                Assert.That(sword.Q<Label>("item-display-flavor").style.display.value, Is.EqualTo(DisplayStyle.Flex));
+                Assert.IsNotNull(sword.Q<Image>("item-display-icon").sprite);
+                Submit(preparation, "loadout-close");
+
+                PlaceKnight(knight, merchant.transform.position + new Vector3(0f, 0.05f, -0.65f));
+                Assert.IsTrue(merchant.TryInteract(knight));
+                var potion = shop.Q("item-display-Consumable-4101");
+                Assert.IsNotNull(potion);
+                Assert.That(potion.Q<Label>("item-display-flavor").style.display.value, Is.EqualTo(DisplayStyle.Flex));
+                Assert.That(potion.Q<Label>("item-display-flavor").text, Is.Not.Empty);
+                Assert.IsNotNull(potion.Q<Image>("item-display-icon").sprite);
+                Assert.IsNull(shop.Q<Button>("item-display-mode"));
+                Assert.That(GameManager.Currency.Balance, Is.EqualTo(originalBalance));
+                Assert.That(knight.GetComponent<PlayerCombatLoadout3D>().CurrentWeaponId, Is.EqualTo(originalWeapon));
+            }
+            finally
+            {
+                ExpeditionItemDisplaySettings.Mode = originalMode;
+                if (hadPreference) { PlayerPrefs.SetInt(preference, savedValue); }
+                else { PlayerPrefs.DeleteKey(preference); }
+                PlayerPrefs.Save();
             }
         }
 

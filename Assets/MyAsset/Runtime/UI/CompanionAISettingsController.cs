@@ -81,6 +81,9 @@ namespace Game.Runtime
         private VisualElement _dialogLayer;
         private VisualElement _tooltipPanel;
         private Label _tooltipText;
+        private VisualElement _hoveredHelp;
+        private VisualElement _focusedHelp;
+        private VisualElement _displayedHelp;
 
         // トースト
         private Label _toastLabel;
@@ -261,8 +264,11 @@ namespace Game.Runtime
                 _unsubscribeActions.Add(() => dropdown.UnregisterValueChangedCallback(handler));
             }
 
-            // ツールチップ: 全ての tooltip 属性付き要素にフック
-            AttachTooltipHandlers(_root);
+            _root.RegisterCallback<PointerOverEvent>(OnHelpPointerOver, TrickleDown.TrickleDown);
+            _root.RegisterCallback<PointerOutEvent>(OnHelpPointerOut, TrickleDown.TrickleDown);
+            _root.RegisterCallback<FocusInEvent>(OnHelpFocusIn, TrickleDown.TrickleDown);
+            _root.RegisterCallback<FocusOutEvent>(OnHelpFocusOut, TrickleDown.TrickleDown);
+            _tooltipPanel?.RegisterCallback<GeometryChangedEvent>(OnHelpGeometryChanged);
         }
 
         private void UnregisterEventHandlers()
@@ -272,6 +278,12 @@ namespace Game.Runtime
                 _unsubscribeActions[i]?.Invoke();
             }
             _unsubscribeActions.Clear();
+            _root?.UnregisterCallback<PointerOverEvent>(OnHelpPointerOver, TrickleDown.TrickleDown);
+            _root?.UnregisterCallback<PointerOutEvent>(OnHelpPointerOut, TrickleDown.TrickleDown);
+            _root?.UnregisterCallback<FocusInEvent>(OnHelpFocusIn, TrickleDown.TrickleDown);
+            _root?.UnregisterCallback<FocusOutEvent>(OnHelpFocusOut, TrickleDown.TrickleDown);
+            _tooltipPanel?.UnregisterCallback<GeometryChangedEvent>(OnHelpGeometryChanged);
+            ClearTooltip();
         }
 
         private void RegisterClick(Button button, Action action)
@@ -288,99 +300,85 @@ namespace Game.Runtime
         // Tooltip Handling
         // =========================================================================
 
-        /// <summary>
-        /// 要素の userData にセットする「tooltip ハンドラ登録済み」マーカー。
-        /// 静的インスタンスを1つだけ使い、Reference Equality で判定する。
-        /// 他用途の userData と衝突しないよう専用クラスを使う。
-        /// </summary>
-        private sealed class TooltipHandlerAttachedMarker
+        private VisualElement FindHelpOwner(VisualElement target)
         {
-            public static readonly TooltipHandlerAttachedMarker Instance = new TooltipHandlerAttachedMarker();
-        }
-
-        /// <summary>
-        /// ツールチップ表示用のコールバックを、tooltip 属性を持つ各要素に登録する。
-        /// ダイアログ開閉や動的リスト再構築ごとに何度も呼ばれるため、同一要素への
-        /// 多重登録を防ぐ必要がある（_unsubscribeActions が単調増加する問題の修正）。
-        ///
-        /// 対策として element.userData に <see cref="TooltipHandlerAttachedMarker"/>
-        /// 専用フラグを格納し、2 回目以降は登録をスキップする。OnDisable 時の一括解放は
-        /// 従来通り <see cref="_unsubscribeActions"/> で行うため、閉じるまでに1回登録された
-        /// 分は画面終了時にまとめて解放される。動的に破棄された要素分は UIToolkit 側で
-        /// 到達不能になり GC されるため問題なし。
-        /// </summary>
-        private void AttachTooltipHandlers(VisualElement root)
-        {
-            root.Query<VisualElement>().ForEach(element =>
+            VisualElement scope = _dialogLayer != null && _dialogLayer.childCount > 0
+                ? _dialogLayer[_dialogLayer.childCount - 1] : _root;
+            if (target == null || scope == null || !scope.Contains(target)) { return null; }
+            for (VisualElement current = target; current != scope; current = current.parent)
             {
-                if (string.IsNullOrEmpty(element.tooltip))
-                {
-                    return;
-                }
-
-                // 既に登録済みならスキップ（同一要素への多重登録防止）。
-                // 他用途の userData を上書きしないよう、現在セットされていない場合のみ自分のマーカーで占有する。
-                if (element.userData is TooltipHandlerAttachedMarker)
-                {
-                    return;
-                }
-                if (element.userData != null)
-                {
-                    // 他のコードが userData を使っている要素は tooltip 登録を諦める
-                    // （現状 userData は他で使っていないが、将来の衝突を避ける保険）。
-                    return;
-                }
-                element.userData = TooltipHandlerAttachedMarker.Instance;
-
-                EventCallback<MouseEnterEvent> onMouseEnter = evt => ShowTooltip(element, element.tooltip);
-                EventCallback<MouseLeaveEvent> onMouseLeave = evt => HideTooltip();
-                EventCallback<FocusInEvent> onFocusIn = evt => ShowTooltip(element, element.tooltip);
-                EventCallback<FocusOutEvent> onFocusOut = evt => HideTooltip();
-
-                element.RegisterCallback(onMouseEnter);
-                element.RegisterCallback(onMouseLeave);
-                element.RegisterCallback(onFocusIn);
-                element.RegisterCallback(onFocusOut);
-
-                _unsubscribeActions.Add(() =>
-                {
-                    element.UnregisterCallback(onMouseEnter);
-                    element.UnregisterCallback(onMouseLeave);
-                    element.UnregisterCallback(onFocusIn);
-                    element.UnregisterCallback(onFocusOut);
-                    // マーカーも解除して、次回 OnEnable で再登録できるようにする
-                    if (element.userData is TooltipHandlerAttachedMarker)
-                    {
-                        element.userData = null;
-                    }
-                });
-            });
-        }
-
-        private void ShowTooltip(VisualElement anchor, string text)
-        {
-            if (_tooltipPanel == null || _tooltipText == null || string.IsNullOrEmpty(text))
-            {
-                return;
+                if (!string.IsNullOrWhiteSpace(current.tooltip)) { return current; }
             }
-
-            _tooltipText.text = text;
-            _tooltipPanel.AddToClassList("tooltip-panel--visible");
-
-            // アンカーの直下に表示する
-            Vector2 anchorPos = anchor.worldBound.position;
-            float anchorBottom = anchor.worldBound.yMax;
-            _tooltipPanel.style.left = anchorPos.x;
-            _tooltipPanel.style.top = anchorBottom + 4f;
+            return null;
         }
 
-        private void HideTooltip()
+        private void OnHelpPointerOver(PointerOverEvent evt) => SetHoveredHelp(FindHelpOwner(evt.target as VisualElement));
+        private void OnHelpPointerOut(PointerOutEvent evt) => SetHoveredHelp(null);
+        private void OnHelpFocusIn(FocusInEvent evt) => SetFocusedHelp(FindHelpOwner(evt.target as VisualElement));
+        private void OnHelpFocusOut(FocusOutEvent evt) => SetFocusedHelp(null);
+
+        private void SetHoveredHelp(VisualElement owner)
         {
-            if (_tooltipPanel == null)
+            if (_hoveredHelp != owner)
             {
-                return;
+                _hoveredHelp?.UnregisterCallback<DetachFromPanelEvent>(OnHoverOwnerDetached);
+                _hoveredHelp = owner;
+                owner?.RegisterCallback<DetachFromPanelEvent>(OnHoverOwnerDetached);
             }
-            _tooltipPanel.RemoveFromClassList("tooltip-panel--visible");
+            DisplayTooltip(owner ?? _focusedHelp);
+        }
+
+        private void SetFocusedHelp(VisualElement owner)
+        {
+            if (_focusedHelp != owner)
+            {
+                _focusedHelp?.UnregisterCallback<DetachFromPanelEvent>(OnFocusOwnerDetached);
+                _focusedHelp = owner;
+                owner?.RegisterCallback<DetachFromPanelEvent>(OnFocusOwnerDetached);
+            }
+            DisplayTooltip(owner ?? _hoveredHelp);
+        }
+
+        private void OnHoverOwnerDetached(DetachFromPanelEvent evt)
+        {
+            if (evt.target == _hoveredHelp) { SetHoveredHelp(null); }
+        }
+
+        private void OnFocusOwnerDetached(DetachFromPanelEvent evt)
+        {
+            if (evt.target == _focusedHelp) { SetFocusedHelp(null); }
+        }
+
+        private void ClearTooltip()
+        {
+            SetHoveredHelp(null);
+            SetFocusedHelp(null);
+        }
+
+        private void DisplayTooltip(VisualElement owner)
+        {
+            _displayedHelp = owner;
+            if (_tooltipPanel == null || _tooltipText == null) { return; }
+            _tooltipText.text = owner?.tooltip ?? string.Empty;
+            _tooltipPanel.EnableInClassList("tooltip-panel--visible", owner != null);
+            PositionTooltip();
+        }
+
+        private void OnHelpGeometryChanged(GeometryChangedEvent evt) => PositionTooltip();
+
+        private void PositionTooltip()
+        {
+            if (_displayedHelp == null || _tooltipPanel?.parent == null) { return; }
+            VisualElement parent = _tooltipPanel.parent;
+            Rect anchor = parent.WorldToLocal(_displayedHelp.worldBound);
+            Rect bounds = parent.contentRect;
+            float width = _tooltipPanel.layout.width;
+            float height = _tooltipPanel.layout.height;
+            if (!float.IsFinite(width) || !float.IsFinite(height)) { return; }
+            float top = anchor.yMax + 4f;
+            if (top + height > bounds.yMax) { top = anchor.yMin - height - 4f; }
+            _tooltipPanel.style.left = Mathf.Clamp(anchor.xMin, bounds.xMin, Mathf.Max(bounds.xMin, bounds.xMax - width));
+            _tooltipPanel.style.top = Mathf.Clamp(top, bounds.yMin, Mathf.Max(bounds.yMin, bounds.yMax - height));
         }
 
         // =========================================================================
@@ -697,7 +695,12 @@ namespace Game.Runtime
 
         private Button CreateTacticListItem(string name, bool isCurrent, bool isSelected)
         {
-            Button item = new Button { text = name };
+            Button item = new Button
+            {
+                text = name,
+                tooltip = isCurrent ? "シスターが現在使っている戦術を編集したり、プリセットに保存したりします。"
+                    : "保存した戦術を選びます。シスターへの適用、編集、複製、削除ができます。",
+            };
             item.AddToClassList("tactic-list-item");
             if (isCurrent)
             {
@@ -735,12 +738,12 @@ namespace Game.Runtime
                     if (!string.IsNullOrEmpty(mode.modeId))
                     {
                         slot.AddToClassList("mode-slot--linked");
-                        slot.tooltip = "プリセット参照あり - このモードを上書きすると参照元も全て更新されます";
+                        slot.tooltip = "プリセットから参照しているモードです。行動や条件の確認、モードの入れ替えができます。";
                     }
                     else
                     {
                         slot.AddToClassList("mode-slot--independent");
-                        slot.tooltip = "独立コピー（参照なし）";
+                        slot.tooltip = "この戦術専用のモードです。行動や条件の確認、モードの入れ替えができます。";
                     }
                     slot.clicked += () => OnModeSlotClicked(slotIndex);
                     _modeSlotsContainer.Add(slot);
@@ -755,8 +758,6 @@ namespace Game.Runtime
                     addButton.clicked += OnAddModeClicked;
                     _modeSlotsContainer.Add(addButton);
                 }
-
-                AttachTooltipHandlers(_modeSlotsContainer);
 
                 // モードが未設定の戦術では、追加ガイドCTAを表示して視線を誘導
                 SetEmptyStateVisible(_modesEmptyState, modeCount == 0);
@@ -773,7 +774,7 @@ namespace Game.Runtime
                     ModeTransitionRule rule = buffer.modeTransitionRules[i];
                     Button row = new Button(() => ShowModeTransitionDialog(ruleIndex));
                     row.text = FormatTransitionRuleSummary(rule, buffer.modes);
-                    row.tooltip = "クリックで遷移ルールを編集";
+                    row.tooltip = "この切り替えが起きる条件と、切り替え前後のモードを編集します。";
                     row.AddToClassList("transition-row");
                     row.AddToClassList("transition-row--clickable");
                     _transitionList.Add(row);
@@ -786,7 +787,6 @@ namespace Game.Runtime
                 addRuleButton.AddToClassList("transition-row--add");
                 _transitionList.Add(addRuleButton);
 
-                AttachTooltipHandlers(_transitionList);
             }
         }
 
@@ -867,6 +867,7 @@ namespace Game.Runtime
 
         private void SwitchTab(CompanionAISettingsLogic.TabId tab)
         {
+            ClearTooltip();
             _logic.SwitchTab(tab);
             RefreshTabVisibility();
         }
@@ -1039,6 +1040,7 @@ namespace Game.Runtime
             {
                 return;
             }
+            ClearTooltip();
             _dialogLayer.pickingMode = PickingMode.Position;
 
             VisualElement frame = new VisualElement();
@@ -1057,6 +1059,7 @@ namespace Game.Runtime
             {
                 return;
             }
+            ClearTooltip();
             int count = _dialogLayer.childCount;
             if (count > 0)
             {
@@ -1354,7 +1357,7 @@ namespace Game.Runtime
         {
             VisualElement dialog = BuildModalDialog(title, description);
 
-            TextField input = new TextField("名前");
+            TextField input = new TextField("名前") { tooltip = "一覧でこのプリセットを見分けるための名前です。" };
             input.value = defaultValue ?? "";
             input.AddToClassList("modal-dialog__input");
             dialog.Add(input);

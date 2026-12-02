@@ -1,0 +1,74 @@
+.expedition-item-display {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 0 5px 3px;
+}
+
+.expedition-item-caption {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    white-space: normal;
+}
+
+.expedition-item-icon {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    margin-right: 6px;
+}
+
+.expedition-item-fallback {
+    flex-grow: 0;
+    margin-right: 6px;
+}
+
+#prep-page-items,
+.expedition-inventory-page-host,
+.expedition-inventory-page,
+#prep-items-list {
+    min-height: 0;
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.expedition-inventory-toolbar {
+    flex-direction: row;
+    justify-content: flex-end;
+    flex-shrink: 0;
+}
+
+.expedition-inventory-row {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 6px 12px;
+    margin-bottom: 4px;
+    flex-shrink: 0;
+}
+
+.expedition-inventory-heading {
+    flex-direction: row;
+    align-items: center;
+}
+
+.expedition-inventory-name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    white-space: normal;
+    -unity-font-style: bold;
+}
+
+.expedition-inventory-assignment {
+    margin-right: 10px;
+}
+
+.expedition-inventory-page .expedition-item-display {
+    padding: 2px 0 0;
+}
+
+.expedition-inventory-page .expedition-item-icon {
+    width: 56px;
+    height: 56px;
+    margin-right: 10px;
+}

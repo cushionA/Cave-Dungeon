@@ -1,0 +1,3 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Button name="binding-button" class="expedition-menu-button config-button config-binding-row"/>
+</ui:UXML>

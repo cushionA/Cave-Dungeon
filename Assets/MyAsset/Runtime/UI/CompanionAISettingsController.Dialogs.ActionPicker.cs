@@ -49,6 +49,16 @@ namespace Game.Runtime
             }
         }
 
+        private static string GetPickerTabTooltip(PickerTabId tab) => tab switch
+        {
+            PickerTabId.Attack => "近接攻撃と遠距離攻撃から、ルールで使う技を選びます。",
+            PickerTabId.Cast => "魔法、スキル、支援、召喚から、ルールで使う技を選びます。",
+            PickerTabId.Instant => "回避や周囲の仕掛けの操作など、その場で一度行う行動を選びます。",
+            PickerTabId.Sustained => "移動やガードなどを選び、その行動を続ける時間を指定します。",
+            PickerTabId.Item => "ルールの条件を満たしたときに使うアイテムを選びます。",
+            _ => string.Empty,
+        };
+
         /// <summary>
         /// 既存 ActionSlot から、ピッカーを開くときの初期タブを決める。
         /// Instant.UseItem はアイテムタブへ、それ以外は該当 ActionExecType へマップ。
@@ -119,7 +129,6 @@ namespace Game.Runtime
                     CloseDialog();
                     onPicked?.Invoke(picked);
                 });
-                AttachTooltipHandlers(content);
             };
 
             for (int i = 0; i < tabs.Length; i++)
@@ -131,7 +140,7 @@ namespace Game.Runtime
                     rebuildContent();
                 });
                 tabButton.text = GetPickerTabLabel(tab);
-                tabButton.tooltip = "行動タイプ: " + GetPickerTabLabel(tab);
+                tabButton.tooltip = GetPickerTabTooltip(tab);
                 tabButton.AddToClassList("action-picker-tab");
                 tabBar.Add(tabButton);
                 tabButtons[tab] = tabButton;
@@ -144,7 +153,6 @@ namespace Game.Runtime
             dialog.Add(buttons);
 
             ShowDialog(dialog);
-            AttachTooltipHandlers(dialog);
         }
 
         private void BuildActionPickerContent(VisualElement container, PickerTabId tab, Action<ActionSlot> onPicked)
@@ -197,6 +205,12 @@ namespace Game.Runtime
                     onPicked?.Invoke(slot);
                 });
                 item.text = label;
+                item.tooltip = action switch
+                {
+                    InstantAction.Dodge => "攻撃をかわすために回避行動を取ります。",
+                    InstantAction.InteractObject => "周囲で操作できる仕掛けを探して使います。",
+                    _ => string.Empty,
+                };
                 item.AddToClassList("action-picker-item");
                 if (!IsRuntimeActionSupported(ActionExecType.Instant, paramId))
                 {
@@ -204,11 +218,9 @@ namespace Game.Runtime
                 }
                 else if (!IsActionUnlocked(ActionExecType.Instant, paramId))
                 {
-                    item.AddToClassList("action-picker-item--locked");
-                    item.SetEnabled(false);
-                    item.text = label + "  [未解放]";
+                    DisableLockedAction(item);
                 }
-                container.Add(item);
+                AddPickerItem(container, item);
             }
         }
 
@@ -253,7 +265,8 @@ namespace Game.Runtime
                     onPicked?.Invoke(slot);
                 });
                 item.text = displayName;
-                item.tooltip = string.IsNullOrEmpty(entry.description) ? displayName : entry.description;
+                item.tooltip = string.IsNullOrEmpty(entry.description)
+                    ? $"条件を満たしたときに「{displayName}」を使います。" : entry.description;
                 item.AddToClassList("action-picker-item");
                 if (!IsRuntimeActionSupported(ActionExecType.Instant, (int)InstantAction.UseItem))
                 {
@@ -261,11 +274,9 @@ namespace Game.Runtime
                 }
                 else if (!unlocked)
                 {
-                    item.AddToClassList("action-picker-item--locked");
-                    item.SetEnabled(false);
-                    item.text = displayName + "  [未解放]";
+                    DisableLockedAction(item);
                 }
-                container.Add(item);
+                AddPickerItem(container, item);
             }
         }
 
@@ -348,15 +359,13 @@ namespace Game.Runtime
                     else if (string.IsNullOrEmpty(definitionId))
                     {
                         item.SetEnabled(false);
-                        item.tooltip = "行動定義IDが未設定です。行動アセットを保存してください。";
+                        item.tooltip = "技の登録情報がそろっていないため、ルールに指定できません。";
                     }
                     if (!IsActionUnlocked(onlyCasters ? ActionExecType.Cast : ActionExecType.Attack, paramId))
                     {
-                        item.AddToClassList("action-picker-item--locked");
-                        item.SetEnabled(false);
-                        item.text = displayName + "  [未解放]";
+                        DisableLockedAction(item);
                     }
-                    container.Add(item);
+                    AddPickerItem(container, item);
                 }
             }
         }
@@ -390,11 +399,9 @@ namespace Game.Runtime
                 }
                 else if (!IsActionUnlocked(execType, paramId))
                 {
-                    item.AddToClassList("action-picker-item--locked");
-                    item.SetEnabled(false);
-                    item.text = label + "  [未解放]";
+                    DisableLockedAction(item);
                 }
-                container.Add(item);
+                AddPickerItem(container, item);
             }
         }
 
@@ -436,11 +443,9 @@ namespace Game.Runtime
                 }
                 else if (!IsActionUnlocked(ActionExecType.Sustained, paramId))
                 {
-                    item.AddToClassList("action-picker-item--locked");
-                    item.SetEnabled(false);
-                    item.text = label + "  [未解放]";
+                    DisableLockedAction(item);
                 }
-                container.Add(item);
+                AddPickerItem(container, item);
             }
         }
 
@@ -455,11 +460,36 @@ namespace Game.Runtime
             return command.kind != ActionCommandKind.Unsupported;
         }
 
-        private static void DisableUnsupportedAction(Button item)
+        private void DisableUnsupportedAction(Button item)
         {
             item.SetEnabled(false);
             item.text += "  [未対応]";
-            item.tooltip = "この行動はゲーム内の実行にまだ対応していません。";
+            string reason = companion3D != null ? "3D遠征では、この行動を戦術に指定できません。"
+                : "この行動は現在の戦術に指定できません。";
+            item.tooltip = string.IsNullOrEmpty(item.tooltip) ? reason : item.tooltip + "\n" + reason;
+        }
+
+        private static void DisableLockedAction(Button item)
+        {
+            item.SetEnabled(false);
+            item.AddToClassList("action-picker-item--locked");
+            item.text += "  [未解放]";
+            item.tooltip += "\nこの行動は解放後に選べます。";
+        }
+
+        private static void AddPickerItem(VisualElement container, Button item)
+        {
+            if (item.enabledSelf)
+            {
+                container.Add(item);
+                return;
+            }
+
+            // 無効ボタンの外にフォーカスを置くと、選択を禁止したまま理由を確認できる。
+            VisualElement explanation = new VisualElement { focusable = true, tooltip = item.tooltip };
+            explanation.AddToClassList("action-picker-unavailable");
+            explanation.Add(item);
+            container.Add(explanation);
         }
 
         private void ShowSustainedDurationDialog(SustainedAction action, string label, Action<float> onConfirm)
@@ -470,6 +500,7 @@ namespace Game.Runtime
 
             FloatField durationField = new FloatField("最大継続時間(秒)");
             durationField.value = 0f;
+            durationField.tooltip = "この秒数を過ぎると行動を終了します。0秒を指定すると時間制限を設けません。";
             durationField.AddToClassList("modal-dialog__input");
             dialog.Add(durationField);
 

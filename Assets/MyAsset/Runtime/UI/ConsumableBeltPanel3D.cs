@@ -26,11 +26,13 @@ namespace Game.Runtime
         private sealed class ItemRow
         {
             internal ConsumableDefinition Item;
+            internal ExpeditionItemDisplay Display;
             internal Button Button;
             internal int Count = -1;
         }
 
         [SerializeField] private PlayerItemUse3D itemUse;
+        [SerializeField] private ExpeditionItemPresentationCatalog3D itemPresentation;
 
         private readonly List<SlotRow> _slots = new List<SlotRow>(4);
         private readonly Dictionary<int, ItemRow> _items = new Dictionary<int, ItemRow>();
@@ -239,7 +241,7 @@ namespace Game.Runtime
                     row.Button.text = mpCost > 0
                         ? $"{row.Item.DisplayName} ×{count}（MP {mpCost}）"
                         : $"{row.Item.DisplayName} ×{count}";
-                    row.Button.style.display = count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+                    row.Display.style.display = row.Button.style.display = count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
                 }
                 hasItems |= count > 0;
             }
@@ -304,7 +306,10 @@ namespace Game.Runtime
                 int id = item.ItemId;
                 Button button = ButtonFor($"consumable-belt-item-{id}", string.Empty, () => Assign(id));
                 _itemList.Add(button);
-                _items.Add(id, new ItemRow { Item = item, Button = button });
+                ExpeditionItemDisplay display = new ExpeditionItemDisplay(itemPresentation, ItemCategory.Consumable,
+                    id, item.DisplayName, ExpeditionItemDisplay.DescribeConsumable(item));
+                _itemList.Add(display);
+                _items.Add(id, new ItemRow { Item = item, Button = button, Display = display });
             }
         }
 
