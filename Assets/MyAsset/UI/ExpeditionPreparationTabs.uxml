@@ -1,0 +1,27 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="ExpeditionPreparationTabs.uss" />
+    <ui:VisualElement name="prep-card" class="expedition-menu-panel prep-card">
+        <ui:VisualElement name="prep-tabs" class="prep-tabs">
+            <ui:Button name="prep-tab-loadout" class="expedition-menu-button prep-tab" tooltip="装備・連携・能力値を確認します。">
+                <ui:VisualElement class="expedition-menu-tab-icon expedition-menu-tab-icon--loadout" picking-mode="Ignore" />
+                <ui:Label text="戦闘準備" picking-mode="Ignore" />
+            </ui:Button>
+            <ui:Button name="prep-tab-items" class="expedition-menu-button prep-tab" tooltip="所持アイテムを確認します。">
+                <ui:VisualElement class="expedition-menu-tab-icon expedition-menu-tab-icon--items" picking-mode="Ignore" />
+                <ui:Label text="アイテム" picking-mode="Ignore" />
+            </ui:Button>
+            <ui:Button name="prep-tab-settings" class="expedition-menu-button prep-tab" tooltip="操作の設定を変更します。">
+                <ui:VisualElement class="expedition-menu-tab-icon expedition-menu-tab-icon--settings" picking-mode="Ignore" />
+                <ui:Label text="設定" picking-mode="Ignore" />
+            </ui:Button>
+            <ui:Button name="loadout-close" text="閉じる" class="expedition-menu-button prep-close" />
+        </ui:VisualElement>
+        <ui:VisualElement name="prep-page-loadout" class="prep-page">
+            <ui:VisualElement name="prep-loadout-sections" class="prep-sections" />
+            <ui:ScrollView name="prep-loadout-body" class="prep-loadout-body" />
+            <ui:Label name="loadout-status" class="prep-status" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="prep-page-items" class="prep-page" />
+        <ui:VisualElement name="prep-page-settings" class="prep-page" />
+    </ui:VisualElement>
+</ui:UXML>

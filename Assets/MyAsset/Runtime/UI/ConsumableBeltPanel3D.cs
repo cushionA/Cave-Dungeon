@@ -358,7 +358,6 @@ namespace Game.Runtime
             actions.Add(_clear);
             actions.Add(ButtonFor("consumable-belt-close", "閉じる", Close));
             _editor.Add(actions);
-            _editor.Add(ExpeditionItemDisplay.CreateModeButton());
             _editor.Add(new Label("選択中の枠に登録") { pickingMode = PickingMode.Ignore });
             _empty = new Label("所持している消耗品がありません") { pickingMode = PickingMode.Ignore };
             _editor.Add(_empty);

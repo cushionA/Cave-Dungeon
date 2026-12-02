@@ -1408,7 +1408,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator AuthoredItemViews_ShopAndLoadoutShareModeWithoutBuyingOrEquipping()
+        public IEnumerator AuthoredItemViews_ItemsTabControlsShopAndLoadoutWithoutBuyingOrEquipping()
         {
             yield return LoadMock();
             var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
@@ -1416,12 +1416,6 @@ namespace Game.Tests.PlayMode
             var table = Find<NpcInteraction3D>("Expedition equipment table");
             var shop = Find<UIDocument>("Expedition mock shop panel").rootVisualElement;
             var preparation = Find<UIDocument>("Expedition loadout and growth").rootVisualElement;
-            PlaceKnight(knight, merchant.transform.position + new Vector3(0f, 0.05f, -0.65f));
-            Assert.IsTrue(merchant.TryInteract(knight));
-            var potion = shop.Q("item-display-Consumable-4101");
-            Assert.IsNotNull(potion, "The merchant should show the real healing draught.");
-            var toggle = shop.Q<Button>("item-display-mode");
-            Assert.IsNotNull(toggle);
             const string preference = "CaveDungeon.Items.DisplayMode";
             bool hadPreference = PlayerPrefs.HasKey(preference);
             int savedValue = PlayerPrefs.GetInt(preference);
@@ -1430,24 +1424,32 @@ namespace Game.Tests.PlayMode
             int originalWeapon = knight.GetComponent<PlayerCombatLoadout3D>().CurrentWeaponId;
             try
             {
-                if (originalMode == ExpeditionItemDisplayMode.IconAndFlavor) { Submit(shop, "item-display-mode"); }
-                Assert.That(potion.Q<Label>("item-display-details").text, Is.Not.Empty);
-                Submit(shop, "item-display-mode");
-                Assert.That(potion.Q<Label>("item-display-flavor").style.display.value, Is.Not.EqualTo(DisplayStyle.None));
-                Assert.That(potion.Q<Label>("item-display-flavor").text, Is.Not.Empty);
-                Assert.IsNotNull(potion.Q<Image>("item-display-icon").sprite);
-                Submit(shop, "shop-close");
-
+                ExpeditionItemDisplaySettings.Mode = ExpeditionItemDisplayMode.Details;
                 PlaceKnight(knight, table.transform.position + new Vector3(0f, 0.05f, -0.65f));
                 Assert.IsTrue(table.TryInteract(knight));
                 var sword = preparation.Q("item-display-Weapon-4201");
                 Assert.IsNotNull(sword);
-                Assert.That(sword.Q<Label>("item-display-flavor").style.display.value, Is.Not.EqualTo(DisplayStyle.None));
-                Assert.IsNotNull(sword.Q<Image>("item-display-icon").sprite);
-                Assert.That(sword.Q<Label>("item-display-flavor").text, Is.Not.Empty);
-                Submit(preparation, "item-display-mode");
                 Assert.That(sword.Q<Label>("item-display-details").text, Does.Contain("重量"));
-                Assert.That(sword.Q<Label>("item-display-details").style.display.value, Is.Not.EqualTo(DisplayStyle.None));
+
+                Submit(preparation, "prep-tab-items");
+                yield return null;
+                Submit(preparation, "item-display-mode");
+                Assert.That(ExpeditionItemDisplaySettings.Mode, Is.EqualTo(ExpeditionItemDisplayMode.IconAndFlavor));
+                Submit(preparation, "prep-tab-loadout");
+                yield return null;
+                sword = preparation.Q<Button>("loadout-weapon-4201").parent.Q("item-display-Weapon-4201");
+                Assert.That(sword.Q<Label>("item-display-flavor").style.display.value, Is.EqualTo(DisplayStyle.Flex));
+                Assert.IsNotNull(sword.Q<Image>("item-display-icon").sprite);
+                Submit(preparation, "loadout-close");
+
+                PlaceKnight(knight, merchant.transform.position + new Vector3(0f, 0.05f, -0.65f));
+                Assert.IsTrue(merchant.TryInteract(knight));
+                var potion = shop.Q("item-display-Consumable-4101");
+                Assert.IsNotNull(potion);
+                Assert.That(potion.Q<Label>("item-display-flavor").style.display.value, Is.EqualTo(DisplayStyle.Flex));
+                Assert.That(potion.Q<Label>("item-display-flavor").text, Is.Not.Empty);
+                Assert.IsNotNull(potion.Q<Image>("item-display-icon").sprite);
+                Assert.IsNull(shop.Q<Button>("item-display-mode"));
                 Assert.That(GameManager.Currency.Balance, Is.EqualTo(originalBalance));
                 Assert.That(knight.GetComponent<PlayerCombatLoadout3D>().CurrentWeaponId, Is.EqualTo(originalWeapon));
             }

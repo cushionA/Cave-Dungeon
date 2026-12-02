@@ -204,6 +204,12 @@ namespace Game.Tests.PlayMode
                 rows[0].SendEvent(move);
                 Assert.AreSame(rows[1], rules.focusController.focusedElement, direction.ToString());
             }
+            using (NavigationMoveEvent up = NavigationMoveEvent.GetPooled(NavigationMoveEvent.Direction.Up))
+            {
+                up.target = rows[1];
+                rows[1].SendEvent(up);
+                Assert.AreSame(rows[0], rules.focusController.focusedElement);
+            }
 
             VisualElement fallback = rules.Q(className: "unified-action-row--default");
             Assert.IsFalse(fallback.canGrabFocus);

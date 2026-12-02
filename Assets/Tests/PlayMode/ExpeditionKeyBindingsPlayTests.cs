@@ -188,6 +188,92 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual("<Gamepad>/leftStick", Find(look, "<Gamepad>/rightStick").effectivePath);
         }
 
+        [Test]
+        public void ResetRestoresEarlierOverridesAndPreservesLaterExternalChanges()
+        {
+            InputAction jump = _actions["Player/Jump"];
+            InputAction interact = _actions["Player/Interact"];
+            int index = jump.GetBindingIndex(new InputBinding { path = "<Keyboard>/space" });
+            Guid id = jump.bindings[index].id;
+            jump.ApplyBindingOverride(index, "<Keyboard>/z");
+            interact.ApplyBindingOverride(interact.GetBindingIndex(new InputBinding { path = "<Keyboard>/e" }), "<Keyboard>/b");
+            ExpeditionKeyBindings.ApplySaved(_actions);
+            Assert.AreEqual("<Keyboard>/z", jump.bindings[index].overridePath);
+
+            Assert.IsTrue(_settings.BeginRebind(id, null));
+            _devices.Press(_keys.tKey);
+            _devices.Release(_keys.tKey);
+            Assert.AreEqual("<Keyboard>/t", jump.bindings[index].overridePath);
+            _settings.ResetToDefaults();
+            Assert.AreEqual("<Keyboard>/z", jump.bindings[index].overridePath);
+            Assert.AreEqual("<Keyboard>/b", Find(interact, "<Keyboard>/e").overridePath);
+
+            Assert.IsTrue(_settings.BeginRebind(id, null));
+            _devices.Press(_keys.tKey);
+            _devices.Release(_keys.tKey);
+            jump.ApplyBindingOverride(index, "<Keyboard>/u");
+            ExpeditionKeyBindings.ApplySaved(_actions);
+            _settings.ResetToDefaults();
+            Assert.AreEqual("<Keyboard>/u", jump.bindings[index].overridePath);
+        }
+
+        [Test]
+        public void RegeneratedGuidRestoresOnlyTheMatchingCompositePartAndMigratesOnEdit()
+        {
+            Guid original = Find(_actions["Player/Move"], "<Keyboard>/w").id;
+            Assert.IsTrue(_settings.BeginRebind(original, null));
+            _devices.Press(_keys.tKey);
+            _devices.Release(_keys.tKey);
+
+            Guid updated = Guid.NewGuid();
+            var regenerated = InputActionAsset.FromJson(_shipped.Replace(original.ToString(), updated.ToString()));
+            try
+            {
+                InputAction move = regenerated["Player/Move"];
+                move.ChangeBindingWithPath("<Keyboard>/downArrow").WithPath("<Keyboard>/w");
+                using var options = new ExpeditionKeyBindings(regenerated);
+                Assert.AreEqual("<Keyboard>/t", move.bindings.Single(b => b.id == updated).overridePath);
+                Assert.IsNull(move.bindings.Single(b => b.name == "down" && b.path == "<Keyboard>/w").overridePath);
+                Assert.IsNull(Find(move, "<Keyboard>/upArrow").overridePath);
+
+                Assert.IsTrue(options.BeginRebind(updated, null));
+                _devices.Press(_keys.yKey);
+                _devices.Release(_keys.yKey);
+                string stored = PlayerPrefs.GetString(ExpeditionKeyBindings.k_Preference);
+                StringAssert.Contains(updated.ToString(), stored);
+                StringAssert.DoesNotContain(original.ToString(), stored);
+                ExpeditionKeyBindings.ApplySaved(_actions);
+                Assert.AreEqual("<Keyboard>/y", Find(_actions["Player/Move"], "<Keyboard>/w").overridePath);
+                options.ResetToDefaults();
+                Assert.IsNull(move.bindings.Single(b => b.id == updated).overridePath);
+            }
+            finally { UnityEngine.Object.DestroyImmediate(regenerated); }
+        }
+
+        [Test]
+        public void AmbiguousFallbackSkipsBothCandidatesAndLegacyGuidStillRestores()
+        {
+            Guid original = Find(_actions["Player/Move"], "<Keyboard>/w").id;
+            Assert.IsTrue(_settings.BeginRebind(original, null));
+            _devices.Press(_keys.tKey);
+            _devices.Release(_keys.tKey);
+            var ambiguous = InputActionAsset.FromJson(_shipped.Replace(original.ToString(), Guid.NewGuid().ToString()));
+            try
+            {
+                InputAction move = ambiguous["Player/Move"];
+                move.ChangeBindingWithPath("<Keyboard>/upArrow").WithPath("<Keyboard>/w");
+                ExpeditionKeyBindings.ApplySaved(ambiguous);
+                Assert.IsTrue(move.bindings.All(b => b.overridePath == null));
+            }
+            finally { UnityEngine.Object.DestroyImmediate(ambiguous); }
+
+            _settings.ResetToDefaults();
+            PlayerPrefs.SetString(ExpeditionKeyBindings.k_Preference,
+                "{\"bindings\":[{\"id\":\"" + original + "\",\"path\":\"<Keyboard>/y\"}]}");
+            ExpeditionKeyBindings.ApplySaved(_actions);
+            Assert.AreEqual("<Keyboard>/y", Find(_actions["Player/Move"], "<Keyboard>/w").overridePath);
+        }
+
         private static InputBinding Find(InputAction action, string path) => action.bindings.Single(b => b.path == path);
     }
 }

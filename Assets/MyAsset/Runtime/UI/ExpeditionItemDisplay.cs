@@ -8,12 +8,23 @@ namespace Game.Runtime
     /// <summary>所持品の操作ボタンに添える、詳細または絵と解説の表示。</summary>
     public sealed class ExpeditionItemDisplay : VisualElement
     {
-        private readonly Label _details;
-        private readonly Image _icon;
-        private readonly Label _fallback;
-        private readonly Label _flavor;
-
         public ExpeditionItemDisplay(ExpeditionItemPresentationCatalog3D catalog, ItemCategory category,
+            int itemId, string displayName, string details)
+        {
+            pickingMode = PickingMode.Ignore;
+            AddToClassList("expedition-item-display");
+            Add(Caption("item-display-details"));
+            Image icon = new Image { name = "item-display-icon", pickingMode = PickingMode.Ignore };
+            icon.AddToClassList("expedition-item-icon");
+            Add(icon);
+            Label fallback = Caption("item-display-fallback");
+            fallback.AddToClassList("expedition-item-fallback");
+            Add(fallback);
+            Add(Caption("item-display-flavor"));
+            Bind(this, catalog, category, itemId, displayName, details);
+        }
+
+        internal static void Bind(VisualElement card, ExpeditionItemPresentationCatalog3D catalog, ItemCategory category,
             int itemId, string displayName, string details)
         {
             ExpeditionItemPresentationCatalog3D.Entry entry = null;
@@ -22,46 +33,36 @@ namespace Game.Runtime
             string itemName = string.IsNullOrWhiteSpace(entry?.DisplayName) ? displayName : entry.DisplayName;
             string identifier = $"{categoryName} #{itemId}";
             string description = string.IsNullOrWhiteSpace(itemName) ? identifier : $"{itemName}（{identifier}）";
-
-            name = $"item-display-{category}-{itemId}";
-            pickingMode = PickingMode.Ignore;
-            style.flexDirection = FlexDirection.Row;
-            style.alignItems = Align.Center;
-            style.flexShrink = 0;
-            style.paddingLeft = style.paddingRight = 5f;
-            style.paddingBottom = 3f;
-
-            _details = Caption("item-display-details", string.IsNullOrWhiteSpace(details) ? description : details);
-            _icon = new Image
+            card.name = $"item-display-{category}-{itemId}";
+            Label numbers = card.Q<Label>("item-display-details");
+            Image icon = card.Q<Image>("item-display-icon");
+            Label fallback = card.Q<Label>("item-display-fallback");
+            Label flavor = card.Q<Label>("item-display-flavor");
+            numbers.text = string.IsNullOrWhiteSpace(details) ? description : details;
+            icon.sprite = entry?.Icon;
+            icon.scaleMode = ScaleMode.ScaleToFit;
+            icon.tooltip = itemName;
+            fallback.text = categoryName;
+            flavor.text = string.IsNullOrWhiteSpace(entry?.FlavorText) ? description : entry.FlavorText;
+            ObserveMode(card, mode =>
             {
-                name = "item-display-icon", sprite = entry?.Icon, scaleMode = ScaleMode.ScaleToFit,
-                pickingMode = PickingMode.Ignore, tooltip = itemName,
-            };
-            _icon.style.width = _icon.style.height = 40f;
-            _icon.style.marginRight = 6f;
-            _icon.style.flexShrink = 0;
-            _fallback = Caption("item-display-fallback", categoryName);
-            _fallback.style.flexGrow = 0;
-            _fallback.style.marginRight = 6f;
-            _flavor = Caption("item-display-flavor", string.IsNullOrWhiteSpace(entry?.FlavorText) ? description : entry.FlavorText);
-
-            Add(_details);
-            Add(_icon);
-            Add(_fallback);
-            Add(_flavor);
-            ObserveMode(this, Refresh);
+                bool showFlavor = mode == ExpeditionItemDisplayMode.IconAndFlavor;
+                numbers.style.display = showFlavor ? DisplayStyle.None : DisplayStyle.Flex;
+                icon.style.display = showFlavor && icon.sprite != null ? DisplayStyle.Flex : DisplayStyle.None;
+                fallback.style.display = showFlavor && icon.sprite == null ? DisplayStyle.Flex : DisplayStyle.None;
+                flavor.style.display = showFlavor ? DisplayStyle.Flex : DisplayStyle.None;
+            });
         }
 
-        public static Button CreateModeButton()
+        internal static void BindModeButton(Button button)
         {
-            Button button = new Button(() =>
+            button.clicked += () =>
             {
                 ExpeditionItemDisplaySettings.Mode = ExpeditionItemDisplaySettings.Mode == ExpeditionItemDisplayMode.Details
                     ? ExpeditionItemDisplayMode.IconAndFlavor : ExpeditionItemDisplayMode.Details;
-            }) { name = "item-display-mode", tooltip = "アイテムの表示を切り替える" };
+            };
             ObserveMode(button, mode => button.text = mode == ExpeditionItemDisplayMode.Details
                 ? "アイテム表示：詳細" : "アイテム表示：アイコン＋フレーバー");
-            return button;
         }
 
         public static string DescribeConsumable(ConsumableDefinition item)
@@ -75,21 +76,10 @@ namespace Game.Runtime
             return $"{power}　{cost}";
         }
 
-        private void Refresh(ExpeditionItemDisplayMode mode)
+        private static Label Caption(string name)
         {
-            bool showFlavor = mode == ExpeditionItemDisplayMode.IconAndFlavor;
-            _details.style.display = showFlavor ? DisplayStyle.None : DisplayStyle.Flex;
-            _icon.style.display = showFlavor && _icon.sprite != null ? DisplayStyle.Flex : DisplayStyle.None;
-            _fallback.style.display = showFlavor && _icon.sprite == null ? DisplayStyle.Flex : DisplayStyle.None;
-            _flavor.style.display = showFlavor ? DisplayStyle.Flex : DisplayStyle.None;
-        }
-
-        private static Label Caption(string name, string text)
-        {
-            Label label = new Label(text) { name = name, pickingMode = PickingMode.Ignore };
-            label.style.whiteSpace = WhiteSpace.Normal;
-            label.style.flexGrow = label.style.flexShrink = 1f;
-            label.style.minWidth = 0f;
+            Label label = new Label { name = name, pickingMode = PickingMode.Ignore };
+            label.AddToClassList("expedition-item-caption");
             return label;
         }
 
@@ -104,7 +94,7 @@ namespace Game.Runtime
             view.RegisterCallback<DetachFromPanelEvent>(_ => ExpeditionItemDisplaySettings.Changed -= refresh);
         }
 
-        private static string CategoryName(ItemCategory category) => category switch
+        internal static string CategoryName(ItemCategory category) => category switch
         {
             ItemCategory.Weapon => "武器", ItemCategory.Shield => "盾", ItemCategory.Core => "コア",
             ItemCategory.Consumable => "消耗品", ItemCategory.PlayerMagic => "騎士の魔法",

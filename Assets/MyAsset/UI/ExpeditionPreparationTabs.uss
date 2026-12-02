@@ -1,0 +1,64 @@
+.expedition-preparation-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.prep-card {
+    width: 92%;
+    max-width: 1180px;
+    height: 88%;
+    min-height: 0;
+    padding: 20px;
+    font-size: 24px;
+}
+
+.prep-tabs {
+    flex-direction: row;
+    align-items: stretch;
+    flex-shrink: 0;
+    margin-bottom: 12px;
+}
+
+.prep-tab {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: 58px;
+}
+
+.prep-tab > Label {
+    -unity-font-style: bold;
+}
+
+.prep-close {
+    margin-left: 16px;
+}
+
+.prep-page, .prep-loadout-body {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.prep-sections {
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    margin-bottom: 8px;
+}
+
+.prep-sections > Button {
+    flex-grow: 1;
+    min-height: 42px;
+}
+
+.prep-status {
+    white-space: normal;
+}

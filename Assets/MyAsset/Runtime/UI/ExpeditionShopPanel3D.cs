@@ -192,7 +192,6 @@ namespace Game.Runtime
             frame.Add(heading);
             _balance = new Label { name = "shop-balance" };
             frame.Add(_balance);
-            frame.Add(ExpeditionItemDisplay.CreateModeButton());
             _player.TryGetComponent(out PlayerCombatLoadout3D loadout);
 
             ScrollView listings = new ScrollView();

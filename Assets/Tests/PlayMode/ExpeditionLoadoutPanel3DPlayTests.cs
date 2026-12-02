@@ -435,6 +435,7 @@ namespace Game.Tests.PlayMode
             document.panelSettings = AssetDatabase.LoadAssetAtPath<PanelSettings>("Assets/MyAsset/UI/GamePanelSettings.asset");
             ExpeditionLoadoutPanel3D panel = _hud.AddComponent<ExpeditionLoadoutPanel3D>();
             SetField(panel, "loadout", loadout);
+            SetField(panel, "preparationTemplate", AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/MyAsset/UI/ExpeditionPreparationTabs.uxml"));
             _hud.SetActive(true);
             return document;
         }

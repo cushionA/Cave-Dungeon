@@ -6,6 +6,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 
@@ -14,53 +15,42 @@ namespace Game.Tests.PlayMode
     public sealed partial class ExpeditionTitle3DPlayTests
     {
         [UnityTest]
-        public IEnumerator Title_ConfigChangesTheDisplayPreferenceAndReturnsToTheSlotScreen()
+        public IEnumerator Title_ConfigEditsOnlyControlsAndReturnsToTheSlotScreen()
         {
             yield return LoadTitle();
             VisualElement root = TitleRoot();
             Button opener = root.Q<Button>("title-config-open");
-            const string preference = "CaveDungeon.Items.DisplayMode";
-            bool wasSaved = PlayerPrefs.HasKey(preference);
-            ExpeditionItemDisplayMode original = ExpeditionItemDisplaySettings.Mode;
-            bool chooseFlavor = original == ExpeditionItemDisplayMode.Details;
-            string choiceId = chooseFlavor ? "config-item-flavor" : "config-item-details";
-            try
+            ConfigPanelTestInput.Submit(opener);
+            VisualElement settings = root.Q("config-panel");
+            Assert.That(settings, Is.Not.Null);
+            yield return null;
+            Assert.That(opener.parent.style.display.value, Is.EqualTo(DisplayStyle.None));
+            Assert.That(settings.Q("config-home").Query<Button>().ToList().ConvertAll(button => button.name),
+                Is.EquivalentTo(new[] { "config-bindings", "config-close" }));
+            Button keys = settings.Q<Button>("config-bindings");
+            Assert.That(keys.resolvedStyle.fontSize, Is.GreaterThanOrEqualTo(24f));
+            Assert.That(keys.resolvedStyle.color.grayscale - keys.resolvedStyle.backgroundColor.grayscale,
+                Is.GreaterThan(0.45f), "The control needs legible light text on its dark background.");
+            using (PointerEnterEvent hover = PointerEnterEvent.GetPooled())
             {
-                ConfigPanelTestInput.Submit(opener);
-                Assert.That(root.Q("config-panel"), Is.Not.Null, "The authored title must open the configuration immediately.");
-                yield return null;
-                Assert.That(opener.parent.style.display.value, Is.EqualTo(DisplayStyle.None));
-                Button choice = root.Q<Button>(choiceId);
-                using (PointerEnterEvent hover = PointerEnterEvent.GetPooled())
-                {
-                    hover.target = choice;
-                    choice.SendEvent(hover);
-                }
-                Assert.That(root.Q<Label>("config-help").text, Is.EqualTo(choice.tooltip));
-                root.Q<Button>("config-close").Focus();
-                choice.Focus();
-                Assert.That(root.Q<Label>("config-help").text, Is.EqualTo(choice.tooltip));
-                ConfigPanelTestInput.Submit(choice);
-                Assert.That(ExpeditionItemDisplaySettings.Mode, Is.EqualTo(chooseFlavor
-                    ? ExpeditionItemDisplayMode.IconAndFlavor : ExpeditionItemDisplayMode.Details));
-                Assert.That(root.Q<Button>(choiceId).text, Does.Contain("選択中"));
-                ConfigPanelTestInput.Submit(root.Q<Button>("config-bindings"));
-                Assert.That(root.Q<ScrollView>("config-binding-list").Q<Button>(), Is.Not.Null,
-                    "The title uses the project's actual gameplay asset before a PlayerInput exists.");
-                ConfigPanelTestInput.Cancel(root.Q<Button>("config-back"));
-                ConfigPanelTestInput.Cancel(root.Q<Button>("config-close"));
-                yield return null;
-                Assert.That(root.Q("config-panel"), Is.Null);
-                Assert.That(root.panel.focusController.focusedElement, Is.SameAs(opener));
-                Assert.That(Slot(0).enabledInHierarchy, Is.True);
-                Submit(Slot(0));
-                yield return WaitFor(WorldStarted, "Closing configuration should leave slot launch operational.");
+                hover.target = keys;
+                keys.SendEvent(hover);
             }
-            finally
-            {
-                ExpeditionItemDisplaySettings.Mode = original;
-                if (!wasSaved) { PlayerPrefs.DeleteKey(preference); PlayerPrefs.Save(); }
-            }
+            Assert.That(settings.Q<Label>("config-help").text, Is.EqualTo(keys.tooltip));
+            settings.Q<Button>("config-close").Focus();
+            keys.Focus();
+            Assert.That(settings.Q<Label>("config-help").text, Is.EqualTo(keys.tooltip));
+            ConfigPanelTestInput.Submit(keys);
+            Assert.That(settings.Q<ScrollView>("config-binding-list").Q<Button>(), Is.Not.Null,
+                "The title uses gameplay bindings before a PlayerInput exists.");
+            ConfigPanelTestInput.Cancel(settings.Q<Button>("config-back"));
+            Assert.That(settings.Q("config-home").style.display.value, Is.EqualTo(DisplayStyle.Flex));
+            ConfigPanelTestInput.Cancel(settings.Q<Button>("config-close"));
+            yield return null;
+            Assert.That(root.Q("config-panel"), Is.Null);
+            Assert.That(root.panel.focusController.focusedElement, Is.SameAs(opener));
+            Submit(Slot(0));
+            yield return WaitFor(WorldStarted, "Closing configuration should leave slot launch operational.");
         }
     }
 
@@ -81,13 +71,13 @@ namespace Game.Tests.PlayMode
             Preserve(authored);
             Preserve(InputSystem.actions);
             foreach (PlayerInput existing in PlayerInput.all) { Preserve(existing.actions); }
+            Keyboard keys = null;
+            Mouse mouse = null;
             try
             {
                 PlayerPrefs.DeleteKey(preference);
-                _pickupDevices = new InputTestFixture();
-                _pickupDevices.Setup();
-                Keyboard keys = InputSystem.AddDevice<Keyboard>();
-                Mouse mouse = InputSystem.AddDevice<Mouse>();
+                keys = InputSystem.AddDevice<Keyboard>();
+                mouse = InputSystem.AddDevice<Mouse>();
                 yield return LoadMock();
                 PlayerInput input = Find<PlayerInput>("[PLACEHOLDER] Knight");
                 Preserve(InputSystem.actions);
@@ -96,7 +86,6 @@ namespace Game.Tests.PlayMode
                 input.actions = _pickupActions;
                 input.neverAutoSwitchControlSchemes = true;
                 input.SwitchCurrentControlScheme("Keyboard&Mouse", keys, mouse);
-                _pickupDevices.ScheduleFocusChangedEvent(true);
                 yield return null;
 
                 InputAction shortcut = input.actions["Player/WeaponSwitch"];
@@ -104,17 +93,15 @@ namespace Game.Tests.PlayMode
                 Assert.That(index, Is.GreaterThanOrEqualTo(0));
                 string rowId = $"config-binding-{shortcut.bindings[index].id:N}";
                 VisualElement root = Find<UIDocument>("Expedition loadout and growth").rootVisualElement;
-                _pickupDevices.Press(keys.tabKey);
-                _pickupDevices.Release(keys.tabKey);
+                ConfigPanelTestInput.Tap(keys, Key.Tab);
                 yield return null;
-                Submit(root, "loadout-config-open");
+                Submit(root, "prep-tab-settings");
                 Submit(root, "config-bindings");
                 Assert.That(root.Q<Button>(rowId).text, Does.Contain(shortcut.GetBindingDisplayString(index)));
                 root.Q<Button>(rowId).Focus();
                 Assert.That(root.Q<Label>("config-help").text, Does.Contain("武器・盾・連携"));
                 Submit(root, rowId);
-                _pickupDevices.Press(keys.kKey);
-                _pickupDevices.Release(keys.kKey);
+                ConfigPanelTestInput.Tap(keys, Key.K);
                 Assert.That(shortcut.bindings[index].effectivePath, Is.EqualTo("<Keyboard>/k").IgnoreCase);
                 Assert.That(root.Q<Button>(rowId).text, Does.Contain(shortcut.GetBindingDisplayString(index)));
                 Assert.That(root.Q<Label>("config-binding-status").text, Does.Contain("変更しました"));
@@ -124,19 +111,19 @@ namespace Game.Tests.PlayMode
                 Submit(root, "config-close");
                 Submit(root, "loadout-close");
                 Assert.That(input.currentActionMap.name, Is.EqualTo("Player"));
-                _pickupDevices.Press(keys.tabKey);
-                _pickupDevices.Release(keys.tabKey);
+                ConfigPanelTestInput.Tap(keys, Key.Tab);
                 yield return null;
                 Assert.That(root.Q("expedition-loadout"), Is.Null, "The old shortcut must stop opening preparation.");
-                _pickupDevices.Press(keys.kKey);
-                _pickupDevices.Release(keys.kKey);
+                ConfigPanelTestInput.Tap(keys, Key.K);
                 yield return null;
                 Assert.That(input.currentActionMap.name, Is.EqualTo("UI"));
-                Assert.That(root.Q<Button>("loadout-config-open"), Is.Not.Null);
+                Assert.That(root.Q<Button>("prep-tab-settings"), Is.Not.Null);
                 Submit(root, "loadout-close");
             }
             finally
             {
+                if (keys != null && keys.added) { InputSystem.RemoveDevice(keys); }
+                if (mouse != null && mouse.added) { InputSystem.RemoveDevice(mouse); }
                 foreach (var entry in overrides)
                 {
                     if (entry.Key != null && entry.Key.SaveBindingOverridesAsJson() != entry.Value)
@@ -159,7 +146,7 @@ namespace Game.Tests.PlayMode
             VisualElement root = loadout.GetComponent<UIDocument>().rootVisualElement;
             loadout.Open();
             yield return null;
-            Submit(root, "loadout-config-open");
+            Submit(root, "prep-tab-settings");
             Submit(root, "config-bindings");
             Submit(root, "config-gamepad");
             Assert.That(root.Q<Button>("config-gamepad").text, Does.Contain("選択中"));
@@ -170,7 +157,9 @@ namespace Game.Tests.PlayMode
             Submit(root, rowId);
             Assert.That(root.Q<Label>("config-binding-status").text, Does.Contain("押して離してください"));
             Assert.That(root.Q<Button>("config-cancel-binding").style.display.value, Is.EqualTo(DisplayStyle.Flex));
+            Assert.That(root.Q<Button>("prep-tab-items").enabledInHierarchy, Is.False);
             Submit(root, "config-cancel-binding");
+            Assert.That(root.Q<Button>("prep-tab-items").enabledInHierarchy, Is.True);
             Assert.That(root.Q<Button>(rowId).text, Is.EqualTo(oldBinding));
             Assert.That(root.Q<Button>("config-cancel-binding").style.display.value, Is.EqualTo(DisplayStyle.None));
             yield return null;
@@ -180,7 +169,7 @@ namespace Game.Tests.PlayMode
             Assert.That(input.currentActionMap.name, Is.EqualTo("UI"));
             ConfigPanelTestInput.Cancel(root.Q<Button>("config-close"));
             yield return null;
-            Assert.That(root.panel.focusController.focusedElement, Is.SameAs(root.Q<Button>("loadout-config-open")));
+            Assert.That(root.panel.focusController.focusedElement, Is.SameAs(root.Q<Button>("prep-tab-settings")));
             Assert.That(input.currentActionMap.name, Is.EqualTo("UI"));
             Submit(root, "loadout-close");
             Assert.That(input.currentActionMap.name, Is.EqualTo("Player"));
@@ -190,6 +179,14 @@ namespace Game.Tests.PlayMode
 
     internal static class ConfigPanelTestInput
     {
+        internal static void Tap(Keyboard keyboard, Key key)
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(key));
+            InputSystem.Update();
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            InputSystem.Update();
+        }
+
         internal static void Submit(Button button)
         {
             Assert.That(button, Is.Not.Null);

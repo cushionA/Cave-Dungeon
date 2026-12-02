@@ -13,7 +13,7 @@
 
 ## 遠征のキーコンフィグ
 
-タイトルの「設定」、または遠征中の「戦闘準備 → 設定」から「キーコンフィグ」を開く。キーボード・マウスとゲームパッドを選び、変更する操作にフォーカスするかポインターを重ねると、その操作の説明を読める。行を決定し、新しい入力を指定する。同じ種類の操作で割り当てが重なれば交換し、交換できない競合では元の割り当てを保つ。入力待ちは取り消せる。両デバイスを初期値に戻す操作も用意する。[設定画面](../../Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs)・[割り当て処理](../../Assets/MyAsset/Runtime/Input/ExpeditionKeyBindings.cs)
+タイトルの「設定」、または遠征メニューの「設定」タブから「キーコンフィグ」を開く。キーボード・マウスとゲームパッドを選び、変更する操作にフォーカスするかポインターを重ねると、その操作の説明を読める。行を決定し、新しい入力を指定する。同じ種類の操作で割り当てが重なれば交換し、交換できない競合では元の割り当てを保つ。入力待ちは取り消せる。両デバイスを初期値に戻す操作も用意する。[設定画面](../../Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs)・[割り当て処理](../../Assets/MyAsset/Runtime/Input/ExpeditionKeyBindings.cs)
 
 割り当ては端末のプレイヤー設定に保存する。遠征のセーブスロットを替えても設定を引き継ぎ、次回起動時と騎士の入力アセットが変わった際に反映する。設定画面の移動・決定・取消はUIマップを使う。[設定画面の試験](../../Assets/Tests/PlayMode/ExpeditionConfigPanel3DPlayTests.cs)・[入力の試験](../../Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs)
 

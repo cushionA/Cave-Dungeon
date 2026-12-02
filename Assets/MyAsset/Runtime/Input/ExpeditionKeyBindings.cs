@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
@@ -41,7 +42,36 @@ namespace Game.Runtime
         {
             public string id;
             public string path;
+            public string action;
+            public string group;
+            public string originalPath;
+            public string part;
+
+            public int Resolve(InputActionMap map, out InputAction target)
+            {
+                if (Guid.TryParse(id, out Guid guid))
+                {
+                    int exact = map.FindBinding(new InputBinding { id = guid }, out target);
+                    if (exact >= 0) { return exact; }
+                }
+                target = string.IsNullOrEmpty(action) ? null : map.FindAction(action);
+                if (target == null || string.IsNullOrEmpty(originalPath) || (group != k_GamepadGroup && group != k_KeyboardGroup)) { return -1; }
+                int match = -1;
+                for (int i = 0; i < target.bindings.Count; i++)
+                {
+                    InputBinding binding = target.bindings[i];
+                    if (!InGroup(binding, group == k_GamepadGroup) || !SamePath(binding.path, originalPath)
+                        || !SamePath(binding.isPartOfComposite ? binding.name : "", part ?? "")) { continue; }
+                    if (match >= 0) { return -1; }
+                    match = i;
+                }
+                return match;
+            }
         }
+
+        // PlayerInput may be disabled during a reset. Keep its original override without retaining the asset.
+        private static readonly ConditionalWeakTable<InputActionAsset, Dictionary<Guid, (string previous, string applied)>> Owned = new();
+        private static readonly HashSet<string> ReportedWarnings = new();
 
         private readonly InputActionAsset _asset;
         private readonly InputActionMap _map;
@@ -163,7 +193,8 @@ namespace Game.Runtime
                     }
                     if (!SamePath(used, path)) { continue; }
                     if (swap.HasValue || Describe(other, binding, gamepad).label == null
-                        || IsVector(other, binding) != IsVector(action, target))
+                        || IsVector(other, binding) != IsVector(action, target)
+                        || !SupportsPath(other, binding, gamepad, target.effectivePath))
                     {
                         return "その入力は別の操作で使用中です。";
                     }
@@ -172,35 +203,43 @@ namespace Game.Runtime
             }
 
             Settings settings = ReadSettings();
-            Set(settings, target, path);
-            if (swap.HasValue) { Set(settings, swap.Value, target.effectivePath); }
+            Entry first = Set(settings, target, gamepad, path);
+            Entry? second = swap.HasValue ? Set(settings, swap.Value, gamepad, target.effectivePath) : null;
+            ApplyToCurrentAssets(first);
+            if (second.HasValue) { ApplyToCurrentAssets(second.Value); }
             WriteSettings(settings);
-            ApplyToCurrentAssets(target.id, SamePath(path, target.path) ? null : path);
-            if (swap.HasValue)
-            {
-                InputBinding other = swap.Value;
-                ApplyToCurrentAssets(other.id, SamePath(target.effectivePath, other.path) ? null : target.effectivePath);
-            }
             return swap.HasValue ? "二つの操作の割当を入れ替えました。" : "入力の割当を変更しました。";
         }
 
         public void ResetToDefaults()
         {
             Cancel();
-            Settings settings = ReadSettings();
-            foreach (Entry entry in settings.bindings)
-            {
-                if (Guid.TryParse(entry.id, out Guid id)) { ApplyToCurrentAssets(id, null); }
-            }
             PlayerPrefs.DeleteKey(k_Preference);
             PlayerPrefs.Save();
+            ApplyToCurrentAssets(null);
         }
 
-        private static void Set(Settings settings, InputBinding binding, string path)
+        private Entry Set(Settings settings, InputBinding binding, bool gamepad, string path)
         {
-            string id = binding.id.ToString();
-            settings.bindings.RemoveAll(entry => entry.id == id);
-            if (!SamePath(path, binding.path)) { settings.bindings.Add(new Entry { id = id, path = path }); }
+            Guid id = binding.id;
+            settings.bindings.RemoveAll(entry =>
+            {
+                int index = entry.Resolve(_map, out InputAction action);
+                return index >= 0 && action.bindings[index].id == id;
+            });
+            string previous = binding.overridePath;
+            if (Owned.TryGetValue(_asset, out var owned) && owned.TryGetValue(id, out var saved) && SamePath(previous, saved.applied))
+            {
+                previous = saved.previous;
+            }
+            bool useDefault = SamePath(path, binding.path) && (previous == null || SamePath(previous, path));
+            var replacement = new Entry
+            {
+                id = id.ToString(), action = _map.FindAction(binding.action).name, group = gamepad ? k_GamepadGroup : k_KeyboardGroup,
+                originalPath = binding.path, part = binding.isPartOfComposite ? binding.name : "", path = useDefault ? null : path
+            };
+            if (!useDefault) { settings.bindings.Add(replacement); }
+            return replacement;
         }
 
         private static Settings ReadSettings()
@@ -214,6 +253,7 @@ namespace Game.Runtime
                     if (settings?.bindings != null) { return settings; }
                 }
                 catch (ArgumentException) { }
+                WarnOnce("保存済みのキー設定を読み取れませんでした。");
             }
             return new Settings();
         }
@@ -232,49 +272,93 @@ namespace Game.Runtime
         {
             InputActionMap map = asset != null ? asset.FindActionMap("Player") : null;
             if (map == null) { return; }
-            Settings settings = PlayerPrefs.HasKey(k_Preference) ? ReadSettings() : null;
-            // Disabled PlayerInput instances are absent from PlayerInput.all when another screen resets preferences.
-            foreach (InputBinding binding in map.bindings)
+            bool hasPreferences = PlayerPrefs.HasKey(k_Preference);
+            if (!Owned.TryGetValue(asset, out var owned) && !hasPreferences) { return; }
+            var removed = owned != null ? new HashSet<Guid>(owned.Keys) : null;
+            if (hasPreferences)
             {
-                if (binding.overridePath == null) { continue; }
-                string id = binding.id.ToString();
-                if (settings == null || !settings.bindings.Exists(entry => entry.id == id)) { Apply(asset, binding.id, null); }
+                foreach (Entry entry in ReadSettings().bindings)
+                {
+                    int index = entry.Resolve(map, out InputAction action);
+                    if (index < 0)
+                    {
+                        WarnOnce($"キー設定の割当先を一意に特定できませんでした（{entry.action} {entry.id}）。");
+                        continue;
+                    }
+                    if (Apply(asset, action, index, entry.path, explicitChange: false)) { removed?.Remove(action.bindings[index].id); }
+                    else { WarnOnce($"キー設定の入力がこの操作に対応していません（{entry.action} {entry.id}）。"); }
+                }
             }
-            if (settings == null) { return; }
-            foreach (Entry entry in settings.bindings)
+            if (removed == null) { return; }
+            foreach (Guid id in removed)
             {
-                if (!string.IsNullOrEmpty(entry.path) && Guid.TryParse(entry.id, out Guid id)) { Apply(asset, id, entry.path); }
+                int index = map.FindBinding(new InputBinding { id = id }, out InputAction action);
+                if (index >= 0) { Restore(asset, action, index); }
+                else { owned.Remove(id); }
             }
         }
 
-        private void ApplyToCurrentAssets(Guid id, string path)
+        private static void WarnOnce(string message)
         {
-            Apply(_asset, id, path);
+            if (ReportedWarnings.Add(message)) { Debug.LogWarning(message); }
+        }
+
+        private void ApplyToCurrentAssets(Entry? change)
+        {
+            Update(_asset);
             InputActionAsset shared = InputSystem.actions;
-            if (shared != _asset) { Apply(shared, id, path); }
+            if (shared != _asset) { Update(shared); }
             foreach (PlayerInput player in PlayerInput.all)
             {
-                if (player.actions != _asset && player.actions != shared) { Apply(player.actions, id, path); }
+                if (player.actions != _asset && player.actions != shared) { Update(player.actions); }
+            }
+
+            void Update(InputActionAsset asset)
+            {
+                if (!change.HasValue) { ApplySaved(asset); return; }
+                InputActionMap map = asset != null ? asset.FindActionMap("Player") : null;
+                if (map == null) { return; }
+                Entry entry = change.Value;
+                int index = entry.Resolve(map, out InputAction action);
+                if (index < 0) { return; }
+                if (entry.path == null) { Restore(asset, action, index); }
+                else { Apply(asset, action, index, entry.path, explicitChange: true); }
             }
         }
 
-        private static void Apply(InputActionAsset asset, Guid id, string path)
+        private static void Restore(InputActionAsset asset, InputAction action, int index)
         {
-            InputActionMap map = asset != null ? asset.FindActionMap("Player") : null;
-            if (map == null) { return; }
-            int index = map.FindBinding(new InputBinding { id = id }, out InputAction action);
-            if (index < 0) { return; }
+            InputBinding binding = action.bindings[index];
+            if (!Owned.TryGetValue(asset, out var owned) || !owned.TryGetValue(binding.id, out var saved)) { return; }
+            owned.Remove(binding.id);
+            if (!SamePath(binding.overridePath, saved.applied)) { return; }
+            binding.overridePath = saved.previous;
+            action.ApplyBindingOverride(index, binding);
+        }
+
+        private static bool Apply(InputActionAsset asset, InputAction action, int index, string path, bool explicitChange)
+        {
             InputBinding binding = action.bindings[index];
             bool gamepad = InGroup(binding, true);
             if ((!gamepad && !InGroup(binding, false)) || Describe(action, binding, gamepad).label == null
-                || SamePath(binding.overridePath, path)) { return; }
-            if (path != null && !SupportsPath(action, binding, gamepad, path)) { return; }
+                || !SupportsPath(action, binding, gamepad, path)) { return false; }
+            if (SamePath(binding.overridePath, path)) { return true; }
+            var owned = Owned.GetValue(asset, _ => new Dictionary<Guid, (string previous, string applied)>());
+            string previous = binding.overridePath;
+            if (owned.TryGetValue(binding.id, out var saved))
+            {
+                if (SamePath(previous, saved.applied)) { previous = saved.previous; }
+                else if (!explicitChange) { return true; }
+            }
+            owned[binding.id] = (previous, path);
             binding.overridePath = path;
             action.ApplyBindingOverride(index, binding);
+            return true;
         }
 
         private static bool SupportsPath(InputAction action, InputBinding binding, bool gamepad, string path)
         {
+            if (string.IsNullOrEmpty(path)) { return false; }
             string device = InputControlPath.TryGetDeviceLayout(path);
             if (string.IsNullOrEmpty(device) || !(gamepad ? InputSystem.IsFirstLayoutBasedOnSecond(device, "Gamepad")
                 : InputSystem.IsFirstLayoutBasedOnSecond(device, "Keyboard") || InputSystem.IsFirstLayoutBasedOnSecond(device, "Mouse")))

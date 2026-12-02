@@ -1,0 +1,81 @@
+/* 遠征メニューのスキン。素材を差し替えるときは、このブロックの参照を変更する。 */
+:root {
+    --expedition-backdrop-art: none;
+    --expedition-panel-art: none;
+    --expedition-button-art: none;
+    --expedition-loadout-icon: url("ExpeditionMenuArt/Loadout.png");
+    --expedition-items-icon: url("ExpeditionMenuArt/Items.png");
+    --expedition-settings-icon: url("ExpeditionMenuArt/Settings.png");
+
+    --expedition-backdrop-color: rgba(8, 15, 23, 0.94);
+    --expedition-panel-color: rgb(28, 42, 55);
+    --expedition-button-color: rgb(41, 59, 78);
+    --expedition-hover-color: rgb(57, 82, 102);
+    --expedition-selected-color: rgb(39, 77, 91);
+    --expedition-active-color: rgb(62, 98, 116);
+    --expedition-text-color: rgb(244, 247, 250);
+    --expedition-edge-color: rgb(111, 139, 158);
+    --expedition-focus-color: rgb(124, 228, 255);
+    --expedition-selection-color: rgb(246, 201, 132);
+}
+
+.expedition-menu-backdrop {
+    color: var(--expedition-text-color);
+    background-color: var(--expedition-backdrop-color);
+    background-image: var(--expedition-backdrop-art);
+    background-size: cover;
+}
+
+.expedition-menu-panel {
+    color: var(--expedition-text-color);
+    background-color: var(--expedition-panel-color);
+    background-image: var(--expedition-panel-art);
+    border-color: var(--expedition-edge-color);
+    border-width: 1px;
+    border-radius: 5px;
+}
+
+.expedition-menu-button {
+    color: var(--expedition-text-color);
+    background-color: var(--expedition-button-color);
+    background-image: var(--expedition-button-art);
+    border-color: var(--expedition-edge-color);
+    border-width: 2px;
+    border-radius: 4px;
+}
+
+.expedition-menu-button:hover {
+    background-color: var(--expedition-hover-color);
+}
+
+.expedition-menu-button.expedition-menu-tab--selected {
+    background-color: var(--expedition-selected-color);
+    border-bottom-color: var(--expedition-selection-color);
+    border-bottom-width: 4px;
+}
+
+.expedition-menu-button:focus {
+    border-color: var(--expedition-focus-color);
+}
+
+.expedition-menu-button.expedition-menu-tab--selected:focus {
+    border-bottom-color: var(--expedition-selection-color);
+}
+
+.expedition-menu-button:active {
+    background-color: var(--expedition-active-color);
+}
+
+.expedition-menu-tab-icon {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    margin-right: 6px;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-position: center;
+}
+
+.expedition-menu-tab-icon--loadout { background-image: var(--expedition-loadout-icon); }
+.expedition-menu-tab-icon--items { background-image: var(--expedition-items-icon); }
+.expedition-menu-tab-icon--settings { background-image: var(--expedition-settings-icon); }

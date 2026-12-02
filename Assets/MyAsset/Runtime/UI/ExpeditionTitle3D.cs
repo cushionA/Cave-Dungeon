@@ -19,6 +19,8 @@ namespace Game.Runtime
         [SerializeField] private string saveFolder = "ExpeditionMock3D";
         [SerializeField, Tooltip("騎士が生成される前にタイトルから編集するゲームプレイの入力アセット。")]
         private InputActionAsset gameplayActions;
+        [SerializeField] private VisualTreeAsset configTemplate;
+        [SerializeField] private StyleSheet configStyles;
         [SerializeField, Tooltip("遠征のロード中に停止する、タイトル側の入力と音声のコンポーネント。")]
         private Behaviour[] transitionPresentation = Array.Empty<Behaviour>();
 
@@ -137,9 +139,10 @@ namespace Game.Runtime
             {
                 if (!_busy && isActiveAndEnabled && gameObject.scene == SceneManager.GetActiveScene())
                 {
-                    _config.Open(root, panel, _settings, gameplayActions != null ? gameplayActions : InputSystem.actions);
+                    _config.Open(root, panel, _settings, gameplayActions != null ? gameplayActions : InputSystem.actions,
+                        configTemplate, configStyles);
                 }
-            }) { name = "title-config-open", text = "設定", tooltip = "操作の割り当てやアイテムの表示を変更します。" };
+            }) { name = "title-config-open", text = "設定", tooltip = "探索・戦闘の操作の割り当てを変更します。" };
             _settings.SetEnabled(!_busy);
             panel.Add(_settings);
             _status = new Label { name = "expedition-title-status" };

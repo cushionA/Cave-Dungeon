@@ -190,6 +190,7 @@ namespace Game.Runtime
             VisualElement unifiedList = new VisualElement();
             unifiedList.AddToClassList("mode-detail-list");
             unifiedList.AddToClassList("unified-action-list");
+            unifiedList.RegisterCallback<NavigationMoveEvent>(OnUnifiedActionListMove, TrickleDown.TrickleDown);
             actionSection.Add(unifiedList);
 
             // struct working を reassign する必要があるので getter/setter closure で書き戻す
@@ -256,6 +257,23 @@ namespace Game.Runtime
         // 中間メニュー（編集/複製/削除の選択）は廃止し、詳細ダイアログのフッターに
         // 「別条件で複製」「削除」を配置する（モックアップ仕様）。
         // =====================================================================
+
+        private static void OnUnifiedActionListMove(NavigationMoveEvent evt)
+        {
+            if (evt.direction is not (NavigationMoveEvent.Direction.Up or NavigationMoveEvent.Direction.Down)
+                || evt.currentTarget is not VisualElement list || evt.target is not Button row || row.parent != list)
+            {
+                return;
+            }
+
+            // 標準の方向探索から外れるスクロール範囲外の行にも順に移動できるようにする。
+            int index = list.IndexOf(row) + (evt.direction == NavigationMoveEvent.Direction.Down ? 1 : -1);
+            if (index < 0 || index >= list.childCount || list[index] is not Button next) { return; }
+            row.focusController.IgnoreEvent(evt);
+            evt.StopPropagation();
+            next.Focus();
+            list.GetFirstAncestorOfType<ScrollView>()?.ScrollTo(next);
+        }
 
         /// <summary>
         /// 「行動」統合リストを描画する。AIMode(struct) の丸ごと再構築が必要なので

@@ -97,7 +97,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator BeltPanel_ModeButtonShowsAuthoredIconAndFlavorAndPreservesSelectionOnReopen()
+        public IEnumerator BeltPanel_FollowsItemsTabModeAndPreservesSelectionOnReopen()
         {
             const string preference = "CaveDungeon.Items.DisplayMode";
             bool hadPreference = PlayerPrefs.HasKey(preference);
@@ -135,7 +135,8 @@ namespace Game.Tests.PlayMode
                 Assert.AreEqual(DisplayStyle.None, card.Q<Image>("item-display-icon").style.display.value);
                 Assert.AreEqual(DisplayStyle.None, root.Q($"item-display-Consumable-{flask.ItemId}").style.display.value);
 
-                Submit(root.Q<Button>("item-display-mode"));
+                Assert.IsNull(root.Q<Button>("item-display-mode"));
+                ExpeditionItemDisplaySettings.Mode = ExpeditionItemDisplayMode.IconAndFlavor;
                 Assert.AreEqual((int)ExpeditionItemDisplayMode.IconAndFlavor, PlayerPrefs.GetInt(preference, -1));
                 Assert.AreEqual(DisplayStyle.None, card.Q<Label>("item-display-details").style.display.value);
                 Assert.AreEqual(DisplayStyle.Flex, card.Q<Image>("item-display-icon").style.display.value);

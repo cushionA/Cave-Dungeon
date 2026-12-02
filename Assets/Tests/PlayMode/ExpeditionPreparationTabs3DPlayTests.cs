@@ -1,0 +1,64 @@
+using System.Collections;
+using Game.Runtime;
+using NUnit.Framework;
+using UnityEngine.InputSystem;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace Game.Tests.PlayMode
+{
+    public sealed partial class ExpeditionMock3DScenePlayTests
+    {
+        [UnityTest]
+        public IEnumerator PreparationTabs_SwitchContentAndReturnFromSettingsToThePreviousPage()
+        {
+            yield return LoadMock();
+            var preparation = Find<ExpeditionLoadoutPanel3D>("Expedition loadout and growth");
+            var input = Find<PlayerInput>("[PLACEHOLDER] Knight");
+            VisualElement root = preparation.GetComponent<UIDocument>().rootVisualElement;
+            preparation.Open();
+            yield return null;
+
+            Button battle = root.Q<Button>("prep-tab-loadout");
+            Button items = root.Q<Button>("prep-tab-items");
+            Button settings = root.Q<Button>("prep-tab-settings");
+            Assert.That(battle, Is.Not.Null);
+            Assert.That(items?.parent, Is.SameAs(battle.parent));
+            Assert.That(settings?.parent, Is.SameAs(battle.parent));
+            Assert.That(root.panel.focusController.focusedElement, Is.SameAs(battle));
+            Assert.That(battle.ClassListContains("expedition-menu-tab--selected"), Is.True);
+
+            using (NavigationMoveEvent right = NavigationMoveEvent.GetPooled(NavigationMoveEvent.Direction.Right))
+            {
+                right.target = battle;
+                battle.SendEvent(right);
+            }
+            Assert.That(root.panel.focusController.focusedElement, Is.SameAs(items));
+            Submit(root, "prep-tab-items");
+            yield return null;
+            Assert.That(items.ClassListContains("expedition-menu-tab--selected"), Is.True);
+            Assert.That(root.Q("prep-page-items").Q("item-display-mode"), Is.Not.Null);
+            Assert.That(root.Q("prep-page-loadout").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+
+            Submit(root, "prep-tab-settings");
+            Submit(root, "config-bindings");
+            Assert.That(root.Q("prep-page-settings").Q("config-binding-list"), Is.Not.Null);
+            Assert.That(items.parent.resolvedStyle.display, Is.Not.EqualTo(DisplayStyle.None));
+            Assert.That(settings.ClassListContains("expedition-menu-tab--selected"), Is.True);
+            ConfigPanelTestInput.Cancel(root.Q<Button>("config-back"));
+            ConfigPanelTestInput.Cancel(root.Q<Button>("config-close"));
+            yield return null;
+            Assert.That(root.Q("config-panel"), Is.Null);
+            Assert.That(items.ClassListContains("expedition-menu-tab--selected"), Is.True);
+            Assert.That(root.Q("prep-page-items").Q("item-display-mode"), Is.Not.Null);
+            Assert.That(root.panel.focusController.focusedElement, Is.SameAs(settings));
+            Assert.That(input.currentActionMap.name, Is.EqualTo("UI"));
+
+            Submit(root, "prep-tab-loadout");
+            Assert.That(root.Q("loadout-tab-weapons"), Is.Not.Null);
+            ConfigPanelTestInput.Cancel(battle);
+            Assert.That(root.Q("expedition-loadout"), Is.Null);
+            Assert.That(input.currentActionMap.name, Is.EqualTo("Player"));
+        }
+    }
+}

@@ -6,9 +6,9 @@ Section: 1 — MVP
 
 ## 3D遠征のアイテム表示
 
-商店、戦闘準備の装備候補、消耗品ベルトの編集では「アイテム表示」で詳細とアイコン＋フレーバーを切り替える。「詳細」は装備重量・技の消費量・消耗品の効果などを実際の定義から表示する。もう一方は品物の絵と短い読み物を表示する。品ごとの表示データはカテゴリとアイテムIDで引き、未登録の品も名称や分類で識別できる。[表示部品](../../Assets/MyAsset/Runtime/UI/ExpeditionItemDisplay.cs)・[遠征の表示カタログ](../../Assets/MyAsset/Data/ExpeditionItemPresentation3D.asset)
+遠征メニューの「アイテム」タブに所持品を表示する。「詳細」では重量、技の消費量、消耗品の効果などを実際の品物の定義から読める。「アイコン＋フレーバー」に切り替えると、その品の画像と短い文章を表示する。各品の名称・画像・フレーバーは、表示カタログのカテゴリとアイテムIDに対応する項目で編集する。[遠征の表示カタログ](../../Assets/MyAsset/Data/ExpeditionItemPresentation3D.asset)
 
-表示方法はタイトルや戦闘準備の設定画面でも変更できる。端末単位で保存し、開いている品物の表示に反映する。表示の変更で所持数・装備・ベルトの登録先は変化しない。[実配置の試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs)・[ベルトの試験](../../Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs)
+アイテムタブで選んだ表示方法は端末に保存され、商店、戦闘準備の装備候補、消耗品ベルトの各表示にも反映される。切り替え後も所持数、所持金、装備、ベルトの登録先を保持する。[実配置の試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs)・[ベルトの試験](../../Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs)
 
 ## 依存
 - 入力: ShopSystem（購入追加）、EnemySystem（ドロップ追加）、探索（拾得）
