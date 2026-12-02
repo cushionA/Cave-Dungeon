@@ -13667,14 +13667,14 @@
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs"
       ],
-      "notes": "対応した攻撃を押し続けて、実際のカメラに映る8方向から三体まで追加する。ボタンを離して弾別の割当または実際の近接命中へ渡す。入力マップ変更や無効化では消去し、通常の剣は押下で受け付ける。 Unity 6000.6.8f1でPlayerMultiLockInput3DPlayTests 3件、SpatialCombat3DPlayTests 17件、CharacterMotor3DScenePlayTests 7件が成功。 盾技と溜め処理を統合した 7104fa6 の実入力から既存のマルチロック入力を再確認した。Unity 6000.6.8f1 のPlayMode 34件が成功（PlayMode.3TltRVSx）。",
+      "notes": "対応した攻撃を押し続けて、実際のカメラに映る8方向から三体まで追加する。ボタンを離して弾別の割当または実際の近接命中へ渡す。入力マップ変更や無効化では消去し、通常の剣は押下で受け付ける。 Unity 6000.6.8f1でPlayerMultiLockInput3DPlayTests 3件、SpatialCombat3DPlayTests 17件、CharacterMotor3DScenePlayTests 7件が成功。 盾技と溜め処理を統合した 7104fa6 の実入力から既存のマルチロック入力を再確認した。Unity 6000.6.8f1 のPlayMode 34件が成功（PlayMode.3TltRVSx）。 攻撃ボタンを保持したままロードしたときに古いマークが無効になり、押し直すと現在の敵をマークできることを確認した。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "db8e989babe7402d52a70f296f13b1926ffbee752d4067a4bb7d0d45e1ae4071",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "7f8e72456d11a870f0a50e540030bf3c4d2b8fb5929159ca13283ade9051f6bb",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "521288a52146e0ea1138c04c8c0c091015ced969c58170421ae30e27aef673e2",
         "Assets/MyAsset/Runtime/UI/MultiLockMarkerHud3D.cs": "946153088d0e95f163f03b26a7453f16fff7e6a3d6ecb66df368a6f9045c5d9f",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "e8d2d77d8ccd18b9bdde21bdba4588744c080dba48a4dafff6dd24a2febb9dfe",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "c48457efc5658ec85c5c654f51f5f1972677deda793109f0c2b21a919fa644cc",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "2383637ce95fed9b1f49498e921d3e35f0d40b27ec726637024dc28e5ee86907",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7b7c05c5110915b28be5cb4c8856dfbfc8b070c802a2431032f2b00de5d58851"
       }
@@ -18898,7 +18898,7 @@
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.WarpJump.cs",
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs"
       ],
-      "notes": "遠征拠点で連携ワープを20通貨で購入し、戦闘準備の連携枠に装備するとワープ先を2択で変更できる。シスターのみが術者で、移動するのは騎士。シスターのそばは敵の指定不要。背後モードはマーク順で押下時に最初の有効な敵を固定し、実行時の水平向きから着地を解決する。固定更新前の解除・再ロック、開始通知中の世代交代、足場欠落・閉塞では別の敵への切替やMP・クールタイム消費を起こさない。旧セーブの既定値はシスターのそば。シスターAIのロック対象フィルターは独立した予定。Unity 6000.6.8f1で画面の2択・再描画後のフォーカス・保存の後方互換、実シーンでの購入・装備・十字上の発動、マークの世代交代・閉塞・有料再入・MP不足、足場と身体の空き、ジャンプ終了通知中の設定変更を検証した。",
+      "notes": "遠征拠点で連携ワープを20通貨で購入し、戦闘準備の連携枠に装備するとワープ先を2択で変更できる。シスターのみが術者で、移動するのは騎士。シスターのそばは敵の指定不要。背後モードはマーク順で押下時に最初の有効な敵を固定し、実行時の水平向きから着地を解決する。固定更新前の解除・再ロック、開始通知中の世代交代、足場欠落・閉塞では別の敵への切替やMP・クールタイム消費を起こさない。旧セーブの既定値はシスターのそば。シスターAIのロック対象フィルターは独立した予定。Unity 6000.6.8f1で画面の2択・再描画後のフォーカス・保存の後方互換、実シーンでの購入・装備・十字上の発動、マークの世代交代・閉塞・有料再入・MP不足、足場と身体の空き、ジャンプ終了通知中の設定変更を検証した。 戦術の標的フィルター追加後も、装備台で選んだ行き先に騎士がワープする実シーン試験が成功した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "5453f31109093c9fe95930271fd3251adfe3495d6760eae1bf092d27bd1819b7",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "a01b9d6239a8679d5c4a0c552f41f7236abee29e88c752cb0a8229e49801df89",
@@ -18907,7 +18907,7 @@
         "Assets/MyAsset/Runtime/Character/CharacterStandingPose3D.cs": "5ceb494077026b3564e5f13f9a83b1c542633ac6b042704fb60b1a4c3cc07d23",
         "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "9c9729c61bbdd187382bc1d9e33aeed4a246d0a45eb6a34b922aa5b2051ab748",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs": "e0e6e6f730d32e4feabf83cf00a2abe4b300b524b304444097eb4f85f78df339",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "2bcc75dbc5147c996d16f4fd44d08ad8a21d78b7324829665b0f649acbe68e64",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "521288a52146e0ea1138c04c8c0c091015ced969c58170421ae30e27aef673e2",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "436ec82cb1a5d9da85bf38c265ff3d90a775c11c7d44f40420a7904c96d442d9",
         "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "7f39ac60eda4295cecde327994524cdb78ec0c18a34d60eebac9fb45d30f7574",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "a5e1647c40673b16de50af4fd0fde35488aab4ff37cf61ebf9f03c42f1382d0f",
@@ -18917,7 +18917,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "537e4a5411319d3d0fd3986ef1b839c80937df14af1bb0b5b9f43bf09b598aab",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.Warp.cs": "5ec235c5beeb6ab93d14633a478c60dd69be7dccbaac3c1162926f5afabde13a",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.WarpJump.cs": "c41d3a298903779a7fbd5073886127cc6d2d04718c92f98625bd9417721deac5",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "4d3d0b86ea92ef4e168f8af347af44a31c094e367a08db2b11184e1bb0156bb9"
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "2383637ce95fed9b1f49498e921d3e35f0d40b27ec726637024dc28e5ee86907"
       }
     }
   },
@@ -18955,9 +18955,9 @@
     "path": {
       "key": "filter-sister-tactic-targets-by-current-player-locks",
       "title": "シスターの戦術で「騎士がロック中の敵」を対象として選べるようにする",
-      "implementation_status": "planned",
-      "connection_status": "unconnected",
-      "verification": "unverified",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs",
@@ -18975,22 +18975,60 @@
           "kind": "write"
         },
         {
+          "file": "Assets/MyAsset/Core/AI/Core/TargetFilter.cs",
+          "symbol": "TargetFilter.lockedByPlayer",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
           "symbol": "CompanionTactics3D.Capture",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIActorObservation.Capture / lockedByPlayer",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
+          "symbol": "AIDecisionSystem / AICombatValues.lockedByPlayer",
           "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
           "symbol": "AIQueryKernel.MatchesFilter / SelectTarget",
           "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
+          "symbol": "JudgmentLoop.UseObservation / RecheckPlayerLock",
+          "kind": "call"
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterPlayerLock.cs",
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs",
-        "Assets/Tests/EditMode/AICore_TargetSelectorExtendedTests.cs"
+        "Assets/Tests/EditMode/AICore_TargetSelectorExtendedTests.cs",
+        "Assets/Tests/EditMode/AIDecisionSystemTests.cs",
+        "Assets/Tests/EditMode/SaveSystemCoreTests.cs"
       ],
-      "notes": "[要望][仲間AI] 現行戦術の「プレイヤーを狙う相手」は敵から騎士への関係を調べる。新たに騎士自身が選択した対象を使う任意フィルターを戦術卓に追加する。既存3Dの攻撃用マルチロックは入力保持中だけ対象世代を公開する。受入条件は、有効時にシスターの通常の視認・敵性条件と現在のマークの両方を満たす候補だけを残し、複数なら既存の距離・HP等の並び順を使うこと。候補なしは既存の次ルール設定に従う。ロック解除・死亡・世代交代・ロード後に古い対象を使わず、任意設定と旧セーブの既定動作を保つ。"
+      "notes": "戦術卓の新しい対象フィルターを確定して開き直し、保存スロットから復元した。旧セーブでオフになること、敵を騎士がマークする向きと敵が騎士を狙う向きを区別すること、複数のマークを既存の優先順で並べること、対象なしは次ルール設定に従うことを検証。ゲームパッドで騎士の攻撃を保持中にマークし、シスターの実際の攻撃対象を確認した。遮蔽・敵性変化・死亡・同一ハッシュの世代交代・ロック解除・スロットロード後は古い候補を選ばない。ロックを条件に選定した標的だけを新たな攻撃の前に再確認する。Unity 6000.6.8f1 の EditMode 2535件と PlayMode 861件が成功。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs": "564a99d9cb65501a1d468671088d113cf7bc830f3ce7ecc2582c22f895ba040f",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "8807adea7a937698c006a1a2ed7c5e593adec94d2d4f634aca4c7c9770efd002",
+        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "c559bede8ad4d39cd7f4f03ff0444cbdbfb46bc0e5b93bba4d402d41333b0360",
+        "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "65cfeeb2c9f699c59fea251f50b021aef854f549e675444c91d5a1c8b6591adc",
+        "Assets/MyAsset/Core/AI/Core/TargetFilter.cs": "d7ac8239b174eeaf6c1d7e1e1289fa5a687585093c05941f69f20026257fa83e",
+        "Assets/MyAsset/Core/AI/RuleBuilder/ExpeditionCompanionAISettings.cs": "6abd2cc7d0b2c51f72c52849773317d8279f8bf98bdd5d03031745d445da44ae",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "8f66a320bd5ad8c50099e566ec56d8f3a1619e3ca69384f49bc05a9d220b3eac",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "521288a52146e0ea1138c04c8c0c091015ced969c58170421ae30e27aef673e2",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.TargetFilter.cs": "c6b3b92020f585bf9da6dc4d457f3e52384cbb94acc618f861747f18147ff188",
+        "Assets/Tests/EditMode/AICore_TargetSelectorExtendedTests.cs": "b2f2ccf6861a9c51e33605d90464712c31560cff611b92ed57490c18060b58e3",
+        "Assets/Tests/EditMode/AIDecisionSystemTests.cs": "11e68c8b017c8a2cf36f42ef8cf2900f869913cc773fd4a4cff325713cfd4b88",
+        "Assets/Tests/EditMode/SaveSystemCoreTests.cs": "c5d93b779f87c727835c40e91b898a5677e704532e23bbc71ed697479dacb078",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterPlayerLock.cs": "851401e9a34290e32e8da9c33a10291646d1171a266b4a9453c4db70199a578f",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "2383637ce95fed9b1f49498e921d3e35f0d40b27ec726637024dc28e5ee86907"
+      }
     }
   },
   {
@@ -20924,17 +20962,19 @@
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterPlayerLock.cs"
       ],
-      "notes": "戦術・ルール・条件比較欄・行動候補の説明をフォーカスまたはホバーで表示し、条件の種類の変更にも追従する。ダイアログ再描画や画面を閉じた後に前の項目の表示を残さない。利用できない行動の説明を読む操作と、その行動を選ぶ操作を区別する。 Unity 6000.6.8f1 の EditMode 2524件・PlayMode 858件成功（EditMode.vglPZMxS、PlayMode.wWnlAYRo）。",
+      "notes": "戦術・ルール・条件比較欄・行動候補の説明をフォーカスまたはホバーで表示し、条件の種類の変更にも追従する。ダイアログ再描画や画面を閉じた後に前の項目の表示を残さない。利用できない行動の説明を読む操作と、その行動を選ぶ操作を区別する。 Unity 6000.6.8f1 の EditMode 2524件・PlayMode 858件成功（EditMode.vglPZMxS、PlayMode.wWnlAYRo）。 戦術卓で「騎士がロックオン中の敵」と逆向きの「騎士を狙っている相手」の説明を読み分け、個別に保存・復元できることを追加確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/RuleBuilder/ConditionTypeMetadata.cs": "9832cc2fcc973219bf0135506ef2f987b84aecfbb063d5bc8aa7efa4cd58aa8e",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs": "46b720cd7af5dc968b2a616a310c67c2b50160a634f51169e99a3fc8e7c5436d",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.Conditions.cs": "254746c6c2ce1bf7f4678b732e7ce9e319bdaef6268b61a4dc37c19f2247c3af",
-        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.TargetFilter.cs": "7fb774c827ea233d991c35c878dcae174dde5886e47c5624311c4c49b2045a8a",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.TargetFilter.cs": "c6b3b92020f585bf9da6dc4d457f3e52384cbb94acc618f861747f18147ff188",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "ae98b2552cdb5a0bf7f69eb9e07038bf9ed95cd637cec8d75c73eb1cb10b0aee",
         "Assets/MyAsset/UI/CompanionAISettings/CompanionAISettings.uxml": "3ec87a0f1de1ca247c818eaa8ec77f70387eb02e8da6e7235e98e76b901adebf",
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "96bd215d770b8fc23c9688ae6d305254dd93d1b065474ec8762bef7d63265ea7"
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "96bd215d770b8fc23c9688ae6d305254dd93d1b065474ec8762bef7d63265ea7",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterPlayerLock.cs": "851401e9a34290e32e8da9c33a10291646d1171a266b4a9453c4db70199a578f"
       }
     }
   },
