@@ -35,6 +35,7 @@ namespace Game.Runtime
                 _loadRevision = _saves?.LoadRevision ?? 0;
             }
 
+            // 入力を伴わない直接の支援要求も受け付ける。敵へのワープには別途、有効な押下時のマークが必要。
             internal bool IsCurrent(ActorRef caster, ActorRef recipient) => !Requester.IsValid ||
                 (_input != null && caster == _caster && recipient == Requester && _inputRevision == _input._cooperationRevision
                 && ReferenceEquals(_saves, GameManager.Saves) && _loadRevision == (_saves?.LoadRevision ?? 0)

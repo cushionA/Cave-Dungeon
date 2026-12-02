@@ -294,10 +294,20 @@ namespace Game.Tests.PlayMode
             Assert.IsNull(root.Q<Button>(behindButton), "A stale button cannot change the setting after losing the item.");
             Assert.AreEqual(1, GameManager.Inventory.Add(warpId, ItemCategory.CompanionMagic, 1, 1));
             yield return null;
-            Assert.IsNotNull(root.Q<Button>(besideButton));
+            Button focusedDestination = root.Q<Button>(besideButton);
+            Assert.IsNotNull(focusedDestination);
+            focusedDestination.Focus();
+            Assert.IsTrue(loadout.TrySetWarpDestination(CooperationWarpDestination.BehindLockedEnemy));
+            yield return null;
+            yield return null;
+            Assert.AreSame(root.Q<Button>(besideButton), root.panel.focusController.focusedElement,
+                "Changing the selected destination externally must preserve the focused button.");
+
             Assert.IsTrue(loadout.TryEquipCooperation(wardId));
             yield return null;
+            yield return null;
             Assert.IsNull(root.Q<Button>(besideButton), "An open page must hide the destination when the equipped action changes.");
+            Assert.AreSame(root.Q<Button>("loadout-tab-cooperation"), root.panel.focusController.focusedElement);
             Cancel(root.Q<Button>("loadout-cooperation-4243"));
             Assert.AreEqual("Player", input.currentActionMap.name);
         }

@@ -84,8 +84,8 @@ namespace Game.Runtime
             if (_overlay != null && !CanEdit()) { Close(); }
             else if (_overlay != null && _section == Section.Cooperation && _displayedWarpDestination != EquippedWarpDestination())
             {
-                RenderPage();
-                Focus(_tabs[(int)Section.Cooperation]);
+                Button focused = _body.panel?.focusController.focusedElement as Button;
+                RenderPage(focused != null && _body.contentContainer.Contains(focused) ? focused.name : null);
             }
             UpdateShortcut();
             if (!_openPending) { return; }
@@ -253,7 +253,7 @@ namespace Game.Runtime
             _ => true,
         };
 
-        private void RenderPage()
+        private void RenderPage(string focusName = null)
         {
             for (int i = 0; i < _tabs.Length; i++) { MarkSelected(_tabs[i], (int)_section == i); }
             _body.Clear();
@@ -281,6 +281,12 @@ namespace Game.Runtime
                 case Section.Journal:
                     RenderJournal();
                     break;
+            }
+
+            if (focusName != null)
+            {
+                Button next = _body.Q<Button>(focusName);
+                Focus(next != null && next.enabledInHierarchy ? next : _tabs[(int)_section]);
             }
         }
 
@@ -492,9 +498,7 @@ namespace Game.Runtime
             bool accepted = change();
             if (!CanEdit()) { Close(); return; }
             ShowStatus(accepted ? string.Empty : "変更できませんでした");
-            RenderPage();
-            Button next = _body.Q<Button>(focusName);
-            Focus(next != null && next.enabledInHierarchy ? next : _tabs[(int)_section]);
+            RenderPage(focusName);
         }
 
         private void ShowStatus(string text)

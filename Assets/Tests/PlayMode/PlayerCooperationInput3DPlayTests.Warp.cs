@@ -70,6 +70,27 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(nestedCast);
             Assert.That(Vector3.Distance(_knight.Motor.FeetPosition, secondDeparture), Is.GreaterThan(1.5f));
             Assert.That(GameManager.Data.GetVitals(caster.Hash).currentMp, Is.EqualTo(13f).Within(0.15f));
+
+            yield return WaitForSupportToFinish();
+            _companion.transform.position = sister;
+            Vector3 thirdDeparture = _knight.Motor.FeetPosition;
+            Assert.IsTrue(new CoopWarpLanding3D().TryFind(_knight, _companion.GetComponent<CharacterActor3D>(),
+                behind: false, out Pose safeLanding));
+            Assert.That(Vector3.Distance(thirdDeparture, safeLanding.position), Is.GreaterThan(1.5f));
+            // Keep MP at its cap so passive recovery does not mask a charge or refund.
+            GameManager.Data.GetVitals(caster.Hash).maxMp = 11;
+            GameManager.Data.GetVitals(caster.Hash).currentMp = 11f;
+            Assert.That(_companion.CooperationCooldownRemaining, Is.Positive);
+            float cooldownEnd = Time.fixedTime + _companion.CooperationCooldownRemaining;
+
+            TapKeyboard();
+            yield return new WaitForFixedUpdate();
+
+            AssertHeldPosition(thirdDeparture, _knight);
+            Assert.AreEqual(1, starts);
+            Assert.IsFalse(_companion.IsCooperating);
+            Assert.That(GameManager.Data.GetVitals(caster.Hash).currentMp, Is.EqualTo(11f));
+            Assert.That(Time.fixedTime + _companion.CooperationCooldownRemaining, Is.EqualTo(cooldownEnd).Within(0.001f));
         }
 
         [UnityTest]
