@@ -16,15 +16,15 @@
         <ui:VisualElement name="config-audio-page" class="config-device-page">
             <ui:ScrollView name="config-audio-scroll" class="config-device-scroll" horizontal-scroller-visibility="Hidden">
                 <ui:VisualElement class="config-volume-row">
-                    <ui:SliderInt name="config-volume-se" label="効果音（SE）" low-value="0" high-value="100" tooltip="攻撃や調べる操作などの効果音です。ドラッグ、または左右で音量を変更します。" class="config-slider"/>
+                    <ui:SliderInt name="config-volume-se" label="効果音（SE）" low-value="0" high-value="100" tooltip="効果音の音量をドラッグで調整します。左右の入力では5%ずつ変更します。" class="config-slider"/>
                     <ui:Label name="config-volume-se-value" class="config-volume-value" picking-mode="Ignore"/>
                 </ui:VisualElement>
                 <ui:VisualElement class="config-volume-row">
-                    <ui:SliderInt name="config-volume-bgm" label="BGM" low-value="0" high-value="100" tooltip="背景で流れる音楽の音量です。ドラッグ、または左右で変更します。" class="config-slider"/>
+                    <ui:SliderInt name="config-volume-bgm" label="BGM" low-value="0" high-value="100" tooltip="背景で流れる音楽の音量をドラッグで調整します。左右の入力では5%ずつ変更します。" class="config-slider"/>
                     <ui:Label name="config-volume-bgm-value" class="config-volume-value" picking-mode="Ignore"/>
                 </ui:VisualElement>
                 <ui:VisualElement class="config-volume-row">
-                    <ui:SliderInt name="config-volume-ambience" label="環境音" low-value="0" high-value="100" tooltip="洞窟などで聞こえる環境音の音量です。ドラッグ、または左右で変更します。" class="config-slider"/>
+                    <ui:SliderInt name="config-volume-ambience" label="環境音" low-value="0" high-value="100" tooltip="洞窟などで聞こえる環境音の音量をドラッグで調整します。左右の入力では5%ずつ変更します。" class="config-slider"/>
                     <ui:Label name="config-volume-ambience-value" class="config-volume-value" picking-mode="Ignore"/>
                 </ui:VisualElement>
             </ui:ScrollView>

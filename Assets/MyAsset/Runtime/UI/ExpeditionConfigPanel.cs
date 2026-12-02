@@ -270,14 +270,14 @@ namespace Game.Runtime
             return picked == _cancelCapture || (picked != null && _cancelCapture.Contains(picked));
         }
 
-        private static void Focus(VisualElement button)
+        private static void Focus(VisualElement control)
         {
-            if (button?.panel == null) { return; }
-            button.Focus();
-            button.schedule.Execute(() =>
+            if (control?.panel == null) { return; }
+            control.Focus();
+            control.schedule.Execute(() =>
             {
-                if (button.panel != null && button.panel.focusController.focusedElement == null
-                    && button.enabledInHierarchy && button.resolvedStyle.display != DisplayStyle.None) { button.Focus(); }
+                if (control.panel != null && control.panel.focusController.focusedElement == null
+                    && control.enabledInHierarchy && control.resolvedStyle.display != DisplayStyle.None) { control.Focus(); }
             });
         }
     }
