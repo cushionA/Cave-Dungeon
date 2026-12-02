@@ -35,7 +35,10 @@
     border-radius: 5px;
 }
 
-.expedition-menu-button {
+/* Unity の標準 Button は状態ごとに背景も切り替える。パネル内のボタンでは
+   画像・地色・文字色を一緒に指定し、:hover:active:focus の組み合わせでも維持する。 */
+.expedition-menu-panel .expedition-menu-button,
+.expedition-menu-panel Button.expedition-menu-button {
     color: var(--expedition-text-color);
     background-color: var(--expedition-button-color);
     background-image: var(--expedition-button-art);
@@ -44,26 +47,31 @@
     border-radius: 4px;
 }
 
-.expedition-menu-button:hover {
+.expedition-menu-panel .expedition-menu-button:enabled:hover,
+.expedition-menu-panel .expedition-menu-button:enabled:focus,
+.expedition-menu-panel .expedition-menu-button:enabled:active,
+.expedition-menu-panel Button.expedition-menu-button:enabled:hover,
+.expedition-menu-panel Button.expedition-menu-button:enabled:focus,
+.expedition-menu-panel Button.expedition-menu-button:enabled:active {
+    color: var(--expedition-text-color);
+    background-image: var(--expedition-button-art);
     background-color: var(--expedition-hover-color);
 }
 
-.expedition-menu-button.expedition-menu-tab--selected {
-    background-color: var(--expedition-selected-color);
-    border-bottom-color: var(--expedition-selection-color);
-    border-bottom-width: 4px;
-}
-
-.expedition-menu-button:focus {
+.expedition-menu-panel .expedition-menu-button:enabled:focus,
+.expedition-menu-panel Button.expedition-menu-button:enabled:focus {
     border-color: var(--expedition-focus-color);
 }
 
-.expedition-menu-button.expedition-menu-tab--selected:focus {
-    border-bottom-color: var(--expedition-selection-color);
+.expedition-menu-panel .expedition-menu-button:enabled:active,
+.expedition-menu-panel Button.expedition-menu-button:enabled:active {
+    background-color: var(--expedition-active-color);
 }
 
-.expedition-menu-button:active {
-    background-color: var(--expedition-active-color);
+.expedition-menu-panel Button.expedition-menu-button.expedition-menu-tab--selected:enabled {
+    background-color: var(--expedition-selected-color);
+    border-bottom-color: var(--expedition-selection-color);
+    border-bottom-width: 4px;
 }
 
 .expedition-menu-tab-icon {

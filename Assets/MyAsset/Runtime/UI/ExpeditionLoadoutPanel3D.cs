@@ -470,11 +470,13 @@ namespace Game.Runtime
         });
 
         private static void MarkSelected(Button button, bool selected)
-        {
-            button.style.backgroundColor = selected ? new StyleColor(new Color(0.36f, 0.28f, 0.14f)) : new StyleColor(StyleKeyword.Null);
-            button.style.unityFontStyleAndWeight = selected ? FontStyle.Bold : FontStyle.Normal;
-        }
+            => button.EnableInClassList("expedition-menu-tab--selected", selected);
 
-        private static Button NewButton(string name, string title, Action click) => new Button(click) { name = name, text = title };
+        private static Button NewButton(string name, string title, Action click)
+        {
+            var button = new Button(click) { name = name, text = title };
+            button.AddToClassList("expedition-menu-button");
+            return button;
+        }
     }
 }

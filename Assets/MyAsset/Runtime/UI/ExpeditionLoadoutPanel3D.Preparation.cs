@@ -81,7 +81,7 @@ namespace Game.Runtime
             {
                 bool active = i == (int)page;
                 _pages[i].style.display = active ? DisplayStyle.Flex : DisplayStyle.None;
-                _pageTabs[i].EnableInClassList("expedition-menu-tab--selected", active);
+                MarkSelected(_pageTabs[i], active);
             }
 
             VisualElement host = _pages[(int)page];

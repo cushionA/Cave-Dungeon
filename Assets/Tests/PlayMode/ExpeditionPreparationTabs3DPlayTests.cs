@@ -27,6 +27,23 @@ namespace Game.Tests.PlayMode
             Assert.That(settings?.parent, Is.SameAs(battle.parent));
             Assert.That(root.panel.focusController.focusedElement, Is.SameAs(battle));
             Assert.That(battle.ClassListContains("expedition-menu-tab--selected"), Is.True);
+            Button weapons = root.Q<Button>("loadout-tab-weapons");
+            Button cores = root.Q<Button>("loadout-tab-cores");
+            Button selectedGear = root.Q<Button>("loadout-weapon-4201");
+            Button emptySlot = root.Q<Button>("loadout-weapon-slot-1");
+            foreach (Button button in new[] { weapons, cores, selectedGear, emptySlot })
+            {
+                Assert.That(button.ClassListContains("expedition-menu-button"), Is.True, button.name);
+                Assert.That(System.Math.Abs(button.resolvedStyle.color.grayscale - button.resolvedStyle.backgroundColor.grayscale),
+                    Is.GreaterThan(0.45f), button.name);
+            }
+            Assert.That(weapons.resolvedStyle.borderBottomColor, Is.EqualTo(battle.resolvedStyle.borderBottomColor));
+            Assert.That(selectedGear.resolvedStyle.borderBottomColor, Is.EqualTo(weapons.resolvedStyle.borderBottomColor));
+            Assert.That(cores.resolvedStyle.borderBottomColor, Is.Not.EqualTo(weapons.resolvedStyle.borderBottomColor));
+            Submit(root, "loadout-tab-cores");
+            yield return null;
+            Assert.That(cores.resolvedStyle.borderBottomColor, Is.EqualTo(battle.resolvedStyle.borderBottomColor));
+            Assert.That(weapons.resolvedStyle.borderBottomColor, Is.Not.EqualTo(cores.resolvedStyle.borderBottomColor));
 
             using (NavigationMoveEvent right = NavigationMoveEvent.GetPooled(NavigationMoveEvent.Direction.Right))
             {

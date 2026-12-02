@@ -73,9 +73,17 @@ namespace Game.Tests.PlayMode
             foreach (PlayerInput existing in PlayerInput.all) { Preserve(existing.actions); }
             Keyboard keys = null;
             Mouse mouse = null;
+            InputSettings settings = InputSystem.settings;
+            var previousRouting = settings.editorInputBehaviorInPlayMode;
+            var previousFocus = settings.backgroundBehavior;
+            bool previousBackground = Application.runInBackground;
             try
             {
                 PlayerPrefs.DeleteKey(preference);
+                // バッチ実行にフォーカスされたGame Viewはない。仮想キーボードをPlayerに配送する。
+                Application.runInBackground = true;
+                settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
                 keys = InputSystem.AddDevice<Keyboard>();
                 mouse = InputSystem.AddDevice<Mouse>();
                 yield return LoadMock();
@@ -86,15 +94,22 @@ namespace Game.Tests.PlayMode
                 input.actions = _pickupActions;
                 input.neverAutoSwitchControlSchemes = true;
                 input.SwitchCurrentControlScheme("Keyboard&Mouse", keys, mouse);
+                input.SwitchCurrentActionMap("Player");
                 yield return null;
 
                 InputAction shortcut = input.actions["Player/WeaponSwitch"];
+                Assert.That(input.currentActionMap, Is.SameAs(shortcut.actionMap));
+                Assert.That(shortcut.controls, Does.Contain(keys.tabKey));
+                int presses = 0;
+                shortcut.performed += _ => presses++;
                 int index = shortcut.GetBindingIndex(new InputBinding { path = "<Keyboard>/tab" });
                 Assert.That(index, Is.GreaterThanOrEqualTo(0));
                 string rowId = $"config-binding-{shortcut.bindings[index].id:N}";
                 VisualElement root = Find<UIDocument>("Expedition loadout and growth").rootVisualElement;
                 ConfigPanelTestInput.Tap(keys, Key.Tab);
+                Assert.That(presses, Is.EqualTo(1), "The simulated Tab must reach the preparation shortcut.");
                 yield return null;
+                Assert.That(input.currentActionMap.name, Is.EqualTo("UI"));
                 Submit(root, "prep-tab-settings");
                 Submit(root, "config-bindings");
                 Assert.That(root.Q<Button>(rowId).text, Does.Contain(shortcut.GetBindingDisplayString(index)));
@@ -124,6 +139,9 @@ namespace Game.Tests.PlayMode
             {
                 if (keys != null && keys.added) { InputSystem.RemoveDevice(keys); }
                 if (mouse != null && mouse.added) { InputSystem.RemoveDevice(mouse); }
+                settings.editorInputBehaviorInPlayMode = previousRouting;
+                settings.backgroundBehavior = previousFocus;
+                Application.runInBackground = previousBackground;
                 foreach (var entry in overrides)
                 {
                     if (entry.Key != null && entry.Key.SaveBindingOverridesAsJson() != entry.Value)
