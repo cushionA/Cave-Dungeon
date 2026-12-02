@@ -201,6 +201,38 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void ExpeditionTactics_LegacyTargetFilterAndConfirmedPlayerLockRoundTrip()
+        {
+            using var settings = new ExpeditionCompanionAISettings();
+            _saveManager.Register(settings);
+            var oldSlot = new SaveSlotData(0);
+            oldSlot.entries[settings.SaveId] = "{\"version\":1,\"modes\":[],\"tactics\":[],\"confirmed\":["
+                + "{\"companionId\":\"sister\",\"config\":{\"modes\":[{\"targetSelects\":["
+                + "{\"filter\":{\"belong\":2},\"continueIfEmpty\":true}]}]}}]}";
+            _saveManager.SetSlotData(0, oldSlot);
+            Assert.IsTrue(_saveManager.Load(0));
+            Assert.IsTrue(settings.TryGetConfirmed("sister", out CompanionAIConfig tactic));
+            AITargetSelect selection = tactic.modes[0].targetSelects[0];
+            Assert.IsFalse(selection.EffectiveFilter.lockedByPlayer);
+            Assert.AreEqual(CharacterBelong.Enemy, selection.EffectiveFilter.belong);
+            Assert.IsTrue(selection.continueIfEmpty);
+
+            selection.filter.lockedByPlayer = true;
+            tactic.modes[0].targetSelects[0] = selection;
+            settings.SetConfirmed("sister", tactic);
+            Assert.IsNotNull(_saveManager.Save(1));
+            Assert.IsTrue(_saveManager.Load(0));
+            Assert.IsTrue(settings.TryGetConfirmed("sister", out CompanionAIConfig old));
+            Assert.IsFalse(old.modes[0].targetSelects[0].EffectiveFilter.lockedByPlayer);
+            Assert.IsTrue(_saveManager.Load(1));
+            Assert.IsTrue(settings.TryGetConfirmed("sister", out CompanionAIConfig restored));
+            AITargetSelect saved = restored.modes[0].targetSelects[0];
+            Assert.IsTrue(saved.EffectiveFilter.lockedByPlayer);
+            Assert.AreEqual(CharacterBelong.Enemy, saved.EffectiveFilter.belong);
+            Assert.IsTrue(saved.continueIfEmpty);
+        }
+
+        [Test]
         public void ExpeditionTactics_UnlinkedModes_RoundTripAsEmbeddedCopies()
         {
             using ExpeditionCompanionAISettings settings = new();

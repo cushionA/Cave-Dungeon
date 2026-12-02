@@ -144,10 +144,11 @@ namespace Game.Core
                     actionIndex = 0,
                     probability = 100,
                 };
-                if (modeData.targetsProtectedPlayer || modeData.stunMustLastBeyondSeconds > 0f)
+                if (modeData.targetsProtectedPlayer || modeData.lockedByPlayer || modeData.stunMustLastBeyondSeconds > 0f)
                 {
                     AITargetSelect priority = nearestEnemy;
                     priority.filter.targetsProtectedPlayer = modeData.targetsProtectedPlayer;
+                    priority.filter.lockedByPlayer = modeData.lockedByPlayer;
                     priority.filter.stunMustLastBeyondSeconds = modeData.stunMustLastBeyondSeconds;
                     priority.continueIfEmpty = true;
                     targetSelects.Add(priority);

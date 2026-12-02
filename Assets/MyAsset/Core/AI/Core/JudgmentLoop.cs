@@ -20,6 +20,7 @@ namespace Game.Core
         // 旧SoA互換経路だけで使用。Runtimeの標的正本はAITargetRelations。
         private int _currentTargetHash;
         private float _targetJudgeTimer;
+        private ActorRef _targetRequiringPlayerLock;
         private float _actionJudgeTimer;
         private AIObservationContext _observation;
         private AITargetRelations _targets;
@@ -70,11 +71,30 @@ namespace Game.Core
             _owner = owner.actor;
             _observation = observation;
             _targets = targets;
+            if (_targetRequiringPlayerLock.IsValid) { RecheckPlayerLock(owner); }
             return true;
+        }
+
+        private void RecheckPlayerLock(in AIActorObservation owner)
+        {
+            ActorRef current = CurrentTargetRef;
+            if (current.IsValid && current != _targetRequiringPlayerLock)
+            {
+                _targetRequiringPlayerLock = default;
+                return;
+            }
+            if (current.IsValid && _observation.TryGetActor(current.Hash, out AIActorObservation target)
+                && target.actor == current && AIQueryKernel.IsPlayerLockedEnemy(owner, target)) { return; }
+
+            // 標的と行動は別タイマー。既発動の行動は完了させ、次の行動判定は新しい標的で行う。
+            InvalidateDecision();
+            SetTarget(0);
+            _targetJudgeTimer = 0f;
         }
 
         private void SetTarget(int hash)
         {
+            if (hash == 0) { _targetRequiringPlayerLock = default; }
             if (_targets == null) { _currentTargetHash = hash; return; }
             ActorRef target = hash != 0 && _observation.TryGetActor(hash, out AIActorObservation value) ? value.actor : default;
             _targets.SetTarget(_owner, target);
@@ -275,6 +295,11 @@ namespace Game.Core
                 return;
             }
             SetTarget(result.targetHash);
+            if (result.targetSelectIndex >= 0)
+            {
+                _targetRequiringPlayerLock = _compiledMode.selects[result.targetSelectIndex].filter.lockedByPlayer
+                    ? result.target : default;
+            }
             if (result.actionIndex >= 0)
             {
                 ExecuteSelectedAction(result.actionIndex, result);

@@ -169,6 +169,43 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator CountAndNearbyFactionChips_ShowPlayerLockAsTheirOnlyFilter()
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            CompanionAIConfig tactic = NewTactic("Support");
+            TargetFilter playerLock = new TargetFilter { lockedByPlayer = true };
+            tactic.modes[0].actions = new[] { new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Guard } };
+            tactic.modes[0].actionRules = new[]
+            {
+                new AIRule
+                {
+                    actionIndex = 0, probability = 100,
+                    conditions = new[]
+                    {
+                        new AICondition { conditionType = AIConditionType.Count, filter = playerLock },
+                        new AICondition { conditionType = AIConditionType.NearbyFaction, filter = playerLock },
+                        new AICondition { conditionType = AIConditionType.Count },
+                    },
+                },
+            };
+            sister.SetAIConfig(tactic);
+            panel.OpenFor(sister);
+            yield return null;
+            Submit(Root.Q("mode-slots-container").Q<Button>());
+            Submit(DialogButton("モード詳細を編集"));
+            Submit(Root.Q<Button>(className: "unified-action-row"));
+
+            List<Button> chips = Root.Q(className: "unified-action-editor-dialog").Query<Button>(className: "condition-chip__body").ToList();
+            Assert.AreEqual(3, chips.Count);
+            const string lockSummary = "[騎士がロックオン中の敵]";
+            Assert.That(chips[0].text, Does.StartWith(ConditionTypeMetadata.GetLabel(AIConditionType.Count)).And.EndWith(lockSummary));
+            Assert.That(chips[1].text, Does.StartWith(ConditionTypeMetadata.GetLabel(AIConditionType.NearbyFaction)).And.EndWith(lockSummary));
+            Assert.That(chips[2].text, Does.Not.Contain(lockSummary));
+        }
+
+        [UnityTest]
         public IEnumerator ExistingActionRules_NavigationEditsOnlyTheSecondRuleAndSkipsTheReadOnlyDefault()
         {
             CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);

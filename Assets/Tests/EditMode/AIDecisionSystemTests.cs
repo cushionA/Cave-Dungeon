@@ -551,6 +551,78 @@ namespace Game.Tests.EditMode
 
         [TestCase(false)]
         [TestCase(true)]
+        public void PlayerLockFilter_UsesOnlyTheMarkCapturedForThisTick(bool scheduled)
+        {
+            _observations.Capture(++_tick, 0f);
+            AIObservationContext observation = _observations.Observation;
+            Assert.IsTrue(observation.TryGetActor(20, out AIActorObservation far));
+            TargetFilter filter = new TargetFilter { lockedByPlayer = true };
+            Assert.AreEqual(0, SelectFromCurrentObservation(filter, scheduled));
+            observation.AddActor(AIActorObservation.Capture(far.actor, _data.GetVitals(20),
+                _data.GetCombatStats(20), _data.GetFlags(20), lockedByPlayer: true));
+            Assert.AreEqual(20, SelectFromCurrentObservation(filter, scheduled));
+
+            _observations.Capture(++_tick, 0.1f);
+            Assert.AreEqual(0, SelectFromCurrentObservation(filter, scheduled));
+            Assert.AreEqual(10, SelectFromCurrentObservation(default, scheduled));
+        }
+
+        [TestCase(false, false)]
+        [TestCase(false, true)]
+        [TestCase(true, false)]
+        [TestCase(true, true)]
+        public void LostPlayerLock_RechecksOnlyTheRuleThatSuppliedTheTargetBeforeTheNextAction(
+            bool scheduled, bool selectedThroughLock)
+        {
+            _observations.Capture(++_tick, 0f);
+            AIObservationContext observation = _observations.Observation;
+            Assert.IsTrue(observation.TryGetActor(20, out AIActorObservation far));
+            observation.AddActor(AIActorObservation.Capture(far.actor, _data.GetVitals(20),
+                _data.GetCombatStats(20), _data.GetFlags(20), lockedByPlayer: true));
+            RecordingBackend backend = new RecordingBackend();
+            using JudgmentLoop loop = CreateLoop(1, backend);
+            AIMode mode = CreateMode();
+            mode.judgeInterval = new Vector2(10f, 0.2f);
+            AITargetSelect first = mode.targetSelects[0];
+            first.filter.lockedByPlayer = selectedThroughLock;
+            first.isDescending = true;
+            first.continueIfEmpty = true;
+            AITargetSelect fallback = mode.targetSelects[0];
+            fallback.filter.lockedByPlayer = !selectedThroughLock;
+            mode.targetSelects = new[] { first, fallback };
+            mode.targetRules = new[] { new AIRule { actionIndex = 0 }, new AIRule { actionIndex = 1 } };
+            loop.SetMode(mode);
+            loop.ForceEvaluate();
+            List<int> candidates = new List<int> { 10, 20 };
+
+            void Evaluate(float deltaTime)
+            {
+                Assert.IsTrue(loop.UseObservation(observation, _observations.Targets));
+                if (scheduled)
+                {
+                    AIDecisionSystem decisions = _core.AIDecisions;
+                    decisions.BeginTick(observation);
+                    loop.PrepareTick(deltaTime, candidates, observation.Time, decisions);
+                    decisions.Schedule();
+                    decisions.CompleteAndApply();
+                }
+                else { loop.Tick(deltaTime, candidates, observation.Time); }
+            }
+
+            Evaluate(0.01f);
+            Assert.AreEqual(20, backend.Target);
+            int attacks = backend.Count;
+            int cancellations = backend.Cancellations;
+            if (!selectedThroughLock) { _data.GetVitals(10).position = new Vector2(15f, 0f); }
+            _observations.Capture(++_tick, 0.21f);
+            Evaluate(0.2f);
+            Assert.AreEqual(attacks + 1, backend.Count);
+            Assert.AreEqual(selectedThroughLock ? 10 : 20, backend.Target);
+            Assert.AreEqual(cancellations, backend.Cancellations);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
         public void AIDecisionSystem_StunFilterRequiresKnownTimeStrictlyBeyondTheHorizon(bool scheduled)
         {
             _observations.Capture(++_tick, 0f);
@@ -847,6 +919,7 @@ namespace Game.Tests.EditMode
         {
             public int Count;
             public int Target;
+            public int Cancellations;
             public int Action;
             public System.Action AfterExecute;
             public System.Action OnTick;
@@ -860,7 +933,7 @@ namespace Game.Tests.EditMode
                 AfterExecute?.Invoke();
                 return true;
             }
-            public void CancelCurrent() { }
+            public void CancelCurrent() { Cancellations++; }
             public void Tick(float deltaTime) { OnTick?.Invoke(); }
         }
     }

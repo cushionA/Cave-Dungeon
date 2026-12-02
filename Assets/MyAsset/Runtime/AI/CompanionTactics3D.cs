@@ -12,6 +12,7 @@ namespace Game.Runtime
         private readonly CharacterActor3D _owner;
         private readonly ActorRef _ownerRef;
         private readonly CharacterActor3D _knight;
+        private readonly PlayerCharacterInput3D _knightInput;
         private readonly GameActionRuntime _actions;
         private readonly GameEvents _events;
         private readonly SaveManager _saves;
@@ -48,6 +49,7 @@ namespace Game.Runtime
             _owner = owner;
             _ownerRef = owner.Actor;
             _knight = knight;
+            _knightInput = knight != null ? knight.GetComponent<PlayerCharacterInput3D>() : null;
             _actions = actions;
             _events = GameManager.Events;
             _saves = GameManager.Saves;
@@ -131,6 +133,9 @@ namespace Game.Runtime
             PhysicsScene world = _owner.gameObject.scene.GetPhysicsScene();
             SoACharaDataDic data = GameManager.Data;
             data.GetAllHashes(_hashes);
+            ActionTargetSelection playerLocks = default;
+            IReadOnlyList<ActorRef> marks = _knightInput != null ? _knightInput.MultiLockTargets : Array.Empty<ActorRef>();
+            for (int i = 0; i < marks.Count; i++) { playerLocks.TryAdd(marks[i]); }
             Physics.SyncTransforms();
             foreach (int hash in _hashes)
             {
@@ -143,7 +148,8 @@ namespace Game.Runtime
                 Vector3 position = actor.Motor.FeetPosition;
                 // 平面距離を使う既存戦術には床面方向を渡し、観測と実際の当たり判定は3Dで行う。
                 vitals.position = new Vector2(position.x, position.z);
-                _observation.AddActor(AIActorObservation.Capture(reference, vitals, data.GetCombatStats(hash), data.GetFlags(hash)));
+                _observation.AddActor(AIActorObservation.Capture(reference, vitals, data.GetCombatStats(hash), data.GetFlags(hash),
+                    lockedByPlayer: playerLocks.Contains(reference)));
                 _targets.Register(reference);
             }
             _actions.CaptureObservedAttackWindups3D(_observation, _ownerRef);

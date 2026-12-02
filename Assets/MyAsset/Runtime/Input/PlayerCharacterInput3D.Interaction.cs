@@ -74,7 +74,7 @@ namespace Game.Runtime
 
         private void QueueInteraction(InputAction.CallbackContext context)
         {
-            if (_heldInteractionTarget == null || !IsInteractionSaveCurrent(_heldInteractionSave)
+            if (_heldInteractionTarget == null || !IsInputSaveCurrent(_heldInteractionSave)
                 || !TryGetInteractionOwner(out ActorRef owner)
                 || owner != _heldInteractionOwner || !_heldInteractionTarget.TryGetDistanceSquared(_actor, out _))
             {
@@ -110,11 +110,11 @@ namespace Game.Runtime
             _pendingInteractionTarget = null;
             _pendingInteractionOwner = default;
             _pendingInteractionSave = default;
-            return target != null && IsInteractionSaveCurrent(save) && TryGetInteractionOwner(out ActorRef owner) && owner == pressedOwner
+            return target != null && IsInputSaveCurrent(save) && TryGetInteractionOwner(out ActorRef owner) && owner == pressedOwner
                 && target.TryInteract(_actor);
         }
 
-        private static bool IsInteractionSaveCurrent((SaveManager Manager, ulong Revision) save)
+        private static bool IsInputSaveCurrent((SaveManager Manager, ulong Revision) save)
             => save.Manager != null && ReferenceEquals(save.Manager, GameManager.Saves)
                 && !save.Manager.IsApplyingLoad && save.Manager.LoadRevision == save.Revision;
 

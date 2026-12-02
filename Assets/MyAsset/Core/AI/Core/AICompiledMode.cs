@@ -29,6 +29,7 @@ namespace Game.Core
     internal struct AIDecisionResult
     {
         public int targetHash;
+        public int targetSelectIndex;
         public int actionIndex;
         public AISceneGimmick gimmick;
         public ActorRef owner;

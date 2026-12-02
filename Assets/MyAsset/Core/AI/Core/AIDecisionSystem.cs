@@ -424,7 +424,7 @@ namespace Game.Core
                 _combat[i] = new AICombatValues
                 {
                     attack = actor.attackPower, defense = actor.defensePower, weaknesses = actor.weakPoints,
-                    physicsScene = actor.physicsScene
+                    lockedByPlayer = actor.lockedByPlayer, physicsScene = actor.physicsScene
                 };
             }
             _scores.Clear();
@@ -491,12 +491,12 @@ namespace Game.Core
                     for (int c = 0; c < mode.conditions.Length; c++)
                     {
                         _conditions[conditionStart + c] = mode.conditions[c];
-                        _usesCandidateFacts |= mode.conditions[c].filter.RequiresObservedTargetFacts;
+                        _usesCandidateFacts |= mode.conditions[c].filter.RequiresTargetOrStunSamples;
                     }
                     for (int s = 0; s < mode.selects.Length; s++)
                     {
                         _selects[selectStart + s] = mode.selects[s];
-                        _usesCandidateFacts |= mode.selects[s].filter.RequiresObservedTargetFacts;
+                        _usesCandidateFacts |= mode.selects[s].filter.RequiresTargetOrStunSamples;
                     }
                     ruleStart += mode.rules.Length;
                     conditionStart += mode.conditions.Length;
@@ -707,7 +707,7 @@ namespace Game.Core
                 actor = new AIActorObservation(actors[index], positions[index], flags[index], hp[index],
                     values.hpPercent, values.hpFraction, values.mpPercent, values.staminaPercent, values.armorPercent,
                     values.currentMp, values.currentStamina,
-                    stats.attack, stats.defense, stats.weaknesses, stats.physicsScene);
+                    stats.attack, stats.defense, stats.weaknesses, stats.physicsScene, stats.lockedByPlayer);
                 return true;
             }
 

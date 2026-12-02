@@ -4,6 +4,7 @@ using System.Reflection;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using R3;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
@@ -132,6 +133,120 @@ namespace Game.Tests.PlayMode
             }
             GameManager.Projectiles3D.CollectLockWarnings(fourth.Actor, warnings);
             Assert.That(warnings, Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator SisterTactic_AttacksTheNearestMarkedEnemyThenUsesItsFallbackAfterRelease()
+        {
+            CharacterActor3D first = AddEnemy("First knight mark", new Vector3(0f, 1.2f, 3f));
+            CharacterActor3D second = AddEnemy("Second knight mark", new Vector3(2f, 1.2f, 3f));
+            CharacterActor3D unmarked = AddEnemy("Nearest to sister", new Vector3(5f, 1.2f, 1f));
+            CharacterActor3D sister = CreateActor("Sister", new Vector3(5f, 1.2f, 2f), CharacterBelong.Ally);
+            sister.Definition.feature = CharacterFeature.Companion;
+            CompanionController3D companion = sister.gameObject.AddComponent<CompanionController3D>();
+            companion.ConfigureForTest(_knight);
+            AttackInfo shot = CreateSkill();
+            shot.multiLockRange = 0f;
+            typeof(CompanionController3D).GetField("attacks", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(companion, new[] { shot });
+            yield return null;
+            Physics.SyncTransforms();
+
+            SetButton(_pad.rightShoulder, true);
+            SetStick(Vector2.right);
+            CollectionAssert.AreEqual(new[] { first.Actor, second.Actor }, _adapter.MultiLockTargets);
+            sister.gameObject.SetActive(true);
+            companion.SetAIConfig(new CompanionAIConfig
+            {
+                modes = new[] { new AIMode
+                {
+                    targetSelects = new[]
+                    {
+                        new AITargetSelect { filter = new TargetFilter { lockedByPlayer = true },
+                            sortKey = TargetSortKey.Distance, continueIfEmpty = true },
+                        new AITargetSelect { filter = new TargetFilter { belong = CharacterBelong.Enemy },
+                            sortKey = TargetSortKey.Distance },
+                    },
+                    targetRules = new[] { new AIRule { actionIndex = 0, probability = 100 },
+                        new AIRule { actionIndex = 1, probability = 100 } },
+                    actions = new[] { new ActionSlot { execType = ActionExecType.Attack, paramId = 0 } },
+                    actionRules = new[] { new AIRule { actionIndex = 0, probability = 100 } },
+                    defaultActionIndex = -1,
+                } },
+            });
+            var attacks = new List<ActionExecution>();
+            using var listener = GameManager.Events.OnActionExecution.Subscribe(signal =>
+            {
+                if (signal.kind == ActionSignalKind.Started && signal.execution.ownerRef == sister.Actor)
+                {
+                    attacks.Add(signal.execution);
+                }
+            });
+            for (int i = 0; i < 30 && attacks.Count == 0; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(attacks.Count, Is.EqualTo(1));
+            Assert.That(attacks[0].targetRef, Is.EqualTo(second.Actor),
+                "The closest enemy to the sister is unmarked, and the first mark is farther from her than the second.");
+
+            SetButton(_pad.rightShoulder, false);
+            Assert.That(_adapter.MultiLockTargets, Is.Empty);
+            GameManager.Actions.Execution.Cancel(attacks[0].instanceId, force: true);
+            for (int i = 0; i < 30 && attacks.Count < 2; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(attacks.Count, Is.EqualTo(2));
+            Assert.That(attacks[1].targetRef, Is.EqualTo(unmarked.Actor),
+                "The next attack must run the configured fallback with the current empty lock set.");
+        }
+
+        [UnityTest]
+        public IEnumerator SisterTactic_RequiresSightAndHostilityAndRejectsDeadRecycledAndPreloadMarks()
+        {
+            CharacterActor3D target = AddEnemy("Marked enemy", new Vector3(0f, 1.2f, 3f));
+            CharacterActor3D sister = CreateActor("Sister", new Vector3(4f, 1.2f, 4f), CharacterBelong.Ally);
+            sister.Definition.feature = CharacterFeature.Companion;
+            sister.gameObject.SetActive(true);
+            BoxCollider wall = new GameObject("Screen on the sister's ray").AddComponent<BoxCollider>();
+            wall.transform.position = new Vector3(2f, 2f, 3.5f);
+            wall.size = new Vector3(0.5f, 3f, 0.5f);
+            wall.enabled = false;
+            yield return null;
+            Physics.SyncTransforms();
+            using var tactics = new CompanionTactics3D(sister, _knight, GameManager.Actions, null, 15f, 1, 1f);
+            var select = new AITargetSelect { filter = new TargetFilter { lockedByPlayer = true }, sortKey = TargetSortKey.Distance };
+            int Select() => TargetSelector.SelectTarget(select, sister.Actor.Hash, tactics.Capture());
+
+            SetButton(_pad.rightShoulder, true);
+            ActorRef original = target.Actor;
+            CollectionAssert.AreEqual(new[] { original }, _adapter.MultiLockTargets);
+            Assert.AreEqual(original.Hash, Select());
+            wall.enabled = true;
+            Assert.AreEqual(0, Select(), "The knight's mark must not reveal an enemy behind the sister's cover.");
+            CollectionAssert.AreEqual(new[] { original }, _adapter.MultiLockTargets);
+            wall.enabled = false;
+            GameManager.Data.GetFlags(original.Hash).Belong = CharacterBelong.Ally;
+            Assert.AreEqual(0, Select(), "A marked enemy that joined the party is no longer hostile.");
+            GameManager.Data.GetFlags(original.Hash).Belong = CharacterBelong.Enemy;
+            Assert.AreEqual(original.Hash, Select());
+            GameManager.Data.GetVitals(original.Hash).currentHp = 0;
+            Assert.AreEqual(0, Select());
+
+            target.gameObject.SetActive(false);
+            target.gameObject.SetActive(true);
+            Assert.That(target.Actor.Hash, Is.EqualTo(original.Hash));
+            Assert.That(target.Actor, Is.Not.EqualTo(original));
+            Assert.AreEqual(0, Select(), "The live replacement has the same hash but was never marked.");
+            SetButton(_pad.rightShoulder, false);
+            SetButton(_pad.rightShoulder, true);
+            CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
+            Assert.AreEqual(target.Actor.Hash, Select());
+
+            Assert.IsNotNull(GameManager.Saves.Save(0));
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            Assert.That(_pad.rightShoulder.isPressed, Is.True);
+            Assert.That(_adapter.MultiLockTargets, Is.Empty);
+            Assert.AreEqual(0, Select(), "Holding the button across a load cannot retain the previous selection.");
+            SetButton(_pad.rightShoulder, false);
+            SetButton(_pad.rightShoulder, true);
+            CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
+            Assert.AreEqual(target.Actor.Hash, Select());
         }
 
         private static readonly bool[] ChargedDamageSourceModes = { false, true };

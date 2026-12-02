@@ -42,6 +42,7 @@ namespace Game.Core
         public int attack;
         public int defense;
         public Element weaknesses;
+        public bool lockedByPlayer;
         public PhysicsScene2D physicsScene;
     }
 
@@ -197,6 +198,7 @@ namespace Game.Core
                 ? (candidate.flags.Belong & filter.belong) != filter.belong : (candidate.flags.Belong & filter.belong) == 0)) { return false; }
             if (filter.feature != 0 && ((filter.filterFlags & FilterBitFlag.FeatureAnd) != 0
                 ? (candidate.flags.Feature & filter.feature) != filter.feature : (candidate.flags.Feature & filter.feature) == 0)) { return false; }
+            if (filter.lockedByPlayer && !IsPlayerLockedEnemy(owner, candidate)) { return false; }
             if (!filter.MatchesWeaknesses(candidate.weakPoints)) { return false; }
             if (filter.distanceRange.x > 0f || filter.distanceRange.y > 0f)
             {
@@ -224,6 +226,10 @@ namespace Game.Core
             }
             return known;
         }
+
+        internal static bool IsPlayerLockedEnemy(in AIActorObservation owner, in AIActorObservation candidate) =>
+            candidate.lockedByPlayer && IsLiving(candidate) && AttackTargetRules.CanAffect(
+                owner.actor, owner.flags.Belong, candidate.actor, candidate.flags.Belong, AttackTargetRelation.Hostile);
 
         private static bool TargetsProtectedPlayer<TWorld>(in AIActorObservation owner, in AIActorObservation candidate,
             ref TWorld world, out bool known) where TWorld : struct, IAIReadWorld
@@ -312,6 +318,7 @@ namespace Game.Core
             where TCandidates : struct, IAICandidates
         {
             AIProgramRanges ranges = program.Ranges;
+            int targetSelectIndex = -1;
             if (selectTarget && ranges.hasTargetRules)
             {
                 int previousTarget = targetHash;
@@ -321,7 +328,8 @@ namespace Game.Core
                     if (!MatchesRule(rule, ownerHash, previousTarget, ref world, ref program)) { continue; }
                     if (rule.actionIndex >= 0 && rule.actionIndex < ranges.selectCount)
                     {
-                        AITargetSelect select = program.GetTargetSelect(ranges.selectStart + rule.actionIndex);
+                        targetSelectIndex = rule.actionIndex;
+                        AITargetSelect select = program.GetTargetSelect(ranges.selectStart + targetSelectIndex);
                         targetHash = SelectTarget(select, ownerHash, ref world, ref candidates);
                         if (targetHash == 0 && select.continueIfEmpty) { continue; }
                     }
@@ -350,7 +358,7 @@ namespace Game.Core
                 }
                 if (actionIndex < 0 || actionIndex >= ranges.actionCount) { actionIndex = -1; }
             }
-            return new AIDecisionResult { targetHash = targetHash, actionIndex = actionIndex, gimmick = gimmick };
+            return new AIDecisionResult { targetHash = targetHash, targetSelectIndex = targetSelectIndex, actionIndex = actionIndex, gimmick = gimmick };
         }
 
         private static bool TryChooseGimmick<TWorld, TProgram>(in AIRuleRange rule,
