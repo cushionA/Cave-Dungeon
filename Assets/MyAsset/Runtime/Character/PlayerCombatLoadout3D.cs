@@ -564,32 +564,32 @@ namespace Game.Runtime
         private static bool GrantStarter(int itemId, ItemCategory category) =>
             Owns(itemId, category) || GameManager.Inventory.Add(itemId, category, 1, 1) == 1;
 
-        private WeaponOption FindWeapon(int id)
+        internal WeaponOption FindWeapon(int id)
         {
             WeaponOption option = FindUnique(weapons, id, static entry => entry.ItemId);
             return option != null && option.Equipment != null && option.Equipment.Slot == EquipSlot.Weapon
                 && Has3DAttack(option.Attack) ? option : null;
         }
 
-        private CoreOption FindCore(int id)
+        internal CoreOption FindCore(int id)
         {
             CoreOption option = FindUnique(cores, id, static entry => entry.ItemId);
             return option != null && option.Equipment != null && option.Equipment.Slot == EquipSlot.Core ? option : null;
         }
 
-        private ShieldOption FindShield(int id)
+        internal ShieldOption FindShield(int id)
         {
             ShieldOption option = FindUnique(shields, id, static entry => entry.ItemId);
             return option != null && option.Equipment != null && option.Equipment.Slot == EquipSlot.Shield ? option : null;
         }
 
-        private SpellOption FindSpell(int id)
+        internal SpellOption FindSpell(int id)
         {
             SpellOption option = FindUnique(spells, id, static entry => entry.ItemId);
             return option != null && Has3DAttack(option.Attack) && option.Attack.category == AttackCategory.Magic ? option : null;
         }
 
-        private CooperationOption FindCooperation(int id)
+        internal CooperationOption FindCooperation(int id)
         {
             if (!HasCooperationOptions) { return null; }
             CooperationOption option = FindUnique(cooperationOptions, id, static entry => entry.ItemId);

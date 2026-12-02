@@ -26,6 +26,7 @@ namespace Game.Runtime
             foldout.AddToClassList("target-filter-foldout");
             foldout.value = false;
             foldout.text = "対象キャラクター: " + FormatFilterSummary(current);
+            foldout.tooltip = "陣営、特徴、弱点、距離などを指定して、判定の対象になる相手を絞り込みます。";
 
             Action updateSummary = () =>
             {
@@ -55,7 +56,7 @@ namespace Game.Runtime
             belongSection.Add(belongLabel);
 
             Toggle belongAndToggle = new Toggle("全ての陣営に一致（AND）");
-            belongAndToggle.tooltip = "OFF: いずれか一致 / ON: 全て一致";
+            belongAndToggle.tooltip = "オンにすると、選んだ陣営にすべて属する相手が候補になります。オフではひとつでも一致すれば候補になります。";
             belongAndToggle.value = (current.filterFlags & FilterBitFlag.BelongAnd) != 0;
             belongAndToggle.RegisterValueChangedCallback(evt =>
             {
@@ -84,6 +85,7 @@ namespace Game.Runtime
                 }
                 CharacterBelong captured = belong;
                 Toggle t = new Toggle(belong.ToString());
+                t.tooltip = $"{GetFactionName(belong)}のキャラクターを候補にします。";
                 t.value = (current.belong & captured) != 0;
                 t.AddToClassList("condition-row__flag-toggle");
                 t.RegisterValueChangedCallback(evt =>
@@ -112,7 +114,7 @@ namespace Game.Runtime
             featureSection.Add(featureLabel);
 
             Toggle featureAndToggle = new Toggle("全ての特徴に一致（AND）");
-            featureAndToggle.tooltip = "OFF: いずれか一致 / ON: 全て一致";
+            featureAndToggle.tooltip = "オンにすると、選んだ特徴をすべて持つ相手が候補になります。オフではひとつでも持っていれば候補になります。";
             featureAndToggle.value = (current.filterFlags & FilterBitFlag.FeatureAnd) != 0;
             featureAndToggle.RegisterValueChangedCallback(evt =>
             {
@@ -141,6 +143,7 @@ namespace Game.Runtime
                 }
                 CharacterFeature captured = feat;
                 Toggle t = new Toggle(feat.ToString());
+                t.tooltip = $"「{GetFeatureName(feat)}」の特徴を持つキャラクターを候補にします。";
                 t.value = (current.feature & captured) != 0;
                 t.AddToClassList("condition-row__flag-toggle");
                 t.RegisterValueChangedCallback(evt =>
@@ -169,7 +172,7 @@ namespace Game.Runtime
             weakSection.Add(weakLabel);
 
             Toggle weakAndToggle = new Toggle("全ての属性に一致（AND）");
-            weakAndToggle.tooltip = "OFF: いずれか一致 / ON: 全て一致";
+            weakAndToggle.tooltip = "オンにすると、選んだ属性がすべて弱点の相手が候補になります。オフではどれかひとつが弱点なら候補になります。";
             weakAndToggle.value = (current.filterFlags & FilterBitFlag.WeakPointAnd) != 0;
             weakAndToggle.RegisterValueChangedCallback(evt =>
             {
@@ -198,6 +201,7 @@ namespace Game.Runtime
                 }
                 Element captured = elem;
                 Toggle t = new Toggle(GetElementLabel(elem));
+                t.tooltip = $"{GetElementLabel(elem)}属性を弱点に持つ相手を候補にします。";
                 t.value = (current.weakPoint & captured) != 0;
                 t.AddToClassList("condition-row__flag-toggle");
                 t.RegisterValueChangedCallback(evt =>
@@ -229,6 +233,7 @@ namespace Game.Runtime
             distRow.AddToClassList("mode-detail-inline-row");
 
             FloatField distMin = new FloatField("最小");
+            distMin.tooltip = "シスターからこの距離以上にいる相手を候補にします。0mで下限を外します。";
             distMin.value = current.distanceRange.x;
             distMin.RegisterValueChangedCallback(evt =>
             {
@@ -241,6 +246,7 @@ namespace Game.Runtime
             distRow.Add(distMin);
 
             FloatField distMax = new FloatField("最大");
+            distMax.tooltip = "シスターからこの距離以内にいる相手を候補にします。";
             distMax.value = current.distanceRange.y;
             distMax.RegisterValueChangedCallback(evt =>
             {
@@ -255,6 +261,7 @@ namespace Game.Runtime
             foldout.Add(distSection);
 
             Toggle targetsPlayer = new Toggle("プレイヤーを狙っている相手");
+            targetsPlayer.tooltip = "プレイヤーを現在の攻撃対象にしている相手だけを候補にします。";
             targetsPlayer.value = current.targetsProtectedPlayer;
             targetsPlayer.RegisterValueChangedCallback(evt =>
             {
@@ -279,6 +286,28 @@ namespace Game.Runtime
 
             return foldout;
         }
+
+        private static string GetFactionName(CharacterBelong belong) => belong switch
+        {
+            CharacterBelong.Ally => "味方陣営",
+            CharacterBelong.Enemy => "敵陣営",
+            CharacterBelong.Neutral => "中立陣営",
+            _ => belong.ToString(),
+        };
+
+        private static string GetFeatureName(CharacterFeature feature) => feature switch
+        {
+            CharacterFeature.Player => "プレイヤー",
+            CharacterFeature.Companion => "仲間",
+            CharacterFeature.Summon => "召喚",
+            CharacterFeature.NPC => "NPC",
+            CharacterFeature.Minion => "手下",
+            CharacterFeature.MiniBoss => "中ボス",
+            CharacterFeature.Boss => "ボス",
+            CharacterFeature.Ghost => "霊体",
+            CharacterFeature.Flying => "飛行",
+            _ => feature.ToString(),
+        };
 
         /// <summary>
         /// TargetFilter の概要を1行で返す（Foldout ヘッダー用）。
@@ -467,7 +496,7 @@ namespace Game.Runtime
                     });
                 });
                 editButton.text = "編集";
-                editButton.tooltip = "このターゲット選定を編集";
+                editButton.tooltip = "この選定で候補にする相手と、その中で誰を優先するかを変更します。";
                 editButton.AddToClassList("mode-detail-row__button");
                 editButton.AddToClassList("secondary-button");
                 row.Add(editButton);
@@ -508,8 +537,6 @@ namespace Game.Runtime
 
                 container.Add(row);
             }
-
-            AttachTooltipHandlers(container);
         }
 
         /// <summary>
@@ -585,7 +612,7 @@ namespace Game.Runtime
                     });
                 });
                 editButton.text = "編集";
-                editButton.tooltip = "このターゲットルールを編集";
+                editButton.tooltip = "このルールの条件と発動確率、成立時に使うターゲット選定を変更します。上のルールから順に判定します。";
                 editButton.AddToClassList("mode-detail-row__button");
                 editButton.AddToClassList("secondary-button");
                 row.Add(editButton);
@@ -618,8 +645,6 @@ namespace Game.Runtime
 
                 container.Add(row);
             }
-
-            AttachTooltipHandlers(container);
         }
 
         /// <summary>
@@ -650,7 +675,7 @@ namespace Game.Runtime
             if (initialSortIndex < 0) initialSortIndex = 0;
 
             DropdownField sortDropdown = new DropdownField("並び順キー", sortChoices, initialSortIndex);
-            sortDropdown.tooltip = "候補の中から最優先を1体選ぶための判断基準";
+            sortDropdown.tooltip = "候補を比べる基準を選びます。例えばHP割合を昇順にすると、残りHPの割合が最も低い相手を選びます。";
             sortDropdown.RegisterValueChangedCallback(evt =>
             {
                 int newIdx = sortDropdown.index;
@@ -668,6 +693,7 @@ namespace Game.Runtime
             sortSection.Add(descToggle);
 
             Toggle continueIfEmpty = new Toggle("候補がいないときは次の選定ルールへ");
+            continueIfEmpty.tooltip = "候補がいないとき、オンなら次の切替ルールを調べます。オフなら標的なしで選定を終えます。";
             continueIfEmpty.value = working.continueIfEmpty;
             continueIfEmpty.RegisterValueChangedCallback(evt => working.continueIfEmpty = evt.newValue);
             sortSection.Add(continueIfEmpty);
@@ -689,7 +715,6 @@ namespace Game.Runtime
             dialog.Add(buttons);
 
             ShowDialog(dialog);
-            AttachTooltipHandlers(dialog);
         }
 
         /// <summary>
@@ -794,6 +819,7 @@ namespace Game.Runtime
                 });
             });
             addCondButton.text = "＋ 条件を追加";
+            addCondButton.tooltip = "ターゲット切替に必要な条件を追加します。ルール内の条件はすべて満たす必要があります。";
             addCondButton.AddToClassList("mode-detail-add-button");
             conditionsSection.Add(addCondButton);
 
@@ -803,7 +829,6 @@ namespace Game.Runtime
             dialog.Add(buttons);
 
             ShowDialog(dialog);
-            AttachTooltipHandlers(dialog);
         }
     }
 }

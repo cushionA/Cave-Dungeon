@@ -75,6 +75,163 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Tooltip_ActionPickerHoverAndFocusExplainNewChoicesAndClearAfterRedraw()
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            sister.SetAIConfig(NewTactic("Support"));
+            panel.OpenFor(sister);
+            yield return null;
+
+            Submit(Root.Q("mode-slots-container").Q<Button>());
+            Submit(DialogButton("モード詳細を編集"));
+            Submit(DialogButton("＋ 行動を追加"));
+            Submit(DialogButton("継続行動"));
+            VisualElement popup = Root.Q("tooltip-panel");
+            Label help = popup.Q<Label>("tooltip-text");
+            Button choice = Root.Q("dialog-layer").Query<Button>(className: "action-picker-item")
+                .ToList().First(item => item.enabledInHierarchy);
+            Assert.IsNotEmpty(choice.tooltip);
+            Assert.AreNotEqual(choice.text, choice.tooltip);
+
+            using (PointerOverEvent hover = PointerOverEvent.GetPooled())
+            {
+                hover.target = choice;
+                choice.SendEvent(hover);
+            }
+            Assert.IsTrue(popup.ClassListContains("tooltip-panel--visible"));
+            Assert.AreEqual(choice.tooltip, help.text);
+            choice.Focus();
+            using (PointerOutEvent leave = PointerOutEvent.GetPooled())
+            {
+                leave.target = choice;
+                choice.SendEvent(leave);
+            }
+            Assert.AreEqual(choice.tooltip, help.text, "フォーカスが残れば説明も残る");
+            Submit(DialogButton("即時行動"));
+            Assert.IsFalse(popup.ClassListContains("tooltip-panel--visible"));
+            Assert.IsEmpty(help.text);
+            VisualElement next = Root.Q("dialog-layer").Q(className: "action-picker-unavailable");
+            Assert.IsNotNull(next);
+            Assert.IsFalse(next.Q<Button>().enabledInHierarchy);
+            Assert.IsNotEmpty(next.tooltip);
+            next.Focus();
+            Assert.AreEqual(next.tooltip, help.text);
+            Submit(Root.Q("dialog-layer")[Root.Q("dialog-layer").childCount - 1]
+                .Query<Button>().ToList().Single(button => button.text == "キャンセル"));
+            Assert.IsFalse(popup.ClassListContains("tooltip-panel--visible"));
+            Assert.IsEmpty(help.text);
+        }
+
+        [UnityTest]
+        public IEnumerator Tooltip_RuleAndTacticExplainKeyboardFocusAndForgetClosedScreen()
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            CompanionAIConfig tactic = NewTactic("Support");
+            tactic.modes[0].actions = new[] { new ActionSlot { execType = ActionExecType.Instant, paramId = (int)InstantAction.Dodge } };
+            tactic.modes[0].actionRules = new[] { new AIRule { actionIndex = 0, probability = 75 } };
+            sister.SetAIConfig(tactic);
+            panel.OpenFor(sister);
+            yield return null;
+
+            Label help = Root.Q<Label>("tooltip-text");
+            Button current = Root.Q("current-tactic-container").Q<Button>();
+            current.Focus();
+            Assert.IsNotEmpty(help.text);
+            Assert.AreEqual(current.tooltip, help.text);
+
+            Submit(Root.Q("mode-slots-container").Q<Button>());
+            Submit(DialogButton("モード詳細を編集"));
+            VisualElement rule = Root.Q(className: "unified-action-row");
+            Assert.IsTrue(rule.canGrabFocus);
+            rule.Focus();
+            Assert.AreEqual(rule.tooltip, help.text);
+            Assert.IsNotEmpty(help.text);
+            Submit((Button)rule);
+            Submit(DialogButton("＋ 条件を追加"));
+            DropdownField comparison = Root.Q(className: "condition-editor-dialog").Query<DropdownField>()
+                .ToList().Single(field => field.label == "比較");
+            comparison.Focus();
+            Assert.IsNotEmpty(comparison.tooltip);
+            Assert.AreEqual(comparison.tooltip, help.text);
+            DropdownField kind = Root.Q<DropdownField>(className: "condition-row__type");
+            kind.Focus();
+            kind.value = ConditionTypeMetadata.GetLabel(AIConditionType.MpAmount);
+            Assert.AreEqual(ConditionTypeMetadata.GetDescription(AIConditionType.MpAmount), help.text);
+            panel.enabled = false;
+            Assert.IsFalse(Root.Q("tooltip-panel").ClassListContains("tooltip-panel--visible"));
+            Assert.IsEmpty(help.text);
+            panel.enabled = true;
+            Assert.IsEmpty(Root.Q<Label>("tooltip-text").text);
+        }
+
+        [UnityTest]
+        public IEnumerator ExistingActionRules_NavigationEditsOnlyTheSecondRuleAndSkipsTheReadOnlyDefault()
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            CompanionAIConfig tactic = NewTactic("Support");
+            tactic.modes[0].actions = new[]
+            {
+                new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Follow },
+                new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Guard },
+            };
+            tactic.modes[0].actionRules = new[]
+            {
+                new AIRule { actionIndex = 0, probability = 80 },
+                new AIRule { actionIndex = 1, probability = 60 },
+            };
+            sister.SetAIConfig(tactic);
+            panel.OpenFor(sister);
+            yield return null;
+            Submit(Root.Q("mode-slots-container").Q<Button>());
+            Submit(DialogButton("モード詳細を編集"));
+            yield return null;
+
+            VisualElement rules = Root.Q(className: "unified-action-list");
+            List<Button> rows = rules.Query<Button>(className: "unified-action-row").ToList();
+            Assert.AreEqual(2, rows.Count);
+            foreach (NavigationMoveEvent.Direction direction in new[]
+                     { NavigationMoveEvent.Direction.Next, NavigationMoveEvent.Direction.Down })
+            {
+                rows[0].Focus();
+                using NavigationMoveEvent move = NavigationMoveEvent.GetPooled(direction);
+                move.target = rows[0];
+                rows[0].SendEvent(move);
+                Assert.AreSame(rows[1], rules.focusController.focusedElement, direction.ToString());
+            }
+
+            VisualElement fallback = rules.Q(className: "unified-action-row--default");
+            Assert.IsFalse(fallback.canGrabFocus);
+            using (NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled())
+            {
+                submit.target = fallback;
+                fallback.SendEvent(submit);
+            }
+            Assert.IsNull(Root.Q(className: "unified-action-editor-dialog"));
+
+            Submit(rows[1]);
+            VisualElement editor = Root.Q(className: "unified-action-editor-dialog");
+            Slider probability = editor.Q<Slider>();
+            Assert.AreEqual(60f, probability.value);
+            probability.value = 35f;
+            Submit(editor.Query<Button>().ToList().Single(button => button.text == "保存"));
+            Submit(DialogButton("保存"));
+            Submit(Root.Q<Button>("save-button"));
+
+            AIRule[] saved = sister.GetAIConfig().modes[0].actionRules;
+            Assert.AreEqual(2, saved.Length);
+            Assert.AreEqual(0, saved[0].actionIndex);
+            Assert.AreEqual(80, saved[0].probability);
+            Assert.AreEqual(1, saved[1].actionIndex);
+            Assert.AreEqual(35, saved[1].probability);
+        }
+
+        [UnityTest]
         public IEnumerator ProjectileConditionPicker_ShowsLegacyDistanceOnlyForExistingRules()
         {
             CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);

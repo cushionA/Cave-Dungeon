@@ -1,0 +1,328 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+using RebindingOperation = UnityEngine.InputSystem.InputActionRebindingExtensions.RebindingOperation;
+
+namespace Game.Runtime
+{
+    public sealed class ExpeditionKeyBindings : IDisposable
+    {
+        internal const string k_Preference = "Expedition.PlayerBindings.v1";
+        private const string k_KeyboardGroup = "Keyboard&Mouse";
+        private const string k_GamepadGroup = "Gamepad";
+        private const string k_Canceled = "入力の変更を取り消しました。";
+
+        public readonly struct Binding
+        {
+            public Guid Id { get; }
+            public string Label { get; }
+            public string Description { get; }
+            public string DisplayName { get; }
+
+            internal Binding(InputAction action, int index, (string label, string description) text)
+            {
+                Id = action.bindings[index].id;
+                Label = text.label;
+                Description = text.description;
+                DisplayName = action.GetBindingDisplayString(index);
+            }
+        }
+
+        [Serializable]
+        private sealed class Settings
+        {
+            public List<Entry> bindings = new List<Entry>();
+        }
+
+        [Serializable]
+        private struct Entry
+        {
+            public string id;
+            public string path;
+        }
+
+        private readonly InputActionAsset _asset;
+        private readonly InputActionMap _map;
+        private RebindingOperation _operation;
+        private Action<string> _finished;
+        private InputControl _captured;
+        public bool IsListening => _operation != null;
+
+        public ExpeditionKeyBindings(InputActionAsset actions)
+        {
+            _asset = actions;
+            _map = actions != null ? actions.FindActionMap("Player") : null;
+            ApplySaved(actions);
+        }
+
+        public IReadOnlyList<Binding> GetBindings(bool gamepad)
+        {
+            var result = new List<Binding>();
+            if (_map == null) { return result; }
+            foreach (InputAction action in _map.actions)
+            {
+                for (int i = 0; i < action.bindings.Count; i++)
+                {
+                    InputBinding binding = action.bindings[i];
+                    if (!InGroup(binding, gamepad)) { continue; }
+                    var text = Describe(action, binding, gamepad);
+                    if (text.label != null) { result.Add(new Binding(action, i, text)); }
+                }
+            }
+            return result;
+        }
+
+        public bool BeginRebind(Guid id, Action<string> finished, Func<bool> pointerOverCancel = null)
+        {
+            if (_map == null || IsListening) { return false; }
+            int index = _map.FindBinding(new InputBinding { id = id }, out InputAction action);
+            if (index < 0) { return false; }
+            InputBinding binding = action.bindings[index];
+            bool gamepad = InGroup(binding, true);
+            if ((!gamepad && !InGroup(binding, false)) || Describe(action, binding, gamepad).label == null) { return false; }
+
+            string message = k_Canceled;
+            _finished = finished;
+            _operation = new RebindingOperation()
+                .WithExpectedControlType(IsVector(action, binding) ? "Vector2" : "Button")
+                .WithControlsHavingToMatchPath(gamepad ? "<Gamepad>" : "<Keyboard>")
+                .WithControlsExcluding("<Keyboard>/anyKey")
+                .WithControlsExcluding("<Pointer>/position")
+                .WithControlsExcluding("<Pointer>/delta")
+                .WithControlsExcluding("<Mouse>/press")
+                .WithControlsExcluding("<Mouse>/clickCount")
+                .WithCancelingThrough("*/{Cancel}")
+                .WithMatchingEventsBeingSuppressed()
+                .WithActionEventNotificationsBeingSuppressed()
+                .OnPotentialMatch(op =>
+                {
+                    if (_captured != null) { return; }
+                    if (op.selectedControl == Mouse.current?.leftButton && pointerOverCancel?.Invoke() == true)
+                    {
+                        op.Cancel();
+                        return;
+                    }
+                    _captured = op.selectedControl;
+                    op.AddCandidate(_captured, float.MaxValue);
+                    InputSystem.onAfterUpdate += CompleteAfterRelease;
+                })
+                .OnApplyBinding((_, path) => message = ChangeBinding(action, index, gamepad, path))
+                .OnComplete(_ => Finish(message))
+                .OnCancel(_ => Finish(k_Canceled));
+            if (!gamepad) { _operation.WithControlsHavingToMatchPath("<Mouse>"); }
+            _operation.Start();
+            return true;
+        }
+
+        // Applying a held control to a Value action can replay it when PlayerInput re-enables the map.
+        private void CompleteAfterRelease()
+        {
+            if (!_captured.device.added) { Cancel(); }
+            else if (!(_captured is ButtonControl button ? button.isPressed : _captured.IsActuated())) { _operation.Complete(); }
+        }
+
+        public void Cancel() => _operation?.Cancel();
+
+        public void Dispose()
+        {
+            _finished = null;
+            Cancel();
+        }
+
+        private void Finish(string message)
+        {
+            InputSystem.onAfterUpdate -= CompleteAfterRelease;
+            _captured = null;
+            Action<string> finished = _finished;
+            _finished = null;
+            _operation.Dispose();
+            _operation = null;
+            finished?.Invoke(message);
+        }
+
+        private string ChangeBinding(InputAction action, int index, bool gamepad, string path)
+        {
+            InputBinding target = action.bindings[index];
+            if (!SupportsPath(action, target, gamepad, path)) { return "その入力はこの操作に割り当てられません。"; }
+            if (SamePath(target.effectivePath, path)) { return "現在の割当と同じです。"; }
+            InputBinding? swap = null;
+            foreach (InputAction other in _map.actions)
+            {
+                foreach (InputBinding binding in other.bindings)
+                {
+                    if (binding.id == target.id || !InGroup(binding, gamepad)) { continue; }
+                    string used = binding.effectivePath;
+                    if (string.IsNullOrEmpty(used)) { continue; }
+                    // A stick and its individual directions cannot be owned by different actions.
+                    if (path.StartsWith(used + "/", StringComparison.OrdinalIgnoreCase)
+                        || used.StartsWith(path + "/", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return "その入力は別の操作で使用中です。";
+                    }
+                    if (!SamePath(used, path)) { continue; }
+                    if (swap.HasValue || Describe(other, binding, gamepad).label == null
+                        || IsVector(other, binding) != IsVector(action, target))
+                    {
+                        return "その入力は別の操作で使用中です。";
+                    }
+                    swap = binding;
+                }
+            }
+
+            Settings settings = ReadSettings();
+            Set(settings, target, path);
+            if (swap.HasValue) { Set(settings, swap.Value, target.effectivePath); }
+            WriteSettings(settings);
+            ApplyToCurrentAssets(target.id, SamePath(path, target.path) ? null : path);
+            if (swap.HasValue)
+            {
+                InputBinding other = swap.Value;
+                ApplyToCurrentAssets(other.id, SamePath(target.effectivePath, other.path) ? null : target.effectivePath);
+            }
+            return swap.HasValue ? "二つの操作の割当を入れ替えました。" : "入力の割当を変更しました。";
+        }
+
+        public void ResetToDefaults()
+        {
+            Cancel();
+            Settings settings = ReadSettings();
+            foreach (Entry entry in settings.bindings)
+            {
+                if (Guid.TryParse(entry.id, out Guid id)) { ApplyToCurrentAssets(id, null); }
+            }
+            PlayerPrefs.DeleteKey(k_Preference);
+            PlayerPrefs.Save();
+        }
+
+        private static void Set(Settings settings, InputBinding binding, string path)
+        {
+            string id = binding.id.ToString();
+            settings.bindings.RemoveAll(entry => entry.id == id);
+            if (!SamePath(path, binding.path)) { settings.bindings.Add(new Entry { id = id, path = path }); }
+        }
+
+        private static Settings ReadSettings()
+        {
+            string json = PlayerPrefs.GetString(k_Preference, "");
+            if (!string.IsNullOrEmpty(json))
+            {
+                try
+                {
+                    var settings = JsonUtility.FromJson<Settings>(json);
+                    if (settings?.bindings != null) { return settings; }
+                }
+                catch (ArgumentException) { }
+            }
+            return new Settings();
+        }
+
+        private static void WriteSettings(Settings settings)
+        {
+            if (settings.bindings.Count == 0) { PlayerPrefs.DeleteKey(k_Preference); }
+            else { PlayerPrefs.SetString(k_Preference, JsonUtility.ToJson(settings)); }
+            PlayerPrefs.Save();
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        private static void ApplyAtStartup() => ApplySaved(InputSystem.actions);
+
+        internal static void ApplySaved(InputActionAsset asset)
+        {
+            InputActionMap map = asset != null ? asset.FindActionMap("Player") : null;
+            if (map == null) { return; }
+            Settings settings = PlayerPrefs.HasKey(k_Preference) ? ReadSettings() : null;
+            // Disabled PlayerInput instances are absent from PlayerInput.all when another screen resets preferences.
+            foreach (InputBinding binding in map.bindings)
+            {
+                if (binding.overridePath == null) { continue; }
+                string id = binding.id.ToString();
+                if (settings == null || !settings.bindings.Exists(entry => entry.id == id)) { Apply(asset, binding.id, null); }
+            }
+            if (settings == null) { return; }
+            foreach (Entry entry in settings.bindings)
+            {
+                if (!string.IsNullOrEmpty(entry.path) && Guid.TryParse(entry.id, out Guid id)) { Apply(asset, id, entry.path); }
+            }
+        }
+
+        private void ApplyToCurrentAssets(Guid id, string path)
+        {
+            Apply(_asset, id, path);
+            InputActionAsset shared = InputSystem.actions;
+            if (shared != _asset) { Apply(shared, id, path); }
+            foreach (PlayerInput player in PlayerInput.all)
+            {
+                if (player.actions != _asset && player.actions != shared) { Apply(player.actions, id, path); }
+            }
+        }
+
+        private static void Apply(InputActionAsset asset, Guid id, string path)
+        {
+            InputActionMap map = asset != null ? asset.FindActionMap("Player") : null;
+            if (map == null) { return; }
+            int index = map.FindBinding(new InputBinding { id = id }, out InputAction action);
+            if (index < 0) { return; }
+            InputBinding binding = action.bindings[index];
+            bool gamepad = InGroup(binding, true);
+            if ((!gamepad && !InGroup(binding, false)) || Describe(action, binding, gamepad).label == null
+                || SamePath(binding.overridePath, path)) { return; }
+            if (path != null && !SupportsPath(action, binding, gamepad, path)) { return; }
+            binding.overridePath = path;
+            action.ApplyBindingOverride(index, binding);
+        }
+
+        private static bool SupportsPath(InputAction action, InputBinding binding, bool gamepad, string path)
+        {
+            string device = InputControlPath.TryGetDeviceLayout(path);
+            if (string.IsNullOrEmpty(device) || !(gamepad ? InputSystem.IsFirstLayoutBasedOnSecond(device, "Gamepad")
+                : InputSystem.IsFirstLayoutBasedOnSecond(device, "Keyboard") || InputSystem.IsFirstLayoutBasedOnSecond(device, "Mouse")))
+            {
+                return false;
+            }
+            string control = InputControlPath.TryGetControlLayout(path);
+            return !string.IsNullOrEmpty(control) && InputSystem.IsFirstLayoutBasedOnSecond(control, IsVector(action, binding) ? "Vector2" : "Button");
+        }
+
+        private static bool SamePath(string left, string right) =>
+            string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
+
+        private static bool InGroup(InputBinding binding, bool gamepad) =>
+            !binding.isComposite && InputBinding.MaskByGroup(gamepad ? k_GamepadGroup : k_KeyboardGroup).Matches(binding);
+
+        private static bool IsVector(InputAction action, InputBinding binding) =>
+            !binding.isPartOfComposite && action.expectedControlType == "Vector2";
+
+        private static (string label, string description) Describe(InputAction action, InputBinding binding, bool gamepad)
+        {
+            switch (action.name)
+            {
+                case "Move":
+                    if (!binding.isPartOfComposite) { return ("移動", "スティックを倒した方向に騎士が移動します。"); }
+                    string direction = binding.name switch { "up" => "上", "down" => "下", "left" => "左", "right" => "右", _ => binding.name };
+                    return ("移動 " + direction + (binding.path.EndsWith("Arrow", StringComparison.OrdinalIgnoreCase) ? "（予備）" : ""),
+                        $"押している間、画面の{direction}方向に騎士が移動します。");
+                case "Look": return gamepad ? ("照準", "号令の対象や地点を狙います。マルチロック技の保持中は、スティックを倒して次の敵を選べます。") : default;
+                case "Attack": return (!gamepad && binding.path.StartsWith("<Keyboard>") ? "通常攻撃（予備）" : "通常攻撃",
+                    "装備中の武器で攻撃します。溜めに対応する攻撃は、押し続けてから離すと放ちます。");
+                case "Jump": return ("ジャンプ", "地面から跳び上がります。");
+                case "Guard": return ("ガード", "押し続けると、装備した盾で身を守ります。");
+                case "HeavyAttack": return ("盾技", "ガードを押しながら使うと、装備した盾の技を発動します。");
+                case "Skill": return ("魔法", "選択中の魔法を使います。マルチロック対応の魔法は、押している間に敵を選び、離すと放ちます。");
+                case "Sprint": return ("回避", "短押しすると移動方向に回避します。静止中は騎士が向いている方向へ回避します。");
+                case "Interact": return ("調べる・会話", "近くの人物に話しかけたり、セーブ地点や転移地点などを調べたりします。");
+                case "GripSwitch": return ("持ち方の切替", "装備中の武器の片手持ちと両手持ちを切り替えます。");
+                case "Cooperation": return ("連携", "シスターに装備中の連携を頼みます。連携ワープは、選んだ設定に従ってシスターのそばかロックした敵の背後へ移動します。");
+                case "FieldOrder": return ("号令", "短押しで選択中の号令を出し、長押しで次の号令に切り替えます。");
+                case "WeaponSwitch": return ("戦闘準備", "戦闘準備を開き、武器・盾・連携などを選びます。");
+                case "Menu": return ("消耗品ベルト", "ベルトの編集画面を開き、持ち出す消耗品を各枠に割り当てます。");
+                case "ItemUse": return ("アイテム使用", "ベルトで選択中の消耗品を使用します。");
+                case "Crouch" when gamepad: goto case "ItemUse";
+                case "Previous": return ("前のアイテム", "消耗品ベルトの前の枠を選びます。");
+                case "Next": return ("次のアイテム", "消耗品ベルトの次の枠を選びます。");
+                default: return default;
+            }
+        }
+    }
+}

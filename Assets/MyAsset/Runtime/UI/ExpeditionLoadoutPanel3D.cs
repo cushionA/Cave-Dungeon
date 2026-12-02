@@ -17,6 +17,8 @@ namespace Game.Runtime
     [RequireComponent(typeof(UIDocument))]
     public sealed class ExpeditionLoadoutPanel3D : MonoBehaviour
     {
+        [SerializeField] private ExpeditionItemPresentationCatalog3D itemPresentation;
+
         private enum Section { Weapons, Cores, Magic, Growth, Cooperation, Shields, Journal }
 
         private static readonly (string id, string title)[] s_Sections =
@@ -34,6 +36,7 @@ namespace Game.Runtime
         [SerializeField] private PlayerCombatLoadout3D loadout;
 
         private readonly Button[] _tabs = new Button[s_Sections.Length];
+        private readonly ExpeditionConfigPanel _config = new();
         private readonly List<(string title, bool completed)> _quests = new();
         private IExpeditionQuestJournalSource _journal;
         private UIDocument _document;
@@ -122,6 +125,7 @@ namespace Game.Runtime
 
         public void Close()
         {
+            _config.Close(restoreFocus: false);
             _overlay?.RemoveFromHierarchy();
             _root = _overlay = null;
             _body = null;
@@ -208,6 +212,9 @@ namespace Game.Runtime
             title.style.fontSize = 18f;
             title.style.unityFontStyleAndWeight = FontStyle.Bold;
             heading.Add(title);
+            var settings = new Button { name = "loadout-config-open", text = "設定", tooltip = "操作の割り当てやアイテムの表示を変更します。" };
+            settings.clicked += () => { if (CanEdit()) { _config.Open(root, _overlay, settings, _input.actions); } };
+            heading.Add(settings);
             heading.Add(NewButton("loadout-close", "閉じる", Close));
             panel.Add(heading);
 
@@ -263,7 +270,7 @@ namespace Game.Runtime
                     RenderWeapons();
                     break;
                 case Section.Cores:
-                    AddChoices("core", loadout.Cores, option => option.ItemId, option => option.DisplayName,
+                    AddChoices("core", ItemCategory.Core, loadout.Cores, option => option.ItemId, option => option.DisplayName,
                         loadout.OwnsCore, loadout.CurrentCoreId, loadout.TryEquipCore);
                     break;
                 case Section.Magic:
@@ -347,7 +354,7 @@ namespace Game.Runtime
             clearButton.SetEnabled(itemId >= 0);
             _body.Add(clearButton);
 
-            AddChoices("weapon", loadout.Weapons, option => option.ItemId, option => option.DisplayName,
+            AddChoices("weapon", ItemCategory.Weapon, loadout.Weapons, option => option.ItemId, option => option.DisplayName,
                 loadout.OwnsWeapon, itemId, id => loadout.TryAssignWeapon(editedSlot, id));
         }
 
@@ -368,7 +375,7 @@ namespace Game.Runtime
             {
                 _body.Add(new Label("連携が未装備です") { name = "loadout-cooperation-empty", pickingMode = PickingMode.Ignore });
             }
-            AddChoices("cooperation", loadout.CooperationOptions, option => option.ItemId, option => option.DisplayName,
+            AddChoices("cooperation", ItemCategory.CompanionMagic, loadout.CooperationOptions, option => option.ItemId, option => option.DisplayName,
                 loadout.OwnsCooperation, equipped, loadout.TryEquipCooperation);
             _displayedWarpDestination = EquippedWarpDestination();
             if (!_displayedWarpDestination.HasValue) { return; }
@@ -398,7 +405,7 @@ namespace Game.Runtime
                 () => Change(clear, () => loadout.TryEquipShield(PlayerCombatLoadoutSelection.k_EmptyItem)));
             clearButton.SetEnabled(equipped >= 0);
             _body.Add(clearButton);
-            AddChoices("shield", loadout.Shields, option => option.ItemId, option => option.DisplayName,
+            AddChoices("shield", ItemCategory.Shield, loadout.Shields, option => option.ItemId, option => option.DisplayName,
                 loadout.OwnsShield, equipped, loadout.TryEquipShield);
         }
 
@@ -421,7 +428,7 @@ namespace Game.Runtime
             clearButton.SetEnabled(selectedSpell >= 0);
             _body.Add(clearButton);
             _body.Add(new Label("選択中の枠にセット") { pickingMode = PickingMode.Ignore });
-            AddChoices("magic", loadout.Spells, option => option.ItemId, option => option.DisplayName,
+            AddChoices("magic", ItemCategory.PlayerMagic, loadout.Spells, option => option.ItemId, option => option.DisplayName,
                 loadout.OwnsSpell, selectedSpell, id => loadout.TryAssignSpell(activeSlot, id));
         }
 
@@ -435,7 +442,7 @@ namespace Game.Runtime
             return "不明な魔法";
         }
 
-        private void AddChoices<T>(string category, IReadOnlyList<T> options, Func<T, int> itemId, Func<T, string> displayName,
+        private void AddChoices<T>(string group, ItemCategory category, IReadOnlyList<T> options, Func<T, int> itemId, Func<T, string> displayName,
             Func<int, bool> owns, int equipped, Func<int, bool> change) where T : class
         {
             bool hasChoices = false;
@@ -444,11 +451,15 @@ namespace Game.Runtime
                 if (option == null) { continue; }
                 int id = itemId(option);
                 if (!owns(id)) { continue; }
-                string name = $"loadout-{category}-{id}";
+                string name = $"loadout-{group}-{id}";
                 bool selected = id == equipped;
-                Button button = NewButton(name, displayName(option), () => Change(name, () => selected || change(id)));
+                if (!hasChoices) { _body.Add(ExpeditionItemDisplay.CreateModeButton()); }
+                string title = displayName(option);
+                Button button = NewButton(name, title, () => Change(name, () => selected || change(id)));
                 MarkSelected(button, selected);
                 _body.Add(button);
+                _body.Add(new ExpeditionItemDisplay(itemPresentation, category, id, title,
+                    ExpeditionEquipmentDescription.Describe(option)));
                 hasChoices = true;
             }
             if (!hasChoices) { _body.Add(new Label("所持している品がありません") { pickingMode = PickingMode.Ignore }); }

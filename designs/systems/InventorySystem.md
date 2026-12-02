@@ -4,6 +4,12 @@ Section: 1 — MVP
 ## 責務
 アイテムの所持・管理・使用。装備品、消耗品、素材、鍵アイテムのカテゴリ管理。
 
+## 3D遠征のアイテム表示
+
+商店、戦闘準備の装備候補、消耗品ベルトの編集では「アイテム表示」で詳細とアイコン＋フレーバーを切り替える。「詳細」は装備重量・技の消費量・消耗品の効果などを実際の定義から表示する。もう一方は品物の絵と短い読み物を表示する。品ごとの表示データはカテゴリとアイテムIDで引き、未登録の品も名称や分類で識別できる。[表示部品](../../Assets/MyAsset/Runtime/UI/ExpeditionItemDisplay.cs)・[遠征の表示カタログ](../../Assets/MyAsset/Data/ExpeditionItemPresentation3D.asset)
+
+表示方法はタイトルや戦闘準備の設定画面でも変更できる。端末単位で保存し、開いている品物の表示に反映する。表示の変更で所持数・装備・ベルトの登録先は変化しない。[実配置の試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs)・[ベルトの試験](../../Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs)
+
 ## 依存
 - 入力: ShopSystem（購入追加）、EnemySystem（ドロップ追加）、探索（拾得）
 - 出力: アイテム使用効果、装備変更要求、OnItemAcquiredイベント

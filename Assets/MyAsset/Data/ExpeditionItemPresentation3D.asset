@@ -1,0 +1,95 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0b04ee77e1594127af05e9a8af934933, type: 3}
+  m_Name: ExpeditionItemPresentation3D
+  m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionItemPresentationCatalog3D
+  entries:
+  - category: 3
+    itemId: 4101
+    displayName: "回復薬"
+    flavorText: "小さな薬瓶。坑道の階段で転んでも割れないよう、底だけは厚いガラスでできている。"
+    icon: {fileID: 21300000, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 3
+    itemId: 4102
+    displayName: "火炎瓶"
+    flavorText: "口に短い導火布を巻いた瓶。使い手の指には、栓を抜いたあともしばらく煤が残る。"
+    icon: {fileID: 21300002, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 0
+    itemId: 4201
+    displayName: "騎士の剣"
+    flavorText: "骸骨騎士の手になじんだ剣。柄に巻いた革だけは、何度も取り替えた跡がある。"
+    icon: {fileID: 21300004, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 0
+    itemId: 4202
+    displayName: "坑道の弩"
+    flavorText: "天井の低い坑道でも構えられる小ぶりな弩。木の台座には弦を張り直した跡がある。"
+    icon: {fileID: 21300006, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 0
+    itemId: 4203
+    displayName: "坑道の弩（拾得）"
+    flavorText: "坑道に残されていた弩。握りにたまった石粉を払えば、まだ弦はよく鳴る。"
+    icon: {fileID: 21300006, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 2
+    itemId: 4211
+    displayName: "探索のコア"
+    flavorText: "親指ほどの石を金具で包んだコア。角の丸みは、長く誰かの掌にあったしるし。"
+    icon: {fileID: 21300008, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 2
+    itemId: 4212
+    displayName: "残り火のコア"
+    flavorText: "冷えたはずの石の奥で、一筋の赤い光が明滅している。火を扱う者が好んで携える。"
+    icon: {fileID: 21300010, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 2
+    itemId: 4213
+    displayName: "残り火のコア（拾得）"
+    flavorText: "補給箱の隅に収められたコア。包み布をほどくと、芯に残った赤い光が見える。"
+    icon: {fileID: 21300010, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 1
+    itemId: 4231
+    displayName: "試作盾"
+    flavorText: "握りの位置を何度も調整した跡がある盾。縁には受け止めた刃の浅い傷が並ぶ。"
+    icon: {fileID: 21300012, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 4
+    itemId: 4221
+    displayName: "追尾弾"
+    flavorText: "狙った相手へ軌道を曲げる光弾の術。薄暗い坑道には、曲がり角を描いた光の尾が残る。"
+    icon: {fileID: 21300014, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 4
+    itemId: 4222
+    displayName: "火輪"
+    flavorText: "地に輪を描いて炎を立ち上げる術。術が解けたあとも、石肌に丸く熱が残る。"
+    icon: {fileID: 21300016, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 4
+    itemId: 4223
+    displayName: "火輪（拾得）"
+    flavorText: "補給箱から見つかった火輪の術。描き始めと終わりを重ねる円が、小さく書き添えられている。"
+    icon: {fileID: 21300016, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 5
+    itemId: 4241
+    displayName: "防御支援"
+    flavorText: "騎士を守るシスターの祈り。ひと息のあいだ、盾を支える腕にもう一つの力が宿る。"
+    icon: {fileID: 21300018, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 5
+    itemId: 4242
+    displayName: "攻撃支援"
+    flavorText: "シスターが騎士の一撃を後押しする祈り。唱え終わりと踏み込みの呼吸をそろえる。"
+    icon: {fileID: 21300020, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 5
+    itemId: 4243
+    displayName: "反射盾"
+    flavorText: "飛来する弾をはね返すシスターの術。薄い光の面に触れた弾は、来た道へ向き直る。"
+    icon: {fileID: 21300022, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 5
+    itemId: 4244
+    displayName: "連携ワープ"
+    flavorText: "シスターが道を結び、騎士だけを呼び寄せる術。選んだ行き先はシスターのそばか、狙った敵の背後。"
+    icon: {fileID: 21300024, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}

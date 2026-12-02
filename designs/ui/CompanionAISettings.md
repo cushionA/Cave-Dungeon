@@ -305,11 +305,7 @@ Root (VisualElement: companion-ai-settings-root)
 - ShortcutDropdown: "このスロットに割り当てるモードを選択"
 - モードスロット上のリンクアイコン: "プリセット参照あり - このモードを上書きすると参照元も全て更新されます"
 
-パッド操作時もツールチップを表示するため、フォーカス時にも表示する方針:
-- `RegisterCallback<FocusInEvent>` でツールチップパネルに文字列を反映
-- `RegisterCallback<FocusOutEvent>` で非表示
-- `RegisterCallback<MouseEnterEvent>` / `MouseLeaveEvent` でも同様
-- `tooltip` 属性だけではパッド操作時に出ないため、カスタムハンドラで対応
+戦術・モード・行動ルール・条件・標的・行動候補は、ポインターを重ねるかキーボード／パッドでフォーカスすると説明を表示する。ルートでポインターとフォーカスの移動を受け取るため、ダイアログを開いた後に生成した選択肢にも適用する。利用できない行動の理由も読める。選択肢の再描画・ダイアログ終了・戦術画面を閉じた際は、取り除いた項目の説明を消す。[表示処理](../../Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs)・[操作の試験](../../Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs)
 
 ---
 

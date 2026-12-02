@@ -329,6 +329,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1ea17972738448ab9484a1ea0a7e07a6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GameCode::Game.Runtime.ConsumableBeltPanel3D
+  itemPresentation: {fileID: 11400000, guid: 083d8c53757547819d872013f5de9c59, type: 2}
   itemUse: {fileID: 1606096594}
 --- !u!114 &25508336
 MonoBehaviour:
@@ -837,6 +838,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 063d6ba177d141d9aaa658f6b306c9bf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionLoadoutPanel3D
+  itemPresentation: {fileID: 11400000, guid: 083d8c53757547819d872013f5de9c59, type: 2}
   loadout: {fileID: 1606096596}
 --- !u!114 &240160148
 MonoBehaviour:
@@ -11862,6 +11864,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: deb5c525f4e1463084753714002e16ba, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionShopPanel3D
+  itemPresentation: {fileID: 11400000, guid: 083d8c53757547819d872013f5de9c59, type: 2}
 --- !u!114 &1033481976
 MonoBehaviour:
   m_ObjectHideFlags: 0

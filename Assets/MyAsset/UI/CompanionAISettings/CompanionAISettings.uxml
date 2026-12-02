@@ -15,7 +15,7 @@
         <!-- ===== タブバー ===== -->
         <ui:VisualElement name="tab-bar" class="tab-bar">
             <ui:Button name="tactic-tab-button" class="tab-button tab-button--active" text="戦術編集" tooltip="戦術とモードを編集" />
-            <ui:Button name="shortcut-tab-button" class="tab-button" text="ショートカット" tooltip="パッドのショートカットに戦術を割当" />
+            <ui:Button name="shortcut-tab-button" class="tab-button" text="ショートカット" tooltip="各ショートカットに割り当てるモードを選びます。" />
         </ui:VisualElement>
 
         <!-- ===== タブコンテンツ ===== -->
@@ -47,9 +47,9 @@
                 <ui:VisualElement name="tactic-editor" class="tactic-editor">
 
                     <ui:VisualElement name="editor-header" class="editor-header">
-                        <ui:TextField name="config-name-field" class="config-name-field" label="戦術名" />
+                        <ui:TextField name="config-name-field" class="config-name-field" label="戦術名" tooltip="戦術一覧でこの組み合わせを見分けるための名前です。" />
                         <ui:VisualElement class="editor-header__buttons">
-                            <ui:Button name="save-button" class="primary-button" text="上書き保存" tooltip="現在編集中の内容でプリセットを上書き" />
+                            <ui:Button name="save-button" class="primary-button" text="上書き保存" tooltip="編集内容を確定します。現在の戦術を編集中ならシスターに反映し、プリセットならその内容を更新します。" />
                             <ui:Button name="save-as-preset-button" class="secondary-button" text="プリセット化" tooltip="現在の戦術を新しいプリセットとして保存" />
                         </ui:VisualElement>
                     </ui:VisualElement>
@@ -96,25 +96,25 @@
                     <ui:VisualElement class="shortcut-slot">
                         <ui:Label class="shortcut-slot__label" text="スロット 1" />
                         <ui:Label class="shortcut-slot__icon" text="↑" />
-                        <ui:DropdownField name="shortcut-dropdown-0" class="shortcut-dropdown" tooltip="このスロットに割り当てる戦術を選択" />
+                        <ui:DropdownField name="shortcut-dropdown-0" class="shortcut-dropdown" tooltip="この枠に登録する戦術モードを選びます。" />
                     </ui:VisualElement>
 
                     <ui:VisualElement class="shortcut-slot">
                         <ui:Label class="shortcut-slot__label" text="スロット 2" />
                         <ui:Label class="shortcut-slot__icon" text="→" />
-                        <ui:DropdownField name="shortcut-dropdown-1" class="shortcut-dropdown" tooltip="このスロットに割り当てる戦術を選択" />
+                        <ui:DropdownField name="shortcut-dropdown-1" class="shortcut-dropdown" tooltip="この枠に登録する戦術モードを選びます。" />
                     </ui:VisualElement>
 
                     <ui:VisualElement class="shortcut-slot">
                         <ui:Label class="shortcut-slot__label" text="スロット 3" />
                         <ui:Label class="shortcut-slot__icon" text="↓" />
-                        <ui:DropdownField name="shortcut-dropdown-2" class="shortcut-dropdown" tooltip="このスロットに割り当てる戦術を選択" />
+                        <ui:DropdownField name="shortcut-dropdown-2" class="shortcut-dropdown" tooltip="この枠に登録する戦術モードを選びます。" />
                     </ui:VisualElement>
 
                     <ui:VisualElement class="shortcut-slot">
                         <ui:Label class="shortcut-slot__label" text="スロット 4" />
                         <ui:Label class="shortcut-slot__icon" text="←" />
-                        <ui:DropdownField name="shortcut-dropdown-3" class="shortcut-dropdown" tooltip="このスロットに割り当てる戦術を選択" />
+                        <ui:DropdownField name="shortcut-dropdown-3" class="shortcut-dropdown" tooltip="この枠に登録する戦術モードを選びます。" />
                     </ui:VisualElement>
 
                 </ui:VisualElement>
@@ -149,7 +149,7 @@
 
         <!-- ===== ツールチップパネル ===== -->
         <ui:VisualElement name="tooltip-panel" class="tooltip-panel" picking-mode="Ignore">
-            <ui:Label name="tooltip-text" class="tooltip-text" />
+            <ui:Label name="tooltip-text" class="tooltip-text" picking-mode="Ignore" />
         </ui:VisualElement>
 
         <!-- ===== トースト通知レイヤー =====

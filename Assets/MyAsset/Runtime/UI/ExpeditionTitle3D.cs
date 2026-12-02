@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using Game.Core;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
@@ -16,6 +17,8 @@ namespace Game.Runtime
         [SerializeField] private string newGameScenePath;
         [SerializeField] private string[] supportedScenePaths = Array.Empty<string>();
         [SerializeField] private string saveFolder = "ExpeditionMock3D";
+        [SerializeField, Tooltip("騎士が生成される前にタイトルから編集するゲームプレイの入力アセット。")]
+        private InputActionAsset gameplayActions;
         [SerializeField, Tooltip("遠征のロード中に停止する、タイトル側の入力と音声のコンポーネント。")]
         private Behaviour[] transitionPresentation = Array.Empty<Behaviour>();
 
@@ -24,6 +27,8 @@ namespace Game.Runtime
         private enum Retirement { None, FailedLaunch, DefeatedExpedition }
 
         private readonly List<Behaviour> _suspendedPresentation = new();
+        private readonly ExpeditionConfigPanel _config = new();
+        private Button _settings;
         private SaveDataStore _store;
         private Label _status;
         private Button[] _buttons;
@@ -50,6 +55,7 @@ namespace Game.Runtime
 
         private void OnDisable()
         {
+            _config.Close(restoreFocus: false);
             // 加算ロードは止められない。完了通知で読み込んだシーンを破棄する。
             if (_busy) { _cancelled = true; }
         }
@@ -75,6 +81,7 @@ namespace Game.Runtime
         {
             VisualElement root = GetComponent<UIDocument>().rootVisualElement;
             if (root == null) { return; }
+            _config.Close(restoreFocus: false);
             root.Clear();
             root.style.flexGrow = 1f;
             root.style.alignItems = Align.Center;
@@ -126,10 +133,20 @@ namespace Game.Runtime
                 if (first == null && button.enabledSelf) { first = button; }
             }
 
+            _settings = new Button(() =>
+            {
+                if (!_busy && isActiveAndEnabled && gameObject.scene == SceneManager.GetActiveScene())
+                {
+                    _config.Open(root, panel, _settings, gameplayActions != null ? gameplayActions : InputSystem.actions);
+                }
+            }) { name = "title-config-open", text = "設定", tooltip = "操作の割り当てやアイテムの表示を変更します。" };
+            _settings.SetEnabled(!_busy);
+            panel.Add(_settings);
             _status = new Label { name = "expedition-title-status" };
             _status.style.minHeight = 20;
             panel.Add(_status);
-            if (first != null) { first.schedule.Execute(first.Focus); }
+            first ??= _settings;
+            first.schedule.Execute(() => { if (!_config.IsOpen) { first.Focus(); } });
         }
 
         private static string SlotText(int index, ExpeditionSlot saved) => saved.Status switch
@@ -141,7 +158,7 @@ namespace Game.Runtime
 
         private void Launch(int slot, bool newGame)
         {
-            if (_busy || gameObject.scene != SceneManager.GetActiveScene()) { return; }
+            if (_busy || _config.IsOpen || gameObject.scene != SceneManager.GetActiveScene()) { return; }
             if (_retry != null && (slot != _retry.Slot || newGame)) { return; }
             if (GameManager.Instance != null)
             {
@@ -174,6 +191,7 @@ namespace Game.Runtime
             _requestedScene = scenePath;
             _requestedSave = saved;
             foreach (Button button in _buttons) { button.SetEnabled(false); }
+            _settings.SetEnabled(false);
             _status.text = "読み込み中…";
             SuspendPresentation();
             SceneManager.sceneLoaded += EnterLoadedWorld;
