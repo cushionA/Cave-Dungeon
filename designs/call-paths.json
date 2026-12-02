@@ -20333,10 +20333,10 @@
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
       "key": "navigate-and-reopen-existing-sister-action-rules-with-keyboard-or-gamepad",
-      "title": "戦術卓の既存行動ルールをキーボード・パッドで選び直して編集できない",
+      "title": "キーボード・パッドで既存の行動ルールを選び直して編集し保存する",
       "implementation_status": "implemented",
-      "connection_status": "partial",
-      "verification": "unverified",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs",
@@ -20350,7 +20350,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs",
-          "symbol": "CompanionAISettingsController.BuildUnifiedActionRow",
+          "symbol": "CompanionAISettingsController.PopulateUnifiedActionRow",
           "kind": "output"
         },
         {
@@ -20360,11 +20360,13 @@
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
-        "Assets/Tests/EditMode/Integration_CompanionAISettingsFlowTests.cs"
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
       ],
-      "notes": "P2・静的確認。2つの保存済み行動ルールを持つモードでTab・方向キーと決定を使う。既存行の編集入口はDialogs.cs:291のClickEventのみで、:373の非フォーカス行の子はLabelだけ。追加直後は:216で自動的に開く。suspend-native-player-input-while-editing-companion-tacticsで追うゲーム入力漏れとは別。受入はキーボードとパッドで2行目を選択・再編集して保存し、その行だけに変更が適用されること。マウス編集を維持し、読取専用の既定行は対象外とする。",
-      "verification_hashes": {}
+      "notes": "既存ルール行にフォーカスして決定すると詳細を開く。2行目だけを選び、発動確率を60から35に変更し、1行目の80を維持して保存する。読み取り専用の既定行はフォーカス・決定の対象から外す。 Unity 6000.6.8f1 の EditMode 2524件・PlayMode 858件成功（EditMode.vglPZMxS、PlayMode.wWnlAYRo）。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs": "81430932a896a31fa049d969b432a7e331af7f568961ce4881cc31db2c85c174",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "96bd215d770b8fc23c9688ae6d305254dd93d1b065474ec8762bef7d63265ea7"
+      }
     }
   },
   {
@@ -20768,6 +20770,341 @@
         "Assets/Tests/PlayMode/PlayerCharacterInput3DPlayTests.cs"
       ],
       "notes": "[P3][予定] 静的確認。地図設計の全体マップに対応するM／Selectは入力定義にある。遠征にはその購読と地図画面がなく、既存の地図テストは訪問データを検証する。ミニマップとピンはFUTURE_TASKSのUI / QoLに記載済み。受入条件は、遠征で地図入力から訪問状況を表示し、閉じると騎士の操作が戻ること。Esc／Startの消耗品ベルトと、セーブ地点で開く転移先一覧は別の操作。"
+    }
+  },
+  {
+    "feature": "UISystem_HUD",
+    "path": {
+      "key": "open-native-expedition-configuration-from-title-and-preparation",
+      "title": "タイトルの設定ボタンと遠征の設定タブからキーコンフィグを開き、元の画面へ戻る",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionTitle3DTestScene.unity",
+          "symbol": "gameplayActions",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.BuildPanel",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.Preparation.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.BuildDocument / ShowPage",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs",
+          "symbol": "ExpeditionConfigPanel.Open / OpenEmbedded / ShowHome / Close",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionConfigPanel3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionPreparationTabs3DPlayTests.cs"
+      ],
+      "notes": "タイトルの設定からキーコンフィグを開き、設定を閉じた後に開始画面へフォーカスが復帰する。遠征メニューの設定タブはアイテムタブと独立する。項目説明を表示し、入力待ちの取消から設定・遠征メニューを閉じると騎士のPlayerマップが操作を受ける。 Unity 6000.6.8f1 の EditMode 2524件・PlayMode 858件成功（EditMode.vglPZMxS、PlayMode.wWnlAYRo）。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs": "1d06054fb0443c21f98e52552e98fa8f45268a16cc1616c9abab5f09fbc17456",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.Preparation.cs": "ccb97e5e68acdad996b28c5f536cae91082cb6b5efdf0ff902371acc22ee89da",
+        "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "c18b66c323000bc9ddff49e9dae22e03c61d29ae54f9bdaf9a7e57cd1263c9af",
+        "Assets/Scenes/ExpeditionTitle3DTestScene.unity": "20d4219e673b2499da3e65f68f1fa1d1a933c58dfe239824074593a7d474eb8e",
+        "Assets/Tests/PlayMode/ExpeditionConfigPanel3DPlayTests.cs": "278c7cd64148005dcadc5c1df3dbab2c4836ad3b513605852bde478cc62ab697",
+        "Assets/Tests/PlayMode/ExpeditionPreparationTabs3DPlayTests.cs": "76bd3b3ec28fbc0bb80e9dc71fdbc86be170127690bb3a91fd3ac0647d5e3d38"
+      }
+    }
+  },
+  {
+    "feature": "UISystem_HUD",
+    "path": {
+      "key": "rebind-native-expedition-controls-and-restore-saved-bindings",
+      "title": "キーコンフィグの操作説明を読み、割り当てを変更・初期化して騎士の操作に反映する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs",
+          "symbol": "ExpeditionConfigPanel.ShowBindings / Listen",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/InputSystem_Actions.inputactions",
+          "symbol": "Player",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/ExpeditionKeyBindings.cs",
+          "symbol": "ExpeditionKeyBindings.GetBindings",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/ExpeditionKeyBindings.cs",
+          "symbol": "ExpeditionKeyBindings.BeginRebind / CompleteAfterRelease",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/ExpeditionKeyBindings.cs",
+          "symbol": "ExpeditionKeyBindings.ChangeBinding / ResetToDefaults",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.BindActions",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.UpdateShortcut",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionConfigPanel3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs"
+      ],
+      "notes": "現在の割り当てと操作の意味をフォーカス・ホバーで確認し、入力の解放後に確定する。スクロールを捕捉せず、破損した設定は新しい割り当てを保存する際に退避する。出荷アクションの移動複合・ボタンとスティックの交換・競合拒否・取消・初期化を確認。保存した操作は新しく作成した騎士のPlayerInputでも有効。既存の外部上書きを保ち、アクション更新でGUIDが変わった割り当ては操作・デバイス・元入力・複合の部位が一意な場合に復元する。実配置ではTabから戦闘準備に入り、キーをKに変更して閉じると、Kで戦闘準備を開ける。 Unity 6000.6.8f1 の EditMode 2524件・PlayMode 858件成功（EditMode.vglPZMxS、PlayMode.wWnlAYRo）。",
+      "verification_hashes": {
+        "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
+        "Assets/MyAsset/Runtime/Input/ExpeditionKeyBindings.cs": "46ff65c0cef8995a6b3a6fc3cc0a051e7644d9e5642ac7180013eceaaa4a8028",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "87f8ff394654e265d84dce4fe4168735c88508f71cb08a7c418f2b107ffbafb9",
+        "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs": "1d06054fb0443c21f98e52552e98fa8f45268a16cc1616c9abab5f09fbc17456",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "9e8fb1ca393e5d812a731a4bb87f2cb80f0becc92b4c51e901bbbef72c272dc2",
+        "Assets/Tests/PlayMode/ExpeditionConfigPanel3DPlayTests.cs": "278c7cd64148005dcadc5c1df3dbab2c4836ad3b513605852bde478cc62ab697",
+        "Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs": "3659c88f2c99ebdfb83119108496d4d7d6288a395b7e816edfff377934df7741"
+      }
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "explain-native-sister-tactics-on-focus-and-hover",
+      "title": "シスターの戦術・ルール・選択肢の意味と利用できない理由を項目ごとに表示する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs",
+          "symbol": "CompanionAISettingsController.OpenFor",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/RuleBuilder/ConditionTypeMetadata.cs",
+          "symbol": "ConditionTypeMetadata.GetDescription",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.Conditions.cs",
+          "symbol": "CompanionAISettingsController.BuildConditionRow",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.TargetFilter.cs",
+          "symbol": "CompanionAISettingsController.BuildTargetFilterSection",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs",
+          "symbol": "CompanionAISettingsController.BuildSustainedPickerContent",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs",
+          "symbol": "CompanionAISettingsController.OnHelpPointerOver / OnHelpFocusIn",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/UI/CompanionAISettings/CompanionAISettings.uxml",
+          "symbol": "tooltip-panel / tooltip-text",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
+      ],
+      "notes": "戦術・ルール・条件比較欄・行動候補の説明をフォーカスまたはホバーで表示し、条件の種類の変更にも追従する。ダイアログ再描画や画面を閉じた後に前の項目の表示を残さない。利用できない行動の説明を読む操作と、その行動を選ぶ操作を区別する。 Unity 6000.6.8f1 の EditMode 2524件・PlayMode 858件成功（EditMode.vglPZMxS、PlayMode.wWnlAYRo）。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/RuleBuilder/ConditionTypeMetadata.cs": "9832cc2fcc973219bf0135506ef2f987b84aecfbb063d5bc8aa7efa4cd58aa8e",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs": "46b720cd7af5dc968b2a616a310c67c2b50160a634f51169e99a3fc8e7c5436d",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.Conditions.cs": "254746c6c2ce1bf7f4678b732e7ce9e319bdaef6268b61a4dc37c19f2247c3af",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.TargetFilter.cs": "7fb774c827ea233d991c35c878dcae174dde5886e47c5624311c4c49b2045a8a",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "ae98b2552cdb5a0bf7f69eb9e07038bf9ed95cd637cec8d75c73eb1cb10b0aee",
+        "Assets/MyAsset/UI/CompanionAISettings/CompanionAISettings.uxml": "3ec87a0f1de1ca247c818eaa8ec77f70387eb02e8da6e7235e98e76b901adebf",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "96bd215d770b8fc23c9688ae6d305254dd93d1b065474ec8762bef7d63265ea7"
+      }
+    }
+  },
+  {
+    "feature": "UISystem_HUD",
+    "path": {
+      "key": "switch-expedition-items-between-details-and-illustrated-flavor",
+      "title": "遠征のアイテムタブで所持品を調べ、詳細とアイコン付きフレーバーを切り替える",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.Preparation.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.BuildDocument / ShowPage",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionInventoryPage3D.cs",
+          "symbol": "ExpeditionInventoryPage3D.Show / Refresh",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/UI/ExpeditionInventoryPage.uxml",
+          "symbol": "item-display-mode / prep-items-list",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/UI/ExpeditionInventoryRow.uxml",
+          "symbol": "item-display-details / item-display-icon / item-display-flavor",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionItemDisplay.cs",
+          "symbol": "ExpeditionItemDisplay.BindModeButton",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionItemDisplaySettings.cs",
+          "symbol": "ExpeditionItemDisplaySettings.Mode",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionItemPresentationCatalog3D.cs",
+          "symbol": "ExpeditionItemPresentationCatalog3D.TryGet",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Data/ExpeditionItemPresentation3D.asset",
+          "symbol": "entries",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.GetEntry",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionEquipmentDescription.cs",
+          "symbol": "ExpeditionEquipmentDescription.Describe",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs",
+          "symbol": "ExpeditionShopPanel3D.BuildDocument",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.AddChoices",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.cs",
+          "symbol": "ConsumableBeltPanel3D.Refresh",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionItemDisplay.cs",
+          "symbol": "ExpeditionItemDisplay.Bind / ObserveMode",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionInventory3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs",
+        "Assets/Tests/EditMode/ExpeditionItemPresentationCatalogTests.cs"
+      ],
+      "notes": "実配置の遠征メニューでアイテムタブを選び、表示を切り替えた後に装備タブの騎士の剣と商店の回復薬を確認。所持金と装備を維持する。ベルト編集では所持数・登録枠を維持し、開き直しても表示設定を保持。実シーンの3画面が参照する同一カタログで全16品の名称・文章・Spriteを照合した。 Unity 6000.6.8f1 の EditMode 2524件・PlayMode 858件成功（EditMode.vglPZMxS、PlayMode.wWnlAYRo）。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "adf2d296a4126529c3d753e69a73a224730c7be2950a01445d1fc0737666c8e5",
+        "Assets/MyAsset/Data/ExpeditionItemPresentation3D.asset": "ab733dbc1b55da180ed94059d78ab60f680d5aeffad1bd9085eb995bcceabc48",
+        "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.cs": "7c6c042217a96c449423d52f026854cc8e76beec4e87c453db203141fc15de22",
+        "Assets/MyAsset/Runtime/UI/ExpeditionEquipmentDescription.cs": "a6e433517b869a7925f568ab9269e40184c37ec86d6962610bee948398c15857",
+        "Assets/MyAsset/Runtime/UI/ExpeditionInventoryPage3D.cs": "f5929ca2b29820d8c5a253caff5a85945a306a281f83d1c6b1fee518bb77e76c",
+        "Assets/MyAsset/Runtime/UI/ExpeditionItemDisplay.cs": "fce63e3920613aa42310ebb7eb96cad248e5dbae24a6df2d4a6b5bf3b9ef8a7d",
+        "Assets/MyAsset/Runtime/UI/ExpeditionItemDisplaySettings.cs": "1188f24f3a30bf26960580eb448aadadb2d93c43733bdbda3bfe4e61d4973188",
+        "Assets/MyAsset/Runtime/UI/ExpeditionItemPresentationCatalog3D.cs": "c1664995d1abb35376f57f4faa50eadd1b40664ddb2b3ebc06d44450065a463f",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.Preparation.cs": "ccb97e5e68acdad996b28c5f536cae91082cb6b5efdf0ff902371acc22ee89da",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "9e8fb1ca393e5d812a731a4bb87f2cb80f0becc92b4c51e901bbbef72c272dc2",
+        "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "59484963bd1cbb19c1e9a87ba890641ad6860bfe5f678eb0dff3e6976409efe7",
+        "Assets/MyAsset/UI/ExpeditionInventoryPage.uxml": "632f9455bb0b77f41931b2f8888721b6597943997fee288a2c63b2defcd14603",
+        "Assets/MyAsset/UI/ExpeditionInventoryRow.uxml": "57020d07c1e3f2f9ed2844b2c6588a94836b5ac0f38db8bcb0b4bba9c091f27e",
+        "Assets/Tests/EditMode/ExpeditionItemPresentationCatalogTests.cs": "c2f5b8c56bad04ef89090af9c6d4595c45c2dbbfc66191de2c3fe9901658f2f0",
+        "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs": "b83e71f5237c82636baf046649772f1c45d7004e99fa3f105920fae597a36815",
+        "Assets/Tests/PlayMode/ExpeditionInventory3DPlayTests.cs": "380d025b156cdc04e31e320061577ab749275f07bbb6c2afb0bb6bbb993da4ce",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "944fb97dd9265020c58de12713d48204d826d23da6be8351d0f75b53fc0efab9"
+      }
+    }
+  },
+  {
+    "feature": "AssetManagement_ProductionPipeline",
+    "path": {
+      "key": "customize-expedition-menu-layout-and-shared-art",
+      "title": "UXMLで遠征タブを配置し、共通スキンで背景・ボタン・タブ画像を差し替える",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/UI/GameRuntimeTheme.tss",
+          "symbol": "@import",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/UI/ExpeditionMenuSkin.uss",
+          "symbol": "--expedition-panel-art / --expedition-items-icon",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/UI/ExpeditionPreparationTabs.uxml",
+          "symbol": "prep-tab-loadout / prep-tab-items / prep-tab-settings",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/UI/ExpeditionConfigPanel.uxml",
+          "symbol": "config-card / config-bindings",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/UI/ExpeditionInventoryPage.uxml",
+          "symbol": "item-display-mode",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/UI/ExpeditionInventoryRow.uxml",
+          "symbol": "inventory-row / item-display-icon",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/UI/ExpeditionMenuArt/Items.png",
+          "symbol": "遠征のアイテムタブに表示する画像",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMenuSkinPlayTests.cs"
+      ],
+      "notes": "実際のゲーム用PanelSettingsで遠征タブの3種類の画像と選択状態を照合。通常・フォーカス・ホバー・押下の組合せでもボタンの文字を読め、フォーカス枠と選択下線を見分けられることを確認した。遠征専用USSからタブ、背景、パネル、ボタンの素材と色を差し替えられる。 Unity 6000.6.8f1 の EditMode 2524件・PlayMode 858件成功（EditMode.vglPZMxS、PlayMode.wWnlAYRo）。",
+      "verification_hashes": {
+        "Assets/MyAsset/UI/ExpeditionConfigPanel.uxml": "ac48d8d197b746ce051e37165ad328c5ca185ebde7ef8555c618e4579605c234",
+        "Assets/MyAsset/UI/ExpeditionInventoryPage.uxml": "632f9455bb0b77f41931b2f8888721b6597943997fee288a2c63b2defcd14603",
+        "Assets/MyAsset/UI/ExpeditionInventoryRow.uxml": "57020d07c1e3f2f9ed2844b2c6588a94836b5ac0f38db8bcb0b4bba9c091f27e",
+        "Assets/MyAsset/UI/ExpeditionMenuArt/Items.png": "5ba324eaf79f5be5b8aa95050462aa1e609e9472ac06ced2dd2d11ee2b41a771",
+        "Assets/MyAsset/UI/ExpeditionMenuSkin.uss": "855d926415215f3aead268e439f31e8dc39237ae7293ae04a4b0ef06b0530e4e",
+        "Assets/MyAsset/UI/ExpeditionPreparationTabs.uxml": "60f16ab98b1ff570bc8d6af4e71c84e91033d5969c63e22079e687e159611ac4",
+        "Assets/MyAsset/UI/GameRuntimeTheme.tss": "4d84c3f6bae8bc73b43df9411a878c09d9f8fb434f7a1b30c1167191b78a194b",
+        "Assets/Tests/PlayMode/ExpeditionMenuSkinPlayTests.cs": "1cae69ed3d5bbc8e6502846deea6d3aaf09744e259806095df6ce8fab8474914"
+      }
     }
   }
 ]
