@@ -11,9 +11,15 @@ namespace Game.Runtime
     public sealed class ExpeditionKeyBindings : IDisposable
     {
         internal const string k_Preference = "Expedition.PlayerBindings.v1";
+        private const string k_CorruptPreference = k_Preference + ".corrupt";
         private const string k_KeyboardGroup = "Keyboard&Mouse";
         private const string k_GamepadGroup = "Gamepad";
         private const string k_Canceled = "入力の変更を取り消しました。";
+
+        private static readonly HashSet<string> MouseButtons = new(StringComparer.OrdinalIgnoreCase)
+        {
+            nameof(Mouse.leftButton), nameof(Mouse.rightButton), nameof(Mouse.middleButton), nameof(Mouse.forwardButton), nameof(Mouse.backButton)
+        };
 
         public readonly struct Binding
         {
@@ -34,7 +40,7 @@ namespace Game.Runtime
         [Serializable]
         private sealed class Settings
         {
-            public List<Entry> bindings = new List<Entry>();
+            public List<Entry> bindings;
         }
 
         [Serializable]
@@ -119,10 +125,6 @@ namespace Game.Runtime
                 .WithExpectedControlType(IsVector(action, binding) ? "Vector2" : "Button")
                 .WithControlsHavingToMatchPath(gamepad ? "<Gamepad>" : "<Keyboard>")
                 .WithControlsExcluding("<Keyboard>/anyKey")
-                .WithControlsExcluding("<Pointer>/position")
-                .WithControlsExcluding("<Pointer>/delta")
-                .WithControlsExcluding("<Mouse>/press")
-                .WithControlsExcluding("<Mouse>/clickCount")
                 .WithCancelingThrough("*/{Cancel}")
                 .WithMatchingEventsBeingSuppressed()
                 .WithActionEventNotificationsBeingSuppressed()
@@ -141,7 +143,10 @@ namespace Game.Runtime
                 .OnApplyBinding((_, path) => message = ChangeBinding(action, index, gamepad, path))
                 .OnComplete(_ => Finish(message))
                 .OnCancel(_ => Finish(k_Canceled));
-            if (!gamepad) { _operation.WithControlsHavingToMatchPath("<Mouse>"); }
+            if (!gamepad)
+            {
+                foreach (string button in MouseButtons) { _operation.WithControlsHavingToMatchPath("<Mouse>/" + button); }
+            }
             _operation.Start();
             return true;
         }
@@ -202,12 +207,12 @@ namespace Game.Runtime
                 }
             }
 
-            Settings settings = ReadSettings();
+            Settings settings = ReadSettings(out string corrupt);
             Entry first = Set(settings, target, gamepad, path);
             Entry? second = swap.HasValue ? Set(settings, swap.Value, gamepad, target.effectivePath) : null;
             ApplyToCurrentAssets(first);
             if (second.HasValue) { ApplyToCurrentAssets(second.Value); }
-            WriteSettings(settings);
+            WriteSettings(settings, corrupt);
             return swap.HasValue ? "二つの操作の割当を入れ替えました。" : "入力の割当を変更しました。";
         }
 
@@ -242,24 +247,27 @@ namespace Game.Runtime
             return replacement;
         }
 
-        private static Settings ReadSettings()
+        private static Settings ReadSettings(out string corrupt)
         {
-            string json = PlayerPrefs.GetString(k_Preference, "");
-            if (!string.IsNullOrEmpty(json))
+            corrupt = null;
+            if (PlayerPrefs.HasKey(k_Preference))
             {
+                string json = PlayerPrefs.GetString(k_Preference);
                 try
                 {
                     var settings = JsonUtility.FromJson<Settings>(json);
                     if (settings?.bindings != null) { return settings; }
                 }
                 catch (ArgumentException) { }
+                corrupt = json;
                 WarnOnce("保存済みのキー設定を読み取れませんでした。");
             }
-            return new Settings();
+            return new Settings { bindings = new List<Entry>() };
         }
 
-        private static void WriteSettings(Settings settings)
+        private static void WriteSettings(Settings settings, string corrupt)
         {
+            if (corrupt != null) { PlayerPrefs.SetString(k_CorruptPreference, corrupt); }
             if (settings.bindings.Count == 0) { PlayerPrefs.DeleteKey(k_Preference); }
             else { PlayerPrefs.SetString(k_Preference, JsonUtility.ToJson(settings)); }
             PlayerPrefs.Save();
@@ -277,7 +285,9 @@ namespace Game.Runtime
             var removed = owned != null ? new HashSet<Guid>(owned.Keys) : null;
             if (hasPreferences)
             {
-                foreach (Entry entry in ReadSettings().bindings)
+                Settings settings = ReadSettings(out string corrupt);
+                if (corrupt != null) { return; }
+                foreach (Entry entry in settings.bindings)
                 {
                     int index = entry.Resolve(map, out InputAction action);
                     if (index < 0)
@@ -365,6 +375,8 @@ namespace Game.Runtime
             {
                 return false;
             }
+            if (!gamepad && InputSystem.IsFirstLayoutBasedOnSecond(device, "Mouse")
+                && !MouseButtons.Contains(path.Substring(path.IndexOf('/') + 1))) { return false; }
             string control = InputControlPath.TryGetControlLayout(path);
             return !string.IsNullOrEmpty(control) && InputSystem.IsFirstLayoutBasedOnSecond(control, IsVector(action, binding) ? "Vector2" : "Button");
         }
@@ -397,7 +409,7 @@ namespace Game.Runtime
                 case "Sprint": return ("回避", "短押しすると移動方向に回避します。静止中は騎士が向いている方向へ回避します。");
                 case "Interact": return ("調べる・会話", "近くの人物に話しかけたり、セーブ地点や転移地点などを調べたりします。");
                 case "GripSwitch": return ("持ち方の切替", "装備中の武器の片手持ちと両手持ちを切り替えます。");
-                case "Cooperation": return ("連携", "シスターに装備中の連携を頼みます。連携ワープは、選んだ設定に従ってシスターのそばかロックした敵の背後へ移動します。");
+                case "Cooperation": return ("連携", "装備中の連携を発動します。連携ワープでは、騎士がシスターのそば、またはロックオン中の敵の背後へ移動します。");
                 case "FieldOrder": return ("号令", "短押しで選択中の号令を出し、長押しで次の号令に切り替えます。");
                 case "WeaponSwitch": return ("戦闘準備", "戦闘準備を開き、武器・盾・連携などを選びます。");
                 case "Menu": return ("消耗品ベルト", "ベルトの編集画面を開き、持ち出す消耗品を各枠に割り当てます。");

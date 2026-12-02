@@ -146,6 +146,10 @@ namespace Game.Tests.PlayMode
             _devices.Press(_pad.buttonWest);
             _devices.Set(_mouse.position, new Vector2(20f, 40f));
             _devices.Set(_mouse.delta, new Vector2(3f, 4f));
+            _devices.Set(_mouse.scroll, new Vector2(0f, 120f));
+            _devices.Set(_mouse.scroll, Vector2.zero);
+            _devices.Set(_mouse.clickCount, 2);
+            _devices.Set(_mouse.clickCount, 0);
             Assert.IsTrue(_settings.IsListening);
             _devices.Press(_keys.mKey);
             _devices.Release(_keys.mKey);
@@ -167,6 +171,57 @@ namespace Game.Tests.PlayMode
             _devices.Release(_mouse.leftButton);
             Assert.AreEqual("<Mouse>/leftButton", Find(interact, "<Keyboard>/e").effectivePath);
             Assert.AreEqual("<Keyboard>/e", Find(_actions["Player/Attack"], "<Mouse>/leftButton").effectivePath);
+            foreach (var button in new[] { _mouse.rightButton, _mouse.middleButton, _mouse.backButton, _mouse.forwardButton })
+            {
+                Assert.IsTrue(_settings.BeginRebind(key, null));
+                _devices.Press(button);
+                _devices.Release(button);
+                Assert.AreEqual("<Mouse>/" + button.name, Find(interact, "<Keyboard>/e").effectivePath);
+            }
+
+            _settings.ResetToDefaults();
+            foreach (string path in new[] { "<Mouse>/scroll/up", "<Mouse>/scroll/y", "<Mouse>/press", "<Mouse>/clickCount" })
+            {
+                PlayerPrefs.SetString(ExpeditionKeyBindings.k_Preference,
+                    "{\"bindings\":[{\"id\":\"" + key + "\",\"path\":\"" + path + "\"}]}");
+                ExpeditionKeyBindings.ApplySaved(_actions);
+                Assert.IsNull(Find(interact, "<Keyboard>/e").overridePath, path);
+            }
+        }
+
+        [Test]
+        public void CorruptSettingsAreBackedUpOnlyWhenAnAcceptedBindingReplacesThem()
+        {
+            const string backupKey = ExpeditionKeyBindings.k_Preference + ".corrupt";
+            string previousBackup = PlayerPrefs.HasKey(backupKey) ? PlayerPrefs.GetString(backupKey) : null;
+            const string damaged = "{broken keyboard settings";
+            try
+            {
+                PlayerPrefs.DeleteKey(backupKey);
+                PlayerPrefs.SetString(ExpeditionKeyBindings.k_Preference, damaged);
+                Guid id = Find(_actions["Player/Interact"], "<Keyboard>/e").id;
+                ExpeditionKeyBindings.ApplySaved(_actions);
+                Assert.IsTrue(_settings.BeginRebind(id, null));
+                _settings.Cancel();
+                Assert.AreEqual(damaged, PlayerPrefs.GetString(ExpeditionKeyBindings.k_Preference));
+                Assert.IsFalse(PlayerPrefs.HasKey(backupKey));
+
+                Assert.IsTrue(_settings.BeginRebind(id, null));
+                _devices.Press(_keys.tKey);
+                _devices.Release(_keys.tKey);
+                StringAssert.Contains("<Keyboard>/t", PlayerPrefs.GetString(ExpeditionKeyBindings.k_Preference));
+                Assert.AreEqual(damaged, PlayerPrefs.GetString(backupKey));
+
+                Assert.IsTrue(_settings.BeginRebind(id, null));
+                _devices.Press(_keys.yKey);
+                _devices.Release(_keys.yKey);
+                Assert.AreEqual(damaged, PlayerPrefs.GetString(backupKey));
+            }
+            finally
+            {
+                if (previousBackup == null) { PlayerPrefs.DeleteKey(backupKey); }
+                else { PlayerPrefs.SetString(backupKey, previousBackup); }
+            }
         }
 
         [Test]
