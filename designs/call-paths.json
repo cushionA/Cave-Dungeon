@@ -47,7 +47,7 @@
     "feature": "ExpeditionItems_WorldAcquisition3D",
     "path": {
       "key": "show-existing-dialogue-alert-when-native-pickup-has-no-space",
-      "title": "3D拾得で通常枠の空きが足りないとき既存アラートを表示する",
+      "title": "WorldItemPickup3Dによる宝箱・床置き品の取得で通常枠が満杯なら既存アラートを表示する",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
@@ -20104,6 +20104,670 @@
       ],
       "notes": "[P2][アニメーション] 静的確認。遠征モックの騎士が致死ダメージを受けて敗北画面を表示する。死亡は FireCharacterDeath で通知されるが、騎士の Animator の5状態に死亡がなく、基本姿勢へ死亡状態を渡す経路もない。そのため実行中の技が止まっても死亡姿勢を保持できない。受入条件は設定済みの騎士に限り、実個体の死亡時に一度だけ身体の表示が切り替わり、再挑戦で新しい騎士が正しい初期姿勢に戻ること。敗北メニューは別途維持する。",
       "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "isolate-player-input-through-native-npc-conversation",
+      "title": "遠征NPCとの会話中に消耗品画面が開き、操作が会話終了後の攻撃に持ち越される",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "Expedition/Mine Foreman",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/Integration/DialogueSystemBridge.cs",
+          "symbol": "DialogueSystemBridge.OnConversationStarted",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.cs",
+          "symbol": "ConsumableBeltPanel3D.QueueOpen",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.cs",
+          "symbol": "ConsumableBeltPanel3D.Open",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.QueueAttack",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/Integration/DialogueSystemBridge.cs",
+          "symbol": "DialogueSystemBridge.OnConversationEnded",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.FixedUpdate",
+          "kind": "call"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs"
+      ],
+      "notes": "P1・遠征モックの工兵長またはシスターとの会話はDialogueSystemBridge.cs:76で時間を止めるが、騎士のPlayer入力マップは有効なまま。消耗品のEsc／Startは固定更新を待たずLateUpdateから画面を開き、PlayerCharacterInput3D.cs:226は左クリック・Enter・パッド西ボタンを攻撃として予約する。会話中は物理更新が止まり、終了後に予約を処理する。受入条件は、会話の応答・送り・取消だけがその入力を扱い、会話終了後は新しく押したゲーム入力のみ有効になること。既存の受注・報告と会話からの明示的な編成操作を維持する。 Unity 6000.6.8f1・93e794aの一時PlayMode診断で再現。実配置の工兵長との会話中にStartを押すと会話継続・timeScale=0のまま入力がUIに切り替わり、消耗品画面が表示された。別試行で会話中に押して離したパッド西ボタンにより、会話終了後に騎士の攻撃が開始した。"
+    }
+  },
+  {
+    "feature": "ExpeditionItems_WorldAcquisition3D",
+    "path": {
+      "key": "notify-full-inventory-at-authored-expedition-consumable-supplies",
+      "title": "遠征の開始地点で回復薬や火炎瓶を拾えないときに満杯通知が出ない",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "Game.Runtime.ConsumablePickup3D, GameCode",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D.TryInteract",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/ConsumablePickup3D.cs",
+          "symbol": "ConsumablePickup3D.Collect",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.Add",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/Integration/DialogueSystemBridge.cs",
+          "symbol": "DialogueSystemBridge.OnInventoryPickupFull",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs"
+      ],
+      "notes": "P2・作者配置のHealing draught supplies（回復薬3個）とEmber flask supplies（火炎瓶2個）では、通常枠99枠が埋まり該当品のスタックに空きがない状態でE長押しすると、ConsumablePickup3D.CollectがAddの戻り値0を残量から引くだけで終了する。両配置が指定するUnityEvent経路は、WorldItemPickup3Dを使う宝箱・床置きの満杯判定を通らない。受入条件は、1個も入らない操作で既存の「所持品に空きがありません。」を1回表示し、部分取得では表示せず、空きを作ると残りを拾えること。既存のエリア再読み込み時の再生成方針を維持する。 Unity 6000.6.8f1・93e794aの一時PlayMode診断で再現。実配置の2か所を満杯の状態でE長押しすると、ともに取得0個、満杯通知0回で補給品が残った。1枠空けて同じ操作を繰り返すと回復薬3個・火炎瓶2個をそれぞれ取得できた。"
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "refresh-open-native-growth-tab-on-party-experience",
+      "title": "能力値タブを開いたまま味方が経験値を獲得すると、経験値と配分可能ポイントの表示が更新されない",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs",
+          "symbol": "PlayerProgression3D.OnDeathResolved",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs",
+          "symbol": "PlayerProgression3D.Award",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/LevelUpLogic.cs",
+          "symbol": "LevelUpLogic.AddExp",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
+          "symbol": "GameEvents.FireExpGained",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.LateUpdate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.RenderGrowth",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs"
+      ],
+      "notes": "[P2][UI接続] 戦闘準備を開くと入力はUIに切り替わるが戦闘は進行する。能力値タブ表示中にシスターや召喚が敵を倒すと騎士の経験値が加算され、レベルアップで未配分ポイントも増える。現在の画面はLv・経験値・残りpt・各配分ボタンの有効状態をRenderGrowthで一度描画する。外部変更に伴うLateUpdateの再描画は連携タブだけを対象とするため、残り0ptからレベルが上がっても、能力値タブを選び直すまで新しいポイントを配分できない。受入条件は、能力値タブを開いたままの撃破でレベルアップ未満の経験値とレベルアップ時のLv・残りpt・ボタン状態を反映し、その場で獲得分を一度ずつ配分できること。 Unity 6000.6.8f1・93e794aの一時PlayMode診断で再現。能力値タブを開き、シスターの撃破で騎士に100経験値を与えた。Lv.2・実ポイント3に対し2フレーム後も表示は「残り 0 pt」で配分ボタンは無効。タブを選び直すと「残り 3 pt」に変わりVITへ1点配分できた。"
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "activate-saved-sister-tactic-shortcuts-from-native-gameplay-input",
+      "title": "戦術卓で保存した4方向のモード割当が戦闘中の操作で発動しない",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs",
+          "symbol": "CompanionAISettingsController.OnShortcutChanged",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/UI/CompanionAISettingsLogic.cs",
+          "symbol": "CompanionAISettingsLogic.SetShortcutBinding",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs",
+          "symbol": "CompanionAISettingsController.OnSaveClicked",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs",
+          "symbol": "PlayerCharacterInput3D.ConsumeCooperation",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.UpdateOrderMode",
+          "kind": "update"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs"
+      ],
+      "notes": "P2・静的確認。戦術卓で2番目のモードを方向枠に割り当てて保存し、戦闘中に方向＋連携を入力する。OnShortcutChangedは割当を保存するが、3Dプレイヤー入力はshortcutModeBindingsを読まず、連携入力は通常の支援へ向かう。UpdateOrderModeは別の任務による切替。AIRuleBuilder.md:134が定める手動切替は既存apply-native-3d-companion-tactics／persist-custom-ai-presetsの保存試験外。受入は各割当が指定モードへ切り替わり、未割当・メニュー中は切り替わらず、単独の連携が従来通り発動すること。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "edit-native-3d-player-field-order-loadout-and-slot-order",
+      "title": "騎士の持ち込み号令が4種固定で、ターゲット指示の装備と枠の入れ替えができない",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs",
+          "symbol": "PlayerCharacterInput3D.FieldOrderSlots",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs",
+          "symbol": "PlayerCharacterInput3D.ReleaseFieldOrder",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/FieldOrder.cs",
+          "symbol": "FieldOrderCatalog.RequiresTarget",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/GroupBattleHud3D.cs",
+          "symbol": "GroupBattleHud3D.LateUpdate",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs"
+      ],
+      "notes": "P2・静的確認。遠征で4枠の号令を探すと3D入力は固定配列を長押しで順送りする。GDD game-design.md:102の5種から4種を選ぶ設定と重複時の枠交換の入口がない。HTML見本と2Dの割当APIは別経路。dispatch-native-3d-field-orders／issue-native-3d-exploration-field-ordersは既定の発令を検証済み。受入は画面でターゲット指示を装備し、重複選択で枠が入れ替わり、選んだ順の実入力が「ターゲット指示」を未交戦の味方に、「集中攻撃」を交戦中の味方にも届けること。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "navigate-and-reopen-existing-sister-action-rules-with-keyboard-or-gamepad",
+      "title": "戦術卓の既存行動ルールをキーボード・パッドで選び直して編集できない",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs",
+          "symbol": "CompanionAISettingsController.ShowModeDetailDialog",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs",
+          "symbol": "CompanionAISettingsController.RebuildUnifiedActionList",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs",
+          "symbol": "CompanionAISettingsController.BuildUnifiedActionRow",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs",
+          "symbol": "CompanionAISettingsController.OpenActionRuleEditorForIndex",
+          "kind": "event"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
+        "Assets/Tests/EditMode/Integration_CompanionAISettingsFlowTests.cs"
+      ],
+      "notes": "P2・静的確認。2つの保存済み行動ルールを持つモードでTab・方向キーと決定を使う。既存行の編集入口はDialogs.cs:291のClickEventのみで、:373の非フォーカス行の子はLabelだけ。追加直後は:216で自動的に開く。suspend-native-player-input-while-editing-companion-tacticsで追うゲーム入力漏れとは別。受入はキーボードとパッドで2行目を選択・再編集して保存し、その行だけに変更が適用されること。マウス編集を維持し、読取専用の既定行は対象外とする。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "display-actual-sister-tactic-default-action-in-mode-details",
+      "title": "戦術卓がシスターの既定の追従とガードをどちらも「何もしない」と表示する",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs",
+          "symbol": "CompanionAISettingsController.RebuildUnifiedActionList",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs",
+          "symbol": "CompanionAISettingsController.BuildUnifiedActionRow",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Evaluate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
+          "symbol": "JudgmentLoop.EvaluateAction",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
+      ],
+      "notes": "P3・静的確認。遠征の戦術卓で「騎士を援護」「出撃直後の護衛」の詳細を見る。ExpeditionMock3DScene.unity:2778／2791の既定は追従／ガードで、判断はdefaultActionIndexを実行する。Dialogs.cs:398,438は名称・ツールチップを「何もしない」に固定する。apply-native-3d-companion-tacticsでは既定表示を検証していない。受入は各モードの既定行と説明が実際のフォールバックを示し、行動がない場合はその旨を表示すること。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "reorder-existing-sister-action-rules-from-the-tactics-editor",
+      "title": "戦術卓で作成済みの行動ルールを保持したまま優先順位を入れ替えられない",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs",
+          "symbol": "CompanionAISettingsController.ShowModeDetailDialog",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs",
+          "symbol": "CompanionAISettingsController.RebuildUnifiedActionList",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/UI/CompanionAISettingsLogic.cs",
+          "symbol": "CompanionAISettingsLogic.AddActionRuleWithNewSlot",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
+          "symbol": "JudgmentLoop.EvaluateAction",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
+        "Assets/Tests/EditMode/Integration_CompanionAISettingsFlowTests.cs"
+      ],
+      "notes": "P2・静的確認。GDD game-design.md:98はシスターの条件・優先順・モードの保存を指定し、AIRuleBuilder.md:119は配列順を優先度と定義する。戦術卓は優先番号を表示し、作成・複製・削除を受けるが、2つの既存行を入れ替える操作がない。JudgmentLoopは先に成立した行動を選ぶ。既存apply-native-3d-companion-tacticsの確定経路で検証できる。受入は同時に成立する2行を画面で入れ替え、条件・技・確率を保持し、保存再開後も順序とシスターの先行行動が入れ替わること。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "UISystem_HUD",
+    "path": {
+      "key": "show-live-party-vitals-and-status-on-native-expedition-hud",
+      "title": "3D遠征の通常画面に騎士とシスターの体力・リソース・状態が表示されない",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "[PLACEHOLDER] 3D warning HUD",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.Actor",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/HudController.cs",
+          "symbol": "HudController.UpdatePlayerStatus",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/HudController.cs",
+          "symbol": "HudController.UpdateCompanionStatus",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/UI/HUD/HUD.uxml",
+          "symbol": "companion-hp-bar-fill",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/HudBasicTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs"
+      ],
+      "notes": "[P2][UI] 静的確認およびUnity 6000.6.8f1の実配置診断（PlayMode.zzfRSjzg）。遠征の騎士が被弾・魔法・回避を行うとHP・MP・スタミナが変わる。シスターのHP・MPと両者の状態効果も戦闘中に変化する。旧HUDのGUID参照はPrototypeSceneとCoreTestSceneにだけ存在し、実遠征にはロックマーク・飛来警告・消耗品表示のみ。既存status-effect-iconsはアイコンの表現を単体検証する。受入は実シーンで騎士と同行中のシスターそれぞれの値と状態が変化時・復元時に追従し、工兵のHPをシスターの表示に取り違えないこと。 騎士HP100とシスターMP50の場面で、HUDは実体のあるマーカー3個と消耗品等のみ。"
+    }
+  },
+  {
+    "feature": "UISystem_HUD",
+    "path": {
+      "key": "show-live-currency-on-native-expedition-hud",
+      "title": "遠征の通常画面で所持金の増減を確認できない",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "[PLACEHOLDER] 3D warning HUD",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
+          "symbol": "GameEvents.OnCurrencyChanged",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs",
+          "symbol": "ExpeditionShopPanel3D.UpdateTotals",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/HudController.cs",
+          "symbol": "HudController.UpdateCurrency",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/UI/HUD/HUD.uxml",
+          "symbol": "currency-text",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/HudBasicTests.cs"
+      ],
+      "notes": "[P3][UI] 静的確認およびUnity 6000.6.8f1の実配置診断（PlayMode.zzfRSjzg）。敵撃破で獲得した通貨は共有残高へ加算され、店では所持金を表示する。通常画面には通貨表示を持つHUDの配置がなく、旧UpdateCurrencyのRuntime呼び出しもない。店内で購入せずに残高が変化した場合の更新は既存の別項目。受入は遠征の通常画面が開始・ロード時の残高を表示し、実シーンの撃破報酬、売買後の復帰、敗北後の再開でも保存済み残高に一致すること。 診断では所持金37に対して通常画面に残高を表示しなかった。"
+    }
+  },
+  {
+    "feature": "UISystem_HUD",
+    "path": {
+      "key": "show-equipped-cooperation-cooldown-on-native-expedition-hud",
+      "title": "装備した連携が無料で再使用できる時刻を3D遠征中に確認できない",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "cooperationOptions",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.TryCooperate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.CooperationCooldownRemaining",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.CurrentCooperationId",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs"
+      ],
+      "notes": "[P2][UI] 静的確認およびUnity 6000.6.8f1の実配置診断（PlayMode.zzfRSjzg）。実装済みの連携は装備IDごとのクールタイムがあり、初回と回復後は無料、再使用時はシスターのMPを消費する。残り秒数は公開されているがゲーム画面の読み手がなく、旧HUDのUXMLにも項目がない。受入は支援を実入力で使い残り時間・無料に戻る状態が追従すること。連携切替で新しい技の正しいタイマーへ移り、発動失敗では新しいタイマーを表示しないこと。 診断で残り7.98秒の間にも連携CDの表示を確認できなかった。"
+    }
+  },
+  {
+    "feature": "UISystem_HUD",
+    "path": {
+      "key": "show-active-boss-health-and-phase-on-native-expedition-hud",
+      "title": "遠征の番人戦に入ってもボスのHPと現在フェーズが画面に出ない",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "CAVE SENTINEL",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/BossEncounter3D.cs",
+          "symbol": "BossEncounter3D.OnEncounterStarted",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/BossEncounter3D.cs",
+          "symbol": "BossEncounter3D.OnEncounterTick",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/BossEncounter3D.cs",
+          "symbol": "BossEncounter3D.CurrentPhase",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/HudController.cs",
+          "symbol": "HudController.ShowBossHp",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/HudController.cs",
+          "symbol": "HudController.HideBossHp",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/BossEncounter3DPlayTests.cs",
+        "Assets/Tests/PlayMode/HudBasicTests.cs"
+      ],
+      "notes": "[P2][UI] 静的確認。BossSystemの設計では遭遇開始でボスHPを表示し、フェーズ遷移で更新し、終了で非表示にする。実遠征のCAVE SENTINELは配置済みで、その試行の個体世代のHPを読んでフェーズを進める。旧HUDのShowBossHp/HideBossHpにはRuntime呼び出しがなく、実遠征にボスHP用表示もない。現モックの遭遇は坑道入口から自動開始しているため、表示の開始範囲は実際の対戦状況と合わせる。受入は通常探索では非表示、番人戦では対象本人のHPと現在フェーズを表示し、撃破・中断・再開時に先の試行の表示を残さないこと。"
+    }
+  },
+  {
+    "feature": "UISystem_HUD",
+    "path": {
+      "key": "show-selected-exploration-field-order-on-native-expedition-hud",
+      "title": "探索号令を切り替えても次に発令する号令名が表示されない",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "[PLACEHOLDER] Knight",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs",
+          "symbol": "PlayerCharacterInput3D.ReleaseFieldOrder",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs",
+          "symbol": "PlayerCharacterInput3D.ActiveFieldOrder",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/GroupBattleHud3D.cs",
+          "symbol": "GroupBattleHud3D.LateUpdate",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/UI/HUD/HUD.uxml",
+          "symbol": "field-order",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs"
+      ],
+      "notes": "[P2][UI] 静的確認およびUnity 6000.6.8f1の実配置診断（PlayMode.zzfRSjzg）。F／十字キー下の長押しで次の探索号令を選び、短押しで発令する。専用の集団戦試験シーンには表示があるが、実遠征では選択名の読み手がなく、旧HUDも2D PlayerCharacterの入力だけを参照する。遠征モックの手操作記録にも、味方の動きでしか切替結果を判別できないとある。受入はシスター・工兵へ発令できる実遠征で現在の号令名が見え、長押しで変わり、短押しで表示と同じ号令が届くこと。 診断では現在の号令がRallyでも通常画面に表示されなかった。"
+    }
+  },
+  {
+    "feature": "ExpeditionLaunch_TitleAndAutosave3D",
+    "path": {
+      "key": "reject-fast-travel-interaction-from-unowned-area",
+      "title": "遠征が所有していない坑道奥の転移地点から画面を開き、訪問を記録できる",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
+          "symbol": "PlayerCharacterInput3D.BeginInteraction",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs",
+          "symbol": "ExpeditionFastTravel3D.TryFindInteraction / OwnsPoint",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D.TryGetDistanceSquared / TryInteract",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravelPoint3D.cs",
+          "symbol": "ExpeditionFastTravelPoint3D.IsAvailableTo / TryOpen",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs",
+          "symbol": "ExpeditionFastTravel3D.TryOpen / RecordVisit",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs",
+          "symbol": "ExpeditionFastTravel3D.OpenMenu",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionFastTravel3DPlayTests.cs",
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs"
+      ],
+      "notes": "[P2][UI接続] 遠征モックの開始後、外部から SceneManager.LoadSceneAsync で StreamingAreaB3DTestScene を同じ物理ワールドへ加算し、騎士が配置済みの Deep mine travel point の操作範囲で長押しする。通常の操作候補探索はカタログの地点ID、シーンパス、PhysicsSceneを照合する。別区画のSavePointだけは NpcInteraction3D.TryGetDistanceSquared が遠征の利用可否を確認せず OwnsPoint に委ねるため、開く処理が同じスロットの訪問フラグを設定し入力をUIへ切り替える。後続の保存に訪問が含まれる。参照仕様は designs/systems/SaveSystem.md の『同じ遠征の区画』および designs/systems/LevelStreaming.md の外部所有区画の扱い。既存の正規訪問試験は RequestAreaLoad で取得した区画を使う。受入条件は、外部所有の同名同パスの実区画では長押ししても画面・Player入力・訪問フラグ・次回保存が変わらず、正規にロードした同じ地点では長押しで画面が開いて訪問を記録し、登録済みの転移先へ移動できること。 Unity 6000.6.8f1・93e794aの一時PlayMode診断で再現。ストリーミングを介さず外部ロードした区画Bで、騎士が実配置の転移地点を長押しすると画面が開き、入力がUIに切り替わり、訪問フラグも立った。遠征が正規にロードした同地点の対照も開場・訪問とも成功した。"
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "exclude-next-playthrough-controls-from-native-knight-attacks",
+      "title": "「次の周回へ」の左クリックが確認画面と騎士の攻撃の両方に届く",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
+          "symbol": "ExpeditionNextPlaythroughPanel.MarkCampaignCleared / Refresh / BindDocument",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.QueueAttack",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.cs",
+          "symbol": "ConsumableBeltPanel3D.BlocksGameplayClick",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs",
+          "symbol": "ExpeditionNextPlaythroughPanel.Open / Confirm / Cancel",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionNextPlaythroughScenePlayTests.cs",
+        "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs"
+      ],
+      "notes": "[P2][UI接続] 遠征モックの指定遭遇をクリアすると、HUD右上の「次の周回へ」が有効になる。Button.clickedからOpenへ到達するが、ボタンの表示中も確認中も騎士のPlayerマップは有効。PlayerCharacterInput3D.QueueAttackが左ボタン押下を除外するのはConsumableBeltPanel3D.BlocksGameplayClickがベルトボタンまたはその子をPickした時だけ。周回ボタンは別のUIDocumentでありこの条件を満たさず、同じ押下から通常攻撃が予約される。編成行と異なり、対象はクリア後の次周回の開始確認であり、確認・取消後の探索操作も対象。既存の周回試験はボタンにNavigationSubmitEventを直接送り、同一クリックの攻撃経路を通さない。受入条件はマウスの同じ押下・解放で「次の周回へ」を開く際に確認画面だけを表示し、開始・戻るでも騎士の攻撃を発行しないこと。戻る操作は周回と保存内容を維持し、UI外の左クリックで通常攻撃できること。 Unity 6000.6.8f1・93e794aの一時PlayMode診断で再現。番人撃破後の状態で「次の周回へ」をマウスで1回クリックすると、ボタンが1回反応して確認欄が開くと同時に、Playerマップで騎士の武器アクション（定義ID 3）が1回開始した。"
+    }
+  },
+  {
+    "feature": "UISystem_HUD",
+    "path": {
+      "key": "open-and-close-native-expedition-map-from-player-input",
+      "title": "遠征の地図入力に全体マップの表示と復帰をつなぐ",
+      "implementation_status": "planned",
+      "connection_status": "unconnected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/InputSystem_Actions.inputactions",
+          "symbol": "Player/Map",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.BindActions",
+          "kind": "read"
+        },
+        {
+          "file": "designs/systems/MapSystem.md",
+          "symbol": "全体マップ表示",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/MapSystemMinimapTests.cs",
+        "Assets/Tests/PlayMode/PlayerCharacterInput3DPlayTests.cs"
+      ],
+      "notes": "[P3][予定] 静的確認。地図設計の全体マップに対応するM／Selectは入力定義にある。遠征にはその購読と地図画面がなく、既存の地図テストは訪問データを検証する。ミニマップとピンはFUTURE_TASKSのUI / QoLに記載済み。受入条件は、遠征で地図入力から訪問状況を表示し、閉じると騎士の操作が戻ること。Esc／Startの消耗品ベルトと、セーブ地点で開く転移先一覧は別の操作。"
     }
   }
 ]
