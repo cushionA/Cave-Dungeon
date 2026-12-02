@@ -59,6 +59,88 @@ namespace Game.Tests.EditMode
             _data.Dispose();
         }
 
+        private AIActorObservation CaptureActor(int hash, bool lockedByPlayer = false) =>
+            AIActorObservation.Capture(new ActorRef(hash, 1),
+                _data.GetVitals(hash), _data.GetCombatStats(hash), _data.GetFlags(hash), lockedByPlayer: lockedByPlayer);
+
+        [Test]
+        public void LockedByPlayer_FiltersOnlyWhenRequestedAndSortsMultipleMarkedEnemies()
+        {
+            var snapshot = new AIObservationContext();
+            snapshot.BeginSnapshot(1, 0f);
+            snapshot.AddActor(CaptureActor(_companionHash));
+            snapshot.AddActor(CaptureActor(_ownerHash, lockedByPlayer: true));
+            snapshot.AddActor(CaptureActor(_enemy1Hash));
+            snapshot.AddActor(CaptureActor(_enemy2Hash, lockedByPlayer: true));
+            var candidates = new List<int> { _ownerHash, _enemy1Hash, _enemy2Hash };
+            var select = new AITargetSelect { sortKey = TargetSortKey.Distance, filter = new TargetFilter { belong = CharacterBelong.Enemy } };
+            Assert.AreEqual(_enemy1Hash, TargetSelector.SelectTarget(select, _companionHash, snapshot, candidates));
+
+            select.filter = new TargetFilter { lockedByPlayer = true };
+            Assert.AreEqual(_enemy2Hash, TargetSelector.SelectTarget(select, _companionHash, snapshot, candidates),
+                "ロック済みでも味方は選ばず、無印の近い敵よりロックした敵を優先する");
+            Assert.AreEqual(0, TargetSelector.SelectTarget(select, _companionHash, candidates, _data, 0f),
+                "ロック情報を持たない互換入口は無印の候補で代用しない");
+            snapshot.AddActor(CaptureActor(_enemy1Hash, lockedByPlayer: true));
+            select.sortKey = TargetSortKey.HpValue;
+            Assert.AreEqual(_enemy1Hash, TargetSelector.SelectTarget(select, _companionHash, snapshot, candidates));
+            select.isDescending = true;
+            Assert.AreEqual(_enemy2Hash, TargetSelector.SelectTarget(select, _companionHash, snapshot, candidates));
+            select.filter.feature = CharacterFeature.Minion;
+            Assert.AreEqual(_enemy1Hash, TargetSelector.SelectTarget(select, _companionHash, snapshot, candidates));
+        }
+
+        [Test]
+        public void LockedByPlayer_RequiresALiveObservedEnemyAndCurrentGeneration()
+        {
+            var select = new AITargetSelect { filter = new TargetFilter { lockedByPlayer = true } };
+            var candidates = new List<int> { _enemy1Hash, _enemy2Hash };
+            var snapshot = new AIObservationContext();
+            snapshot.BeginSnapshot(1, 0f);
+            snapshot.AddActor(CaptureActor(_companionHash));
+            _data.GetVitals(_enemy1Hash).currentHp = 0;
+            snapshot.AddActor(CaptureActor(_enemy1Hash, lockedByPlayer: true));
+            Assert.AreEqual(0, TargetSelector.SelectTarget(select, _companionHash, snapshot, candidates),
+                "倒れた敵と、候補にあるだけで観測していない敵を除く");
+
+            AIActorObservation marked = CaptureActor(_enemy2Hash, lockedByPlayer: true);
+            snapshot.AddActor(marked);
+            Assert.AreEqual(_enemy2Hash, TargetSelector.SelectTarget(select, _companionHash, snapshot, candidates));
+            snapshot.AddActor(AIActorObservation.Capture(new ActorRef(_enemy2Hash, 2),
+                _data.GetVitals(_enemy2Hash), _data.GetCombatStats(_enemy2Hash), _data.GetFlags(_enemy2Hash)));
+            Assert.IsFalse(snapshot.Matches(select.filter, _companionHash, marked));
+            Assert.AreEqual(0, TargetSelector.SelectTarget(select, _companionHash, snapshot, candidates),
+                "同じハッシュで登録された新世代には旧世代のロックを引き継がない");
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void LockedByPlayer_EmptySelectionUsesConfiguredFallback(bool continueIfEmpty)
+        {
+            var snapshot = new AIObservationContext();
+            var targets = new AITargetRelations();
+            snapshot.BeginSnapshot(1, 0f);
+            foreach (int hash in new[] { _companionHash, _enemy1Hash })
+            {
+                AIActorObservation actor = CaptureActor(hash);
+                snapshot.AddActor(actor);
+                targets.Register(actor.actor);
+            }
+            using var loop = new JudgmentLoop(new ActionExecutor(), _data, _companionHash);
+            loop.SetMode(new AIMode
+            {
+                targetSelects = new[]
+                {
+                    new AITargetSelect { filter = new TargetFilter { lockedByPlayer = true }, continueIfEmpty = continueIfEmpty },
+                    new AITargetSelect { filter = new TargetFilter { belong = CharacterBelong.Enemy } },
+                },
+                targetRules = new[] { new AIRule { actionIndex = 0, probability = 100 }, new AIRule { actionIndex = 1, probability = 100 } },
+            });
+            Assert.IsTrue(loop.UseObservation(snapshot, targets));
+            loop.EvaluateTarget(new List<int> { _enemy1Hash }, 0f);
+            Assert.AreEqual(continueIfEmpty ? _enemy1Hash : 0, loop.CurrentTargetHash);
+        }
+
         // --- SortByAttackPower ---
 
         [Test]

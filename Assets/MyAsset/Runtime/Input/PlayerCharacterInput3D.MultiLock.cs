@@ -19,6 +19,7 @@ namespace Game.Runtime
         private ButtonControl _multiLockButton;
         private AttackInfo _multiLockDefinition;
         private ActorRef _multiLockOwner;
+        private (SaveManager Manager, ulong Revision) _multiLockSave;
         private Vector3 _lastMarkPosition;
         private bool _stickCentered;
         private bool _multiLockReleasePending;
@@ -47,8 +48,9 @@ namespace Game.Runtime
 
         private void BeginMultiLock(InputAction.CallbackContext context, AttackInfo definition)
         {
+            SaveManager saves = GameManager.Saves;
             if (_multiLockButton != null || context.control is not ButtonControl button || !button.isPressed
-                || GameManager.Data.GetStatusEffects(_actor.Actor.Hash).BlocksActions) { return; }
+                || saves == null || saves.IsApplyingLoad || GameManager.Data.GetStatusEffects(_actor.Actor.Hash).BlocksActions) { return; }
 
             CancelMultiLock();
             ClearPendingAttack();
@@ -58,6 +60,7 @@ namespace Game.Runtime
             _multiLockButton = button;
             _multiLockDefinition = definition;
             _multiLockOwner = _actor.Actor;
+            _multiLockSave = (saves, saves.LoadRevision);
             _stickCentered = _look == null || _look.activeControl?.device != button.device
                 || _look.ReadValue<Vector2>().sqrMagnitude <= StickRearmThresholdSquared;
             SelectMultiLockTarget();
@@ -78,7 +81,7 @@ namespace Game.Runtime
 
         private bool IsMultiLockInputActive()
         {
-            return _multiLockAction != null && _multiLockAction.enabled
+            return _multiLockAction != null && _multiLockAction.enabled && IsInputSaveCurrent(_multiLockSave)
                 && _playerInput.currentActionMap == _gameplayMap
                 && (_multiLockButton == null || _multiLockButton.device.added)
                 && _motor.isActiveAndEnabled && _actor != null && _actor.isActiveAndEnabled
@@ -92,6 +95,7 @@ namespace Game.Runtime
             _multiLockAction = null;
             _multiLockDefinition = null;
             _multiLockOwner = default;
+            _multiLockSave = default;
             _multiLockReleasePending = false;
             _multiLockTargets.Clear();
         }

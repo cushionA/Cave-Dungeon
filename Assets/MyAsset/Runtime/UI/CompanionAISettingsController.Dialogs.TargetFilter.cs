@@ -260,8 +260,19 @@ namespace Game.Runtime
             distSection.Add(distRow);
             foldout.Add(distSection);
 
-            Toggle targetsPlayer = new Toggle("プレイヤーを狙っている相手");
-            targetsPlayer.tooltip = "プレイヤーを現在の攻撃対象にしている相手だけを候補にします。";
+            Toggle lockedByPlayer = new Toggle("騎士がロックオン中の敵") { name = "filter-locked-by-player" };
+            lockedByPlayer.tooltip = "シスターが見つけた敵のうち、騎士が現在ロックオンしている敵に絞ります。複数マークした場合はほかの条件にも合う敵がすべて候補になり、マークがなければ候補は0体です。";
+            lockedByPlayer.value = current.lockedByPlayer;
+            lockedByPlayer.RegisterValueChangedCallback(evt =>
+            {
+                current.lockedByPlayer = evt.newValue;
+                onChanged?.Invoke(current);
+                updateSummary();
+            });
+            foldout.Add(lockedByPlayer);
+
+            Toggle targetsPlayer = new Toggle("騎士を狙っている相手") { name = "filter-targets-player" };
+            targetsPlayer.tooltip = "自分の攻撃対象に騎士を選んでいる相手だけを候補にします。";
             targetsPlayer.value = current.targetsProtectedPlayer;
             targetsPlayer.RegisterValueChangedCallback(evt =>
             {
@@ -341,7 +352,12 @@ namespace Game.Runtime
             if (f.targetsProtectedPlayer)
             {
                 if (sb.Length > 0) sb.Append(", ");
-                sb.Append("プレイヤーを狙っている");
+                sb.Append("騎士を狙っている相手");
+            }
+            if (f.lockedByPlayer)
+            {
+                if (sb.Length > 0) sb.Append(", ");
+                sb.Append("騎士がロックオン中の敵");
             }
             if (f.stunMustLastBeyondSeconds > 0f)
             {

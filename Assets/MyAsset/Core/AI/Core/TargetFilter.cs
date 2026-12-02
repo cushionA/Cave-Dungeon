@@ -29,6 +29,9 @@ namespace Game.Core
         [Tooltip("護衛する味方プレイヤーを、同じ観測で標的にしている敵に限る")]
         public bool targetsProtectedPlayer;
 
+        [Tooltip("騎士が現在ロックしている敵だけを候補にする")]
+        public bool lockedByPlayer;
+
         [Min(0f), Tooltip("スタン残り秒数が指定値を超える候補に限る。0で無効")]
         public float stunMustLastBeyondSeconds;
 
@@ -39,6 +42,7 @@ namespace Game.Core
             return (filterFlags & FilterBitFlag.WeakPointAnd) != 0 ? matched == weakPoint : matched != 0;
         }
 
-        internal readonly bool RequiresObservedTargetFacts => targetsProtectedPlayer || stunMustLastBeyondSeconds != 0f;
+        internal readonly bool RequiresTargetOrStunSamples => targetsProtectedPlayer || stunMustLastBeyondSeconds != 0f;
+        internal readonly bool RequiresObservedTargetFacts => lockedByPlayer || RequiresTargetOrStunSamples;
     }
 }

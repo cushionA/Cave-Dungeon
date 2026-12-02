@@ -22,11 +22,13 @@ namespace Game.Core
         public readonly int attackPower;
         public readonly int defensePower;
         public readonly Element weakPoints;
+        public readonly bool lockedByPlayer;
 
         private AIActorObservation(ActorRef actor, in CharacterVitals vitals,
-            in CombatStats combat, in CharacterFlags flags, PhysicsScene2D physicsScene)
+            in CombatStats combat, in CharacterFlags flags, PhysicsScene2D physicsScene, bool lockedByPlayer)
         {
             this.actor = actor;
+            this.lockedByPlayer = lockedByPlayer;
             this.physicsScene = physicsScene;
             position = vitals.position;
             this.flags = flags;
@@ -61,8 +63,9 @@ namespace Game.Core
         internal AIActorObservation(ActorRef actor, Vector2 position, CharacterFlags flags, int currentHp,
             float hpPercent, float hpFraction, float mpPercent, float staminaPercent, float armorPercent,
             float currentMp, float currentStamina,
-            int attackPower, int defensePower, Element weakPoints, PhysicsScene2D physicsScene)
+            int attackPower, int defensePower, Element weakPoints, PhysicsScene2D physicsScene, bool lockedByPlayer)
         {
+            this.lockedByPlayer = lockedByPlayer;
             this.physicsScene = physicsScene;
             this.actor = actor; this.position = position; this.flags = flags; this.currentHp = currentHp;
             this.hpPercent = hpPercent; this.hpFraction = hpFraction; this.mpPercent = mpPercent;
@@ -73,8 +76,8 @@ namespace Game.Core
 
         /// <summary>現在値をAIの判定に必要な値だけへ投影し、次のsnapshotまで固定する。</summary>
         public static AIActorObservation Capture(ActorRef actor, in CharacterVitals vitals,
-            in CombatStats combat, in CharacterFlags flags, PhysicsScene2D physicsScene = default) =>
-            new AIActorObservation(actor, vitals, combat, flags, physicsScene);
+            in CombatStats combat, in CharacterFlags flags, PhysicsScene2D physicsScene = default, bool lockedByPlayer = false) =>
+            new AIActorObservation(actor, vitals, combat, flags, physicsScene, lockedByPlayer);
     }
 
     /// <summary>3Dで直接観測した技の予備動作。実行カタログと共通実行器のIDを使う。</summary>
