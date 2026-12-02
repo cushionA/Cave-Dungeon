@@ -17,6 +17,8 @@
 
 割り当ては端末のプレイヤー設定に保存する。遠征のセーブスロットを替えても設定を引き継ぎ、次回起動時と騎士の入力アセットが変わった際に反映する。設定画面の移動・決定・取消はUIマップを使う。[設定画面の試験](../../Assets/Tests/PlayMode/ExpeditionConfigPanel3DPlayTests.cs)・[入力の試験](../../Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs)
 
+割り当ての保存先は `Expedition.PlayerBindings.v1`。入力定義を編集してGUIDが変わった場合は、アクション名・デバイスグループ・元の入力パス・複合入力の部位がすべて一致する候補が1件あれば復元する。初期化時はこの設定機能が上書きした入力を元に戻す。他の入力機能から後で指定された割り当ても保持する。
+
 ## 2D試作の入力
 
 [PlayerInputHandler](../../Assets/MyAsset/Runtime/Input/PlayerInputHandler.cs) は、移動やジャンプを `PlayerInput` のメッセージで読み取り、攻撃とスプリントの保持・押下を `InputSystem.onAfterUpdate` のDynamicまたはFixed更新時にポーリングする。処理した [MovementInfo](../../Assets/MyAsset/Core/Movement/MovementInfo.cs) は、中央固定tickの `PrepareSimulationInput(currentTime)` で最新の接地状態に応じて公開し、同じtickのキャラクター制御に渡す。
