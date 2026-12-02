@@ -18970,9 +18970,24 @@
           "kind": "entry"
         },
         {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.Conditions.cs",
+          "symbol": "CompanionAISettingsController.FormatConditionSummary / HasFilterConstraints",
+          "kind": "output"
+        },
+        {
           "file": "Assets/MyAsset/Core/AI/RuleBuilder/ExpeditionCompanionAISettings.cs",
           "symbol": "ExpeditionCompanionAISettings.SetConfirmed",
           "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/AIInfo.cs",
+          "symbol": "CharacterModeData.lockedByPlayer",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIInfoConverter.cs",
+          "symbol": "AIInfoConverter.ConvertModes",
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Core/AI/Core/TargetFilter.cs",
@@ -19010,22 +19025,29 @@
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs",
         "Assets/Tests/EditMode/AICore_TargetSelectorExtendedTests.cs",
         "Assets/Tests/EditMode/AIDecisionSystemTests.cs",
-        "Assets/Tests/EditMode/SaveSystemCoreTests.cs"
+        "Assets/Tests/EditMode/SaveSystemCoreTests.cs",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
+        "Assets/Tests/EditMode/AIInfoConverterTests.cs"
       ],
-      "notes": "戦術卓の新しい対象フィルターを確定して開き直し、保存スロットから復元した。旧セーブでオフになること、敵を騎士がマークする向きと敵が騎士を狙う向きを区別すること、複数のマークを既存の優先順で並べること、対象なしは次ルール設定に従うことを検証。ゲームパッドで騎士の攻撃を保持中にマークし、シスターの実際の攻撃対象を確認した。遮蔽・敵性変化・死亡・同一ハッシュの世代交代・ロック解除・スロットロード後は古い候補を選ばない。ロックを条件に選定した標的だけを新たな攻撃の前に再確認する。Unity 6000.6.8f1 の EditMode 2535件と PlayMode 861件が成功。",
+      "notes": "戦術卓の新しい対象フィルターを確定して開き直し、保存スロットから復元した。旧セーブでオフになること、敵を騎士がマークする向きと敵が騎士を狙う向きを区別すること、複数のマークを既存の優先順で並べること、対象なしは次ルール設定に従うことを検証。ゲームパッドで騎士の攻撃を保持中にマークし、シスターの実際の攻撃対象を確認した。遮蔽・敵性変化・死亡・同一ハッシュの世代交代・ロック解除・スロットロード後は古い候補を選ばない。ロックを条件に選定した標的だけを新たな攻撃の前に再確認する。Unity 6000.6.8f1 の EditMode 2537件と PlayMode 862件が成功。 「対象数」と「周囲の陣営」の条件チップに、ロックオンだけで絞った場合も条件名が表示されること、AIInfo の優先条件が変換後も保持されることを確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs": "564a99d9cb65501a1d468671088d113cf7bc830f3ce7ecc2582c22f895ba040f",
+        "Assets/MyAsset/Core/AI/Core/AIInfoConverter.cs": "69e0804b1ba2eb8363635f99850a52621d2f1640af89d9d7887ecaa9ea2e6f87",
         "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "8807adea7a937698c006a1a2ed7c5e593adec94d2d4f634aca4c7c9770efd002",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "c559bede8ad4d39cd7f4f03ff0444cbdbfb46bc0e5b93bba4d402d41333b0360",
         "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "65cfeeb2c9f699c59fea251f50b021aef854f549e675444c91d5a1c8b6591adc",
         "Assets/MyAsset/Core/AI/Core/TargetFilter.cs": "d7ac8239b174eeaf6c1d7e1e1289fa5a687585093c05941f69f20026257fa83e",
         "Assets/MyAsset/Core/AI/RuleBuilder/ExpeditionCompanionAISettings.cs": "6abd2cc7d0b2c51f72c52849773317d8279f8bf98bdd5d03031745d445da44ae",
+        "Assets/MyAsset/Core/ScriptableObjects/AIInfo.cs": "83925daa56f0b6ca67e54fdf52f952596e7abab57bd13a6c41ad671ab10d5129",
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "8f66a320bd5ad8c50099e566ec56d8f3a1619e3ca69384f49bc05a9d220b3eac",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "521288a52146e0ea1138c04c8c0c091015ced969c58170421ae30e27aef673e2",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.Conditions.cs": "fa1cca9af32eb50de19de8f751e0221db10a1361a90acba038a45cf41aa3d873",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.TargetFilter.cs": "c6b3b92020f585bf9da6dc4d457f3e52384cbb94acc618f861747f18147ff188",
         "Assets/Tests/EditMode/AICore_TargetSelectorExtendedTests.cs": "b2f2ccf6861a9c51e33605d90464712c31560cff611b92ed57490c18060b58e3",
         "Assets/Tests/EditMode/AIDecisionSystemTests.cs": "11e68c8b017c8a2cf36f42ef8cf2900f869913cc773fd4a4cff325713cfd4b88",
+        "Assets/Tests/EditMode/AIInfoConverterTests.cs": "2a1e6862009d6fa5f32602196a88cecbcad21e67061f2e174672c25965c99b67",
         "Assets/Tests/EditMode/SaveSystemCoreTests.cs": "c5d93b779f87c727835c40e91b898a5677e704532e23bbc71ed697479dacb078",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "1e173b4247bc6e3eac9b343d76c02bb073477bb1166763fbce3d787d0fa0cdef",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterPlayerLock.cs": "851401e9a34290e32e8da9c33a10291646d1171a266b4a9453c4db70199a578f",
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "2383637ce95fed9b1f49498e921d3e35f0d40b27ec726637024dc28e5ee86907"
       }
@@ -20969,11 +20991,11 @@
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/RuleBuilder/ConditionTypeMetadata.cs": "9832cc2fcc973219bf0135506ef2f987b84aecfbb063d5bc8aa7efa4cd58aa8e",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs": "46b720cd7af5dc968b2a616a310c67c2b50160a634f51169e99a3fc8e7c5436d",
-        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.Conditions.cs": "254746c6c2ce1bf7f4678b732e7ce9e319bdaef6268b61a4dc37c19f2247c3af",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.Conditions.cs": "fa1cca9af32eb50de19de8f751e0221db10a1361a90acba038a45cf41aa3d873",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.TargetFilter.cs": "c6b3b92020f585bf9da6dc4d457f3e52384cbb94acc618f861747f18147ff188",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "ae98b2552cdb5a0bf7f69eb9e07038bf9ed95cd637cec8d75c73eb1cb10b0aee",
         "Assets/MyAsset/UI/CompanionAISettings/CompanionAISettings.uxml": "3ec87a0f1de1ca247c818eaa8ec77f70387eb02e8da6e7235e98e76b901adebf",
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "96bd215d770b8fc23c9688ae6d305254dd93d1b065474ec8762bef7d63265ea7",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "1e173b4247bc6e3eac9b343d76c02bb073477bb1166763fbce3d787d0fa0cdef",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterPlayerLock.cs": "851401e9a34290e32e8da9c33a10291646d1171a266b4a9453c4db70199a578f"
       }
     }
