@@ -1,0 +1,328 @@
+using System.Collections;
+using System.Linq;
+using Game.Core;
+using Game.Runtime;
+using NUnit.Framework;
+using R3;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.TestTools;
+
+namespace Game.Tests.PlayMode
+{
+    public sealed partial class PlayerCooperationInput3DPlayTests
+    {
+        private const int k_WarpItem = 4244;
+        private GamepadState _warpPadState;
+
+        private void EquipKnightWarp()
+        {
+            var warp = CreateSupport(k_WarpItem, StatusEffectId.None, startingOwned: true);
+            SetField(warp, "effectKind", PlayerCombatLoadout3D.CooperationEffectKind.Warp);
+            SetField(_loadout, "cooperationOptions", new[] { warp });
+            SetField(_loadout, "startingCooperationId", k_WarpItem);
+        }
+
+        [UnityTest]
+        public IEnumerator KnightWarp_NoEnemyLock_MovesOnlyTheKnightNextToTheSister()
+        {
+            EquipKnightWarp();
+            SetField(_companion, "followDistance", 10f);
+            _companion.transform.position = Vector3.right * 4f;
+            Physics.SyncTransforms();
+            yield return null;
+            Assert.That(_loadout.CurrentCooperationId, Is.EqualTo(k_WarpItem));
+            Assert.That(_adapter.MultiLockTargets, Is.Empty);
+            Vector3 sister = _companion.GetComponent<CharacterActor3D>().Motor.FeetPosition;
+            Vector3 departure = _knight.transform.position;
+            ActorRef knight = _knight.Actor;
+
+            TapKeyboard();
+            yield return new WaitForFixedUpdate();
+
+            Assert.That(_knight.Actor, Is.EqualTo(knight));
+            Assert.That(Vector3.Distance(_knight.transform.position, departure), Is.GreaterThan(1.5f));
+            float separation = Vector3.Distance(_knight.transform.position, sister);
+            Assert.That(separation, Is.InRange(0.6f, 2.5f));
+            AssertHeldPosition(sister, _companion.GetComponent<CharacterActor3D>());
+            Assert.That(_knight.Body.enabled, Is.True);
+            Assert.That(_companion.CooperationCooldownRemaining, Is.Positive);
+
+            yield return WaitForSupportToFinish();
+            ActorRef caster = _companion.GetComponent<CharacterActor3D>().Actor;
+            GameManager.Data.GetVitals(caster.Hash).currentMp = 25f;
+            _companion.transform.position += Vector3.forward * 3f;
+            Physics.SyncTransforms();
+            Vector3 secondDeparture = _knight.Motor.FeetPosition;
+            int starts = 0;
+            bool nestedCast = false;
+            using var listener = GameManager.Events.OnActionExecution.Subscribe(change =>
+            {
+                if (change.kind != ActionSignalKind.Started || change.execution.ownerRef != caster) { return; }
+                if (++starts == 1) { nestedCast = _companion.TryCooperate(_knight); }
+            });
+
+            TapKeyboard();
+            yield return new WaitForFixedUpdate();
+
+            Assert.AreEqual(1, starts);
+            Assert.IsFalse(nestedCast);
+            Assert.That(Vector3.Distance(_knight.Motor.FeetPosition, secondDeparture), Is.GreaterThan(1.5f));
+            Assert.That(GameManager.Data.GetVitals(caster.Hash).currentMp, Is.EqualTo(13f).Within(0.15f));
+
+            yield return WaitForSupportToFinish();
+            _companion.transform.position = sister;
+            Vector3 thirdDeparture = _knight.Motor.FeetPosition;
+            Assert.IsTrue(new CoopWarpLanding3D().TryFind(_knight, _companion.GetComponent<CharacterActor3D>(),
+                behind: false, out Pose safeLanding));
+            Assert.That(Vector3.Distance(thirdDeparture, safeLanding.position), Is.GreaterThan(1.5f));
+            // Keep MP at its cap so passive recovery does not mask a charge or refund.
+            GameManager.Data.GetVitals(caster.Hash).maxMp = 11;
+            GameManager.Data.GetVitals(caster.Hash).currentMp = 11f;
+            Assert.That(_companion.CooperationCooldownRemaining, Is.Positive);
+            float cooldownEnd = Time.fixedTime + _companion.CooperationCooldownRemaining;
+
+            TapKeyboard();
+            yield return new WaitForFixedUpdate();
+
+            AssertHeldPosition(thirdDeparture, _knight);
+            Assert.AreEqual(1, starts);
+            Assert.IsFalse(_companion.IsCooperating);
+            Assert.That(GameManager.Data.GetVitals(caster.Hash).currentMp, Is.EqualTo(11f));
+            Assert.That(Time.fixedTime + _companion.CooperationCooldownRemaining, Is.EqualTo(cooldownEnd).Within(0.001f));
+        }
+
+        [UnityTest]
+        public IEnumerator KnightWarp_TwoMarkedEnemies_MovesBehindTheFirstMarksCurrentFacing()
+        {
+            EquipKnightWarp();
+            CharacterActor3D first = CreateWarpEnemy("First mark", new Vector3(0f, 0f, 4f));
+            CharacterActor3D second = CreateWarpEnemy("Second mark", new Vector3(4f, 0f, 4f));
+            ConfigureLockSpellAndCamera();
+            yield return null;
+            Assert.IsTrue(_loadout.TrySetWarpDestination(CooperationWarpDestination.BehindLockedEnemy));
+            MarkTwoEnemies(first, second);
+            Vector3 sister = _companion.GetComponent<CharacterActor3D>().Motor.FeetPosition;
+
+            TapWarpGamepad();
+            first.transform.rotation = Quaternion.LookRotation(Vector3.left);
+            Physics.SyncTransforms();
+            yield return new WaitForFixedUpdate();
+
+            Vector3 offset = _knight.Motor.FeetPosition - first.Motor.FeetPosition;
+            Assert.That(Vector3.Dot(offset, -first.transform.forward), Is.GreaterThan(0.5f));
+            Assert.That(Mathf.Abs(Vector3.Dot(offset, first.transform.right)), Is.LessThan(0.15f));
+            Assert.That(offset.magnitude, Is.LessThan(2.5f));
+            AssertHeldPosition(sister, _companion.GetComponent<CharacterActor3D>());
+            Assert.That(_companion.CooperationCooldownRemaining, Is.Positive);
+        }
+
+        [UnityTest]
+        public IEnumerator KnightWarp_ReleasingAndRemarkingTheSameEnemyBeforeFixedUpdate_InvalidatesTheQueuedWarp()
+        {
+            EquipKnightWarp();
+            CharacterActor3D target = CreateWarpEnemy("Released mark", Vector3.forward * 4f);
+            ConfigureLockSpellAndCamera();
+            yield return null;
+            Assert.IsTrue(_loadout.TrySetWarpDestination(CooperationWarpDestination.BehindLockedEnemy));
+            Physics.SyncTransforms();
+            SetWarpButton(GamepadButton.RightShoulder, true);
+            CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
+
+            Vector3 departure = _knight.Motor.FeetPosition;
+            TapWarpGamepad();
+            SetWarpButton(GamepadButton.RightShoulder, false);
+            Assert.That(_adapter.MultiLockTargets, Is.Empty);
+            SetWarpButton(GamepadButton.RightShoulder, true);
+            CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
+            yield return new WaitForFixedUpdate();
+
+            AssertHeldPosition(departure, _knight);
+            Assert.That(_companion.CooperationCooldownRemaining, Is.Zero);
+            Assert.IsFalse(_companion.IsCooperating);
+        }
+
+        [UnityTest]
+        public IEnumerator KnightWarp_PaidRecastWhenFloorIsGone_LeavesMpAndCooldownIntact()
+        {
+            EquipKnightWarp();
+            SetField(_companion, "followDistance", 10f);
+            _companion.transform.position = Vector3.right * 4f;
+            Physics.SyncTransforms();
+            yield return null;
+            TapKeyboard();
+            yield return new WaitForFixedUpdate();
+            Assert.That(_companion.CooperationCooldownRemaining, Is.Positive);
+            yield return WaitForSupportToFinish();
+            CharacterActor3D caster = _companion.GetComponent<CharacterActor3D>();
+            GameManager.Data.GetVitals(caster.Actor.Hash).currentMp = 25f;
+            float cooldown = _companion.CooperationCooldownRemaining;
+            Assert.That(cooldown, Is.Positive);
+            _scene.GetRootGameObjects().Single(root => root.name == "Floor").GetComponent<BoxCollider>().enabled = false;
+            Physics.SyncTransforms();
+            Vector3 departure = _knight.Motor.FeetPosition;
+
+            TapKeyboard();
+            yield return new WaitForFixedUpdate();
+
+            Assert.IsFalse(_companion.IsCooperating);
+            Assert.That(Vector3.ProjectOnPlane(_knight.Motor.FeetPosition - departure, Vector3.up).magnitude,
+                Is.LessThan(0.05f));
+            Assert.That(GameManager.Data.GetVitals(caster.Actor.Hash).currentMp, Is.GreaterThanOrEqualTo(25f));
+            Assert.That(_companion.CooperationCooldownRemaining, Is.LessThanOrEqualTo(cooldown));
+        }
+
+        [UnityTest]
+        public IEnumerator KnightWarp_OccupiedSpaceBehindEnemy_RejectsEvenThoughTheMarkRemainsVisible()
+        {
+            EquipKnightWarp();
+            CharacterActor3D target = CreateWarpEnemy("Enemy facing knight", Vector3.forward * 4f);
+            target.transform.rotation = Quaternion.LookRotation(Vector3.back);
+            GameObject rock = new GameObject("Rock behind target");
+            rock.transform.position = new Vector3(0f, 2f, 6.6f);
+            rock.AddComponent<BoxCollider>().size = new Vector3(5f, 6f, 4.5f);
+            ConfigureLockSpellAndCamera();
+            yield return null;
+            Assert.IsTrue(_loadout.TrySetWarpDestination(CooperationWarpDestination.BehindLockedEnemy));
+            Physics.SyncTransforms();
+            SetWarpButton(GamepadButton.RightShoulder, true);
+            CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
+
+            Vector3 departure = _knight.Motor.FeetPosition;
+            TapWarpGamepad();
+            yield return new WaitForFixedUpdate();
+
+            CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
+            AssertHeldPosition(departure, _knight);
+            Assert.That(_companion.CooperationCooldownRemaining, Is.Zero);
+            Assert.IsFalse(_companion.IsCooperating);
+        }
+
+        [UnityTest]
+        public IEnumerator KnightWarp_MarkedActorReplacedDuringPaidCastStart_DoesNotMoveOrPay()
+        {
+            EquipKnightWarp();
+            CharacterActor3D target = CreateWarpEnemy("Marked enemy replaced on start", Vector3.forward * 3f);
+            CharacterActor3D other = CreateWarpEnemy("Still marked enemy", new Vector3(7f, 0f, 3f));
+            ConfigureLockSpellAndCamera();
+            yield return null;
+            TapWarpGamepad();
+            yield return new WaitForFixedUpdate();
+            Assert.That(_companion.CooperationCooldownRemaining, Is.Positive);
+            yield return WaitForSupportToFinish();
+            Assert.IsTrue(_loadout.TrySetWarpDestination(CooperationWarpDestination.BehindLockedEnemy));
+            MarkTwoEnemies(target, other);
+            ActorRef mark = target.Actor;
+            ActorRef caster = _companion.GetComponent<CharacterActor3D>().Actor;
+            GameManager.Data.GetVitals(caster.Hash).currentMp = 25f;
+            Vector3 departure = _knight.Motor.FeetPosition;
+            float cooldown = _companion.CooperationCooldownRemaining;
+            long cast = 0;
+            using var listener = GameManager.Events.OnActionExecution.Subscribe(change =>
+            {
+                if (change.kind != ActionSignalKind.Started || change.execution.ownerRef != caster) { return; }
+                cast = change.execution.instanceId;
+                target.enabled = false;
+                target.enabled = true;
+            });
+
+            TapWarpGamepad();
+            yield return new WaitForFixedUpdate();
+
+            Assert.That(cast, Is.Positive);
+            Assert.AreNotEqual(mark, target.Actor);
+            Assert.IsFalse(GameManager.Actions.Execution.TryGetInstance(cast, out _));
+            Assert.IsFalse(_companion.IsCooperating);
+            AssertHeldPosition(departure, _knight);
+            Assert.That(GameManager.Data.GetVitals(caster.Hash).currentMp, Is.GreaterThanOrEqualTo(25f));
+            Assert.That(_companion.CooperationCooldownRemaining, Is.LessThanOrEqualTo(cooldown));
+        }
+
+        [UnityTest]
+        public IEnumerator KnightWarp_FirstMarkIsAlreadyDeadAtPress_UsesTheNextLiveMark()
+        {
+            EquipKnightWarp();
+            CharacterActor3D dead = CreateWarpEnemy("Dies before the press", Vector3.forward * 4f);
+            CharacterActor3D live = CreateWarpEnemy("Still alive", new Vector3(4f, 0f, 4f));
+            ConfigureLockSpellAndCamera();
+            yield return null;
+            Assert.IsTrue(_loadout.TrySetWarpDestination(CooperationWarpDestination.BehindLockedEnemy));
+            MarkTwoEnemies(dead, live);
+            GameManager.Data.GetVitals(dead.Actor.Hash).currentHp = 0;
+
+            TapWarpGamepad();
+            yield return new WaitForFixedUpdate();
+
+            Vector3 offset = _knight.Motor.FeetPosition - live.Motor.FeetPosition;
+            Assert.That(Vector3.Dot(offset, -live.transform.forward), Is.GreaterThan(0.5f));
+            Assert.That(Mathf.Abs(Vector3.Dot(offset, live.transform.right)), Is.LessThan(0.15f));
+            Assert.That(offset.magnitude, Is.LessThan(2.5f));
+            Assert.That(_companion.CooperationCooldownRemaining, Is.Positive);
+        }
+
+        private void MarkTwoEnemies(CharacterActor3D first, CharacterActor3D second)
+        {
+            Physics.SyncTransforms();
+            SetWarpButton(GamepadButton.RightShoulder, true);
+            _warpPadState.rightStick = Vector2.right;
+            InputSystem.QueueStateEvent(_pad, _warpPadState);
+            InputSystem.Update();
+            CollectionAssert.AreEqual(new[] { first.Actor, second.Actor }, _adapter.MultiLockTargets);
+        }
+
+        private CharacterActor3D CreateWarpEnemy(string name, Vector3 position)
+        {
+            CharacterActor3D enemy = CreateActor(name, position, CharacterFeature.Minion, CharacterBelong.Enemy);
+            enemy.gameObject.layer = 8;
+            enemy.gameObject.SetActive(true);
+            return enemy;
+        }
+
+        private void ConfigureLockSpellAndCamera()
+        {
+            const int lockSpellId = 7390;
+            Camera camera = new GameObject("Warp aiming camera").AddComponent<Camera>();
+            camera.transform.position = new Vector3(0f, 1.2f, -10f);
+            camera.orthographic = true;
+            camera.orthographicSize = 6f;
+            camera.pixelRect = new Rect(0f, 0f, 640f, 480f);
+            _input.camera = camera;
+            _input.SwitchCurrentControlScheme("Gamepad", _pad);
+            _warpPadState = new GamepadState();
+            AttackInfo spell = CreateShieldTestProjectile();
+            spell.category = AttackCategory.Magic;
+            spell.multiLockRange = 12f;
+            spell.attack3D.targetLayers = 1 << 8;
+            spell.attack3D.obstructionLayers = 1;
+            var option = new PlayerCombatLoadout3D.SpellOption();
+            SetField(option, "itemId", lockSpellId);
+            SetField(option, "attack", spell);
+            SetField(_loadout, "spells", new[] { option });
+            Assert.That(GameManager.Inventory.Add(lockSpellId, ItemCategory.PlayerMagic, 1, 1), Is.EqualTo(1));
+            Assert.IsTrue(_loadout.TryAssignSpell(0, lockSpellId));
+        }
+
+        private static void AssertHeldPosition(Vector3 previousFeet, CharacterActor3D actor)
+        {
+            Vector3 delta = actor.Motor.FeetPosition - previousFeet;
+            Assert.That(Vector3.ProjectOnPlane(delta, Vector3.up).magnitude, Is.LessThan(0.02f),
+                $"Unexpected horizontal movement {delta}");
+            // A CharacterController initially touching the floor can settle by one skin width.
+            Assert.That(Mathf.Abs(delta.y), Is.LessThanOrEqualTo(actor.Body.skinWidth + 0.01f));
+        }
+
+        private void SetWarpButton(GamepadButton button, bool pressed)
+        {
+            _warpPadState = _warpPadState.WithButton(button, pressed);
+            InputSystem.QueueStateEvent(_pad, _warpPadState);
+            InputSystem.Update();
+        }
+
+        private void TapWarpGamepad()
+        {
+            SetWarpButton(GamepadButton.DpadUp, true);
+            SetWarpButton(GamepadButton.DpadUp, false);
+        }
+    }
+}

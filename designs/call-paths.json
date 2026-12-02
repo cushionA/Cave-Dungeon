@@ -18829,42 +18829,125 @@
       "key": "warp-knight-to-sister-or-behind-player-locked-enemy-in-native-3d",
       "previous_key": "warp-sister-behind-player-locked-enemy-in-native-3d",
       "title": "連携ワープで騎士の行き先をシスターのそば／ロック中の敵の背後から選ぶ",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset",
+          "symbol": "listings / 4244",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "PlayerCombatLoadout3D.cooperationOptions / 4244",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.RenderCooperation",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.TrySetWarpDestination / TryResolveCooperation",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs",
+          "symbol": "PlayerCombatLoadoutSelection.TrySetWarpDestination / ISaveable.Serialize / ISaveable.Deserialize",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs",
+          "symbol": "PlayerCharacterInput3D.BeginMultiLock / SelectMultiLockTarget",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs",
+          "symbol": "PlayerCharacterInput3D.QueueCooperation / ConsumeCooperation",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.TryCooperate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs",
+          "symbol": "CoopWarpLanding3D.TryFind / TryWarp",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterStandingPose3D.cs",
+          "symbol": "CharacterStandingPose3D.TryPlace",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
+          "symbol": "ExpeditionSavePoint3D.PlaceKnight",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.Warp.cs",
+        "Assets/Tests/PlayMode/CoopWarpLanding3DPlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.WarpJump.cs",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs"
+      ],
+      "notes": "遠征拠点で連携ワープを20通貨で購入し、戦闘準備の連携枠に装備するとワープ先を2択で変更できる。シスターのみが術者で、移動するのは騎士。シスターのそばは敵の指定不要。背後モードはマーク順で押下時に最初の有効な敵を固定し、実行時の水平向きから着地を解決する。固定更新前の解除・再ロック、開始通知中の世代交代、足場欠落・閉塞では別の敵への切替やMP・クールタイム消費を起こさない。旧セーブの既定値はシスターのそば。シスターAIのロック対象フィルターは独立した予定。Unity 6000.6.8f1で画面の2択・再描画後のフォーカス・保存の後方互換、実シーンでの購入・装備・十字上の発動、マークの世代交代・閉塞・有料再入・MP不足、足場と身体の空き、ジャンプ終了通知中の設定変更を検証した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "5453f31109093c9fe95930271fd3251adfe3495d6760eae1bf092d27bd1819b7",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset": "a01b9d6239a8679d5c4a0c552f41f7236abee29e88c752cb0a8229e49801df89",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "bb2056587c93c74827058009f55680fb31de3c6236a75ce38d7c0b4d63cde64e",
+        "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs": "f316ea679a9bda070468919ff93333ca743fe7e52b603298a89eac353b11c77f",
+        "Assets/MyAsset/Runtime/Character/CharacterStandingPose3D.cs": "5ceb494077026b3564e5f13f9a83b1c542633ac6b042704fb60b1a4c3cc07d23",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "9c9729c61bbdd187382bc1d9e33aeed4a246d0a45eb6a34b922aa5b2051ab748",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs": "e0e6e6f730d32e4feabf83cf00a2abe4b300b524b304444097eb4f85f78df339",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "2bcc75dbc5147c996d16f4fd44d08ad8a21d78b7324829665b0f649acbe68e64",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "436ec82cb1a5d9da85bf38c265ff3d90a775c11c7d44f40420a7904c96d442d9",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "7f39ac60eda4295cecde327994524cdb78ec0c18a34d60eebac9fb45d30f7574",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "a5e1647c40673b16de50af4fd0fde35488aab4ff37cf61ebf9f03c42f1382d0f",
+        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "476bae8d4eba6ef1620c032fc1d64bb3d5ebc60585dc6a7838a56f37c6602798",
+        "Assets/Tests/PlayMode/CoopWarpLanding3DPlayTests.cs": "dc288807a770294ad00a452fdd2c86ebc49a96d45f2b59d0fb19e9180d1d1396",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "e75f3086c8e86d1c1fe8d14d9a785964421c6bf3b7b87877096c0ced812464ae",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "537e4a5411319d3d0fd3986ef1b839c80937df14af1bb0b5b9f43bf09b598aab",
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.Warp.cs": "5ec235c5beeb6ab93d14633a478c60dd69be7dccbaac3c1162926f5afabde13a",
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.WarpJump.cs": "c41d3a298903779a7fbd5073886127cc6d2d04718c92f98625bd9417721deac5",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "4d3d0b86ea92ef4e168f8af347af44a31c094e367a08db2b11184e1bb0156bb9"
+      }
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "edit-per-step-primary-and-backup-cooperation-targets-in-native-3d",
+      "title": "3Dの連携カスタム画面でコンボ各段の主対象と予備対象を編集する",
       "implementation_status": "planned",
       "connection_status": "unconnected",
       "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
-          "symbol": "ExpeditionLoadoutPanel3D.RenderPage",
+          "symbol": "ExpeditionLoadoutPanel3D.RenderCooperation",
           "kind": "entry"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs",
-          "symbol": "PlayerCharacterInput3D.MultiLockTargets",
-          "kind": "read"
+          "file": "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs",
+          "symbol": "PlayerCombatLoadoutSelection",
+          "kind": "write"
         },
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs",
           "symbol": "PlayerCharacterInput3D.ConsumeCooperation",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
-          "symbol": "PlayerCombatLoadout3D.TryResolveCooperation",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
-          "symbol": "CompanionController3D.TryCooperate",
           "kind": "call"
         }
       ],
-      "tests": [
-        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
-        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs"
-      ],
-      "notes": "[要望][連携] 元の参考コード CombinationAbility.Combination は段ごとに主対象、予備対象、術者自身の順で基準を選ぶ。対象条件には「シスターさん」があり、CombinationDo が選んだ対象の向きと地面に合わせて騎士だけを移動させる。現行3Dの装備と連携入力で使えるのは防御支援・攻撃支援・反射盾。受入条件は、連携ワープの行き先を選び、シスターのそばへは敵のロックなしで、ロック中の敵の背後へは選択中の敵の現在の水平向きに合わせて騎士を移すこと。両方とも騎士が立てる床と空間を確認し、シスターは発動位置に留まる。敵の死亡・ロック解除・着地点の閉塞時は誤移動とMP・クールタイムの消費を防ぐ。複数マーク時の選択順を明示して試験する。シスターAIの対象選択は別経路。"
+      "tests": [],
+      "notes": "元の参考実装では装備した連携の主対象と予備対象を段ごとに選び、両方とも見つからないときは術者を基準にする。現行3Dの戦闘準備で編集できるのは、装備する連携と連携ワープの行き先。段の追加・主対象と予備対象の割当・各段の保存と実行をつなぐ経路は未接続。"
     }
   },
   {

@@ -9,7 +9,58 @@ namespace Game.Runtime
         [SerializeField] private CompanionController3D companion;
 
         private InputAction _cooperationAction;
-        private ActorRef _pendingCooperation;
+        private CooperationPress _pendingCooperation;
+        private ulong _cooperationRevision;
+
+        internal readonly struct CooperationPress
+        {
+            private readonly PlayerCharacterInput3D _input;
+            internal readonly ActorRef Requester;
+            private readonly ActorRef _caster;
+            private readonly ActorRef _lockedEnemy;
+            private readonly ulong _inputRevision;
+            private readonly ulong _lockRevision;
+            private readonly SaveManager _saves;
+            private readonly ulong _loadRevision;
+
+            internal CooperationPress(PlayerCharacterInput3D input, ActorRef requester)
+            {
+                _input = input;
+                Requester = requester;
+                _caster = input.companion.Caster;
+                _inputRevision = input._cooperationRevision;
+                _lockRevision = input._multiLockRevision;
+                _lockedEnemy = input.FirstCooperationMark();
+                _saves = GameManager.Saves;
+                _loadRevision = _saves?.LoadRevision ?? 0;
+            }
+
+            // 入力を伴わない直接の支援要求も受け付ける。敵へのワープには別途、有効な押下時のマークが必要。
+            internal bool IsCurrent(ActorRef caster, ActorRef recipient) => !Requester.IsValid ||
+                (_input != null && caster == _caster && recipient == Requester && _inputRevision == _input._cooperationRevision
+                && ReferenceEquals(_saves, GameManager.Saves) && _loadRevision == (_saves?.LoadRevision ?? 0)
+                && _input.TryGetCooperationRequester(out ActorRef current) && current == Requester);
+
+            internal bool TryGetLockedEnemy(out CharacterActor3D enemy)
+            {
+                enemy = null;
+                return _input != null && _lockedEnemy.IsValid && _lockRevision == _input._multiLockRevision
+                    && _input._multiLockButton != null && _input.IsMultiLockInputActive()
+                    && _input._multiLockTargets.Contains(_lockedEnemy)
+                    && _input._targeting3D.TryGetCandidate(_input._actor, _lockedEnemy, _input._multiLockDefinition, out _)
+                    && MultiLockTargeting3D.TryGetActor(_lockedEnemy, out enemy);
+            }
+        }
+
+        private ActorRef FirstCooperationMark()
+        {
+            if (_multiLockButton == null || !IsMultiLockInputActive()) { return default; }
+            foreach (ActorRef mark in _multiLockTargets)
+            {
+                if (_targeting3D.TryGetCandidate(_actor, mark, _multiLockDefinition, out _)) { return mark; }
+            }
+            return default;
+        }
 
         private void BindCooperation(InputAction action)
         {
@@ -18,21 +69,25 @@ namespace Game.Runtime
             if (_cooperationAction != null) { _cooperationAction.performed += QueueCooperation; }
         }
 
-        private void QueueCooperation(InputAction.CallbackContext context)
-        {
-            if (TryGetCooperationRequester(out ActorRef requester)) { _pendingCooperation = requester; }
-        }
+        internal CooperationPress CaptureCooperationPress(CompanionController3D caster) => companion == caster
+            && TryGetCooperationRequester(out ActorRef requester) ? new CooperationPress(this, requester) : default;
 
-        internal void ClearPendingCooperation() => _pendingCooperation = default;
+        private void QueueCooperation(InputAction.CallbackContext context) => _pendingCooperation = CaptureCooperationPress(companion);
+
+        internal void ClearPendingCooperation()
+        {
+            _pendingCooperation = default;
+            _cooperationRevision++;
+        }
 
         private void ConsumeCooperation()
         {
-            if (!_pendingCooperation.IsValid) { return; }
-            ActorRef pressed = _pendingCooperation;
+            if (!_pendingCooperation.Requester.IsValid) { return; }
+            CooperationPress pressed = _pendingCooperation;
             _pendingCooperation = default;
-            if (TryGetCooperationRequester(out ActorRef requester) && requester == pressed)
+            if (companion != null && _actor != null && pressed.IsCurrent(companion.Caster, _actor.Actor))
             {
-                companion.TryCooperate(_actor);
+                companion.TryCooperate(_actor, pressed);
             }
         }
 

@@ -223,30 +223,13 @@ namespace Game.Runtime
                 || !float.IsFinite(anchor.position.sqrMagnitude) || Vector3.Dot(anchor.up, Vector3.up) < 0.995f) { return false; }
 
             Physics.SyncTransforms();
-            Bounds bounds = _knight.Body.bounds;
-            float radius = Mathf.Min(bounds.extents.x, bounds.extents.z);
             Vector3 offset = Quaternion.Inverse(_knight.transform.rotation) * (_knight.Motor.FeetPosition - _knight.transform.position);
             Vector3 feet = anchor.position + anchor.rotation * offset;
             PhysicsScene physics = scene.GetPhysicsScene();
-            if (radius <= 0f || !physics.Raycast(feet + Vector3.up * k_FloorSearchHeight, Vector3.down, out RaycastHit support,
+            if (!physics.Raycast(feet + Vector3.up * k_FloorSearchHeight, Vector3.down, out RaycastHit support,
                 k_FloorSearchHeight * 2f, groundLayers, QueryTriggerInteraction.Ignore)
-                || support.collider == _knight.Body || support.collider.gameObject.scene != scene
-                || support.normal.y <= 0f || support.normal.y < Mathf.Cos(_knight.Body.slopeLimit * Mathf.Deg2Rad)) { return false; }
-
-            const float clearance = 0.025f;
-            // 斜面上でもカプセルの球面と地面の間に、法線方向の隙間を確保する。
-            float lift = (radius + clearance) / support.normal.y - radius;
-            Vector3 bottom = support.point + Vector3.up * (radius + lift);
-            Vector3 top = support.point + Vector3.up * (Mathf.Max(radius, bounds.size.y - radius) + lift);
-            int count = physics.OverlapCapsule(bottom, top, radius, _arrivalOverlaps, obstructionLayers, QueryTriggerInteraction.Ignore);
-            if (count == _arrivalOverlaps.Length) { return false; }
-            for (int i = 0; i < count; i++)
-            {
-                if (_arrivalOverlaps[i] != _knight.Body) { return false; }
-            }
-
-            arrival = new Pose(anchor.position + Vector3.up * (support.point.y - feet.y + lift), anchor.rotation);
-            return true;
+                || support.collider == _knight.Body || support.collider.gameObject.scene != scene) { return false; }
+            return CharacterStandingPose3D.TryPlace(_knight, support, anchor.rotation, obstructionLayers, _arrivalOverlaps, out arrival);
         }
 
         private void FailTravel()

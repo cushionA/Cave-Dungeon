@@ -1408,6 +1408,79 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AuthoredWarp_MerchantAndEquipmentTableLeadToGamepadWarpBesideSister()
+        {
+            yield return LoadMock();
+
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            CharacterActor3D sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
+            PlayerCombatLoadout3D loadout = knight.GetComponent<PlayerCombatLoadout3D>();
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            NpcInteraction3D merchant = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition mock merchant");
+            NpcInteraction3D table = Find<NpcInteraction3D>("Expedition equipment table");
+            VisualElement shop = Find<UIDocument>("Expedition mock shop panel").rootVisualElement;
+            VisualElement preparation = Find<UIDocument>("Expedition loadout and growth").rootVisualElement;
+            InputSettings settings = InputSystem.settings;
+            var previousRouting = settings.editorInputBehaviorInPlayMode;
+            var previousFocus = settings.backgroundBehavior;
+            bool previousRunInBackground = Application.runInBackground;
+            Gamepad pad = InputSystem.AddDevice<Gamepad>();
+            try
+            {
+                // バッチ実行にはフォーカスされたGame Viewがないため、模擬パッドの入力をゲームへ送る。
+                Application.runInBackground = true;
+                settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+                settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+                input.SwitchCurrentControlScheme("Gamepad", pad);
+                PlaceKnight(knight, merchant.transform.position + new Vector3(0f, 0.05f, -0.65f));
+                Assert.IsTrue(merchant.TryInteract(knight));
+                Assert.That(shop.Q<Label>("shop-owned-2").text, Does.Contain("連携ワープ"));
+                Assert.IsFalse(loadout.OwnsCooperation(4244));
+                GameManager.Currency.Add(20);
+                int beforePurchase = GameManager.Currency.Balance;
+                Submit(shop, "shop-buy-2");
+                Assert.IsTrue(loadout.OwnsCooperation(4244));
+                Assert.AreEqual(beforePurchase - 20, GameManager.Currency.Balance);
+                Submit(shop, "shop-close");
+
+                PlaceKnight(knight, table.transform.position + new Vector3(0f, 0.05f, -0.65f));
+                Assert.IsTrue(table.TryInteract(knight));
+                Assert.AreEqual("UI", input.currentActionMap.name);
+                Submit(preparation, "loadout-tab-cooperation");
+                Submit(preparation, "loadout-cooperation-4244");
+                Submit(preparation, "loadout-warp-beside-sister");
+                Assert.AreEqual(CooperationWarpDestination.BesideSister, loadout.CurrentWarpDestination);
+                Submit(preparation, "loadout-close");
+                Assert.AreEqual("Player", input.currentActionMap.name);
+                yield return new WaitForFixedUpdate();
+
+                Vector3 departure = knight.Motor.FeetPosition;
+                Vector3 caster = sister.Motor.FeetPosition;
+                Assert.That(Vector3.Distance(departure, caster), Is.GreaterThan(2f));
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.DpadUp));
+                InputSystem.Update();
+                InputSystem.QueueStateEvent(pad, new GamepadState());
+                InputSystem.Update();
+                yield return new WaitForFixedUpdate();
+
+                Assert.That(sister.GetComponent<CompanionController3D>().CooperationCooldownRemaining, Is.Positive);
+                Assert.That(Vector3.Distance(departure, knight.Motor.FeetPosition), Is.GreaterThan(0.5f));
+                Assert.That(Vector3.Distance(knight.Motor.FeetPosition, sister.Motor.FeetPosition), Is.InRange(1f, 2f));
+                Assert.That(Vector3.Distance(caster, sister.Motor.FeetPosition), Is.LessThan(0.3f));
+                Assert.IsTrue(_mock.GetPhysicsScene().Raycast(knight.Motor.FeetPosition + Vector3.up * 0.2f,
+                    Vector3.down, out RaycastHit floor, 0.45f, knight.Motor.GroundLayers, QueryTriggerInteraction.Ignore));
+                Assert.AreEqual(_mock, floor.collider.gameObject.scene);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(pad);
+                settings.editorInputBehaviorInPlayMode = previousRouting;
+                settings.backgroundBehavior = previousFocus;
+                Application.runInBackground = previousRunInBackground;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredMockMerchant_UnlocksCrossbowAfterRealQuestAndSentinelAndRestoresListingPerSlot()
         {
             yield return LoadMock(makeActive: true);

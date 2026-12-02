@@ -11,7 +11,7 @@ Unity で `ExpeditionMock3DScene` を開いて Play する。坑道の依頼と�
 
 Tab／LT または `GEAR & GROWTH` 台で「戦闘準備」を開く。武器は騎士の剣と坑道の弩、コアは探索と残り火、魔法は追尾弾と火輪から選べる。魔法は使いたい枠を選んでからセットする。`SURVEY` の初回通過で100経験値、`CAVE SENTINEL` の撃破で150経験値を獲得する。レベルが上がったら「能力値」で残りポイントを配分できる。[装備と魔法枠](../../../designs/systems/WeaponSystem.md)・[成長](../../../designs/systems/LevelUpSystem.md)
 
-戦闘準備の「連携」では、所持している防御支援、攻撃支援、反射盾から1つを装備する。シスターの近くで V／十字キー上を押すと装備中の連携が発動する。選択はセーブスロットごとに保存し、連携ごとのクールタイムは装備を切り替えても進み続ける。[3D連携の仕様](../../../designs/systems/CoopAction.md)・[装備画面の試験](../../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs)
+戦闘準備の「連携」では、所持している防御支援、攻撃支援、反射盾、連携ワープから1つを装備する。連携ワープは拠点の商人で20通貨。装備すると、同じ画面で騎士の行き先を「シスターのそば」「ロック中の敵の背後」から選べる。シスターの近くで V／十字キー上を押すと装備中の連携が発動する。選択はセーブスロットごとに保存し、連携ごとのクールタイムは装備を切り替えても進み続ける。[3D連携の仕様](../../../designs/systems/CoopAction.md)・[装備画面の試験](../../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs)
 
 新規スロットでは反射盾を初期所持する。測量地点の西側にある `REFLECTION DRILL` に近づき、射手に正面を向けて V／十字キー上を押すと、騎士の前に5秒間だけ盾を置く。射手の弾が盾に届くと跳ね返り、元の射手に当たる。設置後に騎士が動いても盾は設置位置に残る。[遠征モック](../../../Assets/Scenes/ExpeditionMock3DScene.unity)・[反射の試験](../../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs)
 
@@ -33,7 +33,7 @@ Tab／LT または `GEAR & GROWTH` 台で「戦闘準備」を開く。武器は
 
 | 項目 | 現在の接続・検証 | プレイヤー向けに残る作業 |
 |---|---|---|
-| シスターとの連携・AI調整 | `Cooperation` は V／十字キー上。戦闘準備で選んだ支援や反射盾を発動し、クールタイム明けの無料分と必要MPを共有実行で扱う。シスターは通常時に追従し、指定集団戦では戦闘側が移動を担当する。3D用の戦術編集では確認した設定を登録世代が一致するシスターに適用する。[連携入力](../../../Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs)・[戦術編集](../../../Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs) | 3Dのワープと盾の足場、対応行動の追加。 |
+| シスターとの連携・AI調整 | `Cooperation` は V／十字キー上。戦闘準備で選んだ支援・反射盾・騎士のワープを発動し、クールタイム明けの無料分と必要MPを共有実行で扱う。シスターは通常時に追従し、指定集団戦では戦闘側が移動を担当する。3D用の戦術編集では確認した設定を登録世代が一致するシスターに適用する。[連携入力](../../../Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs)・[戦術編集](../../../Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs) | コンボ段ごとの主対象・予備対象の編集、盾の足場、対応行動の追加。 |
 | 専用イベントシーン | 加算ロードした専用シーンのカメラとTimelineを使い、再生終了とスキップから元の騎士へ操作を戻す。鑑賞済みフラグも保存できる。NPC会話・依頼は従来のDialogue SystemとQuest Machineに接続している。[イベント試験](../../../Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs)・[会話・依頼の保存](../../../Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs) | 本編のイベント台本、カメラ、音声、発生条件の設定。 |
 | エリアのストリーミング | 騎士の3Dコントローラーと進入方向を境界で判定し、隣接シーンを加算ロードする。隣接エリア間の実シーンを移動して、騎士が継続することを確かめる専用試験がある。[境界実装](../../../Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs)・[隣接エリア試験](../../../Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs) | 本編マップの区画・境界の配置と、複数の遷移や復元を通した検証。 |
 | 回復・攻撃アイテム | 配置した拾得物から所持品へ追加し、ベルトで登録・選択・使用する。モーションの効果発揮で1個だけ消費し、回復または攻撃判定と粒子演出を出す。効果発揮前に中断すると所持数を維持する。所持数と登録はスロットごとに保存する。[モックの拾得と使用](../../../Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs)・[攻撃と中断](../../../Assets/Tests/PlayMode/PlayerItemUse3DPlayTests.cs)・[在庫と保存](../../../Assets/Tests/EditMode/InventoryUsageBeltTests.cs) | 本編の品ぞろえと配置。モックの配置物はシーンを読み直すと復活する。 |

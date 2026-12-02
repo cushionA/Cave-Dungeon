@@ -5,6 +5,8 @@ using Newtonsoft.Json.Linq;
 
 namespace Game.Core
 {
+    public enum CooperationWarpDestination { BesideSister = 0, BehindLockedEnemy = 1 }
+
     /// <summary>騎士の装備と魔法枠をセーブスロットに保存する。</summary>
     public sealed class PlayerCombatLoadoutSelection : ISaveableWithMissingEntry
     {
@@ -40,6 +42,7 @@ namespace Game.Core
             public int[] spellIds;
             public bool cooperationInitialized;
             public int? cooperationId;
+            public int? warpDestination;
             public int[] weaponIds;
             public int activeWeaponSlot;
             public int shieldId = k_EmptyItem;
@@ -60,6 +63,7 @@ namespace Game.Core
         public int CoreId { get; private set; } = k_EmptyItem;
         public int ActiveSpellSlot => _spellSlots.ActiveIndex;
         public int CooperationId { get; private set; } = k_EmptyItem;
+        public CooperationWarpDestination WarpDestination { get; private set; }
 
         public PlayerCombatLoadoutSelection(InventoryManager inventory) =>
             _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
@@ -172,6 +176,17 @@ namespace Game.Core
             return true;
         }
 
+        public bool TrySetWarpDestination(CooperationWarpDestination destination)
+        {
+            if (!Owns(CooperationId, ItemCategory.CompanionMagic)
+                || destination is not (CooperationWarpDestination.BesideSister or CooperationWarpDestination.BehindLockedEnemy))
+            {
+                return false;
+            }
+            WarpDestination = destination;
+            return true;
+        }
+
         public int GetSpellId(int slot) => IsValidSlot(slot) ? _spellSlots.GetItemId(slot) : k_EmptyItem;
 
         public bool TryAssignSpell(int slot, int itemId)
@@ -234,6 +249,7 @@ namespace Game.Core
                 spellIds = spellIds,
                 cooperationInitialized = IsCooperationInitialized,
                 cooperationId = CooperationId,
+                warpDestination = (int)WarpDestination,
                 weaponIds = new[] { GetWeaponId(0), GetWeaponId(1) },
                 activeWeaponSlot = ActiveWeaponSlot,
                 shieldId = ShieldId,
@@ -273,6 +289,8 @@ namespace Game.Core
             IsCooperationInitialized = snapshot?.cooperationInitialized == true;
             int cooperationId = snapshot?.cooperationId ?? k_EmptyItem;
             CooperationId = IsCooperationInitialized && Owns(cooperationId, ItemCategory.CompanionMagic) ? cooperationId : k_EmptyItem;
+            WarpDestination = snapshot?.warpDestination == (int)CooperationWarpDestination.BehindLockedEnemy
+                ? CooperationWarpDestination.BehindLockedEnemy : CooperationWarpDestination.BesideSister;
             int[] spellIds = snapshot?.spellIds ?? Array.Empty<int>();
             for (int i = 0; i < k_SpellSlotCount; i++)
             {

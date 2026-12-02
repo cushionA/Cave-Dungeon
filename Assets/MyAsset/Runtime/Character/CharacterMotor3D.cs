@@ -70,6 +70,8 @@ namespace Game.Runtime
         public Vector3 FeetPosition => _controller.transform.TransformPoint(
             _controller.center - Vector3.up * (_controller.height * 0.5f));
         public Vector3 Facing => transform.forward;
+        internal LayerMask GroundLayers => groundLayers;
+        internal bool HasPendingPlayerJump => _playerJump.Instance != 0;
         internal float MoveSpeed => ResolveMoveSpeed(moveSpeed, ReadMovementStatus());
         internal float Gravity => gravity;
         internal float JumpLaunchSpeed => Mathf.Sqrt(2f * gravity * jumpHeight);

@@ -6138,6 +6138,10 @@ MonoBehaviour:
     shieldDuration: 5
     shieldRadius: 1.2
     startingOwned: 1
+  - itemId: 4244
+    displayName: "\u9023\u643A\u30EF\u30FC\u30D7"
+    effectKind: 2
+    startingOwned: 0
   startingWeaponId: 4201
   startingCoreId: 4211
   startingSpellId: 4221

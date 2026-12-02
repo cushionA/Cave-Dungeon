@@ -64,6 +64,7 @@ namespace Game.Tests.EditMode
                 Assert.IsTrue(source.CombatLoadout.TryAssignSpell(2, k_Spell));
                 Assert.IsTrue(source.CombatLoadout.TrySelectSpellSlot(2));
                 Assert.IsTrue(source.CombatLoadout.TryEquipCooperation(cooperationId));
+                Assert.IsTrue(source.CombatLoadout.TrySetWarpDestination(CooperationWarpDestination.BehindLockedEnemy));
                 SaveDataStore store = new SaveDataStore(directory);
                 Assert.IsTrue(store.TryWriteToDisk(source.Saves.Save(1)));
 
@@ -79,12 +80,36 @@ namespace Game.Tests.EditMode
                 Assert.AreEqual(k_Spell, restored.CombatLoadout.GetSpellId(2));
                 Assert.AreEqual(-1, restored.CombatLoadout.GetSpellId(0));
                 Assert.AreEqual(cooperationId, restored.CombatLoadout.CooperationId);
+                Assert.AreEqual(CooperationWarpDestination.BehindLockedEnemy, restored.CombatLoadout.WarpDestination);
                 Assert.IsFalse(restored.CombatLoadout.TryInitializeCooperation());
             }
             finally
             {
                 if (Directory.Exists(directory)) { Directory.Delete(directory, true); }
             }
+        }
+
+        [Test]
+        public void Save_WarpDestinationIsPerSlotAndDefaultsForOlderSaves()
+        {
+            using var world = new GameManagerCore();
+            PlayerCombatLoadoutSelection loadout = world.CombatLoadout;
+            Assert.IsFalse(loadout.TrySetWarpDestination(CooperationWarpDestination.BehindLockedEnemy));
+            world.Inventory.Add(k_Cooperation, ItemCategory.CompanionMagic, 1, 1);
+            Assert.IsTrue(loadout.TryEquipCooperation(k_Cooperation));
+            SaveSlotData legacy = world.Saves.Save(0);
+            legacy.entries[loadout.SaveId] = new JObject
+            {
+                ["cooperationInitialized"] = true, ["cooperationId"] = k_Cooperation
+            };
+            Assert.IsTrue(loadout.TrySetWarpDestination(CooperationWarpDestination.BehindLockedEnemy));
+            Assert.IsFalse(loadout.TrySetWarpDestination((CooperationWarpDestination)17));
+            world.Saves.Save(1);
+            Assert.IsTrue(world.Saves.Load(0));
+            Assert.AreEqual(k_Cooperation, loadout.CooperationId);
+            Assert.AreEqual(CooperationWarpDestination.BesideSister, loadout.WarpDestination);
+            Assert.IsTrue(world.Saves.Load(1));
+            Assert.AreEqual(CooperationWarpDestination.BehindLockedEnemy, loadout.WarpDestination);
         }
 
         [Test]

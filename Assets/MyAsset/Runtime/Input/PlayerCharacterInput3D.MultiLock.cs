@@ -22,6 +22,7 @@ namespace Game.Runtime
         private Vector3 _lastMarkPosition;
         private bool _stickCentered;
         private bool _multiLockReleasePending;
+        private ulong _multiLockRevision;
 
         internal Camera GameplayCamera => _playerInput != null && _playerInput.camera != null
             ? _playerInput.camera : Camera.main;
@@ -52,6 +53,7 @@ namespace Game.Runtime
             CancelMultiLock();
             ClearPendingAttack();
             CancelChargingInput();
+            _multiLockRevision++;
             _multiLockAction = context.action;
             _multiLockButton = button;
             _multiLockDefinition = definition;

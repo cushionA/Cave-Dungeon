@@ -14,7 +14,7 @@ using CharacterInfo = Game.Core.CharacterInfo;
 
 namespace Game.Tests.PlayMode
 {
-    public sealed class PlayerCooperationInput3DPlayTests
+    public sealed partial class PlayerCooperationInput3DPlayTests
     {
         private readonly InputTestFixture _devices = new InputTestFixture();
         private readonly List<CharacterInfo> _actorSettings = new List<CharacterInfo>();

@@ -75,7 +75,7 @@ namespace Game.Runtime
             internal bool StartingOwned => startingOwned;
         }
 
-        public enum CooperationEffectKind { StatusEffect = 0, ReflectionShield = 1 }
+        public enum CooperationEffectKind { StatusEffect = 0, ReflectionShield = 1, Warp = 2 }
 
         internal readonly struct CooperationEffect
         {
@@ -83,13 +83,16 @@ namespace Game.Runtime
             internal readonly StatusEffectInfo Status;
             internal readonly float ShieldDuration;
             internal readonly float ShieldRadius;
+            internal readonly CooperationWarpDestination WarpDestination;
 
-            internal CooperationEffect(CooperationEffectKind kind, StatusEffectInfo status, float shieldDuration, float shieldRadius)
+            internal CooperationEffect(CooperationEffectKind kind, StatusEffectInfo status, float shieldDuration, float shieldRadius,
+                CooperationWarpDestination warpDestination = CooperationWarpDestination.BesideSister)
             {
                 Kind = kind;
                 Status = status;
                 ShieldDuration = shieldDuration;
                 ShieldRadius = shieldRadius;
+                WarpDestination = warpDestination;
             }
 
             internal bool IsValid
@@ -101,6 +104,8 @@ namespace Game.Runtime
                         case CooperationEffectKind.ReflectionShield:
                             return ShieldDuration > 0f && float.IsFinite(ShieldDuration)
                                 && ShieldRadius > 0f && float.IsFinite(ShieldRadius);
+                        case CooperationEffectKind.Warp:
+                            return WarpDestination is CooperationWarpDestination.BesideSister or CooperationWarpDestination.BehindLockedEnemy;
                         case CooperationEffectKind.StatusEffect:
                             return (Status.effect is StatusEffectId.AttackUp or StatusEffectId.DefenseUp)
                                 && float.IsFinite(Status.duration) && Status.duration > 0f
@@ -126,7 +131,9 @@ namespace Game.Runtime
 
             public int ItemId => itemId;
             public string DisplayName => displayName;
-            internal CooperationEffect Effect => new(effectKind, effect, shieldDuration, shieldRadius);
+            internal CooperationEffectKind Kind => effectKind;
+            internal CooperationEffect GetEffect(CooperationWarpDestination destination = CooperationWarpDestination.BesideSister)
+                => new(effectKind, effect, shieldDuration, shieldRadius, destination);
             internal bool StartingOwned => startingOwned;
         }
 
@@ -168,6 +175,10 @@ namespace Game.Runtime
         public int GetWeaponId(int slot) => GameManager.CombatLoadout?.GetWeaponId(slot) ?? PlayerCombatLoadoutSelection.k_EmptyItem;
         public int CurrentCoreId => GameManager.CombatLoadout?.CoreId ?? PlayerCombatLoadoutSelection.k_EmptyItem;
         public int CurrentCooperationId => GameManager.CombatLoadout?.CooperationId ?? PlayerCombatLoadoutSelection.k_EmptyItem;
+        public CooperationWarpDestination CurrentWarpDestination =>
+            GameManager.CombatLoadout?.WarpDestination ?? CooperationWarpDestination.BesideSister;
+        public bool IsWarpCooperationEquipped => FindCooperation(CurrentCooperationId)?.Kind == CooperationEffectKind.Warp
+            && Owns(CurrentCooperationId, ItemCategory.CompanionMagic);
         internal bool HasCooperationOptions => cooperationOptions != null && cooperationOptions.Length > 0;
         public int SpellSlotCount => PlayerCombatLoadoutSelection.k_SpellSlotCount;
         public int ActiveSpellSlot => GameManager.CombatLoadout?.ActiveSpellSlot ?? 0;
@@ -311,6 +322,16 @@ namespace Game.Runtime
             return true;
         }
 
+        public bool TrySetWarpDestination(CooperationWarpDestination destination)
+        {
+            if (!Synchronize() || !IsWarpCooperationEquipped) { return false; }
+            PlayerCombatLoadoutSelection selection = GameManager.CombatLoadout;
+            CooperationWarpDestination previous = selection.WarpDestination;
+            if (!selection.TrySetWarpDestination(destination)) { return false; }
+            if (_input != null && previous != destination) { _input.ClearPendingCooperation(); }
+            return true;
+        }
+
         internal bool TryResolveCooperation(out int itemId, out CooperationEffect effect)
         {
             itemId = PlayerCombatLoadoutSelection.k_EmptyItem;
@@ -325,7 +346,7 @@ namespace Game.Runtime
             CooperationOption option = FindCooperation(equipped);
             if (option == null || !Owns(equipped, ItemCategory.CompanionMagic)) { return false; }
             itemId = equipped;
-            effect = option.Effect;
+            effect = option.GetEffect(selection.WarpDestination);
             return true;
         }
 
@@ -572,7 +593,7 @@ namespace Game.Runtime
         {
             if (!HasCooperationOptions) { return null; }
             CooperationOption option = FindUnique(cooperationOptions, id, static entry => entry.ItemId);
-            return option != null && option.Effect.IsValid ? option : null;
+            return option != null && option.GetEffect().IsValid ? option : null;
         }
 
         private static bool Has3DAttack(AttackInfo attack) => attack != null && attack.attack3D.shape != AttackShape3D.None;

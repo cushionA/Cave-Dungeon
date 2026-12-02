@@ -21,7 +21,7 @@ Section: 2 — AI・仲間・連携
 
 戦闘準備の「連携」で、所持品の仲間用魔法から1つを装備する。有効な技が装備されていない場合は「連携が未装備です」と表示し、所持している技を選べる。V／十字キー上で発動し、シスターと騎士の所属、距離、遮蔽を確認する。装備した連携はセーブスロットに記録し、選択を持たない旧セーブにはシーンに設定した初期の支援を割り当てる。旧セーブの所持品が満杯なら、初期の支援を受け取れる空きができるまで従来の防御支援を使える。[戦闘準備](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs)・[セーブデータ](../../Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs)
 
-遠征モックでは防御支援と攻撃支援を選べる。各支援の初回とクールタイム明けは無料で、同じ支援をクールタイム中に再使用する場合はシスターの共有MPを使う。装備を切り替えても前に使った支援のクールタイムは保持する。[3D連携の実行](../../Assets/MyAsset/Runtime/AI/CompanionController3D.cs)・[連携入力の試験](../../Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs)
+遠征モックでは防御支援、攻撃支援、反射盾、連携ワープを装備できる。各支援の初回とクールタイム明けは無料で、同じ支援をクールタイム中に再使用する場合はシスターの共有MPを使う。装備を切り替えても前に使った支援のクールタイムは保持する。[3D連携の実行](../../Assets/MyAsset/Runtime/AI/CompanionController3D.cs)・[連携入力の試験](../../Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs)
 
 発動の開始通知中に受け手の騎士が登録解除・交代・死亡した場合は、開始した連携を中断する。効果の付与とクールタイムの開始は、同じ騎士が引き続き有効な場合に行う。[3D連携の実行](../../Assets/MyAsset/Runtime/AI/CompanionController3D.cs)
 
@@ -87,14 +87,14 @@ public struct CoopComboStep
 
 元の参考実装は、コンボの各段で装備した連携の主対象、予備対象の順に候補を選び、どちらも見つからなければ術者自身を基準にする。対象条件には「シスターさん」がある。ワープ時には対象の向きと地面を調べ、対象から少しずらした位置にプレイヤーを移す。[対象条件](../../Architect/参考コード/AIコード/BrainStatusEditor.cs)・[連携対象の選択と騎士の移動](../../Architect/参考コード/AIコード/CombinationAbility.cs)
 
-3D遠征では、戦闘準備で連携ワープの行き先を選べるようにする。現在は未接続。
+坑道拠点の商人から「連携ワープ」を20通貨で購入し、戦闘準備（Tab／LT）の「連携」で装備する。装備すると「ワープ先」に次の2項目が表示される。行き先はセーブスロットごとに保存し、他の連携へ持ち替えても保持する。初期値と、行き先を持たない旧セーブは「シスターのそば」。コンボの各段に主対象・予備対象を割り当てる編集画面は未実装。[戦闘準備の画面](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs)・[拠点の品ぞろえ](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset)
 
 | 行き先 | 騎士の着地点 |
 |---|---|
 | シスターのそば | シスターの現在位置を基準に、騎士が立てる隣接位置へ移す。敵のロックは不要。 |
 | ロック中の敵の背後 | 騎士がロックした敵の現在の水平向きから背後を求め、騎士が立てる位置へ移す。 |
 
-シスターは発動位置に留まる。騎士の足元と身体の空きを確認し、敵の背後を選んだときにロックが外れた場合や着地点が塞がれた場合は発動を見送る。シスター自身の戦術で騎士のロック対象を選ぶ機能は、独立したAI設定として扱う。
+発動は既存の連携と同じ V／十字キー上。敵の背後を選んだ場合はマルチロック対応の攻撃を保持してマークし、そのまま連携を押す。押下時にマークした順で最初の有効な敵を選び、発動まで同じ敵を追跡する。ロック解除、対象の死亡・交代、足場の欠落、着地点の閉塞で移動できない場合はMPとクールタイムを消費しない。シスターは発動位置に留まる。シスター自身の戦術で騎士のロック対象を選ぶ機能は、独立したAI設定として扱う。
 
 旧設計には「最寄りの敵の背後 → 残りHP割合の最も低い敵の背後 → 最寄りの味方のそば」という3段の設定例がある。旧2D試作の `WarpCoopAction` は仲間の共有座標を書き換える。この試作と、元のゲームで騎士を移す連携は実装が異なる。[旧2D試作](../../Assets/MyAsset/Core/AI/Coop/WarpCoopAction.cs)
 
@@ -339,7 +339,7 @@ public class CompanionController : AIBrain
 | Coop_TargetPerStep | コンボ段ごとのターゲット条件評価 | EditMode | High |
 | Coop_Interruption | 行動割り込み・中断前行動の保存・再開 | EditMode | High |
 | Coop_CooldownTracker | クールタイム管理（MP消費時はタイマー変更なし） | EditMode | High |
-| Coop_WarpAction | 騎士がシスターのそば／ロック中の敵の背後へ移動し、シスターはその場に留まる（3D予定） | PlayMode | Medium |
+| Coop_WarpAction | 騎士がシスターのそば／ロック中の敵の背後へ移動し、シスターはその場に留まる | PlayMode | Medium |
 | Coop_ShieldAction | 盾連携（反射・足場） | EditMode | Medium |
 
 ## 設計メモ
