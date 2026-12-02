@@ -3,11 +3,53 @@
     <ui:VisualElement name="config-card" class="expedition-menu-panel config-card">
         <ui:Label name="config-title" text="設定" class="config-heading" picking-mode="Ignore"/>
         <ui:Label name="config-keys-title" text="キーコンフィグ" class="config-heading" picking-mode="Ignore"/>
+        <ui:Label name="config-audio-title" text="音量" class="config-heading" picking-mode="Ignore"/>
+        <ui:Label name="config-display-title" text="画面・描画" class="config-heading" picking-mode="Ignore"/>
         <ui:Label text="クリックで選択。方向キー・十字キーで移動し、Enter・パッド決定で選択、Esc・パッド戻るで戻ります。" class="config-guide" picking-mode="Ignore"/>
         <ui:Label name="config-help" picking-mode="Ignore"/>
         <ui:VisualElement name="config-home">
             <ui:Button name="config-bindings" text="キーコンフィグ" tooltip="キーボード・マウス、ゲームパッドの探索・戦闘操作を確認・変更します。" class="expedition-menu-button config-button"/>
+            <ui:Button name="config-audio" text="音量" tooltip="効果音、BGM、環境音の音量を個別に調整します。" class="expedition-menu-button config-button"/>
+            <ui:Button name="config-display" text="画面・描画" tooltip="フレームレートと画面にかける効果を変更します。" class="expedition-menu-button config-button"/>
             <ui:Button name="config-close" text="閉じる" tooltip="設定を閉じて元の画面に戻ります。" class="expedition-menu-button config-button"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="config-audio-page" class="config-device-page">
+            <ui:ScrollView name="config-audio-scroll" class="config-device-scroll" horizontal-scroller-visibility="Hidden">
+                <ui:VisualElement class="config-volume-row">
+                    <ui:SliderInt name="config-volume-se" label="効果音（SE）" low-value="0" high-value="100" tooltip="攻撃や調べる操作などの効果音です。ドラッグ、または左右で音量を変更します。" class="config-slider"/>
+                    <ui:Label name="config-volume-se-value" class="config-volume-value" picking-mode="Ignore"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="config-volume-row">
+                    <ui:SliderInt name="config-volume-bgm" label="BGM" low-value="0" high-value="100" tooltip="背景で流れる音楽の音量です。ドラッグ、または左右で変更します。" class="config-slider"/>
+                    <ui:Label name="config-volume-bgm-value" class="config-volume-value" picking-mode="Ignore"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="config-volume-row">
+                    <ui:SliderInt name="config-volume-ambience" label="環境音" low-value="0" high-value="100" tooltip="洞窟などで聞こえる環境音の音量です。ドラッグ、または左右で変更します。" class="config-slider"/>
+                    <ui:Label name="config-volume-ambience-value" class="config-volume-value" picking-mode="Ignore"/>
+                </ui:VisualElement>
+            </ui:ScrollView>
+            <ui:Button name="config-audio-back" text="設定に戻る" tooltip="音量を保存して設定に戻ります。" class="expedition-menu-button config-button"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="config-display-page" class="config-device-page">
+            <ui:ScrollView name="config-display-scroll" class="config-device-scroll" horizontal-scroller-visibility="Hidden">
+                <ui:VisualElement class="config-setting-heading">
+                    <ui:Label text="フレームレート" class="config-section-label" picking-mode="Ignore"/>
+                    <ui:Label name="config-fps-value" picking-mode="Ignore"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="config-frame-options" class="config-fps-options">
+                    <ui:Button name="config-fps-default" text="既定" tooltip="端末とプロジェクトの既定のフレーム設定を使います。" class="expedition-menu-button config-button config-fps-button"/>
+                    <ui:Button name="config-fps-vsync" text="垂直同期" tooltip="画面の更新に合わせて描画し、映像のずれを抑えます。" class="expedition-menu-button config-button config-fps-button"/>
+                    <ui:Button name="config-fps-30" text="30 FPS" tooltip="1秒に描画するフレーム数の上限を30にします。" class="expedition-menu-button config-button config-fps-button"/>
+                    <ui:Button name="config-fps-60" text="60 FPS" tooltip="1秒に描画するフレーム数の上限を60にします。" class="expedition-menu-button config-button config-fps-button"/>
+                    <ui:Button name="config-fps-120" text="120 FPS" tooltip="1秒に描画するフレーム数の上限を120にします。" class="expedition-menu-button config-button config-fps-button"/>
+                    <ui:Button name="config-fps-unlimited" text="無制限" tooltip="ゲーム側でフレームレートに上限を設けません。" class="expedition-menu-button config-button config-fps-button"/>
+                </ui:VisualElement>
+                <ui:Label text="画面効果" class="config-section-label" picking-mode="Ignore"/>
+                <ui:Toggle name="config-bloom" text="光のにじみ（ブルーム）" tooltip="明るい部分の光を周囲ににじませます。" class="config-render-toggle"/>
+                <ui:Toggle name="config-vignette" text="画面周辺の陰影（ビネット）" tooltip="画面の周辺を暗くし、中央を見やすくします。" class="config-render-toggle"/>
+                <ui:Button name="config-reset-effects" text="画面効果を既定に戻す" tooltip="光のにじみと画面周辺の陰影に、そのシーンで用意された設定を使います。" class="expedition-menu-button config-button"/>
+            </ui:ScrollView>
+            <ui:Button name="config-display-back" text="設定に戻る" tooltip="フレームレートと画面効果を保存して設定に戻ります。" class="expedition-menu-button config-button"/>
         </ui:VisualElement>
         <ui:VisualElement name="config-keys">
             <ui:VisualElement name="config-binding-controls">

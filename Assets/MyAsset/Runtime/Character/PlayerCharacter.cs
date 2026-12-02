@@ -211,6 +211,7 @@ namespace Game.Runtime
             _collisionController = GetComponent<CharacterCollisionController>();
             _spriteRenderer = GetComponent<SpriteRenderer>();
             _audioSource = GetComponent<AudioSource>();
+            ExpeditionAudioChannelSource.Bind(_audioSource, ExpeditionAudioChannel.SoundEffects);
             if (_spriteRenderer != null)
             {
                 _originalColor = _spriteRenderer.color;

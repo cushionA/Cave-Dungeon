@@ -4,6 +4,8 @@
     "references": [
         "Game.Core",
         "Unity.ResourceManager",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
         "GameCode",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",

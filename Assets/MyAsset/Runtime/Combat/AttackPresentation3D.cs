@@ -62,6 +62,7 @@ namespace Game.Runtime
                 AudioSource source = emitter.AddComponent<AudioSource>();
                 source.playOnAwake = false;
                 source.spatialBlend = 1f;
+                ExpeditionAudioChannelSource.Bind(source, ExpeditionAudioChannel.SoundEffects);
                 voice = new Voice { source = source };
             }
             AudioSource output = voice.source;
