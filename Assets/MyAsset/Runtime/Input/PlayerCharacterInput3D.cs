@@ -302,7 +302,7 @@ namespace Game.Runtime
                 if (ReferenceEquals(changed, _sprint)) { ClearDodgeInput(); }
                 if (ReferenceEquals(changed, _fieldOrderAction)) { CancelFieldOrderPress(); }
                 if (ReferenceEquals(changed, _interactAction)) { ClearInteraction(); }
-                if (ReferenceEquals(changed, _cooperationAction)) { _pendingCooperation = default; }
+                if (ReferenceEquals(changed, _cooperationAction)) { ClearPendingCooperation(); }
                 if (ReferenceEquals(changed, _pendingAttackAction)) { ClearPendingAttack(); }
                 if (ReferenceEquals(changed, _chargeAction)) { CancelChargingInput(); }
                 if (ReferenceEquals(changed, _multiLockAction)) { CancelMultiLock(); }
@@ -322,7 +322,7 @@ namespace Game.Runtime
             ClearDodgeInput();
             CancelFieldOrderPress();
             ClearInteraction();
-            _pendingCooperation = default;
+            ClearPendingCooperation();
             _pendingItemInputs.Clear();
         }
 
@@ -419,7 +419,7 @@ namespace Game.Runtime
                 ClearDodgeInput();
                 CancelFieldOrderPress();
                 ClearInteraction();
-                _pendingCooperation = default;
+                ClearPendingCooperation();
                 _pendingItemInputs.Clear();
                 return;
             }

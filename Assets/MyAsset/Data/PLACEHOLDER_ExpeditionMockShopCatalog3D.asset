@@ -34,3 +34,8 @@ MonoBehaviour:
       - scope: 1
         flagId: expedition.mock.sentinel.defeated
         expectsFalse: 0
+  - itemId: 4244
+    category: 5
+    displayName: "\u9023\u643A\u30EF\u30FC\u30D7"
+    buyPrice: 20
+    maxStack: 1

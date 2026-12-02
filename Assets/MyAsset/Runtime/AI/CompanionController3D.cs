@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using CooperationEffect = Game.Runtime.PlayerCombatLoadout3D.CooperationEffect;
 using CooperationEffectKind = Game.Runtime.PlayerCombatLoadout3D.CooperationEffectKind;
+using CooperationPress = Game.Runtime.PlayerCharacterInput3D.CooperationPress;
 
 namespace Game.Runtime
 {
@@ -53,10 +54,13 @@ namespace Game.Runtime
         private int _freeCast;
         private int _paidCast;
         private long _cast;
+        private bool _startingCooperation;
+        private readonly CoopWarpLanding3D _warpLanding = new();
         private bool _vanishPresentation;
         private bool _bodyBeforeVanish;
         private bool _presentationBeforeVanish;
 
+        internal ActorRef Caster => _actor != null ? _actor.Actor : default;
         public bool IsCooperating => _actor != null && _actor.Actor == _owner && _cast != 0
             && _actions.Execution.TryGetInstance(_cast, out _);
         public int ActiveModeIndex => _tactics?.ActiveModeIndex ?? 0;
@@ -188,6 +192,20 @@ namespace Game.Runtime
 
         public bool TryCooperate(CharacterActor3D requester)
         {
+            var input = requester != null ? requester.GetComponent<PlayerCharacterInput3D>() : null;
+            return TryCooperate(requester, input != null ? input.CaptureCooperationPress(this) : default);
+        }
+
+        internal bool TryCooperate(CharacterActor3D requester, in CooperationPress press)
+        {
+            if (_startingCooperation) { return false; }
+            _startingCooperation = true;
+            try { return StartCooperation(requester, press); }
+            finally { _startingCooperation = false; }
+        }
+
+        private bool StartCooperation(CharacterActor3D requester, in CooperationPress press)
+        {
             if (!isActiveAndEnabled || requester != knight || !BindActor() || IsCooperating
                 || !CanSupport(requester, out ActorRef target)) { return false; }
 
@@ -195,7 +213,8 @@ namespace Game.Runtime
             GameActionRuntime actions = _actions;
             if (!TryResolveCooperation(out int cooperationId, out CooperationEffect effect)
                 || !IsCurrentCooperationSource(source, actions) || requester == null || requester.Actor != target
-                || !CanApplyCooperation(requester, target, effect)) { return false; }
+                || !press.IsCurrent(source, target) || !CanApplyCooperation(requester, target, effect, press)) { return false; }
+            bool warp = effect.Kind == CooperationEffectKind.Warp;
             if (!_cooperationCooldowns.TryGetValue(cooperationId, out CoopCooldownTracker cooldown))
             {
                 cooldown = new CoopCooldownTracker();
@@ -209,33 +228,79 @@ namespace Game.Runtime
             if (!actions.Execution.TryStart(new ActionRequest
             {
                 ownerHash = source.Hash, ownerRef = source, targetHash = target.Hash, targetRef = target,
-                definitionId = free ? _freeCast : _paidCast, speedMultiplier = 1f,
+                // ワープのMPは開始通知後、着地が成功してから精算する。
+                definitionId = free || warp ? _freeCast : _paidCast, speedMultiplier = 1f,
             }, out long cast)) { return false; }
 
-            if (!IsCurrentCooperationSource(source, actions)
-                || requester == null || requester.Actor != target || !requester.IsAlive)
+            if (warp && requester != null && requester.Actor == target && requester.Motor.HasPendingPlayerJump
+                && IsCurrentCast(actions, cast, source, requester, target, press)
+                && (free || _mp.CurrentMp >= cooperationMpCost) && CanSupport(requester, out _)
+                && IsEquippedWarp(cooperationId, effect.WarpDestination) && CanApplyCooperation(requester, target, effect, press))
+            {
+                // ジャンプの終了通知が入力・個体・足場を変えることがある。配置の前に通知を済ませる。
+                requester.Motor.FinishPlayerJump();
+            }
+            if (!IsCurrentCast(actions, cast, source, requester, target, press))
             {
                 actions.Execution.Cancel(cast, force: true);
                 return false;
             }
             _cast = cast;
-            bool applied = effect.Kind == CooperationEffectKind.ReflectionShield
-                ? ProjectileReflectionShield3D.TryActivate(_actor, requester, effect.ShieldDuration, effect.ShieldRadius)
-                : GameManager.StatusEffects.Apply(target.Hash, effect.Status, source.Hash);
+            bool applied;
+            if (warp)
+            {
+                availableMp = Mathf.FloorToInt(_mp.CurrentMp);
+                applied = (free || availableMp >= cooperationMpCost) && CanSupport(requester, out _)
+                    && IsEquippedWarp(cooperationId, effect.WarpDestination)
+                    && TryGetWarpAnchor(effect.WarpDestination, press, out CharacterActor3D anchor)
+                    && _warpLanding.TryWarp(requester, anchor, effect.WarpDestination == CooperationWarpDestination.BehindLockedEnemy);
+            }
+            else
+            {
+                applied = effect.Kind == CooperationEffectKind.ReflectionShield
+                    ? ProjectileReflectionShield3D.TryActivate(_actor, requester, effect.ShieldDuration, effect.ShieldRadius)
+                    : GameManager.StatusEffects.Apply(target.Hash, effect.Status, source.Hash);
+            }
             if (!applied)
             {
                 if (_cast == cast) { _cast = 0; }
                 actions.Execution.Cancel(cast, force: true);
                 return false;
             }
-            cooldown.TryActivate(now, cooperationMpCost, availableMp, cooperationCooldown);
+            CoopCooldownTracker.ActivationResult payment = cooldown.TryActivate(now, cooperationMpCost, availableMp, cooperationCooldown);
+            if (warp && payment.mpConsumed > 0) { _mp.ConsumeMp(payment.mpConsumed); }
             return true;
         }
 
-        private bool CanApplyCooperation(CharacterActor3D requester, ActorRef target, in CooperationEffect effect)
-            => effect.Kind == CooperationEffectKind.ReflectionShield
+        private bool IsCurrentCast(GameActionRuntime actions, long cast, ActorRef source,
+            CharacterActor3D requester, ActorRef target, in CooperationPress press)
+            => this != null && isActiveAndEnabled && IsCurrentCooperationSource(source, actions)
+                && requester != null && requester.Actor == target && requester.IsAlive
+                && actions.Execution.CanApplyExecutionEffects(cast) && press.IsCurrent(source, target);
+
+        private bool IsEquippedWarp(int expectedId, CooperationWarpDestination destination)
+            => TryResolveCooperation(out int equipped, out CooperationEffect current) && equipped == expectedId
+                && current.Kind == CooperationEffectKind.Warp && current.WarpDestination == destination;
+
+        private bool CanApplyCooperation(CharacterActor3D requester, ActorRef target, in CooperationEffect effect,
+            in CooperationPress press)
+        {
+            if (effect.Kind == CooperationEffectKind.Warp)
+            {
+                return TryGetWarpAnchor(effect.WarpDestination, press, out CharacterActor3D anchor)
+                    && _warpLanding.TryFind(requester, anchor, effect.WarpDestination == CooperationWarpDestination.BehindLockedEnemy, out _);
+            }
+            return effect.Kind == CooperationEffectKind.ReflectionShield
                 ? ProjectileReflectionShield3D.CanActivate(_actor, requester, effect.ShieldDuration, effect.ShieldRadius)
                 : !GameManager.Data.GetCombatStats(target.Hash).statusDefense.Resolve(effect.Status.effect).immune;
+        }
+
+        private bool TryGetWarpAnchor(CooperationWarpDestination destination, in CooperationPress press, out CharacterActor3D anchor)
+        {
+            if (destination == CooperationWarpDestination.BehindLockedEnemy) { return press.TryGetLockedEnemy(out anchor); }
+            anchor = _actor;
+            return destination == CooperationWarpDestination.BesideSister;
+        }
 
         private bool TryResolveCooperation(out int id, out CooperationEffect effect)
         {

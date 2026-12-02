@@ -54,6 +54,7 @@ namespace Game.Runtime
         private Label _status;
         private Section _section;
         private int _weaponEditingSlot;
+        private CooperationWarpDestination? _displayedWarpDestination;
         private bool _openPending;
 
         private void Awake()
@@ -81,6 +82,11 @@ namespace Game.Runtime
         private void LateUpdate()
         {
             if (_overlay != null && !CanEdit()) { Close(); }
+            else if (_overlay != null && _section == Section.Cooperation && _displayedWarpDestination != EquippedWarpDestination())
+            {
+                RenderPage();
+                Focus(_tabs[(int)Section.Cooperation]);
+            }
             UpdateShortcut();
             if (!_openPending) { return; }
             _openPending = false;
@@ -267,13 +273,7 @@ namespace Game.Runtime
                     RenderGrowth();
                     break;
                 case Section.Cooperation:
-                    int equippedCooperation = loadout.CurrentCooperationId;
-                    if (!loadout.OwnsCooperation(equippedCooperation))
-                    {
-                        _body.Add(new Label("連携が未装備です") { name = "loadout-cooperation-empty", pickingMode = PickingMode.Ignore });
-                    }
-                    AddChoices("cooperation", loadout.CooperationOptions, option => option.ItemId, option => option.DisplayName,
-                        loadout.OwnsCooperation, equippedCooperation, loadout.TryEquipCooperation);
+                    RenderCooperation();
                     break;
                 case Section.Shields:
                     RenderShields();
@@ -353,6 +353,35 @@ namespace Game.Runtime
                 if (option != null && option.ItemId == id) { return option.DisplayName; }
             }
             return "不明な武器";
+        }
+
+        private void RenderCooperation()
+        {
+            int equipped = loadout.CurrentCooperationId;
+            if (!loadout.OwnsCooperation(equipped))
+            {
+                _body.Add(new Label("連携が未装備です") { name = "loadout-cooperation-empty", pickingMode = PickingMode.Ignore });
+            }
+            AddChoices("cooperation", loadout.CooperationOptions, option => option.ItemId, option => option.DisplayName,
+                loadout.OwnsCooperation, equipped, loadout.TryEquipCooperation);
+            _displayedWarpDestination = EquippedWarpDestination();
+            if (!_displayedWarpDestination.HasValue) { return; }
+
+            _body.Add(new Label("ワープ先") { pickingMode = PickingMode.Ignore });
+            AddWarpDestination("loadout-warp-beside-sister", "シスターのそば", CooperationWarpDestination.BesideSister);
+            AddWarpDestination("loadout-warp-behind-locked-enemy", "ロック中の敵の背後", CooperationWarpDestination.BehindLockedEnemy);
+        }
+
+        private CooperationWarpDestination? EquippedWarpDestination()
+            => loadout.IsWarpCooperationEquipped ? loadout.CurrentWarpDestination : null;
+
+        private void AddWarpDestination(string name, string title, CooperationWarpDestination destination)
+        {
+            bool selected = _displayedWarpDestination == destination;
+            Button button = NewButton(name, selected ? title + "（選択中）" : title,
+                () => Change(name, () => loadout.TrySetWarpDestination(destination)));
+            MarkSelected(button, selected);
+            _body.Add(button);
         }
 
         private void RenderShields()

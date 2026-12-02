@@ -222,6 +222,86 @@ namespace Game.Tests.PlayMode
             Assert.IsNotNull(root.Q<Button>("loadout-weapon-slot-0"));
         }
 
+        [UnityTest]
+        public IEnumerator FieldCooperation_OnlyEquippedWarpOffersBothDestinationsOnKeyboardAndGamepad()
+        {
+            const int wardId = 4243;
+            const int warpId = 4244;
+            const string warpButton = "loadout-cooperation-4244";
+            const string besideButton = "loadout-warp-beside-sister";
+            const string behindButton = "loadout-warp-behind-locked-enemy";
+            TestSceneHelper.Cleanup();
+            yield return null;
+            TestSceneHelper.CreateGameManager();
+            GameManager.Instance.enabled = false;
+            EnableBatchInput();
+            Keyboard keyboard = AddDevice<Keyboard>();
+            Mouse mouse = AddDevice<Mouse>();
+            Gamepad gamepad = AddDevice<Gamepad>();
+            InputActionAsset bindings = InputActionAsset.FromJson(
+                AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/InputSystem_Actions.inputactions").ToJson());
+            _assets.Add(bindings);
+            PlayerCombatLoadout3D loadout = CreateKnight(bindings, out _, out PlayerInput input, out _);
+            var ward = Option<PlayerCombatLoadout3D.CooperationOption>(wardId, "反射盾");
+            SetField(ward, "effectKind", PlayerCombatLoadout3D.CooperationEffectKind.ReflectionShield);
+            SetField(ward, "shieldDuration", 1f);
+            SetField(ward, "shieldRadius", 1f);
+            var warp = Option<PlayerCombatLoadout3D.CooperationOption>(warpId, "連携ワープ");
+            SetField(warp, "effectKind", PlayerCombatLoadout3D.CooperationEffectKind.Warp);
+            SetField(loadout, "cooperationOptions", new[] { ward, warp });
+            SetField(loadout, "startingCooperationId", wardId);
+            Assert.AreEqual(1, GameManager.Inventory.Add(wardId, ItemCategory.CompanionMagic, 1, 1));
+            _knightObject.SetActive(true);
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+            UIDocument document = CreatePanel(loadout);
+            yield return null;
+            VisualElement root = document.rootVisualElement;
+
+            Tap(keyboard, new KeyboardState(Key.Tab), new KeyboardState());
+            yield return null;
+            Submit(root, "loadout-tab-cooperation");
+            Assert.IsNull(root.Q<Button>(warpButton));
+            Assert.IsNull(root.Q<Button>(besideButton));
+            Assert.AreEqual(1, GameManager.Inventory.Add(warpId, ItemCategory.CompanionMagic, 1, 1));
+            Submit(root, "loadout-tab-cooperation");
+            Assert.IsNotNull(root.Q<Button>(warpButton));
+            Assert.IsNull(root.Q<Button>(behindButton), "Owning the warp alone must not expose its settings.");
+
+            Submit(root, warpButton);
+            Assert.AreEqual("シスターのそば（選択中）", root.Q<Button>(besideButton).text);
+            Assert.AreEqual("ロック中の敵の背後", root.Q<Button>(behindButton).text);
+            Submit(root, behindButton);
+            Assert.AreEqual(CooperationWarpDestination.BehindLockedEnemy, loadout.CurrentWarpDestination);
+            Assert.AreEqual("ロック中の敵の背後（選択中）", root.Q<Button>(behindButton).text);
+            Cancel(root.Q<Button>(behindButton));
+
+            input.SwitchCurrentControlScheme("Gamepad", gamepad);
+            Tap(gamepad, new GamepadState { leftTrigger = 1f }, new GamepadState());
+            yield return null;
+            Assert.AreEqual("UI", input.currentActionMap.name);
+            Assert.AreEqual("ロック中の敵の背後（選択中）", root.Q<Button>(behindButton).text);
+            Submit(root, besideButton);
+            Assert.AreEqual(CooperationWarpDestination.BesideSister, loadout.CurrentWarpDestination);
+            Assert.AreEqual("シスターのそば（選択中）", root.Q<Button>(besideButton).text);
+            Submit(root, "loadout-cooperation-4243");
+            Assert.IsNull(root.Q<Button>(besideButton));
+            Assert.IsNull(root.Q<Button>(behindButton));
+
+            Submit(root, warpButton);
+            Assert.AreEqual(1, GameManager.Inventory.Remove(warpId, 1));
+            Submit(root, behindButton);
+            Assert.AreEqual(CooperationWarpDestination.BesideSister, loadout.CurrentWarpDestination);
+            Assert.IsNull(root.Q<Button>(behindButton), "A stale button cannot change the setting after losing the item.");
+            Assert.AreEqual(1, GameManager.Inventory.Add(warpId, ItemCategory.CompanionMagic, 1, 1));
+            yield return null;
+            Assert.IsNotNull(root.Q<Button>(besideButton));
+            Assert.IsTrue(loadout.TryEquipCooperation(wardId));
+            yield return null;
+            Assert.IsNull(root.Q<Button>(besideButton), "An open page must hide the destination when the equipped action changes.");
+            Cancel(root.Q<Button>("loadout-cooperation-4243"));
+            Assert.AreEqual("Player", input.currentActionMap.name);
+        }
+
         private void EnableBatchInput()
         {
             InputSettings settings = InputSystem.settings;
