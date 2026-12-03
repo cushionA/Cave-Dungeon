@@ -10304,14 +10304,14 @@
       ],
       "notes": "登録時に発動・命中のPrefabと音源を捕捉する。通常の3D技はActiveで発動演出を1回、成立した接触ごとに被弾位置で命中演出を1回再生する。予備動作での中断・無効な接触では後段の演出を出さず、飛翔体は射手が消えた後にも捕捉済みの演出を使う。 Unity 6000.6.8f1 PlayModeで近接、射手退場後の飛翔体、キャンセル・空振り・無敵による演出の抑止を検証。 統合 daf9941 のUnity 6000.6.8f1で、対象PlayMode 140件とEditMode 96件が通過。発動と近接命中、射手退場後の飛翔体命中、中断・空振り・無敵での抑止を確認した。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Actions/AttackExecutionSettings.cs": "c6a3a8c9f5a81131a9c90d1780c1f19261eb415af7110db999dc500305a2f351",
-        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "76d0a70b3c79ed2fe3dedec0d6d6b75ad020ef483aba3e133190ff1e60d7fbe6",
-        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "47110bd8abcb80d382d7bb580c928a5dd51e43f48675e781e12857fb6d7a030a",
-        "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs": "19f08ddeec581bc1f8a604a5c9ea9e1a4e007b951c3c6027218afd1197c4d990",
+        "Assets/MyAsset/Core/Actions/AttackExecutionSettings.cs": "39601ea8376ab8cdb23eb22eabd3e0d206ab1b5a452ddbf23cd23c1b96aa9e0f",
+        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "d082d1bd83fab831daab20db7655e2f7f19c497bc9fec264e680943d458f55a8",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "a4371ce956e1d4793804045ca2a2ce30e1af14e514c041896e4f6e0fa35b41fd",
+        "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs": "2ea5f85319d58f04f11d9b5045457f1c0d3e21090c70847a419c77eb5ad24201",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "bee0c495ae1619f5a0659dde2f3267477c4828fc8155b82d97c894afe4c7d7fe",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "ab1cc9daf48d1d8d2507df46b9e79aae57b368c2554573c5cc9c778f17cfa6d2",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a4a654db9534391e2b5fc97753d7afdd24339463cb5210d11f3ad058b77e749e",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.AttackPresentation.cs": "1d8429881e9b59c41838c44bc2178ed8587f589cc10d32f609ce4e2ad6b28893"
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "bf131e2d5250e82ecfb141e78a0dd4df44fbe3eaca43d0e556deed00524d3ed1",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "ad1e22723eb40ea1e8a3f63c77ffc73e4a8bcd197c29a75d848231b06f9587ad",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.AttackPresentation.cs": "c4b5ac6ead76b05efa76717c202999206e08056cabb6eedd80407ae9ba1b6864"
       }
     }
   },
@@ -19366,7 +19366,7 @@
       ],
       "notes": "[P2][音声] 同時発音を区画ごとに管理し、実時間と再生状態に合わせてClip参照を外す。重なる音の再利用、一時停止中の回収、区画解放をPlayModeで検証。\n改修前の調査。静的確認。クリップを割り当てた発動・命中のたびに GameObject と AudioSource を新規生成する。N体に命中すれば命中だけでN組、発動音は別の1組。音だけの場合も回収を Object.Destroy(emission, clip.length) のゲーム時間に依存させているため、再生直後の会話で timeScale が0の間は再生済みのルートとクリップ参照が残る。実配置の22アセットでは発動・命中クリップが未指定であり、現在のゲームでフレーム落ちは実測していない。受入条件は設定済みの音で同時命中・複数回の戦闘を反復し、必要な同時発音数が同じなら再使用後の生成数が増えず、会話中も自然終了した音源の貸出とClip参照が解消し、区画解放時に再生と所有参照が残らないこと。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs": "57b0c2f06b922845a0b26ae3af53608a067c15abc206d7d4232a473bb62804a1",
+        "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs": "2ea5f85319d58f04f11d9b5045457f1c0d3e21090c70847a419c77eb5ad24201",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "bee0c495ae1619f5a0659dde2f3267477c4828fc8155b82d97c894afe4c7d7fe",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "bf131e2d5250e82ecfb141e78a0dd4df44fbe3eaca43d0e556deed00524d3ed1",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.AttackPresentation.cs": "c4b5ac6ead76b05efa76717c202999206e08056cabb6eedd80407ae9ba1b6864"
@@ -20836,7 +20836,7 @@
     "feature": "UISystem_HUD",
     "path": {
       "key": "open-native-expedition-configuration-from-title-and-preparation",
-      "title": "タイトルの設定ボタンと遠征の設定タブからキーコンフィグを開き、元の画面へ戻る",
+      "title": "タイトルと遠征の設定からキーコンフィグ・音量・画面設定を開き、元の画面へ戻る",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
@@ -20864,15 +20864,17 @@
       ],
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionConfigPanel3DPlayTests.cs",
-        "Assets/Tests/PlayMode/ExpeditionPreparationTabs3DPlayTests.cs"
+        "Assets/Tests/PlayMode/ExpeditionPreparationTabs3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionAudioDisplaySettings3DPlayTests.cs"
       ],
-      "notes": "タイトルの設定からキーコンフィグを開き、設定を閉じた後に開始画面へフォーカスが復帰する。遠征メニューの設定タブはアイテムタブと独立する。項目説明を表示し、入力待ちの取消から設定・遠征メニューを閉じると騎士のPlayerマップが操作を受ける。 Unity 6000.6.8f1 の EditMode 2524件・PlayMode 858件成功（EditMode.vglPZMxS、PlayMode.wWnlAYRo）。",
+      "notes": "タイトルの設定からキーコンフィグを開き、設定を閉じた後に開始画面へフォーカスが復帰する。遠征メニューの設定タブはアイテムタブと独立する。項目説明を表示し、入力待ちの取消から設定・遠征メニューを閉じると騎士のPlayerマップが操作を受ける。 Unity 6000.6.8f1 の EditMode 2524件・PlayMode 858件成功（EditMode.vglPZMxS、PlayMode.wWnlAYRo）。 音量・画面の独立した入口と各ページから設定へ戻る操作を確認した。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs": "1d06054fb0443c21f98e52552e98fa8f45268a16cc1616c9abab5f09fbc17456",
+        "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs": "d25248716af3aa949bd115e00e9b0831ce0320cd30c5b0a8b5576261a4840b48",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.Preparation.cs": "ccb97e5e68acdad996b28c5f536cae91082cb6b5efdf0ff902371acc22ee89da",
-        "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "c18b66c323000bc9ddff49e9dae22e03c61d29ae54f9bdaf9a7e57cd1263c9af",
-        "Assets/Scenes/ExpeditionTitle3DTestScene.unity": "20d4219e673b2499da3e65f68f1fa1d1a933c58dfe239824074593a7d474eb8e",
-        "Assets/Tests/PlayMode/ExpeditionConfigPanel3DPlayTests.cs": "278c7cd64148005dcadc5c1df3dbab2c4836ad3b513605852bde478cc62ab697",
+        "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "24c90708e189bcf335d2a90916d46e3566ac40288705697dd4d2dd11750b516d",
+        "Assets/Scenes/ExpeditionTitle3DTestScene.unity": "3832d5f3c6bcc107c909436f6910607bce5cde0932f5579fb2cd3c6dcfb9761a",
+        "Assets/Tests/PlayMode/ExpeditionAudioDisplaySettings3DPlayTests.cs": "308bd9f627c018dd5ff2a790cd760a4af4b02acc0c05dafb18579f827ec6bdec",
+        "Assets/Tests/PlayMode/ExpeditionConfigPanel3DPlayTests.cs": "5e0e68abe7a73261275d467b5bd3f076b427018a1fb4ad19bf406221bfbdb794",
         "Assets/Tests/PlayMode/ExpeditionPreparationTabs3DPlayTests.cs": "76bd3b3ec28fbc0bb80e9dc71fdbc86be170127690bb3a91fd3ac0647d5e3d38"
       }
     }
@@ -20931,9 +20933,9 @@
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Runtime/Input/ExpeditionKeyBindings.cs": "46ff65c0cef8995a6b3a6fc3cc0a051e7644d9e5642ac7180013eceaaa4a8028",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "87f8ff394654e265d84dce4fe4168735c88508f71cb08a7c418f2b107ffbafb9",
-        "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs": "1d06054fb0443c21f98e52552e98fa8f45268a16cc1616c9abab5f09fbc17456",
+        "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs": "d25248716af3aa949bd115e00e9b0831ce0320cd30c5b0a8b5576261a4840b48",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "9e8fb1ca393e5d812a731a4bb87f2cb80f0becc92b4c51e901bbbef72c272dc2",
-        "Assets/Tests/PlayMode/ExpeditionConfigPanel3DPlayTests.cs": "278c7cd64148005dcadc5c1df3dbab2c4836ad3b513605852bde478cc62ab697",
+        "Assets/Tests/PlayMode/ExpeditionConfigPanel3DPlayTests.cs": "5e0e68abe7a73261275d467b5bd3f076b427018a1fb4ad19bf406221bfbdb794",
         "Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs": "3659c88f2c99ebdfb83119108496d4d7d6288a395b7e816edfff377934df7741"
       }
     }
@@ -21158,14 +21160,232 @@
       ],
       "notes": "実際のゲーム用PanelSettingsで遠征タブの3種類の画像と選択状態を照合。通常・フォーカス・ホバー・押下の組合せでもボタンの文字を読め、フォーカス枠と選択下線を見分けられることを確認した。遠征専用USSからタブ、背景、パネル、ボタンの素材と色を差し替えられる。 Unity 6000.6.8f1 の EditMode 2524件・PlayMode 858件成功（EditMode.vglPZMxS、PlayMode.wWnlAYRo）。",
       "verification_hashes": {
-        "Assets/MyAsset/UI/ExpeditionConfigPanel.uxml": "ac48d8d197b746ce051e37165ad328c5ca185ebde7ef8555c618e4579605c234",
+        "Assets/MyAsset/UI/ExpeditionConfigPanel.uxml": "c545f8c93b5d15de182e79d40da3c393728fbc1afadcb3aab0d37789f4b8a827",
         "Assets/MyAsset/UI/ExpeditionInventoryPage.uxml": "632f9455bb0b77f41931b2f8888721b6597943997fee288a2c63b2defcd14603",
         "Assets/MyAsset/UI/ExpeditionInventoryRow.uxml": "57020d07c1e3f2f9ed2844b2c6588a94836b5ac0f38db8bcb0b4bba9c091f27e",
         "Assets/MyAsset/UI/ExpeditionMenuArt/Items.png": "5ba324eaf79f5be5b8aa95050462aa1e609e9472ac06ced2dd2d11ee2b41a771",
         "Assets/MyAsset/UI/ExpeditionMenuSkin.uss": "855d926415215f3aead268e439f31e8dc39237ae7293ae04a4b0ef06b0530e4e",
-        "Assets/MyAsset/UI/ExpeditionPreparationTabs.uxml": "60f16ab98b1ff570bc8d6af4e71c84e91033d5969c63e22079e687e159611ac4",
+        "Assets/MyAsset/UI/ExpeditionPreparationTabs.uxml": "724edbd134046ae93cdc6db5e68cee302afafc4ef8470c70b37c9f7820c628e0",
         "Assets/MyAsset/UI/GameRuntimeTheme.tss": "4d84c3f6bae8bc73b43df9411a878c09d9f8fb434f7a1b30c1167191b78a194b",
         "Assets/Tests/PlayMode/ExpeditionMenuSkinPlayTests.cs": "1cae69ed3d5bbc8e6502846deea6d3aaf09744e259806095df6ce8fab8474914"
+      }
+    }
+  },
+  {
+    "feature": "UISystem_HUD",
+    "path": {
+      "key": "adjust-expedition-sound-effects-music-and-ambience-by-channel",
+      "title": "設定からSE・BGM・環境音の音量を変え、再生中・次回再生・再起動後に反映する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/UI/ExpeditionConfigPanel.uxml",
+          "symbol": "config-audio / config-volume-se / config-volume-bgm / config-volume-ambience",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.DeviceSettings.cs",
+          "symbol": "BindVolume / RefreshAudio",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/ExpeditionDeviceSettings.cs",
+          "symbol": "SoundEffectsVolume / MusicVolume / AmbienceVolume / SavePending",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/ExpeditionDeviceSettings.cs",
+          "symbol": "AudioChanged",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Audio/ExpeditionAudioChannelSource.cs",
+          "symbol": "ApplyVolume",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs",
+          "symbol": "AttackPresentation3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs",
+          "symbol": "PlayDangerousMelee",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/Scenes/ExpeditionTitle3DTestScene.unity",
+          "symbol": "AudioSource",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "AudioSource",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionCaveAmbience.ogg",
+          "symbol": "PLACEHOLDER_ExpeditionCaveAmbience",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionTitleTheme.ogg",
+          "symbol": "PLACEHOLDER_ExpeditionTitleTheme",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionAudioDisplaySettings3DPlayTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.AudioSettings.cs",
+        "Assets/Tests/EditMode/ExpeditionDeviceSettingsTests.cs"
+      ],
+      "notes": "実配置のタイトルBGM、遠征の環境音、攻撃と警告のSEで独立した音量と再生元の音量の保持を検証。設定の再読込、タイトルから遠征への遷移、キー・アイテムへの復帰を確認した。Linux Playerの最終出力を録音し、BGM・環境音を各0%にすると無音になり、100%に戻すと再生が聞こえることを確認。1280×720で音量の全3行と戻る操作が同時に表示される。",
+      "verification_hashes": {
+        "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionCaveAmbience.ogg": "e8283fa0cc4404de63d02a951448f14845c4429ac26a227ad43b2a6497a27aef",
+        "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionTitleTheme.ogg": "5768cf114aad1700a7e087794a3807d1b6545a36912673f3d4d467ce7d353ae1",
+        "Assets/MyAsset/Runtime/Audio/ExpeditionAudioChannelSource.cs": "11e1f07a95a222e31f2cf391f112655237c246720093544ea3288b7bf484ad9a",
+        "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs": "2ea5f85319d58f04f11d9b5045457f1c0d3e21090c70847a419c77eb5ad24201",
+        "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs": "d215c83c95a979241148339598f56a054f4774c7e763468ff9fccc99e871d588",
+        "Assets/MyAsset/Runtime/ExpeditionDeviceSettings.cs": "b6f30253fb7bc94a433d5e45d34d8fff1c16f25bd6d41eeffc363e2275bb3018",
+        "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.DeviceSettings.cs": "86dedfd8b09f636d38650334e88375c9e74ee278eb33b6fb4081aeb1e7284827",
+        "Assets/MyAsset/UI/ExpeditionConfigPanel.uxml": "c545f8c93b5d15de182e79d40da3c393728fbc1afadcb3aab0d37789f4b8a827",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "44dfe498f5167edd95a4b039d68f58c74d597f2efeee5e30fd4d188abbab241c",
+        "Assets/Scenes/ExpeditionTitle3DTestScene.unity": "3832d5f3c6bcc107c909436f6910607bce5cde0932f5579fb2cd3c6dcfb9761a",
+        "Assets/Tests/EditMode/ExpeditionDeviceSettingsTests.cs": "bd3ccce9f73471023b712836ece59e49fc58faf430b8f0c521af9b9f2cb3b7fc",
+        "Assets/Tests/PlayMode/ExpeditionAudioDisplaySettings3DPlayTests.cs": "308bd9f627c018dd5ff2a790cd760a4af4b02acc0c05dafb18579f827ec6bdec",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.AudioSettings.cs": "e9994303b8035b439e91be2e31faf1ed0833ab4db83e27da6171448dfb825514"
+      }
+    }
+  },
+  {
+    "feature": "UISystem_HUD",
+    "path": {
+      "key": "apply-expedition-post-effects-to-title-gameplay-and-event-cameras",
+      "title": "設定からブルームとビネットを個別に切り替え、既定のカメラ演出に戻す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/UI/ExpeditionConfigPanel.uxml",
+          "symbol": "config-bloom / config-vignette",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.DeviceSettings.cs",
+          "symbol": "BindEffect / RefreshDisplay",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/ExpeditionDeviceSettings.cs",
+          "symbol": "Bloom / Vignette / ResetPostEffects",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/ExpeditionDeviceSettings.cs",
+          "symbol": "DisplayChanged",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/Scenes/ExpeditionTitle3DTestScene.unity",
+          "symbol": "ExpeditionCameraEffects3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "ExpeditionCameraEffects3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/Scenes/ExpeditionEvent3DScene.unity",
+          "symbol": "ExpeditionCameraEffects3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Camera/ExpeditionCameraEffects3D.cs",
+          "symbol": "Apply / RestoreCamera",
+          "kind": "output"
+        },
+        {
+          "file": "ProjectSettings/TagManager.asset",
+          "symbol": "ExpeditionPostEffects",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionAudioDisplaySettings3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionDisplayRuntimePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs",
+        "Assets/Tests/EditMode/ExpeditionDeviceSettingsTests.cs"
+      ],
+      "notes": "探索・イベントのカメラで独立したポストエフェクトの操作、既定への復帰、共有プロファイルの保持、専用プロファイルの解放を確認した。Linux Playerの同一地点で、ビネットにより画面端の床が暗くなり中央の床が保たれ、ブルームにより明るい物体の隣が明るくなることを画素比較で確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Camera/ExpeditionCameraEffects3D.cs": "d13d4bf98f96b1201efcdfbb58f2cfa8a90ba8241d9d1c8411a75d14059f66a3",
+        "Assets/MyAsset/Runtime/ExpeditionDeviceSettings.cs": "b6f30253fb7bc94a433d5e45d34d8fff1c16f25bd6d41eeffc363e2275bb3018",
+        "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.DeviceSettings.cs": "86dedfd8b09f636d38650334e88375c9e74ee278eb33b6fb4081aeb1e7284827",
+        "Assets/MyAsset/UI/ExpeditionConfigPanel.uxml": "c545f8c93b5d15de182e79d40da3c393728fbc1afadcb3aab0d37789f4b8a827",
+        "Assets/Scenes/ExpeditionEvent3DScene.unity": "5e5bbd2422296f5ac6f7d64625c34cc09e1479cc7a632661926074186696b338",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "44dfe498f5167edd95a4b039d68f58c74d597f2efeee5e30fd4d188abbab241c",
+        "Assets/Scenes/ExpeditionTitle3DTestScene.unity": "3832d5f3c6bcc107c909436f6910607bce5cde0932f5579fb2cd3c6dcfb9761a",
+        "Assets/Tests/EditMode/ExpeditionDeviceSettingsTests.cs": "bd3ccce9f73471023b712836ece59e49fc58faf430b8f0c521af9b9f2cb3b7fc",
+        "Assets/Tests/PlayMode/ExpeditionAudioDisplaySettings3DPlayTests.cs": "308bd9f627c018dd5ff2a790cd760a4af4b02acc0c05dafb18579f827ec6bdec",
+        "Assets/Tests/PlayMode/ExpeditionDisplayRuntimePlayTests.cs": "9cb8dda547c63e37cecbdeab0269c5bba6c822ca56d7e25c42ebf972aabefa83",
+        "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs": "90ddc599303ce41a42242bcf666d159319e5cfc2d4f1471d59aeb209ea6cd0d3",
+        "ProjectSettings/TagManager.asset": "e2afca88cf4d4397c168260f144fb69a7c7f2924f1a8974e9891bda613290526"
+      }
+    }
+  },
+  {
+    "feature": "UISystem_HUD",
+    "path": {
+      "key": "apply-expedition-frame-limit-and-desktop-vertical-sync",
+      "title": "設定からフレームレート上限・垂直同期・既定を選択し、実行中のフレーム制御に反映する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/UI/ExpeditionConfigPanel.uxml",
+          "symbol": "config-fps-default / config-fps-60 / config-fps-vsync",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.DeviceSettings.cs",
+          "symbol": "BindDeviceSettings / RefreshDisplay",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/ExpeditionDeviceSettings.cs",
+          "symbol": "FrameRate / SavePending",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/ExpeditionDeviceSettings.cs",
+          "symbol": "DisplayChanged",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Camera/ExpeditionDisplayRuntime.cs",
+          "symbol": "ApplyFrameRate / RestoreFrameRate",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionAudioDisplaySettings3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionDisplayRuntimePlayTests.cs",
+        "Assets/Tests/EditMode/ExpeditionDeviceSettingsTests.cs"
+      ],
+      "notes": "30・60・120 FPS、デスクトップの無制限・垂直同期の切替、および既定に戻した際のtargetFrameRateとvSyncCountの復元を確認した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Camera/ExpeditionDisplayRuntime.cs": "7d04d76095041217f0a5202b8104e04f1e95a9b0a1ff08a31c3d35cad2fde53f",
+        "Assets/MyAsset/Runtime/ExpeditionDeviceSettings.cs": "b6f30253fb7bc94a433d5e45d34d8fff1c16f25bd6d41eeffc363e2275bb3018",
+        "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.DeviceSettings.cs": "86dedfd8b09f636d38650334e88375c9e74ee278eb33b6fb4081aeb1e7284827",
+        "Assets/MyAsset/UI/ExpeditionConfigPanel.uxml": "c545f8c93b5d15de182e79d40da3c393728fbc1afadcb3aab0d37789f4b8a827",
+        "Assets/Tests/EditMode/ExpeditionDeviceSettingsTests.cs": "bd3ccce9f73471023b712836ece59e49fc58faf430b8f0c521af9b9f2cb3b7fc",
+        "Assets/Tests/PlayMode/ExpeditionAudioDisplaySettings3DPlayTests.cs": "308bd9f627c018dd5ff2a790cd760a4af4b02acc0c05dafb18579f827ec6bdec",
+        "Assets/Tests/PlayMode/ExpeditionDisplayRuntimePlayTests.cs": "9cb8dda547c63e37cecbdeab0269c5bba6c822ca56d7e25c42ebf972aabefa83"
       }
     }
   }
