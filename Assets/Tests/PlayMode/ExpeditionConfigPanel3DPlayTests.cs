@@ -15,7 +15,7 @@ namespace Game.Tests.PlayMode
     public sealed partial class ExpeditionTitle3DPlayTests
     {
         [UnityTest]
-        public IEnumerator Title_ConfigEditsOnlyControlsAndReturnsToTheSlotScreen()
+        public IEnumerator Title_ConfigOffersDeviceAndControlSettingsAndReturnsToTheSlotScreen()
         {
             yield return LoadTitle();
             VisualElement root = TitleRoot();
@@ -26,7 +26,7 @@ namespace Game.Tests.PlayMode
             yield return null;
             Assert.That(opener.parent.style.display.value, Is.EqualTo(DisplayStyle.None));
             Assert.That(settings.Q("config-home").Query<Button>().ToList().ConvertAll(button => button.name),
-                Is.EquivalentTo(new[] { "config-bindings", "config-close" }));
+                Is.EquivalentTo(new[] { "config-bindings", "config-audio", "config-display", "config-close" }));
             Button keys = settings.Q<Button>("config-bindings");
             Assert.That(keys.resolvedStyle.fontSize, Is.GreaterThanOrEqualTo(24f));
             Assert.That(keys.resolvedStyle.color.grayscale - keys.resolvedStyle.backgroundColor.grayscale,

@@ -11,6 +11,7 @@
 .config-embedded {
     flex-grow: 1;
     flex-shrink: 1;
+    min-height: 0;
     align-items: stretch;
 }
 
@@ -72,4 +73,117 @@
 
 .config-binding-row {
     -unity-text-align: middle-left;
+}
+
+.config-card--audio {
+    height: 680px;
+}
+
+.config-card--display {
+    height: 860px;
+}
+
+.config-device-page, .config-device-scroll {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.config-device-page > .config-button {
+    flex-shrink: 0;
+    margin-top: 12px;
+}
+
+.config-volume-row, .config-setting-heading {
+    flex-direction: row;
+    align-items: center;
+}
+
+.config-volume-row {
+    min-height: 70px;
+    margin: 3px 2px;
+}
+
+.config-slider, .config-render-toggle {
+    border-width: 2px;
+    border-color: var(--expedition-edge-color);
+    border-radius: 4px;
+    padding: 6px 12px;
+    color: var(--expedition-text-color);
+    background-color: var(--expedition-button-color);
+}
+
+.config-slider:hover, .config-render-toggle:hover {
+    background-color: var(--expedition-hover-color);
+}
+
+.config-slider:focus, .config-render-toggle:focus {
+    border-color: var(--expedition-focus-color);
+}
+
+.config-slider {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    min-height: 58px;
+}
+
+.config-slider .unity-base-field__label {
+    width: 29%;
+    min-width: 0;
+    flex-shrink: 1;
+    color: var(--expedition-text-color);
+    -unity-text-align: middle-left;
+}
+
+.config-slider .unity-base-slider__tracker {
+    height: 6px;
+    background-color: var(--expedition-edge-color);
+}
+
+.config-slider .unity-base-slider__dragger {
+    width: 23px;
+    height: 28px;
+    background-color: var(--expedition-text-color);
+    border-color: var(--expedition-button-color);
+    border-width: 1px;
+    border-radius: 4px;
+}
+
+.config-volume-value {
+    min-width: 72px;
+    -unity-text-align: middle-right;
+}
+
+.config-setting-heading {
+    justify-content: space-between;
+}
+
+.config-section-label {
+    margin: 8px 0 4px;
+    -unity-font-style: bold;
+}
+
+.config-fps-options {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.config-fps-button {
+    min-width: 112px;
+    flex-grow: 1;
+    padding: 5px 8px;
+}
+
+.config-render-toggle {
+    min-height: 54px;
+    margin: 3px 2px;
+    font-size: 24px;
+}
+
+.config-render-toggle .unity-toggle__checkmark {
+    width: 25px;
+    height: 25px;
+    margin-right: 14px;
 }

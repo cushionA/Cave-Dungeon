@@ -10,7 +10,7 @@
                 <ui:VisualElement class="expedition-menu-tab-icon expedition-menu-tab-icon--items" picking-mode="Ignore" />
                 <ui:Label text="アイテム" picking-mode="Ignore" />
             </ui:Button>
-            <ui:Button name="prep-tab-settings" class="expedition-menu-button prep-tab" tooltip="操作の設定を変更します。">
+            <ui:Button name="prep-tab-settings" class="expedition-menu-button prep-tab" tooltip="操作の割り当て、音量、画面・描画を変更します。">
                 <ui:VisualElement class="expedition-menu-tab-icon expedition-menu-tab-icon--settings" picking-mode="Ignore" />
                 <ui:Label text="設定" picking-mode="Ignore" />
             </ui:Button>

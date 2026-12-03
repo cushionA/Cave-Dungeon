@@ -6,8 +6,11 @@ using UnityEngine.UIElements;
 namespace Game.Runtime
 {
     /// <summary>タイトルの設定画面と戦闘準備の設定タブは同じビューと入力を使用する。</summary>
-    internal sealed class ExpeditionConfigPanel
+    internal sealed partial class ExpeditionConfigPanel
     {
+        private enum Page { Home, Keys, Audio, Display }
+        private (VisualElement content, Label heading)[] _pages;
+        private Page _page;
         private VisualElement _view;
         private VisualElement _returnPanel;
         private StyleEnum<DisplayStyle> _previousDisplay;
@@ -15,13 +18,9 @@ namespace Game.Runtime
         private Action _returnToTabs;
         private VisualElement _tabBar;
         private bool _tabBarWasEnabled;
-        private VisualElement _home;
-        private VisualElement _keys;
         private VisualElement _bindingControls;
         private ScrollView _list;
         private VisualTreeAsset _rowTemplate;
-        private Label _title;
-        private Label _keysTitle;
         private Label _help;
         private Label _result;
         private Button _keyboard;
@@ -72,16 +71,20 @@ namespace Game.Runtime
             _rowTemplate = row.templateSource;
             row.RemoveFromHierarchy();
             _view = view;
-            _home = view.Q("config-home");
-            _keys = view.Q("config-keys");
+            _pages = new[]
+            {
+                (view.Q("config-home"), view.Q<Label>("config-title")),
+                (view.Q("config-keys"), view.Q<Label>("config-keys-title")),
+                (view.Q("config-audio-page"), view.Q<Label>("config-audio-title")),
+                (view.Q("config-display-page"), view.Q<Label>("config-display-title")),
+            };
             _bindingControls = view.Q("config-binding-controls");
             _list = view.Q<ScrollView>("config-binding-list");
-            _title = view.Q<Label>("config-title");
-            _keysTitle = view.Q<Label>("config-keys-title");
             _help = view.Q<Label>("config-help");
             _result = view.Q<Label>("config-binding-status");
             _bindings = new ExpeditionKeyBindings(actions);
             _gamepad = false;
+            BindDeviceSettings();
             Bind("config-bindings", ShowBindings);
             Bind("config-close", Leave);
             _keyboard = Bind("config-keyboard", () => SelectDevice(false));
@@ -119,8 +122,13 @@ namespace Game.Runtime
         private void Bind(Button button, Action action)
         {
             button.clicked += action;
-            button.RegisterCallback<PointerEnterEvent>(_ => _help.text = button.tooltip);
-            button.RegisterCallback<FocusInEvent>(_ => _help.text = button.tooltip);
+            BindHelp(button);
+        }
+
+        private void BindHelp(VisualElement control)
+        {
+            control.RegisterCallback<PointerEnterEvent>(_ => _help.text = control.tooltip);
+            control.RegisterCallback<FocusInEvent>(_ => _help.text = control.tooltip);
         }
 
         private void OnCancel(NavigationCancelEvent evt)
@@ -128,7 +136,7 @@ namespace Game.Runtime
             evt.StopImmediatePropagation();
             if (_captureFinishedFrame == Time.frameCount) { return; }
             if (_bindings.IsListening) { _bindings.Cancel(); }
-            else if (_keys.style.display.value == DisplayStyle.Flex) { ShowHome(); }
+            else if (_page != Page.Home) { ShowHome(); }
             else { Leave(); }
         }
 
@@ -146,6 +154,7 @@ namespace Game.Runtime
             if (!IsOpen) { return; }
             VisualElement view = _view;
             Button opener = _opener;
+            UnbindDeviceSettings();
             _view = null;
             if (_bindings.IsListening) { _tabBar?.SetEnabled(_tabBarWasEnabled); }
             _bindings.Dispose();
@@ -158,12 +167,14 @@ namespace Game.Runtime
                 view.RegisterCallback<AttachToPanelEvent>(_ => view.schedule.Execute(view.RemoveFromHierarchy));
             }
             if (_returnPanel != null) { _returnPanel.style.display = _previousDisplay; }
-            _returnPanel = _tabBar = _home = _keys = _bindingControls = null;
+            _returnPanel = _tabBar = _bindingControls = null;
+            _pages = null;
+            _page = Page.Home;
             _opener = _keyboard = _gamepadButton = _cancelCapture = null;
             _returnToTabs = null;
             _list = null;
             _rowTemplate = null;
-            _title = _keysTitle = _help = _result = null;
+            _help = _result = null;
             _keyboardLabel = _gamepadLabel = null;
             _captureFinishedFrame = -1;
             if (restoreFocus) { Focus(opener); }
@@ -171,19 +182,29 @@ namespace Game.Runtime
 
         private void ShowHome()
         {
-            _keys.style.display = DisplayStyle.None;
-            _home.style.display = DisplayStyle.Flex;
-            _keysTitle.style.display = DisplayStyle.None;
-            _title.style.display = DisplayStyle.Flex;
-            Focus(_home.Q<Button>("config-bindings"));
+            string opener = _page switch { Page.Audio => "config-audio", Page.Display => "config-display", _ => "config-bindings" };
+            SetPage(Page.Home);
+            Focus(_view.Q<Button>(opener));
+        }
+
+        private void SetPage(Page page)
+        {
+            if (_page == Page.Audio || _page == Page.Display) { ExpeditionDeviceSettings.SavePending(); }
+            _page = page;
+            var card = _view.Q("config-card");
+            card.EnableInClassList("config-card--audio", page == Page.Audio);
+            card.EnableInClassList("config-card--display", page == Page.Display);
+            for (int i = 0; i < _pages.Length; i++)
+            {
+                var visibility = i == (int)page ? DisplayStyle.Flex : DisplayStyle.None;
+                _pages[i].content.style.display = visibility;
+                _pages[i].heading.style.display = visibility;
+            }
         }
 
         private void ShowBindings()
         {
-            _home.style.display = DisplayStyle.None;
-            _keys.style.display = DisplayStyle.Flex;
-            _title.style.display = DisplayStyle.None;
-            _keysTitle.style.display = DisplayStyle.Flex;
+            SetPage(Page.Keys);
             _result.text = string.Empty;
             _cancelCapture.style.display = DisplayStyle.None;
             SelectDevice(_gamepad);
@@ -249,14 +270,14 @@ namespace Game.Runtime
             return picked == _cancelCapture || (picked != null && _cancelCapture.Contains(picked));
         }
 
-        private static void Focus(Button button)
+        private static void Focus(VisualElement control)
         {
-            if (button?.panel == null) { return; }
-            button.Focus();
-            button.schedule.Execute(() =>
+            if (control?.panel == null) { return; }
+            control.Focus();
+            control.schedule.Execute(() =>
             {
-                if (button.panel != null && button.panel.focusController.focusedElement == null
-                    && button.enabledInHierarchy && button.resolvedStyle.display != DisplayStyle.None) { button.Focus(); }
+                if (control.panel != null && control.panel.focusController.focusedElement == null
+                    && control.enabledInHierarchy && control.resolvedStyle.display != DisplayStyle.None) { control.Focus(); }
             });
         }
     }

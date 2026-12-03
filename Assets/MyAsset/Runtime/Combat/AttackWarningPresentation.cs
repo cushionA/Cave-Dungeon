@@ -37,6 +37,7 @@ namespace Game.Runtime
                 warning.transform.SetParent(GameManager.Instance.transform, false);
                 _meleeSource = warning.AddComponent<AudioSource>();
                 _meleeSource.playOnAwake = false;
+                ExpeditionAudioChannelSource.Bind(_meleeSource, ExpeditionAudioChannel.SoundEffects);
             }
             if (clip == null)
             {

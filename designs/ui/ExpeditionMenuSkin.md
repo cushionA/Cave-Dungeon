@@ -24,7 +24,15 @@ Unity の UI Builder では次の UXML を開いてレイアウトを編集す�
 | 画面 | UI Builder で開くファイル |
 |---|---|
 | 遠征のタブと戦闘準備の枠 | [ExpeditionPreparationTabs.uxml](../../Assets/MyAsset/UI/ExpeditionPreparationTabs.uxml) |
-| 設定とキー割り当ての各行 | [ExpeditionConfigPanel.uxml](../../Assets/MyAsset/UI/ExpeditionConfigPanel.uxml)・[ExpeditionConfigBindingRow.uxml](../../Assets/MyAsset/UI/ExpeditionConfigBindingRow.uxml) |
+| 設定ホーム、音量、画面・描画、キー割り当ての各行 | [ExpeditionConfigPanel.uxml](../../Assets/MyAsset/UI/ExpeditionConfigPanel.uxml)・[ExpeditionConfigBindingRow.uxml](../../Assets/MyAsset/UI/ExpeditionConfigBindingRow.uxml) |
 | アイテム一覧と各品の詳細・画像 | [ExpeditionInventoryPage.uxml](../../Assets/MyAsset/UI/ExpeditionInventoryPage.uxml)・[ExpeditionInventoryRow.uxml](../../Assets/MyAsset/UI/ExpeditionInventoryRow.uxml) |
 
 画面レイアウトを編集する際は、全画面背景に `expedition-menu-backdrop`、内側の面に `expedition-menu-panel`、操作ボタンに `expedition-menu-button` を付ける。画像と色は [GameRuntimeTheme.tss](../../Assets/MyAsset/UI/GameRuntimeTheme.tss) が読み込む共通スキンから継承される。動作確認はタイトルの設定と遠征の3タブで行い、パッドで現在のフォーカス枠と選択中タブ下端の印を見分けられることを確認する。
+
+## 音量と画面・描画
+
+タイトルの「設定」と遠征の「設定」タブは同じ端末設定を使う。音量を動かすと再生中の音にも反映される。SE・BGM・環境音はそれぞれ0〜100%で、100%は音源に設定した音量、0%は消音。セーブスロットを替えたりゲームを起動し直したりしても引き継ぐ。
+
+仮音源を差し替えるにはタイトルの Title camera、遠征の Main Camera にある Audio Source のクリップを変更する。各シーンの基準音量と、再生中に操作するチャンネルはそのまま使える。[音源フォルダ](../../Assets/MyAsset/Data/Audio)
+
+「画面・描画」ではブルーム（明るい部分の光のにじみ）とビネット（画面周辺の陰影）を個別に切り替える。「画面効果を既定に戻す」を選ぶとシーンの演出に戻る。フレームレートの「既定」はゲーム本来の表示設定を使う。デスクトップでは30・60・120 FPSの上限、無制限、ディスプレイに合わせる垂直同期を選べる。端末の性能により実際に描画できるフレーム数は変わる。

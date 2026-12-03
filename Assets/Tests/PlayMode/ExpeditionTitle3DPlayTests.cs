@@ -542,8 +542,9 @@ namespace Game.Tests.PlayMode
         {
             GameObject events = Find<Transform>(_title, "Expedition title UI events").gameObject;
             Behaviour[] presentation = events.GetComponents<Behaviour>()
-                .Append(Find<AudioListener>(_title, "Title camera")).ToArray();
-            Assert.That(presentation, Has.Length.EqualTo(3));
+                .Append(Find<AudioListener>(_title, "Title camera"))
+                .Append(Find<AudioSource>(_title, "Title camera")).ToArray();
+            Assert.That(presentation, Has.Length.EqualTo(4));
             return presentation;
         }
 

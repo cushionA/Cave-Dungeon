@@ -4,6 +4,8 @@
     "references": [
         "Game.Core",
         "Unity.ResourceManager",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime",
         "Unity.InputSystem",
         "UniTask",
         "R3.Unity",
