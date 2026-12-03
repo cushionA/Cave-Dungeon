@@ -50,6 +50,88 @@ namespace Game.Tests.PlayMode
             if (Directory.Exists(_folder)) { Directory.Delete(_folder, recursive: true); }
         }
 
+        [Serializable]
+        private sealed class PausedLegacyListing
+        {
+            internal static Action WhenRead;
+
+            [System.Runtime.Serialization.OnDeserialized]
+            private void OnRead(System.Runtime.Serialization.StreamingContext context) => WhenRead?.Invoke();
+        }
+
+        [UnityTest]
+        public IEnumerator Title_SettingsRemainsInteractiveWhileLegacySlotsAreStillBeingChecked()
+        {
+            WriteCheckpoint(0, k_Point);
+            SaveTypeRegistry.RegisterType<PausedLegacyListing>();
+            SaveSlotData saved = _store.ReadFromDisk(0);
+            saved.entries["PausedLegacyListing"] = new PausedLegacyListing();
+            _store.WriteToDisk(saved);
+            string path = SlotFile(0);
+            string indexed = File.ReadAllText(path);
+            int firstLine = indexed.IndexOf('\n');
+            Assert.That(indexed.Substring(0, firstLine), Does.Contain("\"expeditionSummary\""));
+            File.WriteAllText(path, "{" + indexed.Substring(firstLine));
+
+            var started = new System.Threading.Tasks.TaskCompletionSource<bool>();
+            var release = new System.Threading.Tasks.TaskCompletionSource<bool>();
+            PausedLegacyListing.WhenRead = () =>
+            {
+                started.TrySetResult(true);
+                release.Task.Wait(TimeSpan.FromSeconds(10));
+            };
+            try
+            {
+                yield return LoadTitle(waitForSlots: false);
+                yield return WaitFor(() => started.Task.IsCompleted, "Legacy validation should be running.");
+                Assert.That(Slot(0), Is.Null);
+                Assert.That(TitleRoot().Q("expedition-slots-loading"), Is.Not.Null);
+                ConfigPanelTestInput.Submit(TitleRoot().Q<Button>("title-config-open"));
+                Assert.That(TitleRoot().Q("config-panel"), Is.Not.Null);
+                release.TrySetResult(true);
+                yield return WaitFor(() => Slot(0) != null, "Slot results should arrive behind the settings panel.");
+                Assert.That(TitleRoot().Q("config-panel"), Is.Not.Null);
+                ConfigPanelTestInput.Submit(TitleRoot().Q<Button>("config-close"));
+                Assert.That(Slot(0).enabledInHierarchy, Is.True);
+                Assert.That(Slot(0).text, Is.EqualTo("つづきから"));
+            }
+            finally
+            {
+                release.TrySetResult(true);
+                PausedLegacyListing.WhenRead = null;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Title_FailedFullReadDisablesThatVersionUntilReplaced()
+        {
+            WriteCheckpoint(0, k_Point);
+            SaveTypeRegistry.RegisterType<PausedLegacyListing>();
+            SaveSlotData valid = _store.ReadFromDisk(0);
+            valid.entries["refusedOnRestore"] = new PausedLegacyListing();
+            Assert.IsTrue(_store.TryWriteToDisk(valid));
+            File.Delete(SlotFile(0) + SaveDataStore.k_BackupExtension);
+            PausedLegacyListing.WhenRead = () => throw new FormatException("Invalid saved payload");
+            try
+            {
+                yield return LoadTitle();
+                Assert.That(Slot(0).enabledInHierarchy, Is.True, "The indexed route is valid before opening the full payload.");
+                ConfigPanelTestInput.Submit(Slot(0));
+                yield return WaitFor(() => Slot(0) != null && !Slot(0).enabledInHierarchy,
+                    "This rejected file should no longer offer Continue.");
+                Assert.That(TitleRoot().Q<Label>("expedition-title-status").text, Is.EqualTo("このスロットを開けませんでした。"));
+                Assert.That(SceneManager.GetActiveScene(), Is.EqualTo(_title));
+
+                valid.entries.Remove("refusedOnRestore");
+                Assert.IsTrue(_store.TryWriteToDisk(valid));
+                var title = Find<ExpeditionTitle3D>(_title, "Expedition title");
+                title.enabled = false;
+                title.enabled = true;
+                yield return WaitFor(() => Slot(0)?.enabledInHierarchy == true, "Replacement content should be selectable again.");
+            }
+            finally { PausedLegacyListing.WhenRead = null; }
+        }
+
         [UnityTest]
         public IEnumerator Title_NewGameAndContinue_OpenSelectedSlotAndRestoreTheAuthoredAnchor()
         {
@@ -445,7 +527,7 @@ namespace Game.Tests.PlayMode
             Assert.That(File.ReadAllText(SlotFile(1)), Is.EqualTo(checkpoint));
         }
 
-        private IEnumerator LoadTitle()
+        private IEnumerator LoadTitle(bool waitForSlots = true)
         {
             void Configure(Scene scene, LoadSceneMode _)
             {
@@ -465,7 +547,11 @@ namespace Game.Tests.PlayMode
             Assert.That(_title.isLoaded, Is.True);
             VisualElement root = TitleRoot();
             Assert.That(root.panel, Is.Not.Null, "The authored title must be attached to a runtime panel.");
-            Assert.That(Slot(0).panel, Is.SameAs(root.panel));
+            if (waitForSlots)
+            {
+                yield return WaitFor(() => Slot(0) != null, "The title should publish its checked slots.");
+                Assert.That(Slot(0).panel, Is.SameAs(root.panel));
+            }
         }
 
         private IEnumerator UnloadWorld()

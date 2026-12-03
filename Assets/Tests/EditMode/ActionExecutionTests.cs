@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Game.Core;
 using NUnit.Framework;
+using Unity.PerformanceTesting;
 using UnityEngine;
 
 namespace Game.Tests.EditMode
@@ -51,6 +52,112 @@ namespace Game.Tests.EditMode
                 ownerHash = k_Owner, definitionId = definition, direction = Vector2.right,
                 speedMultiplier = 1f, forced = forced,
             }, out instance);
+        }
+
+        [Test]
+        public void DefenseSync_TracksGuardArmorPrimaryReplacementAndOwnerReuse()
+        {
+            ActionDefinitionData guard = Definition(ActionResources.Hands);
+            guard.activeDuration = 5f;
+            guard.gameplay = ActionGameplayFlags.Guard;
+            guard.effects = new[] { new ActionEffect { type = ActionEffectType.Armor, value = 50f, duration = 1f } };
+            int guardId = _system.RegisterDefinition(guard);
+            ActionDefinitionData counter = Definition(ActionResources.UpperPose);
+            counter.gameplay = ActionGameplayFlags.Guard | ActionGameplayFlags.Attack;
+            int attackId = _system.RegisterDefinition(counter);
+            ActionDefinitionData motion = Definition(ActionResources.LowerPose);
+            motion.motionOnly = true;
+            int motionId = _system.RegisterDefinition(motion);
+            CharacterDefenseState defense = new() { armorRecoveryRate = 7f, continuousJustGuardUntil = 9f };
+            List<ActionExecution> active = new();
+            Assert.IsTrue(Start(guardId, out _));
+            _system.Tick(0.25f);
+            Assert.IsTrue(Start(attackId, out long attack, true));
+            Assert.IsTrue(Start(motionId, out _));
+            _system.ConsumeArmor(k_Owner, 13f);
+            CheckAgainstOriginal();
+            Assert.That((defense.isGuarding, defense.guardElapsedTime, defense.actionArmorConsumed, defense.actionElapsedTime),
+                Is.EqualTo((true, 0.25f, 13f, 0f)));
+
+            Assert.IsTrue(_system.Cancel(attack, true));
+            CheckAgainstOriginal();
+            Assert.That(defense.actionElapsedTime, Is.EqualTo(0.25f));
+            _system.Tick(0.8f);
+            CheckAgainstOriginal();
+            Assert.That(defense.actionArmorConsumed, Is.Zero);
+            Assert.IsTrue(Start(guardId, out _, true));
+            CheckAgainstOriginal();
+            Assert.That(defense.actionArmorConsumed, Is.Zero);
+
+            _system.RemoveActor(k_Owner);
+            _system.RegisterActor(k_Owner);
+            CheckAgainstOriginal();
+            Assert.That((defense.isGuarding, defense.guardElapsedTime, defense.actionElapsedTime), Is.EqualTo((false, 0f, 0f)));
+            Assert.IsTrue(Start(guardId, out _));
+            CheckAgainstOriginal();
+
+            void CheckAgainstOriginal()
+            {
+                CharacterDefenseState expected = defense;
+                SyncDefenseByScanning(k_Owner, active, ref expected);
+                _system.SyncDefense(k_Owner, ref defense);
+                Assert.That(defense, Is.EqualTo(expected));
+                Assert.That((defense.armorRecoveryRate, defense.continuousJustGuardUntil), Is.EqualTo((7f, 9f)));
+            }
+        }
+
+        [TestCase(4, 1), TestCase(16, 2), TestCase(48, 3), Performance]
+        public void ProfileDefenseSync(int owners, int actionsPerOwner)
+        {
+            int[] definitions = new int[actionsPerOwner];
+            for (int i = 0; i < definitions.Length; i++)
+            {
+                ActionDefinitionData definition = Definition((ActionResources)(1 << i));
+                definition.gameplay = ActionGameplayFlags.Guard;
+                definition.effects = new[] { new ActionEffect { type = ActionEffectType.Armor, value = 10f, duration = 1f } };
+                definitions[i] = _system.RegisterDefinition(definition);
+            }
+            for (int i = 0; i < owners; i++)
+            {
+                int owner = k_Owner + i;
+                _world.actors[owner] = _world.actors[k_Owner];
+                _system.RegisterActor(owner);
+                foreach (int definition in definitions)
+                {
+                    Assert.That(_system.TryStart(new ActionRequest { ownerHash = owner, definitionId = definition,
+                        direction = Vector2.right, speedMultiplier = 1f }, out _), Is.True);
+                }
+                _system.ConsumeArmor(owner, 3f);
+            }
+            Assert.That(_system.ActiveCount, Is.EqualTo(owners * actionsPerOwner));
+            List<ActionExecution> active = new(actionsPerOwner);
+            CharacterDefenseState[] original = new CharacterDefenseState[owners];
+            CharacterDefenseState[] indexed = new CharacterDefenseState[owners];
+            Measure.Method(() =>
+            {
+                for (int i = 0; i < owners; i++) { SyncDefenseByScanning(k_Owner + i, active, ref original[i]); }
+            }).SampleGroup("Defense.LegacyScans").WarmupCount(3).MeasurementCount(12).IterationsPerMeasurement(64).GC().Run();
+            Measure.Method(() =>
+            {
+                for (int i = 0; i < owners; i++) { _system.SyncDefense(k_Owner + i, ref indexed[i]); }
+            }).SampleGroup("Defense.IndexedOwners").WarmupCount(3).MeasurementCount(12).IterationsPerMeasurement(64).GC().Run();
+            Assert.That(indexed, Is.EqualTo(original));
+        }
+
+        private void SyncDefenseByScanning(int owner, List<ActionExecution> active, ref CharacterDefenseState defense)
+        {
+            _system.CopyActive(owner, active);
+            defense.isGuarding = false;
+            defense.guardElapsedTime = 0f;
+            foreach (ActionExecution action in active)
+            {
+                if (action.definition.motionOnly || action.phase != AnimationPhase.Active
+                    || (action.definition.gameplay & ActionGameplayFlags.Guard) == 0) { continue; }
+                defense.isGuarding = true;
+                defense.guardElapsedTime = Math.Max(defense.guardElapsedTime, action.phaseElapsed);
+            }
+            defense.actionArmorConsumed = _system.GetConsumedArmor(owner);
+            defense.actionElapsedTime = _system.GetPrimary(owner, out ActionExecution primary) ? primary.elapsed : 0f;
         }
 
         [Test]

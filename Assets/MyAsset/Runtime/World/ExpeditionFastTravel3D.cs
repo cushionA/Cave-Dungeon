@@ -69,7 +69,7 @@ namespace Game.Runtime
         {
             if (!isActiveAndEnabled || IsOpen || !CanUseKnight() || document == null || !document.isActiveAndEnabled
                 || document.gameObject.scene != gameObject.scene || document.rootVisualElement?.panel == null
-                || !TryReadSource(source) || FindPoint(source.gameObject.scene, source.PointId) != source
+                || !TryReadSource(source) || ExpeditionFastTravelPoint3D.FindUnique(source.gameObject.scene, source.PointId) != source
                 || GameManager.Saves == null) { return false; }
 
             InputActionMap gameplayMap = _input.actions?.FindActionMap("Player");
@@ -159,7 +159,7 @@ namespace Game.Runtime
             if (!isActiveAndEnabled || !CanUseKnight()) { return false; }
             foreach (Destination destination in destinations)
             {
-                ExpeditionFastTravelPoint3D point = FindPoint(GetDestinationScene(destination), destination.pointId);
+                ExpeditionFastTravelPoint3D point = ExpeditionFastTravelPoint3D.FindUnique(GetDestinationScene(destination), destination.pointId);
                 if (point == null || !OwnsPoint(point) || !point.TryGetComponent(out NpcInteraction3D interaction)
                     || interaction.InteractionType != InteractionType.SavePoint
                     || !interaction.TryGetDistanceSquared(_knight, out float distance) || distance >= maxDistance) { continue; }
@@ -177,7 +177,7 @@ namespace Game.Runtime
         internal bool TryGetVisitKey(ExpeditionFastTravelPoint3D point, out string key)
         {
             key = null;
-            if (!OwnsPoint(point) || FindPoint(point.gameObject.scene, point.PointId) != point
+            if (!OwnsPoint(point) || ExpeditionFastTravelPoint3D.FindUnique(point.gameObject.scene, point.PointId) != point
                 || !TryFindDestination(point.PointId, out Destination destination)) { return false; }
             key = VisitKey(destination);
             return true;
@@ -199,7 +199,7 @@ namespace Game.Runtime
             if (_streaming?.State == StreamingState.Unloading || (additive && _streaming?.IsAreaLoadPending(area) == true)) { return; }
             if (!room.isLoaded || (area != null && _streaming?.IsLoaded(area) != true)) { FailTravel(); return; }
 
-            ExpeditionFastTravelPoint3D point = FindPoint(room, destination.pointId);
+            ExpeditionFastTravelPoint3D point = ExpeditionFastTravelPoint3D.FindUnique(room, destination.pointId);
             if (!OwnsPoint(point) || !TryValidateArrival(point, out Pose arrival)) { FailTravel(); return; }
 
             Pose departure = new Pose(_knight.transform.position, _knight.transform.rotation);
@@ -283,21 +283,5 @@ namespace Game.Runtime
                 || flags.GetGlobalFlag(k_VisitPrefix + gameObject.scene.path + "#" + destination.pointId));
 
         private static string VisitKey(Destination destination) => k_VisitPrefix + destination.pointId;
-
-        private static ExpeditionFastTravelPoint3D FindPoint(Scene scene, string pointId)
-        {
-            if (!scene.isLoaded || string.IsNullOrWhiteSpace(pointId)) { return null; }
-            ExpeditionFastTravelPoint3D found = null;
-            foreach (GameObject root in scene.GetRootGameObjects())
-            {
-                foreach (ExpeditionFastTravelPoint3D point in root.GetComponentsInChildren<ExpeditionFastTravelPoint3D>())
-                {
-                    if (point.PointId != pointId) { continue; }
-                    if (found != null) { return null; }
-                    found = point;
-                }
-            }
-            return found;
-        }
     }
 }

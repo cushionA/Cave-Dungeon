@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
+using System.Threading.Tasks;
 using Game.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -34,6 +36,10 @@ namespace Game.Runtime
         private SaveDataStore _store;
         private Label _status;
         private Button[] _buttons;
+        private VisualElement _slotRows;
+        private CancellationTokenSource _listCancellation;
+        private Task<ExpeditionSlotSummary[]> _slotListing;
+        private string _statusAfterListing;
         private bool _busy;
         private bool _cancelled;
         private Retirement _retirement;
@@ -57,6 +63,7 @@ namespace Game.Runtime
 
         private void OnDisable()
         {
+            CancelSlotListing();
             _config.Close(restoreFocus: false);
             // 加算ロードは止められない。完了通知で読み込んだシーンを破棄する。
             if (_busy) { _cancelled = true; }
@@ -64,6 +71,7 @@ namespace Game.Runtime
 
         private void Update()
         {
+            if (_slotListing != null && _slotListing.IsCompleted) { ShowSlotListing(); }
             if (_retirement == Retirement.None || _retiringManager != null) { return; }
             Retirement completed = _retirement;
             _retirement = Retirement.None;
@@ -79,8 +87,10 @@ namespace Game.Runtime
             if (!_cancelled) { Launch(_retry.Slot, newGame: false); }
         }
 
-        private void BuildPanel()
+        private void BuildPanel(string statusAfterListing = null)
         {
+            _statusAfterListing = statusAfterListing;
+            CancelSlotListing();
             VisualElement root = GetComponent<UIDocument>().rootVisualElement;
             if (root == null) { return; }
             _config.Close(restoreFocus: false);
@@ -106,12 +116,64 @@ namespace Game.Runtime
             heading.style.marginBottom = 20;
             panel.Add(heading);
 
-            _buttons = new Button[_retry == null ? SaveManager.k_MaxSlots : 1];
+            _slotRows = new VisualElement();
+            _slotRows.Add(new Label("スロットを確認中…") { name = "expedition-slots-loading" });
+            panel.Add(_slotRows);
+            _buttons = Array.Empty<Button>();
+
+            _settings = new Button(() =>
+            {
+                if (!_busy && isActiveAndEnabled && gameObject.scene == SceneManager.GetActiveScene())
+                {
+                    _config.Open(root, panel, _settings, gameplayActions != null ? gameplayActions : InputSystem.actions,
+                        configTemplate, configStyles);
+                }
+            }) { name = "title-config-open", text = "設定", tooltip = "操作の割り当て、音量、画面・描画を変更します。" };
+            _settings.SetEnabled(!_busy);
+            panel.Add(_settings);
+            _status = new Label { name = "expedition-title-status" };
+            _status.style.minHeight = 20;
+            panel.Add(_status);
+            _listCancellation = new CancellationTokenSource();
+            _slotListing = ExpeditionLaunch.ReadSlotSummariesAsync(Store, _retry?.Slot ?? 0,
+                _retry == null ? SaveManager.k_MaxSlots : 1, _listCancellation.Token);
+            _settings.Focus();
+        }
+
+        private void CancelSlotListing()
+        {
+            _listCancellation?.Cancel();
+            _listCancellation?.Dispose();
+            _listCancellation = null;
+            _slotListing = null;
+        }
+
+        private void ShowSlotListing()
+        {
+            Task<ExpeditionSlotSummary[]> completed = _slotListing;
+            _slotListing = null;
+            _listCancellation.Dispose();
+            _listCancellation = null;
+            if (completed.IsFaulted)
+            {
+                Debug.LogError($"[ExpeditionTitle3D] スロット一覧を読み込めませんでした: {completed.Exception.GetBaseException().Message}", this);
+                _slotRows.Clear();
+                _slotRows.Add(new Label(k_OpenFailed));
+                return;
+            }
+
+            ExpeditionSlotSummary[] summaries = completed.Result;
+            _slotRows.Clear();
+            _buttons = new Button[summaries.Length];
             Button first = null;
             for (int slot = 0; slot < _buttons.Length; slot++)
             {
                 int index = _retry?.Slot ?? slot;
-                ExpeditionSlot saved = ExpeditionLaunch.ReadSlot(Store, index, SupportsScene);
+                ExpeditionSlotSummary saved = summaries[slot];
+                if (saved.Status == ExpeditionSlotStatus.Ready && !SupportsScene(saved.ScenePath))
+                {
+                    saved = new ExpeditionSlotSummary(ExpeditionSlotStatus.Unavailable);
+                }
                 var row = new VisualElement();
                 row.style.flexDirection = FlexDirection.Row;
                 row.style.alignItems = Align.Center;
@@ -130,29 +192,17 @@ namespace Game.Runtime
                 button.SetEnabled(!_busy && (_retry != null ? saved.Status == ExpeditionSlotStatus.Ready
                     : empty ? SupportsScene(newGameScenePath) : saved.Status == ExpeditionSlotStatus.Ready));
                 row.Add(button);
-                panel.Add(row);
+                _slotRows.Add(row);
                 _buttons[slot] = button;
                 if (first == null && button.enabledSelf) { first = button; }
             }
 
-            _settings = new Button(() =>
-            {
-                if (!_busy && isActiveAndEnabled && gameObject.scene == SceneManager.GetActiveScene())
-                {
-                    _config.Open(root, panel, _settings, gameplayActions != null ? gameplayActions : InputSystem.actions,
-                        configTemplate, configStyles);
-                }
-            }) { name = "title-config-open", text = "設定", tooltip = "操作の割り当て、音量、画面・描画を変更します。" };
-            _settings.SetEnabled(!_busy);
-            panel.Add(_settings);
-            _status = new Label { name = "expedition-title-status" };
-            _status.style.minHeight = 20;
-            panel.Add(_status);
+            _status.text = _statusAfterListing ?? string.Empty;
             first ??= _settings;
             first.schedule.Execute(() => { if (!_config.IsOpen) { first.Focus(); } });
         }
 
-        private static string SlotText(int index, ExpeditionSlot saved) => saved.Status switch
+        private static string SlotText(int index, ExpeditionSlotSummary saved) => saved.Status switch
         {
             ExpeditionSlotStatus.Ready => $"{index + 1}　 第{saved.CycleNumber}周　{saved.Timestamp}",
             ExpeditionSlotStatus.Empty => $"{index + 1}　 空きスロット",
@@ -186,6 +236,7 @@ namespace Game.Runtime
                 return;
             }
 
+            CancelSlotListing();
             _busy = true;
             _cancelled = false;
             _failure = k_OpenFailed;
@@ -302,6 +353,7 @@ namespace Game.Runtime
             }
             if (streaming != null) { streaming.enabled = false; }
             defeatedWorld.enabled = false;
+            CancelSlotListing();
             _retry = retry;
             _store = store;
             _busy = true;
@@ -355,8 +407,7 @@ namespace Game.Runtime
             RestorePresentation();
             _busy = false;
             _requestedSave = default;
-            BuildPanel();
-            if (_status != null) { _status.text = _cancelled ? string.Empty : _failure; }
+            BuildPanel(_cancelled ? null : _failure);
         }
 
         private void SuspendPresentation()

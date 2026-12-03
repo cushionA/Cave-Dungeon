@@ -8,6 +8,7 @@ using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
 using R3;
+using Unity.PerformanceTesting;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -485,6 +486,43 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(source, _knight.transform.position);
             Assert.That(transitions, Is.EqualTo(new[] { (_origin.name, k_ConcurrentPath) }));
             Assert.IsTrue(_streaming.Orchestrator.IsLoaded(k_DestinationPath), "An already resident area belongs to the world, not the canceled trip.");
+        }
+
+        [UnityTest, Performance]
+        public IEnumerator ProfileFastTravelInteraction_WithTwoLoadedAreas()
+        {
+            Assert.IsTrue(_streaming.RequestAreaLoad(k_DestinationPath));
+            yield return Until(() => _passage != null && _streaming.Orchestrator.IsLoaded(k_DestinationPath),
+                "The second area must participate in the lookup.");
+            for (int i = 0; i < 36; i++)
+            {
+                SceneManager.MoveGameObjectToScene(new GameObject("Unrelated root"), _origin);
+                SceneManager.MoveGameObjectToScene(new GameObject("Unrelated root"), _passage.gameObject.scene);
+            }
+            StandAt(s_Home);
+            Assert.IsTrue(_travel.TryFindInteraction(float.MaxValue, out var home));
+            Assert.AreSame(_home.GetComponent<NpcInteraction3D>(), home);
+            Measure.Method(() => _travel.TryFindInteraction(float.MaxValue, out _))
+                .SampleGroup("FastTravel.Interaction.TwoAreas").WarmupCount(3).MeasurementCount(15)
+                .IterationsPerMeasurement(32).GC().Run();
+        }
+
+        [UnityTest]
+        public IEnumerator FastTravel_OnlyEnabledPointsInTheDestinationSceneParticipateInDuplicates()
+        {
+            StandAt(s_Home);
+            var duplicate = CreatePoint(_origin, k_Home, s_Home, manualCheckpoint: false);
+            Assert.IsFalse(_travel.TryFindInteraction(float.MaxValue, out _));
+            duplicate.enabled = false;
+            Assert.IsTrue(_travel.TryFindInteraction(float.MaxValue, out var home));
+            Assert.AreSame(_home.GetComponent<NpcInteraction3D>(), home);
+            duplicate.enabled = true;
+            Assert.IsFalse(_travel.TryFindInteraction(float.MaxValue, out _));
+            SceneManager.MoveGameObjectToScene(duplicate.gameObject, _initialScene);
+            Assert.IsTrue(_travel.TryFindInteraction(float.MaxValue, out home));
+            Assert.AreSame(_home.GetComponent<NpcInteraction3D>(), home);
+            Object.Destroy(duplicate.gameObject);
+            yield return null;
         }
 
         private bool IsPassageUnloaded() => !_streaming.Orchestrator.IsAreaLoadPending(k_DestinationPath)

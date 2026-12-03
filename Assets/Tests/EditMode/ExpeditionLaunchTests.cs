@@ -236,6 +236,219 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(130, _store.ReadFromDisk(0).entries[world.Currency.SaveId]);
         }
 
+        [Test]
+        public void ListSummary_UsesTheSameRouteAsLaunchForNewLegacyAndBackupOnlyFiles()
+        {
+            var nextCycle = new SaveSlotData(0);
+            nextCycle.entries[k_CycleEntry] = 2;
+            nextCycle.entries[ExpeditionNextPlaythrough.k_SaveId] = new JObject { ["startScenePath"] = k_NextScene };
+            Assert.IsTrue(_store.TryWriteToDisk(nextCycle));
+            CheckSummary();
+            SaveListingCheckpoint();
+            CheckSummary();
+            string path = SlotFile(0);
+            JObject legacy = JObject.Parse(File.ReadAllText(path));
+            legacy.Remove("expeditionSummary");
+            legacy.Remove("summaryHash");
+            File.WriteAllText(path, legacy.ToString());
+            CheckSummary();
+            File.Copy(path, path + SaveDataStore.k_BackupExtension, true);
+            File.Delete(path);
+            CheckSummary();
+            File.WriteAllText(path, "not json");
+            CheckSummary();
+            File.WriteAllText(path + SaveDataStore.k_BackupExtension, "bad backup");
+            CheckSummary();
+            Assert.AreEqual(ExpeditionSlotStatus.Unavailable, Summary().Status);
+            _store.DeleteSlot(0);
+            Assert.AreEqual(ExpeditionSlotStatus.Empty, Summary().Status);
+
+            ExpeditionSlotSummary Summary() => ExpeditionLaunch.ReadSlotSummary(_store, 0, _ => true);
+            void CheckSummary()
+            {
+                ExpeditionSlot full = Read(0);
+                ExpeditionSlotSummary summary = Summary();
+                Assert.AreEqual((full.Status, full.Timestamp, full.ScenePath, full.SavePointId, full.CycleNumber),
+                    (summary.Status, summary.Timestamp, summary.ScenePath, summary.SavePointId, summary.CycleNumber));
+            }
+        }
+
+        [Test]
+        public void ListSummary_RechecksExternalSameLengthEditsIncludingCorruptUnrelatedEntriesAndBackup()
+        {
+            SaveListingCheckpoint();
+            SaveSlotData saved = _store.ReadFromDisk(0);
+            saved.entries["extra"] = 88888;
+            _store.WriteToDisk(saved);
+            string path = SlotFile(0);
+            string original = File.ReadAllText(path);
+            DateTime stamp = File.GetLastWriteTimeUtc(path);
+            Assert.AreEqual(k_SavePoint, Summary().SavePointId);
+            Assert.AreEqual(ExpeditionSlotStatus.Unavailable, ExpeditionLaunch.ReadSlotSummary(_store, 0, _ => false).Status);
+
+            // 同じ長さ・更新日時の外部編集でも、表示と選択時の本文を食い違わせない。
+            string differentPoint = k_SavePoint.Replace("camp", "mine");
+            File.WriteAllText(path, original.Replace(k_SavePoint, differentPoint));
+            File.SetLastWriteTimeUtc(path, stamp);
+            Assert.AreEqual(differentPoint, Summary().SavePointId);
+            string corrupt = File.ReadAllText(path).Replace("88888", "xxxxx");
+            File.WriteAllText(path, corrupt);
+            File.SetLastWriteTimeUtc(path, stamp);
+            Assert.AreEqual(k_SavePoint, Summary().SavePointId, "Broken nested payload must fall back to the older backup.");
+            File.Delete(path + SaveDataStore.k_BackupExtension);
+            Assert.AreEqual(ExpeditionSlotStatus.Unavailable, Summary().Status);
+
+            ExpeditionSlotSummary Summary() => ExpeditionLaunch.ReadSlotSummary(_store, 0, _ => true);
+        }
+
+        // 拡張ヘッダを持たない旧ビルドの SaveFileData / SaveEntryData と同じJSON契約。
+        private sealed class LegacyFile
+        {
+            public int version { get; set; }
+            public int slotIndex { get; set; }
+            public string timestamp { get; set; }
+            public System.Collections.Generic.Dictionary<string, LegacyEntry> entries { get; set; }
+        }
+
+        private sealed class LegacyEntry
+        {
+            public string typeName { get; set; }
+            public string json { get; set; }
+        }
+
+        [Test]
+        public void SaveWithSummary_LegacyDtoReadsTheOriginalCheckpointAndOtherEntries()
+        {
+            SaveListingCheckpoint();
+            SaveSlotData saved = _store.ReadFromDisk(0);
+            saved.entries["story"] = "line 1\n物語";
+            Assert.IsTrue(_store.TryWriteToDisk(saved));
+
+            string file = File.ReadAllText(SlotFile(0));
+            Assert.That(file, Does.Contain("\"summaryHash\"").And.Contain("\"expeditionSummary\""));
+            LegacyFile legacy = Newtonsoft.Json.JsonConvert.DeserializeObject<LegacyFile>(file);
+            Assert.AreEqual((SaveDataStore.k_CurrentVersion, saved.slotIndex, saved.timestamp),
+                (legacy.version, legacy.slotIndex, legacy.timestamp));
+            CollectionAssert.AreEquivalent(saved.entries.Keys, legacy.entries.Keys);
+            Assert.AreEqual(typeof(string).FullName, legacy.entries["story"].typeName);
+            Assert.AreEqual(saved.entries["story"], Newtonsoft.Json.JsonConvert.DeserializeObject<string>(legacy.entries["story"].json));
+            JObject checkpoint = JObject.Parse(legacy.entries[ExpeditionCheckpoint.k_SaveId].json);
+            Assert.AreEqual((k_CampScene, k_SavePoint, 100), ((string)checkpoint["scenePath"],
+                (string)checkpoint["savePointId"], (int)checkpoint["hp"]));
+        }
+
+        [Serializable]
+        private sealed class ListingThreadProbe
+        {
+            internal static int DeserializedOn;
+            internal static Action WhenRead;
+            [System.Runtime.Serialization.OnDeserialized]
+            private void Deserialized(System.Runtime.Serialization.StreamingContext context)
+            {
+                DeserializedOn = Environment.CurrentManagedThreadId;
+                WhenRead?.Invoke();
+            }
+        }
+
+        [Test]
+        public void ListSummaries_ValidatesLegacyPayloadOffTheCallingThreadAndSupportsCancellation()
+        {
+            SaveListingCheckpoint();
+            SaveTypeRegistry.RegisterType<ListingThreadProbe>();
+            SaveSlotData saved = _store.ReadFromDisk(0);
+            saved.entries["ListingThreadProbe"] = new ListingThreadProbe();
+            _store.WriteToDisk(saved);
+            string path = SlotFile(0);
+            JObject legacy = JObject.Parse(File.ReadAllText(path));
+            legacy.Remove("expeditionSummary");
+            legacy.Remove("summaryHash");
+            File.WriteAllText(path, legacy.ToString());
+
+            ListingThreadProbe.DeserializedOn = 0;
+            var listing = ExpeditionLaunch.ReadSlotSummariesAsync(_store, 0, 3, default);
+            Assert.IsTrue(((IAsyncResult)listing).AsyncWaitHandle.WaitOne(TimeSpan.FromSeconds(8)));
+            ExpeditionSlotSummary[] slots = listing.GetAwaiter().GetResult();
+            Assert.AreEqual(ExpeditionSlotStatus.Ready, slots[0].Status);
+            Assert.AreEqual(ExpeditionSlotStatus.Empty, slots[2].Status);
+            Assert.That(ListingThreadProbe.DeserializedOn, Is.Not.Zero.And.Not.EqualTo(Environment.CurrentManagedThreadId));
+
+            using var stop = new System.Threading.CancellationTokenSource();
+            stop.Cancel();
+            Assert.Catch<OperationCanceledException>(() =>
+                ExpeditionLaunch.ReadSlotSummariesAsync(_store, 0, 3, stop.Token).GetAwaiter().GetResult());
+        }
+
+        [Test]
+        public void ListSummary_ARejectedPrimaryUsesItsValidatedBackupAndANewFileCanBecomeReady()
+        {
+            SaveListingCheckpoint();
+            SaveTypeRegistry.RegisterType<ListingThreadProbe>();
+            SaveSlotData saved = _store.ReadFromDisk(0);
+            string backupTimestamp = saved.timestamp;
+            saved.timestamp = "new primary";
+            saved.entries["brokenOnRestore"] = new ListingThreadProbe();
+            Assert.IsTrue(_store.TryWriteToDisk(saved));
+            ListingThreadProbe.WhenRead = () => throw new FormatException("Invalid saved payload");
+            try
+            {
+                Assert.AreEqual("new primary", Summary().Timestamp);
+                Assert.AreEqual(backupTimestamp, Read(0).Timestamp);
+                Assert.AreEqual(backupTimestamp, Summary().Timestamp);
+                File.Delete(SlotFile(0) + SaveDataStore.k_BackupExtension);
+                Assert.AreEqual(ExpeditionSlotStatus.Unavailable, Summary().Status);
+
+                saved.entries.Remove("brokenOnRestore");
+                saved.timestamp = "replacement";
+                Assert.IsTrue(_store.TryWriteToDisk(saved));
+                Assert.AreEqual("replacement", Summary().Timestamp);
+            }
+            finally { ListingThreadProbe.WhenRead = null; }
+
+            ExpeditionSlotSummary Summary() => ExpeditionLaunch.ReadSlotSummary(_store, 0, _ => true);
+        }
+
+        [Test]
+        public void ListSummaries_UnrelatedSynchronousReadCanFinishWhileLegacyValidationIsPaused()
+        {
+            SaveListingCheckpoint();
+            SaveTypeRegistry.RegisterType<ListingThreadProbe>();
+            SaveSlotData saved = _store.ReadFromDisk(0);
+            saved.entries["ListingThreadProbe"] = new ListingThreadProbe();
+            _store.WriteToDisk(saved);
+            JObject legacy = JObject.Parse(File.ReadAllText(SlotFile(0)));
+            legacy.Remove("expeditionSummary");
+            legacy.Remove("summaryHash");
+            File.WriteAllText(SlotFile(0), legacy.ToString());
+            File.Copy(SlotFile(0) + SaveDataStore.k_BackupExtension, SlotFile(1));
+            var entered = new System.Threading.Tasks.TaskCompletionSource<bool>();
+            var release = new System.Threading.Tasks.TaskCompletionSource<bool>();
+            ListingThreadProbe.WhenRead = () =>
+            {
+                entered.TrySetResult(true);
+                release.Task.Wait(TimeSpan.FromSeconds(8));
+            };
+            var worker = ExpeditionLaunch.ReadSlotSummariesAsync(_store, 0, 1, default);
+            try
+            {
+                Assert.IsTrue(entered.Task.Wait(TimeSpan.FromSeconds(5)));
+                var other = System.Threading.Tasks.Task.Run(() => ExpeditionLaunch.ReadSlotSummary(_store, 1, _ => true));
+                Assert.IsTrue(other.Wait(TimeSpan.FromSeconds(3)), "A different slot must not wait for the blocked worker.");
+                Assert.AreEqual(ExpeditionSlotStatus.Unavailable, other.Result.Status, "The copy still has embedded slot 0.");
+            }
+            finally
+            {
+                release.TrySetResult(true);
+                worker.GetAwaiter().GetResult();
+                ListingThreadProbe.WhenRead = null;
+            }
+        }
+
+        private void SaveListingCheckpoint()
+        {
+            var vitals = new CharacterVitals { currentHp = 30, maxHp = 100, maxMp = 50, maxStamina = 60 };
+            Assert.IsTrue(ExpeditionCheckpoint.TrySaveCurrentSlot(new SaveManager(), _store, k_CampScene, k_SavePoint, vitals, out _));
+        }
+
         private ExpeditionSlot Read(int slot) => ExpeditionLaunch.ReadSlot(_store, slot,
             scene => scene == k_CampScene || scene == k_NextScene);
 

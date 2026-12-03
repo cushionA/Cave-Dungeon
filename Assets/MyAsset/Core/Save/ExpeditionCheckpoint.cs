@@ -6,12 +6,12 @@ using UnityEngine;
 namespace Game.Core
 {
     /// <summary>通常の遠征セーブに、再開地点と騎士の資源を記録する。</summary>
-    public static class ExpeditionCheckpoint
+    public static partial class ExpeditionCheckpoint
     {
         public const string k_SaveId = "ExpeditionCheckpoint";
 
         /// <summary>後続の保存・削除・スロット変更によって失効するオートセーブ予約。</summary>
-        public readonly struct AutosaveTicket
+        public readonly partial struct AutosaveTicket
         {
             private readonly SaveManager _saves;
             private readonly SaveDataStore _store;

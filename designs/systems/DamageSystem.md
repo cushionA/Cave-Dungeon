@@ -27,6 +27,18 @@ Section: 1 — MVP
 
 近接の回復効果、トラップ発射元の登録、Physicsレイヤー構成の変更は今回追加していない。対象条件は効果の実装を増やすものではない。
 
+## 3D飛翔体と反射盾の表示
+
+直射弾・拡散弾・着弾弾は、発射ごとに個別の射手世代、明示ロック、命中条件を記録する。発射した区画の表示プールから、同じPrefabの待機中の表示を借りて初期位置と向きを設定し、発射遅延が終わった時点で表示する。Prefab未指定の球は新しい弾の半径に合わせる。静的なメッシュ・スプライトと無効化した物理部品だけの表示は、退場時に非表示にして再利用する。スクリプト・パーティクル・軌跡など独自の再生状態を持つPrefabは毎回複製し、その発射の終了時に破棄する。区画を閉じるとその区画の表示を、管理側を停止すると全区画の表示を解放する。[弾の実行](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs)・[表示の貸出と返却](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileVisualPool3D.cs)
+
+反射盾は発動ごとに有効期限と反射面を持つ。盾の96×96の画像は初回発動時に生成し、同時に展開した盾と、期限切れ後に張り直す盾で共有する。画像を使用した最後の区画を閉じたときに、生成したSpriteとTexture2Dを解放する。[反射盾](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileReflectionShield3D.cs)
+
+### 3D床攻撃の予告
+
+床範囲攻撃と床に着弾する弾は、照準時の接触点・法線・支持コライダーを記録する。予告は64×64画素の円をそのコライダーだけに投影し、命中判定と同じく接触面からの高さ差0.08以内、法線の内積が0.9を超える部分に塗りと縁を描く。橋の下の床や、同じ移動台に属する隣のコライダーには広げない。
+
+BoxColliderでは各行の両端を実際のレイで探す。両端が同じ平面に当たれば、その間の画素も面上にあるため一括で塗る。MeshColliderなどは円内の各画素を調べ、穴や離れた面を保持する。傾斜・移動床の予告は支持面の位置と回転に追従する。各予告は専用のSpriteとテクスチャを持ち、終了や床の退場で両方を解放する。[投影と命中判定](../../Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs)・[表示の寿命](../../Assets/MyAsset/Runtime/Combat/GroundAttackWarning3D.cs)・[投影試験](../../Assets/Tests/PlayMode/GroundAttack3DPlayTests.WarningProjection.cs)
+
 ## 状態異常の防御データ（2026-10-27）
 
 攻撃側は引き続き共通の `StatusEffectApplicationData`（効果・蓄積/即時・付与先・ガード規則）を渡す。防御側は `StatusEffectDefenseProfile` を `CombatStats.statusDefense` に保持し、`StatusEffectSystem` が付与時の対象の現在値を読む。攻撃packetへ防御側の耐性を捕捉しない。

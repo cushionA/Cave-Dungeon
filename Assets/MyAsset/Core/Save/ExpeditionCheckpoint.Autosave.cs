@@ -1,0 +1,156 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using UnityEngine;
+
+namespace Game.Core
+{
+    public static partial class ExpeditionCheckpoint
+    {
+        public readonly partial struct AutosaveTicket
+        {
+            public PendingWrite Begin(string scenePath, string savePointId, in CharacterVitals vitals, Func<bool> canCommit = null)
+            {
+                if (!IsCurrent(_saves, _store) || canCommit?.Invoke() == false
+                    || !CanUse(_saves, _store, scenePath, savePointId) || vitals.currentHp <= 0
+                    || !ValidResource(vitals.currentMp) || !ValidResource(vitals.currentStamina) || !ValidResource(vitals.currentArmor))
+                {
+                    return null;
+                }
+
+                try
+                {
+                    SaveSlotData candidate = _saves.CaptureSlot(_slot, forWorker: true);
+                    if (candidate == null || !IsCurrent(_saves, _store) || canCommit?.Invoke() == false) { return null; }
+                    candidate.entries[k_SaveId] = new Snapshot
+                    {
+                        scenePath = scenePath, savePointId = savePointId, hp = vitals.currentHp,
+                        mp = vitals.currentMp, stamina = vitals.currentStamina, armor = vitals.currentArmor,
+                    };
+                    return new PendingWrite(this, _saves, _store, candidate, _diskRevision, canCommit);
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogError($"[ExpeditionCheckpoint] オートセーブの取得に失敗しました: {ex.Message}");
+                    return null;
+                }
+            }
+
+            internal bool PublishCommittedSlot(SaveSlotData candidate)
+                => _saves.PublishCommittedAutosave(_slot, _slotRevision, candidate);
+
+            // Only the immediately preceding successful autosave may advance a queued request.
+            // A manual save, selection round-trip, deletion or load still invalidates it.
+            public AutosaveTicket After(PendingWrite previous)
+            {
+                if (previous == null || !previous.Succeeded || _saves != previous.Saves || _store != previous.Store
+                    || previous.Slot != _slot || _saves.ActiveSlotIndex != _slot
+                    || _saves.LoadRevision != _loadRevision || _saves.ActiveSlotRevision != _selectionRevision
+                    || _saves.GetSlotRevision(_slot) != _slotRevision + 1
+                    || (_diskRevision != previous.DiskRevision && _diskRevision != previous.DiskRevision + 1)
+                    || _store.GetSlotRevision(_slot) != previous.DiskRevision + 1) { return this; }
+                return new AutosaveTicket(_saves, _store);
+            }
+        }
+
+        public sealed class PendingWrite
+        {
+            private readonly AutosaveTicket _ticket;
+            private readonly SaveSlotData _candidate;
+            private readonly Func<bool> _canCommit;
+            private readonly Task<SaveDataStore.StagedAutosave> _prepared;
+            private Task<bool> _completion;
+            private bool _finished;
+            private volatile bool _abandoned;
+            private readonly object _generation;
+            private readonly SynchronizationContext _ownerContext;
+
+            internal readonly SaveManager Saves;
+            internal readonly SaveDataStore Store;
+            internal readonly ulong DiskRevision;
+            internal int Slot => _candidate.slotIndex;
+            public bool Succeeded { get; private set; }
+
+            internal PendingWrite(AutosaveTicket ticket, SaveManager saves, SaveDataStore store,
+                SaveSlotData candidate, ulong diskRevision, Func<bool> canCommit)
+            {
+                _ticket = ticket;
+                _generation = saves.AutosaveGeneration;
+                _ownerContext = SynchronizationContext.Current;
+                Saves = saves;
+                Store = store;
+                _candidate = candidate;
+                DiskRevision = diskRevision;
+                _canCommit = canCommit;
+                _prepared = Task.Run(() => store.PrepareAutosave(candidate));
+            }
+
+            /// <summary>ゲームループから呼ぶ。通常のフレームはワーカーを待たない。</summary>
+            public bool Poll() => Advance(false);
+
+            /// <summary>終了時だけ、受理済みの書き込みが確定するまで待つ。</summary>
+            public void Finish() => Advance(true);
+
+            public void Abandon()
+            {
+                if (_finished || _abandoned) { return; }
+                _abandoned = true;
+                if (_completion == null)
+                {
+                    _finished = true;
+                    _prepared.ContinueWith(task =>
+                    {
+                        if (task.Status == TaskStatus.RanToCompletion)
+                        {
+                            Store.CompleteAutosave(Slot, task.Result, DiskRevision, null);
+                        }
+                        else { _ = task.Exception; }
+                    }, TaskScheduler.Default);
+                    return;
+                }
+                // A file already promoted by the worker still belongs to the surviving save manager.
+                // The Unity context outlives the scene component that used to poll this operation.
+                if (_completion.IsCompleted) { Advance(false); }
+                else if (_ownerContext != null && _ownerContext.GetType() != typeof(SynchronizationContext))
+                {
+                    _completion.ContinueWith(_ => _ownerContext.Post(__ => Advance(false), null), TaskScheduler.Default);
+                }
+                else { Finish(); } // A standalone caller without an owning scheduler completes the hand-off here.
+            }
+
+            private bool Advance(bool wait)
+            {
+                if (_finished) { return true; }
+                try
+                {
+                    if (_completion == null)
+                    {
+                        if (!wait && !_prepared.IsCompleted) { return false; }
+                        var stage = _prepared.GetAwaiter().GetResult();
+                        Func<bool> commit = null;
+                        try
+                        {
+                            if (_ticket.IsCurrent(Saves, Store) && _canCommit?.Invoke() != false)
+                            {
+                                commit = () => !_abandoned && ReferenceEquals(_generation, Saves.AutosaveGeneration);
+                            }
+                        }
+                        catch (Exception ex) { Debug.LogError($"[ExpeditionCheckpoint] 保存予約の検証に失敗しました: {ex.Message}"); }
+                        _completion = Task.Run(() => Store.CompleteAutosave(Slot, stage, DiskRevision, commit));
+                    }
+                    if (!wait && !_completion.IsCompleted) { return false; }
+                    if (_completion.GetAwaiter().GetResult() && Store.GetSlotRevision(Slot) == DiskRevision + 1)
+                    {
+                        Succeeded = _ticket.PublishCommittedSlot(_candidate);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogError($"[ExpeditionCheckpoint] オートセーブに失敗しました (slot={Slot}): {ex.Message}");
+                }
+                _finished = true;
+                return true;
+            }
+        }
+    }
+}

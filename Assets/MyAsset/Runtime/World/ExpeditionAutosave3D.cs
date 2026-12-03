@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Threading;
 using Game.Core;
 using UnityEngine;
 
@@ -21,7 +22,7 @@ namespace Game.Runtime
             public readonly ExpeditionSavePoint3D Point;
             public readonly ActorRef Actor;
 
-            private readonly ExpeditionCheckpoint.AutosaveTicket _ticket;
+            private ExpeditionCheckpoint.AutosaveTicket _ticket;
 
             public PendingSave(GameManager world, SaveManager saves, ExpeditionSavePoint3D point, ActorRef actor)
             {
@@ -35,15 +36,18 @@ namespace Game.Runtime
                 && _ticket.IsCurrent(GameManager.Saves, Point.Store)
                 && Point.TryGetKnight(out ActorRef actor) && actor == Actor;
 
-            public void Save()
-            {
-                if (IsCurrent()) { Point.TryAutosaveCurrentSlot(Actor, _ticket, IsCurrent); }
-            }
+            public ExpeditionCheckpoint.PendingWrite Begin() => IsCurrent() ? Point.BeginAutosave(Actor, _ticket, IsCurrent) : null;
+
+            public void AdvanceAfter(ExpeditionCheckpoint.PendingWrite completed) => _ticket = _ticket.After(completed);
+
         }
 
         private readonly HashSet<EncounterSession3D> _subscribedEncounters = new HashSet<EncounterSession3D>();
         private LevelStreamingOrchestrator _streaming;
         private PendingSave _pending;
+        private ExpeditionCheckpoint.PendingWrite _active;
+        private GameManager _runnerWorld;
+        private CancellationTokenRegistration _worldDestruction;
 
         private void OnEnable()
         {
@@ -73,7 +77,7 @@ namespace Game.Runtime
         /// <summary>遠征シーンのアンロードを始める前に、受理済みの保存処理が終わるまで待つ。</summary>
         public IEnumerator WaitForPendingSave()
         {
-            while (_pending != null && _pending.World != null && _pending.World == GameManager.Instance)
+            while (_runnerWorld != null && _runnerWorld == GameManager.Instance)
             {
                 yield return null;
             }
@@ -105,19 +109,74 @@ namespace Game.Runtime
             if (!isActiveAndEnabled || world == null || saves == null || saves.IsApplyingLoad || savePoint == null
                 || !savePoint.TryGetKnight(out ActorRef actor)) { return; }
 
+            if (!ReferenceEquals(_runnerWorld, null) && !ReferenceEquals(_runnerWorld, world)) { AbandonRunner(); }
             if (_pending != null && _pending.Point == savePoint && _pending.Actor == actor && _pending.IsCurrent()) { return; }
             // 撃破・到達の同じフレームの通知を処理し終えるまで待つ。装置の無効化だけでは予約を取り消さない。
-            PendingSave pending = new PendingSave(world, saves, savePoint, actor);
-            _pending = pending;
-            world.StartCoroutine(SaveOnNextFrame(pending));
+            _pending = new PendingSave(world, saves, savePoint, actor);
+            if (_runnerWorld == world) { return; }
+            _runnerWorld = world;
+            Application.quitting += FlushAccepted;
+            _worldDestruction = world.destroyCancellationToken.Register(AbandonRunner);
+            world.StartCoroutine(SaveOnNextFrame(world));
         }
 
-        private IEnumerator SaveOnNextFrame(PendingSave pending)
+        private IEnumerator SaveOnNextFrame(GameManager world)
         {
-            yield return null;
-            if (!ReferenceEquals(_pending, pending)) { yield break; }
+            while (_pending != null && ReferenceEquals(_runnerWorld, world))
+            {
+                yield return null;
+                if (!ReferenceEquals(_runnerWorld, world)) { yield break; }
+                BeginPending();
+                while (_active != null && !_active.Poll())
+                {
+                    yield return null;
+                    if (!ReferenceEquals(_runnerWorld, world)) { yield break; }
+                }
+                CompleteActive();
+            }
+            if (ReferenceEquals(_runnerWorld, world)) { StopRunner(); }
+        }
+
+        private void BeginPending()
+        {
+            PendingSave request = _pending;
             _pending = null;
-            pending.Save();
+            _active = request?.Begin();
+        }
+
+        private void CompleteActive()
+        {
+            if (_active != null) { _pending?.AdvanceAfter(_active); }
+            _active = null;
+        }
+
+        private void FlushAccepted()
+        {
+            do
+            {
+                if (_active == null) { BeginPending(); }
+                _active?.Finish();
+                CompleteActive();
+            } while (_pending != null);
+            StopRunner();
+        }
+
+        private void OnDestroy() => AbandonRunner();
+
+        private void AbandonRunner()
+        {
+            _pending = null;
+            _active?.Abandon();
+            _active = null;
+            StopRunner();
+        }
+
+        private void StopRunner()
+        {
+            Application.quitting -= FlushAccepted;
+            _worldDestruction.Dispose();
+            _worldDestruction = default;
+            _runnerWorld = null;
         }
     }
 }

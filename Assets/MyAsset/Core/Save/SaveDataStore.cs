@@ -25,7 +25,7 @@ namespace Game.Core
     /// - 読み込みでJSONパース失敗 / 必須フィールド欠落を検知した場合は .bak からフォールバック読み込みする。
     /// - .bak も壊れていれば null を返す（呼び出し側が空データとして扱う従来動作）。
     /// </summary>
-    public class SaveDataStore
+    public partial class SaveDataStore
     {
         public const int k_CurrentVersion = 1;
         public const string k_BackupExtension = ".bak";
@@ -75,59 +75,34 @@ namespace Game.Core
             string backupPath = GetBackupFilePath(slotData.slotIndex);
             string tempPath = GetTempFilePath(slotData.slotIndex);
 
-            // アトミック書き込み:
-            //   1. 一時ファイルに本体を書く (ここで失敗しても filePath と .bak は無傷)
-            //   2. filePath が既存なら File.Replace(temp, file, bak) で 1 命令置換 + バックアップ
-            //      filePath 不在なら File.Move(temp → file) のみ (既存 .bak は手付かずで残す)
-            //
-            // File.Replace は OS が提供するアトミック置換であり、旧実装の「.bak を delete してから Move」
-            // 中間状態を作らない。これにより前回 commit が中途半端に終わって filePath 不在 + .bak だけ
-            // 残った状態でも、次の保存が .bak を破壊することがない (Issue #74)。
-            //
-            // 途中で異常終了しても:
-            //   - Step 1 中: filePath/.bak 無傷。.tmp 残骸は次回書き込みで上書きされる
-            //   - Step 2 中の crash:
-            //       - File.Replace 中: OS の atomic 性により filePath は旧 or 新のどちらか整合状態
-            //       - File.Move (filePath 不在経路) 中: filePath が一時的に不在だが .bak は残る → 読み込み時に .bak フォールバック
-
-            // Step 1: 一時ファイルへ書き込み (前回残骸があれば上書きされる)
-            try
+            lock (GetWriteGate(filePath))
             {
-                Directory.CreateDirectory(_savesDir);
-                File.WriteAllText(tempPath, fileJson);
-            }
-            catch (Exception ex)
-            {
-                Debug.LogError($"[SaveDataStore] 一時ファイル書き込みに失敗しました (slot={slotData.slotIndex}, path='{tempPath}'): {ex.Message}");
-                return false;
-            }
-
-            // Step 2: アトミック置換
-            try
-            {
-                if (File.Exists(filePath))
+                try
                 {
-                    // 既存ファイルあり: File.Replace で「filePath を tempPath で置換 + 旧 filePath を backupPath へ退避」を 1 命令で行う。
-                    // backupPath が既に存在する場合は File.Replace が暗黙的に上書きする (前世代 .bak は最新の前世代に更新される)。
-                    File.Replace(tempPath, filePath, backupPath);
+                    Directory.CreateDirectory(_savesDir);
+                    File.WriteAllText(tempPath, fileJson);
                 }
-                else
+                catch (Exception ex)
                 {
-                    // filePath 不在 (初回 / 前回 commit が中途半端に終わった状態) は File.Replace が使えない (FileNotFoundException)。
-                    // .tmp → filePath を Move するのみで、既存 .bak は手付かずで残す。
-                    // これにより「filePath 不在 + .bak 残存」状態での再保存で .bak が破壊されない (Issue #74)。
-                    File.Move(tempPath, filePath);
+                    Debug.LogError($"[SaveDataStore] 一時ファイル書き込みに失敗しました (slot={slotData.slotIndex}, path='{tempPath}'): {ex.Message}");
+                    return false;
                 }
+                try { ReplacePreparedFile(tempPath, filePath, backupPath); }
+                catch (Exception ex)
+                {
+                    Debug.LogError($"[SaveDataStore] アトミック置換に失敗しました (slot={slotData.slotIndex}, temp='{tempPath}', dest='{filePath}'): {ex.Message}");
+                    TryDeleteTemp(tempPath);
+                    return false;
+                }
+                RecordSlotMutation(filePath);
+                return true;
             }
-            catch (Exception ex)
-            {
-                Debug.LogError($"[SaveDataStore] アトミック置換に失敗しました (slot={slotData.slotIndex}, temp='{tempPath}', dest='{filePath}'): {ex.Message}");
-                TryDeleteTemp(tempPath);
-                return false;
-            }
+        }
 
-            RecordSlotMutation(filePath);
-            return true;
+        private static void ReplacePreparedFile(string tempPath, string filePath, string backupPath)
+        {
+            if (File.Exists(filePath)) { File.Replace(tempPath, filePath, backupPath); }
+            else { File.Move(tempPath, filePath); }
         }
 
         private static string SerializeSlot(SaveSlotData slotData)
@@ -142,14 +117,14 @@ namespace Game.Core
 
             foreach (KeyValuePair<string, object> kvp in slotData.entries)
             {
-                fileData.entries[kvp.Key] = new SaveEntryData
+                fileData.entries[kvp.Key] = kvp.Value is FrozenEntry frozen ? frozen.Wire : new SaveEntryData
                 {
                     json = JsonConvert.SerializeObject(kvp.Value),
                     typeName = kvp.Value != null ? kvp.Value.GetType().FullName : "null"
                 };
             }
 
-            return JsonConvert.SerializeObject(fileData, Formatting.Indented);
+            return AttachExpeditionSummary(slotData, JsonConvert.SerializeObject(fileData, Formatting.Indented));
         }
 
         /// <summary>書き込み失敗後の .tmp 残骸を best-effort で削除する。</summary>
@@ -171,9 +146,12 @@ namespace Game.Core
         /// <summary>ディスクからJSONファイルを読み込みSaveSlotDataに復元する。
         /// メインファイルのパース/検証に失敗したら .bak からフォールバック読み込みする。
         /// 両方とも失敗した場合は null を返す。</summary>
-        public SaveSlotData ReadFromDisk(int slotIndex) => ReadFromDisk(slotIndex, logFailures: true, out _);
+        public SaveSlotData ReadFromDisk(int slotIndex) => ReadFromDisk(slotIndex, forLaunch: false, out _);
 
-        internal SaveSlotData ReadFromDisk(int slotIndex, bool logFailures, out string sourceText)
+        internal SaveSlotData ReadForLaunch(int slotIndex, out string sourceText)
+            => ReadFromDisk(slotIndex, forLaunch: true, out sourceText);
+
+        private SaveSlotData ReadFromDisk(int slotIndex, bool forLaunch, out string sourceText)
         {
             sourceText = null;
             string filePath = GetSlotFilePath(slotIndex);
@@ -182,13 +160,13 @@ namespace Game.Core
             // まずメインファイルから読み込みを試みる
             if (File.Exists(filePath))
             {
-                SaveSlotData mainData = TryReadSlotFile(filePath, out string mainError, out sourceText);
+                SaveSlotData mainData = TryReadSlotFile(filePath, forLaunch, out string mainError, out sourceText);
                 if (mainData != null)
                 {
                     return mainData;
                 }
 
-                if (logFailures) { Debug.LogError($"[SaveDataStore] セーブデータの読み込みに失敗しました (slot={slotIndex}, path='{filePath}'): {mainError}"); }
+                if (!forLaunch) { Debug.LogError($"[SaveDataStore] セーブデータの読み込みに失敗しました (slot={slotIndex}, path='{filePath}'): {mainError}"); }
             }
             else if (!File.Exists(backupPath))
             {
@@ -199,14 +177,14 @@ namespace Game.Core
             // メインが壊れている/存在しないので .bak からフォールバック
             if (File.Exists(backupPath))
             {
-                SaveSlotData backupData = TryReadSlotFile(backupPath, out string backupError, out sourceText);
+                SaveSlotData backupData = TryReadSlotFile(backupPath, forLaunch, out string backupError, out sourceText);
                 if (backupData != null)
                 {
-                    if (logFailures) { Debug.LogError($"[SaveDataStore] .bak からフォールバック復元しました (slot={slotIndex}, path='{backupPath}')"); }
+                    if (!forLaunch) { Debug.LogError($"[SaveDataStore] .bak からフォールバック復元しました (slot={slotIndex}, path='{backupPath}')"); }
                     return backupData;
                 }
 
-                if (logFailures) { Debug.LogError($"[SaveDataStore] .bak も読み込みに失敗しました (slot={slotIndex}, path='{backupPath}'): {backupError}"); }
+                if (!forLaunch) { Debug.LogError($"[SaveDataStore] .bak も読み込みに失敗しました (slot={slotIndex}, path='{backupPath}'): {backupError}"); }
             }
 
             return null;
@@ -216,16 +194,12 @@ namespace Game.Core
         public void DeleteSlot(int slotIndex)
         {
             string filePath = GetSlotFilePath(slotIndex);
-            RecordSlotMutation(filePath);
-            if (File.Exists(filePath))
+            lock (GetWriteGate(filePath))
             {
-                File.Delete(filePath);
-            }
-
-            string backupPath = GetBackupFilePath(slotIndex);
-            if (File.Exists(backupPath))
-            {
-                File.Delete(backupPath);
+                RecordSlotMutation(filePath);
+                if (File.Exists(filePath)) { File.Delete(filePath); }
+                string backupPath = GetBackupFilePath(slotIndex);
+                if (File.Exists(backupPath)) { File.Delete(backupPath); }
             }
         }
 
@@ -260,7 +234,7 @@ namespace Game.Core
         /// 指定パスのJSONファイルを読み込んで SaveSlotData に復元する。
         /// 成功時は SaveSlotData、失敗時は null を返し errorMessage にエラー内容を格納する。
         /// </summary>
-        private static SaveSlotData TryReadSlotFile(string filePath, out string errorMessage, out string sourceText)
+        private SaveSlotData TryReadSlotFile(string filePath, bool forLaunch, out string errorMessage, out string sourceText)
         {
             errorMessage = null;
             sourceText = null;
@@ -276,6 +250,15 @@ namespace Game.Core
                 return null;
             }
 
+            SaveSlotData slot = DeserializeSlotText(fileJson, out errorMessage);
+            if (forLaunch) { RecordFullSummary(filePath, fileJson, slot); }
+            if (slot != null) { sourceText = fileJson; }
+            return slot;
+        }
+
+        private static SaveSlotData DeserializeSlotText(string fileJson, out string errorMessage)
+        {
+            errorMessage = null;
             if (string.IsNullOrWhiteSpace(fileJson))
             {
                 errorMessage = "ファイルが空です";
@@ -352,7 +335,6 @@ namespace Game.Core
                 }
             }
 
-            sourceText = fileJson;
             return slotData;
         }
 

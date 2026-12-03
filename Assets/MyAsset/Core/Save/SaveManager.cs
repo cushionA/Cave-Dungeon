@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using UnityEngine;
 
 namespace Game.Core
@@ -49,6 +50,9 @@ namespace Game.Core
         private readonly ulong[] _slotRevisions = new ulong[k_MaxSlots];
         private readonly List<ISaveable> _saveables;
         private readonly HashSet<string> _registeredIds;
+        private readonly HashSet<ISaveable> _detachedProviders = new();
+        private object _autosaveGeneration = new object();
+        internal object AutosaveGeneration => Volatile.Read(ref _autosaveGeneration);
         private int _activeSlotIndex;
         private Operation _operation;
 
@@ -109,6 +113,13 @@ namespace Game.Core
             _registeredIds.Add(saveable.SaveId);
         }
 
+        // These providers return a new, exclusively owned managed DTO (or an immutable value).
+        internal void RegisterDetached(ISaveable saveable)
+        {
+            Register(saveable);
+            _detachedProviders.Add(saveable);
+        }
+
         /// <summary>ISaveableを解除。シーン遷移時などに使用。</summary>
         public void Unregister(ISaveable saveable)
         {
@@ -120,6 +131,7 @@ namespace Game.Core
             if (_saveables.Remove(saveable))
             {
                 _registeredIds.Remove(saveable.SaveId);
+                _detachedProviders.Remove(saveable);
             }
         }
 
@@ -155,10 +167,11 @@ namespace Game.Core
         }
 
         /// <summary>スロットを更新せずに状態を取得する。次周用では周回ごとの項目を除く。</summary>
-        internal SaveSlotData CaptureSlot(int slotIndex, bool forNextPlaythrough = false)
+        internal SaveSlotData CaptureSlot(int slotIndex, bool forNextPlaythrough = false, bool forWorker = false)
         {
             if (_operation != Operation.None || !IsValidSlot(slotIndex)) { return null; }
 
+            string captureId = null;
             _operation = Operation.Capturing;
             try
             {
@@ -166,17 +179,30 @@ namespace Game.Core
                 foreach (ISaveable saveable in _saveables.ToArray())
                 {
                     if (forNextPlaythrough && saveable is IResetOnNextPlaythrough) { continue; }
+                    captureId = saveable.SaveId;
+                    if (forWorker && saveable is ISaveableWithDetachedJson deferred
+                        && deferred.TryCaptureAutosaveJson(out object snapshot))
+                    {
+                        (slotData.deferredJson ??= new Dictionary<string, object>()).Add(captureId, snapshot);
+                        continue;
+                    }
                     if (forNextPlaythrough && saveable is ISaveableForNextPlaythrough next)
                     {
-                        slotData.entries[saveable.SaveId] = next.SerializeForNextPlaythrough();
+                        slotData.entries[captureId] = next.SerializeForNextPlaythrough();
                     }
                     else
                     {
-                        slotData.entries[saveable.SaveId] = saveable is ISaveableForDestinationSlot destination
+                        object value = saveable is ISaveableForDestinationSlot destination
                             ? destination.SerializeForSlot(slotIndex) : saveable.Serialize();
+                        slotData.entries[captureId] = forWorker && !_detachedProviders.Contains(saveable)
+                            ? SaveDataStore.FreezeExtensionEntry(value) : value;
                     }
                 }
                 return slotData;
+            }
+            catch (Exception ex) when (forWorker)
+            {
+                throw new InvalidOperationException($"保存項目 '{captureId}' を取得できませんでした: {ex.Message}", ex);
             }
             finally { _operation = Operation.None; }
         }
@@ -357,8 +383,19 @@ namespace Game.Core
             return true;
         }
 
+        // The file is already committed. Publish even if a scene callback released the writer
+        // during another operation; a later successful manual write/load still supersedes it.
+        internal bool PublishCommittedAutosave(int slotIndex, ulong expectedRevision, SaveSlotData candidate)
+        {
+            if (_slotRevisions[slotIndex] != expectedRevision) { return false; }
+            SaveDataStore.UnwrapExtensionEntries(candidate);
+            ReplaceSlot(slotIndex, candidate);
+            return true;
+        }
+
         private void ReplaceSlot(int slotIndex, SaveSlotData data)
         {
+            if (slotIndex == _activeSlotIndex) { Volatile.Write(ref _autosaveGeneration, new object()); }
             _slots[slotIndex] = data;
             _slotRevisions[slotIndex]++;
         }
@@ -366,6 +403,7 @@ namespace Game.Core
         private void SelectSlot(int slotIndex)
         {
             if (_activeSlotIndex == slotIndex) { return; }
+            Volatile.Write(ref _autosaveGeneration, new object());
             _activeSlotIndex = slotIndex;
             ActiveSlotRevision++;
         }
@@ -386,9 +424,13 @@ namespace Game.Core
             LoadRevision = 0;
             _saveables.Clear();
             _registeredIds.Clear();
+            _detachedProviders.Clear();
+            Volatile.Write(ref _autosaveGeneration, new object());
+            ActiveSlotRevision++;
             for (int i = 0; i < _slots.Length; i++)
             {
                 _slots[i] = null;
+                _slotRevisions[i]++;
             }
         }
     }

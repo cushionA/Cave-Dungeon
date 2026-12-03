@@ -9,7 +9,36 @@ namespace Game.Runtime
 {
     public interface IExpeditionQuestJournalSource
     {
+        bool CanReadQuestJournal { get; }
         bool TryReadQuestJournal(List<(string title, bool completed)> quests);
+    }
+
+    public static class ExpeditionQuestJournalSources
+    {
+        private static readonly List<IExpeditionQuestJournalSource> s_Sources = new();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetRegistry() => s_Sources.Clear();
+
+        public static void Register(IExpeditionQuestJournalSource source)
+        {
+            if (!s_Sources.Contains(source)) { s_Sources.Add(source); }
+        }
+
+        public static void Unregister(IExpeditionQuestJournalSource source) => s_Sources.Remove(source);
+
+        internal static IExpeditionQuestJournalSource FindUnique(UnityEngine.SceneManagement.Scene scene)
+        {
+            IExpeditionQuestJournalSource found = null;
+            foreach (var source in s_Sources)
+            {
+                if (source is not MonoBehaviour owner || owner == null || owner.gameObject.scene != scene
+                    || !source.CanReadQuestJournal) { continue; }
+                if (found != null) { return null; }
+                found = source;
+            }
+            return found;
+        }
     }
 
     /// <summary>探索中の騎士の装備、魔法枠、連携、能力値を編集する。</summary>
@@ -93,6 +122,7 @@ namespace Game.Runtime
                 Button focused = _body.panel?.focusController.focusedElement as Button;
                 RenderPage(focused != null && _body.contentContainer.Contains(focused) ? focused.name : null);
             }
+            if (_overlay != null) { RefreshJournalSource(); }
             UpdateShortcut();
             if (!_openPending) { return; }
             _openPending = false;
@@ -244,20 +274,17 @@ namespace Game.Runtime
             }
         }
 
-        private IExpeditionQuestJournalSource FindQuestJournal()
+        private IExpeditionQuestJournalSource FindQuestJournal() => ExpeditionQuestJournalSources.FindUnique(gameObject.scene);
+
+        private void RefreshJournalSource()
         {
-            IExpeditionQuestJournalSource journal = null;
-            foreach (GameObject root in gameObject.scene.GetRootGameObjects())
-            {
-                foreach (IExpeditionQuestJournalSource source in root.GetComponentsInChildren<IExpeditionQuestJournalSource>())
-                {
-                    if (!source.TryReadQuestJournal(_quests)) { continue; }
-                    _quests.Clear();
-                    if (journal != null) { return null; }
-                    journal = source;
-                }
-            }
-            return journal;
+            var source = FindQuestJournal();
+            if (ReferenceEquals(source, _journal)) { return; }
+            _journal = source;
+            _tabs[(int)Section.Journal].style.display = source != null ? DisplayStyle.Flex : DisplayStyle.None;
+            if (_section != Section.Journal) { return; }
+            if (source == null) { _section = Section.Weapons; }
+            if (_page == PreparationPage.Loadout) { RenderPage(); }
         }
 
         private void RenderJournal()

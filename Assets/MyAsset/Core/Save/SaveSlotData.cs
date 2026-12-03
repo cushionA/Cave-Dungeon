@@ -9,6 +9,7 @@ namespace Game.Core
         public int slotIndex;
         public string timestamp;
         public Dictionary<string, object> entries;
+        [NonSerialized] internal Dictionary<string, object> deferredJson;
 
         public SaveSlotData(int slotIndex)
         {

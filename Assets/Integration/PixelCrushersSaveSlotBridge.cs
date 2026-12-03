@@ -17,7 +17,7 @@ namespace Game.Runtime
     [DefaultExecutionOrder(100)]
     [DisallowMultipleComponent]
     public sealed class PixelCrushersSaveSlotBridge : MonoBehaviour, IResetOnNextPlaythrough,
-        ISaveableLoadPreflight, ISaveableWithLoadRollback, IExpeditionQuestJournalSource
+        ISaveableLoadPreflight, ISaveableWithLoadRollback, ISaveableWithDetachedJson, IExpeditionQuestJournalSource
     {
         public const string k_SaveId = "PixelCrushers.Story";
         private const int k_Version = 1;
@@ -58,11 +58,13 @@ namespace Game.Runtime
         public string SaveId => k_SaveId;
         internal static bool IsRestoring => _restoreDepth != 0;
 
+        public bool CanReadQuestJournal => isActiveAndEnabled && _saves != null && _saves == GameManager.Saves
+            && !_saves.IsApplyingLoad && !QuestMachine.isLoadingGame && questJournal != null
+            && questJournal.isActiveAndEnabled && questJournal.gameObject.scene == gameObject.scene;
+
         bool IExpeditionQuestJournalSource.TryReadQuestJournal(List<(string title, bool completed)> quests)
         {
-            if (!isActiveAndEnabled || _saves == null || _saves != GameManager.Saves || _saves.IsApplyingLoad
-                || QuestMachine.isLoadingGame || questJournal == null || !questJournal.isActiveAndEnabled
-                || questJournal.gameObject.scene != gameObject.scene) { return false; }
+            if (!CanReadQuestJournal) { return false; }
 
             foreach (Quest quest in questJournal.questList)
             {
@@ -85,6 +87,7 @@ namespace Game.Runtime
 
         private void OnEnable()
         {
+            ExpeditionQuestJournalSources.Register(this);
             UseGameSlots(questJournal);
             UseGameSlots(dialogueSystemSaver);
             if (_started && GameManager.Saves?.IsApplyingLoad != true) { Register(); }
@@ -172,6 +175,7 @@ namespace Game.Runtime
 
         private void OnDisable()
         {
+            ExpeditionQuestJournalSources.Unregister(this);
             if (_initialization != null)
             {
                 StopCoroutine(_initialization);
@@ -217,15 +221,24 @@ namespace Game.Runtime
             SaveSystem.UnregisterSaver(saver);
         }
 
-        object ISaveable.Serialize()
+        object ISaveable.Serialize() => TryGetUnrestoredStory(out object unresolved)
+            ? unresolved : JsonUtility.ToJson(CaptureSnapshot());
+
+        bool ISaveableWithDetachedJson.TryCaptureAutosaveJson(out object snapshot)
         {
-            // 起動時の復元に失敗した場合は、その後の保存で未復元の物語データを失わないようにする。
-            if (_saves != null && !ObservesStory(_saves) && _saves.LastLoadedSlot != null
-                && _saves.LastLoadedSlot.entries.TryGetValue(k_SaveId, out object unresolved))
-            {
-                return unresolved;
-            }
-            return JsonUtility.ToJson(CaptureSnapshot());
+            snapshot = null;
+            if (TryGetUnrestoredStory(out _)) { return false; }
+            // RecordData reads the live vendor objects here. Only the two immutable strings and version
+            // are handed to the worker, using the same JSON format as manual saves.
+            snapshot = CaptureSnapshot();
+            return true;
+        }
+
+        private bool TryGetUnrestoredStory(out object unresolved)
+        {
+            unresolved = null;
+            return _saves != null && !ObservesStory(_saves) && _saves.LastLoadedSlot != null
+                && _saves.LastLoadedSlot.entries.TryGetValue(k_SaveId, out unresolved);
         }
 
         private Snapshot CaptureSnapshot() => new Snapshot

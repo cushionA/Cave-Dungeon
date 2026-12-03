@@ -11,6 +11,8 @@ namespace Game.Runtime
         internal const float ForwardOffset = 0.95f;
         private const int k_SpriteSize = 96;
         private static readonly List<ProjectileReflectionShield3D> s_Active = new();
+        // 盾の期限が切れても同じ区画では再発動できる。使った区画がすべて閉じたら画像も手放す。
+        private static readonly HashSet<Scene> s_ArtScenes = new();
         private static Texture2D s_Texture;
         private static Sprite s_Sprite;
 
@@ -37,7 +39,7 @@ namespace Game.Runtime
             SceneManager.MoveGameObjectToScene(instance, scene);
             instance.transform.SetPositionAndRotation(center, Quaternion.LookRotation(normal));
             instance.transform.localScale = new Vector3(radius * 2f, radius * 2f, 1f);
-            instance.AddComponent<SpriteRenderer>().sprite = ShieldSprite();
+            instance.AddComponent<SpriteRenderer>().sprite = ShieldSprite(scene);
 
             var shield = instance.AddComponent<ProjectileReflectionShield3D>();
             shield._source = source;
@@ -193,10 +195,11 @@ namespace Game.Runtime
             Destroy(gameObject);
         }
 
-        private void OnDisable()
+        private void OnDisable() => s_Active.Remove(this);
+
+        private static void OnSceneUnloaded(Scene scene)
         {
-            s_Active.Remove(this);
-            if (s_Active.Count == 0) { ClearSprite(); }
+            if (s_ArtScenes.Remove(scene) && s_ArtScenes.Count == 0) { ClearSprite(); }
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -208,14 +211,18 @@ namespace Game.Runtime
 
         private static void ClearSprite()
         {
+            SceneManager.sceneUnloaded -= OnSceneUnloaded;
+            s_ArtScenes.Clear();
             if (s_Sprite != null) { Destroy(s_Sprite); }
             if (s_Texture != null) { Destroy(s_Texture); }
             s_Sprite = null;
             s_Texture = null;
         }
 
-        private static Sprite ShieldSprite()
+        private static Sprite ShieldSprite(Scene scene)
         {
+            if (s_ArtScenes.Count == 0) { SceneManager.sceneUnloaded += OnSceneUnloaded; }
+            s_ArtScenes.Add(scene);
             if (s_Sprite != null) { return s_Sprite; }
             s_Texture = new Texture2D(k_SpriteSize, k_SpriteSize, TextureFormat.RGBA32, false)
             {

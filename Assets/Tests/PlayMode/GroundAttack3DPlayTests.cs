@@ -9,7 +9,7 @@ using Object = UnityEngine.Object;
 
 namespace Game.Tests.PlayMode
 {
-    public sealed class GroundAttack3DPlayTests
+    public sealed partial class GroundAttack3DPlayTests
     {
         private const float k_Step = 0.02f;
         private Scene _room;

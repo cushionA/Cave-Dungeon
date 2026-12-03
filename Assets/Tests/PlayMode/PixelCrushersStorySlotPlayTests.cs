@@ -33,6 +33,47 @@ namespace Game.Tests.PlayMode
         private Scene _room;
 
         [UnityTest]
+        public IEnumerator VendorStory_AutosaveFormatsDetachedJournalAndDialogueAndRestoresTheCapturedFrame()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            TestSceneHelper.CreateGameManager();
+            CreateVendorStory();
+            yield return null;
+            yield return null;
+            SaveManager saves = GameManager.Saves;
+            _directory = Path.Combine(Path.GetTempPath(), "PixelCrushersAsyncSlot-" + Guid.NewGuid().ToString("N"));
+            var store = new SaveDataStore(_directory);
+            var vitals = new CharacterVitals { currentHp = 10 };
+
+            // Both paths must preserve even the vendor's own escaping of a terminal backslash.
+            SetChoice("quoted \"value\" and a backslash \\");
+            string manual = (string)((ISaveable)_bridge).Serialize();
+            var comparison = new ExpeditionCheckpoint.AutosaveTicket(saves, store).Begin("World", "Entry", vitals);
+            Assert.NotNull(comparison);
+            while (!comparison.Poll()) { yield return null; }
+            Assert.IsTrue(comparison.Succeeded);
+            Assert.That(store.ReadFromDisk(0).entries[k_StoryKey], Is.EqualTo(manual));
+
+            const string choice = "accepted: \"横道\"";
+            SetChoice(choice);
+            var write = new ExpeditionCheckpoint.AutosaveTicket(saves, store).Begin("World", "Entry", vitals);
+            Assert.NotNull(write);
+
+            CompleteQuest();
+            SetChoice("changed after the capture");
+            while (!write.Poll()) { yield return null; }
+            Assert.IsTrue(write.Succeeded);
+            Assert.That(saves.GetSlotData(0).entries[k_StoryKey], Is.TypeOf<string>());
+            SaveSlotData snapshot = store.ReadFromDisk(0);
+            Assert.That(snapshot.entries[k_StoryKey], Is.EqualTo(saves.GetSlotData(0).entries[k_StoryKey]));
+            saves.SetSlotData(0, snapshot);
+            Assert.IsTrue(saves.Load(0));
+            Assert.AreEqual("WaitingToStart", QuestState());
+            Assert.AreEqual(choice, Choice());
+        }
+
+        [UnityTest]
         public IEnumerator VendorStory_WhenLoadingDiskSlots_RestoresJournalAndDialogueBeforeLoadedWithoutRegrantingAid()
         {
             TestSceneHelper.Cleanup();

@@ -79,6 +79,8 @@ flowchart LR
 
 個体の `Guard Visible Melee Windup` を有効にすると、同じ秒数で、自分を明示標的とする近接の予備動作にも反応する。遭遇の観測tickで個体自身が同じ物理世界の敵を視認しており、現在の防御方向から受けられる場合に構える。動作・標的・発射元の世代はガード受理の直前にも照合し、実際の被弾でガードを成立させる。 [遭遇個体のガード](../../Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs)
 
+固定更新の防御同期では、各個体が実行中の行動だけを1回ずつ調べる。48体が3行動ずつ同時実行する例では、48体分で144件を読む。ガード中の最長経過時間、有効時間内に消費したアーマー、従来の優先順位で決まる主行動の経過時間を同時に更新する。行動の置換・終了・個体の登録解除は通知前に一覧へ反映し、同じ識別子で再登録した個体は空の一覧から始める。[防御の集計](../../Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs)・[固定更新](../../Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs)
+
 3Dでガードが成立している間、接地中の移動入力は `CharacterInfo.walkSpeed` を基礎速度として使い、減速・加速は通常移動と同じ補正を適用する。基礎速度が0以下または非有限値の場合はガード中の地上移動が止まる。騎士は構えた方向を保ち、シスターはガード受理時に観測済みの敵を選んでいれば、その敵の方向を向いて騎士への追従を続ける。防御方向は、移動方向と独立して被弾判定の入力となる。配置や召喚号令の移動中にガードが成立した場合も、防御方向を保ち、自動攻撃への向き直りを控える。ガード終了後は通常の移動と攻撃判断に戻る。[3D移動](../../Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs) [シスターの戦術](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs)
 
 少数時は同期判定を比較基準にする。対象数が増えた場合は観測から結果までを3Dで計測し、純粋な候補評価に既存のJobs/Burstを使い分ける。Unityの物理照会、行動受付、アニメーションは従来の実行境界を使う。Sentis・モデルの学習と導入は保留とし、判断境界に特定の推論形式を要求しない。 [既存の計測記録](../../docs/reports/experiments/2026-11-24_ai-terrain-gimmicks.md)
@@ -152,6 +154,8 @@ flowchart LR
 接続・検証状況は機能DBに記録する。既存の地形・ギミック経路は `AICore_TerrainDecisionDataFlow`、現行の号令・集団戦は `DungeonExpedition_AllyRoster`、近傍の弾観測と3D表示は `Projectile_NearbyObservation` と `Animation_Native3DActionPresentation` を参照する。 [経路マニフェスト](../call-paths.json)・[DBへの取り込みと欠損・瑕疵の一覧](../../docs/FUTURE_TASKS.md#3dのaiと指揮のデータフロー)
 
 集団戦の標的選択は `select-recipient-scoped-native-3d-sighting` で追跡する。受信者の観測時の足元から標的を選び、同じ陣営・遭遇範囲・物理空間の目撃を接近に使う。遭遇範囲は遭遇側が検査した参加者に適用する。遭遇範囲の指定がない観測はシーンごとに分ける。同じ標的を自身でも目撃した場合は自身の目撃を選ぶ。攻撃判断は自身の目撃を要する。各目撃は観測tickと目撃した個体を持つ。現行の受信者別観測は `project-observer-scoped-facts` で追跡する。 [3D遭遇の観測](../../Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs)
+
+観測時には標的ごとの最初の目撃を陣営別に記録する。受信者はこの一覧から距離を比較し、同距離なら最初に報告された標的を選ぶ。16対32の全員が互いを視認した場合、味方16体分の標的候補は16×32＝512件。各受信者は選んだ標的を直接見ていたかを世代付きの組で確認する。位置・支持床・報告元は観測tickの値を使い、各個体が見た全件の記録も保持する。[標的選択と両陣営の計測](../../Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs)
 
 探索シスターは自身の固定更新で取得した直接射線を、観測した個体の登録世代に結び付けて戦術条件へ渡す。遭遇前衛の反応ガードは遭遇のtick番号を引き継ぎ、自分のHPなどはガードを判断する時点で取得する。全シーンで取得時点や観測形式を共通化する場合は、受信者の権限と未観測の扱いを含めて別途設計する。
 

@@ -47,6 +47,10 @@ namespace Game.Runtime
         private readonly HashSet<(ActorRef observer, ActorRef target)> _visiblePairs = new HashSet<(ActorRef, ActorRef)>();
         private readonly List<EncounterSighting3D> _allySightings = new List<EncounterSighting3D>(24);
         private readonly List<EncounterSighting3D> _enemySightings = new List<EncounterSighting3D>(24);
+        // The first report for each target preserves the encounter's original distance tie order.
+        private readonly List<(EncounterSighting3D sighting, Scene scope)> _allyTargets = new();
+        private readonly List<(EncounterSighting3D sighting, Scene scope)> _enemyTargets = new();
+        private bool[] _targetReported = Array.Empty<bool>();
         private readonly IReadOnlyList<EncounterSighting3D> _allyView;
         private readonly IReadOnlyList<EncounterSighting3D> _enemyView;
 
@@ -67,6 +71,8 @@ namespace Game.Runtime
             _visiblePairs.Clear();
             _allySightings.Clear();
             _enemySightings.Clear();
+            _allyTargets.Clear();
+            _enemyTargets.Clear();
             if (participants == null || participants.Count == 0 || !(sightRange > 0f) || !float.IsFinite(sightRange))
             {
                 return;
@@ -94,20 +100,30 @@ namespace Game.Runtime
             }
 
             _participants.Sort(s_CompareParticipants);
+            if (_targetReported.Length < _participants.Count) { _targetReported = new bool[_participants.Capacity]; }
+            else { Array.Clear(_targetReported, 0, _participants.Count); }
             float rangeSquared = sightRange * sightRange;
             foreach (Participant observer in _participants)
             {
                 List<EncounterSighting3D> sightings = observer.faction == CharacterBelong.Ally ? _allySightings : _enemySightings;
-                foreach (Participant target in _participants)
+                List<(EncounterSighting3D sighting, Scene scope)> targets = observer.faction == CharacterBelong.Ally ? _allyTargets : _enemyTargets;
+                for (int i = 0; i < _participants.Count; i++)
                 {
+                    Participant target = _participants[i];
                     if (observer.faction == target.faction || observer.scope != target.scope || observer.world != target.world
                         || !HasSight(observer, target, rangeSquared, obstructionLayers))
                     {
                         continue;
                     }
 
-                    sightings.Add(new EncounterSighting3D(observer.actor, target.actor, Tick, target.position, target.bodyCenter,
-                        target.world, target.groundSurface));
+                    var sighting = new EncounterSighting3D(observer.actor, target.actor, Tick, target.position,
+                        target.bodyCenter, target.world, target.groundSurface);
+                    sightings.Add(sighting);
+                    if (!_targetReported[i])
+                    {
+                        targets.Add((sighting, target.scope));
+                        _targetReported[i] = true;
+                    }
                     _visiblePairs.Add((observer.actor, target.actor));
                 }
             }
@@ -162,18 +178,20 @@ namespace Game.Runtime
             if (!_participantsByActor.TryGetValue(recipient, out Participant observer)) { return false; }
 
             float distanceSquared = float.PositiveInfinity;
-            List<EncounterSighting3D> sightings = observer.faction == CharacterBelong.Ally ? _allySightings : _enemySightings;
-            foreach (EncounterSighting3D sighting in sightings)
+            List<(EncounterSighting3D sighting, Scene scope)> targets = observer.faction == CharacterBelong.Ally ? _allyTargets : _enemyTargets;
+            foreach ((EncounterSighting3D sighting, Scene scope) in targets)
             {
-                if (preferred.IsValid && sighting.Target != preferred) { continue; }
-                Participant source = _participantsByActor[sighting.Observer];
-                if (source.scope != observer.scope || source.world != observer.world) { continue; }
-
+                if (scope != observer.scope || sighting.World != observer.world
+                    || (preferred.IsValid && sighting.Target != preferred)) { continue; }
                 float candidateDistance = (sighting.Position - observer.position).sqrMagnitude;
-                bool replacesReport = sighting.Target == best.Target && sighting.Observer == recipient;
-                if (candidateDistance >= distanceSquared && !replacesReport) { continue; }
+                if (candidateDistance >= distanceSquared) { continue; }
                 distanceSquared = candidateDistance;
                 best = sighting;
+            }
+            if (best.Target.IsValid && best.Observer != recipient && CanSee(recipient, best.Target))
+            {
+                best = new EncounterSighting3D(recipient, best.Target, Tick, best.Position, best.TargetCenter,
+                    best.World, best.GroundSurface);
             }
             return best.Target.IsValid;
         }

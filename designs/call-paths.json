@@ -18130,10 +18130,10 @@
     "feature": "ExpeditionLaunch_TitleAndAutosave3D",
     "path": {
       "key": "index-fast-travel-interactions-without-scanning-scene-hierarchies",
-      "title": "通常の操作ボタンを押すたび転移地点の検索がシーン全階層を走査する",
-      "implementation_status": "planned",
-      "connection_status": "unconnected",
-      "verification": "unverified",
+      "title": "登録済みの転移地点から現在の区画で最寄りの操作対象を選ぶ",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
@@ -18146,8 +18146,18 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravelPoint3D.cs",
+          "symbol": "ExpeditionFastTravelPoint3D.OnEnable / ExpeditionFastTravelPoint3D.OnDisable",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravelPoint3D.cs",
+          "symbol": "ExpeditionFastTravelPoint3D.FindUnique",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs",
-          "symbol": "ExpeditionFastTravel3D.FindPoint",
+          "symbol": "ExpeditionFastTravel3D.OwnsPoint",
           "kind": "read"
         }
       ],
@@ -18155,8 +18165,14 @@
         "Assets/Tests/PlayMode/ExpeditionFastTravel3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "[P2][性能] 静的確認。通常のInteractを押すと対象がNPCや宝箱でも候補地点ごとにFindPointを呼ぶ。ExpeditionFastTravel3D.cs 308–310行でロード済みシーンの全ルートの配列と各ルート配下のコンポーネント配列を作って全階層を探索するため、操作時の走査とGC割当がルート数・地点数とともに増える。受入条件は、通常操作では各候補についてシーン全体を走査せず、ロード・アンロード・無効化・同一ID重複時にも現在地の判定と最寄りの選択が正しいこと。複数区画で押下時のCPUとGC Allocを同条件で比較する。フレーム時間は未計測。",
-      "verification_hashes": {}
+      "notes": "[P2][性能] 静的確認。通常のInteractを押すと対象がNPCや宝箱でも候補地点ごとにFindPointを呼ぶ。ExpeditionFastTravel3D.cs 308–310行でロード済みシーンの全ルートの配列と各ルート配下のコンポーネント配列を作って全階層を探索するため、操作時の走査とGC割当がルート数・地点数とともに増える。受入条件は、通常操作では各候補についてシーン全体を走査せず、ロード・アンロード・無効化・同一ID重複時にも現在地の判定と最寄りの選択が正しいこと。複数区画で押下時のCPUとGC Allocを同条件で比較する。フレーム時間は未計測。\n\n【性能改修 #237・再検証】 2区画に無関係なルートを各36個追加して検索時間とGC件数を比較。地点IDの候補を目的地のシーンで絞り、無効化・重複・区画の再ロードを確認した。 比較条件と測定値は docs/reports/experiments/2026-12-03_expedition-performance.md に記録。 実行 PlayMode PlayMode.8HvSvV24。回帰・計測試験 ProfileFastTravelInteraction_WithTwoLoadedAreas、FastTravel_OnlyEnabledPointsInTheDestinationSceneParticipateInDuplicates、FastTravel_WhenVisitIsSaved_ReopensUnloadedAreaWithSameKnightAndSlot。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "3c5eaf0c7c9dacb58b68f8e7e40fede66b2593b12418f0822e7bcf0a629cd0b6",
+        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs": "914a91db7817d185892a36e30040ae40090b55f21da3cc4c522f9112a7b56a99",
+        "Assets/MyAsset/Runtime/World/ExpeditionFastTravelPoint3D.cs": "8938eddee47cf5952c6c8c90030dedd3e6770690a08c77e38e95e32ed2d69ae5",
+        "Assets/Tests/PlayMode/ExpeditionFastTravel3DPlayTests.cs": "9e9d5be3fc6b66d72a927d444694a9ec164394f5967123195d810ba9251bde74",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "944fb97dd9265020c58de12713d48204d826d23da6be8351d0f75b53fc0efab9"
+      }
     }
   },
   {
@@ -18492,10 +18508,10 @@
     "feature": "ExpeditionLaunch_TitleAndAutosave3D",
     "path": {
       "key": "reduce-title-slot-list-full-save-reads",
-      "title": "タイトルのスロット一覧表示で全セーブの本文を同期展開する",
-      "implementation_status": "planned",
-      "connection_status": "unconnected",
-      "verification": "unverified",
+      "title": "タイトルの3枠を非同期に検証し、選択した枠の本文を再確認して遠征を始める",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
@@ -18504,80 +18520,163 @@
         },
         {
           "file": "Assets/MyAsset/Core/Save/ExpeditionLaunch.cs",
-          "symbol": "ExpeditionLaunch.ReadSlot",
+          "symbol": "ExpeditionLaunch.ReadSlotSummariesAsync",
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Core/Save/SaveDataStore.cs",
-          "symbol": "SaveDataStore.ReadFromDisk / TryReadSlotFile",
+          "file": "Assets/MyAsset/Core/Save/SaveDataStore.ExpeditionSummary.cs",
+          "symbol": "SaveDataStore.ReadExpeditionSummary / SaveDataStore.TryReadSummaryFile",
           "kind": "read"
         },
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
-          "symbol": "ExpeditionTitle3D.Launch / TryEnterWorld",
+          "symbol": "ExpeditionTitle3D.ShowSlotListing",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.Launch / ExpeditionTitle3D.TryEnterWorld",
           "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Core/Save/ExpeditionLaunch.cs",
-          "symbol": "ExpeditionLaunch.TryReadUnchangedSlot",
+          "symbol": "ExpeditionLaunch.ReadSlot / ExpeditionLaunch.TryReadUnchangedSlot",
           "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveDataStore.cs",
+          "symbol": "SaveDataStore.TryReadSlotFile",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveDataStore.ExpeditionSummary.cs",
+          "symbol": "SaveDataStore.RecordFullSummary",
+          "kind": "write"
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs"
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs",
+        "Assets/Tests/EditMode/ExpeditionLaunchTests.cs"
       ],
-      "notes": "[P2][性能] 静的確認。保存のある3枠を表示すると、タイトルのメインスレッドで各ファイルを最後まで読み、全保存項目をJSONから復元する。選んだ枠については選択時とシーン起動時にも本文を読む。表示件数は3に固定だが、待ち時間と確保量は所持品・物語などの本文サイズに依存する。実機Playerのフレーム時間は未計測。 現行 Game.Core.dll と Unity 同梱 Mono による単体計測。チェックポイントと合成の物語データを持つ3枠を ExpeditionLaunch.ReadSlot で順に読み、各条件6回暖機後に31回計時した。ファイルが各8,727 Bでは中央値0.979 ms・管理割当792,840 B、各262,679 Bでは10.096 ms・22,097,496 B（同じスレッド）。OSキャッシュあり。UI描画・実際のPlayerフレームは計測外。 受入条件は、3枠の大きな保存で一覧表示時の本文展開数・CPU・GCと操作可能になるまでの時間を比較し、選択前の全枠展開を除くこと。旧形式、バックアップのみの枠、破損、選択後の差し替え検出を維持する。"
+      "notes": "[P2][性能] 静的確認。保存のある3枠を表示すると、タイトルのメインスレッドで各ファイルを最後まで読み、全保存項目をJSONから復元する。選んだ枠については選択時とシーン起動時にも本文を読む。表示件数は3に固定だが、待ち時間と確保量は所持品・物語などの本文サイズに依存する。実機Playerのフレーム時間は未計測。 現行 Game.Core.dll と Unity 同梱 Mono による単体計測。チェックポイントと合成の物語データを持つ3枠を ExpeditionLaunch.ReadSlot で順に読み、各条件6回暖機後に31回計時した。ファイルが各8,727 Bでは中央値0.979 ms・管理割当792,840 B、各262,679 Bでは10.096 ms・22,097,496 B（同じスレッド）。OSキャッシュあり。UI描画・実際のPlayerフレームは計測外。 受入条件は、3枠の大きな保存で一覧表示時の本文展開数・CPU・GCと操作可能になるまでの時間を比較し、選択前の全枠展開を除くこと。旧形式、バックアップのみの枠、破損、選択後の差し替え検出を維持する。\n\n【性能改修 #237・再検証】 索引付き保存では本文の指紋を確認して要約を読む。旧形式や変更された本文の検証はワーカーが行い、一覧完成前も設定を開ける。選択後の本文復元に失敗した版だけを一覧で無効化し、ファイル差し替え後は再評価する。旧版の読み取り器での互換性、別枠の同時読み取り、バックアップのみの枠と破損を確認した。 比較条件と測定値は docs/reports/experiments/2026-12-03_expedition-performance.md に記録。 実行 PlayMode PlayMode.8HvSvV24、EditMode EditMode.DMbK9f0Y。回帰・計測試験 Title_SettingsRemainsInteractiveWhileLegacySlotsAreStillBeingChecked、Title_FailedFullReadDisablesThatVersionUntilReplaced、Title_WhenSavedProgressChangesDuringContinue_RequiresReselection、ListSummary_UsesTheSameRouteAsLaunchForNewLegacyAndBackupOnlyFiles、SaveWithSummary_LegacyDtoReadsTheOriginalCheckpointAndOtherEntries、ListSummary_ARejectedPrimaryUsesItsValidatedBackupAndANewFileCanBecomeReady、ListSummaries_UnrelatedSynchronousReadCanFinishWhileLegacyValidationIsPaused、ListSummary_RechecksExternalSameLengthEditsIncludingCorruptUnrelatedEntriesAndBackup、ListSummaries_ValidatesLegacyPayloadOffTheCallingThreadAndSupportsCancellation。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Save/ExpeditionLaunch.cs": "47dc6c920d8080cfc7de7efdc66b19529580c6702e58f117a4a5c8faf63465db",
+        "Assets/MyAsset/Core/Save/SaveDataStore.ExpeditionSummary.cs": "df72570bd8c3fc6876c71c6191fbd12e4d6bc85bc185c834a1fa2abf1cae4013",
+        "Assets/MyAsset/Core/Save/SaveDataStore.cs": "cea909894c8c0ee1ed7199e3af44990e7afc4220bd4b75f131d57fc7e000e827",
+        "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "536d27de756e59f419018ae90743bd49e574828ee8666c5b406a406102e0ef97",
+        "Assets/Tests/EditMode/ExpeditionLaunchTests.cs": "fbce38e6b58160f1efe23b647de609496924c466518aaca008ac400eb63edef0",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "340c496b5ac53d4d2f3016a846f08522e74dbffd16d8a9a50ccfc25bfbb05cad"
+      }
     }
   },
   {
     "feature": "ExpeditionLaunch_TitleAndAutosave3D",
     "path": {
       "key": "bound-main-thread-cost-of-expedition-autosave",
-      "title": "区画到達や勝利後のフレームにセーブ全体の直列化とディスク書き込みが集中する",
-      "implementation_status": "planned",
-      "connection_status": "unconnected",
-      "verification": "unverified",
+      "title": "到達・勝利後の状態を次フレームに取得し、自動保存の書き込みをワーカーで確定する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
-          "symbol": "ExpeditionAutosave3D.OnAreaLoaded / OnEncounterEnded / SaveOnNextFrame",
+          "symbol": "ExpeditionAutosave3D.OnAreaLoaded / ExpeditionAutosave3D.OnEncounterEnded",
           "kind": "entry"
         },
         {
-          "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
-          "symbol": "ExpeditionSavePoint3D.TryAutosaveCurrentSlot",
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.SaveOnNextFrame / ExpeditionAutosave3D.BeginPending",
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs",
-          "symbol": "ExpeditionCheckpoint.TryWriteCheckpoint",
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
+          "symbol": "ExpeditionSavePoint3D.BeginAutosave",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs",
+          "symbol": "ExpeditionCheckpoint.AutosaveTicket.Begin",
           "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
-          "symbol": "SaveManager.CaptureSlot / TryWriteSlot",
+          "symbol": "SaveManager.CaptureSlot",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Integration/PixelCrushersSaveSlotBridge.cs",
+          "symbol": "ISaveableWithDetachedJson.TryCaptureAutosaveJson / PixelCrushersSaveSlotBridge.CaptureSnapshot",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveDataStore.Autosave.cs",
+          "symbol": "SaveDataStore.PrepareAutosave",
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Core/Save/SaveDataStore.cs",
-          "symbol": "SaveDataStore.SerializeSlot / TryWriteToDisk",
+          "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs",
+          "symbol": "ExpeditionCheckpoint.PendingWrite.Poll / ExpeditionCheckpoint.PendingWrite.Advance",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveDataStore.Autosave.cs",
+          "symbol": "SaveDataStore.CompleteAutosave",
           "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveDataStore.cs",
+          "symbol": "SaveDataStore.ReplacePreparedFile",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.PublishCommittedAutosave",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.WaitForPendingSave / ExpeditionAutosave3D.FlushAccepted",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
+          "symbol": "ExpeditionAutosave3D.AbandonRunner",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs",
+          "symbol": "ExpeditionCheckpoint.PendingWrite.Abandon",
+          "kind": "call"
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/ExpeditionAutosave3DPlayTests.cs"
+        "Assets/Tests/PlayMode/ExpeditionAutosave3DPlayTests.cs",
+        "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs",
+        "Assets/Tests/EditMode/ExpeditionAutosaveWriteTests.cs"
       ],
-      "notes": "[P2][性能] 静的確認。区画の到着・勝利通知をまとめるコルーチンは1フレーム待った後で同期実行する。保存対象全体の取得、各項目と外側のJSON変換、File.WriteAllText と File.Replace または Move が同じメインスレッドを占有する。保存の肥大化や低速ストレージで操作・描画が待つ可能性があり、実機Playerのフレーム時間は未計測。 現行 Game.Core.dll と Unity 同梱 Mono による単体計測。合成の物語項目を持つチェックポイントを同じ枠に上書きし、各条件6回暖機後に31回計時した。8,727 Bでは中央値0.256 ms・管理割当118,280 B、262,679 Bでは2.373 ms・2,673,632 B。OSキャッシュあり。合成文字列の保存を用い、Quest Machine 等からの実状態取得・実際のPlayerフレームは計測外。 受入条件は、小／大スロットと低速書き込み条件で保存フレームのCPU、GC、最大時間を比較すること。ディスク待ち中も次フレームが進み、同じフレームの報酬、保存先の世代、失敗時の原子性、区画離脱前の確定を維持する。"
+      "notes": "[P2][性能] 静的確認。区画の到着・勝利通知をまとめるコルーチンは1フレーム待った後で同期実行する。保存対象全体の取得、各項目と外側のJSON変換、File.WriteAllText と File.Replace または Move が同じメインスレッドを占有する。保存の肥大化や低速ストレージで操作・描画が待つ可能性があり、実機Playerのフレーム時間は未計測。 現行 Game.Core.dll と Unity 同梱 Mono による単体計測。合成の物語項目を持つチェックポイントを同じ枠に上書きし、各条件6回暖機後に31回計時した。8,727 Bでは中央値0.256 ms・管理割当118,280 B、262,679 Bでは2.373 ms・2,673,632 B。OSキャッシュあり。合成文字列の保存を用い、Quest Machine 等からの実状態取得・実際のPlayerフレームは計測外。 受入条件は、小／大スロットと低速書き込み条件で保存フレームのCPU、GC、最大時間を比較すること。ディスク待ち中も次フレームが進み、同じフレームの報酬、保存先の世代、失敗時の原子性、区画離脱前の確定を維持する。\n\n【性能改修 #237・再検証】 同フレームの報酬を含む状態を主スレッドで取得し、ワーカーで一時ファイルを準備・置換する。物語の依頼と会話は取得時点の文字列をワーカーで保存用JSONに整形し、ロードで取得時点の状態に戻ることを確認した。低速な書き込みを待つ間も複数のフレームが進み、成功した同一世代にだけメモリを公開する。区画離脱前の確定、失敗・外部変更・予約重複を照合した。 比較条件と測定値は docs/reports/experiments/2026-12-03_expedition-performance.md に記録。 実行 PlayMode PlayMode.8HvSvV24、EditMode EditMode.DMbK9f0Y。回帰・計測試験 Autosave_SlowStorageKeepsFramesAdvancingAndFlushesAnOverlappingVictory、Autosave_DestroyedRunnerCleansItsStagedFileAndTheSurvivingDeviceSavesTheNewWorld、Autosave_DestroyingDeviceAfterDiskPromotionStillPublishesToItsSurvivingManager、Autosave_WhenTriggerIsDisabledInCompletion_SavesAfterLaterRewards、Autosave_WhenPreparingAnIntentionalUnload_WritesBeforeTheCheckpointAndKnightLeave、VendorStory_AutosaveFormatsDetachedJournalAndDialogueAndRestoresTheCapturedFrame、Worker_CapturesExtensionsBeforeGameplayMutatesThemAndPublishesOnlyAfterCommit、Worker_DiscardsCapturedStateIfSlotChangesBeforeCommit、Worker_KeepsAnImportedFileEvenWhenItsLengthAndTimestampAreUnchanged、Worker_TypedExtensionLoadsTheOriginalTypeAndCapturedValueFromMemory、Worker_UnrestorableExtensionFailsBeforeReplacingDiskOrTheLoadableMemorySlot、Worker_PreparationFailureLeavesPublishedStateUntouched、Worker_OnlyRebasesAnOverlappingRequestAcrossItsOwnPriorCommit。",
+      "verification_hashes": {
+        "Assets/Integration/PixelCrushersSaveSlotBridge.cs": "d1a41b220958278a272a4f8027ff6b831a856f8dd7405955419b42efa2db9544",
+        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs": "8c7e91df69e885e79cb41277d50cc24cfcaacc015bdb87181d6606781b981256",
+        "Assets/MyAsset/Core/Save/SaveDataStore.Autosave.cs": "448e6b502d9561954fa1dc5e24ddadb9939a640b84c1b2c8b34f6af711187a38",
+        "Assets/MyAsset/Core/Save/SaveDataStore.cs": "cea909894c8c0ee1ed7199e3af44990e7afc4220bd4b75f131d57fc7e000e827",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "d3d152b8068a7c5e95fbc21fb3f6ef0df85c8ca977c5e0e6e0f12a9c44015240",
+        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "6f8456de8a3554a0383c2174bba5978f6949ab3e2739fff8cac1ff79ac1c4e00",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "d6e7a3608468e4b0c49756f571818900afad1ff95e5aeae4f7701ae74ca1bf88",
+        "Assets/Tests/EditMode/ExpeditionAutosaveWriteTests.cs": "8c25df7dc3ed7944e7d5ce4b69b8bcce1f0bcce9b2a71e706b808641db954093",
+        "Assets/Tests/PlayMode/ExpeditionAutosave3DPlayTests.cs": "e4e0a2d6bcd2ac9acf7a7d5c87ccb33d23db66d7af85e2cc497289401a20e59b",
+        "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs": "171615ecf044fff948701077ec20905d897609d536b02dcd48e6ff472949dbcb"
+      }
     }
   },
   {
     "feature": "QuestSystem_Journal",
     "path": {
       "key": "resolve-expedition-journal-without-scene-scan-on-open",
-      "title": "戦闘準備を開くたびに依頼タブ用の全階層検索を行う",
-      "implementation_status": "planned",
-      "connection_status": "unconnected",
-      "verification": "unverified",
+      "title": "戦闘準備は同じシーンの有効な依頼元を登録から選び、依頼タブを開いたときに一覧を読む",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
@@ -18585,35 +18684,62 @@
           "kind": "entry"
         },
         {
+          "file": "Assets/Integration/PixelCrushersSaveSlotBridge.cs",
+          "symbol": "PixelCrushersSaveSlotBridge.OnEnable / PixelCrushersSaveSlotBridge.OnDisable",
+          "kind": "event"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
-          "symbol": "ExpeditionLoadoutPanel3D.FindQuestJournal",
+          "symbol": "ExpeditionQuestJournalSources.Register / ExpeditionQuestJournalSources.Unregister",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.RefreshJournalSource / ExpeditionLoadoutPanel3D.FindQuestJournal",
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionQuestJournalSources.FindUnique",
+          "kind": "read"
+        },
+        {
           "file": "Assets/Integration/PixelCrushersSaveSlotBridge.cs",
-          "symbol": "IExpeditionQuestJournalSource.TryReadQuestJournal",
+          "symbol": "PixelCrushersSaveSlotBridge.CanReadQuestJournal",
           "kind": "read"
         },
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
           "symbol": "ExpeditionLoadoutPanel3D.RenderJournal",
           "kind": "output"
+        },
+        {
+          "file": "Assets/Integration/PixelCrushersSaveSlotBridge.cs",
+          "symbol": "IExpeditionQuestJournalSource.TryReadQuestJournal",
+          "kind": "read"
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs"
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs"
       ],
-      "notes": "[P3][性能] 静的確認。武器の切り替えだけで戦闘準備を開く場合も、GetRootGameObjects と各ルートの配列版 GetComponentsInChildren を呼び、有効性を調べるために依頼一覧を列挙して捨てる。依頼ページ表示でもう一度列挙する。遠征モックはシーンファイル上36ルート。実行時間と割り当て量は未計測。受入条件は、準備画面の連続開閉でシーン走査回数、CPU・GCを比較し、同じシーン・同じ有効な登録なら再走査しないこと。依頼元の無効化・再生成・重複・スロット変更時にも表示が正しく切り替わること。"
+      "notes": "[P3][性能] 静的確認。武器の切り替えだけで戦闘準備を開く場合も、GetRootGameObjects と各ルートの配列版 GetComponentsInChildren を呼び、有効性を調べるために依頼一覧を列挙して捨てる。依頼ページ表示でもう一度列挙する。遠征モックはシーンファイル上36ルート。実行時間と割り当て量は未計測。受入条件は、準備画面の連続開閉でシーン走査回数、CPU・GCを比較し、同じシーン・同じ有効な登録なら再走査しないこと。依頼元の無効化・再生成・重複・スロット変更時にも表示が正しく切り替わること。\n\n【性能改修 #237・再検証】 実配置の戦闘準備で提供元検索と画面開閉を独立計測。非表示の一覧を列挙せず、重複・無効化・再登録に応じて依頼タブの表示が切り替わった。 比較条件と測定値は docs/reports/experiments/2026-12-03_expedition-performance.md に記録。 実行 PlayMode PlayMode.8HvSvV24。回帰・計測試験 PreparationJournal_TracksDuplicateDisabledAndRecreatedSourcesWithoutReadingHiddenRows、ProfilePreparationJournalLookup_InTheAuthoredExpedition。",
+      "verification_hashes": {
+        "Assets/Integration/PixelCrushersSaveSlotBridge.cs": "d1a41b220958278a272a4f8027ff6b831a856f8dd7405955419b42efa2db9544",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "5262c897e85a5ef97fc51dbfb4fbf0abffe8cc5243ae63becfb3ba00f577a90d",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "fd55cd823407369d404f0b9ac9441324a21b6e8de24215629cad798c803f5e02",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "5dfa77a5f0887918b768d43a0a65aa7acbed4f1559a7850d2b5d9095bcb910f1"
+      }
     }
   },
   {
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
       "key": "reduce-native-3d-ground-warning-synchronous-surface-probes",
-      "title": "床攻撃の予告で毎回発生する3,228回の同期レイキャストを削減する",
-      "implementation_status": "planned",
-      "connection_status": "unconnected",
-      "verification": "unverified",
+      "title": "床攻撃と着弾弾の予告は箱の同一面で連続する画素の床照会をまとめる",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
@@ -18621,41 +18747,61 @@
           "kind": "entry"
         },
         {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.GroundProjectiles3D.cs",
+          "symbol": "GameActionRuntime.CaptureGroundProjectile3D",
+          "kind": "entry"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs",
-          "symbol": "GroundAttack3D.ShowWarning",
+          "symbol": "GroundAttack3D.ShowWarning / GroundAttack3D.CreateWarningTexture",
           "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs",
-          "symbol": "GroundAttack3D.CreateWarningTexture",
-          "kind": "output"
+          "symbol": "GroundAttack3D.PaintWarningRow / GroundAttack3D.TryProbeSurface",
+          "kind": "read"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/GroundAttackWarning3D.cs",
           "symbol": "GroundAttackWarning3D.OnDestroy",
-          "kind": "call"
+          "kind": "event"
         }
       ],
       "tests": [
         "Assets/Tests/PlayMode/GroundAttack3DPlayTests.cs",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.GroundWarningUnload.cs"
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.GroundWarningUnload.cs",
+        "Assets/Tests/PlayMode/GroundAttack3DPlayTests.WarningProjection.cs"
       ],
-      "notes": "[P2][性能] 床範囲と床着弾弾の予告は接続済み。8e49bddの静的確認。GameActionRuntime.SpatialCombat.cs:238 と GameActionRuntime.GroundProjectiles3D.cs:44 から呼ばれる。GroundAttack3D.cs:148–192 は64×64の円内3,228画素ごとに同期Collider.Raycastを呼び、bool[4096]とColor32[4096]の配列本体20 KiB、新規テクスチャ、SpriteとGPU転送を毎回要する。2発同時なら6,456回。今回、LinuxのUnity 6000.6.8f1 Editorで橋のShowWarning同期区間を3回暖機後に31回計測し、生成1回の最小0.883 ms、中央値0.940 ms、p95 1.194 ms、最大1.268 msを確認した（PlayMode.DSSapb5q）。Playerの総フレーム時間は未計測。GC.GetAllocatedBytesForCurrentThreadはこの実行で全件0を返し、配列が実在する実装と整合しないため割り当て実測には採用していない。平らな広い床と橋端、傾斜・移動床の違いを維持して通常床での照会を減らす。連続・同時詠唱前後のCPU時間、照会数、GC割り当てを比較し、警告範囲が実際の命中範囲に一致し、床退場時に表示と資源を片づけることを確認する。"
+      "notes": "[P2][性能] 床範囲と床着弾弾の予告は接続済み。8e49bddの静的確認。GameActionRuntime.SpatialCombat.cs:238 と GameActionRuntime.GroundProjectiles3D.cs:44 から呼ばれる。GroundAttack3D.cs:148–192 は64×64の円内3,228画素ごとに同期Collider.Raycastを呼び、bool[4096]とColor32[4096]の配列本体20 KiB、新規テクスチャ、SpriteとGPU転送を毎回要する。2発同時なら6,456回。今回、LinuxのUnity 6000.6.8f1 Editorで橋のShowWarning同期区間を3回暖機後に31回計測し、生成1回の最小0.883 ms、中央値0.940 ms、p95 1.194 ms、最大1.268 msを確認した（PlayMode.DSSapb5q）。Playerの総フレーム時間は未計測。GC.GetAllocatedBytesForCurrentThreadはこの実行で全件0を返し、配列が実在する実装と整合しないため割り当て実測には採用していない。平らな広い床と橋端、傾斜・移動床の違いを維持して通常床での照会を減らす。連続・同時詠唱前後のCPU時間、照会数、GC割り当てを比較し、警告範囲が実際の命中範囲に一致し、床退場時に表示と資源を片づけることを確認する。\n\n【性能改修 #237・再検証】 同じ橋で同時に1個・2個の予告を生成し、照会数、同期区間とGC件数を比較。傾く移動床・メッシュの切れ目で画素を逐次照会と照合し、床シーン退出時の撤去を確認した。 比較条件と測定値は docs/reports/experiments/2026-12-03_expedition-performance.md に記録。 実行 PlayMode PlayMode.8HvSvV24。回帰・計測試験 WarningProjection_WarmedBridgeCpuAndProbeCounts、WarningProjection_ClipsToTheMovingBoxFaceAndKeepsSimultaneousTexturesIndependent、WarningProjection_PreservesAGapBetweenFacesOfOneMeshCollider、GroundWarning3D_WhenSupportSceneStartsUnloading_LeavesNoWarningInTheActiveScene。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.GroundProjectiles3D.cs": "d334e318319470b5440ab235194523a7d07e3e37ec8e6f4838c047fc93e5db21",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "bf131e2d5250e82ecfb141e78a0dd4df44fbe3eaca43d0e556deed00524d3ed1",
+        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "1b333b8cd0bc7884ca9bf1580c39917e806fd4679b33af47bd8fe79cef586a69",
+        "Assets/MyAsset/Runtime/Combat/GroundAttackWarning3D.cs": "4e40076596d4f2a12b230eec97c25c6218874f0dca60708df94409dd51dab592",
+        "Assets/Tests/PlayMode/GroundAttack3DPlayTests.WarningProjection.cs": "9f1f503d1025b621ff0fc3dccea15715a281bd2a683dd3e4b6b9b6ec7eda7c8e",
+        "Assets/Tests/PlayMode/GroundAttack3DPlayTests.cs": "00d6bb03aa1f9b3de424af587dd01a17712aa5428d6e6127f675a3f8de3e2716",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.GroundWarningUnload.cs": "bf24be89bf991054b70ae301abd94315677893c851531cc189a6e8a59079d5bd"
+      }
     }
   },
   {
     "feature": "AICore_TerrainDecisionDataFlow",
     "path": {
       "key": "index-native-3d-sightings-for-group-target-choice",
-      "title": "集団戦の標的選択で同じ陣営の全目撃を個体ごとに再走査する処理を削減する",
-      "implementation_status": "planned",
-      "connection_status": "unconnected",
-      "verification": "unverified",
+      "title": "集団戦の標的選択は観測時にまとめた標的一覧を使い、受信者ごとの直接目撃と順序を保つ",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
           "symbol": "EncounterCombat3D.FixedUpdate",
           "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.Capture",
+          "kind": "write"
         },
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
@@ -18672,21 +18818,27 @@
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "[P2][性能] 共有観測の取得と標的選択は接続済み。8e49bddのEncounterCombat3D.cs:478 と EncounterObservation3D.cs:165–176 で、選択する側が陣営の目撃すべてを再走査する。開放条件16対32では双方に512件ずつあり、味方16体の通常選択1回ずつで8,192件を読む。双方48体が選択する条件なら24,576件。既存の計測記録 docs/reports/experiments/2026-12-01_native-3d-observation-profile.md の#209統合節では開放時の取得714.53µs、味方16体だけの選択667.03µs。これは過去のLinux Editor測定で、現行Playerや全遭遇のフレーム時間ではない。受信者別の距離・直接目撃優先・報告元・同順位・世代を維持して重複走査を削減し、4対8・16対32の両陣営で、開放/部分遮蔽/全遮蔽の結果・CPU時間・GCを改修前後で照合する。 今回の Unity 6000.6.8f1 Linux Editor の既存ベンチマークでも、4対8の開放時は取得45.4 µs・味方4体の選択9.80 µs、16対32の開放時は取得743.2 µs・味方16体の選択636.0 µs、全面遮蔽時は684.4 µs・1.72 µsだった。各条件3組暖機後、64回×12組の中央値を1回分に換算した。"
+      "notes": "[P2][性能] 共有観測の取得と標的選択は接続済み。8e49bddのEncounterCombat3D.cs:478 と EncounterObservation3D.cs:165–176 で、選択する側が陣営の目撃すべてを再走査する。開放条件16対32では双方に512件ずつあり、味方16体の通常選択1回ずつで8,192件を読む。双方48体が選択する条件なら24,576件。既存の計測記録 docs/reports/experiments/2026-12-01_native-3d-observation-profile.md の#209統合節では開放時の取得714.53µs、味方16体だけの選択667.03µs。これは過去のLinux Editor測定で、現行Playerや全遭遇のフレーム時間ではない。受信者別の距離・直接目撃優先・報告元・同順位・世代を維持して重複走査を削減し、4対8・16対32の両陣営で、開放/部分遮蔽/全遮蔽の結果・CPU時間・GCを改修前後で照合する。 今回の Unity 6000.6.8f1 Linux Editor の既存ベンチマークでも、4対8の開放時は取得45.4 µs・味方4体の選択9.80 µs、16対32の開放時は取得743.2 µs・味方16体の選択636.0 µs、全面遮蔽時は684.4 µs・1.72 µsだった。各条件3組暖機後、64回×12組の中央値を1回分に換算した。\n\n【性能改修 #237・再検証】 4対8・16対32の両陣営で遮蔽なし・部分・全面の選択を全目撃走査と照合し、受信者の標的・報告元を確認した。取得と選択のCPU、GC件数は別々に計測した。 比較条件と測定値は docs/reports/experiments/2026-12-03_expedition-performance.md に記録。 実行 PlayMode PlayMode.8HvSvV24。回帰・計測試験 ProfileNativeSight_FourObserversAndEightTargets、ProfileNativeSight_SixteenObserversAndThirtyTwoTargets、Capture_WhenTerrainMovesOrTargetReusesItsHash_RebuildsCurrentSightings、Capture_WhenParticipantsAreReorderedOrDuplicated_ProducesStableReports。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "17f0e56cb1d64abbe036c32164de5f794e3f3ea8081bf9bfa026be2d8aef6faf",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "fce7aeccd4d55524d6aa4a6324398b01283a281ea27d2433eacaced043bb7a3a",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "413ef7f13e941310160166ad0226fc933b01ca78fc53f310d0f6dfc137d7c046",
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "230cea0e5f5011cc5355427c6933a3852f1af046ee1b979e6d7ecd87633bded7"
+      }
     }
   },
   {
     "feature": "ActionSystem_SharedExecution",
     "path": {
       "key": "reuse-native-3d-projectile-visuals-across-shots",
-      "title": "3D弾の連射で表示オブジェクトの生成・破棄と部品探索を繰り返す処理を削減する",
-      "implementation_status": "planned",
-      "connection_status": "unconnected",
-      "verification": "unverified",
+      "title": "同じ区画の弾の表示を再利用し、退場時に戻して区画退出時に解放する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
-          "symbol": "ProjectileManager3D.Spawn",
+          "symbol": "ProjectileManager3D.Spawn / ProjectileManager3D.SpawnSpread",
           "kind": "entry"
         },
         {
@@ -18695,31 +18847,54 @@
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
-          "symbol": "ProjectileManager3D.CreateVisual",
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileVisualPool3D.cs",
+          "symbol": "ProjectileVisualPool3D.Rent / ProjectileVisualPool3D.CreateVisual",
           "kind": "output"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
           "symbol": "ProjectileManager3D.Retire",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileVisualPool3D.cs",
+          "symbol": "ProjectileVisualPool3D.Return",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.OnSceneUnloaded / ProjectileManager3D.ClearAll",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileVisualPool3D.cs",
+          "symbol": "ProjectileVisualPool3D.Dispose",
           "kind": "call"
         }
       ],
       "tests": [
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs",
-        "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs"
+        "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileVisuals.cs"
       ],
-      "notes": "[P2][性能] 3D直射弾の発射・命中・退場は接続済み。8e49bddの静的確認。ProjectileManager3D.cs:236,649,655,668–677 は弾ごとにルートを新規生成し、設定済みのPrefabをInstantiate、4種のGetComponentsInChildrenで階層を検索して配列を受け取り、退場時にルートをDestroyする。遠征で使うPLACEHOLDER_Bolt3D.asset:63 と PLACEHOLDER_MineCrossbow3D.asset:63 は表示Prefabあり。弾の多い戦闘で生成回数に比例する。フレーム時間は未計測。再利用後の同じPrefabの単発・拡散・連射で生成/破棄数とCPU/GCを比較する。射手世代、ロック、衝突無効化、再入時の通知、シーンのアンロードを跨ぐ表示残留がないことを確認する。"
+      "notes": "[P2][性能] 3D直射弾の発射・命中・退場は接続済み。8e49bddの静的確認。ProjectileManager3D.cs:236,649,655,668–677 は弾ごとにルートを新規生成し、設定済みのPrefabをInstantiate、4種のGetComponentsInChildrenで階層を検索して配列を受け取り、退場時にルートをDestroyする。遠征で使うPLACEHOLDER_Bolt3D.asset:63 と PLACEHOLDER_MineCrossbow3D.asset:63 は表示Prefabあり。弾の多い戦闘で生成回数に比例する。フレーム時間は未計測。再利用後の同じPrefabの単発・拡散・連射で生成/破棄数とCPU/GCを比較する。射手世代、ロック、衝突無効化、再入時の通知、シーンのアンロードを跨ぐ表示残留がないことを確認する。\n\n【性能改修 #237・再検証】 単発・4発拡散を暖機後に反復し、表示ルートの生成数と処理時間を比較。弾の半径・向き・遅延・ロック警告、独自スクリプトを持つPrefabの寿命、別室の弾を保ったままの解放を検証した。 比較条件と測定値は docs/reports/experiments/2026-12-03_expedition-performance.md に記録。 実行 PlayMode PlayMode.8HvSvV24。回帰・計測試験 ProjectileVisuals3D_RepeatedSingleAndSpreadShotsReuseTheWarmVolley、ProjectileVisuals3D_FreshScriptedClonesKeepTheirLifecycleAndOtherRoomsShotsSurviveUnload、ProjectileVisuals3D_ResetFallbackRadiusHeadingAndDelayAndKeepPrefabPhysicsDisabled、WarningHud3D_WhenReleasedAttackIsInterrupted_ClearsOnlyItsFlyingLocks。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "eb228ee2c34713221e0ea13bea205274e58fa59302ef7883d2c3c3fc0251894e",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileVisualPool3D.cs": "e48f23c44bcae2f2e95d1599f774e491a0b758de0e86ad53a97b190c2ede2568",
+        "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "6154ca2a1f76ff112f2b97b379aac92a1bb3d6f39a650285b039082228db3945",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileVisuals.cs": "709f9c32371f47fcc18dfc96d439b2a0c7c8948188a3c83fe95898af23aff7b5",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "e2e97eb17c3bd17cfac62a4a3ebde069a9775b2481a46f06e4441d268e01b1c7"
+      }
     }
   },
   {
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
       "key": "reuse-native-3d-reflection-shield-art-between-casts",
-      "title": "反射盾の再発動時に同じ96×96の画像を再生成しないようにする",
-      "implementation_status": "planned",
-      "connection_status": "unconnected",
-      "verification": "unverified",
+      "title": "反射盾の画像を発動した区画が存在する間は共有し、最後の区画退出時に解放する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileReflectionShield3D.cs",
@@ -18738,25 +18913,37 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileReflectionShield3D.cs",
+          "symbol": "ProjectileReflectionShield3D.OnSceneUnloaded / ProjectileReflectionShield3D.Reset",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileReflectionShield3D.cs",
           "symbol": "ProjectileReflectionShield3D.ClearSprite",
           "kind": "call"
         }
       ],
       "tests": [
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileVisuals.cs"
       ],
-      "notes": "[P2][性能] 遠征の反射盾連携は接続済み。8e49bddの静的確認。ExpeditionMock3DScene.unity:6137 の持続5秒が終わり最後の盾が無効になると ProjectileReflectionShield3D.cs:196–199 が共有画像を破棄。次の発動で同:217–244 がColor32[9216]（配列本体36 KiB）、9,216回の平方根、Texture2D・Spriteの生成とGPU転送を繰り返す。実フレーム時間は未計測。画像をアセット化するか適切な存続期間で再利用し、期限切れを挟む2回目以降の発動で画像再生成がなく、反射、重複発動、盾やシーン退出時の解放が保たれることを確認する。"
+      "notes": "[P2][性能] 遠征の反射盾連携は接続済み。8e49bddの静的確認。ExpeditionMock3DScene.unity:6137 の持続5秒が終わり最後の盾が無効になると ProjectileReflectionShield3D.cs:196–199 が共有画像を破棄。次の発動で同:217–244 がColor32[9216]（配列本体36 KiB）、9,216回の平方根、Texture2D・Spriteの生成とGPU転送を繰り返す。実フレーム時間は未計測。画像をアセット化するか適切な存続期間で再利用し、期限切れを挟む2回目以降の発動で画像再生成がなく、反射、重複発動、盾やシーン退出時の解放が保たれることを確認する。\n\n【性能改修 #237・再検証】 前の盾が期限切れになった後の再発動を比較し、同じSpriteとTextureの再利用、最後の使用区画の解放、反射と重複発動を検証した。 比較条件と測定値は docs/reports/experiments/2026-12-03_expedition-performance.md に記録。 実行 PlayMode PlayMode.8HvSvV24。回帰・計測試験 ProjectileReflection3D_ReusesArtAfterExpiryAndReleasesItWithTheLastCastingRoom、ProjectileReflection3D_RecastStaysActiveAfterPreviousShieldIsDestroyed、ProjectileReflection3D_FastHomingShotKeepsCapturedDamageAndHitsItsOriginalShooter、ProjectileReflection3D_ProfilesArtAcrossExpiredCasts。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileReflectionShield3D.cs": "8b5b10277613c4fb489b38463b66218617f46e77c8aaaa2f073b60095d8bd5de",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "944fb97dd9265020c58de12713d48204d826d23da6be8351d0f75b53fc0efab9",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs": "50d2e787e3366d6befa10d1f034ca8b39b1c81b337d181afaf68e799f7a2c2e9",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileVisuals.cs": "709f9c32371f47fcc18dfc96d439b2a0c7c8948188a3c83fe95898af23aff7b5"
+      }
     }
   },
   {
     "feature": "ActionSystem_SharedExecution",
     "path": {
       "key": "avoid-global-action-scans-for-each-native-3d-defender",
-      "title": "個体ごとの防御同期で全員の実行中アクションを繰り返し走査する処理を削減する",
-      "implementation_status": "planned",
-      "connection_status": "unconnected",
-      "verification": "unverified",
+      "title": "個体ごとの実行中アクションを一度たどり、防御・アーマー消費・主行動を同期する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
@@ -18765,35 +18952,49 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
-          "symbol": "GameActionRuntime.Tick",
+          "symbol": "GameActionRuntime.Tick / GameActionRuntime.SyncDefense",
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
-          "symbol": "GameActionRuntime.SyncDefense",
-          "kind": "update"
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
+          "symbol": "ActionExecutionSystem.TryStart",
+          "kind": "write"
         },
         {
           "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
-          "symbol": "ActionExecutionSystem.CopyActive / GetConsumedArmor / GetPrimary",
+          "symbol": "ActionExecutionSystem.SyncDefense",
           "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
+          "symbol": "ActionExecutionSystem.DetachInstance",
+          "kind": "update"
         }
       ],
       "tests": [
         "Assets/Tests/EditMode/ActionExecutionTests.cs",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs"
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs"
       ],
-      "notes": "[P2][性能] 3D個体の防御同期は接続済み。8e49bddの静的確認。GameActionRuntime.cs:61,423–435,705–720 は毎固定更新で全登録個体それぞれにCopyActive、GetConsumedArmor、GetPrimaryを実行する。各メソッドは所有者に関係なく全アクション辞書を列挙する（ActionExecutionSystem.cs:531,567,673）。N体・M件の同時行動なら、防御同期だけで3×N×M件を訪問する。絶対時間は未計測。個体単位に実行情報を参照するか一括集計し、集団の規模・同時行動数を段階的に増やして訪問件数と固定更新のCPU時間を比較する。同時防御、優先モーション、消費アーマー、再登録、割り込み中に結果が変わらないことを確認する。"
+      "notes": "[P2][性能] 3D個体の防御同期は接続済み。8e49bddの静的確認。GameActionRuntime.cs:61,423–435,705–720 は毎固定更新で全登録個体それぞれにCopyActive、GetConsumedArmor、GetPrimaryを実行する。各メソッドは所有者に関係なく全アクション辞書を列挙する（ActionExecutionSystem.cs:531,567,673）。N体・M件の同時行動なら、防御同期だけで3×N×M件を訪問する。絶対時間は未計測。個体単位に実行情報を参照するか一括集計し、集団の規模・同時行動数を段階的に増やして訪問件数と固定更新のCPU時間を比較する。同時防御、優先モーション、消費アーマー、再登録、割り込み中に結果が変わらないことを確認する。\n\n【性能改修 #237・再検証】 4体×1件・16体×2件・48体×3件の行動を使い旧方式と所有者別集計の防御値・処理時間・GC件数を比較。割り込み・再登録後のガード状態と主行動の切替を確認した。 比較条件と測定値は docs/reports/experiments/2026-12-03_expedition-performance.md に記録。 実行 EditMode EditMode.DMbK9f0Y、PlayMode PlayMode.8HvSvV24。回帰・計測試験 DefenseSync_TracksGuardArmorPrimaryReplacementAndOwnerReuse、ProfileDefenseSync、Shield_WhenGuardingAndThenReregistered_KeepsTheActionAndRefreshesTheDisplay。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "0ec2450ef86cef80f3259bdcf8bcf9a2ee194a6f2ef9c68fdcab1ff08e7acee1",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "f077cf2188ab8a0fe40589f2c92c1d0d27e1d989e1b5c949401e40a0007ca2ae",
+        "Assets/MyAsset/Runtime/GameManager.cs": "b464b1bfd111d79cc9807ba5224fe79809e77f2f83579f01a06c1b6cd3a4ee9b",
+        "Assets/Tests/EditMode/ActionExecutionTests.cs": "b844cc7fa8373ec2067f71e75074aa9aa9d12737cd17995371dda3cfedfb0de4",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "50426e974fcf19ae9a07a375c4473cd3eb1e86a79e0fd2a6f96d509732174745",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "e2e97eb17c3bd17cfac62a4a3ebde069a9775b2481a46f06e4441d268e01b1c7"
+      }
     }
   },
   {
     "feature": "EquipmentSystem_EquipUnequip",
     "path": {
       "key": "skip-unchanged-native-3d-loadout-inventory-rescans",
-      "title": "装備・所持品が変わらないフレームの武器・コア・盾の全所持品照合を省く",
-      "implementation_status": "planned",
-      "connection_status": "unconnected",
-      "verification": "unverified",
+      "title": "武器・コア・盾の所持数をカテゴリ別に引き、所持品の変更後に再集計する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
@@ -18802,25 +19003,38 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
-          "symbol": "PlayerCombatLoadout3D.Synchronize",
+          "symbol": "PlayerCombatLoadout3D.Synchronize / PlayerCombatLoadout3D.Owns",
           "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
-          "symbol": "PlayerCombatLoadout3D.Owns",
-          "kind": "read"
         },
         {
           "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
           "symbol": "InventoryManager.GetCount",
           "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.Add / InventoryManager.RemoveMatching",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "ISaveable.Deserialize / ISaveableWithMissingEntry.RestoreMissingEntry",
+          "kind": "write"
         }
       ],
       "tests": [
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs",
-        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs"
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
+        "Assets/Tests/EditMode/InventorySystemTests.cs"
       ],
-      "notes": "[P3][性能] 騎士の装備状態と表示の同期は接続済み。8e49bddの静的確認。PlayerCombatLoadout3D.cs:186,401–419 は装備変更の有無に関係なく描画フレームごとに所持数を確認し、InventoryManager.cs:270–281 が毎回全所持エントリを走査する。片手で武器・コア・盾を設定した全99エントリの例では、静止中でも3×99件/フレーム。装備選択画面を開かなくても発生する。絶対時間は未計測。装備・所持数・登録世代・ロード等の変更に追従しつつ、変化のないフレームで全走査しないことを計測する。攻撃終了まで遅延する武器表示、両手持ち、取得・売却・スロット切替も回帰確認する。"
+      "notes": "[P3][性能] 騎士の装備状態と表示の同期は接続済み。8e49bddの静的確認。PlayerCombatLoadout3D.cs:186,401–419 は装備変更の有無に関係なく描画フレームごとに所持数を確認し、InventoryManager.cs:270–281 が毎回全所持エントリを走査する。片手で武器・コア・盾を設定した全99エントリの例では、静止中でも3×99件/フレーム。装備選択画面を開かなくても発生する。絶対時間は未計測。装備・所持数・登録世代・ロード等の変更に追従しつつ、変化のないフレームで全走査しないことを計測する。攻撃終了まで遅延する武器表示、両手持ち、取得・売却・スロット切替も回帰確認する。\n\n【性能改修 #237・再検証】 所持品99件で武器・コア・盾を照合し、所持内容が変わらない間の検索時間とGC件数を比較した。取得・消費・旧形式ロード・スロット変更、両手持ちと攻撃完了までの表示維持を確認した。 比較条件と測定値は docs/reports/experiments/2026-12-03_expedition-performance.md に記録。 実行 EditMode EditMode.DMbK9f0Y、PlayMode PlayMode.8HvSvV24。回帰・計測試験 CategoryCounts_FollowStackRemovalAcquisitionAndLegacySlotRestoration、ProfileLoadoutOwnership_With99InventoryEntries、GripSwitch_WithAnOwnedWeapon_SuspendsTheSelectedShieldAndResetsAtLoadoutBoundaries、WeaponSlot_DuringAcceptedWindup_LeavesTheCurrentWeaponUntilTheActionEnds、LoadoutWeight_WhenEquipmentChangesAndSlotReloads_RecalculatesFromCurrentGear。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "40c09bd93c3d6b0d88421500d01e37c6532fdb17e9f67103128c1cc9809803da",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "30bb59ef8166a5b6e38056783d82763d7b9ea4c6516d1dc04169e895bc2066ca",
+        "Assets/Tests/EditMode/InventorySystemTests.cs": "b87593a13ca2f2ee05f67bb37fc82fd1a867cb3cf5f17c64ef91b820e45b2914",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "fd55cd823407369d404f0b9ac9441324a21b6e8de24215629cad798c803f5e02",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "50426e974fcf19ae9a07a375c4473cd3eb1e86a79e0fd2a6f96d509732174745"
+      }
     }
   },
   {

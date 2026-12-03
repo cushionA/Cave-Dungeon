@@ -1,8 +1,33 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Game.Core
 {
     public enum ExpeditionSlotStatus { Empty, Ready, Unavailable }
+
+    /// <summary>一覧に必要な情報だけを保持する。ロード用の保存項目には参照を持たない。</summary>
+    public readonly struct ExpeditionSlotSummary
+    {
+        [Newtonsoft.Json.JsonConstructor]
+        public ExpeditionSlotSummary(ExpeditionSlotStatus status, int slotIndex = -1, string scenePath = null,
+            string savePointId = null, int cycleNumber = 0, string timestamp = null)
+        {
+            Status = status;
+            SlotIndex = slotIndex;
+            ScenePath = scenePath;
+            SavePointId = savePointId;
+            CycleNumber = cycleNumber;
+            Timestamp = timestamp;
+        }
+
+        public ExpeditionSlotStatus Status { get; }
+        public int SlotIndex { get; }
+        public string ScenePath { get; }
+        public string SavePointId { get; }
+        public int CycleNumber { get; }
+        public string Timestamp { get; }
+    }
 
     /// <summary>タイトルから再開するために検証した保存先とスロット。</summary>
     public readonly struct ExpeditionSlot
@@ -29,14 +54,54 @@ namespace Game.Core
 
     public static class ExpeditionLaunch
     {
+        /// <summary>ディスク検証はワーカーで行う。再開先がビルドに含まれるかは呼び出し元で確認する。</summary>
+        public static Task<ExpeditionSlotSummary[]> ReadSlotSummariesAsync(SaveDataStore store, int firstSlot, int count,
+            CancellationToken cancellationToken)
+        {
+            if (store == null) { throw new ArgumentNullException(nameof(store)); }
+            if ((uint)firstSlot >= SaveManager.k_MaxSlots || count < 1 || count > SaveManager.k_MaxSlots - firstSlot)
+            {
+                throw new ArgumentOutOfRangeException(nameof(count));
+            }
+            return Task.Run(() =>
+            {
+                var summaries = new ExpeditionSlotSummary[count];
+                for (int i = 0; i < count; i++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    summaries[i] = store.ReadExpeditionSummary(firstSlot + i, cancellationToken);
+                }
+                return summaries;
+            }, cancellationToken);
+        }
+
+        public static ExpeditionSlotSummary ReadSlotSummary(SaveDataStore store, int slot, Func<string, bool> isSupportedScene)
+        {
+            var unavailable = new ExpeditionSlotSummary(ExpeditionSlotStatus.Unavailable);
+            if (store == null || (uint)slot >= SaveManager.k_MaxSlots || isSupportedScene == null) { return unavailable; }
+            ExpeditionSlotSummary summary = store.ReadExpeditionSummary(slot);
+            return summary.Status == ExpeditionSlotStatus.Ready && !isSupportedScene(summary.ScenePath)
+                ? unavailable : summary;
+        }
+
         public static ExpeditionSlot ReadSlot(SaveDataStore store, int slot, Func<string, bool> isSupportedScene)
         {
             var unavailable = new ExpeditionSlot(ExpeditionSlotStatus.Unavailable);
             if (store == null || (uint)slot >= SaveManager.k_MaxSlots || isSupportedScene == null) { return unavailable; }
             if (!store.HasSlotFiles(slot)) { return new ExpeditionSlot(ExpeditionSlotStatus.Empty); }
 
-            SaveSlotData saved = store.ReadFromDisk(slot, logFailures: false, out string sourceText);
-            if (saved?.slotIndex != slot || saved.entries == null) { return unavailable; }
+            SaveSlotData saved = store.ReadForLaunch(slot, out string sourceText);
+            if (saved?.slotIndex != slot) { return unavailable; }
+            ExpeditionSlotSummary summary = Describe(saved);
+            return summary.Status == ExpeditionSlotStatus.Ready && isSupportedScene(summary.ScenePath)
+                ? new ExpeditionSlot(ExpeditionSlotStatus.Ready, saved, summary.ScenePath, summary.SavePointId, summary.CycleNumber, sourceText)
+                : unavailable;
+        }
+
+        internal static ExpeditionSlotSummary Describe(SaveSlotData saved)
+        {
+            var unavailable = new ExpeditionSlotSummary(ExpeditionSlotStatus.Unavailable);
+            if (saved?.entries == null) { return unavailable; }
             int cycleNumber = 1;
             if (saved.entries.TryGetValue(ExpeditionPlaythrough.k_SaveId, out object cycle)
                 && !ExpeditionPlaythrough.TryReadCycle(cycle, out cycleNumber)) { return unavailable; }
@@ -46,8 +111,8 @@ namespace Game.Core
             bool valid = saved.entries.ContainsKey(ExpeditionCheckpoint.k_SaveId)
                 ? ExpeditionCheckpoint.TryReadDestination(saved, out scenePath, out savePointId)
                 : ExpeditionNextPlaythrough.TryReadStartScene(saved, out scenePath) && cycleNumber >= 2;
-            return valid && isSupportedScene(scenePath)
-                ? new ExpeditionSlot(ExpeditionSlotStatus.Ready, saved, scenePath, savePointId, cycleNumber, sourceText)
+            return valid
+                ? new ExpeditionSlotSummary(ExpeditionSlotStatus.Ready, saved.slotIndex, scenePath, savePointId, cycleNumber, saved.timestamp)
                 : unavailable;
         }
 

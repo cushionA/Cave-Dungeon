@@ -29,6 +29,7 @@ namespace Game.Core
         private readonly Dictionary<int, ActionDefinitionSnapshot> _definitions = new Dictionary<int, ActionDefinitionSnapshot>();
         private readonly Dictionary<int, int> _definitionVersions = new Dictionary<int, int>();
         private readonly Dictionary<int, int> _actors = new Dictionary<int, int>();
+        private readonly Dictionary<int, List<Instance>> _activeByOwner = new();
         private readonly Dictionary<long, Instance> _instances = new Dictionary<long, Instance>();
         private readonly Dictionary<long, int> _completedSources = new Dictionary<long, int>();
         private readonly HashSet<long> _interruptedSources = new HashSet<long>();
@@ -62,6 +63,7 @@ namespace Game.Core
             if (!_disposed && !_actors.ContainsKey(ownerHash))
             {
                 _actors.Add(ownerHash, _nextActorVersion++);
+                _activeByOwner.Add(ownerHash, new List<Instance>());
             }
         }
 
@@ -86,11 +88,12 @@ namespace Game.Core
             bool hadStatefulAction = false;
             for (int i = 0; i < removed.Count; i++)
             {
-                _instances.Remove(removed[i].execution.instanceId);
+                DetachInstance(removed[i]);
                 DetachGroupMember(removed[i], true);
                 hadGameplay |= !removed[i].execution.definition.motionOnly;
                 hadStatefulAction |= AffectsActState(removed[i].execution.definition);
             }
+            _activeByOwner.Remove(ownerHash);
             List<long> sources = new List<long>();
             foreach (KeyValuePair<long, int> pair in _completedSources)
             {
@@ -257,7 +260,7 @@ namespace Game.Core
                 {
                     long id = conflicts[i];
                     Instance previous = _instances[id];
-                    _instances.Remove(id);
+                    DetachInstance(previous);
                     bool completed = id == completedSourceId;
                     DetachGroupMember(previous, !completed && previous.execution.groupId != groupId);
                     _completedSources[id] = request.ownerHash;
@@ -290,6 +293,7 @@ namespace Game.Core
                 pendingTransitions = definition.transitions.Count > 0 ? new bool[definition.transitions.Count] : Array.Empty<bool>(),
             };
             _instances.Add(instanceId, state);
+            _activeByOwner[request.ownerHash].Add(state);
             group.members.Add(instanceId);
             if (!definition.motionOnly)
             {
@@ -673,20 +677,57 @@ namespace Game.Core
             float consumed = 0f;
             foreach (Instance state in _instances.Values)
             {
-                if (state.execution.ownerHash != ownerHash || state.execution.definition.motionOnly)
+                if (state.execution.ownerHash == ownerHash && !state.execution.definition.motionOnly)
                 {
-                    continue;
-                }
-                IReadOnlyList<ActionEffect> effects = state.execution.definition.effects;
-                for (int i = 0; i < effects.Count; i++)
-                {
-                    if (effects[i].type == ActionEffectType.Armor && effects[i].IsActive(state.execution.elapsed))
-                    {
-                        consumed += state.armorConsumed[i];
-                    }
+                    AccumulateConsumedArmor(state, ref consumed);
                 }
             }
             return consumed;
+        }
+
+        private static void AccumulateConsumedArmor(Instance state, ref float consumed)
+        {
+            IReadOnlyList<ActionEffect> effects = state.execution.definition.effects;
+            for (int i = 0; i < effects.Count; i++)
+            {
+                if (effects[i].type == ActionEffectType.Armor && effects[i].IsActive(state.execution.elapsed))
+                {
+                    consumed += state.armorConsumed[i];
+                }
+            }
+        }
+
+        /// <summary>実行中の行動が決めるガード・アーマー消費・主行動の経過時間を更新する。</summary>
+        public void SyncDefense(int ownerHash, ref CharacterDefenseState defense)
+        {
+            defense.guardElapsedTime = 0f;
+            defense.isGuarding = false;
+            defense.actionArmorConsumed = 0f;
+            defense.actionElapsedTime = 0f;
+            if (!_activeByOwner.TryGetValue(ownerHash, out List<Instance> active)) { return; }
+            Instance primary = null;
+            foreach (Instance state in active)
+            {
+                ref readonly ActionExecution current = ref state.execution;
+                if (AffectsActState(current.definition) && (primary == null || HigherPrimary(current, primary.execution)))
+                {
+                    primary = state;
+                }
+                if (current.definition.motionOnly) { continue; }
+                AccumulateConsumedArmor(state, ref defense.actionArmorConsumed);
+                if (current.phase == AnimationPhase.Active && (current.definition.gameplay & ActionGameplayFlags.Guard) != 0)
+                {
+                    defense.isGuarding = true;
+                    defense.guardElapsedTime = Math.Max(defense.guardElapsedTime, current.phaseElapsed);
+                }
+            }
+            if (primary != null) { defense.actionElapsedTime = primary.execution.elapsed; }
+        }
+
+        private void DetachInstance(Instance state)
+        {
+            _instances.Remove(state.execution.instanceId);
+            _activeByOwner[state.execution.ownerHash].Remove(state);
         }
 
         public void Dispose()
@@ -713,6 +754,7 @@ namespace Game.Core
             _interruptedSources.Clear();
             _pendingSourceNotifications.Clear();
             _actors.Clear();
+            _activeByOwner.Clear();
             _definitions.Clear();
             _definitionVersions.Clear();
             _tickRequests.Clear();
@@ -874,7 +916,7 @@ namespace Game.Core
             {
                 return false;
             }
-            _instances.Remove(id);
+            DetachInstance(state);
             DetachGroupMember(state, kind == ActionSignalKind.Interrupted);
             if (_actors.ContainsKey(state.execution.ownerHash))
             {

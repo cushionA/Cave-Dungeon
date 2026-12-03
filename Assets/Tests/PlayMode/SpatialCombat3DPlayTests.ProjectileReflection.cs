@@ -1,15 +1,44 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.SceneManagement;
 
 namespace Game.Tests.PlayMode
 {
     public sealed partial class SpatialCombat3DPlayTests
     {
+        [UnityTest]
+        public IEnumerator ProjectileReflection3D_ReusesArtAfterExpiryAndReleasesItWithTheLastCastingRoom()
+        {
+            var (knight, sister) = CreateShieldPair();
+            CharacterActor3D otherKnight = CreateActor(_otherRoom, "Other knight", Vector3.zero,
+                CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D otherSister = CreateActor(_otherRoom, "Other sister", Vector3.left * 2f,
+                CharacterBelong.Ally, CharacterFeature.Companion);
+            yield return null;
+            Assert.That(ProjectileReflectionShield3D.TryActivate(sister, knight, 0.04f, 0.75f), Is.True);
+            Sprite image = ActiveShieldArt(_room);
+            Texture2D texture = image.texture;
+            yield return new WaitForSeconds(0.08f);
+            yield return null;
+            Assert.That(_room.GetRootGameObjects().Any(root => root.name == "[Reflection Shield]" && root.activeSelf), Is.False);
+            Assert.That(ProjectileReflectionShield3D.TryActivate(sister, knight, 2f, 0.75f), Is.True);
+            Assert.That(ActiveShieldArt(_room), Is.SameAs(image));
+            Assert.That(ProjectileReflectionShield3D.TryActivate(otherSister, otherKnight, 2f, 0.75f), Is.True);
+            Assert.That(ActiveShieldArt(_otherRoom), Is.SameAs(image));
+
+            yield return SceneManager.UnloadSceneAsync(_room);
+            Assert.That(ActiveShieldArt(_otherRoom).texture, Is.SameAs(texture));
+            yield return SceneManager.UnloadSceneAsync(_otherRoom);
+            yield return null;
+            Assert.That(image == null && texture == null, Is.True);
+        }
+
         [UnityTest]
         public IEnumerator ProjectileReflection3D_FastHomingShotKeepsCapturedDamageAndHitsItsOriginalShooter()
         {
