@@ -705,24 +705,7 @@ namespace Game.Runtime
         private void SyncDefense(int owner)
         {
             if (!GameManager.IsCharacterValid(owner)) { return; }
-            bool guarding = false;
-            float guardTime = 0f;
-            Execution.CopyActive(owner, _active);
-            for (int i = 0; i < _active.Count; i++)
-            {
-                ActionExecution current = _active[i];
-                if (!current.definition.motionOnly && current.phase == AnimationPhase.Active
-                    && (current.definition.gameplay & ActionGameplayFlags.Guard) != 0)
-                {
-                    guarding = true;
-                    guardTime = Math.Max(guardTime, current.phaseElapsed);
-                }
-            }
-            ref CharacterDefenseState defense = ref _data.GetDefenseState(owner);
-            defense.guardElapsedTime = guardTime;
-            defense.isGuarding = guarding;
-            defense.actionArmorConsumed = Execution.GetConsumedArmor(owner);
-            defense.actionElapsedTime = Execution.GetPrimary(owner, out ActionExecution primary) ? primary.elapsed : 0f;
+            Execution.SyncDefense(owner, ref _data.GetDefenseState(owner));
         }
 
         private bool StartBuiltin(int owner, Builtin kind, Vector2 direction, float speedMultiplier = 1f,

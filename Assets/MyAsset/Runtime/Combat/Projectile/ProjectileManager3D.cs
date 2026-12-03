@@ -54,7 +54,9 @@ namespace Game.Runtime
             public ulong leaseId;
             public Scene scene;
             public PhysicsScene world;
-            public GameObject visual;
+            public ProjectileVisualPool3D visualPool;
+            public ProjectileVisualPool3D.Presenter presenter;
+            public GameObject visual => presenter?.Root;
             public Vector3 position;
             public Vector3 direction;
             public float elapsed;
@@ -109,6 +111,7 @@ namespace Game.Runtime
             }
         }
 
+        private readonly Dictionary<Scene, ProjectileVisualPool3D> _visualPools = new();
         private readonly List<Shot> _active = new List<Shot>(16);
         private readonly List<Shot> _tick = new List<Shot>(16);
         private readonly ProjectileSpatialIndex<Shot, PhysicsScene> _spatial = new ProjectileSpatialIndex<Shot, PhysicsScene>(SampleFlight);
@@ -131,7 +134,24 @@ namespace Game.Runtime
             ClearAll();
         }
 
-        private void OnDisable() => ClearAll();
+        private void OnEnable() => SceneManager.sceneUnloaded += OnSceneUnloaded;
+
+        private void OnDisable()
+        {
+            SceneManager.sceneUnloaded -= OnSceneUnloaded;
+            ClearAll();
+        }
+
+        private void OnSceneUnloaded(Scene scene)
+        {
+            if (!_visualPools.Remove(scene, out ProjectileVisualPool3D pool)) { return; }
+            pool.Dispose();
+            for (int i = _active.Count - 1; i >= 0; i--)
+            {
+                // 予告の終了通知から別の弾が取り消されることがある。
+                if (i < _active.Count && _active[i].scene == scene) { Retire(_active[i]); }
+            }
+        }
 
         internal bool Spawn(Scene scene, Vector3 position, Vector3 direction, in AttackProfile3D shape,
             in MagicDefinition magic, in AttackMotionData attack, in AttackContext context, ActorRef explicitTarget,
@@ -233,7 +253,12 @@ namespace Game.Runtime
 
         private bool ActivateShot(Shot shot, GameObject prefab, ref GameObject warning)
         {
-            shot.visual = CreateVisual(shot, prefab);
+            if (!_visualPools.TryGetValue(shot.scene, out shot.visualPool))
+            {
+                shot.visualPool = new ProjectileVisualPool3D(shot.scene);
+                _visualPools.Add(shot.scene, shot.visualPool);
+            }
+            shot.presenter = shot.visualPool.Rent(prefab, shot.position, shot.direction, shot.shape.projectileRadius);
             shot.warning = warning;
             warning = null;
             shot.active = true;
@@ -376,6 +401,8 @@ namespace Game.Runtime
             try
             {
                 while (_active.Count != 0) { Retire(_active[_active.Count - 1]); }
+                foreach (ProjectileVisualPool3D pool in _visualPools.Values) { pool.Dispose(); }
+                _visualPools.Clear();
             }
             finally
             {
@@ -642,40 +669,10 @@ namespace Game.Runtime
             _spatial.Invalidate();
             GameObject warning = shot.warning;
             shot.warning = null;
+            ProjectileVisualPool3D.Presenter presenter = shot.presenter;
+            shot.presenter = null;
             AttackWarningPresentation.HideGroundImpact(warning);
-            if (shot.visual != null)
-            {
-                shot.visual.SetActive(false);
-                if (shot.visual != null) { Destroy(shot.visual); }
-            }
-        }
-
-        private static GameObject CreateVisual(Shot shot, GameObject prefab)
-        {
-            GameObject root = new GameObject("[Projectile 3D]");
-            root.SetActive(false);
-            SceneManager.MoveGameObjectToScene(root, shot.scene);
-            root.transform.SetPositionAndRotation(shot.position, Quaternion.LookRotation(shot.direction));
-            if (prefab == null)
-            {
-                GameObject sphere = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                sphere.GetComponent<Collider>().enabled = false;
-                sphere.transform.SetParent(root.transform, false);
-                sphere.transform.localScale = Vector3.one * (2f * shot.shape.projectileRadius);
-                return root;
-            }
-
-            GameObject visual = Instantiate(prefab, root.transform, false);
-            // このPrefabは表示専用。接触は発射時に記録したワールドでのスイープに任せる。
-            foreach (Collider collider in visual.GetComponentsInChildren<Collider>(true)) { collider.enabled = false; }
-            foreach (Collider2D collider in visual.GetComponentsInChildren<Collider2D>(true)) { collider.enabled = false; }
-            foreach (Rigidbody body in visual.GetComponentsInChildren<Rigidbody>(true))
-            {
-                body.isKinematic = true;
-                body.detectCollisions = false;
-            }
-            foreach (Rigidbody2D body in visual.GetComponentsInChildren<Rigidbody2D>(true)) { body.simulated = false; }
-            return root;
+            shot.visualPool.Return(presenter);
         }
 
         private static bool IsFinite(Vector3 value) =>

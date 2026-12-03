@@ -101,6 +101,7 @@ namespace Game.Tests.PlayMode
             CharacterActor3D[] observers = new CharacterActor3D[observerCount];
             CharacterActor3D[] targets = new CharacterActor3D[targetCount];
             EncounterSighting3D[] chosen = new EncounterSighting3D[observerCount];
+            EncounterSighting3D[] enemyChoices = new EncounterSighting3D[targetCount];
             LayerMask obstruction = LayerMask.GetMask("Ground");
             for (int i = 0; i < observerCount; i++)
             {
@@ -140,7 +141,7 @@ namespace Game.Tests.PlayMode
                 MeasureSamples(Capture, "Native3D.Capture." + suffix);
 
                 long tick = _observation.Tick;
-                MeasureSamples(ChooseTargets, "Native3D.SharedTargetSelection." + suffix);
+                MeasureSelections(suffix);
                 Assert.That(_observation.Tick, Is.EqualTo(tick));
                 int expectedPerFaction = covered ? 0 : observerCount * targetCount;
                 Assert.That(_observation.SightingsFor(CharacterBelong.Ally), Has.Count.EqualTo(expectedPerFaction));
@@ -166,7 +167,7 @@ namespace Game.Tests.PlayMode
             wall.size = new Vector3(20f, 2f, 0.04f);
             MeasureSamples(Capture, "Native3D.Capture.Mixed");
             long mixedTick = _observation.Tick;
-            MeasureSamples(ChooseTargets, "Native3D.SharedTargetSelection.Mixed");
+            MeasureSelections("Mixed");
             Assert.That(_observation.Tick, Is.EqualTo(mixedTick));
             for (int i = 0; i < observers.Length; i++)
             {
@@ -188,11 +189,40 @@ namespace Game.Tests.PlayMode
 
             void Capture() => _observation.Capture(participants, sightRange, obstruction, _room);
 
-            void ChooseTargets()
+            void MeasureSelections(string suffix)
             {
-                for (int i = 0; i < observers.Length; i++)
+                MeasureSamples(() => Choose(0, chosen), "Native3D.SharedTargetSelection." + suffix);
+                MeasureSamples(() => Choose(observerCount, enemyChoices), "Native3D.EnemyTargetSelection." + suffix);
+                CheckAgainstReports(observers, chosen, CharacterBelong.Ally);
+                CheckAgainstReports(targets, enemyChoices, CharacterBelong.Enemy);
+            }
+
+            void Choose(int offset, EncounterSighting3D[] results)
+            {
+                for (int i = 0; i < results.Length; i++)
                 {
-                    _observation.TryChooseSighting(participants[i], default, out chosen[i]);
+                    _observation.TryChooseSighting(participants[offset + i], default, out results[i]);
+                }
+            }
+
+            void CheckAgainstReports(CharacterActor3D[] recipients, EncounterSighting3D[] results, CharacterBelong faction)
+            {
+                IReadOnlyList<EncounterSighting3D> sightings = _observation.SightingsFor(faction);
+                for (int i = 0; i < recipients.Length; i++)
+                {
+                    ActorRef recipient = recipients[i].Actor;
+                    Vector3 feet = recipients[i].Motor.FeetPosition;
+                    EncounterSighting3D expected = default;
+                    float nearest = float.PositiveInfinity;
+                    foreach (EncounterSighting3D sighting in sightings)
+                    {
+                        float distance = (sighting.Position - feet).sqrMagnitude;
+                        bool directReport = sighting.Target == expected.Target && sighting.Observer == recipient;
+                        if (distance >= nearest && !directReport) { continue; }
+                        expected = sighting;
+                        nearest = distance;
+                    }
+                    Assert.That(results[i], Is.EqualTo(expected));
                 }
             }
         }
@@ -371,10 +401,10 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator Capture_WhenParticipantsAreReorderedOrDuplicated_ProducesStableReports()
         {
-            ActorRef a = CreateActor(_room, "Ally A", Vector3.zero, CharacterBelong.Ally).Actor;
+            ActorRef a = CreateActor(_room, "Ally A", Vector3.left, CharacterBelong.Ally).Actor;
             ActorRef b = CreateActor(_room, "Ally B", Vector3.right, CharacterBelong.Ally).Actor;
             ActorRef c = CreateActor(_room, "Enemy A", Vector3.forward, CharacterBelong.Enemy).Actor;
-            ActorRef d = CreateActor(_room, "Enemy B", new Vector3(1f, 0f, 1f), CharacterBelong.Enemy).Actor;
+            ActorRef d = CreateActor(_room, "Enemy B", Vector3.back, CharacterBelong.Enemy).Actor;
             _observation.Capture(new[] { b, d, a, b, c, c }, 4f, Physics.DefaultRaycastLayers);
             (ActorRef observer, ActorRef target)[] allyPairs = GetPairs(CharacterBelong.Ally);
             (ActorRef observer, ActorRef target)[] enemyPairs = GetPairs(CharacterBelong.Enemy);
@@ -384,6 +414,11 @@ namespace Game.Tests.PlayMode
             _observation.Capture(new[] { c, a, d, b }, 4f, Physics.DefaultRaycastLayers);
             Assert.That(GetPairs(CharacterBelong.Ally), Is.EqualTo(allyPairs));
             Assert.That(GetPairs(CharacterBelong.Enemy), Is.EqualTo(enemyPairs));
+            foreach (ActorRef recipient in new[] { a, b })
+            {
+                Assert.That(_observation.TryChooseSighting(recipient, default, out EncounterSighting3D tied), Is.True);
+                Assert.That((tied.Target, tied.Observer), Is.EqualTo((allyPairs[0].target, recipient)));
+            }
             Assert.That(_observation.SightingsFor(CharacterBelong.Ally | CharacterBelong.Enemy), Is.Empty);
             yield return null;
         }
