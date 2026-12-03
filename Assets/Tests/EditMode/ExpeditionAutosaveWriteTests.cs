@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
 using Game.Core;
+using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -32,13 +33,15 @@ namespace Game.Tests.EditMode
             public WriteOnlyValue(string amount) { this.amount = int.Parse(amount); }
         }
 
-        private sealed class TypedExtension : ISaveable
+        private sealed class TypedExtension<T> : ISaveable
         {
-            public string SaveId => "extension.typed";
-            public object Live = new TypedValue { amount = 17 };
-            public TypedValue Restored;
+            public string SaveId { get; }
+            public object Live;
+            public T Restored;
+
+            public TypedExtension(string id, T initial) { SaveId = id; Live = initial; }
             public object Serialize() => Live;
-            public void Deserialize(object data) { Restored = (TypedValue)data; }
+            public void Deserialize(object data) { Restored = (T)data; }
         }
 
         private static readonly CharacterVitals s_Vitals = new CharacterVitals { currentHp = 18, currentMp = 5, currentStamina = 8 };
@@ -83,23 +86,29 @@ namespace Game.Tests.EditMode
         [Test]
         public void Worker_TypedExtensionLoadsTheOriginalTypeAndCapturedValueFromMemory()
         {
-            var extension = new TypedExtension();
+            var extension = new TypedExtension<TypedValue>("extension.typed", new TypedValue { amount = 17 });
+            var token = new JObject { ["choice"] = "initial" };
+            var metadata = new TypedExtension<JObject>("extension.metadata", token);
             _saves.Register(extension);
+            _saves.Register(metadata);
             var write = Ticket().Begin("World", "Entry", s_Vitals);
             Assert.NotNull(write);
             ((TypedValue)extension.Live).amount = 42;
+            token["choice"] = "later";
             write.Finish();
             Assert.IsTrue(write.Succeeded);
 
             Assert.IsTrue(_saves.Load(0));
             Assert.AreNotSame(extension.Live, extension.Restored);
             Assert.AreEqual(17, extension.Restored.amount);
+            Assert.AreNotSame(token, metadata.Restored);
+            Assert.AreEqual("initial", (string)metadata.Restored["choice"]);
         }
 
         [Test]
         public void Worker_UnrestorableExtensionFailsBeforeReplacingDiskOrTheLoadableMemorySlot()
         {
-            var extension = new TypedExtension();
+            var extension = new TypedExtension<TypedValue>("extension.typed", new TypedValue { amount = 17 });
             _saves.Register(extension);
             var initial = Ticket().Begin("World", "Previous", s_Vitals);
             Assert.NotNull(initial);
