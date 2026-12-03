@@ -100,14 +100,19 @@ namespace Game.Runtime
             return true;
         }
 
-        internal bool TryAutosaveCurrentSlot(ActorRef expectedActor, ExpeditionCheckpoint.AutosaveTicket? ticket = null,
-            System.Func<bool> canCommit = null)
+        internal bool TryAutosaveCurrentSlot(ActorRef expectedActor)
         {
             if (!TryGetKnight(out ActorRef actor) || actor != expectedActor) { return false; }
-            CharacterVitals vitals = GameManager.Data.GetVitals(actor.Hash);
-            if (ticket.HasValue) { return ticket.Value.TryWrite(gameObject.scene.path, savePointId, vitals, canCommit); }
             return ExpeditionCheckpoint.TryAutosaveCurrentSlot(GameManager.Saves, Store,
-                gameObject.scene.path, savePointId, vitals);
+                gameObject.scene.path, savePointId, GameManager.Data.GetVitals(actor.Hash));
+        }
+
+        internal ExpeditionCheckpoint.PendingWrite BeginAutosave(ActorRef expectedActor,
+            ExpeditionCheckpoint.AutosaveTicket ticket, System.Func<bool> canCommit)
+        {
+            if (!TryGetKnight(out ActorRef actor) || actor != expectedActor) { return null; }
+            CharacterVitals vitals = GameManager.Data.GetVitals(actor.Hash);
+            return ticket.Begin(gameObject.scene.path, savePointId, vitals, canCommit);
         }
 
         public bool TryRestoreCurrentSlot()

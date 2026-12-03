@@ -60,8 +60,11 @@ namespace Game.Core
                 return;
             }
 
-            _allowedByName[fullName] = type;
-            _allowedTypes.Add(type);
+            lock (_allowedByName)
+            {
+                _allowedByName[fullName] = type;
+                _allowedTypes.Add(type);
+            }
         }
 
         /// <summary>
@@ -81,7 +84,7 @@ namespace Game.Core
             {
                 return false;
             }
-            return _allowedTypes.Contains(type);
+            lock (_allowedByName) { return _allowedTypes.Contains(type); }
         }
 
         /// <summary>
@@ -97,7 +100,7 @@ namespace Game.Core
                 return false;
             }
 
-            return _allowedByName.TryGetValue(typeName, out type);
+            lock (_allowedByName) { return _allowedByName.TryGetValue(typeName, out type); }
         }
 
         /// <summary>
@@ -250,8 +253,11 @@ namespace Game.Core
         /// </summary>
         public static void Reset()
         {
-            _allowedByName.Clear();
-            _allowedTypes.Clear();
+            lock (_allowedByName)
+            {
+                _allowedByName.Clear();
+                _allowedTypes.Clear();
+            }
         }
     }
 }

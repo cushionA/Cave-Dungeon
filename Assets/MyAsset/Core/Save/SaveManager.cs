@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using UnityEngine;
 
 namespace Game.Core
@@ -49,6 +50,9 @@ namespace Game.Core
         private readonly ulong[] _slotRevisions = new ulong[k_MaxSlots];
         private readonly List<ISaveable> _saveables;
         private readonly HashSet<string> _registeredIds;
+        private readonly HashSet<ISaveable> _detachedProviders = new();
+        private object _autosaveGeneration = new object();
+        internal object AutosaveGeneration => Volatile.Read(ref _autosaveGeneration);
         private int _activeSlotIndex;
         private Operation _operation;
 
@@ -109,6 +113,13 @@ namespace Game.Core
             _registeredIds.Add(saveable.SaveId);
         }
 
+        // These providers return a new, exclusively owned managed DTO (or an immutable value).
+        internal void RegisterDetached(ISaveable saveable)
+        {
+            Register(saveable);
+            _detachedProviders.Add(saveable);
+        }
+
         /// <summary>ISaveableを解除。シーン遷移時などに使用。</summary>
         public void Unregister(ISaveable saveable)
         {
@@ -120,6 +131,7 @@ namespace Game.Core
             if (_saveables.Remove(saveable))
             {
                 _registeredIds.Remove(saveable.SaveId);
+                _detachedProviders.Remove(saveable);
             }
         }
 
@@ -155,7 +167,7 @@ namespace Game.Core
         }
 
         /// <summary>スロットを更新せずに状態を取得する。次周用では周回ごとの項目を除く。</summary>
-        internal SaveSlotData CaptureSlot(int slotIndex, bool forNextPlaythrough = false)
+        internal SaveSlotData CaptureSlot(int slotIndex, bool forNextPlaythrough = false, bool forWorker = false)
         {
             if (_operation != Operation.None || !IsValidSlot(slotIndex)) { return null; }
 
@@ -172,8 +184,10 @@ namespace Game.Core
                     }
                     else
                     {
-                        slotData.entries[saveable.SaveId] = saveable is ISaveableForDestinationSlot destination
+                        object value = saveable is ISaveableForDestinationSlot destination
                             ? destination.SerializeForSlot(slotIndex) : saveable.Serialize();
+                        slotData.entries[saveable.SaveId] = forWorker && !_detachedProviders.Contains(saveable)
+                            ? SaveDataStore.FreezeExtensionEntry(value) : value;
                     }
                 }
                 return slotData;
@@ -359,6 +373,7 @@ namespace Game.Core
 
         private void ReplaceSlot(int slotIndex, SaveSlotData data)
         {
+            if (slotIndex == _activeSlotIndex) { Volatile.Write(ref _autosaveGeneration, new object()); }
             _slots[slotIndex] = data;
             _slotRevisions[slotIndex]++;
         }
@@ -366,6 +381,7 @@ namespace Game.Core
         private void SelectSlot(int slotIndex)
         {
             if (_activeSlotIndex == slotIndex) { return; }
+            Volatile.Write(ref _autosaveGeneration, new object());
             _activeSlotIndex = slotIndex;
             ActiveSlotRevision++;
         }
@@ -386,6 +402,9 @@ namespace Game.Core
             LoadRevision = 0;
             _saveables.Clear();
             _registeredIds.Clear();
+            _detachedProviders.Clear();
+            Volatile.Write(ref _autosaveGeneration, new object());
+            ActiveSlotRevision++;
             for (int i = 0; i < _slots.Length; i++)
             {
                 _slots[i] = null;

@@ -258,6 +258,55 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Autosave_SlowStorageKeepsFramesAdvancingAndFlushesAnOverlappingVictory()
+        {
+            using var entered = new System.Threading.ManualResetEventSlim();
+            using var release = new System.Threading.ManualResetEventSlim();
+            int mainThread = System.Threading.Thread.CurrentThread.ManagedThreadId;
+            int workerThread = mainThread;
+            _store.BeforeAutosaveWriteForTest = () =>
+            {
+                workerThread = System.Threading.Thread.CurrentThread.ManagedThreadId;
+                entered.Set();
+                if (!release.Wait(System.TimeSpan.FromSeconds(5))) { throw new System.TimeoutException(); }
+            };
+
+            int owner = _knight.Actor.Hash;
+            try
+            {
+                GameManager.Data.GetVitals(owner).currentHp = 34;
+                CompleteEncounter();
+                float timeout = Time.realtimeSinceStartup + 4f;
+                while (!entered.IsSet && Time.realtimeSinceStartup < timeout) { yield return null; }
+                Assert.IsTrue(entered.IsSet);
+                Assert.AreNotEqual(mainThread, workerThread);
+                int before = Time.frameCount;
+                yield return null;
+                yield return null;
+                Assert.Greater(Time.frameCount, before);
+                Assert.IsFalse(_store.HasSlotFile(k_ActiveSlot));
+                Assert.IsTrue(_autosave.WaitForPendingSave().MoveNext());
+
+                CompleteEncounter();
+                GameManager.Data.GetVitals(owner).currentHp = 26;
+                GameManager.Flags.SetGlobalFlag(k_Completion, true);
+            }
+            finally
+            {
+                _store.BeforeAutosaveWriteForTest = null;
+                release.Set();
+            }
+
+            yield return _autosave.WaitForPendingSave();
+            using var resumed = new GameManagerCore();
+            resumed.Saves.SetActiveSlot(k_ActiveSlot);
+            Assert.IsTrue(ExpeditionCheckpoint.TryRestoreCurrentSlot(resumed.Saves, _store, k_Origin, k_Checkpoint,
+                out ExpeditionCheckpoint.Resources saved));
+            Assert.AreEqual(26, saved.Hp);
+            Assert.IsTrue(resumed.Flags.GetGlobalFlag(k_Completion));
+        }
+
+        [UnityTest]
         public IEnumerator Autosave_WhenPreparingAnIntentionalUnload_WritesBeforeTheCheckpointAndKnightLeave()
         {
             GameManager.Data.GetVitals(_knight.Actor.Hash).currentHp = 37;
