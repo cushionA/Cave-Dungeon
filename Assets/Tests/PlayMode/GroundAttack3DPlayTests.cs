@@ -15,6 +15,7 @@ namespace Game.Tests.PlayMode
         private Scene _room;
         private PhysicsScene _physics;
         private Game.Core.CharacterInfo _characterInfo;
+        private AttackWarningPresentation _presentation;
 
         [UnitySetUp]
         public IEnumerator CreateRoom()
@@ -27,19 +28,21 @@ namespace Game.Tests.PlayMode
                 new CreateSceneParameters(LocalPhysicsMode.Physics3D));
             _physics = _room.GetPhysicsScene();
             _characterInfo = TestSceneHelper.CreateTestCharacterInfo();
+            _presentation = new AttackWarningPresentation();
         }
 
         [UnityTearDown]
         public IEnumerator UnloadRoom()
         {
             if (_room.isLoaded) { yield return SceneManager.UnloadSceneAsync(_room); }
+            _presentation?.Dispose();
             if (_characterInfo != null) { Object.Destroy(_characterInfo); }
             TestSceneHelper.Cleanup();
             yield return null;
         }
 
         [UnityTest]
-        public IEnumerator GroundAttack_WhenBridgeIsAboveAnotherFloor_ClipsWarningAndDistinguishesOccupants()
+        public IEnumerator GroundAttack_WhenBridgeIsAboveAnotherFloor_ShowsFullCircleAndDistinguishesOccupants()
         {
             BoxCollider upperFloor = CreateFloor("Narrow bridge", 4f, 2f);
             BoxCollider lowerFloor = CreateFloor("Floor under bridge", 0f, 10f);
@@ -58,17 +61,14 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(blast.Contains(distant));
             Assert.IsFalse(blast.Contains(below));
 
-            GameObject warning = blast.ShowWarning();
+            GameObject warning = _presentation.ShowGroundImpact(blast);
             Assert.IsNotNull(warning);
             Assert.AreEqual(_room, warning.scene);
             Assert.That(warning.transform.position.y, Is.EqualTo(4f).Within(0.04f));
             Assert.That(Vector3.Dot(warning.transform.forward, Vector3.up), Is.GreaterThan(0.99f));
-            Texture2D texture = warning.GetComponent<SpriteRenderer>().sprite.texture;
-            int center = texture.width / 2;
-            Assert.That(texture.GetPixel(center, center).a, Is.InRange(0.1f, 0.4f), "The top of the bridge has a red fill.");
-            Assert.That(texture.GetPixel(center * 7 / 4, center).a, Is.Zero, "The disk does not extend beyond the bridge.");
-            Assert.IsTrue(Array.Exists(texture.GetPixels32(), pixel => pixel.r == 255 && pixel.a > 200),
-                "The clipped area retains an outline.");
+            Vector3 outsideBridge = blast.Center + Vector3.right * 1.5f;
+            Assert.IsFalse(upperFloor.Raycast(new Ray(outsideBridge + Vector3.up, Vector3.down), out _, 2f));
+            AssertFullCircleAt(warning, blast, 2f, outsideBridge);
             yield return null;
         }
 
@@ -79,10 +79,8 @@ namespace Game.Tests.PlayMode
             CharacterActor3D caster = CreateActor("Platform caster", new Vector3(0f, 0.15f, 0f));
             Settle(caster);
             Assert.IsTrue(GroundAttack3D.TryCreate(caster, 1f, out GroundAttack3D blast));
-            GameObject warning = blast.ShowWarning();
+            GameObject warning = _presentation.ShowGroundImpact(blast);
             Assert.IsNotNull(warning);
-            Sprite sprite = warning.GetComponent<SpriteRenderer>().sprite;
-            Texture2D texture = sprite.texture;
             Vector3 originalCenter = blast.Center;
             float originalWarningY = warning.transform.position.y;
 
@@ -98,8 +96,6 @@ namespace Game.Tests.PlayMode
             yield return null;
             Assert.IsFalse(blast.Contains(caster));
             Assert.IsTrue(warning == null);
-            Assert.IsTrue(sprite == null);
-            Assert.IsTrue(texture == null);
         }
 
         [UnityTest]
@@ -113,7 +109,7 @@ namespace Game.Tests.PlayMode
             Assert.That(fallbackScene, Is.Not.EqualTo(_room));
             int fallbackWarnings = CountWarnings(fallbackScene);
 
-            GameObject warning = blast.ShowWarning();
+            GameObject warning = _presentation.ShowGroundImpact(blast);
             Assert.That(warning, Is.Not.Null);
             Assert.That(warning.scene, Is.EqualTo(_room));
             Sprite sprite = warning.GetComponent<SpriteRenderer>().sprite;
@@ -122,7 +118,7 @@ namespace Game.Tests.PlayMode
             Assert.That(unload, Is.Not.Null);
             ArgumentException rejectedMove = null;
             GameObject lateWarning = null;
-            try { lateWarning = blast.ShowWarning(); }
+            try { lateWarning = _presentation.ShowGroundImpact(blast); }
             catch (ArgumentException exception) { rejectedMove = exception; }
 
             yield return unload;
@@ -130,7 +126,11 @@ namespace Game.Tests.PlayMode
             Assert.That(rejectedMove, Is.Null);
             Assert.That(lateWarning, Is.Null);
             Assert.That(CountWarnings(fallbackScene), Is.EqualTo(fallbackWarnings));
-            Assert.IsTrue(warning == null && sprite == null && texture == null);
+            Assert.IsTrue(warning == null);
+            Assert.IsTrue(sprite != null && texture != null);
+            _presentation.Dispose();
+            yield return null;
+            Assert.IsTrue(sprite == null && texture == null);
         }
 
         [UnityTest]

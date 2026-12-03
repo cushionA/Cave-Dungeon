@@ -232,10 +232,10 @@ namespace Game.Runtime
                         CaptureGroundProjectile3D(owner, current.targetRef, capture);
                     }
                 }
-                if (capture.attack3D.shape == AttackShape3D.GroundArea
-                    && GroundAttack3D.TryCreate(owner, capture.attack3D.radius, out capture.groundAttack3D))
+                else if (capture.attack3D.shape == AttackShape3D.GroundArea
+                    && GroundAttack3D.TryCreate(owner, capture.attack3D.radius, out GroundAttack3D area))
                 {
-                    capture.groundImpactWarning = capture.groundAttack3D.ShowWarning();
+                    CaptureGroundAttack3D(owner, capture, area);
                 }
                 _combat.Add(current.instanceId, capture);
                 if (entry.attack3D.shape == AttackShape3D.Melee && current.phase == AnimationPhase.Anticipation
@@ -348,6 +348,15 @@ namespace Game.Runtime
             else if (activation.IsConfigured)
             {
                 AttackPresentation3D.Play(activationScene, activationPosition, activationRotation, activation);
+            }
+        }
+
+        private void CaptureGroundAttack3D(CharacterActor3D owner, CombatExecution combat, in GroundAttack3D area)
+        {
+            combat.groundAttack3D = area;
+            if (WarnsPlayer3D(owner, combat.attack.targetPolicy.Resolve()))
+            {
+                combat.groundImpactWarning = _attackWarnings.ShowGroundImpact(area);
             }
         }
 

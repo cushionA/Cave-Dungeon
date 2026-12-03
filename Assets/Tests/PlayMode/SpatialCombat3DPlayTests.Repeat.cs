@@ -95,7 +95,8 @@ namespace Game.Tests.PlayMode
             BoxCollider lower = CreateAttackFloor("Lower floor", 0f);
             BoxCollider bridge = CreateAttackFloor("Bridge", k_BridgeHeight);
             CharacterActor3D attacker = CreateActor(_room, "Caster", new Vector3(0f, 4.12f, 0f));
-            CharacterActor3D first = CreateActor(_room, "On bridge", new Vector3(1f, 4.12f, 0f), CharacterBelong.Ally);
+            CharacterActor3D first = CreateActor(_room, "Knight on bridge", new Vector3(1f, 4.12f, 0f),
+                CharacterBelong.Ally, CharacterFeature.Player);
             CharacterActor3D entrant = CreateActor(_room, "Approaching", new Vector3(-4f, 4.12f, 0f), CharacterBelong.Ally);
             CharacterActor3D below = CreateActor(_room, "Below", new Vector3(1f, 0.12f, 0f), CharacterBelong.Ally);
             yield return null;

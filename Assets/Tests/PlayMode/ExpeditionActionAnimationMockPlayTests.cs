@@ -215,6 +215,9 @@ namespace Game.Tests.PlayMode
             Assert.AreSame(target.Motor.Ground.Surface, _knight.Motor.Ground.Surface);
             yield return Press(GamepadButton.RightShoulder);
             long cast = AnticipatingInstance();
+            Assert.IsFalse(_mock.GetRootGameObjects().Any(root =>
+                root.TryGetComponent(out GroundAttackWarning3D warning) && warning.isActiveAndEnabled),
+                "The knight's equipped flame circle must not show a danger warning.");
             yield return PresentAt(cast, motion.preMotionDuration - k_ActiveSampleOffset, AnimationPhase.Anticipation);
             Assert.That(Quaternion.Angle(restLeft, _leftArm.localRotation), Is.GreaterThan(20f));
             Quaternion gathered = _leftArm.localRotation;

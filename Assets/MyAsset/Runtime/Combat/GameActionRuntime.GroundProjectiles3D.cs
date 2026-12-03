@@ -40,8 +40,7 @@ namespace Game.Runtime
                 return;
             }
 
-            combat.groundAttack3D = impact;
-            combat.groundImpactWarning = impact.ShowWarning();
+            CaptureGroundAttack3D(owner, combat, impact);
         }
 
         private static void ReleaseGroundProjectile3D(CharacterActor3D owner, ActorRef primary, CombatExecution combat,

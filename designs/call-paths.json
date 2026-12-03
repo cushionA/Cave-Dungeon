@@ -4012,8 +4012,23 @@
           "kind": "write"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs",
-          "symbol": "GroundAttack3D.ShowWarning",
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.CaptureGroundAttack3D",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.WarnsPlayer3D",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/AttackTargetPolicy.cs",
+          "symbol": "AttackTargetRules.GetRelation",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs",
+          "symbol": "AttackWarningPresentation.ShowGroundImpact",
           "kind": "output"
         },
         {
@@ -4042,32 +4057,40 @@
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs",
         "Assets/Tests/PlayMode/GroundAttack3DPlayTests.cs",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs"
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Repeat.cs"
       ],
-      "notes": "既存の攻撃入力から共通実行に入り、剣は有効フレームに前方ボックスと射線を照合して最も近い有効な敵へ一度命中する。床範囲は予備動作で接地面と円の中心を確定して赤く表示し、有効フレームに同じ面に立つ敵対個体だけに当たる。別階・別物理ワールド・古い世代を除外し、中断時に予告を消す。Unity 6000.6.8f1のEditModeで3D形状の2件を含むActionCatalogSnapshotTests 39件、PlayMode 10件が成功。 恒久能力の試作室と床警告修正を含む 3738342 の PlayMode 全67件が成功（PlayMode.BI9PeyEK）。実入力の剣撃と命中を再確認した。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンの剣撃、3D攻撃の命中と床範囲を再確認した。",
+      "notes": "既存の攻撃入力から共通実行に入り、剣は有効フレームに前方ボックスと射線を照合して最も近い有効な敵へ一度命中する。床範囲は予備動作で接地面と円の中心を確定し、有効フレームに同じ面にいる攻撃対象へ命中する。騎士に敵対し、敵対個体に命中する攻撃だけが赤い床を表示する。円は支持床の形に合わせて切り抜かず、橋端や穴の上にも表示する。別階・別物理ワールド・古い世代を除外し、中断時に予告を消す。Unity 6000.6.8f1のEditModeで3D形状の2件を含むActionCatalogSnapshotTests 39件、PlayMode 10件が成功。 恒久能力の試作室と床警告修正を含む 3738342 の PlayMode 全67件が成功（PlayMode.BI9PeyEK）。実入力の剣撃と命中を再確認した。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンの剣撃、3D攻撃の命中と床範囲を再確認した。 地面の危機表示を陣営で判定する変更では、実遠征の騎士の火炎円と火炎瓶は床を赤くせず命中し、敵が自陣営を攻撃する場合と騎士が別の物理空間にいる場合も、警告を出さず設定どおりに命中した。 Unity 6000.6.8f1 PlayMode（PlayMode.HNbHDe4P）。 修正前には同条件で味方・同陣営向け攻撃の床予告が残った（PlayMode.S4zu6HZW）。 全件検証（EditMode.3vENfO4I、PlayMode.wAccO97Z）で登録試験の成功を確認した。",
       "verification_hashes": {
-        "Assets/Scenes/CharacterMotor3DTestScene.unity": "a10e3e53c487a491327d4b26353e346d85adb22901dc85c0f7eadbf4ab36927c",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "0c041d6f27101dde693664a091ea8e48ff5d7dee69af71458a617b934f76bd74",
-        "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs": "ff6048b72ca8617801f4f3629282c328dc523da8da50b8bd94832bd9190b79a6",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
-        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "623b1a5ad74c7922c92c43b1c585875e6cf80874b047929683e06782912fc212",
-        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "906affd99f13b1d343389f12e8cf59e9e9f396eebcc43cb2b44d9427016616c8",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
-        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "8d123fd31efe050e8361aaf2a00cecc2f4c2a926a021735eb288847b7731bf12",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
-        "Assets/MyAsset/Core/Damage/HitResolver.cs": "5c34e3f089e9103cf57e562a48a24dba9ab843a16b5cf144c6967ecfa2ff7db2",
-        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "3bbd719b65a177fbd16966799cc4c0d30dc32f6783c692824e7d60162b23ca24",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7bf0b76ac1330008fec729d7c1645de7cca1b1480fec2e2f0aca2ea5c98a2efd",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8",
-        "Assets/Tests/PlayMode/GroundAttack3DPlayTests.cs": "3cfd26c6b535c391dc61dfa996d83e6417f9bebf88078b7862bb85aa9be04a64",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "4e85549e4fe3e9e104465e0416925728b4bb3f65403eb59d361ed4091d2e36e4",
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "0ec2450ef86cef80f3259bdcf8bcf9a2ee194a6f2ef9c68fdcab1ff08e7acee1",
         "Assets/MyAsset/Core/Combat/AttackProfile3D.cs": "d043b01e82c3214c38ed1baae13bf6b26d775ff067e520e13aa1f218888fa0cd",
-        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "7acd9a6551e9e3c1b25c0147be9913d33372c82eb4142c2a255bac451d5dac63",
-        "Assets/MyAsset/Runtime/Combat/GroundAttackWarning3D.cs": "4e40076596d4f2a12b230eec97c25c6218874f0dca60708df94409dd51dab592",
-        "Assets/MyAsset/Data/PLACEHOLDER_KnightSword3D.asset": "95ff5712f08664d5c1f807c8833de78b69b0b578b60be06689e04a623005c34a",
+        "Assets/MyAsset/Core/Damage/AttackTargetPolicy.cs": "f624220d9eec1c8ce9abf3ee373be75ba538ce36976f55a4478b0bfe9093216b",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "d4eac2009dd864687a87a1ca05a7df173ec53680d661ea4de4d67b9ec0910892",
+        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "d082d1bd83fab831daab20db7655e2f7f19c497bc9fec264e680943d458f55a8",
         "Assets/MyAsset/Data/PLACEHOLDER_BridgeBurst3D.asset": "9022038c8121eba0aba22752455468ec86035a4fafa7ca550d163f803977c5a6",
-        "Assets/MyAsset/Data/PLACEHOLDER_BridgeBurst3D_Motion.asset": "1e2c9ca4dedddc314f89b4f936ee51afe0f60fc7e432c62d487e8fc6d4b460a7"
+        "Assets/MyAsset/Data/PLACEHOLDER_BridgeBurst3D_Motion.asset": "1e2c9ca4dedddc314f89b4f936ee51afe0f60fc7e432c62d487e8fc6d4b460a7",
+        "Assets/MyAsset/Data/PLACEHOLDER_KnightSword3D.asset": "95ff5712f08664d5c1f807c8833de78b69b0b578b60be06689e04a623005c34a",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "a4371ce956e1d4793804045ca2a2ce30e1af14e514c041896e4f6e0fa35b41fd",
+        "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs": "417b04373c9995678aa5c90b9fa2c129ece7885fe6abca75324d0adb390386c8",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "bee0c495ae1619f5a0659dde2f3267477c4828fc8155b82d97c894afe4c7d7fe",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "40261357813347afd7e270c477e9bfd6792a959b6e8f9b074899df630b0f0755",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "f077cf2188ab8a0fe40589f2c92c1d0d27e1d989e1b5c949401e40a0007ca2ae",
+        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "f1503503bf60bb52c6f7b27b981918af92a952b3e8e23b7aaeaab600dc609aa8",
+        "Assets/MyAsset/Runtime/Combat/GroundAttackWarning3D.cs": "980ca0a6520d07dab98a334c230c1357a90c21d4fda7c0aa0d738e4abc316d24",
+        "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs": "ff6048b72ca8617801f4f3629282c328dc523da8da50b8bd94832bd9190b79a6",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "87f8ff394654e265d84dce4fe4168735c88508f71cb08a7c418f2b107ffbafb9",
+        "Assets/Scenes/CharacterMotor3DTestScene.unity": "dc79281e025fef3516216e5024aa933418309b2d3388046eced0bbea23dad2fe",
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "dbee45081d5276d90f50fa6cb3a81d8d116e77f7bcd6dfe2844110b595dc1b43",
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7bf0b76ac1330008fec729d7c1645de7cca1b1480fec2e2f0aca2ea5c98a2efd",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "d9ae1c74812803b23920f3423d1afda85b77e034f7bdffff3745b20969178e8f",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "ec931932c3db0ce59de22f39efa44416b23f1d830725b4430c6613f8879ceb03",
+        "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs": "71ba78fa7ecfb6072eb58b8426e55365a2056f19b6721254af0efd7c8f9e1901",
+        "Assets/Tests/PlayMode/GroundAttack3DPlayTests.cs": "1bb1d5bd181ff17cc21cde3c67edc238c4dc4e6577ee75f12207cdefaf191d91",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Repeat.cs": "ee31333c97fe2a943862ae2eea85558326abf60d9a9b0b457671f1051226e430",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "80bd189bd1512ccedd49eaff901b74eead2894fa3f68e635210e0a60a28818dd"
       }
     }
   },
@@ -4221,8 +4244,23 @@
           "kind": "read"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs",
-          "symbol": "GroundAttack3D.ShowWarning",
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.CaptureGroundAttack3D",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.WarnsPlayer3D",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/AttackTargetPolicy.cs",
+          "symbol": "AttackTargetRules.GetRelation",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs",
+          "symbol": "AttackWarningPresentation.ShowGroundImpact",
           "kind": "output"
         },
         {
@@ -4288,29 +4326,30 @@
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs"
       ],
-      "notes": "3Dの直進爆発弾は予備動作で着弾点と床面を確定し、その床面に予告を出す。個体を明示ロックした弾は当人の方向警告と併用でき、無照準の爆発弾は床だけに予告する。着弾時に同じ床の範囲内に立つ個体を調べる。範囲へ移動した個体は被弾し、橋の下や範囲から出た個体は被弾しない。中断、遮蔽物への衝突、床の無効化で予告を消し、爆発を中止する。 Unity 6000.6.8f1でActionCatalogSnapshotTests 51件、SpatialCombat3DPlayTests 17件、GroundAttack3DPlayTests 4件、CharacterMotor3DScenePlayTests 7件、ProjectileLockWarning3DPlayTests 3件が成功。 Linux Playerで橋面の床予告、発射後の方向警告、消去を目視確認した。 恒久能力の試作室と床警告修正を含む 3738342 の PlayMode 全67件が成功（PlayMode.BI9PeyEK）。実配置の地面弾の警告と、同じ支持面での命中を再確認した。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンの床警告と地面弾、支持面の判定を再確認した。",
+      "notes": "3Dの直進爆発弾は予備動作で着弾点と床面を確定する。敵対個体に命中する敵の弾は、その床を赤く表示する。騎士を明示ロックした弾では方向警告も出し、無照準の敵弾は床だけに予告する。円は着弾する床の高さに一つ置く。着弾時に同じ床の範囲内に立つ個体を調べる。範囲へ移動した個体は被弾し、橋の下や範囲から出た個体は被弾しない。中断、遮蔽物への衝突、床の無効化で予告を消し、爆発を中止する。 Unity 6000.6.8f1でActionCatalogSnapshotTests 51件、SpatialCombat3DPlayTests 17件、GroundAttack3DPlayTests 4件、CharacterMotor3DScenePlayTests 7件、ProjectileLockWarning3DPlayTests 3件が成功。 Linux Playerで橋面の床予告、発射後の方向警告、消去を目視確認した。 恒久能力の試作室と床警告修正を含む 3738342 の PlayMode 全67件が成功（PlayMode.BI9PeyEK）。実配置の地面弾の警告と、同じ支持面での命中を再確認した。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンの床警告と地面弾、支持面の判定を再確認した。 地面の危機表示を陣営で判定する変更では、シスターが敵に撃つ弾は予備動作・飛行中に床予告を作らず着弾した。敵がシスターを狙う弾は支持床に予告を出し、騎士への方向警告を出さなかった。 Unity 6000.6.8f1 PlayMode（PlayMode.HNbHDe4P）。 修正前には同条件で味方・同陣営向け攻撃の床予告が残った（PlayMode.S4zu6HZW）。 全件検証（EditMode.3vENfO4I、PlayMode.wAccO97Z）で登録試験の成功を確認した。",
       "verification_hashes": {
-        "Assets/Scenes/CharacterMotor3DTestScene.unity": "a10e3e53c487a491327d4b26353e346d85adb22901dc85c0f7eadbf4ab36927c",
-        "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs": "ff6048b72ca8617801f4f3629282c328dc523da8da50b8bd94832bd9190b79a6",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
-        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "623b1a5ad74c7922c92c43b1c585875e6cf80874b047929683e06782912fc212",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.GroundProjectiles3D.cs": "d334e318319470b5440ab235194523a7d07e3e37ec8e6f4838c047fc93e5db21",
-        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "8d123fd31efe050e8361aaf2a00cecc2f4c2a926a021735eb288847b7731bf12",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.GroundImpact.cs": "722cd5ff7894660b6b0a0992de5ebda690046c34fca5f3647e2616dd10ce1d67",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
-        "Assets/MyAsset/Runtime/UI/ProjectileLockWarningHud3D.cs": "a1f5f33f3113b587d516df9b73fdadbfaca8ca4d411a45d7871b46e369a87f81",
-        "Assets/MyAsset/Runtime/GameManager.cs": "da43e1f10cc1fe940b0dfaa7f29baa56cb0b7d45ab762cc9ecc34c53a91bd58d",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
-        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "3bbd719b65a177fbd16966799cc4c0d30dc32f6783c692824e7d60162b23ca24",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8",
-        "Assets/Tests/PlayMode/GroundAttack3DPlayTests.cs": "3cfd26c6b535c391dc61dfa996d83e6417f9bebf88078b7862bb85aa9be04a64",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7bf0b76ac1330008fec729d7c1645de7cca1b1480fec2e2f0aca2ea5c98a2efd",
-        "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "00d95a0e961c5e1c298cc64b168ea44d383123f88f7058fc6ac4d9814d4fa74e",
-        "Assets/MyAsset/Data/PLACEHOLDER_GroundBolt3D.asset": "2c113c45b942f9d179ad6519b45a30598e3c768a1a08495cf17ea2a5e0a67171",
+        "Assets/MyAsset/Core/Damage/AttackTargetPolicy.cs": "f624220d9eec1c8ce9abf3ee373be75ba538ce36976f55a4478b0bfe9093216b",
         "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.prefab": "6d76887a10bba17a66b6f9e02ddecb459c8a2300abddb1d5ecbda3a89710e5a1",
         "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D_Motion.asset": "cae537a4df300cd234ff4e65de563deebd5bd3ebeee744c330396a8525177c1c",
-        "Assets/MyAsset/Runtime/Combat/GroundAttackWarning3D.cs": "4e40076596d4f2a12b230eec97c25c6218874f0dca60708df94409dd51dab592",
-        "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs": "084db86e82b91ede6738e417f7472c1514b1ad77df0c9e560bfb17c64f169b91"
+        "Assets/MyAsset/Data/PLACEHOLDER_GroundBolt3D.asset": "2c113c45b942f9d179ad6519b45a30598e3c768a1a08495cf17ea2a5e0a67171",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "a4371ce956e1d4793804045ca2a2ce30e1af14e514c041896e4f6e0fa35b41fd",
+        "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs": "417b04373c9995678aa5c90b9fa2c129ece7885fe6abca75324d0adb390386c8",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "bee0c495ae1619f5a0659dde2f3267477c4828fc8155b82d97c894afe4c7d7fe",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.GroundProjectiles3D.cs": "2db295557f173f89bc6d6aa8fc601a6e0ada63d3644446979c181fde15a99002",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "40261357813347afd7e270c477e9bfd6792a959b6e8f9b074899df630b0f0755",
+        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "f1503503bf60bb52c6f7b27b981918af92a952b3e8e23b7aaeaab600dc609aa8",
+        "Assets/MyAsset/Runtime/Combat/GroundAttackWarning3D.cs": "980ca0a6520d07dab98a334c230c1357a90c21d4fda7c0aa0d738e4abc316d24",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.GroundImpact.cs": "722cd5ff7894660b6b0a0992de5ebda690046c34fca5f3647e2616dd10ce1d67",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "eb228ee2c34713221e0ea13bea205274e58fa59302ef7883d2c3c3fc0251894e",
+        "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs": "ff6048b72ca8617801f4f3629282c328dc523da8da50b8bd94832bd9190b79a6",
+        "Assets/MyAsset/Runtime/GameManager.cs": "b464b1bfd111d79cc9807ba5224fe79809e77f2f83579f01a06c1b6cd3a4ee9b",
+        "Assets/MyAsset/Runtime/UI/ProjectileLockWarningHud3D.cs": "a1f5f33f3113b587d516df9b73fdadbfaca8ca4d411a45d7871b46e369a87f81",
+        "Assets/Scenes/CharacterMotor3DTestScene.unity": "dc79281e025fef3516216e5024aa933418309b2d3388046eced0bbea23dad2fe",
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "dbee45081d5276d90f50fa6cb3a81d8d116e77f7bcd6dfe2844110b595dc1b43",
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7bf0b76ac1330008fec729d7c1645de7cca1b1480fec2e2f0aca2ea5c98a2efd",
+        "Assets/Tests/PlayMode/GroundAttack3DPlayTests.cs": "1bb1d5bd181ff17cc21cde3c67edc238c4dc4e6577ee75f12207cdefaf191d91",
+        "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "6154ca2a1f76ff112f2b97b379aac92a1bb3d6f39a650285b039082228db3945",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "80bd189bd1512ccedd49eaff901b74eead2894fa3f68e635210e0a60a28818dd"
       }
     }
   },
@@ -7392,9 +7431,9 @@
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs",
-          "symbol": "GroundAttack3D.ShowWarning",
-          "kind": "call"
+          "file": "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs",
+          "symbol": "AttackWarningPresentation.ShowGroundImpact",
+          "kind": "output"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
@@ -7408,28 +7447,31 @@
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs",
         "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.GroundWarningUnload.cs"
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.GroundWarningUnload.cs",
+        "Assets/Tests/PlayMode/GroundAttack3DPlayTests.cs"
       ],
-      "notes": "現行ネイティブ3Dでは、視認した予備動作を個体と実行IDに結び付け、明示標的付き近接を同じ観測のガード受付へ渡す。ロック警告は該当する実行の中断、弾の通過、対象の世代を照合して表示する。地面警告は同じ支持面での命中と中断・区画終了を確認した。通常ガードの実被弾では同じ実行IDと発生元・標的の世代を照合した。未設定の脅威種別や任意の受信者への共通配送は別の範囲。 Unity 6000.6.8f1で統合cd19c74の選択PlayMode 19件が成功（PlayMode.YpXrMzhu）。 3Dのマルチロック中断を、同じ実行から発射された弾の画面端警告に渡す経路はsuppress-interrupted-native-3d-projectile-lock-warningsで確認した。",
+      "notes": "現行ネイティブ3Dでは、視認した予備動作を個体と実行IDに結び付け、明示標的付き近接を同じ観測のガード受付へ渡す。ロック警告は該当する実行の中断、弾の通過、対象の世代を照合して表示する。地面警告は同じ支持面での命中と中断・区画終了を確認した。通常ガードの実被弾では同じ実行IDと発生元・標的の世代を照合した。未設定の脅威種別や任意の受信者への共通配送は別の範囲。 Unity 6000.6.8f1で統合cd19c74の選択PlayMode 19件が成功（PlayMode.YpXrMzhu）。 3Dのマルチロック中断を、同じ実行から発射された弾の画面端警告に渡す経路はsuppress-interrupted-native-3d-projectile-lock-warningsで確認した。 地面の危機表示を陣営で判定する変更では、敵対攻撃が示す円が橋端からはみ出す場合も、橋下の別の床にいる個体への命中を除外することを確認した。 Unity 6000.6.8f1 PlayMode（PlayMode.HNbHDe4P）。 全件検証（EditMode.3vENfO4I、PlayMode.wAccO97Z）で登録試験の成功を確認した。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "3d8576b1197423237b6ba0d5657ffeb7472e0ee83655f1902ee434350623ad80",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "8807adea7a937698c006a1a2ed7c5e593adec94d2d4f634aca4c7c9770efd002",
         "Assets/MyAsset/Core/Damage/DamageResult.cs": "a63cc7bae7d59e547b67b732d5a7d8af470d62070ca15a210515b628ed320ddd",
-        "Assets/MyAsset/Core/Damage/HitResolver.cs": "5c34e3f089e9103cf57e562a48a24dba9ab843a16b5cf144c6967ecfa2ff7db2",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "d39a6dce3fc4747c1e203258206bd568e4e4da89f16c60149f6332eb87e30b30",
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.GroundProjectiles3D.cs": "d334e318319470b5440ab235194523a7d07e3e37ec8e6f4838c047fc93e5db21",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "c6217ac7e6ed74e3f44c55a815372a04d382759446c4d51f1e9febc2f32aed83",
-        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "8d123fd31efe050e8361aaf2a00cecc2f4c2a926a021735eb288847b7731bf12",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "d4eac2009dd864687a87a1ca05a7df173ec53680d661ea4de4d67b9ec0910892",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "8f66a320bd5ad8c50099e566ec56d8f3a1619e3ca69384f49bc05a9d220b3eac",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "fce7aeccd4d55524d6aa4a6324398b01283a281ea27d2433eacaced043bb7a3a",
+        "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs": "417b04373c9995678aa5c90b9fa2c129ece7885fe6abca75324d0adb390386c8",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "bee0c495ae1619f5a0659dde2f3267477c4828fc8155b82d97c894afe4c7d7fe",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.GroundProjectiles3D.cs": "2db295557f173f89bc6d6aa8fc601a6e0ada63d3644446979c181fde15a99002",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "40261357813347afd7e270c477e9bfd6792a959b6e8f9b074899df630b0f0755",
+        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "f1503503bf60bb52c6f7b27b981918af92a952b3e8e23b7aaeaab600dc609aa8",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.GroundImpact.cs": "722cd5ff7894660b6b0a0992de5ebda690046c34fca5f3647e2616dd10ce1d67",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "333cb3ab6f4200dfd6e2d993f9262b4efccc1eff65efa27efddafbd0d0669c45",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "eb228ee2c34713221e0ea13bea205274e58fa59302ef7883d2c3c3fc0251894e",
         "Assets/MyAsset/Runtime/UI/ProjectileLockWarningHud3D.cs": "a1f5f33f3113b587d516df9b73fdadbfaca8ca4d411a45d7871b46e369a87f81",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "e7b8dded19605135d4a6df513c7a61554da2a8f3afc8a3575d59bc76db681e0c",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "4e85549e4fe3e9e104465e0416925728b4bb3f65403eb59d361ed4091d2e36e4",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "b228ab0bcc29e6aef77ed06b0f81184a7c300a4bf4ab045288500646bf582875",
-        "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "aaddbc8b7a6b273ee4f4b9d6473e13cdd5b3df607de84e48d87cde1f33408658",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.GroundWarningUnload.cs": "bf24be89bf991054b70ae301abd94315677893c851531cc189a6e8a59079d5bd",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8"
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "c2a473f68c29742b305c8bfa995b043797f5b86c5541bcb5208c5f6ce765fde9",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "d9ae1c74812803b23920f3423d1afda85b77e034f7bdffff3745b20969178e8f",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "413ef7f13e941310160166ad0226fc933b01ca78fc53f310d0f6dfc137d7c046",
+        "Assets/Tests/PlayMode/GroundAttack3DPlayTests.cs": "1bb1d5bd181ff17cc21cde3c67edc238c4dc4e6577ee75f12207cdefaf191d91",
+        "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "6154ca2a1f76ff112f2b97b379aac92a1bb3d6f39a650285b039082228db3945",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.GroundWarningUnload.cs": "c8b970e99026c7e6effb740f87d34641a71036de8c8948409e1685ade1f0aa3b",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "80bd189bd1512ccedd49eaff901b74eead2894fa3f68e635210e0a60a28818dd"
       }
     }
   },
@@ -13467,7 +13509,7 @@
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
       "key": "show-lock-and-area-warnings",
-      "title": "騎士を明示ロックした弾の飛来方向と、範囲攻撃の床予告を表示",
+      "title": "敵対攻撃の半径を赤い円で示し、騎士を明示ロックした弾の飛来方向を表示する",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
@@ -13481,6 +13523,11 @@
           "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
           "symbol": "GameActionRuntime.CaptureGroundImpact",
           "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.WarnsPlayer",
+          "kind": "read"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs",
@@ -13528,18 +13575,43 @@
           "kind": "entry"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs",
-          "symbol": "GroundAttack3D.ShowWarning",
-          "kind": "output"
-        },
-        {
           "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
-          "symbol": "GameActionRuntime.HandleSpatialExecution / ResolveGroundAttack3D",
+          "symbol": "GameActionRuntime.HandleSpatialExecution",
           "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.GroundProjectiles3D.cs",
-          "symbol": "GameActionRuntime.CaptureGroundProjectile3D / ReleaseGroundProjectile3D",
+          "symbol": "GameActionRuntime.CaptureGroundProjectile3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.CaptureGroundAttack3D",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.WarnsPlayer3D",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/AttackTargetPolicy.cs",
+          "symbol": "AttackTargetRules.GetRelation",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs",
+          "symbol": "AttackWarningPresentation.ShowGroundImpact",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.ResolveGroundAttack3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.GroundProjectiles3D.cs",
+          "symbol": "GameActionRuntime.ReleaseGroundProjectile3D",
           "kind": "call"
         },
         {
@@ -13556,11 +13628,6 @@
           "file": "Assets/MyAsset/Runtime/UI/ProjectileLockWarningHud3D.cs",
           "symbol": "ProjectileLockWarningHud3D.LateUpdate",
           "kind": "output"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
-          "symbol": "GameActionRuntime.WarnsPlayer3D",
-          "kind": "read"
         }
       ],
       "tests": [
@@ -13572,33 +13639,38 @@
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.GroundWarningUnload.cs"
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.GroundWarningUnload.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs"
       ],
-      "notes": "2D試作では弾ごとの明示ロックと貸出世代で赤い弧を描き、カメラの向き、通過、解除、消滅に追従する。地点指定の警告は予備動作から着弾・中断まで実際のXY当たり範囲と同期する。危険指定の敵近接だけで警告音を再生する。Unity 6000.6.8f1でEditMode ProjectileWarningDirectionTests 6/6件、PlayMode ProjectileLockWarningPlayTests 3/3件、PlayMode GroundAndMeleeWarningPlayTests 5/5件、PlayMode CoreAttackPrototypePlayTests 1/1件。 新しい3D試作では橋面の予告と同じ床への命中・中断時の消去を自動試験で確認。3D飛翔体の方向警告はshow-native-3d-lock-warningsで実行検証済み。3D爆発弾の床予告と方向警告の併用はimpact-native-3d-ground-projectileで実行検証済み。3Dの危険近接の警告音はplay-native-3d-danger-melee-warningで再生開始を検証済み。 Linux Playerで通常近接は無音、危険近接の予備動作で警告音が鳴ることを操作と録音で確認した。 Linux Playerで橋面の床予告、発射後の方向警告、消去を目視確認した。 Unity 6000.6.8f1で対象ブランチの床予告・方向警告・実シーンPlayMode 18件が成功。区画解放中に予告を生成せず、別シーンにも描画を残さないことを確認。 3Dの支持床がある区画のアンロード中は警告を作らず、生成元区画にも残さない。Unity 6000.6.8f1のPlayModeでこの回帰と既存の床警告・地面弾・衝突を含む42件が成功した。",
+      "notes": "2D試作では弾ごとの明示ロックと貸出世代で赤い弧を描き、カメラの向き、通過、解除、消滅に追従する。地点指定の警告は予備動作から着弾・中断まで実際のXY当たり範囲と同期する。危険指定の敵近接だけで警告音を再生する。Unity 6000.6.8f1でEditMode ProjectileWarningDirectionTests 6/6件、PlayMode ProjectileLockWarningPlayTests 3/3件、PlayMode GroundAndMeleeWarningPlayTests 5/5件、PlayMode CoreAttackPrototypePlayTests 1/1件。 新しい3D試作では橋面の予告と同じ床への命中・中断時の消去を自動試験で確認。3D飛翔体の方向警告はshow-native-3d-lock-warningsで実行検証済み。3D爆発弾の床予告と方向警告の併用はimpact-native-3d-ground-projectileで実行検証済み。3Dの危険近接の警告音はplay-native-3d-danger-melee-warningで再生開始を検証済み。 Linux Playerで通常近接は無音、危険近接の予備動作で警告音が鳴ることを操作と録音で確認した。 Linux Playerで橋面の床予告、発射後の方向警告、消去を目視確認した。 Unity 6000.6.8f1で対象ブランチの床予告・方向警告・実シーンPlayMode 18件が成功。区画解放中に予告を生成せず、別シーンにも描画を残さないことを確認。 3Dの支持床がある区画のアンロード中は警告を作らず、生成元区画にも残さない。Unity 6000.6.8f1のPlayModeでこの回帰と既存の床警告・地面弾・衝突を含む42件が成功した。 3Dでは予告を支持面の高さに攻撃半径どおりの全円で表示し、橋の端や穴の上にも塗りと縁が続く。下の階には別の円を出さない。 地面の危機表示を陣営で判定する変更では、実遠征の騎士の火炎円・火炎瓶、シスターの床着弾弾と敵による同陣営への攻撃で、赤い床を出さず命中することを確認。敵がシスターを狙った弾は床だけに予告した。旧2D試作でも味方の弾は無表示で敵に命中する。 Unity 6000.6.8f1 PlayMode（PlayMode.HNbHDe4P）。 修正前には同条件で味方・同陣営向け攻撃の床予告が残った（PlayMode.S4zu6HZW）。 全件検証（EditMode.3vENfO4I、PlayMode.wAccO97Z）で登録試験の成功を確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Combat/Projectile/Projectile.cs": "7e9680d064d8e704a44f39d532865bc7463fa3892abb2094ac137c57d0f3421f",
-        "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs": "084db86e82b91ede6738e417f7472c1514b1ad77df0c9e560bfb17c64f169b91",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.GroundProjectiles3D.cs": "d334e318319470b5440ab235194523a7d07e3e37ec8e6f4838c047fc93e5db21",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
-        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "234d02e876aa6f172fb9dbc3b60bb71e994a6bc5fdf3e201b512a78e491bb80c",
+        "Assets/MyAsset/Core/Damage/AttackTargetPolicy.cs": "f624220d9eec1c8ce9abf3ee373be75ba538ce36976f55a4478b0bfe9093216b",
+        "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs": "417b04373c9995678aa5c90b9fa2c129ece7885fe6abca75324d0adb390386c8",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.GroundProjectiles3D.cs": "2db295557f173f89bc6d6aa8fc601a6e0ada63d3644446979c181fde15a99002",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "40261357813347afd7e270c477e9bfd6792a959b6e8f9b074899df630b0f0755",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "f077cf2188ab8a0fe40589f2c92c1d0d27e1d989e1b5c949401e40a0007ca2ae",
+        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "f1503503bf60bb52c6f7b27b981918af92a952b3e8e23b7aaeaab600dc609aa8",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.GroundImpact.cs": "4bd5d1808309478c73c805ce4297bc2d1b7d26e68c10e4c5eaed3a124b18de30",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.LockWarnings.cs": "1cc0fe1f740e7d0b5e996f61da87c8de420d7e9e2affdbebf2057145ce07797f",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.cs": "eaa8ff18dba28bb2d10a172c3d67190ee0a46be240df7da5577b36bcc5d2ed83",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.GroundImpact.cs": "722cd5ff7894660b6b0a0992de5ebda690046c34fca5f3647e2616dd10ce1d67",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "eb228ee2c34713221e0ea13bea205274e58fa59302ef7883d2c3c3fc0251894e",
         "Assets/MyAsset/Runtime/UI/HudController.ProjectileWarnings.cs": "21f86a8ac441a907167dce9e934ea1f0a86cb655e93847f85daf5930c8f98cd8",
         "Assets/MyAsset/Runtime/UI/ProjectileLockWarningHud3D.cs": "a1f5f33f3113b587d516df9b73fdadbfaca8ca4d411a45d7871b46e369a87f81",
-        "Assets/Scenes/CharacterMotor3DTestScene.unity": "49be52846ae97da61a84f4d080ada428cea164b8817b04c6f1d37db5cb9017a8",
+        "Assets/Scenes/CharacterMotor3DTestScene.unity": "dc79281e025fef3516216e5024aa933418309b2d3388046eced0bbea23dad2fe",
         "Assets/Tests/EditMode/ProjectileWarningDirectionTests.cs": "20db41076d396afdda5d9f79b033df8056d58d193eee7e3ad1df4f26497fe881",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7b7c05c5110915b28be5cb4c8856dfbfc8b070c802a2431032f2b00de5d58851",
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7bf0b76ac1330008fec729d7c1645de7cca1b1480fec2e2f0aca2ea5c98a2efd",
         "Assets/Tests/PlayMode/CoreAttackPrototypePlayTests.cs": "9870eddcb4c89d57c2b1e4aea3617ed668ec31695932ff3f5840ae96ccaeb974",
-        "Assets/Tests/PlayMode/GroundAndMeleeWarningPlayTests.cs": "3248883cff8b4003d8f5ff9fb0bbc604b09ff00a66e90f10be39d42cee696eaa",
-        "Assets/Tests/PlayMode/GroundAttack3DPlayTests.cs": "a1bc4ea8a7624af67ae62770c6b48db210ab0036fd408cbde154deac2d8c3d0a",
-        "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "d5dd0952882cfa784a72ed756c680175d62e1d1cdf84969b234e4bc0d3ba831f",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "ec931932c3db0ce59de22f39efa44416b23f1d830725b4430c6613f8879ceb03",
+        "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs": "71ba78fa7ecfb6072eb58b8426e55365a2056f19b6721254af0efd7c8f9e1901",
+        "Assets/Tests/PlayMode/GroundAndMeleeWarningPlayTests.cs": "6e43c848f7e8d244b1e7343301c922613c902f7473b71fdfbf5e948854eab05c",
+        "Assets/Tests/PlayMode/GroundAttack3DPlayTests.cs": "1bb1d5bd181ff17cc21cde3c67edc238c4dc4e6577ee75f12207cdefaf191d91",
+        "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "6154ca2a1f76ff112f2b97b379aac92a1bb3d6f39a650285b039082228db3945",
         "Assets/Tests/PlayMode/ProjectileLockWarningPlayTests.cs": "79a4895cac5b5d61bc84f0018d46577c9b717343f807103457894fa27a725e82",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.GroundWarningUnload.cs": "bf24be89bf991054b70ae301abd94315677893c851531cc189a6e8a59079d5bd"
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.GroundWarningUnload.cs": "c8b970e99026c7e6effb740f87d34641a71036de8c8948409e1685ade1f0aa3b",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "80bd189bd1512ccedd49eaff901b74eead2894fa3f68e635210e0a60a28818dd"
       }
     }
   },
@@ -18736,7 +18808,7 @@
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
       "key": "reduce-native-3d-ground-warning-synchronous-surface-probes",
-      "title": "床攻撃と着弾弾の予告は箱の同一面で連続する画素の床照会をまとめる",
+      "title": "敵対攻撃の全円を共有Spriteで表示し、描画時の床照会をなくす",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
@@ -18752,19 +18824,39 @@
           "kind": "entry"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs",
-          "symbol": "GroundAttack3D.ShowWarning / GroundAttack3D.CreateWarningTexture",
-          "kind": "call"
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.CaptureGroundAttack3D",
+          "kind": "write"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs",
-          "symbol": "GroundAttack3D.PaintWarningRow / GroundAttack3D.TryProbeSurface",
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.WarnsPlayer3D",
           "kind": "read"
         },
         {
+          "file": "Assets/MyAsset/Core/Damage/AttackTargetPolicy.cs",
+          "symbol": "AttackTargetRules.GetRelation",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs",
+          "symbol": "AttackWarningPresentation.ShowGroundImpact",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs",
+          "symbol": "AttackWarningPresentation.ConfigureGroundRenderer / EnsureGroundSprite",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Combat/GroundAttackWarning3D.cs",
-          "symbol": "GroundAttackWarning3D.OnDestroy",
-          "kind": "event"
+          "symbol": "GroundAttackWarning3D.UpdatePose",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs",
+          "symbol": "AttackWarningPresentation.Dispose",
+          "kind": "call"
         }
       ],
       "tests": [
@@ -18772,15 +18864,17 @@
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.GroundWarningUnload.cs",
         "Assets/Tests/PlayMode/GroundAttack3DPlayTests.WarningProjection.cs"
       ],
-      "notes": "[P2][性能] 床範囲と床着弾弾の予告は接続済み。8e49bddの静的確認。GameActionRuntime.SpatialCombat.cs:238 と GameActionRuntime.GroundProjectiles3D.cs:44 から呼ばれる。GroundAttack3D.cs:148–192 は64×64の円内3,228画素ごとに同期Collider.Raycastを呼び、bool[4096]とColor32[4096]の配列本体20 KiB、新規テクスチャ、SpriteとGPU転送を毎回要する。2発同時なら6,456回。今回、LinuxのUnity 6000.6.8f1 Editorで橋のShowWarning同期区間を3回暖機後に31回計測し、生成1回の最小0.883 ms、中央値0.940 ms、p95 1.194 ms、最大1.268 msを確認した（PlayMode.DSSapb5q）。Playerの総フレーム時間は未計測。GC.GetAllocatedBytesForCurrentThreadはこの実行で全件0を返し、配列が実在する実装と整合しないため割り当て実測には採用していない。平らな広い床と橋端、傾斜・移動床の違いを維持して通常床での照会を減らす。連続・同時詠唱前後のCPU時間、照会数、GC割り当てを比較し、警告範囲が実際の命中範囲に一致し、床退場時に表示と資源を片づけることを確認する。\n\n【性能改修 #237・再検証】 同じ橋で同時に1個・2個の予告を生成し、照会数、同期区間とGC件数を比較。傾く移動床・メッシュの切れ目で画素を逐次照会と照合し、床シーン退出時の撤去を確認した。 比較条件と測定値は docs/reports/experiments/2026-12-03_expedition-performance.md に記録。 実行 PlayMode PlayMode.8HvSvV24。回帰・計測試験 WarningProjection_WarmedBridgeCpuAndProbeCounts、WarningProjection_ClipsToTheMovingBoxFaceAndKeepsSimultaneousTexturesIndependent、WarningProjection_PreservesAGapBetweenFacesOfOneMeshCollider、GroundWarning3D_WhenSupportSceneStartsUnloading_LeavesNoWarningInTheActiveScene。",
+      "notes": "【旧実装の監査・計測】[P2][性能] 床範囲と床着弾弾の予告は接続済み。8e49bddの静的確認。GameActionRuntime.SpatialCombat.cs:238 と GameActionRuntime.GroundProjectiles3D.cs:44 から呼ばれる。GroundAttack3D.cs:148–192 は64×64の円内3,228画素ごとに同期Collider.Raycastを呼び、bool[4096]とColor32[4096]の配列本体20 KiB、新規テクスチャ、SpriteとGPU転送を毎回要する。2発同時なら6,456回。今回、LinuxのUnity 6000.6.8f1 Editorで橋のShowWarning同期区間を3回暖機後に31回計測し、生成1回の最小0.883 ms、中央値0.940 ms、p95 1.194 ms、最大1.268 msを確認した（PlayMode.DSSapb5q）。Playerの総フレーム時間は未計測。GC.GetAllocatedBytesForCurrentThreadはこの実行で全件0を返し、配列が実在する実装と整合しないため割り当て実測には採用していない。平らな広い床と橋端、傾斜・移動床の違いを維持して通常床での照会を減らす。連続・同時詠唱前後のCPU時間、照会数、GC割り当てを比較し、警告範囲が実際の命中範囲に一致し、床退場時に表示と資源を片づけることを確認する。\n\n【性能改修 #237・再検証】 同じ橋で同時に1個・2個の予告を生成し、照会数、同期区間とGC件数を比較。傾く移動床・メッシュの切れ目で画素を逐次照会と照合し、床シーン退出時の撤去を確認した。 比較条件と測定値は docs/reports/experiments/2026-12-03_expedition-performance.md に記録。 実行 PlayMode PlayMode.8HvSvV24。回帰・計測試験 WarningProjection_WarmedBridgeCpuAndProbeCounts、WarningProjection_ClipsToTheMovingBoxFaceAndKeepsSimultaneousTexturesIndependent、WarningProjection_PreservesAGapBetweenFacesOfOneMeshCollider、GroundWarning3D_WhenSupportSceneStartsUnloading_LeavesNoWarningInTheActiveScene。 地面の危機表示を陣営で判定する変更では、橋端と穴の上を含む円全体を共有Spriteで表示し、同時に1個と2個を生成した橋の条件で描画用の床照会はどちらも0回。傾斜した支持床への追従・複数予告の独立した終了・橋下の個体への命中除外を確認した。 Unity 6000.6.8f1 PlayMode（PlayMode.HNbHDe4P）。 床形状で切り抜いていた旧版では橋の外側の画素検証が失敗した（PlayMode.Qt1yGagT）。 全件検証（EditMode.3vENfO4I、PlayMode.wAccO97Z）で登録試験の成功を確認した。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.GroundProjectiles3D.cs": "d334e318319470b5440ab235194523a7d07e3e37ec8e6f4838c047fc93e5db21",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "bf131e2d5250e82ecfb141e78a0dd4df44fbe3eaca43d0e556deed00524d3ed1",
-        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "1b333b8cd0bc7884ca9bf1580c39917e806fd4679b33af47bd8fe79cef586a69",
-        "Assets/MyAsset/Runtime/Combat/GroundAttackWarning3D.cs": "4e40076596d4f2a12b230eec97c25c6218874f0dca60708df94409dd51dab592",
-        "Assets/Tests/PlayMode/GroundAttack3DPlayTests.WarningProjection.cs": "9f1f503d1025b621ff0fc3dccea15715a281bd2a683dd3e4b6b9b6ec7eda7c8e",
-        "Assets/Tests/PlayMode/GroundAttack3DPlayTests.cs": "00d6bb03aa1f9b3de424af587dd01a17712aa5428d6e6127f675a3f8de3e2716",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.GroundWarningUnload.cs": "bf24be89bf991054b70ae301abd94315677893c851531cc189a6e8a59079d5bd"
+        "Assets/MyAsset/Core/Damage/AttackTargetPolicy.cs": "f624220d9eec1c8ce9abf3ee373be75ba538ce36976f55a4478b0bfe9093216b",
+        "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs": "417b04373c9995678aa5c90b9fa2c129ece7885fe6abca75324d0adb390386c8",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.GroundProjectiles3D.cs": "2db295557f173f89bc6d6aa8fc601a6e0ada63d3644446979c181fde15a99002",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "40261357813347afd7e270c477e9bfd6792a959b6e8f9b074899df630b0f0755",
+        "Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs": "f1503503bf60bb52c6f7b27b981918af92a952b3e8e23b7aaeaab600dc609aa8",
+        "Assets/MyAsset/Runtime/Combat/GroundAttackWarning3D.cs": "980ca0a6520d07dab98a334c230c1357a90c21d4fda7c0aa0d738e4abc316d24",
+        "Assets/Tests/PlayMode/GroundAttack3DPlayTests.WarningProjection.cs": "0d551a5717ce4c107b6bf4e7f1b7d2269cf1227d8f3122d0f10610d24989c6cf",
+        "Assets/Tests/PlayMode/GroundAttack3DPlayTests.cs": "1bb1d5bd181ff17cc21cde3c67edc238c4dc4e6577ee75f12207cdefaf191d91",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.GroundWarningUnload.cs": "c8b970e99026c7e6effb740f87d34641a71036de8c8948409e1685ade1f0aa3b"
       }
     }
   },

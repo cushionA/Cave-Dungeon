@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 namespace Game.Runtime
@@ -18,15 +19,44 @@ namespace Game.Runtime
 
         internal GameObject ShowGroundImpact(Vector2 center, float radius)
         {
-            EnsureGroundSprite();
             GameObject warning = new GameObject("[Ground Impact Warning]");
             warning.transform.SetParent(GameManager.Instance.transform, false);
             warning.transform.position = center;
+            ConfigureGroundRenderer(warning, radius);
+            return warning;
+        }
+
+        internal GameObject ShowGroundImpact(in GroundAttack3D area)
+        {
+            if (!area.IsValid) { return null; }
+            Scene floorScene = area.Surface.gameObject.scene;
+            if (!floorScene.isLoaded) { return null; }
+
+            GameObject warning = new GameObject("[Ground Impact Warning 3D]");
+            warning.SetActive(false);
+            try
+            {
+                SceneManager.MoveGameObjectToScene(warning, floorScene);
+            }
+            catch (ArgumentException)
+            {
+                // 床のコライダーが残っていても、Unity はアンロード中の移動を拒否する。
+                Object.Destroy(warning);
+                return null;
+            }
+            ConfigureGroundRenderer(warning, area.Radius);
+            warning.AddComponent<GroundAttackWarning3D>().Initialize(area);
+            warning.SetActive(true);
+            return warning;
+        }
+
+        private void ConfigureGroundRenderer(GameObject warning, float radius)
+        {
+            EnsureGroundSprite();
             warning.transform.localScale = Vector3.one * (2f * radius);
             SpriteRenderer renderer = warning.AddComponent<SpriteRenderer>();
             renderer.sprite = _groundSprite;
             renderer.sortingOrder = k_GroundSortingOrder;
-            return warning;
         }
 
         internal void PlayDangerousMelee(AudioClip clip)
