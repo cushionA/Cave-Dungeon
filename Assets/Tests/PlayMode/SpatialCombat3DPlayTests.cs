@@ -193,7 +193,8 @@ namespace Game.Tests.PlayMode
             BoxCollider lowerFloor = CreateSurface("Lower floor", new Vector3(0f, -0.25f, 0f), new Vector3(10f, 0.5f, 10f));
             BoxCollider upperFloor = CreateSurface("Bridge top", new Vector3(0f, 3.75f, 0f), new Vector3(10f, 0.5f, 10f));
             CharacterActor3D attacker = CreateActor(_room, "Caster", new Vector3(-0.8f, 4.12f, 0f));
-            CharacterActor3D onBridge = CreateActor(_room, "On bridge", new Vector3(0.65f, 4.12f, 0f), CharacterBelong.Ally);
+            CharacterActor3D onBridge = CreateActor(_room, "Knight on bridge", new Vector3(0.65f, 4.12f, 0f),
+                CharacterBelong.Ally, CharacterFeature.Player);
             CharacterActor3D below = CreateActor(_room, "Under bridge", new Vector3(0.65f, 0.12f, 0f), CharacterBelong.Ally);
             CharacterActor3D distant = CreateActor(_room, "Outside circle", new Vector3(3.1f, 4.12f, 0f), CharacterBelong.Ally);
             yield return null;
@@ -225,6 +226,45 @@ namespace Game.Tests.PlayMode
             AssertSingleHit(attacker, onBridge, instanceId);
             AssertHealthy(attacker, below, distant);
             Assert.That(VisibleWarning(), Is.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator GroundArea3D_EnemyAttackOnItsOwnFaction_HitsThatFactionWithoutWarningTheKnight()
+        {
+            CreateAttackFloor("Arena", 0f);
+            CharacterActor3D caster = CreateActor(_room, "Enemy caster", new Vector3(0f, 0.12f, 0f));
+            CharacterActor3D target = CreateActor(_room, "Enemy target", new Vector3(1f, 0.12f, 0f));
+            CharacterActor3D knight = CreateActor(_room, "Knight", new Vector3(-1f, 0.12f, 0f),
+                CharacterBelong.Ally, CharacterFeature.Player);
+            yield return null;
+            Settle(caster, knight, target);
+
+            AttackInfo attack = CreateAttack(AttackShape3D.GroundArea);
+            attack.targetPolicy = new AttackTargetPolicy { overrideTargets = true, targets = AttackTargetRelation.Friendly };
+            Assert.IsTrue(GameManager.Actions.Execute3D(caster, attack, out long cast));
+            Assert.That(VisibleWarning(), Is.Null);
+            Step(0.22f);
+            AssertSingleHit(caster, target, cast);
+            AssertHealthy(caster, knight);
+        }
+
+        [UnityTest]
+        public IEnumerator GroundArea3D_KnightInAnotherPhysicsScene_StillDamagesLocalCompanionWithoutWarning()
+        {
+            CreateAttackFloor("Arena", 0f);
+            CharacterActor3D caster = CreateActor(_room, "Enemy caster", new Vector3(0f, 0.12f, 0f));
+            CharacterActor3D sister = CreateActor(_room, "Sister", new Vector3(1f, 0.12f, 0f),
+                CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D knight = CreateActor(_otherRoom, "Knight in another world", new Vector3(-1f, 0.12f, 0f),
+                CharacterBelong.Ally, CharacterFeature.Player);
+            yield return null;
+            Settle(caster, sister);
+
+            Assert.IsTrue(GameManager.Actions.Execute3D(caster, CreateAttack(AttackShape3D.GroundArea), out long cast));
+            Assert.That(VisibleWarning(), Is.Null);
+            Step(0.22f);
+            AssertSingleHit(caster, sister, cast);
+            AssertHealthy(caster, knight);
         }
 
         [UnityTest]
@@ -653,7 +693,8 @@ namespace Game.Tests.PlayMode
             BoxCollider upperFloor = CreateAttackFloor("Bridge", k_BridgeHeight);
             BoxCollider lowerFloor = CreateAttackFloor("Under the bridge", 0f);
             CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 4.12f, 0f));
-            CharacterActor3D marked = CreateActor(_room, "Marked knight", new Vector3(0f, 4.12f, 5.5f), CharacterBelong.Ally);
+            CharacterActor3D marked = CreateActor(_room, "Marked knight", new Vector3(0f, 4.12f, 5.5f),
+                CharacterBelong.Ally, CharacterFeature.Player);
             CharacterActor3D leaver = CreateActor(_room, "Leaving the area", new Vector3(-0.95f, 4.12f, 5.5f), CharacterBelong.Ally);
             CharacterActor3D entrant = CreateActor(_room, "Entering the area", new Vector3(3.4f, 4.12f, 5.5f), CharacterBelong.Ally);
             CharacterActor3D lower = CreateActor(_room, "Same position below", new Vector3(0f, 0.12f, 5.5f), CharacterBelong.Ally);
@@ -720,7 +761,8 @@ namespace Game.Tests.PlayMode
             BoxCollider upperFloor = CreateAttackFloor("Bridge", k_BridgeHeight);
             BoxCollider lowerFloor = CreateAttackFloor("Under the bridge", 0f);
             CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 4.12f, 0f));
-            CharacterActor3D upper = CreateActor(_room, "On bridge", new Vector3(0.65f, 4.12f, 6f), CharacterBelong.Ally);
+            CharacterActor3D upper = CreateActor(_room, "Knight on bridge", new Vector3(0.65f, 4.12f, 6f),
+                CharacterBelong.Ally, CharacterFeature.Player);
             CharacterActor3D lower = CreateActor(_room, "Under bridge", new Vector3(0.65f, 0.12f, 6f), CharacterBelong.Ally);
             yield return null;
             Settle(caster, upper, lower);
@@ -755,11 +797,37 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator GroundImpactProjectile3D_CompanionCastDamagesTheTargetWithoutAWindupOrFlightWarning()
+        {
+            CreateAttackFloor("Bridge", k_BridgeHeight);
+            CharacterActor3D caster = CreateActor(_room, "Sister", new Vector3(0f, 4.12f, 0f),
+                CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D target = CreateActor(_room, "Enemy", new Vector3(0f, 4.12f, 5.5f));
+            CharacterActor3D knight = CreateActor(_room, "Knight beside the target", new Vector3(1f, 4.12f, 5.5f),
+                CharacterBelong.Ally, CharacterFeature.Player);
+            yield return null;
+            Settle(caster, target, knight);
+
+            Assert.IsTrue(GameManager.Actions.Execute3D(caster, CreateGroundImpactProjectile(), target.Actor, out long cast));
+            Assert.That(VisibleWarning(), Is.Null);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+            Step(0.22f);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(1));
+            Assert.That(VisibleWarning(), Is.Null);
+            AdvanceProjectileFlight(80);
+            AssertSingleHit(caster, target, cast);
+            AssertHealthy(caster, knight);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+            Assert.That(VisibleWarning(), Is.Null);
+        }
+
+        [UnityTest]
         public IEnumerator GroundImpactProjectile3D_WhenNewCoverBlocksFlight_ClearsWarningWithoutBlasting()
         {
             CreateAttackFloor("Bridge", k_BridgeHeight);
             CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 4.12f, 0f));
-            CharacterActor3D target = CreateActor(_room, "At the destination", new Vector3(0f, 4.12f, 5.5f), CharacterBelong.Ally);
+            CharacterActor3D target = CreateActor(_room, "Knight at the destination", new Vector3(0f, 4.12f, 5.5f),
+                CharacterBelong.Ally, CharacterFeature.Player);
             CharacterActor3D nearWall = CreateActor(_room, "Near the wall", new Vector3(0.85f, 4.12f, 3f), CharacterBelong.Ally);
             BoxCollider wall = CreateSurface("Rising wall", new Vector3(0f, 4.9f, 3f), new Vector3(1.4f, 2f, 0.15f));
             wall.enabled = false;
@@ -799,7 +867,8 @@ namespace Game.Tests.PlayMode
             BoxCollider upperFloor = CreateAttackFloor("Collapsing bridge", k_BridgeHeight);
             BoxCollider lowerFloor = CreateAttackFloor("Stable floor", 0f);
             CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 4.12f, 0f));
-            CharacterActor3D upper = CreateActor(_room, "On bridge", new Vector3(0f, 4.12f, 5.5f), CharacterBelong.Ally);
+            CharacterActor3D upper = CreateActor(_room, "Knight on bridge", new Vector3(0f, 4.12f, 5.5f),
+                CharacterBelong.Ally, CharacterFeature.Player);
             CharacterActor3D lower = CreateActor(_room, "Under bridge", new Vector3(0f, 0.12f, 5.5f), CharacterBelong.Ally);
             yield return null;
             Settle(caster, upper, lower);

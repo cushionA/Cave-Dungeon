@@ -35,9 +35,11 @@ Section: 1 — MVP
 
 ### 3D床攻撃の予告
 
-床範囲攻撃と床に着弾する弾は、照準時の接触点・法線・支持コライダーを記録する。予告は64×64画素の円をそのコライダーだけに投影し、命中判定と同じく接触面からの高さ差0.08以内、法線の内積が0.9を超える部分に塗りと縁を描く。橋の下の床や、同じ移動台に属する隣のコライダーには広げない。
+床範囲攻撃と床に着弾する弾は、攻撃者の陣営にかかわらず照準時の接触点・法線・支持コライダーを記録し、そこで命中を判定する。赤い床予告を生成するのは、攻撃対象に敵対個体を含み、同じ3D物理空間にいる生存・非消失のプレイヤーと攻撃者の陣営が敵対するときだけ。標的がシスターでも、騎士が床範囲の外にいても、この条件で予告する。
 
-BoxColliderでは各行の両端を実際のレイで探す。両端が同じ平面に当たれば、その間の画素も面上にあるため一括で塗る。MeshColliderなどは円内の各画素を調べ、穴や離れた面を保持する。傾斜・移動床の予告は支持面の位置と回転に追従する。各予告は専用のSpriteとテクスチャを持ち、終了や床の退場で両方を解放する。[投影と命中判定](../../Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs)・[表示の寿命](../../Assets/MyAsset/Runtime/Combat/GroundAttackWarning3D.cs)・[投影試験](../../Assets/Tests/PlayMode/GroundAttack3DPlayTests.WarningProjection.cs)
+攻撃半径と同じ半径の円を、記録した面の高さと傾きに合わせて一つ置く。橋の縁からはみ出す部分やメッシュの穴の上にも塗りと縁が続く。描画用の床レイは使わず、2Dと共通の円のSpriteを再利用する。床が動くと円も追従し、床の消失・区画退出・攻撃の中断で該当の予告が消える。橋の下の階には別の円を投影しない。
+
+命中には、攻撃対象が同じ支持コライダーに立ち、接地点が半径内かつ記録した面から高さ差0.08以内で、両者の接地法線の内積が0.9を超えることを要求する。円の真下の別階や、半径内でも隣の足場に立つ個体は対象外となる。[床の命中判定](../../Assets/MyAsset/Runtime/Combat/GroundAttack3D.cs)・[予告の描画](../../Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs)・[表示の寿命](../../Assets/MyAsset/Runtime/Combat/GroundAttackWarning3D.cs)・[橋と穴での試験](../../Assets/Tests/PlayMode/GroundAttack3DPlayTests.WarningProjection.cs)
 
 ## 状態異常の防御データ（2026-10-27）
 

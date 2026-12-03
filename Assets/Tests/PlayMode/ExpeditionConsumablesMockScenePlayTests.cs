@@ -104,6 +104,9 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(AnimationPhase.Anticipation, casting.phase);
             Assert.AreEqual(100, GameManager.Data.GetVitals(inside.Actor.Hash).currentHp);
             Assert.IsNull(FindEffect(ember));
+            Assert.IsFalse(_mock.GetRootGameObjects().Any(root =>
+                root.TryGetComponent(out GroundAttackWarning3D warning) && warning.isActiveAndEnabled),
+                "The knight's own ember flask must not show a danger warning.");
 
             execution.Tick(fire.GetMotion().preMotionDuration);
             int power = ConsumableDefinition.CalculatePower(ember.BasePower, ember.ScalingStat, ember.StatScale,

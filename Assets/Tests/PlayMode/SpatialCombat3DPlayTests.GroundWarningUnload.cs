@@ -26,7 +26,8 @@ namespace Game.Tests.PlayMode
             AsyncOperation unload = SceneManager.UnloadSceneAsync(_room);
             Assert.IsNotNull(unload);
             _room = default;
-            GameObject warning = floor.ShowWarning();
+            using var presentation = new AttackWarningPresentation();
+            GameObject warning = presentation.ShowGroundImpact(floor);
             yield return unload;
 
             Assert.IsNull(warning);

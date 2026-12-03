@@ -85,6 +85,29 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator GroundWarning_WhenAllyCastsAtEnemy_ResolvesBlastWithoutWarningOrFriendlyFire()
+        {
+            BaseCharacter sister = CreateActor(CharacterBelong.Ally, new Vector2(-5f, 0f));
+            Move(_knight, new Vector2(0f, 0.8f));
+            yield return null;
+            AttackInfo attack = CreateAttack();
+            attack.projectileInfo = new ProjectileInfo
+            {
+                hasProjectile = true, speed = 10f, projectileCount = 1, aoeRadius = 1.25f, groundImpactRange = 10f,
+            };
+
+            Assert.IsTrue(GameManager.Actions.Execute(sister.ObjectHash, attack, _caster.ObjectHash, Vector2.right, out _));
+            Assert.IsNull(FindWarning());
+            GameManager.Actions.Execution.Tick(0.2f);
+            Assert.AreEqual(1, _projectiles.ActiveCount);
+            Assert.IsNull(FindWarning());
+            _projectiles.SimulationTick(0.55f);
+            Assert.AreEqual(0, _projectiles.ActiveCount);
+            Assert.Less(Hp(_caster), 1000);
+            Assert.AreEqual(1000, Hp(_knight), "The knight inside the blast is on the caster's side.");
+        }
+
+        [UnityTest]
         public IEnumerator GroundWarning_WhenKnightIsLocked_AlsoWarnsAtTheScreenEdgeUntilTheProjectileIsCleared()
         {
             AttackInfo attack = CreateAttack();

@@ -13,46 +13,48 @@ namespace Game.Tests.PlayMode
     public sealed partial class GroundAttack3DPlayTests
     {
         [UnityTest]
-        public IEnumerator WarningProjection_ClipsToTheMovingBoxFaceAndKeepsSimultaneousTexturesIndependent()
+        public IEnumerator WarningProjection_FullCirclesFollowTiltedSupportAndRetireIndependently()
         {
             var platform = NewRoomObject("Moving platform", Vector3.up * 4f);
             platform.AddComponent<Rigidbody>().isKinematic = true;
-            BoxCollider deck = CreateFloor("Deck", 4f, 10f);
+            BoxCollider deck = CreateFloor("Deck", 4f, 2f);
             deck.transform.SetParent(platform.transform, true);
-            var caster = CreateActor("Deck caster", new Vector3(0f, 4.15f, 0f));
+            var caster = CreateActor("Deck caster", new Vector3(0f, 4.15f, 1f));
             Settle(caster);
             Assert.That(caster.Motor.Ground.Surface, Is.SameAs(deck));
-            Assert.IsTrue(GroundAttack3D.TryCreate(caster, 2f, out var blast));
+            Assert.IsTrue(GroundAttack3D.TryCreate(caster, 2f, out var wide));
+            Assert.IsTrue(GroundAttack3D.TryCreate(caster, 0.75f, out var narrow));
 
             int before = GroundAttack3D.SurfaceProbeCount;
-            GameObject wide = blast.ShowWarning();
-            Assert.That(GroundAttack3D.SurfaceProbeCount - before, Is.LessThanOrEqualTo(2 * 64));
-            Texture2D wideTexture = wide.GetComponent<SpriteRenderer>().sprite.texture;
-            AssertMatchesNativePixels(blast, 2f, wideTexture);
-            Color32[] original = wideTexture.GetPixels32();
+            GameObject first = _presentation.ShowGroundImpact(wide);
+            GameObject second = _presentation.ShowGroundImpact(narrow);
+            Assert.That(GroundAttack3D.SurfaceProbeCount, Is.EqualTo(before));
+            Sprite shared = first.GetComponent<SpriteRenderer>().sprite;
+            Assert.That(second.GetComponent<SpriteRenderer>().sprite, Is.SameAs(shared));
 
-            deck.size = new Vector3(2.125f, 0.5f, 10f);
-            var next = CreateFloor("Adjacent collider on the same body", 4f, 3f);
-            next.transform.position += Vector3.right * 2.5625f;
-            next.transform.SetParent(platform.transform, true);
+            Vector3 localCenter = deck.transform.InverseTransformPoint(wide.Center);
             platform.transform.SetPositionAndRotation(new Vector3(14f, 3f, -6f), Quaternion.Euler(11f, 23f, -7f));
             Physics.SyncTransforms();
-            before = GroundAttack3D.SurfaceProbeCount;
-            GameObject tilted = blast.ShowWarning();
-            Assert.That(GroundAttack3D.SurfaceProbeCount - before, Is.LessThan(3228));
-            Texture2D tiltedTexture = tilted.GetComponent<SpriteRenderer>().sprite.texture;
-            AssertMatchesNativePixels(blast, 2f, tiltedTexture);
-            Assert.That(tiltedTexture.GetPixels32(), Is.Not.EqualTo(original));
-            CollectionAssert.AreEqual(original, wideTexture.GetPixels32());
-            Object.Destroy(tilted);
             yield return null;
             yield return null;
-            Assert.That(tiltedTexture == null, Is.True);
-            Assert.That(wideTexture != null, Is.True);
+            Vector3 center = deck.transform.TransformPoint(localCenter);
+            Assert.That(Vector3.Distance(center, wide.Center), Is.LessThan(0.002f));
+            Assert.That(Vector3.Dot(first.transform.forward, deck.transform.up), Is.GreaterThan(0.999f));
+            Assert.That(Vector3.Dot(second.transform.forward, deck.transform.up), Is.GreaterThan(0.999f));
+            AssertFullCircleAt(first, wide, 2f, center + deck.transform.right * 1.5f);
+            AssertFullCircleAt(second, narrow, 0.75f, center);
+            Assert.That(GroundAttack3D.SurfaceProbeCount, Is.EqualTo(before));
+
+            AttackWarningPresentation.HideGroundImpact(first);
+            yield return null;
+            Assert.That(first == null, Is.True);
+            Assert.That(second.activeInHierarchy, Is.True);
+            Assert.That(second.GetComponent<SpriteRenderer>().sprite, Is.SameAs(shared));
+            Assert.That(shared.texture != null, Is.True);
         }
 
         [UnityTest]
-        public IEnumerator WarningProjection_PreservesAGapBetweenFacesOfOneMeshCollider()
+        public IEnumerator WarningProjection_ContinuesAcrossAGapInOneMeshCollider()
         {
             var surface = NewRoomObject("Two ledges in one collider", Vector3.up * 4f);
             surface.layer = LayerMask.NameToLayer("Ground");
@@ -70,46 +72,59 @@ namespace Game.Tests.PlayMode
                 Settle(caster);
                 Assert.That(caster.Motor.Ground.Surface, Is.SameAs(collider));
                 Assert.IsTrue(GroundAttack3D.TryCreate(caster, 2f, out var blast));
-                GameObject warning = blast.ShowWarning();
-                AssertMatchesNativePixels(blast, 2f, warning.GetComponent<SpriteRenderer>().sprite.texture);
+                Vector3 gap = surface.transform.position;
+                Assert.IsFalse(collider.Raycast(new Ray(gap + Vector3.up, Vector3.down), out _, 2f));
+                int before = GroundAttack3D.SurfaceProbeCount;
+                GameObject warning = _presentation.ShowGroundImpact(blast);
+                AssertFullCircleAt(warning, blast, 2f, gap);
+                Assert.That(GroundAttack3D.SurfaceProbeCount, Is.EqualTo(before));
             }
             finally { Object.Destroy(mesh); }
             yield return null;
         }
 
-        private static void AssertMatchesNativePixels(GroundAttack3D area, float radius, Texture2D texture)
+        private void AssertFullCircleAt(GameObject warning, GroundAttack3D area, float radius, Vector3 inside)
         {
-            int size = texture.width;
-            Assert.That((size, texture.height), Is.EqualTo((64, 64)));
-            var supported = new bool[size * size];
-            Vector3 right = area.Rotation * Vector3.right;
-            Vector3 up = area.Rotation * Vector3.up;
-            Vector3 normal = area.Normal;
-            Vector3 center = area.Center;
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
-                    float u = (x + 0.5f) * (2f / size) - 1f;
-                    float v = (y + 0.5f) * (2f / size) - 1f;
-                    Vector3 samplePoint = center + (right * u + up * v) * radius;
-                    supported[y * size + x] = u * u + v * v <= 1f
-                        && area.Surface.Raycast(new Ray(samplePoint + normal * 0.08f, -normal), out var hit, 0.16f)
-                        && Vector3.Dot(hit.normal, normal) > 0.9f;
-                }
-            }
+            SpriteRenderer renderer = warning.GetComponent<SpriteRenderer>();
+            Assert.IsTrue(renderer.enabled && warning.activeInHierarchy);
+            Sprite sprite = renderer.sprite;
+            Assert.That(Vector3.Distance(renderer.bounds.center, area.Center), Is.LessThan(0.04f));
+            Assert.That(Vector3.Dot(warning.transform.forward, area.Normal), Is.GreaterThan(0.999f));
+            Vector3 extents = sprite.bounds.extents;
+            Assert.That(renderer.transform.TransformVector(Vector3.right * extents.x).magnitude, Is.EqualTo(radius).Within(0.002f));
+            Assert.That(renderer.transform.TransformVector(Vector3.up * extents.y).magnitude, Is.EqualTo(radius).Within(0.002f));
 
-            Color32[] actual = texture.GetPixels32();
-            for (int y = 0; y < size; y++)
+            // Even a headless player can check that the renderer uses the same full, unmasked disk.
+            GameObject flat = _presentation.ShowGroundImpact(Vector2.zero, radius);
+            try { Assert.That(sprite, Is.SameAs(flat.GetComponent<SpriteRenderer>().sprite)); }
+            finally { Object.Destroy(flat); }
+
+            Vector3 local = renderer.transform.InverseTransformPoint(inside) - sprite.bounds.center;
+            Vector2 normalized = new Vector2(local.x / extents.x, local.y / extents.y);
+            Assert.That(normalized.sqrMagnitude, Is.LessThan(0.9f * 0.9f));
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null) { return; }
+
+            Texture2D source = sprite.texture;
+            RenderTexture previous = RenderTexture.active;
+            RenderTexture buffer = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32);
+            var readable = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false);
+            try
             {
-                for (int x = 0; x < size; x++)
-                {
-                    int i = y * size + x;
-                    bool edge = supported[i] && (x == 0 || x == size - 1 || y == 0 || y == size - 1
-                        || !supported[i - 1] || !supported[i + 1] || !supported[i - size] || !supported[i + size]);
-                    Color32 expected = supported[i] ? new Color32(255, 37, 34, edge ? (byte)215 : (byte)55) : default;
-                    if (!actual[i].Equals(expected)) { Assert.Fail($"Warning pixel ({x}, {y}): expected {expected}, got {actual[i]}."); }
-                }
+                Graphics.Blit(source, buffer);
+                RenderTexture.active = buffer;
+                readable.ReadPixels(new Rect(0, 0, source.width, source.height), 0, 0);
+                Color fill = readable.GetPixel(Mathf.FloorToInt((normalized.x + 1f) * source.width / 2f),
+                    Mathf.FloorToInt((normalized.y + 1f) * source.height / 2f));
+                Assert.That(fill.a, Is.InRange(0.1f, 0.4f), "The interior glows over the edge or gap.");
+                Assert.That(fill.r, Is.GreaterThan(fill.g));
+                Assert.That(readable.GetPixel(source.width - 2, source.height / 2).a, Is.GreaterThan(0.7f));
+                Assert.That(readable.GetPixel(0, 0).a, Is.LessThan(0.01f));
+            }
+            finally
+            {
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(buffer);
+                Object.Destroy(readable);
             }
         }
 
@@ -147,7 +162,7 @@ namespace Game.Tests.PlayMode
                     long initialBytes = canReadBytes ? GC.GetAllocatedBytesForCurrentThread() : 0;
                     int before = GroundAttack3D.SurfaceProbeCount;
                     long start = Stopwatch.GetTimestamp();
-                    for (int i = 0; i < count; i++) { warnings[i] = blast.ShowWarning(); }
+                    for (int i = 0; i < count; i++) { warnings[i] = _presentation.ShowGroundImpact(blast); }
                     long end = Stopwatch.GetTimestamp();
                     int queries = GroundAttack3D.SurfaceProbeCount - before;
                     long measuredBytes = canReadBytes ? GC.GetAllocatedBytesForCurrentThread() - initialBytes : 0;
@@ -171,11 +186,10 @@ namespace Game.Tests.PlayMode
                 Array.Sort(allocBytes);
                 string events = canCountAllocations ? allocEvents[15].ToString() : "unavailable";
                 string bytes = canReadBytes ? allocBytes[15].ToString() : "unavailable";
-                Debug.Log($"GROUND_WARNING bridge 64x64 simultaneous={count} n={samples}; probes min/median/max="
+                Debug.Log($"GROUND_WARNING bridge simultaneous={count} n={samples}; probes min/median/max="
                     + $"{probeCounts[0]}/{probeCounts[15]}/{probeCounts[30]}; ms min/median/p95/max="
                     + $"{elapsed[0]:F3}/{elapsed[15]:F3}/{elapsed[29]:F3}/{elapsed[30]:F3}; calibrated GC events/bytes median={events}/{bytes}");
-                Assert.That(probeCounts[0], Is.Positive);
-                Assert.That(probeCounts[30], Is.LessThanOrEqualTo(count * 3228));
+                Assert.That(probeCounts[30], Is.Zero, "Drawing full disks must not query the floor.");
             }
         }
     }
