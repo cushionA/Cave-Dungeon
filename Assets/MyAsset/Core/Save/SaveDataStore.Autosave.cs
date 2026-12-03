@@ -36,9 +36,11 @@ namespace Game.Core
             if (value == null || value is string || value.GetType().IsPrimitive || value is decimal) { return value; }
             Type type = value.GetType();
             string json = JsonConvert.SerializeObject(value);
-            object restored;
-            try { restored = JsonConvert.DeserializeObject(json, type); }
-            catch (JsonException) { restored = JToken.Parse(json); }
+            object restored = value is JToken token ? token.DeepClone() : JsonConvert.DeserializeObject(json, type);
+            if (restored?.GetType() != type || ReferenceEquals(value, restored))
+            {
+                throw new JsonSerializationException($"保存値を元の型 '{type.FullName}' の独立したコピーに復元できません。");
+            }
             return new FrozenEntry { Wire = new SaveEntryData { typeName = type.FullName, json = json }, Restored = restored };
         }
 

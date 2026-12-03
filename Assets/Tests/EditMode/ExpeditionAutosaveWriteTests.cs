@@ -19,6 +19,28 @@ namespace Game.Tests.EditMode
             public void Deserialize(object data) { }
         }
 
+        private sealed class TypedValue
+        {
+            public int amount;
+        }
+
+        // JSON can describe this value, but there is no unambiguous constructor for reading it back.
+        private sealed class WriteOnlyValue
+        {
+            public int amount;
+            public WriteOnlyValue(int amount) { this.amount = amount; }
+            public WriteOnlyValue(string amount) { this.amount = int.Parse(amount); }
+        }
+
+        private sealed class TypedExtension : ISaveable
+        {
+            public string SaveId => "extension.typed";
+            public object Live = new TypedValue { amount = 17 };
+            public TypedValue Restored;
+            public object Serialize() => Live;
+            public void Deserialize(object data) { Restored = (TypedValue)data; }
+        }
+
         private static readonly CharacterVitals s_Vitals = new CharacterVitals { currentHp = 18, currentMp = 5, currentStamina = 8 };
         private string _directory;
         private SaveManager _saves;
@@ -56,6 +78,45 @@ namespace Game.Tests.EditMode
             CollectionAssert.AreEqual(new[] { 7 }, (List<int>)_saves.GetSlotData(0).entries[extension.SaveId]);
             Assert.That(_store.ReadFromDisk(0).entries[extension.SaveId].ToString(), Does.Not.Contain("42"));
             Assert.IsEmpty(Directory.GetFiles(Path.Combine(_directory, "saves"), "*.tmp"));
+        }
+
+        [Test]
+        public void Worker_TypedExtensionLoadsTheOriginalTypeAndCapturedValueFromMemory()
+        {
+            var extension = new TypedExtension();
+            _saves.Register(extension);
+            var write = Ticket().Begin("World", "Entry", s_Vitals);
+            Assert.NotNull(write);
+            ((TypedValue)extension.Live).amount = 42;
+            write.Finish();
+            Assert.IsTrue(write.Succeeded);
+
+            Assert.IsTrue(_saves.Load(0));
+            Assert.AreNotSame(extension.Live, extension.Restored);
+            Assert.AreEqual(17, extension.Restored.amount);
+        }
+
+        [Test]
+        public void Worker_UnrestorableExtensionFailsBeforeReplacingDiskOrTheLoadableMemorySlot()
+        {
+            var extension = new TypedExtension();
+            _saves.Register(extension);
+            var initial = Ticket().Begin("World", "Previous", s_Vitals);
+            Assert.NotNull(initial);
+            initial.Finish();
+            Assert.IsTrue(initial.Succeeded);
+            SaveSlotData previous = _saves.GetSlotData(0);
+            string path = Path.Combine(_directory, "saves", "slot_0.json");
+            byte[] previousFile = File.ReadAllBytes(path);
+
+            extension.Live = new WriteOnlyValue(42);
+            LogAssert.Expect(LogType.Error, new Regex(Regex.Escape(extension.SaveId)));
+            Assert.IsNull(Ticket().Begin("World", "New", s_Vitals));
+            Assert.AreSame(previous, _saves.GetSlotData(0));
+            CollectionAssert.AreEqual(previousFile, File.ReadAllBytes(path));
+            Assert.IsFalse(File.Exists(path + SaveDataStore.k_BackupExtension));
+            Assert.IsTrue(_saves.Load(0));
+            Assert.AreEqual(17, extension.Restored.amount);
         }
 
         [TestCase("selection")]

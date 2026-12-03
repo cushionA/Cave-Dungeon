@@ -171,32 +171,38 @@ namespace Game.Core
         {
             if (_operation != Operation.None || !IsValidSlot(slotIndex)) { return null; }
 
+            string captureId = null;
             _operation = Operation.Capturing;
             try
             {
                 SaveSlotData slotData = new SaveSlotData(slotIndex);
                 foreach (ISaveable saveable in _saveables.ToArray())
                 {
+                    if (forNextPlaythrough && saveable is IResetOnNextPlaythrough) { continue; }
+                    captureId = saveable.SaveId;
                     if (forWorker && saveable is ISaveableWithDetachedJson deferred
                         && deferred.TryCaptureAutosaveJson(out object snapshot))
                     {
-                        (slotData.deferredJson ??= new Dictionary<string, object>()).Add(saveable.SaveId, snapshot);
+                        (slotData.deferredJson ??= new Dictionary<string, object>()).Add(captureId, snapshot);
                         continue;
                     }
-                    if (forNextPlaythrough && saveable is IResetOnNextPlaythrough) { continue; }
                     if (forNextPlaythrough && saveable is ISaveableForNextPlaythrough next)
                     {
-                        slotData.entries[saveable.SaveId] = next.SerializeForNextPlaythrough();
+                        slotData.entries[captureId] = next.SerializeForNextPlaythrough();
                     }
                     else
                     {
                         object value = saveable is ISaveableForDestinationSlot destination
                             ? destination.SerializeForSlot(slotIndex) : saveable.Serialize();
-                        slotData.entries[saveable.SaveId] = forWorker && !_detachedProviders.Contains(saveable)
+                        slotData.entries[captureId] = forWorker && !_detachedProviders.Contains(saveable)
                             ? SaveDataStore.FreezeExtensionEntry(value) : value;
                     }
                 }
                 return slotData;
+            }
+            catch (Exception ex) when (forWorker)
+            {
+                throw new InvalidOperationException($"保存項目 '{captureId}' を取得できませんでした: {ex.Message}", ex);
             }
             finally { _operation = Operation.None; }
         }
