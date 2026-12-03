@@ -38,6 +38,13 @@ namespace Game.Core
         void Deserialize(object data);
     }
 
+    /// <summary>通常はJSON文字列を保存する参加者。ワーカーに渡せる、Unityオブジェクトを含まない専有DTOを取得する。</summary>
+    public interface ISaveableWithDetachedJson : ISaveable
+    {
+        // false の場合は既存セーブの引き継ぎなど、通常の Serialize() を使う。
+        bool TryCaptureAutosaveJson(out object snapshot);
+    }
+
     /// <summary>旧スロットに保存項目がなければ初期値へ戻す。</summary>
     public interface ISaveableWithMissingEntry : ISaveable
     {

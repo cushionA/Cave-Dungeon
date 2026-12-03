@@ -177,6 +177,12 @@ namespace Game.Core
                 SaveSlotData slotData = new SaveSlotData(slotIndex);
                 foreach (ISaveable saveable in _saveables.ToArray())
                 {
+                    if (forWorker && saveable is ISaveableWithDetachedJson deferred
+                        && deferred.TryCaptureAutosaveJson(out object snapshot))
+                    {
+                        (slotData.deferredJson ??= new Dictionary<string, object>()).Add(saveable.SaveId, snapshot);
+                        continue;
+                    }
                     if (forNextPlaythrough && saveable is IResetOnNextPlaythrough) { continue; }
                     if (forNextPlaythrough && saveable is ISaveableForNextPlaythrough next)
                     {

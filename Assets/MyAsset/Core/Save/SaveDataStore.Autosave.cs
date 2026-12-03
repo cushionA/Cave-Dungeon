@@ -98,6 +98,14 @@ namespace Game.Core
 #if UNITY_EDITOR
             BeforeAutosaveWriteForTest?.Invoke();
 #endif
+            if (candidate.deferredJson != null)
+            {
+                foreach (var entry in candidate.deferredJson)
+                {
+                    candidate.entries[entry.Key] = UnityEngine.JsonUtility.ToJson(entry.Value);
+                }
+                candidate.deferredJson = null;
+            }
             string json = SerializeSlot(candidate);
             try { File.WriteAllText(stage.TempPath, json); }
             catch { File.Delete(stage.TempPath); throw; }

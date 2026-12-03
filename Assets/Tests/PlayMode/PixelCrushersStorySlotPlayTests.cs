@@ -33,6 +33,37 @@ namespace Game.Tests.PlayMode
         private Scene _room;
 
         [UnityTest]
+        public IEnumerator VendorStory_AutosaveFormatsDetachedJournalAndDialogueAndRestoresTheCapturedFrame()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            TestSceneHelper.CreateGameManager();
+            CreateVendorStory();
+            yield return null;
+            yield return null;
+            SaveManager saves = GameManager.Saves;
+            const string choice = "quoted \"value\" and a backslash \\";
+            SetChoice(choice);
+            _directory = Path.Combine(Path.GetTempPath(), "PixelCrushersAsyncSlot-" + Guid.NewGuid().ToString("N"));
+            var store = new SaveDataStore(_directory);
+            var write = new ExpeditionCheckpoint.AutosaveTicket(saves, store).Begin("World", "Entry",
+                new CharacterVitals { currentHp = 10 });
+            Assert.NotNull(write);
+
+            CompleteQuest();
+            SetChoice("changed after the capture");
+            while (!write.Poll()) { yield return null; }
+            Assert.IsTrue(write.Succeeded);
+            Assert.That(saves.GetSlotData(0).entries[k_StoryKey], Is.TypeOf<string>());
+            SaveSlotData snapshot = store.ReadFromDisk(0);
+            Assert.That(snapshot.entries[k_StoryKey], Is.EqualTo(saves.GetSlotData(0).entries[k_StoryKey]));
+            saves.SetSlotData(0, snapshot);
+            Assert.IsTrue(saves.Load(0));
+            Assert.AreEqual("WaitingToStart", QuestState());
+            Assert.AreEqual(choice, Choice());
+        }
+
+        [UnityTest]
         public IEnumerator VendorStory_WhenLoadingDiskSlots_RestoresJournalAndDialogueBeforeLoadedWithoutRegrantingAid()
         {
             TestSceneHelper.Cleanup();
