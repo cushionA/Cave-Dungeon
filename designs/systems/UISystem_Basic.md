@@ -4,6 +4,8 @@ Section: 1 — MVP
 ## 責務
 基本HUD（HP/MP/スタミナ/通貨/ミニマップ）とメニュー画面の表示。
 
+遠征の戦闘準備では、同じシーンで現在のセーブを扱える依頼元が一つあるときに「依頼」タブを表示する。依頼元は有効化・無効化時に登録を更新し、依頼の内容はタブを開いたときに読む。準備画面を開いたまま依頼元が切り替わると、タブと表示内容も切り替わる。[戦闘準備画面](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs)
+
 ## 依存
 - 入力: DataContainer（HP/MP/スタミナ）、CurrencySystem、MapSystem
 - 出力: UI表示更新

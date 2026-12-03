@@ -13,6 +13,50 @@ namespace Game.Tests.EditMode
             _inventory = new InventoryManager();
         }
 
+        [Test, Unity.PerformanceTesting.Performance]
+        public void ProfileLoadoutOwnership_With99InventoryEntries()
+        {
+            var inventory = new InventoryManager();
+            for (int id = 0; id < 96; id++) { inventory.Add(id, ItemCategory.Material, 1, 1); }
+            inventory.Add(96, ItemCategory.Weapon, 1, 1);
+            inventory.Add(97, ItemCategory.Core, 1, 1);
+            inventory.Add(98, ItemCategory.Shield, 1, 1);
+            Assert.AreEqual(99, inventory.ItemCount);
+            int total = 0;
+            Unity.PerformanceTesting.Measure.Method(() =>
+            {
+                total = inventory.GetCount(96, ItemCategory.Weapon) + inventory.GetCount(97, ItemCategory.Core)
+                    + inventory.GetCount(98, ItemCategory.Shield);
+            }).SampleGroup("Loadout.Ownership.99Entries").WarmupCount(3).MeasurementCount(15)
+                .IterationsPerMeasurement(128).GC().Run();
+            Assert.AreEqual(3, total);
+        }
+
+        [Test]
+        public void CategoryCounts_FollowStackRemovalAcquisitionAndLegacySlotRestoration()
+        {
+            const int id = 14;
+            var legacy = new System.Collections.Generic.List<ItemEntry>
+            {
+                new() { itemId = id, category = ItemCategory.Consumable, count = int.MaxValue, maxStack = int.MaxValue },
+                new() { itemId = id, category = ItemCategory.Consumable, count = 3, maxStack = 5 },
+                new() { itemId = id, category = ItemCategory.Consumable, count = -2, maxStack = 5 },
+                new() { itemId = id, category = ItemCategory.Weapon, count = 1, maxStack = 1 },
+            };
+            var save = (ISaveable)_inventory;
+            save.Deserialize(legacy);
+            Assert.AreEqual(int.MaxValue, _inventory.GetConsumableCount(id));
+            Assert.AreEqual(1, _inventory.GetCount(id, ItemCategory.Weapon));
+            Assert.AreEqual(int.MaxValue, _inventory.Remove(id, int.MaxValue));
+            Assert.AreEqual(3, _inventory.GetConsumableCount(id));
+            Assert.AreEqual(2, _inventory.Add(id, ItemCategory.Consumable, 2, 5));
+            Assert.AreEqual(5, _inventory.GetConsumableCount(id));
+            ((ISaveableWithMissingEntry)_inventory).RestoreMissingEntry();
+            Assert.AreEqual(0, _inventory.GetCount(id, ItemCategory.Weapon));
+            save.Deserialize(Newtonsoft.Json.Linq.JArray.FromObject(legacy));
+            Assert.AreEqual(int.MaxValue, _inventory.GetConsumableCount(id));
+        }
+
         [Test]
         public void InventoryManager_Add_IncreasesItemCount()
         {

@@ -58,11 +58,13 @@ namespace Game.Runtime
         public string SaveId => k_SaveId;
         internal static bool IsRestoring => _restoreDepth != 0;
 
+        public bool CanReadQuestJournal => isActiveAndEnabled && _saves != null && _saves == GameManager.Saves
+            && !_saves.IsApplyingLoad && !QuestMachine.isLoadingGame && questJournal != null
+            && questJournal.isActiveAndEnabled && questJournal.gameObject.scene == gameObject.scene;
+
         bool IExpeditionQuestJournalSource.TryReadQuestJournal(List<(string title, bool completed)> quests)
         {
-            if (!isActiveAndEnabled || _saves == null || _saves != GameManager.Saves || _saves.IsApplyingLoad
-                || QuestMachine.isLoadingGame || questJournal == null || !questJournal.isActiveAndEnabled
-                || questJournal.gameObject.scene != gameObject.scene) { return false; }
+            if (!CanReadQuestJournal) { return false; }
 
             foreach (Quest quest in questJournal.questList)
             {
@@ -85,6 +87,7 @@ namespace Game.Runtime
 
         private void OnEnable()
         {
+            ExpeditionQuestJournalSources.Register(this);
             UseGameSlots(questJournal);
             UseGameSlots(dialogueSystemSaver);
             if (_started && GameManager.Saves?.IsApplyingLoad != true) { Register(); }
@@ -172,6 +175,7 @@ namespace Game.Runtime
 
         private void OnDisable()
         {
+            ExpeditionQuestJournalSources.Unregister(this);
             if (_initialization != null)
             {
                 StopCoroutine(_initialization);

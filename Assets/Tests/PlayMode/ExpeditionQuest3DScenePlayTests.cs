@@ -18,6 +18,21 @@ using UnityEngine.UIElements;
 
 namespace Game.Tests.PlayMode
 {
+    public sealed class CountingQuestJournalSource : MonoBehaviour, IExpeditionQuestJournalSource
+    {
+        public int Reads { get; private set; }
+        public bool CanReadQuestJournal => isActiveAndEnabled;
+        private void OnEnable() => ExpeditionQuestJournalSources.Register(this);
+        private void OnDisable() => ExpeditionQuestJournalSources.Unregister(this);
+
+        public bool TryReadQuestJournal(List<(string title, bool completed)> quests)
+        {
+            Reads++;
+            quests.Add(("試験依頼", false));
+            return true;
+        }
+    }
+
     public sealed class ExpeditionQuest3DScenePlayTests
     {
         private const string k_ScenePath = "Assets/Scenes/ExpeditionQuest3DTestScene.unity";
@@ -248,7 +263,38 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator AuthoredJournal_ListsAcceptedAndCompletedQuestsFromTheCurrentSlot()
+        public IEnumerator PreparationJournal_TracksDuplicateDisabledAndRecreatedSourcesWithoutReadingHiddenRows()
+        {
+            yield return LoadExpeditionForJournal();
+            var panel = FindInRoom<ExpeditionLoadoutPanel3D>();
+            var root = panel.GetComponent<UIDocument>().rootVisualElement;
+            var journalType = FindIntegrationType("PixelCrushers.QuestMachine.QuestJournal");
+            var journal = (Behaviour)_scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren(journalType)).Single();
+            var replacement = new GameObject("Replacement journal").AddComponent<CountingQuestJournalSource>();
+            panel.Open();
+            var tab = root.Q<Button>("loadout-tab-journal");
+            Assert.That(tab.style.display.value, Is.EqualTo(DisplayStyle.None));
+            journal.enabled = false;
+            yield return null;
+            Assert.That(tab.style.display.value, Is.EqualTo(DisplayStyle.Flex));
+            panel.Close();
+            panel.Open();
+            Assert.That(replacement.Reads, Is.Zero);
+            tab = root.Q<Button>("loadout-tab-journal");
+            Submit(tab);
+            Assert.That(replacement.Reads, Is.EqualTo(1));
+            Assert.That(root.Q<Label>("loadout-journal-quest").text, Does.Contain("試験依頼"));
+            UnityEngine.Object.Destroy(replacement.gameObject);
+            yield return null;
+            yield return null;
+            Assert.That(tab.style.display.value, Is.EqualTo(DisplayStyle.None));
+            Assert.That(root.Q("loadout-journal-quest"), Is.Null);
+            journal.enabled = true;
+            yield return null;
+            Assert.That(tab.style.display.value, Is.EqualTo(DisplayStyle.Flex));
+        }
+
+        private IEnumerator LoadExpeditionForJournal()
         {
             const string mock = "Assets/Scenes/ExpeditionMock3DScene.unity";
             _previousTimeScale = Time.timeScale;
@@ -260,7 +306,29 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(SceneManager.SetActiveScene(_scene));
             yield return null;
             yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+        }
 
+        [UnityTest, Performance]
+        public IEnumerator ProfilePreparationJournalLookup_InTheAuthoredExpedition()
+        {
+            yield return LoadExpeditionForJournal();
+            var panel = FindInRoom<ExpeditionLoadoutPanel3D>();
+            var resolve = (Func<IExpeditionQuestJournalSource>)Delegate.CreateDelegate(typeof(Func<IExpeditionQuestJournalSource>),
+                panel, typeof(ExpeditionLoadoutPanel3D).GetMethod("FindQuestJournal", BindingFlags.Instance | BindingFlags.NonPublic));
+            Assert.That(resolve(), Is.Not.Null);
+            Measure.Method(() => resolve()).SampleGroup("Preparation.JournalResolver").WarmupCount(3)
+                .MeasurementCount(15).IterationsPerMeasurement(32).GC().Run();
+            panel.Open();
+            Assert.That(panel.GetComponent<UIDocument>().rootVisualElement.Q("expedition-loadout"), Is.Not.Null);
+            panel.Close();
+            Measure.Method(() => { panel.Open(); panel.Close(); }).SampleGroup("Preparation.OpenClose")
+                .WarmupCount(3).MeasurementCount(15).IterationsPerMeasurement(1).GC().Run();
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredJournal_ListsAcceptedAndCompletedQuestsFromTheCurrentSlot()
+        {
+            yield return LoadExpeditionForJournal();
             _dialogueManager = FindIntegrationType("PixelCrushers.DialogueSystem.DialogueManager");
             Type giverType = FindIntegrationType("Game.Runtime.ExpeditionQuestGiver");
             Component giver = _scene.GetRootGameObjects()

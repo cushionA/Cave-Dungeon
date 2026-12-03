@@ -11,6 +11,9 @@ namespace Game.Core
 
         private readonly List<ItemEntry> _items;
 
+        private readonly Dictionary<(int itemId, ItemCategory category), int> _categoryCounts = new();
+        private bool _countsDirty = true;
+
         // ===== ISaveable =====
         public string SaveId => "InventoryManager";
 
@@ -24,6 +27,7 @@ namespace Game.Core
 
         void ISaveable.Deserialize(object data)
         {
+            _countsDirty = true;
             _items.Clear();
             if (data is List<ItemEntry> items)
             {
@@ -45,7 +49,12 @@ namespace Game.Core
             }
         }
 
-        void ISaveableWithMissingEntry.RestoreMissingEntry() => _items.Clear();
+        void ISaveableWithMissingEntry.RestoreMissingEntry()
+        {
+            _items.Clear();
+            _categoryCounts.Clear();
+            _countsDirty = false;
+        }
 
         /// <summary>KeyItem を含む所持エントリの総数。</summary>
         public int ItemCount => _items.Count;
@@ -83,6 +92,13 @@ namespace Game.Core
         /// 戻り値: 実際に追加された数量（上限到達で受け入れ切れなかった分は加算されない）。
         /// </summary>
         public int Add(int itemId, ItemCategory category, int count, int maxStack)
+        {
+            int added = AddItems(itemId, category, count, maxStack);
+            if (added > 0) { _countsDirty = true; }
+            return added;
+        }
+
+        private int AddItems(int itemId, ItemCategory category, int count, int maxStack)
         {
             if (count <= 0 || maxStack <= 0)
             {
@@ -240,6 +256,7 @@ namespace Game.Core
                 }
             }
 
+            if (removed > 0) { _countsDirty = true; }
             return removed;
         }
 
@@ -262,26 +279,35 @@ namespace Game.Core
         /// <summary>
         /// アイテムID指定で数量取得（複数スタック分を合算）。なければ0。
         /// </summary>
-        public int GetCount(int itemId) => GetCount(itemId, category: null);
+        public int GetCount(int itemId)
+        {
+            long total = 0;
+            foreach (ItemEntry entry in _items)
+            {
+                if (entry.itemId == itemId) { total += Math.Max(0, entry.count); }
+            }
+            return (int)Math.Min(total, int.MaxValue);
+        }
 
         /// <summary>指定した消耗品の数量。同じIDの別カテゴリは数えない。</summary>
         public int GetConsumableCount(int itemId) => itemId >= 0 ? GetCount(itemId, ItemCategory.Consumable) : 0;
 
         /// <summary>指定カテゴリ内の数量。同じIDの別カテゴリは数えない。</summary>
-        public int GetCount(int itemId, ItemCategory category) => GetCount(itemId, (ItemCategory?)category);
-
-        private int GetCount(int itemId, ItemCategory? category)
+        public int GetCount(int itemId, ItemCategory category)
         {
-            long total = 0;
-            for (int i = 0; i < _items.Count; i++)
+            if (_countsDirty)
             {
-                ItemEntry entry = _items[i];
-                if (entry.itemId == itemId && (!category.HasValue || entry.category == category.Value))
+                _categoryCounts.Clear();
+                foreach (ItemEntry entry in _items)
                 {
-                    total += Math.Max(0, entry.count);
+                    if (entry.count <= 0) { continue; }
+                    var key = (entry.itemId, entry.category);
+                    _categoryCounts.TryGetValue(key, out int previous);
+                    _categoryCounts[key] = (int)Math.Min((long)previous + entry.count, int.MaxValue);
                 }
+                _countsDirty = false;
             }
-            return (int)Math.Min(total, int.MaxValue);
+            return _categoryCounts.TryGetValue((itemId, category), out int count) ? count : 0;
         }
 
         internal bool HasUniqueEquipmentOrAbility(int itemId, ItemCategory category) =>
