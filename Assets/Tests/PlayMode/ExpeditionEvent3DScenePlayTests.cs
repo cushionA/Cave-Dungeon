@@ -13,6 +13,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.Playables;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -104,6 +106,55 @@ namespace Game.Tests.PlayMode
         public IEnumerator AuthoredMemorial_WhenSkipped_RestoresGameplayAndDoesNotReplay()
         {
             yield return VerifyEvent(skip: true);
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredMemorial_SavedVignetteFollowsTheEventCameraAndReturnsToGameplay()
+        {
+            using DeviceSettingsTestScope preferences = new();
+            ExpeditionDeviceSettings.Vignette = true;
+            ExpeditionDeviceSettings.SavePending();
+            ExpeditionDeviceSettings.ResetPostEffects();
+            ExpeditionDeviceSettings.Reload();
+            Camera gameplay = FindRoot(_mock, "Main Camera").GetComponent<Camera>();
+            float intensity = gameplay.GetComponent<ExpeditionCameraEffects3D>().VignetteIntensity;
+            Assert.That(intensity, Is.Positive);
+            Volume gameplayVolume = gameplay.GetComponentInChildren<Volume>();
+
+            _entry = FindRoot(_mock, "Expedition event entrance").GetComponent<ExpeditionEventEntry3D>();
+            Assert.That(_entry.TryPlay(), Is.True);
+            yield return WaitFor(() => !gameplay.enabled && SceneManager.GetSceneByPath(k_EventScene).isLoaded,
+                "The memorial must hand rendering to its additive event camera.");
+            Scene scene = SceneManager.GetSceneByPath(k_EventScene);
+            Camera playback = FindRoot(scene, "Expedition event playback").GetComponent<ExpeditionEventPlayback3D>().EventCamera;
+            Assert.That(playback.isActiveAndEnabled, Is.True);
+            Assert.That(playback.GetComponent<ExpeditionCameraEffects3D>().VignetteIntensity, Is.EqualTo(intensity));
+            Volume eventVolume = playback.GetComponentInChildren<Volume>();
+            VolumeProfile eventProfile = eventVolume.sharedProfile;
+            Assert.That(eventProfile, Is.Not.SameAs(gameplayVolume.sharedProfile));
+            Assert.That(eventVolume.gameObject.layer, Is.EqualTo(gameplayVolume.gameObject.layer));
+            Assert.That((eventVolume.weight, gameplayVolume.weight), Is.EqualTo((1f, 1f)));
+            UniversalAdditionalCameraData cameraData = playback.GetComponent<UniversalAdditionalCameraData>();
+            Assert.That(cameraData.renderPostProcessing, Is.True);
+            Assert.That(cameraData.volumeLayerMask.value & (1 << eventVolume.gameObject.layer), Is.Not.Zero);
+            VolumeManager volumes = VolumeManager.instance;
+            if (volumes.isInitialized)
+            {
+                VolumeStack stack = volumes.CreateStack();
+                try
+                {
+                    volumes.Update(stack, playback.transform, cameraData.volumeLayerMask);
+                    Assert.That(stack.GetComponent<Vignette>().intensity.value, Is.EqualTo(intensity));
+                }
+                finally { volumes.DestroyStack(stack); }
+            }
+
+            _entry.Skip();
+            yield return WaitFor(() => !_entry.IsPlaying && !scene.isLoaded, "The event and its private volume must unload.");
+            yield return null;
+            Assert.That(!eventVolume && !eventProfile, Is.True);
+            Assert.That(gameplay.isActiveAndEnabled && gameplayVolume.isActiveAndEnabled, Is.True);
+            Assert.That(gameplay.GetComponent<ExpeditionCameraEffects3D>().VignetteIntensity, Is.EqualTo(intensity));
         }
 
         private IEnumerator VerifyEvent(bool skip)

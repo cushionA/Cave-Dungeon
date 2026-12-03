@@ -620,6 +620,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1187394187}
   - component: {fileID: 1187394186}
+  - component: {fileID: 1187394190}
   m_Layer: 0
   m_Name: Expedition event camera
   m_TagString: Untagged
@@ -627,6 +628,18 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1187394190
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1187394185}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb29d2ba620c4271b2063e9b8e4e219b, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionCameraEffects3D
 --- !u!20 &1187394186
 Camera:
   m_ObjectHideFlags: 0
