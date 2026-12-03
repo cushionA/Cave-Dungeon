@@ -44,9 +44,9 @@ Unity 6000.6.8f1 Linux Editorで3組暖機後、15組を測定した。転移・
 |---|---:|---|
 | 橋上で64×64画素の床予告を1個生成 | 1.019 → 0.502 ms | 床照会 3,228 → 1,392、GC 16 → 14件 |
 | 同じフレームに床予告を2個生成 | 1.853 → 0.940 ms | 床照会 6,456 → 2,784、GC 32 → 28件 |
-| 暖機後の単発を生成して退場 | 0.060 → 0.026 ms | 新規表示ルート 1 → 0個 |
-| 暖機後の4発拡散を生成して退場 | 0.119 → 0.044 ms | 新規表示ルート 4 → 0個 |
-| 前の反射盾が消えた後、同一区画で再発動 | 1.039 → 0.190 ms | 新規SpriteとTexture 各1 → 0個 |
+| 暖機後の単発を生成して退場 | 0.0774 → 0.0266 ms | 新規表示ルート 1 → 0個、GC 8 → 2件 |
+| 暖機後の4発拡散を生成して退場 | 0.1185 → 0.0441 ms | 新規表示ルート 4 → 0個、GC 32 → 8件 |
+| 前の反射盾が消えた後、同一区画で再発動 | 1.0228 → 0.1661 ms | 新規SpriteとTexture 各1 → 0個、GC 15 → 5件 |
 
 床予告は3回暖機後に各31回。p95は1個で2.536 → 0.602 ms、2個で2.497 → 1.033 msだった。橋端で外れる照会も含む。弾は初回の4発拡散の後、単発と4発を各6回計測した。盾は期限切れを毎回待ち、初回後の6回を比べた。初回の弾表示4個と盾画像1組の生成は前後で共通する。[床予告](../../../Assets/Tests/PlayMode/GroundAttack3DPlayTests.WarningProjection.cs)・[弾と反射盾](../../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileVisuals.cs)
 
@@ -76,6 +76,6 @@ Unity 6000.6.8f1 Linux Editorで3組暖機後、15組を測定した。転移・
 
 Editorの計測はLinuxの共有環境で実行した。Unity Performance Testingの `.GC()` と、既知の割り当てで校正した `GC.Alloc` は、計測スレッドの割り当て呼び出し数を示す。件数からバイト数は推定できない。セーブとタイトルは同じUnity版に同梱のMonoで製品のGame.Coreを実行し、呼び出しスレッドの管理割り当てをバイト単位で測った。Monoの値はOSのページキャッシュが働く条件で、実機のストレージや物語プラグインからの状態取得にかかる時間は含まない。
 
-Editorの比較に使った実行IDは、転移・依頼・観測が `PlayMode.oJQvT3cT`、床予告が `PlayMode.0rUQKxRG`、弾・盾が `PlayMode.1oP5BY9G`、装備が `EditMode.r2Y4bIpw`。改修後は `PlayMode.18Bhv1aK` と `EditMode.gYl83kQJ`。防御の前後比較は同じEditMode実行内で行った。
+Editorの比較に使った実行IDは、転移・依頼・観測が `PlayMode.oJQvT3cT`、床予告が `PlayMode.0rUQKxRG`、弾・盾が `PlayMode.rjEbYo9w`、装備が `EditMode.r2Y4bIpw`。改修後は `PlayMode.18Bhv1aK` と `EditMode.gYl83kQJ`、弾・盾の校正済み比較は `PlayMode.DFlo75GT`。防御の前後比較は同じEditMode実行内で行った。
 
 各Unity試験はリンク先のメソッド名を `UNITY_TEST_FILTER` に指定して `scripts/run-unity-tests.sh PlayMode` または `EditMode` で再実行できる。変更前の比較には同じ計測区間を持つ試験を基準版に移した。[Unityの実行手順](../../../README.md#codex-cloudでのunity実行)
