@@ -29,6 +29,7 @@ namespace Game.Runtime
         private void Awake()
         {
             _source = GetComponent<AudioSource>();
+            // 制作時の音量を一度だけ記録する。フェードを追加するときも ApplyVolume で倍率を掛け、最終音量を一元管理する。
             _authoredVolume = _source.volume;
         }
 

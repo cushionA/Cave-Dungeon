@@ -42,6 +42,67 @@ namespace Game.Tests.PlayMode
             }
         }
 
+        [Test]
+        public void FrameRate_SessionResetReleasesItsOverridesAndSubscriptions()
+        {
+            using DeviceSettingsTestScope preferences = new();
+            int originalSync = QualitySettings.vSyncCount;
+            int originalTarget = Application.targetFrameRate;
+            try
+            {
+                QualitySettings.vSyncCount = 2;
+                Application.targetFrameRate = 47;
+                ExpeditionDisplayRuntime.Initialize();
+                ExpeditionDeviceSettings.FrameRate = 30;
+
+                // Simulate Unity resetting vSync before a new session with domain reload off.
+                QualitySettings.vSyncCount = 1;
+                ExpeditionDisplayRuntime.ResetSession();
+                Assert.That((QualitySettings.vSyncCount, Application.targetFrameRate), Is.EqualTo((1, 47)));
+                ExpeditionDeviceSettings.FrameRate = 120;
+                Assert.That((QualitySettings.vSyncCount, Application.targetFrameRate), Is.EqualTo((1, 47)));
+
+                ExpeditionDisplayRuntime.Initialize();
+                Assert.That((QualitySettings.vSyncCount, Application.targetFrameRate), Is.EqualTo((0, 120)));
+                ExpeditionDeviceSettings.FrameRate = 0;
+                Assert.That((QualitySettings.vSyncCount, Application.targetFrameRate), Is.EqualTo((1, 47)));
+            }
+            finally
+            {
+                ExpeditionDisplayRuntime.ResetSession();
+                ExpeditionDeviceSettings.FrameRate = 0;
+                QualitySettings.vSyncCount = originalSync;
+                Application.targetFrameRate = originalTarget;
+                ExpeditionDisplayRuntime.Initialize();
+            }
+        }
+
+        [Test]
+        public void MissingEffectsLayer_LeavesAuthoredCameraAloneAndWarnsOnce()
+        {
+            using DeviceSettingsTestScope preferences = new();
+            GameObject go = new("Missing effects layer", typeof(Camera));
+            try
+            {
+                const string missing = "UnregisteredExpeditionEffects";
+                ExpeditionCameraEffects3D.ResetLayerCache();
+                LogAssert.Expect(LogType.Warning, $"画面効果を適用できません。Tags and Layers に {missing} レイヤーを追加してください。");
+                Assert.That(ExpeditionCameraEffects3D.ResolveEffectsLayer(missing), Is.EqualTo(-1));
+                go.AddComponent<ExpeditionCameraEffects3D>();
+                ExpeditionDeviceSettings.Bloom = true;
+                ExpeditionDeviceSettings.Vignette = true;
+                Assert.That(go.GetComponentInChildren<Volume>(true), Is.Null);
+                Assert.That(go.GetComponent<UniversalAdditionalCameraData>(), Is.Null);
+                LogAssert.NoUnexpectedReceived();
+            }
+            finally
+            {
+                go.SetActive(false);
+                Object.Destroy(go);
+                ExpeditionCameraEffects3D.ResetLayerCache();
+            }
+        }
+
         [UnityTest]
         public IEnumerator CameraEffects_OverrideOnlyChosenEffectsAndReleaseThePrivateProfile()
         {

@@ -7,6 +7,9 @@ namespace Game.Runtime
     [DisallowMultipleComponent, RequireComponent(typeof(Camera))]
     public sealed class ExpeditionCameraEffects3D : MonoBehaviour
     {
+        private const string k_LayerName = "ExpeditionPostEffects";
+        private static int? s_EffectsLayer;
+
         private UniversalAdditionalCameraData _cameraData;
         private bool _overridingCamera;
         private bool _originalPostProcessing;
@@ -46,13 +49,18 @@ namespace Game.Runtime
                 RestoreCamera();
                 return;
             }
+            if (_volume == null)
+            {
+                int layer = ResolveEffectsLayer(k_LayerName);
+                if (layer < 0) { return; }
+                CreateVolume(layer);
+            }
             if (!_overridingCamera)
             {
                 if (_cameraData == null) { _cameraData = GetComponent<Camera>().GetUniversalAdditionalCameraData(); }
                 _originalLayers = _cameraData.volumeLayerMask;
                 _overridingCamera = true;
             }
-            if (_volume == null) { CreateVolume(); }
 
             _bloom.active = hasBloom;
             _bloom.intensity.Override(bloom ? 0.55f : 0f);
@@ -65,12 +73,27 @@ namespace Game.Runtime
             _volume.enabled = true;
         }
 
-        private void CreateVolume()
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        internal static void ResetLayerCache() => s_EffectsLayer = null;
+
+        internal static int ResolveEffectsLayer(string layerName)
+        {
+            if (s_EffectsLayer.HasValue) { return s_EffectsLayer.Value; }
+            int layer = LayerMask.NameToLayer(layerName);
+            s_EffectsLayer = layer;
+            if (layer < 0)
+            {
+                Debug.LogWarning($"画面効果を適用できません。Tags and Layers に {layerName} レイヤーを追加してください。");
+            }
+            return layer;
+        }
+
+        private void CreateVolume(int layer)
         {
             GameObject child = new("Expedition display effects");
             child.SetActive(false);
             child.transform.SetParent(transform, false);
-            child.layer = LayerMask.NameToLayer("ExpeditionPostEffects");
+            child.layer = layer;
             _volume = child.AddComponent<Volume>();
             _volume.isGlobal = true;
             _volume.priority = float.MaxValue;

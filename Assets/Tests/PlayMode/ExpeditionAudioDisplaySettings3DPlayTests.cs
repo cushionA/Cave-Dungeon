@@ -26,14 +26,33 @@ namespace Game.Tests.PlayMode
             float authoredMusicGain = music.volume;
             Assert.That(authoredMusicGain, Is.Positive);
             ConfigPanelTestInput.Submit(root.Q<Button>("title-config-open"));
+            // The shipped width-matched panel maps a 1280×720 game window to 1920×1080 UI units.
+            var overlay = root.Q("config-panel");
+            var desktop = new Vector2(1920, 1080);
+            overlay.style.width = desktop.x;
+            overlay.style.height = desktop.y;
             ConfigPanelTestInput.Submit(root.Q<Button>("config-audio"));
             yield return null;
             VisualElement audio = root.Q("config-audio-page");
             SliderInt effectsSlider = audio.Q<SliderInt>("config-volume-se");
             SliderInt musicSlider = audio.Q<SliderInt>("config-volume-bgm");
             SliderInt ambienceSlider = audio.Q<SliderInt>("config-volume-ambience");
+            SliderInt[] sliders = { effectsSlider, musicSlider, ambienceSlider };
+            ScrollView scroll = audio.Q<ScrollView>("config-audio-scroll");
+            yield return WaitFor(() => Vector2.Distance(overlay.worldBound.size, desktop) <= 1f
+                && scroll.contentViewport.worldBound.height > 0f && ambienceSlider.worldBound.height > 0f,
+                "The authored title's audio page must finish its desktop layout.");
+            Rect viewport = scroll.contentViewport.worldBound;
+            Rect visible = Rect.MinMaxRect(viewport.xMin - 1f, viewport.yMin - 1f, viewport.xMax + 1f, viewport.yMax + 1f);
+            foreach (SliderInt slider in sliders)
+            {
+                Rect bounds = slider.worldBound;
+                Assert.That(visible.Contains(bounds.min) && visible.Contains(bounds.max), Is.True,
+                    $"{slider.name} bounds {bounds} must fit the initial scroll viewport {viewport}.");
+            }
+
             Assert.That((effectsSlider.value, musicSlider.value, ambienceSlider.value), Is.EqualTo((100, 100, 100)));
-            foreach (SliderInt slider in new[] { effectsSlider, musicSlider, ambienceSlider })
+            foreach (SliderInt slider in sliders)
             {
                 Assert.That(slider.enabledInHierarchy, Is.True);
                 Assert.That(slider.worldBound.width, Is.Positive);

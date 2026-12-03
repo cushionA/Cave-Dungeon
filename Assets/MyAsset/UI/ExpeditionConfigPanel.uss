@@ -11,6 +11,7 @@
 .config-embedded {
     flex-grow: 1;
     flex-shrink: 1;
+    min-height: 0;
     align-items: stretch;
 }
 
@@ -75,11 +76,11 @@
 }
 
 .config-card--audio {
-    height: 530px;
+    height: 680px;
 }
 
 .config-card--display {
-    height: 710px;
+    height: 860px;
 }
 
 .config-device-page, .config-device-scroll {

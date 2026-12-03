@@ -4,6 +4,7 @@ namespace Game.Runtime
 {
     public static class ExpeditionDisplayRuntime
     {
+        private static bool s_Initialized;
         private static int s_AppliedRate;
         private static int s_OriginalVSync;
         private static int s_OriginalTarget;
@@ -17,10 +18,12 @@ namespace Game.Runtime
             RuntimePlatform.LinuxPlayer or RuntimePlatform.LinuxEditor;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
-        private static void Initialize()
+        internal static void Initialize()
         {
+            if (s_Initialized) { return; }
+            s_Initialized = true;
             ExpeditionDeviceSettings.DisplayChanged += ApplyFrameRate;
-            Application.quitting += Shutdown;
+            Application.quitting += ResetSession;
             ApplyFrameRate();
         }
 
@@ -46,15 +49,24 @@ namespace Game.Runtime
         private static void RestoreFrameRate()
         {
             if (s_AppliedRate == 0) { return; }
-            QualitySettings.vSyncCount = s_OriginalVSync;
-            Application.targetFrameRate = s_OriginalTarget;
+            // The Editor can already have restored one of these before subsystem registration.
+            if (QualitySettings.vSyncCount == (s_AppliedRate == -2 ? 1 : 0))
+            {
+                QualitySettings.vSyncCount = s_OriginalVSync;
+            }
+            if (Application.targetFrameRate == (s_AppliedRate == -2 ? -1 : s_AppliedRate))
+            {
+                Application.targetFrameRate = s_OriginalTarget;
+            }
             s_AppliedRate = 0;
         }
 
-        private static void Shutdown()
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        internal static void ResetSession()
         {
             ExpeditionDeviceSettings.DisplayChanged -= ApplyFrameRate;
-            Application.quitting -= Shutdown;
+            Application.quitting -= ResetSession;
+            s_Initialized = false;
             RestoreFrameRate();
         }
     }
