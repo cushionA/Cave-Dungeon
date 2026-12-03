@@ -377,6 +377,16 @@ namespace Game.Core
             return true;
         }
 
+        // The file is already committed. Publish even if a scene callback released the writer
+        // during another operation; a later successful manual write/load still supersedes it.
+        internal bool PublishCommittedAutosave(int slotIndex, ulong expectedRevision, SaveSlotData candidate)
+        {
+            if (_slotRevisions[slotIndex] != expectedRevision) { return false; }
+            SaveDataStore.UnwrapExtensionEntries(candidate);
+            ReplaceSlot(slotIndex, candidate);
+            return true;
+        }
+
         private void ReplaceSlot(int slotIndex, SaveSlotData data)
         {
             if (slotIndex == _activeSlotIndex) { Volatile.Write(ref _autosaveGeneration, new object()); }
@@ -414,6 +424,7 @@ namespace Game.Core
             for (int i = 0; i < _slots.Length; i++)
             {
                 _slots[i] = null;
+                _slotRevisions[i]++;
             }
         }
     }

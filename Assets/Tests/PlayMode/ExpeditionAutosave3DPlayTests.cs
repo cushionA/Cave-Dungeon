@@ -264,7 +264,7 @@ namespace Game.Tests.PlayMode
             using var release = new System.Threading.ManualResetEventSlim();
             int mainThread = System.Threading.Thread.CurrentThread.ManagedThreadId;
             int workerThread = mainThread;
-            _store.BeforeAutosaveWriteForTest = () =>
+            _store.AutosavePreparedForTest = () =>
             {
                 workerThread = System.Threading.Thread.CurrentThread.ManagedThreadId;
                 entered.Set();
@@ -293,7 +293,7 @@ namespace Game.Tests.PlayMode
             }
             finally
             {
-                _store.BeforeAutosaveWriteForTest = null;
+                _store.AutosavePreparedForTest = null;
                 release.Set();
             }
 
@@ -304,6 +304,98 @@ namespace Game.Tests.PlayMode
                 out ExpeditionCheckpoint.Resources saved));
             Assert.AreEqual(26, saved.Hp);
             Assert.IsTrue(resumed.Flags.GetGlobalFlag(k_Completion));
+        }
+
+        [UnityTest]
+        public IEnumerator Autosave_DestroyedRunnerCleansItsStagedFileAndTheSurvivingDeviceSavesTheNewWorld()
+        {
+            using var entered = new System.Threading.ManualResetEventSlim();
+            using var release = new System.Threading.ManualResetEventSlim();
+            _store.AutosavePreparedForTest = () =>
+            {
+                entered.Set();
+                if (!release.Wait(System.TimeSpan.FromSeconds(15))) { throw new System.TimeoutException(); }
+            };
+            string savesDir = Path.Combine(_directory, "saves");
+            string oldTemp = null;
+            try
+            {
+                CompleteEncounter();
+                float deadline = Time.realtimeSinceStartup + 5f;
+                while (!entered.IsSet && Time.realtimeSinceStartup < deadline) { yield return null; }
+                Assert.IsTrue(entered.IsSet);
+                string[] staged = Directory.GetFiles(savesDir, "*.tmp");
+                Assert.AreEqual(1, staged.Length);
+                oldTemp = staged[0];
+
+                _knight.enabled = false;
+                Object.Destroy(GameManager.Instance.gameObject);
+                yield return null;
+                Assert.IsNull(GameManager.Instance);
+                Assert.IsTrue(_autosave.isActiveAndEnabled);
+                TestSceneHelper.CreateGameManager();
+                GameManager.Instance.enabled = false;
+                GameManager.Saves.SetActiveSlot(2);
+                _knight.enabled = true;
+                GameManager.Data.GetVitals(_knight.Actor.Hash).currentHp = 23;
+                _store.AutosavePreparedForTest = null;
+                CompleteEncounter();
+            }
+            finally
+            {
+                _store.AutosavePreparedForTest = null;
+                release.Set();
+            }
+
+            yield return _autosave.WaitForPendingSave();
+            float cleanupDeadline = Time.realtimeSinceStartup + 5f;
+            while (File.Exists(oldTemp) && Time.realtimeSinceStartup < cleanupDeadline) { yield return null; }
+            Assert.IsFalse(File.Exists(oldTemp));
+            Assert.IsFalse(_store.HasSlotFile(k_ActiveSlot));
+            using var resumed = new GameManagerCore();
+            resumed.Saves.SetActiveSlot(2);
+            Assert.IsTrue(ExpeditionCheckpoint.TryRestoreCurrentSlot(resumed.Saves, _store, k_Origin, k_Checkpoint,
+                out ExpeditionCheckpoint.Resources saved));
+            Assert.AreEqual(23, saved.Hp);
+        }
+
+        [UnityTest]
+        public IEnumerator Autosave_DestroyingDeviceAfterDiskPromotionStillPublishesToItsSurvivingManager()
+        {
+            using var replaced = new System.Threading.ManualResetEventSlim();
+            using var release = new System.Threading.ManualResetEventSlim();
+            _store.AutosaveReplacedForTest = () =>
+            {
+                replaced.Set();
+                if (!release.Wait(System.TimeSpan.FromSeconds(15))) { throw new System.TimeoutException(); }
+            };
+            SaveManager saves = GameManager.Saves;
+            try
+            {
+                CompleteEncounter();
+                float deadline = Time.realtimeSinceStartup + 5f;
+                while (!replaced.IsSet && Time.realtimeSinceStartup < deadline) { yield return null; }
+                Assert.IsTrue(replaced.IsSet);
+                Assert.IsTrue(_store.HasSlotFile(k_ActiveSlot));
+                Assert.IsNull(saves.GetSlotData(k_ActiveSlot));
+                Object.Destroy(_autosave.gameObject);
+                yield return null;
+                Assert.IsTrue(_autosave == null);
+                saves.SetActiveSlot(2);
+            }
+            finally
+            {
+                _store.AutosaveReplacedForTest = null;
+                release.Set();
+            }
+
+            float publicationDeadline = Time.realtimeSinceStartup + 5f;
+            while (saves.GetSlotData(k_ActiveSlot) == null && Time.realtimeSinceStartup < publicationDeadline) { yield return null; }
+            Assert.IsTrue(saves.HasSaveData(k_ActiveSlot));
+            Assert.AreEqual(_store.ReadFromDisk(k_ActiveSlot).timestamp, saves.GetSlotData(k_ActiveSlot).timestamp);
+            Assert.IsTrue(saves.GetSlotData(k_ActiveSlot).entries.ContainsKey(ExpeditionCheckpoint.k_SaveId));
+            Assert.AreEqual(2, saves.ActiveSlotIndex);
+            Assert.IsFalse(saves.HasSaveData(2));
         }
 
         [UnityTest]

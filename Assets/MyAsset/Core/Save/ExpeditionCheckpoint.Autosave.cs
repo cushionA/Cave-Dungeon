@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 
@@ -35,9 +36,8 @@ namespace Game.Core
                 }
             }
 
-            internal bool HasCurrentMemory => _saves != null && !_saves.IsApplyingLoad && _saves.ActiveSlotIndex == _slot
-                && _saves.LoadRevision == _loadRevision && _saves.ActiveSlotRevision == _selectionRevision
-                && _saves.GetSlotRevision(_slot) == _slotRevision;
+            internal bool PublishCommittedSlot(SaveSlotData candidate)
+                => _saves.PublishCommittedAutosave(_slot, _slotRevision, candidate);
 
             // Only the immediately preceding successful autosave may advance a queued request.
             // A manual save, selection round-trip, deletion or load still invalidates it.
@@ -63,6 +63,7 @@ namespace Game.Core
             private bool _finished;
             private volatile bool _abandoned;
             private readonly object _generation;
+            private readonly SynchronizationContext _ownerContext;
 
             internal readonly SaveManager Saves;
             internal readonly SaveDataStore Store;
@@ -75,6 +76,7 @@ namespace Game.Core
             {
                 _ticket = ticket;
                 _generation = saves.AutosaveGeneration;
+                _ownerContext = SynchronizationContext.Current;
                 Saves = saves;
                 Store = store;
                 _candidate = candidate;
@@ -91,11 +93,11 @@ namespace Game.Core
 
             public void Abandon()
             {
-                if (_finished) { return; }
+                if (_finished || _abandoned) { return; }
                 _abandoned = true;
-                _finished = true;
                 if (_completion == null)
                 {
+                    _finished = true;
                     _prepared.ContinueWith(task =>
                     {
                         if (task.Status == TaskStatus.RanToCompletion)
@@ -104,8 +106,16 @@ namespace Game.Core
                         }
                         else { _ = task.Exception; }
                     }, TaskScheduler.Default);
+                    return;
                 }
-                else { _completion.ContinueWith(task => { _ = task.Exception; }, TaskScheduler.Default); }
+                // A file already promoted by the worker still belongs to the surviving save manager.
+                // The Unity context outlives the scene component that used to poll this operation.
+                if (_completion.IsCompleted) { Advance(false); }
+                else if (_ownerContext != null && _ownerContext.GetType() != typeof(SynchronizationContext))
+                {
+                    _completion.ContinueWith(_ => _ownerContext.Post(__ => Advance(false), null), TaskScheduler.Default);
+                }
+                else { Finish(); } // A standalone caller without an owning scheduler completes the hand-off here.
             }
 
             private bool Advance(bool wait)
@@ -129,12 +139,9 @@ namespace Game.Core
                         _completion = Task.Run(() => Store.CompleteAutosave(Slot, stage, DiskRevision, commit));
                     }
                     if (!wait && !_completion.IsCompleted) { return false; }
-                    if (_completion.GetAwaiter().GetResult() && _ticket.HasCurrentMemory
-                        && Store.GetSlotRevision(Slot) == DiskRevision + 1)
+                    if (_completion.GetAwaiter().GetResult() && Store.GetSlotRevision(Slot) == DiskRevision + 1)
                     {
-                        SaveDataStore.UnwrapExtensionEntries(_candidate);
-                        Saves.SetSlotData(Slot, _candidate);
-                        Succeeded = true;
+                        Succeeded = _ticket.PublishCommittedSlot(_candidate);
                     }
                 }
                 catch (Exception ex)

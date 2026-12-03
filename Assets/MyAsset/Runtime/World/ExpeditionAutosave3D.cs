@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Threading;
 using Game.Core;
 using UnityEngine;
 
@@ -46,6 +47,7 @@ namespace Game.Runtime
         private PendingSave _pending;
         private ExpeditionCheckpoint.PendingWrite _active;
         private GameManager _runnerWorld;
+        private CancellationTokenRegistration _worldDestruction;
 
         private void OnEnable()
         {
@@ -107,26 +109,32 @@ namespace Game.Runtime
             if (!isActiveAndEnabled || world == null || saves == null || saves.IsApplyingLoad || savePoint == null
                 || !savePoint.TryGetKnight(out ActorRef actor)) { return; }
 
+            if (!ReferenceEquals(_runnerWorld, null) && !ReferenceEquals(_runnerWorld, world)) { AbandonRunner(); }
             if (_pending != null && _pending.Point == savePoint && _pending.Actor == actor && _pending.IsCurrent()) { return; }
             // 撃破・到達の同じフレームの通知を処理し終えるまで待つ。装置の無効化だけでは予約を取り消さない。
             _pending = new PendingSave(world, saves, savePoint, actor);
             if (_runnerWorld == world) { return; }
             _runnerWorld = world;
             Application.quitting += FlushAccepted;
+            _worldDestruction = world.destroyCancellationToken.Register(AbandonRunner);
             world.StartCoroutine(SaveOnNextFrame(world));
         }
 
         private IEnumerator SaveOnNextFrame(GameManager world)
         {
-            while (_pending != null && _runnerWorld == world)
+            while (_pending != null && ReferenceEquals(_runnerWorld, world))
             {
                 yield return null;
-                if (_runnerWorld != world) { yield break; }
+                if (!ReferenceEquals(_runnerWorld, world)) { yield break; }
                 BeginPending();
-                while (_active != null && !_active.Poll()) { yield return null; }
+                while (_active != null && !_active.Poll())
+                {
+                    yield return null;
+                    if (!ReferenceEquals(_runnerWorld, world)) { yield break; }
+                }
                 CompleteActive();
             }
-            StopRunner();
+            if (ReferenceEquals(_runnerWorld, world)) { StopRunner(); }
         }
 
         private void BeginPending()
@@ -153,7 +161,9 @@ namespace Game.Runtime
             StopRunner();
         }
 
-        private void OnDestroy()
+        private void OnDestroy() => AbandonRunner();
+
+        private void AbandonRunner()
         {
             _pending = null;
             _active?.Abandon();
@@ -164,6 +174,8 @@ namespace Game.Runtime
         private void StopRunner()
         {
             Application.quitting -= FlushAccepted;
+            _worldDestruction.Dispose();
+            _worldDestruction = default;
             _runnerWorld = null;
         }
     }

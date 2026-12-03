@@ -82,7 +82,8 @@ namespace Game.Core
         }
 
 #if UNITY_EDITOR
-        public Action BeforeAutosaveWriteForTest { get; set; }
+        public Action AutosavePreparedForTest { get; set; }
+        public Action AutosaveReplacedForTest { get; set; }
 #endif
 
         internal StagedAutosave PrepareAutosave(SaveSlotData candidate)
@@ -95,9 +96,6 @@ namespace Game.Core
                 PriorMain = ReadFileHash(path),
                 PriorBackup = ReadFileHash(GetBackupFilePath(candidate.slotIndex)),
             };
-#if UNITY_EDITOR
-            BeforeAutosaveWriteForTest?.Invoke();
-#endif
             if (candidate.deferredJson != null)
             {
                 foreach (var entry in candidate.deferredJson)
@@ -107,7 +105,13 @@ namespace Game.Core
                 candidate.deferredJson = null;
             }
             string json = SerializeSlot(candidate);
-            try { File.WriteAllText(stage.TempPath, json); }
+            try
+            {
+                File.WriteAllText(stage.TempPath, json);
+#if UNITY_EDITOR
+                AutosavePreparedForTest?.Invoke();
+#endif
+            }
             catch { File.Delete(stage.TempPath); throw; }
             return stage;
         }
@@ -128,8 +132,11 @@ namespace Game.Core
                     ReplacePreparedFile(stage.TempPath, path, backup);
                     replaced = true;
                     RecordSlotMutation(path);
-                    return true;
                 }
+#if UNITY_EDITOR
+                AutosaveReplacedForTest?.Invoke();
+#endif
+                return true;
             }
             finally { if (!replaced) { File.Delete(stage.TempPath); } }
         }

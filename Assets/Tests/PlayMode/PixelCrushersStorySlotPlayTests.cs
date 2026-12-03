@@ -42,12 +42,22 @@ namespace Game.Tests.PlayMode
             yield return null;
             yield return null;
             SaveManager saves = GameManager.Saves;
-            const string choice = "quoted \"value\" and a backslash \\";
-            SetChoice(choice);
             _directory = Path.Combine(Path.GetTempPath(), "PixelCrushersAsyncSlot-" + Guid.NewGuid().ToString("N"));
             var store = new SaveDataStore(_directory);
-            var write = new ExpeditionCheckpoint.AutosaveTicket(saves, store).Begin("World", "Entry",
-                new CharacterVitals { currentHp = 10 });
+            var vitals = new CharacterVitals { currentHp = 10 };
+
+            // Both paths must preserve even the vendor's own escaping of a terminal backslash.
+            SetChoice("quoted \"value\" and a backslash \\");
+            string manual = (string)((ISaveable)_bridge).Serialize();
+            var comparison = new ExpeditionCheckpoint.AutosaveTicket(saves, store).Begin("World", "Entry", vitals);
+            Assert.NotNull(comparison);
+            while (!comparison.Poll()) { yield return null; }
+            Assert.IsTrue(comparison.Succeeded);
+            Assert.That(store.ReadFromDisk(0).entries[k_StoryKey], Is.EqualTo(manual));
+
+            const string choice = "accepted: \"横道\"";
+            SetChoice(choice);
+            var write = new ExpeditionCheckpoint.AutosaveTicket(saves, store).Begin("World", "Entry", vitals);
             Assert.NotNull(write);
 
             CompleteQuest();
