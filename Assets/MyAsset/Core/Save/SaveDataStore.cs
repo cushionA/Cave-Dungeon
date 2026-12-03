@@ -146,9 +146,12 @@ namespace Game.Core
         /// <summary>ディスクからJSONファイルを読み込みSaveSlotDataに復元する。
         /// メインファイルのパース/検証に失敗したら .bak からフォールバック読み込みする。
         /// 両方とも失敗した場合は null を返す。</summary>
-        public SaveSlotData ReadFromDisk(int slotIndex) => ReadFromDisk(slotIndex, logFailures: true, out _);
+        public SaveSlotData ReadFromDisk(int slotIndex) => ReadFromDisk(slotIndex, forLaunch: false, out _);
 
-        internal SaveSlotData ReadFromDisk(int slotIndex, bool logFailures, out string sourceText)
+        internal SaveSlotData ReadForLaunch(int slotIndex, out string sourceText)
+            => ReadFromDisk(slotIndex, forLaunch: true, out sourceText);
+
+        private SaveSlotData ReadFromDisk(int slotIndex, bool forLaunch, out string sourceText)
         {
             sourceText = null;
             string filePath = GetSlotFilePath(slotIndex);
@@ -157,13 +160,13 @@ namespace Game.Core
             // まずメインファイルから読み込みを試みる
             if (File.Exists(filePath))
             {
-                SaveSlotData mainData = TryReadSlotFile(filePath, out string mainError, out sourceText);
+                SaveSlotData mainData = TryReadSlotFile(filePath, forLaunch, out string mainError, out sourceText);
                 if (mainData != null)
                 {
                     return mainData;
                 }
 
-                if (logFailures) { Debug.LogError($"[SaveDataStore] セーブデータの読み込みに失敗しました (slot={slotIndex}, path='{filePath}'): {mainError}"); }
+                if (!forLaunch) { Debug.LogError($"[SaveDataStore] セーブデータの読み込みに失敗しました (slot={slotIndex}, path='{filePath}'): {mainError}"); }
             }
             else if (!File.Exists(backupPath))
             {
@@ -174,14 +177,14 @@ namespace Game.Core
             // メインが壊れている/存在しないので .bak からフォールバック
             if (File.Exists(backupPath))
             {
-                SaveSlotData backupData = TryReadSlotFile(backupPath, out string backupError, out sourceText);
+                SaveSlotData backupData = TryReadSlotFile(backupPath, forLaunch, out string backupError, out sourceText);
                 if (backupData != null)
                 {
-                    if (logFailures) { Debug.LogError($"[SaveDataStore] .bak からフォールバック復元しました (slot={slotIndex}, path='{backupPath}')"); }
+                    if (!forLaunch) { Debug.LogError($"[SaveDataStore] .bak からフォールバック復元しました (slot={slotIndex}, path='{backupPath}')"); }
                     return backupData;
                 }
 
-                if (logFailures) { Debug.LogError($"[SaveDataStore] .bak も読み込みに失敗しました (slot={slotIndex}, path='{backupPath}'): {backupError}"); }
+                if (!forLaunch) { Debug.LogError($"[SaveDataStore] .bak も読み込みに失敗しました (slot={slotIndex}, path='{backupPath}'): {backupError}"); }
             }
 
             return null;
@@ -231,7 +234,7 @@ namespace Game.Core
         /// 指定パスのJSONファイルを読み込んで SaveSlotData に復元する。
         /// 成功時は SaveSlotData、失敗時は null を返し errorMessage にエラー内容を格納する。
         /// </summary>
-        private static SaveSlotData TryReadSlotFile(string filePath, out string errorMessage, out string sourceText)
+        private SaveSlotData TryReadSlotFile(string filePath, bool forLaunch, out string errorMessage, out string sourceText)
         {
             errorMessage = null;
             sourceText = null;
@@ -248,6 +251,7 @@ namespace Game.Core
             }
 
             SaveSlotData slot = DeserializeSlotText(fileJson, out errorMessage);
+            if (forLaunch) { RecordFullSummary(filePath, fileJson, slot); }
             if (slot != null) { sourceText = fileJson; }
             return slot;
         }

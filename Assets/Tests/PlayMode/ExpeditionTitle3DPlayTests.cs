@@ -103,6 +103,36 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Title_FailedFullReadDisablesThatVersionUntilReplaced()
+        {
+            WriteCheckpoint(0, k_Point);
+            SaveTypeRegistry.RegisterType<PausedLegacyListing>();
+            SaveSlotData valid = _store.ReadFromDisk(0);
+            valid.entries["refusedOnRestore"] = new PausedLegacyListing();
+            Assert.IsTrue(_store.TryWriteToDisk(valid));
+            File.Delete(SlotFile(0) + SaveDataStore.k_BackupExtension);
+            PausedLegacyListing.WhenRead = () => throw new FormatException("Invalid saved payload");
+            try
+            {
+                yield return LoadTitle();
+                Assert.That(Slot(0).enabledInHierarchy, Is.True, "The indexed route is valid before opening the full payload.");
+                ConfigPanelTestInput.Submit(Slot(0));
+                yield return WaitFor(() => Slot(0) != null && !Slot(0).enabledInHierarchy,
+                    "This rejected file should no longer offer Continue.");
+                Assert.That(TitleRoot().Q<Label>("expedition-title-status").text, Is.EqualTo("このスロットを開けませんでした。"));
+                Assert.That(SceneManager.GetActiveScene(), Is.EqualTo(_title));
+
+                valid.entries.Remove("refusedOnRestore");
+                Assert.IsTrue(_store.TryWriteToDisk(valid));
+                var title = Find<ExpeditionTitle3D>(_title, "Expedition title");
+                title.enabled = false;
+                title.enabled = true;
+                yield return WaitFor(() => Slot(0)?.enabledInHierarchy == true, "Replacement content should be selectable again.");
+            }
+            finally { PausedLegacyListing.WhenRead = null; }
+        }
+
+        [UnityTest]
         public IEnumerator Title_NewGameAndContinue_OpenSelectedSlotAndRestoreTheAuthoredAnchor()
         {
             WriteCheckpoint(0, k_Point);

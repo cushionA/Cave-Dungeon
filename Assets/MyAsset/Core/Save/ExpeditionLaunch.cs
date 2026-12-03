@@ -90,7 +90,7 @@ namespace Game.Core
             if (store == null || (uint)slot >= SaveManager.k_MaxSlots || isSupportedScene == null) { return unavailable; }
             if (!store.HasSlotFiles(slot)) { return new ExpeditionSlot(ExpeditionSlotStatus.Empty); }
 
-            SaveSlotData saved = store.ReadFromDisk(slot, logFailures: false, out string sourceText);
+            SaveSlotData saved = store.ReadForLaunch(slot, out string sourceText);
             if (saved?.slotIndex != slot) { return unavailable; }
             ExpeditionSlotSummary summary = Describe(saved);
             return summary.Status == ExpeditionSlotStatus.Ready && isSupportedScene(summary.ScenePath)

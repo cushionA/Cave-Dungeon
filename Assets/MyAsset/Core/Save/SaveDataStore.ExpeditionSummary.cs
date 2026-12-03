@@ -1,4 +1,5 @@
 using System;
+using System.Buffers;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -16,7 +17,7 @@ namespace Game.Core
         private const ulong k_HashSeed = 14695981039346656037UL;
 
         private readonly Dictionary<string, (ulong hash, bool readable, ExpeditionSlotSummary summary)> _summaries = new();
-        private char[] _summaryBuffer;
+        private static readonly int s_MetadataStart = k_IndexStart.Length + k_HashDigits + k_IndexField.Length;
 
         // メタ情報も本文も同じ .tmp → 本体 → .bak の置換で動く。旧リーダーはこの2フィールドを無視する。
         private static string AttachExpeditionSummary(SaveSlotData slot, string json)
@@ -33,57 +34,68 @@ namespace Game.Core
 
         internal ExpeditionSlotSummary ReadExpeditionSummary(int slot, CancellationToken cancellationToken = default)
         {
+            string main = GetSlotFilePath(slot);
+            string backup = GetBackupFilePath(slot);
+            if (!File.Exists(main) && !File.Exists(backup)) { return new ExpeditionSlotSummary(ExpeditionSlotStatus.Empty); }
+            if (TryReadSummaryFile(main, cancellationToken, out ExpeditionSlotSummary summary)
+                || TryReadSummaryFile(backup, cancellationToken, out summary))
+            {
+                return summary.Status == ExpeditionSlotStatus.Ready && summary.SlotIndex != slot
+                    ? new ExpeditionSlotSummary(ExpeditionSlotStatus.Unavailable) : summary;
+            }
+            return new ExpeditionSlotSummary(ExpeditionSlotStatus.Unavailable);
+        }
+
+        // 選択したファイルの完全復元結果を、実際に読んだ内容にだけ適用する。
+        private void RecordFullSummary(string path, string text, SaveSlotData saved)
+        {
+            if (!TryReadIndexHash(text.AsSpan(), out ulong expected)) { return; }
+            bool readable = saved != null;
+            ExpeditionSlotSummary summary = ExpeditionLaunch.Describe(saved);
             lock (_summaries)
             {
-                string main = GetSlotFilePath(slot);
-                string backup = GetBackupFilePath(slot);
-                if (!File.Exists(main) && !File.Exists(backup)) { return new ExpeditionSlotSummary(ExpeditionSlotStatus.Empty); }
-                if (TryReadSummaryFile(main, cancellationToken, out ExpeditionSlotSummary summary)
-                    || TryReadSummaryFile(backup, cancellationToken, out summary))
-                {
-                    return summary.Status == ExpeditionSlotStatus.Ready && summary.SlotIndex != slot
-                        ? new ExpeditionSlotSummary(ExpeditionSlotStatus.Unavailable) : summary;
-                }
-                return new ExpeditionSlotSummary(ExpeditionSlotStatus.Unavailable);
+                if (_summaries.TryGetValue(path, out var cached) && cached.hash == expected && cached.readable == readable
+                    && cached.summary.Equals(summary)) { return; }
             }
+            ulong hash = Fingerprint(k_HashSeed, text.AsSpan(s_MetadataStart));
+            lock (_summaries) { _summaries[path] = (hash, readable, summary); }
         }
 
         private bool TryReadSummaryFile(string path, CancellationToken cancellationToken, out ExpeditionSlotSummary summary)
         {
             summary = default;
             if (!File.Exists(path)) { return false; }
+            char[] buffer = null;
             try
             {
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
                 using var reader = new StreamReader(stream);
-                char[] buffer = _summaryBuffer ??= new char[k_IndexReadSize];
-                int count = reader.ReadBlock(buffer, 0, buffer.Length);
+                buffer = ArrayPool<char>.Shared.Rent(k_IndexReadSize);
+                int count = reader.ReadBlock(buffer, 0, k_IndexReadSize);
                 ReadOnlySpan<char> first = buffer.AsSpan(0, count);
-                int start = k_IndexStart.Length + k_HashDigits + k_IndexField.Length;
-                ulong expected = 0;
-                bool indexed = count > start && first.StartsWith(k_IndexStart.AsSpan(), StringComparison.Ordinal)
-                    && first.Slice(k_IndexStart.Length + k_HashDigits).StartsWith(k_IndexField.AsSpan(), StringComparison.Ordinal)
-                    && ulong.TryParse(first.Slice(k_IndexStart.Length, k_HashDigits), NumberStyles.HexNumber,
-                        CultureInfo.InvariantCulture, out expected);
+                bool indexed = TryReadIndexHash(first, out ulong expected);
 
-                // mtime/長さを維持した外部書き換えでも、古い要約を使わない。文字列・本文DTOは生成しない。
-                ulong hash = Fingerprint(k_HashSeed, indexed ? first.Slice(start) : first);
+                // mtime/長さを維持した外部書き換えでも、古い要約を使わない。
+                ulong hash = Fingerprint(k_HashSeed, indexed ? first.Slice(s_MetadataStart) : first);
                 string metadata = null;
-                if (indexed && (!_summaries.TryGetValue(path, out var previous) || previous.hash != expected))
+                if (indexed)
                 {
                     int lineEnd = first.IndexOf('\n');
                     int comma = lineEnd > 0 && first[lineEnd - 1] == '\r' ? lineEnd - 2 : lineEnd - 1;
-                    if (comma > start && first[comma] == ',') { metadata = new string(buffer, start, comma - start); }
+                    if (comma > s_MetadataStart && first[comma] == ',') { metadata = new string(buffer, s_MetadataStart, comma - s_MetadataStart); }
                 }
                 while ((count = reader.Read(buffer, 0, buffer.Length)) > 0)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     hash = Fingerprint(hash, buffer.AsSpan(0, count));
                 }
-                if (_summaries.TryGetValue(path, out var cached) && hash == cached.hash)
+                lock (_summaries)
                 {
-                    summary = cached.summary;
-                    return cached.readable;
+                    if (_summaries.TryGetValue(path, out var cached) && hash == cached.hash)
+                    {
+                        summary = cached.summary;
+                        return cached.readable;
+                    }
                 }
 
                 bool readable = indexed && hash == expected && TryDecodeSummary(metadata, out summary);
@@ -97,11 +109,31 @@ namespace Game.Core
                     readable = saved != null;
                     summary = ExpeditionLaunch.Describe(saved);
                 }
-                _summaries[path] = (hash, readable, summary);
-                return readable;
+                cancellationToken.ThrowIfCancellationRequested();
+                lock (_summaries)
+                {
+                    // 読取中に完全検証が同じファイルを拒否した場合、その判定を優先する。
+                    if (_summaries.TryGetValue(path, out var latest) && latest.hash == hash)
+                    {
+                        summary = latest.summary;
+                        return latest.readable;
+                    }
+                    _summaries[path] = (hash, readable, summary);
+                    return readable;
+                }
             }
             catch (IOException) { return false; }
             catch (UnauthorizedAccessException) { return false; }
+            finally { if (buffer != null) { ArrayPool<char>.Shared.Return(buffer); } }
+        }
+
+        private static bool TryReadIndexHash(ReadOnlySpan<char> source, out ulong hash)
+        {
+            hash = 0;
+            return source.Length > s_MetadataStart && source.StartsWith(k_IndexStart.AsSpan(), StringComparison.Ordinal)
+                && source.Slice(k_IndexStart.Length + k_HashDigits).StartsWith(k_IndexField.AsSpan(), StringComparison.Ordinal)
+                && ulong.TryParse(source.Slice(k_IndexStart.Length, k_HashDigits), NumberStyles.HexNumber,
+                    CultureInfo.InvariantCulture, out hash);
         }
 
         private static bool TryDecodeSummary(string metadata, out ExpeditionSlotSummary summary)

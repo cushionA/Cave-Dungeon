@@ -301,13 +301,53 @@ namespace Game.Tests.EditMode
             ExpeditionSlotSummary Summary() => ExpeditionLaunch.ReadSlotSummary(_store, 0, _ => true);
         }
 
+        // 拡張ヘッダを持たない旧ビルドの SaveFileData / SaveEntryData と同じJSON契約。
+        private sealed class LegacyFile
+        {
+            public int version { get; set; }
+            public int slotIndex { get; set; }
+            public string timestamp { get; set; }
+            public System.Collections.Generic.Dictionary<string, LegacyEntry> entries { get; set; }
+        }
+
+        private sealed class LegacyEntry
+        {
+            public string typeName { get; set; }
+            public string json { get; set; }
+        }
+
+        [Test]
+        public void SaveWithSummary_LegacyDtoReadsTheOriginalCheckpointAndOtherEntries()
+        {
+            SaveListingCheckpoint();
+            SaveSlotData saved = _store.ReadFromDisk(0);
+            saved.entries["story"] = "line 1\n物語";
+            Assert.IsTrue(_store.TryWriteToDisk(saved));
+
+            string file = File.ReadAllText(SlotFile(0));
+            Assert.That(file, Does.Contain("\"summaryHash\"").And.Contain("\"expeditionSummary\""));
+            LegacyFile legacy = Newtonsoft.Json.JsonConvert.DeserializeObject<LegacyFile>(file);
+            Assert.AreEqual((SaveDataStore.k_CurrentVersion, saved.slotIndex, saved.timestamp),
+                (legacy.version, legacy.slotIndex, legacy.timestamp));
+            CollectionAssert.AreEquivalent(saved.entries.Keys, legacy.entries.Keys);
+            Assert.AreEqual(typeof(string).FullName, legacy.entries["story"].typeName);
+            Assert.AreEqual(saved.entries["story"], Newtonsoft.Json.JsonConvert.DeserializeObject<string>(legacy.entries["story"].json));
+            JObject checkpoint = JObject.Parse(legacy.entries[ExpeditionCheckpoint.k_SaveId].json);
+            Assert.AreEqual((k_CampScene, k_SavePoint, 100), ((string)checkpoint["scenePath"],
+                (string)checkpoint["savePointId"], (int)checkpoint["hp"]));
+        }
+
         [Serializable]
         private sealed class ListingThreadProbe
         {
             internal static int DeserializedOn;
+            internal static Action WhenRead;
             [System.Runtime.Serialization.OnDeserialized]
             private void Deserialized(System.Runtime.Serialization.StreamingContext context)
-                => DeserializedOn = Environment.CurrentManagedThreadId;
+            {
+                DeserializedOn = Environment.CurrentManagedThreadId;
+                WhenRead?.Invoke();
+            }
         }
 
         [Test]
@@ -336,6 +376,71 @@ namespace Game.Tests.EditMode
             stop.Cancel();
             Assert.Catch<OperationCanceledException>(() =>
                 ExpeditionLaunch.ReadSlotSummariesAsync(_store, 0, 3, stop.Token).GetAwaiter().GetResult());
+        }
+
+        [Test]
+        public void ListSummary_ARejectedPrimaryUsesItsValidatedBackupAndANewFileCanBecomeReady()
+        {
+            SaveListingCheckpoint();
+            SaveTypeRegistry.RegisterType<ListingThreadProbe>();
+            SaveSlotData saved = _store.ReadFromDisk(0);
+            string backupTimestamp = saved.timestamp;
+            saved.timestamp = "new primary";
+            saved.entries["brokenOnRestore"] = new ListingThreadProbe();
+            Assert.IsTrue(_store.TryWriteToDisk(saved));
+            ListingThreadProbe.WhenRead = () => throw new FormatException("Invalid saved payload");
+            try
+            {
+                Assert.AreEqual("new primary", Summary().Timestamp);
+                Assert.AreEqual(backupTimestamp, Read(0).Timestamp);
+                Assert.AreEqual(backupTimestamp, Summary().Timestamp);
+                File.Delete(SlotFile(0) + SaveDataStore.k_BackupExtension);
+                Assert.AreEqual(ExpeditionSlotStatus.Unavailable, Summary().Status);
+
+                saved.entries.Remove("brokenOnRestore");
+                saved.timestamp = "replacement";
+                Assert.IsTrue(_store.TryWriteToDisk(saved));
+                Assert.AreEqual("replacement", Summary().Timestamp);
+            }
+            finally { ListingThreadProbe.WhenRead = null; }
+
+            ExpeditionSlotSummary Summary() => ExpeditionLaunch.ReadSlotSummary(_store, 0, _ => true);
+        }
+
+        [Test]
+        public void ListSummaries_UnrelatedSynchronousReadCanFinishWhileLegacyValidationIsPaused()
+        {
+            SaveListingCheckpoint();
+            SaveTypeRegistry.RegisterType<ListingThreadProbe>();
+            SaveSlotData saved = _store.ReadFromDisk(0);
+            saved.entries["ListingThreadProbe"] = new ListingThreadProbe();
+            _store.WriteToDisk(saved);
+            JObject legacy = JObject.Parse(File.ReadAllText(SlotFile(0)));
+            legacy.Remove("expeditionSummary");
+            legacy.Remove("summaryHash");
+            File.WriteAllText(SlotFile(0), legacy.ToString());
+            File.Copy(SlotFile(0) + SaveDataStore.k_BackupExtension, SlotFile(1));
+            var entered = new System.Threading.Tasks.TaskCompletionSource<bool>();
+            var release = new System.Threading.Tasks.TaskCompletionSource<bool>();
+            ListingThreadProbe.WhenRead = () =>
+            {
+                entered.TrySetResult(true);
+                release.Task.Wait(TimeSpan.FromSeconds(8));
+            };
+            var worker = ExpeditionLaunch.ReadSlotSummariesAsync(_store, 0, 1, default);
+            try
+            {
+                Assert.IsTrue(entered.Task.Wait(TimeSpan.FromSeconds(5)));
+                var other = System.Threading.Tasks.Task.Run(() => ExpeditionLaunch.ReadSlotSummary(_store, 1, _ => true));
+                Assert.IsTrue(other.Wait(TimeSpan.FromSeconds(3)), "A different slot must not wait for the blocked worker.");
+                Assert.AreEqual(ExpeditionSlotStatus.Unavailable, other.Result.Status, "The copy still has embedded slot 0.");
+            }
+            finally
+            {
+                release.TrySetResult(true);
+                worker.GetAwaiter().GetResult();
+                ListingThreadProbe.WhenRead = null;
+            }
         }
 
         private void SaveListingCheckpoint()
