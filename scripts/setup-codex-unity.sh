@@ -63,7 +63,8 @@ root = pathlib.Path(sys.argv[1]).resolve()
 allowed = tuple(pathlib.PurePosixPath(value) for value in (
     'Assets/Plugins/Sirenix', 'Assets/ThirdParty/Plugins/Sirenix',
     'Assets/Plugins/DarkTonic', 'Assets/Plugins/Pixel Crushers',
-    'Assets/AnyPortrait', 'Assets/SensorToolkit', 'Assets/ProCamera2D', 'Assets/Packages'))
+    'Assets/AnyPortrait', 'Assets/SensorToolkit', 'Assets/ProCamera2D', 'Assets/Packages',
+    'Assets/DTT'))
 allowed_meta = {pathlib.PurePosixPath(str(directory) + '.meta')
                 for base in allowed for directory in (base, *base.parents) if directory.parts}
 with tarfile.open(sys.argv[2], 'r:*') as archive:

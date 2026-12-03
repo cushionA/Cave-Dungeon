@@ -161,6 +161,8 @@ Install scriptには`bash scripts/setup-codex-unity.sh`を設定する。Start s
 
 各アセットはUnity 6.6（6000.6.8f1）に対応した版を使う。ローカルだけの互換修正はGitから復元されないため、投入する非公開アーカイブにも反映する。セットアップは必要ファイルの有無を判定し、API互換性はEditorのコンパイルとテストで確認する。
 
+範囲予告用の任意アセット「Skill & Attack Indicators」v1.4.0 は、Unity 6.6 の `EntityId` API に合わせて同梱の `TreeViewUtility.cs` と `EditorAnimationExtensions.cs` を更新した版を使う。復元用の非公開アーカイブには `Assets/DTT/` と `Assets/DTT.meta` を含める。
+
 2026-11-06にはOdin Inspector/Validator 4.1.0.0、AnyPortrait 1.7.0と正式UPM更新後の環境で、EditMode 2,097件・PlayMode 223件がすべて成功した。第三者アセットの実体はGitへ含めていない。
 
 テストのXML・Editorログ・CLI結果は実行ごとに別ディレクトリへ保存する。`UNITY_TEST_FILTER`で対象を絞り、`UNITY_TEST_TIMEOUT_SECONDS`で制限時間、`UNITY_TEST_RESULTS_DIR`で保存先を指定できる。XML未生成・0件・失敗は成功として扱わない。ローカルのシェル検証だけでクラウド上のEditor起動成功とは扱わず、環境編集で認証とテストを確認してから再公開する。
