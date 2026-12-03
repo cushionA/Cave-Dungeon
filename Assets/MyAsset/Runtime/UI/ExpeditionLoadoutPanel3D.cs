@@ -17,6 +17,9 @@ namespace Game.Runtime
     {
         private static readonly List<IExpeditionQuestJournalSource> s_Sources = new();
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetRegistry() => s_Sources.Clear();
+
         public static void Register(IExpeditionQuestJournalSource source)
         {
             if (!s_Sources.Contains(source)) { s_Sources.Add(source); }

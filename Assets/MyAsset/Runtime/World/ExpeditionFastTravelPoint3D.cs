@@ -16,6 +16,9 @@ namespace Game.Runtime
 
         private string _registeredId;
 
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetRegistry() => s_ById.Clear();
+
         private void OnEnable()
         {
             if (string.IsNullOrWhiteSpace(pointId)) { return; }
@@ -42,7 +45,7 @@ namespace Game.Runtime
             ExpeditionFastTravelPoint3D found = null;
             foreach (var point in points)
             {
-                if (point.gameObject.scene != scene) { continue; }
+                if (point == null || point.gameObject.scene != scene) { continue; }
                 if (found != null) { return null; }
                 found = point;
             }
