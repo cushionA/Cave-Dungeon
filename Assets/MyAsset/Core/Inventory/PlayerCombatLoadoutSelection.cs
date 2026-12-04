@@ -363,7 +363,7 @@ namespace Game.Core
             {
                 foreach (var pair in storedSteps.Properties())
                 {
-                    if (!int.TryParse(pair.Name, out int id) || !Owns(id, ItemCategory.CompanionMagic)
+                    if (!int.TryParse(pair.Name, out int id) || id < 0
                         || pair.Value is not JArray entries || entries.Count == 0 || entries.Count > k_MaxCooperationSteps) { continue; }
                     try
                     {

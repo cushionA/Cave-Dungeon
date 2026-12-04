@@ -36,9 +36,13 @@ namespace Game.Runtime
         private GameEvents _events;
         private IDisposable _removed;
 
+        private void OnEnable() => SyncPassageBarrier();
+
         private void OnDisable() => BindWorld(null);
 
-        private void FixedUpdate()
+        private void FixedUpdate() => SyncPassageBarrier();
+
+        private void SyncPassageBarrier()
         {
             if (passageBarrier == null) { return; }
             bool closed = GameManager.LevelStreaming?.Orchestrator?.IsAvailableArea(sceneToLoad) != true;

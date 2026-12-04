@@ -14,6 +14,34 @@ namespace Game.Tests.PlayMode
     public sealed partial class ExpeditionMock3DScenePlayTests
     {
         [UnityTest]
+        public IEnumerator AuthoredPassage_ReenablingBoundaryImmediatelyMatchesLoadedAndUnloadedFloor()
+        {
+            yield return LoadMock();
+            LevelStreamingController streaming = GameManager.LevelStreaming;
+            AreaBoundaryTrigger3D entrance = Find<AreaBoundaryTrigger3D>("Load passage A from mine");
+            var barrier = (BoxCollider)new SerializedObject(entrance).FindProperty("passageBarrier").objectReferenceValue;
+            Assert.IsTrue(barrier.enabled);
+
+            entrance.gameObject.SetActive(false);
+            Assert.IsTrue(streaming.RequestAreaLoad(k_PassageA));
+            yield return WaitForArea(streaming, k_PassageA);
+            Assert.IsTrue(barrier.enabled);
+            entrance.gameObject.SetActive(true);
+            Assert.IsFalse(barrier.enabled, "An available floor must open the passage during OnEnable.");
+
+            entrance.gameObject.SetActive(false);
+            Assert.IsTrue(streaming.Orchestrator.TryActivateLoadedArea(streaming.Orchestrator.PersistentScene));
+            Assert.IsTrue(streaming.RequestAreaUnload(k_PassageA));
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (streaming.Orchestrator.IsLoaded(k_PassageA) && Time.realtimeSinceStartup < deadline) { yield return null; }
+            Assert.IsFalse(streaming.Orchestrator.IsLoaded(k_PassageA));
+            Assert.IsFalse(SceneManager.GetSceneByPath(k_PassageA).isLoaded);
+            Assert.IsFalse(barrier.enabled);
+            entrance.gameObject.SetActive(true);
+            Assert.IsTrue(barrier.enabled, "An absent floor must close the passage during OnEnable.");
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredPassages_WalkingOutAndBackRestoresMineAndReleasesBothFloors()
         {
             yield return LoadMock();

@@ -120,6 +120,28 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void CooperationTargets_RepurchasingAfterASaveRestoresTheComboWithoutGrantingTheItem()
+        {
+            using var world = new GameManagerCore();
+            var selection = world.CombatLoadout;
+            world.Inventory.Add(k_Cooperation, ItemCategory.CompanionMagic, 1, 1);
+            Assert.IsTrue(selection.TryEquipCooperation(k_Cooperation));
+            var step = new CooperationTargetStep { primary = CooperationTarget.LockedEnemy, backup = CooperationTarget.Sister };
+            Assert.IsTrue(selection.TrySetCooperationStep(0, step));
+            Assert.AreEqual(1, world.Inventory.Remove(k_Cooperation, 1));
+            var slot = world.Saves.Save(0);
+            slot.entries[selection.SaveId] = JObject.FromObject(slot.entries[selection.SaveId]);
+            Assert.IsTrue(world.Saves.Load(0));
+            Assert.AreEqual(PlayerCombatLoadoutSelection.k_EmptyItem, selection.CooperationId);
+            Assert.IsFalse(selection.TryEquipCooperation(k_Cooperation));
+            world.Inventory.Add(k_Cooperation, ItemCategory.CompanionMagic, 1, 1);
+            Assert.IsTrue(selection.TryEquipCooperation(k_Cooperation));
+            Assert.AreEqual(1, selection.CooperationStepCount);
+            Assert.AreEqual(CooperationTarget.LockedEnemy, selection.GetCooperationStep(0).primary);
+            Assert.AreEqual(CooperationTarget.Sister, selection.GetCooperationStep(0).backup);
+        }
+
+        [Test]
         public void CooperationTargets_SaveOwnsItsStepsAndOlderSlotsUseTheirOriginalDestination()
         {
             using var world = new GameManagerCore();

@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using Game.Core;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -346,24 +347,21 @@ namespace Game.Runtime
         {
             ulong revision = ++_journalLoadRevision;
             try { questJournal.ApplyData(data); }
-            finally
-            {
-                // タイトルへの帰還では Journal と遠征の GameManager が同時に破棄される。
-                // スロットの読み込みで使った永続の SaveSystem に、ベンダーの状態を戻す処理を預ける。
-                SaveSystem vendor = SaveSystem.instance;
-                if (vendor != null) { vendor.StartCoroutine(ReleaseInterruptedJournalLoad(configuration, revision)); }
-            }
+            finally { ReleaseInterruptedJournalLoad(configuration, revision); }
         }
 
-        private static IEnumerator ReleaseInterruptedJournalLoad(QuestMachineConfiguration configuration, ulong revision)
+        private static async void ReleaseInterruptedJournalLoad(QuestMachineConfiguration configuration, ulong revision)
         {
-            // ベンダーの解除処理は2フレーム後。構成とそのコルーチンが先に消えた場合だけ補う。
-            yield return null;
-            yield return null;
-            yield return null;
+            // Quest Machine 自身が2フレームかけて復元を終える。退場時は両管理者が消えるため PlayerLoop で待つ。
+            CancellationToken exit = Application.exitCancellationToken;
+            try
+            {
+                for (int frame = 0; frame < 3; frame++) { await Awaitable.NextFrameAsync(exit); }
+            }
+            catch (OperationCanceledException) when (exit.IsCancellationRequested) { return; }
             if (_journalLoadRevision != revision || (configuration != null && configuration.gameObject.activeInHierarchy))
             {
-                yield break;
+                return;
             }
             QuestMachine.isLoadingGame = false;
             MessageSystem.allowReceiveSameFrameAdded = true;

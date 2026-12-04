@@ -512,6 +512,35 @@ namespace Game.Tests.PlayMode
             finally { InputSystem.RemoveDevice(pad); }
         }
 
+        [UnityTest]
+        public IEnumerator AuthoredForemanConversation_DisablingTheBridgeRestoresTimeAndGameplayBeforeDialogueEnds()
+        {
+            yield return LoadExpeditionForJournal();
+            _dialogueManager = FindIntegrationType("PixelCrushers.DialogueSystem.DialogueManager");
+            var controller = (Component)ReadDialogue(_dialogueManager, "instance");
+            var bridge = (Behaviour)controller.GetComponent(FindIntegrationType("Game.Runtime.DialogueSystemBridge"));
+            Assert.IsTrue(bridge.isActiveAndEnabled);
+            var input = FindInRoom<PlayerCharacterInput3D>().GetComponent<PlayerInput>();
+            InputActionMap gameplay = input.currentActionMap;
+            Assert.AreEqual("Player", gameplay.name);
+            NpcInteraction3D foreman = _scene.GetRootGameObjects().SelectMany(root =>
+                root.GetComponentsInChildren<NpcInteraction3D>(true)).Single(npc => npc.name == "[PLACEHOLDER] Mine foreman");
+
+            Time.timeScale = .5f;
+            Talk(input.GetComponent<CharacterActor3D>(), foreman);
+            Assert.IsTrue(IsConversationActive());
+            Assert.AreEqual(0f, Time.timeScale);
+            Assert.AreEqual("UI", input.currentActionMap.name);
+            Assert.IsFalse(gameplay.enabled);
+
+            bridge.enabled = false;
+            Assert.IsTrue(IsConversationActive());
+            Assert.AreEqual(.5f, Time.timeScale);
+            Assert.AreSame(gameplay, input.currentActionMap);
+            Assert.IsTrue(gameplay.enabled);
+            yield return CloseConversation();
+        }
+
         private IEnumerator OpenQuestRoom()
         {
             _previousTimeScale = Time.timeScale;

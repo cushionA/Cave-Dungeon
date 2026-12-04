@@ -456,6 +456,43 @@ namespace Game.Tests.PlayMode
         public IEnumerator VendorStory_WhenTheWorldAndJournalRetireTogether_ReleasesVendorLoadingState()
             => UnloadDuringJournalRestore(retireWorld: true);
 
+        [UnityTest]
+        public IEnumerator VendorStory_WhenSaveSystemIsInactive_PreservesTheRestoreWindowAndReleasesInterruptedLoading()
+        {
+            yield return PrepareStoryLoadValidation();
+            SaveManager saves = GameManager.Saves;
+            var vendor = (Component)FindType("PixelCrushers.SaveSystem").GetProperty("instance").GetValue(null);
+            PropertyInfo loading = FindType("PixelCrushers.QuestMachine.QuestMachine").GetProperty("isLoadingGame");
+            PropertyInfo receivesMessages = FindType("PixelCrushers.MessageSystem").GetProperty("allowReceiveSameFrameAdded");
+            Assert.IsTrue(vendor.gameObject.activeInHierarchy);
+            vendor.gameObject.SetActive(false);
+            try
+            {
+                Assert.IsTrue(saves.Load(1));
+                Assert.AreEqual("other slot", Choice());
+                Assert.AreEqual(true, loading.GetValue(null));
+                Assert.AreEqual(false, receivesMessages.GetValue(null));
+                yield return null;
+                yield return null;
+                yield return null;
+                Assert.AreEqual(false, loading.GetValue(null));
+                Assert.AreEqual(true, receivesMessages.GetValue(null));
+
+                Assert.IsTrue(saves.Load(0));
+                Assert.AreEqual(true, loading.GetValue(null));
+                Assert.AreEqual(false, receivesMessages.GetValue(null));
+                _story.SetActive(false);
+                Object.Destroy(GameManager.Instance.gameObject);
+                yield return null;
+                yield return null;
+                yield return null;
+                yield return null;
+                Assert.AreEqual(false, loading.GetValue(null));
+                Assert.AreEqual(true, receivesMessages.GetValue(null));
+            }
+            finally { vendor.gameObject.SetActive(true); }
+        }
+
         private IEnumerator UnloadDuringJournalRestore(bool retireWorld)
         {
             TestSceneHelper.Cleanup();

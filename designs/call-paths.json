@@ -1070,7 +1070,7 @@
         "Assets/Tests/EditMode/StatusEffectWiringTests.cs",
         "Assets/Tests/EditMode/DamageStatusEffectsTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6。対象の挙動を確認した試験は StatusEffectApplication_MultipleEffects_AppliesAllAndReturnsFirstSuccessfulId、StatusEffectApplication_AttackAndEquipmentEffects_ApplyBothWithoutModifyingSnapshots。\n以前の記録。SO変換整理後のこの経路全体は未再検証。以下とhashは以前の検証記録。 実Core＋NUnitをEditor外で実行し、既存236件とActionExecution34件・AICore_ActionExecutor9件を含む純ロジック回帰302件が成功。Unity native APIを使う表示・PlayMode実行は未実施。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は StatusEffectApplication_MultipleEffects_AppliesAllAndReturnsFirstSuccessfulId、StatusEffectApplication_AttackAndEquipmentEffects_ApplyBothWithoutModifyingSnapshots。\n以前の記録。SO変換整理後のこの経路全体は未再検証。以下とhashは以前の検証記録。 実Core＋NUnitをEditor外で実行し、既存236件とActionExecution34件・AICore_ActionExecutor9件を含む純ロジック回帰302件が成功。Unity native APIを使う表示・PlayMode実行は未実施。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/StatusEffectApplication.cs": "f978aaa1d722d7bbc9f757f0ecd0d00092a6f209d6482e25fba451e6e01ad790",
         "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "aee886ffbd568c92f48d92961e91e145a68e81b50950bf0177ca2f46f3a005a9",
@@ -1145,7 +1145,7 @@
         "Assets/Tests/EditMode/Integration_StatusEffectGameFlowTests.cs",
         "Assets/Tests/PlayMode/StatusDefensePipelinePlayTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6、PlayMode.K5wIPTgS。対象の挙動を確認した試験は GuardParryStatus_StatusEffectAccumulation_ReachesThresholdAndActivates、StatusDefense_DamageReceiver_UsesCharacterDefenseForTechniqueAndEquipmentEffects。\n以前の記録。ファイル分割後の宣言同値は確認済み。Native経路の旧検証段階は維持し、移動前のhashはdesigns/struct-organization.jsonの履歴へ記録。 再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は GuardParryStatus_StatusEffectAccumulation_ReachesThresholdAndActivates、StatusDefense_DamageReceiver_UsesCharacterDefenseForTechniqueAndEquipmentEffects。\n以前の記録。ファイル分割後の宣言同値は確認済み。Native経路の旧検証段階は維持し、移動前のhashはdesigns/struct-organization.jsonの履歴へ記録。 再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/CharacterStatusEffects.cs": "4685846978f416fc4fec7bfa15a78fa0c81cca7b41863a8f6742d7ffead1421b",
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "d4eac2009dd864687a87a1ca05a7df173ec53680d661ea4de4d67b9ec0910892",
@@ -1206,7 +1206,7 @@
         "Assets/Tests/EditMode/StatusEffectWiringTests.cs",
         "Assets/Tests/EditMode/Integration_StatusEffectGameFlowTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6。対象の挙動を確認した試験は StatusEffectSystem_LethalTick_ClampsHpAndEmitsDeathOnce、StatusEffectSystem_DamageTick_PublishesSynchronizedHpRatio。\n以前の記録。2026-10-26の残修正後はソース確認のみ。Unityコンパイル・実SoA/Runtime実行は未確認で、以下のハッシュと検証記録は変更前の証拠として保持する。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は StatusEffectSystem_LethalTick_ClampsHpAndEmitsDeathOnce、StatusEffectSystem_DamageTick_PublishesSynchronizedHpRatio。\n以前の記録。2026-10-26の残修正後はソース確認のみ。Unityコンパイル・実SoA/Runtime実行は未確認で、以下のハッシュと検証記録は変更前の証拠として保持する。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "aee886ffbd568c92f48d92961e91e145a68e81b50950bf0177ca2f46f3a005a9",
         "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "52297cc8aa6cbab6035c6c7809a098f96901931e1e4ca172fe684907ed068862",
@@ -1255,7 +1255,7 @@
       "tests": [
         "Assets/Tests/EditMode/StatusEffectPresentationTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6。対象の挙動を確認した試験は StatusFx_RepeatedSync_CreatesOneLoopAndRemovesItAtExpiry、StatusFx_DeathOrUnregister_RemovesExistingLoop。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。表示カタログへのprefab割当が必要。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は StatusFx_RepeatedSync_CreatesOneLoopAndRemovesItAtExpiry、StatusFx_DeathOrUnregister_RemovesExistingLoop。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。表示カタログへのprefab割当が必要。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "aee886ffbd568c92f48d92961e91e145a68e81b50950bf0177ca2f46f3a005a9",
         "Assets/MyAsset/Runtime/GameLoop.cs": "0cf0275bf5402f312784d8355f707502ed1dc50b87a810550c43216cdbce6628",
@@ -1410,7 +1410,7 @@
         "Assets/Tests/EditMode/CombatDataHelperTests.cs",
         "Assets/Tests/PlayMode/GuardParryStatusEffectPlayTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6、PlayMode.K5wIPTgS。対象の挙動を確認した試験は CombatDataHelper_BuildMotionData_SnapshotsDefinitionAndPropagatesAllApplications。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。共通実行器のStartedで技・装備snapshotと行動instance IDを確定し、PhaseChangedのActiveで近接判定を有効化する。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は CombatDataHelper_BuildMotionData_SnapshotsDefinitionAndPropagatesAllApplications。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。共通実行器のStartedで技・装備snapshotと行動instance IDを確定し、PhaseChangedのActiveで近接判定を有効化する。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Common/CombatDataHelper.cs": "54e72d5cc9ebdc3dcf74eb12bd0dbcdd81c151f1fec9d80641ac97ba7150738f",
         "Assets/MyAsset/Core/Damage/StatusEffectApplication.cs": "f978aaa1d722d7bbc9f757f0ecd0d00092a6f209d6482e25fba451e6e01ad790",
@@ -1467,7 +1467,7 @@
         "Assets/Tests/EditMode/DamageProjectileHitProcessorTests.cs",
         "Assets/Tests/PlayMode/GuardParryStatusEffectPlayTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6、PlayMode.K5wIPTgS。対象の挙動を確認した試験は ProjectileHitProcessor_AttackMagic_ForwardsAllEffectsWithoutApplyingTwice。\n以前の記録。2026-10-26の飛翔体管理修正後、接続をソースで確認。Unity型/APIコンパイル・Native SoA・Physics2D・callback実行は未確認。純pool/移動/作者変換の証拠は新しい専用経路を参照。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は ProjectileHitProcessor_AttackMagic_ForwardsAllEffectsWithoutApplyingTwice。\n以前の記録。2026-10-26の飛翔体管理修正後、接続をソースで確認。Unity型/APIコンパイル・Native SoA・Physics2D・callback実行は未確認。純pool/移動/作者変換の証拠は新しい専用経路を参照。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Combat/Projectile/ProjectileHitProcessor.cs": "ca6888228b0cb476bcb0fabadc05a092b7d6903104598d1de0710d66bc9a3d0e",
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "d4eac2009dd864687a87a1ca05a7df173ec53680d661ea4de4d67b9ec0910892",
@@ -1513,7 +1513,7 @@
         "Assets/Tests/EditMode/DamageProjectileHitProcessorTests.cs",
         "Assets/Tests/EditMode/StatusEffectApplicationTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6。対象の挙動を確認した試験は ProjectileHitProcessor_NonAttackMagic_UsesExplicitApplicationModes、ProjectileHitProcessor_SupportMagic_PublishesBuffToSharedStateWithCaster。\n以前の記録。2026-10-26の飛翔体管理修正後、接続をソースで確認。Unity型/APIコンパイル・Native SoA・Physics2D・callback実行は未確認。純pool/移動/作者変換の証拠は新しい専用経路を参照。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は ProjectileHitProcessor_NonAttackMagic_UsesExplicitApplicationModes、ProjectileHitProcessor_SupportMagic_PublishesBuffToSharedStateWithCaster。\n以前の記録。2026-10-26の飛翔体管理修正後、接続をソースで確認。Unity型/APIコンパイル・Native SoA・Physics2D・callback実行は未確認。純pool/移動/作者変換の証拠は新しい専用経路を参照。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Combat/Projectile/ProjectileHitProcessor.cs": "ca6888228b0cb476bcb0fabadc05a092b7d6903104598d1de0710d66bc9a3d0e",
         "Assets/MyAsset/Core/Damage/StatusEffectApplication.cs": "f978aaa1d722d7bbc9f757f0ecd0d00092a6f209d6482e25fba451e6e01ad790",
@@ -1640,7 +1640,7 @@
       "tests": [
         "Assets/Tests/EditMode/ProjectileManagerLifecycleTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6。対象の挙動を確認した試験は PublicSpawn_ChildrenKeepTheTechniqueAndEquipmentEffectsFromLaunch。\n以前の記録。2026-10-26の飛翔体管理修正後、接続をソースで確認。Unity型/APIコンパイル・Native SoA・Physics2D・callback実行は未確認。純pool/移動/作者変換の証拠は新しい専用経路を参照。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は PublicSpawn_ChildrenKeepTheTechniqueAndEquipmentEffectsFromLaunch。\n以前の記録。2026-10-26の飛翔体管理修正後、接続をソースで確認。Unity型/APIコンパイル・Native SoA・Physics2D・callback実行は未確認。純pool/移動/作者変換の証拠は新しい専用経路を参照。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Combat/Projectile/Projectile.cs": "7e9680d064d8e704a44f39d532865bc7463fa3892abb2094ac137c57d0f3421f",
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "9a4c27ab24a11c022649cf45f5813906226cd0b9329184501e5e317920eb0fb9",
@@ -1689,7 +1689,7 @@
         "Assets/Tests/PlayMode/ProjectileSweepPlayTests.cs",
         "Assets/Tests/EditMode/ProjectileManagerLifecycleTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6、PlayMode.K5wIPTgS。対象の挙動を確認した試験は ProjectileSweep_FastProjectileCrossesThinTarget_DealsDamageAndReleasesProjectile、ProjectileTimer_NewChild_StartsSimulationOnFollowingTick。\n以前の記録。固定tick開始時のcontroller/core/lease集合を更新し、最終移動区間のsweep後に寿命を確定する。純計算の実行証拠はcore-step経路を参照。このRuntime経路はソース/構文確認のみ、Unity型/API・Native SoA・Physics2D・callbackの実行は未確認。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は ProjectileSweep_FastProjectileCrossesThinTarget_DealsDamageAndReleasesProjectile、ProjectileTimer_NewChild_StartsSimulationOnFollowingTick。\n以前の記録。固定tick開始時のcontroller/core/lease集合を更新し、最終移動区間のsweep後に寿命を確定する。純計算の実行証拠はcore-step経路を参照。このRuntime経路はソース/構文確認のみ、Unity型/API・Native SoA・Physics2D・callbackの実行は未確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Combat/Projectile/Projectile.cs": "7e9680d064d8e704a44f39d532865bc7463fa3892abb2094ac137c57d0f3421f",
         "Assets/MyAsset/Core/Combat/Projectile/ProjectileMovement.cs": "a728b79db0e76c1fee9c22dcfc4d5a3d09bd673f80b268300387bde683fbb0b7",
@@ -1735,7 +1735,7 @@
         "Assets/Tests/EditMode/ProjectileManagerLifecycleTests.cs",
         "Assets/Tests/EditMode/StatusEffectApplicationTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6。対象の挙動を確認した試験は PublicSpawn_ChildrenKeepTheTechniqueAndEquipmentEffectsFromLaunch、StatusEffectApplication_ChildMagic_InheritsResolvedApplications。\n以前の記録。2026-10-26の飛翔体管理修正後、接続をソースで確認。Unity型/APIコンパイル・Native SoA・Physics2D・callback実行は未確認。純pool/移動/作者変換の証拠は新しい専用経路を参照。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は PublicSpawn_ChildrenKeepTheTechniqueAndEquipmentEffectsFromLaunch、StatusEffectApplication_ChildMagic_InheritsResolvedApplications。\n以前の記録。2026-10-26の飛翔体管理修正後、接続をソースで確認。Unity型/APIコンパイル・Native SoA・Physics2D・callback実行は未確認。純pool/移動/作者変換の証拠は新しい専用経路を参照。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Combat/Projectile/ChildBulletHelper.cs": "860adef48d9b32c26babf3665aa610ce5ea12f68a8ebff70e6af59453d6d995a",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileController.cs": "de7e351ff14ec4bae4e5f3d4bf3ab470abcc09a919b42e6e08ec9a58f86f01f3",
@@ -1784,7 +1784,7 @@
       "tests": [
         "Assets/Tests/EditMode/StatusEffectPresentationTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6。対象の挙動を確認した試験は StatusIcons_SharedStateChanges_ShowTimeStackAndClearRemovedEffects。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は StatusIcons_SharedStateChanges_ShowTimeStackAndClearRemovedEffects。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "aee886ffbd568c92f48d92961e91e145a68e81b50950bf0177ca2f46f3a005a9",
         "Assets/MyAsset/Runtime/UI/HudController.cs": "f97aee743db07747640a634b153275480c7d17e3aed81da70723b5fd23f4baa1",
@@ -1865,7 +1865,7 @@
         "Assets/Tests/PlayMode/HitResolutionFlowPlayTests.cs",
         "Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6、PlayMode.K5wIPTgS。対象の挙動を確認した試験は StatusEffectSystem_RemoveAndReuseHash_DoesNotRetainPreviousEffects、BaseCharacter_OnDestroy_FiresCharacterRemovedEvent。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。共有行動の登録・中断・待機中の連携破棄・装備／効果解除と表示終了をキャラ寿命に合わせる。プール返却時はStopActorから現行instanceと保留要求を破棄する。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は StatusEffectSystem_RemoveAndReuseHash_DoesNotRetainPreviousEffects、BaseCharacter_OnDestroy_FiresCharacterRemovedEvent。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。共有行動の登録・中断・待機中の連携破棄・装備／効果解除と表示終了をキャラ寿命に合わせる。プール返却時はStopActorから現行instanceと保留要求を破棄する。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "0ec2450ef86cef80f3259bdcf8bcf9a2ee194a6f2ef9c68fdcab1ff08e7acee1",
         "Assets/MyAsset/Core/Damage/CharacterDefenseState.cs": "c6b3ed4beac2b10fe64887cbedfe150d70b5b8f8ad6e2bd71b3073af764bf16a",
@@ -1928,7 +1928,7 @@
         "Assets/Tests/EditMode/DamageHpArmorTests.cs",
         "Assets/Tests/EditMode/Integration_DamageHitReactionTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6。対象の挙動を確認した試験は HitResolver_ActionArmorBreak_InterruptsOnceAndFlinchRemovesArmorOnNextHit、HitResolver_InsufficientStamina_ReportsActualDrainAndGuardBreak。\n以前の記録。SO変換整理後のこの経路全体は未再検証。以下とhashは以前の検証記録。 実Core＋NUnitをEditor外で実行し、既存236件とActionExecution34件・AICore_ActionExecutor9件を含む純ロジック回帰302件が成功。GuardPoint自動ガードは含まない。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は HitResolver_ActionArmorBreak_InterruptsOnceAndFlinchRemovesArmorOnNextHit、HitResolver_InsufficientStamina_ReportsActualDrainAndGuardBreak。\n以前の記録。SO変換整理後のこの経路全体は未再検証。以下とhashは以前の検証記録。 実Core＋NUnitをEditor外で実行し、既存236件とActionExecution34件・AICore_ActionExecutor9件を含む純ロジック回帰302件が成功。GuardPoint自動ガードは含まない。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/CharacterDefenseState.cs": "c6b3ed4beac2b10fe64887cbedfe150d70b5b8f8ad6e2bd71b3073af764bf16a",
         "Assets/MyAsset/Core/Damage/DamageCalculator.cs": "00f3f5c759495ffc1b62fa3801245980c217622bf8bc3717ac7ed94e7d4bf415",
@@ -1982,7 +1982,7 @@
         "Assets/Tests/EditMode/FlinchArmorResetTests.cs",
         "Assets/Tests/PlayMode/HitResolutionFlowPlayTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6、PlayMode.K5wIPTgS。対象の挙動を確認した試験は HitResolver_DefenseTick_PreservesRecoveryDelayAndRestoresArmorOnStunExit、HitResolution_PoolAcquireBeforeFirstStart_InitializesSharedRecoverySettings。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。時間付き行動・ガード窓は共通ActionExecutionSystem側で更新し、ここではアーマー回復とスタン退出時の回復を処理する。初回Start前のプール取得・登録通知時の回復設定を含むNative回帰はコンパイルのみ。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は HitResolver_DefenseTick_PreservesRecoveryDelayAndRestoresArmorOnStunExit、HitResolution_PoolAcquireBeforeFirstStart_InitializesSharedRecoverySettings。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。時間付き行動・ガード窓は共通ActionExecutionSystem側で更新し、ここではアーマー回復とスタン退出時の回復を処理する。初回Start前のプール取得・登録通知時の回復設定を含むNative回帰はコンパイルのみ。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/HitReactionLogic.cs": "4594d0ffc7e873d46b368549ee254f80586e8e9a6864918892222be336207e98",
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "d4eac2009dd864687a87a1ca05a7df173ec53680d661ea4de4d67b9ec0910892",
@@ -2083,7 +2083,7 @@
         "Assets/Tests/EditMode/ParryGuardJudgmentTests.cs",
         "Assets/Tests/EditMode/HitResolverTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6。対象の挙動を確認した試験は HitResolver_GuardAndArmorDamage_AreIndependentChannels、HitResolver_ExactStaminaDrain_RemainsGuardedAtZeroStamina。\n以前の記録。ファイル分割後の宣言同値は確認済み。Native経路の旧検証段階は維持し、移動前のhashはdesigns/struct-organization.jsonの履歴へ記録。 SO変換整理後のこの経路全体は未再検証。以下とhashは以前の検証記録。 実Core＋NUnitをEditor外で実行し、既存236件とActionExecution34件・AICore_ActionExecutor9件を含む純ロジック回帰302件が成功。Guard判定26件・HitResolver17件を包含。完全一致SPはGuarded、JGの近接／飛翔体差を確認。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。当該純ロジックを含む回帰313件成功・失敗0件。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は HitResolver_GuardAndArmorDamage_AreIndependentChannels、HitResolver_ExactStaminaDrain_RemainsGuardedAtZeroStamina。\n以前の記録。ファイル分割後の宣言同値は確認済み。Native経路の旧検証段階は維持し、移動前のhashはdesigns/struct-organization.jsonの履歴へ記録。 SO変換整理後のこの経路全体は未再検証。以下とhashは以前の検証記録。 実Core＋NUnitをEditor外で実行し、既存236件とActionExecution34件・AICore_ActionExecutor9件を含む純ロジック回帰302件が成功。Guard判定26件・HitResolver17件を包含。完全一致SPはGuarded、JGの近接／飛翔体差を確認。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。当該純ロジックを含む回帰313件成功・失敗0件。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "d4eac2009dd864687a87a1ca05a7df173ec53680d661ea4de4d67b9ec0910892",
         "Assets/MyAsset/Core/DataContainer/CharacterVitals.cs": "3b9c28f941fae3feedb99ff1c911524539f91bb25a900ba09f5e372571a8face",
@@ -2174,7 +2174,7 @@
         "Assets/Tests/PlayMode/HitResolutionFlowPlayTests.cs",
         "Assets/Tests/EditMode/DamageEventVerificationTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6、PlayMode.K5wIPTgS。対象の挙動を確認した試験は HitResolution_GuardedHit_PublishesUpdatedSharedResourcesAndOneGuardEvent。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。ガード結果通知までの経路。UI/演出の自動再生との結線は検証対象外。Nativeの通知回数・確定データ観測はコンパイルのみ。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は HitResolution_GuardedHit_PublishesUpdatedSharedResourcesAndOneGuardEvent。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。ガード結果通知までの経路。UI/演出の自動再生との結線は検証対象外。Nativeの通知回数・確定データ観測はコンパイルのみ。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "d4eac2009dd864687a87a1ca05a7df173ec53680d661ea4de4d67b9ec0910892",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "f7777135f99a3d36edc5f240023c80a38f28dbf8d9ac3947095e3c5866293f2d",
@@ -2298,7 +2298,7 @@
       "tests": [
         "Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.K5wIPTgS。対象の挙動を確認した試験は ActionRuntime_CastEntersActive_SpawnsProjectilesOnceWithExecutionId、ActionRuntime_MotionOnlyAlongsideGameplay_PreservesCostAndPrimaryState。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。共通CoreをIExecutionWorldで分離し、実ゲームではSoAExecutionWorldがVitals/Flags/StatusEffectsを読み書きする。行動要求イベントはキューで次の更新へ渡す。NativeのActionRuntimeFlow8件はコンパイルのみ。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.dnXbFpxZ。対象の挙動を確認した試験は ActionRuntime_CastEntersActive_SpawnsProjectilesOnceWithExecutionId、ActionRuntime_MotionOnlyAlongsideGameplay_PreservesCostAndPrimaryState。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。共通CoreをIExecutionWorldで分離し、実ゲームではSoAExecutionWorldがVitals/Flags/StatusEffectsを読み書きする。行動要求イベントはキューで次の更新へ渡す。NativeのActionRuntimeFlow8件はコンパイルのみ。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "0ec2450ef86cef80f3259bdcf8bcf9a2ee194a6f2ef9c68fdcab1ff08e7acee1",
         "Assets/MyAsset/Core/Actions/SoAExecutionWorld.cs": "61a61668639775706708b0e2126590ab488c1f495f2339a19b3d66ff8a33faae",
@@ -2364,7 +2364,7 @@
         "Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs",
         "Assets/Tests/PlayMode/MotionPresentationTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.K5wIPTgS。対象の挙動を確認した試験は MotionPresentation_MotionOnly_UsesArbitraryClipWithoutChangingExecutionState。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。MotionOnlyはコスト・ActState・ゲーム属性を変えず、占有resourceで共存を制御する。表示は共通phase時計からPlayableGraph/clip/レイヤーを同期。ActionRuntimeFlow8件・MotionPresentation4件はコンパイルのみ。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.dnXbFpxZ。対象の挙動を確認した試験は MotionPresentation_MotionOnly_UsesArbitraryClipWithoutChangingExecutionState。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。MotionOnlyはコスト・ActState・ゲーム属性を変えず、占有resourceで共存を制御する。表示は共通phase時計からPlayableGraph/clip/レイヤーを同期。ActionRuntimeFlow8件・MotionPresentation4件はコンパイルのみ。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "0ec2450ef86cef80f3259bdcf8bcf9a2ee194a6f2ef9c68fdcab1ff08e7acee1",
         "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "2560e57599c5a54463d569242e91b4404b92c0715f126eace85f09b24ab6f630",
@@ -2431,7 +2431,7 @@
         "Assets/Tests/PlayMode/AIExecutionBridgeTests.cs",
         "Assets/Tests/PlayMode/PlayerActionCancellationTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.K5wIPTgS。対象の挙動を確認した試験は PlayerInput_RecoveryDodgeCancel_UsesRequestedDirectionAndConsumesOnce、PlayerInput_QueuedCombo_CancelsWhenSharedWindowOpensBeforeCompletion。\n以前の記録。DF-05: 回避・攻撃要求は共通実行へ渡し、受理後だけ入力と補助状態を消費する。拒否時の状態・コスト維持、先行コンボ、強攻撃優先、同一入力の再発火防止のPlayMode5件を追加。Unity未導入のため新規テストのコンパイル・実行は未確認。 2026-10-26の残修正後はソース確認のみ。Unityコンパイル・実SoA/Runtime実行は未確認で、以下のハッシュと検証記録は変更前の証拠として保持する。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。攻撃はActionSlotから共通実行へ、移動・ジャンプ・回避・ガードもGameActionRuntime入口から同じ実行器へ到達する。入力判定・空中攻撃などの運動制御はPlayerCharacterに残る。Native実行は未実施。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.dnXbFpxZ。対象の挙動を確認した試験は PlayerInput_RecoveryDodgeCancel_UsesRequestedDirectionAndConsumesOnce、PlayerInput_QueuedCombo_CancelsWhenSharedWindowOpensBeforeCompletion。\n以前の記録。DF-05: 回避・攻撃要求は共通実行へ渡し、受理後だけ入力と補助状態を消費する。拒否時の状態・コスト維持、先行コンボ、強攻撃優先、同一入力の再発火防止のPlayMode5件を追加。Unity未導入のため新規テストのコンパイル・実行は未確認。 2026-10-26の残修正後はソース確認のみ。Unityコンパイル・実SoA/Runtime実行は未確認で、以下のハッシュと検証記録は変更前の証拠として保持する。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。攻撃はActionSlotから共通実行へ、移動・ジャンプ・回避・ガードもGameActionRuntime入口から同じ実行器へ到達する。入力判定・空中攻撃などの運動制御はPlayerCharacterに残る。Native実行は未実施。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "0ec2450ef86cef80f3259bdcf8bcf9a2ee194a6f2ef9c68fdcab1ff08e7acee1",
         "Assets/MyAsset/Runtime/Character/PlayerCharacter.cs": "cc741c1e51e7089a4bb6c1fbcc05061815f224439184435e8df6a2d2ce31c372",
@@ -2508,7 +2508,7 @@
         "Assets/Tests/EditMode/AICore_ActionExecutorTests.cs",
         "Assets/Tests/PlayMode/AIExecutionBridgeTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6、PlayMode.K5wIPTgS。対象の挙動を確認した試験は AIExecution_Dodge_UsesSharedLifetimeAndChargesOnce、AIExecution_QueuedContinuation_RemainsBusyUntilChildCompletes。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。backend分離自体はAICore_ActionExecutor9件を含む純ロジック回帰302件で成功。実キャラ側の攻撃・移動追跡・共通寿命・命中連携successor引継ぎ・キャンセルはAIExecutionBridge9件をコンパイルのみ。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は AIExecution_Dodge_UsesSharedLifetimeAndChargesOnce、AIExecution_QueuedContinuation_RemainsBusyUntilChildCompletes。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。backend分離自体はAICore_ActionExecutor9件を含む純ロジック回帰302件で成功。実キャラ側の攻撃・移動追跡・共通寿命・命中連携successor引継ぎ・キャンセルはAIExecutionBridge9件をコンパイルのみ。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/ActionExecutor.cs": "8a1b19a6c4f8588f693b4ef9a4cc2e7bb01203304e2a6a2f376355bf99540e06",
         "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "65cfeeb2c9f699c59fea251f50b021aef854f549e675444c91d5a1c8b6591adc",
@@ -2576,7 +2576,7 @@
         "Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs",
         "Assets/Tests/PlayMode/AIExecutionBridgeTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6、PlayMode.K5wIPTgS。対象の挙動を確認した試験は ActionRuntime_HitConfirmedForInstance_ChainsOnlyMatchingSource、AIExecution_HitConfirmedTransition_TracksChildWithoutEarlyCompletion。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。正の実ダメージかつガード成功でない命中を発生元instanceへ返す。requiresHit/minElapsed/onCompletion/カスタムsignalを評価し、次のTickで遷移する。別技・古い命中・中断済み連携を除外するCoreは34件の一部で実行済み。Nativeの相関・successor追跡はコンパイルのみ。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は ActionRuntime_HitConfirmedForInstance_ChainsOnlyMatchingSource、AIExecution_HitConfirmedTransition_TracksChildWithoutEarlyCompletion。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。正の実ダメージかつガード成功でない命中を発生元instanceへ返す。requiresHit/minElapsed/onCompletion/カスタムsignalを評価し、次のTickで遷移する。別技・古い命中・中断済み連携を除外するCoreは34件の一部で実行済み。Nativeの相関・successor追跡はコンパイルのみ。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "0ec2450ef86cef80f3259bdcf8bcf9a2ee194a6f2ef9c68fdcab1ff08e7acee1",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "f7777135f99a3d36edc5f240023c80a38f28dbf8d9ac3947095e3c5866293f2d",
@@ -2647,7 +2647,7 @@
         "Assets/Tests/EditMode/ActionExecutionTests.cs",
         "Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6、PlayMode.K5wIPTgS。対象の挙動を確認した試験は ActionRuntime_GenericMovement_AppliesTimedInvincibilityWithoutDodge。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。ActionDefinitionのmovementとactionEffectsを別々にsnapshot化し、Motion由来またはFixedの行動寿命で管理する。回避以外の移動にも無敵窓を付与可能。属性・アーマー消費のCoreは実行済み、物理と被弾のNative統合はコンパイルのみ。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は ActionRuntime_GenericMovement_AppliesTimedInvincibilityWithoutDodge。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。ActionDefinitionのmovementとactionEffectsを別々にsnapshot化し、Motion由来またはFixedの行動寿命で管理する。回避以外の移動にも無敵窓を付与可能。属性・アーマー消費のCoreは実行済み、物理と被弾のNative統合はコンパイルのみ。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "0ec2450ef86cef80f3259bdcf8bcf9a2ee194a6f2ef9c68fdcab1ff08e7acee1",
         "Assets/MyAsset/Core/Damage/ActionEffectProcessor.cs": "e9fe418246ac212b190255a029b7023b827e80e88dad0401530c567f58309934",
@@ -2713,7 +2713,7 @@
         "Assets/Tests/EditMode/ActionExecutionTests.cs",
         "Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6、PlayMode.K5wIPTgS。対象の挙動を確認した試験は ActionRuntime_ReactionExpires_PreservesOtherActorsHeldAction。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。怯み・ガードブレイクは強制Timed行動、ノックバックはManual行動、接地後の起き上がりは時間付き無敵を持つ次行動として扱う。他キャラの継続行動を保ち、死亡時は復帰させない。Core割込は実行済み、Native8件はコンパイルのみ。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は ActionRuntime_ReactionExpires_PreservesOtherActorsHeldAction。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。怯み・ガードブレイクは強制Timed行動、ノックバックはManual行動、接地後の起き上がりは時間付き無敵を持つ次行動として扱う。他キャラの継続行動を保ち、死亡時は復帰させない。Core割込は実行済み、Native8件はコンパイルのみ。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "0ec2450ef86cef80f3259bdcf8bcf9a2ee194a6f2ef9c68fdcab1ff08e7acee1",
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "d4eac2009dd864687a87a1ca05a7df173ec53680d661ea4de4d67b9ec0910892",
@@ -2767,7 +2767,7 @@
       "tests": [
         "Assets/Tests/EditMode/MotionActionDefinitionTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6。対象の挙動を確認した試験は ActionDefinition_SharedMotion_KeepsIndependentCostsAndGameplayEffects。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。MotionDefinitionはclip・phase・再生先、ActionDefinitionは消費・継続・占有・移動・時間付き属性・条件遷移を保持し、AttackInfoが攻撃内容を追加する。共有参照・値snapshot・無モーション行動・旧Recovery cancel意味のSO定義4件はコンパイルのみ。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は ActionDefinition_SharedMotion_KeepsIndependentCostsAndGameplayEffects。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。MotionDefinitionはclip・phase・再生先、ActionDefinitionは消費・継続・占有・移動・時間付き属性・条件遷移を保持し、AttackInfoが攻撃内容を追加する。共有参照・値snapshot・無モーション行動・旧Recovery cancel意味のSO定義4件はコンパイルのみ。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "0ec2450ef86cef80f3259bdcf8bcf9a2ee194a6f2ef9c68fdcab1ff08e7acee1",
         "Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs": "c8e687e19a93bb22c78d09992243761b5d85bb817a0367d9b50f04a292730944",
@@ -2995,7 +2995,7 @@
         "Assets/Tests/EditMode/CompanionAI_ManualOverrideTests.cs",
         "Assets/Tests/EditMode/Integration_ConfusionClearedAIRetriggerTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6、PlayMode.K5wIPTgS。対象の挙動を確認した試験は CompanionSharedMp_RuntimeActionAndRecovery_ExposeOneBalance、CompanionSharedMp_PoolReuse_DetachesPreviousManagerFromNewResource。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。Native共有MPの2テストは、Runtime行動消費→回復→AI条件の同残高参照と、プール再取得時の旧Manager破棄・消滅表示解除を追加しコンパイルのみ確認。real SoAを使うController/ManualOverride/混乱解除AI再判定テストもコンパイルのみで、純回帰302件の実行成功には含めない。currentMpのfloat化に伴う既存Player HUDのfloat表示もコンパイル確認済みで、シスター専用MP表示を新設した経路ではない。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は CompanionSharedMp_RuntimeActionAndRecovery_ExposeOneBalance、CompanionSharedMp_PoolReuse_DetachesPreviousManagerFromNewResource。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。Native共有MPの2テストは、Runtime行動消費→回復→AI条件の同残高参照と、プール再取得時の旧Manager破棄・消滅表示解除を追加しコンパイルのみ確認。real SoAを使うController/ManualOverride/混乱解除AI再判定テストもコンパイルのみで、純回帰302件の実行成功には含めない。currentMpのfloat化に伴う既存Player HUDのfloat表示もコンパイル確認済みで、シスター専用MP表示を新設した経路ではない。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Companion/CompanionController.cs": "492fcdf3e8119c998a4663d9df951ecfcb60eb26742a327473c6eebd7033b41d",
         "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "317c034eb6a3b84ca6d5c1e7638942bcf13f7753a70cf20c5b05ceb525bc0155",
@@ -3102,7 +3102,7 @@
         "Assets/Tests/EditMode/CharacterStatCalculatorTests.cs",
         "Assets/Tests/EditMode/LevelUpSystemCoreTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6。対象の挙動を確認した試験は CharacterStats_AttributeProjection_AddsAllSixBaseAndAllocatedValues、CharacterStats_LevelUpSnapshot_PreservesExistingVitalFormula。\n以前の記録。ファイル分割後の宣言同値は確認済み。Native経路の旧検証段階は維持し、移動前のhashはdesigns/struct-organization.jsonの履歴へ記録。 SO変換整理後のこの経路全体は未再検証。以下とhashは以前の検証記録。 実Core＋NUnitをEditor外で実行。新規計算5件・既存成長6件を含む回帰313件成功、失敗0件。配分VIT×10/MND×5、基礎属性の二重加算防止、反復計算、現在値維持、上限減少時の制限、HP0と小数MP保持、6能力合計を検証。SO・実SoA・GameManagerのNative実行はこのlogic_testedには含めない。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は CharacterStats_AttributeProjection_AddsAllSixBaseAndAllocatedValues、CharacterStats_LevelUpSnapshot_PreservesExistingVitalFormula。\n以前の記録。ファイル分割後の宣言同値は確認済み。Native経路の旧検証段階は維持し、移動前のhashはdesigns/struct-organization.jsonの履歴へ記録。 SO変換整理後のこの経路全体は未再検証。以下とhashは以前の検証記録。 実Core＋NUnitをEditor外で実行。新規計算5件・既存成長6件を含む回帰313件成功、失敗0件。配分VIT×10/MND×5、基礎属性の二重加算防止、反復計算、現在値維持、上限減少時の制限、HP0と小数MP保持、6能力合計を検証。SO・実SoA・GameManagerのNative実行はこのlogic_testedには含めない。",
       "verification_hashes": {
         "Assets/MyAsset/Core/DataContainer/CharacterBaseStats.cs": "8f0dbc2d49adfde548d2a15af4e3d4e860a2bbf370990426683ed641b21af35c",
         "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "c7e27374ba500defa9b99d56565cbe20235ad601e11aa2202997cc617123bea6",
@@ -3534,7 +3534,7 @@
       "tests": [
         "Assets/Tests/EditMode/Integration_EquipmentRegistrationTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6。対象の挙動を確認した試験は EquipmentRegistration_EquipAndRemove_UpdatesSharedStatsWithoutResettingLiveState、EquipmentRegistration_EquipAndGrantThenUnequip_PublishesSharedFlagsWithoutChangingCombatOrVitals。\n以前の記録。ファイル分割後の宣言同値は確認済み。Native経路の旧検証段階は維持し、移動前のhashはdesigns/struct-organization.jsonの履歴へ記録。 装備攻防・6能力・最大HP/MP/SP/アーマーとfinal*の共通書き戻し、成長時の装備再導出、通知前更新をコード上で接続。実SoAを使う登録結合6件を追加し、素体原本・現在値/小数MP・位置/状態効果/防御タイマー維持、成長時の中間clamp防止、負HP補正での死亡迂回防止を検証する内容。Unity未導入のため実SoA実行/Unityコンパイルは未確認。装備選択UI、重量上限・持ち方の性能、技ごとの攻撃源契約は別の未接続項目。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は EquipmentRegistration_EquipAndRemove_UpdatesSharedStatsWithoutResettingLiveState、EquipmentRegistration_EquipAndGrantThenUnequip_PublishesSharedFlagsWithoutChangingCombatOrVitals。\n以前の記録。ファイル分割後の宣言同値は確認済み。Native経路の旧検証段階は維持し、移動前のhashはdesigns/struct-organization.jsonの履歴へ記録。 装備攻防・6能力・最大HP/MP/SP/アーマーとfinal*の共通書き戻し、成長時の装備再導出、通知前更新をコード上で接続。実SoAを使う登録結合6件を追加し、素体原本・現在値/小数MP・位置/状態効果/防御タイマー維持、成長時の中間clamp防止、負HP補正での死亡迂回防止を検証する内容。Unity未導入のため実SoA実行/Unityコンパイルは未確認。装備選択UI、重量上限・持ち方の性能、技ごとの攻撃源契約は別の未接続項目。",
       "verification_hashes": {
         "Assets/MyAsset/Core/DataContainer/CharacterBaseStats.cs": "8f0dbc2d49adfde548d2a15af4e3d4e860a2bbf370990426683ed641b21af35c",
         "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs": "82232a760285fb46942fcfc23d06a125d4dc760c80df0666566b418e30398069",
@@ -4008,7 +4008,7 @@
         "Assets/Tests/PlayMode/AIExecutionBridgeTests.cs",
         "Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.K5wIPTgS。対象の挙動を確認した試験は AIExecution_ParallelChildCompletes_ParentKeepsGroupBusy、PlayerAction_DiveGroundContact_StartsSharedRecoveryWithoutNeutralGap、ActionRuntime_LastMpAcceptedCast_FiresWhileVanishedButNewPublicSpawnIsRejected。\n以前の記録。コード上で接続しNative回帰を追加。C#9構文のみ確認済み。Unity型/APIコンパイル・実SoA/物理/Runtime実行は未確認。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.dnXbFpxZ。対象の挙動を確認した試験は AIExecution_ParallelChildCompletes_ParentKeepsGroupBusy、PlayerAction_DiveGroundContact_StartsSharedRecoveryWithoutNeutralGap、ActionRuntime_LastMpAcceptedCast_FiresWhileVanishedButNewPublicSpawnIsRejected。\n以前の記録。コード上で接続しNative回帰を追加。C#9構文のみ確認済み。Unity型/APIコンパイル・実SoA/物理/Runtime実行は未確認。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Character/PlayerCharacter.cs": "cc741c1e51e7089a4bb6c1fbcc05061815f224439184435e8df6a2d2ce31c372",
         "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "94607765e691a07666f476e09b123e895ba4f203885e51d53437301daf1a22c5",
@@ -4678,7 +4678,7 @@
       "tests": [
         "Assets/Tests/PlayMode/AIObservationFlowTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.K5wIPTgS。対象の挙動を確認した試験は Observation_CentralCaptureFreezesPositionsDespiteLaterLivePublications、AuthoredCompanion_PrefersStunnedAttackerOfPlayerUntilNextObservationLosesStun。\n以前の記録。コード上で接続しNative回帰を追加。C#9構文のみ確認済み。Unity型/APIコンパイル・実SoA/物理/Runtime実行は未確認。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.dnXbFpxZ。対象の挙動を確認した試験は Observation_CentralCaptureFreezesPositionsDespiteLaterLivePublications、AuthoredCompanion_PrefersStunnedAttackerOfPlayerUntilNextObservationLosesStun。\n以前の記録。コード上で接続しNative回帰を追加。C#9構文のみ確認済み。Unity型/APIコンパイル・実SoA/物理/Runtime実行は未確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AIObservationCoordinator.cs": "4038fc326cfee9fb16ae22bd6df39fff35b45c288b4db79df03d2ff9ea8be342",
         "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "65cfeeb2c9f699c59fea251f50b021aef854f549e675444c91d5a1c8b6591adc",
@@ -4860,7 +4860,7 @@
         "Assets/Tests/PlayMode/MotionPresentationTests.cs",
         "Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.K5wIPTgS。対象の挙動を確認した試験は MotionPresentation_AuthoringChangedAfterCapture_UsesCapturedClipAndLoop、PlayerAction_RegisteredAerialPhysics_IgnoresLaterAuthoringChange。\n以前の記録。SOから捕捉済み定義・表示・Player設定までソース接続済み。Native回帰7件を追加。外部.NETはCatalogと値変換まで、Player/表示/RuntimeのUnity型/API・物理・ライフサイクル実行は未確認。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.dnXbFpxZ。対象の挙動を確認した試験は MotionPresentation_AuthoringChangedAfterCapture_UsesCapturedClipAndLoop、PlayerAction_RegisteredAerialPhysics_IgnoresLaterAuthoringChange。\n以前の記録。SOから捕捉済み定義・表示・Player設定までソース接続済み。Native回帰7件を追加。外部.NETはCatalogと値変換まで、Player/表示/RuntimeのUnity型/API・物理・ライフサイクル実行は未確認。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "2560e57599c5a54463d569242e91b4404b92c0715f126eace85f09b24ab6f630",
         "Assets/MyAsset/Runtime/Character/PlayerCharacter.cs": "cc741c1e51e7089a4bb6c1fbcc05061815f224439184435e8df6a2d2ce31c372",
@@ -5358,7 +5358,7 @@
       "tests": [
         "Assets/Tests/EditMode/ProjectileManagerLifecycleTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6。対象の挙動を確認した試験は ProjectileReturn_LiveProjectile_ReleasesBothPoolsBeforeReuse、ProjectilePool_AlternatingPrefabs_ReusesOnlyMatchingVisuals。\n以前の記録。生成と回収、再入callback、外部破棄、Prefab別poolを実Manager直通テストで追加。Unity本体がないため実行・型/APIコンパイル未確認。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は ProjectileReturn_LiveProjectile_ReleasesBothPoolsBeforeReuse、ProjectilePool_AlternatingPrefabs_ReusesOnlyMatchingVisuals。\n以前の記録。生成と回収、再入callback、外部破棄、Prefab別poolを実Manager直通テストで追加。Unity本体がないため実行・型/APIコンパイル未確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Combat/Projectile/ProjectilePool.cs": "34e23db7c3182e1b9f9c82bde424c73bf7fd1861300f9db698ec7b0d9bd9cd9a",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileController.cs": "de7e351ff14ec4bae4e5f3d4bf3ab470abcc09a919b42e6e08ec9a58f86f01f3",
@@ -5401,7 +5401,7 @@
         "Assets/Tests/PlayMode/ProjectileSweepPlayTests.cs",
         "Assets/Tests/EditMode/ProjectileManagerLifecycleTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6、PlayMode.K5wIPTgS。対象の挙動を確認した試験は ProjectileSweep_FastProjectileCrossesThinTarget_DealsDamageAndReleasesProjectile、ProjectileExplosion_ReceiverStartsLargerNestedExplosion_PreservesBothTargetSnapshots。\n以前の記録。高速弾・最終寿命区間・接触通知重複・再入爆発/回収を対象としたNativeテストを追加。Unity実行未確認。CircleCast APIはUnity6000.3公式referenceで照合したが、型/APIコンパイルや衝突成功の証拠には数えない。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は ProjectileSweep_FastProjectileCrossesThinTarget_DealsDamageAndReleasesProjectile、ProjectileExplosion_ReceiverStartsLargerNestedExplosion_PreservesBothTargetSnapshots。\n以前の記録。高速弾・最終寿命区間・接触通知重複・再入爆発/回収を対象としたNativeテストを追加。Unity実行未確認。CircleCast APIはUnity6000.3公式referenceで照合したが、型/APIコンパイルや衝突成功の証拠には数えない。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Combat/Projectile/ProjectileHitProcessor.cs": "ca6888228b0cb476bcb0fabadc05a092b7d6903104598d1de0710d66bc9a3d0e",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileController.cs": "de7e351ff14ec4bae4e5f3d4bf3ab470abcc09a919b42e6e08ec9a58f86f01f3",
@@ -5615,7 +5615,7 @@
       "tests": [
         "Assets/Tests/PlayMode/CombatTargetPolicyPlayTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.K5wIPTgS。対象の挙動を確認した試験は HitBox_FriendlyContact_DoesNotConsumeLimitBeforeHostileHit。\n以前の記録。2026-10-27: ソース接続とC#9構文のみ確認。実Unityの型/APIコンパイル・Native SoA・物理・ライフサイクルは未実行。CombatTargetPolicyPlayTests6件、ProjectileTargetPolicyPlayTests8件を追加したが成功件数に数えない。発生元陣営は判定開始時、相手の陣営は接触時に照合する。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.dnXbFpxZ。対象の挙動を確認した試験は HitBox_FriendlyContact_DoesNotConsumeLimitBeforeHostileHit。\n以前の記録。2026-10-27: ソース接続とC#9構文のみ確認。実Unityの型/APIコンパイル・Native SoA・物理・ライフサイクルは未実行。CombatTargetPolicyPlayTests6件、ProjectileTargetPolicyPlayTests8件を追加したが成功件数に数えない。発生元陣営は判定開始時、相手の陣営は接触時に照合する。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs": "e196173cae7ae82a43b7a3759caa798329666a8f6707ec4d38ddc8712a266c78",
         "Assets/MyAsset/Core/Damage/AttackTargetPolicy.cs": "f624220d9eec1c8ce9abf3ee373be75ba538ce36976f55a4478b0bfe9093216b",
@@ -5668,7 +5668,7 @@
       "tests": [
         "Assets/Tests/PlayMode/CombatTargetPolicyPlayTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.K5wIPTgS。対象の挙動を確認した試験は DamageDealer_RejectedTargetBecomesHostile_AllowsFirstHit。\n以前の記録。2026-10-27: ソース接続とC#9構文のみ確認。実Unityの型/APIコンパイル・Native SoA・物理・ライフサイクルは未実行。CombatTargetPolicyPlayTests6件、ProjectileTargetPolicyPlayTests8件を追加したが成功件数に数えない。発生元陣営は判定開始時、相手の陣営は接触時に照合する。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.dnXbFpxZ。対象の挙動を確認した試験は DamageDealer_RejectedTargetBecomesHostile_AllowsFirstHit。\n以前の記録。2026-10-27: ソース接続とC#9構文のみ確認。実Unityの型/APIコンパイル・Native SoA・物理・ライフサイクルは未実行。CombatTargetPolicyPlayTests6件、ProjectileTargetPolicyPlayTests8件を追加したが成功件数に数えない。発生元陣営は判定開始時、相手の陣営は接触時に照合する。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs": "e196173cae7ae82a43b7a3759caa798329666a8f6707ec4d38ddc8712a266c78",
         "Assets/MyAsset/Core/Damage/AttackTargetPolicy.cs": "f624220d9eec1c8ce9abf3ee373be75ba538ce36976f55a4478b0bfe9093216b",
@@ -5711,7 +5711,7 @@
       "tests": [
         "Assets/Tests/PlayMode/ProjectileTargetPolicyPlayTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.K5wIPTgS。対象の挙動を確認した試験は ProjectilePolicy_RejectedDirectAndSweptFriend_PreservesBudgetAndEffectsUntilEnemy、ProjectilePolicy_ExplosionAllowsSelfAndHostile_ExcludesOtherFriendlyActors。\n以前の記録。2026-10-27: ソース接続とC#9構文のみ確認。実Unityの型/APIコンパイル・Native SoA・物理・ライフサイクルは未実行。CombatTargetPolicyPlayTests6件、ProjectileTargetPolicyPlayTests8件を追加したが成功件数に数えない。爆発の候補捕捉/適用直前も同入口を使い、対象外のヒット数・派生を消費しない。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.dnXbFpxZ。対象の挙動を確認した試験は ProjectilePolicy_RejectedDirectAndSweptFriend_PreservesBudgetAndEffectsUntilEnemy、ProjectilePolicy_ExplosionAllowsSelfAndHostile_ExcludesOtherFriendlyActors。\n以前の記録。2026-10-27: ソース接続とC#9構文のみ確認。実Unityの型/APIコンパイル・Native SoA・物理・ライフサイクルは未実行。CombatTargetPolicyPlayTests6件、ProjectileTargetPolicyPlayTests8件を追加したが成功件数に数えない。爆発の候補捕捉/適用直前も同入口を使い、対象外のヒット数・派生を消費しない。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Combat/Projectile/ProjectileHitProcessor.cs": "ca6888228b0cb476bcb0fabadc05a092b7d6903104598d1de0710d66bc9a3d0e",
         "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs": "e196173cae7ae82a43b7a3759caa798329666a8f6707ec4d38ddc8712a266c78",
@@ -5754,7 +5754,7 @@
       "tests": [
         "Assets/Tests/PlayMode/ProjectileTargetPolicyPlayTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.K5wIPTgS。対象の挙動を確認した試験は ProjectilePolicy_ExplicitHomingTargetRejected_FallsBackToEligibleTarget、ProjectilePolicy_AutomaticHoming_UsesExplicitFriendlyPolicyInsteadOfEnemySearch。\n以前の記録。2026-10-27: ソース接続とC#9構文のみ確認。実Unityの型/APIコンパイル・Native SoA・物理・ライフサイクルは未実行。CombatTargetPolicyPlayTests6件、ProjectileTargetPolicyPlayTests8件を追加したが成功件数に数えない。操舵対象はtick開始観測、命中可否は対象の現陣営をその場で照合する。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.dnXbFpxZ。対象の挙動を確認した試験は ProjectilePolicy_ExplicitHomingTargetRejected_FallsBackToEligibleTarget、ProjectilePolicy_AutomaticHoming_UsesExplicitFriendlyPolicyInsteadOfEnemySearch。\n以前の記録。2026-10-27: ソース接続とC#9構文のみ確認。実Unityの型/APIコンパイル・Native SoA・物理・ライフサイクルは未実行。CombatTargetPolicyPlayTests6件、ProjectileTargetPolicyPlayTests8件を追加したが成功件数に数えない。操舵対象はtick開始観測、命中可否は対象の現陣営をその場で照合する。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Combat/Projectile/ProjectileHitProcessor.cs": "ca6888228b0cb476bcb0fabadc05a092b7d6903104598d1de0710d66bc9a3d0e",
         "Assets/MyAsset/Core/Damage/AttackTargetPolicy.cs": "f624220d9eec1c8ce9abf3ee373be75ba538ce36976f55a4478b0bfe9093216b",
@@ -5931,7 +5931,7 @@
         "Assets/Tests/EditMode/StatusDefenseSystemTests.cs",
         "Assets/Tests/PlayMode/StatusDefensePipelinePlayTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6、PlayMode.K5wIPTgS。対象の挙動を確認した試験は StatusDefense_ProjectileSupportEffects_ReevaluateCurrentDefenseForEachApplication、StatusDefense_DamageReceiver_UsesCharacterDefenseForTechniqueAndEquipmentEffects。\n以前の記録。近接/弾/装備/自己付与を現在の防御へ接続し、相手世代を再照合する。Native回帰Edit7/Play2を追加したが未実行。C#9構文確認のみで、Unity型/APIコンパイル・Native SoA・物理・ライフサイクルは未検証。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は StatusDefense_ProjectileSupportEffects_ReevaluateCurrentDefenseForEachApplication、StatusDefense_DamageReceiver_UsesCharacterDefenseForTechniqueAndEquipmentEffects。\n以前の記録。近接/弾/装備/自己付与を現在の防御へ接続し、相手世代を再照合する。Native回帰Edit7/Play2を追加したが未実行。C#9構文確認のみで、Unity型/APIコンパイル・Native SoA・物理・ライフサイクルは未検証。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/StatusEffectDefenseProfile.cs": "d1eaf1ad219f486ada0381337d4f3bd576b48610bb4937491a9e1530384a18d5",
         "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "aee886ffbd568c92f48d92961e91e145a68e81b50950bf0177ca2f46f3a005a9",
@@ -6261,7 +6261,7 @@
         "Assets/Tests/EditMode/CharacterRegistrationValidationTests.cs",
         "Assets/Tests/EditMode/Integration_CharacterRefsTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6。対象の挙動を確認した試験は CharacterRegistration_DuplicateHash_RejectsBeforeChangingAnyLiveActorData、SoACharaDataDic_GetManaged_WhenManagedDestroyed_ReturnsTrueNullNotFakeNull。\n以前の記録。2026-10-27 SoA監査: ソースの接続確認と回帰テスト追加のみ。Unity型/APIコンパイル・Native/MonoBehaviour実行は未確認。 追加回帰2＋1件。既存個体を上書きしてから失敗する順序を修正。不正statusDefenseも追加前に拒否。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は CharacterRegistration_DuplicateHash_RejectsBeforeChangingAnyLiveActorData、SoACharaDataDic_GetManaged_WhenManagedDestroyed_ReturnsTrueNullNotFakeNull。\n以前の記録。2026-10-27 SoA監査: ソースの接続確認と回帰テスト追加のみ。Unity型/APIコンパイル・Native/MonoBehaviour実行は未確認。 追加回帰2＋1件。既存個体を上書きしてから失敗する順序を修正。不正statusDefenseも追加前に拒否。",
       "verification_hashes": {
         "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs": "3fd3cd21debd4e9aa6d2eea0d8bf3b89392fda85739ca237c3a0d393d05fd8c6",
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "86f88014b5278f867f53a70f63f056666600369076df5e381d050383caf82eab",
@@ -6293,7 +6293,7 @@
       "tests": [
         "Assets/Tests/EditMode/AIControllerSnapshotTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6。対象の挙動を確認した試験は ModeController_SetModes_DetachesNestedInputForLaterSwitch、ModeController_CurrentMode_DoesNotExposeOwnedArrays。\n以前の記録。2026-10-27 SoA監査: ソースの接続確認と回帰テスト追加のみ。Unity型/APIコンパイル・Native/MonoBehaviour実行は未確認。 追加回帰5件。cold境界だけdeep copyしtick/切替の追加cloneを避ける。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は ModeController_SetModes_DetachesNestedInputForLaterSwitch、ModeController_CurrentMode_DoesNotExposeOwnedArrays。\n以前の記録。2026-10-27 SoA監査: ソースの接続確認と回帰テスト追加のみ。Unity型/APIコンパイル・Native/MonoBehaviour実行は未確認。 追加回帰5件。cold境界だけdeep copyしtick/切替の追加cloneを避ける。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "65cfeeb2c9f699c59fea251f50b021aef854f549e675444c91d5a1c8b6591adc",
         "Assets/MyAsset/Core/AI/Core/ModeController.cs": "80e57eefa69c82ce61dec1feef230dabddab6bf5fa256dd8df64410f51572bcd",
@@ -6331,7 +6331,7 @@
         "Assets/Tests/EditMode/StatusDefenseSystemTests.cs",
         "Assets/Tests/EditMode/ProjectileControllerTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6、PlayMode.K5wIPTgS。対象の挙動を確認した試験は GuardNotification_AttackerReplacedDuringDamage_DoesNotAttributeReplacement、StatusDefense_CapturedApplicationsTargetReusedDuringCallback_DoesNotAffectReplacement。\n以前の記録。2026-10-27 SoA監査: ソースの接続確認と回帰テスト追加のみ。Unity型/APIコンパイル・Native/MonoBehaviour実行は未確認。 guard通知2件・Applied通知1件・public getter mutation1件を追加。pure各fixtureの実行とは区別し、実Native callback実行は未確認。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は GuardNotification_AttackerReplacedDuringDamage_DoesNotAttributeReplacement、StatusDefense_CapturedApplicationsTargetReusedDuringCallback_DoesNotAffectReplacement。\n以前の記録。2026-10-27 SoA監査: ソースの接続確認と回帰テスト追加のみ。Unity型/APIコンパイル・Native/MonoBehaviour実行は未確認。 guard通知2件・Applied通知1件・public getter mutation1件を追加。pure各fixtureの実行とは区別し、実Native callback実行は未確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "52297cc8aa6cbab6035c6c7809a098f96901931e1e4ca172fe684907ed068862",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "c0550178e4d199c27fb7ab60e275dddf3090f3d86e8a47ad6b2b55cc8f81c856",
@@ -6375,7 +6375,7 @@
       "tests": [
         "Assets/Tests/PlayMode/ArmorRecoveryRegistrationPlayTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.K5wIPTgS。対象の挙動を確認した試験は ArmorRecovery_EquipmentDuringRegistration_UsesDerivedMaximumAfterStartAndPoolAcquire。\n以前の記録。2026-10-27 SoA監査: ソースの接続確認と回帰テスト追加のみ。Unity型/APIコンパイル・Native/MonoBehaviour実行は未確認。 追加回帰1件。装備後のVitals.maxArmorと登録時rate/delayを維持。旧最大値重複のtest assertionも正本へ更新。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.dnXbFpxZ。対象の挙動を確認した試験は ArmorRecovery_EquipmentDuringRegistration_UsesDerivedMaximumAfterStartAndPoolAcquire。\n以前の記録。2026-10-27 SoA監査: ソースの接続確認と回帰テスト追加のみ。Unity型/APIコンパイル・Native/MonoBehaviour実行は未確認。 追加回帰1件。装備後のVitals.maxArmorと登録時rate/delayを維持。旧最大値重複のtest assertionも正本へ更新。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Equipment/SoAEquipmentWorld.cs": "68204caebf0ae4b30600e3b70bfdc0e503fd8bfaf641d4101e326998f678bc3f",
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "86f88014b5278f867f53a70f63f056666600369076df5e381d050383caf82eab",
@@ -6403,7 +6403,7 @@
       "tests": [
         "Assets/Tests/PlayMode/ActionRuntimeInputValidationPlayTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.K5wIPTgS。対象の挙動を確認した試験は ActionRuntime_InvalidDirection_DoesNotRegisterDefinitionOrConsumeResources、ActionRuntime_InvalidMovementOverride_PreservesAcceptedOutput。\n以前の記録。2026-10-27 SoA監査: ソースの接続確認と回帰テスト追加のみ。Unity型/APIコンパイル・Native/MonoBehaviour実行は未確認。 追加回帰3件。純Action numeric26件の成功をNative出力の成功に数えない。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.dnXbFpxZ。対象の挙動を確認した試験は ActionRuntime_InvalidDirection_DoesNotRegisterDefinitionOrConsumeResources、ActionRuntime_InvalidMovementOverride_PreservesAcceptedOutput。\n以前の記録。2026-10-27 SoA監査: ソースの接続確認と回帰テスト追加のみ。Unity型/APIコンパイル・Native/MonoBehaviour実行は未確認。 追加回帰3件。純Action numeric26件の成功をNative出力の成功に数えない。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "2d18bbd60535f3424e1d50f464aecbcebb61b5d0a3e72228983cd0d832f6aad7",
         "Assets/Tests/PlayMode/ActionRuntimeInputValidationPlayTests.cs": "23c8f4873352c4e5ef9b9541f2d0b7a99821225893040650da1e86c03ec6d1ca"
@@ -6887,7 +6887,7 @@
         "Assets/Tests/EditMode/ProjectileManagerLifecycleTests.cs",
         "Assets/Tests/EditMode/Integration_StatusEffectGameFlowTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6、PlayMode.K5wIPTgS。対象の挙動を確認した試験は ProjectileChildren_InputConfigMutatedAfterSpawn_KeepsCapturedTimerCountAndProfile、ActionRuntime_MotionOnlyAlongsideGameplay_PreservesCostAndPrimaryState。\n以前の記録。2026-10-28: 接続・所有境界の独立source reviewとC#構文確認のみ。Unity型/APIとNative/Runtime実行は未確認。 8Runtime signature＋System private2。_currentMotionの保管copy、発射/被弾/通知/子弾の時点固定copyを維持。callerの独立local値だけを借用しmethod-group/interfaceは変更しない。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は ProjectileChildren_InputConfigMutatedAfterSpawn_KeepsCapturedTimerCountAndProfile、ActionRuntime_MotionOnlyAlongsideGameplay_PreservesCostAndPrimaryState。\n以前の記録。2026-10-28: 接続・所有境界の独立source reviewとC#構文確認のみ。Unity型/APIとNative/Runtime実行は未確認。 8Runtime signature＋System private2。_currentMotionの保管copy、発射/被弾/通知/子弾の時点固定copyを維持。callerの独立local値だけを借用しmethod-group/interfaceは変更しない。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "52297cc8aa6cbab6035c6c7809a098f96901931e1e4ca172fe684907ed068862",
         "Assets/MyAsset/Runtime/Character/PlayerCharacter.cs": "cc741c1e51e7089a4bb6c1fbcc05061815f224439184435e8df6a2d2ce31c372",
@@ -7193,7 +7193,7 @@
         "Assets/Tests/EditMode/CharacterRegistrationValidationTests.cs",
         "Assets/Tests/EditMode/Integration_CharacterRefsTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.WDvp9iz6。対象の挙動を確認した試験は CharacterRegistration_DuplicateHash_RejectsBeforeChangingAnyLiveActorData、SoACharaDataDic_AddWithManaged_StoresReference。\n以前の記録。pinned generator 2991db197cfdfbbe8eb2d4f20ee55a30cc18c7fdのbefore/after生成物80456字/SHA一致、診断/例外0。入力のMonoBehaviour未解決/partial Dispose診断は従来どおり残し、Unity API型解決・Native登録実行・Unityインポート成功とは数えない。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は CharacterRegistration_DuplicateHash_RejectsBeforeChangingAnyLiveActorData、SoACharaDataDic_AddWithManaged_StoresReference。\n以前の記録。pinned generator 2991db197cfdfbbe8eb2d4f20ee55a30cc18c7fdのbefore/after生成物80456字/SHA一致、診断/例外0。入力のMonoBehaviour未解決/partial Dispose診断は従来どおり残し、Unity API型解決・Native登録実行・Unityインポート成功とは数えない。",
       "verification_hashes": {
         "Assets/MyAsset/Core/DataContainer/CharacterVitals.cs": "3b9c28f941fae3feedb99ff1c911524539f91bb25a900ba09f5e372571a8face",
         "Assets/MyAsset/Core/DataContainer/CombatStats.cs": "a4b34206461990769895c0c7f7aef720ef9276681a714bc12814d18b7bc66e16",
@@ -18155,7 +18155,7 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs"
       ],
-      "notes": "再挑戦操作で空き枠または次周の開始記録だけの枠を識別し、前の遠征を閉じて通常のタイトル選択を開く。Defeat_BeforeFirstSaveReturnsToTitleAndCanRestartTheEmptySlot と Defeat_BeforeFirstCheckpointOfNextCycleCanContinueItsStartRecord は、それぞれ同じ枠での生存・周回番号・他枠のファイル維持を確認する。 Unity 6000.6.8f1で該当ケース成功（PlayMode.9V83b4eT）。\n改修前の記録。[P1][接続] 静的確認。タイトルの空きスロットから開始し、保存地点・オートセーブ対象区画・勝利前に騎士が死亡する。ExpeditionTitle3D.cs:251 は空きスロットに書き込まず開始し、既存のタイトル試験もファイルが作られないことを確認する。ExpeditionDefeat3D.cs:90,107–111 の唯一の「再挑戦」はチェックポイントを得られず、死亡した遠征に留まる。 次周開始だけが保存されてチェックポイントがまだない場合にも、ExpeditionRetry.TryPrepare は SavePointId を要求する。この条件でもゲーム内で現周回を再開できることを確認する。 受入条件は、未保存時にもゲーム内操作で新規開始またはタイトルへ復帰でき、他のスロットを変更しないこと。保存済みの再挑戦と通貨ペナルティも回帰確認する。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは Defeat_BeforeFirstSaveReturnsToTitleAndCanRestartTheEmptySlot、Defeat_BeforeFirstCheckpointOfNextCycleCanContinueItsStartRecord。",
+      "notes": "再挑戦操作で空き枠または次周の開始記録だけの枠を識別し、前の遠征を閉じて通常のタイトル選択を開く。Defeat_BeforeFirstSaveReturnsToTitleAndCanRestartTheEmptySlot と Defeat_BeforeFirstCheckpointOfNextCycleCanContinueItsStartRecord は、それぞれ同じ枠での生存・周回番号・他枠のファイル維持を確認する。 Unity 6000.6.8f1で該当ケース成功（PlayMode.9V83b4eT）。\n改修前の記録。[P1][接続] 静的確認。タイトルの空きスロットから開始し、保存地点・オートセーブ対象区画・勝利前に騎士が死亡する。ExpeditionTitle3D.cs:251 は空きスロットに書き込まず開始し、既存のタイトル試験もファイルが作られないことを確認する。ExpeditionDefeat3D.cs:90,107–111 の唯一の「再挑戦」はチェックポイントを得られず、死亡した遠征に留まる。 次周開始だけが保存されてチェックポイントがまだない場合にも、ExpeditionRetry.TryPrepare は SavePointId を要求する。この条件でもゲーム内で現周回を再開できることを確認する。 受入条件は、未保存時にもゲーム内操作で新規開始またはタイトルへ復帰でき、他のスロットを変更しないこと。保存済みの再挑戦と通貨ペナルティも回帰確認する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは Defeat_BeforeFirstSaveReturnsToTitleAndCanRestartTheEmptySlot、Defeat_BeforeFirstCheckpointOfNextCycleCanContinueItsStartRecord。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Save/ExpeditionRetry.cs": "f91dee1c390b0322419e1d1f289bd8ba1a162fe0cb8a7ee736c02ad212bcfe9f",
         "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs": "1b37c859ae26c5f95d4e72bf0d0ffbcc6fc9810b0151d225dcaeb7080c0be7f6",
@@ -18214,9 +18214,9 @@
         "Assets/Tests/PlayMode/ExpeditionNextPlaythroughScenePlayTests.cs",
         "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs"
       ],
-      "notes": "次周開始用のSingleロードでは前の遠征を終えた常駐管理者が新しい開始シーンを所有する。Defeat_AfterNextCycleReloadRetriesTheCurrentCheckpointAndAppliesOnePenalty は実配置の周回確認から第2周を開き、保存、騎士の致死被弾、再挑戦、保存地点・周回・枠・一度の通貨控除を確認する。VendorStory_WhenTheWorldAndJournalRetireTogether_ReleasesVendorLoadingState は、依頼の復元直後に Journal と遠征管理者を同時に破棄しても、常駐の保存サービスが依頼処理とメッセージ受信を再開することを確認する。 Unity 6000.6.8f1で該当ケース成功（PlayMode.9V83b4eT）。\n改修前の記録。[P1][接続] 静的確認。ボスクリア後に次周を開始し、同じセッションでチェックポイントを保存して騎士が死亡する。ExpeditionNextPlaythroughPanel.cs:210 は Single で開始シーンを再ロードする。GameManager.cs:135–143 は旧管理者を常駐させて新しい管理者を破棄し、OriginScene は旧シーン個体のまま。ExpeditionDefeat3D.cs:45–50 は新しいシーンとの一致を要求するため、死亡イベントを購読しない。タイトル側も ExpeditionTitle3D.cs:259–262 で旧シーンのロード済み判定を使う。 Unity 6000.6.8f1 の遠征モックで再現した。クリア記録から画面操作で第2周へ進み、スロット1のチェックポイント保存後に実際の3D被弾で騎士の死亡を確認したが、再挑戦ボタンは生成されなかった。 受入条件は、2周目で保存後に敗北・再挑戦すると、その周回とスロットを保ち、新しい騎士が保存地点に戻り、ペナルティが一度だけかかること。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは Defeat_AfterNextCycleReloadRetriesTheCurrentCheckpointAndAppliesOnePenalty、VendorStory_WhenTheWorldAndJournalRetireTogether_ReleasesVendorLoadingState。",
+      "notes": "次周開始用のSingleロードでは前の遠征を終えた常駐管理者が新しい開始シーンを所有する。Defeat_AfterNextCycleReloadRetriesTheCurrentCheckpointAndAppliesOnePenalty は実配置の周回確認から第2周を開き、保存、騎士の致死被弾、再挑戦、保存地点・周回・枠・一度の通貨控除を確認する。VendorStory_WhenTheWorldAndJournalRetireTogether_ReleasesVendorLoadingState は、依頼の復元直後に Journal と遠征管理者を同時に破棄しても、依頼処理とメッセージ受信が再開することを確認する。 Unity 6000.6.8f1で該当ケース成功（PlayMode.9V83b4eT）。 VendorStory_WhenSaveSystemIsInactive_PreservesTheRestoreWindowAndReleasesInterruptedLoading を追加。スロット1で会話の選択が復元され、保存サービスを非アクティブにしてもベンダー自身の2フレームの復元処理が完了すること、スロット0をロードした直後に依頼の構成を止め遠征管理者を破棄しても、フレーム更新で両フラグを戻せることを検査する。\n改修前の記録。[P1][接続] 静的確認。ボスクリア後に次周を開始し、同じセッションでチェックポイントを保存して騎士が死亡する。ExpeditionNextPlaythroughPanel.cs:210 は Single で開始シーンを再ロードする。GameManager.cs:135–143 は旧管理者を常駐させて新しい管理者を破棄し、OriginScene は旧シーン個体のまま。ExpeditionDefeat3D.cs:45–50 は新しいシーンとの一致を要求するため、死亡イベントを購読しない。タイトル側も ExpeditionTitle3D.cs:259–262 で旧シーンのロード済み判定を使う。 Unity 6000.6.8f1 の遠征モックで再現した。クリア記録から画面操作で第2周へ進み、スロット1のチェックポイント保存後に実際の3D被弾で騎士の死亡を確認したが、再挑戦ボタンは生成されなかった。 受入条件は、2周目で保存後に敗北・再挑戦すると、その周回とスロットを保ち、新しい騎士が保存地点に戻り、ペナルティが一度だけかかること。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは Defeat_AfterNextCycleReloadRetriesTheCurrentCheckpointAndAppliesOnePenalty、VendorStory_WhenTheWorldAndJournalRetireTogether_ReleasesVendorLoadingState、VendorStory_WhenSaveSystemIsInactive_PreservesTheRestoreWindowAndReleasesInterruptedLoading。",
       "verification_hashes": {
-        "Assets/Integration/PixelCrushersSaveSlotBridge.cs": "9053632b6ddd055642bf1c44a3660ad319ffcbb52f0447c7727a73047651929c",
+        "Assets/Integration/PixelCrushersSaveSlotBridge.cs": "483a6868c5cae57843e39b556f66ebd3c2868da5a2c13950a47c381f51ae4eed",
         "Assets/MyAsset/Core/Save/ExpeditionRetry.cs": "f91dee1c390b0322419e1d1f289bd8ba1a162fe0cb8a7ee736c02ad212bcfe9f",
         "Assets/MyAsset/Runtime/GameManager.cs": "f7b26aa46ce72caf686bc47c221e344ecd538af828691e145d4115014b7833db",
         "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs": "1b37c859ae26c5f95d4e72bf0d0ffbcc6fc9810b0151d225dcaeb7080c0be7f6",
@@ -18225,7 +18225,7 @@
         "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "d6e7a3608468e4b0c49756f571818900afad1ff95e5aeae4f7701ae74ca1bf88",
         "Assets/Tests/PlayMode/ExpeditionNextPlaythroughScenePlayTests.cs": "e1a7bba600a309bec9239cf489e5f2721574821d0d5ec9ebabcc38f29333b199",
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "22ad64502326ed0e3d543764e08c311faf86c0c1e694b59602b0698c814b338b",
-        "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs": "8e9144545c7d0a9fb2107028249e4bc3c02ef09144f9dedc6017e8c8ece69c06"
+        "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs": "f4549d36854690fd5d2ee612362490b038ccc28ac30fb94ffab930f4c8890db1"
       }
     }
   },
@@ -18263,7 +18263,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs",
         "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs"
       ],
-      "notes": "P2。実配置の増援訓練で編成を開く。編成パネルは有効期間だけ騎士にクリック判定を登録し、登録先のパネルが拾った入力を攻撃予約から外す。AuthoredSquadButtons_ChangeTheDraftWithoutAttackingAndKeepFieldClicksは実マウスで工兵の増援数だけが増え、パネル外のクリックでは攻撃が1回始まることを確認する。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは AuthoredSquadButtons_ChangeTheDraftWithoutAttackingAndKeepFieldClicks。",
+      "notes": "P2。実配置の増援訓練で編成を開く。編成パネルは有効期間だけ騎士にクリック判定を登録し、登録先のパネルが拾った入力を攻撃予約から外す。AuthoredSquadButtons_ChangeTheDraftWithoutAttackingAndKeepFieldClicksは実マウスで工兵の増援数だけが増え、パネル外のクリックでは攻撃が1回始まることを確認する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredSquadButtons_ChangeTheDraftWithoutAttackingAndKeepFieldClicks。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "af0189516578328e70afb48bf93c636c6f278c24974e14f6985d574f19e7b29f",
         "Assets/MyAsset/Runtime/UI/ExpeditionPointerInput.cs": "366d44163d98e10cdeffca606f5d935eb635b67fe93e9901a19797a03d66f67d",
@@ -18313,7 +18313,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
       ],
-      "notes": "P1。戦術卓のOpenForは同じ騎士のUIマップと保存・戻るを使用する。パッド西・東、マウスでのタブ変更とEsc、終了後の攻撃をAuthoredTacticsPost_ConsumesSaveCancelAndEditingClicksThenReturnsGameplayで確認する。重複して取得した会話の入力は最後の画面が終了するときに復帰する。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは AuthoredTacticsPost_ConsumesSaveCancelAndEditingClicksThenReturnsGameplay。",
+      "notes": "P1。戦術卓のOpenForは同じ騎士のUIマップと保存・戻るを使用する。パッド西・東、マウスでのタブ変更とEsc、終了後の攻撃をAuthoredTacticsPost_ConsumesSaveCancelAndEditingClicksThenReturnsGameplayで確認する。重複して取得した会話の入力は最後の画面が終了するときに復帰する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredTacticsPost_ConsumesSaveCancelAndEditingClicksThenReturnsGameplay。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs": "5baccc8ed57a48fa0c00d93709107c806947a5669540f8b9f3e92905b58d1f59",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "0b322604e29f9aa9bbe0ec4ad4b61202ae8a4dee390a4161ed583ad1b6c8fcf9",
@@ -18378,13 +18378,13 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.BoundaryStay.cs"
       ],
-      "notes": "[P2][接続] 静的確認。鉱山→A→Bと進み、Aの解放後、転移せず徒歩で鉱山へ戻る。ExpeditionMock3DScene.unity 2974・3656行の南向き境界はどちらもAの再要求だけ。鉱山入口7191行は北向き専用、Aの153行はBのロード専用、Bの266行はAの解放専用。帰着時に永続区画を活動中に戻す境界もBを解放する境界もなく、Orchestrator.ActiveSceneとFlags.CurrentMapIdはAを指し続け、両加算区画が常駐する。受入条件は、徒歩往復し鉱山帰着後に活動区画とローカルフラグのマップが鉱山を指し、オーバーラップを抜けた離脱区画が解放されること。その後の再訪で床・遷移通知が正常に復元されること。 シーンから抽出した往復の境界要求を実装そのままのLevelStreamingLogic／Orchestratorに渡し、シーンI/Oと通知のみを代替した.NET 8再現でも、帰着後のActiveSceneとSwitchMap引数がともにA、A・B双方がロード済みとなった。\n復路はA床に戻りBとの重複区間を出てからBを解放し、鉱山へ帰ると永続マップを活動化してAを解放する。進入前に引き返した場合は往路の読込完了を待って復路の活動区画を選ぶ。AuthoredPassages_WalkingOutAndBackRestoresMineAndReleasesBothFloors は正規の往復・再訪、両坑道の実シーンの解放と再ロード、地面・旗・遷移通知を検査する。AuthoredPassages_ReturningWhileFirstLoadIsPendingKeepsTheMineActive は遅延中に騎士が引き返し、帰着後に鉱山を維持することを検査する。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは AuthoredPassages_WalkingOutAndBackRestoresMineAndReleasesBothFloors、AuthoredPassages_ReturningWhileFirstLoadIsPendingKeepsTheMineActive。",
+      "notes": "[P2][接続] 静的確認。鉱山→A→Bと進み、Aの解放後、転移せず徒歩で鉱山へ戻る。ExpeditionMock3DScene.unity 2974・3656行の南向き境界はどちらもAの再要求だけ。鉱山入口7191行は北向き専用、Aの153行はBのロード専用、Bの266行はAの解放専用。帰着時に永続区画を活動中に戻す境界もBを解放する境界もなく、Orchestrator.ActiveSceneとFlags.CurrentMapIdはAを指し続け、両加算区画が常駐する。受入条件は、徒歩往復し鉱山帰着後に活動区画とローカルフラグのマップが鉱山を指し、オーバーラップを抜けた離脱区画が解放されること。その後の再訪で床・遷移通知が正常に復元されること。 シーンから抽出した往復の境界要求を実装そのままのLevelStreamingLogic／Orchestratorに渡し、シーンI/Oと通知のみを代替した.NET 8再現でも、帰着後のActiveSceneとSwitchMap引数がともにA、A・B双方がロード済みとなった。\n復路はA床に戻りBとの重複区間を出てからBを解放し、鉱山へ帰ると永続マップを活動化してAを解放する。進入前に引き返した場合は往路の読込完了を待って復路の活動区画を選ぶ。AuthoredPassages_WalkingOutAndBackRestoresMineAndReleasesBothFloors は正規の往復・再訪、両坑道の実シーンの解放と再ロード、地面・旗・遷移通知を検査する。AuthoredPassages_ReturningWhileFirstLoadIsPendingKeepsTheMineActive は遅延中に騎士が引き返し、帰着後に鉱山を維持することを検査する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredPassages_WalkingOutAndBackRestoresMineAndReleasesBothFloors、AuthoredPassages_ReturningWhileFirstLoadIsPendingKeepsTheMineActive。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs": "3c5561c18bfe34e61e165ef67d288741e6aac328bc711cfc9b79bbc771318675",
-        "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs": "3389c332b65cc036a63825b043c8c8183341d2b901c19af7febd36766ec5c10a",
+        "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs": "a21b4d50039ad163964f08616aeeda63408b3a6d905baf6451eeb71fec8475e3",
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "27affd714927fd7eeebf905fdf48fd3726c50bcba72db5354555fa20fb269084",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "02d03668f028d0a9246f1d50c0d1217aa8f1fb330a6f53dc12d3b41b78b73fa6",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.PassageSafety.cs": "a5bde83e3aa3129c0ed326276a4d51748c4bf8b9f7e4630b156b76353edc73d9",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.PassageSafety.cs": "ce0f0fd60960c012c2f472f04023b12af9af6f99274e1071cb67c0152715540e",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "6d3d09f417a7799e08bca9d30fd5a2b17ec826a3004f702acb0e3bed6dae01db",
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.BoundaryStay.cs": "cd53e67afa4dd22f4341d8e1348a0ae2868d67a0cf91c86fcab58e100c228999"
       }
@@ -18444,15 +18444,15 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.PassageSafety.cs",
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs"
       ],
-      "notes": "[P1][接続] 静的確認。鉱山→Aで通常移動を保持し、次の区画のロードに残りの床を歩き切る時間より長くかかる条件。鉱山床の北端はz=1.5（親z=-7、子の中心z=0・長さ17）、A要求の中心はz=0.05。A→BでもAの床端z=7.5に対してB要求はz=5.25。境界はロードを予約するだけで、騎士の移動・重力はロード完了を待たない。低速I/Oやロード失敗で床の下に落下する可能性がある。ExpeditionMock3DScenePlayTests.cs 94–97行では境界ごとに停止してロード完了を待つ。受入条件は、遅延を注入して移動入力を保持したまま両境界を通り、ロード後も安全な床上で移動が続くこと。ロード失敗時も落下せず戻れること。実機のロード時間は未計測。\n各床端の物理コライダーは、次区画を遠征が取得し通常の移動または転移で利用するまで閉じている。方向別の要求トリガーを先に通り、完了で床の端を通過できる。失敗しても戻って再進入できる。AuthoredPassages_HeldMovementWaitsForBothDestinationFloors は正規の区画要求を待機させ、鉱山→A、A→Bの両方で移動を続けた騎士の位置と支持床、ロード後に新しい実シーンの床へ進むことを検査する。AuthoredPassage_FailedDestinationKeepsItsApproachWalkable は未登録の行き先を実際に要求し、失敗後も元の床にいて引き返せることを検査する。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは AuthoredPassages_HeldMovementWaitsForBothDestinationFloors、AuthoredPassage_FailedDestinationKeepsItsApproachWalkable。",
+      "notes": "[P1][接続] 静的確認。鉱山→Aで通常移動を保持し、次の区画のロードに残りの床を歩き切る時間より長くかかる条件。鉱山床の北端はz=1.5（親z=-7、子の中心z=0・長さ17）、A要求の中心はz=0.05。A→BでもAの床端z=7.5に対してB要求はz=5.25。境界はロードを予約するだけで、騎士の移動・重力はロード完了を待たない。低速I/Oやロード失敗で床の下に落下する可能性がある。ExpeditionMock3DScenePlayTests.cs 94–97行では境界ごとに停止してロード完了を待つ。受入条件は、遅延を注入して移動入力を保持したまま両境界を通り、ロード後も安全な床上で移動が続くこと。ロード失敗時も落下せず戻れること。実機のロード時間は未計測。\n各床端の物理コライダーは、次区画を遠征が取得し通常の移動または転移で利用するまで閉じている。方向別の要求トリガーを先に通り、完了で床の端を通過できる。失敗しても戻って再進入できる。AuthoredPassages_HeldMovementWaitsForBothDestinationFloors は正規の区画要求を待機させ、鉱山→A、A→Bの両方で移動を続けた騎士の位置と支持床、ロード後に新しい実シーンの床へ進むことを検査する。AuthoredPassage_FailedDestinationKeepsItsApproachWalkable は未登録の行き先を実際に要求し、失敗後も元の床にいて引き返せることを検査する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredPassages_HeldMovementWaitsForBothDestinationFloors、AuthoredPassage_FailedDestinationKeepsItsApproachWalkable、AuthoredPassage_ReenablingBoundaryImmediatelyMatchesLoadedAndUnloadedFloor。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Streaming/LevelStreamingOrchestrator.cs": "3c5561c18bfe34e61e165ef67d288741e6aac328bc711cfc9b79bbc771318675",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "7894da7d760b4fab7bfed741c4280b0e33e5eacd4ddf9dc7464b12cdff4450f7",
-        "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs": "3389c332b65cc036a63825b043c8c8183341d2b901c19af7febd36766ec5c10a",
+        "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs": "a21b4d50039ad163964f08616aeeda63408b3a6d905baf6451eeb71fec8475e3",
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "27affd714927fd7eeebf905fdf48fd3726c50bcba72db5354555fa20fb269084",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "02d03668f028d0a9246f1d50c0d1217aa8f1fb330a6f53dc12d3b41b78b73fa6",
         "Assets/Scenes/StreamingAreaA3DTestScene.unity": "21c4bdfe1c708d4792292ae7acb11af7dddfe759757228d0cc317811db321b2b",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.PassageSafety.cs": "a5bde83e3aa3129c0ed326276a4d51748c4bf8b9f7e4630b156b76353edc73d9",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.PassageSafety.cs": "ce0f0fd60960c012c2f472f04023b12af9af6f99274e1071cb67c0152715540e",
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "d284bb53be090107dab11cf4f4f0f838401b63d19e06b9e917f55baca979b686"
       }
     }
@@ -18555,13 +18555,13 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.PassageSafety.cs",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs"
       ],
-      "notes": "[P1][接続] 静的確認。遠征開始直後、十分なスタミナで鉱山南端へ走り、南向きに通常ジャンプする。ExpeditionMock3DScene.unity 4652–4653行の外壁は高さ1.1、厚さ0.2。5961行の騎士はPlayerInfo.asset 54行の跳躍高3.5を使い、CharacterMotor3D.cs 377行がその高さで発射速度を計算する。鉱山床の南端はz=-15.5、壁中心はz=-15.45。外側に受け床はなく、モーターは重力を継続し、ExpeditionDefeat3Dは死亡通知でのみ再挑戦を提示する。ロード遅延とは独立に通常ジャンプで復帰不能になる経路。 Unity 6000.6.8f1 の遠征モックで再現した。保存後、南壁の内側から通常の騎士モーターでジャンプして南へ移動すると、220固定ステップ後も騎士は生存したまま足元 y=-160.01 に落ち、再挑戦ボタンは表示されなかった。 受入条件は、開始地点から南・側面の外周へ通常ジャンプし、場外へ出ないか安全な地点へ復帰し、同じスロットで操作を続けられること。\n鉱山、坑道と闘技場の外周の低壁は、地面からの通常跳躍を越える高さまでコライダーを持つ。鉱山北の通路は開口を維持する。AuthoredPerimeter_PlayerJumpAtSouthAndSideWallsKeepsTheSlotPlayable は同じ遠征で南、西、東の外周へ作者データの通常ジャンプを実行し、生存、鉱山の支持床への着地、逆方向へ歩く操作と選択スロットの維持を検査する。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは AuthoredPerimeter_PlayerJumpAtSouthAndSideWallsKeepsTheSlotPlayable。",
+      "notes": "[P1][接続] 静的確認。遠征開始直後、十分なスタミナで鉱山南端へ走り、南向きに通常ジャンプする。ExpeditionMock3DScene.unity 4652–4653行の外壁は高さ1.1、厚さ0.2。5961行の騎士はPlayerInfo.asset 54行の跳躍高3.5を使い、CharacterMotor3D.cs 377行がその高さで発射速度を計算する。鉱山床の南端はz=-15.5、壁中心はz=-15.45。外側に受け床はなく、モーターは重力を継続し、ExpeditionDefeat3Dは死亡通知でのみ再挑戦を提示する。ロード遅延とは独立に通常ジャンプで復帰不能になる経路。 Unity 6000.6.8f1 の遠征モックで再現した。保存後、南壁の内側から通常の騎士モーターでジャンプして南へ移動すると、220固定ステップ後も騎士は生存したまま足元 y=-160.01 に落ち、再挑戦ボタンは表示されなかった。 受入条件は、開始地点から南・側面の外周へ通常ジャンプし、場外へ出ないか安全な地点へ復帰し、同じスロットで操作を続けられること。\n鉱山、坑道と闘技場の外周の低壁は、地面からの通常跳躍を越える高さまでコライダーを持つ。鉱山北の通路は開口を維持する。AuthoredPerimeter_PlayerJumpAtSouthAndSideWallsKeepsTheSlotPlayable は同じ遠征で南、西、東の外周へ作者データの通常ジャンプを実行し、生存、鉱山の支持床への着地、逆方向へ歩く操作と選択スロットの維持を検査する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredPerimeter_PlayerJumpAtSouthAndSideWallsKeepsTheSlotPlayable。",
       "verification_hashes": {
         "Assets/MyAsset/Data/PlayerInfo.asset": "5e28c3f72629909532b53a237309213490f45632c090678b1a64db64db45ba3a",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "7894da7d760b4fab7bfed741c4280b0e33e5eacd4ddf9dc7464b12cdff4450f7",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "02d03668f028d0a9246f1d50c0d1217aa8f1fb330a6f53dc12d3b41b78b73fa6",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7bf0b76ac1330008fec729d7c1645de7cca1b1480fec2e2f0aca2ea5c98a2efd",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.PassageSafety.cs": "a5bde83e3aa3129c0ed326276a4d51748c4bf8b9f7e4630b156b76353edc73d9"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.PassageSafety.cs": "ce0f0fd60960c012c2f472f04023b12af9af6f99274e1071cb67c0152715540e"
       }
     }
   },
@@ -18609,7 +18609,7 @@
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs"
       ],
-      "notes": "可視の直進弾と自分宛ての近接予備で、実被弾と同じ水平相対方向と実効盾の角度を使う。全角90度の境界・外側、270度の背面寄り、角度0の既定値を試験に含めた。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは IncomingShots_UseTheAuthoredHorizontalGuardArc。",
+      "notes": "可視の直進弾と自分宛ての近接予備で、実被弾と同じ水平相対方向と実効盾の角度を使う。全角90度の境界・外側、270度の背面寄り、角度0の既定値を試験に含めた。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは IncomingShots_UseTheAuthoredHorizontalGuardArc。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "d4eac2009dd864687a87a1ca05a7df173ec53680d661ea4de4d67b9ec0910892",
         "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "362097561051ef55be34d58307c384851e7cf51aeac9a90b6681f910d7196012",
@@ -18665,7 +18665,7 @@
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs"
       ],
-      "notes": "永続シーンを所有するストリーミング管理とアクティブな区画の参加騎士を照合し、通常のF操作をその戦闘だけへ配送する。StreamedGroupBattle_UsesTheAuthorizedPersistentKnightForOrdersAndCombat で再試行後の新しい押下、発令者世代と区画の解放を扱う。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは StreamedGroupBattle_UsesTheAuthorizedPersistentKnightForOrdersAndCombat。",
+      "notes": "永続シーンを所有するストリーミング管理とアクティブな区画の参加騎士を照合し、通常のF操作をその戦闘だけへ配送する。StreamedGroupBattle_UsesTheAuthorizedPersistentKnightForOrdersAndCombat で再試行後の新しい押下、発令者世代と区画の解放を扱う。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは StreamedGroupBattle_UsesTheAuthorizedPersistentKnightForOrdersAndCombat。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "79b5da0b868d950d7070d595121248da067f4ba38e5728eda0eebc983b779764",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "63eb9dd38a7451be20fdbbf8483545c02a65cd22cc416ca8ef1443bac2293ad9",
@@ -18713,7 +18713,7 @@
         "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs"
       ],
-      "notes": "押下時の保存管理・ロード版と、発令先のセッション・試行番号を解放時に比較する。失効した短押しと長押しでは発令、受理通知、スロット変更を行わず、新しい押下は受理する。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは SlotReload_InvalidatesShortAndLongFieldOrderPresses。",
+      "notes": "押下時の保存管理・ロード版と、発令先のセッション・試行番号を解放時に比較する。失効した短押しと長押しでは発令、受理通知、スロット変更を行わず、新しい押下は受理する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは SlotReload_InvalidatesShortAndLongFieldOrderPresses。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Save/SaveManager.cs": "d3d152b8068a7c5e95fbc21fb3f6ef0df85c8ca977c5e0e6e0f12a9c44015240",
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "79b5da0b868d950d7070d595121248da067f4ba38e5728eda0eebc983b779764",
@@ -18756,7 +18756,7 @@
       "tests": [
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs"
       ],
-      "notes": "ワープ導入時の実行ID・世代再検証が支援・反射盾にも適用される。通常のV入力で両者の世代を保持したままStarted内で当該IDを強制取消し、効果とクールタイムが付かず次の入力で一度だけ発動する回帰試験を追加。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは KeyboardCooperation_CancelledDuringStartedKeepsActorsButSkipsEffectAndCooldown。",
+      "notes": "ワープ導入時の実行ID・世代再検証が支援・反射盾にも適用される。通常のV入力で両者の世代を保持したままStarted内で当該IDを強制取消し、効果とクールタイムが付かず次の入力で一度だけ発動する回帰試験を追加。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは KeyboardCooperation_CancelledDuringStartedKeepsActorsButSkipsEffectAndCooldown。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.Groups.cs": "0ef6d1cd810dde290510bd379001bc4a025bc69864b27270aa8eaebffb4d6167",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "b1da0873809a81495bb580076530837484683d5ea3bab68ce5a0d04df537232c",
@@ -18799,7 +18799,7 @@
         "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs"
       ],
-      "notes": "商店が開いている間は通貨変更通知を購読し、閉店時に解除する。Shop_WhenAnAllyDefeatsAnEnemyRefreshesBalanceWithoutReopening は、シスターが実際に敵を倒した直後の表示、再開店後の残高、その残高からの購入を確認する。 Unity 6000.6.8f1で該当ケース成功（PlayMode.4NStAL11）。\n改修前の記録。[P2][接続] 静的確認。店員の範囲内でショップを開き、購入条件フラグに関係しない通常敵をシスターまたは召喚が撃破して通貨を獲得すると、残高と通貨変更イベントは更新される。ショップは開店時・自店の売買後・フラグ変更時にのみ合計を描画し、通貨変更を購読しない。実際の購入可否と画面の所持金が一致しなくなる。受入条件は、店を開いたままの味方撃破で売買する前に所持金ラベルが新残高になり、閉店・再開を挟んでも通知が重複しないこと。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは Shop_WhenAnAllyDefeatsAnEnemyRefreshesBalanceWithoutReopening。",
+      "notes": "商店が開いている間は通貨変更通知を購読し、閉店時に解除する。Shop_WhenAnAllyDefeatsAnEnemyRefreshesBalanceWithoutReopening は、シスターが実際に敵を倒した直後の表示、再開店後の残高、その残高からの購入を確認する。 Unity 6000.6.8f1で該当ケース成功（PlayMode.4NStAL11）。\n改修前の記録。[P2][接続] 静的確認。店員の範囲内でショップを開き、購入条件フラグに関係しない通常敵をシスターまたは召喚が撃破して通貨を獲得すると、残高と通貨変更イベントは更新される。ショップは開店時・自店の売買後・フラグ変更時にのみ合計を描画し、通貨変更を購読しない。実際の購入可否と画面の所持金が一致しなくなる。受入条件は、店を開いたままの味方撃破で売買する前に所持金ラベルが新残高になり、閉店・再開を挟んでも通知が重複しないこと。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは Shop_WhenAnAllyDefeatsAnEnemyRefreshesBalanceWithoutReopening。",
       "verification_hashes": {
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "f7777135f99a3d36edc5f240023c80a38f28dbf8d9ac3947095e3c5866293f2d",
         "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "ce2b632a04ae33acfb182e226e95ee87f80adcb1f4b06d8b5e3b52883dfdfa81",
@@ -18843,7 +18843,7 @@
         "Assets/Tests/EditMode/InventoryUsageBeltTests.cs",
         "Assets/Tests/EditMode/Integration_SaveSystemTests.cs"
       ],
-      "notes": "有効な型付き一覧またはJSON配列を解釈してから所持品を置き換える。Inventory_InvalidPresentEntryRejectsTheDiskSlotAndPreservesTheActiveLoadout はnull・文字列の各ディスク枠をロードしても所持数、ベルトと選択枠が維持され、現行枠を再保存できることを確認する。ConsumableBelt_AndInventory_RestoreSeparateSlotsAndOlderMissingEntries は項目を持たない旧枠、InventoryManager_LegacyJsonRoundTrip_PreservesKeyEntriesAndRegularSlotCapacity は旧配列の重複行・個数を確認する。 Unity 6000.6.8f1で該当ケース成功（EditMode.kMTjLBXr）。\n改修前の記録。[P1][接続] 静的確認。有効な再開地点を持つスロットに InventoryManager の項目があり、値だけが null または配列以外の場合、データストアはその値を渡す。所持品の Deserialize は先に一覧を消去し、List<ItemEntry> と JArray のどちらでもなければ正常終了する。ロード確定後の保存で空の一覧が永続化される。現行Game.Core.dllのMono単体プローブでも、素材3個を所持した状態から値がnullまたは文字列のスロットをSaveDataStoreでファイルに書いて読み込み、SaveManager.Loadと再保存を行うと、各ケースでロード成功・スロット1・再読込後の残数0となった。受入条件は異常な既存項目を持つ候補を拒否し、現在の所持品・装備・スロットを維持すること。項目自体を持たない正規の旧セーブは引き続き空で初期化し、旧リストに格納される重複行や数量も保持する。 Unity 6000.6.8f1 の EditMode.WDvp9iz6 で成功。対象ケースは Inventory_InvalidPresentEntryRejectsTheDiskSlotAndPreservesTheActiveLoadout。",
+      "notes": "有効な型付き一覧またはJSON配列を解釈してから所持品を置き換える。Inventory_InvalidPresentEntryRejectsTheDiskSlotAndPreservesTheActiveLoadout はnull・文字列の各ディスク枠をロードしても所持数、ベルトと選択枠が維持され、現行枠を再保存できることを確認する。ConsumableBelt_AndInventory_RestoreSeparateSlotsAndOlderMissingEntries は項目を持たない旧枠、InventoryManager_LegacyJsonRoundTrip_PreservesKeyEntriesAndRegularSlotCapacity は旧配列の重複行・個数を確認する。 Unity 6000.6.8f1で該当ケース成功（EditMode.kMTjLBXr）。\n改修前の記録。[P1][接続] 静的確認。有効な再開地点を持つスロットに InventoryManager の項目があり、値だけが null または配列以外の場合、データストアはその値を渡す。所持品の Deserialize は先に一覧を消去し、List<ItemEntry> と JArray のどちらでもなければ正常終了する。ロード確定後の保存で空の一覧が永続化される。現行Game.Core.dllのMono単体プローブでも、素材3個を所持した状態から値がnullまたは文字列のスロットをSaveDataStoreでファイルに書いて読み込み、SaveManager.Loadと再保存を行うと、各ケースでロード成功・スロット1・再読込後の残数0となった。受入条件は異常な既存項目を持つ候補を拒否し、現在の所持品・装備・スロットを維持すること。項目自体を持たない正規の旧セーブは引き続き空で初期化し、旧リストに格納される重複行や数量も保持する。 Unity 6000.6.8f1 の EditMode.jADp5xbw で成功。対象ケースは Inventory_InvalidPresentEntryRejectsTheDiskSlotAndPreservesTheActiveLoadout。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "4b817c9e2050048f89e4bd3ab8e6fc84f34c8a2b5b6a7a74b9ad67c40552fbd8",
         "Assets/MyAsset/Core/Save/SaveDataStore.cs": "cea909894c8c0ee1ed7199e3af44990e7afc4220bd4b75f131d57fc7e000e827",
@@ -18886,7 +18886,7 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs"
       ],
-      "notes": "旧チェックポイントの予約が失効した場合だけ予約を解除する。Defeat_WhenAcceptedCheckpointIsReplacedRestoresNormalSlotSelection は敗北した遠征を閉じる間に同じ枠を差し替え、他の枠で探索を再開でき、差し替えたファイルが変わらないことを確認する。 Unity 6000.6.8f1で該当ケース成功（PlayMode.9V83b4eT）。\n改修前の記録。[P2][接続] 静的確認。敗北した遠征を閉じ始めた後、再開を確定する前に同一スロットが更新されると、Launch は古い予約を拒否する。ExpeditionTitle3D.cs の FinishLaunchFailure は _requestedSave のみ初期化し、BuildPanel は _retry の元スロットだけを表示する。同じボタンを押しても古い予約が再び拒否される。受入条件は、確定前に保存を差し替えた場合、変更されたスロットを上書きせず通常のスロット選択に戻れ、別の有効なスロットを開けること。書き込み失敗だけの場合の再試行と通貨控除一回も維持する。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは Defeat_WhenAcceptedCheckpointIsReplacedRestoresNormalSlotSelection。",
+      "notes": "旧チェックポイントの予約が失効した場合だけ予約を解除する。Defeat_WhenAcceptedCheckpointIsReplacedRestoresNormalSlotSelection は敗北した遠征を閉じる間に同じ枠を差し替え、他の枠で探索を再開でき、差し替えたファイルが変わらないことを確認する。 Unity 6000.6.8f1で該当ケース成功（PlayMode.9V83b4eT）。\n改修前の記録。[P2][接続] 静的確認。敗北した遠征を閉じ始めた後、再開を確定する前に同一スロットが更新されると、Launch は古い予約を拒否する。ExpeditionTitle3D.cs の FinishLaunchFailure は _requestedSave のみ初期化し、BuildPanel は _retry の元スロットだけを表示する。同じボタンを押しても古い予約が再び拒否される。受入条件は、確定前に保存を差し替えた場合、変更されたスロットを上書きせず通常のスロット選択に戻れ、別の有効なスロットを開けること。書き込み失敗だけの場合の再試行と通貨控除一回も維持する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは Defeat_WhenAcceptedCheckpointIsReplacedRestoresNormalSlotSelection。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Save/ExpeditionRetry.cs": "f91dee1c390b0322419e1d1f289bd8ba1a162fe0cb8a7ee736c02ad212bcfe9f",
         "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "ad1882a5f1e0cf575470275e6dc0b8a02110253a263fd8a8d5a74209d1b01d16",
@@ -19608,17 +19608,17 @@
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.Warp.cs"
       ],
-      "notes": "主・予備・術者の順に選び、対象設定を装備した技とセーブスロットごとに保持する。ワープは騎士のみが移動し、支援は指定の味方に付与する。段が未登録なら旧来の単発設定を使う。 開始通知中に騎士が支援範囲を外れた場合は、詠唱を中断し効果とクールタイムを開始しない。 Unity 6000.6.8f1 の EditMode.WDvp9iz6、PlayMode.K5wIPTgS で成功。対象ケースは CooperationTargets_SaveOwnsItsStepsAndOlderSlotsUseTheirOriginalDestination、CooperationSteps_SupportsTheChosenAllyAndRestartsAtStepOneAfterTheWindow、CooperationSteps_MissingMarkUsesBackupThenMissingTargetsUseCaster、CooperationSteps_RequesterMovesOutOfRangeDuringStarted_CancelsBeforeApplyingSupport、FieldCooperation_OnlyEquippedWarpOffersBothDestinationsOnKeyboardAndGamepad。",
+      "notes": "主・予備・術者の順に選び、対象設定を装備した技とセーブスロットごとに保持する。技を手放した状態で保存しても、再入手時に設定が戻る。ワープは騎士のみが移動し、支援は指定の味方に付与する。段が未登録なら旧来の単発設定を使う。 開始通知中に騎士が支援範囲を外れた場合は、詠唱を中断し効果とクールタイムを開始しない。 Unity 6000.6.8f1 の EditMode.jADp5xbw、PlayMode.dnXbFpxZ で成功。対象ケースは CooperationTargets_RepurchasingAfterASaveRestoresTheComboWithoutGrantingTheItem、CooperationTargets_SaveOwnsItsStepsAndOlderSlotsUseTheirOriginalDestination、CooperationSteps_SupportsTheChosenAllyAndRestartsAtStepOneAfterTheWindow、CooperationSteps_MissingMarkUsesBackupThenMissingTargetsUseCaster、CooperationSteps_RequesterMovesOutOfRangeDuringStarted_CancelsBeforeApplyingSupport、FieldCooperation_OnlyEquippedWarpOffersBothDestinationsOnKeyboardAndGamepad。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "52297cc8aa6cbab6035c6c7809a098f96901931e1e4ca172fe684907ed068862",
-        "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "690679932bf351d0ba017f07280f1ef7bc53e391d20854c612b7b71bc59a9c4e",
+        "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "151e28af57ebd75b461ac68073fd22c061c7feae56e83fc21984aa8b1f066525",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.CooperationTargets.cs": "057f5a5883862d2f8c69f2cf4e00a870c9ef09869e75ea80ed158fc284e7523a",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "b1da0873809a81495bb580076530837484683d5ea3bab68ce5a0d04df537232c",
         "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs": "f316ea679a9bda070468919ff93333ca743fe7e52b603298a89eac353b11c77f",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileReflectionShield3D.cs": "8b5b10277613c4fb489b38463b66218617f46e77c8aaaa2f073b60095d8bd5de",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs": "ec357a43942b8a3884ecede0fdf944acc0f151735e215609aa497b8879e7cd35",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "f4f59babfd98ff420557ee3a61a053db703853832f25b0d22733da851259cc81",
-        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "f6ada1080a6b075e2769b59733086d3a7a946d509beec72e9f8e3ecc247ea592",
+        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "c4ef0779fc9779627760ee11ad4a5c4801aa6de0ad3730f7b8115184507eab44",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "cc89081b8e48cd8502b6baa64b93908bfd2783ef445a08f83d93bce66847e430",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.Warp.cs": "6c13e3cf7aa318b3f037f4294ca9b7ce022ce8e6da9f1e59563e35d044092035",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "3f7a7df265e62123ac061b7d3e90b979ff9900730b92b04eb01f27cd0170282e"
@@ -20639,7 +20639,7 @@
       "tests": [
         "Assets/Tests/PlayMode/AddressablePreloadScopeTests.cs"
       ],
-      "notes": "[P2][Addressables導入時] 同じ区画を待つ複数の呼び出しは取得結果を共有する。ResourceManagerの遅延プロバイダーで失敗後の再試行と保有ハンドルの解放を検証。現在の遠征シーンは直接参照を使用し、このコンポーネントの配置は今後の導入時に行う。 Unity 6000.6.8f1 Linux Editorの全PlayMode 813件に合格。\n改修前の調査。静的確認。将来 AddressableInitializer を配置し、ステージ素材の取得に利用する場合の欠陥。現在の追跡対象シーン・Prefab・コードにはこのコンポーネントの配置や呼出しがない。同じ stageId をロード完了前に2回要求すると、62–70行で先行ハンドルを辞書に入れた後の2件目は待たず正常完了する。さらに Addressables 2.11.2 の LoadAssetsAsync(string, ...) はラベル欠落や依存取得失敗を Status=Failed・Result=null にし、AsyncOperationBase は Task を TrySetResult で完了する（パッケージ Runtime/Addressables.cs:1290、Runtime/ResourceManager/AsyncOperations/AsyncOperationBase.cs:396,471）。このクラスは Status を確認せず、失敗した stageId を明示解放まで保持するため、次の要求も正常扱いで取得しない。受入条件は同一区画への並行要求が1回の取得を共有し、全呼び出しが取得成功後にだけ正常完了すること。無効ラベルと一過性のプロバイダー障害で全待機者が失敗を受け取り、失敗した取得を保持せず、その後の同ID要求が再取得できること。起動ラベル・初期化失敗も成功として通知しないこと。\nPR #238の回帰確認。ステージごとに1つの所有者が共有ハンドルを管理する。実ResourceManagerの試験で、読込中の解放は同じステージの待機者2つにキャンセルを伝え、完了後の解放も当該ステージだけを解放することを確認した。取得開始が同期例外を投げても戻り値のタスクに元の例外を伝え、同じキーで再取得・解放できた。\n現行遠征はInspector直接参照を使用。カタログ・ラベル設定とコンポーネントの本番配置は動的ロード導入時に行う（docs/FUTURE_TASKS.md「Addressable 導入」）。共有、取得失敗後の再試行、解放と別キーの独立性は AddressablePreloadScopeTests で検証している。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは ConcurrentRequestsWaitForTheSameResultAndRetryAfterFailure。",
+      "notes": "[P2][Addressables導入時] 同じ区画を待つ複数の呼び出しは取得結果を共有する。ResourceManagerの遅延プロバイダーで失敗後の再試行と保有ハンドルの解放を検証。現在の遠征シーンは直接参照を使用し、このコンポーネントの配置は今後の導入時に行う。 Unity 6000.6.8f1 Linux Editorの全PlayMode 813件に合格。\n改修前の調査。静的確認。将来 AddressableInitializer を配置し、ステージ素材の取得に利用する場合の欠陥。現在の追跡対象シーン・Prefab・コードにはこのコンポーネントの配置や呼出しがない。同じ stageId をロード完了前に2回要求すると、62–70行で先行ハンドルを辞書に入れた後の2件目は待たず正常完了する。さらに Addressables 2.11.2 の LoadAssetsAsync(string, ...) はラベル欠落や依存取得失敗を Status=Failed・Result=null にし、AsyncOperationBase は Task を TrySetResult で完了する（パッケージ Runtime/Addressables.cs:1290、Runtime/ResourceManager/AsyncOperations/AsyncOperationBase.cs:396,471）。このクラスは Status を確認せず、失敗した stageId を明示解放まで保持するため、次の要求も正常扱いで取得しない。受入条件は同一区画への並行要求が1回の取得を共有し、全呼び出しが取得成功後にだけ正常完了すること。無効ラベルと一過性のプロバイダー障害で全待機者が失敗を受け取り、失敗した取得を保持せず、その後の同ID要求が再取得できること。起動ラベル・初期化失敗も成功として通知しないこと。\nPR #238の回帰確認。ステージごとに1つの所有者が共有ハンドルを管理する。実ResourceManagerの試験で、読込中の解放は同じステージの待機者2つにキャンセルを伝え、完了後の解放も当該ステージだけを解放することを確認した。取得開始が同期例外を投げても戻り値のタスクに元の例外を伝え、同じキーで再取得・解放できた。\n現行遠征はInspector直接参照を使用。カタログ・ラベル設定とコンポーネントの本番配置は動的ロード導入時に行う（docs/FUTURE_TASKS.md「Addressable 導入」）。共有、取得失敗後の再試行、解放と別キーの独立性は AddressablePreloadScopeTests で検証している。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは ConcurrentRequestsWaitForTheSameResultAndRetryAfterFailure。",
       "verification_hashes": {
         "Assets/Integration/AddressableInitializer.cs": "2fb4d653ac32749ece41f485e329e5691ef4164f00d44c1fce8920f667774abd",
         "Assets/MyAsset/Runtime/Streaming/AddressablePreloadScope.cs": "9c4ed507e79ed6b834598191d0d81a208de238c8c9aff4393a1739643997e6ac",
@@ -20680,7 +20680,7 @@
       "tests": [
         "Assets/Tests/PlayMode/AddressablePreloadScopeTests.cs"
       ],
-      "notes": "[P2][Addressables導入時] 初期化中に所有者を破棄すると待機を取り消し、後からラベルの取得を開始しない。取得したハンドルは一度だけ解放される。現在の遠征シーンへの配置は動的ロード導入時に行う。 Unity 6000.6.8f1 Linux Editorの全PlayMode 813件に合格。\n改修前の調査。静的確認。将来 AddressableInitializer を配置する場合の解放漏れ。起動直後の初期化・カタログ待機中（36行）に所有シーンを閉じると、OnDestroy（89–107行）はその時点に存在するハンドルだけを解放して終わる。別途継続する InitializeAsync は破棄を確認せず、完了後に各ラベルを LoadAssetsAsync して _preloadHandles に追加する（38–55行）。有効ラベルの資産は参照を持つ所有者が破棄後で、以降の OnDestroy がなく回収されない。回収した取得の遅延完了でも、現在のコードはその所有者の有効性を確認しない。受入条件は初期化完了前・各ラベルの取得完了前・完了直後でそれぞれ所有者を破棄し、破棄後は追加の取得や準備完了通知を開始せず、取得済みの所有ハンドルを一度だけ解放し、再入場時に旧所有者からの参照がなく新しい取得が成功すること。\nPR #238の回帰確認。ReleaseStageを呼ぶのはそのステージの所有者であり、同じキーの待機者は個別の解放権を持たないことを公開APIに明記した。実ResourceManagerの試験で隣接ステージの先読みは解放後も完了し、その所有者が解放するまで保持されることを確認した。\n現行遠征には起動時/区画素材のAddressablesカタログやAddressableInitializerの配置がなく、所有者破棄時の解放処理は動的ロード導入時に使用する。既存の DestroyDuringInitializationCancelsWaitersAndPreventsFurtherAcquisition と ReenterWhilePreviousLoadIsFinishingWaitsForTheNewHandle が遅延・再入場を検査する。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは DestroyDuringInitializationCancelsWaitersAndPreventsFurtherAcquisition。",
+      "notes": "[P2][Addressables導入時] 初期化中に所有者を破棄すると待機を取り消し、後からラベルの取得を開始しない。取得したハンドルは一度だけ解放される。現在の遠征シーンへの配置は動的ロード導入時に行う。 Unity 6000.6.8f1 Linux Editorの全PlayMode 813件に合格。\n改修前の調査。静的確認。将来 AddressableInitializer を配置する場合の解放漏れ。起動直後の初期化・カタログ待機中（36行）に所有シーンを閉じると、OnDestroy（89–107行）はその時点に存在するハンドルだけを解放して終わる。別途継続する InitializeAsync は破棄を確認せず、完了後に各ラベルを LoadAssetsAsync して _preloadHandles に追加する（38–55行）。有効ラベルの資産は参照を持つ所有者が破棄後で、以降の OnDestroy がなく回収されない。回収した取得の遅延完了でも、現在のコードはその所有者の有効性を確認しない。受入条件は初期化完了前・各ラベルの取得完了前・完了直後でそれぞれ所有者を破棄し、破棄後は追加の取得や準備完了通知を開始せず、取得済みの所有ハンドルを一度だけ解放し、再入場時に旧所有者からの参照がなく新しい取得が成功すること。\nPR #238の回帰確認。ReleaseStageを呼ぶのはそのステージの所有者であり、同じキーの待機者は個別の解放権を持たないことを公開APIに明記した。実ResourceManagerの試験で隣接ステージの先読みは解放後も完了し、その所有者が解放するまで保持されることを確認した。\n現行遠征には起動時/区画素材のAddressablesカタログやAddressableInitializerの配置がなく、所有者破棄時の解放処理は動的ロード導入時に使用する。既存の DestroyDuringInitializationCancelsWaitersAndPreventsFurtherAcquisition と ReenterWhilePreviousLoadIsFinishingWaitsForTheNewHandle が遅延・再入場を検査する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは DestroyDuringInitializationCancelsWaitersAndPreventsFurtherAcquisition。",
       "verification_hashes": {
         "Assets/Integration/AddressableInitializer.cs": "2fb4d653ac32749ece41f485e329e5691ef4164f00d44c1fce8920f667774abd",
         "Assets/MyAsset/Runtime/Streaming/AddressablePreloadScope.cs": "9c4ed507e79ed6b834598191d0d81a208de238c8c9aff4393a1739643997e6ac",
@@ -20731,7 +20731,7 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs"
       ],
-      "notes": "本体ごとに技とモーションを指定し、登録時に表示設定を捕捉する。実配置のシスターの剣／弾と通常出撃した工兵の弾について、Body の予備・有効・復帰・終了姿勢を確認する試験を用意した。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは AuthoredAllyAttacks_AnimateTheSisterAndDeployedEngineerThroughEveryPhase。",
+      "notes": "本体ごとに技とモーションを指定し、登録時に表示設定を捕捉する。実配置のシスターの剣／弾と通常出撃した工兵の弾について、Body の予備・有効・復帰・終了姿勢を確認する試験を用意した。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredAllyAttacks_AnimateTheSisterAndDeployedEngineerThroughEveryPhase。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "2560e57599c5a54463d569242e91b4404b92c0715f126eace85f09b24ab6f630",
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.ActionMotions.cs": "ee46dd3dd73bf24b7ea1409fd33ed9c336bc868c24a18a5c52f3a4f99d0abd31",
@@ -20782,7 +20782,7 @@
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "無料と有料の技IDに同じ任意の術者クリップを結び、実行IDと時間で表示する。完了・中断・非表示・個体解除時にレイヤーを解放し、MP・付与処理は既存の実行器が扱う。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは Cooperation_FreeAndPaidCastsAnimateOnlyTheSisterAndCancelCleanly。",
+      "notes": "無料と有料の技IDに同じ任意の術者クリップを結び、実行IDと時間で表示する。完了・中断・非表示・個体解除時にレイヤーを解放し、MP・付与処理は既存の実行器が扱う。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは Cooperation_FreeAndPaidCastsAnimateOnlyTheSisterAndCancelCleanly。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "b1da0873809a81495bb580076530837484683d5ea3bab68ce5a0d04df537232c",
         "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "2560e57599c5a54463d569242e91b4404b92c0715f126eace85f09b24ab6f630",
@@ -20837,7 +20837,7 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs"
       ],
-      "notes": "騎士の表示階層に各反応の任意クリップを設定し、現在の実行IDの開始・置換・終了を同じ身体に反映する。起き上がりは従来どおりモーターの着地確認で開始する。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは KnightReactions_ChangeTheVisibleBodyUntilInterruptedOrRecovered。",
+      "notes": "騎士の表示階層に各反応の任意クリップを設定し、現在の実行IDの開始・置換・終了を同じ身体に反映する。起き上がりは従来どおりモーターの着地確認で開始する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは KnightReactions_ChangeTheVisibleBodyUntilInterruptedOrRecovered。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "2560e57599c5a54463d569242e91b4404b92c0715f126eace85f09b24ab6f630",
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.ActionMotions.cs": "ee46dd3dd73bf24b7ea1409fd33ed9c336bc868c24a18a5c52f3a4f99d0abd31",
@@ -20887,7 +20887,7 @@
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs"
       ],
-      "notes": "実個体の死亡イベントを登録世代とHPで照合し、設定済みの死亡クリップの最終姿勢を一度適用する。重複通知時の保持、敗北画面から実際に再試行した新世代の騎士の立位を同一試験で扱う。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは Defeat_ExplicitRetryReopensTheSameSlotWithANewKnightAndOneCurrencyPenalty。",
+      "notes": "実個体の死亡イベントを登録世代とHPで照合し、設定済みの死亡クリップの最終姿勢を一度適用する。重複通知時の保持、敗北画面から実際に再試行した新世代の騎士の立位を同一試験で扱う。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは Defeat_ExplicitRetryReopensTheSameSlotWithANewKnightAndOneCurrencyPenalty。",
       "verification_hashes": {
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "f7777135f99a3d36edc5f240023c80a38f28dbf8d9ac3947095e3c5866293f2d",
         "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "2560e57599c5a54463d569242e91b4404b92c0715f126eace85f09b24ab6f630",
@@ -20936,12 +20936,12 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs"
       ],
-      "notes": "P1。工兵長との会話開始時に同じ騎士のPlayer入力をUIに切り替える。終了またはブリッジ無効化で停止前の時間と入力所有権を戻す。AuthoredForemanConversation_ConsumesMenuAndAttackUntilGameplayResumesはStartとパッド西を会話中に入力し、消耗品画面が閉じたまま受注・会話が終了し、その後新たに押した攻撃だけが成立することを確認する。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは AuthoredForemanConversation_ConsumesMenuAndAttackUntilGameplayResumes。",
+      "notes": "P1。工兵長との会話開始時に同じ騎士のPlayer入力をUIに切り替える。終了またはブリッジ無効化で停止前の時間と入力所有権を戻す。AuthoredForemanConversation_ConsumesMenuAndAttackUntilGameplayResumesはStartとパッド西を会話中に入力し、消耗品画面が閉じたまま受注・会話が終了し、その後新たに押した攻撃だけが成立することを確認する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredForemanConversation_ConsumesMenuAndAttackUntilGameplayResumes、AuthoredForemanConversation_DisablingTheBridgeRestoresTimeAndGameplayBeforeDialogueEnds。",
       "verification_hashes": {
         "Assets/Integration/DialogueSystemBridge.cs": "13b16ce33d4a11226d7a41d068ade1634a984ac320b87b8dc1bc317e4954fcb1",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs": "5baccc8ed57a48fa0c00d93709107c806947a5669540f8b9f3e92905b58d1f59",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "02d03668f028d0a9246f1d50c0d1217aa8f1fb330a6f53dc12d3b41b78b73fa6",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "5fb122aac4c3ccf44c435616b9ea8c73803fae7e9229c5ec70562b98004c5297"
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "a7769aa96b6e6233e62e6d743e6200539e7b7aee4a7fae1ab41e2b2185665420"
       }
     }
   },
@@ -20989,7 +20989,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs"
       ],
-      "notes": "作者の補給品用UnityEventへ操作した騎士を伝える。StarterSupplies_WhenOnlyPartFitsNotifyOnceAndAllowCollectingTheRemainder は、実配置2種類でE長押しを使い、部分取得、取得0個で通知1回と会話アラート、空きを確保して残量を取る順で確認する。 Unity 6000.6.8f1で該当ケース成功（PlayMode.4NStAL11）。\n改修前の記録。P2・作者配置のHealing draught supplies（回復薬3個）とEmber flask supplies（火炎瓶2個）では、通常枠99枠が埋まり該当品のスタックに空きがない状態でE長押しすると、ConsumablePickup3D.CollectがAddの戻り値0を残量から引くだけで終了する。両配置が指定するUnityEvent経路は、WorldItemPickup3Dを使う宝箱・床置きの満杯判定を通らない。受入条件は、1個も入らない操作で既存の「所持品に空きがありません。」を1回表示し、部分取得では表示せず、空きを作ると残りを拾えること。既存のエリア再読み込み時の再生成方針を維持する。 Unity 6000.6.8f1・93e794aの一時PlayMode診断で再現。実配置の2か所を満杯の状態でE長押しすると、ともに取得0個、満杯通知0回で補給品が残った。1枠空けて同じ操作を繰り返すと回復薬3個・火炎瓶2個をそれぞれ取得できた。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは StarterSupplies_WhenOnlyPartFitsNotifyOnceAndAllowCollectingTheRemainder。",
+      "notes": "作者の補給品用UnityEventへ操作した騎士を伝える。StarterSupplies_WhenOnlyPartFitsNotifyOnceAndAllowCollectingTheRemainder は、実配置2種類でE長押しを使い、部分取得、取得0個で通知1回と会話アラート、空きを確保して残量を取る順で確認する。 Unity 6000.6.8f1で該当ケース成功（PlayMode.4NStAL11）。\n改修前の記録。P2・作者配置のHealing draught supplies（回復薬3個）とEmber flask supplies（火炎瓶2個）では、通常枠99枠が埋まり該当品のスタックに空きがない状態でE長押しすると、ConsumablePickup3D.CollectがAddの戻り値0を残量から引くだけで終了する。両配置が指定するUnityEvent経路は、WorldItemPickup3Dを使う宝箱・床置きの満杯判定を通らない。受入条件は、1個も入らない操作で既存の「所持品に空きがありません。」を1回表示し、部分取得では表示せず、空きを作ると残りを拾えること。既存のエリア再読み込み時の再生成方針を維持する。 Unity 6000.6.8f1・93e794aの一時PlayMode診断で再現。実配置の2か所を満杯の状態でE長押しすると、ともに取得0個、満杯通知0回で補給品が残った。1枠空けて同じ操作を繰り返すと回復薬3個・火炎瓶2個をそれぞれ取得できた。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは StarterSupplies_WhenOnlyPartFitsNotifyOnceAndAllowCollectingTheRemainder。",
       "verification_hashes": {
         "Assets/Integration/DialogueSystemBridge.cs": "13b16ce33d4a11226d7a41d068ade1634a984ac320b87b8dc1bc317e4954fcb1",
         "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "4b817c9e2050048f89e4bd3ab8e6fc84f34c8a2b5b6a7a74b9ad67c40552fbd8",
@@ -21040,7 +21040,7 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs"
       ],
-      "notes": "表示中の騎士の経験値変更を購読し、能力値タブを次の描画時に更新する。GrowthTab_WhenPartyEarnsExperienceUpdatesBeforeAndAfterLevelUp は25経験値の探索、シスターの撃破による100経験値と3ポイント、タブを替えずに3ポイントを配分できることを確認する。 Unity 6000.6.8f1で該当ケース成功（PlayMode.4NStAL11）。\n改修前の記録。[P2][UI接続] 戦闘準備を開くと入力はUIに切り替わるが戦闘は進行する。能力値タブ表示中にシスターや召喚が敵を倒すと騎士の経験値が加算され、レベルアップで未配分ポイントも増える。現在の画面はLv・経験値・残りpt・各配分ボタンの有効状態をRenderGrowthで一度描画する。外部変更に伴うLateUpdateの再描画は連携タブだけを対象とするため、残り0ptからレベルが上がっても、能力値タブを選び直すまで新しいポイントを配分できない。受入条件は、能力値タブを開いたままの撃破でレベルアップ未満の経験値とレベルアップ時のLv・残りpt・ボタン状態を反映し、その場で獲得分を一度ずつ配分できること。 Unity 6000.6.8f1・93e794aの一時PlayMode診断で再現。能力値タブを開き、シスターの撃破で騎士に100経験値を与えた。Lv.2・実ポイント3に対し2フレーム後も表示は「残り 0 pt」で配分ボタンは無効。タブを選び直すと「残り 3 pt」に変わりVITへ1点配分できた。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは GrowthTab_WhenPartyEarnsExperienceUpdatesBeforeAndAfterLevelUp。",
+      "notes": "表示中の騎士の経験値変更を購読し、能力値タブを次の描画時に更新する。GrowthTab_WhenPartyEarnsExperienceUpdatesBeforeAndAfterLevelUp は25経験値の探索、シスターの撃破による100経験値と3ポイント、タブを替えずに3ポイントを配分できることを確認する。 Unity 6000.6.8f1で該当ケース成功（PlayMode.4NStAL11）。\n改修前の記録。[P2][UI接続] 戦闘準備を開くと入力はUIに切り替わるが戦闘は進行する。能力値タブ表示中にシスターや召喚が敵を倒すと騎士の経験値が加算され、レベルアップで未配分ポイントも増える。現在の画面はLv・経験値・残りpt・各配分ボタンの有効状態をRenderGrowthで一度描画する。外部変更に伴うLateUpdateの再描画は連携タブだけを対象とするため、残り0ptからレベルが上がっても、能力値タブを選び直すまで新しいポイントを配分できない。受入条件は、能力値タブを開いたままの撃破でレベルアップ未満の経験値とレベルアップ時のLv・残りpt・ボタン状態を反映し、その場で獲得分を一度ずつ配分できること。 Unity 6000.6.8f1・93e794aの一時PlayMode診断で再現。能力値タブを開き、シスターの撃破で騎士に100経験値を与えた。Lv.2・実ポイント3に対し2フレーム後も表示は「残り 0 pt」で配分ボタンは無効。タブを選び直すと「残り 3 pt」に変わりVITへ1点配分できた。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは GrowthTab_WhenPartyEarnsExperienceUpdatesBeforeAndAfterLevelUp。",
       "verification_hashes": {
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "f7777135f99a3d36edc5f240023c80a38f28dbf8d9ac3947095e3c5866293f2d",
         "Assets/MyAsset/Core/LevelUp/LevelUpLogic.cs": "31d8f789d4dd966859b357315aee4250c4d16ac29bc68bb976f4fa291fbbd306",
@@ -21094,7 +21094,7 @@
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs"
       ],
-      "notes": "P2。Player/MoveとPlayer/Cooperationを同時に操作すると、保存済みの上下左右枠に対応する戦術モードを支援消費なしで選ぶ。手動指定の有効中は自動遷移を抑え、未割当方向または単押しなら装備中の通常連携を扱う。MovementAndCooperation_SelectOnlyAssignedTacticModesDuringGameplayは4方向、UIマップ、未割当と自動遷移を確認する。単押しの既存実入力試験も維持する。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは MovementAndCooperation_SelectOnlyAssignedTacticModesDuringGameplay。",
+      "notes": "P2。Player/MoveとPlayer/Cooperationを同時に操作すると、保存済みの上下左右枠に対応する戦術モードを支援消費なしで選ぶ。手動指定の有効中は自動遷移を抑え、未割当方向または単押しなら装備中の通常連携を扱う。MovementAndCooperation_SelectOnlyAssignedTacticModesDuringGameplayは4方向、UIマップ、未割当と自動遷移を確認する。単押しの既存実入力試験も維持する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは MovementAndCooperation_SelectOnlyAssignedTacticModesDuringGameplay。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/ModeController.cs": "80e57eefa69c82ce61dec1feef230dabddab6bf5fa256dd8df64410f51572bcd",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "b1da0873809a81495bb580076530837484683d5ea3bab68ce5a0d04df537232c",
@@ -21172,17 +21172,17 @@
         "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs"
       ],
-      "notes": "P2・静的確認。遠征で4枠の号令を探すと3D入力は固定配列を長押しで順送りする。GDD game-design.md:102の5種から4種を選ぶ設定と重複時の枠交換の入口がない。HTML見本と2Dの割当APIは別経路。dispatch-native-3d-field-orders／issue-native-3d-exploration-field-ordersは既定の発令を検証済み。受入は画面でターゲット指示を装備し、重複選択で枠が入れ替わり、選んだ順の実入力が「ターゲット指示」を未交戦の味方に、「集中攻撃」を交戦中の味方にも届けること。\n戦闘準備「号令」でプレイヤー許可の5候補から4枠を編集し、別枠で既に装備している指示は交換する。操作とHUDは同じスロットの順を使用する。古いセーブや不正・重複した列は既定4枠に戻し、スロットのスナップショットには値の複製を入れる。ターゲット指示は未交戦の味方へ指定した敵の世代を渡し、集中攻撃は交戦中にも発令できる。試験は FieldOrders_SwapExistingChoicesAndRoundTripAcrossLegacyAndNewSlots、FieldOrderLoadout_SwappingFromPreparationDirectsIdleAndEngagedAlliesThroughKeyboard、ExplorationKeyboardFocus_RejectsAForeignWorldAndDropsTheOldTargetGeneration。 Unity 6000.6.8f1 の EditMode.WDvp9iz6、PlayMode.K5wIPTgS で成功。対象ケースは FieldOrderLoadout_SwappingFromPreparationDirectsIdleAndEngagedAlliesThroughKeyboard、FieldOrders_SwapExistingChoicesAndRoundTripAcrossLegacyAndNewSlots。",
+      "notes": "P2・静的確認。遠征で4枠の号令を探すと3D入力は固定配列を長押しで順送りする。GDD game-design.md:102の5種から4種を選ぶ設定と重複時の枠交換の入口がない。HTML見本と2Dの割当APIは別経路。dispatch-native-3d-field-orders／issue-native-3d-exploration-field-ordersは既定の発令を検証済み。受入は画面でターゲット指示を装備し、重複選択で枠が入れ替わり、選んだ順の実入力が「ターゲット指示」を未交戦の味方に、「集中攻撃」を交戦中の味方にも届けること。\n戦闘準備「号令」でプレイヤー許可の5候補から4枠を編集し、別枠で既に装備している指示は交換する。操作とHUDは同じスロットの順を使用する。古いセーブや不正・重複した列は既定4枠に戻し、スロットのスナップショットには値の複製を入れる。ターゲット指示は未交戦の味方へ指定した敵の世代を渡し、集中攻撃は交戦中にも発令できる。試験は FieldOrders_SwapExistingChoicesAndRoundTripAcrossLegacyAndNewSlots、FieldOrderLoadout_SwappingFromPreparationDirectsIdleAndEngagedAlliesThroughKeyboard、ExplorationKeyboardFocus_RejectsAForeignWorldAndDropsTheOldTargetGeneration。 Unity 6000.6.8f1 の EditMode.jADp5xbw、PlayMode.dnXbFpxZ で成功。対象ケースは FieldOrderLoadout_SwappingFromPreparationDirectsIdleAndEngagedAlliesThroughKeyboard、FieldOrders_SwapExistingChoicesAndRoundTripAcrossLegacyAndNewSlots。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
-        "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "690679932bf351d0ba017f07280f1ef7bc53e391d20854c612b7b71bc59a9c4e",
+        "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "151e28af57ebd75b461ac68073fd22c061c7feae56e83fc21984aa8b1f066525",
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "79b5da0b868d950d7070d595121248da067f4ba38e5728eda0eebc983b779764",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "e3e689982920763f75667a2f6f2db369706c728bc340e8e8f9a6f20ead2bc3cf",
         "Assets/MyAsset/Runtime/AI/FieldOrderDesignations3D.cs": "5ff1fae6b93dc7b3e47b840255c015528179df7dab07c1ff73a306cd2dac1fc3",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "63eb9dd38a7451be20fdbbf8483545c02a65cd22cc416ca8ef1443bac2293ad9",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "f4f59babfd98ff420557ee3a61a053db703853832f25b0d22733da851259cc81",
         "Assets/MyAsset/Runtime/UI/GroupBattleHud3D.cs": "4d5e0a0d49748a6a5b05efa5d756043f3eebbb967fad232f237cd594a8c05c23",
-        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "f6ada1080a6b075e2769b59733086d3a7a946d509beec72e9f8e3ecc247ea592",
+        "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "c4ef0779fc9779627760ee11ad4a5c4801aa6de0ad3730f7b8115184507eab44",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "a561428526ce9500c672588db05300a9d6092630be0c19500e3a9bc99e85c676",
         "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.Loadout.cs": "e81040de0610019f222bdc60182058ee428b5d6c5fd290e3e0afd9f3b2494c47",
         "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "46ae7b3ab63610499dc18f684c62a898fc66d94f4f1d01bcb2c50318f37828a5"
@@ -21262,7 +21262,7 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
       ],
-      "notes": "P3。AIの実行と戦術詳細の既定行で同じ有効な行動索引を使用する。条件付きでしか使えない行動や無効な索引では行動なしを示す。ModeDetails_SavesRulePriorityAndDisplaysTheActualFallbackで既定行のガード名とツールチップ、行動ルール変更後の保存を確認する。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは ModeDetails_SavesRulePriorityAndDisplaysTheActualFallback。",
+      "notes": "P3。AIの実行と戦術詳細の既定行で同じ有効な行動索引を使用する。条件付きでしか使えない行動や無効な索引では行動なしを示す。ModeDetails_SavesRulePriorityAndDisplaysTheActualFallbackで既定行のガード名とツールチップ、行動ルール変更後の保存を確認する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは ModeDetails_SavesRulePriorityAndDisplaysTheActualFallback。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "b3a848432936e4a713b18092c025955df102b1a908ea5c5ca7edd154c96911ef",
         "Assets/MyAsset/Core/AI/Core/AIMode.cs": "62456ecc7a29e4164cb6b71192b727ac0092331be6a7343fa765aeb4045e7a7f",
@@ -21304,7 +21304,7 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
       ],
-      "notes": "P2。モード詳細で行動ルールを編集し、判定順の位置を選択する。条件・技・確率を保持した行を移動して保存する。ModeDetails_SavesRulePriorityAndDisplaysTheActualFallbackで優先順序、保存後の再表示、同一観測で選ばれる追従→ガードの切替を確認する。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは ModeDetails_SavesRulePriorityAndDisplaysTheActualFallback。",
+      "notes": "P2。モード詳細で行動ルールを編集し、判定順の位置を選択する。条件・技・確率を保持した行を移動して保存する。ModeDetails_SavesRulePriorityAndDisplaysTheActualFallbackで優先順序、保存後の再表示、同一観測で選ばれる追従→ガードの切替を確認する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは ModeDetails_SavesRulePriorityAndDisplaysTheActualFallback。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "b3a848432936e4a713b18092c025955df102b1a908ea5c5ca7edd154c96911ef",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs": "8d645e954dce04b038f52979b0851b1644060429726db8be0f52cf15a3b0cdda",
@@ -21364,7 +21364,7 @@
         "Assets/Tests/PlayMode/HudBasicTests.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs"
       ],
-      "notes": "[P2][UI] 静的確認およびUnity 6000.6.8f1の実配置診断（PlayMode.zzfRSjzg）。遠征の騎士が被弾・魔法・回避を行うとHP・MP・スタミナが変わる。シスターのHP・MPと両者の状態効果も戦闘中に変化する。旧HUDのGUID参照はPrototypeSceneとCoreTestSceneにだけ存在し、実遠征にはロックマーク・飛来警告・消耗品表示のみ。既存status-effect-iconsはアイコンの表現を単体検証する。受入は実シーンで騎士と同行中のシスターそれぞれの値と状態が変化時・復元時に追従し、工兵のHPをシスターの表示に取り違えないこと。 騎士HP100とシスターMP50の場面で、HUDは実体のあるマーカー3個と消耗品等のみ。 【今回の改修・回帰試験】AuthoredHud_TracksPartyResourcesEffectsCurrencyAndEquippedCooperation。配置された騎士とシスターの世代から各人の最大値・現在値と状態効果を読み、表示を更新する。シスターが不在のときは表示を閉じ、工兵を代用しない。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは AuthoredHud_TracksPartyResourcesEffectsCurrencyAndEquippedCooperation。",
+      "notes": "[P2][UI] 静的確認およびUnity 6000.6.8f1の実配置診断（PlayMode.zzfRSjzg）。遠征の騎士が被弾・魔法・回避を行うとHP・MP・スタミナが変わる。シスターのHP・MPと両者の状態効果も戦闘中に変化する。旧HUDのGUID参照はPrototypeSceneとCoreTestSceneにだけ存在し、実遠征にはロックマーク・飛来警告・消耗品表示のみ。既存status-effect-iconsはアイコンの表現を単体検証する。受入は実シーンで騎士と同行中のシスターそれぞれの値と状態が変化時・復元時に追従し、工兵のHPをシスターの表示に取り違えないこと。 騎士HP100とシスターMP50の場面で、HUDは実体のあるマーカー3個と消耗品等のみ。 【今回の改修・回帰試験】AuthoredHud_TracksPartyResourcesEffectsCurrencyAndEquippedCooperation。配置された騎士とシスターの世代から各人の最大値・現在値と状態効果を読み、表示を更新する。シスターが不在のときは表示を閉じ、工兵を代用しない。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredHud_TracksPartyResourcesEffectsCurrencyAndEquippedCooperation。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "b1da0873809a81495bb580076530837484683d5ea3bab68ce5a0d04df537232c",
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "03aa6e3e0cfa3e8eb3b4ca11b392af62e666ca8aa50e8fef517d6b4b47537e5a",
@@ -21414,7 +21414,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/HudBasicTests.cs"
       ],
-      "notes": "[P3][UI] 静的確認およびUnity 6000.6.8f1の実配置診断（PlayMode.zzfRSjzg）。敵撃破で獲得した通貨は共有残高へ加算され、店では所持金を表示する。通常画面には通貨表示を持つHUDの配置がなく、旧UpdateCurrencyのRuntime呼び出しもない。店内で購入せずに残高が変化した場合の更新は既存の別項目。受入は遠征の通常画面が開始・ロード時の残高を表示し、実シーンの撃破報酬、売買後の復帰、敗北後の再開でも保存済み残高に一致すること。 診断では所持金37に対して通常画面に残高を表示しなかった。 【今回の改修・回帰試験】AuthoredHud_TracksPartyResourcesEffectsCurrencyAndEquippedCooperation。遠征HUDが共有残高を初回と各変更で表示し、37加算・13消費・スロット読込の各段階で数値を照合する。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは AuthoredHud_TracksPartyResourcesEffectsCurrencyAndEquippedCooperation。",
+      "notes": "[P3][UI] 静的確認およびUnity 6000.6.8f1の実配置診断（PlayMode.zzfRSjzg）。敵撃破で獲得した通貨は共有残高へ加算され、店では所持金を表示する。通常画面には通貨表示を持つHUDの配置がなく、旧UpdateCurrencyのRuntime呼び出しもない。店内で購入せずに残高が変化した場合の更新は既存の別項目。受入は遠征の通常画面が開始・ロード時の残高を表示し、実シーンの撃破報酬、売買後の復帰、敗北後の再開でも保存済み残高に一致すること。 診断では所持金37に対して通常画面に残高を表示しなかった。 【今回の改修・回帰試験】AuthoredHud_TracksPartyResourcesEffectsCurrencyAndEquippedCooperation。遠征HUDが共有残高を初回と各変更で表示し、37加算・13消費・スロット読込の各段階で数値を照合する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredHud_TracksPartyResourcesEffectsCurrencyAndEquippedCooperation。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "02d9428637ca486c9bbd02eb0bde90c385aeeaf1c508743815d5fd113bfc464a",
         "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "12dd66c0d8195c195d4f6a28865f6910ed2e11316e59329c647e0288309b50eb",
@@ -21471,7 +21471,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs"
       ],
-      "notes": "[P2][UI] 静的確認およびUnity 6000.6.8f1の実配置診断（PlayMode.zzfRSjzg）。実装済みの連携は装備IDごとのクールタイムがあり、初回と回復後は無料、再使用時はシスターのMPを消費する。残り秒数は公開されているがゲーム画面の読み手がなく、旧HUDのUXMLにも項目がない。受入は支援を実入力で使い残り時間・無料に戻る状態が追従すること。連携切替で新しい技の正しいタイマーへ移り、発動失敗では新しいタイマーを表示しないこと。 診断で残り7.98秒の間にも連携CDの表示を確認できなかった。 【今回の改修・回帰試験】AuthoredHud_CooperationAndOrderReadTheSameSelectionsAsTheKnightsInput。作者配置の連携をVで発動して、有料となっている間の残り秒数、別の技への切替後の無料表示、元の技に戻した際の残り時間を照合する。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは AuthoredHud_CooperationAndOrderReadTheSameSelectionsAsTheKnightsInput。",
+      "notes": "[P2][UI] 静的確認およびUnity 6000.6.8f1の実配置診断（PlayMode.zzfRSjzg）。実装済みの連携は装備IDごとのクールタイムがあり、初回と回復後は無料、再使用時はシスターのMPを消費する。残り秒数は公開されているがゲーム画面の読み手がなく、旧HUDのUXMLにも項目がない。受入は支援を実入力で使い残り時間・無料に戻る状態が追従すること。連携切替で新しい技の正しいタイマーへ移り、発動失敗では新しいタイマーを表示しないこと。 診断で残り7.98秒の間にも連携CDの表示を確認できなかった。 【今回の改修・回帰試験】AuthoredHud_CooperationAndOrderReadTheSameSelectionsAsTheKnightsInput。作者配置の連携をVで発動して、有料となっている間の残り秒数、別の技への切替後の無料表示、元の技に戻した際の残り時間を照合する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredHud_CooperationAndOrderReadTheSameSelectionsAsTheKnightsInput。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "b1da0873809a81495bb580076530837484683d5ea3bab68ce5a0d04df537232c",
         "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "30bb59ef8166a5b6e38056783d82763d7b9ea4c6516d1dc04169e895bc2066ca",
@@ -21525,7 +21525,7 @@
         "Assets/Tests/PlayMode/BossEncounter3DPlayTests.cs",
         "Assets/Tests/PlayMode/HudBasicTests.cs"
       ],
-      "notes": "[P2][UI] 静的確認。BossSystemの設計では遭遇開始でボスHPを表示し、フェーズ遷移で更新し、終了で非表示にする。実遠征のCAVE SENTINELは配置済みで、その試行の個体世代のHPを読んでフェーズを進める。旧HUDのShowBossHp/HideBossHpにはRuntime呼び出しがなく、実遠征にボスHP用表示もない。現モックの遭遇は坑道入口から自動開始しているため、表示の開始範囲は実際の対戦状況と合わせる。受入は通常探索では非表示、番人戦では対象本人のHPと現在フェーズを表示し、撃破・中断・再開時に先の試行の表示を残さないこと。 【今回の改修・回帰試験】AuthoredHud_ShowsOnlyTheCurrentArenaAttemptAndPhase。鉱山開始地点では非表示。実配置の闘技場に移ると対象世代の番人HPゲージ・数値と警戒／抵抗のフェーズ名を示し、中断で消す。周回欄と番人欄の矩形が重ならないことを検証する。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは AuthoredHud_ShowsOnlyTheCurrentArenaAttemptAndPhase。",
+      "notes": "[P2][UI] 静的確認。BossSystemの設計では遭遇開始でボスHPを表示し、フェーズ遷移で更新し、終了で非表示にする。実遠征のCAVE SENTINELは配置済みで、その試行の個体世代のHPを読んでフェーズを進める。旧HUDのShowBossHp/HideBossHpにはRuntime呼び出しがなく、実遠征にボスHP用表示もない。現モックの遭遇は坑道入口から自動開始しているため、表示の開始範囲は実際の対戦状況と合わせる。受入は通常探索では非表示、番人戦では対象本人のHPと現在フェーズを表示し、撃破・中断・再開時に先の試行の表示を残さないこと。 【今回の改修・回帰試験】AuthoredHud_ShowsOnlyTheCurrentArenaAttemptAndPhase。鉱山開始地点では非表示。実配置の闘技場に移ると対象世代の番人HPゲージ・数値と警戒／抵抗のフェーズ名を示し、中断で消す。周回欄と番人欄の矩形が重ならないことを検証する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredHud_ShowsOnlyTheCurrentArenaAttemptAndPhase。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "12dd66c0d8195c195d4f6a28865f6910ed2e11316e59329c647e0288309b50eb",
         "Assets/MyAsset/Runtime/World/BossEncounter3D.cs": "06127fb11b149d81b24ddb46482947946ff4eab1fe88ca8d49ae167e3458d9b6",
@@ -21583,7 +21583,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs"
       ],
-      "notes": "[P2][UI] 静的確認およびUnity 6000.6.8f1の実配置診断（PlayMode.zzfRSjzg）。F／十字キー下の長押しで次の探索号令を選び、短押しで発令する。専用の集団戦試験シーンには表示があるが、実遠征では選択名の読み手がなく、旧HUDも2D PlayerCharacterの入力だけを参照する。遠征モックの手操作記録にも、味方の動きでしか切替結果を判別できないとある。受入はシスター・工兵へ発令できる実遠征で現在の号令名が見え、長押しで変わり、短押しで表示と同じ号令が届くこと。 診断では現在の号令がRallyでも通常画面に表示されなかった。 【今回の改修・回帰試験】AuthoredHud_CooperationAndOrderReadTheSameSelectionsAsTheKnightsInput。実遠征のF長押しで選ばれた次の号令名が、短押しの発令に使う同じ選択値に追従する。既存ExplorationKeyboardOrders_RallyAndDefendYieldToTheEncounterAndRestoreFollowが受け手への発令を検証する。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは AuthoredHud_CooperationAndOrderReadTheSameSelectionsAsTheKnightsInput。",
+      "notes": "[P2][UI] 静的確認およびUnity 6000.6.8f1の実配置診断（PlayMode.zzfRSjzg）。F／十字キー下の長押しで次の探索号令を選び、短押しで発令する。専用の集団戦試験シーンには表示があるが、実遠征では選択名の読み手がなく、旧HUDも2D PlayerCharacterの入力だけを参照する。遠征モックの手操作記録にも、味方の動きでしか切替結果を判別できないとある。受入はシスター・工兵へ発令できる実遠征で現在の号令名が見え、長押しで変わり、短押しで表示と同じ号令が届くこと。 診断では現在の号令がRallyでも通常画面に表示されなかった。 【今回の改修・回帰試験】AuthoredHud_CooperationAndOrderReadTheSameSelectionsAsTheKnightsInput。実遠征のF長押しで選ばれた次の号令名が、短押しの発令に使う同じ選択値に追従する。既存ExplorationKeyboardOrders_RallyAndDefendYieldToTheEncounterAndRestoreFollowが受け手への発令を検証する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredHud_CooperationAndOrderReadTheSameSelectionsAsTheKnightsInput。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "63eb9dd38a7451be20fdbbf8483545c02a65cd22cc416ca8ef1443bac2293ad9",
@@ -21655,7 +21655,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FastTravelOwnership.cs",
         "Assets/Tests/PlayMode/ExpeditionFastTravel3DPlayTests.cs"
       ],
-      "notes": "[P2][UI接続] 遠征モックの開始後、外部から SceneManager.LoadSceneAsync で StreamingAreaB3DTestScene を同じ物理ワールドへ加算し、騎士が配置済みの Deep mine travel point の操作範囲で長押しする。通常の操作候補探索はカタログの地点ID、シーンパス、PhysicsSceneを照合する。別区画のSavePointだけは NpcInteraction3D.TryGetDistanceSquared が遠征の利用可否を確認せず OwnsPoint に委ねるため、開く処理が同じスロットの訪問フラグを設定し入力をUIへ切り替える。後続の保存に訪問が含まれる。参照仕様は designs/systems/SaveSystem.md の『同じ遠征の区画』および designs/systems/LevelStreaming.md の外部所有区画の扱い。既存の正規訪問試験は RequestAreaLoad で取得した区画を使う。受入条件は、外部所有の同名同パスの実区画では長押ししても画面・Player入力・訪問フラグ・次回保存が変わらず、正規にロードした同じ地点では長押しで画面が開いて訪問を記録し、登録済みの転移先へ移動できること。 Unity 6000.6.8f1・93e794aの一時PlayMode診断で再現。ストリーミングを介さず外部ロードした区画Bで、騎士が実配置の転移地点を長押しすると画面が開き、入力がUIに切り替わり、訪問フラグも立った。遠征が正規にロードした同地点の対照も開場・訪問とも成功した。\n遠征本体またはストリーミングが所有し利用を開始したSceneの転移地点を操作対象にする。外部ロード／先読み段階での操作から訪問フラグと入力モードを保護し、到着先として予約した所有区画は床と占有を調べてから活動化する。追加試験 AuthoredTravelPoint_OnlyAnExpeditionOwnedPassageCanOpenAndRecordAVisit は実配置区画Bを外部と正規経路で順番にロードし、同じ地点と騎士の長押し入力から転移画面、入力マップ、訪問フラグ、次の保存、帰還を比較する。FastTravel_WhenVisitIsSaved_ReopensUnloadedAreaWithSameKnightAndSlot は正式な先読みのみの地点で操作できず、通常入場と転移後は利用できることを検査する。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは AuthoredTravelPoint_OnlyAnExpeditionOwnedPassageCanOpenAndRecordAVisit。",
+      "notes": "[P2][UI接続] 遠征モックの開始後、外部から SceneManager.LoadSceneAsync で StreamingAreaB3DTestScene を同じ物理ワールドへ加算し、騎士が配置済みの Deep mine travel point の操作範囲で長押しする。通常の操作候補探索はカタログの地点ID、シーンパス、PhysicsSceneを照合する。別区画のSavePointだけは NpcInteraction3D.TryGetDistanceSquared が遠征の利用可否を確認せず OwnsPoint に委ねるため、開く処理が同じスロットの訪問フラグを設定し入力をUIへ切り替える。後続の保存に訪問が含まれる。参照仕様は designs/systems/SaveSystem.md の『同じ遠征の区画』および designs/systems/LevelStreaming.md の外部所有区画の扱い。既存の正規訪問試験は RequestAreaLoad で取得した区画を使う。受入条件は、外部所有の同名同パスの実区画では長押ししても画面・Player入力・訪問フラグ・次回保存が変わらず、正規にロードした同じ地点では長押しで画面が開いて訪問を記録し、登録済みの転移先へ移動できること。 Unity 6000.6.8f1・93e794aの一時PlayMode診断で再現。ストリーミングを介さず外部ロードした区画Bで、騎士が実配置の転移地点を長押しすると画面が開き、入力がUIに切り替わり、訪問フラグも立った。遠征が正規にロードした同地点の対照も開場・訪問とも成功した。\n遠征本体またはストリーミングが所有し利用を開始したSceneの転移地点を操作対象にする。外部ロード／先読み段階での操作から訪問フラグと入力モードを保護し、到着先として予約した所有区画は床と占有を調べてから活動化する。追加試験 AuthoredTravelPoint_OnlyAnExpeditionOwnedPassageCanOpenAndRecordAVisit は実配置区画Bを外部と正規経路で順番にロードし、同じ地点と騎士の長押し入力から転移画面、入力マップ、訪問フラグ、次の保存、帰還を比較する。FastTravel_WhenVisitIsSaved_ReopensUnloadedAreaWithSameKnightAndSlot は正式な先読みのみの地点で操作できず、通常入場と転移後は利用できることを検査する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredTravelPoint_OnlyAnExpeditionOwnedPassageCanOpenAndRecordAVisit。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "e70ca5355a7104888852fda136f4f1514db50c6d59a0617e1c9902bfb27bbe7d",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "3c5eaf0c7c9dacb58b68f8e7e40fede66b2593b12418f0822e7bcf0a629cd0b6",
@@ -21711,7 +21711,7 @@
         "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionNextPlaythroughScenePlayTests.cs"
       ],
-      "notes": "周回パネルの3ボタンを騎士の左クリック除外に登録し、無効化時に解除する。NextCycle_MouseClicksOpenCancelAndConfirmWithoutStartingAnAttack は実マウス入力で確認、取消、通常攻撃、再度の確認、次周開始を操作し、フィールドをクリックした1回だけ騎士の攻撃が発行されることを確認する。 Unity 6000.6.8f1で該当ケース成功（PlayMode.kITH5SiI）。\n改修前の記録。[P2][UI接続] 遠征モックの指定遭遇をクリアすると、HUD右上の「次の周回へ」が有効になる。Button.clickedからOpenへ到達するが、ボタンの表示中も確認中も騎士のPlayerマップは有効。PlayerCharacterInput3D.QueueAttackが左ボタン押下を除外するのはConsumableBeltPanel3D.BlocksGameplayClickがベルトボタンまたはその子をPickした時だけ。周回ボタンは別のUIDocumentでありこの条件を満たさず、同じ押下から通常攻撃が予約される。編成行と異なり、対象はクリア後の次周回の開始確認であり、確認・取消後の探索操作も対象。既存の周回試験はボタンにNavigationSubmitEventを直接送り、同一クリックの攻撃経路を通さない。受入条件はマウスの同じ押下・解放で「次の周回へ」を開く際に確認画面だけを表示し、開始・戻るでも騎士の攻撃を発行しないこと。戻る操作は周回と保存内容を維持し、UI外の左クリックで通常攻撃できること。 Unity 6000.6.8f1・93e794aの一時PlayMode診断で再現。番人撃破後の状態で「次の周回へ」をマウスで1回クリックすると、ボタンが1回反応して確認欄が開くと同時に、Playerマップで騎士の武器アクション（定義ID 3）が1回開始した。 Unity 6000.6.8f1 の PlayMode.K5wIPTgS で成功。対象ケースは NextCycle_MouseClicksOpenCancelAndConfirmWithoutStartingAnAttack。",
+      "notes": "周回パネルの3ボタンを騎士の左クリック除外に登録し、無効化時に解除する。NextCycle_MouseClicksOpenCancelAndConfirmWithoutStartingAnAttack は実マウス入力で確認、取消、通常攻撃、再度の確認、次周開始を操作し、フィールドをクリックした1回だけ騎士の攻撃が発行されることを確認する。 Unity 6000.6.8f1で該当ケース成功（PlayMode.kITH5SiI）。\n改修前の記録。[P2][UI接続] 遠征モックの指定遭遇をクリアすると、HUD右上の「次の周回へ」が有効になる。Button.clickedからOpenへ到達するが、ボタンの表示中も確認中も騎士のPlayerマップは有効。PlayerCharacterInput3D.QueueAttackが左ボタン押下を除外するのはConsumableBeltPanel3D.BlocksGameplayClickがベルトボタンまたはその子をPickした時だけ。周回ボタンは別のUIDocumentでありこの条件を満たさず、同じ押下から通常攻撃が予約される。編成行と異なり、対象はクリア後の次周回の開始確認であり、確認・取消後の探索操作も対象。既存の周回試験はボタンにNavigationSubmitEventを直接送り、同一クリックの攻撃経路を通さない。受入条件はマウスの同じ押下・解放で「次の周回へ」を開く際に確認画面だけを表示し、開始・戻るでも騎士の攻撃を発行しないこと。戻る操作は周回と保存内容を維持し、UI外の左クリックで通常攻撃できること。 Unity 6000.6.8f1・93e794aの一時PlayMode診断で再現。番人撃破後の状態で「次の周回へ」をマウスで1回クリックすると、ボタンが1回反応して確認欄が開くと同時に、Playerマップで騎士の武器アクション（定義ID 3）が1回開始した。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは NextCycle_MouseClicksOpenCancelAndConfirmWithoutStartingAnAttack。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "af0189516578328e70afb48bf93c636c6f278c24974e14f6985d574f19e7b29f",
         "Assets/MyAsset/Runtime/UI/ExpeditionNextPlaythroughPanel.cs": "a66ad4ae18c3fc08550b15a4f2162e7d1cce252ecd9227f3ddf1728dd32fd34f",
@@ -21782,7 +21782,7 @@
         "Assets/Tests/EditMode/MapSystemMinimapTests.cs",
         "Assets/Tests/PlayMode/PlayerCharacterInput3DPlayTests.cs"
       ],
-      "notes": "[P3][予定] 静的確認。地図設計の全体マップに対応するM／Selectは入力定義にある。遠征にはその購読と地図画面がなく、既存の地図テストは訪問データを検証する。ミニマップとピンはFUTURE_TASKSのUI / QoLに記載済み。受入条件は、遠征で地図入力から訪問状況を表示し、閉じると騎士の操作が戻ること。Esc／Startの消耗品ベルトと、セーブ地点で開く転移先一覧は別の操作。 【今回の改修・回帰試験】AuthoredMap_PlayerShortcutShowsVisitedAreasAndClosingRestoresGameplay。騎士のM／Selectで北を上にした平面図を開く。実床のXZ範囲をAreaDefinitionに持ち、鉱山→A→B→番人闘技場の幅・位置・接続と足元マーカーの位置を確認する。接地で訪問を既存のスロット別フラグに記録し、4区画の現在地・訪問済み・未探索を区別する。先読みだけの区画と未探索区画の名前は出さない。閉じるボタンとキャンセルで移動・戦闘入力を復帰させ、転移地点のメニューを開かない。Linux Player 1280×720で鉱山から実際に歩き、1/4、3/4、闘技場の4/4まで進むことも目視確認した。 Unity 6000.6.8f1 の EditMode.WDvp9iz6、PlayMode.K5wIPTgS で成功。対象ケースは AuthoredMap_PlayerShortcutShowsVisitedAreasAndClosingRestoresGameplay。",
+      "notes": "[P3][予定] 静的確認。地図設計の全体マップに対応するM／Selectは入力定義にある。遠征にはその購読と地図画面がなく、既存の地図テストは訪問データを検証する。ミニマップとピンはFUTURE_TASKSのUI / QoLに記載済み。受入条件は、遠征で地図入力から訪問状況を表示し、閉じると騎士の操作が戻ること。Esc／Startの消耗品ベルトと、セーブ地点で開く転移先一覧は別の操作。 【今回の改修・回帰試験】AuthoredMap_PlayerShortcutShowsVisitedAreasAndClosingRestoresGameplay。騎士のM／Selectで北を上にした平面図を開く。実床のXZ範囲をAreaDefinitionに持ち、鉱山→A→B→番人闘技場の幅・位置・接続と足元マーカーの位置を確認する。接地で訪問を既存のスロット別フラグに記録し、4区画の現在地・訪問済み・未探索を区別する。先読みだけの区画と未探索区画の名前は出さない。閉じるボタンとキャンセルで移動・戦闘入力を復帰させ、転移地点のメニューを開かない。Linux Player 1280×720で鉱山から実際に歩き、1/4、3/4、闘技場の4/4まで進むことも目視確認した。 Unity 6000.6.8f1 の EditMode.jADp5xbw、PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredMap_PlayerShortcutShowsVisitedAreasAndClosingRestoresGameplay。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Core/Map/AreaDefinition.cs": "49d211324d73c763463de57af665050576b9a94d0fcae56b1b7f82f017454ddf",
