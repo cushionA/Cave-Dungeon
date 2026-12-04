@@ -61,11 +61,7 @@ namespace Game.Core
             requiresNearbyHostileProjectileCount = Array.Exists(conditions, IsNearbyHostileProjectileCountCondition);
             selects = mode.targetSelects == null ? Array.Empty<AITargetSelect>() : (AITargetSelect[])mode.targetSelects.Clone();
             actions = mode.actions == null ? Array.Empty<ActionSlot>() : (ActionSlot[])mode.actions.Clone();
-            int fallback = mode.defaultActionIndex;
-            if (mode.actionRules != null && IsOnlyConditionallyAvailable(mode.actionRules, fallback))
-            {
-                fallback = -1;
-            }
+            int fallback = mode.EffectiveDefaultActionIndex;
             ranges = new AIProgramRanges
             {
                 targetRuleStart = 0,
@@ -90,7 +86,7 @@ namespace Game.Core
         internal static bool IsNearbyHostileProjectileCountCondition(AICondition condition) =>
             condition.conditionType == AIConditionType.NearbyHostileProjectileCount;
 
-        private static bool IsOnlyConditionallyAvailable(AIRule[] rules, int actionIndex)
+        internal static bool IsOnlyConditionallyAvailable(AIRule[] rules, int actionIndex)
         {
             bool hasMatchingRule = false;
             foreach (AIRule rule in rules)

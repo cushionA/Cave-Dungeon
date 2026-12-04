@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using Game.Core;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -109,6 +110,8 @@ namespace Game.Runtime
             if (saves == null || _saves == saves || saves.IsApplyingLoad
                 || (questJournal == null && dialogueSystemSaver == null)) { return; }
 
+            // RecordData also runs during scene teardown, when the vendor cannot safely create its serializer.
+            _ = SaveSystem.serializer;
             saves.Register(this);
             _saves = saves;
             saves.Loaded += ObserveLoad;
@@ -344,25 +347,21 @@ namespace Game.Runtime
         {
             ulong revision = ++_journalLoadRevision;
             try { questJournal.ApplyData(data); }
-            finally
-            {
-                GameManager manager = GameManager.Instance;
-                if (manager != null && manager.gameObject.activeInHierarchy)
-                {
-                    manager.StartCoroutine(ReleaseInterruptedJournalLoad(configuration, revision));
-                }
-            }
+            finally { ReleaseInterruptedJournalLoad(configuration, revision); }
         }
 
-        private static IEnumerator ReleaseInterruptedJournalLoad(QuestMachineConfiguration configuration, ulong revision)
+        private static async void ReleaseInterruptedJournalLoad(QuestMachineConfiguration configuration, ulong revision)
         {
-            // ベンダーの解除処理は2フレーム後。構成とそのコルーチンが先に消えた場合だけ補う。
-            yield return null;
-            yield return null;
-            yield return null;
+            // Quest Machine 自身が2フレームかけて復元を終える。退場時は両管理者が消えるため PlayerLoop で待つ。
+            CancellationToken exit = Application.exitCancellationToken;
+            try
+            {
+                for (int frame = 0; frame < 3; frame++) { await Awaitable.NextFrameAsync(exit); }
+            }
+            catch (OperationCanceledException) when (exit.IsCancellationRequested) { return; }
             if (_journalLoadRevision != revision || (configuration != null && configuration.gameObject.activeInHierarchy))
             {
-                yield break;
+                return;
             }
             QuestMachine.isLoadingGame = false;
             MessageSystem.allowReceiveSameFrameAdded = true;

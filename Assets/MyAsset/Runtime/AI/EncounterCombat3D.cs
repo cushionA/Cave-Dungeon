@@ -20,6 +20,7 @@ namespace Game.Runtime
             internal FieldOrderIssuer issuer;
             internal ActorRef source;
             internal ActorRef target;
+            internal FieldOrderDesignations3D designations;
             internal Collider surface;
             internal Vector3 localPoint;
             internal Dictionary<ActorRef, FieldOrderReceiptStatus> recipientReceipts;
@@ -116,6 +117,25 @@ namespace Game.Runtime
         private uint _openingEnemyRallyAttempt;
         private ActorRef _openingEnemyRallyCommander;
 
+        // 入力元の騎士は永続シーンにいるため、加算区画の戦闘をInspectorで参照できない。
+        private static readonly HashSet<EncounterCombat3D> s_EnabledEncounters = new();
+        internal EncounterSession3D OrderSession => objective;
+
+        internal static EncounterCombat3D FindStreamedOrderReceiver(CharacterActor3D knight)
+        {
+            LevelStreamingController streaming = GameManager.LevelStreaming;
+            if (streaming == null || !streaming.IsPersistentScene(knight.gameObject.scene)) { return null; }
+            EncounterCombat3D receiver = null;
+            foreach (EncounterCombat3D candidate in s_EnabledEncounters)
+            {
+                if (candidate.objective == null || !streaming.IsLoadedAreaOf(knight.gameObject.scene,
+                    candidate.gameObject.scene, requireActive: true) || !candidate.CanReceivePlayerOrders(knight)) { continue; }
+                if (receiver != null) { return null; }
+                receiver = candidate;
+            }
+            return receiver;
+        }
+
         private bool IsRunning => isActiveAndEnabled
             && (ReferenceEquals(objective, null) || (objective != null && objective.gameObject.scene == gameObject.scene
                 && objective.IsGroupBattle && objective.IsRunning));
@@ -134,11 +154,13 @@ namespace Game.Runtime
 
         private void OnEnable()
         {
+            s_EnabledEncounters.Add(this);
             if (enemyRallyOnStart) { ObserveObjective(); }
         }
 
         private void OnDisable()
         {
+            s_EnabledEncounters.Remove(this);
             UnobserveObjective();
             _observedObjective = null;
             _approachRoutes?.HandOffCurrentJumps();
@@ -204,6 +226,7 @@ namespace Game.Runtime
                 if (!_driving) { CaptureFrame(); }
                 if (!_observation.CanSee(order.source, target)) { return false; }
                 order.target = target;
+                if (action == BroadcastAction.DesignateTarget && !TryDesignateIdleMembers(order, faction)) { return false; }
             }
             else if (action == BroadcastAction.DefendPoint)
             {
@@ -258,6 +281,21 @@ namespace Game.Runtime
                 ObserveOrderCombat(actions);
             }
             return true;
+        }
+
+        private bool TryDesignateIdleMembers(Order order, CharacterBelong faction)
+        {
+            _orders.TryGetValue(faction, out Order previous);
+            if (previous?.action == BroadcastAction.FocusFire && MultiLockTargeting3D.TryGetActor(previous.target, out _)) { return false; }
+            order.designations = new FieldOrderDesignations3D();
+            bool received = false;
+            foreach (EncounterCombatant3D member in _activeCombatants)
+            {
+                CharacterActor3D actor = member.Actor;
+                if (Faction(actor) != faction || actor.Actor == order.source) { continue; }
+                received |= order.designations.Offer(actor, order.target, _lastApproachSightings.ContainsKey(actor.Actor), previous?.designations);
+            }
+            return received;
         }
 
         private void FixedUpdate()
@@ -524,11 +562,13 @@ namespace Game.Runtime
                         }
                         else { canAttack = false; }
                         break;
-                    case BroadcastAction.DesignateTarget when !hasSighting:
-                        if (_observation.TryChooseSighting(owner, order.target, out EncounterSighting3D ordered))
+                    case BroadcastAction.DesignateTarget:
+                        if (order.designations.TryGetTarget(owner, out ActorRef designated)
+                            && _observation.TryChooseSighting(owner, designated, out EncounterSighting3D ordered))
                         {
                             hasSighting = true;
                             sighting = ordered;
+                            RecordOrderReceipt(order, actor, FieldOrderReceiptStatus.Accepted);
                             destination = ordered.Position;
                             approachesTarget = true;
                         }
@@ -561,7 +601,8 @@ namespace Game.Runtime
                 }
             }
 
-            bool autonomousPursuit = member.Attack != null && !member.PrefersFrontStation && !_orders.ContainsKey(faction);
+            bool autonomousPursuit = member.Attack != null && !member.PrefersFrontStation
+                && (order == null || order.designations != null && !order.designations.TryGetTarget(owner, out _));
             bool followsReport = false;
             if (autonomousPursuit && approachesTarget) { _lastApproachSightings[owner] = (faction, sighting); }
             else if (autonomousPursuit && !hasSighting && !destination.HasValue
@@ -581,7 +622,7 @@ namespace Game.Runtime
                 Vector3 offset = sighting.Position - actor.Motor.FeetPosition;
                 if (offset.sqrMagnitude <= member.AttackRange * member.AttackRange)
                 {
-                    if (_attackSlots.IsTargetReservedByOther(sighting.Target, owner) && !HasTargetOrder(faction)
+                    if (_attackSlots.IsTargetReservedByOther(sighting.Target, owner) && !HasTargetOrder(faction, owner)
                         && !actions.IsPrimaryExecuting(owner.Hash)
                         && TryChooseUnreservedAttackTarget(faction, actor, member.AttackRange, out EncounterSighting3D alternate))
                     {
@@ -601,7 +642,7 @@ namespace Game.Runtime
                 EncounterSighting3D routeTarget = sighting;
                 EncounterApproachRoutes3D.Decision approach;
                 bool ready;
-                if (HasTargetOrder(faction) || actions.IsPrimaryExecuting(owner.Hash))
+                if (HasTargetOrder(faction, owner) || actions.IsPrimaryExecuting(owner.Hash))
                 {
                     ready = _approachRoutes.TryPrepare(actor, sighting, member.AttackRange, approachWaypoints, links,
                         approachGroundLayers, obstructionLayers, out approach);
@@ -655,8 +696,8 @@ namespace Game.Runtime
             actor.Motor.SimulateFixedStep(move, jumpPressed, Time.fixedDeltaTime);
         }
 
-        private bool HasTargetOrder(CharacterBelong faction) => _orders.TryGetValue(faction, out Order order)
-            && FieldOrderCatalog.RequiresTarget(order.action);
+        private bool HasTargetOrder(CharacterBelong faction, ActorRef recipient) => _orders.TryGetValue(faction, out Order order)
+            && (order.action == BroadcastAction.FocusFire || order.designations?.TryGetTarget(recipient, out _) == true);
 
         private bool TryChooseApproachAlternative(CharacterBelong faction, CharacterActor3D actor, ActorRef excluded,
             float range, out EncounterSighting3D best)
@@ -1024,7 +1065,8 @@ namespace Game.Runtime
                 || (order.action == BroadcastAction.Rally
                     ? !IsParticipant(leader) || !IsCommander(leader, order.issuer)
                     : !_participants.Contains(order.source))
-                || (order.target.IsValid && (!_participants.Contains(order.target)
+                || (order.designations != null && !order.designations.HasLivePair())
+                || (order.designations == null && order.target.IsValid && (!_participants.Contains(order.target)
                     || !MultiLockTargeting3D.TryGetActor(order.target, out CharacterActor3D target)
                     || Faction(target) != (faction == CharacterBelong.Ally ? CharacterBelong.Enemy : CharacterBelong.Ally)))
                 || (order.action == BroadcastAction.DefendPoint && (order.surface == null

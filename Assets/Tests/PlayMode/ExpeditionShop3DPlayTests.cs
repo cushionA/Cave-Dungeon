@@ -32,6 +32,7 @@ namespace Game.Tests.PlayMode
         private PlayerInput _input;
         private CharacterActor3D _knight;
         private Game.Core.CharacterInfo _info;
+        private readonly System.Collections.Generic.List<Game.Core.CharacterInfo> _rewardDefinitions = new();
         private UIDocument _document;
         private NpcInteraction3D _merchant;
         private ExpeditionShopCatalog3D _catalog;
@@ -112,6 +113,8 @@ namespace Game.Tests.PlayMode
             if (_catalog != null) { Object.Destroy(_catalog); }
             if (_actions != null) { Object.Destroy(_actions); }
             if (_info != null) { Object.Destroy(_info); }
+            foreach (Game.Core.CharacterInfo definition in _rewardDefinitions) { Object.Destroy(definition); }
+            _rewardDefinitions.Clear();
             TestSceneHelper.Cleanup();
             yield return null;
             if (_mockDevices)
@@ -119,6 +122,46 @@ namespace Game.Tests.PlayMode
                 _devices.TearDown();
                 _mockDevices = false;
             }
+        }
+
+        [UnityTest]
+        public IEnumerator Shop_WhenAnAllyDefeatsAnEnemyRefreshesBalanceWithoutReopening()
+        {
+            PlayerProgression3D growth = _knight.gameObject.AddComponent<PlayerProgression3D>();
+            CharacterActor3D sister = AddRewardActor("Sister", CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D enemy = AddRewardActor("Shop reward", CharacterBelong.Enemy, CharacterFeature.Minion);
+            SetField(growth, "companion", sister);
+            DefeatExperience3D reward = enemy.gameObject.AddComponent<DefeatExperience3D>();
+            SetField(reward, "currencyMin", 35);
+            SetField(reward, "currencyMax", 35);
+            yield return null;
+            OpenFromMerchant();
+            AssertShopShowsBalance(0);
+            AttackMotionData motion = new AttackMotionData { attackElement = Element.Slash, motionValue = 100f };
+            Assert.IsTrue(CombatDataHelper.TryCaptureAttack(sister.ObjectHash, motion, GameManager.Data, GameManager.Actors, out AttackContext captured));
+            DamageData hit = CombatDataHelper.BuildDamageData(sister.ObjectHash, enemy.ObjectHash, motion, captured.AttackStats);
+            captured.ApplyTo(ref hit, enemy.Actor);
+            Assert.IsTrue(enemy.GetComponent<DamageReceiver>().ReceiveDamage3D(hit, sister.transform.position).isKill);
+            yield return null;
+            yield return null;
+            AssertShopShowsBalance(35);
+            Submit(ButtonNamed("shop-close"));
+            OpenFromMerchant();
+            AssertShopShowsBalance(35);
+            Submit(ButtonNamed("shop-buy-0"));
+            AssertShopShowsBalance(35 - k_BuyPrice);
+        }
+
+        private CharacterActor3D AddRewardActor(string actorName, CharacterBelong side, CharacterFeature role)
+        {
+            GameObject body = new GameObject(actorName);
+            body.SetActive(false);
+            CharacterActor3D actor = body.AddComponent<CharacterActor3D>();
+            Game.Core.CharacterInfo info = TestSceneHelper.CreateTestCharacterInfo(side, role);
+            _rewardDefinitions.Add(info);
+            actor.SetCharacterInfoForTest(info);
+            body.SetActive(true);
+            return actor;
         }
 
         [UnityTest]

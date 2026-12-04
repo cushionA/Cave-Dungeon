@@ -252,7 +252,7 @@ namespace Game.Runtime
         //
         // 1行=1ルール(条件+行動) として表示する。
         // - 通常ルール行: [#N] 行動名 / 条件サマリ  → クリックで行動詳細ダイアログへ直行
-        // - デフォルト行: DEFAULTバッジ + 「何もしない」 / (編集不可)  → クリック不可
+        // - デフォルト行: DEFAULTバッジ + 実際の既定行動 / (編集不可)  → クリック不可
         //
         // 中間メニュー（編集/複製/削除の選択）は廃止し、詳細ダイアログのフッターに
         // 「別条件で複製」「削除」を配置する（モックアップ仕様）。
@@ -312,9 +312,7 @@ namespace Game.Runtime
             }
 
             // デフォルト行動（DEFAULTバッジ付き、ルール不一致時の既定行動）
-            // Phase 5 方針: デフォルトは「何もしない」固定表示。クリック不可・編集不可。
-            // 内部 defaultActionIndex は従来通り保持するが UI からは編集しない
-            // （別 Phase で runtime 側に "Idle" アクションを追加したら連動させる）。
+            // 実際のフォールバックを表示する読み取り専用行。
             VisualElement defaultRow = new VisualElement();
             PopulateUnifiedActionRow(defaultRow, default, mode, -1, isDefault: true);
             container.Add(defaultRow);
@@ -342,6 +340,7 @@ namespace Game.Runtime
             ShowUnifiedActionRuleEditorDialog(
                 ruleNow,
                 modeNow,
+                idx,
                 isNewlyAdded,
                 onConfirmMeta: editedMeta =>
                 {
@@ -351,7 +350,10 @@ namespace Game.Runtime
                         AIRule r = m.actionRules[idx];
                         r.conditions = editedMeta.conditions;
                         r.probability = editedMeta.probability;
-                        m.actionRules[idx] = r;
+                        var rules = new List<AIRule>(m.actionRules);
+                        rules.RemoveAt(idx);
+                        rules.Insert(editedMeta.priority, r);
+                        m.actionRules = rules.ToArray();
                         setMode(m);
                     }
                     rebuild();
@@ -382,7 +384,7 @@ namespace Game.Runtime
         /// <summary>
         /// 統合行動リストの1行ビルダー。
         /// 通常行: [優先度] 行動名 ─ 条件サマリ
-        /// デフォルト行: [DEFAULT] 何もしない ─ ルール不一致時の既定行動（編集不可）
+        /// デフォルト行は、ルール不一致時の実際の既定行動を表示する（編集不可）。
         /// </summary>
         private void PopulateUnifiedActionRow(VisualElement row, AIRule rule, AIMode mode, int priorityIdx, bool isDefault)
         {
@@ -406,8 +408,9 @@ namespace Game.Runtime
                 row.Add(priority);
             }
 
-            // 中央: 行動名（プライマリに視覚化）。デフォルト行は「何もしない」固定。
-            string actionText = isDefault ? "何もしない" : FormatRuleActionName(rule, mode);
+            int actionIndex = isDefault ? mode.EffectiveDefaultActionIndex : rule.actionIndex;
+            string actionText = mode.actions != null && actionIndex >= 0 && actionIndex < mode.actions.Length
+                ? ResolveActionSlotLabel(mode.actions[actionIndex]) : (isDefault ? "何もしない" : "(未設定)");
             Label actionName = new Label(actionText);
             actionName.AddToClassList("unified-action-row__action");
             row.Add(actionName);
@@ -447,7 +450,8 @@ namespace Game.Runtime
 
             // 行全体にツールチップでも詳細を再掲
             row.tooltip = isDefault
-                ? "どの行動ルールも選ばれなかったときに使う既定の行動です。"
+                ? (actionIndex < 0 ? "どの行動ルールも選ばれなかったときは何もしません。"
+                    : $"どの行動ルールも選ばれなかったときは「{actionText}」を使います。")
                 : $"優先順位 {priorityIdx + 1}。{FormatRuleConditionSummary(rule, false)}。発動確率 {rule.probability}% で「{actionText}」を選びます。決定で条件と行動を編集できます。";
         }
 
@@ -502,6 +506,7 @@ namespace Game.Runtime
         {
             public AICondition[] conditions;
             public byte probability;
+            public int priority;
         }
 
         // =========================================================================
@@ -518,6 +523,7 @@ namespace Game.Runtime
         private void ShowUnifiedActionRuleEditorDialog(
             AIRule initialRule,
             AIMode parentMode,
+            int priority,
             bool isNewlyAdded,
             Action<EditedRuleMeta> onConfirmMeta,
             Action<ActionSlot> onActionChanged,
@@ -621,6 +627,18 @@ namespace Game.Runtime
             addCondButton.AddToClassList("mode-detail-add-button");
             conditionsSection.Add(addCondButton);
 
+            VisualElement prioritySection = BuildDetailSection("優先順位");
+            var positions = new List<string>();
+            for (int i = 0; i < parentMode.actionRules.Length; i++) { positions.Add((i + 1).ToString()); }
+            var priorityField = new DropdownField("判定順", positions, priority)
+            {
+                name = "action-rule-priority",
+                tooltip = "先頭から条件を確認します。番号を変更して保存すると、行動と条件が一緒に移動します。",
+            };
+            priorityField.SetEnabled(positions.Count > 1);
+            prioritySection.Add(priorityField);
+            scroll.Add(prioritySection);
+
             // === 発動確率 ===
             VisualElement probSection = BuildDetailSection("発動確率");
             scroll.Add(probSection);
@@ -655,6 +673,7 @@ namespace Game.Runtime
                 {
                     conditions = working.conditions,
                     probability = working.probability,
+                    priority = priorityField.index,
                 };
                 onConfirmMeta?.Invoke(meta);
             }));

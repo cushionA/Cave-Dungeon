@@ -30,6 +30,8 @@ namespace Game.Runtime
         private bool _hasModes;
         private long _modeAttempt;
         private int _modeBeforeOrder;
+        private float _manualModeUntil;
+        private int _manualMode;
         private CompanionAIConfig? _nextConfig;
         private long _tick;
         private long _instance;
@@ -79,6 +81,14 @@ namespace Game.Runtime
             else { ApplyConfig(config); }
         }
 
+        internal void SetManualMode(int index, float timeout)
+        {
+            _manualMode = index;
+            _manualModeUntil = Time.fixedTime + (float.IsFinite(timeout) && timeout > 0f
+                ? timeout : CompanionController.k_DefaultManualOverrideTimeoutSeconds);
+            if (_modes.CurrentModeIndex != index) { _modes.SwitchMode(index); }
+        }
+
         internal void UpdateOrderMode(long attempt, int mode)
         {
             if (_nextConfig.HasValue)
@@ -94,12 +104,13 @@ namespace Game.Runtime
 
             if (attempt == 0 && _modeAttempt == 0) { return; }
             _modeAttempt = attempt;
-            int index = attempt != 0 ? mode : _modeBeforeOrder;
+            int index = Time.fixedTime < _manualModeUntil ? _manualMode : attempt != 0 ? mode : _modeBeforeOrder;
             if (_modes.CurrentModeIndex != index) { _modes.SwitchMode(index); }
         }
 
         private void ApplyConfig(CompanionAIConfig config)
         {
+            _manualModeUntil = 0f;
             _hasModes = config.modes?.Length > 0;
             _modes.SetModes(config.modes, config.modeTransitionRules);
             _judgment.ForceEvaluate();
@@ -119,7 +130,7 @@ namespace Game.Runtime
             if (!_hasModes) { return; }
             Capture();
             if (!_judgment.UseObservation(_observation, _targets)) { return; }
-            if (_modeAttempt == 0)
+            if (_modeAttempt == 0 && Time.fixedTime >= _manualModeUntil)
             {
                 _modes.EvaluateTransitions(_ownerRef.Hash, _judgment.CurrentTargetHash, _observation);
             }

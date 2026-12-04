@@ -27,26 +27,15 @@ namespace Game.Core
 
         void ISaveable.Deserialize(object data)
         {
-            _countsDirty = true;
+            List<ItemEntry> items = data switch
+            {
+                List<ItemEntry> saved => saved,
+                JArray array => array.ToObject<List<ItemEntry>>(),
+                _ => throw new ArgumentException("InventoryManager の保存項目には所持品の配列が必要です。"),
+            };
             _items.Clear();
-            if (data is List<ItemEntry> items)
-            {
-                for (int i = 0; i < items.Count; i++)
-                {
-                    _items.Add(items[i]);
-                }
-            }
-            else if (data is JArray jArray)
-            {
-                List<ItemEntry> converted = jArray.ToObject<List<ItemEntry>>();
-                if (converted != null)
-                {
-                    for (int i = 0; i < converted.Count; i++)
-                    {
-                        _items.Add(converted[i]);
-                    }
-                }
-            }
+            _items.AddRange(items);
+            _countsDirty = true;
         }
 
         void ISaveableWithMissingEntry.RestoreMissingEntry()

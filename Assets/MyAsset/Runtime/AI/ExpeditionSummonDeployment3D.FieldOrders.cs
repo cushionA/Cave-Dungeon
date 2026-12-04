@@ -17,6 +17,7 @@ namespace Game.Runtime
         private struct ExplorationOrder
         {
             public FieldOrder command;
+            public FieldOrderDesignations3D designations;
             public Collider surface;
             public Vector3 surfacePoint;
             public long id;
@@ -56,9 +57,11 @@ namespace Game.Runtime
             {
                 case BroadcastAction.Rally:
                     break;
+                case BroadcastAction.DesignateTarget:
                 case BroadcastAction.FocusFire:
                     if (!(aimRange > 0f) || !float.IsFinite(aimRange) || !TryGetHostile(source, target, out CharacterActor3D hostile)
                         || !CompanionTactics3D.CanSee(source, hostile, aimRange, followObstructionLayers)) { return false; }
+                    if (action == BroadcastAction.DesignateTarget && !TryDesignateIdleSummons(group, ref order)) { return false; }
                     break;
                 case BroadcastAction.DefendPoint:
                     if (!(aimRange > 0f) || !float.IsFinite(aimRange) || !position.HasValue
@@ -73,6 +76,21 @@ namespace Game.Runtime
 
             BeginExplorationOrder(group, saves, events, order);
             return true;
+        }
+
+        private bool TryDesignateIdleSummons(Deployment group, ref ExplorationOrder order)
+        {
+            ExplorationOrder previous = group.order;
+            if (previous.command.Action == BroadcastAction.FocusFire
+                && TryGetHostile(explorationLeader, previous.command.Target, out _)) { return false; }
+            order.designations = new FieldOrderDesignations3D();
+            bool received = false;
+            foreach ((CharacterActor3D actor, string _) in group.units)
+            {
+                if (!IsOrderRecipient(actor) || !TryGetOrderAttack(actor, out _)) { continue; }
+                received |= order.designations.Offer(actor, order.command.Target, false, previous.designations);
+            }
+            return received;
         }
 
         public void ApplyConfirmedDialogueMode(bool deployed)
@@ -114,7 +132,7 @@ namespace Game.Runtime
             FieldOrder command = group.order.command;
             return ReferenceEquals(group.orderSaves, saves) && group.orderLoadRevision == saves.LoadRevision
                 && command.Issuer == FieldOrderIssuer.Player && command.Source == explorationLeader.Actor
-                && command.Action is BroadcastAction.Rally or BroadcastAction.FocusFire or BroadcastAction.DefendPoint;
+                && command.Action is BroadcastAction.Rally or BroadcastAction.FocusFire or BroadcastAction.DesignateTarget or BroadcastAction.DefendPoint;
         }
 
         private void BeginExplorationOrder(Deployment group, SaveManager saves, GameEvents events, ExplorationOrder order)
@@ -175,6 +193,7 @@ namespace Game.Runtime
             if (!command.Source.IsValid) { return; }
             if ((command.Action == BroadcastAction.ModeSync
                     ? !TryResolveCurrentSisterModeSync(group.order, leader, out _) : command.Source != leader.Actor)
+                || group.order.designations != null && !group.order.designations.HasLivePair()
                 || command.Action == BroadcastAction.FocusFire && !TryGetHostile(leader, command.Target, out _)
                 || command.Action == BroadcastAction.DefendPoint && !TryGetDefendGround(group.order, ref transformsSynced, out _))
             {
@@ -233,9 +252,12 @@ namespace Game.Runtime
                     direction = EncounterApproachRoutes3D.WalkStepTowardPoint(actor, ground, k_DefendArrival,
                         followGroundLayers, followObstructionLayers);
                     return true;
+                case BroadcastAction.DesignateTarget:
                 case BroadcastAction.FocusFire:
+                    ActorRef preferred = order.command.Target;
+                    if (order.designations != null && !order.designations.TryGetTarget(actor.Actor, out preferred)) { return false; }
                     if (!TryGetOrderAttack(actor, out EncounterCombatant3D combatant)
-                        || !TryGetHostile(leader, order.command.Target, out CharacterActor3D target)) { return false; }
+                        || !TryGetHostile(leader, preferred, out CharacterActor3D target)) { return false; }
                     SyncOrderTransforms(ref transformsSynced);
                     direction = FocusExplorationAttack(group, combatant, actor, target, routes, actions);
                     return true;
@@ -317,7 +339,7 @@ namespace Game.Runtime
             if (action == BroadcastAction.Rally && IsSisterRallyRecipient()) { return true; }
             foreach ((CharacterActor3D actor, string _) in group.units)
             {
-                if (IsOrderRecipient(actor) && (action != BroadcastAction.FocusFire || TryGetOrderAttack(actor, out _))) { return true; }
+                if (IsOrderRecipient(actor) && (!FieldOrderCatalog.RequiresTarget(action) || TryGetOrderAttack(actor, out _))) { return true; }
             }
             return false;
         }

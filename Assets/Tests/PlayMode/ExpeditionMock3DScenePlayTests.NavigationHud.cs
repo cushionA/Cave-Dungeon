@@ -1,0 +1,251 @@
+#if UNITY_EDITOR
+using System.Collections;
+using Game.Core;
+using Game.Runtime;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace Game.Tests.PlayMode
+{
+    public sealed partial class ExpeditionMock3DScenePlayTests
+    {
+        [UnityTest]
+        public IEnumerator AuthoredMap_PlayerShortcutShowsVisitedAreasAndClosingRestoresGameplay()
+        {
+            _pickupDevices = new InputTestFixture();
+            _pickupDevices.Setup();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            ConfigurePickupKeyboard(knight, keyboard, mouse);
+            input.actions.FindAction("Player/Map", true).Enable();
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            VisualElement root = Find<UIDocument>("Expedition fast travel panel").rootVisualElement;
+
+            yield return PressMapKey(keyboard, Key.M);
+            Assert.That(input.currentActionMap.name, Is.EqualTo("UI"));
+            Assert.That(root.Q<Label>("map-progress").text, Does.Contain("1/4"));
+            Assert.That(root.Q<Label>("map-area-0").text, Does.Contain("現在地"));
+            Assert.That(root.Q<Label>("map-area-2").text, Does.Not.Contain("坑道奥"));
+            Assert.That(root.Q("map-floor-0").ClassListContains("map-floor--current"), Is.True);
+            Assert.That(root.Q("map-floor-3").ClassListContains("map-floor--unknown"), Is.True);
+            Assert.That(root.Q<Label>("map-area-3").text, Is.EqualTo("未探索"));
+            Rect mine = root.Q("map-floor-0").worldBound;
+            Rect passageA = root.Q("map-floor-1").worldBound;
+            Rect passageB = root.Q("map-floor-2").worldBound;
+            Rect arena = root.Q("map-floor-3").worldBound;
+            Assert.That(mine.width, Is.GreaterThan(passageA.width * 2f));
+            Assert.That(mine.center.y, Is.GreaterThan(passageA.center.y));
+            Assert.That(passageA.center.y, Is.GreaterThan(passageB.center.y));
+            Assert.That(passageB.center.y, Is.GreaterThan(arena.center.y));
+            Assert.IsTrue(mine.Overlaps(passageA) && passageA.Overlaps(passageB) && passageB.Overlaps(arena),
+                "Consecutive floor footprints touch or overlap along the actual north–south route.");
+            Assert.IsTrue(mine.Contains(root.Q("map-knight").worldBound.center));
+            Assert.That(root.Q("fast-travel-panel"), Is.Null);
+            Submit(root, "map-close");
+            yield return null;
+            Assert.That(input.currentActionMap.name, Is.EqualTo("Player"));
+            Assert.That(root.Q("expedition-map"), Is.Null);
+
+            LevelStreamingOrchestrator streaming = GameManager.LevelStreaming.Orchestrator;
+            Assert.IsTrue(streaming.RequestAreaLoad(k_PassageA));
+            yield return WaitForArea(GameManager.LevelStreaming, k_PassageA);
+            yield return StandOnMapArea(knight, new Vector3(0, 0.05f, 3.6f), k_PassageA, "passage-a");
+            yield return PressMapKey(keyboard, Key.M);
+            Assert.That(root.Q<Label>("map-progress").text, Does.Contain("2/4"));
+            Assert.That(root.Q<Label>("map-area-0").text, Does.Contain("訪問済み"));
+            Assert.That(root.Q<Label>("map-area-1").text, Does.Contain("現在地"));
+            yield return PressMapKey(keyboard, Key.Escape);
+            Assert.That(root.Q("expedition-map"), Is.Null);
+            Assert.That(input.currentActionMap.name, Is.EqualTo("Player"));
+
+            LevelStreamingOrchestrator.AreaPreload preload = streaming.RequestAreaPreload(k_PassageB);
+            Assert.IsNotNull(preload);
+            float deadline = Time.realtimeSinceStartup + 8f;
+            while (!streaming.IsLoaded(k_PassageB) && Time.realtimeSinceStartup < deadline) { yield return null; }
+            Assert.IsTrue(streaming.IsLoaded(k_PassageB));
+            Gamepad pad = InputSystem.AddDevice<Gamepad>();
+            input.SwitchCurrentControlScheme("Gamepad", pad);
+            InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.Select));
+            InputSystem.Update();
+            yield return null;
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            InputSystem.Update();
+            yield return null;
+            Assert.That(input.currentActionMap.name, Is.EqualTo("UI"));
+            Assert.That(root.Q<Label>("map-progress").text, Does.Contain("2/4"));
+            Assert.That(root.Q<Label>("map-area-2").text, Is.EqualTo("未探索"));
+            Submit(root, "map-close");
+            Assert.IsTrue(streaming.RequestAreaLoad(k_PassageB));
+            yield return WaitForArea(GameManager.LevelStreaming, k_PassageB);
+            yield return StandOnMapArea(knight, new Vector3(0, 0.05f, 10f), k_PassageB, "passage-b");
+            Collider bossFloor = Find<Collider>("Sentinel arena floor");
+            Vector3 north = bossFloor.bounds.center;
+            north.y = bossFloor.bounds.max.y;
+            yield return StandOnMapArea(knight, north, k_Mock, "sentinel-arena");
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+            yield return PressMapKey(keyboard, Key.M);
+            Assert.That(root.Q<Label>("map-progress").text, Does.Contain("4/4"));
+            Assert.That(root.Q<Label>("map-area-3").text, Does.Contain("番人の闘技場").And.Contain("現在地"));
+            Assert.That(root.Q("map-floor-2").ClassListContains("map-floor--visited"), Is.True);
+            Submit(root, "map-close");
+        }
+
+        private static IEnumerator StandOnMapArea(CharacterActor3D knight, Vector3 position, string path, string id)
+        {
+            ExpeditionSavePoint3D.PlaceKnight(knight, position, Quaternion.identity);
+            float deadline = Time.realtimeSinceStartup + 4f;
+            string flag = "expedition.map.visited." + id;
+            while (!GameManager.Flags.GetLocalFlag(path, flag) && Time.realtimeSinceStartup < deadline)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(knight.Motor.Ground.Surface, Is.Not.Null, $"The knight must land on {id}.");
+            Assert.That(knight.Motor.Ground.Surface.gameObject.scene.path, Is.EqualTo(path));
+            Assert.IsTrue(GameManager.Flags.GetLocalFlag(path, flag), $"The actual landing must discover {id}.");
+        }
+
+        private static IEnumerator PressMapKey(Keyboard keyboard, Key key)
+        {
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(key));
+            InputSystem.Update();
+            yield return null;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            InputSystem.Update();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredHud_TracksPartyResourcesEffectsCurrencyAndEquippedCooperation()
+        {
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            CharacterActor3D sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
+            VisualElement root = Find<UIDocument>("[PLACEHOLDER] 3D warning HUD").rootVisualElement;
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            int k = knight.Actor.Hash;
+            int s = sister.Actor.Hash;
+            GameManager.Data.GetVitals(k).currentHp = 71;
+            GameManager.Data.GetVitals(k).currentMp = 21;
+            GameManager.Data.GetVitals(k).currentStamina = 33;
+            GameManager.Data.GetVitals(s).currentHp = 43;
+            GameManager.StatusEffects.Apply(s, new StatusEffectInfo
+                { effect = StatusEffectId.AttackUp, modifier = 0.5f, duration = 5f }, k);
+            GameManager.Currency.Add(37);
+            yield return null;
+            yield return null;
+            Assert.That(root.Q<Label>("hud-knight-vitals").text, Does.Contain("HP 71/").And.Contain("MP 21/").And.Contain("ST 33/"));
+            Assert.That(root.Q<Label>("hud-sister-vitals").text, Does.Contain("HP 43/"));
+            Assert.That(root.Q("hud-sister-effects").childCount, Is.GreaterThan(0));
+            Assert.That(root.Q("hud-knight-effects").childCount, Is.Zero);
+            Assert.That(root.Q<Label>("hud-currency").text, Does.Contain(GameManager.Currency.Balance.ToString()));
+            Assert.That(root.Q<Label>("hud-order").text, Does.Contain("集合"));
+            Assert.That(root.Q<Label>("hud-cooperation").text, Does.Contain("無料"));
+            int savedBalance = GameManager.Currency.Balance;
+            GameManager.Saves.Save(0);
+            Assert.IsTrue(GameManager.Currency.TrySpend(13));
+            GameManager.StatusEffects.Remove(s, StatusEffectId.AttackUp);
+            yield return null;
+            yield return null;
+            Assert.That(root.Q("hud-sister-effects").childCount, Is.Zero);
+            Assert.That(root.Q<Label>("hud-currency").text, Is.EqualTo($"所持金 {savedBalance - 13}"));
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            yield return null;
+            yield return null;
+            Assert.That(root.Q<Label>("hud-currency").text, Is.EqualTo($"所持金 {savedBalance}"));
+
+            sister.gameObject.SetActive(false);
+            yield return null;
+            yield return null;
+            Assert.That(root.Q("hud-sister").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredHud_CooperationAndOrderReadTheSameSelectionsAsTheKnightsInput()
+        {
+            _pickupDevices = new InputTestFixture();
+            _pickupDevices.Setup();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            CompanionController3D sister = Find<CompanionController3D>("[PLACEHOLDER] Expedition sister");
+            PlayerCombatLoadout3D loadout = knight.GetComponent<PlayerCombatLoadout3D>();
+            ConfigurePickupKeyboard(knight, keyboard, mouse);
+            InputActionAsset actions = knight.GetComponent<PlayerInput>().actions;
+            actions.FindAction("Player/Cooperation", true).Enable();
+            actions.FindAction("Player/FieldOrder", true).Enable();
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            VisualElement hud = Find<UIDocument>("[PLACEHOLDER] 3D warning HUD").rootVisualElement;
+
+            yield return PressMapKey(keyboard, Key.V);
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            yield return null;
+            Assert.That(sister.CooperationCooldownRemaining, Is.GreaterThan(0f));
+            Assert.That(hud.Q<Label>("hud-cooperation").text, Does.Contain("無料まで"));
+            Assert.IsTrue(loadout.TryEquipCooperation(4242));
+            yield return null;
+            yield return null;
+            Assert.That(hud.Q<Label>("hud-cooperation").text, Does.Contain("攻撃支援").And.EndWith("無料"));
+            Assert.IsTrue(loadout.TryEquipCooperation(4241));
+            yield return null;
+            yield return null;
+            Assert.That(hud.Q<Label>("hud-cooperation").text, Does.Contain("無料まで"));
+
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.F));
+            InputSystem.Update();
+            _pickupDevices.currentTime += 0.5d;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            InputSystem.Update();
+            yield return null;
+            yield return null;
+            Assert.That(knight.GetComponent<PlayerCharacterInput3D>().ActiveFieldOrder, Is.EqualTo(BroadcastAction.FocusFire));
+            Assert.That(hud.Q<Label>("hud-order").text, Does.Contain("集中攻撃"));
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredHud_ShowsOnlyTheCurrentArenaAttemptAndPhase()
+        {
+            yield return LoadMock();
+            VisualElement root = Find<UIDocument>("[PLACEHOLDER] 3D warning HUD").rootVisualElement;
+            Label shown = root.Q<Label>("hud-boss");
+            Assert.IsNotNull(shown);
+            Assert.That(root.Q("hud-boss-panel").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            BossEncounter3D encounter = Find<BossEncounter3D>("Cave Sentinel encounter");
+            CharacterActor3D boss = Find<CharacterActor3D>("[PLACEHOLDER] Cave Sentinel");
+            Collider arena = Find<Collider>("Sentinel arena floor");
+            Vector3 feet = arena.bounds.center;
+            feet.y = arena.bounds.max.y;
+            ExpeditionSavePoint3D.PlaceKnight(knight, feet, Quaternion.identity);
+            yield return null;
+            yield return null;
+            Assert.That(root.Q("hud-boss-panel").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+            Assert.That(shown.text, Does.Contain("警戒"));
+            VisualElement cycle = Find<ExpeditionNextPlaythroughPanel>("Expedition next playthrough")
+                .GetComponent<UIDocument>().rootVisualElement.Q("next-cycle-panel");
+            Assert.IsFalse(root.Q("hud-boss-panel").worldBound.Overlaps(cycle.worldBound),
+                "The cycle indicator must leave the boss name, phase, and health legible.");
+            int hp = GameManager.Data.GetVitals(boss.Actor.Hash).maxHp / 3;
+            GameManager.Data.GetVitals(boss.Actor.Hash).currentHp = hp;
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            yield return null;
+            Assert.That(shown.text, Does.Contain("抵抗").And.Contain($"HP {hp}/"));
+            encounter.AbortEncounter();
+            yield return null;
+            yield return null;
+            Assert.That(root.Q("hud-boss-panel").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
+        }
+    }
+}
+#endif

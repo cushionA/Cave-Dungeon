@@ -8,6 +8,7 @@ using System.Reflection;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using R3;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -94,6 +95,100 @@ namespace Game.Tests.PlayMode
             if (_pad != null && _pad.added) { InputSystem.RemoveDevice(_pad); }
             _pad = null;
             if (Directory.Exists(_saveDirectory)) { Directory.Delete(_saveDirectory, recursive: true); }
+        }
+
+        [UnityTest]
+        public IEnumerator NextCycle_MouseClicksOpenCancelAndConfirmWithoutStartingAnAttack()
+        {
+            InputSettings.EditorInputBehaviorInPlayMode route = InputSystem.settings.editorInputBehaviorInPlayMode;
+            InputSettings.BackgroundBehavior focus = InputSystem.settings.backgroundBehavior;
+            bool background = Application.runInBackground;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            Application.runInBackground = true;
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            SaveDataStore store = new SaveDataStore(_saveDirectory);
+            Scene source = _mock;
+            void RecordNextScene(Scene scene, LoadSceneMode mode)
+            {
+                if (mode != LoadSceneMode.Single || scene.path != k_MockScene) { return; }
+                _mock = scene;
+                _previous = SceneManager.CreateScene("Next cycle mouse test cleanup");
+                UseSaveStore(scene, store);
+            }
+            SceneManager.sceneLoaded += RecordNextScene;
+            try
+            {
+                CharacterActor3D knight = FindRoot(_mock, "[PLACEHOLDER] Knight").GetComponent<CharacterActor3D>();
+                ActorRef originalKnight = knight.Actor;
+                knight.GetComponent<PlayerInput>().SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+                ExpeditionNextPlaythroughPanel panel = FindRoot(_mock, "Expedition next playthrough").GetComponent<ExpeditionNextPlaythroughPanel>();
+                panel.MarkCampaignCleared();
+                VisualElement root = panel.GetComponent<UIDocument>().rootVisualElement;
+                Button open = root.Q<Button>("next-cycle-open");
+                Button confirm = root.Q<Button>("next-cycle-confirm");
+                Button cancel = root.Q<Button>("next-cycle-cancel");
+                int attacks = 0;
+                using IDisposable listener = GameManager.Events.OnActionExecution.Subscribe(signal =>
+                {
+                    if (signal.kind == ActionSignalKind.Started && signal.execution.ownerRef == originalKnight) { attacks++; }
+                });
+                yield return WaitFor(() => open.worldBound.width > 0 && open.resolvedStyle.display == DisplayStyle.Flex, "Cycle button not displayed.");
+                yield return null;
+                yield return null;
+                yield return ClickMouse(mouse, ButtonPosition(open));
+                yield return WaitFor(() => confirm.resolvedStyle.display == DisplayStyle.Flex,
+                    $"Open did not receive the mouse click. Button bounds={open.worldBound}, picked={open.panel.Pick(open.worldBound.center)?.name}, mouse={mouse.position.ReadValue()}.");
+                Assert.AreEqual(0, attacks);
+                yield return ClickMouse(mouse, ButtonPosition(cancel));
+                Assert.AreEqual(DisplayStyle.None, confirm.resolvedStyle.display);
+                Assert.AreEqual(0, attacks);
+                Assert.AreEqual(1, GameManager.Playthrough.CycleNumber);
+                Assert.IsFalse(store.HasSlotFile(GameManager.Saves.ActiveSlotIndex));
+                yield return ClickMouse(mouse, new Vector2(Screen.width * .5f, Screen.height * .5f));
+                Assert.AreEqual(1, attacks, "A click outside the controls must still attack.");
+                yield return new WaitForSeconds(1f);
+                yield return ClickMouse(mouse, ButtonPosition(open));
+                yield return ClickMouse(mouse, ButtonPosition(confirm));
+                yield return WaitFor(() => _mock != source && _mock.isLoaded, "Confirm must start the next expedition.");
+                Assert.AreEqual(1, attacks, "Open and confirm must not add an attack to the field click.");
+                Assert.AreEqual(2, GameManager.Playthrough.CycleNumber);
+            }
+            finally
+            {
+                SceneManager.sceneLoaded -= RecordNextScene;
+                InputSystem.RemoveDevice(mouse);
+                InputSystem.RemoveDevice(keyboard);
+                InputSystem.settings.editorInputBehaviorInPlayMode = route;
+                InputSystem.settings.backgroundBehavior = focus;
+                Application.runInBackground = background;
+            }
+        }
+
+        internal static Vector2 ButtonPosition(Button button)
+        {
+            Vector2 center = button.worldBound.center;
+            Vector2 top = RuntimePanelUtils.ScreenToPanel(button.panel, Vector2.zero);
+            Vector2 bottom = RuntimePanelUtils.ScreenToPanel(button.panel, new Vector2(Screen.width, Screen.height));
+            return new Vector2((center.x - top.x) * Screen.width / (bottom.x - top.x),
+                Screen.height - (center.y - top.y) * Screen.height / (bottom.y - top.y));
+        }
+
+        internal static IEnumerator ClickMouse(Mouse mouse, Vector2 position)
+        {
+            MouseState state = new MouseState { position = position };
+            InputSystem.QueueStateEvent(mouse, state);
+            InputSystem.Update();
+            yield return null;
+            InputSystem.QueueStateEvent(mouse, state.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left));
+            InputSystem.Update();
+            yield return null;
+            yield return new WaitForFixedUpdate();
+            InputSystem.QueueStateEvent(mouse, state.WithButton(UnityEngine.InputSystem.LowLevel.MouseButton.Left, false));
+            InputSystem.Update();
+            yield return null;
+            yield return null;
         }
 
         [UnityTest]

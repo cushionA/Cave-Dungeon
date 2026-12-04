@@ -131,6 +131,7 @@ GameObject:
   - component: {fileID: 1477825858}
   - component: {fileID: 1477825857}
   - component: {fileID: 1477825856}
+  - component: {fileID: 1811120022}
   m_Layer: 0
   m_Name: Native boundary into B
   m_TagString: Untagged
@@ -153,6 +154,7 @@ MonoBehaviour:
   sceneToLoad: Assets/Scenes/StreamingAreaB3DTestScene.unity
   sceneToUnload: 
   expectedEntryDirection: {x: 0, y: 1}
+  passageBarrier: {fileID: 1811120022}
 --- !u!54 &1477825857
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -199,8 +201,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 5, y: 2, z: 0.55}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 5.4, y: 9, z: 0.55}
+  m_Center: {x: 0, y: 2.1, z: 0}
 --- !u!4 &1477825859
 Transform:
   m_ObjectHideFlags: 0
@@ -328,6 +330,27 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &1811120022
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1477825855}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 5.4, y: 9, z: 0.12}
+  m_Center: {x: 0, y: 2.1, z: 2.08}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

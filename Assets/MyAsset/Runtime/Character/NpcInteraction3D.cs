@@ -18,6 +18,7 @@ namespace Game.Runtime
         private UnityEvent onInteracted = new UnityEvent();
         private WorldItemPickup3D _pickup;
 
+        internal CharacterActor3D InteractingPlayer { get; private set; }
         public InteractionType InteractionType => interactionType;
         public string InteractionPrompt => interactionPrompt;
 
@@ -112,7 +113,10 @@ namespace Game.Runtime
                 else if (alreadyOwned) { player.ReportInventoryPickupAlreadyOwned(); }
                 if (!progressed || !depleted) { return progressed; }
             }
-            onInteracted.Invoke();
+            CharacterActor3D previous = InteractingPlayer;
+            InteractingPlayer = player;
+            try { onInteracted.Invoke(); }
+            finally { InteractingPlayer = previous; }
             return true;
         }
     }

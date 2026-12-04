@@ -141,8 +141,7 @@ namespace Game.Runtime
             Vector3 toAttacker = origin - hitPosition;
             toAttacker.y = 0f;
             Vector3 facing = target.Motor.Facing;
-            Vector2 horizontalAttackOffset = new Vector2(facing.z * toAttacker.x - facing.x * toAttacker.z,
-                Vector3.Dot(facing, toAttacker));
+            Vector2 horizontalAttackOffset = GuardJudgmentLogic.HorizontalAttackOffset3D(facing, toAttacker);
             Vector3 away = toAttacker.sqrMagnitude > 0.0001f ? -toAttacker.normalized
                 : -Vector3.ProjectOnPlane(facing, Vector3.up).normalized;
             DamageResult result = ResolveDamage(attack, horizontalAttackOffset.y >= 0f, away, horizontalAttackOffset);

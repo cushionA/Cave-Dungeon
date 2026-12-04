@@ -56,3 +56,7 @@ camera.position = ClampToBounds(camera.position, currentAreaBounds);
 - カメラのorthographicSize=7（asset-spec.json準拠）
 - エリア境界はLevelStreamingのトリガーと兼用
 - 全体マップデータはSaveSystemで永続化
+
+## 3D遠征の全体マップ
+
+M／Selectで北を上にした平面図を開く。鉱山から坑道A、B、番人の闘技場へ続く床の位置と幅を各区画のXZ範囲で描画し、騎士の足元の位置を印で示す。各区画の接地で訪問をスロットのフラグに記録し、現在地・訪問済み・未探索を色と文字で区別する。未探索の名前は伏せ、全4区画に対する探索数を表示する。先読みは探索数に含めない。画面を開いている間は入力をUIに切り替え、「閉じる」またはキャンセルで騎士の操作に戻る。転移先の選択は引き続き転移地点で行う。[全体マップ](../../Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs)

@@ -41,7 +41,7 @@ Section: 1 — MVP
 発見地点に固有のIDと経験値を設定する。最初に通過したときに加算し、受け取り済みのIDを保存する。敵の経験値は倒された個体の登録世代ごとに一度、騎士または指定した同行者・召喚の撃破に付与する。必要経験値に達したらレベルが上がり、1レベルにつき3ポイントを獲得する。経験値と配分を次周へ持ち越し、発見地点の受け取りは次周で再開する。[探索報酬](../../Assets/MyAsset/Runtime/World/ExplorationExperience3D.cs)・[撃破報酬](../../Assets/MyAsset/Runtime/World/DefeatExperience3D.cs)
 
 ## 能力値振り分け
-3Dのプレイヤー操作中に Tab／LT で「戦闘準備」を開き、「能力値」で残りポイントを確認する。配分ボタンを押すたびに1ポイントを使用し、騎士の有効能力値を再計算する。[成長画面](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs)
+3Dのプレイヤー操作中に Tab／LT で「戦闘準備」を開き、「能力値」で残りポイントを確認する。表示中の探索や味方の撃破で経験値を得ると、レベル、経験値、残りポイントと配分ボタンがその場で更新される。配分ボタンを押すたびに1ポイントを使用し、騎士の有効能力値を再計算する。[成長画面](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs)
 
 ### 能力値→ステータス影響（Common_Section1 §6準拠）
 - STR → 物理攻撃力, 光攻撃力(部分), 最大重量上限

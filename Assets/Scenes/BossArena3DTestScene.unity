@@ -2117,6 +2117,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d39d774ce5dd4da693c513bfb3544197, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionNextPlaythroughPanel
+  playerInput: {fileID: 1606096587}
   clearEncounter: {fileID: 206502269}
   startScenePath: Assets/Scenes/BossArena3DTestScene.unity
   saveFolder: BossArena3DTest

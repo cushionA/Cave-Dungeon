@@ -32,6 +32,7 @@ namespace Game.Runtime
         }
 
         [SerializeField] private EncounterSession3D clearEncounter;
+        [SerializeField] private PlayerCharacterInput3D playerInput;
         [SerializeField] private string startScenePath;
         [SerializeField] private string saveFolder;
         [SerializeField] private bool restoreOnStart;
@@ -67,6 +68,7 @@ namespace Game.Runtime
 
         private void OnEnable()
         {
+            if (playerInput != null) { playerInput.RegisterGameplayClickBlocker(BlocksGameplayClick); }
             if (clearEncounter != null) { clearEncounter.Ended += HandleEncounterEnded; }
             Refresh();
         }
@@ -90,11 +92,17 @@ namespace Game.Runtime
 
         private void OnDisable()
         {
+            if (playerInput != null) { playerInput.UnregisterGameplayClickBlocker(BlocksGameplayClick); }
             if (clearEncounter != null) { clearEncounter.Ended -= HandleEncounterEnded; }
             if (_confirming) { _statusText = string.Empty; }
             _confirming = false;
             UnbindDocument();
         }
+
+        private bool BlocksGameplayClick(Vector2 position)
+            => ExpeditionPointerInput.BlocksGameplayClick(position, _open)
+                || ExpeditionPointerInput.BlocksGameplayClick(position, _confirm)
+                || ExpeditionPointerInput.BlocksGameplayClick(position, _cancel);
 
         private void LateUpdate()
         {

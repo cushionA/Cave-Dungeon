@@ -1,0 +1,17 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="ExpeditionWorldMap.uss" />
+    <ui:VisualElement class="expedition-menu-panel expedition-map-card">
+        <ui:Label text="全体マップ" class="expedition-map-title" />
+        <ui:Label name="map-progress" class="expedition-map-progress" />
+        <ui:ScrollView class="expedition-map-scroll">
+            <ui:VisualElement class="map-diagram">
+                <ui:Label text="↑ 北" class="map-north" picking-mode="Ignore" />
+                <ui:VisualElement class="map-plan">
+                    <ui:VisualElement name="map-chart" picking-mode="Ignore" />
+                    <ui:VisualElement name="map-areas" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:ScrollView>
+        <ui:Button name="map-close" text="閉じる" class="expedition-menu-button" />
+    </ui:VisualElement>
+</ui:UXML>

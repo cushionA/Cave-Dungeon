@@ -2248,6 +2248,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f2707ab058fd448aaf93b3a0359f7638, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionSquadPanel
+  characterInput: {fileID: 1606096587}
   squadManager: {fileID: 505148508}
   encounterBudget: {fileID: 0}
   startInReinforcementMode: 0

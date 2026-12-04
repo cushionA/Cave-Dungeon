@@ -23,5 +23,9 @@ namespace Game.Core
         public ActionSlot[] actions;
         public int defaultActionIndex;
         public UnityEngine.Vector2 judgeInterval;
+
+        public readonly int EffectiveDefaultActionIndex =>
+            actionRules != null && actions != null && defaultActionIndex >= 0 && defaultActionIndex < actions.Length
+            && !AICompiledMode.IsOnlyConditionallyAvailable(actionRules, defaultActionIndex) ? defaultActionIndex : -1;
     }
 }

@@ -109,3 +109,5 @@ MovementInfo → BaseCharacter → 各IAbility.Execute(info)
 - GroundDetectorは複数Raycast（足元3点）で安定した接地判定
 - 重量ペナルティはEquipmentManager.OnWeightChanged → MoveStatus再計算で反映
 - Abilityの排他グループ: Movement（Walk/Dash）、Aerial（Jump/WallKick）、Combat（Attack/Guard）
+
+遠征の鉱山、坑道、闘技場の外周では、低壁の床側から通常ジャンプしても陸地の外へ出ない高さまで衝突範囲を設ける。着地後は同じ位置から歩いて探索を続ける。坑道につながる鉱山北口は、隣接する床が読み込み済みのときに通行できる。

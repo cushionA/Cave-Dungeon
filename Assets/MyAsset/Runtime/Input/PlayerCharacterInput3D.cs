@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -46,7 +48,19 @@ namespace Game.Runtime
         private ActorRef _heldGuardOwner;
         private ActorRef _guardingOwner;
 
-        internal ConsumableBeltPanel3D ConsumableBeltPanel { get; set; }
+        private readonly List<Func<Vector2, bool>> _gameplayClickBlockers = new List<Func<Vector2, bool>>();
+
+        internal void RegisterGameplayClickBlocker(Func<Vector2, bool> blocker) => _gameplayClickBlockers.Add(blocker);
+        internal void UnregisterGameplayClickBlocker(Func<Vector2, bool> blocker) => _gameplayClickBlockers.Remove(blocker);
+
+        private bool IsGameplayClickBlocked(Vector2 position)
+        {
+            foreach (var blocker in _gameplayClickBlockers)
+            {
+                if (blocker(position)) { return true; }
+            }
+            return false;
+        }
 
         private void Awake()
         {
@@ -229,7 +243,7 @@ namespace Game.Runtime
             if (_playerInput.currentActionMap != context.action.actionMap
                 || _actor == null || !_actor.isActiveAndEnabled || !_actor.IsAlive) { return; }
             if (context.control.device is Mouse mouse && ReferenceEquals(context.control, mouse.leftButton)
-                && ConsumableBeltPanel != null && ConsumableBeltPanel.BlocksGameplayClick(mouse.position.ReadValue())) { return; }
+                && IsGameplayClickBlocked(mouse.position.ReadValue())) { return; }
             ActorRef owner = _actor.Actor;
             bool shieldTechnique = context.action == _shieldTechniqueAction;
             bool skill = context.action == _skill;

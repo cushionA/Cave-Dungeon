@@ -1,0 +1,7 @@
+#expedition-hud { position: absolute; top: 14px; left: 16px; right: 16px; flex-direction: row; justify-content: space-between; align-items: flex-start; color: rgb(247, 244, 235); }
+.expedition-party, .expedition-boss { background-color: rgba(22, 30, 36, 0.87); padding: 8px 14px; border-radius: 5px; }
+.expedition-member { color: rgb(242, 207, 145); -unity-font-style: bold; }
+.expedition-detail { font-size: 15px; }
+.expedition-boss { margin-top: 80px; display: none; color: rgb(255, 219, 187); -unity-font-style: bold; font-size: 19px; }
+
+.expedition-hp-bar { height: 5px; }

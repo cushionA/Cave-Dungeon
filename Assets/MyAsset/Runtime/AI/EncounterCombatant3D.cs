@@ -105,7 +105,7 @@ namespace Game.Runtime
         {
             CharacterActor3D receiver = Actor;
             PhysicsScene world = receiver.gameObject.scene.GetPhysicsScene();
-            GuardDirection direction = GameManager.Data.GetCombatStats(owner.Hash).guardStats.guardDirection;
+            GuardStats guard = GameManager.Data.GetCombatStats(owner.Hash).guardStats;
             CharacterBelong faction = GameManager.Data.GetFlags(owner.Hash).Belong;
             foreach (var (target, windup) in targetedMeleeWindups)
             {
@@ -120,8 +120,7 @@ namespace Game.Runtime
                 }
 
                 Vector3 offset = source.Body.bounds.center - receiver.Body.bounds.center;
-                offset.y = 0f;
-                if (GuardJudgmentLogic.IsGuardDirectionValid(direction, Vector3.Dot(receiver.Motor.Facing, offset) >= 0f))
+                if (GuardJudgmentLogic.CanGuardFrom3D(guard, receiver.Motor.Facing, offset))
                 {
                     return true;
                 }

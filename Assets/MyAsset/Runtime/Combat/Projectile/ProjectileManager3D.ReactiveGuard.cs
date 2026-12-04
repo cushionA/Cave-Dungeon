@@ -20,7 +20,7 @@ namespace Game.Runtime
             Bounds body = observer.Body.bounds;
             PhysicsScene world = observer.gameObject.scene.GetPhysicsScene();
             CharacterBelong faction = _data.GetFlags(target.Hash).Belong;
-            GuardDirection guardDirection = _data.GetCombatStats(target.Hash).guardStats.guardDirection;
+            GuardStats guard = _data.GetCombatStats(target.Hash).guardStats;
             Vector3 facing = observer.Motor.Facing;
             _spatial.Collect(_active, world, body.center, ProjectileSpatialIndex.DefaultQueryRadius,
                 _nearby, canCache: !_isTicking);
@@ -37,8 +37,7 @@ namespace Game.Runtime
 
                     Vector3 offset = shot.position - body.center;
                     if (Vector3.Dot(shot.direction, offset) >= 0f) { continue; }
-                    Vector3 horizontalOffset = new Vector3(offset.x, 0f, offset.z);
-                    if (!GuardJudgmentLogic.IsGuardDirectionValid(guardDirection, Vector3.Dot(facing, horizontalOffset) >= 0f))
+                    if (!GuardJudgmentLogic.CanGuardFrom3D(guard, facing, offset))
                     {
                         continue;
                     }

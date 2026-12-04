@@ -1,0 +1,236 @@
+using System;
+using Game.Core;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
+
+namespace Game.Runtime
+{
+    [DefaultExecutionOrder(100)]
+    [RequireComponent(typeof(UIDocument))]
+    public sealed class ExpeditionWorldMap3D : MonoBehaviour
+    {
+        [Serializable]
+        private struct Area
+        {
+            public string scenePath;
+            public AreaDefinition shape;
+        }
+
+        private const string k_Visited = "expedition.map.visited.";
+        [SerializeField] private CharacterActor3D knight;
+        [SerializeField] private VisualTreeAsset mapTemplate;
+        [SerializeField] private Area[] areas = Array.Empty<Area>();
+
+        private UIDocument _document;
+        private PlayerInput _input;
+        private InputActionAsset _boundActions;
+        private InputAction _shortcut, _cancel;
+        private InputActionMap _menu, _gameplay;
+        private SaveManager _saves;
+        private ulong _slotRevision, _loadRevision;
+        private ActorRef _owner;
+        private LevelStreamingOrchestrator _streaming;
+        private LevelStreamingController _controller;
+        private VisualElement _overlay;
+        private bool _closeRequested;
+        private int _currentArea = -1;
+        private Collider _lastFloor;
+        private Vector2 _shownPosition;
+        private Rect _world;
+        private string[] _visitKeys;
+        private VisualElement _marker;
+
+        private void Awake()
+        {
+            _document = GetComponent<UIDocument>();
+            _input = knight != null ? knight.GetComponent<PlayerInput>() : null;
+            _visitKeys = new string[areas.Length];
+            for (int i = 0; i < areas.Length; i++)
+            {
+                AreaDefinition shape = areas[i].shape;
+                _visitKeys[i] = k_Visited + shape.areaId;
+                Rect b = shape.bounds;
+                _world = i == 0 ? b : Rect.MinMaxRect(Mathf.Min(_world.xMin, b.xMin), Mathf.Min(_world.yMin, b.yMin),
+                    Mathf.Max(_world.xMax, b.xMax), Mathf.Max(_world.yMax, b.yMax));
+            }
+        }
+
+        private void OnDisable()
+        {
+            Close();
+            BindShortcut(null);
+            BindWorld(null, null);
+        }
+
+        // Each physical landing counts, including two successive fixed steps in a single rendered frame.
+        private void FixedUpdate() => TrackKnightLocation();
+
+        private void LateUpdate()
+        {
+            if (_overlay != null && (_closeRequested || !CanKeepOpen())) { Close(); }
+            BindShortcut(_input != null && _input.isActiveAndEnabled ? _input.actions : null);
+            BindWorld(GameManager.LevelStreaming, GameManager.Saves);
+            if (_marker != null) { PositionMarker(); }
+        }
+
+        private void BindWorld(LevelStreamingController controller, SaveManager saves)
+        {
+            if (ReferenceEquals(controller, _controller) && ReferenceEquals(saves, _saves)
+                && (_streaming != null || controller == null || controller.Orchestrator == null)) { return; }
+            LevelStreamingOrchestrator streaming = controller != null && controller.IsPersistentScene(gameObject.scene)
+                ? controller.Orchestrator : null;
+            if (_saves != null) { _saves.Loaded -= OnLoad; }
+            _streaming = streaming;
+            _controller = controller;
+            _saves = saves;
+            if (_saves != null) { _saves.Loaded += OnLoad; }
+            _currentArea = -1;
+            _lastFloor = null;
+        }
+
+        private void OnLoad(int _)
+        {
+            if (_overlay != null) { Close(); }
+            _currentArea = -1;
+            _lastFloor = null;
+        }
+
+        private void TrackKnightLocation()
+        {
+            if (_streaming == null || knight == null || knight.Motor == null || GameManager.Flags == null) { return; }
+            Collider surface = knight.Motor.Ground.Surface;
+            if (surface == null) { return; }
+            Vector3 position = knight.Motor.FeetPosition;
+            Vector2 mapPosition = new Vector2(position.x, position.z);
+            if (_lastFloor == surface && _currentArea >= 0 && areas[_currentArea].shape.bounds.Contains(mapPosition)) { return; }
+            Scene floorScene = surface.gameObject.scene;
+            if (floorScene != gameObject.scene && !_controller.IsLoadedAreaOf(gameObject.scene, floorScene)) { return; }
+            string path = floorScene.path;
+            if (floorScene != gameObject.scene && !_streaming.IsAvailableArea(path)) { return; }
+            for (int i = 0; i < areas.Length; i++)
+            {
+                if (areas[i].scenePath != path || !areas[i].shape.bounds.Contains(mapPosition)) { continue; }
+                _lastFloor = surface;
+                _currentArea = i;
+                GameManager.Flags.SetLocalFlag(areas[i].scenePath, _visitKeys[i], true);
+                if (_overlay != null) { Render(); }
+                return;
+            }
+        }
+
+        private void BindShortcut(InputActionAsset actions)
+        {
+            if (ReferenceEquals(_boundActions, actions)) { return; }
+            if (_shortcut != null) { _shortcut.performed -= Open; }
+            _boundActions = actions;
+            _shortcut = actions != null ? actions.FindAction("Player/Map") : null;
+            if (_shortcut != null) { _shortcut.performed += Open; }
+        }
+
+        private void Open(InputAction.CallbackContext context)
+        {
+            if (_overlay != null || _input == null || !_input.inputIsActive || !ReferenceEquals(_input.currentActionMap, context.action.actionMap)
+                || knight == null || !knight.IsAlive || GameManager.Data.GetFlags(knight.Actor.Hash).IsVanished || _saves == null
+                || _saves.IsApplyingLoad || _streaming == null || mapTemplate == null || !_document.isActiveAndEnabled
+                || _document.rootVisualElement?.panel == null || Time.timeScale <= 0f) { return; }
+            TrackKnightLocation();
+            InputActionMap menu = _input.actions.FindActionMap("UI");
+            if (menu == null) { return; }
+            _gameplay = context.action.actionMap;
+            _menu = menu;
+            _owner = knight.Actor;
+            _loadRevision = _saves.LoadRevision;
+            _slotRevision = _saves.ActiveSlotRevision;
+            _overlay = mapTemplate.Instantiate();
+            _overlay.name = "expedition-map";
+            _overlay.AddToClassList("expedition-map-overlay");
+            _overlay.AddToClassList("expedition-menu-backdrop");
+            _document.rootVisualElement.Add(_overlay);
+            Button close = _overlay.Q<Button>("map-close");
+            close.clicked += Close;
+            _overlay.RegisterCallback<NavigationCancelEvent>(evt => { _closeRequested = true; evt.StopPropagation(); });
+            _cancel = menu.FindAction("Cancel");
+            if (_cancel != null) { _cancel.performed += QueueClose; }
+            _input.SwitchCurrentActionMap(menu.name);
+            Render();
+            close.Focus();
+        }
+
+        private bool CanKeepOpen() => _input != null && _input.isActiveAndEnabled && _input.inputIsActive
+            && ReferenceEquals(_input.currentActionMap, _menu) && knight != null && knight.IsAlive && knight.Actor == _owner
+            && ReferenceEquals(GameManager.Saves, _saves) && _saves.LoadRevision == _loadRevision
+            && _saves.ActiveSlotRevision == _slotRevision && _overlay.panel != null;
+
+        private void QueueClose(InputAction.CallbackContext _) => _closeRequested = true;
+
+        private void Render()
+        {
+            VisualElement chart = _overlay.Q("map-chart");
+            VisualElement labels = _overlay.Q("map-areas");
+            chart.Clear();
+            labels.Clear();
+            int visited = 0;
+            for (int i = 0; i < areas.Length; i++)
+            {
+                Area area = areas[i];
+                Rect bounds = area.shape.bounds;
+                bool current = i == _currentArea;
+                bool known = current || GameManager.Flags.GetLocalFlag(area.scenePath, _visitKeys[i]);
+                if (known) { visited++; }
+                string state = current ? "current" : known ? "visited" : "unknown";
+                VisualElement room = new VisualElement { name = $"map-floor-{i}", pickingMode = PickingMode.Ignore };
+                room.AddToClassList("map-floor");
+                room.AddToClassList("map-floor--" + state);
+                room.style.left = PercentX(bounds.xMin);
+                room.style.top = PercentFromNorth(bounds.yMax);
+                room.style.width = Length.Percent(100 * bounds.width / _world.width);
+                room.style.height = Length.Percent(100 * bounds.height / _world.height);
+                chart.Add(room);
+
+                string text = current ? $"{area.shape.displayName}　現在地"
+                    : known ? $"{area.shape.displayName}　訪問済み" : "未探索";
+                Label label = new Label(text) { name = $"map-area-{i}", pickingMode = PickingMode.Ignore };
+                label.AddToClassList("map-area-label");
+                label.AddToClassList("map-area-label--" + state);
+                label.style.top = PercentFromNorth(bounds.center.y);
+                labels.Add(label);
+            }
+            _marker = new VisualElement { name = "map-knight", pickingMode = PickingMode.Ignore };
+            _marker.AddToClassList("map-knight");
+            chart.Add(_marker);
+            _shownPosition = new Vector2(float.NaN, float.NaN);
+            PositionMarker();
+            _overlay.Q<Label>("map-progress").text = $"探索した区画 {visited}/{areas.Length}";
+        }
+
+        private Length PercentX(float x) => Length.Percent(100f * Mathf.InverseLerp(_world.xMin, _world.xMax, x));
+        private Length PercentFromNorth(float z) => Length.Percent(100f * Mathf.InverseLerp(_world.yMax, _world.yMin, z));
+
+        private void PositionMarker()
+        {
+            Vector3 position = knight.Motor.FeetPosition;
+            Vector2 point = new Vector2(position.x, position.z);
+            if (_shownPosition == point) { return; }
+            _shownPosition = point;
+            _marker.style.left = PercentX(position.x);
+            _marker.style.top = PercentFromNorth(position.z);
+        }
+
+        private void Close()
+        {
+            _closeRequested = false;
+            if (_cancel != null) { _cancel.performed -= QueueClose; _cancel = null; }
+            _overlay?.RemoveFromHierarchy();
+            _overlay = null;
+            _marker = null;
+            if (_input != null && _input.isActiveAndEnabled && _menu != null && ReferenceEquals(_input.currentActionMap, _menu))
+            {
+                if (_input.inputIsActive) { _input.SwitchCurrentActionMap(_gameplay.name); }
+                else { _input.currentActionMap = null; }
+            }
+            _menu = _gameplay = null;
+        }
+    }
+}

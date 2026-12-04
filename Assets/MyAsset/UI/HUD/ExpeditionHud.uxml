@@ -1,0 +1,33 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="HUD.uss" />
+    <ui:Style src="ExpeditionHud.uss" />
+    <ui:VisualElement name="expedition-hud" picking-mode="Ignore">
+        <ui:VisualElement class="expedition-party" picking-mode="Ignore">
+            <ui:VisualElement name="hud-knight" picking-mode="Ignore">
+                <ui:Label text="騎士" class="expedition-member" picking-mode="Ignore" />
+                <ui:Label name="hud-knight-vitals" picking-mode="Ignore" />
+                <ui:VisualElement class="bar-container expedition-hp-bar" picking-mode="Ignore">
+                    <ui:VisualElement name="hud-knight-hp" class="bar-fill hp-fill" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="hud-knight-effects" class="status-effects" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="hud-sister" picking-mode="Ignore">
+                <ui:Label text="シスター" class="expedition-member" picking-mode="Ignore" />
+                <ui:Label name="hud-sister-vitals" picking-mode="Ignore" />
+                <ui:VisualElement class="bar-container expedition-hp-bar" picking-mode="Ignore">
+                    <ui:VisualElement name="hud-sister-hp" class="bar-fill companion-hp-fill" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="hud-sister-effects" class="status-effects" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="hud-cooperation" class="expedition-detail" picking-mode="Ignore" />
+            <ui:Label name="hud-order" class="expedition-detail" picking-mode="Ignore" />
+            <ui:Label name="hud-currency" class="expedition-detail" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:VisualElement name="hud-boss-panel" class="expedition-boss" picking-mode="Ignore">
+            <ui:Label name="hud-boss" picking-mode="Ignore" />
+            <ui:VisualElement class="bar-container expedition-hp-bar" picking-mode="Ignore">
+                <ui:VisualElement name="hud-boss-hp" class="bar-fill boss-hp-fill" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

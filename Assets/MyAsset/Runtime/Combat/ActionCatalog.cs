@@ -117,6 +117,9 @@ namespace Game.Runtime
             _execution = execution ?? throw new ArgumentNullException(nameof(execution));
         }
 
+        internal AttackInfo SourceAttack(int id) => _registrations.TryGetValue(id, out Registration registration)
+            ? registration.source as AttackInfo : null;
+
         public bool TryGet(int id, out Entry entry) => _entries.TryGetValue(id, out entry);
 
         /// <summary>SOは登録済み定義の識別子としてだけ使い、値を再読しない。</summary>

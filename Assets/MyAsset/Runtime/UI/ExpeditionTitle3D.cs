@@ -84,7 +84,7 @@ namespace Game.Runtime
 
             _busy = false;
             BuildPanel();
-            if (!_cancelled) { Launch(_retry.Slot, newGame: false); }
+            if (!_cancelled && _retry != null) { Launch(_retry.Slot, newGame: false); }
         }
 
         private void BuildPanel(string statusAfterListing = null)
@@ -163,6 +163,12 @@ namespace Game.Runtime
             }
 
             ExpeditionSlotSummary[] summaries = completed.Result;
+            if (_retry != null && summaries[0].Status != ExpeditionSlotStatus.Ready && !_retry.IsCheckpointCurrent())
+            {
+                _retry = null;
+                BuildPanel(k_SlotChanged);
+                return;
+            }
             _slotRows.Clear();
             _buttons = new Button[summaries.Length];
             Button first = null;
@@ -330,8 +336,8 @@ namespace Game.Runtime
             Scene title = gameObject.scene;
             Scene origin = defeatedWorld != null ? defeatedWorld.OriginScene : default;
             LevelStreamingController streaming = GameManager.LevelStreaming;
-            if (_busy || _retry != null || retry == null || store == null || GameManager.Instance != defeatedWorld
-                || !isActiveAndEnabled || !origin.isLoaded || origin == title || !SupportsScene(retry.ScenePath)
+            if (_busy || _retry != null || store == null || GameManager.Instance != defeatedWorld
+                || !isActiveAndEnabled || !origin.isLoaded || origin == title || (retry != null && !SupportsScene(retry.ScenePath))
                 || IsStreamingBusy(streaming))
             {
                 return false;
@@ -346,7 +352,7 @@ namespace Game.Runtime
             Scene previous = SceneManager.GetActiveScene();
             if (!SceneManager.SetActiveScene(title)) { return false; }
             if (this == null || !isActiveAndEnabled || SceneManager.GetActiveScene() != title
-                || IsStreamingBusy(streaming) || !canRetire() || !retry.IsCheckpointCurrent())
+                || IsStreamingBusy(streaming) || !canRetire() || (retry != null && !retry.IsCheckpointCurrent()))
             {
                 if (previous.isLoaded && SceneManager.GetActiveScene() == title) { SceneManager.SetActiveScene(previous); }
                 return false;
@@ -407,6 +413,11 @@ namespace Game.Runtime
             RestorePresentation();
             _busy = false;
             _requestedSave = default;
+            if (_retry != null && !_retry.IsCheckpointCurrent())
+            {
+                _retry = null;
+                _failure = k_SlotChanged;
+            }
             BuildPanel(_cancelled ? null : _failure);
         }
 

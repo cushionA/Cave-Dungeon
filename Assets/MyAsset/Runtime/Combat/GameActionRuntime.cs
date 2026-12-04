@@ -46,6 +46,8 @@ namespace Game.Runtime
         private readonly IDisposable _damage;
         private readonly IDisposable _requested;
         private readonly IDisposable _death;
+        private readonly IDisposable _deathPose;
+        private readonly Dictionary<int, AnimationClip> _castPoses = new();
 
         public ActionExecutionSystem Execution { get; }
 
@@ -58,6 +60,13 @@ namespace Game.Runtime
             Execution.Changed += HandleExecution;
             _requested = events.OnActionRequested.Subscribe(request => Execution.Queue(request));
             _death = events.OnCharacterDeath.Subscribe(death => StopActor(death.deadHash));
+            _deathPose = events.OnCharacterDeathResolved.Subscribe(death =>
+            {
+                if (_data.TryGetValue(death.Dead.Hash, out _) && _data.GetManaged(death.Dead.Hash) is CharacterActor3D actor)
+                {
+                    actor.PresentDeathPose(death.Dead);
+                }
+            });
             _registered = events.OnCharacterRegistered.Subscribe(hash => _owners.Add(hash));
             _removed = events.OnCharacterRemoved.Subscribe(RemoveOwner);
             _damage = events.OnDamageDealt.Subscribe(hit =>
@@ -460,6 +469,19 @@ namespace Game.Runtime
             return false;
         }
 
+        internal int RegisterCooperationCast(ActionDefinitionData definition, AnimationClip pose)
+        {
+            int id = Execution.RegisterDefinition(definition);
+            if (pose != null) { _castPoses.Add(id, pose); }
+            return id;
+        }
+
+        internal void UnregisterCooperationCast(int id)
+        {
+            _castPoses.Remove(id);
+            Execution.UnregisterDefinition(id);
+        }
+
         public void Present()
         {
             _ownerBuffer.Clear();
@@ -477,24 +499,33 @@ namespace Game.Runtime
                 };
                 if (animator == null) { continue; }
                 ActorRef spatialActor = actor is CharacterActor3D spatialOwner ? spatialOwner.Actor : default;
-                if (actor is CharacterActor3D && !spatialActor.IsValid) { continue; }
+                CharacterActor3D body = actor as CharacterActor3D;
+                if (body != null && (!spatialActor.IsValid || body.PresentDeathPose(spatialActor))) { continue; }
 
                 Execution.CopyActive(owner, _active);
                 for (int j = 0; j < _active.Count; j++)
                 {
                     ActionExecution current = _active[j];
-                    if (!_catalog.TryGet(current.definitionId, out ActionCatalog.Entry entry)) { continue; }
-                    if (!spatialActor.IsValid)
+                    bool authored = _catalog.TryGet(current.definitionId, out ActionCatalog.Entry entry);
+                    if (body == null)
                     {
-                        animator.Present(current, entry.presentation);
+                        if (authored) { animator.Present(current, entry.presentation); }
                     }
-                    else if (current.ownerRef == spatialActor && CanPresentSharedMotion(current))
+                    else if (current.ownerRef != spatialActor || !CanPresentSharedMotion(current))
                     {
-                        animator.Present3D(current, entry.presentation);
+                        animator.EndExecution(current.instanceId);
+                    }
+                    else if (authored)
+                    {
+                        animator.Present3D(current, body.BodyAttackMotion(_catalog, current.definitionId, entry));
                     }
                     else
                     {
-                        animator.EndExecution(current.instanceId);
+                        if (!_castPoses.TryGetValue(current.definitionId, out AnimationClip clip))
+                        {
+                            clip = body.ReactionPose(current.definition.actState);
+                        }
+                        if (clip != null) { animator.PresentBodyClip(current, clip); }
                     }
                 }
                 AnimationStateData animation = default;
@@ -825,7 +856,8 @@ namespace Game.Runtime
 
         public void Dispose()
         {
-            _registered.Dispose(); _removed.Dispose(); _damage.Dispose(); _requested.Dispose(); _death.Dispose();
+            _registered.Dispose(); _removed.Dispose(); _damage.Dispose(); _requested.Dispose(); _death.Dispose(); _deathPose.Dispose();
+            _castPoses.Clear();
             Execution.Changed -= HandleExecution;
             foreach (int owner in _owners)
             {

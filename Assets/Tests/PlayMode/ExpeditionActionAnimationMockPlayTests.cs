@@ -402,6 +402,125 @@ namespace Game.Tests.PlayMode
                 && (primary.definition.gameplay & ActionGameplayFlags.Attack) != 0;
         }
 
+        [UnityTest]
+        public IEnumerator AuthoredAllyAttacks_AnimateTheSisterAndDeployedEngineerThroughEveryPhase()
+        {
+            CompanionController3D companion = _mock.GetRootGameObjects().SelectMany(root =>
+                root.GetComponentsInChildren<CompanionController3D>(true)).Single();
+            CharacterActor3D sister = companion.GetComponent<CharacterActor3D>();
+            ExpeditionSummonDeployment3D deployment = sister.GetComponent<ExpeditionSummonDeployment3D>();
+            const string species = "goblin-engineer";
+            Assert.IsTrue(GameManager.ExpeditionAid.TryComplete("test.mine-survey.report",
+                new[] { new ExpeditionAidUnlocks.Completion("test.mine-survey.report", species) }));
+            Assert.IsTrue(GameManager.GetSubManager<ExpeditionSquadManager>().Squad.TryConfirm(
+                new[] { new ExpeditionSquad.Selection(species, 1) }));
+            Assert.IsTrue(deployment.TryDeployConfirmed());
+            var units = new List<ExpeditionSummonDeployment3D.DeployedSummon>();
+            deployment.CopyActiveSummons(units);
+            var engineer = (CharacterActor3D)GameManager.Data.GetManaged(units.Single().Actor.Hash);
+            AttackInfo bolt = companion.AvailableAttacks.Single(attack => attack.attack3D.shape == AttackShape3D.Projectile);
+            AttackInfo sword = companion.AvailableAttacks.Single(attack => attack.attack3D.shape != AttackShape3D.Projectile);
+            yield return CheckAttack(sister, sword);
+            yield return CheckAttack(sister, bolt);
+            yield return CheckAttack(engineer, bolt);
+
+            IEnumerator CheckAttack(CharacterActor3D actor, AttackInfo attack)
+            {
+                GameManager.Actions.StopActor(actor.Actor.Hash);
+                Transform body = actor.AnimationController.transform.Find("Body");
+                Assert.IsNotNull(body.GetComponent<MeshRenderer>());
+                Quaternion idle = body.localRotation;
+                Assert.IsTrue(GameManager.Actions.Execute3D(actor, attack, out long instance));
+                MotionInfo motion = attack.GetMotion();
+                yield return PresentAt(instance, motion.preMotionDuration * 0.8f, AnimationPhase.Anticipation, actor.AnimationController);
+                Quaternion windup = body.localRotation;
+                Assert.That(Quaternion.Angle(idle, windup), Is.GreaterThan(5f));
+                yield return PresentAt(instance, motion.preMotionDuration + motion.activeMotionDuration * 0.9f,
+                    AnimationPhase.Active, actor.AnimationController);
+                Quaternion release = body.localRotation;
+                Assert.That(Quaternion.Angle(windup, release), Is.GreaterThan(10f));
+                yield return PresentAt(instance, motion.preMotionDuration + motion.activeMotionDuration + motion.recoveryDuration * 0.7f,
+                    AnimationPhase.Recovery, actor.AnimationController);
+                Assert.That(Quaternion.Angle(idle, body.localRotation), Is.LessThan(Quaternion.Angle(idle, release) - 2f));
+                _execution.Tick(motion.recoveryDuration);
+                GameManager.Actions.Present();
+                yield return null;
+                Assert.IsFalse(actor.AnimationController.HasMotion(instance));
+                Assert.That(Quaternion.Angle(idle, body.localRotation), Is.LessThan(k_PoseTolerance));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Cooperation_FreeAndPaidCastsAnimateOnlyTheSisterAndCancelCleanly()
+        {
+            CompanionController3D companion = _mock.GetRootGameObjects().SelectMany(root =>
+                root.GetComponentsInChildren<CompanionController3D>(true)).Single();
+            CharacterActor3D sister = companion.GetComponent<CharacterActor3D>();
+            ExpeditionSavePoint3D.PlaceKnight(_knight, sister.transform.position + Vector3.back, Quaternion.identity);
+            Transform body = sister.AnimationController.transform.Find("Body");
+            Quaternion rest = body.localRotation;
+            for (int i = 0; i < 2; i++)
+            {
+                Assert.IsTrue(companion.TryCooperate(_knight));
+                Assert.IsTrue(_execution.GetPrimary(sister.Actor.Hash, out ActionExecution cast));
+                Assert.That(cast.definition.mpCost, i == 0 ? Is.EqualTo(0f) : Is.GreaterThan(0f));
+                _execution.Tick(cast.definition.duration * 0.7f);
+                GameManager.Actions.Present();
+                yield return null;
+                Assert.IsTrue(sister.AnimationController.HasMotion(cast.instanceId));
+                Assert.IsFalse(_presentation.HasMotion(cast.instanceId));
+                Assert.That(Quaternion.Angle(rest, body.localRotation), Is.GreaterThan(8f));
+                if (i == 0) { _execution.Tick(cast.definition.duration); }
+                else { _execution.Cancel(cast.instanceId, force: true); }
+                GameManager.Actions.Present();
+                yield return null;
+                Assert.IsFalse(sister.AnimationController.HasMotion(cast.instanceId));
+                Assert.That(Quaternion.Angle(rest, body.localRotation), Is.LessThan(k_PoseTolerance));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator KnightReactions_ChangeTheVisibleBodyUntilInterruptedOrRecovered()
+        {
+            int hash = _knight.Actor.Hash;
+            Transform body = _knight.transform.Find("Knight pose");
+            Quaternion rest = body.localRotation;
+            Quaternion previous = rest;
+            long priorInstance = 0;
+            foreach (HitReaction reaction in new[] { HitReaction.Flinch, HitReaction.GuardBreak, HitReaction.Knockback })
+            {
+                GameManager.Actions.React(hash, reaction);
+                Assert.IsTrue(_execution.GetPrimary(hash, out ActionExecution current));
+                _execution.Tick(0.02f);
+                GameManager.Actions.Present();
+                yield return null;
+                Assert.IsTrue(_presentation.HasMotion(current.instanceId));
+                Assert.IsFalse(_presentation.HasMotion(priorInstance));
+                Assert.That(Quaternion.Angle(body.localRotation, previous), Is.GreaterThan(3f), reaction.ToString());
+                previous = body.localRotation;
+                priorInstance = current.instanceId;
+            }
+            for (int i = 0; i < 30 && GameManager.Data.GetFlags(hash).ActState != ActState.WakeUp; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                _execution.Tick(Time.fixedDeltaTime);
+                GameManager.Actions.Tick();
+            }
+            Assert.IsTrue(_execution.GetPrimary(hash, out ActionExecution wake));
+            Assert.AreEqual(ActState.WakeUp, wake.definition.actState);
+            _execution.Tick(wake.definition.duration * 0.5f);
+            GameManager.Actions.Present();
+            yield return null;
+            Assert.IsTrue(_presentation.HasMotion(wake.instanceId));
+            Assert.IsFalse(_presentation.HasMotion(priorInstance));
+            Assert.That(Quaternion.Angle(rest, body.localRotation), Is.InRange(15f, 55f));
+            _execution.Tick(wake.definition.duration);
+            GameManager.Actions.Present();
+            yield return null;
+            Assert.IsFalse(_presentation.HasMotion(wake.instanceId));
+            Assert.That(Quaternion.Angle(rest, body.localRotation), Is.LessThan(k_PoseTolerance));
+        }
+
         private IEnumerator Press(GamepadButton button)
         {
             string name = button switch
@@ -452,7 +571,8 @@ namespace Game.Tests.PlayMode
             return action.instanceId;
         }
 
-        private IEnumerator PresentAt(long instance, float elapsed, AnimationPhase phase)
+        private IEnumerator PresentAt(long instance, float elapsed, AnimationPhase phase,
+            CharacterAnimationController presenter = null)
         {
             Assert.IsTrue(_execution.TryGetInstance(instance, out ActionExecution before));
             Assert.That(elapsed, Is.GreaterThan(before.elapsed));
@@ -461,7 +581,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(phase, current.phase);
             GameManager.Actions.Present();
             yield return null;
-            Assert.IsTrue(_presentation.HasMotion(instance));
+            Assert.IsTrue((presenter != null ? presenter : _presentation).HasMotion(instance));
         }
 
         private IEnumerator Finish(long instance, MotionInfo motion)

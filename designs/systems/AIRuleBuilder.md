@@ -149,7 +149,7 @@ public struct ModeTransitionRule
 3. 現在モード維持
 
 手動切替後:
-  → overrideTimeout秒（デフォルト15秒）経過で自動切替に戻る
+  → manualOverrideTimeoutSeconds秒（現行のシスターは既定5秒）経過で自動切替に戻る
   → または autoResumeOnCondition が true なら条件成立で自動復帰
   → 再度手動切替で上書き
 ```

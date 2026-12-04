@@ -151,7 +151,7 @@ namespace Game.Runtime
 
         internal bool OwnsPoint(ExpeditionFastTravelPoint3D point) => point != null && point.isActiveAndEnabled
             && TryFindDestination(point.PointId, out Destination destination) && GetDestinationScene(destination) == point.gameObject.scene
-            && point.gameObject.scene.GetPhysicsScene() == gameObject.scene.GetPhysicsScene();
+            && LevelStreamingController.CanUseExpeditionScene(gameObject.scene, point.gameObject.scene);
 
         internal bool TryFindInteraction(float maxDistance, out NpcInteraction3D nearest)
         {
@@ -200,7 +200,8 @@ namespace Game.Runtime
             if (!room.isLoaded || (area != null && _streaming?.IsLoaded(area) != true)) { FailTravel(); return; }
 
             ExpeditionFastTravelPoint3D point = ExpeditionFastTravelPoint3D.FindUnique(room, destination.pointId);
-            if (!OwnsPoint(point) || !TryValidateArrival(point, out Pose arrival)) { FailTravel(); return; }
+            // 到着前の先読み区画にはまだ操作できない。所有する区画と着地点を確かめてから活動区画にする。
+            if (point == null || !TryValidateArrival(point, out Pose arrival)) { FailTravel(); return; }
 
             Pose departure = new Pose(_knight.transform.position, _knight.transform.rotation);
             ExpeditionSavePoint3D.PlaceKnight(_knight, arrival.position, arrival.rotation);
@@ -276,7 +277,7 @@ namespace Game.Runtime
         }
 
         private Scene GetDestinationScene(Destination destination) => string.IsNullOrWhiteSpace(destination.areaScenePath)
-            ? gameObject.scene : SceneManager.GetSceneByPath(destination.areaScenePath);
+            ? gameObject.scene : GameManager.LevelStreaming?.GetLoadedAreaByPath(gameObject.scene, destination.areaScenePath) ?? default;
 
         private bool IsVisited(Destination destination) => GameManager.Flags is FlagManager flags
             && (flags.GetGlobalFlag(VisitKey(destination))

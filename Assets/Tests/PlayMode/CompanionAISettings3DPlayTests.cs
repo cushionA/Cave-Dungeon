@@ -275,6 +275,72 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ModeDetails_SavesRulePriorityAndDisplaysTheActualFallback()
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            CompanionAIConfig tactic = NewTactic("Support");
+            tactic.modes[0].actions = new[]
+            {
+                new ActionSlot { displayName = "騎士を追従", execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Follow },
+                new ActionSlot { displayName = "ガード", execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Guard },
+            };
+            tactic.modes[0].defaultActionIndex = 1;
+            tactic.modes[0].actionRules = new[]
+            {
+                new AIRule { actionIndex = 0, probability = 85 },
+                new AIRule { actionIndex = 1, probability = 100, conditions = new[] { new AICondition { conditionType = AIConditionType.HpRatio, compareOp = CompareOp.LessEqual, operandA = 100, filter = new TargetFilter { includeSelf = true } } } },
+            };
+            sister.SetAIConfig(tactic);
+            panel.OpenFor(sister);
+            yield return null;
+            ActorRef owner = sister.GetComponent<CharacterActor3D>().Actor;
+            var observation = new AIObservationContext();
+            observation.BeginSnapshot(1, 0f);
+            observation.AddActor(AIActorObservation.Capture(owner, GameManager.Data.GetVitals(owner.Hash),
+                GameManager.Data.GetCombatStats(owner.Hash), GameManager.Data.GetFlags(owner.Hash)));
+            int Choose(AIMode mode)
+            {
+                Assert.IsTrue(new AIObservedActionPolicy(mode).TryChoose(observation, owner, out ActionSlot action));
+                return action.paramId;
+            }
+            Assert.AreEqual((int)SustainedAction.Follow, Choose(tactic.modes[0]));
+            void OpenDetails()
+            {
+                Submit(Root.Q("mode-slots-container").Q<Button>());
+                Submit(DialogButton("モード詳細を編集"));
+            }
+            OpenDetails();
+            VisualElement fallback = Root.Q(className: "unified-action-row--default");
+            Assert.AreEqual("ガード", fallback.Q<Label>(className: "unified-action-row__action").text);
+            Assert.That(fallback.tooltip, Does.Contain("ガード"));
+
+            Submit(Root.Query<Button>(className: "unified-action-row").ToList()[1]);
+            VisualElement editor = Root.Q(className: "unified-action-editor-dialog");
+            DropdownField order = editor.Q<DropdownField>("action-rule-priority");
+            Assert.IsNotNull(order);
+            Assert.AreEqual(1, order.index);
+            order.index = 0;
+            Submit(editor.Query<Button>().ToList().Single(button => button.text == "保存"));
+            Submit(DialogButton("保存"));
+            Submit(Root.Q<Button>("save-button"));
+            AIMode saved = sister.GetAIConfig().modes[0];
+            Assert.AreEqual((int)SustainedAction.Guard, saved.actions[saved.actionRules[0].actionIndex].paramId);
+            Assert.AreEqual(100, saved.actionRules[0].conditions.Single().operandA);
+            Assert.AreEqual(100, saved.actionRules[0].probability);
+            Assert.AreEqual((int)SustainedAction.Follow, saved.actions[saved.actionRules[1].actionIndex].paramId);
+            Assert.AreEqual(85, saved.actionRules[1].probability);
+            Assert.AreEqual((int)SustainedAction.Guard, Choose(saved));
+
+            panel.OpenFor(sister);
+            yield return null;
+            OpenDetails();
+            Assert.AreEqual("ガード", Root.Q<Button>(className: "unified-action-row")
+                .Q<Label>(className: "unified-action-row__action").text);
+        }
+
+        [UnityTest]
         public IEnumerator ProjectileConditionPicker_ShowsLegacyDistanceOnlyForExistingRules()
         {
             CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);

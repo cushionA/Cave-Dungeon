@@ -34,6 +34,7 @@ namespace Game.Runtime
         private bool _started;
         private PlayableGraph _graph;
         private AnimationPlayableOutput _output;
+        private AnimationClipPlayable _deathPose;
         private AnimationLayerMixerPlayable _mixer;
         private AnimatorControllerPlayable _baseController;
 
@@ -121,6 +122,34 @@ namespace Game.Runtime
 
         internal void Present3D(in ActionExecution execution, in MotionPresentationData presentation)
             => Present(execution, presentation, retimeToPhase: true);
+
+        internal void PresentBodyClip(in ActionExecution execution, AnimationClip clip)
+        {
+            float duration = execution.definition.durationMode == ActionDurationMode.Fixed && execution.definition.duration > 0f
+                ? execution.definition.duration : clip.length;
+            ActionExecution sample = execution;
+            sample.phase = AnimationPhase.Active;
+            sample.normalizedTime = duration > 0f ? Mathf.Clamp01(execution.elapsed / duration) : 1f;
+            Present3D(sample, MotionPresentationData.Capture(null, new MotionInfo { activeClip = clip }));
+        }
+
+        internal void HoldDeathPose(ActorRef owner, AnimationClip clip)
+        {
+            if (_spatialActor != owner || !isActiveAndEnabled || _animator == null || !_animator.isActiveAndEnabled
+                || _deathPose.IsValid()) { return; }
+            ReleaseGraph();
+            EnsureGraph();
+            _deathPose = AnimationClipPlayable.Create(_graph, clip);
+            _deathPose.SetTime(clip.length);
+            _deathPose.SetSpeed(0d);
+            _output.SetSourcePlayable(_deathPose);
+            _graph.Evaluate(0f);
+        }
+
+        internal void ReleaseDeathPose()
+        {
+            if (_deathPose.IsValid()) { ReleaseGraph(); }
+        }
 
         private void Present(in ActionExecution execution, in MotionPresentationData presentation, bool retimeToPhase)
         {
@@ -323,6 +352,7 @@ namespace Game.Runtime
             _mixer = default;
             _baseController = default;
             _output = default;
+            _deathPose = default;
             ApplyStoredParameters();
         }
 

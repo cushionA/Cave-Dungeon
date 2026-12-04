@@ -14,6 +14,7 @@ namespace Game.Runtime
         [SerializeField] private CharacterActor3D player3D;
 
         private DialogueSystemController _controller;
+        private System.IDisposable _conversationInput;
         private float _timeScaleBeforeConversation;
         private bool _pausedForConversation;
 
@@ -78,6 +79,10 @@ namespace Game.Runtime
             if (_pausedForConversation || (player3D != null && actor != player3D.transform)) { return; }
             _timeScaleBeforeConversation = Time.timeScale;
             _pausedForConversation = true;
+            if (player3D != null)
+            {
+                _conversationInput = player3D.GetComponent<PlayerCharacterInput3D>()?.SuspendGameplayForMenu();
+            }
             Time.timeScale = 0f;
 #if UNITY_EDITOR
             Debug.Log($"[Dialogue] Conversation started with {actor?.name}");
@@ -98,6 +103,8 @@ namespace Game.Runtime
             if (!_pausedForConversation) { return; }
             _pausedForConversation = false;
             Time.timeScale = _timeScaleBeforeConversation;
+            _conversationInput?.Dispose();
+            _conversationInput = null;
         }
 
         // === Lua関数 ===

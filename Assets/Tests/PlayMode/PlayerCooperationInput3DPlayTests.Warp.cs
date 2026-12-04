@@ -25,6 +25,44 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator CooperationSteps_MissingMarkUsesBackupThenMissingTargetsUseCaster()
+        {
+            EquipKnightWarp();
+            SetField(_companion, "followDistance", 10f);
+            _companion.transform.position = Vector3.right * 2.5f;
+            CharacterActor3D enemy = CreateWarpEnemy("Backup target", new Vector3(0f, 0f, 3f));
+            enemy.transform.forward = Vector3.forward;
+            Physics.SyncTransforms();
+            yield return null;
+            var selection = GameManager.CombatLoadout;
+            Assert.IsTrue(selection.TrySetCooperationStep(0, new CooperationTargetStep
+            {
+                primary = CooperationTarget.LockedEnemy, backup = CooperationTarget.NearestEnemy
+            }));
+            Assert.IsTrue(selection.TrySetCooperationStep(1, new CooperationTargetStep
+            {
+                primary = CooperationTarget.LockedEnemy, backup = CooperationTarget.LockedEnemy
+            }));
+            Vector3 sister = _companion.GetComponent<CharacterActor3D>().Motor.FeetPosition;
+            TapKeyboard();
+            yield return new WaitForFixedUpdate();
+            Assert.That(_companion.IsCooperating, Is.True);
+            Assert.That(_knight.Motor.FeetPosition.z, Is.GreaterThan(1f));
+            Assert.That(_knight.Motor.FeetPosition.z, Is.LessThan(enemy.transform.position.z));
+            float cooldownEnd = Time.fixedTime + _companion.CooperationCooldownRemaining;
+            yield return WaitForSupportToFinish();
+            var caster = _companion.GetComponent<CharacterActor3D>().Actor;
+            float mp = GameManager.Data.GetVitals(caster.Hash).currentMp;
+            TapKeyboard();
+            yield return new WaitForFixedUpdate();
+            Assert.That(_companion.IsCooperating, Is.True);
+            Assert.That(Vector3.Distance(_knight.Motor.FeetPosition, sister), Is.InRange(0.6f, 2.5f));
+            Assert.That(GameManager.Data.GetVitals(caster.Hash).currentMp, Is.GreaterThanOrEqualTo(mp));
+            Assert.That(Time.fixedTime + _companion.CooperationCooldownRemaining, Is.EqualTo(cooldownEnd).Within(0.001f));
+            AssertHeldPosition(sister, _companion.GetComponent<CharacterActor3D>());
+        }
+
+        [UnityTest]
         public IEnumerator KnightWarp_NoEnemyLock_MovesOnlyTheKnightNextToTheSister()
         {
             EquipKnightWarp();

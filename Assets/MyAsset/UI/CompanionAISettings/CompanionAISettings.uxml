@@ -80,7 +80,7 @@
                 <ui:VisualElement class="shortcut-legend">
                     <ui:Label class="shortcut-legend__title" text="ショートカットの使い方" />
                     <ui:VisualElement class="shortcut-legend__row">
-                        <ui:Label class="shortcut-legend__keys" text="↑  →  ↓  ←" />
+                        <ui:Label class="shortcut-legend__keys" text="移動方向 ＋ 連携" />
                         <ui:Label class="shortcut-legend__arrow" text="→" />
                         <ui:Label class="shortcut-legend__desc" text="現在の戦術内のモードを瞬時に切替" />
                     </ui:VisualElement>
@@ -90,7 +90,7 @@
                         <ui:Label class="shortcut-legend__desc" text="戦術プリセットごと切替（次回アップデートで対応予定）" />
                     </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:Label class="shortcut-description" text="現在の戦術に設定された各モードを、十字キーのどの方向に割り当てるか選びます。" />
+                <ui:Label class="shortcut-description" text="移動キーまたは左スティックを指定方向に入れながら連携を押すと、割り当てたモードを優先します。" />
                 <ui:VisualElement name="shortcut-grid" class="shortcut-grid">
 
                     <ui:VisualElement class="shortcut-slot">

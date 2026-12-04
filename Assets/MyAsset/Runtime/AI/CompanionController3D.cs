@@ -13,7 +13,7 @@ namespace Game.Runtime
     /// <summary>3Dのシスターが騎士に追従し、戦術と連携を同じ行動実行へ渡す。</summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(CharacterActor3D))]
-    public sealed class CompanionController3D : MonoBehaviour
+    public sealed partial class CompanionController3D : MonoBehaviour
     {
         [SerializeField] private CharacterActor3D knight;
         [SerializeField] private EncounterCombat3D groupCombat;
@@ -51,6 +51,9 @@ namespace Game.Runtime
         private ExpeditionSummonDeployment3D _deployment;
         private IDisposable _actorRemoved;
         private bool _groupWasDriving;
+        [SerializeField, Tooltip("無料・MP消費の連携中にシスターの身体で再生するクリップ。")]
+        private AnimationClip cooperationCastPose;
+
         private int _freeCast;
         private int _paidCast;
         private long _cast;
@@ -107,12 +110,28 @@ namespace Game.Runtime
         internal CompanionMpManager GetDamageBarrier(ActorRef target) =>
             _actor != null && _actor.Actor == target && BindActor() ? _mp : null;
 
+        internal CharacterActor3D Knight => knight;
+
         public CompanionAIConfig GetAIConfig() => CaptureAIConfig(tactics);
 
         public void SetAIConfig(CompanionAIConfig config)
         {
             tactics = AIConfigurationCopy.Clone(config);
             _tactics?.SetConfig(tactics);
+        }
+
+        internal bool TryActivateTacticShortcut(CharacterActor3D requester, int direction)
+        {
+            if (direction < 0 || requester != knight || knight == null || knight.gameObject.scene != gameObject.scene
+                || !isActiveAndEnabled || !BindActor() || tactics.shortcutModeBindings == null
+                || direction >= tactics.shortcutModeBindings.Length) { return false; }
+            int index = tactics.shortcutModeBindings[direction];
+            if (index < 0 || index >= (tactics.modes?.Length ?? 0)) { return false; }
+            if (!GameManager.Data.GetFlags(_owner.Hash).IsVanished)
+            {
+                _tactics.SetManualMode(index, tactics.manualOverrideTimeoutSeconds);
+            }
+            return true;
         }
 
         internal bool TryResolveExplorationMode(string modeId, out int index)
@@ -213,7 +232,14 @@ namespace Game.Runtime
             GameActionRuntime actions = _actions;
             if (!TryResolveCooperation(out int cooperationId, out CooperationEffect effect)
                 || !IsCurrentCooperationSource(source, actions) || requester == null || requester.Actor != target
-                || !press.IsCurrent(source, target) || !CanApplyCooperation(requester, target, effect, press)) { return false; }
+                || !press.IsCurrent(source, target)) { return false; }
+            PlayerCombatLoadoutSelection settings = GameManager.CombatLoadout;
+            ulong revision = settings?.CooperationSettingsRevision ?? 0;
+            int count = cooperationId >= 0 ? settings?.CooperationStepCount ?? 0 : 0;
+            int stepIndex = count > 0 && revision == _comboRevision && Time.fixedTime <= _comboUntil ? _nextComboStep : 0;
+            var selected = SelectCooperationTarget(requester, effect, press, settings, count, stepIndex);
+            if (!CanApplyCooperation(requester, selected, effect)) { return false; }
+            ActorRef selectedRef = selected.Actor;
             bool warp = effect.Kind == CooperationEffectKind.Warp;
             if (!_cooperationCooldowns.TryGetValue(cooperationId, out CoopCooldownTracker cooldown))
             {
@@ -223,11 +249,12 @@ namespace Game.Runtime
 
             float now = Time.fixedTime;
             int availableMp = Mathf.FloorToInt(_mp.CurrentMp);
-            bool free = cooldown.IsCooldownReady(now);
+            bool free = stepIndex > 0 || cooldown.IsCooldownReady(now);
             if (!free && availableMp < cooperationMpCost) { return false; }
             if (!actions.Execution.TryStart(new ActionRequest
             {
-                ownerHash = source.Hash, ownerRef = source, targetHash = target.Hash, targetRef = target,
+                ownerHash = source.Hash, ownerRef = source,
+                targetHash = warp ? target.Hash : selectedRef.Hash, targetRef = warp ? target : selectedRef,
                 // ワープのMPは開始通知後、着地が成功してから精算する。
                 definitionId = free || warp ? _freeCast : _paidCast, speedMultiplier = 1f,
             }, out long cast)) { return false; }
@@ -235,12 +262,16 @@ namespace Game.Runtime
             if (warp && requester != null && requester.Actor == target && requester.Motor.HasPendingPlayerJump
                 && IsCurrentCast(actions, cast, source, requester, target, press)
                 && (free || _mp.CurrentMp >= cooperationMpCost) && CanSupport(requester, out _)
-                && IsEquippedWarp(cooperationId, effect.WarpDestination) && CanApplyCooperation(requester, target, effect, press))
+                && IsEquippedWarp(cooperationId, effect.WarpDestination)
+                && IsCurrentCooperationTarget(requester, selected, selectedRef, effect, press, settings, revision, count, stepIndex)
+                && CanApplyCooperation(requester, selected, effect))
             {
                 // ジャンプの終了通知が入力・個体・足場を変えることがある。配置の前に通知を済ませる。
                 requester.Motor.FinishPlayerJump();
             }
-            if (!IsCurrentCast(actions, cast, source, requester, target, press))
+            if (!IsCurrentCast(actions, cast, source, requester, target, press)
+                || !IsCurrentCooperationTarget(requester, selected, selectedRef, effect, press, settings, revision, count, stepIndex)
+                || (!warp && (!CanSupport(requester, out _) || !CanApplyCooperation(requester, selected, effect))))
             {
                 actions.Execution.Cancel(cast, force: true);
                 return false;
@@ -252,14 +283,13 @@ namespace Game.Runtime
                 availableMp = Mathf.FloorToInt(_mp.CurrentMp);
                 applied = (free || availableMp >= cooperationMpCost) && CanSupport(requester, out _)
                     && IsEquippedWarp(cooperationId, effect.WarpDestination)
-                    && TryGetWarpAnchor(effect.WarpDestination, press, out CharacterActor3D anchor)
-                    && _warpLanding.TryWarp(requester, anchor, effect.WarpDestination == CooperationWarpDestination.BehindLockedEnemy);
+                    && _warpLanding.TryWarp(requester, selected, selected != _actor);
             }
             else
             {
                 applied = effect.Kind == CooperationEffectKind.ReflectionShield
-                    ? ProjectileReflectionShield3D.TryActivate(_actor, requester, effect.ShieldDuration, effect.ShieldRadius)
-                    : GameManager.StatusEffects.Apply(target.Hash, effect.Status, source.Hash);
+                    ? ProjectileReflectionShield3D.TryActivate(_actor, selected, effect.ShieldDuration, effect.ShieldRadius)
+                    : GameManager.StatusEffects.Apply(selectedRef.Hash, effect.Status, source.Hash);
             }
             if (!applied)
             {
@@ -267,7 +297,14 @@ namespace Game.Runtime
                 actions.Execution.Cancel(cast, force: true);
                 return false;
             }
-            CoopCooldownTracker.ActivationResult payment = cooldown.TryActivate(now, cooperationMpCost, availableMp, cooperationCooldown);
+            CoopCooldownTracker.ActivationResult payment = stepIndex == 0
+                ? cooldown.TryActivate(now, cooperationMpCost, availableMp, cooperationCooldown) : default;
+            if (count > 0)
+            {
+                _comboRevision = revision;
+                _nextComboStep = (stepIndex + 1) % count;
+                _comboUntil = now + cooperationDuration + cooperationComboInputWindow;
+            }
             if (warp && payment.mpConsumed > 0) { _mp.ConsumeMp(payment.mpConsumed); }
             return true;
         }
@@ -282,24 +319,16 @@ namespace Game.Runtime
             => TryResolveCooperation(out int equipped, out CooperationEffect current) && equipped == expectedId
                 && current.Kind == CooperationEffectKind.Warp && current.WarpDestination == destination;
 
-        private bool CanApplyCooperation(CharacterActor3D requester, ActorRef target, in CooperationEffect effect,
-            in CooperationPress press)
+        private bool CanApplyCooperation(CharacterActor3D requester, CharacterActor3D selected, in CooperationEffect effect)
         {
+            if (selected == null || !selected.IsAlive) { return false; }
             if (effect.Kind == CooperationEffectKind.Warp)
             {
-                return TryGetWarpAnchor(effect.WarpDestination, press, out CharacterActor3D anchor)
-                    && _warpLanding.TryFind(requester, anchor, effect.WarpDestination == CooperationWarpDestination.BehindLockedEnemy, out _);
+                return _warpLanding.TryFind(requester, selected, selected != _actor, out _);
             }
             return effect.Kind == CooperationEffectKind.ReflectionShield
-                ? ProjectileReflectionShield3D.CanActivate(_actor, requester, effect.ShieldDuration, effect.ShieldRadius)
-                : !GameManager.Data.GetCombatStats(target.Hash).statusDefense.Resolve(effect.Status.effect).immune;
-        }
-
-        private bool TryGetWarpAnchor(CooperationWarpDestination destination, in CooperationPress press, out CharacterActor3D anchor)
-        {
-            if (destination == CooperationWarpDestination.BehindLockedEnemy) { return press.TryGetLockedEnemy(out anchor); }
-            anchor = _actor;
-            return destination == CooperationWarpDestination.BesideSister;
+                ? ProjectileReflectionShield3D.CanActivate(_actor, selected, effect.ShieldDuration, effect.ShieldRadius)
+                : !GameManager.Data.GetCombatStats(selected.Actor.Hash).statusDefense.Resolve(effect.Status.effect).immune;
         }
 
         private bool TryResolveCooperation(out int id, out CooperationEffect effect)
@@ -396,8 +425,8 @@ namespace Game.Runtime
             _mp.OnReturn += RestorePresentation;
             _tactics = new CompanionTactics3D(_actor, knight, _actions, attacks, sightRange, obstructionLayers, followDistance);
             _tactics.SetConfig(tactics);
-            _freeCast = _actions.Execution.RegisterDefinition(CastDefinition(0));
-            _paidCast = _actions.Execution.RegisterDefinition(CastDefinition(cooperationMpCost));
+            _freeCast = _actions.RegisterCooperationCast(CastDefinition(0), cooperationCastPose);
+            _paidCast = _actions.RegisterCooperationCast(CastDefinition(cooperationMpCost), cooperationCastPose);
             _actorRemoved = GameManager.Events.OnCharacterRemoved.Subscribe(OnActorRemoved);
             if (_mp.IsVanished) { OnVanish(); }
             return true;
@@ -462,13 +491,14 @@ namespace Game.Runtime
             if (_actions != null)
             {
                 CancelCast();
-                _actions.Execution.UnregisterDefinition(_freeCast);
-                _actions.Execution.UnregisterDefinition(_paidCast);
+                _actions.UnregisterCooperationCast(_freeCast);
+                _actions.UnregisterCooperationCast(_paidCast);
             }
             _actions = null;
             _owner = default;
             _groupWasDriving = false;
             _cooperationCooldowns.Clear();
+            _nextComboStep = 0;
         }
 
 #if UNITY_INCLUDE_TESTS

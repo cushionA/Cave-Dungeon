@@ -11,14 +11,6 @@ namespace Game.Runtime
         private const double FieldOrderHoldSeconds = 0.35;
         private const float FieldOrderStickThresholdSquared = 0.04f;
 
-        private static readonly BroadcastAction[] FieldOrderSlots =
-        {
-            BroadcastAction.Rally,
-            BroadcastAction.FocusFire,
-            BroadcastAction.DefendPoint,
-            BroadcastAction.ReleaseOrder,
-        };
-
         [Header("現場指示")]
         [SerializeField] private EncounterCombat3D encounterOrders;
         [SerializeField] private ExpeditionSummonDeployment3D explorationOrders;
@@ -29,10 +21,13 @@ namespace Game.Runtime
         private ActorRef _fieldOrderIssuer;
         private EncounterCombat3D _pressedEncounter;
         private ExpeditionSummonDeployment3D _pressedDeployment;
+        private (SaveManager Manager, ulong Revision) _pressedOrderSave;
+        private (EncounterSession3D Session, uint Version) _pressedOrderAttempt;
         private int _fieldOrderSlot;
         private RaycastHit[] _fieldOrderHits = new RaycastHit[16];
 
-        internal BroadcastAction ActiveFieldOrder => FieldOrderSlots[_fieldOrderSlot];
+        internal BroadcastAction ActiveFieldOrder => GameManager.CombatLoadout?.GetFieldOrder(_fieldOrderSlot)
+            ?? PlayerCombatLoadoutSelection.GetDefaultFieldOrder(_fieldOrderSlot);
 
         private void BindFieldOrder(InputAction action)
         {
@@ -54,13 +49,20 @@ namespace Game.Runtime
         private void BeginFieldOrder(InputAction.CallbackContext context)
         {
             CancelFieldOrderPress();
-            if (TryGetFieldOrderReceivers(out _pressedEncounter, out _pressedDeployment)) { _fieldOrderIssuer = _actor.Actor; }
+            SaveManager saves = GameManager.Saves;
+            if (saves == null || saves.IsApplyingLoad || !TryGetFieldOrderReceivers(out _pressedEncounter, out _pressedDeployment)) { return; }
+            _fieldOrderIssuer = _actor.Actor;
+            _pressedOrderSave = (saves, saves.LoadRevision);
+            EncounterSession3D session = _pressedEncounter != null ? _pressedEncounter.OrderSession : null;
+            _pressedOrderAttempt = (session, session != null ? session.AttemptVersion : 0);
         }
 
         private void CancelFieldOrder(InputAction.CallbackContext context) => CancelFieldOrderPress();
 
         private void CancelFieldOrderPress()
         {
+            _pressedOrderSave = default;
+            _pressedOrderAttempt = default;
             _fieldOrderIssuer = default;
             _pressedEncounter = null;
             _pressedDeployment = null;
@@ -74,6 +76,8 @@ namespace Game.Runtime
                 || _actor == null || !_actor.isActiveAndEnabled || !_actor.IsAlive) { return false; }
 
             EncounterCombat3D linkedEncounter = explorationOrders != null ? explorationOrders.OrderEncounter : null;
+            battle = EncounterCombat3D.FindStreamedOrderReceiver(_actor);
+            if (battle != null) { return true; }
             if (encounterOrders != null && encounterOrders.CanReceivePlayerOrders(_actor)) { battle = encounterOrders; }
             else if (linkedEncounter != null && linkedEncounter.CanReceivePlayerOrders(_actor)) { battle = linkedEncounter; }
             else if (explorationOrders != null && explorationOrders.CanReceiveExplorationOrders(_actor)) { deployment = explorationOrders; }
@@ -86,14 +90,19 @@ namespace Game.Runtime
             ActorRef issuer = _fieldOrderIssuer;
             EncounterCombat3D pressedEncounter = _pressedEncounter;
             ExpeditionSummonDeployment3D pressedDeployment = _pressedDeployment;
+            var save = _pressedOrderSave;
+            var attempt = _pressedOrderAttempt;
             CancelFieldOrderPress();
-            if (!issuer.IsValid || !TryGetFieldOrderReceivers(out EncounterCombat3D battle, out ExpeditionSummonDeployment3D deployment)
+            if (!issuer.IsValid || save.Manager == null || !ReferenceEquals(save.Manager, GameManager.Saves)
+                || save.Manager.IsApplyingLoad || save.Manager.LoadRevision != save.Revision || !TryGetFieldOrderReceivers(out EncounterCombat3D battle, out ExpeditionSummonDeployment3D deployment)
                 || _actor.Actor != issuer || !ReferenceEquals(battle, pressedEncounter)
-                || !ReferenceEquals(deployment, pressedDeployment)) { return; }
+                || !ReferenceEquals(deployment, pressedDeployment)
+                || !ReferenceEquals(battle != null ? battle.OrderSession : null, attempt.Session)
+                || (attempt.Session != null && attempt.Session.AttemptVersion != attempt.Version)) { return; }
 
             if (context.duration >= FieldOrderHoldSeconds)
             {
-                _fieldOrderSlot = (_fieldOrderSlot + 1) % FieldOrderSlots.Length;
+                _fieldOrderSlot = (_fieldOrderSlot + 1) % PlayerCombatLoadoutSelection.k_FieldOrderSlotCount;
                 return;
             }
 
