@@ -81,6 +81,7 @@ namespace Game.Runtime
             _staminaRecoveryWait = 0f;
             if (animationController != null)
             {
+                CaptureBodyMotions();
                 _animationOwner = actor;
                 animationController.Initialize3D(this, actor);
             }

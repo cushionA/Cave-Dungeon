@@ -30,13 +30,22 @@ namespace Game.Core
         public static bool TryPrepare(SaveDataStore store, int slot, int defeatedBalance,
             Func<string, bool> isSupportedScene, out ExpeditionRetry retry)
         {
+            return TryPrepare(store, slot, defeatedBalance, isSupportedScene, out retry, out _);
+        }
+
+        public static bool TryPrepare(SaveDataStore store, int slot, int defeatedBalance,
+            Func<string, bool> isSupportedScene, out ExpeditionRetry retry, out bool hasNoCheckpoint)
+        {
             retry = null;
+            hasNoCheckpoint = false;
             if (store == null || (uint)slot >= SaveManager.k_MaxSlots || defeatedBalance < 0) { return false; }
 
             ulong revision = store.GetSlotRevision(slot);
             ExpeditionSlot checkpoint = ExpeditionLaunch.ReadSlot(store, slot, isSupportedScene);
-            if (checkpoint.Status != ExpeditionSlotStatus.Ready || checkpoint.SavePointId == null
-                || store.GetSlotRevision(slot) != revision) { return false; }
+            if (store.GetSlotRevision(slot) != revision) { return false; }
+            hasNoCheckpoint = checkpoint.Status == ExpeditionSlotStatus.Empty
+                || (checkpoint.Status == ExpeditionSlotStatus.Ready && checkpoint.SavePointId == null);
+            if (checkpoint.Status != ExpeditionSlotStatus.Ready || hasNoCheckpoint) { return false; }
 
             retry = new ExpeditionRetry(store, checkpoint, revision, defeatedBalance);
             return true;

@@ -134,6 +134,11 @@ namespace Game.Runtime
         {
             if (Instance != null && Instance != this)
             {
+                // Single ロードで前の遠征が終了した後は、同じ管理者が次周の開始シーンを担当する。
+                if (!Instance.OriginScene.isLoaded && NextPlaythrough?.StartScenePath == gameObject.scene.path)
+                {
+                    Instance.OriginScene = gameObject.scene;
+                }
                 Destroy(gameObject);
                 return;
             }

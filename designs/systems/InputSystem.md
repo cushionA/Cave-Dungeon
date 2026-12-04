@@ -38,8 +38,15 @@ Update・入力コールバック・固定tickは `InputSamplingClock` の単調
 | `WeaponSwitch` | Tab／左トリガーで戦闘準備を開く。武器二枠・使用中の武器・物理盾を選べる。連携タブでは、所持している連携ワープを装備し、騎士の行き先をシスターのそばかロックオン中の敵の背後から選べる。[画面テスト](../../Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs) |
 | `GripSwitch` | G／右スティック押し込みで、装備した武器の片手・両手持ちを切り替える。両手持ちにすると選択中の盾の効果が止まる。[装備入力テスト](../../Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs) |
 | `Menu` | Esc／Startで消耗品ベルトの編集画面を開く。閉じると遠征操作に戻る。NPCとの会話中にも開いてしまう問題は `isolate-player-input-through-native-npc-conversation` で追跡する。[画面テスト](../../Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs)・[機能DB](../call-paths.json) |
-| `Map` | M／Selectの割当がある。3D遠征で地図を開く経路は未接続。ポーズ時の進行方針とマップピン・ミニマップは将来タスクで追跡する。[地図設計](MapSystem.md)・[将来タスク](../../docs/FUTURE_TASKS.md#ui--qol) |
+| `Map` | M／Selectで3D遠征の全体マップを開く。「閉じる」またはキャンセルで移動・戦闘の入力に戻る。ポーズ時の進行方針とマップピン・ミニマップは将来タスクで追跡する。[地図設計](MapSystem.md)・[将来タスク](../../docs/FUTURE_TASKS.md#ui--qol) |
+
+遠征HUDの「次の周回へ」「開始」「戻る」は、同じクリックで騎士の攻撃を予約しない。フィールドを直接クリックすると通常どおり攻撃する。
 
 ## 入力タイミングの変更
 
 入力の読取タイミングは各実装の契約に従う。2D試作の入力処理を修正するためのglobal `updateMode` の変更や、ランタイムからの手動 `InputSystem.Update()` は追加しない。操作感を変える場合は実機で入力・固定刻み・描画補間を含めて計測する。
+
+
+### 遠征の会話・戦術卓・増援編成
+
+工兵長やシスターとの会話中、または戦術卓を開いている間は騎士の入力をUIマップへ切り替える。会話の応答、戦術の保存・戻るだけを受け、終了時にはその画面が取得した探索入力を復帰する。増援編成はフィールドの操作と併用できるため、編成パネル内のクリックで騎士の攻撃を開始しない。パネル外のクリックは通常の攻撃を受け付ける。

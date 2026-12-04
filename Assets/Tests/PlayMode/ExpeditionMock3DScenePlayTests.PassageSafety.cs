@@ -1,0 +1,171 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.Collections.Generic;
+using Game.Runtime;
+using NUnit.Framework;
+using R3;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Game.Tests.PlayMode
+{
+    public sealed partial class ExpeditionMock3DScenePlayTests
+    {
+        [UnityTest]
+        public IEnumerator AuthoredPassages_WalkingOutAndBackRestoresMineAndReleasesBothFloors()
+        {
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            // The follower normally occupies the centreline just behind the knight at the turn.
+            Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister").gameObject.SetActive(false);
+            var areas = GameManager.LevelStreaming.Orchestrator;
+            var arrivals = new List<string>();
+            using var transitions = GameManager.Events.OnAreaTransition.Subscribe(pair => arrivals.Add(pair.toAreaId));
+            yield return WalkForward(knight, 10f);
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (areas.IsLoaded(k_PassageA) && Time.realtimeSinceStartup < deadline) { yield return null; }
+            Assert.IsFalse(areas.IsLoaded(k_PassageA));
+            Assert.AreEqual(k_PassageB, areas.ActiveScene);
+
+            for (int i = 0; i < 350 && knight.Motor.FeetPosition.z > -2f; i++)
+            {
+                knight.Motor.Simulate(Vector3.back, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(knight.Motor.FeetPosition.z, Is.LessThanOrEqualTo(-2f));
+            deadline = Time.realtimeSinceStartup + 5f;
+            while ((areas.IsLoaded(k_PassageA) || areas.IsLoaded(k_PassageB)) && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+            Assert.AreEqual(areas.PersistentScene, areas.ActiveScene);
+            Assert.AreEqual(k_Mock, GameManager.Flags.CurrentMapId);
+            Assert.That(knight.Motor.Ground.Surface.gameObject.scene, Is.EqualTo(_mock));
+            Assert.IsFalse(SceneManager.GetSceneByPath(k_PassageA).isLoaded);
+            Assert.IsFalse(SceneManager.GetSceneByPath(k_PassageB).isLoaded);
+            CollectionAssert.AreEqual(new[] { k_PassageA, k_PassageB, k_PassageA, areas.PersistentScene }, arrivals);
+
+            yield return WalkForward(knight, 8f);
+            Assert.AreEqual(k_PassageB, areas.ActiveScene);
+            Assert.That(knight.Motor.Ground.Surface.gameObject.scene.path, Is.EqualTo(k_PassageB));
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredPassages_HeldMovementWaitsForBothDestinationFloors()
+        {
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            LevelStreamingController streaming = GameManager.LevelStreaming;
+            PlaceKnight(knight, new Vector3(0f, 0.04f, -1f));
+            streaming.enabled = false; // Keep the normal queue pending while physics and movement continue.
+            yield return HoldTravelDirection(knight, Vector3.forward, 60);
+            Assert.IsTrue(streaming.Orchestrator.IsAreaLoadPending(k_PassageA));
+            Assert.That(knight.Motor.FeetPosition.z, Is.InRange(0.1f, 1.5f));
+            Assert.IsTrue(knight.Motor.IsGrounded);
+            Assert.AreEqual(_mock, knight.Motor.Ground.Surface.gameObject.scene);
+            streaming.enabled = true;
+            yield return WalkForward(knight, 4f);
+            Assert.AreEqual(k_PassageA, knight.Motor.Ground.Surface.gameObject.scene.path);
+
+            streaming.enabled = false;
+            yield return HoldTravelDirection(knight, Vector3.forward, 65);
+            Assert.IsTrue(streaming.Orchestrator.IsAreaLoadPending(k_PassageB));
+            Assert.That(knight.Motor.FeetPosition.z, Is.InRange(5.6f, 7.5f));
+            Assert.IsTrue(knight.Motor.IsGrounded);
+            Assert.AreEqual(k_PassageA, knight.Motor.Ground.Surface.gameObject.scene.path);
+            streaming.enabled = true;
+            yield return WalkForward(knight, 8f);
+            Assert.AreEqual(k_PassageB, knight.Motor.Ground.Surface.gameObject.scene.path);
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredPassages_ReturningWhileFirstLoadIsPendingKeepsTheMineActive()
+        {
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            LevelStreamingController streaming = GameManager.LevelStreaming;
+            streaming.enabled = false;
+            PlaceKnight(knight, new Vector3(0f, 0.04f, -1f));
+            yield return HoldTravelDirection(knight, Vector3.forward, 40);
+            Assert.IsTrue(streaming.Orchestrator.IsAreaLoadPending(k_PassageA));
+            yield return HoldTravelDirection(knight, Vector3.back, 70);
+            Assert.That(knight.Motor.FeetPosition.z, Is.LessThan(-1.8f));
+            bool released = false;
+            streaming.Orchestrator.OnAreaUnloadCompleted += scene => released |= scene == k_PassageA;
+            streaming.enabled = true;
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (!released && Time.realtimeSinceStartup < deadline)
+            {
+                knight.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(released);
+            Assert.AreEqual(streaming.Orchestrator.PersistentScene, streaming.Orchestrator.ActiveScene);
+            Assert.AreEqual(k_Mock, GameManager.Flags.CurrentMapId);
+            Assert.IsFalse(SceneManager.GetSceneByPath(k_PassageA).isLoaded);
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredPassage_FailedDestinationKeepsItsApproachWalkable()
+        {
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            const string missing = "Passage missing from the build";
+            var boundary = new SerializedObject(Find<AreaBoundaryTrigger3D>("Load passage A from mine"));
+            boundary.FindProperty("sceneToLoad").stringValue = missing;
+            boundary.ApplyModifiedPropertiesWithoutUndo();
+            PlaceKnight(knight, new Vector3(0f, 0.04f, -1f));
+            LogAssert.Expect(LogType.Error, $"[LevelStreamingController] Scene load failed for '{missing}'. No fallback scene configured.");
+            yield return HoldTravelDirection(knight, Vector3.forward, 65);
+            Assert.That(knight.Motor.FeetPosition.z, Is.InRange(0.1f, 1.5f));
+            Assert.IsTrue(knight.Motor.IsGrounded);
+            Assert.IsFalse(GameManager.LevelStreaming.Orchestrator.IsAreaLoadPending(missing));
+            yield return HoldTravelDirection(knight, Vector3.back, 24);
+            Assert.That(knight.Motor.FeetPosition.z, Is.LessThan(0f));
+            Assert.AreEqual(_mock, knight.Motor.Ground.Surface.gameObject.scene);
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredPerimeter_PlayerJumpAtSouthAndSideWallsKeepsTheSlotPlayable()
+        {
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            GameManager.Saves.SetActiveSlot(1);
+            var starts = new[] { new Vector3(2f, 0.04f, -14f), new Vector3(-5.6f, 0.04f, -8f), new Vector3(5.6f, 0.04f, -8f) };
+            var directions = new[] { Vector3.back, Vector3.left, Vector3.right };
+            for (int side = 0; side < starts.Length; side++)
+            {
+                PlaceKnight(knight, starts[side]);
+                yield return HoldTravelDirection(knight, Vector3.zero, 4);
+                Assert.IsTrue(knight.Motor.IsGrounded);
+                Assert.IsTrue(knight.Motor.SimulatePlayerStep(directions[side], true, Time.fixedDeltaTime, knight, GameManager.Actions));
+                yield return new WaitForFixedUpdate();
+                yield return HoldTravelDirection(knight, directions[side], 85);
+                Assert.IsTrue(knight.Motor.IsGrounded, $"The jump at {directions[side]} must land inside the mine.");
+                Assert.AreEqual(_mock, knight.Motor.Ground.Surface.gameObject.scene);
+                Assert.IsTrue(knight.IsAlive);
+                Vector3 landing = knight.Motor.FeetPosition;
+                yield return HoldTravelDirection(knight, -directions[side], 12);
+                Assert.That(Vector3.Dot(knight.Motor.FeetPosition - landing, -directions[side]), Is.GreaterThan(0.3f));
+                Assert.AreEqual(1, GameManager.Saves.ActiveSlotIndex);
+            }
+        }
+
+        private static IEnumerator HoldTravelDirection(CharacterActor3D knight, Vector3 direction, int steps)
+        {
+            for (int step = 0; step < steps; step++)
+            {
+                knight.Motor.Simulate(direction, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+        }
+    }
+}
+#endif

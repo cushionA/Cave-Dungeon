@@ -953,12 +953,13 @@ namespace Game.Tests.PlayMode
             }
         }
 
-        public enum MeleeGuardCase { Visible, Default, OtherTarget, Occluded, FormerTarget, SeparatePhysicsScene }
+        public enum MeleeGuardCase { Visible, Default, OtherTarget, Occluded, FormerTarget, SeparatePhysicsScene, NarrowOutside, NarrowEdge, WideInside }
 
         private static readonly MeleeGuardCase[] MeleeGuardCases =
         {
             MeleeGuardCase.Visible, MeleeGuardCase.Default, MeleeGuardCase.OtherTarget,
             MeleeGuardCase.Occluded, MeleeGuardCase.FormerTarget, MeleeGuardCase.SeparatePhysicsScene,
+            MeleeGuardCase.NarrowOutside, MeleeGuardCase.NarrowEdge, MeleeGuardCase.WideInside,
         };
 
         [UnityTest]
@@ -1020,10 +1021,15 @@ namespace Game.Tests.PlayMode
                 Assert.AreNotEqual(target, defender.Actor);
             }
 
+            bool expectsGuard = test is MeleeGuardCase.Visible or MeleeGuardCase.NarrowEdge or MeleeGuardCase.WideInside;
+            float facingAngle = test switch { MeleeGuardCase.NarrowOutside => 60f, MeleeGuardCase.NarrowEdge => 45f,
+                MeleeGuardCase.WideInside => 120f, _ => 0f };
+            defender.transform.rotation = Quaternion.Euler(0f, facingAngle, 0f);
             int guard = defender.Actor.Hash;
             GameManager.Data.GetCombatStats(guard).guardStats = new GuardStats
             {
                 guardDirection = GuardDirection.Front,
+                horizontalGuardAngle3D = test == MeleeGuardCase.WideInside ? 270f : facingAngle > 0f ? 90f : 0f,
                 slashCut = 0.5f,
             };
             DamageResult hit = default;
@@ -1037,8 +1043,8 @@ namespace Game.Tests.PlayMode
                 yield return new WaitForFixedUpdate();
                 Assert.IsTrue(actions.Execution.TryGetInstance(instance, out ActionExecution windup));
                 Assert.AreEqual(AnimationPhase.Anticipation, windup.phase);
-                Assert.AreEqual(test == MeleeGuardCase.Visible, GameManager.Data.GetDefenseState(guard).isGuarding);
-                if (test == MeleeGuardCase.Visible)
+                Assert.AreEqual(expectsGuard, GameManager.Data.GetDefenseState(guard).isGuarding);
+                if (expectsGuard)
                 {
                     Assert.AreEqual(0L, hit.actionInstanceId);
                     for (int step = 0; step < 25 && hit.actionInstanceId == 0; step++) { yield return new WaitForFixedUpdate(); }
@@ -1257,6 +1263,27 @@ namespace Game.Tests.PlayMode
             }
         }
 #endif
+
+        [UnityTest]
+        public IEnumerator IncomingShots_UseTheAuthoredHorizontalGuardArc()
+        {
+            CharacterActor3D knight = Actor("Shooter", Vector3.forward * 6f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D defender = Actor("Guard", Vector3.zero, CharacterBelong.Enemy, CharacterFeature.Minion);
+            defender.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            yield return null;
+            ProjectileManager3D shots = GameManager.Projectiles3D;
+            foreach (var (width, incoming, expected) in new[] {
+                (90f, 45f, true), (90f, 60f, false), (270f, 120f, true), (270f, 150f, false), (0f, 60f, true) })
+            {
+                GameManager.Data.GetCombatStats(defender.ObjectHash).guardStats = new GuardStats
+                { guardDirection = GuardDirection.Front, horizontalGuardAngle3D = width };
+                Vector3 heading = Quaternion.Euler(0f, incoming, 0f) * Vector3.forward;
+                SpawnGuardTestShot(knight, defender, heading * 2f, -heading);
+                Physics.SyncTransforms();
+                Assert.AreEqual(expected, shots.HasIncomingGuardableShot(defender, 0.45f, 0), $"Width {width}, source {incoming}");
+                shots.ClearAll();
+            }
+        }
 
         private void SpawnGuardTestShot(CharacterActor3D source, CharacterActor3D defender, Vector3 offset, Vector3 direction)
         {

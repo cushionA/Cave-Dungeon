@@ -7,9 +7,25 @@ namespace Game.Core
 {
     public enum CooperationWarpDestination { BesideSister = 0, BehindLockedEnemy = 1 }
 
+    public enum CooperationTarget { Sister, LockedEnemy, NearestEnemy, LowestHealthEnemy, Knight }
+
+    [Serializable]
+    public struct CooperationTargetStep
+    {
+        public CooperationTarget primary;
+        public CooperationTarget backup;
+
+        public bool IsValid => (uint)primary <= (uint)CooperationTarget.Knight && (uint)backup <= (uint)CooperationTarget.Knight;
+    }
+
     /// <summary>騎士の装備と魔法枠をセーブスロットに保存する。</summary>
     public sealed class PlayerCombatLoadoutSelection : ISaveableWithMissingEntry
     {
+        public const int k_MaxCooperationSteps = 3;
+        public const int k_FieldOrderSlotCount = 4;
+        private static readonly BroadcastAction[] s_DefaultFieldOrders =
+            { BroadcastAction.Rally, BroadcastAction.FocusFire, BroadcastAction.DefendPoint, BroadcastAction.ReleaseOrder };
+
         public const int k_SpellSlotCount = 3;
         public const int k_WeaponSlotCount = 2;
         public const int k_EmptyItem = -1;
@@ -43,11 +59,18 @@ namespace Game.Core
             public bool cooperationInitialized;
             public int? cooperationId;
             public int? warpDestination;
+            public JToken cooperationSteps;
             public int[] weaponIds;
             public int activeWeaponSlot;
             public int shieldId = k_EmptyItem;
+            public int[] fieldOrders;
         }
 
+        private readonly Dictionary<int, CooperationTargetStep[]> _cooperationSteps = new();
+        public ulong CooperationSettingsRevision { get; private set; }
+        public int CooperationStepCount => _cooperationSteps.TryGetValue(CooperationId, out var steps) ? steps.Length : 0;
+
+        private readonly BroadcastAction[] _fieldOrders = (BroadcastAction[])s_DefaultFieldOrders.Clone();
         private readonly InventoryManager _inventory;
         private readonly BeltShortcut _spellSlots = new BeltShortcut(k_SpellSlotCount);
         private readonly BeltShortcut _weaponSlots = new BeltShortcut(k_WeaponSlotCount);
@@ -171,6 +194,7 @@ namespace Game.Core
         public bool TryEquipCooperation(int itemId)
         {
             if (!Owns(itemId, ItemCategory.CompanionMagic)) { return false; }
+            if (CooperationId != itemId) { CooperationSettingsRevision++; }
             CooperationId = itemId;
             IsCooperationInitialized = true;
             return true;
@@ -183,7 +207,46 @@ namespace Game.Core
             {
                 return false;
             }
+            if (WarpDestination != destination) { CooperationSettingsRevision++; }
             WarpDestination = destination;
+            return true;
+        }
+
+        public CooperationTargetStep GetCooperationStep(int index) => _cooperationSteps[CooperationId][index];
+
+        public bool TrySetCooperationStep(int index, CooperationTargetStep step)
+        {
+            int count = CooperationStepCount;
+            if (!Owns(CooperationId, ItemCategory.CompanionMagic) || !step.IsValid
+                || index < 0 || index > count || index >= k_MaxCooperationSteps) { return false; }
+            var updated = new CooperationTargetStep[Math.Max(index + 1, count)];
+            if (count > 0) { Array.Copy(_cooperationSteps[CooperationId], updated, count); }
+            updated[index] = step;
+            _cooperationSteps[CooperationId] = updated;
+            CooperationSettingsRevision++;
+            return true;
+        }
+
+        public bool TryRemoveCooperationStep(int index)
+        {
+            if (!Owns(CooperationId, ItemCategory.CompanionMagic) || (uint)index >= CooperationStepCount) { return false; }
+            var steps = new List<CooperationTargetStep>(_cooperationSteps[CooperationId]);
+            steps.RemoveAt(index);
+            if (steps.Count == 0) { _cooperationSteps.Remove(CooperationId); }
+            else { _cooperationSteps[CooperationId] = steps.ToArray(); }
+            CooperationSettingsRevision++;
+            return true;
+        }
+
+        public static BroadcastAction GetDefaultFieldOrder(int slot) => s_DefaultFieldOrders[slot];
+        public BroadcastAction GetFieldOrder(int slot) => _fieldOrders[slot];
+
+        public bool TryAssignFieldOrder(int slot, BroadcastAction action)
+        {
+            if ((uint)slot >= k_FieldOrderSlotCount || !FieldOrderCatalog.Allows(action, FieldOrderIssuer.Player)) { return false; }
+            int previous = Array.IndexOf(_fieldOrders, action);
+            if (previous >= 0) { _fieldOrders[previous] = _fieldOrders[slot]; }
+            _fieldOrders[slot] = action;
             return true;
         }
 
@@ -250,9 +313,11 @@ namespace Game.Core
                 cooperationInitialized = IsCooperationInitialized,
                 cooperationId = CooperationId,
                 warpDestination = (int)WarpDestination,
+                cooperationSteps = _cooperationSteps.Count > 0 ? JObject.FromObject(_cooperationSteps) : null,
                 weaponIds = new[] { GetWeaponId(0), GetWeaponId(1) },
                 activeWeaponSlot = ActiveWeaponSlot,
                 shieldId = ShieldId,
+                fieldOrders = Array.ConvertAll(_fieldOrders, action => (int)action),
             };
         }
 
@@ -282,6 +347,7 @@ namespace Game.Core
                     if (grant.itemId >= 0 && IsStarterCategory(grant.category)) { _resolvedStarterGrants.Add(grant); }
                 }
             }
+            RestoreFieldOrders(snapshot?.fieldOrders);
             RestoreWeapons(snapshot);
             int shieldId = snapshot?.shieldId ?? k_EmptyItem;
             ShieldId = Owns(shieldId, ItemCategory.Shield) ? shieldId : k_EmptyItem;
@@ -291,6 +357,22 @@ namespace Game.Core
             CooperationId = IsCooperationInitialized && Owns(cooperationId, ItemCategory.CompanionMagic) ? cooperationId : k_EmptyItem;
             WarpDestination = snapshot?.warpDestination == (int)CooperationWarpDestination.BehindLockedEnemy
                 ? CooperationWarpDestination.BehindLockedEnemy : CooperationWarpDestination.BesideSister;
+            CooperationSettingsRevision++;
+            _cooperationSteps.Clear();
+            if (snapshot?.cooperationSteps is JObject storedSteps)
+            {
+                foreach (var pair in storedSteps.Properties())
+                {
+                    if (!int.TryParse(pair.Name, out int id) || !Owns(id, ItemCategory.CompanionMagic)
+                        || pair.Value is not JArray entries || entries.Count == 0 || entries.Count > k_MaxCooperationSteps) { continue; }
+                    try
+                    {
+                        var steps = entries.ToObject<CooperationTargetStep[]>();
+                        if (steps != null && Array.TrueForAll(steps, step => step.IsValid)) { _cooperationSteps[id] = steps; }
+                    }
+                    catch (JsonException) { /* Ignore an unreadable combo without discarding the rest of the loadout. */ }
+                }
+            }
             int[] spellIds = snapshot?.spellIds ?? Array.Empty<int>();
             for (int i = 0; i < k_SpellSlotCount; i++)
             {
@@ -298,6 +380,18 @@ namespace Game.Core
             }
             int activeSlot = snapshot?.activeSpellSlot ?? 0;
             _spellSlots.Select(IsValidSlot(activeSlot) ? activeSlot : 0);
+        }
+
+        private void RestoreFieldOrders(int[] saved)
+        {
+            Array.Copy(s_DefaultFieldOrders, _fieldOrders, k_FieldOrderSlotCount);
+            if (saved == null || saved.Length != k_FieldOrderSlotCount) { return; }
+            for (int i = 0; i < saved.Length; i++)
+            {
+                if ((uint)saved[i] > byte.MaxValue || !FieldOrderCatalog.Allows((BroadcastAction)saved[i], FieldOrderIssuer.Player)
+                    || Array.IndexOf(saved, saved[i]) != i) { return; }
+            }
+            for (int i = 0; i < saved.Length; i++) { _fieldOrders[i] = (BroadcastAction)saved[i]; }
         }
 
         private void RestoreWeapons(Snapshot snapshot)

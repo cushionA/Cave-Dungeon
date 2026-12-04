@@ -471,8 +471,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1, y: 6, z: 1}
+  m_Center: {x: 0, y: 2.5, z: 0}
 --- !u!33 &64090617
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -643,6 +643,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
+  - component: {fileID: 161390475}
   - component: {fileID: 161390474}
   - component: {fileID: 161390473}
   - component: {fileID: 161390472}
@@ -654,6 +655,23 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &161390475
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 161390470}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc9bf0b7bef649fdb427c2502f42c580, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionHud3D
+  player: {fileID: 1606096587}
+  sister: {fileID: 663687373}
+  encounter: {fileID: 206502269}
+  arenaFloor: {fileID: 936288603}
+  bossName: 坑道の番人
 --- !u!114 &161390471
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -694,7 +712,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
   m_PanelSettings: {fileID: 11400000, guid: 4787b204cc277964da12454843ec80a8, type: 2}
   m_ParentUI: {fileID: 0}
-  sourceAsset: {fileID: 0}
+  sourceAsset: {fileID: 9197481963319205126, guid: faf50718995645df96a644ac6991bb0c, type: 3}
   m_SortingOrder: 0
   m_Position: 0
   m_WorldSpaceSizeMode: 1
@@ -1475,8 +1493,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1, y: 6, z: 1}
+  m_Center: {x: 0, y: 2.5, z: 0}
 --- !u!33 &475226404
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -2135,8 +2153,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1, y: 6, z: 1}
+  m_Center: {x: 0, y: 2.5, z: 0}
 --- !u!33 &593082229
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -2514,8 +2532,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1, y: 6, z: 1}
+  m_Center: {x: 0, y: 2.5, z: 0}
 --- !u!33 &661017569
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -2825,6 +2843,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: GameCode::Game.Runtime.CharacterActor3D
   characterInfo: {fileID: 11400000, guid: d72c02b48cf1c5445bc1adaa6780a741, type: 2}
+  animationController: {fileID: 618301002}
+  attackMotions:
+  - attack: {fileID: 11400000, guid: 0f499d332469dacda9f7a0237ee3f600, type: 2}
+    motion: {fileID: 11400000, guid: 84411b7aeb02515ea0ff692cf49a4a00, type: 2}
+  - attack: {fileID: 11400000, guid: 7295114ea564084dfb3c47f8085f9841, type: 2}
+    motion: {fileID: 11400000, guid: b75979f8ec2258929d74cfea684fbef1, type: 2}
 --- !u!114 &663687370
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2939,6 +2963,7 @@ MonoBehaviour:
     m_Bits: 1
   cooperationRange: 6
   cooperationDuration: 0.35
+  cooperationCastPose: {fileID: 7400000, guid: 28cad1148dac5db59e21ab642d749180, type: 2}
   cooperationMpCost: 12
   cooperationCooldown: 8
   wardDuration: 2
@@ -3085,6 +3110,7 @@ GameObject:
   - component: {fileID: 699101747}
   - component: {fileID: 699101746}
   - component: {fileID: 699101745}
+  - component: {fileID: 1811120021}
   m_Layer: 0
   m_Name: Load passage A before return gap
   m_TagString: Untagged
@@ -3107,6 +3133,7 @@ MonoBehaviour:
   sceneToLoad: Assets/Scenes/StreamingAreaA3DTestScene.unity
   sceneToUnload: 
   expectedEntryDirection: {x: 0, y: -1}
+  passageBarrier: {fileID: 1811120021}
 --- !u!54 &699101746
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -3153,8 +3180,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 5, y: 2, z: 0.75}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 5.4, y: 9, z: 0.75}
+  m_Center: {x: 0, y: 2.1, z: 0}
 --- !u!4 &699101748
 Transform:
   m_ObjectHideFlags: 0
@@ -3835,8 +3862,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 5, y: 2, z: 0.75}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 5.4, y: 9, z: 0.75}
+  m_Center: {x: 0, y: 2.1, z: 0}
 --- !u!4 &946761897
 Transform:
   m_ObjectHideFlags: 0
@@ -4210,6 +4237,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1183481719}
+  - component: {fileID: 618301001}
+  - component: {fileID: 618301002}
   m_Layer: 0
   m_Name: Sister presentation
   m_TagString: Untagged
@@ -4264,6 +4293,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f2707ab058fd448aaf93b3a0359f7638, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionSquadPanel
+  characterInput: {fileID: 1606096587}
   squadManager: {fileID: 505148508}
   encounterBudget: {fileID: 1834883505}
   startInReinforcementMode: 0
@@ -4536,8 +4566,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1, y: 6, z: 1}
+  m_Center: {x: 0, y: 2.5, z: 0}
 --- !u!33 &1244273239
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -4856,8 +4886,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1, y: 6, z: 1}
+  m_Center: {x: 0, y: 2.5, z: 0}
 --- !u!33 &1287325135
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -6093,6 +6123,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: GameCode::Game.Runtime.CharacterActor3D
   characterInfo: {fileID: 11400000, guid: 49a7d0814f8fef04bbcf112b793101ac, type: 2}
   animationController: {fileID: 1606096598}
+  flinchPose: {fileID: 7400000, guid: 86ea6016b4a2581f9a1944c7dea65cfe, type: 2}
+  guardBreakPose: {fileID: 7400000, guid: 28d913c0c49c578b8123cffeb4c1f708, type: 2}
+  knockbackPose: {fileID: 7400000, guid: 44962c569e9a5b54b29670bc5865c8db, type: 2}
+  wakeUpPose: {fileID: 7400000, guid: 3755b28b76455dbda9bf9c3521792e4f, type: 2}
+  deathPose: {fileID: 7400000, guid: b58a437783d25e99b009a918830ae6d2, type: 2}
 --- !u!114 &1606096592
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6707,8 +6742,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1, y: 6, z: 1}
+  m_Center: {x: 0, y: 2.5, z: 0}
 --- !u!33 &1796694179
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -6819,8 +6854,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1, y: 6, z: 1}
+  m_Center: {x: 0, y: 2.5, z: 0}
 --- !u!33 &1840553838
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -6860,6 +6895,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d39d774ce5dd4da693c513bfb3544197, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionNextPlaythroughPanel
+  playerInput: {fileID: 1606096587}
   clearEncounter: {fileID: 206502269}
   startScenePath: Assets/Scenes/ExpeditionMock3DScene.unity
   saveFolder: ExpeditionMock3D
@@ -7306,6 +7342,7 @@ GameObject:
   - component: {fileID: 2044349834}
   - component: {fileID: 2044349833}
   - component: {fileID: 2044349832}
+  - component: {fileID: 1811120020}
   m_Layer: 0
   m_Name: Load passage A from mine
   m_TagString: Untagged
@@ -7328,6 +7365,7 @@ MonoBehaviour:
   sceneToLoad: Assets/Scenes/StreamingAreaA3DTestScene.unity
   sceneToUnload: 
   expectedEntryDirection: {x: 0, y: 1}
+  passageBarrier: {fileID: 1811120020}
 --- !u!54 &2044349833
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -7374,8 +7412,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 5, y: 2, z: 0.75}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 5.4, y: 9, z: 0.75}
+  m_Center: {x: 0, y: 2.1, z: 0}
 --- !u!4 &2044349835
 Transform:
   m_ObjectHideFlags: 0
@@ -9008,6 +9046,8 @@ GameObject:
   - component: {fileID: 2893935337011293975}
   - component: {fileID: 3240876702731693568}
   - component: {fileID: 3328388667562128246}
+  - component: {fileID: 618301003}
+  - component: {fileID: 618301004}
   m_Layer: 9
   m_Name: '[PLACEHOLDER] Drill engineer template'
   m_TagString: Untagged
@@ -9040,6 +9080,10 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.CharacterActor3D
   characterInfo: {fileID: 11400000, guid: fa09e1d8cb6f491afa7615f8cc7cf75b, type: 2}
+  animationController: {fileID: 618301004}
+  attackMotions:
+  - attack: {fileID: 11400000, guid: 0f499d332469dacda9f7a0237ee3f600, type: 2}
+    motion: {fileID: 11400000, guid: 84411b7aeb02515ea0ff692cf49a4a00, type: 2}
 --- !u!4 &3328388667562128245
 Transform:
   m_ObjectHideFlags: 0
@@ -11443,6 +11487,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
+  - component: {fileID: 1732215113}
   - component: {fileID: 1732215112}
   - component: {fileID: 1732215111}
   m_Layer: 0
@@ -11452,6 +11497,61 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1732215113
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1732215110}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b0dfa41f3784e64bb2491dcce95911b, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionWorldMap3D
+  knight: {fileID: 1606096591}
+  mapTemplate: {fileID: 9197481963319205126, guid: a6e225384e05499c9a445026b06ca57c, type: 3}
+  areas:
+  - scenePath: Assets/Scenes/ExpeditionMock3DScene.unity
+    shape:
+      areaId: mine
+      bounds:
+        serializedVersion: 2
+        x: -7
+        y: -15.5
+        width: 14
+        height: 17
+      displayName: 坑道入口
+  - scenePath: Assets/Scenes/StreamingAreaA3DTestScene.unity
+    shape:
+      areaId: passage-a
+      bounds:
+        serializedVersion: 2
+        x: -2.5
+        y: 0
+        width: 5
+        height: 7.5
+      displayName: 坑道の連絡路
+  - scenePath: Assets/Scenes/StreamingAreaB3DTestScene.unity
+    shape:
+      areaId: passage-b
+      bounds:
+        serializedVersion: 2
+        x: -2.5
+        y: 7.0
+        width: 5
+        height: 5.5
+      displayName: 坑道奥
+  - scenePath: Assets/Scenes/ExpeditionMock3DScene.unity
+    shape:
+      areaId: sentinel-arena
+      bounds:
+        serializedVersion: 2
+        x: -2.5
+        y: 12.4
+        width: 5
+        height: 4.8
+      displayName: 番人の闘技場
 --- !u!114 &1732215111
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12674,6 +12774,310 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!1 &1811120000
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1811120004}
+  - component: {fileID: 1811120003}
+  - component: {fileID: 1811120002}
+  - component: {fileID: 1811120001}
+  m_Layer: 0
+  m_Name: Return to mine and release A
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1811120001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1811120000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddefb8fd1f554fb180bc9f7e162a5333, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: GameCode::Game.Runtime.AreaBoundaryTrigger3D
+  sceneToLoad: ExpeditionMock3DScene
+  sceneToUnload: Assets/Scenes/StreamingAreaA3DTestScene.unity
+  expectedEntryDirection: {x: 0, y: -1}
+--- !u!54 &1811120002
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1811120000}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!65 &1811120003
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1811120000}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 14, y: 9, z: 14}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!4 &1811120004
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1811120000}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 3, z: -8.6}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1811120010
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1811120014}
+  - component: {fileID: 1811120013}
+  - component: {fileID: 1811120012}
+  - component: {fileID: 1811120011}
+  m_Layer: 0
+  m_Name: Return to A and release B
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1811120011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1811120010}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ddefb8fd1f554fb180bc9f7e162a5333, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: GameCode::Game.Runtime.AreaBoundaryTrigger3D
+  sceneToLoad: Assets/Scenes/StreamingAreaA3DTestScene.unity
+  sceneToUnload: Assets/Scenes/StreamingAreaB3DTestScene.unity
+  expectedEntryDirection: {x: 0, y: -1}
+--- !u!54 &1811120012
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1811120010}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 0
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
+--- !u!65 &1811120013
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1811120010}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 5.4, y: 9, z: 3.1}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!4 &1811120014
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1811120010}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 3, z: 3.05}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &1811120020
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2044349831}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 5.4, y: 9, z: 0.12}
+  m_Center: {x: 0, y: 2.1, z: 1.29}
+--- !u!65 &1811120021
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 699101744}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 5.4, y: 9, z: 0.12}
+  m_Center: {x: 0, y: 2.1, z: -1.52}
+--- !u!95 &618301001
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1183481718}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 0a5cbce64d285554960d654638c49622, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage:
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &618301002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1183481718}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53b15d4bc94658847af0cec7e7c679f1, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: GameCode::Game.Runtime.CharacterAnimationController
+--- !u!95 &618301003
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1075246672150661238}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 0a5cbce64d285554960d654638c49622, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage:
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &618301004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1075246672150661238}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 53b15d4bc94658847af0cec7e7c679f1, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: GameCode::Game.Runtime.CharacterAnimationController
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -12714,3 +13118,5 @@ SceneRoots:
   - {fileID: 330036837}
   - {fileID: 175381132}
   - {fileID: 1370094732}
+  - {fileID: 1811120004}
+  - {fileID: 1811120014}

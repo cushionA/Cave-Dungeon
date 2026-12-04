@@ -58,6 +58,70 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator GrowthTab_WhenPartyEarnsExperienceUpdatesBeforeAndAfterLevelUp()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            TestSceneHelper.CreateGameManager();
+            GameManager.Instance.enabled = false;
+            EnableBatchInput();
+            Keyboard keyboard = AddDevice<Keyboard>();
+            Mouse mouse = AddDevice<Mouse>();
+            InputActionAsset actions = InputActionAsset.FromJson(AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/InputSystem_Actions.inputactions").ToJson());
+            _assets.Add(actions);
+            PlayerCombatLoadout3D loadout = CreateKnight(actions, out CharacterActor3D knight, out PlayerInput input, out PlayerProgression3D growth);
+            CharacterActor3D sister = CreatePartyMember("Sister", CharacterBelong.Ally, CharacterFeature.Companion, Vector3.left * 2f);
+            CharacterActor3D enemy = CreatePartyMember("Target", CharacterBelong.Enemy, CharacterFeature.Minion, Vector3.forward * 3f);
+            SetField(growth, "companion", sister);
+            SetField(enemy.gameObject.AddComponent<DefeatExperience3D>(), "experience", 100);
+            _knightObject.SetActive(true);
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+            UIDocument document = CreatePanel(loadout);
+            yield return null;
+
+            Tap(keyboard, new KeyboardState(Key.Tab), new KeyboardState());
+            yield return null;
+            VisualElement root = document.rootVisualElement;
+            Assert.AreEqual("UI", input.currentActionMap.name);
+            Submit(root, "loadout-tab-growth");
+            Assert.AreEqual("残り 0 pt", root.Q<Label>("loadout-points").text);
+            Assert.IsFalse(root.Q<Button>("loadout-stat-Vit").enabledInHierarchy);
+            Assert.IsTrue(growth.TryAwardExploration("growth-ui-survey", 25));
+            yield return null;
+            yield return null;
+            Assert.That(root.Query<Label>().ToList().Find(label => label.text?.StartsWith("Lv. ") == true).text, Does.Contain("25/100"));
+            Assert.IsFalse(root.Q<Button>("loadout-stat-Vit").enabledInHierarchy);
+            AttackMotionData motion = new AttackMotionData { attackElement = Element.Slash, motionValue = 100f };
+            Assert.IsTrue(CombatDataHelper.TryCaptureAttack(sister.ObjectHash, motion, GameManager.Data, GameManager.Actors, out AttackContext captured));
+            DamageData hit = CombatDataHelper.BuildDamageData(sister.ObjectHash, enemy.ObjectHash, motion, captured.AttackStats);
+            captured.ApplyTo(ref hit, enemy.Actor);
+            Assert.IsTrue(enemy.GetComponent<DamageReceiver>().ReceiveDamage3D(hit, sister.transform.position).isKill);
+            yield return null;
+            yield return null;
+            Assert.That(root.Query<Label>().ToList().Find(label => label.text?.StartsWith("Lv. ") == true).text, Does.Contain("Lv. 2").And.Contain("25/200"));
+            for (int points = 3; points > 0; points--)
+            {
+                Assert.AreEqual($"残り {points} pt", root.Q<Label>("loadout-points").text);
+                Submit(root, "loadout-stat-Vit");
+            }
+            Assert.AreEqual(0, growth.AvailablePoints);
+            Assert.AreEqual(3, growth.AllocatedStats.vit);
+            Assert.IsFalse(root.Q<Button>("loadout-stat-Vit").enabledInHierarchy);
+        }
+
+        private CharacterActor3D CreatePartyMember(string label, CharacterBelong side, CharacterFeature role, Vector3 position)
+        {
+            var member = new GameObject(label);
+            member.transform.SetParent(_knightObject.transform, false);
+            member.transform.localPosition = position;
+            var actor = member.AddComponent<CharacterActor3D>();
+            Game.Core.CharacterInfo info = TestSceneHelper.CreateTestCharacterInfo(side, role);
+            _assets.Add(info);
+            actor.SetCharacterInfoForTest(info);
+            return actor;
+        }
+
+        [UnityTest]
         public IEnumerator FieldLoadout_WhenOpenedFromKeyboardOrPad_EquipsOwnedItemsAndSpendsEarnedPoints()
         {
             TestSceneHelper.Cleanup();
@@ -269,6 +333,16 @@ namespace Game.Tests.PlayMode
 
             Submit(root, warpButton);
             Assert.AreEqual("シスターのそば（選択中）", root.Q<Button>(besideButton).text);
+            Submit(root, "loadout-coop-step-add");
+            Submit(root, "loadout-coop-step-primary-0");
+            Assert.That(root.Q<Button>("loadout-coop-step-primary-0").text, Does.Contain("ロック中の敵"));
+            Submit(root, "loadout-coop-step-add");
+            Submit(root, "loadout-coop-step-backup-1");
+            Assert.IsNotNull(root.Q<Button>("loadout-coop-step-primary-1"));
+            Submit(root, "loadout-coop-step-remove-1");
+            Submit(root, "loadout-coop-step-remove-0");
+            Assert.IsNull(root.Q<Button>("loadout-coop-step-primary-0"));
+
             Assert.AreEqual("ロック中の敵の背後", root.Q<Button>(behindButton).text);
             Submit(root, behindButton);
             Assert.AreEqual(CooperationWarpDestination.BehindLockedEnemy, loadout.CurrentWarpDestination);

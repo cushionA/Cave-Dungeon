@@ -14,7 +14,7 @@ using CharacterInfo = Game.Core.CharacterInfo;
 
 namespace Game.Tests.PlayMode
 {
-    public sealed class PlayerFieldOrderInput3DPlayTests
+    public sealed partial class PlayerFieldOrderInput3DPlayTests
     {
         private readonly InputTestFixture _devices = new InputTestFixture();
         private readonly List<CharacterInfo> _actorSettings = new List<CharacterInfo>();
@@ -208,6 +208,24 @@ namespace Game.Tests.PlayMode
             _devices.currentTime += 0.08;
             PressPad(false, look);
             Assert.AreEqual(BroadcastAction.FocusFire, _encounter.ActiveOrder);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator SlotReload_InvalidatesShortAndLongFieldOrderPresses()
+        {
+            SaveManager saves = GameManager.Saves;
+            Assert.IsNotNull(saves.Save(0));
+            foreach (double held in new[] { 0.08, 0.45 })
+            {
+                PressKeyboard(true);
+                Assert.IsTrue(saves.Load(0));
+                ReleaseKeyboard(held);
+                Assert.IsNull(_encounter.ActiveOrder);
+                Assert.AreEqual(BroadcastAction.Rally, _adapter.ActiveFieldOrder);
+            }
+            TapKeyboard();
+            Assert.AreEqual(BroadcastAction.Rally, _encounter.ActiveOrder);
             yield return null;
         }
 

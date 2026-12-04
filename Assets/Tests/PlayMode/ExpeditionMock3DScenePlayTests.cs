@@ -443,6 +443,49 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator StarterSupplies_WhenOnlyPartFitsNotifyOnceAndAllowCollectingTheRemainder()
+        {
+            _pickupDevices = new InputTestFixture();
+            _pickupDevices.Setup();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            ConfigurePickupKeyboard(knight, keyboard, mouse);
+            yield return new WaitForFixedUpdate();
+
+            InventoryManager inventory = GameManager.Inventory;
+            int notices = 0;
+            knight.InventoryPickupFull += () => notices++;
+            const int filler = 8791;
+            foreach ((string name, int id, int amount) in new[] { ("Healing draught supplies", 4101, 3), ("Ember flask supplies", 4102, 2) })
+            {
+                NpcInteraction3D supplies = Find<NpcInteraction3D>(name);
+                ConsumableDefinition item = knight.GetComponent<PlayerItemUse3D>().Items.Single(option => option.ItemId == id);
+                int openSlots = InventoryManager.k_MaxSlotCount - inventory.RegularSlotCount;
+                if (openSlots == 0) { inventory.Remove(filler, 1); }
+                Assert.AreEqual(item.MaxStack - 1, inventory.Add(id, ItemCategory.Consumable, item.MaxStack - 1, item.MaxStack));
+                int missing = InventoryManager.k_MaxSlotCount - inventory.RegularSlotCount;
+                Assert.AreEqual(missing, inventory.Add(filler, ItemCategory.Material, missing, 1));
+                ExpeditionSavePoint3D.PlaceKnight(knight, supplies.transform.position + Vector3.up * .04f, knight.transform.rotation);
+                Assert.IsTrue(supplies.CanInteract(knight.Actor.Hash));
+                int previous = notices;
+                yield return HoldPickupKey(keyboard);
+                Assert.AreEqual(previous, notices, "A partial pickup must stay quiet.");
+                Assert.AreEqual(item.MaxStack, inventory.GetConsumableCount(id));
+                yield return HoldPickupKey(keyboard);
+                Assert.AreEqual(previous + 1, notices);
+                Assert.IsTrue(HasPickupAlert("所持品に空きがありません。"));
+                Assert.IsTrue(supplies.gameObject.activeSelf);
+                Assert.AreEqual(1, inventory.Remove(filler, 1));
+                yield return HoldPickupKey(keyboard);
+                Assert.AreEqual(item.MaxStack + amount - 1, inventory.GetConsumableCount(id));
+                Assert.AreEqual(previous + 1, notices);
+                Assert.IsFalse(supplies.gameObject.activeSelf);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredSupplyChest_WhenTheInventoryIsFull_KeepsItsReceiptAndShowsTheDialogueAlert()
         {
             _pickupDevices = new InputTestFixture();

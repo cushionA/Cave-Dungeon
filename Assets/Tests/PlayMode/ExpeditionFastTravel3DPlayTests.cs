@@ -145,6 +145,10 @@ namespace Game.Tests.PlayMode
             yield return Until(() => _streaming.Orchestrator.IsLoaded(k_DestinationPath),
                 "Preloading the passage must not discover its transfer point.");
             Assert.That(_streaming.Orchestrator.ActiveScene, Is.EqualTo(_origin.name));
+            StandAt(s_Passage);
+            Assert.IsFalse(_passage.GetComponent<NpcInteraction3D>().TryInteract(_knight),
+                "A preload becomes an interaction source only after the expedition enters the area.");
+            StandAt(s_Home);
             Assert.IsTrue(_home.GetComponent<NpcInteraction3D>().TryInteract(_knight));
             Assert.IsTrue(_travel.IsOpen);
             AssertCurrentPoint(k_Home, "Camp");

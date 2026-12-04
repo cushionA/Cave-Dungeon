@@ -21,6 +21,9 @@ namespace Game.Runtime
         [SerializeField, Tooltip("世界座標 X、Z の進入方向。ゼロなら方向を問わない。")]
         private Vector2 expectedEntryDirection;
 
+        [SerializeField, Tooltip("次の床を利用できるまで、手前の足場の端で移動を止めるコライダー。")]
+        private BoxCollider passageBarrier;
+
         private sealed class Crossing
         {
             public readonly ActorRef actor;
@@ -34,6 +37,13 @@ namespace Game.Runtime
         private IDisposable _removed;
 
         private void OnDisable() => BindWorld(null);
+
+        private void FixedUpdate()
+        {
+            if (passageBarrier == null) { return; }
+            bool closed = GameManager.LevelStreaming?.Orchestrator?.IsAvailableArea(sceneToLoad) != true;
+            if (passageBarrier.enabled != closed) { passageBarrier.enabled = closed; }
+        }
 
         private void BindWorld(GameEvents events)
         {
@@ -113,7 +123,10 @@ namespace Game.Runtime
             if (!entered) { _completed[hash] = completed = new Crossing(owner); }
             // 受理済み・重複・無効な指定はこの通過で完了。一時的に競合した操作は状態が変わるまで待つ。
             var areas = streaming.Orchestrator;
-            if (!completed.load && (!entered || !areas.IsActivationWaitingForUnload(sceneToLoad)))
+            // 進入前に引き返した場合、遅れて完了する往路のロードが復路の活動区画を上書きする。
+            bool reversingPendingLoad = !completed.load && !string.IsNullOrWhiteSpace(sceneToUnload)
+                && areas.IsAreaLoadPending(sceneToUnload) && areas.IsLoaded(sceneToLoad);
+            if (!completed.load && !reversingPendingLoad && (!entered || !areas.IsActivationWaitingForUnload(sceneToLoad)))
             {
                 completed.load = string.IsNullOrWhiteSpace(sceneToLoad) || streaming.RequestAreaLoad(sceneToLoad)
                     || !areas.IsActivationWaitingForUnload(sceneToLoad);

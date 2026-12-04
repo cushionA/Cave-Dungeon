@@ -92,6 +92,9 @@ namespace Game.Runtime
         // 入力
         private VisualElement _footerBar;
         private InputAction _cancelAction;
+        private IDisposable _menuInput;
+        private PlayerCharacterInput3D _menuOwner;
+        private bool _enabledCancel, _enabledSave, _enabledSavePreset;
         private InputAction _menuSaveAction;
         private InputAction _menuSaveAsPresetAction;
 
@@ -174,7 +177,7 @@ namespace Game.Runtime
 
             QueryElements();
             RegisterEventHandlers();
-            SetupInputActions();
+            BindMenuInput();
             LoadCompanionTactic();
             RefreshAll();
         }
@@ -188,7 +191,7 @@ namespace Game.Runtime
         {
             if (_presetSaves != null) { _presetSaves.Loaded -= OnPresetSlotLoaded; }
             _presetSaves = null;
-            TeardownInputActions();
+            ReleaseMenuInput();
             UnregisterEventHandlers();
         }
 
@@ -450,69 +453,47 @@ namespace Game.Runtime
         // Input (Pad / Keyboard shortcut)
         // =========================================================================
 
-        /// <summary>
-        /// InputActionAsset からショートカットアクションを解決して購読する。
-        /// Cancel は UI モジュールと共用のため Disable はしない（購読解除のみ）。
-        /// MenuSave / MenuSaveAsPreset は CompanionAISettings 固有なので
-        /// 明示的に Enable/Disable する。
-        /// フッター凡例（A/B/X/Y）は 3 アクションすべてが解決できた時のみ表示する。
-        /// 一部でも不足する（古いアセットが注入された等）場合は「ヒントが出ているのに動かない」
-        /// 状態を避けるため非表示を維持する。
-        /// </summary>
-        private void SetupInputActions()
+        private void BindMenuInput()
         {
-            if (_inputActionAsset == null)
-            {
-                // 入力アセット未注入: マウス/クリックのみで動作。フッター凡例は非表示のまま。
-                SetFooterVisible(false);
-                return;
-            }
-
-            _cancelAction = _inputActionAsset.FindAction("UI/Cancel");
-            _menuSaveAction = _inputActionAsset.FindAction("UI/MenuSave");
-            _menuSaveAsPresetAction = _inputActionAsset.FindAction("UI/MenuSaveAsPreset");
-
-            if (_cancelAction != null)
-            {
-                _cancelAction.performed += OnCancelPerformed;
-            }
-            if (_menuSaveAction != null)
-            {
-                _menuSaveAction.performed += OnMenuSavePerformed;
-                _menuSaveAction.Enable();
-            }
-            if (_menuSaveAsPresetAction != null)
-            {
-                _menuSaveAsPresetAction.performed += OnMenuSaveAsPresetPerformed;
-                _menuSaveAsPresetAction.Enable();
-            }
-
-            // 3 アクション（Cancel/MenuSave/MenuSaveAsPreset）すべて解決できた時のみ凡例を出す。
-            // FindAction は未定義アクション名で null を返すので、古い InputActionAsset が
-            // 注入された場合に「B: 戻る」等のヒントが出ているのに機能しない誤解を防ぐ。
-            bool allResolved = _cancelAction != null && _menuSaveAction != null && _menuSaveAsPresetAction != null;
-            SetFooterVisible(allResolved);
+            CharacterActor3D knight = companion3D != null ? companion3D.Knight : null;
+            _menuOwner = knight != null ? knight.GetComponent<PlayerCharacterInput3D>() : null;
+            _menuInput = _menuOwner != null ? _menuOwner.SuspendGameplayForMenu() : null;
+            InputActionAsset actions = knight != null ? knight.GetComponent<PlayerInput>()?.actions : null;
+            actions ??= _inputActionAsset;
+            _cancelAction = actions?.FindAction("UI/Cancel");
+            _menuSaveAction = actions?.FindAction("UI/MenuSave");
+            _menuSaveAsPresetAction = actions?.FindAction("UI/MenuSaveAsPreset");
+            _enabledCancel = BindShortcut(_cancelAction, OnCancelPerformed);
+            _enabledSave = BindShortcut(_menuSaveAction, OnMenuSavePerformed);
+            _enabledSavePreset = BindShortcut(_menuSaveAsPresetAction, OnMenuSaveAsPresetPerformed);
+            SetFooterVisible(_cancelAction != null && _menuSaveAction != null && _menuSaveAsPresetAction != null);
         }
 
-        private void TeardownInputActions()
+        private static bool BindShortcut(InputAction action, Action<InputAction.CallbackContext> callback)
         {
-            if (_cancelAction != null)
-            {
-                _cancelAction.performed -= OnCancelPerformed;
-                _cancelAction = null;
-            }
-            if (_menuSaveAction != null)
-            {
-                _menuSaveAction.performed -= OnMenuSavePerformed;
-                _menuSaveAction.Disable();
-                _menuSaveAction = null;
-            }
-            if (_menuSaveAsPresetAction != null)
-            {
-                _menuSaveAsPresetAction.performed -= OnMenuSaveAsPresetPerformed;
-                _menuSaveAsPresetAction.Disable();
-                _menuSaveAsPresetAction = null;
-            }
+            if (action == null) { return false; }
+            bool enable = !action.enabled;
+            action.performed += callback;
+            if (enable) { action.Enable(); }
+            return enable;
+        }
+
+        private static void UnbindShortcut(InputAction action, Action<InputAction.CallbackContext> callback, bool enabledHere)
+        {
+            if (action == null) { return; }
+            action.performed -= callback;
+            if (enabledHere) { action.Disable(); }
+        }
+
+        private void ReleaseMenuInput()
+        {
+            UnbindShortcut(_cancelAction, OnCancelPerformed, _enabledCancel);
+            UnbindShortcut(_menuSaveAction, OnMenuSavePerformed, _enabledSave);
+            UnbindShortcut(_menuSaveAsPresetAction, OnMenuSaveAsPresetPerformed, _enabledSavePreset);
+            _cancelAction = _menuSaveAction = _menuSaveAsPresetAction = null;
+            _menuInput?.Dispose();
+            _menuInput = null;
+            _menuOwner = null;
         }
 
         /// <summary>
@@ -1441,7 +1422,15 @@ namespace Game.Runtime
             if (!TryReadCompanion(companion, out _)) { return; }
             companion3D = companion;
             if (!gameObject.activeSelf) { gameObject.SetActive(true); }
-            else if (isActiveAndEnabled && LoadCompanionTactic()) { RefreshAll(); }
+            else if (isActiveAndEnabled)
+            {
+                if (_menuOwner != (companion.Knight != null ? companion.Knight.GetComponent<PlayerCharacterInput3D>() : null))
+                {
+                    ReleaseMenuInput();
+                    BindMenuInput();
+                }
+                if (LoadCompanionTactic()) { RefreshAll(); }
+            }
         }
 
         private bool LoadCompanionTactic()

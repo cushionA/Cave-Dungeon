@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.Core;
+using R3;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -48,12 +49,12 @@ namespace Game.Runtime
     {
         [SerializeField] private ExpeditionItemPresentationCatalog3D itemPresentation;
 
-        private enum Section { Weapons, Cores, Magic, Growth, Cooperation, Shields, Journal }
+        private enum Section { Weapons, Cores, Magic, Growth, Cooperation, Shields, Journal, FieldOrders }
 
         private static readonly (string id, string title)[] s_Sections =
         {
             ("weapons", "武器"), ("cores", "コア"), ("magic", "魔法"), ("growth", "能力値"), ("cooperation", "連携"), ("shields", "盾"),
-            ("journal", "依頼"),
+            ("journal", "依頼"), ("field-orders", "号令"),
         };
 
         private static readonly (StatType stat, string title)[] s_Attributes =
@@ -88,7 +89,11 @@ namespace Game.Runtime
         private Label _status;
         private Section _section;
         private int _weaponEditingSlot;
+        private int _fieldOrderEditingSlot;
+        private IDisposable _experienceChanges;
+        private bool _growthChanged;
         private CooperationWarpDestination? _displayedWarpDestination;
+        private ulong _displayedCooperationRevision;
         private bool _openPending;
 
         private void Awake()
@@ -116,8 +121,10 @@ namespace Game.Runtime
         private void LateUpdate()
         {
             if (_overlay != null && !CanEdit()) { Close(); }
-            else if (_overlay != null && _page == PreparationPage.Loadout && _section == Section.Cooperation
-                && _displayedWarpDestination != EquippedWarpDestination())
+            else if (_overlay != null && _page == PreparationPage.Loadout
+                && ((_section == Section.Growth && _growthChanged) || (_section == Section.Cooperation
+                    && (_displayedWarpDestination != EquippedWarpDestination()
+                        || _displayedCooperationRevision != (GameManager.CombatLoadout?.CooperationSettingsRevision ?? 0)))))
             {
                 Button focused = _body.panel?.focusController.focusedElement as Button;
                 RenderPage(focused != null && _body.contentContainer.Contains(focused) ? focused.name : null);
@@ -144,6 +151,10 @@ namespace Game.Runtime
             _slot = _saves.ActiveSlotIndex;
             _loadRevision = _saves.LoadRevision;
             _owner = _knight.Actor;
+            _experienceChanges = GameManager.Events.OnExpGained.Subscribe(change =>
+            {
+                if (change.characterHash == _owner.Hash) { _growthChanged = true; }
+            });
             _gameplayMap = gameplayMap;
             _menuMap = menuMap;
             _journal = FindQuestJournal();
@@ -156,6 +167,8 @@ namespace Game.Runtime
 
         public void Close()
         {
+            _experienceChanges?.Dispose();
+            _experienceChanges = null;
             _config.Close(restoreFocus: false);
             _inventory.Close();
             Array.Clear(_pageTabs, 0, _pageTabs.Length);
@@ -265,6 +278,9 @@ namespace Game.Runtime
                 case Section.Journal:
                     RenderJournal();
                     break;
+                case Section.FieldOrders:
+                    RenderFieldOrders();
+                    break;
             }
 
             if (focusName != null)
@@ -285,6 +301,33 @@ namespace Game.Runtime
             if (_section != Section.Journal) { return; }
             if (source == null) { _section = Section.Weapons; }
             if (_page == PreparationPage.Loadout) { RenderPage(); }
+        }
+
+        private void RenderFieldOrders()
+        {
+            var selection = GameManager.CombatLoadout;
+            for (int i = 0; i < PlayerCombatLoadoutSelection.k_FieldOrderSlotCount; i++)
+            {
+                int slot = i;
+                string name = $"loadout-field-order-slot-{i}";
+                Button button = NewButton(name, $"枠 {i + 1}　{GroupBattleHud3D.OrderName(selection.GetFieldOrder(i))}", () =>
+                {
+                    if (!CanEdit() || _section != Section.FieldOrders) { return; }
+                    _fieldOrderEditingSlot = slot;
+                    RenderPage(name);
+                });
+                MarkSelected(button, i == _fieldOrderEditingSlot);
+                _body.Add(button);
+            }
+            foreach (BroadcastAction action in Enum.GetValues(typeof(BroadcastAction)))
+            {
+                if (!FieldOrderCatalog.Allows(action, FieldOrderIssuer.Player)) { continue; }
+                string name = $"loadout-field-order-{action}";
+                Button button = NewButton(name, GroupBattleHud3D.OrderName(action), () =>
+                    Change(name, () => selection.TryAssignFieldOrder(_fieldOrderEditingSlot, action)));
+                MarkSelected(button, action == selection.GetFieldOrder(_fieldOrderEditingSlot));
+                _body.Add(button);
+            }
         }
 
         private void RenderJournal()
@@ -352,12 +395,63 @@ namespace Game.Runtime
             AddChoices("cooperation", ItemCategory.CompanionMagic, loadout.CooperationOptions, option => option.ItemId, option => option.DisplayName,
                 loadout.OwnsCooperation, equipped, loadout.TryEquipCooperation);
             _displayedWarpDestination = EquippedWarpDestination();
-            if (!_displayedWarpDestination.HasValue) { return; }
+            _displayedCooperationRevision = GameManager.CombatLoadout?.CooperationSettingsRevision ?? 0;
+            if (loadout.OwnsCooperation(equipped)) { RenderCooperationSteps(_displayedWarpDestination.HasValue); }
+            if (!_displayedWarpDestination.HasValue || GameManager.CombatLoadout.CooperationStepCount > 0) { return; }
 
             _body.Add(new Label("ワープ先") { pickingMode = PickingMode.Ignore });
             AddWarpDestination("loadout-warp-beside-sister", "シスターのそば", CooperationWarpDestination.BesideSister);
             AddWarpDestination("loadout-warp-behind-locked-enemy", "ロック中の敵の背後", CooperationWarpDestination.BehindLockedEnemy);
         }
+
+        private static readonly CooperationTarget[] s_WarpTargets = {
+            CooperationTarget.Sister, CooperationTarget.LockedEnemy, CooperationTarget.NearestEnemy, CooperationTarget.LowestHealthEnemy
+        };
+        private static readonly CooperationTarget[] s_SupportTargets = { CooperationTarget.Knight, CooperationTarget.Sister };
+
+        private void RenderCooperationSteps(bool warp)
+        {
+            PlayerCombatLoadoutSelection selection = GameManager.CombatLoadout;
+            CooperationTarget[] choices = warp ? s_WarpTargets : s_SupportTargets;
+            int count = selection.CooperationStepCount;
+            for (int i = 0; i < count; i++)
+            {
+                int index = i;
+                CooperationTargetStep step = selection.GetCooperationStep(i);
+                _body.Add(new Label($"連携 {i + 1} 段目") { pickingMode = PickingMode.Ignore });
+                AddTargetButton("primary", "主対象", step.primary, true);
+                AddTargetButton("backup", "予備対象", step.backup, false);
+                _body.Add(NewButton($"loadout-coop-step-remove-{i}", "この段を外す", () =>
+                    Change("loadout-coop-step-add", () => selection.TryRemoveCooperationStep(index))));
+
+                void AddTargetButton(string key, string label, CooperationTarget target, bool primary)
+                {
+                    string name = $"loadout-coop-step-{key}-{index}";
+                    var button = NewButton(name, label + "　" + TargetName(target), () => Change(name, () =>
+                    {
+                        var next = choices[(Array.IndexOf(choices, target) + 1) % choices.Length];
+                        if (primary) { step.primary = next; } else { step.backup = next; }
+                        return selection.TrySetCooperationStep(index, step);
+                    }));
+                    button.tooltip = primary ? "この段で最初に探す対象" : "主対象がいないときに使う対象。両方いなければシスターを選びます";
+                    _body.Add(button);
+                }
+            }
+            if (count < PlayerCombatLoadoutSelection.k_MaxCooperationSteps)
+            {
+                _body.Add(NewButton("loadout-coop-step-add", "連携の段を追加", () => Change($"loadout-coop-step-primary-{count}",
+                    () => selection.TrySetCooperationStep(count, new CooperationTargetStep { primary = choices[0], backup = CooperationTarget.Sister }))));
+            }
+        }
+
+        private static string TargetName(CooperationTarget target) => target switch
+        {
+            CooperationTarget.Knight => "騎士",
+            CooperationTarget.LockedEnemy => "ロック中の敵",
+            CooperationTarget.NearestEnemy => "最寄りの敵",
+            CooperationTarget.LowestHealthEnemy => "残りHP割合が最も低い敵",
+            _ => "シスター"
+        };
 
         private CooperationWarpDestination? EquippedWarpDestination()
             => loadout.IsWarpCooperationEquipped ? loadout.CurrentWarpDestination : null;
@@ -440,6 +534,7 @@ namespace Game.Runtime
 
         private void RenderGrowth()
         {
+            _growthChanged = false;
             if (!CanEdit()) { return; }
             EquipmentStatus equipment = GameManager.Data.GetEquipmentStatus(_owner.Hash);
             if (equipment.usesDerivedWeightCapacity)

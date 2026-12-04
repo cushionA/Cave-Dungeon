@@ -41,6 +41,10 @@ Tab／LT で戦闘準備を開き、所持品の武器・コアと習得済み�
 
 キャラクターの `Animation Controller` に表示用の `CharacterAnimationController` を設定する。そのAnimatorで基本姿勢と技のクリップを混ぜる。試作の騎士は `Speed`、`Grounded`、`Guarding`、`Dodging` をAnimatorに渡して待機・歩行・空中・ガード・回避を表示する。座標と接地は3Dモーターが確定する。[3Dキャラクター](../../Assets/MyAsset/Runtime/Character/CharacterActor3D.cs) [再生処理](../../Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs)
 
+シスターの剣・弾と工兵の弾は、各個体の `Attack Motions` に技と身体用のモーションを指定する。シスターの表示物と、工兵の出撃時に取り付けるモデルの `Body` を、同じ技の予備・有効・復帰に合わせて動かす。個体に割り当てのない技は技定義の表示を使う。[本体の表示設定](../../Assets/MyAsset/Runtime/Character/CharacterActor3D.ActionMotions.cs)
+
+騎士の怯み、ガード崩れ、押し戻し、起き上がりには本体の反応クリップを指定する。押し戻しから起き上がりへの切り替えはモーターの着地に従う。致死時は死亡クリップの最終姿勢を敗北画面の間保持し、再挑戦した新しい個体は待機姿勢で始まる。[身体の再生処理](../../Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs)
+
 武器は技と表示用の子オブジェクトを指定する。魔法とアイテムはそれぞれの行動定義からモーションを取る。3Dの非ループクリップは共通実行器のフェーズ進捗に合わせて再生する。予備動作・有効時間・硬直、命中・発射・アイテム消費は共通実行器と各効果処理で進む。実行中の技は選択済みのクリップと武器表示を保ち、完了や中断で姿勢レイヤーを片付ける。[装備と武器表示](../../Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs) [共有実行](../../Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs)
 
 3Dの通常技では、`AttackInfo.effectSoundInfo` の発動用Prefab（`castEffect`）と効果音（`attackSound`）を登録時に捕捉し、技が `Active` に入ったときに発生元の位置で一度再生する。近接・床範囲・飛翔体の命中が成立したときは、捕捉した `hitEffect` と `hitSound` を被弾個体の位置で再生する。ガードで受けた接触も含め、空振り・無敵などで無効となった接触では命中演出を出さない。発射後に射手が消えても弾は捕捉済みの命中演出を使用する。未設定の演出は省略し、音源とPrefabは該当する3Dシーンで生成・回収する。単発Prefabの表示時間は1.25秒。アイテムの効果と既存の攻撃予告はそれぞれの経路で再生する。[3Dの演出再生](../../Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs)

@@ -245,10 +245,20 @@ namespace Game.Tests.PlayMode
             GameManager.Instance.enabled = true;
             yield return new WaitForFixedUpdate();
 
+            Assert.IsTrue(GameManager.CombatLoadout.TryAssignFieldOrder(0, BroadcastAction.DesignateTarget));
+            var receipts = new List<FieldOrderReceipt>();
+            using var listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+            input.Aim(enemy.Body.bounds.center);
+            input.Tap();
+            yield return new WaitForFixedUpdate();
+            Assert.That(_deployment.ActiveExplorationOrder, Is.EqualTo(BroadcastAction.DesignateTarget));
+            Assert.IsTrue(receipts.Exists(r => r.Recipient == scout.Actor && r.Action == BroadcastAction.DesignateTarget));
+
             input.Tap(0.45);
             input.Aim(enemy.Body.bounds.center);
             input.Tap();
             Assert.That(_deployment.ActiveExplorationOrder, Is.EqualTo(BroadcastAction.FocusFire));
+            Assert.IsFalse(_deployment.TryIssueExplorationOrder(knight, BroadcastAction.DesignateTarget, enemy.Actor));
             Assert.That(_deployment.TryIssueExplorationOrder(knight, BroadcastAction.FocusFire, foreign.Actor), Is.False);
             Assert.That(_deployment.ActiveExplorationOrder, Is.EqualTo(BroadcastAction.FocusFire));
             int initialHp = GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp;

@@ -1,0 +1,19 @@
+.expedition-map-overlay { position: absolute; top: 0; bottom: 0; left: 0; right: 0; align-items: center; justify-content: center; }
+.expedition-map-card { width: 88%; max-width: 560px; max-height: 88%; padding: 20px; }
+.expedition-map-title { font-size: 27px; -unity-font-style: bold; }
+.expedition-map-progress { margin-top: 4px; margin-bottom: 8px; }
+.expedition-map-scroll { flex-shrink: 1; margin-bottom: 12px; }
+.map-diagram { background-color: rgb(32, 40, 43); border-radius: 6px; padding: 9px 18px 17px 18px; }
+.map-north { color: rgb(231, 223, 201); font-size: 16px; margin-bottom: 6px; }
+.map-plan { flex-direction: row; justify-content: center; }
+#map-chart { width: 136px; height: 318px; flex-shrink: 1; }
+#map-areas { width: 220px; height: 318px; flex-shrink: 1; }
+.map-floor { position: absolute; border-width: 2px; border-radius: 2px; }
+.map-floor--unknown { border-color: rgb(127, 143, 145); background-color: rgb(54, 65, 69); }
+.map-floor--visited { border-color: rgb(228, 213, 178); background-color: rgb(100, 108, 104); }
+.map-floor--current { border-color: rgb(255, 212, 119); background-color: rgb(114, 92, 56); }
+.map-area-label { position: absolute; left: 14px; right: 0; height: 28px; margin-top: -14px; -unity-text-align: middle-left; font-size: 16px; }
+.map-area-label--current { color: rgb(255, 222, 152); -unity-font-style: bold; }
+.map-area-label--visited { color: rgb(249, 242, 222); }
+.map-area-label--unknown { color: rgb(180, 193, 194); }
+.map-knight { position: absolute; width: 12px; height: 12px; margin-top: -6px; margin-left: -6px; border-radius: 6px; border-width: 2px; border-color: rgb(255, 245, 211); background-color: rgb(202, 150, 54); }

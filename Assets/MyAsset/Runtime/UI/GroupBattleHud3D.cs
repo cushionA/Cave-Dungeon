@@ -98,8 +98,9 @@ namespace Game.Runtime
             return label;
         }
 
-        private static string OrderName(BroadcastAction order) => order switch
+        internal static string OrderName(BroadcastAction order) => order switch
         {
+            BroadcastAction.DesignateTarget => "ターゲット指示",
             BroadcastAction.Rally => "集合",
             BroadcastAction.FocusFire => "集中攻撃",
             BroadcastAction.DefendPoint => "ここを守れ",

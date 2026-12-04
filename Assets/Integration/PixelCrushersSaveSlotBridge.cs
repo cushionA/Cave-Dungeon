@@ -109,6 +109,8 @@ namespace Game.Runtime
             if (saves == null || _saves == saves || saves.IsApplyingLoad
                 || (questJournal == null && dialogueSystemSaver == null)) { return; }
 
+            // RecordData also runs during scene teardown, when the vendor cannot safely create its serializer.
+            _ = SaveSystem.serializer;
             saves.Register(this);
             _saves = saves;
             saves.Loaded += ObserveLoad;
@@ -346,11 +348,10 @@ namespace Game.Runtime
             try { questJournal.ApplyData(data); }
             finally
             {
-                GameManager manager = GameManager.Instance;
-                if (manager != null && manager.gameObject.activeInHierarchy)
-                {
-                    manager.StartCoroutine(ReleaseInterruptedJournalLoad(configuration, revision));
-                }
+                // タイトルへの帰還では Journal と遠征の GameManager が同時に破棄される。
+                // スロットの読み込みで使った永続の SaveSystem に、ベンダーの状態を戻す処理を預ける。
+                SaveSystem vendor = SaveSystem.instance;
+                if (vendor != null) { vendor.StartCoroutine(ReleaseInterruptedJournalLoad(configuration, revision)); }
             }
         }
 

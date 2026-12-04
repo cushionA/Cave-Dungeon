@@ -7,6 +7,39 @@ namespace Game.Tests.EditMode
 {
     public class InventoryUsageBeltTests
     {
+        [TestCase(null)]
+        [TestCase("unexpected")]
+        public void Inventory_InvalidPresentEntryRejectsTheDiskSlotAndPreservesTheActiveLoadout(string invalid)
+        {
+            string path = Path.Combine(Path.GetTempPath(), "invalid-inventory-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                using GameManagerCore game = new GameManagerCore();
+                SaveDataStore disk = new SaveDataStore(path);
+                game.Inventory.Add(10, ItemCategory.Consumable, 3, 10);
+                Assert.IsTrue(game.ConsumableBelt.TryAssign(0, 10));
+                Assert.IsTrue(disk.TryWriteToDisk(game.Saves.Save(0)));
+                SaveSlotData source = new SaveSlotData(1);
+                source.entries[game.Inventory.SaveId] = invalid;
+                Assert.IsTrue(disk.TryWriteToDisk(source));
+                game.Saves.SetSlotData(1, disk.ReadFromDisk(1));
+                ulong loadRevision = game.Saves.LoadRevision;
+                UnityEngine.TestTools.LogAssert.Expect(UnityEngine.LogType.Error,
+                    new System.Text.RegularExpressions.Regex("InventoryManager"));
+                Assert.IsFalse(game.Saves.Load(1));
+                Assert.AreEqual(0, game.Saves.ActiveSlotIndex);
+                Assert.AreEqual(loadRevision, game.Saves.LoadRevision);
+                Assert.AreEqual(3, game.Inventory.GetConsumableCount(10));
+                Assert.AreEqual(10, game.ConsumableBelt.ActiveItemId);
+                Assert.IsTrue(disk.TryWriteToDisk(game.Saves.Save(0)));
+                game.Inventory.Remove(10, 3);
+                game.Saves.SetSlotData(0, disk.ReadFromDisk(0));
+                Assert.IsTrue(game.Saves.Load(0));
+                Assert.AreEqual(3, game.Inventory.GetConsumableCount(10));
+            }
+            finally { if (Directory.Exists(path)) { Directory.Delete(path, true); } }
+        }
+
         [Test]
         public void ItemUsageLogic_TryUseConsumable_RemovesFromInventory()
         {

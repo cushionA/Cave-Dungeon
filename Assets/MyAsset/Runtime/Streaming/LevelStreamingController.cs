@@ -92,6 +92,15 @@ namespace Game.Runtime
                 && (!requireActive || string.Equals(_orchestrator.ActiveScene, key, StringComparison.Ordinal))
                 && persistent.GetPhysicsScene() == area.GetPhysicsScene();
 
+        internal Scene GetLoadedAreaByPath(Scene persistent, string path)
+        {
+            foreach (var owned in _streamedScenes)
+            {
+                if (GetSceneKey(owned.Value) == path && IsLoadedAreaOf(persistent, owned.Key)) { return owned.Key; }
+            }
+            return default;
+        }
+
         private bool IsAvailableAreaOf(Scene persistent, Scene area)
             => IsLoadedAreaOf(persistent, area) && IsAvailableArea(_streamedScenes[area]);
 

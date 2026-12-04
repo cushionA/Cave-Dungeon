@@ -220,6 +220,141 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Defeat_BeforeFirstSaveReturnsToTitleAndCanRestartTheEmptySlot()
+            => ReturnFromDefeatWithoutCheckpoint(nextCycle: false);
+
+        [UnityTest]
+        public IEnumerator Defeat_BeforeFirstCheckpointOfNextCycleCanContinueItsStartRecord()
+            => ReturnFromDefeatWithoutCheckpoint(nextCycle: true);
+
+        private IEnumerator ReturnFromDefeatWithoutCheckpoint(bool nextCycle)
+        {
+            WriteCheckpoint(0, k_Point);
+            string other = File.ReadAllText(SlotFile(0));
+            if (nextCycle)
+            {
+                using GameManagerCore source = new GameManagerCore();
+                source.Saves.SetActiveSlot(1);
+                source.NextPlaythrough.MarkCleared();
+                Assert.IsTrue(source.NextPlaythrough.TryBeginNextPlaythrough(1, source.Saves.LoadRevision,
+                    1, k_Mock, _store));
+            }
+            string previous = nextCycle ? File.ReadAllText(SlotFile(1)) : null;
+            yield return LoadTitle();
+            Submit(Slot(1));
+            yield return WaitFor(WorldStarted, "The selected slot must start.");
+            Scene defeated = SceneManager.GetActiveScene();
+            DefeatKnight(defeated);
+            ConfigPanelTestInput.Submit(Find<UIDocument>(defeated, "Expedition next playthrough")
+                .rootVisualElement.Q<Button>("expedition-defeat-retry"));
+            yield return WaitFor(() => SceneManager.GetActiveScene().path == k_Title && !defeated.isLoaded
+                && GameManager.Instance == null, "A defeat before a checkpoint must return to the slot list.");
+            _title = SceneManager.GetActiveScene();
+            yield return WaitFor(() => Slot(1)?.enabledInHierarchy == true, "The original slot must be selectable.");
+            Assert.AreEqual(nextCycle ? "つづきから" : "はじめから", Slot(1).text);
+            Submit(Slot(1));
+            yield return WaitFor(WorldStarted, "A living knight should start from the selected slot.");
+            Assert.IsTrue(Find<CharacterActor3D>(SceneManager.GetActiveScene(), "[PLACEHOLDER] Knight").IsAlive);
+            Assert.AreEqual(nextCycle ? 2 : 1, GameManager.Playthrough.CycleNumber);
+            Assert.AreEqual(1, GameManager.Saves.ActiveSlotIndex);
+            Assert.AreEqual(previous, File.Exists(SlotFile(1)) ? File.ReadAllText(SlotFile(1)) : null);
+            Assert.AreEqual(other, File.ReadAllText(SlotFile(0)));
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+        }
+
+        [UnityTest]
+        public IEnumerator Defeat_AfterNextCycleReloadRetriesTheCurrentCheckpointAndAppliesOnePenalty()
+        {
+            yield return LoadTitle();
+            Submit(Slot(1));
+            yield return WaitFor(WorldStarted, "The first expedition must start.");
+            Scene first = SceneManager.GetActiveScene();
+            void UseCurrentStore(Scene scene, LoadSceneMode mode)
+            {
+                if (mode != LoadSceneMode.Single || scene.path != k_Mock) { return; }
+                _testScene = SceneManager.CreateScene(nameof(Defeat_AfterNextCycleReloadRetriesTheCurrentCheckpointAndAppliesOnePenalty));
+                ExpeditionEvent3DScenePlayTests.UseSaveStore(scene, _store);
+            }
+            SceneManager.sceneLoaded += UseCurrentStore;
+            try
+            {
+                ExpeditionNextPlaythroughPanel panel = Find<ExpeditionNextPlaythroughPanel>(first, "Expedition next playthrough");
+                panel.MarkCampaignCleared();
+                VisualElement root = panel.GetComponent<UIDocument>().rootVisualElement;
+                ConfigPanelTestInput.Submit(root.Q<Button>("next-cycle-open"));
+                ConfigPanelTestInput.Submit(root.Q<Button>("next-cycle-confirm"));
+                yield return WaitFor(() => !first.isLoaded && SceneManager.GetActiveScene().path == k_Mock,
+                    "The second expedition must replace the first scene.");
+                yield return null;
+            }
+            finally { SceneManager.sceneLoaded -= UseCurrentStore; }
+
+            Scene second = SceneManager.GetActiveScene();
+            CharacterActor3D knight = Find<CharacterActor3D>(second, "[PLACEHOLDER] Knight");
+            ExpeditionSavePoint3D point = Find<ExpeditionSavePoint3D>(second, "[PLACEHOLDER] Expedition save point");
+            Transform anchor = point.transform.Find("Resume anchor");
+            Vector3 expectedPosition = anchor.position;
+            ExpeditionSavePoint3D.PlaceKnight(knight, anchor.position, anchor.rotation);
+            GameManager.Currency.Add(50);
+            int balance = GameManager.Currency.Balance;
+            Assert.IsTrue(point.TrySaveCurrentSlot());
+            Assert.AreEqual(2, GameManager.Playthrough.CycleNumber);
+            DefeatKnight(second);
+            Button retry = Find<UIDocument>(second, "Expedition next playthrough").rootVisualElement.Q<Button>("expedition-defeat-retry");
+            Assert.IsNotNull(retry);
+            ConfigPanelTestInput.Submit(retry);
+            yield return WaitFor(() => WorldStarted() && SceneManager.GetActiveScene() != second,
+                "Retry should return to the second cycle's checkpoint.");
+            CharacterActor3D resumed = Find<CharacterActor3D>(SceneManager.GetActiveScene(), "[PLACEHOLDER] Knight");
+            Assert.IsTrue(resumed.IsAlive);
+            Assert.Less(Vector3.Distance(expectedPosition, resumed.transform.position), 0.35f);
+            Assert.AreEqual(2, GameManager.Playthrough.CycleNumber);
+            Assert.AreEqual(1, GameManager.Saves.ActiveSlotIndex);
+            int expectedBalance = balance - balance / 5;
+            Assert.AreEqual(expectedBalance, GameManager.Currency.Balance);
+            Assert.AreEqual(expectedBalance, _store.ReadFromDisk(1).entries[GameManager.Currency.SaveId]);
+            Assert.IsFalse(_store.HasSlotFile(0));
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+        }
+
+        [UnityTest]
+        public IEnumerator Defeat_WhenAcceptedCheckpointIsReplacedRestoresNormalSlotSelection()
+        {
+            WriteCheckpoint(0, k_Point);
+            WriteCheckpoint(1, k_Point);
+            yield return LoadTitle();
+            Submit(Slot(1));
+            yield return WaitFor(WorldStarted, "The expedition must start.");
+            Scene defeated = SceneManager.GetActiveScene();
+            DefeatKnight(defeated);
+            string imported = null;
+            void ReplaceDuringRetirement(Scene closed)
+            {
+                if (closed != defeated) { return; }
+                _title = SceneManager.GetActiveScene();
+                SaveSlotData changed = _store.ReadFromDisk(1);
+                changed.entries["replacement"] = "external";
+                Assert.IsTrue(_store.TryWriteToDisk(changed));
+                imported = File.ReadAllText(SlotFile(1));
+            }
+            SceneManager.sceneUnloaded += ReplaceDuringRetirement;
+            try
+            {
+                ConfigPanelTestInput.Submit(Find<UIDocument>(defeated, "Expedition next playthrough")
+                    .rootVisualElement.Q<Button>("expedition-defeat-retry"));
+                yield return WaitFor(() => imported != null && GameManager.Instance == null
+                    && Slot(0)?.enabledInHierarchy == true, "The stale reservation must release the entire slot list.");
+            }
+            finally { SceneManager.sceneUnloaded -= ReplaceDuringRetirement; }
+            Assert.AreEqual("つづきから", Slot(1).text);
+            Submit(Slot(0));
+            yield return WaitFor(WorldStarted, "Another checkpoint must be selectable.");
+            Assert.AreEqual(0, GameManager.Saves.ActiveSlotIndex);
+            Assert.AreEqual(imported, File.ReadAllText(SlotFile(1)));
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+        }
+
+        [UnityTest]
         public IEnumerator Defeat_ExplicitRetryReopensTheSameSlotWithANewKnightAndOneCurrencyPenalty()
         {
             WriteCheckpoint(0, k_Point);
@@ -236,11 +371,16 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(GameManager.Actors.IsCurrent(oldOpponent));
             string original = File.ReadAllText(SlotFile(1));
             GameManager.Currency.Add(67);
+            Transform originalBody = Find<CharacterActor3D>(originalWorld, "[PLACEHOLDER] Knight").transform.Find("Knight pose");
+            Quaternion standing = originalBody.localRotation;
             (ActorRef fallen, ActorRef previousBoss) = DefeatKnight(originalWorld);
+            Quaternion defeatedPose = originalBody.localRotation;
+            Assert.That(Quaternion.Angle(standing, defeatedPose), Is.GreaterThan(65f));
             GameManager.Events.FireCharacterDeath(fallen, previousBoss);
             yield return new WaitForFixedUpdate();
 
             Assert.That(GameManager.Instance, Is.SameAs(defeatedManager));
+            Assert.That(Quaternion.Angle(defeatedPose, originalBody.localRotation), Is.LessThan(1f));
             Assert.That(GameManager.Currency.Balance, Is.EqualTo(67));
             Assert.That(File.ReadAllText(SlotFile(1)), Is.EqualTo(original));
             Button retry = Find<UIDocument>(originalWorld, "Expedition next playthrough")
@@ -275,6 +415,7 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Instance, Is.Not.SameAs(defeatedManager));
             Assert.That(GameManager.Saves.ActiveSlotIndex, Is.EqualTo(1));
             Assert.That(resumed.Actor, Is.Not.EqualTo(fallen));
+            Assert.That(Quaternion.Angle(standing, resumed.transform.Find("Knight pose").localRotation), Is.LessThan(1f));
             Assert.That(resumed.IsAlive, Is.True);
             Assert.That(Vector3.Distance(resumed.transform.position, anchor.position), Is.LessThan(0.08f));
             Assert.That(resetBoss.Actor, Is.Not.EqualTo(previousBoss));

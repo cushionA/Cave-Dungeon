@@ -450,6 +450,13 @@ namespace Game.Tests.PlayMode
 
         [UnityTest]
         public IEnumerator VendorStory_WhenUnloadingDuringJournalRestore_ReleasesVendorLoadingState()
+            => UnloadDuringJournalRestore(retireWorld: false);
+
+        [UnityTest]
+        public IEnumerator VendorStory_WhenTheWorldAndJournalRetireTogether_ReleasesVendorLoadingState()
+            => UnloadDuringJournalRestore(retireWorld: true);
+
+        private IEnumerator UnloadDuringJournalRestore(bool retireWorld)
         {
             TestSceneHelper.Cleanup();
             yield return null;
@@ -470,6 +477,7 @@ namespace Game.Tests.PlayMode
 
             // シーンの非同期破棄を待つ前にベンダーのロード解除コルーチンが確実に止まるようにする。
             _story.SetActive(false);
+            if (retireWorld) { Object.Destroy(GameManager.Instance.gameObject); }
             yield return SceneManager.UnloadSceneAsync(_room);
             yield return null;
             yield return null;

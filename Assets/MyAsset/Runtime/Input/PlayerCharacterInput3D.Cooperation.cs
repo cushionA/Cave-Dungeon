@@ -10,6 +10,7 @@ namespace Game.Runtime
 
         private InputAction _cooperationAction;
         private CooperationPress _pendingCooperation;
+        private int _pendingTacticDirection = -1;
         private ulong _cooperationRevision;
 
         internal readonly struct CooperationPress
@@ -20,6 +21,7 @@ namespace Game.Runtime
             private readonly ActorRef _lockedEnemy;
             private readonly ulong _inputRevision;
             private readonly ulong _lockRevision;
+            private readonly ulong? _settingsRevision;
             private readonly SaveManager _saves;
             private readonly ulong _loadRevision;
 
@@ -31,6 +33,8 @@ namespace Game.Runtime
                 _inputRevision = input._cooperationRevision;
                 _lockRevision = input._multiLockRevision;
                 _lockedEnemy = input.FirstCooperationMark();
+                var settings = GameManager.CombatLoadout;
+                _settingsRevision = settings?.IsCooperationInitialized == true ? settings.CooperationSettingsRevision : null;
                 _saves = GameManager.Saves;
                 _loadRevision = _saves?.LoadRevision ?? 0;
             }
@@ -38,6 +42,7 @@ namespace Game.Runtime
             // 入力を伴わない直接の支援要求も受け付ける。敵へのワープには別途、有効な押下時のマークが必要。
             internal bool IsCurrent(ActorRef caster, ActorRef recipient) => !Requester.IsValid ||
                 (_input != null && caster == _caster && recipient == Requester && _inputRevision == _input._cooperationRevision
+                && (!_settingsRevision.HasValue || _settingsRevision == GameManager.CombatLoadout?.CooperationSettingsRevision)
                 && ReferenceEquals(_saves, GameManager.Saves) && _loadRevision == (_saves?.LoadRevision ?? 0)
                 && _input.TryGetCooperationRequester(out ActorRef current) && current == Requester);
 
@@ -72,11 +77,20 @@ namespace Game.Runtime
         internal CooperationPress CaptureCooperationPress(CompanionController3D caster) => companion == caster
             && TryGetCooperationRequester(out ActorRef requester) ? new CooperationPress(this, requester) : default;
 
-        private void QueueCooperation(InputAction.CallbackContext context) => _pendingCooperation = CaptureCooperationPress(companion);
+        private void QueueCooperation(InputAction.CallbackContext context)
+        {
+            _pendingCooperation = CaptureCooperationPress(companion);
+            Vector2 direction = _move?.ReadValue<Vector2>() ?? Vector2.zero;
+            _pendingTacticDirection = -1;
+            if (direction.sqrMagnitude < .25f) { return; }
+            if (Mathf.Abs(direction.y) >= Mathf.Abs(direction.x)) { _pendingTacticDirection = direction.y > 0f ? 0 : 2; }
+            else { _pendingTacticDirection = direction.x > 0f ? 1 : 3; }
+        }
 
         internal void ClearPendingCooperation()
         {
             _pendingCooperation = default;
+            _pendingTacticDirection = -1;
             _cooperationRevision++;
         }
 
@@ -87,7 +101,7 @@ namespace Game.Runtime
             _pendingCooperation = default;
             if (companion != null && _actor != null && pressed.IsCurrent(companion.Caster, _actor.Actor))
             {
-                companion.TryCooperate(_actor, pressed);
+                if (!companion.TryActivateTacticShortcut(_actor, _pendingTacticDirection)) { companion.TryCooperate(_actor, pressed); }
             }
         }
 

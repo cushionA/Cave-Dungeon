@@ -274,6 +274,41 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(1, CorePool.ActiveCount);
         }
 
+        private sealed class PoisonWeapon : IEquippable
+        {
+            public EquipSlot Slot => EquipSlot.Weapon;
+            public int Weight => 0;
+            public AbilityFlag GrantedFlags => AbilityFlag.None;
+            public StatusEffectApplicationData[] OnHitEffects { get; } = new[] {
+                new StatusEffectApplicationData { info = new StatusEffectInfo { effect = StatusEffectId.Poison, duration = 2f } }
+            };
+            public void OnEquip(int ownerHash) { }
+            public void OnUnequip(int ownerHash) { }
+        }
+
+        [Test]
+        public void PublicSpawn_ChildrenKeepTheTechniqueAndEquipmentEffectsFromLaunch()
+        {
+            _world.Equipment.Equip(_owner.Hash, new PoisonWeapon());
+            var magic = Magic(ChildBulletTrigger.OnTimer);
+            magic.equipmentSource = AttackEquipmentSource.Weapon;
+            magic.statusEffects = new[] {
+                new StatusEffectApplicationData { info = new StatusEffectInfo { effect = StatusEffectId.Burn, duration = 1f } }
+            };
+            var parent = _projectiles.SpawnProjectile(_owner, magic, Vector2.zero, Vector2.right);
+            Assert.IsNotNull(parent);
+            _world.Equipment.Unequip(_owner.Hash, EquipSlot.Weapon);
+            _projectiles.SimulationTick(0.1f);
+            var projectiles = ActiveControllers();
+            Assert.AreEqual(2, projectiles.Count);
+            foreach (var controller in projectiles)
+            {
+                Assert.AreEqual(_owner, controller.Magic.attackContext.Owner);
+                Assert.AreEqual(StatusEffectId.Burn, controller.Magic.statusEffects[0].info.effect);
+                Assert.AreEqual(StatusEffectId.Poison, controller.Magic.equipmentStatusEffects[0].info.effect);
+            }
+        }
+
         [Test]
         public void ProjectileChildren_InputConfigMutatedAfterSpawn_KeepsCapturedTimerCountAndProfile()
         {

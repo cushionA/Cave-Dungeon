@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Game.Core;
+using R3;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
@@ -30,6 +31,7 @@ namespace Game.Runtime
         private MenuInputState _inputState;
         private SaveManager _saves;
         private FlagManager _flags;
+        private System.IDisposable _currencyChanges;
         private bool _listingRefreshPending;
         private ulong _slotRevision;
         private ulong _loadRevision;
@@ -84,6 +86,7 @@ namespace Game.Runtime
             }
 
             BuildDocument();
+            _currencyChanges = GameManager.Events.OnCurrencyChanged.Subscribe(change => _balance.text = $"所持金 {change.newTotal}");
             if (_flags != null) { _flags.Changed += ScheduleListingRefresh; }
             UpdateTotals();
             return true;
@@ -91,6 +94,8 @@ namespace Game.Runtime
 
         public void Close()
         {
+            _currencyChanges?.Dispose();
+            _currencyChanges = null;
             _overlay?.RemoveFromHierarchy();
             _root = _overlay = null;
             _balance = _status = null;

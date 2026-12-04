@@ -18,7 +18,12 @@ namespace Game.Runtime
             if (!isActiveAndEnabled || item == null || _remaining <= 0 || item.ItemId < 0 || item.MaxStack <= 0) { return; }
             InventoryManager inventory = GameManager.Inventory;
             if (inventory == null) { return; }
-            _remaining -= inventory.Add(item.ItemId, ItemCategory.Consumable, _remaining, item.MaxStack);
+            int added = inventory.Add(item.ItemId, ItemCategory.Consumable, _remaining, item.MaxStack);
+            if (added == 0 && TryGetComponent(out NpcInteraction3D source) && source.InteractingPlayer != null)
+            {
+                source.InteractingPlayer.ReportInventoryPickupFull();
+            }
+            _remaining -= added;
             if (_remaining == 0) { gameObject.SetActive(false); }
         }
     }

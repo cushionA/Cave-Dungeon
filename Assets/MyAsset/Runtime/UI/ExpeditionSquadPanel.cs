@@ -23,6 +23,7 @@ namespace Game.Runtime
             public Button increase;
         }
 
+        [SerializeField] private PlayerCharacterInput3D characterInput;
         [SerializeField] private ExpeditionSquadManager squadManager;
         [SerializeField] private ExpeditionEncounterBudget3D encounterBudget;
         [SerializeField] private bool startInReinforcementMode;
@@ -71,9 +72,19 @@ namespace Game.Runtime
 
         private void Awake() => _document = GetComponent<UIDocument>();
 
-        private void OnEnable() => Refresh();
+        private void OnEnable()
+        {
+            if (characterInput != null) { characterInput.RegisterGameplayClickBlocker(BlocksGameplayClick); }
+            Refresh();
+        }
 
-        private void OnDisable() => UnbindDocument();
+        private void OnDisable()
+        {
+            if (characterInput != null) { characterInput.UnregisterGameplayClickBlocker(BlocksGameplayClick); }
+            UnbindDocument();
+        }
+
+        private bool BlocksGameplayClick(Vector2 position) => ExpeditionPointerInput.BlocksGameplayClick(position, _panel);
 
         private void LateUpdate()
         {

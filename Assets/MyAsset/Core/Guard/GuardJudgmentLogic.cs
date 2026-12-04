@@ -172,6 +172,16 @@ namespace Game.Core
             }
         }
 
+        /// <summary>現在の正面を基準に、攻撃元への水平変位を右・前の順で表す。</summary>
+        public static Vector2 HorizontalAttackOffset3D(Vector3 facing, Vector3 toSource)
+            => new Vector2(facing.z * toSource.x - facing.x * toSource.z, facing.x * toSource.x + facing.z * toSource.z);
+
+        public static bool CanGuardFrom3D(in GuardStats guard, Vector3 facing, Vector3 toSource)
+        {
+            Vector2 offset = HorizontalAttackOffset3D(facing, toSource);
+            return IsGuardDirectionValid(guard.guardDirection, offset.y >= 0f, offset, guard.horizontalGuardAngle3D);
+        }
+
         private static bool IsGuardDirectionValid(GuardDirection guardDirection, bool isAttackFromFront,
             Vector2 horizontalAttackOffset, float horizontalGuardAngle3D)
         {

@@ -116,6 +116,57 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator MovementAndCooperation_SelectOnlyAssignedTacticModesDuringGameplay()
+        {
+            var config = new CompanionAIConfig
+            {
+                modes = new[] { new AIMode(), new AIMode(), new AIMode(), new AIMode() },
+                shortcutModeBindings = new[] { 2, 0, 3, 1 },
+                modeTransitionRules = new[] { new ModeTransitionRule { sourceModeIndex = -1, targetModeIndex = 0 } }
+            };
+            _companion.SetAIConfig(config);
+            _input.SwitchCurrentControlScheme("Gamepad", _pad);
+            Vector2[] directions = { Vector2.up, Vector2.right, Vector2.down, Vector2.left };
+            void Pad(Vector2 direction, bool pressed)
+            {
+                var state = new GamepadState { leftStick = direction };
+                InputSystem.QueueStateEvent(_pad, pressed ? state.WithButton(GamepadButton.DpadUp) : state);
+                InputSystem.Update();
+            }
+            foreach (Vector2 direction in directions)
+            {
+                Pad(direction, false);
+                Pad(direction, true);
+                Pad(Vector2.zero, false);
+                yield return new WaitForFixedUpdate();
+                yield return new WaitForFixedUpdate();
+                int slot = System.Array.IndexOf(directions, direction);
+                Assert.AreEqual(config.shortcutModeBindings[slot], _companion.ActiveModeIndex);
+                Assert.IsFalse(_companion.IsCooperating);
+            }
+
+            _input.SwitchCurrentActionMap("UI");
+            Pad(Vector2.down, false);
+            Pad(Vector2.down, true);
+            Pad(Vector2.zero, false);
+            _input.SwitchCurrentActionMap("Player");
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(1, _companion.ActiveModeIndex);
+
+            config.shortcutModeBindings[0] = -1;
+            _companion.SetAIConfig(config);
+            _input.SwitchCurrentControlScheme("Keyboard&Mouse", _keyboard, _mouse);
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.W));
+            InputSystem.Update();
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.W, Key.V));
+            InputSystem.Update();
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState());
+            InputSystem.Update();
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(0, _companion.ActiveModeIndex);
+        }
+
+        [UnityTest]
         public IEnumerator KeyboardCooperation_MapFocusDisableAndOwnerReplacementCancelThePendingPress()
         {
             PressKeyboard(true);
@@ -151,6 +202,78 @@ namespace Game.Tests.PlayMode
             PressKeyboard(false);
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(_companion.IsCooperating);
+        }
+
+        [UnityTest]
+        public IEnumerator KeyboardCooperation_CancelledDuringStartedKeepsActorsButSkipsEffectAndCooldown()
+        {
+            ActorRef caster = _companion.GetComponent<CharacterActor3D>().Actor;
+            ActorRef knight = _knight.Actor;
+            int starts = 0;
+            using var cancel = GameManager.Events.OnActionExecution.Subscribe(notification =>
+            {
+                var execution = notification.execution;
+                if (notification.kind != ActionSignalKind.Started || execution.ownerRef != caster || execution.targetRef != knight) { return; }
+                if (++starts == 1) { GameManager.Actions.Execution.Cancel(execution.instanceId, force: true); }
+            });
+            TapKeyboard();
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(1, starts);
+            Assert.IsFalse(_companion.IsCooperating);
+            Assert.AreEqual(0f, _companion.CooperationCooldownRemaining);
+            Assert.AreEqual(1f, DefenseMultiplier());
+            TapKeyboard();
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(2, starts);
+            Assert.IsTrue(_companion.IsCooperating);
+            Assert.That(DefenseMultiplier(), Is.GreaterThan(1f));
+        }
+
+        [UnityTest]
+        public IEnumerator CooperationSteps_RequesterMovesOutOfRangeDuringStarted_CancelsBeforeApplyingSupport()
+        {
+            const int ward = 7301;
+            SetField(_loadout, "cooperationOptions", new[] { CreateSupport(ward, StatusEffectId.DefenseUp, startingOwned: true) });
+            SetField(_loadout, "startingCooperationId", ward);
+            yield return null;
+            Assert.IsTrue(GameManager.CombatLoadout.TrySetCooperationStep(0,
+                new CooperationTargetStep { primary = CooperationTarget.Sister, backup = CooperationTarget.Knight }));
+            CharacterActor3D sister = _companion.GetComponent<CharacterActor3D>();
+            ActorRef caster = sister.Actor;
+            Vector3 origin = _knight.transform.position;
+            long displacedCast = 0;
+            int interruptions = 0;
+            using var listener = GameManager.Events.OnActionExecution.Subscribe(notification =>
+            {
+                ActionExecution execution = notification.execution;
+                if (execution.ownerRef != caster || execution.targetRef != caster) { return; }
+                if (notification.kind == ActionSignalKind.Started && displacedCast == 0)
+                {
+                    displacedCast = execution.instanceId;
+                    ExpeditionSavePoint3D.PlaceKnight(_knight, origin + Vector3.right * 40f, Quaternion.identity);
+                }
+                else if (execution.instanceId == displacedCast && notification.kind == ActionSignalKind.Interrupted)
+                {
+                    interruptions++;
+                }
+            });
+
+            TapKeyboard();
+            yield return new WaitForFixedUpdate();
+            Assert.That(displacedCast, Is.Positive);
+            Assert.That(interruptions, Is.EqualTo(1));
+            Assert.IsFalse(_companion.IsCooperating);
+            Assert.That(_companion.CooperationCooldownRemaining, Is.Zero);
+            Assert.That(GameManager.Data.GetStatusEffects(caster.Hash).DefenseMultiplier, Is.EqualTo(1f));
+            Assert.That(DefenseMultiplier(), Is.EqualTo(1f));
+
+            ExpeditionSavePoint3D.PlaceKnight(_knight, origin, Quaternion.identity);
+            TapKeyboard();
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(_companion.IsCooperating);
+            Assert.That(_companion.CooperationCooldownRemaining, Is.Positive);
+            Assert.That(GameManager.Data.GetStatusEffects(caster.Hash).DefenseMultiplier, Is.GreaterThan(1f));
+            Assert.That(DefenseMultiplier(), Is.EqualTo(1f));
         }
 
         [UnityTest]
@@ -251,6 +374,31 @@ namespace Game.Tests.PlayMode
 
             void SetWardImmunity(bool immune)
                 => GameManager.Data.GetCombatStats(recipient.Hash).statusDefense.defenseUp.immune = immune;
+        }
+
+        [UnityTest]
+        public IEnumerator CooperationSteps_SupportsTheChosenAllyAndRestartsAtStepOneAfterTheWindow()
+        {
+            const int ward = 7301;
+            SetField(_loadout, "cooperationOptions", new[] { CreateSupport(ward, StatusEffectId.DefenseUp, startingOwned: true) });
+            SetField(_loadout, "startingCooperationId", ward);
+            SetField(_companion, "cooperationComboInputWindow", 0.06f);
+            yield return null;
+            Assert.That(_loadout.CurrentCooperationId, Is.EqualTo(ward));
+            var selection = GameManager.CombatLoadout;
+            selection.TrySetCooperationStep(0, new CooperationTargetStep { primary = CooperationTarget.Sister, backup = CooperationTarget.Knight });
+            selection.TrySetCooperationStep(1, new CooperationTargetStep { primary = CooperationTarget.Knight, backup = CooperationTarget.Sister });
+            TapKeyboard();
+            yield return new WaitForFixedUpdate();
+            var caster = _companion.GetComponent<CharacterActor3D>().Actor;
+            Assert.IsTrue(GameManager.StatusEffects.Remove(caster.Hash, StatusEffectId.DefenseUp));
+            Assert.That(DefenseMultiplier(), Is.EqualTo(1f));
+            yield return WaitForSupportToFinish();
+            for (int i = 0; i < 8; i++) { yield return new WaitForFixedUpdate(); }
+            TapKeyboard();
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(GameManager.StatusEffects.Remove(caster.Hash, StatusEffectId.DefenseUp));
+            Assert.That(DefenseMultiplier(), Is.EqualTo(1f));
         }
 
         [UnityTest]

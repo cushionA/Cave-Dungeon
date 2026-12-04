@@ -8,6 +8,36 @@ namespace Game.Tests.EditMode
 {
     public sealed class PlayerCombatLoadoutSelectionTests
     {
+        [Test]
+        public void FieldOrders_SwapExistingChoicesAndRoundTripAcrossLegacyAndNewSlots()
+        {
+            using var world = new GameManagerCore();
+            PlayerCombatLoadoutSelection loadout = world.CombatLoadout;
+            ISaveable participant = loadout;
+            var legacy = JObject.FromObject(participant.Serialize());
+            legacy.Remove("fieldOrders");
+            Assert.IsTrue(loadout.TryAssignFieldOrder(2, BroadcastAction.DesignateTarget));
+            Assert.IsTrue(loadout.TryAssignFieldOrder(0, BroadcastAction.DesignateTarget));
+            Assert.IsFalse(loadout.TryAssignFieldOrder(1, BroadcastAction.Taunt));
+            Assert.IsFalse(loadout.TryAssignFieldOrder(4, BroadcastAction.Rally));
+            var slot = world.Saves.Save(1);
+            Assert.IsTrue(loadout.TryAssignFieldOrder(0, BroadcastAction.FocusFire));
+            Assert.IsTrue(world.Saves.Load(1));
+            Assert.AreEqual(BroadcastAction.DesignateTarget, loadout.GetFieldOrder(0));
+            Assert.AreEqual(BroadcastAction.FocusFire, loadout.GetFieldOrder(1));
+            Assert.AreEqual(BroadcastAction.Rally, loadout.GetFieldOrder(2));
+            var disk = JObject.FromObject(slot.entries[participant.SaveId]);
+            participant.Deserialize(legacy);
+            Assert.AreEqual(BroadcastAction.Rally, loadout.GetFieldOrder(0));
+            Assert.AreEqual(BroadcastAction.DefendPoint, loadout.GetFieldOrder(2));
+            participant.Deserialize(disk);
+            Assert.AreEqual(BroadcastAction.DesignateTarget, loadout.GetFieldOrder(0));
+            disk["fieldOrders"] = new JArray(0, 0, 1, 3);
+            participant.Deserialize(disk);
+            Assert.AreEqual(BroadcastAction.Rally, loadout.GetFieldOrder(0));
+            Assert.AreEqual(BroadcastAction.ReleaseOrder, loadout.GetFieldOrder(3));
+        }
+
         private const int k_Weapon = 7101;
         private const int k_Core = 7201;
         private const int k_Spell = 7301;
@@ -87,6 +117,35 @@ namespace Game.Tests.EditMode
             {
                 if (Directory.Exists(directory)) { Directory.Delete(directory, true); }
             }
+        }
+
+        [Test]
+        public void CooperationTargets_SaveOwnsItsStepsAndOlderSlotsUseTheirOriginalDestination()
+        {
+            using var world = new GameManagerCore();
+            var selection = world.CombatLoadout;
+            world.Inventory.Add(k_Cooperation, ItemCategory.CompanionMagic, 1, 1);
+            Assert.IsTrue(selection.TryEquipCooperation(k_Cooperation));
+            world.Saves.Save(0);
+            var first = new CooperationTargetStep { primary = CooperationTarget.LockedEnemy, backup = CooperationTarget.Sister };
+            var second = new CooperationTargetStep { primary = CooperationTarget.LowestHealthEnemy, backup = CooperationTarget.NearestEnemy };
+            Assert.IsFalse(selection.TrySetCooperationStep(1, second));
+            Assert.IsTrue(selection.TrySetCooperationStep(0, first));
+            Assert.IsTrue(selection.TrySetCooperationStep(1, second));
+            var slot = world.Saves.Save(1);
+            slot.entries[selection.SaveId] = JObject.FromObject(slot.entries[selection.SaveId]);
+            Assert.IsTrue(selection.TryRemoveCooperationStep(0));
+            Assert.AreEqual(CooperationTarget.LowestHealthEnemy, selection.GetCooperationStep(0).primary);
+            Assert.IsTrue(world.Saves.Load(0));
+            Assert.AreEqual(0, selection.CooperationStepCount);
+            Assert.IsTrue(world.Saves.Load(1));
+            Assert.AreEqual(2, selection.CooperationStepCount);
+            Assert.AreEqual(first.primary, selection.GetCooperationStep(0).primary);
+            Assert.AreEqual(second.backup, selection.GetCooperationStep(1).backup);
+            ((JObject)slot.entries[selection.SaveId])["cooperationSteps"] = "invalid";
+            Assert.IsTrue(world.Saves.Load(1));
+            Assert.AreEqual(k_Cooperation, selection.CooperationId);
+            Assert.AreEqual(0, selection.CooperationStepCount);
         }
 
         [Test]

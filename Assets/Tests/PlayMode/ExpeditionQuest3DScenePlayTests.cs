@@ -12,6 +12,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -467,6 +468,48 @@ namespace Game.Tests.PlayMode
             StartForemanConversation(knight, secondNpc.transform);
             yield return ChooseResponse("ExpeditionReportQuest");
             Assert.AreEqual(3, ReadGiverStage(second));
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredForemanConversation_ConsumesMenuAndAttackUntilGameplayResumes()
+        {
+            yield return LoadExpeditionForJournal();
+            _dialogueManager = FindIntegrationType("PixelCrushers.DialogueSystem.DialogueManager");
+            var knight = FindInRoom<PlayerCharacterInput3D>().GetComponent<CharacterActor3D>();
+            NpcInteraction3D foreman = _scene.GetRootGameObjects().SelectMany(root =>
+                root.GetComponentsInChildren<NpcInteraction3D>(true)).Single(npc => npc.name == "[PLACEHOLDER] Mine foreman");
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            Gamepad pad = InputSystem.AddDevice<Gamepad>();
+            try
+            {
+                input.SwitchCurrentControlScheme("Gamepad", pad);
+                Talk(knight, foreman);
+                Assert.IsTrue(IsConversationActive());
+                Assert.AreEqual(0f, Time.timeScale);
+                Assert.AreEqual("UI", input.currentActionMap.name);
+                foreach (GamepadButton button in new[] { GamepadButton.Start, GamepadButton.West })
+                {
+                    InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(button));
+                    InputSystem.Update();
+                    yield return null;
+                    InputSystem.QueueStateEvent(pad, new GamepadState());
+                    InputSystem.Update();
+                    yield return null;
+                }
+                Assert.IsTrue(IsConversationActive());
+                Assert.AreEqual(DisplayStyle.None, FindInRoom<ConsumableBeltPanel3D>().GetComponent<UIDocument>()
+                    .rootVisualElement.Q("consumable-belt-editor").resolvedStyle.display);
+                yield return ChooseResponse("ExpeditionAcceptQuest");
+                yield return CloseConversation();
+                yield return new WaitForFixedUpdate();
+                Assert.AreEqual("Player", input.currentActionMap.name);
+                Assert.IsFalse(GameManager.Actions.IsPrimaryExecuting(knight.Actor.Hash));
+                InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.West));
+                InputSystem.Update();
+                yield return new WaitForFixedUpdate();
+                Assert.IsTrue(GameManager.Actions.IsPrimaryExecuting(knight.Actor.Hash));
+            }
+            finally { InputSystem.RemoveDevice(pad); }
         }
 
         private IEnumerator OpenQuestRoom()

@@ -85,7 +85,7 @@ namespace Game.Runtime
             _panel.style.paddingTop = _panel.style.paddingBottom = 12f;
             _panel.style.backgroundColor = new Color(0.065f, 0.09f, 0.135f, 0.97f);
             _panel.style.color = Color.white;
-            _status = new Label("騎士が敗北しました。") { name = "expedition-defeat-status" };
+            _status = new Label("騎士が敗北しました。保存地点がない場合はタイトルに戻ります。") { name = "expedition-defeat-status" };
             _status.style.whiteSpace = WhiteSpace.Normal;
             _button = new Button(BeginRetry) { name = "expedition-defeat-retry", text = "再挑戦" };
             _panel.Add(_status);
@@ -96,7 +96,7 @@ namespace Game.Runtime
 
         private void BeginRetry()
         {
-            if (_retry != null) { return; }
+            if (!_button.enabledSelf) { return; }
             if (!IsCurrentDefeat() || !TryGetSceneIndex(titleScenePath, out int titleIndex)
                 || SceneManager.GetSceneByPath(titleScenePath).isLoaded)
             {
@@ -105,7 +105,7 @@ namespace Game.Runtime
             }
 
             if (!ExpeditionRetry.TryPrepare(checkpoint.Store, _slot, _defeatedBalance,
-                path => TryGetSceneIndex(path, out _), out _retry))
+                path => TryGetSceneIndex(path, out _), out _retry, out bool hasNoCheckpoint) && !hasNoCheckpoint)
             {
                 _status.text = "再開できるセーブポイントがありません。";
                 return;

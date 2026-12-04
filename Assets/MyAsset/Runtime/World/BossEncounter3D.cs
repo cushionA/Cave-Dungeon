@@ -27,6 +27,9 @@ namespace Game.Runtime
 
         public int CurrentPhase => _controller?.CurrentPhase ?? -1;
 
+        internal CharacterActor3D ActiveBoss => IsRunning && boss != null && boss.Actor == _attemptBoss && boss.IsAlive ? boss : null;
+        internal string CurrentPhaseName => CurrentPhase >= 0 && phases != null && CurrentPhase < phases.Length ? phases[CurrentPhase].phaseName : string.Empty;
+
         protected override bool IsObjectiveAvailable
         {
             get

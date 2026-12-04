@@ -69,7 +69,7 @@ namespace Game.Runtime
 
         private void OnEnable()
         {
-            if (_characterInput != null) { _characterInput.ConsumableBeltPanel = this; }
+            if (_characterInput != null) { _characterInput.RegisterGameplayClickBlocker(BlocksGameplayClick); }
             InputSystem.onActionChange += InvalidateMenuRequest;
             Refresh();
             RefreshMenuBinding();
@@ -77,9 +77,9 @@ namespace Game.Runtime
 
         private void OnDisable()
         {
-            if (_characterInput != null && _characterInput.ConsumableBeltPanel == this)
+            if (_characterInput != null)
             {
-                _characterInput.ConsumableBeltPanel = null;
+                _characterInput.UnregisterGameplayClickBlocker(BlocksGameplayClick);
             }
             InputSystem.onActionChange -= InvalidateMenuRequest;
             BindMenuAction(null);
@@ -88,15 +88,8 @@ namespace Game.Runtime
             UnbindDocument();
         }
 
-        internal bool BlocksGameplayClick(Vector2 mousePosition)
-        {
-            if (_editing || _open?.panel == null || !_open.enabledInHierarchy) { return false; }
-
-            Vector2 screenPosition = new Vector2(mousePosition.x, Screen.height - mousePosition.y);
-            IPanel panel = _open.panel;
-            VisualElement picked = panel.Pick(RuntimePanelUtils.ScreenToPanel(panel, screenPosition));
-            return picked == _open || (picked != null && _open.Contains(picked));
-        }
+        private bool BlocksGameplayClick(Vector2 position)
+            => !_editing && ExpeditionPointerInput.BlocksGameplayClick(position, _open);
 
         private void LateUpdate()
         {

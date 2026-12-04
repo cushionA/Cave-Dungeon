@@ -787,10 +787,33 @@ namespace Game.Tests.PlayMode
             Assert.That(knight.gameObject.scene, Is.EqualTo(_origin));
             Assert.That(knight.gameObject.scene.GetPhysicsScene(), Is.EqualTo(area.GetPhysicsScene()));
 
-            bool canReceiveOrders = battle.CanReceivePlayerOrders(knight);
-            bool canDesignateEnemy = battle.TryIssue(knight, BroadcastAction.DesignateTarget, enemy.Actor);
-            Assert.That((canReceiveOrders, canDesignateEnemy), Is.EqualTo((true, true)),
-                "The session knight must be eligible to issue orders and able to see the designated enemy.");
+            Keyboard keyboard = SetUpInteractionInput(knight);
+            yield return null;
+            void PressOrder(bool pressed)
+            {
+                InputSystem.QueueStateEvent(keyboard, pressed ? new KeyboardState(Key.F) : new KeyboardState());
+                InputSystem.Update();
+            }
+            PressOrder(true);
+            objective.AbortEncounter();
+            Assert.IsTrue(objective.TryStartEncounter());
+            _devices.currentTime += 0.45;
+            PressOrder(false);
+            Assert.AreEqual(BroadcastAction.Rally, knight.GetComponent<PlayerCharacterInput3D>().ActiveFieldOrder);
+            Assert.IsNull(battle.ActiveOrder);
+            PressOrder(true);
+            _devices.currentTime += 0.08;
+            PressOrder(false);
+            Assert.AreEqual(BroadcastAction.Rally, battle.ActiveOrder);
+
+            Assert.IsTrue(battle.CanReceivePlayerOrders(knight));
+            Assert.IsFalse(battle.TryIssue(knight, BroadcastAction.DesignateTarget, enemy.Actor),
+                "A target designation needs an allied recipient other than the issuing knight.");
+            CharacterActor3D ally = CreateActor("Idle area ally", CharacterFeature.Minion, new Vector3(-3f, 0.04f, 3.4f));
+            SceneManager.MoveGameObjectToScene(ally.gameObject, area);
+            Assert.IsTrue(battle.Register(ally.gameObject.AddComponent<EncounterCombatant3D>()));
+            Assert.IsTrue(battle.TryIssue(knight, BroadcastAction.DesignateTarget, enemy.Actor),
+                "The idle ally must accept the persistent knight's designation of the visible enemy.");
             int fullHp = GameManager.Data.GetVitals(knight.Actor.Hash).currentHp;
             for (int step = 0; step < 60 && GameManager.Data.GetVitals(knight.Actor.Hash).currentHp == fullHp; step++)
             {
