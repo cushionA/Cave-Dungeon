@@ -312,6 +312,28 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Projectile3D_WhenAnActorWithAnAttachedColliderIsUnregistered_PassesThroughIt()
+        {
+            CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f), CharacterBelong.Ally);
+            CharacterActor3D retired = CreateActor(_room, "Retired actor", new Vector3(3f, 0.1f, 3f));
+            CharacterActor3D target = CreateActor(_room, "Downrange", new Vector3(0f, 0.1f, 6f));
+            BoxCollider child = CreateSurface("Collider on the projectile path", new Vector3(0f, 1f, 3f),
+                new Vector3(2f, 2f, 0.1f));
+            child.transform.SetParent(retired.transform, worldPositionStays: true);
+            retired.enabled = false;
+            Assert.That(retired.Actor.IsValid, Is.False);
+            Assert.That(child.gameObject.activeInHierarchy && child.enabled, Is.True);
+            yield return null;
+            SynchronizeWorld(_room);
+
+            Assert.That(GameManager.Actions.Execute3D(caster, CreateProjectile(BulletMoveType.Straight), out long shot), Is.True);
+            Step(0.22f);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(1));
+            Step(0.7f);
+            AssertSingleHit(caster, target, shot);
+        }
+
+        [UnityTest]
         public IEnumerator Projectile3D_WithAuthoredSpread_HitsAlongThreeHorizontalPaths()
         {
             CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f), CharacterBelong.Ally);

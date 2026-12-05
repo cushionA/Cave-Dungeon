@@ -19,6 +19,7 @@ namespace Game.Runtime
         }
 
         private static GameLoop s_Current;
+        // 外部のPlayerLoop拡張は現在のツリーに追加し、FramePhaseを置き換えない。
         private static bool s_FramePhaseInstalled;
         private static readonly Dictionary<MonoBehaviour, FrameRegistration> s_FrameComponents = new Dictionary<MonoBehaviour, FrameRegistration>();
         private static readonly List<FrameRegistration> s_FrameSnapshot = new List<FrameRegistration>(256);

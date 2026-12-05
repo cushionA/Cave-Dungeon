@@ -107,6 +107,38 @@ namespace Game.Tests.PlayMode
         }
 
         [Test]
+        public void ColliderLookup_WhenChildIsAttachedAndReparented_FollowsTheNewOwner()
+        {
+            CharacterActor3D first = CreateActor3D(CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D second = CreateActor3D(CharacterBelong.Ally, CharacterFeature.Minion);
+            ActorRef firstGeneration = first.Actor;
+            ActorRef secondGeneration = second.Actor;
+            Assert.That(firstGeneration.IsValid && secondGeneration.IsValid, Is.True);
+
+            GameObject child = new GameObject("Runtime child collider");
+            _created.Add(child);
+            Collider collider = child.AddComponent<BoxCollider>();
+            Assert.That(GameManager.TryGetCharacterCollider(collider, out _), Is.False);
+
+            child.transform.SetParent(first.transform, false);
+            Assert.That(GameManager.TryGetCharacterCollider(collider, out ActorRef owner), Is.True);
+            Assert.That(owner, Is.EqualTo(firstGeneration));
+
+            child.transform.SetParent(second.transform, false);
+            Assert.That(GameManager.TryGetCharacterCollider(collider, out owner), Is.True);
+            Assert.That(owner, Is.EqualTo(secondGeneration));
+            Collider addedComponent = child.AddComponent<SphereCollider>();
+            second.RefreshColliders();
+            Assert.That(GameManager.TryGetCharacterCollider(addedComponent, out owner), Is.True);
+            Assert.That(owner, Is.EqualTo(secondGeneration));
+            Assert.That(first.Actor, Is.EqualTo(firstGeneration));
+
+            child.transform.SetParent(null, false);
+            Assert.That(GameManager.TryGetCharacterCollider(collider, out _), Is.False);
+            Assert.That(GameManager.TryGetCharacterCollider(addedComponent, out _), Is.False);
+        }
+
+        [Test]
         public void ColliderLookup_WhenColliderIsTerrain_HasNoActor()
         {
             GameObject terrain = new GameObject("Terrain");

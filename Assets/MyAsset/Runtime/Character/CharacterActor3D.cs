@@ -98,6 +98,15 @@ namespace Game.Runtime
 
         private void OnDestroy() => ReleaseColliders(keepOwnership: false);
 
+        private void OnTransformChildrenChanged() => RefreshColliders();
+
+        /// <summary>既存の子への Collider 追加や、下位階層を移動した後に対応表を更新する。</summary>
+        public void RefreshColliders()
+        {
+            if (_colliderWorld == null || !gameObject.activeInHierarchy) { return; }
+            BindColliders(_colliderWorld, Actor);
+        }
+
         internal void BindColliders(GameManager world, ActorRef actor)
         {
             ReleaseColliders(keepOwnership: false);

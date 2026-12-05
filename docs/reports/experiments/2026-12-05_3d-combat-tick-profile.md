@@ -17,7 +17,7 @@ Profilerでは `EncounterCombat3D.FixedUpdate` の中の `CaptureFrame`、`Drive
 
 ## 固定更新の上限
 
-`GroupBattle3DTestScene` を既定の3D物理空間に加算ロードし、入力を止めた状態で旧設定と新設定を同じ実行内で比較した。両設定とも固定ステップは0.02秒。Maximum Allowed Timestepを0.333秒から0.1秒に下げ、3Dの衝突マトリクスでは旧2D専用層10〜14が関わる150組を無効にした。Default、Ground、Player、Enemy、Companionの相互衝突と2Dの衝突マトリクスは維持した。[設定方針](../../../Assets/MyAsset/Editor/CollisionMatrixSetup.cs)
+`GroupBattle3DTestScene` を既定の3D物理空間に加算ロードし、入力を止めた状態で旧設定と新設定を同じ実行内で比較した。両設定とも固定ステップは0.02秒。Maximum Allowed Timestepを0.333秒から0.1秒に下げ、3Dの衝突マトリクスでは旧2D専用層10〜14が関わる150組を無効にした。Default、Ground、Player、Enemy、Companionの相互衝突と2Dの衝突マトリクスは維持した。100 msを超えるフレームでは、実時間に対してシミュレーションの進みが小さくなる。AIと戦闘クールダウンは同じ固定ステップで進むため、負荷時も相互の順序を保つ。衝突マトリクスの変更は3D接触とトリガーに適用し、射線や範囲照会は各処理のレイヤーマスクを使う。[設定方針](../../../Assets/MyAsset/Editor/CollisionMatrixSetup.cs)
 
 | 条件 | 固定更新回数の中央値 旧 → 新 | CPU PlayerLoopの中央値 旧 → 新 | 3D物理の中央値 旧 → 新 |
 |---|---:|---:|---:|
