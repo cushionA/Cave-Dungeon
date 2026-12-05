@@ -47,6 +47,9 @@ for test_mode in "${modes[@]}"; do
         --output "$xml" --timeout "$timeout_seconds" --non-interactive --format json)
     if [[ -n "${UNITY_TEST_FILTER:-}" ]]; then command_args+=(--filter "$UNITY_TEST_FILTER"); fi
     command_args+=(-- -logFile "$editor_log")
+    if [[ "${UNITY_TEST_RECORD_PERFORMANCE:-0}" == 1 ]]; then
+        command_args+=(-perfTestResults "$run_dir/performance.json")
+    fi
     if [[ -z "${DISPLAY:-}" ]]; then command_args=(xvfb-run --auto-servernum "${command_args[@]}"); fi
     command_status=0
     timeout --signal=TERM --kill-after=30s "$((timeout_seconds + 60))s" "${command_args[@]}" \

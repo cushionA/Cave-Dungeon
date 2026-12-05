@@ -1,0 +1,58 @@
+name: Unity performance
+
+on:
+  workflow_call:
+    inputs:
+      source_sha:
+        description: Trusted commit to benchmark in cushionA/Cave-Dungeon
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  benchmarks:
+    if: >-
+      github.repository_owner == 'cushionA' && github.event.repository.private &&
+      github.event_name == 'workflow_dispatch' &&
+      github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch
+    runs-on: [self-hosted, linux, x64, unity-performance]
+    timeout-minutes: 90
+    env:
+      UNITY_TEST_RESULTS_DIR: ${{ github.workspace }}/unity-performance-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Validate the source revision
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          if [[ ! "$SOURCE_SHA" =~ ^[a-fA-F0-9]{40}$ ]]; then
+              echo 'Provide the full commit SHA of a trusted Cave-Dungeon revision.' >&2
+              exit 1
+          fi
+
+      - name: Check out the selected revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: cushionA/Cave-Dungeon
+          ref: ${{ inputs.source_sha }}
+          persist-credentials: false
+
+      - name: Restore local Unity dependencies
+        run: |
+          if [[ -z "${UNITY_PRIVATE_ASSETS_ARCHIVE:-}" || ! -r "$UNITY_PRIVATE_ASSETS_ARCHIVE" ]]; then
+              echo 'Set UNITY_PRIVATE_ASSETS_ARCHIVE on the runner to its local licensed asset archive.' >&2
+              exit 1
+          fi
+          bash scripts/setup-codex-unity.sh
+
+      - name: Record EditMode and PlayMode benchmarks
+        run: bash scripts/run-unity-performance.sh All
+
+      - name: Upload benchmark summaries
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: unity-performance-summary
+          path: ${{ env.UNITY_TEST_RESULTS_DIR }}/**/performance-summary.md
+          if-no-files-found: ignore
