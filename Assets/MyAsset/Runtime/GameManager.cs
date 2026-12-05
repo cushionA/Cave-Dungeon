@@ -29,6 +29,7 @@ namespace Game.Runtime
         private bool _capacityWarningFired;
 
         private GameManagerCore _core;
+        private CharacterSpatialSampler3D _spatialSampler;
         private GameLoop _loop;
         private GameActionRuntime _actions;
         private AIObservationCoordinator _observations;
@@ -65,6 +66,8 @@ namespace Game.Runtime
         public static EquipmentStore Equipment => Instance != null ? Instance._core.Equipment : null;
         public static AIDecisionSystem AIDecisions => Instance != null ? Instance._core.AIDecisions : null;
         public static ActorRegistry Actors => Instance != null ? Instance._core.Actors : null;
+        /// <summary>登録済みキャラクターの空間情報の表。固定更新の最後に全行を書き直す。</summary>
+        public static CharacterSpatialTable Spatial => Instance != null ? Instance._core.Spatial : null;
         public static CharacterStatsSystem Stats => Instance != null ? Instance._core.Stats : null;
         public static AIObservationContext Observation => Instance != null ? Instance._observations?.Observation : null;
         public static AITargetRelations TargetRelations => Instance != null ? Instance._observations?.Targets : null;
@@ -149,6 +152,7 @@ namespace Game.Runtime
 
             _core = new GameManagerCore();
             _core.Initialize(k_InitialContainerCapacity);
+            _spatialSampler = new CharacterSpatialSampler3D(_core.Spatial, _core.Data);
             _actions = new GameActionRuntime(_core.Data, _core.Events, _core.Actions);
             _observations = new AIObservationCoordinator(_core.Data, _core.Actors, _core.Events, ActorPhysicsScene, _core.StatusEffects.Store);
             _statusEffectPresentation = new StatusEffectPresentationController(_core.Data, _core.StatusEffects.Store, _statusEffectCatalog);
@@ -471,8 +475,18 @@ namespace Game.Runtime
             CharacterRegistration registration = info.CreateRegistration(Physics.gravity.magnitude);
             int result = _core.RegisterCharacter(actor.ObjectHash, registration, actor,
                 ownsPermanentAbilities: actor.TryGetComponent<PlayerProgression3D>(out _));
+            if (_core.Actors.TryGet(actor.ObjectHash, out ActorRef registered)) { _spatialSampler.Sample(actor, registered); }
             WarnIfCapacityUsageHigh();
             return result;
+        }
+
+        /// <summary>
+        /// 空間情報の表の全行を今の値で書き直す。通常は固定更新の最後に <see cref="GameLoop"/> が呼ぶ。
+        /// 観測など、その時点の位置を必要とする処理も呼べる（書き手は同じ）。
+        /// </summary>
+        internal static void SampleCharacterSpatial()
+        {
+            if (Instance != null) { Instance._spatialSampler?.SampleAll(); }
         }
 
         internal bool TryGetRegisteredActor(ManagedCharacter character, out ActorRef actor)

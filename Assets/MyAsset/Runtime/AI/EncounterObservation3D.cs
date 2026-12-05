@@ -20,16 +20,18 @@ namespace Game.Runtime
             public readonly Vector3 position;
             public readonly Collider groundSurface;
 
-            public Participant(ActorRef actor, CharacterBelong faction, Scene scope, PhysicsScene world, CharacterActor3D character)
+            /// <summary>位置・胴の中心・接地面は空間情報の表から読む。射線の命中判定に使う胴のコライダーだけを物体から持つ。</summary>
+            public Participant(ActorRef actor, CharacterBelong faction, Scene scope, PhysicsScene world, CharacterController body,
+                in ActorPose3D pose, in ActorBody3D shape, Collider ground)
             {
                 this.actor = actor;
                 this.faction = faction;
                 this.scope = scope;
                 this.world = world;
-                body = character.Body;
-                bodyCenter = body.bounds.center;
-                position = character.Motor.FeetPosition;
-                groundSurface = CaptureGround(character.Motor.Ground.Surface, world);
+                this.body = body;
+                bodyCenter = shape.center;
+                position = pose.feet;
+                groundSurface = CaptureGround(ground, world);
             }
 
             private static Collider CaptureGround(Collider ground, PhysicsScene world)
@@ -78,22 +80,27 @@ namespace Game.Runtime
                 return;
             }
 
+            // 射線は物理側の位置を使うので同期する。位置は観測の時点の値が要るため、表を全行書き直してから読む。
             Physics.SyncTransforms();
+            GameManager.SampleCharacterSpatial();
+            CharacterSpatialTable spatial = GameManager.Spatial;
+            if (spatial == null) { return; }
             for (int i = 0; i < participants.Count; i++)
             {
                 ActorRef actor = participants[i];
-                if (_participantsByActor.ContainsKey(actor) || !MultiLockTargeting3D.TryGetActor(actor, out CharacterActor3D character))
+                if (_participantsByActor.ContainsKey(actor) || !MultiLockTargeting3D.TryGetActor(actor, out CharacterActor3D character)
+                    || !spatial.TryGetSampled(actor, out ActorPose3D pose, out ActorMotion3D motion, out ActorBody3D shape)
+                    || !spatial.Worlds.TryGetScene(motion.worldSlot, out PhysicsScene world))
                 {
                     continue;
                 }
 
                 CharacterBelong faction = BattleFaction(GameManager.Data.GetFlags(actor.Hash).Belong);
-                Scene scene = character.gameObject.scene;
-                PhysicsScene world = scene.GetPhysicsScene();
-                if ((faction == CharacterBelong.Ally || faction == CharacterBelong.Enemy) && world.IsValid())
+                if (faction == CharacterBelong.Ally || faction == CharacterBelong.Enemy)
                 {
-                    Scene scope = encounterScope.IsValid() ? encounterScope : scene;
-                    var participant = new Participant(actor, faction, scope, world, character);
+                    Scene scope = encounterScope.IsValid() ? encounterScope : character.gameObject.scene;
+                    var participant = new Participant(actor, faction, scope, world, character.Body, pose, shape,
+                        spatial.Surfaces.Resolve(motion.groundSurfaceId));
                     _participants.Add(participant);
                     _participantsByActor.Add(actor, participant);
                 }

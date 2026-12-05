@@ -22447,5 +22447,52 @@
         "Assets/Tests/PlayMode/ExpeditionDisplayRuntimePlayTests.cs": "9cb8dda547c63e37cecbdeab0269c5bba6c822ca56d7e25c42ebf972aabefa83"
       }
     }
+  },
+  {
+    "feature": "AICore_CharacterSpatial3D",
+    "path": {
+      "key": "sample-character-spatial-at-end-of-fixed-step",
+      "title": "固定更新の末尾で全キャラクターの足元・向き・速度・胴を共有の空間表へ書き、観測が表から読む",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/GameLoop.cs",
+          "symbol": "UpdateFixed",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "SampleCharacterSpatial / RegisterCharacter",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterSpatialSampler3D.cs",
+          "symbol": "SampleAll / Sample",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs",
+          "symbol": "Write / ClearRow / CompleteSample",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameManagerCore.cs",
+          "symbol": "RegisterCharacter / UnregisterCharacter (Spatial.Add / Remove)",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "Capture (Spatial.TryGetSampled)",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/CharacterSpatialTableTests.cs",
+        "Assets/Tests/PlayMode/CharacterSpatialSync3DPlayTests.cs"
+      ],
+      "notes": "Unityを実行できない環境で実装したため、テストは未実行。"
+    }
   }
 ]

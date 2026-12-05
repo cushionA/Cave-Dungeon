@@ -182,6 +182,8 @@ namespace Game.Runtime
             if (_manager != null && _manager.isActiveAndEnabled)
             {
                 TickFixed(Time.fixedDeltaTime, Time.fixedTime);
+                // 全MonoBehaviourのFixedUpdate（移動）と共有シミュレーションの後なので、全員が同じ時点の値になる。
+                GameManager.SampleCharacterSpatial();
             }
         }
 

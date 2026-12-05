@@ -1,0 +1,139 @@
+using Game.Core;
+using NUnit.Framework;
+using Unity.Collections.LowLevel.Unsafe;
+using UnityEngine;
+
+namespace Game.Tests.EditMode
+{
+    public class CharacterSpatialTableTests
+    {
+        private const int k_RowBytes = 16;
+        private CharacterSpatialTable _table;
+
+        [SetUp]
+        public void SetUp() => _table = new CharacterSpatialTable(16);
+
+        [TearDown]
+        public void TearDown() => _table.Dispose();
+
+        private static ActorPose3D Pose(float x) => new ActorPose3D(new Vector3(x, 0f, 0f), x);
+        private static ActorMotion3D Motion(float x) => new ActorMotion3D(Vector3.one * x, 1, ActorMotionFlags.Sampled, 0);
+        private static ActorBody3D Body(float x) => new ActorBody3D(new Vector3(x, 1f, 0f), 0.3f);
+
+        private void AddAndWrite(ActorRef actor, float x)
+        {
+            Assert.That(_table.Add(actor), Is.True);
+            Assert.That(_table.TryGetSlot(actor, out int slot), Is.True);
+            _table.Write(slot, Pose(x), Motion(x), Body(x));
+        }
+
+        [Test]
+        public void CharacterSpatialTable_WhenActorAdded_FindsRowOnlyForSameGenerationAfterWrite()
+        {
+            ActorRef actor = new ActorRef(11, 1);
+            Assert.That(_table.Add(actor), Is.True);
+            Assert.That(_table.Add(new ActorRef(11, 2)), Is.False, "同じハッシュの二重登録");
+            Assert.That(_table.Add(default), Is.False);
+
+            Assert.That(_table.TryGetSlot(new ActorRef(11, 2), out _), Is.False, "世代が違う参照");
+            Assert.That(_table.TryGetSampled(actor, out _, out _, out _), Is.False, "未書き込みの行");
+
+            Assert.That(_table.TryGetSlot(actor, out int slot), Is.True);
+            _table.Write(slot, Pose(3f), Motion(3f), Body(3f));
+            Assert.That(_table.TryGetSampled(actor, out ActorPose3D pose, out ActorMotion3D motion, out ActorBody3D body), Is.True);
+            Assert.That(pose.feet, Is.EqualTo(new Vector3(3f, 0f, 0f)));
+            Assert.That(motion.velocity, Is.EqualTo(Vector3.one * 3f));
+            Assert.That(body.center, Is.EqualTo(new Vector3(3f, 1f, 0f)));
+
+            _table.ClearRow(slot);
+            Assert.That(_table.TryGetSampled(actor, out _, out _, out _), Is.False, "3D以外に戻った行");
+        }
+
+        [Test]
+        public void CharacterSpatialTable_WhenMiddleRowRemoved_MovesLastRowWithItsValues()
+        {
+            ActorRef first = new ActorRef(1, 1);
+            ActorRef middle = new ActorRef(2, 2);
+            ActorRef last = new ActorRef(3, 3);
+            AddAndWrite(first, 1f);
+            AddAndWrite(middle, 2f);
+            AddAndWrite(last, 3f);
+
+            Assert.That(_table.Remove(middle.Hash), Is.True);
+            Assert.That(_table.Remove(middle.Hash), Is.False);
+
+            Assert.That(_table.Count, Is.EqualTo(2));
+            Assert.That(_table.TryGetSlot(middle, out _), Is.False);
+            Assert.That(_table.TryGetSlot(last, out int moved), Is.True);
+            Assert.That(moved, Is.EqualTo(1));
+            Assert.That(_table.ActorAt(moved), Is.EqualTo(last));
+            Assert.That(_table.TryGetSampled(last, out ActorPose3D pose, out _, out ActorBody3D body), Is.True);
+            Assert.That(pose.feet.x, Is.EqualTo(3f));
+            Assert.That(body.center.x, Is.EqualTo(3f));
+            Assert.That(_table.TryGetSampled(first, out ActorPose3D kept, out _, out _), Is.True);
+            Assert.That(kept.feet.x, Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void CharacterSpatialTable_WhenCapacityExceeded_GrowsAndKeepsEveryRow()
+        {
+            const int k_Actors = 40;
+            for (int i = 1; i <= k_Actors; i++) { AddAndWrite(new ActorRef(i, i), i); }
+
+            Assert.That(_table.Capacity, Is.GreaterThanOrEqualTo(k_Actors));
+            Assert.That(_table.Count, Is.EqualTo(k_Actors));
+            Assert.That(_table.Poses.Length, Is.EqualTo(k_Actors), "読み取り用の列は登録数だけを含む");
+            for (int i = 1; i <= k_Actors; i++)
+            {
+                Assert.That(_table.TryGetSampled(new ActorRef(i, i), out ActorPose3D pose, out _, out _), Is.True);
+                Assert.That(pose.feet.x, Is.EqualTo((float)i));
+            }
+        }
+
+        [Test]
+        public void CharacterSpatialTable_RowStructs_AreSixteenBytesAndDisposeReleasesColumns()
+        {
+            Assert.That(UnsafeUtility.SizeOf<ActorPose3D>(), Is.EqualTo(k_RowBytes));
+            Assert.That(UnsafeUtility.SizeOf<ActorMotion3D>(), Is.EqualTo(k_RowBytes));
+            Assert.That(UnsafeUtility.SizeOf<ActorBody3D>(), Is.EqualTo(k_RowBytes));
+
+            AddAndWrite(new ActorRef(5, 5), 5f);
+            _table.Dispose();
+            _table.Dispose();
+            Assert.That(_table.IsDisposed, Is.True);
+            Assert.That(_table.TryGetSlot(new ActorRef(5, 5), out _), Is.False);
+            Assert.Throws<System.ObjectDisposedException>(() => _table.Add(new ActorRef(6, 6)));
+        }
+
+        [Test]
+        public void CharacterSpatialIds_WhenObjectsRegistered_ResolveSameObjectAndRejectInvalidOnes()
+        {
+            Assert.That(_table.Worlds.GetOrAdd(default), Is.EqualTo(0));
+            PhysicsScene world = Physics.defaultPhysicsScene;
+            byte slot = _table.Worlds.GetOrAdd(world);
+            Assert.That(slot, Is.Not.EqualTo(0));
+            Assert.That(_table.Worlds.GetOrAdd(world), Is.EqualTo(slot));
+            Assert.That(_table.Worlds.TryGetScene(slot, out PhysicsScene resolved), Is.True);
+            Assert.That(resolved, Is.EqualTo(world));
+            Assert.That(_table.Worlds.TryGetScene(0, out _), Is.False);
+
+            GameObject floor = new GameObject("Spatial id floor");
+            try
+            {
+                BoxCollider collider = floor.AddComponent<BoxCollider>();
+                Assert.That(_table.Surfaces.GetOrAdd(null), Is.EqualTo(0));
+                ushort id = _table.Surfaces.GetOrAdd(collider);
+                Assert.That(id, Is.Not.EqualTo(0));
+                Assert.That(_table.Surfaces.GetOrAdd(collider), Is.EqualTo(id));
+                Assert.That(_table.Surfaces.Resolve(id), Is.SameAs(collider));
+
+                Object.DestroyImmediate(floor);
+                Assert.That(_table.Surfaces.Resolve(id), Is.Null, "破棄されたコライダー");
+            }
+            finally
+            {
+                if (floor != null) { Object.DestroyImmediate(floor); }
+            }
+        }
+    }
+}

@@ -115,7 +115,7 @@ flowchart LR
 | 識別 | スロット対応 | `ActorRef` → スロット、スロット → `ActorRef` | 8B＋8B | 登録・解除 | イベント | 全部 |
 | 空間 | `ActorPose3D` | 足元位置、水平向き | 16B | 空間の同期処理 | 固定更新 | 視認、集計、攻撃、（#270後）全般 |
 | 空間 | `ActorMotion3D` | 速度、物理空間スロット、接地状態、接地面ID | 16B | 空間の同期処理 | 固定更新 | 予測、接近経路、（#270後）全般 |
-| 空間（冷） | `ActorBody3D` | 半径、高さ、胴の高さ、目の高さ | 16B | 登録 | イベント | 視認、攻撃範囲 |
+| 空間 | `ActorBody3D` | 胴の中心（ワールド座標）、水平半径 | 16B | 空間の同期処理 | 固定更新 | 視認、攻撃範囲、照準 |
 | 状態 | `ActorVitalPercent` | HP・MP・スタミナ・アーマーの割合（各 `byte`） | 4B | AI tick の取得 | AI tick | ルール条件 |
 | 状態（冷） | `ActorCombatSummary` | 攻撃合計、防御合計、弱点、攻撃属性、階級、狙われ上限 | 8B | 装備・状態異常・レベルの変更 | イベント | 標的選択、指揮 |
 | 知覚 | 視認表（CSR） | 観測者ごとの「見えている相手」のインデックス | 2B×件数 | 視認処理 | AI tick（分割） | 既知の敵、集計 |
@@ -134,10 +134,10 @@ flowchart LR
 フィールド名は案。管理オブジェクト（`Collider`、`Scene` など）は表に入れず、小さな整数のIDに置き換える。
 
 ```csharp
-public struct ActorPose3D      { public Vector3 feet; public float yaw; }                       // 16B
-public struct ActorMotion3D    { public Vector3 velocity; public byte worldSlot;
-                                 public byte groundState; public ushort groundSurfaceId; }     // 16B
-public struct ActorBody3D      { public float radius, height, centerHeight, eyeHeight; }       // 16B
+public readonly struct ActorPose3D   { Vector3 feet; float yawRadians; }                          // 16B（実装済み）
+public readonly struct ActorMotion3D { Vector3 velocity; byte worldSlot; ActorMotionFlags flags;
+                                       ushort groundSurfaceId; }                                // 16B（実装済み）
+public readonly struct ActorBody3D   { Vector3 center; float radius; }                          // 16B（実装済み）
 public struct ActorVitalPercent{ public byte hp, mp, stamina, armor; }                         // 4B
 public struct ActorCombatSummary { public short attack, defense; public Element weak, attackElement;
                                    public byte rank, targetingLimit; }                         // 8B
@@ -147,7 +147,8 @@ public struct ActorDecisionState { public ushort modeId, pendingModeId; public i
                                    nextJudgeTick; public byte source, reason; public ushort pad; } // 16B
 ```
 
-- 胴の中心は `feet + up * centerHeight` で求め、列に重ねて持たない。
+- 胴の中心は座標そのものを持つ。足元からの差分で持つと、足元＋差分で丸め誤差が出るため。足元も胴の中心も `Transform` から求める（`Collider.bounds` は物理の同期前だと瞬間移動の直前の位置を返す）。
+- 行に値が書かれたかは `ActorMotionFlags.Sampled` で表す。登録直後や3D以外のキャラクターの行は立たない。
 - 物理空間（`PhysicsScene`）は世界の登録表でスロット番号に変える。接地面の `Collider` も同様に登録表のIDに変える。
 - 「インデックスなし」は `ushort.MaxValue` で表し、「未取得」と「0件」を区別する。
 
@@ -229,7 +230,8 @@ public interface ICommandDecider // 指揮。分隊・陣営の表を読み、�
 
 - `Update`・`LateUpdate` で読む処理（カメラ・UIなど）は、その固定更新の最新の値を読む。
 - 次の固定更新の `FixedUpdate` で読む処理（AIなど）は、1回前の固定更新の終わりの値を読む。全員が同じ時点の値になる。
-- 今 `Physics.SyncTransforms` を呼んで `Transform` を読み直している観測は、表を読むだけになる。
+- 観測などが「その時点の位置」を必要とする場合は、同じ書き手に全行の書き直しを頼める（`GameManager.SampleCharacterSpatial`）。書き手は1つのまま、書く時機が増えるだけ。段階1の `EncounterObservation3D` は、既存の挙動（観測した瞬間の位置を使う）を保つためにこれを使う。段階2で、固定更新の最後の値で足りるかを判断する。
+- 射線は物理側の位置を使うので、射線を撃つ処理は今までどおり `Physics.SyncTransforms` が要る。
 
 ## 7. 移行の手順
 
@@ -238,7 +240,7 @@ public interface ICommandDecider // 指揮。分隊・陣営の表を読み、�
 | 段階 | 内容 | 完了の条件 |
 |---|---|---|
 | 0. 2Dの撤去 | 2Dの実行経路を撤去する（[#271](https://github.com/cushionA/Cave-Dungeon/issues/271)。AIの経路は段階3より前に外す） | 3Dの観測・遭遇のテストが通る。構造体サイズの実測値を記録する |
-| 1. 空間の列 | スロット対応、世界と接地面の登録表、`ActorPose3D`・`ActorMotion3D`・`ActorBody3D` を追加。`CharacterMotor3D` が書き、`EncounterObservation3D` の参加者情報が表を読む | 表の位置と `Transform` が一致する。解除時の詰め替えで別個体の行が混ざらない |
+| 1. 空間の列（実装済み、Unityでのテスト実行待ち） | スロット対応、物理空間と接地面の番号付け、`ActorPose3D`・`ActorMotion3D`・`ActorBody3D` を追加（`Core/Spatial/`）。`GameLoop` の固定更新フェーズの最後に `CharacterSpatialSampler3D` が全行を書き、`EncounterObservation3D` の参加者情報が表を読む | 表の位置と `Transform` が一致する。解除時の詰め替えで別個体の行が混ざらない |
 | 2. 視認の表 | 距離の格子、観測者の分割、`RaycastCommand` の一括実行、CSRの視認表、`FactionTargetKnowledge`。`SightingsFor`・`CanSee`・`TryChooseSighting` の公開APIは残し、中身を差し替える | 既存の観測テストの結果（目撃元・tick・位置・支持床）が一致する。16×32で取得と選択の時間を比べる |
 | 3. 観測スナップショットの縮小 | `AIActorObservation` を列に分け、判断カーネルが列を読む。タプルキーの辞書を密な配列に置き換える。`CompanionTactics3D.Capture` を共通の表に統合し、観測の実装を1つにする | 同期とBurstで、全AIの標的・行動・発行回数が一致する |
 | 4. 戦闘要約 | `ActorCombatSummary` をイベントで更新し、AIが `CombatStats` を直接読まないようにする | 装備変更・状態異常の前後で要約と元の値が一致する |
