@@ -8,6 +8,9 @@ namespace Game.Editor
     /// <summary>
     /// Physics2D Collision Matrixをアーキテクチャ定義に従って設定するエディタツール。
     /// Architect/08_物理レイヤー定義.md 参照。
+    /// 3D の DynamicsManager.asset では旧2D専用の 10〜14 に関わる衝突を無効化する。
+    /// 3Dの地形・区画トリガー・キャラ・爆発物は Default、Ground、Player、Enemy、
+    /// Companion の組み合わせを使うため、これらの衝突は有効に保つ。
     /// </summary>
     public static class CollisionMatrixSetup
     {

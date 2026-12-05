@@ -74,6 +74,49 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ColliderLookup_DisableAndReenable_ReplacesBodyAndChildColliderGeneration()
+        {
+            CharacterActor3D character = CreateActor3D(CharacterBelong.Enemy, CharacterFeature.Minion,
+                withChildCollider: true);
+            BoxCollider childCollider = character.GetComponentInChildren<BoxCollider>();
+            ActorRef first = character.Actor;
+            Assert.That(GameManager.TryGetCharacterCollider(character.Body, out ActorRef body), Is.True);
+            Assert.That(body, Is.EqualTo(first));
+            Assert.That(GameManager.TryGetCharacterCollider(childCollider, out ActorRef child), Is.True);
+            Assert.That(child, Is.EqualTo(first));
+
+            character.enabled = false;
+            Assert.That(GameManager.TryGetCharacterCollider(childCollider, out child), Is.True);
+            Assert.That(child.IsValid, Is.False, "A disabled actor's physical collider is still not terrain.");
+            character.gameObject.SetActive(false);
+            character.enabled = true;
+            character.gameObject.SetActive(true);
+
+            ActorRef second = character.Actor;
+            Assert.That(second, Is.Not.EqualTo(first));
+            GameManager.Instance.UnregisterCharacter(character, first);
+            Assert.That(GameManager.TryGetCharacterCollider(character.Body, out body), Is.True);
+            Assert.That(body, Is.EqualTo(second));
+            Assert.That(GameManager.TryGetCharacterCollider(childCollider, out child), Is.True);
+            Assert.That(child, Is.EqualTo(second));
+
+            character.gameObject.SetActive(false);
+            Assert.That(GameManager.TryGetCharacterCollider(childCollider, out child), Is.False);
+            Assert.That(child.IsValid, Is.False);
+            yield return null;
+        }
+
+        [Test]
+        public void ColliderLookup_WhenColliderIsTerrain_HasNoActor()
+        {
+            GameObject terrain = new GameObject("Terrain");
+            _created.Add(terrain);
+            Collider surface = terrain.AddComponent<BoxCollider>();
+            Assert.That(GameManager.TryGetCharacterCollider(surface, out ActorRef actor), Is.False);
+            Assert.That(actor.IsValid, Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator Registered3DActor_IsExcludedFromLegacyObservationAndProjectiles()
         {
             BaseCharacter caster = CreateActor2D(CharacterBelong.Ally, new Vector2(-6f, 0f));
@@ -113,13 +156,19 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(100, GameManager.Data.GetVitals(nearby3D.Actor.Hash).currentHp);
         }
 
-        private CharacterActor3D CreateActor3D(CharacterBelong belong, CharacterFeature feature)
+        private CharacterActor3D CreateActor3D(CharacterBelong belong, CharacterFeature feature, bool withChildCollider = false)
         {
             CharacterInfo info = TestSceneHelper.CreateTestCharacterInfo(belong, feature);
             _created.Add(info);
             GameObject actorObject = new GameObject("3D actor");
             _created.Add(actorObject);
             actorObject.SetActive(false);
+            if (withChildCollider)
+            {
+                GameObject child = new GameObject("Child collider");
+                child.transform.SetParent(actorObject.transform, false);
+                child.AddComponent<BoxCollider>();
+            }
             CharacterActor3D actor = actorObject.AddComponent<CharacterActor3D>();
             actor.SetCharacterInfoForTest(info);
             actorObject.SetActive(true);

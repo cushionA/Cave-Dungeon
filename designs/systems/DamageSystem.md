@@ -31,6 +31,8 @@ Section: 1 — MVP
 
 直射弾・拡散弾・着弾弾は、発射ごとに個別の射手世代、明示ロック、命中条件を記録する。発射した区画の表示プールから、同じPrefabの待機中の表示を借りて初期位置と向きを設定し、発射遅延が終わった時点で表示する。Prefab未指定の球は新しい弾の半径に合わせる。静的なメッシュ・スプライトと無効化した物理部品だけの表示は、退場時に非表示にして再利用する。スクリプト・パーティクル・軌跡など独自の再生状態を持つPrefabは毎回複製し、その発射の終了時に破棄する。区画を閉じるとその区画の表示を、管理側を停止すると全区画の表示を解放する。[弾の実行](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs)・[表示の貸出と返却](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileVisualPool3D.cs)
 
+3D個体の登録時に本体と子のコライダーを現在の `ActorRef` へ対応付ける。弾と近接攻撃は接触したコライダーから対応表を引き、発射時の対象条件と現在の世代を確認する。個体の登録を解除すると対応する世代を無効にする。個体コンポーネントだけを無効化して残ったコライダーは、地形や号令の足場からも除外する。[登録と解除](../../Assets/MyAsset/Runtime/GameManager.cs)・[登録のPlayModeテスト](../../Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs)
+
 反射盾は発動ごとに有効期限と反射面を持つ。盾の96×96の画像は初回発動時に生成し、同時に展開した盾と、期限切れ後に張り直す盾で共有する。画像を使用した最後の区画を閉じたときに、生成したSpriteとTexture2Dを解放する。[反射盾](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileReflectionShield3D.cs)
 
 ### 3D床攻撃の予告

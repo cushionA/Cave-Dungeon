@@ -113,15 +113,15 @@ namespace Game.Runtime
             if (FieldOrderCatalog.RequiresTarget(action) || FieldOrderCatalog.RequiresPosition(action))
             {
                 if (!TryAimFieldOrder(context.control?.device, out RaycastHit hit)) { return; }
-                CharacterActor3D actor = hit.collider.GetComponentInParent<CharacterActor3D>();
+                bool isCharacter = GameManager.TryGetCharacterCollider(hit.collider, out ActorRef hitActor);
                 if (FieldOrderCatalog.RequiresTarget(action))
                 {
-                    if (actor == null || !actor.IsAlive) { return; }
-                    target = actor.Actor;
+                    if (!hitActor.IsValid || GameManager.Data.GetVitals(hitActor.Hash).currentHp <= 0) { return; }
+                    target = hitActor;
                 }
                 else
                 {
-                    if (actor != null || hit.normal.y < 0.5f) { return; }
+                    if (isCharacter || hit.normal.y < 0.5f) { return; }
                     position = hit.point;
                     surface = hit.collider;
                 }
@@ -149,10 +149,12 @@ namespace Game.Runtime
                 Array.Resize(ref _fieldOrderHits, _fieldOrderHits.Length * 2);
             }
             float closestDistance = float.PositiveInfinity;
+            ActorRef issuer = _actor.Actor;
             for (int i = 0; i < count; i++)
             {
                 RaycastHit hit = _fieldOrderHits[i];
-                if (hit.distance >= closestDistance || hit.collider.GetComponentInParent<CharacterActor3D>() == _actor) { continue; }
+                if (hit.distance >= closestDistance || (GameManager.TryGetCharacterCollider(hit.collider, out ActorRef actor)
+                    && actor == issuer)) { continue; }
                 closest = hit;
                 closestDistance = hit.distance;
             }

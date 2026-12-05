@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using Game.Core;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -9,8 +11,13 @@ namespace Game.Runtime
     [DisallowMultipleComponent]
     public sealed partial class EncounterCombat3D : MonoBehaviour
     {
+        private static readonly ProfilerMarker s_FixedUpdateMarker = new("EncounterCombat3D.FixedUpdate");
+        private static readonly ProfilerMarker s_CaptureFrameMarker = new("EncounterCombat3D.CaptureFrame");
+        private static readonly ProfilerMarker s_DriveMarker = new("EncounterCombat3D.Drive");
+
         private const float StationArrival = 0.32f;
         private const float VerticalArrival = 0.6f;
+        private static readonly Comparison<EncounterCombatant3D> s_CompareAssignmentPriority = CompareAssignmentPriority;
 
         private sealed class Order
         {
@@ -300,6 +307,7 @@ namespace Game.Runtime
 
         private void FixedUpdate()
         {
+            using ProfilerMarker.AutoScope sample = s_FixedUpdateMarker.Auto();
             ObserveObjective();
             GameActionRuntime actions = GameManager.Actions;
             if (!IsRunning || actions == null)
@@ -446,6 +454,7 @@ namespace Game.Runtime
 
         private void CaptureFrame()
         {
+            using ProfilerMarker.AutoScope sample = s_CaptureFrameMarker.Auto();
             _participants.Clear();
             _activeCombatants.Clear();
             CharacterActor3D currentKnight = CurrentKnight;
@@ -462,7 +471,7 @@ namespace Game.Runtime
                 _activeCombatants.Add(member);
                 _participants.Add(member.Actor.Actor);
             }
-            _activeCombatants.Sort(CompareAssignmentPriority);
+            _activeCombatants.Sort(s_CompareAssignmentPriority);
             _observation.Capture(_participants, sightRange, obstructionLayers, gameObject.scene);
             PruneApproachSightings();
             if (approachWaypoints?.Length > 0) { _approachRoutes ??= new EncounterApproachRoutes3D(); }
@@ -475,6 +484,7 @@ namespace Game.Runtime
         private void Drive(EncounterCombatant3D member, CharacterActor3D actor, CharacterBelong faction,
             GameActionRuntime actions)
         {
+            using ProfilerMarker.AutoScope sample = s_DriveMarker.Auto();
             ActorRef owner = actor.Actor;
             if (member.Attack != null && _orders.TryGetValue(faction, out Order focus) && focus.action == BroadcastAction.FocusFire)
             {
@@ -709,8 +719,10 @@ namespace Game.Runtime
             float rangeSquared = range * range;
             float nearest = float.PositiveInfinity;
             bool bestWasProbed = true;
-            foreach (EncounterSighting3D sighting in _observation.SightingsFor(faction))
+            IReadOnlyList<EncounterSighting3D> sightings = _observation.SightingsFor(faction);
+            for (int i = 0; i < sightings.Count; i++)
             {
+                EncounterSighting3D sighting = sightings[i];
                 if (sighting.Observer != owner || sighting.Target == excluded) { continue; }
                 float distance = (sighting.Position - feet).sqrMagnitude;
                 if (!float.IsFinite(distance) || distance <= rangeSquared && _attackSlots.IsTargetReserved(sighting.Target)) { continue; }
@@ -895,8 +907,10 @@ namespace Game.Runtime
             var geometry = new MissionAttackSlots3D.ObservedGeometry(actor.Motor.Ground.Surface, range, sightRange, obstructionLayers);
             // 先に受理した行動の通知から遮蔽物が動いた場合も、現在の射線で候補を比較する。
             Physics.SyncTransforms();
-            foreach (EncounterSighting3D sighting in _observation.SightingsFor(faction))
+            IReadOnlyList<EncounterSighting3D> sightings = _observation.SightingsFor(faction);
+            for (int i = 0; i < sightings.Count; i++)
             {
+                EncounterSighting3D sighting = sightings[i];
                 if (sighting.Observer != observer || _attackSlots.IsTargetReserved(sighting.Target)) { continue; }
                 float distance = (sighting.Position - feet).sqrMagnitude;
                 if (!(distance <= rangeSquared) || distance >= nearest
@@ -1195,7 +1209,7 @@ namespace Game.Runtime
 
         private bool IsValidSurface(Collider surface) => surface != null && surface.enabled && surface.gameObject.activeInHierarchy
             && !surface.isTrigger && surface.gameObject.scene == gameObject.scene
-            && surface.GetComponentInParent<CharacterActor3D>() == null;
+            && !GameManager.TryGetCharacterCollider(surface, out _);
 
         private static CharacterBelong Faction(CharacterActor3D actor)
             => GameManager.Data.GetFlags(actor.Actor.Hash).Belong & (CharacterBelong.Ally | CharacterBelong.Enemy);

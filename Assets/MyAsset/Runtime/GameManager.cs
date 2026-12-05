@@ -37,6 +37,8 @@ namespace Game.Runtime
         private readonly List<int> _simulationHashes = new List<int>();
         private readonly List<ActorRef> _simulationActors = new List<ActorRef>();
         private readonly Dictionary<int, ActorRef> _decisionActors = new Dictionary<int, ActorRef>();
+        private readonly Dictionary<Collider, (CharacterActor3D Owner, ActorRef Actor)> _characterColliders3D =
+            new Dictionary<Collider, (CharacterActor3D Owner, ActorRef Actor)>();
         private Func<int, bool> _canApplyAIDecision;
         private readonly SimulationTickRunner _simulation = new SimulationTickRunner();
         private static readonly Func<ActorRef, CompanionMpManager> s_PeriodicDamageBarrier =
@@ -471,8 +473,31 @@ namespace Game.Runtime
             CharacterRegistration registration = info.CreateRegistration(Physics.gravity.magnitude);
             int result = _core.RegisterCharacter(actor.ObjectHash, registration, actor,
                 ownsPermanentAbilities: actor.TryGetComponent<PlayerProgression3D>(out _));
+            if (TryGetRegisteredActor(actor, out ActorRef reference)) { actor.BindColliders(this, reference); }
             WarnIfCapacityUsageHigh();
             return result;
+        }
+
+        // コンポーネントだけを無効化した身体は命中対象から外すが、地形にはしない。
+        internal static bool TryGetCharacterCollider(Collider collider, out ActorRef actor)
+        {
+            actor = default;
+            if (collider == null || Instance == null
+                || !Instance._characterColliders3D.TryGetValue(collider,
+                    out (CharacterActor3D Owner, ActorRef Actor) binding)) { return false; }
+            actor = binding.Actor;
+            return actor.IsValid || (binding.Owner != null && binding.Owner.gameObject.activeInHierarchy);
+        }
+
+        internal void BindCharacterCollider(Collider collider, CharacterActor3D owner, ActorRef actor)
+            => _characterColliders3D[collider] = (owner, actor);
+
+        internal void ReleaseCharacterCollider(Collider collider, CharacterActor3D owner, bool keepOwnership)
+        {
+            if (!_characterColliders3D.TryGetValue(collider, out (CharacterActor3D Owner, ActorRef Actor) binding)
+                || binding.Owner != owner) { return; }
+            if (keepOwnership) { _characterColliders3D[collider] = (owner, default); }
+            else { _characterColliders3D.Remove(collider); }
         }
 
         internal bool TryGetRegisteredActor(ManagedCharacter character, out ActorRef actor)
@@ -509,7 +534,14 @@ namespace Game.Runtime
         {
             if (_core != null && _core.IsInitialized)
             {
-                if (_core.Actors.TryGet(hash, out ActorRef actor)) { _fieldOrders.Forget(actor); }
+                if (_core.Actors.TryGet(hash, out ActorRef actor))
+                {
+                    if (_core.Data.GetManaged(hash) is CharacterActor3D body && body != null)
+                    {
+                        body.ReleaseColliders(keepOwnership: body.gameObject.activeInHierarchy);
+                    }
+                    _fieldOrders.Forget(actor);
+                }
                 _core.UnregisterCharacter(hash);
                 _actions?.ReleaseDefinitions(actor);
                 // 下回ったら再警告できるようフラグ復帰
@@ -555,6 +587,7 @@ namespace Game.Runtime
                 _statusEffectPresentation?.Dispose();
                 _actions?.Dispose();
                 _core?.Dispose();
+                _characterColliders3D.Clear();
                 _subManagers.Clear();
                 Instance = null;
             }

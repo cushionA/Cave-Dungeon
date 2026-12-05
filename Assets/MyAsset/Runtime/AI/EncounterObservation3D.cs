@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.Core;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -9,6 +10,8 @@ namespace Game.Runtime
     /// <summary>コーディネーターが指定する参加個体の目撃だけを固定し、観測側の陣営で分ける。</summary>
     internal sealed class EncounterObservation3D
     {
+        private static readonly ProfilerMarker s_CaptureMarker = new("EncounterObservation3D.Capture");
+
         private readonly struct Participant
         {
             public readonly ActorRef actor;
@@ -65,6 +68,7 @@ namespace Game.Runtime
         /// <summary>同じ範囲と物理空間にいる相手を確認する。遭遇範囲の指定時は参加資格の検査を呼び出し側が行う。</summary>
         public void Capture(IReadOnlyList<ActorRef> participants, float sightRange, LayerMask obstructionLayers, Scene encounterScope = default)
         {
+            using ProfilerMarker.AutoScope sample = s_CaptureMarker.Auto();
             Tick++;
             _participants.Clear();
             _participantsByActor.Clear();
@@ -154,8 +158,10 @@ namespace Game.Runtime
                 return false;
             }
 
-            foreach (EncounterSighting3D sighting in SightingsFor(source.faction))
+            IReadOnlyList<EncounterSighting3D> sightings = SightingsFor(source.faction);
+            for (int i = 0; i < sightings.Count; i++)
             {
+                EncounterSighting3D sighting = sightings[i];
                 if (sighting.Observer == reporter && sighting.ObservationTick == Tick
                     && sighting.World == receiver.world && actors.IsCurrent(sighting.Target)) { return true; }
             }

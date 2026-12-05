@@ -1,4 +1,5 @@
 using Game.Core;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using CharacterInfo = Game.Core.CharacterInfo;
@@ -10,6 +11,8 @@ namespace Game.Runtime
     [RequireComponent(typeof(CharacterController))]
     public sealed partial class CharacterMotor3D : MonoBehaviour
     {
+        private static readonly ProfilerMarker s_SimulateMarker = new("CharacterMotor3D.Simulate");
+
         public readonly struct GroundContact
         {
             public Collider Surface { get; }
@@ -215,6 +218,7 @@ namespace Game.Runtime
         private bool Simulate(Vector3 movement, bool jumpPressed, float deltaTime, bool oncePerFixedStep,
             bool useVelocity = false, CharacterActor3D player = null, GameActionRuntime actions = null)
         {
+            using ProfilerMarker.AutoScope sample = s_SimulateMarker.Auto();
             if (!isActiveAndEnabled || !_controller.enabled || deltaTime <= 0f
                 || float.IsNaN(deltaTime) || float.IsInfinity(deltaTime))
             {

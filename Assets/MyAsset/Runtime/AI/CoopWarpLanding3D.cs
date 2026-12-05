@@ -85,7 +85,7 @@ namespace Game.Runtime
             return world.Raycast(point + Vector3.up * tolerance, Vector3.down, out support, tolerance * 2f,
                     knight.Motor.GroundLayers, QueryTriggerInteraction.Ignore)
                 && support.collider.gameObject.scene == area && support.collider is not CharacterController
-                && support.collider.GetComponentInParent<CharacterActor3D>() == null
+                && !GameManager.TryGetCharacterCollider(support.collider, out _)
                 && support.normal.y >= Mathf.Max(0.01f, Mathf.Cos(knight.Body.slopeLimit * Mathf.Deg2Rad));
         }
 
