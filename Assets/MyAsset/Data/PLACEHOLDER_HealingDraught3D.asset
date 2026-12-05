@@ -20,6 +20,12 @@ MonoBehaviour:
   statScale: 0
   consumeOnUse: 1
   maxStack: 99
-  effectPrefab: {fileID: 2995736076363632362, guid: 7cd38760e065e160d98b55bc6249df40, type: 3}
+  effectPrefabReference:
+    m_AssetGUID: 7cd38760e065e160d98b55bc6249df40
+    m_SubObjectName:
+    m_SubObjectType:
+    m_SubObjectGUID:
+    m_EditorAssetChanged: 0
+  effectPrefab: {fileID: 0}
   effectOffset: {x: 0, y: 0.85, z: 0}
   effectLifetime: 1.15

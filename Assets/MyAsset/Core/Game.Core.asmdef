@@ -4,6 +4,7 @@
     "references": [
         "Unity.Collections",
         "Unity.Burst",
+        "Unity.Addressables",
         "Unity.InputSystem",
         "UniTask",
         "R3.Unity",

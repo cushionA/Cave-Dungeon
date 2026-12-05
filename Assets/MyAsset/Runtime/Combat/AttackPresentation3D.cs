@@ -23,25 +23,23 @@ namespace Game.Runtime
         internal static void Play(Scene scene, Vector3 position, Quaternion rotation, in AttackPresentationCue cue)
         {
             if (!scene.isLoaded || !cue.IsConfigured) { return; }
-            if (cue.Sound == null)
-            {
-                GameObject emission = CreateSceneRoot(scene, "[Attack Presentation 3D]");
-                if (emission == null) { return; }
-                emission.transform.SetPositionAndRotation(position, rotation);
-                Destroy(emission, k_EffectLifetime);
-                Instantiate(cue.Effect, position, rotation, emission.transform);
-                return;
-            }
+            GameObject effect = GameManager.ResolveCombatPrefab3D(cue.EffectPrefabGuid, cue.Effect);
+            if (cue.Sound == null && effect == null) { return; }
 
             if (!s_Pools.TryGetValue(scene, out AttackPresentation3D pool))
             {
-                GameObject root = CreateSceneRoot(scene, "[Attack Audio 3D]");
+                GameObject root = CreateSceneRoot(scene, "[Attack Presentation 3D]");
                 if (root == null) { return; }
                 pool = root.AddComponent<AttackPresentation3D>();
                 pool._scene = scene;
                 s_Pools.Add(scene, pool);
             }
-            pool.PlayVoice(position, rotation, cue);
+            if (cue.Sound == null)
+            {
+                Destroy(Instantiate(effect, position, rotation, pool.transform), k_EffectLifetime);
+                return;
+            }
+            pool.PlayVoice(position, rotation, cue.Sound, effect);
         }
 
         private static GameObject CreateSceneRoot(Scene scene, string name)
@@ -53,7 +51,7 @@ namespace Game.Runtime
             return root;
         }
 
-        private void PlayVoice(Vector3 position, Quaternion rotation, in AttackPresentationCue cue)
+        private void PlayVoice(Vector3 position, Quaternion rotation, AudioClip sound, GameObject effect)
         {
             if (!_available.TryPop(out Voice voice))
             {
@@ -68,14 +66,14 @@ namespace Game.Runtime
             AudioSource output = voice.source;
             output.transform.SetPositionAndRotation(position, rotation);
             output.gameObject.SetActive(true);
-            output.clip = cue.Sound;
+            output.clip = sound;
             output.Play();
-            voice.endTime = Time.unscaledTimeAsDouble + cue.Sound.length;
+            voice.endTime = Time.unscaledTimeAsDouble + sound.length;
             _playing.Add(voice);
             enabled = true;
-            if (cue.Effect != null)
+            if (effect != null)
             {
-                voice.effect = Instantiate(cue.Effect, position, rotation, output.transform);
+                voice.effect = Instantiate(effect, position, rotation, output.transform);
                 Destroy(voice.effect, k_EffectLifetime);
             }
         }
@@ -101,6 +99,21 @@ namespace Game.Runtime
             enabled = _playing.Count > 0;
         }
 
-        private void OnDestroy() => s_Pools.Remove(_scene);
+        internal static void ClearAll()
+        {
+            foreach (AttackPresentation3D pool in s_Pools.Values)
+            {
+                if (pool != null) { Destroy(pool.gameObject); }
+            }
+            s_Pools.Clear();
+        }
+
+        private void OnDestroy()
+        {
+            if (s_Pools.TryGetValue(_scene, out AttackPresentation3D pool) && ReferenceEquals(pool, this))
+            {
+                s_Pools.Remove(_scene);
+            }
+        }
     }
 }

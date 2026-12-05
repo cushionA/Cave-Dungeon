@@ -306,6 +306,9 @@ namespace Game.Tests.PlayMode
             _scene = SceneManager.GetSceneByPath(mock);
             Assert.IsTrue(SceneManager.SetActiveScene(_scene));
             yield return null;
+            ExpeditionLoadoutPanel3D preparation = FindInRoom<ExpeditionLoadoutPanel3D>();
+            yield return new WaitUntil(() => preparation.HasPreparationTemplates, TimeSpan.FromSeconds(8),
+                () => Assert.Fail("The authored expedition's menu templates did not load."));
             yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
         }
 

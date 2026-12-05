@@ -21,6 +21,41 @@ MonoBehaviour:
     m_SerializedLabels:
     - preload
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c06b8d427e03468283e01ae752ca7c5c
+    m_Address: ui/preparation/tabs
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 60e4ad730cab4ce49913c4a9f6719429
+    m_Address: ui/preparation/inventory-page
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 515526a16ed041dda9a8e939cab0c3c2
+    m_Address: ui/preparation/inventory-row
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5e8cdcb5d2544e57993233762a4046fe
+    m_Address: ui/config/expedition-config
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: faf50718995645df96a644ac6991bb0c
+    m_Address: ui/hud/expedition
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c611233b9b930084aa6e08f781581985
+    m_Address: ui/companion/ai-settings
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 53299f8fe88f403187e3d821ddaf377e
+    m_Address: ui/squad/expedition
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: d49f5fa10f42cefc7beb12a38d368ce7, type: 2}
   m_SchemaSet:

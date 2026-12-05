@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
 using Game.Core;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
 using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
@@ -12,19 +14,39 @@ namespace Game.Runtime
         internal struct PhaseAddSpawner
         {
             [SerializeField] private string id;
-            [SerializeField] private CharacterActor3D prefab;
+            [SerializeField] private AssetReferenceGameObject prefabReference;
             [SerializeField] private Transform spawnPoint;
+            [NonSerialized] private CharacterActor3D _directPrefab;
 
             internal string Id => id;
-            internal CharacterActor3D Prefab => prefab;
+            internal string PrefabKey => prefabReference?.AssetGUID;
             internal Transform SpawnPoint => spawnPoint;
 
+            internal CharacterActor3D ResolvePrefab(AddressablePreloadScope assets)
+            {
+                string key = PrefabKey;
+                if (string.IsNullOrEmpty(key)) { return _directPrefab; }
+                return assets != null && assets.TryGetAsset(key, out GameObject prefab)
+                    && prefab.TryGetComponent(out CharacterActor3D actor) ? actor : null;
+            }
+
+#if UNITY_INCLUDE_TESTS
             internal PhaseAddSpawner(string id, CharacterActor3D prefab, Transform spawnPoint)
             {
                 this.id = id;
-                this.prefab = prefab;
                 this.spawnPoint = spawnPoint;
+                prefabReference = null;
+                _directPrefab = prefab;
             }
+
+            internal PhaseAddSpawner(string id, AssetReferenceGameObject prefabReference, Transform spawnPoint)
+            {
+                this.id = id;
+                this.prefabReference = prefabReference;
+                this.spawnPoint = spawnPoint;
+                _directPrefab = null;
+            }
+#endif
         }
 
         private sealed class PhaseAttempt
@@ -52,6 +74,76 @@ namespace Game.Runtime
         [SerializeField] private EncounterCombat3D phaseAddCombat;
 
         private PhaseAttempt _phaseAttempt;
+        private AddressablePreloadScope _phaseAddAssets;
+        private bool _phaseAddPreloadPending;
+        private bool _beginAfterPhaseAddPreload;
+
+        private void OnEnable() => PreparePhaseAddPrefabs();
+
+        private new void OnDisable()
+        {
+            try { base.OnDisable(); }
+            finally
+            {
+                _beginAfterPhaseAddPreload = false;
+                ReleasePhaseAddPrefabs();
+            }
+        }
+
+        private void PreparePhaseAddPrefabs()
+        {
+            if (_phaseAddAssets != null) { return; }
+            List<UniTask> loads = null;
+            foreach (PhaseAddSpawner spawner in phaseAddSpawners ?? Array.Empty<PhaseAddSpawner>())
+            {
+                string key = spawner.PrefabKey;
+                if (string.IsNullOrEmpty(key)) { continue; }
+                _phaseAddAssets ??= new AddressablePreloadScope();
+                loads ??= new List<UniTask>();
+                loads.Add(LoadPhaseAddPrefab(_phaseAddAssets, key));
+            }
+            if (loads == null) { return; }
+            _phaseAddPreloadPending = true;
+            FinishPhaseAddPreload(_phaseAddAssets, loads).Forget();
+        }
+
+        private async UniTask LoadPhaseAddPrefab(AddressablePreloadScope assets, string key)
+        {
+            try { await assets.Load(key, () => Addressables.LoadAssetAsync<GameObject>(key)); }
+            catch (OperationCanceledException) when (assets.IsDisposed) { }
+            catch (Exception error)
+            {
+                if (ReferenceEquals(assets, _phaseAddAssets))
+                {
+                    Debug.LogWarning($"増援のPrefabを読み込めませんでした ({key}): {error.Message}", this);
+                }
+            }
+        }
+
+        private async UniTask FinishPhaseAddPreload(AddressablePreloadScope assets, List<UniTask> loads)
+        {
+            await UniTask.WhenAll(loads);
+            if (!ReferenceEquals(assets, _phaseAddAssets)) { return; }
+            _phaseAddPreloadPending = false;
+            if (!_beginAfterPhaseAddPreload) { return; }
+            _beginAfterPhaseAddPreload = false;
+            TryStartEncounter();
+        }
+
+        private void ReleasePhaseAddPrefabs()
+        {
+            AddressablePreloadScope assets = _phaseAddAssets;
+            _phaseAddAssets = null;
+            _phaseAddPreloadPending = false;
+            if (assets != null) { ReleasePhaseAddPrefabsAfterDestroy(assets).Forget(); }
+        }
+
+        private static async UniTask ReleasePhaseAddPrefabsAfterDestroy(AddressablePreloadScope assets)
+        {
+            // 遭遇終了時に予約した Destroy が反映されるまで増援の依存素材を保持する。
+            await UniTask.NextFrame();
+            assets.Dispose();
+        }
 
         private bool IsCurrentPhaseAttempt(PhaseAttempt attempt) => ReferenceEquals(_phaseAttempt, attempt)
             && IsRunning && boss != null && boss.Actor == attempt.Boss && boss.IsAlive;
@@ -119,8 +211,8 @@ namespace Game.Runtime
                 {
                     if (!IsCurrentPhaseAttempt(attempt)) { break; }
                     if (string.IsNullOrWhiteSpace(id) || !attempt.SelectedSpawners.Add(id)
-                        || !TryFindPhaseAddSpawner(id, out PhaseAddSpawner spawner)) { continue; }
-                    SpawnPhaseAdd(attempt, spawner);
+                        || !TryFindPhaseAddSpawner(id, out CharacterActor3D prefab, out Transform point)) { continue; }
+                    SpawnPhaseAdd(attempt, prefab, point);
                 }
             }
             finally
@@ -130,9 +222,11 @@ namespace Game.Runtime
             }
         }
 
-        private bool TryFindPhaseAddSpawner(string id, out PhaseAddSpawner selected)
+        private bool TryFindPhaseAddSpawner(string id, out CharacterActor3D prefab, out Transform point)
         {
-            selected = default;
+            prefab = null;
+            point = null;
+            PhaseAddSpawner selected = default;
             bool found = false;
             foreach (PhaseAddSpawner spawner in phaseAddSpawners ?? Array.Empty<PhaseAddSpawner>())
             {
@@ -142,8 +236,8 @@ namespace Game.Runtime
                 found = true;
             }
 
-            CharacterActor3D prefab = selected.Prefab;
-            Transform point = selected.SpawnPoint;
+            prefab = selected.ResolvePrefab(_phaseAddAssets);
+            point = selected.SpawnPoint;
             if (!found || prefab == null || !prefab.enabled || prefab.transform.parent != null
                 || point == null || point.gameObject.scene != gameObject.scene) { return false; }
             Game.Core.CharacterInfo definition = prefab.Definition;
@@ -157,7 +251,7 @@ namespace Game.Runtime
             return true;
         }
 
-        private void SpawnPhaseAdd(PhaseAttempt attempt, PhaseAddSpawner spawner)
+        private void SpawnPhaseAdd(PhaseAttempt attempt, CharacterActor3D prefab, Transform point)
         {
             if (attempt.AddRoot == null)
             {
@@ -168,8 +262,7 @@ namespace Game.Runtime
                 }
             }
 
-            Transform point = spawner.SpawnPoint;
-            CharacterActor3D add = Instantiate(spawner.Prefab, point.position, point.rotation, attempt.AddRoot.transform);
+            CharacterActor3D add = Instantiate(prefab, point.position, point.rotation, attempt.AddRoot.transform);
             if (!IsCurrentPhaseAttempt(attempt) || add == null) { return; }
             add.gameObject.SetActive(true);
             if (!IsCurrentPhaseAttempt(attempt) || add == null) { return; }
@@ -213,8 +306,10 @@ namespace Game.Runtime
 #if UNITY_INCLUDE_TESTS
         internal void ConfigurePhaseAddsForTest(PhaseAddSpawner[] spawners, EncounterCombat3D combat = null)
         {
+            ReleasePhaseAddPrefabs();
             phaseAddSpawners = spawners;
             phaseAddCombat = combat;
+            if (isActiveAndEnabled) { PreparePhaseAddPrefabs(); }
         }
 #endif
     }

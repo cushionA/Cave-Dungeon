@@ -5,6 +5,7 @@ using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using CharacterInfo = Game.Core.CharacterInfo;
@@ -256,6 +257,25 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(0f, Mp(knight));
             Assert.AreEqual(1, Stock(k_PotionId));
             Assert.AreEqual(60, Hp(knight));
+        }
+
+        [UnityTest]
+        public IEnumerator ItemUse_WhenConfiguredAddressableEffectIsMissing_StillConsumesAndHeals()
+        {
+            GameObject oldEffect = CreateEffect("Replaced potion effect");
+            ConsumableDefinition potion = CreateItem(k_PotionId, CreateAction(k_Windup), 20, StatType.Mnd, 0f, oldEffect);
+            SetField(potion, "effectPrefabReference", new AssetReferenceGameObject("ff003ba4212d4063909eaa89483b0652"));
+            PlayerItemUse3D use = CreateUser(potion);
+            CharacterActor3D knight = use.GetComponent<CharacterActor3D>();
+            EquipItem(k_PotionId, count: 1);
+            Hp(knight) = 40;
+            yield return null;
+
+            Assert.IsTrue(use.TryUseActive(out _));
+            Execution.Tick(k_Windup);
+            Assert.AreEqual(60, Hp(knight));
+            Assert.AreEqual(0, Stock(k_PotionId));
+            Assert.IsNull(FindEffect(oldEffect));
         }
 
         [UnityTest]

@@ -2195,6 +2195,13 @@ namespace Game.Tests.PlayMode
             {
                 yield return EditorSceneManager.LoadSceneAsyncInPlayMode(k_Mock, new LoadSceneParameters(LoadSceneMode.Additive));
                 yield return new WaitForFixedUpdate();
+                ExpeditionLoadoutPanel3D preparation = Find<ExpeditionLoadoutPanel3D>("Expedition loadout and growth");
+                UIDocument hud = Find<UIDocument>("[PLACEHOLDER] 3D warning HUD");
+                UIDocument tactics = Find<UIDocument>("Expedition companion AI settings");
+                UIDocument squad = Find<UIDocument>("Expedition squad panel");
+                yield return new WaitUntil(() => preparation.HasPreparationTemplates && hud.visualTreeAsset != null
+                    && tactics.visualTreeAsset != null && squad.visualTreeAsset != null, System.TimeSpan.FromSeconds(8),
+                    () => Assert.Fail("The authored expedition's menu templates did not load."));
             }
             finally { SceneManager.sceneLoaded -= Configure; }
         }

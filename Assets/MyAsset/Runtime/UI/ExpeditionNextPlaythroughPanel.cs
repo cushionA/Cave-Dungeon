@@ -2,6 +2,9 @@ using System;
 using System.IO;
 using Game.Core;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement.AsyncOperations;
+using UnityEngine.ResourceManagement.ResourceProviders;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
@@ -52,6 +55,7 @@ namespace Game.Runtime
         private Scene _loadOrigin;
         private string _loadingScenePath;
         private AsyncOperation _sceneLoad;
+        private AsyncOperationHandle<SceneInstance> _catalogLoad;
         private string _statusText = string.Empty;
         private int _shownCycle;
         private bool _confirming;
@@ -81,7 +85,8 @@ namespace Game.Runtime
 
             try
             {
-                GameManager.NextPlaythrough.TryRestoreStartSlot(saves.ActiveSlotIndex, gameObject.scene.path, Store);
+                GameManager.NextPlaythrough.TryRestoreStartSlot(saves.ActiveSlotIndex,
+                    ExpeditionSceneLoading.CanonicalPath(gameObject.scene.path), Store);
             }
             catch (Exception)
             {
@@ -109,17 +114,7 @@ namespace Game.Runtime
             if (_sceneLoad != null && _sceneLoad.isDone)
             {
                 _sceneLoad = null;
-                _busy = false;
-                Scene arrived = SceneManager.GetActiveScene();
-                if (arrived != _loadOrigin && arrived.isLoaded && arrived.path == _loadingScenePath)
-                {
-                    _resumePending = false;
-                    _statusText = string.Empty;
-                }
-                else
-                {
-                    _statusText = "保存しました。開始シーンを開き直せます。";
-                }
+                FinishStartSceneLoad(SceneManager.GetActiveScene());
             }
             Refresh();
         }
@@ -170,7 +165,7 @@ namespace Game.Runtime
                 Refresh();
                 return;
             }
-            if (!TryGetBuildIndex(startScenePath, out _))
+            if (!ExpeditionSceneLoading.CanLoadScene(startScenePath))
             {
                 _statusText = "開始シーンを開けません。設定を確認してください。";
                 Refresh();
@@ -209,13 +204,21 @@ namespace Game.Runtime
 
         private void LoadStartScene(string path)
         {
-            if (TryGetBuildIndex(path, out int index))
+            if (ExpeditionSceneLoading.CanLoadScene(path))
             {
                 _loadOrigin = SceneManager.GetActiveScene();
-                _loadingScenePath = path;
+                _loadingScenePath = ExpeditionSceneLoading.CanonicalPath(path);
                 try
                 {
-                    _sceneLoad = SceneManager.LoadSceneAsync(index, LoadSceneMode.Single);
+                    if (ExpeditionSceneLoading.IsCatalogScene(path))
+                    {
+                        _catalogLoad = Addressables.LoadSceneAsync(_loadingScenePath, LoadSceneMode.Single);
+                        _catalogLoad.Completed += CompleteCatalogLoad;
+                    }
+                    else
+                    {
+                        _sceneLoad = SceneManager.LoadSceneAsync(path, LoadSceneMode.Single);
+                    }
                 }
                 catch (Exception)
                 {
@@ -223,14 +226,31 @@ namespace Game.Runtime
                 }
             }
 
-            _busy = _sceneLoad != null;
+            _busy = _sceneLoad != null || _catalogLoad.IsValid();
             _statusText = _busy ? "開始シーンを読み込んでいます。" : "保存しました。開始シーンを開き直せます。";
         }
 
-        private static bool TryGetBuildIndex(string path, out int index)
+        private void CompleteCatalogLoad(AsyncOperationHandle<SceneInstance> load)
         {
-            index = !string.IsNullOrWhiteSpace(path) ? SceneUtility.GetBuildIndexByScenePath(path) : -1;
-            return index >= 0 && Application.CanStreamedLevelBeLoaded(index);
+            Scene arrived = load.Status == AsyncOperationStatus.Succeeded ? load.Result.Scene : default;
+            if (!arrived.IsValid()) { Addressables.Release(load); }
+            if (this == null || !_catalogLoad.Equals(load)) { return; }
+            _catalogLoad = default;
+            FinishStartSceneLoad(arrived);
+            Refresh();
+        }
+
+        private void FinishStartSceneLoad(Scene arrived)
+        {
+            _busy = false;
+            if (arrived != _loadOrigin && arrived.isLoaded
+                && ExpeditionSceneLoading.CanonicalPath(arrived.path) == _loadingScenePath)
+            {
+                _resumePending = false;
+                _statusText = string.Empty;
+                return;
+            }
+            _statusText = "保存しました。開始シーンを開き直せます。";
         }
 
         private static bool TryCapture(out SaveContext context)

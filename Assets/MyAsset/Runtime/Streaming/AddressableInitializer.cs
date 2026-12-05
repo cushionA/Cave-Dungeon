@@ -49,13 +49,19 @@ namespace Game.Runtime
         private UniTask LoadStartupLabelAsync(string label) => _startup.Load("label:" + label,
             () => Addressables.LoadAssetsAsync<UnityEngine.Object>(label, false));
 
-        public async UniTask<VisualTreeAsset> LoadMapTemplateAsync()
+        public UniTask<VisualTreeAsset> LoadMapTemplateAsync() => LoadStartupAssetAsync<VisualTreeAsset>(k_MapAddress);
+
+        /// <summary>起動時に利用する素材を所有者の寿命まで保持する。</summary>
+        public async UniTask<T> LoadStartupAssetAsync<T>(string address) where T : UnityEngine.Object
         {
             await InitializeAsync();
-            await _startup.Load(k_MapAddress, () => Addressables.LoadAssetAsync<VisualTreeAsset>(k_MapAddress));
-            if (_startup.TryGetAsset(k_MapAddress, out VisualTreeAsset map)) { return map; }
-            throw new InvalidOperationException($"Expedition map template '{k_MapAddress}' is unavailable.");
+            await _startup.Load(address, () => Addressables.LoadAssetAsync<T>(address));
+            if (TryGetStartupAsset(address, out T asset)) { return asset; }
+            throw new InvalidOperationException($"Startup asset '{address}' is unavailable as {typeof(T).Name}.");
         }
+
+        public bool TryGetStartupAsset<T>(string address, out T asset) where T : UnityEngine.Object
+            => _startup.TryGetAsset(address, out asset);
 
         /// <summary>区画の素材が利用可能になるまで待つ。同じ区画を複数箇所から待っても、その区画の所有者は1つ。</summary>
         public UniTask PreloadStageAsync(string stageId)

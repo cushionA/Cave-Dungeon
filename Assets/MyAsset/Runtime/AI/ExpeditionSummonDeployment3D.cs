@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Game.Core;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
 using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
@@ -21,8 +22,11 @@ namespace Game.Runtime
         {
             [SerializeField] private string speciesId;
             [SerializeField] private CharacterActor3D prefab;
+            [SerializeField, Tooltip("戦闘素材として先読みする、召喚種族のPrefab。")]
+            private AssetReferenceGameObject prefabReference;
             [SerializeField, Tooltip("各個体に付ける独立した表示プレハブ。静的な単一メッシュのみ種別ごとに再利用する。")]
             private GameObject visualPrefab;
+            [SerializeField] private AssetReferenceGameObject visualPrefabReference;
 
             public string SpeciesId => speciesId;
             public CharacterActor3D Prefab => prefab;
@@ -32,7 +36,25 @@ namespace Game.Runtime
             {
                 this.speciesId = speciesId;
                 this.prefab = prefab;
+                prefabReference = null;
                 this.visualPrefab = visualPrefab;
+                visualPrefabReference = null;
+            }
+
+            internal bool TryResolvePrefab()
+            {
+                string guid = prefabReference?.AssetGUID;
+                if (string.IsNullOrEmpty(guid)) { return prefab != null; }
+                GameObject source = GameManager.ResolveCombatPrefab3D(guid, null);
+                return source != null && source.TryGetComponent(out prefab);
+            }
+
+            internal bool TryResolveVisual()
+            {
+                string guid = visualPrefabReference?.AssetGUID;
+                if (string.IsNullOrEmpty(guid)) { return true; }
+                visualPrefab = GameManager.ResolveCombatPrefab3D(guid, visualPrefab);
+                return visualPrefab != null;
             }
         }
 
@@ -508,12 +530,14 @@ namespace Game.Runtime
                 found = true;
                 species = entry;
             }
+            if (!species.TryResolvePrefab()) { return false; }
             CharacterActor3D prefab = species.Prefab;
-            if (prefab == null || prefab.transform.parent != null || !prefab.enabled
+            if (prefab.transform.parent != null || !prefab.enabled
                 || prefab.GetComponentsInChildren<ManagedCharacter>(true).Length != 1
                 || !prefab.TryGetComponent(out body) || !body.enabled) { return false; }
 
             // An embedded visual is already cloned with the actor. A separate display must not register another actor.
+            if (!species.TryResolveVisual()) { return false; }
             GameObject visual = species.VisualPrefab;
             if (visual != null && (visual.transform.IsChildOf(prefab.transform)
                 || visual.GetComponentInChildren<ManagedCharacter>(true) != null)) { return false; }

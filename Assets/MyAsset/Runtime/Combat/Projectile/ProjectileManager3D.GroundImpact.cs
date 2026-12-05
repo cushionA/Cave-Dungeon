@@ -46,7 +46,8 @@ namespace Game.Runtime
                 float distance = offset.magnitude;
                 Vector3 direction = distance > 0f ? offset / distance : -impact.Normal;
                 Shot shot = CreateShot(scene, position, direction, shape, magic, attack, context, explicitTarget, impact);
-                return shot != null && ActivateShot(shot, magic.projectilePrefab, ref warning);
+                return shot != null && ActivateShot(shot,
+                    GameManager.ResolveCombatPrefab3D(magic.projectilePrefabGuid, magic.projectilePrefab), ref warning);
             }
             finally
             {

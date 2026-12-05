@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement.AsyncOperations;
+using UnityEngine.ResourceManagement.ResourceProviders;
 using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
@@ -23,6 +26,15 @@ namespace Game.Runtime
         private bool _retiringStageAssets;
         private UniTask _assetLoad;
         private string _preparingArea;
+        private AsyncOperationHandle<SceneInstance> _stageSceneLoad;
+        private AsyncOperationHandle<SceneInstance> _stageSceneUnload;
+        private readonly Dictionary<Scene, AsyncOperationHandle<SceneInstance>> _stageSceneHandles = new();
+        private int _retiringStageSceneCount;
+
+#if UNITY_INCLUDE_TESTS
+        internal Func<string, AsyncOperationHandle<SceneInstance>> LoadAddressableStageSceneForTest { private get; set; }
+        internal void RetirePendingStageSceneForTest() => RetireStageSceneLoad();
+#endif
 
         private bool BeginStagePreparation(string sceneName)
         {
@@ -57,6 +69,130 @@ namespace Game.Runtime
                 return;
             }
             StartSceneLoad(sceneName);
+        }
+
+        private void StartStageSceneLoad(string sceneName, string path)
+        {
+            try
+            {
+                _stageSceneLoad = LoadAddressableStageScene(path);
+                _loadOperationScene = sceneName;
+            }
+            catch (Exception error)
+            {
+                HandleLoadFailure(sceneName, error.Message);
+            }
+        }
+
+        private AsyncOperationHandle<SceneInstance> LoadAddressableStageScene(string path)
+        {
+#if UNITY_INCLUDE_TESTS
+            if (LoadAddressableStageSceneForTest != null) { return LoadAddressableStageSceneForTest(path); }
+#endif
+            return Addressables.LoadSceneAsync(path, new LoadSceneParameters(LoadSceneMode.Additive),
+                SceneReleaseMode.OnlyReleaseSceneOnHandleRelease);
+        }
+
+        private void AdvanceStageSceneOperations()
+        {
+            if (_stageSceneLoad.IsValid() && _stageSceneLoad.IsDone)
+            {
+                AsyncOperationHandle<SceneInstance> handle = _stageSceneLoad;
+                string sceneName = _loadOperationScene;
+                _stageSceneLoad = default;
+                _loadOperationScene = null;
+                Scene scene = handle.Result.Scene;
+                if (handle.Status == AsyncOperationStatus.Succeeded && scene.isLoaded
+                    && string.Equals(scene.path, GetSceneKey(sceneName), StringComparison.OrdinalIgnoreCase))
+                {
+                    _stageSceneHandles.Add(scene, handle);
+                    _loadingArea = scene;
+                    HandleLoadComplete(sceneName);
+                }
+                else
+                {
+                    string reason = handle.OperationException?.Message;
+                    BeginRetiredStageLoadRelease(handle);
+                    HandleLoadFailure(sceneName, reason);
+                }
+            }
+
+            if (_stageSceneUnload.IsValid() && _stageSceneUnload.IsDone)
+            {
+                string sceneName = _unloadOperationScene;
+                _unloadOperationScene = null;
+                ReleasePendingStageUnload();
+                _orchestrator.NotifyUnloadComplete(sceneName);
+            }
+        }
+
+        private bool StartStageSceneUnload(Scene scene, string sceneName)
+        {
+            if (!_stageSceneHandles.Remove(scene, out var handle)) { return false; }
+            _unloadOperationScene = sceneName;
+            _stageSceneUnload = Addressables.UnloadSceneAsync(handle, autoReleaseHandle: false);
+            return true;
+        }
+
+        private void ReleasePendingStageUnload()
+        {
+            if (!_stageSceneUnload.IsValid()) { return; }
+            AsyncOperationHandle<SceneInstance> handle = _stageSceneUnload;
+            _stageSceneUnload = default;
+            if (handle.IsDone) { Addressables.Release(handle); }
+            else { handle.Completed += AddressablesReleaseScene; }
+        }
+
+        private static void AddressablesReleaseScene(AsyncOperationHandle<SceneInstance> handle) => Addressables.Release(handle);
+
+        private void RetireStageSceneLoad()
+        {
+            if (!_stageSceneLoad.IsValid()) { return; }
+            AsyncOperationHandle<SceneInstance> handle = _stageSceneLoad;
+            string sceneName = _loadOperationScene;
+            _stageSceneLoad = default;
+            _loadOperationScene = null;
+            ReleaseStageAssets(sceneName);
+            _orchestrator.NotifyLoadFailed(sceneName);
+            // 進行中のロードは止めず、完了したシーンだけを利用可能にせずに解放する。
+            BeginRetiredStageLoadRelease(handle);
+        }
+
+        private void BeginRetiredStageLoadRelease(AsyncOperationHandle<SceneInstance> handle)
+        {
+            if (!handle.IsValid()) { return; }
+            _retiringStageSceneCount++;
+            if (handle.IsDone) { ReleaseRetiredStageLoad(handle); }
+            else { handle.Completed += ReleaseRetiredStageLoad; }
+        }
+
+        private void ReleaseRetiredStageLoad(AsyncOperationHandle<SceneInstance> handle)
+        {
+            if (handle.IsValid() && handle.Status == AsyncOperationStatus.Succeeded && handle.Result.Scene.isLoaded)
+            {
+                try
+                {
+                    Addressables.UnloadSceneAsync(handle, autoReleaseHandle: false).Completed += FinishRetiredStageOperation;
+                    return;
+                }
+                catch (Exception error) { Debug.LogException(error, this); }
+            }
+            FinishRetiredStageOperation(handle);
+        }
+
+        private void FinishRetiredStageOperation(AsyncOperationHandle<SceneInstance> operation)
+        {
+            try
+            {
+                if (operation.IsValid()) { Addressables.Release(operation); }
+            }
+            finally { _retiringStageSceneCount--; }
+        }
+
+        private void UnloadRetiredStageArea(Scene scene)
+        {
+            if (!_stageSceneHandles.Remove(scene, out var handle)) { return; }
+            BeginRetiredStageLoadRelease(handle);
         }
 
         private bool ApplyStageMaterial(string sceneName, Scene scene)
@@ -101,7 +237,7 @@ namespace Game.Runtime
                 _assetLoad = default;
                 _orchestrator.NotifyLoadFailed(preparing);
             }
-            if (_loadOperation != null && _heldStageIds.ContainsKey(_loadOperationScene)) { RetireNativeLoad(); }
+            RetireStageSceneLoad();
             foreach (KeyValuePair<Scene, string> area in new List<KeyValuePair<Scene, string>>(_streamedScenes))
             {
                 if (!_heldStageIds.ContainsKey(area.Value)) { continue; }
@@ -110,7 +246,7 @@ namespace Game.Runtime
                 _orchestrator.ForgetUnloadedArea(area.Value);
                 if (area.Key.isLoaded) { UpdateStageFloors(area.Key, null); }
                 ReleaseStageAssets(area.Value);
-                if (area.Value != _unloadOperationScene) { UnloadRetiredArea(area.Key); }
+                if (area.Value != _unloadOperationScene) { UnloadRetiredStageArea(area.Key); }
             }
             _retiringStageAssets = false;
         }

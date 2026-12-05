@@ -712,7 +712,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
   m_PanelSettings: {fileID: 11400000, guid: 4787b204cc277964da12454843ec80a8, type: 2}
   m_ParentUI: {fileID: 0}
-  sourceAsset: {fileID: 9197481963319205126, guid: faf50718995645df96a644ac6991bb0c, type: 3}
+  sourceAsset: {fileID: 0}
   m_SortingOrder: 0
   m_Position: 0
   m_WorldSpaceSizeMode: 1
@@ -837,6 +837,7 @@ GameObject:
   - component: {fileID: 240160149}
   - component: {fileID: 240160148}
   - component: {fileID: 240160147}
+  - component: {fileID: 240160150}
   m_Layer: 0
   m_Name: Expedition loadout and growth
   m_TagString: Untagged
@@ -856,13 +857,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 063d6ba177d141d9aaa658f6b306c9bf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionLoadoutPanel3D
-  inventoryPageTemplate: {fileID: 9197481963319205126, guid: 60e4ad730cab4ce49913c4a9f6719429, type: 3}
-  inventoryRowTemplate: {fileID: 9197481963319205126, guid: 515526a16ed041dda9a8e939cab0c3c2, type: 3}
-  preparationTemplate: {fileID: 9197481963319205126, guid: c06b8d427e03468283e01ae752ca7c5c, type: 3}
-  configStyles: {fileID: 7433441132597879392, guid: 4574c90a35ec4024b365496ee040bd6f, type: 3}
-  configTemplate: {fileID: 9197481963319205126, guid: 5e8cdcb5d2544e57993233762a4046fe, type: 3}
+  inventoryPageTemplate: {fileID: 0}
+  inventoryRowTemplate: {fileID: 0}
+  preparationTemplate: {fileID: 0}
+  configStyles: {fileID: 0}
+  configTemplate: {fileID: 0}
   itemPresentation: {fileID: 11400000, guid: 083d8c53757547819d872013f5de9c59, type: 2}
   loadout: {fileID: 1606096596}
+--- !u!114 &240160150
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 240160146}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e636a8d9fe149629702cf63e0329a21, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionDocumentTemplates3D
+  hud: {fileID: 161390473}
+  companionSettings: {fileID: 847440694}
+  squad: {fileID: 1184184475}
 --- !u!114 &240160148
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2836,8 +2852,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionSummonDeployment3D
   speciesPrefabs:
   - speciesId: goblin-engineer
-    prefab: {fileID: 3240876702731693568}
-    visualPrefab: {fileID: 1005026426901196515, guid: 7372d942df8641e8b068d73800799ecc, type: 3}
+    prefab: {fileID: 0}
+    prefabReference:
+      m_AssetGUID: 647b375702de42b6930c4fd16da9ac29
+      m_SubObjectName:
+      m_SubObjectType:
+      m_SubObjectGUID:
+    visualPrefab: {fileID: 0}
+    visualPrefabReference:
+      m_AssetGUID: 7372d942df8641e8b068d73800799ecc
+      m_SubObjectName:
+      m_SubObjectType:
+      m_SubObjectGUID:
   deploymentPoints:
   - {fileID: 780145599}
   - {fileID: 1262718365}
@@ -3419,7 +3445,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e2a8619fa77375c4cbde699dd45e0024, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GameCode::Game.Runtime.CompanionAISettingsController
-  _styleSheet: {fileID: 7433441132597879392, guid: e48009f604ce62440b8572f0cbd34320, type: 3}
+  _styleSheet: {fileID: 0}
   _useSharedRegistries: 0
   _attackCatalog: []
   _itemCatalog: []
@@ -3440,7 +3466,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
   m_PanelSettings: {fileID: 11400000, guid: 4787b204cc277964da12454843ec80a8, type: 2}
   m_ParentUI: {fileID: 0}
-  sourceAsset: {fileID: 9197481963319205126, guid: c611233b9b930084aa6e08f781581985, type: 3}
+  sourceAsset: {fileID: 0}
   m_SortingOrder: 12
   m_Position: 0
   m_WorldSpaceSizeMode: 1
@@ -4331,7 +4357,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
   m_PanelSettings: {fileID: 11400000, guid: 4787b204cc277964da12454843ec80a8, type: 2}
   m_ParentUI: {fileID: 0}
-  sourceAsset: {fileID: 9197481963319205126, guid: 53299f8fe88f403187e3d821ddaf377e, type: 3}
+  sourceAsset: {fileID: 0}
   m_SortingOrder: 10
   m_Position: 0
   m_WorldSpaceSizeMode: 1
@@ -9008,134 +9034,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1949291306}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
---- !u!114 &294727957201754259
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1075246672150661238}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: aa31b831238641319c9eb9deea366e8b, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: GameCode::Game.Runtime.CharacterMotor3D
-  moveSpeed: 4.5
-  jumpHeight: 1.15
-  gravity: 22
-  groundStickSpeed: 2
-  groundLayers:
-    serializedVersion: 2
-    m_Bits: 4294967291
---- !u!143 &530883790026648167
-CharacterController:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1075246672150661238}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Height: 1.62
-  m_Radius: 0.33
-  m_SlopeLimit: 45
-  m_StepOffset: 0.3
-  m_SkinWidth: 0.04
-  m_MinMoveDistance: 0
-  m_Center: {x: 0, y: 0.81, z: 0}
---- !u!1 &1075246672150661238
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 3328388667562128245}
-  - component: {fileID: 530883790026648167}
-  - component: {fileID: 294727957201754259}
-  - component: {fileID: 2893935337011293975}
-  - component: {fileID: 3240876702731693568}
-  - component: {fileID: 3328388667562128246}
-  - component: {fileID: 618301003}
-  - component: {fileID: 618301004}
-  m_Layer: 9
-  m_Name: '[PLACEHOLDER] Drill engineer template'
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 0
---- !u!114 &2893935337011293975
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1075246672150661238}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5e1e96c08a7ba2742b04a3f2840f3d4d, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: GameCode::Game.Runtime.DamageReceiver
---- !u!114 &3240876702731693568
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1075246672150661238}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 98bd3cb9406042a2ae4d3ca6eaba665e, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: GameCode::Game.Runtime.CharacterActor3D
-  characterInfo: {fileID: 11400000, guid: fa09e1d8cb6f491afa7615f8cc7cf75b, type: 2}
-  animationController: {fileID: 618301004}
-  attackMotions:
-  - attack: {fileID: 11400000, guid: 0f499d332469dacda9f7a0237ee3f600, type: 2}
-    motion: {fileID: 11400000, guid: 84411b7aeb02515ea0ff692cf49a4a00, type: 2}
---- !u!4 &3328388667562128245
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1075246672150661238}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &3328388667562128246
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1075246672150661238}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
-  attack: {fileID: 11400000, guid: 0f499d332469dacda9f7a0237ee3f600, type: 2}
-  attackRange: 6
-  prefersFrontStation: 0
-  assignmentPriority: 0
-  home: {fileID: 0}
 --- !u!1 &381808325
 GameObject:
   m_ObjectHideFlags: 0
@@ -13063,40 +12961,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 53b15d4bc94658847af0cec7e7c679f1, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.CharacterAnimationController
---- !u!95 &618301003
-Animator:
-  serializedVersion: 7
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1075246672150661238}
-  m_Enabled: 1
-  m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: 0a5cbce64d285554960d654638c49622, type: 2}
-  m_CullingMode: 0
-  m_UpdateMode: 0
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_AnimatePhysics: 0
-  m_WarningMessage:
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
---- !u!114 &618301004
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1075246672150661238}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 53b15d4bc94658847af0cec7e7c679f1, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: GameCode::Game.Runtime.CharacterAnimationController
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -13128,7 +12992,6 @@ SceneRoots:
   - {fileID: 1394858486}
   - {fileID: 1995592563}
   - {fileID: 1834883508}
-  - {fileID: 3328388667562128245}
   - {fileID: 751845504}
   - {fileID: 1732215112}
   - {fileID: 1828270401}

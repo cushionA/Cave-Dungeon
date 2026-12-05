@@ -9,7 +9,7 @@ namespace Game.Runtime
 {
     /// <summary>
     /// LevelStreamingOrchestratorのMonoBehaviourラッパー。
-    /// Additiveシーンのロード/アンロードをUnity SceneManager経由で実行する。
+    /// 加算シーンのロードとアンロードを行う。素材付きの区画は Addressables に所有させる。
     /// GameScene（永続シーン）に配置する。
     /// IGameSubManager を実装し、GameManager から Priority 順に初期化される。
     /// </summary>
@@ -41,6 +41,10 @@ namespace Game.Runtime
 
         // テスト時は、取得したシーンのロード完了判定を差し替えられる。
         private Func<string, bool> _sceneValidityChecker;
+#if UNITY_INCLUDE_TESTS
+        private Func<string, AsyncOperation> _editorTestSceneLoader;
+        private HashSet<string> _editorTestScenePaths;
+#endif
 
         // テスト時は、通常の区画ロード要求を経由するフォールバックを差し替えられる。
         private Action<string> _fallbackLoader;
@@ -160,6 +164,21 @@ namespace Game.Runtime
             {
                 RegisterBuildScene(SceneUtility.GetScenePathByBuildIndex(i));
             }
+            string originPath = GameManager.Instance.OriginScene.path;
+            if (ExpeditionSceneLoading.IsCatalogScene(originPath))
+            {
+                RegisterBuildScene(ExpeditionSceneLoading.CanonicalPath(originPath));
+            }
+            foreach (StageAssets stage in stageAssets)
+            {
+                if (!string.IsNullOrWhiteSpace(stage.scenePath)) { RegisterBuildScene(stage.scenePath); }
+            }
+#if UNITY_INCLUDE_TESTS
+            if (_editorTestScenePaths != null)
+            {
+                foreach (string path in _editorTestScenePaths) { RegisterBuildScene(path); }
+            }
+#endif
         }
 
         internal void RegisterBuildScene(string path)
@@ -185,6 +204,7 @@ namespace Game.Runtime
         {
             if (_addressables != null) { _addressables.StagesRetiring -= RetireStageAreas; }
             RetireExpeditionLoads();
+            ReleasePendingStageUnload();
             SceneManager.sceneUnloaded -= HandleExternalUnload;
             if (_saves != null) { _saves.Loaded -= OnSaveLoaded; }
             if (_orchestrator != null)
@@ -206,7 +226,7 @@ namespace Game.Runtime
         internal static string GetFlagMapId(Scene scene)
         {
             if (!scene.IsValid()) { return null; }
-            string path = scene.path;
+            string path = ExpeditionSceneLoading.CanonicalPath(scene.path);
             return string.IsNullOrEmpty(path) ? scene.name : path;
         }
 
@@ -235,15 +255,18 @@ namespace Game.Runtime
             {
                 // 次周に持ち越される GameManager が、新しい遠征シーンを引き受けた。
                 Scene origin = GameManager.Instance != null ? GameManager.Instance.OriginScene : default;
-                if (!origin.isLoaded || origin == _stageOrigin || origin.path != GetSceneKey(persistentSceneName)) { return; }
+                if (!origin.isLoaded || origin == _stageOrigin
+                    || ExpeditionSceneLoading.CanonicalPath(origin.path) != GetSceneKey(persistentSceneName)) { return; }
                 _streamedScenes.Clear();
                 _unloadOperation = null;
                 _unloadOperationScene = null;
+                ReleasePendingStageUnload();
                 Initialize();
             }
             if (_orchestrator == null) { return; }
 
             AdvanceStagePreparation();
+            AdvanceStageSceneOperations();
             if (_loadOperation != null && _loadOperation.isDone)
             {
                 string sceneName = _loadOperationScene;
@@ -260,7 +283,10 @@ namespace Game.Runtime
                 _orchestrator.NotifyUnloadComplete(sceneName);
             }
 
-            if (_loadOperation == null && _unloadOperation == null) { _orchestrator.ProcessQueue(); }
+            if (_loadOperationScene == null && _unloadOperationScene == null && _retiringStageSceneCount == 0)
+            {
+                _orchestrator.ProcessQueue();
+            }
         }
 
         /// <summary>
@@ -278,7 +304,7 @@ namespace Game.Runtime
                 {
                     if (!ApplyStageMaterial(sceneName, scene))
                     {
-                        UnloadRetiredArea(scene);
+                        UnloadRetiredStageArea(scene);
                         HandleLoadFailure(sceneName, "The passage floor or its Addressable material is missing.");
                         return;
                     }
@@ -288,6 +314,7 @@ namespace Game.Runtime
                 return;
             }
 
+            UnloadRetiredStageArea(scene);
             HandleLoadFailure(sceneName);
         }
 
@@ -302,6 +329,11 @@ namespace Game.Runtime
             {
                 ReleaseStageAssets(sceneName);
                 if (sceneName != _unloadOperationScene) { _orchestrator.ForgetUnloadedArea(sceneName); }
+            }
+            if (_stageSceneHandles.Remove(scene, out var handle) && handle.IsValid())
+            {
+                // Single ロードなどで Unity が区画を解放した場合も、取得したハンドルだけを返す。
+                AddressablesReleaseScene(handle);
             }
         }
 
@@ -353,6 +385,10 @@ namespace Game.Runtime
         {
             sceneName = GetSceneKey(sceneName);
             if (string.IsNullOrEmpty(sceneName)) { return default; }
+            if (_stageOrigin.isLoaded && ExpeditionSceneLoading.CanonicalPath(_stageOrigin.path) == sceneName)
+            {
+                return _stageOrigin;
+            }
             Scene scene = SceneManager.GetSceneByPath(sceneName);
             return scene.IsValid() ? scene : SceneManager.GetSceneByName(sceneName);
         }
@@ -386,7 +422,7 @@ namespace Game.Runtime
         /// <summary>外部からエリアアンロードを要求する。</summary>
         public bool RequestAreaUnload(string sceneName)
         {
-            if (_orchestrator == null || _unloadOperation != null || string.IsNullOrWhiteSpace(sceneName))
+            if (_orchestrator == null || _unloadOperationScene != null || string.IsNullOrWhiteSpace(sceneName))
             {
                 return false;
             }
@@ -421,6 +457,11 @@ namespace Game.Runtime
                 return;
             }
             string key = GetSceneKey(sceneName);
+            if (_heldStageIds.ContainsKey(sceneName))
+            {
+                StartStageSceneLoad(sceneName, key);
+                return;
+            }
             int previousSceneCount = SceneManager.sceneCount;
             _loadOperation = LoadAdditiveIfAvailable(key);
             if (_loadOperation == null)
@@ -432,7 +473,8 @@ namespace Game.Runtime
             _loadingArea = FindNewlyAddedArea(previousSceneCount, key);
         }
 
-        private static bool MatchesSceneKey(Scene scene, string key) => scene.path == key || scene.name == key;
+        private static bool MatchesSceneKey(Scene scene, string key)
+            => ExpeditionSceneLoading.CanonicalPath(scene.path) == key || scene.name == key;
 
         internal static Scene FindNewlyAddedArea(int previousSceneCount, string key)
         {
@@ -449,8 +491,26 @@ namespace Game.Runtime
             return added;
         }
 
-        private static AsyncOperation LoadAdditiveIfAvailable(string sceneName)
+        internal bool CanLoadArea(string sceneName)
         {
+            string key = GetSceneKey(sceneName);
+            if (string.IsNullOrWhiteSpace(key)) { return false; }
+            foreach (StageAssets stage in stageAssets)
+            {
+                if (stage.scenePath == key) { return _addressables != null && !string.IsNullOrWhiteSpace(stage.stageId); }
+            }
+#if UNITY_INCLUDE_TESTS
+            if (_editorTestScenePaths?.Contains(key) == true) { return true; }
+#endif
+            int index = SceneUtility.GetBuildIndexByScenePath(key);
+            return index >= 0 ? Application.CanStreamedLevelBeLoaded(index) : Application.CanStreamedLevelBeLoaded(key);
+        }
+
+        private AsyncOperation LoadAdditiveIfAvailable(string sceneName)
+        {
+#if UNITY_INCLUDE_TESTS
+            if (_editorTestScenePaths?.Contains(sceneName) == true) { return _editorTestSceneLoader(sceneName); }
+#endif
             int index = SceneUtility.GetBuildIndexByScenePath(sceneName);
             if (index >= 0)
             {
@@ -467,8 +527,9 @@ namespace Game.Runtime
             {
                 if (owned.Value == sceneName) { scene = owned.Key; break; }
             }
-            if (!scene.IsValid() || !scene.isLoaded || _unloadOperation != null) { return false; }
+            if (!scene.IsValid() || !scene.isLoaded || _unloadOperationScene != null) { return false; }
 
+            if (StartStageSceneUnload(scene, sceneName)) { return true; }
             _unloadOperation = SceneManager.UnloadSceneAsync(scene);
             if (_unloadOperation == null) { return false; }
             _unloadOperationScene = sceneName;
@@ -476,6 +537,13 @@ namespace Game.Runtime
         }
 
 #if UNITY_INCLUDE_TESTS
+        internal void SetEditorTestSceneLoader(Func<string, AsyncOperation> loader, params string[] scenePaths)
+        {
+            _editorTestSceneLoader = loader;
+            _editorTestScenePaths = new HashSet<string>(scenePaths, StringComparer.OrdinalIgnoreCase);
+            foreach (string path in _editorTestScenePaths) { RegisterBuildScene(path); }
+        }
+
         /// <summary>テスト専用: シーン有効性チェックとフォールバックロードを差し替える。</summary>
         public void SetTestHooks(Func<string, bool> sceneValidityChecker, Action<string> fallbackLoader)
         {

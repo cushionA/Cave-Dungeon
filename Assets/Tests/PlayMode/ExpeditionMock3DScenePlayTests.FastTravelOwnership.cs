@@ -33,7 +33,7 @@ namespace Game.Tests.PlayMode
             Transform camp = checkpoint.transform.Find("Resume anchor");
             Assert.IsFalse(GameManager.Flags.GetGlobalFlag(deepMineVisit));
 
-            yield return SceneManager.LoadSceneAsync(k_PassageB, LoadSceneMode.Additive);
+            yield return TestSceneHelper.LoadEditorScene(k_PassageB);
             Scene external = SceneManager.GetSceneByPath(k_PassageB);
             Assert.AreEqual(_mock.GetPhysicsScene(), external.GetPhysicsScene());
             Assert.IsFalse(streaming.IsLoadedAreaOf(_mock, external));

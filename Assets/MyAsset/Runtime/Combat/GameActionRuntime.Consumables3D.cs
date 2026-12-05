@@ -27,6 +27,7 @@ namespace Game.Runtime
             public readonly MotionInfo motion;
             public readonly bool usesLegacyPresentation;
             public readonly GameObject effect;
+            public readonly string effectGuid;
             public readonly Vector3 effectOffset;
             public readonly float effectLifetime;
             public bool resolved;
@@ -52,12 +53,14 @@ namespace Game.Runtime
                 motion = action.presentation.Motion;
                 this.usesLegacyPresentation = usesLegacyPresentation;
                 effect = item.EffectPrefab;
+                effectGuid = item.EffectPrefabGuid;
                 effectOffset = item.EffectOffset;
                 effectLifetime = item.EffectLifetime;
             }
         }
 
         private readonly Dictionary<long, ConsumableUse> _consumableUses = new Dictionary<long, ConsumableUse>();
+        private readonly List<GameObject> _addressableConsumableEffects = new List<GameObject>();
         private ConsumableUse _startingConsumable;
 
         internal bool TryUseConsumable3D(PlayerItemUse3D presenter, CharacterActor3D owner,
@@ -188,21 +191,39 @@ namespace Game.Runtime
             }
         }
 
-        private static void ShowConsumableEffect(ConsumableUse use, CharacterActor3D owner, CombatExecution combat)
+        private void ShowConsumableEffect(ConsumableUse use, CharacterActor3D owner, CombatExecution combat)
         {
-            if (use.effect == null || owner == null) { return; }
+            if (owner == null) { return; }
+            GameObject prefab = GameManager.ResolveCombatPrefab3D(use.effectGuid, use.effect);
+            if (prefab == null) { return; }
             bool ground = combat != null && combat.attack3D.shape == AttackShape3D.GroundArea && combat.groundAttack3D.IsValid;
             Scene scene = ground ? combat.groundAttack3D.Surface.gameObject.scene : owner.gameObject.scene;
             if (!scene.isLoaded) { return; }
             Vector3 position = ground ? combat.groundAttack3D.Center + owner.transform.TransformVector(use.effectOffset)
                 : owner.transform.TransformPoint(use.effectOffset);
-            GameObject effect = UnityEngine.Object.Instantiate(use.effect, position, owner.transform.rotation,
+            GameObject effect = UnityEngine.Object.Instantiate(prefab, position, owner.transform.rotation,
                 new InstantiateParameters { scene = scene });
             if (effect != null)
             {
+                if (!string.IsNullOrEmpty(use.effectGuid))
+                {
+                    _addressableConsumableEffects.RemoveAll(static prior => prior == null);
+                    _addressableConsumableEffects.Add(effect);
+                }
                 float seconds = Finite(use.effectLifetime) && use.effectLifetime > 0f ? use.effectLifetime : 1.25f;
                 UnityEngine.Object.Destroy(effect, seconds);
             }
+        }
+
+        private void ClearAddressableConsumableEffects()
+        {
+            foreach (GameObject effect in _addressableConsumableEffects)
+            {
+                if (effect == null) { continue; }
+                effect.SetActive(false);
+                UnityEngine.Object.Destroy(effect);
+            }
+            _addressableConsumableEffects.Clear();
         }
 
         internal void CancelConsumableUses(PlayerItemUse3D presenter)

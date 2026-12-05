@@ -6,6 +6,10 @@ using Game.Runtime;
 using NUnit.Framework;
 using R3;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
+using UnityEngine.AddressableAssets.ResourceLocators;
+using UnityEngine.ResourceManagement.ResourceLocations;
+using UnityEngine.ResourceManagement.ResourceProviders;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using CharacterInfo = Game.Core.CharacterInfo;
@@ -21,6 +25,23 @@ namespace Game.Tests.PlayMode
 
         private readonly List<ScriptableObject> _assets = new();
         private Scene _room;
+
+        private sealed class PhaseAddPrefabProvider : ResourceProviderBase
+        {
+            private ProvideHandle _request;
+            internal int Requested { get; private set; }
+            internal int Released { get; private set; }
+
+            public override void Provide(ProvideHandle provideHandle)
+            {
+                _request = provideHandle;
+                Requested++;
+            }
+
+            internal void Complete(GameObject prefab) => _request.Complete(prefab, true, null);
+
+            public override void Release(IResourceLocation location, object asset) => Released++;
+        }
 
         [UnitySetUp]
         public IEnumerator CreateRoom()
@@ -322,6 +343,70 @@ namespace Game.Tests.PlayMode
             Assert.That(RegisteredCopiesOf(first), Is.Empty);
             Assert.That(RegisteredCopiesOf(next), Is.Empty);
             Assert.That(Strike(knight, boss, motionValue: 1f).totalDamage, Is.Positive);
+        }
+
+        [UnityTest]
+        public IEnumerator BossPhaseAdds_AddressablePrefabIsReadyBeforeStartingAndHeldUntilDespawn()
+        {
+            yield return Addressables.InitializeAsync();
+            string key = System.Guid.NewGuid().ToString("N");
+            var provider = new PhaseAddPrefabProvider();
+            var catalog = new ResourceLocationMap(key);
+            catalog.Add(key, new ResourceLocationBase(key, key, provider.ProviderId, typeof(GameObject)));
+            Addressables.ResourceManager.ResourceProviders.Add(provider);
+            Addressables.AddResourceLocator(catalog);
+
+            CharacterActor3D knight = CreateActor("Knight", CharacterBelong.Ally, CharacterFeature.Player, Vector3.back * 4f);
+            CharacterActor3D boss = CreateBoss();
+            CharacterActor3D template = CreateActor("Addressable add", CharacterBelong.Enemy, CharacterFeature.Minion,
+                Vector3.zero, activate: false);
+            Transform spawnPoint = At("Phase add point", Vector3.right * 5f).transform;
+            BossEncounter3D encounter = CreateEncounter(knight, boss, nextPhase: new BossPhaseData
+            {
+                spawnAdds = true, addSpawnerIds = new[] { "loaded" },
+            });
+            bool completed = false;
+            try
+            {
+                var prefab = new AssetReferenceGameObject(key);
+                encounter.ConfigurePhaseAddsForTest(new[]
+                {
+                    new BossEncounter3D.PhaseAddSpawner("loaded", prefab, spawnPoint),
+                    new BossEncounter3D.PhaseAddSpawner("unused", prefab, spawnPoint),
+                });
+                encounter.BeginEncounter();
+                Assert.IsFalse(encounter.IsRunning);
+                float deadline = Time.realtimeSinceStartup + 5f;
+                while (provider.Requested == 0 && Time.realtimeSinceStartup < deadline) { yield return null; }
+                Assert.AreEqual(1, provider.Requested);
+                provider.Complete(template.gameObject);
+                completed = true;
+                while (!encounter.IsRunning && Time.realtimeSinceStartup < deadline) { yield return null; }
+                Assert.IsTrue(encounter.IsRunning);
+
+                Assert.IsFalse(Strike(knight, boss, motionValue: 9f).isKill);
+                yield return new WaitForFixedUpdate();
+                List<CharacterActor3D> adds = RegisteredCopiesOf(template);
+                Assert.That(adds, Has.Count.EqualTo(1));
+                CharacterActor3D add = adds[0];
+                Assert.AreEqual(spawnPoint.position, add.transform.position);
+                Assert.AreEqual(1, provider.Requested, "The phase must spawn from the preloaded prefab.");
+
+                encounter.enabled = false;
+                Assert.That(RegisteredCopiesOf(template), Is.Empty);
+                Assert.AreEqual(0, provider.Released);
+                deadline = Time.realtimeSinceStartup + 5f;
+                while (provider.Released == 0 && Time.realtimeSinceStartup < deadline) { yield return null; }
+                Assert.IsTrue(add == null);
+                Assert.AreEqual(1, provider.Released);
+            }
+            finally
+            {
+                encounter.enabled = false;
+                if (!completed && provider.Requested != 0) { provider.Complete(template.gameObject); }
+                Addressables.RemoveResourceLocator(catalog);
+                Addressables.ResourceManager.ResourceProviders.Remove(provider);
+            }
         }
 
         private static List<CharacterActor3D> RegisteredCopiesOf(CharacterActor3D template)

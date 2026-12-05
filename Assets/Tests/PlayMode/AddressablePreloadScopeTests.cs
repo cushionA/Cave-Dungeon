@@ -8,11 +8,33 @@ using Game.Runtime;
 using NUnit.Framework;
 using UnityEngine.ResourceManagement;
 using UnityEngine.ResourceManagement.AsyncOperations;
+using UnityEngine.SceneManagement;
 
 namespace Game.Tests.PlayMode
 {
     public class AddressablePreloadScopeTests
     {
+        [Test]
+        public void CombatPrefabs_WhenASecondScopeIsOfferedForTheSameScene_ReleasesTheFirstScope()
+        {
+            Scene scene = SceneManager.GetActiveScene();
+            using var first = new AddressableCombatPrefabs3D();
+            using var latest = new AddressableCombatPrefabs3D();
+            try
+            {
+                AddressableCombatPrefabs3D.OfferToWorld(scene, first);
+                AddressableCombatPrefabs3D.OfferToWorld(scene, latest);
+                Assert.IsTrue(first.IsDisposed);
+                AddressableCombatPrefabs3D.OfferToWorld(scene, latest);
+                AddressableCombatPrefabs3D.ReleaseUnclaimed(scene, first);
+                Assert.IsFalse(latest.IsDisposed);
+                Assert.AreSame(latest, AddressableCombatPrefabs3D.ClaimForWorld(scene));
+                AddressableCombatPrefabs3D.ReleaseUnclaimed(scene, latest);
+                Assert.IsFalse(latest.IsDisposed);
+            }
+            finally { AddressableCombatPrefabs3D.ClaimForWorld(scene)?.Dispose(); }
+        }
+
         private sealed class DeferredLoad : AsyncOperationBase<string>
         {
             public bool Released { get; private set; }
@@ -27,15 +49,29 @@ namespace Game.Tests.PlayMode
             using var manager = new ResourceManager();
             using var preloads = new AddressablePreloadScope();
             var first = new DeferredLoad();
-            Task a = preloads.Load("stage-a", () => manager.StartOperation(first, default)).AsTask();
+            AsyncOperationHandle firstHandle = default;
+            Task a = preloads.Load("stage-a", () => firstHandle = manager.StartOperation(first, default)).AsTask();
             Task b = preloads.Load("stage-a", () => throw new AssertionException("duplicate load")).AsTask();
             Assert.IsFalse(a.IsCompleted || b.IsCompleted);
-            first.Finish(false);
+            Exception providerFailure = null;
+            Action<AsyncOperationHandle, Exception> previous = ResourceManager.ExceptionHandler;
+            try
+            {
+                ResourceManager.ExceptionHandler = (handle, failure) =>
+                {
+                    if (handle.Equals(firstHandle)) { providerFailure = failure; }
+                    else { previous?.Invoke(handle, failure); }
+                };
+                first.Finish(false);
+            }
+            finally { ResourceManager.ExceptionHandler = previous; }
+
             float end = Time.realtimeSinceStartup + 4f;
             while (!a.IsCompleted && Time.realtimeSinceStartup < end) { yield return null; }
             Assert.IsTrue(a.IsFaulted && b.IsFaulted);
-            Assert.CatchAsync(async () => await a);
-            Assert.CatchAsync(async () => await b);
+            Assert.That(providerFailure?.Message, Is.EqualTo("provider failed"));
+            Assert.That(Assert.CatchAsync(async () => await a), Is.SameAs(providerFailure));
+            Assert.That(Assert.CatchAsync(async () => await b), Is.SameAs(providerFailure));
             Assert.IsTrue(first.Released);
             var retry = new DeferredLoad();
             Task ready = preloads.Load("stage-a", () => manager.StartOperation(retry, default)).AsTask();
