@@ -72,43 +72,53 @@ namespace Game.Tests.EditMode
 
         [TestCase(false)]
         [TestCase(true)]
-        public void JudgmentRule_AuthoredResourceRequirements_UseCurrentAmountsWithoutRoundingOrFallback(bool observed)
+        public void JudgmentRule_ResourceAmountConditions_UseCurrentAmountsWithoutRoundingOrFallback(bool observed)
         {
-            AIInfo info = ScriptableObject.CreateInstance<AIInfo>();
-            try
+            AIMode mode = new AIMode
             {
-                info.actDataList = new[] { new ActData
+                actionRules = new[] { new AIRule
                 {
-                    actType = ActType.Attack, attackInfoIndex = 7, weight = 100f,
-                    actJudge = new ActJudgeData { requiredMp = 20f, requiredStamina = 20.5f },
-                } };
-                info.modes = new[] { new CharacterModeData { availableActIndices = new[] { 0 } } };
-                AIMode mode = AIInfoConverter.ConvertModes(info)[0];
-                mode.judgeInterval = Vector2.zero;
-                RecordingBackend backend = new RecordingBackend();
-                using JudgmentLoop loop = CreateLoop(1, backend);
-                loop.SetMode(mode);
+                    actionIndex = 0,
+                    conditions = new[]
+                    {
+                        new AICondition
+                        {
+                            conditionType = AIConditionType.StaminaAmount, compareOp = CompareOp.GreaterEqual,
+                            amountOperandA = 20.5f, filter = new TargetFilter { includeSelf = true },
+                        },
+                        new AICondition
+                        {
+                            conditionType = AIConditionType.MpAmount, compareOp = CompareOp.GreaterEqual,
+                            amountOperandA = 20f, filter = new TargetFilter { includeSelf = true },
+                        },
+                    },
+                } },
+                actions = new[] { new ActionSlot { execType = ActionExecType.Attack, paramId = 7 } },
+                defaultActionIndex = -1,
+                judgeInterval = Vector2.zero,
+            };
+            RecordingBackend backend = new RecordingBackend();
+            using JudgmentLoop loop = CreateLoop(1, backend);
+            loop.SetMode(mode);
 
-                void Tick(float mp, int maxMp, float stamina, float maxStamina)
-                {
-                    ref CharacterVitals vitals = ref _data.GetVitals(1);
-                    vitals.currentMp = mp;
-                    vitals.maxMp = maxMp;
-                    vitals.currentStamina = stamina;
-                    vitals.maxStamina = maxStamina;
-                    if (observed) { BeginTick(loop); }
-                    loop.Tick(0.02f, null, 0f);
-                }
-
-                Tick(15f, 50, 30f, 50f);
-                Assert.That(backend.Count, Is.Zero, "30% MP is below 20 MP in this pool.");
-                Tick(30f, 200, 20.25f, 50f);
-                Assert.That(backend.Count, Is.Zero, "20.25 stamina is below the 20.5 requirement.");
-                Tick(30f, 200, 20.5f, 200f);
-                Assert.That(backend.Count, Is.EqualTo(1), "15% MP and 10.25% stamina meet the absolute costs.");
-                Assert.That(backend.Action, Is.EqualTo(7));
+            void Tick(float mp, int maxMp, float stamina, float maxStamina)
+            {
+                ref CharacterVitals vitals = ref _data.GetVitals(1);
+                vitals.currentMp = mp;
+                vitals.maxMp = maxMp;
+                vitals.currentStamina = stamina;
+                vitals.maxStamina = maxStamina;
+                if (observed) { BeginTick(loop); }
+                loop.Tick(0.02f, null, 0f);
             }
-            finally { UnityEngine.Object.DestroyImmediate(info); }
+
+            Tick(15f, 50, 30f, 50f);
+            Assert.That(backend.Count, Is.Zero, "30% MP is below 20 MP in this pool.");
+            Tick(30f, 200, 20.25f, 50f);
+            Assert.That(backend.Count, Is.Zero, "20.25 stamina is below the 20.5 requirement.");
+            Tick(30f, 200, 20.5f, 200f);
+            Assert.That(backend.Count, Is.EqualTo(1), "15% MP and 10.25% stamina meet the absolute costs.");
+            Assert.That(backend.Action, Is.EqualTo(7));
         }
 
         [Test]

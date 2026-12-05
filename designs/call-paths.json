@@ -3773,17 +3773,12 @@
       "title": "作者/AIの意味付き要求・永続技参照を共通解決",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "logic_tested",
+      "verification": "unverified",
       "steps": [
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIInfoConverter.cs",
-          "symbol": "AIInfoConverter",
-          "kind": "entry"
-        },
         {
           "file": "Assets/MyAsset/Core/Actions/ActionCommand.cs",
           "symbol": "ActionCommand",
-          "kind": "call"
+          "kind": "entry"
         },
         {
           "file": "Assets/MyAsset/Core/AI/Core/ActionExecutor.cs",
@@ -3793,16 +3788,13 @@
       ],
       "tests": [
         "Assets/Tests/EditMode/ActionCommandTests.cs",
-        "Assets/Tests/EditMode/ActionAuthoringCommandTests.cs",
         "Assets/Tests/EditMode/AICore_ActionExecutorTests.cs"
       ],
-      "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。 2026-10-27 SoA監査: 外部.NET8/C#9の実source/実NUnitをリンクした純suite623件成功、source変更0。前460＋新規監査77＋今回初実行の既存AI86。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRuleの宣言抽出を使用。Unity型/API・Native SoA・fake-null・MonoBehaviour・Physics2D実行は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/soa-audit-final-*、SoAAuditFlow-README.txt。 2026-10-26構造整理後、外部.NET8/C#9・実Core/NUnitLite/R3で197件成功・source変更0。Unity値型/属性の最小境界とMagicDefinition/ModeTransitionRuleの値宣言抽出を使用。Unity型/APIコンパイル・Native/Runtime/物理実行は未確認。HitResolverTestsは追加した消滅拒否1件だけ実行。証拠: /workspace/.cave-dungeon/action-flow-harness/。",
+      "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。 2026-10-27 SoA監査: 外部.NET8/C#9の実source/実NUnitをリンクした純suite623件成功、source変更0。前460＋新規監査77＋今回初実行の既存AI86。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRuleの宣言抽出を使用。Unity型/API・Native SoA・fake-null・MonoBehaviour・Physics2D実行は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/soa-audit-final-*、SoAAuditFlow-README.txt。 2026-10-26構造整理後、外部.NET8/C#9・実Core/NUnitLite/R3で197件成功・source変更0。Unity値型/属性の最小境界とMagicDefinition/ModeTransitionRuleの値宣言抽出を使用。Unity型/APIコンパイル・Native/Runtime/物理実行は未確認。HitResolverTestsは追加した消滅拒否1件だけ実行。証拠: /workspace/.cave-dungeon/action-flow-harness/。 2026-12-05: 2D撤去で使われなくなったAIInfo変換（AIInfoConverter）とそのテストを削除し、AIInfoConverter の入口と ActionAuthoringCommandTests.csを外した。Unityで再検証するまで未検証扱い。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIInfoConverter.cs": "10d55c996bbc86a080d47f53bff34b5cdc239bcda1d80a9480fc0461b7db9bc0",
         "Assets/MyAsset/Core/AI/Core/ActionExecutor.cs": "8a1b19a6c4f8588f693b4ef9a4cc2e7bb01203304e2a6a2f376355bf99540e06",
         "Assets/MyAsset/Core/Actions/ActionCommand.cs": "c0f900acb94d94aa148ed3cd0c055b14ee078a4a53f5f9acdad5609ecd6b1003",
         "Assets/Tests/EditMode/AICore_ActionExecutorTests.cs": "3ad78840c5eaef03a2ddcccfab2bd62569a47411bd4de3acd72081a11f784eb0",
-        "Assets/Tests/EditMode/ActionAuthoringCommandTests.cs": "04218e0c063ce76af7de510ac50cad5943db6693088dbeb7a1b16a5115f94a7f",
         "Assets/Tests/EditMode/ActionCommandTests.cs": "8772fd75406642c1f3ad5ddaa9cdde45722e3fa948f026e347acec7d74c6dabf"
       }
     }
@@ -10801,16 +10793,6 @@
       "verification": "unverified",
       "steps": [
         {
-          "file": "Assets/MyAsset/Core/ScriptableObjects/AIInfo.cs",
-          "symbol": "ActJudgeData.requiredMp / requiredStamina",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIInfoConverter.cs",
-          "symbol": "AIInfoConverter.TryBuildActConditions",
-          "kind": "call"
-        },
-        {
           "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.Conditions.cs",
           "symbol": "CompanionAISettingsController.BuildConditionInputWidgets",
           "kind": "entry"
@@ -10837,19 +10819,15 @@
         }
       ],
       "tests": [
-        "Assets/Tests/EditMode/AIInfoConverterTests.cs",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
       ],
-      "notes": "AI-08。作者の必要MPとスタミナを行動者の現在量に対する小数の下限として評価する。必要MP20なら15/50で不成立、30/200で成立。条件不成立時も既定行動へのフォールバックで必要量を迂回できない。3Dシスターの戦術UIは「現在MP」「現在スタミナ」の小数閾値を保存し、旧MP・スタミナ割合の番号と整数閾値を維持する。共通の観測・同期・Jobs判定を使用する。遠征スロットのAIプリセット復元は persist-custom-ai-presets で追跡する。 Unity 6000.6.8f1で現在量と旧比率、別行動へのフォールバック、有限値と標的、3DシスターのUIと範囲入力を検証。 2026-12-05: 2D AI経路の撤去（#271）で AIDecisionSystem.NativeWorld.TryGetActor、AIDecisionSystemTests.cs を外した。Unityで再検証するまで未検証扱い。",
+      "notes": "AI-08。作者の必要MPとスタミナを行動者の現在量に対する小数の下限として評価する。必要MP20なら15/50で不成立、30/200で成立。条件不成立時も既定行動へのフォールバックで必要量を迂回できない。3Dシスターの戦術UIは「現在MP」「現在スタミナ」の小数閾値を保存し、旧MP・スタミナ割合の番号と整数閾値を維持する。共通の観測・同期・Jobs判定を使用する。遠征スロットのAIプリセット復元は persist-custom-ai-presets で追跡する。 Unity 6000.6.8f1で現在量と旧比率、別行動へのフォールバック、有限値と標的、3DシスターのUIと範囲入力を検証。 2026-12-05: 2D AI経路の撤去（#271）で AIDecisionSystem.NativeWorld.TryGetActor、AIDecisionSystemTests.cs を外した。Unityで再検証するまで未検証扱い。 2026-12-05: 2D撤去で使われなくなったAIInfo変換（AIInfoConverter）とそのテストを削除し、AIInfo 側の入口・AIInfoConverter・AIInfoConverterTests.csを外した。Unityで再検証するまで未検証扱い。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIInfoConverter.cs": "91821e0796abfe619ad4a34223de66fa0ff02336d5d2de5524d6aeac27aef8e7",
         "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "c2dcb086968f8e9bba0b8d9e908dc9049fb01b4e371895a637bb9e1a80c8afb8",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "90e2110cbd914bd821848138645c50097e07e358288916aa1d3d34bca9fc4f14",
         "Assets/MyAsset/Core/AI/Core/ConditionEvaluator.cs": "b1e2fe614e16d8926849be8741760561d5084aca8edb21c1ff9b5634349de065",
-        "Assets/MyAsset/Core/ScriptableObjects/AIInfo.cs": "7c62ccf2f16b9c0c7ea08007209280bd8f015c6359819f9bdd7af29c41624e4b",
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "20b10306db375277be736cfcd764695a6ee78f2453e9025904cb0efde06ef22d",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.Conditions.cs": "e9edaa0efcc4013cd6a57b2111f3e7f3aabef29ed209abbaf88cabea0a9c9281",
-        "Assets/Tests/EditMode/AIInfoConverterTests.cs": "e94632ff48ccf0e0f0a4f87b5f8c29b3c3d69ebeaac5a2a606858cc7f70f6a1b",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "cd5eec517f45dee3d47e7aa3eab68e34a59fbe2a2dcac3ebee6e7263a26af4a9"
       }
     }
@@ -18811,16 +18789,6 @@
           "kind": "write"
         },
         {
-          "file": "Assets/MyAsset/Core/ScriptableObjects/AIInfo.cs",
-          "symbol": "CharacterModeData.lockedByPlayer",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIInfoConverter.cs",
-          "symbol": "AIInfoConverter.ConvertModes",
-          "kind": "call"
-        },
-        {
           "file": "Assets/MyAsset/Core/AI/Core/TargetFilter.cs",
           "symbol": "TargetFilter.lockedByPlayer",
           "kind": "read"
@@ -18851,24 +18819,20 @@
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs",
         "Assets/Tests/EditMode/AICore_TargetSelectorExtendedTests.cs",
         "Assets/Tests/EditMode/SaveSystemCoreTests.cs",
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
-        "Assets/Tests/EditMode/AIInfoConverterTests.cs"
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
       ],
-      "notes": "戦術卓の新しい対象フィルターを確定して開き直し、保存スロットから復元した。旧セーブでオフになること、敵を騎士がマークする向きと敵が騎士を狙う向きを区別すること、複数のマークを既存の優先順で並べること、対象なしは次ルール設定に従うことを検証。ゲームパッドで騎士の攻撃を保持中にマークし、シスターの実際の攻撃対象を確認した。遮蔽・敵性変化・死亡・同一ハッシュの世代交代・ロック解除・スロットロード後は古い候補を選ばない。ロックを条件に選定した標的だけを新たな攻撃の前に再確認する。Unity 6000.6.8f1 の EditMode 2537件と PlayMode 862件が成功。 「対象数」と「周囲の陣営」の条件チップに、ロックオンだけで絞った場合も条件名が表示されること、AIInfo の優先条件が変換後も保持されることを確認した。 2026-12-05: 2D AI経路の撤去（#271）で AIDecisionSystem / AICombatValues.lockedByPlayer、AIDecisionSystemTests.cs を外した。Unityで再検証するまで未検証扱い。",
+      "notes": "戦術卓の新しい対象フィルターを確定して開き直し、保存スロットから復元した。旧セーブでオフになること、敵を騎士がマークする向きと敵が騎士を狙う向きを区別すること、複数のマークを既存の優先順で並べること、対象なしは次ルール設定に従うことを検証。ゲームパッドで騎士の攻撃を保持中にマークし、シスターの実際の攻撃対象を確認した。遮蔽・敵性変化・死亡・同一ハッシュの世代交代・ロック解除・スロットロード後は古い候補を選ばない。ロックを条件に選定した標的だけを新たな攻撃の前に再確認する。Unity 6000.6.8f1 の EditMode 2537件と PlayMode 862件が成功。 「対象数」と「周囲の陣営」の条件チップに、ロックオンだけで絞った場合も条件名が表示されること、AIInfo の優先条件が変換後も保持されることを確認した。 2026-12-05: 2D AI経路の撤去（#271）で AIDecisionSystem / AICombatValues.lockedByPlayer、AIDecisionSystemTests.cs を外した。Unityで再検証するまで未検証扱い。 2026-12-05: 2D撤去で使われなくなったAIInfo変換（AIInfoConverter）とそのテストを削除し、AIInfo 側の入口・AIInfoConverter・AIInfoConverterTests.csを外した。Unityで再検証するまで未検証扱い。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIInfoConverter.cs": "69e0804b1ba2eb8363635f99850a52621d2f1640af89d9d7887ecaa9ea2e6f87",
         "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "8807adea7a937698c006a1a2ed7c5e593adec94d2d4f634aca4c7c9770efd002",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "c559bede8ad4d39cd7f4f03ff0444cbdbfb46bc0e5b93bba4d402d41333b0360",
         "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "65cfeeb2c9f699c59fea251f50b021aef854f549e675444c91d5a1c8b6591adc",
         "Assets/MyAsset/Core/AI/Core/TargetFilter.cs": "d7ac8239b174eeaf6c1d7e1e1289fa5a687585093c05941f69f20026257fa83e",
         "Assets/MyAsset/Core/AI/RuleBuilder/ExpeditionCompanionAISettings.cs": "6abd2cc7d0b2c51f72c52849773317d8279f8bf98bdd5d03031745d445da44ae",
-        "Assets/MyAsset/Core/ScriptableObjects/AIInfo.cs": "83925daa56f0b6ca67e54fdf52f952596e7abab57bd13a6c41ad671ab10d5129",
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "8f66a320bd5ad8c50099e566ec56d8f3a1619e3ca69384f49bc05a9d220b3eac",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "521288a52146e0ea1138c04c8c0c091015ced969c58170421ae30e27aef673e2",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.Conditions.cs": "fa1cca9af32eb50de19de8f751e0221db10a1361a90acba038a45cf41aa3d873",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.TargetFilter.cs": "c6b3b92020f585bf9da6dc4d457f3e52384cbb94acc618f861747f18147ff188",
         "Assets/Tests/EditMode/AICore_TargetSelectorExtendedTests.cs": "b2f2ccf6861a9c51e33605d90464712c31560cff611b92ed57490c18060b58e3",
-        "Assets/Tests/EditMode/AIInfoConverterTests.cs": "2a1e6862009d6fa5f32602196a88cecbcad21e67061f2e174672c25965c99b67",
         "Assets/Tests/EditMode/SaveSystemCoreTests.cs": "c5d93b779f87c727835c40e91b898a5677e704532e23bbc71ed697479dacb078",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "1e173b4247bc6e3eac9b343d76c02bb073477bb1166763fbce3d787d0fa0cdef",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterPlayerLock.cs": "851401e9a34290e32e8da9c33a10291646d1171a266b4a9453c4db70199a578f",
