@@ -40,14 +40,30 @@ namespace Game.Core
             return true;
         }
 
-        public ref CombatStats GetCombatStats(int hash)
+        public ref readonly CombatStats GetCombatStats(int hash) =>
+            ref GetCombatStatsByIndex(GetCombatIndex(hash));
+
+        /// <summary>現在の戦闘値とAI向けの要約を同じ行に確定する。</summary>
+        public void SetCombatStats(int hash, in CombatStats combat)
+        {
+            int index = GetCombatIndex(hash);
+            ActorCombatSummary summary = ActorCombatSummary.From(combat);
+            GetCombatStatsByIndex(index) = combat;
+            GetActorCombatSummaryByIndex(index) = summary;
+        }
+
+        /// <summary>登録済み個体の標的選択用の戦闘要約を返す。</summary>
+        public ActorCombatSummary GetActorCombatSummary(int hash) =>
+            GetActorCombatSummaryByIndex(GetCombatIndex(hash));
+
+        private int GetCombatIndex(int hash)
         {
             ThrowIfDisposed();
-            if (!TryGetIndexByHash(hash, out int idx))
+            if (!TryGetIndexByHash(hash, out int index))
             {
                 throw new KeyNotFoundException($"Hash {hash} is not registered.");
             }
-            return ref GetCombatStatsByIndex(idx);
+            return index;
         }
 
         public ref CharacterFlags GetFlags(int hash)
@@ -145,7 +161,7 @@ namespace Game.Core
         {
             ThrowIfDisposed();
             vitals.level = Math.Max(1, vitals.level);
-            return AddByHash(hash, vitals, combatStats, flags, moveParams,
+            return AddByHash(hash, vitals, combatStats, ActorCombatSummary.From(combatStats), flags, moveParams,
                 equipmentStatus, statusEffects, animationState, defenseState,
                 CharacterBaseStats.FromValues(vitals, combatStats, flags, moveParams),
                 new CharacterGrowth { level = vitals.level }, managed);

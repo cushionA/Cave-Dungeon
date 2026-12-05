@@ -137,10 +137,12 @@ namespace Game.Tests.PlayMode
             yield return null;
 
             int hash = target.GetComponent<BaseCharacter>().ObjectHash;
-            GameManager.Data.GetCombatStats(hash).guardStats = new GuardStats
+            CombatStats combat = GameManager.Data.GetCombatStats(hash);
+            combat.guardStats = new GuardStats
             {
                 guardDirection = GuardDirection.Both, guardStrength = 2f, slashCut = 0.5f,
             };
+            GameManager.Data.SetCombatStats(hash, combat);
             receiver.SetActionEffects(new[]
             {
                 new ActionEffect { type = ActionEffectType.GuardPoint, startTime = 0.25f, duration = 0.25f },

@@ -47,17 +47,18 @@ namespace Game.Tests.PlayMode
 
             int targetHash = targetObj.GetComponent<BaseCharacter>().ObjectHash;
 
-            // CombatStats.guardStats を直接設定（CharacterInfo からの自動反映経路ではないため）
+            // 検証条件に合わせてガード値を設定する。
             // - guardStrength を十分大きくしてスタミナ削りを 0 に
             // - slashCut = 0.5 で斬属性ダメージを半減
             // - guardDirection = Both で前後どちらからの攻撃もガード成立
-            // iterator 内の ref ローカル制約回避: ref return への直接代入
-            GameManager.Data.GetCombatStats(targetHash).guardStats = new GuardStats
+            CombatStats combat = GameManager.Data.GetCombatStats(targetHash);
+            combat.guardStats = new GuardStats
             {
                 guardStrength = 9999f,
                 slashCut = 0.5f,
                 guardDirection = GuardDirection.Both,
             };
+            GameManager.Data.SetCombatStats(targetHash, combat);
 
             // JustGuard 窓を外した状態（連続JG窓も無し）になるよう、十分な時間ガードを続ける。
             // バッチモードでは `yield return null` 1 フレームが極短く 30 回でも 0.1s に届かないため、
@@ -204,12 +205,14 @@ namespace Game.Tests.PlayMode
             int targetHash = targetObj.GetComponent<BaseCharacter>().ObjectHash;
 
             // GuardStats を Both 方向に設定
-            GameManager.Data.GetCombatStats(targetHash).guardStats = new GuardStats
+            CombatStats combat = GameManager.Data.GetCombatStats(targetHash);
+            combat.guardStats = new GuardStats
             {
                 guardStrength = 9999f,
                 slashCut = 0.5f,
                 guardDirection = GuardDirection.Both,
             };
+            GameManager.Data.SetCombatStats(targetHash, combat);
 
             // ガード押下直後 (タイミング窓内) で Unguardable 攻撃を受ける → JustGuard 成立
             receiver.SetGuarding(true);

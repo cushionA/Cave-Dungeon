@@ -58,7 +58,7 @@ namespace Game.Core
                     continue;
                 }
 
-                if (!data.TryGetValue(hash, out int _))
+                if (!data.TryGetValue(hash, out int dataIndex))
                 {
                     continue;
                 }
@@ -106,13 +106,10 @@ namespace Game.Core
                 }
 
                 // WeakPoint filter: 指定属性の防御値が0以下なら弱点とみなす
-                if (filter.weakPoint != 0)
+                if (filter.weakPoint != 0
+                    && !filter.MatchesWeaknesses(data.GetActorCombatSummaryByIndex(dataIndex).WeakPoints))
                 {
-                    ref CombatStats combat = ref data.GetCombatStats(hash);
-                    if (!filter.MatchesWeaknesses(AIActorObservation.GetWeakPoints(combat.defense)))
-                    {
-                        continue;
-                    }
+                    continue;
                 }
 
                 // Distance range filter
@@ -208,15 +205,9 @@ namespace Game.Core
                     return v.currentHp;
                 }
                 case TargetSortKey.AttackPower:
-                {
-                    ref CombatStats c = ref data.GetCombatStats(targetHash);
-                    return c.attack.Total;
-                }
+                    return data.GetActorCombatSummary(targetHash).AttackPower;
                 case TargetSortKey.DefensePower:
-                {
-                    ref CombatStats c = ref data.GetCombatStats(targetHash);
-                    return c.defense.Total;
-                }
+                    return data.GetActorCombatSummary(targetHash).DefensePower;
                 case TargetSortKey.TargetingCount:
                 {
                     // 生のSoAには標的関係がない。認識bitsを人数として代用しない。

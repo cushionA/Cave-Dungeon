@@ -8,6 +8,7 @@ namespace Game.Core
         {
             typeof(CharacterVitals),
             typeof(CombatStats),
+            typeof(ActorCombatSummary),
             typeof(CharacterFlags),
             typeof(MoveParams),
             typeof(EquipmentStatus),

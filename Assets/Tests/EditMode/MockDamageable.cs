@@ -35,7 +35,7 @@ namespace Game.Tests.EditMode
             }
 
             ref CharacterVitals vitals = ref _data.GetVitals(_hash);
-            ref CombatStats combat = ref _data.GetCombatStats(_hash);
+            ref readonly CombatStats combat = ref _data.GetCombatStats(_hash);
 
             int raw = DamageCalculator.CalculateTotalDamage(
                 data.damage, data.motionValue, combat.defense);

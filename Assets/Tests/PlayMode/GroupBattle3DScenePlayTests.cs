@@ -715,7 +715,9 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(receipts.Any(r => r.Issuer == FieldOrderIssuer.EnemyCommander));
 
             // A nonlethal hit uses the live damage receiver to identify its actual source.
-            GameManager.Data.GetCombatStats(knight.ObjectHash).attack = new ElementalStatus { slash = 12 };
+            CombatStats knightCombat = GameManager.Data.GetCombatStats(knight.ObjectHash);
+            knightCombat.attack = new ElementalStatus { slash = 12 };
+            GameManager.Data.SetCombatStats(knight.ObjectHash, knightCombat);
             AttackMotionData motion = new AttackMotionData { motionValue = 1f, attackElement = Element.Slash };
             Assert.IsTrue(CombatDataHelper.TryCaptureAttack(knight.ObjectHash, motion,
                 GameManager.Data, GameManager.Actors, out AttackContext context));
@@ -828,12 +830,16 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(defender.Motor.Ground.IsGrounded);
             ActorRef shooter = knight.Actor;
             ActorRef target = defender.Actor;
-            GameManager.Data.GetCombatStats(shooter.Hash).attack = new ElementalStatus { fire = 20 };
-            GameManager.Data.GetCombatStats(target.Hash).guardStats = new GuardStats
+            CombatStats shooterCombat = GameManager.Data.GetCombatStats(shooter.Hash);
+            shooterCombat.attack = new ElementalStatus { fire = 20 };
+            GameManager.Data.SetCombatStats(shooter.Hash, shooterCombat);
+            CombatStats targetCombat = GameManager.Data.GetCombatStats(target.Hash);
+            targetCombat.guardStats = new GuardStats
             {
                 guardDirection = GuardDirection.Front,
                 fireCut = 0.5f,
             };
+            GameManager.Data.SetCombatStats(target.Hash, targetCombat);
             var hits = new List<DamageResult>();
             void Observe(DamageResult hit, int attacker, int victim)
             {

@@ -227,8 +227,8 @@ namespace Game.Runtime
                 Vector3 position = actor.Motor.FeetPosition;
                 CharacterVitals vitals = currentVitals;
                 vitals.position = new Vector2(position.x, position.z);
-                AIActorObservation observed = AIActorObservation.Capture(reference, vitals,
-                    data.GetCombatStatsByIndex(dataIndex), flags, lockedByPlayer: playerLocks.Contains(reference));
+                AIActorObservation observed = AIActorObservation.CaptureFromSummary(reference, vitals,
+                    data.GetActorCombatSummaryByIndex(dataIndex), flags, lockedByPlayer: playerLocks.Contains(reference));
 #if UNITY_INCLUDE_TESTS
                 if (_observation.AddSharedActor(observed)) { BuiltActorRows++; }
 #else

@@ -48,15 +48,21 @@ namespace Game.Tests.PlayMode
                 CharacterBelong.Ally, CharacterFeature.Companion);
             CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 4.5f));
             yield return null;
-            GameManager.Data.GetCombatStats(caster.Actor.Hash).attack = new ElementalStatus { slash = 35 };
+            CombatStats casterCombat = GameManager.Data.GetCombatStats(caster.Actor.Hash);
+            casterCombat.attack = new ElementalStatus { slash = 35 };
+            GameManager.Data.SetCombatStats(caster.Actor.Hash, casterCombat);
             Assert.That(ProjectileReflectionShield3D.TryActivate(sister, knight, 2f, 0.75f), Is.True);
             LaunchAtShieldBearer(caster, knight);
 
             var warnings = new List<ProjectileLockWarning>();
             GameManager.Projectiles3D.CollectLockWarnings(knight.Actor, warnings);
             Assert.That(warnings, Has.Count.EqualTo(1));
-            GameManager.Data.GetCombatStats(caster.Actor.Hash).attack = default;
-            GameManager.Data.GetCombatStats(sister.Actor.Hash).attack = default;
+            casterCombat = GameManager.Data.GetCombatStats(caster.Actor.Hash);
+            casterCombat.attack = default;
+            GameManager.Data.SetCombatStats(caster.Actor.Hash, casterCombat);
+            CombatStats sisterCombat = GameManager.Data.GetCombatStats(sister.Actor.Hash);
+            sisterCombat.attack = default;
+            GameManager.Data.SetCombatStats(sister.Actor.Hash, sisterCombat);
 
             Step(0.22f);
 

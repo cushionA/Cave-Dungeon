@@ -267,7 +267,9 @@ namespace Game.Tests.PlayMode
                 ref CharacterVitals vitals = ref GameManager.Data.GetVitals(hash);
                 vitals.currentHp = vitals.maxHp;
                 GameManager.Data.GetFlags(hash).ActState = ActState.Neutral;
-                GameManager.Data.GetCombatStats(enemy.Actor.Hash).attack = damage;
+                CombatStats enemyCombat = GameManager.Data.GetCombatStats(enemy.Actor.Hash);
+                enemyCombat.attack = damage;
+                GameManager.Data.SetCombatStats(enemy.Actor.Hash, enemyCombat);
                 DamageResult result = Strike(enemy, knight, element, motionValue: 1f);
                 Assert.IsFalse(result.isKill, "A defense probe must leave the knight alive.");
                 return result.totalDamage;

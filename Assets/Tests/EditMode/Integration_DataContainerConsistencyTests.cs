@@ -49,8 +49,9 @@ namespace Game.Tests.EditMode
             ref CharacterVitals rv1 = ref _data.GetVitals(1);
             rv1.currentHp = 50;
 
-            ref CombatStats rc2 = ref _data.GetCombatStats(2);
-            rc2.attack.slash = 200;
+            CombatStats combat = _data.GetCombatStats(2);
+            combat.attack.slash = 200;
+            _data.SetCombatStats(2, combat);
 
             ref CharacterFlags rf3 = ref _data.GetFlags(3);
             rf3.ActState = ActState.Stunned;

@@ -34,6 +34,13 @@ namespace Game.Tests.EditMode
                 default, CharacterFlags.Pack(belong, CharacterFeature.NPC, AbilityFlag.None), default);
         }
 
+        private void SetStatusDefense(int hash, in StatusEffectDefenseProfile profile)
+        {
+            CombatStats combat = _world.Data.GetCombatStats(hash);
+            combat.statusDefense = profile;
+            _world.Data.SetCombatStats(hash, combat);
+        }
+
         private static StatusEffectInfo Info(StatusEffectId effect, float accumulation = 100f)
         {
             return new StatusEffectInfo
@@ -56,11 +63,11 @@ namespace Game.Tests.EditMode
         [Test]
         public void StatusDefense_DirectAccumulation_CombinesCurrentProfileAndLegacyCutBeforeThreshold()
         {
-            _world.Data.GetCombatStats(k_TargetHash).statusDefense = new StatusEffectDefenseProfile
+            SetStatusDefense(k_TargetHash, new StatusEffectDefenseProfile
             {
                 commonReduction = 0.2f,
                 poison = new StatusEffectDefense { accumulationReduction = 0.25f, threshold = 50f },
-            };
+            });
             StatusEffectInfo poison = Info(StatusEffectId.Poison);
 
             Assert.IsFalse(_world.StatusEffects.Accumulate(k_TargetHash, poison, 0.5f, k_SourceHash));
@@ -75,11 +82,11 @@ namespace Game.Tests.EditMode
         [Test]
         public void StatusDefense_Immediate_UsesSpecificImmunityAndDoesNotUseCommonAccumulationCut()
         {
-            _world.Data.GetCombatStats(k_TargetHash).statusDefense = new StatusEffectDefenseProfile
+            SetStatusDefense(k_TargetHash, new StatusEffectDefenseProfile
             {
                 commonReduction = 1f,
                 poison = new StatusEffectDefense { immune = true },
-            };
+            });
             int applied = 0;
             using IDisposable subscription = _world.Events.OnStatusEffectApplied.Subscribe(_ => applied++);
 
@@ -96,8 +103,8 @@ namespace Game.Tests.EditMode
         [Test]
         public void StatusDefense_CapturedTechniqueAndEquipment_UseTheSameCurrentTargetProfile()
         {
-            _world.Data.GetCombatStats(k_TargetHash).statusDefense = new StatusEffectDefenseProfile
-            { commonReduction = 0.5f };
+            SetStatusDefense(k_TargetHash, new StatusEffectDefenseProfile
+            { commonReduction = 0.5f });
             StatusEffectApplicationData[] technique = { Application(StatusEffectId.Poison) };
             StatusEffectApplicationData[] equipment = { Application(StatusEffectId.Poison) };
             AttackContext attack = AttackContext.Capture(_source, default, 1f, CharacterBelong.Ally,
@@ -117,11 +124,11 @@ namespace Game.Tests.EditMode
         [Test]
         public void StatusDefense_SourceAccumulation_UsesSourceProfileWhileIgnoringHitTargetGuardCut()
         {
-            _world.Data.GetCombatStats(k_SourceHash).statusDefense = new StatusEffectDefenseProfile
+            SetStatusDefense(k_SourceHash, new StatusEffectDefenseProfile
             {
                 commonReduction = 0.75f,
                 attackUp = new StatusEffectDefense { threshold = 50f },
-            };
+            });
             StatusEffectApplicationData[] applications =
             { Application(StatusEffectId.AttackUp, target: StatusEffectTarget.Source) };
             AttackContext attack = AttackContext.Capture(_source, default, 1f, CharacterBelong.Ally,
@@ -139,8 +146,8 @@ namespace Game.Tests.EditMode
         [Test]
         public void StatusDefense_SourceImmediateBuff_CutDoesNotBlockButExplicitImmunityDoes()
         {
-            _world.Data.GetCombatStats(k_SourceHash).statusDefense = new StatusEffectDefenseProfile
-            { commonReduction = 1f };
+            SetStatusDefense(k_SourceHash, new StatusEffectDefenseProfile
+            { commonReduction = 1f });
             StatusEffectApplicationData[] applications =
             { Application(StatusEffectId.AttackUp, StatusEffectApplicationMode.Immediate, StatusEffectTarget.Source) };
             AttackContext attack = AttackContext.Capture(_source, default, 1f, CharacterBelong.Ally,
@@ -150,8 +157,8 @@ namespace Game.Tests.EditMode
                 _world.StatusEffects.ApplyApplications(attack, k_TargetHash, GuardResult.NoGuard, 1f));
             Assert.AreEqual(1.25f, _world.Data.GetStatusEffects(k_SourceHash).AttackMultiplier, 0.0001f);
             _world.StatusEffects.Remove(k_SourceHash, StatusEffectId.AttackUp);
-            _world.Data.GetCombatStats(k_SourceHash).statusDefense = new StatusEffectDefenseProfile
-            { attackUp = new StatusEffectDefense { immune = true } };
+            SetStatusDefense(k_SourceHash, new StatusEffectDefenseProfile
+            { attackUp = new StatusEffectDefense { immune = true } });
 
             Assert.AreEqual(StatusEffectId.None,
                 _world.StatusEffects.ApplyApplications(attack, k_TargetHash, GuardResult.NoGuard, 1f));
@@ -162,16 +169,16 @@ namespace Game.Tests.EditMode
         public void StatusDefense_DefenseChangesBetweenApplications_UsesCurrentDefenseWithoutRetroactiveRemoval()
         {
             StatusEffectInfo poison = Info(StatusEffectId.Poison);
-            _world.Data.GetCombatStats(k_TargetHash).statusDefense = new StatusEffectDefenseProfile
-            { poison = new StatusEffectDefense { accumulationReduction = 0.5f } };
+            SetStatusDefense(k_TargetHash, new StatusEffectDefenseProfile
+            { poison = new StatusEffectDefense { accumulationReduction = 0.5f } });
             Assert.IsFalse(_world.StatusEffects.Accumulate(k_TargetHash, poison, 0f, k_SourceHash));
-            _world.Data.GetCombatStats(k_TargetHash).statusDefense = new StatusEffectDefenseProfile
-            { poison = new StatusEffectDefense { immune = true } };
+            SetStatusDefense(k_TargetHash, new StatusEffectDefenseProfile
+            { poison = new StatusEffectDefense { immune = true } });
 
             Assert.IsFalse(_world.StatusEffects.Accumulate(k_TargetHash, poison, 0f, k_SourceHash));
             Assert.IsFalse(_world.StatusEffects.Apply(k_TargetHash, poison, k_SourceHash));
             Assert.AreEqual(50f, _world.StatusEffects.Store.GetAccumulation(k_TargetHash, poison.effect));
-            _world.Data.GetCombatStats(k_TargetHash).statusDefense = default;
+            SetStatusDefense(k_TargetHash, default);
 
             Assert.IsTrue(_world.StatusEffects.Accumulate(k_TargetHash, poison, 0f, k_SourceHash));
             Assert.IsTrue(_world.StatusEffects.Store.IsActive(k_TargetHash, poison.effect));

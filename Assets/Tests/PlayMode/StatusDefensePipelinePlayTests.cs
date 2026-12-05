@@ -132,8 +132,10 @@ namespace Game.Tests.PlayMode
 
             Assert.AreEqual(50f, GameManager.StatusEffects.Store.GetAccumulation(target.ObjectHash, StatusEffectId.Poison));
             Assert.IsFalse(GameManager.StatusEffects.Store.IsActive(target.ObjectHash, StatusEffectId.Poison));
-            GameManager.Data.GetCombatStats(target.ObjectHash).statusDefense = new StatusEffectDefenseProfile
+            CombatStats targetCombat = GameManager.Data.GetCombatStats(target.ObjectHash);
+            targetCombat.statusDefense = new StatusEffectDefenseProfile
             { poison = new StatusEffectDefense { immune = true } };
+            GameManager.Data.SetCombatStats(target.ObjectHash, targetCombat);
             ProjectileHitProcessor.ProcessHit(projectile, target.DamageReceiver, GameManager.Data, magic,
                 GameManager.Events, GameManager.StatusEffects, GameManager.Actors, targetRef);
 

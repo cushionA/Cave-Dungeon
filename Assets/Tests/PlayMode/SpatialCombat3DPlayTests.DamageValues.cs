@@ -30,9 +30,15 @@ namespace Game.Tests.PlayMode
             yield return null;
             SynchronizeWorld(_room);
 
-            GameManager.Data.GetCombatStats(attacker.Actor.Hash).attack = new ElementalStatus { slash = 20 };
-            GameManager.Data.GetCombatStats(meleeTarget.Actor.Hash).defense = new ElementalStatus { slash = 12 };
-            GameManager.Data.GetCombatStats(projectileTarget.Actor.Hash).defense = new ElementalStatus { slash = 12 };
+            CombatStats attackerCombat = GameManager.Data.GetCombatStats(attacker.Actor.Hash);
+            attackerCombat.attack = new ElementalStatus { slash = 20 };
+            GameManager.Data.SetCombatStats(attacker.Actor.Hash, attackerCombat);
+            CombatStats meleeTargetCombat = GameManager.Data.GetCombatStats(meleeTarget.Actor.Hash);
+            meleeTargetCombat.defense = new ElementalStatus { slash = 12 };
+            GameManager.Data.SetCombatStats(meleeTarget.Actor.Hash, meleeTargetCombat);
+            CombatStats projectileTargetCombat = GameManager.Data.GetCombatStats(projectileTarget.Actor.Hash);
+            projectileTargetCombat.defense = new ElementalStatus { slash = 12 };
+            GameManager.Data.SetCombatStats(projectileTarget.Actor.Hash, projectileTargetCombat);
 
             AttackInfo melee = CreateAttack(AttackShape3D.Melee);
             melee.damageMultiplier = authored.multiplier;
@@ -95,7 +101,9 @@ namespace Game.Tests.PlayMode
             Assert.That(derived.slash, Is.EqualTo(20));
             Assert.That(derived.pierce, Is.EqualTo(authored.weapon == "ExpeditionBowEquipment" ? 16 : 4));
             Assert.That(derived.fire, Is.EqualTo(9));
-            GameManager.Data.GetCombatStats(target.Actor.Hash).defense = new ElementalStatus { slash = 12, pierce = 4, fire = 6 };
+            CombatStats targetCombat = GameManager.Data.GetCombatStats(target.Actor.Hash);
+            targetCombat.defense = new ElementalStatus { slash = 12, pierce = 4, fire = 6 };
+            GameManager.Data.SetCombatStats(target.Actor.Hash, targetCombat);
 
             Assert.That(GameManager.Actions.Execute3D(attacker, attack, out long instanceId), Is.True);
             if (isProjectile)
@@ -159,7 +167,9 @@ namespace Game.Tests.PlayMode
             GameManager.Equipment.Equip(owner, new SlotDamageEquipment(EquipSlot.Core,
                 new EquipmentStatModifiers { attackBonus = new ElementalStatus { pierce = 5 } }));
             Assert.That(GameManager.Data.GetCombatStats(owner).attack.pierce, Is.EqualTo(58));
-            GameManager.Data.GetCombatStats(victim).defense = new ElementalStatus { pierce = 10 };
+            CombatStats victimCombat = GameManager.Data.GetCombatStats(victim);
+            victimCombat.defense = new ElementalStatus { pierce = 10 };
+            GameManager.Data.SetCombatStats(victim, victimCombat);
 
             Assert.IsTrue(GameManager.Actions.Execute3D(attacker, attack, out long instanceId));
             if (test.projectile)
@@ -168,7 +178,9 @@ namespace Game.Tests.PlayMode
                 Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(1));
                 Assert.That(_hits, Is.Empty);
                 GameManager.Equipment.Unequip(owner, EquipSlot.Shield);
-                GameManager.Data.GetCombatStats(victim).defense.pierce = 15;
+                victimCombat = GameManager.Data.GetCombatStats(victim);
+                victimCombat.defense.pierce = 15;
+                GameManager.Data.SetCombatStats(victim, victimCombat);
                 AdvanceProjectileFlight(40);
             }
             else

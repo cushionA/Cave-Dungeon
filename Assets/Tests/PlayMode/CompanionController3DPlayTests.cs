@@ -113,10 +113,12 @@ namespace Game.Tests.PlayMode
             int hash = sister.Actor.Hash;
             int hp = GameManager.Data.GetVitals(hash).currentHp;
             float mp = GameManager.Data.GetVitals(hash).currentMp;
-            GameManager.Data.GetCombatStats(hash).guardStats = new GuardStats
+            CombatStats combat = GameManager.Data.GetCombatStats(hash);
+            combat.guardStats = new GuardStats
             {
                 guardDirection = GuardDirection.Front, slashCut = 0.5f,
             };
+            GameManager.Data.SetCombatStats(hash, combat);
             DamageReceiver receiver = sister.GetComponent<DamageReceiver>();
             AttackContext context = AttackContext.Capture(enemy.Actor, new ElementalStatus { slash = 20 },
                 1f, CharacterBelong.Enemy, null);
@@ -1024,10 +1026,12 @@ namespace Game.Tests.PlayMode
             typeof(CompanionController3D).GetField("mpSettings", BindingFlags.Instance | BindingFlags.NonPublic)
                 .SetValue(companion, new CompanionMpSettings { maxReserveMp = 60, returnThresholdRatio = 0.5f });
             int hash = sister.Actor.Hash;
-            GameManager.Data.GetCombatStats(hash).guardStats = new GuardStats
+            CombatStats combat = GameManager.Data.GetCombatStats(hash);
+            combat.guardStats = new GuardStats
             {
                 guardDirection = GuardDirection.Front, slashCut = 0.5f,
             };
+            GameManager.Data.SetCombatStats(hash, combat);
             int hp = GameManager.Data.GetVitals(hash).currentHp;
             float mp = GameManager.Data.GetVitals(hash).currentMp;
             List<DamageResult> hits = new List<DamageResult>();
