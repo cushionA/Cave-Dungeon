@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Game.Core;
@@ -34,6 +35,7 @@ namespace Game.Runtime
         private AIObservationCoordinator _observations;
         [SerializeField, Min(0f)] private float _fieldOrderRange = 20f;
         private RuntimeFieldOrders _fieldOrders;
+        private AddressableCombatPrefabs3D _combatPrefabs3D;
         private readonly List<int> _simulationHashes = new List<int>();
         private readonly List<ActorRef> _simulationActors = new List<ActorRef>();
         private readonly Dictionary<int, ActorRef> _decisionActors = new Dictionary<int, ActorRef>();
@@ -90,6 +92,14 @@ namespace Game.Runtime
         public static ProjectileManager Projectiles => GetSubManager<ProjectileManager>();
         public static ProjectileManager3D Projectiles3D => GetSubManager<ProjectileManager3D>();
 
+        internal UniTask PreloadCombatAssetsAsync() => _combatPrefabs3D.PreloadAsync();
+
+        internal static GameObject ResolveCombatPrefab3D(string guid, GameObject directPrefab)
+        {
+            if (string.IsNullOrEmpty(guid)) { return directPrefab; }
+            return Instance != null ? Instance._combatPrefabs3D.Resolve(guid, directPrefab) : null;
+        }
+
         /// <summary>
         /// EnemySpawnerManager への薄いプロキシ。
         /// </summary>
@@ -135,7 +145,8 @@ namespace Game.Runtime
             if (Instance != null && Instance != this)
             {
                 // Single ロードで前の遠征が終了した後は、同じ管理者が次周の開始シーンを担当する。
-                if (!Instance.OriginScene.isLoaded && NextPlaythrough?.StartScenePath == gameObject.scene.path)
+                if (!Instance.OriginScene.isLoaded
+                    && NextPlaythrough?.StartScenePath == ExpeditionSceneLoading.CanonicalPath(gameObject.scene.path))
                 {
                     Instance.OriginScene = gameObject.scene;
                 }
@@ -144,6 +155,7 @@ namespace Game.Runtime
             }
 
             OriginScene = gameObject.scene;
+            _combatPrefabs3D = AddressableCombatPrefabs3D.ClaimForWorld(OriginScene) ?? new AddressableCombatPrefabs3D();
             Instance = this;
             DontDestroyOnLoad(gameObject);
 
@@ -158,6 +170,14 @@ namespace Game.Runtime
             _loop.Install();
 
             InitializeSubManagers();
+            if (Application.isPlaying) { PreloadCombatAssetsOnStartup().Forget(); }
+        }
+
+        private async UniTask PreloadCombatAssetsOnStartup()
+        {
+            try { await PreloadCombatAssetsAsync(); }
+            catch (OperationCanceledException) when (_combatPrefabs3D.IsDisposed) { }
+            catch (Exception error) { Debug.LogWarning($"Could not preload 3D combat presentation assets: {error.Message}", this); }
         }
 
         /// <summary>物理観測→入力公開→共有実行/観測→全キャラ制御→物理適用を同じ固定tickで実行する。</summary>
@@ -550,11 +570,15 @@ namespace Game.Runtime
             if (Instance == this)
             {
                 _loop?.Dispose();
+                ProjectileManager3D projectiles = Projectiles3D;
+                if (projectiles != null) { projectiles.ClearAll(); }
+                AttackPresentation3D.ClearAll();
                 _fieldOrders?.Dispose();
                 _observations?.Dispose();
                 _statusEffectPresentation?.Dispose();
                 _actions?.Dispose();
                 _core?.Dispose();
+                _combatPrefabs3D.ReleaseAfterDestroyAsync().Forget();
                 _subManagers.Clear();
                 Instance = null;
             }

@@ -1,6 +1,7 @@
 using System;
 using Sirenix.OdinInspector;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
 
 namespace Game.Core
 {
@@ -147,6 +148,9 @@ namespace Game.Core
     public struct EffectSoundInfo
     {
         [FoldoutGroup("エフェクト")]
+        [Tooltip("3Dの被弾時に再生する、combat-presentation ラベル付きのPrefab。")]
+        public AssetReferenceGameObject hitEffectReference;
+        [FoldoutGroup("エフェクト")]
         public GameObject hitEffect;
         [FoldoutGroup("エフェクト")]
         public GameObject castEffect;
@@ -178,6 +182,9 @@ namespace Game.Core
         public bool hasProjectile;
 
         [ToggleGroup("hasProjectile")]
+        [Tooltip("3D飛翔体の表示に使う、combat-presentation ラベル付きのPrefab。")]
+        public AssetReferenceGameObject projectilePrefabReference;
+        [ToggleGroup("hasProjectile")]
         [Tooltip("飛翔体の表示Prefab。未指定の場合はProjectileManagerの既定Prefabを使用")]
         public GameObject projectilePrefab;
         [ToggleGroup("hasProjectile")]
@@ -202,6 +209,9 @@ namespace Game.Core
         [MinValue(1)] public int projectileCount;
         [ToggleGroup("hasProjectile")]
         [Range(0f, 360f)] public float spreadAngle;
+
+        public string ProjectilePrefabGuid => projectilePrefabReference?.AssetGUID;
+        public bool HasVisualPrefab => projectilePrefab != null || !string.IsNullOrEmpty(ProjectilePrefabGuid);
     }
 
     [Serializable]

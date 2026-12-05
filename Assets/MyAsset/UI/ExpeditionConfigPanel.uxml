@@ -1,4 +1,5 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="ExpeditionConfigPanel.uss" />
     <ui:Template name="binding-row" src="project://database/Assets/MyAsset/UI/ExpeditionConfigBindingRow.uxml"/>
     <ui:VisualElement name="config-card" class="expedition-menu-panel config-card">
         <ui:Label name="config-title" text="設定" class="config-heading" picking-mode="Ignore"/>

@@ -2,12 +2,14 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using Cysharp.Threading.Tasks;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
 using Unity.PerformanceTesting;
 using Unity.Profiling;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -98,6 +100,36 @@ namespace Game.Tests.PlayMode
 
             yield return SceneManager.UnloadSceneAsync(_room);
             Assert.That(seen.All(root => root == null), Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator ProjectileVisuals3D_AddressableViewAndHitCue_UseWorldPreloadAcrossRoomUnload()
+        {
+            const string boltGuid = "d5a11a461223b1241986230b56e5e789";
+            yield return GameManager.Instance.PreloadCombatAssetsAsync().ToCoroutine();
+            GameObject template = GameManager.ResolveCombatPrefab3D(boltGuid, null);
+            Assert.That(template, Is.Not.Null);
+
+            CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f), CharacterBelong.Ally);
+            CharacterActor3D target = CreateActor(_room, "Target", new Vector3(0f, 0.1f, 5f));
+            AttackInfo attack = CreateProjectile(BulletMoveType.Straight);
+            attack.projectileInfo.projectilePrefabReference = new AssetReferenceGameObject(boltGuid);
+            attack.effectSoundInfo.hitEffectReference = new AssetReferenceGameObject(boltGuid);
+            yield return null;
+            SynchronizeWorld(_room);
+
+            Assert.That(GameManager.Actions.Execute3D(caster, attack, out long cast), Is.True);
+            Step(0.22f);
+            GameObject shot = VisualRoots(_room).Single(root => root.activeSelf);
+            Assert.That(shot.transform.GetChild(0).name, Is.EqualTo(template.name + "(Clone)"));
+            Step(0.55f);
+            AssertSingleHit(caster, target, cast);
+            GameObject emission = _room.GetRootGameObjects().Single(root => root.name == "[Attack Presentation 3D]");
+            Assert.That(emission.transform.GetChild(0).name, Is.EqualTo(template.name + "(Clone)"));
+
+            yield return SceneManager.UnloadSceneAsync(_room);
+            Assert.That(shot == null && emission == null, Is.True);
+            Assert.That(GameManager.ResolveCombatPrefab3D(boltGuid, null), Is.SameAs(template));
         }
 
         [UnityTest]

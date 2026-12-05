@@ -2,7 +2,11 @@ using System;
 using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
 using UnityEngine.InputSystem;
+using UnityEngine.ResourceManagement.AsyncOperations;
+using UnityEngine.ResourceManagement.ResourceLocations;
+using UnityEngine.ResourceManagement.ResourceProviders;
 using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
@@ -25,8 +29,8 @@ namespace Game.Runtime
         private InputActionMap _priorMap;
         private ActorRef _owner;
         private SaveManager _saves;
-        private AsyncOperation _load;
-        private AsyncOperation _unload;
+        private AsyncOperationHandle<SceneInstance> _addressableScene;
+        private bool _loading;
         private Scene _eventScene;
         private ExpeditionEventPlayback3D _playback;
         private NpcInteraction3D _hiddenInteraction;
@@ -35,6 +39,10 @@ namespace Game.Runtime
         private bool _cameraSuspended;
         private bool _closing;
         private string _loadingPath;
+
+#if UNITY_INCLUDE_TESTS
+        internal Func<IResourceLocation, AsyncOperationHandle<SceneInstance>> LoadAddressableSceneForTest { private get; set; }
+#endif
 
         public bool IsPlaying => ReferenceEquals(s_Active, this);
         public bool HasCompleted => !string.IsNullOrWhiteSpace(completionFlag) && GameManager.Flags != null
@@ -61,15 +69,19 @@ namespace Game.Runtime
                 return false;
             }
 
-            int index = SceneUtility.GetBuildIndexByScenePath(eventScenePath);
-            if (index < 0 || !Application.CanStreamedLevelBeLoaded(index)
-                || SceneManager.GetSceneByPath(eventScenePath).isLoaded || gameObject.scene.path == eventScenePath)
+            string path = ExpeditionSceneLoading.CanonicalPath(eventScenePath);
+            bool useCatalog = ExpeditionSceneLoading.IsCatalogScene(path);
+            int index = useCatalog ? -1 : SceneUtility.GetBuildIndexByScenePath(path);
+            if (!useCatalog && (index < 0 || !Application.CanStreamedLevelBeLoaded(index)))
             {
                 return false;
             }
+            if (!useCatalog) { path = SceneUtility.GetScenePathByBuildIndex(index); }
+            if (HasSceneInstance(path)) { return false; }
 
             s_Active = this;
-            _loadingPath = eventScenePath;
+            _loading = true;
+            _loadingPath = path;
             _owner = knight.Actor;
             _input = input;
             _inputAsset = input.actions;
@@ -83,17 +95,40 @@ namespace Game.Runtime
             BindSaveState();
             input.DeactivateInput();
 
-            try { _load = SceneManager.LoadSceneAsync(index, LoadSceneMode.Additive); }
-            catch (ArgumentException) { }
-            catch (InvalidOperationException) { }
-            if (_load == null)
+            if (_closing)
             {
-                ReturnToExploration();
+                FinishSceneLoad(default);
                 return false;
             }
+            try
+            {
+                if (useCatalog)
+                {
+                    Addressables.LoadResourceLocationsAsync(path, typeof(SceneInstance)).Completed += OnEventLocation;
+                    return true;
+                }
+                int previousCount = SceneManager.sceneCount;
+                AsyncOperation operation = SceneManager.LoadSceneAsync(index, LoadSceneMode.Additive);
+                if (operation != null)
+                {
+                    _eventScene = LevelStreamingController.FindNewlyAddedArea(previousCount, path);
+                    operation.completed += OnNativeLoaded;
+                    return true;
+                }
+            }
+            catch (ArgumentException) { }
+            catch (InvalidOperationException) { }
+            FinishSceneLoad(default);
+            return false;
+        }
 
-            _load.completed += OnLoaded;
-            return true;
+        private static bool HasSceneInstance(string path)
+        {
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+            {
+                if (string.Equals(SceneManager.GetSceneAt(i).path, path, StringComparison.OrdinalIgnoreCase)) { return true; }
+            }
+            return false;
         }
 
         public void Skip()
@@ -151,16 +186,63 @@ namespace Game.Runtime
             }
         }
 
-        private void OnLoaded(AsyncOperation operation)
+        private void OnEventLocation(AsyncOperationHandle<IList<IResourceLocation>> operation)
         {
-            operation.completed -= OnLoaded;
-            _load = null;
-            _eventScene = SceneManager.GetSceneByPath(_loadingPath);
-            if (_closing || this == null || !isActiveAndEnabled || !_eventScene.isLoaded
+            try
+            {
+                if (!_closing && operation.Status == AsyncOperationStatus.Succeeded && operation.Result.Count == 1
+                    && !HasSceneInstance(_loadingPath))
+                {
+                    _addressableScene = LoadAddressableScene(operation.Result[0]);
+                    _addressableScene.Completed += OnAddressableLoaded;
+                    return;
+                }
+            }
+            catch (ArgumentException) { }
+            catch (InvalidOperationException) { }
+            finally { Addressables.Release(operation); }
+            FinishSceneLoad(default);
+        }
+
+        private AsyncOperationHandle<SceneInstance> LoadAddressableScene(IResourceLocation location)
+        {
+#if UNITY_INCLUDE_TESTS
+            if (LoadAddressableSceneForTest != null) { return LoadAddressableSceneForTest(location); }
+#endif
+            return Addressables.LoadSceneAsync(location, new LoadSceneParameters(LoadSceneMode.Additive),
+                SceneReleaseMode.OnlyReleaseSceneOnHandleRelease);
+        }
+
+        private void OnNativeLoaded(AsyncOperation operation)
+        {
+            operation.completed -= OnNativeLoaded;
+            FinishSceneLoad(_eventScene);
+        }
+
+        private void OnAddressableLoaded(AsyncOperationHandle<SceneInstance> operation)
+        {
+            if (operation.Status == AsyncOperationStatus.Succeeded)
+            {
+                FinishSceneLoad(operation.Result.Scene);
+                return;
+            }
+
+            _addressableScene = default;
+            _loading = false;
+            try { Addressables.Release(operation); }
+            finally { ReturnToExploration(); }
+        }
+
+        private void FinishSceneLoad(Scene scene)
+        {
+            _loading = false;
+            _eventScene = scene;
+            if (_closing) { BeginUnload(); return; }
+            if (this == null || !isActiveAndEnabled || !_eventScene.isLoaded
+                || !string.Equals(_eventScene.path, _loadingPath, StringComparison.OrdinalIgnoreCase)
                 || knight == null || !knight.IsAlive || knight.Actor != _owner || gameplayCamera == null)
             {
                 RequestReturn(false);
-                BeginUnload();
                 return;
             }
 
@@ -199,7 +281,7 @@ namespace Game.Runtime
                 UpdateInteraction();
             }
             EndPresentation();
-            if (_load == null) { BeginUnload(); }
+            if (!_loading) { BeginUnload(); }
         }
 
         private void EndPresentation()
@@ -216,15 +298,35 @@ namespace Game.Runtime
 
         private void BeginUnload()
         {
-            if (!IsPlaying || _unload != null) { return; }
+            if (!IsPlaying) { return; }
+            if (_addressableScene.IsValid())
+            {
+                AsyncOperationHandle<SceneInstance> handle = _addressableScene;
+                _addressableScene = default;
+                if (_eventScene.isLoaded && SceneManager.sceneCount > 1)
+                {
+                    Addressables.UnloadSceneAsync(handle, autoReleaseHandle: false).Completed += OnAddressableUnloaded;
+                    return;
+                }
+                Addressables.Release(handle);
+                ReturnToExploration();
+                return;
+            }
             if (_eventScene.isLoaded && SceneManager.sceneCount > 1)
             {
-                try { _unload = SceneManager.UnloadSceneAsync(_eventScene); }
+                try
+                {
+                    AsyncOperation unload = SceneManager.UnloadSceneAsync(_eventScene);
+                    if (unload != null)
+                    {
+                        unload.completed += OnUnloaded;
+                        return;
+                    }
+                }
                 catch (ArgumentException) { }
                 catch (InvalidOperationException) { }
             }
-            if (_unload == null) { ReturnToExploration(); }
-            else { _unload.completed += OnUnloaded; }
+            ReturnToExploration();
         }
 
         private void OnSceneUnloaded(Scene scene)
@@ -238,7 +340,12 @@ namespace Game.Runtime
         private void OnUnloaded(AsyncOperation operation)
         {
             operation.completed -= OnUnloaded;
-            _unload = null;
+            ReturnToExploration();
+        }
+
+        private void OnAddressableUnloaded(AsyncOperationHandle<SceneInstance> operation)
+        {
+            Addressables.Release(operation);
             ReturnToExploration();
         }
 

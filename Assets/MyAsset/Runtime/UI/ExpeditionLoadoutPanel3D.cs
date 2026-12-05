@@ -191,7 +191,7 @@ namespace Game.Runtime
             _gameplayMap = _menuMap = null;
         }
 
-        private bool IsAvailable() => isActiveAndEnabled && preparationTemplate != null && _document != null && _document.isActiveAndEnabled
+        private bool IsAvailable() => isActiveAndEnabled && PreparationTemplate != null && _document != null && _document.isActiveAndEnabled
             && _document.rootVisualElement != null && loadout != null && loadout.isActiveAndEnabled
             && loadout.gameObject.scene == gameObject.scene && _knight != null && _knight.IsAlive
             && _input != null && _input.isActiveAndEnabled && _input.inputIsActive;

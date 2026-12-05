@@ -85,7 +85,7 @@ namespace Game.Runtime
             string visitKey = null;
             if (flags != null && TryGetComponent(out ExpeditionFastTravelPoint3D point)) { point.TryGetVisitKey(knight, out visitKey); }
             CharacterVitals vitals = GameManager.Data.GetVitals(actor.Hash);
-            if (!ExpeditionCheckpoint.TrySaveCurrentSlot(saves, Store, gameObject.scene.path, savePointId, vitals,
+            if (!ExpeditionCheckpoint.TrySaveCurrentSlot(saves, Store, ScenePath, savePointId, vitals,
                 out ExpeditionCheckpoint.Resources recovered, flags, visitKey)) { return false; }
 
             if (ReferenceEquals(GameManager.Saves, saves))
@@ -104,7 +104,7 @@ namespace Game.Runtime
         {
             if (!TryGetKnight(out ActorRef actor) || actor != expectedActor) { return false; }
             return ExpeditionCheckpoint.TryAutosaveCurrentSlot(GameManager.Saves, Store,
-                gameObject.scene.path, savePointId, GameManager.Data.GetVitals(actor.Hash));
+                ScenePath, savePointId, GameManager.Data.GetVitals(actor.Hash));
         }
 
         internal ExpeditionCheckpoint.PendingWrite BeginAutosave(ActorRef expectedActor,
@@ -112,7 +112,7 @@ namespace Game.Runtime
         {
             if (!TryGetKnight(out ActorRef actor) || actor != expectedActor) { return null; }
             CharacterVitals vitals = GameManager.Data.GetVitals(actor.Hash);
-            return ticket.Begin(gameObject.scene.path, savePointId, vitals, canCommit);
+            return ticket.Begin(ScenePath, savePointId, vitals, canCommit);
         }
 
         public bool TryRestoreCurrentSlot()
@@ -149,7 +149,7 @@ namespace Game.Runtime
                 return true;
             }
 
-            string scenePath = gameObject.scene.path;
+            string scenePath = ScenePath;
             ExpeditionCheckpoint.Resources restored;
             bool loaded;
             if (retry != null)
@@ -197,6 +197,8 @@ namespace Game.Runtime
             actor = knight.Actor;
             return (GameManager.Data.GetFlags(actor.Hash).Feature & CharacterFeature.Player) != 0;
         }
+
+        private string ScenePath => ExpeditionSceneLoading.CanonicalPath(gameObject.scene.path);
 
         internal bool IsCurrentDefeatedKnight(ActorRef actor) => actor.IsValid && knight != null && knight.Actor == actor
             && !knight.IsAlive && GameManager.Data.GetFlags(actor.Hash).ActState == ActState.Dead

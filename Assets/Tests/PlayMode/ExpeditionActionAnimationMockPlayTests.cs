@@ -2,6 +2,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Cysharp.Threading.Tasks;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
@@ -243,6 +244,9 @@ namespace Game.Tests.PlayMode
         {
             PlayerItemUse3D use = _knight.GetComponent<PlayerItemUse3D>();
             ConsumableDefinition draught = use.Items.Single(item => item.ItemId == k_DraughtId);
+            yield return GameManager.Instance.PreloadCombatAssetsAsync().ToCoroutine();
+            GameObject draughtEffect = GameManager.ResolveCombatPrefab3D(draught.EffectPrefabGuid, null);
+            Assert.IsNotNull(draughtEffect);
             NpcInteraction3D supply = FindRoot("Healing draught supplies").GetComponent<NpcInteraction3D>();
             _knight.Body.enabled = false;
             _knight.transform.position = supply.transform.position + Vector3.back * 0.7f + Vector3.up * 0.04f;
@@ -274,7 +278,7 @@ namespace Game.Tests.PlayMode
             yield return PresentAt(interrupted, motion.preMotionDuration * 0.5f, AnimationPhase.Anticipation);
             Assert.That(prop.localPosition.y, Is.GreaterThan(restProp.y + 0.04f));
             AssertDraught(injuredHp, initialStock);
-            Assert.IsFalse(HasEffect(draught));
+            Assert.IsFalse(HasEffect(draughtEffect));
             DamageResult hit = HitKnight(enemy);
             Assert.AreEqual(enemy.Actor, hit.attackerRef);
             Assert.AreEqual(_knight.Actor, hit.defenderRef);
@@ -296,7 +300,7 @@ namespace Game.Tests.PlayMode
             Assert.That(Quaternion.Angle(restRight, _rightArm.localRotation), Is.LessThan(k_PoseTolerance));
             Assert.That(Vector3.Distance(restProp, prop.localPosition), Is.LessThan(0.01f));
             AssertDraught(hpAfterHit, initialStock);
-            Assert.IsFalse(HasEffect(draught));
+            Assert.IsFalse(HasEffect(draughtEffect));
 
             yield return Press(GamepadButton.East);
             long taken = AnticipatingInstance();
@@ -308,7 +312,7 @@ namespace Game.Tests.PlayMode
             Quaternion activePose = _rightArm.localRotation;
             Assert.That(Quaternion.Angle(raised, activePose), Is.GreaterThan(10f));
             AssertDraught(hpAfterHit + heal, initialStock - 1);
-            Assert.IsTrue(HasEffect(draught));
+            Assert.IsTrue(HasEffect(draughtEffect));
             yield return PresentAt(taken, motion.preMotionDuration + motion.activeMotionDuration + motion.recoveryDuration * 0.5f,
                 AnimationPhase.Recovery);
             Assert.That(Quaternion.Angle(activePose, _rightArm.localRotation), Is.GreaterThan(5f));
@@ -405,6 +409,8 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator AuthoredAllyAttacks_AnimateTheSisterAndDeployedEngineerThroughEveryPhase()
         {
+            yield return GameManager.Instance.PreloadCombatAssetsAsync().ToCoroutine();
+            Assert.IsFalse(_mock.GetRootGameObjects().Any(root => root.name == "[PLACEHOLDER] Drill engineer template"));
             CompanionController3D companion = _mock.GetRootGameObjects().SelectMany(root =>
                 root.GetComponentsInChildren<CompanionController3D>(true)).Single();
             CharacterActor3D sister = companion.GetComponent<CharacterActor3D>();
@@ -418,6 +424,7 @@ namespace Game.Tests.PlayMode
             var units = new List<ExpeditionSummonDeployment3D.DeployedSummon>();
             deployment.CopyActiveSummons(units);
             var engineer = (CharacterActor3D)GameManager.Data.GetManaged(units.Single().Actor.Hash);
+            Assert.AreEqual(_mock, engineer.gameObject.scene);
             AttackInfo bolt = companion.AvailableAttacks.Single(attack => attack.attack3D.shape == AttackShape3D.Projectile);
             AttackInfo sword = companion.AvailableAttacks.Single(attack => attack.attack3D.shape != AttackShape3D.Projectile);
             yield return CheckAttack(sister, sword);
@@ -605,8 +612,8 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(expectedStock, GameManager.Inventory.GetConsumableCount(k_DraughtId));
         }
 
-        private bool HasEffect(ConsumableDefinition item) => _mock.GetRootGameObjects()
-            .Any(root => root.name == item.EffectPrefab.name + "(Clone)");
+        private bool HasEffect(GameObject prefab) => _mock.GetRootGameObjects()
+            .Any(root => root.name == prefab.name + "(Clone)");
 
         private DamageResult HitKnight(CharacterActor3D enemy)
         {

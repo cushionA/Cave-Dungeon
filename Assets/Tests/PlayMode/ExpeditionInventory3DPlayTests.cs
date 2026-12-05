@@ -38,6 +38,9 @@ namespace Game.Tests.PlayMode
             string material = $"inventory-Material-{sharedId}";
             Assert.AreEqual(1, list.Query(name: material).ToList().Count);
             VisualElement materialRow = list.Q(material);
+            AddressableInitializer templates = GameManager.LevelStreaming.GetComponent<AddressableInitializer>();
+            Assert.IsTrue(templates.TryGetStartupAsset(ExpeditionLoadoutPanel3D.InventoryRowAddress, out VisualTreeAsset rowTemplate));
+            Assert.AreSame(rowTemplate, materialRow.visualTreeAssetSource);
             Assert.AreEqual("×5", materialRow.Q<Label>("inventory-count").text);
             Assert.AreEqual("×1", list.Q($"inventory-KeyItem-{sharedId}").Q<Label>("inventory-count").text);
             StringAssert.Contains(sharedId.ToString(), list.Q(material).Q<Label>("inventory-name").text);

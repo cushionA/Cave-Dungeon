@@ -4,11 +4,15 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using Cysharp.Threading.Tasks;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.ResourceManagement.AsyncOperations;
+using UnityEngine.ResourceManagement.ResourceProviders;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -135,6 +139,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator Title_NewGameAndContinue_OpenSelectedSlotAndRestoreTheAuthoredAnchor()
         {
+            Assert.That(SceneUtility.GetBuildIndexByScenePath(k_Mock), Is.EqualTo(-1));
             WriteCheckpoint(0, k_Point);
             string beforeOtherSlot = File.ReadAllText(SlotFile(0));
             yield return LoadTitle();
@@ -142,6 +147,8 @@ namespace Game.Tests.PlayMode
             Assert.That(Slot(1).text, Is.EqualTo("はじめから"));
             Submit(Slot(1));
             yield return WaitFor(WorldStarted, "The selected empty slot should start the expedition.");
+            Assert.That(GameManager.ResolveCombatPrefab3D("d5a11a461223b1241986230b56e5e789", null), Is.Not.Null,
+                "The expedition must already own its preloaded projectile visuals on arrival.");
             Assert.That(GameManager.Saves.ActiveSlotIndex, Is.EqualTo(1));
             Assert.That(GameManager.Saves.LoadRevision, Is.Zero);
             Assert.That(GameManager.Flags.GetGlobalFlag(k_Flag), Is.False);
@@ -167,7 +174,7 @@ namespace Game.Tests.PlayMode
             ActorRef registeredBeforeNotification = default;
             void ObserveResume(Scene loaded, LoadSceneMode _)
             {
-                if (loaded.path != k_Mock) { return; }
+                if (ExpeditionSceneLoading.CanonicalPath(loaded.path) != k_Mock) { return; }
                 CharacterActor3D candidate = Find<CharacterActor3D>(loaded, "[PLACEHOLDER] Knight");
                 GameManager.Saves.Loaded += slot =>
                 {
@@ -214,7 +221,7 @@ namespace Game.Tests.PlayMode
                 "A saved point missing from the destination scene should leave the player at the title.");
 
             Assert.That(SceneManager.GetActiveScene(), Is.EqualTo(_title));
-            Assert.That(SceneManager.GetSceneByPath(k_Mock).isLoaded, Is.False);
+            Assert.That(FindLoadedExpedition().isLoaded, Is.False);
             Assert.That(GameManager.Instance, Is.Null);
             Assert.That(File.ReadAllText(SlotFile(2)), Is.EqualTo(previous));
         }
@@ -247,7 +254,7 @@ namespace Game.Tests.PlayMode
             DefeatKnight(defeated);
             ConfigPanelTestInput.Submit(Find<UIDocument>(defeated, "Expedition next playthrough")
                 .rootVisualElement.Q<Button>("expedition-defeat-retry"));
-            yield return WaitFor(() => SceneManager.GetActiveScene().path == k_Title && !defeated.isLoaded
+            yield return WaitFor(() => ExpeditionSceneLoading.CanonicalPath(SceneManager.GetActiveScene().path) == k_Title && !defeated.isLoaded
                 && GameManager.Instance == null, "A defeat before a checkpoint must return to the slot list.");
             _title = SceneManager.GetActiveScene();
             yield return WaitFor(() => Slot(1)?.enabledInHierarchy == true, "The original slot must be selectable.");
@@ -271,7 +278,7 @@ namespace Game.Tests.PlayMode
             Scene first = SceneManager.GetActiveScene();
             void UseCurrentStore(Scene scene, LoadSceneMode mode)
             {
-                if (mode != LoadSceneMode.Single || scene.path != k_Mock) { return; }
+                if (mode != LoadSceneMode.Single || ExpeditionSceneLoading.CanonicalPath(scene.path) != k_Mock) { return; }
                 _testScene = SceneManager.CreateScene(nameof(Defeat_AfterNextCycleReloadRetriesTheCurrentCheckpointAndAppliesOnePenalty));
                 ExpeditionEvent3DScenePlayTests.UseSaveStore(scene, _store);
             }
@@ -283,7 +290,7 @@ namespace Game.Tests.PlayMode
                 VisualElement root = panel.GetComponent<UIDocument>().rootVisualElement;
                 ConfigPanelTestInput.Submit(root.Q<Button>("next-cycle-open"));
                 ConfigPanelTestInput.Submit(root.Q<Button>("next-cycle-confirm"));
-                yield return WaitFor(() => !first.isLoaded && SceneManager.GetActiveScene().path == k_Mock,
+                yield return WaitFor(() => !first.isLoaded && ExpeditionSceneLoading.CanonicalPath(SceneManager.GetActiveScene().path) == k_Mock,
                     "The second expedition must replace the first scene.");
                 yield return null;
             }
@@ -366,6 +373,9 @@ namespace Game.Tests.PlayMode
 
             Scene originalWorld = SceneManager.GetActiveScene();
             GameManager defeatedManager = GameManager.Instance;
+            UIDocument squadDocument = Find<UIDocument>(originalWorld, "Expedition squad panel");
+            yield return WaitFor(() => squadDocument.visualTreeAsset != null, "The reinforcement menu template should load.");
+            yield return UniTask.ToCoroutine(defeatedManager.PreloadCombatAssetsAsync);
             List<ExpeditionSummonDeployment3D.DeployedSummon> priorSummons = PrepareRosterBeforeDefeat(originalWorld);
             ActorRef oldOpponent = Find<CharacterActor3D>(originalWorld, "[PLACEHOLDER] Drill opponent").Actor;
             Assert.IsTrue(GameManager.Actors.IsCurrent(oldOpponent));
@@ -389,19 +399,22 @@ namespace Game.Tests.PlayMode
 
             void ObserveRetryTitle(Scene scene, LoadSceneMode _)
             {
-                if (scene.path == k_Title) { _title = scene; }
+                if (ExpeditionSceneLoading.CanonicalPath(scene.path) == k_Title) { _title = scene; }
             }
 
             SceneManager.sceneLoaded += ObserveRetryTitle;
+            AsyncOperationHandle<SceneInstance> titleLoad;
             try
             {
                 using NavigationSubmitEvent first = NavigationSubmitEvent.GetPooled();
                 first.target = retry;
                 retry.SendEvent(first);
+                titleLoad = GetCatalogRetryLoad(originalWorld);
+                Assert.That(titleLoad.IsValid(), Is.True);
                 using NavigationSubmitEvent repeated = NavigationSubmitEvent.GetPooled();
                 repeated.target = retry;
                 retry.SendEvent(repeated);
-                yield return WaitFor(() => WorldStarted() && SceneManager.GetActiveScene() != originalWorld,
+                yield return WaitFor(() => WorldStarted() && SceneManager.GetActiveScene() != originalWorld && !titleLoad.IsValid(),
                     "Explicit retry should replace the old expedition using the same slot.");
             }
             finally { SceneManager.sceneLoaded -= ObserveRetryTitle; }
@@ -468,7 +481,7 @@ namespace Game.Tests.PlayMode
             bool disabledTitle = false;
             void DisableTitleOnActivation(Scene _, Scene current)
             {
-                if (current.path != k_Title) { return; }
+                if (ExpeditionSceneLoading.CanonicalPath(current.path) != k_Title) { return; }
                 _title = current;
                 Find<ExpeditionTitle3D>(current, "Expedition title").gameObject.SetActive(false);
                 disabledTitle = true;
@@ -480,8 +493,10 @@ namespace Game.Tests.PlayMode
                 using NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled();
                 submit.target = retry;
                 retry.SendEvent(submit);
-                yield return WaitFor(() => disabledTitle && !_title.isLoaded,
-                    "Disabling a title during activation should discard only that title.");
+                AsyncOperationHandle<SceneInstance> titleLoad = GetCatalogRetryLoad(originalWorld);
+                Assert.That(titleLoad.IsValid(), Is.True);
+                yield return WaitFor(() => disabledTitle && !_title.isLoaded && !titleLoad.IsValid() && retry.enabledInHierarchy,
+                    "Disabling a title during activation should discard only that title and release its load.");
             }
             finally { SceneManager.activeSceneChanged -= DisableTitleOnActivation; }
 
@@ -494,6 +509,36 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Currency.Balance, Is.EqualTo(67));
             Assert.That(File.ReadAllText(SlotFile(1)), Is.EqualTo(original));
             Assert.That(retry.enabledInHierarchy, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator Defeat_WhenOwnerIsDestroyedDuringCatalogLoad_ReleasesTheTitleAndKeepsTheWorld()
+        {
+            WriteCheckpoint(1, k_Point);
+            string original = File.ReadAllText(SlotFile(1));
+            yield return LoadTitle();
+            Submit(Slot(1));
+            yield return WaitFor(WorldStarted, "The expedition must already be active before requesting retry.");
+
+            Scene originalWorld = SceneManager.GetActiveScene();
+            GameManager defeatedManager = GameManager.Instance;
+            DefeatKnight(originalWorld);
+            Button retry = Find<UIDocument>(originalWorld, "Expedition next playthrough")
+                .rootVisualElement.Q<Button>("expedition-defeat-retry");
+            Assert.That(retry?.enabledInHierarchy, Is.True);
+            using NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled();
+            submit.target = retry;
+            retry.SendEvent(submit);
+
+            AsyncOperationHandle<SceneInstance> titleLoad = GetCatalogRetryLoad(originalWorld);
+            Assert.That(titleLoad.IsValid() && !titleLoad.IsDone, Is.True);
+            UnityEngine.Object.DestroyImmediate(Find<ExpeditionDefeat3D>(originalWorld, "Expedition next playthrough"));
+
+            yield return WaitFor(() => !titleLoad.IsValid() && !SceneManager.GetSceneByPath(k_Title).isLoaded,
+                "Destroying the requester should retire the exact in-flight title.");
+            Assert.That(SceneManager.GetActiveScene(), Is.EqualTo(originalWorld));
+            Assert.That(GameManager.Instance, Is.SameAs(defeatedManager));
+            Assert.That(File.ReadAllText(SlotFile(1)), Is.EqualTo(original));
         }
 
         [UnityTest]
@@ -568,7 +613,7 @@ namespace Game.Tests.PlayMode
             string editedContents = null;
             void ChangeSlot(Scene scene)
             {
-                if (scene.path != k_Mock) { return; }
+                if (ExpeditionSceneLoading.CanonicalPath(scene.path) != k_Mock) { return; }
                 Assert.That(presentation.Any(component => component.isActiveAndEnabled), Is.False);
                 GameManager.Saves.Loaded += _ => requestedLoadApplied = true;
                 if (!continueExisting) { WriteCheckpoint(slot, k_Point); }
@@ -598,7 +643,7 @@ namespace Game.Tests.PlayMode
 
             Assert.That(requestedLoadApplied, Is.False);
             Assert.That(GameManager.Instance, Is.Null);
-            Assert.That(SceneManager.GetSceneByPath(k_Mock).isLoaded, Is.False);
+            Assert.That(FindLoadedExpedition().isLoaded, Is.False);
             Assert.That(SceneManager.GetActiveScene(), Is.EqualTo(_title));
             Assert.That(presentation.All(component => component.isActiveAndEnabled), Is.True);
             Assert.That(Slot(slot).text, Is.EqualTo("つづきから"));
@@ -617,17 +662,17 @@ namespace Game.Tests.PlayMode
             bool requestedLoadApplied = false;
             void ObserveWorld(Scene scene, LoadSceneMode _)
             {
-                if (scene.path != k_Mock) { return; }
+                if (ExpeditionSceneLoading.CanonicalPath(scene.path) != k_Mock) { return; }
                 worldLoaded = true;
                 GameManager.Saves.Loaded += _ => requestedLoadApplied = true;
+                titleObject.SetActive(false);
             }
 
             SceneManager.sceneLoaded += ObserveWorld;
             try
             {
                 Submit(Slot(0));
-                titleObject.SetActive(false);
-                yield return WaitFor(() => worldLoaded && !SceneManager.GetSceneByPath(k_Mock).isLoaded
+                yield return WaitFor(() => worldLoaded && !FindLoadedExpedition().isLoaded
                     && GameManager.Instance == null, "Disabling the title should retire the in-flight world.");
             }
             finally { SceneManager.sceneLoaded -= ObserveWorld; }
@@ -664,7 +709,7 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Saves.ActiveSlotIndex, Is.EqualTo(2));
             Assert.That(GameManager.Saves.LoadRevision, Is.Zero);
             Assert.That(SceneManager.GetActiveScene(), Is.EqualTo(_testScene));
-            Assert.That(SceneManager.GetSceneByPath(k_Mock).isLoaded, Is.False);
+            Assert.That(FindLoadedExpedition().isLoaded, Is.False);
             Assert.That(File.ReadAllText(SlotFile(1)), Is.EqualTo(checkpoint));
         }
 
@@ -672,7 +717,7 @@ namespace Game.Tests.PlayMode
         {
             void Configure(Scene scene, LoadSceneMode _)
             {
-                if (scene.path != k_Title) { return; }
+                if (ExpeditionSceneLoading.CanonicalPath(scene.path) != k_Title) { return; }
                 _title = scene;
                 Find<ExpeditionTitle3D>(scene, "Expedition title").SetStoreForTest(_store);
                 Assert.That(SceneManager.SetActiveScene(scene), Is.True);
@@ -688,6 +733,8 @@ namespace Game.Tests.PlayMode
             Assert.That(_title.isLoaded, Is.True);
             VisualElement root = TitleRoot();
             Assert.That(root.panel, Is.Not.Null, "The authored title must be attached to a runtime panel.");
+            yield return WaitFor(() => root.Q<Button>("title-config-open")?.enabledInHierarchy == true,
+                "The title's settings template should load independently of the slot list.");
             if (waitForSlots)
             {
                 yield return WaitFor(() => Slot(0) != null, "The title should publish its checked slots.");
@@ -697,7 +744,7 @@ namespace Game.Tests.PlayMode
 
         private IEnumerator UnloadWorld()
         {
-            Scene world = SceneManager.GetSceneByPath(k_Mock);
+            Scene world = FindLoadedExpedition();
             if (world.isLoaded)
             {
                 SceneManager.SetActiveScene(_testScene);
@@ -707,7 +754,17 @@ namespace Game.Tests.PlayMode
             yield return null;
         }
 
-        private bool WorldStarted() => SceneManager.GetActiveScene().path == k_Mock && !_title.isLoaded;
+        private bool WorldStarted() => ExpeditionSceneLoading.CanonicalPath(SceneManager.GetActiveScene().path) == k_Mock && !_title.isLoaded;
+
+        private static Scene FindLoadedExpedition()
+        {
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+            {
+                Scene scene = SceneManager.GetSceneAt(i);
+                if (scene.isLoaded && ExpeditionSceneLoading.CanonicalPath(scene.path) == k_Mock) { return scene; }
+            }
+            return default;
+        }
 
         private static List<ExpeditionSummonDeployment3D.DeployedSummon> PrepareRosterBeforeDefeat(Scene world)
         {
@@ -778,6 +835,13 @@ namespace Game.Tests.PlayMode
         private static T Find<T>(Scene scene, string name) where T : Component => scene.GetRootGameObjects()
             .SelectMany(root => root.GetComponentsInChildren<T>(true)).Single(component => component.name == name);
 
+        private static AsyncOperationHandle<SceneInstance> GetCatalogRetryLoad(Scene origin)
+        {
+            ExpeditionDefeat3D defeat = Find<ExpeditionDefeat3D>(origin, "Expedition next playthrough");
+            return (AsyncOperationHandle<SceneInstance>)typeof(ExpeditionDefeat3D)
+                .GetField("_catalogTitleLoad", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(defeat);
+        }
+
         private void Submit(Button button)
         {
             Assert.That(button.enabledInHierarchy, Is.True);
@@ -795,7 +859,7 @@ namespace Game.Tests.PlayMode
             if (condition()) { yield break; }
             string titleStatus = _title.isLoaded ? TitleRoot()?.Q<Label>("expedition-title-status")?.text : "unloaded";
             Assert.Fail($"{message} Active scene was '{SceneManager.GetActiveScene().path}'. "
-                + $"Expedition loaded = {SceneManager.GetSceneByPath(k_Mock).isLoaded}, title status = '{titleStatus}'.");
+                + $"Expedition loaded = {FindLoadedExpedition().isLoaded}, title status = '{titleStatus}'.");
         }
     }
 }

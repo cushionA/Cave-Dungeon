@@ -1,0 +1,68 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Shared_UI
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: Shared_UI
+  m_GUID: 32f5e42e686c4244ab462489cb946d82
+  m_SerializeEntries:
+  - m_GUID: 2bcd2660ca9b64942af0de543d8d7100
+    m_Address: Assets/InputSystem_Actions.inputactions
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 921d23512a7d94325ab15b48549035e3
+    m_Address: Assets/MyAsset/UI/ExpeditionInventoryPage.uss
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5e7235c04b08494c99b2c124a575af74
+    m_Address: Assets/MyAsset/UI/ExpeditionMenuArt/Items.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dcb4d847a59a4c5ca6fa8f8c2ee1ece4
+    m_Address: Assets/MyAsset/UI/ExpeditionMenuArt/Loadout.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 98484e09c98e421cb95ebdb4d90b0c60
+    m_Address: Assets/MyAsset/UI/ExpeditionMenuArt/Settings.png
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8100ebba9d494242ba7855a78c2920be
+    m_Address: Assets/MyAsset/UI/ExpeditionMenuSkin.uss
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4787b204cc277964da12454843ec80a8
+    m_Address: Assets/MyAsset/UI/GamePanelSettings.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4fa14345977655d42b83d921d9445382
+    m_Address: Assets/MyAsset/UI/GameRuntimeTheme.tss
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ca9f5fa95ffab41fb9a615ab714db018
+    m_Address: Packages/com.unity.inputsystem/InputSystem/Runtime/Plugins/PlayerInput/DefaultInputActions.inputactions
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: d49f5fa10f42cefc7beb12a38d368ce7, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 84b8e35153aa4f93b9ebe8ac91b6bbee, type: 2}
+    - {fileID: 11400000, guid: 7216b7168f924029978988785d4ab1ba, type: 2}

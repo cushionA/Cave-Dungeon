@@ -3,9 +3,13 @@ using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using Game.Core;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
 using UnityEngine.InputSystem;
+using UnityEngine.ResourceManagement.AsyncOperations;
+using UnityEngine.ResourceManagement.ResourceProviders;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
@@ -32,6 +36,8 @@ namespace Game.Runtime
 
         private readonly List<Behaviour> _suspendedPresentation = new();
         private readonly ExpeditionConfigPanel _config = new();
+        private AddressableInitializer _templateOwner;
+        private VisualTreeAsset _loadedConfig;
         private Button _settings;
         private SaveDataStore _store;
         private Label _status;
@@ -46,6 +52,8 @@ namespace Game.Runtime
         private GameManager _retiringManager;
         private string _failure;
         private Scene _sourceScene;
+        private Scene _catalogScene;
+        private bool _loadingCatalogScene;
         private int _requestedSlot;
         private string _requestedScene;
         private ExpeditionSlot _requestedSave;
@@ -54,7 +62,29 @@ namespace Game.Runtime
         private SaveDataStore Store => _store ??= new SaveDataStore(string.IsNullOrWhiteSpace(saveFolder)
             ? Application.persistentDataPath : Path.Combine(Application.persistentDataPath, saveFolder));
 
-        private void Start() => BuildPanel();
+        private VisualTreeAsset ConfigTemplate => configTemplate != null ? configTemplate : _templateOwner != null ? _loadedConfig : null;
+
+        private void Awake() => _templateOwner = GetComponent<AddressableInitializer>();
+
+        private async void Start()
+        {
+            BuildPanel();
+            if (configTemplate != null || _templateOwner == null) { return; }
+            try
+            {
+                VisualTreeAsset template = await _templateOwner.LoadStartupAssetAsync<VisualTreeAsset>(ExpeditionConfigPanel.TemplateAddress);
+                if (this == null || _templateOwner == null) { return; }
+                _loadedConfig = template;
+                UpdateSettingsButton();
+                if (isActiveAndEnabled && _slotListing != null && _settings.enabledInHierarchy
+                    && _settings.focusController?.focusedElement == null) { _settings.Focus(); }
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception error)
+            {
+                if (this != null) { Debug.LogException(error, this); }
+            }
+        }
 
         private void OnEnable()
         {
@@ -126,10 +156,10 @@ namespace Game.Runtime
                 if (!_busy && isActiveAndEnabled && gameObject.scene == SceneManager.GetActiveScene())
                 {
                     _config.Open(root, panel, _settings, gameplayActions != null ? gameplayActions : InputSystem.actions,
-                        configTemplate, configStyles);
+                        ConfigTemplate, configStyles);
                 }
             }) { name = "title-config-open", text = "設定", tooltip = "操作の割り当て、音量、画面・描画を変更します。" };
-            _settings.SetEnabled(!_busy);
+            UpdateSettingsButton();
             panel.Add(_settings);
             _status = new Label { name = "expedition-title-status" };
             _status.style.minHeight = 20;
@@ -139,6 +169,8 @@ namespace Game.Runtime
                 _retry == null ? SaveManager.k_MaxSlots : 1, _listCancellation.Token);
             _settings.Focus();
         }
+
+        private void UpdateSettingsButton() => _settings?.SetEnabled(!_busy && ConfigTemplate != null);
 
         private void CancelSlotListing()
         {
@@ -234,7 +266,7 @@ namespace Game.Runtime
             ExpeditionSlot saved = ExpeditionLaunch.ReadSlot(Store, slot, SupportsScene);
             ExpeditionSlotStatus expected = newGame ? ExpeditionSlotStatus.Empty : ExpeditionSlotStatus.Ready;
             string scenePath = newGame ? newGameScenePath : saved.ScenePath;
-            if (saved.Status != expected || !SupportsScene(scenePath) || SceneManager.GetSceneByPath(scenePath).isLoaded
+            if (saved.Status != expected || !SupportsScene(scenePath) || IsSceneLoaded(scenePath)
                 || (_retry != null && (saved.ScenePath != _retry.ScenePath || saved.SavePointId != _retry.SavePointId)))
             {
                 _failure = k_OpenFailed;
@@ -250,6 +282,7 @@ namespace Game.Runtime
             _requestedSlot = slot;
             _requestedScene = scenePath;
             _requestedSave = saved;
+            _loadingCatalogScene = ExpeditionSceneLoading.IsCatalogScene(scenePath);
             foreach (Button button in _buttons) { button.SetEnabled(false); }
             _settings.SetEnabled(false);
             _status.text = "読み込み中…";
@@ -257,26 +290,101 @@ namespace Game.Runtime
             SceneManager.sceneLoaded += EnterLoadedWorld;
             try
             {
+                if (_loadingCatalogScene)
+                {
+                    LoadCatalogWorld(scenePath).Forget();
+                    return;
+                }
                 if (SceneManager.LoadSceneAsync(scenePath, LoadSceneMode.Additive) != null) { return; }
             }
-            catch (Exception exception) { Debug.LogError($"[ExpeditionTitle3D] シーンの読み込みに失敗しました: {exception.Message}", this); }
-            SceneManager.sceneLoaded -= EnterLoadedWorld;
-            _requestedScene = null;
-            FinishLaunchFailure();
+            catch (Exception exception) { FailSceneLoad(exception.Message); return; }
+            FailSceneLoad();
+        }
+
+        private async UniTask LoadCatalogWorld(string path)
+        {
+            AddressableCombatPrefabs3D prepared = new();
+            try { await prepared.PreloadAsync(); }
+            catch (Exception error)
+            {
+                prepared.Dispose();
+                prepared = null;
+                if (this != null) { Debug.LogWarning($"Could not preload 3D combat presentation assets: {error.Message}", this); }
+            }
+
+            if (this == null || _cancelled)
+            {
+                prepared?.Dispose();
+                FailSceneLoad();
+                return;
+            }
+
+            try
+            {
+                // SceneInstanceを確定してから有効化し、そのシーンのGameManagerへ取得済み素材を渡す。
+                AsyncOperationHandle<SceneInstance> load = Addressables.LoadSceneAsync(path, LoadSceneMode.Additive,
+                    activateOnLoad: false);
+                load.Completed += handle => ActivateCatalogWorld(handle, prepared);
+            }
+            catch (Exception error)
+            {
+                prepared?.Dispose();
+                FailSceneLoad(error.Message);
+            }
+        }
+
+        private void ActivateCatalogWorld(AsyncOperationHandle<SceneInstance> handle, AddressableCombatPrefabs3D prepared)
+        {
+            if (handle.Status != AsyncOperationStatus.Succeeded || !handle.Result.Scene.IsValid())
+            {
+                prepared?.Dispose();
+                string error = handle.OperationException?.Message ?? "SceneInstance is unavailable.";
+                Addressables.Release(handle);
+                FailSceneLoad(error);
+                return;
+            }
+
+            Scene world = handle.Result.Scene;
+            _catalogScene = world;
+            try
+            {
+                if (prepared != null) { AddressableCombatPrefabs3D.OfferToWorld(world, prepared); }
+                handle.Result.ActivateAsync().completed += _ =>
+                {
+                    AddressableCombatPrefabs3D.ReleaseUnclaimed(world, prepared);
+                    if (!_loadingCatalogScene || _catalogScene != world) { return; }
+                    // 通知が来なければ遅れてセーブを適用せず、この試行のシーンだけを破棄する。
+                    if (world.isLoaded)
+                    {
+                        ResetSceneLoad();
+                        RejectLoadedWorld(world, FindWorldManager(world));
+                    }
+                    else
+                    {
+                        if (handle.IsValid()) { Addressables.Release(handle); }
+                        FailSceneLoad("Scene activation did not finish.");
+                    }
+                };
+            }
+            catch (Exception error)
+            {
+                AddressableCombatPrefabs3D.ReleaseUnclaimed(world, prepared);
+                Addressables.Release(handle);
+                FailSceneLoad(error.Message);
+            }
         }
 
         private void EnterLoadedWorld(Scene world, LoadSceneMode mode)
         {
-            if (mode != LoadSceneMode.Additive || !string.Equals(world.path, _requestedScene, StringComparison.Ordinal)) { return; }
-            SceneManager.sceneLoaded -= EnterLoadedWorld;
-            _requestedScene = null;
+            if (_requestedScene == null || mode != LoadSceneMode.Additive || (_loadingCatalogScene && world != _catalogScene)) { return; }
+            bool matches = string.Equals(ExpeditionSceneLoading.CanonicalPath(world.path), _requestedScene, StringComparison.Ordinal);
+            if (!matches && !_loadingCatalogScene) { return; }
+            ResetSceneLoad();
 
-            GameManager manager = GameManager.Instance;
-            // DontDestroyOnLoad に移動した後も、今回ロードしたシーンが作った個体だけを所有する。
-            if (manager != null && manager.OriginScene != world) { manager = null; }
+            GameManager manager = FindWorldManager(world);
             try
             {
-                if (this != null && !_cancelled && _sourceScene.isLoaded && manager != null && TryEnterWorld(world, manager))
+                if (matches && this != null && !_cancelled && _sourceScene.isLoaded && manager != null && TryEnterWorld(world, manager))
                 {
                     SceneManager.UnloadSceneAsync(_sourceScene);
                     return;
@@ -284,6 +392,34 @@ namespace Game.Runtime
             }
             catch (Exception exception) { Debug.LogError($"[ExpeditionTitle3D] 遠征を開始できませんでした: {exception.Message}", this); }
 
+            RejectLoadedWorld(world, manager);
+        }
+
+        private static GameManager FindWorldManager(Scene world)
+        {
+            GameManager manager = GameManager.Instance;
+            // DontDestroyOnLoad に移動した後も、今回ロードしたシーンが作った個体だけを所有する。
+            return manager != null && manager.OriginScene == world ? manager : null;
+        }
+
+        private void ResetSceneLoad()
+        {
+            SceneManager.sceneLoaded -= EnterLoadedWorld;
+            _requestedScene = null;
+            _catalogScene = default;
+            _loadingCatalogScene = false;
+        }
+
+        private void FailSceneLoad(string reason = null)
+        {
+            ResetSceneLoad();
+            if (reason != null) { Debug.LogError($"[ExpeditionTitle3D] シーンの読み込みに失敗しました: {reason}", this); }
+            if (this != null) { FinishLaunchFailure(); }
+            else { RestorePresentation(); }
+        }
+
+        private void RejectLoadedWorld(Scene world, GameManager manager)
+        {
             if (_sourceScene.isLoaded && SceneManager.GetActiveScene() == world) { SceneManager.SetActiveScene(_sourceScene); }
             AsyncOperation unload = SceneManager.UnloadSceneAsync(world);
             if (unload != null) { unload.completed += _ => RetireFailedWorld(manager); }
@@ -327,7 +463,10 @@ namespace Game.Runtime
             saves.SetActiveSlot(_requestedSlot);
             if (saves.ActiveSlotIndex != _requestedSlot) { return false; }
             if (current.Status == ExpeditionSlotStatus.Empty) { return true; }
-            if (current.SavePointId == null) { return ExpeditionLaunch.TryRestoreStart(saves, current, world.path); }
+            if (current.SavePointId == null)
+            {
+                return ExpeditionLaunch.TryRestoreStart(saves, current, ExpeditionSceneLoading.CanonicalPath(world.path));
+            }
             return matchingPoint != null && matchingPoint.TryRestoreFromTitle(saves, current, _retry);
         }
 
@@ -452,8 +591,22 @@ namespace Game.Runtime
             {
                 return false;
             }
+            if (ExpeditionSceneLoading.IsCatalogScene(path)) { return true; }
             int index = SceneUtility.GetBuildIndexByScenePath(path);
             return index >= 0 && Application.CanStreamedLevelBeLoaded(index);
+        }
+
+        private static bool IsSceneLoaded(string path)
+        {
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+            {
+                Scene scene = SceneManager.GetSceneAt(i);
+                if (scene.isLoaded && string.Equals(ExpeditionSceneLoading.CanonicalPath(scene.path), path, StringComparison.Ordinal))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
 #if UNITY_INCLUDE_TESTS

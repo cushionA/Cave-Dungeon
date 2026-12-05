@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections;
 using System.Linq;
+using Cysharp.Threading.Tasks;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
@@ -36,6 +37,7 @@ namespace Game.Tests.PlayMode
             _scene = SceneManager.GetSceneByPath(k_ScenePath);
             GameManager.Instance.enabled = false;
             yield return null;
+            yield return GameManager.Instance.PreloadCombatAssetsAsync().ToCoroutine();
             GameManager.Projectiles.ClearAll();
 
             GameObject[] roots = _scene.GetRootGameObjects();

@@ -16,6 +16,7 @@ namespace Game.Runtime
         private readonly List<ProjectileLockWarning> _warnings = new List<ProjectileLockWarning>(4);
         private UIDocument _document;
         private PlayerCharacterInput3D _input;
+        private VisualElement _root;
         private ProjectileWarningOverlay _overlay;
 
         private void Awake()
@@ -24,25 +25,19 @@ namespace Game.Runtime
             _input = character != null ? character.GetComponent<PlayerCharacterInput3D>() : null;
         }
 
-        private void OnEnable()
-        {
-            VisualElement root = _document.rootVisualElement;
-            if (root == null) { return; }
-
-            _overlay = new ProjectileWarningOverlay();
-            root.Add(_overlay);
-        }
+        private void OnEnable() => BindOverlay();
 
         private void OnDisable()
         {
             _overlay?.RemoveFromHierarchy();
             _overlay = null;
+            _root = null;
             _warnings.Clear();
         }
 
         private void LateUpdate()
         {
-            if (_overlay == null) { return; }
+            if (!BindOverlay()) { return; }
 
             ActorRef target = character != null && character.isActiveAndEnabled ? character.Actor : default;
             Camera camera = _input != null ? _input.GameplayCamera : Camera.main;
@@ -57,6 +52,22 @@ namespace Game.Runtime
             }
 
             _overlay.UpdateWarnings(camera, _warnings);
+        }
+
+        private bool BindOverlay()
+        {
+            VisualElement root = _document.isActiveAndEnabled ? _document.rootVisualElement : null;
+            if (ReferenceEquals(root, _root)) { return _overlay != null; }
+            _overlay?.RemoveFromHierarchy();
+            _root = root;
+            if (root == null)
+            {
+                _overlay = null;
+                return false;
+            }
+            _overlay ??= new ProjectileWarningOverlay();
+            root.Add(_overlay);
+            return true;
         }
     }
 }

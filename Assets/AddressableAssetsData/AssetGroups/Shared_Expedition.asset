@@ -1,0 +1,133 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Shared_Expedition
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: Shared_Expedition
+  m_GUID: 66c7d9780dbc4b18b76a281d9ea8b85a
+  m_SerializeEntries:
+  - m_GUID: 84411b7aeb02515ea0ff692cf49a4a00
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_BoltMotion.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0a5cbce64d285554960d654638c49622
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_Controller.controller
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fd16ad04022e1a1518927215f9e0b503
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicBoltActive.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1dddfc452f5650e8a856a4a0fdd440ff
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicBoltAnticipation.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9109e0fa1884c11f089029b82a6a8b73
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicBoltMotion.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0391f67926421d89ab9113d984961258
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicBoltRecovery.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9aea01f4e89bf9bbd9810c6653847ba9
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordActive.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5a7c43b2d7deee5dab38cc71517c9779
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordAnticipation.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e55df46b8bfc59927b64e5a39f817efb
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordMotion.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bfb0aaa7fd7cbb2ff9f1e2960cf2210f
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordRecovery.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: eee1e95c4eab1af48b37ad03f191bd32
+    m_Address: Assets/MyAsset/Data/BasicEnemyInfo.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0f499d332469dacda9f7a0237ee3f600
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b2d87ded688c2040181a36553e7e91c4
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_BridgeBurst3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 79734be8a0f547758b105582fac75bcb
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_BridgeBurst3D_Motion.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c8464b4fbbee7a78396f31d34f03b4a0
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_CaveSentinel3D_Info.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c870c2f700708b542bf79231fd36f455
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_CaveSentinelEncounter3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f2ccd53f5776257c0bce01467667cf02
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_GroupBattleEnemyMelee3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3892f7909c8990779b98f54c9895931e
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_HealingDraught3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 67417345898ce6041875f4a96c297740
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_HealingDraughtMotion3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9bba15337cb696c0098f9b5c78905c97
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_HealingDraughtUse3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7295114ea564084dfb3c47f8085f9841
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_KnightSword3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 49a7d0814f8fef04bbcf112b793101ac
+    m_Address: Assets/MyAsset/Data/PlayerInfo.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: d49f5fa10f42cefc7beb12a38d368ce7, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 43be54678e2342b5bab289f583a23561, type: 2}
+    - {fileID: 11400000, guid: 548a2c82b63e461d968171b3c13acbec, type: 2}

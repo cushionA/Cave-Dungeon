@@ -152,8 +152,10 @@ namespace Game.Runtime
         private void OnEnable()
         {
             _root = _uiDocument.rootVisualElement;
-            if (_root == null)
+            VisualElement uxmlRoot = _root?.Q("companion-ai-settings-root");
+            if (uxmlRoot == null)
             {
+                _root = null;
                 return;
             }
 
@@ -164,16 +166,12 @@ namespace Game.Runtime
             }
 
             // UXML のルート要素が画面全体を覆うよう保険を入れる（USS が効かない場合の fallback）
-            VisualElement uxmlRoot = _root.Q<VisualElement>("companion-ai-settings-root");
-            if (uxmlRoot != null)
-            {
-                uxmlRoot.style.position = Position.Absolute;
-                uxmlRoot.style.left = 0;
-                uxmlRoot.style.top = 0;
-                uxmlRoot.style.right = 0;
-                uxmlRoot.style.bottom = 0;
-                uxmlRoot.style.flexDirection = FlexDirection.Column;
-            }
+            uxmlRoot.style.position = Position.Absolute;
+            uxmlRoot.style.left = 0;
+            uxmlRoot.style.top = 0;
+            uxmlRoot.style.right = 0;
+            uxmlRoot.style.bottom = 0;
+            uxmlRoot.style.flexDirection = FlexDirection.Column;
 
             QueryElements();
             RegisterEventHandlers();
@@ -1408,6 +1406,8 @@ namespace Game.Runtime
         public void OpenFor(CompanionController3D companion)
         {
             if (!TryReadCompanion(companion, out CharacterActor3D actor)) { return; }
+            if (_uiDocument == null) { _uiDocument = GetComponent<UIDocument>(); }
+            if (_uiDocument.visualTreeAsset == null) { return; }
             if (isActiveAndEnabled && _logic.IsDirty)
             {
                 if (actor.Actor == _editedActor3D) { return; }
