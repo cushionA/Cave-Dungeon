@@ -439,7 +439,6 @@ namespace Game.Runtime
                     {
                         _characterBodyRefs3D.Remove(body.Body);
                     }
-                    _fieldOrders.Forget(actor);
                 }
                 _core.UnregisterCharacter(hash);
                 _actions?.ReleaseDefinitions(actor);

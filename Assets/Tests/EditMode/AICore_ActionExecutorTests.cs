@@ -10,7 +10,7 @@ namespace Game.Tests.EditMode
         {
             ActionExecutor executor = new ActionExecutor();
             RecordingActionBackend backend = new RecordingActionBackend();
-            executor.SetRecordingActionBackend(backend);
+            executor.SetExecutionBackend(backend);
             int completed = 0;
             executor.OnActionCompleted += () => completed++;
             ActionSlot slot = new ActionSlot { execType = ActionExecType.Instant, paramId = (int)InstantAction.Dodge, paramValue = 0.75f };
@@ -33,7 +33,7 @@ namespace Game.Tests.EditMode
         {
             ActionExecutor executor = new ActionExecutor();
             RecordingActionBackend backend = new RecordingActionBackend();
-            executor.SetRecordingActionBackend(backend);
+            executor.SetExecutionBackend(backend);
             executor.Execute(1, 2, new ActionSlot { execType = ActionExecType.Attack });
             backend.accepted = false;
 
@@ -48,7 +48,7 @@ namespace Game.Tests.EditMode
         {
             ActionExecutor executor = new ActionExecutor();
             RecordingActionBackend backend = new RecordingActionBackend();
-            executor.SetRecordingActionBackend(backend);
+            executor.SetExecutionBackend(backend);
             executor.Execute(1, 2, new ActionSlot { execType = ActionExecType.Sustained, paramValue = 0.1f });
 
             executor.Tick(10f);
@@ -66,11 +66,11 @@ namespace Game.Tests.EditMode
             ActionExecutor executor = new ActionExecutor();
             RecordingActionBackend oldBackend = new RecordingActionBackend();
             RecordingActionBackend newBackend = new RecordingActionBackend();
-            executor.SetRecordingActionBackend(oldBackend);
+            executor.SetExecutionBackend(oldBackend);
             int completed = 0;
             executor.OnActionCompleted += () => completed++;
-            executor.SetRecordingActionBackend(newBackend);
-            executor.SetRecordingActionBackend(newBackend);
+            executor.SetExecutionBackend(newBackend);
+            executor.SetExecutionBackend(newBackend);
 
             oldBackend.Complete();
             Assert.AreEqual(0, completed);
@@ -82,7 +82,7 @@ namespace Game.Tests.EditMode
         public void ActionExecutor_HasHandler_PlainBackendDoesNotAdvertiseKinds()
         {
             ActionExecutor executor = new ActionExecutor();
-            executor.SetRecordingActionBackend(new RecordingActionBackend());
+            executor.SetExecutionBackend(new RecordingActionBackend());
 
             Assert.IsFalse(executor.HasHandler(ActionExecType.Attack));
             Assert.IsFalse(executor.CanExecute(new ActionSlot { execType = ActionExecType.Attack }));

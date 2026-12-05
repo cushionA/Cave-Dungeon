@@ -220,7 +220,7 @@ namespace Game.Tests.PlayMode
             GameManager.Instance.SimulationTick(0f, Time.time);
 
             Assert.IsTrue(GameManager.Actors.TryGet(caster.ObjectHash, out ActorRef source));
-            Assert.IsTrue(GameManager.Actors.TryGet(nearby2D.ObjectHash, out _));
+            Assert.IsTrue(GameManager.Actors.TryGet(nearby2D.ObjectHash, out ActorRef other2D));
             Assert.IsTrue(GameManager.TryGetTargetOffset(caster.ObjectHash, nearby2D.ObjectHash, out _));
             Assert.IsFalse(GameManager.TryGetTargetOffset(caster.ObjectHash, nearby3D.ObjectHash, out _));
 
