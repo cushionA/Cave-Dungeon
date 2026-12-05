@@ -925,11 +925,10 @@ main に取り込まれた「仕様確定版」は新仕様 (perTargetHitLimit �
   - 対象: `Assets/MyAsset/Runtime/Collision/CharacterCollisionController.cs`
   - ✅ PR #34 (H3) で `GetInstanceID()` を `GetHashCode()` に置換済み、本項は計測を経ずクローズ
 
-- [ ] 🟡 **遠征の素材を起動時・区画別のAddressables先読みに接続する**
+- [x] **遠征の素材を起動時・区画別のAddressables先読みに接続する**
 
-  - ゲームアセットの管理にはAddressablesを採用し、`com.unity.addressables` 2.11.2を導入済み。[アセット管理方針](wiki/アセット管理.md)・[パッケージ設定](../Packages/manifest.json)
-  - 起動時のラベル読み込み、同一区画の取得共有、失敗後の再試行、区画離脱・所有者破棄時の解放を実装済み。[先読みと解放](../Assets/Integration/AddressableInitializer.cs)・[回帰試験](../Assets/Tests/PlayMode/AddressablePreloadScopeTests.cs)
-  - 遠征で使用する実素材のローカルカタログは未作成。遠征の起動時、および区画の読み込み・解放時にこれらの処理を呼ぶ経路が未接続。
+  - 遠征の起動時に全体マップのUXMLを読み込み、坑道A・Bは入場時にそれぞれの床材を取得する。ローカルカタログとバンドルはPlayerに同梱する。[アセット管理](wiki/アセット管理.md)・[カタログ設定](../Assets/AddressableAssetsData/AddressableAssetSettings.asset)
+  - 同じ区画の取得は共有し、退場時に解放する。失敗後の再取得、再入場、次周の地図表示は実行試験で確認する。[先読みと解放](../Assets/MyAsset/Runtime/Streaming/AddressableInitializer.cs)・[遠征の実シーン試験](../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Addressables.cs)
 
 - [ ] 🟡✓ **本編のセーブ開始・再開を配線する** — 試作タイトルと遠征モックで開始・再開・オートセーブを接続
   - **試作**: `ExpeditionTitle3DTestScene` で空きスロットから新規開始し、保存済みスロットから対応するシーンの保存地点へ戻る。遠征モックでは指定区画の読み込みと番人戦の勝利で現在の資源をオートセーブし、手動保存では休息で回復する。

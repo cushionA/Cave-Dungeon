@@ -52,6 +52,13 @@ namespace Game.Runtime
             return request.completion.Task;
         }
 
+        internal bool TryGetAsset<T>(string key, out T asset) where T : UnityEngine.Object
+        {
+            asset = _requests.TryGetValue(key, out Request request) && request.handle.Status == AsyncOperationStatus.Succeeded
+                ? request.handle.Result as T : null;
+            return asset != null;
+        }
+
         /// <summary>所有者がキーの利用を終える際に1回呼ぶ。完了前の解放はそのキーの全待機者をキャンセルする。</summary>
         public void Release(string key)
         {

@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.AddressableAssets;
+using UnityEditor.AddressableAssets.Settings;
+using UnityEditor.AddressableAssets.Settings.GroupSchemas;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -47,6 +50,14 @@ public static class CavePlayerBuilder
         }
         var forbidden = new HashSet<string>(request.forbidden, StringComparer.Ordinal);
         RejectDemoReferences(AssetDatabase.GetDependencies(scenes, true), forbidden, "Selected scenes reference demo audio");
+        if (forbidden.Count > 0)
+        {
+            var entries = new List<AddressableAssetEntry>();
+            AddressableAssetSettingsDefaultObject.Settings?.GetAllAssets(entries, false,
+                group => group.GetSchema<BundledAssetGroupSchema>()?.IncludeInBuild == true);
+            string[] paths = entries.Select(entry => entry.AssetPath).ToArray();
+            RejectDemoReferences(AssetDatabase.GetDependencies(paths, true), forbidden, "Addressable bundles reference demo audio");
+        }
         if (target == BuildTarget.Android)
         {
             EditorUserBuildSettings.buildAppBundle = string.Equals(Path.GetExtension(request.output), ".aab", StringComparison.OrdinalIgnoreCase);
