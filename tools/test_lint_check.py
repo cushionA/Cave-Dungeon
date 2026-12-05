@@ -9,6 +9,9 @@ import unittest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 LEGACY_RULE = "CS-INPUT-001"
+CAST_RULE = "CS-PERF-NONALLOC-001"
+OVERLAP_RULE = "CS-PERF-NONALLOC-002"
+SCENE_SEARCH_RULE = "CS-PERF-SCENE-SEARCH-001"
 
 
 class LintPullRequestTests(unittest.TestCase):
@@ -42,14 +45,22 @@ class LintPullRequestTests(unittest.TestCase):
         )
         return self.git("rev-parse", "HEAD")
 
-    def lint(self, *options):
+    def lint(self, *options, phase="error"):
         return subprocess.run(
-            [sys.executable, "-B", "tools/lint_check.py", "--phase", "error", *options],
+            [sys.executable, "-B", "tools/lint_check.py", "--phase", phase, *options],
             cwd=self.root, capture_output=True, encoding="utf-8",
         )
 
     def check_pr(self):
         return self.lint("--rule", LEGACY_RULE, "--diff", f"{self.base}...HEAD")
+
+    def report_performance(self, base):
+        path = "tools/report_unity_performance.py"
+        shutil.copyfile(REPO_ROOT / path, self.root / path)
+        return subprocess.run(
+            [sys.executable, "-B", path, base, "HEAD"],
+            cwd=self.root, capture_output=True, encoding="utf-8",
+        )
 
     def assert_status(self, result, exit_code):
         self.assertEqual(exit_code, result.returncode, result.stderr or result.stdout)
@@ -182,3 +193,146 @@ class LintPullRequestTests(unittest.TestCase):
 
         self.assert_status(result, 0)
         self.assertEqual([], json.loads(result.stdout)["findings"])
+
+    def test_new_performance_candidates_are_advisory(self):
+        cases = {
+            CAST_RULE: {
+                "Assets/MyAsset/Core/Cast3D.cs": (
+                    "class Cast3D { void Run() => UnityEngine.Physics\n"
+                    "    .BoxCastAll(center, extents, direction); }\n"
+                ),
+                "Assets/MyAsset/Runtime/Cast2D.cs": (
+                    "class Cast2D { void Run() => Physics2D.LinecastAll(start, end); }\n"
+                ),
+            },
+            OVERLAP_RULE: {
+                "Assets/MyAsset/Runtime/Overlap3D.cs": (
+                    "class Overlap3D { void Run() => Physics.OverlapCapsule(start, end, radius); }\n"
+                ),
+                "Assets/Integration/Overlap2D.cs": (
+                    "class Overlap2D { void Run() => Physics2D.OverlapCircleAll(center, radius); }\n"
+                ),
+            },
+            SCENE_SEARCH_RULE: {
+                "Assets/MyAsset/Runtime/FindNamed.cs": (
+                    'class FindNamed { void Run() => GameObject.Find("Knight"); }\n'
+                ),
+                "Assets/Integration/FindAll.cs": (
+                    "class FindAll {\n"
+                    "    void Generic() => Object.FindObjectsByType<Actor>(mode);\n"
+                    "    void TypeArgument() => UnityEngine.Object.FindObjectsByType(typeof(Actor), mode);\n"
+                    "}\n"
+                ),
+            },
+        }
+        for sources in cases.values():
+            for path, code in sources.items():
+                self.write(path, code)
+        self.commit()
+
+        for rule, sources in cases.items():
+            with self.subTest(rule=rule):
+                result = self.lint("--rule", rule, "--diff", f"{self.base}...HEAD", phase="warn")
+
+                self.assert_status(result, 0)
+                findings = json.loads(result.stdout)["findings"]
+                self.assertCountEqual(set(sources), {finding["file"] for finding in findings})
+                self.assertEqual(len(sources) + (rule == SCENE_SEARCH_RULE), len(findings))
+                self.assertTrue(all(finding["severity"] == "warning" for finding in findings))
+
+    def test_performance_rules_accept_reused_buffers_and_ignore_examples(self):
+        allocating_examples = (
+            "    void Cast() => Physics2D.RaycastAll(origin, direction);\n"
+            "    void Overlap() => Physics.OverlapSphere(origin, radius);\n"
+            '    void Find() => GameObject.Find("Knight");\n'
+        )
+        self.write(
+            "Assets/MyAsset/Runtime/Queries.cs",
+            "class Queries {\n"
+            "    void Cast() => Physics2D.CircleCast(origin, radius, direction, filter, results);\n"
+            "    void Overlap() => Physics2D.OverlapCircle(origin, radius, filter, results);\n"
+            "    void Cast3D() => Physics.RaycastNonAlloc(origin, direction, hits);\n"
+            "    void Overlap3D() => Physics.OverlapSphereNonAlloc(origin, radius, colliders);\n"
+            "    void FindOne() => Object.FindAnyObjectByType<Actor>();\n"
+            '    const string Example = "Physics.RaycastAll(origin, direction)";\n'
+            "    // Physics2D.OverlapCircleAll(origin, radius);\n"
+            "    /*\n" + allocating_examples + "    */\n}\n",
+        )
+        for path in (
+            "Assets/MyAsset/Editor/PerformanceExample.cs",
+            "Assets/MyAsset/Runtime/Debug/PerformanceExample.cs",
+            "Assets/Integration/Tools/Tests/PerformanceExample.cs",
+            "Assets/ThirdParty/PerformanceExample.cs",
+        ):
+            self.write(path, "class PerformanceExample {\n" + allocating_examples + "}\n")
+        self.commit()
+
+        for rule in (CAST_RULE, OVERLAP_RULE, SCENE_SEARCH_RULE):
+            with self.subTest(rule=rule):
+                result = self.lint("--rule", rule, "--diff", f"{self.base}...HEAD", phase="warn")
+
+                self.assert_status(result, 0)
+                self.assertEqual([], json.loads(result.stdout)["findings"])
+
+    def test_performance_diff_reports_reintroduced_calls(self):
+        path = "Assets/MyAsset/Runtime/Cast3D.cs"
+        call = "    void Run() => Physics.RaycastAll(origin, direction);\n"
+        self.write(path, "class Cast3D {\n" + call + "}\n")
+        old_version = self.commit()
+        self.write(path, "class Cast3D {\n    int Count = 1;\n" + call + "}\n")
+        shifted_version = self.commit()
+        self.write(path, "class Cast3D {\n    int Count = 1;\n}\n")
+        removed_version = self.commit()
+        self.write(path, "class Cast3D {\n    int Count = 1;\n" + call + "}\n")
+        reintroduced_version = self.commit()
+
+        for base, head, expected_lines in (
+            (old_version, shifted_version, []),
+            (shifted_version, removed_version, []),
+            (removed_version, reintroduced_version, [3]),
+        ):
+            with self.subTest(range=(base, head)):
+                result = self.lint("--rule", CAST_RULE, "--diff", f"{base}...{head}", phase="warn")
+
+                self.assert_status(result, 0)
+                self.assertEqual(expected_lines, [item["line"] for item in json.loads(result.stdout)["findings"]])
+
+    def test_pr_performance_report_escapes_github_annotations(self):
+        colon = "" if sys.platform == "win32" else ":"
+        escaped_colon = "" if sys.platform == "win32" else "%3A"
+        self.write(
+            f"Assets/MyAsset/Core/性能%{colon}, query.cs",
+            "class Query {\n"
+            "    void Cast() => Physics.RaycastAll(origin, direction);\n"
+            "    void Overlap() => Physics2D.OverlapAreaAll(start, end);\n"
+            '    void Search() => GameObject.Find("Knight");\n'
+            "}\n",
+        )
+        catalog = self.root / ".claude/rules/lint-patterns.json"
+        patterns = json.loads(catalog.read_text(encoding="utf-8"))
+        cast = next(item for item in patterns["patterns"] if item["id"] == CAST_RULE)
+        cast["message"] = "50%\r\n::error::second line"
+        cast["hint"] = "Reuse buffers\nwithout a new array"
+        catalog.write_text(json.dumps(patterns), encoding="utf-8")
+        self.commit()
+
+        result = self.report_performance(self.base)
+
+        self.assert_status(result, 0)
+        file = f"Assets/MyAsset/Core/性能%25{escaped_colon}%2C query.cs"
+        warnings = result.stdout.splitlines()
+        self.assertEqual(3, len(warnings))
+        self.assertEqual(
+            f"::warning file={file},line=2,title={CAST_RULE}::"
+            "50%25%0D%0A::error::second line Reuse buffers%0Awithout a new array",
+            warnings[0],
+        )
+        self.assertTrue(warnings[1].startswith(f"::warning file={file},line=3,title={OVERLAP_RULE}::"))
+        self.assertTrue(warnings[2].startswith(f"::warning file={file},line=4,title={SCENE_SEARCH_RULE}::"))
+
+    def test_pr_performance_report_fails_on_invalid_git_revision(self):
+        result = self.report_performance("missing-test-ref")
+
+        self.assert_status(result, 2)
+        self.assertEqual("", result.stdout)
+        self.assertIn("git diff", result.stderr)

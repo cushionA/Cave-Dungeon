@@ -48,6 +48,22 @@ python tools/lint_check.py --phase error --rule CS-INPUT-001 --diff origin/main.
 
 違反時は終了コード `1`、設定や差分取得のエラー時は `2` を返す。
 
+### PRでパフォーマンスの確認箇所を出す
+
+同じワークフローで、`Assets/MyAsset/Core`、`Assets/MyAsset/Runtime`、`Assets/Integration` の変更から次の候補を警告として出す。ランタイムの性能レビューに使うため、既存の物理クエリルール2件もこの範囲に揃える。各配下の `Editor`、`Debug`、`Tests` を除く。
+
+| ルール | 確認箇所 |
+|---|---|
+| `CS-PERF-NONALLOC-001` | 3D・2Dのヒット配列を返す物理キャスト |
+| `CS-PERF-NONALLOC-002` | 3D・2Dのコライダー配列を返す重なり判定 |
+| `CS-PERF-SCENE-SEARCH-001` | `GameObject.Find`、`FindObjectsByType` によるシーン検索 |
+
+```bash
+python3 tools/lint_check.py --phase warn --rule CS-PERF-NONALLOC-001 --diff origin/main...HEAD
+```
+
+警告を受けたら呼び出し頻度とゲーム内での経路を確認し、必要な場合は [T5のパフォーマンス計測](../skills/playtest/references/test-types/t5-performance.md) に進む。警告だけならジョブは成功し、検査設定や差分取得のエラーはジョブを失敗させる。
+
 ## phase 設計（warn → error の段階昇格）
 
 検査結果は重大度に応じて 2 phase で運用する:
