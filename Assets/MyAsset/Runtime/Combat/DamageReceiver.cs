@@ -219,6 +219,10 @@ namespace Game.Runtime
             result.attackerRef = attack.attackContext.IsCaptured ? attack.attackContext.Owner : attack.attackerRef;
             if (!result.attackerRef.IsValid && actors != null) { actors.TryGet(attack.attackerHash, out result.attackerRef); }
             result.defenderRef = targetRef;
+            if (result.totalDamage > 0 && !result.isKill && _character is CharacterActor3D defender)
+            {
+                EncounterCombat3D.ReportReceivedDamage(defender, result.attackerRef);
+            }
             GameManager.Actions.Execution.ConsumeArmor(hash, result.actionArmorDamage);
             defense.actionArmorConsumed = GameManager.Actions.Execution.GetConsumedArmor(hash);
             data.GetDefenseState(hash) = defense;

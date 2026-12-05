@@ -217,6 +217,7 @@ namespace Game.Runtime
                 motor.enabled = true;
             }
             Physics.SyncTransforms();
+            GameManager.SampleCharacterSpatial(knight);
         }
     }
 }

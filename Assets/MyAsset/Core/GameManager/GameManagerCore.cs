@@ -16,6 +16,7 @@ namespace Game.Core
         private EquipmentStore _equipment;
         private ActionExecutionSystem _actions;
         private AIDecisionSystem _aiDecisions;
+        private CharacterSpatialTable _spatial;
         private List<IGameSubManager> _subManagers;
         private bool _initialized;
         private bool _disposed;
@@ -28,6 +29,8 @@ namespace Game.Core
         public CharacterStatsSystem Stats => _equipment?.Stats;
         public ActionExecutionSystem Actions => _actions;
         public AIDecisionSystem AIDecisions => _aiDecisions;
+        /// <summary>登録済みキャラクターの空間情報（位置・向き・速度・接地面・胴の中心）の表。</summary>
+        public CharacterSpatialTable Spatial => _spatial;
         public FlagManager Flags { get; }
         public ExpeditionAidUnlocks ExpeditionAid { get; }
         public ExpeditionPlaythrough Playthrough { get; }
@@ -93,6 +96,7 @@ namespace Game.Core
             _equipment = new EquipmentStore(_events, new SoAEquipmentWorld(_data));
             _actions = new ActionExecutionSystem(new SoAExecutionWorld(_data), _actors);
             _aiDecisions = new AIDecisionSystem(_actors);
+            _spatial = new CharacterSpatialTable(containerCapacity);
 
             // InitOrder昇順でソートして初期化
             _subManagers.Sort((a, b) => a.InitOrder.CompareTo(b.InitOrder));
@@ -144,6 +148,7 @@ namespace Game.Core
             int index = _data.Add(hash, vitals, basis.combat, flags, basis.movement,
                 default, default, default, managed);
             ActorRef registered = _actors.Register(hash);
+            _spatial.Add(registered);
             _data.GetBaseStats(hash) = basis;
             _data.GetGrowth(hash) = growth;
             defenseState.previousActState = flags.ActState;
@@ -179,6 +184,7 @@ namespace Game.Core
         {
             _aiDecisions.RemoveActor(hash);
             _actors.Unregister(hash);
+            _spatial.Remove(hash);
             _actions.RemoveActor(hash);
             _statusEffects.Unregister(hash);
             _equipment.Unregister(hash);
@@ -201,6 +207,7 @@ namespace Game.Core
             }
 
             _aiDecisions?.Dispose();
+            _spatial?.Dispose();
             _actions?.Dispose();
             _equipment?.Dispose();
             _statusEffects?.Dispose();

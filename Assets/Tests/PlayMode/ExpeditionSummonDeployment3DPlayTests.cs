@@ -170,6 +170,11 @@ namespace Game.Tests.PlayMode
             ActorRef firstSummon = _summons[0].Actor;
             ActorRef secondSummon = _summons[1].Actor;
             Assert.That(firstSummon, Is.Not.EqualTo(secondSummon));
+            foreach (ActorRef summon in new[] { firstSummon, secondSummon })
+            {
+                encounter.ReportContact(GetUnit(summon), firstEnemy);
+                encounter.ReportContact(GetUnit(summon), secondEnemy);
+            }
             GameManager.Instance.enabled = true;
 
             ActionExecutionSystem execution = GameManager.Actions.Execution;

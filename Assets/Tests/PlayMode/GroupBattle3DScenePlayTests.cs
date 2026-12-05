@@ -678,21 +678,18 @@ namespace Game.Tests.PlayMode
             Place(commander.Motor, new Vector3(2f, 0.03f, 3f));
             Place(reporter.Motor, new Vector3(4f, 0.03f, 3f));
             Place(other.Motor, new Vector3(0f, 0.03f, 3f));
-            BoxCollider commanderScreen = MakeScreen(2f, 0.8f);
-            BoxCollider reporterScreen = MakeScreen(3f, 0.5f);
-            reporterScreen.enabled = false;
 
             var observation = (EncounterObservation3D)typeof(EncounterCombat3D)
                 .GetField("_observation", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(encounter);
             ActorRef oldReporter = reporter.Actor;
+            Assert.IsTrue(observation.ReportContact(reporter, knight));
             observation.Capture(new[] { knight.Actor, commander.Actor, oldReporter, other.Actor }, 18f,
-                1 << commanderScreen.gameObject.layer, _scene);
+                LayerMask.GetMask("Ground"), _scene);
             long previousTick = observation.Tick;
-            Assert.IsTrue(observation.CanSee(oldReporter, knight.Actor));
+            Assert.IsTrue(observation.HasCurrentReport(commander.Actor, oldReporter));
             Assert.IsFalse(observation.CanSee(commander.Actor, knight.Actor));
             reporter.gameObject.SetActive(false);
             Assert.IsFalse(GameManager.Actors.IsCurrent(oldReporter));
-            reporterScreen.enabled = true;
 
             var receipts = new List<FieldOrderReceipt>();
             using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
@@ -701,7 +698,11 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(objective.TryStartEncounter());
             yield return new WaitForFixedUpdate();
             Assert.That(observation.Tick, Is.GreaterThan(previousTick));
-            Assert.IsTrue(observation.CanSee(other.Actor, knight.Actor), "The other vanguard reports a real sighting.");
+            Assert.IsFalse(observation.KnowsTarget(commander.Actor, knight.Actor));
+            Assert.IsFalse(encounter.TryIssue(commander, FieldOrderIssuer.EnemyCommander, BroadcastAction.FocusFire, knight.Actor));
+            Assert.IsTrue(encounter.ReportContact(other, knight));
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(observation.HasCurrentReport(commander.Actor, other.Actor));
             Assert.IsFalse(observation.CanSee(oldReporter, knight.Actor));
             Assert.IsFalse(receipts.Any(r => r.Issuer == FieldOrderIssuer.EnemyCommander),
                 "A stale report or the wrong vanguard must not trigger the authored opening Rally.");
@@ -713,15 +714,25 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(observation.CanSee(reporter.Actor, knight.Actor));
             Assert.IsFalse(receipts.Any(r => r.Issuer == FieldOrderIssuer.EnemyCommander));
 
-            reporterScreen.enabled = false;
+            // A nonlethal hit uses the live damage receiver to identify its actual source.
+            GameManager.Data.GetCombatStats(knight.ObjectHash).attack = new ElementalStatus { slash = 12 };
+            AttackMotionData motion = new AttackMotionData { motionValue = 1f, attackElement = Element.Slash };
+            Assert.IsTrue(CombatDataHelper.TryCaptureAttack(knight.ObjectHash, motion,
+                GameManager.Data, GameManager.Actors, out AttackContext context));
+            DamageData hit = CombatDataHelper.BuildDamageData(knight.ObjectHash, reporter.ObjectHash, motion, context.AttackStats);
+            context.ApplyTo(ref hit, reporter.Actor);
+            DamageResult result = reporter.GetComponent<DamageReceiver>().ReceiveDamage3D(hit, knight.Body.bounds.center);
+            Assert.That(result.totalDamage, Is.Positive);
+            Assert.IsFalse(result.isKill);
             yield return new WaitForFixedUpdate();
-            Assert.IsTrue(observation.CanSee(reporter.Actor, knight.Actor));
+            Assert.IsTrue(observation.HasCurrentReport(commander.Actor, reporter.Actor));
+            Assert.IsTrue(observation.KnowsTarget(commander.Actor, knight.Actor));
+            Assert.IsFalse(observation.CanSee(reporter.Actor, knight.Actor));
             Assert.IsFalse(observation.CanSee(commander.Actor, knight.Actor));
             FieldOrderReceipt waiting = receipts.Single(r => r.Issuer == FieldOrderIssuer.EnemyCommander
                 && r.Recipient == other.Actor && r.Status == FieldOrderReceiptStatus.Pending);
             Assert.That(waiting.Source, Is.EqualTo(commander.Actor));
             Assert.That(waiting.ObservationTick, Is.EqualTo(observation.Tick));
-            Assert.IsFalse(encounter.TryIssue(commander, FieldOrderIssuer.EnemyCommander, BroadcastAction.FocusFire, knight.Actor));
             Assert.IsTrue(GameManager.StatusEffects.Remove(other.Actor.Hash, StatusEffectId.Freeze));
             Vector3 start = other.Motor.FeetPosition;
             yield return new WaitForFixedUpdate();
@@ -733,16 +744,7 @@ namespace Game.Tests.PlayMode
             Assert.That(receipts.Count(r => r.OrderId == waiting.OrderId && r.Recipient == other.Actor
                 && r.Status == FieldOrderReceiptStatus.Cancelled), Is.EqualTo(1));
 
-            BoxCollider MakeScreen(float x, float width)
-            {
-                var screen = new GameObject("Test line of sight screen");
-                SceneManager.MoveGameObjectToScene(screen, _scene);
-                screen.layer = LayerMask.NameToLayer("Ground");
-                screen.transform.position = new Vector3(x, 1f, 0f);
-                BoxCollider blocker = screen.AddComponent<BoxCollider>();
-                blocker.size = new Vector3(width, 2f, 0.3f);
-                return blocker;
-            }
+            Assert.IsTrue(encounter.TryIssue(commander, FieldOrderIssuer.EnemyCommander, BroadcastAction.FocusFire, knight.Actor));
 
             static void Freeze(CharacterActor3D actor) => Assert.IsTrue(GameManager.StatusEffects.Apply(actor.Actor.Hash,
                 new StatusEffectInfo { effect = StatusEffectId.Freeze, duration = 20f }));

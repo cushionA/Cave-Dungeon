@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
 {
-    /// <summary>3Dの入力と発射で共通の、現行世代・陣営・距離・射線の検査。</summary>
+    /// <summary>3Dの入力と発射で現行世代・陣営・距離を検査し、手動ロックと近接命中には射線も要求する。</summary>
     internal sealed class MultiLockTargeting3D
     {
         private readonly List<int> _hashes = new List<int>(32);
@@ -25,11 +25,11 @@ namespace Game.Runtime
             position = default;
             float range = GetRange(definition);
             return range > 0f && TryGetCandidate(owner, target, definition.attack3D,
-                definition.targetPolicy.Resolve(definition.magicType) & AttackTargetRelation.Hostile, range, out position);
+                definition.targetPolicy.Resolve(definition.magicType) & AttackTargetRelation.Hostile, range, requireSight: true, out position);
         }
 
         internal bool TryGetCandidate(CharacterActor3D owner, ActorRef target, in AttackProfile3D shape,
-            AttackTargetRelation relations, float range, out Vector3 position)
+            AttackTargetRelation relations, float range, bool requireSight, out Vector3 position)
         {
             position = default;
             if (owner == null || !owner.IsAlive || target == owner.Actor || !TryGetActor(target, out CharacterActor3D actor)
@@ -50,7 +50,7 @@ namespace Game.Runtime
             Vector3 origin = Origin(owner, shape);
             Vector3 offset = position - origin;
             float distance = offset.magnitude;
-            return distance <= range && (distance <= 0f || !world.Raycast(origin,
+            return distance <= range && (!requireSight || distance <= 0f || !world.Raycast(origin,
                 offset / distance, distance, shape.obstructionLayers, QueryTriggerInteraction.Ignore));
         }
 
@@ -61,7 +61,7 @@ namespace Game.Runtime
             ActionTargetSelection result = default;
             Vector3 origin = Origin(owner, shape);
             Vector3 forward = owner.Motor.Facing;
-            if (TryGetCandidate(owner, primary, shape, hostile, range, out Vector3 first))
+            if (TryGetCandidate(owner, primary, shape, hostile, range, requireSight: false, out Vector3 first))
             {
                 result.TryAdd(primary);
                 Vector3 towardPrimary = first - origin;
@@ -70,11 +70,11 @@ namespace Game.Runtime
 
             _hashes.Clear();
             _candidates.Clear();
-            GameManager.Data.GetAllHashes(_hashes);
+            if (!EncounterCombat3D.TryCollectKnownLockTargets(owner, _hashes)) { GameManager.Data.GetAllHashes(_hashes); }
             foreach (int hash in _hashes)
             {
                 if (hash == primary.Hash || !GameManager.Actors.TryGet(hash, out ActorRef candidate)
-                    || !TryGetCandidate(owner, candidate, shape, hostile, range, out Vector3 position))
+                    || !TryGetCandidate(owner, candidate, shape, hostile, range, requireSight: false, out Vector3 position))
                 {
                     continue;
                 }
@@ -94,11 +94,14 @@ namespace Game.Runtime
         }
 
         internal static bool TryGetActor(ActorRef target, out CharacterActor3D actor)
+            => TryGetLiveActor(target, out actor) && actor.Body.enabled;
+
+        internal static bool TryGetLiveActor(ActorRef target, out CharacterActor3D actor)
         {
             actor = null;
             if (GameManager.Actors == null || !GameManager.Actors.IsCurrent(target)) { return false; }
             actor = GameManager.Data.GetManaged(target.Hash) as CharacterActor3D;
-            return actor != null && actor.Body.enabled && actor.IsAlive && actor.Actor == target
+            return actor != null && actor.IsAlive && actor.Actor == target
                 && !GameManager.Data.GetFlags(target.Hash).IsVanished;
         }
 

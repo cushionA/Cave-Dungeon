@@ -85,21 +85,35 @@ namespace Game.Tests.PlayMode
                 .CreateDelegate(typeof(ChooseAlternative), battle);
             ChooseUnreserved chooseUnreserved = (ChooseUnreserved)battleType.GetMethod("TryChooseUnreservedAttackTarget", members)
                 .CreateDelegate(typeof(ChooseUnreserved), battle);
+            Assert.IsTrue(battle.ReportContact(reporter, nearest));
+            Assert.IsTrue(battle.ReportContact(reporter, farther));
+            // 同じ位置のまま、2件の接触報告を戦闘の観測に反映する。
+            battleType.GetMethod("CaptureFrame", members).Invoke(battle, null);
+            Assert.IsFalse(observation.CanSee(observer.Actor, farther.Actor));
+            Assert.IsTrue(chooseUnreserved(CharacterBelong.Enemy, observer, attackRange, out EncounterSighting3D beforeReservation));
+            Assert.That(beforeReservation.Target, Is.EqualTo(nearest.Actor));
+            Assert.That(beforeReservation.Observer, Is.EqualTo(reporter.Actor));
             Assert.IsTrue(slots.TryExecute(reporter, nearest.Actor, CreateMeleeAttack(), out _));
             Assert.IsTrue(slots.IsTargetReservedByOther(nearest.Actor, observer.Actor));
 
             EncounterSighting3D approach = default;
             EncounterSighting3D attack = default;
+            bool choseApproach = false;
+            bool choseAttack = false;
             bool hasReport = false;
             Measure.Method(() =>
             {
-                chooseAlternative(CharacterBelong.Enemy, observer, nearest.Actor, attackRange, out approach);
-                chooseUnreserved(CharacterBelong.Enemy, observer, attackRange, out attack);
+                choseApproach = chooseAlternative(CharacterBelong.Enemy, observer, nearest.Actor, attackRange, out approach);
+                choseAttack = chooseUnreserved(CharacterBelong.Enemy, observer, attackRange, out attack);
                 hasReport = observation.HasCurrentReport(observer.Actor, reporter.Actor);
             }).SampleGroup(sample).WarmupCount(32).MeasurementCount(8).IterationsPerMeasurement(1).GC().Run();
 
+            Assert.IsTrue(choseApproach);
+            Assert.IsTrue(choseAttack);
             Assert.That(approach.Target, Is.EqualTo(farther.Actor));
             Assert.That(attack.Target, Is.EqualTo(farther.Actor));
+            Assert.That(approach.Observer, Is.EqualTo(reporter.Actor));
+            Assert.That(attack.Observer, Is.EqualTo(reporter.Actor));
             Assert.IsTrue(hasReport);
             List<double> allocations = PerformanceTest.GetSampleGroup(sample + ".GC()").Samples;
             Assert.That(allocations, Is.Not.Empty);
@@ -482,7 +496,37 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator EncounterAttack_WhenEarlierStartMovesCover_RejectsTheStaleSighting()
+        public IEnumerator EncounterContact_WhenTheKnightBumpsAnUnknownEnemy_BothFactionsLearnTheContact()
+        {
+            Surface("Floor", Vector3.down * 0.25f, new Vector3(8f, 0.5f, 8f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", new Vector3(0f, 0.04f, 1.2f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D enemy = Actor("Enemy", new Vector3(0f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            EncounterCombat3D encounter = new GameObject("Contact encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            Assert.IsTrue(encounter.Register(Member(enemy, 0)));
+            var observation = (EncounterObservation3D)typeof(EncounterCombat3D)
+                .GetField("_observation", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(encounter);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(observation.KnowsTarget(enemy.Actor, knight.Actor));
+            Assert.IsFalse(observation.KnowsTarget(knight.Actor, enemy.Actor));
+
+            Physics.SyncTransforms();
+            for (int step = 0; step < 20; step++)
+            {
+                knight.Motor.Simulate(Vector3.back, false, Time.fixedDeltaTime);
+                if ((knight.Motor.Collisions & CollisionFlags.Sides) != 0) { break; }
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(knight.Motor.Collisions & CollisionFlags.Sides, Is.EqualTo(CollisionFlags.Sides));
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(observation.KnowsTarget(enemy.Actor, knight.Actor));
+            Assert.IsTrue(observation.KnowsTarget(knight.Actor, enemy.Actor));
+            Assert.IsFalse(observation.CanSee(enemy.Actor, knight.Actor));
+            Assert.IsFalse(observation.CanSee(knight.Actor, enemy.Actor));
+        }
+
+        [UnityTest]
+        public IEnumerator EncounterAttack_WhenEarlierStartMovesCover_StartsTheShotAndTheWallStopsIt()
             => CheckAttackGeometryRecheck(AttackGeometryChange.CoverMovesIntoSight);
 
         [UnityTest]
@@ -525,11 +569,22 @@ namespace Game.Tests.PlayMode
             EncounterCombatant3D secondMember = Member(second, 0);
             AttackInfo attack = CreateMeleeAttack();
             Set(firstMember, "attack", attack);
-            Set(secondMember, "attack", attack);
+            AttackInfo shot = CreateMeleeAttack();
+            shot.attack3D.shape = AttackShape3D.Projectile;
+            shot.attack3D.projectileRadius = 0.06f;
+            shot.attack3D.localCenter = new Vector3(0f, 0.8f, 0.15f);
+            shot.projectileInfo = new ProjectileInfo
+            {
+                hasProjectile = true, trajectory = BulletMoveType.Straight, speed = 5f, lifetime = 2f,
+            };
+            Set(secondMember, "attack", shot);
             Assert.IsTrue(battle.Register(secondMember));
             Assert.IsTrue(battle.Register(firstMember));
             Assert.IsTrue(battle.Register(Member(secondTarget, 1)));
+            battle.ReportContact(first, knight);
+            battle.ReportContact(second, secondTarget);
 
+            int targetHp = GameManager.Data.GetVitals(secondTarget.Actor.Hash).currentHp;
             bool firstStarted = false;
             bool secondStarted = false;
             bool secondCouldSeeBeforeChange = false;
@@ -554,7 +609,21 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(firstStarted);
             Assert.IsTrue(secondCouldSeeBeforeChange);
             Assert.IsTrue(secondWasGroundedBeforeChange);
-            Assert.That(secondStarted, Is.EqualTo(change == AttackGeometryChange.None));
+            Assert.That(secondStarted, Is.EqualTo(change != AttackGeometryChange.SupportDisables));
+            if (!secondStarted) { yield break; }
+
+            bool spawned = false;
+            for (int step = 0; step < 45; step++)
+            {
+                yield return new WaitForFixedUpdate();
+                if (GameManager.Projectiles3D.ActiveCount > 0) { spawned = true; }
+                else if (spawned) { break; }
+            }
+            Assert.IsTrue(spawned);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+            int remainingHp = GameManager.Data.GetVitals(secondTarget.Actor.Hash).currentHp;
+            if (change == AttackGeometryChange.CoverMovesIntoSight) { Assert.That(remainingHp, Is.EqualTo(targetHp)); }
+            else { Assert.That(remainingHp, Is.LessThan(targetHp)); }
         }
 
         [UnityTest]
@@ -577,6 +646,8 @@ namespace Game.Tests.PlayMode
             Set(member, "attackRange", 1.6f);
             Assert.IsTrue(battle.Register(member));
             Assert.IsTrue(battle.Register(Member(alternative, 1)));
+            battle.ReportContact(fighter, knight);
+            battle.ReportContact(fighter, alternative);
 
             int knightHp = GameManager.Data.GetVitals(knight.Actor.Hash).currentHp;
             int alternativeHp = GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp;
@@ -656,6 +727,8 @@ namespace Game.Tests.PlayMode
 
             ActorRef recipient = fighter.Actor;
             ActorRef target = boss.Actor;
+            battle.ReportContact(knight, boss);
+            battle.ReportContact(fighter, boss);
             List<FieldOrderReceipt> receipts = new();
             List<DamageResult> hits = new();
             bool started = false;
@@ -714,7 +787,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator EncounterAttack_WhenTheNextReservedAlternativeLosesSight_UsesTheThirdTargetInTheSameTick()
+        public IEnumerator EncounterAttack_WhenCoverMovesInFrontOfTheNearestAlternative_StillStartsAgainstIt()
             => CheckContestedAttackAfterCoverMoves(true);
 
         [UnityTest]
@@ -749,6 +822,10 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(battle.Register(firstMember));
             Assert.IsTrue(battle.Register(Member(nearer, 1)));
             Assert.IsTrue(battle.Register(Member(farther, 2)));
+            battle.ReportContact(first, knight);
+            battle.ReportContact(second, knight);
+            battle.ReportContact(second, nearer);
+            battle.ReportContact(second, farther);
 
             Physics.SyncTransforms();
             _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
@@ -792,7 +869,7 @@ namespace Game.Tests.PlayMode
             Assert.IsNotNull(slotsField);
             var slots = (MissionAttackSlots3D)slotsField.GetValue(battle);
             Assert.IsTrue(slots.IsTargetReservedByOther(knight.Actor, second.Actor));
-            CollectionAssert.AreEqual(new[] { moveCover ? farther.Actor : nearer.Actor }, secondTargets);
+            CollectionAssert.AreEqual(new[] { nearer.Actor }, secondTargets);
             Assert.AreEqual(firstTick, secondTick);
             Assert.That(slots.ActiveCount, Is.EqualTo(2));
         }
@@ -821,6 +898,9 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(battle.Register(secondMember));
             Assert.IsTrue(battle.Register(firstMember));
             Assert.IsTrue(battle.Register(Member(alternative, 1)));
+            battle.ReportContact(first, knight);
+            battle.ReportContact(second, knight);
+            battle.ReportContact(second, alternative);
             if (focusFire) { Assert.IsTrue(battle.TryIssue(first, FieldOrderIssuer.EnemyCommander, BroadcastAction.FocusFire, knight.Actor)); }
 
             Physics.SyncTransforms();
@@ -855,7 +935,7 @@ namespace Game.Tests.PlayMode
             Surface("Near bank", new Vector3(-2.75f, -0.25f, 0f), new Vector3(4.5f, 0.5f, 12f), Quaternion.identity);
             Surface("Far bank", new Vector3(2.75f, -0.25f, 0f), new Vector3(4.5f, 0.5f, 12f), Quaternion.identity);
             Surface("Gap cover", new Vector3(0f, 1.3f, 0f), new Vector3(0.2f, 2.6f, 12f), Quaternion.identity);
-            CharacterActor3D knight = Actor("First target beyond cover", new Vector3(0.9f, 0.04f, 0f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D knight = Actor("Unreachable target", new Vector3(2.6f, 0.04f, 0f), CharacterBelong.Ally, CharacterFeature.Player);
             CharacterActor3D busy = Actor("Reserved target", new Vector3(-1f, 0.04f, 2f), CharacterBelong.Ally, CharacterFeature.Summon);
             CharacterActor3D alternative = Actor("Free target", new Vector3(-1f, 0.04f, -3.5f), CharacterBelong.Ally, CharacterFeature.Summon);
             CharacterActor3D first = Actor("Slot holder", new Vector3(-1.2f, 0.04f, 2.8f), CharacterBelong.Enemy, CharacterFeature.Minion);
@@ -866,7 +946,8 @@ namespace Game.Tests.PlayMode
             LayerMask ground = LayerMask.GetMask("Ground");
             EncounterCombat3D battle = new GameObject("Busy alternate encounter").AddComponent<EncounterCombat3D>();
             Set(battle, "knight", knight);
-            Set(battle, "approachWaypoints", new[] { At("Near-bank waypoint", new Vector3(-1f, 0f, -1.6f)) });
+            Transform[] waypoints = { At("Near-bank waypoint", new Vector3(-1f, 0f, -1.6f)) };
+            Set(battle, "approachWaypoints", waypoints);
             Set(battle, "obstructionLayers", ground);
             Set(battle, "approachGroundLayers", ground);
             EncounterCombatant3D holder = Member(first, -1);
@@ -881,6 +962,10 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(battle.Register(Member(scout, 1)));
             Assert.IsTrue(battle.Register(Member(busy, 1)));
             Assert.IsTrue(battle.Register(Member(alternative, 1)));
+            battle.ReportContact(first, busy);
+            battle.ReportContact(scout, knight);
+            battle.ReportContact(fighter, busy);
+            battle.ReportContact(fighter, alternative);
             Physics.SyncTransforms();
             _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
             Assert.IsFalse(CompanionTactics3D.CanSee(fighter, knight, 8f, ground));
@@ -888,16 +973,33 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(CompanionTactics3D.CanSee(fighter, busy, 8f, ground));
             Assert.IsTrue(CompanionTactics3D.CanSee(fighter, alternative, 8f, ground));
 
-            int fullHp = GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp;
-            for (int step = 0; step < 60 && GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp == fullHp; step++)
+            for (int step = 0; step < 20 && !GameManager.Actions.Execution.GetPrimary(first.Actor.Hash, out _); step++)
             {
                 yield return new WaitForFixedUpdate();
             }
             Assert.IsTrue(GameManager.Actions.Execution.GetPrimary(first.Actor.Hash, out ActionExecution reservation));
             Assert.That(reservation.targetRef, Is.EqualTo(busy.Actor));
             Assert.That(reservation.phase, Is.EqualTo(AnimationPhase.Anticipation));
-            Assert.That(fighter.Motor.FeetPosition.z, Is.LessThan(-1f));
-            Assert.That(GameManager.Data.GetVitals(alternative.Actor.Hash).currentHp, Is.LessThan(fullHp));
+
+            // A closer reserved enemy can be in range when an earlier candidate's route has already failed.
+            const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            var observation = (EncounterObservation3D)typeof(EncounterCombat3D).GetField("_observation", flags).GetValue(battle);
+            var routes = (EncounterApproachRoutes3D)typeof(EncounterCombat3D).GetField("_approachRoutes", flags).GetValue(battle);
+            Assert.IsTrue(observation.TryChooseSighting(fighter.Actor, knight.Actor, out EncounterSighting3D distant));
+            Assert.That(Vector3.Distance(fighter.Motor.FeetPosition, distant.Position), Is.GreaterThan(member.AttackRange));
+            Assert.IsFalse(routes.TryPrepareCandidate(fighter, distant, member.AttackRange, waypoints, null, ground, ground,
+                out _, out bool unreachable, investigateReport: true));
+            Assert.IsTrue(unreachable);
+            Assert.That(Vector3.Distance(fighter.Motor.FeetPosition, busy.Motor.FeetPosition), Is.LessThan(member.AttackRange));
+            object[] arguments = { CharacterBelong.Enemy, fighter, knight.Actor, member.AttackRange, default(EncounterSighting3D) };
+            var choose = typeof(EncounterCombat3D).GetMethod("TryChooseApproachAlternative", flags);
+            Assert.IsTrue((bool)choose.Invoke(battle, arguments));
+            var chosen = (EncounterSighting3D)arguments[4];
+            Assert.That(chosen.Target, Is.EqualTo(alternative.Actor));
+            Assert.IsTrue(routes.TryPrepareCandidate(fighter, chosen, member.AttackRange, waypoints, null, ground, ground,
+                out EncounterApproachRoutes3D.Decision route, out _, investigateReport: true));
+            Assert.IsTrue(routes.TryFollow(fighter, chosen.Target, route, false, ground, ground, out Vector3 move, out _));
+            Assert.That(move.z, Is.LessThan(-0.5f));
         }
 
         [UnityTest]
@@ -975,12 +1077,15 @@ namespace Game.Tests.PlayMode
             Set(member, "attackRange", 1.6f);
             Assert.IsTrue(battle.Register(member));
             Assert.IsTrue(battle.Register(Member(alternative, 1)));
+            battle.ReportContact(fighter, knight);
+            battle.ReportContact(fighter, alternative);
             CharacterActor3D isolated = null;
             if (addIsolatedAlternate)
             {
                 isolated = Actor("Second target across the gap", new Vector3(1.5f, 0.04f, 1f), CharacterBelong.Ally, CharacterFeature.Summon);
                 isolated.gameObject.layer = LayerMask.NameToLayer("Player");
                 Assert.IsTrue(battle.Register(Member(isolated, 1)));
+                battle.ReportContact(fighter, isolated);
             }
             Physics.SyncTransforms();
             _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
@@ -1012,17 +1117,17 @@ namespace Game.Tests.PlayMode
             }
         }
 
-        public enum MeleeGuardCase { Visible, Default, OtherTarget, Occluded, FormerTarget, SeparatePhysicsScene, NarrowOutside, NarrowEdge, WideInside }
+        public enum MeleeGuardCase { Known, Default, OtherTarget, UnknownBehindWall, KnownBehindWall, FormerTarget, SeparatePhysicsScene, NarrowOutside, NarrowEdge, WideInside }
 
         private static readonly MeleeGuardCase[] MeleeGuardCases =
         {
-            MeleeGuardCase.Visible, MeleeGuardCase.Default, MeleeGuardCase.OtherTarget,
-            MeleeGuardCase.Occluded, MeleeGuardCase.FormerTarget, MeleeGuardCase.SeparatePhysicsScene,
+            MeleeGuardCase.Known, MeleeGuardCase.Default, MeleeGuardCase.OtherTarget,
+            MeleeGuardCase.UnknownBehindWall, MeleeGuardCase.KnownBehindWall, MeleeGuardCase.FormerTarget, MeleeGuardCase.SeparatePhysicsScene,
             MeleeGuardCase.NarrowOutside, MeleeGuardCase.NarrowEdge, MeleeGuardCase.WideInside,
         };
 
         [UnityTest]
-        public IEnumerator ReactiveMeleeGuard_UsesOnlyVisibleWindupDirectedAtTheCurrentParticipant(
+        public IEnumerator ReactiveMeleeGuard_UsesOnlyKnownWindupDirectedAtTheCurrentParticipant(
             [ValueSource(nameof(MeleeGuardCases))] MeleeGuardCase test)
         {
             Surface("Floor", Vector3.down * 0.25f, new Vector3(12f, 0.5f, 12f), Quaternion.identity);
@@ -1051,11 +1156,15 @@ namespace Game.Tests.PlayMode
                 SceneManager.MoveGameObjectToScene(knight.gameObject, remote);
                 Assert.AreNotEqual(_room.GetPhysicsScene(), remote.GetPhysicsScene());
             }
-            if (test == MeleeGuardCase.Occluded)
+            if (test is MeleeGuardCase.UnknownBehindWall or MeleeGuardCase.KnownBehindWall)
             {
                 Surface("Windup cover", new Vector3(0f, 0.8f, 0.65f), new Vector3(1f, 1.6f, 0.1f), Quaternion.identity);
             }
 
+            if (test is not (MeleeGuardCase.UnknownBehindWall or MeleeGuardCase.SeparatePhysicsScene))
+            {
+                Assert.IsTrue(encounter.ReportContact(defender, knight));
+            }
             ActorRef target = defender.Actor;
             if (test == MeleeGuardCase.OtherTarget)
             {
@@ -1080,7 +1189,7 @@ namespace Game.Tests.PlayMode
                 Assert.AreNotEqual(target, defender.Actor);
             }
 
-            bool expectsGuard = test is MeleeGuardCase.Visible or MeleeGuardCase.NarrowEdge or MeleeGuardCase.WideInside;
+            bool expectsGuard = test is MeleeGuardCase.Known or MeleeGuardCase.KnownBehindWall or MeleeGuardCase.NarrowEdge or MeleeGuardCase.WideInside;
             float facingAngle = test switch { MeleeGuardCase.NarrowOutside => 60f, MeleeGuardCase.NarrowEdge => 45f,
                 MeleeGuardCase.WideInside => 120f, _ => 0f };
             defender.transform.rotation = Quaternion.Euler(0f, facingAngle, 0f);
@@ -1103,7 +1212,7 @@ namespace Game.Tests.PlayMode
                 Assert.IsTrue(actions.Execution.TryGetInstance(instance, out ActionExecution windup));
                 Assert.AreEqual(AnimationPhase.Anticipation, windup.phase);
                 Assert.AreEqual(expectsGuard, GameManager.Data.GetDefenseState(guard).isGuarding);
-                if (expectsGuard)
+                if (expectsGuard && test != MeleeGuardCase.KnownBehindWall)
                 {
                     Assert.AreEqual(0L, hit.actionInstanceId);
                     for (int step = 0; step < 25 && hit.actionInstanceId == 0; step++) { yield return new WaitForFixedUpdate(); }
@@ -1121,7 +1230,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator ReactiveProjectileGuard_RequiresOptInAndAVisibleIncomingHitWithinTheGuardWindow()
+        public IEnumerator ReactiveProjectileGuard_RequiresOptInAndAnUnblockedProjectilePathWithinTheGuardWindow()
         {
             Surface("Floor", Vector3.down * 0.25f, new Vector3(24f, 0.5f, 24f), Quaternion.identity);
             CharacterActor3D knight = Actor("Knight", new Vector3(4f, 0.04f, 5f), CharacterBelong.Ally, CharacterFeature.Player);
@@ -1157,11 +1266,10 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(IsGuarding(), "Leaving, rear and friendly shots cannot trigger a front guard.");
             projectiles.ClearAll();
 
-            BoxCollider cover = Surface("Sight blocker", new Vector3(0f, 0.8f, 1f), new Vector3(1f, 1f, 0.2f), Quaternion.identity);
-            SpawnGuardTestShot(knight, defender, Vector3.forward * 2f, Vector3.back);
+            Surface("Projectile barrier", new Vector3(0f, 0.8f, 1f), new Vector3(1f, 1f, 0.2f), Quaternion.identity);
+            SpawnGuardTestShot(knight, defender, Vector3.forward * 2f, Vector3.back, LayerMask.GetMask("Ground"));
             yield return new WaitForFixedUpdate();
-            Assert.IsFalse(IsGuarding(), "Cover blocks sight even when the shot can fly through it.");
-            cover.enabled = false;
+            Assert.IsFalse(IsGuarding(), "This shot will hit the wall first.");
             projectiles.ClearAll();
 
             GuardResult hit = GuardResult.NoGuard;
@@ -1210,7 +1318,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(actions.Execution.TryGetInstance(attackId, out ActionExecution committed) && committed.canCancel);
 
             SpawnGuardTestShot(knight, defender, Vector3.forward * 2f, Vector3.back);
-            Assert.IsTrue(GameManager.Projectiles3D.HasIncomingGuardableShot(defender, guardDuration, sightObstructions));
+            Assert.IsTrue(GameManager.Projectiles3D.HasIncomingGuardableShot(defender, guardDuration));
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(actions.Execution.TryGetInstance(attackId, out _));
             Assert.IsFalse(GameManager.Data.GetDefenseState(hash).isGuarding);
@@ -1312,7 +1420,7 @@ namespace Game.Tests.PlayMode
                 Assert.That(projectiles.ActiveCount, Is.EqualTo(1));
                 yield return new WaitForFixedUpdate();
                 Assert.IsFalse(GameManager.Data.GetDefenseState(observer.Actor.Hash).isGuarding);
-                Assert.IsFalse(projectiles.HasIncomingGuardableShot(observer, 0.45f, LayerMask.GetMask("Ground")));
+                Assert.IsFalse(projectiles.HasIncomingGuardableShot(observer, 0.45f));
                 projectiles.ClearAll();
                 yield return SceneManager.UnloadSceneAsync(remote);
             }
@@ -1339,12 +1447,13 @@ namespace Game.Tests.PlayMode
                 Vector3 heading = Quaternion.Euler(0f, incoming, 0f) * Vector3.forward;
                 SpawnGuardTestShot(knight, defender, heading * 2f, -heading);
                 Physics.SyncTransforms();
-                Assert.AreEqual(expected, shots.HasIncomingGuardableShot(defender, 0.45f, 0), $"Width {width}, source {incoming}");
+                Assert.AreEqual(expected, shots.HasIncomingGuardableShot(defender, 0.45f), $"Width {width}, source {incoming}");
                 shots.ClearAll();
             }
         }
 
-        private void SpawnGuardTestShot(CharacterActor3D source, CharacterActor3D defender, Vector3 offset, Vector3 direction)
+        private void SpawnGuardTestShot(CharacterActor3D source, CharacterActor3D defender, Vector3 offset, Vector3 direction,
+            LayerMask obstructionLayers = default)
         {
             AttackMotionData attack = new AttackMotionData
             {
@@ -1355,6 +1464,7 @@ namespace Game.Tests.PlayMode
             AttackProfile3D shape = new AttackProfile3D
             {
                 shape = AttackShape3D.Projectile, projectileRadius = 0.1f, targetLayers = LayerMask.GetMask("Enemy"),
+                obstructionLayers = obstructionLayers,
             };
             MagicDefinition magic = new MagicDefinition
             {
@@ -1366,7 +1476,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator EncounterEnemy_WhenSightOpens_ClimbsInclineAndHitsOnTheRaisedDeck()
+        public IEnumerator EncounterEnemy_WhenFirstContactIsReported_ClimbsInclineAndHitsOnTheRaisedDeck()
         {
             const float deckHeight = 1f;
             const float rampThickness = 0.3f;
@@ -1402,6 +1512,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(fullHp, GameManager.Data.GetVitals(knightHash).currentHp);
 
             cover.enabled = false;
+            encounter.ReportContact(enemy, knight);
             bool touchedRamp = false;
             for (int step = 0; step < 170 && GameManager.Data.GetVitals(knightHash).currentHp == fullHp; step++)
             {
@@ -1428,6 +1539,10 @@ namespace Game.Tests.PlayMode
             => CheckLastReportApproach(restart: false, replaceTarget: false);
 
         [UnityTest]
+        public IEnumerator EncounterApproach_WithAuthoredWaypoints_InvestigatesOnlyTheReportedPosition()
+            => CheckLastReportApproach(restart: false, replaceTarget: false, withWaypoints: true);
+
+        [UnityTest]
         public IEnumerator EncounterApproach_WhenEncounterRestarts_ClearsTheLastReport()
             => CheckLastReportApproach(restart: true, replaceTarget: false);
 
@@ -1439,7 +1554,8 @@ namespace Game.Tests.PlayMode
         public IEnumerator EncounterApproach_WhenUnrelatedMemberLeaves_KeepsWalkingToTheLastReport()
             => CheckLastReportApproach(restart: false, replaceTarget: false, removeUnrelated: true);
 
-        private IEnumerator CheckLastReportApproach(bool restart, bool replaceTarget, bool removeUnrelated = false)
+        private IEnumerator CheckLastReportApproach(bool restart, bool replaceTarget, bool removeUnrelated = false,
+            bool withWaypoints = false)
         {
             Surface("Floor", new Vector3(0f, -0.25f, 3f), new Vector3(20f, 0.5f, 14f), Quaternion.identity);
             CharacterActor3D knight = Actor("Knight", new Vector3(0f, 0.04f, 5f), CharacterBelong.Ally, CharacterFeature.Player);
@@ -1452,6 +1568,11 @@ namespace Game.Tests.PlayMode
             Set(battle, "enemyCommander", fighter);
             Set(battle, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
             Set(battle, "sightRange", 4f);
+            if (withWaypoints)
+            {
+                Set(battle, "approachGroundLayers", (LayerMask)LayerMask.GetMask("Ground"));
+                Set(battle, "approachWaypoints", new[] { At("Approach waypoint", 2f * Vector3.forward) });
+            }
             EncounterSession3D session = null;
             if (!replaceTarget)
             {
@@ -1474,6 +1595,7 @@ namespace Game.Tests.PlayMode
                 Assert.IsTrue(battle.Register(unrelated));
             }
             if (session != null) { Assert.IsTrue(session.TryStartEncounter()); }
+            battle.ReportContact(scout, knight);
 
             Physics.SyncTransforms();
             for (int step = 0; step < 8 && fighter.Motor.FeetPosition.z < 0.1f; step++)
@@ -1484,7 +1606,12 @@ namespace Game.Tests.PlayMode
             Vector3 reportedPosition = knight.Motor.FeetPosition;
             knight.transform.position = new Vector3(7f, 0.04f, 5f);
             Physics.SyncTransforms();
-            Assert.IsFalse(battle.TryIssue(fighter, FieldOrderIssuer.EnemyCommander, BroadcastAction.FocusFire, knight.Actor));
+            var observation = (EncounterObservation3D)typeof(EncounterCombat3D)
+                .GetField("_observation", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(battle);
+            Assert.IsTrue(observation.TryChooseSighting(fighter.Actor, knight.Actor, out EncounterSighting3D lastContact));
+            Assert.That(lastContact.Position, Is.EqualTo(reportedPosition));
+            Assert.That(lastContact.Observer, Is.EqualTo(scout.Actor));
+            Assert.IsFalse(observation.CanSee(fighter.Actor, knight.Actor));
             float whenLost = fighter.Motor.FeetPosition.z;
 
             if (unrelated != null)
@@ -1522,7 +1649,10 @@ namespace Game.Tests.PlayMode
             Assert.That(fighter.Motor.FeetPosition.z, Is.InRange(reportedPosition.z - 0.35f, reportedPosition.z));
             Assert.That(fighter.Motor.FeetPosition.x, Is.EqualTo(reportedPosition.x).Within(0.05f));
             for (int step = 0; step < 3; step++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsFalse(observation.KnowsTarget(fighter.Actor, knight.Actor),
+                "The contact should have been investigated at its reported position.");
             fighter.transform.position -= Vector3.forward;
+            Physics.SyncTransforms();
             float afterArrival = fighter.Motor.FeetPosition.z;
             for (int step = 0; step < 8; step++) { yield return new WaitForFixedUpdate(); }
             Assert.That(fighter.Motor.FeetPosition.z, Is.EqualTo(afterArrival).Within(0.02f));
@@ -1546,6 +1676,7 @@ namespace Game.Tests.PlayMode
             Set(member, "attack", CreateMeleeAttack());
             Set(member, "attackRange", 1.6f);
             Assert.IsTrue(encounter.Register(member));
+            encounter.ReportContact(fighter, knight);
 
             Physics.SyncTransforms();
             _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
@@ -1824,6 +1955,7 @@ namespace Game.Tests.PlayMode
             Set(member, "attackRange", 1.6f);
             Set(member, "canUseJumpLinks", true);
             Assert.IsTrue(encounter.Register(member));
+            encounter.ReportContact(fighter, knight);
             Physics.SyncTransforms();
             _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
 
@@ -1972,6 +2104,7 @@ namespace Game.Tests.PlayMode
             Set(member, "attackRange", 1.6f);
             Set(member, "canUseJumpLinks", true);
             Assert.IsTrue(encounter.Register(member));
+            encounter.ReportContact(fighter, knight);
             Physics.SyncTransforms();
             PhysicsScene world = _room.GetPhysicsScene();
             world.Simulate(Time.fixedDeltaTime);
@@ -2047,6 +2180,7 @@ namespace Game.Tests.PlayMode
             Set(member, "attackRange", 1.6f);
             Set(member, "canUseJumpLinks", canUseJumpLinks);
             Assert.IsTrue(encounter.Register(member));
+            encounter.ReportContact(fighter, knight);
             Physics.SyncTransforms();
             PhysicsScene world = _room.GetPhysicsScene();
             world.Simulate(Time.fixedDeltaTime);
@@ -2127,6 +2261,7 @@ namespace Game.Tests.PlayMode
             Set(member, "attackRange", 1.6f);
             Set(member, "canUseJumpLinks", canJump);
             Assert.IsTrue(encounter.Register(member));
+            encounter.ReportContact(fighter, knight);
             Physics.SyncTransforms();
             PhysicsScene world = _room.GetPhysicsScene();
             world.Simulate(Time.fixedDeltaTime);
@@ -2228,6 +2363,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(fullHp, GameManager.Data.GetVitals(knight.Actor.Hash).currentHp);
 
             scoutMember.enabled = true;
+            encounter.ReportContact(scout, knight);
             bool passedShortSide = false;
             bool passedLongSide = false;
             for (int step = 0; step < 250 && GameManager.Data.GetVitals(knight.Actor.Hash).currentHp == fullHp; step++)
@@ -2345,6 +2481,77 @@ namespace Game.Tests.PlayMode
             Assert.That(encounter.TryIssue(knight, BroadcastAction.Rally), Is.True);
             for (int i = 0; i < 8; i++) { yield return new WaitForFixedUpdate(); }
             Assert.That(scout.Motor.FeetPosition.z, Is.LessThan(scoutZ - 0.25f));
+        }
+
+        [UnityTest]
+        public IEnumerator Contact_WhenTwoBodiesCollide_BothLearnTheEnemyWithoutSight()
+        {
+            EncounterObservation3D observation = CreateUnseenPair(out CharacterActor3D ally, out CharacterActor3D enemy, out _);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(observation.KnowsTarget(ally.Actor, enemy.Actor));
+            Assert.IsFalse(observation.KnowsTarget(enemy.Actor, ally.Actor));
+
+            Vector3 origin = ally.transform.position;
+            ExpeditionSavePoint3D.PlaceKnight(ally, enemy.transform.position - Vector3.right, Quaternion.identity);
+            ally.Motor.Simulate(Vector3.right, false, 0.2f);
+            Assert.That(ally.Motor.Collisions & CollisionFlags.Sides, Is.EqualTo(CollisionFlags.Sides));
+            Vector3 touchedPosition = ally.Motor.FeetPosition;
+            ExpeditionSavePoint3D.PlaceKnight(ally, origin, ally.transform.rotation);
+            yield return new WaitForFixedUpdate();
+
+            Assert.IsTrue(observation.KnowsTarget(ally.Actor, enemy.Actor));
+            Assert.IsTrue(observation.TryChooseSighting(enemy.Actor, ally.Actor, out EncounterSighting3D report));
+            Assert.That(Vector3.Distance(report.Position, touchedPosition), Is.LessThan(0.1f));
+            Assert.IsFalse(observation.CanSee(ally.Actor, enemy.Actor));
+        }
+
+        [UnityTest]
+        public IEnumerator Contact_WhenProjectileDealsDamage_OnlyTheVictimLearnsTheEnemy()
+        {
+            EncounterObservation3D observation = CreateUnseenPair(out CharacterActor3D defender, out CharacterActor3D source,
+                out EncounterCombat3D encounter);
+            CharacterActor3D knight = Actor("Knight", Vector3.left * 20f, CharacterBelong.Ally, CharacterFeature.Player);
+            ChallengeDefinition challenge = ScriptableObject.CreateInstance<ChallengeDefinition>();
+            _assets.Add(challenge);
+            EncounterSession3D session = encounter.gameObject.AddComponent<EncounterSession3D>();
+            session.ConfigureForTest(knight, challenge, EncounterTraits.GroupBattle);
+            Set(encounter, "objective", session);
+            Assert.IsTrue(session.TryStartEncounter());
+            Assert.IsTrue(encounter.ReportContact(source, defender));
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(observation.KnowsTarget(source.Actor, defender.Actor));
+            session.AbortEncounter();
+            Assert.IsTrue(session.TryStartEncounter());
+
+            AttackMotionData motion = new AttackMotionData { motionValue = 1f, attackElement = Element.Slash };
+            Assert.IsTrue(CombatDataHelper.TryCaptureAttack(source.ObjectHash, motion,
+                GameManager.Data, GameManager.Actors, out AttackContext context));
+            DamageData attack = CombatDataHelper.BuildDamageData(source.ObjectHash, defender.ObjectHash, motion, context.AttackStats);
+            context.ApplyTo(ref attack, defender.Actor);
+            attack.isProjectile = true;
+            DamageResult hit = defender.GetComponent<DamageReceiver>().ReceiveProjectileDamage3D(attack,
+                source.transform.position, _room.GetPhysicsScene());
+            Assert.That(hit.totalDamage, Is.Positive);
+            Assert.IsFalse(hit.isKill);
+            yield return new WaitForFixedUpdate();
+
+            Assert.IsTrue(observation.KnowsTarget(defender.Actor, source.Actor));
+            Assert.IsFalse(observation.KnowsTarget(source.Actor, defender.Actor));
+            Assert.IsFalse(observation.CanSee(defender.Actor, source.Actor));
+        }
+
+        private EncounterObservation3D CreateUnseenPair(out CharacterActor3D ally, out CharacterActor3D enemy,
+            out EncounterCombat3D encounter)
+        {
+            Surface("Contact floor", Vector3.down * 0.5f, new Vector3(64f, 1f, 8f), Quaternion.identity);
+            ally = Actor("Ally", Vector3.up * 0.04f, CharacterBelong.Ally, CharacterFeature.Summon);
+            enemy = Actor("Enemy", new Vector3(20f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            encounter = new GameObject("Contact encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "sightRange", 0.1f);
+            Assert.IsTrue(encounter.Register(Member(ally, 0)));
+            Assert.IsTrue(encounter.Register(Member(enemy, 0)));
+            return (EncounterObservation3D)typeof(EncounterCombat3D).GetField("_observation",
+                BindingFlags.Instance | BindingFlags.NonPublic).GetValue(encounter);
         }
 
         private static EncounterCombatant3D Member(CharacterActor3D actor, int priority)

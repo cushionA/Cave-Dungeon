@@ -15,19 +15,17 @@ namespace Game.Runtime
             private readonly bool _checkGroundedAttack;
             private readonly Collider _support;
             private readonly float _attackRangeSquared;
-            private readonly float _sightRange;
-            private readonly LayerMask _obstructions;
+            private readonly float _sightRangeSquared;
 
-            internal ObservedGeometry(Collider support, float attackRange, float sightRange, LayerMask obstructions)
+            internal ObservedGeometry(Collider support, float attackRange, float sightRange)
             {
                 _checkGroundedAttack = true;
                 _support = support;
                 _attackRangeSquared = attackRange * attackRange;
-                _sightRange = sightRange;
-                _obstructions = obstructions;
+                _sightRangeSquared = sightRange * sightRange;
             }
 
-            internal bool IsCurrent(CharacterActor3D owner, ActorRef target, bool synchronizeTransforms = true)
+            internal bool IsCurrent(CharacterActor3D owner, ActorRef target)
             {
                 if (!_checkGroundedAttack) { return true; }
                 if (_support == null || !_support.enabled || !_support.gameObject.activeInHierarchy
@@ -35,12 +33,11 @@ namespace Game.Runtime
                     || !MultiLockTargeting3D.TryGetActor(target, out CharacterActor3D defender)) { return false; }
 
                 Scene floorScene = _support.gameObject.scene;
-                if (!floorScene.isLoaded || floorScene.GetPhysicsScene() != owner.gameObject.scene.GetPhysicsScene()
-                    || !((defender.Motor.FeetPosition - owner.Motor.FeetPosition).sqrMagnitude <= _attackRangeSquared)) { return false; }
-
-                // 前の個体の実行開始通知で遮蔽物が動いた場合も、枠を取る前に確認する。
-                if (synchronizeTransforms) { Physics.SyncTransforms(); }
-                return CompanionTactics3D.CanSee(owner, defender, _sightRange, _obstructions);
+                Vector3 origin = owner.Body.transform.TransformPoint(owner.Body.center);
+                Vector3 center = defender.Body.transform.TransformPoint(defender.Body.center);
+                return floorScene.isLoaded && floorScene.GetPhysicsScene() == owner.gameObject.scene.GetPhysicsScene()
+                    && (defender.Motor.FeetPosition - owner.Motor.FeetPosition).sqrMagnitude <= _attackRangeSquared
+                    && (center - origin).sqrMagnitude <= _sightRangeSquared;
             }
         }
 

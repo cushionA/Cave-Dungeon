@@ -4,10 +4,14 @@ using System.Reflection;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using Unity.Collections.LowLevel.Unsafe;
+using Unity.PerformanceTesting;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.TestTools.Constraints;
 using CharacterInfo = Game.Core.CharacterInfo;
+using Is = NUnit.Framework.Is;
 
 namespace Game.Tests.PlayMode
 {
@@ -648,6 +652,295 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(Guarding(), "The new generation may qualify with its own current native sight.");
 
             bool Guarding() => GameManager.Data.GetDefenseState(sister.Actor.Hash).isGuarding;
+        }
+
+        private static readonly SustainedAction[] s_ObservationWorkloads =
+        {
+            SustainedAction.Idle, SustainedAction.MoveToTarget, SustainedAction.Follow,
+        };
+
+        [UnityTest, Performance, Category("AIObservationProfile")]
+        public IEnumerator TacticsEvaluate_ProfilesSnapshotRowsAndDecisionsFor16AlliesAnd32Enemies(
+            [ValueSource(nameof(s_ObservationWorkloads))] SustainedAction action)
+        {
+            const int enemies = 32;
+            const int measurements = 12;
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D knight = Actor("Knight", Vector3.back * 2f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D secondObserver = Actor("Second observer", Vector3.left * 2f, CharacterBelong.Ally, CharacterFeature.Companion);
+            for (int i = 0; i < 13; i++)
+            {
+                Actor($"Ally {i}", new Vector3(i % 7 - 3f, 0f, -4f - i / 7), CharacterBelong.Ally, CharacterFeature.Summon);
+            }
+            ActorRef lowestHp = default;
+            for (int i = 0; i < enemies; i++)
+            {
+                var enemy = Actor($"Enemy {i}", new Vector3(i % 8 - 3.5f, 0f, 4f + i / 8), CharacterBelong.Enemy, CharacterFeature.Minion);
+                if (i != 0) { continue; }
+                GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp = 1;
+                lowestHp = enemy.Actor;
+            }
+            Physics.SyncTransforms();
+            var hostile = new TargetFilter { belong = CharacterBelong.Enemy };
+            var healthy = new AICondition { conditionType = AIConditionType.HpRatio, filter = new TargetFilter { includeSelf = true },
+                compareOp = CompareOp.Greater, operandA = 0 };
+            var countEnemies = new AICondition { conditionType = AIConditionType.Count, filter = hostile,
+                compareOp = CompareOp.Equal, operandA = enemies };
+            (string scenario, ActionCommandKind expectedAction, AICondition[] conditions, ActorRef expectedTarget,
+                int expectedRows, int expectedRays) = action switch
+            {
+                SustainedAction.Idle => ("Self", ActionCommandKind.Idle, new[] { healthy }, default(ActorRef), 1, 0),
+                SustainedAction.MoveToTarget => ("SelectEnemy", ActionCommandKind.MoveToTarget, System.Array.Empty<AICondition>(), lowestHp, 48, 1),
+                _ => ("CountEnemies", ActionCommandKind.Follow, new[] { countEnemies }, default(ActorRef), 48, enemies),
+            };
+            string name = $"Companion.16v32.{scenario}.";
+            int rowBytes = UnsafeUtility.SizeOf<AIActorObservation>();
+            Measure.Custom(new SampleGroup("Companion.ActorObservationSize", SampleUnit.Byte), rowBytes);
+            var mode = new AIMode
+            {
+                judgeInterval = Vector2.zero,
+                actions = new[] { new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)action } },
+                actionRules = new[] { new AIRule { actionIndex = 0, probability = 100, conditions = conditions } },
+                defaultActionIndex = -1,
+            };
+            if (expectedTarget.IsValid)
+            {
+                mode.targetRules = new[] { new AIRule { actionIndex = 0, probability = 100 } };
+                mode.targetSelects = new[] { new AITargetSelect { filter = hostile, sortKey = TargetSortKey.HpValue } };
+            }
+            var config = new CompanionAIConfig { modes = new[] { mode } };
+            int cover = LayerMask.GetMask("Ground");
+            using var tactics = new CompanionTactics3D(sister, knight, GameManager.Actions, null, 20f, cover, 1f);
+            using var second = expectedTarget.IsValid
+                ? new CompanionTactics3D(secondObserver, knight, GameManager.Actions, null, 20f, cover, 1f)
+                : null;
+            tactics.SetConfig(config);
+            second?.SetConfig(config);
+            float dt = Time.fixedDeltaTime;
+
+            yield return new WaitForFixedUpdate();
+            EvaluateAndAssert(tactics, checkGc: false);
+            Assert.That(tactics.BuiltActorRows, Is.EqualTo(expectedRows));
+            Assert.That(tactics.ScannedActorCount, Is.EqualTo(expectedRows));
+            int hostileCandidates = 0;
+            foreach (ActorRef candidate in tactics.CapturedActors)
+            {
+                if ((GameManager.Data.GetFlags(candidate.Hash).Belong & CharacterBelong.Enemy) != 0) { hostileCandidates++; }
+            }
+            Assert.That(hostileCandidates, Is.EqualTo(expectedRows == 1 ? 0 : enemies));
+            Record("ScannedActors", tactics.ScannedActorCount);
+            Record("HostileCandidates", hostileCandidates);
+            Record("RowsBuilt", tactics.BuiltActorRows);
+            Record("RowPayload", (long)tactics.BuiltActorRows * rowBytes, SampleUnit.Byte);
+            Record("Raycasts", expectedRays);
+            Record("AcceptedCommands", tactics.AcceptedCommandCount);
+            string target = expectedTarget.IsValid ? $"Enemy 0 ({expectedTarget.Hash}, generation {expectedTarget.Generation})" : "none";
+            TestContext.WriteLine($"{scenario} action={tactics.CurrentMotion}, target={target}, accepted={tactics.AcceptedCommandCount}");
+            if (second != null)
+            {
+                EvaluateAndAssert(second, checkGc: false);
+                Assert.That(second.BuiltActorRows, Is.EqualTo(expectedRows));
+                Record("RowsBuiltForTwoObservers", tactics.BuiltActorRows + second.BuiltActorRows);
+            }
+
+            Measure.Method(() => tactics.Evaluate(dt)).SampleGroup(new SampleGroup(name + "Evaluate", SampleUnit.Microsecond))
+                .WarmupCount(3).MeasurementCount(measurements).IterationsPerMeasurement(32).GC().Run();
+            var freshTick = new SampleGroup(name + "FreshTickEvaluate", SampleUnit.Microsecond);
+            for (int sample = 0; sample < measurements; sample++)
+            {
+                yield return new WaitForFixedUpdate();
+                using (Measure.Scope(freshTick)) { tactics.Evaluate(dt); }
+            }
+
+            yield return new WaitForFixedUpdate();
+            EvaluateAndAssert(tactics, checkGc: true);
+            Assert.That(tactics.BuiltActorRows, Is.EqualTo(expectedRows));
+            if (second != null)
+            {
+                EvaluateAndAssert(second, checkGc: true);
+                Assert.That(second.BuiltActorRows, Is.EqualTo(expectedRows));
+            }
+
+            void EvaluateAndAssert(CompanionTactics3D observer, bool checkGc)
+            {
+                long rays = CompanionTactics3D.SightRaycastCount;
+                long dispatches = observer.AcceptedCommandCount;
+                if (checkGc)
+                {
+                    Assert.That(() => observer.Evaluate(dt), Is.Not.AllocatingGCMemory());
+                }
+                else
+                {
+                    observer.Evaluate(dt);
+                }
+                Assert.That(observer.CurrentMotion, Is.EqualTo(expectedAction));
+                Assert.That(observer.CurrentMotionTarget, Is.EqualTo(expectedTarget));
+                Assert.That(observer.AcceptedCommandCount - dispatches, Is.EqualTo(1));
+                Assert.That(CompanionTactics3D.SightRaycastCount - rays, Is.EqualTo(expectedRays));
+            }
+
+            void Record(string metric, long value, SampleUnit unit = SampleUnit.Undefined)
+                => Measure.Custom(new SampleGroup(name + metric, unit), value);
+        }
+
+        [Test]
+        public void TacticsCapture_WhenActorsChangeBetweenObservers_UsesCurrentHpPositionAndMembership()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.back * 2f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D firstSister = Actor("First sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D secondSister = Actor("Second sister", Vector3.left * 2f, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D enemy = Actor("Enemy", Vector3.forward * 4f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            using var first = new CompanionTactics3D(firstSister, knight, GameManager.Actions, null, 8f, 0, 1f);
+            using var second = new CompanionTactics3D(secondSister, knight, GameManager.Actions, null, 8f, 0, 1f);
+            int enemyHash = enemy.Actor.Hash;
+            GameManager.Data.GetVitals(enemyHash).currentHp = 9;
+            AIObservationContext original = first.Capture();
+
+            GameManager.Data.GetVitals(enemyHash).currentHp = 3;
+            Assert.That(second.Capture().TryGetActor(enemyHash, out AIActorObservation afterDamage), Is.True);
+            Assert.That(afterDamage.currentHp, Is.EqualTo(3));
+
+            Move(enemy, new Vector3(2f, 0f, 3f));
+            Assert.That(second.Capture().TryGetActor(enemyHash, out AIActorObservation afterMove), Is.True);
+            Assert.That(afterMove.position, Is.EqualTo(new Vector2(2f, 3f)));
+
+            CharacterActor3D spawned = Actor("Spawned", Vector3.right * 4f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            Assert.That(second.Capture().Contains(spawned.Actor), Is.True);
+            Assert.That(original.Contains(spawned.Actor), Is.False);
+            Assert.That(original.TryGetActor(enemyHash, out AIActorObservation beforeChanges), Is.True);
+            Assert.That(beforeChanges.currentHp, Is.EqualTo(9));
+            Assert.That(beforeChanges.position, Is.EqualTo(new Vector2(0f, 4f)));
+        }
+
+        [Test]
+        public void TacticsEvaluate_LowestHpEnemy_TriesOnlyRankedCandidatesUntilOneIsVisible()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.back * 2f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D hidden = Actor("Low HP behind wall", Vector3.forward * 4f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D fallback = Actor("Second lowest HP", Vector3.right * 4f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D other = Actor("Higher HP", Vector3.left * 4f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            GameManager.Data.GetVitals(hidden.Actor.Hash).currentHp = 1;
+            GameManager.Data.GetVitals(fallback.Actor.Hash).currentHp = 2;
+            GameManager.Data.GetVitals(other.Actor.Hash).currentHp = 3;
+            GameObject cover = new GameObject("Cover for first candidate");
+            cover.layer = LayerMask.NameToLayer("Ground");
+            cover.transform.position = new Vector3(0f, 0.8f, 2f);
+            cover.AddComponent<BoxCollider>().size = new Vector3(2f, 2f, 0.2f);
+            try
+            {
+                using CompanionTactics3D tactics = new CompanionTactics3D(sister, knight, GameManager.Actions, null, 8f,
+                    LayerMask.GetMask("Ground"), 1f);
+                tactics.SetConfig(new CompanionAIConfig
+                {
+                    modes = new[]
+                    {
+                        new AIMode
+                        {
+                            judgeInterval = Vector2.one,
+                            targetRules = new[] { new AIRule { actionIndex = 0, probability = 100 }, new AIRule { actionIndex = 1, probability = 100 } },
+                            targetSelects = new[]
+                            {
+                                // 探索ではスタン残り時間を取得していない。この条件だけで候補の射線を調べない。
+                                new AITargetSelect { continueIfEmpty = true, sortKey = TargetSortKey.HpValue,
+                                    filter = new TargetFilter { belong = CharacterBelong.Enemy, stunMustLastBeyondSeconds = 1f } },
+                                new AITargetSelect { sortKey = TargetSortKey.HpValue, filter = new TargetFilter { belong = CharacterBelong.Enemy } },
+                            },
+                            actions = new[] { new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)SustainedAction.MoveToTarget, paramValue = 1f } },
+                            actionRules = new[] { new AIRule { actionIndex = 0, probability = 100, conditions = new[] { new AICondition
+                                { conditionType = AIConditionType.TargetLineOfSight, compareOp = CompareOp.Equal, operandA = 1 } } } },
+                            defaultActionIndex = -1,
+                        },
+                    },
+                });
+                long before = CompanionTactics3D.SightRaycastCount;
+                tactics.Evaluate(Time.fixedDeltaTime);
+                Assert.That(CompanionTactics3D.SightRaycastCount - before, Is.EqualTo(2));
+                Assert.That(tactics.TryGetMovement(out Vector3 direction), Is.True);
+                Assert.That(direction, Is.EqualTo(Vector3.right));
+                tactics.Evaluate(Time.fixedDeltaTime);
+                Assert.That(CompanionTactics3D.SightRaycastCount - before, Is.EqualTo(2), "次の判断までは同じ標的への射線を繰り返さない");
+            }
+            finally { Object.DestroyImmediate(cover); }
+        }
+
+        [Test]
+        public void TacticsEvaluate_FollowAndSelfRules_OnlyObserveTheOwner()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.right, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D enemy = Actor("Enemy", Vector3.forward * 4f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            using CompanionTactics3D tactics = new CompanionTactics3D(sister, knight, GameManager.Actions, null, 8f, 0, 1f);
+            ActionSlot follow = new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Follow };
+            AIMode followMode = new AIMode { actions = new[] { follow }, actionRules = System.Array.Empty<AIRule>() };
+            AICondition healthy = new AICondition
+            {
+                conditionType = AIConditionType.HpRatio, filter = new TargetFilter { includeSelf = true },
+                compareOp = CompareOp.Greater, operandA = 0,
+            };
+            tactics.SetConfig(new CompanionAIConfig
+            {
+                modes = new[] { followMode, followMode },
+                modeTransitionRules = new[] { new ModeTransitionRule { sourceModeIndex = 0, targetModeIndex = 1, conditions = new[] { healthy } } },
+            });
+
+            AIObservationContext observation = tactics.Capture();
+            Assert.IsTrue(observation.Contains(enemy.Actor));
+            long before = CompanionTactics3D.SightRaycastCount;
+            tactics.Evaluate(Time.fixedDeltaTime);
+
+            Assert.That(CompanionTactics3D.SightRaycastCount, Is.EqualTo(before));
+            Assert.AreEqual(1, tactics.ActiveModeIndex);
+            CollectionAssert.AreEqual(new[] { sister.Actor.Hash }, observation.ActorHashes);
+            Assert.IsTrue(tactics.Capture().Contains(enemy.Actor));
+        }
+
+        [Test]
+        public void TacticsEvaluate_EditedModeWithEnemyCountTransition_ObservesVisibleActors()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.right, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D enemy = Actor("Enemy", Vector3.forward * 4f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            using CompanionTactics3D tactics = new CompanionTactics3D(sister, knight, GameManager.Actions, null, 8f, 0, 1f);
+            AIObservationContext observation = tactics.Capture();
+            AIMode[] modes = { default, default };
+            tactics.SetConfig(new CompanionAIConfig { modes = modes });
+            tactics.Evaluate(Time.fixedDeltaTime);
+            Assert.IsFalse(observation.Contains(enemy.Actor));
+
+            AICondition seesEnemy = new AICondition
+            {
+                conditionType = AIConditionType.Count, filter = new TargetFilter { belong = CharacterBelong.Enemy },
+                compareOp = CompareOp.Greater, operandA = 0,
+            };
+            tactics.SetConfig(new CompanionAIConfig
+            {
+                modes = modes,
+                modeTransitionRules = new[] { new ModeTransitionRule { sourceModeIndex = -1, targetModeIndex = 1, conditions = new[] { seesEnemy } } },
+            });
+            long before = CompanionTactics3D.SightRaycastCount;
+            tactics.Evaluate(Time.fixedDeltaTime);
+
+            Assert.That(CompanionTactics3D.SightRaycastCount - before, Is.EqualTo(1), "敵を数える条件は騎士への射線を使わない");
+            Assert.AreEqual(1, tactics.ActiveModeIndex);
+            Assert.IsTrue(observation.Contains(enemy.Actor));
+        }
+
+        [Test]
+        public void TacticsCapture_AfterUnregisteringActor_OnlyScansCurrentActors()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.right, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D enemy = Actor("Enemy", Vector3.forward * 4f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            using CompanionTactics3D tactics = new CompanionTactics3D(sister, knight, GameManager.Actions, null, 8f, 0, 1f);
+            Assert.IsTrue(tactics.Capture().Contains(enemy.Actor));
+
+            enemy.enabled = false;
+            tactics.Capture();
+
+            List<int> candidates = (List<int>)typeof(CompanionTactics3D)
+                .GetField("_hashes", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(tactics);
+            CollectionAssert.AreEquivalent(new[] { knight.Actor.Hash, sister.Actor.Hash }, candidates);
         }
 
         [UnityTest]

@@ -1,5 +1,7 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
@@ -60,6 +62,67 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Data.GetVitals(caster.Hash).currentMp, Is.GreaterThanOrEqualTo(mp));
             Assert.That(Time.fixedTime + _companion.CooperationCooldownRemaining, Is.EqualTo(cooldownEnd).Within(0.001f));
             AssertHeldPosition(sister, _companion.GetComponent<CharacterActor3D>());
+        }
+
+        [UnityTest]
+        public IEnumerator CooperationWarp_LowestHealthEnemy_UsesFirstVisibleCandidateInHealthOrder()
+        {
+            EquipKnightWarp();
+            SetField(_companion, "followDistance", 10f);
+            SetField(_companion, "obstructionLayers", (LayerMask)1);
+            CharacterActor3D hidden = CreateWarpEnemy("Lowest HP behind cover", new Vector3(1.5f, 0f, 4f));
+            CharacterActor3D visible = CreateWarpEnemy("Next lowest HP", new Vector3(5f, 0f, 4f));
+            CreateWarpEnemy("Healthy but nearer", new Vector3(4f, 0f, 1f));
+            GameObject wall = new GameObject("Cover for the lowest HP enemy");
+            wall.transform.position = new Vector3(1.5f, 1f, 2f);
+            wall.AddComponent<BoxCollider>().size = new Vector3(0.8f, 2f, 0.2f);
+            yield return null;
+            GameManager.Data.GetVitals(hidden.Actor.Hash).currentHp = 1;
+            GameManager.Data.GetVitals(visible.Actor.Hash).currentHp = 2;
+            Assert.IsTrue(GameManager.CombatLoadout.TrySetCooperationStep(0, new CooperationTargetStep
+            {
+                primary = CooperationTarget.LowestHealthEnemy, backup = CooperationTarget.Sister
+            }));
+            Physics.SyncTransforms();
+            long beforeSelection = CompanionTactics3D.SightRaycastCount;
+            Assert.IsTrue(_companion.TryCooperate(_knight));
+            // 発動と開始通知後の再確認で、それぞれ騎士とHP上位2体だけを調べれば足りる。
+            Assert.That(CompanionTactics3D.SightRaycastCount - beforeSelection, Is.LessThanOrEqualTo(6));
+            Assert.That(_companion.IsCooperating, Is.True);
+            Vector3 offset = _knight.Motor.FeetPosition - visible.Motor.FeetPosition;
+            Assert.That(Vector3.Dot(offset, -visible.transform.forward), Is.InRange(0.5f, 2.5f));
+            Assert.That(Mathf.Abs(Vector3.Dot(offset, visible.transform.right)), Is.LessThan(0.15f));
+        }
+
+        [UnityTest]
+        public IEnumerator KnightWarp_TargetRevalidation_OnlyScansCurrentActors()
+        {
+            EquipKnightWarp();
+            CharacterActor3D target = CreateWarpEnemy("Nearest", Vector3.forward * 3f);
+            CharacterActor3D departing = CreateWarpEnemy("Departing", Vector3.right * 7f);
+            yield return null;
+            Assert.IsTrue(GameManager.CombatLoadout.TrySetCooperationStep(0, new CooperationTargetStep
+            {
+                primary = CooperationTarget.NearestEnemy,
+                backup = CooperationTarget.Sister,
+            }));
+            ActorRef caster = _companion.GetComponent<CharacterActor3D>().Actor;
+            using var listener = GameManager.Events.OnActionExecution.Subscribe(change =>
+            {
+                if (change.kind == ActionSignalKind.Started && change.execution.ownerRef == caster)
+                {
+                    departing.enabled = false;
+                }
+            });
+
+            TapKeyboard();
+            yield return new WaitForFixedUpdate();
+
+            Assert.IsTrue(_companion.IsCooperating);
+            Assert.IsFalse(departing.enabled);
+            List<int> candidates = (List<int>)typeof(CompanionController3D)
+                .GetField("_cooperationCandidates", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_companion);
+            CollectionAssert.AreEquivalent(new[] { _knight.Actor.Hash, caster.Hash, target.Actor.Hash }, candidates);
         }
 
         [UnityTest]

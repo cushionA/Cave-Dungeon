@@ -24,13 +24,14 @@ namespace Game.Runtime
         private readonly float _sightRange;
         private readonly LayerMask _obstructionLayers;
         private readonly float _followDistance;
+        private readonly Func<ActorRef, bool> _checkSight;
         private readonly AIObservationContext _observation = new AIObservationContext();
         private readonly List<int> _hashes = new List<int>();
         private readonly List<ActorRef> _previous = new List<ActorRef>();
         private readonly AITargetRelations _targets = new AITargetRelations();
         private readonly JudgmentLoop _judgment;
         private readonly ModeController _modes;
-        private bool _hasModes;
+        private (bool mode, bool transitions)[] _needsActorScan = Array.Empty<(bool, bool)>();
         private long _modeAttempt;
         private int _modeBeforeOrder;
         private float _manualModeUntil;
@@ -63,6 +64,7 @@ namespace Game.Runtime
             _sightRange = sightRange;
             _obstructionLayers = obstructionLayers;
             _followDistance = followDistance;
+            _checkSight = CheckCandidateSight;
             ActionExecutor executor = new ActionExecutor();
             executor.SetExecutionBackend(this);
             _judgment = new JudgmentLoop(executor, GameManager.Data, _ownerRef.Hash);
@@ -114,10 +116,42 @@ namespace Game.Runtime
         private void ApplyConfig(CompanionAIConfig config)
         {
             _manualModeUntil = 0f;
-            _hasModes = config.modes?.Length > 0;
+            _needsActorScan = GetActorScanRequirements(config);
             _modes.SetModes(config.modes, config.modeTransitionRules);
             _judgment.ForceEvaluate();
         }
+
+        private static (bool mode, bool transitions)[] GetActorScanRequirements(CompanionAIConfig config)
+        {
+            AIMode[] modes = config.modes ?? Array.Empty<AIMode>();
+            (bool mode, bool transitions)[] needs = new (bool mode, bool transitions)[modes.Length];
+            for (int i = 0; i < modes.Length; i++)
+            {
+                AIMode mode = modes[i];
+                needs[i].mode = mode.targetRules is { Length: > 0 }
+                    || mode.actionRules != null && Array.Exists(mode.actionRules, rule => NeedsOtherActors(rule.conditions));
+            }
+            foreach (ModeTransitionRule rule in config.modeTransitionRules ?? Array.Empty<ModeTransitionRule>())
+            {
+                // 遷移が成立すると同じ判断内で移行先の戦術が同じ観測を読む。
+                bool targetNeedsActors = (uint)rule.targetModeIndex < (uint)needs.Length && needs[rule.targetModeIndex].mode;
+                if (!targetNeedsActors && !NeedsOtherActors(rule.conditions)) { continue; }
+                for (int i = 0; i < needs.Length; i++)
+                {
+                    if (rule.sourceModeIndex < 0 || rule.sourceModeIndex == i) { needs[i].transitions = true; }
+                }
+            }
+            return needs;
+        }
+
+        private static bool NeedsOtherActors(AICondition[] conditions) => conditions != null
+            && Array.Exists(conditions, condition => condition.conditionType switch
+            {
+                AIConditionType.HpRatio or AIConditionType.MpRatio or AIConditionType.StaminaRatio or AIConditionType.ArmorRatio
+                    or AIConditionType.MpAmount or AIConditionType.StaminaAmount => !condition.filter.includeSelf,
+                AIConditionType.SelfActState or AIConditionType.NearbyHostileProjectileCount => false,
+                _ => true,
+            });
 
         void IActionExecutionBackend.Tick(float deltaTime)
         {
@@ -130,58 +164,82 @@ namespace Game.Runtime
 
         internal void Evaluate(float deltaTime)
         {
-            if (!_hasModes) { return; }
-            Capture();
+            if (_needsActorScan.Length == 0) { return; }
+            bool evaluateTransitions = _modeAttempt == 0 && Time.fixedTime >= _manualModeUntil;
+            (bool mode, bool transitions) needs = _needsActorScan[_modes.CurrentModeIndex];
+            Capture(needs.mode || (evaluateTransitions && needs.transitions) || _judgment.CurrentTargetHash != 0);
             if (!_judgment.UseObservation(_observation, _targets)) { return; }
-            if (_modeAttempt == 0 && Time.fixedTime >= _manualModeUntil)
+            if (evaluateTransitions)
             {
                 _modes.EvaluateTransitions(_ownerRef.Hash, _judgment.CurrentTargetHash, _observation);
             }
             _judgment.Tick(deltaTime, null, Time.fixedTime);
         }
 
-        /// <summary>再利用する観測。呼び出し側は次回の Capture までに読み終える。</summary>
+#if UNITY_INCLUDE_TESTS
+        /// <summary>全可視個体の検証用スナップショット。次の判断までに読み終える。</summary>
         internal AIObservationContext Capture()
+        {
+            Capture(true);
+            foreach (int hash in _hashes) { _observation.TryGetActor(hash, out _); }
+            return _observation;
+        }
+#endif
+
+        private void Capture(bool scanActors)
         {
             using ProfilerMarker.AutoScope sample = s_CaptureMarker.Auto();
             _observation.BeginSnapshot(++_tick, Time.fixedTime);
             PhysicsScene world = _owner.gameObject.scene.GetPhysicsScene();
             SoACharaDataDic data = GameManager.Data;
-            data.GetAllHashes(_hashes);
+            _hashes.Clear();
+#if UNITY_INCLUDE_TESTS
+            BuiltActorRows = 0;
+#endif
             ActionTargetSelection playerLocks = default;
-            IReadOnlyList<ActorRef> marks = _knightInput != null ? _knightInput.MultiLockTargets : Array.Empty<ActorRef>();
-            for (int i = 0; i < marks.Count; i++) { playerLocks.TryAdd(marks[i]); }
-            Physics.SyncTransforms();
+            if (scanActors)
+            {
+                data.GetAllHashes(_hashes);
+                IReadOnlyList<ActorRef> marks = _knightInput != null ? _knightInput.MultiLockTargets : Array.Empty<ActorRef>();
+                for (int i = 0; i < marks.Count; i++) { playerLocks.TryAdd(marks[i]); }
+            }
+            else
+            {
+                _hashes.Add(_ownerRef.Hash);
+            }
+            if (scanActors || _judgment.RequiresNearbyHostileProjectileCount) { Physics.SyncTransforms(); }
+            Vector3 origin = scanActors ? _owner.Body.bounds.center : default;
             foreach (int hash in _hashes)
             {
                 if (!GameManager.Actors.TryGet(hash, out ActorRef reference)
                     || !MultiLockTargeting3D.TryGetActor(reference, out CharacterActor3D actor)
                     || actor.gameObject.scene.GetPhysicsScene() != world
-                    || (actor != _owner && !CanSee(_owner, actor, _sightRange, _obstructionLayers))) { continue; }
+                    || (actor != _owner && !(Vector3.Distance(origin, actor.Body.bounds.center) <= _sightRange))
+                    || !data.TryGetValue(hash, out int dataIndex)) { continue; }
 
-                CharacterVitals vitals = data.GetVitals(hash);
+                // 探索の判断は固定更新末の空間表同期より前にも行うので、その場の足元を読む。
                 Vector3 position = actor.Motor.FeetPosition;
-                // 平面距離を使う既存戦術には床面方向を渡し、観測と実際の当たり判定は3Dで行う。
+                CharacterVitals vitals = data.GetCharacterVitalsByIndex(dataIndex);
                 vitals.position = new Vector2(position.x, position.z);
-                _observation.AddActor(AIActorObservation.Capture(reference, vitals, data.GetCombatStats(hash), data.GetFlags(hash),
+                _observation.AddActor(AIActorObservation.Capture(reference, vitals,
+                    data.GetCombatStatsByIndex(dataIndex), data.GetCharacterFlagsByIndex(dataIndex),
                     lockedByPlayer: playerLocks.Contains(reference)));
+#if UNITY_INCLUDE_TESTS
+                BuiltActorRows++;
+#endif
                 _targets.Register(reference);
             }
-            _actions.CaptureObservedAttackWindups3D(_observation, _ownerRef);
+            if (scanActors) { _actions.CaptureObservedAttackWindups3D(_observation, _ownerRef); }
             foreach (ActorRef previous in _previous)
             {
                 if (!_observation.Contains(previous)) { _targets.Remove(previous); }
             }
             _previous.Clear();
-            foreach (int hash in _observation.ActorHashes)
+            IReadOnlyList<int> observedHashes = _observation.ActorHashes;
+            for (int i = 0; i < observedHashes.Count; i++)
             {
-                if (!_observation.TryGetActor(hash, out AIActorObservation actor)) { continue; }
+                if (!_observation.TryGetActor(observedHashes[i], out AIActorObservation actor)) { continue; }
                 _previous.Add(actor.actor);
-                if (_judgment.RequiresTargetLineOfSight && actor.actor != _ownerRef)
-                {
-                    // このtickで個体を観測に加えたネイティブ射線を条件にも渡す。
-                    _observation.SetTargetLineOfSight(_ownerRef, actor.actor, true);
-                }
             }
             ProjectileManager3D projectiles = _judgment.RequiresNearbyHostileProjectileCount ? GameManager.Projectiles3D : null;
             if (projectiles != null && projectiles.isActiveAndEnabled && _observation.Contains(_ownerRef))
@@ -194,8 +252,13 @@ namespace Game.Runtime
             {
                 _observation.RecordLastAttacker(_ownerRef, _lastAttacker);
             }
-            return _observation;
+            if (scanActors) { _observation.DeferCandidateSight(_ownerRef, _checkSight); }
         }
+
+        private bool CheckCandidateSight(ActorRef candidate) =>
+            MultiLockTargeting3D.TryGetActor(candidate, out CharacterActor3D target)
+                && target.gameObject.scene.GetPhysicsScene() == _owner.gameObject.scene.GetPhysicsScene()
+                && CanSee(_owner, target, _sightRange, _obstructionLayers);
 
         private void RecordIncomingHit(DamageResult hit, int _, int __)
         {
@@ -206,14 +269,28 @@ namespace Game.Runtime
             _lastAttackerLoadRevision = _saves.LoadRevision;
         }
 
+#if UNITY_INCLUDE_TESTS
+        internal static long SightRaycastCount { get; private set; }
+        internal int ScannedActorCount => _hashes.Count;
+        internal IReadOnlyList<ActorRef> CapturedActors => _previous;
+        internal int BuiltActorRows { get; private set; }
+        internal long AcceptedCommandCount { get; private set; }
+        internal ActionCommandKind CurrentMotion => _motion;
+        internal ActorRef CurrentMotionTarget => _motionTarget;
+#endif
+
         internal static bool CanSee(CharacterActor3D source, CharacterActor3D target, float range, LayerMask obstructions)
         {
             Vector3 origin = source.Body.bounds.center;
             Vector3 ray = target.Body.bounds.center - origin;
             float distance = ray.magnitude;
-            return distance <= range && (distance <= 0f
-                || !source.gameObject.scene.GetPhysicsScene().Raycast(origin, ray / distance, out RaycastHit hit,
-                    distance, obstructions, QueryTriggerInteraction.Ignore) || hit.collider == target.Body);
+            if (!(distance <= range)) { return false; }
+            if (distance == 0f) { return true; }
+#if UNITY_INCLUDE_TESTS
+            SightRaycastCount++;
+#endif
+            return !source.gameObject.scene.GetPhysicsScene().Raycast(origin, ray / distance, out RaycastHit hit,
+                distance, obstructions, QueryTriggerInteraction.Ignore) || hit.collider == target.Body;
         }
 
         internal static Vector3 FollowDirection(CharacterActor3D source, CharacterActor3D target, float distance)
@@ -290,6 +367,9 @@ namespace Game.Runtime
                 _motionTarget = target;
                 _motionEnd = Time.fixedTime + duration;
             }
+#if UNITY_INCLUDE_TESTS
+            AcceptedCommandCount++;
+#endif
             return new ActionDispatchResult(ActionDispatchStatus.Accepted, _instance, targetRef: target);
         }
 

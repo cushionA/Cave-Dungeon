@@ -6,8 +6,8 @@ namespace Game.Runtime
 {
     public sealed partial class ProjectileManager3D
     {
-        /// <summary>現在の構えで受けられ、指定時間内に到達する可視の直進弾を探す。</summary>
-        internal bool HasIncomingGuardableShot(CharacterActor3D observer, float duration, LayerMask sightObstructions)
+        /// <summary>現在の構えで受けられ、指定時間内に最初に自分へ命中する直進弾を探す。</summary>
+        internal bool HasIncomingGuardableShot(CharacterActor3D observer, float duration)
         {
             if (_data == null || observer == null || !PositiveFinite(duration)) { return false; }
             float step = Time.fixedDeltaTime;
@@ -45,10 +45,6 @@ namespace Game.Runtime
                     float distance = shot.Speed * Mathf.Min(flightTime, shot.profile.lifeTime - shot.elapsed);
                     if (!PositiveFinite(distance)) { continue; }
                     float sightDistance = offset.magnitude;
-                    if (world.Raycast(body.center, offset / sightDistance, sightDistance, sightObstructions, QueryTriggerInteraction.Ignore))
-                    {
-                        continue;
-                    }
                     float castDistance = Mathf.Min(distance, sightDistance + body.extents.magnitude + shot.shape.projectileRadius);
                     if (FindFirstContact(shot, castDistance).actor == target) { return true; }
                 }

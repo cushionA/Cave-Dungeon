@@ -6,6 +6,8 @@ namespace Game.Core
     internal interface IAIReadWorld
     {
         bool TryGetActor(int hash, out AIActorObservation actor);
+        bool TryGetCandidate(int hash, out AIActorObservation actor);
+        bool ConfirmSight(ActorRef actor);
         ActorRef ProtectedPlayer { get; }
         bool TryGetTargetOf(ActorRef actor, out ActorRef target);
         bool TryGetStunRemaining(ActorRef actor, out float seconds);
@@ -27,6 +29,7 @@ namespace Game.Core
     {
         int Count { get; }
         bool TryGetHash(int index, out int hash);
+        bool TrySelectBySight(in AITargetSelect select, int ownerHash, out int target);
     }
 
     internal interface IAIProgram
@@ -49,15 +52,18 @@ namespace Game.Core
     internal struct AIManagedWorld : IAIReadWorld
     {
         public AIObservationContext observation;
-        public ActorRef ProtectedPlayer => observation.ProtectedPlayer;
-        public bool TryGetTargetOf(ActorRef actor, out ActorRef target) => observation.TryGetTargetOf(actor, out target);
-        public bool TryGetStunRemaining(ActorRef actor, out float seconds) => observation.TryGetStunRemaining(actor, out seconds);
+        public bool rankingCandidates;
+        public ActorRef ProtectedPlayer => observation.CandidateProtectedPlayer;
+        public bool TryGetTargetOf(ActorRef actor, out ActorRef target) => observation.TryGetCandidateTargetOf(actor, out target);
+        public bool TryGetStunRemaining(ActorRef actor, out float seconds) => observation.TryGetCandidateStunRemaining(actor, out seconds);
         public bool TryGetNearbyHostileProjectileCount(ActorRef observer, out int count) =>
             observation.TryGetNearbyHostileProjectileCount(observer, out count);
         public bool TryGetTargetLineOfSight(ActorRef owner, ActorRef target, out bool visible) =>
             observation.TryGetTargetLineOfSight(owner, target, out visible);
-        public int ActorCount => observation.ActorHashes.Count;
-        public int HashAt(int index) => observation.ActorHashes[index];
+        public int ActorCount => observation.CandidateHashes.Count;
+        public int HashAt(int index) => observation.CandidateHashes[index];
+        public bool TryGetCandidate(int hash, out AIActorObservation actor) => observation.TryGetCandidate(hash, out actor);
+        public bool ConfirmSight(ActorRef actor) => observation.ConfirmSight(actor);
         public bool GimmicksAvailable => observation.GimmicksAvailable;
         public int GimmickCount => observation.GimmickCount;
         public AISceneGimmick GimmickAt(int index) => observation.GimmickAt(index);
@@ -65,14 +71,22 @@ namespace Game.Core
             observation.IsGimmickOperationVisible(observer, gimmick);
         public bool TryGetGimmickVelocity(ActorRef actor, out Vector2 velocity) => observation.TryGetGimmickVelocity(actor, out velocity);
         public bool TryGetActor(int hash, out AIActorObservation actor) => observation.TryGetActor(hash, out actor);
-        public bool TryGetDamageScore(int owner, int source, out float value) => observation.TryGetDamageScore(owner, source, out value);
-        public bool TryGetTargetingCount(int target, out int count) => observation.TryGetTargetingCount(target, out count);
+        public bool TryGetDamageScore(int owner, int source, out float value) => rankingCandidates
+            ? observation.TryGetCandidateDamageScore(owner, source, out value) : observation.TryGetDamageScore(owner, source, out value);
+        public bool TryGetTargetingCount(int target, out int count)
+        {
+            count = 0;
+            return TryGetCandidate(target, out AIActorObservation actor) && observation.TryGetCandidateTargetingCount(actor.actor, out count);
+        }
         public bool TryGetLastAttacker(int owner, out ActorRef attacker) => observation.TryGetLastAttacker(owner, out attacker);
     }
 
     internal struct AIManagedCandidates : IAICandidates
     {
         public IReadOnlyList<int> hashes;
+        public AIObservationContext observation;
+        public bool TrySelectBySight(in AITargetSelect select, int ownerHash, out int target) =>
+            observation.TrySelectBySight(select, ownerHash, hashes, out target);
         public int Count => hashes.Count;
         public bool TryGetHash(int index, out int hash)
         {
@@ -170,10 +184,11 @@ namespace Game.Core
             {
                 int hash = world.HashAt(i);
                 if (excludeOwner && hash == owner.actor.Hash) { continue; }
-                if (!world.TryGetActor(hash, out AIActorObservation candidate)) { continue; }
+                if (!world.TryGetCandidate(hash, out AIActorObservation candidate)) { continue; }
                 bool matches = MatchesFilter(filter, owner, candidate, ref world, out bool known);
+                if (known && !matches || !world.ConfirmSight(candidate.actor)) { continue; }
                 if (!known) { return false; }
-                if (matches) { count++; }
+                count++;
             }
             value = count;
             return true;
@@ -187,7 +202,7 @@ namespace Game.Core
                 && MatchesFilter(filter, owner, candidate, ref world, out _);
         }
 
-        private static bool MatchesFilter<TWorld>(in TargetFilter filter, in AIActorObservation owner,
+        internal static bool MatchesFilter<TWorld>(in TargetFilter filter, in AIActorObservation owner,
             in AIActorObservation candidate, ref TWorld world, out bool known) where TWorld : struct, IAIReadWorld
         {
             known = true;
@@ -260,7 +275,7 @@ namespace Game.Core
             return TrySortValue(key, ownerHash, owner, target, ref world, out value);
         }
 
-        private static bool TrySortValue<TWorld>(TargetSortKey key, int ownerHash, in AIActorObservation owner,
+        internal static bool TrySortValue<TWorld>(TargetSortKey key, int ownerHash, in AIActorObservation owner,
             in AIActorObservation target, ref TWorld world, out float value) where TWorld : struct, IAIReadWorld
         {
             value = 0f;
@@ -292,6 +307,7 @@ namespace Game.Core
             ref TWorld world, ref TCandidates candidates)
             where TWorld : struct, IAIReadWorld where TCandidates : struct, IAICandidates
         {
+            if (candidates.TrySelectBySight(select, ownerHash, out int sightedTarget)) { return sightedTarget; }
             if (!world.TryGetActor(ownerHash, out AIActorObservation owner)) { return 0; }
             TargetFilter filter = select.EffectiveFilter;
             int bestHash = 0;

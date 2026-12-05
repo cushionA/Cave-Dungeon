@@ -814,8 +814,12 @@ namespace Game.Tests.PlayMode
             SceneManager.MoveGameObjectToScene(ally.gameObject, area);
             Assert.IsTrue(battle.Register(ally.gameObject.AddComponent<EncounterCombatant3D>()));
             Assert.IsTrue(battle.TryIssue(knight, BroadcastAction.DesignateTarget, enemy.Actor),
-                "The idle ally must accept the persistent knight's designation of the visible enemy.");
+                "The idle ally must accept the persistent knight's designation.");
             int fullHp = GameManager.Data.GetVitals(knight.Actor.Hash).currentHp;
+            for (int step = 0; step < 15; step++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(GameManager.Data.GetVitals(knight.Actor.Hash).currentHp, Is.EqualTo(fullHp),
+                "An allied designation must not reveal the issuing knight to the enemy.");
+            HitAreaEnemy(knight, enemy);
             for (int step = 0; step < 60 && GameManager.Data.GetVitals(knight.Actor.Hash).currentHp == fullHp; step++)
             {
                 yield return new WaitForFixedUpdate();
@@ -884,10 +888,30 @@ namespace Game.Tests.PlayMode
                 yield return new WaitForFixedUpdate();
             }
             Assert.That(knight.Motor.Ground.Surface, Is.EqualTo(originFloor));
+            HitAreaEnemy(knight, scout);
+            for (int step = 0; step < 10; step++)
+            {
+                knight.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
             Vector3 displaced = fighter.Motor.FeetPosition - start;
             Assert.That(new Vector2(displaced.x, displaced.z).magnitude, Is.LessThan(0.05f));
             originFloor.enabled = false;
 
+            for (int step = 0; step < 30; step++)
+            {
+                knight.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+                Collider support = knight.Motor.Ground.Surface;
+                if (support != null && support.gameObject.scene == area) { break; }
+            }
+            Assert.That(knight.Motor.Ground.Surface, Is.Not.Null);
+            Assert.That(knight.Motor.Ground.Surface.gameObject.scene, Is.EqualTo(area));
+            for (int step = 0; step < 10; step++) { yield return new WaitForFixedUpdate(); }
+            displaced = fighter.Motor.FeetPosition - start;
+            Assert.That(new Vector2(displaced.x, displaced.z).magnitude, Is.LessThan(0.05f),
+                "A report captured on the origin floor must not switch to the knight's new support.");
+            HitAreaEnemy(knight, scout);
             int fullHp = GameManager.Data.GetVitals(knight.Actor.Hash).currentHp;
             bool passedWaypoint = false;
             for (int step = 0; step < 150 && GameManager.Data.GetVitals(knight.Actor.Hash).currentHp == fullHp; step++)
@@ -1038,6 +1062,17 @@ namespace Game.Tests.PlayMode
             AreaBoundaryTrigger3D boundary = transition.AddComponent<AreaBoundaryTrigger3D>();
             SetField(boundary, "sceneToLoad", k_AreaA);
             SetField(boundary, "expectedEntryDirection", Vector2.up);
+        }
+
+        private static void HitAreaEnemy(CharacterActor3D knight, CharacterActor3D enemy)
+        {
+            DamageData hit = new DamageData { motionValue = 1f, attackElement = Element.Slash };
+            AttackContext attack = AttackContext.Capture(knight.Actor, new ElementalStatus { slash = 10 },
+                1f, CharacterBelong.Ally, null, targetRelations: AttackTargetRelation.Hostile);
+            attack.ApplyTo(ref hit, enemy.Actor);
+            DamageResult result = enemy.GetComponent<DamageReceiver>().ReceiveDamage3D(hit, knight.Motor.FeetPosition);
+            Assert.That(result.totalDamage, Is.Positive);
+            Assert.That(result.isKill, Is.False);
         }
 
         private AttackInfo CreateBattleAttack()

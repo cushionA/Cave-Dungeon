@@ -51,6 +51,7 @@ namespace Game.Tests.PlayMode
         {
             Floor();
             Vector3 anchorStart = _anchor.transform.position;
+            Assert.IsTrue(GameManager.Spatial.TryGetSampled(_anchor.Actor, out ActorPose3D anchorBefore, out _, out _));
             _anchor.transform.rotation = Quaternion.Euler(0f, 55f, 0f);
             _knight.transform.rotation = Quaternion.Euler(0f, 120f, 0f);
             _knight.Body.center += Vector3.right * 0.13f;
@@ -64,6 +65,14 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(knightFacing, _knight.transform.rotation);
             Assert.AreEqual(Vector3.zero, _knight.Motor.Velocity);
             Assert.AreEqual(anchorStart, _anchor.transform.position);
+
+            Assert.IsTrue(GameManager.Spatial.TryGetSampled(_knight.Actor, out ActorPose3D pose,
+                out ActorMotion3D motion, out ActorBody3D body));
+            Assert.AreEqual(_knight.Motor.FeetPosition, pose.feet);
+            Assert.AreEqual(_knight.Body.transform.TransformPoint(_knight.Body.center), body.center);
+            Assert.AreEqual(_knight.Motor.Velocity, motion.velocity);
+            Assert.IsTrue(GameManager.Spatial.TryGetSampled(_anchor.Actor, out ActorPose3D anchorAfter, out _, out _));
+            Assert.AreEqual(anchorBefore.yawRadians, anchorAfter.yawRadians);
         }
 
         [Test]

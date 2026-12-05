@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Game.Runtime
 {
-    /// <summary>遭遇内の一体が現在目撃している敵と、観測時の足元・支持床。</summary>
+    /// <summary>遭遇で報告された相手と、その時点の足元・胴中心・支持床。</summary>
     internal readonly struct EncounterSighting3D
     {
         public ActorRef Observer { get; }

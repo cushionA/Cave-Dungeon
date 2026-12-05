@@ -16,11 +16,11 @@ namespace Game.Runtime
         [SerializeField] private int assignmentPriority;
         [SerializeField] private Transform home;
         [SerializeField] private bool canUseJumpLinks;
-        [SerializeField, Min(0f), Tooltip("可視の脅威に反応してガードする時間。0なら反応ガードを無効にする。")]
+        [SerializeField, Min(0f), Tooltip("接近する脅威に反応してガードする時間。0なら反応ガードを無効にする。")]
         private float projectileGuardDuration;
         [SerializeField, Tooltip("自己の観測値に基づく飛翔体ガードのルール。行動が未設定なら上の反応時間を使う。")]
         private AIMode projectileGuardPolicy;
-        [SerializeField, Tooltip("自身を明示標的にした可視の近接予備動作にも反応する。")]
+        [SerializeField, Tooltip("自分を狙っている既知の敵の近接予備動作にも反応する。")]
         private bool guardVisibleMeleeWindup;
 
         private CharacterActor3D _actor;
@@ -40,7 +40,7 @@ namespace Game.Runtime
         internal bool ObservesMeleeWindup => guardVisibleMeleeWindup
             && projectileGuardDuration > 0f && float.IsFinite(projectileGuardDuration);
 
-        internal bool HoldReactiveGuard(GameActionRuntime actions, LayerMask sightObstructions,
+        internal bool HoldReactiveGuard(GameActionRuntime actions,
             IReadOnlyList<(ActorRef target, AIObservedAttackWindup3D windup)> targetedMeleeWindups,
             long observationTick, bool hasOrder)
         {
@@ -65,7 +65,7 @@ namespace Game.Runtime
             bool projectileAllowed = !hasPolicy || (!hasOrder && TrySelectGuardDuration(owner, observationTick, out duration));
             ProjectileManager3D projectiles = GameManager.Projectiles3D;
             bool incoming = projectileAllowed && duration > 0f && projectiles != null
-                && projectiles.HasIncomingGuardableShot(Actor, duration, sightObstructions);
+                && projectiles.HasIncomingGuardableShot(Actor, duration);
             if (!incoming && ObservesMeleeWindup && HasCurrentMeleeWindup(actions, owner, targetedMeleeWindups))
             {
                 incoming = true;

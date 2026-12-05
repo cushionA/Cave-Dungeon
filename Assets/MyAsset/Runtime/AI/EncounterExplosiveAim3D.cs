@@ -22,12 +22,11 @@ namespace Game.Runtime
             internal Collider HitCollider { get; }
             internal Scene Scene { get; }
             internal float SightRange { get; }
-            internal LayerMask ObservationBlockers { get; }
             internal ulong AssignedPropGeneration { get; }
             internal Action<ActorRef, long> ConfirmAssignedDetonation { get; }
 
             internal Selection(EncounterExplosiveAim3D aim, CharacterActor3D owner, ActorRef enemy,
-                ExplosiveProp3D prop, float sightRange, LayerMask observationBlockers,
+                ExplosiveProp3D prop, float sightRange,
                 ulong assignedPropGeneration = 0, Action<ActorRef, long> confirmAssignedDetonation = null)
             {
                 _aim = aim;
@@ -37,7 +36,6 @@ namespace Game.Runtime
                 HitCollider = prop.HitCollider;
                 Scene = owner.gameObject.scene;
                 SightRange = sightRange;
-                ObservationBlockers = observationBlockers;
                 AssignedPropGeneration = assignedPropGeneration;
                 ConfirmAssignedDetonation = confirmAssignedDetonation;
             }
@@ -53,7 +51,7 @@ namespace Game.Runtime
         private readonly List<int> _actorHashes = new();
 
         internal bool TrySelect(CharacterActor3D owner, in EncounterSighting3D sighting, AttackInfo attack,
-            ExplosiveProp3D[] props, float sightRange, LayerMask blockers, GameActionRuntime actions, out Selection selection)
+            ExplosiveProp3D[] props, float sightRange, GameActionRuntime actions, out Selection selection)
         {
             selection = default;
             float closest = float.PositiveInfinity;
@@ -64,7 +62,7 @@ namespace Game.Runtime
                 if (prop == null || prop.gameObject.scene != owner.gameObject.scene
                     || !ChainReaches(prop, sighting.TargetCenter)) { continue; }
 
-                Selection candidate = new(this, owner, sighting.Target, prop, sightRange, blockers);
+                Selection candidate = new(this, owner, sighting.Target, prop, sightRange);
                 float distance = (candidate.HitCollider.bounds.center - ownerCenter).sqrMagnitude;
                 if (!float.IsFinite(distance) || distance > closest
                     || (distance == closest && selection.HitCollider != null
@@ -93,7 +91,10 @@ namespace Game.Runtime
                     GameManager.Data.GetFlags(selection.Enemy.Hash).Belong, AttackTargetRelation.Hostile)) { return false; }
 
             PhysicsScene world = selection.Scene.GetPhysicsScene();
-            if (!world.IsValid() || !CanStillSee(owner, enemy, world, selection.SightRange, selection.ObservationBlockers))
+            // 消滅を伴う詠唱でも、無効になったコライダーの bounds に頼らず射程を確認する。
+            Vector3 ownerCenter = owner.Body.transform.TransformPoint(owner.Body.center);
+            Vector3 enemyCenter = enemy.Body.transform.TransformPoint(enemy.Body.center);
+            if (!world.IsValid() || !((enemyCenter - ownerCenter).sqrMagnitude <= selection.SightRange * selection.SightRange))
             {
                 return false;
             }
@@ -105,7 +106,7 @@ namespace Game.Runtime
             float distance = Mathf.Min(length, profile.speed * profile.lifeTime);
             if (projectiles == null || !(distance > 0f) || !float.IsFinite(length)
                 || !projectiles.CanHitExplosiveFirst(owner, prop, origin, offset / length, distance, shape, context)
-                || !ChainReaches(prop, enemy.Body.bounds.center, context, world, checkAllies: true)) { return false; }
+                || !ChainReaches(prop, enemyCenter, context, world, checkAllies: true)) { return false; }
 
             direction = offset / length;
             return true;
@@ -132,17 +133,6 @@ namespace Game.Runtime
                 }
                 return reaches;
             }
-        }
-
-        private static bool CanStillSee(CharacterActor3D owner, CharacterActor3D enemy, PhysicsScene world,
-            float range, LayerMask blockers)
-        {
-            // 受理した詠唱は、消滅で自分のコライダーが無効になっても同じ姿勢から照会できる。
-            Vector3 origin = owner.Body.transform.TransformPoint(owner.Body.center);
-            Vector3 offset = enemy.Body.bounds.center - origin;
-            float distance = offset.magnitude;
-            return distance <= range && (distance <= 0f || !world.Raycast(origin, offset / distance, out RaycastHit hit,
-                distance, blockers, QueryTriggerInteraction.Ignore) || hit.collider == enemy.Body);
         }
 
         private bool HasAllyInBlast(in AttackContext shooter, PhysicsScene world, Vector3 center, float radiusSquared)

@@ -149,7 +149,7 @@ namespace Game.Core
 
             var world = new AIManagedWorld { observation = observation };
             var program = new AIManagedProgram { mode = _mode };
-            var input = new AIManagedCandidates { hashes = observation.ActorHashes };
+            var input = new AIManagedCandidates { observation = observation, hashes = observation.CandidateHashes };
             AIDecisionResult result = AIQueryKernel.Decide(owner.Hash, 0, selectTarget: false, selectAction: true,
                 ref world, ref program, ref input);
             if (result.actionIndex < 0) { return false; }

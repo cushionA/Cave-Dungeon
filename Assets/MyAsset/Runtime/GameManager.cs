@@ -30,6 +30,7 @@ namespace Game.Runtime
         private bool _capacityWarningFired;
 
         private GameManagerCore _core;
+        private CharacterSpatialSampler3D _spatialSampler;
         private GameLoop _loop;
         private GameActionRuntime _actions;
         private AIObservationCoordinator _observations;
@@ -68,6 +69,8 @@ namespace Game.Runtime
         public static EquipmentStore Equipment => Instance != null ? Instance._core.Equipment : null;
         public static AIDecisionSystem AIDecisions => Instance != null ? Instance._core.AIDecisions : null;
         public static ActorRegistry Actors => Instance != null ? Instance._core.Actors : null;
+        /// <summary>登録済みキャラクターの空間情報の表。固定更新の最後に全行を書き直す。</summary>
+        public static CharacterSpatialTable Spatial => Instance != null ? Instance._core.Spatial : null;
         public static CharacterStatsSystem Stats => Instance != null ? Instance._core.Stats : null;
         public static AIObservationContext Observation => Instance != null ? Instance._observations?.Observation : null;
         public static AITargetRelations TargetRelations => Instance != null ? Instance._observations?.Targets : null;
@@ -162,6 +165,7 @@ namespace Game.Runtime
 
             _core = new GameManagerCore();
             _core.Initialize(k_InitialContainerCapacity);
+            _spatialSampler = new CharacterSpatialSampler3D(_core.Spatial, _core.Data);
             _actions = new GameActionRuntime(_core.Data, _core.Events, _core.Actions);
             _observations = new AIObservationCoordinator(_core.Data, _core.Actors, _core.Events, ActorPhysicsScene, _core.StatusEffects.Store);
             _statusEffectPresentation = new StatusEffectPresentationController(_core.Data, _core.StatusEffects.Store, _statusEffectCatalog);
@@ -492,12 +496,32 @@ namespace Game.Runtime
             CharacterRegistration registration = info.CreateRegistration(Physics.gravity.magnitude);
             int result = _core.RegisterCharacter(actor.ObjectHash, registration, actor,
                 ownsPermanentAbilities: actor.TryGetComponent<PlayerProgression3D>(out _));
-            if (actor.Body != null && TryGetRegisteredActor(actor, out ActorRef reference))
+            if (TryGetRegisteredActor(actor, out ActorRef reference))
             {
-                _characterBodyRefs3D[actor.Body] = reference;
+                if (actor.Body != null) { _characterBodyRefs3D[actor.Body] = reference; }
+                _spatialSampler.Sample(actor, reference);
             }
             WarnIfCapacityUsageHigh();
             return result;
+        }
+
+        /// <summary>
+        /// 固定更新の最後に空間表の全行を同期する。空き番号が不足する場合も、番号の回収と全行同期をまとめて行う。
+        /// </summary>
+        internal static void SampleCharacterSpatial()
+        {
+            if (Instance != null) { Instance._spatialSampler?.SampleAll(); }
+        }
+
+        /// <summary>観測の参加者やワープ直後のキャラクター1体の空間情報を同期する。</summary>
+        /// <returns>シーンや支持床に割り当てる番号が足りなければ真。</returns>
+        internal static bool SampleCharacterSpatial(CharacterActor3D character)
+        {
+            if (Instance != null && character != null && Instance.TryGetRegisteredActor(character, out ActorRef actor))
+            {
+                return Instance._spatialSampler.Sample(character, actor);
+            }
+            return false;
         }
 
         // コンポーネントだけを無効化した身体は命中対象から外すが、地形にはしない。
