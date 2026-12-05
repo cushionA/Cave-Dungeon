@@ -27,3 +27,19 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: python3 tools/lint_check.py --phase error --rule CS-INPUT-001 --diff "$BASE_SHA...$HEAD_SHA"
+
+      - name: Report Unity performance warnings
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          for rule in CS-PERF-NONALLOC-001 CS-PERF-NONALLOC-002 CS-PERF-SCENE-SEARCH-001; do
+            python3 tools/lint_check.py --phase warn --rule "$rule" --diff "$BASE_SHA...$HEAD_SHA" |
+              jq -r '
+                def escape_message: gsub("%"; "%25") | gsub("\r"; "%0D") | gsub("\n"; "%0A");
+                def escape_property: escape_message | gsub(":"; "%3A") | gsub(","; "%2C");
+                .findings[] |
+                "::warning file=\(.file | escape_property),line=\(.line),title=\(.pattern_id)::\(.message | escape_message) \(.hint | escape_message)"
+              '
+          done
