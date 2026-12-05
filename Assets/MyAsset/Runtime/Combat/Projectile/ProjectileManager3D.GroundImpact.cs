@@ -46,7 +46,8 @@ namespace Game.Runtime
                 float distance = offset.magnitude;
                 Vector3 direction = distance > 0f ? offset / distance : -impact.Normal;
                 Shot shot = CreateShot(scene, position, direction, shape, magic, attack, context, explicitTarget, impact);
-                return shot != null && ActivateShot(shot, magic.projectilePrefab, ref warning);
+                return shot != null && ActivateShot(shot,
+                    GameManager.ResolveCombatPrefab3D(magic.projectilePrefabGuid, magic.projectilePrefab), ref warning);
             }
             finally
             {
@@ -154,7 +155,7 @@ namespace Game.Runtime
         }
 
         private static bool IsGroundObstruction(Collider collider) =>
-            collider != null && collider.GetComponentInParent<CharacterActor3D>() == null;
+            collider != null && !GameManager.TryGetCharacterCollider(collider, out _);
 
         private static bool IsLandingOverlap(Collider collider, Vector3 origin, float radius, in GroundAttack3D impact)
         {

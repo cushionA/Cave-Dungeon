@@ -26,6 +26,7 @@ namespace Game.Core
         public BulletProfile bulletProfile;
         /// <summary>登録時に固定した表示Prefab。未指定時はProjectileManagerの既定Prefabを使う。</summary>
         public GameObject projectilePrefab;
+        public string projectilePrefabGuid;
         public float motionValue;
         public Element attackElement;
         public float guardDamage;

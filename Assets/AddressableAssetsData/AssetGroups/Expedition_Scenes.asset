@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Expedition_Scenes
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: Expedition_Scenes
+  m_GUID: c475a0bdcebb4fbd9a990695ef1979fd
+  m_SerializeEntries:
+  - m_GUID: 8c636196f5ae08938ae55ef15e315574
+    m_Address: Assets/Scenes/ExpeditionTitle3DTestScene.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9b108dd92b0eea7afaad789bdfa7f3d2
+    m_Address: Assets/Scenes/ExpeditionMock3DScene.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0e2d77d7d6cde2f5384e2a2619c6c15c
+    m_Address: Assets/Scenes/ExpeditionEvent3DScene.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4d0a90ba021f821baaac4330da95747f
+    m_Address: Assets/Scenes/BossArena3DTestScene.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: d49f5fa10f42cefc7beb12a38d368ce7, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 7c633afe05474032939170544eb6c157, type: 2}
+    - {fileID: 11400000, guid: de192ede5e134b0fa8a30db6f9bad51e, type: 2}

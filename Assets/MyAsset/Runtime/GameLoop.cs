@@ -19,6 +19,8 @@ namespace Game.Runtime
         }
 
         private static GameLoop s_Current;
+        // 外部のPlayerLoop拡張は現在のツリーに追加し、FramePhaseを置き換えない。
+        private static bool s_FramePhaseInstalled;
         private static readonly Dictionary<MonoBehaviour, FrameRegistration> s_FrameComponents = new Dictionary<MonoBehaviour, FrameRegistration>();
         private static readonly List<FrameRegistration> s_FrameSnapshot = new List<FrameRegistration>(256);
 
@@ -42,9 +44,7 @@ namespace Game.Runtime
             bool fixedInstalled = InsertAfter(ref loop,
                 typeof(UnityEngine.PlayerLoop.FixedUpdate.ScriptRunBehaviourFixedUpdate),
                 new PlayerLoopSystem { type = typeof(FixedPhase), updateDelegate = UpdateFixed });
-            bool frameInstalled = InsertAfter(ref loop,
-                typeof(UnityEngine.PlayerLoop.Update.ScriptRunBehaviourUpdate),
-                new PlayerLoopSystem { type = typeof(FramePhase), updateDelegate = UpdateFrame });
+            bool frameInstalled = TryInsertFramePhase(ref loop);
             bool lateInstalled = InsertAfter(ref loop,
                 typeof(UnityEngine.PlayerLoop.PreLateUpdate.ScriptRunBehaviourLateUpdate),
                 new PlayerLoopSystem { type = typeof(LatePhase), updateDelegate = UpdateLate });
@@ -53,6 +53,7 @@ namespace Game.Runtime
                 throw new InvalidOperationException("The current PlayerLoop is missing a game update phase.");
             }
             PlayerLoop.SetPlayerLoop(loop);
+            s_FramePhaseInstalled = true;
             s_Current = this;
         }
 
@@ -84,11 +85,12 @@ namespace Game.Runtime
         {
             if (!s_FrameComponents.Remove(component)) { return; }
             if (s_FrameComponents.Count == 0) { s_FrameSnapshot.Clear(); }
-            if (s_FrameComponents.Count == 0 && s_Current == null)
+            if (s_FrameComponents.Count == 0 && s_Current == null && s_FramePhaseInstalled)
             {
                 PlayerLoopSystem loop = PlayerLoop.GetCurrentPlayerLoop();
                 RemovePhases(ref loop, true);
                 PlayerLoop.SetPlayerLoop(loop);
+                s_FramePhaseInstalled = false;
             }
         }
 
@@ -107,36 +109,31 @@ namespace Game.Runtime
             {
                 PlayerLoopSystem loop = PlayerLoop.GetCurrentPlayerLoop();
                 RemovePhases(ref loop);
-                if (s_FrameComponents.Count > 0)
-                {
-                    InsertAfter(ref loop,
-                        typeof(UnityEngine.PlayerLoop.Update.ScriptRunBehaviourUpdate),
-                        new PlayerLoopSystem { type = typeof(FramePhase), updateDelegate = UpdateFrame });
-                }
+                bool frameInstalled = s_FrameComponents.Count > 0 && TryInsertFramePhase(ref loop);
                 PlayerLoop.SetPlayerLoop(loop);
+                s_FramePhaseInstalled = frameInstalled;
                 s_Current = null;
             }
         }
 
         private static void RegisterFrame(CharacterAnimationController animation, BaseCharacter owner)
         {
+            if (!s_FramePhaseInstalled)
+            {
+                PlayerLoopSystem loop = PlayerLoop.GetCurrentPlayerLoop();
+                if (!TryInsertFramePhase(ref loop))
+                {
+                    throw new InvalidOperationException("The current PlayerLoop is missing its frame update phase.");
+                }
+                PlayerLoop.SetPlayerLoop(loop);
+                s_FramePhaseInstalled = true;
+            }
             s_FrameComponents[animation] = new FrameRegistration
             {
                 component = animation,
                 owner = owner,
                 animation = animation,
             };
-            PlayerLoopSystem loop = PlayerLoop.GetCurrentPlayerLoop();
-            if (!ContainsFramePhase(loop))
-            {
-                if (!InsertAfter(ref loop,
-                    typeof(UnityEngine.PlayerLoop.Update.ScriptRunBehaviourUpdate),
-                    new PlayerLoopSystem { type = typeof(FramePhase), updateDelegate = UpdateFrame }))
-                {
-                    throw new InvalidOperationException("The current PlayerLoop is missing its frame update phase.");
-                }
-                PlayerLoop.SetPlayerLoop(loop);
-            }
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -148,6 +145,7 @@ namespace Game.Runtime
             PlayerLoopSystem loop = PlayerLoop.GetCurrentPlayerLoop();
             RemovePhases(ref loop);
             PlayerLoop.SetPlayerLoop(loop);
+            s_FramePhaseInstalled = false;
         }
 
         private static void BindFrameOwner(MonoBehaviour component, BaseCharacter owner)
@@ -221,18 +219,9 @@ namespace Game.Runtime
             return false;
         }
 
-        private static bool ContainsFramePhase(PlayerLoopSystem loop)
-        {
-            if (loop.type == typeof(FramePhase)) { return true; }
-            if (loop.subSystemList != null)
-            {
-                for (int i = 0; i < loop.subSystemList.Length; i++)
-                {
-                    if (ContainsFramePhase(loop.subSystemList[i])) { return true; }
-                }
-            }
-            return false;
-        }
+        private static bool TryInsertFramePhase(ref PlayerLoopSystem loop) => InsertAfter(ref loop,
+            typeof(UnityEngine.PlayerLoop.Update.ScriptRunBehaviourUpdate),
+            new PlayerLoopSystem { type = typeof(FramePhase), updateDelegate = UpdateFrame });
 
         private static void RemovePhases(ref PlayerLoopSystem loop, bool frameOnly = false)
         {

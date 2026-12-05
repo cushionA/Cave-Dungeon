@@ -23,6 +23,9 @@ namespace Game.Tests.PlayMode
             ConfigPanelTestInput.Submit(opener);
             VisualElement settings = root.Q("config-panel");
             Assert.That(settings, Is.Not.Null);
+            AddressableInitializer templates = Find<AddressableInitializer>(_title, "Expedition title");
+            Assert.IsTrue(templates.TryGetStartupAsset(ExpeditionConfigPanel.TemplateAddress, out VisualTreeAsset template));
+            Assert.AreSame(template, settings.Q("config-home").visualTreeAssetSource);
             yield return null;
             Assert.That(opener.parent.style.display.value, Is.EqualTo(DisplayStyle.None));
             Assert.That(settings.Q("config-home").Query<Button>().ToList().ConvertAll(button => button.name),

@@ -13,6 +13,17 @@ namespace Game.Tests.PlayMode
     {
         private static readonly List<GameObject> s_Grounds = new List<GameObject>();
 
+#if UNITY_EDITOR
+        public static AsyncOperation LoadEditorScene(string path) =>
+            UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(path,
+                new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Additive));
+
+        public static void UseEditorStreamingScenes(LevelStreamingController streaming, params string[] scenePaths)
+        {
+            streaming.SetEditorTestSceneLoader(LoadEditorScene, scenePaths);
+        }
+#endif
+
         /// <summary>
         /// テスト用GameManagerを生成する。
         /// </summary>

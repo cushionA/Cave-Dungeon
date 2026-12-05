@@ -6,12 +6,14 @@ namespace Game.Core
     {
         public GameObject Effect { get; }
         public AudioClip Sound { get; }
-        public bool IsConfigured => Effect != null || Sound != null;
+        public string EffectPrefabGuid { get; }
+        public bool IsConfigured => Effect != null || Sound != null || !string.IsNullOrEmpty(EffectPrefabGuid);
 
-        public AttackPresentationCue(GameObject effect, AudioClip sound)
+        public AttackPresentationCue(GameObject effect, AudioClip sound, string effectPrefabGuid = null)
         {
             Effect = effect;
             Sound = sound;
+            EffectPrefabGuid = effectPrefabGuid;
         }
     }
 }

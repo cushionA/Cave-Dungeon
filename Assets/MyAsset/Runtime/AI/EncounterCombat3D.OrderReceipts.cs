@@ -1,10 +1,13 @@
 using System.Collections.Generic;
 using Game.Core;
+using Unity.Profiling;
 
 namespace Game.Runtime
 {
     public sealed partial class EncounterCombat3D
     {
+        private static readonly ProfilerMarker s_PublishOrderReceiptsMarker = new("EncounterCombat3D.PublishOrderReceipts");
+
         private readonly Queue<(GameEvents origin, FieldOrderReceipt receipt)> _queuedOrderReceipts = new();
         private readonly List<ActorRef> _missingOrderRecipients = new();
         private bool _publishingOrderReceipts;
@@ -79,6 +82,7 @@ namespace Game.Runtime
 
         private void PublishOrderReceipts()
         {
+            using ProfilerMarker.AutoScope sample = s_PublishOrderReceiptsMarker.Auto();
             if (_driving || _publishingOrderReceipts || _queuedOrderReceipts.Count == 0) { return; }
             _publishingOrderReceipts = true;
             try

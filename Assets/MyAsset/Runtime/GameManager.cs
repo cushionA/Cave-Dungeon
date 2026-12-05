@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Game.Core;
@@ -35,9 +36,11 @@ namespace Game.Runtime
         private AIObservationCoordinator _observations;
         [SerializeField, Min(0f)] private float _fieldOrderRange = 20f;
         private RuntimeFieldOrders _fieldOrders;
+        private AddressableCombatPrefabs3D _combatPrefabs3D;
         private readonly List<int> _simulationHashes = new List<int>();
         private readonly List<ActorRef> _simulationActors = new List<ActorRef>();
         private readonly Dictionary<int, ActorRef> _decisionActors = new Dictionary<int, ActorRef>();
+        private readonly Dictionary<Collider, ActorRef> _characterBodyRefs3D = new();
         private Func<int, bool> _canApplyAIDecision;
         private readonly SimulationTickRunner _simulation = new SimulationTickRunner();
         private static readonly Func<ActorRef, CompanionMpManager> s_PeriodicDamageBarrier =
@@ -93,6 +96,14 @@ namespace Game.Runtime
         public static ProjectileManager Projectiles => GetSubManager<ProjectileManager>();
         public static ProjectileManager3D Projectiles3D => GetSubManager<ProjectileManager3D>();
 
+        internal UniTask PreloadCombatAssetsAsync() => _combatPrefabs3D.PreloadAsync();
+
+        internal static GameObject ResolveCombatPrefab3D(string guid, GameObject directPrefab)
+        {
+            if (string.IsNullOrEmpty(guid)) { return directPrefab; }
+            return Instance != null ? Instance._combatPrefabs3D.Resolve(guid, directPrefab) : null;
+        }
+
         /// <summary>
         /// EnemySpawnerManager への薄いプロキシ。
         /// </summary>
@@ -138,7 +149,8 @@ namespace Game.Runtime
             if (Instance != null && Instance != this)
             {
                 // Single ロードで前の遠征が終了した後は、同じ管理者が次周の開始シーンを担当する。
-                if (!Instance.OriginScene.isLoaded && NextPlaythrough?.StartScenePath == gameObject.scene.path)
+                if (!Instance.OriginScene.isLoaded
+                    && NextPlaythrough?.StartScenePath == ExpeditionSceneLoading.CanonicalPath(gameObject.scene.path))
                 {
                     Instance.OriginScene = gameObject.scene;
                 }
@@ -147,6 +159,7 @@ namespace Game.Runtime
             }
 
             OriginScene = gameObject.scene;
+            _combatPrefabs3D = AddressableCombatPrefabs3D.ClaimForWorld(OriginScene) ?? new AddressableCombatPrefabs3D();
             Instance = this;
             DontDestroyOnLoad(gameObject);
 
@@ -162,6 +175,14 @@ namespace Game.Runtime
             _loop.Install();
 
             InitializeSubManagers();
+            if (Application.isPlaying) { PreloadCombatAssetsOnStartup().Forget(); }
+        }
+
+        private async UniTask PreloadCombatAssetsOnStartup()
+        {
+            try { await PreloadCombatAssetsAsync(); }
+            catch (OperationCanceledException) when (_combatPrefabs3D.IsDisposed) { }
+            catch (Exception error) { Debug.LogWarning($"Could not preload 3D combat presentation assets: {error.Message}", this); }
         }
 
         /// <summary>物理観測→入力公開→共有実行/観測→全キャラ制御→物理適用を同じ固定tickで実行する。</summary>
@@ -475,7 +496,11 @@ namespace Game.Runtime
             CharacterRegistration registration = info.CreateRegistration(Physics.gravity.magnitude);
             int result = _core.RegisterCharacter(actor.ObjectHash, registration, actor,
                 ownsPermanentAbilities: actor.TryGetComponent<PlayerProgression3D>(out _));
-            if (_core.Actors.TryGet(actor.ObjectHash, out ActorRef registered)) { _spatialSampler.Sample(actor, registered); }
+            if (TryGetRegisteredActor(actor, out ActorRef reference))
+            {
+                if (actor.Body != null) { _characterBodyRefs3D[actor.Body] = reference; }
+                _spatialSampler.Sample(actor, reference);
+            }
             WarnIfCapacityUsageHigh();
             return result;
         }
@@ -495,6 +520,21 @@ namespace Game.Runtime
             {
                 Instance._spatialSampler.Sample(character, actor);
             }
+        }
+
+        // コンポーネントだけを無効化した身体は命中対象から外すが、地形にはしない。
+        internal static bool TryGetCharacterCollider(Collider collider, out ActorRef actor)
+        {
+            actor = default;
+            if (collider == null) { return false; }
+            GameManager world = Instance;
+            if (world != null && world._characterBodyRefs3D.TryGetValue(collider, out actor)) { return true; }
+
+            // 装備などの子は実行中に増減・移動する。現在の親から所有者を引く。
+            if (!CharacterActor3D.TryGetColliderOwner(collider.transform, out CharacterActor3D owner)
+                || !collider.gameObject.activeInHierarchy) { return false; }
+            if (world != null) { world.TryGetRegisteredActor(owner, out actor); }
+            return true;
         }
 
         internal bool TryGetRegisteredActor(ManagedCharacter character, out ActorRef actor)
@@ -531,7 +571,14 @@ namespace Game.Runtime
         {
             if (_core != null && _core.IsInitialized)
             {
-                if (_core.Actors.TryGet(hash, out ActorRef actor)) { _fieldOrders.Forget(actor); }
+                if (_core.Actors.TryGet(hash, out ActorRef actor))
+                {
+                    if (_core.Data.GetManaged(hash) is CharacterActor3D body && body != null && !ReferenceEquals(body.Body, null))
+                    {
+                        _characterBodyRefs3D.Remove(body.Body);
+                    }
+                    _fieldOrders.Forget(actor);
+                }
                 _core.UnregisterCharacter(hash);
                 _actions?.ReleaseDefinitions(actor);
                 // 下回ったら再警告できるようフラグ復帰
@@ -572,11 +619,16 @@ namespace Game.Runtime
             if (Instance == this)
             {
                 _loop?.Dispose();
+                ProjectileManager3D projectiles = Projectiles3D;
+                if (projectiles != null) { projectiles.ClearAll(); }
+                AttackPresentation3D.ClearAll();
                 _fieldOrders?.Dispose();
                 _observations?.Dispose();
                 _statusEffectPresentation?.Dispose();
                 _actions?.Dispose();
                 _core?.Dispose();
+                _characterBodyRefs3D.Clear();
+                _combatPrefabs3D.ReleaseAfterDestroyAsync().Forget();
                 _subManagers.Clear();
                 Instance = null;
             }

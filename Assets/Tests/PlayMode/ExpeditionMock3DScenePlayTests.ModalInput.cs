@@ -53,7 +53,11 @@ namespace Game.Tests.PlayMode
                 new[] { new ExpeditionSquad.Selection("goblin-engineer", 2) }));
             PlaceKnight(knight, post.transform.position + new Vector3(0f, .05f, -.65f));
             Assert.IsTrue(post.TryInteract(knight));
-            var root = Find<ExpeditionSquadPanel>("Expedition squad panel").GetComponent<UIDocument>().rootVisualElement;
+            UIDocument document = Find<ExpeditionSquadPanel>("Expedition squad panel").GetComponent<UIDocument>();
+            AddressableInitializer templates = GameManager.LevelStreaming.GetComponent<AddressableInitializer>();
+            Assert.IsTrue(templates.TryGetStartupAsset(ExpeditionDocumentTemplates3D.SquadAddress, out VisualTreeAsset template));
+            Assert.AreSame(template, document.visualTreeAsset);
+            VisualElement root = document.rootVisualElement;
             Submit(root, "expedition-reinforcements");
             yield return null;
             yield return null;
@@ -89,6 +93,9 @@ namespace Game.Tests.PlayMode
             var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
             var post = Find<NpcInteraction3D>("Tactics post");
             var editor = Find<CompanionAISettingsController>("Expedition companion AI settings");
+            AddressableInitializer templates = GameManager.LevelStreaming.GetComponent<AddressableInitializer>();
+            Assert.IsTrue(templates.TryGetStartupAsset(ExpeditionDocumentTemplates3D.CompanionSettingsAddress, out VisualTreeAsset template));
+            Assert.AreSame(template, editor.GetComponent<UIDocument>().visualTreeAsset);
             PlaceKnight(knight, post.transform.position + new Vector3(0f, .05f, -1.2f));
             var input = knight.GetComponent<PlayerInput>();
             var pad = InputSystem.AddDevice<Gamepad>();

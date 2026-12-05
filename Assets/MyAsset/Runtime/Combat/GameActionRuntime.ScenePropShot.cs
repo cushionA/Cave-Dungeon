@@ -26,7 +26,7 @@ namespace Game.Runtime
                 || bullet.features != BulletFeature.None || bullet.spawnOffset != Vector2.zero) { return false; }
 
             profile = bullet;
-            projectilePrefab = magic.projectilePrefab;
+            projectilePrefab = GameManager.ResolveCombatPrefab3D(magic.projectilePrefabGuid, magic.projectilePrefab);
             return true;
         }
     }

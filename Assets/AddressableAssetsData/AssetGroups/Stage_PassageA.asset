@@ -15,6 +15,11 @@ MonoBehaviour:
   m_GroupName: Stage_PassageA
   m_GUID: da38b7f865d0034ba9e663632b3c5020
   m_SerializeEntries:
+  - m_GUID: 0bd80cce3f61e4da89edf9041733ef90
+    m_Address: Assets/Scenes/StreamingAreaA3DTestScene.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fdff197617d64f7489748f34d3a446e5
     m_Address: material/stage/passage-a-floor
     m_ReadOnly: 0

@@ -479,16 +479,17 @@ namespace Game.Runtime
                     continue;
                 }
 
-                CharacterActor3D target = hit.GetComponentInParent<CharacterActor3D>();
-                if (!CanHit3D(target, world, profile.targetLayers, context)
-                    || !CanRegisterSpatialHit(combat, target.Actor, phaseTime)) { continue; }
+                if (!GameManager.TryGetCharacterCollider(hit, out ActorRef targetRef) || !targetRef.IsValid
+                    || _data.GetManaged(targetRef.Hash) is not CharacterActor3D target
+                    || !CanHit3D(target, world, profile.targetLayers, context)
+                    || !CanRegisterSpatialHit(combat, targetRef, phaseTime)) { continue; }
                 if (multiLock)
                 {
-                    if (combat.multiLockTargets.Contains(target.Actor)
-                        && _spatialTargeting.TryGetCandidate(owner, target.Actor, profile, AttackTargetRelation.Hostile,
+                    if (combat.multiLockTargets.Contains(targetRef)
+                        && _spatialTargeting.TryGetCandidate(owner, targetRef, profile, AttackTargetRelation.Hostile,
                             combat.multiLockRange, requireSight: true, out _))
                     {
-                        hits.TryAdd(target.Actor);
+                        hits.TryAdd(targetRef);
                     }
                     continue;
                 }
@@ -496,7 +497,7 @@ namespace Game.Runtime
                 Vector3 offset = target.Body.bounds.center - origin;
                 float distance = offset.sqrMagnitude;
                 if (distance > nearestDistance || (distance == nearestDistance && nearest != null
-                    && target.Actor.Hash >= nearest.Actor.Hash)) { continue; }
+                    && targetRef.Hash >= nearest.Actor.Hash)) { continue; }
                 if (distance > 0f && world.Raycast(origin, offset.normalized, Mathf.Sqrt(distance),
                     profile.obstructionLayers, QueryTriggerInteraction.Ignore)) { continue; }
 

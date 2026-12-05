@@ -23,6 +23,9 @@ namespace Game.Tests.PlayMode
             Button items = root.Q<Button>("prep-tab-items");
             Button settings = root.Q<Button>("prep-tab-settings");
             Assert.That(battle, Is.Not.Null);
+            AddressableInitializer templates = GameManager.LevelStreaming.GetComponent<AddressableInitializer>();
+            Assert.IsTrue(templates.TryGetStartupAsset(ExpeditionLoadoutPanel3D.PreparationAddress, out VisualTreeAsset tabsTemplate));
+            Assert.AreSame(tabsTemplate, battle.visualTreeAssetSource);
             Assert.That(items?.parent, Is.SameAs(battle.parent));
             Assert.That(settings?.parent, Is.SameAs(battle.parent));
             Assert.That(root.panel.focusController.focusedElement, Is.SameAs(battle));
@@ -54,12 +57,18 @@ namespace Game.Tests.PlayMode
             Submit(root, "prep-tab-items");
             yield return null;
             Assert.That(items.ClassListContains("expedition-menu-tab--selected"), Is.True);
-            Assert.That(root.Q("prep-page-items").Q("item-display-mode"), Is.Not.Null);
+            VisualElement itemDisplay = root.Q("prep-page-items").Q("item-display-mode");
+            Assert.That(itemDisplay, Is.Not.Null);
+            Assert.IsTrue(templates.TryGetStartupAsset(ExpeditionLoadoutPanel3D.InventoryPageAddress, out VisualTreeAsset pageTemplate));
+            Assert.AreSame(pageTemplate, itemDisplay.visualTreeAssetSource);
             Assert.That(root.Q("prep-page-loadout").resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
 
             Submit(root, "prep-tab-settings");
             Submit(root, "config-bindings");
-            Assert.That(root.Q("prep-page-settings").Q("config-binding-list"), Is.Not.Null);
+            VisualElement bindingList = root.Q("prep-page-settings").Q("config-binding-list");
+            Assert.That(bindingList, Is.Not.Null);
+            Assert.IsTrue(templates.TryGetStartupAsset(ExpeditionConfigPanel.TemplateAddress, out VisualTreeAsset configTemplate));
+            Assert.AreSame(configTemplate, bindingList.visualTreeAssetSource);
             Assert.That(items.parent.resolvedStyle.display, Is.Not.EqualTo(DisplayStyle.None));
             Assert.That(settings.ClassListContains("expedition-menu-tab--selected"), Is.True);
             ConfigPanelTestInput.Cancel(root.Q<Button>("config-back"));

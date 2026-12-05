@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
 
 namespace Game.Core
 {
@@ -16,6 +17,8 @@ namespace Game.Core
         [SerializeField, Min(0), Tooltip("効果発揮時に消費するMP。個数の消費とは独立して設定する。")]
         private int mpCost;
         [SerializeField, Min(1)] private int maxStack = 99;
+        [SerializeField, Tooltip("使用時に再生する、combat-presentation ラベル付きのPrefab。")]
+        private AssetReferenceGameObject effectPrefabReference;
         [SerializeField] private GameObject effectPrefab;
         [SerializeField] private Vector3 effectOffset;
         [SerializeField, Min(0.01f)] private float effectLifetime = 1.25f;
@@ -30,6 +33,7 @@ namespace Game.Core
         public int MpCost => mpCost;
         public int MaxStack => maxStack;
         public GameObject EffectPrefab => effectPrefab;
+        public string EffectPrefabGuid => effectPrefabReference?.AssetGUID;
         public Vector3 EffectOffset => effectOffset;
         public float EffectLifetime => effectLifetime;
 

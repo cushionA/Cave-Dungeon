@@ -8,6 +8,8 @@ namespace Game.Runtime
     /// <summary>タイトルの設定画面と戦闘準備の設定タブは同じビューと入力を使用する。</summary>
     internal sealed partial class ExpeditionConfigPanel
     {
+        internal const string TemplateAddress = "ui/config/expedition-config";
+
         private enum Page { Home, Keys, Audio, Display }
         private (VisualElement content, Label heading)[] _pages;
         private Page _page;

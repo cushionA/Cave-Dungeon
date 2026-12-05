@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
@@ -197,7 +198,7 @@ namespace Game.Tests.PlayMode
             const string shortA = "StreamingAreaA3DTestScene";
             Assert.IsTrue(streaming.RequestAreaLoad(shortA));
             // The external caller reserves its instance after the request but before the queue is processed.
-            AsyncOperation externalLoad = SceneManager.LoadSceneAsync(k_AreaA, LoadSceneMode.Additive);
+            AsyncOperation externalLoad = TestSceneHelper.LoadEditorScene(k_AreaA);
             _unmanaged = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
             streaming.Orchestrator.ProcessQueue();
             Assert.IsFalse(streaming.Orchestrator.IsAreaLoadPending(k_AreaA));
@@ -252,7 +253,7 @@ namespace Game.Tests.PlayMode
             Scene owned = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
             int beforeExternalCopy = SceneManager.sceneCount;
             Assert.IsFalse(LevelStreamingController.FindNewlyAddedArea(beforeExternalCopy, k_AreaA).IsValid());
-            AsyncOperation externalLoad = SceneManager.LoadSceneAsync(k_AreaA, LoadSceneMode.Additive);
+            AsyncOperation externalLoad = TestSceneHelper.LoadEditorScene(k_AreaA);
             _unmanaged = SceneManager.GetSceneAt(SceneManager.sceneCount - 1);
             Assert.AreNotEqual(owned, _unmanaged);
             yield return externalLoad;
@@ -927,7 +928,6 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Data.GetVitals(knight.Actor.Hash).currentHp, Is.LessThan(fullHp));
         }
 
-#if UNITY_EDITOR
         [UnityTest]
         public IEnumerator StreamedQuest_UsesThePersistentJournalAndKeepsProgressAfterUnloading()
         {
@@ -987,15 +987,10 @@ namespace Game.Tests.PlayMode
             SetField(giver, "objective", objective);
             return giver;
         }
-#endif
 
         private Keyboard SetUpInteractionInput(CharacterActor3D knight)
         {
-#if UNITY_EDITOR
             InputActionAsset source = UnityEditor.AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/InputSystem_Actions.inputactions");
-#else
-            InputActionAsset source = InputSystem.actions;
-#endif
             Assert.IsNotNull(source);
             _actions = InputActionAsset.FromJson(source.ToJson());
             _devices = new InputTestFixture();
@@ -1045,6 +1040,7 @@ namespace Game.Tests.PlayMode
             GameObject manager = NewRoot("Streaming test GameManager", Vector3.zero);
             manager.SetActive(false);
             LevelStreamingController streaming = manager.AddComponent<LevelStreamingController>();
+            TestSceneHelper.UseEditorStreamingScenes(streaming, k_AreaA, k_AreaB);
             SetField(streaming, "persistentSceneName", _origin.name);
             manager.AddComponent<GameManager>();
             manager.SetActive(true);
@@ -1150,3 +1146,4 @@ namespace Game.Tests.PlayMode
         }
     }
 }
+#endif

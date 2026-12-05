@@ -16,6 +16,8 @@ Section: 3 — 世界の広がり
 
 `ExpeditionSummonDeployment3D` の `Exploration Leader` に騎士を設定すると、通常編成で出撃した魔物が同じ物理空間で騎士に歩いて追従する。停止距離は `Follow Distance` で設定する。集団戦の固定更新で移動した個体は、そのステップの追従を省く。遭遇が固定ステップの途中で始まるか終わる場合も、移動と重力はモーターで一度だけ適用する。戦闘専用の増援は遭遇側で管理する。[遠征の出撃と同行](../../Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs)・[3D移動](../../Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs)
 
+遠征モックの種族欄にはアクター本体と外見の `AssetReferenceGameObject` を設定する。プレハブは遠征開始時に `combat-presentation` ラベルで取得し、出撃先のシーンで同期生成する。[戦闘素材の先読み](../../Assets/MyAsset/Runtime/Streaming/AddressableCombatPrefabs3D.cs)
+
 読み込みが成功すると、臨時増援を解除する。出撃中の通常召喚は、読み込んだスロット・周回と、確定編成の種・体数が出撃時と一致すれば同行を続ける。これらが変わった場合は以前の実体を解除し、復元した確定編成を出撃操作で呼べる。読み込みに失敗した場合は、出撃中の個体と遭遇を保持する。[遠征の出撃と同行](../../Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs)
 
 依頼試験シーンのシスターには、通常編成の死亡補充を有効にできる `Refill Casualties` を設定する。出撃会話を選ぶと、同じスロット・周回・確定編成で生存個体が残る通常部隊の死亡分だけを既存の出現地点へ呼び出せる。出現地点の不足や進行中の遭遇では補充を拒否する。残存個体、確定編成、取得済みの種はそのまま使う。個別に解除した召喚は死亡数に含まれない。

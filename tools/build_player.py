@@ -10,13 +10,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO_LIST = ROOT / "config" / "player-demo-audio.txt"
-EXPEDITION = [
-    "Assets/Scenes/ExpeditionTitle3DTestScene.unity",
-    "Assets/Scenes/ExpeditionMock3DScene.unity",
-    "Assets/Scenes/ExpeditionEvent3DScene.unity",
-    "Assets/Scenes/StreamingAreaA3DTestScene.unity",
-    "Assets/Scenes/StreamingAreaB3DTestScene.unity",
-]
+EXPEDITION = ["Assets/Scenes/ExpeditionBootstrap.unity"]
 TARGETS = ["StandaloneWindows64", "StandaloneLinux64", "WebGL", "Android", "iOS"]
 
 

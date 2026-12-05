@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using Game.Core;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -9,8 +11,13 @@ namespace Game.Runtime
     [DisallowMultipleComponent]
     public sealed partial class EncounterCombat3D : MonoBehaviour
     {
+        private static readonly ProfilerMarker s_FixedUpdateMarker = new("EncounterCombat3D.FixedUpdate");
+        private static readonly ProfilerMarker s_CaptureFrameMarker = new("EncounterCombat3D.CaptureFrame");
+        private static readonly ProfilerMarker s_DriveMarker = new("EncounterCombat3D.Drive");
+
         private const float StationArrival = 0.32f;
         private const float VerticalArrival = 0.6f;
+        private static readonly Comparison<EncounterCombatant3D> s_CompareAssignmentPriority = CompareAssignmentPriority;
 
         private sealed class Order
         {
@@ -384,6 +391,7 @@ namespace Game.Runtime
 
         private void FixedUpdate()
         {
+            using ProfilerMarker.AutoScope sample = s_FixedUpdateMarker.Auto();
             ObserveObjective();
             GameActionRuntime actions = GameManager.Actions;
             if (!IsRunning || actions == null)
@@ -533,6 +541,7 @@ namespace Game.Runtime
 
         private void CaptureFrame()
         {
+            using ProfilerMarker.AutoScope sample = s_CaptureFrameMarker.Auto();
             SyncKnowledgeAttempt();
             _participants.Clear();
             _activeCombatants.Clear();
@@ -554,7 +563,7 @@ namespace Game.Runtime
             {
                 _openingKnightReported = ReportContact(openingKnightObserver, currentKnight);
             }
-            _activeCombatants.Sort(CompareAssignmentPriority);
+            _activeCombatants.Sort(s_CompareAssignmentPriority);
             ActorRef sister = alliedCommander != null ? alliedCommander.Actor : default;
             _observation.Capture(_participants, sightRange, obstructionLayers, gameObject.scene, sister);
             PruneApproachSightings();
@@ -568,6 +577,7 @@ namespace Game.Runtime
         private void Drive(EncounterCombatant3D member, CharacterActor3D actor, CharacterBelong faction,
             GameActionRuntime actions)
         {
+            using ProfilerMarker.AutoScope sample = s_DriveMarker.Auto();
             ActorRef owner = actor.Actor;
             if (member.Attack != null && _orders.TryGetValue(faction, out Order focus) && focus.action == BroadcastAction.FocusFire)
             {
@@ -1305,7 +1315,7 @@ namespace Game.Runtime
 
         private bool IsValidSurface(Collider surface) => surface != null && surface.enabled && surface.gameObject.activeInHierarchy
             && !surface.isTrigger && surface.gameObject.scene == gameObject.scene
-            && surface.GetComponentInParent<CharacterActor3D>() == null;
+            && !GameManager.TryGetCharacterCollider(surface, out _);
 
         private static CharacterBelong Faction(CharacterActor3D actor)
             => GameManager.Data.GetFlags(actor.Actor.Hash).Belong & (CharacterBelong.Ally | CharacterBelong.Enemy);

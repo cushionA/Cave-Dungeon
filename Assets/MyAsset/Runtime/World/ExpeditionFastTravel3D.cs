@@ -114,8 +114,7 @@ namespace Game.Runtime
             string path = destination.areaScenePath;
             if (!loaded)
             {
-                int index = SceneUtility.GetBuildIndexByScenePath(path);
-                if (_streaming == null || index < 0 || !Application.CanStreamedLevelBeLoaded(index)
+                if (_streaming == null || !streaming.CanLoadArea(path)
                     || (_preload = _streaming.RequestAreaPreload(path)) == null)
                 {
                     FailTravel();
@@ -281,7 +280,8 @@ namespace Game.Runtime
 
         private bool IsVisited(Destination destination) => GameManager.Flags is FlagManager flags
             && (flags.GetGlobalFlag(VisitKey(destination))
-                || flags.GetGlobalFlag(k_VisitPrefix + gameObject.scene.path + "#" + destination.pointId));
+                || flags.GetGlobalFlag(k_VisitPrefix + ExpeditionSceneLoading.CanonicalPath(gameObject.scene.path)
+                    + "#" + destination.pointId));
 
         private static string VisitKey(Destination destination) => k_VisitPrefix + destination.pointId;
     }

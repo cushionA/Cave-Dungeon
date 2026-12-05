@@ -404,7 +404,7 @@ namespace Game.Runtime
         private bool IsOrderSurface(Collider surface) => surface != null && surface.enabled && surface.gameObject.activeInHierarchy
             && !surface.isTrigger && IsOrderScene(gameObject.scene, surface.gameObject.scene)
             && (followGroundLayers.value & (1 << surface.gameObject.layer)) != 0
-            && surface.GetComponentInParent<CharacterActor3D>() == null;
+            && !GameManager.TryGetCharacterCollider(surface, out _);
 
         private static bool IsOrderScene(Scene persistent, Scene candidate)
             => persistent == candidate || GameManager.LevelStreaming?.IsLoadedAreaOf(persistent, candidate) == true;

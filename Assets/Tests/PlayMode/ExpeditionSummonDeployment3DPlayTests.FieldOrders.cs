@@ -317,6 +317,7 @@ namespace Game.Tests.PlayMode
             Assert.That(_deployment.ActiveExplorationOrder, Is.Null);
         }
 
+#if UNITY_EDITOR
         [UnityTest]
         public IEnumerator ExplorationKeyboardDefend_AcceptsManagedAreaFloorUntilItUnloads()
         {
@@ -326,6 +327,7 @@ namespace Game.Tests.PlayMode
             yield return SceneManager.UnloadSceneAsync(originalRoom);
 
             LevelStreamingController streaming = GameManager.LevelStreaming;
+            TestSceneHelper.UseEditorStreamingScenes(streaming, k_OrderAreaPath);
             _streamsOrderArea = true;
             Assert.That(streaming.RequestAreaLoad(k_OrderAreaPath), Is.True);
             float deadline = Time.realtimeSinceStartup + 5f;
@@ -378,6 +380,7 @@ namespace Game.Tests.PlayMode
             Assert.That(_deployment.ActiveExplorationOrder, Is.Null);
             Assert.That(scout.Actor, Is.EqualTo(identity));
         }
+#endif
 
         [UnityTest]
         public IEnumerator ExplorationRally_ReceiptsStayWithTheIssuingEventSession()

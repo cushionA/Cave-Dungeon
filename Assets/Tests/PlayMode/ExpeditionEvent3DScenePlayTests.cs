@@ -11,11 +11,15 @@ using NUnit.Framework;
 using R3;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.Playables;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
+using UnityEngine.ResourceManagement;
+using UnityEngine.ResourceManagement.AsyncOperations;
+using UnityEngine.ResourceManagement.ResourceProviders;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -23,6 +27,15 @@ using Object = UnityEngine.Object;
 
 namespace Game.Tests.PlayMode
 {
+    internal sealed class FailedAddressableSceneLoad : AsyncOperationBase<SceneInstance>
+    {
+        internal const string ErrorMessage = "Addressable scene provider failed";
+        internal bool Released { get; private set; }
+        protected override void Execute() { }
+        protected override void Destroy() => Released = true;
+        internal void Fail() => Complete(default, false, ErrorMessage);
+    }
+
     public sealed class ExpeditionEvent3DScenePlayTests
     {
         private const string k_MockScene = "Assets/Scenes/ExpeditionMock3DScene.unity";
@@ -204,6 +217,92 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AuthoredMemorial_DisablingTheEntranceDuringLoadUnloadsTheLateScene()
+        {
+            CharacterActor3D knight = FindRoot(_mock, "[PLACEHOLDER] Knight").GetComponent<CharacterActor3D>();
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            Camera gameplayCamera = input.camera;
+            InputActionMap playerMap = input.currentActionMap;
+            _entry = FindRoot(_mock, "Expedition event entrance").GetComponent<ExpeditionEventEntry3D>();
+            Scene lateArrival = default;
+            bool arrived = false;
+
+            void CloseDuringActivation(Scene scene, LoadSceneMode mode)
+            {
+                if (mode != LoadSceneMode.Additive
+                    || !string.Equals(scene.path, k_EventScene, StringComparison.OrdinalIgnoreCase)) { return; }
+                lateArrival = scene;
+                arrived = true;
+                _entry.enabled = false;
+            }
+
+            SceneManager.sceneLoaded += CloseDuringActivation;
+            try
+            {
+                Assert.IsTrue(_entry.TryPlay());
+                Assert.IsFalse(input.inputIsActive);
+                yield return WaitFor(() => arrived && !_entry.IsPlaying,
+                    "Closing at activation must release the exact event scene.");
+            }
+            finally { SceneManager.sceneLoaded -= CloseDuringActivation; }
+
+            Assert.IsFalse(lateArrival.isLoaded);
+            Assert.IsFalse(_entry.HasCompleted);
+            Assert.IsTrue(gameplayCamera.isActiveAndEnabled);
+            Assert.IsTrue(input.inputIsActive);
+            Assert.AreSame(playerMap, input.currentActionMap);
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredMemorial_WhenAddressableSceneLoadFails_ReleasesHandleAndRestoresInput()
+        {
+            CharacterActor3D knight = FindRoot(_mock, "[PLACEHOLDER] Knight").GetComponent<CharacterActor3D>();
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            InputActionMap playerMap = input.currentActionMap;
+            InputAction attack = playerMap.FindAction("Attack", throwIfNotFound: true);
+            attack.Disable();
+            _entry = FindRoot(_mock, "Expedition event entrance").GetComponent<ExpeditionEventEntry3D>();
+            var failed = new FailedAddressableSceneLoad();
+            AsyncOperationHandle<SceneInstance> load = default;
+            _entry.LoadAddressableSceneForTest = _ => load = Addressables.ResourceManager.StartOperation(failed, default);
+            Action<AsyncOperationHandle, Exception> previous = ResourceManager.ExceptionHandler;
+            Exception providerError = null;
+            ResourceManager.ExceptionHandler = (handle, error) =>
+            {
+                if (handle.Equals((AsyncOperationHandle)load)) { providerError = error; }
+                else { previous?.Invoke(handle, error); }
+            };
+            try
+            {
+                Assert.IsTrue(_entry.TryPlay());
+                Assert.IsFalse(input.inputIsActive);
+                yield return WaitFor(() => load.IsValid(), "The event path must reach the Addressable scene provider.");
+                failed.Fail();
+                yield return WaitFor(() => !_entry.IsPlaying && failed.Released,
+                    "A failed scene load must release its handle and end the event.");
+            }
+            finally
+            {
+                if (load.IsValid() && !load.IsDone) { failed.Fail(); }
+                ResourceManager.ExceptionHandler = previous;
+                _entry.LoadAddressableSceneForTest = null;
+            }
+
+            Assert.That(providerError?.Message, Is.EqualTo(FailedAddressableSceneLoad.ErrorMessage));
+            Assert.IsFalse(load.IsValid());
+            Assert.IsFalse(_entry.HasCompleted);
+            Assert.IsFalse(SceneManager.GetSceneByPath(k_EventScene).isLoaded);
+            Assert.IsTrue(input.camera.isActiveAndEnabled);
+            Assert.IsTrue(input.inputIsActive);
+            Assert.AreSame(playerMap, input.currentActionMap);
+            Assert.IsFalse(attack.enabled);
+            Assert.IsTrue(_entry.TryPlay(), "The failed visit must leave the entrance available for retry.");
+            yield return WaitFor(() => !input.camera.enabled, "Retry must reach the authored memorial.");
+            _entry.Skip();
+            yield return WaitFor(() => !_entry.IsPlaying, "Retry must return to exploration.");
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredMemorial_SavedVignetteFollowsTheEventCameraAndReturnsToGameplay()
         {
             using DeviceSettingsTestScope preferences = new();
@@ -254,6 +353,7 @@ namespace Game.Tests.PlayMode
 
         private IEnumerator VerifyEvent(bool skip)
         {
+            Assert.Less(SceneUtility.GetBuildIndexByScenePath(k_EventScene), 0);
             CharacterActor3D knight = FindRoot(_mock, "[PLACEHOLDER] Knight").GetComponent<CharacterActor3D>();
             PlayerInput input = knight.GetComponent<PlayerInput>();
             input.SwitchCurrentControlScheme("Gamepad", _pad);

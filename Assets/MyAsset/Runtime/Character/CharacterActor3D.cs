@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
 using CharacterInfo = Game.Core.CharacterInfo;
@@ -9,11 +10,14 @@ namespace Game.Runtime
     [RequireComponent(typeof(CharacterMotor3D), typeof(DamageReceiver))]
     public sealed partial class CharacterActor3D : ManagedCharacter
     {
+        private static readonly Dictionary<Transform, CharacterActor3D> s_ColliderOwners = new();
+
         [SerializeField] private CharacterInfo characterInfo;
         [SerializeField, Tooltip("共通アクションを表示するモデル側のアニメーション制御。")]
         private CharacterAnimationController animationController;
 
         private GameManager _world;
+        private Transform _colliderOwnerTransform;
         private DamageReceiver _damageReceiver;
         private int _objectHash;
         private ActorRef _animationOwner;
@@ -51,6 +55,8 @@ namespace Game.Runtime
             Motor = GetComponent<CharacterMotor3D>();
             Motor.BindStatusOwner(this);
             Body = Motor.GetBody();
+            _colliderOwnerTransform = transform;
+            s_ColliderOwners.Add(_colliderOwnerTransform, this);
         }
 
         private void OnEnable() => Register();
@@ -72,7 +78,7 @@ namespace Game.Runtime
 
         private void Register()
         {
-            if (characterInfo == null || Actor.IsValid || GameManager.Instance == null) { return; }
+            if (Actor.IsValid || GameManager.Instance == null || characterInfo == null) { return; }
             _world = GameManager.Instance;
             _world.RegisterCharacter(this, characterInfo);
             ActorRef actor = Actor;
@@ -85,6 +91,24 @@ namespace Game.Runtime
                 _animationOwner = actor;
                 animationController.Initialize3D(this, actor);
             }
+        }
+
+        private void OnDestroy()
+        {
+            if (!ReferenceEquals(_colliderOwnerTransform, null)) { s_ColliderOwners.Remove(_colliderOwnerTransform); }
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ClearColliderOwners() => s_ColliderOwners.Clear();
+
+        internal static bool TryGetColliderOwner(Transform contact, out CharacterActor3D owner)
+        {
+            for (Transform candidate = contact; candidate != null; candidate = candidate.parent)
+            {
+                if (s_ColliderOwners.TryGetValue(candidate, out owner)) { return true; }
+            }
+            owner = null;
+            return false;
         }
 
         internal void PrepareObservationTick(float deltaTime)

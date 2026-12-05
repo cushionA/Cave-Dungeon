@@ -73,7 +73,8 @@ namespace Game.Runtime
 
         private void LateUpdate()
         {
-            VisualElement root = _document.isActiveAndEnabled ? _document.rootVisualElement : null;
+            VisualElement root = _document.isActiveAndEnabled && _document.visualTreeAsset != null
+                ? _document.rootVisualElement : null;
             if (!ReferenceEquals(_root, root))
             {
                 _root = root;

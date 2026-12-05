@@ -60,6 +60,8 @@
 
 ### experiments/
 
+- [2026-12-05 3D戦闘の固定更新と衝突設定の計測](experiments/2026-12-05_3d-combat-tick-profile.md)
+- [2026-12-05 遠征シーンと生成素材のAddressables構成](experiments/2026-12-05_expedition-addressables-layout.md)
 - [2026-12-03 Skill & Attack Indicators と遠征の地面予告](experiments/2026-12-03_skill-attack-indicators.md)
 - [2026-11-25 3D遠征モックの確認範囲](experiments/2026-11-25_expedition-mock-3d.md)
 - [2026-11-24 戦闘中に装置を使うAIの実験](experiments/2026-11-24_ai-terrain-gimmicks.md)
