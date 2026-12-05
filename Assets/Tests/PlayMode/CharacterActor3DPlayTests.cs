@@ -139,6 +139,30 @@ namespace Game.Tests.PlayMode
         }
 
         [Test]
+        public void ColliderLookup_AfterNestedChildChanges_RefreshesTheCurrentGeneration()
+        {
+            CharacterActor3D character = CreateActor3D(CharacterBelong.Enemy, CharacterFeature.Minion);
+            ActorRef generation = character.Actor;
+            Assert.That(generation.IsValid, Is.True);
+
+            GameObject attachment = new GameObject("Runtime attachment");
+            attachment.transform.SetParent(character.transform, false);
+            GameObject nested = new GameObject("Nested collider");
+            _created.Add(nested);
+            Collider collider = nested.AddComponent<BoxCollider>();
+            nested.transform.SetParent(attachment.transform, false);
+            character.RefreshColliders();
+            Assert.That(GameManager.TryGetCharacterCollider(collider, out ActorRef owner), Is.True);
+            Assert.That(owner, Is.EqualTo(generation));
+
+            nested.transform.SetParent(null, false);
+            character.RefreshColliders();
+            Assert.That(GameManager.TryGetCharacterCollider(collider, out _), Is.False);
+            Assert.That(GameManager.TryGetCharacterCollider(character.Body, out owner), Is.True);
+            Assert.That(owner, Is.EqualTo(generation));
+        }
+
+        [Test]
         public void ColliderLookup_WhenColliderIsTerrain_HasNoActor()
         {
             GameObject terrain = new GameObject("Terrain");
