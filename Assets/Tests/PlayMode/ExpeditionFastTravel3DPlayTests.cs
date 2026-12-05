@@ -72,6 +72,7 @@ namespace Game.Tests.PlayMode
 
             GameObject manager = CreateInactive(_origin, "Fast travel world", Vector3.zero);
             _streaming = manager.AddComponent<LevelStreamingController>();
+            TestSceneHelper.UseEditorStreamingScenes(_streaming, k_OriginPath, k_DestinationPath, k_ConcurrentPath);
             SetField(_streaming, "persistentSceneName", _origin.name);
             manager.AddComponent<GameManager>();
             manager.SetActive(true);

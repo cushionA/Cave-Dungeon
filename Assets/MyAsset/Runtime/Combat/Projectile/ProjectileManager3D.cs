@@ -161,7 +161,8 @@ namespace Game.Runtime
             if (shot == null) { return false; }
             shot.explosiveContact = explosiveContact;
             GameObject warning = null;
-            return ActivateShot(shot, magic.projectilePrefab, ref warning);
+            return ActivateShot(shot, GameManager.ResolveCombatPrefab3D(magic.projectilePrefabGuid, magic.projectilePrefab),
+                ref warning);
         }
 
         internal void SpawnSpread(Scene scene, Vector3 position, Vector3 direction, float spreadAngle,

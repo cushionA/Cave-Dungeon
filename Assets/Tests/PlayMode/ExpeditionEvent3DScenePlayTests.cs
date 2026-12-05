@@ -204,6 +204,43 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AuthoredMemorial_DisablingTheEntranceDuringLoadUnloadsTheLateScene()
+        {
+            CharacterActor3D knight = FindRoot(_mock, "[PLACEHOLDER] Knight").GetComponent<CharacterActor3D>();
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            Camera gameplayCamera = input.camera;
+            InputActionMap playerMap = input.currentActionMap;
+            _entry = FindRoot(_mock, "Expedition event entrance").GetComponent<ExpeditionEventEntry3D>();
+            Scene lateArrival = default;
+            bool arrived = false;
+
+            void CloseDuringActivation(Scene scene, LoadSceneMode mode)
+            {
+                if (mode != LoadSceneMode.Additive
+                    || !string.Equals(scene.path, k_EventScene, StringComparison.OrdinalIgnoreCase)) { return; }
+                lateArrival = scene;
+                arrived = true;
+                _entry.enabled = false;
+            }
+
+            SceneManager.sceneLoaded += CloseDuringActivation;
+            try
+            {
+                Assert.IsTrue(_entry.TryPlay());
+                Assert.IsFalse(input.inputIsActive);
+                yield return WaitFor(() => arrived && !_entry.IsPlaying,
+                    "Closing at activation must release the exact event scene.");
+            }
+            finally { SceneManager.sceneLoaded -= CloseDuringActivation; }
+
+            Assert.IsFalse(lateArrival.isLoaded);
+            Assert.IsFalse(_entry.HasCompleted);
+            Assert.IsTrue(gameplayCamera.isActiveAndEnabled);
+            Assert.IsTrue(input.inputIsActive);
+            Assert.AreSame(playerMap, input.currentActionMap);
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredMemorial_SavedVignetteFollowsTheEventCameraAndReturnsToGameplay()
         {
             using DeviceSettingsTestScope preferences = new();
@@ -254,6 +291,7 @@ namespace Game.Tests.PlayMode
 
         private IEnumerator VerifyEvent(bool skip)
         {
+            Assert.Less(SceneUtility.GetBuildIndexByScenePath(k_EventScene), 0);
             CharacterActor3D knight = FindRoot(_mock, "[PLACEHOLDER] Knight").GetComponent<CharacterActor3D>();
             PlayerInput input = knight.GetComponent<PlayerInput>();
             input.SwitchCurrentControlScheme("Gamepad", _pad);

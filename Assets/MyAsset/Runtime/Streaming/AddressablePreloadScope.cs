@@ -53,10 +53,13 @@ namespace Game.Runtime
         }
 
         internal bool TryGetAsset<T>(string key, out T asset) where T : UnityEngine.Object
+            => TryGetResult(key, out asset) && asset != null;
+
+        internal bool TryGetResult<T>(string key, out T result) where T : class
         {
-            asset = _requests.TryGetValue(key, out Request request) && request.handle.Status == AsyncOperationStatus.Succeeded
+            result = _requests.TryGetValue(key, out Request request) && request.handle.Status == AsyncOperationStatus.Succeeded
                 ? request.handle.Result as T : null;
-            return asset != null;
+            return result != null;
         }
 
         /// <summary>所有者がキーの利用を終える際に1回呼ぶ。完了前の解放はそのキーの全待機者をキャンセルする。</summary>
@@ -77,8 +80,11 @@ namespace Game.Runtime
 
         private static void CancelAndRelease(Request request)
         {
-            if (request.callback != null) { request.handle.Completed -= request.callback; }
-            request.handle.Release();
+            if (request.handle.IsValid())
+            {
+                if (request.callback != null) { request.handle.Completed -= request.callback; }
+                request.handle.Release();
+            }
             request.completion.TrySetCanceled();
         }
     }

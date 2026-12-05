@@ -40,6 +40,7 @@ namespace Game.Runtime
                 ActorRef actor = boss.Actor;
                 if (!actor.IsValid) { return false; }
                 if (IsRunning) { return actor == _attemptBoss && (_defeatConfirmed || boss.IsAlive); }
+                if (_phaseAddPreloadPending) { return false; }
 
                 CharacterFlags flags = GameManager.Data.GetFlags(actor.Hash);
                 return boss.IsAlive && (flags.Feature & CharacterFeature.Boss) != 0
@@ -49,7 +50,11 @@ namespace Game.Runtime
 
         protected override bool HasMetCompletionCondition() => _defeatConfirmed;
 
-        public void BeginEncounter() => TryStartEncounter();
+        public void BeginEncounter()
+        {
+            if (isActiveAndEnabled && _phaseAddPreloadPending) { _beginAfterPhaseAddPreload = true; }
+            else { TryStartEncounter(); }
+        }
 
         protected override void OnEncounterStarted()
         {

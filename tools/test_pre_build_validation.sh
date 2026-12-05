@@ -48,4 +48,27 @@ bash "$HOOK" --release
 yaml "$outer" "      propertyPath: m_Name
       value: '[PLACEHOLDER] Prefab override'"
 expect_failure --release
+bootstrap=Assets/Scenes/ExpeditionBootstrap.unity
+catalog=Assets/AddressableAssetsData
+group="$catalog/Group.asset"
+schema="$catalog/Schema.asset"
+guid_group=0123456789abcdef0123456789abcdef
+guid_schema=fedcba9876543210fedcba9876543210
+mkdir -p "$catalog"
+yaml "$bootstrap" '  m_Name: Bootstrap'
+yaml "$catalog/AddressableAssetSettings.asset" "  m_GroupAssets:
+  - {fileID: 11400000, guid: $guid_group, type: 2}
+  m_BuildSettings:"
+yaml "$group" "  m_SerializeEntries:
+  - m_GUID: $guid_outer
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: $guid_schema, type: 2}"
+mark "$group" "$guid_group"
+mark "$schema" "$guid_schema"
+yaml "$schema" '  m_IncludeInBuild: 1'
+expect_failure --release --scene "$bootstrap"
+bash "$HOOK" --dev --scene "$bootstrap"
+yaml "$schema" '  m_IncludeInBuild: 0'
+bash "$HOOK" --release --scene "$bootstrap"
 echo "Build scene placeholder checks passed."

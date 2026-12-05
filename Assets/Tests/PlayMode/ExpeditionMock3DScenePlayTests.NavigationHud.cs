@@ -144,7 +144,11 @@ namespace Game.Tests.PlayMode
             yield return LoadMock();
             CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
             CharacterActor3D sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
-            VisualElement root = Find<UIDocument>("[PLACEHOLDER] 3D warning HUD").rootVisualElement;
+            UIDocument document = Find<UIDocument>("[PLACEHOLDER] 3D warning HUD");
+            AddressableInitializer templates = GameManager.LevelStreaming.GetComponent<AddressableInitializer>();
+            Assert.IsTrue(templates.TryGetStartupAsset(ExpeditionDocumentTemplates3D.HudAddress, out VisualTreeAsset template));
+            Assert.AreSame(template, document.visualTreeAsset);
+            VisualElement root = document.rootVisualElement;
             yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
             int k = knight.Actor.Hash;
             int s = sister.Actor.Hash;

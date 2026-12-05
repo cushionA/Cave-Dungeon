@@ -1,3 +1,5 @@
+using System;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -7,19 +9,70 @@ namespace Game.Runtime
     {
         private enum PreparationPage { Loadout, Items, Settings }
 
+        internal const string PreparationAddress = "ui/preparation/tabs";
+        internal const string InventoryPageAddress = "ui/preparation/inventory-page";
+        internal const string InventoryRowAddress = "ui/preparation/inventory-row";
+
         [SerializeField] private VisualTreeAsset preparationTemplate;
         [SerializeField] private VisualTreeAsset inventoryPageTemplate;
         [SerializeField] private VisualTreeAsset inventoryRowTemplate;
+        private AddressableInitializer _templateOwner;
+        private VisualTreeAsset _loadedPreparation;
+        private VisualTreeAsset _loadedInventoryPage;
+        private VisualTreeAsset _loadedInventoryRow;
+        private VisualTreeAsset _loadedConfig;
         private readonly ExpeditionInventoryPage3D _inventory = new();
         private readonly Button[] _pageTabs = new Button[3];
         private readonly VisualElement[] _pages = new VisualElement[3];
         private PreparationPage _page;
         private PreparationPage _returnPage;
 
+        private VisualTreeAsset PreparationTemplate => ResolveTemplate(preparationTemplate, _loadedPreparation);
+        private VisualTreeAsset InventoryPageTemplate => ResolveTemplate(inventoryPageTemplate, _loadedInventoryPage);
+        private VisualTreeAsset InventoryRowTemplate => ResolveTemplate(inventoryRowTemplate, _loadedInventoryRow);
+        private VisualTreeAsset ConfigTemplate => ResolveTemplate(configTemplate, _loadedConfig);
+
+        internal bool HasPreparationTemplates => PreparationTemplate != null && InventoryPageTemplate != null
+            && InventoryRowTemplate != null && ConfigTemplate != null;
+
+        private async void Start()
+        {
+            if (HasPreparationTemplates) { return; }
+            LevelStreamingController streaming = GameManager.LevelStreaming;
+            if (streaming == null || !streaming.TryGetComponent(out AddressableInitializer owner)) { return; }
+
+            _templateOwner = owner;
+            (VisualTreeAsset preparation, VisualTreeAsset page, VisualTreeAsset row, VisualTreeAsset config) = await UniTask.WhenAll(
+                LoadTemplateAsync(owner, preparationTemplate, PreparationAddress),
+                LoadTemplateAsync(owner, inventoryPageTemplate, InventoryPageAddress),
+                LoadTemplateAsync(owner, inventoryRowTemplate, InventoryRowAddress),
+                LoadTemplateAsync(owner, configTemplate, ExpeditionConfigPanel.TemplateAddress));
+            if (this == null || owner == null) { return; }
+            _loadedPreparation = preparation;
+            _loadedInventoryPage = page;
+            _loadedInventoryRow = row;
+            _loadedConfig = config;
+        }
+
+        private async UniTask<VisualTreeAsset> LoadTemplateAsync(AddressableInitializer owner, VisualTreeAsset authored, string address)
+        {
+            if (authored != null) { return null; }
+            try { return await owner.LoadStartupAssetAsync<VisualTreeAsset>(address); }
+            catch (OperationCanceledException) { return null; }
+            catch (Exception error)
+            {
+                if (this != null) { Debug.LogException(error, this); }
+                return null;
+            }
+        }
+
+        private VisualTreeAsset ResolveTemplate(VisualTreeAsset authored, VisualTreeAsset loaded)
+            => authored != null ? authored : _templateOwner != null ? loaded : null;
+
         private void BuildDocument(VisualElement root)
         {
             _root = root;
-            _overlay = preparationTemplate.Instantiate();
+            _overlay = PreparationTemplate.Instantiate();
             _overlay.name = "expedition-loadout";
             _overlay.AddToClassList("expedition-preparation-overlay");
             _overlay.AddToClassList("expedition-menu-backdrop");
@@ -32,6 +85,8 @@ namespace Game.Runtime
             BindTab(PreparationPage.Loadout, "loadout");
             BindTab(PreparationPage.Items, "items");
             BindTab(PreparationPage.Settings, "settings");
+            _pageTabs[(int)PreparationPage.Items].SetEnabled(InventoryPageTemplate != null && InventoryRowTemplate != null);
+            _pageTabs[(int)PreparationPage.Settings].SetEnabled(ConfigTemplate != null);
             _overlay.Q<Button>("loadout-close").clicked += Close;
 
             var sections = _overlay.Q("prep-loadout-sections");
@@ -67,7 +122,14 @@ namespace Game.Runtime
                 if (offset == 0) { return; }
                 tab.focusController.IgnoreEvent(evt);
                 evt.StopPropagation();
-                _pageTabs[(index + offset + _pageTabs.Length) % _pageTabs.Length].Focus();
+                int next = index;
+                for (int i = 1; i < _pageTabs.Length; i++)
+                {
+                    next = (next + offset + _pageTabs.Length) % _pageTabs.Length;
+                    if (!_pageTabs[next].enabledInHierarchy) { continue; }
+                    _pageTabs[next].Focus();
+                    break;
+                }
             });
         }
 
@@ -93,10 +155,10 @@ namespace Game.Runtime
                     RenderPage();
                     break;
                 case PreparationPage.Items:
-                    _inventory.Show(host, loadout, itemPresentation, inventoryPageTemplate, inventoryRowTemplate);
+                    _inventory.Show(host, loadout, itemPresentation, InventoryPageTemplate, InventoryRowTemplate);
                     break;
                 case PreparationPage.Settings:
-                    _config.OpenEmbedded(host, tab, _input.actions, configTemplate, configStyles, ReturnFromSettings);
+                    _config.OpenEmbedded(host, tab, _input.actions, ConfigTemplate, configStyles, ReturnFromSettings);
                     return;
             }
             tab.Focus();

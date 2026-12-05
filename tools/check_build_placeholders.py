@@ -8,6 +8,8 @@ import sys
 
 GUID = re.compile(rb"(?m)^guid:\s*([0-9a-fA-F]{32})\b")
 REFERENCE = re.compile(rb"\b(?:guid|m_AssetGUID):[ \t]*([0-9a-fA-F]{32})\b")
+ADDRESSABLE_ENTRY = re.compile(rb"(?m)^  - m_GUID: ([0-9a-fA-F]{32})\s*$")
+EXPEDITION_BOOTSTRAP = Path("Assets/Scenes/ExpeditionBootstrap.unity")
 PLACEHOLDER = re.compile(
     rb"""(?m)^[ \t]*(?:m_Name:|propertyPath:[ \t]*m_Name\r?\n[ \t]*value:)[ \t]*['"]?\[PLACEHOLDER\]"""
 )
@@ -19,10 +21,41 @@ def enabled_scenes():
     return [Path(value.strip().strip("\"'")) for enabled, value in entries if enabled == "1"]
 
 
+def addressable_catalog_entries(assets_by_guid):
+    settings = Path("Assets/AddressableAssetsData/AddressableAssetSettings.asset")
+    if not settings.is_file():
+        raise ValueError("The expedition bootstrap requires an Addressables catalog.")
+    data = settings.read_bytes()
+    _, marker, groups = data.partition(b"\n  m_GroupAssets:\n")
+    group_refs = groups.split(b"\n  m_BuildSettings:", 1)[0]
+    if not marker or not REFERENCE.search(group_refs):
+        raise ValueError("The expedition Addressables catalog contains no groups.")
+    for guid in REFERENCE.findall(group_refs):
+        group = assets_by_guid.get(guid.lower())
+        if group is None or not group.is_file():
+            raise ValueError(f"Missing Addressables group {guid.decode()}.")
+        group_data = group.read_bytes()
+        schema_refs = group_data.split(b"\n  m_SchemaSet:", 1)[-1]
+        schemas = (assets_by_guid.get(key.lower()) for key in REFERENCE.findall(schema_refs))
+        if not any(
+            schema is not None and schema.is_file()
+            and re.search(rb"(?m)^  m_IncludeInBuild: 1\s*$", schema.read_bytes()) for schema in schemas
+        ):
+            continue
+        for entry in ADDRESSABLE_ENTRY.findall(group_data):
+            asset = assets_by_guid.get(entry.lower())
+            if asset is None or not asset.exists():
+                raise ValueError(f"Missing Addressable asset {entry.decode()} from {group}.")
+            if asset.is_dir():
+                yield from (file for file in asset.rglob("*") if file.is_file() and file.suffix != ".meta")
+            else:
+                yield asset
+
+
 def selected_dependencies(scenes):
     """Resolve direct references, nested prefabs, AssetReferences and importer remaps by GUID."""
     assets_by_guid = {}
-    for root in (Path("Assets"), Path("Packages")):
+    for root in (Path("Library/PackageCache"), Path("Packages"), Path("Assets")):
         for meta in root.rglob("*.meta"):
             with meta.open("rb") as stream:
                 # Unity writes the asset's own GUID in the top-level meta header.
@@ -31,6 +64,8 @@ def selected_dependencies(scenes):
                 assets_by_guid[guid[1].lower()] = meta.with_suffix("")
 
     pending = list(scenes)
+    if any(scene.resolve() == EXPEDITION_BOOTSTRAP.resolve() for scene in scenes):
+        pending.extend(addressable_catalog_entries(assets_by_guid))
     visited = set()
     while pending:
         asset = pending.pop()

@@ -60,7 +60,12 @@ MonoBehaviour:
     guardWarningSound: {fileID: 0}
   projectileInfo:
     hasProjectile: 1
-    projectilePrefab: {fileID: 401341661984622530, guid: 11909815ab7f96f83aeb5580f0d19121, type: 3}
+    projectilePrefabReference:
+      m_AssetGUID: 11909815ab7f96f83aeb5580f0d19121
+      m_SubObjectName:
+      m_SubObjectType:
+      m_SubObjectGUID:
+    projectilePrefab: {fileID: 0}
     trajectory: 0
     speed: 7
     lifetime: 3

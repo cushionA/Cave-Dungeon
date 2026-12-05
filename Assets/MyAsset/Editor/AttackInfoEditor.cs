@@ -93,7 +93,7 @@ namespace Game.Editor
 
             if (info.projectileInfo.hasProjectile)
             {
-                if (info.projectileInfo.projectilePrefab == null)
+                if (!info.projectileInfo.HasVisualPrefab)
                 {
                     EditorGUILayout.HelpBox("飛翔体は ProjectileManager の既定Prefabを使います。", MessageType.Info);
                 }

@@ -45,6 +45,22 @@ namespace Game.Tests.PlayMode
             Assert.IsNotNull(use);
             ConsumableDefinition draught = use.Items.Single(item => item.ItemId == k_HealingDraught);
             ConsumableDefinition ember = use.Items.Single(item => item.ItemId == k_EmberFlask);
+            Assert.IsNull(draught.EffectPrefab);
+            Assert.IsNull(ember.EffectPrefab);
+            Assert.That(draught.EffectPrefabGuid, Is.Not.Null.And.Not.Empty);
+            Assert.That(ember.EffectPrefabGuid, Is.Not.Null.And.Not.Empty);
+            GameObject draughtPrefab = null;
+            GameObject emberPrefab = null;
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (Time.realtimeSinceStartup < deadline)
+            {
+                draughtPrefab = GameManager.ResolveCombatPrefab3D(draught.EffectPrefabGuid, null);
+                emberPrefab = GameManager.ResolveCombatPrefab3D(ember.EffectPrefabGuid, null);
+                if (draughtPrefab != null && emberPrefab != null) { break; }
+                yield return null;
+            }
+            Assert.IsNotNull(draughtPrefab, "The world startup preloads the recovery effect.");
+            Assert.IsNotNull(emberPrefab, "The world startup preloads the fire effect.");
             Assert.AreEqual(0, GameManager.Inventory.GetConsumableCount(k_HealingDraught));
             Assert.AreEqual(0, GameManager.Inventory.GetConsumableCount(k_EmberFlask));
 
@@ -61,7 +77,6 @@ namespace Game.Tests.PlayMode
             Assert.IsNotNull(motion.preMotionClip);
             Assert.IsNotNull(motion.activeClip);
             Assert.IsNotNull(motion.recoveryClip);
-            Assert.IsNotNull(draught.EffectPrefab);
             Vector3 rest = prop.localPosition;
             int knightHash = knight.Actor.Hash;
             int hpBefore = GameManager.Data.GetVitals(knightHash).maxHp - 35;
@@ -78,13 +93,13 @@ namespace Game.Tests.PlayMode
             Assert.That(prop.localPosition.y, Is.GreaterThan(rest.y + 0.04f), "The configured anticipation clip moves the hand prop.");
             Assert.AreEqual(hpBefore, GameManager.Data.GetVitals(knightHash).currentHp);
             Assert.AreEqual(3, GameManager.Inventory.GetConsumableCount(k_HealingDraught));
-            Assert.IsNull(FindEffect(draught));
+            Assert.IsNull(FindEffect(draughtPrefab));
 
             execution.Tick(motion.preMotionDuration * 0.5f);
             Assert.AreEqual(hpBefore + 25, GameManager.Data.GetVitals(knightHash).currentHp);
             Assert.AreEqual(2, GameManager.Inventory.GetConsumableCount(k_HealingDraught));
             Assert.AreEqual(2, GameManager.Inventory.GetConsumableCount(k_EmberFlask));
-            yield return AssertVisibleBurst(draught);
+            yield return AssertVisibleBurst(draughtPrefab);
             execution.Tick(1f);
 
             Assert.IsTrue(knight.Motor.IsGrounded);
@@ -103,7 +118,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(execution.TryGetInstance(blast, out ActionExecution casting));
             Assert.AreEqual(AnimationPhase.Anticipation, casting.phase);
             Assert.AreEqual(100, GameManager.Data.GetVitals(inside.Actor.Hash).currentHp);
-            Assert.IsNull(FindEffect(ember));
+            Assert.IsNull(FindEffect(emberPrefab));
             Assert.IsFalse(_mock.GetRootGameObjects().Any(root =>
                 root.TryGetComponent(out GroundAttackWarning3D warning) && warning.isActiveAndEnabled),
                 "The knight's own ember flask must not show a danger warning.");
@@ -115,16 +130,21 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(100, GameManager.Data.GetVitals(outside.Actor.Hash).currentHp);
             Assert.AreEqual(1, GameManager.Inventory.GetConsumableCount(k_EmberFlask));
             Assert.AreEqual(2, GameManager.Inventory.GetConsumableCount(k_HealingDraught));
-            ParticleSystem blastEffect = FindEffect(ember);
+            ParticleSystem blastEffect = FindEffect(emberPrefab);
             Assert.IsNotNull(blastEffect);
             Vector3 expectedOrigin = ground + knight.transform.TransformVector(ember.EffectOffset);
             Assert.That(Vector3.Distance(expectedOrigin, blastEffect.transform.position), Is.LessThan(0.01f));
-            yield return AssertVisibleBurst(ember);
+            yield return AssertVisibleBurst(emberPrefab);
+            Assert.IsTrue(_mock.isLoaded);
+            Object.Destroy(GameManager.Instance.gameObject);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(blastEffect == null, "The active effect ends when its asset owner is retired.");
         }
 
-        private IEnumerator AssertVisibleBurst(ConsumableDefinition item)
+        private IEnumerator AssertVisibleBurst(GameObject prefab)
         {
-            ParticleSystem effect = FindEffect(item);
+            ParticleSystem effect = FindEffect(prefab);
             Assert.IsNotNull(effect);
             Assert.IsNotNull(effect.GetComponent<ParticleSystemRenderer>().sharedMaterial);
             float deadline = Time.realtimeSinceStartup + 1f;
@@ -171,8 +191,8 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(supply.gameObject.activeSelf);
         }
 
-        private ParticleSystem FindEffect(ConsumableDefinition item) => _mock.GetRootGameObjects()
-            .SingleOrDefault(root => root.name == item.EffectPrefab.name + "(Clone)")?.GetComponent<ParticleSystem>();
+        private ParticleSystem FindEffect(GameObject prefab) => _mock.GetRootGameObjects()
+            .SingleOrDefault(root => root.name == prefab.name + "(Clone)")?.GetComponent<ParticleSystem>();
 
         private GameObject FindRoot(string name) => _mock.GetRootGameObjects().Single(root => root.name == name);
     }

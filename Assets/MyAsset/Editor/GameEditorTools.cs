@@ -124,7 +124,7 @@ namespace Game.Editor
                     Debug.LogError($"[検証エラー] {path}: damageMultiplier が0以下", info);
                     errorCount++;
                 }
-                if (info.projectileInfo.hasProjectile && info.projectileInfo.projectilePrefab == null)
+                if (info.projectileInfo.hasProjectile && !info.projectileInfo.HasVisualPrefab)
                 {
                     Debug.Log($"[検証情報] {path}: 飛翔体は ProjectileManager の既定Prefabを使用", info);
                 }

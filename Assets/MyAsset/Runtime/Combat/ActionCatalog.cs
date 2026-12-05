@@ -299,7 +299,7 @@ namespace Game.Runtime
             if (attack.attack3D.shape != AttackShape3D.None)
             {
                 hit.hitPresentation3D = new AttackPresentationCue(attack.effectSoundInfo.hitEffect,
-                    attack.effectSoundInfo.hitSound);
+                    attack.effectSoundInfo.hitSound, attack.effectSoundInfo.hitEffectReference?.AssetGUID);
             }
             MagicDefinition magic = new MagicDefinition
             {
@@ -312,6 +312,7 @@ namespace Game.Runtime
                 statusEffects = hit.statusEffects, equipmentSource = attack.equipmentSource,
                 healAmount = attack.healAmount, bulletCount = Math.Max(1, attack.projectileInfo.projectileCount),
                 projectilePrefab = attack.projectileInfo.projectilePrefab,
+                projectilePrefabGuid = attack.projectileInfo.ProjectilePrefabGuid,
                 groundImpactRange = attack.projectileInfo.groundImpactRange,
                 bulletProfile = new BulletProfile
                 {

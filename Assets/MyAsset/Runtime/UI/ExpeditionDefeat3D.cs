@@ -2,6 +2,9 @@ using System;
 using Game.Core;
 using R3;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement.AsyncOperations;
+using UnityEngine.ResourceManagement.ResourceProviders;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
@@ -25,6 +28,8 @@ namespace Game.Runtime
         private int _defeatedBalance;
         private ExpeditionRetry _retry;
         private bool _cancelled;
+        private bool _loadingCatalogTitle;
+        private Scene _catalogTitle;
         private VisualElement _panel;
         private Label _status;
         private Button _button;
@@ -96,8 +101,8 @@ namespace Game.Runtime
 
         private void BeginRetry()
         {
-            if (!_button.enabledSelf) { return; }
-            if (!IsCurrentDefeat() || !TryGetSceneIndex(titleScenePath, out int titleIndex)
+            if (!_button.enabledSelf || _loadingCatalogTitle) { return; }
+            if (!IsCurrentDefeat() || !ExpeditionSceneLoading.CanLoadScene(titleScenePath)
                 || SceneManager.GetSceneByPath(titleScenePath).isLoaded)
             {
                 _status.text = "再挑戦を開始できませんでした。";
@@ -105,7 +110,7 @@ namespace Game.Runtime
             }
 
             if (!ExpeditionRetry.TryPrepare(checkpoint.Store, _slot, _defeatedBalance,
-                path => TryGetSceneIndex(path, out _), out _retry, out bool hasNoCheckpoint) && !hasNoCheckpoint)
+                ExpeditionSceneLoading.CanLoadScene, out _retry, out bool hasNoCheckpoint) && !hasNoCheckpoint)
             {
                 _status.text = "再開できるセーブポイントがありません。";
                 return;
@@ -117,26 +122,72 @@ namespace Game.Runtime
             SceneManager.sceneLoaded += EnterRetryTitle;
             try
             {
-                if (SceneManager.LoadSceneAsync(titleIndex, LoadSceneMode.Additive) != null) { return; }
+                if (ExpeditionSceneLoading.IsCatalogScene(titleScenePath))
+                {
+                    _loadingCatalogTitle = true;
+                    AsyncOperationHandle<SceneInstance> load = Addressables.LoadSceneAsync(
+                        ExpeditionSceneLoading.CanonicalPath(titleScenePath), LoadSceneMode.Additive, activateOnLoad: false);
+                    load.Completed += HandleCatalogTitleLoaded;
+                    return;
+                }
+                if (SceneManager.LoadSceneAsync(titleScenePath, LoadSceneMode.Additive) != null) { return; }
             }
             catch (Exception exception)
             {
                 Debug.LogError($"[ExpeditionDefeat3D] 再挑戦の画面を開けませんでした: {exception.Message}", this);
             }
-            SceneManager.sceneLoaded -= EnterRetryTitle;
+            ResetTitleLoad();
             ShowLaunchFailure();
+        }
+
+        private void HandleCatalogTitleLoaded(AsyncOperationHandle<SceneInstance> operation)
+        {
+            if (operation.Status == AsyncOperationStatus.Succeeded && operation.Result.Scene.IsValid())
+            {
+                Scene title = operation.Result.Scene;
+                _catalogTitle = title;
+                try
+                {
+                    operation.Result.ActivateAsync().completed += _ =>
+                    {
+                        if (!_loadingCatalogTitle || _catalogTitle != title) { return; }
+                        ResetTitleLoad();
+                        if (title.isLoaded) { SceneManager.UnloadSceneAsync(title); }
+                        else if (operation.IsValid()) { Addressables.Release(operation); }
+                        if (this != null) { ShowLaunchFailure(); }
+                    };
+                    return;
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogError($"[ExpeditionDefeat3D] 再挑戦の画面を有効化できませんでした: {exception.Message}", this);
+                }
+            }
+            if (operation.IsValid()) { Addressables.Release(operation); }
+            ResetTitleLoad();
+            if (this != null) { ShowLaunchFailure(); }
         }
 
         private void EnterRetryTitle(Scene scene, LoadSceneMode mode)
         {
-            if (mode != LoadSceneMode.Additive || !string.Equals(scene.path, titleScenePath, StringComparison.Ordinal)) { return; }
-            SceneManager.sceneLoaded -= EnterRetryTitle;
+            if (mode != LoadSceneMode.Additive || (_loadingCatalogTitle && scene != _catalogTitle)) { return; }
+            bool matches = string.Equals(ExpeditionSceneLoading.CanonicalPath(scene.path),
+                ExpeditionSceneLoading.CanonicalPath(titleScenePath), StringComparison.Ordinal);
+            if (!matches && !_loadingCatalogTitle) { return; }
+            ResetTitleLoad();
             ExpeditionTitle3D title = FindTitle(scene);
-            if (this != null && !_cancelled && isActiveAndEnabled && IsCurrentDefeat() && title != null
+            if (matches && this != null && !_cancelled && isActiveAndEnabled && IsCurrentDefeat() && title != null
                 && title.TryAcceptRetry(_retry, checkpoint.Store, _world, IsCurrentDefeat)) { return; }
 
             if (scene.isLoaded) { SceneManager.UnloadSceneAsync(scene); }
             if (this != null) { ShowLaunchFailure(); }
+        }
+
+        private void ResetTitleLoad()
+        {
+            SceneManager.sceneLoaded -= EnterRetryTitle;
+            _loadingCatalogTitle = false;
+            _catalogTitle = default;
         }
 
         private static ExpeditionTitle3D FindTitle(Scene scene)
@@ -159,12 +210,6 @@ namespace Game.Runtime
             if (_panel == null) { return; }
             _status.text = "再挑戦を開始できませんでした。もう一度お試しください。";
             _button.SetEnabled(true);
-        }
-
-        private static bool TryGetSceneIndex(string path, out int index)
-        {
-            index = string.IsNullOrWhiteSpace(path) ? -1 : SceneUtility.GetBuildIndexByScenePath(path);
-            return index >= 0 && Application.CanStreamedLevelBeLoaded(index);
         }
     }
 }

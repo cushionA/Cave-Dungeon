@@ -59,6 +59,8 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator AuthoredAddressables_PassageFloorsUseTheCatalogAcrossUnloadAndReentry()
         {
+            Assert.Less(SceneUtility.GetBuildIndexByScenePath(k_PassageA), 0);
+            Assert.Less(SceneUtility.GetBuildIndexByScenePath(k_PassageB), 0);
             yield return LoadMock();
             LevelStreamingController streaming = GameManager.LevelStreaming;
             var owner = streaming.GetComponent<AddressableInitializer>();

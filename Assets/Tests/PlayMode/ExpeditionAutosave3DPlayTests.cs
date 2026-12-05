@@ -48,6 +48,7 @@ namespace Game.Tests.PlayMode
 
             GameObject world = NewInactiveRoot("Autosave game world");
             _streaming = world.AddComponent<LevelStreamingController>();
+            TestSceneHelper.UseEditorStreamingScenes(_streaming, k_Origin, k_Destination);
             SerializedObject config = new SerializedObject(_streaming);
             config.FindProperty("persistentSceneName").stringValue = _origin.name;
             config.ApplyModifiedPropertiesWithoutUndo();

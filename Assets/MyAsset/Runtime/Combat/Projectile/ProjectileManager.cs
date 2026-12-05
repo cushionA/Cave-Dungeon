@@ -166,7 +166,8 @@ namespace Game.Runtime
             if (_corePool == null || _isClearing || !magic.attackContext.IsCaptured
                 || magic.attackContext.Owner != caster) { return null; }
             Vector2 spawnPosition = ApplyLocalSpawnOffset(position, direction, magic.bulletProfile.spawnOffset);
-            GameObject prefab = magic.projectilePrefab != null ? magic.projectilePrefab : _defaultProjectilePrefab;
+            GameObject prefab = GameManager.ResolveCombatPrefab3D(magic.projectilePrefabGuid, magic.projectilePrefab);
+            if (prefab == null) { prefab = _defaultProjectilePrefab; }
             uint clearVersion = _clearVersion;
             // Reparenting a designer prefab can invoke OnTransformParentChanged. Do it before leasing Core.
             ProjectileController controller = GetOrCreateController(prefab);

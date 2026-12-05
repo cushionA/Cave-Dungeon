@@ -869,6 +869,7 @@ namespace Game.Runtime
             }
             _attackWarnings.Dispose();
             _repeatingSpatialActions.Clear();
+            ClearAddressableConsumableEffects();
             _consumableUses.Clear();
             _combat.Clear(); _movementOutputs.Clear(); _controllers.Clear(); _held.Clear(); _definitions.Clear(); _owners.Clear();
         }

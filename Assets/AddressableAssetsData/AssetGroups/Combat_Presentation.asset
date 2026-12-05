@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Combat_Presentation
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: Combat_Presentation
+  m_GUID: c06c8a33fcae4df4a7a05590996d0a36
+  m_SerializeEntries:
+  - m_GUID: d5a11a461223b1241986230b56e5e789
+    m_Address: combat/projectile/bolt-3d
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - combat-presentation
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 11909815ab7f96f83aeb5580f0d19121
+    m_Address: combat/projectile/projectile-dot
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - combat-presentation
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 068ae3a508231ca56835270d51d28585
+    m_Address: combat/consumable/ember-flask
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - combat-presentation
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7cd38760e065e160d98b55bc6249df40
+    m_Address: combat/consumable/healing-draught
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - combat-presentation
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7372d942df8641e8b068d73800799ecc
+    m_Address: combat/summon/goblin-engineer-body
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - combat-presentation
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 647b375702de42b6930c4fd16da9ac29
+    m_Address: combat/summon/drill-engineer
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - combat-presentation
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: d49f5fa10f42cefc7beb12a38d368ce7, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 7e5422307a4848aea2fb33a56a9cd017, type: 2}
+    - {fileID: 11400000, guid: ca033c0c1a16446cbe3f6a7fb9713717, type: 2}

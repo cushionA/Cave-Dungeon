@@ -91,6 +91,7 @@ namespace Game.Tests.PlayMode
             Assert.That(nature.loop && nature.playOnAwake, Is.True);
             float configuredNatureGain = nature.volume;
             var preparation = Find<ExpeditionLoadoutPanel3D>(world, "Expedition loadout and growth");
+            yield return WaitFor(() => preparation.HasPreparationTemplates, "The expedition's menu templates should load.");
             preparation.Open();
             root = preparation.GetComponent<UIDocument>().rootVisualElement;
             ConfigPanelTestInput.Submit(root.Q<Button>("prep-tab-items"));

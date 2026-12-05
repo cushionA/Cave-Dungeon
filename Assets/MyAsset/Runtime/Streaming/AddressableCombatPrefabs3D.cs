@@ -1,0 +1,92 @@
+using System;
+using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.AddressableAssets;
+using UnityEngine.AddressableAssets.ResourceLocators;
+using UnityEngine.ResourceManagement.ResourceLocations;
+using UnityEngine.SceneManagement;
+
+namespace Game.Runtime
+{
+    /// <summary>持ち運べる技の表示素材を、個々の区画をまたいで世界の寿命まで保持する。</summary>
+    internal sealed class AddressableCombatPrefabs3D : IDisposable
+    {
+        private const string k_PrefabLabel = "combat-presentation";
+        private const string k_LocationsKey = "locations:combat-presentation";
+        private static readonly Dictionary<Scene, AddressableCombatPrefabs3D> s_PendingActivation = new();
+
+        private readonly AddressablePreloadScope _scope = new();
+        private readonly Dictionary<string, GameObject> _byGuid = new();
+        private bool _ready;
+
+        internal bool IsDisposed => _scope.IsDisposed;
+
+        internal static void OfferToWorld(Scene scene, AddressableCombatPrefabs3D ready)
+            => s_PendingActivation.Add(scene, ready);
+
+        internal static AddressableCombatPrefabs3D ClaimForWorld(Scene scene)
+            => s_PendingActivation.Remove(scene, out AddressableCombatPrefabs3D ready) ? ready : null;
+
+        internal static void ReleaseUnclaimed(Scene scene) => ClaimForWorld(scene)?.Dispose();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetPendingActivation()
+        {
+            foreach (AddressableCombatPrefabs3D ready in s_PendingActivation.Values) { ready.Dispose(); }
+            s_PendingActivation.Clear();
+        }
+
+        internal async UniTask PreloadAsync()
+        {
+            if (_ready) { return; }
+            await _scope.Load(k_LocationsKey, () => Addressables.LoadResourceLocationsAsync(k_PrefabLabel, typeof(GameObject)));
+            if (!_scope.TryGetResult(k_LocationsKey, out IList<IResourceLocation> locations)) { return; }
+
+            UniTask[] loads = new UniTask[locations.Count];
+            for (int i = 0; i < locations.Count; i++)
+            {
+                IResourceLocation location = locations[i];
+                loads[i] = _scope.Load(location.InternalId, () => Addressables.LoadAssetAsync<GameObject>(location));
+            }
+            await UniTask.WhenAll(loads);
+            _ready = true;
+        }
+
+        internal GameObject Resolve(string guid, GameObject directPrefab)
+        {
+            if (string.IsNullOrEmpty(guid)) { return directPrefab; }
+            if (!_ready) { return null; }
+            if (_byGuid.TryGetValue(guid, out GameObject prefab)) { return prefab; }
+
+            // AssetReference のGUIDとラベルは同じロケーションを指す。アドレス名やPrefab名は変更できる。
+            foreach (IResourceLocator locator in Addressables.ResourceLocators)
+            {
+                if (!locator.Locate(guid, typeof(GameObject), out IList<IResourceLocation> locations)) { continue; }
+                for (int i = 0; i < locations.Count; i++)
+                {
+                    if (!_scope.TryGetAsset(locations[i].InternalId, out prefab)) { continue; }
+                    _byGuid.Add(guid, prefab);
+                    return prefab;
+                }
+            }
+
+            _byGuid.Add(guid, null);
+            return null;
+        }
+
+        internal async UniTask ReleaseAfterDestroyAsync()
+        {
+            // Object.Destroy が区画内インスタンスを処理するまで取得ハンドルを保持する。
+            if (Application.isPlaying) { await UniTask.NextFrame(); }
+            Dispose();
+        }
+
+        public void Dispose()
+        {
+            _ready = false;
+            _byGuid.Clear();
+            _scope.Dispose();
+        }
+    }
+}

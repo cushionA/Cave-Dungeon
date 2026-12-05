@@ -127,6 +127,7 @@ namespace Game.Tests.PlayMode
             const string eventPath = "Assets/Scenes/ExpeditionEvent3DScene.unity";
             yield return LoadMock(makeActive: true);
             LevelStreamingController streaming = GameManager.LevelStreaming;
+            TestSceneHelper.UseEditorStreamingScenes(streaming, eventPath);
             LevelStreamingOrchestrator previous = streaming.Orchestrator;
             var panel = Find<ExpeditionNextPlaythroughPanel>("Expedition next playthrough");
             panel.MarkCampaignCleared();
@@ -186,7 +187,7 @@ namespace Game.Tests.PlayMode
             streaming.Orchestrator.ProcessQueue();
             Assert.IsTrue(streaming.Orchestrator.IsAreaLoadPending(k_PassageA));
 
-            yield return SceneManager.LoadSceneAsync(k_PassageA, LoadSceneMode.Additive);
+            yield return TestSceneHelper.LoadEditorScene(k_PassageA);
             float deadline = Time.realtimeSinceStartup + 8f;
             while (streaming.Orchestrator.IsAreaLoadPending(k_PassageA) && Time.realtimeSinceStartup < deadline)
             {
@@ -219,7 +220,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(HasMaterial());
 
             int count = SceneManager.sceneCount;
-            AsyncOperation duplicateLoad = SceneManager.LoadSceneAsync(k_PassageA, LoadSceneMode.Additive);
+            AsyncOperation duplicateLoad = TestSceneHelper.LoadEditorScene(k_PassageA);
             Scene duplicate = LevelStreamingController.FindNewlyAddedArea(count, k_PassageA);
             yield return duplicateLoad;
             Assert.IsTrue(duplicate.isLoaded);
