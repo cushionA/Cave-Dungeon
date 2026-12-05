@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.Core;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -9,6 +10,8 @@ namespace Game.Runtime
     /// <summary>3Dで見えている個体を既存の戦術評価に渡し、その行動を3Dで実行する。</summary>
     internal sealed class CompanionTactics3D : IActionCommandBackend, IDisposable
     {
+        private static readonly ProfilerMarker s_CaptureMarker = new("CompanionTactics3D.Capture");
+
         private readonly CharacterActor3D _owner;
         private readonly ActorRef _ownerRef;
         private readonly CharacterActor3D _knight;
@@ -140,6 +143,7 @@ namespace Game.Runtime
         /// <summary>再利用する観測。呼び出し側は次回の Capture までに読み終える。</summary>
         internal AIObservationContext Capture()
         {
+            using ProfilerMarker.AutoScope sample = s_CaptureMarker.Auto();
             _observation.BeginSnapshot(++_tick, Time.fixedTime);
             PhysicsScene world = _owner.gameObject.scene.GetPhysicsScene();
             SoACharaDataDic data = GameManager.Data;

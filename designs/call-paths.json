@@ -1,5 +1,64 @@
 [
   {
+    "feature": "AICore_TerrainDecisionDataFlow",
+    "path": {
+      "key": "profile-3d-combat-fixed-tick",
+      "title": "3D遭遇の観測・作戦・移動・号令応答を固定更新単位で計測する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.FixedUpdate",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.CaptureFrame",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.Capture",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.Simulate",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs",
+          "symbol": "EncounterCombat3D.PublishOrderReceipts",
+          "kind": "event"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Performance.cs",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs"
+      ],
+      "notes": "PlayMode.YUXl9tBi で味方4×敵8と16×32の暖機後の固定更新、および占有枠からの代替標的選択と目撃報告の照会で管理割り当てが0件。 Unity 6000.6.8f1 の PlayMode.RzeE9nfQ で再検証。キャラクターの生成後に追加したコライダーと、深い階層で付け替えたコライダーの命中先を確認した。 Unity 6000.6.8f1 の PlayMode.vT3j7469 で再検証。Addressables移行と3D戦闘の変更を統合した状態で確認した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "1b6c9cd7a16e8481402c474a066d3741fcb5a0279e11ebd81cad60f9655ea066",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "d9e0bfec403a6131d1ca76b071dbedeb2a81101c2cfcce74e7c04ab0b4f02e7a",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "4a40058a2e722a0006d11d8f8d4f5075d7cfa8ceaf7782488ff9661e65a094b3",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "4102f25113a0998d42980471211f111307ba964247fbba0ed9e6d27255d877ec",
+        "Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs": "df12efe3f0febce6ac56d62353f83e931ce0d35b8a630fdc8a7eb30c916ffc3b",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "09faa90421a72e0817d8dfcf0ba91f3cd5597272640bc091efa90ca073ea5b44",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Performance.cs": "7d954831afb19632b7b0e8e9b2546ed3d5eab0d635f0c5ce3a77f7fec0aaab36",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "e02abb3290413de642bc2138f28c5042a6c47ab153d5546e7b13ce4a5de5718d"
+      }
+    }
+  },
+  {
     "feature": "ExpeditionLaunch_TitleAndAutosave3D",
     "path": {
       "key": "load-expedition-scenes-and-assets-from-the-local-catalog",
@@ -60,7 +119,7 @@
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileVisuals.cs",
         "Assets/Tests/PlayMode/AddressablePreloadScopeTests.cs"
       ],
-      "notes": "PlayMode.ZD681j7m でBuild Settings外の遠征をロードし、開始と保存地点からの復帰、到着時の戦闘素材と生成した発射体を確認した。 Unity 6000.6.8f1 の PlayMode.t4pXkuHZ で再検証。同じシーンへの取得済み素材の引き渡しが重なっても、古い取得だけを解放する。",
+      "notes": "PlayMode.ZD681j7m でBuild Settings外の遠征をロードし、開始と保存地点からの復帰、到着時の戦闘素材と生成した発射体を確認した。 Unity 6000.6.8f1 の PlayMode.t4pXkuHZ で再検証。同じシーンへの取得済み素材の引き渡しが重なっても、古い取得だけを解放する。 Unity 6000.6.8f1 の PlayMode.vT3j7469 で再検証。Addressables移行と3D戦闘の変更を統合した状態で確認した。",
       "verification_hashes": {
         "Assets/AddressableAssetsData/AssetGroups/Expedition_Scenes.asset": "f9d07bb8f30e3e9b3ad33351593d9cfd69adb93fa4c4b4c5db5493dfa63253d0",
         "Assets/MyAsset/Runtime/Streaming/AddressableCombatPrefabs3D.cs": "835c5cf3413c89684448637b18538d747d910af64bd79c70e5acc1868664bb9e",
@@ -4305,6 +4364,11 @@
           "kind": "read"
         },
         {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.TryGetCharacterCollider",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
           "symbol": "DamageReceiver.ReceiveProjectileDamage3D",
           "kind": "output"
@@ -4312,26 +4376,28 @@
       ],
       "tests": [
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs",
+        "Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs"
       ],
-      "notes": "3Dの弾は直進または割り当てた個体の追尾を行う。AIの主標的を先に保持し、射程・世代・射線を発射直前に再確認して、有効な標的に一発ずつ割り当てる。3D物理の球スイープが遮蔽物と命中を判定し、発射元の退場後でもその弾は捕捉済みの攻撃力で命中する。再出現した個体へ古い明示ロックを引き継がない。 Unity 6000.6.8f1でActionCatalogSnapshotTests 51件、SpatialCombat3DPlayTests 17件、CharacterMotor3DScenePlayTests 7件が成功。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンの発射と3D飛翔体の経路を再確認した。 該当する成功ケースは AuthoredScene_SkillHoldsASwordTargetMarkAndFiresOnRelease、MultiLockProjectile3D_AfterCoverAndActorReuse_LaunchesOnlyAtTheSurvivingMark。",
+      "notes": "3Dの弾は直進または割り当てた個体の追尾を行う。AIの主標的を先に保持し、射程・世代・射線を発射直前に再確認して、有効な標的に一発ずつ割り当てる。3D物理の球スイープが遮蔽物と命中を判定し、発射元の退場後でもその弾は捕捉済みの攻撃力で命中する。再出現した個体へ古い明示ロックを引き継がない。 Unity 6000.6.8f1でActionCatalogSnapshotTests 51件、SpatialCombat3DPlayTests 17件、CharacterMotor3DScenePlayTests 7件が成功。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンの発射と3D飛翔体の経路を再確認した。 該当する成功ケースは AuthoredScene_SkillHoldsASwordTargetMarkAndFiresOnRelease、MultiLockProjectile3D_AfterCoverAndActorReuse_LaunchesOnlyAtTheSurvivingMark。 今回のPlayMode（PlayMode.YUXl9tBi）で弾の実射・反射・爆発物と接触順の既存ケース、登録・解除・再登録と地形のColliderLookupケースを通過。EditMode（EditMode.WzyYyAwl）で行動カタログを再確認。 PlayMode.37StVbuwで登録後の子の付け替えと、登録解除済みの身体を弾が通過することを再確認。 Unity 6000.6.8f1 の PlayMode.RzeE9nfQ で再検証。後付けコライダーへの命中と、付け替えたコライダーの新しい所有者を確認した。 Unity 6000.6.8f1 の PlayMode.vT3j7469 で再検証。Addressables移行と3D戦闘の変更を統合した状態で確認した。",
       "verification_hashes": {
-        "Assets/Scenes/CharacterMotor3DTestScene.unity": "a10e3e53c487a491327d4b26353e346d85adb22901dc85c0f7eadbf4ab36927c",
-        "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs": "ff6048b72ca8617801f4f3629282c328dc523da8da50b8bd94832bd9190b79a6",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "f55c9a721abec5f602a7a7c6ebf7041bbeddcda5b0615c212f6f47d31b37a6f1",
-        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "623b1a5ad74c7922c92c43b1c585875e6cf80874b047929683e06782912fc212",
-        "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "2fca5951625196ddd2b073c3877d1eb819063f421c8f5bdc162dda00d793be49",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "890186eae919688fba3b6e207d37a8634369127bcbb975ced8aa6339d8339a4e",
-        "Assets/MyAsset/Runtime/GameManager.cs": "da43e1f10cc1fe940b0dfaa7f29baa56cb0b7d45ab762cc9ecc34c53a91bd58d",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
-        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "3bbd719b65a177fbd16966799cc4c0d30dc32f6783c692824e7d60162b23ca24",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "6d06bad29dd5adff2b1fcf685f360f9d57b4e53a479df0a5d30f3804111c5ff8",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7bf0b76ac1330008fec729d7c1645de7cca1b1480fec2e2f0aca2ea5c98a2efd",
         "Assets/MyAsset/Core/Combat/AttackProfile3D.cs": "d043b01e82c3214c38ed1baae13bf6b26d775ff067e520e13aa1f218888fa0cd",
-        "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.asset": "f61e2324c4ed4ca4c4a43b1df7b823ed376d85a24d8cb3fe5088c21a89d898a6",
+        "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.asset": "a34fbe2d79e3429c562171cdd7d8021ba46bdb970ac58a711bab178353cd899e",
         "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.prefab": "6d76887a10bba17a66b6f9e02ddecb459c8a2300abddb1d5ecbda3a89710e5a1",
-        "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D_Motion.asset": "cae537a4df300cd234ff4e65de563deebd5bd3ebeee744c330396a8525177c1c"
+        "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D_Motion.asset": "cae537a4df300cd234ff4e65de563deebd5bd3ebeee744c330396a8525177c1c",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "eb660a44545593dc9940db9b891cfec29bab8661b43239c15904b9a5a9cecf77",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "c0550178e4d199c27fb7ab60e275dddf3090f3d86e8a47ad6b2b55cc8f81c856",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "3690e53382fb553e8a207a2277ff13f11c638935da1129a74bbf23e39f36dace",
+        "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "2fca5951625196ddd2b073c3877d1eb819063f421c8f5bdc162dda00d793be49",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "0c34025d4b1ac4ad6fd776dc53c83bea74ae1b139281ad4aeb7bb998e626332f",
+        "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs": "ff6048b72ca8617801f4f3629282c328dc523da8da50b8bd94832bd9190b79a6",
+        "Assets/MyAsset/Runtime/GameManager.cs": "2145ae2f5e9b95947d8ad206f61c5c9451140cf36cba4286844684770c61c38c",
+        "Assets/Scenes/CharacterMotor3DTestScene.unity": "dc79281e025fef3516216e5024aa933418309b2d3388046eced0bbea23dad2fe",
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "dbee45081d5276d90f50fa6cb3a81d8d116e77f7bcd6dfe2844110b595dc1b43",
+        "Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs": "df12efe3f0febce6ac56d62353f83e931ce0d35b8a630fdc8a7eb30c916ffc3b",
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7bf0b76ac1330008fec729d7c1645de7cca1b1480fec2e2f0aca2ea5c98a2efd",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "e02abb3290413de642bc2138f28c5042a6c47ab153d5546e7b13ce4a5de5718d"
       }
     }
   },
@@ -12890,17 +12956,17 @@
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs"
       ],
-      "notes": "作者が種ID、3Dプレハブ、出現位置と追従先を設定し、シスターから確定済み通常編成を呼ぶ。同種を別々の世代として登録し、配置不可や途中離脱では出撃全体を巻き戻す。会話から出撃した工兵が通常探索で騎士に追いつき、出撃時の登録世代を保つ。移動を妨げる状態では停止し、集団戦が移動を担当する間は戦闘側に従う。本編のシスターと出撃イベントは制作時に指定する。作者指定の中継点がある区画の徒歩迂回はfollow-knight-around-3d-obstaclesで接続した。集団戦の開始・終了を両方の固定更新の間に起こし、呼び出し順を入れ替えても実際の移動量が1ステップ分になることを確認した。無効な追従距離は一度だけ警告し、設定を直すと同じ個体で追従を再開する。 通常召喚が同行先を失った場合も重力と接地を進め、同行先の再登録でも同じ召喚世代を保持した。 Unity 6000.6.8f1で対象ブランチの召喚・遠征依頼PlayMode 21件が成功。同種2体が別々の敵を標的にして実行を開始することを確認。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 Unity 6000.6.8f1 の PlayMode.ZD681j7m で再検証。遠征モックで先読みした工兵Prefabから生成し、元の攻撃モーションを保ったことを確認した。",
+      "notes": "作者が種ID、3Dプレハブ、出現位置と追従先を設定し、シスターから確定済み通常編成を呼ぶ。同種を別々の世代として登録し、配置不可や途中離脱では出撃全体を巻き戻す。会話から出撃した工兵が通常探索で騎士に追いつき、出撃時の登録世代を保つ。移動を妨げる状態では停止し、集団戦が移動を担当する間は戦闘側に従う。本編のシスターと出撃イベントは制作時に指定する。作者指定の中継点がある区画の徒歩迂回はfollow-knight-around-3d-obstaclesで接続した。集団戦の開始・終了を両方の固定更新の間に起こし、呼び出し順を入れ替えても実際の移動量が1ステップ分になることを確認した。無効な追従距離は一度だけ警告し、設定を直すと同じ個体で追従を再開する。 通常召喚が同行先を失った場合も重力と接地を進め、同行先の再登録でも同じ召喚世代を保持した。 Unity 6000.6.8f1で対象ブランチの召喚・遠征依頼PlayMode 21件が成功。同種2体が別々の敵を標的にして実行を開始することを確認。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 Unity 6000.6.8f1 の PlayMode.ZD681j7m で再検証。遠征モックで先読みした工兵Prefabから生成し、元の攻撃モーションを保ったことを確認した。 Unity 6000.6.8f1 の PlayMode.vT3j7469 で再検証。Addressables移行と3D戦闘の変更を統合した状態で確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs": "caf061ce01c920367b375a2c9f88b0b1063f0d7eddf1f72e1a81c7a3b372108b",
         "Assets/MyAsset/Data/PLACEHOLDER_DrillEngineer3D.prefab": "81a5b05a7669e3f75917238dc222d1df8707b2f95d258068502fa59719ad186d",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "61ca7d4dd3b9f681656708f14a291bed408bcd0ab5f8e80b9a646e9256a13c66",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "79b5da0b868d950d7070d595121248da067f4ba38e5728eda0eebc983b779764",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "b84050842fceb3473699a8249bbcae35c04cae643d28f27296f97006128d8ab9",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "d9e0bfec403a6131d1ca76b071dbedeb2a81101c2cfcce74e7c04ab0b4f02e7a",
         "Assets/MyAsset/Runtime/AI/ExpeditionSquadManager.cs": "90e5ff7eedd078988d7ef8a4e198833ca68bc752c1bd7e188440b6dd8f02fabc",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "d25d5e1f1a2430e43f5db06e51259e65a68393c13a26efa1decefd1f85cedcb0",
         "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "31b5980806aeeb400e76641b3b803999dd2a5322263ce3c0708d818bafa033af",
-        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "03aa6e3e0cfa3e8eb3b4ca11b392af62e666ca8aa50e8fef517d6b4b47537e5a",
-        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "7894da7d760b4fab7bfed741c4280b0e33e5eacd4ddf9dc7464b12cdff4450f7",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "c25c14dc3200fb2bbf1d557ba76fc799f39d069bf0919a1471c2984f4b6bbfc1",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "4102f25113a0998d42980471211f111307ba964247fbba0ed9e6d27255d877ec",
         "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "8177642ea996dc0bdf76f75614b4020f69dd404b69b81974a996655f24f10206",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Scenes/ExpeditionQuest3DTestScene.unity": "1b753f315a0e3a5992ea33344246d214a069ff752696934cd2c71532246374f0",
@@ -20243,12 +20309,12 @@
         "Assets/Tests/PlayMode/ConsumableEffectSceneRecorder.cs",
         "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs"
       ],
-      "notes": "[P2][エフェクト] 区画を指定してPrefabを生成し、別区画で使用したときもAwakeから使用者・床と一致する。初回の有効化回数とシーン退場時の回収をPlayModeで検証。\n改修前の調査。回復薬・火炎瓶の使用とVFXには接続済み。ExpeditionMock3DScene.unity:6023–6024に両方の作者定義がある。Unity 6000.6.8f1 Linux Editorで、区画を記録する有効Prefabを回復薬へ割り当て、ベルトによる実際の使用経路で再現（PlayMode.mcRKMlAB、初回OnEnableも観測した追試PlayMode.v51oy0XZ）。利用者側をアクティブにした対照ではAwake・OnEnable・最終配置は利用者区画で、OnEnableは1回。別シーンをアクティブにしたケースではAwakeと初回OnEnableはアクティブシーン、2回目のOnEnableと最終配置は利用者区画になり、初期化区画のテストが失敗した。GameActionRuntime.Consumables3D.cs:193–204は床または利用者のシーンを選ぶが、まず親なしで有効なPrefabをInstantiateし、選んだシーンへの移動をその後で行う。別の区画がアクティブな時、PrefabのAwake/OnEnableは生成元のシーンで実行され、シーン単位の演出管理への登録・物理ワールドの取得が対象区画と食い違う。作者配置の2種はplayOnAwakeの単発粒子で、そこに登録用スクリプトは含まれない。現行粒子の永久残留は確認していない。既存のPlayerItemUse3DPlayTests.cs:89は初期化後のsceneだけを検証する。受入条件は、単回の使用で初回有効化後の不要な再有効化がなく、別シーンをアクティブにして永続シーンの薬・加算区画の床攻撃を使い、OnEnableで捕捉したsceneとphysicsSceneが利用者または床と一致し、他区画には登録されず、期限切れ/区画アンロードで正しい登録が解除されること。消費前の割り込み、スロット読込および通常効果の回数を維持する。 Unity 6000.6.8f1 の PlayMode.ZD681j7m で再検証。回復薬と火炎瓶のPrefabは世界の開始時に先読みし、効果発揮時に同期取得する。素材未取得時は効果と消費が継続する。",
+      "notes": "[P2][エフェクト] 区画を指定してPrefabを生成し、別区画で使用したときもAwakeから使用者・床と一致する。初回の有効化回数とシーン退場時の回収をPlayModeで検証。\n改修前の調査。回復薬・火炎瓶の使用とVFXには接続済み。ExpeditionMock3DScene.unity:6023–6024に両方の作者定義がある。Unity 6000.6.8f1 Linux Editorで、区画を記録する有効Prefabを回復薬へ割り当て、ベルトによる実際の使用経路で再現（PlayMode.mcRKMlAB、初回OnEnableも観測した追試PlayMode.v51oy0XZ）。利用者側をアクティブにした対照ではAwake・OnEnable・最終配置は利用者区画で、OnEnableは1回。別シーンをアクティブにしたケースではAwakeと初回OnEnableはアクティブシーン、2回目のOnEnableと最終配置は利用者区画になり、初期化区画のテストが失敗した。GameActionRuntime.Consumables3D.cs:193–204は床または利用者のシーンを選ぶが、まず親なしで有効なPrefabをInstantiateし、選んだシーンへの移動をその後で行う。別の区画がアクティブな時、PrefabのAwake/OnEnableは生成元のシーンで実行され、シーン単位の演出管理への登録・物理ワールドの取得が対象区画と食い違う。作者配置の2種はplayOnAwakeの単発粒子で、そこに登録用スクリプトは含まれない。現行粒子の永久残留は確認していない。既存のPlayerItemUse3DPlayTests.cs:89は初期化後のsceneだけを検証する。受入条件は、単回の使用で初回有効化後の不要な再有効化がなく、別シーンをアクティブにして永続シーンの薬・加算区画の床攻撃を使い、OnEnableで捕捉したsceneとphysicsSceneが利用者または床と一致し、他区画には登録されず、期限切れ/区画アンロードで正しい登録が解除されること。消費前の割り込み、スロット読込および通常効果の回数を維持する。 Unity 6000.6.8f1 の PlayMode.ZD681j7m で再検証。回復薬と火炎瓶のPrefabは世界の開始時に先読みし、効果発揮時に同期取得する。素材未取得時は効果と消費が継続する。 Unity 6000.6.8f1 の PlayMode.vT3j7469 で再検証。Addressables移行と3D戦闘の変更を統合した状態で確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Inventory/ConsumableDefinition.cs": "346693776e34b16c03ae0df2455d8480b5f50e6348014b0a96b963a6d69a26e7",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.Consumables3D.cs": "f4458db7cf792b9e2615f5b1ef847e716785b3f6c2f9dbfebb019024aaeb3e25",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "40261357813347afd7e270c477e9bfd6792a959b6e8f9b074899df630b0f0755",
-        "Assets/MyAsset/Runtime/GameManager.cs": "4809908c7718b7e8fb022beadcbda05ef7dfe20e7456ccf523e4aae4531e3c60",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "3690e53382fb553e8a207a2277ff13f11c638935da1129a74bbf23e39f36dace",
+        "Assets/MyAsset/Runtime/GameManager.cs": "2145ae2f5e9b95947d8ad206f61c5c9451140cf36cba4286844684770c61c38c",
         "Assets/Tests/PlayMode/ConsumableEffectSceneRecorder.cs": "eeff1613a939ecf9650825166207bed6b66741a2496eef5b0bb31922776da591",
         "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs": "85d448ed6b80178b2cdceaaff9743b586f169bbd451a4a7541613810bf865154",
         "Assets/Tests/PlayMode/PlayerItemUse3DPlayTests.cs": "941d5c9c4084420c0a36be1e2c628af9adf219703ab7abbe4dee149b65f12661"

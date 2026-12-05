@@ -5,6 +5,7 @@ using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
 using R3;
+using Unity.PerformanceTesting;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -16,6 +17,11 @@ namespace Game.Tests.PlayMode
     {
         private enum FlightTransition { None, CompleteSession, CompleteAfterMemberDisabled, DisableController, DestroyController }
         private enum AttackGeometryChange { None, CoverMovesIntoSight, SupportDisables }
+
+        private delegate bool ChooseAlternative(CharacterBelong faction, CharacterActor3D actor, ActorRef excluded,
+            float range, out EncounterSighting3D sighting);
+        private delegate bool ChooseUnreserved(CharacterBelong faction, CharacterActor3D actor, float range,
+            out EncounterSighting3D sighting);
 
         private readonly List<ScriptableObject> _assets = new();
         private Scene _previous;
@@ -45,6 +51,59 @@ namespace Game.Tests.PlayMode
             foreach (ScriptableObject asset in _assets) { Object.Destroy(asset); }
             _assets.Clear();
             yield return null;
+        }
+
+        [UnityTest, Performance]
+        public IEnumerator SightingTraversal_WithAReservedTargetAndSharedReport_AllocatesNothing()
+        {
+            const float attackRange = 3f;
+            const string sample = "Encounter3D.SightingTraversal";
+            BoxCollider floor = Surface("Sight floor", Vector3.down * 0.5f, new Vector3(16f, 1f, 16f), Quaternion.identity);
+            CharacterActor3D observer = Actor("Observer", new Vector3(0f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D reporter = Actor("Reporter", new Vector3(1.5f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D nearest = Actor("Nearest target", new Vector3(0f, 0.04f, 1.2f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D farther = Actor("Alternate target", new Vector3(0f, 0.04f, 2.4f), CharacterBelong.Ally, CharacterFeature.Summon);
+            EncounterCombat3D battle = new GameObject("Sighting traversal").AddComponent<EncounterCombat3D>();
+            Set(battle, "knight", nearest);
+            Set(battle, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            Set(battle, "approachWaypoints", new[] { floor.transform });
+            Assert.IsTrue(battle.Register(Member(observer, 0)));
+            Assert.IsTrue(battle.Register(Member(reporter, 1)));
+            Assert.IsTrue(battle.Register(Member(farther, 2)));
+
+            for (int step = 0; step < 12 && observer.Motor.Ground.Surface != floor; step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.AreSame(floor, observer.Motor.Ground.Surface);
+
+            const BindingFlags members = BindingFlags.Instance | BindingFlags.NonPublic;
+            System.Type battleType = typeof(EncounterCombat3D);
+            MissionAttackSlots3D slots = (MissionAttackSlots3D)battleType.GetField("_attackSlots", members).GetValue(battle);
+            EncounterObservation3D observation = (EncounterObservation3D)battleType.GetField("_observation", members).GetValue(battle);
+            ChooseAlternative chooseAlternative = (ChooseAlternative)battleType.GetMethod("TryChooseApproachAlternative", members)
+                .CreateDelegate(typeof(ChooseAlternative), battle);
+            ChooseUnreserved chooseUnreserved = (ChooseUnreserved)battleType.GetMethod("TryChooseUnreservedAttackTarget", members)
+                .CreateDelegate(typeof(ChooseUnreserved), battle);
+            Assert.IsTrue(slots.TryExecute(reporter, nearest.Actor, CreateMeleeAttack(), out _));
+            Assert.IsTrue(slots.IsTargetReservedByOther(nearest.Actor, observer.Actor));
+
+            EncounterSighting3D approach = default;
+            EncounterSighting3D attack = default;
+            bool hasReport = false;
+            Measure.Method(() =>
+            {
+                chooseAlternative(CharacterBelong.Enemy, observer, nearest.Actor, attackRange, out approach);
+                chooseUnreserved(CharacterBelong.Enemy, observer, attackRange, out attack);
+                hasReport = observation.HasCurrentReport(observer.Actor, reporter.Actor);
+            }).SampleGroup(sample).WarmupCount(32).MeasurementCount(8).IterationsPerMeasurement(1).GC().Run();
+
+            Assert.That(approach.Target, Is.EqualTo(farther.Actor));
+            Assert.That(attack.Target, Is.EqualTo(farther.Actor));
+            Assert.IsTrue(hasReport);
+            List<double> allocations = PerformanceTest.GetSampleGroup(sample + ".GC()").Samples;
+            Assert.That(allocations, Is.Not.Empty);
+            Assert.That(allocations, Is.All.EqualTo(0));
         }
 
         [UnityTest]

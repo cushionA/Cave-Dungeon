@@ -230,6 +230,35 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(0, CountGamePhases(PlayerLoop.GetCurrentPlayerLoop()));
         }
 
+        [UnityTest]
+        public IEnumerator GameLoop_ManagerRemovedWithAnimations_KeepsOneFramePhaseUntilLastAnimationUnregisters()
+        {
+            GameObject actor = new GameObject("FramePhaseFirstAnimation");
+            _objects.Add(actor);
+            CharacterAnimationController first = actor.AddComponent<CharacterAnimationController>();
+            yield return null;
+
+            Object.DestroyImmediate(_manager.gameObject);
+            Assert.AreEqual(1, CountGamePhases(PlayerLoop.GetCurrentPlayerLoop()));
+
+            GameObject secondActor = new GameObject("FramePhaseSecondAnimation");
+            _objects.Add(secondActor);
+            CharacterAnimationController second = secondActor.AddComponent<CharacterAnimationController>();
+            yield return null;
+            Assert.AreEqual(1, CountGamePhases(PlayerLoop.GetCurrentPlayerLoop()));
+
+            first.enabled = false;
+            second.Bridge.SetFloat(123, 2f);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(second.Bridge.IsDirty);
+
+            second.enabled = false;
+            Assert.AreEqual(0, CountGamePhases(PlayerLoop.GetCurrentPlayerLoop()));
+            first.enabled = true;
+            Assert.AreEqual(1, CountGamePhases(PlayerLoop.GetCurrentPlayerLoop()));
+        }
+
         [Test]
         public void GameLoop_Disposed_RemovesOwnPhasesAndPreservesOtherSystems()
         {

@@ -39,6 +39,7 @@ namespace Game.Runtime
         private readonly List<int> _simulationHashes = new List<int>();
         private readonly List<ActorRef> _simulationActors = new List<ActorRef>();
         private readonly Dictionary<int, ActorRef> _decisionActors = new Dictionary<int, ActorRef>();
+        private readonly Dictionary<Collider, ActorRef> _characterBodyRefs3D = new();
         private Func<int, bool> _canApplyAIDecision;
         private readonly SimulationTickRunner _simulation = new SimulationTickRunner();
         private static readonly Func<ActorRef, CompanionMpManager> s_PeriodicDamageBarrier =
@@ -491,8 +492,27 @@ namespace Game.Runtime
             CharacterRegistration registration = info.CreateRegistration(Physics.gravity.magnitude);
             int result = _core.RegisterCharacter(actor.ObjectHash, registration, actor,
                 ownsPermanentAbilities: actor.TryGetComponent<PlayerProgression3D>(out _));
+            if (actor.Body != null && TryGetRegisteredActor(actor, out ActorRef reference))
+            {
+                _characterBodyRefs3D[actor.Body] = reference;
+            }
             WarnIfCapacityUsageHigh();
             return result;
+        }
+
+        // コンポーネントだけを無効化した身体は命中対象から外すが、地形にはしない。
+        internal static bool TryGetCharacterCollider(Collider collider, out ActorRef actor)
+        {
+            actor = default;
+            if (collider == null) { return false; }
+            GameManager world = Instance;
+            if (world != null && world._characterBodyRefs3D.TryGetValue(collider, out actor)) { return true; }
+
+            // 装備などの子は実行中に増減・移動する。現在の親から所有者を引く。
+            if (!CharacterActor3D.TryGetColliderOwner(collider.transform, out CharacterActor3D owner)
+                || !collider.gameObject.activeInHierarchy) { return false; }
+            if (world != null) { world.TryGetRegisteredActor(owner, out actor); }
+            return true;
         }
 
         internal bool TryGetRegisteredActor(ManagedCharacter character, out ActorRef actor)
@@ -529,7 +549,14 @@ namespace Game.Runtime
         {
             if (_core != null && _core.IsInitialized)
             {
-                if (_core.Actors.TryGet(hash, out ActorRef actor)) { _fieldOrders.Forget(actor); }
+                if (_core.Actors.TryGet(hash, out ActorRef actor))
+                {
+                    if (_core.Data.GetManaged(hash) is CharacterActor3D body && body != null && !ReferenceEquals(body.Body, null))
+                    {
+                        _characterBodyRefs3D.Remove(body.Body);
+                    }
+                    _fieldOrders.Forget(actor);
+                }
                 _core.UnregisterCharacter(hash);
                 _actions?.ReleaseDefinitions(actor);
                 // 下回ったら再警告できるようフラグ復帰
@@ -578,6 +605,7 @@ namespace Game.Runtime
                 _statusEffectPresentation?.Dispose();
                 _actions?.Dispose();
                 _core?.Dispose();
+                _characterBodyRefs3D.Clear();
                 _combatPrefabs3D.ReleaseAfterDestroyAsync().Forget();
                 _subManagers.Clear();
                 Instance = null;

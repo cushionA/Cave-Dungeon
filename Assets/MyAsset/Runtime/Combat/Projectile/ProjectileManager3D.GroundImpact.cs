@@ -155,7 +155,7 @@ namespace Game.Runtime
         }
 
         private static bool IsGroundObstruction(Collider collider) =>
-            collider != null && collider.GetComponentInParent<CharacterActor3D>() == null;
+            collider != null && !GameManager.TryGetCharacterCollider(collider, out _);
 
         private static bool IsLandingOverlap(Collider collider, Vector3 origin, float radius, in GroundAttack3D impact)
         {

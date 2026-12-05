@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.Core;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -9,6 +10,10 @@ namespace Game.Runtime
     /// <summary>3Dの物理ワールドで、飛翔体の経路・命中・明示ロックを管理する。</summary>
     public sealed partial class ProjectileManager3D : MonoBehaviour, IGameSubManager
     {
+        private static readonly ProfilerMarker s_SimulationTickMarker = new("ProjectileManager3D.SimulationTick");
+        private static readonly ProfilerMarker s_AdvanceMarker = new("ProjectileManager3D.Advance");
+        private static readonly ProfilerMarker s_FindFirstContactMarker = new("ProjectileManager3D.FindFirstContact");
+
         private const int k_InitOrder = 310;
 
         internal readonly struct ExplosiveContact
@@ -356,6 +361,7 @@ namespace Game.Runtime
 
         internal void SimulationTick(float deltaTime)
         {
+            using ProfilerMarker.AutoScope sample = s_SimulationTickMarker.Auto();
             if (_data == null || !isActiveAndEnabled || _isTicking || _isClearing
                 || !PositiveFinite(deltaTime)) { return; }
 
@@ -413,6 +419,7 @@ namespace Game.Runtime
 
         private void Advance(Shot shot, CharacterActor3D target, float duration)
         {
+            using ProfilerMarker.AutoScope sample = s_AdvanceMarker.Auto();
             if (shot.groundImpact is GroundAttack3D impact)
             {
                 AdvanceGroundImpact(shot, impact, duration);
@@ -558,6 +565,7 @@ namespace Game.Runtime
 
         private Contact FindFirstContact(in ContactTrace trace, float distance)
         {
+            using ProfilerMarker.AutoScope sample = s_FindFirstContactMarker.Auto();
             Contact contact = default;
             int layers = trace.shape.targetLayers.value | trace.shape.obstructionLayers.value;
             int count = QueryOverlaps(trace.world, trace.position, trace.shape.projectileRadius, layers);
@@ -613,20 +621,15 @@ namespace Game.Runtime
                     || ExplosiveProp3D.CompareContactOrder(collider, contact.propCollider) >= 0)) { return; }
                 propCollider = collider;
             }
-            else
+            else if (GameManager.TryGetCharacterCollider(collider, out actor))
             {
-                CharacterActor3D body = collider.GetComponentInParent<CharacterActor3D>();
-                if (body != null)
-                {
-                    actor = body.Actor;
-                    if (GetTarget(trace.world, trace.shape, trace.context, trace.assignedTarget, trace.reflectedFrom,
-                        actor) != body) { return; }
-                    // 同距離は遮蔽物、個体、爆発物の順。個体同士はHashで決める。
-                    if (tie && contact.propCollider == null
-                        && (!contact.actor.IsValid || actor.Hash >= contact.actor.Hash)) { return; }
-                }
-                else if ((trace.shape.obstructionLayers.value & layer) == 0) { return; }
+                if (GetTarget(trace.world, trace.shape, trace.context, trace.assignedTarget, trace.reflectedFrom,
+                    actor) == null) { return; }
+                // 同距離は遮蔽物、個体、爆発物の順。個体同士はHashで決める。
+                if (tie && contact.propCollider == null
+                    && (!contact.actor.IsValid || actor.Hash >= contact.actor.Hash)) { return; }
             }
+            else if ((trace.shape.obstructionLayers.value & layer) == 0) { return; }
 
             contact = new Contact { found = true, distance = distance, actor = actor, propCollider = propCollider };
         }
