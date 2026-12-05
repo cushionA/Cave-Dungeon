@@ -18,6 +18,7 @@ namespace Game.Core
         private int _next = 1;
 
         public int Count => _ids.Count;
+        public bool IsFull => _next > k_MaxIds && _free.Count == 0;
 
         /// <summary>コライダーの番号を返す。null・破棄済み、または番号が尽きたときは0。</summary>
         public ushort GetOrAdd(Collider collider)
@@ -51,7 +52,7 @@ namespace Game.Core
         /// </summary>
         public void ReclaimDestroyedIfFull()
         {
-            if (_next <= k_MaxIds || _free.Count > 0) { return; }
+            if (!IsFull) { return; }
             for (int id = 1; id < _colliders.Length; id++)
             {
                 Collider collider = _colliders[id];

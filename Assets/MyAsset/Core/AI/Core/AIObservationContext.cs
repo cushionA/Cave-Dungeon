@@ -74,12 +74,6 @@ namespace Game.Core
             this.attackPower = attackPower; this.defensePower = defensePower; this.weakPoints = weakPoints;
         }
 
-        internal AIActorObservation(in AIActorObservation actor, bool lockedByPlayer)
-        {
-            this = actor;
-            this.lockedByPlayer = lockedByPlayer;
-        }
-
         /// <summary>現在値をAIの判定に必要な値だけへ投影し、次のsnapshotまで固定する。</summary>
         public static AIActorObservation Capture(ActorRef actor, in CharacterVitals vitals,
             in CombatStats combat, in CharacterFlags flags, PhysicsScene2D physicsScene = default, bool lockedByPlayer = false) =>
@@ -285,19 +279,6 @@ namespace Game.Core
             if (_protectedPlayer.Hash == actor.actor.Hash && (_protectedPlayer != actor.actor || !IsLiving(actor)))
             {
                 _protectedPlayer = default;
-            }
-        }
-
-        /// <summary>共有した個体の値を、この観測のロックオン情報と合わせて保存する。</summary>
-        public void AddActor(in AIActorObservation actor, bool lockedByPlayer)
-        {
-            if (actor.lockedByPlayer == lockedByPlayer)
-            {
-                AddActor(actor);
-            }
-            else
-            {
-                AddActor(new AIActorObservation(actor, lockedByPlayer));
             }
         }
 

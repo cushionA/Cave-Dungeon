@@ -76,15 +76,46 @@ namespace Game.Tests.PlayMode
         {
             CharacterActor3D actor = CreateActor("Moved", Vector3.zero);
             long before = GameManager.Spatial.Version;
+            Vector3 destination = new Vector3(3f, 0f, -2f);
 
-            actor.transform.position = new Vector3(3f, 0f, -2f);
+            actor.transform.position = destination;
             actor.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
             yield return new WaitForFixedUpdate();
 
             Assert.That(GameManager.Spatial.Version, Is.GreaterThan(before));
             AssertRowMatches(actor);
             Assert.That(GameManager.Spatial.TryGetSampled(actor.Actor, out ActorPose3D pose, out _, out _), Is.True);
+            Assert.That(pose.feet, Is.EqualTo(destination).Using(Vector3EqualityComparer.Instance));
             Assert.That(pose.yawRadians, Is.EqualTo(Mathf.PI * 0.5f).Within(1e-4f));
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_WhenParticipantAndOtherActorMove_RefreshesOnlyParticipantBeforeFixedSync()
+        {
+            CharacterActor3D participant = CreateActor("Participant", Vector3.zero);
+            CharacterActor3D other = CreateActor("Other", Vector3.right * 2f);
+            CharacterSpatialTable spatial = GameManager.Spatial;
+            long before = spatial.Version;
+            Assert.That(spatial.TryGetSampled(other.Actor, out ActorPose3D previous, out _, out _), Is.True);
+            Vector3 destination = new Vector3(3f, 0f, -2f);
+            Vector3 otherDestination = new Vector3(5f, 0f, -2f);
+            participant.transform.position = destination;
+            other.transform.position = otherDestination;
+
+            EncounterObservation3D observation = new EncounterObservation3D();
+            observation.Capture(new[] { participant.Actor }, 0f, 0);
+
+            Assert.That(spatial.TryGetSampled(participant.Actor, out ActorPose3D captured, out _, out _), Is.True);
+            Assert.That(captured.feet, Is.EqualTo(destination).Using(Vector3EqualityComparer.Instance));
+            Assert.That(spatial.TryGetSampled(other.Actor, out ActorPose3D otherPose, out _, out _), Is.True);
+            Assert.That(otherPose.feet, Is.EqualTo(previous.feet));
+            Assert.That(spatial.Version, Is.EqualTo(before));
+
+            yield return new WaitForFixedUpdate();
+
+            Assert.That(spatial.Version, Is.GreaterThan(before));
+            Assert.That(spatial.TryGetSampled(other.Actor, out otherPose, out _, out _), Is.True);
+            Assert.That(otherPose.feet, Is.EqualTo(otherDestination).Using(Vector3EqualityComparer.Instance));
         }
 
         [UnityTest]

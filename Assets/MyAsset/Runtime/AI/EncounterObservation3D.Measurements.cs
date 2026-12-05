@@ -66,7 +66,7 @@ namespace Game.Runtime
                     _phaseStart = now;
                     break;
                 case CaptureStep.SpatialEnd:
-                    _measurements.SpatialTicks = now - _phaseStart;
+                    _measurements.SpatialTicks += now - _phaseStart;
                     break;
                 case CaptureStep.PairLoopBegin:
                     _pairLoopStart = now;

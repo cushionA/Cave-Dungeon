@@ -86,8 +86,8 @@ namespace Game.Runtime
         /// <summary>実際の接触・被弾・明示指定の時点を保存する。次の観測で参加資格を確かめて共有する。</summary>
         internal bool ReportContact(CharacterActor3D observer, CharacterActor3D target, Scene encounterScope = default)
         {
-            if (observer == null || target == null || !MultiLockTargeting3D.TryGetLiveActor(observer.Actor, out var source)
-                || source != observer || !MultiLockTargeting3D.TryGetLiveActor(target.Actor, out var other) || other != target
+            if (observer == null || target == null || !MultiLockTargeting3D.TryGetLiveActor(observer.Actor, out CharacterActor3D source)
+                || source != observer || !MultiLockTargeting3D.TryGetLiveActor(target.Actor, out CharacterActor3D other) || other != target
                 || !observer.Body.enabled || !target.Body.enabled
                 || (!encounterScope.IsValid() && observer.gameObject.scene != target.gameObject.scene)
                 || observer.gameObject.scene.GetPhysicsScene() != target.gameObject.scene.GetPhysicsScene()) { return false; }
@@ -101,7 +101,7 @@ namespace Game.Runtime
 
         internal void Forget(ActorRef actor)
         {
-            foreach (var item in _contacts)
+            foreach (KeyValuePair<ActorRef, Contact> item in _contacts)
             {
                 if (item.Value.sighting.Observer == actor || item.Key == actor) { _expired.Add(item.Key); }
             }
@@ -136,19 +136,30 @@ namespace Game.Runtime
                 return;
             }
 
-            // 全行を観測時点でそろえる。物理の同期はシスターの射線候補がある場合だけ行う。
-            Mark(CaptureStep.SpatialBegin);
-            GameManager.SampleCharacterSpatial();
-            Mark(CaptureStep.SpatialEnd);
             CharacterSpatialTable spatial = GameManager.Spatial;
             if (spatial == null) { _contacts.Clear(); return; }
+            // 番号の回収と再利用は、古い番号を持つ行も更新する全行同期で行う。
+            bool refreshAll = spatial.Scenes.IsFull || spatial.Surfaces.IsFull;
+            if (refreshAll)
+            {
+                Mark(CaptureStep.SpatialBegin);
+                GameManager.SampleCharacterSpatial();
+                Mark(CaptureStep.SpatialEnd);
+            }
             for (int i = 0; i < participants.Count; i++)
             {
                 ActorRef actor = participants[i];
                 if (_participants.ContainsKey(actor)
-                    || !spatial.TryGetSampled(actor, out ActorPose3D pose, out ActorMotion3D motion, out ActorBody3D shape)
-                    || !motion.IsBodyEnabled || !spatial.Scenes.TryGetScene(motion.sceneSlot, out Scene scene, out PhysicsScene world)
                     || !MultiLockTargeting3D.TryGetLiveActor(actor, out CharacterActor3D character)) { continue; }
+
+                if (!refreshAll)
+                {
+                    Mark(CaptureStep.SpatialBegin);
+                    GameManager.SampleCharacterSpatial(character);
+                    Mark(CaptureStep.SpatialEnd);
+                }
+                if (!spatial.TryGetSampled(actor, out ActorPose3D pose, out ActorMotion3D motion, out ActorBody3D shape)
+                    || !motion.IsBodyEnabled || !spatial.Scenes.TryGetScene(motion.sceneSlot, out Scene scene, out PhysicsScene world)) { continue; }
 
                 CharacterBelong faction = BattleFaction(GameManager.Data.GetFlags(actor.Hash).Belong);
                 if (faction != CharacterBelong.Ally && faction != CharacterBelong.Enemy) { continue; }
@@ -166,7 +177,7 @@ namespace Game.Runtime
             Mark(CaptureStep.PairLoopEnd);
 
             bool refreshContact = false;
-            foreach (var item in _contacts)
+            foreach (KeyValuePair<ActorRef, Contact> item in _contacts)
             {
                 Contact contact = item.Value;
                 if (!_participants.TryGetValue(contact.sighting.Observer, out Participant observer)
@@ -210,7 +221,7 @@ namespace Game.Runtime
 
         private void RemoveExpired()
         {
-            foreach (var key in _expired) { _contacts.Remove(key); }
+            foreach (ActorRef actor in _expired) { _contacts.Remove(actor); }
             _expired.Clear();
         }
 
@@ -229,7 +240,7 @@ namespace Game.Runtime
             Mark(CaptureStep.SyncBegin);
             Physics.SyncTransforms();
             Mark(CaptureStep.SyncEnd);
-            foreach (var candidate in _candidates)
+            foreach ((float distanceSquared, ActorRef actor) candidate in _candidates)
             {
                 Participant target = _participants[candidate.actor];
                 if (candidate.distanceSquared > 0f)
@@ -294,7 +305,7 @@ namespace Game.Runtime
             {
                 return false;
             }
-            foreach (var report in SightingsFrom(reporter, source.faction))
+            foreach (EncounterSighting3D report in SightingsFrom(reporter, source.faction))
             {
                 if (actors.IsCurrent(report.Target)) { return true; }
             }
@@ -327,7 +338,7 @@ namespace Game.Runtime
             else
             {
                 float nearest = float.PositiveInfinity;
-                foreach (var report in reports)
+                foreach (EncounterSighting3D report in reports)
                 {
                     if (!CanUseReport(recipient, report)) { continue; }
                     float distance = (report.Position - receiver.position).sqrMagnitude;

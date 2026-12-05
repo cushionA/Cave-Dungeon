@@ -121,7 +121,7 @@ namespace Game.Runtime
         private static (bool mode, bool transitions)[] GetActorScanRequirements(CompanionAIConfig config)
         {
             AIMode[] modes = config.modes ?? Array.Empty<AIMode>();
-            var needs = new (bool mode, bool transitions)[modes.Length];
+            (bool mode, bool transitions)[] needs = new (bool mode, bool transitions)[modes.Length];
             for (int i = 0; i < modes.Length; i++)
             {
                 AIMode mode = modes[i];
@@ -163,7 +163,7 @@ namespace Game.Runtime
         {
             if (_needsActorScan.Length == 0) { return; }
             bool evaluateTransitions = _modeAttempt == 0 && Time.fixedTime >= _manualModeUntil;
-            var needs = _needsActorScan[_modes.CurrentModeIndex];
+            (bool mode, bool transitions) needs = _needsActorScan[_modes.CurrentModeIndex];
             Capture(needs.mode || (evaluateTransitions && needs.transitions) || _judgment.CurrentTargetHash != 0);
             if (!_judgment.UseObservation(_observation, _targets)) { return; }
             if (evaluateTransitions)
@@ -186,10 +186,8 @@ namespace Game.Runtime
         private void Capture(bool scanActors)
         {
             _observation.BeginSnapshot(++_tick, Time.fixedTime);
-            double fixedTime = Time.fixedTimeAsDouble;
             PhysicsScene world = _owner.gameObject.scene.GetPhysicsScene();
-            CharacterSpatialTable spatial = GameManager.Spatial;
-            CompanionActorObservations3D actorObservations = GameManager.CompanionActorObservations;
+            SoACharaDataDic data = GameManager.Data;
             _hashes.Clear();
 #if UNITY_INCLUDE_TESTS
             BuiltActorRows = 0;
@@ -197,7 +195,7 @@ namespace Game.Runtime
             ActionTargetSelection playerLocks = default;
             if (scanActors)
             {
-                GameManager.Data.GetAllHashes(_hashes);
+                data.GetAllHashes(_hashes);
                 IReadOnlyList<ActorRef> marks = _knightInput != null ? _knightInput.MultiLockTargets : Array.Empty<ActorRef>();
                 for (int i = 0; i < marks.Count; i++) { playerLocks.TryAdd(marks[i]); }
             }
@@ -213,15 +211,17 @@ namespace Game.Runtime
                     || !MultiLockTargeting3D.TryGetActor(reference, out CharacterActor3D actor)
                     || actor.gameObject.scene.GetPhysicsScene() != world
                     || (actor != _owner && !(Vector3.Distance(origin, actor.Body.bounds.center) <= _sightRange))
-                    || !spatial.TryGetSlot(reference, out int slot)) { continue; }
+                    || !data.TryGetValue(hash, out int dataIndex)) { continue; }
 
                 // 探索の判断は固定更新末の空間表同期より前にも行うので、その場の足元を読む。
                 Vector3 position = actor.Motor.FeetPosition;
-                ref readonly AIActorObservation observation = ref actorObservations.GetOrCapture(slot, reference,
-                    new Vector2(position.x, position.z), fixedTime, out bool built);
-                _observation.AddActor(observation, playerLocks.Contains(reference));
+                CharacterVitals vitals = data.GetCharacterVitalsByIndex(dataIndex);
+                vitals.position = new Vector2(position.x, position.z);
+                _observation.AddActor(AIActorObservation.Capture(reference, vitals,
+                    data.GetCombatStatsByIndex(dataIndex), data.GetCharacterFlagsByIndex(dataIndex),
+                    lockedByPlayer: playerLocks.Contains(reference)));
 #if UNITY_INCLUDE_TESTS
-                if (built) { BuiltActorRows++; }
+                BuiltActorRows++;
 #endif
                 _targets.Register(reference);
             }

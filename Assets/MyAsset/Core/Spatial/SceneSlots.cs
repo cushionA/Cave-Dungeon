@@ -15,6 +15,7 @@ namespace Game.Core
         private int _next = 1;
 
         public int Count => _slots.Count;
+        public bool IsFull => _next > k_MaxSlots && _free.Count == 0;
 
         public byte GetOrAdd(Scene scene)
         {
@@ -43,7 +44,7 @@ namespace Game.Core
         /// <summary>古い行が別のシーンを指さないよう、全行を書き直す直前にだけ解放済みシーンの番号を回収する。</summary>
         public void ReclaimInvalidIfFull()
         {
-            if (_next <= k_MaxSlots || _free.Count > 0) { return; }
+            if (!IsFull) { return; }
             foreach (KeyValuePair<SceneHandle, byte> entry in _slots)
             {
                 if (!_entries[entry.Value].scene.IsValid()) { _free.Push(entry.Value); }

@@ -203,7 +203,7 @@ namespace Game.Tests.PlayMode
                 if (canReadAllocationBytes) { Record("CaptureBytes", SampleUnit.Byte, (double)allocatedBytes / k_CapturesPerBatch); }
                 Record("MeasuredCapture", SampleUnit.Microsecond, measuredTicks * toMicroseconds);
                 Record("SyncTransforms", SampleUnit.Microsecond, syncTicks * toMicroseconds);
-                Record("SampleAll", SampleUnit.Microsecond, spatialTicks * toMicroseconds);
+                Record("SampleSpatial", SampleUnit.Microsecond, spatialTicks * toMicroseconds);
                 Record("PairLoopIncludingRays", SampleUnit.Microsecond, pairsTicks * toMicroseconds);
                 Record("RaycastsTotal", SampleUnit.Microsecond, rayTicks * toMicroseconds);
                 Record("DistanceCheckCount", SampleUnit.Undefined, (double)distanceChecks / k_CapturesPerBatch);

@@ -739,7 +739,7 @@ namespace Game.Tests.PlayMode
             if (second != null)
             {
                 EvaluateAndAssert(second, checkGc: false);
-                Assert.That(second.BuiltActorRows, Is.Zero);
+                Assert.That(second.BuiltActorRows, Is.EqualTo(expectedRows));
                 Record("RowsBuiltForTwoObservers", tactics.BuiltActorRows + second.BuiltActorRows);
             }
 
@@ -758,7 +758,7 @@ namespace Game.Tests.PlayMode
             if (second != null)
             {
                 EvaluateAndAssert(second, checkGc: true);
-                Assert.That(second.BuiltActorRows, Is.Zero);
+                Assert.That(second.BuiltActorRows, Is.EqualTo(expectedRows));
             }
 
             void EvaluateAndAssert(CompanionTactics3D observer, bool checkGc)
