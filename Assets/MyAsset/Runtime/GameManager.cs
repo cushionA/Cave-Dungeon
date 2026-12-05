@@ -506,7 +506,7 @@ namespace Game.Runtime
         }
 
         /// <summary>
-        /// 固定更新の最後に空間表の全行を同期する。空間表の番号が枯渇した場合も、番号の回収と全行同期をまとめて行う。
+        /// 固定更新の最後に空間表の全行を同期する。空き番号が不足する場合も、番号の回収と全行同期をまとめて行う。
         /// </summary>
         internal static void SampleCharacterSpatial()
         {
@@ -514,12 +514,14 @@ namespace Game.Runtime
         }
 
         /// <summary>観測の参加者やワープ直後のキャラクター1体の空間情報を同期する。</summary>
-        internal static void SampleCharacterSpatial(CharacterActor3D character)
+        /// <returns>シーンや支持床に割り当てる番号が足りなければ真。</returns>
+        internal static bool SampleCharacterSpatial(CharacterActor3D character)
         {
             if (Instance != null && character != null && Instance.TryGetRegisteredActor(character, out ActorRef actor))
             {
-                Instance._spatialSampler.Sample(character, actor);
+                return Instance._spatialSampler.Sample(character, actor);
             }
+            return false;
         }
 
         // コンポーネントだけを無効化した身体は命中対象から外すが、地形にはしない。

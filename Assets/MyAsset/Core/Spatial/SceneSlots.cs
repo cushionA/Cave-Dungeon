@@ -12,10 +12,12 @@ namespace Game.Core
         private readonly Dictionary<SceneHandle, byte> _slots = new Dictionary<SceneHandle, byte>();
         private readonly (Scene scene, PhysicsScene world)[] _entries = new (Scene, PhysicsScene)[k_MaxSlots + 1];
         private readonly Stack<byte> _free = new Stack<byte>();
+        private readonly List<SceneHandle> _invalidHandles = new List<SceneHandle>();
         private int _next = 1;
 
         public int Count => _slots.Count;
-        public bool IsFull => _next > k_MaxSlots && _free.Count == 0;
+
+        public bool HasCapacityFor(int count) => count <= _free.Count + k_MaxSlots - _next + 1;
 
         public byte GetOrAdd(Scene scene)
         {
@@ -41,25 +43,28 @@ namespace Game.Core
             return false;
         }
 
-        /// <summary>古い行が別のシーンを指さないよう、全行を書き直す直前にだけ解放済みシーンの番号を回収する。</summary>
-        public void ReclaimInvalidIfFull()
+        /// <summary>必要な空きがない場合に解放済みシーンの番号を回収する。古い行が残らないよう全行同期の直前にだけ呼ぶ。</summary>
+        public void ReclaimInvalidIfNeeded(int count)
         {
-            if (!IsFull) { return; }
+            if (HasCapacityFor(count)) { return; }
             foreach (KeyValuePair<SceneHandle, byte> entry in _slots)
             {
-                if (!_entries[entry.Value].scene.IsValid()) { _free.Push(entry.Value); }
+                if (!_entries[entry.Value].scene.IsValid()) { _invalidHandles.Add(entry.Key); }
             }
-            foreach (byte slot in _free)
+            foreach (SceneHandle handle in _invalidHandles)
             {
-                _slots.Remove(_entries[slot].scene.handle);
+                if (!_slots.Remove(handle, out byte slot)) { continue; }
                 _entries[slot] = default;
+                _free.Push(slot);
             }
+            _invalidHandles.Clear();
         }
 
         public void Clear()
         {
             _slots.Clear();
             _free.Clear();
+            _invalidHandles.Clear();
             Array.Clear(_entries, 0, _entries.Length);
             _next = 1;
         }

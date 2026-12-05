@@ -1,5 +1,6 @@
 using Game.Core;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
 {
@@ -11,6 +12,7 @@ namespace Game.Runtime
     {
         private readonly CharacterSpatialTable _table;
         private readonly SoACharaDataDic _data;
+        private bool _warnedAboutCapacity;
 
         public CharacterSpatialSampler3D(CharacterSpatialTable table, SoACharaDataDic data)
         {
@@ -23,15 +25,16 @@ namespace Game.Runtime
         {
             if (_table == null || _table.IsDisposed || _data == null) { return; }
 
-            // 回収した番号を指す古い行が残らないよう、全行を書き直す前にだけ回収する。
-            _table.Scenes.ReclaimInvalidIfFull();
-            _table.Surfaces.ReclaimDestroyedIfFull();
+            // 各行が新しい番号を使えるよう、古い番号を持つ行も含めて書き直す前に回収する。
+            _table.Scenes.ReclaimInvalidIfNeeded(_table.Count);
+            _table.Surfaces.ReclaimDestroyedIfNeeded(_table.Count);
+            bool capacityExceeded = false;
             for (int slot = 0; slot < _table.Count; slot++)
             {
                 CharacterActor3D character = _data.GetManaged(_table.ActorAt(slot).Hash) as CharacterActor3D;
                 if (character != null && character.Motor != null && character.Body != null)
                 {
-                    Write(slot, character);
+                    capacityExceeded |= Write(slot, character);
                 }
                 else
                 {
@@ -39,20 +42,26 @@ namespace Game.Runtime
                 }
             }
             _table.CompleteSample();
+            if (capacityExceeded && !_warnedAboutCapacity)
+            {
+                Debug.LogWarning("空間表の番号が不足し、一部のシーンまたは支持床を記録できませんでした。");
+            }
+            _warnedAboutCapacity = capacityExceeded;
         }
 
         /// <summary>登録直後など、次の全行の書き直しを待たずに1行だけ書く。</summary>
-        public void Sample(CharacterActor3D character, ActorRef actor)
+        /// <returns>シーンや支持床に割り当てる番号が足りなければ真。</returns>
+        public bool Sample(CharacterActor3D character, ActorRef actor)
         {
             if (_table == null || _table.IsDisposed || character == null || character.Motor == null
                 || character.Body == null || !_table.TryGetSlot(actor, out int slot))
             {
-                return;
+                return false;
             }
-            Write(slot, character);
+            return Write(slot, character);
         }
 
-        private void Write(int slot, CharacterActor3D character)
+        private bool Write(int slot, CharacterActor3D character)
         {
             CharacterMotor3D motor = character.Motor;
             Vector3 facing = motor.Facing;
@@ -60,11 +69,14 @@ namespace Game.Runtime
 
             CharacterController controller = character.Body;
             CharacterMotor3D.GroundContact ground = motor.Ground;
+            bool grounded = ground.IsGrounded;
             ActorMotionFlags flags = ActorMotionFlags.Sampled;
-            if (ground.IsGrounded) { flags |= ActorMotionFlags.Grounded; }
+            if (grounded) { flags |= ActorMotionFlags.Grounded; }
             if (controller.enabled) { flags |= ActorMotionFlags.BodyEnabled; }
-            byte sceneSlot = _table.Scenes.GetOrAdd(character.gameObject.scene);
-            ActorMotion3D motion = new ActorMotion3D(motor.Velocity, sceneSlot, flags, _table.Surfaces.GetOrAdd(ground.Surface));
+            Scene scene = character.gameObject.scene;
+            byte sceneSlot = _table.Scenes.GetOrAdd(scene);
+            ushort groundSurfaceId = _table.Surfaces.GetOrAdd(ground.Surface);
+            ActorMotion3D motion = new ActorMotion3D(motor.Velocity, sceneSlot, flags, groundSurfaceId);
 
             // 足元と同じく Transform から求める。Collider.bounds は物理の同期前だと瞬間移動の直前の位置を返すため使わない。
             Transform bodyTransform = controller.transform;
@@ -72,6 +84,8 @@ namespace Game.Runtime
             float radius = controller.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));
             ActorBody3D body = new ActorBody3D(bodyTransform.TransformPoint(controller.center), radius);
             _table.Write(slot, pose, motion, body);
+            return (sceneSlot == 0 && !_table.Scenes.HasCapacityFor(1) && scene.IsValid() && scene.GetPhysicsScene().IsValid())
+                || (grounded && groundSurfaceId == 0 && !_table.Surfaces.HasCapacityFor(1));
         }
     }
 }

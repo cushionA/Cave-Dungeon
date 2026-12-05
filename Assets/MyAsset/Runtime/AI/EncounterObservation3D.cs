@@ -142,34 +142,14 @@ namespace Game.Runtime
 
             CharacterSpatialTable spatial = GameManager.Spatial;
             if (spatial == null) { _contacts.Clear(); return; }
-            // 番号の回収と再利用は、古い番号を持つ行も更新する全行同期で行う。
-            bool refreshAll = spatial.Scenes.IsFull || spatial.Surfaces.IsFull;
-            if (refreshAll)
+            if (!TryCollectParticipants(participants, encounterScope, spatial, sampleParticipants: true))
             {
+                // 番号を再利用する全行同期の前に、途中まで集めた参加者を捨てる。
+                _participants.Clear();
                 Mark(CaptureStep.SpatialBegin);
                 GameManager.SampleCharacterSpatial();
                 Mark(CaptureStep.SpatialEnd);
-            }
-            for (int i = 0; i < participants.Count; i++)
-            {
-                ActorRef actor = participants[i];
-                if (_participants.ContainsKey(actor)
-                    || !MultiLockTargeting3D.TryGetLiveActor(actor, out CharacterActor3D character)) { continue; }
-
-                if (!refreshAll)
-                {
-                    Mark(CaptureStep.SpatialBegin);
-                    GameManager.SampleCharacterSpatial(character);
-                    Mark(CaptureStep.SpatialEnd);
-                }
-                if (!spatial.TryGetSampled(actor, out ActorPose3D pose, out ActorMotion3D motion, out ActorBody3D shape)
-                    || !motion.IsBodyEnabled || !spatial.Scenes.TryGetScene(motion.sceneSlot, out Scene scene, out PhysicsScene world)) { continue; }
-
-                CharacterBelong faction = BattleFaction(GameManager.Data.GetFlags(actor.Hash).Belong);
-                if (faction != CharacterBelong.Ally && faction != CharacterBelong.Enemy) { continue; }
-                Scene scope = encounterScope.IsValid() ? encounterScope : scene;
-                _participants.Add(actor, new Participant(actor, faction, scene, scope, world, character.Body, pose, shape,
-                    spatial.Surfaces.Resolve(motion.groundSurfaceId)));
+                TryCollectParticipants(participants, encounterScope, spatial, sampleParticipants: false);
             }
 
             Mark(CaptureStep.PairLoopBegin);
@@ -212,6 +192,34 @@ namespace Game.Runtime
             }
             IndexReports(_allySightings);
             IndexReports(_enemySightings);
+        }
+
+        private bool TryCollectParticipants(IReadOnlyList<ActorRef> participants, Scene encounterScope,
+            CharacterSpatialTable spatial, bool sampleParticipants)
+        {
+            for (int i = 0; i < participants.Count; i++)
+            {
+                ActorRef actor = participants[i];
+                if (_participants.ContainsKey(actor)
+                    || !MultiLockTargeting3D.TryGetLiveActor(actor, out CharacterActor3D character)) { continue; }
+
+                if (sampleParticipants)
+                {
+                    Mark(CaptureStep.SpatialBegin);
+                    bool needsNewId = GameManager.SampleCharacterSpatial(character);
+                    Mark(CaptureStep.SpatialEnd);
+                    if (needsNewId) { return false; }
+                }
+                if (!spatial.TryGetSampled(actor, out ActorPose3D pose, out ActorMotion3D motion, out ActorBody3D shape)
+                    || !motion.IsBodyEnabled || !spatial.Scenes.TryGetScene(motion.sceneSlot, out Scene scene, out PhysicsScene world)) { continue; }
+
+                CharacterBelong faction = BattleFaction(GameManager.Data.GetFlags(actor.Hash).Belong);
+                if (faction != CharacterBelong.Ally && faction != CharacterBelong.Enemy) { continue; }
+                Scene scope = encounterScope.IsValid() ? encounterScope : scene;
+                _participants.Add(actor, new Participant(actor, faction, scene, scope, world, character.Body, pose, shape,
+                    spatial.Surfaces.Resolve(motion.groundSurfaceId)));
+            }
+            return true;
         }
 
         // 後から新しい通知が届いた場合、その地点まで消さない。

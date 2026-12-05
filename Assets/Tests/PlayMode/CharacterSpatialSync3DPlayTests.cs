@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
@@ -16,6 +17,7 @@ namespace Game.Tests.PlayMode
     {
         private const int k_MaxGroundingSteps = 12;
         private readonly List<CharacterInfo> _characters = new List<CharacterInfo>();
+        private readonly List<Scene> _additionalScenes = new List<Scene>();
         private Scene _room;
 
         [UnitySetUp]
@@ -30,6 +32,11 @@ namespace Game.Tests.PlayMode
         [UnityTearDown]
         public IEnumerator UnloadRoom()
         {
+            foreach (Scene scene in _additionalScenes)
+            {
+                if (scene.isLoaded) { yield return SceneManager.UnloadSceneAsync(scene); }
+            }
+            _additionalScenes.Clear();
             if (_room.isLoaded) { yield return SceneManager.UnloadSceneAsync(_room); }
             foreach (CharacterInfo character in _characters) { Object.Destroy(character); }
             _characters.Clear();
@@ -119,6 +126,77 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Capture_WhenTwoSceneSlotsAreNeeded_RetriesWithReclaimedSlot()
+        {
+            // アンロードを待つ間も、固定更新末尾の同期で古い番号を書き換えない。
+            GameManager.Instance.enabled = false;
+            Scene expired = SceneManager.CreateScene("Expired spatial scene");
+            Scene scoutScene = SceneManager.CreateScene("New scout scene");
+            Scene enemyScene = SceneManager.CreateScene("New enemy scene");
+            _additionalScenes.Add(expired);
+            _additionalScenes.Add(scoutScene);
+            _additionalScenes.Add(enemyScene);
+            Assert.That(scoutScene.GetPhysicsScene(), Is.EqualTo(enemyScene.GetPhysicsScene()));
+
+            CharacterActor3D scout = CreateActor("Scout", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            Vector3 enemyPosition = Vector3.forward * 2f;
+            CharacterActor3D enemy = CreateActor("Enemy", enemyPosition, CharacterBelong.Enemy);
+            CharacterActor3D other = CreateActor("Nonparticipant", Vector3.right * 4f);
+            CharacterSpatialTable spatial = GameManager.Spatial;
+            SceneManager.MoveGameObjectToScene(scout.gameObject, scoutScene);
+            SceneManager.MoveGameObjectToScene(enemy.gameObject, enemyScene);
+            SceneManager.MoveGameObjectToScene(other.gameObject, expired);
+            GameManager.SampleCharacterSpatial(other);
+            Assert.That(spatial.TryGetSampled(other.Actor, out ActorPose3D expiredPose,
+                out ActorMotion3D expiredMotion, out ActorBody3D expiredBody), Is.True);
+
+            // 移動による自動登録の後、二つの移動先を空間表でまだ取得していない状態を作る。
+            spatial.Scenes.Clear();
+            Assert.That(spatial.Scenes.GetOrAdd(_room), Is.Not.Zero);
+            byte expiredSlot = spatial.Scenes.GetOrAdd(expired);
+            Assert.That(expiredSlot, Is.Not.Zero);
+            SceneManager.MoveGameObjectToScene(other.gameObject, _room);
+            yield return SceneManager.UnloadSceneAsync(expired);
+
+            Assert.That(spatial.Scenes.Count, Is.EqualTo(2));
+            Assert.That(spatial.Scenes.TryGetScene(expiredSlot, out _, out _), Is.False);
+            // 非参加者の行にアンロード前の番号が残っている状態を作る。
+            Assert.That(spatial.TryGetSlot(other.Actor, out int otherSlot), Is.True);
+            ActorMotion3D staleMotion = new ActorMotion3D(expiredMotion.velocity, expiredSlot,
+                expiredMotion.flags, expiredMotion.groundSurfaceId);
+            spatial.Write(otherSlot, expiredPose, staleMotion, expiredBody);
+            // 未使用の番号が1つだけ残っている状態を再現する。
+            FieldInfo nextSlot = typeof(SceneSlots).GetField("_next", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(nextSlot, Is.Not.Null);
+            nextSlot.SetValue(spatial.Scenes, (int)byte.MaxValue);
+
+            EncounterObservation3D observation = new EncounterObservation3D();
+            observation.Capture(new[] { scout.Actor, enemy.Actor }, 6f, 0, scoutScene, scout.Actor);
+
+            Assert.That(observation.CanSee(scout.Actor, enemy.Actor), Is.True);
+            Assert.That(observation.TryChooseSighting(scout.Actor, enemy.Actor, out EncounterSighting3D report), Is.True);
+            Assert.That(report.Observer, Is.EqualTo(scout.Actor));
+            Assert.That(report.World, Is.EqualTo(enemyScene.GetPhysicsScene()));
+            Assert.That(report.Position, Is.EqualTo(enemyPosition).Using(Vector3EqualityComparer.Instance));
+            Assert.That(spatial.TryGetSampled(scout.Actor, out _, out ActorMotion3D scoutMotion, out _), Is.True);
+            Assert.That(spatial.TryGetSampled(enemy.Actor, out _, out ActorMotion3D enemyMotion, out _), Is.True);
+            Assert.That(scoutMotion.sceneSlot, Is.Not.EqualTo(enemyMotion.sceneSlot));
+            Assert.That(new[] { scoutMotion.sceneSlot, enemyMotion.sceneSlot }, Does.Contain(expiredSlot));
+            Assert.That(spatial.Scenes.TryGetScene(scoutMotion.sceneSlot, out Scene observedScout, out _), Is.True);
+            Assert.That(observedScout, Is.EqualTo(scoutScene));
+            Assert.That(spatial.Scenes.TryGetScene(enemyMotion.sceneSlot, out Scene observedEnemy, out _), Is.True);
+            Assert.That(observedEnemy, Is.EqualTo(enemyScene));
+            Assert.That(spatial.TryGetSampled(other.Actor, out _, out ActorMotion3D afterOther, out _), Is.True);
+            Assert.That(spatial.Scenes.TryGetScene(afterOther.sceneSlot, out Scene observedOther, out _), Is.True);
+            Assert.That(observedOther, Is.EqualTo(_room), "回収した番号が非参加者の古い行に残らない");
+
+            long version = spatial.Version;
+            observation.Capture(new[] { scout.Actor, enemy.Actor }, 6f, 0, scoutScene, scout.Actor);
+            Assert.That(observation.CanSee(scout.Actor, enemy.Actor), Is.True);
+            Assert.That(spatial.Version, Is.EqualTo(version), "空きがなくても既存の番号だけを使う観測では全行同期しない");
+        }
+
+        [UnityTest]
         public IEnumerator Unregister_WhenMiddleActorDisabled_RemovesItsRowAndKeepsOthersCorrect()
         {
             CharacterActor3D first = CreateActor("First", new Vector3(-2f, 0f, 0f));
@@ -169,9 +247,10 @@ namespace Game.Tests.PlayMode
             Assert.That(motion.velocity, Is.EqualTo(actor.Motor.Velocity), actor.name);
         }
 
-        private CharacterActor3D CreateActor(string name, Vector3 position)
+        private CharacterActor3D CreateActor(string name, Vector3 position, CharacterBelong belong = CharacterBelong.Ally,
+            CharacterFeature feature = CharacterFeature.Minion)
         {
-            CharacterInfo character = TestSceneHelper.CreateTestCharacterInfo(CharacterBelong.Ally, CharacterFeature.Minion);
+            CharacterInfo character = TestSceneHelper.CreateTestCharacterInfo(belong, feature);
             _characters.Add(character);
             GameObject gameObject = NewObject(name, position);
             gameObject.SetActive(false);

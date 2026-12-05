@@ -154,5 +154,46 @@ namespace Game.Tests.EditMode
                 if (floor != null) { Object.DestroyImmediate(floor); }
             }
         }
+
+        [Test]
+        public void ColliderIds_WhenBatchNeedsMoreIds_ReclaimsOnlyDestroyedCollider()
+        {
+            const int needed = ushort.MaxValue - 1;
+            GameObject liveFloor = new GameObject("Live floor");
+            GameObject destroyedFloor = new GameObject("Destroyed floor");
+            GameObject replacementFloor = new GameObject("Replacement floor");
+            try
+            {
+                ColliderIdRegistry surfaces = _table.Surfaces;
+                BoxCollider live = liveFloor.AddComponent<BoxCollider>();
+                BoxCollider destroyed = destroyedFloor.AddComponent<BoxCollider>();
+                ushort liveId = surfaces.GetOrAdd(live);
+                ushort destroyedId = surfaces.GetOrAdd(destroyed);
+                Assert.That(surfaces.Count, Is.EqualTo(2));
+                Assert.That(surfaces.HasCapacityFor(1), Is.True);
+                Assert.That(surfaces.HasCapacityFor(needed), Is.False);
+                Object.DestroyImmediate(destroyedFloor);
+                Assert.That(surfaces.Resolve(destroyedId), Is.Null);
+
+                surfaces.ReclaimDestroyedIfNeeded(needed);
+
+                Assert.That(surfaces.Count, Is.EqualTo(1));
+                Assert.That(surfaces.HasCapacityFor(needed), Is.True);
+                Assert.That(surfaces.Resolve(liveId), Is.SameAs(live));
+                Assert.That(surfaces.GetOrAdd(live), Is.EqualTo(liveId));
+                Assert.That(surfaces.Resolve(destroyedId), Is.Null);
+                BoxCollider replacement = replacementFloor.AddComponent<BoxCollider>();
+                Assert.That(surfaces.GetOrAdd(replacement), Is.EqualTo(destroyedId));
+                Assert.That(surfaces.Resolve(destroyedId), Is.SameAs(replacement));
+                Assert.That(surfaces.Resolve(liveId), Is.SameAs(live));
+                Assert.That(surfaces.Count, Is.EqualTo(2));
+            }
+            finally
+            {
+                Object.DestroyImmediate(liveFloor);
+                if (destroyedFloor != null) { Object.DestroyImmediate(destroyedFloor); }
+                Object.DestroyImmediate(replacementFloor);
+            }
+        }
     }
 }

@@ -18,7 +18,8 @@ namespace Game.Core
         private int _next = 1;
 
         public int Count => _ids.Count;
-        public bool IsFull => _next > k_MaxIds && _free.Count == 0;
+
+        public bool HasCapacityFor(int count) => count <= _free.Count + k_MaxIds - _next + 1;
 
         /// <summary>コライダーの番号を返す。null・破棄済み、または番号が尽きたときは0。</summary>
         public ushort GetOrAdd(Collider collider)
@@ -47,18 +48,17 @@ namespace Game.Core
         }
 
         /// <summary>
-        /// 番号が尽きかけたとき、破棄されたコライダーの番号を回収する。
+        /// 必要な空きがない場合に破棄されたコライダーの番号を回収する。
         /// 回収した番号を指す行が残らないよう、全行を書き直す直前にだけ呼ぶ。
         /// </summary>
-        public void ReclaimDestroyedIfFull()
+        public void ReclaimDestroyedIfNeeded(int count)
         {
-            if (!IsFull) { return; }
+            if (HasCapacityFor(count)) { return; }
             for (int id = 1; id < _colliders.Length; id++)
             {
                 Collider collider = _colliders[id];
-                if (collider == null && !ReferenceEquals(collider, null))
+                if (collider == null && !ReferenceEquals(collider, null) && _ids.Remove(collider))
                 {
-                    _ids.Remove(collider);
                     _colliders[id] = null;
                     _free.Push((ushort)id);
                 }
