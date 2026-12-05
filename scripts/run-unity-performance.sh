@@ -31,14 +31,13 @@ for test_mode in "${modes[@]}"; do
         PlayMode) filter='^Game\.Tests\.PlayMode\.SpatialCombat3DPlayTests\.CombatProfile_' ;;
     esac
 
-    if ! UNITY_TEST_FILTER="$filter" UNITY_TEST_RECORD_PERFORMANCE=1 UNITY_TEST_RESULTS_DIR="$report_root" \
+    run_dir="$report_root/$test_mode"
+    if ! UNITY_TEST_FILTER="$filter" UNITY_TEST_RECORD_PERFORMANCE=1 UNITY_TEST_RUN_DIR="$run_dir" \
         bash "$script_dir/run-unity-tests.sh" "$test_mode" "$project_root"; then
         status=1
         continue
     fi
 
-    run_dirs=("$report_root/$test_mode."*)
-    run_dir="${run_dirs[0]}"
     if python3 - "$run_dir" "$test_mode" <<'PY'
 import json
 import math

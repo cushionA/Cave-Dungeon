@@ -14,6 +14,11 @@ case "${mode,,}" in
     all) modes=(EditMode PlayMode) ;;
     *) printf 'Test mode must be EditMode, PlayMode, or All.\n' >&2; exit 2 ;;
 esac
+requested_run_dir="${UNITY_TEST_RUN_DIR:-}"
+if [[ -n "$requested_run_dir" ]] && (( ${#modes[@]} != 1 )); then
+    printf 'UNITY_TEST_RUN_DIR requires a single test mode.\n' >&2
+    exit 2
+fi
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 project_root="$(cd -- "${2:-${UNITY_PROJECT_PATH:-$script_dir/..}}" && pwd)"
 cli_home="${UNITY_CLI_HOME:-$HOME/.unity}"
@@ -34,13 +39,20 @@ if not value.isascii() or not value.isdigit() or not 1 <= int(value) <= 86400:
 print(int(value))
 PY
 )"
-results_root="${UNITY_TEST_RESULTS_DIR:-${TMPDIR:-/tmp}/sistergame-unity-tests}"
-mkdir -p -- "$results_root"
-results_root="$(cd -- "$results_root" && pwd)"
+if [[ -z "$requested_run_dir" ]]; then
+    results_root="${UNITY_TEST_RESULTS_DIR:-${TMPDIR:-/tmp}/sistergame-unity-tests}"
+    mkdir -p -- "$results_root"
+    results_root="$(cd -- "$results_root" && pwd)"
+fi
 status=0
 
 for test_mode in "${modes[@]}"; do
-    run_dir="$(mktemp -d "$results_root/$test_mode.XXXXXXXX")"
+    if [[ -n "$requested_run_dir" ]]; then
+        mkdir -- "$requested_run_dir"
+        run_dir="$(cd -- "$requested_run_dir" && pwd)"
+    else
+        run_dir="$(mktemp -d "$results_root/$test_mode.XXXXXXXX")"
+    fi
     xml="$run_dir/results.xml"
     editor_log="$run_dir/editor.log"
     command_args=(unity test "$project_root" --editor-version "$editor_version" --mode "$test_mode"

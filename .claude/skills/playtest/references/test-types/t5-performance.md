@@ -18,27 +18,40 @@ SisterGameのPC向け3Dダンジョンを対象にする。現在のEditorは `6
 
 ## UniCLIで計測する
 
-対象の作業ツリーを開いたEditorでPlayModeに入り、ウォームアップ後に記録を開始する。各シナリオの操作を揃えるために、利用できる場合はT2のAutoInputやT7の手順を使う。
+UniCliと同梱のUniCli Serverを使う。対象の作業ツリーをEditorで開き、プロジェクトルートで `unicli status` と `unicli commands` を実行して、対象のEditorと `Profiler.*` コマンドを確認する。EditorでPlayModeに入り、対象シナリオをウォームアップしてから記録を開始する。操作の再現には、利用できる場合はT2のAutoInputやT7の手順を使う。 [UniCliのセットアップ](../../../unicli/SKILL.md#setup)
 
 ```bash
 unicli exec Profiler.StartRecording
 # 対象の操作を行う
 unicli exec Profiler.StopRecording
 unicli exec Profiler.AnalyzeFrames --json
-unicli exec Profiler.FindSpikes --frameTimeThresholdMs 33.3 --json
+unicli exec Profiler.FindSpikes --frameTimeThresholdMs 33 --json
 unicli exec Profiler.SaveProfile --path Temp/performance/scenario.data
 ```
 
-`AnalyzeFrames` の `frameTime.p95Ms`、`frameTime.p99Ms`、`gcAlloc.avgBytesPerFrame` を読み、`FindSpikes` の `totalSpikeCount` を `searchedFrameCount` と一緒に記録する。33.3 msは長いフレームを抽出するための例。描画や体感の判断には、同じ手順を対象PCのPlayerでも確認する。
+`StopRecording` に表示されるキャプチャ件数を確認する。区間を絞る場合は `AnalyzeFrames` と `FindSpikes` の両方に同じ `--startFrame` と `--endFrame` を渡す。JSONでは `data.frameTime.avgMs`、`data.frameTime.p95Ms`、`data.frameTime.p99Ms` と、Profilerのメインスレッドから集計した `data.gcAlloc.avgBytesPerFrame` を読む。スパイク率は `FindSpikes` の `data.totalSpikeCount ÷ data.searchedFrameCount × 100` で求める。上の例は33 msを超えたフレームを数える。実際の描画や体感は、対象PCのPlayerにUnity Profilerを接続して確認する。 [フレーム集計の引数と応答](../../../../../Packages/com.yucchiy.unicli-server/Editor/Handlers/Profiler/ProfilerAnalyzeFramesHandler.cs) [スパイク集計の引数と応答](../../../../../Packages/com.yucchiy.unicli-server/Editor/Handlers/Profiler/ProfilerFindSpikesHandler.cs)
 
-メモリを調べる回はフレーム記録を止め、操作前と往復後の安定時点で採取する。Memory Profilerパッケージを利用できる場合は `MemorySnapshot.Diff` でも比較できる。スナップショット採取に伴う停止時間は遷移時間に含めない。
+メモリを調べる回はフレーム記録を止め、操作前と往復後の安定時点で採取する。スナップショット採取に伴う停止時間は遷移時間から除く。
 
 ```bash
 unicli exec Profiler.TakeSnapshot --path Temp/performance/before.snap
 # 区画を往復し、ロードと解放が落ち着くまで待つ
 unicli exec Profiler.TakeSnapshot --path Temp/performance/after.snap
-unicli exec MemorySnapshot.Diff --basePath Temp/performance/before.snap --targetPath Temp/performance/after.snap --json
 ```
+
+スナップショットの比較には、Memory Profilerパッケージを利用できるEditorで `.snap` を開く。 [採取コマンド](../../../../../Packages/com.yucchiy.unicli-server/Editor/Handlers/Profiler/ProfilerTakeSnapshotHandler.cs) [Unity Memory Profiler](https://docs.unity3d.com/Packages/com.unity.memoryprofiler@1.1/manual/index.html)
+
+## T5の判定
+
+機能固有の閾値を事前に決めた場合は、同じ条件と閾値を変更前後で使う。それ以外は以下の既定値で判定する。GC Allocの1 KBは1,024 bytesとして扱う。
+
+| 指標 | Passの範囲 | Warningの範囲 | Failの範囲 |
+|---|---:|---:|---:|
+| 平均フレーム時間 | 16.6 ms未満 | 16.6 ms以上、33 ms以下 | 33 ms超 |
+| 33 msを超えたフレームの割合 | 1%未満 | 1%以上、5%以下 | 5%超 |
+| 平均GC Alloc/フレーム | 1 KB未満 | 1 KB以上、10 KB以下 | 10 KB超 |
+
+三指標すべてがPassの範囲ならT5はPass。いずれかがFailの範囲ならFailとし、結果と対応案をレポートに記す。Failに該当せず一つ以上がWarningの範囲ならWarningとし、計測結果をレポートに記してfeature-dbの状態を維持する。必要な計測値が欠けたときは判定保留として不足を記録する。p95、p99と変更前後の差は原因調査と回帰の判断材料にする。
 
 ## 既存ベンチマークを採取する
 
@@ -50,7 +63,7 @@ EditModeのSoA・判断・イベント・キャラクター登録系5件と、Pl
 
 UnityをセットアップしたLinux環境で実行する。コマンドが表示する結果ディレクトリに集計 `performance-summary.md` と、Unityのログ、NUnit XML、未加工の計測結果が残る。結果の保存先は `UNITY_TEST_RESULTS_DIR` で指定できる。既存テストのアサーションで失敗を判定し、時間の分布は比較に使う。 [LinuxでのUnityセットアップ](../../../../../README.md#codex-cloudでのunity実行) [実行スクリプト](../../../../../scripts/run-unity-performance.sh)
 
-GitHub ActionsでUnityの実測をする場合は、Cave-Dungeonと同じ所有者の非公開リポジトリのデフォルトブランチから `workflow_dispatch` で再利用ワークフローを呼ぶ。ワークフロー自体はレビュー済みのコミットに固定し、計測対象のCave-DungeonコミットのSHAを `source_sha` に渡す。呼び出し元に `unity-performance` ラベルのLinux x64ランナーを用意し、Unityの認証とランナー内の `UNITY_PRIVATE_ASSETS_ARCHIVE` を設定する。Actionsには集計Markdownが残る。公開リポジトリのPR CIでは、Unity CLIを模した入力でハーネスの結果処理を検証する。 [再利用ワークフロー](../../../../../.github/workflows/unity-performance.yml) [GitHubのランナー要件](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#self-hosted-runners)
+GitHub ActionsでUnityの実測をする場合は、Cave-Dungeonと同じ所有者の非公開リポジトリのデフォルトブランチから `workflow_dispatch` で再利用ワークフローを呼ぶ。ワークフロー自体はレビュー済みのコミットに固定する。`source_sha` には、ハーネスを含み、Cave-Dungeonの `main` の履歴に入った計測対象コミットの完全なSHAを渡す。呼び出し元に `unity-performance` ラベルのLinux x64ランナーを用意し、Unityの認証とランナー内の `UNITY_PRIVATE_ASSETS_ARCHIVE` を設定する。Actionsには集計Markdownが残る。公開リポジトリのPR CIでは、Unity CLIを模した入力でハーネスの結果処理を検証する。 [再利用ワークフロー](../../../../../.github/workflows/unity-performance.yml) [GitHubのランナー要件](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#self-hosted-runners)
 
 ## PRで確認する静的チェック
 

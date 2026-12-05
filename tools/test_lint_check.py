@@ -54,6 +54,14 @@ class LintPullRequestTests(unittest.TestCase):
     def check_pr(self):
         return self.lint("--rule", LEGACY_RULE, "--diff", f"{self.base}...HEAD")
 
+    def report_performance(self, base):
+        path = "tools/report_unity_performance.py"
+        shutil.copyfile(REPO_ROOT / path, self.root / path)
+        return subprocess.run(
+            [sys.executable, "-B", path, base, "HEAD"],
+            cwd=self.root, capture_output=True, encoding="utf-8",
+        )
+
     def assert_status(self, result, exit_code):
         self.assertEqual(exit_code, result.returncode, result.stderr or result.stdout)
 
@@ -288,3 +296,43 @@ class LintPullRequestTests(unittest.TestCase):
 
                 self.assert_status(result, 0)
                 self.assertEqual(expected_lines, [item["line"] for item in json.loads(result.stdout)["findings"]])
+
+    def test_pr_performance_report_escapes_github_annotations(self):
+        colon = "" if sys.platform == "win32" else ":"
+        escaped_colon = "" if sys.platform == "win32" else "%3A"
+        self.write(
+            f"Assets/MyAsset/Core/性能%{colon}, query.cs",
+            "class Query {\n"
+            "    void Cast() => Physics.RaycastAll(origin, direction);\n"
+            "    void Overlap() => Physics2D.OverlapAreaAll(start, end);\n"
+            '    void Search() => GameObject.Find("Knight");\n'
+            "}\n",
+        )
+        catalog = self.root / ".claude/rules/lint-patterns.json"
+        patterns = json.loads(catalog.read_text(encoding="utf-8"))
+        cast = next(item for item in patterns["patterns"] if item["id"] == CAST_RULE)
+        cast["message"] = "50%\r\n::error::second line"
+        cast["hint"] = "Reuse buffers\nwithout a new array"
+        catalog.write_text(json.dumps(patterns), encoding="utf-8")
+        self.commit()
+
+        result = self.report_performance(self.base)
+
+        self.assert_status(result, 0)
+        file = f"Assets/MyAsset/Core/性能%25{escaped_colon}%2C query.cs"
+        warnings = result.stdout.splitlines()
+        self.assertEqual(3, len(warnings))
+        self.assertEqual(
+            f"::warning file={file},line=2,title={CAST_RULE}::"
+            "50%25%0D%0A::error::second line Reuse buffers%0Awithout a new array",
+            warnings[0],
+        )
+        self.assertTrue(warnings[1].startswith(f"::warning file={file},line=3,title={OVERLAP_RULE}::"))
+        self.assertTrue(warnings[2].startswith(f"::warning file={file},line=4,title={SCENE_SEARCH_RULE}::"))
+
+    def test_pr_performance_report_fails_on_invalid_git_revision(self):
+        result = self.report_performance("missing-test-ref")
+
+        self.assert_status(result, 2)
+        self.assertEqual("", result.stdout)
+        self.assertIn("git diff", result.stderr)

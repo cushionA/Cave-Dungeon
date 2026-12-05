@@ -50,7 +50,7 @@ python tools/lint_check.py --phase error --rule CS-INPUT-001 --diff origin/main.
 
 ### PRでパフォーマンスの確認箇所を出す
 
-同じワークフローで、`Assets/MyAsset/Core`、`Assets/MyAsset/Runtime`、`Assets/Integration` の変更から次の候補を警告として出す。各配下の `Editor`、`Debug`、`Tests` を除く。
+同じワークフローで、`Assets/MyAsset/Core`、`Assets/MyAsset/Runtime`、`Assets/Integration` の変更から次の候補を警告として出す。ランタイムの性能レビューに使うため、既存の物理クエリルール2件もこの範囲に揃える。各配下の `Editor`、`Debug`、`Tests` を除く。
 
 | ルール | 確認箇所 |
 |---|---|

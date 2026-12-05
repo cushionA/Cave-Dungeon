@@ -65,8 +65,16 @@ chmod +x "$scratch/cli/bin/unity"
 export UNITY_CLI_HOME="$scratch/cli" UNITY_TEST_RESULTS_DIR="$scratch/results"
 export UNITY_TEST_TIMEOUT_SECONDS=15 UNITY_TEST_FILTER= UNITY_TEST_RECORD_PERFORMANCE=0
 export DISPLAY=:fixture GITHUB_STEP_SUMMARY="$scratch/summary.md"
+unset UNITY_TEST_RUN_DIR
 
 bash "$scratch/scripts/run-unity-performance.sh" All "$scratch/project" > "$scratch/output"
+benchmark_dirs=("$scratch"/results/Benchmarks.*)
+[[ ${#benchmark_dirs[@]} -eq 1 ]]
+for mode in EditMode PlayMode; do
+    test -s "${benchmark_dirs[0]}/$mode/results.xml"
+    test -s "${benchmark_dirs[0]}/$mode/performance.json"
+    test -s "${benchmark_dirs[0]}/$mode/performance-summary.md"
+done
 grep -F 'Unity performance (EditMode)' "$GITHUB_STEP_SUMMARY"
 grep -F 'Unity performance (PlayMode)' "$GITHUB_STEP_SUMMARY"
 grep -F '| Time | 2 | 1 | 3 | ms | 3 |' "$GITHUB_STEP_SUMMARY"
@@ -89,5 +97,26 @@ for scenario in missing malformed mismatched empty nunit-failure; do
     fi
 done
 
-PERFORMANCE_FIXTURE=normal-tests bash "$scratch/scripts/run-unity-tests.sh" EditMode "$scratch/project"
+PERFORMANCE_FIXTURE=normal-tests UNITY_TEST_RESULTS_DIR="$scratch/normal-results" \
+    bash "$scratch/scripts/run-unity-tests.sh" EditMode "$scratch/project"
+normal_runs=("$scratch"/normal-results/EditMode.*)
+[[ ${#normal_runs[@]} -eq 1 ]]
+test -s "${normal_runs[0]}/results.xml"
+
+existing_run="$scratch/existing run"
+mkdir -- "$existing_run"
+printf 'Existing run\n' > "$existing_run/results.xml"
+if PERFORMANCE_FIXTURE=normal-tests UNITY_TEST_RUN_DIR="$existing_run" \
+    bash "$scratch/scripts/run-unity-tests.sh" EditMode "$scratch/project" > "$scratch/output" 2>&1; then
+    printf 'Unity test runner accepted an existing results directory.\n' >&2
+    exit 1
+fi
+grep -Fxq 'Existing run' "$existing_run/results.xml"
+
+if PERFORMANCE_FIXTURE=normal-tests UNITY_TEST_RUN_DIR="$scratch/shared" \
+    bash "$scratch/scripts/run-unity-tests.sh" All "$scratch/project" > "$scratch/output" 2>&1; then
+    printf 'Unity test runner accepted one run directory for multiple modes.\n' >&2
+    exit 1
+fi
+test ! -e "$scratch/shared"
 printf 'Unity performance harness fixtures passed.\n'
