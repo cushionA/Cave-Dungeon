@@ -153,7 +153,8 @@ namespace Game.Runtime
             try
             {
                 VisualTreeAsset map = await _assetOwner.LoadMapTemplateAsync();
-                if (!ReferenceEquals(view, _overlay) || _closeRequested || !CanKeepOpen()) { return; }
+                if (!ReferenceEquals(view, _overlay)) { return; }
+                if (_closeRequested || !CanKeepOpen()) { Close(); return; }
                 view.RemoveFromHierarchy();
                 view = map.Instantiate();
                 view.name = "expedition-map";

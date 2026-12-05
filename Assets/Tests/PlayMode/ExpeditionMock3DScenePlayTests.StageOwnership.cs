@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.Collections;
 using System.Linq;
+using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
 using UnityEngine;
@@ -37,6 +38,86 @@ namespace Game.Tests.PlayMode
             while (scene.isLoaded && Time.realtimeSinceStartup < deadline) { yield return null; }
             Assert.IsFalse(scene.isLoaded);
             Assert.IsFalse(streaming.Orchestrator.IsLoaded(k_PassageA));
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredAddressables_RetiringDuringNativeSceneLoadUnloadsTheLateArrival()
+        {
+            yield return LoadMock();
+            LevelStreamingController streaming = GameManager.LevelStreaming;
+            AddressableInitializer owner = streaming.GetComponent<AddressableInitializer>();
+            LevelStreamingOrchestrator areas = streaming.Orchestrator;
+            int beforeLoad = SceneManager.sceneCount;
+            Assert.IsTrue(streaming.RequestAreaLoad(k_PassageA));
+            float deadline = Time.realtimeSinceStartup + 8f;
+            Scene loading = default;
+            while (!loading.IsValid() && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+                loading = LevelStreamingController.FindNewlyAddedArea(beforeLoad, k_PassageA);
+            }
+            Assert.IsTrue(loading.IsValid(), "Unity must already own a pending additive scene.");
+            Assert.IsFalse(loading.isLoaded);
+            Assert.IsTrue(areas.IsAreaLoadPending(k_PassageA));
+            Assert.IsTrue(owner.TryGetStageMaterial("passage-a", out _));
+
+            bool unloaded = false;
+            void OnUnload(Scene scene) { if (scene == loading) { unloaded = true; } }
+            SceneManager.sceneUnloaded += OnUnload;
+            try
+            {
+                Object.DestroyImmediate(streaming);
+                Assert.IsFalse(owner.TryGetStageMaterial("passage-a", out _));
+                Assert.IsFalse(areas.IsAreaLoadPending(k_PassageA));
+                Assert.IsFalse(areas.IsAvailableArea(k_PassageA));
+                deadline = Time.realtimeSinceStartup + 8f;
+                while (!unloaded && Time.realtimeSinceStartup < deadline) { yield return null; }
+                Assert.IsTrue(unloaded, "The late completion must unload its exact scene instance.");
+                Assert.IsFalse(SceneManager.GetSceneByPath(k_PassageA).isLoaded);
+                Assert.IsFalse(areas.IsLoaded(k_PassageA));
+            }
+            finally { SceneManager.sceneUnloaded -= OnUnload; }
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredAddressables_RetiringDuringNativeSceneUnloadReleasesTheStageOnce()
+        {
+            yield return LoadMock();
+            LevelStreamingController streaming = GameManager.LevelStreaming;
+            AddressableInitializer owner = streaming.GetComponent<AddressableInitializer>();
+            LevelStreamingOrchestrator areas = streaming.Orchestrator;
+            Assert.IsTrue(streaming.RequestAreaLoad(k_PassageA));
+            yield return WaitForArea(streaming, k_PassageA);
+            Scene owned = SceneManager.GetSceneByPath(k_PassageA);
+            Assert.IsTrue(areas.TryActivateLoadedArea(areas.PersistentScene));
+
+            int nativeUnloads = 0;
+            void OnUnload(Scene scene) { if (scene == owned) { nativeUnloads++; } }
+            SceneManager.sceneUnloaded += OnUnload;
+            try
+            {
+                Assert.IsTrue(streaming.RequestAreaUnload(k_PassageA));
+                Assert.AreEqual(StreamingState.Unloading, areas.State);
+                Assert.IsTrue(owner.TryGetStageMaterial("passage-a", out _));
+                bool retained = true;
+                owner.StagesRetiring += () => retained = owner.TryGetStageMaterial("passage-a", out _);
+                Object.DestroyImmediate(owner);
+                Assert.IsFalse(retained, "The retiring passage must surrender ownership before the initializer disposes.");
+                Assert.IsFalse(areas.IsLoaded(k_PassageA));
+                Assert.IsFalse(streaming.IsLoadedAreaOf(_mock, owned));
+
+                float deadline = Time.realtimeSinceStartup + 8f;
+                while ((nativeUnloads == 0 || areas.State == StreamingState.Unloading) && Time.realtimeSinceStartup < deadline)
+                {
+                    yield return null;
+                }
+                Assert.AreEqual(1, nativeUnloads);
+                Assert.AreNotEqual(StreamingState.Unloading, areas.State);
+                Assert.AreEqual(areas.PersistentScene, areas.ActiveScene);
+                Assert.IsFalse(SceneManager.GetSceneByPath(k_PassageA).isLoaded);
+                Assert.IsFalse(areas.IsAvailableArea(k_PassageA));
+            }
+            finally { SceneManager.sceneUnloaded -= OnUnload; }
         }
 
         [UnityTest]
