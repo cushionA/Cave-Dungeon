@@ -43,7 +43,7 @@ namespace Game.Core
         public ref readonly CombatStats GetCombatStats(int hash) =>
             ref GetCombatStatsByIndex(GetCombatIndex(hash));
 
-        /// <summary>現在の戦闘値とAI向けの要約を同じ行に確定する。</summary>
+        /// <summary>現在の戦闘値とAI向けの要約を同じ行に確定する。生成アクセサへの更新はここに集約する。</summary>
         public void SetCombatStats(int hash, in CombatStats combat)
         {
             int index = GetCombatIndex(hash);
