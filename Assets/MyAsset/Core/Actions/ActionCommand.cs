@@ -15,7 +15,6 @@ namespace Game.Core
         Follow,
         Retreat,
         Flee,
-        InteractObject,
     }
 
     public enum ActionVariant : byte
@@ -57,13 +56,7 @@ namespace Game.Core
         public ActionCommandKind kind;
         public AttackActionParameters attack;
         public SustainedActionParameters sustained;
-        public AISceneGimmick gimmick;
-        public ActorRef gimmickOwner;
-        public ActorRef gimmickTarget;
         public long observationTick;
-
-        internal static bool IsGimmickInteraction(in ActionSlot slot) =>
-            slot.execType == ActionExecType.Instant && slot.paramId == (int)InstantAction.InteractObject;
 
         public static ActionCommand FromLegacySlot(in ActionSlot slot)
         {
@@ -83,7 +76,6 @@ namespace Game.Core
                 switch (slot.paramId)
                 {
                     case (int)InstantAction.Dodge: command.kind = ActionCommandKind.Dodge; break;
-                    case (int)InstantAction.InteractObject: command.kind = ActionCommandKind.InteractObject; break;
                 }
                 return command;
             }

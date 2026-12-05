@@ -9,7 +9,6 @@ namespace Game.Core
     {
         public readonly ActorRef actor;
         public readonly Vector2 position;
-        public readonly PhysicsScene2D physicsScene;
         public readonly CharacterFlags flags;
         public readonly int currentHp;
         public readonly float hpPercent;
@@ -25,11 +24,10 @@ namespace Game.Core
         public readonly bool lockedByPlayer;
 
         private AIActorObservation(ActorRef actor, in CharacterVitals vitals,
-            in CombatStats combat, in CharacterFlags flags, PhysicsScene2D physicsScene, bool lockedByPlayer)
+            in CombatStats combat, in CharacterFlags flags, bool lockedByPlayer)
         {
             this.actor = actor;
             this.lockedByPlayer = lockedByPlayer;
-            this.physicsScene = physicsScene;
             position = vitals.position;
             this.flags = flags;
             currentHp = vitals.currentHp;
@@ -63,10 +61,9 @@ namespace Game.Core
         internal AIActorObservation(ActorRef actor, Vector2 position, CharacterFlags flags, int currentHp,
             float hpPercent, float hpFraction, float mpPercent, float staminaPercent, float armorPercent,
             float currentMp, float currentStamina,
-            int attackPower, int defensePower, Element weakPoints, PhysicsScene2D physicsScene, bool lockedByPlayer)
+            int attackPower, int defensePower, Element weakPoints, bool lockedByPlayer)
         {
             this.lockedByPlayer = lockedByPlayer;
-            this.physicsScene = physicsScene;
             this.actor = actor; this.position = position; this.flags = flags; this.currentHp = currentHp;
             this.hpPercent = hpPercent; this.hpFraction = hpFraction; this.mpPercent = mpPercent;
             this.staminaPercent = staminaPercent; this.armorPercent = armorPercent;
@@ -76,8 +73,29 @@ namespace Game.Core
 
         /// <summary>現在値をAIの判定に必要な値だけへ投影し、次のsnapshotまで固定する。</summary>
         public static AIActorObservation Capture(ActorRef actor, in CharacterVitals vitals,
-            in CombatStats combat, in CharacterFlags flags, PhysicsScene2D physicsScene = default, bool lockedByPlayer = false) =>
-            new AIActorObservation(actor, vitals, combat, flags, physicsScene, lockedByPlayer);
+            in CombatStats combat, in CharacterFlags flags, bool lockedByPlayer = false) =>
+            new AIActorObservation(actor, vitals, combat, flags, lockedByPlayer);
+    }
+
+    internal readonly struct AIActorCandidate
+    {
+        private readonly AIActorIdentity _identity;
+        internal readonly int index;
+        internal readonly int row;
+        internal readonly bool lockedByPlayer;
+
+        internal AIActorCandidate(in AIActorIdentity identity, bool lockedByPlayer, int index = -1, int row = -1)
+        {
+            _identity = identity;
+            this.lockedByPlayer = lockedByPlayer;
+            this.index = index;
+            this.row = row;
+        }
+
+        internal ActorRef actor => _identity.actor;
+        internal Vector2 position => _identity.position;
+        internal CharacterFlags flags => _identity.flags;
+        internal int currentHp => _identity.currentHp;
     }
 
     /// <summary>3Dで直接観測した技の予備動作。実行カタログと共通実行器のIDを使う。</summary>
@@ -102,7 +120,24 @@ namespace Game.Core
     {
         public const float NearbyHostileProjectileRadius = 8f;
 
-        private readonly Dictionary<int, AIActorObservation> _actors = new Dictionary<int, AIActorObservation>();
+#if UNITY_INCLUDE_TESTS
+        public static int SharedActorRowPayloadBytes => AIActorObservationTable.RowPayloadBytes;
+#endif
+
+        private enum Sight : byte { Unknown, Occluded, Visible }
+
+        private struct SharedCandidate
+        {
+            public int row;
+            public bool lockedByPlayer;
+            public Sight sight;
+        }
+
+        private readonly Dictionary<int, AIActorObservation> _actors;
+        private readonly AIActorObservationTable _sharedActors;
+        private readonly Dictionary<int, int> _candidateIndices;
+        private List<SharedCandidate> _sharedCandidates;
+        private List<SharedCandidate> _previousCandidates;
         private readonly List<int> _hashes = new List<int>();
         private readonly Dictionary<(ActorRef owner, ActorRef source), float> _scores = new Dictionary<(ActorRef, ActorRef), float>();
         private readonly Dictionary<ActorRef, ActorRef> _lastAttackers = new Dictionary<ActorRef, ActorRef>();
@@ -112,14 +147,6 @@ namespace Game.Core
         private readonly Dictionary<(ActorRef observer, ActorRef source), AIObservedAttackWindup3D> _attackWindups3D = new();
         private readonly Dictionary<(ActorRef owner, ActorRef target), bool> _targetLineOfSight = new();
         private readonly Dictionary<ActorRef, int> _targetCounts = new Dictionary<ActorRef, int>();
-        private readonly List<AISceneGimmick> _gimmicks = new List<AISceneGimmick>();
-        private readonly Dictionary<int, int> _gimmickIndices = new Dictionary<int, int>();
-        private readonly Dictionary<ActorRef, Vector2> _gimmickVelocities = new Dictionary<ActorRef, Vector2>();
-        private readonly HashSet<(ActorRef observer, int id, int generation)> _visibleGimmicks =
-            new HashSet<(ActorRef, int, int)>();
-        internal bool GimmicksAvailable { get; private set; }
-        internal int GimmickCount => _gimmicks.Count;
-        internal AISceneGimmick GimmickAt(int index) => _gimmicks[index];
         private bool _damageScoresAvailable;
         private bool _targetsAvailable;
 
@@ -140,10 +167,49 @@ namespace Game.Core
         internal bool DamageScoresAvailable => _damageScoresAvailable;
         internal bool TargetRelationsAvailable => _targetsAvailable;
 
+        public AIObservationContext() => _actors = new Dictionary<int, AIActorObservation>();
+
+        internal AIObservationContext(AIActorObservationTable sharedActors)
+        {
+            _sharedActors = sharedActors ?? throw new ArgumentNullException(nameof(sharedActors));
+            _candidateIndices = new Dictionary<int, int>();
+            _sharedCandidates = new List<SharedCandidate>();
+            _previousCandidates = new List<SharedCandidate>();
+        }
+
+        /// <summary>個体の取得が終わったら、前回の観測で保持していた共有行を手放す。</summary>
+        public void CompleteActorCapture()
+        {
+            if (_previousCandidates == null) { return; }
+            ReleasePreviousActors();
+            if (_previousCandidates.Capacity < _sharedCandidates.Capacity)
+            {
+                _previousCandidates.Capacity = _sharedCandidates.Capacity;
+            }
+        }
+
+        private void ReleasePreviousActors()
+        {
+            foreach (SharedCandidate candidate in _previousCandidates) { _sharedActors.Release(candidate.row); }
+            _previousCandidates.Clear();
+        }
+
+        /// <summary>観測者の破棄時に、この観測が保持している共有行を手放す。</summary>
+        public void ReleaseSharedActors()
+        {
+            if (_sharedActors == null) { return; }
+            ReleasePreviousActors();
+            foreach (SharedCandidate candidate in _sharedCandidates) { _sharedActors.Release(candidate.row); }
+            _sharedCandidates.Clear();
+            _candidateIndices.Clear();
+            _hashes.Clear();
+            _confirmedHashes?.Clear();
+        }
+
         internal bool TryGetLastAttacker(int ownerHash, out ActorRef attacker)
         {
             attacker = default;
-            return TryGetActor(ownerHash, out AIActorObservation owner)
+            return TryGetObservedCandidate(ownerHash, out AIActorCandidate owner)
                 && _lastAttackers.TryGetValue(owner.actor, out attacker) && ConfirmSight(attacker);
         }
 
@@ -162,100 +228,25 @@ namespace Game.Core
             Time = time;
             _checkSight = null;
             _sightObserver = default;
-            _actors.Clear(); _hashes.Clear(); _scores.Clear(); _lastAttackers.Clear();
+            if (_sharedActors != null)
+            {
+                // 値が変わっていない行は、同じ観測者の再取得でもそのまま参照する。
+                ReleasePreviousActors();
+                (_previousCandidates, _sharedCandidates) = (_sharedCandidates, _previousCandidates);
+                _candidateIndices.Clear();
+            }
+            _actors?.Clear(); _hashes.Clear(); _scores.Clear(); _lastAttackers.Clear();
             _targets.Clear(); _targetCounts.Clear(); _stunRemaining.Clear(); _targetLineOfSight.Clear();
             _nearbyHostileProjectileCounts.Clear();
             _attackWindups3D.Clear();
             _protectedPlayer = default;
-            _gimmicks.Clear();
-            _gimmickIndices.Clear();
-            _visibleGimmicks.Clear();
-            _gimmickVelocities.Clear();
-            GimmicksAvailable = false;
             _damageScoresAvailable = false;
             _targetsAvailable = false;
         }
 
-        /// <summary>このtickの装置照会を開始する。0件を観測済みとして返せる。</summary>
-        public void BeginGimmickObservation()
-        {
-            _gimmicks.Clear();
-            _gimmickIndices.Clear();
-            _visibleGimmicks.Clear();
-            GimmicksAvailable = true;
-        }
-
-        public void AddGimmick(in AISceneGimmick gimmick)
-        {
-            if (!GimmicksAvailable || !gimmick.IsValid) { return; }
-            if (_gimmickIndices.TryGetValue(gimmick.id, out int index))
-            {
-                _gimmicks[index] = gimmick;
-                return;
-            }
-            _gimmickIndices.Add(gimmick.id, _gimmicks.Count);
-            _gimmicks.Add(gimmick);
-        }
-
-        public bool TryGetGimmick(int id, int generation, out AISceneGimmick gimmick)
-        {
-            if (_gimmickIndices.TryGetValue(id, out int index) && _gimmicks[index].generation == generation)
-            {
-                gimmick = _gimmicks[index];
-                return true;
-            }
-            gimmick = default;
-            return false;
-        }
-
-        public void SetGimmickOperationVisible(ActorRef observer, in AISceneGimmick gimmick)
-        {
-            if (TryGetActor(observer.Hash, out AIActorObservation actor) && actor.actor == observer
-                && TryGetGimmick(gimmick.id, gimmick.generation, out AISceneGimmick captured)
-                && captured.requiresClearOperation && captured.physicsScene == actor.physicsScene)
-            {
-                _visibleGimmicks.Add((observer, captured.id, captured.generation));
-            }
-        }
-
-        public bool IsGimmickOperationVisible(ActorRef observer, in AISceneGimmick gimmick) =>
-            TryGetActor(observer.Hash, out AIActorObservation actor) && actor.actor == observer
-                && TryGetGimmick(gimmick.id, gimmick.generation, out AISceneGimmick captured)
-                && captured.physicsScene == actor.physicsScene && (!captured.requiresClearOperation || _visibleGimmicks.Contains((observer, captured.id, captured.generation)));
-
-        internal void CopyVisibleGimmicks(List<(int observerHash, int gimmickId)> output)
-        {
-            output.Clear();
-            foreach (var pair in _visibleGimmicks)
-            {
-                // Native側の組キーはhash/idだけ。捕捉中に世代交代した組はここで除く。
-                if (Contains(pair.observer) && TryGetGimmick(pair.id, pair.generation, out _))
-                {
-                    output.Add((pair.observer.Hash, pair.id));
-                }
-            }
-        }
-
-        public void SetGimmickVelocity(ActorRef actor, Vector2 velocity)
-        {
-            if (!Contains(actor)) { return; }
-            if (float.IsNaN(velocity.x) || float.IsInfinity(velocity.x)
-                || float.IsNaN(velocity.y) || float.IsInfinity(velocity.y))
-            {
-                _gimmickVelocities.Remove(actor);
-                return;
-            }
-            _gimmickVelocities[actor] = velocity;
-        }
-
-        public bool TryGetGimmickVelocity(ActorRef actor, out Vector2 velocity)
-        {
-            velocity = default;
-            return Contains(actor) && _gimmickVelocities.TryGetValue(actor, out velocity);
-        }
-
         public void AddActor(in AIActorObservation actor)
         {
+            if (_sharedActors != null) { AddSharedActor(actor); return; }
             if (!actor.actor.IsValid) { return; }
             if (!_actors.TryGetValue(actor.actor.Hash, out AIActorObservation previous))
             {
@@ -263,19 +254,55 @@ namespace Game.Core
             }
             else if (previous.actor != actor.actor)
             {
-                ForgetTargetOf(previous.actor);
-                if (_targetCounts.Remove(previous.actor))
-                {
-                    foreach (int hash in _hashes)
-                    {
-                        ActorRef owner = _actors[hash].actor;
-                        if (_targets.TryGetValue(owner, out ActorRef target) && target == previous.actor) { _targets.Remove(owner); }
-                    }
-                }
-                _stunRemaining.Remove(previous.actor);
-                _nearbyHostileProjectileCounts.Remove(previous.actor);
+                ForgetReplacedActor(previous.actor);
             }
             _actors[actor.actor.Hash] = actor;
+            ClearInvalidProtectedPlayer(actor);
+        }
+
+        /// <summary>個体を候補に登録し、新しい共有行を作った場合に真を返す。</summary>
+        public bool AddSharedActor(in AIActorObservation actor)
+        {
+            if (!actor.actor.IsValid) { return false; }
+            if (_sharedActors == null) { throw new InvalidOperationException("This observation does not use a shared actor table."); }
+            int row = _sharedActors.Retain(actor, out bool added);
+            SharedCandidate candidate = new SharedCandidate { row = row, lockedByPlayer = actor.lockedByPlayer };
+            if (_candidateIndices.TryGetValue(actor.actor.Hash, out int index))
+            {
+                SharedCandidate previous = _sharedCandidates[index];
+                ActorRef previousActor = _sharedActors.GetIdentity(previous.row).actor;
+                if (previousActor == actor.actor) { candidate.sight = previous.sight; }
+                else { ForgetReplacedActor(previousActor); }
+                _sharedActors.Release(previous.row);
+                _sharedCandidates[index] = candidate;
+            }
+            else
+            {
+                _candidateIndices.Add(actor.actor.Hash, _sharedCandidates.Count);
+                _sharedCandidates.Add(candidate);
+                _hashes.Add(actor.actor.Hash);
+            }
+            ClearInvalidProtectedPlayer(actor);
+            return added;
+        }
+
+        private void ForgetReplacedActor(ActorRef previous)
+        {
+            ForgetTargetOf(previous);
+            if (_targetCounts.Remove(previous))
+            {
+                foreach (int hash in _hashes)
+                {
+                    if (!TryGetCandidateView(hash, out AIActorCandidate owner)) { continue; }
+                    if (_targets.TryGetValue(owner.actor, out ActorRef target) && target == previous) { _targets.Remove(owner.actor); }
+                }
+            }
+            _stunRemaining.Remove(previous);
+            _nearbyHostileProjectileCounts.Remove(previous);
+        }
+
+        private void ClearInvalidProtectedPlayer(in AIActorObservation actor)
+        {
             if (_protectedPlayer.Hash == actor.actor.Hash && (_protectedPlayer != actor.actor || !IsLiving(actor)))
             {
                 _protectedPlayer = default;
@@ -285,6 +312,15 @@ namespace Game.Core
         /// <summary>この観測では候補の安価な条件と優先順を先に評価し、必要になった個体だけを視認する。</summary>
         public void DeferCandidateSight(ActorRef observer, Func<ActorRef, bool> checkSight)
         {
+            if (_sharedActors != null && _checkSight != null && _sightObserver != observer)
+            {
+                for (int i = 0; i < _sharedCandidates.Count; i++)
+                {
+                    SharedCandidate candidate = _sharedCandidates[i];
+                    candidate.sight = Sight.Unknown;
+                    _sharedCandidates[i] = candidate;
+                }
+            }
             _checkSight = checkSight;
             _sightObserver = observer;
             _confirmedHashes ??= new List<int>();
@@ -292,11 +328,47 @@ namespace Game.Core
             if (Contains(observer)) { _confirmedHashes.Add(observer.Hash); }
         }
 
-        internal bool TryGetCandidate(int hash, out AIActorObservation actor) => _actors.TryGetValue(hash, out actor);
+        internal bool TryGetCandidateView(int hash, out AIActorCandidate actor)
+        {
+            if (_sharedActors == null)
+            {
+                if (_actors.TryGetValue(hash, out AIActorObservation local))
+                {
+                    actor = new AIActorCandidate(new AIActorIdentity(local), local.lockedByPlayer);
+                    return true;
+                }
+            }
+            else if (_candidateIndices.TryGetValue(hash, out int index))
+            {
+                SharedCandidate candidate = _sharedCandidates[index];
+                actor = new AIActorCandidate(_sharedActors.GetIdentity(candidate.row), candidate.lockedByPlayer, index, candidate.row);
+                return true;
+            }
+            actor = default;
+            return false;
+        }
+
+        internal bool TryGetObservedCandidate(int hash, out AIActorCandidate actor)
+        {
+            if (TryGetCandidateView(hash, out actor) && ConfirmSight(actor)) { return true; }
+            actor = default;
+            return false;
+        }
+
+        internal AIActorVitals ReadVitals(in AIActorCandidate actor) => _sharedActors == null
+            ? new AIActorVitals(_actors[actor.actor.Hash]) : _sharedActors.GetVitals(actor.row);
+
+        internal AIActorCombat ReadCombat(in AIActorCandidate actor) => _sharedActors == null
+            ? new AIActorCombat(_actors[actor.actor.Hash]) : _sharedActors.GetCombat(actor.row);
 
         internal bool ConfirmSight(ActorRef actor)
         {
             if (_checkSight == null || actor == _sightObserver) { return true; }
+            if (_sharedActors != null)
+            {
+                return TryGetCandidateView(actor.Hash, out AIActorCandidate candidate)
+                    && candidate.actor == actor && ConfirmSight(candidate);
+            }
             if (!_targetLineOfSight.TryGetValue((_sightObserver, actor), out bool visible))
             {
                 visible = _checkSight(actor);
@@ -306,11 +378,29 @@ namespace Game.Core
             return visible;
         }
 
+        internal bool ConfirmSight(in AIActorCandidate actor)
+        {
+            if (_checkSight == null || actor.actor == _sightObserver) { return true; }
+            if (actor.index < 0) { return ConfirmSight(actor.actor); }
+            if (_targetLineOfSight.Count != 0
+                && _targetLineOfSight.TryGetValue((_sightObserver, actor.actor), out bool recorded)) { return recorded; }
+
+            SharedCandidate candidate = _sharedCandidates[actor.index];
+            if (candidate.sight == Sight.Unknown)
+            {
+                bool visible = _checkSight(actor.actor);
+                candidate.sight = visible ? Sight.Visible : Sight.Occluded;
+                _sharedCandidates[actor.index] = candidate;
+                if (visible) { _confirmedHashes.Add(actor.actor.Hash); }
+            }
+            return candidate.sight == Sight.Visible;
+        }
+
         internal bool TrySelectBySight(in AITargetSelect select, int ownerHash, IReadOnlyList<int> candidates, out int target)
         {
             target = 0;
             if (_checkSight == null) { return false; }
-            if (!TryGetActor(ownerHash, out AIActorObservation owner)) { return true; }
+            if (!TryGetObservedCandidate(ownerHash, out AIActorCandidate owner)) { return true; }
 
             AIManagedWorld world = new AIManagedWorld { observation = this, rankingCandidates = true };
             TargetFilter filter = select.EffectiveFilter;
@@ -318,7 +408,7 @@ namespace Game.Core
             _ranked.Clear();
             for (int i = 0; i < candidates.Count; i++)
             {
-                if (!TryGetCandidate(candidates[i], out AIActorObservation candidate)
+                if (!TryGetCandidateView(candidates[i], out AIActorCandidate candidate)
                     || !AIQueryKernel.MatchesFilter(filter, owner, candidate, ref world, out _)
                     || !AIQueryKernel.TrySortValue(select.sortKey, ownerHash, owner, candidate, ref world, out float value)) { continue; }
                 _ranked.Add((select.isDescending ? -value : value, i, candidate.actor));
@@ -339,13 +429,28 @@ namespace Game.Core
 
         public bool TryGetActor(int hash, out AIActorObservation actor)
         {
-            if (TryGetCandidate(hash, out actor) && ConfirmSight(actor.actor)) { return true; }
+            if (_sharedActors == null)
+            {
+                if (_actors.TryGetValue(hash, out actor) && ConfirmSight(actor.actor)) { return true; }
+            }
+            else if (TryGetObservedCandidate(hash, out AIActorCandidate candidate))
+            {
+                actor = _sharedActors.Read(candidate.row, candidate.lockedByPlayer);
+                return true;
+            }
             actor = default;
             return false;
         }
 
-        public bool Contains(ActorRef actor) => actor.IsValid && TryGetCandidate(actor.Hash, out AIActorObservation value)
-            && value.actor == actor && ConfirmSight(actor);
+        public bool TryGetActorReference(int hash, out ActorRef actor)
+        {
+            bool observed = TryGetObservedCandidate(hash, out AIActorCandidate candidate);
+            actor = candidate.actor;
+            return observed;
+        }
+
+        public bool Contains(ActorRef actor) => actor.IsValid && TryGetCandidateView(actor.Hash, out AIActorCandidate value)
+            && value.actor == actor && ConfirmSight(value);
 
         public void SetObservedAttackWindup3D(ActorRef observer, in AIObservedAttackWindup3D windup)
         {
@@ -364,8 +469,8 @@ namespace Game.Core
 
         public void SetProtectedPlayer(ActorRef player)
         {
-            _protectedPlayer = TryGetActor(player.Hash, out AIActorObservation actor) && actor.actor == player
-                && IsLiving(actor) ? player : default;
+            _protectedPlayer = TryGetObservedCandidate(player.Hash, out AIActorCandidate actor) && actor.actor == player
+                && actor.currentHp > 0 && actor.flags.ActState != ActState.Dead && !actor.flags.IsVanished ? player : default;
         }
 
         private static bool IsLiving(in AIActorObservation actor) =>
@@ -402,25 +507,22 @@ namespace Game.Core
 
         public void SetTargetLineOfSight(ActorRef owner, ActorRef target, bool visible)
         {
-            if (!TryGetActor(owner.Hash, out AIActorObservation observer) || observer.actor != owner
-                || !TryGetActor(target.Hash, out AIActorObservation candidate) || candidate.actor != target
-                || observer.physicsScene != candidate.physicsScene) { return; }
+            if (!Contains(owner) || !Contains(target)) { return; }
             _targetLineOfSight[(owner, target)] = visible;
         }
 
         public bool TryGetTargetLineOfSight(ActorRef owner, ActorRef target, out bool visible)
         {
             visible = false;
-            return Contains(owner) && Contains(target) && _targetLineOfSight.TryGetValue((owner, target), out visible);
-        }
-
-        internal void CopyTargetLineOfSight(List<KeyValuePair<(ActorRef owner, ActorRef target), bool>> output)
-        {
-            output.Clear();
-            foreach (var pair in _targetLineOfSight)
+            if (!Contains(owner) || !Contains(target)) { return false; }
+            if (_targetLineOfSight.TryGetValue((owner, target), out visible)) { return true; }
+            if (_sharedActors == null || owner != _sightObserver || !_candidateIndices.TryGetValue(target.Hash, out int index))
             {
-                if (Contains(pair.Key.owner) && Contains(pair.Key.target)) { output.Add(pair); }
+                return false;
             }
+            Sight sight = _sharedCandidates[index].sight;
+            visible = sight == Sight.Visible;
+            return sight != Sight.Unknown;
         }
 
         public void RecordDamageScore(ActorRef owner, ActorRef source, float score)
@@ -436,8 +538,8 @@ namespace Game.Core
         public bool TryGetDamageScore(int ownerHash, int sourceHash, out float score)
         {
             score = 0f;
-            if (!_damageScoresAvailable || !TryGetActor(ownerHash, out AIActorObservation owner)
-                || !TryGetActor(sourceHash, out AIActorObservation source)) { return false; }
+            if (!_damageScoresAvailable || !TryGetObservedCandidate(ownerHash, out AIActorCandidate owner)
+                || !TryGetObservedCandidate(sourceHash, out AIActorCandidate source)) { return false; }
             _scores.TryGetValue((owner.actor, source.actor), out score);
             return true;
         }
@@ -445,8 +547,8 @@ namespace Game.Core
         internal bool TryGetCandidateDamageScore(int ownerHash, int sourceHash, out float score)
         {
             score = 0f;
-            if (!_damageScoresAvailable || !TryGetCandidate(ownerHash, out AIActorObservation owner)
-                || !TryGetCandidate(sourceHash, out AIActorObservation source)) { return false; }
+            if (!_damageScoresAvailable || !TryGetCandidateView(ownerHash, out AIActorCandidate owner)
+                || !TryGetCandidateView(sourceHash, out AIActorCandidate source)) { return false; }
             _scores.TryGetValue((owner.actor, source.actor), out score);
             return true;
         }
@@ -497,7 +599,7 @@ namespace Game.Core
         public bool TryGetTargetingCount(int targetHash, out int count)
         {
             count = 0;
-            return _targetsAvailable && TryGetActor(targetHash, out AIActorObservation target)
+            return _targetsAvailable && TryGetObservedCandidate(targetHash, out AIActorCandidate target)
                 && TryGetCandidateTargetingCount(target.actor, out count);
         }
 

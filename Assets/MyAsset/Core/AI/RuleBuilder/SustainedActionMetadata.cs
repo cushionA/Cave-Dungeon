@@ -9,7 +9,6 @@ namespace Game.Core
     {
         /// <summary>
         /// paramValue が 0 の場合「無制限（タイムアウトなし／モード切替まで継続）」として扱うための比較しきい値。
-        /// 実装側（ActionBase.cs の Sustained 継続時間判定）は `_duration > 0f` の厳密比較だが、
         /// UI 側では FloatField の浮動小数点入力ゆらぎ（0.0001 など）を 0 扱いにするためこの閾値を用いる。
         /// </summary>
         public const float k_UnlimitedDurationThreshold = 0.01f;

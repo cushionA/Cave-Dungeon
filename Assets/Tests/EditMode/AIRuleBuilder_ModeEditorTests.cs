@@ -76,7 +76,7 @@ namespace Game.Tests.EditMode
 
         /// <summary>
         /// BuildConfig は manualOverrideTimeoutSeconds を 0 初期化して返し、
-        /// 呼び出し元が上書きしない場合は CompanionController 側のデフォルトフォールバックに委ねる契約を検証する。
+        /// 呼び出し元が上書きしない場合は CompanionAIConfig.k_DefaultManualOverrideTimeoutSeconds に委ねる契約を検証する。
         /// </summary>
         [Test]
         public void ModeEditor_BuildConfig_InitializesManualOverrideTimeoutToZero()

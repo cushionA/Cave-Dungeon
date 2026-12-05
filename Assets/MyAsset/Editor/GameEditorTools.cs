@@ -24,12 +24,6 @@ namespace Game.Editor
             CreateAssetInSelectedFolder<CharacterInfo>("NewCharacterInfo");
         }
 
-        [MenuItem("Game/作成/AIInfo", priority = 101)]
-        public static void CreateAIInfo()
-        {
-            CreateAssetInSelectedFolder<AIInfo>("NewAIInfo");
-        }
-
         [MenuItem("Game/作成/AttackInfo", priority = 102)]
         public static void CreateAttackInfo()
         {
@@ -69,38 +63,6 @@ namespace Game.Editor
             }
 
             Debug.Log($"CharacterInfo検証完了: {guids.Length}件中 {errorCount}件のエラー");
-        }
-
-        [MenuItem("Game/検証/全AIInfoを検証", priority = 201)]
-        public static void ValidateAllAIInfos()
-        {
-            string[] guids = AssetDatabase.FindAssets("t:AIInfo");
-            int errorCount = 0;
-
-            foreach (string guid in guids)
-            {
-                string path = AssetDatabase.GUIDToAssetPath(guid);
-                AIInfo info = AssetDatabase.LoadAssetAtPath<AIInfo>(path);
-
-                if (info.modes == null || info.modes.Length == 0)
-                {
-                    Debug.LogError($"[検証エラー] {path}: モード未設定", info);
-                    errorCount++;
-                }
-
-                if (info.actDataList != null)
-                {
-                    for (int i = 0; i < info.actDataList.Length; i++)
-                    {
-                        if (string.IsNullOrEmpty(info.actDataList[i].actName))
-                        {
-                            Debug.LogWarning($"[検証警告] {path}: actDataList[{i}] の名前が未設定", info);
-                        }
-                    }
-                }
-            }
-
-            Debug.Log($"AIInfo検証完了: {guids.Length}件中 {errorCount}件のエラー");
         }
 
         [MenuItem("Game/検証/全AttackInfoを検証", priority = 202)]

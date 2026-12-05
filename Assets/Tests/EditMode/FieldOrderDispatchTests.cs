@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using Game.Core;
 using NUnit.Framework;
@@ -6,6 +5,10 @@ using UnityEngine;
 
 namespace Game.Tests.EditMode
 {
+    /// <summary>
+    /// 場の指示の検証と受け手への受け渡しを確かめる。
+    /// 判断ループから敵の指揮官が指示を出す旧2Dの経路は #271 で撤去した。
+    /// </summary>
     public class FieldOrderDispatchTests
     {
         private ActorRegistry _actors;
@@ -64,67 +67,6 @@ namespace Game.Tests.EditMode
             _events.SetFieldOrderReceiver(null, null);
             Assert.IsFalse(_events.TryIssueFieldOrder(new FieldOrder(BroadcastAction.Rally, FieldOrderIssuer.Player, _player)));
             Assert.AreEqual(1, _accepted.Count);
-        }
-
-        [Test]
-        public void ExplicitEnemyOrderUsesSharedChannelWithCombatBackendInstalled()
-        {
-            using EnemyController commander = new EnemyController(_enemy.Hash, null, _events);
-            ActionExecutor executor = commander.JudgmentLoop.Executor;
-            BusyBackend backend = new BusyBackend();
-            executor.SetExecutionBackend(backend);
-            backend.Busy = true;
-            int completed = 0;
-            executor.OnActionCompleted += () => completed++;
-            ActionSlot focus = AIInfoConverter.ConvertAction(new ActData { actType = ActType.FieldOrder, fieldOrder = BroadcastAction.FocusFire });
-            Assert.IsTrue(executor.Execute(_enemy.Hash, _player.Hash, focus));
-            Assert.AreEqual(FieldOrderIssuer.EnemyCommander, _accepted[0].Issuer);
-            Assert.AreEqual(_enemy, _accepted[0].Source);
-            Assert.AreEqual(_player, _accepted[0].Target);
-            Assert.IsTrue(backend.IsExecuting);
-            Assert.AreEqual(0, completed);
-            Assert.IsFalse(executor.Execute(_player.Hash, _enemy.Hash, focus));
-            foreach (ActType type in new[] { ActType.Buff, (ActType)255 })
-            {
-                ActionSlot legacy = AIInfoConverter.ConvertAction(new ActData { actType = type, attackInfoIndex = 0 });
-                Assert.IsFalse(executor.Execute(_enemy.Hash, _player.Hash, legacy));
-            }
-            Assert.IsFalse(executor.Execute(_enemy.Hash, _player.Hash, new ActionSlot { execType = ActionExecType.Broadcast, paramId = 256 }));
-            Assert.AreEqual(1, _accepted.Count);
-        }
-
-        [Test]
-        public void DefendPointUsesCommandersObservedPositionAndRequiresAnObservation()
-        {
-            using EnemyController commander = new EnemyController(_enemy.Hash, null, _events);
-            ActionSlot slot = AIInfoConverter.ConvertAction(new ActData { actType = ActType.FieldOrder, fieldOrder = BroadcastAction.DefendPoint });
-            JudgmentLoop loop = commander.JudgmentLoop;
-            Assert.IsFalse(loop.Executor.Execute(_enemy.Hash, 0, slot));
-            Vector2 point = new Vector2(-3f, 9f);
-            AIObservationContext snapshot = new AIObservationContext();
-            snapshot.BeginSnapshot(1, 1f);
-            snapshot.AddActor(AIActorObservation.Capture(_enemy, new CharacterVitals { currentHp = 1, position = point }, default, default));
-            AITargetRelations relations = new AITargetRelations();
-            relations.Register(_enemy);
-            Assert.IsTrue(loop.UseObservation(snapshot, relations));
-            loop.SetMode(new AIMode { actions = new[] { slot }, actionRules = new[] { new AIRule { actionIndex = 0 } } });
-            loop.EvaluateAction(1f);
-            Assert.AreEqual(1, _accepted.Count);
-            Assert.AreEqual(point, _accepted[0].Position);
-            Assert.AreEqual(default(ActorRef), _accepted[0].Target);
-        }
-
-        private sealed class BusyBackend : IActionCommandBackend
-        {
-            public bool Busy;
-            public bool IsExecuting => Busy;
-            public event Action OnActionCompleted { add { } remove { } }
-            public bool Supports(ActionCommandKind kind) => false;
-            public void CancelCurrent() => Busy = false;
-            public void Tick(float deltaTime) { }
-            public bool Execute(int ownerHash, int targetHash, ActionSlot slot) => throw new NotSupportedException();
-            public ActionDispatchResult ExecuteCommand(int ownerHash, int targetHash, in ActionCommand command) =>
-                throw new NotSupportedException();
         }
     }
 }

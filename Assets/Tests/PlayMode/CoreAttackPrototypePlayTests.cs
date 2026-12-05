@@ -54,31 +54,19 @@ namespace Game.Tests.PlayMode
             Move(enemy, new Vector2(7f, 4f));
             Physics2D.SyncTransforms();
 
-            var enemyConfig = new SerializedObject(enemy);
-            var ai = (AIInfo)enemyConfig.FindProperty("_aiInfo").objectReferenceValue;
-            ActData attack = ai.actDataList.Single(action => action.actName == "PLACEHOLDER_MultiLockShot");
             var knightConfig = new SerializedObject(knight);
             var skill = (AttackInfo)knightConfig.FindProperty("_multiLockSkill").objectReferenceValue;
-            Assert.AreEqual(attack.actionDefinitionId, skill.PersistentId);
-            Assert.IsTrue(GameManager.TargetRelations.SetTarget(Actor(enemy), Actor(sister)));
-            var command = ActionCommand.FromLegacySlot(new ActionSlot
-            {
-                execType = ActionExecType.Attack,
-                actionDefinitionId = attack.actionDefinitionId,
-            });
-            ActionDispatchResult execution = enemy.GetComponent<ActionExecutorController>()
-                .ExecuteCommand(enemy.ObjectHash, sister.ObjectHash, command);
-            Assert.AreEqual(ActionDispatchStatus.Accepted, execution.Status);
+            // 2DのAI判断は撤去済み（#271）。敵の実行部品へ主標的つきで直接渡し、残りの標的は射撃側が選ぶ。
+            Assert.IsTrue(enemy.GetComponent<ActionExecutorController>().ExecuteAttack(skill, sister.ObjectHash, 1f,
+                ActionVariant.Default, out long instanceId, out _));
             GameManager.Actions.Execution.Tick(skill.motion.info.preMotionDuration);
             yield return null;
 
             ProjectileController[] shots = GameManager.Projectiles.GetComponentsInChildren<ProjectileController>()
-                .Where(shot => shot.IsActive && shot.Magic.actionInstanceId == execution.InstanceId).ToArray();
+                .Where(shot => shot.IsActive && shot.Magic.actionInstanceId == instanceId).ToArray();
             CollectionAssert.AreEquivalent(new[] { Actor(knight), Actor(sister), Actor(ally) },
                 shots.Select(shot => shot.CoreProjectile.ExplicitTargetRef));
             Assert.IsTrue(shots.All(shot => shot.GetComponent<SpriteRenderer>().sprite != null));
-            Assert.IsTrue(GameManager.TargetRelations.TryGetTarget(Actor(enemy), out ActorRef primary));
-            Assert.AreEqual(Actor(sister), primary);
 
             UIDocument hud = roots.Select(root => root.GetComponent<UIDocument>()).Single(document => document != null);
             ProjectileWarningOverlay overlay = hud.rootVisualElement.Q<ProjectileWarningOverlay>();

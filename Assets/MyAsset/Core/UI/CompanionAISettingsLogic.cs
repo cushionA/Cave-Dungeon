@@ -743,7 +743,7 @@ namespace Game.Core
         /// <see cref="GcOrphanActionSlots"/> や新規 AIMode 生成時に default 行動として差し込む。
         ///
         /// execType = Sustained + paramId = (int)SustainedAction.Idle。
-        /// SustainedActionHandler は paramId を保持するだけで副作用はなく、
+        /// Idle は実行側で副作用を持たず、
         /// paramValue = 0 は <see cref="SustainedActionMetadata.IsUnlimited"/> 扱いで
         /// 「モード切替まで継続」となるため棒立ち防止の no-op として機能する。
         /// </summary>

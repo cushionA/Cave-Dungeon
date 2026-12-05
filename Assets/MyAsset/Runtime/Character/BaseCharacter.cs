@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using Game.Core;
 using CharacterInfo = Game.Core.CharacterInfo;
@@ -21,7 +20,6 @@ namespace Game.Runtime
         protected DamageReceiver _damageReceiver;
         protected CharacterAnimationController _animationController;
         private CharacterCollisionController _collisionController;
-        private ActionExecutorController _actionController;
 
         private int _objectHash;
         private bool _isGrounded;
@@ -30,8 +28,6 @@ namespace Game.Runtime
 
         public override int ObjectHash => _objectHash;
         public bool IsRegistered => _isRegistered;
-        public virtual bool CanApplyAIDecision => IsAlive && !PhysicsBodySuspended
-            && !(GameManager.Actions != null && GameManager.Actions.IsPhysicsControlled(_objectHash));
         public bool IsGrounded => _isGrounded;
         public GroundInfo GroundInfo => _groundInfo;
         // Unity bool 変換で破棄済み DamageReceiver (fake null) を C# native null に変換してから IDamageable に格納する。
@@ -71,7 +67,6 @@ namespace Game.Runtime
             _damageReceiver = GetComponent<DamageReceiver>();
             _animationController = GetComponent<CharacterAnimationController>();
             _collisionController = GetComponent<CharacterCollisionController>();
-            _actionController = GetComponent<ActionExecutorController>();
             _objectHash = gameObject.GetHashCode();
 
             InitializeCharacterPhysics();
@@ -146,7 +141,6 @@ namespace Game.Runtime
         /// </summary>
         public virtual void OnPoolReturn()
         {
-            ForgetFieldOrders();
             GameManager.Actions?.StopActor(_objectHash);
             ResetPhysicsTransientState();
             if (_isRegistered && GameManager.Instance != null)
@@ -199,66 +193,6 @@ namespace Game.Runtime
             _isGrounded = _groundInfo.isGrounded;
         }
 
-        protected static void BridgeAIActionToExecutor(
-            ActionExecutor aiExecutor, ActionExecutorController monoExecutor)
-        {
-            if (aiExecutor != null && monoExecutor != null) { aiExecutor.SetExecutionBackend(monoExecutor); }
-        }
-
-        protected static void BridgeAIActionForJudgmentLoop(
-            JudgmentLoop loop, ActionExecutorController actionExecutorController)
-        {
-            if (actionExecutorController == null || loop == null)
-            {
-                return;
-            }
-
-            BridgeAIActionToExecutor(loop.Executor, actionExecutorController);
-        }
-
-        /// <summary>
-        /// AI ターゲット候補リストを CharacterRegistry から構築する共通ヘルパー。
-        /// EnemyCharacter / CompanionCharacter の毎 FixedUpdate 重複を集約 (Issue #79 HIGH-Reuse-1)。
-        /// </summary>
-        /// <param name="candidates">出力先リスト。Clear から実行する。</param>
-        /// <param name="targetAllyFaction">true = 敵 AI が味方陣営を狙う場合 (Player + Allies)、false = 仲間 AI が敵陣営を狙う場合 (Enemies)。</param>
-        protected static void PopulateAITargetCandidates(List<int> candidates, bool targetAllyFaction)
-        {
-            candidates.Clear();
-            if (targetAllyFaction)
-            {
-                // 敵 AI 視点: プレイヤー + 味方
-                // 注: CharacterRegistry.RegisterPlayer は AllyHashes にも playerHash を入れるため、
-                // 既存挙動 (PlayerHash 単独 Add → AllyHashes 全 Add) は player を二重に candidates へ入れる場合がある。
-                // 動作変更を避けるためここでは旧ロジックをそのまま再現する。
-                int playerHash = CharacterRegistry.PlayerHash;
-                if (playerHash != 0)
-                {
-                    candidates.Add(playerHash);
-                }
-                List<int> allies = CharacterRegistry.AllyHashes;
-                if (allies != null)
-                {
-                    for (int i = 0; i < allies.Count; i++)
-                    {
-                        candidates.Add(allies[i]);
-                    }
-                }
-            }
-            else
-            {
-                // 仲間 AI 視点: 敵
-                List<int> enemies = CharacterRegistry.EnemyHashes;
-                if (enemies != null)
-                {
-                    for (int i = 0; i < enemies.Count; i++)
-                    {
-                        candidates.Add(enemies[i]);
-                    }
-                }
-            }
-        }
-
         /// <summary>
         /// キャラクターの向きを設定する。localScale.xの符号で方向を表現。
         /// </summary>
@@ -297,8 +231,6 @@ namespace Game.Runtime
         /// <summary>共有固定更新が、全キャラクターの判断より前に入力を確定する。</summary>
         public virtual void PrepareSimulationInput(float currentTime) { }
 
-        public virtual void PrepareAIDecisionTick(float deltaTime, float currentTime, AIDecisionSystem decisions) { }
-
         /// <summary>共有固定更新が一度だけ呼ぶキャラクター制御。</summary>
         public virtual void SimulateCharacterTick(float deltaTime, float currentTime) { }
 
@@ -318,7 +250,6 @@ namespace Game.Runtime
         /// <summary>全キャラの判断後、同じUnity物理ステップに間に合う位置で適用する。</summary>
         public virtual void ApplySimulationPhysics()
         {
-            if (_actionController != null) { _actionController.RecheckGimmickApproachBeforePhysics(); }
             SyncPositionToData();
         }
 
@@ -330,8 +261,7 @@ namespace Game.Runtime
             }
             if (GameManager.Actions != null)
             {
-                if (_hasSimulationVelocity && !GameManager.Actions.IsMovementBlocked(_objectHash)
-                    && !(_actionController != null && _actionController.HasMovementRequest))
+                if (_hasSimulationVelocity && !GameManager.Actions.IsMovementBlocked(_objectHash))
                 {
                     float speed = Mathf.Abs(PhysicsVelocity.x);
                     GameManager.Actions.SetLocomotion(_objectHash, new Vector2(Mathf.Sign(PhysicsVelocity.x), 0f), speed);

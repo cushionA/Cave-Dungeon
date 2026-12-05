@@ -13,7 +13,7 @@ namespace Game.Tests.EditMode
         private ActionExecutor _executor;
         private AnimationBridge _bridge;
         private ActionPhaseCoordinator _coordinator;
-        private AttackActionHandler _attackHandler;
+        private RecordingActionBackend _backend;
 
         [SetUp]
         public void SetUp()
@@ -21,10 +21,8 @@ namespace Game.Tests.EditMode
             _executor = new ActionExecutor();
             _bridge = new AnimationBridge();
             _coordinator = new ActionPhaseCoordinator();
-            _attackHandler = new AttackActionHandler();
-            _executor.Register(_attackHandler);
-            _executor.Register(new InstantActionHandler());
-            _executor.Register(new SustainedActionHandler());
+            _backend = new RecordingActionBackend();
+            _executor.SetExecutionBackend(_backend);
         }
 
         // ─── フェーズ連携 ───
@@ -121,8 +119,8 @@ namespace Game.Tests.EditMode
             Assert.IsTrue(_coordinator.ShouldCompleteAction);
             Assert.IsTrue(_executor.IsExecuting); // まだ完了していない
 
-            // ForceComplete で完了
-            _attackHandler.ForceComplete();
+            // 実行側の完了通知で完了
+            _backend.Complete();
             Assert.IsFalse(_executor.IsExecuting);
         }
 
@@ -137,13 +135,13 @@ namespace Game.Tests.EditMode
             // 1回目
             ActionSlot slot1 = new ActionSlot { execType = ActionExecType.Attack, paramId = 0 };
             _executor.Execute(1, 2, slot1);
-            _attackHandler.ForceComplete();
+            _backend.Complete();
             Assert.AreEqual(1, completedCount);
 
             // 2回目（新しいAttackを開始→完了）
             ActionSlot slot2 = new ActionSlot { execType = ActionExecType.Attack, paramId = 1 };
             _executor.Execute(1, 2, slot2);
-            _attackHandler.ForceComplete();
+            _backend.Complete();
             Assert.AreEqual(2, completedCount);
         }
 
@@ -167,7 +165,7 @@ namespace Game.Tests.EditMode
             Assert.IsTrue(_executor.IsExecuting);
             Assert.IsTrue(_coordinator.IsActionInProgress);
 
-            _attackHandler.ForceComplete();
+            _backend.Complete();
             _coordinator.EndAction();
             Assert.IsFalse(_executor.IsExecuting);
         }
@@ -203,37 +201,6 @@ namespace Game.Tests.EditMode
 
             // 消費後もまだ別の行動が実行可能
             Assert.IsTrue(ActionCostValidator.CanAfford(stamina, mp, 10f, 5));
-        }
-
-        // ─── Sustained行動のTick完了 ───
-
-        [Test]
-        public void SustainedAction_Tick完了でOnActionCompletedが発火する()
-        {
-            SustainedActionHandler sustained = new SustainedActionHandler();
-            _executor.Register(sustained); // 上書き登録
-
-            bool completed = false;
-            _executor.OnActionCompleted += () => completed = true;
-
-            ActionSlot slot = new ActionSlot
-            {
-                execType = ActionExecType.Sustained,
-                paramId = 0,
-                paramValue = 1.0f // 1秒間の持続行動
-            };
-            _executor.Execute(1, 2, slot);
-            Assert.IsTrue(_executor.IsExecuting);
-
-            // 0.5秒経過 → まだ実行中
-            _executor.Tick(0.5f);
-            Assert.IsTrue(_executor.IsExecuting);
-            Assert.IsFalse(completed);
-
-            // 1.0秒到達 → 完了
-            _executor.Tick(0.5f);
-            Assert.IsFalse(_executor.IsExecuting);
-            Assert.IsTrue(completed);
         }
     }
 }

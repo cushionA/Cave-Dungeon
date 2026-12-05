@@ -4,7 +4,6 @@ using System.Reflection;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
-using Unity.Collections.LowLevel.Unsafe;
 using Unity.PerformanceTesting;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -687,15 +686,15 @@ namespace Game.Tests.PlayMode
             var countEnemies = new AICondition { conditionType = AIConditionType.Count, filter = hostile,
                 compareOp = CompareOp.Equal, operandA = enemies };
             (string scenario, ActionCommandKind expectedAction, AICondition[] conditions, ActorRef expectedTarget,
-                int expectedRows, int expectedRays) = action switch
+                int expectedRows, int expectedSecondRows, int expectedRays) = action switch
             {
-                SustainedAction.Idle => ("Self", ActionCommandKind.Idle, new[] { healthy }, default(ActorRef), 1, 0),
-                SustainedAction.MoveToTarget => ("SelectEnemy", ActionCommandKind.MoveToTarget, System.Array.Empty<AICondition>(), lowestHp, 48, 1),
-                _ => ("CountEnemies", ActionCommandKind.Follow, new[] { countEnemies }, default(ActorRef), 48, enemies),
+                SustainedAction.Idle => ("Self", ActionCommandKind.Idle, new[] { healthy }, default(ActorRef), 1, 1, 0),
+                SustainedAction.MoveToTarget => ("SelectEnemy", ActionCommandKind.MoveToTarget, System.Array.Empty<AICondition>(), lowestHp, 48, 0, 1),
+                _ => ("CountEnemies", ActionCommandKind.Follow, new[] { countEnemies }, default(ActorRef), 48, 0, enemies),
             };
             string name = $"Companion.16v32.{scenario}.";
-            int rowBytes = UnsafeUtility.SizeOf<AIActorObservation>();
-            Measure.Custom(new SampleGroup("Companion.ActorObservationSize", SampleUnit.Byte), rowBytes);
+            int rowBytes = AIObservationContext.SharedActorRowPayloadBytes;
+            Measure.Custom(new SampleGroup("Companion.SharedActorRowSize", SampleUnit.Byte), rowBytes);
             var mode = new AIMode
             {
                 judgeInterval = Vector2.zero,
@@ -710,38 +709,27 @@ namespace Game.Tests.PlayMode
             }
             var config = new CompanionAIConfig { modes = new[] { mode } };
             int cover = LayerMask.GetMask("Ground");
-            using var tactics = new CompanionTactics3D(sister, knight, GameManager.Actions, null, 20f, cover, 1f);
-            using var second = expectedTarget.IsValid
-                ? new CompanionTactics3D(secondObserver, knight, GameManager.Actions, null, 20f, cover, 1f)
-                : null;
+            using CompanionTactics3D tactics = new CompanionTactics3D(sister, knight, GameManager.Actions, null, 20f, cover, 1f);
+            using CompanionTactics3D second = new CompanionTactics3D(secondObserver, knight, GameManager.Actions, null, 20f, cover, 1f);
             tactics.SetConfig(config);
-            second?.SetConfig(config);
+            second.SetConfig(config);
             float dt = Time.fixedDeltaTime;
 
             yield return new WaitForFixedUpdate();
             EvaluateAndAssert(tactics, checkGc: false);
             Assert.That(tactics.BuiltActorRows, Is.EqualTo(expectedRows));
-            Assert.That(tactics.ScannedActorCount, Is.EqualTo(expectedRows));
-            int hostileCandidates = 0;
-            foreach (ActorRef candidate in tactics.CapturedActors)
-            {
-                if ((GameManager.Data.GetFlags(candidate.Hash).Belong & CharacterBelong.Enemy) != 0) { hostileCandidates++; }
-            }
-            Assert.That(hostileCandidates, Is.EqualTo(expectedRows == 1 ? 0 : enemies));
             Record("ScannedActors", tactics.ScannedActorCount);
-            Record("HostileCandidates", hostileCandidates);
+            Record("HostileCandidates", AssertHostileCandidates(tactics));
             Record("RowsBuilt", tactics.BuiltActorRows);
             Record("RowPayload", (long)tactics.BuiltActorRows * rowBytes, SampleUnit.Byte);
             Record("Raycasts", expectedRays);
             Record("AcceptedCommands", tactics.AcceptedCommandCount);
             string target = expectedTarget.IsValid ? $"Enemy 0 ({expectedTarget.Hash}, generation {expectedTarget.Generation})" : "none";
             TestContext.WriteLine($"{scenario} action={tactics.CurrentMotion}, target={target}, accepted={tactics.AcceptedCommandCount}");
-            if (second != null)
-            {
-                EvaluateAndAssert(second, checkGc: false);
-                Assert.That(second.BuiltActorRows, Is.EqualTo(expectedRows));
-                Record("RowsBuiltForTwoObservers", tactics.BuiltActorRows + second.BuiltActorRows);
-            }
+            EvaluateAndAssert(second, checkGc: false);
+            Assert.That(second.BuiltActorRows, Is.EqualTo(expectedSecondRows));
+            AssertHostileCandidates(second);
+            Record("RowsBuiltForTwoObservers", tactics.BuiltActorRows + second.BuiltActorRows);
 
             Measure.Method(() => tactics.Evaluate(dt)).SampleGroup(new SampleGroup(name + "Evaluate", SampleUnit.Microsecond))
                 .WarmupCount(3).MeasurementCount(measurements).IterationsPerMeasurement(32).GC().Run();
@@ -754,12 +742,7 @@ namespace Game.Tests.PlayMode
 
             yield return new WaitForFixedUpdate();
             EvaluateAndAssert(tactics, checkGc: true);
-            Assert.That(tactics.BuiltActorRows, Is.EqualTo(expectedRows));
-            if (second != null)
-            {
-                EvaluateAndAssert(second, checkGc: true);
-                Assert.That(second.BuiltActorRows, Is.EqualTo(expectedRows));
-            }
+            EvaluateAndAssert(second, checkGc: true);
 
             void EvaluateAndAssert(CompanionTactics3D observer, bool checkGc)
             {
@@ -777,6 +760,18 @@ namespace Game.Tests.PlayMode
                 Assert.That(observer.CurrentMotionTarget, Is.EqualTo(expectedTarget));
                 Assert.That(observer.AcceptedCommandCount - dispatches, Is.EqualTo(1));
                 Assert.That(CompanionTactics3D.SightRaycastCount - rays, Is.EqualTo(expectedRays));
+                Assert.That(observer.ScannedActorCount, Is.EqualTo(expectedRows));
+            }
+
+            int AssertHostileCandidates(CompanionTactics3D observer)
+            {
+                int hostileCandidates = 0;
+                foreach (ActorRef candidate in observer.CapturedActors)
+                {
+                    if ((GameManager.Data.GetFlags(candidate.Hash).Belong & CharacterBelong.Enemy) != 0) { hostileCandidates++; }
+                }
+                Assert.That(hostileCandidates, Is.EqualTo(expectedRows == 1 ? 0 : enemies));
+                return hostileCandidates;
             }
 
             void Record(string metric, long value, SampleUnit unit = SampleUnit.Undefined)
@@ -790,14 +785,23 @@ namespace Game.Tests.PlayMode
             CharacterActor3D firstSister = Actor("First sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
             CharacterActor3D secondSister = Actor("Second sister", Vector3.left * 2f, CharacterBelong.Ally, CharacterFeature.Companion);
             CharacterActor3D enemy = Actor("Enemy", Vector3.forward * 4f, CharacterBelong.Enemy, CharacterFeature.Minion);
-            using var first = new CompanionTactics3D(firstSister, knight, GameManager.Actions, null, 8f, 0, 1f);
-            using var second = new CompanionTactics3D(secondSister, knight, GameManager.Actions, null, 8f, 0, 1f);
+            CharacterActor3D enemyBehindCover = Actor("Enemy behind cover", new Vector3(-4f, 0f, 4f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            GameObject cover = new GameObject("Cover for second observer");
+            cover.layer = LayerMask.NameToLayer("Ground");
+            cover.transform.position = new Vector3(-3f, 1f, 2f);
+            cover.AddComponent<BoxCollider>().size = new Vector3(0.6f, 2f, 0.6f);
+            int obstructionLayers = LayerMask.GetMask("Ground");
+            using CompanionTactics3D first = new CompanionTactics3D(firstSister, knight, GameManager.Actions, null, 8f, obstructionLayers, 1f);
+            using CompanionTactics3D second = new CompanionTactics3D(secondSister, knight, GameManager.Actions, null, 8f, obstructionLayers, 1f);
             int enemyHash = enemy.Actor.Hash;
             GameManager.Data.GetVitals(enemyHash).currentHp = 9;
             AIObservationContext original = first.Capture();
 
             GameManager.Data.GetVitals(enemyHash).currentHp = 3;
-            Assert.That(second.Capture().TryGetActor(enemyHash, out AIActorObservation afterDamage), Is.True);
+            AIObservationContext secondSnapshot = second.Capture();
+            Assert.That(original.Contains(enemyBehindCover.Actor), Is.True);
+            Assert.That(secondSnapshot.Contains(enemyBehindCover.Actor), Is.False);
+            Assert.That(secondSnapshot.TryGetActor(enemyHash, out AIActorObservation afterDamage), Is.True);
             Assert.That(afterDamage.currentHp, Is.EqualTo(3));
 
             Move(enemy, new Vector3(2f, 0f, 3f));

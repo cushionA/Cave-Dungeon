@@ -78,8 +78,7 @@ namespace Game.Tests.PlayMode
 
             ActorRef original = Actor(first);
             ActorRef oldSecond = Actor(second);
-            Assert.IsTrue(GameManager.TargetRelations.SetTarget(Actor(caster), original));
-            ActionDispatchResult result = Cast(controller, caster, first);
+            CastResult result = Cast(controller, attack, first);
             Assert.IsTrue(result.Accepted);
             Assert.That(_projectiles.ActiveCount, Is.Zero);
 
@@ -99,8 +98,6 @@ namespace Game.Tests.PlayMode
             AssertShots(result.InstanceId, hideSecond || recycleSecond
                 ? new[] { original, Actor(third) }
                 : new[] { original, oldSecond, Actor(third) });
-            Assert.IsTrue(GameManager.TargetRelations.TryGetTarget(Actor(caster), out ActorRef primary));
-            Assert.AreEqual(original, primary);
         }
 
         [UnityTest]
@@ -113,13 +110,13 @@ namespace Game.Tests.PlayMode
             ActionExecutorController controller = CreateExecutor(caster, attack);
             yield return null;
 
-            ActionDispatchResult cancelled = Cast(controller, caster, first);
+            CastResult cancelled = Cast(controller, attack, first);
             Assert.IsTrue(cancelled.Accepted);
             Assert.IsTrue(GameManager.Actions.Execution.CancelGroup(cancelled.GroupId));
             GameManager.Actions.Execution.Tick(1f);
             Assert.That(_projectiles.ActiveCount, Is.Zero);
 
-            ActionDispatchResult lost = Cast(controller, caster, first);
+            CastResult lost = Cast(controller, attack, first);
             Assert.IsTrue(lost.Accepted);
             GameManager.Data.GetVitals(first.ObjectHash).currentHp = 0;
             GameManager.Data.GetFlags(second.ObjectHash).Belong = CharacterBelong.Ally;
@@ -138,7 +135,7 @@ namespace Game.Tests.PlayMode
             ActionExecutorController controller = CreateExecutor(caster, attack);
             yield return null;
 
-            ActionDispatchResult result = Cast(controller, caster, first, ActionExecType.Attack);
+            CastResult result = Cast(controller, attack, first);
 
             Assert.IsTrue(result.Accepted);
             ActorRef firstRef = Actor(first);
@@ -259,11 +256,26 @@ namespace Game.Tests.PlayMode
             return controller;
         }
 
-        private static ActionDispatchResult Cast(ActionExecutorController controller, BaseCharacter caster,
-            BaseCharacter target, ActionExecType kind = ActionExecType.Cast)
+        /// <summary>敵の実行部品へ主標的つきで攻撃を渡した結果。2DのAI経由の受け渡しは撤去済み（#271）。</summary>
+        private readonly struct CastResult
         {
-            ActionCommand command = ActionCommand.FromLegacySlot(new ActionSlot { execType = kind });
-            return controller.ExecuteCommand(caster.ObjectHash, target.ObjectHash, command);
+            public readonly bool Accepted;
+            public readonly long InstanceId;
+            public readonly long GroupId;
+
+            public CastResult(bool accepted, long instanceId, long groupId)
+            {
+                Accepted = accepted;
+                InstanceId = instanceId;
+                GroupId = groupId;
+            }
+        }
+
+        private static CastResult Cast(ActionExecutorController controller, AttackInfo attack, BaseCharacter target)
+        {
+            bool accepted = controller.ExecuteAttack(attack, target.ObjectHash, 1f, ActionVariant.Default,
+                out long instanceId, out long groupId);
+            return new CastResult(accepted, instanceId, groupId);
         }
 
         private static ActorRef Actor(BaseCharacter character)

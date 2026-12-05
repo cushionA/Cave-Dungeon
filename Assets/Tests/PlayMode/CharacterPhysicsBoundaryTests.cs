@@ -207,7 +207,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator CharacterPhysics_InjectedBackend_DrivesObservationAndMovementWithoutWritingOriginalBody()
+        public IEnumerator CharacterPhysics_InjectedBackend_DrivesPublishedPositionAndMovementWithoutWritingOriginalBody()
         {
             CharacterPhysicsTickProbe character = CreateActor("Injected", new Vector2(0f, 5f));
             yield return null;
@@ -225,8 +225,6 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(1, backend.GroundQueries);
             Assert.AreEqual(new Vector2(-2f, -3f), original.linearVelocity);
             Assert.AreEqual(new Vector2(4f, 5f), GameManager.Data.GetVitals(character.ObjectHash).position);
-            Assert.IsTrue(GameManager.Observation.TryGetActor(character.ObjectHash, out AIActorObservation observed));
-            Assert.AreEqual(new Vector2(4f, 5f), observed.position);
         }
 
         [UnityTest]

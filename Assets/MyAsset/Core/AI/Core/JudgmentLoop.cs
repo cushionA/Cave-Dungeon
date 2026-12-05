@@ -29,17 +29,10 @@ namespace Game.Core
 
         private AICompiledMode _compiledMode;
         private AICompiledMode[] _compiledModes;
-        private int _compiledModeIndex;
         private int _revision;
         private bool _disposed;
         private bool _modesRequireNearbyHostileProjectileCount;
-        private AIDecisionSystem _decisions;
 
-        internal int OwnerHash => _ownerHash;
-        internal int Revision => _revision;
-        internal AICompiledMode[] CompiledModes => _compiledModes;
-        internal int CompiledModeIndex => _compiledModeIndex;
-        internal AIObservationContext Observation => _observation;
 
         internal ActorRef CurrentTargetRef => _targets != null && _targets.TryGetTarget(_owner, out ActorRef target)
             ? target : default;
@@ -54,7 +47,6 @@ namespace Game.Core
         public void ResetActorLifetime()
         {
             InvalidateDecision();
-            _decisions?.Unregister(this);
             SetTarget(0);
             _executor.CancelCurrent();
             _owner = default;
@@ -66,7 +58,7 @@ namespace Game.Core
 
         public bool UseObservation(AIObservationContext observation, AITargetRelations targets)
         {
-            if (_disposed || observation == null || targets == null || !observation.TryGetActor(_ownerHash, out AIActorObservation owner)
+            if (_disposed || observation == null || targets == null || !observation.TryGetObservedCandidate(_ownerHash, out AIActorCandidate owner)
                 || (_owner.IsValid && !_owner.Equals(owner.actor))) { return false; }
             _owner = owner.actor;
             _observation = observation;
@@ -75,7 +67,7 @@ namespace Game.Core
             return true;
         }
 
-        private void RecheckPlayerLock(in AIActorObservation owner)
+        private void RecheckPlayerLock(in AIActorCandidate owner)
         {
             ActorRef current = CurrentTargetRef;
             if (current.IsValid && current != _targetRequiringPlayerLock)
@@ -83,9 +75,9 @@ namespace Game.Core
                 _targetRequiringPlayerLock = default;
                 return;
             }
-            if (current.IsValid && _observation.TryGetCandidate(current.Hash, out AIActorObservation target)
+            if (current.IsValid && _observation.TryGetCandidateView(current.Hash, out AIActorCandidate target)
                 && target.actor == current && AIQueryKernel.IsPlayerLockedEnemy(owner, target)
-                && _observation.ConfirmSight(current)) { return; }
+                && _observation.ConfirmSight(target)) { return; }
 
             // 標的と行動は別タイマー。既発動の行動は完了させ、次の行動判定は新しい標的で行う。
             InvalidateDecision();
@@ -97,7 +89,7 @@ namespace Game.Core
         {
             if (hash == 0) { _targetRequiringPlayerLock = default; }
             if (_targets == null) { _currentTargetHash = hash; return; }
-            ActorRef target = hash != 0 && _observation.TryGetActor(hash, out AIActorObservation value) ? value.actor : default;
+            ActorRef target = hash != 0 && _observation.TryGetObservedCandidate(hash, out AIActorCandidate value) ? value.actor : default;
             _targets.SetTarget(_owner, target);
         }
 
@@ -142,7 +134,6 @@ namespace Game.Core
                     Array.Exists(compiledModes, compiled => compiled.requiresNearbyHostileProjectileCount);
             }
             _compiledModes = compiledModes;
-            _compiledModeIndex = modeIndex;
             _compiledMode = compiledModes[modeIndex];
             InvalidateDecision();
             _currentMode = mode;
@@ -230,7 +221,7 @@ namespace Game.Core
                     int actionIdx = rule.actionIndex;
                     if (actionIdx >= 0 && actionIdx < _currentMode.actions.Length)
                     {
-                        ExecuteSelectedAction(actionIdx, default);
+                        ExecuteSelectedAction(actionIdx);
                     }
                     return;
                 }
@@ -239,23 +230,9 @@ namespace Game.Core
             int fallback = _compiledMode.ranges.defaultActionIndex;
             if (fallback >= 0 && fallback < _currentMode.actions.Length)
             {
-                ExecuteSelectedAction(fallback, default);
+                ExecuteSelectedAction(fallback);
             }
         }
-        public void PrepareTick(float deltaTime, List<int> candidates, float currentTime, AIDecisionSystem decisions)
-        {
-            if (_disposed || _observation == null || !ReferenceEquals(_observation, decisions.Observation)) { return; }
-            if (!ReferenceEquals(_decisions, decisions))
-            {
-                _decisions?.Unregister(this);
-                _decisions = decisions;
-            }
-            if (AdvanceTimers(deltaTime, out bool targetDue, out bool actionDue) && (targetDue || actionDue))
-            {
-                decisions.Queue(this, candidates, currentTime, targetDue, actionDue);
-            }
-        }
-
         private bool AdvanceTimers(float deltaTime, out bool targetDue, out bool actionDue)
         {
             targetDue = actionDue = false;
@@ -281,7 +258,7 @@ namespace Game.Core
             AIDecisionResult result = AIQueryKernel.Decide(_ownerHash, CurrentTargetHash,
                 selectTarget, selectAction, ref world, ref program, ref input);
             result.owner = _owner;
-            result.target = _observation.TryGetActor(result.targetHash, out AIActorObservation target) ? target.actor : default;
+            result.target = _observation.TryGetObservedCandidate(result.targetHash, out AIActorCandidate target) ? target.actor : default;
             result.observationTick = _observation.Tick;
             result.revision = _revision;
             ApplyDecision(result, _revision);
@@ -303,7 +280,7 @@ namespace Game.Core
             }
             if (result.actionIndex >= 0)
             {
-                ExecuteSelectedAction(result.actionIndex, result);
+                ExecuteSelectedAction(result.actionIndex);
             }
         }
 
@@ -312,35 +289,9 @@ namespace Game.Core
             && result.observationTick == _observation.Tick && result.owner == _owner
             && _targets != null && _targets.IsCurrent(_owner);
 
-        private void ExecuteSelectedAction(int index, in AIDecisionResult decision)
+        private void ExecuteSelectedAction(int index)
         {
-            ActionSlot action = _compiledMode.actions[index];
-            if (ActionCommand.IsGimmickInteraction(action))
-            {
-                if (_executor.ExecuteInteraction(decision) || _executor.IsExecuting) { return; }
-                // The backend may have synchronously changed the actor, target, mode, or tick.
-                if (decision.owner.IsValid && (!IsCurrentDecision(decision) || CurrentTargetHash != decision.targetHash
-                    || (decision.target.IsValid && !_targets.IsCurrent(decision.target))))
-                {
-                    return;
-                }
-                int fallback = _compiledMode.ranges.defaultActionIndex;
-                if (fallback < 0 || fallback >= _compiledMode.actions.Length) { return; }
-                action = _compiledMode.actions[fallback];
-                if (ActionCommand.IsGimmickInteraction(action)) { return; }
-            }
-            if (action.execType == ActionExecType.Broadcast && decision.owner.IsValid)
-            {
-                Vector2? point = null;
-                if (action.paramId == (int)BroadcastAction.DefendPoint
-                    && _observation.TryGetActor(_ownerHash, out AIActorObservation owner) && owner.actor == decision.owner)
-                {
-                    point = owner.position;
-                }
-                _executor.ExecuteFieldOrder(decision, action.paramId, point);
-                return;
-            }
-            _executor.Execute(_ownerHash, CurrentTargetHash, action);
+            _executor.Execute(_ownerHash, CurrentTargetHash, _compiledMode.actions[index]);
         }
 
         internal void InvalidateDecision() => _revision++;
@@ -350,18 +301,11 @@ namespace Game.Core
             ForceEvaluate();
         }
 
-        internal void Detach(AIDecisionSystem decisions)
-        {
-            if (ReferenceEquals(_decisions, decisions)) { _decisions = null; }
-        }
-
         public void Dispose()
         {
             if (_disposed) { return; }
             _disposed = true;
             InvalidateDecision();
-            _decisions?.Unregister(this);
-            _decisions = null;
             SetTarget(0);
         }
     }

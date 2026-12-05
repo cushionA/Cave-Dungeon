@@ -5,93 +5,11 @@ namespace Game.Tests.EditMode
 {
     /// <summary>
     /// ActionExecutorController の純ロジック部分のテスト。
-    /// ActionBase.ForceComplete と ActionPhaseCoordinator を検証する。
+    /// ActionPhaseCoordinator と ActionCostValidator を検証する。
     /// </summary>
     [TestFixture]
     public class ActionExecutorControllerTests
     {
-        // ─── ActionBase.ForceComplete ───
-
-        [Test]
-        public void ActionBase_ForceComplete_行動が完了しOnCompletedが発火する()
-        {
-            AttackActionHandler handler = new AttackActionHandler();
-            bool completed = false;
-            handler.OnCompleted += () => completed = true;
-
-            handler.Execute(1, 2, new ActionSlot { execType = ActionExecType.Attack, paramId = 0 });
-            Assert.IsTrue(handler.IsExecuting);
-
-            handler.ForceComplete();
-            Assert.IsFalse(handler.IsExecuting);
-            Assert.IsTrue(completed);
-        }
-
-        [Test]
-        public void ActionBase_ForceComplete_CastHandler_行動が完了する()
-        {
-            CastActionHandler handler = new CastActionHandler();
-            bool completed = false;
-            handler.OnCompleted += () => completed = true;
-
-            handler.Execute(1, 2, new ActionSlot { execType = ActionExecType.Cast, paramId = 0 });
-            handler.ForceComplete();
-
-            Assert.IsFalse(handler.IsExecuting);
-            Assert.IsTrue(completed);
-        }
-
-        [Test]
-        public void ActionBase_ForceComplete_SustainedHandler_行動が完了する()
-        {
-            SustainedActionHandler handler = new SustainedActionHandler();
-            bool completed = false;
-            handler.OnCompleted += () => completed = true;
-
-            handler.Execute(1, 2, new ActionSlot
-            {
-                execType = ActionExecType.Sustained,
-                paramId = 0,
-                paramValue = 0f
-            });
-            handler.ForceComplete();
-
-            Assert.IsFalse(handler.IsExecuting);
-            Assert.IsTrue(completed);
-        }
-
-        [Test]
-        public void ActionBase_ForceComplete_実行中でない場合_何もしない()
-        {
-            AttackActionHandler handler = new AttackActionHandler();
-            bool completed = false;
-            handler.OnCompleted += () => completed = true;
-
-            handler.ForceComplete();
-
-            Assert.IsFalse(completed);
-        }
-
-        // ─── ActionExecutor + ForceComplete 統合 ───
-
-        [Test]
-        public void ActionExecutor_ForceCompleteでOnActionCompletedが発火()
-        {
-            ActionExecutor executor = new ActionExecutor();
-            AttackActionHandler handler = new AttackActionHandler();
-            executor.Register(handler);
-
-            bool completed = false;
-            executor.OnActionCompleted += () => completed = true;
-
-            executor.Execute(1, 2, new ActionSlot { execType = ActionExecType.Attack, paramId = 0 });
-            Assert.IsTrue(executor.IsExecuting);
-
-            handler.ForceComplete();
-            Assert.IsFalse(executor.IsExecuting);
-            Assert.IsTrue(completed);
-        }
-
         // ─── ActionPhaseCoordinator ───
 
         [Test]

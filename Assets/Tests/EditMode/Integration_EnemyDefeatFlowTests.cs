@@ -52,22 +52,9 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void EnemyDefeatFlow_HpZero_DeactivatesAndDropsLoot()
+        public void EnemyDefeatFlow_HpZero_ClampsHpAndDropsLoot()
         {
             // Arrange
-            EnemyController controller = new EnemyController(k_EnemyHash, _data, _events);
-            AIMode defaultMode = new AIMode
-            {
-                modeName = "Default",
-                actionRules = new AIRule[0],
-                targetRules = new AIRule[0],
-                targetSelects = new AITargetSelect[0],
-                actions = new ActionSlot[0],
-                defaultActionIndex = -1,
-                judgeInterval = new Vector2(1f, 2f)
-            };
-            controller.SetAIModes(new AIMode[] { defaultMode }, new ModeTransitionRule[0]);
-
             DropTableData dropTable = new DropTableData
             {
                 expReward = 50,
@@ -84,10 +71,6 @@ namespace Game.Tests.EditMode
             float actionArmor = 0f;
             HpArmorLogic.ApplyDamage(ref enemyVitals.currentHp, ref enemyVitals.currentArmor, 10, 0f, ref actionArmor);
             Assert.AreEqual(0, _data.GetVitals(k_EnemyHash).currentHp);
-
-            // コントローラー非活性化
-            controller.Deactivate();
-            Assert.IsFalse(controller.IsActive);
 
             // ドロップ評価（確定ドロップ: randomValue=0.5）
             float[] randomValues = { 0.5f, 0.5f };

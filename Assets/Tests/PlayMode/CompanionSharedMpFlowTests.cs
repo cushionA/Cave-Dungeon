@@ -46,7 +46,7 @@ namespace Game.Tests.PlayMode
             });
             yield return null;
             _companion.enabled = false;
-            Assert.IsNotNull(_companion.AIController);
+            Assert.IsNotNull(_companion.MpManager);
         }
 
         [UnityTearDown]
@@ -73,13 +73,13 @@ namespace Game.Tests.PlayMode
             cast.durationMode = ActionDurationMode.Fixed;
             cast.duration = 2f;
             Assert.IsTrue(GameManager.Actions.Execute(owner, cast, 0, Vector2.right, out _));
-            Assert.AreEqual(30f, _companion.AIController.MpManager.CurrentMp);
+            Assert.AreEqual(30f, _companion.MpManager.CurrentMp);
 
-            _companion.AIController.Tick(1f, new List<int>(), 0f);
+            _companion.MpManager.Tick(1f);
 
             Assert.AreEqual(35f, GameManager.Data.GetVitals(owner).currentMp);
-            Assert.AreEqual(35f, _companion.AIController.MpManager.CurrentMp);
-            Assert.AreEqual(95, _companion.AIController.MpManager.ReserveMp);
+            Assert.AreEqual(35f, _companion.MpManager.CurrentMp);
+            Assert.AreEqual(95, _companion.MpManager.ReserveMp);
             AICondition ratio = new AICondition { conditionType = AIConditionType.MpRatio, filter = new TargetFilter { includeSelf = true } };
             Assert.AreEqual(70f, ConditionEvaluator.GetConditionValue(ratio, owner, 0, GameManager.Data, 0f));
             yield break;
@@ -98,7 +98,7 @@ namespace Game.Tests.PlayMode
 
             Assert.That(result.totalDamage, Is.Positive);
             Assert.AreEqual(before.currentHp, GameManager.Data.GetVitals(hash).currentHp);
-            Assert.AreEqual(before.currentMp - result.totalDamage, _companion.AIController.MpManager.CurrentMp);
+            Assert.AreEqual(before.currentMp - result.totalDamage, _companion.MpManager.CurrentMp);
             yield break;
         }
 
@@ -106,7 +106,7 @@ namespace Game.Tests.PlayMode
         public IEnumerator CompanionSharedMp_PoolReuse_DetachesPreviousManagerFromNewResource()
         {
             int owner = _companion.ObjectHash;
-            CompanionMpManager previous = _companion.AIController.MpManager;
+            CompanionMpManager previous = _companion.MpManager;
             previous.ApplyBarrierDamage(previous.CurrentMp);
             Assert.IsTrue(previous.IsVanished);
             Assert.AreEqual(0.3f, _companion.GetComponent<SpriteRenderer>().color.a, 0.001f);
@@ -116,13 +116,13 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(GameManager.IsCharacterValid(owner));
             _companion.OnPoolAcquire();
             Assert.IsTrue(GameManager.IsCharacterValid(owner));
-            Assert.AreNotSame(previous, _companion.AIController.MpManager);
+            Assert.AreNotSame(previous, _companion.MpManager);
             Assert.AreEqual(1f, _companion.GetComponent<SpriteRenderer>().color.a, 0.001f);
             Assert.AreEqual(50f, GameManager.Data.GetVitals(owner).currentMp);
             Assert.AreEqual(0f, previous.ConsumeMp(10f));
             previous.Tick(10f);
             Assert.AreEqual(50f, GameManager.Data.GetVitals(owner).currentMp);
-            _companion.AIController.MpManager.ConsumeMp(0.5f);
+            _companion.MpManager.ConsumeMp(0.5f);
             Assert.AreEqual(49.5f, GameManager.Data.GetVitals(owner).currentMp);
             yield break;
         }

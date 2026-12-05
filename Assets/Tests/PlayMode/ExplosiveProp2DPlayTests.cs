@@ -336,24 +336,13 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator AiMelee_DetonationUsesTheSharedAttackAndCannotHitARecycledVictim()
+        public IEnumerator EnemyMelee_DetonationUsesTheSharedAttackAndCannotHitARecycledVictim()
         {
             AttackInfo strike = MakeAttack();
             GameObject body = MakeBody("Enemy striker", Vector2.zero);
             AddWeaponCollider<DamageDealer>(body);
             ActionExecutorController executor = body.AddComponent<ActionExecutorController>();
             EnemyCharacter enemy = AddActor<EnemyCharacter>(body, CharacterBelong.Enemy, CharacterFeature.Minion);
-            var attackAi = ScriptableObject.CreateInstance<AIInfo>();
-            _assets.Add(attackAi);
-            attackAi.actDataList = new[] { new ActData
-            {
-                actType = ActType.Attack, weight = 100, actionDefinitionId = strike.PersistentId,
-            } };
-            attackAi.modes = new[] { new CharacterModeData
-            {
-                mode = CharacterMode.Combat, detectionRange = 10f, availableActIndices = new[] { 0 },
-            } };
-            enemy.SetAIInfo(attackAi);
             executor.SetAttackInfosForTest(new[] { strike });
             body.SetActive(true);
 
@@ -378,7 +367,8 @@ namespace Game.Tests.PlayMode
                 recycled.OnPoolAcquire();
             });
 
-            GameManager.Instance.SimulationTick(0.6f, 1f);
+            // 2DのAI判断は撤去済み（#271）。敵の実行部品へ標的つきで直接攻撃を渡す。
+            Assert.IsTrue(executor.ExecuteAttack(strike, knight.ObjectHash, 1f, ActionVariant.Default, out _, out _));
             Assert.IsTrue(GameManager.Actions.Execution.GetPrimary(enemy.ObjectHash, out ActionExecution windup));
             Assert.AreEqual(AnimationPhase.Anticipation, windup.phase);
             Assert.AreEqual(knight.ObjectHash, windup.targetRef.Hash);
@@ -394,75 +384,6 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(GameManager.Actors.IsCurrent(previous));
             Assert.AreEqual(fullHp, Hp(recycled));
             Assert.Less(Hp(recycled == knight ? companion : knight), fullHp);
-        }
-
-        [UnityTest]
-        public IEnumerator AiGimmick_RequiresSafeClearAim_AndOnlyTheProjectileContactDetonates()
-        {
-            AttackInfo shot = MakeShot();
-            GameObject body = MakeBody("Enemy archer", Vector2.left * 2.5f);
-            body.AddComponent<ActionExecutorController>();
-            EnemyCharacter archer = AddActor<EnemyCharacter>(body, CharacterBelong.Enemy, CharacterFeature.Minion);
-            var ai = ScriptableObject.CreateInstance<AIInfo>();
-            _assets.Add(ai);
-            ai.actDataList = new[] { new ActData { actType = ActType.InteractObject, weight = 100f } };
-            ai.modes = new[] { new CharacterModeData
-            {
-                mode = CharacterMode.Combat, detectionRange = 10f, availableActIndices = new[] { 0 },
-            } };
-            archer.SetAIInfo(ai);
-            body.SetActive(true);
-            BaseCharacter knight = MakeVictim("Knight beyond the prop", new Vector2(2.05f, 0f), CharacterBelong.Ally);
-            BaseCharacter teammate = MakeVictim("Archer teammate in the blast", new Vector2(1.85f, 0.65f), CharacterBelong.Enemy);
-            ExplosiveProp2D prop = MakeProp(out _);
-            AISceneGimmickController gimmick = prop.gameObject.AddComponent<AISceneGimmickController>();
-            gimmick.Configure(1 << 4, null, 5f, null, 0f);
-            gimmick.SetProjectileOperationForTest(prop, shot);
-            int activations = 0;
-            int detonations = 0;
-            gimmick.OnActivated.AddListener(() => activations++);
-            prop.OnDetonated.AddListener(() => detonations++);
-            yield return null;
-            CharacterRegistry.RegisterPlayer(knight.ObjectHash);
-            int startingHp = Hp(knight);
-            ProjectileManager projectiles = GameManager.Projectiles;
-
-            GameManager.Instance.SimulationTick(0.6f, 1f);
-            Assert.AreEqual(0, projectiles.ActiveCount, "A teammate is inside the blast.");
-            Assert.IsFalse(prop.HasDetonated);
-
-            teammate.SetPhysicsPosition(s_Origin + new Vector2(4.5f, 0.65f));
-            var wall = new GameObject("Wall blocking the shot") { layer = LayerMask.NameToLayer("Ground") };
-            wall.transform.position = s_Origin + Vector2.left;
-            wall.AddComponent<BoxCollider2D>().size = new Vector2(0.2f, 1.5f);
-            GameManager.Instance.SimulationTick(0.6f, 1.6f);
-            Assert.AreEqual(0, projectiles.ActiveCount, "The prop's configured collider is occluded.");
-
-            wall.SetActive(false);
-            ExplosiveProp2D nearer = MakeProp(out _);
-            nearer.transform.position = s_Origin + new Vector2(-1f, 0.42f);
-            GameManager.Instance.SimulationTick(0.6f, 2.2f);
-            Assert.AreEqual(0, projectiles.ActiveCount, "The projectile radius clips a nearer prop outside the centerline.");
-            Assert.IsFalse(nearer.HasDetonated);
-
-            nearer.gameObject.SetActive(false);
-            GameManager.Instance.SimulationTick(0.6f, 2.8f);
-            Assert.AreEqual(knight.ObjectHash, archer.FieldOrderJudgment.CurrentTargetHash);
-            Assert.IsTrue(GameManager.Actions.Execution.GetPrimary(archer.ObjectHash, out ActionExecution execution));
-            Assert.AreEqual(Vector2.right, execution.direction);
-            Assert.IsFalse(execution.targetRef.IsValid, "Passing the actor to the attack would re-aim the projectile.");
-            Assert.AreEqual(1, projectiles.ActiveCount);
-            Assert.IsFalse(prop.HasDetonated, "Accepting a gimmick command only fires the projectile.");
-            Assert.IsFalse(gimmick.IsAvailable, "The in-flight shot reserves this prop.");
-            Assert.AreEqual(0, activations);
-            Assert.AreEqual(startingHp, Hp(knight));
-
-            projectiles.SimulationTick(0.08f);
-            Assert.IsTrue(prop.HasDetonated);
-            Assert.AreEqual(0, activations);
-            Assert.AreEqual(1, detonations);
-            Assert.AreEqual(0, projectiles.ActiveCount);
-            Assert.Less(Hp(knight), startingHp);
         }
 
         [UnityTest]

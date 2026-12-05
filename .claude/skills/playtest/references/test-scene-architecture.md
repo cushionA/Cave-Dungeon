@@ -41,20 +41,17 @@ x: -8        0         15          35         50
 - Components: EnemyCharacter, ActionExecutorController, DamageReceiver, DamageDealer(子), CharacterAnimationController, BoxCollider2D, Rigidbody2D, SpriteRenderer
 - Layer: 12 (CharaPassThrough)
 - Tag: "Enemy"
-- AIInfo: PLACEHOLDER_BasicEnemyAI.asset
 - AttackInfos: EnemyAttack
 - HitBox(子): Layer 11 (EnemyHitbox)
 
 ### Enemy (Boss)
 - 通常敵と同構成だがステータス強化
-- AIInfo: PLACEHOLDER_BossAI.asset
 - AttackInfos: EnemyAttack, BossSlam
 
 ### Companion
 - Components: CompanionCharacter, ActionExecutorController, DamageReceiver, CharacterAnimationController, BoxCollider2D, Rigidbody2D, SpriteRenderer
 - Layer: 12 (CharaPassThrough)
 - Tag: "Companion"
-- AIInfo: PLACEHOLDER_CompanionAI.asset
 - AttackInfos: CompanionAttack
 - CompanionMpSettings: 設定済み
 
@@ -74,9 +71,6 @@ TestSceneBuilder.SetupPhysicsLayers() が以下を設定:
 | PlayerInfo | Assets/MyAsset/Data/PlayerInfo.asset | プレイヤーステータス |
 | BasicEnemyInfo | Assets/MyAsset/Data/BasicEnemyInfo.asset | 通常敵ステータス |
 | CompanionInfo | Assets/MyAsset/Data/CompanionInfo.asset | 仲間ステータス |
-| PLACEHOLDER_BasicEnemyAI | Assets/MyAsset/Data/ | 通常敵AI行動定義 |
-| PLACEHOLDER_BossAI | Assets/MyAsset/Data/ | ボスAI行動定義 |
-| PLACEHOLDER_CompanionAI | Assets/MyAsset/Data/ | 仲間AI行動定義 |
 | PLACEHOLDER_PlayerCombo1-3 | Assets/MyAsset/Data/ | プレイヤーコンボ攻撃 |
 | PLACEHOLDER_PlayerHeavy | Assets/MyAsset/Data/ | プレイヤー強攻撃 |
 | PLACEHOLDER_EnemyAttack | Assets/MyAsset/Data/ | 敵攻撃 |

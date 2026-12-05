@@ -33,21 +33,13 @@ namespace Game.Runtime
         private CharacterSpatialSampler3D _spatialSampler;
         private GameLoop _loop;
         private GameActionRuntime _actions;
-        private AIObservationCoordinator _observations;
-        [SerializeField, Min(0f)] private float _fieldOrderRange = 20f;
-        private RuntimeFieldOrders _fieldOrders;
         private AddressableCombatPrefabs3D _combatPrefabs3D;
         private readonly List<int> _simulationHashes = new List<int>();
         private readonly List<ActorRef> _simulationActors = new List<ActorRef>();
-        private readonly Dictionary<int, ActorRef> _decisionActors = new Dictionary<int, ActorRef>();
         private readonly Dictionary<Collider, ActorRef> _characterBodyRefs3D = new();
-        private Func<int, bool> _canApplyAIDecision;
         private readonly SimulationTickRunner _simulation = new SimulationTickRunner();
         private static readonly Func<ActorRef, CompanionMpManager> s_PeriodicDamageBarrier =
             DamageReceiver.GetPeriodicDamageBarrier3D;
-        private static readonly ProfilerMarker s_PrepareMarker = new ProfilerMarker("GameLoop.PrepareAI");
-        private static readonly ProfilerMarker s_TargetLineOfSightMarker = new ProfilerMarker("AI.Observation.TargetLineOfSight");
-        private static readonly ProfilerMarker s_DecisionMarker = new ProfilerMarker("GameLoop.AI.ScheduleAndComplete");
         private static readonly ProfilerMarker s_ControlMarker = new ProfilerMarker("GameLoop.ApplyCharacterControl");
         [SerializeField] private StatusEffectCatalog _statusEffectCatalog;
         private StatusEffectPresentationController _statusEffectPresentation;
@@ -63,17 +55,14 @@ namespace Game.Runtime
         internal Scene OriginScene { get; private set; }
         public GameLoop Loop => _loop;
         public static SoACharaDataDic Data => Instance != null ? Instance._core.Data : null;
-        internal static RuntimeFieldOrders FieldOrders => Instance != null ? Instance._fieldOrders : null;
         public static GameEvents Events => Instance != null ? Instance._core.Events : null;
         public static StatusEffectSystem StatusEffects => Instance != null ? Instance._core.StatusEffects : null;
         public static EquipmentStore Equipment => Instance != null ? Instance._core.Equipment : null;
-        public static AIDecisionSystem AIDecisions => Instance != null ? Instance._core.AIDecisions : null;
         public static ActorRegistry Actors => Instance != null ? Instance._core.Actors : null;
         /// <summary>登録済みキャラクターの空間情報の表。固定更新の最後に全行を書き直す。</summary>
         public static CharacterSpatialTable Spatial => Instance != null ? Instance._core.Spatial : null;
+        internal static AIObservationContext CreateActorObservation() => Instance._core.CreateActorObservation();
         public static CharacterStatsSystem Stats => Instance != null ? Instance._core.Stats : null;
-        public static AIObservationContext Observation => Instance != null ? Instance._observations?.Observation : null;
-        public static AITargetRelations TargetRelations => Instance != null ? Instance._observations?.Targets : null;
         public static GameActionRuntime Actions => Instance != null ? Instance._actions : null;
         public static ExpeditionAidUnlocks ExpeditionAid => Instance != null ? Instance._core.ExpeditionAid : null;
         public static ExpeditionPlaythrough Playthrough => Instance != null ? Instance._core.Playthrough : null;
@@ -167,10 +156,7 @@ namespace Game.Runtime
             _core.Initialize(k_InitialContainerCapacity);
             _spatialSampler = new CharacterSpatialSampler3D(_core.Spatial, _core.Data);
             _actions = new GameActionRuntime(_core.Data, _core.Events, _core.Actions);
-            _observations = new AIObservationCoordinator(_core.Data, _core.Actors, _core.Events, ActorPhysicsScene, _core.StatusEffects.Store);
             _statusEffectPresentation = new StatusEffectPresentationController(_core.Data, _core.StatusEffects.Store, _statusEffectCatalog);
-            _fieldOrders = new RuntimeFieldOrders(_core.Events, _fieldOrderRange);
-            _canApplyAIDecision = CanApplyAIDecision;
             _loop = new GameLoop(this, _actions, _statusEffectPresentation);
             _loop.Install();
 
@@ -197,13 +183,11 @@ namespace Game.Runtime
             _simulationHashes.Clear();
             _core.Data.GetAllHashes(_simulationHashes);
             _simulationActors.Clear();
-            _decisionActors.Clear();
             for (int i = 0; i < _simulationHashes.Count; i++)
             {
                 if (_core.Actors.TryGet(_simulationHashes[i], out ActorRef actor))
                 {
                     _simulationActors.Add(actor);
-                    _decisionActors.Add(actor.Hash, actor);
                 }
             }
         }
@@ -226,7 +210,6 @@ namespace Game.Runtime
 
         void ISimulationTickWorld.AdvanceSharedSimulation(float deltaTime, float currentTime)
         {
-            _observations.BeginTick(currentTime);
             _core.StatusEffects.Tick(deltaTime, s_PeriodicDamageBarrier);
             _core.Actions.Tick(deltaTime);
             _actions.Tick();
@@ -263,93 +246,11 @@ namespace Game.Runtime
         internal static PhysicsScene2D PhysicsSceneOf(ManagedCharacter character) =>
             character != null ? character.gameObject.scene.GetPhysicsScene2D() : Physics2D.defaultPhysicsScene;
 
-        void ISimulationTickWorld.CaptureSimulationObservation(long tick, float currentTime)
-        {
-            _observations.Capture(tick, currentTime);
-            AIObservationContext observation = _observations.Observation;
-            if (_core.Actors.TryGet(CharacterRegistry.PlayerHash, out ActorRef player)) { observation.SetProtectedPlayer(player); }
-            using (s_TargetLineOfSightMarker.Auto()) { CaptureTargetLineOfSight(observation); }
-            CaptureNearbyHostileProjectiles(observation);
-            if (!AISceneGimmickController.Capture(observation)) { return; }
-            for (int i = 0; i < observation.ActorHashes.Count; i++)
-            {
-                int hash = observation.ActorHashes[i];
-                if (_core.Data.GetManaged(hash) is BaseCharacter character && character.PhysicsBackend != null
-                    && _core.Actors.TryGet(hash, out ActorRef actor))
-                {
-                    observation.SetGimmickVelocity(actor, character.PhysicsVelocity);
-                }
-            }
-        }
-
-        private void CaptureNearbyHostileProjectiles(AIObservationContext observation)
-        {
-            ProjectileManager projectiles = Projectiles;
-            if (projectiles == null) { return; }
-
-            for (int i = 0; i < _simulationActors.Count; i++)
-            {
-                ActorRef observerRef = _simulationActors[i];
-                if (!TryGetSimulationCharacter(i, true, out BaseCharacter observer)
-                    || observer.FieldOrderJudgment?.RequiresNearbyHostileProjectileCount != true
-                    || observer.PhysicsBackend == null || !observation.Contains(observerRef)) { continue; }
-
-                int count = projectiles.CountNearbyHostileProjectiles(observer, ProjectileSpatialIndex.DefaultQueryRadius);
-                observation.SetNearbyHostileProjectileCount(observerRef, count);
-            }
-        }
-
-        private void CaptureTargetLineOfSight(AIObservationContext observation)
-        {
-            bool transformsSynced = false;
-            for (int i = 0; i < _simulationActors.Count; i++)
-            {
-                ActorRef owner = _simulationActors[i];
-                if (!TryGetSimulationCharacter(i, true, out BaseCharacter observer) || observer.PhysicsBackend == null
-                    || observer.FieldOrderJudgment?.RequiresTargetLineOfSight != true || !observation.Contains(owner)) { continue; }
-
-                PhysicsScene2D world = PhysicsSceneOf(observer);
-                if (!world.IsValid()) { continue; }
-                if (!transformsSynced)
-                {
-                    Physics2D.SyncTransforms();
-                    transformsSynced = true;
-                }
-                ContactFilter2D filter = new ContactFilter2D { useTriggers = false };
-                filter.SetLayerMask(observer.GroundLayers);
-                Vector2 origin = observer.TargetingCenter;
-                for (int j = 0; j < _simulationActors.Count; j++)
-                {
-                    ActorRef target = _simulationActors[j];
-                    if (!observation.Contains(target) || !TryGetSimulationCharacter(j, false, out BaseCharacter candidate)
-                        || candidate.PhysicsBackend == null || PhysicsSceneOf(candidate) != world) { continue; }
-                    Vector2 line = candidate.TargetingCenter - origin;
-                    float distance = line.magnitude;
-                    if (!float.IsFinite(distance)) { continue; }
-                    bool visible = distance <= Mathf.Epsilon || !world.Raycast(origin, line / distance, distance, filter);
-                    observation.SetTargetLineOfSight(owner, target, visible);
-                }
-            }
-        }
+        // 3Dの観測は各戦術が判断の直前に作る。2D向けの全体観測は撤去済み（#271）。
+        void ISimulationTickWorld.CaptureSimulationObservation(long tick, float currentTime) { }
 
         void ISimulationTickWorld.SimulateCharacters(float deltaTime, float currentTime)
         {
-            using (s_PrepareMarker.Auto())
-            {
-                _core.AIDecisions.BeginTick(_observations.Observation);
-                for (int i = 0; i < _simulationActors.Count; i++)
-                {
-                    if (TryGetSimulationCharacter(i, true, out BaseCharacter character))
-                    {
-                        character.PrepareAIDecisionTick(deltaTime, currentTime, _core.AIDecisions);
-                    }
-                }
-            }
-            using (s_DecisionMarker.Auto())
-            {
-                _core.AIDecisions.Schedule();
-                _core.AIDecisions.CompleteAndApply(_canApplyAIDecision);
-            }
             using (s_ControlMarker.Auto())
             {
                 for (int i = 0; i < _simulationActors.Count; i++)
@@ -360,14 +261,6 @@ namespace Game.Runtime
                     }
                 }
             }
-        }
-
-        private bool CanApplyAIDecision(int ownerHash)
-        {
-            if (!_decisionActors.TryGetValue(ownerHash, out ActorRef actor)
-                || !_core.Actors.IsCurrent(actor) || !_core.Data.TryGetValue(ownerHash, out _)) { return false; }
-            BaseCharacter character = _core.Data.GetManaged(ownerHash) as BaseCharacter;
-            return character != null && character.isActiveAndEnabled && character.CanApplyAIDecision;
         }
 
         void ISimulationTickWorld.ApplySimulationPhysics()
@@ -387,41 +280,9 @@ namespace Game.Runtime
             return character != null && character.gameObject.activeInHierarchy && (!requireEnabled || character.isActiveAndEnabled);
         }
 
-        public static bool TryGetObservation(int ownerHash, out AIObservationContext observation)
-        {
-            observation = Observation;
-            return observation != null && Actors != null && Actors.TryGet(ownerHash, out ActorRef actor)
-                && observation.Contains(actor);
-        }
-
-        private static bool TryGetCurrentObservedActor(AIObservationContext observation, int hash, out AIActorObservation actor)
-        {
-            actor = default;
-            return observation != null && observation.TryGetActor(hash, out actor) && Actors.IsCurrent(actor.actor);
-        }
-
-        public static Vector2 ObservedPosition(int hash, Vector2 fallback) =>
-            TryGetCurrentObservedActor(Observation, hash, out AIActorObservation actor) ? actor.position : fallback;
-
-        internal static bool TryGetObservedPair(int ownerHash, int targetHash,
-            out AIActorObservation owner, out AIActorObservation target)
-        {
-            AIObservationContext observation = Observation;
-            target = default;
-            return TryGetCurrentObservedActor(observation, ownerHash, out owner)
-                && TryGetCurrentObservedActor(observation, targetHash, out target);
-        }
-
         internal static bool TryGetTargetOffset(int ownerHash, int targetHash, out Vector2 offset)
         {
             offset = default;
-            if (TryGetObservedPair(ownerHash, targetHash, out AIActorObservation owner, out AIActorObservation target))
-            {
-                if (owner.physicsScene != target.physicsScene) { return false; }
-                offset = target.position - owner.position;
-                return true;
-            }
-            // A partial snapshot cannot supply a relative position. Use both current positions together.
             SoACharaDataDic data = Data;
             if (data == null || data.Uses3DPhysics(ownerHash) || data.Uses3DPhysics(targetHash)
                 || !data.TryGetVitals(ownerHash, out CharacterVitals ownerVitals)
@@ -579,7 +440,6 @@ namespace Game.Runtime
                     {
                         _characterBodyRefs3D.Remove(body.Body);
                     }
-                    _fieldOrders.Forget(actor);
                 }
                 _core.UnregisterCharacter(hash);
                 _actions?.ReleaseDefinitions(actor);
@@ -624,8 +484,6 @@ namespace Game.Runtime
                 ProjectileManager3D projectiles = Projectiles3D;
                 if (projectiles != null) { projectiles.ClearAll(); }
                 AttackPresentation3D.ClearAll();
-                _fieldOrders?.Dispose();
-                _observations?.Dispose();
                 _statusEffectPresentation?.Dispose();
                 _actions?.Dispose();
                 _core?.Dispose();

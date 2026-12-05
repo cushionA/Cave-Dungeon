@@ -39,6 +39,7 @@
 
 <!-- 新規 handoff note を作成したら、ここに `- [YYYY-MM-DD タイトル](handoffs/YYYY-MM-DD_slug.md)` を最上部追加 -->
 
+- [2026-12-05 2D AI経路の撤去（#271のAI部分）とフェーズ3着手前の整理](handoffs/2026-12-05_ai-2d-path-removal.md) — needs-review / branch: feature/AI2D経路撤去
 - [2026-12-05 3D AIの空間表・射線変更とフェーズ3の観測計測](handoffs/2026-12-05_ai-dataflow-3d-phase1.md) — in-progress / branch: feature/AIデータフロー整理
 - [2026-11-24 マルチロック魔術と攻撃予告の実装ハンズオン](handoffs/2026-11-24_multilock-and-attack-warnings.md) — in-progress / branch: codex/ai-terrain-decision-dataflow
 - [2026-04-25 Wave 5 (高度パターン) 6 PR 完成](handoffs/2026-04-25_wave5-6phases-complete.md) — in-progress / branch: feature/wave5-handoff-2026-04-25
