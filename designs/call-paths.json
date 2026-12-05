@@ -20686,7 +20686,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Addressables.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.StageOwnership.cs"
       ],
-      "notes": "坑道A・Bは入場時に区画ラベルの取得を共有し、ローカルカタログで指定した床材を表示してから通行可能になる。各区画の素材は、遠征が取得したシーンを解放したときに手放す。失敗後の再取得、隣の区画・同名の外部シーンとの独立性、再入場を検証した。 Unity 6000.6.8f1 の PlayMode.qJqg7lci、PlayMode.PsyaNoXZ で成功。対象ケースは ConcurrentRequestsWaitForTheSameResultAndRetryAfterFailure、AuthoredAddressables_PassageFloorsUseTheCatalogAcrossUnloadAndReentry、AuthoredAddressables_OnlyTheOwnedSceneReleasesItsStageMaterial、AuthoredAddressables_ExternalLoadDuringPreparationWinsWithoutAnExtraInstance。",
+      "notes": "坑道A・Bは入場時に区画ラベルの取得を共有し、ローカルカタログで指定した床材を表示してから通行可能になる。各区画の素材は、遠征が取得したシーンを解放したときに手放す。失敗後の再取得、隣の区画・同名の外部シーンとの独立性、再入場を検証した。 Unity 6000.6.8f1 の PlayMode.UkmOSZLC、PlayMode.3B2LYmsR で成功。対象ケースは ConcurrentRequestsWaitForTheSameResultAndRetryAfterFailure、AuthoredAddressables_PassageFloorsUseTheCatalogAcrossUnloadAndReentry、AuthoredAddressables_OnlyTheOwnedSceneReleasesItsStageMaterial、AuthoredAddressables_ExternalLoadDuringPreparationWinsWithoutAnExtraInstance。",
       "verification_hashes": {
         "Assets/AddressableAssetsData/AssetGroups/Stage_PassageA.asset": "d0d19618844890371f6ba88f687872d26fa6d56257a2de34c47b6fa2f03137b1",
         "Assets/AddressableAssetsData/AssetGroups/Stage_PassageB.asset": "2499cc415649dfe04c81b53b49ffdfa4d1cebff3be8f4016644f360c8849bc8d",
@@ -20694,12 +20694,12 @@
         "Assets/MyAsset/Runtime/Streaming/AddressablePreloadScope.cs": "70d5a6f229356d1a13fbe648afec5f0696942cb25cc3b731be9cefc1556c1351",
         "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs": "a21b4d50039ad163964f08616aeeda63408b3a6d905baf6451eeb71fec8475e3",
         "Assets/MyAsset/Runtime/Streaming/ExpeditionStageFloor3D.cs": "d453c8658b156eb3045371e8eeeca42075d91caf4cc11445bd28d72e61cfadc3",
-        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.StageAssets.cs": "f8d97b86a1de5b1697d861205cc86ea846b613e2b1d09236b8f8e062b4734175",
-        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "0e2e3e35fbaeae3d896774f8e88aa259283992fb777df46b8c0bdfa235d1adce",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.StageAssets.cs": "15c217ba57352a99c775ec1deeb892f505f26c16db3fe09ac0c027f892f40de5",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "4db3044fcf66eb3fecbdec843e2b3feefc4533da06ef1720e219ffbc9f34258e",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "9edb124ee99ebf2305da2c0bfe6aefaa01a24c8c08b0ebfb1df1b999488a2611",
         "Assets/Tests/PlayMode/AddressablePreloadScopeTests.cs": "842c9518eb469fc0b97e9b113732b36c13bcf1a9891b83416be937f48dfce257",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Addressables.cs": "94d5005351ac57c0a3b618f47f935531c30d47ee15f4cbcf5c4f6f7e2e42730e",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.StageOwnership.cs": "d76b75f545a706b047cd3c526636cd422daf6722ab506f6df05daa374a7c0162"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.StageOwnership.cs": "4ff32cd142ad6b1a35b568360bab82e7c82cb0ee669561de26300da2a4a36a85"
       }
     }
   },
@@ -20743,9 +20743,14 @@
           "kind": "output"
         },
         {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.RetireExpeditionLoads / RetireNativeLoad",
+          "kind": "event"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.StageAssets.cs",
           "symbol": "LevelStreamingController.RetireStageAreas",
-          "kind": "event"
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/Streaming/AddressableInitializer.cs",
@@ -20763,18 +20768,19 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Addressables.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.StageOwnership.cs"
       ],
-      "notes": "遠征起動時の所有者が全体マップのUXMLを先読みする。地図はローカルカタログから取得したテンプレートを使い、遠征の世代と入力状態を照合する。所有者破棄時は取得中・取得済みのハンドルを解放する。次周の遠征では地図を開き直して坑道に再入場できる。 Unity 6000.6.8f1 の PlayMode.qJqg7lci、PlayMode.PsyaNoXZ で成功。対象ケースは AuthoredAddressables_MapShortcutOpensTheCatalogTemplate、DestroyDuringInitializationCancelsWaitersAndPreventsFurtherAcquisition、AuthoredAddressables_NextCycleReopensTheMapAndRetiresThePreviousPassage、AuthoredAddressables_DestroyingTheCatalogOwnerRetiresTheVisibleFloor、AuthoredAddressables_RetiringDuringNativeSceneLoadUnloadsTheLateArrival、AuthoredAddressables_RetiringDuringNativeSceneUnloadReleasesTheStageOnce。",
+      "notes": "遠征起動時の所有者が全体マップのUXMLを先読みする。地図はローカルカタログから取得したテンプレートを使い、遠征の世代と入力状態を照合する。所有者破棄時は取得中・取得済みのハンドルを解放する。次周の遠征では地図を開き直して坑道に再入場できる。旧遠征から遅れて完了した加算シーンも、元の所有者が解放する。 Unity 6000.6.8f1 の PlayMode.UkmOSZLC、PlayMode.3B2LYmsR で成功。対象ケースは AuthoredAddressables_MapShortcutOpensTheCatalogTemplate、DestroyDuringInitializationCancelsWaitersAndPreventsFurtherAcquisition、AuthoredAddressables_NextCycleReopensTheMapAndRetiresThePreviousPassage、AuthoredAddressables_DestroyingTheCatalogOwnerRetiresTheVisibleFloor、AuthoredAddressables_RetiringDuringNativeSceneLoadUnloadsTheLateArrival、AuthoredAddressables_RetiringDuringNativeSceneUnloadReleasesTheStageOnce、AuthoredAddressables_NextCycleRetiresThePreviousUnlabelledSceneLoad。",
       "verification_hashes": {
         "Assets/AddressableAssetsData/AddressableAssetSettings.asset": "9d7fc7049688de0d898cc16a65309de5b5799bfbfd29265e28bf218da90b27c8",
         "Assets/AddressableAssetsData/AssetGroups/Core.asset": "0189e27101b250420bb2ab1efef10f8154d17751ab8de301e11676e8bb2567b8",
         "Assets/MyAsset/Runtime/Streaming/AddressableInitializer.cs": "18a444479ff09a2e8fe55735d4dedf26d30b97ef6f81ad0914b9d374c93830ec",
         "Assets/MyAsset/Runtime/Streaming/AddressablePreloadScope.cs": "70d5a6f229356d1a13fbe648afec5f0696942cb25cc3b731be9cefc1556c1351",
-        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.StageAssets.cs": "f8d97b86a1de5b1697d861205cc86ea846b613e2b1d09236b8f8e062b4734175",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.StageAssets.cs": "15c217ba57352a99c775ec1deeb892f505f26c16db3fe09ac0c027f892f40de5",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "4db3044fcf66eb3fecbdec843e2b3feefc4533da06ef1720e219ffbc9f34258e",
         "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "dc2d658a4d51b9f959edd8b80c21297805449d244b62181a58ed1efc23a1335f",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "9edb124ee99ebf2305da2c0bfe6aefaa01a24c8c08b0ebfb1df1b999488a2611",
         "Assets/Tests/PlayMode/AddressablePreloadScopeTests.cs": "842c9518eb469fc0b97e9b113732b36c13bcf1a9891b83416be937f48dfce257",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Addressables.cs": "94d5005351ac57c0a3b618f47f935531c30d47ee15f4cbcf5c4f6f7e2e42730e",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.StageOwnership.cs": "d76b75f545a706b047cd3c526636cd422daf6722ab506f6df05daa374a7c0162"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.StageOwnership.cs": "4ff32cd142ad6b1a35b568360bab82e7c82cb0ee669561de26300da2a4a36a85"
       }
     }
   },

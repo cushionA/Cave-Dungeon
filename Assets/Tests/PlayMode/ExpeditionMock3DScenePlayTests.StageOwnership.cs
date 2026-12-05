@@ -7,6 +7,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace Game.Tests.PlayMode
 {
@@ -118,6 +119,61 @@ namespace Game.Tests.PlayMode
                 Assert.IsFalse(areas.IsAvailableArea(k_PassageA));
             }
             finally { SceneManager.sceneUnloaded -= OnUnload; }
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredAddressables_NextCycleRetiresThePreviousUnlabelledSceneLoad()
+        {
+            const string eventPath = "Assets/Scenes/ExpeditionEvent3DScene.unity";
+            yield return LoadMock(makeActive: true);
+            LevelStreamingController streaming = GameManager.LevelStreaming;
+            LevelStreamingOrchestrator previous = streaming.Orchestrator;
+            var panel = Find<ExpeditionNextPlaythroughPanel>("Expedition next playthrough");
+            panel.MarkCampaignCleared();
+            VisualElement menu = panel.GetComponent<UIDocument>().rootVisualElement;
+            var store = new SaveDataStore(_saveDirectory);
+            Scene first = _mock;
+            Scene oldEvent = default;
+            bool retired = false;
+            void OnOriginLoaded(Scene scene, LoadSceneMode mode)
+            {
+                if (mode != LoadSceneMode.Single || scene.path != k_Mock) { return; }
+                _mock = scene;
+                ExpeditionEvent3DScenePlayTests.UseSaveStore(scene, store);
+            }
+            void OnUnloaded(Scene scene) { if (scene == oldEvent) { retired = true; } }
+            SceneManager.sceneLoaded += OnOriginLoaded;
+            SceneManager.sceneUnloaded += OnUnloaded;
+            try
+            {
+                Submit(menu, "next-cycle-open");
+                Assert.IsTrue(streaming.RequestAreaLoad(eventPath));
+                int before = SceneManager.sceneCount;
+                Submit(menu, "next-cycle-confirm");
+                previous.ProcessQueue();
+                oldEvent = LevelStreamingController.FindNewlyAddedArea(before, eventPath);
+                Assert.IsTrue(oldEvent.IsValid());
+                Assert.IsTrue(previous.IsAreaLoadPending(eventPath));
+
+                float deadline = Time.realtimeSinceStartup + 10f;
+                while ((!retired || _mock == first || previous == streaming.Orchestrator) && Time.realtimeSinceStartup < deadline)
+                {
+                    yield return null;
+                }
+                Assert.AreNotEqual(first, _mock);
+                Assert.AreNotSame(previous, streaming.Orchestrator);
+                Assert.IsTrue(retired, "The old additive request must unload its own scene even if Single mode finishes first.");
+                Assert.IsFalse(oldEvent.isLoaded);
+                Assert.IsFalse(previous.IsAreaLoadPending(eventPath));
+                Assert.IsFalse(streaming.Orchestrator.IsLoaded(eventPath));
+                Assert.AreEqual(streaming.Orchestrator.PersistentScene, streaming.Orchestrator.ActiveScene);
+            }
+            finally
+            {
+                SceneManager.sceneLoaded -= OnOriginLoaded;
+                SceneManager.sceneUnloaded -= OnUnloaded;
+                if (oldEvent.isLoaded) { SceneManager.UnloadSceneAsync(oldEvent); }
+            }
         }
 
         [UnityTest]

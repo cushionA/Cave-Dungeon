@@ -184,7 +184,7 @@ namespace Game.Runtime
         private void OnDestroy()
         {
             if (_addressables != null) { _addressables.StagesRetiring -= RetireStageAreas; }
-            RetireStageAreas();
+            RetireExpeditionLoads();
             SceneManager.sceneUnloaded -= HandleExternalUnload;
             if (_saves != null) { _saves.Loaded -= OnSaveLoaded; }
             if (_orchestrator != null)
@@ -296,13 +296,35 @@ namespace Game.Runtime
             if (scene == _stageOrigin)
             {
                 _waitingForStageOrigin = true;
-                RetireStageAreas();
+                RetireExpeditionLoads();
             }
             if (_streamedScenes.Remove(scene, out string sceneName))
             {
                 ReleaseStageAssets(sceneName);
                 if (sceneName != _unloadOperationScene) { _orchestrator.ForgetUnloadedArea(sceneName); }
             }
+        }
+
+        private void RetireExpeditionLoads()
+        {
+            RetireStageAreas();
+            // 起動元の遠征が終了した場合、素材設定のない通常の加算ロードも前の遠征に属する。
+            if (_loadOperation != null) { RetireNativeLoad(); }
+        }
+
+        private void RetireNativeLoad()
+        {
+            AsyncOperation operation = _loadOperation;
+            Scene loading = _loadingArea;
+            string sceneName = _loadOperationScene;
+            _loadOperation = null;
+            _loadOperationScene = null;
+            _loadingArea = default;
+            ReleaseStageAssets(sceneName);
+            _orchestrator.NotifyLoadFailed(sceneName);
+            // Unity の加算ロードは取り消せない。取得したインスタンスだけを完了後に解放する。
+            if (operation.isDone) { UnloadRetiredArea(loading); }
+            else { operation.completed += _ => UnloadRetiredArea(loading); }
         }
 
         private void HandleLoadFailure(string sceneName, string reason = null)

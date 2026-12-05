@@ -101,17 +101,7 @@ namespace Game.Runtime
                 _assetLoad = default;
                 _orchestrator.NotifyLoadFailed(preparing);
             }
-            // Unity の加算ロードは取り消せない。元の遠征が消えたら自身が取得したインスタンスだけを片付ける。
-            if (_loadOperation != null && _heldStageIds.ContainsKey(_loadOperationScene))
-            {
-                Scene loading = _loadingArea;
-                _loadOperation.completed += _ => UnloadRetiredArea(loading);
-                ReleaseStageAssets(_loadOperationScene);
-                _orchestrator.NotifyLoadFailed(_loadOperationScene);
-                _loadOperation = null;
-                _loadOperationScene = null;
-                _loadingArea = default;
-            }
+            if (_loadOperation != null && _heldStageIds.ContainsKey(_loadOperationScene)) { RetireNativeLoad(); }
             foreach (KeyValuePair<Scene, string> area in new List<KeyValuePair<Scene, string>>(_streamedScenes))
             {
                 if (!_heldStageIds.ContainsKey(area.Value)) { continue; }
