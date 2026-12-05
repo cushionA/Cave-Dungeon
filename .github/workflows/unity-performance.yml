@@ -1,0 +1,80 @@
+name: Unity performance
+
+on:
+  workflow_call:
+    inputs:
+      source_sha:
+        description: Full SHA of a commit in cushionA/Cave-Dungeon main history
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  verify-source:
+    if: >-
+      github.repository_owner == 'cushionA' && github.event.repository.private &&
+      github.event_name == 'workflow_dispatch' &&
+      github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      source_sha: ${{ steps.verify.outputs.source_sha }}
+    steps:
+      - name: Verify the commit against canonical main
+        id: verify
+        env:
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          if [[ ! "$SOURCE_SHA" =~ ^[a-fA-F0-9]{40}$ ]]; then
+              echo 'Provide the full commit SHA of a Cave-Dungeon revision.' >&2
+              exit 1
+          fi
+
+          source_sha="${SOURCE_SHA,,}"
+          history="$(mktemp -d)"
+          trap 'rm -rf -- "$history"' EXIT
+          git init --bare --quiet "$history"
+          git -C "$history" fetch --quiet --no-tags --filter=tree:0 \
+              https://github.com/cushionA/Cave-Dungeon.git refs/heads/main:refs/heads/main
+          if [[ "$(git -C "$history" cat-file -t "$source_sha" 2>/dev/null)" != commit ]] ||
+              ! git -C "$history" merge-base --is-ancestor "$source_sha" refs/heads/main; then
+              echo 'The commit must be in the history of cushionA/Cave-Dungeon main.' >&2
+              exit 1
+          fi
+          printf 'source_sha=%s\n' "$source_sha" >> "$GITHUB_OUTPUT"
+
+  benchmarks:
+    needs: verify-source
+    runs-on: [self-hosted, linux, x64, unity-performance]
+    timeout-minutes: 90
+    env:
+      UNITY_TEST_RESULTS_DIR: ${{ github.workspace }}/unity-performance-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - name: Check out the selected revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          repository: cushionA/Cave-Dungeon
+          ref: ${{ needs.verify-source.outputs.source_sha }}
+          persist-credentials: false
+
+      - name: Restore local Unity dependencies
+        run: |
+          if [[ -z "${UNITY_PRIVATE_ASSETS_ARCHIVE:-}" || ! -r "$UNITY_PRIVATE_ASSETS_ARCHIVE" ]]; then
+              echo 'Set UNITY_PRIVATE_ASSETS_ARCHIVE on the runner to its local licensed asset archive.' >&2
+              exit 1
+          fi
+          bash scripts/setup-codex-unity.sh
+
+      - name: Record EditMode and PlayMode benchmarks
+        run: bash scripts/run-unity-performance.sh All
+
+      - name: Upload benchmark summaries
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: unity-performance-summary
+          path: ${{ env.UNITY_TEST_RESULTS_DIR }}/**/performance-summary.md
+          if-no-files-found: ignore
