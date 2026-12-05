@@ -925,21 +925,11 @@ main に取り込まれた「仕様確定版」は新仕様 (perTargetHitLimit �
   - 対象: `Assets/MyAsset/Runtime/Collision/CharacterCollisionController.cs`
   - ✅ PR #34 (H3) で `GetInstanceID()` を `GetHashCode()` に置換済み、本項は計測を経ずクローズ
 
-- [ ] 🟡✓ **Addressable 導入（包括レビュー 2026-04-18 / 2026-04-26 現状反映）** — `.claude/rules/asset-workflow.md` にグループ/ラベル/アドレス命名規則を定めているが、ランタイムコードでの利用ゼロ
-  - **背景**: `Assets/MyAsset/Runtime` / `Core` で `Addressables.` / `AssetReference` / `LoadAssetAsync` / `Resources.Load` の使用ゼロ (Editor ツール 3 ファイル `TestSceneBuilder.cs` / `GameEditorTools.cs` / `PrototypeSceneSetup.cs` のみが `AssetDatabase` を Editor 用途で使用)
-  - **現状 (2026-04-26)**:
-    - ✅ `Packages/manifest.json` に `com.unity.addressables: 2.8.1` 導入済み
-    - ❌ `Assets/AddressableAssetsData/` (AddressableAssetSettings) 未生成
-    - ❌ グループ未作成 (Core/Player/Enemies/Stage_*/UI/Audio_*/Events/Debug/Placeholder)
-    - ランタイム参照はすべて Inspector 直接参照のみ (Resources/Addressable 経由なし)
-  - **対応方針**: ランタイム需要 (Audio/VFX/動的 Stage アセット) が発生してから着手する YAGNI 方針
-    1. `Audio` / `VFX` 機能実装 (🟡 早期タスク参照) を起点とし、その前段で AddressableAssetSettings を Unity Editor 上で初期化
-    2. 方針記載のグループ (Core/Player/Enemies/Stage_*/UI/Audio_*/Events/Debug/Placeholder) を作成
-    3. ランタイムコードを `AssetReference` / `LoadAssetAsync` 経由に置換 (既存 Inspector 直接参照は常駐オブジェクト間に限定)
-    4. Placeholder/Debug ラベルのリリースビルド除外設定
-  - 区画先読みには `AddressableInitializer.PreloadStageAsync` を使う。同じ区画を待つ処理は取得を共有し、失敗した区画は再要求できる。区画離脱時は `ReleaseStage`、初期化コンポーネントの破棄時は起動時・区画別の保有分を解放する。
-  - **対象ファイル**: 新規 `Assets/AddressableAssetsData/` / 既存 Runtime 内アセットロード経路 (Audio/VFX 実装時)
-  - 優先度: 🟡 Medium (Audio/VFX 着手時に必須化、現状ランタイム需要なしのため待機)
+- [ ] 🟡 **遠征の素材を起動時・区画別のAddressables先読みに接続する**
+
+  - ゲームアセットの管理にはAddressablesを採用し、`com.unity.addressables` 2.11.2を導入済み。[アセット管理方針](wiki/アセット管理.md)・[パッケージ設定](../Packages/manifest.json)
+  - 起動時のラベル読み込み、同一区画の取得共有、失敗後の再試行、区画離脱・所有者破棄時の解放を実装済み。[先読みと解放](../Assets/Integration/AddressableInitializer.cs)・[回帰試験](../Assets/Tests/PlayMode/AddressablePreloadScopeTests.cs)
+  - 遠征で使用する実素材のローカルカタログは未作成。遠征の起動時、および区画の読み込み・解放時にこれらの処理を呼ぶ経路が未接続。
 
 - [ ] 🟡✓ **本編のセーブ開始・再開を配線する** — 試作タイトルと遠征モックで開始・再開・オートセーブを接続
   - **試作**: `ExpeditionTitle3DTestScene` で空きスロットから新規開始し、保存済みスロットから対応するシーンの保存地点へ戻る。遠征モックでは指定区画の読み込みと番人戦の勝利で現在の資源をオートセーブし、手動保存では休息で回復する。
