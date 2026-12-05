@@ -45,16 +45,16 @@
         "Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs"
       ],
-      "notes": "PlayMode.YUXl9tBi で味方4×敵8と16×32の暖機後の固定更新、および占有枠からの代替標的選択と目撃報告の照会で管理割り当てが0件。 Unity 6000.6.8f1 の PlayMode.RzeE9nfQ で再検証。キャラクターの生成後に追加したコライダーと、深い階層で付け替えたコライダーの命中先を確認した。 Unity 6000.6.8f1 の PlayMode.vT3j7469 で再検証。Addressables移行と3D戦闘の変更を統合した状態で確認した。",
+      "notes": "PlayMode.YUXl9tBi で味方4×敵8と16×32の暖機後の固定更新、および占有枠からの代替標的選択と目撃報告の照会で管理割り当てが0件。 Unity 6000.6.8f1 の PlayMode.RzeE9nfQ で再検証。キャラクターの生成後に追加したコライダーと、深い階層で付け替えたコライダーの命中先を確認した。 Unity 6000.6.8f1 の PlayMode.vT3j7469 で再検証。Addressables移行と3D戦闘の変更を統合した状態で確認した。 統合版 PlayMode.uBiIFmWj。4対8・16対32で未報告の対照と接触報告からの標的選択を計測した。各条件20標本と、予約済み標的の代替選択8標本の割り当ては0回。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "1b6c9cd7a16e8481402c474a066d3741fcb5a0279e11ebd81cad60f9655ea066",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "d9e0bfec403a6131d1ca76b071dbedeb2a81101c2cfcce74e7c04ab0b4f02e7a",
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "4a40058a2e722a0006d11d8f8d4f5075d7cfa8ceaf7782488ff9661e65a094b3",
-        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "4102f25113a0998d42980471211f111307ba964247fbba0ed9e6d27255d877ec",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "9409233e623846aa4768115253bf132543bd40b727113e6f70362fcabf5fdd74",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "da40d96a100c900b94cd3ca90751047f75d8f87708abe913034e232aa23c2e46",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3e5c1762d9ebaece234ddd6367f52bfb21c19a67d6a7b2c633c90fd93af556f0",
         "Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs": "df12efe3f0febce6ac56d62353f83e931ce0d35b8a630fdc8a7eb30c916ffc3b",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "09faa90421a72e0817d8dfcf0ba91f3cd5597272640bc091efa90ca073ea5b44",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Performance.cs": "7d954831afb19632b7b0e8e9b2546ed3d5eab0d635f0c5ce3a77f7fec0aaab36",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "e02abb3290413de642bc2138f28c5042a6c47ab153d5546e7b13ce4a5de5718d"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "1b9ea9bbc1bfe8c9e3247a4de35d50f0f09697ecd3ee3c42279661e325a24414",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Performance.cs": "b31f458b2557daf82b3d35d1a9edae92a264e2acc8c192e5761e56f22bc315a9",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "3a3049c380f006657b1fae93970ec4b4a928a820ffae8618645bae0f8eb6bf77"
       }
     }
   },
@@ -16998,11 +16998,11 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 Linux EditorのPlay Modeで、同じ物理シーンの4×8・16×32、開放と全面遮蔽を計測し、目撃数・直接目撃・同じ観測tickでの標的選択を照合した。計測2件と既存観測5件が成功。計測条件・時間・割り当て回数は実験記録を参照。ネイティブ遭遇の観測取得と読み出しの計測。共通判断、Burst、製品ビルドは範囲外。 支持床の観測追加後も同じ2条件を再計測し、実験記録に併記した。 支持床ありで半面遮蔽を加え、直接目撃と味方報告の両方を選ぶ場合を計測した。既存の攻撃権限試験を含むPlayMode 9件が成功した。 1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはProfileNativeSight_FourObserversAndEightTargets、ProfileNativeSight_SixteenObserversAndThirtyTwoTargets。 統合ツリーの実験記録へ追記された1f7aa82の再計測を照合した。計測コードと試験は同一で、記載値はPlayMode.uaAHmNMVの実行時点の値。 視認表のビット化後に既存経路を再確認。 65体で有向関係・ワード境界・縮小と再拡張を確認。4対8と16対32の開放・半面・全面遮蔽で、取得と両陣営の選択のGC.Allocは0回。計測実行 PlayMode.O0N81Sjj。 同じ48体の密集・分散で物理同期、空間表更新、ペアループ、実射線を計測。ProfileCaptureStages_WhenTwoFactionsAreDenseOrSpread_MeasuresDirectedSight により、距離1,024/1,024回と射線1,024/64本、全棄却時の射線0本を確認。PlayMode.C4JGzOBj と PlayMode.EZotVE15。 2026-12-05の射線方針変更。明示的な報告とシスターがない16対32の密集・分散では全組の距離・射線照会はともに0回。シスターを指定した試験が候補の繰り下げと実射線数を別途検証する。 PlayMode.IYHS28B6。SampleSpatial は観測直前の参加者の同期にかかった時間を合計する。16対32の密集・分散の両方で距離照会と射線は0だった。",
+      "notes": "Unity 6000.6.8f1 Linux EditorのPlay Modeで、同じ物理シーンの4×8・16×32、開放と全面遮蔽を計測し、目撃数・直接目撃・同じ観測tickでの標的選択を照合した。計測2件と既存観測5件が成功。計測条件・時間・割り当て回数は実験記録を参照。ネイティブ遭遇の観測取得と読み出しの計測。共通判断、Burst、製品ビルドは範囲外。 支持床の観測追加後も同じ2条件を再計測し、実験記録に併記した。 支持床ありで半面遮蔽を加え、直接目撃と味方報告の両方を選ぶ場合を計測した。既存の攻撃権限試験を含むPlayMode 9件が成功した。 1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはProfileNativeSight_FourObserversAndEightTargets、ProfileNativeSight_SixteenObserversAndThirtyTwoTargets。 統合ツリーの実験記録へ追記された1f7aa82の再計測を照合した。計測コードと試験は同一で、記載値はPlayMode.uaAHmNMVの実行時点の値。 視認表のビット化後に既存経路を再確認。 65体で有向関係・ワード境界・縮小と再拡張を確認。4対8と16対32の開放・半面・全面遮蔽で、取得と両陣営の選択のGC.Allocは0回。計測実行 PlayMode.O0N81Sjj。 同じ48体の密集・分散で物理同期、空間表更新、ペアループ、実射線を計測。ProfileCaptureStages_WhenTwoFactionsAreDenseOrSpread_MeasuresDirectedSight により、距離1,024/1,024回と射線1,024/64本、全棄却時の射線0本を確認。PlayMode.C4JGzOBj と PlayMode.EZotVE15。 2026-12-05の射線方針変更。明示的な報告とシスターがない16対32の密集・分散では全組の距離・射線照会はともに0回。シスターを指定した試験が候補の繰り下げと実射線数を別途検証する。 PlayMode.IYHS28B6。SampleSpatial は観測直前の参加者の同期にかかった時間を合計する。16対32の密集・分散の両方で距離照会と射線は0だった。 統合版 PlayMode.uBiIFmWj。固定更新の計測マーカーとの統合後に、報告と候補別射線の計測を再実行した。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "825af4904ec16f5fd5b92e1fac35f957d726cff07bc71a3cb7c4831ab32210ea",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "da40d96a100c900b94cd3ca90751047f75d8f87708abe913034e232aa23c2e46",
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "373942117049276c75c317b9ef94c406c86391ace2cd9e2f3fcf0145eb76322e",
-        "docs/reports/experiments/2026-12-01_native-3d-observation-profile.md": "cd458ba6816ff3781bd48ed370b5cad1fb2f78d399144b23190b153fb8896e6d",
+        "docs/reports/experiments/2026-12-01_native-3d-observation-profile.md": "1793d4bb9ab0c9c4f6a99eee227b51f14bef14c9cdcba3198491b9ca68100488",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.Sightings.cs": "20a798c2ef766650f2a54b4d236395c9cb43291afe94dc28e995be131a6adfdc",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.Measurements.cs": "a2d93edcb1cbf3e9a5624e20ce2e096a1fec1041ff83df4b0e1cae6f968ccb31"
       }
@@ -22690,7 +22690,7 @@
         "Assets/Tests/PlayMode/CharacterSpatialSync3DPlayTests.cs",
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 の EditMode と PlayMode で登録・解除、16Bの列、固定更新後の胴の有効ビットと高さ、同一物理空間内でのシーンの分離、アンロードと遭遇範囲の指定を確認。 登録済みシーンを64回引く回帰テストと、12体・48体の遭遇観測でウォームアップ後のGC.Allocが0回であることを確認。 実集団戦シーンの登録時にもモーターが胴のキャッシュを共有し、初回から足元を取得できることをPlayModeで確認。 視認表のビット化後に既存経路を再確認。 PlayMode.IYHS28B6。遭遇観測は参加者の最新の足元を取得し、非参加者の行と全行更新番号は次の固定更新まで変化しない。固定更新後の移動先は座標で照合した。番号の枯渇時は全行同期で回収する。",
+      "notes": "Unity 6000.6.8f1 の EditMode と PlayMode で登録・解除、16Bの列、固定更新後の胴の有効ビットと高さ、同一物理空間内でのシーンの分離、アンロードと遭遇範囲の指定を確認。 登録済みシーンを64回引く回帰テストと、12体・48体の遭遇観測でウォームアップ後のGC.Allocが0回であることを確認。 実集団戦シーンの登録時にもモーターが胴のキャッシュを共有し、初回から足元を取得できることをPlayModeで確認。 視認表のビット化後に既存経路を再確認。 PlayMode.IYHS28B6。遭遇観測は参加者の最新の足元を取得し、非参加者の行と全行更新番号は次の固定更新まで変化しない。固定更新後の移動先は座標で照合した。番号の枯渇時は全行同期で回収する。 統合版 PlayMode.uBiIFmWj。動的コライダー索引と統合後に、登録直後・観測直前・固定更新末尾の同期を再検証した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "f7b659cbd26c660b8986959f25e461b8b06ce5d055c98fea96e52430a344842e",
         "Assets/MyAsset/Core/Spatial/ActorBody3D.cs": "c7a0d9921ab34130b773272f06425d94167ee54392018bfe6bc832a2e25b99c7",
@@ -22699,17 +22699,17 @@
         "Assets/MyAsset/Core/Spatial/ActorPose3D.cs": "7b9faba6a58bfbc900c229275ff6c31f80347578231e54ef043918d5ab8f30ab",
         "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs": "cf3f1ad1d168a7b275b733e2d4284e6b286e16b63d95bb988d789f06c2fd57d1",
         "Assets/MyAsset/Core/Spatial/SceneSlots.cs": "38fdb0841b772da9989ef05d668bbb5541148eea05da3441e75bd702bb37fa5a",
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "825af4904ec16f5fd5b92e1fac35f957d726cff07bc71a3cb7c4831ab32210ea",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "da40d96a100c900b94cd3ca90751047f75d8f87708abe913034e232aa23c2e46",
         "Assets/MyAsset/Runtime/Character/CharacterSpatialSampler3D.cs": "f290b99bf96d6901330746d658e62a51161c3ec8f4c43ad1549b4259fccf7865",
         "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "3a161b970a1acd3b5220d8242b092e98bf19730828c0c0f187359047608715c5",
-        "Assets/MyAsset/Runtime/GameLoop.cs": "501a0ac88a9644511a2f0ae5504acf5bc7508433dfbab3a76091c73cdec549b6",
-        "Assets/MyAsset/Runtime/GameManager.cs": "9336c372fbf856ce9ff79ae9e69e70f33577fae0b78be47e72cf2386b459a9c3",
+        "Assets/MyAsset/Runtime/GameLoop.cs": "da23259ce13bb0c5fb394fd349c03aebdceb05f24a4c13a9aae60e13964c79a5",
+        "Assets/MyAsset/Runtime/GameManager.cs": "83ba6f4f3c19c9f702f517c27683b7a2e7be9cbc3df5566c2dfe915e6bcc3334",
         "Assets/Tests/EditMode/CharacterSpatialTableTests.cs": "018142d7201d609638d5e14cca9d9b87e1958ddf8cae03c7aad47cc3950c4377",
         "Assets/Tests/PlayMode/CharacterSpatialSync3DPlayTests.cs": "b6d856b233001ff65398556cebb139accaf8052ab5a89650f67b818ed36978be",
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "373942117049276c75c317b9ef94c406c86391ace2cd9e2f3fcf0145eb76322e",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.Sightings.cs": "20a798c2ef766650f2a54b4d236395c9cb43291afe94dc28e995be131a6adfdc",
-        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "ca5961ebda60724805e8b8b799ed02be932a520a695dec735ddacf611561bd3a",
-        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "c075bd3d2a2eb5849a8b04903071de0263fdda8d862312b49b12555bb62c01c7",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3e5c1762d9ebaece234ddd6367f52bfb21c19a67d6a7b2c633c90fd93af556f0",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "09e931419cf14de7ae511d97582191e3f6089000c06da657c4e8b3d4e6e400b4",
         "Assets/MyAsset/Core/Spatial/ColliderIdRegistry.cs": "2e598d5f47343296d22f79b2436ac81c94f1c817b6d1d87b729d5cf2e737c2bb"
       }
     }
@@ -22811,14 +22811,14 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "本人だけを観測する追従・本人HP条件、設定変更後の敵の数を使う遷移、遮蔽・飛翔体・攻撃・ガードを検証。シスターは陣営・距離・戦術条件と優先順位で候補を絞り、最初に視認できた個体を選ぶ。人数条件は該当候補を確認し、同じ判断内で結果を再利用する。16対32で本人HP・最低HPの敵の選択・見える敵32体の順に、観測は1・48・48行、射線は0・1・32本。2人が同時刻に同じ敵を選ぶ場合は各48行を取得する。PlayMode.7DUXcKHFの同条件比較で観測値を共有しても判断時間は短縮しなかったため、試作キャッシュを外した。同じ固定時刻内のHP変更、瞬間移動、生成が次の観測に反映されることも検証する。 最終検証 PlayMode.WKasZVGc。標的・行動・発行1回と定常時の割り当て0回を確認した。 PlayMode.UJ9oKHHU。観測行のHP・攻防・フラグを1回のSoA索引検索で取得する。16対32の同条件比較で最低HPの敵を選ぶ2人分は1.08 µs短縮した。",
+      "notes": "本人だけを観測する追従・本人HP条件、設定変更後の敵の数を使う遷移、遮蔽・飛翔体・攻撃・ガードを検証。シスターは陣営・距離・戦術条件と優先順位で候補を絞り、最初に視認できた個体を選ぶ。人数条件は該当候補を確認し、同じ判断内で結果を再利用する。16対32で本人HP・最低HPの敵の選択・見える敵32体の順に、観測は1・48・48行、射線は0・1・32本。2人が同時刻に同じ敵を選ぶ場合は各48行を取得する。PlayMode.7DUXcKHFの同条件比較で観測値を共有しても判断時間は短縮しなかったため、試作キャッシュを外した。同じ固定時刻内のHP変更、瞬間移動、生成が次の観測に反映されることも検証する。 最終検証 PlayMode.WKasZVGc。標的・行動・発行1回と定常時の割り当て0回を確認した。 PlayMode.UJ9oKHHU。観測行のHP・攻防・フラグを1回のSoA索引検索で取得する。16対32の同条件比較で最低HPの敵を選ぶ2人分は1.08 µs短縮した。 統合版 PlayMode.uBiIFmWj。3D戦闘最適化の統合後も、16対32の標的・行動・発行回数・射線・GC割り当てを確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "52b0765e11b183666c1838a458f4f1b9d25ff474bfb1349430b07a9f717a4be1",
         "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "55e686f6101257b351f62b83d6e05c11cf2199873bb3af4d68c05fcee0391c8a",
         "Assets/MyAsset/Core/AI/Core/ModeController.cs": "80e57eefa69c82ce61dec1feef230dabddab6bf5fa256dd8df64410f51572bcd",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "b1da0873809a81495bb580076530837484683d5ea3bab68ce5a0d04df537232c",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "3de52516b0aaee463d914cf04805875bbd053cd7219e666baaea71640b9d0577",
-        "Assets/MyAsset/Runtime/GameManager.cs": "9336c372fbf856ce9ff79ae9e69e70f33577fae0b78be47e72cf2386b459a9c3",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "cae9c09f048a2651a3072bd0584de77c2a7ee86ebc42fc57d1c73bb8ba02c167",
+        "Assets/MyAsset/Runtime/GameManager.cs": "83ba6f4f3c19c9f702f517c27683b7a2e7be9cbc3df5566c2dfe915e6bcc3334",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "32f7762027efa8a1e9e2bfadbe25b228e4525076474310ca2a2f9b81b39992b5",
         "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs": "3fd3cd21debd4e9aa6d2eea0d8bf3b89392fda85739ca237c3a0d393d05fd8c6"
       }
