@@ -58,7 +58,7 @@ namespace Game.Core
 
         public bool UseObservation(AIObservationContext observation, AITargetRelations targets)
         {
-            if (_disposed || observation == null || targets == null || !observation.TryGetActor(_ownerHash, out AIActorObservation owner)
+            if (_disposed || observation == null || targets == null || !observation.TryGetObservedCandidate(_ownerHash, out AIActorCandidate owner)
                 || (_owner.IsValid && !_owner.Equals(owner.actor))) { return false; }
             _owner = owner.actor;
             _observation = observation;
@@ -67,7 +67,7 @@ namespace Game.Core
             return true;
         }
 
-        private void RecheckPlayerLock(in AIActorObservation owner)
+        private void RecheckPlayerLock(in AIActorCandidate owner)
         {
             ActorRef current = CurrentTargetRef;
             if (current.IsValid && current != _targetRequiringPlayerLock)
@@ -75,9 +75,9 @@ namespace Game.Core
                 _targetRequiringPlayerLock = default;
                 return;
             }
-            if (current.IsValid && _observation.TryGetCandidate(current.Hash, out AIActorObservation target)
+            if (current.IsValid && _observation.TryGetCandidateView(current.Hash, out AIActorCandidate target)
                 && target.actor == current && AIQueryKernel.IsPlayerLockedEnemy(owner, target)
-                && _observation.ConfirmSight(current)) { return; }
+                && _observation.ConfirmSight(target)) { return; }
 
             // 標的と行動は別タイマー。既発動の行動は完了させ、次の行動判定は新しい標的で行う。
             InvalidateDecision();
@@ -89,7 +89,7 @@ namespace Game.Core
         {
             if (hash == 0) { _targetRequiringPlayerLock = default; }
             if (_targets == null) { _currentTargetHash = hash; return; }
-            ActorRef target = hash != 0 && _observation.TryGetActor(hash, out AIActorObservation value) ? value.actor : default;
+            ActorRef target = hash != 0 && _observation.TryGetObservedCandidate(hash, out AIActorCandidate value) ? value.actor : default;
             _targets.SetTarget(_owner, target);
         }
 
@@ -258,7 +258,7 @@ namespace Game.Core
             AIDecisionResult result = AIQueryKernel.Decide(_ownerHash, CurrentTargetHash,
                 selectTarget, selectAction, ref world, ref program, ref input);
             result.owner = _owner;
-            result.target = _observation.TryGetActor(result.targetHash, out AIActorObservation target) ? target.actor : default;
+            result.target = _observation.TryGetObservedCandidate(result.targetHash, out AIActorCandidate target) ? target.actor : default;
             result.observationTick = _observation.Tick;
             result.revision = _revision;
             ApplyDecision(result, _revision);

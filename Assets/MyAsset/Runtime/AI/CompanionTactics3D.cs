@@ -25,7 +25,7 @@ namespace Game.Runtime
         private readonly LayerMask _obstructionLayers;
         private readonly float _followDistance;
         private readonly Func<ActorRef, bool> _checkSight;
-        private readonly AIObservationContext _observation = new AIObservationContext();
+        private readonly AIObservationContext _observation;
         private readonly List<int> _hashes = new List<int>();
         private readonly List<ActorRef> _previous = new List<ActorRef>();
         private readonly AITargetRelations _targets = new AITargetRelations();
@@ -65,6 +65,7 @@ namespace Game.Runtime
             _obstructionLayers = obstructionLayers;
             _followDistance = followDistance;
             _checkSight = CheckCandidateSight;
+            _observation = GameManager.CreateActorObservation();
             ActionExecutor executor = new ActionExecutor();
             executor.SetExecutionBackend(this);
             _judgment = new JudgmentLoop(executor, GameManager.Data, _ownerRef.Hash);
@@ -181,7 +182,7 @@ namespace Game.Runtime
         internal AIObservationContext Capture()
         {
             Capture(true);
-            foreach (int hash in _hashes) { _observation.TryGetActor(hash, out _); }
+            foreach (int hash in _hashes) { _observation.TryGetActorReference(hash, out _); }
             return _observation;
         }
 #endif
@@ -192,6 +193,7 @@ namespace Game.Runtime
             _observation.BeginSnapshot(++_tick, Time.fixedTime);
             PhysicsScene world = _owner.gameObject.scene.GetPhysicsScene();
             SoACharaDataDic data = GameManager.Data;
+            ActorRegistry actors = GameManager.Actors;
             _hashes.Clear();
 #if UNITY_INCLUDE_TESTS
             BuiltActorRows = 0;
@@ -211,24 +213,30 @@ namespace Game.Runtime
             Vector3 origin = scanActors ? _owner.Body.bounds.center : default;
             foreach (int hash in _hashes)
             {
-                if (!GameManager.Actors.TryGet(hash, out ActorRef reference)
-                    || !MultiLockTargeting3D.TryGetActor(reference, out CharacterActor3D actor)
+                if (!actors.TryGet(hash, out ActorRef reference) || !data.TryGetValue(hash, out int dataIndex)
+                    || data.GetManagedCharacterByIndex(dataIndex) is not CharacterActor3D actor
+                    || actor == null || actor.Actor != reference) { continue; }
+
+                ref readonly CharacterVitals currentVitals = ref data.GetCharacterVitalsByIndex(dataIndex);
+                ref readonly CharacterFlags flags = ref data.GetCharacterFlagsByIndex(dataIndex);
+                if (currentVitals.currentHp <= 0 || flags.IsVanished || !actor.Body.enabled
                     || actor.gameObject.scene.GetPhysicsScene() != world
-                    || (actor != _owner && !(Vector3.Distance(origin, actor.Body.bounds.center) <= _sightRange))
-                    || !data.TryGetValue(hash, out int dataIndex)) { continue; }
+                    || (actor != _owner && !(Vector3.Distance(origin, actor.Body.bounds.center) <= _sightRange))) { continue; }
 
                 // 探索の判断は固定更新末の空間表同期より前にも行うので、その場の足元を読む。
                 Vector3 position = actor.Motor.FeetPosition;
-                CharacterVitals vitals = data.GetCharacterVitalsByIndex(dataIndex);
+                CharacterVitals vitals = currentVitals;
                 vitals.position = new Vector2(position.x, position.z);
-                _observation.AddActor(AIActorObservation.Capture(reference, vitals,
-                    data.GetCombatStatsByIndex(dataIndex), data.GetCharacterFlagsByIndex(dataIndex),
-                    lockedByPlayer: playerLocks.Contains(reference)));
+                AIActorObservation observed = AIActorObservation.Capture(reference, vitals,
+                    data.GetCombatStatsByIndex(dataIndex), flags, lockedByPlayer: playerLocks.Contains(reference));
 #if UNITY_INCLUDE_TESTS
-                BuiltActorRows++;
+                if (_observation.AddSharedActor(observed)) { BuiltActorRows++; }
+#else
+                _observation.AddSharedActor(observed);
 #endif
                 _targets.Register(reference);
             }
+            _observation.CompleteActorCapture();
             if (scanActors) { _actions.CaptureObservedAttackWindups3D(_observation, _ownerRef); }
             foreach (ActorRef previous in _previous)
             {
@@ -238,8 +246,8 @@ namespace Game.Runtime
             IReadOnlyList<int> observedHashes = _observation.ActorHashes;
             for (int i = 0; i < observedHashes.Count; i++)
             {
-                if (!_observation.TryGetActor(observedHashes[i], out AIActorObservation actor)) { continue; }
-                _previous.Add(actor.actor);
+                if (!_observation.TryGetActorReference(observedHashes[i], out ActorRef actor)) { continue; }
+                _previous.Add(actor);
             }
             ProjectileManager3D projectiles = _judgment.RequiresNearbyHostileProjectileCount ? GameManager.Projectiles3D : null;
             if (projectiles != null && projectiles.isActiveAndEnabled && _observation.Contains(_ownerRef))
@@ -398,8 +406,15 @@ namespace Game.Runtime
         public void Dispose()
         {
             _events.OnDamageDealtEvent -= RecordIncomingHit;
-            _judgment.Dispose();
-            _judgment.Executor.SetExecutionBackend(null);
+            try
+            {
+                _judgment.Dispose();
+                _judgment.Executor.SetExecutionBackend(null);
+            }
+            finally
+            {
+                _observation.ReleaseSharedActors();
+            }
         }
     }
 }

@@ -5,9 +5,11 @@ namespace Game.Core
 {
     internal interface IAIReadWorld
     {
-        bool TryGetActor(int hash, out AIActorObservation actor);
-        bool TryGetCandidate(int hash, out AIActorObservation actor);
-        bool ConfirmSight(ActorRef actor);
+        bool TryGetActor(int hash, out AIActorCandidate actor);
+        bool TryGetCandidate(int hash, out AIActorCandidate actor);
+        bool ConfirmSight(in AIActorCandidate actor);
+        AIActorVitals ReadVitals(in AIActorCandidate actor);
+        AIActorCombat ReadCombat(in AIActorCandidate actor);
         ActorRef ProtectedPlayer { get; }
         bool TryGetTargetOf(ActorRef actor, out ActorRef target);
         bool TryGetStunRemaining(ActorRef actor, out float seconds);
@@ -48,15 +50,17 @@ namespace Game.Core
             observation.TryGetTargetLineOfSight(owner, target, out visible);
         public int ActorCount => observation.CandidateHashes.Count;
         public int HashAt(int index) => observation.CandidateHashes[index];
-        public bool TryGetCandidate(int hash, out AIActorObservation actor) => observation.TryGetCandidate(hash, out actor);
-        public bool ConfirmSight(ActorRef actor) => observation.ConfirmSight(actor);
-        public bool TryGetActor(int hash, out AIActorObservation actor) => observation.TryGetActor(hash, out actor);
+        public bool TryGetCandidate(int hash, out AIActorCandidate actor) => observation.TryGetCandidateView(hash, out actor);
+        public bool ConfirmSight(in AIActorCandidate actor) => observation.ConfirmSight(actor);
+        public AIActorVitals ReadVitals(in AIActorCandidate actor) => observation.ReadVitals(actor);
+        public AIActorCombat ReadCombat(in AIActorCandidate actor) => observation.ReadCombat(actor);
+        public bool TryGetActor(int hash, out AIActorCandidate actor) => observation.TryGetObservedCandidate(hash, out actor);
         public bool TryGetDamageScore(int owner, int source, out float value) => rankingCandidates
             ? observation.TryGetCandidateDamageScore(owner, source, out value) : observation.TryGetDamageScore(owner, source, out value);
         public bool TryGetTargetingCount(int target, out int count)
         {
             count = 0;
-            return TryGetCandidate(target, out AIActorObservation actor) && observation.TryGetCandidateTargetingCount(actor.actor, out count);
+            return TryGetCandidate(target, out AIActorCandidate actor) && observation.TryGetCandidateTargetingCount(actor.actor, out count);
         }
         public bool TryGetLastAttacker(int owner, out ActorRef attacker) => observation.TryGetLastAttacker(owner, out attacker);
     }
@@ -88,26 +92,27 @@ namespace Game.Core
                 case AIConditionType.MpRatio:
                 case AIConditionType.StaminaRatio:
                 case AIConditionType.ArmorRatio:
-                    if (!world.TryGetActor(hash, out AIActorObservation actor)) { return false; }
-                    if (condition.conditionType == AIConditionType.HpRatio) { value = actor.hpPercent; }
-                    if (condition.conditionType == AIConditionType.MpRatio) { value = actor.mpPercent; }
-                    if (condition.conditionType == AIConditionType.StaminaRatio) { value = actor.staminaPercent; }
-                    if (condition.conditionType == AIConditionType.ArmorRatio) { value = actor.armorPercent; }
+                    if (!world.TryGetActor(hash, out AIActorCandidate actor)) { return false; }
+                    AIActorVitals vitals = world.ReadVitals(actor);
+                    if (condition.conditionType == AIConditionType.HpRatio) { value = vitals.hpPercent; }
+                    if (condition.conditionType == AIConditionType.MpRatio) { value = vitals.mpPercent; }
+                    if (condition.conditionType == AIConditionType.StaminaRatio) { value = vitals.staminaPercent; }
+                    if (condition.conditionType == AIConditionType.ArmorRatio) { value = vitals.armorPercent; }
                     return true;
                 case AIConditionType.MpAmount:
                 case AIConditionType.StaminaAmount:
-                    if (!world.TryGetActor(hash, out AIActorObservation resourceOwner)) { return false; }
-                    value = condition.conditionType == AIConditionType.MpAmount
-                        ? resourceOwner.currentMp : resourceOwner.currentStamina;
+                    if (!world.TryGetActor(hash, out AIActorCandidate resourceOwner)) { return false; }
+                    AIActorVitals resources = world.ReadVitals(resourceOwner);
+                    value = condition.conditionType == AIConditionType.MpAmount ? resources.currentMp : resources.currentStamina;
                     return float.IsFinite(value);
                 case AIConditionType.Distance:
-                    if (!world.TryGetActor(ownerHash, out AIActorObservation owner)
-                        || !world.TryGetActor(targetHash, out AIActorObservation target)) { return false; }
+                    if (!world.TryGetActor(ownerHash, out AIActorCandidate owner)
+                        || !world.TryGetActor(targetHash, out AIActorCandidate target)) { return false; }
                     value = Vector2.Distance(owner.position, target.position);
                     return true;
                 case AIConditionType.TargetLineOfSight:
-                    if (!world.TryGetActor(ownerHash, out AIActorObservation observerOfTarget)
-                        || !world.TryGetActor(targetHash, out AIActorObservation observedTarget)
+                    if (!world.TryGetActor(ownerHash, out AIActorCandidate observerOfTarget)
+                        || !world.TryGetActor(targetHash, out AIActorCandidate observedTarget)
                         || !world.TryGetTargetLineOfSight(observerOfTarget.actor, observedTarget.actor, out bool visible))
                     {
                         return false;
@@ -117,10 +122,10 @@ namespace Game.Core
                 case AIConditionType.DamageScore:
                     return world.TryGetDamageScore(ownerHash, hash, out value);
                 case AIConditionType.Count:
-                    if (!world.TryGetActor(ownerHash, out AIActorObservation countingOwner)) { return false; }
+                    if (!world.TryGetActor(ownerHash, out AIActorCandidate countingOwner)) { return false; }
                     return TryCount(condition.filter, countingOwner, false, ref world, out value);
                 case AIConditionType.NearbyFaction:
-                    if (!world.TryGetActor(ownerHash, out AIActorObservation nearbyOwner)) { return false; }
+                    if (!world.TryGetActor(ownerHash, out AIActorCandidate nearbyOwner)) { return false; }
                     TargetFilter filter = condition.filter;
                     if (filter.belong == 0) { filter.belong = nearbyOwner.flags.Belong; }
                     if (filter.distanceRange.y <= 0f) { filter.distanceRange.y = 10f; }
@@ -130,12 +135,12 @@ namespace Game.Core
                     // 判断側では観測していない。条件は常に不成立として扱う。
                     return false;
                 case AIConditionType.NearbyHostileProjectileCount:
-                    if (!world.TryGetActor(ownerHash, out AIActorObservation projectileObserver)
+                    if (!world.TryGetActor(ownerHash, out AIActorCandidate projectileObserver)
                         || !world.TryGetNearbyHostileProjectileCount(projectileObserver.actor, out int nearbyProjectiles)) { return false; }
                     value = nearbyProjectiles;
                     return true;
                 case AIConditionType.SelfActState:
-                    if (!world.TryGetActor(ownerHash, out AIActorObservation self)) { return false; }
+                    if (!world.TryGetActor(ownerHash, out AIActorCandidate self)) { return false; }
                     value = (int)self.flags.ActState;
                     return true;
                 default:
@@ -143,7 +148,7 @@ namespace Game.Core
             }
         }
 
-        private static bool TryCount<TWorld>(in TargetFilter filter, in AIActorObservation owner,
+        private static bool TryCount<TWorld>(in TargetFilter filter, in AIActorCandidate owner,
             bool excludeOwner, ref TWorld world, out float value) where TWorld : struct, IAIReadWorld
         {
             value = 0f;
@@ -152,9 +157,9 @@ namespace Game.Core
             {
                 int hash = world.HashAt(i);
                 if (excludeOwner && hash == owner.actor.Hash) { continue; }
-                if (!world.TryGetCandidate(hash, out AIActorObservation candidate)) { continue; }
+                if (!world.TryGetCandidate(hash, out AIActorCandidate candidate)) { continue; }
                 bool matches = MatchesFilter(filter, owner, candidate, ref world, out bool known);
-                if (known && !matches || !world.ConfirmSight(candidate.actor)) { continue; }
+                if (known && !matches || !world.ConfirmSight(candidate)) { continue; }
                 if (!known) { return false; }
                 count++;
             }
@@ -165,13 +170,13 @@ namespace Game.Core
         public static bool MatchesFilter<TWorld>(in TargetFilter filter, int ownerHash, int hash,
             ref TWorld world) where TWorld : struct, IAIReadWorld
         {
-            return world.TryGetActor(ownerHash, out AIActorObservation owner)
-                && world.TryGetActor(hash, out AIActorObservation candidate)
+            return world.TryGetActor(ownerHash, out AIActorCandidate owner)
+                && world.TryGetActor(hash, out AIActorCandidate candidate)
                 && MatchesFilter(filter, owner, candidate, ref world, out _);
         }
 
-        internal static bool MatchesFilter<TWorld>(in TargetFilter filter, in AIActorObservation owner,
-            in AIActorObservation candidate, ref TWorld world, out bool known) where TWorld : struct, IAIReadWorld
+        internal static bool MatchesFilter<TWorld>(in TargetFilter filter, in AIActorCandidate owner,
+            in AIActorCandidate candidate, ref TWorld world, out bool known) where TWorld : struct, IAIReadWorld
         {
             known = true;
             if (candidate.currentHp <= 0 || candidate.flags.ActState == ActState.Dead || candidate.flags.IsVanished
@@ -181,7 +186,7 @@ namespace Game.Core
             if (filter.feature != 0 && ((filter.filterFlags & FilterBitFlag.FeatureAnd) != 0
                 ? (candidate.flags.Feature & filter.feature) != filter.feature : (candidate.flags.Feature & filter.feature) == 0)) { return false; }
             if (filter.lockedByPlayer && !IsPlayerLockedEnemy(owner, candidate)) { return false; }
-            if (!filter.MatchesWeaknesses(candidate.weakPoints)) { return false; }
+            if (filter.weakPoint != 0 && !filter.MatchesWeaknesses(world.ReadCombat(candidate).weakPoints)) { return false; }
             if (filter.distanceRange.x > 0f || filter.distanceRange.y > 0f)
             {
                 float distance = Vector2.Distance(owner.position, candidate.position);
@@ -209,11 +214,11 @@ namespace Game.Core
             return known;
         }
 
-        internal static bool IsPlayerLockedEnemy(in AIActorObservation owner, in AIActorObservation candidate) =>
+        internal static bool IsPlayerLockedEnemy(in AIActorCandidate owner, in AIActorCandidate candidate) =>
             candidate.lockedByPlayer && IsLiving(candidate) && AttackTargetRules.CanAffect(
                 owner.actor, owner.flags.Belong, candidate.actor, candidate.flags.Belong, AttackTargetRelation.Hostile);
 
-        private static bool TargetsProtectedPlayer<TWorld>(in AIActorObservation owner, in AIActorObservation candidate,
+        private static bool TargetsProtectedPlayer<TWorld>(in AIActorCandidate owner, in AIActorCandidate candidate,
             ref TWorld world, out bool known) where TWorld : struct, IAIReadWorld
         {
             known = true;
@@ -223,7 +228,7 @@ namespace Game.Core
             ActorRef ward = world.ProtectedPlayer;
             if (!ward.IsValid) { known = false; return false; }
             if (recipient != ward || owner.actor == ward) { return false; }
-            if (!world.TryGetActor(ward.Hash, out AIActorObservation player) || player.actor != ward)
+            if (!world.TryGetActor(ward.Hash, out AIActorCandidate player) || player.actor != ward)
             {
                 known = false;
                 return false;
@@ -237,13 +242,13 @@ namespace Game.Core
             ref TWorld world, out float value) where TWorld : struct, IAIReadWorld
         {
             value = 0f;
-            if (!world.TryGetActor(hash, out AIActorObservation target)) { return false; }
-            world.TryGetActor(ownerHash, out AIActorObservation owner);
+            if (!world.TryGetActor(hash, out AIActorCandidate target)) { return false; }
+            world.TryGetActor(ownerHash, out AIActorCandidate owner);
             return TrySortValue(key, ownerHash, owner, target, ref world, out value);
         }
 
-        internal static bool TrySortValue<TWorld>(TargetSortKey key, int ownerHash, in AIActorObservation owner,
-            in AIActorObservation target, ref TWorld world, out float value) where TWorld : struct, IAIReadWorld
+        internal static bool TrySortValue<TWorld>(TargetSortKey key, int ownerHash, in AIActorCandidate owner,
+            in AIActorCandidate target, ref TWorld world, out float value) where TWorld : struct, IAIReadWorld
         {
             value = 0f;
             switch (key)
@@ -251,10 +256,10 @@ namespace Game.Core
                 case TargetSortKey.Distance:
                     if (!owner.actor.IsValid) { return false; }
                     value = Vector2.Distance(owner.position, target.position); return true;
-                case TargetSortKey.HpRatio: value = target.hpFraction; return true;
+                case TargetSortKey.HpRatio: value = world.ReadVitals(target).hpFraction; return true;
                 case TargetSortKey.HpValue: value = target.currentHp; return true;
-                case TargetSortKey.AttackPower: value = target.attackPower; return true;
-                case TargetSortKey.DefensePower: value = target.defensePower; return true;
+                case TargetSortKey.AttackPower: value = world.ReadCombat(target).attackPower; return true;
+                case TargetSortKey.DefensePower: value = world.ReadCombat(target).defensePower; return true;
                 case TargetSortKey.TargetingCount:
                     if (!world.TryGetTargetingCount(target.actor.Hash, out int count)) { return false; }
                     value = count; return true;
@@ -275,14 +280,14 @@ namespace Game.Core
             where TWorld : struct, IAIReadWorld where TCandidates : struct, IAICandidates
         {
             if (candidates.TrySelectBySight(select, ownerHash, out int sightedTarget)) { return sightedTarget; }
-            if (!world.TryGetActor(ownerHash, out AIActorObservation owner)) { return 0; }
+            if (!world.TryGetActor(ownerHash, out AIActorCandidate owner)) { return 0; }
             TargetFilter filter = select.EffectiveFilter;
             int bestHash = 0;
             float bestValue = 0f;
             for (int i = 0; i < candidates.Count; i++)
             {
                 if (!candidates.TryGetHash(i, out int hash)
-                    || !world.TryGetActor(hash, out AIActorObservation candidate)
+                    || !world.TryGetActor(hash, out AIActorCandidate candidate)
                     || !MatchesFilter(filter, owner, candidate, ref world, out _)
                     || !TrySortValue(select.sortKey, ownerHash, owner, candidate, ref world, out float value)) { continue; }
                 if (bestHash == 0 || (select.isDescending ? value > bestValue : value < bestValue))
@@ -340,7 +345,7 @@ namespace Game.Core
             return new AIDecisionResult { targetHash = targetHash, targetSelectIndex = targetSelectIndex, actionIndex = actionIndex };
         }
 
-        private static bool IsLiving(in AIActorObservation actor) =>
+        private static bool IsLiving(in AIActorCandidate actor) =>
             actor.currentHp > 0 && actor.flags.ActState != ActState.Dead && !actor.flags.IsVanished;
 
         private static bool MatchesRule<TWorld, TProgram>(AIRuleRange rule, int ownerHash,

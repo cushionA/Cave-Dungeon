@@ -61,6 +61,7 @@ namespace Game.Runtime
         public static ActorRegistry Actors => Instance != null ? Instance._core.Actors : null;
         /// <summary>登録済みキャラクターの空間情報の表。固定更新の最後に全行を書き直す。</summary>
         public static CharacterSpatialTable Spatial => Instance != null ? Instance._core.Spatial : null;
+        internal static AIObservationContext CreateActorObservation() => Instance._core.CreateActorObservation();
         public static CharacterStatsSystem Stats => Instance != null ? Instance._core.Stats : null;
         public static GameActionRuntime Actions => Instance != null ? Instance._actions : null;
         public static ExpeditionAidUnlocks ExpeditionAid => Instance != null ? Instance._core.ExpeditionAid : null;
