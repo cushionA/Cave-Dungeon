@@ -65,10 +65,6 @@ namespace Game.Runtime
             Vector2 origin = caster.TargetingCenter;
             Vector2 forward = cast.direction;
             ActorRef primary = cast.targetRef;
-            if (!primary.IsValid && GameManager.TargetRelations != null)
-            {
-                GameManager.TargetRelations.TryGetTarget(cast.ownerRef, out primary);
-            }
             if (TryGetActor(primary, out BaseCharacter primaryActor))
             {
                 Vector2 offset = primaryActor.TargetingCenter - origin;

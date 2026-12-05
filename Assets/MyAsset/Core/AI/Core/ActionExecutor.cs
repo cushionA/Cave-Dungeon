@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 
 namespace Game.Core
 {
@@ -13,26 +12,17 @@ namespace Game.Core
     }
 
     /// <summary>
-    /// Dispatches ActionSlot execution to registered ActionBase handlers.
-    /// Manages the current action lifecycle: execute, tick, cancel, complete.
+    /// 判断で選んだ行動を、キャラクター側の実行処理（backend）へ渡す。
+    /// 実行中の行動の管理（開始・継続・中断・完了）は backend が持つ。
     /// </summary>
     public class ActionExecutor
     {
-        private Dictionary<ActionExecType, ActionBase> _handlers;
-        private ActionBase _currentAction;
         private IActionExecutionBackend _backend;
-        private BroadcastActionHandler _fieldOrders;
 
-        public ActionBase CurrentAction => _currentAction;
-        public bool IsExecuting => _backend != null ? _backend.IsExecuting : _currentAction != null && _currentAction.IsExecuting;
+        public bool IsExecuting => _backend != null && _backend.IsExecuting;
         public ActionDispatchStatus LastDispatchStatus { get; private set; }
 
         public event Action OnActionCompleted;
-
-        public ActionExecutor()
-        {
-            _handlers = new Dictionary<ActionExecType, ActionBase>();
-        }
 
         public void SetExecutionBackend(IActionExecutionBackend backend)
         {
@@ -44,30 +34,13 @@ namespace Game.Core
         }
 
         /// <summary>
-        /// Registers an ActionBase handler for its ExecType.
-        /// Overwrites any existing handler for the same type.
-        /// </summary>
-        public void Register(ActionBase handler)
-        {
-            _handlers[handler.ExecType] = handler;
-            if (handler.ExecType == ActionExecType.Broadcast) { _fieldOrders = handler as BroadcastActionHandler; }
-        }
-
-        /// <summary>
-        /// Executes the action slot by dispatching to the registered handler.
-        /// Cancels any currently executing action first.
-        /// Returns false if no handler is registered for the slot's exec type.
+        /// 行動を backend へ渡す。backend が無い、または対応しない行動なら false。
         /// </summary>
         public bool Execute(int ownerHash, int targetHash, ActionSlot slot)
         {
-            if (slot.execType == ActionExecType.Broadcast && _fieldOrders != null)
-            {
-                bool wasExecuting = IsExecuting;
-                return FinishFieldOrder(_fieldOrders.TryIssue(ownerHash, targetHash, slot.paramId), wasExecuting);
-            }
             if (ActionCommand.IsGimmickInteraction(slot))
             {
-                // The bare slot has no sampled object identity, even if a legacy Instant handler exists.
+                // 素の行動枠には観測したギミックの識別が無い。
                 LastDispatchStatus = ActionDispatchStatus.InvalidParameters;
                 return false;
             }
@@ -82,36 +55,8 @@ namespace Game.Core
                 LastDispatchStatus = accepted ? ActionDispatchStatus.Accepted : ActionDispatchStatus.Rejected;
                 return accepted;
             }
-            if (!_handlers.TryGetValue(slot.execType, out ActionBase handler))
-            {
-                LastDispatchStatus = ActionDispatchStatus.Unsupported;
-                return false;
-            }
-
-            if (_currentAction != null && _currentAction.IsExecuting)
-            {
-                _currentAction.OnCompleted -= HandleActionCompleted;
-                _currentAction.Cancel();
-            }
-
-            _currentAction = handler;
-            handler.OnCompleted += HandleActionCompleted;
-            handler.Execute(ownerHash, targetHash, slot);
-            LastDispatchStatus = ActionDispatchStatus.Accepted;
-            return true;
-        }
-
-        internal bool ExecuteFieldOrder(in AIDecisionResult decision, int id, UnityEngine.Vector2? point)
-        {
-            bool wasExecuting = IsExecuting;
-            return FinishFieldOrder(_fieldOrders != null && _fieldOrders.TryIssue(decision.owner, decision.target, id, point), wasExecuting);
-        }
-
-        private bool FinishFieldOrder(bool accepted, bool wasExecuting)
-        {
-            LastDispatchStatus = accepted ? ActionDispatchStatus.Accepted : ActionDispatchStatus.Rejected;
-            if (accepted && !wasExecuting && !IsExecuting) { OnActionCompleted?.Invoke(); }
-            return accepted;
+            LastDispatchStatus = ActionDispatchStatus.Unsupported;
+            return false;
         }
 
         internal bool ExecuteInteraction(in AIDecisionResult decision)
@@ -150,13 +95,7 @@ namespace Game.Core
         /// </summary>
         public void CancelCurrent()
         {
-            if (_backend != null) { _backend.CancelCurrent(); return; }
-            if (_currentAction != null && _currentAction.IsExecuting)
-            {
-                _currentAction.OnCompleted -= HandleActionCompleted;
-                _currentAction.Cancel();
-                _currentAction = null;
-            }
+            _backend?.CancelCurrent();
         }
 
         /// <summary>
@@ -164,15 +103,11 @@ namespace Game.Core
         /// </summary>
         public void Tick(float deltaTime)
         {
-            if (_backend != null) { _backend.Tick(deltaTime); return; }
-            if (_currentAction != null && _currentAction.IsExecuting)
-            {
-                _currentAction.Tick(deltaTime);
-            }
+            _backend?.Tick(deltaTime);
         }
 
         /// <summary>
-        /// Returns true if a handler is registered for the given exec type.
+        /// backend がこの種類の行動を実行できるか。
         /// </summary>
         public bool HasHandler(ActionExecType type)
         {
@@ -180,7 +115,6 @@ namespace Game.Core
             {
                 switch (type)
                 {
-                    case ActionExecType.Broadcast: return _fieldOrders != null;
                     case ActionExecType.Attack: return backend.Supports(ActionCommandKind.Attack);
                     case ActionExecType.Cast: return backend.Supports(ActionCommandKind.Cast);
                     case ActionExecType.Instant: return backend.Supports(ActionCommandKind.Dodge)
@@ -190,26 +124,13 @@ namespace Game.Core
                     default: return false;
                 }
             }
-            return _handlers.ContainsKey(type);
+            return false;
         }
 
-        /// <summary>本番backendがある時は旧Handler登録ではなく、同じ要求変換から対応可否を照会する。</summary>
+        /// <summary>行動枠を backend の要求へ変換し、対応可否を照会する。</summary>
         public bool CanExecute(in ActionSlot slot)
         {
-            if (slot.execType == ActionExecType.Broadcast && _fieldOrders != null) { return _fieldOrders.Supports(slot.paramId); }
-            return _backend is IActionCommandBackend backend
-                ? backend.Supports(ActionCommand.FromLegacySlot(slot).kind)
-                : !ActionCommand.IsGimmickInteraction(slot) && HasHandler(slot.execType);
-        }
-
-        private void HandleActionCompleted()
-        {
-            if (_currentAction != null)
-            {
-                _currentAction.OnCompleted -= HandleActionCompleted;
-            }
-            _currentAction = null;
-            OnActionCompleted?.Invoke();
+            return _backend is IActionCommandBackend backend && backend.Supports(ActionCommand.FromLegacySlot(slot).kind);
         }
 
         private void HandleBackendCompleted() => OnActionCompleted?.Invoke();

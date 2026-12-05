@@ -356,7 +356,7 @@ namespace Game.Core
 
         /// <summary>
         /// 何もしないデフォルト行動。AIMode.defaultActionIndex が指すべき値で、
-        /// 「全条件に該当しなかった」時に停止して次判定を待つ。SustainedActionHandler 側で no-op。
+        /// 「全条件に該当しなかった」時に停止して次判定を待つ。実行側では何もしない。
         /// </summary>
         Idle,
     }

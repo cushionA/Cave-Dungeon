@@ -90,7 +90,7 @@ namespace Game.Runtime
         {
             _manualMode = index;
             _manualModeUntil = Time.fixedTime + (float.IsFinite(timeout) && timeout > 0f
-                ? timeout : CompanionController.k_DefaultManualOverrideTimeoutSeconds);
+                ? timeout : CompanionAIConfig.k_DefaultManualOverrideTimeoutSeconds);
             if (_modes.CurrentModeIndex != index) { _modes.SwitchMode(index); }
         }
 

@@ -169,35 +169,6 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator RallyFromKeyboard_ReachesRealCompanionAndClosesNormalFollowGap()
-        {
-            var actor = new GameObject("Rally companion");
-            actor.SetActive(false);
-            actor.transform.position = new Vector2(-1.7f, 1f);
-            actor.AddComponent<ActionExecutorController>();
-            var sister = actor.AddComponent<CompanionCharacter>();
-            var ai = ScriptableObject.CreateInstance<AIInfo>();
-            ai.actDataList = new[] { new ActData { actType = ActType.Wait, weight = 10f } };
-            ai.modes = new[] { new CharacterModeData { mode = CharacterMode.Combat,
-                detectionRange = 20f, availableActIndices = new[] { 0 } } };
-            _assets.Add(ai);
-            sister.SetAIInfo(ai);
-            var info = TestSceneHelper.CreateTestCharacterInfo(CharacterBelong.Ally, CharacterFeature.Companion);
-            _assets.Add(info);
-            sister.SetCharacterInfoForTest(info);
-            actor.SetActive(true);
-            yield return null;
-            GameManager.Instance.SimulationTick(0.02f, 1f);
-            Assert.That(sister.PhysicsVelocity.x, Is.EqualTo(0f).Within(0.01f), "Normal follow waits within 2 metres");
-
-            Tap(_keyboard.fKey);
-
-            Assert.That(_input.FieldOrderHint, Does.Contain("指示が届きました"));
-            GameManager.Instance.SimulationTick(0.02f, 1.02f);
-            Assert.That(sister.PhysicsVelocity.x, Is.GreaterThan(0f), "Rally closes the gap to the issuer");
-        }
-
-        [UnityTest]
         public IEnumerator Aim_MouseAndPadSelectActualBody_WallAndEmptyAimReject_GroundProvidesSurface()
         {
             CaptureSubmittedOrders();

@@ -2519,7 +2519,7 @@
       "title": "プレイヤーの入力行動を共通コスト・占有・実行へ渡す",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "runtime_tested",
+      "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerInputHandler.cs",
@@ -2564,96 +2564,18 @@
       ],
       "tests": [
         "Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs",
-        "Assets/Tests/PlayMode/AIExecutionBridgeTests.cs",
+        "Assets/Tests/PlayMode/ActionExecutorControllerPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerActionCancellationTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.dnXbFpxZ。対象の挙動を確認した試験は PlayerInput_RecoveryDodgeCancel_UsesRequestedDirectionAndConsumesOnce、PlayerInput_QueuedCombo_CancelsWhenSharedWindowOpensBeforeCompletion。\n以前の記録。DF-05: 回避・攻撃要求は共通実行へ渡し、受理後だけ入力と補助状態を消費する。拒否時の状態・コスト維持、先行コンボ、強攻撃優先、同一入力の再発火防止のPlayMode5件を追加。Unity未導入のため新規テストのコンパイル・実行は未確認。 2026-10-26の残修正後はソース確認のみ。Unityコンパイル・実SoA/Runtime実行は未確認で、以下のハッシュと検証記録は変更前の証拠として保持する。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。攻撃はActionSlotから共通実行へ、移動・ジャンプ・回避・ガードもGameActionRuntime入口から同じ実行器へ到達する。入力判定・空中攻撃などの運動制御はPlayerCharacterに残る。Native実行は未実施。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.dnXbFpxZ。対象の挙動を確認した試験は PlayerInput_RecoveryDodgeCancel_UsesRequestedDirectionAndConsumesOnce、PlayerInput_QueuedCombo_CancelsWhenSharedWindowOpensBeforeCompletion。\n以前の記録。DF-05: 回避・攻撃要求は共通実行へ渡し、受理後だけ入力と補助状態を消費する。拒否時の状態・コスト維持、先行コンボ、強攻撃優先、同一入力の再発火防止のPlayMode5件を追加。Unity未導入のため新規テストのコンパイル・実行は未確認。 2026-10-26の残修正後はソース確認のみ。Unityコンパイル・実SoA/Runtime実行は未確認で、以下のハッシュと検証記録は変更前の証拠として保持する。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。攻撃はActionSlotから共通実行へ、移動・ジャンプ・回避・ガードもGameActionRuntime入口から同じ実行器へ到達する。入力判定・空中攻撃などの運動制御はPlayerCharacterに残る。Native実行は未実施。 2026-12-05: 2D AI経路の撤去（#271）で AIExecutionBridgeTests.cs を外した。Unityで再検証するまで未検証扱い。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "0ec2450ef86cef80f3259bdcf8bcf9a2ee194a6f2ef9c68fdcab1ff08e7acee1",
         "Assets/MyAsset/Runtime/Character/PlayerCharacter.cs": "cc741c1e51e7089a4bb6c1fbcc05061815f224439184435e8df6a2d2ce31c372",
         "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs": "9fb2c4bcb81e619c5c411475410b3bc18e34a32c45292589723a26afb83cd847",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "2d18bbd60535f3424e1d50f464aecbcebb61b5d0a3e72228983cd0d832f6aad7",
         "Assets/MyAsset/Runtime/Input/PlayerInputHandler.cs": "e29e9c30b7022e9e7df144b683104016ddcb35493b3980833430a632e9806f3a",
-        "Assets/Tests/PlayMode/AIExecutionBridgeTests.cs": "126a4acc5796c4cde23804d91deac36903e733663d89a27b1dfa39b824118905",
         "Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs": "9ae4d833a14d51e0a559ccb63980d1f519f416b9a969176fe727048894ff6f15",
         "Assets/Tests/PlayMode/PlayerActionCancellationTests.cs": "ef6aff8f36945d0aa59c1f0da3847ffb41ff881edede5b4bb52b1c5346baa0af"
-      }
-    }
-  },
-  {
-    "feature": "ActionSystem_SharedExecution",
-    "path": {
-      "key": "ai-backend-to-shared-execution",
-      "title": "AI判断を実行backendへ渡し保留連携も含めて完了を管理",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "runtime_tested",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Runtime/Character/BaseCharacter.cs",
-          "symbol": "BaseCharacter.BridgeAIActionForJudgmentLoop",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/ActionExecutor.cs",
-          "symbol": "ActionExecutor.SetExecutionBackend",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
-          "symbol": "JudgmentLoop.EvaluateAction",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/ActionExecutor.cs",
-          "symbol": "ActionExecutor.Execute",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs",
-          "symbol": "IActionExecutionBackend.Execute",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs",
-          "symbol": "ActionExecutorController.Dispatch",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
-          "symbol": "GameActionRuntime.Execute",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
-          "symbol": "ActionExecutionSystem.TryStart",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs",
-          "symbol": "ActionExecutorController.HandleGroupChanged",
-          "kind": "event"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs",
-          "symbol": "ActionExecutorController.CompleteAIIfSettled",
-          "kind": "event"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/EditMode/AICore_ActionExecutorTests.cs",
-        "Assets/Tests/PlayMode/AIExecutionBridgeTests.cs"
-      ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は AIExecution_Dodge_UsesSharedLifetimeAndChargesOnce、AIExecution_QueuedContinuation_RemainsBusyUntilChildCompletes。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。backend分離自体はAICore_ActionExecutor9件を含む純ロジック回帰302件で成功。実キャラ側の攻撃・移動追跡・共通寿命・命中連携successor引継ぎ・キャンセルはAIExecutionBridge9件をコンパイルのみ。",
-      "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/ActionExecutor.cs": "8a1b19a6c4f8588f693b4ef9a4cc2e7bb01203304e2a6a2f376355bf99540e06",
-        "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "65cfeeb2c9f699c59fea251f50b021aef854f549e675444c91d5a1c8b6591adc",
-        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "0ec2450ef86cef80f3259bdcf8bcf9a2ee194a6f2ef9c68fdcab1ff08e7acee1",
-        "Assets/MyAsset/Runtime/Character/BaseCharacter.cs": "bfc06f683fc7cf32212ce39a5cb5311a403cb4909aeb7d2f8a73b1ac6dc35491",
-        "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs": "9fb2c4bcb81e619c5c411475410b3bc18e34a32c45292589723a26afb83cd847",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "2d18bbd60535f3424e1d50f464aecbcebb61b5d0a3e72228983cd0d832f6aad7",
-        "Assets/Tests/EditMode/AICore_ActionExecutorTests.cs": "3ad78840c5eaef03a2ddcccfab2bd62569a47411bd4de3acd72081a11f784eb0",
-        "Assets/Tests/PlayMode/AIExecutionBridgeTests.cs": "126a4acc5796c4cde23804d91deac36903e733663d89a27b1dfa39b824118905"
       }
     }
   },
@@ -2664,7 +2586,7 @@
       "title": "行動instance IDで命中を相関し条件一致した次行動を予約",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "runtime_tested",
+      "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
@@ -2710,16 +2632,15 @@
       "tests": [
         "Assets/Tests/EditMode/ActionExecutionTests.cs",
         "Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs",
-        "Assets/Tests/PlayMode/AIExecutionBridgeTests.cs"
+        "Assets/Tests/PlayMode/ActionExecutorControllerPlayTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は ActionRuntime_HitConfirmedForInstance_ChainsOnlyMatchingSource、AIExecution_HitConfirmedTransition_TracksChildWithoutEarlyCompletion。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。正の実ダメージかつガード成功でない命中を発生元instanceへ返す。requiresHit/minElapsed/onCompletion/カスタムsignalを評価し、次のTickで遷移する。別技・古い命中・中断済み連携を除外するCoreは34件の一部で実行済み。Nativeの相関・successor追跡はコンパイルのみ。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は ActionRuntime_HitConfirmedForInstance_ChainsOnlyMatchingSource、AIExecution_HitConfirmedTransition_TracksChildWithoutEarlyCompletion。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。正の実ダメージかつガード成功でない命中を発生元instanceへ返す。requiresHit/minElapsed/onCompletion/カスタムsignalを評価し、次のTickで遷移する。別技・古い命中・中断済み連携を除外するCoreは34件の一部で実行済み。Nativeの相関・successor追跡はコンパイルのみ。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。 2026-12-05: 2D AI経路の撤去（#271）で AIExecutionBridgeTests.cs を外した。Unityで再検証するまで未検証扱い。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "0ec2450ef86cef80f3259bdcf8bcf9a2ee194a6f2ef9c68fdcab1ff08e7acee1",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "f7777135f99a3d36edc5f240023c80a38f28dbf8d9ac3947095e3c5866293f2d",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "c0550178e4d199c27fb7ab60e275dddf3090f3d86e8a47ad6b2b55cc8f81c856",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "2d18bbd60535f3424e1d50f464aecbcebb61b5d0a3e72228983cd0d832f6aad7",
         "Assets/Tests/EditMode/ActionExecutionTests.cs": "b844cc7fa8373ec2067f71e75074aa9aa9d12737cd17995371dda3cfedfb0de4",
-        "Assets/Tests/PlayMode/AIExecutionBridgeTests.cs": "126a4acc5796c4cde23804d91deac36903e733663d89a27b1dfa39b824118905",
         "Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs": "9ae4d833a14d51e0a559ccb63980d1f519f416b9a969176fe727048894ff6f15"
       }
     }
@@ -3062,7 +2983,7 @@
       "title": "キャラ登録から共有MPの回復・判断参照・プール再取得までのRuntime接続",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "runtime_tested",
+      "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
@@ -3080,11 +3001,6 @@
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Core/AI/Companion/CompanionController.cs",
-          "symbol": "CompanionController",
-          "kind": "call"
-        },
-        {
           "file": "Assets/MyAsset/Core/Actions/SoAExecutionWorld.cs",
           "symbol": "SoAExecutionWorld.TryGetActor",
           "kind": "read"
@@ -3093,11 +3009,6 @@
           "file": "Assets/MyAsset/Core/Actions/SoAExecutionWorld.cs",
           "symbol": "SoAExecutionWorld.CommitActor",
           "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Companion/CompanionController.cs",
-          "symbol": "CompanionController.Tick",
-          "kind": "update"
         },
         {
           "file": "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs",
@@ -3126,14 +3037,10 @@
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/CompanionSharedMpFlowTests.cs",
-        "Assets/Tests/EditMode/CompanionAI_ControllerTests.cs",
-        "Assets/Tests/EditMode/CompanionAI_ManualOverrideTests.cs",
-        "Assets/Tests/EditMode/Integration_ConfusionClearedAIRetriggerTests.cs"
+        "Assets/Tests/PlayMode/CompanionSharedMpFlowTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は CompanionSharedMp_RuntimeActionAndRecovery_ExposeOneBalance、CompanionSharedMp_PoolReuse_DetachesPreviousManagerFromNewResource。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。Native共有MPの2テストは、Runtime行動消費→回復→AI条件の同残高参照と、プール再取得時の旧Manager破棄・消滅表示解除を追加しコンパイルのみ確認。real SoAを使うController/ManualOverride/混乱解除AI再判定テストもコンパイルのみで、純回帰302件の実行成功には含めない。currentMpのfloat化に伴う既存Player HUDのfloat表示もコンパイル確認済みで、シスター専用MP表示を新設した経路ではない。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は CompanionSharedMp_RuntimeActionAndRecovery_ExposeOneBalance、CompanionSharedMp_PoolReuse_DetachesPreviousManagerFromNewResource。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。Native共有MPの2テストは、Runtime行動消費→回復→AI条件の同残高参照と、プール再取得時の旧Manager破棄・消滅表示解除を追加しコンパイルのみ確認。real SoAを使うController/ManualOverride/混乱解除AI再判定テストもコンパイルのみで、純回帰302件の実行成功には含めない。currentMpのfloat化に伴う既存Player HUDのfloat表示もコンパイル確認済みで、シスター専用MP表示を新設した経路ではない。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。 2026-12-05: 2D AI経路の撤去（#271）で CompanionController、CompanionController.Tick、CompanionAI_ControllerTests.cs、CompanionAI_ManualOverrideTests.cs、Integration_ConfusionClearedAIRetriggerTests.cs を外した。Unityで再検証するまで未検証扱い。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Companion/CompanionController.cs": "492fcdf3e8119c998a4663d9df951ecfcb60eb26742a327473c6eebd7033b41d",
         "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "317c034eb6a3b84ca6d5c1e7638942bcf13f7753a70cf20c5b05ceb525bc0155",
         "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "8807adea7a937698c006a1a2ed7c5e593adec94d2d4f634aca4c7c9770efd002",
         "Assets/MyAsset/Core/Actions/SoAExecutionWorld.cs": "61a61668639775706708b0e2126590ab488c1f495f2339a19b3d66ff8a33faae",
@@ -3141,9 +3048,6 @@
         "Assets/MyAsset/Runtime/Character/CompanionCharacter.cs": "a7ee73adf043190c1c5815cb55f20e7ca6bfa760b0eb31036eb4066326500e44",
         "Assets/MyAsset/Runtime/GameManager.cs": "f7b26aa46ce72caf686bc47c221e344ecd538af828691e145d4115014b7833db",
         "Assets/MyAsset/Runtime/UI/HudController.cs": "f97aee743db07747640a634b153275480c7d17e3aed81da70723b5fd23f4baa1",
-        "Assets/Tests/EditMode/CompanionAI_ControllerTests.cs": "67f790b0a65646a154c0d73b6cb412cbbb5fb16faef5e69869b1f54b540c4f63",
-        "Assets/Tests/EditMode/CompanionAI_ManualOverrideTests.cs": "3c2502076481af36a534267e6b0f3869476a2e5f731b15569f4115895bbb1955",
-        "Assets/Tests/EditMode/Integration_ConfusionClearedAIRetriggerTests.cs": "e10e08b73d8d09e7b5b0279ae72b1f7da145fc3ffd3cf27f3555eef0107839c1",
         "Assets/Tests/PlayMode/CompanionSharedMpFlowTests.cs": "014b581b93c825d865796999a980a82862010bf18d110df5502ab1f67d330a6a"
       }
     }
@@ -4111,7 +4015,7 @@
       "title": "Player/AIの共通要求・group寿命・接地・最後MP発射",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "runtime_tested",
+      "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Character/PlayerCharacter.cs",
@@ -4141,17 +4045,16 @@
       ],
       "tests": [
         "Assets/Tests/PlayMode/PlayerActionCancellationTests.cs",
-        "Assets/Tests/PlayMode/AIExecutionBridgeTests.cs",
+        "Assets/Tests/PlayMode/ActionExecutorControllerPlayTests.cs",
         "Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.dnXbFpxZ。対象の挙動を確認した試験は AIExecution_ParallelChildCompletes_ParentKeepsGroupBusy、PlayerAction_DiveGroundContact_StartsSharedRecoveryWithoutNeutralGap、ActionRuntime_LastMpAcceptedCast_FiresWhileVanishedButNewPublicSpawnIsRejected。\n以前の記録。コード上で接続しNative回帰を追加。C#9構文のみ確認済み。Unity型/APIコンパイル・実SoA/物理/Runtime実行は未確認。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.dnXbFpxZ。対象の挙動を確認した試験は AIExecution_ParallelChildCompletes_ParentKeepsGroupBusy、PlayerAction_DiveGroundContact_StartsSharedRecoveryWithoutNeutralGap、ActionRuntime_LastMpAcceptedCast_FiresWhileVanishedButNewPublicSpawnIsRejected。\n以前の記録。コード上で接続しNative回帰を追加。C#9構文のみ確認済み。Unity型/APIコンパイル・実SoA/物理/Runtime実行は未確認。 2026-12-05: 2D AI経路の撤去（#271）で AIExecutionBridgeTests.cs を外した。Unityで再検証するまで未検証扱い。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Character/PlayerCharacter.cs": "cc741c1e51e7089a4bb6c1fbcc05061815f224439184435e8df6a2d2ce31c372",
         "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "94607765e691a07666f476e09b123e895ba4f203885e51d53437301daf1a22c5",
         "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs": "9fb2c4bcb81e619c5c411475410b3bc18e34a32c45292589723a26afb83cd847",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "2d18bbd60535f3424e1d50f464aecbcebb61b5d0a3e72228983cd0d832f6aad7",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.cs": "eaa8ff18dba28bb2d10a172c3d67190ee0a46be240df7da5577b36bcc5d2ed83",
-        "Assets/Tests/PlayMode/AIExecutionBridgeTests.cs": "126a4acc5796c4cde23804d91deac36903e733663d89a27b1dfa39b824118905",
         "Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs": "9ae4d833a14d51e0a559ccb63980d1f519f416b9a969176fe727048894ff6f15",
         "Assets/Tests/PlayMode/PlayerActionCancellationTests.cs": "ef6aff8f36945d0aa59c1f0da3847ffb41ff881edede5b4bb52b1c5346baa0af"
       }
@@ -4784,55 +4687,6 @@
     }
   },
   {
-    "feature": "AI_SharedObservation",
-    "path": {
-      "key": "native-simulation-observation",
-      "title": "中央tickで位置・資源・観測を確定してAI/移動/消滅へ反映",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "runtime_tested",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Character/BaseCharacter.cs",
-          "symbol": "BaseCharacter",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIObservationCoordinator.cs",
-          "symbol": "AIObservationCoordinator",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
-          "symbol": "JudgmentLoop",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Character/CompanionCharacter.cs",
-          "symbol": "CompanionCharacter",
-          "kind": "call"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/PlayMode/AIObservationFlowTests.cs"
-      ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。PlayMode.dnXbFpxZ。対象の挙動を確認した試験は Observation_CentralCaptureFreezesPositionsDespiteLaterLivePublications、AuthoredCompanion_PrefersStunnedAttackerOfPlayerUntilNextObservationLosesStun。\n以前の記録。コード上で接続しNative回帰を追加。C#9構文のみ確認済み。Unity型/APIコンパイル・実SoA/物理/Runtime実行は未確認。",
-      "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIObservationCoordinator.cs": "4038fc326cfee9fb16ae22bd6df39fff35b45c288b4db79df03d2ff9ea8be342",
-        "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "65cfeeb2c9f699c59fea251f50b021aef854f549e675444c91d5a1c8b6591adc",
-        "Assets/MyAsset/Runtime/Character/BaseCharacter.cs": "bfc06f683fc7cf32212ce39a5cb5311a403cb4909aeb7d2f8a73b1ac6dc35491",
-        "Assets/MyAsset/Runtime/Character/CompanionCharacter.cs": "a7ee73adf043190c1c5815cb55f20e7ca6bfa760b0eb31036eb4066326500e44",
-        "Assets/MyAsset/Runtime/GameManager.cs": "f7b26aa46ce72caf686bc47c221e344ecd538af828691e145d4115014b7833db",
-        "Assets/Tests/PlayMode/AIObservationFlowTests.cs": "a997eaae90fc4d027f070f3ff68304143e1198da6146c2ac4981b421d6138f24"
-      }
-    }
-  },
-  {
     "feature": "ActionDefinition_Compilation",
     "path": {
       "key": "immutable-definition-views",
@@ -5152,7 +5006,7 @@
       "title": "世代固定・同tick入力・全キャラ判断と物理補正",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "runtime_tested",
+      "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
@@ -5193,10 +5047,10 @@
       "tests": [
         "Assets/Tests/PlayMode/PlayerInputSamplingTests.cs",
         "Assets/Tests/PlayMode/PlayerActionCancellationTests.cs",
-        "Assets/Tests/PlayMode/AIObservationFlowTests.cs",
+        "Assets/Tests/PlayMode/CompanionAvailabilityPlayTests.cs",
         "Assets/Tests/PlayMode/CharacterPhysicsBoundaryTests.cs"
       ],
-      "notes": "2026-11-06 Unity 6000.6.8f1の本プロジェクトでGame.Tests.EditMode 2097/2097、Game.Tests.PlayMode 223/223成功。失敗・skip・inconclusive 0。正式UPMとOdin Inspector/Validator 4.1.0.0・AnyPortrait 1.7.0を使用。実行ごとのsource/依存3791件のSHAは前後一致。実Burst有効。検証記録: %TEMP%/sistergame-job-validation/regression-prep-20261106/final-native-regression-summary.json。",
+      "notes": "2026-11-06 Unity 6000.6.8f1の本プロジェクトでGame.Tests.EditMode 2097/2097、Game.Tests.PlayMode 223/223成功。失敗・skip・inconclusive 0。正式UPMとOdin Inspector/Validator 4.1.0.0・AnyPortrait 1.7.0を使用。実行ごとのsource/依存3791件のSHAは前後一致。実Burst有効。検証記録: %TEMP%/sistergame-job-validation/regression-prep-20261106/final-native-regression-summary.json。 2026-12-05: 2D AI経路の撤去（#271）で AIObservationFlowTests.cs を外した。Unityで再検証するまで未検証扱い。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Character/BaseCharacter.cs": "bfc06f683fc7cf32212ce39a5cb5311a403cb4909aeb7d2f8a73b1ac6dc35491",
         "Assets/MyAsset/Runtime/Character/CompanionCharacter.cs": "a7ee73adf043190c1c5815cb55f20e7ca6bfa760b0eb31036eb4066326500e44",
@@ -5204,7 +5058,6 @@
         "Assets/MyAsset/Runtime/Character/PlayerCharacter.cs": "36117261e52a535f7bd6f0ba6adf7a43bdb6dbe87fcafc9db13a0166a3ba53d4",
         "Assets/MyAsset/Runtime/GameManager.cs": "606684ce62e8fb27c13b49074a891a562bd9c0b9a0df8d294e51625eb3b19d17",
         "Assets/MyAsset/Runtime/Input/PlayerInputHandler.cs": "e29e9c30b7022e9e7df144b683104016ddcb35493b3980833430a632e9806f3a",
-        "Assets/Tests/PlayMode/AIObservationFlowTests.cs": "a997eaae90fc4d027f070f3ff68304143e1198da6146c2ac4981b421d6138f24",
         "Assets/Tests/PlayMode/CharacterPhysicsBoundaryTests.cs": "60e17e131156a2b699227a7d8a6929a04dcff770fca44cef8b6f81cd8fb12a47",
         "Assets/Tests/PlayMode/PlayerActionCancellationTests.cs": "ef6aff8f36945d0aa59c1f0da3847ffb41ff881edede5b4bb52b1c5346baa0af",
         "Assets/Tests/PlayMode/PlayerInputSamplingTests.cs": "77262a4729f603d36b54540dfe13c4f76fde56cd03cd1d3943bd491a0b5e2dff"
@@ -5298,7 +5151,7 @@
       "title": "3Dキャラクターを共通の世代付き個体として登録・解除",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "runtime_tested",
+      "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
@@ -5326,11 +5179,6 @@
           "kind": "output"
         },
         {
-          "file": "Assets/MyAsset/Core/AI/Core/AIObservationCoordinator.cs",
-          "symbol": "AIObservationCoordinator.Capture",
-          "kind": "read"
-        },
-        {
           "file": "Assets/MyAsset/Core/Combat/Projectile/ProjectileHitProcessor.cs",
           "symbol": "ProjectileHitProcessor.CanAffect",
           "kind": "read"
@@ -5349,9 +5197,8 @@
       "tests": [
         "Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs"
       ],
-      "notes": "3Dモーター付き個体を既存の能力値・行動・状態効果と同じGameManagerへ登録する。無効化で旧世代を解除し、再有効化で新世代を発行する。2DのAI観測・弾の対象検索は3D個体を除外する。Unity 6000.6.8f1のPlayMode 2件が成功。",
+      "notes": "3Dモーター付き個体を既存の能力値・行動・状態効果と同じGameManagerへ登録する。無効化で旧世代を解除し、再有効化で新世代を発行する。2DのAI観測・弾の対象検索は3D個体を除外する。Unity 6000.6.8f1のPlayMode 2件が成功。 2026-12-05: 2D AI経路の撤去（#271）で AIObservationCoordinator.Capture を外した。Unityで再検証するまで未検証扱い。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIObservationCoordinator.cs": "4038fc326cfee9fb16ae22bd6df39fff35b45c288b4db79df03d2ff9ea8be342",
         "Assets/MyAsset/Core/Combat/Projectile/ProjectileHitProcessor.cs": "ca6888228b0cb476bcb0fabadc05a092b7d6903104598d1de0710d66bc9a3d0e",
         "Assets/MyAsset/Core/GameManager/ActorRegistry.cs": "7a6f43444e76ff8ceb963bef0efe8578334152b3ae6b012a16bfdeb464ac46d2",
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "189cb73d9cb497c594c2c30f59ef57f41dcb0ac89542c5b2238109d42ec004e0",
@@ -6842,13 +6689,8 @@
       "title": "RuntimeのAI投影・弾照会・必要packet・表示/被弾引数を統合",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "runtime_tested",
+      "verification": "unverified",
       "steps": [
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIObservationCoordinator.cs",
-          "symbol": "AIObservationCoordinator.Capture",
-          "kind": "entry"
-        },
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
           "symbol": "GameManager.ObservedPosition",
@@ -6892,9 +6734,8 @@
         "Assets/Tests/EditMode/ProjectileManagerLifecycleTests.cs",
         "Assets/Tests/PlayMode/CombatTargetPolicyPlayTests.cs"
       ],
-      "notes": "2026-11-06 Unity 6000.6.8f1の本プロジェクトでGame.Tests.EditMode 2097/2097、Game.Tests.PlayMode 223/223成功。失敗・skip・inconclusive 0。正式UPMとOdin Inspector/Validator 4.1.0.0・AnyPortrait 1.7.0を使用。実行ごとのsource/依存3791件のSHAは前後一致。実Burst有効。検証記録: %TEMP%/sistergame-job-validation/regression-prep-20261106/final-native-regression-summary.json。",
+      "notes": "2026-11-06 Unity 6000.6.8f1の本プロジェクトでGame.Tests.EditMode 2097/2097、Game.Tests.PlayMode 223/223成功。失敗・skip・inconclusive 0。正式UPMとOdin Inspector/Validator 4.1.0.0・AnyPortrait 1.7.0を使用。実行ごとのsource/依存3791件のSHAは前後一致。実Burst有効。検証記録: %TEMP%/sistergame-job-validation/regression-prep-20261106/final-native-regression-summary.json。 2026-12-05: 2D AI経路の撤去（#271）で AIObservationCoordinator.Capture を外した。Unityで再検証するまで未検証扱い。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIObservationCoordinator.cs": "74dca1f8766c30731fcee7837ab7e7b0be4bee540ba8537f904db2d3f3e6c3b6",
         "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "04324e7b4f86794cb60224cb527864138a1876439eef1a43c40a2711dd0919d7",
         "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs": "b729f0228859cf288d59b7fe18a54536de6a3b2496dd86cd0d5f3f165672ea9b",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "4ea6b4ad856310a0cacccd7a9c2869acd04224eba737370335a09c413a78d453",
@@ -7348,138 +7189,6 @@
     }
   },
   {
-    "feature": "AICore_BurstDecisionPipeline",
-    "path": {
-      "key": "baked-mode-rules",
-      "title": "AI設定変更時の全モード平坦化と判定用配列構築",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "runtime_tested",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/ModeController.cs",
-          "symbol": "ModeController.SetModes",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs",
-          "symbol": "AICompiledMode.AICompiledMode",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
-          "symbol": "JudgmentLoop.SetMode",
-          "kind": "update"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
-          "symbol": "AIDecisionSystem.RebuildPrograms",
-          "kind": "write"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/EditMode/AIDecisionSystemTests.cs"
-      ],
-      "notes": "2026-11-06 Unity 6000.6.8f1の本プロジェクトでGame.Tests.EditMode 2097/2097、Game.Tests.PlayMode 223/223成功。失敗・skip・inconclusive 0。正式UPMとOdin Inspector/Validator 4.1.0.0・AnyPortrait 1.7.0を使用。実行ごとのsource/依存3791件のSHAは前後一致。実Burst有効。検証記録: %TEMP%/sistergame-job-validation/regression-prep-20261106/final-native-regression-summary.json。",
-      "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "f24322ffb30e51dcf0d87cd923eecede1bb90cea7a6fbd75babd543f90e7604b",
-        "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs": "9b3437b25ae3d9b8cd673754ee90cef0cab0812dc6426453d52647d883a0c403",
-        "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "cd2881af15ced669bbbd6a494dede00912af6429211c0ebd2f05dba32d9e58f0",
-        "Assets/MyAsset/Core/AI/Core/ModeController.cs": "80da51a328f0e3de9f4444eb11a38600d2a0b8e3da1479c1c706a0b8c793d8cd",
-        "Assets/Tests/EditMode/AIDecisionSystemTests.cs": "92341bc73da658ad0670551f49a61f188f11764ff87066b56f748359f21c060f"
-      }
-    }
-  },
-  {
-    "feature": "AICore_BurstDecisionPipeline",
-    "path": {
-      "key": "snapshot-job-apply",
-      "title": "共通数値スナップショットから並列AI判定しメインで行動適用",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "runtime_tested",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.SimulationTick",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Core/GameManager/SimulationTickRunner.cs",
-          "symbol": "SimulationTickRunner.Run",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIObservationCoordinator.cs",
-          "symbol": "AIObservationCoordinator.Capture",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Character/EnemyCharacter.cs",
-          "symbol": "EnemyCharacter.PrepareAIDecisionTick",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
-          "symbol": "JudgmentLoop.PrepareTick",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
-          "symbol": "AIDecisionSystem.CaptureWorld",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
-          "symbol": "AIDecisionSystem.Schedule",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
-          "symbol": "AIQueryKernel.Decide",
-          "kind": "output"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
-          "symbol": "AIDecisionSystem.CompleteAndApply",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.CanApplyAIDecision",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
-          "symbol": "JudgmentLoop.ApplyDecision",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/ActionExecutor.cs",
-          "symbol": "ActionExecutor.Execute",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/EditMode/AIDecisionSystemTests.cs",
-        "Assets/Tests/EditMode/Performance_BaselineBenchmarks.cs"
-      ],
-      "notes": "2026-11-06 Unity 6000.6.8f1の本プロジェクトでGame.Tests.EditMode 2097/2097、Game.Tests.PlayMode 223/223成功。失敗・skip・inconclusive 0。正式UPMとOdin Inspector/Validator 4.1.0.0・AnyPortrait 1.7.0を使用。実行ごとのsource/依存3791件のSHAは前後一致。実Burst有効。検証記録: %TEMP%/sistergame-job-validation/regression-prep-20261106/final-native-regression-summary.json。",
-      "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs": "9b3437b25ae3d9b8cd673754ee90cef0cab0812dc6426453d52647d883a0c403",
-        "Assets/MyAsset/Core/AI/Core/AIObservationCoordinator.cs": "74dca1f8766c30731fcee7837ab7e7b0be4bee540ba8537f904db2d3f3e6c3b6",
-        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "e661ab4c2e6628382717570294ac155fcdd12d61d9894c28e8567683a16c6902",
-        "Assets/MyAsset/Core/AI/Core/ActionExecutor.cs": "34e14eb01d059accb9476afc0c02601725ba6e67293f72ab75f33f5e3ccabc96",
-        "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "cd2881af15ced669bbbd6a494dede00912af6429211c0ebd2f05dba32d9e58f0",
-        "Assets/MyAsset/Core/GameManager/SimulationTickRunner.cs": "6d502978045eeb1339e60b35f0b2e56e59732c6927283d6611480784b088a857",
-        "Assets/MyAsset/Runtime/Character/EnemyCharacter.cs": "66a3c3f1d534989b14791f7a3eed4a977cffae75c3c5820d2e3c93490ab2e44c",
-        "Assets/MyAsset/Runtime/GameManager.cs": "921e0e01b5f9a7128b903477d546612330800c536e86eba1a72b6297941d2006",
-        "Assets/Tests/EditMode/AIDecisionSystemTests.cs": "92341bc73da658ad0670551f49a61f188f11764ff87066b56f748359f21c060f",
-        "Assets/Tests/EditMode/Performance_BaselineBenchmarks.cs": "c962db4c5067a25815132aa52539e78b3366b85eee2ff476a38bcb1d9527d628"
-      }
-    }
-  },
-  {
     "feature": "AICore_TerrainDecisionDataFlow",
     "path": {
       "key": "gate-observed-native-3d-sister-actions-by-target-line-of-sight",
@@ -7535,7 +7244,7 @@
       "title": "3Dでシスターに成立した命中を最終攻撃者の選択へ渡す",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "runtime_tested",
+      "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
@@ -7563,11 +7272,6 @@
           "kind": "write"
         },
         {
-          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
-          "symbol": "AIDecisionSystem.NativeWorld.TryGetLastAttacker",
-          "kind": "read"
-        },
-        {
           "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
           "symbol": "AIQueryKernel.SelectTarget",
           "kind": "output"
@@ -7575,18 +7279,15 @@
       ],
       "tests": [
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
-        "Assets/Tests/EditMode/AIObservationContextTests.cs",
-        "Assets/Tests/EditMode/AIDecisionSystemTests.cs"
+        "Assets/Tests/EditMode/AIObservationContextTests.cs"
       ],
-      "notes": "確定した正のダメージの発生元を現在の個体観測と照合する。遮蔽中は発生元や別の敵を選ばず、視認できた場合に選択する。セーブ復元前に成立した命中や、登録世代が一致しない発生元は選択へ渡さない。ダメージスコアの観測とは独立する。Unity 6000.6.8f1 の CompanionController3DPlayTests 8件と AIObservationContextTests・AIDecisionSystemTests 計66件が成功。スロット復元でも管理と個体の登録世代を保ち、復元前の命中を選択せず、復元後に成立した命中から再開することを確認した。 統合9d9d4c5でUnity 6000.6.8f1の対象PlayModeが成功（PlayMode.OFK1FSV9）。命中した攻撃者だけを視認時に選択し、スロット復元前に記録した攻撃者を引き継がないことを確認した。EditModeの観測と判断の全74件も成功（EditMode.byH89XtV）。",
+      "notes": "確定した正のダメージの発生元を現在の個体観測と照合する。遮蔽中は発生元や別の敵を選ばず、視認できた場合に選択する。セーブ復元前に成立した命中や、登録世代が一致しない発生元は選択へ渡さない。ダメージスコアの観測とは独立する。Unity 6000.6.8f1 の CompanionController3DPlayTests 8件と AIObservationContextTests・AIDecisionSystemTests 計66件が成功。スロット復元でも管理と個体の登録世代を保ち、復元前の命中を選択せず、復元後に成立した命中から再開することを確認した。 統合9d9d4c5でUnity 6000.6.8f1の対象PlayModeが成功（PlayMode.OFK1FSV9）。命中した攻撃者だけを視認時に選択し、スロット復元前に記録した攻撃者を引き継がないことを確認した。EditModeの観測と判断の全74件も成功（EditMode.byH89XtV）。 2026-12-05: 2D AI経路の撤去（#271）で AIDecisionSystem.NativeWorld.TryGetLastAttacker、AIDecisionSystemTests.cs を外した。Unityで再検証するまで未検証扱い。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs": "c7e165ecc768241921adfc359faa4aa5f4462b4dc5f39a33fe4b4535a2d08f56",
         "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "e84f5004e78ab2e82fed55eedd5e90a3a9f69b0bdafa32651d9bf666060894f8",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "90e2110cbd914bd821848138645c50097e07e358288916aa1d3d34bca9fc4f14",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "f7777135f99a3d36edc5f240023c80a38f28dbf8d9ac3947095e3c5866293f2d",
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "004afbec151b9ce022ca4e6aeeb4ff47bfbc9f6250875c7498d13c80118ba61c",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "bee0c495ae1619f5a0659dde2f3267477c4828fc8155b82d97c894afe4c7d7fe",
-        "Assets/Tests/EditMode/AIDecisionSystemTests.cs": "d09ddd70f0ccc34b03a08b85cc0b103c3236fb986c1999e630af90fbdbff1a65",
         "Assets/Tests/EditMode/AIObservationContextTests.cs": "28b6c88ab5c6ccce4328a7bdd398e3720c06b4a9f4c245bb7c39638f042097b6",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "c2a473f68c29742b305c8bfa995b043797f5b86c5541bcb5208c5f6ce765fde9"
       }
@@ -11097,7 +10798,7 @@
       "title": "AI作者の必要MP・スタミナ条件を観測値と同じ単位へ揃える",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "runtime_tested",
+      "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/ScriptableObjects/AIInfo.cs",
@@ -11125,11 +10826,6 @@
           "kind": "read"
         },
         {
-          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
-          "symbol": "AIDecisionSystem.NativeWorld.TryGetActor",
-          "kind": "read"
-        },
-        {
           "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
           "symbol": "AIQueryKernel.TryConditionValue",
           "kind": "call"
@@ -11142,12 +10838,10 @@
       ],
       "tests": [
         "Assets/Tests/EditMode/AIInfoConverterTests.cs",
-        "Assets/Tests/EditMode/AIDecisionSystemTests.cs",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
       ],
-      "notes": "AI-08。作者の必要MPとスタミナを行動者の現在量に対する小数の下限として評価する。必要MP20なら15/50で不成立、30/200で成立。条件不成立時も既定行動へのフォールバックで必要量を迂回できない。3Dシスターの戦術UIは「現在MP」「現在スタミナ」の小数閾値を保存し、旧MP・スタミナ割合の番号と整数閾値を維持する。共通の観測・同期・Jobs判定を使用する。遠征スロットのAIプリセット復元は persist-custom-ai-presets で追跡する。 Unity 6000.6.8f1で現在量と旧比率、別行動へのフォールバック、有限値と標的、3DシスターのUIと範囲入力を検証。",
+      "notes": "AI-08。作者の必要MPとスタミナを行動者の現在量に対する小数の下限として評価する。必要MP20なら15/50で不成立、30/200で成立。条件不成立時も既定行動へのフォールバックで必要量を迂回できない。3Dシスターの戦術UIは「現在MP」「現在スタミナ」の小数閾値を保存し、旧MP・スタミナ割合の番号と整数閾値を維持する。共通の観測・同期・Jobs判定を使用する。遠征スロットのAIプリセット復元は persist-custom-ai-presets で追跡する。 Unity 6000.6.8f1で現在量と旧比率、別行動へのフォールバック、有限値と標的、3DシスターのUIと範囲入力を検証。 2026-12-05: 2D AI経路の撤去（#271）で AIDecisionSystem.NativeWorld.TryGetActor、AIDecisionSystemTests.cs を外した。Unityで再検証するまで未検証扱い。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs": "aa2c01b9a990e548309cb9e1b4971ee4b28e5b108eafbc2744a799be89affb15",
         "Assets/MyAsset/Core/AI/Core/AIInfoConverter.cs": "91821e0796abfe619ad4a34223de66fa0ff02336d5d2de5524d6aeac27aef8e7",
         "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "c2dcb086968f8e9bba0b8d9e908dc9049fb01b4e371895a637bb9e1a80c8afb8",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "90e2110cbd914bd821848138645c50097e07e358288916aa1d3d34bca9fc4f14",
@@ -11155,7 +10849,6 @@
         "Assets/MyAsset/Core/ScriptableObjects/AIInfo.cs": "7c62ccf2f16b9c0c7ea08007209280bd8f015c6359819f9bdd7af29c41624e4b",
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "20b10306db375277be736cfcd764695a6ee78f2453e9025904cb0efde06ef22d",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.Conditions.cs": "e9edaa0efcc4013cd6a57b2111f3e7f3aabef29ed209abbaf88cabea0a9c9281",
-        "Assets/Tests/EditMode/AIDecisionSystemTests.cs": "d09ddd70f0ccc34b03a08b85cc0b103c3236fb986c1999e630af90fbdbff1a65",
         "Assets/Tests/EditMode/AIInfoConverterTests.cs": "e94632ff48ccf0e0f0a4f87b5f8c29b3c3d69ebeaac5a2a606858cc7f70f6a1b",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "cd5eec517f45dee3d47e7aa3eab68e34a59fbe2a2dcac3ebee6e7263a26af4a9"
       }
@@ -11664,50 +11357,6 @@
   {
     "feature": "AICore_TerrainDecisionDataFlow",
     "path": {
-      "key": "profile-observed-2d-target-sight",
-      "title": "Physics2Dの射線観測と同期・Burstへの受け渡しを計測する",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "runtime_tested",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.CaptureTargetLineOfSight",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
-          "symbol": "AIObservationContext.SetTargetLineOfSight",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
-          "symbol": "AIDecisionSystem.CaptureWorld",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
-          "symbol": "AIQueryKernel.TryConditionValue",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/PlayMode/Performance_ObservedTargetLineOfSightTests.cs"
-      ],
-      "notes": "遮蔽物のある物理シーンで、射線を使う4体と16体を計測した。遮蔽・通過・未取得を照合し、同じ観測で全個体の標的と行動が一致した。射線の計測、Nativeコピーと判断時間、計測スレッドのGCを記録した。 Unity 6000.6.8f1でPerformance_ObservedTargetLineOfSightTests 2件が成功。",
-      "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs": "9b3437b25ae3d9b8cd673754ee90cef0cab0812dc6426453d52647d883a0c403",
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "bcf92cc04d8a00644e5e64165036f273ed6668d6276e1f863cfcbc7af5fe6c6e",
-        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "e661ab4c2e6628382717570294ac155fcdd12d61d9894c28e8567683a16c6902",
-        "Assets/MyAsset/Runtime/GameManager.cs": "921e0e01b5f9a7128b903477d546612330800c536e86eba1a72b6297941d2006",
-        "Assets/Tests/PlayMode/Performance_ObservedTargetLineOfSightTests.cs": "d7a7e164aada3c7a2a82e1bbf84965c0fba1f775e3b95f7a1b78409c1b33ea58",
-        "docs/reports/experiments/2026-11-24_ai-terrain-gimmicks.md": "cf2595803346f300bd75fb9bace5de253b6dda0323c046055b2d54f3512120a6"
-      }
-    }
-  },
-  {
-    "feature": "AICore_TerrainDecisionDataFlow",
-    "path": {
       "key": "combat-approach-route",
       "title": "戦闘接近の候補評価と選んだ経路の受け渡し",
       "implementation_status": "implemented",
@@ -12080,73 +11729,6 @@
   {
     "feature": "AICore_TerrainDecisionDataFlow",
     "path": {
-      "key": "gate-observed-2d-actions-by-target-line-of-sight",
-      "title": "2Dの行動に現在の標的への同じtickの射線を使う",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "runtime_tested",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIInfoConverter.cs",
-          "symbol": "AIInfoConverter.ConvertModes",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.CaptureTargetLineOfSight",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
-          "symbol": "AIObservationContext.SetTargetLineOfSight",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
-          "symbol": "AIDecisionSystem.CaptureWorld",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
-          "symbol": "AIQueryKernel.TryConditionValue",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
-          "symbol": "JudgmentLoop.ApplyDecision",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/EditMode/AIInfoConverterTests.cs",
-        "Assets/Tests/EditMode/AIDecisionSystemTests.cs",
-        "Assets/Tests/PlayMode/SceneGimmickCombatTests.cs",
-        "Assets/Tests/EditMode/AICore_JudgmentLoopTests.cs"
-      ],
-      "notes": "2Dの射線条件を使う判断だけで、同一物理シーンの観測者と標的の組を固定tickに照会する。同期とBurstは世代付きペアで同じ結果を使う。遮蔽と未観測は条件を成立させず、待機などへ進む。試作の既存の範囲攻撃は壁がある場合に待機し、射線が通ると同じ標的への実行を開始する。 Unity 6000.6.8f1でAIInfoConverterTests 18件、AIDecisionSystemTests 33件、SceneGimmickCombatTests 20件が成功。 同じ行動を選ぶ射線付き・射線なしのルールが混在しても、明示された既定行動を保つ。",
-      "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "3bc7d56abc2848a01762ac811975950fb2f99a1c731bfe6e4806863f62da4794",
-        "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs": "63402fd54528711e3838088c74f7ed879f204bb0b28533af00135a103bcc8e0b",
-        "Assets/MyAsset/Core/AI/Core/AIInfoConverter.cs": "10d55c996bbc86a080d47f53bff34b5cdc239bcda1d80a9480fc0461b7db9bc0",
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "b1a9d42549ebcf7572f72b0723c42a24e9a6647f3ca9b19689f9a9eb5910d06e",
-        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b333e2aadf452130ec3aea273f62e7dce56f96eced210c9ef2b2343f36493193",
-        "Assets/MyAsset/Core/AI/Core/ConditionEvaluator.Compat.cs": "a097e1a78491c055324571caf951b45efe4af2df37bac48f26bf1e6bb9d53bf5",
-        "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "3741d244d117f332dee2adfd21d684c93c762b0273cccfeb195d763beaf8d09b",
-        "Assets/MyAsset/Core/Common/Enums.cs": "840fc43144be2f92b5fde23d24cdd084bbf4892fff24e56e48c2e4f07a5faee0",
-        "Assets/MyAsset/Data/PLACEHOLDER_GroundBurstEnemyAI.asset": "5951d10fc7664eb29b37f4a934ba4032eb060c1c01f01d9e89d9a961927ff3e6",
-        "Assets/MyAsset/Runtime/Character/BaseCharacter.Physics.cs": "4377d65bd30083e7b776aa5a6a81c9ce35bf5d4d5a08e1659e334ecf61b44ae1",
-        "Assets/MyAsset/Runtime/GameManager.cs": "606684ce62e8fb27c13b49074a891a562bd9c0b9a0df8d294e51625eb3b19d17",
-        "Assets/Tests/EditMode/AIDecisionSystemTests.cs": "3483456cdff50c7d785b874c8486844fce8f8f7acaa8fe1bcb2a67433fc6aeff",
-        "Assets/Tests/EditMode/AIInfoConverterTests.cs": "80b5a165140eaf6d9388bebe21412e4b27e1397817b593bb9af0a3eee622f9b8",
-        "Assets/Tests/PlayMode/SceneGimmickCombatTests.cs": "86f2728c15ac83d5bc27f621e2f78007344773f4edf9ecb11b3505a4b048a689",
-        "designs/systems/AICore.md": "546759de1f279bc1c686bb1c184e5497645493aba66eff82644f7ae169f1f8b7",
-        "Assets/Tests/EditMode/AICore_JudgmentLoopTests.cs": "7fc880d218fdd5da85376a563ca5712c69e0cde486d6b541da91d90873109e52"
-      }
-    }
-  },
-  {
-    "feature": "AICore_TerrainDecisionDataFlow",
-    "path": {
       "key": "use-scene-gimmick",
       "title": "3Dの爆発物を攻撃と遭遇AIで起爆し、作者指定の連動先へつなぐ",
       "implementation_status": "implemented",
@@ -12350,69 +11932,6 @@
   {
     "feature": "AICore_TerrainDecisionDataFlow",
     "path": {
-      "key": "lead-observed-pursuer-to-contact-plate",
-      "title": "2Dの誘導役が追跡する敵を接触板へ連れてくる",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "runtime_tested",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Runtime/AI/AISceneGimmickController.cs",
-          "symbol": "AISceneGimmickController.Capture",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
-          "symbol": "AIDecisionSystem.CaptureWorld",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
-          "symbol": "AIQueryKernel.TryChooseGimmick",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/AI/AISceneGimmickController.cs",
-          "symbol": "AISceneGimmickController.TryActivate",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs",
-          "symbol": "ActionExecutorController.DispatchGimmick / RefreshLureMovement",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
-          "symbol": "GameActionRuntime.TrySetLocomotion",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/AI/AISceneGimmickController.cs",
-          "symbol": "AISceneGimmickController.TryTargetContact / Activate",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/EditMode/SceneGimmickDecisionTests.cs",
-        "Assets/Tests/PlayMode/SceneGimmickCombatTests.cs"
-      ],
-      "notes": "接触板の先に退避地点を置く。観測した敵が誘導役を狙い、平坦な進路を使える場合に板を予約する。誘導役は既存の歩行アクションで退避地点に進み、敵自身の歩行で板に接触して一度だけ作動する。追跡対象が変わった場合は予約を解除する。同期とBurstで同一の標的と装置を選ぶ。 Unity 6000.6.8f1でSceneGimmickDecisionTests 20件、SceneGimmickCombatTests 24件が成功。 同じ観測で二人が競合した場合の予約、期限切れ後の再予約、回避・逃走・被弾による解除を確認した。",
-      "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs": "63402fd54528711e3838088c74f7ed879f204bb0b28533af00135a103bcc8e0b",
-        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b333e2aadf452130ec3aea273f62e7dce56f96eced210c9ef2b2343f36493193",
-        "Assets/MyAsset/Core/AI/Core/AISceneGimmick.cs": "4be7a547c774aab354426fc1fb9adffa625b422c4905ebe75985bbb034ca1506",
-        "Assets/MyAsset/Runtime/AI/AISceneGimmickController.cs": "2b9e34ff0ac9a5c262654f2dd4574555618064dba814ccbd0332eb7d4ebc33ad",
-        "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs": "9fb2c4bcb81e619c5c411475410b3bc18e34a32c45292589723a26afb83cd847",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "ff140f2a17435128b6fc5a93c6fb465a5d772587e7f966b9633ad7d0ceeebf63",
-        "Assets/Tests/EditMode/SceneGimmickDecisionTests.cs": "84d5aed6c833c57541d20c501901d695d8389b1f9eea0492d14d4f6994b0dd1b",
-        "Assets/Tests/PlayMode/SceneGimmickCombatTests.cs": "86f2728c15ac83d5bc27f621e2f78007344773f4edf9ecb11b3505a4b048a689",
-        "designs/systems/AICore.md": "546759de1f279bc1c686bb1c184e5497645493aba66eff82644f7ae169f1f8b7"
-      }
-    }
-  },
-  {
-    "feature": "AICore_TerrainDecisionDataFlow",
-    "path": {
       "key": "detonate-2d-prop-with-melee",
       "title": "2Dの近接攻撃が当たった爆発物から火属性ダメージを与える",
       "implementation_status": "implemented",
@@ -12458,277 +11977,6 @@
         "Assets/MyAsset/Runtime/Combat/HitBox.cs": "21d935ac4c134a333d4f9405ac7fda35bd36ff9ebd48b10bfa4246e0ad54895b",
         "Assets/Tests/PlayMode/ExplosiveProp2DPlayTests.cs": "5a7a5d02a43c53f9129a993ab1669c2f33be944e25a2cbe49bd993b313ad6133",
         "designs/systems/AICore.md": "546759de1f279bc1c686bb1c184e5497645493aba66eff82644f7ae169f1f8b7"
-      }
-    }
-  },
-  {
-    "feature": "AICore_TerrainDecisionDataFlow",
-    "path": {
-      "key": "arm-observed-target-contact-plate",
-      "title": "AIが選んだ敵の接触で2Dの罠を一度だけ作動させる",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "runtime_tested",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Runtime/AI/AISceneGimmickController.cs",
-          "symbol": "AISceneGimmickController.Capture",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
-          "symbol": "AIQueryKernel.TryChooseGimmick",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/AI/AISceneGimmickController.cs",
-          "symbol": "AISceneGimmickController.TryActivate",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/AI/AISceneGimmickController.cs",
-          "symbol": "AISceneGimmickController.TryTargetContact",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/AI/AISceneGimmickController.cs",
-          "symbol": "AISceneGimmickController.Activate",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/PlayMode/SceneGimmickCombatTests.cs"
-      ],
-      "notes": "固定tickの装置選択で罠を準備し、指定された敵の世代と物理ワールドの実接触を照合する。選択外の敵や別のセンサーでは発動せず、味方が効果範囲にいる間は待つ。安全な接触で扉が一度だけ動き、標的の再登録後は新しい観測が必要になる。 Unity 6000.6.8f1でSceneGimmickCombatTests 22件が成功。 一度に一人の予約を受理し、失効済みの操作で新しい予約を解除しない。",
-      "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b333e2aadf452130ec3aea273f62e7dce56f96eced210c9ef2b2343f36493193",
-        "Assets/MyAsset/Runtime/AI/AISceneGimmickController.cs": "2b9e34ff0ac9a5c262654f2dd4574555618064dba814ccbd0332eb7d4ebc33ad",
-        "Assets/Tests/PlayMode/SceneGimmickCombatTests.cs": "86f2728c15ac83d5bc27f621e2f78007344773f4edf9ecb11b3505a4b048a689",
-        "designs/systems/AICore.md": "546759de1f279bc1c686bb1c184e5497645493aba66eff82644f7ae169f1f8b7"
-      }
-    }
-  },
-  {
-    "feature": "AICore_TerrainDecisionDataFlow",
-    "path": {
-      "key": "activate-observed-gimmick",
-      "title": "戦闘標的に効くスイッチを選び、起動直前に安全を再確認する",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "runtime_tested",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.CaptureSimulationObservation",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIObservationCoordinator.cs",
-          "symbol": "AIObservationCoordinator.Capture",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/AI/AISceneGimmickController.cs",
-          "symbol": "AISceneGimmickController.Capture",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
-          "symbol": "AIObservationContext.AddGimmick",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
-          "symbol": "AIDecisionSystem.CaptureWorld",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
-          "symbol": "AIQueryKernel.Decide",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
-          "symbol": "AIQueryKernel.TryChooseGimmick",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AISceneGimmick.cs",
-          "symbol": "AISceneGimmick.WillAffectTarget",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AISceneGimmick.cs",
-          "symbol": "AISceneGimmick.ThreatensFriendly",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
-          "symbol": "JudgmentLoop.ApplyDecision",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/ActionExecutor.cs",
-          "symbol": "ActionExecutor.ExecuteInteraction",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs",
-          "symbol": "ActionExecutorController.Dispatch",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/AI/AISceneGimmickController.cs",
-          "symbol": "AISceneGimmickController.TryActivate",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/AI/AISceneGimmickController.cs",
-          "symbol": "AISceneGimmickController.onActivated",
-          "kind": "event"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/EditMode/ActionAuthoringCommandTests.cs",
-        "Assets/Tests/EditMode/SceneGimmickDecisionTests.cs",
-        "Assets/Tests/PlayMode/SceneGimmickCombatTests.cs"
-      ],
-      "notes": "Unity 6000.6.8f1の最終回帰でSceneGimmickDecisionTests（EditMode 18件）、SceneGimmickCombatTests（PlayMode 19件）がすべて成功。敵のAIInfoから中央tickで選択した敵に届く装置を操作し、OnActivatedで扉のColliderを無効にした。同期とBurstは同じ観測tick・ActorRef・装置IDと世代を使い、同距離では登録順を逆にしても同じ装置を選ぶ。ObjectNearbyは物理ワールド、操作圏、操作者ごとの遮蔽を反映し、未観測と既知の0件を区別する。遅延があるときは等速で着弾時の敵位置と味方の移動区間を判定する。実行直前に世代・使用可否・遮蔽・巻き込み・行動制限を再検査し、競合する二者は1回だけ起動する。シスターがプレイヤーの退出までガードし、敵だけが残ってから1回発動する4tickをPlayModeで確認した。型付き要求と拒否時の通常行動はEditModeで確認した。再現手順はdocs/reports/experiments/2026-11-24_ai-terrain-gimmicks.md。",
-      "verification_hashes": {
-        "Assets/MyAsset/Runtime/GameManager.cs": "606684ce62e8fb27c13b49074a891a562bd9c0b9a0df8d294e51625eb3b19d17",
-        "Assets/MyAsset/Core/AI/Core/AIObservationCoordinator.cs": "4038fc326cfee9fb16ae22bd6df39fff35b45c288b4db79df03d2ff9ea8be342",
-        "Assets/MyAsset/Runtime/AI/AISceneGimmickController.cs": "2b9e34ff0ac9a5c262654f2dd4574555618064dba814ccbd0332eb7d4ebc33ad",
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "b1a9d42549ebcf7572f72b0723c42a24e9a6647f3ca9b19689f9a9eb5910d06e",
-        "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs": "63402fd54528711e3838088c74f7ed879f204bb0b28533af00135a103bcc8e0b",
-        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b333e2aadf452130ec3aea273f62e7dce56f96eced210c9ef2b2343f36493193",
-        "Assets/MyAsset/Core/AI/Core/AISceneGimmick.cs": "4be7a547c774aab354426fc1fb9adffa625b422c4905ebe75985bbb034ca1506",
-        "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "3741d244d117f332dee2adfd21d684c93c762b0273cccfeb195d763beaf8d09b",
-        "Assets/MyAsset/Core/AI/Core/ActionExecutor.cs": "8a1b19a6c4f8588f693b4ef9a4cc2e7bb01203304e2a6a2f376355bf99540e06",
-        "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs": "9fb2c4bcb81e619c5c411475410b3bc18e34a32c45292589723a26afb83cd847",
-        "Assets/Tests/EditMode/ActionAuthoringCommandTests.cs": "04218e0c063ce76af7de510ac50cad5943db6693088dbeb7a1b16a5115f94a7f",
-        "Assets/Tests/EditMode/SceneGimmickDecisionTests.cs": "84d5aed6c833c57541d20c501901d695d8389b1f9eea0492d14d4f6994b0dd1b",
-        "Assets/Tests/PlayMode/SceneGimmickCombatTests.cs": "86f2728c15ac83d5bc27f621e2f78007344773f4edf9ecb11b3505a4b048a689",
-        "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "3bc7d56abc2848a01762ac811975950fb2f99a1c731bfe6e4806863f62da4794",
-        "Assets/MyAsset/Core/AI/Core/AIInfoConverter.cs": "10d55c996bbc86a080d47f53bff34b5cdc239bcda1d80a9480fc0461b7db9bc0",
-        "Assets/MyAsset/Core/ScriptableObjects/AIInfo.cs": "d71ec91bd583f69425085ad1d5d0f875bb55a633e816b2488804576db4933bdc",
-        "Assets/MyAsset/Core/Actions/ActionCommand.cs": "c0f900acb94d94aa148ed3cd0c055b14ee078a4a53f5f9acdad5609ecd6b1003",
-        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "906affd99f13b1d343389f12e8cf59e9e9f396eebcc43cb2b44d9427016616c8",
-        "Assets/Tests/PlayMode/TestSceneHelper.cs": "97fdfe13f5f83a5f18c7f2f5cf8b628c04673c80635713712cf509e83c69903c"
-      }
-    }
-  },
-  {
-    "feature": "AICore_TerrainDecisionDataFlow",
-    "path": {
-      "key": "select-observed-threat-and-stun",
-      "title": "プレイヤーを狙う敵とスタン残り時間を観測して標的を選ぶ",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "runtime_tested",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.CaptureSimulationObservation",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIObservationCoordinator.cs",
-          "symbol": "AIObservationCoordinator.Capture",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AITargetRelations.cs",
-          "symbol": "AITargetRelations.CopyTo",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
-          "symbol": "AIObservationContext.RecordTarget",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIObservationCoordinator.cs",
-          "symbol": "AIObservationCoordinator.CaptureStunRemaining",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/Damage/StatusEffectStore.cs",
-          "symbol": "StatusEffectStore.CopyActiveEffects",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
-          "symbol": "AIObservationContext.SetStunRemaining",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
-          "symbol": "AIObservationContext.SetProtectedPlayer",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
-          "symbol": "AIDecisionSystem.CaptureWorld",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
-          "symbol": "AIQueryKernel.SelectTarget",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
-          "symbol": "AIQueryKernel.MatchesFilter",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs",
-          "symbol": "AIDecisionResult",
-          "kind": "output"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
-          "symbol": "JudgmentLoop.ApplyDecision",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AITargetRelations.cs",
-          "symbol": "AITargetRelations.SetTarget",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/EditMode/AIObservationContextTests.cs",
-        "Assets/Tests/EditMode/AIDecisionSystemTests.cs",
-        "Assets/Tests/EditMode/AIInfoConverterTests.cs",
-        "Assets/Tests/EditMode/Integration_CompanionAISettingsFlowTests.cs",
-        "Assets/Tests/PlayMode/AIObservationFlowTests.cs"
-      ],
-      "notes": "AIInfoのモードや仲間AI設定の標的フィルターで、候補が登録プレイヤーを狙うこと、スタン残り秒数が固定値を超えることを個別に指定できる。0秒の設定はスタン条件を無効にする。両方指定した場合は同一候補で照合する。中央tickでActorRef世代ごとの標的関係と有効なStunの残り時間を捕捉し、同期とBurstは同じ観測を読む。未観測の攻撃先と確認済みの標的なし、未知の残り時間と確認済み0秒を区別する。護衛対象は選択条件の入力で、判断結果の戦闘標的には選ばれた敵を渡す。行動側のCoolTimeReady／TargetStatusEffectトリガーは変換対象外のため、それを要求する行動は通常ルールや既定行動に採用しない。護衛対象への攻撃人数が変わらず攻撃先だけが入れ替わる場合と、スタン解除の次tickで通常の距離順に戻る場合をUnity 6000.6.8f1で確認した。PlayModeのシスターは残り1.9秒（設定1秒）の攻撃者を選び、効果を解除した次の観測で残り0秒となって近い敵へ切り替わった。距離上限は境界を含み、残り時間は指定秒と等しければ不成立。接近・硬直・予備動作から初撃時刻を求める比較はcombat-approach-route、味方に任せた攻撃の命中・空振り・期限はterrain-aware-action-selectionで追う。",
-      "verification_hashes": {
-        "Assets/MyAsset/Runtime/GameManager.cs": "606684ce62e8fb27c13b49074a891a562bd9c0b9a0df8d294e51625eb3b19d17",
-        "Assets/MyAsset/Core/AI/Core/AIObservationCoordinator.cs": "4038fc326cfee9fb16ae22bd6df39fff35b45c288b4db79df03d2ff9ea8be342",
-        "Assets/MyAsset/Core/AI/Core/AITargetRelations.cs": "4ce51288ec1aed9c56768ce5504bce875875e9eba5a0dddaa73c745cdac46a4a",
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "b1a9d42549ebcf7572f72b0723c42a24e9a6647f3ca9b19689f9a9eb5910d06e",
-        "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "aee886ffbd568c92f48d92961e91e145a68e81b50950bf0177ca2f46f3a005a9",
-        "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs": "63402fd54528711e3838088c74f7ed879f204bb0b28533af00135a103bcc8e0b",
-        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b333e2aadf452130ec3aea273f62e7dce56f96eced210c9ef2b2343f36493193",
-        "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "3bc7d56abc2848a01762ac811975950fb2f99a1c731bfe6e4806863f62da4794",
-        "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "3741d244d117f332dee2adfd21d684c93c762b0273cccfeb195d763beaf8d09b",
-        "Assets/Tests/EditMode/AIObservationContextTests.cs": "37d8db157ed4ea7d36ed4e5e2b6c3979f17f975b43c290b573cc168db34f305c",
-        "Assets/Tests/EditMode/AIDecisionSystemTests.cs": "3483456cdff50c7d785b874c8486844fce8f8f7acaa8fe1bcb2a67433fc6aeff",
-        "Assets/Tests/EditMode/AIInfoConverterTests.cs": "80b5a165140eaf6d9388bebe21412e4b27e1397817b593bb9af0a3eee622f9b8",
-        "Assets/Tests/EditMode/Integration_CompanionAISettingsFlowTests.cs": "ae194fa779a0096d67b7f9fc1d2eb6bd62907715f10ac86118107c1ba818d8da",
-        "Assets/Tests/PlayMode/AIObservationFlowTests.cs": "a997eaae90fc4d027f070f3ff68304143e1198da6146c2ac4981b421d6138f24",
-        "Assets/MyAsset/Core/AI/Core/AITargetSelect.cs": "3a8f5160baf319a8b56743f21dbf36eeede58005e95478e1ae545c7bcf5fcf79",
-        "Assets/MyAsset/Core/AI/Core/AIInfoConverter.cs": "10d55c996bbc86a080d47f53bff34b5cdc239bcda1d80a9480fc0461b7db9bc0",
-        "Assets/MyAsset/Core/AI/Core/TargetFilter.cs": "43e0412fe114476e0b420855af0574dbf9ca215248a845fc29f32361f2e37a89",
-        "Assets/MyAsset/Core/AI/Core/ConditionEvaluator.Compat.cs": "a097e1a78491c055324571caf951b45efe4af2df37bac48f26bf1e6bb9d53bf5",
-        "Assets/MyAsset/Core/AI/Core/TargetSelector.Compat.cs": "402767e0d7562dff967a25c98f4b8c07ca677c86ba47405f7a5549835c1d00c9",
-        "Assets/MyAsset/Core/AI/Core/TargetSelector.cs": "d512ff5611428b31649c8ffb8821987bcac01524e19b72ed58de69f91716bf96",
-        "Assets/MyAsset/Core/ScriptableObjects/AIInfo.cs": "d71ec91bd583f69425085ad1d5d0f875bb55a633e816b2488804576db4933bdc",
-        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.TargetFilter.cs": "56989e15d5998bf34fe75407aa0eb851325b66c0be6c0eea018eff9e4a5e0f63",
-        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.Conditions.cs": "8d84b6c27abba56729d8154ff84080f8d0c63576d02544028095215aa2a58b95"
       }
     }
   },
@@ -13549,121 +12797,6 @@
         "Assets/MyAsset/Data/PLACEHOLDER_GroupBattleShieldInfo3D.asset": "b6f1307c9d40966b73c817714a665becc2930c2eea227355d7f1d998c1903305",
         "Assets/MyAsset/Data/PLACEHOLDER_GroupBattleSisterInfo3D.asset": "c08eda184c21fb973bcde71e4d6a59eb337efd0e669c7d2ef057deb44d3245e1",
         "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "d663fd2019ed396ff198b2dda383c462f98ee9a7c5b2fe6938830c6c9b8547cc"
-      }
-    }
-  },
-  {
-    "feature": "DungeonExpedition_AllyRoster",
-    "path": {
-      "key": "dispatch-faction-field-order",
-      "title": "プレイヤー・敵指揮官・仲間AIの号令を同じ入口で受け、2D戦場の個体へ届ける",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "runtime_tested",
-      "steps": [
-        {
-          "file": "Assets/InputSystem_Actions.inputactions",
-          "symbol": "Player/FieldOrder",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Input/PlayerInputHandler.FieldOrders.cs",
-          "symbol": "PlayerInputHandler.TryAssignFieldOrder",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Input/PlayerInputHandler.FieldOrders.cs",
-          "symbol": "PlayerInputHandler.ReleaseFieldOrder",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIInfoConverter.cs",
-          "symbol": "AIInfoConverter.ConvertAction",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
-          "symbol": "JudgmentLoop.ExecuteSelectedAction",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/ActionExecutor.cs",
-          "symbol": "ActionExecutor.ExecuteFieldOrder",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/ActionBase.cs",
-          "symbol": "BroadcastActionHandler.TryIssue",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
-          "symbol": "GameEvents.TryIssueFieldOrder",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/FieldOrder.cs",
-          "symbol": "FieldOrderCatalog.Allows",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/AI/RuntimeFieldOrders.cs",
-          "symbol": "RuntimeFieldOrders.ResolveIssuer",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/AI/RuntimeFieldOrders.cs",
-          "symbol": "RuntimeFieldOrders.Deliver",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/AI/RuntimeFieldOrders.cs",
-          "symbol": "RuntimeFieldOrders.TryRead",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Character/BaseCharacter.FieldOrders.cs",
-          "symbol": "BaseCharacter.PrepareFieldOrder",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Character/BaseCharacter.FieldOrders.cs",
-          "symbol": "BaseCharacter.ApplyFieldOrderMovement",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/EditMode/FieldOrderDispatchTests.cs",
-        "Assets/Tests/PlayMode/FieldOrderDeliveryTests.cs",
-        "Assets/Tests/PlayMode/PlayerFieldOrderInputTests.cs"
-      ],
-      "notes": "F／十字キー下を短押しして離すと選択中の号令を発し、長押しして離すと4枠の次へ移る。初期配置は集合・集中攻撃・地点防衛・指示解除。プレイヤー向けの号令は枠へ任意に割り当てられる。実行中の割り当て変更はメモリ上に保持する。AIInfoの号令も同じ受付へ届く。許可する発行元は号令別のビットで表し、1回の発令ではPlayer=1・EnemyCommander=2・CompanionAI=4のいずれか一つと登録個体の世代・実際の役割を照合する。同じ2D物理世界の範囲内にいる味方AIへ配る。目標指定は交戦中の受け手を除き、集中攻撃は交戦中でも対象を切り替える。どちらも発行者から見通せる敵を要求する。敵指揮官の挑発は発行者を見通せる敵対AIへ届く。集合は発行者へ寄って到着で終了し、地点防衛は指定位置へ横移動し、到着した場所で通常の戦闘判断を行う。AIが出す防衛指示には発令者自身の観測座標を渡す。指示解除は受け手を自律判断へ戻す。散開・離脱・モード同期は実行先で拒否する。Unity 6000.6.8f1の専用試験はEditMode 4件・PlayMode 10件が成功。実キーボードの集合からシスターが騎士との距離を詰めること、守備担当が確定済みの攻撃を終えて次の地点へ向かうことを確認。3Dでの役割配分・陣営別の作戦・遭遇目標は coordinate-3d-group-battle で扱う。 マルチロック追加後の回帰確認はEditMode FieldOrderDispatchTests 4/4件、PlayMode FieldOrderDeliveryTests 5/5件、PlayMode PlayerFieldOrderInputTests 5/5件。",
-      "verification_hashes": {
-        "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
-        "Assets/MyAsset/Runtime/Input/PlayerInputHandler.FieldOrders.cs": "feafef1ee8abc08e5840d330fc973dc7c49f267af5fe1779872a0339d92178b6",
-        "Assets/MyAsset/Core/AI/Core/AIInfoConverter.cs": "10d55c996bbc86a080d47f53bff34b5cdc239bcda1d80a9480fc0461b7db9bc0",
-        "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "3741d244d117f332dee2adfd21d684c93c762b0273cccfeb195d763beaf8d09b",
-        "Assets/MyAsset/Core/AI/Core/ActionExecutor.cs": "8a1b19a6c4f8588f693b4ef9a4cc2e7bb01203304e2a6a2f376355bf99540e06",
-        "Assets/MyAsset/Core/AI/Core/ActionBase.cs": "7aa2ed348689835c610cfa6f81665e71f607b8b48664d7f7617d13b3d3bad62d",
-        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "970d7710584e29e67cc3aea84dd9cbd75df2e20c9302cf482137d5b947f768a5",
-        "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "fca55ef61bcae84b2228b4f7440dfb2ffb159588430f4463fe347e331726b697",
-        "Assets/MyAsset/Runtime/AI/RuntimeFieldOrders.cs": "675007721d3beefaf15899f052886225e9984adcfe15511f9ffc916278c419d2",
-        "Assets/MyAsset/Runtime/Character/BaseCharacter.FieldOrders.cs": "9351591653f87fcc232accbdf6936fd95011fa31d0c9b161cfb32c391120f662",
-        "Assets/Tests/EditMode/FieldOrderDispatchTests.cs": "6120500af7bb37ebfa273172b5e3a0d16b873a11dba84d899bdfcac30f595f10",
-        "Assets/Tests/PlayMode/FieldOrderDeliveryTests.cs": "be6bb74a9c086ea0c4313ea9eec90e825b51140ab12971b56c0d04faa3102ec3",
-        "Assets/Tests/PlayMode/PlayerFieldOrderInputTests.cs": "b5c69a596307a0e6add888ad75e6e97b73ee05a6368bf0120a190c75f588f0f4",
-        "Assets/MyAsset/Core/Common/Enums.cs": "840fc43144be2f92b5fde23d24cdd084bbf4892fff24e56e48c2e4f07a5faee0",
-        "Assets/MyAsset/Core/ScriptableObjects/AIInfo.cs": "d71ec91bd583f69425085ad1d5d0f875bb55a633e816b2488804576db4933bdc",
-        "Assets/MyAsset/Core/AI/Companion/CompanionController.cs": "492fcdf3e8119c998a4663d9df951ecfcb60eb26742a327473c6eebd7033b41d",
-        "Assets/MyAsset/Core/AI/Enemy/EnemyController.cs": "ebe36a132061fa1b62ea7573c058f626f939a76ab55633a1918ab6469bda2399",
-        "Assets/MyAsset/Runtime/GameManager.cs": "606684ce62e8fb27c13b49074a891a562bd9c0b9a0df8d294e51625eb3b19d17",
-        "Assets/MyAsset/Runtime/Character/EnemyCharacter.cs": "1a38c895ba746fc55a1bba2dc8b6760351f140f2080a9859213347c3614547f5",
-        "Assets/MyAsset/Runtime/Character/CompanionCharacter.cs": "a7ee73adf043190c1c5815cb55f20e7ca6bfa760b0eb31036eb4066326500e44",
-        "Assets/MyAsset/Runtime/Character/BaseCharacter.cs": "bfc06f683fc7cf32212ce39a5cb5311a403cb4909aeb7d2f8a73b1ac6dc35491",
-        "Assets/MyAsset/Runtime/Character/PlayerCharacter.cs": "36117261e52a535f7bd6f0ba6adf7a43bdb6dbe87fcafc9db13a0166a3ba53d4",
-        "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs": "9fb2c4bcb81e619c5c411475410b3bc18e34a32c45292589723a26afb83cd847",
-        "Assets/MyAsset/Runtime/Input/PlayerInputHandler.cs": "e29e9c30b7022e9e7df144b683104016ddcb35493b3980833430a632e9806f3a",
-        "Assets/MyAsset/Core/Damage/AttackTargetPolicy.cs": "f624220d9eec1c8ce9abf3ee373be75ba538ce36976f55a4478b0bfe9093216b"
       }
     }
   },
@@ -15406,66 +14539,6 @@
   {
     "feature": "Projectile_NearbyObservation",
     "path": {
-      "key": "2d-hostile-projectile-observation",
-      "title": "2Dの固定更新から敵弾数をAI判断へ渡す",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "runtime_tested",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.CaptureNearbyHostileProjectiles",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.LockWarnings.cs",
-          "symbol": "ProjectileManager.CountNearbyHostileProjectiles",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileSpatialIndex.cs",
-          "symbol": "ProjectileSpatialIndex.Collect",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
-          "symbol": "AIObservationContext.SetNearbyHostileProjectileCount",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
-          "symbol": "AIDecisionSystem.CaptureWorld",
-          "kind": "write"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
-          "symbol": "AIQueryKernel.TryConditionValue",
-          "kind": "read"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/EditMode/ProjectileSpatialIndexTests.cs",
-        "Assets/Tests/EditMode/AIDecisionSystemTests.cs",
-        "Assets/Tests/PlayMode/ProjectileTargetPolicyPlayTests.cs"
-      ],
-      "notes": "近接飛翔体条件を持つAIは、自分の周囲8ユニットの敵対弾数を固定更新で取得する。同期とBurstは同じ世代付きスナップショットを読み、未観測と0発を区別する。2DはXYの円で候補を絞る。 敵対弾数の条件に保存値14を割り当て、保存値8の旧距離条件は新しい弾数として評価されない。",
-      "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs": "63402fd54528711e3838088c74f7ed879f204bb0b28533af00135a103bcc8e0b",
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "b1a9d42549ebcf7572f72b0723c42a24e9a6647f3ca9b19689f9a9eb5910d06e",
-        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b333e2aadf452130ec3aea273f62e7dce56f96eced210c9ef2b2343f36493193",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.LockWarnings.cs": "1cc0fe1f740e7d0b5e996f61da87c8de420d7e9e2affdbebf2057145ce07797f",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileSpatialIndex.cs": "54067e8bc38861b2baf4f3a1d154282cbd1175661240ce26d852ca5b5c550d97",
-        "Assets/MyAsset/Runtime/GameManager.cs": "606684ce62e8fb27c13b49074a891a562bd9c0b9a0df8d294e51625eb3b19d17",
-        "Assets/Tests/EditMode/AIDecisionSystemTests.cs": "3483456cdff50c7d785b874c8486844fce8f8f7acaa8fe1bcb2a67433fc6aeff",
-        "Assets/Tests/EditMode/ProjectileSpatialIndexTests.cs": "508e2c9d7985b56248173b4bb6e95a72b3b96aff834a80677519f2a9f118a559",
-        "Assets/Tests/PlayMode/ProjectileTargetPolicyPlayTests.cs": "2f6c729f52e622bca186a39d0a07a76d0b9485a24c02832ddb80539b97a9997d",
-        "Assets/MyAsset/Core/Common/Enums.cs": "840fc43144be2f92b5fde23d24cdd084bbf4892fff24e56e48c2e4f07a5faee0"
-      }
-    }
-  },
-  {
-    "feature": "Projectile_NearbyObservation",
-    "path": {
       "key": "3d-hostile-projectile-observation",
       "title": "3Dの近接飛翔体条件を既存のガードと組み合わせる",
       "implementation_status": "implemented",
@@ -16006,53 +15079,6 @@
   {
     "feature": "AICore_TerrainDecisionDataFlow",
     "path": {
-      "key": "approach-and-operate-observed-2d-gimmick",
-      "title": "2DのAIが選んだ操作スイッチへ歩いて起動する",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "runtime_tested",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Runtime/AI/AISceneGimmickController.cs",
-          "symbol": "AISceneGimmickController.Capture",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
-          "symbol": "AIQueryKernel.TryChooseGimmick",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs",
-          "symbol": "ActionExecutorController.DispatchGimmick",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/AI/AISceneGimmickController.Approach.cs",
-          "symbol": "AISceneGimmickController.ApproachReservation",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/PlayMode/SceneGimmickCombatTests.cs"
-      ],
-      "notes": "平坦な経路を指定できるスイッチは、接近して一度だけ起動する。近場のスイッチを優先し、床・遮蔽物・標的・味方の安全条件が変われば中止する。 別の行動が同じ固定更新で床を消したときに物理適用前に止まり、操作役コンポーネントの無効化で予約を直ちに解除する。",
-      "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b333e2aadf452130ec3aea273f62e7dce56f96eced210c9ef2b2343f36493193",
-        "Assets/MyAsset/Runtime/AI/AISceneGimmickController.Approach.cs": "fc4cf4207d6c18ad3ce99b146f34550d35d7252b12a233ab8aa0f38320589988",
-        "Assets/MyAsset/Runtime/AI/AISceneGimmickController.cs": "2b9e34ff0ac9a5c262654f2dd4574555618064dba814ccbd0332eb7d4ebc33ad",
-        "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs": "9fb2c4bcb81e619c5c411475410b3bc18e34a32c45292589723a26afb83cd847",
-        "Assets/Tests/PlayMode/SceneGimmickCombatTests.cs": "86f2728c15ac83d5bc27f621e2f78007344773f4edf9ecb11b3505a4b048a689",
-        "Assets/MyAsset/Runtime/Character/BaseCharacter.cs": "bfc06f683fc7cf32212ce39a5cb5311a403cb4909aeb7d2f8a73b1ac6dc35491",
-        "Assets/MyAsset/Runtime/Character/EnemyCharacter.cs": "1a38c895ba746fc55a1bba2dc8b6760351f140f2080a9859213347c3614547f5",
-        "Assets/MyAsset/Runtime/Character/CompanionCharacter.cs": "a7ee73adf043190c1c5815cb55f20e7ca6bfa760b0eb31036eb4066326500e44",
-        "Assets/MyAsset/Runtime/Combat/ActionExecutorController.GimmickApproach.cs": "2c86cdd8ce2f808378600bd0537f004699f7bee094bbae93972bea9dd38d9719"
-      }
-    }
-  },
-  {
-    "feature": "AICore_TerrainDecisionDataFlow",
-    "path": {
       "key": "detonate-2d-prop-with-projectile",
       "title": "2Dの攻撃弾が爆発物を起動する",
       "implementation_status": "implemented",
@@ -16090,56 +15116,6 @@
         "Assets/Tests/PlayMode/ExplosiveProp2DPlayTests.cs": "5a7a5d02a43c53f9129a993ab1669c2f33be944e25a2cbe49bd993b313ad6133",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.cs": "eaa8ff18dba28bb2d10a172c3d67190ee0a46be240df7da5577b36bcc5d2ed83",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.GroundImpact.cs": "4bd5d1808309478c73c805ce4297bc2d1b7d26e68c10e4c5eaed3a124b18de30"
-      }
-    }
-  },
-  {
-    "feature": "AICore_TerrainDecisionDataFlow",
-    "path": {
-      "key": "aim-ai-projectile-at-observed-explosive",
-      "title": "2DのAIが敵の近くの爆発物へ攻撃弾を撃つ",
-      "implementation_status": "implemented",
-      "connection_status": "connected",
-      "verification": "runtime_tested",
-      "steps": [
-        {
-          "file": "Assets/MyAsset/Runtime/AI/AISceneGimmickController.cs",
-          "symbol": "AISceneGimmickController.Capture",
-          "kind": "entry"
-        },
-        {
-          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
-          "symbol": "AIQueryKernel.TryChooseGimmick",
-          "kind": "read"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/AI/AISceneGimmickController.Projectile.cs",
-          "symbol": "AISceneGimmickController.ReserveShot",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs",
-          "symbol": "ActionExecutorController.DispatchGimmick",
-          "kind": "call"
-        },
-        {
-          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileController.cs",
-          "symbol": "ProjectileController.SweepToCorePosition",
-          "kind": "output"
-        }
-      ],
-      "tests": [
-        "Assets/Tests/PlayMode/ExplosiveProp2DPlayTests.cs"
-      ],
-      "notes": "設定済みの単発直進弾で爆発物を撃つ。味方と遮蔽物を避け、実際に弾が当たったときだけ起爆する。 実弾と同じ半径で確認し、狙った爆発物より手前に別の爆発物があれば射撃しない。",
-      "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b333e2aadf452130ec3aea273f62e7dce56f96eced210c9ef2b2343f36493193",
-        "Assets/MyAsset/Runtime/AI/AISceneGimmickController.Projectile.cs": "ef601bce867edc59fbc2469552bf677e0b983b3f7391c140be6a8bee8f7ef349",
-        "Assets/MyAsset/Runtime/AI/AISceneGimmickController.cs": "2b9e34ff0ac9a5c262654f2dd4574555618064dba814ccbd0332eb7d4ebc33ad",
-        "Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs": "9fb2c4bcb81e619c5c411475410b3bc18e34a32c45292589723a26afb83cd847",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileController.cs": "de7e351ff14ec4bae4e5f3d4bf3ab470abcc09a919b42e6e08ec9a58f86f01f3",
-        "Assets/Tests/PlayMode/ExplosiveProp2DPlayTests.cs": "5a7a5d02a43c53f9129a993ab1669c2f33be944e25a2cbe49bd993b313ad6133",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.cs": "eaa8ff18dba28bb2d10a172c3d67190ee0a46be240df7da5577b36bcc5d2ed83"
       }
     }
   },
@@ -19812,7 +18788,7 @@
       "title": "シスターの戦術で「騎士がロック中の敵」を対象として選べるようにする",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "runtime_tested",
+      "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs",
@@ -19860,11 +18836,6 @@
           "kind": "read"
         },
         {
-          "file": "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs",
-          "symbol": "AIDecisionSystem / AICombatValues.lockedByPlayer",
-          "kind": "call"
-        },
-        {
           "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
           "symbol": "AIQueryKernel.MatchesFilter / SelectTarget",
           "kind": "output"
@@ -19879,14 +18850,12 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterPlayerLock.cs",
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs",
         "Assets/Tests/EditMode/AICore_TargetSelectorExtendedTests.cs",
-        "Assets/Tests/EditMode/AIDecisionSystemTests.cs",
         "Assets/Tests/EditMode/SaveSystemCoreTests.cs",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
         "Assets/Tests/EditMode/AIInfoConverterTests.cs"
       ],
-      "notes": "戦術卓の新しい対象フィルターを確定して開き直し、保存スロットから復元した。旧セーブでオフになること、敵を騎士がマークする向きと敵が騎士を狙う向きを区別すること、複数のマークを既存の優先順で並べること、対象なしは次ルール設定に従うことを検証。ゲームパッドで騎士の攻撃を保持中にマークし、シスターの実際の攻撃対象を確認した。遮蔽・敵性変化・死亡・同一ハッシュの世代交代・ロック解除・スロットロード後は古い候補を選ばない。ロックを条件に選定した標的だけを新たな攻撃の前に再確認する。Unity 6000.6.8f1 の EditMode 2537件と PlayMode 862件が成功。 「対象数」と「周囲の陣営」の条件チップに、ロックオンだけで絞った場合も条件名が表示されること、AIInfo の優先条件が変換後も保持されることを確認した。",
+      "notes": "戦術卓の新しい対象フィルターを確定して開き直し、保存スロットから復元した。旧セーブでオフになること、敵を騎士がマークする向きと敵が騎士を狙う向きを区別すること、複数のマークを既存の優先順で並べること、対象なしは次ルール設定に従うことを検証。ゲームパッドで騎士の攻撃を保持中にマークし、シスターの実際の攻撃対象を確認した。遮蔽・敵性変化・死亡・同一ハッシュの世代交代・ロック解除・スロットロード後は古い候補を選ばない。ロックを条件に選定した標的だけを新たな攻撃の前に再確認する。Unity 6000.6.8f1 の EditMode 2537件と PlayMode 862件が成功。 「対象数」と「周囲の陣営」の条件チップに、ロックオンだけで絞った場合も条件名が表示されること、AIInfo の優先条件が変換後も保持されることを確認した。 2026-12-05: 2D AI経路の撤去（#271）で AIDecisionSystem / AICombatValues.lockedByPlayer、AIDecisionSystemTests.cs を外した。Unityで再検証するまで未検証扱い。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIDecisionSystem.cs": "564a99d9cb65501a1d468671088d113cf7bc830f3ce7ecc2582c22f895ba040f",
         "Assets/MyAsset/Core/AI/Core/AIInfoConverter.cs": "69e0804b1ba2eb8363635f99850a52621d2f1640af89d9d7887ecaa9ea2e6f87",
         "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "8807adea7a937698c006a1a2ed7c5e593adec94d2d4f634aca4c7c9770efd002",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "c559bede8ad4d39cd7f4f03ff0444cbdbfb46bc0e5b93bba4d402d41333b0360",
@@ -19899,7 +18868,6 @@
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.Conditions.cs": "fa1cca9af32eb50de19de8f751e0221db10a1361a90acba038a45cf41aa3d873",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.TargetFilter.cs": "c6b3b92020f585bf9da6dc4d457f3e52384cbb94acc618f861747f18147ff188",
         "Assets/Tests/EditMode/AICore_TargetSelectorExtendedTests.cs": "b2f2ccf6861a9c51e33605d90464712c31560cff611b92ed57490c18060b58e3",
-        "Assets/Tests/EditMode/AIDecisionSystemTests.cs": "11e68c8b017c8a2cf36f42ef8cf2900f869913cc773fd4a4cff325713cfd4b88",
         "Assets/Tests/EditMode/AIInfoConverterTests.cs": "2a1e6862009d6fa5f32602196a88cecbcad21e67061f2e174672c25965c99b67",
         "Assets/Tests/EditMode/SaveSystemCoreTests.cs": "c5d93b779f87c727835c40e91b898a5677e704532e23bbc71ed697479dacb078",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "1e173b4247bc6e3eac9b343d76c02bb073477bb1166763fbce3d787d0fa0cdef",

@@ -15,7 +15,6 @@ namespace Game.Core
         private StatusEffectSystem _statusEffects;
         private EquipmentStore _equipment;
         private ActionExecutionSystem _actions;
-        private AIDecisionSystem _aiDecisions;
         private CharacterSpatialTable _spatial;
         private List<IGameSubManager> _subManagers;
         private bool _initialized;
@@ -28,7 +27,6 @@ namespace Game.Core
         public EquipmentStore Equipment => _equipment;
         public CharacterStatsSystem Stats => _equipment?.Stats;
         public ActionExecutionSystem Actions => _actions;
-        public AIDecisionSystem AIDecisions => _aiDecisions;
         /// <summary>登録済みキャラクターの空間情報（位置・向き・速度・接地面・胴の中心）の表。</summary>
         public CharacterSpatialTable Spatial => _spatial;
         public FlagManager Flags { get; }
@@ -95,7 +93,6 @@ namespace Game.Core
             _statusEffects = new StatusEffectSystem(_data, _events, _actors);
             _equipment = new EquipmentStore(_events, new SoAEquipmentWorld(_data));
             _actions = new ActionExecutionSystem(new SoAExecutionWorld(_data), _actors);
-            _aiDecisions = new AIDecisionSystem(_actors);
             _spatial = new CharacterSpatialTable(containerCapacity);
 
             // InitOrder昇順でソートして初期化
@@ -182,7 +179,6 @@ namespace Game.Core
         /// <summary>キャラクター削除</summary>
         public void UnregisterCharacter(int hash)
         {
-            _aiDecisions.RemoveActor(hash);
             _actors.Unregister(hash);
             _spatial.Remove(hash);
             _actions.RemoveActor(hash);
@@ -206,7 +202,6 @@ namespace Game.Core
                 mgr.Dispose();
             }
 
-            _aiDecisions?.Dispose();
             _spatial?.Dispose();
             _actions?.Dispose();
             _equipment?.Dispose();

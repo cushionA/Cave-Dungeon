@@ -297,7 +297,7 @@ namespace Game.Runtime
             if (!target.IsValid) { return null; }
             if (_character is CompanionCharacter companion && companion != null)
             {
-                return companion.AIController?.MpManager;
+                return companion.MpManager;
             }
             return _companion3D != null && (feature & CharacterFeature.Companion) != 0
                 ? _companion3D.GetDamageBarrier(target) : null;

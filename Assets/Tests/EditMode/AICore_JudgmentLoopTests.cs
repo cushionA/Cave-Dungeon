@@ -22,8 +22,7 @@ namespace Game.Tests.EditMode
             _data.Add(_targetHash, new CharacterVitals { position = new Vector2(3f, 0f), currentHp = 50, maxHp = 100 }, default, CharacterFlags.Pack(CharacterBelong.Enemy, 0, 0), default);
 
             _executor = new ActionExecutor();
-            _executor.Register(new AttackActionHandler());
-            _executor.Register(new SustainedActionHandler());
+            _executor.SetExecutionBackend(new RecordingActionBackend());
         }
 
         [TearDown]

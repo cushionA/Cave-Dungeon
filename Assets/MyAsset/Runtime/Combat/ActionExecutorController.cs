@@ -2,11 +2,10 @@ using System;
 using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
 {
-    public partial class ActionExecutorController : MonoBehaviour, IActionCommandBackend
+    public class ActionExecutorController : MonoBehaviour
     {
         [SerializeField] private AttackInfo[] _attackInfos;
         private string[] _definitionIds;
@@ -15,16 +14,7 @@ namespace Game.Runtime
         private DamageDealer _damageDealer;
         private long _instanceId;
         private long _actionGroupId;
-        private long _aiGroupId;
-        private bool _aiAwaitingCompletion;
-        private int _dispatchDepth;
-        private long _aiMovementInstanceId;
-        private ActorRef _aiMovementTarget;
-        private ActionCommandKind _aiMovementKind;
-        private AISceneGimmickController.LureReservation _lure;
         private ActionExecutionSystem _subscribedExecution;
-        private readonly List<ActionExecution> _aiExecutions = new List<ActionExecution>();
-        private readonly List<int> _gimmickActors = new List<int>();
 
         public bool IsExecuting => GameManager.Actions != null
             && (GameManager.Actions.Execution.IsGroupActive(_actionGroupId) || GameManager.Actions.IsPrimaryExecuting(_ownerHash));
@@ -33,21 +23,6 @@ namespace Game.Runtime
                 ? current.instanceId : _instanceId;
         public long CurrentGroupId => _actionGroupId;
         public ActionDispatchStatus LastDispatchStatus { get; private set; }
-        public bool HasMovementRequest
-        {
-            get
-            {
-                if (GameManager.Actions == null || _aiGroupId == 0) { return false; }
-                GameManager.Actions.Execution.CopyGroupActive(_aiGroupId, _aiExecutions);
-                for (int i = 0; i < _aiExecutions.Count; i++)
-                {
-                    if ((_aiExecutions[i].definition.resources & ActionResources.HorizontalMovement) != 0) { return true; }
-                }
-                return false;
-            }
-        }
-        bool IActionExecutionBackend.IsExecuting => IsAIExecuting();
-        public event Action OnActionCompleted;
 
 #if UNITY_INCLUDE_TESTS
         public void SetAttackInfosForTest(AttackInfo[] infos) { _attackInfos = infos; CacheDefinitionIds(); }
@@ -72,7 +47,6 @@ namespace Game.Runtime
 
         private void OnDisable()
         {
-            ((IActionExecutionBackend)this).CancelCurrent();
             CancelAction();
             if (_subscribedExecution != null) { _subscribedExecution.GroupChanged -= HandleGroupChanged; }
             _subscribedExecution = null;
@@ -156,12 +130,6 @@ namespace Game.Runtime
                 return Result(ActionDispatchStatus.InvalidOwner);
             }
             if (!Supports(command.kind)) { return Result(ActionDispatchStatus.Unsupported); }
-            if ((command.kind == ActionCommandKind.MoveToTarget || command.kind == ActionCommandKind.Follow
-                || command.kind == ActionCommandKind.Retreat || command.kind == ActionCommandKind.Flee)
-                && GameManager.Data.GetManaged(_ownerHash) is BaseCharacter owner && owner.HoldsFieldPosition)
-            {
-                return Result(ActionDispatchStatus.Rejected);
-            }
             ActorRef targetRef = default;
             if (targetHash != 0 && (GameManager.Actors == null || !GameManager.Actors.TryGet(targetHash, out targetRef)
                 || !GameManager.IsCharacterValid(targetHash)))
@@ -169,25 +137,6 @@ namespace Game.Runtime
                 return Result(ActionDispatchStatus.InvalidTarget);
             }
             if (targetHash != 0 && GameManager.Data.GetFlags(targetHash).IsVanished) { return Result(ActionDispatchStatus.InvalidTarget); }
-            if (command.kind == ActionCommandKind.InteractObject)
-            {
-                if (command.gimmickOwner.Hash != _ownerHash || !GameManager.Actors.IsCurrent(command.gimmickOwner))
-                {
-                    return Result(ActionDispatchStatus.InvalidOwner);
-                }
-                if (!targetRef.IsValid || targetRef != command.gimmickTarget) { return Result(ActionDispatchStatus.InvalidTarget); }
-                if (!isActiveAndEnabled || GameManager.Data.GetStatusEffects(_ownerHash).BlocksActions
-                    || ActionExecutionSystem.IsActionBlockingReaction(GameManager.Data.GetFlags(_ownerHash).ActState))
-                {
-                    return Result(ActionDispatchStatus.Rejected);
-                }
-                GameManager.Actions.Execution.CopyActive(_ownerHash, _aiExecutions);
-                for (int i = 0; i < _aiExecutions.Count; i++)
-                {
-                    if (_aiExecutions[i].forced || !_aiExecutions[i].canCancel) { return Result(ActionDispatchStatus.Rejected); }
-                }
-                return DispatchGimmick(command, targetRef, replaceGroupId);
-            }
             Vector2 direction = FacingDirection();
             long instanceId = 0;
             bool accepted;
@@ -239,111 +188,7 @@ namespace Game.Runtime
             return new ActionDispatchResult(status, instanceId, groupId, targetRef);
         }
 
-        private ActionDispatchResult DispatchGimmick(in ActionCommand command, ActorRef target, long replaceGroupId)
-        {
-            if (command.gimmick.requiresLure && (GameManager.Data.GetManaged(_ownerHash) is not BaseCharacter bait
-                || bait.HoldsFieldPosition || !(EffectiveMoveSpeed() > 0f))) { return Result(ActionDispatchStatus.Rejected); }
-            if (!AISceneGimmickController.TryActivate(command, gameObject.scene.GetPhysicsScene2D(), _gimmickActors,
-                allowApproach: true, out AISceneGimmickController.LureReservation lure,
-                out AISceneGimmickController.ApproachReservation approach, out AISceneGimmickController.ShotReservation shot,
-                allowProjectile: true)) { return Result(ActionDispatchStatus.Rejected); }
-            if (shot.IsAssigned)
-            {
-                if (GameManager.Actions.Execute(_ownerHash, shot.Attack, 0, shot.Direction,
-                    1f, ActionVariant.Default, out long shotInstance, out long shotGroup, replaceGroupId))
-                {
-                    return Result(ActionDispatchStatus.Accepted, shotInstance, shotGroup, target);
-                }
-                shot.Release();
-                return Result(ActionDispatchStatus.Rejected);
-            }
-            if (approach.IsAssigned) { return DispatchApproach(approach, target, replaceGroupId); }
-            if (!lure.IsAssigned) { return Result(ActionDispatchStatus.Accepted, targetRef: target); }
-
-            GameActionRuntime actions = GameManager.Actions;
-            if (!lure.TryGetExit(out Vector2 exit) || GameManager.Data.GetManaged(_ownerHash) is not BaseCharacter owner
-                || !actions.TrySetLocomotion(_ownerHash, Vector2.right * Mathf.Sign(exit.x - owner.PhysicsPosition.x),
-                    EffectiveMoveSpeed(), out long instance, lure.Duration, target, replaceGroupId)
-                || !actions.Execution.TryGetGroupId(instance, out long group))
-            {
-                lure.Release();
-                return Result(ActionDispatchStatus.Rejected);
-            }
-            if (!lure.TryGetExit(out _))
-            {
-                // Locomotion ingress can invoke callbacks that invalidate the just-created reservation.
-                actions.Execution.CancelGroup(group);
-                return Result(ActionDispatchStatus.Rejected);
-            }
-            _lure = lure;
-            return Result(ActionDispatchStatus.Accepted, instance, group, target);
-        }
-
-        public bool Supports(ActionCommandKind kind) => kind >= ActionCommandKind.Attack && kind <= ActionCommandKind.Flee
-            || kind == ActionCommandKind.InteractObject;
-
-        bool IActionExecutionBackend.Execute(int ownerHash, int targetHash, ActionSlot slot)
-        {
-            ActionCommand command = ActionCommand.FromLegacySlot(slot);
-            return ExecuteCommand(ownerHash, targetHash, command).Accepted;
-        }
-
-        public ActionDispatchResult ExecuteCommand(int ownerHash, int targetHash, in ActionCommand command)
-        {
-            if (ownerHash != _ownerHash) { return Result(ActionDispatchStatus.InvalidOwner); }
-            bool interruptsGimmickTravel = (_lure.IsAssigned || _gimmickApproach.IsAssigned) && IsAIExecuting();
-            if (interruptsGimmickTravel && command.kind != ActionCommandKind.Dodge && command.kind != ActionCommandKind.Flee)
-            {
-                return Result(ActionDispatchStatus.Rejected);
-            }
-            _dispatchDepth++;
-            try
-            {
-                long replaceGroupId = IsAIExecuting() ? _aiGroupId : 0;
-                ActionDispatchResult result = Dispatch(command, targetHash, replaceGroupId);
-                if (!result.Accepted) { return result; }
-                if (interruptsGimmickTravel) { ReleaseGimmickTravel(); }
-                if (command.kind == ActionCommandKind.InteractObject && result.GroupId == 0)
-                {
-                    // The instant event owns no group. Its callbacks may have started another action.
-                    _aiAwaitingCompletion = true;
-                    return result;
-                }
-                _aiAwaitingCompletion = false;
-                _aiGroupId = result.GroupId;
-                TrackAcceptedGroup(result.GroupId);
-                _aiAwaitingCompletion = true;
-                _aiMovementInstanceId = IsMovement(command.kind) || _lure.IsAssigned || _gimmickApproach.IsAssigned
-                    ? result.InstanceId : 0;
-                _aiMovementTarget = result.TargetRef;
-                _aiMovementKind = command.kind;
-                return result;
-            }
-            finally
-            {
-                _dispatchDepth--;
-                CompleteAIIfSettled();
-            }
-        }
-
-        private static bool IsMovement(ActionCommandKind kind) => kind == ActionCommandKind.MoveToTarget
-            || kind == ActionCommandKind.Follow || kind == ActionCommandKind.Retreat || kind == ActionCommandKind.Flee;
-
-        void IActionExecutionBackend.CancelCurrent()
-        {
-            long groupId = _aiGroupId;
-            _aiGroupId = 0;
-            _aiAwaitingCompletion = false;
-            _aiMovementInstanceId = 0;
-            ReleaseGimmickTravel();
-            if (groupId != 0) { GameManager.Actions?.Execution.CancelGroup(groupId); }
-        }
-
-        void IActionExecutionBackend.Tick(float deltaTime)
-        {
-            RefreshAIMovement(deltaTime);
-            CompleteAIIfSettled();
-        }
+        private static bool Supports(ActionCommandKind kind) => kind >= ActionCommandKind.Attack && kind <= ActionCommandKind.Flee;
 
         private float EffectiveMoveSpeed()
         {
@@ -351,71 +196,9 @@ namespace Game.Runtime
             return effects.BlocksMovement ? 0f : GameManager.Data.GetMoveParams(_ownerHash).moveSpeed * effects.MoveSpeedMultiplier;
         }
 
-        private void RefreshAIMovement(float deltaTime)
-        {
-            if (_aiMovementInstanceId == 0 || GameManager.Actions == null
-                || !GameManager.Actions.Execution.TryGetInstance(_aiMovementInstanceId, out ActionExecution execution)
-                || !execution.definition.movementUsesInput) { return; }
-            if (_lure.IsAssigned)
-            {
-                RefreshLureMovement(execution, deltaTime);
-                return;
-            }
-            if (_gimmickApproach.IsAssigned)
-            {
-                RefreshGimmickApproach(execution, deltaTime);
-                return;
-            }
-            if (!_aiMovementTarget.IsValid || GameManager.Actors == null || !GameManager.Actors.IsCurrent(_aiMovementTarget)
-                || !GameManager.TryGetTargetOffset(_ownerHash, _aiMovementTarget.Hash, out Vector2 delta))
-            {
-                GameManager.Actions.Execution.CancelGroup(_aiGroupId);
-                return;
-            }
-            if (_aiMovementKind == ActionCommandKind.Retreat || _aiMovementKind == ActionCommandKind.Flee) { delta = -delta; }
-            GameManager.Actions.Execution.UpdateInput(_aiMovementInstanceId, delta.normalized, EffectiveMoveSpeed());
-        }
-
-        private void RefreshLureMovement(in ActionExecution current, float deltaTime)
-        {
-            ActionExecutionSystem execution = GameManager.Actions.Execution;
-            float speed = EffectiveMoveSpeed();
-            if (!_lure.TryGetExit(out Vector2 exit) || !(speed > 0f) || !float.IsFinite(speed)
-                || GameManager.Data.GetStatusEffects(_ownerHash).BlocksActions
-                || GameManager.Data.GetManaged(_ownerHash) is not BaseCharacter owner || owner.HoldsFieldPosition)
-            {
-                ReleaseLure();
-                execution.UpdateInput(current.instanceId, Vector2.zero, 0f);
-                execution.CancelGroup(current.groupId);
-                return;
-            }
-            float dx = exit.x - owner.PhysicsPosition.x;
-            float travel = deltaTime > 0f ? Mathf.Min(speed, Mathf.Abs(dx) / deltaTime) : 0f;
-            execution.UpdateInput(current.instanceId, Vector2.right * Mathf.Sign(dx), travel);
-        }
-
-        private void ReleaseLure()
-        {
-            _lure.Release();
-            _lure = default;
-        }
-
-        private bool IsAIExecuting() => GameManager.Actions != null && GameManager.Actions.Execution.IsGroupActive(_aiGroupId);
-
-        private void CompleteAIIfSettled()
-        {
-            if (_dispatchDepth > 0 || !_aiAwaitingCompletion || IsAIExecuting()) { return; }
-            _aiAwaitingCompletion = false;
-            _aiMovementInstanceId = 0;
-            _aiGroupId = 0;
-            ReleaseGimmickTravel();
-            OnActionCompleted?.Invoke();
-        }
-
         private void HandleGroupChanged(ActionGroupEvent notification)
         {
             if (notification.groupId == _actionGroupId) { _actionGroupId = 0; }
-            if (notification.groupId == _aiGroupId) { CompleteAIIfSettled(); }
         }
 
         public void CancelAction()

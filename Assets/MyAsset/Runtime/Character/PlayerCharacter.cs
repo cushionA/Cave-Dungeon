@@ -240,7 +240,6 @@ namespace Game.Runtime
 
         private void OnDisable()
         {
-            ForgetFieldOrders();
             ResetPlayerState();
             StopObservingExecution();
         }

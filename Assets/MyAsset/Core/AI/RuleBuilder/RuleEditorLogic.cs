@@ -26,11 +26,15 @@ namespace Game.Core
 
         /// <summary>
         /// 手動モード切替中に自動遷移を抑制する時間（秒）。
-        /// 0 以下の場合は <see cref="CompanionController"/> のデフォルト値
-        /// (<c>k_DefaultManualOverrideTimeoutSeconds</c>) が使用される。
+        /// 0 以下の場合は <see cref="k_DefaultManualOverrideTimeoutSeconds"/> が使用される。
         /// 仲間 AI ごとに Inspector から調整可能。
         /// </summary>
         public float manualOverrideTimeoutSeconds;
+
+        /// <summary>
+        /// <see cref="manualOverrideTimeoutSeconds"/> が未指定（0 以下）の時に使う既定の時間（秒）。
+        /// </summary>
+        public const float k_DefaultManualOverrideTimeoutSeconds = 5f;
     }
 
     /// <summary>
@@ -105,8 +109,8 @@ namespace Game.Core
         /// <summary>
         /// Builds a CompanionAIConfig from the current editor state.
         /// manualOverrideTimeoutSeconds は呼び出し元が上書きする想定。
-        /// 0 指定のまま渡された場合は <see cref="CompanionController"/> 側で
-        /// <c>k_DefaultManualOverrideTimeoutSeconds</c> にフォールバックされる。
+        /// 0 指定のまま渡された場合は、使う側が
+        /// <see cref="CompanionAIConfig.k_DefaultManualOverrideTimeoutSeconds"/> にフォールバックする。
         /// </summary>
         public CompanionAIConfig BuildConfig()
         {

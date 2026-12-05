@@ -912,7 +912,7 @@ namespace Game.Tests.EditMode
         {
             ActionSlot idle = CompanionAISettingsLogic.CreateDefaultIdleSlot();
 
-            // SustainedActionHandler は paramId を保持するだけなので
+            // Idle は実行側で副作用を持たないので
             // Sustained + Idle + paramValue=0 (= 無制限) で no-op 待機になる
             Assert.AreEqual(ActionExecType.Sustained, idle.execType);
             Assert.AreEqual((int)SustainedAction.Idle, idle.paramId);

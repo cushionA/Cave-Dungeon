@@ -71,9 +71,6 @@ namespace Game.Editor
             AttackInfo[] enemyAttacks = CreateEnemyAttackInfos(placeholderAnimController);
             AttackInfo[] bossAttacks = CreateBossAttackInfos(placeholderAnimController);
             AttackInfo[] companionAttacks = CreateCompanionAttackInfos(placeholderAnimController);
-            AIInfo basicEnemyAI = CreateBasicEnemyAIInfo(enemyAttacks[0]);
-            AIInfo bossAI = CreateBossAIInfo(bossAttacks[0]);
-            AIInfo companionAI = CreateCompanionAIInfo(companionAttacks[0]);
 
             // ===== システム =====
             GameObject gmObj = new GameObject("GameManager");
@@ -124,19 +121,19 @@ namespace Game.Editor
 
             // ===== キャラクター =====
             GameObject player = CreatePlayer(playerInfo, placeholderAnimController, playerAttacks);
-            CreateCompanion(companionInfo, player.transform, placeholderAnimController, companionAttacks, companionAI);
+            CreateCompanion(companionInfo, player.transform, placeholderAnimController, companionAttacks);
 
             // 戦闘エリア: 敵x3
             CreateEnemy(enemyInfo, "Enemy_Melee_1", new Vector3(4f, 2f, 0f),
-                placeholderAnimController, enemyAttacks, basicEnemyAI);
+                placeholderAnimController, enemyAttacks);
             CreateEnemy(enemyInfo, "Enemy_Melee_2", new Vector3(8f, 2f, 0f),
-                placeholderAnimController, enemyAttacks, basicEnemyAI);
+                placeholderAnimController, enemyAttacks);
             CreateEnemy(enemyInfo, "Enemy_Platform", new Vector3(10f, 5f, 0f),
-                placeholderAnimController, enemyAttacks, basicEnemyAI);
+                placeholderAnimController, enemyAttacks);
 
             // ボスエリア: 強敵 (大きめ)
             CreateBossEnemy(enemyInfo, "BossEnemy", new Vector3(47f, 2f, 0f),
-                placeholderAnimController, bossAttacks, bossAI);
+                placeholderAnimController, bossAttacks);
 
             // ===== カメラ =====
             SetupCamera(player.transform);
@@ -355,250 +352,6 @@ namespace Game.Editor
             EnsureDirectoryExists(System.IO.Path.GetDirectoryName(path).Replace("\\", "/"));
             AssetDatabase.CreateAsset(info, path);
             return info;
-        }
-
-        // ===== AIInfo アセット自動生成 =====
-
-        private static AIInfo CreateBasicEnemyAIInfo(AttackInfo attack)
-        {
-            attack.RefreshPersistentId();
-            EditorUtility.SetDirty(attack);
-            string path = "Assets/MyAsset/Data/PLACEHOLDER_BasicEnemyAI.asset";
-            // 常に再生成（パラメータ変更を反映するため）
-            AIInfo existing = AssetDatabase.LoadAssetAtPath<AIInfo>(path);
-            if (existing != null)
-            {
-                AssetDatabase.DeleteAsset(path);
-            }
-
-            AIInfo ai = ScriptableObject.CreateInstance<AIInfo>();
-
-            // 行動定義: Attack, Wait
-            ai.actDataList = new ActData[]
-            {
-                new ActData
-                {
-                    actName = "BasicAttack",
-                    actType = ActType.Attack,
-                    actionDefinitionId = attack.PersistentId,
-                    attackInfoIndex = 0,
-                    weight = 80f,
-                    coolTime = 2f,
-                    triggerJudge = new TriggerJudgeData
-                    {
-                        condition = TriggerConditionType.EnemyInRange,
-                        value = 2.0f,
-                        comparison = ComparisonOperator.LessOrEqual,
-                    },
-                },
-                new ActData
-                {
-                    actName = "Wait",
-                    actType = ActType.Wait,
-                    weight = 10f,
-                },
-            };
-
-            // モード定義: Idle, Combat
-            ai.modes = new CharacterModeData[]
-            {
-                // Idle: 検出範囲外で待機（プレイヤー初期距離=10なので15に拡大）
-                new CharacterModeData
-                {
-                    mode = CharacterMode.Idle,
-                    detectionRange = 15f,
-                    combatRange = 2.0f,
-                    availableActIndices = new int[] { 1 }, // Wait のみ
-                    transitions = new TransitionCondition[]
-                    {
-                        new TransitionCondition
-                        {
-                            targetMode = CharacterMode.Combat,
-                            trigger = TriggerType.EnemyDetected,
-                            threshold = 12f,
-                        },
-                    },
-                },
-                // Combat: 追尾+攻撃
-                new CharacterModeData
-                {
-                    mode = CharacterMode.Combat,
-                    detectionRange = 15f,
-                    combatRange = 2.0f,
-                    availableActIndices = new int[] { 0, 1 }, // Attack, Wait
-                    transitions = new TransitionCondition[]
-                    {
-                        new TransitionCondition
-                        {
-                            targetMode = CharacterMode.Idle,
-                            trigger = TriggerType.EnemyLost,
-                            threshold = 18f,
-                        },
-                    },
-                },
-            };
-
-            ai.coolTimeData = new CoolTimeData
-            {
-                globalCoolTime = 0.5f,
-                attackCoolTime = 2f,
-            };
-
-            EnsureDirectoryExists("Assets/MyAsset/Data");
-            AssetDatabase.CreateAsset(ai, path);
-            return ai;
-        }
-
-        private static AIInfo CreateBossAIInfo(AttackInfo attack)
-        {
-            attack.RefreshPersistentId();
-            EditorUtility.SetDirty(attack);
-            string path = "Assets/MyAsset/Data/PLACEHOLDER_BossAI.asset";
-            AIInfo existing = AssetDatabase.LoadAssetAtPath<AIInfo>(path);
-            if (existing != null)
-            {
-                AssetDatabase.DeleteAsset(path);
-            }
-
-            AIInfo ai = ScriptableObject.CreateInstance<AIInfo>();
-
-            // 行動定義: SlamAttack, Wait
-            ai.actDataList = new ActData[]
-            {
-                new ActData
-                {
-                    actName = "BossSlam",
-                    actType = ActType.Attack,
-                    actionDefinitionId = attack.PersistentId,
-                    attackInfoIndex = 0,
-                    weight = 90f,
-                    coolTime = 1.5f,
-                    triggerJudge = new TriggerJudgeData
-                    {
-                        condition = TriggerConditionType.EnemyInRange,
-                        value = 2f,
-                        comparison = ComparisonOperator.LessOrEqual,
-                    },
-                },
-                new ActData
-                {
-                    actName = "Wait",
-                    actType = ActType.Wait,
-                    weight = 10f,
-                },
-            };
-
-            // モード定義: Combat のみ（常時戦闘）
-            ai.modes = new CharacterModeData[]
-            {
-                new CharacterModeData
-                {
-                    mode = CharacterMode.Combat,
-                    detectionRange = 20f,
-                    combatRange = 2.5f,
-                    availableActIndices = new int[] { 0, 1 }, // BossSlam, Wait
-                    transitions = null, // 遷移なし（常時Combat）
-                },
-            };
-
-            ai.coolTimeData = new CoolTimeData
-            {
-                globalCoolTime = 0.3f,
-                attackCoolTime = 1.5f,
-            };
-
-            EnsureDirectoryExists("Assets/MyAsset/Data");
-            AssetDatabase.CreateAsset(ai, path);
-            return ai;
-        }
-
-        private static AIInfo CreateCompanionAIInfo(AttackInfo attack)
-        {
-            attack.RefreshPersistentId();
-            EditorUtility.SetDirty(attack);
-            string path = "Assets/MyAsset/Data/PLACEHOLDER_CompanionAI.asset";
-            AIInfo existing = AssetDatabase.LoadAssetAtPath<AIInfo>(path);
-            if (existing != null)
-            {
-                AssetDatabase.DeleteAsset(path);
-            }
-
-            AIInfo ai = ScriptableObject.CreateInstance<AIInfo>();
-
-            // 行動定義: Attack, Wait
-            ai.actDataList = new ActData[]
-            {
-                new ActData
-                {
-                    actName = "CompanionAttack",
-                    actType = ActType.Attack,
-                    actionDefinitionId = attack.PersistentId,
-                    attackInfoIndex = 0,
-                    weight = 70f,
-                    coolTime = 1.5f,
-                    triggerJudge = new TriggerJudgeData
-                    {
-                        condition = TriggerConditionType.EnemyInRange,
-                        value = 1.5f,
-                        comparison = ComparisonOperator.LessOrEqual,
-                    },
-                },
-                new ActData
-                {
-                    actName = "Wait",
-                    actType = ActType.Wait,
-                    weight = 20f,
-                },
-            };
-
-            // モード定義: Follow（追従）, Combat（戦闘）
-            ai.modes = new CharacterModeData[]
-            {
-                // Follow: 敵未検出時はプレイヤーに追従
-                new CharacterModeData
-                {
-                    mode = CharacterMode.Idle,
-                    detectionRange = 12f,
-                    combatRange = 2.0f,
-                    availableActIndices = new int[] { 1 }, // Wait のみ
-                    transitions = new TransitionCondition[]
-                    {
-                        new TransitionCondition
-                        {
-                            targetMode = CharacterMode.Combat,
-                            trigger = TriggerType.EnemyDetected,
-                            threshold = 10f,
-                        },
-                    },
-                },
-                // Combat: 敵検出時は攻撃
-                new CharacterModeData
-                {
-                    mode = CharacterMode.Combat,
-                    detectionRange = 15f,
-                    combatRange = 2.0f,
-                    availableActIndices = new int[] { 0, 1 }, // Attack, Wait
-                    transitions = new TransitionCondition[]
-                    {
-                        new TransitionCondition
-                        {
-                            targetMode = CharacterMode.Idle,
-                            trigger = TriggerType.EnemyLost,
-                            threshold = 15f,
-                        },
-                    },
-                },
-            };
-
-            ai.coolTimeData = new CoolTimeData
-            {
-                globalCoolTime = 0.3f,
-                attackCoolTime = 1.5f,
-            };
-
-            EnsureDirectoryExists("Assets/MyAsset/Data");
-            AssetDatabase.CreateAsset(ai, path);
-            return ai;
         }
 
         /// <summary>
@@ -847,7 +600,7 @@ namespace Game.Editor
 
         private static GameObject CreateCompanion(CharacterInfo info,
             Transform playerTransform, AnimatorController animController,
-            AttackInfo[] attacks, AIInfo aiInfo)
+            AttackInfo[] attacks)
         {
             GameObject companion = new GameObject("[PLACEHOLDER]Companion");
             companion.tag = "Companion";
@@ -881,9 +634,6 @@ namespace Game.Editor
             CompanionCharacter cc = companion.AddComponent<CompanionCharacter>();
             companion.AddComponent<DamageReceiver>();
             companion.AddComponent<CharacterCollisionController>();
-
-            // AI: CompanionController（フルAIシステム）で駆動
-            cc.SetAIInfo(aiInfo);
 
             // CompanionMpSettings（デフォルト値）
             CompanionMpSettings mpSettings = new CompanionMpSettings
@@ -920,7 +670,7 @@ namespace Game.Editor
         }
 
         private static GameObject CreateEnemy(CharacterInfo info, string name, Vector3 position,
-            AnimatorController animController, AttackInfo[] attacks, AIInfo aiInfo)
+            AnimatorController animController, AttackInfo[] attacks)
         {
             GameObject enemy = new GameObject($"[PLACEHOLDER]{name}");
             enemy.tag = "Enemy";
@@ -955,9 +705,6 @@ namespace Game.Editor
             enemy.AddComponent<DamageReceiver>();
             enemy.AddComponent<CharacterCollisionController>();
 
-            // AI: EnemyController（ピュアロジック）で駆動
-            ec.SetAIInfo(aiInfo);
-
             // ActionExecutorController（ヒットボックス・アニメーション駆動）
             ActionExecutorController actionExec = enemy.AddComponent<ActionExecutorController>();
             SetPrivateField(actionExec, "_attackInfos", attacks);
@@ -973,7 +720,7 @@ namespace Game.Editor
         }
 
         private static GameObject CreateBossEnemy(CharacterInfo info, string name, Vector3 position,
-            AnimatorController animController, AttackInfo[] attacks, AIInfo aiInfo)
+            AnimatorController animController, AttackInfo[] attacks)
         {
             GameObject boss = new GameObject($"[PLACEHOLDER]{name}");
             boss.tag = "Enemy";
@@ -1007,9 +754,6 @@ namespace Game.Editor
             EnemyCharacter ec = boss.AddComponent<EnemyCharacter>();
             boss.AddComponent<DamageReceiver>();
             boss.AddComponent<CharacterCollisionController>();
-
-            // AI: EnemyController（ピュアロジック）で駆動（検出範囲はAIInfoで設定）
-            ec.SetAIInfo(aiInfo);
 
             // ActionExecutorController（ヒットボックス・アニメーション駆動）
             ActionExecutorController actionExec = boss.AddComponent<ActionExecutorController>();

@@ -16,7 +16,8 @@ namespace Game.Tests.PlayMode
         public static readonly List<string> Calls = new List<string>();
         public Action Preparing;
 
-        public override void PrepareAIDecisionTick(float deltaTime, float currentTime, AIDecisionSystem decisions)
+        // 全員の入力確定が全員の制御より先に終わることを、旧2D AIの判断準備（#271で撤去）の代わりに確かめる。
+        public override void PrepareSimulationInput(float currentTime)
         {
             Calls.Add("prepare:" + name);
             Preparing?.Invoke();

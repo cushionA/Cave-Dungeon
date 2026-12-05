@@ -1,22 +1,16 @@
-using System.Collections.Generic;
 using UnityEngine;
 using Game.Core;
 
 namespace Game.Runtime
 {
     /// <summary>
-    /// 仲間キャラクターMonoBehaviour。
-    /// CompanionController（ピュアロジック）を保持してフルAIを駆動する。
-    /// FollowBehavior + JudgmentLoop + ModeController + StanceManager + CompanionMpManager を統合。
-    ///
-    /// AI判定フロー:
-    ///   GameManager資源更新/観測確定 → CompanionController.Tick() → FollowBehavior → ModeController → JudgmentLoop
-    ///   → 内部ActionExecutor.Execute() → BridgeAIAction() で ActionExecutorController に橋渡し
+    /// 2Dの仲間キャラクターMonoBehaviour。
+    /// 共有MP（被弾時のバリア・消滅と復帰）とプレイヤーへの簡易追従だけを持つ。
+    /// 2DのAI判断は撤去済み（#271）。3Dの仲間は CompanionController3D と CompanionTactics3D で動く。
     /// </summary>
     public class CompanionCharacter : BaseCharacter
     {
-        [Header("AI設定")]
-        [SerializeField] private AIInfo _aiInfo;
+        [Header("MP設定")]
         [SerializeField] private CompanionMpSettings _mpSettings;
 
         [Header("追従設定")]
@@ -25,24 +19,13 @@ namespace Game.Runtime
         [SerializeField] private Transform _playerTransform;
         private BaseCharacter _playerCharacter;
 
-        private ActionExecutorController _actionExecutorController;
         private SpriteRenderer _spriteRenderer;
         private bool _vanishApplied;
         private float _alphaBeforeVanish;
+        private CompanionMpManager _mpManager;
 
-        // AI（ピュアロジック）
-        private CompanionController _aiController;
-
-        // 候補リスト再利用（GC回避、インスタンスごとに保持）
-        private readonly List<int> _candidates = new List<int>(8);
-
-        public CompanionController AIController => _aiController;
-        internal override JudgmentLoop FieldOrderJudgment => _aiController?.JudgmentLoop;
-        public override bool CanApplyAIDecision => base.CanApplyAIDecision && !_vanishApplied
-            && _playerTransform != null && _aiController != null && !_aiController.MpManager.IsVanished;
-
-        /// <summary>テスト/エディタ用: AIInfoを設定する。</summary>
-        public void SetAIInfo(AIInfo aiInfo) { _aiInfo = aiInfo; }
+        /// <summary>被弾をMPで受けるバリア。SoA未登録の間は null。</summary>
+        public CompanionMpManager MpManager => _mpManager;
 
         /// <summary>テスト/エディタ用: CompanionMpSettingsを設定する。</summary>
         public void SetMpSettings(CompanionMpSettings settings) { _mpSettings = settings; }
@@ -50,7 +33,6 @@ namespace Game.Runtime
         protected override void Awake()
         {
             base.Awake();
-            _actionExecutorController = GetComponent<ActionExecutorController>();
             _spriteRenderer = GetComponent<SpriteRenderer>();
         }
 
@@ -85,83 +67,35 @@ namespace Game.Runtime
                     }
                 }
             }
+            if (_playerTransform != null) { _playerCharacter = _playerTransform.GetComponent<BaseCharacter>(); }
 
-            InitializeAI();
+            InitializeMp();
         }
 
-        private void InitializeAI()
+        private void InitializeMp()
         {
-            if (_aiController != null || _playerTransform == null || GameManager.Data == null)
-            {
-                return;
-            }
-
-            _playerCharacter = _playerTransform.GetComponent<BaseCharacter>();
-            int playerHash = _playerCharacter != null ? _playerCharacter.ObjectHash : 0;
-            if (playerHash == 0)
+            if (_mpManager != null || GameManager.Data == null)
             {
                 return;
             }
 
             int initialReserveMp = _mpSettings.maxReserveMp > 0 ? _mpSettings.maxReserveMp : 100;
-
-            _aiController = new CompanionController(
-                ObjectHash, playerHash, GameManager.Data,
-                initialReserveMp, _mpSettings, GameManager.Events);
-
-            // AIモード設定
-            if (_aiInfo != null)
-            {
-                AIMode[] modes = AIInfoConverter.ConvertModes(_aiInfo);
-                ModeTransitionRule[] transitions = AIInfoConverter.ConvertTransitions(_aiInfo);
-
-                // AIInfoConverterは敵AI用（belong=Ally）なので、
-                // 仲間AI用にターゲットフィルタをEnemy陣営に反転する
-                FlipTargetBelongToEnemy(modes);
-
-                _aiController.SetAIModes(modes, transitions);
-                _aiController.FollowBehavior.SetDistances(_followDistance, _maxLeashDistance);
-            }
-
-            // イベント購読
-            _aiController.MpManager.OnVanish += OnCompanionVanish;
-            _aiController.MpManager.OnReturn += OnCompanionReturn;
+            _mpManager = new CompanionMpManager(new SoAExecutionWorld(GameManager.Data), ObjectHash,
+                initialReserveMp, _mpSettings);
+            _mpManager.OnVanish += OnCompanionVanish;
+            _mpManager.OnReturn += OnCompanionReturn;
             OnCompanionReturn();
         }
 
         public override void PrepareObservationTick(float deltaTime)
         {
             base.PrepareObservationTick(deltaTime);
-            if (isActiveAndEnabled && _aiController != null) { _aiController.TickResources(deltaTime); }
+            // 消滅中も含めて、共有MPの回復を固定更新ごとに一度だけ進める。
+            if (isActiveAndEnabled && _mpManager != null && GameManager.IsCharacterValid(ObjectHash))
+            {
+                _mpManager.Tick(deltaTime);
+            }
             if (isActiveAndEnabled) { SyncAvailability(); }
-        }
-
-        public override void PrepareAIDecisionTick(float deltaTime, float currentTime, AIDecisionSystem decisions)
-        {
-            if (!IsAlive || _playerTransform == null)
-            {
-                return;
-            }
-
-            SyncAvailability();
-            if (_vanishApplied) { return; }
-
-            if (GameManager.Actions != null && GameManager.Actions.IsPhysicsControlled(ObjectHash))
-            {
-                return;
-            }
-
-            if (_aiController != null)
-            {
-                // 候補リスト構築（敵ハッシュ）
-                PopulateAITargetCandidates(_candidates, targetAllyFaction: false);
-
-                BridgeAIActionForJudgmentLoop(_aiController.JudgmentLoop, _actionExecutorController);
-                if (!GameManager.TryGetObservation(ObjectHash, out AIObservationContext observation)) { return; }
-                if (PrepareFieldOrder(_candidates)) { return; }
-                _aiController.PrepareTick(deltaTime, _candidates, observation.Time, decisions,
-                    observation, GameManager.TargetRelations);
-            }
         }
 
         public override void SimulateCharacterTick(float deltaTime, float currentTime)
@@ -169,134 +103,12 @@ namespace Game.Runtime
             if (!IsAlive || _playerTransform == null) { return; }
             SyncAvailability();
             if (_vanishApplied || (GameManager.Actions != null && GameManager.Actions.IsPhysicsControlled(ObjectHash))) { return; }
-            if (_aiController != null)
-            {
-                if (!ApplyFieldOrderMovement()) { ApplyFollowMovement(); }
-            }
-            else
-            {
-                // AI未初期化時はシンプル追従のみ
-                ApplySimpleFollow();
-            }
-
-        }
-
-        /// <summary>
-        /// FollowBehaviorの状態に基づいてRigidbody移動を適用する。
-        /// ActionExecutorControllerが攻撃中は移動しない。
-        /// </summary>
-        private void ApplyFollowMovement()
-        {
-            if (_actionExecutorController != null && _actionExecutorController.HasMovementRequest) { return; }
-            // 攻撃中は移動しない
-            if (_actionExecutorController != null && _actionExecutorController.IsExecuting)
-            {
-                SetPhysicsVelocity(new Vector2(0f, PhysicsVelocity.y));
-                return;
-            }
-
-            FollowState followState = _aiController.FollowBehavior.CurrentState;
-            Vector2 myPos = default, playerPos = default;
-            if (followState != FollowState.Waiting && !TryGetFollowPositions(out myPos, out playerPos))
-            {
-                SetPhysicsVelocity(new Vector2(0f, PhysicsVelocity.y));
-                return;
-            }
-
-            switch (followState)
-            {
-                case FollowState.Waiting:
-                    // ターゲットがいる場合はターゲットに向かって移動
-                    int targetHash = _aiController.JudgmentLoop?.CurrentTargetHash ?? 0;
-                    if (targetHash != 0 && GameManager.IsCharacterValid(targetHash))
-                    {
-                        MoveTowardTarget(targetHash);
-                    }
-                    else
-                    {
-                        SetPhysicsVelocity(new Vector2(0f, PhysicsVelocity.y));
-                    }
-                    break;
-
-                case FollowState.Following:
-                {
-                    Vector2 target = _aiController.FollowBehavior.GetFollowTarget(myPos, playerPos);
-                    MoveParams moveParams = GetEffectiveMoveParams(GameConstants.k_FallbackMoveSpeed);
-                    float dir = target.x > myPos.x ? 1f : -1f;
-                    SetPhysicsVelocity(new Vector2(dir * moveParams.moveSpeed * 0.8f, PhysicsVelocity.y));
-                    SetFacing(dir > 0f);
-                    break;
-                }
-
-                case FollowState.Teleporting:
-                {
-                    Vector2 teleportPos = playerPos + new Vector2(
-                        _isFacingRight ? -_followDistance : _followDistance, 0f);
-                    SetPhysicsPosition(teleportPos);
-                    SetPhysicsVelocity(Vector2.zero);
-                    break;
-                }
-            }
-        }
-
-        /// <summary>
-        /// ターゲットに向かって移動する（戦闘時）。
-        /// </summary>
-        private void MoveTowardTarget(int targetHash)
-        {
-            if (!GameManager.TryGetTargetOffset(ObjectHash, targetHash, out Vector2 targetOffset))
-            {
-                SetPhysicsVelocity(new Vector2(0f, PhysicsVelocity.y));
-                return;
-            }
-            MoveParams moveParams = GetEffectiveMoveParams(GameConstants.k_FallbackMoveSpeed);
-
-            float diff = targetOffset.x;
-            float absDist = Mathf.Abs(diff);
-            if (absDist > GameConstants.k_DefaultAttackRange)
-            {
-                float dir = diff > 0f ? 1f : -1f;
-                float speed = moveParams.moveSpeed;
-                SetPhysicsVelocity(new Vector2(dir * speed, PhysicsVelocity.y));
-                SetFacing(dir > 0f);
-            }
-            else
-            {
-                SetPhysicsVelocity(new Vector2(0f, PhysicsVelocity.y));
-                // 向きをターゲットに合わせる
-                SetFacing(diff > 0f);
-            }
-        }
-
-        /// <summary>
-        /// AIInfoConverterが生成したモードのターゲットフィルタを
-        /// Enemy陣営に差し替える（仲間AIは敵をターゲットにする）。
-        /// </summary>
-        private static void FlipTargetBelongToEnemy(AIMode[] modes)
-        {
-            for (int i = 0; i < modes.Length; i++)
-            {
-                if (modes[i].targetSelects == null)
-                {
-                    continue;
-                }
-                for (int j = 0; j < modes[i].targetSelects.Length; j++)
-                {
-                    modes[i].targetSelects[j].filter.belong = CharacterBelong.Enemy;
-                }
-            }
+            ApplySimpleFollow();
         }
 
         private bool TryGetFollowPositions(out Vector2 myPosition, out Vector2 playerPosition)
         {
             int playerHash = CharacterRegistry.PlayerHash;
-            if (GameManager.TryGetObservedPair(ObjectHash, playerHash,
-                    out AIActorObservation owner, out AIActorObservation player))
-            {
-                myPosition = owner.position;
-                playerPosition = player.position;
-                return owner.physicsScene == player.physicsScene;
-            }
             bool registered = GameManager.IsCharacterValid(playerHash);
             ManagedCharacter livePlayer = _playerCharacter != null ? _playerCharacter : GameManager.Data?.GetManaged(playerHash);
             if ((_playerCharacter != null || registered) && GameManager.PhysicsSceneOf(this) != GameManager.PhysicsSceneOf(livePlayer))
@@ -311,7 +123,7 @@ namespace Game.Runtime
         }
 
         /// <summary>
-        /// AI未初期化時のシンプル追従（フォールバック）。
+        /// プレイヤーへの簡易追従。離れすぎたらプレイヤーの背後へ移す。
         /// </summary>
         private void ApplySimpleFollow()
         {
@@ -345,7 +157,6 @@ namespace Game.Runtime
 
         private void OnCompanionVanish()
         {
-            GameManager.TargetRelations?.RemoveHash(ObjectHash);
             GameManager.Actions?.ReleaseHeldInputs(ObjectHash);
             if (gameObject.activeInHierarchy) { SyncAvailability(); }
         }
@@ -358,9 +169,7 @@ namespace Game.Runtime
         private void OnEnable() => SyncAvailability();
         private void OnDisable()
         {
-            if (_actionExecutorController != null) { _actionExecutorController.CancelGimmickApproach(); }
-            ForgetFieldOrders();
-            // AIだけを停止しても、存在状態は共有データの正本に従う。
+            // 停止しても、存在状態は共有データの正本に従う。
             // GameObjectの終了・プール返却では保存した物理設定を戻す。
             if (gameObject.activeInHierarchy) { SyncAvailability(); }
             else { RestoreAvailability(); }
@@ -395,22 +204,19 @@ namespace Game.Runtime
             }
         }
 
-        private void DisposeAI()
+        private void DisposeMp()
         {
-            if (_aiController?.MpManager != null)
-            {
-                _aiController.MpManager.OnVanish -= OnCompanionVanish;
-                _aiController.MpManager.OnReturn -= OnCompanionReturn;
-            }
-
-            _aiController?.Dispose();
-            _aiController = null;
+            if (_mpManager == null) { return; }
+            _mpManager.OnVanish -= OnCompanionVanish;
+            _mpManager.OnReturn -= OnCompanionReturn;
+            _mpManager.Dispose();
+            _mpManager = null;
         }
 
         protected override void OnDestroy()
         {
             RestoreAvailability();
-            DisposeAI();
+            DisposeMp();
             CharacterRegistry.Unregister(ObjectHash, this);
             base.OnDestroy();
         }
@@ -418,7 +224,7 @@ namespace Game.Runtime
         public override void OnPoolReturn()
         {
             RestoreAvailability();
-            DisposeAI();
+            DisposeMp();
             CharacterRegistry.Unregister(ObjectHash, this);
             base.OnPoolReturn();
         }
@@ -427,7 +233,7 @@ namespace Game.Runtime
         {
             base.OnPoolAcquire();
             CharacterRegistry.RegisterAlly(ObjectHash);
-            InitializeAI();
+            InitializeMp();
         }
     }
 }

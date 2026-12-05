@@ -45,15 +45,14 @@ namespace Game.Tests.EditMode
             dic.Dispose();
         }
 
+        // 旧2DのBurst一括判断（AIDecisionSystem）との比較は #271 で撤去した。
         [Test, Performance]
-        public void AIJudgment_100Characters_CompareSynchronousAndBurstBatch()
+        public void AIJudgment_100Characters_SynchronousManagedTick()
         {
             using (GameManagerCore core = new GameManagerCore())
             {
                 core.Initialize(128);
                 SoACharaDataDic data = core.Data;
-                AIDecisionSystem decisions = core.AIDecisions;
-                using AIObservationCoordinator observations = new AIObservationCoordinator(data, core.Actors, core.Events);
                 System.Collections.Generic.List<int> candidates = new System.Collections.Generic.List<int>(100);
                 JudgmentLoop[] loops = new JudgmentLoop[100];
                 long tick = 0;
@@ -77,6 +76,7 @@ namespace Game.Tests.EditMode
                     loops[i] = new JudgmentLoop(new ActionExecutor(), data, hash);
                     loops[i].SetMode(mode);
                 }
+                AIObservationTestCapture observations = new AIObservationTestCapture(data, core.Actors);
 
                 Measure.Method(() =>
                 {
@@ -94,25 +94,7 @@ namespace Game.Tests.EditMode
                 .Run();
 
                 int expectedTarget = loops[0].CurrentTargetHash;
-                Measure.Method(() =>
-                {
-                    PrepareObservation();
-                    decisions.BeginTick(observations.Observation);
-                    for (int i = 0; i < loops.Length; i++)
-                    {
-                        loops[i].PrepareTick(0.02f, candidates, 0f, decisions);
-                    }
-                    decisions.Schedule();
-                    decisions.CompleteAndApply();
-                })
-                .SampleGroup("BurstBatch")
-                .WarmupCount(5)
-                .MeasurementCount(20)
-                .IterationsPerMeasurement(10)
-                .GC()
-                .Run();
                 Assert.AreEqual(2, expectedTarget);
-                Assert.AreEqual(expectedTarget, loops[0].CurrentTargetHash);
                 for (int i = 0; i < loops.Length; i++) { loops[i].Dispose(); }
 
                 void PrepareObservation()

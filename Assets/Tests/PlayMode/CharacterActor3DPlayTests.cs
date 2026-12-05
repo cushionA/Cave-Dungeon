@@ -211,7 +211,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Registered3DActor_IsExcludedFromLegacyObservationAndProjectiles()
+        public IEnumerator Registered3DActor_IsExcludedFromLegacyTargetingAndProjectiles()
         {
             BaseCharacter caster = CreateActor2D(CharacterBelong.Ally, new Vector2(-6f, 0f));
             BaseCharacter nearby2D = CreateActor2D(CharacterBelong.Enemy, Vector2.zero);
@@ -220,10 +220,8 @@ namespace Game.Tests.PlayMode
             GameManager.Instance.SimulationTick(0f, Time.time);
 
             Assert.IsTrue(GameManager.Actors.TryGet(caster.ObjectHash, out ActorRef source));
-            Assert.IsTrue(GameManager.Actors.TryGet(nearby2D.ObjectHash, out ActorRef other2D));
-            Assert.IsTrue(GameManager.Observation.Contains(other2D));
-            Assert.IsFalse(GameManager.Observation.Contains(nearby3D.Actor));
-            Assert.IsFalse(GameManager.TargetRelations.SetTarget(source, nearby3D.Actor));
+            Assert.IsTrue(GameManager.Actors.TryGet(nearby2D.ObjectHash, out _));
+            Assert.IsTrue(GameManager.TryGetTargetOffset(caster.ObjectHash, nearby2D.ObjectHash, out _));
             Assert.IsFalse(GameManager.TryGetTargetOffset(caster.ObjectHash, nearby3D.ObjectHash, out _));
 
             MagicDefinition magic = new MagicDefinition

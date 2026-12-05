@@ -27,8 +27,8 @@ namespace Game.Tests.EditMode
             data.Add(targetHash, new CharacterVitals { currentHp = 80, maxHp = 100 }, default, default, default);
 
             ActionExecutor executor = new ActionExecutor();
-            AttackActionHandler handler = new AttackActionHandler();
-            executor.Register(handler);
+            RecordingActionBackend handler = new RecordingActionBackend();
+            executor.SetExecutionBackend(handler);
 
             JudgmentLoop loop = new JudgmentLoop(executor, data, ownerHash);
 
@@ -58,7 +58,7 @@ namespace Game.Tests.EditMode
             loop.EvaluateAction(0f);
 
             Assert.IsTrue(executor.IsExecuting, "probability=100ルールは実行される");
-            Assert.AreEqual(42, handler.LastParamId);
+            Assert.AreEqual(42, handler.slot.paramId);
 
             data.Dispose();
         }
@@ -71,8 +71,8 @@ namespace Game.Tests.EditMode
             data.Add(ownerHash, new CharacterVitals { currentHp = 100, maxHp = 100 }, default, default, default);
 
             ActionExecutor executor = new ActionExecutor();
-            AttackActionHandler handler = new AttackActionHandler();
-            executor.Register(handler);
+            RecordingActionBackend handler = new RecordingActionBackend();
+            executor.SetExecutionBackend(handler);
 
             JudgmentLoop loop = new JudgmentLoop(executor, data, ownerHash);
 
@@ -110,7 +110,7 @@ namespace Game.Tests.EditMode
             loop.EvaluateAction(0f);
 
             Assert.IsTrue(executor.IsExecuting);
-            Assert.AreEqual(99, handler.LastParamId, "条件不成立→デフォルト行動(paramId=99)");
+            Assert.AreEqual(99, handler.slot.paramId, "条件不成立→デフォルト行動(paramId=99)");
 
             data.Dispose();
         }
@@ -127,7 +127,7 @@ namespace Game.Tests.EditMode
                 default, default, default);
 
             ActionExecutor executor = new ActionExecutor();
-            executor.Register(new AttackActionHandler());
+            executor.SetExecutionBackend(new RecordingActionBackend());
             JudgmentLoop judgmentLoop = new JudgmentLoop(executor, data, ownerHash);
 
             ModeController modeCtrl = new ModeController(judgmentLoop);
@@ -184,7 +184,7 @@ namespace Game.Tests.EditMode
             data.Add(ownerHash, default, default, default, default);
 
             ActionExecutor executor = new ActionExecutor();
-            executor.Register(new AttackActionHandler());
+            executor.SetExecutionBackend(new RecordingActionBackend());
             JudgmentLoop loop = new JudgmentLoop(executor, data, ownerHash);
             ModeController ctrl = new ModeController(loop);
 

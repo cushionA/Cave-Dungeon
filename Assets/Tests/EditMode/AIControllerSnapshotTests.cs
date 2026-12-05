@@ -7,16 +7,6 @@ namespace Game.Tests.EditMode
     /// <summary>実Controllerを使用する。Unity依存のSoA型は未使用(null)だがUnityでの型解決が必要。</summary>
     public class AIControllerSnapshotTests
     {
-        private sealed class Probe : ActionBase
-        {
-            public override ActionExecType ExecType => ActionExecType.Attack;
-            public int LastParameter { get; private set; }
-            protected override void OnExecute(int ownerHash, int targetHash, ActionSlot slot)
-            {
-                LastParameter = slot.paramId;
-            }
-        }
-
         private static AIMode Mode(int parameter)
         {
             return new AIMode
@@ -79,8 +69,8 @@ namespace Game.Tests.EditMode
         public void JudgmentLoop_PublicSetMode_CapturesInputBeforeEvaluation()
         {
             ActionExecutor executor = new ActionExecutor();
-            Probe probe = new Probe();
-            executor.Register(probe);
+            RecordingActionBackend probe = new RecordingActionBackend();
+            executor.SetExecutionBackend(probe);
             JudgmentLoop loop = new JudgmentLoop(executor, null, 1);
             AIMode source = Mode(10);
             loop.SetMode(source);
@@ -88,15 +78,15 @@ namespace Game.Tests.EditMode
 
             loop.EvaluateAction(0f);
 
-            Assert.AreEqual(10, probe.LastParameter);
+            Assert.AreEqual(10, probe.slot.paramId);
         }
 
         [Test]
         public void ModeController_ClearModes_CancelsOldActionAndClearsJudgmentConfiguration()
         {
             ActionExecutor executor = new ActionExecutor();
-            Probe probe = new Probe();
-            executor.Register(probe);
+            RecordingActionBackend probe = new RecordingActionBackend();
+            executor.SetExecutionBackend(probe);
             JudgmentLoop loop = new JudgmentLoop(executor, null, 1);
             ModeController controller = new ModeController(loop);
             controller.SetModes(new[] { Mode(10) }, null);
