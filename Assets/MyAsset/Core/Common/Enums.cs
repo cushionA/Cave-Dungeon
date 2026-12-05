@@ -198,14 +198,6 @@ namespace Game.Core
         Flying    = 1 << 8,
     }
 
-    public enum CompanionStance : byte
-    {
-        Aggressive,
-        Defensive,
-        Supportive,
-        Passive,
-    }
-
     // ===== Ability =====
 
     public enum AbilityType : byte

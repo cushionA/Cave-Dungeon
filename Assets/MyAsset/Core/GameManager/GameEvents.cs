@@ -133,7 +133,6 @@ namespace Game.Core
         private readonly Subject<Unit> _onRest = new();
         private readonly Subject<int> _onCompanionVanish = new();
         private readonly Subject<int> _onCompanionReturn = new();
-        private readonly Subject<int> _onCompanionStanceChanged = new();
         public Observable<(int enemyHash, int killerHash)> OnEnemyDefeated => _onEnemyDefeated;
         public Observable<Unit> OnCustomRulesChanged => _onCustomRulesChanged;
         public Observable<int> OnCoopActivated => _onCoopActivated;
@@ -143,7 +142,6 @@ namespace Game.Core
         public Observable<Unit> OnRest => _onRest;
         public Observable<int> OnCompanionVanish => _onCompanionVanish;
         public Observable<int> OnCompanionReturn => _onCompanionReturn;
-        public Observable<int> OnCompanionStanceChanged => _onCompanionStanceChanged;
 
         // ===== C# Standard Events (Integration層専用) =====
         // 使い分けルール:
@@ -255,7 +253,6 @@ namespace Game.Core
         public void FireRest() => _onRest.OnNext(Unit.Default);
         public void FireCompanionVanish(int companionHash) => _onCompanionVanish.OnNext(companionHash);
         public void FireCompanionReturn(int companionHash) => _onCompanionReturn.OnNext(companionHash);
-        public void FireCompanionStanceChanged(int companionHash) => _onCompanionStanceChanged.OnNext(companionHash);
 
         public void Dispose()
         {
@@ -294,7 +291,6 @@ namespace Game.Core
             _onRest.Dispose();
             _onCompanionVanish.Dispose();
             _onCompanionReturn.Dispose();
-            _onCompanionStanceChanged.Dispose();
             _onCameraShakeRequested.Dispose();
         }
     }
