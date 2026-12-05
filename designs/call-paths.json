@@ -39,6 +39,11 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Runtime/Streaming/AddressableCombatPrefabs3D.cs",
+          "symbol": "AddressableCombatPrefabs3D.OfferToWorld / ReleaseUnclaimed",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
           "symbol": "ExpeditionTitle3D.EnterLoadedWorld",
           "kind": "event"
@@ -52,18 +57,20 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileVisuals.cs"
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileVisuals.cs",
+        "Assets/Tests/PlayMode/AddressablePreloadScopeTests.cs"
       ],
-      "notes": "PlayMode.ZD681j7m でBuild Settings外の遠征をロードし、開始と保存地点からの復帰、到着時の戦闘素材と生成した発射体を確認した。",
+      "notes": "PlayMode.ZD681j7m でBuild Settings外の遠征をロードし、開始と保存地点からの復帰、到着時の戦闘素材と生成した発射体を確認した。 Unity 6000.6.8f1 の PlayMode.t4pXkuHZ で再検証。同じシーンへの取得済み素材の引き渡しが重なっても、古い取得だけを解放する。",
       "verification_hashes": {
         "Assets/AddressableAssetsData/AssetGroups/Expedition_Scenes.asset": "f9d07bb8f30e3e9b3ad33351593d9cfd69adb93fa4c4b4c5db5493dfa63253d0",
-        "Assets/MyAsset/Runtime/Streaming/AddressableCombatPrefabs3D.cs": "0fb151367845030b89808a029c54631f9bf7b4cf9b0c7ac108aa6e356c95d983",
+        "Assets/MyAsset/Runtime/Streaming/AddressableCombatPrefabs3D.cs": "835c5cf3413c89684448637b18538d747d910af64bd79c70e5acc1868664bb9e",
         "Assets/MyAsset/Runtime/Streaming/ExpeditionBootstrap.cs": "41315344d46fa9c0b97366001d996838dabd405baadfed911a408ada5890b84f",
         "Assets/MyAsset/Runtime/UI/ExpeditionDocumentTemplates3D.cs": "df75cb9ec5174c0a512562a169cbdcedca18b544217d8c9410ca6954bdeaa2af",
-        "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "2d315792514c79544a341470e6bfdb85746907de6b3052fbb8ddfe73b2c3c5ea",
+        "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "abab2bf050862a2e617a531cfd459f882c6f76dc72d433b25d086f3a38d21676",
         "Assets/Scenes/ExpeditionBootstrap.unity": "356a96a01bb33e7bb0cde781d36fd41e03985d9ed11fe994dcba934c7f526788",
+        "Assets/Tests/PlayMode/AddressablePreloadScopeTests.cs": "5995df615f2a5d6181d0dfbbc9021fe247b5e2ee942a3fc682e2690538654ed1",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
-        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "3dde536c903f27ecd3f0b4ffdcd86e373b2211305c16140d7a5b13e6b8a9ed9a",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "0f2301d1271c0f8e2e738ce9a427c68236d6bd6a6f7f747d080eeee2ba7a759c",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileVisuals.cs": "e1696c70bdc08b171414b79f36e0ad11697e4d0d3a8908490a8418a4648b8f56",
         "ProjectSettings/EditorBuildSettings.asset": "7c52d8b010511b164d1febf33dadaab242ce16454de4c84494c6c984943b519b"
       }
@@ -9322,6 +9329,11 @@
           "kind": "read"
         },
         {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs",
+          "symbol": "ExpeditionDefeat3D.HandleCatalogTitleLoaded / ReleaseTitleOnSceneUnload",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
           "symbol": "ExpeditionTitle3D.TryAcceptRetry",
           "kind": "call"
@@ -9362,23 +9374,23 @@
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionSavePointMockPlayTests.cs"
       ],
-      "notes": "タイトルからの通常再開とは別に、型付きの騎士死亡を起点に明示の再挑戦を受け付ける。保存していた地点へ新しい遠征を開き、同スロットに敗北時残高の20%を切り捨てて差し引いた残高を確定する。配置・書き込み失敗時の保存状態の巻き戻し、試作シーンの騎士とボスの再生成を検査するテストを追加した。遠征モックの敗北画面を実際の保存地点とタイトルに接続した。タイトルが有効化中に無効になった場合は敗北した遠征を維持し、終了を受理した後は遠征の終了を完了して明示操作を待つ。遠征モックとは別の本編配置での再挑戦は今後の検証に含める。 Unity 6000.6.8f1 の EditMode 19件と PlayMode 10件が通過。敗北画面のない対照1件と、タイトル無効化の修正前の対照2件の失敗を確認した。 PR #145 を統合した 7874804 でも、Unity 6000.6.8f1 の EditMode 19件（EditMode.ZbNakQYL）と PlayMode 10件（PlayMode.i80nsiAw）が通過した。 遠征モックでは、保存した通常編成1体と敗北時の通常召喚2体・臨時増援1体を区別する。再挑戦後は旧個体と訓練の予算・敵を引き継がず、通常編成1体を復元して明示操作から再出撃できることを確認した。Unity 6000.6.8f1 で 4da3afb の PlayMode 10件（PlayMode.gV9SzQ7r）が通過。 6a10db5 を Unity 6000.6.8f1 で再検証（ExpeditionLaunchTests 11件, ExpeditionTitle3DPlayTests 10件, ExpeditionSavePointMockPlayTests 4件）。 実配置の保存地点で一時ファイルの書き込みを失敗させ、騎士の同一世代の位置・向きと現在資源、通貨、更新前のスロットを維持した。障害解除後に同じ再挑戦を一度だけ確定できた。 修正前 PlayMode.kP4BAqxy で仮配置が残ることを再現し、修正後 PlayMode.QBYzRUNF・EditMode.f4D8yoGS が通過。 通常召喚の死亡補充を含む統合ツリーのPlayMode 52件（PlayMode.q9ffg3Qr）とEditMode 61件（EditMode.mExsI6Zi）が成功。 統合版 58e6721（Unity 6000.6.8f1）では対象経路の試験を含む PlayMode 205/206 件、EditMode 367/367 件が成功（PlayMode.NOMrouNQ、EditMode.fyy2W6r8）。一括実行で入力初期化に失敗した PlayerDodgeInput3DPlayTests の1件は、同じ版の単独実行 13/13 件に含まれ成功（PlayMode.uCHxcm0c）。",
+      "notes": "タイトルからの通常再開とは別に、型付きの騎士死亡を起点に明示の再挑戦を受け付ける。保存していた地点へ新しい遠征を開き、同スロットに敗北時残高の20%を切り捨てて差し引いた残高を確定する。配置・書き込み失敗時の保存状態の巻き戻し、試作シーンの騎士とボスの再生成を検査するテストを追加した。遠征モックの敗北画面を実際の保存地点とタイトルに接続した。タイトルが有効化中に無効になった場合は敗北した遠征を維持し、終了を受理した後は遠征の終了を完了して明示操作を待つ。遠征モックとは別の本編配置での再挑戦は今後の検証に含める。 Unity 6000.6.8f1 の EditMode 19件と PlayMode 10件が通過。敗北画面のない対照1件と、タイトル無効化の修正前の対照2件の失敗を確認した。 PR #145 を統合した 7874804 でも、Unity 6000.6.8f1 の EditMode 19件（EditMode.ZbNakQYL）と PlayMode 10件（PlayMode.i80nsiAw）が通過した。 遠征モックでは、保存した通常編成1体と敗北時の通常召喚2体・臨時増援1体を区別する。再挑戦後は旧個体と訓練の予算・敵を引き継がず、通常編成1体を復元して明示操作から再出撃できることを確認した。Unity 6000.6.8f1 で 4da3afb の PlayMode 10件（PlayMode.gV9SzQ7r）が通過。 6a10db5 を Unity 6000.6.8f1 で再検証（ExpeditionLaunchTests 11件, ExpeditionTitle3DPlayTests 10件, ExpeditionSavePointMockPlayTests 4件）。 実配置の保存地点で一時ファイルの書き込みを失敗させ、騎士の同一世代の位置・向きと現在資源、通貨、更新前のスロットを維持した。障害解除後に同じ再挑戦を一度だけ確定できた。 修正前 PlayMode.kP4BAqxy で仮配置が残ることを再現し、修正後 PlayMode.QBYzRUNF・EditMode.f4D8yoGS が通過。 通常召喚の死亡補充を含む統合ツリーのPlayMode 52件（PlayMode.q9ffg3Qr）とEditMode 61件（EditMode.mExsI6Zi）が成功。 統合版 58e6721（Unity 6000.6.8f1）では対象経路の試験を含む PlayMode 205/206 件、EditMode 367/367 件が成功（PlayMode.NOMrouNQ、EditMode.fyy2W6r8）。一括実行で入力初期化に失敗した PlayerDodgeInput3DPlayTests の1件は、同じ版の単独実行 13/13 件に含まれ成功（PlayMode.uCHxcm0c）。 Unity 6000.6.8f1 の PlayMode.t4pXkuHZ で再検証。拒否と敗北メニューの破棄時にはロードしたタイトルを解放する。受理時はタイトルの退場まで素材を保持する。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs": "caf061ce01c920367b375a2c9f88b0b1063f0d7eddf1f72e1a81c7a3b372108b",
         "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "02d9428637ca486c9bbd02eb0bde90c385aeeaf1c508743815d5fd113bfc464a",
         "Assets/MyAsset/Core/GameManager/ActorDeathEvent.cs": "b042089931d6fc409fa567b4f84366752b7b21bf881657286d7dd0a1f9e61557",
-        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs": "06b286170077931b0597db72604ed4ec09fad085640ab9762e2175eedc8580eb",
-        "Assets/MyAsset/Core/Save/ExpeditionRetry.cs": "15329aef3e38c2fb55f5ac78fe9c5f547b1a75ac5d7db767288d16c9fd69bd06",
-        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "58b9796ecce86b2185610c8d93e5f63b20e2a4cffab4221888bb2ec706e058fe",
-        "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs": "19b245717d75bb601f0985537527281a79714b091f5c993c06f47362f45929bd",
-        "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "b0bcb4604acaf198ebc4a7c7cfb03df8dab3d8df7c27ca4c76f86a3bbcae4913",
+        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.cs": "5714b26784de74f14a5c816baafe43f21d97128dc25a5629f8963cfa8e6d92a7",
+        "Assets/MyAsset/Core/Save/ExpeditionRetry.cs": "f91dee1c390b0322419e1d1f289bd8ba1a162fe0cb8a7ee736c02ad212bcfe9f",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "d25d5e1f1a2430e43f5db06e51259e65a68393c13a26efa1decefd1f85cedcb0",
+        "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs": "6b2f5befae0ccc34d975c2c230c273b17325cce413dd749f977de321744a45d7",
+        "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "abab2bf050862a2e617a531cfd459f882c6f76dc72d433b25d086f3a38d21676",
         "Assets/MyAsset/Runtime/World/ExpeditionEncounterBudget3D.cs": "2ccee45db1772aa58caca3682fb637e55e376839a9b1a44562c886f6221d2caf",
-        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "7f39ac60eda4295cecde327994524cdb78ec0c18a34d60eebac9fb45d30f7574",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "c55b7745e3ae87dbf3556bdb8686bec747ff7c90088d2d47598de69bd7844f42",
-        "Assets/Tests/EditMode/ExpeditionLaunchTests.cs": "45b321624a6ecc17e65435c28b8290ba8cfc067a230da9a854e134c5abd22cc4",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "8b8c1b1cd5fed36488884d41db53e42dce5c3bdfe78d30b01dce2211f300c710",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
+        "Assets/Tests/EditMode/ExpeditionLaunchTests.cs": "fbce38e6b58160f1efe23b647de609496924c466518aaca008ac400eb63edef0",
         "Assets/Tests/PlayMode/ExpeditionSavePointMockPlayTests.cs": "37674531e99befba4fd8947e09aa023b4c24d89fd401df067d5c1f5b564f3289",
-        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "2e36a3efa35adf3959dd1ccb30854630a807b73023f1adf5cb54f0bd0819eccc",
-        "designs/systems/SaveSystem.md": "4fc77e8bc90b31b7bef7b5efff14420a8edcb47c984555c07c64ba9002511790"
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "0f2301d1271c0f8e2e738ce9a427c68236d6bd6a6f7f747d080eeee2ba7a759c",
+        "designs/systems/SaveSystem.md": "e4c06a572b8ad2bb6693f2065f3308d13e84aa08a0a3eaccb955fe867c75f48e"
       }
     }
   },
@@ -15129,6 +15141,11 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionEventEntry3D.cs",
+          "symbol": "ExpeditionEventEntry3D.OnAddressableLoaded",
+          "kind": "event"
+        },
+        {
           "file": "Assets/Scenes/ExpeditionEvent3DScene.unity",
           "symbol": "Expedition event playback",
           "kind": "call"
@@ -15152,21 +15169,21 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs"
       ],
-      "notes": "坑道の石碑からイベントシーンを加算ロードし、専用カメラとTimelineを再生する。終了とスキップで一度だけ完了を保存し、イベントシーンを解放して、元の3D騎士にカメラと操作を返す。 Unity 6000.6.8f1でExpeditionEvent3DScenePlayTests 2件が成功。 bdebc53のPlayMode.HJQCnu2Sで再確認した該当ケースはAuthoredMemorial_WhenSkipped_RestoresGameplayAndDoesNotReplay、AuthoredMemorial_WhenTimelineFinishes_RestoresGameplayForTheSameKnightOnce。",
+      "notes": "坑道の石碑からイベントシーンを加算ロードし、専用カメラとTimelineを再生する。終了とスキップで一度だけ完了を保存し、イベントシーンを解放して、元の3D騎士にカメラと操作を返す。 Unity 6000.6.8f1でExpeditionEvent3DScenePlayTests 2件が成功。 bdebc53のPlayMode.HJQCnu2Sで再確認した該当ケースはAuthoredMemorial_WhenSkipped_RestoresGameplayAndDoesNotReplay、AuthoredMemorial_WhenTimelineFinishes_RestoresGameplayForTheSameKnightOnce。 Unity 6000.6.8f1 の PlayMode.t4pXkuHZ で再検証。シーン取得に失敗すると、そのハンドルを解放して元の入力設定に戻す。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Save/FlagManager.cs": "6ead7f14f11fb43445310dafe7794cff7a9f4f6bd4af345706851ea2ae52d08e",
-        "Assets/MyAsset/Core/Save/SaveManager.cs": "fe20390190bc0ca984f2f063c85ddcae8e9efe295d5b3cdafdd3b215eb9437e4",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "d3d152b8068a7c5e95fbc21fb3f6ef0df85c8ca977c5e0e6e0f12a9c44015240",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEvent3D.playable": "a05358d306718286a0f4cdce01c46dee28df37a92b10bb000eedc559a4e0404b",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEvent3D.playable.meta": "524abb0acb936b707edb327d3ee6bec6259038e3cf92b9cf90081b452b590cd0",
-        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "23a29fd9c203fa5a5e8fc50a047115ad4a4fb9b0ffb84bf31bdb485823444bce",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "51dbe300b4ffb75417862df9483470855a7814d11eeff80f6e741db1c875c076",
-        "Assets/MyAsset/Runtime/World/ExpeditionEventEntry3D.cs": "829777962f5ba16cf9f175ababea1f1c3c20d16e17f314f287fc78c678784020",
+        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "e70ca5355a7104888852fda136f4f1514db50c6d59a0617e1c9902bfb27bbe7d",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "af0189516578328e70afb48bf93c636c6f278c24974e14f6985d574f19e7b29f",
+        "Assets/MyAsset/Runtime/World/ExpeditionEventEntry3D.cs": "45730d29404be94c3f290df3a5a448069762c81123236cfee4af0766a7602200",
         "Assets/MyAsset/Runtime/World/ExpeditionEventPlayback3D.cs": "06149abb24178920dfc1de28ffb54e27f2f44e017df1e099baba8144c86164c4",
-        "Assets/Scenes/ExpeditionEvent3DScene.unity": "b13e39fcabdb6d2819c40631f6d53b004afe4dfa3353dcc72b26e96c32d0d2f7",
+        "Assets/Scenes/ExpeditionEvent3DScene.unity": "5e5bbd2422296f5ac6f7d64625c34cc09e1479cc7a632661926074186696b338",
         "Assets/Scenes/ExpeditionEvent3DScene.unity.meta": "8301bf9b3007a5e8a161f677cce0de6c78345d925cc65530fefa4c9c611e9299",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "afc3f5d82577af7a08f4c29728c5959381deca897773a88d3752a3b0b92d7101",
-        "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs": "bb64d8fa8f1b4d9411fd52063202bb9792b9faec2a83dcef0c0b36ea15394ba1",
-        "ProjectSettings/EditorBuildSettings.asset": "874e4c18b7cab084ac90586bc6f36b7026609a16741a791c4841d482bfca1147"
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
+        "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs": "4dd86536de3c3862f76a00c50bf21fbcf19d20b3a55ea890224c3d8c70158d61",
+        "ProjectSettings/EditorBuildSettings.asset": "7c52d8b010511b164d1febf33dadaab242ce16454de4c84494c6c984943b519b"
       }
     }
   },
@@ -18231,7 +18248,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs",
-          "symbol": "ExpeditionDefeat3D.EnterRetryTitle",
+          "symbol": "ExpeditionDefeat3D.HandleCatalogTitleLoaded / EnterNativeRetryTitle",
           "kind": "event"
         },
         {
@@ -18248,12 +18265,12 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs"
       ],
-      "notes": "再挑戦操作で空き枠または次周の開始記録だけの枠を識別し、前の遠征を閉じて通常のタイトル選択を開く。Defeat_BeforeFirstSaveReturnsToTitleAndCanRestartTheEmptySlot と Defeat_BeforeFirstCheckpointOfNextCycleCanContinueItsStartRecord は、それぞれ同じ枠での生存・周回番号・他枠のファイル維持を確認する。 Unity 6000.6.8f1で該当ケース成功（PlayMode.9V83b4eT）。\n改修前の記録。[P1][接続] 静的確認。タイトルの空きスロットから開始し、保存地点・オートセーブ対象区画・勝利前に騎士が死亡する。ExpeditionTitle3D.cs:251 は空きスロットに書き込まず開始し、既存のタイトル試験もファイルが作られないことを確認する。ExpeditionDefeat3D.cs:90,107–111 の唯一の「再挑戦」はチェックポイントを得られず、死亡した遠征に留まる。 次周開始だけが保存されてチェックポイントがまだない場合にも、ExpeditionRetry.TryPrepare は SavePointId を要求する。この条件でもゲーム内で現周回を再開できることを確認する。 受入条件は、未保存時にもゲーム内操作で新規開始またはタイトルへ復帰でき、他のスロットを変更しないこと。保存済みの再挑戦と通貨ペナルティも回帰確認する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは Defeat_BeforeFirstSaveReturnsToTitleAndCanRestartTheEmptySlot、Defeat_BeforeFirstCheckpointOfNextCycleCanContinueItsStartRecord。",
+      "notes": "再挑戦操作で空き枠または次周の開始記録だけの枠を識別し、前の遠征を閉じて通常のタイトル選択を開く。Defeat_BeforeFirstSaveReturnsToTitleAndCanRestartTheEmptySlot と Defeat_BeforeFirstCheckpointOfNextCycleCanContinueItsStartRecord は、それぞれ同じ枠での生存・周回番号・他枠のファイル維持を確認する。 Unity 6000.6.8f1で該当ケース成功（PlayMode.9V83b4eT）。\n改修前の記録。[P1][接続] 静的確認。タイトルの空きスロットから開始し、保存地点・オートセーブ対象区画・勝利前に騎士が死亡する。ExpeditionTitle3D.cs:251 は空きスロットに書き込まず開始し、既存のタイトル試験もファイルが作られないことを確認する。ExpeditionDefeat3D.cs:90,107–111 の唯一の「再挑戦」はチェックポイントを得られず、死亡した遠征に留まる。 次周開始だけが保存されてチェックポイントがまだない場合にも、ExpeditionRetry.TryPrepare は SavePointId を要求する。この条件でもゲーム内で現周回を再開できることを確認する。 受入条件は、未保存時にもゲーム内操作で新規開始またはタイトルへ復帰でき、他のスロットを変更しないこと。保存済みの再挑戦と通貨ペナルティも回帰確認する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは Defeat_BeforeFirstSaveReturnsToTitleAndCanRestartTheEmptySlot、Defeat_BeforeFirstCheckpointOfNextCycleCanContinueItsStartRecord。 Unity 6000.6.8f1 の PlayMode.t4pXkuHZ で再検証。タイトルの実シーンを確定してから再挑戦を受理する。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Save/ExpeditionRetry.cs": "f91dee1c390b0322419e1d1f289bd8ba1a162fe0cb8a7ee736c02ad212bcfe9f",
-        "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs": "1b37c859ae26c5f95d4e72bf0d0ffbcc6fc9810b0151d225dcaeb7080c0be7f6",
-        "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "ad1882a5f1e0cf575470275e6dc0b8a02110253a263fd8a8d5a74209d1b01d16",
-        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "22ad64502326ed0e3d543764e08c311faf86c0c1e694b59602b0698c814b338b"
+        "Assets/MyAsset/Runtime/UI/ExpeditionDefeat3D.cs": "6b2f5befae0ccc34d975c2c230c273b17325cce413dd749f977de321744a45d7",
+        "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "abab2bf050862a2e617a531cfd459f882c6f76dc72d433b25d086f3a38d21676",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "0f2301d1271c0f8e2e738ce9a427c68236d6bd6a6f7f747d080eeee2ba7a759c"
       }
     }
   },
@@ -20796,7 +20813,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Addressables.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.StageOwnership.cs"
       ],
-      "notes": "坑道A・Bは入場時に区画ラベルの取得を共有し、ローカルカタログで指定した床材を表示してから通行可能になる。各区画の素材は、遠征が取得したシーンを解放したときに手放す。失敗後の再取得、隣の区画・同名の外部シーンとの独立性、再入場を検証した。 Unity 6000.6.8f1 の PlayMode.UkmOSZLC、PlayMode.3B2LYmsR で成功。対象ケースは ConcurrentRequestsWaitForTheSameResultAndRetryAfterFailure、AuthoredAddressables_PassageFloorsUseTheCatalogAcrossUnloadAndReentry、AuthoredAddressables_OnlyTheOwnedSceneReleasesItsStageMaterial、AuthoredAddressables_ExternalLoadDuringPreparationWinsWithoutAnExtraInstance。 Unity 6000.6.8f1 の PlayMode.ZD681j7m で再検証。坑道のBuild Settings外でのロード、転移、所有したシーンの退場、再入場を確認した。",
+      "notes": "坑道A・Bは入場時に区画ラベルの取得を共有し、ローカルカタログで指定した床材を表示してから通行可能になる。各区画の素材は、遠征が取得したシーンを解放したときに手放す。失敗後の再取得、隣の区画・同名の外部シーンとの独立性、再入場を検証した。 Unity 6000.6.8f1 の PlayMode.UkmOSZLC、PlayMode.3B2LYmsR で成功。対象ケースは ConcurrentRequestsWaitForTheSameResultAndRetryAfterFailure、AuthoredAddressables_PassageFloorsUseTheCatalogAcrossUnloadAndReentry、AuthoredAddressables_OnlyTheOwnedSceneReleasesItsStageMaterial、AuthoredAddressables_ExternalLoadDuringPreparationWinsWithoutAnExtraInstance。 Unity 6000.6.8f1 の PlayMode.ZD681j7m で再検証。坑道のBuild Settings外でのロード、転移、所有したシーンの退場、再入場を確認した。 Unity 6000.6.8f1 の PlayMode.t4pXkuHZ で再検証。退役中の区画取得が失敗しても、退役処理が終わると同じ坑道への再入場を処理する。",
       "verification_hashes": {
         "Assets/AddressableAssetsData/AssetGroups/Stage_PassageA.asset": "07ba8fd5cc3e19d1d20eff2a8f76683345f32b4a2d993373e86b763115fb18a3",
         "Assets/AddressableAssetsData/AssetGroups/Stage_PassageB.asset": "a5a6eb0ecfee0feb1c2111b2dd8f7aa6455f77d4cd92977e5ef246328f1d5c73",
@@ -20804,12 +20821,12 @@
         "Assets/MyAsset/Runtime/Streaming/AddressablePreloadScope.cs": "6a0650c6a9284c1a766519298d9855921e0b2963f1f3b6a039d9c8834c973a87",
         "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs": "a21b4d50039ad163964f08616aeeda63408b3a6d905baf6451eeb71fec8475e3",
         "Assets/MyAsset/Runtime/Streaming/ExpeditionStageFloor3D.cs": "d453c8658b156eb3045371e8eeeca42075d91caf4cc11445bd28d72e61cfadc3",
-        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.StageAssets.cs": "373217947ded653810bc62036758f70ee659bccaa35b3ff3d9a90f709046e779",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.StageAssets.cs": "136ff53454c8d6354c0e066be67e0c990df9840a22f7c49c5d65eb02f9e75691",
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "54f3410a3a5ce0bd9b8ef127038f3d16d031ad20dc878ca090f9cf617019cb01",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
-        "Assets/Tests/PlayMode/AddressablePreloadScopeTests.cs": "986d8a5b5959fc2fd84ccc90920c41cae6ba2e8facef8bcfef39d7d1e013c46b",
+        "Assets/Tests/PlayMode/AddressablePreloadScopeTests.cs": "5995df615f2a5d6181d0dfbbc9021fe247b5e2ee942a3fc682e2690538654ed1",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Addressables.cs": "ed1dcab541d3158b7a08575163e42ff9de39cf556f719784e9b67b52e1e7fe3e",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.StageOwnership.cs": "0248aed23c10acd1ea5a8adddbeb4bb0ed5ad8435b06b12147ce5e9f1a07f486"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.StageOwnership.cs": "df65e8c59eccd4f67750e832b9c23e365e1262a19c28e0391c4c967736399c1e"
       }
     }
   },

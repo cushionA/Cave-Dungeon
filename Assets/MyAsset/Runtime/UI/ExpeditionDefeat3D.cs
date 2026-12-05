@@ -28,8 +28,8 @@ namespace Game.Runtime
         private int _defeatedBalance;
         private ExpeditionRetry _retry;
         private bool _cancelled;
-        private bool _loadingCatalogTitle;
-        private Scene _catalogTitle;
+        private string _loadingTitlePath;
+        private AsyncOperationHandle<SceneInstance> _catalogTitleLoad;
         private VisualElement _panel;
         private Label _status;
         private Button _button;
@@ -93,6 +93,11 @@ namespace Game.Runtime
             _status = new Label("騎士が敗北しました。保存地点がない場合はタイトルに戻ります。") { name = "expedition-defeat-status" };
             _status.style.whiteSpace = WhiteSpace.Normal;
             _button = new Button(BeginRetry) { name = "expedition-defeat-retry", text = "再挑戦" };
+            if (_loadingTitlePath != null)
+            {
+                _status.text = "読み込み中…";
+                _button.SetEnabled(false);
+            }
             _panel.Add(_status);
             _panel.Add(_button);
             root.Add(_panel);
@@ -101,9 +106,10 @@ namespace Game.Runtime
 
         private void BeginRetry()
         {
-            if (!_button.enabledSelf || _loadingCatalogTitle) { return; }
-            if (!IsCurrentDefeat() || !ExpeditionSceneLoading.CanLoadScene(titleScenePath)
-                || SceneManager.GetSceneByPath(titleScenePath).isLoaded)
+            if (!_button.enabledSelf || _loadingTitlePath != null) { return; }
+            string path = ExpeditionSceneLoading.CanonicalPath(titleScenePath);
+            if (!IsCurrentDefeat() || !ExpeditionSceneLoading.CanLoadScene(path)
+                || SceneManager.GetSceneByPath(path).isLoaded)
             {
                 _status.text = "再挑戦を開始できませんでした。";
                 return;
@@ -119,75 +125,97 @@ namespace Game.Runtime
             _button.SetEnabled(false);
             _status.text = "読み込み中…";
             _cancelled = false;
-            SceneManager.sceneLoaded += EnterRetryTitle;
+            _loadingTitlePath = path;
             try
             {
-                if (ExpeditionSceneLoading.IsCatalogScene(titleScenePath))
+                if (ExpeditionSceneLoading.IsCatalogScene(path))
                 {
-                    _loadingCatalogTitle = true;
-                    AsyncOperationHandle<SceneInstance> load = Addressables.LoadSceneAsync(
-                        ExpeditionSceneLoading.CanonicalPath(titleScenePath), LoadSceneMode.Additive, activateOnLoad: false);
-                    load.Completed += HandleCatalogTitleLoaded;
+                    _catalogTitleLoad = Addressables.LoadSceneAsync(path, new LoadSceneParameters(LoadSceneMode.Additive),
+                        SceneReleaseMode.OnlyReleaseSceneOnHandleRelease);
+                    _catalogTitleLoad.Completed += HandleCatalogTitleLoaded;
                     return;
                 }
-                if (SceneManager.LoadSceneAsync(titleScenePath, LoadSceneMode.Additive) != null) { return; }
+                SceneManager.sceneLoaded += EnterNativeRetryTitle;
+                if (SceneManager.LoadSceneAsync(path, LoadSceneMode.Additive) != null) { return; }
             }
             catch (Exception exception)
             {
                 Debug.LogError($"[ExpeditionDefeat3D] 再挑戦の画面を開けませんでした: {exception.Message}", this);
             }
-            ResetTitleLoad();
-            ShowLaunchFailure();
+            FinishRejectedTitle();
         }
 
         private void HandleCatalogTitleLoaded(AsyncOperationHandle<SceneInstance> operation)
         {
-            if (operation.Status == AsyncOperationStatus.Succeeded && operation.Result.Scene.IsValid())
+            operation.Completed -= HandleCatalogTitleLoaded;
+            Scene scene = operation.Status == AsyncOperationStatus.Succeeded ? operation.Result.Scene : default;
+            if (!scene.isLoaded)
             {
-                Scene title = operation.Result.Scene;
-                _catalogTitle = title;
-                try
-                {
-                    operation.Result.ActivateAsync().completed += _ =>
-                    {
-                        if (!_loadingCatalogTitle || _catalogTitle != title) { return; }
-                        ResetTitleLoad();
-                        if (title.isLoaded) { SceneManager.UnloadSceneAsync(title); }
-                        else if (operation.IsValid()) { Addressables.Release(operation); }
-                        if (this != null) { ShowLaunchFailure(); }
-                    };
-                    return;
-                }
-                catch (Exception exception)
-                {
-                    Debug.LogError($"[ExpeditionDefeat3D] 再挑戦の画面を有効化できませんでした: {exception.Message}", this);
-                }
+                Addressables.Release(operation);
+                FinishRejectedTitle();
+                return;
             }
-            if (operation.IsValid()) { Addressables.Release(operation); }
-            ResetTitleLoad();
-            if (this != null) { ShowLaunchFailure(); }
+
+            if (MatchesRequestedTitle(scene) && TryEnterRetryTitle(scene))
+            {
+                // 受理したタイトルは敗北側のオブジェクトより長く生きる。
+                ReleaseTitleOnSceneUnload(scene, operation);
+                ResetTitleLoad();
+                return;
+            }
+
+            // 読み込みは開始後に止められない。所有者が破棄されても完了した実体を解放する。
+            AsyncOperationHandle<SceneInstance> unload = Addressables.UnloadSceneAsync(operation, autoReleaseHandle: false);
+            unload.Completed += HandleCatalogTitleUnloaded;
         }
 
-        private void EnterRetryTitle(Scene scene, LoadSceneMode mode)
+        private void HandleCatalogTitleUnloaded(AsyncOperationHandle<SceneInstance> operation)
         {
-            if (mode != LoadSceneMode.Additive || (_loadingCatalogTitle && scene != _catalogTitle)) { return; }
-            bool matches = string.Equals(ExpeditionSceneLoading.CanonicalPath(scene.path),
-                ExpeditionSceneLoading.CanonicalPath(titleScenePath), StringComparison.Ordinal);
-            if (!matches && !_loadingCatalogTitle) { return; }
-            ResetTitleLoad();
-            ExpeditionTitle3D title = FindTitle(scene);
-            if (matches && this != null && !_cancelled && isActiveAndEnabled && IsCurrentDefeat() && title != null
-                && title.TryAcceptRetry(_retry, checkpoint.Store, _world, IsCurrentDefeat)) { return; }
+            Addressables.Release(operation);
+            FinishRejectedTitle();
+        }
 
+        private static void ReleaseTitleOnSceneUnload(Scene scene, AsyncOperationHandle<SceneInstance> handle)
+        {
+            SceneManager.sceneUnloaded += Release;
+
+            void Release(Scene unloaded)
+            {
+                if (unloaded != scene) { return; }
+                SceneManager.sceneUnloaded -= Release;
+                if (handle.IsValid()) { Addressables.Release(handle); }
+            }
+        }
+
+        private void EnterNativeRetryTitle(Scene scene, LoadSceneMode mode)
+        {
+            if (mode != LoadSceneMode.Additive || !MatchesRequestedTitle(scene)) { return; }
+            if (TryEnterRetryTitle(scene)) { ResetTitleLoad(); return; }
             if (scene.isLoaded) { SceneManager.UnloadSceneAsync(scene); }
+            FinishRejectedTitle();
+        }
+
+        private bool MatchesRequestedTitle(Scene scene) => string.Equals(ExpeditionSceneLoading.CanonicalPath(scene.path),
+            _loadingTitlePath, StringComparison.Ordinal);
+
+        private bool TryEnterRetryTitle(Scene scene)
+        {
+            if (this == null || _cancelled || !isActiveAndEnabled || !IsCurrentDefeat()) { return false; }
+            ExpeditionTitle3D title = FindTitle(scene);
+            return title != null && title.TryAcceptRetry(_retry, checkpoint.Store, _world, IsCurrentDefeat);
+        }
+
+        private void FinishRejectedTitle()
+        {
+            ResetTitleLoad();
             if (this != null) { ShowLaunchFailure(); }
         }
 
         private void ResetTitleLoad()
         {
-            SceneManager.sceneLoaded -= EnterRetryTitle;
-            _loadingCatalogTitle = false;
-            _catalogTitle = default;
+            SceneManager.sceneLoaded -= EnterNativeRetryTitle;
+            _loadingTitlePath = null;
+            _catalogTitleLoad = default;
         }
 
         private static ExpeditionTitle3D FindTitle(Scene scene)

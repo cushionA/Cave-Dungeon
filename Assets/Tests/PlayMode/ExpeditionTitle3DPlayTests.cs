@@ -4,12 +4,15 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using Cysharp.Threading.Tasks;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.ResourceManagement.AsyncOperations;
+using UnityEngine.ResourceManagement.ResourceProviders;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -400,15 +403,18 @@ namespace Game.Tests.PlayMode
             }
 
             SceneManager.sceneLoaded += ObserveRetryTitle;
+            AsyncOperationHandle<SceneInstance> titleLoad;
             try
             {
                 using NavigationSubmitEvent first = NavigationSubmitEvent.GetPooled();
                 first.target = retry;
                 retry.SendEvent(first);
+                titleLoad = GetCatalogRetryLoad(originalWorld);
+                Assert.That(titleLoad.IsValid(), Is.True);
                 using NavigationSubmitEvent repeated = NavigationSubmitEvent.GetPooled();
                 repeated.target = retry;
                 retry.SendEvent(repeated);
-                yield return WaitFor(() => WorldStarted() && SceneManager.GetActiveScene() != originalWorld,
+                yield return WaitFor(() => WorldStarted() && SceneManager.GetActiveScene() != originalWorld && !titleLoad.IsValid(),
                     "Explicit retry should replace the old expedition using the same slot.");
             }
             finally { SceneManager.sceneLoaded -= ObserveRetryTitle; }
@@ -487,8 +493,10 @@ namespace Game.Tests.PlayMode
                 using NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled();
                 submit.target = retry;
                 retry.SendEvent(submit);
-                yield return WaitFor(() => disabledTitle && !_title.isLoaded,
-                    "Disabling a title during activation should discard only that title.");
+                AsyncOperationHandle<SceneInstance> titleLoad = GetCatalogRetryLoad(originalWorld);
+                Assert.That(titleLoad.IsValid(), Is.True);
+                yield return WaitFor(() => disabledTitle && !_title.isLoaded && !titleLoad.IsValid() && retry.enabledInHierarchy,
+                    "Disabling a title during activation should discard only that title and release its load.");
             }
             finally { SceneManager.activeSceneChanged -= DisableTitleOnActivation; }
 
@@ -501,6 +509,36 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Currency.Balance, Is.EqualTo(67));
             Assert.That(File.ReadAllText(SlotFile(1)), Is.EqualTo(original));
             Assert.That(retry.enabledInHierarchy, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator Defeat_WhenOwnerIsDestroyedDuringCatalogLoad_ReleasesTheTitleAndKeepsTheWorld()
+        {
+            WriteCheckpoint(1, k_Point);
+            string original = File.ReadAllText(SlotFile(1));
+            yield return LoadTitle();
+            Submit(Slot(1));
+            yield return WaitFor(WorldStarted, "The expedition must already be active before requesting retry.");
+
+            Scene originalWorld = SceneManager.GetActiveScene();
+            GameManager defeatedManager = GameManager.Instance;
+            DefeatKnight(originalWorld);
+            Button retry = Find<UIDocument>(originalWorld, "Expedition next playthrough")
+                .rootVisualElement.Q<Button>("expedition-defeat-retry");
+            Assert.That(retry?.enabledInHierarchy, Is.True);
+            using NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled();
+            submit.target = retry;
+            retry.SendEvent(submit);
+
+            AsyncOperationHandle<SceneInstance> titleLoad = GetCatalogRetryLoad(originalWorld);
+            Assert.That(titleLoad.IsValid() && !titleLoad.IsDone, Is.True);
+            UnityEngine.Object.DestroyImmediate(Find<ExpeditionDefeat3D>(originalWorld, "Expedition next playthrough"));
+
+            yield return WaitFor(() => !titleLoad.IsValid() && !SceneManager.GetSceneByPath(k_Title).isLoaded,
+                "Destroying the requester should retire the exact in-flight title.");
+            Assert.That(SceneManager.GetActiveScene(), Is.EqualTo(originalWorld));
+            Assert.That(GameManager.Instance, Is.SameAs(defeatedManager));
+            Assert.That(File.ReadAllText(SlotFile(1)), Is.EqualTo(original));
         }
 
         [UnityTest]
@@ -796,6 +834,13 @@ namespace Game.Tests.PlayMode
 
         private static T Find<T>(Scene scene, string name) where T : Component => scene.GetRootGameObjects()
             .SelectMany(root => root.GetComponentsInChildren<T>(true)).Single(component => component.name == name);
+
+        private static AsyncOperationHandle<SceneInstance> GetCatalogRetryLoad(Scene origin)
+        {
+            ExpeditionDefeat3D defeat = Find<ExpeditionDefeat3D>(origin, "Expedition next playthrough");
+            return (AsyncOperationHandle<SceneInstance>)typeof(ExpeditionDefeat3D)
+                .GetField("_catalogTitleLoad", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(defeat);
+        }
 
         private void Submit(Button button)
         {

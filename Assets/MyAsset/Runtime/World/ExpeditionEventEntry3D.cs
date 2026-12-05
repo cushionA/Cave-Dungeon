@@ -40,6 +40,10 @@ namespace Game.Runtime
         private bool _closing;
         private string _loadingPath;
 
+#if UNITY_INCLUDE_TESTS
+        internal Func<IResourceLocation, AsyncOperationHandle<SceneInstance>> LoadAddressableSceneForTest { private get; set; }
+#endif
+
         public bool IsPlaying => ReferenceEquals(s_Active, this);
         public bool HasCompleted => !string.IsNullOrWhiteSpace(completionFlag) && GameManager.Flags != null
             ? GameManager.Flags.GetGlobalFlag(completionFlag) : _completedInScene;
@@ -189,8 +193,7 @@ namespace Game.Runtime
                 if (!_closing && operation.Status == AsyncOperationStatus.Succeeded && operation.Result.Count == 1
                     && !HasSceneInstance(_loadingPath))
                 {
-                    _addressableScene = Addressables.LoadSceneAsync(operation.Result[0],
-                        new LoadSceneParameters(LoadSceneMode.Additive), SceneReleaseMode.OnlyReleaseSceneOnHandleRelease);
+                    _addressableScene = LoadAddressableScene(operation.Result[0]);
                     _addressableScene.Completed += OnAddressableLoaded;
                     return;
                 }
@@ -201,6 +204,15 @@ namespace Game.Runtime
             FinishSceneLoad(default);
         }
 
+        private AsyncOperationHandle<SceneInstance> LoadAddressableScene(IResourceLocation location)
+        {
+#if UNITY_INCLUDE_TESTS
+            if (LoadAddressableSceneForTest != null) { return LoadAddressableSceneForTest(location); }
+#endif
+            return Addressables.LoadSceneAsync(location, new LoadSceneParameters(LoadSceneMode.Additive),
+                SceneReleaseMode.OnlyReleaseSceneOnHandleRelease);
+        }
+
         private void OnNativeLoaded(AsyncOperation operation)
         {
             operation.completed -= OnNativeLoaded;
@@ -209,7 +221,16 @@ namespace Game.Runtime
 
         private void OnAddressableLoaded(AsyncOperationHandle<SceneInstance> operation)
         {
-            FinishSceneLoad(operation.Status == AsyncOperationStatus.Succeeded ? operation.Result.Scene : default);
+            if (operation.Status == AsyncOperationStatus.Succeeded)
+            {
+                FinishSceneLoad(operation.Result.Scene);
+                return;
+            }
+
+            _addressableScene = default;
+            _loading = false;
+            try { Addressables.Release(operation); }
+            finally { ReturnToExploration(); }
         }
 
         private void FinishSceneLoad(Scene scene)

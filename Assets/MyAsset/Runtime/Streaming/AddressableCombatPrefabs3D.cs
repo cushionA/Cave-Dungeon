@@ -23,12 +23,23 @@ namespace Game.Runtime
         internal bool IsDisposed => _scope.IsDisposed;
 
         internal static void OfferToWorld(Scene scene, AddressableCombatPrefabs3D ready)
-            => s_PendingActivation.Add(scene, ready);
+        {
+            s_PendingActivation.TryGetValue(scene, out AddressableCombatPrefabs3D previous);
+            s_PendingActivation[scene] = ready;
+            if (!ReferenceEquals(previous, ready)) { previous?.Dispose(); }
+        }
 
         internal static AddressableCombatPrefabs3D ClaimForWorld(Scene scene)
             => s_PendingActivation.Remove(scene, out AddressableCombatPrefabs3D ready) ? ready : null;
 
-        internal static void ReleaseUnclaimed(Scene scene) => ClaimForWorld(scene)?.Dispose();
+        internal static void ReleaseUnclaimed(Scene scene, AddressableCombatPrefabs3D offered)
+        {
+            // 古い有効化処理が完了しても、同じシーンへの新しい引き渡しには触れない。
+            if (!s_PendingActivation.TryGetValue(scene, out AddressableCombatPrefabs3D pending)
+                || !ReferenceEquals(pending, offered)) { return; }
+            s_PendingActivation.Remove(scene);
+            pending.Dispose();
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetPendingActivation()

@@ -8,11 +8,33 @@ using Game.Runtime;
 using NUnit.Framework;
 using UnityEngine.ResourceManagement;
 using UnityEngine.ResourceManagement.AsyncOperations;
+using UnityEngine.SceneManagement;
 
 namespace Game.Tests.PlayMode
 {
     public class AddressablePreloadScopeTests
     {
+        [Test]
+        public void CombatPrefabs_WhenASecondScopeIsOfferedForTheSameScene_ReleasesTheFirstScope()
+        {
+            Scene scene = SceneManager.GetActiveScene();
+            using var first = new AddressableCombatPrefabs3D();
+            using var latest = new AddressableCombatPrefabs3D();
+            try
+            {
+                AddressableCombatPrefabs3D.OfferToWorld(scene, first);
+                AddressableCombatPrefabs3D.OfferToWorld(scene, latest);
+                Assert.IsTrue(first.IsDisposed);
+                AddressableCombatPrefabs3D.OfferToWorld(scene, latest);
+                AddressableCombatPrefabs3D.ReleaseUnclaimed(scene, first);
+                Assert.IsFalse(latest.IsDisposed);
+                Assert.AreSame(latest, AddressableCombatPrefabs3D.ClaimForWorld(scene));
+                AddressableCombatPrefabs3D.ReleaseUnclaimed(scene, latest);
+                Assert.IsFalse(latest.IsDisposed);
+            }
+            finally { AddressableCombatPrefabs3D.ClaimForWorld(scene)?.Dispose(); }
+        }
+
         private sealed class DeferredLoad : AsyncOperationBase<string>
         {
             public bool Released { get; private set; }

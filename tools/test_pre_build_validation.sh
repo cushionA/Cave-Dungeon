@@ -21,6 +21,15 @@ SETTINGS
 yaml() { printf '%%YAML 1.1\n%s\n' "$2" > "$1"; }
 mark() { printf 'fileFormatVersion: 2\nguid: %s\n' "$2" > "$1.meta"; }
 expect_failure() { if bash "$HOOK" "$@"; then echo "Unexpected success: $*" >&2; exit 1; fi; }
+expect_validation_error() {
+    local message="$1" output status=0
+    shift
+    output=$(bash "$HOOK" "$@" 2>&1) || status=$?
+    if [[ "$status" != 2 || "$output" != *"$message"* ]]; then
+        printf 'Expected validation error: %s\nOutput: %s\n' "$message" "$output" >&2
+        exit 1
+    fi
+}
 production=Assets/Scenes/Production.unity
 mock=Assets/Scenes/Mock.unity
 nested=Assets/Prefabs/Nested.prefab
@@ -49,15 +58,40 @@ yaml "$outer" "      propertyPath: m_Name
       value: '[PLACEHOLDER] Prefab override'"
 expect_failure --release
 bootstrap=Assets/Scenes/ExpeditionBootstrap.unity
+travel=Assets/Scenes/Travel.unity
+title=Assets/Scenes/Title.unity
+qa=Assets/Scenes/QA.unity
 catalog=Assets/AddressableAssetsData
 group="$catalog/Group.asset"
 schema="$catalog/Schema.asset"
+scene_group="$catalog/Expedition_Scenes.asset"
+scene_schema="$catalog/SceneSchema.asset"
+qa_group="$catalog/QA_Scenes.asset"
 guid_group=0123456789abcdef0123456789abcdef
 guid_schema=fedcba9876543210fedcba9876543210
-mkdir -p "$catalog"
+guid_scene_group=1123456789abcdef0123456789abcdef
+guid_scene_schema=2123456789abcdef0123456789abcdef
+guid_qa_group=3123456789abcdef0123456789abcdef
+guid_travel=4123456789abcdef0123456789abcdef
+guid_title=5123456789abcdef0123456789abcdef
+guid_qa=6123456789abcdef0123456789abcdef
+source=Assets/MyAsset/Runtime/Streaming/ExpeditionSceneLoading.cs
+mkdir -p "$catalog" "$(dirname -- "$source")"
 yaml "$bootstrap" '  m_Name: Bootstrap'
+yaml "$travel" '  m_Name: Travel'
+yaml "$title" '  m_Name: Title'
+yaml "$qa" '  m_Name: QA'
+mark "$travel" "$guid_travel"
+mark "$title" "$guid_title"
+mark "$qa" "$guid_qa"
+cat > "$source" <<CS
+internal const string TitlePath = "$title";
+private static readonly string[] s_CatalogPaths = { "$travel", TitlePath, };
+CS
 yaml "$catalog/AddressableAssetSettings.asset" "  m_GroupAssets:
   - {fileID: 11400000, guid: $guid_group, type: 2}
+  - {fileID: 11400000, guid: $guid_scene_group, type: 2}
+  - {fileID: 11400000, guid: $guid_qa_group, type: 2}
   m_BuildSettings:"
 yaml "$group" "  m_SerializeEntries:
   - m_GUID: $guid_outer
@@ -66,9 +100,47 @@ yaml "$group" "  m_SerializeEntries:
     - {fileID: 11400000, guid: $guid_schema, type: 2}"
 mark "$group" "$guid_group"
 mark "$schema" "$guid_schema"
+mark "$scene_group" "$guid_scene_group"
+mark "$scene_schema" "$guid_scene_schema"
+mark "$qa_group" "$guid_qa_group"
+scene_entries="  m_SerializeEntries:
+  - m_GUID: $guid_travel
+    m_Address: $travel
+  - m_GUID: $guid_title
+    m_Address: $title"
+schema_ref="  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: $guid_scene_schema, type: 2}"
+yaml "$scene_group" "$scene_entries
+$schema_ref"
+yaml "$qa_group" "  m_SerializeEntries:
+  - m_GUID: $guid_qa
+    m_Address: $qa
+$schema_ref"
+yaml "$scene_schema" '  m_IncludeInBuild: 1'
 yaml "$schema" '  m_IncludeInBuild: 1'
 expect_failure --release --scene "$bootstrap"
 bash "$HOOK" --dev --scene "$bootstrap"
 yaml "$schema" '  m_IncludeInBuild: 0'
 bash "$HOOK" --release --scene "$bootstrap"
-echo "Build scene placeholder checks passed."
+yaml "$scene_schema" '  m_IncludeInBuild: 0'
+expect_validation_error "exactly one included catalog address" --dev --scene "$bootstrap"
+yaml "$scene_schema" '  m_IncludeInBuild: 1
+  m_IncludeAddressInCatalog: 0'
+expect_validation_error "exactly one included catalog address" --dev --scene "$bootstrap"
+yaml "$scene_schema" '  m_IncludeInBuild: 1'
+yaml "$scene_group" "${scene_entries/$guid_title/$guid_qa}
+$schema_ref"
+expect_validation_error "resolves to $qa" --dev --scene "$bootstrap"
+yaml "$scene_group" "$scene_entries
+  - m_GUID: $guid_qa
+    m_Address: $qa
+$schema_ref"
+expect_validation_error "is missing from s_CatalogPaths" --dev --scene "$bootstrap"
+yaml "$scene_group" "$scene_entries
+  - m_GUID: $guid_title
+    m_Address: $title
+$schema_ref"
+expect_validation_error "found 2" --dev --scene "$bootstrap"
+bash "$HOOK" --release --scene "$travel"
+echo "Build scene placeholder and expedition catalog checks passed."

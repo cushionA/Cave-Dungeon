@@ -1,13 +1,20 @@
 #if UNITY_EDITOR
+using System;
 using System.Collections;
 using System.Linq;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using R3;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement;
+using UnityEngine.ResourceManagement.AsyncOperations;
+using UnityEngine.ResourceManagement.ResourceProviders;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
+using Object = UnityEngine.Object;
 
 namespace Game.Tests.PlayMode
 {
@@ -78,6 +85,67 @@ namespace Game.Tests.PlayMode
                 Assert.IsFalse(areas.IsLoaded(k_PassageA));
             }
             finally { SceneManager.sceneUnloaded -= OnUnload; }
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredAddressables_ReentryQueuedDuringRetirementLoadsAfterTheOldProviderFails()
+        {
+            yield return LoadMock();
+            LevelStreamingController streaming = GameManager.LevelStreaming;
+            LevelStreamingOrchestrator areas = streaming.Orchestrator;
+            AddressableInitializer owner = streaming.GetComponent<AddressableInitializer>();
+            var failed = new FailedAddressableSceneLoad();
+            AsyncOperationHandle<SceneInstance> oldLoad = default;
+            streaming.LoadAddressableStageSceneForTest = _ => oldLoad = Addressables.ResourceManager.StartOperation(failed, default);
+            int starts = 0;
+            using IDisposable observeStarts = GameManager.Events.OnSceneLoadStarted.Subscribe(path =>
+            {
+                if (path == k_PassageA) { starts++; }
+            });
+            Action<AsyncOperationHandle, Exception> previous = ResourceManager.ExceptionHandler;
+            Exception providerError = null;
+            ResourceManager.ExceptionHandler = (handle, error) =>
+            {
+                if (handle.Equals((AsyncOperationHandle)oldLoad)) { providerError = error; }
+                else { previous?.Invoke(handle, error); }
+            };
+
+            try
+            {
+                Assert.IsTrue(streaming.RequestAreaLoad(k_PassageA));
+                float deadline = Time.realtimeSinceStartup + 8f;
+                while (!oldLoad.IsValid() && Time.realtimeSinceStartup < deadline) { yield return null; }
+                Assert.IsTrue(oldLoad.IsValid());
+                Assert.IsTrue(owner.TryGetStageMaterial("passage-a", out _));
+                Assert.That(starts, Is.EqualTo(1));
+
+                streaming.RetirePendingStageSceneForTest();
+                streaming.LoadAddressableStageSceneForTest = null;
+                Assert.IsFalse(owner.TryGetStageMaterial("passage-a", out _));
+                Assert.IsTrue(streaming.RequestAreaLoad(k_PassageA));
+                yield return null;
+                yield return null;
+                Assert.IsTrue(areas.IsAreaLoadPending(k_PassageA));
+                Assert.IsFalse(SceneManager.GetSceneByPath(k_PassageA).IsValid());
+                Assert.That(starts, Is.EqualTo(1), "The old provider must finish before another load starts.");
+
+                failed.Fail();
+                yield return WaitForArea(streaming, k_PassageA);
+                Assert.That(starts, Is.EqualTo(2));
+                Assert.That(providerError?.Message, Is.EqualTo(FailedAddressableSceneLoad.ErrorMessage));
+                Assert.IsTrue(failed.Released);
+                Assert.IsFalse(oldLoad.IsValid());
+                Assert.IsTrue(owner.TryGetStageMaterial("passage-a", out _));
+                int copies = Enumerable.Range(0, SceneManager.sceneCount)
+                    .Count(index => SceneManager.GetSceneAt(index).path == k_PassageA);
+                Assert.That(copies, Is.EqualTo(1));
+            }
+            finally
+            {
+                if (oldLoad.IsValid() && !oldLoad.IsDone) { failed.Fail(); }
+                ResourceManager.ExceptionHandler = previous;
+                streaming.LoadAddressableStageSceneForTest = null;
+            }
         }
 
         [UnityTest]

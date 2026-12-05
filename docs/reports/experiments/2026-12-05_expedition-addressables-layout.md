@@ -21,3 +21,5 @@ Unity 6000.6.8f1 Linux Editor、Addressablesの `Check Duplicate Bundle Dependen
 リリース前検査は起動シーンから使用するカタログの同梱グループまで追跡し、従来どおり仮素材の参照を検出する。開発用Playerは同じ起動経路でビルドできる。[プレースホルダー検査](../../../tools/check_build_placeholders.py)
 
 Linux開発Playerを起動し、タイトルから空きスロットを選び、遠征とHUDが描画されることを確認した。Playerのビルド報告に含まれる組み込みシーンは起動シーン1本。
+
+レビュー後は、再挑戦タイトルの受理・拒否・ロード中の敗北UI破棄、素材の二重引き渡し、イベントの失敗後の入力復帰、退役中の区画ロード失敗後の再入場を再検証した。`PlayMode.t4pXkuHZ` の関連81件が成功した。起動シーンを選んだビルドでは、コードのシーンパスとカタログに同梱するアドレス・GUIDの一致を検査する。[ビルド前検査](../../../tools/check_build_placeholders.py)

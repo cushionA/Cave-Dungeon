@@ -351,7 +351,7 @@ namespace Game.Runtime
                 if (prepared != null) { AddressableCombatPrefabs3D.OfferToWorld(world, prepared); }
                 handle.Result.ActivateAsync().completed += _ =>
                 {
-                    AddressableCombatPrefabs3D.ReleaseUnclaimed(world);
+                    AddressableCombatPrefabs3D.ReleaseUnclaimed(world, prepared);
                     if (!_loadingCatalogScene || _catalogScene != world) { return; }
                     // 通知が来なければ遅れてセーブを適用せず、この試行のシーンだけを破棄する。
                     if (world.isLoaded)
@@ -368,7 +368,7 @@ namespace Game.Runtime
             }
             catch (Exception error)
             {
-                AddressableCombatPrefabs3D.ReleaseUnclaimed(world);
+                AddressableCombatPrefabs3D.ReleaseUnclaimed(world, prepared);
                 Addressables.Release(handle);
                 FailSceneLoad(error.Message);
             }
