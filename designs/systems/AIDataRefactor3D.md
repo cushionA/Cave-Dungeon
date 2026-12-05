@@ -14,7 +14,7 @@
 
 | 項目 | 決定 |
 |---|---|
-| 2DのAI経路 | 廃止する。3Dの経路だけを残す（撤去範囲は「8. 決めてほしいこと」） |
+| 2Dの実行経路 | AIに限らず全部撤去する。範囲が広すぎる部分は前提と残タスクを残してissueに分ける（[#271](https://github.com/cushionA/Cave-Dungeon/issues/271)） |
 | 個体の識別子 | `gameObject.GetHashCode()` を `Awake` で1回計算して保持する。今のままでよい |
 | 判断エンジンの範囲 | 頻度の低いモード変更と指揮だけ。個々の行動の選択は今の条件分岐（ルール）のまま |
 | Jobs | 表をJobで読める形（`NativeArray` の値型の列）にする。Jobスレッドで実行するかは計測で決める |
@@ -195,6 +195,23 @@ public interface ICommandDecider // 指揮。分隊・陣営の表を読み、�
 - モードはルール内の配列位置ではなく、安定したモードIDで参照する。
 - 指揮の提案は、今の受付口（`EncounterCombat3D.TryIssue`）を通して号令（`FieldOrder`）になる。号令の受付で `targetingLimit` を使う。
 
+#### モード判断と行動判断の切り離し
+
+判断エンジンは「データをもとに選択肢から1つを選ぶ」ものと想定する。モードの選択はこの形に合うが、今のコードではモード判断が行動判断と同じ流れの中にある（遷移条件が成立するとその場で `SwitchMode` し、実行中の行動を取り消す）。エンジンを入れるには、次のように切り離す。
+
+| | モード判断 | 行動判断 |
+|---|---|---|
+| 頻度 | 2〜4Hz | AI tick（約10Hz） |
+| 方式 | `IModeDecider`（ルール版またはエンジン版） | 今の条件分岐のルール |
+| 読むもの | 分隊・陣営の要約、周囲の集計、記憶、判断状態 | 現在モードのルール範囲と、個体の表 |
+| 書くもの | 提案だけ（`ModeProposal`） | 行動の結果（`AIDecisionResult`） |
+| 状態への反映 | 調停役が `ActorDecisionState` に書く | なし（モードは読むだけ） |
+
+- 行動判断はモードを決めない。`ActorDecisionState.modeId` を読み、そのモードのルール範囲だけを評価する。
+- モードの切り替えは、次の行動判断より前の境界で反映する。同じtickの行動判断は、切り替え前と後のどちらかのモードで一貫して評価する。
+- 今の遷移ルール（`ModeTransitionRule`）は、捨てずに `IModeDecider` のルール版として移す。エンジン版と切り替えて同じテストを通せる。
+- 指揮も同じ形にする。指揮の判断（`ICommandDecider`）は号令を提案するだけで、個体の行動は号令を入力として読む。
+
 ## 6. 更新の順序
 
 | 時機 | 処理 | 書く表 |
@@ -212,7 +229,7 @@ public interface ICommandDecider // 指揮。分隊・陣営の表を読み、�
 
 | 段階 | 内容 | 完了の条件 |
 |---|---|---|
-| 0. 2DのAI経路の撤去 | `AIObservationCoordinator`、`GameManager` の2D観測・2D射線、判断カーネルの `Vector2`・`PhysicsScene2D` を外す範囲を確定して削除する | 3Dの観測・遭遇のテストが通る。サイズの実測値を記録する |
+| 0. 2Dの撤去と準備 | 2Dの実行経路を撤去する（[#271](https://github.com/cushionA/Cave-Dungeon/issues/271)。AIの経路は段階3より前に外す）。`ActorRef` の世代を `uint` にする | 3Dの観測・遭遇のテストが通る。構造体サイズの実測値を記録する |
 | 1. 空間の列 | スロット対応、世界と接地面の登録表、`ActorPose3D`・`ActorMotion3D`・`ActorBody3D` を追加。`CharacterMotor3D` が書き、`EncounterObservation3D` の参加者情報が表を読む | 表の位置と `Transform` が一致する。解除時の詰め替えで別個体の行が混ざらない |
 | 2. 視認の表 | 距離の格子、観測者の分割、`RaycastCommand` の一括実行、CSRの視認表、`FactionTargetKnowledge`。`SightingsFor`・`CanSee`・`TryChooseSighting` の公開APIは残し、中身を差し替える | 既存の観測テストの結果（目撃元・tick・位置・支持床）が一致する。16×32で取得と選択の時間を比べる |
 | 3. 観測スナップショットの縮小 | `AIActorObservation` を列に分け、判断カーネルが列を読む。タプルキーの辞書を密な配列に置き換える。`CompanionTactics3D.Capture` を共通の表に統合し、観測の実装を1つにする | 同期とBurstで、全AIの標的・行動・発行回数が一致する |
@@ -220,7 +237,7 @@ public interface ICommandDecider // 指揮。分隊・陣営の表を読み、�
 | 5. 判断状態と調停 | `ActorDecisionState`、モードID、`IModeDecider` のルール版、`ModeArbiter`。モードを書き換える経路をすべて調停役経由にする | 遷移ルール・手動・号令・遭遇の指揮が同じ優先度で裁かれる。最低滞在時間と取り消し区間のテスト |
 | 6. 分隊・陣営の集計と指揮 | `SquadSummary`、影響マップ、`ICommandDecider` のルール版。`rank`・`targetingLimit` を号令の受付に使う | 敵指揮官の既存の号令の挙動を保つ |
 | 7. 判断エンジンの接続 | `IModeDecider`・`ICommandDecider` のエンジン版を追加。同じ入力表を保存して再生し、提案が再現することを確かめる | ルール版と切り替えて同じテストが通る |
-| 8. SoAの熱冷分離（任意） | `CharacterVitals` から位置と最大値・回復速度を分ける。`CombatStats` から状態異常耐性（約188B）を別の列へ。`CharacterBaseStats` をSoAの外の冷たい保管へ。`ActorRef` の世代を `uint` に | 呼び出し箇所が多い（`GetVitals` 約76箇所、`GetCombatStats` 約14箇所）ので、AI以外への影響を見てから判断する |
+| 8. SoAの熱冷分離（任意） | `CharacterVitals` から位置と最大値・回復速度を分ける。`CombatStats` から状態異常耐性（約188B）を別の列へ。`CharacterBaseStats` をSoAの外の冷たい保管へ | 呼び出し箇所が多い（`GetVitals` 約76箇所、`GetCombatStats` 約14箇所）ので、AI以外への影響を見てから判断する |
 
 段階1〜3が性能面の本体で、段階5が判断エンジンを入れるための本体。段階5は段階1〜4と独立に着手できる。
 
@@ -230,14 +247,14 @@ AI以外も含め、キャラクターの位置やコンポーネントを `Tran
 
 新しい直接読みの追加は、既存のlint（`tools/lint_check.py`）にルールを足し、CIの差分検査で止める（既存の箇所は移行で減らす）。方針の詳細は #270 に書いた。
 
-## 8. 決めてほしいこと
+## 8. 決定事項
 
-1. **AI表の置き場所**: SoA（`SoACharaDataDic` の `ContainerSetting`）に列を足すか、AI専用の `NativeArray` の表を別に持つか。
-   - 推奨は**別に持つ**。Burstの判断がそのまま読めて毎tickの複写がなくなり、外部パッケージ（ODC）のソース生成の仕様に縛られない。代わりに、登録・解除で両方の表の詰め替えを揃える処理が要る。
-   - SoAに足す場合は、ODCが列を `NativeArray` などとして直接渡せるかを先に確かめる必要がある。
-2. **2Dの撤去範囲**: AIの経路だけか、2Dのキャラクター実行部（`BaseCharacter`、Coreの `CompanionController`・`EnemyController`）まで含めるか。
-3. **`ActorRef` の世代を `uint` にするか**: 8Bに縮むが、`ActorRef` を使う全箇所の再コンパイルとテストの確認が要る。
-4. **判断エンジンの入出力**: 上の `ModeProposal`（モードID・優先度・理由・有効期限）と `CommandProposal` の形で受けられるか。エンジンの仕様がわかったら、この2つの型だけを合わせる。
+2026-12-05 に決めた内容。
+
+1. **AI表の置き場所**: SoAには足さず、AI専用の `NativeArray` の表を別に持つ。Burstの判断がそのまま読めて毎tickの複写がなくなり、外部パッケージ（ODC）のソース生成の仕様に縛られない。登録・解除のとき、SoAとAI表の詰め替えを同じ処理で揃える。
+2. **2Dの撤去範囲**: AIに限らず全部撤去する。影響範囲の調査も含めて [#271](https://github.com/cushionA/Cave-Dungeon/issues/271) で進め、範囲が広すぎる部分は前提と残タスクを残して別のissueに分ける。
+3. **`ActorRef` の世代**: `uint` にする（8B）。新しい表が `ActorRef` を持つ前に変えると後の作り直しが要らないので、段階1の前に行う。世代は登録ごとに1増える通し番号なので、約43億回の登録まで重複しない。影響箇所の確認は実施時に行う。
+4. **判断エンジンの入出力**: エンジンは「データをもとに選択肢から1つを選ぶ」ものと想定し、`ModeProposal` と `CommandProposal` の形で受ける。そのためにモード判断を行動判断から切り離す（5.7）。エンジンの詳しい仕様がわかったら、入力の見え方（`ModeDecisionView`・`SquadDecisionView`）と提案の2つの型だけを合わせる。
 
 ## 9. 参考資料
 
