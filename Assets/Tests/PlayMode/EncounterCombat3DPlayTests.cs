@@ -85,21 +85,35 @@ namespace Game.Tests.PlayMode
                 .CreateDelegate(typeof(ChooseAlternative), battle);
             ChooseUnreserved chooseUnreserved = (ChooseUnreserved)battleType.GetMethod("TryChooseUnreservedAttackTarget", members)
                 .CreateDelegate(typeof(ChooseUnreserved), battle);
+            Assert.IsTrue(battle.ReportContact(reporter, nearest));
+            Assert.IsTrue(battle.ReportContact(reporter, farther));
+            // 同じ位置のまま、2件の接触報告を戦闘の観測に反映する。
+            battleType.GetMethod("CaptureFrame", members).Invoke(battle, null);
+            Assert.IsFalse(observation.CanSee(observer.Actor, farther.Actor));
+            Assert.IsTrue(chooseUnreserved(CharacterBelong.Enemy, observer, attackRange, out EncounterSighting3D beforeReservation));
+            Assert.That(beforeReservation.Target, Is.EqualTo(nearest.Actor));
+            Assert.That(beforeReservation.Observer, Is.EqualTo(reporter.Actor));
             Assert.IsTrue(slots.TryExecute(reporter, nearest.Actor, CreateMeleeAttack(), out _));
             Assert.IsTrue(slots.IsTargetReservedByOther(nearest.Actor, observer.Actor));
 
             EncounterSighting3D approach = default;
             EncounterSighting3D attack = default;
+            bool choseApproach = false;
+            bool choseAttack = false;
             bool hasReport = false;
             Measure.Method(() =>
             {
-                chooseAlternative(CharacterBelong.Enemy, observer, nearest.Actor, attackRange, out approach);
-                chooseUnreserved(CharacterBelong.Enemy, observer, attackRange, out attack);
+                choseApproach = chooseAlternative(CharacterBelong.Enemy, observer, nearest.Actor, attackRange, out approach);
+                choseAttack = chooseUnreserved(CharacterBelong.Enemy, observer, attackRange, out attack);
                 hasReport = observation.HasCurrentReport(observer.Actor, reporter.Actor);
             }).SampleGroup(sample).WarmupCount(32).MeasurementCount(8).IterationsPerMeasurement(1).GC().Run();
 
+            Assert.IsTrue(choseApproach);
+            Assert.IsTrue(choseAttack);
             Assert.That(approach.Target, Is.EqualTo(farther.Actor));
             Assert.That(attack.Target, Is.EqualTo(farther.Actor));
+            Assert.That(approach.Observer, Is.EqualTo(reporter.Actor));
+            Assert.That(attack.Observer, Is.EqualTo(reporter.Actor));
             Assert.IsTrue(hasReport);
             List<double> allocations = PerformanceTest.GetSampleGroup(sample + ".GC()").Samples;
             Assert.That(allocations, Is.Not.Empty);
