@@ -38,12 +38,6 @@ namespace Game.Core
         /// </summary>
         public bool Execute(int ownerHash, int targetHash, ActionSlot slot)
         {
-            if (ActionCommand.IsGimmickInteraction(slot))
-            {
-                // 素の行動枠には観測したギミックの識別が無い。
-                LastDispatchStatus = ActionDispatchStatus.InvalidParameters;
-                return false;
-            }
             if (_backend is IActionCommandBackend commandBackend)
             {
                 ActionCommand command = ActionCommand.FromLegacySlot(slot);
@@ -57,30 +51,6 @@ namespace Game.Core
             }
             LastDispatchStatus = ActionDispatchStatus.Unsupported;
             return false;
-        }
-
-        internal bool ExecuteInteraction(in AIDecisionResult decision)
-        {
-            if (!decision.owner.IsValid || !decision.target.IsValid || decision.target.Hash != decision.targetHash
-                || !decision.gimmick.IsValid)
-            {
-                LastDispatchStatus = ActionDispatchStatus.InvalidParameters;
-                return false;
-            }
-            if (!(_backend is IActionCommandBackend backend) || !backend.Supports(ActionCommandKind.InteractObject))
-            {
-                LastDispatchStatus = ActionDispatchStatus.Unsupported;
-                return false;
-            }
-            ActionCommand command = new ActionCommand
-            {
-                kind = ActionCommandKind.InteractObject,
-                gimmick = decision.gimmick,
-                gimmickOwner = decision.owner,
-                gimmickTarget = decision.target,
-                observationTick = decision.observationTick,
-            };
-            return Dispatch(backend, decision.owner.Hash, decision.target.Hash, command);
         }
 
         private bool Dispatch(IActionCommandBackend backend, int ownerHash, int targetHash, in ActionCommand command)
@@ -117,8 +87,7 @@ namespace Game.Core
                 {
                     case ActionExecType.Attack: return backend.Supports(ActionCommandKind.Attack);
                     case ActionExecType.Cast: return backend.Supports(ActionCommandKind.Cast);
-                    case ActionExecType.Instant: return backend.Supports(ActionCommandKind.Dodge)
-                        || backend.Supports(ActionCommandKind.InteractObject);
+                    case ActionExecType.Instant: return backend.Supports(ActionCommandKind.Dodge);
                     case ActionExecType.Sustained: return backend.Supports(ActionCommandKind.Guard)
                         || backend.Supports(ActionCommandKind.MoveToTarget) || backend.Supports(ActionCommandKind.Idle);
                     default: return false;

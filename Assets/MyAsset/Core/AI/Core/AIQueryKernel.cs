@@ -15,11 +15,6 @@ namespace Game.Core
         bool TryGetTargetLineOfSight(ActorRef owner, ActorRef target, out bool visible);
         int ActorCount { get; }
         int HashAt(int index);
-        bool GimmicksAvailable { get; }
-        int GimmickCount { get; }
-        AISceneGimmick GimmickAt(int index);
-        bool IsGimmickOperationVisible(ActorRef observer, in AISceneGimmick gimmick);
-        bool TryGetGimmickVelocity(ActorRef actor, out Vector2 velocity);
         bool TryGetDamageScore(int owner, int source, out float value);
         bool TryGetTargetingCount(int target, out int count);
         bool TryGetLastAttacker(int owner, out ActorRef attacker);
@@ -40,15 +35,6 @@ namespace Game.Core
         AITargetSelect GetTargetSelect(int index);
     }
 
-    internal struct AICombatValues
-    {
-        public int attack;
-        public int defense;
-        public Element weaknesses;
-        public bool lockedByPlayer;
-        public PhysicsScene2D physicsScene;
-    }
-
     internal struct AIManagedWorld : IAIReadWorld
     {
         public AIObservationContext observation;
@@ -64,12 +50,6 @@ namespace Game.Core
         public int HashAt(int index) => observation.CandidateHashes[index];
         public bool TryGetCandidate(int hash, out AIActorObservation actor) => observation.TryGetCandidate(hash, out actor);
         public bool ConfirmSight(ActorRef actor) => observation.ConfirmSight(actor);
-        public bool GimmicksAvailable => observation.GimmicksAvailable;
-        public int GimmickCount => observation.GimmickCount;
-        public AISceneGimmick GimmickAt(int index) => observation.GimmickAt(index);
-        public bool IsGimmickOperationVisible(ActorRef observer, in AISceneGimmick gimmick) =>
-            observation.IsGimmickOperationVisible(observer, gimmick);
-        public bool TryGetGimmickVelocity(ActorRef actor, out Vector2 velocity) => observation.TryGetGimmickVelocity(actor, out velocity);
         public bool TryGetActor(int hash, out AIActorObservation actor) => observation.TryGetActor(hash, out actor);
         public bool TryGetDamageScore(int owner, int source, out float value) => rankingCandidates
             ? observation.TryGetCandidateDamageScore(owner, source, out value) : observation.TryGetDamageScore(owner, source, out value);
@@ -122,13 +102,12 @@ namespace Game.Core
                     return float.IsFinite(value);
                 case AIConditionType.Distance:
                     if (!world.TryGetActor(ownerHash, out AIActorObservation owner)
-                        || !world.TryGetActor(targetHash, out AIActorObservation target) || target.physicsScene != owner.physicsScene) { return false; }
+                        || !world.TryGetActor(targetHash, out AIActorObservation target)) { return false; }
                     value = Vector2.Distance(owner.position, target.position);
                     return true;
                 case AIConditionType.TargetLineOfSight:
                     if (!world.TryGetActor(ownerHash, out AIActorObservation observerOfTarget)
                         || !world.TryGetActor(targetHash, out AIActorObservation observedTarget)
-                        || observerOfTarget.physicsScene != observedTarget.physicsScene
                         || !world.TryGetTargetLineOfSight(observerOfTarget.actor, observedTarget.actor, out bool visible))
                     {
                         return false;
@@ -147,24 +126,13 @@ namespace Game.Core
                     if (filter.distanceRange.y <= 0f) { filter.distanceRange.y = 10f; }
                     return TryCount(filter, nearbyOwner, true, ref world, out value);
                 case AIConditionType.ProjectileNear:
+                case AIConditionType.ObjectNearby:
+                    // 判断側では観測していない。条件は常に不成立として扱う。
                     return false;
                 case AIConditionType.NearbyHostileProjectileCount:
                     if (!world.TryGetActor(ownerHash, out AIActorObservation projectileObserver)
                         || !world.TryGetNearbyHostileProjectileCount(projectileObserver.actor, out int nearbyProjectiles)) { return false; }
                     value = nearbyProjectiles;
-                    return true;
-                case AIConditionType.ObjectNearby:
-                    if (!world.GimmicksAvailable || !world.TryGetActor(ownerHash, out AIActorObservation observer))
-                    {
-                        return false;
-                    }
-                    int objectMask = 0;
-                    for (int i = 0; i < world.GimmickCount; i++)
-                    {
-                        AISceneGimmick gimmick = world.GimmickAt(i);
-                        if (CanObserveOperation(gimmick, observer, ref world)) { objectMask |= gimmick.objectMask; }
-                    }
-                    value = objectMask;
                     return true;
                 case AIConditionType.SelfActState:
                     if (!world.TryGetActor(ownerHash, out AIActorObservation self)) { return false; }
@@ -206,8 +174,7 @@ namespace Game.Core
             in AIActorObservation candidate, ref TWorld world, out bool known) where TWorld : struct, IAIReadWorld
         {
             known = true;
-            if (candidate.physicsScene != owner.physicsScene
-                || candidate.currentHp <= 0 || candidate.flags.ActState == ActState.Dead || candidate.flags.IsVanished
+            if (candidate.currentHp <= 0 || candidate.flags.ActState == ActState.Dead || candidate.flags.IsVanished
                 || candidate.actor.Hash == owner.actor.Hash && !filter.includeSelf) { return false; }
             if (filter.belong != 0 && ((filter.filterFlags & FilterBitFlag.BelongAnd) != 0
                 ? (candidate.flags.Belong & filter.belong) != filter.belong : (candidate.flags.Belong & filter.belong) == 0)) { return false; }
@@ -261,7 +228,7 @@ namespace Game.Core
                 known = false;
                 return false;
             }
-            return IsLiving(player) && player.physicsScene == owner.physicsScene
+            return IsLiving(player)
                 && AttackTargetRules.CanAffect(owner.actor, owner.flags.Belong, ward, player.flags.Belong, AttackTargetRelation.Friendly)
                 && AttackTargetRules.CanAffect(candidate.actor, candidate.flags.Belong, ward, player.flags.Belong, AttackTargetRelation.Hostile);
         }
@@ -353,7 +320,6 @@ namespace Game.Core
                 }
             }
             int actionIndex = -1;
-            AISceneGimmick gimmick = default;
             if (selectAction && ranges.hasActionRules)
             {
                 bool matched = false;
@@ -361,109 +327,17 @@ namespace Game.Core
                 {
                     AIRuleRange rule = program.GetRule(ranges.actionRuleStart + i);
                     if (!MatchesRule(rule, ownerHash, targetHash, ref world, ref program)) { continue; }
-                    if (rule.interactsWithGimmick
-                        && !TryChooseGimmick(rule, ownerHash, targetHash, ref world, ref program, out gimmick)) { continue; }
                     actionIndex = rule.actionIndex;
                     matched = true;
                     break;
                 }
-                if (!matched && (!ranges.defaultInteractsWithGimmick
-                    || TryChooseGimmick(default, ownerHash, targetHash, ref world, ref program, out gimmick)))
+                if (!matched)
                 {
                     actionIndex = ranges.defaultActionIndex;
                 }
                 if (actionIndex < 0 || actionIndex >= ranges.actionCount) { actionIndex = -1; }
             }
-            return new AIDecisionResult { targetHash = targetHash, targetSelectIndex = targetSelectIndex, actionIndex = actionIndex, gimmick = gimmick };
-        }
-
-        private static bool TryChooseGimmick<TWorld, TProgram>(in AIRuleRange rule,
-            int ownerHash, int targetHash, ref TWorld world, ref TProgram program, out AISceneGimmick best)
-            where TWorld : struct, IAIReadWorld where TProgram : struct, IAIProgram
-        {
-            best = default;
-            if (!world.GimmicksAvailable || world.GimmickCount == 0
-                || !world.TryGetActor(ownerHash, out AIActorObservation owner) || !IsLiving(owner)
-                || !world.TryGetActor(targetHash, out AIActorObservation target) || !IsLiving(target)
-                || owner.physicsScene != target.physicsScene
-                || !AttackTargetRules.CanAffect(owner.actor, owner.flags.Belong,
-                    target.actor, target.flags.Belong, AttackTargetRelation.Hostile)) { return false; }
-
-            float bestDistance = 0f;
-            bool bestInReach = false;
-            for (int i = 0; i < world.GimmickCount; i++)
-            {
-                AISceneGimmick candidate = world.GimmickAt(i);
-                if (!CanObserveOperation(candidate, owner, ref world)) { continue; }
-                if (candidate.requiresLure)
-                {
-                    if (!world.TryGetTargetOf(target.actor, out ActorRef pursued) || pursued != owner.actor
-                        || !candidate.CanLureFrom(owner.position, target.position)) { continue; }
-                }
-                else
-                {
-                    Vector2 targetVelocity = default;
-                    if (candidate.effectDelay > 0f && !world.TryGetGimmickVelocity(target.actor, out targetVelocity)) { continue; }
-                    if (!candidate.WillAffectTarget(target.position, targetVelocity)) { continue; }
-                }
-                bool inReach = candidate.CanOperateFrom(owner.position);
-                float distance = (owner.position - candidate.operationPosition).sqrMagnitude;
-                if (best.id != 0 && (bestInReach && !inReach || bestInReach == inReach
-                    && (distance > bestDistance || distance == bestDistance && candidate.id >= best.id))) { continue; }
-                if (!MatchesObjectType(rule, candidate.objectMask, ref program) || HasFriendlyInEffect(candidate, owner, ref world))
-                {
-                    continue;
-                }
-                best = candidate;
-                bestDistance = distance;
-                bestInReach = inReach;
-            }
-            return best.id != 0;
-        }
-
-        private static bool CanObserveOperation<TWorld>(in AISceneGimmick gimmick,
-            in AIActorObservation owner, ref TWorld world) where TWorld : struct, IAIReadWorld
-        {
-            if (gimmick.physicsScene != owner.physicsScene) { return false; }
-            if (gimmick.CanOperateFrom(owner.position))
-            {
-                return !gimmick.requiresClearOperation || world.IsGimmickOperationVisible(owner.actor, gimmick);
-            }
-            return gimmick.requiresClearOperation && gimmick.TryGetApproachDestination(owner.position, out _)
-                && world.IsGimmickOperationVisible(owner.actor, gimmick);
-        }
-
-        private static bool MatchesObjectType<TProgram>(in AIRuleRange rule, int objectMask, ref TProgram program)
-            where TProgram : struct, IAIProgram
-        {
-            // 周囲の別々の装置が作ったORマスクを、選んだ1個の型として使わない。
-            for (int i = 0; i < rule.conditionCount; i++)
-            {
-                AICondition condition = program.GetCondition(rule.conditionStart + i);
-                if (condition.conditionType == AIConditionType.ObjectNearby
-                    && (condition.compareOp == CompareOp.HasAny || condition.compareOp == CompareOp.HasFlag)
-                    && !ConditionEvaluator.Compare(objectMask, condition.compareOp, condition.operandA, condition.operandB))
-                {
-                    return false;
-                }
-            }
-            return true;
-        }
-
-        private static bool HasFriendlyInEffect<TWorld>(in AISceneGimmick gimmick, in AIActorObservation owner, ref TWorld world)
-            where TWorld : struct, IAIReadWorld
-        {
-            for (int i = 0; i < world.ActorCount; i++)
-            {
-                if (!world.TryGetActor(world.HashAt(i), out AIActorObservation actor) || !IsLiving(actor)
-                    || actor.physicsScene != gimmick.physicsScene
-                    || !AttackTargetRules.CanAffect(owner.actor, owner.flags.Belong, actor.actor, actor.flags.Belong,
-                        AttackTargetRelation.Self | AttackTargetRelation.Friendly)) { continue; }
-                Vector2 velocity = default;
-                if (gimmick.effectDelay > 0f && !world.TryGetGimmickVelocity(actor.actor, out velocity)) { return true; }
-                if (gimmick.ThreatensFriendly(actor.position, velocity)) { return true; }
-            }
-            return false;
+            return new AIDecisionResult { targetHash = targetHash, targetSelectIndex = targetSelectIndex, actionIndex = actionIndex };
         }
 
         private static bool IsLiving(in AIActorObservation actor) =>

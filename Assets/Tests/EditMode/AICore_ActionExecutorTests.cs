@@ -99,19 +99,5 @@ namespace Game.Tests.EditMode
             Assert.IsFalse(executor.IsExecuting);
             Assert.AreEqual(ActionDispatchStatus.Unsupported, executor.LastDispatchStatus);
         }
-
-        [Test]
-        public void ActionExecutor_Execute_GimmickSlotIsRejectedBeforeBackend()
-        {
-            ActionExecutor executor = new ActionExecutor();
-            RecordingActionBackend backend = new RecordingActionBackend();
-            executor.SetRecordingActionBackend(backend);
-            ActionSlot gimmick = new ActionSlot { execType = ActionExecType.Instant, paramId = (int)InstantAction.InteractObject };
-
-            Assert.IsFalse(executor.Execute(1, 2, gimmick));
-
-            Assert.AreEqual(0, backend.executeCount);
-            Assert.AreEqual(ActionDispatchStatus.InvalidParameters, executor.LastDispatchStatus);
-        }
     }
 }

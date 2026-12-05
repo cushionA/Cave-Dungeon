@@ -221,7 +221,7 @@ namespace Game.Core
                     int actionIdx = rule.actionIndex;
                     if (actionIdx >= 0 && actionIdx < _currentMode.actions.Length)
                     {
-                        ExecuteSelectedAction(actionIdx, default);
+                        ExecuteSelectedAction(actionIdx);
                     }
                     return;
                 }
@@ -230,7 +230,7 @@ namespace Game.Core
             int fallback = _compiledMode.ranges.defaultActionIndex;
             if (fallback >= 0 && fallback < _currentMode.actions.Length)
             {
-                ExecuteSelectedAction(fallback, default);
+                ExecuteSelectedAction(fallback);
             }
         }
         private bool AdvanceTimers(float deltaTime, out bool targetDue, out bool actionDue)
@@ -280,7 +280,7 @@ namespace Game.Core
             }
             if (result.actionIndex >= 0)
             {
-                ExecuteSelectedAction(result.actionIndex, result);
+                ExecuteSelectedAction(result.actionIndex);
             }
         }
 
@@ -289,24 +289,9 @@ namespace Game.Core
             && result.observationTick == _observation.Tick && result.owner == _owner
             && _targets != null && _targets.IsCurrent(_owner);
 
-        private void ExecuteSelectedAction(int index, in AIDecisionResult decision)
+        private void ExecuteSelectedAction(int index)
         {
-            ActionSlot action = _compiledMode.actions[index];
-            if (ActionCommand.IsGimmickInteraction(action))
-            {
-                if (_executor.ExecuteInteraction(decision) || _executor.IsExecuting) { return; }
-                // The backend may have synchronously changed the actor, target, mode, or tick.
-                if (decision.owner.IsValid && (!IsCurrentDecision(decision) || CurrentTargetHash != decision.targetHash
-                    || (decision.target.IsValid && !_targets.IsCurrent(decision.target))))
-                {
-                    return;
-                }
-                int fallback = _compiledMode.ranges.defaultActionIndex;
-                if (fallback < 0 || fallback >= _compiledMode.actions.Length) { return; }
-                action = _compiledMode.actions[fallback];
-                if (ActionCommand.IsGimmickInteraction(action)) { return; }
-            }
-            _executor.Execute(_ownerHash, CurrentTargetHash, action);
+            _executor.Execute(_ownerHash, CurrentTargetHash, _compiledMode.actions[index]);
         }
 
         internal void InvalidateDecision() => _revision++;

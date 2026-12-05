@@ -178,7 +178,7 @@ namespace Game.Runtime
         }
 
         /// <summary>
-        /// 即時行動（Instant）のピッカー。UseItem は別タブなのでここでは除外する。
+        /// 即時行動（Instant）のピッカー。UseItem は別タブなので除外し、廃止したオブジェクト操作も並べない。
         /// </summary>
         private void BuildInstantPickerContent(VisualElement container, Action<ActionSlot> onPicked)
         {
@@ -186,7 +186,7 @@ namespace Game.Runtime
             for (int vi = 0; vi < values.Length; vi++)
             {
                 InstantAction action = values[vi];
-                if (action == InstantAction.UseItem)
+                if (action == InstantAction.UseItem || action == InstantAction.InteractObject)
                 {
                     continue;
                 }
@@ -208,7 +208,6 @@ namespace Game.Runtime
                 item.tooltip = action switch
                 {
                     InstantAction.Dodge => "攻撃をかわすために回避行動を取ります。",
-                    InstantAction.InteractObject => "周囲で操作できる仕掛けを探して使います。",
                     _ => string.Empty,
                 };
                 item.AddToClassList("action-picker-item");

@@ -334,6 +334,7 @@ namespace Game.Core
         WarpToTarget,
         WarpBehind,
         UseItem,
+        /// <summary>廃止（2Dのギミック操作）。保存済みの番号を保つため欠番として残す。</summary>
         InteractObject,
         BodySlam,
     }

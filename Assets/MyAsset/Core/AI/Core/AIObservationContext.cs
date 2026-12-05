@@ -9,7 +9,6 @@ namespace Game.Core
     {
         public readonly ActorRef actor;
         public readonly Vector2 position;
-        public readonly PhysicsScene2D physicsScene;
         public readonly CharacterFlags flags;
         public readonly int currentHp;
         public readonly float hpPercent;
@@ -25,11 +24,10 @@ namespace Game.Core
         public readonly bool lockedByPlayer;
 
         private AIActorObservation(ActorRef actor, in CharacterVitals vitals,
-            in CombatStats combat, in CharacterFlags flags, PhysicsScene2D physicsScene, bool lockedByPlayer)
+            in CombatStats combat, in CharacterFlags flags, bool lockedByPlayer)
         {
             this.actor = actor;
             this.lockedByPlayer = lockedByPlayer;
-            this.physicsScene = physicsScene;
             position = vitals.position;
             this.flags = flags;
             currentHp = vitals.currentHp;
@@ -63,10 +61,9 @@ namespace Game.Core
         internal AIActorObservation(ActorRef actor, Vector2 position, CharacterFlags flags, int currentHp,
             float hpPercent, float hpFraction, float mpPercent, float staminaPercent, float armorPercent,
             float currentMp, float currentStamina,
-            int attackPower, int defensePower, Element weakPoints, PhysicsScene2D physicsScene, bool lockedByPlayer)
+            int attackPower, int defensePower, Element weakPoints, bool lockedByPlayer)
         {
             this.lockedByPlayer = lockedByPlayer;
-            this.physicsScene = physicsScene;
             this.actor = actor; this.position = position; this.flags = flags; this.currentHp = currentHp;
             this.hpPercent = hpPercent; this.hpFraction = hpFraction; this.mpPercent = mpPercent;
             this.staminaPercent = staminaPercent; this.armorPercent = armorPercent;
@@ -76,8 +73,8 @@ namespace Game.Core
 
         /// <summary>現在値をAIの判定に必要な値だけへ投影し、次のsnapshotまで固定する。</summary>
         public static AIActorObservation Capture(ActorRef actor, in CharacterVitals vitals,
-            in CombatStats combat, in CharacterFlags flags, PhysicsScene2D physicsScene = default, bool lockedByPlayer = false) =>
-            new AIActorObservation(actor, vitals, combat, flags, physicsScene, lockedByPlayer);
+            in CombatStats combat, in CharacterFlags flags, bool lockedByPlayer = false) =>
+            new AIActorObservation(actor, vitals, combat, flags, lockedByPlayer);
     }
 
     /// <summary>3Dで直接観測した技の予備動作。実行カタログと共通実行器のIDを使う。</summary>
@@ -112,14 +109,6 @@ namespace Game.Core
         private readonly Dictionary<(ActorRef observer, ActorRef source), AIObservedAttackWindup3D> _attackWindups3D = new();
         private readonly Dictionary<(ActorRef owner, ActorRef target), bool> _targetLineOfSight = new();
         private readonly Dictionary<ActorRef, int> _targetCounts = new Dictionary<ActorRef, int>();
-        private readonly List<AISceneGimmick> _gimmicks = new List<AISceneGimmick>();
-        private readonly Dictionary<int, int> _gimmickIndices = new Dictionary<int, int>();
-        private readonly Dictionary<ActorRef, Vector2> _gimmickVelocities = new Dictionary<ActorRef, Vector2>();
-        private readonly HashSet<(ActorRef observer, int id, int generation)> _visibleGimmicks =
-            new HashSet<(ActorRef, int, int)>();
-        internal bool GimmicksAvailable { get; private set; }
-        internal int GimmickCount => _gimmicks.Count;
-        internal AISceneGimmick GimmickAt(int index) => _gimmicks[index];
         private bool _damageScoresAvailable;
         private bool _targetsAvailable;
 
@@ -167,91 +156,8 @@ namespace Game.Core
             _nearbyHostileProjectileCounts.Clear();
             _attackWindups3D.Clear();
             _protectedPlayer = default;
-            _gimmicks.Clear();
-            _gimmickIndices.Clear();
-            _visibleGimmicks.Clear();
-            _gimmickVelocities.Clear();
-            GimmicksAvailable = false;
             _damageScoresAvailable = false;
             _targetsAvailable = false;
-        }
-
-        /// <summary>このtickの装置照会を開始する。0件を観測済みとして返せる。</summary>
-        public void BeginGimmickObservation()
-        {
-            _gimmicks.Clear();
-            _gimmickIndices.Clear();
-            _visibleGimmicks.Clear();
-            GimmicksAvailable = true;
-        }
-
-        public void AddGimmick(in AISceneGimmick gimmick)
-        {
-            if (!GimmicksAvailable || !gimmick.IsValid) { return; }
-            if (_gimmickIndices.TryGetValue(gimmick.id, out int index))
-            {
-                _gimmicks[index] = gimmick;
-                return;
-            }
-            _gimmickIndices.Add(gimmick.id, _gimmicks.Count);
-            _gimmicks.Add(gimmick);
-        }
-
-        public bool TryGetGimmick(int id, int generation, out AISceneGimmick gimmick)
-        {
-            if (_gimmickIndices.TryGetValue(id, out int index) && _gimmicks[index].generation == generation)
-            {
-                gimmick = _gimmicks[index];
-                return true;
-            }
-            gimmick = default;
-            return false;
-        }
-
-        public void SetGimmickOperationVisible(ActorRef observer, in AISceneGimmick gimmick)
-        {
-            if (TryGetActor(observer.Hash, out AIActorObservation actor) && actor.actor == observer
-                && TryGetGimmick(gimmick.id, gimmick.generation, out AISceneGimmick captured)
-                && captured.requiresClearOperation && captured.physicsScene == actor.physicsScene)
-            {
-                _visibleGimmicks.Add((observer, captured.id, captured.generation));
-            }
-        }
-
-        public bool IsGimmickOperationVisible(ActorRef observer, in AISceneGimmick gimmick) =>
-            TryGetActor(observer.Hash, out AIActorObservation actor) && actor.actor == observer
-                && TryGetGimmick(gimmick.id, gimmick.generation, out AISceneGimmick captured)
-                && captured.physicsScene == actor.physicsScene && (!captured.requiresClearOperation || _visibleGimmicks.Contains((observer, captured.id, captured.generation)));
-
-        internal void CopyVisibleGimmicks(List<(int observerHash, int gimmickId)> output)
-        {
-            output.Clear();
-            foreach (var pair in _visibleGimmicks)
-            {
-                // Native側の組キーはhash/idだけ。捕捉中に世代交代した組はここで除く。
-                if (Contains(pair.observer) && TryGetGimmick(pair.id, pair.generation, out _))
-                {
-                    output.Add((pair.observer.Hash, pair.id));
-                }
-            }
-        }
-
-        public void SetGimmickVelocity(ActorRef actor, Vector2 velocity)
-        {
-            if (!Contains(actor)) { return; }
-            if (float.IsNaN(velocity.x) || float.IsInfinity(velocity.x)
-                || float.IsNaN(velocity.y) || float.IsInfinity(velocity.y))
-            {
-                _gimmickVelocities.Remove(actor);
-                return;
-            }
-            _gimmickVelocities[actor] = velocity;
-        }
-
-        public bool TryGetGimmickVelocity(ActorRef actor, out Vector2 velocity)
-        {
-            velocity = default;
-            return Contains(actor) && _gimmickVelocities.TryGetValue(actor, out velocity);
         }
 
         public void AddActor(in AIActorObservation actor)
@@ -403,8 +309,7 @@ namespace Game.Core
         public void SetTargetLineOfSight(ActorRef owner, ActorRef target, bool visible)
         {
             if (!TryGetActor(owner.Hash, out AIActorObservation observer) || observer.actor != owner
-                || !TryGetActor(target.Hash, out AIActorObservation candidate) || candidate.actor != target
-                || observer.physicsScene != candidate.physicsScene) { return; }
+                || !TryGetActor(target.Hash, out AIActorObservation candidate) || candidate.actor != target) { return; }
             _targetLineOfSight[(owner, target)] = visible;
         }
 
