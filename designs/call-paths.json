@@ -22573,7 +22573,7 @@
     "feature": "AICore_SharedDecision3D",
     "path": {
       "key": "capture-3d-companion-observations-for-active-rules",
-      "title": "仲間の戦術条件と遷移先が必要とする範囲を観測する",
+      "title": "仲間の戦術条件に必要な個体の観測値を同時刻の判断で共有する",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
@@ -22589,6 +22589,21 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "Spatial / CompanionActorObservations",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionActorObservations3D.cs",
+          "symbol": "GetOrCapture",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AddActor / DeferCandidateSight",
+          "kind": "write"
+        },
+        {
           "file": "Assets/MyAsset/Core/AI/Core/ModeController.cs",
           "symbol": "EvaluateTransitions / SwitchMode",
           "kind": "call"
@@ -22602,13 +22617,16 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "Unity PlayMode で、本人だけを観測する追従・本人HP条件、設定変更後の敵の数を使う遷移、明示Captureでの全観測、遮蔽・飛翔体・攻撃・ガードの既存挙動を確認。 2026-12-05の射線方針変更。シスターは陣営・距離・戦術条件と優先順位で候補を絞り、最初に視認できた個体を選ぶ。人数条件は該当候補を確認し、同じ判断内で結果を再利用する。 PlayMode.VtMQO4xp。16対32で、本人HP・敵1体の選択・敵32体の人数条件の順に、作成した観測は1・48・48行、射線は0・1・32本。各条件で期待する行動を1回受理し、計測スレッドの定常割り当ては0回。2人が別々に同じ敵を選ぶと96行。",
+      "notes": "本人だけを観測する追従・本人HP条件、設定変更後の敵の数を使う遷移、遮蔽・飛翔体・攻撃・ガードを検証。シスターは陣営・距離・戦術条件と優先順位で候補を絞り、最初に視認できた個体を選ぶ。人数条件は該当候補を確認し、同じ判断内で結果を再利用する。同じ固定時刻と入力の個体の観測値は共有する。候補・騎士のロックオン・射線は各判断で保持する。PlayMode.ukCbMnbS。16対32で本人HP・最低HPの敵の選択・見える敵32体の順に、初回の観測作成は1・48・48行、射線は0・1・32本。各条件で期待する標的と行動を照合し、発行は1回、定常時の割り当ては0回。2人が同時刻に同じ敵を選ぶと合計48行（変更前96行）。同時刻内のHP変更、瞬間移動、生成は次の観測に反映される。",
       "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "a4b681953bb24eecad17d9a4f96b503df75a6c4555b2fd66c9ee38c24b49ea3c",
         "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "55e686f6101257b351f62b83d6e05c11cf2199873bb3af4d68c05fcee0391c8a",
         "Assets/MyAsset/Core/AI/Core/ModeController.cs": "80e57eefa69c82ce61dec1feef230dabddab6bf5fa256dd8df64410f51572bcd",
+        "Assets/MyAsset/Runtime/AI/CompanionActorObservations3D.cs": "653bc8db02bec3e896399a732918f643363dc98ea3fe2b641ea10c2cd5f99c48",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "b1da0873809a81495bb580076530837484683d5ea3bab68ce5a0d04df537232c",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "14d77f8be718a06969e06cb8ff8ffa09582b4a560b68ae6cff0c40bd8e2385e8",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "0d56c4610a0d4ebf54f89246c172f8f748be40a02ff7ddb8d691bc6418644acd"
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "ee9bf8755c70937032d3c6f0258161a46e3ecd94ab420abb7027364a9967a7d2",
+        "Assets/MyAsset/Runtime/GameManager.cs": "08100632b5e3b11f1987723d3b1a2376fbab5e2aa2a49d457eb56da822fb7f6c",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "b6ca93fbf55314ee3c33696263af8c2b719204208674c3bdd942e149db0f594a"
       }
     }
   }

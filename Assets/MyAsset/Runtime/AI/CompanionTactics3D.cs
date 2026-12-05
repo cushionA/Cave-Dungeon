@@ -186,8 +186,10 @@ namespace Game.Runtime
         private void Capture(bool scanActors)
         {
             _observation.BeginSnapshot(++_tick, Time.fixedTime);
+            double fixedTime = Time.fixedTimeAsDouble;
             PhysicsScene world = _owner.gameObject.scene.GetPhysicsScene();
-            SoACharaDataDic data = GameManager.Data;
+            CharacterSpatialTable spatial = GameManager.Spatial;
+            CompanionActorObservations3D actorObservations = GameManager.CompanionActorObservations;
             _hashes.Clear();
 #if UNITY_INCLUDE_TESTS
             BuiltActorRows = 0;
@@ -195,7 +197,7 @@ namespace Game.Runtime
             ActionTargetSelection playerLocks = default;
             if (scanActors)
             {
-                data.GetAllHashes(_hashes);
+                GameManager.Data.GetAllHashes(_hashes);
                 IReadOnlyList<ActorRef> marks = _knightInput != null ? _knightInput.MultiLockTargets : Array.Empty<ActorRef>();
                 for (int i = 0; i < marks.Count; i++) { playerLocks.TryAdd(marks[i]); }
             }
@@ -204,22 +206,22 @@ namespace Game.Runtime
                 _hashes.Add(_ownerRef.Hash);
             }
             if (scanActors || _judgment.RequiresNearbyHostileProjectileCount) { Physics.SyncTransforms(); }
-            Vector3 origin = _owner.Body.bounds.center;
+            Vector3 origin = scanActors ? _owner.Body.bounds.center : default;
             foreach (int hash in _hashes)
             {
                 if (!GameManager.Actors.TryGet(hash, out ActorRef reference)
                     || !MultiLockTargeting3D.TryGetActor(reference, out CharacterActor3D actor)
                     || actor.gameObject.scene.GetPhysicsScene() != world
-                    || actor != _owner && !(Vector3.Distance(origin, actor.Body.bounds.center) <= _sightRange)) { continue; }
+                    || (actor != _owner && !(Vector3.Distance(origin, actor.Body.bounds.center) <= _sightRange))
+                    || !spatial.TryGetSlot(reference, out int slot)) { continue; }
 
-                CharacterVitals vitals = data.GetVitals(hash);
+                // 探索の判断は固定更新末の空間表同期より前にも行うので、その場の足元を読む。
                 Vector3 position = actor.Motor.FeetPosition;
-                // 平面距離を使う既存戦術には床面方向を渡し、観測と実際の当たり判定は3Dで行う。
-                vitals.position = new Vector2(position.x, position.z);
-                _observation.AddActor(AIActorObservation.Capture(reference, vitals, data.GetCombatStats(hash), data.GetFlags(hash),
-                    lockedByPlayer: playerLocks.Contains(reference)));
+                ref readonly AIActorObservation observation = ref actorObservations.GetOrCapture(slot, reference,
+                    new Vector2(position.x, position.z), fixedTime, out bool built);
+                _observation.AddActor(observation, playerLocks.Contains(reference));
 #if UNITY_INCLUDE_TESTS
-                BuiltActorRows++;
+                if (built) { BuiltActorRows++; }
 #endif
                 _targets.Register(reference);
             }

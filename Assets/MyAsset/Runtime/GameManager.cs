@@ -30,6 +30,7 @@ namespace Game.Runtime
 
         private GameManagerCore _core;
         private CharacterSpatialSampler3D _spatialSampler;
+        private CompanionActorObservations3D _companionActorObservations;
         private GameLoop _loop;
         private GameActionRuntime _actions;
         private AIObservationCoordinator _observations;
@@ -68,6 +69,7 @@ namespace Game.Runtime
         public static ActorRegistry Actors => Instance != null ? Instance._core.Actors : null;
         /// <summary>登録済みキャラクターの空間情報の表。固定更新の最後に全行を書き直す。</summary>
         public static CharacterSpatialTable Spatial => Instance != null ? Instance._core.Spatial : null;
+        internal static CompanionActorObservations3D CompanionActorObservations => Instance != null ? Instance._companionActorObservations : null;
         public static CharacterStatsSystem Stats => Instance != null ? Instance._core.Stats : null;
         public static AIObservationContext Observation => Instance != null ? Instance._observations?.Observation : null;
         public static AITargetRelations TargetRelations => Instance != null ? Instance._observations?.Targets : null;
@@ -153,6 +155,7 @@ namespace Game.Runtime
             _core = new GameManagerCore();
             _core.Initialize(k_InitialContainerCapacity);
             _spatialSampler = new CharacterSpatialSampler3D(_core.Spatial, _core.Data);
+            _companionActorObservations = new CompanionActorObservations3D(_core.Spatial, _core.Data);
             _actions = new GameActionRuntime(_core.Data, _core.Events, _core.Actions);
             _observations = new AIObservationCoordinator(_core.Data, _core.Actors, _core.Events, ActorPhysicsScene, _core.StatusEffects.Store);
             _statusEffectPresentation = new StatusEffectPresentationController(_core.Data, _core.StatusEffects.Store, _statusEffectCatalog);
