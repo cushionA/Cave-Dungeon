@@ -187,6 +187,12 @@ print(json.dumps([row for row in rows if row["feature"] in features], ensure_asc
   - **仕様**: 借用期間、構造変更禁止区間、Job完了とDisposeの順序を定義して検証する。managed packetは値/ID snapshotへ変換する。容量上限の意味も実装へ合わせ、Jobs/Burst対応済みと扱わない。
   - **対象ファイル**: `Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs:21` / `designs/soa-data-flow-audit.json`の`native_value_boundary`
 
+- [ ] 🟢✓ **戦闘値の生成アクセサで書き込み範囲を制限する**
+  - **背景** `Add` と `SetCombatStats` は戦闘値と `ActorCombatSummary` を同時に更新する。生成される `GetCombatStatsByIndex` は書き込み可能な `ref` を返すため、将来ここから直接書き込むと要約が古くなる。実装とテストの現行の呼び出しでは、このアクセサへの書き込みは `SetCombatStats` に集約されている。
+  - **仕様** 生成される戦闘値と要約の書き込み用アクセサをSoAの実装内に閉じ、ほかの呼び出し元には読み取り専用のアクセサを提供する。登録、装備変更、行の詰め替えで戦闘値と要約の一致を検証する。
+  - **対象ファイル** [SoAの生成設定](../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs)・[戦闘値の確定](../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs#L43)
+  - **関連PR** [PR #281](https://github.com/cushionA/Cave-Dungeon/pull/281)
+
 ### 中央ループとAI Jobs/Burst（2026-11-05）
 
 `SimulationTickRunner`の更新順序を保ち、確定済み`AIObservationContext`から全AIの判定要求を集める。数値判定を一括Jobへ渡し、完了後にtick・設定revision・ActorRef世代を検証してメインスレッドで行動へ反映する。構造体の64バイト固定化や生成SoAの直接Native借用は行わない。
@@ -863,6 +869,12 @@ main に取り込まれた「仕様確定版」は新仕様 (perTargetHitLimit �
   - ✅ 実装済み: `CharacterInfo` + `MoveParams` に 3 フィールド追加 (`dodgeDuration`/`dodgeSpeedMultiplier`/`sprintSpeedMultiplier`)。`GameManager.RegisterCharacterInternal` で転記。`GroundMovementLogic.CalculateHorizontalSpeed` と `UpdateDodge` で MoveParams 参照に置換 (未設定時は定数フォールバック)。定数 `k_DodgeDuration`/`k_DodgeSpeedMultiplier`/`k_SprintSpeedMultiplier` はフォールバック用に維持。テスト: `GroundMovementDataDrivenTests` 6 ケース追加
 
 ## バリデーション
+
+- [ ] 🟢🔶 **遠征ファストトラベルのPlayModeテストの再現条件を特定する**
+  - **背景** `AuthoredTravelPoint_OnlyAnExpeditionOwnedPassageCanOpenAndRecordAVisit` は、元のCloud作業ツリーの全体実行と絞り込み実行で、移動後に画面が閉じることを確認する箇所で失敗した。同じ隔離コピーでは起点 `1ccfd6b4` とフェーズ4の `e3f2d820` の両方で成功した。原因は未特定。[検証結果](../designs/systems/AIDataRefactor3D.md#段階4の戦闘要約)
+  - **仕様** 同一コミットで作業環境と実行範囲を変えて再現条件を絞る。再現時は移動要求の受付、区画の読み込み状態、保存スロットの更新を確認し、画面が閉じない理由を特定する。
+  - **対象ファイル** [失敗したアサーション](../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FastTravelOwnership.cs#L70)・[移動処理](../Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs)
+  - **関連PR** [PR #281](https://github.com/cushionA/Cave-Dungeon/pull/281)
 
 - [x] `CollisionMatrixSetup` の設定を起動時に自動チェックする仕組みを追加（レイヤー設定ミス防止）
   - 発生元: PR #17 レビュー
