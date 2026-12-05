@@ -7,7 +7,7 @@ namespace Game.Tests.EditMode
 {
     /// <summary>
     /// 設計書05: 確率ゲーティング(AIRule.probability)・仲間AIモード遷移
-    /// CompanionBehaviorSetting・SoACharaDataDic Dispose
+    /// SoACharaDataDic Dispose
     /// </summary>
     public class AICore_JudgmentProbabilityTests
     {
@@ -206,29 +206,6 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(1, ctrl.CurrentModeIndex);
 
             data.Dispose();
-        }
-
-        // --- CompanionBehaviorSetting: フィールド検証 ---
-
-        [Test]
-        public void CompanionBehaviorSetting_DefaultValues_AreReasonable()
-        {
-            CompanionBehaviorSetting setting = new CompanionBehaviorSetting
-            {
-                followDistance = 5f,
-                maxLeashDistance = 15f,
-                supportHpThreshold = 40f,
-                autoHeal = true,
-                prioritizePlayerTarget = true,
-                defaultStance = CompanionStance.Aggressive,
-            };
-
-            Assert.AreEqual(5f, setting.followDistance);
-            Assert.AreEqual(15f, setting.maxLeashDistance);
-            Assert.AreEqual(40f, setting.supportHpThreshold);
-            Assert.IsTrue(setting.autoHeal);
-            Assert.IsTrue(setting.prioritizePlayerTarget);
-            Assert.AreEqual(CompanionStance.Aggressive, setting.defaultStance);
         }
 
         // --- SoACharaDataDic: Dispose安全性 ---

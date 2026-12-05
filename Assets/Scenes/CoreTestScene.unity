@@ -1128,7 +1128,6 @@ MonoBehaviour:
   _groundLayer:
     serializedVersion: 2
     m_Bits: 64
-  _aiInfo: {fileID: 11400000, guid: 2dbdfd87139aecc449fa951b8ac6d808, type: 2}
 --- !u!114 &282561222
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2150,7 +2149,6 @@ MonoBehaviour:
   _groundLayer:
     serializedVersion: 2
     m_Bits: 64
-  _aiInfo: {fileID: 11400000, guid: 9cc6e97a001e7db268041a56f5a60fa6, type: 2}
 --- !u!114 &418690764
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3376,7 +3374,6 @@ MonoBehaviour:
   _groundLayer:
     serializedVersion: 2
     m_Bits: 64
-  _aiInfo: {fileID: 11400000, guid: 5736316596303794db12e59ad93a4c8e, type: 2}
 --- !u!114 &584783862
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5052,7 +5049,6 @@ MonoBehaviour:
   _groundLayer:
     serializedVersion: 2
     m_Bits: 64
-  _aiInfo: {fileID: 11400000, guid: cef35b33624281047b15e30c3a896222, type: 2}
   _mpSettings:
     baseRecoveryRate: 3
     mpRecoverActionRate: 8
@@ -9208,7 +9204,6 @@ MonoBehaviour:
   _groundLayer:
     serializedVersion: 2
     m_Bits: 64
-  _aiInfo: {fileID: 11400000, guid: 3e023e3ce8e86630f9971b4644ee4b30, type: 2}
 --- !u!114 &1538684894
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10193,7 +10188,6 @@ MonoBehaviour:
   _groundLayer:
     serializedVersion: 2
     m_Bits: 64
-  _aiInfo: {fileID: 11400000, guid: e93b09420a45ddb69b7fa60c0019d446, type: 2}
   _mpSettings:
     baseRecoveryRate: 3
     mpRecoverActionRate: 8
