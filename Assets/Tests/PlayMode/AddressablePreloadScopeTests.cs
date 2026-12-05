@@ -47,6 +47,33 @@ namespace Game.Tests.PlayMode
         }
 
         [Test]
+        public void NamedAssetsOfTheSameTypeStayIndependentUntilTheirOwnerReleasesThem()
+        {
+            using var manager = new ResourceManager();
+            using var preloads = new AddressablePreloadScope();
+            var first = new TextAsset("地図");
+            var second = new TextAsset("別の地図");
+            try
+            {
+                Assert.IsFalse(preloads.TryGetAsset("map", out TextAsset _));
+                preloads.Load("map", () => manager.CreateCompletedOperation(first, null)).GetAwaiter().GetResult();
+                preloads.Load("another", () => manager.CreateCompletedOperation(second, null)).GetAwaiter().GetResult();
+                Assert.IsTrue(preloads.TryGetAsset("map", out TextAsset map));
+                Assert.AreSame(first, map);
+                Assert.IsFalse(preloads.TryGetAsset("map", out Texture _));
+                preloads.Release("map");
+                Assert.IsFalse(preloads.TryGetAsset("map", out map));
+                Assert.IsTrue(preloads.TryGetAsset("another", out map));
+                Assert.AreSame(second, map);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(first);
+                UnityEngine.Object.DestroyImmediate(second);
+            }
+        }
+
+        [Test]
         public void AcquisitionThatThrowsSynchronouslyReturnsAFailedTaskAndAllowsRetry()
         {
             using var manager = new ResourceManager();

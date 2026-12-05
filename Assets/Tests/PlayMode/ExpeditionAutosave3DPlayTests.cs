@@ -161,7 +161,7 @@ namespace Game.Tests.PlayMode
             };
             CompleteEncounter();
             Assert.IsFalse(_store.HasSlotFile(k_ActiveSlot));
-            yield return WaitForSave();
+            yield return _autosave.WaitForPendingSave();
             using var resumed = new GameManagerCore();
             resumed.Saves.SetActiveSlot(k_ActiveSlot);
             Assert.IsTrue(ExpeditionCheckpoint.TryRestoreCurrentSlot(resumed.Saves, _store, k_Origin, k_Checkpoint, out _));
@@ -169,10 +169,10 @@ namespace Game.Tests.PlayMode
 
             SaveManager saves = GameManager.Saves;
             SaveSlotData original = saves.GetSlotData(k_ActiveSlot);
+            Assert.IsNotNull(original);
             CompleteEncounter();
             saves.SetActiveSlot(2);
-            yield return null;
-            yield return null;
+            yield return _autosave.WaitForPendingSave();
             Assert.IsFalse(_store.HasSlotFile(2));
             Assert.AreSame(original, saves.GetSlotData(k_ActiveSlot));
 
@@ -180,8 +180,7 @@ namespace Game.Tests.PlayMode
             CompleteEncounter();
             saves.SetActiveSlot(2);
             saves.SetActiveSlot(k_ActiveSlot);
-            yield return null;
-            yield return null;
+            yield return _autosave.WaitForPendingSave();
             Assert.AreSame(original, saves.GetSlotData(k_ActiveSlot));
 
             CompleteEncounter();
@@ -189,8 +188,7 @@ namespace Game.Tests.PlayMode
             _knight.enabled = false;
             _knight.enabled = true;
             Assert.AreNotEqual(before, _knight.Actor);
-            yield return null;
-            yield return null;
+            yield return _autosave.WaitForPendingSave();
             Assert.AreSame(original, saves.GetSlotData(k_ActiveSlot));
         }
 

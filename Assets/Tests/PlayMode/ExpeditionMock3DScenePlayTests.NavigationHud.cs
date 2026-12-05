@@ -31,6 +31,7 @@ namespace Game.Tests.PlayMode
 
             yield return PressMapKey(keyboard, Key.M);
             Assert.That(input.currentActionMap.name, Is.EqualTo("UI"));
+            yield return WaitForMapLayout(root);
             Assert.That(root.Q<Label>("map-progress").text, Does.Contain("1/4"));
             Assert.That(root.Q<Label>("map-area-0").text, Does.Contain("現在地"));
             Assert.That(root.Q<Label>("map-area-2").text, Does.Not.Contain("坑道奥"));
@@ -59,6 +60,7 @@ namespace Game.Tests.PlayMode
             yield return WaitForArea(GameManager.LevelStreaming, k_PassageA);
             yield return StandOnMapArea(knight, new Vector3(0, 0.05f, 3.6f), k_PassageA, "passage-a");
             yield return PressMapKey(keyboard, Key.M);
+            yield return WaitForMapLayout(root);
             Assert.That(root.Q<Label>("map-progress").text, Does.Contain("2/4"));
             Assert.That(root.Q<Label>("map-area-0").text, Does.Contain("訪問済み"));
             Assert.That(root.Q<Label>("map-area-1").text, Does.Contain("現在地"));
@@ -80,6 +82,7 @@ namespace Game.Tests.PlayMode
             InputSystem.Update();
             yield return null;
             Assert.That(input.currentActionMap.name, Is.EqualTo("UI"));
+            yield return WaitForMapLayout(root);
             Assert.That(root.Q<Label>("map-progress").text, Does.Contain("2/4"));
             Assert.That(root.Q<Label>("map-area-2").text, Is.EqualTo("未探索"));
             Submit(root, "map-close");
@@ -92,10 +95,23 @@ namespace Game.Tests.PlayMode
             yield return StandOnMapArea(knight, north, k_Mock, "sentinel-arena");
             input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
             yield return PressMapKey(keyboard, Key.M);
+            yield return WaitForMapLayout(root);
             Assert.That(root.Q<Label>("map-progress").text, Does.Contain("4/4"));
             Assert.That(root.Q<Label>("map-area-3").text, Does.Contain("番人の闘技場").And.Contain("現在地"));
             Assert.That(root.Q("map-floor-2").ClassListContains("map-floor--visited"), Is.True);
             Submit(root, "map-close");
+        }
+
+        private static IEnumerator WaitForMapLayout(VisualElement root)
+        {
+            float deadline = Time.realtimeSinceStartup + 8f;
+            while (Time.realtimeSinceStartup < deadline)
+            {
+                VisualElement firstFloor = root.Q("map-floor-0");
+                if (firstFloor != null && firstFloor.worldBound.width > 0f) { yield break; }
+                yield return null;
+            }
+            Assert.Fail("The map must finish loading and lay out its floor chart after one open input.");
         }
 
         private static IEnumerator StandOnMapArea(CharacterActor3D knight, Vector3 position, string path, string id)

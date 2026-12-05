@@ -20,7 +20,6 @@ namespace Game.Runtime
 
         private const string k_Visited = "expedition.map.visited.";
         [SerializeField] private CharacterActor3D knight;
-        [SerializeField] private VisualTreeAsset mapTemplate;
         [SerializeField] private Area[] areas = Array.Empty<Area>();
 
         private UIDocument _document;
@@ -33,6 +32,7 @@ namespace Game.Runtime
         private ActorRef _owner;
         private LevelStreamingOrchestrator _streaming;
         private LevelStreamingController _controller;
+        private AddressableInitializer _assetOwner;
         private VisualElement _overlay;
         private bool _closeRequested;
         private int _currentArea = -1;
@@ -84,6 +84,8 @@ namespace Game.Runtime
             if (_saves != null) { _saves.Loaded -= OnLoad; }
             _streaming = streaming;
             _controller = controller;
+            // 周回で遠征シーンを再読み込みしても、素材を所有するのは引き継いだ GameManager。
+            _assetOwner = streaming != null ? controller.GetComponent<AddressableInitializer>() : null;
             _saves = saves;
             if (_saves != null) { _saves.Loaded += OnLoad; }
             _currentArea = -1;
@@ -115,7 +117,7 @@ namespace Game.Runtime
                 _lastFloor = surface;
                 _currentArea = i;
                 GameManager.Flags.SetLocalFlag(areas[i].scenePath, _visitKeys[i], true);
-                if (_overlay != null) { Render(); }
+                if (_marker != null) { Render(); }
                 return;
             }
         }
@@ -129,11 +131,11 @@ namespace Game.Runtime
             if (_shortcut != null) { _shortcut.performed += Open; }
         }
 
-        private void Open(InputAction.CallbackContext context)
+        private async void Open(InputAction.CallbackContext context)
         {
             if (_overlay != null || _input == null || !_input.inputIsActive || !ReferenceEquals(_input.currentActionMap, context.action.actionMap)
                 || knight == null || !knight.IsAlive || GameManager.Data.GetFlags(knight.Actor.Hash).IsVanished || _saves == null
-                || _saves.IsApplyingLoad || _streaming == null || mapTemplate == null || !_document.isActiveAndEnabled
+                || _saves.IsApplyingLoad || _streaming == null || _assetOwner == null || !_document.isActiveAndEnabled
                 || _document.rootVisualElement?.panel == null || Time.timeScale <= 0f) { return; }
             TrackKnightLocation();
             InputActionMap menu = _input.actions.FindActionMap("UI");
@@ -143,19 +145,43 @@ namespace Game.Runtime
             _owner = knight.Actor;
             _loadRevision = _saves.LoadRevision;
             _slotRevision = _saves.ActiveSlotRevision;
-            _overlay = mapTemplate.Instantiate();
-            _overlay.name = "expedition-map";
-            _overlay.AddToClassList("expedition-map-overlay");
-            _overlay.AddToClassList("expedition-menu-backdrop");
-            _document.rootVisualElement.Add(_overlay);
-            Button close = _overlay.Q<Button>("map-close");
-            close.clicked += Close;
-            _overlay.RegisterCallback<NavigationCancelEvent>(evt => { _closeRequested = true; evt.StopPropagation(); });
+            VisualElement view = new Label("地図を読み込み中…") { name = "map-loading" };
+            AttachOverlay(view);
             _cancel = menu.FindAction("Cancel");
             if (_cancel != null) { _cancel.performed += QueueClose; }
             _input.SwitchCurrentActionMap(menu.name);
-            Render();
-            close.Focus();
+            try
+            {
+                VisualTreeAsset map = await _assetOwner.LoadMapTemplateAsync();
+                if (!ReferenceEquals(view, _overlay)) { return; }
+                if (_closeRequested || !CanKeepOpen()) { Close(); return; }
+                view.RemoveFromHierarchy();
+                view = map.Instantiate();
+                view.name = "expedition-map";
+                AttachOverlay(view);
+                Button close = view.Q<Button>("map-close");
+                close.clicked += Close;
+                Render();
+                close.Focus();
+            }
+            catch (OperationCanceledException)
+            {
+                if (ReferenceEquals(view, _overlay)) { Close(); }
+            }
+            catch (Exception error)
+            {
+                if (ReferenceEquals(view, _overlay)) { Close(); }
+                Debug.LogException(error, this);
+            }
+        }
+
+        private void AttachOverlay(VisualElement view)
+        {
+            _overlay = view;
+            view.AddToClassList("expedition-map-overlay");
+            view.AddToClassList("expedition-menu-backdrop");
+            _document.rootVisualElement.Add(view);
+            view.RegisterCallback<NavigationCancelEvent>(evt => { _closeRequested = true; evt.StopPropagation(); });
         }
 
         private bool CanKeepOpen() => _input != null && _input.isActiveAndEnabled && _input.inputIsActive

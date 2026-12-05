@@ -20617,13 +20617,33 @@
       "key": "await-shared-addressable-stage-preload-and-retry-after-failure",
       "title": "区画の先読みを共有し、失敗した場合は次の要求で再取得する",
       "implementation_status": "implemented",
-      "connection_status": "unconnected",
+      "connection_status": "connected",
       "verification": "runtime_tested",
       "steps": [
         {
-          "file": "Assets/Integration/AddressableInitializer.cs",
-          "symbol": "AddressableInitializer.PreloadStageAsync",
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "LevelStreamingController.stageAssets",
           "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs",
+          "symbol": "AreaBoundaryTrigger3D.CheckCrossing",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.RequestAreaLoad / OnLoadSceneRequested",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.StageAssets.cs",
+          "symbol": "LevelStreamingController.BeginStagePreparation",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/AddressableInitializer.cs",
+          "symbol": "AddressableInitializer.PreloadPassageAsync / PreloadStageAsync",
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/Streaming/AddressablePreloadScope.cs",
@@ -20631,19 +20651,55 @@
           "kind": "call"
         },
         {
-          "file": "Assets/Integration/AddressableInitializer.cs",
+          "file": "Assets/AddressableAssetsData/AssetGroups/Stage_PassageA.asset",
+          "symbol": "stage-passage-a",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/AddressableAssetsData/AssetGroups/Stage_PassageB.asset",
+          "symbol": "stage-passage-b",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.StageAssets.cs",
+          "symbol": "LevelStreamingController.ApplyStageMaterial",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/ExpeditionStageFloor3D.cs",
+          "symbol": "ExpeditionStageFloor3D.Apply",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.HandleExternalUnload",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/AddressableInitializer.cs",
           "symbol": "AddressableInitializer.ReleaseStage",
           "kind": "output"
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/AddressablePreloadScopeTests.cs"
+        "Assets/Tests/PlayMode/AddressablePreloadScopeTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Addressables.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.StageOwnership.cs"
       ],
-      "notes": "Addressablesは採用済み。Assets/Integration/AddressableInitializer.cs は、同一区画への並行要求を共有し、一時的な取得失敗後の再試行と区画ごとの解放に対応する。PR #238で実装。Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で ConcurrentRequestsWaitForTheSameResultAndRetryAfterFailure が成功した。\n遠征への接続が必要。実際に使う区画素材とラベルをローカルカタログに登録し、入場時に素材の準備完了を待ち、退場時に所有者が ReleaseStage を呼ぶ。現行の遠征は区画素材を直接参照している。Playerで区画の入場・退場・再入場を確認する。\n改修前の調査。静的確認。AddressableInitializer の区画取得にあった欠陥。調査時の追跡対象シーン・Prefab・コードにはこのコンポーネントの配置や呼出しがない。同じ stageId をロード完了前に2回要求すると、62–70行で先行ハンドルを辞書に入れた後の2件目は待たず正常完了する。さらに Addressables 2.11.2 の LoadAssetsAsync(string, ...) はラベル欠落や依存取得失敗を Status=Failed・Result=null にし、AsyncOperationBase は Task を TrySetResult で完了する（パッケージ Runtime/Addressables.cs:1290、Runtime/ResourceManager/AsyncOperations/AsyncOperationBase.cs:396,471）。このクラスは Status を確認せず、失敗した stageId を明示解放まで保持するため、次の要求も正常扱いで取得しない。受入条件は同一区画への並行要求が1回の取得を共有し、全呼び出しが取得成功後にだけ正常完了すること。無効ラベルと一過性のプロバイダー障害で全待機者が失敗を受け取り、失敗した取得を保持せず、その後の同ID要求が再取得できること。起動ラベル・初期化失敗も成功として通知しないこと。\nPR #238の回帰確認。ステージごとに1つの所有者が共有ハンドルを管理する。実ResourceManagerの試験で、読込中の解放は同じステージの待機者2つにキャンセルを伝え、完了後の解放も当該ステージだけを解放することを確認した。取得開始が同期例外を投げても戻り値のタスクに元の例外を伝え、同じキーで再取得・解放できた。",
+      "notes": "坑道A・Bは入場時に区画ラベルの取得を共有し、ローカルカタログで指定した床材を表示してから通行可能になる。各区画の素材は、遠征が取得したシーンを解放したときに手放す。失敗後の再取得、隣の区画・同名の外部シーンとの独立性、再入場を検証した。 Unity 6000.6.8f1 の PlayMode.UkmOSZLC、PlayMode.3B2LYmsR で成功。対象ケースは ConcurrentRequestsWaitForTheSameResultAndRetryAfterFailure、AuthoredAddressables_PassageFloorsUseTheCatalogAcrossUnloadAndReentry、AuthoredAddressables_OnlyTheOwnedSceneReleasesItsStageMaterial、AuthoredAddressables_ExternalLoadDuringPreparationWinsWithoutAnExtraInstance。",
       "verification_hashes": {
-        "Assets/Integration/AddressableInitializer.cs": "2fb4d653ac32749ece41f485e329e5691ef4164f00d44c1fce8920f667774abd",
-        "Assets/MyAsset/Runtime/Streaming/AddressablePreloadScope.cs": "9c4ed507e79ed6b834598191d0d81a208de238c8c9aff4393a1739643997e6ac",
-        "Assets/Tests/PlayMode/AddressablePreloadScopeTests.cs": "f3bcbfa18f9f9117a3d8fc6f3f2c437a4cd639a1badbd6c3131a6445fda96a28"
+        "Assets/AddressableAssetsData/AssetGroups/Stage_PassageA.asset": "d0d19618844890371f6ba88f687872d26fa6d56257a2de34c47b6fa2f03137b1",
+        "Assets/AddressableAssetsData/AssetGroups/Stage_PassageB.asset": "2499cc415649dfe04c81b53b49ffdfa4d1cebff3be8f4016644f360c8849bc8d",
+        "Assets/MyAsset/Runtime/Streaming/AddressableInitializer.cs": "18a444479ff09a2e8fe55735d4dedf26d30b97ef6f81ad0914b9d374c93830ec",
+        "Assets/MyAsset/Runtime/Streaming/AddressablePreloadScope.cs": "70d5a6f229356d1a13fbe648afec5f0696942cb25cc3b731be9cefc1556c1351",
+        "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs": "a21b4d50039ad163964f08616aeeda63408b3a6d905baf6451eeb71fec8475e3",
+        "Assets/MyAsset/Runtime/Streaming/ExpeditionStageFloor3D.cs": "d453c8658b156eb3045371e8eeeca42075d91caf4cc11445bd28d72e61cfadc3",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.StageAssets.cs": "15c217ba57352a99c775ec1deeb892f505f26c16db3fe09ac0c027f892f40de5",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "4db3044fcf66eb3fecbdec843e2b3feefc4533da06ef1720e219ffbc9f34258e",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "9edb124ee99ebf2305da2c0bfe6aefaa01a24c8c08b0ebfb1df1b999488a2611",
+        "Assets/Tests/PlayMode/AddressablePreloadScopeTests.cs": "842c9518eb469fc0b97e9b113732b36c13bcf1a9891b83416be937f48dfce257",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Addressables.cs": "94d5005351ac57c0a3b618f47f935531c30d47ee15f4cbcf5c4f6f7e2e42730e",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.StageOwnership.cs": "4ff32cd142ad6b1a35b568360bab82e7c82cb0ee669561de26300da2a4a36a85"
       }
     }
   },
@@ -20653,21 +20709,51 @@
       "key": "prevent-addressable-preloads-from-outliving-bootstrap-destruction",
       "title": "起動時初期化と区画別先読みを所有者の破棄で終了する",
       "implementation_status": "implemented",
-      "connection_status": "unconnected",
+      "connection_status": "connected",
       "verification": "runtime_tested",
       "steps": [
         {
-          "file": "Assets/Integration/AddressableInitializer.cs",
-          "symbol": "AddressableInitializer.Start",
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "AddressableInitializer",
           "kind": "entry"
         },
         {
-          "file": "Assets/MyAsset/Runtime/Streaming/AddressablePreloadScope.cs",
-          "symbol": "AddressablePreloadScope.Load",
+          "file": "Assets/MyAsset/Runtime/Streaming/AddressableInitializer.cs",
+          "symbol": "AddressableInitializer.Start",
           "kind": "call"
         },
         {
-          "file": "Assets/Integration/AddressableInitializer.cs",
+          "file": "Assets/AddressableAssetsData/AddressableAssetSettings.asset",
+          "symbol": "AddressableAssetSettings",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/AddressableAssetsData/AssetGroups/Core.asset",
+          "symbol": "ui/map/expedition-world-map",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/AddressableInitializer.cs",
+          "symbol": "AddressableInitializer.LoadMapTemplateAsync",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs",
+          "symbol": "ExpeditionWorldMap3D.Open",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.RetireExpeditionLoads / RetireNativeLoad",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.StageAssets.cs",
+          "symbol": "LevelStreamingController.RetireStageAreas",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/AddressableInitializer.cs",
           "symbol": "AddressableInitializer.OnDestroy",
           "kind": "event"
         },
@@ -20678,13 +20764,23 @@
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/AddressablePreloadScopeTests.cs"
+        "Assets/Tests/PlayMode/AddressablePreloadScopeTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Addressables.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.StageOwnership.cs"
       ],
-      "notes": "Addressablesは採用済み。AddressableInitializer は起動時の初期化と先読みを所有し、所有者の破棄時に起動用・区画用ハンドルを解放する。Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で DestroyDuringInitializationCancelsWaitersAndPreventsFurtherAcquisition が成功した。ReenterWhilePreviousLoadIsFinishingWaitsForTheNewHandle は再入場時の所有権を検証する。\n遠征への接続が必要。起動用ラベルをローカルカタログに登録し、実際の起動経路に所有者を配置する。Playerで初期化中の退場・再入場を確認する。\n改修前の調査。静的確認。AddressableInitializer にあった解放漏れ。起動直後の初期化・カタログ待機中（36行）に所有シーンを閉じると、OnDestroy（89–107行）はその時点に存在するハンドルだけを解放して終わる。別途継続する InitializeAsync は破棄を確認せず、完了後に各ラベルを LoadAssetsAsync して _preloadHandles に追加する（38–55行）。有効ラベルの資産は参照を持つ所有者が破棄後で、以降の OnDestroy がなく回収されない。回収した取得の遅延完了でも、現在のコードはその所有者の有効性を確認しない。受入条件は初期化完了前・各ラベルの取得完了前・完了直後でそれぞれ所有者を破棄し、破棄後は追加の取得や準備完了通知を開始せず、取得済みの所有ハンドルを一度だけ解放し、再入場時に旧所有者からの参照がなく新しい取得が成功すること。\nPR #238の回帰確認。ReleaseStageを呼ぶのはそのステージの所有者であり、同じキーの待機者は個別の解放権を持たないことを公開APIに明記した。実ResourceManagerの試験で隣接ステージの先読みは解放後も完了し、その所有者が解放するまで保持されることを確認した。",
+      "notes": "遠征起動時の所有者が全体マップのUXMLを先読みする。地図はローカルカタログから取得したテンプレートを使い、遠征の世代と入力状態を照合する。所有者破棄時は取得中・取得済みのハンドルを解放する。次周の遠征では地図を開き直して坑道に再入場できる。旧遠征から遅れて完了した加算シーンも、元の所有者が解放する。 Unity 6000.6.8f1 の PlayMode.UkmOSZLC、PlayMode.3B2LYmsR で成功。対象ケースは AuthoredAddressables_MapShortcutOpensTheCatalogTemplate、DestroyDuringInitializationCancelsWaitersAndPreventsFurtherAcquisition、AuthoredAddressables_NextCycleReopensTheMapAndRetiresThePreviousPassage、AuthoredAddressables_DestroyingTheCatalogOwnerRetiresTheVisibleFloor、AuthoredAddressables_RetiringDuringNativeSceneLoadUnloadsTheLateArrival、AuthoredAddressables_RetiringDuringNativeSceneUnloadReleasesTheStageOnce、AuthoredAddressables_NextCycleRetiresThePreviousUnlabelledSceneLoad。",
       "verification_hashes": {
-        "Assets/Integration/AddressableInitializer.cs": "2fb4d653ac32749ece41f485e329e5691ef4164f00d44c1fce8920f667774abd",
-        "Assets/MyAsset/Runtime/Streaming/AddressablePreloadScope.cs": "9c4ed507e79ed6b834598191d0d81a208de238c8c9aff4393a1739643997e6ac",
-        "Assets/Tests/PlayMode/AddressablePreloadScopeTests.cs": "f3bcbfa18f9f9117a3d8fc6f3f2c437a4cd639a1badbd6c3131a6445fda96a28"
+        "Assets/AddressableAssetsData/AddressableAssetSettings.asset": "9d7fc7049688de0d898cc16a65309de5b5799bfbfd29265e28bf218da90b27c8",
+        "Assets/AddressableAssetsData/AssetGroups/Core.asset": "0189e27101b250420bb2ab1efef10f8154d17751ab8de301e11676e8bb2567b8",
+        "Assets/MyAsset/Runtime/Streaming/AddressableInitializer.cs": "18a444479ff09a2e8fe55735d4dedf26d30b97ef6f81ad0914b9d374c93830ec",
+        "Assets/MyAsset/Runtime/Streaming/AddressablePreloadScope.cs": "70d5a6f229356d1a13fbe648afec5f0696942cb25cc3b731be9cefc1556c1351",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.StageAssets.cs": "15c217ba57352a99c775ec1deeb892f505f26c16db3fe09ac0c027f892f40de5",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "4db3044fcf66eb3fecbdec843e2b3feefc4533da06ef1720e219ffbc9f34258e",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "dc2d658a4d51b9f959edd8b80c21297805449d244b62181a58ed1efc23a1335f",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "9edb124ee99ebf2305da2c0bfe6aefaa01a24c8c08b0ebfb1df1b999488a2611",
+        "Assets/Tests/PlayMode/AddressablePreloadScopeTests.cs": "842c9518eb469fc0b97e9b113732b36c13bcf1a9891b83416be937f48dfce257",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Addressables.cs": "94d5005351ac57c0a3b618f47f935531c30d47ee15f4cbcf5c4f6f7e2e42730e",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.StageOwnership.cs": "4ff32cd142ad6b1a35b568360bab82e7c82cb0ee669561de26300da2a4a36a85"
       }
     }
   },

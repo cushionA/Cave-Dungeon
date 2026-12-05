@@ -13,7 +13,7 @@ namespace Game.Runtime
     /// GameScene（永続シーン）に配置する。
     /// IGameSubManager を実装し、GameManager から Priority 順に初期化される。
     /// </summary>
-    public class LevelStreamingController : MonoBehaviour, IGameSubManager
+    public partial class LevelStreamingController : MonoBehaviour, IGameSubManager
     {
         /// <summary>InitOrder: Streaming は他のマネージャーより先に初期化する（シーン土台）。</summary>
         private const int k_InitOrder = 100;
@@ -135,6 +135,12 @@ namespace Game.Runtime
                 return;
             }
 
+            if (_addressables != null) { _addressables.StagesRetiring -= RetireStageAreas; }
+            _addressables = GetComponent<AddressableInitializer>();
+            if (_addressables != null) { _addressables.StagesRetiring += RetireStageAreas; }
+            _stageOrigin = stageAssets.Length > 0 ? GameManager.Instance.OriginScene : default;
+            _waitingForStageOrigin = false;
+            if (_orchestrator != null) { _orchestrator.OnAreaUnloadCompleted -= HandleAreaUnloadCompleted; }
             IndexBuildScenes();
             _orchestrator = new LevelStreamingOrchestrator(
                 persistentSceneName, events, OnLoadSceneRequested, GetSceneKey, CanStartAreaLoad, TryBeginAreaUnload);
@@ -177,6 +183,8 @@ namespace Game.Runtime
 
         private void OnDestroy()
         {
+            if (_addressables != null) { _addressables.StagesRetiring -= RetireStageAreas; }
+            RetireExpeditionLoads();
             SceneManager.sceneUnloaded -= HandleExternalUnload;
             if (_saves != null) { _saves.Loaded -= OnSaveLoaded; }
             if (_orchestrator != null)
@@ -223,11 +231,19 @@ namespace Game.Runtime
 
         private void Update()
         {
-            if (_orchestrator == null)
+            if (_waitingForStageOrigin)
             {
-                return;
+                // 次周に持ち越される GameManager が、新しい遠征シーンを引き受けた。
+                Scene origin = GameManager.Instance != null ? GameManager.Instance.OriginScene : default;
+                if (!origin.isLoaded || origin == _stageOrigin || origin.path != GetSceneKey(persistentSceneName)) { return; }
+                _streamedScenes.Clear();
+                _unloadOperation = null;
+                _unloadOperationScene = null;
+                Initialize();
             }
+            if (_orchestrator == null) { return; }
 
+            AdvanceStagePreparation();
             if (_loadOperation != null && _loadOperation.isDone)
             {
                 string sceneName = _loadOperationScene;
@@ -258,7 +274,16 @@ namespace Game.Runtime
             _loadingArea = default;
             if (_sceneValidityChecker?.Invoke(sceneName) ?? (scene.IsValid() && scene.isLoaded))
             {
-                if (scene.isLoaded) { _streamedScenes[scene] = sceneName; }
+                if (scene.isLoaded)
+                {
+                    if (!ApplyStageMaterial(sceneName, scene))
+                    {
+                        UnloadRetiredArea(scene);
+                        HandleLoadFailure(sceneName, "The passage floor or its Addressable material is missing.");
+                        return;
+                    }
+                    _streamedScenes[scene] = sceneName;
+                }
                 _orchestrator.NotifyLoadComplete(sceneName);
                 return;
             }
@@ -268,18 +293,48 @@ namespace Game.Runtime
 
         private void HandleExternalUnload(Scene scene)
         {
-            if (_streamedScenes.Remove(scene, out string sceneName) && sceneName != _unloadOperationScene)
+            if (scene == _stageOrigin)
             {
-                _orchestrator.ForgetUnloadedArea(sceneName);
+                _waitingForStageOrigin = true;
+                RetireExpeditionLoads();
+            }
+            if (_streamedScenes.Remove(scene, out string sceneName))
+            {
+                ReleaseStageAssets(sceneName);
+                if (sceneName != _unloadOperationScene) { _orchestrator.ForgetUnloadedArea(sceneName); }
             }
         }
 
-        private void HandleLoadFailure(string sceneName)
+        private void RetireExpeditionLoads()
         {
+            RetireStageAreas();
+            // 起動元の遠征が終了した場合、素材設定のない通常の加算ロードも前の遠征に属する。
+            if (_loadOperation != null) { RetireNativeLoad(); }
+        }
+
+        private void RetireNativeLoad()
+        {
+            AsyncOperation operation = _loadOperation;
+            Scene loading = _loadingArea;
+            string sceneName = _loadOperationScene;
+            _loadOperation = null;
+            _loadOperationScene = null;
+            _loadingArea = default;
+            ReleaseStageAssets(sceneName);
             _orchestrator.NotifyLoadFailed(sceneName);
+            // Unity の加算ロードは取り消せない。取得したインスタンスだけを完了後に解放する。
+            if (operation.isDone) { UnloadRetiredArea(loading); }
+            else { operation.completed += _ => UnloadRetiredArea(loading); }
+        }
+
+        private void HandleLoadFailure(string sceneName, string reason = null)
+        {
+            ReleaseStageAssets(sceneName);
+            _orchestrator.NotifyLoadFailed(sceneName);
+            string detail = string.IsNullOrEmpty(reason) ? "" : $" {reason}";
             if (string.IsNullOrWhiteSpace(fallbackSceneName))
             {
-                Debug.LogError($"[LevelStreamingController] Scene load failed for '{sceneName}'. No fallback scene configured.");
+                Debug.LogError($"[LevelStreamingController] Scene load failed for '{sceneName}'. No fallback scene configured.{detail}");
                 return;
             }
 
@@ -290,7 +345,7 @@ namespace Game.Runtime
                 return;
             }
 
-            Debug.LogError($"[LevelStreamingController] Scene load failed for '{sceneName}'. Falling back to '{fallbackSceneName}'.");
+            Debug.LogError($"[LevelStreamingController] Scene load failed for '{sceneName}'. Falling back to '{fallbackSceneName}'.{detail}");
             InvokeFallbackLoad(fallbackSceneName);
         }
 
@@ -341,6 +396,7 @@ namespace Game.Runtime
 
         private bool CanStartAreaLoad(string sceneName)
         {
+            if (_waitingForStageOrigin || _retiringStageAssets) { return false; }
             string key = GetSceneKey(sceneName);
             // GetSceneAt はロード／解放中のシーンも含む。他の所有者による読み込みも待機列から除く。
             for (int i = 0; i < SceneManager.sceneCount; i++)
@@ -352,9 +408,15 @@ namespace Game.Runtime
 
         private void OnLoadSceneRequested(string sceneName)
         {
-            // SceneLoadStarted の購読者が同じ区画を先に読み始めた場合も、取得や代替ロードはしない。
+            if (!BeginStagePreparation(sceneName)) { StartSceneLoad(sceneName); }
+        }
+
+        private void StartSceneLoad(string sceneName)
+        {
+            // 素材の待機中や SceneLoadStarted 通知中に別の所有者が同じ区画を取得した場合は引き継がない。
             if (!CanStartAreaLoad(sceneName))
             {
+                ReleaseStageAssets(sceneName);
                 _orchestrator.NotifyLoadFailed(sceneName);
                 return;
             }

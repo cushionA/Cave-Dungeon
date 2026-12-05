@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
+using UnityEditor.AddressableAssets;
+using UnityEditor.AddressableAssets.Settings;
+using UnityEditor.AddressableAssets.Settings.GroupSchemas;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -46,7 +49,24 @@ public static class CavePlayerBuilder
             throw new BuildFailedException("The Player needs at least one scene and each selected scene must exist.");
         }
         var forbidden = new HashSet<string>(request.forbidden, StringComparer.Ordinal);
-        RejectDemoReferences(AssetDatabase.GetDependencies(scenes, true), forbidden, "Selected scenes reference demo audio");
+        string[] sceneDependencies = AssetDatabase.GetDependencies(scenes, true);
+        RejectDemoReferences(sceneDependencies, forbidden, "Selected scenes reference demo audio");
+        var settings = AddressableAssetSettingsDefaultObject.Settings;
+        if (settings == null || !AddressableAssetSettingsDefaultObject.SettingsExists)
+        {
+            if (sceneDependencies.Any(IsAddressableInitializerScript))
+            {
+                throw new BuildFailedException("A selected scene uses AddressableInitializer. Register a valid AddressableAssetSettings before building the Player.");
+            }
+        }
+        else if (forbidden.Count > 0)
+        {
+            var entries = new List<AddressableAssetEntry>();
+            settings.GetAllAssets(entries, false,
+                group => group.GetSchema<BundledAssetGroupSchema>()?.IncludeInBuild == true);
+            string[] paths = entries.Select(entry => entry.AssetPath).ToArray();
+            RejectDemoReferences(AssetDatabase.GetDependencies(paths, true), forbidden, "Addressable bundles reference demo audio");
+        }
         if (target == BuildTarget.Android)
         {
             EditorUserBuildSettings.buildAppBundle = string.Equals(Path.GetExtension(request.output), ".aab", StringComparison.OrdinalIgnoreCase);
@@ -78,6 +98,11 @@ public static class CavePlayerBuilder
         }
         Debug.Log($"Built {target} Player at {request.output} ({build.summary.totalSize} bytes, {scenes.Length} scenes).");
     }
+
+    private static bool IsAddressableInitializerScript(string assetPath)
+        => assetPath.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
+            && AssetDatabase.LoadAssetAtPath<MonoScript>(assetPath) is MonoScript script
+            && typeof(Game.Runtime.AddressableInitializer).IsAssignableFrom(script.GetClass());
 
     private static void RejectDemoReferences(IEnumerable<string> sources, HashSet<string> forbidden, string message)
     {

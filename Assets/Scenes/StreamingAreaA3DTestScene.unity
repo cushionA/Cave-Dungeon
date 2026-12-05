@@ -230,6 +230,7 @@ GameObject:
   - component: {fileID: 1834609257}
   - component: {fileID: 1834609256}
   - component: {fileID: 1834609255}
+  - component: {fileID: 1834609259}
   m_Layer: 0
   m_Name: Streaming Area A floor
   m_TagString: Untagged
@@ -237,6 +238,18 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1834609259
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1834609254}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0bdcfa6dde714b4bb998940a52e47680, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionStageFloor3D
 --- !u!23 &1834609255
 MeshRenderer:
   m_ObjectHideFlags: 0
@@ -262,7 +275,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 971e97eaa0cafc0429d037219403f189, type: 2}
+  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
