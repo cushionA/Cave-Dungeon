@@ -41,16 +41,20 @@
       ],
       "tests": [
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Performance.cs",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs"
       ],
-      "notes": "PlayMode.YUXl9tBi で味方4×敵8と16×32の暖機後の固定更新、および占有枠からの代替標的選択と目撃報告の照会で管理割り当てが0件。",
+      "notes": "PlayMode.YUXl9tBi で味方4×敵8と16×32の暖機後の固定更新、および占有枠からの代替標的選択と目撃報告の照会で管理割り当てが0件。 Unity 6000.6.8f1 の PlayMode.RzeE9nfQ で再検証。キャラクターの生成後に追加したコライダーと、深い階層で付け替えたコライダーの命中先を確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "1b6c9cd7a16e8481402c474a066d3741fcb5a0279e11ebd81cad60f9655ea066",
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "d9e0bfec403a6131d1ca76b071dbedeb2a81101c2cfcce74e7c04ab0b4f02e7a",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "4a40058a2e722a0006d11d8f8d4f5075d7cfa8ceaf7782488ff9661e65a094b3",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "4102f25113a0998d42980471211f111307ba964247fbba0ed9e6d27255d877ec",
+        "Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs": "df12efe3f0febce6ac56d62353f83e931ce0d35b8a630fdc8a7eb30c916ffc3b",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "09faa90421a72e0817d8dfcf0ba91f3cd5597272640bc091efa90ca073ea5b44",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Performance.cs": "7d954831afb19632b7b0e8e9b2546ed3d5eab0d635f0c5ce3a77f7fec0aaab36"
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Performance.cs": "7d954831afb19632b7b0e8e9b2546ed3d5eab0d635f0c5ce3a77f7fec0aaab36",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "e02abb3290413de642bc2138f28c5042a6c47ab153d5546e7b13ce4a5de5718d"
       }
     }
   },
@@ -4299,24 +4303,24 @@
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs"
       ],
-      "notes": "3Dの弾は直進または割り当てた個体の追尾を行う。AIの主標的を先に保持し、射程・世代・射線を発射直前に再確認して、有効な標的に一発ずつ割り当てる。3D物理の球スイープが遮蔽物と命中を判定し、発射元の退場後でもその弾は捕捉済みの攻撃力で命中する。再出現した個体へ古い明示ロックを引き継がない。 Unity 6000.6.8f1でActionCatalogSnapshotTests 51件、SpatialCombat3DPlayTests 17件、CharacterMotor3DScenePlayTests 7件が成功。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンの発射と3D飛翔体の経路を再確認した。 該当する成功ケースは AuthoredScene_SkillHoldsASwordTargetMarkAndFiresOnRelease、MultiLockProjectile3D_AfterCoverAndActorReuse_LaunchesOnlyAtTheSurvivingMark。 今回のPlayMode（PlayMode.YUXl9tBi）で弾の実射・反射・爆発物と接触順の既存ケース、登録・解除・再登録と地形のColliderLookupケースを通過。EditMode（EditMode.WzyYyAwl）で行動カタログを再確認。 PlayMode.37StVbuwで登録後の子の付け替えと、登録解除済みの身体を弾が通過することを再確認。",
+      "notes": "3Dの弾は直進または割り当てた個体の追尾を行う。AIの主標的を先に保持し、射程・世代・射線を発射直前に再確認して、有効な標的に一発ずつ割り当てる。3D物理の球スイープが遮蔽物と命中を判定し、発射元の退場後でもその弾は捕捉済みの攻撃力で命中する。再出現した個体へ古い明示ロックを引き継がない。 Unity 6000.6.8f1でActionCatalogSnapshotTests 51件、SpatialCombat3DPlayTests 17件、CharacterMotor3DScenePlayTests 7件が成功。 習得標の操作種別とゲート離脱前の開通を調整した cbdb318 では、既存67件と追加2件のPlayMode全69件が成功（PlayMode.sC7YFNnF）。作者シーンの発射と3D飛翔体の経路を再確認した。 該当する成功ケースは AuthoredScene_SkillHoldsASwordTargetMarkAndFiresOnRelease、MultiLockProjectile3D_AfterCoverAndActorReuse_LaunchesOnlyAtTheSurvivingMark。 今回のPlayMode（PlayMode.YUXl9tBi）で弾の実射・反射・爆発物と接触順の既存ケース、登録・解除・再登録と地形のColliderLookupケースを通過。EditMode（EditMode.WzyYyAwl）で行動カタログを再確認。 PlayMode.37StVbuwで登録後の子の付け替えと、登録解除済みの身体を弾が通過することを再確認。 Unity 6000.6.8f1 の PlayMode.RzeE9nfQ で再検証。後付けコライダーへの命中と、付け替えたコライダーの新しい所有者を確認した。",
       "verification_hashes": {
-        "Assets/Scenes/CharacterMotor3DTestScene.unity": "dc79281e025fef3516216e5024aa933418309b2d3388046eced0bbea23dad2fe",
-        "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs": "ff6048b72ca8617801f4f3629282c328dc523da8da50b8bd94832bd9190b79a6",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "3690e53382fb553e8a207a2277ff13f11c638935da1129a74bbf23e39f36dace",
-        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "94607765e691a07666f476e09b123e895ba4f203885e51d53437301daf1a22c5",
-        "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "2fca5951625196ddd2b073c3877d1eb819063f421c8f5bdc162dda00d793be49",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "af0f2a630c481ee16b82b00be9b1efb169506782c8ec519ec7158e3a7d37ab1d",
-        "Assets/MyAsset/Runtime/GameManager.cs": "52890334f59df79faaa8f20aa6d0e3de3b985c9621889e7ba5a0d7e025408a6d",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "c0550178e4d199c27fb7ab60e275dddf3090f3d86e8a47ad6b2b55cc8f81c856",
-        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "dbee45081d5276d90f50fa6cb3a81d8d116e77f7bcd6dfe2844110b595dc1b43",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "2ebbaac28ad4b52da4c8af2914ecb621e62aa540ff57adb0f6d4feea0014df54",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7bf0b76ac1330008fec729d7c1645de7cca1b1480fec2e2f0aca2ea5c98a2efd",
         "Assets/MyAsset/Core/Combat/AttackProfile3D.cs": "d043b01e82c3214c38ed1baae13bf6b26d775ff067e520e13aa1f218888fa0cd",
         "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.asset": "f61e2324c4ed4ca4c4a43b1df7b823ed376d85a24d8cb3fe5088c21a89d898a6",
         "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.prefab": "6d76887a10bba17a66b6f9e02ddecb459c8a2300abddb1d5ecbda3a89710e5a1",
         "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D_Motion.asset": "cae537a4df300cd234ff4e65de563deebd5bd3ebeee744c330396a8525177c1c",
-        "Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs": "ebbfb316dcbd3effccab05f4b03d2285e630287c5e652c865f63ac77403f79f5"
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "94607765e691a07666f476e09b123e895ba4f203885e51d53437301daf1a22c5",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "c0550178e4d199c27fb7ab60e275dddf3090f3d86e8a47ad6b2b55cc8f81c856",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "3690e53382fb553e8a207a2277ff13f11c638935da1129a74bbf23e39f36dace",
+        "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "2fca5951625196ddd2b073c3877d1eb819063f421c8f5bdc162dda00d793be49",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "af0f2a630c481ee16b82b00be9b1efb169506782c8ec519ec7158e3a7d37ab1d",
+        "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs": "ff6048b72ca8617801f4f3629282c328dc523da8da50b8bd94832bd9190b79a6",
+        "Assets/MyAsset/Runtime/GameManager.cs": "718bb0b3fc9262a3fbe952328d101a90a8ca28206226dce19be0ed7d5ad18054",
+        "Assets/Scenes/CharacterMotor3DTestScene.unity": "dc79281e025fef3516216e5024aa933418309b2d3388046eced0bbea23dad2fe",
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "dbee45081d5276d90f50fa6cb3a81d8d116e77f7bcd6dfe2844110b595dc1b43",
+        "Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs": "df12efe3f0febce6ac56d62353f83e931ce0d35b8a630fdc8a7eb30c916ffc3b",
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "7bf0b76ac1330008fec729d7c1645de7cca1b1480fec2e2f0aca2ea5c98a2efd",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "e02abb3290413de642bc2138f28c5042a6c47ab153d5546e7b13ce4a5de5718d"
       }
     }
   },

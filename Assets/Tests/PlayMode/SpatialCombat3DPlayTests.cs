@@ -312,6 +312,28 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Projectile3D_WhenExistingAttachmentGainsACollider_HitsItsOwner()
+        {
+            CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f), CharacterBelong.Ally);
+            CharacterActor3D target = CreateActor(_room, "Target off trajectory", new Vector3(3f, 0.1f, 3f));
+            GameObject attachment = new GameObject("Equipment socket");
+            attachment.transform.SetParent(target.transform, false);
+            GameObject hitbox = new GameObject("Runtime hitbox");
+            hitbox.transform.SetParent(attachment.transform, false);
+            hitbox.transform.position = new Vector3(0f, 1f, 3f);
+            hitbox.layer = LayerMask.NameToLayer("Ground");
+            yield return null;
+
+            hitbox.AddComponent<BoxCollider>().size = new Vector3(2f, 2f, 0.1f);
+            SynchronizeWorld(_room);
+            Assert.That(GameManager.Actions.Execute3D(caster, CreateProjectile(BulletMoveType.Straight), out long shot), Is.True);
+            Step(0.22f);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(1));
+            Step(0.5f);
+            AssertSingleHit(caster, target, shot);
+        }
+
+        [UnityTest]
         public IEnumerator Projectile3D_WhenAnActorWithAnAttachedColliderIsUnregistered_PassesThroughIt()
         {
             CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f), CharacterBelong.Ally);

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using Unity.PerformanceTesting;
 using UnityEngine;
 using UnityEngine.TestTools;
 using CharacterInfo = Game.Core.CharacterInfo;
@@ -128,7 +129,6 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.TryGetCharacterCollider(collider, out owner), Is.True);
             Assert.That(owner, Is.EqualTo(secondGeneration));
             Collider addedComponent = child.AddComponent<SphereCollider>();
-            second.RefreshColliders();
             Assert.That(GameManager.TryGetCharacterCollider(addedComponent, out owner), Is.True);
             Assert.That(owner, Is.EqualTo(secondGeneration));
             Assert.That(first.Actor, Is.EqualTo(firstGeneration));
@@ -139,27 +139,65 @@ namespace Game.Tests.PlayMode
         }
 
         [Test]
-        public void ColliderLookup_AfterNestedChildChanges_RefreshesTheCurrentGeneration()
+        public void ColliderLookup_WhenNestedSubtreeMoves_FollowsTheNearestOwner()
         {
-            CharacterActor3D character = CreateActor3D(CharacterBelong.Enemy, CharacterFeature.Minion);
-            ActorRef generation = character.Actor;
-            Assert.That(generation.IsValid, Is.True);
+            CharacterActor3D outer = CreateActor3D(CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D inner = CreateActor3D(CharacterBelong.Ally, CharacterFeature.Minion);
+            inner.transform.SetParent(outer.transform, false);
+            ActorRef generation = outer.Actor;
+            Assert.That(generation.IsValid && inner.Actor.IsValid, Is.True);
 
+            GameObject socket = new GameObject("Outer socket");
+            socket.transform.SetParent(outer.transform, false);
+            GameObject innerSocket = new GameObject("Inner socket");
+            innerSocket.transform.SetParent(inner.transform, false);
             GameObject attachment = new GameObject("Runtime attachment");
-            attachment.transform.SetParent(character.transform, false);
+            _created.Add(attachment);
+            attachment.transform.SetParent(socket.transform, false);
             GameObject nested = new GameObject("Nested collider");
-            _created.Add(nested);
-            Collider collider = nested.AddComponent<BoxCollider>();
             nested.transform.SetParent(attachment.transform, false);
-            character.RefreshColliders();
+            Collider collider = nested.AddComponent<BoxCollider>();
             Assert.That(GameManager.TryGetCharacterCollider(collider, out ActorRef owner), Is.True);
             Assert.That(owner, Is.EqualTo(generation));
 
-            nested.transform.SetParent(null, false);
-            character.RefreshColliders();
+            attachment.transform.SetParent(innerSocket.transform, false);
+            Assert.That(GameManager.TryGetCharacterCollider(collider, out owner), Is.True);
+            Assert.That(owner, Is.EqualTo(inner.Actor));
+
+            attachment.transform.SetParent(null, false);
             Assert.That(GameManager.TryGetCharacterCollider(collider, out _), Is.False);
-            Assert.That(GameManager.TryGetCharacterCollider(character.Body, out owner), Is.True);
+            Assert.That(GameManager.TryGetCharacterCollider(outer.Body, out owner), Is.True);
             Assert.That(owner, Is.EqualTo(generation));
+            Object.DestroyImmediate(collider);
+            Assert.That(GameManager.TryGetCharacterCollider(collider, out _), Is.False);
+        }
+
+        [Test, Performance]
+        public void ColliderLookup_DuringRepeatedAttachmentChanges_DoesNotAllocate()
+        {
+            const string sample = "CharacterColliderAttachment.Lookup";
+            CharacterActor3D character = CreateActor3D(CharacterBelong.Enemy, CharacterFeature.Minion);
+            GameObject equipment = new GameObject("Runtime equipment");
+            _created.Add(equipment);
+            Collider collider = equipment.AddComponent<BoxCollider>();
+            Transform attachment = equipment.transform;
+            Transform parent = character.transform;
+            ActorRef attached = default;
+            bool detached = false;
+
+            Measure.Method(() =>
+            {
+                attachment.SetParent(parent, false);
+                GameManager.TryGetCharacterCollider(collider, out attached);
+                attachment.SetParent(null, false);
+                detached = !GameManager.TryGetCharacterCollider(collider, out _);
+            }).SampleGroup(sample).WarmupCount(16).MeasurementCount(8).IterationsPerMeasurement(1).GC().Run();
+
+            Assert.That(attached, Is.EqualTo(character.Actor));
+            Assert.That(detached, Is.True);
+            List<double> allocations = PerformanceTest.GetSampleGroup(sample + ".GC()").Samples;
+            Assert.That(allocations, Is.Not.Empty);
+            Assert.That(allocations, Is.All.EqualTo(0d));
         }
 
         [Test]

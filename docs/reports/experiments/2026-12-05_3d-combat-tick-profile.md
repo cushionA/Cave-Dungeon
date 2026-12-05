@@ -15,6 +15,8 @@ Unity 6000.6.8f1 Linux EditorのPlayModeで、3D遭遇と飛翔体の更新1回�
 
 Profilerでは `EncounterCombat3D.FixedUpdate` の中の `CaptureFrame`、`Drive`、`PublishOrderReceipts` と、`EncounterObservation3D.Capture`、`CompanionTactics3D.Capture`、`CharacterMotor3D.Simulate` を追える。飛翔体は `ProjectileManager3D.SimulationTick`、`Advance`、`FindFirstContact` で確認できる。分岐ごとのサンプル数は異なるため、個々のマーカーの平均を足して表のtick時間を算出していない。
 
+レビュー後の再計測 `PlayMode.RzeE9nfQ` で、遭遇・飛翔体の4条件すべてにおいて、各20サンプルの割り当てが0件だった。装備の取り付け、接触の照会、取り外し、再照会を繰り返す試験も8サンプルすべて0件。登録済みの本体はコライダーから直接引き、その他の接触は現在の親 `Transform` を個体の対応表と照合する。未登録の地形も後者の経路を通るため、地形で親をたどるコストの削減は #254 に残る。[取り付けと照会の計測](../../../Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs)
+
 ## 固定更新の上限
 
 `GroupBattle3DTestScene` を既定の3D物理空間に加算ロードし、入力を止めた状態で旧設定と新設定を同じ実行内で比較した。両設定とも固定ステップは0.02秒。Maximum Allowed Timestepを0.333秒から0.1秒に下げ、3Dの衝突マトリクスでは旧2D専用層10〜14が関わる150組を無効にした。Default、Ground、Player、Enemy、Companionの相互衝突と2Dの衝突マトリクスは維持した。100 msを超えるフレームでは、実時間に対してシミュレーションの進みが小さくなる。AIと戦闘クールダウンは同じ固定ステップで進むため、負荷時も相互の順序を保つ。衝突マトリクスの変更は3D接触とトリガーに適用し、射線や範囲照会は各処理のレイヤーマスクを使う。[設定方針](../../../Assets/MyAsset/Editor/CollisionMatrixSetup.cs)

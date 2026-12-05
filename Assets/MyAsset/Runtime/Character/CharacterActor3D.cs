@@ -10,13 +10,14 @@ namespace Game.Runtime
     [RequireComponent(typeof(CharacterMotor3D), typeof(DamageReceiver))]
     public sealed partial class CharacterActor3D : ManagedCharacter
     {
+        private static readonly Dictionary<Transform, CharacterActor3D> s_ColliderOwners = new();
+
         [SerializeField] private CharacterInfo characterInfo;
         [SerializeField, Tooltip("共通アクションを表示するモデル側のアニメーション制御。")]
         private CharacterAnimationController animationController;
 
         private GameManager _world;
-        private GameManager _colliderWorld;
-        private readonly List<Collider> _ownedColliders = new List<Collider>();
+        private Transform _colliderOwnerTransform;
         private DamageReceiver _damageReceiver;
         private int _objectHash;
         private ActorRef _animationOwner;
@@ -54,7 +55,8 @@ namespace Game.Runtime
             Motor = GetComponent<CharacterMotor3D>();
             Motor.BindStatusOwner(this);
             Body = GetComponent<CharacterController>();
-            if (!enabled && GameManager.Instance != null) { BindColliders(GameManager.Instance, default); }
+            _colliderOwnerTransform = transform;
+            s_ColliderOwners.Add(_colliderOwnerTransform, this);
         }
 
         private void OnEnable() => Register();
@@ -76,12 +78,7 @@ namespace Game.Runtime
 
         private void Register()
         {
-            if (Actor.IsValid || GameManager.Instance == null) { return; }
-            if (characterInfo == null)
-            {
-                if (_colliderWorld != GameManager.Instance) { BindColliders(GameManager.Instance, default); }
-                return;
-            }
+            if (Actor.IsValid || GameManager.Instance == null || characterInfo == null) { return; }
             _world = GameManager.Instance;
             _world.RegisterCharacter(this, characterInfo);
             ActorRef actor = Actor;
@@ -96,43 +93,22 @@ namespace Game.Runtime
             }
         }
 
-        private void OnDestroy() => ReleaseColliders(keepOwnership: false);
-
-        private void OnTransformChildrenChanged() => RefreshColliders();
-
-        /// <summary>既存の子への Collider 追加や、下位階層を移動した後に対応表を更新する。</summary>
-        public void RefreshColliders()
+        private void OnDestroy()
         {
-            if (_colliderWorld == null || !gameObject.activeInHierarchy) { return; }
-            BindColliders(_colliderWorld, Actor);
+            if (!ReferenceEquals(_colliderOwnerTransform, null)) { s_ColliderOwners.Remove(_colliderOwnerTransform); }
         }
 
-        internal void BindColliders(GameManager world, ActorRef actor)
-        {
-            ReleaseColliders(keepOwnership: false);
-            _colliderWorld = world;
-            GetComponentsInChildren(includeInactive: true, result: _ownedColliders);
-            foreach (Collider collider in _ownedColliders)
-            {
-                if (collider.GetComponentInParent<CharacterActor3D>(includeInactive: true) == this)
-                {
-                    world.BindCharacterCollider(collider, this, actor);
-                }
-            }
-        }
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ClearColliderOwners() => s_ColliderOwners.Clear();
 
-        internal void ReleaseColliders(bool keepOwnership)
+        internal static bool TryGetColliderOwner(Transform contact, out CharacterActor3D owner)
         {
-            if (_colliderWorld != null)
+            for (Transform candidate = contact; candidate != null; candidate = candidate.parent)
             {
-                foreach (Collider collider in _ownedColliders)
-                {
-                    _colliderWorld.ReleaseCharacterCollider(collider, this, keepOwnership);
-                }
+                if (s_ColliderOwners.TryGetValue(candidate, out owner)) { return true; }
             }
-            if (keepOwnership) { return; }
-            _ownedColliders.Clear();
-            _colliderWorld = null;
+            owner = null;
+            return false;
         }
 
         internal void PrepareObservationTick(float deltaTime)
