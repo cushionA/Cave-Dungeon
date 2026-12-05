@@ -10,7 +10,7 @@ namespace Game.Core
         {
             if (observation == null) { return 0; }
             AIManagedWorld world = new AIManagedWorld { observation = observation };
-            AIManagedCandidates sampled = new AIManagedCandidates { hashes = candidates ?? observation.ActorHashes };
+            AIManagedCandidates sampled = new AIManagedCandidates { observation = observation, hashes = candidates ?? observation.CandidateHashes };
             return AIQueryKernel.SelectTarget(select, ownerHash, ref world, ref sampled);
         }
     }

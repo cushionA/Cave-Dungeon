@@ -1802,6 +1802,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombat3D
   knight: {fileID: 1606096591}
   alliedCommander: {fileID: 0}
+  openingKnightObserver: {fileID: 1004308228}
   enemyCommander: {fileID: 0}
   initialCombatants:
   - {fileID: 1004308223}

@@ -16,5 +16,8 @@ namespace Game.Core
             this.center = center;
             this.radius = radius;
         }
+
+        /// <summary>胴の中心と同じ時点の足元から、ワールド座標での高さを求める。</summary>
+        public float HeightFromFeet(Vector3 feet) => 2f * (center.y - feet.y);
     }
 }

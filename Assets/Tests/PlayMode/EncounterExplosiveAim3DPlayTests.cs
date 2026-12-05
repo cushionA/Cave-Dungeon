@@ -60,6 +60,51 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator EncounterMultiLock_OnlyLaunchesAtReportedTargets()
+        {
+            AttackInfo attack = CreateProjectileAttack();
+            attack.multiLockRange = 8f;
+            EncounterCombat3D encounter = CreateEncounter(new Vector3(0f, 0.04f, 3.5f), attack);
+            CharacterActor3D known = CreateActor("Reported target", new Vector3(2f, 0.04f, 4f), CharacterBelong.Ally);
+            CharacterActor3D unknown = CreateActor("Closer unreported target", new Vector3(-1f, 0.04f, 2f), CharacterBelong.Ally);
+            CharacterActor3D moved = CreateActor("Left the reported position", new Vector3(3f, 0.04f, 5f), CharacterBelong.Ally);
+            Assert.IsTrue(encounter.Register(known.gameObject.AddComponent<EncounterCombatant3D>()));
+            Assert.IsTrue(encounter.Register(unknown.gameObject.AddComponent<EncounterCombatant3D>()));
+            Assert.IsTrue(encounter.Register(moved.gameObject.AddComponent<EncounterCombatant3D>()));
+            Assert.IsTrue(encounter.ReportContact(_caster, known));
+            Assert.IsTrue(encounter.ReportContact(_caster, moved));
+            ExpeditionSavePoint3D.PlaceKnight(moved, new Vector3(2f, 0.04f, 2f), moved.transform.rotation);
+
+            for (int step = 0; step < 40 && GameManager.Projectiles3D.ActiveCount == 0; step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(2));
+            var warnings = new List<ProjectileLockWarning>();
+            GameManager.Projectiles3D.CollectLockWarnings(_knight.Actor, warnings);
+            Assert.That(warnings, Has.Count.EqualTo(1));
+            GameManager.Projectiles3D.CollectLockWarnings(known.Actor, warnings);
+            Assert.That(warnings, Has.Count.EqualTo(1));
+            GameManager.Projectiles3D.CollectLockWarnings(unknown.Actor, warnings);
+            Assert.That(warnings, Is.Empty);
+            GameManager.Projectiles3D.CollectLockWarnings(moved.Actor, warnings);
+            Assert.That(warnings, Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator ExplosiveAim_WhenCoverHidesEnemyButLeavesPropExposed_FiresAtProp()
+        {
+            CreateEncounter();
+            CreateBox("Cover between caster and knight", new Vector3(0.7f, 1f, 2.5f), new Vector3(0.2f, 2f, 0.2f), "Ground");
+            int fullHp = Hp(_knight);
+
+            for (int step = 0; step < 85 && !_prop.HasDetonated; step++) { yield return new WaitForFixedUpdate(); }
+
+            Assert.That(_prop.HasDetonated, Is.True);
+            Assert.That(Hp(_knight), Is.LessThan(fullHp));
+        }
+
+        [UnityTest]
         public IEnumerator ExplosiveAim_WhenProjectileRadiusClipsCover_FallsBackToActorAttack()
         {
             CreateEncounter();
@@ -208,7 +253,7 @@ namespace Game.Tests.PlayMode
             Assert.That(downstream.HasDetonated, Is.False);
         }
 
-        private void CreateEncounter(Vector3? knightPosition = null)
+        private EncounterCombat3D CreateEncounter(Vector3? knightPosition = null, AttackInfo attack = null)
         {
             _caster = CreateActor("Caster", Vector3.up * 0.04f, CharacterBelong.Enemy);
             _knight = CreateActor("Knight", knightPosition ?? new Vector3(1.4f, 0.04f, 5f), CharacterBelong.Ally);
@@ -219,11 +264,13 @@ namespace Game.Tests.PlayMode
             Set(encounter, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
             Set(encounter, "explosiveProps", new[] { _prop });
             EncounterCombatant3D combatant = _caster.gameObject.AddComponent<EncounterCombatant3D>();
-            Set(combatant, "attack", CreateProjectileAttack());
+            Set(combatant, "attack", attack ?? CreateProjectileAttack());
             Set(combatant, "attackRange", 8f);
             Assert.That(encounter.Register(combatant), Is.True);
+            encounter.ReportContact(_caster, _knight);
             Physics.SyncTransforms();
             _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
+            return encounter;
         }
 
         private ExplosiveProp3D CreateProp(string name, Vector3 position)

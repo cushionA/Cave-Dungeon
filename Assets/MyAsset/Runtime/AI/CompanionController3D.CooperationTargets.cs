@@ -12,6 +12,7 @@ namespace Game.Runtime
     {
         [SerializeField, Min(0f)] private float cooperationComboInputWindow = 0.8f;
         private readonly List<int> _cooperationCandidates = new();
+        private readonly List<(CharacterActor3D actor, float score)> _rankedWarpEnemies = new();
         private ulong _comboRevision;
         private int _nextComboStep;
         private float _comboUntil;
@@ -49,28 +50,44 @@ namespace Game.Runtime
             if (choice is not (CooperationTarget.NearestEnemy or CooperationTarget.LowestHealthEnemy)) { return null; }
 
             var data = GameManager.Data;
+            _cooperationCandidates.Clear();
             data.GetAllHashes(_cooperationCandidates);
             var world = _actor.gameObject.scene.GetPhysicsScene();
             var belong = data.GetFlags(_owner.Hash).Belong;
-            float bestScore = float.PositiveInfinity;
-            CharacterActor3D best = null;
+            Vector3 origin = _actor.Body.bounds.center;
+            float rangeSquared = sightRange * sightRange;
+            _rankedWarpEnemies.Clear();
             foreach (int hash in _cooperationCandidates)
             {
                 if (!GameManager.Actors.TryGet(hash, out var candidate)
                     || !AttackTargetRules.CanAffect(_owner, belong, candidate, data.GetFlags(hash).Belong, AttackTargetRelation.Hostile)
-                    || !MultiLockTargeting3D.TryGetActor(candidate, out var actor) || !actor.IsAlive || !actor.Body.enabled
-                    || data.GetFlags(hash).IsVanished || actor.gameObject.scene.GetPhysicsScene() != world
-                    || !CompanionTactics3D.CanSee(_actor, actor, sightRange, obstructionLayers)) { continue; }
-                var vitals = data.GetVitals(hash);
-                float score = choice == CooperationTarget.NearestEnemy ? (_actor.transform.position - actor.transform.position).sqrMagnitude
-                    : (float)vitals.currentHp / Mathf.Max(1, vitals.maxHp);
-                if (score < bestScore || (score == bestScore && best != null && hash < best.Actor.Hash))
+                    || !MultiLockTargeting3D.TryGetActor(candidate, out var actor) || actor.gameObject.scene.GetPhysicsScene() != world
+                    || !((actor.Body.bounds.center - origin).sqrMagnitude <= rangeSquared)) { continue; }
+                float score;
+                if (choice == CooperationTarget.NearestEnemy)
                 {
-                    best = actor;
-                    bestScore = score;
+                    score = (_actor.transform.position - actor.transform.position).sqrMagnitude;
                 }
+                else
+                {
+                    ref CharacterVitals vitals = ref data.GetVitals(hash);
+                    score = (float)vitals.currentHp / Mathf.Max(1, vitals.maxHp);
+                }
+                if (float.IsFinite(score)) { _rankedWarpEnemies.Add((actor, score)); }
             }
-            return best;
+
+            _rankedWarpEnemies.Sort(CompareWarpEnemies);
+            foreach (var candidate in _rankedWarpEnemies)
+            {
+                if (CompanionTactics3D.CanSee(_actor, candidate.actor, sightRange, obstructionLayers)) { return candidate.actor; }
+            }
+            return null;
+        }
+
+        private static int CompareWarpEnemies((CharacterActor3D actor, float score) left, (CharacterActor3D actor, float score) right)
+        {
+            int score = left.score.CompareTo(right.score);
+            return score != 0 ? score : left.actor.Actor.Hash.CompareTo(right.actor.Actor.Hash);
         }
     }
 }

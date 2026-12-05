@@ -33,7 +33,7 @@ namespace Game.Core
         /// <summary>全行をまとめて書き直した回数。行の値がどの書き直しのものかを読み手が区別するのに使う。</summary>
         public long Version { get; private set; }
         public bool IsDisposed { get; private set; }
-        public PhysicsWorldSlots Worlds { get; } = new PhysicsWorldSlots();
+        public SceneSlots Scenes { get; } = new SceneSlots();
         public ColliderIdRegistry Surfaces { get; } = new ColliderIdRegistry();
 
         public NativeArray<ActorRef>.ReadOnly Actors => Rows(_actors);
@@ -144,7 +144,7 @@ namespace Game.Core
             }
             Count = 0;
             _slotByHash.Clear();
-            Worlds.Clear();
+            Scenes.Clear();
             Surfaces.Clear();
         }
 
@@ -154,7 +154,7 @@ namespace Game.Core
             IsDisposed = true;
             DisposeColumns();
             _slotByHash.Clear();
-            Worlds.Clear();
+            Scenes.Clear();
             Surfaces.Clear();
             Count = 0;
         }

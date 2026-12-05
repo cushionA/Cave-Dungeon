@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
 {
-    /// <summary>対象に近づくため、既存の歩行モーターで到達できる射線付きの地点を選ぶ。</summary>
+    /// <summary>対象に近づくため、既存の歩行モーターで到達できる範囲内の地点を選ぶ。</summary>
     internal sealed class EncounterApproachRoutes3D
     {
         internal const int k_MaxWaypoints = 12;
@@ -33,9 +33,11 @@ namespace Game.Runtime
             public ulong RouteId { get; }
             public Vector3 ArrivalPoint { get; }
             public float TravelSeconds { get; }
+            internal bool InvestigatesReport { get; }
+            internal Collider ReportedGround { get; }
 
             internal Decision(ActorRef owner, ActorRef target, long observationTick, Vector3 observedTargetPosition, ulong routeId,
-                Vector3 arrivalPoint, float travelSeconds)
+                Vector3 arrivalPoint, float travelSeconds, bool investigatesReport, Collider reportedGround)
             {
                 Owner = owner;
                 Target = target;
@@ -44,6 +46,8 @@ namespace Game.Runtime
                 RouteId = routeId;
                 ArrivalPoint = arrivalPoint;
                 TravelSeconds = travelSeconds;
+                InvestigatesReport = investigatesReport;
+                ReportedGround = reportedGround;
             }
         }
 
@@ -53,13 +57,17 @@ namespace Game.Runtime
             public readonly long tick;
             public readonly Vector3 feet;
             public readonly Vector3 center;
+            public readonly bool investigatesReport;
+            public readonly Collider reportedGround;
 
-            public ObservedTarget(ActorRef actor, long tick, Vector3 feet, Vector3 center)
+            public ObservedTarget(ActorRef actor, long tick, Vector3 feet, Vector3 center, bool investigatesReport = false, Collider reportedGround = null)
             {
                 this.actor = actor;
                 this.tick = tick;
                 this.feet = feet;
                 this.center = center;
+                this.investigatesReport = investigatesReport;
+                this.reportedGround = reportedGround;
             }
         }
 
@@ -172,19 +180,20 @@ namespace Game.Runtime
         }
 
         internal bool TryPrepare(CharacterActor3D actor, in EncounterSighting3D sighting, float attackRange,
-            Transform[] waypoints, EncounterJumpLink3D[] jumpLinks, LayerMask groundLayers, LayerMask blockers, out Decision decision)
-            => TryPrepare(actor, new ObservedTarget(sighting.Target, sighting.ObservationTick, sighting.Position, sighting.TargetCenter),
+            Transform[] waypoints, EncounterJumpLink3D[] jumpLinks, LayerMask groundLayers, LayerMask blockers, out Decision decision,
+            bool investigateReport = false)
+            => TryPrepare(actor, Observed(sighting, investigateReport),
                 AttackTargetRelation.Hostile, attackRange, waypoints, jumpLinks, groundLayers, blockers, null, false, out decision, out _);
 
         internal bool TryPrepareCandidate(CharacterActor3D actor, in EncounterSighting3D sighting, float attackRange,
             Transform[] waypoints, EncounterJumpLink3D[] jumpLinks, LayerMask groundLayers, LayerMask blockers,
-            out Decision decision, out bool unreachable)
+            out Decision decision, out bool unreachable, bool investigateReport = false)
         {
             ActorRef owner = actor.Actor;
             _routes.TryGetValue(owner, out Route active);
             if (active != null && active.scene != actor.gameObject.scene) { active.failedCandidates?.Clear(); }
             Route route = active == null || active.target == sighting.Target ? active : (active.candidate ??= new Route());
-            var observation = new ObservedTarget(sighting.Target, sighting.ObservationTick, sighting.Position, sighting.TargetCenter);
+            var observation = Observed(sighting, investigateReport);
             if (!TryPrepare(actor, observation, AttackTargetRelation.Hostile, attackRange, waypoints, jumpLinks,
                 groundLayers, blockers, route, true, out decision, out unreachable)) { return false; }
 
@@ -198,6 +207,14 @@ namespace Game.Runtime
                 _routes[owner] = route;
             }
             return true;
+        }
+
+        private ObservedTarget Observed(in EncounterSighting3D sighting, bool investigateReport)
+        {
+            // 過去の地点への経路はこの固定更新で判断する。標的の現在位置や支持床には置き換えない。
+            long tick = investigateReport && sighting.ObservationTick > 0 && sighting.ObservationTick < _observationTick
+                ? _observationTick : sighting.ObservationTick;
+            return new ObservedTarget(sighting.Target, tick, sighting.Position, sighting.TargetCenter, investigateReport, sighting.GroundSurface);
         }
 
         internal ActorRef GetRetainedAlternative(ActorRef owner, ActorRef preferred)
@@ -286,7 +303,7 @@ namespace Game.Runtime
             if (!actor.Motor.IsGrounded || !(approachDistance > 0f) || !float.IsFinite(approachDistance)
                 || !(speed > 0f) || !float.IsFinite(speed)
                 || !MultiLockTargeting3D.TryGetActor(observation.actor, out CharacterActor3D target)
-                || !CanApproachTarget(scene, target) || !HasRelation(owner, observation.actor, relation))
+                || !CanApproachTarget(scene, target, observation.investigatesReport, observation.reportedGround) || !HasRelation(owner, observation.actor, relation))
             {
                 if (candidate == null || (_routes.TryGetValue(owner, out Route active) && candidate == active)) { Remove(owner); }
                 return false;
@@ -360,7 +377,8 @@ namespace Game.Runtime
                 : Vector3.Distance(feet, route.steps[route.next]) + route.remainingCost[route.next];
             float travelSeconds = remaining / speed;
             if (!float.IsFinite(travelSeconds)) { return false; }
-            decision = new Decision(owner, observation.actor, observation.tick, observation.feet, route.id, route.steps[0], travelSeconds);
+            decision = new Decision(owner, observation.actor, observation.tick, observation.feet, route.id, route.steps[0], travelSeconds,
+                observation.investigatesReport, observation.reportedGround);
             return true;
         }
 
@@ -377,8 +395,9 @@ namespace Game.Runtime
                 || !actor.IsAlive || GameManager.Data.GetFlags(decision.Owner.Hash).IsVanished
                 || !actor.Motor.IsGrounded || !actor.Body.enabled
                 || !MultiLockTargeting3D.TryGetActor(target, out CharacterActor3D liveTarget)
-                || !CanApproachTarget(scene, liveTarget) || !HasRelation(decision.Owner, target, route.relation)
-                || (liveTarget.Motor.FeetPosition - decision.ObservedTargetPosition).sqrMagnitude > k_TargetDrift * k_TargetDrift)
+                || !CanApproachTarget(scene, liveTarget, decision.InvestigatesReport, decision.ReportedGround)
+                || !HasRelation(decision.Owner, target, route.relation) || (!decision.InvestigatesReport
+                    && (liveTarget.Motor.FeetPosition - decision.ObservedTargetPosition).sqrMagnitude > k_TargetDrift * k_TargetDrift))
             {
                 return false;
             }
@@ -531,7 +550,8 @@ namespace Game.Runtime
                     && CanWalk(world, start, landing, radius, height, groundLayers, blockers,
                         current == 0 ? k_MaxDirectApproach : k_MaxSegment)
                     && IsClearAt(world, landing, radius, height, blockers, body)
-                    && HasSight(world, landing + aimOffset, observation.center, blockers, target))
+                    && (route.relation != AttackTargetRelation.Friendly
+                        || HasSight(world, landing + aimOffset, observation.center, blockers, target)))
                 {
                     goalNode = current;
                     goalCost = currentCost + Vector3.Distance(start, landing);
@@ -710,13 +730,13 @@ namespace Game.Runtime
             return true;
         }
 
-        private bool CanApproachTarget(Scene encounterScene, CharacterActor3D target)
+        private bool CanApproachTarget(Scene encounterScene, CharacterActor3D target, bool investigateReport, Collider reportedGround)
         {
             Scene targetScene = target.gameObject.scene;
             if (targetScene == encounterScene) { return true; }
             if (target.Actor != _observedExternalKnight || targetScene.GetPhysicsScene() != encounterScene.GetPhysicsScene()) { return false; }
 
-            Collider support = target.Motor.Ground.Surface;
+            Collider support = investigateReport ? reportedGround : target.Motor.Ground.Surface;
             return support != null && support.enabled && support.gameObject.activeInHierarchy
                 && support.gameObject.scene == encounterScene;
         }

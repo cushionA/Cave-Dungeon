@@ -7352,7 +7352,7 @@
         },
         {
           "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
-          "symbol": "AIObservationContext.SetTargetLineOfSight",
+          "symbol": "AIObservationContext.DeferCandidateSight / ConfirmSight",
           "kind": "write"
         },
         {
@@ -7374,14 +7374,14 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "射線条件を持つ戦術で、同じ3D観測時点で目撃したActorRefの組から射線が通る値を登録する。遮蔽物を外すと同じ敵へ射線条件付きの攻撃が命中し、遮蔽物を戻すと既定のガードへ切り替わる。Unity 6000.6.8f1のPlayMode 7件が成功。 統合で同一観測の射線実装は既存の project-native-sister-direct-line-of-sight を共有し、遮蔽のある既定ガードと開通後の命中を比較する試験を追加した。統合版の再検証結果は別に記録する。 統合9d9d4c5でUnity 6000.6.8f1の対象PlayModeが成功（PlayMode.OFK1FSV9）。遮蔽中に既定のガードを選び、射線が通ると条件付きの技が実際に命中することを確認した。",
+      "notes": "射線条件を持つ戦術で、同じ3D観測時点で目撃したActorRefの組から射線が通る値を登録する。遮蔽物を外すと同じ敵へ射線条件付きの攻撃が命中し、遮蔽物を戻すと既定のガードへ切り替わる。Unity 6000.6.8f1のPlayMode 7件が成功。 統合で同一観測の射線実装は既存の project-native-sister-direct-line-of-sight を共有し、遮蔽のある既定ガードと開通後の命中を比較する試験を追加した。統合版の再検証結果は別に記録する。 統合9d9d4c5でUnity 6000.6.8f1の対象PlayModeが成功（PlayMode.OFK1FSV9）。遮蔽中に既定のガードを選び、射線が通ると条件付きの技が実際に命中することを確認した。 2026-12-05の射線方針変更。シスターは陣営・距離・戦術条件と優先順位で候補を絞り、最初に視認できた個体を選ぶ。人数条件は該当候補を確認し、同じ判断内で結果を再利用する。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "e84f5004e78ab2e82fed55eedd5e90a3a9f69b0bdafa32651d9bf666060894f8",
-        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "90e2110cbd914bd821848138645c50097e07e358288916aa1d3d34bca9fc4f14",
-        "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "3741d244d117f332dee2adfd21d684c93c762b0273cccfeb195d763beaf8d09b",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "d9eee53ae0767bfa6527e42cafe45045d892bb86fedfbc78c9cc70a41212f44f",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "004afbec151b9ce022ca4e6aeeb4ff47bfbc9f6250875c7498d13c80118ba61c",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "c2a473f68c29742b305c8bfa995b043797f5b86c5541bcb5208c5f6ce765fde9"
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "52b0765e11b183666c1838a458f4f1b9d25ff474bfb1349430b07a9f717a4be1",
+        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "fddf988b88b30bce30d8f369a9c12199d78d7855f046c4c2a224359c81967617",
+        "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "55e686f6101257b351f62b83d6e05c11cf2199873bb3af4d68c05fcee0391c8a",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "b1da0873809a81495bb580076530837484683d5ea3bab68ce5a0d04df537232c",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "14d77f8be718a06969e06cb8ff8ffa09582b4a560b68ae6cff0c40bd8e2385e8",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "0d56c4610a0d4ebf54f89246c172f8f748be40a02ff7ddb8d691bc6418644acd"
       }
     }
   },
@@ -7470,7 +7470,7 @@
         },
         {
           "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
-          "symbol": "AIObservationContext.SetTargetLineOfSight",
+          "symbol": "AIObservationContext.DeferCandidateSight / ConfirmSight",
           "kind": "write"
         },
         {
@@ -7492,14 +7492,14 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "同じ固定更新のシスターの視認で受理した騎士・敵それぞれの登録世代に、既存の射線結果を渡す。射線条件を指定する戦術で実防御が始まり、遮蔽・別の物理空間・再登録前の旧世代は条件を満たさない。再登録した個体が自分の登録世代で視認されると防御が再開する。Unity 6000.6.8f1 Play Mode。2692349 はネイティブ視認が成立しても射線条件が判定できず2件失敗。実行ID: goal-feature-db-sol-native-sister-sight-red/PlayMode.AmyelnjG。e6f8a17 のシスター、AI設定、遠征モック、旧クエスト、遭遇観測の30件成功。実行ID: goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。",
+      "notes": "同じ固定更新のシスターの視認で受理した騎士・敵それぞれの登録世代に、既存の射線結果を渡す。射線条件を指定する戦術で実防御が始まり、遮蔽・別の物理空間・再登録前の旧世代は条件を満たさない。再登録した個体が自分の登録世代で視認されると防御が再開する。Unity 6000.6.8f1 Play Mode。2692349 はネイティブ視認が成立しても射線条件が判定できず2件失敗。実行ID: goal-feature-db-sol-native-sister-sight-red/PlayMode.AmyelnjG。e6f8a17 のシスター、AI設定、遠征モック、旧クエスト、遭遇観測の30件成功。実行ID: goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 2026-12-05の射線方針変更。シスターは陣営・距離・戦術条件と優先順位で候補を絞り、最初に視認できた個体を選ぶ。人数条件は該当候補を確認し、同じ判断内で結果を再利用する。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "da37b538dac8cc1b940831ba95556fbd9a362235fe8e9ec0aba3e55cbfd47928",
-        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b333e2aadf452130ec3aea273f62e7dce56f96eced210c9ef2b2343f36493193",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "d9eee53ae0767bfa6527e42cafe45045d892bb86fedfbc78c9cc70a41212f44f",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "b218b552941e0bfed4394e3b4641f72a0e56e45e7f1a9c4e03941dc16b89a494",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "e7b7337513f3155cb27652864bb195b58a240704dce1d56b4ccdbc612299fb29",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "78e588da069fe8a266ecafcc10e4e97bafdf186ef0fac11c0796e8b8778b5871"
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "52b0765e11b183666c1838a458f4f1b9d25ff474bfb1349430b07a9f717a4be1",
+        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "fddf988b88b30bce30d8f369a9c12199d78d7855f046c4c2a224359c81967617",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "b1da0873809a81495bb580076530837484683d5ea3bab68ce5a0d04df537232c",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "14d77f8be718a06969e06cb8ff8ffa09582b4a560b68ae6cff0c40bd8e2385e8",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "2d18bbd60535f3424e1d50f464aecbcebb61b5d0a3e72228983cd0d832f6aad7",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "0d56c4610a0d4ebf54f89246c172f8f748be40a02ff7ddb8d691bc6418644acd"
       }
     }
   },
@@ -7529,7 +7529,7 @@
         },
         {
           "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
-          "symbol": "AIObservationContext.SetTargetLineOfSight",
+          "symbol": "AIObservationContext.DeferCandidateSight / ConfirmSight",
           "kind": "write"
         },
         {
@@ -7549,22 +7549,22 @@
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs",
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
       ],
-      "notes": "現行3Dの受信者別の観測。遭遇では同じ観測tickの3D位置・物理空間・支持床を、個体世代と目撃元に結び付けて固定する。直接目撃、同じ遭遇の味方の報告、見失ったときの最後の地点、未観測を区別する。指定前衛の現在の報告は指揮官の集合判断でも使う。探索シスターは独自の観測tickで、同じ物理空間にいる現在世代の個体を直接視認し、射線を戦術へ渡す。遭遇前衛の反応ガードは遭遇tick番号を用い、判断時に取得した自分のHPなどを共通ルールへ渡す。全シーン共通の観測時計や形式、未観測の能力値の共有は対象外。Unity 6000.6.8f1の20f35f6で該当PlayMode 65件成功。実行ID: goal-feature-db-sol-native-shared-guard-green/PlayMode.ycwaGajY。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。",
+      "notes": "現行3Dの受信者別の観測。遭遇では同じ観測tickの3D位置・物理空間・支持床を、個体世代と目撃元に結び付けて固定する。直接目撃、同じ遭遇の味方の報告、見失ったときの最後の地点、未観測を区別する。指定前衛の現在の報告は指揮官の集合判断でも使う。探索シスターは独自の観測tickで、同じ物理空間にいる現在世代の個体を直接視認し、射線を戦術へ渡す。遭遇前衛の反応ガードは遭遇tick番号を用い、判断時に取得した自分のHPなどを共通ルールへ渡す。全シーン共通の観測時計や形式、未観測の能力値の共有は対象外。Unity 6000.6.8f1の20f35f6で該当PlayMode 65件成功。実行ID: goal-feature-db-sol-native-shared-guard-green/PlayMode.ycwaGajY。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 2026-12-05の射線方針変更。雑魚は接触・被弾・発令時の指定・シスターの報告で知った位置を使う。報告者と標的の世代を照合し、全参加者間の射線と通常攻撃受付時の射線は使わない。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "3c760e0b0134c13e9c4b1ba1f27782ffb9069be088735c6dabfe7f827cbd3eaf",
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "da37b538dac8cc1b940831ba95556fbd9a362235fe8e9ec0aba3e55cbfd47928",
-        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b333e2aadf452130ec3aea273f62e7dce56f96eced210c9ef2b2343f36493193",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "d9eee53ae0767bfa6527e42cafe45045d892bb86fedfbc78c9cc70a41212f44f",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "b218b552941e0bfed4394e3b4641f72a0e56e45e7f1a9c4e03941dc16b89a494",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "0de491833ee7ede0ec6ebb8ae93649f854421e08aa7cff8020a67b2635ecfd77",
-        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "7c7d4c9090ce8c0b8888cba1afdb659f7d147abb4087f1f163e373184b638b58",
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
-        "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "6ee3f220d48374c775fa7239a69e8ae4823693371066f75ea5c6f18db61baddf",
+        "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "c4cefc980c99ed7741b68a8281f7824102dcaf198462678c445677947f4bfe62",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "52b0765e11b183666c1838a458f4f1b9d25ff474bfb1349430b07a9f717a4be1",
+        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "fddf988b88b30bce30d8f369a9c12199d78d7855f046c4c2a224359c81967617",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "b1da0873809a81495bb580076530837484683d5ea3bab68ce5a0d04df537232c",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "14d77f8be718a06969e06cb8ff8ffa09582b4a560b68ae6cff0c40bd8e2385e8",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "fa0552ff497e1b4cc7c696d97cdde5dd00034d9ddf63c10ba78262eac32392e2",
+        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "c37efe122d775b39b77d01b5b0b3f5ab9dfcee8f8f25f36895614fa54ea45fbe",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "e304f654f1909c94d70bcfe7a12e236d1879105be615face14182044e124fb95",
+        "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "4a0643cd48e00451a43f4b2fd0b90cfc2d2d7979c3c059612668f9c062474654",
         "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "78e588da069fe8a266ecafcc10e4e97bafdf186ef0fac11c0796e8b8778b5871",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "ae0b4c715af18f14edaede0ff1ec92e4a5204cc6ebccaee6458c30ec282ae1f1",
-        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "33c9d4779b796e267734b775e67820f1877d449bf666ecfbc88e3da0ab0b6435",
-        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "efd24e5301a72fa23565981d681efe1f8d45771ebe705c6c893d6cc1f14a4b67"
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "0d56c4610a0d4ebf54f89246c172f8f748be40a02ff7ddb8d691bc6418644acd",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "1903f879a146b0b95b55eb558348ae8da32959ce6032e60b153a8c7d07c78b4b",
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "cb6dd1a6c833b483a656452a5b46e589a02e89de1f5c45fb92c90dbbde4d1dac",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "6bc5924d6ee0ead2b934cebc3a57caeaabc4cc922147ca53c27e58801aede177"
       }
     }
   },
@@ -11048,23 +11048,23 @@
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs"
       ],
-      "notes": "遭遇に登録した個体は作者設定がある場合に限り、同じ物理世界で自身への可視の敵対直進弾を、現行の前方・後方・全周の構えと寿命を含む初回接触予測で判定する。共通実行の受付、実被弾のガード結果、終了を検証対象とする。予備動作・追尾弾・加速弾・範囲攻撃・護衛対象への脅威、探索中の個体、シスターと遭遇個体での脅威予測方式の共通化、任意角度の利用は残件。 遭遇で反応を有効にした個体が、既存の直進弾を通常の攻撃実行から受けた場合のガード結果も確認した。 設定済み遭遇個体で共有ルールにより反応の可否を選ぶ経路は evaluate-shared-actor-policy を参照。 別の検証記録。現行ネイティブ3Dでは、検証用遭遇で設定を有効にした個体が、自身に届く可視の直進弾や自身を明示標的とした近接予備動作に同じ防御方向と共通ガードで反応する。既定無効、別の標的・物理世界、遮蔽、世代交代、背面を照合し、正面の実命中で通常ガードを確認した。シスターの作者設定による近傍弾ルールは実弾のガード結果をMP消費に反映する。護衛対象宛ての脅威、複雑な弾道、その他の未設定の個体行動は別の範囲。 Unity 6000.6.8f1で統合cd19c74の選択PlayMode 19件が成功（PlayMode.YpXrMzhu）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。",
+      "notes": "遭遇に登録した個体は作者設定がある場合に限り、同じ物理世界で自身への可視の敵対直進弾を、現行の前方・後方・全周の構えと寿命を含む初回接触予測で判定する。共通実行の受付、実被弾のガード結果、終了を検証対象とする。予備動作・追尾弾・加速弾・範囲攻撃・護衛対象への脅威、探索中の個体、シスターと遭遇個体での脅威予測方式の共通化、任意角度の利用は残件。 遭遇で反応を有効にした個体が、既存の直進弾を通常の攻撃実行から受けた場合のガード結果も確認した。 設定済み遭遇個体で共有ルールにより反応の可否を選ぶ経路は evaluate-shared-actor-policy を参照。 別の検証記録。現行ネイティブ3Dでは、検証用遭遇で設定を有効にした個体が、自身に届く可視の直進弾や自身を明示標的とした近接予備動作に同じ防御方向と共通ガードで反応する。既定無効、別の標的・物理世界、遮蔽、世代交代、背面を照合し、正面の実命中で通常ガードを確認した。シスターの作者設定による近傍弾ルールは実弾のガード結果をMP消費に反映する。護衛対象宛ての脅威、複雑な弾道、その他の未設定の個体行動は別の範囲。 Unity 6000.6.8f1で統合cd19c74の選択PlayMode 19件が成功（PlayMode.YpXrMzhu）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 2026-12-05の射線方針変更。飛来弾は進路上の最初の接触、近接は既知の攻撃者が自分に向けた予備動作を使う。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs": "317c034eb6a3b84ca6d5c1e7638942bcf13f7753a70cf20c5b05ceb525bc0155",
-        "Assets/MyAsset/Core/Damage/HitResolver.cs": "5c34e3f089e9103cf57e562a48a24dba9ab843a16b5cf144c6967ecfa2ff7db2",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "b218b552941e0bfed4394e3b4641f72a0e56e45e7f1a9c4e03941dc16b89a494",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "0de491833ee7ede0ec6ebb8ae93649f854421e08aa7cff8020a67b2635ecfd77",
-        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "7c7d4c9090ce8c0b8888cba1afdb659f7d147abb4087f1f163e373184b638b58",
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
-        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "8dedc3d6c49e38783cd1bccc55c4f41d5859334ff425f10d6bf2f94e30296b2f",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "fd83d68f393ab572e326288dd09a21ba096c0d062ac692555ca822293e376361",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "e7b7337513f3155cb27652864bb195b58a240704dce1d56b4ccdbc612299fb29",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.ReactiveGuard.cs": "2910dd30cd4f6d08dbc79f2923c0742db702a207a4cdd31728cdf2c009a5a5fa",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "ad1e22723eb40ea1e8a3f63c77ffc73e4a8bcd197c29a75d848231b06f9587ad",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "78e588da069fe8a266ecafcc10e4e97bafdf186ef0fac11c0796e8b8778b5871",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "4e85549e4fe3e9e104465e0416925728b4bb3f65403eb59d361ed4091d2e36e4",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "ae0b4c715af18f14edaede0ff1ec92e4a5204cc6ebccaee6458c30ec282ae1f1"
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "d4eac2009dd864687a87a1ca05a7df173ec53680d661ea4de4d67b9ec0910892",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "14d77f8be718a06969e06cb8ff8ffa09582b4a560b68ae6cff0c40bd8e2385e8",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "fa0552ff497e1b4cc7c696d97cdde5dd00034d9ddf63c10ba78262eac32392e2",
+        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "c37efe122d775b39b77d01b5b0b3f5ab9dfcee8f8f25f36895614fa54ea45fbe",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "e304f654f1909c94d70bcfe7a12e236d1879105be615face14182044e124fb95",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "ca5961ebda60724805e8b8b799ed02be932a520a695dec735ddacf611561bd3a",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "ebc95f65df5745294a1ab2c76d941b1cee88dd42d4f7d4a0d784417a69c45086",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "2d72f0e6ec4f3a8d8209965f04f0398ebfa17e77ae858d71f523511f8cba51b3",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "2d18bbd60535f3424e1d50f464aecbcebb61b5d0a3e72228983cd0d832f6aad7",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.ReactiveGuard.cs": "6d2f459f81d41083fee31f83c5047b4301fc8c6beb42650df972c7189c4ddbba",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "eb228ee2c34713221e0ea13bea205274e58fa59302ef7883d2c3c3fc0251894e",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "0d56c4610a0d4ebf54f89246c172f8f748be40a02ff7ddb8d691bc6418644acd",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "d9ae1c74812803b23920f3423d1afda85b77e034f7bdffff3745b20969178e8f",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "1903f879a146b0b95b55eb558348ae8da32959ce6032e60b153a8c7d07c78b4b"
       }
     }
   },
@@ -11471,7 +11471,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
-          "symbol": "EncounterObservation3D.HasSight",
+          "symbol": "EncounterObservation3D.Scout",
           "kind": "call"
         },
         {
@@ -11490,16 +11490,16 @@
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
       ],
-      "notes": "現行の3D受入範囲は、遭遇の固定更新で一度取得した観測を、同じtickの個体の標的選択と指揮官の報告確認で共有する経路。Physics3Dの実射線と支持床を使い、4×8・16×32体の開放、全面遮蔽、半面遮蔽で取得と全味方の標的選択を計測した。個体の世代・物理空間・観測tick・支持床、本人の目撃と味方報告を照合した。集団戦実シーンで指定前衛の報告から集合を発令することも確認した。Unity 6000.6.8f1 Linux Editor。7d085f9のPlay Mode 9件と1f7aa82のPlay Mode 92件が成功。実行ID: goal-feature-db-sol-mixed-sighting-profile-final/PlayMode.2RpoEWI1、goal-feature-db-sol-commander-reported-rally-green/PlayMode.uaAHmNMV。計測値は実験記録を参照。旧2Dの同期・BurstとPhysics2Dの射線は旧2D実験記録およびprofile-observed-2d-target-sightに保持する。Job内の判定単独、Nativeバッファ共有への切替、3D共通判断・Burstは別の計測対象。 20f35f6のUnity 6000.6.8f1 PlayModeで関連ケースを確認（goal-feature-db-sol-native-shared-guard-green/PlayMode.ycwaGajY、65件成功）。該当ケースはProfileNativeSight_FourObserversAndEightTargets、ProfileNativeSight_SixteenObserversAndThirtyTwoTargets、AuthoredCommander_OnlyCurrentConfiguredVanguardReportCanStartRally。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。",
+      "notes": "現行の3D受入範囲は、遭遇の固定更新で一度取得した観測を、同じtickの個体の標的選択と指揮官の報告確認で共有する経路。Physics3Dの実射線と支持床を使い、4×8・16×32体の開放、全面遮蔽、半面遮蔽で取得と全味方の標的選択を計測した。個体の世代・物理空間・観測tick・支持床、本人の目撃と味方報告を照合した。集団戦実シーンで指定前衛の報告から集合を発令することも確認した。Unity 6000.6.8f1 Linux Editor。7d085f9のPlay Mode 9件と1f7aa82のPlay Mode 92件が成功。実行ID: goal-feature-db-sol-mixed-sighting-profile-final/PlayMode.2RpoEWI1、goal-feature-db-sol-commander-reported-rally-green/PlayMode.uaAHmNMV。計測値は実験記録を参照。旧2Dの同期・BurstとPhysics2Dの射線は旧2D実験記録およびprofile-observed-2d-target-sightに保持する。Job内の判定単独、Nativeバッファ共有への切替、3D共通判断・Burstは別の計測対象。 20f35f6のUnity 6000.6.8f1 PlayModeで関連ケースを確認（goal-feature-db-sol-native-shared-guard-green/PlayMode.ycwaGajY、65件成功）。該当ケースはProfileNativeSight_FourObserversAndEightTargets、ProfileNativeSight_SixteenObserversAndThirtyTwoTargets、AuthoredCommander_OnlyCurrentConfiguredVanguardReportCanStartRally。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 2026-12-05の射線方針変更。雑魚は接触・被弾・発令時の指定・シスターの報告で知った位置を使う。報告者と標的の世代を照合し、全参加者間の射線と通常攻撃受付時の射線は使わない。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "0de491833ee7ede0ec6ebb8ae93649f854421e08aa7cff8020a67b2635ecfd77",
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
-        "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "6ee3f220d48374c775fa7239a69e8ae4823693371066f75ea5c6f18db61baddf",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "fa0552ff497e1b4cc7c696d97cdde5dd00034d9ddf63c10ba78262eac32392e2",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "e304f654f1909c94d70bcfe7a12e236d1879105be615face14182044e124fb95",
+        "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "4a0643cd48e00451a43f4b2fd0b90cfc2d2d7979c3c059612668f9c062474654",
         "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "ae0b4c715af18f14edaede0ff1ec92e4a5204cc6ebccaee6458c30ec282ae1f1",
-        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "33c9d4779b796e267734b775e67820f1877d449bf666ecfbc88e3da0ab0b6435",
-        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "efd24e5301a72fa23565981d681efe1f8d45771ebe705c6c893d6cc1f14a4b67",
-        "docs/reports/experiments/2026-12-01_native-3d-observation-profile.md": "19fb2224edfd4806ed99b99647ac21f2bb3823cf4519f314369a9417ce3d1782"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "1903f879a146b0b95b55eb558348ae8da32959ce6032e60b153a8c7d07c78b4b",
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "cb6dd1a6c833b483a656452a5b46e589a02e89de1f5c45fb92c90dbbde4d1dac",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "6bc5924d6ee0ead2b934cebc3a57caeaabc4cc922147ca53c27e58801aede177",
+        "docs/reports/experiments/2026-12-01_native-3d-observation-profile.md": "e1f876e108a7c499718f4dbe6e321380119bf6113733413a128ddade015a9b85"
       }
     }
   },
@@ -11594,21 +11594,21 @@
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs"
       ],
-      "notes": "現行ネイティブ3Dの戦闘接近を対象とする。観測した標的へ届く候補を支持床・通過幅・射線・移動時間で照合し、観測時点と実行者・標的の世代に結び付いた経路IDを既存のモーターへ渡す。実壁の迂回と命中、到達不能な標的から次候補への切替、同じ標的で古い判断や支持床を失った場合の再探索を確認した。床と射線が有効でも進捗が停止した場合は旧経路を失効させ、同じ標的へ新しい経路で進んで命中した。独立版a1986ebで進捗停止の回帰1件が通過（PlayMode.KhqgoHtv）。観測と指定床の統合版032d8d7で遭遇・目撃・召喚・集団戦・区画境界のPlayMode 89件が成功（PlayMode.q3yzEDPh）。 旧2DのAIDecisionResultと実行ブリッジの証跡はAIDecisionSystemTestsとAIExecutionBridgeTestsに残る。NavMeshハンドルとスタン解除に合わせる初撃時刻の計画は別の設計範囲。",
+      "notes": "現行ネイティブ3Dの戦闘接近を対象とする。観測した標的へ届く候補を支持床・通過幅・射線・移動時間で照合し、観測時点と実行者・標的の世代に結び付いた経路IDを既存のモーターへ渡す。実壁の迂回と命中、到達不能な標的から次候補への切替、同じ標的で古い判断や支持床を失った場合の再探索を確認した。床と射線が有効でも進捗が停止した場合は旧経路を失効させ、同じ標的へ新しい経路で進んで命中した。独立版a1986ebで進捗停止の回帰1件が通過（PlayMode.KhqgoHtv）。観測と指定床の統合版032d8d7で遭遇・目撃・召喚・集団戦・区画境界のPlayMode 89件が成功（PlayMode.q3yzEDPh）。 旧2DのAIDecisionResultと実行ブリッジの証跡はAIDecisionSystemTestsとAIExecutionBridgeTestsに残る。NavMeshハンドルとスタン解除に合わせる初撃時刻の計画は別の設計範囲。 PlayMode.VtMQO4xp。別シーンの騎士の位置を斥候の被弾で取得する試験で、区画外の支持床で作った報告は床が変わっても接近に使わず、区画内での新しい報告で障害物を迂回して攻撃することを確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "f916f97639c3e8e5c1000924dee2719a6f4b3ed4b7212e13d79d9fbe43fd33b3",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "df75c6a5855db6988eb8cb70b57543b096541bdf1bed725c761bdb5c7e66c078",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "4508fb72d0b17c5de58e89ea04023ee83edd448d3847481a980551f5505f6684",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "fa0552ff497e1b4cc7c696d97cdde5dd00034d9ddf63c10ba78262eac32392e2",
         "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs": "1da598362b0e70f42ede6870374f2f8ddcad5acb9785dbafbbf01e803e3a683c",
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
-        "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "6ee3f220d48374c775fa7239a69e8ae4823693371066f75ea5c6f18db61baddf",
-        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "dd00a3a287bbd02c169e5bd72d93a3dd52e3d32e1fae7ee55e2bc50e3717e4f8",
-        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3cfb7bdff9f602cd48d135a3d8fa415193ad464e68ae6672d9cdb9414da9fd89",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "e304f654f1909c94d70bcfe7a12e236d1879105be615face14182044e124fb95",
+        "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "4a0643cd48e00451a43f4b2fd0b90cfc2d2d7979c3c059612668f9c062474654",
+        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "81adabd78513a921889a7ed20aa6f6792fee83f4dc9da532a49cb3010399fc66",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "ca5961ebda60724805e8b8b799ed02be932a520a695dec735ddacf611561bd3a",
         "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "e5ebddd1fc042d6df7e574b0ce17e24fe3ff27d6688b500e4b84687700035584",
-        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "33c9d4779b796e267734b775e67820f1877d449bf666ecfbc88e3da0ab0b6435",
-        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ac3324d1134bfa938202a766d06c878660c8eeb7084f3fa0e17ea0addd81e5c9",
-        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "42b97ed61f45450abc2614d81caaca387b6f54062d1c953401cd04ecbff9485a",
-        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "fd8faad4d2a1459dccb60c88f19bc06c135a657987c3fbbc3ef1408580b7bb08"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "1903f879a146b0b95b55eb558348ae8da32959ce6032e60b153a8c7d07c78b4b",
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "cb6dd1a6c833b483a656452a5b46e589a02e89de1f5c45fb92c90dbbde4d1dac",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "53078a2555ea373732239bcd343fab1ae6605f7cb60c796450a986087fde26f3",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "6bc5924d6ee0ead2b934cebc3a57caeaabc4cc922147ca53c27e58801aede177",
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "a691d2f8d63403fcf9dfadee5125ccd59a15be9c38995dc4a6276b9ccbccd0a9"
       }
     }
   },
@@ -14062,16 +14062,17 @@
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs",
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
       ],
-      "notes": "登録世代を照合した同じ物理空間の参加者だけを対象とする。距離と遮蔽を3Dで判定し、目撃側の陣営に標的と座標を渡す。 Unity 6000.6.8f1でEncounterObservation3DPlayTests 3件、GroupBattle3DScenePlayTests 1件が成功。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはCapture_WhenRoomIsOccluded_ReportsOnlyReachableOpponentsToEachFaction。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。該当ケースはCapture_WhenRoomIsOccluded_ReportsOnlyReachableOpponentsToEachFaction、AuthoredRoom_ShieldsSplitStationsAndOnlyTheKnightCanReachTheObjective。 1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはCapture_WhenAdditiveScenesSharePhysics_SeparatesTheirSightings、Capture_WhenRoomIsOccluded_ReportsOnlyReachableOpponentsToEachFaction、Capture_WhenTerrainMovesOrTargetReusesItsHash_RebuildsCurrentSightings。 別の検証記録。1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはCapture_WhenAdditiveScenesSharePhysics_SeparatesTheirSightings、Capture_WhenRoomIsOccluded_ReportsOnlyReachableOpponentsToEachFaction、Capture_WhenTerrainMovesOrTargetReusesItsHash_RebuildsCurrentSightings。 20f35f6のUnity 6000.6.8f1 PlayModeで関連ケースを確認（goal-feature-db-sol-native-shared-guard-green/PlayMode.ycwaGajY、65件成功）。該当ケースはCapture_WhenAdditiveScenesSharePhysics_SeparatesTheirSightings、Capture_WhenRoomIsOccluded_ReportsOnlyReachableOpponentsToEachFaction、Capture_WhenTerrainMovesOrTargetReusesItsHash_RebuildsCurrentSightings。 併記した検証。a4c58d1のPlayModeで当経路の登録済みフィクスチャを再実行した（PlayMode.arabhuDc）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。",
+      "notes": "登録世代を照合した同じ物理空間の参加者だけを対象とする。距離と遮蔽を3Dで判定し、目撃側の陣営に標的と座標を渡す。 Unity 6000.6.8f1でEncounterObservation3DPlayTests 3件、GroupBattle3DScenePlayTests 1件が成功。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはCapture_WhenRoomIsOccluded_ReportsOnlyReachableOpponentsToEachFaction。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。該当ケースはCapture_WhenRoomIsOccluded_ReportsOnlyReachableOpponentsToEachFaction、AuthoredRoom_ShieldsSplitStationsAndOnlyTheKnightCanReachTheObjective。 1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはCapture_WhenAdditiveScenesSharePhysics_SeparatesTheirSightings、Capture_WhenRoomIsOccluded_ReportsOnlyReachableOpponentsToEachFaction、Capture_WhenTerrainMovesOrTargetReusesItsHash_RebuildsCurrentSightings。 別の検証記録。1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはCapture_WhenAdditiveScenesSharePhysics_SeparatesTheirSightings、Capture_WhenRoomIsOccluded_ReportsOnlyReachableOpponentsToEachFaction、Capture_WhenTerrainMovesOrTargetReusesItsHash_RebuildsCurrentSightings。 20f35f6のUnity 6000.6.8f1 PlayModeで関連ケースを確認（goal-feature-db-sol-native-shared-guard-green/PlayMode.ycwaGajY、65件成功）。該当ケースはCapture_WhenAdditiveScenesSharePhysics_SeparatesTheirSightings、Capture_WhenRoomIsOccluded_ReportsOnlyReachableOpponentsToEachFaction、Capture_WhenTerrainMovesOrTargetReusesItsHash_RebuildsCurrentSightings。 併記した検証。a4c58d1のPlayModeで当経路の登録済みフィクスチャを再実行した（PlayMode.arabhuDc）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 視認表のビット化後に既存経路を再確認。 2026-12-05の射線方針変更。雑魚は接触・被弾・発令時の指定・シスターの報告で知った位置を使う。報告者と標的の世代を照合し、全参加者間の射線と通常攻撃受付時の射線は使わない。",
       "verification_hashes": {
         "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "0de491833ee7ede0ec6ebb8ae93649f854421e08aa7cff8020a67b2635ecfd77",
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
-        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "33c9d4779b796e267734b775e67820f1877d449bf666ecfbc88e3da0ab0b6435",
-        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "efd24e5301a72fa23565981d681efe1f8d45771ebe705c6c893d6cc1f14a4b67",
-        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "6d980fe371d4bc5d554a4840b6cade59fe9dcb58d297f9c85a10a38417e6fb8b",
-        "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "6ee3f220d48374c775fa7239a69e8ae4823693371066f75ea5c6f18db61baddf",
-        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "8a320dc188e110e4766958099a19814b824adaa3f44d945f78ee38a9eca8d08d"
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "fa0552ff497e1b4cc7c696d97cdde5dd00034d9ddf63c10ba78262eac32392e2",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "e304f654f1909c94d70bcfe7a12e236d1879105be615face14182044e124fb95",
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "cb6dd1a6c833b483a656452a5b46e589a02e89de1f5c45fb92c90dbbde4d1dac",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "6bc5924d6ee0ead2b934cebc3a57caeaabc4cc922147ca53c27e58801aede177",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "c075bd3d2a2eb5849a8b04903071de0263fdda8d862312b49b12555bb62c01c7",
+        "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "4a0643cd48e00451a43f4b2fd0b90cfc2d2d7979c3c059612668f9c062474654",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "8177642ea996dc0bdf76f75614b4020f69dd404b69b81974a996655f24f10206",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.Sightings.cs": "20a798c2ef766650f2a54b4d236395c9cb43291afe94dc28e995be131a6adfdc"
       }
     }
   },
@@ -16689,13 +16690,14 @@
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "捕捉時点の受信者の3D座標で標的を選ぶ。受理済みの参加者は遭遇範囲を共有し、遭遇範囲の指定がない場合はシーンで分ける。同じ陣営・範囲・物理空間の味方の目撃を接近に使う。同じ標的を自身で目撃していれば直接目撃を選び、攻撃判断は直接目撃を要する。Unity 6000.6.8f1 PlayModeで目撃・遭遇戦闘22件を含む関連35件が成功。範囲指定のない加算シーン間は隔離し、範囲指定があっても物理空間が異なる個体を除外した。 同じXZで異なる支持床にいる標的について、高さ・物理空間・支持床を直接目撃と味方の目撃で読み、無効化した床を次のtickに引き継がないことを確認した。支持床のない目撃と標的未観測は区別する。 作者指定の目撃条件を統合後、既存回帰を再実行。1f7aa82 の集団戦実シーン、3D遭遇・観測・攻撃枠、号令入力、探索召喚、遠征モックの92件成功。実行ID: goal-feature-db-sol-commander-reported-rally-green/PlayMode.uaAHmNMV。 20f35f6のPlayModeで再検証。該当ケースはEncounterApproach_WithAllySighting_DetoursAroundSolidWallAndHits、Capture_ReportsDistinctSupportsUntilTheFloorOrSightIsLost、Capture_WhenAdditiveScenesSharePhysics_SeparatesTheirSightings、Capture_WhenTerrainMovesOrTargetReusesItsHash_RebuildsCurrentSightings、TryChooseSighting_WhenRecipientMovesOrLosesSight_UsesOnlyCapturedFacts。 cde515b（PlayMode.XPF1H3hS）の同じ試験本体と観測・接近処理の証跡を参照する。統合後の遭遇試験差分は直進弾とガード結果の照合のみ。 併記した検証。a4c58d1のPlayModeで当経路の登録済みフィクスチャを再実行した（PlayMode.arabhuDc）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。",
+      "notes": "捕捉時点の受信者の3D座標で標的を選ぶ。受理済みの参加者は遭遇範囲を共有し、遭遇範囲の指定がない場合はシーンで分ける。同じ陣営・範囲・物理空間の味方の目撃を接近に使う。同じ標的を自身で目撃していれば直接目撃を選び、攻撃判断は直接目撃を要する。Unity 6000.6.8f1 PlayModeで目撃・遭遇戦闘22件を含む関連35件が成功。範囲指定のない加算シーン間は隔離し、範囲指定があっても物理空間が異なる個体を除外した。 同じXZで異なる支持床にいる標的について、高さ・物理空間・支持床を直接目撃と味方の目撃で読み、無効化した床を次のtickに引き継がないことを確認した。支持床のない目撃と標的未観測は区別する。 作者指定の目撃条件を統合後、既存回帰を再実行。1f7aa82 の集団戦実シーン、3D遭遇・観測・攻撃枠、号令入力、探索召喚、遠征モックの92件成功。実行ID: goal-feature-db-sol-commander-reported-rally-green/PlayMode.uaAHmNMV。 20f35f6のPlayModeで再検証。該当ケースはEncounterApproach_WithAllySighting_DetoursAroundSolidWallAndHits、Capture_ReportsDistinctSupportsUntilTheFloorOrSightIsLost、Capture_WhenAdditiveScenesSharePhysics_SeparatesTheirSightings、Capture_WhenTerrainMovesOrTargetReusesItsHash_RebuildsCurrentSightings、TryChooseSighting_WhenRecipientMovesOrLosesSight_UsesOnlyCapturedFacts。 cde515b（PlayMode.XPF1H3hS）の同じ試験本体と観測・接近処理の証跡を参照する。統合後の遭遇試験差分は直進弾とガード結果の照合のみ。 併記した検証。a4c58d1のPlayModeで当経路の登録済みフィクスチャを再実行した（PlayMode.arabhuDc）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 視認表のビット化後に既存経路を再確認。 2026-12-05の射線方針変更。雑魚は接触・被弾・発令時の指定・シスターの報告で知った位置を使う。報告者と標的の世代を照合し、全参加者間の射線と通常攻撃受付時の射線は使わない。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "0de491833ee7ede0ec6ebb8ae93649f854421e08aa7cff8020a67b2635ecfd77",
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
-        "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "6ee3f220d48374c775fa7239a69e8ae4823693371066f75ea5c6f18db61baddf",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "ae0b4c715af18f14edaede0ff1ec92e4a5204cc6ebccaee6458c30ec282ae1f1",
-        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "33c9d4779b796e267734b775e67820f1877d449bf666ecfbc88e3da0ab0b6435"
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "fa0552ff497e1b4cc7c696d97cdde5dd00034d9ddf63c10ba78262eac32392e2",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "e304f654f1909c94d70bcfe7a12e236d1879105be615face14182044e124fb95",
+        "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "4a0643cd48e00451a43f4b2fd0b90cfc2d2d7979c3c059612668f9c062474654",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "1903f879a146b0b95b55eb558348ae8da32959ce6032e60b153a8c7d07c78b4b",
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "cb6dd1a6c833b483a656452a5b46e589a02e89de1f5c45fb92c90dbbde4d1dac",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.Sightings.cs": "20a798c2ef766650f2a54b4d236395c9cb43291afe94dc28e995be131a6adfdc"
       }
     }
   },
@@ -16796,7 +16798,7 @@
     "feature": "AICore_TerrainDecisionDataFlow",
     "path": {
       "key": "profile-native-3d-encounter-observation",
-      "title": "3D遭遇の実射線取得と共有観測の標的選択を計測する",
+      "title": "3D遭遇で候補の距離と実射線の件数を計測する",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
@@ -16808,7 +16810,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
-          "symbol": "EncounterObservation3D.HasSight",
+          "symbol": "EncounterObservation3D.Scout",
           "kind": "call"
         },
         {
@@ -16820,11 +16822,13 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 Linux EditorのPlay Modeで、同じ物理シーンの4×8・16×32、開放と全面遮蔽を計測し、目撃数・直接目撃・同じ観測tickでの標的選択を照合した。計測2件と既存観測5件が成功。計測条件・時間・割り当て回数は実験記録を参照。ネイティブ遭遇の観測取得と読み出しの計測。共通判断、Burst、製品ビルドは範囲外。 支持床の観測追加後も同じ2条件を再計測し、実験記録に併記した。 支持床ありで半面遮蔽を加え、直接目撃と味方報告の両方を選ぶ場合を計測した。既存の攻撃権限試験を含むPlayMode 9件が成功した。 1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはProfileNativeSight_FourObserversAndEightTargets、ProfileNativeSight_SixteenObserversAndThirtyTwoTargets。 統合ツリーの実験記録へ追記された1f7aa82の再計測を照合した。計測コードと試験は同一で、記載値はPlayMode.uaAHmNMVの実行時点の値。",
+      "notes": "Unity 6000.6.8f1 Linux EditorのPlay Modeで、同じ物理シーンの4×8・16×32、開放と全面遮蔽を計測し、目撃数・直接目撃・同じ観測tickでの標的選択を照合した。計測2件と既存観測5件が成功。計測条件・時間・割り当て回数は実験記録を参照。ネイティブ遭遇の観測取得と読み出しの計測。共通判断、Burst、製品ビルドは範囲外。 支持床の観測追加後も同じ2条件を再計測し、実験記録に併記した。 支持床ありで半面遮蔽を加え、直接目撃と味方報告の両方を選ぶ場合を計測した。既存の攻撃権限試験を含むPlayMode 9件が成功した。 1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはProfileNativeSight_FourObserversAndEightTargets、ProfileNativeSight_SixteenObserversAndThirtyTwoTargets。 統合ツリーの実験記録へ追記された1f7aa82の再計測を照合した。計測コードと試験は同一で、記載値はPlayMode.uaAHmNMVの実行時点の値。 視認表のビット化後に既存経路を再確認。 65体で有向関係・ワード境界・縮小と再拡張を確認。4対8と16対32の開放・半面・全面遮蔽で、取得と両陣営の選択のGC.Allocは0回。計測実行 PlayMode.O0N81Sjj。 同じ48体の密集・分散で物理同期、空間表更新、ペアループ、実射線を計測。ProfileCaptureStages_WhenTwoFactionsAreDenseOrSpread_MeasuresDirectedSight により、距離1,024/1,024回と射線1,024/64本、全棄却時の射線0本を確認。PlayMode.C4JGzOBj と PlayMode.EZotVE15。 2026-12-05の射線方針変更。明示的な報告とシスターがない16対32の密集・分散では全組の距離・射線照会はともに0回。シスターを指定した試験が候補の繰り下げと実射線数を別途検証する。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
-        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "33c9d4779b796e267734b775e67820f1877d449bf666ecfbc88e3da0ab0b6435",
-        "docs/reports/experiments/2026-12-01_native-3d-observation-profile.md": "19fb2224edfd4806ed99b99647ac21f2bb3823cf4519f314369a9417ce3d1782"
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "e304f654f1909c94d70bcfe7a12e236d1879105be615face14182044e124fb95",
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "cb6dd1a6c833b483a656452a5b46e589a02e89de1f5c45fb92c90dbbde4d1dac",
+        "docs/reports/experiments/2026-12-01_native-3d-observation-profile.md": "e1f876e108a7c499718f4dbe6e321380119bf6113733413a128ddade015a9b85",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.Sightings.cs": "20a798c2ef766650f2a54b4d236395c9cb43291afe94dc28e995be131a6adfdc",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.Measurements.cs": "f9aa78d20ba42ef4a2b978f9e46b438c38bffe338baa9fde96dfe948290e7783"
       }
     }
   },
@@ -18665,11 +18669,11 @@
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs"
       ],
-      "notes": "永続シーンを所有するストリーミング管理とアクティブな区画の参加騎士を照合し、通常のF操作をその戦闘だけへ配送する。StreamedGroupBattle_UsesTheAuthorizedPersistentKnightForOrdersAndCombat で再試行後の新しい押下、発令者世代と区画の解放を扱う。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは StreamedGroupBattle_UsesTheAuthorizedPersistentKnightForOrdersAndCombat。",
+      "notes": "永続シーンを所有するストリーミング管理とアクティブな区画の参加騎士を照合し、通常のF操作をその戦闘だけへ配送する。StreamedGroupBattle_UsesTheAuthorizedPersistentKnightForOrdersAndCombat で再試行後の新しい押下、発令者世代と区画の解放を扱う。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは StreamedGroupBattle_UsesTheAuthorizedPersistentKnightForOrdersAndCombat。 PlayMode.VtMQO4xp。味方への指定が敵に騎士の位置を伝えず、敵が騎士から被弾した後は反撃することを加算ロードした区画で確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "79b5da0b868d950d7070d595121248da067f4ba38e5728eda0eebc983b779764",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "fa0552ff497e1b4cc7c696d97cdde5dd00034d9ddf63c10ba78262eac32392e2",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "63eb9dd38a7451be20fdbbf8483545c02a65cd22cc416ca8ef1443bac2293ad9",
-        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "d284bb53be090107dab11cf4f4f0f838401b63d19e06b9e917f55baca979b686",
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "a691d2f8d63403fcf9dfadee5125ccd59a15be9c38995dc4a6276b9ccbccd0a9",
         "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "46ae7b3ab63610499dc18f684c62a898fc66d94f4f1d01bcb2c50318f37828a5"
       }
     }
@@ -19200,7 +19204,7 @@
     "feature": "AICore_TerrainDecisionDataFlow",
     "path": {
       "key": "index-native-3d-sightings-for-group-target-choice",
-      "title": "集団戦の標的選択は観測時にまとめた標的一覧を使い、受信者ごとの直接目撃と順序を保つ",
+      "title": "遭遇で報告された標的を陣営・受信者の範囲で選ぶ",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
@@ -19230,12 +19234,12 @@
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "[P2][性能] 共有観測の取得と標的選択は接続済み。8e49bddのEncounterCombat3D.cs:478 と EncounterObservation3D.cs:165–176 で、選択する側が陣営の目撃すべてを再走査する。開放条件16対32では双方に512件ずつあり、味方16体の通常選択1回ずつで8,192件を読む。双方48体が選択する条件なら24,576件。既存の計測記録 docs/reports/experiments/2026-12-01_native-3d-observation-profile.md の#209統合節では開放時の取得714.53µs、味方16体だけの選択667.03µs。これは過去のLinux Editor測定で、現行Playerや全遭遇のフレーム時間ではない。受信者別の距離・直接目撃優先・報告元・同順位・世代を維持して重複走査を削減し、4対8・16対32の両陣営で、開放/部分遮蔽/全遮蔽の結果・CPU時間・GCを改修前後で照合する。 今回の Unity 6000.6.8f1 Linux Editor の既存ベンチマークでも、4対8の開放時は取得45.4 µs・味方4体の選択9.80 µs、16対32の開放時は取得743.2 µs・味方16体の選択636.0 µs、全面遮蔽時は684.4 µs・1.72 µsだった。各条件3組暖機後、64回×12組の中央値を1回分に換算した。\n\n【性能改修 #237・再検証】 4対8・16対32の両陣営で遮蔽なし・部分・全面の選択を全目撃走査と照合し、受信者の標的・報告元を確認した。取得と選択のCPU、GC件数は別々に計測した。 比較条件と測定値は docs/reports/experiments/2026-12-03_expedition-performance.md に記録。 実行 PlayMode PlayMode.8HvSvV24。回帰・計測試験 ProfileNativeSight_FourObserversAndEightTargets、ProfileNativeSight_SixteenObserversAndThirtyTwoTargets、Capture_WhenTerrainMovesOrTargetReusesItsHash_RebuildsCurrentSightings、Capture_WhenParticipantsAreReorderedOrDuplicated_ProducesStableReports。",
+      "notes": "[P2][性能] 共有観測の取得と標的選択は接続済み。8e49bddのEncounterCombat3D.cs:478 と EncounterObservation3D.cs:165–176 で、選択する側が陣営の目撃すべてを再走査する。開放条件16対32では双方に512件ずつあり、味方16体の通常選択1回ずつで8,192件を読む。双方48体が選択する条件なら24,576件。既存の計測記録 docs/reports/experiments/2026-12-01_native-3d-observation-profile.md の#209統合節では開放時の取得714.53µs、味方16体だけの選択667.03µs。これは過去のLinux Editor測定で、現行Playerや全遭遇のフレーム時間ではない。受信者別の距離・直接目撃優先・報告元・同順位・世代を維持して重複走査を削減し、4対8・16対32の両陣営で、開放/部分遮蔽/全遮蔽の結果・CPU時間・GCを改修前後で照合する。 今回の Unity 6000.6.8f1 Linux Editor の既存ベンチマークでも、4対8の開放時は取得45.4 µs・味方4体の選択9.80 µs、16対32の開放時は取得743.2 µs・味方16体の選択636.0 µs、全面遮蔽時は684.4 µs・1.72 µsだった。各条件3組暖機後、64回×12組の中央値を1回分に換算した。\n\n【性能改修 #237・再検証】 4対8・16対32の両陣営で遮蔽なし・部分・全面の選択を全目撃走査と照合し、受信者の標的・報告元を確認した。取得と選択のCPU、GC件数は別々に計測した。 比較条件と測定値は docs/reports/experiments/2026-12-03_expedition-performance.md に記録。 実行 PlayMode PlayMode.8HvSvV24。回帰・計測試験 ProfileNativeSight_FourObserversAndEightTargets、ProfileNativeSight_SixteenObserversAndThirtyTwoTargets、Capture_WhenTerrainMovesOrTargetReusesItsHash_RebuildsCurrentSightings、Capture_WhenParticipantsAreReorderedOrDuplicated_ProducesStableReports。 2026-12-05の射線方針変更。遭遇は報告のある標的を索引にし、受信者の陣営と範囲に応じて選ぶ。各敵の最新の報告地点を保存する。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "17f0e56cb1d64abbe036c32164de5f794e3f3ea8081bf9bfa026be2d8aef6faf",
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "fce7aeccd4d55524d6aa4a6324398b01283a281ea27d2433eacaced043bb7a3a",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "413ef7f13e941310160166ad0226fc933b01ca78fc53f310d0f6dfc137d7c046",
-        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "230cea0e5f5011cc5355427c6933a3852f1af046ee1b979e6d7ecd87633bded7"
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "fa0552ff497e1b4cc7c696d97cdde5dd00034d9ddf63c10ba78262eac32392e2",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "e304f654f1909c94d70bcfe7a12e236d1879105be615face14182044e124fb95",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "1903f879a146b0b95b55eb558348ae8da32959ce6032e60b153a8c7d07c78b4b",
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "cb6dd1a6c833b483a656452a5b46e589a02e89de1f5c45fb92c90dbbde4d1dac"
       }
     }
   },
@@ -22455,7 +22459,7 @@
       "title": "固定更新の末尾で全キャラクターの足元・向き・速度・胴を共有の空間表へ書き、観測が表から読む",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/GameLoop.cs",
@@ -22484,15 +22488,128 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
-          "symbol": "Capture (Spatial.TryGetSampled)",
+          "symbol": "Capture (Spatial.TryGetSampled / Scenes.TryGetScene)",
           "kind": "read"
         }
       ],
       "tests": [
         "Assets/Tests/EditMode/CharacterSpatialTableTests.cs",
-        "Assets/Tests/PlayMode/CharacterSpatialSync3DPlayTests.cs"
+        "Assets/Tests/PlayMode/CharacterSpatialSync3DPlayTests.cs",
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs"
       ],
-      "notes": "Unityを実行できない環境で実装したため、テストは未実行。"
+      "notes": "Unity 6000.6.8f1 の EditMode と PlayMode で登録・解除、16Bの列、固定更新後の胴の有効ビットと高さ、同一物理空間内でのシーンの分離、アンロードと遭遇範囲の指定を確認。 登録済みシーンを64回引く回帰テストと、12体・48体の遭遇観測でウォームアップ後のGC.Allocが0回であることを確認。 実集団戦シーンの登録時にもモーターが胴のキャッシュを共有し、初回から足元を取得できることをPlayModeで確認。 視認表のビット化後に既存経路を再確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "f7b659cbd26c660b8986959f25e461b8b06ce5d055c98fea96e52430a344842e",
+        "Assets/MyAsset/Core/Spatial/ActorBody3D.cs": "c7a0d9921ab34130b773272f06425d94167ee54392018bfe6bc832a2e25b99c7",
+        "Assets/MyAsset/Core/Spatial/ActorMotion3D.cs": "4b27260b474d3b2968743b5dc3784ac8ce521c0c0970cb2cc22c9d3d0220f021",
+        "Assets/MyAsset/Core/Spatial/ActorMotionFlags.cs": "e51ee802b741dc987a6e5611e2df04ec8bf0245bdc86662b2b3c54450677329b",
+        "Assets/MyAsset/Core/Spatial/ActorPose3D.cs": "7b9faba6a58bfbc900c229275ff6c31f80347578231e54ef043918d5ab8f30ab",
+        "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs": "cf3f1ad1d168a7b275b733e2d4284e6b286e16b63d95bb988d789f06c2fd57d1",
+        "Assets/MyAsset/Core/Spatial/SceneSlots.cs": "ba3640e872f539f7a2cbe7179bb6411d4669ca49be0170e02d6f30ef48c3fea5",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "52424484f58fa586acc89dd399af0dae49f0d4c6a2d7e375714057651472c19f",
+        "Assets/MyAsset/Runtime/Character/CharacterSpatialSampler3D.cs": "f290b99bf96d6901330746d658e62a51161c3ec8f4c43ad1549b4259fccf7865",
+        "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "bb55d829051b8cd0a270de064b58a7ab9358db09497e3ce60f0e50f251f6d0d9",
+        "Assets/MyAsset/Runtime/GameLoop.cs": "501a0ac88a9644511a2f0ae5504acf5bc7508433dfbab3a76091c73cdec549b6",
+        "Assets/MyAsset/Runtime/GameManager.cs": "d8d7b09d5451470f9b41d9909120e8b3358d19fc4977bd7ac20d602110ab6d61",
+        "Assets/Tests/EditMode/CharacterSpatialTableTests.cs": "018142d7201d609638d5e14cca9d9b87e1958ddf8cae03c7aad47cc3950c4377",
+        "Assets/Tests/PlayMode/CharacterSpatialSync3DPlayTests.cs": "f7cab8ea0f911fd8287b021dba8faef92c98d69799b7ddd21ba90cb13dbead78",
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "5a1c005464494a50bade0a7fec4ac95c414fbc0cfb6bae424ab21e5dc8e98e16",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.Sightings.cs": "8bb1a66d288ea54e3dd4039a3430a644d1149f9a476c3faacb54d0b00c9d18dc",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "df0264e4a81795ebdbe71b25e14c9ca09615ac48ece169ca97952f6cfc41ef2d",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "c075bd3d2a2eb5849a8b04903071de0263fdda8d862312b49b12555bb62c01c7"
+      }
+    }
+  },
+  {
+    "feature": "AICore_CharacterSpatial3D",
+    "path": {
+      "key": "sample-warped-knight-at-placement",
+      "title": "ワープの着地直後に騎士の空間表の行を更新する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs",
+          "symbol": "TryWarp",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
+          "symbol": "PlaceKnight",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "SampleCharacterSpatial(CharacterActor3D)",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterSpatialSampler3D.cs",
+          "symbol": "Sample / Write",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs",
+          "symbol": "Write",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/CoopWarpLanding3DPlayTests.cs"
+      ],
+      "notes": "Unity PlayMode の連携ワープで、着地直後の足元・胴・速度と、他キャラの行が再取得されないことを確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs": "cf3f1ad1d168a7b275b733e2d4284e6b286e16b63d95bb988d789f06c2fd57d1",
+        "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs": "f316ea679a9bda070468919ff93333ca743fe7e52b603298a89eac353b11c77f",
+        "Assets/MyAsset/Runtime/Character/CharacterSpatialSampler3D.cs": "f290b99bf96d6901330746d658e62a51161c3ec8f4c43ad1549b4259fccf7865",
+        "Assets/MyAsset/Runtime/GameManager.cs": "d8d7b09d5451470f9b41d9909120e8b3358d19fc4977bd7ac20d602110ab6d61",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "6d2226b588f52ba5acb993a1a265037b61fd4b273679994c33c831dacbd606f4",
+        "Assets/Tests/PlayMode/CoopWarpLanding3DPlayTests.cs": "a14980ce6ccb9e60e6b90b75aa27482217f0e710296f224638522397609c9042"
+      }
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "capture-3d-companion-observations-for-active-rules",
+      "title": "仲間の戦術条件と遷移先が必要とする範囲を観測する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "FixedUpdate",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "ApplyConfig / GetActorScanRequirements / Evaluate / Capture",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/ModeController.cs",
+          "symbol": "EvaluateTransitions / SwitchMode",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs",
+          "symbol": "UseObservation / Tick",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
+      ],
+      "notes": "Unity PlayMode で、本人だけを観測する追従・本人HP条件、設定変更後の敵の数を使う遷移、明示Captureでの全観測、遮蔽・飛翔体・攻撃・ガードの既存挙動を確認。 2026-12-05の射線方針変更。シスターは陣営・距離・戦術条件と優先順位で候補を絞り、最初に視認できた個体を選ぶ。人数条件は該当候補を確認し、同じ判断内で結果を再利用する。 PlayMode.VtMQO4xp。16対32で、本人HP・敵1体の選択・敵32体の人数条件の順に、作成した観測は1・48・48行、射線は0・1・32本。各条件で期待する行動を1回受理し、計測スレッドの定常割り当ては0回。2人が別々に同じ敵を選ぶと96行。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "55e686f6101257b351f62b83d6e05c11cf2199873bb3af4d68c05fcee0391c8a",
+        "Assets/MyAsset/Core/AI/Core/ModeController.cs": "80e57eefa69c82ce61dec1feef230dabddab6bf5fa256dd8df64410f51572bcd",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "b1da0873809a81495bb580076530837484683d5ea3bab68ce5a0d04df537232c",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "14d77f8be718a06969e06cb8ff8ffa09582b4a560b68ae6cff0c40bd8e2385e8",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "0d56c4610a0d4ebf54f89246c172f8f748be40a02ff7ddb8d691bc6418644acd"
+      }
     }
   }
 ]

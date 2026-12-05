@@ -22,6 +22,7 @@ namespace Game.Tests.PlayMode
             SetField(combatant, "attack", AssetDatabase.LoadAssetAtPath<AttackInfo>("Assets/MyAsset/Data/PLACEHOLDER_KnightSword3D.asset"));
             engaged.gameObject.SetActive(true);
             Assert.IsTrue(_encounter.Register(combatant));
+            Assert.IsTrue(_encounter.ReportContact(engaged, _enemy));
 
             var loadout = _adapter.gameObject.AddComponent<PlayerCombatLoadout3D>();
             var hud = new GameObject("Field order preparation");

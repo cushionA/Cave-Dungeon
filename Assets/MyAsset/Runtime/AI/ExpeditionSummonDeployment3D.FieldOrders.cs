@@ -258,8 +258,7 @@ namespace Game.Runtime
                     if (order.designations != null && !order.designations.TryGetTarget(actor.Actor, out preferred)) { return false; }
                     if (!TryGetOrderAttack(actor, out EncounterCombatant3D combatant)
                         || !TryGetHostile(leader, preferred, out CharacterActor3D target)) { return false; }
-                    SyncOrderTransforms(ref transformsSynced);
-                    direction = FocusExplorationAttack(group, combatant, actor, target, routes, actions);
+                    direction = FocusExplorationAttack(group, combatant, actor, target, routes, actions, ref transformsSynced);
                     return true;
                 default:
                     return false;
@@ -267,7 +266,7 @@ namespace Game.Runtime
         }
 
         private Vector3 FocusExplorationAttack(Deployment group, EncounterCombatant3D combatant, CharacterActor3D actor,
-            CharacterActor3D target, EncounterApproachRoutes3D routes, GameActionRuntime actions)
+            CharacterActor3D target, EncounterApproachRoutes3D routes, GameActionRuntime actions, ref bool transformsSynced)
         {
             ActorRef owner = actor.Actor;
             float range = combatant.AttackRange;
@@ -278,16 +277,14 @@ namespace Game.Runtime
                 RecordExplorationOrderReceipt(group, actor, FieldOrderReceiptStatus.Pending);
                 return Vector3.zero;
             }
-            if (actor.Motor.IsGrounded && !actor.Motor.IsGuarding && offset.sqrMagnitude <= range * range
-                && CompanionTactics3D.CanSee(actor, target, range, followObstructionLayers))
+            var geometry = new MissionAttackSlots3D.ObservedGeometry(actor.Motor.Ground.Surface, range, range);
+            if (!actor.Motor.IsGuarding && geometry.IsCurrent(actor, target.Actor))
             {
                 routes?.Remove(owner);
                 offset.y = 0f;
                 if (offset.sqrMagnitude > 0.001f) { actor.transform.rotation = Quaternion.LookRotation(offset); }
                 group.orderAttackSlots ??= new MissionAttackSlots3D(actions, GameManager.Events);
                 long orderId = group.order.id;
-                var geometry = new MissionAttackSlots3D.ObservedGeometry(
-                    actor.Motor.Ground.Surface, range, range, followObstructionLayers);
                 bool accepted = group.orderAttackSlots.TryExecute(actor, target.Actor, combatant.Attack, out _,
                     geometry: geometry);
                 if (group.order.id == orderId)
@@ -299,6 +296,7 @@ namespace Game.Runtime
             }
 
             RecordExplorationOrderReceipt(group, actor, FieldOrderReceiptStatus.Pending);
+            SyncOrderTransforms(ref transformsSynced);
             var sighting = new EncounterSighting3D(owner, target.Actor, group.followTick, targetFeet, target.Body.bounds.center);
             if (routes != null && routes.TryPrepare(actor, sighting, range, followWaypoints, null, followGroundLayers,
                 followObstructionLayers, out EncounterApproachRoutes3D.Decision route))

@@ -280,7 +280,7 @@ namespace Game.Tests.PlayMode
             SynchronizeWorld(_otherRoom);
 
             AttackInfo attack = CreateProjectile(BulletMoveType.Straight);
-            Assert.That(GameManager.Actions.Execute3D(attacker, attack, out long blockedShot), Is.True);
+            Assert.That(GameManager.Actions.Execute3D(attacker, attack, target.Actor, out long blockedShot), Is.True);
             Step(0.1f);
             Assert.That(GameManager.Actions.Execution.TryGetInstance(blockedShot, out ActionExecution windup), Is.True);
             Assert.That(windup.phase, Is.EqualTo(AnimationPhase.Anticipation));
@@ -613,14 +613,14 @@ namespace Game.Tests.PlayMode
         public IEnumerator MultiLockProjectile3D_AiPrimaryAndTwoMore_KeepThreeDistinctLocksAndDamageEvents()
         {
             CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f));
-            CharacterActor3D left = CreateActor(_room, "Left mark", new Vector3(-2.4f, 0.1f, 6f), CharacterBelong.Ally);
+            CharacterActor3D left = CreateActor(_room, "Left mark", new Vector3(-2.4f, 0.1f, 5.6f), CharacterBelong.Ally);
             CharacterActor3D center = CreateActor(_room, "Higher primary mark", new Vector3(0f, 2.1f, 7.25f), CharacterBelong.Ally);
             CharacterActor3D right = CreateActor(_room, "Right mark", new Vector3(2.4f, 0.1f, 6f), CharacterBelong.Ally);
             CharacterActor3D unmarked = CreateActor(_room, "Closer than the primary", new Vector3(3.7f, 0.1f, 5.8f), CharacterBelong.Ally);
-            CharacterActor3D obscured = CreateActor(_room, "Close behind cover", new Vector3(2.7f, 0.1f, 2.2f), CharacterBelong.Ally);
+            CharacterActor3D obscured = CreateActor(_room, "Close behind cover", new Vector3(3f, 0.1f, 3.1f), CharacterBelong.Ally);
             CharacterActor3D behindCaster = CreateActor(_room, "Close behind caster", new Vector3(0f, 0.1f, -2f), CharacterBelong.Ally);
             CharacterActor3D anotherScene = CreateActor(_otherRoom, "Close in another world", new Vector3(0f, 0.1f, 2f), CharacterBelong.Ally);
-            CreateSurface("Cover outside marked flight paths", new Vector3(1.5f, 1f, 1.42f), new Vector3(0.55f, 2f, 0.18f));
+            CreateSurface("Cover in the nearest mark's flight path", new Vector3(2.1f, 1f, 2.3f), new Vector3(0.55f, 2f, 0.18f));
             yield return null;
             SynchronizeWorld(_room);
             SynchronizeWorld(_otherRoom);
@@ -634,13 +634,13 @@ namespace Game.Tests.PlayMode
             Assert.That(execution.targetRef, Is.EqualTo(center.Actor));
             List<ProjectileLockWarning> warnings = new List<ProjectileLockWarning>();
             HashSet<ulong> leases = new HashSet<ulong>();
-            foreach (CharacterActor3D mark in new[] { left, center, right })
+            foreach (CharacterActor3D mark in new[] { left, center, obscured })
             {
                 GameManager.Projectiles3D.CollectLockWarnings(mark.Actor, warnings);
                 Assert.That(warnings, Has.Count.EqualTo(1), mark.name);
                 Assert.That(leases.Add(warnings[0].LeaseId), Is.True);
             }
-            foreach (CharacterActor3D excluded in new[] { unmarked, obscured, behindCaster, anotherScene })
+            foreach (CharacterActor3D excluded in new[] { right, unmarked, behindCaster, anotherScene })
             {
                 GameManager.Projectiles3D.CollectLockWarnings(excluded.Actor, warnings);
                 Assert.That(warnings, Is.Empty, excluded.name);
@@ -648,11 +648,10 @@ namespace Game.Tests.PlayMode
 
             AdvanceProjectileFlight(55);
             Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
-            Assert.That(_hits, Has.Count.EqualTo(3));
+            Assert.That(_hits, Has.Count.EqualTo(2));
             AssertHit(caster.Actor, left, instanceId);
             AssertHit(caster.Actor, center, instanceId);
-            AssertHit(caster.Actor, right, instanceId);
-            AssertHealthy(caster, unmarked, obscured, behindCaster, anotherScene);
+            AssertHealthy(caster, right, unmarked, obscured, behindCaster, anotherScene);
         }
 
         [UnityTest]

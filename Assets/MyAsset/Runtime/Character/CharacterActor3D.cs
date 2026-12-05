@@ -50,7 +50,7 @@ namespace Game.Runtime
             _damageReceiver = GetComponent<DamageReceiver>();
             Motor = GetComponent<CharacterMotor3D>();
             Motor.BindStatusOwner(this);
-            Body = GetComponent<CharacterController>();
+            Body = Motor.GetBody();
         }
 
         private void OnEnable() => Register();

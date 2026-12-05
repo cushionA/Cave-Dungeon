@@ -2,6 +2,9 @@ using Game.Core;
 using NUnit.Framework;
 using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools.Constraints;
+using Is = NUnit.Framework.Is;
 
 namespace Game.Tests.EditMode
 {
@@ -106,16 +109,32 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void SceneSlots_WhenLookingUpRegisteredScene_DoesNotAllocate()
+        {
+            Scene scene = SceneManager.GetActiveScene();
+            SceneSlots slots = _table.Scenes;
+            byte slot = slots.GetOrAdd(scene);
+            Assert.That(slot, Is.Not.Zero);
+            Assert.That(slots.GetOrAdd(scene), Is.EqualTo(slot));
+
+            Assert.That(() =>
+            {
+                for (int lookup = 0; lookup < 64; lookup++) { slots.GetOrAdd(scene); }
+            }, Is.Not.AllocatingGCMemory());
+        }
+
+        [Test]
         public void CharacterSpatialIds_WhenObjectsRegistered_ResolveSameObjectAndRejectInvalidOnes()
         {
-            Assert.That(_table.Worlds.GetOrAdd(default), Is.EqualTo(0));
-            PhysicsScene world = Physics.defaultPhysicsScene;
-            byte slot = _table.Worlds.GetOrAdd(world);
+            Scene scene = SceneManager.GetActiveScene();
+            Assert.That(_table.Scenes.GetOrAdd(default), Is.EqualTo(0));
+            byte slot = _table.Scenes.GetOrAdd(scene);
             Assert.That(slot, Is.Not.EqualTo(0));
-            Assert.That(_table.Worlds.GetOrAdd(world), Is.EqualTo(slot));
-            Assert.That(_table.Worlds.TryGetScene(slot, out PhysicsScene resolved), Is.True);
-            Assert.That(resolved, Is.EqualTo(world));
-            Assert.That(_table.Worlds.TryGetScene(0, out _), Is.False);
+            Assert.That(_table.Scenes.GetOrAdd(scene), Is.EqualTo(slot));
+            Assert.That(_table.Scenes.TryGetScene(slot, out Scene resolved, out PhysicsScene world), Is.True);
+            Assert.That(resolved, Is.EqualTo(scene));
+            Assert.That(world, Is.EqualTo(scene.GetPhysicsScene()));
+            Assert.That(_table.Scenes.TryGetScene(0, out _, out _), Is.False);
 
             GameObject floor = new GameObject("Spatial id floor");
             try

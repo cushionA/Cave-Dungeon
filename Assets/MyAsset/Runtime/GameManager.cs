@@ -489,6 +489,15 @@ namespace Game.Runtime
             if (Instance != null) { Instance._spatialSampler?.SampleAll(); }
         }
 
+        /// <summary>固定更新の合間にワープした1体の空間情報を同期する。</summary>
+        internal static void SampleCharacterSpatial(CharacterActor3D character)
+        {
+            if (Instance != null && character != null && Instance.TryGetRegisteredActor(character, out ActorRef actor))
+            {
+                Instance._spatialSampler.Sample(character, actor);
+            }
+        }
+
         internal bool TryGetRegisteredActor(ManagedCharacter character, out ActorRef actor)
         {
             actor = default;

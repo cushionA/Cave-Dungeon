@@ -645,6 +645,8 @@ namespace Game.Core
 
             public bool GimmicksAvailable => gimmicksAvailable;
             public ActorRef ProtectedPlayer => protectedPlayer;
+            public bool TryGetCandidate(int hash, out AIActorObservation actor) => TryGetActor(hash, out actor);
+            public bool ConfirmSight(ActorRef actor) => true;
 
             public bool TryGetTargetOf(ActorRef actor, out ActorRef target)
             {
@@ -756,6 +758,12 @@ namespace Game.Core
             public int start;
             public int count;
             public int Count => count;
+            public bool TrySelectBySight(in AITargetSelect select, int ownerHash, out int target)
+            {
+                target = 0;
+                return false;
+            }
+
             public bool TryGetHash(int index, out int hash)
             {
                 int snapshotIndex = indices[start + index];

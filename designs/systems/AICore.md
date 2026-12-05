@@ -603,9 +603,9 @@ CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRang
 
 `ExplosiveProp3D` の `Linked Props` に、同じシーンの連動先を起爆したい順に設定する。近接または弾が指定コライダーを起爆すると、直接の連動先から順にたどる。分岐が合流したり循環したりしても各爆発物は一度だけ起爆する。無効な爆発物や別シーンの参照は通過しない。それぞれの爆風は設定された球範囲で、最初の攻撃者に対して敵対する個体へ火属性ダメージを与える。 [3D爆発物](../../Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs)
 
-遭遇の `Explosive Props` には直撃弾で狙う起点を設定する。観測した敵に連鎖のいずれかの爆風が届き、到達できる爆風すべてに味方がいなければ候補になる。弾の発射時にも連動先、敵、味方、射線を確認する。 [遭遇の爆発物選択](../../Assets/MyAsset/Runtime/AI/EncounterExplosiveAim3D.cs)
+遭遇の `Explosive Props` には直撃弾で狙う起点を設定する。観測した敵に連鎖のいずれかの爆風が届き、到達できる爆風すべてに味方がいなければ候補になる。発射時にも爆風が及ぶ連動先・敵・味方と、弾が最初に触れる物体が狙った装置かを確認する。 [遭遇の爆発物選択](../../Assets/MyAsset/Runtime/AI/EncounterExplosiveAim3D.cs)
 
-独立した試作室では既存の直進弾を使う敵射手を配置し、射手が直接狙うのは起点だけ、騎士に届くのは連動先の爆風だけとする。機能台帳の `use-scene-gimmick` は、この3D爆発物の配置・近接と直撃弾による起爆・遭遇AIの射撃・同室の連動を受入範囲とする。3Dの接触板・レバー・上下移動を含む装置は個別の作者設計で扱う。 [爆発物の連動試作室](../../Assets/Scenes/ExplosiveChain3DTestScene.unity)
+独立した試作室では開始時に騎士の位置を知らされる敵射手を配置し、既存の直進弾を使う。射手が直接狙うのは起点だけ、騎士に届くのは連動先の爆風だけとする。機能台帳の `use-scene-gimmick` は、この3D爆発物の配置・近接と直撃弾による起爆・遭遇AIの射撃・同室の連動を受入範囲とする。3Dの接触板・レバー・上下移動を含む装置は個別の作者設計で扱う。 [爆発物の連動試作室](../../Assets/Scenes/ExplosiveChain3DTestScene.unity)
 
 
 ### 3D集団戦で障害を迂回する

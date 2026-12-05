@@ -223,6 +223,38 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ExplorationFocus_WhenCoverSeparatesSummonFromTarget_StartsAttackAndCoverStopsHit()
+        {
+            Vector3 spawn = _positions[0].position;
+            CharacterActor3D knight = CreateCharacter("Knight", spawn + new Vector3(1.5f, 0f, 1.5f), CharacterFeature.Player);
+            CharacterActor3D enemy = CreateCharacter("Focus target", spawn + Vector3.forward * 1.5f,
+                CharacterFeature.Minion, CharacterBelong.Enemy);
+            knight.gameObject.SetActive(true);
+            enemy.gameObject.SetActive(true);
+            EncounterCombatant3D template = _scoutPrefab.gameObject.AddComponent<EncounterCombatant3D>();
+            SetSerializedField(template, "attack", CreateOrderMelee());
+            CharacterActor3D scout = PrepareOrderGroup(knight);
+            BoxCollider cover = CreateBox("Cover on the summon's side", spawn + new Vector3(0f, 0.9f, 0.75f),
+                new Vector3(1.2f, 2f, 0.15f));
+            cover.gameObject.layer = _floor.gameObject.layer;
+            GameManager.Instance.enabled = true;
+            yield return new WaitForFixedUpdate();
+            int initialHp = GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp;
+            Assert.IsTrue(_deployment.TryIssueExplorationOrder(knight, BroadcastAction.FocusFire, enemy.Actor));
+
+            ActionExecution attack = default;
+            for (int step = 0; step < 30; step++)
+            {
+                yield return new WaitForFixedUpdate();
+                if (GameManager.Actions.Execution.GetPrimary(scout.Actor.Hash, out attack)
+                    && attack.phase == AnimationPhase.Active) { break; }
+            }
+            Assert.That(attack.targetRef, Is.EqualTo(enemy.Actor));
+            Assert.That(attack.phase, Is.EqualTo(AnimationPhase.Active));
+            Assert.That(GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp, Is.EqualTo(initialHp));
+        }
+
+        [UnityTest]
         public IEnumerator ExplorationKeyboardFocus_RejectsAForeignWorldAndDropsTheOldTargetGeneration()
         {
             Vector3 spawn = _positions[0].position;

@@ -34,7 +34,7 @@ namespace Game.Runtime
                 if (pair.Value.attack3D.shape != AttackShape3D.Melee
                     || (pair.Value.attack.feature & AttackFeature.Unguardable) != 0
                     || !TryGetNativeAttackWindup3D(pair, out ActionExecution action)
-                    || !action.targetRef.IsValid || !observation.CanSee(action.targetRef, action.ownerRef))
+                    || !action.targetRef.IsValid || !observation.KnowsTarget(action.targetRef, action.ownerRef))
                 {
                     continue;
                 }
@@ -327,7 +327,7 @@ namespace Game.Runtime
                 }
                 else
                 {
-                    ReleaseProjectiles3D(owner, current.targetRef, combat, context, EntrySpread(current.definitionId));
+                    ReleaseProjectiles3D(owner, current, combat, context, EntrySpread(current.definitionId));
                 }
             }
             else
@@ -393,7 +393,7 @@ namespace Game.Runtime
             combat.groundImpactWarning = null;
         }
 
-        private void ReleaseProjectiles3D(CharacterActor3D owner, ActorRef primary, CombatExecution combat,
+        private void ReleaseProjectiles3D(CharacterActor3D owner, in ActionExecution current, CombatExecution combat,
             in AttackContext context, float spreadAngle)
         {
             ProjectileManager3D manager = GameManager.Projectiles3D;
@@ -403,12 +403,13 @@ namespace Game.Runtime
             Vector3 forward = owner.Motor.Facing;
             if (combat.multiLockRange <= 0f)
             {
+                ActorRef primary = current.targetRef;
                 Vector3 direction = forward;
                 if (primary.IsValid)
                 {
                     float range = combat.magic.bulletProfile.speed * combat.magic.bulletProfile.lifeTime;
                     if (!_spatialTargeting.TryGetCandidate(owner, primary, combat.attack3D, context.TargetRelations,
-                        range, out Vector3 position)) { return; }
+                        range, requireSight: false, out Vector3 position)) { return; }
                     Vector3 offset = position - origin;
                     if (offset.sqrMagnitude > 0f) { direction = offset.normalized; }
                 }
@@ -423,7 +424,7 @@ namespace Game.Runtime
                 if (owner == null || owner.Actor != context.Owner) { break; }
                 ActorRef target = combat.multiLockTargets[i];
                 if (!_spatialTargeting.TryGetCandidate(owner, target, combat.attack3D, relations,
-                    combat.multiLockRange, out Vector3 position))
+                    combat.multiLockRange, requireSight: current.selectedTargets.Count > 0, out Vector3 position))
                 {
                     continue;
                 }
@@ -485,7 +486,7 @@ namespace Game.Runtime
                 {
                     if (combat.multiLockTargets.Contains(target.Actor)
                         && _spatialTargeting.TryGetCandidate(owner, target.Actor, profile, AttackTargetRelation.Hostile,
-                            combat.multiLockRange, out _))
+                            combat.multiLockRange, requireSight: true, out _))
                     {
                         hits.TryAdd(target.Actor);
                     }

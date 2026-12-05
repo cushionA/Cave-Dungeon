@@ -7,12 +7,13 @@ using UnityEngine.SceneManagement;
 namespace Game.Runtime
 {
     /// <summary>コーディネーターが指定する参加個体の目撃だけを固定し、観測側の陣営で分ける。</summary>
-    internal sealed class EncounterObservation3D
+    internal sealed partial class EncounterObservation3D
     {
         private readonly struct Participant
         {
             public readonly ActorRef actor;
             public readonly CharacterBelong faction;
+            public readonly Scene scene;
             public readonly Scene scope;
             public readonly PhysicsScene world;
             public readonly CharacterController body;
@@ -21,11 +22,12 @@ namespace Game.Runtime
             public readonly Collider groundSurface;
 
             /// <summary>位置・胴の中心・接地面は空間情報の表から読む。射線の命中判定に使う胴のコライダーだけを物体から持つ。</summary>
-            public Participant(ActorRef actor, CharacterBelong faction, Scene scope, PhysicsScene world, CharacterController body,
+            public Participant(ActorRef actor, CharacterBelong faction, Scene scene, Scene scope, PhysicsScene world, CharacterController body,
                 in ActorPose3D pose, in ActorBody3D shape, Collider ground)
             {
                 this.actor = actor;
                 this.faction = faction;
+                this.scene = scene;
                 this.scope = scope;
                 this.world = world;
                 this.body = body;
@@ -34,7 +36,7 @@ namespace Game.Runtime
                 groundSurface = CaptureGround(ground, world);
             }
 
-            private static Collider CaptureGround(Collider ground, PhysicsScene world)
+            internal static Collider CaptureGround(Collider ground, PhysicsScene world)
             {
                 if (ground == null || !ground.enabled) { return null; }
                 GameObject floor = ground.gameObject;
@@ -43,184 +45,298 @@ namespace Game.Runtime
             }
         }
 
-        private static readonly Comparison<Participant> s_CompareParticipants = CompareParticipants;
-        private readonly List<Participant> _participants = new List<Participant>(24);
-        private readonly Dictionary<ActorRef, Participant> _participantsByActor = new Dictionary<ActorRef, Participant>(24);
-        private readonly HashSet<(ActorRef observer, ActorRef target)> _visiblePairs = new HashSet<(ActorRef, ActorRef)>();
-        private readonly List<EncounterSighting3D> _allySightings = new List<EncounterSighting3D>(24);
-        private readonly List<EncounterSighting3D> _enemySightings = new List<EncounterSighting3D>(24);
-        // The first report for each target preserves the encounter's original distance tie order.
-        private readonly List<(EncounterSighting3D sighting, Scene scope)> _allyTargets = new();
-        private readonly List<(EncounterSighting3D sighting, Scene scope)> _enemyTargets = new();
-        private bool[] _targetReported = Array.Empty<bool>();
-        private readonly IReadOnlyList<EncounterSighting3D> _allyView;
-        private readonly IReadOnlyList<EncounterSighting3D> _enemyView;
-
-        public EncounterObservation3D()
+        private readonly struct Contact
         {
-            _allyView = _allySightings.AsReadOnly();
-            _enemyView = _enemySightings.AsReadOnly();
+            internal readonly EncounterSighting3D sighting;
+            internal readonly CharacterBelong faction;
+            internal readonly Scene observerScene;
+            internal readonly Scene targetScene;
+
+            internal Contact(CharacterActor3D observer, CharacterActor3D target, CharacterBelong faction, long tick)
+            {
+                this.faction = faction;
+                observerScene = observer.gameObject.scene;
+                targetScene = target.gameObject.scene;
+                PhysicsScene world = targetScene.GetPhysicsScene();
+                sighting = new EncounterSighting3D(observer.Actor, target.Actor, tick, target.Motor.FeetPosition,
+                    target.Body.transform.TransformPoint(target.Body.center), world,
+                    Participant.CaptureGround(target.Motor.Ground.Surface, world));
+            }
+
+            internal Contact(in EncounterSighting3D report, in Participant observer, in Participant target)
+            {
+                sighting = report;
+                faction = observer.faction;
+                observerScene = observer.scene;
+                targetScene = target.scene;
+            }
         }
+
+        private readonly Dictionary<ActorRef, Participant> _participants = new(24);
+        private readonly Dictionary<ActorRef, Contact> _contacts = new();
+        private readonly List<ActorRef> _expired = new();
+        private readonly List<(float distanceSquared, ActorRef actor)> _candidates = new(24);
+        private readonly List<EncounterSighting3D> _allySightings = new(12);
+        private readonly List<EncounterSighting3D> _enemySightings = new(12);
+        private readonly Dictionary<ActorRef, (int start, int end)> _reportRows = new();
+        private EncounterSighting3D _sisterSighting;
 
         public long Tick { get; private set; }
 
-        /// <summary>同じ範囲と物理空間にいる相手を確認する。遭遇範囲の指定時は参加資格の検査を呼び出し側が行う。</summary>
-        public void Capture(IReadOnlyList<ActorRef> participants, float sightRange, LayerMask obstructionLayers, Scene encounterScope = default)
+        /// <summary>実際の接触・被弾・明示指定の時点を保存する。次の観測で参加資格を確かめて共有する。</summary>
+        internal bool ReportContact(CharacterActor3D observer, CharacterActor3D target, Scene encounterScope = default)
+        {
+            if (observer == null || target == null || !MultiLockTargeting3D.TryGetLiveActor(observer.Actor, out var source)
+                || source != observer || !MultiLockTargeting3D.TryGetLiveActor(target.Actor, out var other) || other != target
+                || !observer.Body.enabled || !target.Body.enabled
+                || (!encounterScope.IsValid() && observer.gameObject.scene != target.gameObject.scene)
+                || observer.gameObject.scene.GetPhysicsScene() != target.gameObject.scene.GetPhysicsScene()) { return false; }
+            CharacterBelong faction = BattleFaction(GameManager.Data.GetFlags(observer.Actor.Hash).Belong);
+            CharacterBelong opponent = BattleFaction(GameManager.Data.GetFlags(target.Actor.Hash).Belong);
+            if (!Opposed(faction, opponent)) { return false; }
+
+            _contacts[target.Actor] = new Contact(observer, target, faction, Tick + 1);
+            return true;
+        }
+
+        internal void Forget(ActorRef actor)
+        {
+            foreach (var item in _contacts)
+            {
+                if (item.Value.sighting.Observer == actor || item.Key == actor) { _expired.Add(item.Key); }
+            }
+            RemoveExpired();
+        }
+
+        internal void ClearKnowledge()
+        {
+            _contacts.Clear();
+            _participants.Clear();
+            _allySightings.Clear();
+            _enemySightings.Clear();
+            _reportRows.Clear();
+            _targetIndices.Clear();
+            _sisterSighting = default;
+            Tick++;
+        }
+
+        public void Capture(IReadOnlyList<ActorRef> participants, float sightRange, LayerMask obstructionLayers,
+            Scene encounterScope = default, ActorRef sister = default)
         {
             Tick++;
             _participants.Clear();
-            _participantsByActor.Clear();
-            _visiblePairs.Clear();
             _allySightings.Clear();
             _enemySightings.Clear();
-            _allyTargets.Clear();
-            _enemyTargets.Clear();
-            if (participants == null || participants.Count == 0 || !(sightRange > 0f) || !float.IsFinite(sightRange))
+            _reportRows.Clear();
+            _targetIndices.Clear();
+            _sisterSighting = default;
+            if (participants == null || participants.Count == 0)
             {
+                _contacts.Clear();
                 return;
             }
 
-            // 射線は物理側の位置を使うので同期する。位置は観測の時点の値が要るため、表を全行書き直してから読む。
-            Physics.SyncTransforms();
+            // 全行を観測時点でそろえる。物理の同期はシスターの射線候補がある場合だけ行う。
+            Mark(CaptureStep.SpatialBegin);
             GameManager.SampleCharacterSpatial();
+            Mark(CaptureStep.SpatialEnd);
             CharacterSpatialTable spatial = GameManager.Spatial;
-            if (spatial == null) { return; }
+            if (spatial == null) { _contacts.Clear(); return; }
             for (int i = 0; i < participants.Count; i++)
             {
                 ActorRef actor = participants[i];
-                if (_participantsByActor.ContainsKey(actor) || !MultiLockTargeting3D.TryGetActor(actor, out CharacterActor3D character)
+                if (_participants.ContainsKey(actor)
                     || !spatial.TryGetSampled(actor, out ActorPose3D pose, out ActorMotion3D motion, out ActorBody3D shape)
-                    || !spatial.Worlds.TryGetScene(motion.worldSlot, out PhysicsScene world))
-                {
-                    continue;
-                }
+                    || !motion.IsBodyEnabled || !spatial.Scenes.TryGetScene(motion.sceneSlot, out Scene scene, out PhysicsScene world)
+                    || !MultiLockTargeting3D.TryGetLiveActor(actor, out CharacterActor3D character)) { continue; }
 
                 CharacterBelong faction = BattleFaction(GameManager.Data.GetFlags(actor.Hash).Belong);
-                if (faction == CharacterBelong.Ally || faction == CharacterBelong.Enemy)
-                {
-                    Scene scope = encounterScope.IsValid() ? encounterScope : character.gameObject.scene;
-                    var participant = new Participant(actor, faction, scope, world, character.Body, pose, shape,
-                        spatial.Surfaces.Resolve(motion.groundSurfaceId));
-                    _participants.Add(participant);
-                    _participantsByActor.Add(actor, participant);
-                }
+                if (faction != CharacterBelong.Ally && faction != CharacterBelong.Enemy) { continue; }
+                Scene scope = encounterScope.IsValid() ? encounterScope : scene;
+                _participants.Add(actor, new Participant(actor, faction, scene, scope, world, character.Body, pose, shape,
+                    spatial.Surfaces.Resolve(motion.groundSurfaceId)));
             }
 
-            _participants.Sort(s_CompareParticipants);
-            if (_targetReported.Length < _participants.Count) { _targetReported = new bool[_participants.Capacity]; }
-            else { Array.Clear(_targetReported, 0, _participants.Count); }
-            float rangeSquared = sightRange * sightRange;
-            foreach (Participant observer in _participants)
+            Mark(CaptureStep.PairLoopBegin);
+            if (sightRange > 0f && float.IsFinite(sightRange) && _participants.TryGetValue(sister, out Participant scout)
+                && scout.faction == CharacterBelong.Ally && (GameManager.Data.GetFlags(sister.Hash).Feature & CharacterFeature.Companion) != 0)
             {
-                List<EncounterSighting3D> sightings = observer.faction == CharacterBelong.Ally ? _allySightings : _enemySightings;
-                List<(EncounterSighting3D sighting, Scene scope)> targets = observer.faction == CharacterBelong.Ally ? _allyTargets : _enemyTargets;
-                for (int i = 0; i < _participants.Count; i++)
-                {
-                    Participant target = _participants[i];
-                    if (observer.faction == target.faction || observer.scope != target.scope || observer.world != target.world
-                        || !HasSight(observer, target, rangeSquared, obstructionLayers))
-                    {
-                        continue;
-                    }
-
-                    var sighting = new EncounterSighting3D(observer.actor, target.actor, Tick, target.position,
-                        target.bodyCenter, target.world, target.groundSurface);
-                    sightings.Add(sighting);
-                    if (!_targetReported[i])
-                    {
-                        targets.Add((sighting, target.scope));
-                        _targetReported[i] = true;
-                    }
-                    _visiblePairs.Add((observer.actor, target.actor));
-                }
+                Scout(scout, sightRange * sightRange, obstructionLayers);
             }
+            Mark(CaptureStep.PairLoopEnd);
+
+            bool refreshContact = false;
+            foreach (var item in _contacts)
+            {
+                Contact contact = item.Value;
+                if (!_participants.TryGetValue(contact.sighting.Observer, out Participant observer)
+                    || !_participants.TryGetValue(item.Key, out Participant target) || !CanReport(observer, target)
+                    || observer.faction != contact.faction || observer.scene != contact.observerScene
+                    || target.scene != contact.targetScene || target.world != contact.sighting.World)
+                {
+                    _expired.Add(item.Key);
+                    continue;
+                }
+                if (item.Key == _sisterSighting.Target)
+                {
+                    // 交戦中の相手について新しい目撃があれば、保持中の報告地点も更新する。
+                    refreshContact = true;
+                    continue;
+                }
+                KnownTargetsFor(observer.faction).Add(contact.sighting);
+            }
+            RemoveExpired();
+            if (_sisterSighting.Target.IsValid)
+            {
+                if (refreshContact)
+                {
+                    _contacts[_sisterSighting.Target] = new Contact(_sisterSighting, _participants[_sisterSighting.Observer],
+                        _participants[_sisterSighting.Target]);
+                }
+                _allySightings.Add(_sisterSighting);
+            }
+            IndexReports(_allySightings);
+            IndexReports(_enemySightings);
         }
 
-        /// <summary>指定陣営が最後の観測で得た目撃。登録識別子の順で列挙する。</summary>
-        public IReadOnlyList<EncounterSighting3D> SightingsFor(CharacterBelong faction)
+        // 後から新しい通知が届いた場合、その地点まで消さない。
+        internal void Investigated(in EncounterSighting3D report)
         {
-            switch (BattleFaction(faction))
+            if (_contacts.TryGetValue(report.Target, out Contact current) && current.sighting.ObservationTick == report.ObservationTick)
             {
-                case CharacterBelong.Ally: return _allyView;
-                case CharacterBelong.Enemy: return _enemyView;
-                default: return Array.Empty<EncounterSighting3D>();
+                _contacts.Remove(report.Target);
             }
         }
 
-        /// <summary>最後に固定した観測を、その時点の世代付き参照で確認する。</summary>
-        public bool CanSee(ActorRef observer, ActorRef target) => _visiblePairs.Contains((observer, target));
+        private void RemoveExpired()
+        {
+            foreach (var key in _expired) { _contacts.Remove(key); }
+            _expired.Clear();
+        }
+
+        private void Scout(in Participant sister, float rangeSquared, LayerMask obstructionLayers)
+        {
+            _candidates.Clear();
+            foreach (Participant target in _participants.Values)
+            {
+                if (!CanReport(sister, target)) { continue; }
+                Mark(CaptureStep.DistanceCheck);
+                float d = (target.bodyCenter - sister.bodyCenter).sqrMagnitude;
+                if (float.IsFinite(d) && d <= rangeSquared) { _candidates.Add((d, target.actor)); }
+            }
+            if (_candidates.Count == 0) { return; }
+            _candidates.Sort(s_CompareCandidates);
+            Mark(CaptureStep.SyncBegin);
+            Physics.SyncTransforms();
+            Mark(CaptureStep.SyncEnd);
+            foreach (var candidate in _candidates)
+            {
+                Participant target = _participants[candidate.actor];
+                if (candidate.distanceSquared > 0f)
+                {
+                    float distance = Mathf.Sqrt(candidate.distanceSquared);
+                    Vector3 direction = (target.bodyCenter - sister.bodyCenter) / distance;
+                    Mark(CaptureStep.RaycastBegin);
+                    bool hitSomething = sister.world.Raycast(sister.bodyCenter, direction, out RaycastHit hit, distance,
+                        obstructionLayers, QueryTriggerInteraction.Ignore);
+                    Mark(CaptureStep.RaycastEnd);
+                    if (hitSomething && hit.collider != target.body) { continue; }
+                }
+                _sisterSighting = new EncounterSighting3D(sister.actor, target.actor, Tick, target.position,
+                    target.bodyCenter, target.world, target.groundSurface);
+                return;
+            }
+        }
+
+        private static readonly Comparison<(float distanceSquared, ActorRef actor)> s_CompareCandidates = CompareCandidates;
+
+        private static int CompareCandidates((float distanceSquared, ActorRef actor) left, (float distanceSquared, ActorRef actor) right)
+        {
+            int result = left.distanceSquared.CompareTo(right.distanceSquared);
+            return result != 0 ? result : CompareActors(left.actor, right.actor);
+        }
+
+        private static int CompareActors(ActorRef left, ActorRef right)
+        {
+            int result = left.Hash.CompareTo(right.Hash);
+            return result != 0 ? result : left.Generation.CompareTo(right.Generation);
+        }
+
+        private static bool CanReport(in Participant observer, in Participant target) => observer.faction != target.faction
+            && observer.scope == target.scope && observer.world == target.world;
+
+        private static bool Opposed(CharacterBelong a, CharacterBelong b) => a == CharacterBelong.Ally && b == CharacterBelong.Enemy
+            || a == CharacterBelong.Enemy && b == CharacterBelong.Ally;
+
+        private static CharacterBelong BattleFaction(CharacterBelong belong) => belong & (CharacterBelong.Ally | CharacterBelong.Enemy);
+
+        internal List<EncounterSighting3D> KnownTargetsFor(CharacterBelong faction) => faction == CharacterBelong.Ally ? _allySightings : _enemySightings;
+
+        public IReadOnlyList<EncounterSighting3D> SightingsFor(CharacterBelong faction) => BattleFaction(faction) switch
+        {
+            CharacterBelong.Ally => _allySightings,
+            CharacterBelong.Enemy => _enemySightings,
+            _ => Array.Empty<EncounterSighting3D>(),
+        };
+
+        public bool CanSee(ActorRef observer, ActorRef target) => target.IsValid && _sisterSighting.Observer == observer
+            && _sisterSighting.Target == target;
+
+        internal bool KnowsTarget(ActorRef recipient, ActorRef target) => target.IsValid && TryChooseSighting(recipient, target, out _);
 
         internal bool HasCurrentReport(ActorRef recipient, ActorRef reporter)
         {
             ActorRegistry actors = GameManager.Actors;
             if (recipient == reporter || actors == null || !actors.IsCurrent(recipient) || !actors.IsCurrent(reporter)
-                || !_participantsByActor.TryGetValue(recipient, out Participant receiver)
-                || !_participantsByActor.TryGetValue(reporter, out Participant source)
+                || !_participants.TryGetValue(recipient, out Participant receiver)
+                || !_participants.TryGetValue(reporter, out Participant source)
                 || source.faction != receiver.faction || source.scope != receiver.scope || source.world != receiver.world)
             {
                 return false;
             }
-
-            foreach (EncounterSighting3D sighting in SightingsFor(source.faction))
+            foreach (var report in SightingsFrom(reporter, source.faction))
             {
-                if (sighting.Observer == reporter && sighting.ObservationTick == Tick
-                    && sighting.World == receiver.world && actors.IsCurrent(sighting.Target)) { return true; }
+                if (actors.IsCurrent(report.Target)) { return true; }
             }
             return false;
         }
 
         internal bool CanRetainSighting(ActorRef recipient, CharacterBelong faction, in EncounterSighting3D sighting)
             => sighting.ObservationTick < Tick
-                && _participantsByActor.TryGetValue(recipient, out Participant observer)
-                && _participantsByActor.TryGetValue(sighting.Observer, out Participant source)
-                && _participantsByActor.TryGetValue(sighting.Target, out Participant target)
-                && observer.faction == faction && observer.faction == source.faction && observer.faction != target.faction
-                && observer.scope == source.scope && observer.scope == target.scope
-                && observer.world == sighting.World && observer.world == target.world && observer.world == source.world;
+                && _participants.TryGetValue(recipient, out Participant observer)
+                && _participants.TryGetValue(sighting.Observer, out Participant source)
+                && _participants.TryGetValue(sighting.Target, out Participant target)
+                && observer.faction == faction && observer.faction == source.faction && CanReport(observer, target)
+                && observer.scope == source.scope && observer.world == sighting.World && observer.world == source.world;
 
-        /// <summary>観測時の位置から最も近い目撃を選ぶ。同じ相手なら自身の目撃を優先する。</summary>
+        internal bool CanUseReport(ActorRef recipient, in EncounterSighting3D report)
+            => _participants.TryGetValue(recipient, out Participant receiver) && _participants.TryGetValue(report.Target, out Participant target)
+                && CanReport(receiver, target);
+
         public bool TryChooseSighting(ActorRef recipient, ActorRef preferred, out EncounterSighting3D best)
         {
             best = default;
-            if (!_participantsByActor.TryGetValue(recipient, out Participant observer)) { return false; }
-
-            float distanceSquared = float.PositiveInfinity;
-            List<(EncounterSighting3D sighting, Scene scope)> targets = observer.faction == CharacterBelong.Ally ? _allyTargets : _enemyTargets;
-            foreach ((EncounterSighting3D sighting, Scene scope) in targets)
+            if (!_participants.TryGetValue(recipient, out Participant receiver)) { return false; }
+            List<EncounterSighting3D> reports = KnownTargetsFor(receiver.faction);
+            if (preferred.IsValid)
             {
-                if (scope != observer.scope || sighting.World != observer.world
-                    || (preferred.IsValid && sighting.Target != preferred)) { continue; }
-                float candidateDistance = (sighting.Position - observer.position).sqrMagnitude;
-                if (candidateDistance >= distanceSquared) { continue; }
-                distanceSquared = candidateDistance;
-                best = sighting;
+                if (!_participants.TryGetValue(preferred, out Participant target) || !CanReport(receiver, target)
+                    || !_targetIndices.TryGetValue(preferred, out int index)) { return false; }
+                best = reports[index];
             }
-            if (best.Target.IsValid && best.Observer != recipient && CanSee(recipient, best.Target))
+            else
             {
-                best = new EncounterSighting3D(recipient, best.Target, Tick, best.Position, best.TargetCenter,
-                    best.World, best.GroundSurface);
+                float nearest = float.PositiveInfinity;
+                foreach (var report in reports)
+                {
+                    if (!CanUseReport(recipient, report)) { continue; }
+                    float distance = (report.Position - receiver.position).sqrMagnitude;
+                    if (!float.IsFinite(distance) || distance >= nearest) { continue; }
+                    best = report;
+                    nearest = distance;
+                }
             }
             return best.Target.IsValid;
-        }
-
-        private static bool HasSight(in Participant observer, in Participant target, float rangeSquared, LayerMask obstructionLayers)
-        {
-            Vector3 offset = target.bodyCenter - observer.bodyCenter;
-            float distanceSquared = offset.sqrMagnitude;
-            if (!float.IsFinite(distanceSquared) || distanceSquared > rangeSquared) { return false; }
-            if (distanceSquared <= 0f) { return true; }
-
-            float distance = Mathf.Sqrt(distanceSquared);
-            return !observer.world.Raycast(observer.bodyCenter, offset / distance, out RaycastHit hit, distance,
-                obstructionLayers, QueryTriggerInteraction.Ignore) || hit.collider == target.body;
-        }
-
-        private static CharacterBelong BattleFaction(CharacterBelong belong) => belong & (CharacterBelong.Ally | CharacterBelong.Enemy);
-
-        private static int CompareParticipants(Participant left, Participant right)
-        {
-            int hashOrder = left.actor.Hash.CompareTo(right.actor.Hash);
-            return hashOrder != 0 ? hashOrder : left.actor.Generation.CompareTo(right.actor.Generation);
         }
     }
 }

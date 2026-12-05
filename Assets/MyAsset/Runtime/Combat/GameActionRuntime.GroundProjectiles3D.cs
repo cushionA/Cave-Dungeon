@@ -17,7 +17,7 @@ namespace Game.Runtime
             if (primary.IsValid)
             {
                 if (!_spatialTargeting.TryGetCandidate(owner, primary, combat.attack3D, combat.attack.targetPolicy.Resolve(),
-                        float.PositiveInfinity, out _)
+                        float.PositiveInfinity, requireSight: false, out _)
                     || !MultiLockTargeting3D.TryGetActor(primary, out CharacterActor3D target)
                     || !GroundAttack3D.TryCreate(target, radius, out impact))
                 {

@@ -24,7 +24,7 @@ namespace Game.Runtime
             if (_table == null || _table.IsDisposed || _data == null) { return; }
 
             // 回収した番号を指す古い行が残らないよう、全行を書き直す前にだけ回収する。
-            _table.Worlds.ReclaimInvalidIfFull();
+            _table.Scenes.ReclaimInvalidIfFull();
             _table.Surfaces.ReclaimDestroyedIfFull();
             for (int slot = 0; slot < _table.Count; slot++)
             {
@@ -58,14 +58,15 @@ namespace Game.Runtime
             Vector3 facing = motor.Facing;
             ActorPose3D pose = new ActorPose3D(motor.FeetPosition, Mathf.Atan2(facing.x, facing.z));
 
+            CharacterController controller = character.Body;
             CharacterMotor3D.GroundContact ground = motor.Ground;
             ActorMotionFlags flags = ActorMotionFlags.Sampled;
             if (ground.IsGrounded) { flags |= ActorMotionFlags.Grounded; }
-            byte world = _table.Worlds.GetOrAdd(character.gameObject.scene.GetPhysicsScene());
-            ActorMotion3D motion = new ActorMotion3D(motor.Velocity, world, flags, _table.Surfaces.GetOrAdd(ground.Surface));
+            if (controller.enabled) { flags |= ActorMotionFlags.BodyEnabled; }
+            byte sceneSlot = _table.Scenes.GetOrAdd(character.gameObject.scene);
+            ActorMotion3D motion = new ActorMotion3D(motor.Velocity, sceneSlot, flags, _table.Surfaces.GetOrAdd(ground.Surface));
 
             // 足元と同じく Transform から求める。Collider.bounds は物理の同期前だと瞬間移動の直前の位置を返すため使わない。
-            CharacterController controller = character.Body;
             Transform bodyTransform = controller.transform;
             Vector3 scale = bodyTransform.lossyScale;
             float radius = controller.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));

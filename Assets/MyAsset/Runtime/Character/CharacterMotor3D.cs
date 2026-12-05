@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -48,6 +49,8 @@ namespace Game.Runtime
         private CharacterController _controller;
         private CharacterActor3D _statusOwner;
         private GroundContact _groundFromMove;
+        private List<ActorRef> _actorsTouchedByMove;
+        private ActorRef _contactOwner;
         private Collider _wallFromMove;
         private Vector3 _wallNormal;
         private double _wallObservedAt;
@@ -78,9 +81,12 @@ namespace Game.Runtime
         internal bool IsFinishingEncounterJump => !IsGrounded && HasCurrentDetachedJump();
         internal bool IsGuarding => TryGetGuardingActor(out _);
 
-        private void Awake()
+        private void Awake() => GetBody();
+
+        internal CharacterController GetBody()
         {
-            _controller = GetComponent<CharacterController>();
+            if (_controller == null) { _controller = GetComponent<CharacterController>(); }
+            return _controller;
         }
 
         private bool TryGetGuardingActor(out ActorRef owner)
@@ -169,6 +175,14 @@ namespace Game.Runtime
 
         private void OnControllerColliderHit(ControllerColliderHit hit)
         {
+            if (hit.collider is CharacterController other && EncounterCombat3D.HasEnabledEncounters
+                && _statusOwner != null && GameManager.Actors != null
+                && GameManager.Actors.TryGet(other.gameObject.GetHashCode(), out ActorRef actor))
+            {
+                _actorsTouchedByMove ??= new List<ActorRef>(2);
+                if (_actorsTouchedByMove.Count == 0) { _contactOwner = _statusOwner.Actor; }
+                if (!_actorsTouchedByMove.Contains(actor)) { _actorsTouchedByMove.Add(actor); }
+            }
             if ((groundLayers.value & (1 << hit.gameObject.layer)) == 0) { return; }
             if (hit.normal.y < _minimumGroundNormalY)
             {
@@ -334,9 +348,15 @@ namespace Game.Runtime
             _minimumGroundNormalY = Mathf.Max(0.01f, Mathf.Cos(_controller.slopeLimit * Mathf.Deg2Rad));
 
             Vector3 previousPosition = transform.position;
+            _actorsTouchedByMove?.Clear();
             Collisions = _controller.Move(displacement);
             Velocity = (transform.position - previousPosition) / deltaTime;
             Ground = verticalDistance <= 0f && (Collisions & CollisionFlags.Below) != 0 ? _groundFromMove : default;
+            // 衝突コールバック中は Transform が移動前を指す。Move が確定した足元・支持床を報告する。
+            if (_actorsTouchedByMove is { Count: > 0 } && _statusOwner != null && _statusOwner.Actor == _contactOwner)
+            {
+                foreach (ActorRef other in _actorsTouchedByMove) { EncounterCombat3D.ReportBodyContact(_statusOwner, other); }
+            }
             if (IsGrounded || (_verticalSpeed > 0f && (Collisions & CollisionFlags.Above) != 0))
             {
                 _verticalSpeed = 0f;

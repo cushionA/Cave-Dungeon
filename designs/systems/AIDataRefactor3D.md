@@ -1,6 +1,6 @@
 # AIデータ構造の再設計とリファクタ計画（3D）
 
-状態: 計画。実装は未着手（2026-12-05 作成）。
+キャラクターの足元・運動・胴は共有の空間表に置く。3DのAIが標的を決めるための射線は、シスターが候補を絞った後に使う。遭遇に参加しただけの相手は、雑魚の既知の標的に加えない。
 対象: 3Dの個体AI・指揮・集団戦が読むデータと、その更新の順序。
 関連: [3Dのデータフロー](AIDataFlow3D.md)・[データコンテナ](DataContainer.md)・[元設計の参考コード](../../Architect/参考コード/AIコード/BrainStatus.cs)
 
@@ -22,11 +22,11 @@
 
 ## 2. 今の構造で困ること
 
-### 2.1 固定更新ごとに全組み合わせの射線を撃っている
+### 2.1 変更前の全組み合わせの射線
 
-`EncounterCombat3D.FixedUpdate` は毎回 `EncounterObservation3D.Capture` を呼ぶ。`Capture` は参加者の全組を回り、敵対する組ごとに `PhysicsScene.Raycast` を1本撃つ。16対32が全員射程内なら、1回の固定更新で約1,024本になる。
+変更前の `EncounterObservation3D.Capture` は参加者の全組を回り、射程内の敵対する組ごとに `PhysicsScene.Raycast` を1本撃っていた。16対32が全員射程内にいると、1回の固定更新で1,024本になった。
 
-[3D観測の計測](../../docs/reports/experiments/2026-12-01_native-3d-observation-profile.md)では、16×32の開けた場面で取得が約0.71ms、味方全員の標的選択が約0.67msだった（Editor、単回測定）。選択は取得済みの目撃を読むだけなのに、取得と同じくらいかかっている。原因は個別に測っていない。候補は、受信者ごとの目撃リストの線形走査、参加者構造体のコピー、タプルの `HashSet` 照会。
+[3D観測の計測](../../docs/reports/experiments/2026-12-01_native-3d-observation-profile.md)では、16×32の開けた場面で取得が約0.71ms、味方全員の標的選択が約0.67msだった（Editor、単回測定）。この測定時点の実装は、受信者ごとに目撃のリストを走査し、タプルの `HashSet` で直接視認を確認していた。区間内の各処理の時間は分けていない。現在の報告と射線の条件は5.5を参照。
 
 ### 2.2 3Dの位置がSoAにない
 
@@ -34,21 +34,21 @@ SoAの `CharacterVitals.position` は `Vector2` で、3Dでは `CompanionTactics
 
 ### 2.3 大きな構造体
 
-サイズはフィールドの型から見積もった概算。実測（`UnsafeUtility.SizeOf`）は移行の最初に行う。
+観測行のサイズはUnityで `UnsafeUtility.SizeOf<AIActorObservation>()` を使って測った。ほかはフィールドの型からの見積もり。
 
 | 構造体 | 概算 | 中身 | AIが実際に読む部分 |
 |---|---:|---|---|
 | `CharacterBaseStats`（SoA列） | 約430B | 基礎値・能力値に、`CombatStats` と `MoveParams` を丸ごと内包 | なし（登録・レベルアップ・装備変更時だけ） |
 | `CombatStats`（SoA列） | 約290B | 7属性の攻撃・防御（各28B）、ガード（約44B）、状態異常耐性15種（約188B） | 攻撃・防御の合計と弱点だけ |
 | `CharacterVitals`（SoA列） | 約52B | 現在値と最大値、2D位置、レベル、回復速度 | 現在値の割合 |
-| `AIActorObservation`（観測） | 約80〜90B | 参照・2D位置・2D物理空間・フラグ・各割合・攻防 | 判断ごとに一部 |
+| `AIActorObservation`（観測） | 88B（Unity 6000.6.8f1 Linux Editorで実測） | 参照・2D位置・2D物理空間・フラグ・各割合・攻防 | 判断ごとに一部 |
 | `EncounterObservation3D.Participant` | 約80B | 管理参照（`CharacterController`、`Collider`）と位置 | 位置・陣営・物理空間 |
 | `ActorRef` | 16B | `int` ハッシュ + `long` 世代 | 全部（参照なので） |
 
 大きいこと自体より、次の3点が問題になる。
 
 - **値のコピー**: `TryGetVitals` などの `out` や、辞書の `TryGetValue` は構造体全体をコピーする。
-- **キャッシュの無駄**: `CombatStats` から攻撃・防御の56Bを読むのに、1体あたり290Bの行をまたぐ。
+- **攻防の読み取り**: 仲間の観測は既存SoAの `GetCombatStats` から参照を受け取り、7属性の攻撃・防御を使う。行全体のサイズと、実際にCPUがキャッシュへ読み込む量は別に計測する。
 - **Jobへの複写**: 今のBurst経路は観測を約20本の `NativeArray` へ毎tick複写する。[判断の計測](../../docs/reports/experiments/2026-11-24_ai-terrain-gimmicks.md)では100体で「コピーとスケジュール」が0.335msで、Burst全体の中で最も大きい区間だった。
 
 ### 2.4 観測スナップショットの作り方
@@ -56,7 +56,8 @@ SoAの `CharacterVitals.position` は `Vector2` で、3Dでは `CompanionTactics
 - `AIObservationContext` はtickごとに十数個の `Dictionary`（キーはタプルや `ActorRef`）を作り直す。
 - `NativeWorld.TryGetActor` は照会のたびに `AIActorObservation` を組み立て直す。
 - 「誰が自分を狙っているか」の数え上げはO(N)で、全員について行うとO(N²)になる。
-- 3Dの観測の実装が3つある（2Dの `AIObservationCoordinator`、`CompanionTactics3D.Capture`、`EncounterObservation3D`）。
+- 2Dは `AIObservationCoordinator`、3Dは仲間の `CompanionTactics3D` と遭遇の `EncounterObservation3D` が観測する。
+- 仲間の通常判断では、設定を読み込むときにモードごとの条件と遷移先を調べる。追従や無条件ガードだけなら本人の観測で足りる。標的を保持している場合や、敵の数・標的選択などに周囲が必要な場合は全員を走査する。判断で使う候補に射線を遅延し、テストから全可視個体を列挙するときも同じ視認処理を使う。
 
 ### 2.5 モード変更の判断と適用が一体になっている
 
@@ -78,7 +79,7 @@ SoAの `CharacterVitals.position` は `Vector2` で、3Dでは `CompanionTactics
 2. **熱い値と冷たい値を分ける。** 毎フレーム変わる値と、登録・装備変更時だけ変わる値を同じ行に置かない（Fabian『[Data-Oriented Design](https://dataorienteddesign.com/dodbook.pdf)』）。
 3. **1つの列の書き手は1つ。** 書き手と更新頻度を表ごとに決め、列全体に「最後に書いたtick」を1つ持たせる。値ごとに時刻を持つのは、記憶（いつ見たか）の列だけにする。F.E.A.R.のAIも、センサーが観測を時刻付きの事実として共通の作業記憶に書き、計画側はそれを読むだけだった（[Orkin 2005](https://www.cs.uky.edu/~sgware/reading/papers/orkin2005agent.pdf)）。
 4. **参照の持ち方を2種類に限る。** tick内は密なインデックス（`ushort`）。tickをまたぐ参照は世代付きの `ActorRef`。生のハッシュは保存しない。考え方は[世代付きIDの表](https://gamedev.net/tutorials/programming/general-and-gameplay-programming/managing-decoupling-part-4-the-id-lookup-table-r3062)と同じ。
-5. **組み合わせのデータ（N²）は疎に持つ。** 「見えている相手」は観測者ごとの可変長リストを1本の平らな配列に詰める（CSR形式: 開始位置の配列＋中身の配列）。元設計のルール範囲表と同じ形。
+5. **誰が、いつ、相手を知ったかを保つ。** シスターの視認、接触、被弾、号令の標的指定から、その時点で使える情報を陣営に伝える。
 6. **集計は陣営・分隊で1回。** 「敵がどこにいるか」「どこが危ないか」は陣営ごとの表や格子（影響マップ）に1回まとめ、個体はそれを読む（[Mark: Modular Tactical Influence Maps](https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter30_Modular_Tactical_Influence_Maps.pdf)）。
 7. **層ごとに頻度を変える。** 全体方針（指揮）→分隊→個体の順に、上ほど低頻度で判断する。Killzone 2のボットも、戦略AIが命令を出し、個体は命令の範囲で動く階層構成だった（[Verweij 2007](https://www.guerrilla-games.com/read/a-hierarchically-layered-multiplayer-bot-system-for-a-first-person-shooter)）。
 8. **判断エンジンは表を読み、小さな提案を返すだけ。** 世界に書き込まない。適用するかは調停役が決める。
@@ -91,7 +92,8 @@ SoAの `CharacterVitals.position` は `Vector2` で、3Dでは `CompanionTactics
 flowchart LR
     Motor["移動（固定更新）"] --> Pose["姿勢・運動の列"]
     Events["被弾・装備・状態異常"] --> Summary["戦闘要約・記憶の列"]
-    Pose --> Perception["視認の表（CSR）"]
+    Pose --> Perception["シスターの候補選択と射線"]
+    Events --> Knowledge
     Perception --> Knowledge["陣営の既知の敵"]
     Pose --> Influence["影響マップ"]
     Knowledge --> Awareness["個体の周囲集計"]
@@ -106,19 +108,25 @@ flowchart LR
 
 ### 5.2 表の一覧
 
-表はSoA（`SoACharaDataDic`）とは別に持つ `NativeArray` の表で、同じ個体の行を同じスロット番号に置く（理由は「8. 決定事項」）。サイズは1行あたり。
+段階1で追加する共有データはスロット対応と空間の3列。報告は遭遇単位で持つ。以下は未実装の各段階の候補も含む。サイズは1行あたり。
 
-空間の3列（`ActorPose3D`・`ActorMotion3D`・`ActorBody3D`）は**AI専用ではなく、キャラクター空間データの共通の表**として作る。AI以外（戦闘・カメラ・UIなど）の位置やコンポーネントの読み取りは、この表ができた後に [#270](https://github.com/cushionA/Cave-Dungeon/issues/270) で置き換える。そのため、空間の列は固定更新ごとに更新する。
+空間の3列（`ActorPose3D`・`ActorMotion3D`・`ActorBody3D`）は、AIと他のゲーム処理が共用する `NativeArray` に置く。全体で共有する列を増やすのは、次のいずれかを満たすときに限る。
+
+- ひとつの処理が多数のキャラクターの値を並べて読む。
+- Burstジョブがその値を読む。
+- 複数の判断が同じ時点の値を見て結論を出す必要がある。
+
+HP・MP・攻防・陣営・特性は既存の `GameManager.Data`（`SoACharaDataDic`）を参照する。状態異常・バフによる行動制限や倍率はSoAの `CharacterStatusEffects` から、効果ごとの残り時間・付与者・スタック数は `StatusEffectStore` から読む。本人の動作でだけ必要な値は、世代を照合した上で `GetManaged(hash)` から `CharacterActor3D` のキャッシュ済み `Motor`・`Body` を読む。たとえば接地点と地面の法線は移動処理から発動時に取得する。観測者ごとの視認や陣営が受け取った目撃は、誰がいつ知ったかで値が変わるため、個体の空間表とは別に扱う。
 
 | 層 | 表 | 1行の中身 | サイズ | 書き手 | 頻度 | 主な読み手 |
 |---|---|---|---:|---|---|---|
 | 識別 | スロット対応 | `ActorRef` → スロット、スロット → `ActorRef` | 8B＋8B | 登録・解除 | イベント | 全部 |
 | 空間 | `ActorPose3D` | 足元位置、水平向き | 16B | 空間の同期処理 | 固定更新 | 視認、集計、攻撃、（#270後）全般 |
-| 空間 | `ActorMotion3D` | 速度、物理空間スロット、接地状態、接地面ID | 16B | 空間の同期処理 | 固定更新 | 予測、接近経路、（#270後）全般 |
+| 空間 | `ActorMotion3D` | 速度、シーン番号、接地状態、胴の当たり判定の有効ビット、接地面ID | 16B | 空間の同期処理 | 固定更新 | 予測、接近経路、（#270後）全般 |
 | 空間 | `ActorBody3D` | 胴の中心（ワールド座標）、水平半径 | 16B | 空間の同期処理 | 固定更新 | 視認、攻撃範囲、照準 |
 | 状態 | `ActorVitalPercent` | HP・MP・スタミナ・アーマーの割合（各 `byte`） | 4B | AI tick の取得 | AI tick | ルール条件 |
 | 状態（冷） | `ActorCombatSummary` | 攻撃合計、防御合計、弱点、攻撃属性、階級、狙われ上限 | 8B | 装備・状態異常・レベルの変更 | イベント | 標的選択、指揮 |
-| 知覚 | 視認表（CSR） | 観測者ごとの「見えている相手」のインデックス | 2B×件数 | 視認処理 | AI tick（分割） | 既知の敵、集計 |
+| 知覚 | 遭遇の報告 | 報告者、標的の登録世代、取得時点の位置と支持床 | 報告件数による | 遭遇参加者 | 対象を確認した時 | 号令、標的選択、接近、ガード |
 | 知覚 | `FactionTargetKnowledge` | 陣営×相手: 最後に見たtick、報告者、最後の位置 | 20B | 視認処理 | AI tick | 標的選択、指揮 |
 | 集計 | `ActorAwareness` | 最寄りの敵・味方、近くの敵・味方の数、自分を狙う数、見えている敵の数 | 12B | 集計処理 | AI tick | ルール条件 |
 | 記憶 | `ActorMemory` | 最後の攻撃者、最後に攻撃されたtick、ヘイト対象、最後に敵を見たtick | 24B | 被弾・視認 | イベント | ルール条件、指揮 |
@@ -127,7 +135,7 @@ flowchart LR
 | 分隊 | `SquadSummary` | 重心、広がり、人数、交戦中の数、平均HP | 20B | 集計処理 | 2〜4Hz | 指揮、エンジン |
 | 陣営 | 影響マップ | 水平格子ごとの脅威・味方の存在 | 格子1マス4B | 集計処理 | 2〜4Hz | 指揮、位置取り |
 
-48体（16対32）での目安は、毎tick読む個体の表が1体あたり約90B、全体で約4KB。視認表は最悪でも48×47件×2B ≒ 4.5KB。今の `AIActorObservation`（約80〜90B）と同じ量を、使う列だけに分けて持つ形になる。
+48体（16対32）での目安は、毎tick読む個体の表が1体あたり約90B、全体で約4KB。旧方式の全員分の視認ビットは48人で384B（48行×8B）。現在は全員の組み合わせを観測する必要がなく、参加者数と実際の報告件数を分けて測る。今の `AIActorObservation`（約80〜90B）と同じ量を、使う列だけに分けて持つ形になる。
 
 ### 5.3 型の案
 
@@ -135,7 +143,7 @@ flowchart LR
 
 ```csharp
 public readonly struct ActorPose3D   { Vector3 feet; float yawRadians; }                          // 16B（実装済み）
-public readonly struct ActorMotion3D { Vector3 velocity; byte worldSlot; ActorMotionFlags flags;
+public readonly struct ActorMotion3D { Vector3 velocity; byte sceneSlot; ActorMotionFlags flags;
                                        ushort groundSurfaceId; }                                // 16B（実装済み）
 public readonly struct ActorBody3D   { Vector3 center; float radius; }                          // 16B（実装済み）
 public struct ActorVitalPercent{ public byte hp, mp, stamina, armor; }                         // 4B
@@ -148,8 +156,9 @@ public struct ActorDecisionState { public ushort modeId, pendingModeId; public i
 ```
 
 - 胴の中心は座標そのものを持つ。足元からの差分で持つと、足元＋差分で丸め誤差が出るため。足元も胴の中心も `Transform` から求める（`Collider.bounds` は物理の同期前だと瞬間移動の直前の位置を返す）。
-- 行に値が書かれたかは `ActorMotionFlags.Sampled` で表す。登録直後や3D以外のキャラクターの行は立たない。
-- 物理空間（`PhysicsScene`）は世界の登録表でスロット番号に変える。接地面の `Collider` も同様に登録表のIDに変える。
+- 高さが必要なときは `ActorBody3D.HeightFromFeet(pose.feet)` で「2 ×（胴中心のY − 足元のY）」を求める。
+- `ActorMotionFlags.Sampled` は有効な3Dの行に立つ。胴の有効ビットは同じ時点の `CharacterController.enabled` を表す。胴を一時無効にしたキャラの位置も引き続き読める。
+- シーン番号はロード中のシーンに割り当てる1バイトの番号。遭遇観測はこれを使い、所属する `Scene` で参加者の範囲を、`PhysicsScene` で射線を調べる物理空間を決める。遭遇範囲を省略した観測では、加算ロードした別シーンが同じ物理空間を共有しても相互に目撃しない。通常の遭遇戦では `EncounterCombat3D.CaptureFrame` が参加者を絞って共通の遭遇範囲を渡すため、範囲にはその指定を使い、各参加者の番号から物理空間を引く。接地面の `Collider` は接地面IDで引く。
 - 「インデックスなし」は `ushort.MaxValue` で表し、「未取得」と「0件」を区別する。
 
 ### 5.4 参照の持ち方
@@ -158,14 +167,15 @@ public struct ActorDecisionState { public ushort modeId, pendingModeId; public i
 - **tickをまたぐ**: `ActorRef`。世代を `long` から `uint` にすると16Bから8Bになる。世代は登録ごとに1増える通し番号（`ActorRegistry._nextGeneration`）なので、約43億回の登録まで重複しない。
 - **境界での確認**: 記憶の参照（攻撃者・ヘイト）をtick内のインデックスに変えるときに、世代を照合する。今の `AIDecisionResult` の tick・revision の照合はそのまま残す。
 
-### 5.5 視認の表
+### 5.5 遭遇の報告とシスターの視認
 
-1. **距離で候補を絞る**: 水平面の格子（セル2〜4m）に全員を入れ、敵対する組で射程内のものだけを候補にする。
-2. **観測者を分けて更新する**: 1回のAI tickで更新するのは観測者の一部（例: `(スロット + tick) % 4 == 0`）。見えなくなったことは「最後に見たtick」で判断するので、更新されなかった組は前回の結果を保つ。
-3. **射線をまとめて撃つ**: 候補の組を `RaycastCommand` の配列にして [`RaycastCommand.ScheduleBatch`](https://docs.unity.com/en-us/engine/6000.3/script-reference/unityengine/raycastcommand/schedulebatch.md) で一括実行する。キャラクターの体を遮蔽レイヤーから外しておけば、「何にも当たらない＝見える」で判定でき、当たった `Collider` を照合する必要がなくなる。
-4. **結果を陣営の表へまとめる**: 見えた組から `FactionTargetKnowledge`（陣営×相手）を更新する。味方の報告はこの表を読むことと同じになり、今の `TryChooseSighting` の線形走査は「陣営の既知の敵（多くて32件）を距離で選ぶ」処理になる。
+遭遇では参加資格と現時点の足元・胴・支持床を確認する。陣営が標的を知るきっかけは、実際の接触、被弾、発令者による標的指定、シスターからの報告。爆発物の試作室では、配置に指定した敵射手へ開始時の騎士の位置を一度伝える。移動に使うのは報告時の位置で、相手が遮蔽の裏を移動しても、次の報告を受けるまでは追跡先を更新しない。個体の登録世代、遭遇範囲、物理空間を照合する。常駐する報告は敵ごとの最新1件にまとめる。
 
-固定更新を50Hz、AI tickを10Hz、観測者を4分割とすると、16対32の射線は固定更新1回あたり約1,024本から、平均で約1,024 ÷ 5 ÷ 4 ≒ 51本になる（距離で絞る前の上限）。この試算は計測で確かめる。
+シスターが「見える敵のうちHP割合が最も低い敵」を選ぶ場合、陣営・生存・距離で候補を絞り、HP割合の低い順に遮蔽を調べ、最初に見えた相手を選ぶ。見える人数を知る条件は対象になり得る全員を確認する。自身の状態だけで判断できる行動には射線が要らない。
+
+雑魚は既知の標的への攻撃開始時に、行動可能か、射程や足場などの条件が整っているかを確認する。発射後は弾が通った区間と壁や身体との衝突で命中先を決める。壁に撃ち続けた射手が位置を変える挙動は別件で扱う。[Issue #277](https://github.com/cushionA/Cave-Dungeon/issues/277)
+
+従来の密集48体では1観測あたり1,024本を撃ち、射線だけで403〜426 µsを使っていた。[変更前の計測](../../docs/reports/experiments/2026-12-01_native-3d-observation-profile.md#48体の密集分散と観測の内訳)
 
 ### 5.6 陣営・分隊の集計
 
@@ -219,19 +229,18 @@ public interface ICommandDecider // 指揮。分隊・陣営の表を読み、�
 
 | 時機 | 処理 | 書く表 |
 |---|---|---|
-| 固定更新の最後（全員の移動の後） | 空間の同期処理が、登録済みの全キャラクターの姿勢・運動を1回でまとめて書く | `ActorPose3D`、`ActorMotion3D` |
+| 固定更新の最後（全員の移動の後） | 空間の同期処理が、登録済みの全キャラクターの姿勢・運動・胴を1回でまとめて書く | `ActorPose3D`、`ActorMotion3D`、`ActorBody3D` |
 | イベント | 被弾・装備・状態異常・登録 | `ActorMemory`、`ActorCombatSummary`、スロット対応 |
-| AI tick（約10Hz） | ①割合の取得 → ②視認（分割、射線を一括実行）→ ③陣営の既知の敵 → ④周囲の集計 → ⑤行動ルールの判断 → ⑥結果の照合と実行 | `ActorVitalPercent`、視認表、`FactionTargetKnowledge`、`ActorAwareness` |
+| AI tick（将来案、約10Hz） | ①割合の取得 → ②シスターの候補と必要な射線→ ③陣営の既知の敵 → ④周囲の集計 → ⑤行動ルールの判断 → ⑥結果の照合と実行 | `ActorVitalPercent`、視認表、`FactionTargetKnowledge`、`ActorAwareness` |
 | 2〜4Hz | 分隊の要約と影響マップ → モード・指揮の提案 → 調停と適用 | `SquadSummary`、影響マップ、`ActorDecisionState` |
-
-②の射線を前のtickの終わりに発行し、次のtickの初めに結果を受け取る形にすれば、物理の待ち時間をメインスレッドから外せる。そのぶん結果は1tick古くなるが、すべての値にtickが付くので判断側は古さを判定できる。
 
 空間の列の書き手は、各キャラクターの移動処理ではなく、固定更新の最後に動く1つの同期処理にする。各キャラクターが自分の移動の後に書く形だと、`FixedUpdate` の実行順しだいで、同じ表の中に今回の値と前回の値が混ざるため。同期処理は全員の移動が終わった後に1回だけ走り、表全体に同じ固定更新の番号を付ける。
 
 - `Update`・`LateUpdate` で読む処理（カメラ・UIなど）は、その固定更新の最新の値を読む。
 - 次の固定更新の `FixedUpdate` で読む処理（AIなど）は、1回前の固定更新の終わりの値を読む。全員が同じ時点の値になる。
-- 観測などが「その時点の位置」を必要とする場合は、同じ書き手に全行の書き直しを頼める（`GameManager.SampleCharacterSpatial`）。書き手は1つのまま、書く時機が増えるだけ。段階1の `EncounterObservation3D` は、既存の挙動（観測した瞬間の位置を使う）を保つためにこれを使う。段階2で、固定更新の最後の値で足りるかを判断する。
-- 射線は物理側の位置を使うので、射線を撃つ処理は今までどおり `Physics.SyncTransforms` が要る。
+- 固定更新の合間にワープした場合は、移動と胴の有効状態の復元が済んだ時点で `CharacterSpatialSampler3D.Sample` にその1体の行を書き直させる。全行の更新番号は進めない。
+- 観測などが「その時点の位置」を必要とする場合は、同じ書き手に全行の書き直しを頼める（`GameManager.SampleCharacterSpatial`）。書き手は1つのまま、書く時機が増えるだけ。遭遇の観測でも、生成・瞬間移動の直後に観測した位置を使うためにこの同期を行う。
+- 遭遇でシスターが射線を確認する場合は、候補を絞ってから `Physics.SyncTransforms` で物理側の位置をそろえる。
 
 ## 7. 移行の手順
 
@@ -240,8 +249,8 @@ public interface ICommandDecider // 指揮。分隊・陣営の表を読み、�
 | 段階 | 内容 | 完了の条件 |
 |---|---|---|
 | 0. 2Dの撤去 | 2Dの実行経路を撤去する（[#271](https://github.com/cushionA/Cave-Dungeon/issues/271)。AIの経路は段階3より前に外す） | 3Dの観測・遭遇のテストが通る。構造体サイズの実測値を記録する |
-| 1. 空間の列（実装済み、Unityでのテスト実行待ち） | スロット対応、物理空間と接地面の番号付け、`ActorPose3D`・`ActorMotion3D`・`ActorBody3D` を追加（`Core/Spatial/`）。`GameLoop` の固定更新フェーズの最後に `CharacterSpatialSampler3D` が全行を書き、`EncounterObservation3D` の参加者情報が表を読む | 表の位置と `Transform` が一致する。解除時の詰め替えで別個体の行が混ざらない |
-| 2. 視認の表 | 距離の格子、観測者の分割、`RaycastCommand` の一括実行、CSRの視認表、`FactionTargetKnowledge`。`SightingsFor`・`CanSee`・`TryChooseSighting` の公開APIは残し、中身を差し替える | 既存の観測テストの結果（目撃元・tick・位置・支持床）が一致する。16×32で取得と選択の時間を比べる |
+| 1. 空間の列 | スロット対応、シーンと接地面の番号付け、`ActorPose3D`・`ActorMotion3D`・`ActorBody3D` を追加（`Core/Spatial/`）。`GameLoop` の固定更新フェーズの最後に `CharacterSpatialSampler3D` が全行を書き、`EncounterObservation3D` の参加者情報が表を読む | 表の位置と `Transform` が一致する。解除時の詰め替えで別個体の行が混ざらない |
+| 2. 報告と射線 | 遭遇は取得時点の報告を使い、シスターは条件と優先順位で絞った相手を確認する | 密集時・分散時とも雑魚の全組照会は0回。シスターの遮蔽時の候補繰り下げ、世代違い、壁に当たった実弾を確認する |
 | 3. 観測スナップショットの縮小 | `AIActorObservation` を列に分け、判断カーネルが列を読む。タプルキーの辞書を密な配列に置き換える。`CompanionTactics3D.Capture` を共通の表に統合し、観測の実装を1つにする | 同期とBurstで、全AIの標的・行動・発行回数が一致する |
 | 4. 戦闘要約 | `ActorCombatSummary` をイベントで更新し、AIが `CombatStats` を直接読まないようにする | 装備変更・状態異常の前後で要約と元の値が一致する |
 | 5. 判断状態と調停 | `ActorDecisionState`、モードID、`IModeDecider` のルール版、`ModeArbiter`。モードを書き換える経路をすべて調停役経由にする | 遷移ルール・手動・号令・遭遇の指揮が同じ優先度で裁かれる。最低滞在時間と取り消し区間のテスト |
@@ -255,7 +264,7 @@ public interface ICommandDecider // 指揮。分隊・陣営の表を読み、�
 
 | 範囲 | 担当 |
 |---|---|
-| 段階1〜5（AIのデータフロー改善: 空間の列、視認の表、観測の統合と縮小、戦闘要約、判断状態とモード判断の切り離し） | このタスク |
+| 段階1〜5（AIのデータフロー改善: 空間の列、遭遇の報告、観測の統合と縮小、戦闘要約、判断状態とモード判断の切り離し） | このタスク |
 | 段階0（2Dの撤去） | [#271](https://github.com/cushionA/Cave-Dungeon/issues/271) |
 | AI以外のキャラ情報の読み取りの置き換えと機械検出 | [#270](https://github.com/cushionA/Cave-Dungeon/issues/270) |
 | 段階6（分隊・陣営の集計と指揮の層） | [#272](https://github.com/cushionA/Cave-Dungeon/issues/272) |
@@ -265,15 +274,13 @@ public interface ICommandDecider // 指揮。分隊・陣営の表を読み、�
 
 ### 依存: キャラ情報の読み取りのデータコンテナ接続
 
-AI以外も含め、キャラクターの位置やコンポーネントを `Transform`・`GetComponent`・管理オブジェクト経由で読む箇所を、表の読み取りに置き換える作業を [#270](https://github.com/cushionA/Cave-Dungeon/issues/270) に分けた。全体の性能にはAIの高速化より大きく効く見込みで、どの読み取りが毎フレームの経路にあるかは要調査。段階1の空間の列はこのissueと共有し、段階1と段階3は #270 の接続を前提にする。
-
-新しい直接読みの追加は、既存のlint（`tools/lint_check.py`）にルールを足し、CIの差分検査で止める（既存の箇所は移行で減らす）。方針の詳細は #270 に書いた。
+位置やコンポーネントの読み取りの移行は、5.2の基準で対象を選ぶ。CIで機械検出するのは、**ループの中で他キャラのコンポーネントを読む箇所**に限る。本人のモーターを使う移動処理や、一度だけ行う参照の取得は対象外。実装と既存箇所の移行は [#270](https://github.com/cushionA/Cave-Dungeon/issues/270) で扱う。
 
 ## 8. 決定事項
 
 2026-12-05 に決めた内容。
 
-1. **AI表の置き場所**: SoAには足さず、AI専用の `NativeArray` の表を別に持つ。Burstの判断がそのまま読めて毎tickの複写がなくなり、外部パッケージ（ODC）のソース生成の仕様に縛られない。登録・解除のとき、SoAとAI表の詰め替えを同じ処理で揃える。
+1. **共有表と既存のSoA**。段階1の空間表は `NativeArray` で持ち、登録・解除をSoAと同じ経路で扱う。以後の列の採用は5.2の条件で決める。特定の戦術やアクションだけが使う属性は既存の格納先を参照できる。
 2. **2Dの撤去範囲**: AIに限らず全部撤去する。影響範囲の調査も含めて [#271](https://github.com/cushionA/Cave-Dungeon/issues/271) で進め、範囲が広すぎる部分は前提と残タスクを残して別のissueに分ける。
 3. **`ActorRef` の世代**: `uint` にする（8B、[#275](https://github.com/cushionA/Cave-Dungeon/issues/275)）。世代は登録ごとに1増える通し番号なので、約43億回の登録まで重複しない。新しい表は `ActorRef` を型のまま持つので、縮小の前後で表の作り直しは要らない。
 4. **判断エンジンの入出力**: エンジンは「データをもとに選択肢から1つを選ぶ」ものと想定し、`ModeProposal` と `CommandProposal` の形で受ける。そのためにモード判断を行動判断から切り離す（5.7）。特定のエンジンには合わせない。使うエンジンは未定で、入力の変換はエンジン側の実装（`IModeDecider`・`ICommandDecider` の中）で行う。

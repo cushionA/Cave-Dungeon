@@ -83,8 +83,9 @@ namespace Game.Core
                 _targetRequiringPlayerLock = default;
                 return;
             }
-            if (current.IsValid && _observation.TryGetActor(current.Hash, out AIActorObservation target)
-                && target.actor == current && AIQueryKernel.IsPlayerLockedEnemy(owner, target)) { return; }
+            if (current.IsValid && _observation.TryGetCandidate(current.Hash, out AIActorObservation target)
+                && target.actor == current && AIQueryKernel.IsPlayerLockedEnemy(owner, target)
+                && _observation.ConfirmSight(current)) { return; }
 
             // 標的と行動は別タイマー。既発動の行動は完了させ、次の行動判定は新しい標的で行う。
             InvalidateDecision();
@@ -173,7 +174,7 @@ namespace Game.Core
         /// </summary>
         public void Tick(float deltaTime, List<int> candidates, float currentTime)
         {
-            if (!AdvanceTimers(deltaTime, out bool targetDue, out bool actionDue)) { return; }
+            if (!AdvanceTimers(deltaTime, out bool targetDue, out bool actionDue) || (!targetDue && !actionDue)) { return; }
             if (_observation != null) { EvaluateObserved(candidates, targetDue, actionDue); return; }
             if (targetDue) { EvaluateTarget(candidates, currentTime); }
             if (actionDue) { EvaluateAction(currentTime); }
@@ -276,7 +277,7 @@ namespace Game.Core
         {
             AIManagedWorld world = new AIManagedWorld { observation = _observation };
             AIManagedProgram program = new AIManagedProgram { mode = _compiledMode };
-            AIManagedCandidates input = new AIManagedCandidates { hashes = candidates ?? _observation.ActorHashes };
+            AIManagedCandidates input = new AIManagedCandidates { observation = _observation, hashes = candidates ?? _observation.CandidateHashes };
             AIDecisionResult result = AIQueryKernel.Decide(_ownerHash, CurrentTargetHash,
                 selectTarget, selectAction, ref world, ref program, ref input);
             result.owner = _owner;

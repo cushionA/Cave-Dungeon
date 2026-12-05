@@ -38,15 +38,37 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Register_WhenActorEnabled_WritesItsCurrentFeetCenterAndWorld()
+        public IEnumerator Register_WhenActorEnabled_WritesItsCurrentFeetCenterAndScene()
         {
             CharacterActor3D actor = CreateActor("Registered", new Vector3(1f, 0f, 2f));
 
             AssertRowMatches(actor);
             Assert.That(GameManager.Spatial.TryGetSampled(actor.Actor, out _, out ActorMotion3D motion, out _), Is.True);
-            Assert.That(GameManager.Spatial.Worlds.TryGetScene(motion.worldSlot, out PhysicsScene world), Is.True);
+            Assert.That(motion.IsBodyEnabled, Is.True);
+            Assert.That(GameManager.Spatial.Scenes.TryGetScene(motion.sceneSlot, out Scene scene, out PhysicsScene world), Is.True);
+            Assert.That(scene, Is.EqualTo(_room));
             Assert.That(world, Is.EqualTo(_room.GetPhysicsScene()));
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator FixedStep_WhenBodyEnabledChanges_RecordsFlagAndKeepsSpatialRow()
+        {
+            CharacterActor3D actor = CreateActor("Toggled body", new Vector3(0f, 3f, 0f));
+            actor.transform.localScale = Vector3.one * 1.5f;
+            actor.Body.enabled = false;
+            yield return new WaitForFixedUpdate();
+
+            Assert.That(GameManager.Spatial.TryGetSampled(actor.Actor, out ActorPose3D pose, out ActorMotion3D motion,
+                out ActorBody3D body), Is.True);
+            Assert.That(motion.IsBodyEnabled, Is.False);
+            Assert.That(body.HeightFromFeet(pose.feet), Is.EqualTo(2.4f).Within(1e-4f));
+
+            actor.Body.enabled = true;
+            yield return new WaitForFixedUpdate();
+
+            Assert.That(GameManager.Spatial.TryGetSampled(actor.Actor, out _, out motion, out _), Is.True);
+            Assert.That(motion.IsBodyEnabled, Is.True);
         }
 
         [UnityTest]
