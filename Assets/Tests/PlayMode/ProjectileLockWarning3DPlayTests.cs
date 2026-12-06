@@ -109,6 +109,29 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Warning3D_WhenTargetLeavesTheProjectileWorld_ClearsAndStaysClearAfterUnload()
+        {
+            ActorRef target = _knight.Actor;
+            SpawnAt(_caster, _knight.Body.bounds.center + Vector3.forward * 3f, Vector3.back, target);
+            Assert.That(GetWarningLease(target), Is.Positive);
+
+            _otherRoom = SceneManager.CreateScene("Lock target destination", new CreateSceneParameters(LocalPhysicsMode.Physics3D));
+            SceneManager.MoveGameObjectToScene(_knight.gameObject, _otherRoom);
+            Step(0.02f);
+
+            ProjectileManager3D manager = GameManager.Projectiles3D;
+            manager.CollectLockWarnings(target, _warnings);
+            Assert.That(_warnings, Is.Empty);
+            Assert.That(manager.ActiveCount, Is.EqualTo(1));
+
+            yield return SceneManager.UnloadSceneAsync(_otherRoom);
+
+            Assert.That(GameManager.Spatial.TryGetSlot(target, out _), Is.False);
+            manager.CollectLockWarnings(target, _warnings);
+            Assert.That(_warnings, Is.Empty);
+        }
+
+        [UnityTest]
         public IEnumerator WarningHud3D_WhenMarkedHostileShotEntersRange_ShowsOnlyItsApproachingLease()
         {
             Vector3 center = _knight.Body.bounds.center;

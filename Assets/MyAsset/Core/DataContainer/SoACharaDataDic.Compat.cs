@@ -8,7 +8,8 @@ namespace Game.Core
     {
         internal CharacterSpatialTable Spatial { private get; set; }
 
-        /// <summary>共有の平面位置を読む。サンプルのない旧データにはVitalsの位置を使う。</summary>
+        /// <summary>個体の移動平面の位置を返す。3DはワールドXZ、旧2DはワールドXY。</summary>
+        /// <remarks>空間サンプルのない旧データでは <see cref="CharacterVitals.position"/> を使う。</remarks>
         public Vector2 GetPlanarPosition(int hash) =>
             Spatial != null && Spatial.TryGetPlanarPosition(hash, out Vector2 position)
                 ? position : GetVitals(hash).position;

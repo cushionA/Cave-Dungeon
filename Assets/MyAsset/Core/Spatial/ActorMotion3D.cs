@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Game.Core
@@ -8,6 +9,7 @@ namespace Game.Core
         // Unityのレイヤー番号0〜31をフラグと同じバイトに格納する。
         private const int k_LayerShift = 3;
         private const int k_FlagMask = (1 << k_LayerShift) - 1;
+        private const int k_MaxBodyLayer = byte.MaxValue >> k_LayerShift;
 
         public readonly Vector3 velocity;
         /// <summary><see cref="SceneSlots"/> の番号。0はシーンなし。</summary>
@@ -19,6 +21,10 @@ namespace Game.Core
         public ActorMotion3D(Vector3 velocity, byte sceneSlot, ActorMotionFlags flags, ushort groundSurfaceId,
             int bodyLayer = 0)
         {
+            if (bodyLayer < 0 || bodyLayer > k_MaxBodyLayer)
+            {
+                throw new ArgumentOutOfRangeException(nameof(bodyLayer));
+            }
             this.velocity = velocity;
             this.sceneSlot = sceneSlot;
             _flagsAndBodyLayer = (byte)(((int)flags & k_FlagMask) | (bodyLayer << k_LayerShift));

@@ -81,7 +81,8 @@ namespace Game.Tests.EditMode
         public void CharacterSpatialTable_WhenBodyUsesLayer31_PreservesMotionFlagsAndPlanarPosition()
         {
             ActorRef actor = new ActorRef(21, 1);
-            ActorMotionFlags flags = ActorMotionFlags.Sampled | ActorMotionFlags.BodyEnabled;
+            ActorMotionFlags flags = ActorMotionFlags.None;
+            foreach (ActorMotionFlags value in System.Enum.GetValues(typeof(ActorMotionFlags))) { flags |= value; }
             Assert.That(_table.Add(actor), Is.True);
             Assert.That(_table.TryGetPlanarPosition(actor.Hash, out _), Is.False);
             Assert.That(_table.TryGetSlot(actor, out int slot), Is.True);
@@ -93,6 +94,31 @@ namespace Game.Tests.EditMode
             Assert.That(motion.flags, Is.EqualTo(flags));
             Assert.That(_table.TryGetPlanarPosition(actor.Hash, out Vector2 position), Is.True);
             Assert.That(position, Is.EqualTo(new Vector2(-3f, 7f)));
+        }
+
+        [TestCase(-1)]
+        [TestCase(32)]
+        public void ActorMotion_WhenBodyLayerIsOutOfRange_RejectsTheValue(int layer)
+        {
+            Assert.Throws<System.ArgumentOutOfRangeException>(() =>
+                new ActorMotion3D(default, 1, ActorMotionFlags.Sampled, 0, layer));
+        }
+
+        [Test]
+        public void GetPlanarPosition_WhenSpatialSampleIsMissing_ReturnsTheLegacyXYPosition()
+        {
+            const int hash = 22;
+            CharacterVitals vitals = new CharacterVitals { position = new Vector2(4f, -5f) };
+            using SoACharaDataDic data = new SoACharaDataDic(16);
+            data.Add(hash, vitals, default, default, default);
+            Assert.That(data.GetPlanarPosition(hash), Is.EqualTo(vitals.position));
+
+            using GameManagerCore world = new GameManagerCore();
+            world.Initialize(16);
+            world.RegisterCharacter(hash, vitals, default, default, default);
+            Assert.That(world.Spatial.Count, Is.EqualTo(1));
+            Assert.That(world.Spatial.TryGetPlanarPosition(hash, out _), Is.False);
+            Assert.That(world.Data.GetPlanarPosition(hash), Is.EqualTo(vitals.position));
         }
 
         [Test]

@@ -568,6 +568,7 @@ namespace Game.Runtime
                     && current.direction.sqrMagnitude > 0.001f)
                 {
                     spatial.transform.rotation = Quaternion.LookRotation(new Vector3(current.direction.x, 0f, current.direction.y));
+                    GameManager.SampleCharacterSpatial(spatial);
                 }
                 HandleSpatialExecution(notification, spatial);
                 SyncDefense(owner);

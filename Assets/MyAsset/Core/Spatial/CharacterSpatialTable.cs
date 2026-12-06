@@ -109,6 +109,7 @@ namespace Game.Core
             return false;
         }
 
+        /// <summary>3DはワールドXZ、旧2Dは足元列のXZへ転記したワールドXYを返す。</summary>
         public bool TryGetPlanarPosition(int hash, out Vector2 position)
         {
             if (!IsDisposed && _slotByHash.TryGetValue(hash, out int slot) && _motions[slot].IsSampled)

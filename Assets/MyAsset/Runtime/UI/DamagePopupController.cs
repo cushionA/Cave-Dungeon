@@ -84,9 +84,12 @@ namespace Game.Runtime
             }
 
             Vector2 position = Vector2.zero;
-            if (GameManager.Data != null && GameManager.Data.TryGetValue(defenderHash, out int _))
+            SoACharaDataDic characters = GameManager.Data;
+            if (characters != null && characters.TryGetValue(defenderHash, out _))
             {
-                position = GameManager.Data.GetPlanarPosition(defenderHash);
+                // このポップアップはワールドXY平面に置く2D演出。
+                if (characters.Uses3DPhysics(defenderHash)) { return; }
+                position = characters.GetPlanarPosition(defenderHash);
             }
 
             DamagePopupData popupData = BattleFeedbackFactory.CreateDamagePopup(

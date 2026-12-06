@@ -182,9 +182,9 @@ namespace Game.Runtime
             {
                 TickFixed(Time.fixedDeltaTime, Time.fixedTime);
             }
-            else if (_manager.gameObject.activeInHierarchy)
+            else
             {
-                // GameManagerのtickを止めても、各MonoBehaviourの3D移動は続く。
+                // マネージャーの共有tickを止めても、別のGameObjectにいる3Dキャラクターは動き続ける。
                 GameManager.SampleCharacterSpatial();
             }
         }

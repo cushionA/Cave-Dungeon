@@ -667,10 +667,15 @@ namespace Game.Runtime
         }
 
         private bool IsSpatialTargetEligible(Shot shot, ActorRef actor, in ActorMotion3D motion)
+            => IsTargetAllowed(shot.shape, shot.context, actor, motion.BodyLayer);
+
+        // 誘導・警告と実際の接触で、陣営・生存状態・レイヤーの条件を共有する。
+        private bool IsTargetAllowed(in AttackProfile3D shape, in AttackContext context, ActorRef actor, int bodyLayer)
         {
-            CharacterFlags flags = _data.GetFlags(actor.Hash);
-            return flags.ActState != ActState.Dead && (shot.shape.targetLayers.value & (1 << motion.BodyLayer)) != 0
-                && AttackTargetRules.CanAffect(shot.context, actor, flags.Belong);
+            ref readonly CharacterFlags flags = ref _data.GetFlags(actor.Hash);
+            return flags.ActState != ActState.Dead && !flags.IsVanished
+                && (shape.targetLayers.value & (1 << bodyLayer)) != 0
+                && AttackTargetRules.CanAffect(context, actor, flags.Belong);
         }
 
         private CharacterActor3D GetEligibleActor(Shot shot, ActorRef actor)
@@ -679,11 +684,10 @@ namespace Game.Runtime
         private CharacterActor3D GetEligibleActor(PhysicsScene world, in AttackProfile3D shape, in AttackContext context,
             ActorRef actor)
         {
-            if (!actor.IsValid
-                || !CombatDataHelper.CanAffectTarget(context, actor, _data, GameManager.Actors)
+            if (_data == null || GameManager.Actors?.IsCurrent(actor) != true
                 || _data.GetManaged(actor.Hash) is not CharacterActor3D body || body == null
-                || body.Actor != actor || !body.IsAlive || _data.GetFlags(actor.Hash).ActState == ActState.Dead || !body.Body.enabled
-                || (shape.targetLayers.value & (1 << body.Body.gameObject.layer)) == 0
+                || body.Actor != actor || !body.IsAlive || !body.Body.enabled
+                || !IsTargetAllowed(shape, context, actor, body.Body.gameObject.layer)
                 || body.gameObject.scene.GetPhysicsScene() != world)
             {
                 return null;
