@@ -1107,15 +1107,10 @@ main に取り込まれた「仕様確定版」は新仕様 (perTargetHitLimit �
 
 ## PR #90 で撤回・スコープ外とした項目（2026-04-26）
 
-- [ ] 🟡⚠ **Issue #78 M2 再対応: 同フレーム多段ヒットで Flinch 反映前に raw 直撃**
-  - **背景**: PR #90 で `_armorBrokenThisFrame` フラグで「armor 削り切ったヒット直後の同フレーム後続を skip」する形で対処したが、「アーマー 0 状態への通常被弾」も skip してしまい `DamageReceiver_ActionArmor_ConsumedAcrossMultipleHits` 等の Flinch 期待を破壊。本 PR で**撤回済み**
-  - **仕様**: 正攻法で再実装する選択肢:
-    1. `ActState=Flinch` 書き込みを「次フレーム」ではなく即フレーム反映する設計改修
-    2. 「armor 削り切ったヒット ID」をトラッキングして、その直後の 1 発のみ skip する (連続ヒットによるアーマー 0 状態は通常処理)
-    3. M2 自体を仕様として認める (同フレーム 2 発目は raw 直撃するが、設計上問題なしとする)
-  - **対象ファイル**: `Assets/MyAsset/Runtime/Combat/DamageReceiver.cs` (撤回コメントマーカー `[REVERTED PR #90 / Issue #78 M2]` で位置特定可)
-  - **関連PR**: #90 (撤回済み)、Issue #78 (M2 セクション)
-  - **優先度**: 🟡 (現状はテスト Pass、ゲームプレイ実用上の影響度は要評価)
+- [x] 🟡✓ **Issue #78 M2: 同フレームの多段被弾にひるみを即時反映する**
+  - PR #90 ではアーマーが0になったフレームの後続ヒットを飛ばした結果、通常の被弾も除外されたため修正を撤回した。
+  - `HitResolver` はアクションアーマーを破壊したヒットの解決中に `ActState.Flinch` を書き込む。同じフレームの次のヒットは、更新済みのフラグからひるみ中のダメージを計算する。[実装コミット](https://github.com/cushionA/Cave-Dungeon/commit/02a87de4)
+  - `HitResolver_ActionArmorBreak_InterruptsOnceAndFlinchRemovesArmorOnNextHit` が、連続した解決でひるみが反映され、行動を再び中断しないことを確認する。[Issue #78](https://github.com/cushionA/Cave-Dungeon/issues/78)
 
 - [ ] 🟡⚠ **WallKick PlayMode 結合テスト 3 件 failure (main 既存問題)**
   - **背景**: `Integration_WallKickTests.cs` の以下 3 件が PlayMode で fail。PR #90 では `AdvancedMovementLogic.TryWallKick` / `IsTouchingWall` を未変更のため main 既存問題と判断
