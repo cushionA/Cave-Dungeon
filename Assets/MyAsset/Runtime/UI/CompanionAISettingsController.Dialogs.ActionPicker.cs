@@ -20,8 +20,6 @@ namespace Game.Runtime
         // UseItem は Instant タブから分離して独立したアイテム選択タブにする。
         // =========================================================================
 
-        private const string k_ShootExplosiveLabel = "爆発物を撃つ";
-
         /// <summary>
         /// 行動ピッカーのタブ識別子。ActionExecType と 1:1 ではなく、
         /// アイテム使用は InstantAction.UseItem の別タブとして扱う。
@@ -188,13 +186,12 @@ namespace Game.Runtime
             for (int vi = 0; vi < values.Length; vi++)
             {
                 InstantAction action = values[vi];
-                if (action == InstantAction.UseItem)
+                if (action == InstantAction.UseItem || action == InstantAction.InteractObject)
                 {
                     continue;
                 }
                 int paramId = (int)action;
-                string label = action == InstantAction.InteractObject ? k_ShootExplosiveLabel
-                    : ActionSlotLabelTable.GetInstantActionLabel(action);
+                string label = ActionSlotLabelTable.GetInstantActionLabel(action);
 
                 Button item = new Button(() =>
                 {
@@ -211,11 +208,11 @@ namespace Game.Runtime
                 item.tooltip = action switch
                 {
                     InstantAction.Dodge => "攻撃をかわすために回避行動を取ります。",
-                    InstantAction.InteractObject => "射線が通り、狙った敵に爆風が届く爆発物を撃ちます。味方を巻き込まずに撃てる爆発物がない場合は、次のルールへ進みます。",
+                    InstantAction.ShootExplosive => "射線が通り、狙った敵に爆風が届く爆発物を撃ちます。味方を巻き込まずに撃てる爆発物がない場合は、次のルールへ進みます。",
                     _ => string.Empty,
                 };
                 item.AddToClassList("action-picker-item");
-                if (action == InstantAction.InteractObject && companion3D != null && !companion3D.HasExplosiveTacticSetup)
+                if (action == InstantAction.ShootExplosive && (companion3D == null || !companion3D.HasExplosiveTacticSetup))
                 {
                     item.SetEnabled(false);
                     item.tooltip = "シーンで射撃と爆発物が設定されたシスターで使えます。";

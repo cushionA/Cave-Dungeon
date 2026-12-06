@@ -929,13 +929,6 @@ namespace Game.Runtime
 
         private string ResolveActionSlotLabel(ActionSlot slot)
         {
-            if (slot.execType == ActionExecType.Instant && slot.paramId == (int)InstantAction.InteractObject
-                && (string.IsNullOrEmpty(slot.displayName)
-                    || slot.displayName == ActionSlotLabelTable.GetInstantActionLabel(InstantAction.InteractObject)))
-            {
-                return k_ShootExplosiveLabel;
-            }
-
             // displayName 優先
             if (!string.IsNullOrEmpty(slot.displayName))
             {

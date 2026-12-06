@@ -15,7 +15,7 @@ namespace Game.Core
         Follow,
         Retreat,
         Flee,
-        InteractObject,
+        ShootExplosive,
     }
 
     public enum ActionVariant : byte
@@ -77,7 +77,7 @@ namespace Game.Core
                 switch (slot.paramId)
                 {
                     case (int)InstantAction.Dodge: command.kind = ActionCommandKind.Dodge; break;
-                    case (int)InstantAction.InteractObject: command.kind = ActionCommandKind.InteractObject; break;
+                    case (int)InstantAction.ShootExplosive: command.kind = ActionCommandKind.ShootExplosive; break;
                 }
                 return command;
             }

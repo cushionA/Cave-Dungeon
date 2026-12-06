@@ -523,22 +523,27 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator AppliedTactic_InteractObject_DetonatesSafeBarrelBesideObservedEnemy()
+        public IEnumerator AppliedTactic_ShootExplosive_DetonatesSafeBarrelBesideObservedEnemy()
             => CheckExplosiveTactic(allyInBlast: false);
 
         [UnityTest]
-        public IEnumerator AppliedTactic_InteractObject_WithAllyInBlast_FallsBackToGuard()
+        public IEnumerator AppliedTactic_ShootExplosive_WithAllyInBlast_FallsBackToGuard()
             => CheckExplosiveTactic(allyInBlast: true);
 
         [UnityTest]
-        public IEnumerator AppliedTactic_InteractObject_WithInsufficientStamina_FallsBackToGuard()
+        public IEnumerator AppliedTactic_ShootExplosive_WithInsufficientStamina_FallsBackToGuard()
             => CheckExplosiveTactic(allyInBlast: false, shotStaminaCost: 1000f);
 
         [UnityTest]
-        public IEnumerator AppliedTactic_InteractObjectAsDefault_WithAllyInBlast_StartsNoTacticAction()
+        public IEnumerator AppliedTactic_ShootExplosiveAsDefault_WithAllyInBlast_StartsNoTacticAction()
             => CheckExplosiveTactic(allyInBlast: true, explosiveIsDefault: true);
 
-        private IEnumerator CheckExplosiveTactic(bool allyInBlast, float shotStaminaCost = 0f, bool explosiveIsDefault = false)
+        [UnityTest]
+        public IEnumerator SavedTactic_LegacyInteractObject_DoesNotShootConfiguredExplosive()
+            => CheckExplosiveTactic(allyInBlast: false, explosiveIsDefault: true, action: InstantAction.InteractObject);
+
+        private IEnumerator CheckExplosiveTactic(bool allyInBlast, float shotStaminaCost = 0f,
+            bool explosiveIsDefault = false, InstantAction action = InstantAction.ShootExplosive)
         {
             CharacterActor3D knight = Actor("Knight", Vector3.left * 2f, CharacterBelong.Ally, CharacterFeature.Player);
             CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
@@ -574,7 +579,7 @@ namespace Game.Tests.PlayMode
             SetExplosiveField(companion, "explosiveProps", new[] { prop });
             Physics.SyncTransforms();
             Assert.IsTrue(CompanionTactics3D.CanSee(sister, enemy, 15f, LayerMask.GetMask("Default")));
-            companion.SetAIConfig(new CompanionAIConfig
+            CompanionAIConfig config = new CompanionAIConfig
             {
                 modes = new[] { new AIMode
                 {
@@ -586,7 +591,7 @@ namespace Game.Tests.PlayMode
                     } },
                     actions = new[]
                     {
-                        new ActionSlot { execType = ActionExecType.Instant, paramId = (int)InstantAction.InteractObject },
+                        new ActionSlot { execType = ActionExecType.Instant, paramId = (int)action },
                         new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Guard, paramValue = 1f },
                     },
                     actionRules = explosiveIsDefault ? System.Array.Empty<AIRule>() : new[]
@@ -600,7 +605,18 @@ namespace Game.Tests.PlayMode
                     },
                     defaultActionIndex = explosiveIsDefault ? 0 : 1,
                 } },
-            });
+            };
+            if (action == InstantAction.InteractObject)
+            {
+                const string companionId = "legacy-sister";
+                using ExpeditionCompanionAISettings saved = new ExpeditionCompanionAISettings();
+                saved.SetConfirmed(companionId, config);
+                using ExpeditionCompanionAISettings loaded = new ExpeditionCompanionAISettings();
+                ((ISaveable)loaded).Deserialize(((ISaveable)saved).Serialize());
+                Assert.IsTrue(loaded.TryGetConfirmed(companionId, out config));
+                Assert.AreEqual(4, config.modes[0].actions[0].paramId);
+            }
+            companion.SetAIConfig(config);
 
             int enemyHp = GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp;
             int allyHp = GameManager.Data.GetVitals(ally.Actor.Hash).currentHp;
@@ -611,7 +627,7 @@ namespace Game.Tests.PlayMode
                 yield return new WaitForFixedUpdate();
             }
 
-            bool expectsShot = !allyInBlast && shotStaminaCost == 0f;
+            bool expectsShot = action == InstantAction.ShootExplosive && !allyInBlast && shotStaminaCost == 0f;
             Assert.That(prop.HasDetonated, Is.EqualTo(expectsShot));
             Assert.That(GameManager.Data.GetDefenseState(owner).isGuarding, Is.EqualTo(!expectsShot && !explosiveIsDefault));
             if (explosiveIsDefault) { Assert.IsFalse(GameManager.Actions.Execution.GetPrimary(owner, out _)); }

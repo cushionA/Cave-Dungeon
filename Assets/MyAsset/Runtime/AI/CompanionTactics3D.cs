@@ -54,6 +54,7 @@ namespace Game.Runtime
         private ulong _lastAttackerLoadRevision;
         private float _motionEnd;
         private long _explosiveObservationTick;
+        private int _explosiveTargetHash;
         private EncounterExplosiveAim3D.Selection _selectedExplosive;
 
         public int ActiveModeIndex => _modes.CurrentModeIndex;
@@ -490,19 +491,23 @@ namespace Game.Runtime
 
         internal static bool Supports(ActionCommandKind kind) => kind is ActionCommandKind.Attack or ActionCommandKind.Cast
             or ActionCommandKind.Follow or ActionCommandKind.MoveToTarget or ActionCommandKind.Retreat
-            or ActionCommandKind.Flee or ActionCommandKind.Guard or ActionCommandKind.Idle or ActionCommandKind.InteractObject;
+            or ActionCommandKind.Flee or ActionCommandKind.Guard or ActionCommandKind.Idle or ActionCommandKind.ShootExplosive;
 
         private bool CanUseObservedAction(ActionSlot slot, int targetHash) => slot.execType != ActionExecType.Instant
-            || slot.paramId != (int)InstantAction.InteractObject || TrySelectExplosive(targetHash);
+            || slot.paramId != (int)InstantAction.ShootExplosive || TrySelectExplosive(targetHash);
 
         private bool TrySelectExplosive(int targetHash)
         {
+            if (_explosiveAim == null || IsExecuting) { return false; }
+            long tick = _observation.Tick;
+            if (_explosiveObservationTick == tick && _explosiveTargetHash == targetHash) { return _selectedExplosive.Prop != null; }
+            _explosiveObservationTick = tick;
+            _explosiveTargetHash = targetHash;
             _selectedExplosive = default;
-            if (_explosiveAim == null || IsExecuting || !_observation.TryGetActor(targetHash, out AIActorObservation target)
+            if (!_observation.TryGetActor(targetHash, out AIActorObservation target)
                 || !GameManager.TryGetTargetSpatial(target.actor, out _, out _, out ActorBody3D body)) { return false; }
-            _explosiveObservationTick = _observation.Tick;
             return _explosiveAim.TrySelect(_owner, target.actor, body.center, _explosiveShot, _explosiveProps,
-                _sightRange, _actions, out _selectedExplosive);
+                _sightRange, _actions, out _selectedExplosive, requireResources: true);
         }
 
         bool IActionCommandBackend.Supports(ActionCommandKind kind) => Supports(kind);
@@ -515,7 +520,7 @@ namespace Game.Runtime
             if (!Supports(command.kind)) { return new ActionDispatchResult(ActionDispatchStatus.Unsupported); }
             if (IsExecuting) { return new ActionDispatchResult(ActionDispatchStatus.Rejected); }
             ActorRef target = _observation.TryGetActor(targetHash, out AIActorObservation captured) ? captured.actor : default;
-            if (command.kind == ActionCommandKind.InteractObject)
+            if (command.kind == ActionCommandKind.ShootExplosive)
             {
                 if ((_selectedExplosive.Prop == null || _explosiveObservationTick != _observation.Tick
                     || _selectedExplosive.Enemy != target) && !TrySelectExplosive(targetHash))

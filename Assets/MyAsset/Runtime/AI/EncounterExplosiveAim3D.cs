@@ -51,7 +51,8 @@ namespace Game.Runtime
         private readonly List<int> _actorHashes = new();
 
         internal bool TrySelect(CharacterActor3D owner, ActorRef enemy, Vector3 targetCenter, AttackInfo attack,
-            ExplosiveProp3D[] props, float sightRange, GameActionRuntime actions, out Selection selection)
+            ExplosiveProp3D[] props, float sightRange, GameActionRuntime actions, out Selection selection,
+            bool requireResources = false)
         {
             selection = default;
             float closest = float.PositiveInfinity;
@@ -67,7 +68,7 @@ namespace Game.Runtime
                 if (!float.IsFinite(distance) || distance > closest
                     || (distance == closest && selection.HitCollider != null
                         && ExplosiveProp3D.CompareContactOrder(candidate.HitCollider, selection.HitCollider) >= 0)
-                    || !actions.CanAimExplosiveShot3D(owner, attack, candidate)) { continue; }
+                    || !actions.CanAimExplosiveShot3D(owner, attack, candidate, requireResources)) { continue; }
 
                 closest = distance;
                 selection = candidate;

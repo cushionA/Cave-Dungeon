@@ -125,7 +125,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator ActionPicker_ShootExplosive_SavesTheInteractionActionSlot()
+        public IEnumerator ActionPicker_ShootExplosive_SavesTheExplosiveActionSlot()
         {
             CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
             GameObject barrel = NewObject("Barrel", Vector3.forward * 4f);
@@ -160,7 +160,7 @@ namespace Game.Tests.PlayMode
             AIMode saved = sister.GetAIConfig().modes[0];
             ActionSlot action = saved.actions[saved.actionRules.Single().actionIndex];
             Assert.AreEqual(ActionExecType.Instant, action.execType);
-            Assert.AreEqual((int)InstantAction.InteractObject, action.paramId);
+            Assert.AreEqual((int)InstantAction.ShootExplosive, action.paramId);
             Assert.AreEqual("爆発物を撃つ", action.displayName);
         }
 
