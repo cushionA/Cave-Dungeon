@@ -27,7 +27,7 @@ namespace Game.Tests.PlayMode
             Assert.IsNotNull(unload);
             _room = default;
             using var presentation = new AttackWarningPresentation();
-            GameObject warning = presentation.ShowGroundImpact(floor);
+            GameObject warning = presentation.ShowGroundImpact(floor).GameObject;
             yield return unload;
 
             Assert.IsNull(warning);

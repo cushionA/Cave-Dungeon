@@ -61,7 +61,7 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(blast.Contains(distant));
             Assert.IsFalse(blast.Contains(below));
 
-            GameObject warning = _presentation.ShowGroundImpact(blast);
+            GameObject warning = _presentation.ShowGroundImpact(blast).GameObject;
             Assert.IsNotNull(warning);
             Assert.AreEqual(_room, warning.scene);
             Assert.That(warning.transform.position.y, Is.EqualTo(4f).Within(0.04f));
@@ -79,7 +79,7 @@ namespace Game.Tests.PlayMode
             CharacterActor3D caster = CreateActor("Platform caster", new Vector3(0f, 0.15f, 0f));
             Settle(caster);
             Assert.IsTrue(GroundAttack3D.TryCreate(caster, 1f, out GroundAttack3D blast));
-            GameObject warning = _presentation.ShowGroundImpact(blast);
+            GameObject warning = _presentation.ShowGroundImpact(blast).GameObject;
             Assert.IsNotNull(warning);
             Vector3 originalCenter = blast.Center;
             float originalWarningY = warning.transform.position.y;
@@ -95,7 +95,7 @@ namespace Game.Tests.PlayMode
             yield return null;
             yield return null;
             Assert.IsFalse(blast.Contains(caster));
-            Assert.IsTrue(warning == null);
+            Assert.IsFalse(warning.activeSelf);
         }
 
         [UnityTest]
@@ -109,24 +109,28 @@ namespace Game.Tests.PlayMode
             Assert.That(fallbackScene, Is.Not.EqualTo(_room));
             int fallbackWarnings = CountWarnings(fallbackScene);
 
-            GameObject warning = _presentation.ShowGroundImpact(blast);
+            GameObject warning = _presentation.ShowGroundImpact(blast).GameObject;
             Assert.That(warning, Is.Not.Null);
             Assert.That(warning.scene, Is.EqualTo(_room));
+            var idleLease = _presentation.ShowGroundImpact(blast);
+            GameObject idleWarning = idleLease.GameObject;
+            idleLease.Hide();
             Sprite sprite = warning.GetComponent<SpriteRenderer>().sprite;
             Texture2D texture = sprite.texture;
             AsyncOperation unload = SceneManager.UnloadSceneAsync(_room);
             Assert.That(unload, Is.Not.Null);
             ArgumentException rejectedMove = null;
             GameObject lateWarning = null;
-            try { lateWarning = _presentation.ShowGroundImpact(blast); }
+            try { lateWarning = _presentation.ShowGroundImpact(blast).GameObject; }
             catch (ArgumentException exception) { rejectedMove = exception; }
+            Assert.That(rejectedMove, Is.Null);
+            Assert.That(lateWarning, Is.Null);
+            Assert.IsTrue(idleWarning == null || !idleWarning.activeSelf);
 
             yield return unload;
             yield return null;
-            Assert.That(rejectedMove, Is.Null);
-            Assert.That(lateWarning, Is.Null);
             Assert.That(CountWarnings(fallbackScene), Is.EqualTo(fallbackWarnings));
-            Assert.IsTrue(warning == null);
+            Assert.IsTrue(warning == null && idleWarning == null);
             Assert.IsTrue(sprite != null && texture != null);
             _presentation.Dispose();
             yield return null;

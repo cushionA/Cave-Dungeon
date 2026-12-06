@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using Unity.PerformanceTesting;
+using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -149,6 +151,106 @@ namespace Game.Tests.PlayMode
             CollectionAssert.AreEquivalent(first, FindCueSources(clip));
             yield return SceneManager.UnloadSceneAsync(_room);
             foreach (AudioSource source in first) { Assert.That(source == null, Is.True); }
+        }
+
+        [UnityTest, Performance]
+        public IEnumerator AttackPresentation3D_ParticleExpiry_ReusesEffectWithoutAllocating()
+        {
+            GameObject effect = new("Pooled hit effect");
+            SceneManager.MoveGameObjectToScene(effect, _otherRoom);
+            ParticleSystem template = effect.AddComponent<ParticleSystem>();
+            template.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+            ParticleSystem.MainModule main = template.main;
+            main.loop = false;
+            main.duration = 0.4f;
+            main.startLifetime = 2f;
+            main.stopAction = ParticleSystemStopAction.Destroy;
+            ParticleSystem.EmissionModule emission = template.emission;
+            emission.enabled = false;
+            AttackPresentationCue cue = new(effect, null);
+
+            AttackPresentation3D.Play(_room, Vector3.zero, Quaternion.identity, cue);
+            Transform pool = null;
+            foreach (GameObject root in _room.GetRootGameObjects())
+            {
+                if (root.name == "[Attack Presentation 3D]") { pool = root.transform; break; }
+            }
+            Assert.That(pool, Is.Not.Null);
+            ParticleSystem instance = pool.Find(effect.name + "(Clone)").GetComponent<ParticleSystem>();
+            instance.Emit(1);
+            yield return new WaitForSeconds(1.3f);
+            Assert.That(instance != null && instance.gameObject.activeInHierarchy, Is.True,
+                "A live particle outlasts the old fixed effect lifetime.");
+
+            using ProfilerRecorder gc = AllocationRecorder();
+            for (int cast = 0; cast < 6; cast++)
+            {
+                instance.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+                yield return null;
+                yield return null;
+                Assert.That(instance != null && !instance.gameObject.activeSelf, Is.True);
+
+                Vector3 position = Vector3.right * (cast + 1);
+                gc.Start();
+                AttackPresentation3D.Play(_room, position, Quaternion.identity, cue);
+                long allocations = FinishAllocationCount(gc);
+                Measure.Custom(new SampleGroup("AttackPresentation.WarmHit.GCAllocations", SampleUnit.Undefined), allocations);
+                Assert.That(allocations, Is.Zero);
+                Assert.That(pool.Find(effect.name + "(Clone)").gameObject, Is.SameAs(instance.gameObject));
+                Assert.That(instance.transform.position, Is.EqualTo(position));
+                Assert.That(instance.particleCount, Is.Zero);
+                Assert.That(instance.isPlaying && instance.gameObject.activeInHierarchy, Is.True);
+                instance.Emit(1);
+                yield return null;
+            }
+
+            yield return SceneManager.UnloadSceneAsync(_room);
+            Assert.That(instance == null, Is.True);
+        }
+
+        [Test]
+        public void AttackPresentation3D_AtVoiceLimit_ReusesOldestEmitter()
+        {
+            AudioClip clip = AudioClip.Create("Voice limit test", 8000, 1, 8000, false);
+            _assets.Add(clip);
+            AttackPresentationCue cue = new(null, clip);
+            for (int i = 0; i < 32; i++)
+            {
+                AttackPresentation3D.Play(_room, Vector3.right * i, Quaternion.identity, cue);
+            }
+            List<AudioSource> initialVoices = FindCueSources(clip);
+            Assert.That(initialVoices, Has.Count.EqualTo(32));
+            AudioSource oldest = initialVoices.Find(source => source.transform.position == Vector3.zero);
+            AudioSource next = initialVoices.Find(source => source.transform.position == Vector3.right);
+
+            AttackPresentation3D.Play(_room, Vector3.forward, Quaternion.identity, cue);
+
+            CollectionAssert.AreEquivalent(initialVoices, FindCueSources(clip));
+            Assert.That(oldest.transform.position, Is.EqualTo(Vector3.forward));
+            Assert.That(next.transform.position, Is.EqualTo(Vector3.right));
+        }
+
+        [UnityTest]
+        public IEnumerator AttackPresentation3D_WithDormantParticles_KeepsStaticEffectVisible()
+        {
+            GameObject template = new("Static presentation prefab");
+            SceneManager.MoveGameObjectToScene(template, _otherRoom);
+            template.AddComponent<SpriteRenderer>();
+            GameObject particles = new("Dormant child");
+            particles.SetActive(false);
+            particles.transform.SetParent(template.transform, false);
+            particles.AddComponent<ParticleSystem>();
+
+            AttackPresentation3D.Play(_room, Vector3.zero, Quaternion.identity, new AttackPresentationCue(template, null));
+            yield return null;
+            yield return null;
+
+            Transform clone = null;
+            foreach (GameObject root in _room.GetRootGameObjects())
+            {
+                if (root.name == "[Attack Presentation 3D]") { clone = root.transform.Find(template.name + "(Clone)"); break; }
+            }
+            Assert.That(clone != null && clone.gameObject.activeInHierarchy, Is.True);
         }
 
         private EffectSoundInfo CreateAttackPresentation()

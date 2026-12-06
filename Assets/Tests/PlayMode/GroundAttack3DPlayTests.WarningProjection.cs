@@ -26,8 +26,9 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(GroundAttack3D.TryCreate(caster, 0.75f, out var narrow));
 
             int before = GroundAttack3D.SurfaceProbeCount;
-            GameObject first = _presentation.ShowGroundImpact(wide);
-            GameObject second = _presentation.ShowGroundImpact(narrow);
+            var firstLease = _presentation.ShowGroundImpact(wide);
+            GameObject first = firstLease.GameObject;
+            GameObject second = _presentation.ShowGroundImpact(narrow).GameObject;
             Assert.That(GroundAttack3D.SurfaceProbeCount, Is.EqualTo(before));
             Sprite shared = first.GetComponent<SpriteRenderer>().sprite;
             Assert.That(second.GetComponent<SpriteRenderer>().sprite, Is.SameAs(shared));
@@ -45,12 +46,50 @@ namespace Game.Tests.PlayMode
             AssertFullCircleAt(second, narrow, 0.75f, center);
             Assert.That(GroundAttack3D.SurfaceProbeCount, Is.EqualTo(before));
 
-            AttackWarningPresentation.HideGroundImpact(first);
+            firstLease.Hide();
             yield return null;
-            Assert.That(first == null, Is.True);
+            Assert.That(first.activeSelf, Is.False);
             Assert.That(second.activeInHierarchy, Is.True);
             Assert.That(second.GetComponent<SpriteRenderer>().sprite, Is.SameAs(shared));
             Assert.That(shared.texture != null, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator WarningProjection_ReusesTheSameComponentsAndIgnoresExpiredLeases()
+        {
+            BoxCollider floor = CreateFloor("Floor", 0f, 8f);
+            var caster = CreateActor("Caster", new Vector3(0f, 0.15f, 0f));
+            Settle(caster);
+            Assert.IsTrue(GroundAttack3D.TryCreate(caster, 1f, out var firstArea));
+            var first = _presentation.ShowGroundImpact(firstArea);
+            GameObject original = first.GameObject;
+            var renderer = original.GetComponent<SpriteRenderer>();
+            var warning = original.GetComponent<GroundAttackWarning3D>();
+
+            floor.enabled = false;
+            yield return null;
+            yield return null;
+            Assert.IsFalse(original.activeSelf);
+            floor.enabled = true;
+            Settle(caster);
+            Assert.IsTrue(GroundAttack3D.TryCreate(caster, 2f, out var nextArea));
+
+            for (int i = 0; i < 32; i++)
+            {
+                var current = _presentation.ShowGroundImpact(nextArea);
+                Assert.That(current.GameObject, Is.SameAs(original));
+                Assert.That(original.GetComponent<SpriteRenderer>(), Is.SameAs(renderer));
+                Assert.That(original.GetComponent<GroundAttackWarning3D>(), Is.SameAs(warning));
+                Assert.That(original.transform.localScale.x, Is.EqualTo(4f));
+                first.Hide();
+                Assert.IsTrue(original.activeSelf, "A stale action or projectile must not hide the current warning.");
+                current.Hide();
+                current.Hide();
+                Assert.IsFalse(original.activeSelf);
+            }
+
+            yield return null;
+            Assert.That(original, Is.Not.Null);
         }
 
         [UnityTest]
@@ -75,7 +114,7 @@ namespace Game.Tests.PlayMode
                 Vector3 gap = surface.transform.position;
                 Assert.IsFalse(collider.Raycast(new Ray(gap + Vector3.up, Vector3.down), out _, 2f));
                 int before = GroundAttack3D.SurfaceProbeCount;
-                GameObject warning = _presentation.ShowGroundImpact(blast);
+                GameObject warning = _presentation.ShowGroundImpact(blast).GameObject;
                 AssertFullCircleAt(warning, blast, 2f, gap);
                 Assert.That(GroundAttack3D.SurfaceProbeCount, Is.EqualTo(before));
             }
@@ -95,9 +134,9 @@ namespace Game.Tests.PlayMode
             Assert.That(renderer.transform.TransformVector(Vector3.up * extents.y).magnitude, Is.EqualTo(radius).Within(0.002f));
 
             // Even a headless player can check that the renderer uses the same full, unmasked disk.
-            GameObject another = _presentation.ShowGroundImpact(area);
-            try { Assert.That(sprite, Is.SameAs(another.GetComponent<SpriteRenderer>().sprite)); }
-            finally { Object.Destroy(another); }
+            var another = _presentation.ShowGroundImpact(area);
+            try { Assert.That(sprite, Is.SameAs(another.GameObject.GetComponent<SpriteRenderer>().sprite)); }
+            finally { another.Hide(); }
 
             Vector3 local = renderer.transform.InverseTransformPoint(inside) - sprite.bounds.center;
             Vector2 normalized = new Vector2(local.x / extents.x, local.y / extents.y);
@@ -155,7 +194,7 @@ namespace Game.Tests.PlayMode
 
             foreach (int count in new[] { 1, 2 })
             {
-                var warnings = new GameObject[count];
+                var warnings = new GroundAttackWarning3D.Lease[count];
                 for (int sample = -3; sample < samples; sample++)
                 {
                     if (canCountAllocations) { recorder.Reset(); recorder.Start(); }
@@ -169,8 +208,8 @@ namespace Game.Tests.PlayMode
                     if (canCountAllocations) { recorder.Stop(); }
                     foreach (var warning in warnings)
                     {
-                        Assert.That(warning, Is.Not.Null);
-                        Object.Destroy(warning);
+                        Assert.That(warning.GameObject, Is.Not.Null);
+                        warning.Hide();
                     }
                     yield return null;
                     yield return null;

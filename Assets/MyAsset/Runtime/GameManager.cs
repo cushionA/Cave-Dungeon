@@ -33,6 +33,7 @@ namespace Game.Runtime
         private GameLoop _loop;
         private GameActionRuntime _actions;
         private AddressableCombatPrefabs3D _combatPrefabs3D;
+        private readonly HashSet<Scene> _pendingProjectileWarmup = new();
         private readonly List<int> _simulationHashes = new List<int>();
         private readonly List<ActorRef> _simulationActors = new List<ActorRef>();
         private readonly Dictionary<Collider, ActorRef> _characterBodyRefs3D = new();
@@ -79,7 +80,32 @@ namespace Game.Runtime
 
         public static ProjectileManager3D Projectiles3D => GetSubManager<ProjectileManager3D>();
 
-        internal UniTask PreloadCombatAssetsAsync() => _combatPrefabs3D.PreloadAsync();
+        internal async UniTask PreloadCombatAssetsAsync()
+        {
+            await _combatPrefabs3D.PreloadAsync();
+            if (this == null || !_combatPrefabs3D.IsReady) { return; }
+            PrewarmProjectileVisuals(OriginScene);
+            foreach (Scene scene in _pendingProjectileWarmup) { PrewarmProjectileVisuals(scene); }
+            _pendingProjectileWarmup.Clear();
+        }
+
+        internal void PrewarmProjectileVisuals(Scene scene)
+        {
+            if (!scene.isLoaded) { return; }
+            if (!_combatPrefabs3D.IsReady)
+            {
+                _pendingProjectileWarmup.Add(scene);
+                return;
+            }
+            Projectiles3D?.PrewarmVisuals(scene, _combatPrefabs3D.ProjectileVisuals);
+        }
+
+        private void OnCombatSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (scene == OriginScene) { PrewarmProjectileVisuals(scene); }
+        }
+
+        private void OnCombatSceneUnloaded(Scene scene) => _pendingProjectileWarmup.Remove(scene);
 
         internal static GameObject ResolveCombatPrefab3D(string guid, GameObject directPrefab)
         {
@@ -150,6 +176,8 @@ namespace Game.Runtime
             _loop.Install();
 
             InitializeSubManagers();
+            SceneManager.sceneLoaded += OnCombatSceneLoaded;
+            SceneManager.sceneUnloaded += OnCombatSceneUnloaded;
             if (Application.isPlaying) { PreloadCombatAssetsOnStartup().Forget(); }
         }
 
@@ -402,6 +430,9 @@ namespace Game.Runtime
         {
             if (Instance == this)
             {
+                SceneManager.sceneLoaded -= OnCombatSceneLoaded;
+                SceneManager.sceneUnloaded -= OnCombatSceneUnloaded;
+                _pendingProjectileWarmup.Clear();
                 _loop?.Dispose();
                 ProjectileManager3D projectiles = Projectiles3D;
                 if (projectiles != null) { projectiles.ClearAll(); }

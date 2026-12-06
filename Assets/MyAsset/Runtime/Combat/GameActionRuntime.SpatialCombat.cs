@@ -388,8 +388,8 @@ namespace Game.Runtime
 
         private static void ClearGroundWarning(CombatExecution combat)
         {
-            AttackWarningPresentation.HideGroundImpact(combat.groundImpactWarning);
-            combat.groundImpactWarning = null;
+            combat.groundImpactWarning.Hide();
+            combat.groundImpactWarning = default;
         }
 
         private void ReleaseProjectiles3D(CharacterActor3D owner, in ActionExecution current, CombatExecution combat,

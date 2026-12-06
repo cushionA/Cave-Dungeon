@@ -91,7 +91,7 @@ namespace Game.Runtime
             public int shooterLayerMask;
             public ActorRef reflectedFrom;
             public GroundAttack3D? groundImpact;
-            public GameObject warning;
+            public GroundAttackWarning3D.Lease warning;
             public ExplosiveContact explosiveContact;
 
             public float Speed => Mathf.Max(0f, profile.speed + profile.acceleration * elapsed);
@@ -177,7 +177,7 @@ namespace Game.Runtime
             Shot shot = CreateShot(scene, position, direction, shape, magic, attack, context, explicitTarget);
             if (shot == null) { return false; }
             shot.explosiveContact = explosiveContact;
-            GameObject warning = null;
+            GroundAttackWarning3D.Lease warning = default;
             return ActivateShot(shot, GameManager.ResolveCombatPrefab3D(magic.projectilePrefabGuid, magic.projectilePrefab),
                 ref warning);
         }
@@ -269,22 +269,18 @@ namespace Game.Runtime
             return shot;
         }
 
-        private bool ActivateShot(Shot shot, GameObject prefab, ref GameObject warning)
+        private bool ActivateShot(Shot shot, GameObject prefab, ref GroundAttackWarning3D.Lease warning)
         {
-            if (!_visualPools.TryGetValue(shot.scene, out shot.visualPool))
-            {
-                shot.visualPool = new ProjectileVisualPool3D(shot.scene);
-                _visualPools.Add(shot.scene, shot.visualPool);
-            }
+            shot.visualPool = GetVisualPool(shot.scene);
             shot.presenter = shot.visualPool.Rent(prefab, shot.position, shot.direction, shot.shape.projectileRadius);
             shot.warning = warning;
-            warning = null;
+            warning = default;
             shot.active = true;
             _active.Add(shot);
             _spatial.Invalidate();
             try
             {
-                if (shot.delay == 0f) { shot.visual.SetActive(true); }
+                if (shot.delay == 0f) { ShowProjectile(shot); }
             }
             catch
             {
@@ -405,7 +401,7 @@ namespace Game.Runtime
                     float delay = Mathf.Min(deltaTime, shot.delay);
                     shot.delay -= delay;
                     if (shot.delay > 0f) { continue; }
-                    if (!shot.visual.activeSelf) { shot.visual.SetActive(true); }
+                    if (!shot.visual.activeSelf) { ShowProjectile(shot); }
                     if (!CanSimulate(shot)) { Retire(shot); continue; }
                     float remaining = shot.profile.lifeTime - shot.elapsed;
                     float duration = Mathf.Min(deltaTime - delay, remaining);
@@ -718,11 +714,11 @@ namespace Game.Runtime
             shot.active = false;
             _active.Remove(shot);
             _spatial.Invalidate();
-            GameObject warning = shot.warning;
-            shot.warning = null;
+            GroundAttackWarning3D.Lease warning = shot.warning;
+            shot.warning = default;
             ProjectileVisualPool3D.Presenter presenter = shot.presenter;
             shot.presenter = null;
-            AttackWarningPresentation.HideGroundImpact(warning);
+            warning.Hide();
             shot.visualPool.Return(presenter);
         }
 

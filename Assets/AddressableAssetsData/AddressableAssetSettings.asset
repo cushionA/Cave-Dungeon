@@ -112,6 +112,7 @@ MonoBehaviour:
     - default
     - preload
     - combat-presentation
+    - projectile-visual
     - stage-passage-a
     - stage-passage-b
   m_SchemaTemplates: []
