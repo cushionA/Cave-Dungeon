@@ -21,27 +21,52 @@ namespace Game.Core
             }
         }
 
-        public ref CharacterVitals GetVitals(int hash)
+        public CharacterVitals GetVitals(int hash) => ReadVitals(GetIndex(hash));
+
+        public CharacterVitals GetCharacterVitalsByIndex(int index)
         {
             ThrowIfDisposed();
-            if (!_storage.TryGetIndexByHash(hash, out int idx))
-            {
-                throw new KeyNotFoundException($"Hash {hash} is not registered.");
-            }
-            return ref _storage.GetCharacterVitalsByIndex(idx);
+            return ReadVitals(index);
         }
 
-        public ref CharacterVitals GetCharacterVitalsByIndex(int index)
+        public ref CharacterResources GetResources(int hash) => ref _storage.GetCharacterResourcesByIndex(GetIndex(hash));
+
+        public ref CharacterResources GetCharacterResourcesByIndex(int index)
         {
             ThrowIfDisposed();
-            return ref _storage.GetCharacterVitalsByIndex(index);
+            return ref _storage.GetCharacterResourcesByIndex(index);
         }
 
-        /// <summary>
-        /// Vitals を値コピーで取得する。hash 不在時は false を返し例外を投げない (Issue #78 M3)。
-        /// OnTriggerEnter2D など Unity が例外を握り潰すコンテキストで攻撃判定全体を喪失するのを防ぐ。
-        /// 書き込みが必要な場合は ref ベースの GetVitals を使うこと。
-        /// </summary>
+        public ref CharacterVitalLimits GetVitalLimits(int hash) => ref _storage.GetCharacterVitalLimitsByIndex(GetIndex(hash));
+
+        public ref readonly CharacterVitalLimits GetCharacterVitalLimitsByIndex(int index)
+        {
+            ThrowIfDisposed();
+            return ref _storage.GetCharacterVitalLimitsByIndex(index);
+        }
+
+        public ref CharacterStaminaRecovery GetStaminaRecovery(int hash) =>
+            ref _storage.GetCharacterStaminaRecoveryByIndex(GetIndex(hash));
+
+        public ref readonly CharacterStaminaRecovery GetCharacterStaminaRecoveryByIndex(int index)
+        {
+            ThrowIfDisposed();
+            return ref _storage.GetCharacterStaminaRecoveryByIndex(index);
+        }
+
+        public void SetVitals(int hash, in CharacterVitals vitals)
+        {
+            int index = GetIndex(hash);
+            _storage.GetCharacterResourcesByIndex(index) = vitals.Resources;
+            _storage.GetCharacterVitalLimitsByIndex(index) = vitals.Limits;
+            _storage.GetCharacterStaminaRecoveryByIndex(index) = vitals.Recovery;
+        }
+
+        private CharacterVitals ReadVitals(int index) => CharacterVitals.FromColumns(
+            _storage.GetCharacterResourcesByIndex(index), _storage.GetCharacterVitalLimitsByIndex(index),
+            _storage.GetCharacterStaminaRecoveryByIndex(index));
+
+        /// <summary>現在値と設定を取得する。未登録のハッシュでは false を返す。</summary>
         public bool TryGetVitals(int hash, out CharacterVitals vitals)
         {
             ThrowIfDisposed();
@@ -50,31 +75,45 @@ namespace Game.Core
                 vitals = default;
                 return false;
             }
-            vitals = _storage.GetCharacterVitalsByIndex(idx);
+            vitals = ReadVitals(idx);
             return true;
         }
 
-        public ref readonly CombatStats GetCombatStats(int hash) =>
-            ref _storage.GetCombatStatsByIndex(GetCombatIndex(hash));
+        public CombatStats GetCombatStats(int hash) => ReadCombatStats(GetIndex(hash));
 
-        public ref readonly CombatStats GetCombatStatsByIndex(int index)
+        public CombatStats GetCombatStatsByIndex(int index)
         {
             ThrowIfDisposed();
-            return ref _storage.GetCombatStatsByIndex(index);
+            return ReadCombatStats(index);
         }
 
-        /// <summary>現在の戦闘値とAI向けの要約を同じ行に確定する。生成アクセサへの更新はここに集約する。</summary>
+        private CombatStats ReadCombatStats(int index) => CombatStats.FromColumns(
+            _storage.GetCombatValuesByIndex(index), _storage.GetStatusEffectDefenseProfileByIndex(index));
+
+        public ref readonly CombatValues GetCombatValues(int hash) => ref _storage.GetCombatValuesByIndex(GetIndex(hash));
+
+        public ref readonly CombatValues GetCombatValuesByIndex(int index)
+        {
+            ThrowIfDisposed();
+            return ref _storage.GetCombatValuesByIndex(index);
+        }
+
+        public ref readonly StatusEffectDefenseProfile GetStatusDefense(int hash) =>
+            ref _storage.GetStatusEffectDefenseProfileByIndex(GetIndex(hash));
+
+        /// <summary>戦闘値・状態異常耐性・AI向けの要約を同じ行に確定する。</summary>
         public void SetCombatStats(int hash, in CombatStats combat)
         {
-            int index = GetCombatIndex(hash);
+            int index = GetIndex(hash);
             ActorCombatSummary summary = ActorCombatSummary.From(combat);
-            _storage.GetCombatStatsByIndex(index) = combat;
+            _storage.GetCombatValuesByIndex(index) = combat.Values;
+            _storage.GetStatusEffectDefenseProfileByIndex(index) = combat.statusDefense;
             _storage.GetActorCombatSummaryByIndex(index) = summary;
         }
 
         /// <summary>登録済み個体の標的選択用の戦闘要約を返す。</summary>
         public ActorCombatSummary GetActorCombatSummary(int hash) =>
-            _storage.GetActorCombatSummaryByIndex(GetCombatIndex(hash));
+            _storage.GetActorCombatSummaryByIndex(GetIndex(hash));
 
         public ref readonly ActorCombatSummary GetActorCombatSummaryByIndex(int index)
         {
@@ -82,7 +121,7 @@ namespace Game.Core
             return ref _storage.GetActorCombatSummaryByIndex(index);
         }
 
-        private int GetCombatIndex(int hash)
+        private int GetIndex(int hash)
         {
             ThrowIfDisposed();
             if (!_storage.TryGetIndexByHash(hash, out int index))
@@ -188,21 +227,41 @@ namespace Game.Core
         {
             ThrowIfDisposed();
             vitals.level = Math.Max(1, vitals.level);
-            return _storage.AddByHash(hash, vitals, combatStats, ActorCombatSummary.From(combatStats), flags, moveParams,
-                equipmentStatus, statusEffects, animationState, defenseState,
-                CharacterBaseStats.FromValues(vitals, combatStats, flags, moveParams),
+            CharacterBaseStats basis = CharacterBaseStats.FromValues(vitals, combatStats, flags, moveParams);
+            int index = _storage.AddByHash(hash, vitals.Resources, vitals.Limits, vitals.Recovery,
+                combatStats.Values, combatStats.statusDefense, ActorCombatSummary.From(combatStats), flags, moveParams,
+                equipmentStatus, statusEffects, animationState, defenseState, new CharacterInnateCombatInputs(basis),
                 new CharacterGrowth { level = vitals.level }, managed);
+            _baseStats[hash] = basis;
+            return index;
         }
 
-        public ref CharacterBaseStats GetBaseStats(int hash)
+        public CharacterBaseStats GetBaseStats(int hash)
         {
             ThrowIfDisposed();
-            if (!_storage.TryGetIndexByHash(hash, out int index))
+            if (!_baseStats.TryGetValue(hash, out CharacterBaseStats basis))
             {
                 throw new KeyNotFoundException($"Hash {hash} is not registered.");
             }
-            return ref _storage.GetCharacterBaseStatsByIndex(index);
+            return basis;
         }
+
+        public void SetBaseStats(int hash, in CharacterBaseStats basis)
+        {
+            int index = GetIndex(hash);
+            _baseStats[hash] = basis;
+            _storage.GetCharacterInnateCombatInputsByIndex(index) = new CharacterInnateCombatInputs(basis);
+        }
+
+        internal void SetBaseAbilityFlags(int hash, AbilityFlag flags)
+        {
+            CharacterBaseStats basis = GetBaseStats(hash);
+            basis.abilityFlags = flags;
+            _baseStats[hash] = basis;
+        }
+
+        public ref readonly ElementalStatus GetBaseAttack(int hash) =>
+            ref _storage.GetCharacterInnateCombatInputsByIndex(GetIndex(hash)).Attack;
 
         public ref CharacterGrowth GetGrowth(int hash)
         {
@@ -216,8 +275,10 @@ namespace Game.Core
 
         public StatModifier GetAttributes(int hash)
         {
-            StatModifier attributes = CharacterStatCalculator.CalculateAttributes(GetBaseStats(hash), GetGrowth(hash));
-            StatModifier equipment = GetEquipmentStatus(hash).attributeModifiers;
+            int index = GetIndex(hash);
+            StatModifier attributes = CharacterStatCalculator.CalculateAttributes(
+                _storage.GetCharacterInnateCombatInputsByIndex(index).Attributes, _storage.GetCharacterGrowthByIndex(index));
+            StatModifier equipment = _storage.GetEquipmentStatusByIndex(index).attributeModifiers;
             attributes.str += equipment.str;
             attributes.dex += equipment.dex;
             attributes.intel += equipment.intel;
@@ -244,6 +305,7 @@ namespace Game.Core
             {
                 throw new KeyNotFoundException($"Hash {hash} is not registered.");
             }
+            _baseStats.Remove(hash);
         }
     }
 }

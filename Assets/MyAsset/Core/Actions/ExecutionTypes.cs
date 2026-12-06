@@ -120,9 +120,12 @@ namespace Game.Core
 
     public struct ActionActorState
     {
-        public CharacterVitals vitals;
+        public CharacterResources resources;
+        public int maxMp;
         public CharacterFlags flags;
         public CharacterStatusEffects statusEffects;
+
+        public readonly byte MpRatio => CharacterResources.CalculateMpRatio(resources.currentMp, maxMp);
     }
 
     public interface IExecutionWorld

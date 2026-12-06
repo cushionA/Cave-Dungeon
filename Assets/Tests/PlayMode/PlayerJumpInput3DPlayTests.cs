@@ -104,19 +104,19 @@ namespace Game.Tests.PlayMode
             CharacterMotor3D motor = _knight.Motor;
             int owner = _knight.Actor.Hash;
             float ground = motor.FeetPosition.y;
-            GameManager.Data.GetVitals(owner).currentStamina = k_JumpCost - 1f;
+            GameManager.Data.GetResources(owner).currentStamina = k_JumpCost - 1f;
             TapJump();
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(motor.IsGrounded, "Stamina below the authored cost must reject takeoff.");
             Assert.That(Stamina(), Is.EqualTo(k_JumpCost - 1f));
 
-            GameManager.Data.GetVitals(owner).currentStamina = k_JumpCost;
+            GameManager.Data.GetResources(owner).currentStamina = k_JumpCost;
             yield return new WaitForFixedUpdate();
             Assert.IsFalse(motor.IsGrounded, "The still-buffered press may take off once the actor can pay.");
             Assert.That(Stamina(), Is.Zero);
             Assert.That(GameManager.Data.GetFlags(owner).ActState, Is.EqualTo(ActState.Jumping));
 
-            GameManager.Data.GetVitals(owner).currentStamina = k_JumpCost;
+            GameManager.Data.GetResources(owner).currentStamina = k_JumpCost;
             TapJump();
             float apex = motor.FeetPosition.y;
             for (int i = 0; i < 120 && !motor.IsGrounded; i++)

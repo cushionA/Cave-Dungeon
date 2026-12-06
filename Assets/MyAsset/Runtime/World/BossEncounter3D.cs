@@ -76,8 +76,9 @@ namespace Game.Runtime
             AdvancePhaseProtection(attempt, deltaTime);
             if (!IsCurrentPhaseAttempt(attempt)) { return; }
 
-            CharacterVitals vitals = GameManager.Data.GetVitals(_attemptBoss.Hash);
-            float hpRatio = vitals.maxHp > 0 ? (float)vitals.currentHp / vitals.maxHp : 0f;
+            SoACharaDataDic data = GameManager.Data;
+            int maxHp = data.GetVitalLimits(_attemptBoss.Hash).maxHp;
+            float hpRatio = maxHp > 0 ? (float)data.GetResources(_attemptBoss.Hash).currentHp / maxHp : 0f;
             BossPhaseTransitionResult transition = _controller.UpdateEncounter(hpRatio, deltaTime, _actionCount);
             if (!transition.transitioned) { return; }
 
@@ -119,7 +120,7 @@ namespace Game.Runtime
         {
             if (!IsRunning || death.Dead != _attemptBoss || boss == null || boss.Actor != _attemptBoss) { return; }
             SoACharaDataDic data = GameManager.Data;
-            if (data.GetVitals(_attemptBoss.Hash).currentHp > 0 || data.GetFlags(_attemptBoss.Hash).ActState != ActState.Dead)
+            if (data.GetResources(_attemptBoss.Hash).currentHp > 0 || data.GetFlags(_attemptBoss.Hash).ActState != ActState.Dead)
             {
                 return;
             }

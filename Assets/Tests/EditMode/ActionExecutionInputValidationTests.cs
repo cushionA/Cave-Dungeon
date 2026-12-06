@@ -29,11 +29,8 @@ namespace Game.Tests.EditMode
             {
                 actor = new ActionActorState
                 {
-                    vitals = new CharacterVitals
-                    {
-                        currentHp = 100, maxHp = 100, currentStamina = 100f,
-                        maxStamina = 100f, currentMp = 30f, maxMp = 30,
-                    },
+                    resources = new CharacterResources { currentHp = 100, currentStamina = 100f, currentMp = 30f },
+                    maxMp = 30,
                 },
             };
             _system = new ActionExecutionSystem(_world);
@@ -82,8 +79,8 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(0, group);
             Assert.AreEqual(0, _system.ActiveCount);
             Assert.AreEqual(0, _system.ActiveGroupCount);
-            Assert.AreEqual(100f, _world.actor.vitals.currentStamina);
-            Assert.AreEqual(30f, _world.actor.vitals.currentMp);
+            Assert.AreEqual(100f, _world.actor.resources.currentStamina);
+            Assert.AreEqual(30f, _world.actor.resources.currentMp);
             Assert.AreEqual(0, notifications);
         }
 
@@ -101,7 +98,7 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(0, _system.ActiveGroupCount);
             _system.Tick(0.1f);
             Assert.AreEqual(0, _system.ActiveCount);
-            Assert.AreEqual(100f, _world.actor.vitals.currentStamina);
+            Assert.AreEqual(100f, _world.actor.resources.currentStamina);
         }
 
         [TestCase(float.NaN)]
@@ -140,7 +137,7 @@ namespace Game.Tests.EditMode
             _system.Tick(0.25f);
             _system.Queue(Request());
             int pending = _system.PendingCount;
-            float stamina = _world.actor.vitals.currentStamina;
+            float stamina = _world.actor.resources.currentStamina;
             int notifications = 0;
             _system.Changed += change => notifications++;
 
@@ -148,7 +145,7 @@ namespace Game.Tests.EditMode
 
             Assert.IsTrue(_system.TryGetInstance(instance, out ActionExecution current));
             Assert.AreEqual(0.25f, current.elapsed);
-            Assert.AreEqual(stamina, _world.actor.vitals.currentStamina);
+            Assert.AreEqual(stamina, _world.actor.resources.currentStamina);
             Assert.AreEqual(pending, _system.PendingCount);
             Assert.AreEqual(0, notifications);
         }
@@ -161,7 +158,7 @@ namespace Game.Tests.EditMode
 
             Assert.IsFalse(_system.TryStart(request, out _));
 
-            Assert.AreEqual(100f, _world.actor.vitals.currentStamina);
+            Assert.AreEqual(100f, _world.actor.resources.currentStamina);
             Assert.AreEqual(0, _system.ActiveCount);
             _system.Queue(request);
             Assert.AreEqual(0, _system.PendingCount);

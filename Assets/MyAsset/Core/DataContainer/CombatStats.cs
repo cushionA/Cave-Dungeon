@@ -22,5 +22,17 @@ namespace Game.Core
         /// knockbackForce に (1 - resistance) を乗じる。1.0 で完全無効化。
         /// </summary>
         public float knockbackResistance;
+
+        internal readonly CombatValues Values => new CombatValues
+        {
+            attack = attack, defense = defense, guardStats = guardStats, knockbackResistance = knockbackResistance,
+        };
+
+        internal static CombatStats FromColumns(in CombatValues values, in StatusEffectDefenseProfile statusDefense) =>
+            new CombatStats
+            {
+                attack = values.attack, defense = values.defense, guardStats = values.guardStats,
+                knockbackResistance = values.knockbackResistance, statusDefense = statusDefense,
+            };
     }
 }

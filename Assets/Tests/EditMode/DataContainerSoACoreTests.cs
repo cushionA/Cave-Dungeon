@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using Game.Core;
+using Unity.Collections.LowLevel.Unsafe;
 using UnityEngine;
 
 namespace Game.Tests.EditMode
@@ -7,6 +8,90 @@ namespace Game.Tests.EditMode
     [TestFixture]
     public class DataContainerSoACoreTests
     {
+        [Test]
+        public void CharacterColumns_SizeOf_KeepsCurrentResourcesAndCombatValuesSmallerThanSnapshots()
+        {
+            int vitals = UnsafeUtility.SizeOf<CharacterVitals>();
+            int resources = UnsafeUtility.SizeOf<CharacterResources>();
+            int limits = UnsafeUtility.SizeOf<CharacterVitalLimits>();
+            int recovery = UnsafeUtility.SizeOf<CharacterStaminaRecovery>();
+            int combat = UnsafeUtility.SizeOf<CombatStats>();
+            int values = UnsafeUtility.SizeOf<CombatValues>();
+            int statusDefense = UnsafeUtility.SizeOf<StatusEffectDefenseProfile>();
+            int basis = UnsafeUtility.SizeOf<CharacterBaseStats>();
+            int innateCombat = UnsafeUtility.SizeOf<CharacterInnateCombatInputs>();
+            TestContext.WriteLine($"Vitals {vitals} B, resources {resources} B, limits {limits} B, recovery {recovery} B");
+            TestContext.WriteLine($"Combat {combat} B, combat values {values} B, status defense {statusDefense} B");
+            TestContext.WriteLine($"Base stats {basis} B, innate combat inputs {innateCombat} B");
+
+            Assert.That(resources, Is.EqualTo(16));
+            Assert.That(resources + limits + recovery, Is.EqualTo(vitals));
+            Assert.That(values, Is.LessThan(combat));
+            Assert.That(values + statusDefense, Is.EqualTo(combat));
+            Assert.That(innateCombat, Is.LessThan(basis));
+        }
+
+        [Test]
+        public void CharacterColumns_WhenCompactedAndHashReused_KeepResourcesCombatAndBaseStatsWithTheirOwner()
+        {
+            using SoACharaDataDic data = new SoACharaDataDic(2);
+            const int removed = 17;
+            const int survivor = 24;
+            data.Add(removed, new CharacterVitals { currentHp = 1, maxHp = 10 }, default, default, default);
+            CharacterVitals survivorVitals = new CharacterVitals
+            {
+                currentHp = 9, maxHp = 18, currentMp = 4.5f, maxMp = 15,
+                currentStamina = 5f, maxStamina = 20f, currentArmor = 2f, maxArmor = 3f,
+                level = 2, staminaRecoveryRate = 0.5f, staminaRecoveryDelay = 0.25f,
+            };
+            CombatStats survivorCombat = new CombatStats
+            {
+                attack = new ElementalStatus { fire = 7 },
+                statusDefense = new StatusEffectDefenseProfile { commonReduction = 0.25f },
+            };
+            data.Add(survivor, survivorVitals, survivorCombat, default, default);
+            CharacterBaseStats winner = data.GetBaseStats(survivor);
+            winner.attributes.str = 22;
+            winner.combat.attack.pierce = 11;
+            data.SetBaseStats(survivor, winner);
+
+            data.Remove(removed);
+            Assert.Throws<System.Collections.Generic.KeyNotFoundException>(() => data.GetBaseStats(removed));
+            Assert.That(data.TryGetValue(survivor, out int index), Is.True);
+            Assert.That(index, Is.Zero);
+            Assert.That(data.GetCharacterVitalsByIndex(index), Is.EqualTo(survivorVitals));
+            Assert.That(data.GetCombatStats(survivor), Is.EqualTo(survivorCombat));
+            Assert.That(data.GetActorCombatSummaryByIndex(index).AttackPower, Is.EqualTo(7));
+            Assert.That(data.GetBaseStats(survivor), Is.EqualTo(winner));
+            Assert.That(data.GetBaseAttack(survivor).pierce, Is.EqualTo(11));
+            Assert.That(data.GetAttributes(survivor).str, Is.EqualTo(22));
+
+            data.Add(removed, new CharacterVitals { currentHp = 40, maxHp = 40 }, default, default, default);
+            Assert.That(data.GetBaseStats(removed).maxHp, Is.EqualTo(40));
+            Assert.That(data.GetBaseAttack(removed).pierce, Is.Zero);
+            Assert.That(data.GetStatusDefense(removed).commonReduction, Is.Zero);
+        }
+
+        [Test]
+        public void CharacterColumns_WhenActionCommitsResources_KeepsTheLimitsAndRecoverySettings()
+        {
+            const int hash = 17;
+            using SoACharaDataDic data = new SoACharaDataDic(1);
+            data.Add(hash, new CharacterVitals { currentMp = 12, maxMp = 18, staminaRecoveryRate = 5f }, default, default, default);
+            SoAExecutionWorld world = new SoAExecutionWorld(data);
+            Assert.That(world.TryGetActor(hash, out ActionActorState action), Is.True);
+            Assert.That(action.maxMp, Is.EqualTo(18));
+
+            data.GetVitalLimits(hash).maxMp = 16;
+            data.GetStaminaRecovery(hash).rate = 2f;
+            action.resources.currentMp = 9;
+            world.CommitActor(hash, action);
+
+            Assert.That(data.GetResources(hash).currentMp, Is.EqualTo(9));
+            Assert.That(data.GetVitalLimits(hash).maxMp, Is.EqualTo(16));
+            Assert.That(data.GetStaminaRecovery(hash).rate, Is.EqualTo(2f));
+        }
+
         [Test]
         public void SoACharaDataDic_Add_IncreasesCountAndStoresData()
         {
@@ -134,7 +219,7 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void SoACharaDataDic_GetVitals_ReturnsRefToStoredData()
+        public void SoACharaDataDic_GetResources_ReturnsRefToStoredData()
         {
             // Arrange
             SoACharaDataDic dic = new SoACharaDataDic(4);
@@ -149,7 +234,7 @@ namespace Game.Tests.EditMode
             dic.Add(hash, vitals, default, default, default);
 
             // Act: modify via ref return
-            ref CharacterVitals vitalsRef = ref dic.GetVitals(hash);
+            ref CharacterResources vitalsRef = ref dic.GetResources(hash);
             vitalsRef.currentHp = 50;
 
 

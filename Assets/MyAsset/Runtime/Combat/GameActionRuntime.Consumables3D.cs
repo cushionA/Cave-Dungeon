@@ -76,7 +76,7 @@ namespace Game.Runtime
 
             ActorRef actor = owner.Actor;
             if ((_data.GetFlags(actor.Hash).Feature & CharacterFeature.Player) == 0
-                || !HasConsumableMp(_data.GetVitals(actor.Hash).currentMp, item.MpCost)) { return false; }
+                || !HasConsumableMp(_data.GetResources(actor.Hash).currentMp, item.MpCost)) { return false; }
 
             int definitionId;
             try { definitionId = _catalog.Register(item.UseAction, actor); }
@@ -146,9 +146,10 @@ namespace Game.Runtime
                 || (combat != null && combat.attack3D.shape == AttackShape3D.GroundArea
                     && !combat.groundAttack3D.BelongsTo(scene.GetPhysicsScene()))) { return false; }
 
-            ref CharacterVitals vitals = ref _data.GetVitals(use.owner.Hash);
+            ref CharacterResources vitals = ref _data.GetResources(use.owner.Hash);
             if (!HasConsumableMp(vitals.currentMp, use.mpCost)) { return false; }
 
+            int maxHp = combat == null ? _data.GetVitalLimits(use.owner.Hash).maxHp : 0;
             int power = ConsumableDefinition.CalculatePower(use.basePower, use.scalingStat, use.statScale,
                 _data.GetAttributes(use.owner.Hash));
             if (use.consume && !ItemUsageLogic.TryUseConsumable(use.inventory, use.itemId)) { return false; }
@@ -156,7 +157,7 @@ namespace Game.Runtime
 
             if (combat == null)
             {
-                vitals.currentHp = (int)Math.Min(vitals.maxHp, (long)vitals.currentHp + power);
+                vitals.currentHp = (int)Math.Min(maxHp, (long)vitals.currentHp + power);
             }
             else
             {

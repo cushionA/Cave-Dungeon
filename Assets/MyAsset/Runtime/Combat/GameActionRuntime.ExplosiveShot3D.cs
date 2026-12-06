@@ -71,7 +71,7 @@ namespace Game.Runtime
                 || entry.attack3D.shape != AttackShape3D.Projectile || entry.multiLockRange > 0f) { return false; }
             if (requireResources)
             {
-                ref readonly CharacterVitals vitals = ref _data.GetVitals(actor.Hash);
+                ref readonly CharacterResources vitals = ref _data.GetResources(actor.Hash);
                 if (vitals.currentStamina < entry.definition.staminaCost || vitals.currentMp < entry.definition.mpCost) { return false; }
             }
             MagicDefinition magic = entry.CreateMagic();

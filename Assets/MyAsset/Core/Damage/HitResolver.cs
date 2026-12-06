@@ -30,6 +30,16 @@ namespace Game.Core
             in CombatStats combat, ref CharacterFlags flags, ref CharacterDefenseState defense,
             in HitContext context)
         {
+            CharacterResources resources = vitals.Resources;
+            HitResolution resolution = Resolve(attack, ref resources, vitals.Limits, combat.Values, ref flags, ref defense, context);
+            vitals.CopyResourcesFrom(resources);
+            return resolution;
+        }
+
+        public static HitResolution Resolve(in DamageData attack, ref CharacterResources vitals,
+            in CharacterVitalLimits limits, in CombatValues combat, ref CharacterFlags flags,
+            ref CharacterDefenseState defense, in HitContext context)
+        {
             if (attack.attackContext.IsCaptured && !AttackTargetRules.CanAffect(
                 attack.attackContext, attack.defenderRef, flags.Belong))
             {
@@ -64,8 +74,8 @@ namespace Game.Core
 
             if (guard.result == GuardResult.JustGuard)
             {
-                GuardJudgmentLogic.ApplyJustGuardRecovery(ref vitals.currentStamina, vitals.maxStamina,
-                    ref vitals.currentArmor, vitals.maxArmor);
+                GuardJudgmentLogic.ApplyJustGuardRecovery(ref vitals.currentStamina, limits.maxStamina,
+                    ref vitals.currentArmor, limits.maxArmor);
                 defense.continuousJustGuardUntil = context.currentTime + GuardJudgmentLogic.k_ContinuousJustGuardWindow;
             }
             float staminaBefore = vitals.currentStamina;
@@ -139,6 +149,14 @@ namespace Game.Core
         public static void TickRecovery(ref CharacterVitals vitals, ActState currentState,
             ref CharacterDefenseState defense, float deltaTime)
         {
+            CharacterResources resources = vitals.Resources;
+            TickRecovery(ref resources, vitals.maxArmor, currentState, ref defense, deltaTime);
+            vitals.CopyResourcesFrom(resources);
+        }
+
+        public static void TickRecovery(ref CharacterResources vitals, float maxArmor, ActState currentState,
+            ref CharacterDefenseState defense, float deltaTime)
+        {
             if (vitals.currentHp > 0 && defense.armorRecoveryRate > 0f)
             {
                 if (defense.armorRecoveryTimer > 0f)
@@ -147,18 +165,18 @@ namespace Game.Core
                 }
                 else
                 {
-                    HpArmorLogic.RecoverArmor(ref vitals.currentArmor, vitals.maxArmor,
+                    HpArmorLogic.RecoverArmor(ref vitals.currentArmor, maxArmor,
                         defense.armorRecoveryRate, deltaTime);
                 }
             }
             if (HitReactionLogic.ShouldResetArmorOnStunExit(defense.previousActState, currentState))
             {
-                vitals.currentArmor = vitals.maxArmor;
+                vitals.currentArmor = maxArmor;
             }
             defense.previousActState = currentState;
         }
 
-        private static int CalculateDamage(in DamageData attack, in CombatStats combat, ActState currentState,
+        private static int CalculateDamage(in DamageData attack, in CombatValues combat, ActState currentState,
             GuardResult guard, in ActionEffectProcessor.EffectState effects, in HitContext context,
             out SituationalBonus bonus)
         {

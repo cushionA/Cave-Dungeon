@@ -82,7 +82,7 @@ namespace Game.Tests.EditMode
         {
             _core.RegisterCharacter(1, Registration(CharacterBelong.Ally, CharacterFeature.Player));
             _core.RegisterCharacter(2, Registration(CharacterBelong.Enemy, CharacterFeature.Minion));
-            ref CharacterVitals current = ref _core.Data.GetVitals(1);
+            ref CharacterResources current = ref _core.Data.GetResources(1);
             current.currentHp = 27;
             current.currentMp = 13.5f;
             TestCharacterSpatial.Place(_core, 1, new Vector2(2f, 3f));

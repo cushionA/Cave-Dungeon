@@ -80,7 +80,7 @@ namespace Game.Tests.PlayMode
             GameManager.Inventory.Add(k_SecondItem, ItemCategory.Consumable, 2, 99);
             Assert.IsTrue(GameManager.ConsumableBelt.TryAssign(0, k_FirstItem));
             Assert.IsTrue(GameManager.ConsumableBelt.TryAssign(1, k_SecondItem));
-            GameManager.Data.GetVitals(_knight.Actor.Hash).currentHp = 50;
+            GameManager.Data.GetResources(_knight.Actor.Hash).currentHp = 50;
             yield return null;
         }
 
@@ -135,7 +135,7 @@ namespace Game.Tests.PlayMode
             _knight.enabled = false;
             _knight.enabled = true;
             Assert.AreNotEqual(oldOwner, _knight.Actor);
-            GameManager.Data.GetVitals(_knight.Actor.Hash).currentHp = 50;
+            GameManager.Data.GetResources(_knight.Actor.Hash).currentHp = 50;
             yield return new WaitForFixedUpdate();
             Assert.IsFalse(GameManager.Actions.Execution.GetPrimary(_knight.Actor.Hash, out _));
             Assert.AreEqual(2, Count(k_FirstItem));

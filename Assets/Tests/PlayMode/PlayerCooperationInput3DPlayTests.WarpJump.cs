@@ -37,7 +37,7 @@ namespace Game.Tests.PlayMode
 
             ActorRef knight = _knight.Actor;
             ActorRef caster = _companion.Caster;
-            GameManager.Data.GetVitals(caster.Hash).currentMp = 25f;
+            GameManager.Data.GetResources(caster.Hash).currentMp = 25f;
             float cooldown = _companion.CooperationCooldownRemaining;
             long cast = 0;
             bool changedDuringCast = false;

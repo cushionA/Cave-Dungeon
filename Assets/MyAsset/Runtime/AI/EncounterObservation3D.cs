@@ -312,8 +312,8 @@ namespace Game.Runtime
             foreach (Participant participant in _participants.Values)
             {
                 if (!data.TryGetValue(participant.actor.Hash, out int index)) { continue; }
-                ref readonly CharacterVitals vitals = ref data.GetCharacterVitalsByIndex(index);
-                float hpFraction = vitals.maxHp > 0 ? (float)vitals.currentHp / vitals.maxHp : 0f;
+                int maxHp = data.GetCharacterVitalLimitsByIndex(index).maxHp;
+                float hpFraction = maxHp > 0 ? (float)data.GetCharacterResourcesByIndex(index).currentHp / maxHp : 0f;
                 if (!squadAssignments.TryGetValue(participant.actor, out ActorRef commander))
                 {
                     ActorRef fallback = participant.faction == CharacterBelong.Ally ? alliedCommander : enemyCommander;

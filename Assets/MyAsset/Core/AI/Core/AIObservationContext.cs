@@ -23,7 +23,7 @@ namespace Game.Core
         public readonly Element weakPoints;
         public readonly bool lockedByPlayer;
 
-        private AIActorObservation(ActorRef actor, Vector2 position, in CharacterVitals vitals,
+        private AIActorObservation(ActorRef actor, Vector2 position, in CharacterResources vitals, in CharacterVitalLimits limits,
             in ActorCombatSummary combat, in CharacterFlags flags, bool lockedByPlayer)
         {
             this.actor = actor;
@@ -32,13 +32,13 @@ namespace Game.Core
             this.flags = flags;
             currentHp = vitals.currentHp;
             // 条件と並び替えは従来の演算順が違うため、相互変換せずそれぞれ捕捉する。
-            hpPercent = vitals.maxHp > 0 ? 100f * vitals.currentHp / vitals.maxHp : 0f;
-            hpFraction = vitals.maxHp > 0 ? (float)vitals.currentHp / vitals.maxHp : 0f;
-            mpPercent = vitals.maxMp > 0 ? 100f * vitals.currentMp / vitals.maxMp : 0f;
-            staminaPercent = vitals.maxStamina > 0 ? 100f * vitals.currentStamina / vitals.maxStamina : 0f;
+            hpPercent = limits.maxHp > 0 ? 100f * vitals.currentHp / limits.maxHp : 0f;
+            hpFraction = limits.maxHp > 0 ? (float)vitals.currentHp / limits.maxHp : 0f;
+            mpPercent = limits.maxMp > 0 ? 100f * vitals.currentMp / limits.maxMp : 0f;
+            staminaPercent = limits.maxStamina > 0 ? 100f * vitals.currentStamina / limits.maxStamina : 0f;
             currentMp = vitals.currentMp;
             currentStamina = vitals.currentStamina;
-            armorPercent = vitals.maxArmor > 0 ? 100f * vitals.currentArmor / vitals.maxArmor : 0f;
+            armorPercent = limits.maxArmor > 0 ? 100f * vitals.currentArmor / limits.maxArmor : 0f;
             attackPower = combat.AttackPower;
             defensePower = combat.DefensePower;
             weakPoints = combat.WeakPoints;
@@ -60,12 +60,18 @@ namespace Game.Core
         /// <summary>個別に組み立てた戦闘値をAI観測へ投影する。</summary>
         public static AIActorObservation Capture(ActorRef actor, in CharacterVitals vitals,
             in CombatStats combat, in CharacterFlags flags, bool lockedByPlayer = false, Vector2 planarPosition = default) =>
-            new AIActorObservation(actor, planarPosition, vitals, ActorCombatSummary.From(combat), flags, lockedByPlayer);
+            new AIActorObservation(actor, planarPosition, vitals.Resources, vitals.Limits,
+                ActorCombatSummary.From(combat), flags, lockedByPlayer);
 
         /// <summary>足元と確定済みの戦闘要約を現在の観測に取り込む。</summary>
         public static AIActorObservation CaptureFromSummary(ActorRef actor, in ActorPose3D pose, in CharacterVitals vitals,
             in ActorCombatSummary combat, in CharacterFlags flags, bool lockedByPlayer = false) =>
-            new AIActorObservation(actor, new Vector2(pose.feet.x, pose.feet.z), vitals, combat, flags, lockedByPlayer);
+            CaptureFromSummary(actor, pose, vitals.Resources, vitals.Limits, combat, flags, lockedByPlayer);
+
+        public static AIActorObservation CaptureFromSummary(ActorRef actor, in ActorPose3D pose,
+            in CharacterResources vitals, in CharacterVitalLimits limits, in ActorCombatSummary combat,
+            in CharacterFlags flags, bool lockedByPlayer = false) =>
+            new AIActorObservation(actor, new Vector2(pose.feet.x, pose.feet.z), vitals, limits, combat, flags, lockedByPlayer);
     }
 
     internal readonly struct AIActorCandidate

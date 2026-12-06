@@ -133,11 +133,11 @@ namespace Game.Tests.EditMode
             StatusEffectManager manager = new StatusEffectManager(_store, 1);
             manager.Apply(new StatusEffectInfo { effect = StatusEffectId.Poison, duration = 5f });
             _presentation.Sync();
-            _data.GetVitals(1).currentHp = 0;
+            _data.GetResources(1).currentHp = 0;
             _presentation.Sync();
             Assert.AreEqual(0, _actor.transform.childCount);
 
-            _data.GetVitals(1).currentHp = 100;
+            _data.GetResources(1).currentHp = 100;
             _presentation.Sync();
             Assert.AreEqual(1, _actor.transform.childCount);
             _data.Remove(1);

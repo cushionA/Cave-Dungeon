@@ -11,7 +11,7 @@ namespace Game.Tests.EditMode
         {
             private ActionActorState _state = new ActionActorState
             {
-                vitals = new CharacterVitals { currentHp = 100, currentStamina = 100 },
+                resources = new CharacterResources { currentHp = 100, currentStamina = 100 },
             };
 
             public ActState ActState => _state.flags.ActState;

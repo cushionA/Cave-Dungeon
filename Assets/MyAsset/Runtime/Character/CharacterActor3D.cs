@@ -44,7 +44,7 @@ namespace Game.Runtime
             get
             {
                 ActorRef actor = Actor;
-                return actor.IsValid && GameManager.Data.GetVitals(actor.Hash).currentHp > 0;
+                return actor.IsValid && GameManager.Data.GetResources(actor.Hash).currentHp > 0;
             }
         }
 
@@ -83,7 +83,7 @@ namespace Game.Runtime
             _world.RegisterCharacter(this, characterInfo);
             ActorRef actor = Actor;
             if (!actor.IsValid) { return; }
-            _lastStamina = GameManager.Data.GetVitals(actor.Hash).currentStamina;
+            _lastStamina = GameManager.Data.GetResources(actor.Hash).currentStamina;
             _staminaRecoveryWait = 0f;
             if (animationController != null)
             {
@@ -121,29 +121,33 @@ namespace Game.Runtime
 
         internal void RecoverPlayerStamina(float deltaTime, bool dodging)
         {
-            ref CharacterVitals vitals = ref GameManager.Data.GetVitals(_objectHash);
+            SoACharaDataDic data = GameManager.Data;
+            if (!data.TryGetValue(_objectHash, out int index)) { return; }
+            ref CharacterResources vitals = ref data.GetCharacterResourcesByIndex(index);
             if (vitals.currentHp <= 0) { return; }
 
             float current = vitals.currentStamina;
+            float maximum = data.GetCharacterVitalLimitsByIndex(index).maxStamina;
+            ref readonly CharacterStaminaRecovery recovery = ref data.GetCharacterStaminaRecoveryByIndex(index);
             // 装備で上限が下がっても、上限に収めた分は消費扱いにしない。
-            bool spent = current < Mathf.Min(_lastStamina, vitals.maxStamina);
+            bool spent = current < Mathf.Min(_lastStamina, maximum);
             if (spent)
             {
                 _staminaRecoveryWait = current <= 0f
                     ? Mathf.Max(0f, characterInfo.staminaExhaustionPenalty)
-                    : vitals.staminaRecoveryDelay > 0f ? vitals.staminaRecoveryDelay : 1f;
+                    : recovery.delay > 0f ? recovery.delay : 1f;
             }
             else
             {
                 float recoveryTime = Mathf.Max(0f, deltaTime - _staminaRecoveryWait);
                 _staminaRecoveryWait = Mathf.Max(0f, _staminaRecoveryWait - deltaTime);
-                if (!dodging && vitals.staminaRecoveryRate > 0f && current < vitals.maxStamina)
+                if (!dodging && recovery.rate > 0f && current < maximum)
                 {
                     float multiplier = WeightStaminaRecoveryMultiplier();
                     float next = multiplier == 1f
-                        ? current + vitals.staminaRecoveryRate * recoveryTime
-                        : (float)(current + (double)vitals.staminaRecoveryRate * recoveryTime * multiplier);
-                    vitals.currentStamina = Mathf.Min(vitals.maxStamina, next);
+                        ? current + recovery.rate * recoveryTime
+                        : (float)(current + (double)recovery.rate * recoveryTime * multiplier);
+                    vitals.currentStamina = Mathf.Min(maximum, next);
                 }
             }
             _lastStamina = vitals.currentStamina;

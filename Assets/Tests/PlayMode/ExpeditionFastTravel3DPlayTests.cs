@@ -178,9 +178,9 @@ namespace Game.Tests.PlayMode
             SaveSlotData saved = saves.GetSlotData(k_Slot);
             ulong revision = saves.LoadRevision;
             string file = File.ReadAllText(Path.Combine(_directory, "saves", $"slot_{k_Slot}.json"));
-            GameManager.Data.GetVitals(owner.Hash).currentHp = 37;
-            GameManager.Data.GetVitals(owner.Hash).currentMp = 14f;
-            GameManager.Data.GetVitals(owner.Hash).currentStamina = 31f;
+            GameManager.Data.GetResources(owner.Hash).currentHp = 37;
+            GameManager.Data.GetResources(owner.Hash).currentMp = 14f;
+            GameManager.Data.GetResources(owner.Hash).currentStamina = 31f;
             GameManager.Flags.SetGlobalFlag(k_LiveProgress, true);
             var transitions = new List<(string from, string to)>();
             using var transition = GameManager.Events.OnAreaTransition.Subscribe(transitions.Add);
@@ -232,9 +232,9 @@ namespace Game.Tests.PlayMode
             yield return null;
 
             int hash = _knight.Actor.Hash;
-            GameManager.Data.GetVitals(hash).currentHp = 37;
-            GameManager.Data.GetVitals(hash).currentMp = 14f;
-            GameManager.Data.GetVitals(hash).currentStamina = 31f;
+            GameManager.Data.GetResources(hash).currentHp = 37;
+            GameManager.Data.GetResources(hash).currentMp = 14f;
+            GameManager.Data.GetResources(hash).currentStamina = 31f;
             ulong revision = GameManager.Saves.ActiveSlotContentRevision;
             var arrivals = new List<(string area, string activeMap, Vector3 position)>();
             _streaming.Orchestrator.OnAreaLoadCompleted += area =>

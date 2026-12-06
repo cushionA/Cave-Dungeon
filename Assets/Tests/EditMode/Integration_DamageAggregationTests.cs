@@ -120,9 +120,9 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(k_Player1Hash, selected1);
 
             // HP変更: プレイヤー1=100, プレイヤー2=50
-            ref CharacterVitals v1 = ref _data.GetVitals(k_Player1Hash);
+            ref CharacterResources v1 = ref _data.GetResources(k_Player1Hash);
             v1.currentHp = 100;
-            ref CharacterVitals v2 = ref _data.GetVitals(k_Player2Hash);
+            ref CharacterResources v2 = ref _data.GetResources(k_Player2Hash);
             v2.currentHp = 50;
 
             // 再選択: プレイヤー2(HP=50)が選択される

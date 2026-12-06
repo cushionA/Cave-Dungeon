@@ -11,8 +11,8 @@ namespace Game.Core
         private bool _isRecovering;
         private bool _disposed;
 
-        public float CurrentMp => TryGetActor(out ActionActorState actor) ? actor.vitals.currentMp : 0f;
-        public float MaxMp => TryGetActor(out ActionActorState actor) ? actor.vitals.maxMp : 0f;
+        public float CurrentMp => TryGetActor(out ActionActorState actor) ? actor.resources.currentMp : 0f;
+        public float MaxMp => TryGetActor(out ActionActorState actor) ? actor.maxMp : 0f;
         public float ReserveMp => _reserveMp;
         public int MaxReserveMp => _settings.maxReserveMp;
         public bool IsVanished => TryGetActor(out ActionActorState actor) && actor.flags.IsVanished;
@@ -32,8 +32,8 @@ namespace Game.Core
         public float ConsumeMp(float amount)
         {
             if (amount <= 0f || IsVanished || !TryGetActor(out ActionActorState actor)) { return 0f; }
-            float consumed = Math.Min(amount, actor.vitals.currentMp);
-            actor.vitals.currentMp -= consumed;
+            float consumed = Math.Min(amount, actor.resources.currentMp);
+            actor.resources.currentMp -= consumed;
             _world.CommitActor(_ownerHash, actor);
             return consumed;
         }
@@ -48,18 +48,18 @@ namespace Game.Core
         public void Tick(float deltaTime)
         {
             if (!TryGetActor(out ActionActorState actor)) { return; }
-            if (!actor.flags.IsVanished && actor.vitals.currentMp <= 0f) { EnterVanishState(); }
+            if (!actor.flags.IsVanished && actor.resources.currentMp <= 0f) { EnterVanishState(); }
             if (!TryGetActor(out actor)) { return; }
 
             bool vanished = actor.flags.IsVanished;
             float rate = _settings.baseRecoveryRate + (_isRecovering ? _settings.mpRecoverActionRate : 0f);
             if (vanished) { rate *= _settings.vanishRecoveryMultiplier; }
             float recovery = Math.Min(Math.Max(0f, rate * deltaTime),
-                Math.Min(_reserveMp, Math.Max(0f, actor.vitals.maxMp - actor.vitals.currentMp)));
-            actor.vitals.currentMp += recovery;
+                Math.Min(_reserveMp, Math.Max(0f, actor.maxMp - actor.resources.currentMp)));
+            actor.resources.currentMp += recovery;
             _reserveMp -= recovery;
-            bool returned = vanished && actor.vitals.maxMp > 0
-                && actor.vitals.currentMp >= actor.vitals.maxMp * _settings.returnThresholdRatio;
+            bool returned = vanished && actor.maxMp > 0
+                && actor.resources.currentMp >= actor.maxMp * _settings.returnThresholdRatio;
             if (returned) { actor.flags.IsVanished = false; }
             _world.CommitActor(_ownerHash, actor);
             if (returned) { OnReturn?.Invoke(); }
@@ -82,7 +82,7 @@ namespace Game.Core
             if (!TryGetActor(out ActionActorState actor)) { return; }
             actor.flags.IsVanished = true;
             _isRecovering = false;
-            actor.vitals.currentMp = 0f;
+            actor.resources.currentMp = 0f;
             _world.CommitActor(_ownerHash, actor);
             OnVanish?.Invoke();
         }

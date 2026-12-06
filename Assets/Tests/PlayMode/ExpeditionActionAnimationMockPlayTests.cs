@@ -269,8 +269,8 @@ namespace Game.Tests.PlayMode
                 GameManager.Data.GetAttributes(knightHash));
             int injuredHp = GameManager.Data.GetVitals(knightHash).maxHp - heal - 5;
             Assert.That(injuredHp, Is.Positive);
-            GameManager.Data.GetVitals(knightHash).currentHp = injuredHp;
-            GameManager.Data.GetVitals(knightHash).currentArmor = 0f;
+            GameManager.Data.GetResources(knightHash).currentHp = injuredHp;
+            GameManager.Data.GetResources(knightHash).currentArmor = 0f;
             CharacterActor3D enemy = CreateTarget(_knight.transform.position + Vector3.right * 1.3f);
 
             yield return Press(GamepadButton.East);

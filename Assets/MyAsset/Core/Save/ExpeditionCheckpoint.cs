@@ -62,15 +62,29 @@ namespace Game.Core
 
             public void ApplyRecovery(ref CharacterVitals vitals)
             {
-                vitals.currentHp = Math.Min(Hp, Math.Max(1, vitals.maxHp));
-                vitals.currentMp = Math.Min(Mp, Math.Max(0, vitals.maxMp));
-                vitals.currentStamina = Math.Min(Stamina, Math.Max(0f, vitals.maxStamina));
+                CharacterResources resources = vitals.Resources;
+                ApplyRecovery(ref resources, vitals.Limits);
+                vitals.CopyResourcesFrom(resources);
             }
 
             public void Restore(ref CharacterVitals vitals)
             {
-                ApplyRecovery(ref vitals);
-                vitals.currentArmor = Math.Min(Armor, Math.Max(0f, vitals.maxArmor));
+                CharacterResources resources = vitals.Resources;
+                Restore(ref resources, vitals.Limits);
+                vitals.CopyResourcesFrom(resources);
+            }
+
+            public void ApplyRecovery(ref CharacterResources resources, in CharacterVitalLimits limits)
+            {
+                resources.currentHp = Math.Min(Hp, Math.Max(1, limits.maxHp));
+                resources.currentMp = Math.Min(Mp, Math.Max(0, limits.maxMp));
+                resources.currentStamina = Math.Min(Stamina, Math.Max(0f, limits.maxStamina));
+            }
+
+            public void Restore(ref CharacterResources resources, in CharacterVitalLimits limits)
+            {
+                ApplyRecovery(ref resources, limits);
+                resources.currentArmor = Math.Min(Armor, Math.Max(0f, limits.maxArmor));
             }
         }
 
