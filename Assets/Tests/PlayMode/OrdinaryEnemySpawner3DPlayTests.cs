@@ -147,6 +147,8 @@ namespace Game.Tests.PlayMode
             yield return WaitForScan();
             Assert.IsTrue(spawner.TryGetActiveActor("ordinary", out CharacterActor3D respawned));
             Assert.Greater(respawned.Actor.Generation, original.Generation);
+            CharacterVitals respawnedVitals = GameManager.Data.GetVitals(respawned.Actor.Hash);
+            Assert.AreEqual(respawnedVitals.maxHp, respawnedVitals.currentHp);
             Assert.IsFalse(spawner.TryGetActiveActor("unique", out _));
 
             int slot = GameManager.Saves.ActiveSlotIndex;
