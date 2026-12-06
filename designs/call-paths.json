@@ -6274,10 +6274,10 @@
       "tests": [
         "Assets/Tests/EditMode/AIControllerSnapshotTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は ModeController_SetModes_DetachesNestedInputForLaterSwitch、ModeController_CurrentMode_DoesNotExposeOwnedArrays。\n以前の記録。2026-10-27 SoA監査: ソースの接続確認と回帰テスト追加のみ。Unity型/APIコンパイル・Native/MonoBehaviour実行は未確認。 追加回帰5件。cold境界だけdeep copyしtick/切替の追加cloneを避ける。 Unity 6000.6.8f1のEditMode.HdvEzb24でAIControllerSnapshotTestsの5件が成功。新しいモード調停を通しても、入力設定と公開された状態が所有配列を共有しないことを確認した。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は ModeController_SetModes_DetachesNestedInputForLaterSwitch、ModeController_CurrentMode_DoesNotExposeOwnedArrays。\n以前の記録。2026-10-27 SoA監査: ソースの接続確認と回帰テスト追加のみ。Unity型/APIコンパイル・Native/MonoBehaviour実行は未確認。 追加回帰5件。cold境界だけdeep copyしtick/切替の追加cloneを避ける。 Unity 6000.6.8f1のEditMode.HdvEzb24でAIControllerSnapshotTestsの5件が成功。新しいモード調停を通しても、入力設定と公開された状態が所有配列を共有しないことを確認した。 段階4・5の統合後、Unity 6000.6.8f1のEditMode.PsMDRlhTで関連試験を再実行して成功した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "daaa012eda50a6cc7bfe3171178a081dd8fc74707304b769e4a38cae0e6a1d7f",
-        "Assets/MyAsset/Core/AI/Core/ModeController.cs": "dba6380967cabab16a310c64ed19de42d2bf7f18fe286e3de8b085952eba1568",
+        "Assets/MyAsset/Core/AI/Core/ModeController.cs": "3424ea2f1881ce98a021c1ae93a92edce44f740f6f164a7bd68232e0d52a65fc",
         "Assets/Tests/EditMode/AIControllerSnapshotTests.cs": "e10374b62e798654cc30f446e6a81cc21d4c19e699c55eef51866d135671e1bd"
       }
     }
@@ -6429,11 +6429,11 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
       ],
-      "notes": "現行3Dで、戦術の確定を開いた仲間の現在世代へ適用し、次の判断に使う。Unity 6000.6.8f1のPlayModeで、別個体への波及を防ぎ、プリセット保存だけでは適用せず、再登録後の世代を保護することを確認。スロット保存はpersist-custom-ai-presetsで、AI条件の評価は各条件の経路で追跡する。旧2D試作で調査したCompanionCharacterへの反映はこの経路の対象外。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 Unity 6000.6.8f1のPlayMode.J843Sj7wでモード調停後の登録済み回帰を確認した。",
+      "notes": "現行3Dで、戦術の確定を開いた仲間の現在世代へ適用し、次の判断に使う。Unity 6000.6.8f1のPlayModeで、別個体への波及を防ぎ、プリセット保存だけでは適用せず、再登録後の世代を保護することを確認。スロット保存はpersist-custom-ai-presetsで、AI条件の評価は各条件の経路で追跡する。旧2D試作で調査したCompanionCharacterへの反映はこの経路の対象外。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 Unity 6000.6.8f1のPlayMode.J843Sj7wでモード調停後の登録済み回帰を確認した。 段階4・5の統合後、Unity 6000.6.8f1のPlayMode.f5iu7QTaで関連試験を再実行して成功した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/UI/CompanionAISettingsLogic.cs": "6156c62aa7d506bc11c1c3a8031f63734a34e9b7edfdf3b2c7f1e6ea05e03464",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "a476a322cd0b5178d8aae8528f6a693030137d0e698a87be58af935fc1eae0fb",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "36484d8577911223d7fa8192d75e64ff5ab6aff8fcef3dc355b4a4590adf848a",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "37f54dce5b93e49e0828b701500a63627b884bba81cd79ad9fe7fd62c2842d6d",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "16ca0acfd81e349838d0f3b9c4e2f2af1b36d158789e90766463ee616f2c850c",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "40591fa55d9d798425a6257c5471b302cc881cfc589c7cbbb1cf000170e7eb98"
       }
@@ -7583,26 +7583,26 @@
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
       ],
-      "notes": "現行の3D適用範囲は、シスターの戦術と、遭遇で自己観測から選ぶ任意設定の反応ガード。どちらもAIMode/AIRuleをコンパイルし、固定更新の現在世代の観測からAIQueryKernelの決定的な先頭一致を使う。遭遇では登録個体ごとの既存駆動で一度だけ判断し、明示命令・実行中の主行動を優先する。開始済みの構えは実行側が維持し、設定が空なら既存の反応時間を使う。前衛Bへのルールは実シーンの試験内だけで設定した。同じ作者弾が同じ世代へ実際に命中し、HP100%では構えず、HP40%ではガード結果を返した。f987fbdでは満タンでも構えて失敗。実行ID: goal-feature-db-sol-native-shared-guard-red/PlayMode.yKIqd8lx。20f35f6のUnity 6000.6.8f1 PlayModeで集団戦実シーン・遭遇・シスター・遭遇観測の65件成功。実行ID: goal-feature-db-sol-native-shared-guard-green/PlayMode.ycwaGajY。該当ケースはAuthoredVanguard_SharedHpRuleSelectsGuardAgainstTheSameNativeBolt、AppliedTactic_LowHpChangesMode_AndNativeAttackHitsObservedEnemy、AppliedTactic_NearbyHostileProjectileStartsGuard_AndClearLetsGuardExpire。任意モードの汎用適用、イベントに応じた確率抽選、戦術未設定の一時召喚への適用は将来の個別拡張とする。 統合6470e2cで当経路の該当ケースが成功した（PlayMode.u3aZibOm）。該当ケースはAppliedTactic_LineOfSightGuardRequiresAnAdmittedHostile、AuthoredVanguard_SharedHpRuleSelectsGuardAgainstTheSameNativeBolt、ReactiveProjectileGuard_DuringCancelableHandsOnlyAttack_PreservesThePrimaryAction。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 段階4では遭遇の反応ガード方針も、登録世代を照合した個体の戦闘要約を自己観測に取り込む。 Unity 6000.6.8f1のPlayMode.dXnrNxDYで、シスター24件、遭遇戦闘78件、集団戦シーン14件が成功した。AuthoredVanguard_SharedHpRuleSelectsGuardAgainstTheSameNativeBoltで、段階4の自己観測を使った反応ガードを確認した。 Unity 6000.6.8f1のPlayMode.J843Sj7wでモード調停後の登録済み回帰を確認した。 段階4と段階5の実行記録は統合前の各リビジョンに対応する。統合で共有したソースと試験のハッシュは、統合後の検証で更新する。",
+      "notes": "現行の3D適用範囲は、シスターの戦術と、遭遇で自己観測から選ぶ任意設定の反応ガード。どちらもAIMode/AIRuleをコンパイルし、固定更新の現在世代の観測からAIQueryKernelの決定的な先頭一致を使う。遭遇では登録個体ごとの既存駆動で一度だけ判断し、明示命令・実行中の主行動を優先する。開始済みの構えは実行側が維持し、設定が空なら既存の反応時間を使う。前衛Bへのルールは実シーンの試験内だけで設定した。同じ作者弾が同じ世代へ実際に命中し、HP100%では構えず、HP40%ではガード結果を返した。f987fbdでは満タンでも構えて失敗。実行ID: goal-feature-db-sol-native-shared-guard-red/PlayMode.yKIqd8lx。20f35f6のUnity 6000.6.8f1 PlayModeで集団戦実シーン・遭遇・シスター・遭遇観測の65件成功。実行ID: goal-feature-db-sol-native-shared-guard-green/PlayMode.ycwaGajY。該当ケースはAuthoredVanguard_SharedHpRuleSelectsGuardAgainstTheSameNativeBolt、AppliedTactic_LowHpChangesMode_AndNativeAttackHitsObservedEnemy、AppliedTactic_NearbyHostileProjectileStartsGuard_AndClearLetsGuardExpire。任意モードの汎用適用、イベントに応じた確率抽選、戦術未設定の一時召喚への適用は将来の個別拡張とする。 統合6470e2cで当経路の該当ケースが成功した（PlayMode.u3aZibOm）。該当ケースはAppliedTactic_LineOfSightGuardRequiresAnAdmittedHostile、AuthoredVanguard_SharedHpRuleSelectsGuardAgainstTheSameNativeBolt、ReactiveProjectileGuard_DuringCancelableHandsOnlyAttack_PreservesThePrimaryAction。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 段階4では遭遇の反応ガード方針も、登録世代を照合した個体の戦闘要約を自己観測に取り込む。 Unity 6000.6.8f1のPlayMode.dXnrNxDYで、シスター24件、遭遇戦闘78件、集団戦シーン14件が成功した。AuthoredVanguard_SharedHpRuleSelectsGuardAgainstTheSameNativeBoltで、段階4の自己観測を使った反応ガードを確認した。 Unity 6000.6.8f1のPlayMode.J843Sj7wでモード調停後の登録済み回帰を確認した。 段階4と段階5の個別の実行記録を保持した。 段階4・5の統合後、Unity 6000.6.8f1のPlayMode.f5iu7QTaで関連試験を再実行して成功した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "38d2c7a0912f1ef7fb81021ec4a6ea43185dadec8c03dc92832c12abaf54c11d",
         "Assets/MyAsset/Core/AI/Core/AIMode.cs": "3ebc0b07cbde6976e4fce725845075a80275764024aed2ef00dd56d1fc661aa2",
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "a8e1591b35e3506d3957915d821a95525ab664f592034d12eca7bc5d1c54558d",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "c88373585ade3a3bb0c2ad24fa036bb7d11d22213ab80c27cf9f751e6a59a19c",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "ae88019500f418890c27d10a9e2f9d36343447728ec90b649763489ae952fbb4",
         "Assets/MyAsset/Core/AI/Core/AIRule.cs": "df2f67f3ca5502ac97349fbdbd63c80b3e6d7865b6294527858fcba0b91a24d9",
         "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "daaa012eda50a6cc7bfe3171178a081dd8fc74707304b769e4a38cae0e6a1d7f",
         "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs": "fce1e462ee41e764582670cef9862f42475fcf9c34cd443937d1c343fcc07419",
         "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs": "4541cb309f740367d4e1c6fb1414dbbc23964e68fb5be5792c8902f5d736931a",
         "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "48213deb34d930d223b9473032fffe24619d9be913d4585de3d9cee71b13918b",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "36484d8577911223d7fa8192d75e64ff5ab6aff8fcef3dc355b4a4590adf848a",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "1abade868bb53e437ef3500ab2deeab589055a6a26cc41a990babe2b6e5d9c29",
-        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "8fa65bf6b301d358c1498ec4b1b60ff0419228b67ba8b287f8b157206575e74f",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "37f54dce5b93e49e0828b701500a63627b884bba81cd79ad9fe7fd62c2842d6d",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "878943e17c3d32949954d815766d646996b63f8b1c54835ec62bd375fed38a9a",
+        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "2546a95b77b977193929e78822740cb59df4ad97a1886ef7736ddba4befd049d",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "d995a5c0712abbbb1be5a7e581c61addfb93e56392a7d5387a306700be8a185c",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.ReactiveGuard.cs": "6d2f459f81d41083fee31f83c5047b4301fc8c6beb42650df972c7189c4ddbba",
         "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "84aebb186f6b0231f67335bd519593d57a3007ac48a62f43f153461ddac9c209",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "cd87a9512a17e0fcb57602c33493e04c08ec9f6c9333f2d2a231bc1b48f8b13d",
-        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "6bc5924d6ee0ead2b934cebc3a57caeaabc4cc922147ca53c27e58801aede177"
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "cc4e48c307d8dd227721d30d6460e67bdbb6e14621d6b44b104cb99144b6fc23",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "45879fa2cbc7bce4bcab2ca003047991822cdd1835cb93da5ab92f1333b588e5",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "229d263eb8defaf92321f436acd60cedb8123d4c39cd3f57e7912349965bc0ee"
       }
     }
   },
@@ -7886,13 +7886,13 @@
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "遠征スロットでモード・戦術プリセットを保存し、固定IDを指定した仲間には確定済みの現在戦術も復元する。編集途中の内容・個体の登録世代・現在の標的やモードは保存しない。確定戦術がないスロットでは配置時の設定を使い、旧スロットではカスタム一覧が空になる。同じ仲間を一時的に無効化して再有効化する場合は、スロットをロードしていなければ現在の戦術を維持する。無効中にロードされた場合は再有効化時に復元する。遠征モックのシスターは expedition.sister を固定IDとして使う。Unity 6000.6.8f1 で戦術設定UI・仲間AI・遠征モックの PlayMode 18件が成功し、ディスク保存、下書きの破棄、個体の再生成、再有効化、実シーンのスロット切替を検証した。 EditMode では、対応するモードプリセットがなくても戦術のモードが復元され、不明な保存形式の版・重複ID・上限超過を事前に拒否して現在の戦術とスロットを維持することを確認した。SaveSystemCoreTests 21件、AIRuleBuilder_TacticalPresetRegistryTests 13件が成功。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me、EditMode.Zz21dnKj）。 保存済みの配列順と参照位置を保って旧データを読み、戦術内の判断用IDを次の保存に含める。 Unity 6000.6.8f1のEditMode.HdvEzb24で旧セーブへ判断用IDを割り当てて次回保存で維持すること、PlayMode.J843Sj7wで遠征スロットの戦術復元と未確定の編集中データの分離を確認した。",
+      "notes": "遠征スロットでモード・戦術プリセットを保存し、固定IDを指定した仲間には確定済みの現在戦術も復元する。編集途中の内容・個体の登録世代・現在の標的やモードは保存しない。確定戦術がないスロットでは配置時の設定を使い、旧スロットではカスタム一覧が空になる。同じ仲間を一時的に無効化して再有効化する場合は、スロットをロードしていなければ現在の戦術を維持する。無効中にロードされた場合は再有効化時に復元する。遠征モックのシスターは expedition.sister を固定IDとして使う。Unity 6000.6.8f1 で戦術設定UI・仲間AI・遠征モックの PlayMode 18件が成功し、ディスク保存、下書きの破棄、個体の再生成、再有効化、実シーンのスロット切替を検証した。 EditMode では、対応するモードプリセットがなくても戦術のモードが復元され、不明な保存形式の版・重複ID・上限超過を事前に拒否して現在の戦術とスロットを維持することを確認した。SaveSystemCoreTests 21件、AIRuleBuilder_TacticalPresetRegistryTests 13件が成功。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me、EditMode.Zz21dnKj）。 保存済みの配列順と参照位置を保って旧データを読み、戦術内の判断用IDを次の保存に含める。 Unity 6000.6.8f1のEditMode.HdvEzb24で旧セーブへ判断用IDを割り当てて次回保存で維持すること、PlayMode.J843Sj7wで遠征スロットの戦術復元と未確定の編集中データの分離を確認した。 段階4・5の統合後、Unity 6000.6.8f1のEditMode.PsMDRlhTとPlayMode.f5iu7QTaで関連試験を再実行して成功した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/RuleBuilder/ExpeditionCompanionAISettings.cs": "6abd2cc7d0b2c51f72c52849773317d8279f8bf98bdd5d03031745d445da44ae",
         "Assets/MyAsset/Core/AI/RuleBuilder/TacticalPresetRegistry.cs": "a22a7ee9fad5aec0378383a11efc8ae5d551325fcd572b173fa09a05c634e5cc",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "d3d152b8068a7c5e95fbc21fb3f6ef0df85c8ca977c5e0e6e0f12a9c44015240",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "a476a322cd0b5178d8aae8528f6a693030137d0e698a87be58af935fc1eae0fb",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "36484d8577911223d7fa8192d75e64ff5ab6aff8fcef3dc355b4a4590adf848a",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "37f54dce5b93e49e0828b701500a63627b884bba81cd79ad9fe7fd62c2842d6d",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "16ca0acfd81e349838d0f3b9c4e2f2af1b36d158789e90766463ee616f2c850c",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Tests/EditMode/SaveSystemCoreTests.cs": "e974e44932989b17b380bfd5a31d4f393e501c0f165ee242980ef9b45b5248b3",
@@ -8692,12 +8692,12 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs"
       ],
-      "notes": "探索シスターの3D出撃会話から護衛モードを発令し、既存の行動境界で適用する。明示解除、護衛対象の登録世代失効、作者期限で最新の戦術設定に戻り、旧任務の取消は後続任務に影響しない。出撃会話と失効条件は apply-authored-dialogue-mode-sync、明示解除と最新プリセットは apply-exploration-sister-mode-sync を参照。作者設定は遠征モックの探索シスターに限定する。39c0864 の遠征モック、クエスト、探索召喚、シスター、AI設定、集団戦実シーン、3D遭遇、号令入力の68件成功。実行ID: goal-feature-db-sol-authored-mode-sync-green/PlayMode.rTEEeLBX。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。該当ケースはAuthoredDialogueModeSync_ZeroDurationHoldsAndManualDefendKeepsItsReceipts、AuthoredNPCQuest_ReportsOnlyAfterReachingThe3DObjective_DeploysAidThatFollowsKnight。 探索シスターの射線観測を統合後、既存回帰を再実行。e6f8a17 のシスター、AI設定、遠征モック、旧クエスト、遭遇観測の30件成功。実行ID: goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA。 併記した検証。解除後は受理済みの持続行動が自然終了するまで進行を維持し、古いモードの再判断は止める。AuthoredModeSync_ReleaseLetsTheCurrentSustainedIdleExpire は95a5a01で旧モードの待機を再受付し、復帰しなかった（goal-feature-db-sol-mode-sync-release-motion-red/PlayMode.esuKYfJG）。bfa03ecのUnity 6000.6.8f1 PlayModeで遠征モック・シスター20件成功（goal-feature-db-sol-mode-sync-release-motion-green/PlayMode.AGy3Nc8y）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 モードの適用と復帰は判断境界で調停し、受理は提案元と適用先を確認して通知する。 Unity 6000.6.8f1のPlayMode.J843Sj7wでモード調停後の登録済み回帰を確認した。",
+      "notes": "探索シスターの3D出撃会話から護衛モードを発令し、既存の行動境界で適用する。明示解除、護衛対象の登録世代失効、作者期限で最新の戦術設定に戻り、旧任務の取消は後続任務に影響しない。出撃会話と失効条件は apply-authored-dialogue-mode-sync、明示解除と最新プリセットは apply-exploration-sister-mode-sync を参照。作者設定は遠征モックの探索シスターに限定する。39c0864 の遠征モック、クエスト、探索召喚、シスター、AI設定、集団戦実シーン、3D遭遇、号令入力の68件成功。実行ID: goal-feature-db-sol-authored-mode-sync-green/PlayMode.rTEEeLBX。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。該当ケースはAuthoredDialogueModeSync_ZeroDurationHoldsAndManualDefendKeepsItsReceipts、AuthoredNPCQuest_ReportsOnlyAfterReachingThe3DObjective_DeploysAidThatFollowsKnight。 探索シスターの射線観測を統合後、既存回帰を再実行。e6f8a17 のシスター、AI設定、遠征モック、旧クエスト、遭遇観測の30件成功。実行ID: goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA。 併記した検証。解除後は受理済みの持続行動が自然終了するまで進行を維持し、古いモードの再判断は止める。AuthoredModeSync_ReleaseLetsTheCurrentSustainedIdleExpire は95a5a01で旧モードの待機を再受付し、復帰しなかった（goal-feature-db-sol-mode-sync-release-motion-red/PlayMode.esuKYfJG）。bfa03ecのUnity 6000.6.8f1 PlayModeで遠征モック・シスター20件成功（goal-feature-db-sol-mode-sync-release-motion-green/PlayMode.AGy3Nc8y）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 モードの適用と復帰は判断境界で調停し、受理は提案元と適用先を確認して通知する。 Unity 6000.6.8f1のPlayMode.J843Sj7wでモード調停後の登録済み回帰を確認した。 段階4・5の統合後、Unity 6000.6.8f1のPlayMode.f5iu7QTaで関連試験を再実行して成功した。",
       "verification_hashes": {
         "Assets/Integration/ExpeditionDialogueActions.cs": "fe961a583bcac3238a3ffaa8a71ee208fd937a5818ce8a168cd85b88cab2d1cc",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDialogue3D.asset": "e418b12a6ff6a55abe8e67d9e04d6b024c9a2ff9fa3064263827b792e0301aa1",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "a476a322cd0b5178d8aae8528f6a693030137d0e698a87be58af935fc1eae0fb",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "36484d8577911223d7fa8192d75e64ff5ab6aff8fcef3dc355b4a4590adf848a",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "37f54dce5b93e49e0828b701500a63627b884bba81cd79ad9fe7fd62c2842d6d",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "581b837d55c0dac04a11040638c1de3c127316cb2b73d54d450539168cc0d765",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "e36000026b89a98ed7e29f292bb6ccfd807f0b8d3181a5bf404f2cbf8f299c42",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
@@ -8754,15 +8754,15 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "遠征モックのシスターにテストで追加した安定ID付きモードを明示指定する。凍結中の保留、実行中の防御を維持してからの切替、実防御の開始、旧任務の取消再配送、最新の設定への復帰を確認。シスターが発令者兼受領者で、通常のプレイヤー入力にモード同期は追加していない。2026-12-01、Unity 6000.6.8f1 Play Mode。b89ceb3 は専用受付がないため失敗。実行ID: goal-feature-db-sol-mode-sync-red/PlayMode.ZglS5enS。 719e4ae の遠征モック、探索召喚、シスター、集団戦実シーン、3D遭遇、号令入力の59件成功。実行ID: goal-feature-db-sol-mode-sync-green/PlayMode.g1npGQSb。 号令応答のセッション境界を修正後、既存回帰を再実行。85f1c57 の遠征モック、探索召喚、シスター、集団戦実シーン、3D遭遇、号令入力の61件成功。実行ID: goal-feature-db-sol-field-order-receipt-session-green/PlayMode.QIa5bBCA。 出撃会話のモード同期を接続後、既存回帰も再実行。39c0864 の遠征モック、クエスト、探索召喚、シスター、AI設定、集団戦実シーン、3D遭遇、号令入力の68件成功。実行ID: goal-feature-db-sol-authored-mode-sync-green/PlayMode.rTEEeLBX。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。該当ケースはAuthoredModeSync_WaitsForBoundaryAndRestoresTheLatestSisterPreset。 探索シスターの射線観測を統合後、既存回帰を再実行。e6f8a17 のシスター、AI設定、遠征モック、旧クエスト、遭遇観測の30件成功。実行ID: goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA。 併記した検証。解除後は受理済みの持続行動が自然終了するまで進行を維持し、古いモードの再判断は止める。AuthoredModeSync_ReleaseLetsTheCurrentSustainedIdleExpire は95a5a01で旧モードの待機を再受付し、復帰しなかった（goal-feature-db-sol-mode-sync-release-motion-red/PlayMode.esuKYfJG）。bfa03ecのUnity 6000.6.8f1 PlayModeで遠征モック・シスター20件成功（goal-feature-db-sol-mode-sync-release-motion-green/PlayMode.AGy3Nc8y）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 モードの適用と復帰は判断境界で調停し、受理は提案元と適用先を確認して通知する。 Unity 6000.6.8f1のPlayMode.J843Sj7wでモード調停後の登録済み回帰を確認した。",
+      "notes": "遠征モックのシスターにテストで追加した安定ID付きモードを明示指定する。凍結中の保留、実行中の防御を維持してからの切替、実防御の開始、旧任務の取消再配送、最新の設定への復帰を確認。シスターが発令者兼受領者で、通常のプレイヤー入力にモード同期は追加していない。2026-12-01、Unity 6000.6.8f1 Play Mode。b89ceb3 は専用受付がないため失敗。実行ID: goal-feature-db-sol-mode-sync-red/PlayMode.ZglS5enS。 719e4ae の遠征モック、探索召喚、シスター、集団戦実シーン、3D遭遇、号令入力の59件成功。実行ID: goal-feature-db-sol-mode-sync-green/PlayMode.g1npGQSb。 号令応答のセッション境界を修正後、既存回帰を再実行。85f1c57 の遠征モック、探索召喚、シスター、集団戦実シーン、3D遭遇、号令入力の61件成功。実行ID: goal-feature-db-sol-field-order-receipt-session-green/PlayMode.QIa5bBCA。 出撃会話のモード同期を接続後、既存回帰も再実行。39c0864 の遠征モック、クエスト、探索召喚、シスター、AI設定、集団戦実シーン、3D遭遇、号令入力の68件成功。実行ID: goal-feature-db-sol-authored-mode-sync-green/PlayMode.rTEEeLBX。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。該当ケースはAuthoredModeSync_WaitsForBoundaryAndRestoresTheLatestSisterPreset。 探索シスターの射線観測を統合後、既存回帰を再実行。e6f8a17 のシスター、AI設定、遠征モック、旧クエスト、遭遇観測の30件成功。実行ID: goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA。 併記した検証。解除後は受理済みの持続行動が自然終了するまで進行を維持し、古いモードの再判断は止める。AuthoredModeSync_ReleaseLetsTheCurrentSustainedIdleExpire は95a5a01で旧モードの待機を再受付し、復帰しなかった（goal-feature-db-sol-mode-sync-release-motion-red/PlayMode.esuKYfJG）。bfa03ecのUnity 6000.6.8f1 PlayModeで遠征モック・シスター20件成功（goal-feature-db-sol-mode-sync-release-motion-green/PlayMode.AGy3Nc8y）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 モードの適用と復帰は判断境界で調停し、受理は提案元と適用先を確認して通知する。 Unity 6000.6.8f1のPlayMode.J843Sj7wでモード調停後の登録済み回帰を確認した。 段階4・5の統合後、Unity 6000.6.8f1のPlayMode.f5iu7QTaで関連試験を再実行して成功した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AIMode.cs": "3ebc0b07cbde6976e4fce725845075a80275764024aed2ef00dd56d1fc661aa2",
         "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
         "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "daaa012eda50a6cc7bfe3171178a081dd8fc74707304b769e4a38cae0e6a1d7f",
-        "Assets/MyAsset/Core/AI/Core/ModeController.cs": "dba6380967cabab16a310c64ed19de42d2bf7f18fe286e3de8b085952eba1568",
+        "Assets/MyAsset/Core/AI/Core/ModeController.cs": "3424ea2f1881ce98a021c1ae93a92edce44f740f6f164a7bd68232e0d52a65fc",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "2f1cdf22d401614ed455e2708e4b75ad50eaa8f5b327878056520c15922143e4",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "a476a322cd0b5178d8aae8528f6a693030137d0e698a87be58af935fc1eae0fb",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "36484d8577911223d7fa8192d75e64ff5ab6aff8fcef3dc355b4a4590adf848a",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "37f54dce5b93e49e0828b701500a63627b884bba81cd79ad9fe7fd62c2842d6d",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "581b837d55c0dac04a11040638c1de3c127316cb2b73d54d450539168cc0d765",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "e36000026b89a98ed7e29f292bb6ccfd807f0b8d3181a5bf404f2cbf8f299c42",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "d995a5c0712abbbb1be5a7e581c61addfb93e56392a7d5387a306700be8a185c",
@@ -8820,12 +8820,12 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs"
       ],
-      "notes": "遠征モックの既存シスター会話で、編成を出撃した成功通知から作者指定の安定IDを受け付け、凍結解除後に実際の防御を開始する。護衛対象の騎士が同フレームで再登録された場合と、このシーンの設定期限を過ぎた場合を別々に確認し、既存の行動境界で同行モードに復帰した。出撃失敗時は発令せず、解除後もシスターと召喚の登録世代を維持する。2026-12-01、Unity 6000.6.8f1 Play Mode。bb07976 では会話からモード同期が届かず2件失敗。実行ID: goal-feature-db-sol-authored-mode-sync-red/PlayMode.cjHLtqwq。39c0864 の遠征モック、クエスト、探索召喚、シスター、AI設定、集団戦実シーン、3D遭遇、号令入力の68件成功。実行ID: goal-feature-db-sol-authored-mode-sync-green/PlayMode.rTEEeLBX。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはAuthoredDialogueModeSync_RestoresFollowAfterTheSceneDeadline、AuthoredDialogueModeSync_RestoresFollowWhenTheProtectedKnightReregisters、AuthoredNPCQuest_ReportsOnlyAfterReachingThe3DObjective_DeploysAidThatFollowsKnight。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。該当ケースはAuthoredDialogueModeSync_RestoresFollowAfterTheSceneDeadline、AuthoredDialogueModeSync_RestoresFollowWhenTheProtectedKnightReregisters、AuthoredDialogueModeSync_ZeroDurationHoldsAndManualDefendKeepsItsReceipts。 探索シスターの射線観測を統合後、既存回帰を再実行。e6f8a17 のシスター、AI設定、遠征モック、旧クエスト、遭遇観測の30件成功。実行ID: goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA。 併記した検証。解除後は受理済みの持続行動が自然終了するまで進行を維持し、古いモードの再判断は止める。AuthoredModeSync_ReleaseLetsTheCurrentSustainedIdleExpire は95a5a01で旧モードの待機を再受付し、復帰しなかった（goal-feature-db-sol-mode-sync-release-motion-red/PlayMode.esuKYfJG）。bfa03ecのUnity 6000.6.8f1 PlayModeで遠征モック・シスター20件成功（goal-feature-db-sol-mode-sync-release-motion-green/PlayMode.AGy3Nc8y）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 モードの適用と復帰は判断境界で調停し、受理は提案元と適用先を確認して通知する。 Unity 6000.6.8f1のPlayMode.J843Sj7wでモード調停後の登録済み回帰を確認した。",
+      "notes": "遠征モックの既存シスター会話で、編成を出撃した成功通知から作者指定の安定IDを受け付け、凍結解除後に実際の防御を開始する。護衛対象の騎士が同フレームで再登録された場合と、このシーンの設定期限を過ぎた場合を別々に確認し、既存の行動境界で同行モードに復帰した。出撃失敗時は発令せず、解除後もシスターと召喚の登録世代を維持する。2026-12-01、Unity 6000.6.8f1 Play Mode。bb07976 では会話からモード同期が届かず2件失敗。実行ID: goal-feature-db-sol-authored-mode-sync-red/PlayMode.cjHLtqwq。39c0864 の遠征モック、クエスト、探索召喚、シスター、AI設定、集団戦実シーン、3D遭遇、号令入力の68件成功。実行ID: goal-feature-db-sol-authored-mode-sync-green/PlayMode.rTEEeLBX。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはAuthoredDialogueModeSync_RestoresFollowAfterTheSceneDeadline、AuthoredDialogueModeSync_RestoresFollowWhenTheProtectedKnightReregisters、AuthoredNPCQuest_ReportsOnlyAfterReachingThe3DObjective_DeploysAidThatFollowsKnight。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。該当ケースはAuthoredDialogueModeSync_RestoresFollowAfterTheSceneDeadline、AuthoredDialogueModeSync_RestoresFollowWhenTheProtectedKnightReregisters、AuthoredDialogueModeSync_ZeroDurationHoldsAndManualDefendKeepsItsReceipts。 探索シスターの射線観測を統合後、既存回帰を再実行。e6f8a17 のシスター、AI設定、遠征モック、旧クエスト、遭遇観測の30件成功。実行ID: goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA。 併記した検証。解除後は受理済みの持続行動が自然終了するまで進行を維持し、古いモードの再判断は止める。AuthoredModeSync_ReleaseLetsTheCurrentSustainedIdleExpire は95a5a01で旧モードの待機を再受付し、復帰しなかった（goal-feature-db-sol-mode-sync-release-motion-red/PlayMode.esuKYfJG）。bfa03ecのUnity 6000.6.8f1 PlayModeで遠征モック・シスター20件成功（goal-feature-db-sol-mode-sync-release-motion-green/PlayMode.AGy3Nc8y）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 モードの適用と復帰は判断境界で調停し、受理は提案元と適用先を確認して通知する。 Unity 6000.6.8f1のPlayMode.J843Sj7wでモード調停後の登録済み回帰を確認した。 段階4・5の統合後、Unity 6000.6.8f1のPlayMode.f5iu7QTaで関連試験を再実行して成功した。",
       "verification_hashes": {
         "Assets/Integration/ExpeditionDialogueActions.cs": "fe961a583bcac3238a3ffaa8a71ee208fd937a5818ce8a168cd85b88cab2d1cc",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDialogue3D.asset": "e418b12a6ff6a55abe8e67d9e04d6b024c9a2ff9fa3064263827b792e0301aa1",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "a476a322cd0b5178d8aae8528f6a693030137d0e698a87be58af935fc1eae0fb",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "36484d8577911223d7fa8192d75e64ff5ab6aff8fcef3dc355b4a4590adf848a",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "37f54dce5b93e49e0828b701500a63627b884bba81cd79ad9fe7fd62c2842d6d",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "581b837d55c0dac04a11040638c1de3c127316cb2b73d54d450539168cc0d765",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "e36000026b89a98ed7e29f292bb6ccfd807f0b8d3181a5bf404f2cbf8f299c42",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
@@ -13830,18 +13830,18 @@
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "既存UIから選択した3D個体へ戦術と自動遷移を反映する。見える個体を観測し、HP条件でモードを切り替えて実際の3D攻撃を行う。未対応の行動・条件と手動切替は試作確認記録に残す。 Unity 6000.6.8f1でCompanionAISettings3DPlayTests 3件、CompanionController3DPlayTests 2件が成功。 旧距離条件を無効表示し、周囲の敵対飛翔体数を別条件として選べることを確認した。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはAppliedTactic_LowHpChangesMode_AndNativeAttackHitsObservedEnemy、AuthoredModeSync_WaitsForBoundaryAndRestoresTheLatestSisterPreset。 探索シスターの射線観測を統合後、既存回帰を再実行。e6f8a17 のシスター、AI設定、遠征モック、旧クエスト、遭遇観測の30件成功。実行ID: goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 Unity 6000.6.8f1のPlayMode.J843Sj7wでモード調停後の登録済み回帰を確認した。",
+      "notes": "既存UIから選択した3D個体へ戦術と自動遷移を反映する。見える個体を観測し、HP条件でモードを切り替えて実際の3D攻撃を行う。未対応の行動・条件と手動切替は試作確認記録に残す。 Unity 6000.6.8f1でCompanionAISettings3DPlayTests 3件、CompanionController3DPlayTests 2件が成功。 旧距離条件を無効表示し、周囲の敵対飛翔体数を別条件として選べることを確認した。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはAppliedTactic_LowHpChangesMode_AndNativeAttackHitsObservedEnemy、AuthoredModeSync_WaitsForBoundaryAndRestoresTheLatestSisterPreset。 探索シスターの射線観測を統合後、既存回帰を再実行。e6f8a17 のシスター、AI設定、遠征モック、旧クエスト、遭遇観測の30件成功。実行ID: goal-feature-db-sol-native-sister-sight-green/PlayMode.VyPGmWyA。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 Unity 6000.6.8f1のPlayMode.J843Sj7wでモード調停後の登録済み回帰を確認した。 段階4・5の統合後、Unity 6000.6.8f1のPlayMode.f5iu7QTaで関連試験を再実行して成功した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "daaa012eda50a6cc7bfe3171178a081dd8fc74707304b769e4a38cae0e6a1d7f",
-        "Assets/MyAsset/Core/AI/Core/ModeController.cs": "dba6380967cabab16a310c64ed19de42d2bf7f18fe286e3de8b085952eba1568",
+        "Assets/MyAsset/Core/AI/Core/ModeController.cs": "3424ea2f1881ce98a021c1ae93a92edce44f740f6f164a7bd68232e0d52a65fc",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "a476a322cd0b5178d8aae8528f6a693030137d0e698a87be58af935fc1eae0fb",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "36484d8577911223d7fa8192d75e64ff5ab6aff8fcef3dc355b4a4590adf848a",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "37f54dce5b93e49e0828b701500a63627b884bba81cd79ad9fe7fd62c2842d6d",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "e75defc3afd4ecf89abc459818073b5ffda25a8278b7f9df7c62aed94d960ad6",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs": "b535891a3add02f4e16cae2457384d7734042f97b9a6fe731f5d731bd2a53bcc",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "16ca0acfd81e349838d0f3b9c4e2f2af1b36d158789e90766463ee616f2c850c",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "40591fa55d9d798425a6257c5471b302cc881cfc589c7cbbb1cf000170e7eb98",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "84aebb186f6b0231f67335bd519593d57a3007ac48a62f43f153461ddac9c209"
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "cc4e48c307d8dd227721d30d6460e67bdbb6e14621d6b44b104cb99144b6fc23"
       }
     }
   },
@@ -20327,15 +20327,15 @@
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs"
       ],
-      "notes": "P2。Player/MoveとPlayer/Cooperationを同時に操作すると、保存済みの上下左右枠に対応する戦術モードを支援消費なしで選ぶ。手動指定の有効中は自動遷移を抑え、未割当方向または単押しなら装備中の通常連携を扱う。MovementAndCooperation_SelectOnlyAssignedTacticModesDuringGameplayは4方向、UIマップ、未割当と自動遷移を確認する。単押しの既存実入力試験も維持する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは MovementAndCooperation_SelectOnlyAssignedTacticModesDuringGameplay。 Unity 6000.6.8f1のPlayMode.J843Sj7wで保存済みショートカットを手動提案として選び、既存の連携と自律遷移の優先挙動を維持することを確認した。",
+      "notes": "P2。Player/MoveとPlayer/Cooperationを同時に操作すると、保存済みの上下左右枠に対応する戦術モードを支援消費なしで選ぶ。手動指定の有効中は自動遷移を抑え、未割当方向または単押しなら装備中の通常連携を扱う。MovementAndCooperation_SelectOnlyAssignedTacticModesDuringGameplayは4方向、UIマップ、未割当と自動遷移を確認する。単押しの既存実入力試験も維持する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは MovementAndCooperation_SelectOnlyAssignedTacticModesDuringGameplay。 Unity 6000.6.8f1のPlayMode.J843Sj7wで保存済みショートカットを手動提案として選び、既存の連携と自律遷移の優先挙動を維持することを確認した。 段階4・5の統合後、Unity 6000.6.8f1のPlayMode.f5iu7QTaで関連試験を再実行して成功した。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/ModeController.cs": "dba6380967cabab16a310c64ed19de42d2bf7f18fe286e3de8b085952eba1568",
+        "Assets/MyAsset/Core/AI/Core/ModeController.cs": "3424ea2f1881ce98a021c1ae93a92edce44f740f6f164a7bd68232e0d52a65fc",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "a476a322cd0b5178d8aae8528f6a693030137d0e698a87be58af935fc1eae0fb",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "36484d8577911223d7fa8192d75e64ff5ab6aff8fcef3dc355b4a4590adf848a",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "37f54dce5b93e49e0828b701500a63627b884bba81cd79ad9fe7fd62c2842d6d",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs": "ec357a43942b8a3884ecede0fdf944acc0f151735e215609aa497b8879e7cd35",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "16ca0acfd81e349838d0f3b9c4e2f2af1b36d158789e90766463ee616f2c850c",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "40591fa55d9d798425a6257c5471b302cc881cfc589c7cbbb1cf000170e7eb98",
-        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "3f7a7df265e62123ac061b7d3e90b979ff9900730b92b04eb01f27cd0170282e"
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "974f2a6f4ca521cad7a9ecd880b26e3a373a06c175282c5707e644de1795becb"
       }
     }
   },
@@ -21791,20 +21791,20 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "探索戦術はGameManagerCoreの共有表に個体の識別・状態・攻防の値を取り込み、各観測者の候補・ロックオン・射線を保持する。Unity 6000.6.8f1のPlayMode.shgPZ9BeとPlayMode.SynpzNVTで、16対32の本人HP条件・最低HPの敵の選択・敵32体のカウントの標的・行動・発行回数・射線数が一致した。二人の標的選択で作った行は96から48に減り、暖機後のGC割り当ては0だった。 段階4ではSoA索引から確定済みの戦闘要約を読み、取得時の値を共有行に保持する。 Unity 6000.6.8f1のPlayMode.dXnrNxDYでシスターの戦術24件が成功し、16対32の3条件で標的・行動・発行回数・射線数・暖機後のGC割り当てを確認した。 同じCloudホストで1ccfd6b4のPlayMode.jjTxXABWと段階4のPlayMode.yvOWnBx9を比較し、3条件の標的・行動・発行回数・射線数・共有行数の一致と、両実行で暖機後のGC割り当て0を確認した。 Unity 6000.6.8f1のPlayMode.J843Sj7wで16対32の3条件を再実行した。ウォームアップ後の定常判断では、3条件ともGC割り当てを計測しなかった。 段階4と段階5の実行記録は統合前の各リビジョンに対応する。統合で共有したソースと試験のハッシュは、統合後の検証で更新する。",
+      "notes": "探索戦術はGameManagerCoreの共有表に個体の識別・状態・攻防の値を取り込み、各観測者の候補・ロックオン・射線を保持する。Unity 6000.6.8f1のPlayMode.shgPZ9BeとPlayMode.SynpzNVTで、16対32の本人HP条件・最低HPの敵の選択・敵32体のカウントの標的・行動・発行回数・射線数が一致した。二人の標的選択で作った行は96から48に減り、暖機後のGC割り当ては0だった。 段階4ではSoA索引から確定済みの戦闘要約を読み、取得時の値を共有行に保持する。 Unity 6000.6.8f1のPlayMode.dXnrNxDYでシスターの戦術24件が成功し、16対32の3条件で標的・行動・発行回数・射線数・暖機後のGC割り当てを確認した。 同じCloudホストで1ccfd6b4のPlayMode.jjTxXABWと段階4のPlayMode.yvOWnBx9を比較し、3条件の標的・行動・発行回数・射線数・共有行数の一致と、両実行で暖機後のGC割り当て0を確認した。 Unity 6000.6.8f1のPlayMode.J843Sj7wで16対32の3条件を再実行した。ウォームアップ後の定常判断では、3条件ともGC割り当てを計測しなかった。 段階4と段階5の個別の実行記録を保持した。 段階4・5の統合後、Unity 6000.6.8f1のPlayMode.f5iu7QTaで関連試験を再実行して成功した。 16対32の3条件いずれも、ウォームアップ後の定常判断ではGC割り当ては0回だった。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AIActorObservationTable.cs": "68aa2ed0ce20e0f8af60fe5cd24e9a6e274987756949d81af223c9aa6dd77e67",
         "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "c88373585ade3a3bb0c2ad24fa036bb7d11d22213ab80c27cf9f751e6a59a19c",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "ae88019500f418890c27d10a9e2f9d36343447728ec90b649763489ae952fbb4",
         "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "daaa012eda50a6cc7bfe3171178a081dd8fc74707304b769e4a38cae0e6a1d7f",
-        "Assets/MyAsset/Core/AI/Core/ModeController.cs": "dba6380967cabab16a310c64ed19de42d2bf7f18fe286e3de8b085952eba1568",
+        "Assets/MyAsset/Core/AI/Core/ModeController.cs": "3424ea2f1881ce98a021c1ae93a92edce44f740f6f164a7bd68232e0d52a65fc",
         "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs": "fce1e462ee41e764582670cef9862f42475fcf9c34cd443937d1c343fcc07419",
         "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs": "4541cb309f740367d4e1c6fb1414dbbc23964e68fb5be5792c8902f5d736931a",
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "b6565fb67c66dec10b9fa3f3dd0b238ec6569e524bfb206b6f19bf06662515f6",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "a476a322cd0b5178d8aae8528f6a693030137d0e698a87be58af935fc1eae0fb",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "36484d8577911223d7fa8192d75e64ff5ab6aff8fcef3dc355b4a4590adf848a",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "37f54dce5b93e49e0828b701500a63627b884bba81cd79ad9fe7fd62c2842d6d",
         "Assets/MyAsset/Runtime/GameManager.cs": "3dc472efc58078203087bd6bb71b837e55d92e2a4497c596f1cca285f05f6dd3",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "84aebb186f6b0231f67335bd519593d57a3007ac48a62f43f153461ddac9c209"
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "cc4e48c307d8dd227721d30d6460e67bdbb6e14621d6b44b104cb99144b6fc23"
       }
     }
   },
@@ -22034,23 +22034,23 @@
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "既存戦術の配列位置を設定の取り込み時にモードIDへ解決する。条件に最初に一致したルールは提案を返す。調停役が強制、手動、号令、自律の順で提案を選び、自律の最低滞在時間、取消可能な区間、提案の期限を照合する。行動判断はその境界で確定したモードを読む。 Unity 6000.6.8f1のEditMode.HdvEzb24で優先順位、最低滞在時間、期限切れ、取消、モードIDの並べ替えと削除、強制の即時取消を確認した。PlayMode.J843Sj7wで手動切替の待機中に旧行動を再発行しないこと、設定の保留を解除する際に最新のモードだけを一度適用すること、自律遷移、入力、探索号令を確認した。PlayMode全体では927件成功、明示指定1件スキップ。別経路の橋の攻撃予告テスト1件でUnityライセンスの猶予期限切れがエラーとして記録された。",
+      "notes": "既存戦術の配列位置を設定の取り込み時にモードIDへ解決する。条件に最初に一致したルールは提案を返す。調停役が強制、手動、号令、自律の順で提案を選び、自律の最低滞在時間、取消可能な区間、提案の期限を照合する。行動判断はその境界で確定したモードを読む。 Unity 6000.6.8f1のEditMode.HdvEzb24で優先順位、最低滞在時間、期限切れ、取消、モードIDの並べ替えと削除、強制の即時取消を確認した。PlayMode.J843Sj7wで手動切替の待機中に旧行動を再発行しないこと、設定の保留を解除する際に最新のモードだけを一度適用すること、自律遷移、入力、探索号令を確認した。PlayMode全体では927件成功、明示指定1件スキップ。別経路の橋の攻撃予告テスト1件でUnityライセンスの猶予期限切れがエラーとして記録された。 段階4・5の統合後、Unity 6000.6.8f1のEditMode.PsMDRlhTとPlayMode.f5iu7QTaで関連試験を再実行して成功した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/ActionExecutor.cs": "4323927b0d1c24ea0bc2604a4c67068d6e99e5ae1c1dde89748dbbfda1db253f",
         "Assets/MyAsset/Core/AI/Core/ActorDecisionState.cs": "7af37c50b80f5fc4c4108fbb341b1b346760233fa88cdd9467db294053cf6033",
         "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "daaa012eda50a6cc7bfe3171178a081dd8fc74707304b769e4a38cae0e6a1d7f",
-        "Assets/MyAsset/Core/AI/Core/ModeArbiter.cs": "27b29901b9d5b94b8e86474c1799bf1f2fa578fb81381714cf27b5ccca03683b",
-        "Assets/MyAsset/Core/AI/Core/ModeController.cs": "dba6380967cabab16a310c64ed19de42d2bf7f18fe286e3de8b085952eba1568",
+        "Assets/MyAsset/Core/AI/Core/ModeArbiter.cs": "b53507b7dc16a83e734393a6706eb569581914c8311acde63c3aa2349e847bef",
+        "Assets/MyAsset/Core/AI/Core/ModeController.cs": "3424ea2f1881ce98a021c1ae93a92edce44f740f6f164a7bd68232e0d52a65fc",
         "Assets/MyAsset/Core/AI/Core/ModeDecisionView.cs": "e91fdc628436cd9b4ba09eed8ffcc69a12e439db706a21f282d8edff88908ca7",
         "Assets/MyAsset/Core/AI/Core/RuleModeDecider.cs": "709016c1f747726d3672b75fc49a4daad7cba14ec4bf355400fd28740cecdcd9",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "a476a322cd0b5178d8aae8528f6a693030137d0e698a87be58af935fc1eae0fb",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "36484d8577911223d7fa8192d75e64ff5ab6aff8fcef3dc355b4a4590adf848a",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "37f54dce5b93e49e0828b701500a63627b884bba81cd79ad9fe7fd62c2842d6d",
         "Assets/Tests/EditMode/AIControllerSnapshotTests.cs": "e10374b62e798654cc30f446e6a81cc21d4c19e699c55eef51866d135671e1bd",
-        "Assets/Tests/EditMode/AICore_ModeControllerTests.cs": "e420343555d930397589eb043bfb33fba1d0b40f7de931cdc067a935449f942f",
+        "Assets/Tests/EditMode/AICore_ModeControllerTests.cs": "2ac7b772de295f5e498f88a093189ffb58d9b97e3a57a5cff4bd51971e6a86b5",
         "Assets/Tests/EditMode/ActionExecutionTests.cs": "b844cc7fa8373ec2067f71e75074aa9aa9d12737cd17995371dda3cfedfb0de4",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "84aebb186f6b0231f67335bd519593d57a3007ac48a62f43f153461ddac9c209",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "cc4e48c307d8dd227721d30d6460e67bdbb6e14621d6b44b104cb99144b6fc23",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
-        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "3f7a7df265e62123ac061b7d3e90b979ff9900730b92b04eb01f27cd0170282e"
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "974f2a6f4ca521cad7a9ecd880b26e3a373a06c175282c5707e644de1795becb"
       }
     }
   },
@@ -22112,14 +22112,14 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "登録済みの指揮者は同陣営の対象個体に設定済みの反応ガードを指定する。発令時の方針を保持し、対象の登録世代と行動境界を照合する。先行する戦術号令がガード方針の適用を抑える間はPendingを通知し、適用後にAcceptedを通知する。解除後は進行中の反応ガードを経て編成既定の方針へ復帰する。統合前のUnity 6000.6.8f1のPlayMode.J843Sj7wでEncounterModeSync_ChangesGuardPolicyAtTheActionBoundaryAndRestoresOnReleaseが成功した。統合後に追加したEncounterModeSync_WaitsForTacticalOrderAndUsesItsIssuedPolicySnapshotはコンパイル済みで、Unity実行にはライセンスの再認証が必要。",
+      "notes": "登録済みの指揮者は同陣営の対象個体に設定済みの反応ガードを指定する。発令時の方針を保持し、対象の登録世代と行動境界を照合する。先行する戦術号令がガード方針の適用を抑える間はPendingを通知し、適用後にAcceptedを通知する。解除後は進行中の反応ガードを経て編成既定の方針へ復帰する。統合前のUnity 6000.6.8f1のPlayMode.J843Sj7wでEncounterModeSync_ChangesGuardPolicyAtTheActionBoundaryAndRestoresOnReleaseが成功した。統合後に追加したEncounterModeSync_WaitsForTacticalOrderAndUsesItsIssuedPolicySnapshotはコンパイル済みで、Unity実行にはライセンスの再認証が必要。 段階4・5の統合後、Unity 6000.6.8f1のPlayMode.f5iu7QTaで関連試験を再実行して成功した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
-        "Assets/MyAsset/Core/AI/Core/ModeArbiter.cs": "27b29901b9d5b94b8e86474c1799bf1f2fa578fb81381714cf27b5ccca03683b",
+        "Assets/MyAsset/Core/AI/Core/ModeArbiter.cs": "b53507b7dc16a83e734393a6706eb569581914c8311acde63c3aa2349e847bef",
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "1b6c9cd7a16e8481402c474a066d3741fcb5a0279e11ebd81cad60f9655ea066",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "1abade868bb53e437ef3500ab2deeab589055a6a26cc41a990babe2b6e5d9c29",
-        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "8fa65bf6b301d358c1498ec4b1b60ff0419228b67ba8b287f8b157206575e74f",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "cd87a9512a17e0fcb57602c33493e04c08ec9f6c9333f2d2a231bc1b48f8b13d"
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "878943e17c3d32949954d815766d646996b63f8b1c54835ec62bd375fed38a9a",
+        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "2546a95b77b977193929e78822740cb59df4ad97a1886ef7736ddba4befd049d",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "45879fa2cbc7bce4bcab2ca003047991822cdd1835cb93da5ab92f1333b588e5"
       }
     }
   }
