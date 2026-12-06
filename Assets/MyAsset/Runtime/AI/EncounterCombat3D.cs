@@ -31,6 +31,7 @@ namespace Game.Runtime
             internal Collider surface;
             internal Vector3 localPoint;
             internal Dictionary<ActorRef, FieldOrderReceiptStatus> recipientReceipts;
+            internal Dictionary<ActorRef, EncounterCombatant3D.GuardMode> guardModes;
             internal bool commanderAnchorsRally;
             internal ActorRef hitLeader;
             internal ActorRef hitFollower;
@@ -107,6 +108,7 @@ namespace Game.Runtime
         private readonly List<ActorRef> _participants = new();
         private readonly EncounterObservation3D _observation = new();
         private readonly Dictionary<CharacterBelong, Order> _orders = new();
+        private Dictionary<CharacterBelong, Order> _guardModeOrders;
         private readonly Dictionary<ActorRef, Transform> _assignedStations = new();
         private readonly HashSet<Transform> _occupiedStations = new();
         private (ActorRef actor, Transform station) _alliedDefaultFront;
@@ -234,6 +236,7 @@ namespace Game.Runtime
         {
             if (combatant == null || !_combatants.Remove(combatant)) { return; }
             ActorRef actor = combatant.Actor.Actor;
+            combatant.ResetGuardMode(this);
             _observation.Forget(actor);
             ForgetApproachSightingsFor(actor);
             if (_alliedDefaultFront.actor == actor) { ReleaseDefaultStation(ref _alliedDefaultFront); }
@@ -287,7 +290,7 @@ namespace Game.Runtime
             => TryIssue(source, FieldOrderIssuer.Player, action, target, position, surface);
 
         public bool TryIssue(CharacterActor3D source, FieldOrderIssuer issuer, BroadcastAction action,
-            ActorRef target = default, Vector3? position = null, Collider surface = null)
+            ActorRef target = default, Vector3? position = null, Collider surface = null, string modeId = null)
         {
             GameEvents events = GameManager.Events;
             if (!IsRunning || events == null) { return false; }
@@ -303,10 +306,24 @@ namespace Game.Runtime
                 {
                     EndOrder(faction, released, FieldOrderReceiptStatus.Cancelled);
                 }
+                EndGuardModeOrder(faction, FieldOrderReceiptStatus.Cancelled);
                 return true;
             }
 
             Order order = new() { action = action, issuer = issuer, source = source.Actor };
+            if (action == BroadcastAction.ModeSync)
+            {
+                if (!IsRegisteredParticipant(source) || string.IsNullOrWhiteSpace(modeId) || target.IsValid
+                    || position.HasValue || surface != null || !TryFindGuardModeRecipients(order, faction, modeId)) { return false; }
+
+                order.id = events.AllocateFieldOrderId();
+                order.receiptOrigin = events;
+                EndGuardModeOrder(faction, FieldOrderReceiptStatus.Cancelled);
+                _guardModeOrders ??= new Dictionary<CharacterBelong, Order>();
+                _guardModeOrders[faction] = order;
+                return true;
+            }
+
             CharacterActor3D designatedTarget = null;
             if (FieldOrderCatalog.RequiresTarget(action))
             {
@@ -374,6 +391,64 @@ namespace Game.Runtime
             return true;
         }
 
+        private bool TryFindGuardModeRecipients(Order order, CharacterBelong faction, string modeId)
+        {
+            foreach (EncounterCombatant3D member in _combatants)
+            {
+                if (member == null || !member.isActiveAndEnabled) { continue; }
+                CharacterActor3D actor = member.Actor;
+                if (actor == CurrentKnight || !IsParticipant(actor) || Faction(actor) != faction
+                    || !GameManager.Actors.IsCurrent(actor.Actor)
+                    || !member.TryResolveGuardMode(modeId, out EncounterCombatant3D.GuardMode mode)) { continue; }
+
+                order.guardModes ??= new Dictionary<ActorRef, EncounterCombatant3D.GuardMode>();
+                order.guardModes[actor.Actor] = mode;
+            }
+            return order.guardModes != null;
+        }
+
+        private void EndGuardModeOrder(CharacterBelong faction, FieldOrderReceiptStatus status)
+        {
+            if (_guardModeOrders != null && _guardModeOrders.Remove(faction, out Order order))
+            {
+                CloseOrderReceipts(order, status);
+            }
+        }
+
+        private void ExpireGuardModeOrder(CharacterBelong faction)
+        {
+            if (_guardModeOrders == null || !_guardModeOrders.TryGetValue(faction, out Order order)) { return; }
+            if (!ReferenceEquals(order.receiptOrigin, GameManager.Events)
+                || !MultiLockTargeting3D.TryGetActor(order.source, out CharacterActor3D leader)
+                || !IsRegisteredParticipant(leader) || Faction(leader) != faction || !IsCommander(leader, order.issuer))
+            {
+                EndGuardModeOrder(faction, FieldOrderReceiptStatus.Failed);
+                return;
+            }
+            DropMissingOrderRecipients(faction, order);
+        }
+
+        private void ApplyGuardModeOrder(EncounterCombatant3D member, CharacterActor3D actor, CharacterBelong faction,
+            GameActionRuntime actions, bool jumping, bool hasTacticalOrder)
+        {
+            if (_guardModeOrders == null) { return; }
+            ActorRef owner = actor.Actor;
+            EncounterCombatant3D.GuardMode orderedMode = null;
+            if (_guardModeOrders.TryGetValue(faction, out Order order) && order.guardModes.TryGetValue(owner, out orderedMode)
+                && order.recipientReceipts != null && order.recipientReceipts.TryGetValue(owner, out FieldOrderReceiptStatus status)
+                && IsTerminalOrderReceipt(status))
+            {
+                orderedMode = null;
+            }
+            if (orderedMode == null && !member.HasGuardMode(this)) { return; }
+
+            bool applied = member.UpdateGuardMode(this, owner, orderedMode, _observation.Tick, actions, jumping, hasTacticalOrder);
+            if (orderedMode != null)
+            {
+                RecordOrderReceipt(order, actor, applied ? FieldOrderReceiptStatus.Accepted : FieldOrderReceiptStatus.Pending);
+            }
+        }
+
         private bool TryDesignateIdleMembers(Order order, CharacterBelong faction)
         {
             _orders.TryGetValue(faction, out Order previous);
@@ -420,6 +495,8 @@ namespace Game.Runtime
             _unfinishedRallies.Clear();
             ExpireOrder(CharacterBelong.Ally);
             ExpireOrder(CharacterBelong.Enemy);
+            ExpireGuardModeOrder(CharacterBelong.Ally);
+            ExpireGuardModeOrder(CharacterBelong.Enemy);
             IssueOpeningEnemyRally();
             ReserveDefaultFront(CharacterBelong.Ally, alliedFrontStation, actions, ref _alliedDefaultFront);
             ReserveDefaultFront(CharacterBelong.Enemy, enemyFrontStation, actions, ref _enemyDefaultFront);
@@ -586,7 +663,10 @@ namespace Game.Runtime
             bool movementBlocked = IsMovementBlocked(owner, actions);
             bool detachedJump = actor.Motor.IsFinishingEncounterJump;
             Vector3 airborne = Vector3.zero;
-            if (detachedJump || _approachRoutes != null && _approachRoutes.TryContinueJump(actor, movementBlocked, out airborne))
+            bool jumping = detachedJump || _approachRoutes != null && _approachRoutes.TryContinueJump(actor, movementBlocked, out airborne);
+            bool hasTacticalOrder = _orders.ContainsKey(faction);
+            ApplyGuardModeOrder(member, actor, faction, actions, jumping, hasTacticalOrder);
+            if (jumping)
             {
                 if (_orders.TryGetValue(faction, out Order crossingOrder) && crossingOrder.action == BroadcastAction.Rally
                     && CanReceiveRally(crossingOrder, owner))
@@ -597,8 +677,8 @@ namespace Game.Runtime
                 if (!detachedJump) { actor.Motor.SimulateFixedStep(airborne, false, Time.fixedDeltaTime); }
                 return;
             }
-            bool reactiveGuard = !movementBlocked && member.HoldReactiveGuard(actions,
-                _targetedMeleeWindups, _observation.Tick, _orders.ContainsKey(faction));
+            bool reactiveGuard = !movementBlocked && member.HoldReactiveGuard(this, actions,
+                _targetedMeleeWindups, _observation.Tick, hasTacticalOrder);
             if (reactiveGuard && (!IsRunning || !IsParticipant(actor) || actor.Actor != owner)) { return; }
             if (movementBlocked || reactiveGuard)
             {
@@ -1220,6 +1300,16 @@ namespace Game.Runtime
             MissionAttackSlots3D attackSlots = _attackSlots;
             _attackSlots = null;
             StopObservingOrderCombat();
+            if (_guardModeOrders != null)
+            {
+                EndGuardModeOrder(CharacterBelong.Ally, FieldOrderReceiptStatus.Cancelled);
+                EndGuardModeOrder(CharacterBelong.Enemy, FieldOrderReceiptStatus.Cancelled);
+                _guardModeOrders = null;
+                foreach (EncounterCombatant3D member in _combatants)
+                {
+                    if (member != null) { member.ResetGuardMode(this); }
+                }
+            }
             foreach (Order order in _orders.Values) { CloseOrderReceipts(order, FieldOrderReceiptStatus.Cancelled); }
             _orders.Clear();
             _orderAssignments.Clear();

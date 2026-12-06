@@ -149,7 +149,9 @@ namespace Game.Core
                 {
                     if (modes[i].modeId == modeId)
                     {
-                        modes[i] = AIConfigurationCopy.Clone(updatedMode);
+                        AIMode replacement = AIConfigurationCopy.Clone(updatedMode);
+                        replacement.decisionModeId = modes[i].decisionModeId;
+                        modes[i] = replacement;
                         changed = true;
                     }
                 }

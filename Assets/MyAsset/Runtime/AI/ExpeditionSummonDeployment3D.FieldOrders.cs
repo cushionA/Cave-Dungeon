@@ -146,7 +146,7 @@ namespace Game.Runtime
             group.orderLoadRevision = saves.LoadRevision;
         }
 
-        internal long GetSisterModeSync(CharacterActor3D sister, bool ready, out int mode)
+        internal long GetSisterModeSync(CharacterActor3D sister, out int mode)
         {
             mode = default;
             Deployment group = _normal;
@@ -156,8 +156,16 @@ namespace Game.Runtime
             ExplorationOrder order = group.order;
             if (order.command.Action != BroadcastAction.ModeSync || HasExpiredModeSync(order)
                 || !TryResolveCurrentSisterModeSync(order, explorationLeader, out mode)) { return 0; }
-            RecordExplorationOrderReceipt(group, sister, ready ? FieldOrderReceiptStatus.Accepted : FieldOrderReceiptStatus.Pending);
             return order.id;
+        }
+
+        internal void ReportSisterModeSync(CharacterActor3D sister, long attempt, bool accepted)
+        {
+            Deployment group = _normal;
+            if (group == null || sister != _sister || group.order.id != attempt
+                || group.order.command.Source != sister.Actor) { return; }
+            RecordExplorationOrderReceipt(group, sister,
+                accepted ? FieldOrderReceiptStatus.Accepted : FieldOrderReceiptStatus.Pending);
         }
 
         private bool TryResolveCurrentSisterModeSync(in ExplorationOrder order, CharacterActor3D leader, out int mode)

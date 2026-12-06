@@ -426,11 +426,17 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(restored.filter.includeSelf);
 
             CharacterActor3D actor = sister.GetComponent<CharacterActor3D>();
-            SetResources(actor, 15f, 50, 30f, 50f);
-            yield return new WaitForFixedUpdate();
+            for (int i = 0; i < 20; i++)
+            {
+                SetResources(actor, 15f, 50, 30f, 50f);
+                yield return new WaitForFixedUpdate();
+            }
             Assert.AreEqual(0, sister.ActiveModeIndex);
-            SetResources(actor, 30f, 200, 20.5f, 200f);
-            yield return new WaitForFixedUpdate();
+            for (int i = 0; i < 30 && sister.ActiveModeIndex == 0; i++)
+            {
+                SetResources(actor, 30f, 200, 20.5f, 200f);
+                yield return new WaitForFixedUpdate();
+            }
             Assert.AreEqual(1, sister.ActiveModeIndex);
         }
 
@@ -534,7 +540,10 @@ namespace Game.Tests.PlayMode
             CompanionAIConfig runtimeOnly = sister.GetAIConfig();
             runtimeOnly.modeTransitionRules = new[] { new ModeTransitionRule { sourceModeIndex = 0, targetModeIndex = 1 } };
             sister.SetAIConfig(runtimeOnly);
-            yield return new WaitForFixedUpdate();
+            for (int i = 0; i < 30 && sister.ActiveModeIndex == 0; i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
             Assert.AreEqual(1, sister.ActiveModeIndex);
 
             saves.SetSlotData(1, new SaveSlotData(1));
