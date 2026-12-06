@@ -66,3 +66,7 @@ Unity 6000.6.8f1 Linux Editor、Intel Xeon Platinum 8573C、可視CPU 5、llvmpi
 PR初回版はUnity 6000.6.8f1でEditMode 2,448件、PlayMode 945件が成功し、失敗は両方0件だった。セル幅比較と固定ステップ上限比較の明示実行用テストが各1件スキップされた。Lintの回帰テスト15件が成功し、`CS-DATA-*` の差分検出は0件だった。 [Unityの実行手順](../../../README.md#codex-cloudでのunity実行)
 
 PR #289のレビュー修正後は、対象を絞ったEditMode 11件とPlayMode 81件がすべて成功した。方向指定付きガードとワープ着地は、全行同期を待たずに更新された値を返すことを確認した。マネージャー無効時の移動、シーン移動とアンロード後のロック警告、無敵時の警告とダメージ、反射元の切替、連携ワープの候補選択を確認した。EditModeでは空間値がない場合の旧2D座標と、レイヤー番号の範囲およびフラグの保持を検証した。 [レビュー](https://github.com/cushionA/Cave-Dungeon/pull/289#pullrequestreview-6209464529)
+
+初回のレビュー修正後に全体を再実行し、EditMode 2,451件とPlayMode 950件が成功した。失敗は0件で、明示実行用のテストは各1件スキップされた。
+
+再レビューでは、空間表の行が未サンプルの間も地図に前のマーカーが残ることを再現した。修正後は世代付きの行を読み、未サンプルならマーカーを隠し、次の固定更新で採取した新しい足元を表示する。自動誘導は検索結果の保存を `ResolveAutomaticHomingTarget` で行う。最終差分のPlayMode 93件が成功し、実遠征の地図とHUD、誘導と反射、警告、連携、および計測8件を確認した。 [再レビュー](https://github.com/cushionA/Cave-Dungeon/pull/289#pullrequestreview-6209505517)

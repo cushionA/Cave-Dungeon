@@ -10219,16 +10219,16 @@
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileHoming.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs"
       ],
-      "notes": "正のhomingSearchRadius3Dを設定した3D追尾弾は、明示ロックがない飛翔tickで自動取得し、射線・範囲・陣営・世代等で失効したときに再探索する。0は従来どおり。検索結果は明示ロックの警告を発生させない。明示ロックの標的が死亡した後も、その弾が飛んでいる間は発行済みのリースで一度だけ自動索敵を止められる。手動解除と盾反射後は自動索敵を止める。Unity 6000.6.8f1のPlayModeで、実装前に死亡後の解除がfalseを返すことを再現した（goal-feature-db-p123-explicit-lease-red）。実装後に追尾7件、反射9件、マルチロック3件、指定起爆3件が成功した（goal-feature-db-p123-explicit-lease-green）。不正な索敵半径の既存EditMode証跡3件は対象ソースが一致する。 統合 daf9941 のUnity 6000.6.8f1で、対象PlayMode 140件とEditMode 96件が通過。不正な索敵半径、可視対象の取得と再取得、元の標的が死亡した後のリース解除、反射とロック警告を確認した。",
+      "notes": "正のhomingSearchRadius3Dを設定した3D追尾弾は、明示ロックがない飛翔tickで自動取得し、射線・範囲・陣営・世代等で失効したときに再探索する。0は従来どおり。検索結果は明示ロックの警告を発生させない。明示ロックの標的が死亡した後も、その弾が飛んでいる間は発行済みのリースで一度だけ自動索敵を止められる。手動解除と盾反射後は自動索敵を止める。Unity 6000.6.8f1のPlayModeで、実装前に死亡後の解除がfalseを返すことを再現した（goal-feature-db-p123-explicit-lease-red）。実装後に追尾7件、反射9件、マルチロック3件、指定起爆3件が成功した（goal-feature-db-p123-explicit-lease-green）。不正な索敵半径の既存EditMode証跡3件は対象ソースが一致する。 統合 daf9941 のUnity 6000.6.8f1で、対象PlayMode 140件とEditMode 96件が通過。不正な索敵半径、可視対象の取得と再取得、元の標的が死亡した後のリース解除、反射とロック警告を確認した。 PR #289では自動索敵が世代付きの空間表を読み、検索結果の標的をResolveAutomaticHomingTargetで保存する。射線、再取得、反射と警告をUnity PlayModeで再確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Combat/Projectile/BulletProfile.cs": "cb1f6000dddef13be23db476d4499b0191c560cff88fae98da0c6d579d8a57d2",
-        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "76d0a70b3c79ed2fe3dedec0d6d6b75ad020ef483aba3e133190ff1e60d7fbe6",
-        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "47110bd8abcb80d382d7bb580c928a5dd51e43f48675e781e12857fb6d7a030a",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Homing.cs": "8509b605c6637698c7799214ad93017b2966da98992e623abd340a9c3899859c",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a4a654db9534391e2b5fc97753d7afdd24339463cb5210d11f3ad058b77e749e",
-        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "6c334bfc5b5aedaba3440865895143ffd797e24f2c2ce66ef15225fa7f6e3e91",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileHoming.cs": "50e2788f448f070c32e5c629930780b44e58674a9bc54049068cdbb01f93b44b",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs": "8a963d6213908409edf797e87039296b159c8a7d8062079c7d9a9c1266d8e593"
+        "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "1e1a0d2193f5f7b91c1133cf452f79f5f7a11ab12d7ea1f307bf7418d0177f02",
+        "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs": "eb660a44545593dc9940db9b891cfec29bab8661b43239c15904b9a5a9cecf77",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Homing.cs": "05a90367ba463c4a58fa5001fa9e7aedc96d23b854ef8d19df1342d13ff3795b",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "e8451c8930dea3e789e3e47d7a6aa8da6286e351066f34a8e114d4b1ac58dadb",
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "dbee45081d5276d90f50fa6cb3a81d8d116e77f7bcd6dfe2844110b595dc1b43",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileHoming.cs": "b0c08df34fd4599838246fc4598790f6c94aa5092924d52c91a812f0a1aa740b",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs": "d18da43ba7d989bcf29050cd8c00eda3effbc5e7edb94d14c77b4a3eb0325007"
       }
     }
   },
@@ -21026,6 +21026,16 @@
           "kind": "update"
         },
         {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs",
+          "symbol": "ExpeditionWorldMap3D.LateUpdate / PositionMarker",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs",
+          "symbol": "CharacterSpatialTable.TryGetSampled",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/UI/ExpeditionWorldMap.uxml",
           "symbol": "map-progress",
           "kind": "output"
@@ -21041,16 +21051,17 @@
         "Assets/Tests/EditMode/MapSystemMinimapTests.cs",
         "Assets/Tests/PlayMode/PlayerCharacterInput3DPlayTests.cs"
       ],
-      "notes": "[P3][予定] 静的確認。地図設計の全体マップに対応するM／Selectは入力定義にある。遠征にはその購読と地図画面がなく、既存の地図テストは訪問データを検証する。ミニマップとピンはFUTURE_TASKSのUI / QoLに記載済み。受入条件は、遠征で地図入力から訪問状況を表示し、閉じると騎士の操作が戻ること。Esc／Startの消耗品ベルトと、セーブ地点で開く転移先一覧は別の操作。 【今回の改修・回帰試験】AuthoredMap_PlayerShortcutShowsVisitedAreasAndClosingRestoresGameplay。騎士のM／Selectで北を上にした平面図を開く。実床のXZ範囲をAreaDefinitionに持ち、鉱山→A→B→番人闘技場の幅・位置・接続と足元マーカーの位置を確認する。接地で訪問を既存のスロット別フラグに記録し、4区画の現在地・訪問済み・未探索を区別する。先読みだけの区画と未探索区画の名前は出さない。閉じるボタンとキャンセルで移動・戦闘入力を復帰させ、転移地点のメニューを開かない。Linux Player 1280×720で鉱山から実際に歩き、1/4、3/4、闘技場の4/4まで進むことも目視確認した。 Unity 6000.6.8f1 の EditMode.jADp5xbw、PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredMap_PlayerShortcutShowsVisitedAreasAndClosingRestoresGameplay。",
+      "notes": "[P3][予定] 静的確認。地図設計の全体マップに対応するM／Selectは入力定義にある。遠征にはその購読と地図画面がなく、既存の地図テストは訪問データを検証する。ミニマップとピンはFUTURE_TASKSのUI / QoLに記載済み。受入条件は、遠征で地図入力から訪問状況を表示し、閉じると騎士の操作が戻ること。Esc／Startの消耗品ベルトと、セーブ地点で開く転移先一覧は別の操作。 【今回の改修・回帰試験】AuthoredMap_PlayerShortcutShowsVisitedAreasAndClosingRestoresGameplay。騎士のM／Selectで北を上にした平面図を開く。実床のXZ範囲をAreaDefinitionに持ち、鉱山→A→B→番人闘技場の幅・位置・接続と足元マーカーの位置を確認する。接地で訪問を既存のスロット別フラグに記録し、4区画の現在地・訪問済み・未探索を区別する。先読みだけの区画と未探索区画の名前は出さない。閉じるボタンとキャンセルで移動・戦闘入力を復帰させ、転移地点のメニューを開かない。Linux Player 1280×720で鉱山から実際に歩き、1/4、3/4、闘技場の4/4まで進むことも目視確認した。 Unity 6000.6.8f1 の EditMode.jADp5xbw、PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredMap_PlayerShortcutShowsVisitedAreasAndClosingRestoresGameplay。 PR #289では空間表の行が未サンプルの間に騎士のマーカーを隠し、次の固定更新後に新しい位置で再表示することを遠征の実シーンで確認した。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Core/Map/AreaDefinition.cs": "49d211324d73c763463de57af665050576b9a94d0fcae56b1b7f82f017454ddf",
-        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "7894da7d760b4fab7bfed741c4280b0e33e5eacd4ddf9dc7464b12cdff4450f7",
-        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "4aa26370ba1bb0ecbae6d83b403488a475a3c46a0bcee89fbda47ed830a2ab17",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3e5c1762d9ebaece234ddd6367f52bfb21c19a67d6a7b2c633c90fd93af556f0",
+        "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "98ccd1aeb0feda1d040c2f689934cc17b35a1b717c56a461135cfc4ffe2e4744",
         "Assets/MyAsset/UI/ExpeditionWorldMap.uxml": "96ff050e8b1bf2b7161b0b8f71e54472d6b432f5c0181f6857f8e1f80fa152db",
         "Assets/Tests/EditMode/MapSystemMinimapTests.cs": "2a9647d798365a62c0b5d1fc0047a2a60dab90c3862817c7e561bd2c2077e2b9",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "269efdd79fb558820737304fa31c2e90df8a105069e653bcd5531dc80a872656",
-        "Assets/Tests/PlayMode/PlayerCharacterInput3DPlayTests.cs": "2efaa333328daf3d939fcbe1ab0fbbbb3dd2c3bda5b90d9c9d4f24a7a9a8c906"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "c3a4da7fe072a320d09be1e144edfbe7cfcc7febabdc22a6b651fdcdfaaa70d5",
+        "Assets/Tests/PlayMode/PlayerCharacterInput3DPlayTests.cs": "2efaa333328daf3d939fcbe1ab0fbbbb3dd2c3bda5b90d9c9d4f24a7a9a8c906",
+        "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs": "363787782e00c0ab9f55c4fe8564ddaf1ed4e3cd84040e887ec9e54cf5698650"
       }
     }
   },
@@ -21684,7 +21695,7 @@
         "Assets/MyAsset/Runtime/Character/CharacterSpatialSampler3D.cs": "703c5db6c464b283809613fba959f3c72d52db4b5461e5fcf8a2eea8b25d65c8",
         "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "a3dc5dc26e2cbfcef3ce56c3aac5ae44be141486e5e18dfeddc967a98be4e9ca",
         "Assets/MyAsset/Runtime/GameLoop.cs": "bfc356957c034543ad6df249e00ae6960089be7f290a512b31915b3409f3bb4b",
-        "Assets/MyAsset/Runtime/GameManager.cs": "018c3c18a62974d945baac9bd329e44a45858efd93d231cb94fafe2d2e41a833",
+        "Assets/MyAsset/Runtime/GameManager.cs": "2f2673bd8e57146209ce2ee4370593ebe43121beb3cc361c2ab6018a2deb5659",
         "Assets/Tests/EditMode/CharacterSpatialTableTests.cs": "313b10e3553ead52d50de1e456802074349cbded682864fe69e0474c6923e01f",
         "Assets/Tests/PlayMode/CharacterSpatialSync3DPlayTests.cs": "f85a3809333ec493ecf2ffea3ecb00f8a604bf48fac65c7d5a5952f58a70b6a7",
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "373942117049276c75c317b9ef94c406c86391ace2cd9e2f3fcf0145eb76322e",
@@ -21740,7 +21751,7 @@
         "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs": "363787782e00c0ab9f55c4fe8564ddaf1ed4e3cd84040e887ec9e54cf5698650",
         "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs": "5a5643447ea958dd07be1a1e5710041e8bc66f628df58190d4f5ac924db3c115",
         "Assets/MyAsset/Runtime/Character/CharacterSpatialSampler3D.cs": "703c5db6c464b283809613fba959f3c72d52db4b5461e5fcf8a2eea8b25d65c8",
-        "Assets/MyAsset/Runtime/GameManager.cs": "018c3c18a62974d945baac9bd329e44a45858efd93d231cb94fafe2d2e41a833",
+        "Assets/MyAsset/Runtime/GameManager.cs": "2f2673bd8e57146209ce2ee4370593ebe43121beb3cc361c2ab6018a2deb5659",
         "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "b2f0498d7742e8d39a0821adb3c8bd0b697efa6b8af414a832e7f01c0cda56e0",
         "Assets/Tests/PlayMode/CoopWarpLanding3DPlayTests.cs": "a14980ce6ccb9e60e6b90b75aa27482217f0e710296f224638522397609c9042",
         "Assets/Tests/PlayMode/CharacterSpatialSync3DPlayTests.cs": "f85a3809333ec493ecf2ffea3ecb00f8a604bf48fac65c7d5a5952f58a70b6a7"
@@ -21760,6 +21771,11 @@
           "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
           "symbol": "ProjectileManager3D.SimulationTick / TryGetTargetBody / IsTargetAllowed",
           "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Homing.cs",
+          "symbol": "ProjectileManager3D.ResolveAutomaticHomingTarget / FindAutomaticHomingTarget / HasSearchLineOfSight",
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs",
@@ -21794,13 +21810,14 @@
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "e8451c8930dea3e789e3e47d7a6aa8da6286e351066f34a8e114d4b1ac58dadb",
         "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "a3dc5dc26e2cbfcef3ce56c3aac5ae44be141486e5e18dfeddc967a98be4e9ca",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "60c9445032fcf96a11d651213b49ed8c42410728700b4c5f3181821c94c1968c",
-        "Assets/MyAsset/Runtime/GameManager.cs": "018c3c18a62974d945baac9bd329e44a45858efd93d231cb94fafe2d2e41a833",
+        "Assets/MyAsset/Runtime/GameManager.cs": "2f2673bd8e57146209ce2ee4370593ebe43121beb3cc361c2ab6018a2deb5659",
         "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs": "363787782e00c0ab9f55c4fe8564ddaf1ed4e3cd84040e887ec9e54cf5698650",
         "Assets/Tests/PlayMode/CharacterSpatialSync3DPlayTests.cs": "f85a3809333ec493ecf2ffea3ecb00f8a604bf48fac65c7d5a5952f58a70b6a7",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Performance.cs": "4d21c834487989bd7641ceb7ca288b0901b672201fac5ed12294aeeca1e7dc61",
         "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "787f5f7575a276eccf8c797a96939a78fb71a1057ba41187dc4d35297f9bae1a",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileHoming.cs": "b0c08df34fd4599838246fc4598790f6c94aa5092924d52c91a812f0a1aa740b",
-        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs": "d18da43ba7d989bcf29050cd8c00eda3effbc5e7edb94d14c77b4a3eb0325007"
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs": "d18da43ba7d989bcf29050cd8c00eda3effbc5e7edb94d14c77b4a3eb0325007",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Homing.cs": "05a90367ba463c4a58fa5001fa9e7aedc96d23b854ef8d19df1342d13ff3795b"
       }
     }
   },
@@ -21899,7 +21916,7 @@
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "07a13179db26d4202c02efc801f7fc33b41b778a2e86ae55250e9b1c0110a11d",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "7127f71f2c6675cfec5c44b569720bea6ba4a973a6ed7aa31334b27f8dfde5d6",
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "4d371f8d0946751b277743652c6be4af86de231dabeac793f12fb2243f23b779",
-        "Assets/MyAsset/Runtime/GameManager.cs": "018c3c18a62974d945baac9bd329e44a45858efd93d231cb94fafe2d2e41a833",
+        "Assets/MyAsset/Runtime/GameManager.cs": "2f2673bd8e57146209ce2ee4370593ebe43121beb3cc361c2ab6018a2deb5659",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "f16861c41e62ee6c5a81ab6f70341091e6adb9c0440caa02ae041b3d72f59e6c",
         "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs": "363787782e00c0ab9f55c4fe8564ddaf1ed4e3cd84040e887ec9e54cf5698650"
       }

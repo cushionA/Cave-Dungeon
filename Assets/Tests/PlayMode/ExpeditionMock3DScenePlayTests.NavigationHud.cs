@@ -48,7 +48,37 @@ namespace Game.Tests.PlayMode
             Assert.That(passageB.center.y, Is.GreaterThan(arena.center.y));
             Assert.IsTrue(mine.Overlaps(passageA) && passageA.Overlaps(passageB) && passageB.Overlaps(arena),
                 "Consecutive floor footprints touch or overlap along the actual north–south route.");
-            Assert.IsTrue(mine.Contains(root.Q("map-knight").worldBound.center));
+            VisualElement marker = root.Q("map-knight");
+            Assert.IsTrue(mine.Contains(marker.worldBound.center));
+            Assert.That(marker.visible, Is.True);
+            float previousLeft = marker.style.left.value.value;
+            float previousX = knight.Motor.FeetPosition.x;
+            float previousTimeScale = Time.timeScale;
+            Time.timeScale = 0f;
+            try
+            {
+                Assert.That(GameManager.Spatial.TryGetSlot(knight.Actor, out int slot), Is.True);
+                GameManager.Spatial.ClearRow(slot);
+                yield return null;
+                Assert.That(marker.visible, Is.False, "The map should hide the previous marker while the row is unsampled.");
+
+                ExpeditionSavePoint3D.PlaceKnight(knight, knight.transform.position + Vector3.right, knight.transform.rotation);
+                GameManager.Spatial.ClearRow(slot);
+            }
+            finally
+            {
+                Time.timeScale = previousTimeScale;
+            }
+
+            yield return new WaitForFixedUpdate();
+            Assert.That(GameManager.Spatial.TryGetSampled(knight.Actor, out ActorPose3D moved, out _, out _), Is.True);
+            Assert.That(moved.feet.x, Is.GreaterThan(previousX));
+            Assert.That(moved.feet.x, Is.EqualTo(knight.Motor.FeetPosition.x).Within(1e-4f));
+            yield return null;
+            yield return null;
+            marker = root.Q("map-knight");
+            Assert.That(marker.visible, Is.True);
+            Assert.That(marker.style.left.value.value, Is.GreaterThan(previousLeft));
             Assert.That(root.Q("fast-travel-panel"), Is.Null);
             Submit(root, "map-close");
             yield return null;

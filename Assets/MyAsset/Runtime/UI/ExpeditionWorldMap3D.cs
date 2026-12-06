@@ -237,7 +237,15 @@ namespace Game.Runtime
         private void PositionMarker()
         {
             CharacterSpatialTable spatial = GameManager.Spatial;
-            if (spatial == null || knight == null || !spatial.TryGetPlanarPosition(knight.Actor.Hash, out Vector2 point)) { return; }
+            if (spatial == null || knight == null
+                || !spatial.TryGetSampled(knight.Actor, out ActorPose3D pose, out _, out _))
+            {
+                _marker.visible = false;
+                return;
+            }
+
+            _marker.visible = true;
+            Vector2 point = new Vector2(pose.feet.x, pose.feet.z);
             if (_shownPosition == point) { return; }
             _shownPosition = point;
             _marker.style.left = PercentX(point.x);

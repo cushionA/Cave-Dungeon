@@ -194,7 +194,8 @@ namespace Game.Runtime
 
         void ISimulationTickWorld.CaptureSimulationPhysics()
         {
-            // 3Dの移動が済んだ位置を、技の発動と飛翔体で同じtickに読む。
+            // GameLoopは全MonoBehaviourのFixedUpdate後に入る。ここで3D移動後の位置を
+            // 技・飛翔体・描画に共有する。後続の移動と物理反映は旧2DのBaseCharacterが対象。
             _spatialSampler.SampleAll();
             for (int i = 0; i < _simulationActors.Count; i++)
             {

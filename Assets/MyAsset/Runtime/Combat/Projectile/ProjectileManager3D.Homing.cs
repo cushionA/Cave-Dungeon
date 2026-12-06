@@ -19,12 +19,14 @@ namespace Game.Runtime
                 return current.center;
             }
 
-            return FindAutomaticHomingTarget(shot);
+            Vector3? nextCenter = FindAutomaticHomingTarget(shot, out ActorRef nextTarget);
+            shot.automaticTarget = nextTarget;
+            return nextCenter;
         }
 
-        private Vector3? FindAutomaticHomingTarget(Shot shot)
+        private Vector3? FindAutomaticHomingTarget(Shot shot, out ActorRef best)
         {
-            ActorRef best = default;
+            best = default;
             Vector3 bestCenter = default;
             float bestAlignment = float.NegativeInfinity;
             float bestDistance = float.PositiveInfinity;
@@ -51,7 +53,6 @@ namespace Game.Runtime
                 bestAlignment = alignment;
                 bestDistance = distance;
             }
-            shot.automaticTarget = best;
             return best.IsValid ? bestCenter : (Vector3?)null;
         }
 
