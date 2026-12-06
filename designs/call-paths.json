@@ -2699,11 +2699,6 @@
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.RegisterCharacterInternal",
-          "kind": "call"
-        },
-        {
           "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
           "symbol": "CharacterInfo.CreateRegistration",
           "kind": "call"
@@ -4709,7 +4704,7 @@
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
-          "symbol": "DamageReceiver.ReceiveDamage",
+          "symbol": "DamageReceiver.ReceiveDamage3D",
           "kind": "entry"
         },
         {
@@ -7914,12 +7909,12 @@
         },
         {
           "file": "Assets/Integration/ExpeditionQuestDefeatSubject3D.cs",
-          "symbol": "ExpeditionQuestDefeatSubject3D.RefreshAttempt / OnDeathResolved",
+          "symbol": "ExpeditionQuestDefeatSubject3D.RefreshAttempt / OnDeathResolved / QuestCondition.SetTrue",
           "kind": "call"
         },
         {
           "file": "Assets/Integration/ExpeditionDefeatQuestCondition.cs",
-          "symbol": "ExpeditionDefeatQuestCondition.IsWaitingFor / QuestCondition.SetTrue",
+          "symbol": "ExpeditionDefeatQuestCondition.IsWaitingFor",
           "kind": "write"
         },
         {
@@ -11729,7 +11724,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs",
-          "symbol": "PlayerCharacterInput3D.FieldOrders",
+          "symbol": "PlayerCharacterInput3D.BeginFieldOrder / ReleaseFieldOrder",
           "kind": "event"
         },
         {

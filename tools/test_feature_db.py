@@ -297,8 +297,8 @@ class CallPathReferenceTests(unittest.TestCase):
         self.root = Path(directory.name)
         self.manifest = self.root / "designs/call-paths.json"
         self.manifest.parent.mkdir()
-        for file in ("Source.cs", "Tests.cs"):
-            (self.root / file).write_text("", encoding="utf-8")
+        (self.root / "Source.cs").write_text("partial class Source { void Call() {} }", encoding="utf-8")
+        (self.root / "Tests.cs").write_text("", encoding="utf-8")
         self.git("init", "--quiet", "--template=")
         self.git("add", "--", "Source.cs", "Tests.cs")
         self.payload = {
@@ -336,6 +336,27 @@ class CallPathReferenceTests(unittest.TestCase):
         self.git("rm", "--cached", "--", "Tests.cs")
         with self.assertRaisesRegex(ValueError, r"Feature/call: Tests\.cs[\s\S]*Feature/call: source\.cs"):
             self.check(payload)
+
+    def test_connected_steps_must_name_members_in_their_file_or_partials(self):
+        payload = copy.deepcopy(self.payload)
+        payload["steps"][0]["symbol"] = "Source.Call / Removed"
+        with self.assertRaisesRegex(ValueError, r"Feature/call: Source\.cs has no Removed"):
+            self.check(payload)
+        (self.root / "Source.Partial.cs").write_text("partial class Source { void Removed() {} }", encoding="utf-8")
+        self.assertIn("1 connected", self.check(payload))
+
+    def test_descriptive_or_file_name_steps_are_not_checked_as_members(self):
+        payload = copy.deepcopy(self.payload)
+        for symbol in ("Source", "Source : 登録の説明", "Source.Call (Spatial.Add / Remove)"):
+            with self.subTest(symbol=symbol):
+                payload["steps"][0]["symbol"] = symbol
+                self.assertIn("1 connected", self.check(payload))
+
+    def test_unconnected_steps_may_name_future_members(self):
+        payload = copy.deepcopy(self.payload)
+        payload["steps"][0]["symbol"] = "Source.Future"
+        payload["connection_status"] = "partial"
+        self.assertIn("0 connected", self.check(payload))
 
     def test_planned_or_unconnected_paths_may_name_future_files(self):
         payload = copy.deepcopy(self.payload)
