@@ -20742,7 +20742,7 @@
       "verification_hashes": {
         "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs": "38246c86c9ceb2257d699c96f264b3a6423c6c3725fd2638226f958f876d7033",
         "Assets/MyAsset/Core/Save/FlagManager.cs": "6ead7f14f11fb43445310dafe7794cff7a9f4f6bd4af345706851ea2ae52d08e",
-        "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs": "cad9dce11d9ad63b2338ff092aa3a1e7929b9ff6d08028ed81e4ee1adbb36ede",
+        "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs": "056c7e69764dad1b9d0bc0352e67b19ad475ca7dcb8ecbbd150ff1ccf9dac1d9",
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "a76e053e5c151e3997684e8dc9072a91736e19130ec82934f1030774bdc509b3",
         "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs": "a7badc8c3960810b397b137eb287cc6a5ac558343b248bd4d0a5c523598d9ec2",
         "Assets/MyAsset/Runtime/GameManager.cs": "fcbfb8d78da9148d255c687d9e1df9d9a379409472ae4bd237a9ad116d6533af",

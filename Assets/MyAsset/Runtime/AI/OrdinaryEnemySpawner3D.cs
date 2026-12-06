@@ -121,6 +121,11 @@ namespace Game.Runtime
         {
             _scene = gameObject.scene;
             _map = LevelStreamingController.GetFlagMapId(_scene);
+            if (string.IsNullOrWhiteSpace(_map))
+            {
+                Debug.LogWarning($"[{nameof(OrdinaryEnemySpawner3D)}] 区画IDがないため出現地点を登録できません。", this);
+                return;
+            }
             var ids = new HashSet<string>(StringComparer.Ordinal);
             foreach (SpawnPointData point in spawnPoints ?? Array.Empty<SpawnPointData>())
             {
