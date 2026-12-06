@@ -21,13 +21,18 @@ namespace Game.Runtime
 
         private sealed class Order
         {
+            private readonly FieldOrder _command;
+            internal Order(in FieldOrder command) { _command = command; }
+
+            internal BroadcastAction action => _command.Action;
+            internal FieldOrderIssuer issuer => _command.Issuer;
+            internal ActorRef source => _command.Source;
+            internal ActorRef target => _command.Target;
             internal long id;
             internal GameEvents receiptOrigin;
-            internal BroadcastAction action;
-            internal FieldOrderIssuer issuer;
-            internal ActorRef source;
-            internal ActorRef target;
             internal FieldOrderDesignations3D designations;
+            internal int focusRecipientLimit;
+            internal Dictionary<ActorRef, EncounterCombatant3D> focusRecipients;
             internal Collider surface;
             internal Vector3 localPoint;
             internal Dictionary<ActorRef, FieldOrderReceiptStatus> recipientReceipts;
@@ -280,6 +285,7 @@ namespace Game.Runtime
         {
             _openingKnightReported = false;
             _observation.ClearKnowledge();
+            _commandSummary.Clear();
         }
 
         internal bool CanReceivePlayerOrders(CharacterActor3D source)
@@ -310,7 +316,10 @@ namespace Game.Runtime
                 return true;
             }
 
-            Order order = new() { action = action, issuer = issuer, source = source.Actor };
+            bool requiresTarget = FieldOrderCatalog.RequiresTarget(action);
+            Vector2? orderPosition = action == BroadcastAction.DefendPoint && position is Vector3 point
+                ? new Vector2(point.x, point.z) : null;
+            Order order = new(new FieldOrder(action, issuer, source.Actor, requiresTarget ? target : default, orderPosition));
             if (action == BroadcastAction.ModeSync)
             {
                 if (!IsRegisteredParticipant(source) || string.IsNullOrWhiteSpace(modeId) || target.IsValid
@@ -325,15 +334,23 @@ namespace Game.Runtime
             }
 
             CharacterActor3D designatedTarget = null;
-            if (FieldOrderCatalog.RequiresTarget(action))
+            if (requiresTarget)
             {
                 if (!_driving) { CaptureFrame(); }
                 if (!MultiLockTargeting3D.TryGetLiveActor(target, out designatedTarget) || !IsRegisteredParticipant(designatedTarget)
                     || !source.Body.enabled || !designatedTarget.Body.enabled
                     || !AttackTargetRules.CanAffect(source.Actor, faction, target, Faction(designatedTarget), AttackTargetRelation.Hostile)
                     || (issuer != FieldOrderIssuer.Player && !_observation.KnowsTarget(order.source, target))) { return false; }
-                order.target = target;
-                if (action == BroadcastAction.DesignateTarget && !TryDesignateIdleMembers(order, faction)) { return false; }
+                Game.Core.CharacterInfo definition = designatedTarget.Definition;
+                int targetingLimit = definition != null ? definition.targetingLimit : 0;
+                if (action == BroadcastAction.DesignateTarget)
+                {
+                    if (!TryDesignateIdleMembers(order, faction, targetingLimit)) { return false; }
+                }
+                else if (targetingLimit > 0)
+                {
+                    AssignLimitedFocusRecipients(order, faction, targetingLimit);
+                }
             }
             else if (action == BroadcastAction.DefendPoint)
             {
@@ -350,7 +367,8 @@ namespace Game.Runtime
             order.receiptOrigin = events;
             if (action == BroadcastAction.FocusFire && issuer == FieldOrderIssuer.Player
                 && assignedHitLeader != assignedHitFollower
-                && IsAssignedHitMember(assignedHitLeader) && IsAssignedHitMember(assignedHitFollower))
+                && IsAssignedHitMember(assignedHitLeader) && IsAssignedHitMember(assignedHitFollower)
+                && ReceivesFocus(order, assignedHitLeader.Actor.Actor) && ReceivesFocus(order, assignedHitFollower.Actor.Actor))
             {
                 order.hitLeader = assignedHitLeader.Actor.Actor;
                 order.hitFollower = assignedHitFollower.Actor.Actor;
@@ -373,13 +391,13 @@ namespace Game.Runtime
             }
             if (faction == CharacterBelong.Ally)
             {
-                ReleaseDefaultStation(ref _alliedDefaultFront);
-                ReleaseDefaultStation(ref _alliedDefaultReserve);
+                ReleaseDefaultStationForOrder(order, ref _alliedDefaultFront);
+                ReleaseDefaultStationForOrder(order, ref _alliedDefaultReserve);
             }
             else if (faction == CharacterBelong.Enemy)
             {
-                ReleaseDefaultStation(ref _enemyDefaultFront);
-                ReleaseDefaultStation(ref _enemyDefaultReserve);
+                ReleaseDefaultStationForOrder(order, ref _enemyDefaultFront);
+                ReleaseDefaultStationForOrder(order, ref _enemyDefaultReserve);
             }
             if (designatedTarget != null && issuer == FieldOrderIssuer.Player) { ReportContact(source, designatedTarget); }
             _orders[faction] = order;
@@ -449,28 +467,15 @@ namespace Game.Runtime
             }
         }
 
-        private bool TryDesignateIdleMembers(Order order, CharacterBelong faction)
-        {
-            _orders.TryGetValue(faction, out Order previous);
-            if (previous?.action == BroadcastAction.FocusFire && MultiLockTargeting3D.TryGetActor(previous.target, out _)) { return false; }
-            order.designations = new FieldOrderDesignations3D();
-            bool received = false;
-            foreach (EncounterCombatant3D member in _activeCombatants)
-            {
-                CharacterActor3D actor = member.Actor;
-                if (Faction(actor) != faction || actor.Actor == order.source) { continue; }
-                received |= order.designations.Offer(actor, order.target, _lastApproachSightings.ContainsKey(actor.Actor), previous?.designations);
-            }
-            return received;
-        }
-
         private void FixedUpdate()
         {
             using ProfilerMarker.AutoScope sample = s_FixedUpdateMarker.Auto();
             ObserveObjective();
             GameActionRuntime actions = GameManager.Actions;
-            if (!IsRunning || actions == null)
+            bool isRunning = IsRunning;
+            if (!isRunning || actions == null)
             {
+                if (!isRunning) { ClearOpeningEnemyRally(); }
                 ClearKnowledge();
                 ClearOrdersAndSlots();
                 _approachRoutes?.HandOffCurrentJumps();
@@ -497,7 +502,8 @@ namespace Game.Runtime
             ExpireOrder(CharacterBelong.Enemy);
             ExpireGuardModeOrder(CharacterBelong.Ally);
             ExpireGuardModeOrder(CharacterBelong.Enemy);
-            IssueOpeningEnemyRally();
+            if (objective != null && objective.IsGroupBattle) { RefreshCommandSummary(actions); }
+            EvaluateOpeningEnemyRally();
             ReserveDefaultFront(CharacterBelong.Ally, alliedFrontStation, actions, ref _alliedDefaultFront);
             ReserveDefaultFront(CharacterBelong.Enemy, enemyFrontStation, actions, ref _enemyDefaultFront);
             RestoreDefaultReserve(CharacterBelong.Ally, alliedFrontStation, alliedReserveStation, ref _alliedDefaultReserve);
@@ -537,6 +543,7 @@ namespace Game.Runtime
                 if (_observedObjective != null && _observedAttempt != _observedObjective.AttemptVersion)
                 {
                     _observedAttempt = _observedObjective.AttemptVersion;
+                    if (_openingEnemyRallyAttempt != _observedAttempt) { ClearOpeningEnemyRally(); }
                     CloseEncounterAttempt();
                 }
                 return;
@@ -555,7 +562,7 @@ namespace Game.Runtime
 
         private void UnobserveObjective()
         {
-            _openingEnemyRallyAttempt = 0;
+            ClearOpeningEnemyRally();
             if (_observedObjective == null) { return; }
             _observedObjective.Started -= OnEncounterStarted;
             _observedObjective.Ended -= OnEncounterEnded;
@@ -568,43 +575,13 @@ namespace Game.Runtime
             _openingEnemyRallyCommander = enemyCommander.Actor;
         }
 
-        private void IssueOpeningEnemyRally()
-        {
-            if (_openingEnemyRallyAttempt == 0 || _openingEnemyRallyAttempt != _observedAttempt
-                || _orders.ContainsKey(CharacterBelong.Enemy))
-            {
-                _openingEnemyRallyAttempt = 0;
-                return;
-            }
-
-            ActorRef commander = enemyCommander != null ? enemyCommander.Actor : default;
-            if (!commander.IsValid) { return; }
-            if (_openingEnemyRallyCommander.IsValid && _openingEnemyRallyCommander != commander)
-            {
-                _openingEnemyRallyAttempt = 0;
-                return;
-            }
-
-            if (!ReferenceEquals(enemyOpeningRallyReporter, null)
-                && (enemyOpeningRallyReporter == null || !_observation.HasCurrentReport(commander, enemyOpeningRallyReporter.Actor)))
-            {
-                return;
-            }
-
-            if (TryIssue(enemyCommander, FieldOrderIssuer.EnemyCommander, BroadcastAction.Rally))
-            {
-                _orders[CharacterBelong.Enemy].commanderAnchorsRally = true;
-                _openingEnemyRallyAttempt = 0;
-            }
-        }
-
         private void OnEncounterEnded(ChallengeState _)
         {
             // 先に呼ばれた終了購読者が次の試行を開始し、発令している場合がある。
             if (_observedObjective != null && _observedObjective.IsRunning) { ObserveObjective(); }
             else
             {
-                _openingEnemyRallyAttempt = 0;
+                ClearOpeningEnemyRally();
                 ClearKnowledge();
                 CloseEncounterAttempt();
             }
@@ -656,15 +633,17 @@ namespace Game.Runtime
         {
             using ProfilerMarker.AutoScope sample = s_DriveMarker.Auto();
             ActorRef owner = actor.Actor;
-            if (member.Attack != null && _orders.TryGetValue(faction, out Order focus) && focus.action == BroadcastAction.FocusFire)
+            Order order = _orders.TryGetValue(faction, out Order current) ? current : null;
+            bool assignedFocus = order != null && order.action == BroadcastAction.FocusFire && ReceivesFocus(order, owner);
+            if (member.Attack != null && assignedFocus)
             {
-                RecordOrderReceipt(focus, actor, FieldOrderReceiptStatus.Pending);
+                RecordOrderReceipt(order, actor, FieldOrderReceiptStatus.Pending);
             }
             bool movementBlocked = IsMovementBlocked(owner, actions);
             bool detachedJump = actor.Motor.IsFinishingEncounterJump;
             Vector3 airborne = Vector3.zero;
             bool jumping = detachedJump || _approachRoutes != null && _approachRoutes.TryContinueJump(actor, movementBlocked, out airborne);
-            bool hasTacticalOrder = _orders.ContainsKey(faction);
+            bool hasTacticalOrder = order != null && (order.action != BroadcastAction.FocusFire || assignedFocus);
             ApplyGuardModeOrder(member, actor, faction, actions, jumping, hasTacticalOrder);
             if (jumping)
             {
@@ -700,7 +679,10 @@ namespace Game.Runtime
             Vector3? destination = null;
             bool canAttack = true;
             bool approachesTarget = false;
-            if (_orders.TryGetValue(faction, out Order order))
+            // ガード処理から号令が出る場合も、ここでは現在の号令を使う。
+            order = _orders.TryGetValue(faction, out current) ? current : null;
+            assignedFocus = order != null && order.action == BroadcastAction.FocusFire && ReceivesFocus(order, owner);
+            if (order != null)
             {
                 int assigned = _orderAssignments.TryGetValue(faction, out int count) ? count : 0;
                 switch (order.action)
@@ -736,7 +718,7 @@ namespace Game.Runtime
                             }
                         }
                         break;
-                    case BroadcastAction.FocusFire:
+                    case BroadcastAction.FocusFire when assignedFocus:
                         hasSighting = _observation.TryChooseSighting(owner, order.target, out sighting);
                         if (hasSighting)
                         {
@@ -785,7 +767,8 @@ namespace Game.Runtime
             }
 
             bool autonomousPursuit = member.Attack != null && !member.PrefersFrontStation
-                && (order == null || order.designations != null && !order.designations.TryGetTarget(owner, out _));
+                && (order == null || (order.action == BroadcastAction.FocusFire && !assignedFocus)
+                    || order.designations != null && !order.designations.TryGetTarget(owner, out _));
             bool followsReport = false;
             if (autonomousPursuit && approachesTarget) { _lastApproachSightings[owner] = (faction, sighting); }
             else if (autonomousPursuit && !hasSighting && !destination.HasValue
@@ -897,7 +880,8 @@ namespace Game.Runtime
                 && CloseTo(target.Motor.FeetPosition, report.Position);
 
         private bool HasTargetOrder(CharacterBelong faction, ActorRef recipient) => _orders.TryGetValue(faction, out Order order)
-            && (order.action == BroadcastAction.FocusFire || order.designations?.TryGetTarget(recipient, out _) == true);
+            && (order.action == BroadcastAction.FocusFire && ReceivesFocus(order, recipient)
+                || order.designations?.TryGetTarget(recipient, out _) == true);
 
         private bool TryChooseApproachAlternative(CharacterBelong faction, CharacterActor3D actor, ActorRef excluded,
             float range, out EncounterSighting3D best)
@@ -941,7 +925,8 @@ namespace Game.Runtime
             CharacterBelong faction = Faction(actor);
             _orders.TryGetValue(faction, out Order order);
             ActorRef owner = actor.Actor;
-            bool focus = order != null && order.action == BroadcastAction.FocusFire && order.target == sighting.Target;
+            bool focus = order != null && order.action == BroadcastAction.FocusFire && order.target == sighting.Target
+                && ReceivesFocus(order, owner);
             bool lead = focus && order.hitLeader == owner;
             bool follow = focus && order.hitFollower == owner;
             var admission = focus ? new FocusAttackAdmission(this, order.id) : default;
@@ -1004,7 +989,7 @@ namespace Game.Runtime
             if (!MultiLockTargeting3D.TryGetActor(owner, out CharacterActor3D actor) || !Drives(actor)) { return false; }
             CharacterBelong faction = Faction(actor);
             if (!_orders.TryGetValue(faction, out Order order) || order.id != orderId || order.target != target
-                || !IsCurrentFocusOrder(faction, order)) { return false; }
+                || !ReceivesFocus(order, owner) || !IsCurrentFocusOrder(faction, order)) { return false; }
             if (owner == order.hitLeader) { return order.leadInstance == 0 && IsCurrentAssignedHit(order); }
             return owner != order.hitFollower || (order.followerReady && IsCurrentAssignedHit(order));
         }
@@ -1157,10 +1142,14 @@ namespace Game.Runtime
 
         private static bool IsActiveStation(Transform station) => station != null && station.gameObject.activeInHierarchy;
 
+        private static bool KeepsDefaultStation(Order order, ActorRef owner)
+            => order == null || (order.focusRecipients != null && !ReceivesFocus(order, owner));
+
         private void ReserveDefaultFront(CharacterBelong faction, Transform station, GameActionRuntime actions,
             ref (ActorRef actor, Transform station) claim)
         {
-            if (_orders.ContainsKey(faction) || !IsActiveStation(station) || _occupiedStations.Contains(station))
+            _orders.TryGetValue(faction, out Order order);
+            if ((order != null && order.focusRecipients == null) || !IsActiveStation(station) || _occupiedStations.Contains(station))
             {
                 claim = default;
                 return;
@@ -1175,6 +1164,7 @@ namespace Game.Runtime
                 CharacterActor3D actor = member.Actor;
                 if (Faction(actor) != faction) { continue; }
                 ActorRef owner = actor.Actor;
+                if (!KeepsDefaultStation(order, owner)) { continue; }
                 if (claim.station == station && claim.actor == owner)
                 {
                     selected = owner;
@@ -1201,8 +1191,9 @@ namespace Game.Runtime
             ref (ActorRef actor, Transform station) claim)
         {
             ActorRef owner = claim.actor;
+            _orders.TryGetValue(faction, out Order order);
             if (!owner.IsValid || claim.station != station || !IsActiveStation(front) || !IsActiveStation(station)
-                || _orders.ContainsKey(faction) || _occupiedStations.Contains(station) || _assignedStations.ContainsKey(owner)
+                || !KeepsDefaultStation(order, owner) || _occupiedStations.Contains(station) || _assignedStations.ContainsKey(owner)
                 || !MultiLockTargeting3D.TryGetActor(owner, out CharacterActor3D actor)
                 || !actor.TryGetComponent(out EncounterCombatant3D member) || !member.isActiveAndEnabled
                 || !_activeCombatants.Contains(member) || !member.PrefersFrontStation || Faction(actor) != faction)
@@ -1226,6 +1217,11 @@ namespace Game.Runtime
             claim = default;
         }
 
+        private void ReleaseDefaultStationForOrder(Order order, ref (ActorRef actor, Transform station) claim)
+        {
+            if (!KeepsDefaultStation(order, claim.actor)) { ReleaseDefaultStation(ref claim); }
+        }
+
         private Transform AssignStation(EncounterCombatant3D member, ActorRef owner, CharacterBelong faction)
         {
             if (!member.PrefersFrontStation) { return null; }
@@ -1237,7 +1233,8 @@ namespace Game.Runtime
             if (assigned != null)
             {
                 _assignedStations.Add(owner, assigned);
-                if (assigned == reserve && !_orders.ContainsKey(faction))
+                _orders.TryGetValue(faction, out Order order);
+                if (assigned == reserve && KeepsDefaultStation(order, owner))
                 {
                     if (faction == CharacterBelong.Ally) { _alliedDefaultReserve = (owner, assigned); }
                     else { _enemyDefaultReserve = (owner, assigned); }
@@ -1292,6 +1289,7 @@ namespace Game.Runtime
                 }
             }
             DropMissingOrderRecipients(faction, order);
+            if (order.focusRecipients != null) { RefillLimitedFocusRecipients(order, faction); }
         }
 
         private void ClearOrdersAndSlots()

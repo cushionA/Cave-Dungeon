@@ -542,6 +542,21 @@ namespace Game.Core
             }
         }
 
+        public void CopyActiveAttackTargets(ActorRef owner, List<ActorRef> output)
+        {
+            output.Clear();
+            if (!owner.IsValid || !_activeByOwner.TryGetValue(owner.Hash, out List<Instance> active)) { return; }
+            foreach (Instance state in active)
+            {
+                ref readonly ActionExecution action = ref state.execution;
+                if (action.ownerRef == owner && action.targetRef.IsValid && !action.definition.motionOnly
+                    && (action.definition.gameplay & (ActionGameplayFlags.Attack | ActionGameplayFlags.Cast)) != 0)
+                {
+                    output.Add(action.targetRef);
+                }
+            }
+        }
+
         public bool IsGameplayActive(int ownerHash)
         {
             foreach (Instance state in _instances.Values)

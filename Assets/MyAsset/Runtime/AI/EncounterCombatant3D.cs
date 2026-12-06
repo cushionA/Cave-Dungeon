@@ -29,6 +29,8 @@ namespace Game.Runtime
         [SerializeField, Min(0.1f)] private float attackRange = 1.8f;
         [SerializeField] private bool prefersFrontStation;
         [SerializeField] private int assignmentPriority;
+        [SerializeField, Tooltip("同じ陣営の分隊指揮官。未指定なら陣営の指揮官に従う。自身を指定すると、単独でも分隊指揮官になる。")]
+        private CharacterActor3D squadCommander;
         [SerializeField] private Transform home;
         [SerializeField] private bool canUseJumpLinks;
         [SerializeField, Min(0f), Tooltip("接近する脅威に反応してガードする時間。0なら反応ガードを無効にする。")]
@@ -56,6 +58,7 @@ namespace Game.Runtime
         internal float AttackRange => attackRange;
         internal bool PrefersFrontStation => prefersFrontStation;
         internal int AssignmentPriority => assignmentPriority;
+        internal CharacterActor3D SquadCommander => squadCommander;
         internal Transform Home => home;
         internal bool CanUseJumpLinks => canUseJumpLinks;
 

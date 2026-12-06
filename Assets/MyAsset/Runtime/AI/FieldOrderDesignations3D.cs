@@ -11,14 +11,23 @@ namespace Game.Runtime
         private readonly List<ActionExecution> _executions = new();
 
         internal bool Offer(CharacterActor3D actor, ActorRef target, bool pursuing, FieldOrderDesignations3D previous)
+            => !Retain(actor.Actor, previous).IsValid && Offer(actor, target, pursuing);
+
+        internal ActorRef Retain(ActorRef recipient, FieldOrderDesignations3D previous)
         {
-            ActorRef recipient = actor.Actor;
+            if (_targets.TryGetValue(recipient, out ActorRef retained)) { return retained; }
             if (previous != null && previous.TryGetTarget(recipient, out ActorRef current))
             {
                 _targets.Add(recipient, current);
-                return false;
+                return current;
             }
-            if (pursuing) { return false; }
+            return default;
+        }
+
+        internal bool Offer(CharacterActor3D actor, ActorRef target, bool pursuing)
+        {
+            ActorRef recipient = actor.Actor;
+            if (pursuing || _targets.ContainsKey(recipient)) { return false; }
             GameManager.Actions.Execution.CopyActive(recipient.Hash, _executions);
             foreach (ActionExecution execution in _executions)
             {
@@ -31,6 +40,16 @@ namespace Game.Runtime
 
         internal bool TryGetTarget(ActorRef recipient, out ActorRef target) =>
             _targets.TryGetValue(recipient, out target) && MultiLockTargeting3D.TryGetActor(recipient, out var actor) && IsLiveOpponent(actor, target);
+
+        internal bool ExceedsTargetLimit(ActorRef target, int limit)
+        {
+            int count = 0;
+            foreach (ActorRef assigned in _targets.Values)
+            {
+                if (assigned == target && ++count > limit) { return true; }
+            }
+            return false;
+        }
 
         private static bool IsLiveOpponent(CharacterActor3D actor, ActorRef target) =>
             MultiLockTargeting3D.TryGetActor(target, out var enemy)

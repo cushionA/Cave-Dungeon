@@ -13,7 +13,7 @@ using CharacterInfo = Game.Core.CharacterInfo;
 
 namespace Game.Tests.PlayMode
 {
-    public sealed class EncounterCombat3DPlayTests
+    public sealed partial class EncounterCombat3DPlayTests
     {
         private enum FlightTransition { None, CompleteSession, CompleteAfterMemberDisabled, DisableController, DestroyController }
         private enum AttackGeometryChange { None, CoverMovesIntoSight, SupportDisables }
@@ -2728,7 +2728,8 @@ namespace Game.Tests.PlayMode
             return attack;
         }
 
-        private CharacterActor3D Actor(string name, Vector3 position, CharacterBelong belong, CharacterFeature feature)
+        private CharacterActor3D Actor(string name, Vector3 position, CharacterBelong belong, CharacterFeature feature,
+            CharacterRank rank = CharacterRank.F, int targetingLimit = 0)
         {
             GameObject body = At(name, position).gameObject;
             body.SetActive(false);
@@ -2738,6 +2739,8 @@ namespace Game.Tests.PlayMode
             controller.radius = 0.3f;
             CharacterActor3D actor = body.AddComponent<CharacterActor3D>();
             CharacterInfo info = TestSceneHelper.CreateTestCharacterInfo(belong, feature);
+            info.rank = rank;
+            info.targetingLimit = targetingLimit;
             _assets.Add(info);
             actor.SetCharacterInfoForTest(info);
             body.SetActive(true);
