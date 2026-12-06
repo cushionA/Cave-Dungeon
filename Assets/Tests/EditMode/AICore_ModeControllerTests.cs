@@ -386,14 +386,45 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void ModeController_ReclaimedId_DoesNotApplyProposalForRemovedMode()
+        public void ModeController_ConfigurationFitsAtCapacity_CountsProtectedModesOnlyOnce()
         {
             ModeController controller = new ModeController(new JudgmentLoop(new ActionExecutor(), null, 1));
-            AIMode kept = new AIMode { decisionModeId = "kept" };
+            AIMode current = new AIMode { decisionModeId = "current" };
+            AIMode pending = new AIMode { decisionModeId = "pending" };
+            controller.SetModes(new[] { current, pending }, null);
+            ushort currentId = controller.CurrentModeId;
+            Assert.IsTrue(controller.TryGetModeId(pending.decisionModeId, out ushort pendingId));
+            Assert.IsTrue(controller.Submit(new ModeProposal(pendingId, ModeProposalSource.Order), 1));
+            Assert.IsFalse(controller.Resolve(1, canCancel: false, minDwellTicks: 0));
+            Assert.AreEqual(pendingId, controller.State.PendingModeId);
+
+            AIMode[] atCapacity = new AIMode[ushort.MaxValue - 1];
+            atCapacity[0] = pending;
+            atCapacity[1] = current;
+            for (int i = 2; i < atCapacity.Length; i++)
+            {
+                atCapacity[i] = new AIMode { decisionModeId = "fresh-" + i };
+            }
+
+            controller.SetModes(atCapacity, null, tick: 2, preserveCurrentMode: true);
+
+            Assert.AreEqual(currentId, controller.CurrentModeId);
+            Assert.AreEqual(1, controller.CurrentModeIndex);
+            Assert.IsTrue(controller.TryGetModeId(pending.decisionModeId, out ushort retainedPendingId));
+            Assert.AreEqual(pendingId, retainedPendingId);
+            Assert.AreEqual(0, controller.State.PendingModeId);
+        }
+
+        [Test]
+        public void ModeController_ReclaimedIds_ProtectModesRemovedWhileCurrentOrPending()
+        {
+            ModeController controller = new ModeController(new JudgmentLoop(new ActionExecutor(), null, 1));
+            AIMode current = new AIMode { decisionModeId = "current" };
             AIMode retired = new AIMode { decisionModeId = "retired" };
             AIMode pending = new AIMode { decisionModeId = "pending" };
-            AIMode[] initialModes = { kept, retired, pending };
+            AIMode[] initialModes = { current, retired, pending };
             controller.SetModes(initialModes, null);
+            ushort currentId = controller.CurrentModeId;
             Assert.IsTrue(controller.TryGetModeId(retired.decisionModeId, out ushort retiredId));
             Assert.IsTrue(controller.TryGetModeId(pending.decisionModeId, out ushort pendingId));
 
@@ -401,7 +432,7 @@ namespace Game.Tests.EditMode
             int remainingIds = lastRuntimeModeId - initialModes.Length;
             for (int i = 0; i < remainingIds; i++)
             {
-                controller.SetModes(new[] { kept, pending, new AIMode { decisionModeId = "fresh-" + i } }, null,
+                controller.SetModes(new[] { current, pending, new AIMode { decisionModeId = "fresh-" + i } }, null,
                     tick: i + 1, preserveCurrentMode: true);
             }
 
@@ -414,16 +445,16 @@ namespace Game.Tests.EditMode
             AIMode replacement = new AIMode { decisionModeId = "replacement" };
             AIMode other = new AIMode { decisionModeId = "other" };
             int replacementTick = orderTick + 1;
-            controller.SetModes(new[] { kept, replacement, other }, null, tick: replacementTick, preserveCurrentMode: true);
+            controller.SetModes(new[] { replacement, other }, null, tick: replacementTick, preserveCurrentMode: true);
 
             Assert.IsFalse(controller.TryGetModeId(retired.decisionModeId, out _));
-            Assert.IsFalse(controller.TryGetModeId(pending.decisionModeId, out _));
             Assert.IsTrue(controller.TryGetModeId(replacement.decisionModeId, out ushort replacementId));
             Assert.AreEqual(retiredId, replacementId);
+            Assert.IsFalse(controller.TryGetModeIndex(currentId, out _));
             Assert.IsFalse(controller.TryGetModeIndex(pendingId, out _));
             Assert.AreEqual(0, controller.State.PendingModeId);
             Assert.IsFalse(controller.Resolve(replacementTick, canCancel: true, minDwellTicks: 0));
-            Assert.AreEqual(kept.decisionModeId, controller.CurrentMode.decisionModeId);
+            Assert.AreEqual(replacement.decisionModeId, controller.CurrentMode.decisionModeId);
         }
     }
 }
