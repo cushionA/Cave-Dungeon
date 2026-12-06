@@ -20559,7 +20559,7 @@
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "既存戦術の配列位置を設定の取り込み時にモードIDへ解決する。条件に最初に一致したルールは提案を返す。調停役が強制、手動、号令、自律の順で提案を選び、自律の最低滞在時間、取消可能な区間、提案の期限を照合する。行動判断はその境界で確定したモードを読む。 Unity 6000.6.8f1のEditMode.HdvEzb24で優先順位、最低滞在時間、期限切れ、取消、モードIDの並べ替えと削除、強制の即時取消を確認した。PlayMode.J843Sj7wで手動切替の待機中に旧行動を再発行しないこと、設定の保留を解除する際に最新のモードだけを一度適用すること、自律遷移、入力、探索号令を確認した。PlayMode全体では927件成功、明示指定1件スキップ。別経路の橋の攻撃予告テスト1件でUnityライセンスの猶予期限切れがエラーとして記録された。 段階4・5の統合後、Unity 6000.6.8f1のEditMode.PsMDRlhTとPlayMode.f5iu7QTaで関連試験を再実行して成功した。 #271で旧モード切り替えAPIを撤去し、先勝ち・設定のスナップショット・切り替え通知のテストを提案と調停へ移した。 #285で手動優先の期限を受付時点からのゲーム内秒数で管理する。固定更新で再評価した時点で期限切れなら、適用待ちの手動指定を取り下げる。Unity 6000.6.8f1でEditMode 2,253件（EditMode.IRMfKh5d）、PlayMode 744件（PlayMode.G31PKl3Z）が成功した。 レビュー反映後、シスター・連携入力・探索号令のPlayMode 57件（PlayMode.9ahmTnYw）が成功した。 Unity 6000.6.8f1 の統合検証 3633cba6（PR #302）。戦術間のID再利用、採番枯渇時の保留の解除、過大な設定を拒否した後の再設定を確認。手動モードを適用できた場合の保持、保留中に期限切れになる場合の復帰、保留した戦術の置き換えを確認。",
+      "notes": "既存戦術の配列位置を設定の取り込み時にモードIDへ解決する。条件に最初に一致したルールは提案を返す。調停役が強制、手動、号令、自律の順で提案を選び、自律の最低滞在時間、取消可能な区間、提案の期限を照合する。行動判断はその境界で確定したモードを読む。 Unity 6000.6.8f1のEditMode.HdvEzb24で優先順位、最低滞在時間、期限切れ、取消、モードIDの並べ替えと削除、強制の即時取消を確認した。PlayMode.J843Sj7wで手動切替の待機中に旧行動を再発行しないこと、設定の保留を解除する際に最新のモードだけを一度適用すること、自律遷移、入力、探索号令を確認した。PlayMode全体では927件成功、明示指定1件スキップ。別経路の橋の攻撃予告テスト1件でUnityライセンスの猶予期限切れがエラーとして記録された。 段階4・5の統合後、Unity 6000.6.8f1のEditMode.PsMDRlhTとPlayMode.f5iu7QTaで関連試験を再実行して成功した。 #271で旧モード切り替えAPIを撤去し、先勝ち・設定のスナップショット・切り替え通知のテストを提案と調停へ移した。 #285で手動優先の期限を受付時点からのゲーム内秒数で管理する。固定更新で再評価した時点で期限切れなら、適用待ちの手動指定を取り下げる。Unity 6000.6.8f1でEditMode 2,253件（EditMode.IRMfKh5d）、PlayMode 744件（PlayMode.G31PKl3Z）が成功した。 レビュー反映後、シスター・連携入力・探索号令のPlayMode 57件（PlayMode.9ahmTnYw）が成功した。 Unity 6000.6.8f1 の統合検証 3633cba6（PR #302）。戦術間のID再利用、採番枯渇時の保留の解除、過大な設定を拒否した後の再設定を確認。手動モードを適用できた場合の保持、保留中に期限切れになる場合の復帰、保留した戦術の置き換えを確認。 自動レビュー後の EditMode を 614e39b6 で再実行。上限ちょうどで適用中・保留中のIDを二重に数えず、回収時には除外された両IDの再割り当てを防ぐことを確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/ActionExecutor.cs": "4323927b0d1c24ea0bc2604a4c67068d6e99e5ae1c1dde89748dbbfda1db253f",
         "Assets/MyAsset/Core/AI/Core/ActorDecisionState.cs": "7af37c50b80f5fc4c4108fbb341b1b346760233fa88cdd9467db294053cf6033",
@@ -20571,7 +20571,7 @@
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "d1cf32f88e1f12108bfc0df45b81c4ca899ca1f3e4f11a4937d4b4c60d00a6ec",
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "b451504f2fd9967aedca6dc046e55fae54143159e50c48966bd2798fc487b94c",
         "Assets/Tests/EditMode/AIControllerSnapshotTests.cs": "0c0a21a76d89fb6e56b04e6571c0ae4effdb75911d04aa91eda2895b664dcd62",
-        "Assets/Tests/EditMode/AICore_ModeControllerTests.cs": "618a021aa48c1a736881bb38a75d1e5c843d5486171ee06ae9cabf99012ee90b",
+        "Assets/Tests/EditMode/AICore_ModeControllerTests.cs": "f1588029df6028a6d2a6e37c066989f5cad5e05811abce4042ee5dbc22a721e8",
         "Assets/Tests/EditMode/ActionExecutionTests.cs": "dbd095115ae525451b5e35b260f04044d390a897e60441bdc4b8e1b9b58f858a",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "29618b6c6ba64f1cb80ead1c0007b432d7db8133a9ee6c735f9022652acebc28",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
