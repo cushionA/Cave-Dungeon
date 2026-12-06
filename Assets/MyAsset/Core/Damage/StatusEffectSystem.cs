@@ -95,7 +95,7 @@ namespace Game.Core
 
         private StatusEffectDefense GetDefense(int targetHash, StatusEffectId effect, float statusCut = 0f)
         {
-            return _data.GetCombatStats(targetHash).statusDefense.Resolve(effect, statusCut);
+            return _data.GetStatusDefense(targetHash).Resolve(effect, statusCut);
         }
 
         private readonly struct CapturedSourceWriter : IStatusEffectWriter
@@ -175,7 +175,7 @@ namespace Game.Core
                 {
                     continue;
                 }
-                int hp = _data.GetVitals(tick.targetHash).currentHp;
+                int hp = _data.GetResources(tick.targetHash).currentHp;
                 if (hp <= 0)
                 {
                     continue;
@@ -193,7 +193,7 @@ namespace Game.Core
                 else
                 {
                     actualDamage = Math.Min(hp, actualDamage);
-                    _data.GetVitals(tick.targetHash).currentHp = hp - actualDamage;
+                    _data.GetResources(tick.targetHash).currentHp = hp - actualDamage;
                     isKill = actualDamage == hp;
                 }
                 if (isKill)
@@ -227,7 +227,7 @@ namespace Game.Core
         private bool CanApply(int hash, in StatusEffectInfo info)
         {
             return CharacterStatusEffects.IsValidId(info.effect)
-                && _data.TryGetValue(hash, out _) && _data.GetVitals(hash).currentHp > 0;
+                && _data.TryGetValue(hash, out int index) && _data.GetCharacterResourcesByIndex(index).currentHp > 0;
         }
 
         private void PublishChange(int hash, StatusEffectId id, StatusEffectChangeKind kind)

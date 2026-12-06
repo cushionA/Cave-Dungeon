@@ -839,7 +839,7 @@ namespace Game.Tests.PlayMode
         }
 
         private float Mp() => GameManager.Data.GetVitals(_knight.Actor.Hash).currentMp;
-        private void SetMp(float value) => GameManager.Data.GetVitals(_knight.Actor.Hash).currentMp = value;
+        private void SetMp(float value) => GameManager.Data.GetResources(_knight.Actor.Hash).currentMp = value;
         private static int Hp(CharacterActor3D actor) => GameManager.Data.GetVitals(actor.Actor.Hash).currentHp;
 
         private void Fly()

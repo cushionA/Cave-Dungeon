@@ -43,7 +43,7 @@ namespace Game.Tests.EditMode
 
             caster.StartCast(magic, _casterHash, _data, 0f);
 
-            ref CharacterVitals v = ref _data.GetVitals(_casterHash);
+            ref CharacterResources v = ref _data.GetResources(_casterHash);
             Assert.AreEqual(30, v.currentMp);
         }
 
@@ -53,8 +53,8 @@ namespace Game.Tests.EditMode
         public void MagicCaster_StartCast_PublishesSynchronizedMpRatio(float currentMp, int maxMp,
             int cost, float expectedMp, int expectedRatio)
         {
-            _data.GetVitals(_casterHash).currentMp = currentMp;
-            _data.GetVitals(_casterHash).maxMp = maxMp;
+            _data.GetResources(_casterHash).currentMp = currentMp;
+            _data.GetVitalLimits(_casterHash).maxMp = maxMp;
             using MagicCaster caster = new MagicCaster();
             MagicDefinition magic = new MagicDefinition { magicId = 1, mpCost = cost };
             int started = 0;

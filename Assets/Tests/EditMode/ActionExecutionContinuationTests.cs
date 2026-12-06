@@ -23,11 +23,8 @@ namespace Game.Tests.EditMode
             _world = new World();
             _world.Actors[k_Owner] = new ActionActorState
             {
-                vitals = new CharacterVitals
-                {
-                    currentHp = 100, maxHp = 100, currentStamina = 100f, maxStamina = 100f,
-                    currentMp = 10f, maxMp = 10,
-                },
+                resources = new CharacterResources { currentHp = 100, currentStamina = 100f, currentMp = 10f },
+                maxMp = 10,
             };
             _system = new ActionExecutionSystem(_world);
             _system.RegisterActor(k_Owner);
@@ -125,7 +122,7 @@ namespace Game.Tests.EditMode
 
             Assert.IsTrue(_system.TryGetInstance(parent, out _));
             Assert.IsTrue(_system.IsGroupActive(group));
-            Assert.AreEqual(100f, _world.Actors[k_Owner].vitals.currentStamina);
+            Assert.AreEqual(100f, _world.Actors[k_Owner].resources.currentStamina);
             Assert.AreEqual(ActState.Attacking, _world.Actors[k_Owner].flags.ActState);
             Assert.AreEqual(0, notifications);
         }
@@ -192,7 +189,7 @@ namespace Game.Tests.EditMode
             Assert.IsTrue(_system.TryGetInstance(previous, out _));
             Assert.IsTrue(_system.IsGroupActive(group));
             Assert.AreEqual(1, _system.ActiveGroupCount);
-            Assert.AreEqual(100f, _world.Actors[k_Owner].vitals.currentStamina);
+            Assert.AreEqual(100f, _world.Actors[k_Owner].resources.currentStamina);
         }
 
         [Test]
@@ -209,7 +206,7 @@ namespace Game.Tests.EditMode
             Assert.IsTrue(_system.TryGetInstance(parent, out _));
             Assert.IsTrue(_system.TryGetInstance(protectedChild, out _));
             Assert.AreEqual(2, _system.ActiveCount);
-            Assert.AreEqual(100f, _world.Actors[k_Owner].vitals.currentStamina);
+            Assert.AreEqual(100f, _world.Actors[k_Owner].resources.currentStamina);
         }
 
         [Test]
@@ -245,7 +242,7 @@ namespace Game.Tests.EditMode
         {
             long previous = Start(Define(ActionResources.Hands), out long group);
             int next = Define(ActionResources.None, priority: 100, cost: 5f);
-            _world.Actors[2] = new ActionActorState { vitals = new CharacterVitals { currentHp = 100, currentStamina = 100f } };
+            _world.Actors[2] = new ActionActorState { resources = new CharacterResources { currentHp = 100, currentStamina = 100f } };
             _system.RegisterActor(2);
             Assert.IsFalse(_system.TryStart(new ActionRequest
             {
@@ -255,8 +252,8 @@ namespace Game.Tests.EditMode
             {
                 ownerHash = k_Owner, definitionId = next, replaceGroupId = group + 100,
             }, out _));
-            Assert.AreEqual(100f, _world.Actors[2].vitals.currentStamina);
-            Assert.AreEqual(100f, _world.Actors[k_Owner].vitals.currentStamina);
+            Assert.AreEqual(100f, _world.Actors[2].resources.currentStamina);
+            Assert.AreEqual(100f, _world.Actors[k_Owner].resources.currentStamina);
             Assert.IsTrue(_system.TryGetInstance(previous, out _));
         }
     }

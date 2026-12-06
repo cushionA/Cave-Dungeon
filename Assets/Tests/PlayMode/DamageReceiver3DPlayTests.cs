@@ -93,7 +93,7 @@ namespace Game.Tests.PlayMode
             });
             GameManager.Equipment.Equip(hash, shield);
             Assert.AreEqual(90f, GameManager.Data.GetCombatStats(hash).guardStats.horizontalGuardAngle3D);
-            GameManager.Data.GetVitals(hash).currentArmor = 50f;
+            GameManager.Data.GetResources(hash).currentArmor = 50f;
 
             DamageReceiver receiver = defender.GetComponent<DamageReceiver>();
             receiver.SetGuarding(true);
@@ -134,7 +134,7 @@ namespace Game.Tests.PlayMode
             yield return null;
 
             int hash = defender.Actor.Hash;
-            GameManager.Data.GetVitals(hash).currentArmor = 50f;
+            GameManager.Data.GetResources(hash).currentArmor = 50f;
             CombatStats combat = GameManager.Data.GetCombatStats(hash);
             combat.guardStats = new GuardStats
             {
@@ -181,7 +181,7 @@ namespace Game.Tests.PlayMode
 
             ActorRef owner = defender.Actor;
             int initialHp = GameManager.Data.GetVitals(owner.Hash).currentHp;
-            GameManager.Data.GetVitals(owner.Hash).currentArmor = 5f;
+            GameManager.Data.GetResources(owner.Hash).currentArmor = 5f;
             AttackInfo armoredAttack = CreateWindupAttack(
                 new ActionEffect { type = ActionEffectType.Armor, value = 10f, duration = 0.5f });
 
@@ -262,7 +262,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(defender.Motor.IsGrounded);
 
             int hash = defender.Actor.Hash;
-            GameManager.Data.GetVitals(hash).currentArmor = 0f;
+            GameManager.Data.GetResources(hash).currentArmor = 0f;
             CombatStats combat = GameManager.Data.GetCombatStats(hash);
             combat.knockbackResistance = 0.25f;
             GameManager.Data.SetCombatStats(hash, combat);
@@ -313,7 +313,7 @@ namespace Game.Tests.PlayMode
             yield return null;
 
             int hash = defender.Actor.Hash;
-            GameManager.Data.GetVitals(hash).currentArmor = 0f;
+            GameManager.Data.GetResources(hash).currentArmor = 0f;
             DamageReceiver receiver = defender.GetComponent<DamageReceiver>();
             ActionExecutionSystem executions = GameManager.Actions.Execution;
             DamageData hit = Capture(source, defender);
@@ -340,7 +340,7 @@ namespace Game.Tests.PlayMode
             CharacterActor3D source = CreateActor(_room, CharacterBelong.Enemy, Vector3.forward * 3f);
             yield return null;
             ActorRef owner = defender.Actor;
-            GameManager.Data.GetVitals(owner.Hash).currentArmor = 0f;
+            GameManager.Data.GetResources(owner.Hash).currentArmor = 0f;
             GameActionRuntime actions = GameManager.Actions;
             DamageReceiver receiver = defender.GetComponent<DamageReceiver>();
             DamageData hit = Capture(source, defender);
@@ -364,7 +364,7 @@ namespace Game.Tests.PlayMode
             Assert.That(defender.Motor.Velocity.y, Is.LessThanOrEqualTo(0f));
 
             owner = defender.Actor;
-            GameManager.Data.GetVitals(owner.Hash).currentArmor = 0f;
+            GameManager.Data.GetResources(owner.Hash).currentArmor = 0f;
             hit = Capture(source, defender);
             hit.knockbackForce = new Vector2(4f, 6f);
             Assert.AreEqual(HitReaction.Knockback, receiver.ReceiveDamage3D(hit, source.transform.position).hitReaction);
@@ -444,7 +444,7 @@ namespace Game.Tests.PlayMode
             yield return null;
 
             int hash = defender.Actor.Hash;
-            GameManager.Data.GetVitals(hash).currentArmor = 0f;
+            GameManager.Data.GetResources(hash).currentArmor = 0f;
             DamageReceiver receiver = defender.GetComponent<DamageReceiver>();
             Assert.AreEqual(HitReaction.Flinch,
                 receiver.ReceiveDamage3D(Capture(source, defender), source.transform.position).hitReaction);
@@ -465,7 +465,7 @@ namespace Game.Tests.PlayMode
             yield return null;
 
             int hash = defender.Actor.Hash;
-            GameManager.Data.GetVitals(hash).currentArmor = 0f;
+            GameManager.Data.GetResources(hash).currentArmor = 0f;
             DamageReceiver receiver = defender.GetComponent<DamageReceiver>();
             DamageData hit = Capture(source, defender);
             Assert.AreEqual(HitReaction.Flinch, receiver.ReceiveDamage3D(hit, source.transform.position).hitReaction);
@@ -497,7 +497,7 @@ namespace Game.Tests.PlayMode
                 {
                     defender.enabled = false;
                     defender.enabled = true;
-                    GameManager.Data.GetVitals(defender.Actor.Hash).currentArmor = 30f;
+                    GameManager.Data.GetResources(defender.Actor.Hash).currentArmor = 30f;
                 }
             });
             GameManager.Instance.SimulationTick(0.5f, 0.5f);

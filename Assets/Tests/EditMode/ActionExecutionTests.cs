@@ -26,7 +26,7 @@ namespace Game.Tests.EditMode
             _world = new World();
             _world.actors[k_Owner] = new ActionActorState
             {
-                vitals = new CharacterVitals { currentHp = 100, maxHp = 100, currentStamina = 100f, maxStamina = 100f, currentMp = 30 },
+                resources = new CharacterResources { currentHp = 100, currentStamina = 100f, currentMp = 30 },
                 flags = CharacterFlags.Pack(CharacterBelong.Ally, CharacterFeature.Player, ActState.Neutral, AbilityFlag.None),
             };
             _system = new ActionExecutionSystem(_world);
@@ -172,8 +172,8 @@ namespace Game.Tests.EditMode
             {
                 if (change.kind != ActionSignalKind.Started) return;
                 observed = true;
-                Assert.AreEqual(88f, _world.actors[k_Owner].vitals.currentStamina);
-                Assert.AreEqual(26, _world.actors[k_Owner].vitals.currentMp);
+                Assert.AreEqual(88f, _world.actors[k_Owner].resources.currentStamina);
+                Assert.AreEqual(26, _world.actors[k_Owner].resources.currentMp);
                 Assert.AreEqual(ActState.Attacking, _world.actors[k_Owner].flags.ActState);
                 Assert.IsTrue(_system.TryGetInstance(change.execution.instanceId, out _));
             };
@@ -189,8 +189,8 @@ namespace Game.Tests.EditMode
             int cost, bool forced, float expectedMp, int expectedRatio)
         {
             ActionActorState actor = _world.actors[k_Owner];
-            actor.vitals.currentMp = currentMp;
-            actor.vitals.maxMp = maxMp;
+            actor.resources.currentMp = currentMp;
+            actor.maxMp = maxMp;
             _world.actors[k_Owner] = actor;
             ActionDefinitionData definition = Definition();
             definition.mpCost = cost;
@@ -200,8 +200,8 @@ namespace Game.Tests.EditMode
             {
                 if (change.kind != ActionSignalKind.Started) { return; }
                 notifications++;
-                Assert.AreEqual(expectedMp, _world.actors[k_Owner].vitals.currentMp);
-                Assert.AreEqual(expectedRatio, _world.actors[k_Owner].vitals.mpRatio);
+                Assert.AreEqual(expectedMp, _world.actors[k_Owner].resources.currentMp);
+                Assert.AreEqual(expectedRatio, _world.actors[k_Owner].MpRatio);
             };
 
             Assert.IsTrue(Start(id, out _, forced));
@@ -212,8 +212,8 @@ namespace Game.Tests.EditMode
         public void ActionExecution_InsufficientMp_LeavesSharedResourceAndRatioUnchanged()
         {
             ActionActorState actor = _world.actors[k_Owner];
-            actor.vitals.currentMp = 2.5f;
-            actor.vitals.maxMp = 30;
+            actor.resources.currentMp = 2.5f;
+            actor.maxMp = 30;
             _world.actors[k_Owner] = actor;
             ActionDefinitionData definition = Definition();
             definition.mpCost = 4;
@@ -221,8 +221,8 @@ namespace Game.Tests.EditMode
 
             Assert.IsFalse(Start(id, out _));
 
-            Assert.AreEqual(2.5f, _world.actors[k_Owner].vitals.currentMp);
-            Assert.AreEqual(8, _world.actors[k_Owner].vitals.mpRatio);
+            Assert.AreEqual(2.5f, _world.actors[k_Owner].resources.currentMp);
+            Assert.AreEqual(8, _world.actors[k_Owner].MpRatio);
             Assert.AreEqual(0, _system.ActiveCount);
         }
 
@@ -239,7 +239,7 @@ namespace Game.Tests.EditMode
 
             Assert.IsTrue(Start(attack, out long attackInstance));
             Assert.IsTrue(Start(bow, out long bowInstance));
-            Assert.AreEqual(100f, _world.actors[k_Owner].vitals.currentStamina);
+            Assert.AreEqual(100f, _world.actors[k_Owner].resources.currentStamina);
             Assert.AreEqual(ActState.Attacking, _world.actors[k_Owner].flags.ActState);
             Assert.IsFalse(_system.EvaluateEffects(k_Owner).isInvincible);
             _system.Complete(bowInstance);
@@ -463,9 +463,9 @@ namespace Game.Tests.EditMode
             data.staminaPerSecond = 20f;
             Assert.IsTrue(Start(_system.RegisterDefinition(data), out long instance));
             _system.Tick(1f);
-            Assert.AreEqual(70f, _world.actors[k_Owner].vitals.currentStamina);
+            Assert.AreEqual(70f, _world.actors[k_Owner].resources.currentStamina);
             _system.Tick(3.5f);
-            Assert.AreEqual(0f, _world.actors[k_Owner].vitals.currentStamina);
+            Assert.AreEqual(0f, _world.actors[k_Owner].resources.currentStamina);
             Assert.IsFalse(_system.TryGetInstance(instance, out _));
             Assert.AreEqual(ActState.Neutral, _world.actors[k_Owner].flags.ActState);
         }
@@ -485,7 +485,7 @@ namespace Game.Tests.EditMode
             Assert.IsTrue(Start(id, out long instance, true));
             actor = _world.actors[k_Owner];
             actor.flags.ActState = ActState.Dead;
-            actor.vitals.currentHp = 0;
+            actor.resources.currentHp = 0;
             _world.actors[k_Owner] = actor;
             _system.Complete(instance);
             Assert.AreEqual(ActState.Dead, _world.actors[k_Owner].flags.ActState);
@@ -600,7 +600,7 @@ namespace Game.Tests.EditMode
             _system.Tick(0f);
             Assert.IsFalse(_system.IsGameplayActive(k_Owner));
             ActionActorState actor = _world.actors[k_Owner];
-            actor.vitals.currentHp = 0;
+            actor.resources.currentHp = 0;
             actor.flags.ActState = ActState.Dead;
             _world.actors[k_Owner] = actor;
             Assert.IsFalse(Start(id, out _));
@@ -789,7 +789,7 @@ namespace Game.Tests.EditMode
             modifier.effects = new[] { new ActionEffect { type = ActionEffectType.Invincible, duration = 5f } };
             Assert.IsTrue(Start(_system.RegisterDefinition(modifier), out _));
             ActionActorState actor = _world.actors[k_Owner];
-            actor.vitals.currentHp = 0;
+            actor.resources.currentHp = 0;
             _world.actors[k_Owner] = actor;
 
             Assert.IsFalse(_system.Signal(active, ActionSignalKind.HitConfirmed));
@@ -814,7 +814,7 @@ namespace Game.Tests.EditMode
 
             Assert.IsTrue(Start(id, out long active));
             Assert.AreEqual(ActState.Jumping, _world.actors[k_Owner].flags.ActState);
-            Assert.AreEqual(95f, _world.actors[k_Owner].vitals.currentStamina);
+            Assert.AreEqual(95f, _world.actors[k_Owner].resources.currentStamina);
             _system.Tick(1f);
 
             Assert.IsFalse(_system.TryGetInstance(active, out _));

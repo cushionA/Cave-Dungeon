@@ -26,7 +26,7 @@ namespace Game.Tests.EditMode
             _world = new World();
             _world.Actors[k_Owner] = new ActionActorState
             {
-                vitals = new CharacterVitals { currentHp = 100, maxHp = 100, currentStamina = 100f, maxStamina = 100f },
+                resources = new CharacterResources { currentHp = 100, currentStamina = 100f },
             };
             _system = new ActionExecutionSystem(_world);
             _system.RegisterActor(k_Owner);
@@ -294,7 +294,7 @@ namespace Game.Tests.EditMode
             }, out _, out long group));
             Assert.AreEqual(0, group);
             Assert.AreEqual(0, _system.ActiveGroupCount);
-            Assert.AreEqual(100f, _world.Actors[k_Owner].vitals.currentStamina);
+            Assert.AreEqual(100f, _world.Actors[k_Owner].resources.currentStamina);
         }
 
         [Test]
@@ -374,7 +374,7 @@ namespace Game.Tests.EditMode
             actors.Unregister(k_Owner);
             ActorRef replacement = actors.Register(k_Owner);
             ActionActorState actor = _world.Actors[k_Owner];
-            actor.vitals.currentHp = 77;
+            actor.resources.currentHp = 77;
             actor.flags.ActState = ActState.Guarding;
             _world.Actors[k_Owner] = actor;
 
@@ -382,7 +382,7 @@ namespace Game.Tests.EditMode
 
             Assert.IsFalse(_system.IsGroupActive(group));
             Assert.AreEqual(0, _system.ActiveCount);
-            Assert.AreEqual(77, _world.Actors[k_Owner].vitals.currentHp);
+            Assert.AreEqual(77, _world.Actors[k_Owner].resources.currentHp);
             Assert.AreEqual(ActState.Guarding, _world.Actors[k_Owner].flags.ActState);
             Assert.AreNotEqual(replacement, _finished[0].ownerRef);
             Assert.AreEqual(ActionGroupSignalKind.Cancelled, _finished[0].kind);
@@ -418,7 +418,7 @@ namespace Game.Tests.EditMode
             int definition = Definition(ActionResources.Hands);
             Assert.IsFalse(_system.TryStart(new ActionRequest { ownerHash = k_Owner, definitionId = definition }, out _));
             Assert.AreEqual(0, _system.ActiveGroupCount);
-            Assert.AreEqual(100f, _world.Actors[k_Owner].vitals.currentStamina);
+            Assert.AreEqual(100f, _world.Actors[k_Owner].resources.currentStamina);
 
             actor.flags.IsVanished = false;
             _world.Actors[k_Owner] = actor;
@@ -458,7 +458,7 @@ namespace Game.Tests.EditMode
             long parent = Start(Definition(ActionResources.Hands), out long group);
             ActionActorState actor = _world.Actors[k_Owner];
             actor.flags.IsVanished = true;
-            actor.vitals.currentMp = 10f;
+            actor.resources.currentMp = 10f;
             _world.Actors[k_Owner] = actor;
             int child = _system.RegisterDefinition(new ActionDefinitionData
             {
@@ -471,8 +471,8 @@ namespace Game.Tests.EditMode
                 ownerHash = k_Owner, definitionId = child, sourceInstanceId = parent, groupId = group,
             }, out _));
             Assert.IsTrue(_system.TryGetInstance(parent, out _));
-            Assert.AreEqual(100f, _world.Actors[k_Owner].vitals.currentStamina);
-            Assert.AreEqual(10f, _world.Actors[k_Owner].vitals.currentMp);
+            Assert.AreEqual(100f, _world.Actors[k_Owner].resources.currentStamina);
+            Assert.AreEqual(10f, _world.Actors[k_Owner].resources.currentMp);
             Assert.AreEqual(1, _system.ActiveGroupCount);
         }
 
@@ -481,7 +481,7 @@ namespace Game.Tests.EditMode
         {
             int definition = Definition(ActionResources.Hands);
             long parent = Start(definition, out long group);
-            _world.Actors[2] = new ActionActorState { vitals = new CharacterVitals { currentHp = 100, maxHp = 100 } };
+            _world.Actors[2] = new ActionActorState { resources = new CharacterResources { currentHp = 100 } };
             _system.RegisterActor(2);
             Assert.IsTrue(_system.TryStart(new ActionRequest { ownerHash = 2, definitionId = definition }, out long foreign));
             ActionActorState actor = _world.Actors[k_Owner];

@@ -2,23 +2,30 @@
 Section: 1 — MVP
 
 ## 責務
-SoACharaDataDicを中核とするキャラクターデータの一元管理。SourceGeneratorにより情報クラスからSoAコンテナ・アクセサを自動生成する。
+`SoACharaDataDic` はキャラクターデータを管理する。SourceGenerator が密な列を生成し、`SoACharaDataDic` がアクセスと更新を公開する。
 
 ## 依存
-- 入力は `CharacterInfo`（ScriptableObject）と 2D・3D 共通のキャラクター登録。
-- 出力: ハッシュベースO(1)データアクセス（ref return）
+- 入力は `CharacterInfo`（ScriptableObject）と3Dのキャラクター登録。
+- ハッシュから行を引き、用途に応じて列の参照か値のスナップショットを取得する。
 
 ## コンポーネント構成
 | コンポーネント | 責務 | MonoBehaviour? |
 |--------------|------|---------------|
-| SoACharaDataDic | キャラデータのSoAコンテナ（自動生成） | No |
+| SoACharaDataDic | 生成ストレージへのアクセスと素体値の保管 | No |
+| SoACharaDataStorage | キャラデータを列に並べる生成ストレージ | No |
 | ContainerSettingAttribute | SourceGenerator用マーカー属性 | No |
 | SoASourceGenerator | コンテナ・アクセサ自動生成 | No (Analyzer DLL) |
 
 ## インタフェース
 ```csharp
-ref CharacterVitals GetVitals(int hash);
-ref readonly CombatStats GetCombatStats(int hash);
+ref CharacterResources GetResources(int hash);
+ref CharacterVitalLimits GetVitalLimits(int hash);
+ref CharacterStaminaRecovery GetStaminaRecovery(int hash);
+CharacterVitals GetVitals(int hash);
+void SetVitals(int hash, in CharacterVitals vitals);
+ref readonly CombatValues GetCombatValues(int hash);
+ref readonly StatusEffectDefenseProfile GetStatusDefense(int hash);
+CombatStats GetCombatStats(int hash);
 void SetCombatStats(int hash, in CombatStats combat);
 ActorCombatSummary GetActorCombatSummary(int hash);
 ref CharacterFlags GetFlags(int hash);
@@ -29,7 +36,11 @@ bool TryGetValue(int hash, out int index);
 
 呼び出し側は `GameManager.Data` から [SoACharaDataDic のアクセサ](../../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs) を使う。登録・解除の入口は [GameManager](../../Assets/MyAsset/Runtime/GameManager.cs) を参照する。
 
-`SetCombatStats` は戦闘値とAI向けの要約を同時に確定する。装備や成長の再計算はこの経路を使う。AIは登録済み個体の要約を取得し、観測に必要な値を保持する。
+`CharacterResources` は現在のHP・MP・スタミナ・アーマーを持つ。上限とレベルは `CharacterVitalLimits`、スタミナ回復の設定は `CharacterStaminaRecovery` に分ける。被弾や行動の消費は現在値を変更する。装備や成長で複数の列を更新する場合は `SetVitals` を使う。保存と再計算では従来の `CharacterVitals` の値を受け渡す。
+
+`SetCombatStats` は戦闘値、状態異常耐性、AI向けの要約を同じ行に確定する。攻撃とガードは戦闘値、状態異常の適用は耐性、AIの観測は戦闘要約を読む。
+
+素体の `CharacterBaseStats` はハッシュをキーにSoAの外へ置く。登録・装備変更・成長で素体全体を参照し、その後の攻撃や道具の計算には、登録時と素体更新時に列へ確定した攻撃値・能力値を使う。
 
 ## データフロー
 ```

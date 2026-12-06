@@ -770,7 +770,7 @@ namespace Game.Tests.PlayMode
                 Assert.That(hits[0].isKill, Is.False);
                 Assert.That(session.IsRunning, Is.True);
                 Assert.That(receipts.Exists(receipt => receipt.Status == FieldOrderReceiptStatus.Completed), Is.False);
-                GameManager.Data.GetVitals(target.Hash).currentHp = 1;
+                GameManager.Data.GetResources(target.Hash).currentHp = 1;
                 for (int step = 0; step < 100 && session.IsRunning; step++) { yield return new WaitForFixedUpdate(); }
                 Assert.That(hits.Exists(hit => hit.isKill && hit.defenderRef == target), Is.True);
                 Assert.That(session.Result.state, Is.EqualTo(ChallengeState.Completed));

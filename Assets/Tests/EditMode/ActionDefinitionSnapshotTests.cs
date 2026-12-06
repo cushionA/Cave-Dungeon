@@ -11,7 +11,7 @@ namespace Game.Tests.EditMode
         {
             private ActionActorState _actor = new ActionActorState
             {
-                vitals = new CharacterVitals { currentHp = 10, maxHp = 10 },
+                resources = new CharacterResources { currentHp = 10 },
             };
 
             public bool TryGetActor(int hash, out ActionActorState actor)

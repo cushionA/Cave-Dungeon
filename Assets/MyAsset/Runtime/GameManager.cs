@@ -236,7 +236,7 @@ namespace Game.Runtime
                     || character == null || !character.isActiveAndEnabled) { continue; }
 
                 CharacterFlags flags = _core.Data.GetFlags(actor.Hash);
-                if (flags.ActState != ActState.Dead && _core.Data.GetVitals(actor.Hash).currentHp > 0)
+                if (flags.ActState != ActState.Dead && _core.Data.GetResources(actor.Hash).currentHp > 0)
                 {
                     character.PrepareObservationTick(deltaTime);
                 }
@@ -334,7 +334,7 @@ namespace Game.Runtime
             SoACharaDataDic data = Data;
             if (spatial != null && spatial.TryGetSampled(actor, out pose, out motion, out body)
                 && motion.IsBodyEnabled && data.TryGetValue(actor.Hash, out int index)
-                && data.GetCharacterVitalsByIndex(index).currentHp > 0 && !data.GetCharacterFlagsByIndex(index).IsVanished)
+                && data.GetCharacterResourcesByIndex(index).currentHp > 0 && !data.GetCharacterFlagsByIndex(index).IsVanished)
             {
                 return true;
             }

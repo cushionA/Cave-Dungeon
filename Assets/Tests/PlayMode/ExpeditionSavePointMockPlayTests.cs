@@ -101,7 +101,7 @@ namespace Game.Tests.PlayMode
             originalVitals.currentMp = Math.Min(1, originalVitals.maxMp);
             originalVitals.currentStamina = 8f;
             originalVitals.currentArmor = Math.Min(1f, originalVitals.maxArmor);
-            GameManager.Data.GetVitals(originalActor.Hash) = originalVitals;
+            GameManager.Data.SetVitals(originalActor.Hash, originalVitals);
             GameManager.Currency.Add(30);
 
             string blockedTempPath = slotPath + SaveDataStore.k_TempExtension;
@@ -151,9 +151,9 @@ namespace Game.Tests.PlayMode
             Vector3 respawn = checkpoint.transform.Find("Resume anchor").position;
             knight.transform.position = respawn;
             Physics.SyncTransforms();
-            GameManager.Data.GetVitals(knight.Actor.Hash).currentHp = 1;
-            GameManager.Data.GetVitals(knight.Actor.Hash).currentMp = 0;
-            GameManager.Data.GetVitals(knight.Actor.Hash).currentStamina = 0f;
+            GameManager.Data.GetResources(knight.Actor.Hash).currentHp = 1;
+            GameManager.Data.GetResources(knight.Actor.Hash).currentMp = 0;
+            GameManager.Data.GetResources(knight.Actor.Hash).currentStamina = 0f;
             GameManager.Flags.SetGlobalFlag("checkpoint-test", true);
             Assert.That(checkpoint.GetComponent<ExpeditionFastTravelPoint3D>().TryGetVisitKey(knight,
                 out string visitKey), Is.True);

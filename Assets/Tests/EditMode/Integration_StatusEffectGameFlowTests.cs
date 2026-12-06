@@ -142,7 +142,7 @@ namespace Game.Tests.EditMode
         public void StatusEffectSystem_DamageTick_PublishesSynchronizedHpRatio(float damage, int maxHp,
             int expectedHp, int expectedRatio)
         {
-            _data.GetVitals(k_TargetHash).maxHp = maxHp;
+            _data.GetVitalLimits(k_TargetHash).maxHp = maxHp;
             using StatusEffectSystem system = new StatusEffectSystem(_data, _events);
             system.Register(k_TargetHash);
             int notifications = 0;
@@ -215,7 +215,7 @@ namespace Game.Tests.EditMode
 
             // Tick 2秒 → tickDamage=5 → HP=95
             int tickDmg = _statusManager.Tick(2f);
-            ref CharacterVitals vitals = ref _data.GetVitals(k_TargetHash);
+            ref CharacterResources vitals = ref _data.GetResources(k_TargetHash);
             vitals.currentHp -= tickDmg;
 
             Assert.AreEqual(5, tickDmg);
@@ -322,7 +322,7 @@ namespace Game.Tests.EditMode
 
             // Act: 2秒Tick → 3種 × 5 = 15
             int totalTickDmg = _statusManager.Tick(2f);
-            ref CharacterVitals vitals = ref _data.GetVitals(k_TargetHash);
+            ref CharacterResources vitals = ref _data.GetResources(k_TargetHash);
             vitals.currentHp -= totalTickDmg;
 
             // Assert

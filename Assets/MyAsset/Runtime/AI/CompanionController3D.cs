@@ -334,7 +334,7 @@ namespace Game.Runtime
             }
             return effect.Kind == CooperationEffectKind.ReflectionShield
                 ? ProjectileReflectionShield3D.CanActivate(_actor, selected, effect.ShieldDuration, effect.ShieldRadius)
-                : !GameManager.Data.GetCombatStats(selected.Actor.Hash).statusDefense.Resolve(effect.Status.effect).immune;
+                : !GameManager.Data.GetStatusDefense(selected.Actor.Hash).Resolve(effect.Status.effect).immune;
         }
 
         private bool TryResolveCooperation(out int id, out CooperationEffect effect)

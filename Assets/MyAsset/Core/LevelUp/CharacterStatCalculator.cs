@@ -201,16 +201,19 @@ namespace Game.Core
             return result;
         }
 
-        public static StatModifier CalculateAttributes(in CharacterBaseStats basis, in CharacterGrowth growth)
+        public static StatModifier CalculateAttributes(in CharacterBaseStats basis, in CharacterGrowth growth) =>
+            CalculateAttributes(basis.attributes, growth);
+
+        internal static StatModifier CalculateAttributes(in StatModifier basis, in CharacterGrowth growth)
         {
             return new StatModifier
             {
-                str = basis.attributes.str + growth.allocatedStats.str,
-                dex = basis.attributes.dex + growth.allocatedStats.dex,
-                intel = basis.attributes.intel + growth.allocatedStats.intel,
-                vit = basis.attributes.vit + growth.allocatedStats.vit,
-                mnd = basis.attributes.mnd + growth.allocatedStats.mnd,
-                end = basis.attributes.end + growth.allocatedStats.end,
+                str = basis.str + growth.allocatedStats.str,
+                dex = basis.dex + growth.allocatedStats.dex,
+                intel = basis.intel + growth.allocatedStats.intel,
+                vit = basis.vit + growth.allocatedStats.vit,
+                mnd = basis.mnd + growth.allocatedStats.mnd,
+                end = basis.end + growth.allocatedStats.end,
             };
         }
 

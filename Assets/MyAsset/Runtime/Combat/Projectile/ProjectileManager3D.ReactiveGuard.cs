@@ -20,7 +20,7 @@ namespace Game.Runtime
             Bounds body = observer.Body.bounds;
             PhysicsScene world = observer.gameObject.scene.GetPhysicsScene();
             CharacterBelong faction = _data.GetFlags(target.Hash).Belong;
-            GuardStats guard = _data.GetCombatStats(target.Hash).guardStats;
+            GuardStats guard = _data.GetCombatValues(target.Hash).guardStats;
             Vector3 facing = observer.Motor.Facing;
             _spatial.Collect(_active, world, body.center, ProjectileSpatialIndex.DefaultQueryRadius,
                 _nearby, canCache: !_isTicking);

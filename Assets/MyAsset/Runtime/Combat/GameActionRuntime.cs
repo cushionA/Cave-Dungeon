@@ -139,7 +139,7 @@ namespace Game.Runtime
                 || Execution.IsResourceOccupied(owner.Hash, ActionResources.VerticalMovement)) { return false; }
 
             float cost = _data.GetMoveParams(owner.Hash).jumpStaminaCost;
-            return cost >= 0f && Finite(cost) && Finite(_data.GetVitals(owner.Hash).currentStamina)
+            return cost >= 0f && Finite(cost) && Finite(_data.GetResources(owner.Hash).currentStamina)
                 && StartBuiltin(owner.Hash, Builtin.Jump, Vector2.up, out instance);
         }
 

@@ -10,6 +10,7 @@ namespace Game.Core
         // The generator exposes mutable refs and spans for every column. Keep its instance behind
         // this class so combat stats and their summary can only be committed together.
         private readonly SoACharaDataStorage _storage;
+        private readonly Dictionary<int, CharacterBaseStats> _baseStats = new Dictionary<int, CharacterBaseStats>();
 
         public SoACharaDataDic(int maxCapacity = SoACharaDataStorage.DefaultCapacity,
             Allocator allocator = Allocator.Persistent)
@@ -20,14 +21,21 @@ namespace Game.Core
         public int Count => _storage.Count;
         public int MaxCapacity => _storage.MaxCapacity;
 
-        public void Dispose() => _storage.Dispose();
+        public void Dispose()
+        {
+            _storage.Dispose();
+            _baseStats.Clear();
+        }
     }
 
     [ContainerSetting(
         structType: new[]
         {
-            typeof(CharacterVitals),
-            typeof(CombatStats),
+            typeof(CharacterResources),
+            typeof(CharacterVitalLimits),
+            typeof(CharacterStaminaRecovery),
+            typeof(CombatValues),
+            typeof(StatusEffectDefenseProfile),
             typeof(ActorCombatSummary),
             typeof(CharacterFlags),
             typeof(MoveParams),
@@ -35,7 +43,7 @@ namespace Game.Core
             typeof(CharacterStatusEffects),
             typeof(AnimationStateData),
             typeof(CharacterDefenseState),
-            typeof(CharacterBaseStats),
+            typeof(CharacterInnateCombatInputs),
             typeof(CharacterGrowth)
         },
         classType: new[] { typeof(ManagedCharacter) })]

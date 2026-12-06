@@ -180,7 +180,7 @@ namespace Game.Tests.EditMode
             );
 
             // Act: HP/アーマーにダメージ適用
-            ref CharacterVitals defVitals = ref _data.GetVitals(k_DefenderHash);
+            ref CharacterResources defVitals = ref _data.GetResources(k_DefenderHash);
             int hpBefore = defVitals.currentHp;
             float armorBefore = defVitals.currentArmor;
 

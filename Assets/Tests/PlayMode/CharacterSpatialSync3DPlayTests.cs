@@ -183,9 +183,9 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.TryGetTargetSpatial(identity, out _, out _, out _), Is.True);
 
             int previousHp = data.GetVitals(identity.Hash).currentHp;
-            data.GetVitals(identity.Hash).currentHp = 0;
+            data.GetResources(identity.Hash).currentHp = 0;
             Assert.That(GameManager.TryGetTargetSpatial(identity, out _, out _, out _), Is.False);
-            data.GetVitals(identity.Hash).currentHp = previousHp;
+            data.GetResources(identity.Hash).currentHp = previousHp;
 
             data.GetFlags(identity.Hash).IsVanished = true;
             Assert.That(GameManager.TryGetTargetSpatial(identity, out _, out _, out _), Is.False);

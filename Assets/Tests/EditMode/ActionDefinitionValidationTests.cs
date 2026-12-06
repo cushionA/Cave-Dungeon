@@ -114,7 +114,7 @@ namespace Game.Tests.EditMode
             World world = new World();
             world.actors.Add(1, new ActionActorState
             {
-                vitals = new CharacterVitals { currentHp = 100, maxHp = 100, currentStamina = 100f },
+                resources = new CharacterResources { currentHp = 100, currentStamina = 100f },
             });
             using ActionExecutionSystem system = new ActionExecutionSystem(world);
             system.RegisterActor(1);
