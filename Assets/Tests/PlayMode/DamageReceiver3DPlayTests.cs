@@ -142,22 +142,8 @@ namespace Game.Tests.PlayMode
                 guardStrength = 2f, slashCut = 0.5f,
             };
             GameManager.Data.SetCombatStats(hash, combat);
-            MotionDefinition motion = ScriptableObject.CreateInstance<MotionDefinition>();
-            motion.info = new MotionInfo { preMotionDuration = 0.5f, activeMotionDuration = 0.25f };
-            _assets.Add(motion);
-            AttackInfo guardPointAttack = ScriptableObject.CreateInstance<AttackInfo>();
-            _assets.Add(guardPointAttack);
-            guardPointAttack.motion = motion;
-            guardPointAttack.attackElement = Element.Slash;
-            guardPointAttack.actionEffects = new[]
-            {
-                new ActionEffect { type = ActionEffectType.GuardPoint, startTime = 0.125f, duration = 0.125f },
-            };
-            guardPointAttack.attack3D = new AttackProfile3D
-            {
-                shape = AttackShape3D.Melee, localCenter = Vector3.forward, halfExtents = Vector3.one,
-                targetLayers = LayerMask.GetMask("Enemy"),
-            };
+            AttackInfo guardPointAttack = CreateWindupAttack(
+                new ActionEffect { type = ActionEffectType.GuardPoint, startTime = 0.125f, duration = 0.125f });
 
             Assert.IsTrue(GameManager.Actions.Execute3D(defender, guardPointAttack, out long execution));
             GameManager.Actions.Execution.Tick(0.125f);
@@ -184,6 +170,72 @@ namespace Game.Tests.PlayMode
             DamageResult expired = receiver.ReceiveDamage3D(incoming, front.transform.position);
             Assert.AreEqual(GuardResult.NoGuard, expired.guardResult);
             Assert.Greater(expired.totalDamage, frontHit.totalDamage);
+        }
+
+        [UnityTest]
+        public IEnumerator Damage3D_TwoHitsInOneFrame_BreakArmorOnceAndApplyTheSecondHitDuringFlinch()
+        {
+            CharacterActor3D defender = CreateArmoredDefender(recoveryRate: 0f, recoveryDelay: 1f);
+            CharacterActor3D source = CreateActor(_room, CharacterBelong.Enemy, Vector3.forward * 2f);
+            yield return null;
+
+            ActorRef owner = defender.Actor;
+            int initialHp = GameManager.Data.GetVitals(owner.Hash).currentHp;
+            GameManager.Data.GetVitals(owner.Hash).currentArmor = 5f;
+            AttackInfo armoredAttack = CreateWindupAttack(
+                new ActionEffect { type = ActionEffectType.Armor, value = 10f, duration = 0.5f });
+
+            GameActionRuntime actions = GameManager.Actions;
+            Assert.IsTrue(actions.Execute3D(defender, armoredAttack, out long attackId));
+            Assert.AreEqual(ActState.AttackPrep, GameManager.Data.GetFlags(owner.Hash).ActState);
+            Assert.AreEqual(10f, actions.Execution.EvaluateEffects(owner.Hash).actionArmorValue);
+
+            List<(ActionSignalKind kind, long id)> reactions = new List<(ActionSignalKind kind, long id)>(2);
+            using System.IDisposable subscription = GameManager.Events.OnActionExecution.Subscribe(change =>
+            {
+                if (change.execution.ownerRef == owner
+                    && (change.kind == ActionSignalKind.Interrupted || change.kind == ActionSignalKind.Started))
+                {
+                    reactions.Add((change.kind, change.execution.instanceId));
+                }
+            });
+
+            DamageReceiver receiver = defender.GetComponent<DamageReceiver>();
+            DamageData hit = Capture(source, defender);
+            hit.armorBreakValue = 15f;
+            int baseDamage = DamageCalculator.CalculateTotalDamage(hit.damage, hit.motionValue,
+                GameManager.Data.GetCombatStats(owner.Hash).defense);
+            SituationalBonusConfig bonus = SituationalBonusConfig.Default;
+            int counterDamage = Mathf.FloorToInt(baseDamage * bonus.counterMultiplier);
+            int breakingDamage = Mathf.FloorToInt(counterDamage * HpArmorLogic.k_ArmorBreakBonusMult);
+            int staggerDamage = Mathf.FloorToInt(baseDamage * bonus.staggerHitMultiplier);
+
+            DamageResult first = receiver.ReceiveDamage3D(hit, source.transform.position);
+            Assert.AreEqual(HitReaction.Flinch, first.hitReaction);
+            Assert.AreEqual(SituationalBonus.Counter, first.situationalBonus);
+            Assert.AreEqual(10f, first.actionArmorDamage);
+            Assert.AreEqual(5f, first.armorDamage);
+            Assert.AreEqual(breakingDamage, first.totalDamage);
+            Assert.AreEqual(initialHp - breakingDamage, GameManager.Data.GetVitals(owner.Hash).currentHp);
+            Assert.AreEqual(ActState.Flinch, GameManager.Data.GetFlags(owner.Hash).ActState);
+            Assert.IsFalse(actions.Execution.TryGetInstance(attackId, out _));
+            Assert.IsTrue(actions.Execution.GetPrimary(owner.Hash, out ActionExecution flinch));
+            Assert.AreEqual(ActState.Flinch, flinch.definition.actState);
+
+            DamageResult second = receiver.ReceiveDamage3D(hit, source.transform.position);
+            Assert.AreEqual(SituationalBonus.StaggerHit, second.situationalBonus);
+            Assert.AreEqual(0f, second.actionArmorDamage);
+            Assert.AreEqual(staggerDamage, second.totalDamage);
+            Assert.AreEqual(initialHp - breakingDamage - staggerDamage,
+                GameManager.Data.GetVitals(owner.Hash).currentHp);
+            Assert.AreEqual(ActState.Flinch, GameManager.Data.GetFlags(owner.Hash).ActState);
+            Assert.IsTrue(actions.Execution.GetPrimary(owner.Hash, out ActionExecution sameFlinch));
+            Assert.AreEqual(flinch.instanceId, sameFlinch.instanceId);
+            Assert.That(reactions, Is.EqualTo(new[]
+            {
+                (ActionSignalKind.Interrupted, attackId),
+                (ActionSignalKind.Started, flinch.instanceId),
+            }));
         }
 
         [UnityTest]
@@ -457,6 +509,24 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(30f, GameManager.Data.GetVitals(replacement.Hash).currentArmor);
             GameManager.Instance.SimulationTick(0.125f, 0.625f);
             Assert.AreEqual(31f, GameManager.Data.GetVitals(replacement.Hash).currentArmor);
+        }
+
+        private AttackInfo CreateWindupAttack(ActionEffect effect)
+        {
+            MotionDefinition motion = ScriptableObject.CreateInstance<MotionDefinition>();
+            motion.info = new MotionInfo { preMotionDuration = 0.5f, activeMotionDuration = 0.25f };
+            _assets.Add(motion);
+            AttackInfo attack = ScriptableObject.CreateInstance<AttackInfo>();
+            _assets.Add(attack);
+            attack.motion = motion;
+            attack.attackElement = Element.Slash;
+            attack.actionEffects = new[] { effect };
+            attack.attack3D = new AttackProfile3D
+            {
+                shape = AttackShape3D.Melee, localCenter = Vector3.forward, halfExtents = Vector3.one,
+                targetLayers = LayerMask.GetMask("Enemy"),
+            };
+            return attack;
         }
 
         private CharacterActor3D CreateArmoredDefender(float recoveryRate, float recoveryDelay)
