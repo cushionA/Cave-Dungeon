@@ -1194,12 +1194,14 @@ namespace Game.Tests.PlayMode
                 MeleeGuardCase.WideInside => 120f, _ => 0f };
             defender.transform.rotation = Quaternion.Euler(0f, facingAngle, 0f);
             int guard = defender.Actor.Hash;
-            GameManager.Data.GetCombatStats(guard).guardStats = new GuardStats
+            CombatStats combat = GameManager.Data.GetCombatStats(guard);
+            combat.guardStats = new GuardStats
             {
                 guardDirection = GuardDirection.Front,
                 horizontalGuardAngle3D = test == MeleeGuardCase.WideInside ? 270f : facingAngle > 0f ? 90f : 0f,
                 slashCut = 0.5f,
             };
+            GameManager.Data.SetCombatStats(guard, combat);
             DamageResult hit = default;
             void ObserveHit(DamageResult result, int _, int victim)
             {
@@ -1244,7 +1246,9 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(encounter.Register(member));
             yield return new WaitForFixedUpdate();
             int hash = defender.Actor.Hash;
-            GameManager.Data.GetCombatStats(hash).guardStats = new GuardStats { guardDirection = GuardDirection.Front, slashCut = 0.5f };
+            CombatStats combat = GameManager.Data.GetCombatStats(hash);
+            combat.guardStats = new GuardStats { guardDirection = GuardDirection.Front, slashCut = 0.5f };
+            GameManager.Data.SetCombatStats(hash, combat);
             ProjectileManager3D projectiles = GameManager.Projectiles3D;
 
             SpawnGuardTestShot(knight, defender, Vector3.forward * 2f, Vector3.back);
@@ -1347,12 +1351,16 @@ namespace Game.Tests.PlayMode
 
             int defenderHash = defender.Actor.Hash;
             int knightHash = knight.Actor.Hash;
-            GameManager.Data.GetCombatStats(knightHash).attack = new ElementalStatus { fire = 20 };
-            GameManager.Data.GetCombatStats(defenderHash).guardStats = new GuardStats
+            CombatStats knightCombat = GameManager.Data.GetCombatStats(knightHash);
+            knightCombat.attack = new ElementalStatus { fire = 20 };
+            GameManager.Data.SetCombatStats(knightHash, knightCombat);
+            CombatStats defenderCombat = GameManager.Data.GetCombatStats(defenderHash);
+            defenderCombat.guardStats = new GuardStats
             {
                 guardDirection = GuardDirection.Front,
                 fireCut = 0.5f,
             };
+            GameManager.Data.SetCombatStats(defenderHash, defenderCombat);
             int fullHp = GameManager.Data.GetVitals(defenderHash).currentHp;
             DamageResult guardedHit = default;
             int hits = 0;
@@ -1442,8 +1450,10 @@ namespace Game.Tests.PlayMode
             foreach (var (width, incoming, expected) in new[] {
                 (90f, 45f, true), (90f, 60f, false), (270f, 120f, true), (270f, 150f, false), (0f, 60f, true) })
             {
-                GameManager.Data.GetCombatStats(defender.ObjectHash).guardStats = new GuardStats
+                CombatStats combat = GameManager.Data.GetCombatStats(defender.ObjectHash);
+                combat.guardStats = new GuardStats
                 { guardDirection = GuardDirection.Front, horizontalGuardAngle3D = width };
+                GameManager.Data.SetCombatStats(defender.ObjectHash, combat);
                 Vector3 heading = Quaternion.Euler(0f, incoming, 0f) * Vector3.forward;
                 SpawnGuardTestShot(knight, defender, heading * 2f, -heading);
                 Physics.SyncTransforms();

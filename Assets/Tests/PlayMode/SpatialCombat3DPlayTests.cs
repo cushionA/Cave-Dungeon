@@ -445,8 +445,12 @@ namespace Game.Tests.PlayMode
             Quaternion towardCaster = Quaternion.LookRotation(Vector3.back);
             regularTarget.transform.rotation = towardCaster;
             chargedTarget.transform.rotation = towardCaster;
-            GameManager.Data.GetCombatStats(regularTarget.Actor.Hash).defense = default;
-            GameManager.Data.GetCombatStats(chargedTarget.Actor.Hash).defense = default;
+            CombatStats regularCombat = GameManager.Data.GetCombatStats(regularTarget.Actor.Hash);
+            regularCombat.defense = default;
+            GameManager.Data.SetCombatStats(regularTarget.Actor.Hash, regularCombat);
+            CombatStats chargedCombat = GameManager.Data.GetCombatStats(chargedTarget.Actor.Hash);
+            chargedCombat.defense = default;
+            GameManager.Data.SetCombatStats(chargedTarget.Actor.Hash, chargedCombat);
             yield return null;
             SynchronizeWorld(_room);
 

@@ -373,7 +373,11 @@ namespace Game.Tests.PlayMode
             Assert.That(DefenseMultiplier(), Is.EqualTo(1f));
 
             void SetWardImmunity(bool immune)
-                => GameManager.Data.GetCombatStats(recipient.Hash).statusDefense.defenseUp.immune = immune;
+            {
+                CombatStats combat = GameManager.Data.GetCombatStats(recipient.Hash);
+                combat.statusDefense.defenseUp.immune = immune;
+                GameManager.Data.SetCombatStats(recipient.Hash, combat);
+            }
         }
 
         [UnityTest]
@@ -495,7 +499,9 @@ namespace Game.Tests.PlayMode
             yield return null;
             Assert.That(_loadout.CurrentCooperationId, Is.EqualTo(ward));
             Assert.That(_loadout.TryEquipCooperation(reflection), Is.True);
-            GameManager.Data.GetCombatStats(_knight.Actor.Hash).statusDefense.defenseUp.immune = true;
+            CombatStats knightCombat = GameManager.Data.GetCombatStats(_knight.Actor.Hash);
+            knightCombat.statusDefense.defenseUp.immune = true;
+            GameManager.Data.SetCombatStats(_knight.Actor.Hash, knightCombat);
             Physics.SyncTransforms();
 
             TapKeyboard();

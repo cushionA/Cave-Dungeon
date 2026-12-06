@@ -24,7 +24,7 @@ namespace Game.Core
         public readonly bool lockedByPlayer;
 
         private AIActorObservation(ActorRef actor, in CharacterVitals vitals,
-            in CombatStats combat, in CharacterFlags flags, bool lockedByPlayer)
+            in ActorCombatSummary combat, in CharacterFlags flags, bool lockedByPlayer)
         {
             this.actor = actor;
             this.lockedByPlayer = lockedByPlayer;
@@ -39,23 +39,9 @@ namespace Game.Core
             currentMp = vitals.currentMp;
             currentStamina = vitals.currentStamina;
             armorPercent = vitals.maxArmor > 0 ? 100f * vitals.currentArmor / vitals.maxArmor : 0f;
-            attackPower = combat.attack.Total;
-            defensePower = combat.defense.Total;
-            weakPoints = GetWeakPoints(combat.defense);
-        }
-
-        internal static Element GetWeakPoints(in ElementalStatus defense)
-        {
-            // 弱点の現行契約は「指定属性の防御値が0以下」。作者の弱点設定との統合は別タスク。
-            Element weak = default;
-            if (defense.slash <= 0) { weak |= Element.Slash; }
-            if (defense.strike <= 0) { weak |= Element.Strike; }
-            if (defense.pierce <= 0) { weak |= Element.Pierce; }
-            if (defense.fire <= 0) { weak |= Element.Fire; }
-            if (defense.thunder <= 0) { weak |= Element.Thunder; }
-            if (defense.light <= 0) { weak |= Element.Light; }
-            if (defense.dark <= 0) { weak |= Element.Dark; }
-            return weak;
+            attackPower = combat.AttackPower;
+            defensePower = combat.DefensePower;
+            weakPoints = combat.WeakPoints;
         }
 
         internal AIActorObservation(ActorRef actor, Vector2 position, CharacterFlags flags, int currentHp,
@@ -71,9 +57,14 @@ namespace Game.Core
             this.attackPower = attackPower; this.defensePower = defensePower; this.weakPoints = weakPoints;
         }
 
-        /// <summary>現在値をAIの判定に必要な値だけへ投影し、次のsnapshotまで固定する。</summary>
+        /// <summary>個別に組み立てた戦闘値をAI観測へ投影する。</summary>
         public static AIActorObservation Capture(ActorRef actor, in CharacterVitals vitals,
             in CombatStats combat, in CharacterFlags flags, bool lockedByPlayer = false) =>
+            CaptureFromSummary(actor, vitals, ActorCombatSummary.From(combat), flags, lockedByPlayer);
+
+        /// <summary>確定済みの戦闘要約を現在の観測に取り込み、値を固定する。</summary>
+        public static AIActorObservation CaptureFromSummary(ActorRef actor, in CharacterVitals vitals,
+            in ActorCombatSummary combat, in CharacterFlags flags, bool lockedByPlayer = false) =>
             new AIActorObservation(actor, vitals, combat, flags, lockedByPlayer);
     }
 

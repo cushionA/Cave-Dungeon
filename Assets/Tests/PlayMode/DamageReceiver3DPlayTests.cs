@@ -52,7 +52,9 @@ namespace Game.Tests.PlayMode
             yield return null;
 
             int hp = GameManager.Data.GetVitals(defender.ObjectHash).currentHp;
-            GameManager.Data.GetCombatStats(defender.ObjectHash).guardStats.guardDirection = GuardDirection.Front;
+            CombatStats combat = GameManager.Data.GetCombatStats(defender.ObjectHash);
+            combat.guardStats.guardDirection = GuardDirection.Front;
+            GameManager.Data.SetCombatStats(defender.ObjectHash, combat);
             DamageReceiver receiver = defender.GetComponent<DamageReceiver>();
             Assert.IsTrue(receiver.IsAlive);
             receiver.SetGuarding(true);
@@ -133,11 +135,13 @@ namespace Game.Tests.PlayMode
 
             int hash = defender.Actor.Hash;
             GameManager.Data.GetVitals(hash).currentArmor = 50f;
-            GameManager.Data.GetCombatStats(hash).guardStats = new GuardStats
+            CombatStats combat = GameManager.Data.GetCombatStats(hash);
+            combat.guardStats = new GuardStats
             {
                 guardDirection = GuardDirection.Front, horizontalGuardAngle3D = 90f,
                 guardStrength = 2f, slashCut = 0.5f,
             };
+            GameManager.Data.SetCombatStats(hash, combat);
             MotionDefinition motion = ScriptableObject.CreateInstance<MotionDefinition>();
             motion.info = new MotionInfo { preMotionDuration = 0.5f, activeMotionDuration = 0.25f };
             _assets.Add(motion);
@@ -207,7 +211,9 @@ namespace Game.Tests.PlayMode
 
             int hash = defender.Actor.Hash;
             GameManager.Data.GetVitals(hash).currentArmor = 0f;
-            GameManager.Data.GetCombatStats(hash).knockbackResistance = 0.25f;
+            CombatStats combat = GameManager.Data.GetCombatStats(hash);
+            combat.knockbackResistance = 0.25f;
+            GameManager.Data.SetCombatStats(hash, combat);
             Vector3 start = defender.transform.position;
             Quaternion facing = defender.transform.rotation;
             DamageData attack = Capture(source, defender);

@@ -48,6 +48,7 @@ namespace Game.Tests.EditMode
                 Assert.AreEqual(AbilityFlag.None, core.Data.GetEquipmentStatus(owner).activeFlags);
                 Assert.AreEqual(0f, core.Data.GetEquipmentStatus(owner).totalWeight);
                 Assert.AreEqual(17, core.Data.GetCombatStats(owner).attack.slash);
+                Assert.AreEqual(17, core.Data.GetActorCombatSummary(owner).AttackPower);
                 Assert.AreEqual(100, core.Data.GetVitals(owner).currentHp);
                 Assert.IsFalse(core.Equipment.GetHolder(owner).HasCore);
                 notifications++;
@@ -90,6 +91,106 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(AbilityFlag.None, core.Data.GetBaseStats(k_Owner).abilityFlags);
             Assert.AreEqual(0f, core.Data.GetEquipmentStatus(k_Owner).totalWeight);
             Assert.IsFalse(core.Equipment.GetHolder(k_Owner).HasCore);
+        }
+
+        [Test]
+        public void CombatSummary_EquipmentNotification_RefreshesNewObservationsAtTheSameFixedTime()
+        {
+            const float fixedTime = 1f;
+            const int equippedAttack = 40017;
+            const int equippedDefense = 40004;
+            using GameManagerCore core = new GameManagerCore();
+            core.Initialize(2);
+            CharacterRegistration registration = Registration(AbilityFlag.None);
+            registration.baseStats.combat.defense.slash = 4;
+            core.RegisterCharacter(k_Owner, registration);
+            Assert.IsTrue(core.Actors.TryGet(k_Owner, out ActorRef actor));
+            AIObservationContext held = core.CreateActorObservation();
+            Capture(core, held, actor, 1, fixedTime);
+            AIObservationContext refreshed = core.CreateActorObservation();
+            int notifications = 0;
+
+            using IDisposable subscription = core.Events.OnEquipmentChanged.Subscribe(change =>
+            {
+                notifications++;
+                bool equipped = notifications == 1;
+                Assert.AreEqual(k_Owner, change.ownerHash);
+                ActorCombatSummary summary = core.Data.GetActorCombatSummary(change.ownerHash);
+                CombatStats combat = core.Data.GetCombatStats(change.ownerHash);
+                Assert.AreEqual(equipped ? equippedAttack : 17, summary.AttackPower);
+                Assert.AreEqual(equipped ? equippedDefense : 4, summary.DefensePower);
+                Assert.AreEqual(combat.attack.Total, summary.AttackPower);
+                Assert.AreEqual(combat.defense.Total, summary.DefensePower);
+                Assert.AreEqual(equipped ? Element.None : Element.Fire, summary.WeakPoints & Element.Fire);
+
+                Capture(core, refreshed, actor, notifications + 1, fixedTime);
+                Assert.IsTrue(refreshed.TryGetActor(k_Owner, out AIActorObservation latest));
+                Assert.AreEqual(summary.AttackPower, latest.attackPower);
+                Assert.AreEqual(summary.DefensePower, latest.defensePower);
+                Assert.AreEqual(summary.WeakPoints, latest.weakPoints);
+                Assert.IsTrue(held.TryGetActor(k_Owner, out AIActorObservation previous));
+                Assert.AreEqual(17, previous.attackPower);
+                Assert.AreEqual(4, previous.defensePower);
+                Assert.AreEqual(Element.Fire, previous.weakPoints & Element.Fire);
+            });
+
+            core.Equipment.Equip(k_Owner, new TestEquipment
+            {
+                StatModifiers = new EquipmentStatModifiers
+                {
+                    attackBonus = new ElementalStatus { fire = 40000 },
+                    defenseBonus = new ElementalStatus { fire = 40000 },
+                },
+            });
+            core.Equipment.Unequip(k_Owner, EquipSlot.Core);
+            Assert.AreEqual(2, notifications);
+        }
+
+        [Test]
+        public void CombatSummary_ReusedHashAfterCompaction_UsesTheNewActorAndPreservesHeldObservation()
+        {
+            const float fixedTime = 1f;
+            const int otherHash = 22;
+            using GameManagerCore core = new GameManagerCore();
+            core.Initialize(2);
+            int firstIndex = core.RegisterCharacter(k_Owner, Registration(AbilityFlag.None));
+            CharacterRegistration other = Registration(AbilityFlag.None);
+            other.baseStats.combat.attack.slash = 27;
+            core.RegisterCharacter(otherHash, other);
+            Assert.IsTrue(core.Actors.TryGet(k_Owner, out ActorRef previous));
+            AIObservationContext held = core.CreateActorObservation();
+            Capture(core, held, previous, 1, fixedTime);
+
+            core.UnregisterCharacter(k_Owner);
+            Assert.IsTrue(core.Data.TryGetValue(otherHash, out int compactedIndex));
+            Assert.AreEqual(firstIndex, compactedIndex);
+            Assert.AreEqual(27, core.Data.GetActorCombatSummaryByIndex(compactedIndex).AttackPower);
+            CharacterRegistration replacement = Registration(AbilityFlag.None);
+            replacement.baseStats.combat.attack.slash = 37;
+            core.RegisterCharacter(k_Owner, replacement);
+            Assert.IsTrue(core.Actors.TryGet(k_Owner, out ActorRef current));
+
+            AIObservationContext refreshed = core.CreateActorObservation();
+            Capture(core, refreshed, current, 2, fixedTime);
+            Assert.IsFalse(refreshed.Contains(previous));
+            Assert.IsTrue(refreshed.Contains(current));
+            Assert.IsTrue(refreshed.TryGetActor(k_Owner, out AIActorObservation latest));
+            Assert.AreEqual(37, latest.attackPower);
+            Assert.IsTrue(held.Contains(previous));
+            Assert.IsFalse(held.Contains(current));
+            Assert.IsTrue(held.TryGetActor(k_Owner, out AIActorObservation earlier));
+            Assert.AreEqual(17, earlier.attackPower);
+        }
+
+        private static void Capture(GameManagerCore core, AIObservationContext observation, ActorRef actor,
+            int tick, float fixedTime)
+        {
+            Assert.IsTrue(core.Data.TryGetValue(actor.Hash, out int index));
+            observation.BeginSnapshot(tick, fixedTime);
+            observation.AddSharedActor(AIActorObservation.CaptureFromSummary(actor,
+                core.Data.GetCharacterVitalsByIndex(index), core.Data.GetActorCombatSummaryByIndex(index),
+                core.Data.GetCharacterFlagsByIndex(index)));
+            observation.CompleteActorCapture();
         }
 
         [Test]
@@ -179,7 +280,9 @@ namespace Game.Tests.EditMode
         {
             using GameManagerCore core = new GameManagerCore();
             core.Initialize(2);
-            core.RegisterCharacter(k_Owner, Registration(AbilityFlag.None));
+            CharacterRegistration registration = Registration(AbilityFlag.None);
+            registration.baseStats.physicalDefensePerVit = 2;
+            core.RegisterCharacter(k_Owner, registration);
             core.Equipment.Equip(k_Owner, new TestEquipment
             {
                 StatModifiers = new EquipmentStatModifiers { bonusHp = 100, bonusMp = 100 },
@@ -195,6 +298,9 @@ namespace Game.Tests.EditMode
                 Assert.AreEqual(150, core.Data.GetVitals(ownerHash).currentHp);
                 Assert.AreEqual(70.5f, core.Data.GetVitals(ownerHash).currentMp);
                 Assert.AreEqual(1, core.Data.GetAttributes(ownerHash).vit);
+                ActorCombatSummary summary = core.Data.GetActorCombatSummary(ownerHash);
+                Assert.AreEqual(6, summary.DefensePower);
+                Assert.AreEqual(Element.None, summary.WeakPoints & (Element.Slash | Element.Strike | Element.Pierce));
             });
             CharacterGrowth growth = new CharacterGrowth
             {

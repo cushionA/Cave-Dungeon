@@ -30,6 +30,8 @@ namespace Game.Tests.EditMode
             };
             CombatStats combat = new CombatStats
             {
+                attack = new ElementalStatus { slash = 30, fire = 12 },
+                defense = new ElementalStatus { slash = 15, fire = 8, dark = -2 },
                 guardStats = new GuardStats { statusCut = 0f }
             };
             CharacterFlags flags = CharacterFlags.Pack(
@@ -66,6 +68,50 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(1.5f, _data.GetStatusEffects(k_TargetHash).MoveSpeedMultiplier, 0.001f);
             system.Tick(2f);
             Assert.AreEqual(1f, _data.GetStatusEffects(k_TargetHash).MoveSpeedMultiplier, 0.001f);
+            Assert.AreEqual(2, changes);
+        }
+
+        [TestCase(StatusEffectId.AttackUp, StatusEffectChangeKind.Removed)]
+        [TestCase(StatusEffectId.DefenseUp, StatusEffectChangeKind.Expired)]
+        public void CombatSummary_StatusEffectNotifications_MatchUnmodifiedCombatStats(StatusEffectId effectId,
+            StatusEffectChangeKind endKind)
+        {
+            using StatusEffectSystem system = new StatusEffectSystem(_data, _events);
+            system.Register(k_TargetHash);
+            int changes = 0;
+            using System.IDisposable subscription = _events.OnStatusEffectChanged.Subscribe(change =>
+            {
+                bool applied = changes++ == 0;
+                Assert.AreEqual(k_TargetHash, change.targetHash);
+                Assert.AreEqual(effectId, change.effectId);
+                Assert.AreEqual(applied ? StatusEffectChangeKind.Applied : endKind, change.kind);
+
+                CharacterStatusEffects effects = _data.GetStatusEffects(k_TargetHash);
+                Assert.AreEqual(applied && effectId == StatusEffectId.AttackUp ? 1.5f : 1f, effects.AttackMultiplier);
+                Assert.AreEqual(applied && effectId == StatusEffectId.DefenseUp ? 1.5f : 1f, effects.DefenseMultiplier);
+
+                CombatStats stats = _data.GetCombatStats(k_TargetHash);
+                ActorCombatSummary summary = _data.GetActorCombatSummary(k_TargetHash);
+                Assert.AreEqual(42, summary.AttackPower);
+                Assert.AreEqual(21, summary.DefensePower);
+                Assert.AreEqual(stats.attack.Total, summary.AttackPower);
+                Assert.AreEqual(stats.defense.Total, summary.DefensePower);
+                Assert.AreEqual(Element.Strike | Element.Pierce | Element.Thunder | Element.Light | Element.Dark,
+                    summary.WeakPoints);
+            });
+
+            Assert.IsTrue(system.Apply(k_TargetHash, new StatusEffectInfo
+            {
+                effect = effectId, duration = 1f, modifier = 0.5f,
+            }));
+            if (endKind == StatusEffectChangeKind.Removed)
+            {
+                Assert.IsTrue(system.Remove(k_TargetHash, effectId));
+            }
+            else
+            {
+                system.Tick(2f);
+            }
             Assert.AreEqual(2, changes);
         }
 

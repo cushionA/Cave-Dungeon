@@ -92,7 +92,9 @@ namespace Game.Tests.PlayMode
             DamageReceiver receiver = actor.AddComponent<DamageReceiver>();
             yield return null;
             int hash = actor.GetComponent<BaseCharacter>().ObjectHash;
-            GameManager.Data.GetCombatStats(hash).guardStats = new GuardStats { guardDirection = GuardDirection.Both };
+            CombatStats combat = GameManager.Data.GetCombatStats(hash);
+            combat.guardStats = new GuardStats { guardDirection = GuardDirection.Both };
+            GameManager.Data.SetCombatStats(hash, combat);
             GameManager.Data.GetVitals(hash).currentStamina = 50f;
             GameManager.Data.GetVitals(hash).currentArmor = 100f;
             receiver.SetGuarding(true);

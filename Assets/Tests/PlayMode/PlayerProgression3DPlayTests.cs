@@ -226,6 +226,9 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator DefenseGrowth_WhenAllocatedAndRestored_ChangesNativePhysicalAndElementalHits()
         {
+            const int baseDefense = 23;
+            const int grownDefense = 108;
+            const Element baseWeakPoints = Element.Strike | Element.Pierce | Element.Thunder | Element.Light | Element.Dark;
             CharacterActor3D knight = CreateActor("Knight", CharacterBelong.Ally, CharacterFeature.Player, Vector3.zero);
             CharacterInfo definition = knight.Definition;
             knight.gameObject.SetActive(false);
@@ -239,6 +242,7 @@ namespace Game.Tests.PlayMode
             yield return null;
 
             SaveManager saves = GameManager.Saves;
+            AssertDefenseObservation(baseDefense, baseWeakPoints);
             Assert.IsNotNull(saves.Save(0));
             Assert.IsTrue(growth.TryAwardExploration("defense-growth", 100));
             int initialPhysical = Hit(Element.Slash, new ElementalStatus { slash = 60 });
@@ -248,18 +252,39 @@ namespace Game.Tests.PlayMode
             int owner = knight.Actor.Hash;
             Assert.AreEqual(21, GameManager.Data.GetCombatStats(owner).defense.slash);
             Assert.AreEqual(26, GameManager.Data.GetCombatStats(owner).defense.fire);
+            AssertDefenseObservation(grownDefense, Element.None);
             int grownPhysical = Hit(Element.Slash, new ElementalStatus { slash = 60 });
             int grownElemental = Hit(Element.Fire, new ElementalStatus { fire = 60 });
             Assert.Less(grownPhysical, initialPhysical);
             Assert.Less(grownElemental, initialElemental);
-            Assert.IsNotNull(saves.Save(1));
+            _savePath = Path.Combine(Path.GetTempPath(), "DefenseGrowth3D-" + Guid.NewGuid().ToString("N"));
+            SaveDataStore disk = new SaveDataStore(_savePath);
+            Assert.IsTrue(disk.TryWriteToDisk(saves.Save(1)));
 
             Assert.IsTrue(saves.Load(0));
+            AssertDefenseObservation(baseDefense, baseWeakPoints);
             Assert.AreEqual(initialPhysical, Hit(Element.Slash, new ElementalStatus { slash = 60 }));
             Assert.AreEqual(initialElemental, Hit(Element.Fire, new ElementalStatus { fire = 60 }));
+            SaveSlotData restored = disk.ReadFromDisk(1);
+            Assert.IsNotNull(restored);
+            saves.SetSlotData(1, restored);
             Assert.IsTrue(saves.Load(1));
+            AssertDefenseObservation(grownDefense, Element.None);
             Assert.AreEqual(grownPhysical, Hit(Element.Slash, new ElementalStatus { slash = 60 }));
             Assert.AreEqual(grownElemental, Hit(Element.Fire, new ElementalStatus { fire = 60 }));
+
+            void AssertDefenseObservation(int expectedDefense, Element expectedWeakPoints)
+            {
+                ActorRef actor = knight.Actor;
+                SoACharaDataDic data = GameManager.Data;
+                ref readonly CombatStats combat = ref data.GetCombatStats(actor.Hash);
+                AIActorObservation observation = AIActorObservation.CaptureFromSummary(actor, data.GetVitals(actor.Hash),
+                    data.GetActorCombatSummary(actor.Hash), data.GetFlags(actor.Hash));
+                Assert.AreEqual(expectedDefense, combat.defense.Total);
+                Assert.AreEqual(expectedDefense, observation.defensePower);
+                Assert.AreEqual(combat.attack.Total, observation.attackPower);
+                Assert.AreEqual(expectedWeakPoints, observation.weakPoints);
+            }
 
             int Hit(Element element, ElementalStatus damage)
             {
@@ -267,7 +292,9 @@ namespace Game.Tests.PlayMode
                 ref CharacterVitals vitals = ref GameManager.Data.GetVitals(hash);
                 vitals.currentHp = vitals.maxHp;
                 GameManager.Data.GetFlags(hash).ActState = ActState.Neutral;
-                GameManager.Data.GetCombatStats(enemy.Actor.Hash).attack = damage;
+                CombatStats enemyCombat = GameManager.Data.GetCombatStats(enemy.Actor.Hash);
+                enemyCombat.attack = damage;
+                GameManager.Data.SetCombatStats(enemy.Actor.Hash, enemyCombat);
                 DamageResult result = Strike(enemy, knight, element, motionValue: 1f);
                 Assert.IsFalse(result.isKill, "A defense probe must leave the knight alive.");
                 return result.totalDamage;

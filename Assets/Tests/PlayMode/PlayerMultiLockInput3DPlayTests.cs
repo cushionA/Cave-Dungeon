@@ -257,7 +257,9 @@ namespace Game.Tests.PlayMode
         {
             CharacterActor3D target = AddEnemy("Target", Vector3.forward * 3f);
             target.transform.rotation = Quaternion.LookRotation(Vector3.back);
-            GameManager.Data.GetCombatStats(target.Actor.Hash).defense = default;
+            CombatStats targetCombat = GameManager.Data.GetCombatStats(target.Actor.Hash);
+            targetCombat.defense = default;
+            GameManager.Data.SetCombatStats(target.Actor.Hash, targetCombat);
             int fullHp = GameManager.Data.GetVitals(target.Actor.Hash).currentHp;
             AttackInfo spell = ConfigureAuthoredCharge();
             if (useAuthoredDamageSource)

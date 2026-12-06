@@ -39,7 +39,7 @@ SoAの `CharacterVitals.position` は `Vector2` で、3Dでは `CompanionTactics
 | 構造体 | 概算 | 中身 | AIが実際に読む部分 |
 |---|---:|---|---|
 | `CharacterBaseStats`（SoA列） | 約430B | 基礎値・能力値に、`CombatStats` と `MoveParams` を丸ごと内包 | なし（登録・レベルアップ・装備変更時だけ） |
-| `CombatStats`（SoA列） | 約290B | 7属性の攻撃・防御（各28B）、ガード（約44B）、状態異常耐性15種（約188B） | 攻撃・防御の合計と弱点だけ |
+| `CombatStats`（SoA列） | 約290B | 7属性の攻撃・防御（各28B）、ガード（約44B）、状態異常耐性15種（約188B） | 段階4の観測では攻撃・防御の合計と弱点を `ActorCombatSummary` から取得 |
 | `CharacterVitals`（SoA列） | 約52B | 現在値と最大値、2D位置、レベル、回復速度 | 現在値の割合 |
 | `AIActorObservation`（観測） | 88B（Unity 6000.6.8f1 Linux Editorで実測） | 参照・2D位置・2D物理空間・フラグ・各割合・攻防 | 判断ごとに一部 |
 | `EncounterObservation3D.Participant` | 約80B | 管理参照（`CharacterController`、`Collider`）と位置 | 位置・陣営・物理空間 |
@@ -48,7 +48,7 @@ SoAの `CharacterVitals.position` は `Vector2` で、3Dでは `CompanionTactics
 大きいこと自体より、次の3点が問題になる。
 
 - **値のコピー**: `TryGetVitals` などの `out` や、辞書の `TryGetValue` は構造体全体をコピーする。
-- **攻防の読み取り**: 仲間の観測は既存SoAの `GetCombatStats` から参照を受け取り、7属性の攻撃・防御を使う。行全体のサイズと、実際にCPUがキャッシュへ読み込む量は別に計測する。
+- **攻防の読み取り**: 段階4より前は、仲間の観測が `CombatStats` から7属性の攻撃・防御を毎回集計していた。段階4では、戦闘値の確定時に作った `ActorCombatSummary` を読む。
 - **旧2D AIのJobへの複写**: 旧Burst経路は観測を約20本の `NativeArray` へ毎tick複写していた。[判断の計測](../../docs/reports/experiments/2026-11-24_ai-terrain-gimmicks.md)では100体で「コピーとスケジュール」が0.335msで、Burst全体で最も大きい区間だった。旧Burst経路は2D AIの撤去時に削除した。
 
 ### 2.4 観測スナップショットの作り方
@@ -90,7 +90,9 @@ SoAの `CharacterVitals.position` は `Vector2` で、3Dでは `CompanionTactics
 ```mermaid
 flowchart LR
     Motor["移動（固定更新）"] --> Pose["姿勢・運動の列"]
-    Events["被弾・装備・状態異常"] --> Summary["戦闘要約・記憶の列"]
+    CombatCommit["戦闘値の確定"] --> Summary["戦闘要約の列"]
+    Summary --> Observation["探索と遭遇の戦闘観測"] --> Rules
+    Events["被弾・報告"] --> Memory["記憶の列"]
     Pose --> Perception["シスターの候補選択と射線"]
     Events --> Knowledge
     Perception --> Knowledge["陣営の既知の敵"]
@@ -117,7 +119,7 @@ flowchart LR
 
 HP・MP・攻防・陣営・特性は既存の `GameManager.Data`（`SoACharaDataDic`）を参照する。状態異常・バフによる行動制限や倍率はSoAの `CharacterStatusEffects` から、効果ごとの残り時間・付与者・スタック数は `StatusEffectStore` から読む。本人の動作でだけ必要な値は、世代を照合した上で `GetManaged(hash)` から `CharacterActor3D` のキャッシュ済み `Motor`・`Body` を読む。たとえば接地点と地面の法線は移動処理から発動時に取得する。観測者ごとの視認や陣営が受け取った目撃は、誰がいつ知ったかで値が変わるため、個体の空間表とは別に扱う。
 
-探索時の `CompanionTactics3D.Capture` は、個体ごとにSoA索引を一度引き、フラグ、HP・MP・スタミナ・アーマー、攻防を取得する。足元のXZは観測時に読む。`GameManagerCore` が持つ `AIActorObservationTable` は取り込んだ値を永続 `NativeList` の3列に保持する。
+探索時の `CompanionTactics3D.Capture` は、個体ごとにSoA索引を一度引き、フラグ、HP・MP・スタミナ・アーマー、戦闘要約を取得する。足元のXZは観測時に読む。`GameManagerCore` が持つ `AIActorObservationTable` は取り込んだ値を永続 `NativeList` の3列に保持する。
 
 | 列 | 値 |
 |---|---|
@@ -125,7 +127,9 @@ HP・MP・攻防・陣営・特性は既存の `GameManager.Data`（`SoACharaDat
 | `AIActorVitals` | リソースの割合、現在MP・スタミナ。HPは条件用の百分率と並び替え用の比率をそれぞれ保持する |
 | `AIActorCombat` | 攻撃合計、防御合計、弱点 |
 
-同じ `ActorRef` で値が一致する最新行を複数の観測が参照する。固定時刻が同じでもHPや位置などの値が変われば新しい行を取得し、既に取得した観測は元の行を読み続ける。観測の更新や破棄で参照を解放し、参照がなくなった行を再利用する。`AIQueryKernel` は候補の絞り込みで識別列を読み、条件判定や並び替えで必要な状態列・攻防列を読む。
+同じ `ActorRef` で値が一致する最新行を複数の観測が参照する。固定時刻が同じでもHP・位置・戦闘要約などの値が変われば新しい行を取得し、既に取得した観測は元の行を読み続ける。観測の更新や破棄で参照を解放し、参照がなくなった行を再利用する。`AIQueryKernel` は候補の絞り込みで識別列を読み、条件判定や並び替えで必要な状態列・攻防列を読む。
+
+`SoACharaDataDic.Add` と `SetCombatStats` は、`CombatStats` と同じ行に `ActorCombatSummary` を確定する。攻撃・防御は `ElementalStatus.Total` の `int` 値を保持し、防御値が0以下の属性を弱点のビットに立てる。装備変更で再計算した値は `SoAEquipmentWorld.CommitActor` から確定するため、変更通知の中でも更新後の要約を読める。状態異常の攻防倍率は命中計算で適用され、要約はSoAに確定した素の戦闘値から得る。遭遇の `EncounterCombatant3D.TrySelectGuardDuration` は自己観測に、SoAを直接読む互換の `TargetSelector` は攻防順の整列と弱点フィルターに同じ要約を使う。
 
 候補の順序、騎士のロックオン、未確認・遮蔽・可視の射線結果、攻撃の予備動作は各観測で持つ。探索の遅延射線は候補ごとに結果を保持する。遭遇は観測直前に参加者の空間表を同期し、報告に取得時の位置と支持床を保持する。
 
@@ -138,7 +142,7 @@ HP・MP・攻防・陣営・特性は既存の `GameManager.Data`（`SoACharaDat
 | 空間 | `ActorMotion3D` | 速度、シーン番号、接地状態、胴の当たり判定の有効ビット、接地面ID | 16B | 空間の同期処理 | 固定更新 | 予測、接近経路、（#270後）全般 |
 | 空間 | `ActorBody3D` | 胴の中心（ワールド座標）、水平半径 | 16B | 空間の同期処理 | 固定更新 | 視認、攻撃範囲、照準 |
 | 状態 | `ActorVitalPercent` | HP・MP・スタミナ・アーマーの割合（各 `byte`） | 4B | AI tick の取得 | AI tick | ルール条件 |
-| 状態（冷） | `ActorCombatSummary` | 攻撃合計、防御合計、弱点、攻撃属性、階級、狙われ上限 | 8B | 装備・状態異常・レベルの変更 | イベント | 標的選択、指揮 |
+| 状態（冷） | `ActorCombatSummary` | 攻撃合計、防御合計、弱点 | 12B（実測） | SoAの戦闘値を確定する処理 | 登録・戦闘値の更新時 | 探索戦術、遭遇の反応ガード方針 |
 | 知覚 | 遭遇の報告 | 報告者、標的の登録世代、取得時点の位置と支持床 | 報告件数による | 遭遇参加者 | 対象を確認した時 | 号令、標的選択、接近、ガード |
 | 知覚 | `FactionTargetKnowledge` | 陣営×相手: 最後に見たtick、報告者、最後の位置 | 20B | 視認処理 | AI tick | 標的選択、指揮 |
 | 集計 | `ActorAwareness` | 最寄りの敵・味方、近くの敵・味方の数、自分を狙う数、見えている敵の数 | 12B | 集計処理 | AI tick | ルール条件 |
@@ -152,7 +156,7 @@ HP・MP・攻防・陣営・特性は既存の `GameManager.Data`（`SoACharaDat
 
 ### 5.3 型の案
 
-フィールド名は案。管理オブジェクト（`Collider`、`Scene` など）は表に入れず、小さな整数のIDに置き換える。
+実装済みの型と今後の型の案を示す。管理オブジェクト（`Collider`、`Scene` など）は表に入れず、小さな整数のIDに置き換える。
 
 ```csharp
 public readonly struct ActorPose3D   { Vector3 feet; float yawRadians; }                          // 16B（実装済み）
@@ -160,8 +164,8 @@ public readonly struct ActorMotion3D { Vector3 velocity; byte sceneSlot; ActorMo
                                        ushort groundSurfaceId; }                                // 16B（実装済み）
 public readonly struct ActorBody3D   { Vector3 center; float radius; }                          // 16B（実装済み）
 public struct ActorVitalPercent{ public byte hp, mp, stamina, armor; }                         // 4B
-public struct ActorCombatSummary { public short attack, defense; public Element weak, attackElement;
-                                   public byte rank, targetingLimit; }                         // 8B
+public readonly struct ActorCombatSummary { public readonly int AttackPower, DefensePower;
+                                            public readonly Element WeakPoints; }               // 12B（実装済み）
 public struct ActorAwareness   { public ushort nearestEnemy, nearestAlly; public byte nearEnemies,
                                  nearAllies, targetedBy, visibleEnemies; public float nearestEnemySq; } // 12B
 public struct ActorDecisionState { public ushort modeId, pendingModeId; public int modeSinceTick,
@@ -244,7 +248,8 @@ public interface ICommandDecider // 指揮。分隊・陣営の表を読み、�
 |---|---|---|
 | 遭遇の観測直前 | 空間の同期処理が参加者の行を更新し、生成や瞬間移動の直後の値を観測に渡す | 参加者の `ActorPose3D`、`ActorMotion3D`、`ActorBody3D` |
 | 固定更新の最後（全員の移動の後） | 空間の同期処理が、登録済みの全キャラクターの姿勢・運動・胴を1回でまとめて書く | `ActorPose3D`、`ActorMotion3D`、`ActorBody3D` |
-| イベント | 被弾・装備・状態異常・登録 | `ActorMemory`、`ActorCombatSummary`、スロット対応 |
+| 戦闘値の確定時 | 登録・装備・成長・セーブ復元で、通知前に戦闘値と要約を更新する | `ActorCombatSummary` |
+| イベント | 被弾・状態異常・登録 | `ActorMemory`、スロット対応 |
 | AI tick（将来案、約10Hz） | ①割合の取得 → ②シスターの候補と必要な射線→ ③陣営の既知の敵 → ④周囲の集計 → ⑤行動ルールの判断 → ⑥結果の照合と実行 | `ActorVitalPercent`、視認表、`FactionTargetKnowledge`、`ActorAwareness` |
 | 2〜4Hz | 分隊の要約と影響マップ → モード・指揮の提案 → 調停と適用 | `SquadSummary`、影響マップ、`ActorDecisionState` |
 
@@ -267,7 +272,7 @@ public interface ICommandDecider // 指揮。分隊・陣営の表を読み、�
 | 1. 空間の列 | スロット対応、シーンと接地面の番号付け、`ActorPose3D`・`ActorMotion3D`・`ActorBody3D` を追加（`Core/Spatial/`）。`GameLoop` の固定更新フェーズの最後に `CharacterSpatialSampler3D` が全行を書き、`EncounterObservation3D` の参加者情報が表を読む | 表の位置と `Transform` が一致する。解除時の詰め替えで別個体の行が混ざらない |
 | 2. 報告と射線 | 遭遇は取得時点の報告を使い、シスターは条件と優先順位で絞った相手を確認する | 密集時・分散時とも雑魚の全組照会は0回。シスターの遮蔽時の候補繰り下げ、世代違い、壁に当たった実弾を確認する |
 | 3. 観測スナップショットの縮小 | `CompanionTactics3D.Capture` が個体の値を共有列に取り込む。観測者は個体データの行を指し、候補ごとの遅延射線結果を保持する。`AIQueryKernel` は必要な列を読む | 16対32の本人HP条件・最低HPの敵の選択・敵32体のカウントで、共有前と標的・行動・発行回数・射線数が一致する。共有行の作成数、定常時のGC割り当て、同じ固定時刻内の値の変化と観測者ごとの視認を確認する |
-| 4. 戦闘要約 | `ActorCombatSummary` をイベントで更新し、AIが `CombatStats` を直接読まないようにする | 装備変更・状態異常の前後で要約と元の値が一致する |
+| 4. 戦闘要約 | 戦闘値を確定する処理で `ActorCombatSummary` を作り、探索戦術と遭遇の反応ガード方針の観測に使う | 装備変更の通知内と状態異常の前後で要約と元の値が一致する。同じ固定時刻で再取得した観測に更新が反映され、取得済みの観測は値を保持する |
 | 5. 判断状態と調停 | `ActorDecisionState`、モードID、`IModeDecider` のルール版、`ModeArbiter`。モードを書き換える経路をすべて調停役経由にする | 遷移ルール・手動・号令・遭遇の指揮が同じ優先度で裁かれる。最低滞在時間と取り消し区間のテスト |
 | 6. 分隊・陣営の集計と指揮 | `SquadSummary`、影響マップ、`ICommandDecider` のルール版。`rank`・`targetingLimit` を号令の受付に使う | 敵指揮官の既存の号令の挙動を保つ |
 | 7. 判断エンジンの接続 | `IModeDecider`・`ICommandDecider` のエンジン版を追加。同じ入力表を保存して再生し、提案が再現することを確かめる | ルール版と切り替えて同じテストが通る |
@@ -288,6 +293,28 @@ Unity 6000.6.8f1の16対32の同一配置で、移行前 `PlayMode.shgPZ9Be` と
 共有3列の実測は80 B/行。2人が同じ敵を選ぶケースでは、個体データが96行分（7,680 B）から48行分（3,840 B）になった。候補一覧、射線結果、添字と参照管理の領域はこの値に含まない。判定時間はいずれも32判断を1組として計測した12組の中央値を32で割った値で、Editorの別実行間の比較。 [計測テスト](../../Assets/Tests/PlayMode/CompanionController3DPlayTests.cs)
 
 全EditMode 2,423件（`EditMode.88aoj8FT`）、全PlayMode 924件（`PlayMode.HankMF59`）が成功した。通常実行でスキップされた明示指定の計測1件も個別実行 `PlayMode.FRnC0azy` で成功した。
+
+### 段階4の戦闘要約
+
+コンパイル済みの `Game.Core` で `sizeof(ActorCombatSummary)` は12 Bだった。Unity 6000.6.8f1の関連EditMode 76件（`EditMode.9pF64l3A`）で、装備の着脱通知時の値、同一固定時刻での再観測、取得済みの値の保持、SoAの詰め替えを伴うハッシュ再利用、状態異常の付与・解除・期限切れを確認した。
+
+検証用コピーで要約の書き込みだけを外すと、装備通知のテストは期待値40,017に対して更新前の17を読み、失敗した（`EditMode.JszZ8VP0`）。
+
+騎士のVIT・MND配分前後とディスクからの成長復元後に取得したAI観測で、攻撃・防御合計が確定済みの戦闘値と一致し、防御値が0以下の属性が弱点に反映されることを確認した。配分で防御合計は23から108になり、初期スロットの読み込みで23、成長済みスロットのディスク復元で108に戻った。Unity 6000.6.8f1の関連PlayMode 9件が成功した（`PlayMode.Zr2tSDEZ`）。[成長と復元の検証](../../Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs#L227)
+
+同じCloudホストのUnity 6000.6.8f1で、`1ccfd6b4` の `PlayMode.jjTxXABW` と段階4の `PlayMode.yvOWnBx9` を比較した。16対32の3条件で、標的・行動・発行回数・射線数・共有行数が一致し、両実行で暖機後のGC割り当ては0だった。
+
+| 条件 | 標的と行動 | 発行・射線（1人あたり） | 2人で作った共有行 | 暖機後の1判断 | 固定時刻更新後の1判断 |
+|---|---|---:|---:|---:|---:|
+| 本人のHPが正 | 標的なしで待機 | 1回・0本 | 2 | 4.64 → 2.93 µs | 16.30 → 12.30 µs |
+| 最低HPの敵を選択 | Enemy 0へ移動 | 1回・1本 | 48 | 89.25 → 56.18 µs | 72.90 → 71.75 µs |
+| 見える敵が32体 | 標的なしで追従 | 1回・32本 | 48 | 99.41 → 102.78 µs | 117.10 → 114.65 µs |
+
+共有観測は80 B/行。追加したSoAの戦闘要約は48体分で576 B。暖機後の値は32判断を1組として計測した12組の中央値を32で割った値。固定時刻更新後の値は12判断の中央値。どちらも別のEditor実行で測った値。[計測テスト](../../Assets/Tests/PlayMode/CompanionController3DPlayTests.cs)
+
+全EditModeは2,427件成功（`EditMode.oDHI5dg7`）。全PlayModeは923件成功、遠征の `AuthoredTravelPoint_OnlyAnExpeditionOwnedPassageCanOpenAndRecordAVisit` が1件失敗、明示指定の1件がスキップされた（`PlayMode.dXnrNxDY`）。同じPlayMode実行で探索戦術24件、遭遇戦闘78件、集団戦シーン14件が成功した。明示指定の計測は個別実行で成功した（`PlayMode.yvOWnBx9`）。
+
+元の作業ツリーで対象を絞った再実行でも、遠征テストは移動後のメニュー閉鎖を確認する箇所で失敗した（`PlayMode.yvOWnBx9`）。同じ検証用コピーで実行した遠征テストは、起点 `1ccfd6b4`（`PlayMode.jjTxXABW`）と段階4（`PlayMode.1QzGlF5H`）の両方で成功した。
 
 ### 担当の分け方
 

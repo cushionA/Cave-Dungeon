@@ -18,7 +18,9 @@ SoACharaDataDicを中核とするキャラクターデータの一元管理。So
 ## インタフェース
 ```csharp
 ref CharacterVitals GetVitals(int hash);
-ref CombatStats GetCombatStats(int hash);
+ref readonly CombatStats GetCombatStats(int hash);
+void SetCombatStats(int hash, in CombatStats combat);
+ActorCombatSummary GetActorCombatSummary(int hash);
 ref CharacterFlags GetFlags(int hash);
 ref MoveParams GetMoveParams(int hash);
 ref EquipmentStatus GetEquipmentStatus(int hash);
@@ -26,6 +28,8 @@ bool TryGetValue(int hash, out int index);
 ```
 
 呼び出し側は `GameManager.Data` から [SoACharaDataDic のアクセサ](../../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs) を使う。登録・解除の入口は [GameManager](../../Assets/MyAsset/Runtime/GameManager.cs) を参照する。
+
+`SetCombatStats` は戦闘値とAI向けの要約を同時に確定する。装備や成長の再計算はこの経路を使う。AIは登録済み個体の要約を取得し、観測に必要な値を保持する。
 
 ## データフロー
 ```

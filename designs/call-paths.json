@@ -7542,9 +7542,19 @@
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
-          "symbol": "AIActorObservation.Capture",
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs",
+          "symbol": "SoACharaDataDic.GetActorCombatSummary",
           "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs",
+          "symbol": "SoACharaDataDic.GetActorCombatSummaryByIndex",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIActorObservation.CaptureFromSummary",
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs",
@@ -7567,24 +7577,26 @@
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
       ],
-      "notes": "現行の3D適用範囲は、シスターの戦術と、遭遇で自己観測から選ぶ任意設定の反応ガード。どちらもAIMode/AIRuleをコンパイルし、固定更新の現在世代の観測からAIQueryKernelの決定的な先頭一致を使う。遭遇では登録個体ごとの既存駆動で一度だけ判断し、明示命令・実行中の主行動を優先する。開始済みの構えは実行側が維持し、設定が空なら既存の反応時間を使う。前衛Bへのルールは実シーンの試験内だけで設定した。同じ作者弾が同じ世代へ実際に命中し、HP100%では構えず、HP40%ではガード結果を返した。f987fbdでは満タンでも構えて失敗。実行ID: goal-feature-db-sol-native-shared-guard-red/PlayMode.yKIqd8lx。20f35f6のUnity 6000.6.8f1 PlayModeで集団戦実シーン・遭遇・シスター・遭遇観測の65件成功。実行ID: goal-feature-db-sol-native-shared-guard-green/PlayMode.ycwaGajY。該当ケースはAuthoredVanguard_SharedHpRuleSelectsGuardAgainstTheSameNativeBolt、AppliedTactic_LowHpChangesMode_AndNativeAttackHitsObservedEnemy、AppliedTactic_NearbyHostileProjectileStartsGuard_AndClearLetsGuardExpire。任意モードの汎用適用、イベントに応じた確率抽選、戦術未設定の一時召喚への適用は将来の個別拡張とする。 統合6470e2cで当経路の該当ケースが成功した（PlayMode.u3aZibOm）。該当ケースはAppliedTactic_LineOfSightGuardRequiresAnAdmittedHostile、AuthoredVanguard_SharedHpRuleSelectsGuardAgainstTheSameNativeBolt、ReactiveProjectileGuard_DuringCancelableHandsOnlyAttack_PreservesThePrimaryAction。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。",
+      "notes": "現行の3D適用範囲は、シスターの戦術と、遭遇で自己観測から選ぶ任意設定の反応ガード。どちらもAIMode/AIRuleをコンパイルし、固定更新の現在世代の観測からAIQueryKernelの決定的な先頭一致を使う。遭遇では登録個体ごとの既存駆動で一度だけ判断し、明示命令・実行中の主行動を優先する。開始済みの構えは実行側が維持し、設定が空なら既存の反応時間を使う。前衛Bへのルールは実シーンの試験内だけで設定した。同じ作者弾が同じ世代へ実際に命中し、HP100%では構えず、HP40%ではガード結果を返した。f987fbdでは満タンでも構えて失敗。実行ID: goal-feature-db-sol-native-shared-guard-red/PlayMode.yKIqd8lx。20f35f6のUnity 6000.6.8f1 PlayModeで集団戦実シーン・遭遇・シスター・遭遇観測の65件成功。実行ID: goal-feature-db-sol-native-shared-guard-green/PlayMode.ycwaGajY。該当ケースはAuthoredVanguard_SharedHpRuleSelectsGuardAgainstTheSameNativeBolt、AppliedTactic_LowHpChangesMode_AndNativeAttackHitsObservedEnemy、AppliedTactic_NearbyHostileProjectileStartsGuard_AndClearLetsGuardExpire。任意モードの汎用適用、イベントに応じた確率抽選、戦術未設定の一時召喚への適用は将来の個別拡張とする。 統合6470e2cで当経路の該当ケースが成功した（PlayMode.u3aZibOm）。該当ケースはAppliedTactic_LineOfSightGuardRequiresAnAdmittedHostile、AuthoredVanguard_SharedHpRuleSelectsGuardAgainstTheSameNativeBolt、ReactiveProjectileGuard_DuringCancelableHandsOnlyAttack_PreservesThePrimaryAction。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 段階4では遭遇の反応ガード方針も、登録世代を照合した個体の戦闘要約を自己観測に取り込む。 Unity 6000.6.8f1のPlayMode.dXnrNxDYで、シスター24件、遭遇戦闘78件、集団戦シーン14件が成功した。AuthoredVanguard_SharedHpRuleSelectsGuardAgainstTheSameNativeBoltで、段階4の自己観測を使った反応ガードを確認した。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "3c760e0b0134c13e9c4b1ba1f27782ffb9069be088735c6dabfe7f827cbd3eaf",
-        "Assets/MyAsset/Core/AI/Core/AIMode.cs": "f1d306f3fd6350052f94a40b47a4ecc5af2e2066aa4c2b962b938786a4df4197",
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "da37b538dac8cc1b940831ba95556fbd9a362235fe8e9ec0aba3e55cbfd47928",
-        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "b333e2aadf452130ec3aea273f62e7dce56f96eced210c9ef2b2343f36493193",
+        "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "38d2c7a0912f1ef7fb81021ec4a6ea43185dadec8c03dc92832c12abaf54c11d",
+        "Assets/MyAsset/Core/AI/Core/AIMode.cs": "62456ecc7a29e4164cb6b71192b727ac0092331be6a7343fa765aeb4045e7a7f",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "c88373585ade3a3bb0c2ad24fa036bb7d11d22213ab80c27cf9f751e6a59a19c",
+        "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "ae88019500f418890c27d10a9e2f9d36343447728ec90b649763489ae952fbb4",
         "Assets/MyAsset/Core/AI/Core/AIRule.cs": "df2f67f3ca5502ac97349fbdbd63c80b3e6d7865b6294527858fcba0b91a24d9",
-        "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "3741d244d117f332dee2adfd21d684c93c762b0273cccfeb195d763beaf8d09b",
-        "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "9c139b54301cf9edab6666ddc8c7df1b78cc98d022d3e67e60f6a02a85d8f54a",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "b218b552941e0bfed4394e3b4641f72a0e56e45e7f1a9c4e03941dc16b89a494",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "0de491833ee7ede0ec6ebb8ae93649f854421e08aa7cff8020a67b2635ecfd77",
-        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "7c7d4c9090ce8c0b8888cba1afdb659f7d147abb4087f1f163e373184b638b58",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "e7b7337513f3155cb27652864bb195b58a240704dce1d56b4ccdbc612299fb29",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.ReactiveGuard.cs": "2910dd30cd4f6d08dbc79f2923c0742db702a207a4cdd31728cdf2c009a5a5fa",
+        "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "da4fc4e71349e732eeb8971e6da36cd2a1a939366e660323da612712f2d59981",
+        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs": "fce1e462ee41e764582670cef9862f42475fcf9c34cd443937d1c343fcc07419",
+        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs": "4541cb309f740367d4e1c6fb1414dbbc23964e68fb5be5792c8902f5d736931a",
+        "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "48213deb34d930d223b9473032fffe24619d9be913d4585de3d9cee71b13918b",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "a42e439851283d2e526222eec876b5391ced5f2b2eefae6803e0b4f3ed86296d",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "9409233e623846aa4768115253bf132543bd40b727113e6f70362fcabf5fdd74",
+        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "c0323a981c74431b5d4d77c98d43d7da1420d8f8e46e95ba347a0e05f6149c74",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "d995a5c0712abbbb1be5a7e581c61addfb93e56392a7d5387a306700be8a185c",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.ReactiveGuard.cs": "6d2f459f81d41083fee31f83c5047b4301fc8c6beb42650df972c7189c4ddbba",
         "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "78e588da069fe8a266ecafcc10e4e97bafdf186ef0fac11c0796e8b8778b5871",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "ae0b4c715af18f14edaede0ff1ec92e4a5204cc6ebccaee6458c30ec282ae1f1",
-        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "efd24e5301a72fa23565981d681efe1f8d45771ebe705c6c893d6cc1f14a4b67"
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "ce956c87c7aca6ea808fe37d35c3288a6dfa58a9a2391f67e7f1ab60e1f19379",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "7ac0c6ec37bd777a151f842be0e5bffa0c1923dc24acf76bc89215dad389d12d",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "229d263eb8defaf92321f436acd60cedb8123d4c39cd3f57e7912349965bc0ee"
       }
     }
   },
@@ -21715,6 +21727,16 @@
           "kind": "read"
         },
         {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs",
+          "symbol": "SoACharaDataDic.GetActorCombatSummaryByIndex",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIActorObservation.CaptureFromSummary",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
           "symbol": "AIObservationContext.BeginSnapshot / AddSharedActor / CompleteActorCapture / DeferCandidateSight / ConfirmSight",
           "kind": "write"
@@ -21748,19 +21770,163 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "探索戦術はGameManagerCoreの共有表に個体の識別・状態・攻防の値を取り込み、各観測者の候補・ロックオン・射線を保持する。Unity 6000.6.8f1のPlayMode.shgPZ9BeとPlayMode.SynpzNVTで、16対32の本人HP条件・最低HPの敵の選択・敵32体のカウントの標的・行動・発行回数・射線数が一致した。二人の標的選択で作った行は96から48に減り、暖機後のGC割り当ては0だった。",
+      "notes": "探索戦術はGameManagerCoreの共有表に個体の識別・状態・攻防の値を取り込み、各観測者の候補・ロックオン・射線を保持する。Unity 6000.6.8f1のPlayMode.shgPZ9BeとPlayMode.SynpzNVTで、16対32の本人HP条件・最低HPの敵の選択・敵32体のカウントの標的・行動・発行回数・射線数が一致した。二人の標的選択で作った行は96から48に減り、暖機後のGC割り当ては0だった。 段階4ではSoA索引から確定済みの戦闘要約を読み、取得時の値を共有行に保持する。 Unity 6000.6.8f1のPlayMode.dXnrNxDYでシスターの戦術24件が成功し、16対32の3条件で標的・行動・発行回数・射線数・暖機後のGC割り当てを確認した。 同じCloudホストで1ccfd6b4のPlayMode.jjTxXABWと段階4のPlayMode.yvOWnBx9を比較し、3条件の標的・行動・発行回数・射線数・共有行数の一致と、両実行で暖機後のGC割り当て0を確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AIActorObservationTable.cs": "68aa2ed0ce20e0f8af60fe5cd24e9a6e274987756949d81af223c9aa6dd77e67",
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "a8e1591b35e3506d3957915d821a95525ab664f592034d12eca7bc5d1c54558d",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "c88373585ade3a3bb0c2ad24fa036bb7d11d22213ab80c27cf9f751e6a59a19c",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "ae88019500f418890c27d10a9e2f9d36343447728ec90b649763489ae952fbb4",
         "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "da4fc4e71349e732eeb8971e6da36cd2a1a939366e660323da612712f2d59981",
         "Assets/MyAsset/Core/AI/Core/ModeController.cs": "80e57eefa69c82ce61dec1feef230dabddab6bf5fa256dd8df64410f51572bcd",
-        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs": "3fd3cd21debd4e9aa6d2eea0d8bf3b89392fda85739ca237c3a0d393d05fd8c6",
+        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs": "fce1e462ee41e764582670cef9862f42475fcf9c34cd443937d1c343fcc07419",
+        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs": "4541cb309f740367d4e1c6fb1414dbbc23964e68fb5be5792c8902f5d736931a",
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "b6565fb67c66dec10b9fa3f3dd0b238ec6569e524bfb206b6f19bf06662515f6",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "b1da0873809a81495bb580076530837484683d5ea3bab68ce5a0d04df537232c",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "4e339b6e3c213f998a6f8ebc6997fd1cd6a5abf0a9c56501d8125b28fa89de83",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "a42e439851283d2e526222eec876b5391ced5f2b2eefae6803e0b4f3ed86296d",
         "Assets/MyAsset/Runtime/GameManager.cs": "3dc472efc58078203087bd6bb71b837e55d92e2a4497c596f1cca285f05f6dd3",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "b36b0f60956dbe2a016426c05486a21d94fde9b305996cb843e297be6de5d3df"
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "ce956c87c7aca6ea808fe37d35c3288a6dfa58a9a2391f67e7f1ab60e1f19379"
+      }
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "publish-and-read-actor-combat-summary",
+      "title": "戦闘値の確定時にAIの戦闘要約を更新する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveDataStore.cs",
+          "symbol": "SaveDataStore.TryWriteToDisk / ReadFromDisk",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.SetSlotData / Load / TryApplySlot",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/LevelUpLogic.cs",
+          "symbol": "LevelUpLogic.ISaveable.Deserialize / Growth",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.NotifyLoaded",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs",
+          "symbol": "PlayerProgression3D.TryAllocatePoint / OnSaveLoaded / ApplyGrowth",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.ApplyCharacterGrowth",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameManagerCore.cs",
+          "symbol": "GameManagerCore.RegisterCharacter / ApplyCharacterGrowth / UnregisterCharacter",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/ActorRegistry.cs",
+          "symbol": "ActorRegistry.Register / Unregister",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStore.cs",
+          "symbol": "EquipmentStore.Equip / Unequip",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs",
+          "symbol": "CharacterStatsSystem.Recalculate / ApplyGrowth / Commit",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/SoAEquipmentWorld.cs",
+          "symbol": "SoAEquipmentWorld.CommitActor",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/ActorCombatSummary.cs",
+          "symbol": "ActorCombatSummary.From",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs",
+          "symbol": "SoACharaDataDic.Add / SetCombatStats / Remove",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
+          "symbol": "GameEvents.FireEquipmentChanged / FireCharacterStatsChanged",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs",
+          "symbol": "StatusEffectSystem.Apply / Remove / Tick / PublishChange",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs",
+          "symbol": "SoACharaDataDic.GetActorCombatSummary",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs",
+          "symbol": "SoACharaDataDic.GetActorCombatSummaryByIndex",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIActorObservation.CaptureFromSummary / AIObservationContext.AddSharedActor",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIActorObservationTable.cs",
+          "symbol": "AIActorObservationTable.Retain / Read",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/TargetSelector.Compat.cs",
+          "symbol": "TargetSelector.FilterCandidates / SortAndPick",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/Integration_EquipmentRegistrationTests.cs",
+        "Assets/Tests/EditMode/Integration_StatusEffectGameFlowTests.cs",
+        "Assets/Tests/EditMode/AICore_TargetSelectorExtendedTests.cs",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs"
+      ],
+      "notes": "登録と戦闘値の書き込みで7属性の攻防をintのまま合計し、防御値が0以下の属性を弱点として格納する。着脱・成長の通知内から確定済みの値を読める。状態異常の付与・解除・期限切れでは命中計算に使う倍率が変わり、戦闘要約は素の戦闘値に一致する。固定時刻が同じでも新しい観測は更新後の値を取得し、以前の観測は取得時の値を保持する。同じハッシュで再登録した個体は登録世代で識別する。 Unity 6000.6.8f1で関連EditMode 76件が成功（EditMode.9pF64l3A）。CombatSummaryの着脱通知と同時刻の観測、スロット詰め替え後のハッシュ再利用、攻撃上昇の解除、防御上昇の期限切れを確認した。標的選択互換経路では登録済みの攻撃順・防御順・属性弱点の試験も成功した。 Unity 6000.6.8f1のPlayMode.Zr2tSDEZで関連9件が成功。DefenseGrowth_WhenAllocatedAndRestored_ChangesNativePhysicalAndElementalHitsで、能力配分とディスク復元後に戦闘値から要約が再計算され、観測の攻撃・防御合計と弱点が復元した値に一致することを確認した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/AIActorObservationTable.cs": "68aa2ed0ce20e0f8af60fe5cd24e9a6e274987756949d81af223c9aa6dd77e67",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "c88373585ade3a3bb0c2ad24fa036bb7d11d22213ab80c27cf9f751e6a59a19c",
+        "Assets/MyAsset/Core/AI/Core/TargetSelector.Compat.cs": "5e1bce28393456b9b2caa4771d341435c1676e495b623bb28f77e7b9e99e060a",
+        "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "52297cc8aa6cbab6035c6c7809a098f96901931e1e4ca172fe684907ed068862",
+        "Assets/MyAsset/Core/DataContainer/ActorCombatSummary.cs": "1906fbe22ab4d6d8b95e835c9cecfce9bae674a3714d2f378a9b078832dea020",
+        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs": "fce1e462ee41e764582670cef9862f42475fcf9c34cd443937d1c343fcc07419",
+        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs": "4541cb309f740367d4e1c6fb1414dbbc23964e68fb5be5792c8902f5d736931a",
+        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "9a4c27ab24a11c022649cf45f5813906226cd0b9329184501e5e317920eb0fb9",
+        "Assets/MyAsset/Core/Equipment/SoAEquipmentWorld.cs": "bdbd81602db61d28d42f640e79a3e2c2824c42a013e22139dbbf169588760bdb",
+        "Assets/MyAsset/Core/GameManager/ActorRegistry.cs": "7a6f43444e76ff8ceb963bef0efe8578334152b3ae6b012a16bfdeb464ac46d2",
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "2f1cdf22d401614ed455e2708e4b75ad50eaa8f5b327878056520c15922143e4",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "b6565fb67c66dec10b9fa3f3dd0b238ec6569e524bfb206b6f19bf06662515f6",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "aa6ce9d3c14a7fd86b0fb0d67b05ac2efaaec6f8b0ec15f88268568af39ffe97",
+        "Assets/MyAsset/Core/LevelUp/LevelUpLogic.cs": "31d8f789d4dd966859b357315aee4250c4d16ac29bc68bb976f4fa291fbbd306",
+        "Assets/MyAsset/Core/Save/SaveDataStore.cs": "cea909894c8c0ee1ed7199e3af44990e7afc4220bd4b75f131d57fc7e000e827",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "d3d152b8068a7c5e95fbc21fb3f6ef0df85c8ca977c5e0e6e0f12a9c44015240",
+        "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "ce2b632a04ae33acfb182e226e95ee87f80adcb1f4b06d8b5e3b52883dfdfa81",
+        "Assets/MyAsset/Runtime/GameManager.cs": "3dc472efc58078203087bd6bb71b837e55d92e2a4497c596f1cca285f05f6dd3",
+        "Assets/Tests/EditMode/AICore_TargetSelectorExtendedTests.cs": "b2f2ccf6861a9c51e33605d90464712c31560cff611b92ed57490c18060b58e3",
+        "Assets/Tests/EditMode/Integration_EquipmentRegistrationTests.cs": "e59973d9b092d893890a67e70b35c1920b05ccea1ccb8b43bb172d7ad347e1d0",
+        "Assets/Tests/EditMode/Integration_StatusEffectGameFlowTests.cs": "225f4dbc61eb550b6d83b558fa31160d658fda71da6449dd4ff7645878388d03",
+        "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "118fa5f0808091e2a1d71edde9cb58d9b42dc1e9cc918556539bca5e419f3e7b"
       }
     }
   }

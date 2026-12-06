@@ -89,9 +89,9 @@ namespace Game.Runtime
             _guardPolicy ??= new AIObservedActionPolicy(projectileGuardPolicy);
             _guardObservation ??= new AIObservationContext();
             _guardObservation.BeginSnapshot(observationTick, Time.fixedTime);
-            var data = GameManager.Data;
-            _guardObservation.AddActor(AIActorObservation.Capture(owner, data.GetVitals(owner.Hash),
-                data.GetCombatStats(owner.Hash), data.GetFlags(owner.Hash)));
+            SoACharaDataDic data = GameManager.Data;
+            _guardObservation.AddActor(AIActorObservation.CaptureFromSummary(owner, data.GetVitals(owner.Hash),
+                data.GetActorCombatSummary(owner.Hash), data.GetFlags(owner.Hash)));
             if (!_guardPolicy.TryChoose(_guardObservation, owner, out ActionSlot slot)) { return false; }
 
             ActionCommand command = ActionCommand.FromLegacySlot(slot);

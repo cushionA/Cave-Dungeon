@@ -38,7 +38,7 @@ namespace Game.Core
                 _data.GetBaseStats(ownerHash).abilityFlags = actor.intrinsicFlags;
                 _data.GetGrowth(ownerHash) = actor.growth;
                 _data.GetVitals(ownerHash) = actor.vitals;
-                _data.GetCombatStats(ownerHash) = actor.combat;
+                _data.SetCombatStats(ownerHash, actor.combat);
                 _data.GetFlags(ownerHash).AbilityFlags = actor.publishedFlags;
                 _data.GetEquipmentStatus(ownerHash) = actor.equipment;
             }
