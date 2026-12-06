@@ -32,6 +32,61 @@ namespace Game.Tests.PlayMode
         public IEnumerator AuthoredChain_AcceptedShotStillDetonatesAfterKnightLeavesBlastRadius()
             => RunAuthoredChain(moveTargetAfterRelease: true);
 
+        [UnityTest]
+        public IEnumerator AuthoredCompanionDrill_SisterShootsConfiguredPropAndBlastHitsObservedEnemy()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(k_ScenePath,
+                new LoadSceneParameters(LoadSceneMode.Additive, LocalPhysicsMode.Physics3D));
+            _room = SceneManager.GetSceneByPath(k_ScenePath);
+
+            GameObject drill = Find("Companion explosive drill");
+            Assert.IsFalse(drill.activeSelf);
+            Find("Explosive chain drill").SetActive(false);
+            Find("[PLACEHOLDER] Enemy caster").SetActive(false);
+            CharacterActor3D knight = Find("[PLACEHOLDER] Knight").GetComponent<CharacterActor3D>();
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            CompanionController3D companion = drill.GetComponentInChildren<CompanionController3D>(true);
+            CharacterActor3D sister = companion.GetComponent<CharacterActor3D>();
+            CharacterActor3D enemy = drill.transform.Find("[PLACEHOLDER] Explosive drill target").GetComponent<CharacterActor3D>();
+            ExplosiveProp3D prop = drill.transform.Find("Companion explosive").GetComponent<ExplosiveProp3D>();
+            Assert.IsTrue(companion.HasExplosiveTacticSetup);
+
+            drill.SetActive(true);
+            int enemyHp = GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp;
+            int knightHp = GameManager.Data.GetVitals(knight.Actor.Hash).currentHp;
+            int detonations = 0;
+            prop.OnDetonated.AddListener(() => detonations++);
+            ActionExecutionSystem execution = GameManager.Actions.Execution;
+            long acceptedShot = 0;
+            void ObserveShot(ActionExecutionEvent signal)
+            {
+                if (signal.kind == ActionSignalKind.Started && signal.execution.ownerRef == sister.Actor
+                    && signal.execution.targetRef == enemy.Actor)
+                {
+                    acceptedShot = signal.execution.instanceId;
+                }
+            }
+
+            execution.Changed += ObserveShot;
+            try
+            {
+                for (int step = 0; step < 150 && !prop.HasDetonated; step++)
+                {
+                    yield return new WaitForFixedUpdate();
+                }
+            }
+            finally { execution.Changed -= ObserveShot; }
+
+            Assert.That(acceptedShot, Is.Positive);
+            Assert.That(detonations, Is.EqualTo(1));
+            Assert.That(GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp, Is.LessThan(enemyHp));
+            Assert.That(GameManager.Data.GetVitals(knight.Actor.Hash).currentHp, Is.EqualTo(knightHp));
+            Assert.IsFalse(Find("Trigger explosive").GetComponent<ExplosiveProp3D>().HasDetonated);
+            Assert.IsFalse(Find("Linked explosive").GetComponent<ExplosiveProp3D>().HasDetonated);
+        }
+
         private IEnumerator RunAuthoredChain(bool moveTargetAfterRelease)
         {
             TestSceneHelper.Cleanup();

@@ -598,7 +598,7 @@ CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRang
 
 シスターの個別戦術では、即時行動の「爆発物を撃つ」を使う。シーンの `CompanionController3D` に直進の単発弾 `Explosive Shot` と同室の `Explosive Props` を設定すると、戦術画面で選べる。戦術の保存には `ShootExplosive` の番号を使い、旧2Dの `InteractObject` は廃止済みの行動として読み込む。観測した敵に爆風が届く爆発物を遭遇AIと同じ基準で探し、そのオブジェクトを狙って撃つ。安全な候補がない場合や弾の消費を払えない場合は、次の行動ルールまたは既定行動を評価する。発射時と着弾時には、選んだ爆発物の世代を照合する。 [シスターの戦術](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs)
 
-独立した試作室では開始時に騎士の位置を知らされる敵射手を配置し、既存の直進弾を使う。射手が直接狙うのは起点だけ、騎士に届くのは連動先の爆風だけとする。機能台帳の `use-scene-gimmick` は、この3D爆発物の配置・近接と直撃弾による起爆・遭遇AIの射撃・同室の連動を受入範囲とする。3Dの接触板・レバー・上下移動を含む装置は個別の作者設計で扱う。 [爆発物の連動試作室](../../Assets/Scenes/ExplosiveChain3DTestScene.unity)
+独立した試作室では開始時に騎士の位置を知らされる敵射手を配置し、既存の直進弾を使う。射手が直接狙うのは起点だけ、騎士に届くのは連動先の爆風だけとする。機能台帳の `use-scene-gimmick` は、この3D爆発物の配置・近接と直撃弾による起爆・遭遇AIの射撃・同室の連動を受入範囲とする。シスターの確認では同じ試作室の `Explosive chain drill` と `[PLACEHOLDER] Enemy caster` を無効にし、初期状態で無効の `Companion explosive drill` を有効にする。配置済みのシスターが専用の爆発物を撃ち、その爆風が敵に届く。3Dの接触板・レバー・上下移動を含む装置は個別の作者設計で扱う。 [爆発物の連動試作室](../../Assets/Scenes/ExplosiveChain3DTestScene.unity)
 
 
 ### 3D集団戦で障害を迂回する

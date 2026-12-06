@@ -10347,7 +10347,7 @@
         "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs"
       ],
-      "notes": "現行の3D受入範囲は、作者が配置した爆発物の近接・直撃弾による起爆、遭遇AIの単発直進弾による選択、同じシーンの指定先への連動。分岐・合流・循環で各爆発物が一度だけ起爆し、別の物理空間・無効・未接続の参照は連動しないことを照合した。射撃の予備動作中に味方が連動先へ入ると発射を取り消す。独立した3D試作室では、配置した敵射手の発射と連動順、連動先の爆風でのみ騎士のHPが減ることを確認した。詳細は detonate-native-3d-explosive-prop、aim-native-3d-ai-projectile-at-explosive、chain-native-3d-explosive-props、use-authored-native-3d-explosive-chain-room を参照。 2026-12-01、Unity 6000.6.8f1 Play Mode。#158 c934dabc相当の実装と試験で43件、#191 835f6a0相当の配置と試験で10件が成功し、対象ソースSHA-256は一致。実行ID: goal-feature-db-sol-terrain-green/PlayMode.i1G479Nr、goal-feature-db-sol-authored-explosive-chain-prototype/PlayMode.LQYLqsNF。 旧2Dの検証は activate-observed-gimmick、arm-observed-target-contact-plate、lead-observed-pursuer-to-contact-plate、approach-and-operate-observed-2d-gimmick、detonate-2d-prop-with-melee、detonate-2d-prop-with-projectile、aim-ai-projectile-at-observed-explosive に記録する。3Dの接触板・レバー・上下移動を含む操作点や、爆発物以外の装置は別の作者設計で扱う。 #257でAIが選んだ爆発物の世代を発射前と着弾時に照合する。飛翔中に同じ装置が再有効化された場合は、弾が接触しても起爆しない。 Unity 6000.6.8f1のEditMode 2,253件（EditMode.lV0mRFsa）、PlayMode 749件（PlayMode.kgveVAtu）が成功した。 保存互換の修正後も既存の遭遇AIの射撃と装置世代のPlayMode回帰が成功した（PlayMode.mFEN2Ivo）。",
+      "notes": "現行の3D受入範囲は、作者が配置した爆発物の近接・直撃弾による起爆、遭遇AIの単発直進弾による選択、同じシーンの指定先への連動。分岐・合流・循環で各爆発物が一度だけ起爆し、別の物理空間・無効・未接続の参照は連動しないことを照合した。射撃の予備動作中に味方が連動先へ入ると発射を取り消す。独立した3D試作室では、配置した敵射手の発射と連動順、連動先の爆風でのみ騎士のHPが減ることを確認した。詳細は detonate-native-3d-explosive-prop、aim-native-3d-ai-projectile-at-explosive、chain-native-3d-explosive-props、use-authored-native-3d-explosive-chain-room を参照。 2026-12-01、Unity 6000.6.8f1 Play Mode。#158 c934dabc相当の実装と試験で43件、#191 835f6a0相当の配置と試験で10件が成功し、対象ソースSHA-256は一致。実行ID: goal-feature-db-sol-terrain-green/PlayMode.i1G479Nr、goal-feature-db-sol-authored-explosive-chain-prototype/PlayMode.LQYLqsNF。 旧2Dの検証は activate-observed-gimmick、arm-observed-target-contact-plate、lead-observed-pursuer-to-contact-plate、approach-and-operate-observed-2d-gimmick、detonate-2d-prop-with-melee、detonate-2d-prop-with-projectile、aim-ai-projectile-at-observed-explosive に記録する。3Dの接触板・レバー・上下移動を含む操作点や、爆発物以外の装置は別の作者設計で扱う。 #257でAIが選んだ爆発物の世代を発射前と着弾時に照合する。飛翔中に同じ装置が再有効化された場合は、弾が接触しても起爆しない。 Unity 6000.6.8f1のEditMode 2,253件（EditMode.lV0mRFsa）、PlayMode 749件（PlayMode.kgveVAtu）が成功した。 保存互換の修正後も既存の遭遇AIの射撃と装置世代のPlayMode回帰が成功した（PlayMode.mFEN2Ivo）。 配置済みのシスターが爆発物を撃つ試験は shoot-native-3d-explosive-from-companion-tactic を参照。",
       "verification_hashes": {
         "Assets/MyAsset/Data/PLACEHOLDER_BridgeCaster3D_Info.asset": "7c239cf4658b347361aeb3ad190b9e32842651688ffcfce1227b7b6357f7bf99",
         "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "48213deb34d930d223b9473032fffe24619d9be913d4585de3d9cee71b13918b",
@@ -10360,11 +10360,11 @@
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.ExplosiveShot3D.cs": "28c824c7f6a707e0a8470c84962fe757c1efaaa0ca51b9e1c337c26ee48f2cb7",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "64126ca39dfa325f9afc9ec096146867b15a3269e9532b314d148b4c6e619306",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "b08d5439a4da10ddec33f935c04edfd60f3848ce77e7983febd2fb6bfa32fa9e",
-        "Assets/Scenes/ExplosiveChain3DTestScene.unity": "02994852eaab4580127c7c74b4cea224f3ca5271757acccf63cda77fd29bbb4e",
+        "Assets/Scenes/ExplosiveChain3DTestScene.unity": "0410a0db1511adbc28a6a8091935129cc508dd9312ef294925858c18d8afcb65",
         "Assets/Scenes/ExplosiveChain3DTestScene.unity.meta": "3c807916f56397f3b752a4566e25f4d1f1df1c0b27ff699f583b826ee2bcd20f",
         "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
         "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs": "118419ea9d9567f284edffe75c716c5d424bb562cd0ec8f3fa1683ac11183050",
-        "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs": "b16818c238d176b7c296e0562b9f7e419db5a7869dfc351ccc0f41450933cc58",
+        "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs": "6d9b1f448e95f9b8eb2954035c9702ce454d66400a7ab963c3c9c89ab2041832",
         "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs.meta": "5bc9fd7257cb643ec928b5c4c2a2b7bf407e7389e3a20e5c08dc1a27aad128e7",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ExplosiveProps.cs": "be5a35508a5c0fe65e49ca1e68a6d43dc4c86280dafffcd00e27ed2f7e283820",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "444addd2dcc20cd686e83898f1f2d271d72cfaca870aef23c2abd2029c0c5c8a"
@@ -10383,6 +10383,11 @@
         {
           "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs",
           "symbol": "CompanionAISettingsController.BuildInstantPickerContent",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/Scenes/ExplosiveChain3DTestScene.unity",
+          "symbol": "Companion explosive drill",
           "kind": "entry"
         },
         {
@@ -10454,9 +10459,10 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
-        "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs"
+        "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs"
       ],
-      "notes": "シーンで弾と爆発物候補を設定したシスターが、観測した敵に爆風が届く候補を指定する。戦術画面では新しい即時行動の ShootExplosive を保存する。旧 InteractObject のデータは廃止済みの行動として扱う。爆風に味方が入る場合や射撃の消費不足では、次のルールまたは既定行動を評価する。PlayModeの同室配置で起爆、被害、ガードへの切り替え、着弾前に変わった装置世代の拒否、戦術画面からの保存を確認した。 Unity 6000.6.8f1のEditMode 2,253件（EditMode.lV0mRFsa）、PlayMode 749件（PlayMode.kgveVAtu）が成功した。 レビュー反映後のPlayMode.ebKdlRkpで、複数の装置ルールと、使用できない装置が既定行動のケースを含む関連61件が成功した。 保存互換を見直した後のPlayMode.mFEN2Ivoで、旧番号を保存して読み直しても発砲しないケースを含む関連20件が成功した。",
+      "notes": "シーンで弾と爆発物候補を設定したシスターが、観測した敵に爆風が届く候補を指定する。戦術画面では新しい即時行動の ShootExplosive を保存する。旧 InteractObject のデータは廃止済みの行動として扱う。爆風に味方が入る場合や射撃の消費不足では、次のルールまたは既定行動を評価する。PlayModeの同室配置で起爆、被害、ガードへの切り替え、着弾前に変わった装置世代の拒否、戦術画面からの保存を確認した。 Unity 6000.6.8f1のEditMode 2,253件（EditMode.lV0mRFsa）、PlayMode 749件（PlayMode.kgveVAtu）が成功した。 レビュー反映後のPlayMode.ebKdlRkpで、複数の装置ルールと、使用できない装置が既定行動のケースを含む関連61件が成功した。 保存互換を見直した後のPlayMode.mFEN2Ivoで、旧番号を保存して読み直しても発砲しないケースを含む関連20件が成功した。 #257の3D試作室で、初期状態は無効のシスター用区画を有効化し、設定済みの爆発物を撃って観測対象の敵に爆風が届くことを確認した（PlayMode.issue257-normalized）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "52c54ee0dcd1c5ccc46afeb69d421eaf386ef2bd99201a21fdfa23e1d536eca3",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "a461fea22920ada15e58a942273af59351b0f0cea9e01d979707795d3855202e",
@@ -10464,6 +10470,9 @@
         "Assets/MyAsset/Core/AI/RuleBuilder/ActionSlotLabelTable.cs": "011483ba9a9080602a8a4c5da257d9762b834c7b3db35b8ba9b59c849f370a6b",
         "Assets/MyAsset/Core/Actions/ActionCommand.cs": "f749b213e492d9380bdd37e8c257329f62b00751eaa36ed694291be1da6ea93a",
         "Assets/MyAsset/Core/Common/Enums.cs": "c89d72e762172549b8649e22403108037c2560cbd72a6762f3e1cc78aa98dc61",
+        "Assets/MyAsset/Data/PLACEHOLDER_BridgeCaster3D_Info.asset": "7c239cf4658b347361aeb3ad190b9e32842651688ffcfce1227b7b6357f7bf99",
+        "Assets/MyAsset/Data/PLACEHOLDER_GroupBattleSisterInfo3D.asset": "c08eda184c21fb973bcde71e4d6a59eb337efd0e669c7d2ef057deb44d3245e1",
+        "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "48213deb34d930d223b9473032fffe24619d9be913d4585de3d9cee71b13918b",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "ed9c6b1005554e16d8ce43b123b4659a463499f59c68397353858a4f052a4d76",
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "b3ebe0edda93b21e7f2f57cfb66a34c9e2d5ff3c183d89c5b394d79f82cfc08e",
         "Assets/MyAsset/Runtime/AI/EncounterExplosiveAim3D.cs": "38829304bd8181fdae4245b68dc55646e6fad575a854b974c0c39fdc57446ac2",
@@ -10473,9 +10482,11 @@
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "64126ca39dfa325f9afc9ec096146867b15a3269e9532b314d148b4c6e619306",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "b08d5439a4da10ddec33f935c04edfd60f3848ce77e7983febd2fb6bfa32fa9e",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs": "23660be462632fd090c9a5aa4379f26d7a894064e4dce95cc4a672a395d6826a",
+        "Assets/Scenes/ExplosiveChain3DTestScene.unity": "0410a0db1511adbc28a6a8091935129cc508dd9312ef294925858c18d8afcb65",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "df8a3aec1c289842c4a30ebf9ecfbb67060b005bc5e660e167ff1bccb9c478e3",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "6880231ce3a095d7c576140b6fec3ec37356d49a6aab56c9baf4fbb276b5b665",
-        "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs": "118419ea9d9567f284edffe75c716c5d424bb562cd0ec8f3fa1683ac11183050"
+        "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs": "118419ea9d9567f284edffe75c716c5d424bb562cd0ec8f3fa1683ac11183050",
+        "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs": "6d9b1f448e95f9b8eb2954035c9702ce454d66400a7ab963c3c9c89ab2041832"
       }
     }
   },
@@ -10527,20 +10538,20 @@
       "tests": [
         "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs"
       ],
-      "notes": "独立の試作室で、既存の直進弾を使う敵射手の有効フェーズ、起点から連動先への起爆順、起点では騎士のHPが減らず連動先で減ることを確認した。Unity 6000.6.8f1のPlayModeで試作室1件と既存9件が成功。 13437c0 の PlayMode でこの経路の登録済みフィクスチャが成功（PlayMode.argzoId3）。 ed1d887 の PlayMode で登録済みフィクスチャが成功（PlayMode.9sX4urEo）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。",
+      "notes": "独立の試作室で、既存の直進弾を使う敵射手の有効フェーズ、起点から連動先への起爆順、起点では騎士のHPが減らず連動先で減ることを確認した。Unity 6000.6.8f1のPlayModeで試作室1件と既存9件が成功。 13437c0 の PlayMode でこの経路の登録済みフィクスチャが成功（PlayMode.argzoId3）。 ed1d887 の PlayMode で登録済みフィクスチャが成功（PlayMode.9sX4urEo）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 #257のシスター用区画を追加した3D試作室で、既存の敵射手の連動と発射後に騎士が爆風外へ移動する回帰が成功した（PlayMode.issue257-normalized）。",
       "verification_hashes": {
         "Assets/MyAsset/Data/PLACEHOLDER_BridgeCaster3D_Info.asset": "7c239cf4658b347361aeb3ad190b9e32842651688ffcfce1227b7b6357f7bf99",
-        "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "9c139b54301cf9edab6666ddc8c7df1b78cc98d022d3e67e60f6a02a85d8f54a",
+        "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "48213deb34d930d223b9473032fffe24619d9be913d4585de3d9cee71b13918b",
         "Assets/MyAsset/Data/PlayerInfo.asset": "5e28c3f72629909532b53a237309213490f45632c090678b1a64db64db45ba3a",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "0de491833ee7ede0ec6ebb8ae93649f854421e08aa7cff8020a67b2635ecfd77",
-        "Assets/MyAsset/Runtime/AI/EncounterExplosiveAim3D.cs": "7e352178e46cb3079b4a39af977daa9718d5c1c388625c1904cb793e399ded50",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
-        "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "523a01e315ae91cba7eb2261ed57c206f8d1c64450f1e450231b158bf9d06646",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.ExplosiveShot3D.cs": "9af8795630dbe2749ea189ff7c6b8f26126ba29474fe23f679fdf9e333b05a0c",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "fd83d68f393ab572e326288dd09a21ba096c0d062ac692555ca822293e376361",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "ad1e22723eb40ea1e8a3f63c77ffc73e4a8bcd197c29a75d848231b06f9587ad",
-        "Assets/Scenes/ExplosiveChain3DTestScene.unity": "1200287017f636e26901d83d2e1f90e2d128ddce40c1ece5e706a7c7a7f4cf09",
-        "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs": "b16818c238d176b7c296e0562b9f7e419db5a7869dfc351ccc0f41450933cc58"
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "bee66323b337a090db3e3a239837e3bf70a8fb78c07f4b564889b2d69414ec2e",
+        "Assets/MyAsset/Runtime/AI/EncounterExplosiveAim3D.cs": "38829304bd8181fdae4245b68dc55646e6fad575a854b974c0c39fdc57446ac2",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "74110ac16fd8fc17aeecf04364caa368b7de75e9d29df2ec48e0e55d78667e0e",
+        "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "e49583204a98fb896e904a40eaf4e95a40a7f37130bc6ef77518af9465e48427",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.ExplosiveShot3D.cs": "28c824c7f6a707e0a8470c84962fe757c1efaaa0ca51b9e1c337c26ee48f2cb7",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "64126ca39dfa325f9afc9ec096146867b15a3269e9532b314d148b4c6e619306",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "b08d5439a4da10ddec33f935c04edfd60f3848ce77e7983febd2fb6bfa32fa9e",
+        "Assets/Scenes/ExplosiveChain3DTestScene.unity": "0410a0db1511adbc28a6a8091935129cc508dd9312ef294925858c18d8afcb65",
+        "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs": "6d9b1f448e95f9b8eb2954035c9702ce454d66400a7ab963c3c9c89ab2041832"
       }
     }
   },
