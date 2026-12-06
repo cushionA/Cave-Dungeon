@@ -203,7 +203,10 @@ namespace Game.Runtime
                 if (effect.voice != null) { effect.voice.effect = null; effect.voice = null; }
                 if (effect.root != null)
                 {
-                    if (effect.idle == null) { Destroy(effect.root); }
+                    if (effect.idle == null || effect.idle.Count >= PooledCombatVisual3D.k_MaxIdlePerPrefab)
+                    {
+                        Destroy(effect.root);
+                    }
                     else
                     {
                         effect.state.Clear();
