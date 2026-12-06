@@ -6625,7 +6625,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
-          "symbol": "EncounterCombat3D.IssueOpeningEnemyRally",
+          "symbol": "EncounterCombat3D.FixedUpdate",
           "kind": "call"
         },
         {
@@ -6651,7 +6651,7 @@
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "現行3D遠征で接続済みの号令と報告を対象とする。騎士・敵指揮官の集団戦集合、指定前衛の現在の目撃から始まる敵集合、集団戦の集中攻撃と地点防衛、騎士の探索集合・集中攻撃・地点防衛、配置済み出撃会話からのシスターのモード同期を、それぞれ既存の受付へ接続する。号令ID・発令権限・担当世代・発令元セッションを照合し、集団戦の配置数と個体別の応答を区別する。Unity 6000.6.8f1の9b81185のPlayMode 92件と、変更のない探索・会話経路の75e5e0bのPlayMode 109件の該当ケースを照合した。個体が自発的に支援を求める機能は、現行の作者設定に発信・受信経路がないため、発信条件と受信資格を設定する別の将来項目とする。",
+      "notes": "現行3D遠征で接続済みの号令と報告を対象とする。開幕集合の提案は `EncounterCombat3D.FixedUpdate` が `EncounterCombat3D.Command.cs` の `EvaluateOpeningEnemyRally` を呼んで評価する。騎士・敵指揮官の集団戦集合、指定前衛の現在の目撃から始まる敵集合、集団戦の集中攻撃と地点防衛、騎士の探索集合・集中攻撃・地点防衛、配置済み出撃会話からのシスターのモード同期を、それぞれ既存の受付へ接続する。号令ID・発令権限・担当世代・発令元セッションを照合し、集団戦の配置数と個体別の応答を区別する。Unity 6000.6.8f1の9b81185のPlayMode 92件と、変更のない探索・会話経路の75e5e0bのPlayMode 109件の該当ケースを照合した。個体が自発的に支援を求める機能は、現行の作者設定に発信・受信経路がないため、発信条件と受信資格を設定する別の将来項目とする。",
       "verification_hashes": {
         "Assets/Integration/ExpeditionDialogueActions.cs": "fe961a583bcac3238a3ffaa8a71ee208fd937a5818ce8a168cd85b88cab2d1cc",
         "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
@@ -10247,7 +10247,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs",
-          "symbol": "EncounterCombatant3D.HoldProjectileGuard",
+          "symbol": "EncounterCombatant3D.HoldReactiveGuard",
           "kind": "call"
         },
         {
@@ -10686,7 +10686,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
-          "symbol": "EncounterCombat3D.TryChooseTarget",
+          "symbol": "EncounterCombat3D.Drive",
           "kind": "read"
         },
         {
@@ -10720,7 +10720,7 @@
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs"
       ],
-      "notes": "作者が種ID、3Dプレハブ、出現位置と追従先を設定し、シスターから確定済み通常編成を呼ぶ。同種を別々の世代として登録し、配置不可や途中離脱では出撃全体を巻き戻す。会話から出撃した工兵が通常探索で騎士に追いつき、出撃時の登録世代を保つ。移動を妨げる状態では停止し、集団戦が移動を担当する間は戦闘側に従う。本編のシスターと出撃イベントは制作時に指定する。作者指定の中継点がある区画の徒歩迂回はfollow-knight-around-3d-obstaclesで接続した。集団戦の開始・終了を両方の固定更新の間に起こし、呼び出し順を入れ替えても実際の移動量が1ステップ分になることを確認した。無効な追従距離は一度だけ警告し、設定を直すと同じ個体で追従を再開する。 通常召喚が同行先を失った場合も重力と接地を進め、同行先の再登録でも同じ召喚世代を保持した。 Unity 6000.6.8f1で対象ブランチの召喚・遠征依頼PlayMode 21件が成功。同種2体が別々の敵を標的にして実行を開始することを確認。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 Unity 6000.6.8f1 の PlayMode.ZD681j7m で再検証。遠征モックで先読みした工兵Prefabから生成し、元の攻撃モーションを保ったことを確認した。 Unity 6000.6.8f1 の PlayMode.vT3j7469 で再検証。Addressables移行と3D戦闘の変更を統合した状態で確認した。",
+      "notes": "作者が種ID、3Dプレハブ、出現位置と追従先を設定し、シスターから確定済み通常編成を呼ぶ。遭遇中は `EncounterCombat3D.Drive` が `EncounterObservation3D.TryChooseSighting` を呼んで攻撃対象を選ぶ。同種を別々の世代として登録し、配置不可や途中離脱では出撃全体を巻き戻す。会話から出撃した工兵が通常探索で騎士に追いつき、出撃時の登録世代を保つ。移動を妨げる状態では停止し、集団戦が移動を担当する間は戦闘側に従う。本編のシスターと出撃イベントは制作時に指定する。作者指定の中継点がある区画の徒歩迂回はfollow-knight-around-3d-obstaclesで接続した。集団戦の開始・終了を両方の固定更新の間に起こし、呼び出し順を入れ替えても実際の移動量が1ステップ分になることを確認した。無効な追従距離は一度だけ警告し、設定を直すと同じ個体で追従を再開する。 通常召喚が同行先を失った場合も重力と接地を進め、同行先の再登録でも同じ召喚世代を保持した。 Unity 6000.6.8f1で対象ブランチの召喚・遠征依頼PlayMode 21件が成功。同種2体が別々の敵を標的にして実行を開始することを確認。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 Unity 6000.6.8f1 の PlayMode.ZD681j7m で再検証。遠征モックで先読みした工兵Prefabから生成し、元の攻撃モーションを保ったことを確認した。 Unity 6000.6.8f1 の PlayMode.vT3j7469 で再検証。Addressables移行と3D戦闘の変更を統合した状態で確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs": "caf061ce01c920367b375a2c9f88b0b1063f0d7eddf1f72e1a81c7a3b372108b",
         "Assets/MyAsset/Data/PLACEHOLDER_DrillEngineer3D.prefab": "81a5b05a7669e3f75917238dc222d1df8707b2f95d258068502fa59719ad186d",
@@ -11686,18 +11686,13 @@
           "kind": "read"
         },
         {
-          "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
-          "symbol": "EncounterSession3D.NotifyEnded",
-          "kind": "event"
-        },
-        {
           "file": "Assets/MyAsset/Core/World/Challenge/ChallengeRunner.cs",
           "symbol": "ChallengeRunner.Complete / Abort",
           "kind": "write"
         },
         {
-          "file": "Assets/MyAsset/Runtime/World/EncounterGoal3D.cs",
-          "symbol": "EncounterGoal3D.NotifyEnded",
+          "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
+          "symbol": "EncounterSession3D.NotifyEnded",
           "kind": "event"
         },
         {
@@ -13330,7 +13325,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs",
-          "symbol": "ExpeditionAutosave3D.LateUpdate",
+          "symbol": "ExpeditionAutosave3D.SaveOnNextFrame",
           "kind": "call"
         },
         {
