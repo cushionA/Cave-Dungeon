@@ -40,7 +40,7 @@ namespace Game.Runtime
         private long _modeAttempt;
         private ushort _modeBeforeOrder;
         private string _manualModeToSubmit;
-        private int _manualModeDeadline;
+        private double? _manualModeDeadline;
         private CompanionAIConfig? _nextConfig;
         private int _modeTick;
         private long _tick;
@@ -105,7 +105,7 @@ namespace Game.Runtime
                 ? timeout : CompanionAIConfig.k_DefaultManualOverrideTimeoutSeconds;
             _modes.Withdraw(ModeProposalSource.Manual);
             _manualModeToSubmit = decisionModeId;
-            _manualModeDeadline = TickAfter(seconds, Time.fixedDeltaTime);
+            _manualModeDeadline = Time.timeAsDouble + seconds;
         }
 
         private int TickAfter(float seconds, float deltaTime)
@@ -117,13 +117,8 @@ namespace Game.Runtime
         private void SubmitManualMode()
         {
             if (_manualModeToSubmit == null) { return; }
-            if (_modeTick > _manualModeDeadline)
-            {
-                _manualModeToSubmit = null;
-                return;
-            }
             if (!_modes.TryGetModeId(_manualModeToSubmit, out ushort modeId)) { return; }
-            _modes.Submit(new ModeProposal(modeId, ModeProposalSource.Manual, _manualModeDeadline), _modeTick);
+            _modes.Submit(new ModeProposal(modeId, ModeProposalSource.Manual), _modeTick);
             _manualModeToSubmit = null;
         }
 
@@ -148,6 +143,7 @@ namespace Game.Runtime
         {
             _needsActorScan = GetActorScanRequirements(config);
             _modes.SetModes(config.modes, config.modeTransitionRules, _modeTick, preserveCurrentMode);
+            if (_manualModeToSubmit == null) { _manualModeDeadline = null; }
             _judgment.ResetTargetAfterModeConfiguration();
         }
 
@@ -212,6 +208,12 @@ namespace Game.Runtime
             bool evaluateActions, bool evaluateAutonomous = true)
         {
             _modeTick++;
+            if (_manualModeDeadline is double deadline && Time.timeAsDouble >= deadline)
+            {
+                _manualModeDeadline = null;
+                _manualModeToSubmit = null;
+                _modes.Withdraw(ModeProposalSource.Manual);
+            }
             if (_nextConfig.HasValue && permitModeChange && CanChangeMode())
             {
                 ApplyConfig(_nextConfig.Value);
