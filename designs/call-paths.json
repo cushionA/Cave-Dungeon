@@ -11482,7 +11482,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/UI/ProjectileLockWarningHud3D.cs",
-          "symbol": "ProjectileWarningOverlay.DrawWarnings",
+          "symbol": "ProjectileWarningOverlay.UpdateArcTransforms / DrawWarning",
           "kind": "output"
         }
       ],

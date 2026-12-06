@@ -191,8 +191,50 @@ namespace Game.Tests.PlayMode
             GameManager.Currency.Add(37);
             yield return null;
             yield return null;
-            Assert.That(root.Q<Label>("hud-knight-vitals").text, Does.Contain("HP 71/").And.Contain("MP 21/").And.Contain("ST 33/"));
-            Assert.That(root.Q<Label>("hud-sister-vitals").text, Does.Contain("HP 43/"));
+            Label knightHp = root.Q<Label>("hud-knight-hp-value");
+            Label knightMp = root.Q<Label>("hud-knight-mp-value");
+            Label knightStamina = root.Q<Label>("hud-knight-stamina-value");
+            VisualElement knightHpFill = root.Q("hud-knight-hp");
+            Assert.That(knightHp.text, Does.StartWith("HP 71/"));
+            Assert.That(knightMp.text, Does.StartWith("　MP 21/"));
+            Assert.That(knightStamina.text, Does.StartWith("　ST 33/"));
+            Assert.That(root.Q<Label>("hud-sister-hp-value").text, Does.StartWith("HP 43/"));
+            Assert.That(knightHpFill.usageHints & UsageHints.DynamicTransform, Is.EqualTo(UsageHints.DynamicTransform));
+            Assert.That(knightHpFill.style.width.keyword, Is.EqualTo(StyleKeyword.Null));
+            StyleScale hpScale = knightHpFill.style.scale;
+            float previousTimeScale = Time.timeScale;
+            Time.timeScale = 0f;
+            try
+            {
+                GameManager.Data.GetVitals(k).currentStamina = 34;
+                yield return null;
+                yield return null;
+                Assert.That(knightStamina.text, Does.StartWith("　ST 34/"));
+                Assert.That(knightHp.text, Does.StartWith("HP 71/"));
+                Assert.That(knightMp.text, Does.StartWith("　MP 21/"));
+                Assert.That(knightHpFill.style.scale, Is.EqualTo(hpScale));
+
+                VisualElement knightRow = root.Q("hud-knight");
+                GameManager.Data.GetFlags(k).IsVanished = true;
+                yield return null;
+                yield return null;
+                Assert.That(knightRow.style.display.value, Is.EqualTo(DisplayStyle.None));
+                GameManager.Data.GetVitals(k).currentHp = 64;
+                GameManager.Data.GetVitals(k).currentMp = 17;
+                GameManager.Data.GetVitals(k).currentStamina = 29;
+                GameManager.Data.GetFlags(k).IsVanished = false;
+                yield return null;
+                yield return null;
+                Assert.That(knightRow.style.display.value, Is.EqualTo(DisplayStyle.Flex));
+                Assert.That(knightHp.text, Does.StartWith("HP 64/"));
+                Assert.That(knightMp.text, Does.StartWith("　MP 17/"));
+                Assert.That(knightStamina.text, Does.StartWith("　ST 29/"));
+                Assert.That(knightHpFill.style.scale, Is.Not.EqualTo(hpScale));
+            }
+            finally
+            {
+                Time.timeScale = previousTimeScale;
+            }
             Assert.That(root.Q("hud-sister-effects").childCount, Is.GreaterThan(0));
             Assert.That(root.Q("hud-knight-effects").childCount, Is.Zero);
             Assert.That(root.Q<Label>("hud-currency").text, Does.Contain(GameManager.Currency.Balance.ToString()));

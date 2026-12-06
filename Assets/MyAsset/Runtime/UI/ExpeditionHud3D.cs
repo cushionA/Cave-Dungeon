@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Game.Core;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -16,39 +18,79 @@ namespace Game.Runtime
 
         private sealed class PartyMember
         {
-            private readonly VisualElement _panel;
-            private readonly Label _vitals;
-            private readonly VisualElement _hp;
-            private readonly StatusEffectIconStrip _effects;
-            private readonly bool _showStamina;
-            private (int hp, int maxHp, int mp, int maxMp, int stamina, int maxStamina)? _shown;
+            private const string k_HpPrefix = "HP ";
+            private const string k_MpPrefix = "　MP ";
+            private const string k_StaminaPrefix = "　ST ";
+            private const int k_MaxInt32TextLength = 11;
+            private const int k_RatioTextLength = 2 * k_MaxInt32TextLength + 1;
 
-            internal PartyMember(VisualElement root, string id, bool showStamina)
+            private readonly VisualElement _panel;
+            private readonly Label _hpValue, _mpValue, _staminaValue;
+            private readonly VisualElement _hpFill;
+            private readonly StatusEffectIconStrip _effects;
+            private (int current, int maximum)? _shownHp, _shownMp, _shownStamina;
+
+            internal PartyMember(VisualElement root, string id)
             {
                 _panel = root.Q($"hud-{id}");
-                _vitals = _panel.Q<Label>($"hud-{id}-vitals");
-                _hp = _panel.Q($"hud-{id}-hp");
+                _hpValue = _panel.Q<Label>($"hud-{id}-hp-value");
+                _mpValue = _panel.Q<Label>($"hud-{id}-mp-value");
+                _staminaValue = _panel.Q<Label>($"hud-{id}-stamina-value");
+                _hpValue.EnsureTextCapacity(k_HpPrefix.Length + k_RatioTextLength);
+                _mpValue.EnsureTextCapacity(k_MpPrefix.Length + k_RatioTextLength);
+                _staminaValue?.EnsureTextCapacity(k_StaminaPrefix.Length + k_RatioTextLength);
+                _hpFill = _panel.Q($"hud-{id}-hp");
                 _effects = new StatusEffectIconStrip(_panel.Q($"hud-{id}-effects"));
-                _showStamina = showStamina;
             }
 
             internal void Refresh(ActorRef actor)
             {
                 bool visible = actor.IsValid && !GameManager.Data.GetFlags(actor.Hash).IsVanished;
                 Show(_panel, visible);
-                if (!visible) { if (_shown.HasValue) { _effects.Clear(); _shown = null; } return; }
-                CharacterVitals v = GameManager.Data.GetVitals(actor.Hash);
-                (int hp, int maxHp, int mp, int maxMp, int stamina, int maxStamina) values =
-                    (v.currentHp, v.maxHp, Mathf.CeilToInt(v.currentMp), v.maxMp,
-                    _showStamina ? Mathf.CeilToInt(v.currentStamina) : 0, _showStamina ? Mathf.CeilToInt(v.maxStamina) : 0);
-                if (_shown != values)
+                if (!visible)
                 {
-                    _shown = values;
-                    _hp.style.width = Length.Percent(100f * HudDataProvider.CalculateBarRatio(v.currentHp, v.maxHp));
-                    _vitals.text = $"HP {values.hp}/{values.maxHp}　MP {values.mp}/{values.maxMp}"
-                        + (_showStamina ? $"　ST {values.stamina}/{values.maxStamina}" : string.Empty);
+                    if (_shownHp.HasValue)
+                    {
+                        _effects.Clear();
+                        _shownHp = _shownMp = _shownStamina = null;
+                    }
+                    return;
+                }
+                CharacterVitals v = GameManager.Data.GetVitals(actor.Hash);
+                if (_shownHp != (v.currentHp, v.maxHp))
+                {
+                    _shownHp = (v.currentHp, v.maxHp);
+                    SetHpFill(_hpFill, v.currentHp, v.maxHp);
+                    SetVitalText(_hpValue, k_HpPrefix, v.currentHp, v.maxHp);
+                }
+                int mp = Mathf.CeilToInt(v.currentMp);
+                if (_shownMp != (mp, v.maxMp))
+                {
+                    _shownMp = (mp, v.maxMp);
+                    SetVitalText(_mpValue, k_MpPrefix, mp, v.maxMp);
+                }
+                if (_staminaValue != null)
+                {
+                    int stamina = Mathf.CeilToInt(v.currentStamina);
+                    int maxStamina = Mathf.CeilToInt(v.maxStamina);
+                    if (_shownStamina != (stamina, maxStamina))
+                    {
+                        _shownStamina = (stamina, maxStamina);
+                        SetVitalText(_staminaValue, k_StaminaPrefix, stamina, maxStamina);
+                    }
                 }
                 _effects.Sync(GameManager.StatusEffects?.Store, actor.Hash, GameManager.StatusEffectCatalog);
+            }
+
+            private static void SetVitalText(Label label, string prefix, int current, int maximum)
+            {
+                Span<char> text = stackalloc char[prefix.Length + k_RatioTextLength];
+                prefix.AsSpan().CopyTo(text);
+                current.TryFormat(text[prefix.Length..], out int currentLength, provider: CultureInfo.InvariantCulture);
+                int separator = prefix.Length + currentLength;
+                text[separator] = '/';
+                maximum.TryFormat(text[(separator + 1)..], out int maximumLength, provider: CultureInfo.InvariantCulture);
+                label.SetText(text[..(separator + 1 + maximumLength)]);
             }
         }
 
@@ -81,8 +123,8 @@ namespace Game.Runtime
                 _root = root;
                 if (root != null)
                 {
-                    _knightRow = new PartyMember(root, "knight", true);
-                    _sisterRow = new PartyMember(root, "sister", false);
+                    _knightRow = new PartyMember(root, "knight");
+                    _sisterRow = new PartyMember(root, "sister");
                     _currency = root.Q<Label>("hud-currency");
                     _cooperation = root.Q<Label>("hud-cooperation");
                     _order = root.Q<Label>("hud-order");
@@ -138,9 +180,18 @@ namespace Game.Runtime
             int phase = encounter.CurrentPhase;
             Show(_bossPanel, true);
             if (_bossStatus == (v.currentHp, v.maxHp, phase)) { return; }
+            if (!_bossStatus.HasValue || _bossStatus.Value.hp != v.currentHp || _bossStatus.Value.maxHp != v.maxHp)
+            {
+                SetHpFill(_bossHp, v.currentHp, v.maxHp);
+            }
             _bossStatus = (v.currentHp, v.maxHp, phase);
-            _bossHp.style.width = Length.Percent(100f * HudDataProvider.CalculateBarRatio(v.currentHp, v.maxHp));
             _boss.text = $"{bossName}　{encounter.CurrentPhaseName}　HP {v.currentHp}/{v.maxHp}";
+        }
+
+        private static void SetHpFill(VisualElement fill, int current, int maximum)
+        {
+            float ratio = HudDataProvider.CalculateBarRatio(current, maximum);
+            fill.style.scale = new Scale(new Vector3(ratio, 1f, 1f));
         }
 
         private bool InArena()

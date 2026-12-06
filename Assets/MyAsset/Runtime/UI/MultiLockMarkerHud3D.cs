@@ -60,7 +60,7 @@ namespace Game.Runtime
                     || !PlayerCharacterInput3D.TryGetMarkPosition(targets[i], out Vector3 world)
                     || !PlayerCharacterInput3D.TryProjectMark(camera, world, out Vector2 screen))
                 {
-                    marker.style.display = DisplayStyle.None;
+                    if (marker.style.display.value != DisplayStyle.None) { marker.style.display = DisplayStyle.None; }
                     continue;
                 }
                 PlaceMultiLockMarker(_root, marker, screen);
@@ -69,8 +69,14 @@ namespace Game.Runtime
 
         internal static VisualElement CreateMultiLockMarker()
         {
-            VisualElement marker = new VisualElement { pickingMode = PickingMode.Ignore };
+            VisualElement marker = new VisualElement
+            {
+                pickingMode = PickingMode.Ignore,
+                usageHints = UsageHints.DynamicTransform
+            };
             marker.style.position = Position.Absolute;
+            marker.style.left = 0;
+            marker.style.top = 0;
             marker.style.display = DisplayStyle.None;
             marker.style.width = LockMarkerSize;
             marker.style.height = LockMarkerSize;
@@ -87,9 +93,8 @@ namespace Game.Runtime
         {
             Vector2 panel = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(screen.x, Screen.height - screen.y));
             Vector2 position = root.WorldToLocal(panel);
-            marker.style.left = position.x - LockMarkerSize / 2f;
-            marker.style.top = position.y - LockMarkerSize / 2f;
-            marker.style.display = DisplayStyle.Flex;
+            marker.style.translate = new Translate(position.x - LockMarkerSize / 2f, position.y - LockMarkerSize / 2f, 0f);
+            if (marker.style.display.value != DisplayStyle.Flex) { marker.style.display = DisplayStyle.Flex; }
         }
     }
 }

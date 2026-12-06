@@ -4,4 +4,7 @@
 .expedition-detail { font-size: 15px; }
 .expedition-boss { margin-top: 80px; display: none; color: rgb(255, 219, 187); -unity-font-style: bold; font-size: 19px; }
 
+.expedition-vitals { flex-direction: row; padding-left: 4px; padding-right: 4px; }
+.expedition-vitals > .unity-label { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
 .expedition-hp-bar { height: 5px; }
+.expedition-hp-bar > .bar-fill { transform-origin: left center; transition-property: scale; }
