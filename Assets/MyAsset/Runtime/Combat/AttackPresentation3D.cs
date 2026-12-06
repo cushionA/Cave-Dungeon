@@ -28,13 +28,13 @@ namespace Game.Runtime
 
         private const int k_MaxVoices = 32;
         private const float k_DefaultEffectLifetime = 1.25f;
-        private static readonly Dictionary<Scene, AttackPresentation3D> s_Pools = new();
+        private static readonly Dictionary<SceneHandle, AttackPresentation3D> s_Pools = new();
         private readonly List<Voice> _playing = new(k_MaxVoices);
         private readonly Stack<Voice> _available = new(k_MaxVoices);
         private readonly Dictionary<GameObject, Stack<Effect>> _idleEffects = new();
         private readonly List<Effect> _playingEffects = new();
         private Transform _inactiveParent;
-        private Scene _scene;
+        private SceneHandle _sceneHandle;
 
         internal static void Play(Scene scene, Vector3 position, Quaternion rotation, in AttackPresentationCue cue)
         {
@@ -42,13 +42,14 @@ namespace Game.Runtime
             GameObject effect = GameManager.ResolveCombatPrefab3D(cue.EffectPrefabGuid, cue.Effect);
             if (cue.Sound == null && effect == null) { return; }
 
-            if (!s_Pools.TryGetValue(scene, out AttackPresentation3D pool))
+            SceneHandle sceneHandle = scene.handle;
+            if (!s_Pools.TryGetValue(sceneHandle, out AttackPresentation3D pool))
             {
                 GameObject root = CreateSceneRoot(scene, "[Attack Presentation 3D]");
                 if (root == null) { return; }
                 pool = root.AddComponent<AttackPresentation3D>();
-                pool._scene = scene;
-                s_Pools.Add(scene, pool);
+                pool._sceneHandle = sceneHandle;
+                s_Pools.Add(sceneHandle, pool);
             }
             Voice voice = cue.Sound != null ? pool.PlayVoice(position, rotation, cue.Sound) : null;
             if (effect != null) { pool.PlayEffect(effect, position, rotation, voice); }
@@ -229,9 +230,9 @@ namespace Game.Runtime
 
         private void OnDestroy()
         {
-            if (s_Pools.TryGetValue(_scene, out AttackPresentation3D pool) && ReferenceEquals(pool, this))
+            if (s_Pools.TryGetValue(_sceneHandle, out AttackPresentation3D pool) && ReferenceEquals(pool, this))
             {
-                s_Pools.Remove(_scene);
+                s_Pools.Remove(_sceneHandle);
             }
         }
     }
