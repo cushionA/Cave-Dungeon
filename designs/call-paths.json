@@ -4836,7 +4836,7 @@
       "title": "現在値と設定を列に分け、素体をハッシュで保管する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/GameManager/GameManagerCore.cs",
@@ -4892,7 +4892,22 @@
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs",
         "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs"
       ],
-      "notes": "登録時に現在値、上限とレベル、回復設定、戦闘値、状態異常耐性を個別の列に格納する。装備・成長では更新後の戦闘要約も同じ行に確定する。素体全体はハッシュをキーに保管し、攻撃や道具の計算には列に写した値を使う。行の詰め替えとハッシュ再利用、行動の消費による設定の上書き防止、生成列の型とサイズを確認するテストを用意した。Unityの結果は取得後に記録する。"
+      "notes": "登録時に現在値、上限とレベル、回復設定、戦闘値、状態異常耐性を個別の列に格納する。装備・成長では更新後の戦闘要約も同じ行に確定する。素体全体はハッシュをキーに保管し、攻撃や道具の計算には列に写した値を使う。行の詰め替えとハッシュ再利用、行動の消費による設定の上書き防止、生成列の型とサイズを確認するテストを用意した。Unity 6000.6.8f1の統合差分でEditMode 2,261件とPlayMode 759件が成功した。失敗0件。型サイズは現在値16 B、上限とレベル20 B、回復設定8 B、戦闘値104 B、状態異常耐性188 B、素体から生成列に写した攻撃値・能力値52 B。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "dc4d59ed662eebd3e0c341d3a12d073766fb660b47a0f73c30feeb8548498dba",
+        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs": "4aaaec8ff371993ddb6c4de01cc30e2d261d5ba91cb8042c0f48828dc50ecb75",
+        "Assets/MyAsset/Core/Actions/SoAExecutionWorld.cs": "52d39c0a904a44158e1f0c43e8c5087c83ec4e6abacb801bbb088ed95a95a61a",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "5aa083156e29777b0fc89d02d47ba3b12fdad88d6ca5e69d6e9eb7b025d6825d",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3e3a887a21abb87a1dd26dc76c2ddac40f86ffcd0d244c2b958d1679c60e7671",
+        "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "944fb5edf637ee4508b98f679fbd99ddb98a3ea3b48ac24b0d86ee4b5290da4c",
+        "Assets/MyAsset/Core/Equipment/SoAEquipmentWorld.cs": "682a292c92ebf0160ab696f9de7151f7c37389cfa8485cfeb78100df07a39fdf",
+        "Assets/Tests/EditMode/DataContainerSoACoreTests.cs": "3daaba66b0b09cfa1ae49671d028b0e1e182d8e252815186c99d11707dbbf9e6",
+        "Assets/Tests/EditMode/SoAValueBoundaryTests.cs": "d5330d82a84f9586e7b1b77a1d9d79b768e8385c3493b1c0de54b3b2b58c5593",
+        "Assets/Tests/EditMode/Integration_EquipmentRegistrationTests.cs": "29f2989eb2eaf8f3f5e8766dcda44c6f84fc65297466e00e642b0fd92b1e22ae",
+        "Assets/Tests/EditMode/Integration_CharacterRegistrationTests.cs": "9294a14aa0b1defad0782881cb4824872f0e775ce3856b82a0d4174d3f4e9cff",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02",
+        "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs": "c176f4616a8e251e2a103da7d171207880bb688bc49b57ed98b7a15bc8e0816a"
+      }
     }
   },
   {
