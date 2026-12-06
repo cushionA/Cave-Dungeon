@@ -7,15 +7,24 @@ namespace Game.Core
     public sealed class ActorRegistry
     {
         private readonly Dictionary<int, ActorRef> _active = new Dictionary<int, ActorRef>();
-        private long _nextGeneration = 1;
+        private uint _lastGeneration;
 
         public ActorRef Register(int hash)
         {
             if (hash == 0) { throw new ArgumentOutOfRangeException(nameof(hash), "Zero is reserved for no actor."); }
             if (_active.ContainsKey(hash)) { throw new ArgumentException("Actor is already registered.", nameof(hash)); }
-            ActorRef actor = new ActorRef(hash, _nextGeneration++);
+            EnsureGenerationAvailable();
+            ActorRef actor = new ActorRef(hash, ++_lastGeneration);
             _active.Add(hash, actor);
             return actor;
+        }
+
+        internal void EnsureGenerationAvailable()
+        {
+            if (_lastGeneration == uint.MaxValue)
+            {
+                throw new InvalidOperationException("Actor generations are exhausted.");
+            }
         }
 
         public bool Unregister(int hash) => _active.Remove(hash);

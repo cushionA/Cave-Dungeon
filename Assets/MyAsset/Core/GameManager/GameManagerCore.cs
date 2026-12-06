@@ -147,6 +147,7 @@ namespace Game.Core
                 throw new ArgumentException("Character is already registered.", nameof(hash));
             }
             basis.combat.statusDefense.Validate();
+            _actors.EnsureGenerationAvailable();
             int index = _data.Add(hash, vitals, basis.combat, flags, basis.movement,
                 default, default, default, managed);
             ActorRef registered = _actors.Register(hash);

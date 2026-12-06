@@ -6,10 +6,10 @@ namespace Game.Core
     public readonly struct ActorRef : IEquatable<ActorRef>
     {
         public int Hash { get; }
-        public long Generation { get; }
-        public bool IsValid => Hash != 0 && Generation > 0;
+        public uint Generation { get; }
+        public bool IsValid => Hash != 0 && Generation != 0;
 
-        public ActorRef(int hash, long generation)
+        public ActorRef(int hash, uint generation)
         {
             Hash = hash;
             Generation = generation;

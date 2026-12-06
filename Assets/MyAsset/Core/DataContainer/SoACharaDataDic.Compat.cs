@@ -15,7 +15,7 @@ namespace Game.Core
 
         private void ThrowIfDisposed()
         {
-            if (_isDisposed)
+            if (_storage.IsDisposed)
             {
                 throw new ObjectDisposedException(nameof(SoACharaDataDic));
             }
@@ -24,11 +24,17 @@ namespace Game.Core
         public ref CharacterVitals GetVitals(int hash)
         {
             ThrowIfDisposed();
-            if (!TryGetIndexByHash(hash, out int idx))
+            if (!_storage.TryGetIndexByHash(hash, out int idx))
             {
                 throw new KeyNotFoundException($"Hash {hash} is not registered.");
             }
-            return ref GetCharacterVitalsByIndex(idx);
+            return ref _storage.GetCharacterVitalsByIndex(idx);
+        }
+
+        public ref CharacterVitals GetCharacterVitalsByIndex(int index)
+        {
+            ThrowIfDisposed();
+            return ref _storage.GetCharacterVitalsByIndex(index);
         }
 
         /// <summary>
@@ -39,35 +45,47 @@ namespace Game.Core
         public bool TryGetVitals(int hash, out CharacterVitals vitals)
         {
             ThrowIfDisposed();
-            if (!TryGetIndexByHash(hash, out int idx))
+            if (!_storage.TryGetIndexByHash(hash, out int idx))
             {
                 vitals = default;
                 return false;
             }
-            vitals = GetCharacterVitalsByIndex(idx);
+            vitals = _storage.GetCharacterVitalsByIndex(idx);
             return true;
         }
 
         public ref readonly CombatStats GetCombatStats(int hash) =>
-            ref GetCombatStatsByIndex(GetCombatIndex(hash));
+            ref _storage.GetCombatStatsByIndex(GetCombatIndex(hash));
+
+        public ref readonly CombatStats GetCombatStatsByIndex(int index)
+        {
+            ThrowIfDisposed();
+            return ref _storage.GetCombatStatsByIndex(index);
+        }
 
         /// <summary>現在の戦闘値とAI向けの要約を同じ行に確定する。生成アクセサへの更新はここに集約する。</summary>
         public void SetCombatStats(int hash, in CombatStats combat)
         {
             int index = GetCombatIndex(hash);
             ActorCombatSummary summary = ActorCombatSummary.From(combat);
-            GetCombatStatsByIndex(index) = combat;
-            GetActorCombatSummaryByIndex(index) = summary;
+            _storage.GetCombatStatsByIndex(index) = combat;
+            _storage.GetActorCombatSummaryByIndex(index) = summary;
         }
 
         /// <summary>登録済み個体の標的選択用の戦闘要約を返す。</summary>
         public ActorCombatSummary GetActorCombatSummary(int hash) =>
-            GetActorCombatSummaryByIndex(GetCombatIndex(hash));
+            _storage.GetActorCombatSummaryByIndex(GetCombatIndex(hash));
+
+        public ref readonly ActorCombatSummary GetActorCombatSummaryByIndex(int index)
+        {
+            ThrowIfDisposed();
+            return ref _storage.GetActorCombatSummaryByIndex(index);
+        }
 
         private int GetCombatIndex(int hash)
         {
             ThrowIfDisposed();
-            if (!TryGetIndexByHash(hash, out int index))
+            if (!_storage.TryGetIndexByHash(hash, out int index))
             {
                 throw new KeyNotFoundException($"Hash {hash} is not registered.");
             }
@@ -77,74 +95,77 @@ namespace Game.Core
         public ref CharacterFlags GetFlags(int hash)
         {
             ThrowIfDisposed();
-            if (!TryGetIndexByHash(hash, out int idx))
+            if (!_storage.TryGetIndexByHash(hash, out int idx))
             {
                 throw new KeyNotFoundException($"Hash {hash} is not registered.");
             }
-            return ref GetCharacterFlagsByIndex(idx);
+            return ref _storage.GetCharacterFlagsByIndex(idx);
+        }
+
+        public ref CharacterFlags GetCharacterFlagsByIndex(int index)
+        {
+            ThrowIfDisposed();
+            return ref _storage.GetCharacterFlagsByIndex(index);
         }
 
         public ref MoveParams GetMoveParams(int hash)
         {
             ThrowIfDisposed();
-            if (!TryGetIndexByHash(hash, out int idx))
+            if (!_storage.TryGetIndexByHash(hash, out int idx))
             {
                 throw new KeyNotFoundException($"Hash {hash} is not registered.");
             }
-            return ref GetMoveParamsByIndex(idx);
+            return ref _storage.GetMoveParamsByIndex(idx);
         }
 
         public ref EquipmentStatus GetEquipmentStatus(int hash)
         {
             ThrowIfDisposed();
-            if (!TryGetIndexByHash(hash, out int idx))
+            if (!_storage.TryGetIndexByHash(hash, out int idx))
             {
                 throw new KeyNotFoundException($"Hash {hash} is not registered.");
             }
-            return ref GetEquipmentStatusByIndex(idx);
+            return ref _storage.GetEquipmentStatusByIndex(idx);
         }
 
         public ref CharacterStatusEffects GetStatusEffects(int hash)
         {
             ThrowIfDisposed();
-            if (!TryGetIndexByHash(hash, out int idx))
+            if (!_storage.TryGetIndexByHash(hash, out int idx))
             {
                 throw new KeyNotFoundException($"Hash {hash} is not registered.");
             }
-            return ref GetCharacterStatusEffectsByIndex(idx);
+            return ref _storage.GetCharacterStatusEffectsByIndex(idx);
         }
 
         public ref AnimationStateData GetAnimationState(int hash)
         {
             ThrowIfDisposed();
-            if (!TryGetIndexByHash(hash, out int idx))
+            if (!_storage.TryGetIndexByHash(hash, out int idx))
             {
                 throw new KeyNotFoundException($"Hash {hash} is not registered.");
             }
-            return ref GetAnimationStateDataByIndex(idx);
+            return ref _storage.GetAnimationStateDataByIndex(idx);
         }
 
         public bool TryGetValue(int hash, out int index)
         {
             ThrowIfDisposed();
-            return TryGetIndexByHash(hash, out index);
+            return _storage.TryGetIndexByHash(hash, out index);
         }
 
         public void GetAllHashes(List<int> output)
         {
             ThrowIfDisposed();
-            for (int i = 0; i < _count; i++)
-            {
-                output.Add(_hashCodes[i]);
-            }
+            _storage.AppendHashes(output);
         }
 
         public ManagedCharacter GetManaged(int hash)
         {
             ThrowIfDisposed();
-            if (TryGetIndexByHash(hash, out int idx))
+            if (_storage.TryGetIndexByHash(hash, out int idx))
             {
-                ManagedCharacter mc = GetManagedCharacterByIndex(idx);
+                ManagedCharacter mc = _storage.GetManagedCharacterByIndex(idx);
                 // Unity bool 変換で破棄済み MonoBehaviour (fake null) を C# native null に変換する。
                 // 呼び出し側は ?. / == null で安全に分岐できる (Issue #73)。
                 return mc ? mc : null;
@@ -167,7 +188,7 @@ namespace Game.Core
         {
             ThrowIfDisposed();
             vitals.level = Math.Max(1, vitals.level);
-            return AddByHash(hash, vitals, combatStats, ActorCombatSummary.From(combatStats), flags, moveParams,
+            return _storage.AddByHash(hash, vitals, combatStats, ActorCombatSummary.From(combatStats), flags, moveParams,
                 equipmentStatus, statusEffects, animationState, defenseState,
                 CharacterBaseStats.FromValues(vitals, combatStats, flags, moveParams),
                 new CharacterGrowth { level = vitals.level }, managed);
@@ -176,21 +197,21 @@ namespace Game.Core
         public ref CharacterBaseStats GetBaseStats(int hash)
         {
             ThrowIfDisposed();
-            if (!TryGetIndexByHash(hash, out int index))
+            if (!_storage.TryGetIndexByHash(hash, out int index))
             {
                 throw new KeyNotFoundException($"Hash {hash} is not registered.");
             }
-            return ref GetCharacterBaseStatsByIndex(index);
+            return ref _storage.GetCharacterBaseStatsByIndex(index);
         }
 
         public ref CharacterGrowth GetGrowth(int hash)
         {
             ThrowIfDisposed();
-            if (!TryGetIndexByHash(hash, out int index))
+            if (!_storage.TryGetIndexByHash(hash, out int index))
             {
                 throw new KeyNotFoundException($"Hash {hash} is not registered.");
             }
-            return ref GetCharacterGrowthByIndex(index);
+            return ref _storage.GetCharacterGrowthByIndex(index);
         }
 
         public StatModifier GetAttributes(int hash)
@@ -209,17 +230,17 @@ namespace Game.Core
         public ref CharacterDefenseState GetDefenseState(int hash)
         {
             ThrowIfDisposed();
-            if (!TryGetIndexByHash(hash, out int index))
+            if (!_storage.TryGetIndexByHash(hash, out int index))
             {
                 throw new KeyNotFoundException($"Hash {hash} is not registered.");
             }
-            return ref GetCharacterDefenseStateByIndex(index);
+            return ref _storage.GetCharacterDefenseStateByIndex(index);
         }
 
         public void Remove(int hash)
         {
             ThrowIfDisposed();
-            if (!RemoveByHash(hash))
+            if (!_storage.RemoveByHash(hash))
             {
                 throw new KeyNotFoundException($"Hash {hash} is not registered.");
             }

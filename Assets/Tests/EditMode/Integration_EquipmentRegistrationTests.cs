@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using Game.Core;
 using NUnit.Framework;
 using R3;
@@ -147,6 +148,16 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void CombatSummary_IndexedReads_ExposeOnlyReadonlyReferences()
+        {
+            Type dataType = typeof(SoACharaDataDic);
+            Assert.IsTrue(dataType.GetMethod(nameof(SoACharaDataDic.GetCombatStatsByIndex))
+                .ReturnParameter.IsDefined(typeof(IsReadOnlyAttribute), false));
+            Assert.IsTrue(dataType.GetMethod(nameof(SoACharaDataDic.GetActorCombatSummaryByIndex))
+                .ReturnParameter.IsDefined(typeof(IsReadOnlyAttribute), false));
+        }
+
+        [Test]
         public void CombatSummary_ReusedHashAfterCompaction_UsesTheNewActorAndPreservesHeldObservation()
         {
             const float fixedTime = 1f;
@@ -164,7 +175,11 @@ namespace Game.Tests.EditMode
             core.UnregisterCharacter(k_Owner);
             Assert.IsTrue(core.Data.TryGetValue(otherHash, out int compactedIndex));
             Assert.AreEqual(firstIndex, compactedIndex);
-            Assert.AreEqual(27, core.Data.GetActorCombatSummaryByIndex(compactedIndex).AttackPower);
+            ref readonly CombatStats movedCombat = ref core.Data.GetCombatStatsByIndex(compactedIndex);
+            ref readonly ActorCombatSummary movedSummary = ref core.Data.GetActorCombatSummaryByIndex(compactedIndex);
+            Assert.AreEqual(27, movedSummary.AttackPower);
+            Assert.AreEqual(movedCombat.attack.Total, movedSummary.AttackPower);
+            Assert.AreEqual(movedCombat.defense.Total, movedSummary.DefensePower);
             CharacterRegistration replacement = Registration(AbilityFlag.None);
             replacement.baseStats.combat.attack.slash = 37;
             core.RegisterCharacter(k_Owner, replacement);
