@@ -61,6 +61,7 @@ namespace Game.Runtime
         internal CharacterActor3D SquadCommander => squadCommander;
         internal Transform Home => home;
         internal bool CanUseJumpLinks => canUseJumpLinks;
+        internal EncounterCombat3D.BlockedShot ProjectileBlocked { get; set; }
 
         internal bool ObservesMeleeWindup => guardVisibleMeleeWindup
             && projectileGuardDuration > 0f && float.IsFinite(projectileGuardDuration);
