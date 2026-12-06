@@ -1244,6 +1244,32 @@ namespace Game.Tests.PlayMode
         }
 
         [Test]
+        public void TacticsEvaluate_OrderEndsDuringManualMode_AppliesOnlyTheLatestDeferredConfig()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.right, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            using CompanionTactics3D tactics = new CompanionTactics3D(sister, knight, GameManager.Actions, null, 8f, 0, 1f);
+            AIMode baseline = new AIMode { decisionModeId = "base", defaultActionIndex = -1 };
+            AIMode manual = new AIMode { decisionModeId = "manual", defaultActionIndex = -1 };
+            AIMode ordered = new AIMode { decisionModeId = "order", defaultActionIndex = -1 };
+            tactics.SetConfig(new CompanionAIConfig { modes = new[] { baseline, manual, ordered } });
+            Assert.IsTrue(tactics.Evaluate(Time.fixedDeltaTime, 1, 2, permitModeChange: true, evaluateActions: false));
+            tactics.SetManualMode(manual.decisionModeId, 1f);
+            tactics.Evaluate(Time.fixedDeltaTime, 1, 2, permitModeChange: true, evaluateActions: false);
+            Assert.AreEqual(1, tactics.ActiveModeIndex);
+
+            tactics.SetConfig(new CompanionAIConfig { modes = new[] { baseline } });
+            tactics.Evaluate(Time.fixedDeltaTime, 0, 0, permitModeChange: false, evaluateActions: false);
+            tactics.SetConfig(new CompanionAIConfig { modes = new[] { baseline, manual } });
+            tactics.SetManualMode(manual.decisionModeId, 1f);
+
+            tactics.Evaluate(Time.fixedDeltaTime, 0, 0, permitModeChange: true, evaluateActions: false);
+            tactics.Evaluate(Time.fixedDeltaTime, 0, 0, permitModeChange: true, evaluateActions: false);
+
+            Assert.AreEqual(1, tactics.ActiveModeIndex, "The latest queued configuration still supplies the selected mode.");
+        }
+
+        [Test]
         public void TacticsCapture_AfterUnregisteringActor_OnlyScansCurrentActors()
         {
             CharacterActor3D knight = Actor("Knight", Vector3.right, CharacterBelong.Ally, CharacterFeature.Player);
