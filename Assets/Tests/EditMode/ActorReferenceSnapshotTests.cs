@@ -1,3 +1,6 @@
+using System;
+using System.Reflection;
+using System.Runtime.InteropServices;
 using Game.Core;
 using NUnit.Framework;
 using UnityEngine;
@@ -14,6 +17,52 @@ namespace Game.Tests.EditMode
             public bool Accumulate(int hash, StatusEffectInfo info, float cut, int sourceHash = 0)
             { LastEffect = info.effect; return true; }
         }
+        [Test]
+        public void ActorRef_StoresUnsignedGenerationInEightBytes_ReservesZero()
+        {
+            Assert.That(Marshal.SizeOf<ActorRef>(), Is.EqualTo(8));
+            Assert.That(new ActorRef(17, 0).IsValid, Is.False);
+            Assert.That(new ActorRef(0, uint.MaxValue).IsValid, Is.False);
+            Assert.That(new ActorRef(-17, uint.MaxValue).IsValid, Is.True);
+        }
+
+        [Test]
+        public void ActorRegistry_WhenGenerationsAreExhausted_DoesNotReuseOrRegisterAnInvalidGeneration()
+        {
+            ActorRegistry actors = new ActorRegistry();
+            SetLastGeneration(actors, uint.MaxValue - 1);
+
+            ActorRef last = actors.Register(17);
+            Assert.That(last.Generation, Is.EqualTo(uint.MaxValue));
+            Assert.Throws<InvalidOperationException>(() => actors.Register(18));
+            Assert.That(actors.TryGet(18, out _), Is.False);
+            Assert.That(actors.IsCurrent(last), Is.True);
+
+            actors.Clear();
+            Assert.That(actors.IsCurrent(last), Is.False);
+            Assert.Throws<InvalidOperationException>(() => actors.Register(17));
+        }
+
+        [Test]
+        public void CharacterRegistration_WhenGenerationsAreExhausted_DoesNotLeaveAPartialRegistration()
+        {
+            const int hash = 17;
+            using GameManagerCore core = new GameManagerCore();
+            core.Initialize(2);
+            SetLastGeneration(core.Actors, uint.MaxValue);
+
+            Assert.Throws<InvalidOperationException>(() =>
+                core.RegisterCharacter(hash, default(CharacterRegistration)));
+            Assert.That(core.Data.Count, Is.Zero);
+            Assert.That(core.Data.TryGetValue(hash, out _), Is.False);
+            Assert.That(core.Actors.TryGet(hash, out _), Is.False);
+            Assert.That(core.Spatial.Count, Is.Zero);
+        }
+
+        private static void SetLastGeneration(ActorRegistry actors, uint generation) =>
+            typeof(ActorRegistry).GetField("_lastGeneration", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(actors, generation);
+
         [Test]
         public void ActorRegistry_ReusedHash_InvalidatesOldIndividualWithoutChangingCapturedIdentity()
         {

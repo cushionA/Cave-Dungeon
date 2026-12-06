@@ -6,7 +6,7 @@ namespace Game.Tests.EditMode
 {
     public class AIObservationContextTests
     {
-        private static AIActorObservation Actor(int hash, long generation, CharacterBelong belong,
+        private static AIActorObservation Actor(int hash, uint generation, CharacterBelong belong,
             Vector2 position, ushort recognized = 0, bool vanished = false)
         {
             CharacterFlags flags = CharacterFlags.Pack(belong, 0, ActState.Neutral, AbilityFlag.None);

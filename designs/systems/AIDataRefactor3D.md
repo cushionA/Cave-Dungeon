@@ -43,7 +43,7 @@ SoAの `CharacterVitals.position` は `Vector2` で、3Dでは `CompanionTactics
 | `CharacterVitals`（SoA列） | 約52B | 現在値と最大値、2D位置、レベル、回復速度 | 現在値の割合 |
 | `AIActorObservation`（観測） | 88B（Unity 6000.6.8f1 Linux Editorで実測） | 参照・2D位置・2D物理空間・フラグ・各割合・攻防 | 判断ごとに一部 |
 | `EncounterObservation3D.Participant` | 約80B | 管理参照（`CharacterController`、`Collider`）と位置 | 位置・陣営・物理空間 |
-| `ActorRef` | 16B | `int` ハッシュ + `long` 世代 | 全部（参照なので） |
+| `ActorRef` | 8B | `int` ハッシュ + `uint` 世代 | 全部（参照なので） |
 
 大きいこと自体より、次の3点が問題になる。
 
@@ -181,7 +181,7 @@ public struct ActorDecisionState { public ushort modeId, pendingModeId; public i
 ### 5.4 参照の持ち方
 
 - **tick内**: 密なインデックス（`ushort`）。そのtickの表の中だけで有効。
-- **tickをまたぐ**: `ActorRef`。世代を `long` から `uint` にすると16Bから8Bになる。世代は登録ごとに1増える通し番号（`ActorRegistry._nextGeneration`）なので、約43億回の登録まで重複しない。
+- **tickをまたぐ**: `ActorRef`。`int` のハッシュと `uint` の登録世代で8B。世代は同じ `ActorRegistry` 内で登録ごとに1増え、0は無効な参照に使う。約43億回の登録で上限に達した後は、古い世代の参照を再び有効にしないよう、新しい登録をエラーにする。
 - **境界での確認**: 記憶の参照（攻撃者・ヘイト）をtick内のインデックスに変えるときに、世代を照合する。今の `AIDecisionResult` の tick・revision の照合はそのまま残す。
 
 ### 5.5 遭遇の報告とシスターの視認

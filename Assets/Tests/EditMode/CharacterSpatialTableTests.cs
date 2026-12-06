@@ -108,14 +108,14 @@ namespace Game.Tests.EditMode
         public void CharacterSpatialTable_WhenCapacityExceeded_GrowsAndKeepsEveryRow()
         {
             const int k_Actors = 40;
-            for (int i = 1; i <= k_Actors; i++) { AddAndWrite(new ActorRef(i, i), i); }
+            for (int i = 1; i <= k_Actors; i++) { AddAndWrite(new ActorRef(i, (uint)i), i); }
 
             Assert.That(_table.Capacity, Is.GreaterThanOrEqualTo(k_Actors));
             Assert.That(_table.Count, Is.EqualTo(k_Actors));
             Assert.That(_table.Poses.Length, Is.EqualTo(k_Actors), "読み取り用の列は登録数だけを含む");
             for (int i = 1; i <= k_Actors; i++)
             {
-                Assert.That(_table.TryGetSampled(new ActorRef(i, i), out ActorPose3D pose, out _, out _), Is.True);
+                Assert.That(_table.TryGetSampled(new ActorRef(i, (uint)i), out ActorPose3D pose, out _, out _), Is.True);
                 Assert.That(pose.feet.x, Is.EqualTo((float)i));
             }
         }

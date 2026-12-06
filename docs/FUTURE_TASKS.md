@@ -187,11 +187,9 @@ print(json.dumps([row for row in rows if row["feature"] in features], ensure_asc
   - **仕様**: 借用期間、構造変更禁止区間、Job完了とDisposeの順序を定義して検証する。managed packetは値/ID snapshotへ変換する。容量上限の意味も実装へ合わせ、Jobs/Burst対応済みと扱わない。
   - **対象ファイル**: `Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs:21` / `designs/soa-data-flow-audit.json`の`native_value_boundary`
 
-- [ ] 🟢✓ **戦闘値の生成アクセサで書き込み範囲を制限する**
-  - **背景** `Add` と `SetCombatStats` は戦闘値と `ActorCombatSummary` を同時に更新する。生成される `GetCombatStatsByIndex` は書き込み可能な `ref` を返すため、将来ここから直接書き込むと要約が古くなる。実装とテストの現行の呼び出しでは、このアクセサへの書き込みは `SetCombatStats` に集約されている。
-  - **仕様** 生成される戦闘値と要約の書き込み用アクセサをSoAの実装内に閉じ、ほかの呼び出し元には読み取り専用のアクセサを提供する。登録、装備変更、行の詰め替えで戦闘値と要約の一致を検証する。
-  - **対象ファイル** [SoAの生成設定](../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs)・[戦闘値の確定](../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs#L43)
-  - **関連PR** [PR #281](https://github.com/cushionA/Cave-Dungeon/pull/281)
+- [x] 🟢✓ **戦闘値の生成アクセサで書き込み範囲を制限する**
+  - `Add` と `SetCombatStats` が戦闘値と `ActorCombatSummary` を同時に更新する。生成アクセサはSoAの内部に閉じ、呼び出し側には読み取り専用の参照を渡す。[SoAの生成設定](../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs) [戦闘値の確定](../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs#L67)
+  - Unity 6000.6.8f1 の EditMode で、登録、装備変更、行の詰め替えと、アクセサが読み取り専用であることを確認した。[Issue #286](https://github.com/cushionA/Cave-Dungeon/issues/286)
 
 ### 中央ループとAI Jobs/Burst（2026-11-05）
 
