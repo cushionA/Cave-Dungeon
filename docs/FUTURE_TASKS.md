@@ -162,11 +162,6 @@ print(json.dumps([row for row in rows if row["feature"] in features], ensure_asc
   - **仕様**: Unityで生成物を再ビルドし、登録拒否・破棄済み参照・アーマー・AI snapshot・弾照会・通知世代の回帰を実行する。ABI変更と実ライフサイクルを確認し、純成功とは別に記録する。
   - **対象ファイル**: `designs/soa-data-flow-audit.json`の`implemented_fix_groups`・`verification`
 
-- [ ] 🟡⚠ **AI設定の適用と評価を接続（AI-04/05/06/09）** — UIの現在戦術が実行AIへ届かず、`probability`・弱点AND等も評価へ未接続
-  - **背景**: UI内の保存と実AIへのpublishが別経路。未対応triggerの変換でも条件の欠落/不成立がある。
-  - **仕様**: 適用先の世代付き個体と適用tickを定義する。確率と優先度weight、弱点入力/AND・OR、未対応条件の扱いを確認して、UI表示・保存・実評価を揃える。
-  - **対象ファイル**: `Assets/MyAsset/Core/UI/CompanionAISettingsLogic.cs:329` / `Assets/MyAsset/Core/AI/Core/AIInfoConverter.cs:111` / `Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs:175`
-
 - [ ] 🟡⚠ **AIの必要MP/SPの単位を統一（AI-08）** — 必要絶対量が0〜100の割合条件へそのまま変換される
   - **背景**: 必要MP20に対し、MP15/50は30%で成立し、MP30/200は15%で不成立になる。
   - **仕様**: 絶対量の条件を設けるか、割合入力へ変更して既存データを移行する。MP/SP両方の作者値・変換・観測・UIを同じ単位にする。
@@ -190,6 +185,24 @@ print(json.dumps([row for row in rows if row["feature"] in features], ensure_asc
 - [x] 🟢✓ **戦闘値の生成アクセサで書き込み範囲を制限する**
   - `Add` と `SetCombatStats` が戦闘値と `ActorCombatSummary` を同時に更新する。生成アクセサはSoAの内部に閉じ、呼び出し側には読み取り専用の参照を渡す。[SoAの生成設定](../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs) [戦闘値の確定](../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs#L67)
   - Unity 6000.6.8f1 の EditMode で、登録、装備変更、行の詰め替えと、アクセサが読み取り専用であることを確認した。[Issue #286](https://github.com/cushionA/Cave-Dungeon/issues/286)
+
+### 3D仲間AIの戦術設定（#308）
+
+旧2Dの監査を現行3Dの `c06e22f9` と照合した。戦術の反映、優先順位、弱点条件は接続済み。
+
+- **戦術の反映（AI-04）**: 現在の戦術の保存やプリセットの適用で、戦術卓を開いた対象の仲間に設定を反映する。編集中に対象が消えたり、同じ個体枠が再利用されたりした場合は適用を拒否する。号令中の変更は保留し、モードを切り替えられる行動境界で最新の設定を反映する。[対象の確認と適用処理](../Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs) · [反映のタイミング](../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs) · [対象別の適用・再利用時のPlayModeテスト](../Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs)
+- **優先順位**: 標的・行動ルールは保存した並び順で評価する。行動は条件が成立し選択可能な最初のルールを採用する。戦術卓で行動ルールを並べ替えると、同じ観測でも選ばれる行動が変わることを既存テストで確認している。[評価処理](../Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs) · [並べ替えの検証記録](../designs/call-paths.json)
+- **弱点条件（AI-06）**: 3Dの標的選択で指定属性の「すべて／いずれか」を評価する。旧設定の `elementFilter` は弱点の指定がないときに「いずれか」として読み、戦術卓でフィルタを編集すると `TargetFilter.weakPoint` に一本化する。[互換設定の読み書き](../Assets/MyAsset/Core/AI/Core/AITargetSelect.cs) · [弱点条件のテスト](../Assets/Tests/EditMode/AICore_TargetSelectorExtendedTests.cs)
+
+- [ ] 🟡⚠ **標的・行動ルールの発動確率を実評価と揃える（AI-05）** — 戦術卓で設定・保存した確率が3Dの判断に反映されない
+  - **背景**: `AIRule.probability` は保存される。3Dの判断に渡すルールには条件と選択先の索引が入り、確率の値は使われない。現状は0%でも条件が成立すれば選ばれ得る。
+  - **仕様**: 確率を使う場合は抽選のタイミングと外れた場合の次ルール・既定行動への進み方を決め、0%・100%を含めて検証する。確率を仕様から外す場合は、表示と編集項目を実際の動作に揃える。
+  - **対象ファイル**: [戦術卓の行動ルール編集](../Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs) · [ルールの変換](../Assets/MyAsset/Core/AI/Core/AICompiledMode.cs) · [評価処理](../Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs)
+
+- [ ] 🟡⚠ **3Dで評価できない戦術条件の選択肢を見直す（AI-09）** — 「周囲のオブジェクト」と「イベントフラグ」は選択できるが、3D判断では成立しない
+  - **背景**: `ObjectNearby` と `EventFired` は戦術卓で新規に選べる。旧条件 `ProjectileNear` は既存設定の編集時のみ「旧条件・無効」と表示される。旧2Dの変換器で扱っていた `CoolTimeReady`、`TargetStatusEffect`、`TimerExpired` は現行の戦術条件の選択肢にない。
+  - **仕様**: 「周囲のオブジェクト」と「イベントフラグ」は、3Dの観測に接続するか、新規選択から外して保存済みの設定に未対応と表示するかを決める。
+  - **対象ファイル**: [戦術卓の条件一覧](../Assets/MyAsset/Runtime/UI/CompanionAISettingsController.EnumCache.cs) · [3Dの条件評価](../Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs) · [旧2D変換器の撤去記録](reports/handoffs/2026-12-05_ai-2d-path-removal.md)
 
 ### 中央ループとAI Jobs/Burst（2026-11-05）
 
