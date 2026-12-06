@@ -214,7 +214,7 @@ namespace Game.Runtime
                     explosiveAim3D = explosiveShot?.selection,
                     explosiveContact3D = explosiveShot.HasValue
                         ? new ProjectileManager3D.ExplosiveContact(explosiveShot.Value.selection?.HitCollider,
-                            explosiveShot.Value.selection?.Prop, explosiveShot.Value.selection?.AssignedPropGeneration ?? 0,
+                            explosiveShot.Value.selection?.Prop, explosiveShot.Value.selection?.PropGeneration ?? 0,
                             explosiveShot.Value.selection?.ConfirmAssignedDetonation) : default,
                 };
                 if (capture.multiLockRange > 0f && capture.multiLockTargets.Count == 0)

@@ -22,12 +22,12 @@ namespace Game.Runtime
             internal Collider HitCollider { get; }
             internal Scene Scene { get; }
             internal float SightRange { get; }
-            internal ulong AssignedPropGeneration { get; }
+            internal ulong PropGeneration { get; }
             internal Action<ActorRef, long> ConfirmAssignedDetonation { get; }
 
             internal Selection(EncounterExplosiveAim3D aim, CharacterActor3D owner, ActorRef enemy,
                 ExplosiveProp3D prop, float sightRange,
-                ulong assignedPropGeneration = 0, Action<ActorRef, long> confirmAssignedDetonation = null)
+                ulong? assignedPropGeneration = null, Action<ActorRef, long> confirmAssignedDetonation = null)
             {
                 _aim = aim;
                 Owner = owner.Actor;
@@ -36,7 +36,7 @@ namespace Game.Runtime
                 HitCollider = prop.HitCollider;
                 Scene = owner.gameObject.scene;
                 SightRange = sightRange;
-                AssignedPropGeneration = assignedPropGeneration;
+                PropGeneration = assignedPropGeneration ?? prop.Generation;
                 ConfirmAssignedDetonation = confirmAssignedDetonation;
             }
 
@@ -50,8 +50,9 @@ namespace Game.Runtime
 
         private readonly List<int> _actorHashes = new();
 
-        internal bool TrySelect(CharacterActor3D owner, in EncounterSighting3D sighting, AttackInfo attack,
-            ExplosiveProp3D[] props, float sightRange, GameActionRuntime actions, out Selection selection)
+        internal bool TrySelect(CharacterActor3D owner, ActorRef enemy, Vector3 targetCenter, AttackInfo attack,
+            ExplosiveProp3D[] props, float sightRange, GameActionRuntime actions, out Selection selection,
+            bool requireResources = false)
         {
             selection = default;
             float closest = float.PositiveInfinity;
@@ -60,14 +61,14 @@ namespace Game.Runtime
             {
                 ExplosiveProp3D prop = props[i];
                 if (prop == null || prop.gameObject.scene != owner.gameObject.scene
-                    || !ChainReaches(prop, sighting.TargetCenter)) { continue; }
+                    || !ChainReaches(prop, targetCenter)) { continue; }
 
-                Selection candidate = new(this, owner, sighting.Target, prop, sightRange);
+                Selection candidate = new(this, owner, enemy, prop, sightRange);
                 float distance = (candidate.HitCollider.bounds.center - ownerCenter).sqrMagnitude;
                 if (!float.IsFinite(distance) || distance > closest
                     || (distance == closest && selection.HitCollider != null
                         && ExplosiveProp3D.CompareContactOrder(candidate.HitCollider, selection.HitCollider) >= 0)
-                    || !actions.CanAimExplosiveShot3D(owner, attack, candidate)) { continue; }
+                    || !actions.CanAimExplosiveShot3D(owner, attack, candidate, requireResources)) { continue; }
 
                 closest = distance;
                 selection = candidate;
@@ -83,7 +84,7 @@ namespace Game.Runtime
             if (owner == null || owner.Actor != selection.Owner || context.Owner != selection.Owner || !owner.IsAlive
                 || owner.gameObject.scene != selection.Scene || !selection.Scene.isLoaded || prop == null
                 || prop.gameObject.scene != selection.Scene || prop.HitCollider != selection.HitCollider
-                || (selection.ConfirmAssignedDetonation != null && prop.Generation != selection.AssignedPropGeneration)
+                || prop.Generation != selection.PropGeneration
                 || !prop.TryGetBlast(out _, out _)
                 || !GameManager.TryGetTargetSpatial(selection.Enemy, out _, out ActorMotion3D enemyMotion, out ActorBody3D enemyBody)
                 || !GameManager.Spatial.Scenes.TryGetScene(enemyMotion.sceneSlot, out Scene enemyScene, out _)

@@ -21,6 +21,10 @@ namespace Game.Runtime
         [SerializeField, Tooltip("遠征スロットに確定戦術を保存する仲間の固定ID。空欄の仲間は配置設定を使います。")]
         private string persistentAiId;
         [SerializeField] private AttackInfo[] attacks = Array.Empty<AttackInfo>();
+        [SerializeField, Tooltip("戦術の「爆発物を撃つ」で使う直進の単発弾。")]
+        private AttackInfo explosiveShot;
+        [SerializeField, Tooltip("個別戦術で狙える同じシーンの爆発物。")]
+        private ExplosiveProp3D[] explosiveProps;
         [SerializeField, Min(0.1f)] private float followDistance = 2.2f;
         [SerializeField, Min(0.1f)] private float sightRange = 15f;
         [SerializeField] private LayerMask obstructionLayers = 1;
@@ -78,6 +82,7 @@ namespace Game.Runtime
             }
         }
         public IReadOnlyList<AttackInfo> AvailableAttacks => attacks;
+        internal bool HasExplosiveTacticSetup => explosiveShot != null && explosiveProps is { Length: > 0 };
 
         private void Awake()
         {
@@ -423,7 +428,8 @@ namespace Game.Runtime
             _mp = new CompanionMpManager(new SoAExecutionWorld(GameManager.Data), actor.Hash, initialReserveMp, mpSettings);
             _mp.OnVanish += OnVanish;
             _mp.OnReturn += RestorePresentation;
-            _tactics = new CompanionTactics3D(_actor, knight, _actions, attacks, sightRange, obstructionLayers, followDistance);
+            _tactics = new CompanionTactics3D(_actor, knight, _actions, attacks, sightRange, obstructionLayers,
+                followDistance, explosiveShot, explosiveProps);
             _tactics.SetConfig(tactics);
             _freeCast = _actions.RegisterCooperationCast(CastDefinition(0), cooperationCastPose);
             _paidCast = _actions.RegisterCooperationCast(CastDefinition(cooperationMpCost), cooperationCastPose);

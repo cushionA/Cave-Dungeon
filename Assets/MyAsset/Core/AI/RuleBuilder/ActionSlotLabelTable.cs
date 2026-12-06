@@ -22,6 +22,7 @@ namespace Game.Core
                 case InstantAction.UseItem:         return "アイテム使用";
                 case InstantAction.InteractObject:  return "オブジェクト操作";
                 case InstantAction.BodySlam:        return "体当たり";
+                case InstantAction.ShootExplosive:  return "爆発物を撃つ";
                 default:                            return "不明(Instant)";
             }
         }

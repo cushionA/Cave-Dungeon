@@ -178,6 +178,36 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ExplosiveAim_WhenSelectedPropIsReenabledInFlight_StopsWithoutDetonating()
+        {
+            CreateEncounter();
+            int fullHp = Hp(_knight);
+            ulong initialGeneration = _prop.Generation;
+            Collider selectedCollider = _prop.HitCollider;
+            for (int step = 0; step < 30 && GameManager.Projectiles3D.ActiveCount == 0; step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.EqualTo(1));
+            Assert.That(_prop.HasDetonated, Is.False);
+
+            _prop.gameObject.SetActive(false);
+            _prop.gameObject.SetActive(true);
+            Assert.That(_prop.Generation, Is.Not.EqualTo(initialGeneration));
+            Assert.That(_prop.HitCollider, Is.SameAs(selectedCollider));
+            Assert.That(_prop.TryGetBlast(out _, out _), Is.True);
+
+            for (int step = 0; step < 30 && GameManager.Projectiles3D.ActiveCount != 0; step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+            Assert.That(_prop.HasDetonated, Is.False);
+            Assert.That(Hp(_knight), Is.EqualTo(fullHp));
+        }
+
+        [UnityTest]
         public IEnumerator ExplosiveAim_WhenAllyEntersBlastDuringWindup_DoesNotReleaseCommittedShot()
         {
             CreateEncounter();

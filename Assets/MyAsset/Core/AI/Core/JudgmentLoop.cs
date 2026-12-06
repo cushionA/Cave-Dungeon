@@ -32,6 +32,7 @@ namespace Game.Core
         private int _revision;
         private bool _disposed;
         private bool _modesRequireNearbyHostileProjectileCount;
+        private readonly Func<ActionSlot, int, bool> _canSelectObservedAction;
 
 
         internal ActorRef CurrentTargetRef => _targets != null && _targets.TryGetTarget(_owner, out ActorRef target)
@@ -101,11 +102,13 @@ namespace Game.Core
         }
         public ActionExecutor Executor => _executor;
 
-        public JudgmentLoop(ActionExecutor executor, SoACharaDataDic data, int ownerHash)
+        public JudgmentLoop(ActionExecutor executor, SoACharaDataDic data, int ownerHash,
+            Func<ActionSlot, int, bool> canSelectObservedAction = null)
         {
             _executor = executor;
             _data = data;
             _ownerHash = ownerHash;
+            _canSelectObservedAction = canSelectObservedAction;
             _compiledMode = new AICompiledMode(default);
             _compiledModes = new[] { _compiledMode };
         }
@@ -260,7 +263,7 @@ namespace Game.Core
         private void EvaluateObserved(List<int> candidates, bool selectTarget, bool selectAction)
         {
             AIManagedWorld world = new AIManagedWorld { observation = _observation };
-            AIManagedProgram program = new AIManagedProgram { mode = _compiledMode };
+            AIManagedProgram program = new AIManagedProgram { mode = _compiledMode, canSelectAction = _canSelectObservedAction };
             AIManagedCandidates input = new AIManagedCandidates { observation = _observation, hashes = candidates ?? _observation.CandidateHashes };
             AIDecisionResult result = AIQueryKernel.Decide(_ownerHash, CurrentTargetHash,
                 selectTarget, selectAction, ref world, ref program, ref input);

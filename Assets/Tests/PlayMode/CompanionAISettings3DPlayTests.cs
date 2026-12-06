@@ -125,6 +125,46 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ActionPicker_ShootExplosive_SavesTheExplosiveActionSlot()
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
+            GameObject barrel = NewObject("Barrel", Vector3.forward * 4f);
+            BoxCollider collider = barrel.AddComponent<BoxCollider>();
+            ExplosiveProp3D prop = barrel.AddComponent<ExplosiveProp3D>();
+            const BindingFlags fields = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(ExplosiveProp3D).GetField("hitCollider", fields).SetValue(prop, collider);
+            barrel.SetActive(true);
+            AttackInfo shot = AssetDatabase.LoadAssetAtPath<AttackInfo>("Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset");
+            Assert.IsNotNull(shot);
+            typeof(CompanionController3D).GetField("explosiveShot", fields).SetValue(sister, shot);
+            typeof(CompanionController3D).GetField("explosiveProps", fields).SetValue(sister, new[] { prop });
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            sister.SetAIConfig(NewTactic("Support"));
+            panel.OpenFor(sister);
+            yield return null;
+
+            Submit(Root.Q("mode-slots-container").Q<Button>());
+            Submit(DialogButton("モード詳細を編集"));
+            Submit(DialogButton("＋ 行動を追加"));
+            Submit(DialogButton("即時行動"));
+            Button explosive = DialogButton("爆発物を撃つ");
+            Assert.That(explosive.tooltip, Does.Contain("味方").And.Contain("次のルール"));
+            Submit(explosive);
+
+            VisualElement editor = Root.Q(className: "unified-action-editor-dialog");
+            Submit(editor.Query<Button>().ToList().Single(button => button.text == "保存"));
+            Submit(DialogButton("保存"));
+            Submit(Root.Q<Button>("save-button"));
+
+            AIMode saved = sister.GetAIConfig().modes[0];
+            ActionSlot action = saved.actions[saved.actionRules.Single().actionIndex];
+            Assert.AreEqual(ActionExecType.Instant, action.execType);
+            Assert.AreEqual((int)InstantAction.ShootExplosive, action.paramId);
+            Assert.AreEqual("爆発物を撃つ", action.displayName);
+        }
+
+        [UnityTest]
         public IEnumerator Tooltip_RuleAndTacticExplainKeyboardFocusAndForgetClosedScreen()
         {
             CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
