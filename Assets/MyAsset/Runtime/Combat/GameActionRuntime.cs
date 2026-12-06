@@ -8,7 +8,7 @@ namespace Game.Runtime
 {
     public sealed partial class GameActionRuntime : IDisposable
     {
-        private enum Builtin { Move, Stop, Idle, Dodge, Jump, Guard, Flinch, GuardBreak, Knockback, WakeUp, Effects }
+        private enum Builtin { Dodge, Jump, Guard, Flinch, GuardBreak, Knockback, WakeUp, Effects }
         private const float k_MaxKnockback3DSeconds = 4f;
         private sealed class CombatExecution
         {
@@ -19,7 +19,6 @@ namespace Game.Runtime
             public bool projectile;
             public float multiLockRange;
             public ActionTargetSelection multiLockTargets;
-            public Vector2 groundImpactPosition;
             public GameObject groundImpactWarning;
             public AttackProfile3D attack3D;
             public GroundAttack3D groundAttack3D;
@@ -32,12 +31,9 @@ namespace Game.Runtime
         private readonly GameEvents _events;
         private readonly ActionCatalog _catalog;
         private readonly AttackWarningPresentation _attackWarnings = new AttackWarningPresentation();
-        private readonly MultiLockTargeting _multiLockTargeting = new MultiLockTargeting();
         private readonly Dictionary<(int owner, Builtin kind), int> _definitions = new();
         private readonly Dictionary<(int owner, Builtin kind), long> _held = new();
-        private readonly Dictionary<int, ActionExecutorController> _controllers = new();
         private readonly Dictionary<long, CombatExecution> _combat = new();
-        private readonly Dictionary<long, Vector2> _movementOutputs = new();
         private readonly HashSet<int> _owners = new();
         private readonly List<int> _ownerBuffer = new();
         private readonly List<ActionExecution> _active = new();
@@ -79,77 +75,9 @@ namespace Game.Runtime
             });
         }
 
-        public void Attach(int owner, ActionExecutorController controller) => _controllers[owner] = controller;
         public int RegisterDefinition(ActionDefinition definition) => _catalog.Register(definition);
         public int RegisterMotion(MotionDefinition motion) => _catalog.Register(motion);
         internal void ReleaseDefinitions(ActorRef owner) => _catalog.ReleaseOwner(owner);
-        public void Detach(int owner, ActionExecutorController controller)
-        {
-            if (_controllers.TryGetValue(owner, out ActionExecutorController current) && current == controller)
-            {
-                _controllers.Remove(owner);
-            }
-        }
-
-        public bool Execute(int owner, ActionDefinition definition, int targetHash, Vector2 direction, out long instanceId)
-        {
-            return Execute(owner, definition, targetHash, direction, 1f, ActionVariant.Default, out instanceId, out _);
-        }
-
-        public bool Execute(int owner, ActionDefinition definition, int targetHash, Vector2 direction,
-            float chargeMultiplier, ActionVariant variant, out long instanceId, out long groupId, long replaceGroupId = 0)
-            => Execute(owner, definition, targetHash, default, direction, chargeMultiplier, variant,
-                out instanceId, out groupId, replaceGroupId);
-
-        public bool ExecuteMultiLock(int owner, ActionDefinition definition, IReadOnlyList<ActorRef> targets,
-            Vector2 direction, float chargeMultiplier, ActionVariant variant, out long instanceId, out long groupId,
-            long replaceGroupId = 0)
-        {
-            ActionTargetSelection selected = default;
-            if (targets != null)
-            {
-                for (int i = 0; i < targets.Count && selected.Count < ActionTargetSelection.MaxTargets; i++)
-                {
-                    selected.TryAdd(targets[i]);
-                }
-            }
-            instanceId = groupId = 0;
-            return selected.Count != 0 && Execute(owner, definition, 0, selected, direction,
-                chargeMultiplier, variant, out instanceId, out groupId, replaceGroupId);
-        }
-
-        private bool Execute(int owner, ActionDefinition definition, int targetHash, ActionTargetSelection selectedTargets,
-            Vector2 direction, float chargeMultiplier, ActionVariant variant, out long instanceId, out long groupId,
-            long replaceGroupId)
-        {
-            instanceId = groupId = 0;
-            if (!GameManager.IsCharacterValid(owner) || _data.Uses3DPhysics(owner)
-                || _data.Uses3DPhysics(targetHash) || definition == null || !Finite(direction))
-            {
-                return false;
-            }
-            if (chargeMultiplier <= 0f || float.IsNaN(chargeMultiplier) || float.IsInfinity(chargeMultiplier)
-                || !Enum.IsDefined(typeof(ActionVariant), variant)) { return false; }
-            int definitionId = _catalog.Register(definition, variant);
-            if (_catalog.TryGet(definitionId, out ActionCatalog.Entry captured)
-                && ((captured.projectile && GameManager.Projectiles == null)
-                    || (selectedTargets.Count != 0 && captured.multiLockRange <= 0f)))
-            {
-                return false;
-            }
-            ActorRef ownerRef = default;
-            ActorRef targetRef = default;
-            GameManager.Actors?.TryGet(owner, out ownerRef);
-            if (targetHash != 0 && (GameManager.Actors == null || !GameManager.Actors.TryGet(targetHash, out targetRef))) { return false; }
-            if (targetHash != 0 && _data.GetFlags(targetHash).IsVanished) { return false; }
-            return Execution.TryStart(new ActionRequest
-            {
-                ownerHash = owner, definitionId = definitionId, targetHash = targetHash,
-                ownerRef = ownerRef, targetRef = targetRef, selectedTargets = selectedTargets,
-                direction = direction, speedMultiplier = 1f, chargeMultiplier = chargeMultiplier, replaceGroupId = replaceGroupId,
-            }, out instanceId, out groupId);
-        }
-
         public bool IsGroupActive(long groupId) => Execution.IsGroupActive(groupId);
         public bool TryGetGroupPrimary(long groupId, out ActionExecution execution) => Execution.GetGroupPrimary(groupId, out execution);
 
@@ -197,35 +125,6 @@ namespace Game.Runtime
             }, out instanceId);
         }
 
-        public void SetLocomotion(int owner, Vector2 direction, float speed)
-        {
-            TrySetLocomotion(owner, direction, speed, out _);
-        }
-
-        public bool TrySetLocomotion(int owner, Vector2 direction, float speed, out long instanceId, float duration = 0f,
-            ActorRef targetRef = default, long replaceGroupId = 0)
-        {
-            instanceId = 0;
-            if (!GameManager.IsCharacterValid(owner) || !Finite(direction) || !Finite(speed) || speed < 0f
-                || !Finite(duration) || duration < 0f) { return false; }
-            if (direction.sqrMagnitude <= 0.0001f || speed <= 0f)
-            {
-                bool stopped = StartBuiltin(owner, Builtin.Stop, Vector2.zero, replaceGroupId: replaceGroupId);
-                if (stopped) { _held.Remove((owner, Builtin.Move)); }
-                return stopped;
-            }
-            if (_held.TryGetValue((owner, Builtin.Move), out long active)
-                && duration <= 0f && Execution.TryGetInstance(active, out ActionExecution existing)
-                && existing.definition.endMode == ActionEndMode.Held && existing.targetRef == targetRef
-                && (replaceGroupId == 0 || existing.groupId == replaceGroupId)
-                && Execution.UpdateInput(active, direction.normalized, speed)) { instanceId = active; return true; }
-            bool accepted = StartBuiltin(owner, Builtin.Move, direction.normalized, speed,
-                duration: duration, targetRef: targetRef, replaceGroupId: replaceGroupId);
-            if (accepted) { _held.TryGetValue((owner, Builtin.Move), out instanceId); }
-            return accepted;
-        }
-
-        public bool TryDodge(int owner, Vector2 direction) => StartBuiltin(owner, Builtin.Dodge, direction.normalized);
         public bool TryDodge(int owner, Vector2 direction, out long instanceId, long replaceGroupId = 0)
         {
             bool accepted = StartBuiltin(owner, Builtin.Dodge, direction.normalized, replaceGroupId: replaceGroupId);
@@ -233,9 +132,6 @@ namespace Game.Runtime
             if (accepted) { _held.TryGetValue((owner, Builtin.Dodge), out instanceId); }
             return accepted;
         }
-        public bool BeginJump(int owner) => StartBuiltin(owner, Builtin.Jump, Vector2.up);
-        public void EndJump(int owner) => ReleaseHeld(owner, Builtin.Jump);
-
         internal bool TryBeginJump3D(ActorRef owner, out long instance)
         {
             instance = 0;
@@ -259,24 +155,14 @@ namespace Game.Runtime
         }
 
         public bool IsDodging(int owner) => IsHeld(owner, Builtin.Dodge);
-        public bool TryIdle(int owner, out long instanceId, float duration = 0f, long replaceGroupId = 0)
-        {
-            bool accepted = StartBuiltin(owner, Builtin.Idle, default, duration: duration, replaceGroupId: replaceGroupId);
-            instanceId = 0;
-            if (accepted) { _held.TryGetValue((owner, Builtin.Idle), out instanceId); }
-            return accepted;
-        }
-
         public void SetGuarding(int owner, bool guarding)
         {
             TrySetGuarding(owner, guarding, out _);
         }
 
-        /// <summary>入力が保持する移動・待機・ガードだけを終了する。受理済み攻撃groupは維持する。</summary>
+        /// <summary>入力が保持しているガードを終了する。</summary>
         public void ReleaseHeldInputs(int owner)
         {
-            ReleaseHeld(owner, Builtin.Move);
-            ReleaseHeld(owner, Builtin.Idle);
             ReleaseHeld(owner, Builtin.Guard);
             SyncDefense(owner);
         }
@@ -339,58 +225,6 @@ namespace Game.Runtime
             return false;
         }
 
-        public bool IsPhysicsControlled(int owner)
-        {
-            return Execution.GetPrimary(owner, out ActionExecution current)
-                && (current.definition.gameplay & ActionGameplayFlags.PreserveVelocity) != 0;
-        }
-
-        public void ApplyMovement(int owner, Rigidbody2D body)
-        {
-            if (body == null || !(_data.GetManaged(owner) is BaseCharacter character)
-                || character.Rigidbody != body) { return; }
-            ApplyMovement(owner, character);
-        }
-
-        public void ApplyMovement(int owner, BaseCharacter character)
-        {
-            if (character == null || character.ObjectHash != owner || _data.GetManaged(owner) != character
-                || IsPhysicsControlled(owner)) { return; }
-            Vector2 current = character.PhysicsVelocity;
-            if (Execution.TryGetMovement(owner, true, out Vector2 velocity))
-            {
-                current.x = velocity.x;
-            }
-            Execution.CopyActive(owner, _active);
-            for (int i = 0; i < _active.Count; i++)
-            {
-                ActionExecution action = _active[i];
-                if (action.definition.motionOnly) { continue; }
-                bool horizontal = (action.definition.resources & ActionResources.HorizontalMovement) != 0;
-                bool vertical = (action.definition.resources & ActionResources.VerticalMovement) != 0
-                    && (action.definition.gameplay & ActionGameplayFlags.Move) != 0;
-                if (vertical && Execution.TryGetMovement(owner, false, out Vector2 verticalVelocity)) { current.y = verticalVelocity.y; }
-                if (_movementOutputs.TryGetValue(action.instanceId, out Vector2 output))
-                {
-                    if (horizontal) { current.x = output.x; }
-                    if (vertical) { current.y = output.y; }
-                    _movementOutputs.Remove(action.instanceId);
-                }
-            }
-            character.SetPhysicsVelocity(current);
-        }
-
-        public bool SetMovementOutput(int owner, long instanceId, Vector2 velocity)
-        {
-            if (!Finite(velocity) || !Execution.TryGetInstance(instanceId, out ActionExecution current) || current.ownerHash != owner
-                || current.definition.motionOnly || (current.definition.resources & ActionResources.HorizontalMovement) == 0)
-            {
-                return false;
-            }
-            _movementOutputs[instanceId] = velocity;
-            return true;
-        }
-
         public void React(int owner, HitReaction reaction)
         {
             if (reaction == HitReaction.None || !GameManager.IsCharacterValid(owner)) { return; }
@@ -450,7 +284,6 @@ namespace Game.Runtime
         private bool CanWakeUpFromKnockback(int owner, in ActionExecution knockback)
         {
             ManagedCharacter actor = _data.GetManaged(owner);
-            if (actor is BaseCharacter legacy) { return legacy.IsGrounded && legacy.PhysicsVelocity.y <= 0f; }
             if (actor is CharacterActor3D spatial)
             {
                 if (spatial.Motor != null && spatial.Motor.TryGetKnockbackLanding(knockback.instanceId, out bool landed))
@@ -490,28 +323,17 @@ namespace Game.Runtime
             {
                 int owner = _ownerBuffer[i];
                 if (!GameManager.IsCharacterValid(owner)) { continue; }
-                ManagedCharacter actor = _data.GetManaged(owner);
-                CharacterAnimationController animator = actor switch
-                {
-                    BaseCharacter legacy => legacy.AnimationController,
-                    CharacterActor3D spatial => spatial.AnimationController,
-                    _ => null,
-                };
-                if (animator == null) { continue; }
-                ActorRef spatialActor = actor is CharacterActor3D spatialOwner ? spatialOwner.Actor : default;
-                CharacterActor3D body = actor as CharacterActor3D;
-                if (body != null && (!spatialActor.IsValid || body.PresentDeathPose(spatialActor))) { continue; }
+                if (_data.GetManaged(owner) is not CharacterActor3D body || body == null) { continue; }
+                CharacterAnimationController animator = body.AnimationController;
+                ActorRef spatialActor = body.Actor;
+                if (animator == null || !spatialActor.IsValid || body.PresentDeathPose(spatialActor)) { continue; }
 
                 Execution.CopyActive(owner, _active);
                 for (int j = 0; j < _active.Count; j++)
                 {
                     ActionExecution current = _active[j];
                     bool authored = _catalog.TryGet(current.definitionId, out ActionCatalog.Entry entry);
-                    if (body == null)
-                    {
-                        if (authored) { animator.Present(current, entry.presentation); }
-                    }
-                    else if (current.ownerRef != spatialActor || !CanPresentSharedMotion(current))
+                    if (current.ownerRef != spatialActor || !CanPresentSharedMotion(current))
                     {
                         animator.EndExecution(current.instanceId);
                     }
@@ -555,7 +377,6 @@ namespace Game.Runtime
             if (current.ownerRef.IsValid && (GameManager.Actors == null || !GameManager.Actors.IsCurrent(current.ownerRef)))
             {
                 RemoveCombat(current.instanceId);
-                _movementOutputs.Remove(current.instanceId);
                 return;
             }
             if (spatial != null)
@@ -571,157 +392,9 @@ namespace Game.Runtime
                     GameManager.SampleCharacterSpatial(spatial);
                 }
                 HandleSpatialExecution(notification, spatial);
-                SyncDefense(owner);
-                _events.FireActionExecution(notification);
-                return;
-            }
-            if (notification.kind == ActionSignalKind.Started && _catalog.TryGet(current.definitionId, out ActionCatalog.Entry entry)
-                && entry.isAttack)
-            {
-                CombatExecution captured = new CombatExecution
-                {
-                    projectile = entry.projectile,
-                    multiLockRange = entry.multiLockRange,
-                    multiLockTargets = current.selectedTargets,
-                };
-                if (captured.multiLockRange > 0f && captured.multiLockTargets.Count == 0
-                    && owner != CharacterRegistry.PlayerHash)
-                {
-                    captured.multiLockTargets = _multiLockTargeting.SelectForAI(current, entry.multiLockRange);
-                }
-                if (entry.projectile)
-                {
-                    captured.magic = entry.CreateMagic();
-                    captured.magic.actionInstanceId = current.instanceId;
-                    captured.magic.motionValue *= current.chargeMultiplier;
-                    // 発射時に攻撃力・倍率・装備効果を同じ時点で捕捉する。子弾も継承する。
-                    captured.magic.equipmentStatusEffects = null;
-                }
-                else
-                {
-                    captured.attack = entry.CreateAttack();
-                    captured.attack.actionInstanceId = current.instanceId;
-                    captured.attack.motionValue *= current.chargeMultiplier;
-                    captured.attack.equipmentStatusEffects = GameManager.Equipment.GetOnHitEffects(owner, entry.equipmentSource);
-                }
-                _combat[current.instanceId] = captured;
-                if (captured.magic.groundImpactRange > 0f)
-                {
-                    CaptureGroundImpact(current, captured);
-                }
-                if (!entry.projectile && current.phase == AnimationPhase.Anticipation
-                    && (captured.attack.feature & AttackFeature.JustGuardImmune) != 0
-                    && WarnsPlayer(owner, captured.attack.targetPolicy.Resolve(MagicType.Attack)))
-                {
-                    _attackWarnings.PlayDangerousMelee(entry.attackSettings.GuardWarningSound);
-                }
-                if (_data.GetManaged(owner) is BaseCharacter actor && actor.CollisionController != null)
-                {
-                    actor.CollisionController.SetCollisionMode(entry.contactType);
-                }
-            }
-            if (_combat.TryGetValue(current.instanceId, out CombatExecution combat))
-            {
-                bool enteringActive = notification.kind == ActionSignalKind.PhaseChanged && current.phase == AnimationPhase.Active;
-                if (enteringActive && !combat.projectile && combat.multiLockRange > 0f)
-                {
-                    ActionTargetSelection targets = _multiLockTargeting.Revalidate(current.ownerRef,
-                        combat.multiLockTargets, combat.multiLockRange);
-                    combat.attack.selectedTargets = targets;
-                    combat.attack.maxHitCount = Math.Max(1, targets.Count);
-                }
-                if (_controllers.TryGetValue(owner, out ActionExecutorController controller) && controller != null)
-                {
-                    controller.HandleExecution(notification, combat.attack, combat.projectile);
-                }
-                if (enteringActive && combat.projectile)
-                {
-                    if (combat.magic.groundImpactRange > 0f)
-                    {
-                        GameObject warning = combat.groundImpactWarning;
-                        combat.groundImpactWarning = null;
-                        ProjectileManager projectiles = GameManager.Projectiles;
-                        if (projectiles != null)
-                        {
-                            projectiles.SpawnGroundImpactFromExecution(current, combat.magic,
-                                _data.GetPlanarPosition(owner), combat.groundImpactPosition, warning);
-                        }
-                        else
-                        {
-                            AttackWarningPresentation.HideGroundImpact(warning);
-                        }
-                    }
-                    else if (combat.multiLockRange > 0f)
-                    {
-                        GameManager.Projectiles.SpawnMultiLockFromExecution(current, combat.magic,
-                            combat.multiLockTargets, combat.multiLockRange, _multiLockTargeting);
-                    }
-                    else
-                    {
-                        Vector2 position = _data.GetPlanarPosition(owner);
-                        Vector2 direction = current.direction.sqrMagnitude > 0f ? current.direction : Vector2.right;
-                        int targetHash = current.targetRef.IsValid && !_data.Uses3DPhysics(current.targetRef.Hash) && GameManager.Actors != null
-                            && GameManager.Actors.IsCurrent(current.targetRef) ? current.targetHash : 0;
-                        if (GameManager.IsCharacterValid(targetHash))
-                        {
-                            direction = (_data.GetPlanarPosition(targetHash) - position).normalized;
-                        }
-                        ActorRef target = targetHash != 0 ? current.targetRef : default;
-                        GameManager.Projectiles.SpawnSpreadFromExecution(current, combat.magic, position, direction,
-                            combat.magic.bulletCount, EntrySpread(current.definitionId), target);
-                    }
-                }
-            }
-            if (notification.kind == ActionSignalKind.Completed || notification.kind == ActionSignalKind.Interrupted)
-            {
-                bool hadCombat = RemoveCombat(current.instanceId);
-                _movementOutputs.Remove(current.instanceId);
-                if (_data.TryGetValue(owner, out _) && _data.GetManaged(owner) is BaseCharacter actor)
-                {
-                    if (actor.AnimationController != null) { actor.AnimationController.EndExecution(current.instanceId); }
-                    if (hadCombat && actor.CollisionController != null)
-                    {
-                        actor.CollisionController.ClearCollisionMode();
-                    }
-                }
             }
             SyncDefense(owner);
-            if (GameManager.IsCharacterValid(owner) && _data.GetManaged(owner) is BaseCharacter character
-                && character.CollisionController != null)
-            {
-                character.CollisionController.SetInvincible(Execution.EvaluateEffects(owner).isInvincible);
-            }
             _events.FireActionExecution(notification);
-        }
-
-        private void CaptureGroundImpact(in ActionExecution current, CombatExecution captured)
-        {
-            Vector2 origin = _data.GetPlanarPosition(current.ownerHash);
-            float range = captured.magic.groundImpactRange;
-            Vector2 direction = current.direction.sqrMagnitude > 0f ? current.direction.normalized : Vector2.right;
-            Vector2 offset = direction * range;
-            if (GameManager.Actors != null && GameManager.Actors.IsCurrent(current.targetRef)
-                && !_data.Uses3DPhysics(current.targetRef.Hash)
-                && GameManager.IsCharacterValid(current.targetRef.Hash)
-                && !_data.GetFlags(current.targetRef.Hash).IsVanished && _data.GetVitals(current.targetRef.Hash).currentHp > 0)
-            {
-                offset = Vector2.ClampMagnitude(_data.GetPlanarPosition(current.targetRef.Hash) - origin, range);
-            }
-            captured.groundImpactPosition = origin + offset;
-            if (WarnsPlayer(current.ownerHash, captured.magic.targetPolicy.Resolve(captured.magic.magicType)))
-            {
-                captured.groundImpactWarning = _attackWarnings.ShowGroundImpact(
-                    captured.groundImpactPosition, captured.magic.bulletProfile.explodeRadius);
-            }
-        }
-
-        private bool WarnsPlayer(int owner, AttackTargetRelation targets)
-        {
-            int player = CharacterRegistry.PlayerHash;
-            return (targets & AttackTargetRelation.Hostile) != 0 && GameManager.IsCharacterValid(player)
-                && _data.GetVitals(player).currentHp > 0 && !_data.GetFlags(player).IsVanished
-                && AttackTargetRules.GetRelation(_data.GetFlags(owner).Belong, _data.GetFlags(player).Belong, owner == player)
-                    == AttackTargetRelation.Hostile;
         }
 
         private bool RemoveCombat(long instanceId)
@@ -793,22 +466,8 @@ namespace Game.Runtime
             {
                 cancelAfter = 0f, cancelPoint = -1f, endMode = ActionEndMode.Held,
                 durationMode = ActionDurationMode.Fixed, priority = 1,
-                resources = ActionResources.HorizontalMovement, gameplay = ActionGameplayFlags.Move,
-                movementUsesInput = true, moveSpeed = 1f, actState = ActState.Running,
+                actState = ActState.Neutral,
             };
-            if (kind == Builtin.Move) { return value; }
-            value.movementUsesInput = false;
-            value.gameplay = ActionGameplayFlags.None;
-            value.resources = ActionResources.None;
-            value.actState = ActState.Neutral;
-            if (kind == Builtin.Stop)
-            {
-                value.resources = ActionResources.HorizontalMovement;
-                value.endMode = ActionEndMode.Timed;
-                value.duration = 0f;
-                return value;
-            }
-            if (kind == Builtin.Idle) { value.resources = ActionResources.HorizontalMovement; return value; }
             if (kind == Builtin.Jump) { value.staminaCost = move.jumpStaminaCost; value.endMode = ActionEndMode.Manual; value.actState = ActState.Jumping; return value; }
             if (kind == Builtin.Guard) { value.gameplay = ActionGameplayFlags.Guard; value.resources = ActionResources.Hands; value.priority = 5; value.actState = ActState.Guarding; return value; }
             if (kind == Builtin.Effects) { value.endMode = ActionEndMode.Manual; return value; }
@@ -872,7 +531,7 @@ namespace Game.Runtime
             _repeatingSpatialActions.Clear();
             ClearAddressableConsumableEffects();
             _consumableUses.Clear();
-            _combat.Clear(); _movementOutputs.Clear(); _controllers.Clear(); _held.Clear(); _definitions.Clear(); _owners.Clear();
+            _combat.Clear(); _held.Clear(); _definitions.Clear(); _owners.Clear();
         }
     }
 }

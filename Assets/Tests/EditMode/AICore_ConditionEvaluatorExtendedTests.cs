@@ -10,6 +10,7 @@ namespace Game.Tests.EditMode
     /// </summary>
     public class AICore_ConditionEvaluatorExtendedTests
     {
+        private GameManagerCore _world;
         private SoACharaDataDic _data;
         private int _ownerHash;
         private int _ally1Hash;
@@ -19,7 +20,9 @@ namespace Game.Tests.EditMode
         [SetUp]
         public void SetUp()
         {
-            _data = new SoACharaDataDic();
+            _world = new GameManagerCore();
+            _world.Initialize(16);
+            _data = _world.Data;
             _ownerHash = 100;
             _ally1Hash = 200;
             _ally2Hash = 300;
@@ -27,28 +30,28 @@ namespace Game.Tests.EditMode
 
             CharacterVitals ownerV = new CharacterVitals
             {
-                currentHp = 80, maxHp = 100, position = new Vector2(0f, 0f)
+                currentHp = 80, maxHp = 100
             };
             CharacterFlags ownerF = CharacterFlags.Pack(
                 CharacterBelong.Ally, CharacterFeature.Player, AbilityFlag.None);
 
             CharacterVitals ally1V = new CharacterVitals
             {
-                currentHp = 60, maxHp = 100, position = new Vector2(3f, 0f)
+                currentHp = 60, maxHp = 100
             };
             CharacterFlags ally1F = CharacterFlags.Pack(
                 CharacterBelong.Ally, CharacterFeature.Companion, AbilityFlag.None);
 
             CharacterVitals ally2V = new CharacterVitals
             {
-                currentHp = 40, maxHp = 100, position = new Vector2(20f, 0f) // 遠い
+                currentHp = 40, maxHp = 100 // 遠い
             };
             CharacterFlags ally2F = CharacterFlags.Pack(
                 CharacterBelong.Ally, CharacterFeature.Companion, AbilityFlag.None);
 
             CharacterVitals enemyV = new CharacterVitals
             {
-                currentHp = 90, maxHp = 100, position = new Vector2(5f, 0f)
+                currentHp = 90, maxHp = 100
             };
             CharacterFlags enemyF = CharacterFlags.Pack(
                 CharacterBelong.Enemy, CharacterFeature.Minion, AbilityFlag.None);
@@ -57,12 +60,16 @@ namespace Game.Tests.EditMode
             _data.Add(_ally1Hash, ally1V, default, ally1F, default);
             _data.Add(_ally2Hash, ally2V, default, ally2F, default);
             _data.Add(_enemyHash, enemyV, default, enemyF, default);
+            TestCharacterSpatial.Place(_world, _ownerHash, new Vector2(0f, 0f));
+            TestCharacterSpatial.Place(_world, _ally1Hash, new Vector2(3f, 0f));
+            TestCharacterSpatial.Place(_world, _ally2Hash, new Vector2(20f, 0f));
+            TestCharacterSpatial.Place(_world, _enemyHash, new Vector2(5f, 0f));
         }
 
         [TearDown]
         public void TearDown()
         {
-            _data.Dispose();
+            _world.Dispose();
         }
 
         // --- NearbyFaction: 指定距離内の同陣営キャラ数 ---

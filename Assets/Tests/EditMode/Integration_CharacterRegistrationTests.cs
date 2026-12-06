@@ -85,7 +85,7 @@ namespace Game.Tests.EditMode
             ref CharacterVitals current = ref _core.Data.GetVitals(1);
             current.currentHp = 27;
             current.currentMp = 13.5f;
-            current.position = new Vector2(2f, 3f);
+            TestCharacterSpatial.Place(_core, 1, new Vector2(2f, 3f));
             int notifications = 0;
             int notifiedHash = 0;
             CharacterGrowth notifiedGrowth = default;
@@ -110,7 +110,7 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(65, notifiedVitals.maxMp);
             Assert.AreEqual(27, notifiedVitals.currentHp);
             Assert.AreEqual(13.5f, notifiedVitals.currentMp);
-            Assert.AreEqual(new Vector2(2f, 3f), notifiedVitals.position);
+            Assert.AreEqual(new Vector2(2f, 3f), _core.Data.GetPlanarPosition(1));
             Assert.AreEqual(8, _core.Data.GetAttributes(1).intel);
             Assert.AreEqual(120, _core.Data.GetVitals(2).maxHp);
             Assert.AreEqual(3, _core.Data.GetGrowth(2).level);

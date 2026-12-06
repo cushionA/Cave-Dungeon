@@ -95,9 +95,9 @@ namespace Game.Tests.PlayMode
             Assert.That(renderer.transform.TransformVector(Vector3.up * extents.y).magnitude, Is.EqualTo(radius).Within(0.002f));
 
             // Even a headless player can check that the renderer uses the same full, unmasked disk.
-            GameObject flat = _presentation.ShowGroundImpact(Vector2.zero, radius);
-            try { Assert.That(sprite, Is.SameAs(flat.GetComponent<SpriteRenderer>().sprite)); }
-            finally { Object.Destroy(flat); }
+            GameObject another = _presentation.ShowGroundImpact(area);
+            try { Assert.That(sprite, Is.SameAs(another.GetComponent<SpriteRenderer>().sprite)); }
+            finally { Object.Destroy(another); }
 
             Vector3 local = renderer.transform.InverseTransformPoint(inside) - sprite.bounds.center;
             Vector2 normalized = new Vector2(local.x / extents.x, local.y / extents.y);

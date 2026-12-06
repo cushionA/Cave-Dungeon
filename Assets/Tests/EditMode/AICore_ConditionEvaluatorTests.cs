@@ -6,6 +6,7 @@ namespace Game.Tests.EditMode
 {
     public class AICore_ConditionEvaluatorTests
     {
+        private GameManagerCore _world;
         private SoACharaDataDic _data;
         private int _ownerHash;
         private int _targetHash;
@@ -13,7 +14,9 @@ namespace Game.Tests.EditMode
         [SetUp]
         public void SetUp()
         {
-            _data = new SoACharaDataDic();
+            _world = new GameManagerCore();
+            _world.Initialize(16);
+            _data = _world.Data;
             _ownerHash = 100;
             _targetHash = 200;
 
@@ -27,7 +30,7 @@ namespace Game.Tests.EditMode
                 maxStamina = 100f,
                 currentArmor = 25f,
                 maxArmor = 50f,
-                position = new Vector2(0f, 0f)
+
             };
             CharacterVitals targetVitals = new CharacterVitals
             {
@@ -39,17 +42,19 @@ namespace Game.Tests.EditMode
                 maxStamina = 100f,
                 currentArmor = 0f,
                 maxArmor = 0f,
-                position = new Vector2(5f, 0f)
+
             };
 
             _data.Add(_ownerHash, ownerVitals, default, default, default);
             _data.Add(_targetHash, targetVitals, default, default, default);
+            TestCharacterSpatial.Place(_world, _ownerHash, new Vector2(0f, 0f));
+            TestCharacterSpatial.Place(_world, _targetHash, new Vector2(5f, 0f));
         }
 
         [TearDown]
         public void TearDown()
         {
-            _data.Dispose();
+            _world.Dispose();
         }
 
         // --- Compare ---

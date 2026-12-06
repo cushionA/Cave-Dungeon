@@ -6,7 +6,7 @@ namespace Game.Tests.EditMode
 {
     /// <summary>
     /// 全13入力操作のマッピングテスト。
-    /// InputConverter / MovementInfo / ChargeInputHandler の入力変換を網羅的に検証する。
+    /// InputConverter / MovementInfo の入力変換を網羅的に検証する。
     ///
     /// 対応表:
     ///   移動(WASD)    → MovementInfo.moveDirection
@@ -398,101 +398,6 @@ namespace Game.Tests.EditMode
             Assert.IsFalse(info.menuPressed);
             Assert.IsFalse(info.mapPressed);
             Assert.AreEqual(0f, info.chargeMultiplier);
-        }
-
-        // =============================================================
-        //  ChargeInputHandler × InputConverter 結合（全ボタン）
-        // =============================================================
-
-        [Test]
-        public void ChargeHandler_LightShortPress_ProducesLightAttack()
-        {
-            ChargeAttackLogic logic = new ChargeAttackLogic();
-            ChargeInputHandler handler = new ChargeInputHandler(logic);
-
-            handler.BeginHold((int)AttackButtonId.Light);
-            handler.UpdateHold(0.1f);
-            handler.EndHold((int)AttackButtonId.Light);
-
-            AttackInputType? result = InputConverter.ConvertAttackInput(
-                (AttackButtonId)handler.AttackButtonId, false, handler.IsCharging);
-            Assert.AreEqual(AttackInputType.LightAttack, result);
-        }
-
-        [Test]
-        public void ChargeHandler_HeavyShortPress_ProducesHeavyAttack()
-        {
-            ChargeAttackLogic logic = new ChargeAttackLogic();
-            ChargeInputHandler handler = new ChargeInputHandler(logic);
-
-            handler.BeginHold((int)AttackButtonId.Heavy);
-            handler.UpdateHold(0.1f);
-            handler.EndHold((int)AttackButtonId.Heavy);
-
-            AttackInputType? result = InputConverter.ConvertAttackInput(
-                (AttackButtonId)handler.AttackButtonId, false, handler.IsCharging);
-            Assert.AreEqual(AttackInputType.HeavyAttack, result);
-        }
-
-        [Test]
-        public void ChargeHandler_LightLongPress_ProducesChargeLight()
-        {
-            ChargeAttackLogic logic = new ChargeAttackLogic();
-            ChargeInputHandler handler = new ChargeInputHandler(logic);
-
-            handler.BeginHold((int)AttackButtonId.Light);
-            handler.UpdateHold(0.6f); // > chargeLevel1 threshold
-            handler.EndHold((int)AttackButtonId.Light);
-
-            AttackInputType? result = InputConverter.ConvertAttackInput(
-                (AttackButtonId)handler.AttackButtonId, false, handler.IsCharging);
-            Assert.AreEqual(AttackInputType.ChargeLight, result);
-            Assert.Greater(handler.ChargeMultiplier, 1f);
-        }
-
-        [Test]
-        public void ChargeHandler_HeavyLongPress_ProducesChargeHeavy()
-        {
-            ChargeAttackLogic logic = new ChargeAttackLogic();
-            ChargeInputHandler handler = new ChargeInputHandler(logic);
-
-            handler.BeginHold((int)AttackButtonId.Heavy);
-            handler.UpdateHold(1.6f); // > chargeLevel2 threshold
-            handler.EndHold((int)AttackButtonId.Heavy);
-
-            AttackInputType? result = InputConverter.ConvertAttackInput(
-                (AttackButtonId)handler.AttackButtonId, false, handler.IsCharging);
-            Assert.AreEqual(AttackInputType.ChargeHeavy, result);
-            Assert.Greater(handler.ChargeMultiplier, 1f);
-        }
-
-        [Test]
-        public void ChargeHandler_SkillButton_ProducesSkill()
-        {
-            ChargeAttackLogic logic = new ChargeAttackLogic();
-            ChargeInputHandler handler = new ChargeInputHandler(logic);
-
-            handler.BeginHold((int)AttackButtonId.Skill);
-            handler.EndHold((int)AttackButtonId.Skill);
-
-            AttackInputType? result = InputConverter.ConvertAttackInput(
-                (AttackButtonId)handler.AttackButtonId, false, handler.IsCharging);
-            Assert.AreEqual(AttackInputType.Skill, result);
-        }
-
-        [Test]
-        public void ChargeHandler_CancelCharge_NoAttackOutput()
-        {
-            ChargeAttackLogic logic = new ChargeAttackLogic();
-            ChargeInputHandler handler = new ChargeInputHandler(logic);
-
-            handler.BeginHold((int)AttackButtonId.Light);
-            handler.UpdateHold(0.8f);
-            handler.CancelCharge();
-
-            Assert.IsFalse(handler.HasAttackInput);
-            Assert.IsFalse(handler.IsHolding);
-            Assert.AreEqual(1f, handler.ChargeMultiplier);
         }
 
         // =============================================================

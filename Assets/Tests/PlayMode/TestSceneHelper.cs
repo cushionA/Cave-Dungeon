@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using Game.Core;
 using Game.Runtime;
@@ -11,8 +10,6 @@ namespace Game.Tests.PlayMode
     /// </summary>
     public static class TestSceneHelper
     {
-        private static readonly List<GameObject> s_Grounds = new List<GameObject>();
-
 #if UNITY_EDITOR
         public static AsyncOperation LoadEditorScene(string path) =>
             UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(path,
@@ -37,20 +34,6 @@ namespace Game.Tests.PlayMode
 
             GameObject go = new GameObject("TestGameManager");
             go.AddComponent<GameManager>();
-            return go;
-        }
-
-        /// <summary>
-        /// テスト用の地面を生成する（Layer 6 = Ground）。
-        /// </summary>
-        public static GameObject CreateGround(float width = 50f)
-        {
-            GameObject go = new GameObject("TestGround");
-            go.layer = 6; // Ground layer
-            BoxCollider2D col = go.AddComponent<BoxCollider2D>();
-            col.size = new Vector2(width, 2f);
-            go.transform.position = new Vector3(0, -1f, 0);
-            s_Grounds.Add(go);
             return go;
         }
 
@@ -82,76 +65,16 @@ namespace Game.Tests.PlayMode
             return info;
         }
 
-        /// <summary>
-        /// テスト用BaseCharacterを持つGameObjectを生成する。
-        /// </summary>
-        public static GameObject CreateBaseCharacterObject(CharacterInfo info, Vector3 position)
+        public static CharacterActor3D CreateActor3D(CharacterInfo info, Vector3 position)
         {
-            GameObject go = new GameObject("TestCharacter");
-            go.transform.position = position;
-
-            Rigidbody2D rb = go.AddComponent<Rigidbody2D>();
-            rb.gravityScale = 3.0f;
-            rb.constraints = RigidbodyConstraints2D.FreezeRotation;
-
-            BoxCollider2D col = go.AddComponent<BoxCollider2D>();
-            col.size = new Vector2(0.6f, 0.9f);
-
-            // BaseCharacterのCharacterInfoフィールドをリフレクションで設定
-            BaseCharacter bc = go.AddComponent<BaseCharacter>();
-            SetCharacterInfo(bc, info);
-
-            return go;
-        }
-
-        /// <summary>
-        /// テスト用BaseCharacter + DamageReceiver + CharacterAnimationController を持つGameObjectを生成する。
-        /// BaseCharacter の Awake で GetComponent キャッシュが成功するよう、
-        /// DamageReceiver / AnimationController を先に追加してから BaseCharacter を追加する。
-        /// </summary>
-        public static GameObject CreateBaseCharacterObjectWithDamageReceiver(CharacterInfo info, Vector3 position)
-        {
-            GameObject go = new GameObject("TestCharacter");
-            go.transform.position = position;
-
-            Rigidbody2D rb = go.AddComponent<Rigidbody2D>();
-            rb.gravityScale = 3.0f;
-            rb.constraints = RigidbodyConstraints2D.FreezeRotation;
-
-            BoxCollider2D col = go.AddComponent<BoxCollider2D>();
-            col.size = new Vector2(0.6f, 0.9f);
-
-            // BaseCharacter.Awake が GetComponent でキャッシュする順序を守るため、
-            // BaseCharacter より前に DamageReceiver / CharacterAnimationController を追加する。
-            // CharacterAnimationController は [RequireComponent(Animator)] により Animator も自動付与。
-            go.AddComponent<DamageReceiver>();
-            go.AddComponent<CharacterAnimationController>();
-
-            // BaseCharacterのCharacterInfoフィールドをリフレクションで設定
-            BaseCharacter bc = go.AddComponent<BaseCharacter>();
-            SetCharacterInfo(bc, info);
-
-            return go;
-        }
-
-        /// <summary>
-        /// CharacterInfoを設定する。
-        /// UNITY_INCLUDE_TESTS定義時はBaseCharacterの公開メソッドを使用。
-        /// </summary>
-        public static void SetCharacterInfo(BaseCharacter character, CharacterInfo info)
-        {
-#if UNITY_INCLUDE_TESTS
-            character.SetCharacterInfoForTest(info);
-#else
-            // フォールバック: リフレクション
-            System.Type type = typeof(BaseCharacter);
-            System.Reflection.FieldInfo field = type.GetField("_characterInfo",
-                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
-            if (field != null)
-            {
-                field.SetValue(character, info);
-            }
-#endif
+            GameObject actorObject = new GameObject("TestCharacter");
+            actorObject.SetActive(false);
+            actorObject.transform.position = position;
+            actorObject.AddComponent<DamageReceiver>();
+            CharacterActor3D actor = actorObject.AddComponent<CharacterActor3D>();
+            actor.SetCharacterInfoForTest(info);
+            actorObject.SetActive(true);
+            return actor;
         }
 
         /// <summary>
@@ -159,13 +82,6 @@ namespace Game.Tests.PlayMode
         /// </summary>
         public static void Cleanup()
         {
-            CharacterRegistry.Clear();
-            foreach (GameObject ground in s_Grounds)
-            {
-                if (ground != null) { Object.Destroy(ground); }
-            }
-            s_Grounds.Clear();
-
             if (GameManager.Instance != null)
             {
                 Object.Destroy(GameManager.Instance.gameObject);

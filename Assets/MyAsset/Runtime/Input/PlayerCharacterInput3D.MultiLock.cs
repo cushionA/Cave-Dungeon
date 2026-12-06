@@ -113,7 +113,7 @@ namespace Game.Runtime
             _stickCentered = false;
             if (_multiLockTargets.Count < ActionTargetSelection.MaxTargets)
             {
-                SelectMultiLockTarget(PlayerInputHandler.ScreenDirection(stick));
+                SelectMultiLockTarget(ScreenDirection(stick));
             }
         }
 
@@ -140,10 +140,10 @@ namespace Game.Runtime
             {
                 if (HasMultiLockMark(hash) || !GameManager.Actors.TryGet(hash, out ActorRef candidate)
                     || !_targeting3D.TryGetCandidate(_actor, candidate, _multiLockDefinition, out Vector3 world)
-                    || !PlayerInputHandler.TryProjectMark(camera, world, out Vector2 screen)) { continue; }
+                    || !TryProjectMark(camera, world, out Vector2 screen)) { continue; }
 
                 Vector2 offset = screen - (Vector2)lastScreen;
-                if (!first && (offset.sqrMagnitude < 0.01f || PlayerInputHandler.ScreenDirection(offset) != direction)) { continue; }
+                if (!first && (offset.sqrMagnitude < 0.01f || ScreenDirection(offset) != direction)) { continue; }
                 float distance = first ? (world - ownerCenter).sqrMagnitude : offset.sqrMagnitude;
                 if (distance > nearestDistance || (distance == nearestDistance && hash >= nearest.Hash)) { continue; }
 
@@ -174,6 +174,19 @@ namespace Game.Runtime
 
             position = body.center;
             return true;
+        }
+
+        internal static int ScreenDirection(Vector2 vector)
+        {
+            float angle = Mathf.Atan2(vector.y, vector.x) * Mathf.Rad2Deg;
+            return Mathf.FloorToInt((angle + 22.5f) / 45f) & 7;
+        }
+
+        internal static bool TryProjectMark(Camera camera, Vector3 world, out Vector2 screen)
+        {
+            Vector3 projected = camera.WorldToScreenPoint(world);
+            screen = projected;
+            return projected.z > 0f && camera.pixelRect.Contains(screen);
         }
     }
 }

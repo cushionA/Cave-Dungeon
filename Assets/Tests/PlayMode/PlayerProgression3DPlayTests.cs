@@ -278,7 +278,8 @@ namespace Game.Tests.PlayMode
                 ActorRef actor = knight.Actor;
                 SoACharaDataDic data = GameManager.Data;
                 ref readonly CombatStats combat = ref data.GetCombatStats(actor.Hash);
-                AIActorObservation observation = AIActorObservation.CaptureFromSummary(actor, data.GetVitals(actor.Hash),
+                Assert.IsTrue(GameManager.Spatial.TryGetSampled(actor, out ActorPose3D pose, out _, out _));
+                AIActorObservation observation = AIActorObservation.CaptureFromSummary(actor, pose, data.GetVitals(actor.Hash),
                     data.GetActorCombatSummary(actor.Hash), data.GetFlags(actor.Hash));
                 Assert.AreEqual(expectedDefense, combat.defense.Total);
                 Assert.AreEqual(expectedDefense, observation.defensePower);

@@ -7,6 +7,18 @@ using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
 {
+    internal readonly struct ProjectileLockWarning
+    {
+        public readonly ulong LeaseId;
+        public readonly Vector3 FromTarget;
+
+        public ProjectileLockWarning(ulong leaseId, Vector3 fromTarget)
+        {
+            LeaseId = leaseId;
+            FromTarget = fromTarget;
+        }
+    }
+
     /// <summary>3Dの物理ワールドで、飛翔体の経路・命中・明示ロックを管理する。</summary>
     public sealed partial class ProjectileManager3D : MonoBehaviour, IGameSubManager
     {
@@ -529,7 +541,8 @@ namespace Game.Runtime
 
         private static void ApplyDamage(Shot shot, CharacterActor3D defender, ActorRef actor, Vector3 origin)
         {
-            if (defender == null || defender.Damageable is not DamageReceiver receiver) { return; }
+            DamageReceiver receiver = defender != null ? defender.Damageable : null;
+            if (receiver == null) { return; }
             DamageData damage = CombatDataHelper.BuildDamageData(shot.context.Owner.Hash, actor.Hash,
                 shot.attack, shot.context.AttackStats, isProjectile: true);
             shot.context.ApplyTo(ref damage, actor);

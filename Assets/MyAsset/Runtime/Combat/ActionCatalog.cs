@@ -440,7 +440,7 @@ namespace Game.Runtime
                 throw new ArgumentException("Repeated hits require a contact or ground area attack with a positive interval.", nameof(attack));
             }
             if (!NonNegative(attack.multiLockRange)
-                || (attack.multiLockRange > 0f && MultiLockTargeting.GetRange(attack) == 0f))
+                || (attack.multiLockRange > 0f && MultiLockTargeting3D.GetRange(attack) == 0f))
             {
                 throw new ArgumentException("Multi-lock requires hostile targets and a contact attack or directional projectile.", nameof(attack));
             }

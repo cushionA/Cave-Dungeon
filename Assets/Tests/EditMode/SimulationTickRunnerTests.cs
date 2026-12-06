@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using Game.Core;
 using NUnit.Framework;
+using UnityEngine;
 
 namespace Game.Tests.EditMode
 {
@@ -8,64 +10,49 @@ namespace Game.Tests.EditMode
     {
         private sealed class World : ISimulationTickWorld
         {
-            public bool nextGrounded;
-            public bool grounded;
-            public bool jumpHeld;
-            public bool jumpRequested;
-            public bool observationGrounded;
-            public float velocity;
-            public float appliedVelocity;
-            public int applies;
-            public int captures;
+            public readonly List<string> stages = new List<string>();
+            public Vector3 nextFeet;
+            public Vector3 sampledFeet;
+            public Vector3 actionFeet;
             public Action onAdvance;
-            public long observedTick;
 
-            public void CaptureSimulationActors() { captures++; }
-            public void CaptureSimulationPhysics() { grounded = nextGrounded; }
-            public void PrepareSimulationInputs(float time) { jumpRequested = jumpHeld && grounded; }
-            public void AdvanceSharedSimulation(float deltaTime, float time) { onAdvance?.Invoke(); }
-            public void CaptureSimulationObservation(long tick, float time)
+            public void CaptureSimulationActors() => stages.Add("Actors");
+
+            public void CaptureSimulationPhysics()
             {
-                observedTick = tick;
-                observationGrounded = grounded;
+                stages.Add("Physics");
+                sampledFeet = nextFeet;
             }
-            public void SimulateCharacters(float deltaTime, float time)
+
+            public void AdvanceSharedSimulation(float deltaTime, float time)
             {
-                velocity = jumpRequested && observationGrounded ? 7f : 0f;
+                onAdvance?.Invoke();
+                stages.Add("Actions");
+                actionFeet = sampledFeet;
             }
-            public void ApplySimulationPhysics() { appliedVelocity = velocity; applies++; }
         }
 
         [Test]
-        public void SimulationTick_NewGroundContactAndInput_ReachPhysicsInTheSameTick()
+        public void SimulationTick_UpdatesSharedActionsWithTheCurrentPoseInOrder()
         {
-            World world = new World { nextGrounded = true, jumpHeld = true };
+            World world = new World { nextFeet = new Vector3(1f, 2f, 3f) };
             SimulationTickRunner runner = new SimulationTickRunner();
 
             runner.Run(world, 0.02f, 1f);
 
-            Assert.AreEqual(7f, world.appliedVelocity);
-            Assert.AreEqual(1, world.applies);
-            Assert.AreEqual(1, world.observedTick);
-        }
+            CollectionAssert.AreEqual(new[] { "Actors", "Physics", "Actions" }, world.stages);
+            Assert.AreEqual(world.nextFeet, world.actionFeet);
+            Assert.AreEqual(1, runner.TickId);
 
-        [Test]
-        public void SimulationTick_NextTickInputRelease_DoesNotApplyPreviousCommandAgain()
-        {
-            World world = new World { nextGrounded = true, jumpHeld = true };
-            SimulationTickRunner runner = new SimulationTickRunner();
-            runner.Run(world, 0.02f, 1f);
-            world.jumpHeld = false;
-
+            world.nextFeet = new Vector3(-2f, 1f, 0f);
             runner.Run(world, 0.02f, 1.02f);
 
-            Assert.AreEqual(0f, world.appliedVelocity);
-            Assert.AreEqual(2, world.applies);
-            Assert.AreEqual(2, world.observedTick);
+            Assert.AreEqual(world.nextFeet, world.actionFeet);
+            Assert.AreEqual(2, runner.TickId);
         }
 
         [Test]
-        public void SimulationTick_ReentrantRun_IsRejectedBeforeCapturingOrApplyingAnotherTick()
+        public void SimulationTick_ReentrantRun_IsRejectedBeforeCapturingAnotherTick()
         {
             World world = new World();
             SimulationTickRunner runner = new SimulationTickRunner();
@@ -73,24 +60,24 @@ namespace Game.Tests.EditMode
 
             runner.Run(world, 0.02f, 1f);
 
-            Assert.AreEqual(1, world.captures);
-            Assert.AreEqual(1, world.applies);
+            CollectionAssert.AreEqual(new[] { "Actors", "Physics", "Actions" }, world.stages);
             Assert.AreEqual(1, runner.TickId);
         }
 
         [Test]
-        public void SimulationTick_FailedAdvance_DoesNotApplyPartialOutputAndAllowsNextTick()
+        public void SimulationTick_FailedAdvance_LeavesTickUncommittedAndAllowsNextTick()
         {
             World world = new World();
             SimulationTickRunner runner = new SimulationTickRunner();
             world.onAdvance = () => throw new InvalidOperationException("test failure");
             Assert.Throws<InvalidOperationException>(() => runner.Run(world, 0.02f, 1f));
-            Assert.AreEqual(0, world.applies);
+            Assert.AreEqual(0, runner.TickId);
             world.onAdvance = null;
 
             runner.Run(world, 0.02f, 1.02f);
 
-            Assert.AreEqual(1, world.applies);
+            Assert.AreEqual(1, runner.TickId);
+            Assert.AreEqual("Actions", world.stages[world.stages.Count - 1]);
         }
 
         [TestCase(-1f, 0f)]
@@ -103,8 +90,8 @@ namespace Game.Tests.EditMode
             SimulationTickRunner runner = new SimulationTickRunner();
 
             Assert.Throws<ArgumentOutOfRangeException>(() => runner.Run(world, deltaTime, time));
-            Assert.AreEqual(0, world.captures);
-            Assert.AreEqual(0, world.applies);
+            Assert.IsEmpty(world.stages);
+            Assert.AreEqual(0, runner.TickId);
         }
     }
 }

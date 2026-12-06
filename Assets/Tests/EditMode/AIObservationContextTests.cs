@@ -13,7 +13,7 @@ namespace Game.Tests.EditMode
             flags.RecognizeObjectType = recognized;
             flags.IsVanished = vanished;
             return AIActorObservation.Capture(new ActorRef(hash, generation),
-                new CharacterVitals { currentHp = 100, maxHp = 100, position = position }, default, flags);
+                new CharacterVitals { currentHp = 100, maxHp = 100 }, default, flags, planarPosition: position);
         }
 
         [Test]
@@ -22,12 +22,11 @@ namespace Game.Tests.EditMode
             AIObservationContext observation = new AIObservationContext();
             observation.BeginSnapshot(7, 0.14f);
             AIActorObservation owner = Actor(1, 1, CharacterBelong.Ally, Vector2.zero);
-            CharacterVitals targetVitals = new CharacterVitals { currentHp = 100, maxHp = 100, position = new Vector2(3f, 4f) };
+            CharacterVitals targetVitals = new CharacterVitals { currentHp = 100, maxHp = 100 };
             AIActorObservation target = AIActorObservation.Capture(new ActorRef(2, 2), targetVitals, default,
-                CharacterFlags.Pack(CharacterBelong.Enemy, 0, ActState.Neutral, AbilityFlag.None));
+                CharacterFlags.Pack(CharacterBelong.Enemy, 0, ActState.Neutral, AbilityFlag.None), planarPosition: new Vector2(3f, 4f));
             observation.AddActor(owner);
             observation.AddActor(target);
-            targetVitals.position = new Vector2(100f, 0f);
             targetVitals.currentHp = 5;
 
             AICondition condition = new AICondition { conditionType = AIConditionType.Distance, compareOp = CompareOp.Equal, operandA = 5 };
@@ -288,7 +287,7 @@ namespace Game.Tests.EditMode
         [TestCase(TargetSortKey.DefensePower)]
         public void AIObservation_PowerSort_UsesAllCapturedElementChannels(TargetSortKey sortKey)
         {
-            CharacterVitals vitals = new CharacterVitals { currentHp = 100, maxHp = 100, position = Vector2.right };
+            CharacterVitals vitals = new CharacterVitals { currentHp = 100, maxHp = 100 };
             CharacterFlags flags = CharacterFlags.Pack(CharacterBelong.Enemy, 0, ActState.Neutral, AbilityFlag.None);
             CombatStats strongest = new CombatStats
             {
@@ -303,8 +302,8 @@ namespace Game.Tests.EditMode
             AIObservationContext observation = new AIObservationContext();
             observation.BeginSnapshot(1, 0f);
             observation.AddActor(Actor(1, 1, CharacterBelong.Ally, Vector2.zero));
-            observation.AddActor(AIActorObservation.Capture(new ActorRef(2, 2), vitals, strongest, flags));
-            observation.AddActor(AIActorObservation.Capture(new ActorRef(3, 3), vitals, other, flags));
+            observation.AddActor(AIActorObservation.Capture(new ActorRef(2, 2), vitals, strongest, flags, planarPosition: Vector2.right));
+            observation.AddActor(AIActorObservation.Capture(new ActorRef(3, 3), vitals, other, flags, planarPosition: Vector2.right));
             strongest = default;
             flags.IsVanished = true;
 
@@ -346,9 +345,10 @@ namespace Game.Tests.EditMode
             observation.AddActor(Actor(1, 1, CharacterBelong.Ally, Vector2.zero));
             observation.BeginSnapshot(2, 0.02f);
             observation.AddActor(AIActorObservation.Capture(new ActorRef(1, 2),
-                new CharacterVitals { currentHp = 25, maxHp = 50, position = new Vector2(9f, 2f) },
+                new CharacterVitals { currentHp = 25, maxHp = 50 },
                 new CombatStats { attack = new ElementalStatus { fire = 11 } },
-                CharacterFlags.Pack(CharacterBelong.Enemy, 0, ActState.Neutral, AbilityFlag.None)));
+                CharacterFlags.Pack(CharacterBelong.Enemy, 0, ActState.Neutral, AbilityFlag.None),
+                planarPosition: new Vector2(9f, 2f)));
 
             Assert.IsFalse(observation.Contains(new ActorRef(1, 1)));
             Assert.IsTrue(observation.Contains(new ActorRef(1, 2)));

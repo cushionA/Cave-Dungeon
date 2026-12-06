@@ -13,8 +13,7 @@
         "LitMotion",
         "LitMotion.Extensions",
         "com.rainyrizzle.anyportrait",
-        "Micosmo.SensorToolkit",
-        "ProCamera2D.Runtime"
+        "Micosmo.SensorToolkit"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

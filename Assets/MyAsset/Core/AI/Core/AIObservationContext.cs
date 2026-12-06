@@ -59,14 +59,10 @@ namespace Game.Core
 
         /// <summary>個別に組み立てた戦闘値をAI観測へ投影する。</summary>
         public static AIActorObservation Capture(ActorRef actor, in CharacterVitals vitals,
-            in CombatStats combat, in CharacterFlags flags, bool lockedByPlayer = false) =>
-            CaptureFromSummary(actor, vitals, ActorCombatSummary.From(combat), flags, lockedByPlayer);
+            in CombatStats combat, in CharacterFlags flags, bool lockedByPlayer = false, Vector2 planarPosition = default) =>
+            new AIActorObservation(actor, planarPosition, vitals, ActorCombatSummary.From(combat), flags, lockedByPlayer);
 
-        /// <summary>確定済みの戦闘要約を現在の観測に取り込み、値を固定する。</summary>
-        public static AIActorObservation CaptureFromSummary(ActorRef actor, in CharacterVitals vitals,
-            in ActorCombatSummary combat, in CharacterFlags flags, bool lockedByPlayer = false) =>
-            new AIActorObservation(actor, vitals.position, vitals, combat, flags, lockedByPlayer);
-
+        /// <summary>足元と確定済みの戦闘要約を現在の観測に取り込む。</summary>
         public static AIActorObservation CaptureFromSummary(ActorRef actor, in ActorPose3D pose, in CharacterVitals vitals,
             in ActorCombatSummary combat, in CharacterFlags flags, bool lockedByPlayer = false) =>
             new AIActorObservation(actor, new Vector2(pose.feet.x, pose.feet.z), vitals, combat, flags, lockedByPlayer);

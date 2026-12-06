@@ -20,7 +20,7 @@ namespace Game.Tests.EditMode
         [TestCase(1f, -0.4f, 0)]
         public void MultiLockDirection_QuantizesScreenVectorIntoEightSectors(float x, float y, int expected)
         {
-            Assert.AreEqual(expected, PlayerInputHandler.ScreenDirection(new Vector2(x, y)));
+            Assert.AreEqual(expected, PlayerCharacterInput3D.ScreenDirection(new Vector2(x, y)));
         }
     }
 }

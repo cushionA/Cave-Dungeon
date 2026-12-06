@@ -25,8 +25,8 @@ namespace Game.Runtime
         private float _staminaRecoveryWait;
 
         public override int ObjectHash => _objectHash;
-        public override IDamageable Damageable => _damageReceiver != null ? _damageReceiver : null;
-        public override bool Uses3DPhysics => true;
+        public DamageReceiver Damageable => _damageReceiver != null ? _damageReceiver : null;
+        public string DefinitionName => characterInfo != null ? characterInfo.name : string.Empty;
         internal CharacterInfo Definition => characterInfo;
         public ActorRef Actor => _world != null && _world.TryGetRegisteredActor(this, out ActorRef actor) ? actor : default;
         public event System.Action InventoryPickupFull;

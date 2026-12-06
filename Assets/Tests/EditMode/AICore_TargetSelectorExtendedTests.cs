@@ -11,6 +11,7 @@ namespace Game.Tests.EditMode
     /// </summary>
     public class AICore_TargetSelectorExtendedTests
     {
+        private GameManagerCore _world;
         private SoACharaDataDic _data;
         private int _ownerHash;
         // _ownerHash doubles as player hash in this test
@@ -21,7 +22,9 @@ namespace Game.Tests.EditMode
         [SetUp]
         public void SetUp()
         {
-            _data = new SoACharaDataDic();
+            _world = new GameManagerCore();
+            _world.Initialize(16);
+            _data = _world.Data;
             _ownerHash = 100;
             // Owner is player
             _companionHash = 200;
@@ -29,34 +32,38 @@ namespace Game.Tests.EditMode
             _enemy2Hash = 400;
 
             _data.Add(_ownerHash,
-                new CharacterVitals { currentHp = 100, maxHp = 100, position = Vector2.zero },
+                new CharacterVitals { currentHp = 100, maxHp = 100 },
                 new CombatStats { attack = new ElementalStatus { slash = 50 }, defense = new ElementalStatus { slash = 30 } },
                 CharacterFlags.Pack(CharacterBelong.Ally, CharacterFeature.Player, AbilityFlag.None),
                 default);
 
             _data.Add(_companionHash,
-                new CharacterVitals { currentHp = 80, maxHp = 100, position = new Vector2(2f, 0f) },
+                new CharacterVitals { currentHp = 80, maxHp = 100 },
                 new CombatStats { attack = new ElementalStatus { fire = 40 }, defense = new ElementalStatus { fire = 20 } },
                 CharacterFlags.Pack(CharacterBelong.Ally, CharacterFeature.Companion, AbilityFlag.None),
                 default);
 
             _data.Add(_enemy1Hash,
-                new CharacterVitals { currentHp = 60, maxHp = 100, position = new Vector2(5f, 0f) },
+                new CharacterVitals { currentHp = 60, maxHp = 100 },
                 new CombatStats { attack = new ElementalStatus { strike = 80 }, defense = new ElementalStatus { strike = 10 } },
                 CharacterFlags.Pack(CharacterBelong.Enemy, CharacterFeature.Minion, AbilityFlag.None),
                 default);
 
             _data.Add(_enemy2Hash,
-                new CharacterVitals { currentHp = 90, maxHp = 100, position = new Vector2(10f, 0f) },
+                new CharacterVitals { currentHp = 90, maxHp = 100 },
                 new CombatStats { attack = new ElementalStatus { fire = 30 }, defense = new ElementalStatus { fire = 50 } },
                 CharacterFlags.Pack(CharacterBelong.Enemy, CharacterFeature.Boss, AbilityFlag.None),
                 default);
+            TestCharacterSpatial.Place(_world, _ownerHash, new Vector2(0f, 0f));
+            TestCharacterSpatial.Place(_world, _companionHash, new Vector2(2f, 0f));
+            TestCharacterSpatial.Place(_world, _enemy1Hash, new Vector2(5f, 0f));
+            TestCharacterSpatial.Place(_world, _enemy2Hash, new Vector2(10f, 0f));
         }
 
         [TearDown]
         public void TearDown()
         {
-            _data.Dispose();
+            _world.Dispose();
         }
 
         private AIActorObservation CaptureActor(int hash, bool lockedByPlayer = false) =>

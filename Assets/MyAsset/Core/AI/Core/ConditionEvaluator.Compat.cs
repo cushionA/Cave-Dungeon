@@ -174,10 +174,10 @@ namespace Game.Core
                     {
                         return 0f;
                     }
-                    ref CharacterVitals ownerV = ref data.GetVitals(ownerHash);
                     float threshold = condition.operandA > 0 ? condition.operandA : 10f;
                     float thresholdSq = threshold * threshold;
                     int factionCount = 0;
+                    Vector2 ownerPosition = data.GetPlanarPosition(ownerHash);
                     List<int> allies = allyHashes ?? allHashes;
                     for (int i = 0; i < allies.Count; i++)
                     {
@@ -190,10 +190,7 @@ namespace Game.Core
                         {
                             continue;
                         }
-                        ref CharacterVitals v = ref data.GetVitals(h);
-                        float dx = ownerV.position.x - v.position.x;
-                        float dy = ownerV.position.y - v.position.y;
-                        if (dx * dx + dy * dy <= thresholdSq)
+                        if ((ownerPosition - data.GetPlanarPosition(h)).sqrMagnitude <= thresholdSq)
                         {
                             factionCount++;
                         }

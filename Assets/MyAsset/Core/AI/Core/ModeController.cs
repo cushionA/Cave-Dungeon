@@ -139,38 +139,6 @@ namespace Game.Core
             return true;
         }
 
-        /// <summary>観測から遷移を直ちに適用する既存呼び出し用の入口。</summary>
-        public void EvaluateTransitions(int ownerHash, int targetHash, AIObservationContext observation)
-        {
-            if (observation != null) { EvaluateTransitions(ownerHash, targetHash, null, observation.Time, observation); }
-        }
-
-        public void EvaluateTransitions(int ownerHash, int targetHash,
-            SoACharaDataDic data, float currentTime, AIObservationContext observation = null)
-        {
-            int tick = observation == null ? State.ModeSinceTick : (int)Math.Clamp(observation.Tick, int.MinValue, int.MaxValue);
-            ModeProposal proposal;
-            bool proposed;
-            if (observation == null)
-            {
-                ModeDecisionView view = new ModeDecisionView(null, _modeIds, State, ownerHash, targetHash, tick);
-                proposed = _ruleDecider.TryProposeLegacy(view, data, currentTime, out proposal);
-            }
-            else { proposed = TryProposeAutonomous(ownerHash, targetHash, observation, tick, out proposal); }
-            if (proposed && Submit(proposal, tick)) { Resolve(tick, canCancel: true, minDwellTicks: 0); }
-        }
-
-        /// <summary>既存呼び出しで指定されたモードを強制提案する。</summary>
-        public void SwitchMode(int modeIndex)
-        {
-            int tick = State.ModeSinceTick;
-            if (TryGetModeId(modeIndex, out ushort modeId))
-            {
-                Submit(new ModeProposal(modeId, ModeProposalSource.Forced, tick), tick);
-                Resolve(tick, canCancel: true, minDwellTicks: 0);
-            }
-        }
-
         private void ApplyMode(bool forceCancellation)
         {
             int index = CurrentModeIndex;

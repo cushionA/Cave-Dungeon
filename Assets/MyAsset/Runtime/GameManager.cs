@@ -4,7 +4,6 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Game.Core;
-using Unity.Profiling;
 using CharacterInfo = Game.Core.CharacterInfo;
 
 namespace Game.Runtime
@@ -40,14 +39,13 @@ namespace Game.Runtime
         private readonly SimulationTickRunner _simulation = new SimulationTickRunner();
         private static readonly Func<ActorRef, CompanionMpManager> s_PeriodicDamageBarrier =
             DamageReceiver.GetPeriodicDamageBarrier3D;
-        private static readonly ProfilerMarker s_ControlMarker = new ProfilerMarker("GameLoop.ApplyCharacterControl");
         [SerializeField] private StatusEffectCatalog _statusEffectCatalog;
         private StatusEffectPresentationController _statusEffectPresentation;
 
         /// <summary>
         /// 登録された IGameSubManager を型別にインデックスする。
         /// SubManager 追加時に GameManager の編集を不要にするための中央カタログ。
-        /// Key は具象型 (例: <see cref="ProjectileManager"/>)、値は同じインスタンスを IGameSubManager として保持する。
+        /// Key は具象型 (例: <see cref="ProjectileManager3D"/>)、値は同じインスタンスを IGameSubManager として保持する。
         /// </summary>
         private readonly Dictionary<Type, IGameSubManager> _subManagers = new Dictionary<Type, IGameSubManager>();
 
@@ -59,7 +57,7 @@ namespace Game.Runtime
         public static StatusEffectSystem StatusEffects => Instance != null ? Instance._core.StatusEffects : null;
         public static EquipmentStore Equipment => Instance != null ? Instance._core.Equipment : null;
         public static ActorRegistry Actors => Instance != null ? Instance._core.Actors : null;
-        /// <summary>登録済みキャラクターの空間情報の表。固定更新の最後に全行を書き直す。</summary>
+        /// <summary>登録済みキャラクターの空間情報の表。固定更新で3D移動後の空間情報を記録する。</summary>
         public static CharacterSpatialTable Spatial => Instance != null ? Instance._core.Spatial : null;
         internal static AIObservationContext CreateActorObservation() => Instance._core.CreateActorObservation();
         public static CharacterStatsSystem Stats => Instance != null ? Instance._core.Stats : null;
@@ -79,10 +77,6 @@ namespace Game.Runtime
         internal static FlagManager Flags => Instance != null ? Instance._core.Flags : null;
         public static StatusEffectCatalog StatusEffectCatalog => Instance != null ? Instance._statusEffectCatalog : null;
 
-        /// <summary>
-        /// ProjectileManager への薄いプロキシ。型別辞書からの解決を維持しつつ後方互換 API を提供する。
-        /// </summary>
-        public static ProjectileManager Projectiles => GetSubManager<ProjectileManager>();
         public static ProjectileManager3D Projectiles3D => GetSubManager<ProjectileManager3D>();
 
         internal UniTask PreloadCombatAssetsAsync() => _combatPrefabs3D.PreloadAsync();
@@ -92,11 +86,6 @@ namespace Game.Runtime
             if (string.IsNullOrEmpty(guid)) { return directPrefab; }
             return Instance != null ? Instance._combatPrefabs3D.Resolve(guid, directPrefab) : null;
         }
-
-        /// <summary>
-        /// EnemySpawnerManager への薄いプロキシ。
-        /// </summary>
-        public static EnemySpawnerManager EnemySpawner => GetSubManager<EnemySpawnerManager>();
 
         /// <summary>
         /// LevelStreamingController への薄いプロキシ。
@@ -171,7 +160,7 @@ namespace Game.Runtime
             catch (Exception error) { Debug.LogWarning($"Could not preload 3D combat presentation assets: {error.Message}", this); }
         }
 
-        /// <summary>物理観測→入力公開→共有実行/観測→全キャラ制御→物理適用を同じ固定tickで実行する。</summary>
+        /// <summary>固定更新の移動後に空間情報を採取し、共通の行動と飛翔体を進める。</summary>
         public void SimulationTick(float deltaTime, float currentTime)
         {
             if (_core == null || _core.Data == null) { return; }
@@ -194,21 +183,8 @@ namespace Game.Runtime
 
         void ISimulationTickWorld.CaptureSimulationPhysics()
         {
-            // GameLoopは全MonoBehaviourのFixedUpdate後に入る。ここで3D移動後の位置を
-            // 技・飛翔体・描画に共有する。後続の移動と物理反映は旧2DのBaseCharacterが対象。
+            // MonoBehaviourのFixedUpdateで移動した結果を技、飛翔体、HUDで共有する。
             _spatialSampler.SampleAll();
-            for (int i = 0; i < _simulationActors.Count; i++)
-            {
-                if (TryGetSimulationCharacter(i, false, out BaseCharacter character)) { character.CaptureSimulationPhysics(); }
-            }
-        }
-
-        void ISimulationTickWorld.PrepareSimulationInputs(float currentTime)
-        {
-            for (int i = 0; i < _simulationActors.Count; i++)
-            {
-                if (TryGetSimulationCharacter(i, true, out BaseCharacter character)) { character.PrepareSimulationInput(currentTime); }
-            }
         }
 
         void ISimulationTickWorld.AdvanceSharedSimulation(float deltaTime, float currentTime)
@@ -216,89 +192,31 @@ namespace Game.Runtime
             _core.StatusEffects.Tick(deltaTime, s_PeriodicDamageBarrier);
             _core.Actions.Tick(deltaTime);
             _actions.Tick();
-            ProjectileManager projectiles = Projectiles;
-            if (projectiles != null) { projectiles.SimulationTick(deltaTime); }
             ProjectileManager3D projectiles3D = Projectiles3D;
             if (projectiles3D != null) { projectiles3D.SimulationTick(deltaTime); }
             for (int i = 0; i < _simulationActors.Count; i++)
             {
                 ActorRef actor = _simulationActors[i];
-                if (!_core.Actors.IsCurrent(actor) || !_core.Data.TryGetValue(actor.Hash, out _)) { continue; }
-                switch (_core.Data.GetManaged(actor.Hash))
+                if (!_core.Actors.IsCurrent(actor) || _core.Data.GetManaged(actor.Hash) is not CharacterActor3D character
+                    || character == null || !character.isActiveAndEnabled) { continue; }
+
+                CharacterFlags flags = _core.Data.GetFlags(actor.Hash);
+                if (flags.ActState != ActState.Dead && _core.Data.GetVitals(actor.Hash).currentHp > 0)
                 {
-                    case BaseCharacter character when character != null && character.gameObject.activeInHierarchy:
-                        character.PrepareObservationTick(deltaTime);
-                        break;
-                    case CharacterActor3D spatial when spatial != null && spatial.isActiveAndEnabled:
-                        CharacterFlags flags = _core.Data.GetFlags(actor.Hash);
-                        if (flags.ActState != ActState.Dead && _core.Data.GetVitals(actor.Hash).currentHp > 0)
-                        {
-                            spatial.PrepareObservationTick(deltaTime);
-                        }
-                        if ((flags.Feature & CharacterFeature.Player) != 0)
-                        {
-                            spatial.RecoverPlayerStamina(deltaTime, _actions.IsDodging(actor.Hash));
-                        }
-                        break;
+                    character.PrepareObservationTick(deltaTime);
+                }
+                if ((flags.Feature & CharacterFeature.Player) != 0)
+                {
+                    character.RecoverPlayerStamina(deltaTime, _actions.IsDodging(actor.Hash));
                 }
             }
-        }
-
-        private PhysicsScene2D ActorPhysicsScene(int hash) => PhysicsSceneOf(_core.Data.GetManaged(hash));
-
-        internal static PhysicsScene2D PhysicsSceneOf(ManagedCharacter character) =>
-            character != null ? character.gameObject.scene.GetPhysicsScene2D() : Physics2D.defaultPhysicsScene;
-
-        // 3Dの観測は各戦術が判断の直前に作る。2D向けの全体観測は撤去済み（#271）。
-        void ISimulationTickWorld.CaptureSimulationObservation(long tick, float currentTime) { }
-
-        void ISimulationTickWorld.SimulateCharacters(float deltaTime, float currentTime)
-        {
-            using (s_ControlMarker.Auto())
-            {
-                for (int i = 0; i < _simulationActors.Count; i++)
-                {
-                    if (TryGetSimulationCharacter(i, true, out BaseCharacter character))
-                    {
-                        character.SimulateCharacterTick(deltaTime, currentTime);
-                    }
-                }
-            }
-        }
-
-        void ISimulationTickWorld.ApplySimulationPhysics()
-        {
-            for (int i = 0; i < _simulationActors.Count; i++)
-            {
-                if (TryGetSimulationCharacter(i, true, out BaseCharacter character)) { character.ApplySimulationPhysics(); }
-            }
-        }
-
-        private bool TryGetSimulationCharacter(int index, bool requireEnabled, out BaseCharacter character)
-        {
-            character = null;
-            ActorRef actor = _simulationActors[index];
-            if (!_core.Actors.IsCurrent(actor) || !_core.Data.TryGetValue(actor.Hash, out _)) { return false; }
-            character = _core.Data.GetManaged(actor.Hash) as BaseCharacter;
-            return character != null && character.gameObject.activeInHierarchy && (!requireEnabled || character.isActiveAndEnabled);
-        }
-
-        internal static bool TryGetTargetOffset(int ownerHash, int targetHash, out Vector2 offset)
-        {
-            offset = default;
-            SoACharaDataDic data = Data;
-            if (data == null || data.Uses3DPhysics(ownerHash) || data.Uses3DPhysics(targetHash)
-                || !data.TryGetValue(ownerHash, out _) || !data.TryGetValue(targetHash, out _)
-                || Instance.ActorPhysicsScene(ownerHash) != Instance.ActorPhysicsScene(targetHash)) { return false; }
-            offset = data.GetPlanarPosition(targetHash) - data.GetPlanarPosition(ownerHash);
-            return true;
         }
 
         /// <summary>
         /// 子オブジェクトの IGameSubManager 実装を一括取得し、InitOrder 昇順で初期化する。
-        /// Priority 設計: Streaming(100) → Enemy(200) → Projectile(300) の順。
+        /// Streaming(100) を ProjectileManager3D(310) より先に初期化する。
         /// 取得したインスタンスは <see cref="_subManagers"/> に具象型をキーとして登録し、
-        /// <see cref="GetSubManager{T}"/> / <see cref="Projectiles"/> / <see cref="EnemySpawner"/> /
+        /// <see cref="GetSubManager{T}"/> / <see cref="Projectiles3D"/> /
         /// <see cref="LevelStreaming"/> からアクセスできる。SubManager 追加時は IGameSubManager を実装するだけでよい。
         /// </summary>
         private void InitializeSubManagers()
@@ -332,26 +250,13 @@ namespace Game.Runtime
             }
         }
 
-        /// <summary>
-        /// CharacterInfoからSoA構造体を生成してキャラクター登録する。
-        /// BaseCharacter 参照を持たない呼び出し元（テスト等）向けのオーバーロード。
-        /// このオーバーロードで登録したキャラは ManagedCharacter を持たないため、
-        /// GetManaged(hash) が null を返す。飛翔体/ヒット判定で .Damageable が nullとなり
-        /// ダメージ処理がスキップされる点に注意。ゲームコードでは必ず
-        /// <see cref="RegisterCharacter(BaseCharacter, CharacterInfo)"/> を使用すること。
-        /// </summary>
-        [System.Obsolete("テスト専用。ゲームコードは RegisterCharacter(BaseCharacter, CharacterInfo) を使用してください。")]
+        /// <summary>シーン上の身体を持たないテスト用アクターを登録する。</summary>
+        [Obsolete("テスト専用。ゲームコードでは CharacterActor3D を登録してください。")]
         public int RegisterCharacter(int hash, CharacterInfo info)
         {
-            return RegisterCharacterInternal(hash, info, null);
-        }
-
-        /// <summary>
-        /// CharacterInfoからSoA構造体を生成してキャラクター登録する。
-        /// </summary>
-        public int RegisterCharacter(BaseCharacter chara, CharacterInfo info)
-        {
-            return RegisterCharacterInternal(chara.ObjectHash, info, chara);
+            int result = _core.RegisterCharacter(hash, info.CreateRegistration(Physics.gravity.magnitude));
+            WarnIfCapacityUsageHigh();
+            return result;
         }
 
         public int RegisterCharacter(CharacterActor3D actor, CharacterInfo info)
@@ -385,15 +290,6 @@ namespace Game.Runtime
                 return Instance._spatialSampler.Sample(character, actor);
             }
             return false;
-        }
-
-        internal static void SamplePlanarPosition(BaseCharacter character, Vector2 position)
-        {
-            GameManager world = Instance;
-            if (world != null && world.TryGetRegisteredActor(character, out ActorRef actor))
-            {
-                world._spatialSampler?.SamplePlanar(actor, position);
-            }
         }
 
         internal static bool TryGetTargetSpatial(ActorRef actor, out ActorPose3D pose, out ActorMotion3D motion,
@@ -449,15 +345,6 @@ namespace Game.Runtime
             {
                 UnregisterCharacter(actor.Hash);
             }
-        }
-
-        private int RegisterCharacterInternal(int hash, CharacterInfo info, BaseCharacter chara)
-        {
-            CharacterRegistration registration = info.CreateRegistration(Physics2D.gravity.magnitude);
-            int result = _core.RegisterCharacter(hash, registration, chara);
-            if (chara != null) { GameLoop.BindFrameOwner(chara); }
-            WarnIfCapacityUsageHigh();
-            return result;
         }
 
         public void ApplyCharacterGrowth(int hash, in CharacterGrowth growth)

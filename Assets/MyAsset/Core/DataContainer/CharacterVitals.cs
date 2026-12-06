@@ -1,10 +1,9 @@
 using System;
-using UnityEngine;
 
 namespace Game.Core
 {
     /// <summary>
-    /// HP/MP/stamina/armor/position - per-character vitals stored in SoA container.
+    /// HP/MP/stamina/armor - per-character vitals stored in SoA container.
     /// </summary>
     [Serializable]
     public struct CharacterVitals
@@ -17,7 +16,6 @@ namespace Game.Core
         public float maxStamina;
         public float currentArmor;
         public float maxArmor;
-        public Vector2 position;
         public int level;
         public float staminaRecoveryRate;     // スタミナ回復速度(/秒)
         public float staminaRecoveryDelay;    // 消費後回復開始遅延(秒)

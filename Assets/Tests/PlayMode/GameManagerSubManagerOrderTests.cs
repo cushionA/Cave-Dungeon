@@ -40,7 +40,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator GameManager_Awake_ResolvesAllThreeSubManagers()
+        public IEnumerator GameManager_Awake_ResolvesStreamingAnd3DProjectiles()
         {
             if (GameManager.Instance != null)
             {
@@ -52,11 +52,7 @@ namespace Game.Tests.PlayMode
 
             GameObject projGo = new GameObject("Projectiles");
             projGo.transform.SetParent(gmGo.transform);
-            projGo.AddComponent<ProjectileManager>();
-
-            GameObject enemyGo = new GameObject("EnemySpawner");
-            enemyGo.transform.SetParent(gmGo.transform);
-            enemyGo.AddComponent<EnemySpawnerManager>();
+            projGo.AddComponent<ProjectileManager3D>();
 
             GameObject lsGo = new GameObject("LevelStreaming");
             lsGo.transform.SetParent(gmGo.transform);
@@ -65,9 +61,8 @@ namespace Game.Tests.PlayMode
             gmGo.AddComponent<GameManager>();
             yield return null;
 
-            // 3つのサブマネージャーが既存プロパティ経由で取得できること
-            Assert.IsNotNull(GameManager.Projectiles, "Projectiles プロパティが解決されているべき");
-            Assert.IsNotNull(GameManager.EnemySpawner, "EnemySpawner プロパティが解決されているべき");
+            // 両方のサブマネージャーが既存プロパティ経由で取得できること
+            Assert.IsNotNull(GameManager.Projectiles3D, "Projectiles プロパティが解決されているべき");
             Assert.IsNotNull(GameManager.LevelStreaming, "LevelStreaming プロパティが解決されているべき");
         }
 
@@ -75,7 +70,7 @@ namespace Game.Tests.PlayMode
         public IEnumerator GameManager_Awake_InitializesSubManagersInOrder()
         {
             // 独立検証: IGameSubManager の InitOrder 昇順ソートが正しく動くか
-            // 実際の順序は: LevelStreaming(100) → EnemySpawner(200) → Projectile(300)
+            // 実際の順序は: LevelStreaming(100) → ProjectileManager3D(310)
             if (GameManager.Instance != null)
             {
                 Object.DestroyImmediate(GameManager.Instance.gameObject);
@@ -86,11 +81,7 @@ namespace Game.Tests.PlayMode
 
             GameObject projGo = new GameObject("Projectiles");
             projGo.transform.SetParent(gmGo.transform);
-            ProjectileManager pm = projGo.AddComponent<ProjectileManager>();
-
-            GameObject enemyGo = new GameObject("EnemySpawner");
-            enemyGo.transform.SetParent(gmGo.transform);
-            EnemySpawnerManager esm = enemyGo.AddComponent<EnemySpawnerManager>();
+            ProjectileManager3D pm = projGo.AddComponent<ProjectileManager3D>();
 
             GameObject lsGo = new GameObject("LevelStreaming");
             lsGo.transform.SetParent(gmGo.transform);
@@ -101,18 +92,10 @@ namespace Game.Tests.PlayMode
 
             // 各 InitOrder を検証
             Assert.AreEqual(100, ((IGameSubManager)lsc).InitOrder, "Streaming は 100");
-            Assert.AreEqual(200, ((IGameSubManager)esm).InitOrder, "Enemy は 200");
-            Assert.AreEqual(300, ((IGameSubManager)pm).InitOrder, "Projectile は 300");
+            Assert.AreEqual(310, ((IGameSubManager)pm).InitOrder);
 
-            // Streaming(100) < Enemy(200) < Projectile(300) の順序関係
-            Assert.Less(((IGameSubManager)lsc).InitOrder, ((IGameSubManager)esm).InitOrder);
-            Assert.Less(((IGameSubManager)esm).InitOrder, ((IGameSubManager)pm).InitOrder);
-
-            // 全 Manager が Initialize 済み（内部状態が構築済みであること）
-            Assert.IsNotNull(pm.gameObject.transform.Find("[ProjectilePool]"),
-                "ProjectileManager.Initialize が呼ばれ、[ProjectilePool] 子が生成されるべき");
-            Assert.IsNotNull(esm.gameObject.transform.Find("[EnemyPool]"),
-                "EnemySpawnerManager.Initialize が呼ばれ、[EnemyPool] 子が生成されるべき");
+            Assert.Less(lsc.InitOrder, pm.InitOrder);
+            Assert.AreSame(GameManager.Projectiles3D, pm);
             Assert.IsNotNull(lsc.Orchestrator,
                 "LevelStreamingController.Initialize が呼ばれ、Orchestrator が生成されるべき");
         }
@@ -131,24 +114,20 @@ namespace Game.Tests.PlayMode
 
             GameObject projGo = new GameObject("Projectiles");
             projGo.transform.SetParent(gmGo.transform);
-            projGo.AddComponent<ProjectileManager>();
-
-            GameObject enemyGo = new GameObject("EnemySpawner");
-            enemyGo.transform.SetParent(gmGo.transform);
-            enemyGo.AddComponent<EnemySpawnerManager>();
+            projGo.AddComponent<ProjectileManager3D>();
 
             GameObject lsGo = new GameObject("LevelStreaming");
             lsGo.transform.SetParent(gmGo.transform);
             lsGo.AddComponent<LevelStreamingController>();
 
             IGameSubManager[] collected = gmGo.GetComponentsInChildren<IGameSubManager>(true);
-            Assert.AreEqual(3, collected.Length, "3つ全て IGameSubManager として収集できるべき");
+            Assert.AreEqual(2, collected.Length);
 
             yield return null;
         }
 
         [UnityTest]
-        public IEnumerator GameManager_GetSubManager_ReturnsSameInstanceAsLegacyProperties()
+        public IEnumerator GameManager_GetSubManager_ReturnsSameInstanceAsPublicProperties()
         {
             // Dictionary化後、新しい GetSubManager<T>() API が既存プロパティと同じインスタンスを返すことを検証する。
             if (GameManager.Instance != null)
@@ -161,11 +140,7 @@ namespace Game.Tests.PlayMode
 
             GameObject projGo = new GameObject("Projectiles");
             projGo.transform.SetParent(gmGo.transform);
-            ProjectileManager pm = projGo.AddComponent<ProjectileManager>();
-
-            GameObject enemyGo = new GameObject("EnemySpawner");
-            enemyGo.transform.SetParent(gmGo.transform);
-            EnemySpawnerManager esm = enemyGo.AddComponent<EnemySpawnerManager>();
+            ProjectileManager3D pm = projGo.AddComponent<ProjectileManager3D>();
 
             GameObject lsGo = new GameObject("LevelStreaming");
             lsGo.transform.SetParent(gmGo.transform);
@@ -175,18 +150,14 @@ namespace Game.Tests.PlayMode
             yield return null;
 
             // GetSubManager<T>() が期待型でインスタンスを返すこと
-            Assert.AreSame(pm, GameManager.GetSubManager<ProjectileManager>(),
-                "GetSubManager<ProjectileManager>() は登録された ProjectileManager を返すべき");
-            Assert.AreSame(esm, GameManager.GetSubManager<EnemySpawnerManager>(),
-                "GetSubManager<EnemySpawnerManager>() は登録された EnemySpawnerManager を返すべき");
+            Assert.AreSame(pm, GameManager.GetSubManager<ProjectileManager3D>(),
+                "GetSubManager<ProjectileManager3D>() は登録された ProjectileManager3D を返すべき");
             Assert.AreSame(lsc, GameManager.GetSubManager<LevelStreamingController>(),
                 "GetSubManager<LevelStreamingController>() は登録された LevelStreamingController を返すべき");
 
             // 既存プロパティと同一インスタンスであること (プロキシ経路の整合)
-            Assert.AreSame(GameManager.Projectiles, GameManager.GetSubManager<ProjectileManager>(),
-                "Projectiles プロパティと GetSubManager<ProjectileManager>() は同一インスタンスを返すべき");
-            Assert.AreSame(GameManager.EnemySpawner, GameManager.GetSubManager<EnemySpawnerManager>(),
-                "EnemySpawner プロパティと GetSubManager<EnemySpawnerManager>() は同一インスタンスを返すべき");
+            Assert.AreSame(GameManager.Projectiles3D, GameManager.GetSubManager<ProjectileManager3D>(),
+                "Projectiles プロパティと GetSubManager<ProjectileManager3D>() は同一インスタンスを返すべき");
             Assert.AreSame(GameManager.LevelStreaming, GameManager.GetSubManager<LevelStreamingController>(),
                 "LevelStreaming プロパティと GetSubManager<LevelStreamingController>() は同一インスタンスを返すべき");
         }
@@ -201,9 +172,9 @@ namespace Game.Tests.PlayMode
             }
             yield return null;
 
-            Assert.IsNull(GameManager.GetSubManager<ProjectileManager>(),
-                "Instance 未初期化時は GetSubManager<ProjectileManager>() が null を返すべき");
-            Assert.IsNull(GameManager.Projectiles,
+            Assert.IsNull(GameManager.GetSubManager<ProjectileManager3D>(),
+                "Instance 未初期化時は GetSubManager<ProjectileManager3D>() が null を返すべき");
+            Assert.IsNull(GameManager.Projectiles3D,
                 "Instance 未初期化時は Projectiles も null を返すべき");
         }
 
@@ -220,40 +191,34 @@ namespace Game.Tests.PlayMode
             GameObject gmGo = new GameObject("TestGM_Duplicate");
             _spawnedObjects.Add(gmGo);
 
-            // ProjectileManager を 2 つ、別々の子オブジェクトに付与
+            // ProjectileManager3D を 2 つ、別々の子オブジェクトに付与
             GameObject projGo1 = new GameObject("Projectiles_1");
             projGo1.transform.SetParent(gmGo.transform);
-            ProjectileManager pm1 = projGo1.AddComponent<ProjectileManager>();
+            ProjectileManager3D pm1 = projGo1.AddComponent<ProjectileManager3D>();
 
             GameObject projGo2 = new GameObject("Projectiles_2");
             projGo2.transform.SetParent(gmGo.transform);
-            ProjectileManager pm2 = projGo2.AddComponent<ProjectileManager>();
-
-            GameObject enemyGo = new GameObject("EnemySpawner");
-            enemyGo.transform.SetParent(gmGo.transform);
-            enemyGo.AddComponent<EnemySpawnerManager>();
+            ProjectileManager3D pm2 = projGo2.AddComponent<ProjectileManager3D>();
 
             GameObject lsGo = new GameObject("LevelStreaming");
             lsGo.transform.SetParent(gmGo.transform);
             lsGo.AddComponent<LevelStreamingController>();
 
-            // 2 個目の ProjectileManager 登録時に警告が出ることを期待
+            // 2 個目の ProjectileManager3D 登録時に警告が出ることを期待
             LogAssert.Expect(
                 LogType.Warning,
-                new Regex(@"IGameSubManager of type ProjectileManager already registered"));
+                new Regex(@"IGameSubManager of type ProjectileManager3D already registered"));
 
             gmGo.AddComponent<GameManager>();
             yield return null;
 
             // GetSubManager で取得されるのは最初の 1 個のみ (登録順 = GetComponentsInChildren 走査順)
-            ProjectileManager resolved = GameManager.GetSubManager<ProjectileManager>();
+            ProjectileManager3D resolved = GameManager.GetSubManager<ProjectileManager3D>();
             Assert.IsNotNull(resolved, "重複登録でも 1 個目は正常に解決されるべき");
             Assert.IsTrue(resolved == pm1 || resolved == pm2,
                 "解決されたインスタンスは登録した 2 つのどちらかであるべき");
 
             // 他のマネージャーは正常に登録されていること (重複処理が他型に波及しない)
-            Assert.IsNotNull(GameManager.GetSubManager<EnemySpawnerManager>(),
-                "重複があっても別型 EnemySpawnerManager は正常登録されるべき");
             Assert.IsNotNull(GameManager.GetSubManager<LevelStreamingController>(),
                 "重複があっても別型 LevelStreamingController は正常登録されるべき");
         }

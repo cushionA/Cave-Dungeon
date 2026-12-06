@@ -16,13 +16,6 @@ namespace Game.Core
         void Tick(float deltaTime);
     }
 
-    public interface IDamageable
-    {
-        int ObjectHash { get; }
-        bool IsAlive { get; }
-        DamageResult ReceiveDamage(DamageData data);
-    }
-
     public interface IInteractable
     {
         InteractionType InteractionType { get; }

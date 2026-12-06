@@ -17,15 +17,6 @@ namespace Game.Runtime
         private AudioSource _meleeSource;
         private AudioClip _fallbackClip;
 
-        internal GameObject ShowGroundImpact(Vector2 center, float radius)
-        {
-            GameObject warning = new GameObject("[Ground Impact Warning]");
-            warning.transform.SetParent(GameManager.Instance.transform, false);
-            warning.transform.position = center;
-            ConfigureGroundRenderer(warning, radius);
-            return warning;
-        }
-
         internal GameObject ShowGroundImpact(in GroundAttack3D area)
         {
             if (!area.IsValid) { return null; }

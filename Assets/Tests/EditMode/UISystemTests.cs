@@ -105,28 +105,5 @@ namespace Game.Tests.EditMode
 
         // === BattleFeedback ===
 
-        [Test]
-        public void BattleFeedbackFactory_CreateDamagePopup_SetsCriticalType()
-        {
-            Vector2 position = new Vector2(1f, 2f);
-
-            DamagePopupData data = BattleFeedbackFactory.CreateDamagePopup(150, true, position);
-
-            Assert.AreEqual(150, data.value);
-            Assert.AreEqual(FeedbackType.Critical, data.type);
-            Assert.AreEqual(position, data.worldPosition);
-        }
-
-        [Test]
-        public void BattleFeedbackFactory_CreateHealPopup_SetsHealType()
-        {
-            Vector2 position = new Vector2(3f, 4f);
-
-            DamagePopupData data = BattleFeedbackFactory.CreateHealPopup(50, position);
-
-            Assert.AreEqual(50, data.value);
-            Assert.AreEqual(FeedbackType.Heal, data.type);
-            Assert.AreEqual(position, data.worldPosition);
-        }
     }
 }

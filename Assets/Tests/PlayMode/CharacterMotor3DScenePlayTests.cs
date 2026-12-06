@@ -359,7 +359,7 @@ namespace Game.Tests.PlayMode
             Assert.IsNotNull(FindHud().GetComponent<MultiLockMarkerHud3D>());
             AttackInfo bolt = UnityEditor.AssetDatabase.LoadAssetAtPath<AttackInfo>("Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.asset");
             Assert.IsTrue(new MultiLockTargeting3D().TryGetCandidate(knight, target.Actor, bolt, out Vector3 markPosition));
-            Assert.IsTrue(PlayerInputHandler.TryProjectMark(input.camera, markPosition, out _));
+            Assert.IsTrue(PlayerCharacterInput3D.TryProjectMark(input.camera, markPosition, out _));
             int initialHp = GameManager.Data.GetVitals(target.Actor.Hash).currentHp;
 
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Q));

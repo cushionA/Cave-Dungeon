@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -159,6 +160,129 @@ namespace Game.Runtime
             {
                 element.style.display = display;
             }
+        }
+    }
+
+    internal sealed class StatusEffectIconStrip
+    {
+        private sealed class Entry
+        {
+            public VisualElement root;
+            public VisualElement icon;
+            public Label shortName;
+            public Label time;
+            public Label stack;
+            public StatusEffectId id;
+            public int seconds = -1;
+            public int stackCount = -1;
+            public StatusEffectPresentation presentation;
+        }
+
+        private readonly VisualElement _root;
+        private readonly List<Entry> _entries = new List<Entry>();
+        private readonly List<ActiveEffect> _effects = new List<ActiveEffect>();
+
+        public StatusEffectIconStrip(VisualElement root)
+        {
+            _root = root;
+        }
+
+        public void Sync(StatusEffectStore store, int targetHash, StatusEffectCatalog catalog)
+        {
+            if (_root == null)
+            {
+                return;
+            }
+
+            _effects.Clear();
+            store?.CopyActiveEffects(targetHash, _effects);
+            int count = _effects.Count;
+            while (_entries.Count > count)
+            {
+                int last = _entries.Count - 1;
+                _entries[last].root.RemoveFromHierarchy();
+                _entries.RemoveAt(last);
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                if (i == _entries.Count)
+                {
+                    Entry created = CreateEntry();
+                    _entries.Add(created);
+                    _root.Add(created.root);
+                }
+
+                Entry entry = _entries[i];
+                ActiveEffect effect = _effects[i];
+                StatusEffectPresentation presentation = null;
+                if (catalog != null)
+                {
+                    catalog.TryGet(effect.id, out presentation);
+                }
+
+                if (entry.id != effect.id || entry.presentation != presentation)
+                {
+                    entry.id = effect.id;
+                    entry.presentation = presentation;
+                    entry.root.tooltip = !string.IsNullOrEmpty(presentation?.displayName)
+                        ? presentation.displayName : effect.id.ToString();
+                    entry.icon.style.backgroundColor = presentation != null
+                        ? presentation.tint : StatusEffectCatalog.GetDefaultTint(effect.id);
+                    bool hasIcon = presentation?.icon != null;
+                    entry.icon.style.backgroundImage = hasIcon
+                        ? new StyleBackground(presentation.icon) : new StyleBackground(StyleKeyword.None);
+                    entry.shortName.text = StatusEffectCatalog.GetShortName(effect.id);
+                    entry.shortName.style.display = hasIcon ? DisplayStyle.None : DisplayStyle.Flex;
+                }
+
+                int seconds = Mathf.CeilToInt(effect.remainTime);
+                if (entry.seconds != seconds)
+                {
+                    entry.seconds = seconds;
+                    entry.time.text = seconds.ToString();
+                }
+                if (entry.stackCount != effect.stackCount)
+                {
+                    entry.stackCount = effect.stackCount;
+                    entry.stack.text = effect.stackCount > 1 ? effect.stackCount.ToString() : "";
+                }
+            }
+
+            _root.style.display = count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        public void Clear()
+        {
+            _root?.Clear();
+            _entries.Clear();
+            _effects.Clear();
+            if (_root != null)
+            {
+                _root.style.display = DisplayStyle.None;
+            }
+        }
+
+        private static Entry CreateEntry()
+        {
+            Entry entry = new Entry
+            {
+                root = new VisualElement(),
+                icon = new VisualElement(),
+                shortName = new Label { name = "effect-short-name" },
+                time = new Label { name = "effect-time" },
+                stack = new Label { name = "effect-stack" }
+            };
+            entry.root.AddToClassList("status-effect");
+            entry.icon.AddToClassList("status-effect-icon");
+            entry.shortName.AddToClassList("status-effect-short-name");
+            entry.time.AddToClassList("status-effect-time");
+            entry.stack.AddToClassList("status-effect-stack");
+            entry.icon.Add(entry.shortName);
+            entry.icon.Add(entry.stack);
+            entry.root.Add(entry.icon);
+            entry.root.Add(entry.time);
+            return entry;
         }
     }
 }

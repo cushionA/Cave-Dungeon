@@ -2,7 +2,7 @@ using System;
 
 namespace Game.Core
 {
-    /// <summary>同じtickの入力を制御・物理出力まで渡す固定更新の入口。</summary>
+    /// <summary>固定更新で登録と空間情報を採取してから共有シミュレーションを進める。</summary>
     public sealed class SimulationTickRunner
     {
         private bool _running;
@@ -22,11 +22,8 @@ namespace Game.Core
             {
                 world.CaptureSimulationActors();
                 world.CaptureSimulationPhysics();
-                world.PrepareSimulationInputs(currentTime);
                 world.AdvanceSharedSimulation(deltaTime, currentTime);
-                world.CaptureSimulationObservation(++TickId, currentTime);
-                world.SimulateCharacters(deltaTime, currentTime);
-                world.ApplySimulationPhysics();
+                TickId++;
             }
             finally
             {

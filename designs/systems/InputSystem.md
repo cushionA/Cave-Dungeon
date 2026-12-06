@@ -19,17 +19,7 @@
 
 割り当ての保存先は `Expedition.PlayerBindings.v1`。入力定義を編集してGUIDが変わった場合は、アクション名・デバイスグループ・元の入力パス・複合入力の部位がすべて一致する候補が1件あれば復元する。初期化時はこの設定機能が上書きした入力を元に戻す。他の入力機能から後で指定された割り当ても保持する。保存値が破損している場合は、新しい割り当てを確定した時点で元の文字列を `Expedition.PlayerBindings.v1.corrupt` に退避する。
 
-## 2D試作の入力
-
-[PlayerInputHandler](../../Assets/MyAsset/Runtime/Input/PlayerInputHandler.cs) は、移動やジャンプを `PlayerInput` のメッセージで読み取り、攻撃とスプリントの保持・押下を `InputSystem.onAfterUpdate` のDynamicまたはFixed更新時にポーリングする。処理した [MovementInfo](../../Assets/MyAsset/Core/Movement/MovementInfo.cs) は、中央固定tickの `PrepareSimulationInput(currentTime)` で最新の接地状態に応じて公開し、同じtickのキャラクター制御に渡す。
-
-Update・入力コールバック・固定tickは `InputSamplingClock` の単調時計を共有する。Attack・Dodge・Jumpの押下は受理後に消費し、拒否された先行入力は有効期限まで残す。Jumpの長押しは押下と別に保持する。無効化時は購読、保持・公開入力、入力の上書きを解除する。
-
-同じ固定tickでの入力反映、先行入力の消費、無効化後の再入力は [PlayerInputSamplingTests](../../Assets/Tests/PlayMode/PlayerInputSamplingTests.cs) を参照する。
-
-## 旧入力6項目の移植範囲
-
-旧2D試作の `BuildMovementInfo` は、ゲームプレイ側が読んでいない6項目を書き込む。状態異常の `RestrictInput` は、このうち会話と連携の値を取り消す。3D遠征ではこれら6項目を `MovementInfo` で渡す経路を移植対象外とする。共通アクション定義の各操作は次のとおり扱う。
+## 遠征の操作
 
 | アクション | 3D遠征での接続と追跡先 |
 |---|---|
@@ -44,7 +34,7 @@ Update・入力コールバック・固定tickは `InputSamplingClock` の単調
 
 ## 入力タイミングの変更
 
-入力の読取タイミングは各実装の契約に従う。2D試作の入力処理を修正するためのglobal `updateMode` の変更や、ランタイムからの手動 `InputSystem.Update()` は追加しない。操作感を変える場合は実機で入力・固定刻み・描画補間を含めて計測する。
+入力の読取タイミングはアクションのコールバックと固定更新の順に従う。操作感を変える場合は実機で入力・固定刻み・描画補間を含めて計測する。
 
 
 ### 遠征の会話・戦術卓・増援編成

@@ -28,7 +28,7 @@ namespace Game.Tests.EditMode
             CharacterVitals current = new CharacterVitals
             {
                 currentHp = 35, currentMp = 17.5f, currentStamina = 21f, currentArmor = 15f,
-                position = new Vector2(3f, -4f),
+
             };
             CharacterVitals expected = CharacterStatCalculator.RecalculateVitals(basis, growth, current);
             EquipmentDerivedStats result = EquipmentStatCalculator.Calculate(basis, growth, current, default, default, default);
@@ -118,7 +118,7 @@ namespace Game.Tests.EditMode
             CharacterVitals current = new CharacterVitals
             {
                 currentHp = 80, currentMp = 22.5f, currentStamina = 30f, currentArmor = 10f,
-                position = new Vector2(-6f, 12f),
+
             };
             EquipmentStatModifiers weapon = new EquipmentStatModifiers
             {
@@ -140,7 +140,6 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(22.5f, result.currentMp);
             Assert.AreEqual(30f, result.currentStamina);
             Assert.AreEqual(10f, result.currentArmor);
-            Assert.AreEqual(current.position, result.position);
             Assert.AreEqual(42, result.hpRatio);
             Assert.AreEqual(17, result.mpRatio);
             Assert.AreEqual(7f, result.staminaRecoveryRate);
