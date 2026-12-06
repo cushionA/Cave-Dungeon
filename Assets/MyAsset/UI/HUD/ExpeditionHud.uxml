@@ -5,17 +5,24 @@
         <ui:VisualElement class="expedition-party" picking-mode="Ignore">
             <ui:VisualElement name="hud-knight" picking-mode="Ignore">
                 <ui:Label text="騎士" class="expedition-member" picking-mode="Ignore" />
-                <ui:Label name="hud-knight-vitals" picking-mode="Ignore" />
+                <ui:VisualElement name="hud-knight-vitals" class="expedition-vitals" picking-mode="Ignore">
+                    <ui:Label name="hud-knight-hp-value" picking-mode="Ignore" />
+                    <ui:Label name="hud-knight-mp-value" picking-mode="Ignore" />
+                    <ui:Label name="hud-knight-stamina-value" picking-mode="Ignore" />
+                </ui:VisualElement>
                 <ui:VisualElement class="bar-container expedition-hp-bar" picking-mode="Ignore">
-                    <ui:VisualElement name="hud-knight-hp" class="bar-fill hp-fill" picking-mode="Ignore" />
+                    <ui:VisualElement name="hud-knight-hp" class="bar-fill hp-fill" picking-mode="Ignore" usage-hints="DynamicTransform" />
                 </ui:VisualElement>
                 <ui:VisualElement name="hud-knight-effects" class="status-effects" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="hud-sister" picking-mode="Ignore">
                 <ui:Label text="シスター" class="expedition-member" picking-mode="Ignore" />
-                <ui:Label name="hud-sister-vitals" picking-mode="Ignore" />
+                <ui:VisualElement name="hud-sister-vitals" class="expedition-vitals" picking-mode="Ignore">
+                    <ui:Label name="hud-sister-hp-value" picking-mode="Ignore" />
+                    <ui:Label name="hud-sister-mp-value" picking-mode="Ignore" />
+                </ui:VisualElement>
                 <ui:VisualElement class="bar-container expedition-hp-bar" picking-mode="Ignore">
-                    <ui:VisualElement name="hud-sister-hp" class="bar-fill companion-hp-fill" picking-mode="Ignore" />
+                    <ui:VisualElement name="hud-sister-hp" class="bar-fill companion-hp-fill" picking-mode="Ignore" usage-hints="DynamicTransform" />
                 </ui:VisualElement>
                 <ui:VisualElement name="hud-sister-effects" class="status-effects" picking-mode="Ignore" />
             </ui:VisualElement>
@@ -26,7 +33,7 @@
         <ui:VisualElement name="hud-boss-panel" class="expedition-boss" picking-mode="Ignore">
             <ui:Label name="hud-boss" picking-mode="Ignore" />
             <ui:VisualElement class="bar-container expedition-hp-bar" picking-mode="Ignore">
-                <ui:VisualElement name="hud-boss-hp" class="bar-fill boss-hp-fill" picking-mode="Ignore" />
+                <ui:VisualElement name="hud-boss-hp" class="bar-fill boss-hp-fill" picking-mode="Ignore" usage-hints="DynamicTransform" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

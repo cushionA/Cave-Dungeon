@@ -82,9 +82,12 @@ namespace Game.Runtime
         private const float k_ArcWidth = 5f;
         private const float k_ArcOutlineWidth = 9f;
         private const float k_CameraAxisTolerance = 0.000001f;
+        private const float k_ArcCenter = k_ArcRadius + k_ArcOutlineWidth;
+        private const int k_InitialArcCount = 4;
 
-        private readonly List<Vector2> _directions = new List<Vector2>(4);
+        private readonly List<Vector2> _directions = new List<Vector2>(k_InitialArcCount);
         private Rect _viewport;
+        private int _visibleArcCount;
 
         internal IReadOnlyList<Vector2> Directions => _directions;
 
@@ -97,12 +100,12 @@ namespace Game.Runtime
             style.top = 0;
             style.right = 0;
             style.bottom = 0;
-            generateVisualContent += DrawWarnings;
+            for (int i = 0; i < k_InitialArcCount; i++) { Add(CreateArc()); }
+            RegisterCallback<GeometryChangedEvent>(OnGeometryChanged);
         }
 
         internal void UpdateWarnings(Camera camera, List<ProjectileLockWarning> warnings)
         {
-            int previousCount = _directions.Count;
             _directions.Clear();
             if (camera != null)
             {
@@ -114,7 +117,9 @@ namespace Game.Runtime
                     if (direction != Vector2.zero) { _directions.Add(direction); }
                 }
             }
-            if (previousCount > 0 || _directions.Count > 0) { MarkDirtyRepaint(); }
+            // The projectile manager has no warning limit. Keep extra arcs after a new peak.
+            while (childCount < _directions.Count) { Add(CreateArc()); }
+            UpdateArcTransforms();
         }
 
         internal static Vector2 ProjectWarningDirection(Transform cameraTransform, Vector3 fromTarget)
@@ -131,35 +136,64 @@ namespace Game.Runtime
             return cameraBearing.z < 0f ? Vector2.up : Vector2.zero;
         }
 
-        private void DrawWarnings(MeshGenerationContext context)
+        private void OnGeometryChanged(GeometryChangedEvent evt) => UpdateArcTransforms();
+
+        private void UpdateArcTransforms()
         {
             Rect bounds = contentRect;
-            var viewport = new Rect(
+            Rect viewport = new Rect(
                 bounds.x + _viewport.x * bounds.width,
                 bounds.y + (1f - _viewport.yMax) * bounds.height,
                 _viewport.width * bounds.width,
                 _viewport.height * bounds.height);
             Vector2 inset = viewport.size * 0.5f - Vector2.one * k_EdgeInset;
-            if (inset.x <= 0f || inset.y <= 0f) { return; }
+            int visibleCount = inset.x > 0f && inset.y > 0f ? _directions.Count : 0;
+            for (int i = _visibleArcCount; i < visibleCount; i++) { this[i].style.display = DisplayStyle.Flex; }
+            for (int i = visibleCount; i < _visibleArcCount; i++) { this[i].style.display = DisplayStyle.None; }
+            _visibleArcCount = visibleCount;
 
-            Painter2D painter = context.painter2D;
-            painter.lineCap = LineCap.Round;
-            foreach (Vector2 direction in _directions)
+            for (int i = 0; i < visibleCount; i++)
             {
                 // Intersect the warning bearing with the inset viewport rectangle.
+                Vector2 direction = _directions[i];
                 float distanceToEdge = 1f / Mathf.Max(Mathf.Abs(direction.x) / inset.x, Mathf.Abs(direction.y) / inset.y);
                 Vector2 arcCenter = viewport.center + direction * (distanceToEdge - k_ArcRadius);
                 float angle = Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg;
-
-                painter.BeginPath();
-                painter.Arc(arcCenter, k_ArcRadius, angle - k_ArcHalfAngle, angle + k_ArcHalfAngle);
-                painter.lineWidth = k_ArcOutlineWidth;
-                painter.strokeColor = ArcOutlineColor;
-                painter.Stroke();
-                painter.lineWidth = k_ArcWidth;
-                painter.strokeColor = ArcColor;
-                painter.Stroke();
+                VisualElement arc = this[i];
+                arc.style.translate = new Translate(arcCenter.x - k_ArcCenter, arcCenter.y - k_ArcCenter, 0f);
+                arc.style.rotate = new Rotate(new Angle(angle));
             }
+        }
+
+        private static VisualElement CreateArc()
+        {
+            VisualElement arc = new VisualElement
+            {
+                pickingMode = PickingMode.Ignore,
+                usageHints = UsageHints.DynamicTransform
+            };
+            arc.style.position = Position.Absolute;
+            arc.style.left = 0f;
+            arc.style.top = 0f;
+            arc.style.width = k_ArcCenter * 2f;
+            arc.style.height = k_ArcCenter * 2f;
+            arc.style.display = DisplayStyle.None;
+            arc.generateVisualContent += DrawWarning;
+            return arc;
+        }
+
+        private static void DrawWarning(MeshGenerationContext context)
+        {
+            Painter2D painter = context.painter2D;
+            painter.lineCap = LineCap.Round;
+            painter.BeginPath();
+            painter.Arc(new Vector2(k_ArcCenter, k_ArcCenter), k_ArcRadius, -k_ArcHalfAngle, k_ArcHalfAngle);
+            painter.lineWidth = k_ArcOutlineWidth;
+            painter.strokeColor = ArcOutlineColor;
+            painter.Stroke();
+            painter.lineWidth = k_ArcWidth;
+            painter.strokeColor = ArcColor;
+            painter.Stroke();
         }
     }
 }
