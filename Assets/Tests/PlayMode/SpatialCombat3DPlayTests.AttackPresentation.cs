@@ -156,11 +156,17 @@ namespace Game.Tests.PlayMode
         [UnityTest, Performance]
         public IEnumerator AttackPresentation3D_ParticleExpiry_ReusesEffectWithoutAllocating()
         {
-            GameObject effect = new("Pooled hit effect");
-            SceneManager.MoveGameObjectToScene(effect, _otherRoom);
+            const string effectName = "Pooled hit effect";
+            const string cloneName = effectName + "(Clone)";
+            GameObject templates = new("Inactive attack effect templates");
+            SceneManager.MoveGameObjectToScene(templates, _otherRoom);
+            templates.SetActive(false);
+            // Prevent the scene template itself from running the authored Destroy stop action.
+            GameObject effect = new(effectName);
+            effect.transform.SetParent(templates.transform, false);
             ParticleSystem template = effect.AddComponent<ParticleSystem>();
-            template.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
             ParticleSystem.MainModule main = template.main;
+            main.playOnAwake = true;
             main.loop = false;
             main.duration = 0.4f;
             main.startLifetime = 2f;
@@ -176,7 +182,7 @@ namespace Game.Tests.PlayMode
                 if (root.name == "[Attack Presentation 3D]") { pool = root.transform; break; }
             }
             Assert.That(pool, Is.Not.Null);
-            ParticleSystem instance = pool.Find(effect.name + "(Clone)").GetComponent<ParticleSystem>();
+            ParticleSystem instance = pool.Find(cloneName).GetComponent<ParticleSystem>();
             instance.Emit(1);
             yield return new WaitForSeconds(1.3f);
             Assert.That(instance != null && instance.gameObject.activeInHierarchy, Is.True,
@@ -189,6 +195,7 @@ namespace Game.Tests.PlayMode
                 yield return null;
                 yield return null;
                 Assert.That(instance != null && !instance.gameObject.activeSelf, Is.True);
+                Assert.That(effect != null, Is.True);
 
                 Vector3 position = Vector3.right * (cast + 1);
                 gc.Start();
@@ -196,7 +203,7 @@ namespace Game.Tests.PlayMode
                 long allocations = FinishAllocationCount(gc);
                 Measure.Custom(new SampleGroup("AttackPresentation.WarmHit.GCAllocations", SampleUnit.Undefined), allocations);
                 Assert.That(allocations, Is.Zero);
-                Assert.That(pool.Find(effect.name + "(Clone)").gameObject, Is.SameAs(instance.gameObject));
+                Assert.That(pool.Find(cloneName).gameObject, Is.SameAs(instance.gameObject));
                 Assert.That(instance.transform.position, Is.EqualTo(position));
                 Assert.That(instance.particleCount, Is.Zero);
                 Assert.That(instance.isPlaying && instance.gameObject.activeInHierarchy, Is.True);
