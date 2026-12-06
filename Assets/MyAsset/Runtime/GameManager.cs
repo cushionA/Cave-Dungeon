@@ -52,6 +52,7 @@ namespace Game.Runtime
 
         public static GameManager Instance { get; private set; }
         internal Scene OriginScene { get; private set; }
+        internal OrdinaryEnemySpawner3D.WorldState OrdinaryEnemySpawns { get; private set; }
         public GameLoop Loop => _loop;
         public static SoACharaDataDic Data => Instance != null ? Instance._core.Data : null;
         public static GameEvents Events => Instance != null ? Instance._core.Events : null;
@@ -169,6 +170,7 @@ namespace Game.Runtime
 
             _core = new GameManagerCore();
             _core.Initialize(k_InitialContainerCapacity);
+            OrdinaryEnemySpawns = new OrdinaryEnemySpawner3D.WorldState(_core.Saves, _core.Events);
             _spatialSampler = new CharacterSpatialSampler3D(_core.Spatial, _core.Data);
             _actions = new GameActionRuntime(_core.Data, _core.Events, _core.Actions);
             _statusEffectPresentation = new StatusEffectPresentationController(_core.Data, _core.StatusEffects.Store, _statusEffectCatalog);
@@ -444,6 +446,7 @@ namespace Game.Runtime
                 AttackPresentation3D.ClearAll();
                 _statusEffectPresentation?.Dispose();
                 _actions?.Dispose();
+                OrdinaryEnemySpawns?.Dispose();
                 _core?.Dispose();
                 _characterBodyRefs3D.Clear();
                 _combatPrefabs3D.ReleaseAfterDestroyAsync().Forget();
