@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Game.Core;
 using PixelCrushers.DialogueSystem;
@@ -13,6 +14,7 @@ namespace Game.Runtime
     {
         [SerializeField] private CharacterActor3D player3D;
 
+        private readonly List<int> _actorHashes = new List<int>();
         private DialogueSystemController _controller;
         private System.IDisposable _conversationInput;
         private float _timeScaleBeforeConversation;
@@ -141,26 +143,23 @@ namespace Game.Runtime
             return GameManager.Data.GetVitals(playerHash).currentMp;
         }
 
-        private int GetPlayerHash() => player3D != null ? player3D.Actor.Hash : CharacterRegistry.PlayerHash;
+        private int GetPlayerHash() => player3D != null ? player3D.Actor.Hash : 0;
 
         public bool IsCharacterAlive(string characterName)
         {
-            if (GameManager.Data == null)
+            SoACharaDataDic actors = GameManager.Data;
+            if (actors == null || string.IsNullOrEmpty(characterName)) { return false; }
+            _actorHashes.Clear();
+            actors.GetAllHashes(_actorHashes);
+            foreach (int hash in _actorHashes)
             {
-                return false;
+                if (actors.GetManaged(hash) is CharacterActor3D actor
+                    && actor.DefinitionName == characterName && actor.IsAlive)
+                {
+                    return true;
+                }
             }
-
-            if (!CharacterRegistry.TryGetHashByName(characterName, out int hash))
-            {
-                return false;
-            }
-
-            if (!GameManager.Data.TryGetValue(hash, out int _))
-            {
-                return false;
-            }
-
-            return GameManager.Data.GetVitals(hash).currentHp > 0;
+            return false;
         }
 
         public double GetFlagValue(string flagName)

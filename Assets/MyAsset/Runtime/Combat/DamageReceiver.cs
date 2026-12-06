@@ -4,34 +4,28 @@ using Game.Core;
 
 namespace Game.Runtime
 {
-    public class DamageReceiver : MonoBehaviour, IDamageable
+    public class DamageReceiver : MonoBehaviour
     {
-        private ManagedCharacter _character;
+        private CharacterActor3D _character;
         private CompanionController3D _companion3D;
         private int _objectHash;
         private SituationalBonusConfig _bonusConfig = SituationalBonusConfig.Default;
 
         public int ObjectHash => _objectHash;
-        public bool IsAlive => _character switch
-        {
-            BaseCharacter character when character != null => character.IsAlive,
-            CharacterActor3D character when character != null => character.IsAlive,
-            _ => false,
-        };
+        public bool IsAlive => _character != null && _character.IsAlive;
 
         private void Awake()
         {
             _objectHash = gameObject.GetHashCode();
-            _character = GetComponent<ManagedCharacter>();
+            _character = GetComponent<CharacterActor3D>();
         }
 
         private void Start()
         {
             if (_character == null)
             {
-                _character = GetComponent<ManagedCharacter>();
+                _character = GetComponent<CharacterActor3D>();
             }
-            if (_character is BaseCharacter character && character != null) { character.BindDamageReceiver(this); }
         }
 
         internal void BindCompanion(CompanionController3D companion) => _companion3D = companion;
@@ -96,12 +90,6 @@ namespace Game.Runtime
                 ref GameManager.Data.GetDefenseState(hash), deltaTime);
         }
 
-        public DamageResult ReceiveDamage(DamageData attack)
-        {
-            if (_character is not BaseCharacter character || character == null) { return default; }
-            return ResolveDamage(attack, IsAttackFromFront(attack, character));
-        }
-
         /// <summary>3Dで検出した接触から、コライダーと同じ物理ワールドの現行個体へダメージを渡す。</summary>
         internal DamageResult ReceiveDamage3D(DamageData attack, Vector3 origin,
             AttackPresentationCue presentation = default)
@@ -129,8 +117,9 @@ namespace Game.Runtime
         private DamageResult ResolveDamage3D(DamageData attack, Vector3 origin, PhysicsScene world,
             AttackPresentationCue presentation = default)
         {
+            CharacterActor3D target = _character;
             if (!attack.attackContext.IsCaptured || !world.IsValid() || !IsFinite(origin)
-                || _character is not CharacterActor3D target || target == null || !target.IsAlive
+                || target == null || !target.IsAlive
                 || target.Actor != attack.defenderRef || target.gameObject.scene.GetPhysicsScene() != world)
             {
                 return default;
@@ -163,24 +152,12 @@ namespace Game.Runtime
             ActorRegistry actors = GameManager.Actors;
             ActorRef targetRef = default;
             if (actors != null) { actors.TryGet(hash, out targetRef); }
-            if (attack.defenderRef.IsValid && (actors == null || attack.defenderRef != targetRef)) { return default; }
-            if (attack.attackerRef.IsValid && !attack.attackContext.IsCaptured
-                && (actors == null || !actors.IsCurrent(attack.attackerRef))) { return default; }
-            if (attack.attackContext.IsCaptured)
+            if ((attack.defenderRef.IsValid && attack.defenderRef != targetRef)
+                || !CombatDataHelper.CanAffectTarget(attack.attackContext, targetRef, GameManager.Data, actors))
             {
-                if (!CombatDataHelper.CanAffectTarget(attack.attackContext, targetRef,
-                    GameManager.Data, actors)) { return default; }
-                attack.attackContext.ApplyTo(ref attack, targetRef);
+                return default;
             }
-            else if (attack.targetPolicy.overrideTargets)
-            {
-                // Explicit conditions on the legacy direct API must not bypass the shared rule.
-                if (actors == null || !actors.TryGet(attack.attackerHash, out ActorRef source)
-                    || !GameManager.IsCharacterValid(source.Hash)
-                    || !AttackTargetRules.CanAffect(source, GameManager.Data.GetFlags(source.Hash).Belong,
-                        targetRef, GameManager.Data.GetFlags(hash).Belong, attack.targetPolicy.Resolve()))
-                { return default; }
-            }
+            attack.attackContext.ApplyTo(ref attack, targetRef);
 
             SoACharaDataDic data = GameManager.Data;
             CompanionMpManager barrier = GetDamageBarrier(targetRef, data.GetFlags(hash).Feature);
@@ -191,9 +168,7 @@ namespace Game.Runtime
             {
                 actionEffects = GameManager.Actions.Execution.EvaluateEffects(hash),
                 targetEffects = data.GetStatusEffects(hash),
-                attackerAttackMultiplier = attack.attackContext.IsCaptured ? attack.attackContext.AttackMultiplier
-                    : GameManager.IsCharacterValid(attack.attackerHash)
-                    ? data.GetStatusEffects(attack.attackerHash).AttackMultiplier : 1f,
+                attackerAttackMultiplier = attack.attackContext.AttackMultiplier,
                 isAttackFromFront = isAttackFromFront,
                 horizontalAttackOffset = horizontalAttackOffset,
                 usesMpBarrier = barrier != null,
@@ -216,12 +191,11 @@ namespace Game.Runtime
             }
 
             DamageResult result = resolution.result;
-            result.attackerRef = attack.attackContext.IsCaptured ? attack.attackContext.Owner : attack.attackerRef;
-            if (!result.attackerRef.IsValid && actors != null) { actors.TryGet(attack.attackerHash, out result.attackerRef); }
+            result.attackerRef = attack.attackContext.Owner;
             result.defenderRef = targetRef;
-            if (result.totalDamage > 0 && !result.isKill && _character is CharacterActor3D defender)
+            if (result.totalDamage > 0 && !result.isKill)
             {
-                EncounterCombat3D.ReportReceivedDamage(defender, result.attackerRef);
+                EncounterCombat3D.ReportReceivedDamage(_character, result.attackerRef);
             }
             GameManager.Actions.Execution.ConsumeArmor(hash, result.actionArmorDamage);
             defense.actionArmorConsumed = GameManager.Actions.Execution.GetConsumedArmor(hash);
@@ -233,26 +207,19 @@ namespace Game.Runtime
             if (!result.isKill && (!targetRef.IsValid || (actors != null && actors.IsCurrent(targetRef)))
                 && !(previousState == ActState.Flinch && result.hitReaction == HitReaction.Flinch))
             {
-                if (_character is CharacterActor3D spatial && result.hitReaction == HitReaction.Knockback)
+                if (result.hitReaction == HitReaction.Knockback)
                 {
                     Vector3 velocity = away * Mathf.Abs(resolution.knockback.x) + Vector3.up * resolution.knockback.y;
-                    GameManager.Actions.ReactKnockback3D(spatial, targetRef, velocity);
+                    GameManager.Actions.ReactKnockback3D(_character, targetRef, velocity);
                 }
                 else { GameManager.Actions.React(hash, result.hitReaction); }
             }
             bool sameTarget = !targetRef.IsValid || (actors != null && actors.IsCurrent(targetRef));
-            if (sameTarget && attack.attackContext.IsCaptured)
+            if (sameTarget)
             {
                 result.appliedEffect = GameManager.StatusEffects.ApplyApplications(
                     attack.attackContext, hash, result.guardResult, guardStatusCut);
             }
-            else if (sameTarget)
-            {
-                result.appliedEffect = GameManager.StatusEffects.ApplyApplications(
-                    attack.statusEffects, attack.attackerHash, hash, result.guardResult,
-                    guardStatusCut, attack.equipmentStatusEffects);
-            }
-
             GameEvents events = GameManager.Events;
             if (events != null)
             {
@@ -270,11 +237,6 @@ namespace Game.Runtime
                     else { events.FireCharacterDeath(hash, attack.attackerHash); }
                 }
             }
-            if (_character is BaseCharacter character && character != null && resolution.knockback.sqrMagnitude > 0f
-                && (!targetRef.IsValid || (actors != null && actors.IsCurrent(targetRef))))
-            {
-                character.ApplyPhysicsImpulse(resolution.knockback);
-            }
             return result;
         }
 
@@ -283,8 +245,12 @@ namespace Game.Runtime
             SoACharaDataDic data = GameManager.Data;
             if (!target.IsValid || GameManager.Actors?.IsCurrent(target) != true
                 || data == null || !data.TryGetValue(target.Hash, out _)
-                || data.GetManaged(target.Hash) is not CharacterActor3D actor || actor == null || actor.Actor != target
-                || actor.Damageable is not DamageReceiver receiver || receiver == null || receiver._character != actor)
+                || data.GetManaged(target.Hash) is not CharacterActor3D actor || actor == null || actor.Actor != target)
+            {
+                return null;
+            }
+            DamageReceiver receiver = actor.Damageable;
+            if (receiver == null || receiver._character != actor)
             {
                 return null;
             }
@@ -295,22 +261,8 @@ namespace Game.Runtime
         private CompanionMpManager GetDamageBarrier(ActorRef target, CharacterFeature feature)
         {
             if (!target.IsValid) { return null; }
-            if (_character is CompanionCharacter companion && companion != null)
-            {
-                return companion.MpManager;
-            }
             return _companion3D != null && (feature & CharacterFeature.Companion) != 0
                 ? _companion3D.GetDamageBarrier(target) : null;
-        }
-
-        private static bool IsAttackFromFront(in DamageData attack, BaseCharacter character)
-        {
-            if (attack.knockbackForce.sqrMagnitude < 0.001f)
-            {
-                return true;
-            }
-            float facingX = character.transform.localScale.x >= 0f ? 1f : -1f;
-            return facingX > 0f ? attack.knockbackForce.x < 0f : attack.knockbackForce.x > 0f;
         }
 
         private static bool IsFinite(Vector3 value) =>

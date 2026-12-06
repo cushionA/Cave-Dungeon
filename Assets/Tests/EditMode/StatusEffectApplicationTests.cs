@@ -164,29 +164,5 @@ namespace Game.Tests.EditMode
                 new[] { new StatusEffectApplication() }));
         }
 
-        [Test]
-        public void StatusEffectApplication_ChildMagic_InheritsResolvedApplications()
-        {
-            StatusEffectApplicationData[] applications =
-            {
-                Application(StatusEffectId.Burn), Application(StatusEffectId.Slow)
-            };
-            StatusEffectApplicationData[] equipment = { Application(StatusEffectId.Poison) };
-            MagicDefinition parent = new MagicDefinition
-            {
-                statusEffects = applications, equipmentStatusEffects = equipment
-            };
-
-            MagicDefinition child = ChildBulletHelper.CreateChildMagic(parent, new ChildBulletConfig());
-
-            Assert.AreSame(applications, child.statusEffects);
-            Assert.AreSame(equipment, child.equipmentStatusEffects);
-            StatusEffectStore store = new StatusEffectStore();
-            StatusEffectApplicationLogic.Apply(child.statusEffects, k_SourceHash,
-                k_TargetHash, GuardResult.NoGuard, 0f, store, child.equipmentStatusEffects);
-            Assert.IsTrue(store.IsActive(k_TargetHash, StatusEffectId.Burn));
-            Assert.IsTrue(store.IsActive(k_TargetHash, StatusEffectId.Slow));
-            Assert.IsTrue(store.IsActive(k_TargetHash, StatusEffectId.Poison));
-        }
     }
 }

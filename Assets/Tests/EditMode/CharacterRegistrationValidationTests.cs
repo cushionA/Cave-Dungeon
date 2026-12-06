@@ -13,7 +13,6 @@ namespace Game.Tests.EditMode
         private sealed class ManagedActor : ManagedCharacter
         {
             public override int ObjectHash => k_Owner;
-            public override IDamageable Damageable => null;
         }
 
         private sealed class Equipment : IEquippable, IEquipmentStatsProvider

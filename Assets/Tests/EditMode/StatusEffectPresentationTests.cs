@@ -159,6 +159,5 @@ namespace Game.Tests.EditMode
     public class PresentationTestCharacter : ManagedCharacter
     {
         public override int ObjectHash => 1;
-        public override IDamageable Damageable => null;
     }
 }

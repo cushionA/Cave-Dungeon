@@ -119,9 +119,7 @@ namespace Game.Core
                     {
                         continue;
                     }
-                    ref CharacterVitals ownerV = ref data.GetVitals(ownerHash);
-                    ref CharacterVitals targetV = ref data.GetVitals(hash);
-                    float dist = Vector2.Distance(ownerV.position, targetV.position);
+                    float dist = Vector2.Distance(data.GetPlanarPosition(ownerHash), data.GetPlanarPosition(hash));
 
                     if (filter.distanceRange.x > 0f && dist < filter.distanceRange.x)
                     {
@@ -190,9 +188,7 @@ namespace Game.Core
             {
                 case TargetSortKey.Distance:
                 {
-                    ref CharacterVitals ov = ref data.GetVitals(ownerHash);
-                    ref CharacterVitals tv = ref data.GetVitals(targetHash);
-                    return Vector2.Distance(ov.position, tv.position);
+                    return Vector2.Distance(data.GetPlanarPosition(ownerHash), data.GetPlanarPosition(targetHash));
                 }
                 case TargetSortKey.HpRatio:
                 {

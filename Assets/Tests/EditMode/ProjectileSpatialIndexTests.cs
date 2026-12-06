@@ -8,14 +8,14 @@ namespace Game.Tests.EditMode
     public sealed class ProjectileSpatialIndexTests
     {
         [Test]
-        public void Collect_PlanarQueryAcrossNegativeCellBoundary_UsesWorldXYAndExactRadius()
+        public void Collect_NegativeCellBoundary_UsesThreeDimensionsAndExactRadius()
         {
-            ProjectileSpatialIndex<(int, Vector3), int> index = NewIndex(isPlanar: true);
+            ProjectileSpatialIndex<(int, Vector3), int> index = NewIndex();
             List<(int, Vector3)> shots = new List<(int, Vector3)>
             {
-                (1, new Vector3(-1f, 0f, 90f)),
-                (1, new Vector3(1f, 1f, 0f)),
-                (2, new Vector3(-1f, 0f, 0f)),
+                (1, new Vector3(0f, 0f, -1f)),
+                (1, new Vector3(0f, 1f, -1f)),
+                (2, new Vector3(0f, 0f, -1f)),
             };
             for (int i = 3; i < 1200; i++)
             {
@@ -88,8 +88,8 @@ namespace Game.Tests.EditMode
             Assert.IsEmpty(results);
         }
 
-        private static ProjectileSpatialIndex<(int, Vector3), int> NewIndex(bool isPlanar = false) =>
+        private static ProjectileSpatialIndex<(int, Vector3), int> NewIndex() =>
             new ProjectileSpatialIndex<(int, Vector3), int>(
-                shot => new ProjectileSpatialSample<int>(shot.Item1, shot.Item2), isPlanar);
+                shot => new ProjectileSpatialSample<int>(shot.Item1, shot.Item2));
     }
 }

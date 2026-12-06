@@ -24,7 +24,7 @@ namespace Game.Tests.EditMode
                 maxStamina = 100f,
                 currentArmor = 10f,
                 maxArmor = 20f,
-                position = new Vector2(1f, 2f),
+
                 level = 5
             };
 
@@ -62,7 +62,6 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(80, storedVitals.currentHp);
             Assert.AreEqual(100, storedVitals.maxHp);
             Assert.AreEqual(5, storedVitals.level);
-            Assert.AreEqual(new Vector2(1f, 2f), storedVitals.position);
 
             CombatStats storedCombat = dic.GetCombatStats(hash);
             Assert.AreEqual(25, storedCombat.attack.slash);
@@ -152,12 +151,11 @@ namespace Game.Tests.EditMode
             // Act: modify via ref return
             ref CharacterVitals vitalsRef = ref dic.GetVitals(hash);
             vitalsRef.currentHp = 50;
-            vitalsRef.position = new Vector2(99f, 88f);
+
 
             // Assert: read again and confirm the mutation persisted
             CharacterVitals updated = dic.GetVitals(hash);
             Assert.AreEqual(50, updated.currentHp);
-            Assert.AreEqual(new Vector2(99f, 88f), updated.position);
 
             dic.Dispose();
         }

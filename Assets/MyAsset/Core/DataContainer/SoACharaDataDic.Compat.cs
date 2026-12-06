@@ -8,11 +8,10 @@ namespace Game.Core
     {
         internal CharacterSpatialTable Spatial { private get; set; }
 
-        /// <summary>個体の移動平面の位置を返す。3DはワールドXZ、旧2DはワールドXY。</summary>
-        /// <remarks>空間サンプルのない旧データでは <see cref="CharacterVitals.position"/> を使う。</remarks>
+        /// <summary>足元のワールドXZを返す。空間サンプルのないデータでは既定値を返す。</summary>
         public Vector2 GetPlanarPosition(int hash) =>
             Spatial != null && Spatial.TryGetPlanarPosition(hash, out Vector2 position)
-                ? position : GetVitals(hash).position;
+                ? position : default;
 
         private void ThrowIfDisposed()
         {
@@ -159,8 +158,6 @@ namespace Game.Core
             managed = GetManaged(hash);
             return managed != null;
         }
-
-        public bool Uses3DPhysics(int hash) => GetManaged(hash)?.Uses3DPhysics == true;
 
         public int Add(int hash, CharacterVitals vitals, CombatStats combatStats,
             CharacterFlags flags, MoveParams moveParams,

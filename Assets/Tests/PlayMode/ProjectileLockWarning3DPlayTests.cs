@@ -63,7 +63,6 @@ namespace Game.Tests.PlayMode
 
             Assert.That(Overlay, Is.Not.Null);
             Assert.That(Overlay.panel, Is.Not.Null);
-            Assert.That(CharacterRegistry.PlayerHash, Is.Zero);
         }
 
         [UnityTearDown]

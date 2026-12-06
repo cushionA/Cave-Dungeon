@@ -69,7 +69,7 @@
 
 ### migrations/
 
-- *エントリなし*
+- [2026-12-06 旧2D実行経路の撤去](migrations/2026-12-06_remove-2d-runtime.md) — #271
 
 ### postmortems/
 

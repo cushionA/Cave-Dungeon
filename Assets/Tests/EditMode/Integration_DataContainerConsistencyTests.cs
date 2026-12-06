@@ -147,7 +147,7 @@ namespace Game.Tests.EditMode
             {
                 currentHp = 150,
                 maxHp = 150,
-                position = new Vector2(10f, 5f),
+
                 level = 7
             };
             CombatStats combat = new CombatStats
@@ -169,7 +169,6 @@ namespace Game.Tests.EditMode
 
             CharacterVitals stored = _data.GetVitals(42);
             Assert.AreEqual(150, stored.currentHp);
-            Assert.AreEqual(new Vector2(10f, 5f), stored.position);
 
             CombatStats storedCombat = _data.GetCombatStats(42);
             Assert.AreEqual(80, storedCombat.attack.slash);

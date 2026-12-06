@@ -184,7 +184,6 @@ namespace Game.Runtime
                     if (projectiles != null) { projectiles.SuppressExecutionLockWarnings(current.ownerRef, current.instanceId); }
                 }
                 RemoveCombat(current.instanceId);
-                _movementOutputs.Remove(current.instanceId);
                 return;
             }
             if (!owner.IsAlive || owner.Actor != current.ownerRef)
@@ -568,7 +567,8 @@ namespace Game.Runtime
 
         private static void ApplyHit3D(CharacterActor3D target, in AttackMotionData attack, in AttackContext context, Vector3 origin)
         {
-            if (!(target.Damageable is DamageReceiver receiver)) { return; }
+            DamageReceiver receiver = target.Damageable;
+            if (receiver == null) { return; }
             DamageData damage = CombatDataHelper.BuildDamageData(context.Owner.Hash, target.Actor.Hash, attack, context.AttackStats);
             context.ApplyTo(ref damage, target.Actor);
             receiver.ReceiveDamage3D(damage, origin, attack.hitPresentation3D);

@@ -28,7 +28,7 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void ModeController_EvaluateTransitions_SwitchesOnCondition()
+        public void ModeController_MatchingCondition_ProposesThenResolvesTransition()
         {
             SoACharaDataDic data = new SoACharaDataDic();
             data.Add(1, new CharacterVitals { currentHp = 20, maxHp = 100 }, default, default, default);
@@ -56,7 +56,13 @@ namespace Game.Tests.EditMode
             };
 
             controller.SetModes(modes, rules);
-            controller.EvaluateTransitions(1, 2, data, 0f);
+            AIObservationContext observation = new AIObservationContext();
+            observation.BeginSnapshot(1, 0f);
+            observation.AddActor(AIActorObservation.Capture(new ActorRef(1, 1), data.GetVitals(1), default, default));
+            Assert.IsTrue(controller.TryProposeAutonomous(1, 2, observation, 1, out ModeProposal proposal));
+            Assert.AreEqual(0, controller.CurrentModeIndex);
+            Assert.IsTrue(controller.Submit(proposal, 1));
+            Assert.IsTrue(controller.Resolve(1, canCancel: true, minDwellTicks: 0));
 
             Assert.AreEqual(1, controller.CurrentModeIndex);
             Assert.AreEqual("Flee", controller.CurrentMode.modeName);
@@ -93,7 +99,11 @@ namespace Game.Tests.EditMode
             };
 
             controller.SetModes(modes, rules);
-            controller.EvaluateTransitions(1, 2, data, 0f);
+            AIObservationContext observation = new AIObservationContext();
+            observation.BeginSnapshot(1, 0f);
+            observation.AddActor(AIActorObservation.Capture(new ActorRef(1, 1), data.GetVitals(1), default, default));
+            Assert.IsFalse(controller.TryProposeAutonomous(1, 2, observation, 1, out _));
+            Assert.IsFalse(controller.Resolve(1, canCancel: true, minDwellTicks: 0));
 
             Assert.AreEqual(0, controller.CurrentModeIndex);
 
@@ -101,7 +111,7 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void ModeController_SwitchMode_FiresEvent()
+        public void ModeController_ForcedProposal_NotifiesOnResolve()
         {
             SoACharaDataDic data = new SoACharaDataDic();
             ActionExecutor executor = new ActionExecutor();
@@ -117,7 +127,10 @@ namespace Game.Tests.EditMode
 
             int firedIndex = -1;
             controller.OnModeChanged += (idx) => firedIndex = idx;
-            controller.SwitchMode(1);
+            Assert.IsTrue(controller.TryGetModeId(1, out ushort modeId));
+            Assert.IsTrue(controller.Submit(new ModeProposal(modeId, ModeProposalSource.Forced), 1));
+            Assert.AreEqual(-1, firedIndex);
+            Assert.IsTrue(controller.Resolve(1, canCancel: true, minDwellTicks: 0));
 
             Assert.AreEqual(1, firedIndex);
 

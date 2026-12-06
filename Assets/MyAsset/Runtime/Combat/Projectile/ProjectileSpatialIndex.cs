@@ -31,7 +31,6 @@ namespace Game.Runtime
         private const int k_MinimumIndexedShots = 1024;
         private const int k_MinimumQueriesForIndexing = 48;
 
-        private readonly bool _isPlanar;
         private readonly Func<T, ProjectileSpatialSample<TWorld>> _sample;
         private readonly Dictionary<(TWorld World, Vector3Int Cell), List<Entry>> _cells =
             new Dictionary<(TWorld, Vector3Int), List<Entry>>();
@@ -40,10 +39,9 @@ namespace Game.Runtime
         private bool _hasFrequentQueries;
         private bool _isBuilt;
 
-        internal ProjectileSpatialIndex(Func<T, ProjectileSpatialSample<TWorld>> sample, bool isPlanar = false)
+        internal ProjectileSpatialIndex(Func<T, ProjectileSpatialSample<TWorld>> sample)
         {
             _sample = sample;
-            _isPlanar = isPlanar;
         }
 
         internal void BeginTick()
@@ -71,7 +69,6 @@ namespace Game.Runtime
             bool canCache = true)
         {
             results.Clear();
-            if (_isPlanar) { center.z = 0f; }
             float radiusSquared = radius * radius;
             if (source == null || source.Count == 0 || radius < 0f || !float.IsFinite(radiusSquared) || !IsFinite(center))
             {
@@ -99,7 +96,6 @@ namespace Game.Runtime
                 ProjectileSpatialSample<TWorld> sample = _sample(item);
                 if (!sample.IsPresent || !EqualityComparer<TWorld>.Default.Equals(sample.World, world)) { continue; }
                 Vector3 position = sample.Position;
-                if (_isPlanar) { position.z = 0f; }
                 if ((position - center).sqrMagnitude <= radiusSquared) { results.Add(item); }
             }
         }
@@ -110,7 +106,6 @@ namespace Game.Runtime
             {
                 ProjectileSpatialSample<TWorld> sample = _sample(item);
                 Vector3 position = sample.Position;
-                if (_isPlanar) { position.z = 0f; }
                 if (!sample.IsPresent || !IsFinite(position)) { continue; }
 
                 (TWorld, Vector3Int) key = (sample.World, GetCell(position));
@@ -128,7 +123,7 @@ namespace Game.Runtime
 
         private void CollectFromCells(TWorld world, Vector3 center, float radius, float radiusSquared, List<T> results)
         {
-            Vector3 extent = new Vector3(radius, radius, _isPlanar ? 0f : radius);
+            Vector3 extent = Vector3.one * radius;
             Vector3Int min = GetCell(center - extent);
             Vector3Int max = GetCell(center + extent);
             double cellCount = ((double)max.x - min.x + 1) * ((double)max.y - min.y + 1)

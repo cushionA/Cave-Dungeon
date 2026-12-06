@@ -24,7 +24,7 @@ namespace Game.Tests.EditMode
             {
                 currentHp = 1,
                 maxHp = 100,
-                position = new Vector2(10f, 0f),
+
                 level = 3,
             };
             CharacterFlags enemyFlags = CharacterFlags.Pack(
@@ -36,7 +36,7 @@ namespace Game.Tests.EditMode
             {
                 currentHp = 200,
                 maxHp = 200,
-                position = Vector2.zero,
+
                 level = 10
             };
             CharacterFlags playerFlags = CharacterFlags.Pack(

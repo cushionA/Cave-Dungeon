@@ -524,13 +524,6 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(radius, magic.bulletProfile.explodeRadius);
             Assert.AreEqual(explodes ? BulletFeature.Explode : BulletFeature.None, magic.bulletProfile.features);
             Assert.AreEqual(3, magic.bulletProfile.hitLimit);
-            Projectile core = new Projectile();
-            core.Initialize(1, magic.bulletProfile, Vector2.zero, Vector2.right);
-            core.RegisterHit();
-            core.RegisterHit();
-            Assert.IsTrue(core.IsAlive);
-            core.RegisterHit();
-            Assert.IsFalse(core.IsAlive);
         }
 
         [Test]

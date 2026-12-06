@@ -27,7 +27,9 @@ namespace Game.Tests.EditMode
             controller.SetModes(input, null);
             input[1].actions[0].paramId = 99;
 
-            controller.SwitchMode(1);
+            Assert.IsTrue(controller.TryGetModeId(1, out ushort modeId));
+            Assert.IsTrue(controller.Submit(new ModeProposal(modeId, ModeProposalSource.Forced), 1));
+            Assert.IsTrue(controller.Resolve(1, canCancel: true, minDwellTicks: 0));
 
             Assert.AreEqual(20, controller.CurrentMode.actions[0].paramId);
         }
@@ -60,7 +62,9 @@ namespace Game.Tests.EditMode
             AIObservationContext observation = new AIObservationContext();
             observation.BeginSnapshot(1, 0f);
 
-            controller.EvaluateTransitions(1, 0, observation);
+            Assert.IsTrue(controller.TryProposeAutonomous(1, 0, observation, 1, out ModeProposal proposal));
+            Assert.IsTrue(controller.Submit(proposal, 1));
+            Assert.IsTrue(controller.Resolve(1, canCancel: true, minDwellTicks: 0));
 
             Assert.AreEqual(1, controller.CurrentModeIndex);
         }

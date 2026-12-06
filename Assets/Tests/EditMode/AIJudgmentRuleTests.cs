@@ -251,10 +251,16 @@ namespace Game.Tests.EditMode
             modes.SetModes(new[] { first, second }, null);
             RunTick(loop, 0.02f);
             Assert.AreEqual(7, backend.Action);
-            modes.SwitchMode(1);
+            Assert.IsTrue(modes.TryGetModeId(1, out ushort secondId));
+            int tick = (int)_tick;
+            Assert.IsTrue(modes.Submit(new ModeProposal(secondId, ModeProposalSource.Forced, tick), tick));
+            Assert.IsTrue(modes.Resolve(tick, canCancel: true, minDwellTicks: 0));
             RunTick(loop, 0.02f);
             Assert.AreEqual(88, backend.Action);
-            modes.SwitchMode(0);
+            Assert.IsTrue(modes.TryGetModeId(0, out ushort firstId));
+            tick = (int)_tick;
+            Assert.IsTrue(modes.Submit(new ModeProposal(firstId, ModeProposalSource.Forced, tick), tick));
+            Assert.IsTrue(modes.Resolve(tick, canCancel: true, minDwellTicks: 0));
             RunTick(loop, 0.02f);
             Assert.AreEqual(7, backend.Action);
         }
@@ -381,7 +387,7 @@ namespace Game.Tests.EditMode
             TargetFilter filter = new TargetFilter { lockedByPlayer = true };
             Assert.AreEqual(0, SelectFromCurrentObservation(filter));
             observation.AddActor(AIActorObservation.Capture(far.actor, _data.GetVitals(20),
-                _data.GetCombatStats(20), _data.GetFlags(20), lockedByPlayer: true));
+                _data.GetCombatStats(20), _data.GetFlags(20), lockedByPlayer: true, planarPosition: far.position));
             Assert.AreEqual(20, SelectFromCurrentObservation(filter));
 
             _observations.Capture(++_tick, 0.1f);
@@ -398,7 +404,7 @@ namespace Game.Tests.EditMode
             AIObservationContext observation = _observations.Observation;
             Assert.IsTrue(observation.TryGetActor(20, out AIActorObservation far));
             observation.AddActor(AIActorObservation.Capture(far.actor, _data.GetVitals(20),
-                _data.GetCombatStats(20), _data.GetFlags(20), lockedByPlayer: true));
+                _data.GetCombatStats(20), _data.GetFlags(20), lockedByPlayer: true, planarPosition: far.position));
             RecordingBackend backend = new RecordingBackend();
             using JudgmentLoop loop = CreateLoop(1, backend);
             AIMode mode = CreateMode();
@@ -425,7 +431,7 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(20, backend.Target);
             int attacks = backend.Count;
             int cancellations = backend.Cancellations;
-            if (!selectedThroughLock) { _data.GetVitals(10).position = new Vector2(15f, 0f); }
+            if (!selectedThroughLock) { TestCharacterSpatial.Place(_core, 10, new Vector2(15f, 0f)); }
             _observations.Capture(++_tick, 0.21f);
             Evaluate(0.2f);
             Assert.AreEqual(attacks + 1, backend.Count);
@@ -513,7 +519,7 @@ namespace Game.Tests.EditMode
             observation.SetTargetLineOfSight(owner, near, true);
             CheckDecision(near.Hash, 7);
 
-            _data.GetVitals(near.Hash).position = new Vector2(12f, 0f);
+            TestCharacterSpatial.Place(_core, near.Hash, new Vector2(12f, 0f));
             _observations.Capture(++_tick, 0.02f);
             Assert.IsFalse(observation.TryGetTargetLineOfSight(owner, far, out _));
             CheckDecision(far.Hash, 55);
@@ -623,10 +629,13 @@ namespace Game.Tests.EditMode
             _observations.Capture(++_tick, 0f);
             AIObservationContext snapshot = _observations.Observation;
             Assert.IsTrue(_core.Actors.TryGet(1, out ActorRef observer));
-            controller.EvaluateTransitions(observer.Hash, 0, snapshot);
+            int tick = (int)snapshot.Tick;
+            Assert.IsFalse(controller.TryProposeAutonomous(observer.Hash, 0, snapshot, tick, out _));
             Assert.AreEqual(0, controller.CurrentModeIndex);
             snapshot.SetNearbyHostileProjectileCount(observer, 1);
-            controller.EvaluateTransitions(observer.Hash, 0, snapshot);
+            Assert.IsTrue(controller.TryProposeAutonomous(observer.Hash, 0, snapshot, tick, out ModeProposal proposal));
+            Assert.IsTrue(controller.Submit(proposal, tick));
+            Assert.IsTrue(controller.Resolve(tick, canCancel: true, minDwellTicks: 0));
             Assert.AreEqual(1, controller.CurrentModeIndex);
             controller.SetModes(modes, null);
             Assert.IsFalse(judge.RequiresNearbyHostileProjectileCount);
@@ -655,8 +664,9 @@ namespace Game.Tests.EditMode
 
         private void AddCharacter(int hash, CharacterBelong belong, Vector2 position)
         {
-            _core.RegisterCharacter(hash, new CharacterVitals { position = position, currentHp = 100, maxHp = 100 },
+            _core.RegisterCharacter(hash, new CharacterVitals { currentHp = 100, maxHp = 100 },
                 default, CharacterFlags.Pack(belong, 0, ActState.Neutral, AbilityFlag.None), default);
+            TestCharacterSpatial.Place(_core, hash, position);
         }
 
         private JudgmentLoop CreateLoop(int owner, RecordingBackend backend)

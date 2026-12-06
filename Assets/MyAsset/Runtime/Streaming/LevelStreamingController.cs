@@ -144,13 +144,10 @@ namespace Game.Runtime
             if (_addressables != null) { _addressables.StagesRetiring += RetireStageAreas; }
             _stageOrigin = stageAssets.Length > 0 ? GameManager.Instance.OriginScene : default;
             _waitingForStageOrigin = false;
-            if (_orchestrator != null) { _orchestrator.OnAreaUnloadCompleted -= HandleAreaUnloadCompleted; }
             IndexBuildScenes();
             _orchestrator = new LevelStreamingOrchestrator(
                 persistentSceneName, events, OnLoadSceneRequested, GetSceneKey, CanStartAreaLoad, TryBeginAreaUnload);
 
-            // エリアアンロード完了時に Enemy/Projectile プールを解放（ゾンビオブジェクト残留防止）
-            _orchestrator.OnAreaUnloadCompleted += HandleAreaUnloadCompleted;
             BindFlagsToActiveArea();
             SceneManager.sceneUnloaded -= HandleExternalUnload;
             SceneManager.sceneUnloaded += HandleExternalUnload;
@@ -207,10 +204,6 @@ namespace Game.Runtime
             ReleasePendingStageUnload();
             SceneManager.sceneUnloaded -= HandleExternalUnload;
             if (_saves != null) { _saves.Loaded -= OnSaveLoaded; }
-            if (_orchestrator != null)
-            {
-                _orchestrator.OnAreaUnloadCompleted -= HandleAreaUnloadCompleted;
-            }
         }
 
         private void BindFlagsToActiveArea()
@@ -228,25 +221,6 @@ namespace Game.Runtime
             if (!scene.IsValid()) { return null; }
             string path = ExpeditionSceneLoading.CanonicalPath(scene.path);
             return string.IsNullOrEmpty(path) ? scene.name : path;
-        }
-
-        /// <summary>
-        /// エリアアンロード完了時: 残留した Enemy/Projectile を全プールに戻す。
-        /// シーン遷移後のゾンビオブジェクト残留による SoA 不整合を防止する。
-        /// </summary>
-        private void HandleAreaUnloadCompleted(string sceneName)
-        {
-            EnemySpawnerManager enemies = GameManager.EnemySpawner;
-            if (enemies != null)
-            {
-                enemies.ClearAll();
-            }
-
-            ProjectileManager projectiles = GameManager.Projectiles;
-            if (projectiles != null)
-            {
-                projectiles.ClearAll();
-            }
         }
 
         private void Update()
@@ -580,17 +554,12 @@ namespace Game.Runtime
         public void SetSceneIOCallbacksForTest(
             System.Action<string> loadCallback, System.Action<string> unloadCallback)
         {
-            if (_orchestrator != null)
-            {
-                _orchestrator.OnAreaUnloadCompleted -= HandleAreaUnloadCompleted;
-            }
 
             _orchestrator = new LevelStreamingOrchestrator(
                 persistentSceneName,
                 GameManager.Events,
                 loadCallback,
                 unloadCallback);
-            _orchestrator.OnAreaUnloadCompleted += HandleAreaUnloadCompleted;
             BindFlagsToActiveArea();
         }
 #endif

@@ -61,60 +61,6 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void Projectile_StaleExplicitTarget_ReleasesTrackingAndRejectsOldReference()
-        {
-            ActorRegistry actors = new ActorRegistry();
-            ActorRef owner = actors.Register(17);
-            ActorRef target = actors.Register(18);
-            Projectile projectile = new Projectile();
-            projectile.Initialize(owner, new BulletProfile { speed = 10f, lifeTime = 5f }, Vector2.zero, Vector2.right);
-            Assert.IsTrue(projectile.TrySetTarget(target, actors));
-            actors.Unregister(target.Hash);
-            ActorRef replacement = actors.Register(target.Hash);
-            Assert.IsFalse(projectile.CanHit(target, actors));
-            Assert.IsFalse(projectile.CanHit(replacement, actors));
-            Assert.IsFalse(projectile.RefreshTarget(actors));
-            Assert.AreEqual(0, projectile.TargetHash);
-            Assert.IsFalse(projectile.TargetRef.IsValid);
-            Assert.IsFalse(projectile.TrySetTarget(target, actors));
-            Assert.IsTrue(projectile.TrySetTarget(replacement, actors));
-            Assert.AreEqual(replacement, projectile.TargetRef);
-            projectile.Reset();
-            Assert.IsFalse(projectile.CasterRef.IsValid);
-            Assert.IsFalse(projectile.TargetRef.IsValid);
-        }
-
-        [Test]
-        public void ChildProjectile_SourceGone_InheritsCapturedAttackRatherThanReplacementEquipment()
-        {
-            ActorRegistry actors = new ActorRegistry();
-            ActorRef source = actors.Register(17);
-            ActorRef target = actors.Register(18);
-            StatusEffectApplicationData[] effects = new[]
-            { new StatusEffectApplicationData { info = new StatusEffectInfo { effect = StatusEffectId.Poison, duration = 5f } } };
-            MagicDefinition parent = new MagicDefinition
-            {
-                attackContext = AttackContext.Capture(source, new ElementalStatus { fire = 35 }, 1.5f,
-                    CharacterBelong.Ally, effects),
-                childBullet = new ChildBulletConfig { count = 1, trigger = ChildBulletTrigger.OnHit },
-            };
-            actors.Unregister(source.Hash);
-            actors.Register(source.Hash);
-            effects[0] = default;
-            MagicDefinition child = ChildBulletHelper.CreateChildMagic(parent,
-                new ChildBulletConfig { profile = new BulletProfile { speed = 3f } });
-            DamageData packet = default;
-            child.attackContext.ApplyTo(ref packet, target);
-            Writer writer = new Writer();
-            child.attackContext.ApplyStatusEffects(0, target.Hash, GuardResult.NoGuard, 0f, writer);
-            Assert.AreEqual(source, packet.attackerRef);
-            Assert.AreEqual(35, packet.damage.fire);
-            Assert.AreEqual(1.5f, child.attackContext.AttackMultiplier);
-            Assert.AreEqual(StatusEffectId.Poison, writer.LastEffect);
-            Assert.IsNull(child.childBullet);
-        }
-
-        [Test]
         public void AttackContext_AcceptedCastMayFinish_RequiresSameOwnerGenerationAndActiveCast()
         {
             ActorRegistry actors = new ActorRegistry();

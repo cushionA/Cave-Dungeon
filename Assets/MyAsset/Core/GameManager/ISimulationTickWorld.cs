@@ -5,10 +5,6 @@ namespace Game.Core
     {
         void CaptureSimulationActors();
         void CaptureSimulationPhysics();
-        void PrepareSimulationInputs(float currentTime);
         void AdvanceSharedSimulation(float deltaTime, float currentTime);
-        void CaptureSimulationObservation(long tick, float currentTime);
-        void SimulateCharacters(float deltaTime, float currentTime);
-        void ApplySimulationPhysics();
     }
 }

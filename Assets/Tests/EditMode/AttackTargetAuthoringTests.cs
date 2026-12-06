@@ -124,22 +124,6 @@ namespace Game.Tests.EditMode
             AssertPolicy(entry.CreateMagic().targetPolicy, AttackTargetRelation.Hostile);
         }
 
-        [Test]
-        public void AttackTargetAuthoring_ChildMagic_InheritsParentTargetsWithoutSharingMutableSettings()
-        {
-            MagicDefinition parent = new MagicDefinition
-            {
-                magicType = MagicType.Support,
-                targetPolicy = Policy(AttackTargetRelation.Friendly | AttackTargetRelation.Self),
-                childBullet = new ChildBulletConfig { trigger = ChildBulletTrigger.OnHit, count = 2 },
-            };
-            MagicDefinition child = ChildBulletHelper.CreateChildMagic(parent, parent.childBullet);
-            parent.targetPolicy = Policy(AttackTargetRelation.Hostile);
-
-            AssertPolicy(child.targetPolicy, AttackTargetRelation.Friendly | AttackTargetRelation.Self);
-            Assert.IsNull(child.childBullet);
-        }
-
         private AttackInfo CreateAttack()
         {
             MotionDefinition motion = ScriptableObject.CreateInstance<MotionDefinition>();

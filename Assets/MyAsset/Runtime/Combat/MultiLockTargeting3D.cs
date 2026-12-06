@@ -13,8 +13,21 @@ namespace Game.Runtime
 
         internal static float GetRange(AttackInfo definition)
         {
-            return definition != null && SupportsLock(definition.attack3D.shape)
-                ? MultiLockTargeting.GetRange(definition) : 0f;
+            if (definition == null || !SupportsLock(definition.attack3D.shape)
+                || !float.IsFinite(definition.multiLockRange) || definition.multiLockRange <= 0f
+                || (definition.targetPolicy.Resolve(definition.magicType) & AttackTargetRelation.Hostile) == 0)
+            {
+                return 0f;
+            }
+
+            ProjectileInfo projectile = definition.projectileInfo;
+            if (definition.attack3D.shape == AttackShape3D.Projectile
+                && ((projectile.trajectory != BulletMoveType.Straight && projectile.trajectory != BulletMoveType.Homing)
+                    || projectile.groundImpactRange != 0f || !(projectile.speed > 0f)))
+            {
+                return 0f;
+            }
+            return definition.multiLockRange;
         }
 
         internal static bool SupportsLock(AttackShape3D shape) =>

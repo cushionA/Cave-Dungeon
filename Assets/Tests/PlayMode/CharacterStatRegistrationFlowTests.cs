@@ -36,33 +36,32 @@ namespace Game.Tests.PlayMode
             yield return null;
         }
 
-        private BaseCharacter CreateActor(CharacterBelong belong, CharacterFeature feature)
+        private CharacterActor3D CreateActor(CharacterBelong belong, CharacterFeature feature)
         {
             CharacterInfo info = TestSceneHelper.CreateTestCharacterInfo(belong, feature);
             info.initialLevel = 7;
             info.baseAttributes = new StatModifier { str = 5, intel = 8, vit = 4, mnd = 6 };
             _created.Add(info);
-            GameObject actor = TestSceneHelper.CreateBaseCharacterObject(info, Vector3.zero);
-            _created.Add(actor);
-            return actor.GetComponent<BaseCharacter>();
+            CharacterActor3D actor = TestSceneHelper.CreateActor3D(info, Vector3.zero);
+            _created.Add(actor.gameObject);
+            return actor;
         }
 
         [UnityTest]
         public IEnumerator CharacterStats_RuntimeFactions_UseTheSameRegistrationAndGrowthPath()
         {
-            BaseCharacter player = CreateActor(CharacterBelong.Ally, CharacterFeature.Player);
-            BaseCharacter enemy = CreateActor(CharacterBelong.Enemy, CharacterFeature.Minion);
-            BaseCharacter companion = CreateActor(CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D player = CreateActor(CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D enemy = CreateActor(CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D companion = CreateActor(CharacterBelong.Ally, CharacterFeature.Companion);
             yield return null;
-            BaseCharacter[] actors = { player, enemy, companion };
+            CharacterActor3D[] actors = { player, enemy, companion };
             LevelUpLogic growth = new LevelUpLogic(7);
             growth.AddExp(700);
             Assert.IsTrue(growth.AllocatePoint(StatType.Vit));
             Assert.IsTrue(growth.AllocatePoint(StatType.Mnd));
 
-            foreach (BaseCharacter actor in actors)
+            foreach (CharacterActor3D actor in actors)
             {
-                actor.enabled = false;
                 int hash = actor.ObjectHash;
                 Assert.AreEqual(7, GameManager.Data.GetVitals(hash).level);
                 Assert.AreEqual(100, GameManager.Data.GetVitals(hash).maxHp);
@@ -80,11 +79,10 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator CharacterStats_RuntimePoolReuse_RestoresAuthoredBasisAndInitialGrowth()
+        public IEnumerator CharacterStats_WhenReregistered_RestoresAuthoredBasisAndInitialGrowth()
         {
-            BaseCharacter actor = CreateActor(CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D actor = CreateActor(CharacterBelong.Enemy, CharacterFeature.Minion);
             yield return null;
-            actor.enabled = false;
             int hash = actor.ObjectHash;
             GameManager.Instance.ApplyCharacterGrowth(hash, new CharacterGrowth
             {
@@ -93,9 +91,9 @@ namespace Game.Tests.PlayMode
             GameManager.Data.GetVitals(hash).currentHp = 1;
             GameManager.Data.GetVitals(hash).currentMp = 0.5f;
 
-            actor.OnPoolReturn();
+            actor.gameObject.SetActive(false);
             Assert.IsFalse(GameManager.IsCharacterValid(hash));
-            actor.OnPoolAcquire();
+            actor.gameObject.SetActive(true);
 
             Assert.IsTrue(GameManager.IsCharacterValid(hash));
             Assert.AreEqual(7, GameManager.Data.GetGrowth(hash).level);

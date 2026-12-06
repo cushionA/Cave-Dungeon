@@ -187,7 +187,7 @@ namespace Game.Tests.EditMode
         {
             Assert.IsTrue(core.Data.TryGetValue(actor.Hash, out int index));
             observation.BeginSnapshot(tick, fixedTime);
-            observation.AddSharedActor(AIActorObservation.CaptureFromSummary(actor,
+            observation.AddSharedActor(AIActorObservation.CaptureFromSummary(actor, default,
                 core.Data.GetCharacterVitalsByIndex(index), core.Data.GetActorCombatSummaryByIndex(index),
                 core.Data.GetCharacterFlagsByIndex(index)));
             observation.CompleteActorCapture();
@@ -208,7 +208,7 @@ namespace Game.Tests.EditMode
             core.Data.GetVitals(k_Owner).currentMp = 17.5f;
             core.Data.GetVitals(k_Owner).currentStamina = 21.25f;
             core.Data.GetVitals(k_Owner).currentArmor = 4.5f;
-            core.Data.GetVitals(k_Owner).position = new Vector2(2f, 3f);
+            TestCharacterSpatial.Place(core, k_Owner, new Vector2(2f, 3f));
             core.Data.GetFlags(k_Owner).ActState = ActState.Guarding;
             core.Data.GetDefenseState(k_Owner).isGuarding = true;
             core.Data.GetDefenseState(k_Owner).guardElapsedTime = 0.2f;
@@ -265,7 +265,7 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(17.5f, core.Data.GetVitals(k_Owner).currentMp);
             Assert.AreEqual(21.25f, core.Data.GetVitals(k_Owner).currentStamina);
             Assert.AreEqual(4.5f, core.Data.GetVitals(k_Owner).currentArmor);
-            Assert.AreEqual(new Vector2(2f, 3f), core.Data.GetVitals(k_Owner).position);
+            Assert.AreEqual(new Vector2(2f, 3f), core.Data.GetPlanarPosition(k_Owner));
             Assert.IsTrue(core.Data.GetDefenseState(k_Owner).isGuarding);
             Assert.AreEqual(0.2f, core.Data.GetDefenseState(k_Owner).guardElapsedTime);
             Assert.AreEqual(9f, core.Data.GetDefenseState(k_Owner).continuousJustGuardUntil);

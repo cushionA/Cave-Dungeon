@@ -19,8 +19,6 @@ namespace Game.Runtime
 
         private FactionManager _factionManager;
 
-        // hash → GameObject キャッシュ（FindObjectsByType毎回呼び出し回避）
-        private static Dictionary<int, CharacterHashHolder> _holderCache = new Dictionary<int, CharacterHashHolder>();
         private static Dictionary<int, DeedReporter> _reporterCache = new Dictionary<int, DeedReporter>();
         private static bool _sceneCallbackRegistered;
 
@@ -58,27 +56,10 @@ namespace Game.Runtime
         }
 
         /// <summary>
-        /// CharacterHashHolderの登録。BaseCharacterなどから呼ぶ。
-        /// </summary>
-        public static void RegisterHolder(CharacterHashHolder holder)
-        {
-            _holderCache[holder.Hash] = holder;
-        }
-
-        /// <summary>
-        /// CharacterHashHolderの登録解除。
-        /// </summary>
-        public static void UnregisterHolder(CharacterHashHolder holder)
-        {
-            _holderCache.Remove(holder.Hash);
-        }
-
-        /// <summary>
         /// キャッシュをクリアする（シーン遷移時など）。
         /// </summary>
         public static void ClearCache()
         {
-            _holderCache.Clear();
             _reporterCache.Clear();
         }
 
@@ -114,7 +95,7 @@ namespace Game.Runtime
 
             if (actorGo != null && target != null)
             {
-                // DeedReporterもholderCacheと同様にキャッシュ
+                // アクターの現在の登録から通知先を解決する。
                     if (!_reporterCache.TryGetValue(actorHash, out DeedReporter reporter))
                     {
                         reporter = actorGo.GetComponent<DeedReporter>();
@@ -165,25 +146,7 @@ namespace Game.Runtime
             return null;
         }
 
-        private static GameObject FindGameObjectByHash(int characterHash)
-        {
-            if (_holderCache.TryGetValue(characterHash, out CharacterHashHolder holder) && holder != null)
-            {
-                return holder.gameObject;
-            }
-
-            // キャッシュミス時のフォールバック
-            CharacterHashHolder[] holders = FindObjectsByType<CharacterHashHolder>(FindObjectsSortMode.None);
-            for (int i = 0; i < holders.Length; i++)
-            {
-                _holderCache[holders[i].Hash] = holders[i];
-                if (holders[i].Hash == characterHash)
-                {
-                    return holders[i].gameObject;
-                }
-            }
-
-            return null;
-        }
+        private static GameObject FindGameObjectByHash(int characterHash) =>
+            GameManager.Data?.GetManaged(characterHash)?.gameObject;
     }
 }

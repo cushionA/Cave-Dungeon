@@ -14,7 +14,6 @@ namespace Game.Runtime
         private sealed class FrameRegistration
         {
             public MonoBehaviour component;
-            public BaseCharacter owner;
             public CharacterAnimationController animation;
         }
 
@@ -57,11 +56,6 @@ namespace Game.Runtime
             s_Current = this;
         }
 
-        public static void BindFrameOwner(BaseCharacter character)
-        {
-            BindFrameOwner(character.GetComponent<CharacterAnimationController>(), character);
-        }
-
         public void TickFixed(float deltaTime, float currentTime)
         {
             if (_disposed) { return; }
@@ -72,13 +66,6 @@ namespace Game.Runtime
         {
             if (_disposed) { return; }
             TickFrameComponents();
-        }
-
-        public static void RegisterFrame(CharacterAnimationController animation)
-        {
-            BaseCharacter owner = animation.GetComponent<BaseCharacter>();
-            if (owner != null) { owner.BindAnimationController(animation); }
-            RegisterFrame(animation, owner);
         }
 
         public static void UnregisterFrame(MonoBehaviour component)
@@ -116,7 +103,7 @@ namespace Game.Runtime
             }
         }
 
-        private static void RegisterFrame(CharacterAnimationController animation, BaseCharacter owner)
+        public static void RegisterFrame(CharacterAnimationController animation)
         {
             if (!s_FramePhaseInstalled)
             {
@@ -131,7 +118,6 @@ namespace Game.Runtime
             s_FrameComponents[animation] = new FrameRegistration
             {
                 component = animation,
-                owner = owner,
                 animation = animation,
             };
         }
@@ -148,14 +134,6 @@ namespace Game.Runtime
             s_FramePhaseInstalled = false;
         }
 
-        private static void BindFrameOwner(MonoBehaviour component, BaseCharacter owner)
-        {
-            if (component != null && s_FrameComponents.TryGetValue(component, out FrameRegistration entry))
-            {
-                entry.owner = owner;
-            }
-        }
-
         private static void TickFrameComponents()
         {
             s_FrameSnapshot.Clear();
@@ -169,8 +147,6 @@ namespace Game.Runtime
                 if (entry.component == null || !entry.component.isActiveAndEnabled
                     || !s_FrameComponents.TryGetValue(entry.component, out FrameRegistration current)
                     || !ReferenceEquals(current, entry)) { continue; }
-                if (entry.owner != null && (!entry.owner.isActiveAndEnabled || !entry.owner.IsRegistered
-                    || !GameManager.IsCharacterValid(entry.owner.ObjectHash))) { continue; }
                 if (entry.animation != null) { entry.animation.TickFrame(); }
             }
         }

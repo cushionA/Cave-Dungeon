@@ -25,7 +25,7 @@ namespace Game.Tests.EditMode
                 maxHp = 100,
                 currentArmor = 30f,
                 maxArmor = 30f,
-                position = Vector2.zero,
+
                 level = 5
             };
             CombatStats combat = new CombatStats

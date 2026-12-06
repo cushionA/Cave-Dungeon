@@ -50,7 +50,7 @@ namespace Game.Tests.EditMode
                 vitals = new CharacterVitals
                 {
                     currentHp = 63, currentMp = 17.5f, currentStamina = 21.25f, currentArmor = 4.5f,
-                    position = new UnityEngine.Vector2(2f, 3f),
+
                 },
                 equipment = new EquipmentStatus
                 {
@@ -149,7 +149,6 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(17.5f, actor.vitals.currentMp);
             Assert.AreEqual(21.25f, actor.vitals.currentStamina);
             Assert.AreEqual(4.5f, actor.vitals.currentArmor);
-            Assert.AreEqual(new UnityEngine.Vector2(2f, 3f), actor.vitals.position);
             Assert.AreEqual(100, actor.basis.maxHp);
             Assert.AreEqual(43, actor.basis.combat.attack.slash);
             Assert.AreEqual(40, actor.equipment.attributeModifiers.str);

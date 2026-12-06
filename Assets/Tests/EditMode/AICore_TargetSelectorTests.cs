@@ -7,6 +7,7 @@ namespace Game.Tests.EditMode
 {
     public class AICore_TargetSelectorTests
     {
+        private GameManagerCore _world;
         private SoACharaDataDic _data;
         private int _ownerHash;
         private int _enemy1Hash;
@@ -16,30 +17,36 @@ namespace Game.Tests.EditMode
         [SetUp]
         public void SetUp()
         {
-            _data = new SoACharaDataDic();
+            _world = new GameManagerCore();
+            _world.Initialize(16);
+            _data = _world.Data;
             _ownerHash = 1;
             _enemy1Hash = 10;
             _enemy2Hash = 20;
             _allyHash = 30;
 
             _data.Add(_ownerHash,
-                new CharacterVitals { position = Vector2.zero, currentHp = 100, maxHp = 100 },
+                new CharacterVitals { currentHp = 100, maxHp = 100 },
                 default, CharacterFlags.Pack(CharacterBelong.Ally, 0, 0), default);
             _data.Add(_enemy1Hash,
-                new CharacterVitals { position = new Vector2(3f, 0f), currentHp = 50, maxHp = 100 },
+                new CharacterVitals { currentHp = 50, maxHp = 100 },
                 default, CharacterFlags.Pack(CharacterBelong.Enemy, 0, 0), default);
             _data.Add(_enemy2Hash,
-                new CharacterVitals { position = new Vector2(8f, 0f), currentHp = 80, maxHp = 100 },
+                new CharacterVitals { currentHp = 80, maxHp = 100 },
                 default, CharacterFlags.Pack(CharacterBelong.Enemy, 0, 0), default);
             _data.Add(_allyHash,
-                new CharacterVitals { position = new Vector2(1f, 0f), currentHp = 60, maxHp = 100 },
+                new CharacterVitals { currentHp = 60, maxHp = 100 },
                 default, CharacterFlags.Pack(CharacterBelong.Ally, 0, 0), default);
+            TestCharacterSpatial.Place(_world, _ownerHash, new Vector2(0f, 0f));
+            TestCharacterSpatial.Place(_world, _enemy1Hash, new Vector2(3f, 0f));
+            TestCharacterSpatial.Place(_world, _enemy2Hash, new Vector2(8f, 0f));
+            TestCharacterSpatial.Place(_world, _allyHash, new Vector2(1f, 0f));
         }
 
         [TearDown]
         public void TearDown()
         {
-            _data.Dispose();
+            _world.Dispose();
         }
 
         [Test]

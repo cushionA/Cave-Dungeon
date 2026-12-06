@@ -105,23 +105,6 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void GetPlanarPosition_WhenSpatialSampleIsMissing_ReturnsTheLegacyXYPosition()
-        {
-            const int hash = 22;
-            CharacterVitals vitals = new CharacterVitals { position = new Vector2(4f, -5f) };
-            using SoACharaDataDic data = new SoACharaDataDic(16);
-            data.Add(hash, vitals, default, default, default);
-            Assert.That(data.GetPlanarPosition(hash), Is.EqualTo(vitals.position));
-
-            using GameManagerCore world = new GameManagerCore();
-            world.Initialize(16);
-            world.RegisterCharacter(hash, vitals, default, default, default);
-            Assert.That(world.Spatial.Count, Is.EqualTo(1));
-            Assert.That(world.Spatial.TryGetPlanarPosition(hash, out _), Is.False);
-            Assert.That(world.Data.GetPlanarPosition(hash), Is.EqualTo(vitals.position));
-        }
-
-        [Test]
         public void CharacterSpatialTable_WhenCapacityExceeded_GrowsAndKeepsEveryRow()
         {
             const int k_Actors = 40;

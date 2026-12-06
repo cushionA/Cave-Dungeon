@@ -235,7 +235,7 @@ namespace Game.Runtime
             {
                 return null;
             }
-            return actor.Damageable as DamageReceiver;
+            return actor.Damageable;
         }
     }
 }

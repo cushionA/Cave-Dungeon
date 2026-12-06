@@ -110,6 +110,12 @@ namespace Game.Tests.PlayMode
             GameObject template = GameManager.ResolveCombatPrefab3D(boltGuid, null);
             Assert.That(template, Is.Not.Null);
 
+            GameObject dot = GameManager.ResolveCombatPrefab3D("11909815ab7f96f83aeb5580f0d19121", null);
+            Assert.That(dot, Is.Not.Null);
+            Assert.That(dot.GetComponent<SpriteRenderer>().sprite, Is.Not.Null);
+            CollectionAssert.AreEquivalent(new[] { typeof(Transform), typeof(SpriteRenderer) },
+                dot.GetComponentsInChildren<Component>(true).Select(component => component.GetType()));
+
             CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f), CharacterBelong.Ally);
             CharacterActor3D target = CreateActor(_room, "Target", new Vector3(0f, 0.1f, 5f));
             AttackInfo attack = CreateProjectile(BulletMoveType.Straight);

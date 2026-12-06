@@ -116,31 +116,6 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void SoACharaDataDic_GetManaged_ChainAccessIsNullSafeWhenDamageableIsNull()
-        {
-            // Runtime側の呼び出しパターン `GetManaged(hash)?.Damageable` が
-            // 「未登録」「登録済みだが Damageable が null」の両方で null を返すことを保証する
-            SoACharaDataDic dic = new SoACharaDataDic(4);
-            GameObject go = new GameObject("managed_nulldmg");
-            DummyManagedCharacter mc = go.AddComponent<DummyManagedCharacter>();
-            mc.SetHashForTest(55);
-
-            dic.Add(55, default, default, default, default,
-                default, default, default, mc);
-
-            // 未登録 hash: null
-            IDamageable unregistered = dic.GetManaged(9999)?.Damageable;
-            Assert.IsNull(unregistered);
-
-            // 登録済みだが Damageable=null: null (NullReferenceException が出ないこと)
-            IDamageable registeredButNull = dic.GetManaged(55)?.Damageable;
-            Assert.IsNull(registeredButNull);
-
-            Object.DestroyImmediate(go);
-            dic.Dispose();
-        }
-
-        [Test]
         public void SoACharaDataDic_GetManaged_WhenManagedDestroyed_ReturnsTrueNullNotFakeNull()
         {
             // Issue #73: 破棄済み MonoBehaviour は Unity の == オーバーライドでは null だが
@@ -164,9 +139,9 @@ namespace Game.Tests.EditMode
             Assert.IsTrue(stored is null,
                 "破棄済み ManagedCharacter は C# native null として返るべき (fake null は禁止)");
 
-            // 呼び出し側パターン: `?.Damageable` が安全に短絡することを確認
-            IDamageable dmg = dic.GetManaged(321)?.Damageable;
-            Assert.IsTrue(dmg is null,
+            // 破棄済み参照からGameObjectへアクセスしないことを確認する。
+            GameObject resolved = dic.GetManaged(321)?.gameObject;
+            Assert.IsTrue(resolved is null,
                 "破棄済み managed への `?.Damageable` は短絡して null を返すべき");
 
             dic.Dispose();
@@ -205,7 +180,6 @@ namespace Game.Tests.EditMode
         {
             private int _hash;
             public override int ObjectHash => _hash;
-            public override IDamageable Damageable => null;
             public void SetHashForTest(int hash) { _hash = hash; }
         }
     }

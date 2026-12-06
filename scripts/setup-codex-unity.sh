@@ -111,7 +111,6 @@ required = {
     'Odin Validator Editor': has_sirenix_assembly('Sirenix.OdinValidator.Editor.dll'),
     'AnyPortrait': (root / 'Assets/AnyPortrait/Assets/Scripts/AnyPortrait_ASMDEF.asmdef').is_file(),
     'SensorToolkit': (root / 'Assets/SensorToolkit/Sensors/Micosmo.SensorToolkit.asmdef').is_file(),
-    'ProCamera2D': (root / 'Assets/ProCamera2D/Runtime/_ProCamera2D.Runtime.asmdef').is_file(),
     'MasterAudio': (root / 'Assets/Plugins/DarkTonic/MasterAudio/Scripts/Singleton/MasterAudio.cs').is_file(),
     'Pixel Crushers Common': (root / 'Assets/Plugins/Pixel Crushers/Common/Scripts/Message System/MessageSystem.cs').is_file(),
     'Dialogue System': (root / 'Assets/Plugins/Pixel Crushers/Dialogue System/Scripts/Manager/DialogueManager.cs').is_file(),

@@ -221,7 +221,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(HitReaction.Knockback,
                 defender.GetComponent<DamageReceiver>().ReceiveDamage3D(attack, source.transform.position).hitReaction);
             GameActionRuntime actions = GameManager.Actions;
-            Assert.IsTrue(actions.IsPhysicsControlled(hash));
+            Assert.IsTrue(HasKnockbackControl(actions, hash));
             Assert.AreEqual(ActState.Knockbacked, GameManager.Data.GetFlags(hash).ActState);
 
             yield return new WaitForFixedUpdate();
@@ -234,7 +234,7 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(defender.Motor.IsGrounded);
 
             actions.Execution.Tick(3.99f - step);
-            Assert.IsTrue(actions.IsPhysicsControlled(hash));
+            Assert.IsTrue(HasKnockbackControl(actions, hash));
             for (int i = 0; i < 80 && !defender.Motor.IsGrounded; i++)
             {
                 yield return new WaitForFixedUpdate();
@@ -244,7 +244,7 @@ namespace Game.Tests.PlayMode
             actions.Execution.Tick(step);
             actions.Tick();
             Assert.AreEqual(ActState.WakeUp, GameManager.Data.GetFlags(hash).ActState);
-            Assert.IsFalse(actions.IsPhysicsControlled(hash));
+            Assert.IsFalse(HasKnockbackControl(actions, hash));
             Assert.IsTrue(actions.IsMovementBlocked(hash));
 
             actions.Execution.Tick(WakeUpLogic.k_DefaultWakeUpDuration + step);
@@ -300,7 +300,7 @@ namespace Game.Tests.PlayMode
             Assert.Less(fallingSpeed, -5f);
             actions.Execution.Tick(4.1f);
             actions.Tick();
-            Assert.IsFalse(actions.IsPhysicsControlled(owner.Hash));
+            Assert.IsFalse(HasKnockbackControl(actions, owner.Hash));
             Assert.AreEqual(ActState.Neutral, GameManager.Data.GetFlags(owner.Hash).ActState);
             defender.Motor.Simulate(Vector3.zero, false, 0.02f);
             Assert.Less(defender.Motor.Velocity.y, fallingSpeed);
@@ -353,7 +353,9 @@ namespace Game.Tests.PlayMode
 
             Assert.AreNotEqual(oldTarget.defenderRef, defender.Actor);
             Assert.That(receiver.ReceiveDamage3D(oldTarget, source.transform.position).totalDamage, Is.Zero);
-            Assert.That(receiver.ReceiveDamage(Capture(source, defender)).totalDamage, Is.Zero);
+            DamageData withoutContext = Capture(source, defender);
+            withoutContext.attackContext = default;
+            Assert.That(receiver.ReceiveDamage3D(withoutContext, source.transform.position).totalDamage, Is.Zero);
             Assert.AreEqual(hp, GameManager.Data.GetVitals(defender.ObjectHash).currentHp);
             Assert.That(receiver.ReceiveDamage3D(Capture(source, defender), source.transform.position).totalDamage, Is.Positive);
         }
@@ -491,5 +493,8 @@ namespace Game.Tests.PlayMode
             context.ApplyTo(ref attack, defender.Actor);
             return attack;
         }
+        private static bool HasKnockbackControl(GameActionRuntime actions, int hash)
+            => actions.Execution.GetPrimary(hash, out ActionExecution current)
+                && (current.definition.gameplay & ActionGameplayFlags.PreserveVelocity) != 0;
     }
 }

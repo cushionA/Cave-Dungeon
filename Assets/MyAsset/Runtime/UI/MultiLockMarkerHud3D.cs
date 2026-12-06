@@ -10,6 +10,9 @@ namespace Game.Runtime
     [RequireComponent(typeof(UIDocument))]
     public sealed class MultiLockMarkerHud3D : MonoBehaviour
     {
+        private const float LockMarkerSize = 24f;
+        private static readonly Color LockMarkerColor = new Color(1f, 0.84f, 0.4f);
+
         [SerializeField] private CharacterActor3D character;
 
         private readonly VisualElement[] _markers = new VisualElement[ActionTargetSelection.MaxTargets];
@@ -43,7 +46,7 @@ namespace Game.Runtime
                 for (int i = 0; i < _markers.Length; i++)
                 {
                     _markers[i]?.RemoveFromHierarchy();
-                    _markers[i] = HudController.CreateMultiLockMarker();
+                    _markers[i] = CreateMultiLockMarker();
                     _root.Add(_markers[i]);
                 }
             }
@@ -55,13 +58,38 @@ namespace Game.Runtime
                 VisualElement marker = _markers[i];
                 if (camera == null || targets == null || i >= targets.Count
                     || !PlayerCharacterInput3D.TryGetMarkPosition(targets[i], out Vector3 world)
-                    || !PlayerInputHandler.TryProjectMark(camera, world, out Vector2 screen))
+                    || !PlayerCharacterInput3D.TryProjectMark(camera, world, out Vector2 screen))
                 {
                     marker.style.display = DisplayStyle.None;
                     continue;
                 }
-                HudController.PlaceMultiLockMarker(_root, marker, screen);
+                PlaceMultiLockMarker(_root, marker, screen);
             }
+        }
+
+        internal static VisualElement CreateMultiLockMarker()
+        {
+            VisualElement marker = new VisualElement { pickingMode = PickingMode.Ignore };
+            marker.style.position = Position.Absolute;
+            marker.style.display = DisplayStyle.None;
+            marker.style.width = LockMarkerSize;
+            marker.style.height = LockMarkerSize;
+            marker.style.borderTopWidth = marker.style.borderBottomWidth = 2f;
+            marker.style.borderLeftWidth = marker.style.borderRightWidth = 2f;
+            marker.style.borderTopColor = marker.style.borderBottomColor = LockMarkerColor;
+            marker.style.borderLeftColor = marker.style.borderRightColor = LockMarkerColor;
+            marker.style.borderTopLeftRadius = marker.style.borderTopRightRadius = LockMarkerSize / 2f;
+            marker.style.borderBottomLeftRadius = marker.style.borderBottomRightRadius = LockMarkerSize / 2f;
+            return marker;
+        }
+
+        internal static void PlaceMultiLockMarker(VisualElement root, VisualElement marker, Vector2 screen)
+        {
+            Vector2 panel = RuntimePanelUtils.ScreenToPanel(root.panel, new Vector2(screen.x, Screen.height - screen.y));
+            Vector2 position = root.WorldToLocal(panel);
+            marker.style.left = position.x - LockMarkerSize / 2f;
+            marker.style.top = position.y - LockMarkerSize / 2f;
+            marker.style.display = DisplayStyle.Flex;
         }
     }
 }

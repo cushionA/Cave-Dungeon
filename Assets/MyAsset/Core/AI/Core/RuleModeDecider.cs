@@ -42,21 +42,11 @@ namespace Game.Core
         }
 
         public bool TryPropose(in ModeDecisionView view, out ModeProposal proposal)
-            => TryPropose(view, null, 0f, false, out proposal);
-
-        public bool TryProposeLegacy(in ModeDecisionView view, SoACharaDataDic data, float currentTime, out ModeProposal proposal)
-            => TryPropose(view, data, currentTime, true, out proposal);
-
-        private bool TryPropose(in ModeDecisionView view, SoACharaDataDic data, float currentTime, bool legacy,
-            out ModeProposal proposal)
         {
             foreach (Transition rule in _transitions)
             {
                 if (rule.SourceModeId != 0 && rule.SourceModeId != view.State.CurrentModeId) { continue; }
-                bool matched = legacy
-                    ? ConditionEvaluator.EvaluateAll(rule.Conditions, view.OwnerHash, view.TargetHash, data, currentTime)
-                    : view.AreConditionsMet(rule.Conditions);
-                if (!matched) { continue; }
+                if (!view.AreConditionsMet(rule.Conditions)) { continue; }
 
                 if (rule.TargetModeId != 0 && rule.TargetModeId != view.State.CurrentModeId)
                 {

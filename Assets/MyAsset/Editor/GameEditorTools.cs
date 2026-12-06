@@ -123,13 +123,13 @@ namespace Game.Editor
         [MenuItem("Game/シーン/CharacterInfo未設定のキャラクター検出", priority = 301)]
         public static void FindCharactersWithoutInfo()
         {
-            BaseCharacter[] characters = Object.FindObjectsByType<BaseCharacter>(FindObjectsSortMode.None);
+            CharacterActor3D[] characters = Object.FindObjectsByType<CharacterActor3D>(FindObjectsSortMode.None);
             int missingCount = 0;
 
-            foreach (BaseCharacter character in characters)
+            foreach (CharacterActor3D character in characters)
             {
                 SerializedObject so = new SerializedObject(character);
-                SerializedProperty infoProp = so.FindProperty("_characterInfo");
+                SerializedProperty infoProp = so.FindProperty("characterInfo");
                 if (infoProp != null && infoProp.objectReferenceValue == null)
                 {
                     Debug.LogWarning($"CharacterInfo未設定: {GetHierarchyPath(character.gameObject)}", character);

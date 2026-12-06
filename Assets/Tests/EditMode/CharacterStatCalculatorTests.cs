@@ -109,7 +109,7 @@ namespace Game.Tests.EditMode
             {
                 currentHp = 23, currentMp = 17.5f, currentStamina = 31.25f, currentArmor = 8.5f,
                 maxHp = 110, maxMp = 55, maxStamina = 80f, maxArmor = 30f,
-                position = new Vector2(3f, -2f),
+
             };
 
             CharacterVitals first = CharacterStatCalculator.RecalculateVitals(basis, growth, current);
@@ -121,7 +121,6 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(17.5f, second.currentMp);
             Assert.AreEqual(31.25f, second.currentStamina);
             Assert.AreEqual(8.5f, second.currentArmor);
-            Assert.AreEqual(current.position, second.position);
             Assert.AreEqual(5, second.level);
             Assert.AreEqual(first.hpRatio, second.hpRatio);
             Assert.AreEqual(first.mpRatio, second.mpRatio);

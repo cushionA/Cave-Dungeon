@@ -311,7 +311,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(loadout.TryAssignWeapon(0, firstId));
             Assert.IsTrue(loadout.TryAssignWeapon(1, secondId));
             Assert.IsTrue(GameManager.Actions.Execute3D(_knight, first, out long attack));
-            Assert.IsTrue(GameManager.Actions.BeginJump(_knight.Actor.Hash));
+            Assert.IsTrue(GameManager.Actions.TryBeginJump3D(_knight.Actor, out long jump));
             Assert.IsTrue(GameManager.Actions.Execution.GetPrimary(_knight.Actor.Hash, out ActionExecution primary));
             Assert.AreEqual(ActState.Jumping, primary.definition.actState);
             Assert.IsFalse(loadout.TrySelectWeaponSlot(1));
@@ -324,7 +324,7 @@ namespace Game.Tests.PlayMode
             GameManager.Actions.Execution.Tick(1f);
             Assert.IsTrue(loadout.TrySelectWeaponSlot(1));
             Assert.AreSame(second, loadout.ResolveWeaponAttack());
-            GameManager.Actions.EndJump(_knight.Actor.Hash);
+            GameManager.Actions.EndJump3D(_knight.Actor, jump);
             yield return null;
         }
 

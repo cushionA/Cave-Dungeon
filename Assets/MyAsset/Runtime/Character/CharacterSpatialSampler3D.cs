@@ -20,7 +20,7 @@ namespace Game.Runtime
             _data = data;
         }
 
-        /// <summary>3Dの行を現在の値で書き直す。旧2Dの行は位置公開で同期する。</summary>
+        /// <summary>3Dの行を現在の値で書き直す。</summary>
         public void SampleAll()
         {
             if (_table == null || _table.IsDisposed || _data == null) { return; }
@@ -36,7 +36,7 @@ namespace Game.Runtime
                 {
                     capacityExceeded |= Write(slot, character);
                 }
-                else if (managed is not BaseCharacter)
+                else
                 {
                     _table.ClearRow(slot);
                 }
@@ -59,15 +59,6 @@ namespace Game.Runtime
                 return false;
             }
             return Write(slot, character);
-        }
-
-        // 旧2DのXYを共有の平面座標（XZ）に載せる。3Dの胴や物理空間を持たない行。
-        public void SamplePlanar(ActorRef actor, Vector2 position)
-        {
-            if (!_table.TryGetSlot(actor, out int slot)) { return; }
-            ActorPose3D pose = new ActorPose3D(new Vector3(position.x, 0f, position.y), 0f);
-            ActorMotion3D motion = new ActorMotion3D(default, 0, ActorMotionFlags.Sampled, 0);
-            _table.Write(slot, pose, motion, default);
         }
 
         private bool Write(int slot, CharacterActor3D character)

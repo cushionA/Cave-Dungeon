@@ -169,7 +169,12 @@ namespace Game.Tests.EditMode
             modeCtrl.SetModes(new AIMode[] { normalMode, retreatMode }, transitions);
             Assert.AreEqual(0, modeCtrl.CurrentModeIndex, "初期モード=0");
 
-            modeCtrl.EvaluateTransitions(ownerHash, 0, data, 0f);
+            AIObservationContext observation = new AIObservationContext();
+            observation.BeginSnapshot(1, 0f);
+            observation.AddActor(AIActorObservation.Capture(new ActorRef(ownerHash, 1), data.GetVitals(ownerHash), default, default));
+            Assert.IsTrue(modeCtrl.TryProposeAutonomous(ownerHash, 0, observation, 1, out ModeProposal proposal));
+            Assert.IsTrue(modeCtrl.Submit(proposal, 1));
+            Assert.IsTrue(modeCtrl.Resolve(1, canCancel: true, minDwellTicks: 0));
 
             Assert.AreEqual(1, modeCtrl.CurrentModeIndex, "HP20% → Retreatモード(1)に遷移");
 
@@ -177,7 +182,7 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void ModeController_SwitchMode_FiresEvent()
+        public void ModeController_ResolveForcedMode_FiresEvent()
         {
             SoACharaDataDic data = new SoACharaDataDic();
             int ownerHash = 100;
@@ -200,7 +205,9 @@ namespace Game.Tests.EditMode
             int firedModeIndex = -1;
             ctrl.OnModeChanged += (idx) => firedModeIndex = idx;
 
-            ctrl.SwitchMode(1);
+            Assert.IsTrue(ctrl.TryGetModeId(1, out ushort modeId));
+            Assert.IsTrue(ctrl.Submit(new ModeProposal(modeId, ModeProposalSource.Forced), 1));
+            Assert.IsTrue(ctrl.Resolve(1, canCancel: true, minDwellTicks: 0));
 
             Assert.AreEqual(1, firedModeIndex, "OnModeChangedイベント発火");
             Assert.AreEqual(1, ctrl.CurrentModeIndex);

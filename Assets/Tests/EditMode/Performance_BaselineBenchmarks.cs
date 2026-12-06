@@ -70,7 +70,7 @@ namespace Game.Tests.EditMode
                     int hash = i + 1;
                     core.RegisterCharacter(hash, new CharacterVitals
                     {
-                        currentHp = 100, maxHp = 100, position = new UnityEngine.Vector2(i, 0f)
+                        currentHp = 100, maxHp = 100
                     }, default, default, default);
                     candidates.Add(hash);
                     loops[i] = new JudgmentLoop(new ActionExecutor(), data, hash);

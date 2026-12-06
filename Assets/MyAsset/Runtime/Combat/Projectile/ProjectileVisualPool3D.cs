@@ -102,15 +102,9 @@ namespace Game.Runtime
                     case Collider collider:
                         collider.enabled = false;
                         break;
-                    case Collider2D collider2D:
-                        collider2D.enabled = false;
-                        break;
                     case Rigidbody body:
                         body.isKinematic = true;
                         body.detectCollisions = false;
-                        break;
-                    case Rigidbody2D body2D:
-                        body2D.simulated = false;
                         break;
                     default:
                         reusable = false;

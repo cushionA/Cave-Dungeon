@@ -1,0 +1,295 @@
+区分	ファイル	調査対象	該当する型・参照
+Asset	Assets/AddressableAssetsData/AssetGroups/Combat_Presentation.asset	参照	2D物理付き弾Prefabを3Dが表示に使用
+Asset	Assets/MyAsset/Data/PLACEHOLDER_DrillEngineer3D.prefab	スクリプト参照	Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs, Assets/MyAsset/Runtime/Combat/DamageReceiver.cs
+Asset	Assets/MyAsset/Data/PLACEHOLDER_GoblinEngineer3D.prefab	スクリプト参照	Assets/MyAsset/Runtime/Combat/DamageReceiver.cs
+Asset	Assets/MyAsset/Data/PLACEHOLDER_GroundBurst.asset	参照	弾のSprite表示の依存元
+Asset	Assets/MyAsset/Data/PLACEHOLDER_MultiLockShot.asset	参照	弾のSprite表示の依存元
+Asset	Assets/MyAsset/Data/PLACEHOLDER_ProjectileDot.prefab	2Dコンポーネント	CircleCollider2D, Rigidbody2D
+Asset	Assets/MyAsset/Data/PLACEHOLDER_ProjectileDot.prefab	スクリプト参照	Assets/MyAsset/Runtime/Combat/Projectile/ProjectileController.cs
+Asset	Assets/Scenes/BossArena3DTestScene.unity	スクリプト参照	Assets/MyAsset/Runtime/Combat/DamageReceiver.cs, Assets/MyAsset/Runtime/GameManager.cs
+Asset	Assets/Scenes/CharacterMotor3DTestScene.unity	スクリプト参照	Assets/MyAsset/Runtime/Combat/DamageReceiver.cs, Assets/MyAsset/Runtime/GameManager.cs
+Asset	Assets/Scenes/CompanionAISettingsTestScene.unity	スクリプト参照	Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs
+Asset	Assets/Scenes/CoreTestScene.unity	2Dコンポーネント	BoxCollider2D, Rigidbody2D
+Asset	Assets/Scenes/CoreTestScene.unity	スクリプト参照	Assets/MyAsset/Runtime/AI/EnemySpawnerManager.cs, Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs, Assets/MyAsset/Runtime/Character/CompanionCharacter.cs, Assets/MyAsset/Runtime/Character/EnemyCharacter.cs, Assets/MyAsset/Runtime/Character/PlayerCharacter.cs, Assets/MyAsset/Runtime/Collision/CharacterCollisionController.cs, Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs, Assets/MyAsset/Runtime/Combat/DamageDealer.cs, Assets/MyAsset/Runtime/Combat/DamageReceiver.cs, Assets/MyAsset/Runtime/Combat/HitBox.cs, Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.cs, Assets/MyAsset/Runtime/Debug/AutoInputTester.cs, Assets/MyAsset/Runtime/Debug/DebugStatusOverlay.cs, Assets/MyAsset/Runtime/GameManager.cs, Assets/MyAsset/Runtime/Input/PlayerInputHandler.cs, Assets/MyAsset/Runtime/UI/DamagePopupController.cs, Assets/MyAsset/Runtime/UI/HudController.cs
+Asset	Assets/Scenes/ExpeditionMock3DScene.unity	スクリプト参照	Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs, Assets/MyAsset/Runtime/Combat/DamageReceiver.cs, Assets/MyAsset/Runtime/GameManager.cs, Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs
+Asset	Assets/Scenes/ExpeditionQuest3DTestScene.unity	スクリプト参照	Assets/MyAsset/Runtime/Combat/DamageReceiver.cs, Assets/MyAsset/Runtime/GameManager.cs
+Asset	Assets/Scenes/ExplosiveChain3DTestScene.unity	スクリプト参照	Assets/MyAsset/Runtime/Combat/DamageReceiver.cs, Assets/MyAsset/Runtime/GameManager.cs
+Asset	Assets/Scenes/GroupBattle3DTestScene.unity	スクリプト参照	Assets/MyAsset/Runtime/Combat/DamageReceiver.cs, Assets/MyAsset/Runtime/GameManager.cs
+Asset	Assets/Scenes/PrototypeScene.unity	2Dコンポーネント	BoxCollider2D, Rigidbody2D
+Asset	Assets/Scenes/PrototypeScene.unity	スクリプト参照	Assets/MyAsset/Runtime/Character/CompanionCharacter.cs, Assets/MyAsset/Runtime/Character/EnemyCharacter.cs, Assets/MyAsset/Runtime/Character/PlayerCharacter.cs, Assets/MyAsset/Runtime/Combat/DamageDealer.cs, Assets/MyAsset/Runtime/Combat/DamageReceiver.cs, Assets/MyAsset/Runtime/GameManager.cs, Assets/MyAsset/Runtime/Input/PlayerInputHandler.cs, Assets/MyAsset/Runtime/UI/DamagePopupController.cs, Assets/MyAsset/Runtime/UI/HudController.cs
+Asset	Assets/Scenes/StreamingAreaB3DTestScene.unity	スクリプト参照	Assets/MyAsset/Runtime/Combat/DamageReceiver.cs
+Asset	Assets/Settings/Lit2DSceneTemplate.scenetemplate	参照	旧2Dシーンテンプレートの入口
+Asset	Assets/Settings/Scenes/URP2DSceneTemplate.unity	参照	旧2Dシーンテンプレート
+Core	Assets/MyAsset/Core/AI/Coop/ShieldCoopAction.cs	旧実行経路	GetPlanarPosition
+Core	Assets/MyAsset/Core/AI/Coop/WarpCoopAction.cs:49	CharacterVitals.position 読み取り	companionV.position
+Core	Assets/MyAsset/Core/AI/Coop/WarpCoopAction.cs:49	CharacterVitals.position 読み取り	targetV.position
+Core	Assets/MyAsset/Core/AI/Coop/WarpCoopAction.cs:51	CharacterVitals.position 読み取り	targetV.position
+Core	Assets/MyAsset/Core/AI/Coop/WarpCoopAction.cs:52	CharacterVitals.position 書き込み	companionV.position
+Core	Assets/MyAsset/Core/AI/Core/AIObservationContext.cs:68	CharacterVitals.position 読み取り	vitals.position
+Core	Assets/MyAsset/Core/AI/Core/ConditionEvaluator.Compat.cs	旧実行経路	GetPlanarPosition
+Core	Assets/MyAsset/Core/AI/Core/ConditionEvaluator.Compat.cs:194	CharacterVitals.position 読み取り	ownerV.position
+Core	Assets/MyAsset/Core/AI/Core/ConditionEvaluator.Compat.cs:194	CharacterVitals.position 読み取り	v.position
+Core	Assets/MyAsset/Core/AI/Core/ConditionEvaluator.Compat.cs:195	CharacterVitals.position 読み取り	ownerV.position
+Core	Assets/MyAsset/Core/AI/Core/ConditionEvaluator.Compat.cs:195	CharacterVitals.position 読み取り	v.position
+Core	Assets/MyAsset/Core/AI/Core/TargetSelector.Compat.cs:124	CharacterVitals.position 読み取り	ownerV.position
+Core	Assets/MyAsset/Core/AI/Core/TargetSelector.Compat.cs:124	CharacterVitals.position 読み取り	targetV.position
+Core	Assets/MyAsset/Core/AI/Core/TargetSelector.Compat.cs:195	CharacterVitals.position 読み取り	ov.position
+Core	Assets/MyAsset/Core/AI/Core/TargetSelector.Compat.cs:195	CharacterVitals.position 読み取り	tv.position
+Core	Assets/MyAsset/Core/Combat/Projectile/BulletFeatureProcessor.cs:49	CharacterVitals.position 読み取り	v.position
+Core	Assets/MyAsset/Core/Combat/Projectile/BulletProfile.cs	旧実行経路	ProjectileController, ProjectileManager
+Core	Assets/MyAsset/Core/Combat/Projectile/ProjectileHitProcessor.cs	旧実行経路	ProjectileController, ProjectileManager, Uses3DPhysics
+Core	Assets/MyAsset/Core/Common/CombatDataHelper.cs	旧実行経路	DamageDealer
+Core	Assets/MyAsset/Core/DataContainer/ManagedCharacter.cs	旧実行経路	Uses3DPhysics
+Core	Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs	旧実行経路	GetPlanarPosition, TryGetPlanarPosition, Uses3DPhysics
+Core	Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs:15	CharacterVitals.position 読み取り	GetVitals(hash).position
+Core	Assets/MyAsset/Core/Movement/DropThroughLogic.cs	旧実行経路	PlayerCharacter
+Core	Assets/MyAsset/Core/Physics/ICharacterPhysics2D.cs	旧実行経路	ICharacterPhysics2D
+Core	Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs	旧実行経路	TryGetPlanarPosition
+EditMode	Assets/Tests/EditMode/AICore_ConditionEvaluatorExtendedTests.cs:30	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/AICore_ConditionEvaluatorExtendedTests.cs:37	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/AICore_ConditionEvaluatorExtendedTests.cs:44	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/AICore_ConditionEvaluatorExtendedTests.cs:51	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/AICore_ConditionEvaluatorTests.cs:30	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/AICore_ConditionEvaluatorTests.cs:42	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/AICore_JudgmentLoopTests.cs:21	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/AICore_JudgmentLoopTests.cs:22	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/AICore_TargetSelectorExtendedTests.cs:32	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/AICore_TargetSelectorExtendedTests.cs:38	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/AICore_TargetSelectorExtendedTests.cs:44	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/AICore_TargetSelectorExtendedTests.cs:50	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/AICore_TargetSelectorTests.cs:26	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/AICore_TargetSelectorTests.cs:29	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/AICore_TargetSelectorTests.cs:32	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/AICore_TargetSelectorTests.cs:35	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/AIJudgmentRuleTests.cs	旧実行経路	AIDecisionSystem
+EditMode	Assets/Tests/EditMode/AIJudgmentRuleTests.cs:428	CharacterVitals.position 書き込み	_data.GetVitals(10).position
+EditMode	Assets/Tests/EditMode/AIJudgmentRuleTests.cs:516	CharacterVitals.position 書き込み	_data.GetVitals(near.Hash).position
+EditMode	Assets/Tests/EditMode/AIJudgmentRuleTests.cs:658	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/AIObservationContextTests.cs:16	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/AIObservationContextTests.cs:25	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/AIObservationContextTests.cs:291	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/AIObservationContextTests.cs:30	CharacterVitals.position 書き込み	targetVitals.position
+EditMode	Assets/Tests/EditMode/AIObservationContextTests.cs:349	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/AllInputMappingTests.cs	旧実行経路	PlayerInputHandler
+EditMode	Assets/Tests/EditMode/BulletProfileExtensionTests.cs	旧実行経路	ProjectileManager
+EditMode	Assets/Tests/EditMode/CharacterSpatialTableTests.cs	旧実行経路	GetPlanarPosition, TryGetPlanarPosition
+EditMode	Assets/Tests/EditMode/CharacterSpatialTableTests.cs:111	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/CharacterSpatialTableTests.cs:114	CharacterVitals.position 読み取り	vitals.position
+EditMode	Assets/Tests/EditMode/CharacterSpatialTableTests.cs:121	CharacterVitals.position 読み取り	vitals.position
+EditMode	Assets/Tests/EditMode/CharacterStatCalculatorTests.cs:112	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/CharacterStatCalculatorTests.cs:124	CharacterVitals.position 読み取り	current.position
+EditMode	Assets/Tests/EditMode/CharacterStatCalculatorTests.cs:124	CharacterVitals.position 読み取り	second.position
+EditMode	Assets/Tests/EditMode/CollisionMatrixValidatorTests.cs	2D物理型	Physics2D
+EditMode	Assets/Tests/EditMode/CoopAction_WarpActionTests.cs:28	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/CoopAction_WarpActionTests.cs:29	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/CoopAction_WarpActionTests.cs:35	CharacterVitals.position 読み取り	v.position
+EditMode	Assets/Tests/EditMode/DamageProjectileHitProcessorTests.cs:106	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/DamageProjectileHitProcessorTests.cs:118	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/DamageProjectileHitProcessorTests.cs:129	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/DataContainerSoACoreTests.cs:155	CharacterVitals.position 書き込み	vitalsRef.position
+EditMode	Assets/Tests/EditMode/DataContainerSoACoreTests.cs:160	CharacterVitals.position 読み取り	updated.position
+EditMode	Assets/Tests/EditMode/DataContainerSoACoreTests.cs:27	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/DataContainerSoACoreTests.cs:65	CharacterVitals.position 読み取り	storedVitals.position
+EditMode	Assets/Tests/EditMode/EquipmentDataFlowTests.cs:152	CharacterVitals.position 読み取り	actor.vitals.position
+EditMode	Assets/Tests/EditMode/EquipmentDataFlowTests.cs:53	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs:121	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs:143	CharacterVitals.position 読み取り	current.position
+EditMode	Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs:143	CharacterVitals.position 読み取り	result.position
+EditMode	Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs:31	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/InputSystemCoreTests.cs	旧実行経路	PlayerInputHandler
+EditMode	Assets/Tests/EditMode/Integration_CharacterRegistrationTests.cs:113	CharacterVitals.position 読み取り	notifiedVitals.position
+EditMode	Assets/Tests/EditMode/Integration_CharacterRegistrationTests.cs:88	CharacterVitals.position 書き込み	current.position
+EditMode	Assets/Tests/EditMode/Integration_CharacterVitalsUpdateTests.cs:28	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/Integration_ChildBulletTests.cs	旧実行経路	ProjectileManager
+EditMode	Assets/Tests/EditMode/Integration_ConfusionClearedEventTests.cs	旧実行経路	CompanionController, EnemyController
+EditMode	Assets/Tests/EditMode/Integration_CoopActionTests.cs:33	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/Integration_CoopActionTests.cs:45	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/Integration_CoopActionTests.cs:96	CharacterVitals.position 読み取り	_data.GetVitals(k_TargetHash).position
+EditMode	Assets/Tests/EditMode/Integration_CoopActionTests.cs:98	CharacterVitals.position 読み取り	_data.GetVitals(k_CompanionHash).position
+EditMode	Assets/Tests/EditMode/Integration_DamageAggregationTests.cs:29	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/Integration_DamageAggregationTests.cs:38	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/Integration_DamageAggregationTests.cs:47	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/Integration_DataContainerConsistencyTests.cs:150	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/Integration_DataContainerConsistencyTests.cs:172	CharacterVitals.position 読み取り	stored.position
+EditMode	Assets/Tests/EditMode/Integration_EnemyDefeatFlowTests.cs:27	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/Integration_EnemyDefeatFlowTests.cs:39	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/Integration_EquipmentRegistrationTests.cs:211	CharacterVitals.position 書き込み	core.Data.GetVitals(k_Owner).position
+EditMode	Assets/Tests/EditMode/Integration_EquipmentRegistrationTests.cs:268	CharacterVitals.position 読み取り	core.Data.GetVitals(k_Owner).position
+EditMode	Assets/Tests/EditMode/Integration_ProjectileExplosionHomingTests.cs:101	CharacterVitals.position 読み取り	tv.position
+EditMode	Assets/Tests/EditMode/Integration_ProjectileExplosionHomingTests.cs:52	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/Integration_ProjectileExplosionHomingTests.cs:55	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/Integration_ProjectileExplosionHomingTests.cs:58	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/Integration_ProjectileExplosionHomingTests.cs:83	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/Integration_StatusEffectGameFlowTests.cs:28	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/MagicSystem_BulletFeaturesTests.cs:40	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/MagicSystem_BulletFeaturesTests.cs:41	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/MagicSystem_BulletFeaturesTests.cs:42	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/MagicSystem_HitProcessingTests.cs	旧実行経路	ProjectileController, ProjectileManager
+EditMode	Assets/Tests/EditMode/Performance_BaselineBenchmarks.cs	旧実行経路	AIDecisionSystem
+EditMode	Assets/Tests/EditMode/Performance_BaselineBenchmarks.cs:73	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/PlayerCharacterResetInternalStateTests.cs	2D物理型	BoxCollider2D, Rigidbody2D
+EditMode	Assets/Tests/EditMode/PlayerCharacterResetInternalStateTests.cs	旧実行経路	PlayerCharacter
+EditMode	Assets/Tests/EditMode/PlayerInputIntegrationTests.cs	旧実行経路	PlayerCharacter, PlayerInputHandler
+EditMode	Assets/Tests/EditMode/ProjectileControllerTests.cs	旧実行経路	ProjectileController
+EditMode	Assets/Tests/EditMode/ProjectileHitCountTests.cs	2D物理型	CircleCollider2D, Rigidbody2D
+EditMode	Assets/Tests/EditMode/ProjectileHitCountTests.cs	旧実行経路	ProjectileController
+EditMode	Assets/Tests/EditMode/ProjectileManagerLifecycleTests.cs	旧実行経路	ProjectileController, ProjectileManager
+EditMode	Assets/Tests/EditMode/ProjectileManagerLifecycleTests.cs:402	CharacterVitals.position 書き込み	position
+EditMode	Assets/Tests/EditMode/ScreenDirectionTests.cs	旧実行経路	PlayerInputHandler
+Editor	Assets/MyAsset/Editor/AttackInfoEditor.cs	旧実行経路	ProjectileManager
+Editor	Assets/MyAsset/Editor/CLIInternalCommands.cs	旧実行経路	TestSceneBuilder
+Editor	Assets/MyAsset/Editor/CollisionMatrixSetup.cs	2D物理型	Physics2D
+Editor	Assets/MyAsset/Editor/GameEditorTools.cs	旧実行経路	BaseCharacter, ProjectileManager
+Editor	Assets/MyAsset/Editor/PrototypeSceneSetup.cs	2D物理型	BoxCollider2D, Rigidbody2D
+Editor	Assets/MyAsset/Editor/PrototypeSceneSetup.cs	旧実行経路	BaseCharacter, CompanionCharacter, DamageDealer, DamagePopupController, EnemyCharacter, HudController, PlayerCharacter, PlayerInputHandler, PrototypeSceneSetup
+Editor	Assets/MyAsset/Editor/TestSceneBuilder.cs	2D物理型	BoxCollider2D, Physics2D, Rigidbody2D
+Editor	Assets/MyAsset/Editor/TestSceneBuilder.cs	旧実行経路	BaseCharacter, CharacterCollisionController, CompanionCharacter, DamageDealer, DamagePopupController, EnemyCharacter, EnemySpawnerManager, HitBox, HudController, PlayerCharacter, PlayerInputHandler, ProjectileManager, TestSceneBuilder
+Integration	Assets/Integration/DialogueSystemBridge.cs	旧実行経路	CharacterRegistry
+Integration	Assets/Integration/LoveHateBridge.cs	旧実行経路	CharacterHashHolder
+PlayMode	Assets/Tests/PlayMode/ActionArmorBreakFlinchIntegrationTests.cs	旧実行経路	BaseCharacter
+PlayMode	Assets/Tests/PlayMode/ActionExecutorControllerPlayTests.cs	旧実行経路	BaseCharacter, DamageDealer
+PlayMode	Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs	2D物理型	CircleCollider2D
+PlayMode	Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs	旧実行経路	BaseCharacter, GameManager.Projectiles, ProjectileController, ProjectileManager
+PlayMode	Assets/Tests/PlayMode/ActionRuntimeInputValidationPlayTests.cs	旧実行経路	BaseCharacter
+PlayMode	Assets/Tests/PlayMode/ArmorRecoveryRegistrationPlayTests.cs	旧実行経路	BaseCharacter
+PlayMode	Assets/Tests/PlayMode/AutoInputTesterHelperTests.cs	旧実行経路	BaseCharacter
+PlayMode	Assets/Tests/PlayMode/AutoInputTesterTests.cs	旧実行経路	PlayerCharacter
+PlayMode	Assets/Tests/PlayMode/BaseCharacterLifecycleTests.cs	2D物理型	BoxCollider2D, Rigidbody2D
+PlayMode	Assets/Tests/PlayMode/BaseCharacterLifecycleTests.cs	旧実行経路	BaseCharacter
+PlayMode	Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs	旧実行経路	BaseCharacter, CharacterRegistry, ProjectileController, ProjectileManager, Uses3DPhysics
+PlayMode	Assets/Tests/PlayMode/CharacterGameLoopTests.cs	旧実行経路	BaseCharacter
+PlayMode	Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs	旧実行経路	PlayerInputHandler
+PlayMode	Assets/Tests/PlayMode/CharacterPhysicsBoundaryTests.cs	2D物理型	BoxCollider2D, Physics2D, Rigidbody2D
+PlayMode	Assets/Tests/PlayMode/CharacterPhysicsBoundaryTests.cs	旧実行経路	BaseCharacter, DropThroughPlatform, GetPlanarPosition, ICharacterPhysics2D, TryGetPlanarPosition
+PlayMode	Assets/Tests/PlayMode/CharacterPhysicsBoundaryTests.cs:172	CharacterVitals.position 読み取り	GameManager.Data.GetVitals(character.ObjectHash).position
+PlayMode	Assets/Tests/PlayMode/CharacterPhysicsBoundaryTests.cs:227	CharacterVitals.position 読み取り	GameManager.Data.GetVitals(character.ObjectHash).position
+PlayMode	Assets/Tests/PlayMode/CharacterPhysicsCombatBridgeTests.cs	旧実行経路	BaseCharacter, CharacterCollisionController, ICharacterPhysics2D
+PlayMode	Assets/Tests/PlayMode/CharacterPhysicsCombatBridgeTests.cs:142	CharacterVitals.position 読み取り	GameManager.Data.GetVitals(target.ObjectHash).position
+PlayMode	Assets/Tests/PlayMode/CharacterRegistryIntegrationTests.cs	旧実行経路	BaseCharacter, CharacterRegistry, EnemyCharacter
+PlayMode	Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs	旧実行経路	BaseCharacter
+PlayMode	Assets/Tests/PlayMode/CombatTargetPolicyPlayTests.cs	2D物理型	BoxCollider2D
+PlayMode	Assets/Tests/PlayMode/CombatTargetPolicyPlayTests.cs	旧実行経路	BaseCharacter, DamageDealer, HitBox
+PlayMode	Assets/Tests/PlayMode/CompanionAvailabilityPlayTests.cs	2D物理型	BoxCollider2D, Rigidbody2D
+PlayMode	Assets/Tests/PlayMode/CompanionAvailabilityPlayTests.cs	旧実行経路	CompanionCharacter, HitBox
+PlayMode	Assets/Tests/PlayMode/CompanionSharedMpFlowTests.cs	2D物理型	BoxCollider2D, Rigidbody2D
+PlayMode	Assets/Tests/PlayMode/CompanionSharedMpFlowTests.cs	旧実行経路	BaseCharacter, CharacterRegistry, CompanionCharacter
+PlayMode	Assets/Tests/PlayMode/CoreAttackPrototypePlayTests.cs	2D物理型	Physics2D
+PlayMode	Assets/Tests/PlayMode/CoreAttackPrototypePlayTests.cs	旧実行経路	BaseCharacter, CompanionCharacter, EnemyCharacter, GameManager.Projectiles, PlayerCharacter, ProjectileController
+PlayMode	Assets/Tests/PlayMode/DamageIntegrationTests.cs	旧実行経路	BaseCharacter
+PlayMode	Assets/Tests/PlayMode/EnemySpawnerManagerTests.cs	2D物理型	BoxCollider2D, Rigidbody2D
+PlayMode	Assets/Tests/PlayMode/EnemySpawnerManagerTests.cs	旧実行経路	EnemyCharacter, EnemySpawnerManager, PlayerCharacter
+PlayMode	Assets/Tests/PlayMode/ExplosiveProp2DPlayTests.cs	2D物理型	BoxCollider2D, Collider2D, Physics2D, Rigidbody2D
+PlayMode	Assets/Tests/PlayMode/ExplosiveProp2DPlayTests.cs	旧実行経路	BaseCharacter, CharacterRegistry, DamageDealer, EnemyCharacter, GameManager.Projectiles, HitBox, PlayerCharacter, PlayerInputHandler, ProjectileController, ProjectileManager
+PlayMode	Assets/Tests/PlayMode/ExplosiveProp2DPlayTests.cs:161	CharacterVitals.position 書き込み	GameManager.Data.GetVitals(local.ObjectHash).position
+PlayMode	Assets/Tests/PlayMode/ExplosiveProp2DPlayTests.cs:162	CharacterVitals.position 書き込み	GameManager.Data.GetVitals(other.ObjectHash).position
+PlayMode	Assets/Tests/PlayMode/ExplosiveProp2DPlayTests.cs:205	CharacterVitals.position 書き込み	GameManager.Data.GetVitals(caster.ObjectHash).position
+PlayMode	Assets/Tests/PlayMode/FlinchArmorResetIntegrationTests.cs	旧実行経路	BaseCharacter
+PlayMode	Assets/Tests/PlayMode/FlinchStateBehaviorIntegrationTests.cs	旧実行経路	BaseCharacter
+PlayMode	Assets/Tests/PlayMode/GameManagerSubManagerOrderTests.cs	旧実行経路	EnemySpawnerManager, GameManager.EnemySpawner, GameManager.Projectiles, ProjectileManager
+PlayMode	Assets/Tests/PlayMode/GroundAndMeleeWarningPlayTests.cs	旧実行経路	BaseCharacter, CharacterRegistry, ProjectileManager
+PlayMode	Assets/Tests/PlayMode/GuardParryStatusEffectPlayTests.cs	旧実行経路	BaseCharacter
+PlayMode	Assets/Tests/PlayMode/HitResolutionFlowPlayTests.cs	旧実行経路	BaseCharacter
+PlayMode	Assets/Tests/PlayMode/HudBasicTests.cs	旧実行経路	HudController
+PlayMode	Assets/Tests/PlayMode/Integration_WallKickTests.cs	2D物理型	BoxCollider2D, Collider2D, Physics2D, Rigidbody2D
+PlayMode	Assets/Tests/PlayMode/Integration_WallKickTests.cs	旧実行経路	BaseCharacter, PlayerCharacter, PlayerInputHandler
+PlayMode	Assets/Tests/PlayMode/LevelStreamingAreaUnloadTests.cs	旧実行経路	EnemySpawnerManager, GameManager.EnemySpawner, GameManager.Projectiles, ProjectileManager
+PlayMode	Assets/Tests/PlayMode/MultiCharacterCoexistenceTests.cs	旧実行経路	BaseCharacter
+PlayMode	Assets/Tests/PlayMode/MultiLockCastPlayTests.cs	2D物理型	BoxCollider2D, Physics2D
+PlayMode	Assets/Tests/PlayMode/MultiLockCastPlayTests.cs	旧実行経路	BaseCharacter, HitBox, ProjectileController, ProjectileManager
+PlayMode	Assets/Tests/PlayMode/PlayerActionCancellationTests.cs	2D物理型	BoxCollider2D, Physics2D, Rigidbody2D
+PlayMode	Assets/Tests/PlayMode/PlayerActionCancellationTests.cs	旧実行経路	DropThroughPlatform, PlayerCharacter, PlayerInputHandler
+PlayMode	Assets/Tests/PlayMode/PlayerFieldOrderInputTests.cs	2D物理型	BoxCollider2D, Physics2D
+PlayMode	Assets/Tests/PlayMode/PlayerFieldOrderInputTests.cs	旧実行経路	BaseCharacter, PlayerCharacter, PlayerInputHandler
+PlayMode	Assets/Tests/PlayMode/PlayerInputSamplingTests.cs	旧実行経路	PlayerInputHandler
+PlayMode	Assets/Tests/PlayMode/PlayerMovementIntegrationTests.cs	2D物理型	Physics2D
+PlayMode	Assets/Tests/PlayMode/PlayerMovementIntegrationTests.cs	旧実行経路	BaseCharacter
+PlayMode	Assets/Tests/PlayMode/PlayerMultiLockInputTests.cs	2D物理型	BoxCollider2D, Physics2D
+PlayMode	Assets/Tests/PlayMode/PlayerMultiLockInputTests.cs	旧実行経路	BaseCharacter, PlayerCharacter, PlayerInputHandler, ProjectileController, ProjectileManager
+PlayMode	Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs	旧実行経路	CharacterRegistry
+PlayMode	Assets/Tests/PlayMode/ProjectileLockWarningPlayTests.cs	2D物理型	Physics2D
+PlayMode	Assets/Tests/PlayMode/ProjectileLockWarningPlayTests.cs	旧実行経路	BaseCharacter, HudController, PlayerCharacter, PlayerInputHandler, ProjectileController, ProjectileManager
+PlayMode	Assets/Tests/PlayMode/ProjectileSweepPlayTests.cs	2D物理型	BoxCollider2D, Physics2D
+PlayMode	Assets/Tests/PlayMode/ProjectileSweepPlayTests.cs	旧実行経路	BaseCharacter, ProjectileController, ProjectileManager
+PlayMode	Assets/Tests/PlayMode/ProjectileTargetPolicyPlayTests.cs	2D物理型	BoxCollider2D, Physics2D
+PlayMode	Assets/Tests/PlayMode/ProjectileTargetPolicyPlayTests.cs	旧実行経路	BaseCharacter, ProjectileController, ProjectileManager
+PlayMode	Assets/Tests/PlayMode/ProjectileTargetPolicyPlayTests.cs:157	CharacterVitals.position 読み取り	GameManager.Data.GetVitals(_owner.ObjectHash).position
+PlayMode	Assets/Tests/PlayMode/ProjectileTargetPolicyPlayTests.cs:158	CharacterVitals.position 読み取り	GameManager.Data.GetVitals(friend.ObjectHash).position
+PlayMode	Assets/Tests/PlayMode/ProjectileTargetPolicyPlayTests.cs:159	CharacterVitals.position 読み取り	GameManager.Data.GetVitals(enemy.ObjectHash).position
+PlayMode	Assets/Tests/PlayMode/ProjectileTargetPolicyPlayTests.cs:186	CharacterVitals.position 読み取り	GameManager.Data.GetVitals(enemy.ObjectHash).position
+PlayMode	Assets/Tests/PlayMode/ProjectileTargetPolicyPlayTests.cs:203	CharacterVitals.position 読み取り	GameManager.Data.GetVitals(friend.ObjectHash).position
+PlayMode	Assets/Tests/PlayMode/RepeatContact2DPlayTests.cs	2D物理型	BoxCollider2D, Physics2D, PhysicsScene2D
+PlayMode	Assets/Tests/PlayMode/RepeatContact2DPlayTests.cs	旧実行経路	BaseCharacter, DamageDealer, HitBox
+PlayMode	Assets/Tests/PlayMode/StatusDefensePipelinePlayTests.cs	旧実行経路	BaseCharacter
+PlayMode	Assets/Tests/PlayMode/TestSceneHelper.cs	2D物理型	BoxCollider2D, Rigidbody2D
+PlayMode	Assets/Tests/PlayMode/TestSceneHelper.cs	旧実行経路	BaseCharacter, CharacterRegistry
+PlayMode	Assets/Tests/PlayMode/TestSceneHelperTests.cs	旧実行経路	BaseCharacter
+Runtime	Assets/MyAsset/Runtime/AI/EnemySpawnerManager.cs	2D物理型	BoxCollider2D, Rigidbody2D
+Runtime	Assets/MyAsset/Runtime/AI/EnemySpawnerManager.cs	旧実行経路	BaseCharacter, CharacterRegistry, EnemyCharacter, EnemySpawnerManager, GetPlanarPosition
+Runtime	Assets/MyAsset/Runtime/Camera/CameraController.cs	参照	旧XY追従
+Runtime	Assets/MyAsset/Runtime/Camera/ProCamera2DRoomsAdapter.cs	参照	旧カメラの部屋境界
+Runtime	Assets/MyAsset/Runtime/Camera/ProCamera2DShakeAdapter.cs	参照	旧カメラの振動
+Runtime	Assets/MyAsset/Runtime/Character/BaseCharacter.Physics.cs	旧実行経路	BaseCharacter, ICharacterPhysics2D, RigidbodyCharacterPhysics2D
+Runtime	Assets/MyAsset/Runtime/Character/BaseCharacter.cs	2D物理型	BoxCollider2D, Rigidbody2D
+Runtime	Assets/MyAsset/Runtime/Character/BaseCharacter.cs	旧実行経路	BaseCharacter, CharacterCollisionController, CharacterRegistry, SamplePlanarPosition
+Runtime	Assets/MyAsset/Runtime/Character/BaseCharacter.cs:229	CharacterVitals.position 書き込み	GameManager.Data.GetVitals(_objectHash).position
+Runtime	Assets/MyAsset/Runtime/Character/CharacterActor3D.cs	旧実行経路	Uses3DPhysics
+Runtime	Assets/MyAsset/Runtime/Character/CharacterHashHolder.cs	旧実行経路	CharacterHashHolder
+Runtime	Assets/MyAsset/Runtime/Character/CharacterRegistry.cs	旧実行経路	CharacterRegistry
+Runtime	Assets/MyAsset/Runtime/Character/CharacterSpatialSampler3D.cs	旧実行経路	BaseCharacter, SamplePlanar
+Runtime	Assets/MyAsset/Runtime/Character/CompanionCharacter.cs	旧実行経路	BaseCharacter, CharacterRegistry, CompanionCharacter, GetPlanarPosition, PlayerCharacter
+Runtime	Assets/MyAsset/Runtime/Character/EnemyCharacter.cs	旧実行経路	BaseCharacter, CharacterRegistry, DamageDealer, EnemyCharacter
+Runtime	Assets/MyAsset/Runtime/Character/PlayerCharacter.cs	2D物理型	Rigidbody2D
+Runtime	Assets/MyAsset/Runtime/Character/PlayerCharacter.cs	旧実行経路	BaseCharacter, CharacterCollisionController, CharacterRegistry, DropThroughPlatform, PlayerCharacter, PlayerInputHandler
+Runtime	Assets/MyAsset/Runtime/Collision/CharacterCollisionController.cs	2D物理型	Collision2D
+Runtime	Assets/MyAsset/Runtime/Collision/CharacterCollisionController.cs	旧実行経路	BaseCharacter, CharacterCollisionController
+Runtime	Assets/MyAsset/Runtime/Collision/DropThroughPlatform.cs	2D物理型	BoxCollider2D, Collider2D
+Runtime	Assets/MyAsset/Runtime/Collision/DropThroughPlatform.cs	旧実行経路	DropThroughPlatform
+Runtime	Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs	旧実行経路	DamageDealer, HitBox
+Runtime	Assets/MyAsset/Runtime/Combat/DamageDealer.cs	2D物理型	BoxCollider2D, Collider2D
+Runtime	Assets/MyAsset/Runtime/Combat/DamageDealer.cs	旧実行経路	DamageDealer, Uses3DPhysics
+Runtime	Assets/MyAsset/Runtime/Combat/DamageReceiver.cs	旧実行経路	BaseCharacter, CompanionCharacter
+Runtime	Assets/MyAsset/Runtime/Combat/ExplosiveProp2D.cs	2D物理型	Collider2D, PhysicsScene2D
+Runtime	Assets/MyAsset/Runtime/Combat/ExplosiveProp2D.cs	旧実行経路	BaseCharacter
+Runtime	Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs	2D物理型	Rigidbody2D
+Runtime	Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs	旧実行経路	BaseCharacter, CharacterRegistry, GameManager.Projectiles, GetPlanarPosition, ProjectileManager, Uses3DPhysics
+Runtime	Assets/MyAsset/Runtime/Combat/HitBox.cs	2D物理型	BoxCollider2D, Collider2D
+Runtime	Assets/MyAsset/Runtime/Combat/HitBox.cs	旧実行経路	HitBox, Uses3DPhysics
+Runtime	Assets/MyAsset/Runtime/Combat/MultiLockTargeting.cs	2D物理型	ContactFilter2D, Physics2D, PhysicsScene2D, RaycastHit2D
+Runtime	Assets/MyAsset/Runtime/Combat/MultiLockTargeting.cs	旧実行経路	BaseCharacter
+Runtime	Assets/MyAsset/Runtime/Combat/Projectile/ProjectileController.cs	2D物理型	CircleCollider2D, Collider2D, ContactFilter2D, Physics2D, PhysicsScene2D, RaycastHit2D, Rigidbody2D, RigidbodyType2D
+Runtime	Assets/MyAsset/Runtime/Combat/Projectile/ProjectileController.cs	旧実行経路	ProjectileController, ProjectileManager
+Runtime	Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.GroundImpact.cs	旧実行経路	ProjectileController, ProjectileManager
+Runtime	Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.LockWarnings.cs	2D物理型	PhysicsScene2D
+Runtime	Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.LockWarnings.cs	旧実行経路	BaseCharacter, GetPlanarPosition, ProjectileManager, Uses3DPhysics
+Runtime	Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.cs	2D物理型	CircleCollider2D, Physics2D, PhysicsScene2D, Rigidbody2D
+Runtime	Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.cs	旧実行経路	BaseCharacter, GetPlanarPosition, ProjectileController, ProjectileManager, Uses3DPhysics
+Runtime	Assets/MyAsset/Runtime/Combat/Projectile/ProjectileVisualPool3D.cs	2D物理型	Collider2D, Rigidbody2D
+Runtime	Assets/MyAsset/Runtime/Debug/AutoInputTester.cs	旧実行経路	BaseCharacter, PlayerCharacter, PlayerInputHandler, TestSceneBuilder
+Runtime	Assets/MyAsset/Runtime/Debug/DebugStatusOverlay.cs	旧実行経路	BaseCharacter, PlayerCharacter
+Runtime	Assets/MyAsset/Runtime/Debug/SimpleEnemyBrain.cs	2D物理型	Rigidbody2D
+Runtime	Assets/MyAsset/Runtime/Debug/SimpleEnemyBrain.cs	旧実行経路	CharacterRegistry, DamageDealer, EnemyCharacter, GetPlanarPosition
+Runtime	Assets/MyAsset/Runtime/GameLoop.cs	旧実行経路	BaseCharacter
+Runtime	Assets/MyAsset/Runtime/GameManager.cs	2D物理型	Physics2D, PhysicsScene2D
+Runtime	Assets/MyAsset/Runtime/GameManager.cs	旧実行経路	BaseCharacter, EnemySpawnerManager, GetPlanarPosition, ProjectileManager, SamplePlanar, SamplePlanarPosition, Uses3DPhysics
+Runtime	Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs	旧実行経路	PlayerInputHandler
+Runtime	Assets/MyAsset/Runtime/Input/PlayerInputHandler.FieldOrders.cs	2D物理型	Collider2D, ContactFilter2D, RaycastHit2D
+Runtime	Assets/MyAsset/Runtime/Input/PlayerInputHandler.FieldOrders.cs	旧実行経路	BaseCharacter, CharacterRegistry, PlayerCharacter, PlayerInputHandler
+Runtime	Assets/MyAsset/Runtime/Input/PlayerInputHandler.MultiLock.cs	旧実行経路	BaseCharacter, PlayerCharacter, PlayerInputHandler
+Runtime	Assets/MyAsset/Runtime/Input/PlayerInputHandler.cs	2D物理型	Collider2D
+Runtime	Assets/MyAsset/Runtime/Input/PlayerInputHandler.cs	旧実行経路	BaseCharacter, PlayerInputHandler
+Runtime	Assets/MyAsset/Runtime/Physics/RigidbodyCharacterPhysics2D.cs	2D物理型	BoxCollider2D, Collider2D, ForceMode2D, Physics2D, RaycastHit2D, Rigidbody2D
+Runtime	Assets/MyAsset/Runtime/Physics/RigidbodyCharacterPhysics2D.cs	旧実行経路	DropThroughPlatform, ICharacterPhysics2D, RigidbodyCharacterPhysics2D
+Runtime	Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs	旧実行経路	EnemySpawnerManager, GameManager.EnemySpawner, GameManager.Projectiles, ProjectileManager
+Runtime	Assets/MyAsset/Runtime/UI/DamagePopupController.cs	旧実行経路	DamagePopupController, GetPlanarPosition, Uses3DPhysics
+Runtime	Assets/MyAsset/Runtime/UI/HudController.MultiLock.cs	旧実行経路	CharacterRegistry, HudController, PlayerCharacter, PlayerInputHandler
+Runtime	Assets/MyAsset/Runtime/UI/HudController.ProjectileWarnings.cs	旧実行経路	CharacterRegistry, GameManager.Projectiles, HudController, PlayerCharacter, PlayerInputHandler, ProjectileManager
+Runtime	Assets/MyAsset/Runtime/UI/HudController.cs	旧実行経路	CharacterRegistry, HudController, PlayerCharacter
+Runtime	Assets/MyAsset/Runtime/UI/MultiLockMarkerHud3D.cs	旧実行経路	HudController, PlayerInputHandler
+参考コード	Architect/参考コード/弾丸制御/BulletController.cs	2D物理型	Collider2D
+参考コード	Architect/参考コード/弾丸制御/BulletDamageOntouch.cs	2D物理型	Collider2D
+参考コード	Architect/参考コード/弾丸制御/FireBullet.cs	2D物理型	Collider2D, Rigidbody2D
+参考コード	Architect/参考コード/攻撃防御コード/MyAttackMove.cs	2D物理型	ContactFilter2D, Physics2D, RaycastHit2D
+参考コード	Architect/参考コード/攻撃防御コード/MyDamageOntouch.cs	2D物理型	Collider2D
+参考コード	Architect/参考コード/攻撃防御コード/MyHealth.cs	2D物理型	Collider2D
+参考コード	Architect/参考コード/攻撃防御コード/WeaponAbillity.cs	2D物理型	BoxCollider2D, CircleCollider2D
+参考コード	Architect/参考コード/状態異常コード/ConditionAndEffectControllAbility.cs	2D物理型	Collider2D

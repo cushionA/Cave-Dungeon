@@ -1,3 +1,5 @@
+using NUnit.Framework;
+using UnityEngine;
 using System.Collections.Generic;
 using Game.Core;
 
@@ -5,7 +7,7 @@ namespace Game.Tests.EditMode
 {
     /// <summary>
     /// 判断ルールのテスト用に、SoAの全キャラを判断用の観測へ写す。
-    /// 2Dの観測調停（物理シーン・被弾履歴の購読）を通さず、生存・消滅の扱いだけを再現する。
+    /// 登録済みの空間値と生存状態を、テスト中に指定した時点で取り込む。
     /// </summary>
     internal sealed class AIObservationTestCapture
     {
@@ -52,10 +54,26 @@ namespace Game.Tests.EditMode
                     continue;
                 }
                 Targets.Register(actor);
-                Observation.AddActor(AIActorObservation.Capture(actor, vitals, _data.GetCombatStats(hash), flags));
+                Observation.AddActor(AIActorObservation.Capture(actor, vitals, _data.GetCombatStats(hash), flags,
+                    planarPosition: _data.GetPlanarPosition(hash)));
             }
             Observation.SetDamageScoresAvailable();
             Targets.CopyTo(Observation);
+        }
+    }
+
+    internal static class TestCharacterSpatial
+    {
+        public static void Place(GameManagerCore world, int hash, Vector2 position)
+        {
+            if (!world.Actors.TryGet(hash, out ActorRef actor))
+            {
+                actor = world.Actors.Register(hash);
+                Assert.IsTrue(world.Spatial.Add(actor));
+            }
+            Assert.IsTrue(world.Spatial.TryGetSlot(actor, out int slot));
+            ActorPose3D pose = new ActorPose3D(new Vector3(position.x, 0f, position.y), 0f);
+            world.Spatial.Write(slot, pose, new ActorMotion3D(default, 0, ActorMotionFlags.Sampled, 0), default);
         }
     }
 }
