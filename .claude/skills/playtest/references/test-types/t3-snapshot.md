@@ -30,37 +30,21 @@
 
 ## 検証パターン
 
-### HP/リソース値の取得
+### 3Dシーン上の騎士
+
+プレイヤーが操作できる3DシーンをPlayしてから、騎士の `PlayerCharacterInput3D` と有効な `ActorRef` を確認する。その個体の状態は登録時のハッシュを使って読み取る。
+
 ```bash
-unicli exec Eval --code "Debug.Log(GameManager.Data.GetVitals(hash).hp);"
+unicli exec Eval --code "var input = UnityEngine.Object.FindFirstObjectByType<Game.Runtime.PlayerCharacterInput3D>(); var actor = input.GetComponent<Game.Runtime.CharacterActor3D>(); Debug.Log(Game.Runtime.GameManager.Data.GetVitals(actor.Actor.Hash).currentHp);"
 ```
 
-### レイヤー確認
-```bash
-unicli exec Eval --code "Debug.Log(GameObject.Find(\"Player\").layer);"
-```
-
-### コンポーネント状態
-```bash
-unicli exec GameObject.GetComponents --name "Player"
-```
-
-### SoAデータ確認
-```bash
-unicli exec Eval --code "Debug.Log(GameManager.Data != null);"
-unicli exec Eval --code "var go = GameObject.Find(\"Player\"); Debug.Log(GameManager.Data.GetVitals(go.GetInstanceID()).hp);"
-```
-
-### オブジェクト数
-```bash
-unicli exec Eval --code "Debug.Log(GameObject.FindGameObjectsWithTag(\"Enemy\").Length);"
-```
+同じ `actor` から `gameObject.layer` や `Motor.FeetPosition` を読める。別の個体を調べるときは `ActorRef` を確認し、無効化して再登録された場合は現行の世代から読み直す。
 
 ## 設計指針
 - 1スナップショット = 1つの検証項目（複雑なEvalは分割）
 - 期待値と実測値を明示的に比較
 - PlayMode中のタイミングに注意: FixedUpdate完了後に取得すること
-- 複数フレーム待ちが必要な場合はAutoInput（T2）と組み合わせる
+- 複数フレーム待ちが必要な場合は3D入力シナリオ（T2）と組み合わせる
 
 ## 結果判定
 - 期待値と一致 → Pass

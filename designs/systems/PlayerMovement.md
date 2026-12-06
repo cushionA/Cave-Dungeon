@@ -1,4 +1,6 @@
 # System: PlayerMovement
+
+現行の移動は [3Dのキャラクターコントローラー](#3dのキャラクターコントローラー) と [3Dの壁蹴り](#3dの壁蹴り) を参照する。
 Section: 1 — MVP
 
 ## 責務
@@ -8,9 +10,9 @@ Section: 1 — MVP
 - 入力: InputSystem（MovementInfo）、DataContainer（MoveStatus, EquipmentStatus）
 - 出力: キャラクター位置・速度の更新
 
-## 現在の物理境界と固定更新（2026-10-26）
+## 旧2Dの物理境界と固定更新（2026-10-26）
 
-現在の共通基底は`BaseCharacter`、Abilityの契約は`IAbility`。以下のWalkAbility等の表は設計案を含み、実際の移動はPlayer/Enemy/Companionと共通Coreロジックで実行する。
+当時の共通基底は`BaseCharacter`、Abilityの契約は`IAbility`。以下のWalkAbility等の表は設計案を含み、実際の移動はPlayer/Enemy/Companionと共通Coreロジックで実行する。
 
 物理の入口は`BaseCharacter.Physics.cs`へ集約する。速度・重力・位置・力積・移動リセット・衝突レイヤー・一時停止・接地/壁/床すり抜けは`ICharacterPhysics2D`へ委譲し、`RigidbodyCharacterPhysics2D`が既存Physics2Dを操作する。`CreateCharacterPhysics()`が差替え口。既存Rigidbody getterと`ApplyMovement(owner, Rigidbody2D)`は互換入口。Projectileと未接続legacy SimpleEnemyBrainは今回の境界の対象外。
 
@@ -27,7 +29,7 @@ Section: 1 — MVP
 
 制御中の物理setterはread-after-write互換のため即時反映する。全書込みを最後まで遅延するコマンドバッファではなく、Unity物理前に判断と最終補正を完了する契約。明示速度入力があったtickだけ実速度から共通移動へのfallbackを更新し、受理済みHeld移動要求を旧速度0で上書きしない。
 
-通常ジャンプ・壁蹴り・床すり抜けの受理時に押下だけを消費し、拒否時の先行入力と長押しは保持する。現行ステージとPhysics2Dは維持し、3D/DOTS Physics移行時には座標・Collider・接地/壁クエリ・床すり抜け・接触イベントとステージを併せて対応する。
+通常ジャンプ・壁蹴り・床すり抜けの受理時に押下だけを消費し、拒否時の先行入力と長押しは保持する。当時のステージとPhysics2Dを維持する設計で、3D/DOTS Physics移行時には座標・Collider・接地/壁クエリ・床すり抜け・接触イベントとステージを併せて対応する。
 
 ## 3Dのキャラクターコントローラー
 
@@ -53,7 +55,7 @@ Section: 1 — MVP
 
 騎士・シスター・敵・召喚が使う `CharacterMotor3D` は、登録中の個体の `CharacterStatusEffects` を固定更新で参照する。スタンまたは凍結中は通常の水平移動と新しい跳躍を受け付けず、解除後は入力に応じて移動と跳躍を再開する。遅延・加速の速度倍率は通常の水平移動とAIが使う経路計算の速度に反映する。空中では重力による移動を続け、強制ノックバックは指定された速度で進める。
 
-## コンポーネント構成
+## 旧2Dのコンポーネント構成
 | コンポーネント | 責務 | MonoBehaviour? |
 |--------------|------|---------------|
 | BaseCharacter | Ability管理・フレーム更新 | Yes |
@@ -66,7 +68,7 @@ Section: 1 — MVP
 | GroundDetector | 接地判定（Raycast） | Yes |
 | WallDetector | 壁接触判定（Raycast） | Yes |
 
-## インタフェース
+## 旧2Dのインタフェース
 各Abilityは `IAbility` を実装。BaseCharacterが毎フレームMovementInfoを配信。
 
 ```csharp
@@ -79,7 +81,7 @@ bool CanExecute()
 }
 ```
 
-## データフロー
+## 旧2Dのデータフロー
 ```
 MovementInfo → BaseCharacter → 各IAbility.Execute(info)
                                     ↓
@@ -88,7 +90,7 @@ MovementInfo → BaseCharacter → 各IAbility.Execute(info)
                        GroundDetector/WallDetector → IsGrounded/IsTouchingWall更新
 ```
 
-## 機能分解
+## 旧2Dの機能分解
 | 機能名 | 説明 | テスト種別 | 優先度 |
 |--------|------|-----------|--------|
 | 地上移動 | 左右移動、速度はMoveStatus依存 | PlayMode | High |
@@ -104,7 +106,7 @@ MovementInfo → BaseCharacter → 各IAbility.Execute(info)
 
 騎士のジャンプ入力は、接地中または足場を離れた直後の猶予内では通常ジャンプに使う。通常ジャンプの離陸条件を満たさず空中にいる場合は、装備・素体・恒久取得を合成した `CharacterFlags.AbilityFlags` に `WallKick` があり、直近の固定ステップで接触した側面が有効なら壁を蹴る。法線の水平成分に沿って壁から離れる方向へ速度8、上へ速度10を適用する。水平速度の上書きは蹴ったステップだけで、次のステップから通常入力に戻る。最後に蹴ったコライダーを続けて蹴るには着地が必要。ジャンプ入力は通常ジャンプまたは壁蹴りが実行された時点で消費する。[3Dモーター](../../Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs)
 
-## 設計メモ
+## 旧2Dの設計メモ
 - 壁蹴り/壁張り付きのAbility自体はSection1で実装するが、それを有効化する装備はSection2
 - GroundDetectorは複数Raycast（足元3点）で安定した接地判定
 - 重量ペナルティはEquipmentManager.OnWeightChanged → MoveStatus再計算で反映

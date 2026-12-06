@@ -20,7 +20,7 @@
 ### 設計品質基準
 - 機能が設定する全Animatorパラメータの変化を検証
 - 遷移の始点と終点だけでなく、遷移中の状態も確認（normalizedTime）
-- T2（AutoInput）とセットで設計（入力→アニメーション遷移の因果関係）
+- T2（3D入力シナリオ）とセットで設計（入力→アニメーション遷移の因果関係）
 
 ## 実行手段
 - `/unicli`: Animator.Inspect --name "オブジェクト名"
@@ -50,7 +50,7 @@ unicli exec Animator.Inspect --name "Player"
 ```
 
 ### 状態遷移シーケンス
-1. AutoInput（T2）で入力を送信
+1. 3D入力シナリオ（T2）で入力を送信
 2. 数フレーム待機
 3. Animator.Inspect で状態を確認
 4. 期待するstate名と一致するか検証
@@ -65,7 +65,7 @@ unicli exec Animator.CrossFade --name "Player" --stateName "Attack01" --transiti
 - 遷移直後はnormalizedTimeが0に近いことを確認
 - レイヤー番号に注意: 基本動作=Layer0、上半身=Layer1 等
 - Animator.Inspect はPlayMode中のみ有効（EditModeではデフォルト状態のみ）
-- AutoInput（T2）と必ずセットで使う（入力→アニメーション遷移の検証）
+- 3D入力シナリオ（T2）と必ずセットで使う（入力→アニメーション遷移の検証）
 
 ## 結果判定
 - 期待state名と一致 → Pass

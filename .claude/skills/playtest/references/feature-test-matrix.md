@@ -10,7 +10,7 @@ SCENE_DESIGN / AUTO_INPUT_DESIGN / batch-test はこのマトリクスを参照�
 
 ## マトリクス
 
-| 機能カテゴリ | T1 Logic | T2 AutoInput | T3 Snapshot | T4 Animator | T5 Perf | T6 Preflight | T7 Dynamic | T8 UI | T9 Screenshot |
+| 機能カテゴリ | T1 Logic | T2 3D入力 | T3 Snapshot | T4 Animator | T5 Perf | T6 Preflight | T7 Dynamic | T8 UI | T9 Screenshot |
 |-------------|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
 | **移動系** (Movement, Jump, Sprint) | ◎ | ◎ | ○ | ○ | △ | ◎ | ○ | △ | △ |
 | **攻撃系** (LightAttack, HeavyAttack, Combo) | ◎ | ◎ | ◎ | ○ | △ | ◎ | ◎ | △ | △ |

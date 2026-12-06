@@ -1,5 +1,7 @@
 # System Dependency Graph
 
+各Sectionの依存関係と2D試作時の設計を記録する。現行のソース境界は [現行のアセンブリ](#現行のアセンブリ) を参照する。
+
 ## Section 1: MVP — 戦闘と探索の基盤
 
 ### 実装順序（レイヤー順）
@@ -73,7 +75,13 @@ DataContainer ──► GameManager           PlayerMovement
 | MapSystem | → | LevelStreaming | AreaBoundary | エリア遷移トリガー |
 | ParryGuardSystem | → | UISystem_Basic | C# event (OnGuardEvent) | JG成功/ガードブレイク表示 |
 
-## Assembly Definition 設計
+## 現行のアセンブリ
+
+- [Game.Core](../Assets/MyAsset/Core/Game.Core.asmdef) は共有データ、戦闘・AIの純ロジックを担当する。
+- [GameCode](../Assets/MyAsset/GameCode.asmdef) は3Dのランタイム、シーン連携、UIを担当する。[GameCode.Editor](../Assets/MyAsset/Editor/GameCode.Editor.asmdef) はEditor拡張を担当する。
+- テストは `Assets/Tests/EditMode` と `Assets/Tests/PlayMode` にある。3Dのシーンを使うケースは [プレイテストの一覧](../.claude/skills/playtest/references/test-scene-architecture.md) を参照する。
+
+## Assembly Definition 設計（旧2D試作時の案）
 
 | asmdef | パス | 参照先 | 用途 |
 |--------|------|--------|------|
