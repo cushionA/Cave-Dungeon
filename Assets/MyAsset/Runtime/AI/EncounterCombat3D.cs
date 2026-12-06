@@ -242,6 +242,7 @@ namespace Game.Runtime
             if (combatant == null || !_combatants.Remove(combatant)) { return; }
             ActorRef actor = combatant.Actor.Actor;
             combatant.ResetGuardMode(this);
+            if (combatant.ProjectileBlocked.Encounter == this) { combatant.ProjectileBlocked = default; }
             _observation.Forget(actor);
             ForgetApproachSightingsFor(actor);
             if (_alliedDefaultFront.actor == actor) { ReleaseDefaultStation(ref _alliedDefaultFront); }
@@ -284,6 +285,7 @@ namespace Game.Runtime
         private void ClearKnowledge()
         {
             _openingKnightReported = false;
+            _projectileFeedbackGeneration++;
             _observation.ClearKnowledge();
             _commandSummary.Clear();
         }
@@ -678,6 +680,7 @@ namespace Game.Runtime
             bool hasSighting = _observation.TryChooseSighting(owner, default, out EncounterSighting3D sighting);
             Vector3? destination = null;
             bool canAttack = true;
+            bool fixedStation = false;
             bool approachesTarget = false;
             // ガード処理から号令が出る場合も、ここでは現在の号令を使う。
             order = _orders.TryGetValue(faction, out current) ? current : null;
@@ -709,6 +712,7 @@ namespace Game.Runtime
                             if (ReserveDefendStation(owner, faction, point))
                             {
                                 destination = point;
+                                fixedStation = true;
                                 canAttack = CloseTo(actor.Motor.FeetPosition, point) && actor.Motor.Ground.Surface == order.surface;
                                 RecordOrderReceipt(order, actor, FieldOrderReceiptStatus.Accepted);
                                 if (canAttack && TryGetFloorPoint(order.surface, point, out _))
@@ -756,6 +760,7 @@ namespace Game.Runtime
                 if (station != null)
                 {
                     destination = station.position;
+                    fixedStation = true;
                     canAttack &= CloseTo(actor.Motor.FeetPosition, station.position);
                 }
                 else if (member.Home != null) { destination = member.Home.position; }
@@ -788,6 +793,7 @@ namespace Game.Runtime
                 Vector3 offset = sighting.Position - actor.Motor.FeetPosition;
                 if (offset.sqrMagnitude <= member.AttackRange * member.AttackRange && TargetAtReport(sighting))
                 {
+                    ActorRef primaryTarget = sighting.Target;
                     if (_attackSlots.IsTargetReservedByOther(sighting.Target, owner) && !HasTargetOrder(faction, owner)
                         && !actions.IsPrimaryExecuting(owner.Hash)
                         && TryChooseUnreservedAttackTarget(faction, actor, member.AttackRange, out EncounterSighting3D alternate))
@@ -795,9 +801,12 @@ namespace Game.Runtime
                         sighting = alternate;
                         offset = sighting.Position - actor.Motor.FeetPosition;
                     }
-                    TryStartObservedAttack(actor, sighting, member.Attack, member.AttackRange, actions, offset);
-                    _approachRoutes?.Remove(owner);
-                    actor.Motor.SimulateFixedStep(Vector3.zero, false, Time.fixedDeltaTime);
+                    if (fixedStation || !TryMoveFromObstructedShot(member, sighting, primaryTarget, actions, out move))
+                    {
+                        TryStartObservedAttack(actor, sighting, member.Attack, member.AttackRange, actions, offset);
+                        _approachRoutes?.Remove(owner);
+                    }
+                    actor.Motor.SimulateFixedStep(move, false, Time.fixedDeltaTime);
                     return;
                 }
             }
@@ -843,6 +852,7 @@ namespace Game.Runtime
                     if (routeTarget.Target != sighting.Target && offset.sqrMagnitude <= member.AttackRange * member.AttackRange)
                     {
                         if (!_attackSlots.IsTargetReserved(routeTarget.Target)
+                            && !TryMoveFromObstructedShot(member, routeTarget, sighting.Target, actions, out move)
                             && TryStartObservedAttack(actor, routeTarget, member.Attack, member.AttackRange, actions, offset))
                         {
                             _approachRoutes.Remove(owner);

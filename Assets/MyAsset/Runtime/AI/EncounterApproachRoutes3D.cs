@@ -712,6 +712,20 @@ namespace Game.Runtime
             return direction * Mathf.Min(1f, travel / step);
         }
 
+        internal static bool TryGetDirectWalkDestination(CharacterActor3D actor, Vector3 point,
+            LayerMask groundLayers, LayerMask blockers, out Vector3 destination)
+        {
+            destination = default;
+            PhysicsScene world = actor.gameObject.scene.GetPhysicsScene();
+            Bounds body = actor.Body.bounds;
+            float radius = Mathf.Min(body.extents.x, body.extents.z);
+            Vector3 feet = actor.Motor.FeetPosition;
+            return radius > 0f && body.size.y > 0f && world.IsValid()
+                && TryGetGround(world, feet, groundLayers, out _)
+                && TryGetGround(world, point, groundLayers, out destination)
+                && CanWalk(world, feet, destination, radius, body.size.y, groundLayers, blockers);
+        }
+
         private static bool CanWalk(PhysicsScene world, Vector3 start, Vector3 end, float radius, float height,
             LayerMask groundLayers, LayerMask blockers, float maxLength = k_MaxSegment)
         {

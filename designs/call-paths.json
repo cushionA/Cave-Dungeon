@@ -13563,6 +13563,52 @@
   {
     "feature": "AICore_TerrainDecisionDataFlow",
     "path": {
+      "key": "reposition-after-native-3d-projectile-obstruction",
+      "title": "遮蔽物に弾が当たった射手が次の射撃位置を選ぶ",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.Advance",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.ProjectileObstructions.cs",
+          "symbol": "ProjectileObstructionRecipient.Report",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.TryGetDirectWalkDestination",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.CanReachTargetFrom",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulateFixedStep",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.ProjectileObstructions.cs"
+      ],
+      "notes": "実弾が遮られた後の横移動と命中、遮蔽物がない場合の初弾、横へ移動できない床と固定の持ち場での通常射撃をPlayModeの検証対象とする。"
+    }
+  },
+  {
+    "feature": "AICore_TerrainDecisionDataFlow",
+    "path": {
       "key": "aim-native-3d-ai-projectile-at-explosive",
       "title": "3D遭遇AIが目撃した敵のそばの爆発物へ直進弾を撃つ",
       "implementation_status": "implemented",

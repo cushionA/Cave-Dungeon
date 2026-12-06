@@ -48,6 +48,7 @@ namespace Game.Runtime
             }
 
             internal bool Allows(Collider contact) => !_restricted || contact == _allowed;
+            internal bool TargetsProp => !ReferenceEquals(_allowed, null);
 
             internal void TryDetonate(ExplosiveProp3D prop, in AttackContext context, Scene scene, PhysicsScene world, long actionId)
             {
@@ -93,6 +94,7 @@ namespace Game.Runtime
             public GroundAttack3D? groundImpact;
             public GroundAttackWarning3D.Lease warning;
             public ExplosiveContact explosiveContact;
+            public EncounterCombat3D.ProjectileObstructionRecipient obstructionRecipient;
 
             public float Speed => Mathf.Max(0f, profile.speed + profile.acceleration * elapsed);
         }
@@ -264,6 +266,11 @@ namespace Game.Runtime
             {
                 if (!groundImpact.HasValue) { return null; }
                 shot.explicitTarget = default;
+            }
+            if (!groundImpact.HasValue && explicitTarget.IsValid && attack.actionInstanceId != 0
+                && context.Belong == CharacterBelong.Enemy)
+            {
+                shot.obstructionRecipient = EncounterCombat3D.CaptureProjectileObstructionRecipient(owner);
             }
             shot.canReleaseExplicitLock = shot.explicitTarget.IsValid;
             return shot;
@@ -481,10 +488,15 @@ namespace Game.Runtime
                         TryDetonateContact(shot, distance, contact);
                     }
                 }
-                else
+                else if (contact.actor.IsValid)
                 {
                     CharacterActor3D defender = GetTarget(shot, contact.actor);
                     ApplyDamage(shot, defender, contact.actor, origin);
+                }
+                else if (!shot.reflectedFrom.IsValid && !shot.explosiveContact.TargetsProp)
+                {
+                    shot.obstructionRecipient.Report(shot.context, shot.assignedTarget, shot.shape,
+                        shot.profile.speed * shot.profile.lifeTime);
                 }
                 return;
             }
@@ -560,6 +572,16 @@ namespace Game.Runtime
         private Contact FindFirstContact(Shot shot, float distance)
             => FindFirstContact(new ContactTrace(shot.world, shot.position, shot.direction, shot.shape,
                 shot.context, shot.assignedTarget, shot.reflectedFrom), distance);
+
+        internal bool CanReachTargetFrom(PhysicsScene world, Vector3 origin, Vector3 targetCenter,
+            in AttackProfile3D profile, in AttackContext context, ActorRef target, float range)
+        {
+            Vector3 offset = targetCenter - origin;
+            float distance = offset.magnitude;
+            if (!world.IsValid() || !PositiveFinite(distance) || distance > range) { return false; }
+            var trace = new ContactTrace(world, origin, offset / distance, profile, context, target);
+            return FindFirstContact(trace, distance).actor == target;
+        }
 
         /// <summary>AIが作動させる装置まで、発射と同じ初回接触を確認する。</summary>
         internal bool CanHitExplosiveFirst(CharacterActor3D owner, ExplosiveProp3D prop, Vector3 origin,
