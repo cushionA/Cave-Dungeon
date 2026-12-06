@@ -20674,5 +20674,82 @@
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "d81b09ce56aaee7d5914297ab537c33752510c0b43bc2b14cd7a6c4825866f79"
       }
     }
+  },
+  {
+    "feature": "ExpeditionWorld_OrdinaryEnemySpawns3D",
+    "path": {
+      "key": "spawn-ordinary-enemies-per-area",
+      "title": "遠征区画で通常敵を出現・返却し、休息と周回で再出現を制御する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.Awake",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs",
+          "symbol": "OrdinaryEnemySpawner3D.Update",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.CanUseExpeditionScene",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs",
+          "symbol": "ProximityAttack3D.BindOrdinaryEnemyTarget",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.OnEnable / OnDisable",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs",
+          "symbol": "OrdinaryEnemySpawner3D.OnDeath",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/FlagManager.cs",
+          "symbol": "FlagManager.SetLocalFlag",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
+          "symbol": "ExpeditionSavePoint3D.TrySaveCurrentSlot",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs",
+          "symbol": "ExpeditionNextPlaythrough.TryBeginNextPlaythrough",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs",
+          "symbol": "OrdinaryEnemySpawner3D.OnDisable",
+          "kind": "update"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/OrdinaryEnemySpawner3DPlayTests.cs"
+      ],
+      "notes": "通常探索用。永続シーンまたは遠征が利用を開始した加算区画の作者設定を入口とする。出現距離・離脱距離・同時数を照合し、区画内でプレハブをプールする。通常の撃破は実行中の休息まで保持し、再出現しない敵は区画の保存フラグで同じ周回の休息・ロード・区画の再読込を越えて保持する。次周回はフラグを初期化する。 Unity 6000.6.8f1のPlayModeで出現距離と離脱の差、出現上限と再使用時の世代、成功した休息と異なる再出現方針、実ファイルへの保存・再開、次周回、外部ロードと正式な区画の解放を確認した。休息直後の旧世代の撃破と生存中の配置個体を複製しないことは修正前に失敗し、修正後はこの経路の5件を含む関連30件が成功した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs": "38246c86c9ceb2257d699c96f264b3a6423c6c3725fd2638226f958f876d7033",
+        "Assets/MyAsset/Core/Save/FlagManager.cs": "6ead7f14f11fb43445310dafe7794cff7a9f4f6bd4af345706851ea2ae52d08e",
+        "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs": "cad9dce11d9ad63b2338ff092aa3a1e7929b9ff6d08028ed81e4ee1adbb36ede",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "a76e053e5c151e3997684e8dc9072a91736e19130ec82934f1030774bdc509b3",
+        "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs": "a7badc8c3960810b397b137eb287cc6a5ac558343b248bd4d0a5c523598d9ec2",
+        "Assets/MyAsset/Runtime/GameManager.cs": "fcbfb8d78da9148d255c687d9e1df9d9a379409472ae4bd237a9ad116d6533af",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "b173910b69674b47ce0494f66f627525fd7d405b382fe19d47a141c64ba86a70",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "b2f0498d7742e8d39a0821adb3c8bd0b697efa6b8af414a832e7f01c0cda56e0",
+        "Assets/Tests/PlayMode/OrdinaryEnemySpawner3DPlayTests.cs": "2a6e3082cd00d4bd34a6861d3904f0475c612ca79e4cdbe1d6fbda9598037d59"
+      }
+    }
   }
 ]

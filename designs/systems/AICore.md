@@ -601,6 +601,14 @@ CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRang
 独立した試作室では開始時に騎士の位置を知らされる敵射手を配置し、既存の直進弾を使う。射手が直接狙うのは起点だけ、騎士に届くのは連動先の爆風だけとする。機能台帳の `use-scene-gimmick` は、この3D爆発物の配置・近接と直撃弾による起爆・遭遇AIの射撃・同室の連動を受入範囲とする。シスターの確認では同じ試作室の `Explosive chain drill` と `[PLACEHOLDER] Enemy caster` を無効にし、初期状態で無効の `Companion explosive drill` を有効にする。配置済みのシスターが専用の爆発物を撃ち、その爆風が敵に届く。3Dの接触板・レバー・上下移動を含む装置は個別の作者設計で扱う。 [爆発物の連動試作室](../../Assets/Scenes/ExplosiveChain3DTestScene.unity)
 
 
+### 3Dの通常敵を区画に配置する
+
+通常探索の敵を出したいシーンに `OrdinaryEnemySpawner3D` を1つ置く。`Spawn Points` の各行に、区画内で一意の固定 `Id`、同じシーン内の立ち位置と向きを持つ `Pose`、敵陣営の `CharacterActor3D` を含む `Prefab`、出現距離の `Activate Range`、再出現方針の `Respawn` を指定する。`Prefab` にはプロジェクト内の敵Prefabを割り当てる。既存の敵をスポーン地点に移す場合は、対応する直接配置を外す。ボス・遭遇・遭遇の増援はそれぞれの管理で配置する。Prefabの `ProximityAttack3D` に遭遇を指定していない場合は、プールから出るときに遠征の騎士を標的に設定する。ほかのPrefabコンポーネントで個体ごとの状態を持つ場合は、有効化と無効化の境界でその状態を初期化する。 [通常敵の配置](../../Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs) [近接範囲の試作AI](../../Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs)
+
+遠征で利用可能な区画で `Scan Interval` ごとに、騎士から出現地点までの3D距離の二乗を調べる。`Activate Range` 内では `Max Alive` の範囲で一覧の順に出現させる。出現済みの個体は、その距離に `Despawn Multiplier` を掛けた範囲を出たときにプールに返す。再使用時にはSoAに新しい個体世代で登録し、区画のアンロード時はプールごと破棄する。加算区画は遠征が利用を開始したときから有効になる。永続シーンでは必要に応じて `Knight` を明示でき、加算区画では永続シーンの騎士を取得する。 [区画の所有と騎士](../../Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs) [個体の登録解除](../../Assets/MyAsset/Runtime/Character/CharacterActor3D.cs)
+
+既定の `On Rest` は撃破後、同じ遠征の実行中は区画を出入りしても復活せず、保存地点で休息すると生存中の配置も含めて初期配置に戻る。休息後の撃破判定は再配置した個体の世代から始める。この撃破状態は実行中の状態で、セーブを読み直したときは初期配置から始める。`Never` の撃破は `expedition.enemy.defeated.<Id>` をその区画のローカルフラグへ記録する。同じ周回では休息、セーブの再開、区画の再読込後も出現しない。新しい周回を開始すると区画フラグの初期化で再出現する。 [休息を通知するセーブ地点](../../Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs) [周回開始と区画フラグ](SaveSystem.md#次の周回を始める)
+
 ### 3D集団戦で障害を迂回する
 
 `EncounterCombat3D` の `Approach Waypoints` に、同じ部屋の床をつなぐ中継点を最大12個設定する。`Approach Ground Layers` には通行を支える床を、`Obstruction Layers` には通行や射線を遮る壁を指定する。通常の接近や集中攻撃では、同じ陣営が目撃した標的へ向けて、射程内の到達可能な地点を選ぶ。中継点と終点の間は個体の幅と床を照会し、通行可能な候補のうち短い経路を使う。攻撃は個体自身の射線が通ってから始める。標的の変化や通路の閉塞があれば次の経路を選び直す。[遭遇の移動](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs)・[接近経路](../../Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs)
