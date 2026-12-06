@@ -32,6 +32,15 @@ namespace Game.Core
         private Dictionary<ushort, int> _indexByModeId = new Dictionary<ushort, int>();
         private ushort[] _modeIds = Array.Empty<ushort>();
         private ushort _lastModeId;
+        private ushort _reclaimCursor;
+
+        /// <summary>
+        /// 一度割り当てた実行時IDを戦術から外れた後も覚え、同じモードに戻したときに同じIDを使う。
+        /// 未使用のIDがなくなった場合だけ、今の戦術にないモードのIDを回収する。
+        /// </summary>
+        private readonly Dictionary<string, ushort> _assignedModeIds = new Dictionary<string, ushort>(StringComparer.Ordinal);
+        private readonly HashSet<ushort> _reservedModeIds = new HashSet<ushort>();
+        private const ushort k_MaxRuntimeModeId = ushort.MaxValue - 1;
 
         public ActorDecisionState State => _arbiter.State;
         public bool HasTransitionRules => !ReferenceEquals(_decider, _ruleDecider) || _ruleDecider.HasTransitions;
@@ -52,23 +61,25 @@ namespace Game.Core
         public void SetModes(AIMode[] modes, ModeTransitionRule[] transitionRules, int tick = 0,
             bool preserveCurrentMode = false)
         {
+            if (modes?.Length > k_MaxRuntimeModeId)
+            {
+                throw new InvalidOperationException("Runtime mode IDs are exhausted for this actor.");
+            }
             AIMode[] snapshot = AIConfigurationCopy.CloneModes(modes) ?? Array.Empty<AIMode>();
             AIConfigurationCopy.NormalizeDecisionModeIds(snapshot);
+            if (snapshot.Length > k_MaxRuntimeModeId - 2) { CheckModeIdCapacity(snapshot); }
             Dictionary<string, ushort> modeIdByKey = new Dictionary<string, ushort>(snapshot.Length, StringComparer.Ordinal);
             Dictionary<ushort, int> indexByModeId = new Dictionary<ushort, int>(snapshot.Length);
             AICompiledMode[] compiledModes = new AICompiledMode[snapshot.Length];
             ushort[] modeIds = new ushort[snapshot.Length];
-            ushort lastModeId = _lastModeId;
+            bool hasReclaimed = false;
             for (int i = 0; i < snapshot.Length; i++)
             {
                 string key = snapshot[i].decisionModeId;
-                if (!_modeIdByKey.TryGetValue(key, out ushort modeId))
+                if (!_assignedModeIds.TryGetValue(key, out ushort modeId))
                 {
-                    if (lastModeId == ushort.MaxValue - 1)
-                    {
-                        throw new InvalidOperationException("Runtime mode IDs are exhausted for this actor.");
-                    }
-                    modeId = ++lastModeId;
+                    modeId = AllocateModeId(snapshot, ref hasReclaimed);
+                    _assignedModeIds.Add(key, modeId);
                 }
                 modeIds[i] = modeId;
                 modeIdByKey.Add(key, modeId);
@@ -80,7 +91,6 @@ namespace Game.Core
             _modeIds = modeIds;
             _modeIdByKey = modeIdByKey;
             _indexByModeId = indexByModeId;
-            _lastModeId = lastModeId;
             _ruleDecider.Configure(transitionRules, _modeIds);
             _judgmentLoop.TransitionsRequireNearbyHostileProjectileCount = _ruleDecider.RequiresNearbyHostileProjectileCount;
 
@@ -137,6 +147,66 @@ namespace Game.Core
             if (!_arbiter.Resolve(tick, canCancel, minDwellTicks, waitForBoundaryWhenUnchanged)) { return false; }
             ApplyMode(forceCancellation: State.Source == ModeProposalSource.Forced);
             return true;
+        }
+
+        private void CheckModeIdCapacity(AIMode[] snapshot)
+        {
+            ushort current = State.CurrentModeId;
+            ushort pending = State.PendingModeId;
+            int reserved = current != 0 ? 1 : 0;
+            if (pending != 0 && pending != current) { reserved++; }
+            if (snapshot.Length + reserved <= k_MaxRuntimeModeId) { return; }
+
+            // 適用中・保留中のIDが新しい戦術にある場合は、戦術の枠と二重に数えない。
+            foreach (AIMode mode in snapshot)
+            {
+                if (_assignedModeIds.TryGetValue(mode.decisionModeId, out ushort id) && (id == current || id == pending))
+                {
+                    reserved--;
+                }
+            }
+            if (snapshot.Length + reserved > k_MaxRuntimeModeId)
+            {
+                throw new InvalidOperationException("Runtime mode IDs are exhausted for this actor.");
+            }
+        }
+
+        private ushort AllocateModeId(AIMode[] snapshot, ref bool hasReclaimed)
+        {
+            if (_lastModeId < k_MaxRuntimeModeId) { return ++_lastModeId; }
+            if (!hasReclaimed)
+            {
+                ForgetModesOutside(snapshot);
+                hasReclaimed = true;
+            }
+            for (int checkedIds = 0; checkedIds < k_MaxRuntimeModeId; checkedIds++)
+            {
+                _reclaimCursor = (ushort)(_reclaimCursor % k_MaxRuntimeModeId + 1);
+                if (_reservedModeIds.Add(_reclaimCursor)) { return _reclaimCursor; }
+            }
+            throw new InvalidOperationException("Runtime mode IDs are exhausted for this actor.");
+        }
+
+        /// <summary>
+        /// 今の戦術にないモードの対応を忘れ、そのIDを再利用できるようにする。
+        /// 適用中・保留中のIDは、戦術から外れても別のモードに割り当てない。
+        /// </summary>
+        private void ForgetModesOutside(AIMode[] snapshot)
+        {
+            HashSet<string> keys = new HashSet<string>(StringComparer.Ordinal);
+            foreach (AIMode mode in snapshot) { keys.Add(mode.decisionModeId); }
+            List<string> removed = new List<string>();
+            foreach (KeyValuePair<string, ushort> pair in _assignedModeIds)
+            {
+                if (!keys.Contains(pair.Key)) { removed.Add(pair.Key); }
+            }
+            foreach (string key in removed) { _assignedModeIds.Remove(key); }
+
+            _reservedModeIds.Clear();
+            foreach (ushort modeId in _assignedModeIds.Values) { _reservedModeIds.Add(modeId); }
+            _reservedModeIds.Add(State.CurrentModeId);
+            _reservedModeIds.Add(State.PendingModeId);
+            _reservedModeIds.Add(0);
         }
 
         private void ApplyMode(bool forceCancellation)

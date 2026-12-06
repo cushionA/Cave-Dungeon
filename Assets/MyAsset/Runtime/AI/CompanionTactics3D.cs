@@ -298,6 +298,15 @@ namespace Game.Runtime
                 waitForBoundary |= !canChange;
                 return false;
             }
+
+            if (orderAttempt == 0 && _modeAttempt != 0 && !_nextConfig.HasValue && proposal.Source == ModeProposalSource.Manual)
+            {
+                // 手動が適用されるまでは、期限切れに備えて号令の復帰先を保持する。
+                _modeAttempt = 0;
+                _modes.Withdraw(ModeProposalSource.Order);
+                return false;
+            }
+
             if (_modes.State.Source != ModeProposalSource.Order || _modes.CurrentModeId != proposal.ModeId
                 || proposal.Source != ModeProposalSource.Order) { return false; }
 

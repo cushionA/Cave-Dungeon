@@ -297,8 +297,8 @@ class CallPathReferenceTests(unittest.TestCase):
         self.root = Path(directory.name)
         self.manifest = self.root / "designs/call-paths.json"
         self.manifest.parent.mkdir()
-        for file in ("Source.cs", "Tests.cs"):
-            (self.root / file).write_text("", encoding="utf-8")
+        (self.root / "Source.cs").write_text("partial class Source { void Call() {} }", encoding="utf-8")
+        (self.root / "Tests.cs").write_text("", encoding="utf-8")
         self.git("init", "--quiet", "--template=")
         self.git("add", "--", "Source.cs", "Tests.cs")
         self.payload = {
@@ -336,6 +336,58 @@ class CallPathReferenceTests(unittest.TestCase):
         self.git("rm", "--cached", "--", "Tests.cs")
         with self.assertRaisesRegex(ValueError, r"Feature/call: Tests\.cs[\s\S]*Feature/call: source\.cs"):
             self.check(payload)
+
+    def test_connected_steps_lookup_identifiers_in_tracked_source_and_partials(self):
+        payload = copy.deepcopy(self.payload)
+        payload["steps"][0]["symbol"] = "Source.Call / Removed"
+        with self.assertRaisesRegex(ValueError, r"Feature/call: Source\.cs has no Removed"):
+            self.check(payload)
+        (self.root / "Source.Partial.cs").write_text("partial class Source { void Removed() {} }", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, r"Feature/call: Source\.cs has no Removed"):
+            self.check(payload)
+        self.git("add", "--", "Source.Partial.cs")
+        self.assertIn("1 connected", self.check(payload))
+        payload["steps"][0]["file"] = "Source.Partial.cs"
+        self.assertIn("1 connected", self.check(payload))
+
+    def test_connected_step_identifiers_ignore_comments_and_string_literals(self):
+        payload = copy.deepcopy(self.payload)
+        payload["steps"][0]["symbol"] = "Source.Call / Source.Removed"
+        for text in (
+            "// Removed",
+            "/* Removed\n */",
+            r'string value = "\"Removed\"";',
+            'string value = @"""Removed""";',
+            'string value = """Removed""";',
+            'string value = $"Removed {1}";',
+        ):
+            with self.subTest(text=text):
+                (self.root / "Source.cs").write_text(
+                    f"partial class Source {{ void Call() {{}}\n{text}\n}}", encoding="utf-8",
+                )
+                with self.assertRaisesRegex(ValueError, r"Feature/call: Source\.cs has no Source\.Removed"):
+                    self.check(payload)
+
+    def test_connected_steps_can_describe_calls_to_other_types(self):
+        payload = copy.deepcopy(self.payload)
+        payload["steps"][0]["symbol"] = "Source.Call / Dependency.Notify"
+        (self.root / "Source.cs").write_text(
+            "class Source { void Call() { Dependency.Notify(); } }", encoding="utf-8",
+        )
+        self.assertIn("1 connected", self.check(payload))
+
+    def test_descriptive_or_file_name_steps_are_not_checked_as_members(self):
+        payload = copy.deepcopy(self.payload)
+        for symbol in ("Source", "Source : 登録の説明", "Source.Call (Spatial.Add / Remove)"):
+            with self.subTest(symbol=symbol):
+                payload["steps"][0]["symbol"] = symbol
+                self.assertIn("1 connected", self.check(payload))
+
+    def test_unconnected_steps_may_name_future_members(self):
+        payload = copy.deepcopy(self.payload)
+        payload["steps"][0]["symbol"] = "Source.Future"
+        payload["connection_status"] = "partial"
+        self.assertIn("0 connected", self.check(payload))
 
     def test_planned_or_unconnected_paths_may_name_future_files(self):
         payload = copy.deepcopy(self.payload)

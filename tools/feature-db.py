@@ -9,7 +9,7 @@ Usage:
   python feature-db.py get <name>                    # Get single feature
   python feature-db.py set-call-path <name> --file <JSON> # Register or replace an ordered call path
   python feature-db.py import-call-paths --file designs/call-paths.json [--create-missing-features]
-  python feature-db.py check-call-path-references  # Check connected manifest references against Git
+  python feature-db.py check-call-path-references  # Check Git-tracked files and C# identifier references in connected steps
   python feature-db.py call-paths [name]             # Show implementation, connection, evidence and stale paths
   python feature-db.py list [--status <status>] [--section <id>]  # List features
   python feature-db.py add-asset ID FEATURE TYPE DESCRIPTION [--path PATH] [--target OBJECT COMPONENT PROPERTY]
@@ -240,7 +240,66 @@ def check_call_path_references():
                 missing.append(f"{name}/{payload['key']}: {file}")
     if missing:
         raise ValueError('Connected call paths reference files missing from the Git checkout:\n' + '\n'.join(missing))
+    unknown = []
+    identifiers_by_source = {}
+    for name, payload in entries:
+        if payload['implementation_status'] != 'implemented' or payload['connection_status'] != 'connected':
+            continue
+        for step in payload['steps']:
+            for symbol in _missing_step_identifiers(step, tracked, identifiers_by_source):
+                unknown.append(f"{name}/{payload['key']}: {step['file']} has no {symbol}")
+    if unknown:
+        raise ValueError('Connected call path steps name identifiers missing from tracked C# source:\n' + '\n'.join(unknown))
     print(f'Checked references for {connected} connected call paths')
+
+
+_CALL_PATH_DOTTED_NAME = re.compile(r'[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*')
+_CSHARP_REFERENCE_TOKENS = re.compile(
+    r'''
+      //[^\r\n]*
+    | /\*[\s\S]*?\*/
+    | (?:\$@|@\$|@)"(?:[^"]|"")*"
+    | \$*(?P<raw_quotes>"{3,})(?!")[\s\S]*?(?<!")(?P=raw_quotes)(?!")
+    | \$?"(?:[^"\\\r\n]|\\[^\r\n])*"
+    | '(?:[^'\\\r\n]|\\[^\r\n])*'
+    | (?P<identifier>\b[A-Za-z_]\w*\b)
+    ''',
+    re.VERBOSE,
+)
+
+
+def _missing_step_identifiers(step, tracked, identifiers_by_source):
+    """C# の段の末尾識別子を対象ファイルと同じ基本名の追跡済み分割ファイルで探す。
+
+    宣言と参照の両方を拾う。型とメンバーの解決は C# コンパイラが担う。
+    """
+    file = step['file']
+    if not file.endswith('.cs'):
+        return []
+    path = PROJECT_ROOT / file
+    base_file = path.with_name(path.name.split('.')[0] + '.cs')
+    if base_file not in identifiers_by_source:
+        identifiers = set()
+        partials = path.parent.glob(f'{base_file.stem}.*.cs')
+        for source in (base_file, *partials):
+            if source.relative_to(PROJECT_ROOT).as_posix() not in tracked or not source.is_file():
+                continue
+            text = source.read_text(encoding='utf-8-sig')
+            identifiers.update(
+                token['identifier'] for token in _CSHARP_REFERENCE_TOKENS.finditer(text)
+                if token.lastgroup == 'identifier'
+            )
+        identifiers_by_source[base_file] = identifiers
+
+    identifiers = identifiers_by_source[base_file]
+    missing = []
+    for part in step['symbol'].split(' / '):
+        part = part.strip()
+        if _CALL_PATH_DOTTED_NAME.fullmatch(part) is None or part == path.stem:
+            continue
+        if part.rsplit('.', 1)[-1] not in identifiers:
+            missing.append(part)
+    return missing
 
 
 def _read_call_paths(conn, name=None):
