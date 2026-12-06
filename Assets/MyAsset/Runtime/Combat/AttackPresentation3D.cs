@@ -23,6 +23,7 @@ namespace Game.Runtime
             public Voice voice;
             public float endTime;
             public bool playedParticles;
+            public bool stoppedLoops;
         }
 
         private const int k_MaxVoices = 32;
@@ -139,6 +140,7 @@ namespace Game.Runtime
 
             effect.endTime = Time.time + k_DefaultEffectLifetime;
             effect.playedParticles = false;
+            effect.stoppedLoops = false;
             effect.voice = voice;
             if (voice != null) { voice.effect = effect; }
             _playingEffects.Add(effect);
@@ -181,14 +183,21 @@ namespace Game.Runtime
                 _available.Push(voice);
             }
 
+            float effectTime = Time.time;
             for (int i = _playingEffects.Count - 1; i >= 0; i--)
             {
                 Effect effect = _playingEffects[i];
                 if (effect.root != null)
                 {
+                    bool durationElapsed = effectTime >= effect.endTime;
+                    if (durationElapsed && !effect.stoppedLoops)
+                    {
+                        effect.state?.StopLoopingParticles();
+                        effect.stoppedLoops = true;
+                    }
                     bool particlesAlive = effect.state?.HasLiveParticles() ?? false;
                     effect.playedParticles |= particlesAlive;
-                    if (particlesAlive || (!effect.playedParticles && Time.time < effect.endTime)) { continue; }
+                    if (particlesAlive || (!effect.playedParticles && !durationElapsed)) { continue; }
                 }
                 if (effect.voice != null) { effect.voice.effect = null; effect.voice = null; }
                 if (effect.root != null)

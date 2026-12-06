@@ -253,6 +253,47 @@ namespace Game.Tests.PlayMode
             Assert.That(clone != null && clone.gameObject.activeInHierarchy, Is.True);
         }
 
+        [UnityTest]
+        public IEnumerator AttackPresentation3D_WithLoopingParticles_StopsEmissionThenDrainsBeforeReuse()
+        {
+            GameObject template = new("Looping presentation prefab");
+            SceneManager.MoveGameObjectToScene(template, _otherRoom);
+            ParticleSystem particles = template.AddComponent<ParticleSystem>();
+            particles.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+            ParticleSystem.MainModule main = particles.main;
+            main.loop = true;
+            main.duration = 0.1f;
+            main.startLifetime = 2f;
+
+            float startedAt = Time.time;
+            AttackPresentationCue cue = new(template, null);
+            AttackPresentation3D.Play(_room, Vector3.zero, Quaternion.identity, cue);
+            ParticleSystem instance = null;
+            foreach (GameObject root in _room.GetRootGameObjects())
+            {
+                if (root.name == "[Attack Presentation 3D]")
+                {
+                    instance = root.transform.Find(template.name + "(Clone)").GetComponent<ParticleSystem>();
+                    break;
+                }
+            }
+            Assert.That(instance, Is.Not.Null);
+            yield return new WaitForSeconds(0.2f);
+            Assert.That(instance.isEmitting, Is.True, "The authored 0.1-second cycle repeats during the emission window.");
+
+            while (Time.time < startedAt + 1.3f) { yield return null; }
+            Assert.That(instance.isEmitting, Is.False);
+            Assert.That(instance.particleCount, Is.Positive);
+            Assert.That(instance.gameObject.activeInHierarchy, Is.True);
+
+            instance.Stop(false, ParticleSystemStopBehavior.StopEmittingAndClear);
+            yield return null;
+            yield return null;
+            Assert.That(instance.gameObject.activeSelf, Is.False);
+            AttackPresentation3D.Play(_room, Vector3.right, Quaternion.identity, cue);
+            Assert.That(instance.gameObject.activeSelf && instance.main.loop, Is.True);
+        }
+
         private EffectSoundInfo CreateAttackPresentation()
         {
             GameObject castEffect = new GameObject("Cast presentation prefab");

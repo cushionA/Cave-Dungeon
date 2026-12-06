@@ -31,7 +31,7 @@ Section: 1 — MVP
 
 直射弾・拡散弾・着弾弾は、発射ごとに個別の射手世代、明示ロック、命中条件を記録する。発射した区画の表示プールから同じPrefabの表示を借り、初期位置と向きを設定する。発射遅延が終わると粒子を初期化済みの状態から再生し、軌跡の発生を再開する。Prefab未指定の球は新しい弾の半径に合わせる。表示の再利用可否はPrefab単位で判定する。独自の表示スクリプトは `ICombatVisualReset3D` で有効化前の初期化を実装できる。個別の初期化ができないPrefabは毎回複製し、発射の終了時に破棄する。遠征の開始と区画ロード時は、既存の戦闘素材の先読みで取得した `projectile-visual` ラベル付きPrefabを区画ごとに4体ずつ用意する。区画を閉じるとその区画の表示を、管理側を停止すると全区画の表示を解放する。[弾の実行](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs)・[表示の貸出と返却](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileVisualPool3D.cs)
 
-発動・命中のエフェクトは、再利用できるPrefabを再生した区画でプールする。粒子を持つエフェクトは1周期で発生を終え、最後の粒子が消えるまで再生する。粒子のないエフェクトには1.25秒の表示時間を使う。区画で同時に発音できる攻撃音は32音とし、空きがないときは最も早く始まった音の発音元を再利用する。先に音が終わった場合も、エフェクトは再生した位置で終了を待つ。[再生と返却](../../Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs)
+発動・命中のエフェクトは、再利用できるPrefabを再生した区画でプールする。単発の粒子は設定どおり発生し、最後の粒子が消えるまで再生する。ループする粒子は1.25秒間発生を続け、その後は残っている粒子が消えるまで再生する。粒子のないエフェクトには1.25秒の表示時間を使う。区画で同時に発音できる攻撃音は32音とし、空きがないときは最も早く始まった音の発音元を再利用する。先に音が終わった場合も、エフェクトは再生した位置で終了を待つ。[再生と返却](../../Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs)
 
 登録済みの3D個体本体の `CharacterController` は、接触したコライダーから世代付き `ActorRef` を直接引く。装備などの接触では、現在の親階層から最も近い個体の `Transform` を探し、現在の登録世代を得る。装備側の特別な通知なしで、コライダーの後付けや付け替えが次の照会に反映される。登録を解除した後も物理コライダーが残る個体は、命中対象と地形の両方から外す。[取得と解除](../../Assets/MyAsset/Runtime/GameManager.cs)・[個体の所有権](../../Assets/MyAsset/Runtime/Character/CharacterActor3D.cs)・[登録のPlayModeテスト](../../Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs)
 

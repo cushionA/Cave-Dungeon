@@ -28,8 +28,7 @@ namespace Game.Runtime
                 }
                 if (oneShot)
                 {
-                    // 命中演出は1周期で発生を止め、画面外でも粒子の消滅を待つ。
-                    main.loop = false;
+                    // 画面外の命中演出も粒子の消滅時に返却する。
                     main.cullingMode = ParticleSystemCullingMode.AlwaysSimulate;
                 }
             }
@@ -125,6 +124,15 @@ namespace Game.Runtime
                 if (system != null && system.gameObject.activeInHierarchy && system.IsAlive(false)) { return true; }
             }
             return false;
+        }
+
+        internal void StopLoopingParticles()
+        {
+            foreach (Particles particles in _particles)
+            {
+                ParticleSystem system = particles.System;
+                if (system != null && system.main.loop) { system.Stop(false, ParticleSystemStopBehavior.StopEmitting); }
+            }
         }
 
         internal void Clear()

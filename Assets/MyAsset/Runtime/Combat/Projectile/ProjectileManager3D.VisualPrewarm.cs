@@ -31,6 +31,7 @@ namespace Game.Runtime
         private static void ShowProjectile(Shot shot)
         {
             GameObject visual = shot.visual;
+            if (visual == null) { return; }
             visual.SetActive(true);
             if (shot.active && visual != null && visual.activeSelf) { shot.presenter.State?.Play(); }
         }
