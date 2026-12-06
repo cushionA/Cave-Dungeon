@@ -12,26 +12,30 @@ namespace Game.Runtime
             internal readonly GameObject Root;
             internal readonly Transform Sphere;
             internal readonly Stack<Presenter> Idle;
+            internal readonly PooledCombatVisual3D State;
 
-            internal Presenter(GameObject root, Transform sphere, Stack<Presenter> idle)
+            internal Presenter(GameObject root, Transform sphere, Stack<Presenter> idle, PooledCombatVisual3D state = null)
             {
                 Root = root;
                 Sphere = sphere;
                 Idle = idle;
+                State = state;
             }
         }
 
         private readonly Scene _scene;
         private readonly Stack<Presenter> _spheres = new();
         private readonly Dictionary<GameObject, Stack<Presenter>> _prefabs = new();
+        private readonly HashSet<GameObject> _prewarmed = new();
+        private readonly List<Collider> _colliders = new();
+        private readonly List<Rigidbody> _bodies = new();
         private bool _disposed;
 
         internal ProjectileVisualPool3D(Scene scene) => _scene = scene;
 
         internal Presenter Rent(GameObject prefab, Vector3 position, Vector3 direction, float radius)
         {
-            Stack<Presenter> idle = _spheres;
-            if (prefab != null) { _prefabs.TryGetValue(prefab, out idle); }
+            Stack<Presenter> idle = GetIdleStack(prefab);
             Presenter presenter = null;
             while (idle != null && idle.TryPop(out Presenter candidate))
             {
@@ -42,12 +46,34 @@ namespace Game.Runtime
             presenter ??= CreateVisual(prefab, idle);
             presenter.Root.transform.SetPositionAndRotation(position, Quaternion.LookRotation(direction));
             if (presenter.Sphere != null) { presenter.Sphere.localScale = Vector3.one * (2f * radius); }
+            presenter.State?.PrepareForReuse();
             return presenter;
+        }
+
+        internal void Prewarm(GameObject prefab, int count)
+        {
+            if (!_prewarmed.Add(prefab)) { return; }
+            Stack<Presenter> idle = GetIdleStack(prefab);
+            if (idle == null) { return; }
+            while (idle.Count < count) { idle.Push(CreateVisual(prefab, idle)); }
+        }
+
+        private Stack<Presenter> GetIdleStack(GameObject prefab)
+        {
+            if (prefab == null) { return _spheres; }
+            if (!_prefabs.TryGetValue(prefab, out Stack<Presenter> idle))
+            {
+                // null も保存し、初期化契約のないPrefabは次の発射で調べ直さない。
+                idle = PooledCombatVisual3D.SupportsPrefab(prefab, disablePhysics: true) ? new Stack<Presenter>() : null;
+                _prefabs.Add(prefab, idle);
+            }
+            return idle;
         }
 
         internal void Return(Presenter presenter)
         {
             if (presenter.Root == null) { return; }
+            presenter.State?.Clear();
             presenter.Root.SetActive(false);
             if (presenter.Root == null) { return; }
             if (presenter.Idle == null || _disposed)
@@ -62,8 +88,12 @@ namespace Game.Runtime
         {
             _disposed = true;
             DestroyIdle(_spheres);
-            foreach (Stack<Presenter> idle in _prefabs.Values) { DestroyIdle(idle); }
+            foreach (Stack<Presenter> idle in _prefabs.Values)
+            {
+                if (idle != null) { DestroyIdle(idle); }
+            }
             _prefabs.Clear();
+            _prewarmed.Clear();
         }
 
         private static void DestroyIdle(Stack<Presenter> idle)
@@ -88,35 +118,18 @@ namespace Game.Runtime
             }
 
             GameObject visual = Object.Instantiate(prefab, root.transform, false);
-            // スクリプト、軌跡、パーティクル等の固有状態は初期化契約がない。従来どおり一発ごとに複製する。
-            bool reusable = true;
-            foreach (Component component in visual.GetComponentsInChildren<Component>(true))
+            visual.GetComponentsInChildren(true, _colliders);
+            foreach (Collider collider in _colliders) { collider.enabled = false; }
+            _colliders.Clear();
+            visual.GetComponentsInChildren(true, _bodies);
+            foreach (Rigidbody body in _bodies)
             {
-                switch (component)
-                {
-                    case Transform:
-                    case MeshFilter:
-                    case MeshRenderer:
-                    case SpriteRenderer:
-                        break;
-                    case Collider collider:
-                        collider.enabled = false;
-                        break;
-                    case Rigidbody body:
-                        body.isKinematic = true;
-                        body.detectCollisions = false;
-                        break;
-                    default:
-                        reusable = false;
-                        break;
-                }
+                body.isKinematic = true;
+                body.detectCollisions = false;
             }
-            if (reusable && idle == null)
-            {
-                idle = new Stack<Presenter>();
-                _prefabs.Add(prefab, idle);
-            }
-            return new Presenter(root, null, reusable ? idle : null);
+            _bodies.Clear();
+            PooledCombatVisual3D state = idle != null ? new PooledCombatVisual3D(visual, oneShot: false) : null;
+            return new Presenter(root, null, idle, state);
         }
     }
 }

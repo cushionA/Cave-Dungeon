@@ -19,7 +19,7 @@ namespace Game.Runtime
             public bool projectile;
             public float multiLockRange;
             public ActionTargetSelection multiLockTargets;
-            public GameObject groundImpactWarning;
+            public GroundAttackWarning3D.Lease groundImpactWarning;
             public AttackProfile3D attack3D;
             public GroundAttack3D groundAttack3D;
             public SpatialRepeat repeat3D;
@@ -401,7 +401,7 @@ namespace Game.Runtime
         {
             if (!_combat.Remove(instanceId, out CombatExecution combat)) { return false; }
             _repeatingSpatialActions.Remove(instanceId);
-            AttackWarningPresentation.HideGroundImpact(combat.groundImpactWarning);
+            combat.groundImpactWarning.Hide();
             return true;
         }
 
@@ -525,7 +525,7 @@ namespace Game.Runtime
             }
             foreach (CombatExecution combat in _combat.Values)
             {
-                AttackWarningPresentation.HideGroundImpact(combat.groundImpactWarning);
+                combat.groundImpactWarning.Hide();
             }
             _attackWarnings.Dispose();
             _repeatingSpatialActions.Clear();

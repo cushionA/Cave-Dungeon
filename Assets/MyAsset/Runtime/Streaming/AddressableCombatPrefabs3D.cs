@@ -14,13 +14,18 @@ namespace Game.Runtime
     {
         private const string k_PrefabLabel = "combat-presentation";
         private const string k_LocationsKey = "locations:combat-presentation";
+        private const string k_ProjectileVisualLabel = "projectile-visual";
+        private const string k_ProjectileLocationsKey = "locations:projectile-visual";
         private static readonly Dictionary<Scene, AddressableCombatPrefabs3D> s_PendingActivation = new();
 
         private readonly AddressablePreloadScope _scope = new();
         private readonly Dictionary<string, GameObject> _byGuid = new();
+        private IReadOnlyList<GameObject> _projectileVisuals = Array.Empty<GameObject>();
         private bool _ready;
 
         internal bool IsDisposed => _scope.IsDisposed;
+        internal bool IsReady => _ready;
+        internal IReadOnlyList<GameObject> ProjectileVisuals => _projectileVisuals;
 
         internal static void OfferToWorld(Scene scene, AddressableCombatPrefabs3D ready)
         {
@@ -51,7 +56,9 @@ namespace Game.Runtime
         internal async UniTask PreloadAsync()
         {
             if (_ready) { return; }
-            await _scope.Load(k_LocationsKey, () => Addressables.LoadResourceLocationsAsync(k_PrefabLabel, typeof(GameObject)));
+            await UniTask.WhenAll(
+                _scope.Load(k_LocationsKey, () => Addressables.LoadResourceLocationsAsync(k_PrefabLabel, typeof(GameObject))),
+                _scope.Load(k_ProjectileLocationsKey, () => Addressables.LoadResourceLocationsAsync(k_ProjectileVisualLabel, typeof(GameObject))));
             if (!_scope.TryGetResult(k_LocationsKey, out IList<IResourceLocation> locations)) { return; }
 
             UniTask[] loads = new UniTask[locations.Count];
@@ -61,6 +68,18 @@ namespace Game.Runtime
                 loads[i] = _scope.Load(location.InternalId, () => Addressables.LoadAssetAsync<GameObject>(location));
             }
             await UniTask.WhenAll(loads);
+            if (_scope.TryGetResult(k_ProjectileLocationsKey, out IList<IResourceLocation> projectileLocations))
+            {
+                List<GameObject> visuals = new(projectileLocations.Count);
+                foreach (IResourceLocation location in projectileLocations)
+                {
+                    if (_scope.TryGetAsset(location.InternalId, out GameObject prefab) && !visuals.Contains(prefab))
+                    {
+                        visuals.Add(prefab);
+                    }
+                }
+                _projectileVisuals = visuals;
+            }
             _ready = true;
         }
 
@@ -97,6 +116,7 @@ namespace Game.Runtime
         {
             _ready = false;
             _byGuid.Clear();
+            _projectileVisuals = Array.Empty<GameObject>();
             _scope.Dispose();
         }
     }

@@ -37,7 +37,7 @@ namespace Game.Runtime
         /// <summary>発動時に床の予告を受け取り、弾の終了時に消去する。</summary>
         internal bool SpawnGroundImpact(Scene scene, Vector3 position, in AttackProfile3D shape,
             in MagicDefinition magic, in AttackMotionData attack, in AttackContext context, ActorRef explicitTarget,
-            in GroundAttack3D impact, GameObject warning)
+            in GroundAttack3D impact, GroundAttackWarning3D.Lease warning)
         {
             try
             {
@@ -51,7 +51,7 @@ namespace Game.Runtime
             }
             finally
             {
-                AttackWarningPresentation.HideGroundImpact(warning);
+                warning.Hide();
             }
         }
 

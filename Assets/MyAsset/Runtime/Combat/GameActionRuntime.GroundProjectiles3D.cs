@@ -53,8 +53,8 @@ namespace Game.Runtime
                 return;
             }
 
-            GameObject warning = combat.groundImpactWarning;
-            combat.groundImpactWarning = null;
+            GroundAttackWarning3D.Lease warning = combat.groundImpactWarning;
+            combat.groundImpactWarning = default;
             Scene scene = owner.gameObject.scene;
             Vector3 origin = MultiLockTargeting3D.Origin(owner, combat.attack3D);
             manager.SpawnGroundImpact(scene, origin, combat.attack3D, combat.magic, combat.attack,

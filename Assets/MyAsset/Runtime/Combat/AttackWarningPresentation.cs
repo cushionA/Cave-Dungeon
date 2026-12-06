@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
@@ -12,42 +13,91 @@ namespace Game.Runtime
         private const int k_MeleeSampleRate = 22050;
         private const float k_MeleeDuration = 0.35f;
 
+        private readonly Dictionary<Scene, GroundWarningPool> _groundPools = new();
         private Sprite _groundSprite;
         private Texture2D _groundTexture;
         private AudioSource _meleeSource;
         private AudioClip _fallbackClip;
+        private bool _watchingScenes;
+        private bool _disposed;
 
-        internal GameObject ShowGroundImpact(in GroundAttack3D area)
+        internal GroundAttackWarning3D.Lease ShowGroundImpact(in GroundAttack3D area)
         {
-            if (!area.IsValid) { return null; }
+            if (_disposed || !area.IsValid) { return default; }
             Scene floorScene = area.Surface.gameObject.scene;
-            if (!floorScene.isLoaded) { return null; }
+            if (!floorScene.isLoaded) { return default; }
 
-            GameObject warning = new GameObject("[Ground Impact Warning 3D]");
-            warning.SetActive(false);
+            if (!_groundPools.TryGetValue(floorScene, out GroundWarningPool pool))
+            {
+                pool = new GroundWarningPool();
+                _groundPools.Add(floorScene, pool);
+                if (!_watchingScenes)
+                {
+                    SceneManager.sceneUnloaded += RemoveGroundPool;
+                    _watchingScenes = true;
+                }
+            }
+
+            bool reused = pool.TryRent(out GroundAttackWarning3D marker);
+            GameObject warning = reused ? marker.gameObject : new GameObject("[Ground Impact Warning 3D]");
+            if (!reused) { warning.SetActive(false); }
             try
             {
+                // 貸出済みの区画でも、アンロードを始めた後はUnityの移動チェックで拒否する。
                 SceneManager.MoveGameObjectToScene(warning, floorScene);
             }
             catch (ArgumentException)
             {
-                // 床のコライダーが残っていても、Unity はアンロード中の移動を拒否する。
-                Object.Destroy(warning);
-                return null;
+                if (reused) { pool.Return(marker); }
+                else { Object.Destroy(warning); }
+                return default;
             }
-            ConfigureGroundRenderer(warning, area.Radius);
-            warning.AddComponent<GroundAttackWarning3D>().Initialize(area);
-            warning.SetActive(true);
-            return warning;
-        }
+            if (reused) { return marker.Show(area); }
 
-        private void ConfigureGroundRenderer(GameObject warning, float radius)
-        {
             EnsureGroundSprite();
-            warning.transform.localScale = Vector3.one * (2f * radius);
             SpriteRenderer renderer = warning.AddComponent<SpriteRenderer>();
             renderer.sprite = _groundSprite;
             renderer.sortingOrder = k_GroundSortingOrder;
+            marker = warning.AddComponent<GroundAttackWarning3D>();
+            pool.Track(marker);
+            return marker.Show(area);
+        }
+
+        private void RemoveGroundPool(Scene scene) => _groundPools.Remove(scene);
+
+        internal sealed class GroundWarningPool
+        {
+            private readonly List<GroundAttackWarning3D> _created = new();
+            private readonly Stack<GroundAttackWarning3D> _idle = new();
+
+            internal void Track(GroundAttackWarning3D warning)
+            {
+                _created.Add(warning);
+                warning.Bind(this);
+            }
+
+            internal bool TryRent(out GroundAttackWarning3D warning)
+            {
+                while (_idle.TryPop(out warning))
+                {
+                    if (warning != null) { return true; }
+                }
+                return false;
+            }
+
+            internal void Return(GroundAttackWarning3D warning) => _idle.Push(warning);
+
+            internal void Destroy()
+            {
+                foreach (GroundAttackWarning3D warning in _created)
+                {
+                    if (warning == null) { continue; }
+                    warning.gameObject.SetActive(false);
+                    Object.Destroy(warning.gameObject);
+                }
+                _created.Clear();
+                _idle.Clear();
+            }
         }
 
         internal void PlayDangerousMelee(AudioClip clip)
@@ -67,13 +117,6 @@ namespace Game.Runtime
             }
             _meleeSource.clip = clip;
             _meleeSource.Play();
-        }
-
-        internal static void HideGroundImpact(GameObject warning)
-        {
-            if (warning == null) { return; }
-            warning.SetActive(false);
-            Object.Destroy(warning);
         }
 
         private void EnsureGroundSprite()
@@ -126,6 +169,11 @@ namespace Game.Runtime
 
         public void Dispose()
         {
+            if (_disposed) { return; }
+            _disposed = true;
+            if (_watchingScenes) { SceneManager.sceneUnloaded -= RemoveGroundPool; }
+            foreach (GroundWarningPool pool in _groundPools.Values) { pool.Destroy(); }
+            _groundPools.Clear();
             if (_meleeSource != null) { Object.Destroy(_meleeSource.gameObject); }
             if (_fallbackClip != null) { Object.Destroy(_fallbackClip); }
             if (_groundSprite != null) { Object.Destroy(_groundSprite); }

@@ -116,6 +116,11 @@ namespace Game.Tests.PlayMode
             CollectionAssert.AreEquivalent(new[] { typeof(Transform), typeof(SpriteRenderer) },
                 dot.GetComponentsInChildren<Component>(true).Select(component => component.GetType()));
 
+            GameManager.Instance.PrewarmProjectileVisuals(_room);
+            GameObject[] warmed = VisualRoots(_room).ToArray();
+            Assert.That(warmed.Count(root => root.transform.GetChild(0).name == template.name + "(Clone)"), Is.EqualTo(4));
+            Assert.That(warmed.All(root => !root.activeSelf), Is.True);
+
             CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f), CharacterBelong.Ally);
             CharacterActor3D target = CreateActor(_room, "Target", new Vector3(0f, 0.1f, 5f));
             AttackInfo attack = CreateProjectile(BulletMoveType.Straight);
@@ -127,15 +132,62 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Actions.Execute3D(caster, attack, out long cast), Is.True);
             Step(0.22f);
             GameObject shot = VisualRoots(_room).Single(root => root.activeSelf);
+            CollectionAssert.Contains(warmed, shot);
             Assert.That(shot.transform.GetChild(0).name, Is.EqualTo(template.name + "(Clone)"));
             Step(0.55f);
             AssertSingleHit(caster, target, cast);
             GameObject emission = _room.GetRootGameObjects().Single(root => root.name == "[Attack Presentation 3D]");
-            Assert.That(emission.transform.GetChild(0).name, Is.EqualTo(template.name + "(Clone)"));
+            Assert.That(emission.transform.Find(template.name + "(Clone)"), Is.Not.Null);
 
             yield return SceneManager.UnloadSceneAsync(_room);
             Assert.That(shot == null && emission == null, Is.True);
             Assert.That(GameManager.ResolveCombatPrefab3D(boltGuid, null), Is.SameAs(template));
+        }
+
+        [UnityTest]
+        public IEnumerator ProjectileVisuals3D_ParticlesAndTrails_HaveFreshStateOnEveryLaunch()
+        {
+            CharacterActor3D owner = CreateActor(_room, "Particle caster", Vector3.zero);
+            GameObject template = new("Particle and trail template");
+            SceneManager.MoveGameObjectToScene(template, _otherRoom);
+            ParticleSystem particles = template.AddComponent<ParticleSystem>();
+            ParticleSystem.EmissionModule emission = particles.emission;
+            emission.enabled = false;
+            GameObject trailChild = new("Trail");
+            trailChild.transform.SetParent(template.transform, false);
+            trailChild.AddComponent<TrailRenderer>();
+            yield return null;
+
+            ProjectileManager3D manager = GameManager.Projectiles3D;
+            AttackContext context = VisualTestContext(owner);
+            AttackProfile3D shape = new() { projectileRadius = 0.12f };
+            MagicDefinition magic = VisualTestMagic(template);
+            Assert.That(manager.Spawn(_room, Vector3.up, Vector3.forward, shape, magic, default, context, default), Is.True);
+            GameObject root = VisualRoots(_room).Single(root => root.activeSelf);
+            ParticleSystem instance = root.GetComponentInChildren<ParticleSystem>();
+            TrailRenderer trail = root.GetComponentInChildren<TrailRenderer>();
+            instance.Emit(1);
+            trail.AddPosition(Vector3.up);
+            trail.AddPosition(Vector3.up + Vector3.forward);
+            Assert.That(instance.particleCount, Is.EqualTo(1));
+            Assert.That(trail.positionCount, Is.GreaterThan(0));
+            manager.SimulationTick(0.2f);
+
+            magic.bulletProfile.spawnDelay = 0.1f;
+            for (int cast = 0; cast < 6; cast++)
+            {
+                Assert.That(manager.Spawn(_room, 3f * Vector3.up, Vector3.right, shape, magic, default, context, default), Is.True);
+                Assert.That(VisualRoots(_room).Single(), Is.SameAs(root));
+                Assert.That(root.activeSelf || instance.isPlaying || trail.emitting, Is.False);
+                Assert.That(instance.particleCount, Is.Zero);
+                Assert.That(trail.positionCount, Is.Zero);
+                manager.SimulationTick(0.11f);
+                Assert.That(root.activeSelf && instance.isPlaying && trail.emitting, Is.True);
+                manager.SimulationTick(0.2f);
+            }
+
+            yield return SceneManager.UnloadSceneAsync(_room);
+            Assert.That(root == null, Is.True);
         }
 
         [UnityTest]

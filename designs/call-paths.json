@@ -8964,14 +8964,19 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs",
-          "symbol": "AttackPresentation3D.Play",
+          "symbol": "AttackPresentation3D.Play / AttackPresentation3D.PlayEffect",
           "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs",
+          "symbol": "AttackPresentation3D.LateUpdate",
+          "kind": "call"
         }
       ],
       "tests": [
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.AttackPresentation.cs"
       ],
-      "notes": "登録時に発動・命中のPrefabと音源を捕捉する。通常の3D技はActiveで発動演出を1回、成立した接触ごとに被弾位置で命中演出を1回再生する。予備動作での中断・無効な接触では後段の演出を出さず、飛翔体は射手が消えた後にも捕捉済みの演出を使う。 Unity 6000.6.8f1 PlayModeで近接、射手退場後の飛翔体、キャンセル・空振り・無敵による演出の抑止を検証。 統合 daf9941 のUnity 6000.6.8f1で、対象PlayMode 140件とEditMode 96件が通過。発動と近接命中、射手退場後の飛翔体命中、中断・空振り・無敵での抑止を確認した。",
+      "notes": "登録時に発動・命中のPrefabと音源を捕捉する。通常の3D技はActiveで発動演出を1回、成立した接触ごとに被弾位置で命中演出を1回再生する。予備動作での中断・無効な接触では後段の演出を出さず、飛翔体は射手が消えた後にも捕捉済みの演出を使う。 Unity 6000.6.8f1 PlayModeで近接、射手退場後の飛翔体、キャンセル・空振り・無敵による演出の抑止を検証。 統合 daf9941 のUnity 6000.6.8f1で、対象PlayMode 140件とEditMode 96件が通過。発動と近接命中、射手退場後の飛翔体命中、中断・空振り・無敵での抑止を確認した。 #261では、AttackPresentation3DでPrefabごとの演出プールと32音の上限を設け、PooledCombatVisual3Dで粒子を再生・初期化する。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Actions/AttackExecutionSettings.cs": "39601ea8376ab8cdb23eb22eabd3e0d206ab1b5a452ddbf23cd23c1b96aa9e0f",
         "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "d082d1bd83fab831daab20db7655e2f7f19c497bc9fec264e680943d458f55a8",
@@ -16456,12 +16461,12 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs",
-          "symbol": "AttackWarningPresentation.ConfigureGroundRenderer / EnsureGroundSprite",
+          "symbol": "AttackWarningPresentation.EnsureGroundSprite",
           "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/GroundAttackWarning3D.cs",
-          "symbol": "GroundAttackWarning3D.UpdatePose",
+          "symbol": "GroundAttackWarning3D.Show / LateUpdate / Return",
           "kind": "update"
         },
         {
@@ -16553,7 +16558,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileVisualPool3D.cs",
-          "symbol": "ProjectileVisualPool3D.Rent / ProjectileVisualPool3D.CreateVisual",
+          "symbol": "ProjectileVisualPool3D.Prewarm / ProjectileVisualPool3D.Rent / ProjectileVisualPool3D.CreateVisual",
           "kind": "output"
         },
         {
@@ -16582,7 +16587,7 @@
         "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileVisuals.cs"
       ],
-      "notes": "[P2][性能] 3D直射弾の発射・命中・退場は接続済み。8e49bddの静的確認。ProjectileManager3D.cs:236,649,655,668–677 は弾ごとにルートを新規生成し、設定済みのPrefabをInstantiate、4種のGetComponentsInChildrenで階層を検索して配列を受け取り、退場時にルートをDestroyする。遠征で使うPLACEHOLDER_Bolt3D.asset:63 と PLACEHOLDER_MineCrossbow3D.asset:63 は表示Prefabあり。弾の多い戦闘で生成回数に比例する。フレーム時間は未計測。再利用後の同じPrefabの単発・拡散・連射で生成/破棄数とCPU/GCを比較する。射手世代、ロック、衝突無効化、再入時の通知、シーンのアンロードを跨ぐ表示残留がないことを確認する。\n\n【性能改修 #237・再検証】 単発・4発拡散を暖機後に反復し、表示ルートの生成数と処理時間を比較。弾の半径・向き・遅延・ロック警告、独自スクリプトを持つPrefabの寿命、別室の弾を保ったままの解放を検証した。 比較条件と測定値は docs/reports/experiments/2026-12-03_expedition-performance.md に記録。 実行 PlayMode PlayMode.8HvSvV24。回帰・計測試験 ProjectileVisuals3D_RepeatedSingleAndSpreadShotsReuseTheWarmVolley、ProjectileVisuals3D_FreshScriptedClonesKeepTheirLifecycleAndOtherRoomsShotsSurviveUnload、ProjectileVisuals3D_ResetFallbackRadiusHeadingAndDelayAndKeepPrefabPhysicsDisabled、WarningHud3D_WhenReleasedAttackIsInterrupted_ClearsOnlyItsFlyingLocks。",
+      "notes": "[P2][性能] 3D直射弾の発射・命中・退場は接続済み。8e49bddの静的確認。ProjectileManager3D.cs:236,649,655,668–677 は弾ごとにルートを新規生成し、設定済みのPrefabをInstantiate、4種のGetComponentsInChildrenで階層を検索して配列を受け取り、退場時にルートをDestroyする。遠征で使うPLACEHOLDER_Bolt3D.asset:63 と PLACEHOLDER_MineCrossbow3D.asset:63 は表示Prefabあり。弾の多い戦闘で生成回数に比例する。フレーム時間は未計測。再利用後の同じPrefabの単発・拡散・連射で生成/破棄数とCPU/GCを比較する。射手世代、ロック、衝突無効化、再入時の通知、シーンのアンロードを跨ぐ表示残留がないことを確認する。\n\n【性能改修 #237・再検証】 単発・4発拡散を暖機後に反復し、表示ルートの生成数と処理時間を比較。弾の半径・向き・遅延・ロック警告、独自スクリプトを持つPrefabの寿命、別室の弾を保ったままの解放を検証した。 比較条件と測定値は docs/reports/experiments/2026-12-03_expedition-performance.md に記録。 実行 PlayMode PlayMode.8HvSvV24。回帰・計測試験 ProjectileVisuals3D_RepeatedSingleAndSpreadShotsReuseTheWarmVolley、ProjectileVisuals3D_FreshScriptedClonesKeepTheirLifecycleAndOtherRoomsShotsSurviveUnload、ProjectileVisuals3D_ResetFallbackRadiusHeadingAndDelayAndKeepPrefabPhysicsDisabled、WarningHud3D_WhenReleasedAttackIsInterrupted_ClearsOnlyItsFlyingLocks。 #262では、ProjectileManager3D.VisualPrewarmで区画の先読み済みPrefabを準備し、PooledCombatVisual3Dで粒子と軌跡を初期化して再利用する。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "eb228ee2c34713221e0ea13bea205274e58fa59302ef7883d2c3c3fc0251894e",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileVisualPool3D.cs": "e48f23c44bcae2f2e95d1599f774e491a0b758de0e86ad53a97b190c2ede2568",

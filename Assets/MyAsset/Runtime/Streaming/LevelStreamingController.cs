@@ -283,6 +283,7 @@ namespace Game.Runtime
                         return;
                     }
                     _streamedScenes[scene] = sceneName;
+                    GameManager.Instance?.PrewarmProjectileVisuals(scene);
                 }
                 _orchestrator.NotifyLoadComplete(sceneName);
                 return;
