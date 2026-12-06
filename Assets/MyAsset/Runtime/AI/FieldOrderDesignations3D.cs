@@ -41,6 +41,16 @@ namespace Game.Runtime
         internal bool TryGetTarget(ActorRef recipient, out ActorRef target) =>
             _targets.TryGetValue(recipient, out target) && MultiLockTargeting3D.TryGetActor(recipient, out var actor) && IsLiveOpponent(actor, target);
 
+        internal bool ExceedsTargetLimit(ActorRef target, int limit)
+        {
+            int count = 0;
+            foreach (ActorRef assigned in _targets.Values)
+            {
+                if (assigned == target && ++count > limit) { return true; }
+            }
+            return false;
+        }
+
         private static bool IsLiveOpponent(CharacterActor3D actor, ActorRef target) =>
             MultiLockTargeting3D.TryGetActor(target, out var enemy)
             && actor.gameObject.scene.GetPhysicsScene() == enemy.gameObject.scene.GetPhysicsScene()

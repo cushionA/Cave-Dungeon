@@ -75,20 +75,27 @@ namespace Game.Runtime
             if (previous?.action == BroadcastAction.FocusFire && MultiLockTargeting3D.TryGetActor(previous.target, out _)) { return false; }
 
             order.designations = new FieldOrderDesignations3D();
+            bool isLimited = limit > 0;
             _targetOrderCandidates.Clear();
             foreach (EncounterCombatant3D member in _activeCombatants)
             {
-                if (IsTargetOrderCandidate(member, faction) && member.Actor.Actor != order.source
-                    && (limit <= 0 || member.Actor.Body.enabled))
-                {
-                    _targetOrderCandidates.Add(member);
-                }
+                CharacterActor3D actor = member != null ? member.Actor : null;
+                if (actor == null || actor.Actor == order.source) { continue; }
+                bool isEligible = isLimited ? IsTargetOrderCandidate(member, faction) && actor.Body.enabled : Faction(actor) == faction;
+                if (isEligible) { _targetOrderCandidates.Add(member); }
             }
-            if (limit > 0) { _targetOrderCandidates.Sort(s_CompareTargetOrderPriority); }
-            int remaining = limit > 0 ? limit : int.MaxValue;
+            if (isLimited) { _targetOrderCandidates.Sort(s_CompareTargetOrderPriority); }
+            int remaining = isLimited ? limit : int.MaxValue;
+            FieldOrderDesignations3D previousDesignations = previous?.designations;
             foreach (EncounterCombatant3D member in _targetOrderCandidates)
             {
-                if (order.designations.Retain(member.Actor.Actor, previous?.designations) == order.target)
+                ActorRef recipient = member.Actor.Actor;
+                if (remaining == 0 && previousDesignations != null
+                    && previousDesignations.TryGetTarget(recipient, out ActorRef previousTarget) && previousTarget == order.target)
+                {
+                    continue;
+                }
+                if (order.designations.Retain(recipient, previousDesignations) == order.target)
                 {
                     remaining--;
                 }
@@ -106,7 +113,7 @@ namespace Game.Runtime
                 }
             }
             _targetOrderCandidates.Clear();
-            return received;
+            return received || (isLimited && previousDesignations?.ExceedsTargetLimit(order.target, limit) == true);
         }
 
         private bool IsTargetOrderCandidate(EncounterCombatant3D member, CharacterBelong faction)

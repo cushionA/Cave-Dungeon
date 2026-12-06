@@ -8173,13 +8173,13 @@
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.FocusLimits.cs"
       ],
-      "notes": "集団戦で集中攻撃を受けた攻撃可能な個体は、実行受理まで保留、指定標的への攻撃枠と行動の受理後に受理を通知する。指定世代への致死ダメージで完了し、世代交代は失敗とする。実際の非致死・致死命中とボス遭遇の終了、標的の再登録で照合した。Unity 6000.6.8f1の統合版75e5e0bでPlayMode 109件成功。 a4c58d1のPlayModeで当経路の登録済みフィクスチャを再実行した（PlayMode.arabhuDc）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 フェーズ6で上限を持つ標的の担当選びと離脱時の補充を追加。Unity 6000.6.8f1 の参照を使ったRoslynで5アセンブリのコンパイルが成功。CloudのUnityライセンスが使用できず、フェーズ6のEditorテストは未実行。 PR #288のレビューで、担当外の前衛と予備の配置を維持し、自律攻撃から集中攻撃の応答を送らない試験を追加。",
+      "notes": "集団戦で集中攻撃を受けた攻撃可能な個体は、実行受理まで保留、指定標的への攻撃枠と行動の受理後に受理を通知する。指定世代への致死ダメージで完了し、世代交代は失敗とする。実際の非致死・致死命中とボス遭遇の終了、標的の再登録で照合した。Unity 6000.6.8f1の統合版75e5e0bでPlayMode 109件成功。 a4c58d1のPlayModeで当経路の登録済みフィクスチャを再実行した（PlayMode.arabhuDc）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 フェーズ6で上限を持つ標的の担当選びと離脱時の補充を追加。Unity 6000.6.8f1 の参照を使ったRoslynで5アセンブリのコンパイルが成功。CloudのUnityライセンスが使用できず、フェーズ6のEditorテストは未実行。 PR #288のレビューで、担当外の前衛と予備の配置を維持し、自律攻撃から集中攻撃の応答を送らない試験を追加。 再レビューでは、担当の撃破に対して同じ号令IDで失敗と補充の応答を確認するPlayMode回帰を追加。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "1b6c9cd7a16e8481402c474a066d3741fcb5a0279e11ebd81cad60f9655ea066",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.TargetOrders.cs": "05e636d87f092e5397d98cd2aac97c8de2a145f50d67472bbddcbc736fdfd3bc",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.TargetOrders.cs": "66aae1bf6c9daea91893d3e5ca3a54f82daf7ce29212f27f0f9600f446fc28a0",
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "d504d612feb3a4485d4af46a12e61ff17e70db1f8190b664979751b6be6d2a9c",
         "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "81adabd78513a921889a7ed20aa6f6792fee83f4dc9da532a49cb3010399fc66",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.FocusLimits.cs": "63dfdec243f934beedbd91d4ab9aa2fc40b69ba6c305838a395dd3f969181089",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.FocusLimits.cs": "e6df5510ef0a0a0d05ba3c64a6bb00b0a8cc732d20f1cfc8a55250be3eebe472",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "d81b09ce56aaee7d5914297ab537c33752510c0b43bc2b14cd7a6c4825866f79"
       }
     }
@@ -22287,16 +22287,16 @@
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.FocusLimits.cs",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
       ],
-      "notes": "0は無制限。正の上限は階級と配置優先度で割り当てる。集中攻撃の離脱は同じ号令IDで補充し、以前の世代への応答は失敗として配送する。Unity 6000.6.8f1 の参照を使ったRoslynで5アセンブリのコンパイルが成功。CloudのUnityライセンスが使用できず、フェーズ6のEditorテストは未実行。 PR #288のレビューで、無効な胴を新規割当から除外し、同順位のハッシュ順と指定の重複引き継ぎをテストした。担当外の既定配置も維持する。",
+      "notes": "0は無制限。正の上限は階級と配置優先度で割り当てる。集中攻撃の離脱は同じ号令IDで補充し、以前の世代への応答は失敗として配送する。Unity 6000.6.8f1 の参照を使ったRoslynで5アセンブリのコンパイルが成功。CloudのUnityライセンスが使用できず、フェーズ6のEditorテストは未実行。 PR #288のレビューで、無効な胴を新規割当から除外し、同順位のハッシュ順と指定の重複引き継ぎをテストした。担当外の既定配置も維持する。 再レビューでは無制限の候補条件を維持し、上限縮小後の再発令で超過分を解除する。動作を確認するPlayMode回帰を追加。",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "compiled",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "1b6c9cd7a16e8481402c474a066d3741fcb5a0279e11ebd81cad60f9655ea066",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.TargetOrders.cs": "05e636d87f092e5397d98cd2aac97c8de2a145f50d67472bbddcbc736fdfd3bc",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.TargetOrders.cs": "66aae1bf6c9daea91893d3e5ca3a54f82daf7ce29212f27f0f9600f446fc28a0",
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "d504d612feb3a4485d4af46a12e61ff17e70db1f8190b664979751b6be6d2a9c",
-        "Assets/MyAsset/Runtime/AI/FieldOrderDesignations3D.cs": "2c4bb5b4592f5d640401709f31a15b4a4a56a317e652f6800af3d514408aa58f",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.FocusLimits.cs": "63dfdec243f934beedbd91d4ab9aa2fc40b69ba6c305838a395dd3f969181089",
+        "Assets/MyAsset/Runtime/AI/FieldOrderDesignations3D.cs": "59300455bda0cd589f16a18df2893109156f3e129d143d9c0e4ba43f3bcb2470",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.FocusLimits.cs": "e6df5510ef0a0a0d05ba3c64a6bb00b0a8cc732d20f1cfc8a55250be3eebe472",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "d81b09ce56aaee7d5914297ab537c33752510c0b43bc2b14cd7a6c4825866f79"
       }
     }

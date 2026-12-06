@@ -67,6 +67,36 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator FocusFire_WhenARecipientIsKilled_RefillsTheSameOrder()
+        {
+            EncounterCombat3D encounter = CreateTargetLimitEncounter(2, out CharacterActor3D knight,
+                out CharacterActor3D target, out CharacterActor3D veteran, out CharacterActor3D first,
+                out CharacterActor3D reserve);
+            List<FieldOrderReceipt> receipts = new();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.FocusFire, target.Actor));
+            yield return new WaitForFixedUpdate();
+            ActorRef defeated = veteran.Actor;
+            CollectionAssert.AreEquivalent(new[] { defeated, first.Actor },
+                OrderRecipients(receipts, BroadcastAction.FocusFire, FieldOrderReceiptStatus.Pending));
+            long orderId = receipts[0].OrderId;
+
+            receipts.Clear();
+            DamageResult hit = PlayerProgression3DPlayTests.Strike(target, veteran);
+            Assert.IsTrue(hit.isKill);
+            Assert.That(hit.defenderRef, Is.EqualTo(defeated));
+            yield return new WaitForFixedUpdate();
+            Assert.That(encounter.ActiveOrder, Is.EqualTo(BroadcastAction.FocusFire));
+            Assert.That(encounter.AssignedOrderCount, Is.EqualTo(2));
+            CollectionAssert.AreEquivalent(new[] { defeated },
+                OrderRecipients(receipts, BroadcastAction.FocusFire, FieldOrderReceiptStatus.Failed));
+            CollectionAssert.AreEquivalent(new[] { reserve.Actor },
+                OrderRecipients(receipts, BroadcastAction.FocusFire, FieldOrderReceiptStatus.Pending));
+            Assert.That(receipts.TrueForAll(r => r.OrderId == orderId), Is.True);
+        }
+
+        [UnityTest]
         public IEnumerator FocusFire_WithZeroTargetLimit_AdmitsTheWholeEligibleSquad()
         {
             EncounterCombat3D encounter = CreateTargetLimitEncounter(0, out CharacterActor3D knight,
@@ -187,6 +217,54 @@ namespace Game.Tests.PlayMode
             Assert.That(encounter.ActiveOrder, Is.EqualTo(BroadcastAction.DesignateTarget));
             Assert.That(encounter.AssignedOrderCount, Is.EqualTo(1));
             Assert.That(receipts, Has.Count.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator DesignateTarget_WhenAnUnlimitedAssignmentIsReissuedWithASmallerCap_KeepsTheHighestRank()
+            => ReissueDesignationWithSmallerCap(disableExcessBodies: false);
+
+        [UnityTest]
+        public IEnumerator DesignateTarget_WhenTheCapShrinksWhileBodiesAreInactive_OldAssignmentsDoNotReturn()
+            => ReissueDesignationWithSmallerCap(disableExcessBodies: true);
+
+        private IEnumerator ReissueDesignationWithSmallerCap(bool disableExcessBodies)
+        {
+            EncounterCombat3D encounter = CreateTargetLimitEncounter(0, out CharacterActor3D knight,
+                out CharacterActor3D target, out CharacterActor3D veteran, out CharacterActor3D first,
+                out CharacterActor3D reserve);
+            List<FieldOrderReceipt> receipts = new();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.DesignateTarget, target.Actor));
+            yield return new WaitForFixedUpdate();
+            ActorRef[] originalRecipients = { veteran.Actor, first.Actor, reserve.Actor };
+            CollectionAssert.AreEquivalent(originalRecipients,
+                OrderRecipients(receipts, BroadcastAction.DesignateTarget, FieldOrderReceiptStatus.Accepted));
+            Assert.That(encounter.AssignedOrderCount, Is.EqualTo(3));
+            long originalOrder = receipts[0].OrderId;
+
+            receipts.Clear();
+            if (disableExcessBodies)
+            {
+                first.Body.enabled = false;
+                reserve.Body.enabled = false;
+            }
+            target.Definition.targetingLimit = 1;
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.DesignateTarget, target.Actor));
+            if (disableExcessBodies)
+            {
+                first.Body.enabled = true;
+                reserve.Body.enabled = true;
+            }
+            yield return new WaitForFixedUpdate();
+            CollectionAssert.AreEquivalent(originalRecipients,
+                OrderRecipients(receipts, BroadcastAction.DesignateTarget, FieldOrderReceiptStatus.Cancelled));
+            Assert.That(receipts.FindAll(r => r.Status == FieldOrderReceiptStatus.Cancelled)
+                .TrueForAll(r => r.OrderId == originalOrder), Is.True);
+            CollectionAssert.AreEquivalent(new[] { veteran.Actor },
+                OrderRecipients(receipts, BroadcastAction.DesignateTarget, FieldOrderReceiptStatus.Accepted));
+            Assert.That(receipts.Find(r => r.Status == FieldOrderReceiptStatus.Accepted).OrderId, Is.GreaterThan(originalOrder));
+            Assert.That(encounter.AssignedOrderCount, Is.EqualTo(1));
         }
 
         [UnityTest]
