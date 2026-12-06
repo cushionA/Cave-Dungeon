@@ -103,11 +103,12 @@ namespace Game.Tests.EditMode
 
             void Tick(float mp, int maxMp, float stamina, float maxStamina)
             {
-                ref CharacterVitals vitals = ref _data.GetVitals(1);
+                ref CharacterResources vitals = ref _data.GetResources(1);
+                ref CharacterVitalLimits limits = ref _data.GetVitalLimits(1);
                 vitals.currentMp = mp;
-                vitals.maxMp = maxMp;
+                limits.maxMp = maxMp;
                 vitals.currentStamina = stamina;
-                vitals.maxStamina = maxStamina;
+                limits.maxStamina = maxStamina;
                 if (observed) { BeginTick(loop); }
                 loop.Tick(0.02f, null, 0f);
             }
@@ -128,11 +129,12 @@ namespace Game.Tests.EditMode
                 "{\"conditionType\":3,\"compareOp\":3,\"operandA\":20,\"filter\":{\"includeSelf\":true}}");
             AICondition stamina = JsonUtility.FromJson<AICondition>(
                 "{\"conditionType\":4,\"compareOp\":3,\"operandA\":20,\"filter\":{\"includeSelf\":true}}");
-            ref CharacterVitals vitals = ref _data.GetVitals(1);
+            ref CharacterResources vitals = ref _data.GetResources(1);
+            ref CharacterVitalLimits limits = ref _data.GetVitalLimits(1);
             vitals.currentMp = 15f;
-            vitals.maxMp = 50;
+            limits.maxMp = 50;
             vitals.currentStamina = 30f;
-            vitals.maxStamina = 200f;
+            limits.maxStamina = 200f;
             _observations.Capture(++_tick, 0f);
 
             Assert.IsTrue(ConditionEvaluator.Evaluate(mp, 1, 0, _observations.Observation));
@@ -147,12 +149,12 @@ namespace Game.Tests.EditMode
             {
                 conditionType = type, compareOp = CompareOp.InRange, amountOperandA = 20.25f, amountOperandB = 30.5f,
             };
-            ref CharacterVitals owner = ref _data.GetVitals(1);
+            ref CharacterResources owner = ref _data.GetResources(1);
             owner.currentMp = owner.currentStamina = 0f;
 
             bool Evaluate(float amount)
             {
-                ref CharacterVitals target = ref _data.GetVitals(10);
+                ref CharacterResources target = ref _data.GetResources(10);
                 target.currentMp = target.currentStamina = amount;
                 _observations.Capture(++_tick, 0f);
                 return ConditionEvaluator.Evaluate(range, 1, 10, _observations.Observation);
@@ -193,12 +195,12 @@ namespace Game.Tests.EditMode
             RecordingBackend backend = new RecordingBackend();
             using JudgmentLoop loop = CreateLoop(1, backend);
             loop.SetMode(mode);
-            _data.GetVitals(1).currentMp = 19.5f;
+            _data.GetResources(1).currentMp = 19.5f;
             RunTick(loop, 0.02f);
             Assert.That(backend.Count, Is.EqualTo(firstDispatches));
             if (firstDispatches > 0) { Assert.That(backend.Action, Is.EqualTo(8)); }
 
-            _data.GetVitals(1).currentMp = 20f;
+            _data.GetResources(1).currentMp = 20f;
             RunTick(loop, 0.02f);
             Assert.That(backend.Count, Is.EqualTo(firstDispatches + 1));
             Assert.That(backend.Action, Is.EqualTo(7));

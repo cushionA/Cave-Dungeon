@@ -111,7 +111,7 @@ namespace Game.Core
             }
             if (hadGameplay && _world.TryGetActor(ownerHash, out ActionActorState actor))
             {
-                actor.flags.ActState = DeriveState(ownerHash, actor.flags.ActState, actor.vitals.currentHp, !hadStatefulAction);
+                actor.flags.ActState = DeriveState(ownerHash, actor.flags.ActState, actor.resources.currentHp, !hadStatefulAction);
                 _world.CommitActor(ownerHash, actor);
             }
             for (int i = 0; i < removed.Count; i++)
@@ -202,7 +202,7 @@ namespace Game.Core
             }
             if (!definition.motionOnly)
             {
-                bool dead = actor.vitals.currentHp <= 0 || actor.flags.ActState == ActState.Dead;
+                bool dead = actor.resources.currentHp <= 0 || actor.flags.ActState == ActState.Dead;
                 if (dead && !(request.forced && definition.actState == ActState.Dead))
                 {
                     return false;
@@ -213,8 +213,8 @@ namespace Game.Core
                 {
                     return false;
                 }
-                if (!request.forced && (actor.vitals.currentStamina < definition.staminaCost
-                    || actor.vitals.currentMp < definition.mpCost))
+                if (!request.forced && (actor.resources.currentStamina < definition.staminaCost
+                    || actor.resources.currentMp < definition.mpCost))
                 {
                     return false;
                 }
@@ -297,9 +297,9 @@ namespace Game.Core
             group.members.Add(instanceId);
             if (!definition.motionOnly)
             {
-                actor.vitals.currentStamina = Math.Max(0f, actor.vitals.currentStamina - definition.staminaCost);
-                actor.vitals.currentMp = Math.Max(0, actor.vitals.currentMp - definition.mpCost);
-                actor.flags.ActState = DeriveState(request.ownerHash, actor.flags.ActState, actor.vitals.currentHp,
+                actor.resources.currentStamina = Math.Max(0f, actor.resources.currentStamina - definition.staminaCost);
+                actor.resources.currentMp = Math.Max(0, actor.resources.currentMp - definition.mpCost);
+                actor.flags.ActState = DeriveState(request.ownerHash, actor.flags.ActState, actor.resources.currentHp,
                     !AffectsActState(definition));
                 _world.CommitActor(request.ownerHash, actor);
             }
@@ -496,7 +496,7 @@ namespace Game.Core
             if (kind == ActionSignalKind.HitConfirmed)
             {
                 if (!_world.TryGetActor(state.execution.ownerHash, out ActionActorState actor)
-                    || actor.vitals.currentHp <= 0 || actor.flags.ActState == ActState.Dead)
+                    || actor.resources.currentHp <= 0 || actor.flags.ActState == ActState.Dead)
                 {
                     return false;
                 }
@@ -792,7 +792,7 @@ namespace Game.Core
             if (!active.definition.motionOnly)
             {
                 if (!_world.TryGetActor(active.ownerHash, out ActionActorState actor)
-                    || ((actor.vitals.currentHp <= 0 || actor.flags.ActState == ActState.Dead)
+                    || ((actor.resources.currentHp <= 0 || actor.flags.ActState == ActState.Dead)
                         && active.definition.actState != ActState.Dead)
                     || (!active.forced && Blocked(active.definition, actor)))
                 {
@@ -812,8 +812,8 @@ namespace Game.Core
                         duration = Math.Min(duration, Math.Max(0f, total - active.elapsed));
                     }
                     float cost = active.definition.staminaPerSecond * duration;
-                    bool exhausted = actor.vitals.currentStamina <= cost;
-                    actor.vitals.currentStamina = Math.Max(0f, actor.vitals.currentStamina - cost);
+                    bool exhausted = actor.resources.currentStamina <= cost;
+                    actor.resources.currentStamina = Math.Max(0f, actor.resources.currentStamina - cost);
                     _world.CommitActor(active.ownerHash, actor);
                     if (exhausted && cost > 0f)
                     {
@@ -1114,7 +1114,7 @@ namespace Game.Core
         {
             if (_actors.ContainsKey(ownerHash) && _world.TryGetActor(ownerHash, out ActionActorState actor))
             {
-                actor.flags.ActState = DeriveState(ownerHash, actor.flags.ActState, actor.vitals.currentHp, preserveWhenNoPrimary);
+                actor.flags.ActState = DeriveState(ownerHash, actor.flags.ActState, actor.resources.currentHp, preserveWhenNoPrimary);
                 _world.CommitActor(ownerHash, actor);
             }
         }

@@ -116,7 +116,7 @@ namespace Game.Runtime
                 bool isCharacter = GameManager.TryGetCharacterCollider(hit.collider, out ActorRef hitActor);
                 if (FieldOrderCatalog.RequiresTarget(action))
                 {
-                    if (!hitActor.IsValid || GameManager.Data.GetVitals(hitActor.Hash).currentHp <= 0) { return; }
+                    if (!hitActor.IsValid || GameManager.Data.GetResources(hitActor.Hash).currentHp <= 0) { return; }
                     target = hitActor;
                 }
                 else

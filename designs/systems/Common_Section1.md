@@ -1,5 +1,7 @@
 # Common Design: Section 1 — 共通設計
 
+Section 1の初期設計。旧2Dのクラス・データ例を含む。現行の実装は [3D移動](PlayerMovement.md#3dのキャラクターコントローラー)、[ダメージ](DamageSystem.md)、[現在のアセンブリ](../dependency-graph.md#現行のアセンブリ) を参照する。
+
 ## 1. 共通インターフェース
 
 ### IAbility（アーキテクチャ02準拠）

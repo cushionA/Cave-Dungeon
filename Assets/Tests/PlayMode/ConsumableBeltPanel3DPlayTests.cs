@@ -52,7 +52,7 @@ namespace Game.Tests.PlayMode
             PlayerItemUse3D itemUse = CreateKnight(out CharacterActor3D knight, out PlayerInput input);
             UIDocument document = CreatePanel(itemUse);
             Assert.AreEqual(1, GameManager.Inventory.Add(k_Potion, ItemCategory.Consumable, 1, 99));
-            GameManager.Data.GetVitals(knight.Actor.Hash).currentHp = 50;
+            GameManager.Data.GetResources(knight.Actor.Hash).currentHp = 50;
             yield return null;
 
             VisualElement root = document.rootVisualElement;

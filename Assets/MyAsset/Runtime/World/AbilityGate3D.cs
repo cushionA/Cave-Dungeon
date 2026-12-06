@@ -115,7 +115,7 @@ namespace Game.Runtime
             SoACharaDataDic data = GameManager.Data;
             CharacterFlags flags = data.GetFlags(actor.Hash);
             return (flags.Feature & CharacterFeature.Player) != 0 && !flags.IsVanished && flags.ActState != ActState.Dead
-                && data.GetVitals(actor.Hash).currentHp > 0
+                && data.GetResources(actor.Hash).currentHp > 0
                 && GateConditionChecker.Evaluate(_definition, flags, null, null);
         }
     }

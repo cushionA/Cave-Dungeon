@@ -82,7 +82,7 @@ namespace Game.Tests.PlayMode
 
             for (int i = 0; i < 60 && companion.IsCooperating; i++) { yield return new WaitForFixedUpdate(); }
             int hash = sister.Actor.Hash;
-            GameManager.Data.GetVitals(hash).currentMp = 12f;
+            GameManager.Data.GetResources(hash).currentMp = 12f;
             Assert.IsTrue(companion.TryCooperate(knight));
             Assert.AreEqual(0f, GameManager.Data.GetVitals(hash).currentMp);
             yield return new WaitForFixedUpdate();
@@ -191,7 +191,7 @@ namespace Game.Tests.PlayMode
             companion.enabled = false;
             int hash = sister.Actor.Hash;
             int hp = GameManager.Data.GetVitals(hash).currentHp;
-            GameManager.Data.GetVitals(hash).currentMp = 8f;
+            GameManager.Data.GetResources(hash).currentMp = 8f;
             int hits = 0;
             int deaths = 0;
             void CountDamage(DamageResult damage, int source, int target)
@@ -259,7 +259,7 @@ namespace Game.Tests.PlayMode
 
             int hash = enemy.Actor.Hash;
             float mp = GameManager.Data.GetVitals(hash).currentMp;
-            GameManager.Data.GetVitals(hash).currentHp = 7;
+            GameManager.Data.GetResources(hash).currentHp = 7;
             int deaths = 0;
             void CountDeath(int target, int source)
             {
@@ -298,7 +298,7 @@ namespace Game.Tests.PlayMode
             Physics.SyncTransforms();
 
             int hash = sister.Actor.Hash;
-            GameManager.Data.GetVitals(hash).currentArmor = 0f;
+            GameManager.Data.GetResources(hash).currentArmor = 0f;
             DamageReceiver receiver = sister.GetComponent<DamageReceiver>();
             AttackContext context = AttackContext.Capture(enemy.Actor, new ElementalStatus { slash = 20 },
                 1f, CharacterBelong.Enemy, null);
@@ -318,7 +318,7 @@ namespace Game.Tests.PlayMode
             {
                 hasProjectile = true, trajectory = BulletMoveType.Straight, speed = 10f, lifetime = 1f,
             };
-            GameManager.Data.GetVitals(hash).currentMp = 5f;
+            GameManager.Data.GetResources(hash).currentMp = 5f;
             using var slots = new MissionAttackSlots3D(actions, GameManager.Events);
             Assert.IsTrue(slots.TryExecute(sister, enemy.Actor, spell, out long cast));
             Assert.IsTrue(actions.Execution.TryGetInstance(cast, out ActionExecution windup));
@@ -434,7 +434,7 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(0, companion.ActiveModeIndex);
             int health = GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp;
-            GameManager.Data.GetVitals(sister.Actor.Hash).currentHp = GameManager.Data.GetVitals(sister.Actor.Hash).maxHp / 2;
+            GameManager.Data.GetResources(sister.Actor.Hash).currentHp = GameManager.Data.GetVitals(sister.Actor.Hash).maxHp / 2;
             for (int i = 0; i < 60 && GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp == health; i++)
             {
                 yield return new WaitForFixedUpdate();
@@ -800,7 +800,7 @@ namespace Game.Tests.PlayMode
             {
                 var enemy = Actor($"Enemy {i}", new Vector3(i % 8 - 3.5f, 0f, 4f + i / 8), CharacterBelong.Enemy, CharacterFeature.Minion);
                 if (i != 0) { continue; }
-                GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp = 1;
+                GameManager.Data.GetResources(enemy.Actor.Hash).currentHp = 1;
                 lowestHp = enemy.Actor;
             }
             Physics.SyncTransforms();
@@ -919,10 +919,10 @@ namespace Game.Tests.PlayMode
             using CompanionTactics3D first = new CompanionTactics3D(firstSister, knight, GameManager.Actions, null, 8f, obstructionLayers, 1f);
             using CompanionTactics3D second = new CompanionTactics3D(secondSister, knight, GameManager.Actions, null, 8f, obstructionLayers, 1f);
             int enemyHash = enemy.Actor.Hash;
-            GameManager.Data.GetVitals(enemyHash).currentHp = 9;
+            GameManager.Data.GetResources(enemyHash).currentHp = 9;
             AIObservationContext original = first.Capture();
 
-            GameManager.Data.GetVitals(enemyHash).currentHp = 3;
+            GameManager.Data.GetResources(enemyHash).currentHp = 3;
             AIObservationContext secondSnapshot = second.Capture();
             Assert.That(original.Contains(enemyBehindCover.Actor), Is.True);
             Assert.That(secondSnapshot.Contains(enemyBehindCover.Actor), Is.False);
@@ -949,9 +949,9 @@ namespace Game.Tests.PlayMode
             CharacterActor3D hidden = Actor("Low HP behind wall", Vector3.forward * 4f, CharacterBelong.Enemy, CharacterFeature.Minion);
             CharacterActor3D fallback = Actor("Second lowest HP", Vector3.right * 4f, CharacterBelong.Enemy, CharacterFeature.Minion);
             CharacterActor3D other = Actor("Higher HP", Vector3.left * 4f, CharacterBelong.Enemy, CharacterFeature.Minion);
-            GameManager.Data.GetVitals(hidden.Actor.Hash).currentHp = 1;
-            GameManager.Data.GetVitals(fallback.Actor.Hash).currentHp = 2;
-            GameManager.Data.GetVitals(other.Actor.Hash).currentHp = 3;
+            GameManager.Data.GetResources(hidden.Actor.Hash).currentHp = 1;
+            GameManager.Data.GetResources(fallback.Actor.Hash).currentHp = 2;
+            GameManager.Data.GetResources(other.Actor.Hash).currentHp = 3;
             GameObject cover = new GameObject("Cover for first candidate");
             cover.layer = LayerMask.NameToLayer("Ground");
             cover.transform.position = new Vector3(0f, 0.8f, 2f);

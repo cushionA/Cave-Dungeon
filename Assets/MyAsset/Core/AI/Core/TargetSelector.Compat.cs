@@ -192,13 +192,12 @@ namespace Game.Core
                 }
                 case TargetSortKey.HpRatio:
                 {
-                    ref CharacterVitals v = ref data.GetVitals(targetHash);
-                    return v.maxHp > 0 ? (float)v.currentHp / v.maxHp : 0f;
+                    int maxHp = data.GetVitalLimits(targetHash).maxHp;
+                    return maxHp > 0 ? (float)data.GetResources(targetHash).currentHp / maxHp : 0f;
                 }
                 case TargetSortKey.HpValue:
                 {
-                    ref CharacterVitals v = ref data.GetVitals(targetHash);
-                    return v.currentHp;
+                    return data.GetResources(targetHash).currentHp;
                 }
                 case TargetSortKey.AttackPower:
                     return data.GetActorCombatSummary(targetHash).AttackPower;

@@ -251,6 +251,7 @@ namespace Game.Runtime
             if (_candidates.Count == 0) { return; }
             _candidates.Sort(s_CompareCandidates);
             Mark(CaptureStep.SyncBegin);
+            // 遭遇の観測は共有tickの前にも単独で実行されるため、その場で射線を同期する。
             Physics.SyncTransforms();
             Mark(CaptureStep.SyncEnd);
             foreach ((float distanceSquared, ActorRef actor) candidate in _candidates)
@@ -311,8 +312,8 @@ namespace Game.Runtime
             foreach (Participant participant in _participants.Values)
             {
                 if (!data.TryGetValue(participant.actor.Hash, out int index)) { continue; }
-                ref readonly CharacterVitals vitals = ref data.GetCharacterVitalsByIndex(index);
-                float hpFraction = vitals.maxHp > 0 ? (float)vitals.currentHp / vitals.maxHp : 0f;
+                int maxHp = data.GetCharacterVitalLimitsByIndex(index).maxHp;
+                float hpFraction = maxHp > 0 ? (float)data.GetCharacterResourcesByIndex(index).currentHp / maxHp : 0f;
                 if (!squadAssignments.TryGetValue(participant.actor, out ActorRef commander))
                 {
                     ActorRef fallback = participant.faction == CharacterBelong.Ally ? alliedCommander : enemyCommander;

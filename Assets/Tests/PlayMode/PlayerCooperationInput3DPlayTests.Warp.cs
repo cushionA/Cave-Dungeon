@@ -77,8 +77,8 @@ namespace Game.Tests.PlayMode
             wall.transform.position = new Vector3(1.5f, 1f, 2f);
             wall.AddComponent<BoxCollider>().size = new Vector3(0.8f, 2f, 0.2f);
             yield return null;
-            GameManager.Data.GetVitals(hidden.Actor.Hash).currentHp = 1;
-            GameManager.Data.GetVitals(visible.Actor.Hash).currentHp = 2;
+            GameManager.Data.GetResources(hidden.Actor.Hash).currentHp = 1;
+            GameManager.Data.GetResources(visible.Actor.Hash).currentHp = 2;
             Assert.IsTrue(GameManager.CombatLoadout.TrySetCooperationStep(0, new CooperationTargetStep
             {
                 primary = CooperationTarget.LowestHealthEnemy, backup = CooperationTarget.Sister
@@ -152,7 +152,7 @@ namespace Game.Tests.PlayMode
 
             yield return WaitForSupportToFinish();
             ActorRef caster = _companion.GetComponent<CharacterActor3D>().Actor;
-            GameManager.Data.GetVitals(caster.Hash).currentMp = 25f;
+            GameManager.Data.GetResources(caster.Hash).currentMp = 25f;
             _companion.transform.position += Vector3.forward * 3f;
             Physics.SyncTransforms();
             Vector3 secondDeparture = _knight.Motor.FeetPosition;
@@ -179,8 +179,8 @@ namespace Game.Tests.PlayMode
                 behind: false, out Pose safeLanding));
             Assert.That(Vector3.Distance(thirdDeparture, safeLanding.position), Is.GreaterThan(1.5f));
             // Keep MP at its cap so passive recovery does not mask a charge or refund.
-            GameManager.Data.GetVitals(caster.Hash).maxMp = 11;
-            GameManager.Data.GetVitals(caster.Hash).currentMp = 11f;
+            GameManager.Data.GetVitalLimits(caster.Hash).maxMp = 11;
+            GameManager.Data.GetResources(caster.Hash).currentMp = 11f;
             Assert.That(_companion.CooperationCooldownRemaining, Is.Positive);
             float cooldownEnd = Time.fixedTime + _companion.CooperationCooldownRemaining;
 
@@ -257,7 +257,7 @@ namespace Game.Tests.PlayMode
             Assert.That(_companion.CooperationCooldownRemaining, Is.Positive);
             yield return WaitForSupportToFinish();
             CharacterActor3D caster = _companion.GetComponent<CharacterActor3D>();
-            GameManager.Data.GetVitals(caster.Actor.Hash).currentMp = 25f;
+            GameManager.Data.GetResources(caster.Actor.Hash).currentMp = 25f;
             float cooldown = _companion.CooperationCooldownRemaining;
             Assert.That(cooldown, Is.Positive);
             _scene.GetRootGameObjects().Single(root => root.name == "Floor").GetComponent<BoxCollider>().enabled = false;
@@ -316,7 +316,7 @@ namespace Game.Tests.PlayMode
             MarkTwoEnemies(target, other);
             ActorRef mark = target.Actor;
             ActorRef caster = _companion.GetComponent<CharacterActor3D>().Actor;
-            GameManager.Data.GetVitals(caster.Hash).currentMp = 25f;
+            GameManager.Data.GetResources(caster.Hash).currentMp = 25f;
             Vector3 departure = _knight.Motor.FeetPosition;
             float cooldown = _companion.CooperationCooldownRemaining;
             long cast = 0;
@@ -350,7 +350,7 @@ namespace Game.Tests.PlayMode
             yield return null;
             Assert.IsTrue(_loadout.TrySetWarpDestination(CooperationWarpDestination.BehindLockedEnemy));
             MarkTwoEnemies(dead, live);
-            GameManager.Data.GetVitals(dead.Actor.Hash).currentHp = 0;
+            GameManager.Data.GetResources(dead.Actor.Hash).currentHp = 0;
 
             TapWarpGamepad();
             yield return new WaitForFixedUpdate();

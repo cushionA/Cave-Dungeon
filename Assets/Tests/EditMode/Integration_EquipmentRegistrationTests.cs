@@ -64,7 +64,7 @@ namespace Game.Tests.EditMode
             using GameManagerCore core = new GameManagerCore();
             core.Initialize(2);
             core.RegisterCharacter(k_Owner, Registration(AbilityFlag.DoubleJump));
-            core.Data.GetVitals(k_Owner).currentHp = 63;
+            core.Data.GetResources(k_Owner).currentHp = 63;
             core.Equipment.Equip(k_Owner, new TestEquipment());
             Assert.AreEqual(AbilityFlag.DoubleJump | AbilityFlag.WallKick, core.Data.GetFlags(k_Owner).AbilityFlags);
             Assert.AreEqual(6f, core.Data.GetEquipmentStatus(k_Owner).totalWeight);
@@ -151,7 +151,9 @@ namespace Game.Tests.EditMode
         public void CombatSummary_IndexedReads_ExposeOnlyReadonlyReferences()
         {
             Type dataType = typeof(SoACharaDataDic);
-            Assert.IsTrue(dataType.GetMethod(nameof(SoACharaDataDic.GetCombatStatsByIndex))
+            Assert.IsTrue(dataType.GetMethod(nameof(SoACharaDataDic.GetCombatValuesByIndex))
+                .ReturnParameter.IsDefined(typeof(IsReadOnlyAttribute), false));
+            Assert.IsTrue(dataType.GetMethod(nameof(SoACharaDataDic.GetStatusDefense))
                 .ReturnParameter.IsDefined(typeof(IsReadOnlyAttribute), false));
             Assert.IsTrue(dataType.GetMethod(nameof(SoACharaDataDic.GetActorCombatSummaryByIndex))
                 .ReturnParameter.IsDefined(typeof(IsReadOnlyAttribute), false));
@@ -175,7 +177,7 @@ namespace Game.Tests.EditMode
             core.UnregisterCharacter(k_Owner);
             Assert.IsTrue(core.Data.TryGetValue(otherHash, out int compactedIndex));
             Assert.AreEqual(firstIndex, compactedIndex);
-            ref readonly CombatStats movedCombat = ref core.Data.GetCombatStatsByIndex(compactedIndex);
+            ref readonly CombatValues movedCombat = ref core.Data.GetCombatValuesByIndex(compactedIndex);
             ref readonly ActorCombatSummary movedSummary = ref core.Data.GetActorCombatSummaryByIndex(compactedIndex);
             Assert.AreEqual(27, movedSummary.AttackPower);
             Assert.AreEqual(movedCombat.attack.Total, movedSummary.AttackPower);
@@ -219,10 +221,10 @@ namespace Game.Tests.EditMode
             registration.baseStats.combat.defense = new ElementalStatus { fire = 7 };
             registration.baseStats.combat.guardStats = new GuardStats { guardStrength = 15f };
             core.RegisterCharacter(k_Owner, registration);
-            core.Data.GetVitals(k_Owner).currentHp = 63;
-            core.Data.GetVitals(k_Owner).currentMp = 17.5f;
-            core.Data.GetVitals(k_Owner).currentStamina = 21.25f;
-            core.Data.GetVitals(k_Owner).currentArmor = 4.5f;
+            core.Data.GetResources(k_Owner).currentHp = 63;
+            core.Data.GetResources(k_Owner).currentMp = 17.5f;
+            core.Data.GetResources(k_Owner).currentStamina = 21.25f;
+            core.Data.GetResources(k_Owner).currentArmor = 4.5f;
             TestCharacterSpatial.Place(core, k_Owner, new Vector2(2f, 3f));
             core.Data.GetFlags(k_Owner).ActState = ActState.Guarding;
             core.Data.GetDefenseState(k_Owner).isGuarding = true;
@@ -302,8 +304,8 @@ namespace Game.Tests.EditMode
             {
                 StatModifiers = new EquipmentStatModifiers { bonusHp = 100, bonusMp = 100 },
             });
-            core.Data.GetVitals(k_Owner).currentHp = 150;
-            core.Data.GetVitals(k_Owner).currentMp = 70.5f;
+            core.Data.GetResources(k_Owner).currentHp = 150;
+            core.Data.GetResources(k_Owner).currentMp = 70.5f;
             int notifications = 0;
             using IDisposable subscription = core.Events.OnCharacterStatsChanged.Subscribe(ownerHash =>
             {
@@ -338,7 +340,7 @@ namespace Game.Tests.EditMode
             using GameManagerCore core = new GameManagerCore();
             core.Initialize(2);
             core.RegisterCharacter(k_Owner, Registration(AbilityFlag.None));
-            core.Data.GetVitals(k_Owner).currentHp = 63;
+            core.Data.GetResources(k_Owner).currentHp = 63;
             core.Data.GetFlags(k_Owner).ActState = ActState.Guarding;
             int deaths = 0;
             using IDisposable subscription = core.Events.OnCharacterDeath.Subscribe(_ => deaths++);

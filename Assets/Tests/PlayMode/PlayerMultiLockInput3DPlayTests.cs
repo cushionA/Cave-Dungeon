@@ -225,7 +225,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(0, Select(), "A marked enemy that joined the party is no longer hostile.");
             GameManager.Data.GetFlags(original.Hash).Belong = CharacterBelong.Enemy;
             Assert.AreEqual(original.Hash, Select());
-            GameManager.Data.GetVitals(original.Hash).currentHp = 0;
+            GameManager.Data.GetResources(original.Hash).currentHp = 0;
             Assert.AreEqual(0, Select());
 
             target.gameObject.SetActive(false);

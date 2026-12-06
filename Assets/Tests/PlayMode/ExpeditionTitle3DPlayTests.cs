@@ -163,8 +163,8 @@ namespace Game.Tests.PlayMode
             GameManager.Flags.SetGlobalFlag(k_Flag, true);
             Assert.That(point.GetComponent<NpcInteraction3D>().TryInteract(knight), Is.True);
             Assert.That(_store.HasSlotFile(1), Is.True);
-            GameManager.Data.GetVitals(knight.Actor.Hash).currentHp = k_WoundedHp;
-            GameManager.Data.GetVitals(knight.Actor.Hash).currentMp = k_SpentMp;
+            GameManager.Data.GetResources(knight.Actor.Hash).currentHp = k_WoundedHp;
+            GameManager.Data.GetResources(knight.Actor.Hash).currentMp = k_SpentMp;
             Assert.That(point.TryAutosaveCurrentSlot(knight.Actor), Is.True);
 
             yield return UnloadWorld();

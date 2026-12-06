@@ -46,7 +46,7 @@ namespace Game.Tests.EditMode
             _data.Add(3, v3, c3, f3, default);
 
             // Act: キャラ1のHP変更、キャラ2の攻撃力変更、キャラ3のActState変更
-            ref CharacterVitals rv1 = ref _data.GetVitals(1);
+            ref CharacterResources rv1 = ref _data.GetResources(1);
             rv1.currentHp = 50;
 
             CombatStats combat = _data.GetCombatStats(2);

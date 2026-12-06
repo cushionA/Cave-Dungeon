@@ -113,7 +113,7 @@ namespace Game.Runtime
             SoACharaDataDic data = GameManager.Data;
             CharacterFlags dead = data.GetFlags(death.Dead.Hash);
             if (dead.ActState != ActState.Dead || (dead.Belong & CharacterBelong.Enemy) == 0
-                || data.GetVitals(death.Dead.Hash).currentHp > 0
+                || data.GetResources(death.Dead.Hash).currentHp > 0
                 || data.GetManaged(death.Dead.Hash) is not CharacterActor3D defeated || defeated == null
                 || defeated.gameObject.scene.GetPhysicsScene() != gameObject.scene.GetPhysicsScene()
                 || !defeated.TryGetComponent(out DefeatExperience3D reward)

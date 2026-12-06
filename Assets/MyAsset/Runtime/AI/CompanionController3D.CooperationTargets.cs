@@ -73,8 +73,7 @@ namespace Game.Runtime
                 }
                 else
                 {
-                    ref CharacterVitals vitals = ref data.GetVitals(hash);
-                    score = (float)vitals.currentHp / Mathf.Max(1, vitals.maxHp);
+                    score = (float)data.GetResources(hash).currentHp / Mathf.Max(1, data.GetVitalLimits(hash).maxHp);
                 }
                 if (float.IsFinite(score)) { _rankedWarpEnemies.Add((candidate, body.center, score)); }
             }

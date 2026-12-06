@@ -48,7 +48,7 @@ namespace Game.Tests.PlayMode
             Assert.AreSame(actor.GetComponent<CharacterController>(), actor.Body);
             Assert.AreEqual(CharacterBelong.Ally, GameManager.Data.GetFlags(first.Hash).Belong);
 
-            GameManager.Data.GetVitals(first.Hash).currentHp = 20;
+            GameManager.Data.GetResources(first.Hash).currentHp = 20;
             actor.enabled = false;
             Assert.IsFalse(actor.Actor.IsValid);
             Assert.IsFalse(actor.IsAlive);

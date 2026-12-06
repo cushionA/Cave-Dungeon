@@ -16,7 +16,7 @@
 3. **境界シナリオ設計**: 各閾値の「ちょうど内側」「ちょうど外側」に配置するシナリオ
 4. **無効化シナリオ設計**: オブジェクトをSetActive(false)した状態での動作確認
 5. **複数対象シナリオ設計**: 複数敵/味方がいる状況での動作（範囲攻撃、ターゲット選択等）
-6. **プロパティ注入シナリオ**: Component.SetPropertyで極端な値を注入（HP=1, HP=最大値等）
+6. **境界値シナリオ**: フィクスチャで境界値を設定（HP=1、HP=最大値等）
 
 ### 設計品質基準
 - 距離依存の閾値ごとに「内/外」のペアテスト
@@ -39,47 +39,11 @@
 - 複数敵同時戦闘
 - 境界位置（ステージ端、カメラ外）
 
-## テストシナリオ例
+## 既存の3Dシナリオ
 
-### 攻撃範囲テスト
-```bash
-# 敵を攻撃範囲内に配置
-unicli exec GameObject.SetTransform --name "Enemy01" --position "2,0,0"
-# AutoInput で攻撃 → T3 で敵HPを確認
-# 敵を攻撃範囲外に配置
-unicli exec GameObject.SetTransform --name "Enemy01" --position "10,0,0"
-# AutoInput で攻撃 → T3 で敵HPが変化していないことを確認
-```
-
-### 無効化テスト
-```bash
-# 敵を無効化
-unicli exec GameObject.SetActive --name "Enemy01" --active false
-# 攻撃 → ヒット判定が発生しないことを確認
-unicli exec GameObject.SetActive --name "Enemy01" --active true
-# 再有効化後、正常に動作することを確認
-```
-
-### 複数敵テスト
-```bash
-# 追加敵を配置
-unicli exec Eval --code "var prefab = Resources.Load<GameObject>(\"Enemy/Slime\"); Instantiate(prefab, new Vector3(3,0,0), Quaternion.identity);"
-# 複数敵への範囲攻撃 → 全敵にダメージが入るか確認
-```
-
-### 境界位置テスト
-```bash
-# プレイヤーをステージ端に移動
-unicli exec GameObject.SetTransform --name "Player" --position "0,-10,0"
-# 落下検知・リスポーンが正しく動作するか確認
-```
-
-### プロパティ操作テスト
-```bash
-# HPを1に設定して瀕死状態テスト
-unicli exec Component.SetProperty --name "Player" --component "BaseCharacter" --property "currentHp" --value "1"
-# 攻撃を受けて死亡処理が正しく動作するか
-```
+- `SpatialCombat3DPlayTests.Melee3D_EntersActive_HitsOnlyTheNearestOpposingActorInTheVolumeAndWorld` は、3Dの攻撃範囲、陣営、物理空間を変えて命中を照合する。
+- `SpatialCombat3DPlayTests.Projectile3D_WhenAnActorWithAnAttachedColliderIsUnregistered_PassesThroughIt` は、コライダーが残った個体の登録を解除し、弾の通過を確認する。
+- シーンを手で調整する場合は対象オブジェクトの名前と座標を取得してから変更する。HPなどSoAにある値は、生きている `ActorRef` を取得してから `GameManager.Data.GetVitals(actor.Hash)` で操作する。観測した値と操作はテスト記録に残す。
 
 ## 設計指針
 - 操作前の状態をスナップショット → 操作 → 操作後の状態をスナップショット

@@ -726,11 +726,12 @@ namespace Game.Tests.PlayMode
 
         private static void SetResources(CharacterActor3D actor, float mp, int maxMp, float stamina, float maxStamina)
         {
-            ref CharacterVitals vitals = ref GameManager.Data.GetVitals(actor.Actor.Hash);
+            ref CharacterResources vitals = ref GameManager.Data.GetResources(actor.Actor.Hash);
+            ref CharacterVitalLimits limits = ref GameManager.Data.GetVitalLimits(actor.Actor.Hash);
             vitals.currentMp = mp;
-            vitals.maxMp = maxMp;
+            limits.maxMp = maxMp;
             vitals.currentStamina = stamina;
-            vitals.maxStamina = maxStamina;
+            limits.maxStamina = maxStamina;
         }
 
         private static void Submit(Button button)

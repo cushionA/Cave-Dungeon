@@ -29,6 +29,7 @@ namespace Game.Runtime
             if (!float.IsFinite(distance)
                 || (profile.acceleration == 0f && distance > reach && !Mathf.Approximately(distance, reach))) { return false; }
 
+            // 着弾予告を作る行動受付は固定tickの外からも呼ばれる。
             Physics.SyncTransforms();
             Vector3 direction = distance > 0f ? offset / distance : -impact.Normal;
             return !IsGroundFlightBlocked(world, origin, direction, distance, shape, impact);

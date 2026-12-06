@@ -1,6 +1,6 @@
 ---
 name: playtest
-description: Run editor play testing workflow - build test scenes, execute auto-input tests, analyze errors, and fix issues. Use when testing feature-db features via editor play, designing auto-input sequences, or debugging runtime issues. Trigger on "playtest", "play test", "editor test", "auto input test", or when verifying game mechanics in editor.
+description: Run 3D playtest scenarios, inspect authored scenes, and diagnose runtime issues. Use when planning or verifying feature-db features in editor play or with Unity Test Framework. Trigger on "playtest", "play test", "editor test", "auto input test", or when verifying game mechanics in editor.
 user-invocable: true
 argument-hint: [full|fix] [--feature FeatureName] [--combat-only] [--movement-only]
 ---
@@ -8,14 +8,14 @@ argument-hint: [full|fix] [--feature FeatureName] [--combat-only] [--movement-on
 # Play Test: $ARGUMENTS
 
 feature-dbに登録された機能をエディタ実行で検証するSkill Graphワークフロー。
-エディタ操作は `/unicli` スキル経由で実行する（コマンド詳細は `/unicli` を参照）。
+自動検証は Unity Test Framework、起動中のEditorを観察する操作は `/unicli` を使う。
 
 ## このスキルの使い所
 
 - **エディタ実行検証のオーケストレーション**スキル。単純なテスト実行ではない
 - T1-T9 のテストタイプ設計・実行、シーン環境構築、バグ発見→修正ループ、レポート生成までを一気通貫
 - 典型例: feature-db 機能群の一括検証、リリース前の総合テスト、バグ調査
-- **Unity Test Runner を回すだけで十分**なら `/run-tests` を使う（本スキルは T1 実行時にそちらを呼ばず直接 Unity CLI/MCP を叩く）
+- **Unity Test Runner を回すだけで十分**なら `/run-tests` を使う。
 
 ## Skill Graph
 
@@ -44,34 +44,9 @@ START
 
 ### Step 0: PREFLIGHT
 
-接続確認・コンパイル・T6プリフライトチェック。ここを通らなければテストに進まない。
-
-```
-[0a. CONNECTION_CHECK]
-  │ unicli check → 接続確認
-  │ ├─[失敗]──→ ユーザーに `/unicli` セットアップを案内 → END
-  │ └─[成功]──→ 続行
-  │
-  └──→ [0b. COMPILE_CHECK]
-         │ unicli exec Compile
-         │ unicli exec Console.GetLog --json
-         │
-         ├─[compile error]──→ [REPORT_COMPILE_ERROR] → END
-         │
-         └─[success]──→ [0c. SCENE_BUILD]
-                          │ `/unicli`: Menu.Execute "Tools/CLIInternal/Build Test Scene"
-                          │ `/unicli`: Compile  # 再コンパイル待ち
-                          │
-                          └──→ [0d. PREFLIGHT_CHECK (T6)]
-                                 │ Read: references/test-types/t6-preflight.md
-                                 │ `/unicli`: GameObject.Find --tag "Player" → レイヤー確認
-                                 │ `/unicli`: GameObject.Find --tag "Enemy" → レイヤー・コンポーネント確認
-                                 │ `/unicli`: Eval → GameManager/CharacterRegistry初期化確認
-                                 │ `/unicli`: Prefab.GetStatus → プレハブ整合性
-                                 │ Fail時 → [REPORT_PREFLIGHT_FAILURE] → END
-                                 │
-                                 └──→ Step 1 へ
-```
+1. 対象の作業ツリーとUnity版を確認する。Linuxでは [README](../../../README.md#codex-cloudでのunity実行) の手順で環境を確認する。
+2. [3Dシーンとフィクスチャ](references/test-scene-architecture.md) から対象に合う組を選ぶ。[T6](references/test-types/t6-preflight.md) に沿ってシーン、設定、依存コンポーネントを照合する。
+3. 操作や目視確認が必要な場合は、`unicli check` で対象のEditorへ接続し、既存の3Dシーンを開く。自動テストのフィクスチャは対象シーンを自分で用意する。
 
 ### Step 1: PLAN
 
@@ -96,7 +71,7 @@ START
                 │ 各機能をマトリクスに照合:
                 │   - 機能カテゴリを特定
                 │   - ◎必須/○推奨/△任意テストを列挙
-                │   - 既存テスト（TestRunner.List）でカバー済みのものを除外
+                │   - 既存フィクスチャのテスト名とアサーションを確認
                 │
                 └──→ 出力: 機能ごとの「必要テストタイプリスト」
                        → Step 2 へ
@@ -110,12 +85,12 @@ START
 ```
 [2a. DESIGN_PER_TYPE]
   │ Step 1 で必要と判断されたテストタイプごとに:
-  │   Read: references/test-types/t{N}.md （専門家の知識をロード）
+  │   Read: references/test-types/ の該当手順
   │   専門家の知識 + 機能の実装詳細 → テスト設計を生成
   │
   │ 各専門家が設計する内容:
   │   - T1: EditModeテストケース（検証項目・境界値・期待結果）
-  │   - T2: AutoInputテストステップ（入力パターン・検証コールバック）
+  │   - T2: PlayModeの入力シナリオ（操作・待機・アサーション）
   │   - T3: スナップショット検証項目（何をEvalで取得し何と比較するか）
   │   - T4: Animator遷移パス（検証する状態遷移・パラメータ）
   │   - T5: パフォーマンス計測シナリオ（負荷条件・閾値）
@@ -160,48 +135,16 @@ START
 
 ### Step 4: EXECUTE
 
-設計に基づいてテストを実施する。
+- T1は `bash scripts/run-unity-tests.sh EditMode` で実行する。必要な場合は `UNITY_TEST_FILTER` でフィクスチャやテスト名を指定する。
+- T2や自動化済みのT3・T4・T7・T8は `bash scripts/run-unity-tests.sh PlayMode` で実行する。次の操作は既存の3Dシーンを読み込み、実際の入力経路を通して剣の命中まで確認する。
 
-```
-[4a. RUN_EDIT_TESTS (T1)]
-  │ unicli exec TestRunner.RunEditMode
-  │ 結果を機能ごとに記録
-  │
-  └──→ [4b. PLAYMODE_SESSION]
-         │ ※ PlayMode セッションを1回にまとめる
-         │ ※ 全操作UniCli経由。ドメインリロード後サーバー自動再起動（数秒のリトライあり）
-         │
-         │ [4b-1. CONFIGURE — EditMode]
-         │   unicli exec Scene.Open --path "Assets/Scenes/CoreTestScene.unity"
-         │   AutoInputTester設定（Menu.Execute）
-         │
-         │ [4b-2. PROFILER_START (T5対象がある場合)]
-         │   unicli exec Menu.Execute --path "Profiler/StartRecording" 等
-         │
-         │ [4b-3. ENTER_PLAY]
-         │   unicli exec PlayMode.Enter
-         │   ※ ドメインリロード発生 → サーバー自動再起動（2-4秒）
-         │   ※ 再起動後: unicli exec PlayMode.Status で isPlaying=true を確認
-         │
-         │ [4b-4. ENVIRONMENT-AWARE TEST EXECUTION] (PlayMode中)
-         │   Step 2 で設計したシーン環境計画に従い、フェーズごとに:
-         │     1. 環境プロファイル適用（UniCli経由でSetActive/SetTransform）
-         │     2. テスト実行（T2/T3/T4/T7/T8/T9）
-         │     3. 結果記録（unicli exec Console.GetLog / ファイルtail）
-         │   ※ 各テスト種別の詳細手順は該当の t*.md を参照
-         │
-         │ [4b-5. PROFILER_STOP (T5対象がある場合)]
-         │   UniCli経由でプロファイラ停止・分析
-         │
-         │ [4b-6. RUN_PLAYMODE_TESTS]
-         │   ⚠️ PlayModeテストはユーザーにUnity Test Runnerから手動実行を依頼する
-         │   （TestRunner.RunPlayMode はCLI側が長時間接続を維持できないため非推奨）
-         │
-         │ [4b-7. EXIT_PLAY]
-         │   unicli exec PlayMode.Exit
-         │
-         └──→ Step 5 へ
-```
+  ```bash
+  UNITY_TEST_FILTER=Game.Tests.PlayMode.CharacterMotor3DScenePlayTests.AuthoredScene_LeftMouseButton_StartsOneSwordAttackAndDamagesTheTarget \
+    bash scripts/run-unity-tests.sh PlayMode
+  ```
+
+- バッチ実行の前に、同じ作業ツリーを開いているEditorを閉じるか、別の作業ツリーで実行する。Editorでテストする場合はUnity Test Runnerの対象ケースを選ぶ。
+- 追加の目視確認（T3・T4・T7・T8・T9）は対象の3Dシーンを開いてPlayし、操作や検証は各手順に従う。必要な場合は [T5](references/test-types/t5-performance.md) に沿って計測する。終了時はPlayを停止する。
 
 ### Step 5: EVALUATE
 
@@ -210,7 +153,7 @@ START
 ```
 [5a. COLLECT_RESULTS]
   │ `/unicli`: Console.GetLog
-  │ Read: auto-input-test-log.txt (存在する場合)
+  │ Read: テスト出力先の results.xml と editor.log
   │ Step 4 の各テスト結果を集約
   │
   └──→ [5b. ANALYZE]
@@ -239,8 +182,8 @@ START
 ```
 [1. COLLECT_LOGS]
   │ `/unicli`: Console.GetLog
-  │ Read: auto-input-test-log.txt (存在する場合)
-  │ Step 4 の IN-PLAY CHECKS 結果を参照（T3/T4/T7/T8のデータ）
+  │ Read: テスト出力先の results.xml と editor.log
+  │ Step 4 の自動テストと操作確認の結果を参照（T3/T4/T7/T8のデータ）
   │
   └──→ [2. INSPECT_SCENE]
          │ EditModeで取得可能な静的情報を検証:
@@ -255,9 +198,9 @@ START
                 │
                 │ A. コンパイルエラー → スクリプト修正が必要
                 │ B. ランタイムエラー → 参照切れ・コンポーネント未アタッチ
-                │ C. 物理/レイヤー問題 → CollisionMatrix設定ミス、レイヤー不一致
-                │ D. AI行動問題 → AIInfo設定ミス、BridgeAIAction未発火
-                │ E. 入力問題 → PlayerInputHandler設定ミス、バッファタイミング
+                │ C. 物理/レイヤー問題 → 対象のCollider、3Dレイヤーマスク、物理シーンの不一致
+                │ D. AI行動問題 → 観測、標的世代、戦術設定、行動受付の不一致
+                │ E. 入力問題 → PlayerCharacterInput3Dの入力設定、マップ、バッファのタイミング
                 │ F. ロジックエラー → SoAデータ不整合、状態遷移バグ
                 │ G. パフォーマンス問題 → スパイク、GCアロケーション
                 │
@@ -304,7 +247,7 @@ START
                        ├─[compile error]──→ [3. APPLY_FIX] (修正を調整)
                        │
                        └─[success]──→ [5. TEST]
-                                       │ `/unicli`: TestRunner.RunEditMode
+                                       │ `scripts/run-unity-tests.sh` で対象モードとケースを再実行
                                        │ `/unicli`: GameObject.Find + GetComponents で修正対象を直接検証
                                        │ `/unicli`: Eval で状態値を確認（必要時）
                                        │
@@ -331,7 +274,7 @@ START
 | ID | テスト種別 | 実行モード | 役割 |
 |----|-----------|-----------|------|
 | T1 | EditModeロジック | EditMode | ロジック単体検証の専門家 |
-| T2 | AutoInput動作 | PlayMode | 入力→動作フローの専門家 |
+| T2 | 3D入力シナリオ | PlayMode | 入力→動作フローの専門家 |
 | T3 | シーン状態スナップショット | PlayMode | ランタイム状態検証の専門家 |
 | T4 | Animator状態 | PlayMode | アニメーション遷移の専門家 |
 | T5 | パフォーマンス回帰 | PlayMode | パフォーマンス計測の専門家 |
@@ -428,24 +371,20 @@ GRAPH:FULL_WORKFLOW の Step 5 で、テスト結果に基づいて feature-db �
    - テスト対象外（テストが存在しない）→ 更新しない（レポートにギャップとして記載）
 
 ### 注意事項
-- AutoInputTestの結果はPlayMode統合テストであり、個別機能のステータスに直接マッピングしにくい場合がある
+- T2の結果はPlayMode統合テストであり、個別機能のステータスに直接マッピングしにくい場合がある
 - その場合はテストレポートに「手動確認推奨」として記載し、feature-dbは変更しない
 
 ## UniCli利用規約
 
-エディタ操作はすべて `/unicli` スキル経由で実行する。コマンドの詳細・パラメータは `/unicli` を参照。
+起動中のEditorを操作する場合は `/unicli` のコマンドを使う。作業ツリーを照合し、接続できなければ、実行できるUnity Test Frameworkのケースで確認する。バッチ実行はEditorへの接続確認を必要としない。
 
-- **接続確認**: ワークフロー開始時に `unicli check` → 失敗時はユーザーに `/unicli` でのセットアップを案内
-- **フォールバック**: unicli不可時は unity-mcp MCP ツール群を使用
-- **Menu.Execute**: ダイアログなしメニュー項目は `Tools/CLIInternal/` 配下
-- **Compile**: コード変更後は必ず実行
-- **分析時は受動的ログ解析だけでなく、`Eval`/`GameObject.*`/`Profiler.*` で能動的に検証する**
+コードを変更した場合は、対象のテストを再実行してコンパイルと挙動を確認する。シーンの状態を直接確認できる場合は、ログに加え `Eval` やProfilerも使う。
 
 ## 参考資料
 
 - `references/known-issues.md` — 過去のセッションで発見した問題と解決策
-- `references/test-scene-architecture.md` — TestSceneBuilder のエリア構成と配線
-- `references/auto-input-patterns.md` — AutoInputTester のテストパターン設計
+- `references/test-scene-architecture.md` — 3Dのシーン、フィクスチャ、用途
+- `references/auto-input-patterns.md` — Input Systemでの入力シナリオ設計
 - `references/test-environment-profiles.md` — テスト環境プロファイル定義
 - `references/test-review-checklist.md` — レビュー専門家のチェックリスト
 - `references/feature-test-matrix.md` — 機能-テスト組み合わせマトリクス

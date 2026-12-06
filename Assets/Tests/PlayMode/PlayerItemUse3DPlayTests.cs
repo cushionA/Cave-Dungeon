@@ -340,8 +340,8 @@ namespace Game.Tests.PlayMode
 
         private void CaptureHit(DamageResult result, int attacker, int defender) => _hits.Add(result);
         private static int Stock(int itemId) => GameManager.Inventory.GetCount(itemId);
-        private static ref int Hp(CharacterActor3D actor) => ref GameManager.Data.GetVitals(actor.Actor.Hash).currentHp;
-        private static ref float Mp(CharacterActor3D actor) => ref GameManager.Data.GetVitals(actor.Actor.Hash).currentMp;
+        private static ref int Hp(CharacterActor3D actor) => ref GameManager.Data.GetResources(actor.Actor.Hash).currentHp;
+        private static ref float Mp(CharacterActor3D actor) => ref GameManager.Data.GetResources(actor.Actor.Hash).currentMp;
 
         private static void EquipItem(int itemId, int count)
         {

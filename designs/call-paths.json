@@ -1309,7 +1309,7 @@
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.AdvanceSharedSimulation",
+          "symbol": "GameManager.AdvanceSimulationActions",
           "kind": "entry"
         },
         {
@@ -2101,7 +2101,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.AdvanceSharedSimulation",
+          "symbol": "GameManager.AdvanceSimulationActions",
           "kind": "update"
         },
         {
@@ -2725,7 +2725,7 @@
         },
         {
           "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs",
-          "symbol": "SoACharaDataDic.GetBaseStats",
+          "symbol": "SoACharaDataDic.SetBaseStats",
           "kind": "write"
         },
         {
@@ -3693,7 +3693,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.AdvanceSharedSimulation",
+          "symbol": "GameManager.AdvanceSimulationProjectiles",
           "kind": "event"
         },
         {
@@ -3840,7 +3840,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.AdvanceSharedSimulation",
+          "symbol": "GameManager.AdvanceSimulationProjectiles",
           "kind": "event"
         },
         {
@@ -4821,6 +4821,87 @@
         "Assets/MyAsset/Core/Movement/GroundInfo.cs": "e8a2e8d99dbf96068d047b2d3c873c1eae87ea4bd38a8bc6021a7d39d377e0ed",
         "Assets/MyAsset/Core/Movement/MoveParams.cs": "0ad7cc6bc1e941fd8e4b72583451e1aaebdbd34fc25493809ba0243dd7ab9781",
         "Assets/Tests/EditMode/SoAValueBoundaryTests.cs": "773799ec7e89a2537ccfdbc4d0754f1b6134fc7a1048c5ab781aeaa72ee99586"
+      }
+    }
+  },
+  {
+    "feature": "SoA_DataFlowAudit",
+    "path": {
+      "key": "split-vitals-combat-and-base-stat-storage",
+      "title": "現在値と設定を列に分け、素体をハッシュで保管する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameManagerCore.cs",
+          "symbol": "GameManagerCore.RegisterCharacterData",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs",
+          "symbol": "SoACharaDataDic.Add / SetBaseStats",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/SoAExecutionWorld.cs",
+          "symbol": "SoAExecutionWorld.TryGetActor / CommitActor",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.RecoverPlayerStamina",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage / TickRecovery",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs",
+          "symbol": "StatusEffectSystem.GetDefense",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/SoAEquipmentWorld.cs",
+          "symbol": "SoAEquipmentWorld.TryGetActor / CommitActor",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs",
+          "symbol": "SoACharaDataDic.SetVitals / SetCombatStats",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs",
+          "symbol": "SoACharaDataDic.Remove",
+          "kind": "update"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/DataContainerSoACoreTests.cs",
+        "Assets/Tests/EditMode/SoAValueBoundaryTests.cs",
+        "Assets/Tests/EditMode/Integration_EquipmentRegistrationTests.cs",
+        "Assets/Tests/EditMode/Integration_CharacterRegistrationTests.cs",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs",
+        "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs"
+      ],
+      "notes": "登録時に現在値、上限とレベル、回復設定、戦闘値、状態異常耐性を個別の列に格納する。装備・成長では更新後の戦闘要約も同じ行に確定する。素体全体はハッシュをキーに保管し、攻撃や道具の計算には列に写した値を使う。行の詰め替えとハッシュ再利用、行動の消費による設定の上書き防止、生成列の型とサイズを確認するテストを用意した。Unity 6000.6.8f1の統合差分でEditMode 2,261件とPlayMode 759件が成功した。失敗0件。型サイズは現在値16 B、上限とレベル20 B、回復設定8 B、戦闘値104 B、状態異常耐性188 B、素体から生成列に写した攻撃値・能力値52 B。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "dc4d59ed662eebd3e0c341d3a12d073766fb660b47a0f73c30feeb8548498dba",
+        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs": "4aaaec8ff371993ddb6c4de01cc30e2d261d5ba91cb8042c0f48828dc50ecb75",
+        "Assets/MyAsset/Core/Actions/SoAExecutionWorld.cs": "52d39c0a904a44158e1f0c43e8c5087c83ec4e6abacb801bbb088ed95a95a61a",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "5aa083156e29777b0fc89d02d47ba3b12fdad88d6ca5e69d6e9eb7b025d6825d",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3e3a887a21abb87a1dd26dc76c2ddac40f86ffcd0d244c2b958d1679c60e7671",
+        "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "944fb5edf637ee4508b98f679fbd99ddb98a3ea3b48ac24b0d86ee4b5290da4c",
+        "Assets/MyAsset/Core/Equipment/SoAEquipmentWorld.cs": "682a292c92ebf0160ab696f9de7151f7c37389cfa8485cfeb78100df07a39fdf",
+        "Assets/Tests/EditMode/DataContainerSoACoreTests.cs": "3daaba66b0b09cfa1ae49671d028b0e1e182d8e252815186c99d11707dbbf9e6",
+        "Assets/Tests/EditMode/SoAValueBoundaryTests.cs": "d5330d82a84f9586e7b1b77a1d9d79b768e8385c3493b1c0de54b3b2b58c5593",
+        "Assets/Tests/EditMode/Integration_EquipmentRegistrationTests.cs": "29f2989eb2eaf8f3f5e8766dcda44c6f84fc65297466e00e642b0fd92b1e22ae",
+        "Assets/Tests/EditMode/Integration_CharacterRegistrationTests.cs": "9294a14aa0b1defad0782881cb4824872f0e775ce3856b82a0d4174d3f4e9cff",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02",
+        "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs": "c176f4616a8e251e2a103da7d171207880bb688bc49b57ed98b7a15bc8e0816a"
       }
     }
   },
@@ -8079,7 +8160,7 @@
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.AdvanceSharedSimulation",
+          "symbol": "GameManager.AdvanceSimulationActions",
           "kind": "entry"
         },
         {
@@ -9810,6 +9891,51 @@
   {
     "feature": "GameLoop_CentralUpdate",
     "path": {
+      "key": "synchronize-transforms-between-shared-actions-and-projectiles",
+      "title": "同じ固定tickの継続攻撃と飛翔体で物理同期を共有する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/GameManager/SimulationTickRunner.cs",
+          "symbol": "SimulationTickRunner.Run",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.AdvanceSimulationActions / AdvanceSimulationProjectiles",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialRepeat.cs",
+          "symbol": "GameActionRuntime.TickSpatialRepeats",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.SimulationTick",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/SimulationTickRunnerTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Repeat.cs"
+      ],
+      "notes": "継続攻撃が同期した後でコライダーが変わる可能性がなければ、飛翔体は同じ固定tickの同期結果を使う。継続被弾の購読者が壁を動かした場合と、同じ描画フレームで別の固定tickを続ける場合を検証対象とする。 Unity 6000.6.8f1で段階のEditMode 8件と関連PlayMode 169件が成功。レビュー反映後、近接・床範囲攻撃の被弾直後に遮蔽物が動くPlayMode 2件を再実行し、両方成功した。計測はDamageSystem.mdに記録した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/GameManager/SimulationTickRunner.cs": "4f863499cc799a103eae982af757c0c7cc79fa810f385ef2d1c9233283c84a3e",
+        "Assets/MyAsset/Runtime/GameManager.cs": "8eee068ccf6a067d1ae429597d6371fd6059be3118a4ab62b45ccc4e10879976",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialRepeat.cs": "4e90adc114339b3577aed6f46cd3abb5f1197e547cdfdf50181dbc4b1f934a8e",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a46e39e4e4e14d6985ce3256ec0c568a3758898c1fdd794d9abd9850c5ca152c",
+        "Assets/Tests/EditMode/SimulationTickRunnerTests.cs": "cd74bd918c5756dbda8621fe54be525b2ccfbc93a0fe4287a1cce306641ae094",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Repeat.cs": "2ba5ae50bdb6e2d10c051e50cb13b98768613f581e920e94cfee3f4438ab9b94"
+      }
+    }
+  },
+  {
+    "feature": "GameLoop_CentralUpdate",
+    "path": {
       "key": "playerloop-character-phases",
       "title": "3D移動後に空間表を同期し、共有行動・回復・表示へ渡す",
       "implementation_status": "implemented",
@@ -9833,7 +9959,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "CaptureSimulationActors / CaptureSimulationPhysics / AdvanceSharedSimulation",
+          "symbol": "CaptureSimulationActors / CaptureSimulationPhysics / AdvanceSimulationActions / AdvanceSimulationProjectiles / CompleteSimulationTick",
           "kind": "call"
         },
         {
@@ -10342,7 +10468,7 @@
         "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs"
       ],
-      "notes": "現行の3D受入範囲は、作者が配置した爆発物の近接・直撃弾による起爆、遭遇AIの単発直進弾による選択、同じシーンの指定先への連動。分岐・合流・循環で各爆発物が一度だけ起爆し、別の物理空間・無効・未接続の参照は連動しないことを照合した。射撃の予備動作中に味方が連動先へ入ると発射を取り消す。独立した3D試作室では、配置した敵射手の発射と連動順、連動先の爆風でのみ騎士のHPが減ることを確認した。詳細は detonate-native-3d-explosive-prop、aim-native-3d-ai-projectile-at-explosive、chain-native-3d-explosive-props、use-authored-native-3d-explosive-chain-room を参照。 2026-12-01、Unity 6000.6.8f1 Play Mode。#158 c934dabc相当の実装と試験で43件、#191 835f6a0相当の配置と試験で10件が成功し、対象ソースSHA-256は一致。実行ID: goal-feature-db-sol-terrain-green/PlayMode.i1G479Nr、goal-feature-db-sol-authored-explosive-chain-prototype/PlayMode.LQYLqsNF。 旧2Dの検証は activate-observed-gimmick、arm-observed-target-contact-plate、lead-observed-pursuer-to-contact-plate、approach-and-operate-observed-2d-gimmick、detonate-2d-prop-with-melee、detonate-2d-prop-with-projectile、aim-ai-projectile-at-observed-explosive に記録する。3Dの接触板・レバー・上下移動を含む操作点や、爆発物以外の装置は別の作者設計で扱う。 #257でAIが選んだ爆発物の世代を発射前と着弾時に照合する。飛翔中に同じ装置が再有効化された場合は、弾が接触しても起爆しない。 Unity 6000.6.8f1のEditMode 2,253件（EditMode.lV0mRFsa）、PlayMode 749件（PlayMode.kgveVAtu）が成功した。 保存互換の修正後も既存の遭遇AIの射撃と装置世代のPlayMode回帰が成功した（PlayMode.mFEN2Ivo）。",
+      "notes": "現行の3D受入範囲は、作者が配置した爆発物の近接・直撃弾による起爆、遭遇AIの単発直進弾による選択、同じシーンの指定先への連動。分岐・合流・循環で各爆発物が一度だけ起爆し、別の物理空間・無効・未接続の参照は連動しないことを照合した。射撃の予備動作中に味方が連動先へ入ると発射を取り消す。独立した3D試作室では、配置した敵射手の発射と連動順、連動先の爆風でのみ騎士のHPが減ることを確認した。詳細は detonate-native-3d-explosive-prop、aim-native-3d-ai-projectile-at-explosive、chain-native-3d-explosive-props、use-authored-native-3d-explosive-chain-room を参照。 2026-12-01、Unity 6000.6.8f1 Play Mode。#158 c934dabc相当の実装と試験で43件、#191 835f6a0相当の配置と試験で10件が成功し、対象ソースSHA-256は一致。実行ID: goal-feature-db-sol-terrain-green/PlayMode.i1G479Nr、goal-feature-db-sol-authored-explosive-chain-prototype/PlayMode.LQYLqsNF。 旧2Dの検証は activate-observed-gimmick、arm-observed-target-contact-plate、lead-observed-pursuer-to-contact-plate、approach-and-operate-observed-2d-gimmick、detonate-2d-prop-with-melee、detonate-2d-prop-with-projectile、aim-ai-projectile-at-observed-explosive に記録する。3Dの接触板・レバー・上下移動を含む操作点や、爆発物以外の装置は別の作者設計で扱う。 #257でAIが選んだ爆発物の世代を発射前と着弾時に照合する。飛翔中に同じ装置が再有効化された場合は、弾が接触しても起爆しない。 Unity 6000.6.8f1のEditMode 2,253件（EditMode.lV0mRFsa）、PlayMode 749件（PlayMode.kgveVAtu）が成功した。 保存互換の修正後も既存の遭遇AIの射撃と装置世代のPlayMode回帰が成功した（PlayMode.mFEN2Ivo）。 配置済みのシスターが爆発物を撃つ試験は shoot-native-3d-explosive-from-companion-tactic を参照。",
       "verification_hashes": {
         "Assets/MyAsset/Data/PLACEHOLDER_BridgeCaster3D_Info.asset": "7c239cf4658b347361aeb3ad190b9e32842651688ffcfce1227b7b6357f7bf99",
         "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "48213deb34d930d223b9473032fffe24619d9be913d4585de3d9cee71b13918b",
@@ -10355,11 +10481,11 @@
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.ExplosiveShot3D.cs": "28c824c7f6a707e0a8470c84962fe757c1efaaa0ca51b9e1c337c26ee48f2cb7",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "64126ca39dfa325f9afc9ec096146867b15a3269e9532b314d148b4c6e619306",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "b08d5439a4da10ddec33f935c04edfd60f3848ce77e7983febd2fb6bfa32fa9e",
-        "Assets/Scenes/ExplosiveChain3DTestScene.unity": "02994852eaab4580127c7c74b4cea224f3ca5271757acccf63cda77fd29bbb4e",
+        "Assets/Scenes/ExplosiveChain3DTestScene.unity": "0410a0db1511adbc28a6a8091935129cc508dd9312ef294925858c18d8afcb65",
         "Assets/Scenes/ExplosiveChain3DTestScene.unity.meta": "3c807916f56397f3b752a4566e25f4d1f1df1c0b27ff699f583b826ee2bcd20f",
         "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
         "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs": "118419ea9d9567f284edffe75c716c5d424bb562cd0ec8f3fa1683ac11183050",
-        "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs": "b16818c238d176b7c296e0562b9f7e419db5a7869dfc351ccc0f41450933cc58",
+        "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs": "6d9b1f448e95f9b8eb2954035c9702ce454d66400a7ab963c3c9c89ab2041832",
         "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs.meta": "5bc9fd7257cb643ec928b5c4c2a2b7bf407e7389e3a20e5c08dc1a27aad128e7",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ExplosiveProps.cs": "be5a35508a5c0fe65e49ca1e68a6d43dc4c86280dafffcd00e27ed2f7e283820",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "444addd2dcc20cd686e83898f1f2d271d72cfaca870aef23c2abd2029c0c5c8a"
@@ -10378,6 +10504,11 @@
         {
           "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs",
           "symbol": "CompanionAISettingsController.BuildInstantPickerContent",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/Scenes/ExplosiveChain3DTestScene.unity",
+          "symbol": "Companion explosive drill",
           "kind": "entry"
         },
         {
@@ -10449,9 +10580,10 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
-        "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs"
+        "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs"
       ],
-      "notes": "シーンで弾と爆発物候補を設定したシスターが、観測した敵に爆風が届く候補を指定する。戦術画面では新しい即時行動の ShootExplosive を保存する。旧 InteractObject のデータは廃止済みの行動として扱う。爆風に味方が入る場合や射撃の消費不足では、次のルールまたは既定行動を評価する。PlayModeの同室配置で起爆、被害、ガードへの切り替え、着弾前に変わった装置世代の拒否、戦術画面からの保存を確認した。 Unity 6000.6.8f1のEditMode 2,253件（EditMode.lV0mRFsa）、PlayMode 749件（PlayMode.kgveVAtu）が成功した。 レビュー反映後のPlayMode.ebKdlRkpで、複数の装置ルールと、使用できない装置が既定行動のケースを含む関連61件が成功した。 保存互換を見直した後のPlayMode.mFEN2Ivoで、旧番号を保存して読み直しても発砲しないケースを含む関連20件が成功した。",
+      "notes": "シーンで弾と爆発物候補を設定したシスターが、観測した敵に爆風が届く候補を指定する。戦術画面では新しい即時行動の ShootExplosive を保存する。旧 InteractObject のデータは廃止済みの行動として扱う。爆風に味方が入る場合や射撃の消費不足では、次のルールまたは既定行動を評価する。PlayModeの同室配置で起爆、被害、ガードへの切り替え、着弾前に変わった装置世代の拒否、戦術画面からの保存を確認した。 Unity 6000.6.8f1のEditMode 2,253件（EditMode.lV0mRFsa）、PlayMode 749件（PlayMode.kgveVAtu）が成功した。 レビュー反映後のPlayMode.ebKdlRkpで、複数の装置ルールと、使用できない装置が既定行動のケースを含む関連61件が成功した。 保存互換を見直した後のPlayMode.mFEN2Ivoで、旧番号を保存して読み直しても発砲しないケースを含む関連20件が成功した。 #257の3D試作室で、初期状態は無効のシスター用区画を有効化し、設定済みの爆発物を撃って観測対象の敵に爆風が届くことを確認した（PlayMode.issue257-normalized）。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "52c54ee0dcd1c5ccc46afeb69d421eaf386ef2bd99201a21fdfa23e1d536eca3",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "a461fea22920ada15e58a942273af59351b0f0cea9e01d979707795d3855202e",
@@ -10459,6 +10591,9 @@
         "Assets/MyAsset/Core/AI/RuleBuilder/ActionSlotLabelTable.cs": "011483ba9a9080602a8a4c5da257d9762b834c7b3db35b8ba9b59c849f370a6b",
         "Assets/MyAsset/Core/Actions/ActionCommand.cs": "f749b213e492d9380bdd37e8c257329f62b00751eaa36ed694291be1da6ea93a",
         "Assets/MyAsset/Core/Common/Enums.cs": "c89d72e762172549b8649e22403108037c2560cbd72a6762f3e1cc78aa98dc61",
+        "Assets/MyAsset/Data/PLACEHOLDER_BridgeCaster3D_Info.asset": "7c239cf4658b347361aeb3ad190b9e32842651688ffcfce1227b7b6357f7bf99",
+        "Assets/MyAsset/Data/PLACEHOLDER_GroupBattleSisterInfo3D.asset": "c08eda184c21fb973bcde71e4d6a59eb337efd0e669c7d2ef057deb44d3245e1",
+        "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "48213deb34d930d223b9473032fffe24619d9be913d4585de3d9cee71b13918b",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "ed9c6b1005554e16d8ce43b123b4659a463499f59c68397353858a4f052a4d76",
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "b3ebe0edda93b21e7f2f57cfb66a34c9e2d5ff3c183d89c5b394d79f82cfc08e",
         "Assets/MyAsset/Runtime/AI/EncounterExplosiveAim3D.cs": "38829304bd8181fdae4245b68dc55646e6fad575a854b974c0c39fdc57446ac2",
@@ -10468,9 +10603,11 @@
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "64126ca39dfa325f9afc9ec096146867b15a3269e9532b314d148b4c6e619306",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "b08d5439a4da10ddec33f935c04edfd60f3848ce77e7983febd2fb6bfa32fa9e",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs": "23660be462632fd090c9a5aa4379f26d7a894064e4dce95cc4a672a395d6826a",
+        "Assets/Scenes/ExplosiveChain3DTestScene.unity": "0410a0db1511adbc28a6a8091935129cc508dd9312ef294925858c18d8afcb65",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "df8a3aec1c289842c4a30ebf9ecfbb67060b005bc5e660e167ff1bccb9c478e3",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "6880231ce3a095d7c576140b6fec3ec37356d49a6aab56c9baf4fbb276b5b665",
-        "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs": "118419ea9d9567f284edffe75c716c5d424bb562cd0ec8f3fa1683ac11183050"
+        "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs": "118419ea9d9567f284edffe75c716c5d424bb562cd0ec8f3fa1683ac11183050",
+        "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs": "6d9b1f448e95f9b8eb2954035c9702ce454d66400a7ab963c3c9c89ab2041832"
       }
     }
   },
@@ -10522,20 +10659,20 @@
       "tests": [
         "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs"
       ],
-      "notes": "独立の試作室で、既存の直進弾を使う敵射手の有効フェーズ、起点から連動先への起爆順、起点では騎士のHPが減らず連動先で減ることを確認した。Unity 6000.6.8f1のPlayModeで試作室1件と既存9件が成功。 13437c0 の PlayMode でこの経路の登録済みフィクスチャが成功（PlayMode.argzoId3）。 ed1d887 の PlayMode で登録済みフィクスチャが成功（PlayMode.9sX4urEo）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。",
+      "notes": "独立の試作室で、既存の直進弾を使う敵射手の有効フェーズ、起点から連動先への起爆順、起点では騎士のHPが減らず連動先で減ることを確認した。Unity 6000.6.8f1のPlayModeで試作室1件と既存9件が成功。 13437c0 の PlayMode でこの経路の登録済みフィクスチャが成功（PlayMode.argzoId3）。 ed1d887 の PlayMode で登録済みフィクスチャが成功（PlayMode.9sX4urEo）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 #257のシスター用区画を追加した3D試作室で、既存の敵射手の連動と発射後に騎士が爆風外へ移動する回帰が成功した（PlayMode.issue257-normalized）。",
       "verification_hashes": {
         "Assets/MyAsset/Data/PLACEHOLDER_BridgeCaster3D_Info.asset": "7c239cf4658b347361aeb3ad190b9e32842651688ffcfce1227b7b6357f7bf99",
-        "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "9c139b54301cf9edab6666ddc8c7df1b78cc98d022d3e67e60f6a02a85d8f54a",
+        "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset": "48213deb34d930d223b9473032fffe24619d9be913d4585de3d9cee71b13918b",
         "Assets/MyAsset/Data/PlayerInfo.asset": "5e28c3f72629909532b53a237309213490f45632c090678b1a64db64db45ba3a",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "0de491833ee7ede0ec6ebb8ae93649f854421e08aa7cff8020a67b2635ecfd77",
-        "Assets/MyAsset/Runtime/AI/EncounterExplosiveAim3D.cs": "7e352178e46cb3079b4a39af977daa9718d5c1c388625c1904cb793e399ded50",
-        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3d29d7835bcca15680cb8972a2539c5e8ec2344937f10b99a1c14840626796cb",
-        "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "523a01e315ae91cba7eb2261ed57c206f8d1c64450f1e450231b158bf9d06646",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.ExplosiveShot3D.cs": "9af8795630dbe2749ea189ff7c6b8f26126ba29474fe23f679fdf9e333b05a0c",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "fd83d68f393ab572e326288dd09a21ba096c0d062ac692555ca822293e376361",
-        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "ad1e22723eb40ea1e8a3f63c77ffc73e4a8bcd197c29a75d848231b06f9587ad",
-        "Assets/Scenes/ExplosiveChain3DTestScene.unity": "1200287017f636e26901d83d2e1f90e2d128ddce40c1ece5e706a7c7a7f4cf09",
-        "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs": "b16818c238d176b7c296e0562b9f7e419db5a7869dfc351ccc0f41450933cc58"
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "bee66323b337a090db3e3a239837e3bf70a8fb78c07f4b564889b2d69414ec2e",
+        "Assets/MyAsset/Runtime/AI/EncounterExplosiveAim3D.cs": "38829304bd8181fdae4245b68dc55646e6fad575a854b974c0c39fdc57446ac2",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "74110ac16fd8fc17aeecf04364caa368b7de75e9d29df2ec48e0e55d78667e0e",
+        "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "e49583204a98fb896e904a40eaf4e95a40a7f37130bc6ef77518af9465e48427",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.ExplosiveShot3D.cs": "28c824c7f6a707e0a8470c84962fe757c1efaaa0ca51b9e1c337c26ee48f2cb7",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "64126ca39dfa325f9afc9ec096146867b15a3269e9532b314d148b4c6e619306",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "b08d5439a4da10ddec33f935c04edfd60f3848ce77e7983febd2fb6bfa32fa9e",
+        "Assets/Scenes/ExplosiveChain3DTestScene.unity": "0410a0db1511adbc28a6a8091935129cc508dd9312ef294925858c18d8afcb65",
+        "Assets/Tests/PlayMode/ExplosiveChain3DScenePlayTests.cs": "6d9b1f448e95f9b8eb2954035c9702ce454d66400a7ab963c3c9c89ab2041832"
       }
     }
   },
@@ -13336,7 +13473,7 @@
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "ISimulationTickWorld.AdvanceSharedSimulation",
+          "symbol": "ISimulationTickWorld.CompleteSimulationTick",
           "kind": "entry"
         },
         {
@@ -14871,7 +15008,7 @@
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.AdvanceSharedSimulation",
+          "symbol": "GameManager.CompleteSimulationTick",
           "kind": "entry"
         },
         {
@@ -16804,12 +16941,12 @@
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.ISimulationTickWorld.AdvanceSharedSimulation",
+          "symbol": "GameManager.AdvanceSimulationActions",
           "kind": "entry"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
-          "symbol": "GameActionRuntime.Tick / GameActionRuntime.SyncDefense",
+          "symbol": "GameActionRuntime.TickSimulationActions / GameActionRuntime.SyncDefense",
           "kind": "call"
         },
         {
@@ -20656,6 +20793,83 @@
         "Assets/MyAsset/Runtime/AI/FieldOrderDesignations3D.cs": "59300455bda0cd589f16a18df2893109156f3e129d143d9c0e4ba43f3bcb2470",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.FocusLimits.cs": "e6df5510ef0a0a0d05ba3c64a6bb00b0a8cc732d20f1cfc8a55250be3eebe472",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "d81b09ce56aaee7d5914297ab537c33752510c0b43bc2b14cd7a6c4825866f79"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionWorld_OrdinaryEnemySpawns3D",
+    "path": {
+      "key": "spawn-ordinary-enemies-per-area",
+      "title": "遠征区画で通常敵を出現・返却し、休息と周回で再出現を制御する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.Awake",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs",
+          "symbol": "OrdinaryEnemySpawner3D.Update",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.CanUseExpeditionScene",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs",
+          "symbol": "ProximityAttack3D.BindOrdinaryEnemyTarget",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.OnEnable / OnDisable",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs",
+          "symbol": "OrdinaryEnemySpawner3D.OnDeath",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/FlagManager.cs",
+          "symbol": "FlagManager.SetLocalFlag",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
+          "symbol": "ExpeditionSavePoint3D.TrySaveCurrentSlot",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs",
+          "symbol": "ExpeditionNextPlaythrough.TryBeginNextPlaythrough",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs",
+          "symbol": "OrdinaryEnemySpawner3D.OnDisable",
+          "kind": "update"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/OrdinaryEnemySpawner3DPlayTests.cs"
+      ],
+      "notes": "通常探索用。永続シーンまたは遠征が利用を開始した加算区画の作者設定を入口とする。出現距離・離脱距離・同時数を照合し、区画内でプレハブをプールする。通常の撃破は実行中の休息まで保持し、再出現しない敵は区画の保存フラグで同じ周回の休息・ロード・区画の再読込を越えて保持する。次周回はフラグを初期化する。 Unity 6000.6.8f1のPlayModeで出現距離と離脱の差、出現上限と再使用時の世代、成功した休息と異なる再出現方針、実ファイルへの保存・再開、次周回、外部ロードと正式な区画の解放を確認した。休息直後の旧世代の撃破と生存中の配置個体を複製しないことは修正前に失敗し、修正後はこの経路の5件を含む関連30件が成功した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Save/ExpeditionNextPlaythrough.cs": "38246c86c9ceb2257d699c96f264b3a6423c6c3725fd2638226f958f876d7033",
+        "Assets/MyAsset/Core/Save/FlagManager.cs": "6ead7f14f11fb43445310dafe7794cff7a9f4f6bd4af345706851ea2ae52d08e",
+        "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs": "056c7e69764dad1b9d0bc0352e67b19ad475ca7dcb8ecbbd150ff1ccf9dac1d9",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "a76e053e5c151e3997684e8dc9072a91736e19130ec82934f1030774bdc509b3",
+        "Assets/MyAsset/Runtime/Combat/ProximityAttack3D.cs": "a7badc8c3960810b397b137eb287cc6a5ac558343b248bd4d0a5c523598d9ec2",
+        "Assets/MyAsset/Runtime/GameManager.cs": "fcbfb8d78da9148d255c687d9e1df9d9a379409472ae4bd237a9ad116d6533af",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "b173910b69674b47ce0494f66f627525fd7d405b382fe19d47a141c64ba86a70",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "b2f0498d7742e8d39a0821adb3c8bd0b697efa6b8af414a832e7f01c0cda56e0",
+        "Assets/Tests/PlayMode/OrdinaryEnemySpawner3DPlayTests.cs": "de151086548fc6cef9c7d61ddb8c703737a2c1f6fda047a89abde5ddca3cac6c"
       }
     }
   }

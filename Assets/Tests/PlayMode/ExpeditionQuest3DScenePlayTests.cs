@@ -65,7 +65,7 @@ namespace Game.Tests.PlayMode
             deployment.CopyActiveSummons(units);
             Assert.AreEqual(2, units.Count);
             ActorRef survivor = units[0].Actor;
-            GameManager.Data.GetVitals(survivor.Hash).currentHp = 1;
+            GameManager.Data.GetResources(survivor.Hash).currentHp = 1;
             var profile = new ExpeditionSummonLifecycleProfile("Expedition.CasualtyRefill");
             profile.ObserveModel((CharacterActor3D)GameManager.Data.GetManaged(units[1].Actor.Hash), false);
 
@@ -73,7 +73,7 @@ namespace Game.Tests.PlayMode
             {
                 bool measured = i >= 0;
                 ActorRef retired = units[1].Actor;
-                GameManager.Data.GetVitals(retired.Hash).currentHp = 0;
+                GameManager.Data.GetResources(retired.Hash).currentHp = 0;
                 GameManager.Events.FireCharacterDeath(retired, default);
                 profile.Begin();
                 bool refilled = deployment.TryDeployConfirmed();
@@ -201,14 +201,14 @@ namespace Game.Tests.PlayMode
         {
             ActorRef survivorRef = survivor.Actor;
             ActorRef lostRef = summons[1].Actor;
-            GameManager.Data.GetVitals(lostRef.Hash).currentHp = 0;
+            GameManager.Data.GetResources(lostRef.Hash).currentHp = 0;
             GameManager.Events.FireCharacterDeath(lostRef, default);
             yield return null;
             Assert.IsFalse(GameManager.Actors.IsCurrent(lostRef));
             Assert.AreEqual(1, deployment.ActiveCount);
 
             const int woundedHp = 1;
-            GameManager.Data.GetVitals(survivorRef.Hash).currentHp = woundedHp;
+            GameManager.Data.GetResources(survivorRef.Hash).currentHp = woundedHp;
             SaveManager saves = GameManager.Saves;
             int slot = saves.ActiveSlotIndex;
             saves.SetActiveSlot((slot + 1) % 3);

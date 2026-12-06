@@ -24,6 +24,13 @@ namespace Game.Runtime
             _motor = GetComponent<CharacterMotor3D>();
         }
 
+        internal void BindOrdinaryEnemyTarget(CharacterActor3D player)
+        {
+            if (!ReferenceEquals(encounter, null)) { return; }
+            target = player;
+            _nextAttackTime = 0f;
+        }
+
         private void FixedUpdate()
         {
             bool canFight = ReferenceEquals(encounter, null) || (encounter != null && encounter.IsRunning);

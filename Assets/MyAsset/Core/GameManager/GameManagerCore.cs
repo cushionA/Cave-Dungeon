@@ -152,7 +152,7 @@ namespace Game.Core
                 default, default, default, managed);
             ActorRef registered = _actors.Register(hash);
             _spatial.Add(registered);
-            _data.GetBaseStats(hash) = basis;
+            _data.SetBaseStats(hash, basis);
             _data.GetGrowth(hash) = growth;
             defenseState.previousActState = flags.ActState;
             defenseState.continuousJustGuardUntil = -1f;

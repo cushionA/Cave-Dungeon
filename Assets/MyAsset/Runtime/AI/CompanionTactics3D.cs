@@ -343,6 +343,7 @@ namespace Game.Runtime
             BuiltActorRows = 0;
 #endif
             ActionTargetSelection playerLocks = default;
+            // この評価は共有tickの前や手動でも動き、同じ固定更新で直後に移動と接地判定を行う。
             if (scanActors || _judgment.RequiresNearbyHostileProjectileCount) { Physics.SyncTransforms(); }
             bool hasOwner = spatial.TryGetSampled(_ownerRef, out ActorPose3D ownerPose,
                 out ActorMotion3D ownerMotion, out ActorBody3D ownerBody);
@@ -402,12 +403,13 @@ namespace Game.Runtime
                     return;
                 }
 
-                ref readonly CharacterVitals currentVitals = ref data.GetCharacterVitalsByIndex(dataIndex);
+                ref readonly CharacterResources currentVitals = ref data.GetCharacterResourcesByIndex(dataIndex);
                 ref readonly CharacterFlags flags = ref data.GetCharacterFlagsByIndex(dataIndex);
                 if (currentVitals.currentHp <= 0 || flags.IsVanished) { return; }
 
                 AIActorObservation observed = AIActorObservation.CaptureFromSummary(reference, pose, currentVitals,
-                    data.GetActorCombatSummaryByIndex(dataIndex), flags, lockedByPlayer: playerLocks.Contains(reference));
+                    data.GetCharacterVitalLimitsByIndex(dataIndex), data.GetActorCombatSummaryByIndex(dataIndex),
+                    flags, lockedByPlayer: playerLocks.Contains(reference));
 #if UNITY_INCLUDE_TESTS
                 if (_observation.AddSharedActor(observed)) { BuiltActorRows++; }
 #else

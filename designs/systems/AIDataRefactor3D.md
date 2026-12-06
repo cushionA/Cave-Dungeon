@@ -28,19 +28,19 @@
 
 [3D観測の計測](../../docs/reports/experiments/2026-12-01_native-3d-observation-profile.md)では、16×32の開けた場面で取得が約0.71ms、味方全員の標的選択が約0.67msだった（Editor、単回測定）。この測定時点の実装は、受信者ごとに目撃のリストを走査し、タプルの `HashSet` で直接視認を確認していた。区間内の各処理の時間は分けていない。現在の報告と射線の条件は5.5を参照。
 
-### 2.2 3Dの位置がSoAにない
+### 2.2 空間表を導入する前の3D位置
 
-SoAの `CharacterVitals.position` は `Vector2` で、3Dでは `CompanionTactics3D` が観測のたびに `new Vector2(position.x, position.z)` と高さを捨てて書き戻している。高さ・向き・速度・接地面はSoAにない。そのため観測側が毎回 `CharacterController`・`Collider`・`Scene` といった管理オブジェクトを参照して取り直している（`EncounterObservation3D.Participant`）。
+当初、SoAの `CharacterVitals.position` は `Vector2` で、3Dでは `CompanionTactics3D` が観測のたびに足元のXZだけを書き戻していた。観測側は高さ・向き・速度・接地面を `CharacterController`・`Collider`・`Scene` から取り直していた。現在は共有空間表から3Dの位置を読み、旧2Dの位置列は #271 で削除した。
 
 ### 2.3 大きな構造体
 
-観測行のサイズはUnityで `UnsafeUtility.SizeOf<AIActorObservation>()` を使って測った。ほかはフィールドの型からの見積もり。
+段階8の素体、戦闘値、リソースの型サイズは Unity 6000.6.8f1 の Linux Editor で `UnsafeUtility.SizeOf<T>()` を使って測った。観測行の88 Bは以前に同じ方法で測った値を記録している。 [段階8の測定条件と結果](DataContainer.md#列のサイズ)
 
-| 構造体 | 概算 | 中身 | AIが実際に読む部分 |
+| 構造体 | サイズ | 中身 | AIが実際に読む部分 |
 |---|---:|---|---|
-| `CharacterBaseStats`（SoA列） | 約430B | 基礎値・能力値に、`CombatStats` と `MoveParams` を丸ごと内包 | なし（登録・レベルアップ・装備変更時だけ） |
-| `CombatStats`（SoA列） | 約290B | 7属性の攻撃・防御（各28B）、ガード（約44B）、状態異常耐性15種（約188B） | 段階4の観測では攻撃・防御の合計と弱点を `ActorCombatSummary` から取得 |
-| `CharacterVitals`（SoA列） | 約52B | 現在値と最大値、2D位置、レベル、回復速度 | 現在値の割合 |
+| `CharacterBaseStats`（素体の値） | 428 B | 基礎値・能力値に `CombatStats` と `MoveParams` を内包 | なし。ハッシュをキーにSoAの外で保管 |
+| `CombatStats`（戦闘値と耐性のスナップショット） | 292 B | 攻撃・防御・ガード・ノックバックの戦闘値104 Bと、状態異常耐性188 B | 攻撃・防御の合計と弱点は `ActorCombatSummary` から取得 |
+| `CharacterVitals`（リソースのスナップショット） | 44 B | 現在値16 B、上限とレベル20 B、スタミナ回復設定8 B | 現在値と上限の列から割合を算出 |
 | `AIActorObservation`（観測） | 88B（Unity 6000.6.8f1 Linux Editorで実測） | 参照・2D位置・2D物理空間・フラグ・各割合・攻防 | 判断ごとに一部 |
 | `EncounterObservation3D.Participant` | 約80B | 管理参照（`CharacterController`、`Collider`）と位置 | 位置・陣営・物理空間 |
 | `ActorRef` | 8B | `int` ハッシュ + `uint` 世代 | 全部（参照なので） |
@@ -50,6 +50,8 @@ SoAの `CharacterVitals.position` は `Vector2` で、3Dでは `CompanionTactics
 - **値のコピー**: `TryGetVitals` などの `out` や、辞書の `TryGetValue` は構造体全体をコピーする。
 - **攻防の読み取り**: 段階4より前は、仲間の観測が `CombatStats` から7属性の攻撃・防御を毎回集計していた。段階4では、戦闘値の確定時に作った `ActorCombatSummary` を読む。
 - **旧2D AIのJobへの複写**: 旧Burst経路は観測を約20本の `NativeArray` へ毎tick複写していた。[判断の計測](../../docs/reports/experiments/2026-11-24_ai-terrain-gimmicks.md)では100体で「コピーとスケジュール」が0.335msで、Burst全体で最も大きい区間だった。旧Burst経路は2D AIの撤去時に削除した。
+
+段階8（#274）では現在値、上限とレベル、スタミナ回復設定をそれぞれ別の列にした。装備や成長で確定する耐性も戦闘値から分離し、通常のダメージ計算は攻撃・防御・ガード・ノックバックの戦闘値を読む。素体の攻撃値と能力値52 Bを生成列に保ち、428 Bの素体全体は登録・装備変更・成長時に参照する。行の詰め替えでは生成列が一緒に移動し、素体はハッシュの対応を維持する。 [データコンテナの契約](DataContainer.md) [構造体の計測と回帰テスト](../../Assets/Tests/EditMode/DataContainerSoACoreTests.cs)
 
 ### 2.4 観測スナップショットの作り方
 

@@ -116,10 +116,10 @@ namespace Game.Tests.PlayMode
         {
             Assert.IsFalse(_checkpoint.GetComponent<NpcInteraction3D>().CanInteract(_knight.Actor.Hash));
             int owner = _knight.Actor.Hash;
-            GameManager.Data.GetVitals(owner).currentHp = 37;
-            GameManager.Data.GetVitals(owner).currentMp = 14f;
-            GameManager.Data.GetVitals(owner).currentStamina = 31f;
-            GameManager.Data.GetVitals(owner).currentArmor = 0f;
+            GameManager.Data.GetResources(owner).currentHp = 37;
+            GameManager.Data.GetResources(owner).currentMp = 14f;
+            GameManager.Data.GetResources(owner).currentStamina = 31f;
+            GameManager.Data.GetResources(owner).currentArmor = 0f;
             int manualSaves = 0;
             int rests = 0;
             _checkpoint.Saved.AddListener(() => manualSaves++);
@@ -211,7 +211,7 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(_store.HasSlotFile(k_ActiveSlot), "Replacing the slot and returning to its old value is still a change.");
 
             CompleteEncounter();
-            GameManager.Data.GetVitals(_knight.Actor.Hash).currentHp = 37;
+            GameManager.Data.GetResources(_knight.Actor.Hash).currentHp = 37;
             CharacterVitals vitals = GameManager.Data.GetVitals(_knight.Actor.Hash);
             Assert.IsTrue(ExpeditionCheckpoint.TrySaveCurrentSlot(saves, _store, k_Origin, k_Checkpoint, vitals, out _));
             SaveSlotData manual = saves.GetSlotData(k_ActiveSlot);
@@ -273,7 +273,7 @@ namespace Game.Tests.PlayMode
             int owner = _knight.Actor.Hash;
             try
             {
-                GameManager.Data.GetVitals(owner).currentHp = 34;
+                GameManager.Data.GetResources(owner).currentHp = 34;
                 CompleteEncounter();
                 float timeout = Time.realtimeSinceStartup + 4f;
                 while (!entered.IsSet && Time.realtimeSinceStartup < timeout) { yield return null; }
@@ -287,7 +287,7 @@ namespace Game.Tests.PlayMode
                 Assert.IsTrue(_autosave.WaitForPendingSave().MoveNext());
 
                 CompleteEncounter();
-                GameManager.Data.GetVitals(owner).currentHp = 26;
+                GameManager.Data.GetResources(owner).currentHp = 26;
                 GameManager.Flags.SetGlobalFlag(k_Completion, true);
             }
             finally
@@ -336,7 +336,7 @@ namespace Game.Tests.PlayMode
                 GameManager.Instance.enabled = false;
                 GameManager.Saves.SetActiveSlot(2);
                 _knight.enabled = true;
-                GameManager.Data.GetVitals(_knight.Actor.Hash).currentHp = 23;
+                GameManager.Data.GetResources(_knight.Actor.Hash).currentHp = 23;
                 _store.AutosavePreparedForTest = null;
                 CompleteEncounter();
             }
@@ -400,8 +400,8 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator Autosave_WhenPreparingAnIntentionalUnload_WritesBeforeTheCheckpointAndKnightLeave()
         {
-            GameManager.Data.GetVitals(_knight.Actor.Hash).currentHp = 37;
-            GameManager.Data.GetVitals(_knight.Actor.Hash).currentMp = 14f;
+            GameManager.Data.GetResources(_knight.Actor.Hash).currentHp = 37;
+            GameManager.Data.GetResources(_knight.Actor.Hash).currentMp = 14f;
             _encounter.Ended += state =>
             {
                 if (state == ChallengeState.Completed) { GameManager.Instance.StartCoroutine(UnloadAfterSave()); }

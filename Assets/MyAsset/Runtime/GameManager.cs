@@ -52,6 +52,7 @@ namespace Game.Runtime
 
         public static GameManager Instance { get; private set; }
         internal Scene OriginScene { get; private set; }
+        internal OrdinaryEnemySpawner3D.WorldState OrdinaryEnemySpawns { get; private set; }
         public GameLoop Loop => _loop;
         public static SoACharaDataDic Data => Instance != null ? Instance._core.Data : null;
         public static GameEvents Events => Instance != null ? Instance._core.Events : null;
@@ -169,6 +170,7 @@ namespace Game.Runtime
 
             _core = new GameManagerCore();
             _core.Initialize(k_InitialContainerCapacity);
+            OrdinaryEnemySpawns = new OrdinaryEnemySpawner3D.WorldState(_core.Saves, _core.Events);
             _spatialSampler = new CharacterSpatialSampler3D(_core.Spatial, _core.Data);
             _actions = new GameActionRuntime(_core.Data, _core.Events, _core.Actions);
             _statusEffectPresentation = new StatusEffectPresentationController(_core.Data, _core.StatusEffects.Store, _statusEffectCatalog);
@@ -215,13 +217,18 @@ namespace Game.Runtime
             _spatialSampler.SampleAll();
         }
 
-        void ISimulationTickWorld.AdvanceSharedSimulation(float deltaTime, float currentTime)
+        bool ISimulationTickWorld.AdvanceSimulationActions(float deltaTime, float currentTime)
         {
             _core.StatusEffects.Tick(deltaTime, s_PeriodicDamageBarrier);
             _core.Actions.Tick(deltaTime);
-            _actions.Tick();
-            ProjectileManager3D projectiles3D = Projectiles3D;
-            if (projectiles3D != null) { projectiles3D.SimulationTick(deltaTime); }
+            return _actions.TickSimulationActions();
+        }
+
+        void ISimulationTickWorld.AdvanceSimulationProjectiles(float deltaTime, bool transformsCurrent)
+            => Projectiles3D?.SimulationTick(deltaTime, transformsCurrent);
+
+        void ISimulationTickWorld.CompleteSimulationTick(float deltaTime)
+        {
             for (int i = 0; i < _simulationActors.Count; i++)
             {
                 ActorRef actor = _simulationActors[i];
@@ -229,7 +236,7 @@ namespace Game.Runtime
                     || character == null || !character.isActiveAndEnabled) { continue; }
 
                 CharacterFlags flags = _core.Data.GetFlags(actor.Hash);
-                if (flags.ActState != ActState.Dead && _core.Data.GetVitals(actor.Hash).currentHp > 0)
+                if (flags.ActState != ActState.Dead && _core.Data.GetResources(actor.Hash).currentHp > 0)
                 {
                     character.PrepareObservationTick(deltaTime);
                 }
@@ -327,7 +334,7 @@ namespace Game.Runtime
             SoACharaDataDic data = Data;
             if (spatial != null && spatial.TryGetSampled(actor, out pose, out motion, out body)
                 && motion.IsBodyEnabled && data.TryGetValue(actor.Hash, out int index)
-                && data.GetCharacterVitalsByIndex(index).currentHp > 0 && !data.GetCharacterFlagsByIndex(index).IsVanished)
+                && data.GetCharacterResourcesByIndex(index).currentHp > 0 && !data.GetCharacterFlagsByIndex(index).IsVanished)
             {
                 return true;
             }
@@ -439,6 +446,7 @@ namespace Game.Runtime
                 AttackPresentation3D.ClearAll();
                 _statusEffectPresentation?.Dispose();
                 _actions?.Dispose();
+                OrdinaryEnemySpawns?.Dispose();
                 _core?.Dispose();
                 _characterBodyRefs3D.Clear();
                 _combatPrefabs3D.ReleaseAfterDestroyAsync().Forget();

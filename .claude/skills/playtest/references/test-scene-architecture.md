@@ -1,96 +1,14 @@
-# Test Scene Architecture — TestSceneBuilder 構成
+# 3Dプレイテストのシーンとフィクスチャ
 
-## エリアレイアウト
+実際のシーンを読み込むテストは、対象のフィクスチャがロードと解放を管理する。手で確認するときは、検証したい機能に対応するシーンを選ぶ。
 
-```
-x: -8        0         15          35         50
- |  Start   |  Combat  |  Mobility  |   Boss   |
- |  Area    |  Area    |  Area      |   Area   |
-```
+| 検証する挙動 | 既存のシーン | `UNITY_TEST_FILTER` に渡せるフィクスチャ |
+|---|---|---|
+| 騎士の入出力、坂と橋、剣、マルチロック、床予告・飛来警告 | `Assets/Scenes/CharacterMotor3DTestScene.unity` | `Game.Tests.PlayMode.CharacterMotor3DScenePlayTests` |
+| 遠征のHUD・操作、仲間、探索中の号令、加算区画、保存 | `Assets/Scenes/ExpeditionMock3DScene.unity` | `Game.Tests.PlayMode.ExpeditionMock3DScenePlayTests` |
+| 集団戦の配置、集合、集中攻撃 | `Assets/Scenes/GroupBattle3DTestScene.unity` | `Game.Tests.PlayMode.GroupBattle3DScenePlayTests` |
+| 敵射手による爆発物の起爆と連鎖 | `Assets/Scenes/ExplosiveChain3DTestScene.unity` | `Game.Tests.PlayMode.ExplosiveChain3DScenePlayTests` |
 
-### 1. スタートエリア (x:-8 ~ 0)
-- 安全地帯、仲間キャラクターと合流
-- 地面: フラット
-- 配置: Player(x:-5), Companion(x:-3)
+シーンの地形に依存しない入力・戦闘の検証には、`PlayerCharacterInput3DPlayTests` と `SpatialCombat3DPlayTests` のように専用の物理空間を用意するフィクスチャもある。テストが読み込むシーンや生成するコンポーネントは、フィクスチャのセットアップで確認する。
 
-### 2. 戦闘エリア (x:0 ~ 15)
-- 敵x3 配置
-- 攻撃・コンボ・ガード・回避をテスト
-- 地面: フラット
-- 配置: Enemy(x:5, x:8, x:11)
-
-### 3. 機動テストエリア (x:15 ~ 35)
-- 段差、ギャップ、高台
-- ジャンプ・ダッシュ・空中攻撃をテスト
-- 地面: 段差構成
-
-### 4. ボスエリア (x:35 ~ 50)
-- 強敵1体、壁で囲まれた擬似ボスルーム
-- 配置: BossEnemy(x:42)
-
-## キャラクター構成
-
-### Player
-- Components: PlayerCharacter, PlayerInputHandler, ActionExecutorController, DamageReceiver, CharacterAnimationController, CharacterCollisionController, BoxCollider2D, Rigidbody2D, SpriteRenderer
-- Layer: 12 (CharaPassThrough)
-- Tag: "Player"
-- AttackInfos: PlayerCombo1, PlayerCombo2, PlayerCombo3, PlayerHeavy, PlayerSlash
-- CharacterInfo: PlayerInfo.asset
-
-### Enemy (通常)
-- Components: EnemyCharacter, ActionExecutorController, DamageReceiver, DamageDealer(子), CharacterAnimationController, BoxCollider2D, Rigidbody2D, SpriteRenderer
-- Layer: 12 (CharaPassThrough)
-- Tag: "Enemy"
-- AttackInfos: EnemyAttack
-- HitBox(子): Layer 11 (EnemyHitbox)
-
-### Enemy (Boss)
-- 通常敵と同構成だがステータス強化
-- AttackInfos: EnemyAttack, BossSlam
-
-### Companion
-- Components: CompanionCharacter, ActionExecutorController, DamageReceiver, CharacterAnimationController, BoxCollider2D, Rigidbody2D, SpriteRenderer
-- Layer: 12 (CharaPassThrough)
-- Tag: "Companion"
-- AttackInfos: CompanionAttack
-- CompanionMpSettings: 設定済み
-
-## 物理レイヤー設定
-
-TestSceneBuilder.SetupPhysicsLayers() が以下を設定:
-1. `CollisionMatrixSetup.SetupCollisionMatrix()` を呼び出し（基本マトリクス）
-2. 追加設定:
-   - Layer 10(PlayerHitbox) ↔ Layer 6(Ground): 無視
-   - Layer 11(EnemyHitbox) ↔ Layer 6(Ground): 無視
-   - Layer 10 ↔ Layer 11: 無視（ヒットボックス同士は衝突しない）
-
-## ScriptableObject アセット
-
-| アセット | パス | 用途 |
-|---------|------|------|
-| PlayerInfo | Assets/MyAsset/Data/PlayerInfo.asset | プレイヤーステータス |
-| BasicEnemyInfo | Assets/MyAsset/Data/BasicEnemyInfo.asset | 通常敵ステータス |
-| CompanionInfo | Assets/MyAsset/Data/CompanionInfo.asset | 仲間ステータス |
-| PLACEHOLDER_PlayerCombo1-3 | Assets/MyAsset/Data/ | プレイヤーコンボ攻撃 |
-| PLACEHOLDER_PlayerHeavy | Assets/MyAsset/Data/ | プレイヤー強攻撃 |
-| PLACEHOLDER_EnemyAttack | Assets/MyAsset/Data/ | 敵攻撃 |
-| PLACEHOLDER_BossSlam | Assets/MyAsset/Data/ | ボス叩きつけ攻撃 |
-| PLACEHOLDER_CompanionAttack | Assets/MyAsset/Data/ | 仲間攻撃 |
-
-## GameManager 構成
-
-TestSceneBuilderがシーンに配置するGameManager:
-- GameManager コンポーネント
-- AutoInputTester コンポーネント（enableOnStart = true）
-- DamagePopupController コンポーネント
-- CameraController コンポーネント（MainCameraにアタッチ）
-
-## CLIInternal メニュー項目
-
-| メニューパス | 機能 |
-|-------------|------|
-| Tools/CLIInternal/Build Test Scene | ダイアログなしでテストシーン構築 |
-| Tools/CLIInternal/Run Auto Input All | 全テスト有効でAutoInput設定 |
-| Tools/CLIInternal/Run Auto Input Combat | 戦闘系のみ有効 |
-| Tools/CLIInternal/Run Auto Input Movement | 移動系のみ有効 |
-| Tools/CLIInternal/Run Auto Input Composite | 複合入力系のみ有効 |
+遠征全体を手で確認するときは `Assets/Scenes/ExpeditionBootstrap.unity` から始める。現在の起動シーンと区画構成は [遠征の操作・検証記録](../../../../docs/reports/experiments/2026-11-25_expedition-mock-3d.md) を参照する。

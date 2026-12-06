@@ -187,7 +187,7 @@ namespace Game.Tests.PlayMode
             Assert.That(warnings, Has.Count.EqualTo(1));
             ulong lease = warnings[0].LeaseId;
 
-            GameManager.Data.GetVitals(original.Actor.Hash).currentHp = 0;
+            GameManager.Data.GetResources(original.Actor.Hash).currentHp = 0;
             Assert.That(original.IsAlive, Is.False);
             Step(k_PhysicsStep);
             Assert.That(projectiles.ActiveCount, Is.EqualTo(1));

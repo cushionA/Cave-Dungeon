@@ -189,8 +189,8 @@ namespace Game.Runtime
             _guardObservation ??= new AIObservationContext();
             _guardObservation.BeginSnapshot(observationTick, Time.fixedTime);
             SoACharaDataDic data = GameManager.Data;
-            _guardObservation.AddActor(AIActorObservation.CaptureFromSummary(owner, pose, data.GetVitals(owner.Hash),
-                data.GetActorCombatSummary(owner.Hash), data.GetFlags(owner.Hash)));
+            _guardObservation.AddActor(AIActorObservation.CaptureFromSummary(owner, pose, data.GetResources(owner.Hash),
+                data.GetVitalLimits(owner.Hash), data.GetActorCombatSummary(owner.Hash), data.GetFlags(owner.Hash)));
             if (!policy.TryChoose(_guardObservation, owner, out ActionSlot slot)) { return false; }
 
             ActionCommand command = ActionCommand.FromLegacySlot(slot);
@@ -205,7 +205,7 @@ namespace Game.Runtime
             CharacterSpatialTable spatial = GameManager.Spatial;
             if (!spatial.TryGetSampled(owner, out ActorPose3D pose, out ActorMotion3D motion, out ActorBody3D receiver)
                 || !spatial.Scenes.TryGetScene(motion.sceneSlot, out _, out PhysicsScene world)) { return false; }
-            GuardStats guard = GameManager.Data.GetCombatStats(owner.Hash).guardStats;
+            GuardStats guard = GameManager.Data.GetCombatValues(owner.Hash).guardStats;
             CharacterBelong faction = GameManager.Data.GetFlags(owner.Hash).Belong;
             Vector3 facing = pose.HorizontalForward;
             foreach (var (target, windup) in targetedMeleeWindups)

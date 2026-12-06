@@ -188,11 +188,11 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
             AssertNoDodge(100f);
 
-            GameManager.Data.GetVitals(_knight.Actor.Hash).currentStamina = k_DodgeCost - 1f;
+            GameManager.Data.GetResources(_knight.Actor.Hash).currentStamina = k_DodgeCost - 1f;
             TapShift();
             yield return new WaitForFixedUpdate();
             AssertNoDodge(k_DodgeCost - 1f);
-            GameManager.Data.GetVitals(_knight.Actor.Hash).currentStamina = 100f;
+            GameManager.Data.GetResources(_knight.Actor.Hash).currentStamina = 100f;
 
             SetKeyboard(Key.Space);
             SetKeyboard();
@@ -450,7 +450,7 @@ namespace Game.Tests.PlayMode
         {
             GameManager world = GameManager.Instance;
             ActorRef first = _knight.Actor;
-            GameManager.Data.GetVitals(first.Hash).currentStamina = 0f;
+            GameManager.Data.GetResources(first.Hash).currentStamina = 0f;
             world.SimulationTick(0.0625f, 0.0625f);
             world.SimulationTick(0.625f, 0.6875f);
             Assert.AreEqual(0f, Stamina());
@@ -460,7 +460,7 @@ namespace Game.Tests.PlayMode
             _knight.enabled = false;
             _knight.enabled = true;
             Assert.AreNotEqual(first, _knight.Actor);
-            GameManager.Data.GetVitals(_knight.Actor.Hash).currentStamina = 90f;
+            GameManager.Data.GetResources(_knight.Actor.Hash).currentStamina = 90f;
             world.SimulationTick(0.0625f, 1f);
             world.SimulationTick(0.125f, 1.125f);
             Assert.AreEqual(90f, Stamina());

@@ -18,13 +18,14 @@ namespace Game.Core
                 actor = default;
                 return false;
             }
+            CharacterBaseStats basis = _data.GetBaseStats(ownerHash);
             actor = new EquipmentActorState
             {
-                basis = _data.GetBaseStats(ownerHash),
+                basis = basis,
                 growth = _data.GetGrowth(ownerHash),
                 vitals = _data.GetVitals(ownerHash),
                 combat = _data.GetCombatStats(ownerHash),
-                intrinsicFlags = _data.GetBaseStats(ownerHash).abilityFlags,
+                intrinsicFlags = basis.abilityFlags,
                 publishedFlags = _data.GetFlags(ownerHash).AbilityFlags,
                 equipment = _data.GetEquipmentStatus(ownerHash),
             };
@@ -35,9 +36,9 @@ namespace Game.Core
         {
             if (_data.TryGetValue(ownerHash, out _))
             {
-                _data.GetBaseStats(ownerHash).abilityFlags = actor.intrinsicFlags;
+                _data.SetBaseAbilityFlags(ownerHash, actor.intrinsicFlags);
                 _data.GetGrowth(ownerHash) = actor.growth;
-                _data.GetVitals(ownerHash) = actor.vitals;
+                _data.SetVitals(ownerHash, actor.vitals);
                 _data.SetCombatStats(ownerHash, actor.combat);
                 _data.GetFlags(ownerHash).AbilityFlags = actor.publishedFlags;
                 _data.GetEquipmentStatus(ownerHash) = actor.equipment;

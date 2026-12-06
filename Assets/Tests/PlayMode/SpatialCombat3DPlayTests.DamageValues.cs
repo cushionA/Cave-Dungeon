@@ -94,7 +94,9 @@ namespace Game.Tests.PlayMode
             Settle(attacker, target);
 
             int owner = attacker.Actor.Hash;
-            GameManager.Data.GetBaseStats(owner).combat.attack = new ElementalStatus { slash = 20, pierce = 4, fire = 3 };
+            CharacterBaseStats basis = GameManager.Data.GetBaseStats(owner);
+            basis.combat.attack = new ElementalStatus { slash = 20, pierce = 4, fire = 3 };
+            GameManager.Data.SetBaseStats(owner, basis);
             GameManager.Equipment.Equip(owner, weapon);
             GameManager.Equipment.Equip(owner, core);
             ElementalStatus derived = GameManager.Data.GetCombatStats(owner).attack;
@@ -158,7 +160,9 @@ namespace Game.Tests.PlayMode
 
             int owner = attacker.Actor.Hash;
             int victim = target.Actor.Hash;
-            GameManager.Data.GetBaseStats(owner).combat.attack = new ElementalStatus { pierce = 3 };
+            CharacterBaseStats basis = GameManager.Data.GetBaseStats(owner);
+            basis.combat.attack = new ElementalStatus { pierce = 3 };
+            GameManager.Data.SetBaseStats(owner, basis);
             GameManager.Equipment.Equip(owner, new SlotDamageEquipment(EquipSlot.Weapon,
                 new EquipmentStatModifiers { attackBonus = new ElementalStatus { pierce = 10 },
                     attributes = new StatModifier { dex = 50 } }));

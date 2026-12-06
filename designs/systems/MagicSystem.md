@@ -4,7 +4,7 @@ Section: 2 — AI・仲間・連携
 ## 責務
 2つのサブシステムから構成:
 
-1. **ProjectileSystem（飛翔体基盤）**: 魔法弾、スキル衝撃波、チャージ攻撃弾、敵の遠距離攻撃を扱う。2Dと3Dの実装は発射・飛翔・命中を個別に処理し、攻撃入力の保持と命中対象の契約を共有する。
+1. **ProjectileSystem（飛翔体基盤）**: 魔法弾、スキル衝撃波、チャージ攻撃弾、敵の遠距離攻撃を扱う。3Dの発射、飛翔、命中を処理し、攻撃入力の保持と命中対象の契約を近接攻撃などと共有する。
 2. **MagicAction（魔法アクション）**: 詠唱→発動モーション→ProjectileSystemで弾丸生成、という魔法固有のフローを管理する。プレイヤー・NPC共通。
 
 WeaponSystemのスキル・チャージ攻撃もProjectileSystemを使う。魔法以外の飛翔体発射元はProjectileSystemを直接呼ぶ。
@@ -15,23 +15,22 @@ WeaponSystemのスキル・チャージ攻撃もProjectileSystemを使う。魔�
 
 ## アーキテクチャ準拠
 - SoAコンテナ経由でキャラクターデータにアクセス（GetComponent排除）
-- 2Dの弾丸の移動・寿命計算は Core に集約し、メインスレッドの固定tickから一括実行する。3Dは専用Managerが弾の移動と寿命を管理する
+- `ProjectileManager3D` が固定tickで弾の移動・寿命・接触を管理する
 - 作者入力は `AttackInfo` / `ActionDefinition`。登録時に `ActionCatalog` が値を捕捉し、発射用の値型 `MagicDefinition` を作る
 
 ## 現行実装
 
-- **2D** [ProjectileManager](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager.cs) が更新と回収を管理し、[ProjectileController](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileController.cs) が接触と移動区間の判定を渡す。
 - **3D** [ProjectileManager3D](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs) が移動、追尾、3Dの衝突判定と命中処理を行う。
 - **3D通常弾の発射** `AttackInfo` の `projectileCount` が未設定なら1発を向いている方向へ放つ。単体を指定した場合は発動時に射程と射線を確認し、照準が有効ならその方向を基準にする。複数弾は `spreadAngle` の全角に収まるよう初期方向を水平に等分し、照準の仰角は保つ。0度では指定数を同じ方向へ放ち、各弾が個別に命中する。ちょうど360度では同じ方向を重ねず全周を等分する。登録時は0〜360度の有限値を受け付ける。単体照準の追尾弾はそれぞれの初期方向から同じ標的へ旋回し、マルチロックでは有効な対象へ1発ずつ割り当てる。[3D実行と発射](../../Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs)
-- **詠唱と発射** 2Dの `Execute`、3Dの `Execute3D` は、どちらも共通アクションを開始する。`GameActionRuntime` は `ActionExecutionSystem.Changed` で行動の `Active` 到達を受け取り、実行IDを付けて各次元のマネージャーへ発射を渡す。3Dの魔法入力では `PlayerCharacterInput3D` が選択中の魔法と入力時の `ActorRef` を保持して固定更新に渡す。旧 `MagicCaster.OnFired` の購読はEditModeテストに限られる。
-- **共通契約** [AttackContext](../../Assets/MyAsset/Core/Damage/AttackContext.cs) は攻撃値・倍率・陣営・対象条件・命中時効果を世代付きの [ActorRef](../../Assets/MyAsset/Core/Common/ActorRef.cs) とともに保持する。発射済みの弾は射手の消失や同じhashの再登録後も、元の攻撃入力と発生元を使う。命中時は対象の登録世代と現在の陣営を照合する。2Dの子弾は親弾の攻撃入力を引き継ぐ。 [対象条件の共通契約](DamageSystem.md#対象条件の共通契約2026-10-27)
-- **回帰テスト** [2Dの詠唱からの発射](../../Assets/Tests/PlayMode/ActionRuntimeFlowTests.cs)、[3Dの魔法入力からの発射](../../Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs)、[射手消失・世代再利用後の攻撃入力](../../Assets/Tests/EditMode/DamageProjectileHitProcessorTests.cs)、[2Dの対象条件](../../Assets/Tests/PlayMode/ProjectileTargetPolicyPlayTests.cs)、[3Dの命中・射手消失](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs)。
+- **詠唱と発射** `Execute3D` で共通アクションを開始する。`GameActionRuntime` は行動の `Active` 到達を受け取り、実行IDを付けて3Dのマネージャーへ発射を渡す。魔法入力では `PlayerCharacterInput3D` が選択中の魔法と入力時の `ActorRef` を保持して固定更新に渡す。
+- **共通契約** [AttackContext](../../Assets/MyAsset/Core/Damage/AttackContext.cs) は攻撃値・倍率・陣営・対象条件・命中時効果を世代付きの [ActorRef](../../Assets/MyAsset/Core/Common/ActorRef.cs) とともに保持する。発射済みの弾は射手の消失や同じhashの再登録後も、元の攻撃入力と発生元を使う。命中時は対象の登録世代と現在の陣営を照合する。[対象条件の共通契約](DamageSystem.md#対象条件の共通契約2026-10-27)
+- **回帰テスト** [魔法入力からの発射](../../Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs)、[射手消失後に保持する攻撃入力](../../Assets/Tests/EditMode/ActorReferenceSnapshotTests.cs)、[3Dの命中・射手消失](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs)。
 
 3D追尾弾は `AttackInfo.projectileInfo.homingSearchRadius3D` を正に設定すると、飛翔の固定tickで弾の現在位置から自動索敵する。明示ロックが有効な間はその標的を追う。明示ロックの失効後や初めから指定がないときは、同じ物理空間で射線が通り、範囲・陣営・個体世代の条件を満たす候補を進行方向との角度、距離、個体ハッシュの順で選ぶ。自動標的が射線・範囲・対象条件を外れたら再探索し、候補がなければ現在の方向へ飛ぶ。未設定や0では従来どおり明示ロックだけを追尾する。自動索敵では明示ロックの警告を表示しない。明示ロックのリースを手動で解除した弾と、盾で反射された弾は、自動索敵を終了してその時点の方向へ進む。標的が失効して自動索敵に移った後も、飛翔中の弾に対して発行済みの明示ロックのリースを一度だけ解除できる。最初から自動索敵だけの弾には明示ロックのリースを発行しない。[3D追尾弾の索敵](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Homing.cs)
 
 ## コンポーネント構成
 
-### ProjectileSystem（2Dの構成）
+### ProjectileSystem（旧2D試作の構成）
 | コンポーネント | 責務 | MonoBehaviour? |
 |--------------|------|---------------|
 | ProjectileManager | 発射、固定tick、Coreと表示の同時回収、Prefab別表示プール | Yes |
@@ -48,7 +47,7 @@ WeaponSystemのスキル・チャージ攻撃もProjectileSystemを使う。魔�
 | ActionCatalog | 作者入力の検証と登録時snapshot | No |
 | MagicDefinition | 発射用の値データ（BulletProfile・AttackContext含む） | No (struct) |
 
-### 2Dでの利用関係
+### 旧2Dでの利用関係
 ```
 AttackInfo / ActionDefinition → ActionCatalog → GameActionRuntime
                                               ↓ Active時に1回
@@ -59,7 +58,7 @@ AttackInfo / ActionDefinition → ActionCatalog → GameActionRuntime
 
 ---
 
-## 2D実装の管理契約（2026-10-26）
+## 旧2D実装の管理契約（2026-10-26）
 
 - `GameManager` の固定tickから更新する。tick開始時点の貸出世代を対象にし、その途中で生まれた子弾は次のtickから更新する。
 - Core状態とControllerの返却はManagerの同じ経路で行う。返却予約とtick作業は貸出世代を照合し、以前の予約が再利用後の弾に作用しない。Core poolも二重返却・別poolへの返却を受け付けない。

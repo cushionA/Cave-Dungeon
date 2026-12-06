@@ -46,7 +46,7 @@ namespace Game.Tests.EditMode
                     Targets.RemoveHash(hash);
                     continue;
                 }
-                ref readonly CharacterVitals vitals = ref _data.GetVitals(hash);
+                CharacterVitals vitals = _data.GetVitals(hash);
                 ref readonly CharacterFlags flags = ref _data.GetFlags(hash);
                 if (vitals.currentHp <= 0 || flags.ActState == ActState.Dead || flags.IsVanished)
                 {

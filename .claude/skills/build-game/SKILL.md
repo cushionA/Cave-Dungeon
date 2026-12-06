@@ -27,7 +27,7 @@ argument-hint: <Platform> (Linux|Windows|WebGL|Android|iOS)
      --output Build/Mock/Expedition.x86_64 --report Build/Mock-report.json
    ```
 
-   `--mode mock` は仮素材を警告として扱い、`--scenes expedition` はタイトル・遠征本体・イベント・区画A/Bの5シーンを選択する。`--mode development` はDevelopment Buildを作り、デモ音声も開発時の配置を使う。Linuxのヘッドレス環境では、必要に応じてコマンドに `xvfb-run -a` を付ける。
+   `--mode mock` は仮素材を警告として扱い、`--scenes expedition` は起動シーン `Assets/Scenes/ExpeditionBootstrap.unity` を選択する。タイトルや遠征区画は Addressables で読み込む。`--mode development` はDevelopment Buildを作り、デモ音声も開発時の配置を使う。Linuxのヘッドレス環境では、必要に応じてコマンドに `xvfb-run -a` を付ける。
 
 4. 終了コードを確認する。成功時に `--report` へ出力するJSONで、対象プラットフォーム、シーン順、Development設定、ビルド総バイト数、同梱音声・Resourcesを確認できる。
 

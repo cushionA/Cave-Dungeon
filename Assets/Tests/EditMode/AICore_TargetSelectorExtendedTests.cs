@@ -105,7 +105,7 @@ namespace Game.Tests.EditMode
             var snapshot = new AIObservationContext();
             snapshot.BeginSnapshot(1, 0f);
             snapshot.AddActor(CaptureActor(_companionHash));
-            _data.GetVitals(_enemy1Hash).currentHp = 0;
+            _data.GetResources(_enemy1Hash).currentHp = 0;
             snapshot.AddActor(CaptureActor(_enemy1Hash, lockedByPlayer: true));
             Assert.AreEqual(0, TargetSelector.SelectTarget(select, _companionHash, snapshot, candidates),
                 "倒れた敵と、候補にあるだけで観測していない敵を除く");

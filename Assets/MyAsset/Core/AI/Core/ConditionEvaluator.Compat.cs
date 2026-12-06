@@ -64,54 +64,54 @@ namespace Game.Core
                 case AIConditionType.HpRatio:
                 {
                     int hash = ResolveTargetHash(condition.filter, ownerHash, targetHash);
-                    if (!data.TryGetValue(hash, out int _))
+                    if (!data.TryGetValue(hash, out int index))
                     {
                         return 0f;
                     }
-                    ref CharacterVitals vitals = ref data.GetVitals(hash);
-                    return vitals.maxHp > 0 ? (float)vitals.currentHp / vitals.maxHp * 100f : 0f;
+                    int maxHp = data.GetCharacterVitalLimitsByIndex(index).maxHp;
+                    return maxHp > 0 ? (float)data.GetCharacterResourcesByIndex(index).currentHp / maxHp * 100f : 0f;
                 }
 
                 case AIConditionType.MpRatio:
                 {
                     int hash = ResolveTargetHash(condition.filter, ownerHash, targetHash);
-                    if (!data.TryGetValue(hash, out int _))
+                    if (!data.TryGetValue(hash, out int index))
                     {
                         return 0f;
                     }
-                    ref CharacterVitals vitals = ref data.GetVitals(hash);
-                    return vitals.maxMp > 0 ? (float)vitals.currentMp / vitals.maxMp * 100f : 0f;
+                    int maxMp = data.GetCharacterVitalLimitsByIndex(index).maxMp;
+                    return maxMp > 0 ? data.GetCharacterResourcesByIndex(index).currentMp / maxMp * 100f : 0f;
                 }
 
                 case AIConditionType.StaminaRatio:
                 {
                     int hash = ResolveTargetHash(condition.filter, ownerHash, targetHash);
-                    if (!data.TryGetValue(hash, out int _))
+                    if (!data.TryGetValue(hash, out int index))
                     {
                         return 0f;
                     }
-                    ref CharacterVitals vitals = ref data.GetVitals(hash);
-                    return vitals.maxStamina > 0f ? vitals.currentStamina / vitals.maxStamina * 100f : 0f;
+                    float maxStamina = data.GetCharacterVitalLimitsByIndex(index).maxStamina;
+                    return maxStamina > 0f ? data.GetCharacterResourcesByIndex(index).currentStamina / maxStamina * 100f : 0f;
                 }
 
                 case AIConditionType.MpAmount:
                 case AIConditionType.StaminaAmount:
                 {
                     int hash = ResolveTargetHash(condition.filter, ownerHash, targetHash);
-                    if (!data.TryGetValue(hash, out _)) { return float.NaN; }
-                    ref CharacterVitals vitals = ref data.GetVitals(hash);
-                    return condition.conditionType == AIConditionType.MpAmount ? vitals.currentMp : vitals.currentStamina;
+                    if (!data.TryGetValue(hash, out int index)) { return float.NaN; }
+                    ref readonly CharacterResources resources = ref data.GetCharacterResourcesByIndex(index);
+                    return condition.conditionType == AIConditionType.MpAmount ? resources.currentMp : resources.currentStamina;
                 }
 
                 case AIConditionType.ArmorRatio:
                 {
                     int hash = ResolveTargetHash(condition.filter, ownerHash, targetHash);
-                    if (!data.TryGetValue(hash, out int _))
+                    if (!data.TryGetValue(hash, out int index))
                     {
                         return 0f;
                     }
-                    ref CharacterVitals vitals = ref data.GetVitals(hash);
-                    return vitals.maxArmor > 0f ? vitals.currentArmor / vitals.maxArmor * 100f : 0f;
+                    float maxArmor = data.GetCharacterVitalLimitsByIndex(index).maxArmor;
+                    return maxArmor > 0f ? data.GetCharacterResourcesByIndex(index).currentArmor / maxArmor * 100f : 0f;
                 }
 
                 case AIConditionType.Distance:

@@ -81,7 +81,7 @@ namespace Game.Tests.PlayMode
             int knightHash = knight.Actor.Hash;
             int hpBefore = GameManager.Data.GetVitals(knightHash).maxHp - 35;
             Assert.That(hpBefore, Is.Positive);
-            GameManager.Data.GetVitals(knightHash).currentHp = hpBefore;
+            GameManager.Data.GetResources(knightHash).currentHp = hpBefore;
             Assert.IsTrue(use.TryUseActive(out long action));
             ActionExecutionSystem execution = GameManager.Actions.Execution;
             Assert.IsTrue(execution.TryGetInstance(action, out ActionExecution anticipation));

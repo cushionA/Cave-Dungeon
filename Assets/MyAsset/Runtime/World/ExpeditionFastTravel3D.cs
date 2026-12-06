@@ -222,6 +222,7 @@ namespace Game.Runtime
             if (anchor == null || !anchor.gameObject.activeInHierarchy || anchor.gameObject.scene != scene
                 || !float.IsFinite(anchor.position.sqrMagnitude) || Vector3.Dot(anchor.up, Vector3.up) < 0.995f) { return false; }
 
+            // 区画ロード完了から直接呼べるため、到着地点の床をその場で同期する。
             Physics.SyncTransforms();
             Vector3 offset = Quaternion.Inverse(_knight.transform.rotation) * (_knight.Motor.FeetPosition - _knight.transform.position);
             Vector3 feet = anchor.position + anchor.rotation * offset;

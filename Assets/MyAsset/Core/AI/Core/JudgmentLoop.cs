@@ -248,7 +248,7 @@ namespace Game.Core
             targetDue = actionDue = false;
             if (_disposed || _targets != null && !_targets.IsCurrent(_owner)) { _executor.CancelCurrent(); return false; }
             if (_targets == null && _currentTargetHash != 0 && (!_data.TryGetValue(_currentTargetHash, out _)
-                || _data.GetVitals(_currentTargetHash).currentHp <= 0)) { _currentTargetHash = 0; }
+                || _data.GetResources(_currentTargetHash).currentHp <= 0)) { _currentTargetHash = 0; }
             _targetJudgeTimer -= deltaTime;
             _actionJudgeTimer -= deltaTime;
             _executor.Tick(deltaTime);

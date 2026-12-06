@@ -122,7 +122,7 @@ namespace Game.Tests.PlayMode
             boundary.SendMessage("OnTriggerEnter", knight.Body);
             Assert.IsTrue(streaming.Orchestrator.TryActivateLoadedArea(_origin.name));
 
-            GameManager.Data.GetVitals(original.Hash).currentHp = 0;
+            GameManager.Data.GetResources(original.Hash).currentHp = 0;
             GameManager.Data.GetFlags(original.Hash).ActState = ActState.Dead;
             GameManager.Events.FireCharacterDeath(original, default);
             Assert.AreEqual(0, TrackedBoundaryPlayers(boundary), "Death must clean up even without Stay or Exit.");

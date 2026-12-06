@@ -34,6 +34,7 @@ namespace Game.Runtime
         {
             instanceId = 0;
             if (owner == null || attack == null) { return false; }
+            // 発令・行動の同期通知中に遮蔽物が動くことがあるため、装置へ向かう弾の受付で再検査する。
             Physics.SyncTransforms();
             if (!TryGetExplosiveShot3D(owner, attack, selection, out int definitionId)) { return false; }
             // 攻撃枠と行動の世代検証は観測した敵を使い、弾が向かう爆発物は別に捕捉する。
@@ -70,7 +71,7 @@ namespace Game.Runtime
                 || entry.attack3D.shape != AttackShape3D.Projectile || entry.multiLockRange > 0f) { return false; }
             if (requireResources)
             {
-                ref readonly CharacterVitals vitals = ref _data.GetVitals(actor.Hash);
+                ref readonly CharacterResources vitals = ref _data.GetResources(actor.Hash);
                 if (vitals.currentStamina < entry.definition.staminaCost || vitals.currentMp < entry.definition.mpCost) { return false; }
             }
             MagicDefinition magic = entry.CreateMagic();
@@ -100,6 +101,7 @@ namespace Game.Runtime
             ProjectileManager3D manager = GameManager.Projectiles3D;
             if (manager == null || !AttackContext.CanFinishAcceptedCast(context.Owner, current)
                 || !Execution.CanApplyExecutionEffects(current.instanceId)) { return; }
+            // 予備動作を挟んだ発射時点の遮蔽を反映する。
             Physics.SyncTransforms();
             if (!aim.TryGetLaunchDirection(owner, combat.attack3D, combat.magic.bulletProfile, context,
                 out Vector3 direction)) { return; }
