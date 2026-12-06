@@ -47,17 +47,18 @@ namespace Game.Runtime
             combat.repeat3D = new SpatialRepeat(context, owner.gameObject.scene.GetPhysicsScene(),
                 combat.attack.repeatHits, targetLimit, ground, current.phaseElapsed);
             _repeatingSpatialActions.Add(current.instanceId);
+            // 行動通知は共有tickの外でも発火し、発動処理が直後に初回の判定を行う。
             Physics.SyncTransforms();
         }
 
-        private void TickSpatialRepeats()
+        private bool TickSpatialRepeats()
         {
-            if (_repeatingSpatialActions.Count == 0 || _tickingSpatialRepeats) { return; }
+            if (_repeatingSpatialActions.Count == 0 || _tickingSpatialRepeats) { return false; }
 
             _tickingSpatialRepeats = true;
             _repeatTickSnapshot.AddRange(_repeatingSpatialActions);
             _repeatTickSnapshot.Sort();
-            bool physicsSynced = false;
+            bool transformsCurrent = false;
             try
             {
                 foreach (long instanceId in _repeatTickSnapshot)
@@ -69,33 +70,26 @@ namespace Game.Runtime
                         || !CanContinueSpatialRepeat(owner, combat)
                         || combat.repeat3D.hits.IsExhausted)
                     {
-                        EndSpatialRepeat(instanceId, combat);
+                        transformsCurrent &= !EndSpatialRepeat(instanceId, combat);
                         continue;
                     }
 
                     bool ground = combat.attack3D.shape == AttackShape3D.GroundArea;
                     if (ground && !combat.groundAttack3D.BelongsTo(combat.repeat3D.world))
                     {
-                        EndSpatialRepeat(instanceId, combat);
+                        transformsCurrent &= !EndSpatialRepeat(instanceId, combat);
                         continue;
                     }
 
                     if (current.phaseElapsed <= combat.repeat3D.sampledPhaseTime) { continue; }
                     combat.repeat3D.sampledPhaseTime = current.phaseElapsed;
-                    if (!physicsSynced)
-                    {
-                        Physics.SyncTransforms();
-                        physicsSynced = true;
-                    }
+                    if (!transformsCurrent) { Physics.SyncTransforms(); }
 
-                    if (ground)
-                    {
-                        ResolveGroundAttack3D(owner, combat, combat.repeat3D.context, current.phaseElapsed);
-                    }
-                    else
-                    {
-                        ResolveMelee3D(owner, combat, combat.repeat3D.context, current.phaseElapsed);
-                    }
+                    // 被弾・起爆の購読者は遮蔽物を動かせる。次の空間判定へそのまま同期結果を渡さない。
+                    bool dispatchedEffects = ground
+                        ? ResolveGroundAttack3D(owner, combat, combat.repeat3D.context, current.phaseElapsed)
+                        : ResolveMelee3D(owner, combat, combat.repeat3D.context, current.phaseElapsed);
+                    transformsCurrent = !dispatchedEffects;
                 }
             }
             finally
@@ -103,12 +97,16 @@ namespace Game.Runtime
                 _repeatTickSnapshot.Clear();
                 _tickingSpatialRepeats = false;
             }
+            return transformsCurrent;
         }
 
-        private void EndSpatialRepeat(long instanceId, CombatExecution combat)
+        private bool EndSpatialRepeat(long instanceId, CombatExecution combat)
         {
             _repeatingSpatialActions.Remove(instanceId);
-            if (combat != null) { ClearGroundWarning(combat); }
+            if (combat == null) { return false; }
+            bool hidesWarning = combat.groundImpactWarning.GameObject != null;
+            ClearGroundWarning(combat);
+            return hidesWarning;
         }
 
         private bool CanContinueSpatialRepeat(CharacterActor3D owner, CombatExecution combat)
@@ -124,15 +122,16 @@ namespace Game.Runtime
         private static bool CanRegisterSpatialHit(CombatExecution combat, ActorRef target, float phaseTime) =>
             combat.repeat3D == null || combat.repeat3D.hits.CanRegisterHit(target, phaseTime);
 
-        private void ApplySpatialHit(CharacterActor3D owner, CharacterActor3D target, CombatExecution combat,
+        private bool ApplySpatialHit(CharacterActor3D owner, CharacterActor3D target, CombatExecution combat,
             in AttackContext context, Vector3 origin, float phaseTime)
         {
             if (combat.repeat3D != null && (!CanContinueSpatialRepeat(owner, combat)
                 || !combat.repeat3D.hits.TryRegisterHit(target.Actor, phaseTime)))
             {
-                return;
+                return false;
             }
             ApplyHit3D(target, combat.attack, context, origin);
+            return true;
         }
     }
 }

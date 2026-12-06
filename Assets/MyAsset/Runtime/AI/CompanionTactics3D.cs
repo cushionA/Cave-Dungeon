@@ -334,6 +334,7 @@ namespace Game.Runtime
             BuiltActorRows = 0;
 #endif
             ActionTargetSelection playerLocks = default;
+            // この評価は共有tickの前や手動でも動き、同じ固定更新で直後に移動と接地判定を行う。
             if (scanActors || _judgment.RequiresNearbyHostileProjectileCount) { Physics.SyncTransforms(); }
             bool hasOwner = spatial.TryGetSampled(_ownerRef, out ActorPose3D ownerPose,
                 out ActorMotion3D ownerMotion, out ActorBody3D ownerBody);

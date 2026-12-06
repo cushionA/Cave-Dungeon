@@ -215,13 +215,18 @@ namespace Game.Runtime
             _spatialSampler.SampleAll();
         }
 
-        void ISimulationTickWorld.AdvanceSharedSimulation(float deltaTime, float currentTime)
+        bool ISimulationTickWorld.AdvanceSimulationActions(float deltaTime, float currentTime)
         {
             _core.StatusEffects.Tick(deltaTime, s_PeriodicDamageBarrier);
             _core.Actions.Tick(deltaTime);
-            _actions.Tick();
-            ProjectileManager3D projectiles3D = Projectiles3D;
-            if (projectiles3D != null) { projectiles3D.SimulationTick(deltaTime); }
+            return _actions.TickSimulationActions();
+        }
+
+        void ISimulationTickWorld.AdvanceSimulationProjectiles(float deltaTime, bool transformsCurrent)
+            => Projectiles3D?.SimulationTick(deltaTime, transformsCurrent);
+
+        void ISimulationTickWorld.CompleteSimulationTick(float deltaTime)
+        {
             for (int i = 0; i < _simulationActors.Count; i++)
             {
                 ActorRef actor = _simulationActors[i];

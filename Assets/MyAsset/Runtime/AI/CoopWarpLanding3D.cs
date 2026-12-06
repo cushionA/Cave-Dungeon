@@ -27,6 +27,7 @@ namespace Game.Runtime
             if (!LevelStreamingController.CanUseExpeditionScene(origin, area)
                 || origin.GetPhysicsScene() != area.GetPhysicsScene()) { return false; }
 
+            // 連携入力は共有tickの外からも届くため、着地点を探す前に現在の床を反映する。
             Physics.SyncTransforms();
             Vector3 forward = Vector3.ProjectOnPlane(anchor.Motor.Facing, Vector3.up).normalized;
             if (forward.sqrMagnitude < 0.99f) { return false; }

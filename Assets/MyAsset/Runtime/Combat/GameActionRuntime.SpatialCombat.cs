@@ -433,7 +433,7 @@ namespace Game.Runtime
             }
         }
 
-        private void ResolveMelee3D(CharacterActor3D owner, CombatExecution combat, in AttackContext context, float phaseTime)
+        private bool ResolveMelee3D(CharacterActor3D owner, CombatExecution combat, in AttackContext context, float phaseTime)
         {
             AttackProfile3D profile = combat.attack3D;
             Vector3 origin = owner.Body.bounds.center;
@@ -506,27 +506,29 @@ namespace Game.Runtime
             }
             if (nearest != null)
             {
-                ApplySpatialHit(owner, nearest, combat, context, origin, phaseTime);
+                return ApplySpatialHit(owner, nearest, combat, context, origin, phaseTime);
             }
-            else if (nearestProp != null && Execution.CanApplyExecutionEffects(combat.attack.actionInstanceId)
+            if (nearestProp != null && Execution.CanApplyExecutionEffects(combat.attack.actionInstanceId)
                 && Execution.TryGetInstance(combat.attack.actionInstanceId, out ActionExecution current)
                 && current.ownerRef == context.Owner && current.phase == AnimationPhase.Active)
             {
-                nearestProp.TryDetonate(context, world);
+                return nearestProp.TryDetonate(context, world);
             }
-            if (!multiLock) { return; }
+            if (!multiLock) { return false; }
+            bool dispatchedEffects = false;
             for (int i = 0; i < combat.multiLockTargets.Count; i++)
             {
                 if (combat.repeat3D != null && !CanContinueSpatialRepeat(owner, combat)) { break; }
                 ActorRef mark = combat.multiLockTargets[i];
                 if (hits.Contains(mark) && MultiLockTargeting3D.TryGetActor(mark, out CharacterActor3D target))
                 {
-                    ApplySpatialHit(owner, target, combat, context, origin, phaseTime);
+                    dispatchedEffects |= ApplySpatialHit(owner, target, combat, context, origin, phaseTime);
                 }
             }
+            return dispatchedEffects;
         }
 
-        private void ResolveGroundAttack3D(CharacterActor3D owner, CombatExecution combat, in AttackContext context, float phaseTime)
+        private bool ResolveGroundAttack3D(CharacterActor3D owner, CombatExecution combat, in AttackContext context, float phaseTime)
         {
             PhysicsScene world = owner.gameObject.scene.GetPhysicsScene();
             List<int> hashes = combat.repeat3D?.hashes ?? new List<int>();
@@ -545,6 +547,7 @@ namespace Game.Runtime
                 }
             }
 
+            bool dispatchedEffects = false;
             foreach (ActorRef actor in eligible)
             {
                 if (combat.repeat3D != null && !CanContinueSpatialRepeat(owner, combat)) { break; }
@@ -552,9 +555,10 @@ namespace Game.Runtime
                     && CanHit3D(target, world, combat.attack3D.targetLayers, context)
                     && combat.groundAttack3D.Contains(target))
                 {
-                    ApplySpatialHit(owner, target, combat, context, combat.groundAttack3D.Center, phaseTime);
+                    dispatchedEffects |= ApplySpatialHit(owner, target, combat, context, combat.groundAttack3D.Center, phaseTime);
                 }
             }
+            return dispatchedEffects;
         }
 
         private bool CanHit3D(CharacterActor3D target, PhysicsScene world, LayerMask layers, in AttackContext context)

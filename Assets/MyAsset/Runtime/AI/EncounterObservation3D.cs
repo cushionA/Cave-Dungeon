@@ -251,6 +251,7 @@ namespace Game.Runtime
             if (_candidates.Count == 0) { return; }
             _candidates.Sort(s_CompareCandidates);
             Mark(CaptureStep.SyncBegin);
+            // 遭遇の観測は共有tickの前にも単独で実行されるため、その場で射線を同期する。
             Physics.SyncTransforms();
             Mark(CaptureStep.SyncEnd);
             foreach ((float distanceSquared, ActorRef actor) candidate in _candidates)

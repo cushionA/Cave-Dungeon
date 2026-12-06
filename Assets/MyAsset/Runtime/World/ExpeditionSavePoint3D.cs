@@ -216,6 +216,7 @@ namespace Game.Runtime
                 body.enabled = true;
                 motor.enabled = true;
             }
+            // ロード直後の移動を、次の固定tickを待たずに物理と空間表へ反映する。
             Physics.SyncTransforms();
             GameManager.SampleCharacterSpatial(knight);
         }

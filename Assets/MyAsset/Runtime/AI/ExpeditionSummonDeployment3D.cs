@@ -501,6 +501,7 @@ namespace Game.Runtime
         {
             PhysicsScene world = scene.GetPhysicsScene();
             if (!world.IsValid()) { return false; }
+            // 出撃の確定時に、その時点の床と空き場所を確認する。
             Physics.SyncTransforms();
             int blockingLayers = obstructionLayers.value | (1 << _sister.gameObject.layer)
                 | OccupiedLayers(_normal) | OccupiedLayers(_reinforcements);
