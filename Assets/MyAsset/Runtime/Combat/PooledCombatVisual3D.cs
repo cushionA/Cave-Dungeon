@@ -11,6 +11,9 @@ namespace Game.Runtime
 
     internal sealed class PooledCombatVisual3D
     {
+        /// <summary>区画・プレハブごとに待機させておく表示の上限。超えて返却された分は破棄する。</summary>
+        internal const int k_MaxIdlePerPrefab = 32;
+
         private readonly struct Particles
         {
             internal readonly ParticleSystem System;

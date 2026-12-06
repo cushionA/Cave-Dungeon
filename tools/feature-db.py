@@ -9,7 +9,7 @@ Usage:
   python feature-db.py get <name>                    # Get single feature
   python feature-db.py set-call-path <name> --file <JSON> # Register or replace an ordered call path
   python feature-db.py import-call-paths --file designs/call-paths.json [--create-missing-features]
-  python feature-db.py check-call-path-references  # Check connected manifest references against Git
+  python feature-db.py check-call-path-references  # Check connected manifest files against Git and step members against C# sources
   python feature-db.py call-paths [name]             # Show implementation, connection, evidence and stale paths
   python feature-db.py list [--status <status>] [--section <id>]  # List features
   python feature-db.py add-asset ID FEATURE TYPE DESCRIPTION [--path PATH] [--target OBJECT COMPONENT PROPERTY]
@@ -240,7 +240,42 @@ def check_call_path_references():
                 missing.append(f"{name}/{payload['key']}: {file}")
     if missing:
         raise ValueError('Connected call paths reference files missing from the Git checkout:\n' + '\n'.join(missing))
+    unknown = []
+    for name, payload in entries:
+        if payload['implementation_status'] != 'implemented' or payload['connection_status'] != 'connected':
+            continue
+        for step in payload['steps']:
+            for member in _missing_step_members(step):
+                unknown.append(f"{name}/{payload['key']}: {step['file']} has no {member}")
+    if unknown:
+        raise ValueError('Connected call path steps name members missing from their files:\n' + '\n'.join(unknown))
     print(f'Checked references for {connected} connected call paths')
+
+
+_CALL_PATH_DOTTED_NAME = re.compile(r'[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*')
+
+
+def _missing_step_members(step):
+    """C#の段で `型.メンバー` 形式の名前が、そのファイルか同じ型の partial ファイルにあるかを調べる。
+
+    説明文を含む記法（空白・括弧・コロンを含む部分）と、ファイル名だけでファイル全体を指す段は検査しない。
+    """
+    file = step['file']
+    if not file.endswith('.cs'):
+        return []
+    path = PROJECT_ROOT / file
+    type_name = path.name.split('.')[0]
+    sources = [path] + sorted(p for p in path.parent.glob(f'{type_name}.*.cs') if p != path)
+    text = '\n'.join(source.read_text(encoding='utf-8-sig') for source in sources)
+    missing = []
+    for part in step['symbol'].split(' / '):
+        part = part.strip()
+        if _CALL_PATH_DOTTED_NAME.fullmatch(part) is None or part == path.stem:
+            continue
+        member = part.rsplit('.', 1)[-1]
+        if re.search(rf'\b{re.escape(member)}\b', text) is None:
+            missing.append(part)
+    return missing
 
 
 def _read_call_paths(conn, name=None):

@@ -103,6 +103,29 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ProjectileVisuals3D_VolleyAboveIdleLimit_DestroysVisualsBeyondTheLimit()
+        {
+            CharacterActor3D owner = CreateActor(_room, "Volley caster", Vector3.zero);
+            GameObject template = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            SceneManager.MoveGameObjectToScene(template, _room);
+            yield return null;
+            ProjectileManager3D manager = GameManager.Projectiles3D;
+            MagicDefinition magic = VisualTestMagic(template);
+            magic.bulletCount = PooledCombatVisual3D.k_MaxIdlePerPrefab + 8;
+
+            manager.SpawnSpread(_room, Vector3.up, Vector3.forward, 40f, new AttackProfile3D { projectileRadius = 0.12f },
+                magic, default, VisualTestContext(owner), default, default);
+            Assert.That(VisualRoots(_room).Count(root => root.activeSelf), Is.EqualTo(magic.bulletCount));
+            manager.SimulationTick(0.2f);
+            Assert.That(manager.ActiveCount, Is.Zero);
+            yield return null;
+
+            GameObject[] idle = VisualRoots(_room).ToArray();
+            Assert.That(idle.Length, Is.EqualTo(PooledCombatVisual3D.k_MaxIdlePerPrefab));
+            Assert.That(idle.All(root => !root.activeSelf), Is.True);
+        }
+
+        [UnityTest]
         public IEnumerator ProjectileVisuals3D_AddressableViewAndHitCue_UseWorldPreloadAcrossRoomUnload()
         {
             const string boltGuid = "d5a11a461223b1241986230b56e5e789";

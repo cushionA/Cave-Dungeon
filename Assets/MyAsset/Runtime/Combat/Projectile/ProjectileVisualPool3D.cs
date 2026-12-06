@@ -55,7 +55,8 @@ namespace Game.Runtime
             if (!_prewarmed.Add(prefab)) { return; }
             Stack<Presenter> idle = GetIdleStack(prefab);
             if (idle == null) { return; }
-            while (idle.Count < count) { idle.Push(CreateVisual(prefab, idle)); }
+            int target = Mathf.Min(count, PooledCombatVisual3D.k_MaxIdlePerPrefab);
+            while (idle.Count < target) { idle.Push(CreateVisual(prefab, idle)); }
         }
 
         private Stack<Presenter> GetIdleStack(GameObject prefab)
@@ -76,7 +77,7 @@ namespace Game.Runtime
             presenter.State?.Clear();
             presenter.Root.SetActive(false);
             if (presenter.Root == null) { return; }
-            if (presenter.Idle == null || _disposed)
+            if (presenter.Idle == null || _disposed || presenter.Idle.Count >= PooledCombatVisual3D.k_MaxIdlePerPrefab)
             {
                 Object.Destroy(presenter.Root);
                 return;

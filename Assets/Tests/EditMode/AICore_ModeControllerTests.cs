@@ -315,5 +315,71 @@ namespace Game.Tests.EditMode
             Assert.IsTrue(controller.Resolve(5, canCancel: true, minDwellTicks: 0));
             Assert.AreEqual(2, controller.CurrentModeIndex);
         }
+
+        // ushort の実行時IDを使い切る回数（65,534）を超えて戦術を入れ替える。
+        private const int k_TacticSwapsBeyondIdLimit = 66000;
+
+        [Test]
+        public void ModeController_AlternatingTactics_ReusesIdsBeyondRuntimeLimit()
+        {
+            ModeController controller = new ModeController(new JudgmentLoop(new ActionExecutor(), null, 1));
+            AIMode[] tacticA = { new AIMode { decisionModeId = "a-1" }, new AIMode { decisionModeId = "a-2" } };
+            AIMode[] tacticB = { new AIMode { decisionModeId = "b-1" }, new AIMode { decisionModeId = "b-2" } };
+            controller.SetModes(tacticA, null);
+            Assert.IsTrue(controller.TryGetModeId("a-2", out ushort firstA));
+
+            for (int i = 0; i < k_TacticSwapsBeyondIdLimit; i++)
+            {
+                controller.SetModes(i % 2 == 0 ? tacticB : tacticA, null, tick: i);
+            }
+
+            Assert.IsTrue(controller.TryGetModeId("a-2", out ushort laterA));
+            Assert.AreEqual(firstA, laterA);
+            Assert.IsFalse(controller.TryGetModeId("b-1", out _));
+        }
+
+        [Test]
+        public void ModeController_NewModesBeyondRuntimeLimit_ReclaimIdsWithoutTouchingCurrentMode()
+        {
+            ModeController controller = new ModeController(new JudgmentLoop(new ActionExecutor(), null, 1));
+            AIMode kept = new AIMode { decisionModeId = "kept" };
+            controller.SetModes(new[] { kept }, null);
+            ushort keptId = controller.CurrentModeId;
+
+            for (int i = 0; i < k_TacticSwapsBeyondIdLimit; i++)
+            {
+                AIMode fresh = new AIMode { decisionModeId = "fresh-" + i };
+                controller.SetModes(new[] { kept, fresh }, null, tick: i, preserveCurrentMode: true);
+
+                Assert.IsTrue(controller.TryGetModeId(1, out ushort freshId));
+                Assert.AreNotEqual(keptId, freshId);
+                Assert.AreNotEqual(0, freshId);
+            }
+
+            Assert.AreEqual(keptId, controller.CurrentModeId);
+            Assert.AreEqual(0, controller.CurrentModeIndex);
+        }
+
+        [Test]
+        public void ModeController_ReclaimedId_DoesNotApplyProposalForRemovedMode()
+        {
+            ModeController controller = new ModeController(new JudgmentLoop(new ActionExecutor(), null, 1));
+            AIMode kept = new AIMode { decisionModeId = "kept" };
+            AIMode removed = new AIMode { decisionModeId = "removed" };
+            controller.SetModes(new[] { kept, removed }, null);
+            Assert.IsTrue(controller.TryGetModeId("removed", out ushort removedId));
+            Assert.IsTrue(controller.Submit(new ModeProposal(removedId, ModeProposalSource.Order), 1));
+
+            for (int i = 0; i < k_TacticSwapsBeyondIdLimit; i++)
+            {
+                controller.SetModes(new[] { kept, new AIMode { decisionModeId = "fresh-" + i } }, null, tick: i + 2,
+                    preserveCurrentMode: true);
+            }
+
+            int tick = k_TacticSwapsBeyondIdLimit + 2;
+            Assert.IsFalse(controller.TryGetModeId("removed", out _));
+            Assert.IsFalse(controller.Resolve(tick, canCancel: true, minDwellTicks: 0));
+            Assert.AreEqual("kept", controller.CurrentMode.decisionModeId);
+        }
     }
 }

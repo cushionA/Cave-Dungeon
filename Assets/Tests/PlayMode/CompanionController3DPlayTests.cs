@@ -1147,6 +1147,50 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(2, tactics.ActiveModeIndex, "The still-active order can apply once manual priority expires.");
         }
 
+        [UnityTest]
+        public IEnumerator TacticsEvaluate_OrderEndsDuringManualMode_KeepsManualModeAfterExpiry()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.right, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            using CompanionTactics3D tactics = new CompanionTactics3D(sister, knight, GameManager.Actions, null, 8f, 0, 1f);
+            AIMode baseline = new AIMode { decisionModeId = "base", defaultActionIndex = -1 };
+            AIMode manual = new AIMode { decisionModeId = "manual", defaultActionIndex = -1 };
+            AIMode ordered = new AIMode { decisionModeId = "order", defaultActionIndex = -1 };
+            tactics.SetConfig(new CompanionAIConfig { modes = new[] { baseline, manual, ordered } });
+            Assert.IsTrue(tactics.Evaluate(Time.fixedDeltaTime, 1, 2, permitModeChange: true, evaluateActions: false));
+            Assert.AreEqual(2, tactics.ActiveModeIndex);
+
+            const float duration = 0.1f;
+            tactics.SetManualMode(manual.decisionModeId, duration);
+            tactics.Evaluate(Time.fixedDeltaTime, 1, 2, permitModeChange: true, evaluateActions: false);
+            Assert.AreEqual(1, tactics.ActiveModeIndex);
+            tactics.Evaluate(Time.fixedDeltaTime, 0, 0, permitModeChange: true, evaluateActions: false);
+            Assert.AreEqual(1, tactics.ActiveModeIndex, "The order ends while the manual mode still takes priority.");
+
+            yield return new WaitForSeconds(duration * 2f);
+
+            tactics.Evaluate(Time.fixedDeltaTime);
+            tactics.Evaluate(Time.fixedDeltaTime);
+            Assert.AreEqual(1, tactics.ActiveModeIndex, "Manual expiry keeps the selected mode instead of restoring the pre-order mode.");
+        }
+
+        [Test]
+        public void TacticsEvaluate_OrderEndsWithoutManualMode_RestoresPreOrderMode()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.right, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            using CompanionTactics3D tactics = new CompanionTactics3D(sister, knight, GameManager.Actions, null, 8f, 0, 1f);
+            AIMode baseline = new AIMode { decisionModeId = "base", defaultActionIndex = -1 };
+            AIMode ordered = new AIMode { decisionModeId = "order", defaultActionIndex = -1 };
+            tactics.SetConfig(new CompanionAIConfig { modes = new[] { baseline, ordered } });
+            Assert.IsTrue(tactics.Evaluate(Time.fixedDeltaTime, 1, 1, permitModeChange: true, evaluateActions: false));
+            Assert.AreEqual(1, tactics.ActiveModeIndex);
+
+            tactics.Evaluate(Time.fixedDeltaTime, 0, 0, permitModeChange: true, evaluateActions: false);
+
+            Assert.AreEqual(0, tactics.ActiveModeIndex);
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void TacticsEvaluate_DeferredConfigRelease_AppliesOnlyTheLatestRequestedMode(bool replaceConfig)
