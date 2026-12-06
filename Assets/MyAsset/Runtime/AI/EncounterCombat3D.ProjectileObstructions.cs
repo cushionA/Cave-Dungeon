@@ -90,7 +90,7 @@ namespace Game.Runtime
         }
 
         private bool TryMoveFromObstructedShot(EncounterCombatant3D member, in EncounterSighting3D sighting,
-            GameActionRuntime actions, out Vector3 move)
+            ActorRef primaryTarget, GameActionRuntime actions, out Vector3 move)
         {
             move = Vector3.zero;
             BlockedShot blocked = member.ProjectileBlocked;
@@ -99,14 +99,15 @@ namespace Game.Runtime
             ProjectileManager3D projectiles = GameManager.Projectiles3D;
             Vector3 feet = shooter.Motor.FeetPosition;
             if (blocked.EncounterGeneration != _projectileFeedbackGeneration
-                || blocked.Context.Owner != shooter.Actor || blocked.Target != sighting.Target
+                || blocked.Context.Owner != shooter.Actor
                 || blocked.Attack != member.Attack || Faction(shooter) != blocked.Context.Belong
+                || (blocked.Target != sighting.Target && sighting.Target == primaryTarget)
                 || !blocked.Destination.HasValue && !CloseTo(feet, blocked.FeetAtPlan))
             {
                 member.ProjectileBlocked = default;
                 return false;
             }
-            if (projectiles == null || !TargetAtReport(sighting)) { return false; }
+            if (blocked.Target != sighting.Target || projectiles == null || !TargetAtReport(sighting)) { return false; }
 
             if (actions.IsPrimaryExecuting(shooter.Actor.Hash)) { return true; }
             if (Time.fixedTime < blocked.RetryAt) { return false; }

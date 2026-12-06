@@ -793,6 +793,7 @@ namespace Game.Runtime
                 Vector3 offset = sighting.Position - actor.Motor.FeetPosition;
                 if (offset.sqrMagnitude <= member.AttackRange * member.AttackRange && TargetAtReport(sighting))
                 {
+                    ActorRef primaryTarget = sighting.Target;
                     if (_attackSlots.IsTargetReservedByOther(sighting.Target, owner) && !HasTargetOrder(faction, owner)
                         && !actions.IsPrimaryExecuting(owner.Hash)
                         && TryChooseUnreservedAttackTarget(faction, actor, member.AttackRange, out EncounterSighting3D alternate))
@@ -800,7 +801,7 @@ namespace Game.Runtime
                         sighting = alternate;
                         offset = sighting.Position - actor.Motor.FeetPosition;
                     }
-                    if (fixedStation || !TryMoveFromObstructedShot(member, sighting, actions, out move))
+                    if (fixedStation || !TryMoveFromObstructedShot(member, sighting, primaryTarget, actions, out move))
                     {
                         TryStartObservedAttack(actor, sighting, member.Attack, member.AttackRange, actions, offset);
                         _approachRoutes?.Remove(owner);
@@ -851,7 +852,7 @@ namespace Game.Runtime
                     if (routeTarget.Target != sighting.Target && offset.sqrMagnitude <= member.AttackRange * member.AttackRange)
                     {
                         if (!_attackSlots.IsTargetReserved(routeTarget.Target)
-                            && !TryMoveFromObstructedShot(member, routeTarget, actions, out move)
+                            && !TryMoveFromObstructedShot(member, routeTarget, sighting.Target, actions, out move)
                             && TryStartObservedAttack(actor, routeTarget, member.Attack, member.AttackRange, actions, offset))
                         {
                             _approachRoutes.Remove(owner);
