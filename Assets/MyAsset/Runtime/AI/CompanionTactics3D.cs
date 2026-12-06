@@ -139,12 +139,6 @@ namespace Game.Runtime
             {
                 _modes.Submit(new ModeProposal(modeId, ModeProposalSource.Order), _modeTick);
             }
-            else if (attempt == 0 && _modeAttempt != 0 && HasManualPriority())
-            {
-                // 号令の終了時に手動が有効なら、手動で選んだモードを残す。号令前のモードへは戻さない。
-                _modeAttempt = 0;
-                _modes.Withdraw(ModeProposalSource.Order);
-            }
             else if (attempt == 0 && _modeAttempt != 0)
             {
                 _modes.Submit(new ModeProposal(_modeBeforeOrder, ModeProposalSource.Order), _modeTick);
@@ -154,9 +148,6 @@ namespace Game.Runtime
                 _modes.Withdraw(ModeProposalSource.Order);
             }
         }
-
-        private bool HasManualPriority()
-            => _modes.TryGetPendingMode(_modeTick, out ModeProposal proposal) && proposal.Source == ModeProposalSource.Manual;
 
         private void ApplyConfig(CompanionAIConfig config, bool preserveCurrentMode = false)
         {
@@ -307,6 +298,15 @@ namespace Game.Runtime
                 waitForBoundary |= !canChange;
                 return false;
             }
+
+            if (orderAttempt == 0 && _modeAttempt != 0 && proposal.Source == ModeProposalSource.Manual)
+            {
+                // 手動が適用されるまでは、期限切れに備えて号令の復帰先を保持する。
+                _modeAttempt = 0;
+                _modes.Withdraw(ModeProposalSource.Order);
+                return false;
+            }
+
             if (_modes.State.Source != ModeProposalSource.Order || _modes.CurrentModeId != proposal.ModeId
                 || proposal.Source != ModeProposalSource.Order) { return false; }
 

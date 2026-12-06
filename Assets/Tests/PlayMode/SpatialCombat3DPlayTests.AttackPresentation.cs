@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
@@ -151,6 +152,33 @@ namespace Game.Tests.PlayMode
             CollectionAssert.AreEquivalent(first, FindCueSources(clip));
             yield return SceneManager.UnloadSceneAsync(_room);
             foreach (AudioSource source in first) { Assert.That(source == null, Is.True); }
+        }
+
+        [UnityTest]
+        public IEnumerator AttackPresentation3D_BurstAboveIdleLimit_DestroysEffectsBeyondTheLimit()
+        {
+            const string prefabName = "Burst hit effect";
+            GameObject prefab = new(prefabName);
+            SceneManager.MoveGameObjectToScene(prefab, _otherRoom);
+            AttackPresentationCue cue = new(prefab, null);
+            int limit = PooledCombatVisual3D.k_MaxIdlePerPrefab;
+            int count = limit + 8;
+            for (int i = 0; i < count; i++)
+            {
+                AttackPresentation3D.Play(_room, Vector3.right * i, Quaternion.identity, cue);
+            }
+
+            GameObject pool = _room.GetRootGameObjects().Single(root => root.name == "[Attack Presentation 3D]");
+            GameObject[] effects = pool.transform.Cast<Transform>()
+                .Where(child => child.name == prefabName + "(Clone)").Select(child => child.gameObject).ToArray();
+            Assert.That(effects, Has.Length.EqualTo(count));
+            Assert.That(effects.All(effect => effect.activeSelf), Is.True);
+
+            yield return new WaitForSeconds(1.3f);
+            yield return null;
+
+            Assert.That(effects.Count(effect => effect != null), Is.EqualTo(limit));
+            Assert.That(effects.All(effect => effect == null || !effect.activeSelf), Is.True);
         }
 
         [UnityTest, Performance]

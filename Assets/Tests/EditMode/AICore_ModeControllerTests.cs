@@ -360,26 +360,70 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(0, controller.CurrentModeIndex);
         }
 
+        [TestCase(ushort.MaxValue - 1)]
+        [TestCase(ushort.MaxValue)]
+        public void ModeController_ConfigurationExceedsAvailableIds_KeepsExistingModeIds(int count)
+        {
+            ModeController controller = new ModeController(new JudgmentLoop(new ActionExecutor(), null, 1));
+            AIMode first = new AIMode { decisionModeId = "first" };
+            AIMode second = new AIMode { decisionModeId = "second" };
+            controller.SetModes(new[] { first, second }, null);
+            ushort firstId = controller.CurrentModeId;
+            Assert.IsTrue(controller.TryGetModeId(second.decisionModeId, out ushort secondId));
+            AIMode[] tooMany = new AIMode[count];
+            for (int i = 0; i < tooMany.Length; i++)
+            {
+                tooMany[i] = new AIMode { decisionModeId = "fresh-" + i };
+            }
+
+            Assert.Throws<System.InvalidOperationException>(() => controller.SetModes(tooMany, null));
+            controller.SetModes(new[] { second, first }, null, preserveCurrentMode: true);
+
+            Assert.AreEqual(firstId, controller.CurrentModeId);
+            Assert.AreEqual(first.decisionModeId, controller.CurrentMode.decisionModeId);
+            Assert.IsTrue(controller.TryGetModeId(second.decisionModeId, out ushort reorderedSecondId));
+            Assert.AreEqual(secondId, reorderedSecondId);
+        }
+
         [Test]
         public void ModeController_ReclaimedId_DoesNotApplyProposalForRemovedMode()
         {
             ModeController controller = new ModeController(new JudgmentLoop(new ActionExecutor(), null, 1));
             AIMode kept = new AIMode { decisionModeId = "kept" };
-            AIMode removed = new AIMode { decisionModeId = "removed" };
-            controller.SetModes(new[] { kept, removed }, null);
-            Assert.IsTrue(controller.TryGetModeId("removed", out ushort removedId));
-            Assert.IsTrue(controller.Submit(new ModeProposal(removedId, ModeProposalSource.Order), 1));
+            AIMode retired = new AIMode { decisionModeId = "retired" };
+            AIMode pending = new AIMode { decisionModeId = "pending" };
+            AIMode[] initialModes = { kept, retired, pending };
+            controller.SetModes(initialModes, null);
+            Assert.IsTrue(controller.TryGetModeId(retired.decisionModeId, out ushort retiredId));
+            Assert.IsTrue(controller.TryGetModeId(pending.decisionModeId, out ushort pendingId));
 
-            for (int i = 0; i < k_TacticSwapsBeyondIdLimit; i++)
+            const int lastRuntimeModeId = ushort.MaxValue - 1;
+            int remainingIds = lastRuntimeModeId - initialModes.Length;
+            for (int i = 0; i < remainingIds; i++)
             {
-                controller.SetModes(new[] { kept, new AIMode { decisionModeId = "fresh-" + i } }, null, tick: i + 2,
-                    preserveCurrentMode: true);
+                controller.SetModes(new[] { kept, pending, new AIMode { decisionModeId = "fresh-" + i } }, null,
+                    tick: i + 1, preserveCurrentMode: true);
             }
 
-            int tick = k_TacticSwapsBeyondIdLimit + 2;
-            Assert.IsFalse(controller.TryGetModeId("removed", out _));
-            Assert.IsFalse(controller.Resolve(tick, canCancel: true, minDwellTicks: 0));
-            Assert.AreEqual("kept", controller.CurrentMode.decisionModeId);
+            int orderTick = remainingIds + 1;
+            Assert.IsTrue(controller.Submit(new ModeProposal(pendingId, ModeProposalSource.Order), orderTick));
+            Assert.IsFalse(controller.Resolve(orderTick, canCancel: false, minDwellTicks: 0));
+            Assert.AreEqual(pendingId, controller.State.PendingModeId);
+            Assert.AreEqual(ModeProposalSource.Order, controller.State.PendingSource);
+
+            AIMode replacement = new AIMode { decisionModeId = "replacement" };
+            AIMode other = new AIMode { decisionModeId = "other" };
+            int replacementTick = orderTick + 1;
+            controller.SetModes(new[] { kept, replacement, other }, null, tick: replacementTick, preserveCurrentMode: true);
+
+            Assert.IsFalse(controller.TryGetModeId(retired.decisionModeId, out _));
+            Assert.IsFalse(controller.TryGetModeId(pending.decisionModeId, out _));
+            Assert.IsTrue(controller.TryGetModeId(replacement.decisionModeId, out ushort replacementId));
+            Assert.AreEqual(retiredId, replacementId);
+            Assert.IsFalse(controller.TryGetModeIndex(pendingId, out _));
+            Assert.AreEqual(0, controller.State.PendingModeId);
+            Assert.IsFalse(controller.Resolve(replacementTick, canCancel: true, minDwellTicks: 0));
+            Assert.AreEqual(kept.decisionModeId, controller.CurrentMode.decisionModeId);
         }
     }
 }

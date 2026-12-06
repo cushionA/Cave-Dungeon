@@ -1191,6 +1191,29 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(0, tactics.ActiveModeIndex);
         }
 
+        [UnityTest]
+        public IEnumerator TacticsEvaluate_OrderEndsWhileManualIsPending_RestoresPreOrderModeIfManualExpires()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.right, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            using CompanionTactics3D tactics = new CompanionTactics3D(sister, knight, GameManager.Actions, null, 8f, 0, 1f);
+            AIMode baseline = new AIMode { decisionModeId = "base", defaultActionIndex = -1 };
+            AIMode manual = new AIMode { decisionModeId = "manual", defaultActionIndex = -1 };
+            AIMode ordered = new AIMode { decisionModeId = "order", defaultActionIndex = -1 };
+            tactics.SetConfig(new CompanionAIConfig { modes = new[] { baseline, manual, ordered } });
+            Assert.IsTrue(tactics.Evaluate(Time.fixedDeltaTime, 1, 2, permitModeChange: true, evaluateActions: false));
+
+            const float duration = 0.1f;
+            tactics.SetManualMode(manual.decisionModeId, duration);
+            tactics.Evaluate(Time.fixedDeltaTime, 0, 0, permitModeChange: false, evaluateActions: false);
+            Assert.AreEqual(2, tactics.ActiveModeIndex, "The current action boundary still prevents the manual switch.");
+
+            yield return new WaitForSeconds(duration * 2f);
+
+            tactics.Evaluate(Time.fixedDeltaTime, 0, 0, permitModeChange: true, evaluateActions: false);
+            Assert.AreEqual(0, tactics.ActiveModeIndex, "The expired manual proposal must not discard the order's return mode.");
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void TacticsEvaluate_DeferredConfigRelease_AppliesOnlyTheLatestRequestedMode(bool replaceConfig)

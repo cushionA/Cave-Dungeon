@@ -61,8 +61,13 @@ namespace Game.Core
         public void SetModes(AIMode[] modes, ModeTransitionRule[] transitionRules, int tick = 0,
             bool preserveCurrentMode = false)
         {
+            if (modes?.Length > k_MaxRuntimeModeId)
+            {
+                throw new InvalidOperationException("Runtime mode IDs are exhausted for this actor.");
+            }
             AIMode[] snapshot = AIConfigurationCopy.CloneModes(modes) ?? Array.Empty<AIMode>();
             AIConfigurationCopy.NormalizeDecisionModeIds(snapshot);
+            if (snapshot.Length > k_MaxRuntimeModeId - 2) { CheckModeIdCapacity(snapshot); }
             Dictionary<string, ushort> modeIdByKey = new Dictionary<string, ushort>(snapshot.Length, StringComparer.Ordinal);
             Dictionary<ushort, int> indexByModeId = new Dictionary<ushort, int>(snapshot.Length);
             AICompiledMode[] compiledModes = new AICompiledMode[snapshot.Length];
@@ -142,6 +147,28 @@ namespace Game.Core
             if (!_arbiter.Resolve(tick, canCancel, minDwellTicks, waitForBoundaryWhenUnchanged)) { return false; }
             ApplyMode(forceCancellation: State.Source == ModeProposalSource.Forced);
             return true;
+        }
+
+        private void CheckModeIdCapacity(AIMode[] snapshot)
+        {
+            ushort current = State.CurrentModeId;
+            ushort pending = State.PendingModeId;
+            int reserved = current != 0 ? 1 : 0;
+            if (pending != 0 && pending != current) { reserved++; }
+            if (snapshot.Length + reserved <= k_MaxRuntimeModeId) { return; }
+
+            // 適用中・保留中のIDが新しい戦術にある場合は、戦術の枠と二重に数えない。
+            foreach (AIMode mode in snapshot)
+            {
+                if (_assignedModeIds.TryGetValue(mode.decisionModeId, out ushort id) && (id == current || id == pending))
+                {
+                    reserved--;
+                }
+            }
+            if (snapshot.Length + reserved > k_MaxRuntimeModeId)
+            {
+                throw new InvalidOperationException("Runtime mode IDs are exhausted for this actor.");
+            }
         }
 
         private ushort AllocateModeId(AIMode[] snapshot, ref bool hasReclaimed)
