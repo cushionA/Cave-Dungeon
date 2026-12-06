@@ -44,6 +44,11 @@ namespace Game.Runtime
         private void EvaluateOpeningEnemyRally()
         {
             if (_openingEnemyRallyAttempt == 0) { return; }
+            if (_observedObjective == null || !ReferenceEquals(_observedObjective, objective) || !_observedObjective.IsGroupBattle)
+            {
+                ClearOpeningEnemyRally();
+                return;
+            }
 
             const CharacterBelong faction = CharacterBelong.Enemy;
             ActorRef commander = enemyCommander != null ? enemyCommander.Actor : default;
@@ -55,7 +60,7 @@ namespace Game.Runtime
 
             if (!view.IsOpeningRallyPending)
             {
-                _openingEnemyRallyAttempt = 0;
+                ClearOpeningEnemyRally();
                 return;
             }
 
@@ -67,9 +72,15 @@ namespace Game.Runtime
                     || !TryIssue(source, proposal.Issuer, proposal.Action)) { continue; }
 
                 _orders[faction].commanderAnchorsRally = true;
-                _openingEnemyRallyAttempt = 0;
+                ClearOpeningEnemyRally();
                 break;
             }
+        }
+
+        private void ClearOpeningEnemyRally()
+        {
+            _openingEnemyRallyAttempt = 0;
+            _openingEnemyRallyCommander = default;
         }
     }
 }

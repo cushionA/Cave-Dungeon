@@ -15,6 +15,7 @@ namespace Game.Runtime
 
         internal ActorRef Retain(ActorRef recipient, FieldOrderDesignations3D previous)
         {
+            if (_targets.TryGetValue(recipient, out ActorRef retained)) { return retained; }
             if (previous != null && previous.TryGetTarget(recipient, out ActorRef current))
             {
                 _targets.Add(recipient, current);

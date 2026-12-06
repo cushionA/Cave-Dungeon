@@ -78,7 +78,8 @@ namespace Game.Runtime
             _targetOrderCandidates.Clear();
             foreach (EncounterCombatant3D member in _activeCombatants)
             {
-                if (IsTargetOrderCandidate(member, faction) && member.Actor.Actor != order.source)
+                if (IsTargetOrderCandidate(member, faction) && member.Actor.Actor != order.source
+                    && (limit <= 0 || member.Actor.Body.enabled))
                 {
                     _targetOrderCandidates.Add(member);
                 }

@@ -6,7 +6,9 @@ namespace Game.Core
         public ActorRef Commander { get; }
         public bool IsOpeningRallyPending { get; }
         public bool HasRequiredReport { get; }
+        /// <summary>直近の定期集計。集計後に離脱した個体を含むことがある。</summary>
         public SquadSummary Squad { get; }
+        /// <summary>同じ定期集計の格子。評価中のみ参照する。</summary>
         public FactionInfluenceView Influence { get; }
 
         public SquadDecisionView(uint attempt, uint openingRallyAttempt, ActorRef openingRallyCommander,

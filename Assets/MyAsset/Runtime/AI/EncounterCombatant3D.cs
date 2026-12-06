@@ -29,7 +29,7 @@ namespace Game.Runtime
         [SerializeField, Min(0.1f)] private float attackRange = 1.8f;
         [SerializeField] private bool prefersFrontStation;
         [SerializeField] private int assignmentPriority;
-        [SerializeField, Tooltip("分隊の集計に使う同じ陣営の指揮官。未指定の場合は遭遇の陣営指揮官に従う。")]
+        [SerializeField, Tooltip("同じ陣営の分隊指揮官。未指定なら陣営の指揮官に従う。自身を指定すると、単独でも分隊指揮官になる。")]
         private CharacterActor3D squadCommander;
         [SerializeField] private Transform home;
         [SerializeField] private bool canUseJumpLinks;

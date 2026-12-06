@@ -76,8 +76,7 @@ namespace Game.Runtime
         }
 
         private readonly Dictionary<ActorRef, Participant> _participants = new(24);
-        private readonly List<(ActorRef owner, ActorRef target)> _activeAttackTargets = new();
-        private readonly HashSet<ActorRef> _engagedParticipants = new();
+        private readonly List<ActorRef> _activeAttackTargets = new();
         private readonly Dictionary<ActorRef, Contact> _contacts = new();
         private readonly List<ActorRef> _expired = new();
         private readonly List<(float distanceSquared, ActorRef actor)> _candidates = new(24);
@@ -308,17 +307,6 @@ namespace Game.Runtime
         internal void AccumulateCommandSummary(EncounterCommandSummary3D summary, ActionExecutionSystem execution,
             Dictionary<ActorRef, ActorRef> squadAssignments, ActorRef alliedCommander, ActorRef enemyCommander)
         {
-            _engagedParticipants.Clear();
-            execution.CopyActiveAttackTargets(_activeAttackTargets);
-            foreach ((ActorRef owner, ActorRef target) in _activeAttackTargets)
-            {
-                if (_participants.TryGetValue(owner, out Participant attacker)
-                    && _participants.TryGetValue(target, out Participant opponent) && CanReport(attacker, opponent))
-                {
-                    _engagedParticipants.Add(owner);
-                }
-            }
-
             SoACharaDataDic data = GameManager.Data;
             foreach (Participant participant in _participants.Values)
             {
@@ -331,7 +319,7 @@ namespace Game.Runtime
                     if (CanShareSquad(participant.actor, fallback)) { commander = fallback; }
                 }
                 summary.AddParticipant(participant.faction, commander, participant.position, hpFraction,
-                    _engagedParticipants.Contains(participant.actor));
+                    IsEngaged(in participant, execution));
             }
             foreach (EncounterSighting3D sighting in _allySightings)
             {
@@ -341,6 +329,16 @@ namespace Game.Runtime
             {
                 summary.AddThreat(CharacterBelong.Enemy, sighting.Position);
             }
+        }
+
+        private bool IsEngaged(in Participant participant, ActionExecutionSystem execution)
+        {
+            execution.CopyActiveAttackTargets(participant.actor, _activeAttackTargets);
+            foreach (ActorRef target in _activeAttackTargets)
+            {
+                if (_participants.TryGetValue(target, out Participant opponent) && CanReport(participant, opponent)) { return true; }
+            }
+            return false;
         }
 
         public IReadOnlyList<EncounterSighting3D> SightingsFor(CharacterBelong faction) => BattleFaction(faction) switch

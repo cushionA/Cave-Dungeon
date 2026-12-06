@@ -322,6 +322,50 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void ActionExecution_CopyActiveAttackTargets_UsesOwnerGenerationAndTargetedGameplay()
+        {
+            ActorRegistry actors = UseActorRegistry();
+            Assert.IsTrue(actors.TryGet(k_Owner, out ActorRef owner));
+            ActorRef otherOwner = actors.Register(2);
+            ActorRef attackTarget = actors.Register(3);
+            ActorRef castTarget = actors.Register(4);
+            ActorRef ignoredTarget = actors.Register(5);
+            _world.Actors[otherOwner.Hash] = _world.Actors[k_Owner];
+            _system.RegisterActor(otherOwner.Hash);
+
+            StartAction(owner, attackTarget, ActionResources.Hands, ActionGameplayFlags.Attack);
+            StartAction(owner, default, ActionResources.UpperPose, ActionGameplayFlags.Attack);
+            StartAction(owner, ignoredTarget, ActionResources.LowerPose, ActionGameplayFlags.Attack, motionOnly: true);
+            StartAction(owner, ignoredTarget, ActionResources.Facing, ActionGameplayFlags.Guard);
+            StartAction(otherOwner, castTarget, ActionResources.Hands, ActionGameplayFlags.Cast);
+
+            List<ActorRef> targets = new() { ignoredTarget };
+            _system.CopyActiveAttackTargets(owner, targets);
+            CollectionAssert.AreEqual(new[] { attackTarget }, targets);
+            _system.CopyActiveAttackTargets(otherOwner, targets);
+            CollectionAssert.AreEqual(new[] { castTarget }, targets);
+
+            actors.Unregister(owner.Hash);
+            ActorRef replacement = actors.Register(owner.Hash);
+            Assert.That(replacement, Is.Not.EqualTo(owner));
+            Assert.That(_system.ActiveCount, Is.EqualTo(5));
+
+            _system.CopyActiveAttackTargets(replacement, targets);
+            Assert.That(targets, Is.Empty);
+
+            void StartAction(ActorRef source, ActorRef target, ActionResources resources, ActionGameplayFlags gameplay,
+                bool motionOnly = false)
+            {
+                int definitionId = _system.RegisterDefinition(new ActionDefinitionData
+                {
+                    resources = resources, gameplay = gameplay, motionOnly = motionOnly,
+                    actState = ActState.Attacking, endMode = ActionEndMode.Manual, cancelPoint = -1f,
+                });
+                Assert.IsTrue(_system.TryStart(new ActionRequest { ownerRef = source, targetRef = target, definitionId = definitionId }, out _));
+            }
+        }
+
+        [Test]
         public void ActionGroup_ActiveOwnerIdentityReused_CancelsWithoutWritingIntoReplacement()
         {
             ActorRegistry actors = UseActorRegistry();

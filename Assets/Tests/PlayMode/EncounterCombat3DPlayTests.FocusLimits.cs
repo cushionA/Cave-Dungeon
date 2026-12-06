@@ -5,6 +5,7 @@ using Game.Runtime;
 using NUnit.Framework;
 using R3;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 namespace Game.Tests.PlayMode
@@ -82,6 +83,92 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator FocusFire_WhenRankAndAssignmentPriorityTie_PrefersTheLowerActorHash()
+        {
+            EncounterCombat3D encounter = CreateTargetLimitEncounter(2, out CharacterActor3D knight,
+                out CharacterActor3D target, out CharacterActor3D veteran, out CharacterActor3D first,
+                out CharacterActor3D second);
+            Set(second.GetComponent<EncounterCombatant3D>(), "assignmentPriority", 0);
+            ActorRef lowerHash = first.Actor.Hash.CompareTo(second.Actor.Hash) < 0 ? first.Actor : second.Actor;
+            List<FieldOrderReceipt> receipts = new();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.FocusFire, target.Actor));
+            yield return new WaitForFixedUpdate();
+            CollectionAssert.AreEquivalent(new[] { veteran.Actor, lowerHash },
+                OrderRecipients(receipts, BroadcastAction.FocusFire, FieldOrderReceiptStatus.Pending));
+        }
+
+        [UnityTest]
+        public IEnumerator FocusFire_WhenAnUnassignedMemberCanAttack_ExecutesWithoutAnOrderReceipt()
+        {
+            EncounterCombat3D encounter = CreateTargetLimitEncounter(1, out CharacterActor3D knight,
+                out CharacterActor3D target, out CharacterActor3D veteran, out CharacterActor3D first, out _);
+            first.Body.enabled = false;
+            first.transform.position = target.transform.position + Vector3.back * 1.2f;
+            first.Body.enabled = true;
+            first.gameObject.layer = LayerMask.NameToLayer("Player");
+            target.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            EncounterCombatant3D member = first.GetComponent<EncounterCombatant3D>();
+            Set(member, "attackRange", 1.6f);
+            AttackProfile3D profile = member.Attack.attack3D;
+            profile.targetLayers = LayerMask.GetMask("Enemy");
+            member.Attack.attack3D = profile;
+            Physics.SyncTransforms();
+            _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
+
+            bool hasStarted = false;
+            List<FieldOrderReceipt> receipts = new();
+            using System.IDisposable receiptListener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+            using System.IDisposable actionListener = GameManager.Events.OnActionExecution.Subscribe(notice =>
+            {
+                if (notice.kind == ActionSignalKind.Started && notice.execution.ownerRef == first.Actor
+                    && notice.execution.targetRef == target.Actor)
+                {
+                    hasStarted = true;
+                }
+            });
+
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.FocusFire, target.Actor));
+            for (int step = 0; step < 30 && !hasStarted; step++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(hasStarted);
+            CollectionAssert.AreEquivalent(new[] { veteran.Actor },
+                OrderRecipients(receipts, BroadcastAction.FocusFire, FieldOrderReceiptStatus.Pending));
+            Assert.That(receipts.Exists(receipt => receipt.Recipient == first.Actor), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator FocusFire_WithUnassignedStationOwners_PreservesTheirDefaultClaims()
+        {
+            EncounterCombat3D encounter = CreateTargetLimitEncounter(1, out CharacterActor3D knight,
+                out CharacterActor3D target, out CharacterActor3D veteran, out CharacterActor3D first,
+                out CharacterActor3D second);
+            Set(second.GetComponent<EncounterCombatant3D>(), "assignmentPriority", 0);
+            Set(veteran.GetComponent<EncounterCombatant3D>(), "prefersFrontStation", false);
+            CharacterActor3D farther = first.Actor.Hash.CompareTo(second.Actor.Hash) < 0 ? first : second;
+            CharacterActor3D nearer = farther == first ? second : first;
+            Transform front = At("Default front", nearer.Motor.FeetPosition);
+            Transform reserve = At("Default reserve", farther.Motor.FeetPosition);
+            Set(encounter, "alliedFrontStation", front);
+            Set(encounter, "alliedReserveStation", reserve);
+            yield return new WaitForFixedUpdate();
+            Assert.AreSame(front, encounter.GetAssignedStation(nearer));
+            Assert.AreSame(reserve, encounter.GetAssignedStation(farther));
+
+            List<FieldOrderReceipt> receipts = new();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.FocusFire, target.Actor));
+            yield return new WaitForFixedUpdate();
+            CollectionAssert.AreEquivalent(new[] { veteran.Actor },
+                OrderRecipients(receipts, BroadcastAction.FocusFire, FieldOrderReceiptStatus.Pending));
+            Assert.AreSame(front, encounter.GetAssignedStation(nearer));
+            Assert.AreSame(reserve, encounter.GetAssignedStation(farther));
+        }
+
+        [UnityTest]
         public IEnumerator DesignateTarget_WhenTheTargetLimitIsFull_KeepsTheCurrentOrder()
         {
             EncounterCombat3D encounter = CreateTargetLimitEncounter(1, out CharacterActor3D knight,
@@ -100,6 +187,38 @@ namespace Game.Tests.PlayMode
             Assert.That(encounter.ActiveOrder, Is.EqualTo(BroadcastAction.DesignateTarget));
             Assert.That(encounter.AssignedOrderCount, Is.EqualTo(1));
             Assert.That(receipts, Has.Count.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator DesignateTarget_WithAnInactiveBody_DoesNotSpendTargetCapacityOnThatActor()
+        {
+            EncounterCombat3D encounter = CreateTargetLimitEncounter(1, out CharacterActor3D knight,
+                out CharacterActor3D target, out CharacterActor3D veteran, out CharacterActor3D first, out _);
+            veteran.Body.enabled = false;
+            Assert.IsTrue(GameManager.Actors.IsCurrent(veteran.Actor));
+            List<FieldOrderReceipt> receipts = new();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.DesignateTarget, target.Actor));
+            yield return new WaitForFixedUpdate();
+            CollectionAssert.AreEquivalent(new[] { first.Actor },
+                OrderRecipients(receipts, BroadcastAction.DesignateTarget, FieldOrderReceiptStatus.Accepted));
+            Assert.That(encounter.AssignedOrderCount, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator DesignateTarget_WhenTheSameAssignmentIsRetainedTwice_KeepsOneLivePair()
+        {
+            CreateTargetLimitEncounter(1, out _, out CharacterActor3D target, out _, out CharacterActor3D first, out _);
+            yield return new WaitForFixedUpdate();
+            FieldOrderDesignations3D previous = new();
+            FieldOrderDesignations3D retained = new();
+            Assert.IsTrue(previous.Offer(first, target.Actor, pursuing: false));
+
+            Assert.That(retained.Retain(first.Actor, previous), Is.EqualTo(target.Actor));
+            Assert.That(retained.Retain(first.Actor, previous), Is.EqualTo(target.Actor));
+            Assert.IsTrue(retained.TryGetTarget(first.Actor, out ActorRef actual));
+            Assert.That(actual, Is.EqualTo(target.Actor));
         }
 
         private EncounterCombat3D CreateTargetLimitEncounter(int targetingLimit, out CharacterActor3D knight,
