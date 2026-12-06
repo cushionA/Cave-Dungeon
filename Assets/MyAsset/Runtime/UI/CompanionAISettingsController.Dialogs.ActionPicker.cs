@@ -20,6 +20,8 @@ namespace Game.Runtime
         // UseItem は Instant タブから分離して独立したアイテム選択タブにする。
         // =========================================================================
 
+        private const string k_ShootExplosiveLabel = "爆発物を撃つ";
+
         /// <summary>
         /// 行動ピッカーのタブ識別子。ActionExecType と 1:1 ではなく、
         /// アイテム使用は InstantAction.UseItem の別タブとして扱う。
@@ -53,7 +55,7 @@ namespace Game.Runtime
         {
             PickerTabId.Attack => "近接攻撃と遠距離攻撃から、ルールで使う技を選びます。",
             PickerTabId.Cast => "魔法、スキル、支援、召喚から、ルールで使う技を選びます。",
-            PickerTabId.Instant => "回避や周囲の仕掛けの操作など、その場で一度行う行動を選びます。",
+            PickerTabId.Instant => "回避や爆発物への射撃など、その場で一度行う行動を選びます。",
             PickerTabId.Sustained => "移動やガードなどを選び、その行動を続ける時間を指定します。",
             PickerTabId.Item => "ルールの条件を満たしたときに使うアイテムを選びます。",
             _ => string.Empty,
@@ -178,7 +180,7 @@ namespace Game.Runtime
         }
 
         /// <summary>
-        /// 即時行動（Instant）のピッカー。UseItem は別タブなので除外し、廃止したオブジェクト操作も並べない。
+        /// 即時行動（Instant）のピッカー。アイテム使用は専用タブに並べる。
         /// </summary>
         private void BuildInstantPickerContent(VisualElement container, Action<ActionSlot> onPicked)
         {
@@ -186,12 +188,13 @@ namespace Game.Runtime
             for (int vi = 0; vi < values.Length; vi++)
             {
                 InstantAction action = values[vi];
-                if (action == InstantAction.UseItem || action == InstantAction.InteractObject)
+                if (action == InstantAction.UseItem)
                 {
                     continue;
                 }
                 int paramId = (int)action;
-                string label = ActionSlotLabelTable.GetInstantActionLabel(action);
+                string label = action == InstantAction.InteractObject ? k_ShootExplosiveLabel
+                    : ActionSlotLabelTable.GetInstantActionLabel(action);
 
                 Button item = new Button(() =>
                 {
@@ -208,10 +211,16 @@ namespace Game.Runtime
                 item.tooltip = action switch
                 {
                     InstantAction.Dodge => "攻撃をかわすために回避行動を取ります。",
+                    InstantAction.InteractObject => "射線が通り、狙った敵に爆風が届く爆発物を撃ちます。味方を巻き込まずに撃てる爆発物がない場合は、次のルールへ進みます。",
                     _ => string.Empty,
                 };
                 item.AddToClassList("action-picker-item");
-                if (!IsRuntimeActionSupported(ActionExecType.Instant, paramId))
+                if (action == InstantAction.InteractObject && companion3D != null && !companion3D.HasExplosiveTacticSetup)
+                {
+                    item.SetEnabled(false);
+                    item.tooltip = "シーンで射撃と爆発物が設定されたシスターで使えます。";
+                }
+                else if (!IsRuntimeActionSupported(ActionExecType.Instant, paramId))
                 {
                     DisableUnsupportedAction(item);
                 }

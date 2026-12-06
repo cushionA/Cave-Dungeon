@@ -24,6 +24,9 @@ namespace Game.Runtime
         private readonly SaveManager _saves;
         private readonly AttackInfo[] _attacks;
         private readonly string[] _attackIds;
+        private readonly AttackInfo _explosiveShot;
+        private readonly ExplosiveProp3D[] _explosiveProps;
+        private readonly EncounterExplosiveAim3D _explosiveAim;
         private readonly float _sightRange;
         private readonly LayerMask _obstructionLayers;
         private readonly float _followDistance;
@@ -50,13 +53,16 @@ namespace Game.Runtime
         private ActorRef _lastAttacker;
         private ulong _lastAttackerLoadRevision;
         private float _motionEnd;
+        private long _explosiveObservationTick;
+        private EncounterExplosiveAim3D.Selection _selectedExplosive;
 
         public int ActiveModeIndex => _modes.CurrentModeIndex;
         public bool IsExecuting => _instance != 0 && _actions.Execution.TryGetInstance(_instance, out _);
         public event Action OnActionCompleted;
 
         internal CompanionTactics3D(CharacterActor3D owner, CharacterActor3D knight, GameActionRuntime actions,
-            AttackInfo[] attacks, float sightRange, LayerMask obstructionLayers, float followDistance)
+            AttackInfo[] attacks, float sightRange, LayerMask obstructionLayers, float followDistance,
+            AttackInfo explosiveShot = null, ExplosiveProp3D[] explosiveProps = null)
         {
             _owner = owner;
             _ownerRef = owner.Actor;
@@ -67,6 +73,9 @@ namespace Game.Runtime
             _saves = GameManager.Saves;
             _attacks = attacks ?? Array.Empty<AttackInfo>();
             _attackIds = Array.ConvertAll(_attacks, attack => attack != null ? attack.PersistentId : null);
+            _explosiveShot = explosiveShot;
+            _explosiveProps = explosiveProps;
+            if (explosiveShot != null && explosiveProps is { Length: > 0 }) { _explosiveAim = new EncounterExplosiveAim3D(); }
             _sightRange = sightRange;
             _obstructionLayers = obstructionLayers;
             _followDistance = followDistance;
@@ -74,7 +83,7 @@ namespace Game.Runtime
             _observation = GameManager.CreateActorObservation();
             ActionExecutor executor = new ActionExecutor();
             executor.SetExecutionBackend(this);
-            _judgment = new JudgmentLoop(executor, GameManager.Data, _ownerRef.Hash);
+            _judgment = new JudgmentLoop(executor, GameManager.Data, _ownerRef.Hash, CanUseObservedAction);
             _modes = new ModeController(_judgment);
             _events.OnDamageDealtEvent += RecordIncomingHit;
         }
@@ -481,7 +490,20 @@ namespace Game.Runtime
 
         internal static bool Supports(ActionCommandKind kind) => kind is ActionCommandKind.Attack or ActionCommandKind.Cast
             or ActionCommandKind.Follow or ActionCommandKind.MoveToTarget or ActionCommandKind.Retreat
-            or ActionCommandKind.Flee or ActionCommandKind.Guard or ActionCommandKind.Idle;
+            or ActionCommandKind.Flee or ActionCommandKind.Guard or ActionCommandKind.Idle or ActionCommandKind.InteractObject;
+
+        private bool CanUseObservedAction(ActionSlot slot, int targetHash) => slot.execType != ActionExecType.Instant
+            || slot.paramId != (int)InstantAction.InteractObject || TrySelectExplosive(targetHash);
+
+        private bool TrySelectExplosive(int targetHash)
+        {
+            _selectedExplosive = default;
+            if (_explosiveAim == null || IsExecuting || !_observation.TryGetActor(targetHash, out AIActorObservation target)
+                || !GameManager.TryGetTargetSpatial(target.actor, out _, out _, out ActorBody3D body)) { return false; }
+            _explosiveObservationTick = _observation.Tick;
+            return _explosiveAim.TrySelect(_owner, target.actor, body.center, _explosiveShot, _explosiveProps,
+                _sightRange, _actions, out _selectedExplosive);
+        }
 
         bool IActionCommandBackend.Supports(ActionCommandKind kind) => Supports(kind);
 
@@ -493,7 +515,22 @@ namespace Game.Runtime
             if (!Supports(command.kind)) { return new ActionDispatchResult(ActionDispatchStatus.Unsupported); }
             if (IsExecuting) { return new ActionDispatchResult(ActionDispatchStatus.Rejected); }
             ActorRef target = _observation.TryGetActor(targetHash, out AIActorObservation captured) ? captured.actor : default;
-            if (command.kind is ActionCommandKind.Attack or ActionCommandKind.Cast)
+            if (command.kind == ActionCommandKind.InteractObject)
+            {
+                if ((_selectedExplosive.Prop == null || _explosiveObservationTick != _observation.Tick
+                    || _selectedExplosive.Enemy != target) && !TrySelectExplosive(targetHash))
+                {
+                    return new ActionDispatchResult(ActionDispatchStatus.InvalidTarget);
+                }
+                Vector3 facing = _selectedExplosive.HitCollider.bounds.center - _owner.Motor.FeetPosition;
+                facing.y = 0f;
+                if (facing.sqrMagnitude > 0.001f) { _owner.transform.rotation = Quaternion.LookRotation(facing); }
+                if (!_actions.TryExecuteExplosiveShot3D(_owner, _explosiveShot, _selectedExplosive, out _instance))
+                {
+                    return new ActionDispatchResult(ActionDispatchStatus.Rejected);
+                }
+            }
+            else if (command.kind is ActionCommandKind.Attack or ActionCommandKind.Cast)
             {
                 ActionDispatchStatus reference = ActionDefinitionReference.Resolve(command.attack.definitionId,
                     command.attack.legacyIndex, _attackIds, out int index);

@@ -32,18 +32,18 @@ namespace Game.Runtime
         {
             private readonly bool _restricted;
             private readonly Collider _allowed;
-            private readonly ExplosiveProp3D _assignedProp;
-            private readonly ulong _assignedPropGeneration;
+            private readonly ExplosiveProp3D _selectedProp;
+            private readonly ulong _selectedPropGeneration;
             private readonly Action<ActorRef, long> _confirmAssignedDetonation;
 
             // 既定値は通常の着弾。AIは許可した装置だけを起爆し、未指定なら着弾だけ行う。
-            internal ExplosiveContact(Collider allowed, ExplosiveProp3D assignedProp = null,
-                ulong assignedPropGeneration = 0, Action<ActorRef, long> confirmAssignedDetonation = null)
+            internal ExplosiveContact(Collider allowed, ExplosiveProp3D selectedProp = null,
+                ulong selectedPropGeneration = 0, Action<ActorRef, long> confirmAssignedDetonation = null)
             {
                 _restricted = true;
                 _allowed = allowed;
-                _assignedProp = assignedProp;
-                _assignedPropGeneration = assignedPropGeneration;
+                _selectedProp = selectedProp;
+                _selectedPropGeneration = selectedPropGeneration;
                 _confirmAssignedDetonation = confirmAssignedDetonation;
             }
 
@@ -52,18 +52,10 @@ namespace Game.Runtime
 
             internal void TryDetonate(ExplosiveProp3D prop, in AttackContext context, Scene scene, PhysicsScene world, long actionId)
             {
-                if (_confirmAssignedDetonation == null)
-                {
-                    prop.TryDetonate(context, world);
-                    return;
-                }
-
-                if (actionId != 0 && prop == _assignedProp && prop.Generation == _assignedPropGeneration
-                    && prop.gameObject.scene == scene
-                    && prop.TryDetonate(context, world))
-                {
-                    _confirmAssignedDetonation(context.Owner, actionId);
-                }
+                if (_restricted && (prop != _selectedProp || prop.Generation != _selectedPropGeneration
+                    || prop.gameObject.scene != scene)) { return; }
+                if (_confirmAssignedDetonation != null && actionId == 0) { return; }
+                if (prop.TryDetonate(context, world)) { _confirmAssignedDetonation?.Invoke(context.Owner, actionId); }
             }
         }
 

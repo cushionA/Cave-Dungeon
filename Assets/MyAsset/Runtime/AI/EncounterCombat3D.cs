@@ -1142,7 +1142,7 @@ namespace Game.Runtime
                 return false;
             }
             _explosiveAim ??= new EncounterExplosiveAim3D();
-            if (!_explosiveAim.TrySelect(actor, sighting, attack, explosiveProps, sightRange,
+            if (!_explosiveAim.TrySelect(actor, sighting.Target, sighting.TargetCenter, attack, explosiveProps, sightRange,
                 actions, out EncounterExplosiveAim3D.Selection selection)) { return false; }
 
             Vector3 facing = Horizontal(selection.HitCollider.bounds.center - actor.Motor.FeetPosition);

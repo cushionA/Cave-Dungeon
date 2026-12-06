@@ -149,9 +149,12 @@ namespace Game.Core
     internal struct AIManagedProgram : IAIProgram
     {
         public AICompiledMode mode;
+        public Func<ActionSlot, int, bool> canSelectAction;
         public AIProgramRanges Ranges => mode.ranges;
         public AIRuleRange GetRule(int index) => mode.rules[index];
         public AICondition GetCondition(int index) => mode.conditions[index];
         public AITargetSelect GetTargetSelect(int index) => mode.selects[index];
+        public bool CanSelectAction(int index, int targetHash) => canSelectAction == null
+            || (uint)index >= (uint)mode.actions.Length || canSelectAction(mode.actions[index], targetHash);
     }
 }

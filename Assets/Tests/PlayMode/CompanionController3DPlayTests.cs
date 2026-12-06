@@ -523,6 +523,99 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AppliedTactic_InteractObject_DetonatesSafeBarrelBesideObservedEnemy()
+            => CheckExplosiveTactic(allyInBlast: false);
+
+        [UnityTest]
+        public IEnumerator AppliedTactic_InteractObject_WithAllyInBlast_FallsBackToGuard()
+            => CheckExplosiveTactic(allyInBlast: true);
+
+        [UnityTest]
+        public IEnumerator AppliedTactic_InteractObject_WithInsufficientStamina_FallsBackToGuard()
+            => CheckExplosiveTactic(allyInBlast: false, shotStaminaCost: 1000f);
+
+        private IEnumerator CheckExplosiveTactic(bool allyInBlast, float shotStaminaCost = 0f)
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.left * 2f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D enemy = Actor("Observed enemy", Vector3.forward * 4.5f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D ally = Actor("Nearby ally", new Vector3(allyInBlast ? 2.6f : 4.5f, 0f, 4.5f),
+                CharacterBelong.Ally, CharacterFeature.Summon);
+            GameObject barrel = new GameObject("Barrel beside enemy");
+            barrel.transform.position = new Vector3(1.4f, 0.95f, 4.5f);
+            BoxCollider hit = barrel.AddComponent<BoxCollider>();
+            hit.size = new Vector3(0.45f, 1.1f, 0.5f);
+            ExplosiveProp3D prop = barrel.AddComponent<ExplosiveProp3D>();
+            SetExplosiveField(prop, "hitCollider", hit);
+            SetExplosiveField(prop, "blastRadius", 1.8f);
+            SetExplosiveField(prop, "blastDamage", 60);
+
+            AttackInfo shot = MakeAttack();
+            shot.staminaCost = shotStaminaCost;
+            shot.attack3D = new AttackProfile3D
+            {
+                shape = AttackShape3D.Projectile,
+                localCenter = new Vector3(0f, 0.95f, 0.1f),
+                projectileRadius = 0.15f,
+                targetLayers = LayerMask.GetMask("Enemy", "Default"),
+                obstructionLayers = LayerMask.GetMask("Ground"),
+            };
+            shot.projectileInfo = new ProjectileInfo
+            {
+                hasProjectile = true, trajectory = BulletMoveType.Straight, speed = 18f, lifetime = 1f, projectileCount = 1,
+            };
+            CompanionController3D companion = sister.gameObject.AddComponent<CompanionController3D>();
+            companion.ConfigureForTest(knight);
+            SetExplosiveField(companion, "explosiveShot", shot);
+            SetExplosiveField(companion, "explosiveProps", new[] { prop });
+            Physics.SyncTransforms();
+            Assert.IsTrue(CompanionTactics3D.CanSee(sister, enemy, 15f, LayerMask.GetMask("Default")));
+            companion.SetAIConfig(new CompanionAIConfig
+            {
+                modes = new[] { new AIMode
+                {
+                    targetRules = new[] { new AIRule { actionIndex = 0, probability = 100 } },
+                    targetSelects = new[] { new AITargetSelect
+                    {
+                        sortKey = TargetSortKey.Distance,
+                        filter = new TargetFilter { belong = CharacterBelong.Enemy },
+                    } },
+                    actions = new[]
+                    {
+                        new ActionSlot { execType = ActionExecType.Instant, paramId = (int)InstantAction.InteractObject },
+                        new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Guard, paramValue = 1f },
+                    },
+                    actionRules = new[] { new AIRule { actionIndex = 0, probability = 100 } },
+                    defaultActionIndex = 1,
+                } },
+            });
+
+            int enemyHp = GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp;
+            int allyHp = GameManager.Data.GetVitals(ally.Actor.Hash).currentHp;
+            int owner = sister.Actor.Hash;
+            float deadline = Time.fixedTime + 2f;
+            while (Time.fixedTime < deadline && !prop.HasDetonated && !GameManager.Data.GetDefenseState(owner).isGuarding)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+
+            bool expectsShot = !allyInBlast && shotStaminaCost == 0f;
+            Assert.That(prop.HasDetonated, Is.EqualTo(expectsShot));
+            Assert.That(GameManager.Data.GetDefenseState(owner).isGuarding, Is.EqualTo(!expectsShot));
+            int remainingEnemyHp = GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp;
+            if (expectsShot) { Assert.That(remainingEnemyHp, Is.LessThan(enemyHp)); }
+            else { Assert.That(remainingEnemyHp, Is.EqualTo(enemyHp)); }
+            Assert.That(GameManager.Data.GetVitals(ally.Actor.Hash).currentHp, Is.EqualTo(allyHp));
+        }
+
+        private static void SetExplosiveField(Object target, string fieldName, object value)
+        {
+            FieldInfo field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(field, Is.Not.Null, fieldName);
+            field.SetValue(target, value);
+        }
+
+        [UnityTest]
         public IEnumerator AppliedTactic_NearbyHostileProjectileStartsGuard_AndClearLetsGuardExpire()
         {
             CharacterActor3D knight = Actor("Knight", Vector3.left, CharacterBelong.Ally, CharacterFeature.Player);

@@ -68,6 +68,8 @@ namespace Game.Runtime
             catch (ArgumentException) { return false; }
             if (!_catalog.TryGet(definitionId, out ActionCatalog.Entry entry)
                 || entry.attack3D.shape != AttackShape3D.Projectile || entry.multiLockRange > 0f) { return false; }
+            ref readonly CharacterVitals vitals = ref _data.GetVitals(actor.Hash);
+            if (vitals.currentStamina < entry.definition.staminaCost || vitals.currentMp < entry.definition.mpCost) { return false; }
             MagicDefinition magic = entry.CreateMagic();
             AttackTargetRelation relations = magic.targetPolicy.Resolve(magic.magicType);
             if (magic.bulletCount != 1 || magic.groundImpactRange > 0f || magic.bulletProfile.explodeRadius > 0f

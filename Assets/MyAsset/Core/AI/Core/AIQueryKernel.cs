@@ -35,6 +35,7 @@ namespace Game.Core
         AIRuleRange GetRule(int index);
         AICondition GetCondition(int index);
         AITargetSelect GetTargetSelect(int index);
+        bool CanSelectAction(int index, int targetHash);
     }
 
     internal struct AIManagedWorld : IAIReadWorld
@@ -331,12 +332,13 @@ namespace Game.Core
                 for (int i = 0; i < ranges.actionRuleCount; i++)
                 {
                     AIRuleRange rule = program.GetRule(ranges.actionRuleStart + i);
-                    if (!MatchesRule(rule, ownerHash, targetHash, ref world, ref program)) { continue; }
+                    if (!MatchesRule(rule, ownerHash, targetHash, ref world, ref program)
+                        || !program.CanSelectAction(rule.actionIndex, targetHash)) { continue; }
                     actionIndex = rule.actionIndex;
                     matched = true;
                     break;
                 }
-                if (!matched)
+                if (!matched && program.CanSelectAction(ranges.defaultActionIndex, targetHash))
                 {
                     actionIndex = ranges.defaultActionIndex;
                 }
