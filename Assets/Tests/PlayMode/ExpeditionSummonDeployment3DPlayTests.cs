@@ -307,7 +307,7 @@ namespace Game.Tests.PlayMode
 
             Assert.That(_deployment.TryDismiss(current), Is.True);
             Assert.That(GameManager.Actors.IsCurrent(current), Is.False);
-            GameManager.Data.GetVitals(fatality.Hash).currentHp = 0;
+            GameManager.Data.GetResources(fatality.Hash).currentHp = 0;
             yield return null;
             yield return null;
             Assert.That(GameManager.Actors.IsCurrent(fatality), Is.False);
@@ -354,8 +354,8 @@ namespace Game.Tests.PlayMode
             fallen.InventoryPickupFull += () => inventoryNotifications++;
             fallen.ReportInventoryPickupFull();
             fallen.gameObject.AddComponent<SphereCollider>().enabled = false;
-            GameManager.Data.GetVitals(survivor.Hash).currentHp = 1;
-            GameManager.Data.GetVitals(casualty.Hash).currentHp = 0;
+            GameManager.Data.GetResources(survivor.Hash).currentHp = 1;
+            GameManager.Data.GetResources(casualty.Hash).currentHp = 0;
 
             Assert.IsTrue(_deployment.TryDeployConfirmed());
             _deployment.CopyActiveSummons(_summons);

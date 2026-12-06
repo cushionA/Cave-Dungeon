@@ -93,7 +93,8 @@ namespace Game.Runtime
                 if (visitKey != null && ReferenceEquals(GameManager.Flags, flags)) { flags.SetGlobalFlag(visitKey, true); }
                 if (knight != null && knight.Actor == actor && knight.IsAlive)
                 {
-                    recovered.ApplyRecovery(ref GameManager.Data.GetVitals(actor.Hash));
+                    SoACharaDataDic data = GameManager.Data;
+                    recovered.ApplyRecovery(ref data.GetResources(actor.Hash), data.GetVitalLimits(actor.Hash));
                     GameManager.Events?.FireSavePointUsed(savePointId);
                 }
             }
@@ -137,7 +138,7 @@ namespace Game.Runtime
             CharacterMotor3D previousMotor = owner.Motor;
             CharacterController previousBody = owner.Body;
             owner.transform.GetPositionAndRotation(out Vector3 previousPosition, out Quaternion previousRotation);
-            CharacterVitals previousVitals = GameManager.Data.GetVitals(actor.Hash);
+            CharacterResources previousResources = GameManager.Data.GetResources(actor.Hash);
             bool placed = false;
             bool Place(ExpeditionCheckpoint.Resources resources)
             {
@@ -145,7 +146,8 @@ namespace Game.Runtime
                     || !TryGetKnight(out ActorRef resumed) || resumed != actor) { return false; }
                 placed = true;
                 PlaceKnight(owner, position, rotation);
-                resources.Restore(ref GameManager.Data.GetVitals(actor.Hash));
+                SoACharaDataDic data = GameManager.Data;
+                resources.Restore(ref data.GetResources(actor.Hash), data.GetVitalLimits(actor.Hash));
                 return true;
             }
 
@@ -161,11 +163,7 @@ namespace Game.Runtime
                     && owner.Body == previousBody && previousBody != null && previousBody.enabled)
                 {
                     PlaceKnight(owner, previousPosition, previousRotation);
-                    ref CharacterVitals vitals = ref GameManager.Data.GetVitals(actor.Hash);
-                    vitals.currentHp = previousVitals.currentHp;
-                    vitals.currentMp = previousVitals.currentMp;
-                    vitals.currentStamina = previousVitals.currentStamina;
-                    vitals.currentArmor = previousVitals.currentArmor;
+                    GameManager.Data.GetResources(actor.Hash) = previousResources;
                 }
             }
             else if (launch.HasValue)
@@ -176,7 +174,8 @@ namespace Game.Runtime
             // Loaded observers apply growth and equipment caps after the checkpoint has been placed.
             if (loaded && ReferenceEquals(GameManager.Saves, saves) && knight == owner && TryGetKnight(out ActorRef current))
             {
-                restored.Restore(ref GameManager.Data.GetVitals(current.Hash));
+                SoACharaDataDic data = GameManager.Data;
+                restored.Restore(ref data.GetResources(current.Hash), data.GetVitalLimits(current.Hash));
             }
             return loaded;
         }

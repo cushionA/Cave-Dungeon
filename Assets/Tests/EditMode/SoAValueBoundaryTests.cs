@@ -13,15 +13,19 @@ namespace Game.Tests.EditMode
     /// </summary>
     public class SoAValueBoundaryTests
     {
-        [TestCase(typeof(CharacterVitals))]
-        [TestCase(typeof(CombatStats))]
+        [TestCase(typeof(CharacterResources))]
+        [TestCase(typeof(CharacterVitalLimits))]
+        [TestCase(typeof(CharacterStaminaRecovery))]
+        [TestCase(typeof(CombatValues))]
+        [TestCase(typeof(StatusEffectDefenseProfile))]
+        [TestCase(typeof(ActorCombatSummary))]
         [TestCase(typeof(CharacterFlags))]
         [TestCase(typeof(MoveParams))]
         [TestCase(typeof(EquipmentStatus))]
         [TestCase(typeof(CharacterStatusEffects))]
         [TestCase(typeof(AnimationStateData))]
         [TestCase(typeof(CharacterDefenseState))]
-        [TestCase(typeof(CharacterBaseStats))]
+        [TestCase(typeof(CharacterInnateCombatInputs))]
         [TestCase(typeof(CharacterGrowth))]
         public void SoAValueBoundary_RowData_ContainsNoManagedReferences(Type rowType)
         {

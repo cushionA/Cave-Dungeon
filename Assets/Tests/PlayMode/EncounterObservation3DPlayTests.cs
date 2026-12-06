@@ -543,7 +543,7 @@ namespace Game.Tests.PlayMode
             _observation.Capture(participants, 5f, obstacles, sister: ally.Actor);
             Assert.That(_observation.SightingsFor(CharacterBelong.Ally), Is.Empty);
             GameManager.Data.GetFlags(replacement.Hash).IsVanished = false;
-            GameManager.Data.GetVitals(replacement.Hash).currentHp = 0;
+            GameManager.Data.GetResources(replacement.Hash).currentHp = 0;
             _observation.Capture(participants, 5f, obstacles, sister: ally.Actor);
             Assert.That(_observation.SightingsFor(CharacterBelong.Enemy), Is.Empty);
             Assert.That(_observation.CanSee(ally.Actor, replacement), Is.False);

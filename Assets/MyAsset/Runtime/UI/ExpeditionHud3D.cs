@@ -45,7 +45,10 @@ namespace Game.Runtime
 
             internal void Refresh(ActorRef actor)
             {
-                bool visible = actor.IsValid && !GameManager.Data.GetFlags(actor.Hash).IsVanished;
+                SoACharaDataDic data = GameManager.Data;
+                int index = -1;
+                bool visible = actor.IsValid && data.TryGetValue(actor.Hash, out index)
+                    && !data.GetCharacterFlagsByIndex(index).IsVanished;
                 Show(_panel, visible);
                 if (!visible)
                 {
@@ -56,23 +59,24 @@ namespace Game.Runtime
                     }
                     return;
                 }
-                CharacterVitals v = GameManager.Data.GetVitals(actor.Hash);
-                if (_shownHp != (v.currentHp, v.maxHp))
+                CharacterResources v = data.GetCharacterResourcesByIndex(index);
+                CharacterVitalLimits limits = data.GetCharacterVitalLimitsByIndex(index);
+                if (_shownHp != (v.currentHp, limits.maxHp))
                 {
-                    _shownHp = (v.currentHp, v.maxHp);
-                    SetHpFill(_hpFill, v.currentHp, v.maxHp);
-                    SetVitalText(_hpValue, k_HpPrefix, v.currentHp, v.maxHp);
+                    _shownHp = (v.currentHp, limits.maxHp);
+                    SetHpFill(_hpFill, v.currentHp, limits.maxHp);
+                    SetVitalText(_hpValue, k_HpPrefix, v.currentHp, limits.maxHp);
                 }
                 int mp = Mathf.CeilToInt(v.currentMp);
-                if (_shownMp != (mp, v.maxMp))
+                if (_shownMp != (mp, limits.maxMp))
                 {
-                    _shownMp = (mp, v.maxMp);
-                    SetVitalText(_mpValue, k_MpPrefix, mp, v.maxMp);
+                    _shownMp = (mp, limits.maxMp);
+                    SetVitalText(_mpValue, k_MpPrefix, mp, limits.maxMp);
                 }
                 if (_staminaValue != null)
                 {
                     int stamina = Mathf.CeilToInt(v.currentStamina);
-                    int maxStamina = Mathf.CeilToInt(v.maxStamina);
+                    int maxStamina = Mathf.CeilToInt(limits.maxStamina);
                     if (_shownStamina != (stamina, maxStamina))
                     {
                         _shownStamina = (stamina, maxStamina);
@@ -176,16 +180,19 @@ namespace Game.Runtime
                 _bossStatus = null;
                 return;
             }
-            CharacterVitals v = GameManager.Data.GetVitals(boss.Actor.Hash);
+            SoACharaDataDic data = GameManager.Data;
+            int hash = boss.Actor.Hash;
+            int hp = data.GetResources(hash).currentHp;
+            int maxHp = data.GetVitalLimits(hash).maxHp;
             int phase = encounter.CurrentPhase;
             Show(_bossPanel, true);
-            if (_bossStatus == (v.currentHp, v.maxHp, phase)) { return; }
-            if (!_bossStatus.HasValue || _bossStatus.Value.hp != v.currentHp || _bossStatus.Value.maxHp != v.maxHp)
+            if (_bossStatus == (hp, maxHp, phase)) { return; }
+            if (!_bossStatus.HasValue || _bossStatus.Value.hp != hp || _bossStatus.Value.maxHp != maxHp)
             {
-                SetHpFill(_bossHp, v.currentHp, v.maxHp);
+                SetHpFill(_bossHp, hp, maxHp);
             }
-            _bossStatus = (v.currentHp, v.maxHp, phase);
-            _boss.text = $"{bossName}　{encounter.CurrentPhaseName}　HP {v.currentHp}/{v.maxHp}";
+            _bossStatus = (hp, maxHp, phase);
+            _boss.text = $"{bossName}　{encounter.CurrentPhaseName}　HP {hp}/{maxHp}";
         }
 
         private static void SetHpFill(VisualElement fill, int current, int maximum)

@@ -82,14 +82,14 @@ namespace Game.Tests.PlayMode
             AttackInfo attack = CreateAttack();
             attack.mpCost = 3;
             yield return null;
-            GameManager.Data.GetVitals(first.ObjectHash).currentMp = 0;
+            GameManager.Data.GetResources(first.ObjectHash).currentMp = 0;
 
             Assert.IsFalse(_slots.TryExecute(first, target.Actor, attack, out _));
             Assert.AreEqual(0, _slots.ActiveCount);
             Assert.IsTrue(_slots.TryExecute(other, target.Actor, attack, out long accepted));
             Assert.IsTrue(GameManager.Actions.Execution.Cancel(accepted, force: true));
             Assert.AreEqual(0, _slots.ActiveCount);
-            GameManager.Data.GetVitals(first.ObjectHash).currentMp = 3;
+            GameManager.Data.GetResources(first.ObjectHash).currentMp = 3;
             Assert.IsTrue(_slots.TryExecute(first, target.Actor, attack, out _));
         }
 
@@ -122,7 +122,7 @@ namespace Game.Tests.PlayMode
             other.gameObject.SetActive(false);
             Assert.AreEqual(0, _slots.ActiveCount);
             Assert.IsTrue(_slots.TryExecute(first, target.Actor, attack, out _));
-            GameManager.Data.GetVitals(target.ObjectHash).currentHp = 0;
+            GameManager.Data.GetResources(target.ObjectHash).currentHp = 0;
             GameManager.Events.FireCharacterDeath(target.Actor, first.Actor);
             Assert.AreEqual(0, _slots.ActiveCount);
         }

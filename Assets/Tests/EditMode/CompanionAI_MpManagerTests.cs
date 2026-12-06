@@ -20,7 +20,7 @@ namespace Game.Tests.EditMode
         public void SetUp()
         {
             _world = new World();
-            _world.actors.Add(k_Owner, new ActionActorState { vitals = new CharacterVitals { currentMp = 100, maxMp = 100 } });
+            _world.actors.Add(k_Owner, new ActionActorState { resources = new CharacterResources { currentMp = 100 }, maxMp = 100 });
         }
 
         private CompanionMpSettings DefaultSettings()
@@ -65,22 +65,22 @@ namespace Game.Tests.EditMode
             float cost, float expectedMp, int expectedRatio)
         {
             ActionActorState actor = _world.actors[k_Owner];
-            actor.vitals.currentMp = currentMp;
-            actor.vitals.maxMp = maxMp;
+            actor.resources.currentMp = currentMp;
+            actor.maxMp = maxMp;
             _world.actors[k_Owner] = actor;
             CompanionMpManager mgr = new CompanionMpManager(_world, k_Owner, 50, DefaultSettings());
 
             mgr.ConsumeMp(cost);
 
-            Assert.AreEqual(expectedMp, _world.actors[k_Owner].vitals.currentMp);
-            Assert.AreEqual(expectedRatio, _world.actors[k_Owner].vitals.mpRatio);
+            Assert.AreEqual(expectedMp, _world.actors[k_Owner].resources.currentMp);
+            Assert.AreEqual(expectedRatio, _world.actors[k_Owner].MpRatio);
         }
 
         [Test]
         public void MpManager_VanishAndReturn_PublishSynchronizedSharedRatios()
         {
             ActionActorState actor = _world.actors[k_Owner];
-            actor.vitals.currentMp = 0f;
+            actor.resources.currentMp = 0f;
             _world.actors[k_Owner] = actor;
             CompanionMpManager mgr = new CompanionMpManager(_world, k_Owner, 100, DefaultSettings());
             int vanished = 0;
@@ -88,12 +88,12 @@ namespace Game.Tests.EditMode
             mgr.OnVanish += () =>
             {
                 vanished++;
-                Assert.AreEqual(0, _world.actors[k_Owner].vitals.mpRatio);
+                Assert.AreEqual(0, _world.actors[k_Owner].MpRatio);
             };
             mgr.OnReturn += () =>
             {
                 returned++;
-                Assert.AreEqual(52, _world.actors[k_Owner].vitals.mpRatio);
+                Assert.AreEqual(52, _world.actors[k_Owner].MpRatio);
             };
 
             mgr.Tick(8f);
@@ -101,7 +101,7 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(1, vanished);
             Assert.AreEqual(1, returned);
             Assert.AreEqual(52f, mgr.CurrentMp);
-            Assert.AreEqual(52, _world.actors[k_Owner].vitals.mpRatio);
+            Assert.AreEqual(52, _world.actors[k_Owner].MpRatio);
             Assert.AreEqual(100f, mgr.CurrentMp + mgr.ReserveMp);
         }
 
@@ -121,7 +121,7 @@ namespace Game.Tests.EditMode
         public void MpManager_SharedVanishState_IsCommittedBeforeVanishAndReturnNotifications()
         {
             ActionActorState actor = _world.actors[k_Owner];
-            actor.vitals.currentMp = 0f;
+            actor.resources.currentMp = 0f;
             _world.actors[k_Owner] = actor;
             using CompanionMpManager manager = new CompanionMpManager(_world, k_Owner, 100, DefaultSettings());
             int vanished = 0;
@@ -172,7 +172,7 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(0f, mgr.ConsumeMp(0f));
             Assert.AreEqual(0f, mgr.ConsumeMp(-5f));
             Assert.AreEqual(100f, mgr.CurrentMp, 0.01f);
-            Assert.AreEqual(100, _world.actors[k_Owner].vitals.mpRatio);
+            Assert.AreEqual(100, _world.actors[k_Owner].MpRatio);
         }
 
         [Test]

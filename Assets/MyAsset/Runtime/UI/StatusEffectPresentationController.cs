@@ -36,7 +36,7 @@ namespace Game.Runtime
             {
                 ActiveEffect effect = _effects[i];
                 int hash = effect.targetHash;
-                if (!_data.TryGetValue(hash, out _))
+                if (!_data.TryGetValue(hash, out int index))
                 {
                     continue;
                 }
@@ -47,8 +47,8 @@ namespace Game.Runtime
                     continue;
                 }
 
-                CharacterVitals vitals = _data.GetVitals(hash);
-                if (vitals.maxHp > 0 && vitals.currentHp <= 0)
+                if (_data.GetCharacterVitalLimitsByIndex(index).maxHp > 0
+                    && _data.GetCharacterResourcesByIndex(index).currentHp <= 0)
                 {
                     continue;
                 }

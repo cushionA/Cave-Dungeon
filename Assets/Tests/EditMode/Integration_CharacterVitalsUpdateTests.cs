@@ -70,7 +70,7 @@ namespace Game.Tests.EditMode
                 _data.GetCombatStats(1).defense
             );
 
-            ref CharacterVitals vitals = ref _data.GetVitals(1);
+            ref CharacterResources vitals = ref _data.GetResources(1);
             int hpBefore = vitals.currentHp;
             float actionArmor = 0f;
             HpArmorLogic.ApplyDamage(ref vitals.currentHp, ref vitals.currentArmor, damage, 0f, ref actionArmor);
@@ -91,7 +91,7 @@ namespace Game.Tests.EditMode
         public void CharacterVitals_ArmorDepletionThenHpDamage_CorrectOrder()
         {
             // Arrange: アーマー30のキャラに armorBreak=30 でヒット → アーマー0に
-            ref CharacterVitals vitals = ref _data.GetVitals(1);
+            ref CharacterResources vitals = ref _data.GetResources(1);
             float armorBefore = vitals.currentArmor;
             Assert.AreEqual(30f, armorBefore, 0.001f);
 
@@ -138,7 +138,7 @@ namespace Game.Tests.EditMode
 
             // Act: Tick 2秒 → tickDamage=5
             int tickDmg1 = _statusManager.Tick(2f);
-            ref CharacterVitals vitals = ref _data.GetVitals(1);
+            ref CharacterResources vitals = ref _data.GetResources(1);
             vitals.currentHp -= tickDmg1;
 
             Assert.AreEqual(5, tickDmg1);
@@ -186,7 +186,7 @@ namespace Game.Tests.EditMode
 
             // Act: 2秒Tick → 毒5 + 火傷5 = 10
             int totalTickDmg = _statusManager.Tick(2f);
-            ref CharacterVitals vitals = ref _data.GetVitals(1);
+            ref CharacterResources vitals = ref _data.GetResources(1);
             vitals.currentHp -= totalTickDmg;
 
             // Assert

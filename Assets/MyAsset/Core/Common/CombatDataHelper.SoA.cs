@@ -14,7 +14,7 @@ namespace Game.Core
             context = default;
             if (data == null || actors == null || !actors.TryGet(ownerHash, out ActorRef owner)
                 || !data.TryGetValue(ownerHash, out int _)) { return false; }
-            ElementalStatus attack = data.GetCombatStats(ownerHash).attack;
+            ElementalStatus attack = data.GetCombatValues(ownerHash).attack;
             if (UsesAuthoredAttackChannels(authoredBase))
             {
                 if (equipmentDamageSource.HasValue && equipment != null)
@@ -25,7 +25,7 @@ namespace Game.Core
                 }
                 else
                 {
-                    attack = ComposeAuthoredAttack(authoredBase, attack, data.GetBaseStats(ownerHash).combat.attack, secondSign: -1);
+                    attack = ComposeAuthoredAttack(authoredBase, attack, data.GetBaseAttack(ownerHash), secondSign: -1);
                 }
             }
 
@@ -76,7 +76,7 @@ namespace Game.Core
             {
                 return default;
             }
-            return data.GetCombatStats(ownerHash).attack;
+            return data.GetCombatValues(ownerHash).attack;
         }
     }
 }

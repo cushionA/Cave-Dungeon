@@ -277,7 +277,7 @@ namespace Game.Tests.PlayMode
             {
                 ActorRef actor = knight.Actor;
                 SoACharaDataDic data = GameManager.Data;
-                ref readonly CombatStats combat = ref data.GetCombatStats(actor.Hash);
+                ref readonly CombatValues combat = ref data.GetCombatValues(actor.Hash);
                 Assert.IsTrue(GameManager.Spatial.TryGetSampled(actor, out ActorPose3D pose, out _, out _));
                 AIActorObservation observation = AIActorObservation.CaptureFromSummary(actor, pose, data.GetVitals(actor.Hash),
                     data.GetActorCombatSummary(actor.Hash), data.GetFlags(actor.Hash));
@@ -290,8 +290,7 @@ namespace Game.Tests.PlayMode
             int Hit(Element element, ElementalStatus damage)
             {
                 int hash = knight.Actor.Hash;
-                ref CharacterVitals vitals = ref GameManager.Data.GetVitals(hash);
-                vitals.currentHp = vitals.maxHp;
+                GameManager.Data.GetResources(hash).currentHp = GameManager.Data.GetVitalLimits(hash).maxHp;
                 GameManager.Data.GetFlags(hash).ActState = ActState.Neutral;
                 CombatStats enemyCombat = GameManager.Data.GetCombatStats(enemy.Actor.Hash);
                 enemyCombat.attack = damage;
@@ -429,7 +428,9 @@ namespace Game.Tests.PlayMode
             EquipmentDefinition core = ScriptableObject.CreateInstance<EquipmentDefinition>();
             try
             {
-                GameManager.Data.GetBaseStats(original.Hash).abilityFlags = AbilityFlag.Swim;
+                CharacterBaseStats basis = GameManager.Data.GetBaseStats(original.Hash);
+                basis.abilityFlags = AbilityFlag.Swim;
+                GameManager.Data.SetBaseStats(original.Hash, basis);
                 SetField(core, "_slot", EquipSlot.Core);
                 SetField(core, "_grantedFlags", AbilityFlag.WallKick | AbilityFlag.AirDash);
                 GameManager.Equipment.Equip(original.Hash, core);
@@ -486,7 +487,9 @@ namespace Game.Tests.PlayMode
             CharacterActor3D previous = CreateActor("Previous knight", CharacterBelong.Ally,
                 CharacterFeature.Player, Vector3.zero, withProgression: true);
             ActorRef previousRef = previous.Actor;
-            GameManager.Data.GetBaseStats(previousRef.Hash).abilityFlags = AbilityFlag.Swim;
+            CharacterBaseStats basis = GameManager.Data.GetBaseStats(previousRef.Hash);
+            basis.abilityFlags = AbilityFlag.Swim;
+            GameManager.Data.SetBaseStats(previousRef.Hash, basis);
             Assert.IsTrue(GameManager.Stats.GrantAbilityFlags(previousRef.Hash, AbilityFlag.WallKick));
             GameManager.Saves.Save(0);
 

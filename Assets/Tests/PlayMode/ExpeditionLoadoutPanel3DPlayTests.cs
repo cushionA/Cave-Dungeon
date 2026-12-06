@@ -441,7 +441,7 @@ namespace Game.Tests.PlayMode
             Assert.IsNotNull(saves.Save(0));
             AssertStamina(100f, 5f, 100f);
             Assert.IsTrue(progression.TryAwardExploration("end-ui-test.discovery", 100));
-            GameManager.Data.GetVitals(owner).currentStamina = 40f;
+            GameManager.Data.GetResources(owner).currentStamina = 40f;
             Tap(keyboard, new KeyboardState(Key.Tab), new KeyboardState());
             yield return null;
             VisualElement root = document.rootVisualElement;

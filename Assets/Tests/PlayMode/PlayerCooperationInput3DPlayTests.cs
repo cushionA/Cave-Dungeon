@@ -364,7 +364,7 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.StatusEffects.Remove(recipient.Hash, StatusEffectId.DefenseUp), Is.True);
 
             SetWardImmunity(true);
-            GameManager.Data.GetVitals(sister.Hash).currentMp = 25f;
+            GameManager.Data.GetResources(sister.Hash).currentMp = 25f;
             TapKeyboard();
             yield return new WaitForFixedUpdate();
             Assert.That(starts, Is.EqualTo(2), "Known immunity must reject a paid cast before admission.");
@@ -428,7 +428,7 @@ namespace Game.Tests.PlayMode
             Assert.That(_loadout.TryEquipCooperation(unsupported), Is.False);
             Assert.That(_loadout.CurrentCooperationId, Is.EqualTo(ward));
             CharacterActor3D sister = _companion.GetComponent<CharacterActor3D>();
-            GameManager.Data.GetVitals(sister.Actor.Hash).currentMp = 25f;
+            GameManager.Data.GetResources(sister.Actor.Hash).currentMp = 25f;
 
             TapKeyboard();
             yield return new WaitForFixedUpdate();
@@ -532,7 +532,7 @@ namespace Game.Tests.PlayMode
             SetField(shield, "shieldRadius", float.NaN);
             Assert.That(_loadout.OwnsCooperation(reflection), Is.False);
             Assert.That(_loadout.CurrentCooperationId, Is.EqualTo(reflection));
-            GameManager.Data.GetVitals(shieldCaster.Hash).currentMp = 25f;
+            GameManager.Data.GetResources(shieldCaster.Hash).currentMp = 25f;
             TapKeyboard();
             yield return new WaitForFixedUpdate();
             Assert.That(_companion.IsCooperating, Is.False);

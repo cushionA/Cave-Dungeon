@@ -999,7 +999,7 @@ namespace Game.Tests.PlayMode
                     yield return new WaitForFixedUpdate();
                 }
                 int maxHp = GameManager.Data.GetVitals(target.Hash).maxHp;
-                GameManager.Data.GetVitals(target.Hash).currentHp = Mathf.Max(1, maxHp * hpPercent / 100);
+                GameManager.Data.GetResources(target.Hash).currentHp = Mathf.Max(1, maxHp * hpPercent / 100);
                 hits.Clear();
                 Assert.IsTrue(GameManager.Actions.Execute3D(knight, bolt, target, out long attackId));
                 bool guardedBeforeImpact = false;

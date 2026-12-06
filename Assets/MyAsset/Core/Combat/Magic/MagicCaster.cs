@@ -79,13 +79,12 @@ namespace Game.Core
         /// </summary>
         public bool CanCast(MagicDefinition magic, int casterHash, SoACharaDataDic data, float currentTime)
         {
-            if (!data.TryGetValue(casterHash, out int _))
+            if (!data.TryGetValue(casterHash, out int index))
             {
                 return false;
             }
 
-            ref CharacterVitals vitals = ref data.GetVitals(casterHash);
-            if (vitals.currentMp < magic.mpCost)
+            if (data.GetCharacterResourcesByIndex(index).currentMp < magic.mpCost)
             {
                 return false;
             }
@@ -109,8 +108,7 @@ namespace Game.Core
                 return false;
             }
 
-            ref CharacterVitals vitals = ref data.GetVitals(casterHash);
-            vitals.currentMp -= magic.mpCost;
+            data.GetResources(casterHash).currentMp -= magic.mpCost;
 
             _currentMagic = magic;
             _casterHash = casterHash;

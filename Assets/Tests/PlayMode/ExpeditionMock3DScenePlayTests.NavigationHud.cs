@@ -182,10 +182,10 @@ namespace Game.Tests.PlayMode
             yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
             int k = knight.Actor.Hash;
             int s = sister.Actor.Hash;
-            GameManager.Data.GetVitals(k).currentHp = 71;
-            GameManager.Data.GetVitals(k).currentMp = 21;
-            GameManager.Data.GetVitals(k).currentStamina = 33;
-            GameManager.Data.GetVitals(s).currentHp = 43;
+            GameManager.Data.GetResources(k).currentHp = 71;
+            GameManager.Data.GetResources(k).currentMp = 21;
+            GameManager.Data.GetResources(k).currentStamina = 33;
+            GameManager.Data.GetResources(s).currentHp = 43;
             GameManager.StatusEffects.Apply(s, new StatusEffectInfo
                 { effect = StatusEffectId.AttackUp, modifier = 0.5f, duration = 5f }, k);
             GameManager.Currency.Add(37);
@@ -206,7 +206,7 @@ namespace Game.Tests.PlayMode
             Time.timeScale = 0f;
             try
             {
-                GameManager.Data.GetVitals(k).currentStamina = 34;
+                GameManager.Data.GetResources(k).currentStamina = 34;
                 yield return null;
                 yield return null;
                 Assert.That(knightStamina.text, Does.StartWith("　ST 34/"));
@@ -219,9 +219,9 @@ namespace Game.Tests.PlayMode
                 yield return null;
                 yield return null;
                 Assert.That(knightRow.style.display.value, Is.EqualTo(DisplayStyle.None));
-                GameManager.Data.GetVitals(k).currentHp = 64;
-                GameManager.Data.GetVitals(k).currentMp = 17;
-                GameManager.Data.GetVitals(k).currentStamina = 29;
+                GameManager.Data.GetResources(k).currentHp = 64;
+                GameManager.Data.GetResources(k).currentMp = 17;
+                GameManager.Data.GetResources(k).currentStamina = 29;
                 GameManager.Data.GetFlags(k).IsVanished = false;
                 yield return null;
                 yield return null;
@@ -328,7 +328,7 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(root.Q("hud-boss-panel").worldBound.Overlaps(cycle.worldBound),
                 "The cycle indicator must leave the boss name, phase, and health legible.");
             int hp = GameManager.Data.GetVitals(boss.Actor.Hash).maxHp / 3;
-            GameManager.Data.GetVitals(boss.Actor.Hash).currentHp = hp;
+            GameManager.Data.GetResources(boss.Actor.Hash).currentHp = hp;
             yield return new WaitForFixedUpdate();
             yield return null;
             yield return null;

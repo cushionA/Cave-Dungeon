@@ -8,14 +8,16 @@ namespace Game.Core
 
         public bool TryGetActor(int hash, out ActionActorState actor)
         {
-            if (!_data.TryGetValue(hash, out _))
+            if (!_data.TryGetValue(hash, out int index))
             {
                 actor = default;
                 return false;
             }
             actor = new ActionActorState
             {
-                vitals = _data.GetVitals(hash), flags = _data.GetFlags(hash),
+                resources = _data.GetCharacterResourcesByIndex(index),
+                maxMp = _data.GetCharacterVitalLimitsByIndex(index).maxMp,
+                flags = _data.GetCharacterFlagsByIndex(index),
                 statusEffects = _data.GetStatusEffects(hash),
             };
             return true;
@@ -23,10 +25,10 @@ namespace Game.Core
 
         public void CommitActor(int hash, in ActionActorState actor)
         {
-            if (_data.TryGetValue(hash, out _))
+            if (_data.TryGetValue(hash, out int index))
             {
-                _data.GetVitals(hash) = actor.vitals;
-                _data.GetFlags(hash) = actor.flags;
+                _data.GetCharacterResourcesByIndex(index) = actor.resources;
+                _data.GetCharacterFlagsByIndex(index) = actor.flags;
             }
         }
     }

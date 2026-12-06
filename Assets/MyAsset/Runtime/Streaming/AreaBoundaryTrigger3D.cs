@@ -107,7 +107,7 @@ namespace Game.Runtime
             if ((flags.Feature & CharacterFeature.Player) == 0) { return; }
             BindWorld(GameManager.Events);
             if (newContact) { _completed.Remove(hash); } // 転移時に身体だけを無効化するとExitを経ずに再進入する。
-            if (!body.enabled || GameManager.Data.GetVitals(hash).currentHp <= 0 || flags.IsVanished || flags.ActState == ActState.Dead)
+            if (!body.enabled || GameManager.Data.GetResources(hash).currentHp <= 0 || flags.IsVanished || flags.ActState == ActState.Dead)
             {
                 _completed.Remove(hash);
                 return;

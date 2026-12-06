@@ -11,17 +11,17 @@ namespace Game.Tests.EditMode
             public readonly Dictionary<int, ActionActorState> actors = new Dictionary<int, ActionActorState>();
             public bool TryGetActor(int hash, out ActionActorState actor) => actors.TryGetValue(hash, out actor);
             public void CommitActor(int hash, in ActionActorState actor) => actors[hash] = actor;
-            public CharacterVitals GetVitals(int hash) => actors[hash].vitals;
+            public CharacterResources GetResources(int hash) => actors[hash].resources;
             public void SetMp(int hash, float value)
             {
                 ActionActorState actor = actors[hash];
-                actor.vitals.currentMp = value;
+                actor.resources.currentMp = value;
                 actors[hash] = actor;
             }
             public void SetMaxMp(int hash, int value)
             {
                 ActionActorState actor = actors[hash];
-                actor.vitals.maxMp = value;
+                actor.maxMp = value;
                 actors[hash] = actor;
             }
         }
@@ -53,7 +53,7 @@ namespace Game.Tests.EditMode
         {
             _world.actors.Add(hash, new ActionActorState
             {
-                vitals = new CharacterVitals { currentHp = 100, maxHp = 100, currentMp = currentMp, maxMp = maxMp },
+                resources = new CharacterResources { currentHp = 100, currentMp = currentMp }, maxMp = maxMp,
                 flags = CharacterFlags.Pack(CharacterBelong.Ally, 0, ActState.Neutral, AbilityFlag.None),
             });
             _actions.RegisterActor(hash);
@@ -82,27 +82,27 @@ namespace Game.Tests.EditMode
             Assert.IsTrue(_actions.TryStart(new ActionRequest { ownerHash = k_Owner, definitionId = action }, out _));
             Assert.AreEqual(60f, _mp.CurrentMp);
             _mp.Tick(1f);
-            Assert.AreEqual(65f, _world.GetVitals(k_Owner).currentMp);
+            Assert.AreEqual(65f, _world.GetResources(k_Owner).currentMp);
             Assert.AreEqual(95, _mp.ReserveMp);
-            Assert.AreEqual(37, _world.GetVitals(k_Other).currentMp);
+            Assert.AreEqual(37, _world.GetResources(k_Other).currentMp);
         }
 
         [Test]
         public void CompanionSharedMp_FractionalBarrierDamage_ConsumesSharedMpAndReturnsAtThreshold()
         {
             Assert.AreEqual(0.5f, _mp.ConsumeMp(0.5f));
-            Assert.AreEqual(79.5f, _world.GetVitals(k_Owner).currentMp);
+            Assert.AreEqual(79.5f, _world.GetResources(k_Owner).currentMp);
             int vanished = 0;
             int returned = 0;
             _mp.OnVanish += () => vanished++;
             _mp.OnReturn += () => returned++;
             _mp.ApplyBarrierDamage(79.5f);
             Assert.IsTrue(_mp.IsVanished);
-            Assert.AreEqual(0f, _world.GetVitals(k_Owner).currentMp);
+            Assert.AreEqual(0f, _world.GetResources(k_Owner).currentMp);
             Assert.AreEqual(1, vanished);
             for (int i = 0; i < 80; i++) { _mp.Tick(0.1f); }
             Assert.IsFalse(_mp.IsVanished);
-            Assert.GreaterOrEqual(_world.GetVitals(k_Owner).currentMp, 50f);
+            Assert.GreaterOrEqual(_world.GetResources(k_Owner).currentMp, 50f);
             Assert.AreEqual(1, returned);
             Assert.AreEqual(100f, _mp.CurrentMp + _mp.ReserveMp, 0.001f);
         }
@@ -130,7 +130,7 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(100f, _mp.CurrentMp, 0.001f);
             Assert.AreEqual(99.5f, _mp.ReserveMp, 0.001f);
             Assert.AreEqual(initial, _mp.CurrentMp + _mp.ReserveMp, 0.001f);
-            Assert.AreEqual(37, _world.GetVitals(k_Other).currentMp);
+            Assert.AreEqual(37, _world.GetResources(k_Other).currentMp);
         }
 
         [Test]
@@ -140,12 +140,12 @@ namespace Game.Tests.EditMode
             _world.actors.Remove(k_Owner);
             Assert.DoesNotThrow(() => _mp.Tick(1f));
             Assert.AreEqual(0f, _mp.ConsumeMp(1f));
-            Assert.AreEqual(37, _world.GetVitals(k_Other).currentMp);
+            Assert.AreEqual(37, _world.GetResources(k_Other).currentMp);
             _mp.Dispose();
             Register(k_Owner, 12, 100);
             _mp.Tick(1f);
             Assert.AreEqual(0f, _mp.ConsumeMp(1f));
-            Assert.AreEqual(12f, _world.GetVitals(k_Owner).currentMp);
+            Assert.AreEqual(12f, _world.GetResources(k_Owner).currentMp);
         }
     }
 }

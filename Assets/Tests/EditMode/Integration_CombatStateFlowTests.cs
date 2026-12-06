@@ -99,7 +99,7 @@ namespace Game.Tests.EditMode
         public void CombatStateFlow_ArmorBreakDuringCombo_IncreasesSubsequentDamage()
         {
             // Arrange: 1撃目でアーマー破壊
-            ref CharacterVitals enemyVitals = ref _data.GetVitals(k_EnemyHash);
+            ref CharacterResources enemyVitals = ref _data.GetResources(k_EnemyHash);
             float armorBefore = enemyVitals.currentArmor; // 40
 
             ElementalStatus atkStats = _data.GetCombatStats(k_PlayerHash).attack;
@@ -142,7 +142,7 @@ namespace Game.Tests.EditMode
             for (int i = 0; i < motionValues.Length; i++)
             {
                 int dmg = DamageCalculator.CalculateTotalDamage(atkStats, motionValues[i], defStats);
-                ref CharacterVitals enemyVitals = ref _data.GetVitals(k_EnemyHash);
+                ref CharacterResources enemyVitals = ref _data.GetResources(k_EnemyHash);
                 float actionArmorCombo = 0f;
                 HpArmorLogic.ApplyDamage(ref enemyVitals.currentHp, ref enemyVitals.currentArmor, dmg, 0f, ref actionArmorCombo);
 

@@ -81,13 +81,13 @@ namespace Game.Runtime
         public void TickRecovery(float deltaTime)
         {
             int hash = ObjectHash;
-            if (!GameManager.IsCharacterValid(hash))
+            SoACharaDataDic data = GameManager.Data;
+            if (data == null || !data.TryGetValue(hash, out int index))
             {
                 return;
             }
-            HitResolver.TickRecovery(ref GameManager.Data.GetVitals(hash),
-                GameManager.Data.GetFlags(hash).ActState,
-                ref GameManager.Data.GetDefenseState(hash), deltaTime);
+            HitResolver.TickRecovery(ref data.GetCharacterResourcesByIndex(index), data.GetCharacterVitalLimitsByIndex(index).maxArmor,
+                data.GetCharacterFlagsByIndex(index).ActState, ref data.GetDefenseState(hash), deltaTime);
         }
 
         /// <summary>3Dで検出した接触から、コライダーと同じ物理ワールドの現行個体へダメージを渡す。</summary>
@@ -145,7 +145,8 @@ namespace Game.Runtime
             Vector2 horizontalAttackOffset = default)
         {
             int hash = ObjectHash;
-            if (!GameManager.IsCharacterValid(hash))
+            SoACharaDataDic data = GameManager.Data;
+            if (data == null || !data.TryGetValue(hash, out int index))
             {
                 return default;
             }
@@ -153,17 +154,16 @@ namespace Game.Runtime
             ActorRef targetRef = default;
             if (actors != null) { actors.TryGet(hash, out targetRef); }
             if ((attack.defenderRef.IsValid && attack.defenderRef != targetRef)
-                || !CombatDataHelper.CanAffectTarget(attack.attackContext, targetRef, GameManager.Data, actors))
+                || !CombatDataHelper.CanAffectTarget(attack.attackContext, targetRef, data, actors))
             {
                 return default;
             }
             attack.attackContext.ApplyTo(ref attack, targetRef);
 
-            SoACharaDataDic data = GameManager.Data;
-            CompanionMpManager barrier = GetDamageBarrier(targetRef, data.GetFlags(hash).Feature);
+            CompanionMpManager barrier = GetDamageBarrier(targetRef, data.GetCharacterFlagsByIndex(index).Feature);
             CharacterDefenseState defense = data.GetDefenseState(hash);
             defense.actionArmorConsumed = 0f;
-            ActState previousState = data.GetFlags(hash).ActState;
+            ActState previousState = data.GetCharacterFlagsByIndex(index).ActState;
             HitContext context = new HitContext
             {
                 actionEffects = GameManager.Actions.Execution.EvaluateEffects(hash),
@@ -179,10 +179,11 @@ namespace Game.Runtime
             float guardStatusCut;
             HitResolution resolution;
             {
-                ref readonly CombatStats combat = ref data.GetCombatStats(hash);
+                ref readonly CombatValues combat = ref data.GetCombatValuesByIndex(index);
                 guardStatusCut = combat.guardStats.statusCut;
                 resolution = HitResolver.Resolve(attack,
-                    ref data.GetVitals(hash), in combat, ref data.GetFlags(hash),
+                    ref data.GetCharacterResourcesByIndex(index), data.GetCharacterVitalLimitsByIndex(index),
+                    in combat, ref data.GetCharacterFlagsByIndex(index),
                     ref defense, context);
             }
             if (resolution.ignored)

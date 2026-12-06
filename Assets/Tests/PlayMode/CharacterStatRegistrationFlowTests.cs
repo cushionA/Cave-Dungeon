@@ -66,7 +66,7 @@ namespace Game.Tests.PlayMode
                 Assert.AreEqual(7, GameManager.Data.GetVitals(hash).level);
                 Assert.AreEqual(100, GameManager.Data.GetVitals(hash).maxHp);
                 Assert.AreEqual(8, GameManager.Data.GetAttributes(hash).intel);
-                GameManager.Data.GetVitals(hash).currentMp = 13.5f;
+                GameManager.Data.GetResources(hash).currentMp = 13.5f;
 
                 GameManager.Instance.ApplyCharacterGrowth(hash, growth.Growth);
 
@@ -88,8 +88,8 @@ namespace Game.Tests.PlayMode
             {
                 level = 10, allocatedStats = new StatModifier { vit = 3, mnd = 2 },
             });
-            GameManager.Data.GetVitals(hash).currentHp = 1;
-            GameManager.Data.GetVitals(hash).currentMp = 0.5f;
+            GameManager.Data.GetResources(hash).currentHp = 1;
+            GameManager.Data.GetResources(hash).currentMp = 0.5f;
 
             actor.gameObject.SetActive(false);
             Assert.IsFalse(GameManager.IsCharacterValid(hash));
@@ -126,8 +126,8 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(1, levelUp.AddExp(levelUp.GetExpForNextLevel()));
             Assert.IsTrue(levelUp.AllocatePoint(StatType.Vit));
             Assert.IsTrue(levelUp.AllocatePoint(StatType.Mnd));
-            GameManager.Data.GetVitals(owner.Hash).currentHp = 64;
-            GameManager.Data.GetVitals(owner.Hash).currentMp = 12.5f;
+            GameManager.Data.GetResources(owner.Hash).currentHp = 64;
+            GameManager.Data.GetResources(owner.Hash).currentMp = 12.5f;
             GameManager.Instance.ApplyCharacterGrowth(owner.Hash, levelUp.Growth);
 
             Assert.AreEqual(owner, actor.Actor);

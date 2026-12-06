@@ -607,7 +607,7 @@ namespace Game.Runtime
                 (CharacterActor3D actor, string species) = current.units[i];
                 if (IsLive(actor)) { continue; }
                 if (refillCasualties && ReferenceEquals(current, _normal) && actor != null && actor.Actor.IsValid
-                    && GameManager.Data.GetVitals(actor.Actor.Hash).currentHp <= 0)
+                    && GameManager.Data.GetResources(actor.Actor.Hash).currentHp <= 0)
                 {
                     current.casualties ??= new Dictionary<string, int>(StringComparer.Ordinal);
                     current.casualties.TryGetValue(species, out int previous);
