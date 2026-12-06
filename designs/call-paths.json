@@ -2730,7 +2730,7 @@
         },
         {
           "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs",
-          "symbol": "SoACharaDataDic.GetBaseStats",
+          "symbol": "SoACharaDataDic.SetBaseStats",
           "kind": "write"
         },
         {
@@ -4827,6 +4827,72 @@
         "Assets/MyAsset/Core/Movement/MoveParams.cs": "0ad7cc6bc1e941fd8e4b72583451e1aaebdbd34fc25493809ba0243dd7ab9781",
         "Assets/Tests/EditMode/SoAValueBoundaryTests.cs": "773799ec7e89a2537ccfdbc4d0754f1b6134fc7a1048c5ab781aeaa72ee99586"
       }
+    }
+  },
+  {
+    "feature": "SoA_DataFlowAudit",
+    "path": {
+      "key": "split-vitals-combat-and-base-stat-storage",
+      "title": "現在値と設定を列に分け、素体をハッシュで保管する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameManagerCore.cs",
+          "symbol": "GameManagerCore.RegisterCharacterData",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs",
+          "symbol": "SoACharaDataDic.Add / SetBaseStats",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/SoAExecutionWorld.cs",
+          "symbol": "SoAExecutionWorld.TryGetActor / CommitActor",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.RecoverPlayerStamina",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.ResolveDamage / TickRecovery",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs",
+          "symbol": "StatusEffectSystem.GetDefense",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/SoAEquipmentWorld.cs",
+          "symbol": "SoAEquipmentWorld.TryGetActor / CommitActor",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs",
+          "symbol": "SoACharaDataDic.SetVitals / SetCombatStats",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs",
+          "symbol": "SoACharaDataDic.Remove",
+          "kind": "update"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/DataContainerSoACoreTests.cs",
+        "Assets/Tests/EditMode/SoAValueBoundaryTests.cs",
+        "Assets/Tests/EditMode/Integration_EquipmentRegistrationTests.cs",
+        "Assets/Tests/EditMode/Integration_CharacterRegistrationTests.cs",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs",
+        "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs"
+      ],
+      "notes": "登録時に現在値、上限とレベル、回復設定、戦闘値、状態異常耐性を個別の列に格納する。装備・成長では更新後の戦闘要約も同じ行に確定する。素体全体はハッシュをキーに保管し、攻撃や道具の計算には列に写した値を使う。行の詰め替えとハッシュ再利用、行動の消費による設定の上書き防止、生成列の型とサイズを確認するテストを用意した。Unityの結果は取得後に記録する。"
     }
   },
   {
