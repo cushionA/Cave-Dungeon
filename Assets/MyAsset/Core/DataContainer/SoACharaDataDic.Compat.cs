@@ -1,10 +1,18 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace Game.Core
 {
     public partial class SoACharaDataDic
     {
+        internal CharacterSpatialTable Spatial { private get; set; }
+
+        /// <summary>共有の平面位置を読む。サンプルのない旧データにはVitalsの位置を使う。</summary>
+        public Vector2 GetPlanarPosition(int hash) =>
+            Spatial != null && Spatial.TryGetPlanarPosition(hash, out Vector2 position)
+                ? position : GetVitals(hash).position;
+
         private void ThrowIfDisposed()
         {
             if (_isDisposed)

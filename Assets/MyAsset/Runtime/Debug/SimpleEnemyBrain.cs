@@ -48,8 +48,7 @@ namespace Game.Runtime
                 return;
             }
 
-            ref CharacterVitals playerVitals = ref GameManager.Data.GetVitals(playerHash);
-            Vector2 playerPos = playerVitals.position;
+            Vector2 playerPos = GameManager.Data.GetPlanarPosition(playerHash);
             Vector2 myPos = (Vector2)transform.position;
             float distX = playerPos.x - myPos.x;
             float absDist = Mathf.Abs(distX);

@@ -682,10 +682,14 @@ namespace Game.Runtime
         private static int OccupiedLayers(Deployment deployment)
         {
             if (deployment == null) { return 0; }
+            CharacterSpatialTable spatial = GameManager.Spatial;
             int layers = 0;
             foreach ((CharacterActor3D actor, string _) in deployment.units)
             {
-                if (IsLive(actor)) { layers |= 1 << actor.Body.gameObject.layer; }
+                if (IsLive(actor) && spatial.TryGetSampled(actor.Actor, out _, out ActorMotion3D motion, out _))
+                {
+                    layers |= 1 << motion.BodyLayer;
+                }
             }
             return layers;
         }

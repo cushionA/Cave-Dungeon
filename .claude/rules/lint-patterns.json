@@ -426,6 +426,32 @@
       "source": "https://github.com/CyberAgentGameEntertainment/UnityPerformanceTuningTips2026/blob/v1.0.2/skills/unity-perf-review/references/rules-unity-script.md"
     },
     {
+      "id": "CS-DATA-001",
+      "severity": "warning",
+      "language": [
+        "cs"
+      ],
+      "scope": [
+        "Assets/MyAsset/Runtime/**",
+        "Assets/MyAsset/Core/**"
+      ],
+      "exclude": [
+        "Assets/MyAsset/Runtime/Character/CharacterSpatialSampler3D.cs",
+        "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs"
+      ],
+      "exclude_reasons": {
+        "Assets/MyAsset/Runtime/Character/CharacterSpatialSampler3D.cs": "共有表を同期する書き手は実体から値を採取する。",
+        "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs": "転移の着地で現在の当たり判定と床を照会し、身体を配置する。"
+      },
+      "pattern": "(?:(?:(?<![\\w.])(?P<actor>[A-Za-z_]\\w*)|\\(\\s*(?:[\\w.]+\\s*\\.\\s*)?GetManaged\\s*\\(\\s*(?P<lookup_key>[A-Za-z_]\\w*(?:\\s*\\.\\s*[A-Za-z_]\\w*)*)\\s*\\)\\s+as\\s+(?:CharacterActor3D|BaseCharacter|ManagedCharacter)\\s*\\))\\s*(?:\\?\\.|\\.)\\s*(?:transform\\s*(?:\\?\\.|\\.)\\s*(?:(?:(?:local)?(?:[Pp]osition|[Rr]otation|[Ss]cale)|lossyScale|forward|up|right)\\b|(?:Inverse)?Transform(?:Point|Direction|Vector)\\s*\\()|(?:Body|Motor)\\s*(?:\\?\\.|\\.)\\s*[A-Za-z_]\\w*\\b(?!\\s*\\()|(?:PhysicsPosition|PhysicsVelocity|TargetingCenter)\\b|GetComponents?\\w*\\s*(?:<[^;{}>]+>)?\\s*\\([^;{}]*?\\)\\s*(?:\\?\\.|\\.)\\s*[A-Za-z_]\\w*\\b(?!\\s*\\())|(?<![\\w.])(?P<component>[A-Za-z_]\\w*)\\s*(?:\\?\\.|\\.)\\s*[A-Za-z_]\\w*\\b(?!\\s*\\())",
+      "multiline": true,
+      "code_only": true,
+      "context": "other_actor_loop",
+      "message": "ループ内で他キャラのコンポーネントから値を読み取っています。",
+      "hint": "位置・向き・速度・胴は CharacterSpatialTable のサンプルを参照してください。",
+      "source": "https://github.com/cushionA/Cave-Dungeon/issues/270"
+    },
+    {
       "id": "CS-LIFECYCLE-FAKENULL-001",
       "severity": "warning",
       "language": ["cs"],

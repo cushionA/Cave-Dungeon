@@ -144,8 +144,10 @@ namespace Game.Runtime
 
         private bool InArena()
         {
+            CharacterSpatialTable spatial = GameManager.Spatial;
+            if (spatial == null || !spatial.TryGetSampled(_knight.Actor, out ActorPose3D pose, out _, out _)) { return false; }
             Bounds bounds = arenaFloor.bounds;
-            Vector3 feet = _knight.transform.position;
+            Vector3 feet = pose.feet;
             return feet.y >= bounds.min.y && feet.x >= bounds.min.x && feet.x <= bounds.max.x
                 && feet.z >= bounds.min.z && feet.z <= bounds.max.z;
         }

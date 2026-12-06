@@ -177,10 +177,14 @@ namespace Game.Runtime
 
         private void UpdateFixed()
         {
-            if (_manager != null && _manager.isActiveAndEnabled)
+            if (_manager == null) { return; }
+            if (_manager.isActiveAndEnabled)
             {
                 TickFixed(Time.fixedDeltaTime, Time.fixedTime);
-                // 全MonoBehaviourのFixedUpdate（移動）と共有シミュレーションの後なので、全員が同じ時点の値になる。
+            }
+            else if (_manager.gameObject.activeInHierarchy)
+            {
+                // GameManagerのtickを止めても、各MonoBehaviourの3D移動は続く。
                 GameManager.SampleCharacterSpatial();
             }
         }

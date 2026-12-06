@@ -487,7 +487,7 @@ namespace Game.Runtime
                         || !IsExplosionWorld(hash, world)
                         || !ProjectileHitProcessor.CanAffect(projectile, magic, GameManager.Data,
                             GameManager.Actors, target)) { continue; }
-                    if ((GameManager.Data.GetVitals(hash).position - center).sqrMagnitude <= radiusSquared)
+                    if ((GameManager.Data.GetPlanarPosition(hash) - center).sqrMagnitude <= radiusSquared)
                     {
                         query.targets.Add(target);
                     }
@@ -587,7 +587,7 @@ namespace Game.Runtime
                 {
                     BaseCharacter actor = GameManager.Data.GetManaged(core.TargetHash) as BaseCharacter;
                     core.TargetPosition = core.ExplicitTargetRef.IsValid && actor != null
-                        ? actor.TargetingCenter : GameManager.Data.GetVitals(core.TargetHash).position;
+                        ? actor.TargetingCenter : GameManager.Data.GetPlanarPosition(core.TargetHash);
                 }
                 else
                 {
@@ -621,8 +621,8 @@ namespace Game.Runtime
                     || !controller.CanAffectTarget(projectile, target)
                     || data.GetVitals(hash).currentHp <= 0) { continue; }
 
-                ref CharacterVitals vitals = ref data.GetVitals(hash);
-                Vector2 toTarget = vitals.position - projectile.Position;
+                Vector2 position = data.GetPlanarPosition(hash);
+                Vector2 toTarget = position - projectile.Position;
                 float sqrDist = toTarget.sqrMagnitude;
 
                 if (sqrDist < 0.001f)
@@ -638,7 +638,7 @@ namespace Game.Runtime
                     {
                         bestScore = dot;
                         closestSqrDist = sqrDist;
-                        bestPos = vitals.position;
+                        bestPos = position;
                     }
                 }
                 else
@@ -647,7 +647,7 @@ namespace Game.Runtime
                     if (sqrDist < closestSqrDist)
                     {
                         closestSqrDist = sqrDist;
-                        bestPos = vitals.position;
+                        bestPos = position;
                     }
                 }
             }

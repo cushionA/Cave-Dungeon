@@ -479,7 +479,7 @@ namespace Game.Runtime
                     continue;
                 }
 
-                if (!GameManager.TryGetCharacterCollider(hit, out ActorRef targetRef) || !targetRef.IsValid
+                if (!GameManager.TryGetCharacterCollider(hit, out ActorRef targetRef) || !GameManager.Actors.IsCurrent(targetRef)
                     || _data.GetManaged(targetRef.Hash) is not CharacterActor3D target
                     || !CanHit3D(target, world, profile.targetLayers, context)
                     || !CanRegisterSpatialHit(combat, targetRef, phaseTime)) { continue; }

@@ -12,6 +12,7 @@ LEGACY_RULE = "CS-INPUT-001"
 CAST_RULE = "CS-PERF-NONALLOC-001"
 OVERLAP_RULE = "CS-PERF-NONALLOC-002"
 SCENE_SEARCH_RULE = "CS-PERF-SCENE-SEARCH-001"
+CHARACTER_DATA_RULES = "CS-DATA-*"
 
 
 class LintPullRequestTests(unittest.TestCase):
@@ -19,7 +20,7 @@ class LintPullRequestTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
-        for path in ("tools/lint_check.py", ".claude/rules/lint-patterns.json"):
+        for path in ("tools/lint_check.py", "tools/lint_character_reads.py", ".claude/rules/lint-patterns.json"):
             destination = self.root / path
             destination.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(REPO_ROOT / path, destination)
@@ -296,6 +297,71 @@ class LintPullRequestTests(unittest.TestCase):
 
                 self.assert_status(result, 0)
                 self.assertEqual(expected_lines, [item["line"] for item in json.loads(result.stdout)["findings"]])
+
+    def test_character_rule_requires_loop_and_component_value_use(self):
+        self.write(
+            "Assets/MyAsset/Runtime/Targets.cs",
+            """class Targets {
+    void Run() {
+        if (MultiLockTargeting3D.TryGetActor(first, out var single)) Use(single.transform.position);
+        foreach (CharacterActor3D target in targets) {
+            Use(target.transform.position);
+            target.Body.enabled = true;
+            Use(this.Body.bounds);
+            Use(_owner.Motor.FeetPosition);
+            var component = target.GetComponent<Animator>();
+            var collider = target.GetComponent<Collider>();
+            Use(collider.bounds);
+            Use(target.GetComponent<Animator>().speed);
+            bool found = MultiLockTargeting3D.TryGetActor(candidate, out var resolved);
+            Use(resolved.Motor.FeetPosition);
+            bool owns = MultiLockTargeting3D.TryGetActor(_ownerRef, out var own);
+            Use(own.Body.bounds);
+            MultiLockTargeting3D.TryGetActor(candidate, out var unused);
+            target.TryGetComponent(out Collider hitbox);
+            Use(hitbox.enabled);
+            // Use(target.Body.bounds);
+            Debug.Log("Use(target.Body.bounds);");
+        }
+        foreach (CharacterActor3D target in targets) Use(target.Body.bounds);
+        Use(target.Body.bounds);
+        for (int i = 0; i < hashes.Length; i++) {
+            var managed = data.GetManaged(hash) as CharacterActor3D;
+            Use(managed.Body.bounds);
+            Use((data.GetManaged(hash) as CharacterActor3D).Motor.Velocity);
+        }
+    }
+}
+""",
+        )
+        self.commit()
+        result = self.lint("--rule", CHARACTER_DATA_RULES, "--diff", f"{self.base}...HEAD", phase="warn")
+        self.assert_status(result, 0)
+        payload = json.loads(result.stdout)
+        self.assertEqual("warning", payload["status"])
+        self.assertEqual([5, 11, 12, 14, 19, 23, 27, 28], [item["line"] for item in payload["findings"]])
+
+    def test_character_rule_ratchets_existing_reads_and_honors_exclusions(self):
+        path = "Assets/MyAsset/Core/TargetLoop.cs"
+        read = "    Use(target.transform.position);"
+        opening = "void Run() {\n  foreach (CharacterActor3D target in targets) {\n"
+        closing = "\n  }\n}\n"
+        self.write(path, opening + read + closing)
+        old_version = self.commit()
+        self.write(path, opening + read + " // existing read" + closing)
+        self.write("Assets/MyAsset/Runtime/Character/CharacterSpatialSampler3D.cs", opening + read + closing)
+        self.write("Assets/Integration/TargetLoop.cs", opening + read + closing)
+        self.commit()
+        options = ("--rule", CHARACTER_DATA_RULES, "--diff", f"{old_version}...HEAD", "--fail-on-warning")
+        result = self.lint(*options, phase="warn")
+        self.assert_status(result, 0)
+        self.assertEqual([], json.loads(result.stdout)["findings"])
+
+        self.write(path, opening + read + "\n" + read + closing)
+        self.commit()
+        result = self.lint(*options, phase="warn")
+        self.assert_status(result, 1)
+        self.assertEqual([4], [item["line"] for item in json.loads(result.stdout)["findings"]])
 
     def test_pr_performance_report_escapes_github_annotations(self):
         colon = "" if sys.platform == "win32" else ":"

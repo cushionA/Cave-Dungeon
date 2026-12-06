@@ -85,15 +85,16 @@ namespace Game.Runtime
                 || prop.gameObject.scene != selection.Scene || prop.HitCollider != selection.HitCollider
                 || (selection.ConfirmAssignedDetonation != null && prop.Generation != selection.AssignedPropGeneration)
                 || !prop.TryGetBlast(out _, out _)
-                || !MultiLockTargeting3D.TryGetActor(selection.Enemy, out CharacterActor3D enemy)
-                || enemy.gameObject.scene != selection.Scene
+                || !GameManager.TryGetTargetSpatial(selection.Enemy, out _, out ActorMotion3D enemyMotion, out ActorBody3D enemyBody)
+                || !GameManager.Spatial.Scenes.TryGetScene(enemyMotion.sceneSlot, out Scene enemyScene, out _)
+                || enemyScene != selection.Scene
                 || !AttackTargetRules.CanAffect(selection.Owner, context.Belong, selection.Enemy,
                     GameManager.Data.GetFlags(selection.Enemy.Hash).Belong, AttackTargetRelation.Hostile)) { return false; }
 
             PhysicsScene world = selection.Scene.GetPhysicsScene();
             // 消滅を伴う詠唱でも、無効になったコライダーの bounds に頼らず射程を確認する。
             Vector3 ownerCenter = owner.Body.transform.TransformPoint(owner.Body.center);
-            Vector3 enemyCenter = enemy.Body.transform.TransformPoint(enemy.Body.center);
+            Vector3 enemyCenter = enemyBody.center;
             if (!world.IsValid() || !((enemyCenter - ownerCenter).sqrMagnitude <= selection.SightRange * selection.SightRange))
             {
                 return false;
@@ -144,10 +145,11 @@ namespace Game.Runtime
                 if (!actors.TryGet(hash, out ActorRef candidate)
                     || !AttackTargetRules.CanAffect(shooter.Owner, shooter.Belong, candidate, data.GetFlags(hash).Belong,
                         AttackTargetRelation.Friendly | AttackTargetRelation.Self)
-                    || !MultiLockTargeting3D.TryGetActor(candidate, out CharacterActor3D ally)
-                    || ally.gameObject.scene.GetPhysicsScene() != world) { continue; }
+                    || !GameManager.TryGetTargetSpatial(candidate, out _, out ActorMotion3D motion, out ActorBody3D body)
+                    || !GameManager.Spatial.Scenes.TryGetScene(motion.sceneSlot, out _, out PhysicsScene targetWorld)
+                    || targetWorld != world) { continue; }
 
-                if ((ally.Body.bounds.center - center).sqrMagnitude <= radiusSquared) { return true; }
+                if ((body.center - center).sqrMagnitude <= radiusSquared) { return true; }
             }
             return false;
         }

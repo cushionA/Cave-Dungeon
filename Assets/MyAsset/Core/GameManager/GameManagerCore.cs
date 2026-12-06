@@ -98,6 +98,7 @@ namespace Game.Core
             _equipment = new EquipmentStore(_events, new SoAEquipmentWorld(_data));
             _actions = new ActionExecutionSystem(new SoAExecutionWorld(_data), _actors);
             _spatial = new CharacterSpatialTable(containerCapacity);
+            _data.Spatial = _spatial;
 
             // InitOrder昇順でソートして初期化
             _subManagers.Sort((a, b) => a.InitOrder.CompareTo(b.InitOrder));

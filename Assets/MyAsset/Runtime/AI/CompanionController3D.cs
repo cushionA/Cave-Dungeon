@@ -453,6 +453,7 @@ namespace Game.Runtime
             _vanishPresentation = true;
             _bodyBeforeVanish = _actor.Body.enabled;
             _actor.Body.enabled = false;
+            GameManager.SampleCharacterSpatial(_actor);
             if (presentation != null)
             {
                 _presentationBeforeVanish = presentation.activeSelf;
@@ -469,7 +470,11 @@ namespace Game.Runtime
         {
             if (!_vanishPresentation) { return; }
             _vanishPresentation = false;
-            if (_actor != null && _actor.Body != null) { _actor.Body.enabled = _bodyBeforeVanish; }
+            if (_actor != null && _actor.Body != null)
+            {
+                _actor.Body.enabled = _bodyBeforeVanish;
+                GameManager.SampleCharacterSpatial(_actor);
+            }
             if (presentation != null) { presentation.SetActive(_presentationBeforeVanish); }
         }
 

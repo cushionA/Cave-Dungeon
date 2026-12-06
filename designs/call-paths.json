@@ -21615,7 +21615,7 @@
     "feature": "AICore_CharacterSpatial3D",
     "path": {
       "key": "sample-character-spatial-at-end-of-fixed-step",
-      "title": "空間表を固定更新末尾で全行同期し、遭遇観測の直前に参加者の行を更新する",
+      "title": "3Dの移動後、技と飛翔体を進める前に空間表を全行同期する",
       "implementation_status": "implemented",
       "connection_status": "connected",
       "verification": "runtime_tested",
@@ -21627,7 +21627,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "SampleCharacterSpatial / RegisterCharacter",
+          "symbol": "SimulationTick / CaptureSimulationPhysics / SampleCharacterSpatial / RegisterCharacter",
           "kind": "call"
         },
         {
@@ -21666,22 +21666,22 @@
         "Assets/Tests/PlayMode/CharacterSpatialSync3DPlayTests.cs",
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 の EditMode と PlayMode で登録・解除、16Bの列、固定更新後の胴の有効ビットと高さ、同一物理空間内でのシーンの分離、アンロードと遭遇範囲の指定を確認。 登録済みシーンを64回引く回帰テストと、12体・48体の遭遇観測でウォームアップ後のGC.Allocが0回であることを確認。 実集団戦シーンの登録時にもモーターが胴のキャッシュを共有し、初回から足元を取得できることをPlayModeで確認。 視認表のビット化後に既存経路を再確認。 PlayMode.IYHS28B6。遭遇観測は参加者の最新の足元を取得し、非参加者の行と全行更新番号は次の固定更新まで変化しない。固定更新後の移動先は座標で照合した。番号の枯渇時は全行同期で回収する。 統合版 PlayMode.uBiIFmWj。動的コライダー索引と統合後に、登録直後・観測直前・固定更新末尾の同期を再検証した。 EditMode.eVAytwoO と PlayMode.NyoxpuY2。実際に不足した場合のみ遭遇観測を再取得し、シーンと支持床の再利用時に古い番号の参照が残らないこと、既存番号を使う観測は全行同期しないことを確認。",
+      "notes": "Unity 6000.6.8f1 の EditMode と PlayMode で登録・解除、16Bの列、固定更新後の胴の有効ビットと高さ、同一物理空間内でのシーンの分離、アンロードと遭遇範囲の指定を確認。 登録済みシーンを64回引く回帰テストと、12体・48体の遭遇観測でウォームアップ後のGC.Allocが0回であることを確認。 実集団戦シーンの登録時にもモーターが胴のキャッシュを共有し、初回から足元を取得できることをPlayModeで確認。 視認表のビット化後に既存経路を再確認。 PlayMode.IYHS28B6。遭遇観測は参加者の最新の足元を取得し、非参加者の行と全行更新番号は次の固定更新まで変化しない。固定更新後の移動先は座標で照合した。番号の枯渇時は全行同期で回収する。 統合版 PlayMode.uBiIFmWj。動的コライダー索引と統合後に、登録直後・観測直前・固定更新末尾の同期を再検証した。 EditMode.eVAytwoO と PlayMode.NyoxpuY2。実際に不足した場合のみ遭遇観測を再取得し、シーンと支持床の再利用時に古い番号の参照が残らないこと、既存番号を使う観測は全行同期しないことを確認。 #270で、直接SimulationTickを進める経路と、共有シミュレーションが停止しても3Dの移動が続く経路を検証した。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "f7b659cbd26c660b8986959f25e461b8b06ce5d055c98fea96e52430a344842e",
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "07a13179db26d4202c02efc801f7fc33b41b778a2e86ae55250e9b1c0110a11d",
         "Assets/MyAsset/Core/Spatial/ActorBody3D.cs": "c7a0d9921ab34130b773272f06425d94167ee54392018bfe6bc832a2e25b99c7",
-        "Assets/MyAsset/Core/Spatial/ActorMotion3D.cs": "4b27260b474d3b2968743b5dc3784ac8ce521c0c0970cb2cc22c9d3d0220f021",
-        "Assets/MyAsset/Core/Spatial/ActorMotionFlags.cs": "e51ee802b741dc987a6e5611e2df04ec8bf0245bdc86662b2b3c54450677329b",
+        "Assets/MyAsset/Core/Spatial/ActorMotion3D.cs": "703b447aeaeaaa52cf86059b2390402ca46efdec367364a796b8329abd5ad058",
+        "Assets/MyAsset/Core/Spatial/ActorMotionFlags.cs": "d0e50a5e8d6285ab9a2045a7fcfc66e5e86b26f20c94b479ee9c93ccc6450c11",
         "Assets/MyAsset/Core/Spatial/ActorPose3D.cs": "7b9faba6a58bfbc900c229275ff6c31f80347578231e54ef043918d5ab8f30ab",
-        "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs": "cf3f1ad1d168a7b275b733e2d4284e6b286e16b63d95bb988d789f06c2fd57d1",
+        "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs": "a7f9138a2d70018e7e2927a19995effc64603776b9b7cd8f98a51de4e914d81f",
         "Assets/MyAsset/Core/Spatial/SceneSlots.cs": "713f533fd5b68f9bde74db00603e2e4b39f8f04957d2a4f0f7931d2cb4204dc6",
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "deab8fc05487404bd6e1883bbb25cf51efc4ffbcddd759136da03c1417ce765a",
-        "Assets/MyAsset/Runtime/Character/CharacterSpatialSampler3D.cs": "10283ef6e3d403e5d670fe516638d14c52596e74693d3b3d587252db876cc1e4",
-        "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "3a161b970a1acd3b5220d8242b092e98bf19730828c0c0f187359047608715c5",
-        "Assets/MyAsset/Runtime/GameLoop.cs": "da23259ce13bb0c5fb394fd349c03aebdceb05f24a4c13a9aae60e13964c79a5",
-        "Assets/MyAsset/Runtime/GameManager.cs": "a6d43ada63767ea2ae82c70da530663108f4a5982896e4301ddb45551d164be5",
-        "Assets/Tests/EditMode/CharacterSpatialTableTests.cs": "29eef70fad28d30e715145ec0f14f035ab8df855125f21cb382c2c80769fdd7b",
-        "Assets/Tests/PlayMode/CharacterSpatialSync3DPlayTests.cs": "1ca428140b606667aee471549b0d3cecac379933beaaaeff10e95eb9874089fc",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "9171b1ddb7f8d2580f3e8ec55c9cfdda7bb6d57cf8742b6f079ac9a95da77342",
+        "Assets/MyAsset/Runtime/Character/CharacterSpatialSampler3D.cs": "703c5db6c464b283809613fba959f3c72d52db4b5461e5fcf8a2eea8b25d65c8",
+        "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "a3dc5dc26e2cbfcef3ce56c3aac5ae44be141486e5e18dfeddc967a98be4e9ca",
+        "Assets/MyAsset/Runtime/GameLoop.cs": "c6de6d88a9d586a55937d2f93371422a16a7a9e0dc28ceb2a0595010d3395f93",
+        "Assets/MyAsset/Runtime/GameManager.cs": "018c3c18a62974d945baac9bd329e44a45858efd93d231cb94fafe2d2e41a833",
+        "Assets/Tests/EditMode/CharacterSpatialTableTests.cs": "924e06be3440e23186be6e231f4f2e1d5981d7ad5800ee47807ab0e6e2bd247a",
+        "Assets/Tests/PlayMode/CharacterSpatialSync3DPlayTests.cs": "6fa4b50a43b7759175b90fc4ae48e79048080985fca656b17cc7acf4225c71d1",
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "373942117049276c75c317b9ef94c406c86391ace2cd9e2f3fcf0145eb76322e",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.Sightings.cs": "20a798c2ef766650f2a54b4d236395c9cb43291afe94dc28e995be131a6adfdc",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3e5c1762d9ebaece234ddd6367f52bfb21c19a67d6a7b2c633c90fd93af556f0",
@@ -21730,12 +21730,63 @@
       ],
       "notes": "Unity PlayMode の連携ワープで、着地直後の足元・胴・速度と、他キャラの行が再取得されないことを確認。 PlayMode.NyoxpuY2 でワープ着地直後の1行更新を再検証。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs": "cf3f1ad1d168a7b275b733e2d4284e6b286e16b63d95bb988d789f06c2fd57d1",
+        "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs": "a7f9138a2d70018e7e2927a19995effc64603776b9b7cd8f98a51de4e914d81f",
         "Assets/MyAsset/Runtime/AI/CoopWarpLanding3D.cs": "5a5643447ea958dd07be1a1e5710041e8bc66f628df58190d4f5ac924db3c115",
-        "Assets/MyAsset/Runtime/Character/CharacterSpatialSampler3D.cs": "10283ef6e3d403e5d670fe516638d14c52596e74693d3b3d587252db876cc1e4",
-        "Assets/MyAsset/Runtime/GameManager.cs": "a6d43ada63767ea2ae82c70da530663108f4a5982896e4301ddb45551d164be5",
+        "Assets/MyAsset/Runtime/Character/CharacterSpatialSampler3D.cs": "703c5db6c464b283809613fba959f3c72d52db4b5461e5fcf8a2eea8b25d65c8",
+        "Assets/MyAsset/Runtime/GameManager.cs": "018c3c18a62974d945baac9bd329e44a45858efd93d231cb94fafe2d2e41a833",
         "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "b2f0498d7742e8d39a0821adb3c8bd0b697efa6b8af414a832e7f01c0cda56e0",
         "Assets/Tests/PlayMode/CoopWarpLanding3DPlayTests.cs": "a14980ce6ccb9e60e6b90b75aa27482217f0e710296f224638522397609c9042"
+      }
+    }
+  },
+  {
+    "feature": "AICore_CharacterSpatial3D",
+    "path": {
+      "key": "read-shared-character-targeting-spatial-data",
+      "title": "ロック・誘導・HUDで世代付き空間サンプルを読む",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.SimulationTick / TryGetTargetBody",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs",
+          "symbol": "MultiLockTargeting3D.TryGetCandidate",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs",
+          "symbol": "PlayerCharacterInput3D.TryGetMarkPosition",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.TryGetTargetSpatial",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs",
+          "symbol": "CharacterSpatialTable.TryGetSampled",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/CharacterSpatialSync3DPlayTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Performance.cs"
+      ],
+      "notes": "Unity 6000.6.8f1のPlayModeでロック付き誘導弾64発を含む変更前後の計測8件が成功した。ロック候補の新しい回帰試験は変更前の直接読みで失敗し、最終版の関連24件では成功した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "721223b69ec22d2da90a625b59bf7fc903f58a9679b2f77a6db9d8f04b9a251e",
+        "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "a3dc5dc26e2cbfcef3ce56c3aac5ae44be141486e5e18dfeddc967a98be4e9ca",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "60c9445032fcf96a11d651213b49ed8c42410728700b4c5f3181821c94c1968c",
+        "Assets/MyAsset/Runtime/GameManager.cs": "018c3c18a62974d945baac9bd329e44a45858efd93d231cb94fafe2d2e41a833",
+        "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs": "a7f9138a2d70018e7e2927a19995effc64603776b9b7cd8f98a51de4e914d81f",
+        "Assets/Tests/PlayMode/CharacterSpatialSync3DPlayTests.cs": "6fa4b50a43b7759175b90fc4ae48e79048080985fca656b17cc7acf4225c71d1",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Performance.cs": "4d21c834487989bd7641ceb7ca288b0901b672201fac5ed12294aeeca1e7dc61"
       }
     }
   },
@@ -21760,7 +21811,12 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.CreateActorObservation / Data / Actors",
+          "symbol": "GameManager.CreateActorObservation / Data / Spatial / TryGetTargetSpatial",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs",
+          "symbol": "Actors / Poses / Motions / Bodies / TryGetSampled",
           "kind": "read"
         },
         {
@@ -21817,20 +21873,21 @@
       "tests": [
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
       ],
-      "notes": "探索戦術はGameManagerCoreの共有表に個体の識別・状態・攻防の値を取り込み、各観測者の候補・ロックオン・射線を保持する。Unity 6000.6.8f1のPlayMode.shgPZ9BeとPlayMode.SynpzNVTで、16対32の本人HP条件・最低HPの敵の選択・敵32体のカウントの標的・行動・発行回数・射線数が一致した。二人の標的選択で作った行は96から48に減り、暖機後のGC割り当ては0だった。 段階4ではSoA索引から確定済みの戦闘要約を読み、取得時の値を共有行に保持する。 Unity 6000.6.8f1のPlayMode.dXnrNxDYでシスターの戦術24件が成功し、16対32の3条件で標的・行動・発行回数・射線数・暖機後のGC割り当てを確認した。 同じCloudホストで1ccfd6b4のPlayMode.jjTxXABWと段階4のPlayMode.yvOWnBx9を比較し、3条件の標的・行動・発行回数・射線数・共有行数の一致と、両実行で暖機後のGC割り当て0を確認した。 Unity 6000.6.8f1のPlayMode.J843Sj7wで16対32の3条件を再実行した。ウォームアップ後の定常判断では、3条件ともGC割り当てを計測しなかった。 段階4と段階5の個別の実行記録を保持した。 段階4・5の統合後、Unity 6000.6.8f1のPlayMode.f5iu7QTaで関連試験を再実行して成功した。 16対32の3条件いずれも、ウォームアップ後の定常判断ではGC割り当ては0回だった。",
+      "notes": "探索戦術はGameManagerCoreの共有表に個体の識別・状態・攻防の値を取り込み、各観測者の候補・ロックオン・射線を保持する。Unity 6000.6.8f1のPlayMode.shgPZ9BeとPlayMode.SynpzNVTで、16対32の本人HP条件・最低HPの敵の選択・敵32体のカウントの標的・行動・発行回数・射線数が一致した。二人の標的選択で作った行は96から48に減り、暖機後のGC割り当ては0だった。 段階4ではSoA索引から確定済みの戦闘要約を読み、取得時の値を共有行に保持する。 Unity 6000.6.8f1のPlayMode.dXnrNxDYでシスターの戦術24件が成功し、16対32の3条件で標的・行動・発行回数・射線数・暖機後のGC割り当てを確認した。 同じCloudホストで1ccfd6b4のPlayMode.jjTxXABWと段階4のPlayMode.yvOWnBx9を比較し、3条件の標的・行動・発行回数・射線数・共有行数の一致と、両実行で暖機後のGC割り当て0を確認した。 Unity 6000.6.8f1のPlayMode.J843Sj7wで16対32の3条件を再実行した。ウォームアップ後の定常判断では、3条件ともGC割り当てを計測しなかった。 段階4と段階5の個別の実行記録を保持した。 段階4・5の統合後、Unity 6000.6.8f1のPlayMode.f5iu7QTaで関連試験を再実行して成功した。 16対32の3条件いずれも、ウォームアップ後の定常判断ではGC割り当ては0回だった。 #270の変更前後で計測8件を実行し、16対32の探索戦術3条件の標的・行動・発行回数・射線数と割り当て0件を確認した。探索の距離と足元を空間表から読む。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AIActorObservationTable.cs": "68aa2ed0ce20e0f8af60fe5cd24e9a6e274987756949d81af223c9aa6dd77e67",
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "c88373585ade3a3bb0c2ad24fa036bb7d11d22213ab80c27cf9f751e6a59a19c",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "1ea6e1c78cd0ac750c15ca6a74925dbf0c21b1b220fd597e134125288be8f704",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "ae88019500f418890c27d10a9e2f9d36343447728ec90b649763489ae952fbb4",
         "Assets/MyAsset/Core/AI/Core/JudgmentLoop.cs": "daaa012eda50a6cc7bfe3171178a081dd8fc74707304b769e4a38cae0e6a1d7f",
         "Assets/MyAsset/Core/AI/Core/ModeController.cs": "3424ea2f1881ce98a021c1ae93a92edce44f740f6f164a7bd68232e0d52a65fc",
-        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs": "fce1e462ee41e764582670cef9862f42475fcf9c34cd443937d1c343fcc07419",
+        "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs": "c19e06b8c9d44cbaee1fbea84a7d5752443726f5c934ae302aa1409993cdaf2a",
         "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs": "4541cb309f740367d4e1c6fb1414dbbc23964e68fb5be5792c8902f5d736931a",
-        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "b6565fb67c66dec10b9fa3f3dd0b238ec6569e524bfb206b6f19bf06662515f6",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "a476a322cd0b5178d8aae8528f6a693030137d0e698a87be58af935fc1eae0fb",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "37f54dce5b93e49e0828b701500a63627b884bba81cd79ad9fe7fd62c2842d6d",
-        "Assets/MyAsset/Runtime/GameManager.cs": "3dc472efc58078203087bd6bb71b837e55d92e2a4497c596f1cca285f05f6dd3",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "cc4e48c307d8dd227721d30d6460e67bdbb6e14621d6b44b104cb99144b6fc23"
+        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "07a13179db26d4202c02efc801f7fc33b41b778a2e86ae55250e9b1c0110a11d",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "7127f71f2c6675cfec5c44b569720bea6ba4a973a6ed7aa31334b27f8dfde5d6",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "4d371f8d0946751b277743652c6be4af86de231dabeac793f12fb2243f23b779",
+        "Assets/MyAsset/Runtime/GameManager.cs": "018c3c18a62974d945baac9bd329e44a45858efd93d231cb94fafe2d2e41a833",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "f16861c41e62ee6c5a81ab6f70341091e6adb9c0440caa02ae041b3d72f59e6c",
+        "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs": "a7f9138a2d70018e7e2927a19995effc64603776b9b7cd8f98a51de4e914d81f"
       }
     }
   },

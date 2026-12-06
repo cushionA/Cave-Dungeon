@@ -643,7 +643,7 @@ namespace Game.Runtime
                         if (projectiles != null)
                         {
                             projectiles.SpawnGroundImpactFromExecution(current, combat.magic,
-                                _data.GetVitals(owner).position, combat.groundImpactPosition, warning);
+                                _data.GetPlanarPosition(owner), combat.groundImpactPosition, warning);
                         }
                         else
                         {
@@ -657,13 +657,13 @@ namespace Game.Runtime
                     }
                     else
                     {
-                        Vector2 position = _data.GetVitals(owner).position;
+                        Vector2 position = _data.GetPlanarPosition(owner);
                         Vector2 direction = current.direction.sqrMagnitude > 0f ? current.direction : Vector2.right;
                         int targetHash = current.targetRef.IsValid && !_data.Uses3DPhysics(current.targetRef.Hash) && GameManager.Actors != null
                             && GameManager.Actors.IsCurrent(current.targetRef) ? current.targetHash : 0;
                         if (GameManager.IsCharacterValid(targetHash))
                         {
-                            direction = (_data.GetVitals(targetHash).position - position).normalized;
+                            direction = (_data.GetPlanarPosition(targetHash) - position).normalized;
                         }
                         ActorRef target = targetHash != 0 ? current.targetRef : default;
                         GameManager.Projectiles.SpawnSpreadFromExecution(current, combat.magic, position, direction,
@@ -695,7 +695,7 @@ namespace Game.Runtime
 
         private void CaptureGroundImpact(in ActionExecution current, CombatExecution captured)
         {
-            Vector2 origin = _data.GetVitals(current.ownerHash).position;
+            Vector2 origin = _data.GetPlanarPosition(current.ownerHash);
             float range = captured.magic.groundImpactRange;
             Vector2 direction = current.direction.sqrMagnitude > 0f ? current.direction.normalized : Vector2.right;
             Vector2 offset = direction * range;
@@ -704,7 +704,7 @@ namespace Game.Runtime
                 && GameManager.IsCharacterValid(current.targetRef.Hash)
                 && !_data.GetFlags(current.targetRef.Hash).IsVanished && _data.GetVitals(current.targetRef.Hash).currentHp > 0)
             {
-                offset = Vector2.ClampMagnitude(_data.GetVitals(current.targetRef.Hash).position - origin, range);
+                offset = Vector2.ClampMagnitude(_data.GetPlanarPosition(current.targetRef.Hash) - origin, range);
             }
             captured.groundImpactPosition = origin + offset;
             if (WarnsPlayer(current.ownerHash, captured.magic.targetPolicy.Resolve(captured.magic.magicType)))

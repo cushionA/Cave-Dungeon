@@ -12,7 +12,7 @@ namespace Game.Runtime
     {
         [SerializeField, Min(0f)] private float cooperationComboInputWindow = 0.8f;
         private readonly List<int> _cooperationCandidates = new();
-        private readonly List<(CharacterActor3D actor, float score)> _rankedWarpEnemies = new();
+        private readonly List<(ActorRef actor, Vector3 center, float score)> _rankedWarpEnemies = new();
         private ulong _comboRevision;
         private int _nextComboStep;
         private float _comboUntil;
@@ -49,45 +49,50 @@ namespace Game.Runtime
             if (choice == CooperationTarget.LockedEnemy) { return press.TryGetLockedEnemy(out var enemy) ? enemy : null; }
             if (choice is not (CooperationTarget.NearestEnemy or CooperationTarget.LowestHealthEnemy)) { return null; }
 
-            var data = GameManager.Data;
+            CharacterSpatialTable spatial = GameManager.Spatial;
+            if (!spatial.TryGetSampled(_owner, out ActorPose3D ownerPose, out ActorMotion3D ownerMotion, out ActorBody3D ownerBody)
+                || !spatial.Scenes.TryGetScene(ownerMotion.sceneSlot, out _, out PhysicsScene world)) { return null; }
+
+            SoACharaDataDic data = GameManager.Data;
             _cooperationCandidates.Clear();
             data.GetAllHashes(_cooperationCandidates);
-            var world = _actor.gameObject.scene.GetPhysicsScene();
-            var belong = data.GetFlags(_owner.Hash).Belong;
-            Vector3 origin = _actor.Body.bounds.center;
+            CharacterBelong belong = data.GetFlags(_owner.Hash).Belong;
             float rangeSquared = sightRange * sightRange;
             _rankedWarpEnemies.Clear();
             foreach (int hash in _cooperationCandidates)
             {
-                if (!GameManager.Actors.TryGet(hash, out var candidate)
+                if (!GameManager.Actors.TryGet(hash, out ActorRef candidate)
                     || !AttackTargetRules.CanAffect(_owner, belong, candidate, data.GetFlags(hash).Belong, AttackTargetRelation.Hostile)
-                    || !MultiLockTargeting3D.TryGetActor(candidate, out var actor) || actor.gameObject.scene.GetPhysicsScene() != world
-                    || !((actor.Body.bounds.center - origin).sqrMagnitude <= rangeSquared)) { continue; }
+                    || !GameManager.TryGetTargetSpatial(candidate, out ActorPose3D pose, out ActorMotion3D motion, out ActorBody3D body)
+                    || !spatial.Scenes.TryGetScene(motion.sceneSlot, out _, out PhysicsScene targetWorld) || targetWorld != world
+                    || !((body.center - ownerBody.center).sqrMagnitude <= rangeSquared)) { continue; }
                 float score;
                 if (choice == CooperationTarget.NearestEnemy)
                 {
-                    score = (_actor.transform.position - actor.transform.position).sqrMagnitude;
+                    score = (ownerPose.feet - pose.feet).sqrMagnitude;
                 }
                 else
                 {
                     ref CharacterVitals vitals = ref data.GetVitals(hash);
                     score = (float)vitals.currentHp / Mathf.Max(1, vitals.maxHp);
                 }
-                if (float.IsFinite(score)) { _rankedWarpEnemies.Add((actor, score)); }
+                if (float.IsFinite(score)) { _rankedWarpEnemies.Add((candidate, body.center, score)); }
             }
 
             _rankedWarpEnemies.Sort(CompareWarpEnemies);
-            foreach (var candidate in _rankedWarpEnemies)
+            foreach ((ActorRef actor, Vector3 center, float _) in _rankedWarpEnemies)
             {
-                if (CompanionTactics3D.CanSee(_actor, candidate.actor, sightRange, obstructionLayers)) { return candidate.actor; }
+                if (CompanionTactics3D.CanSee(world, ownerBody.center, center, actor, sightRange, obstructionLayers)
+                    && MultiLockTargeting3D.TryGetActor(actor, out CharacterActor3D chosen)) { return chosen; }
             }
             return null;
         }
 
-        private static int CompareWarpEnemies((CharacterActor3D actor, float score) left, (CharacterActor3D actor, float score) right)
+        private static int CompareWarpEnemies((ActorRef actor, Vector3 center, float score) left,
+            (ActorRef actor, Vector3 center, float score) right)
         {
             int score = left.score.CompareTo(right.score);
-            return score != 0 ? score : left.actor.Actor.Hash.CompareTo(right.actor.Actor.Hash);
+            return score != 0 ? score : left.actor.Hash.CompareTo(right.actor.Hash);
         }
     }
 }

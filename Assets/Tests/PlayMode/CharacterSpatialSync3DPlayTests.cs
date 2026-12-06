@@ -59,6 +59,39 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator LockCandidate_WhenTargetMovesBetweenSamples_UsesTheSharedCenterUntilSynced()
+        {
+            CharacterActor3D owner = CreateActor("Owner", Vector3.zero);
+            CharacterActor3D target = CreateActor("Target", Vector3.forward * 2f, CharacterBelong.Enemy);
+            ActorRef targetRef = target.Actor;
+            MultiLockTargeting3D targeting = new MultiLockTargeting3D();
+            AttackProfile3D shape = new AttackProfile3D
+            {
+                shape = AttackShape3D.Melee,
+                targetLayers = 1 << target.gameObject.layer,
+            };
+            Assert.That(GameManager.Spatial.TryGetSampled(targetRef, out _, out _, out ActorBody3D initial), Is.True);
+
+            target.transform.position += Vector3.right * 3f;
+            Physics.SyncTransforms();
+            Assert.That(TryPick(targetRef, out Vector3 previous), Is.True);
+            Assert.That(previous, Is.EqualTo(initial.center).Using(Vector3EqualityComparer.Instance));
+
+            GameManager.SampleCharacterSpatial(target);
+            Assert.That(TryPick(targetRef, out Vector3 current), Is.True);
+            Assert.That(current, Is.EqualTo(initial.center + Vector3.right * 3f).Using(Vector3EqualityComparer.Instance));
+
+            target.gameObject.SetActive(false);
+            target.gameObject.SetActive(true);
+            Assert.That(TryPick(targetRef, out _), Is.False);
+            Assert.That(TryPick(target.Actor, out _), Is.True);
+            yield return null;
+
+            bool TryPick(ActorRef actor, out Vector3 center) => targeting.TryGetCandidate(owner, actor, shape,
+                AttackTargetRelation.Hostile, 10f, requireSight: false, out center);
+        }
+
+        [UnityTest]
         public IEnumerator FixedStep_WhenBodyEnabledChanges_RecordsFlagAndKeepsSpatialRow()
         {
             CharacterActor3D actor = CreateActor("Toggled body", new Vector3(0f, 3f, 0f));
@@ -94,6 +127,22 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Spatial.TryGetSampled(actor.Actor, out ActorPose3D pose, out _, out _), Is.True);
             Assert.That(pose.feet, Is.EqualTo(destination).Using(Vector3EqualityComparer.Instance));
             Assert.That(pose.yawRadians, Is.EqualTo(Mathf.PI * 0.5f).Within(1e-4f));
+        }
+
+        [UnityTest]
+        public IEnumerator FixedStep_WhenSharedSimulationIsDisabled_UpdatesTheSpatialTable()
+        {
+            CharacterActor3D actor = CreateActor("Moves without shared simulation", Vector3.zero);
+            GameManager.Instance.enabled = false;
+            long version = GameManager.Spatial.Version;
+            Vector3 destination = new Vector3(2f, 0f, 3f);
+            actor.transform.position = destination;
+
+            yield return new WaitForFixedUpdate();
+
+            Assert.That(GameManager.Spatial.Version, Is.GreaterThan(version));
+            Assert.That(GameManager.Spatial.TryGetSampled(actor.Actor, out ActorPose3D pose, out _, out _), Is.True);
+            Assert.That(pose.feet, Is.EqualTo(destination).Using(Vector3EqualityComparer.Instance));
         }
 
         [UnityTest]

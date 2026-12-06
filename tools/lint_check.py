@@ -7,10 +7,11 @@ Usage:
     python tools/lint_check.py --hook-stdin --phase warn|error
     python tools/lint_check.py --file <path>
     python tools/lint_check.py --diff <base>..<head>
+    python tools/lint_check.py --diff origin/main...HEAD --rule 'CS-DATA-*' --fail-on-warning
 
 Exit codes:
     0 - ok / warning only / phase=warn は常に 0
-    1 - error pattern 検出（phase=error 時のみ）
+    1 - error 検出（phase=error）または新規warning/error（--fail-on-warning）
     2 - 実行エラー（patterns 読み込み失敗等）
     3 - 対象外ファイル（.cs 以外）でスキップ
 """
@@ -23,8 +24,11 @@ import json
 import re
 import subprocess
 import sys
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
+
+from lint_character_reads import loop_ranges, other_actor_read
 
 # Windows UTF-8 対策
 if sys.platform == "win32" and hasattr(sys.stdout, "reconfigure"):
@@ -117,6 +121,12 @@ def validate_patterns_schema(patterns: list[dict]) -> None:
         sev = pat.get("severity", "")
         if sev and sev not in valid_severities:
             errors.append(f"patterns[{i}] id={pid!r}: invalid severity {sev!r}")
+        if pat.get("context") == "other_actor_loop":
+            if not pat.get("code_only") or not pat.get("multiline"):
+                errors.append(f"{pid}: loop context requires code_only and multiline")
+            reasons = pat.get("exclude_reasons", {})
+            if set(reasons) != set(pat.get("exclude", [])) or not all(reasons.values()):
+                errors.append(f"{pid}: each excluded path requires a reason")
     if errors:
         for e in errors:
             print(f"SCHEMA ERROR: {e}", file=sys.stderr)
@@ -195,6 +205,7 @@ def scan_text(
     file_lang = get_lang_for_file(file_path)
     lines = text.split("\n")
     code = None
+    character_loops = None
 
     for pat in patterns:
         # language フィルタ
@@ -231,9 +242,15 @@ def scan_text(
                 code = CSHARP_NON_CODE.sub(lambda match: re.sub(r"[^\n]", " ", match[0]), text)
             scan_source = code
 
+        contextual = pat.get("context") == "other_actor_loop"
+        if contextual and character_loops is None:
+            character_loops = loop_ranges(scan_source)
+
         if pat.get("multiline", False):
             # マルチライン: 全体テキストに対してマッチ、行番号は match.start() から計算
             for m in regex.finditer(scan_source):
+                if contextual and not other_actor_read(scan_source, m, character_loops):
+                    continue
                 # マッチ開始位置の行番号を計算
                 lineno = text[: m.start()].count("\n") + start_line
                 matched_line = lines[lineno - start_line]
@@ -428,9 +445,31 @@ def scan_code_diff(
     return reported
 
 
-def handle_diff(diff_spec: str, phase: str, patterns: list[dict]) -> int:
+def scan_contextual_diff(
+    text: str, old_text: str, file_path: str, patterns: list[dict], hunks: list[tuple[range, range]],
+) -> list[Finding]:
+    def key(finding: Finding) -> tuple[str, str]:
+        return finding.pattern_id, re.sub(r"\s+", "", finding.matched)
+
+    baseline = Counter(key(finding) for finding in scan_text(old_text, file_path, patterns))
+    changed = {line for _, after in hunks for line in after}
+    findings = scan_text(text, file_path, patterns)
+    # 同じ読み取りが残っている場合は、変更行より先に変更のない箇所を照合する。
+    findings.sort(key=lambda finding: not changed.isdisjoint(range(finding.line, finding.end_line + 1)))
+    added = []
+    for finding in findings:
+        existing = key(finding)
+        if baseline[existing] > 0:
+            baseline[existing] -= 1
+        else:
+            added.append(finding)
+    return sorted(added, key=lambda finding: finding.line)
+
+
+def handle_diff(diff_spec: str, phase: str, patterns: list[dict], fail_on_warning: bool = False) -> int:
     all_findings: list[Finding] = []
-    code_patterns = [pattern for pattern in patterns if pattern.get("code_only")]
+    contextual_patterns = [pattern for pattern in patterns if pattern.get("context")]
+    code_patterns = [pattern for pattern in patterns if pattern.get("code_only") and not pattern.get("context")]
     fragment_patterns = [pattern for pattern in patterns if not pattern.get("code_only")]
     try:
         patch = git_output(
@@ -440,12 +479,19 @@ def handle_diff(diff_spec: str, phase: str, patterns: list[dict]) -> int:
             "--end-of-options", diff_spec, "--", "*.cs",
         )
         changed: dict[str, list[tuple[range, range]]] = {}
+        new_files: set[str] = set()
         file_path = None
+        is_new_file = False
         for line in patch.split("\n"):
             if line.startswith("diff --git "):
                 file_path = None
+                is_new_file = False
+            elif line == "--- /dev/null" and file_path is None:
+                is_new_file = True
             elif line.startswith("+++ b/") and file_path is None:
                 file_path = line[6:].removesuffix("\t")
+                if is_new_file:
+                    new_files.add(file_path)
             elif file_path and (hunk := re.match(r"^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@", line)):
                 old_count = int(hunk[2] or 1)
                 new_count = int(hunk[4] or 1)
@@ -459,7 +505,7 @@ def handle_diff(diff_spec: str, phase: str, patterns: list[dict]) -> int:
         base, separator, head = diff_spec.partition("...")
         if not separator:
             base, separator, head = diff_spec.partition("..")
-        if separator == "..." and code_patterns and changed:
+        if separator == "..." and (code_patterns or contextual_patterns) and changed:
             base = git_output("merge-base", base or "HEAD", head or "HEAD").strip()
         for file_path, hunks in changed.items():
             text = (
@@ -469,6 +515,11 @@ def handle_diff(diff_spec: str, phase: str, patterns: list[dict]) -> int:
             )
             if code_patterns:
                 all_findings.extend(scan_code_diff(text, file_path, code_patterns, base or "HEAD", hunks))
+            if contextual_patterns:
+                old_text = "" if file_path in new_files else git_output(
+                    "show", "--end-of-options", f"{base or 'HEAD'}:{file_path}",
+                )
+                all_findings.extend(scan_contextual_diff(text, old_text, file_path, contextual_patterns, hunks))
             if fragment_patterns:
                 lines = text.split("\n")
                 for _, after in hunks:
@@ -487,6 +538,8 @@ def handle_diff(diff_spec: str, phase: str, patterns: list[dict]) -> int:
 
     if phase == "error" and res["status"] == "error":
         return 1
+    if fail_on_warning and res["status"] in ("warning", "error"):
+        return 1
     return 0
 
 
@@ -500,7 +553,8 @@ def main() -> int:
     )
     mode.add_argument("--file", type=str, help="単一ファイル検査")
     mode.add_argument("--diff", type=str, help="git diff 検査（例: main..HEAD）")
-    parser.add_argument("--rule", help="指定したIDのルールだけを検査")
+    parser.add_argument("--rule", help="指定したIDまたはglobに一致するルールだけを検査")
+    parser.add_argument("--fail-on-warning", action="store_true", help="差分のwarningまたはerrorでexit 1")
     parser.add_argument(
         "--phase",
         choices=["warn", "error"],
@@ -508,24 +562,27 @@ def main() -> int:
         help="warn=常に exit 0 / error=error 検出で exit 1",
     )
     args = parser.parse_args()
+    if args.fail_on_warning and not args.diff:
+        parser.error("--fail-on-warning requires --diff")
 
     patterns = load_patterns()
     validate_patterns_schema(patterns)
     if args.rule:
-        patterns = [pattern for pattern in patterns if pattern["id"] == args.rule]
-        if len(patterns) != 1:
-            parser.error(f"rule must identify exactly one pattern: {args.rule}")
-        try:
-            re.compile(patterns[0]["pattern"])
-        except re.error as e:
-            parser.error(f"invalid regex for {args.rule}: {e}")
+        patterns = [pattern for pattern in patterns if fnmatch.fnmatchcase(pattern["id"], args.rule)]
+        if not patterns:
+            parser.error(f"rule did not match a pattern: {args.rule}")
+        for pattern in patterns:
+            try:
+                re.compile(pattern["pattern"])
+            except re.error as e:
+                parser.error(f"invalid regex for {pattern['id']}: {e}")
 
     if args.hook_stdin:
         return handle_hook_stdin(args.phase, patterns)
     elif args.file:
         return handle_file(args.file, args.phase, patterns)
     else:
-        return handle_diff(args.diff, args.phase, patterns)
+        return handle_diff(args.diff, args.phase, patterns, args.fail_on_warning)
 
 
 if __name__ == "__main__":

@@ -734,7 +734,8 @@ namespace Game.Tests.PlayMode
             Record("RowsBuiltForTwoObservers", tactics.BuiltActorRows + second.BuiltActorRows);
 
             Measure.Method(() => tactics.Evaluate(dt)).SampleGroup(new SampleGroup(name + "Evaluate", SampleUnit.Microsecond))
-                .WarmupCount(3).MeasurementCount(measurements).IterationsPerMeasurement(32).GC().Run();
+                .WarmupCount(3).MeasurementCount(measurements).IterationsPerMeasurement(32).GC()
+                .ProfilerMarkers("CompanionTactics3D.Capture").Run();
             var freshTick = new SampleGroup(name + "FreshTickEvaluate", SampleUnit.Microsecond);
             for (int sample = 0; sample < measurements; sample++)
             {
@@ -1388,6 +1389,7 @@ namespace Game.Tests.PlayMode
             actor.transform.position = position + Vector3.up * 0.04f;
             actor.Body.enabled = true;
             Physics.SyncTransforms();
+            GameManager.SampleCharacterSpatial(actor);
         }
     }
 }

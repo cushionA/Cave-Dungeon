@@ -225,6 +225,10 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(1, backend.GroundQueries);
             Assert.AreEqual(new Vector2(-2f, -3f), original.linearVelocity);
             Assert.AreEqual(new Vector2(4f, 5f), GameManager.Data.GetVitals(character.ObjectHash).position);
+            GameManager.SampleCharacterSpatial();
+            Assert.IsTrue(GameManager.Spatial.TryGetPlanarPosition(character.ObjectHash, out Vector2 published));
+            Assert.AreEqual(new Vector2(4f, 5f), published);
+            Assert.AreEqual(published, GameManager.Data.GetPlanarPosition(character.ObjectHash));
         }
 
         [UnityTest]

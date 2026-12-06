@@ -78,6 +78,24 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void CharacterSpatialTable_WhenBodyUsesLayer31_PreservesMotionFlagsAndPlanarPosition()
+        {
+            ActorRef actor = new ActorRef(21, 1);
+            ActorMotionFlags flags = ActorMotionFlags.Sampled | ActorMotionFlags.BodyEnabled;
+            Assert.That(_table.Add(actor), Is.True);
+            Assert.That(_table.TryGetPlanarPosition(actor.Hash, out _), Is.False);
+            Assert.That(_table.TryGetSlot(actor, out int slot), Is.True);
+            _table.Write(slot, new ActorPose3D(new Vector3(-3f, 4f, 7f), 0f),
+                new ActorMotion3D(default, 1, flags, 0, bodyLayer: 31), default);
+
+            Assert.That(_table.TryGetSampled(actor, out _, out ActorMotion3D motion, out _), Is.True);
+            Assert.That(motion.BodyLayer, Is.EqualTo(31));
+            Assert.That(motion.flags, Is.EqualTo(flags));
+            Assert.That(_table.TryGetPlanarPosition(actor.Hash, out Vector2 position), Is.True);
+            Assert.That(position, Is.EqualTo(new Vector2(-3f, 7f)));
+        }
+
+        [Test]
         public void CharacterSpatialTable_WhenCapacityExceeded_GrowsAndKeepsEveryRow()
         {
             const int k_Actors = 40;

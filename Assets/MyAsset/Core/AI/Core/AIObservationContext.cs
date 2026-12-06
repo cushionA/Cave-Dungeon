@@ -23,12 +23,12 @@ namespace Game.Core
         public readonly Element weakPoints;
         public readonly bool lockedByPlayer;
 
-        private AIActorObservation(ActorRef actor, in CharacterVitals vitals,
+        private AIActorObservation(ActorRef actor, Vector2 position, in CharacterVitals vitals,
             in ActorCombatSummary combat, in CharacterFlags flags, bool lockedByPlayer)
         {
             this.actor = actor;
             this.lockedByPlayer = lockedByPlayer;
-            position = vitals.position;
+            this.position = position;
             this.flags = flags;
             currentHp = vitals.currentHp;
             // 条件と並び替えは従来の演算順が違うため、相互変換せずそれぞれ捕捉する。
@@ -65,7 +65,11 @@ namespace Game.Core
         /// <summary>確定済みの戦闘要約を現在の観測に取り込み、値を固定する。</summary>
         public static AIActorObservation CaptureFromSummary(ActorRef actor, in CharacterVitals vitals,
             in ActorCombatSummary combat, in CharacterFlags flags, bool lockedByPlayer = false) =>
-            new AIActorObservation(actor, vitals, combat, flags, lockedByPlayer);
+            new AIActorObservation(actor, vitals.position, vitals, combat, flags, lockedByPlayer);
+
+        public static AIActorObservation CaptureFromSummary(ActorRef actor, in ActorPose3D pose, in CharacterVitals vitals,
+            in ActorCombatSummary combat, in CharacterFlags flags, bool lockedByPlayer = false) =>
+            new AIActorObservation(actor, new Vector2(pose.feet.x, pose.feet.z), vitals, combat, flags, lockedByPlayer);
     }
 
     internal readonly struct AIActorCandidate

@@ -34,6 +34,10 @@ namespace Game.Tests.PlayMode
         public IEnumerator CombatProfile_SixtyFourProjectiles()
             => ProfileProjectileTick(64);
 
+        [UnityTest, Performance]
+        public IEnumerator CombatProfile_SixtyFourLockedHomingProjectiles()
+            => ProfileProjectileTick(64, homing: true);
+
         private IEnumerator ProfileEncounter(int allies, int enemies)
         {
             const int columns = 16;
@@ -136,10 +140,13 @@ namespace Game.Tests.PlayMode
             }
         }
 
-        private IEnumerator ProfileProjectileTick(int count)
+        private IEnumerator ProfileProjectileTick(int count, bool homing = false)
         {
             CharacterActor3D shooter = CreateActor(_room, "Shooter", Vector3.back * 3f, CharacterBelong.Ally);
             CharacterActor3D friendly = CreateActor(_room, "Friendly contact", Vector3.zero, CharacterBelong.Ally);
+            ActorRef target = homing
+                ? CreateActor(_room, "Locked target", new Vector3(1f, 0f, 4f), CharacterBelong.Enemy).Actor
+                : default;
             yield return null;
 
             ProjectileManager3D manager = GameManager.Projectiles3D;
@@ -155,17 +162,23 @@ namespace Game.Tests.PlayMode
             var magic = new MagicDefinition
             {
                 magicType = MagicType.Attack,
-                bulletProfile = new BulletProfile { moveType = BulletMoveType.Straight, speed = 0.05f, lifeTime = 10f },
+                bulletProfile = new BulletProfile
+                {
+                    moveType = homing ? BulletMoveType.Homing : BulletMoveType.Straight,
+                    speed = 0.05f,
+                    lifeTime = 10f,
+                },
             };
             Physics.SyncTransforms();
             Vector3 origin = friendly.Body.bounds.center;
 
             for (int i = 0; i < count; i++)
             {
-                Assert.IsTrue(manager.Spawn(_room, origin, Vector3.forward, shape, magic, default, context, default));
+                Assert.IsTrue(manager.Spawn(_room, origin, Vector3.forward, shape, magic, default, context, target));
             }
 
-            Measure.Method(() => manager.SimulationTick(k_PhysicsStep)).SampleGroup($"Combat3D.Projectiles.{count}")
+            string workload = homing ? "LockedHoming" : "Projectiles";
+            Measure.Method(() => manager.SimulationTick(k_PhysicsStep)).SampleGroup($"Combat3D.{workload}.{count}")
                 .WarmupCount(k_ProfileWarmup).MeasurementCount(k_ProfileSamples).IterationsPerMeasurement(1).GC()
                 .ProfilerMarkers("ProjectileManager3D.Advance", "ProjectileManager3D.FindFirstContact").Run();
             Assert.That(manager.ActiveCount, Is.EqualTo(count));

@@ -86,7 +86,7 @@ namespace Game.Runtime
             Vector2 position = Vector2.zero;
             if (GameManager.Data != null && GameManager.Data.TryGetValue(defenderHash, out int _))
             {
-                position = GameManager.Data.GetVitals(defenderHash).position;
+                position = GameManager.Data.GetPlanarPosition(defenderHash);
             }
 
             DamagePopupData popupData = BattleFeedbackFactory.CreateDamagePopup(

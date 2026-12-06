@@ -194,6 +194,8 @@ namespace Game.Runtime
 
         void ISimulationTickWorld.CaptureSimulationPhysics()
         {
+            // 3Dの移動が済んだ位置を、技の発動と飛翔体で同じtickに読む。
+            _spatialSampler.SampleAll();
             for (int i = 0; i < _simulationActors.Count; i++)
             {
                 if (TryGetSimulationCharacter(i, false, out BaseCharacter character)) { character.CaptureSimulationPhysics(); }
@@ -285,10 +287,9 @@ namespace Game.Runtime
             offset = default;
             SoACharaDataDic data = Data;
             if (data == null || data.Uses3DPhysics(ownerHash) || data.Uses3DPhysics(targetHash)
-                || !data.TryGetVitals(ownerHash, out CharacterVitals ownerVitals)
-                || !data.TryGetVitals(targetHash, out CharacterVitals targetVitals)
+                || !data.TryGetValue(ownerHash, out _) || !data.TryGetValue(targetHash, out _)
                 || Instance.ActorPhysicsScene(ownerHash) != Instance.ActorPhysicsScene(targetHash)) { return false; }
-            offset = targetVitals.position - ownerVitals.position;
+            offset = data.GetPlanarPosition(targetHash) - data.GetPlanarPosition(ownerHash);
             return true;
         }
 
@@ -367,7 +368,7 @@ namespace Game.Runtime
         }
 
         /// <summary>
-        /// 固定更新の最後に空間表の全行を同期する。空き番号が不足する場合も、番号の回収と全行同期をまとめて行う。
+        /// 空間表の全行を同期する。空き番号が不足する場合も、番号の回収と全行同期をまとめて行う。
         /// </summary>
         internal static void SampleCharacterSpatial()
         {
@@ -385,13 +386,46 @@ namespace Game.Runtime
             return false;
         }
 
+        internal static void SamplePlanarPosition(BaseCharacter character, Vector2 position)
+        {
+            GameManager world = Instance;
+            if (world != null && world.TryGetRegisteredActor(character, out ActorRef actor))
+            {
+                world._spatialSampler?.SamplePlanar(actor, position);
+            }
+        }
+
+        internal static bool TryGetTargetSpatial(ActorRef actor, out ActorPose3D pose, out ActorMotion3D motion,
+            out ActorBody3D body)
+        {
+            CharacterSpatialTable spatial = Spatial;
+            SoACharaDataDic data = Data;
+            if (spatial != null && spatial.TryGetSampled(actor, out pose, out motion, out body)
+                && motion.IsBodyEnabled && data.TryGetValue(actor.Hash, out int index)
+                && data.GetCharacterVitalsByIndex(index).currentHp > 0 && !data.GetCharacterFlagsByIndex(index).IsVanished)
+            {
+                return true;
+            }
+            pose = default;
+            motion = default;
+            body = default;
+            return false;
+        }
+
+        internal static bool TryGetCharacterBody(Collider collider, out ActorRef actor)
+        {
+            actor = default;
+            GameManager world = Instance;
+            return collider != null && world != null && world._characterBodyRefs3D.TryGetValue(collider, out actor);
+        }
+
         // コンポーネントだけを無効化した身体は命中対象から外すが、地形にはしない。
         internal static bool TryGetCharacterCollider(Collider collider, out ActorRef actor)
         {
             actor = default;
             if (collider == null) { return false; }
             GameManager world = Instance;
-            if (world != null && world._characterBodyRefs3D.TryGetValue(collider, out actor)) { return true; }
+            if (TryGetCharacterBody(collider, out actor)) { return true; }
 
             // 装備などの子は実行中に増減・移動する。現在の親から所有者を引く。
             if (!CharacterActor3D.TryGetColliderOwner(collider.transform, out CharacterActor3D owner)

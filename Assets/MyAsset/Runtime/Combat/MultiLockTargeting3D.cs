@@ -32,22 +32,27 @@ namespace Game.Runtime
             AttackTargetRelation relations, float range, bool requireSight, out Vector3 position)
         {
             position = default;
-            if (owner == null || !owner.IsAlive || target == owner.Actor || !TryGetActor(target, out CharacterActor3D actor)
-                || ((1 << actor.Body.gameObject.layer) & shape.targetLayers.value) == 0)
+            if (owner == null || !owner.IsAlive) { return false; }
+            return TryGetCandidate(owner.Actor, GameManager.Data.GetFlags(owner.ObjectHash).Belong,
+                owner.gameObject.scene.GetPhysicsScene(), Origin(owner, shape), target,
+                shape, relations, range, requireSight, out position);
+        }
+
+        private static bool TryGetCandidate(ActorRef owner, CharacterBelong faction, PhysicsScene world, Vector3 origin,
+            ActorRef target, in AttackProfile3D shape, AttackTargetRelation relations, float range, bool requireSight,
+            out Vector3 position)
+        {
+            position = default;
+            if (target == owner || !GameManager.TryGetTargetSpatial(target, out _, out ActorMotion3D motion, out ActorBody3D body)
+                || ((1 << motion.BodyLayer) & shape.targetLayers.value) == 0
+                || !GameManager.Spatial.Scenes.TryGetScene(motion.sceneSlot, out _, out PhysicsScene targetWorld)
+                || targetWorld != world
+                || !AttackTargetRules.CanAffect(owner, faction, target, GameManager.Data.GetFlags(target.Hash).Belong, relations))
             {
                 return false;
             }
 
-            PhysicsScene world = owner.gameObject.scene.GetPhysicsScene();
-            if (actor.gameObject.scene.GetPhysicsScene() != world
-                || !AttackTargetRules.CanAffect(owner.Actor, GameManager.Data.GetFlags(owner.ObjectHash).Belong,
-                    target, GameManager.Data.GetFlags(actor.ObjectHash).Belong, relations))
-            {
-                return false;
-            }
-
-            position = actor.Body.bounds.center;
-            Vector3 origin = Origin(owner, shape);
+            position = body.center;
             Vector3 offset = position - origin;
             float distance = offset.magnitude;
             return distance <= range && (!requireSight || distance <= 0f || !world.Raycast(origin,
@@ -59,9 +64,14 @@ namespace Game.Runtime
         {
             const AttackTargetRelation hostile = AttackTargetRelation.Hostile;
             ActionTargetSelection result = default;
+            if (owner == null || !owner.IsAlive) { return result; }
+            ActorRef ownerRef = owner.Actor;
+            CharacterBelong faction = GameManager.Data.GetFlags(ownerRef.Hash).Belong;
+            PhysicsScene world = owner.gameObject.scene.GetPhysicsScene();
             Vector3 origin = Origin(owner, shape);
             Vector3 forward = owner.Motor.Facing;
-            if (TryGetCandidate(owner, primary, shape, hostile, range, requireSight: false, out Vector3 first))
+            if (TryGetCandidate(ownerRef, faction, world, origin, primary, shape, hostile, range,
+                requireSight: false, out Vector3 first))
             {
                 result.TryAdd(primary);
                 Vector3 towardPrimary = first - origin;
@@ -74,7 +84,8 @@ namespace Game.Runtime
             foreach (int hash in _hashes)
             {
                 if (hash == primary.Hash || !GameManager.Actors.TryGet(hash, out ActorRef candidate)
-                    || !TryGetCandidate(owner, candidate, shape, hostile, range, requireSight: false, out Vector3 position))
+                    || !TryGetCandidate(ownerRef, faction, world, origin, candidate, shape, hostile, range,
+                        requireSight: false, out Vector3 position))
                 {
                     continue;
                 }

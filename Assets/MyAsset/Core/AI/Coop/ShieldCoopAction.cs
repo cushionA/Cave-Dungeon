@@ -47,7 +47,7 @@ namespace Game.Core
             // SoACharaDataDicにインデックス直接アクセスAPIがないため現状回避不可
             if (_data != null && _data.TryGetValue(companionHash, out int _))
             {
-                _shieldPosition = _data.GetVitals(companionHash).position;
+                _shieldPosition = _data.GetPlanarPosition(companionHash);
             }
         }
 
@@ -71,7 +71,7 @@ namespace Game.Core
             // シールド位置をコンパニオンに追従（TryGetValue+GetVitalsの二重lookup、上記NOTE参照）
             if (_data != null && _data.TryGetValue(_companionHash, out int _))
             {
-                _shieldPosition = _data.GetVitals(_companionHash).position;
+                _shieldPosition = _data.GetPlanarPosition(_companionHash);
             }
         }
 

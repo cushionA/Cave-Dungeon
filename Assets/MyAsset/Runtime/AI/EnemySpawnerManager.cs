@@ -251,8 +251,7 @@ namespace Game.Runtime
                 return false;
             }
 
-            ref CharacterVitals vitals = ref GameManager.Data.GetVitals(playerHash);
-            position = vitals.position;
+            position = GameManager.Data.GetPlanarPosition(playerHash);
             return true;
         }
 

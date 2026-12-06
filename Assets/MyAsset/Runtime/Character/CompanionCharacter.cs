@@ -118,7 +118,7 @@ namespace Game.Runtime
             }
             myPosition = PhysicsPosition;
             playerPosition = _playerCharacter != null ? _playerCharacter.PhysicsPosition
-                : registered ? GameManager.Data.GetVitals(playerHash).position : myPosition;
+                : registered ? GameManager.Data.GetPlanarPosition(playerHash) : myPosition;
             return true;
         }
 

@@ -56,6 +56,8 @@ namespace Game.Runtime
             switch (action)
             {
                 case BroadcastAction.Rally:
+                    // 次の固定更新を待つ間も、新しい集合指示の起点を使って到着を判定する。
+                    GameManager.SampleCharacterSpatial(source);
                     break;
                 case BroadcastAction.DesignateTarget:
                 case BroadcastAction.FocusFire:
@@ -353,19 +355,23 @@ namespace Game.Runtime
         private bool IsRallyComplete(Deployment group, CharacterActor3D leader)
         {
             float range = Mathf.Min(followDistance, k_RallyArrival);
-            if (!(range > 0f)) { return false; }
-            if (IsSisterRallyRecipient() && (_sister.Motor.FeetPosition - leader.Motor.FeetPosition).sqrMagnitude > range * range)
+            CharacterSpatialTable spatial = GameManager.Spatial;
+            if (!(range > 0f) || !spatial.TryGetSampled(leader.Actor, out ActorPose3D leaderPose, out _, out _)) { return false; }
+            if (IsSisterRallyRecipient() && !IsInRange(_sister.Actor))
             {
                 return false;
             }
             foreach ((CharacterActor3D actor, string _) in group.units)
             {
-                if (IsOrderRecipient(actor) && (actor.Motor.FeetPosition - leader.Motor.FeetPosition).sqrMagnitude > range * range)
+                if (IsOrderRecipient(actor) && !IsInRange(actor.Actor))
                 {
                     return false;
                 }
             }
             return true;
+
+            bool IsInRange(ActorRef actor) => spatial.TryGetSampled(actor, out ActorPose3D pose, out _, out _)
+                && (pose.feet - leaderPose.feet).sqrMagnitude <= range * range;
         }
 
         internal bool TryGetSisterRally(CharacterActor3D sister, CharacterActor3D leader, bool movementBlocked, out float distance)

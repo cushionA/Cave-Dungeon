@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Unity.Collections;
+using UnityEngine;
 
 namespace Game.Core
 {
@@ -108,6 +109,18 @@ namespace Game.Core
             return false;
         }
 
+        public bool TryGetPlanarPosition(int hash, out Vector2 position)
+        {
+            if (!IsDisposed && _slotByHash.TryGetValue(hash, out int slot) && _motions[slot].IsSampled)
+            {
+                Vector3 feet = _poses[slot].feet;
+                position = new Vector2(feet.x, feet.z);
+                return true;
+            }
+            position = default;
+            return false;
+        }
+
         public ActorRef ActorAt(int slot)
         {
             CheckSlot(slot);
@@ -122,7 +135,7 @@ namespace Game.Core
             _bodies[slot] = body;
         }
 
-        /// <summary>空間情報を持たないキャラクター（3D以外、参照切れ）の行を未書き込みに戻す。</summary>
+        /// <summary>参照切れなどで空間情報を取得できない行を未書き込みに戻す。</summary>
         public void ClearRow(int slot)
         {
             CheckSlot(slot);

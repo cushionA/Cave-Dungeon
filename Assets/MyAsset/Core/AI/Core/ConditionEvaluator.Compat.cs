@@ -121,9 +121,7 @@ namespace Game.Core
                     {
                         return float.MaxValue;
                     }
-                    ref CharacterVitals ownerVitals = ref data.GetVitals(ownerHash);
-                    ref CharacterVitals targetVitals = ref data.GetVitals(targetHash);
-                    return Vector2.Distance(ownerVitals.position, targetVitals.position);
+                    return Vector2.Distance(data.GetPlanarPosition(ownerHash), data.GetPlanarPosition(targetHash));
                 }
 
                 case AIConditionType.DamageScore:
