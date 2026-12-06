@@ -21,6 +21,7 @@ namespace Game.Runtime
             internal AttackContext Context;
             internal float Range;
             internal float RetryAt;
+            internal Vector3 FeetAtPlan;
             internal Vector3? Destination;
         }
 
@@ -54,7 +55,8 @@ namespace Game.Runtime
                 BlockedShot previous = _member.ProjectileBlocked;
                 if (previous.Encounter == _encounter && previous.EncounterGeneration == _generation
                     && previous.Context.Owner == context.Owner && previous.Target == target
-                    && previous.Attack == _attack) { return; }
+                    && previous.Attack == _attack
+                    && (previous.Destination.HasValue || CloseTo(previous.FeetAtPlan, _feetAtLaunch))) { return; }
 
                 _member.ProjectileBlocked = new BlockedShot
                 {
@@ -65,6 +67,7 @@ namespace Game.Runtime
                     Profile = profile,
                     Context = context,
                     Range = range,
+                    FeetAtPlan = _feetAtLaunch,
                 };
             }
         }
@@ -91,14 +94,22 @@ namespace Game.Runtime
         {
             move = Vector3.zero;
             BlockedShot blocked = member.ProjectileBlocked;
+            if (blocked.Encounter != this) { return false; }
             CharacterActor3D shooter = member.Actor;
             ProjectileManager3D projectiles = GameManager.Projectiles3D;
-            if (blocked.Encounter != this || blocked.EncounterGeneration != _projectileFeedbackGeneration
-                || blocked.Context.Owner != shooter.Actor || blocked.Target != sighting.Target
-                || blocked.Attack != member.Attack || projectiles == null || !TargetAtReport(sighting)) { return false; }
-
-            if (actions.IsPrimaryExecuting(shooter.Actor.Hash) || Time.fixedTime < blocked.RetryAt) { return true; }
             Vector3 feet = shooter.Motor.FeetPosition;
+            if (blocked.EncounterGeneration != _projectileFeedbackGeneration
+                || blocked.Context.Owner != shooter.Actor || blocked.Target != sighting.Target
+                || blocked.Attack != member.Attack || Faction(shooter) != blocked.Context.Belong
+                || !blocked.Destination.HasValue && !CloseTo(feet, blocked.FeetAtPlan))
+            {
+                member.ProjectileBlocked = default;
+                return false;
+            }
+            if (projectiles == null || !TargetAtReport(sighting)) { return false; }
+
+            if (actions.IsPrimaryExecuting(shooter.Actor.Hash)) { return true; }
+            if (Time.fixedTime < blocked.RetryAt) { return false; }
             if (blocked.Destination is Vector3 destination && (feet - destination).sqrMagnitude > FiringPositionArrivalSquared)
             {
                 move = EncounterApproachRoutes3D.WalkStepTowardPoint(shooter, destination, 0f,
@@ -113,14 +124,20 @@ namespace Game.Runtime
                 return false;
             }
 
+            blocked.FeetAtPlan = feet;
             blocked.Destination = FindFiringPosition(projectiles, blocked, sighting, member, feet, muzzleOffset);
             if (blocked.Destination is Vector3 next)
             {
                 move = EncounterApproachRoutes3D.WalkStepTowardPoint(shooter, next, 0f, approachGroundLayers, obstructionLayers);
             }
-            if (move == Vector3.zero) { blocked.RetryAt = Time.fixedTime + ObstructedShotRetry; }
+            if (move == Vector3.zero)
+            {
+                // 通行できない間も従来の射撃を続け、位置の再探索は間隔を空ける。
+                blocked.Destination = null;
+                blocked.RetryAt = Time.fixedTime + ObstructedShotRetry;
+            }
             member.ProjectileBlocked = blocked;
-            return true;
+            return move != Vector3.zero;
         }
 
         private Vector3? FindFiringPosition(ProjectileManager3D projectiles, in BlockedShot blocked,

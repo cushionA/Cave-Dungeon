@@ -13598,7 +13598,7 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.ProjectileObstructions.cs"
       ],
-      "notes": "実弾が遮られた後、同じ射手が横の足場へ移動してから標的に命中できる場合と、遮蔽物がない場合の初弾を登録する。"
+      "notes": "実弾が遮られた後の横移動と命中、遮蔽物がない場合の初弾、横へ移動できない床と固定の持ち場での通常射撃をPlayModeの検証対象とする。"
     }
   },
   {

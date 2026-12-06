@@ -803,8 +803,8 @@ namespace Game.Runtime
                     if (fixedStation || !TryMoveFromObstructedShot(member, sighting, actions, out move))
                     {
                         TryStartObservedAttack(actor, sighting, member.Attack, member.AttackRange, actions, offset);
+                        _approachRoutes?.Remove(owner);
                     }
-                    _approachRoutes?.Remove(owner);
                     actor.Motor.SimulateFixedStep(move, false, Time.fixedDeltaTime);
                     return;
                 }
@@ -851,8 +851,8 @@ namespace Game.Runtime
                     if (routeTarget.Target != sighting.Target && offset.sqrMagnitude <= member.AttackRange * member.AttackRange)
                     {
                         if (!_attackSlots.IsTargetReserved(routeTarget.Target)
-                            && (TryMoveFromObstructedShot(member, routeTarget, actions, out move)
-                                || TryStartObservedAttack(actor, routeTarget, member.Attack, member.AttackRange, actions, offset)))
+                            && !TryMoveFromObstructedShot(member, routeTarget, actions, out move)
+                            && TryStartObservedAttack(actor, routeTarget, member.Attack, member.AttackRange, actions, offset))
                         {
                             _approachRoutes.Remove(owner);
                         }

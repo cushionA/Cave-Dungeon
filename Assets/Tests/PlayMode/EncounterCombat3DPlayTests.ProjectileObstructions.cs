@@ -10,17 +10,30 @@ namespace Game.Tests.PlayMode
 {
     public sealed partial class EncounterCombat3DPlayTests
     {
+        private enum RangedCover { Clear, WalkableSides, NarrowFloor, FixedStation }
+
         [UnityTest]
         public IEnumerator RangedMob_WhenItsShotHitsAWall_ChangesPositionBeforeHittingTheTarget()
-            => CheckRangedMobAgainstCover(hasWall: true);
+            => CheckRangedMobAgainstCover(RangedCover.WalkableSides);
 
         [UnityTest]
         public IEnumerator RangedMob_WhenItsShotHasAClearPath_HitsFromItsOriginalPosition()
-            => CheckRangedMobAgainstCover(hasWall: false);
+            => CheckRangedMobAgainstCover(RangedCover.Clear);
 
-        private IEnumerator CheckRangedMobAgainstCover(bool hasWall)
+        [UnityTest]
+        public IEnumerator RangedMob_WhenCoverHasNoWalkableSide_KeepsItsOriginalAttackBehavior()
+            => CheckRangedMobAgainstCover(RangedCover.NarrowFloor);
+
+        [UnityTest]
+        public IEnumerator RangedMob_WhenAssignedToAFixedStation_AttacksWithoutLeavingItsPost()
+            => CheckRangedMobAgainstCover(RangedCover.FixedStation);
+
+        private IEnumerator CheckRangedMobAgainstCover(RangedCover cover)
         {
-            Surface("Floor", Vector3.down * 0.25f, new Vector3(12f, 0.5f, 12f), Quaternion.identity);
+            bool hasWall = cover != RangedCover.Clear;
+            bool expectsHit = cover is RangedCover.Clear or RangedCover.WalkableSides;
+            float floorWidth = cover == RangedCover.NarrowFloor ? 0.9f : 12f;
+            Surface("Floor", Vector3.down * 0.25f, new Vector3(floorWidth, 0.5f, 12f), Quaternion.identity);
             if (hasWall)
             {
                 Surface("Shot obstruction", new Vector3(0f, 0.8f, 1.6f), new Vector3(1.2f, 1.6f, 0.2f), Quaternion.identity);
@@ -35,6 +48,12 @@ namespace Game.Tests.PlayMode
             LayerMask ground = LayerMask.GetMask("Ground");
             Set(battle, "obstructionLayers", ground);
             Set(battle, "approachGroundLayers", ground);
+            Transform station = null;
+            if (cover == RangedCover.FixedStation)
+            {
+                station = At("Fixed firing post", Vector3.zero);
+                Set(battle, "enemyFrontStation", station);
+            }
 
             AttackInfo shot = CreateMeleeAttack();
             shot.attack3D.shape = AttackShape3D.Projectile;
@@ -66,36 +85,48 @@ namespace Game.Tests.PlayMode
 
             bool firstShotWasInFlight = false;
             bool firstShotRetired = false;
-            for (int step = 0; step < 160 && GameManager.Data.GetVitals(knight.Actor.Hash).currentHp == targetHp; step++)
+            float deadline = Time.fixedTime + 4f;
+            while (Time.fixedTime < deadline)
             {
                 yield return new WaitForFixedUpdate();
-                if (firstShotRetired) { continue; }
-                if (shotsStarted == 1 && GameManager.Projectiles3D.ActiveCount > 0)
+                if (!firstShotRetired && shotsStarted == 1 && GameManager.Projectiles3D.ActiveCount > 0)
                 {
                     firstShotWasInFlight = true;
                     Assert.That(shooter.Motor.FeetPosition.x, Is.EqualTo(initialFeet.x).Within(0.05f));
                 }
-                else if (firstShotWasInFlight && GameManager.Projectiles3D.ActiveCount == 0)
+                else if (!firstShotRetired && firstShotWasInFlight && GameManager.Projectiles3D.ActiveCount == 0)
                 {
                     firstShotRetired = true;
                     if (hasWall) { Assert.That(GameManager.Data.GetVitals(knight.Actor.Hash).currentHp, Is.EqualTo(targetHp)); }
                 }
+                if (expectsHit && GameManager.Data.GetVitals(knight.Actor.Hash).currentHp < targetHp
+                    || !expectsHit && shotsStarted >= 3) { break; }
             }
 
             Assert.IsTrue(firstShotWasInFlight);
             Assert.That(firstAttackFeet.x, Is.EqualTo(initialFeet.x).Within(0.05f));
-            Assert.That(GameManager.Data.GetVitals(knight.Actor.Hash).currentHp, Is.LessThan(targetHp));
-            if (hasWall)
+            if (cover == RangedCover.WalkableSides)
             {
                 Assert.IsTrue(firstShotRetired);
                 Assert.That(shotsStarted, Is.EqualTo(2), "The shot after the obstruction should reach the target.");
                 Assert.That(Mathf.Abs(secondAttackFeet.x - initialFeet.x), Is.GreaterThan(1f));
             }
-            else
+            else if (cover == RangedCover.Clear)
             {
                 Assert.That(shotsStarted, Is.EqualTo(1));
                 Assert.That(shooter.Motor.FeetPosition.x, Is.EqualTo(initialFeet.x).Within(0.05f));
             }
+            else
+            {
+                Assert.IsTrue(firstShotRetired);
+                Assert.That(shotsStarted, Is.GreaterThanOrEqualTo(3));
+                Assert.That(secondAttackFeet.x, Is.EqualTo(initialFeet.x).Within(0.05f));
+                Assert.That(shooter.Motor.FeetPosition.x, Is.EqualTo(initialFeet.x).Within(0.05f));
+            }
+            if (station != null) { Assert.That(battle.GetAssignedStation(shooter), Is.SameAs(station)); }
+            int remainingHp = GameManager.Data.GetVitals(knight.Actor.Hash).currentHp;
+            if (expectsHit) { Assert.That(remainingHp, Is.LessThan(targetHp)); }
+            else { Assert.That(remainingHp, Is.EqualTo(targetHp)); }
         }
     }
 }
