@@ -639,6 +639,63 @@ namespace Game.Tests.PlayMode
                 && r.Status == FieldOrderReceiptStatus.Cancelled), Is.EqualTo(1));
         }
 
+        [UnityTest]
+        public IEnumerator CommandSummary_WhenAUnitHasAnotherCommander_SplitsItsFactionAndUsesCurrentGenerations()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(k_ScenePath,
+                new LoadSceneParameters(LoadSceneMode.Additive, LocalPhysicsMode.Physics3D));
+            _scene = SceneManager.GetSceneByPath(k_ScenePath);
+            Find("[PLACEHOLDER] Knight").GetComponent<PlayerCharacterInput3D>().enabled = false;
+            CharacterActor3D caster = Find("[PLACEHOLDER] Enemy caster").GetComponent<CharacterActor3D>();
+            CharacterActor3D follower = Find("Enemy vanguard A").GetComponent<CharacterActor3D>();
+            CharacterActor3D vanguard = Find("Enemy vanguard B").GetComponent<CharacterActor3D>();
+            CharacterActor3D sister = Find("[PLACEHOLDER] Sister").GetComponent<CharacterActor3D>();
+            EncounterCombat3D encounter = Find("Group battle").GetComponent<EncounterCombat3D>();
+            EncounterGoal3D objective = encounter.GetComponent<EncounterGoal3D>();
+            using SerializedObject formation = new(follower.GetComponent<EncounterCombatant3D>());
+            SerializedProperty squadCommander = formation.FindProperty("squadCommander");
+            Assert.IsNotNull(squadCommander);
+
+            squadCommander.objectReferenceValue = vanguard;
+            formation.ApplyModifiedPropertiesWithoutUndo();
+            yield return WaitForSquads(vanguard.Actor, expectedDefault: 1, expectedVanguard: 2);
+            Assert.IsTrue(objective.IsRunning);
+
+            ActorRef oldVanguard = vanguard.Actor;
+            vanguard.gameObject.SetActive(false);
+            Assert.IsFalse(GameManager.Actors.IsCurrent(oldVanguard));
+            yield return WaitForSquads(oldVanguard, expectedDefault: 2, expectedVanguard: 0);
+
+            vanguard.gameObject.SetActive(true);
+            Assert.That(vanguard.Actor, Is.Not.EqualTo(oldVanguard));
+            yield return WaitForSquads(vanguard.Actor, expectedDefault: 1, expectedVanguard: 2);
+            Assert.That(encounter.GetCommandSquad(CharacterBelong.Enemy, oldVanguard).Count, Is.Zero);
+
+            squadCommander.objectReferenceValue = sister;
+            formation.ApplyModifiedPropertiesWithoutUndo();
+            yield return WaitForSquads(vanguard.Actor, expectedDefault: 3, expectedVanguard: 0);
+            Assert.That(encounter.GetCommandSquad(CharacterBelong.Enemy, sister.Actor).Count, Is.Zero);
+
+            IEnumerator WaitForSquads(ActorRef leader, int expectedDefault, int expectedVanguard)
+            {
+                const int maxRefreshSteps = 30;
+                for (int step = 0; step < maxRefreshSteps; step++)
+                {
+                    yield return new WaitForFixedUpdate();
+                    int defaultCount = encounter.GetCommandSquad(CharacterBelong.Enemy, caster.Actor).Count;
+                    int vanguardCount = encounter.GetCommandSquad(CharacterBelong.Enemy, leader).Count;
+                    if (defaultCount == expectedDefault && vanguardCount == expectedVanguard)
+                    {
+                        yield break;
+                    }
+                }
+                Assert.That(encounter.GetCommandSquad(CharacterBelong.Enemy, caster.Actor).Count, Is.EqualTo(expectedDefault));
+                Assert.That(encounter.GetCommandSquad(CharacterBelong.Enemy, leader).Count, Is.EqualTo(expectedVanguard));
+            }
+        }
+
         private static void ConfigureAssignedHitDeadlines(EncounterCombat3D encounter, AssignedHitCase test)
         {
             if (test == AssignedHitCase.Normal || test == AssignedHitCase.Cancelled) { return; }

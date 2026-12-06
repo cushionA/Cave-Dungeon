@@ -8141,12 +8141,17 @@
       "title": "集団戦の集中攻撃を実行受理と指定標的の撃破に結び付ける",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "runtime_tested",
+      "verification": "compiled",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
           "symbol": "EncounterCombat3D.TryIssue / TryStartObservedAttack",
           "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.TargetOrders.cs",
+          "symbol": "EncounterCombat3D.AssignLimitedFocusRecipients / RefillLimitedFocusRecipients",
+          "kind": "call"
         },
         {
           "file": "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs",
@@ -8165,14 +8170,17 @@
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.FocusLimits.cs"
       ],
-      "notes": "集団戦で集中攻撃を受けた攻撃可能な個体は、実行受理まで保留、指定標的への攻撃枠と行動の受理後に受理を通知する。指定世代への致死ダメージで完了し、世代交代は失敗とする。実際の非致死・致死命中とボス遭遇の終了、標的の再登録で照合した。Unity 6000.6.8f1の統合版75e5e0bでPlayMode 109件成功。 a4c58d1のPlayModeで当経路の登録済みフィクスチャを再実行した（PlayMode.arabhuDc）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。",
+      "notes": "集団戦で集中攻撃を受けた攻撃可能な個体は、実行受理まで保留、指定標的への攻撃枠と行動の受理後に受理を通知する。指定世代への致死ダメージで完了し、世代交代は失敗とする。実際の非致死・致死命中とボス遭遇の終了、標的の再登録で照合した。Unity 6000.6.8f1の統合版75e5e0bでPlayMode 109件成功。 a4c58d1のPlayModeで当経路の登録済みフィクスチャを再実行した（PlayMode.arabhuDc）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 フェーズ6で上限を持つ標的の担当選びと離脱時の補充を追加。Unity 6000.6.8f1 の参照を使ったRoslynで5アセンブリのコンパイルが成功。CloudのUnityライセンスが使用できず、フェーズ6のEditorテストは未実行。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "0de491833ee7ede0ec6ebb8ae93649f854421e08aa7cff8020a67b2635ecfd77",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "421e4c169c7fb02cfe9a568685a50496fd4a9a06ce8bb78250b73c8c5b8a647a",
-        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "31b5980806aeeb400e76641b3b803999dd2a5322263ce3c0708d818bafa033af",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "ae0b4c715af18f14edaede0ff1ec92e4a5204cc6ebccaee6458c30ec282ae1f1"
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "1b6c9cd7a16e8481402c474a066d3741fcb5a0279e11ebd81cad60f9655ea066",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.TargetOrders.cs": "0b4e3e5aecc94c7f571acc5e0fa3ecf68340bc0c022d14beeeb00e72d9a39096",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "057706779566d6b8c99cbaa9ed9c11274021589a3e2086357ed62ee3cf13543b",
+        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "81adabd78513a921889a7ed20aa6f6792fee83f4dc9da532a49cb3010399fc66",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.FocusLimits.cs": "c713e86f635e2e507b76669d33097e11f5469fe359d8d706caeee3e18ab7c777",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "d81b09ce56aaee7d5914297ab537c33752510c0b43bc2b14cd7a6c4825866f79"
       }
     }
   },
@@ -8183,7 +8191,7 @@
       "title": "作者が設定した敵指揮官から試行開始時の集合を配送する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "runtime_tested",
+      "verification": "compiled",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
@@ -8196,8 +8204,13 @@
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
-          "symbol": "EncounterCombat3D.IssueOpeningEnemyRally",
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Command.cs",
+          "symbol": "EncounterCombat3D.EvaluateOpeningEnemyRally",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/RuleCommandDecider.cs",
+          "symbol": "RuleCommandDecider.Decide",
           "kind": "call"
         },
         {
@@ -8217,17 +8230,22 @@
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs",
+        "Assets/Tests/EditMode/RuleCommandDeciderTests.cs"
       ],
-      "notes": "集団戦テストシーンでは、開始集合が有効な試行に限り、設定済みの敵指揮官の登録世代を確認し、固定更新から既存の集合号令を一度発令する。騎士の集合と同時進行し、敵前衛の移動と受理、味方の凍結中の保留、陣営ごとの異なる任務IDと独立した取消を確認。2026-12-01、Unity 6000.6.8f1 Play Mode。bba431c は敵の開始集合が届かず失敗。実行ID: goal-feature-db-sol-authored-enemy-rally-red/PlayMode.I0ROdTYC。9f96594 の集団戦実シーン、遭遇、号令入力、探索召喚、遠征モック、シスターの60件成功。実行ID: goal-feature-db-sol-authored-enemy-rally-green/PlayMode.i6eC1gzZ。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはAuthoredCommander_OpensItsOwnRallyAndReleasesOnlyItsSide。 作者指定の目撃条件を統合後、既存回帰を再実行。1f7aa82 の集団戦実シーン、3D遭遇・観測・攻撃枠、号令入力、探索召喚、遠征モックの92件成功。実行ID: goal-feature-db-sol-commander-reported-rally-green/PlayMode.uaAHmNMV。 13437c0 の PlayMode でこの経路の登録済みフィクスチャが成功（PlayMode.argzoId3）。 ed1d887 の PlayMode で登録済みフィクスチャが成功（PlayMode.9sX4urEo）。 20f35f6のUnity 6000.6.8f1 PlayModeで関連ケースを確認（goal-feature-db-sol-native-shared-guard-green/PlayMode.ycwaGajY、65件成功）。該当ケースはAuthoredCommander_OpensItsOwnRallyAndReleasesOnlyItsSide。 併記した検証。a4c58d1のPlayModeで当経路の登録済みフィクスチャを再実行した（PlayMode.arabhuDc）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。",
+      "notes": "集団戦テストシーンでは、開始集合が有効な試行に限り、設定済みの敵指揮官の登録世代を確認し、固定更新から既存の集合号令を一度発令する。騎士の集合と同時進行し、敵前衛の移動と受理、味方の凍結中の保留、陣営ごとの異なる任務IDと独立した取消を確認。2026-12-01、Unity 6000.6.8f1 Play Mode。bba431c は敵の開始集合が届かず失敗。実行ID: goal-feature-db-sol-authored-enemy-rally-red/PlayMode.I0ROdTYC。9f96594 の集団戦実シーン、遭遇、号令入力、探索召喚、遠征モック、シスターの60件成功。実行ID: goal-feature-db-sol-authored-enemy-rally-green/PlayMode.i6eC1gzZ。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはAuthoredCommander_OpensItsOwnRallyAndReleasesOnlyItsSide。 作者指定の目撃条件を統合後、既存回帰を再実行。1f7aa82 の集団戦実シーン、3D遭遇・観測・攻撃枠、号令入力、探索召喚、遠征モックの92件成功。実行ID: goal-feature-db-sol-commander-reported-rally-green/PlayMode.uaAHmNMV。 13437c0 の PlayMode でこの経路の登録済みフィクスチャが成功（PlayMode.argzoId3）。 ed1d887 の PlayMode で登録済みフィクスチャが成功（PlayMode.9sX4urEo）。 20f35f6のUnity 6000.6.8f1 PlayModeで関連ケースを確認（goal-feature-db-sol-native-shared-guard-green/PlayMode.ycwaGajY、65件成功）。該当ケースはAuthoredCommander_OpensItsOwnRallyAndReleasesOnlyItsSide。 併記した検証。a4c58d1のPlayModeで当経路の登録済みフィクスチャを再実行した（PlayMode.arabhuDc）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 フェーズ6でルール版へ移動。Unity 6000.6.8f1 の参照を使ったRoslynで5アセンブリのコンパイルが成功。CloudのUnityライセンスが使用できず、フェーズ6のEditorテストは未実行。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
-        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "b908e58fab84a0d22c581a55de088af5aa7b5fbf142e1de91de671b645331e98",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "421e4c169c7fb02cfe9a568685a50496fd4a9a06ce8bb78250b73c8c5b8a647a",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "0de491833ee7ede0ec6ebb8ae93649f854421e08aa7cff8020a67b2635ecfd77",
-        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "8a320dc188e110e4766958099a19814b824adaa3f44d945f78ee38a9eca8d08d",
+        "Assets/MyAsset/Core/AI/Core/RuleCommandDecider.cs": "c9fe578bb5da7c4943a74f8c3ea69aa886949bf7a779ee7f152777fdb88d2d68",
+        "Assets/MyAsset/Core/AI/Core/SquadDecisionView.cs": "cef4755534a4bfb6c7a70ceef452efbbbc9c7ef03cf9927a01495a965cffe304",
+        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "2f1cdf22d401614ed455e2708e4b75ad50eaa8f5b327878056520c15922143e4",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Command.cs": "a67ac34569abecedcacf58a3f0c02c5301d67c8bd9415212b0f86ec46c952d64",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "1b6c9cd7a16e8481402c474a066d3741fcb5a0279e11ebd81cad60f9655ea066",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "057706779566d6b8c99cbaa9ed9c11274021589a3e2086357ed62ee3cf13543b",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "8177642ea996dc0bdf76f75614b4020f69dd404b69b81974a996655f24f10206",
         "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
-        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "efd24e5301a72fa23565981d681efe1f8d45771ebe705c6c893d6cc1f14a4b67"
+        "Assets/Tests/EditMode/RuleCommandDeciderTests.cs": "f389786e7315f0ace61b8e9502750c62ae267fbdd03f36fe2a8345deb14247ed",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "4b54b4e2d092247c32e3a330698f9a5c8123210959c55545aba5b82200e21121"
       }
     }
   },
@@ -15883,7 +15901,7 @@
       "title": "作者指定の敵前衛からの現在の目撃で指揮官が開始集合を発令する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "runtime_tested",
+      "verification": "compiled",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
@@ -15901,8 +15919,13 @@
           "kind": "read"
         },
         {
-          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
-          "symbol": "EncounterCombat3D.IssueOpeningEnemyRally",
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Command.cs",
+          "symbol": "EncounterCombat3D.EvaluateOpeningEnemyRally",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/RuleCommandDecider.cs",
+          "symbol": "RuleCommandDecider.Decide",
           "kind": "call"
         },
         {
@@ -15917,18 +15940,21 @@
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs",
+        "Assets/Tests/EditMode/RuleCommandDeciderTests.cs"
       ],
-      "notes": "集団戦テストシーンで指揮官と同陣営の前衛Aを報告者に設定する。同じ遭遇・物理空間・観測tickの世代付き目撃だけで既存の開始集合を発令する。前の観測の旧世代と別前衛の目撃では発令せず、前衛Aが新世代で新たに目撃すると実前衛が集合へ動く。指揮官の視認がない集中攻撃は既存受付が拒否する。Unity 6000.6.8f1のSerializedObjectとSaveSceneで報告者の型付き参照を保存し、再読込で指揮官・開始設定・連携担当を確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。567f86a では目撃条件なしで開始集合が出て失敗。実行ID: goal-feature-db-sol-commander-reported-rally-red/PlayMode.pq5KPjEO。1f7aa82 の集団戦実シーン、3D遭遇・観測・攻撃枠、号令入力、探索召喚、遠征モックの92件成功。実行ID: goal-feature-db-sol-commander-reported-rally-green/PlayMode.uaAHmNMV。 13437c0 の PlayMode でこの経路の登録済みフィクスチャが成功（PlayMode.argzoId3）。 ed1d887 の PlayMode で登録済みフィクスチャが成功（PlayMode.9sX4urEo）。 20f35f6のPlayModeで再検証。該当ケースはAuthoredCommander_OnlyCurrentConfiguredVanguardReportCanStartRally。 併記した検証。a4c58d1のPlayModeで当経路の登録済みフィクスチャを再実行した（PlayMode.arabhuDc）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。",
+      "notes": "集団戦テストシーンで指揮官と同陣営の前衛Aを報告者に設定する。同じ遭遇・物理空間・観測tickの世代付き目撃だけで既存の開始集合を発令する。前の観測の旧世代と別前衛の目撃では発令せず、前衛Aが新世代で新たに目撃すると実前衛が集合へ動く。指揮官の視認がない集中攻撃は既存受付が拒否する。Unity 6000.6.8f1のSerializedObjectとSaveSceneで報告者の型付き参照を保存し、再読込で指揮官・開始設定・連携担当を確認した。2026-12-01、Unity 6000.6.8f1 Play Mode。567f86a では目撃条件なしで開始集合が出て失敗。実行ID: goal-feature-db-sol-commander-reported-rally-red/PlayMode.pq5KPjEO。1f7aa82 の集団戦実シーン、3D遭遇・観測・攻撃枠、号令入力、探索召喚、遠征モックの92件成功。実行ID: goal-feature-db-sol-commander-reported-rally-green/PlayMode.uaAHmNMV。 13437c0 の PlayMode でこの経路の登録済みフィクスチャが成功（PlayMode.argzoId3）。 ed1d887 の PlayMode で登録済みフィクスチャが成功（PlayMode.9sX4urEo）。 20f35f6のPlayModeで再検証。該当ケースはAuthoredCommander_OnlyCurrentConfiguredVanguardReportCanStartRally。 併記した検証。a4c58d1のPlayModeで当経路の登録済みフィクスチャを再実行した（PlayMode.arabhuDc）。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。 フェーズ6でルール版へ移動。Unity 6000.6.8f1 の参照を使ったRoslynで5アセンブリのコンパイルが成功。CloudのUnityライセンスが使用できず、フェーズ6のEditorテストは未実行。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
-        "Assets/MyAsset/Core/GameManager/GameEvents.cs": "b908e58fab84a0d22c581a55de088af5aa7b5fbf142e1de91de671b645331e98",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "421e4c169c7fb02cfe9a568685a50496fd4a9a06ce8bb78250b73c8c5b8a647a",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "0de491833ee7ede0ec6ebb8ae93649f854421e08aa7cff8020a67b2635ecfd77",
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "c439828da4342c844917d14dc113ea2bab11532d90df1dbf39e9caa8593ced91",
-        "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "6ee3f220d48374c775fa7239a69e8ae4823693371066f75ea5c6f18db61baddf",
+        "Assets/MyAsset/Core/AI/Core/RuleCommandDecider.cs": "c9fe578bb5da7c4943a74f8c3ea69aa886949bf7a779ee7f152777fdb88d2d68",
+        "Assets/MyAsset/Core/AI/Core/SquadDecisionView.cs": "cef4755534a4bfb6c7a70ceef452efbbbc9c7ef03cf9927a01495a965cffe304",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Command.cs": "a67ac34569abecedcacf58a3f0c02c5301d67c8bd9415212b0f86ec46c952d64",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "1b6c9cd7a16e8481402c474a066d3741fcb5a0279e11ebd81cad60f9655ea066",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "057706779566d6b8c99cbaa9ed9c11274021589a3e2086357ed62ee3cf13543b",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "9900db50d758853d8aa22a1e3d279f4266a725bf783a94a18853c0b9e29e9c0e",
         "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
-        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "efd24e5301a72fa23565981d681efe1f8d45771ebe705c6c893d6cc1f14a4b67"
+        "Assets/Tests/EditMode/RuleCommandDeciderTests.cs": "f389786e7315f0ace61b8e9502750c62ae267fbdd03f36fe2a8345deb14247ed",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "4b54b4e2d092247c32e3a330698f9a5c8123210959c55545aba5b82200e21121"
       }
     }
   },
@@ -22120,6 +22146,156 @@
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "878943e17c3d32949954d815766d646996b63f8b1c54835ec62bd375fed38a9a",
         "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "2546a95b77b977193929e78822740cb59df4ad97a1886ef7736ddba4befd049d",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "45879fa2cbc7bce4bcab2ca003047991822cdd1835cb93da5ab92f1333b588e5"
+      }
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "capture-encounter-squads-by-current-commander",
+      "title": "遭遇観測から指揮官の登録世代別に分隊を集計する",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.FixedUpdate",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Command.cs",
+          "symbol": "EncounterCombat3D.RefreshCommandSummary",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs",
+          "symbol": "EncounterCombatant3D.SquadCommander",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.AccumulateCommandSummary",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
+          "symbol": "ActionExecutionSystem.CopyActiveAttackTargets",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/EncounterCommandSummary3D.cs",
+          "symbol": "EncounterCommandSummary3D.CompleteCapture",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/SquadDecisionView.cs",
+          "symbol": "SquadDecisionView.Squad / Influence",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs",
+        "Assets/Tests/EditMode/EncounterCommandSummary3DTests.cs"
+      ],
+      "notes": "生存する同じ陣営の参加者を、指定指揮官の現行世代か既定指揮官で分隊に割り当てる。陣営の格子の脅威には報告時点の位置を使う。Unity 6000.6.8f1 の参照を使ったRoslynで5アセンブリのコンパイルが成功。CloudのUnityライセンスが使用できず、フェーズ6のEditorテストは未実行。",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "compiled",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/EncounterCommandSummary3D.cs": "4e350cb9e7e54cf151b20d3d52a6b847c9261890b42500a6fd264ac4b930acc9",
+        "Assets/MyAsset/Core/AI/Core/SquadDecisionView.cs": "cef4755534a4bfb6c7a70ceef452efbbbc9c7ef03cf9927a01495a965cffe304",
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "86194642c7de881a61474e1378d7479c17f16af2adcbc87df4f77010ebbd52f3",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Command.cs": "a67ac34569abecedcacf58a3f0c02c5301d67c8bd9415212b0f86ec46c952d64",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "057706779566d6b8c99cbaa9ed9c11274021589a3e2086357ed62ee3cf13543b",
+        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "f897a22a35d56340d6f383ec58bc65c75be385397f662667a7a1770ededf6d2a",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "9900db50d758853d8aa22a1e3d279f4266a725bf783a94a18853c0b9e29e9c0e",
+        "Assets/Tests/EditMode/EncounterCommandSummary3DTests.cs": "45b2dd2f907ee82f2b8892839115d238d0667df640e6747a628827f69f65bab0",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "4b54b4e2d092247c32e3a330698f9a5c8123210959c55545aba5b82200e21121"
+      }
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "summarize-3d-squad-and-faction-influence",
+      "title": "分隊要約と報告に基づく陣営の疎な影響マップを作る",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/EncounterCommandSummary3D.cs",
+          "symbol": "EncounterCommandSummary3D.TryBeginCapture",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/EncounterCommandSummary3D.cs",
+          "symbol": "EncounterCommandSummary3D.AddParticipant / AddThreat / CompleteCapture",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/SquadSummary.cs",
+          "symbol": "SquadSummary",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/FactionInfluenceView.cs",
+          "symbol": "FactionInfluenceView.TryGetCell",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/EncounterCommandSummary3DTests.cs"
+      ],
+      "notes": "Unityの管理アセンブリを参照する.NET 8.0.33で集計と指揮のアサーションを実行し、10件成功。 16対32、各陣営2分隊、1m・2m・4mセルと2Hz・4Hzの6条件で、暖機後のGC割り当ては0 B。2mセルは各陣営27セル、4Hz設定で実効3.85Hz。集計処理のみの計測。",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "logic_tested",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/AI/Core/EncounterCommandSummary3D.cs": "4e350cb9e7e54cf151b20d3d52a6b847c9261890b42500a6fd264ac4b930acc9",
+        "Assets/MyAsset/Core/AI/Core/FactionInfluenceView.cs": "172cbd58a48656f814c422af28ca2527accba8974a8f0ee1c3b17f0737502e02",
+        "Assets/MyAsset/Core/AI/Core/SquadSummary.cs": "893098b42ff68588352895f37fc5fcf4ca713b3f4c81cb6163e3861e663bed50",
+        "Assets/Tests/EditMode/EncounterCommandSummary3DTests.cs": "45b2dd2f907ee82f2b8892839115d238d0667df640e6747a628827f69f65bab0"
+      }
+    }
+  },
+  {
+    "feature": "AICore_CommandCoordination3D",
+    "path": {
+      "key": "cap-encounter-target-order-assignments",
+      "title": "指定標的の上限まで号令を割り当て、集中攻撃の離脱を補充する",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.TryIssue",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.TargetOrders.cs",
+          "symbol": "EncounterCombat3D.AssignLimitedFocusRecipients / RefillLimitedFocusRecipients / TryDesignateIdleMembers",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/FieldOrderDesignations3D.cs",
+          "symbol": "FieldOrderDesignations3D.Retain / Offer",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs",
+          "symbol": "EncounterCombat3D.PublishOrderReceipts",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.FocusLimits.cs",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+      ],
+      "notes": "0は無制限。正の上限は階級と配置優先度で割り当てる。集中攻撃の離脱は同じ号令IDで補充し、以前の世代への応答は失敗として配送する。Unity 6000.6.8f1 の参照を使ったRoslynで5アセンブリのコンパイルが成功。CloudのUnityライセンスが使用できず、フェーズ6のEditorテストは未実行。",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "compiled",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.OrderReceipts.cs": "1b6c9cd7a16e8481402c474a066d3741fcb5a0279e11ebd81cad60f9655ea066",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.TargetOrders.cs": "0b4e3e5aecc94c7f571acc5e0fa3ecf68340bc0c022d14beeeb00e72d9a39096",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "057706779566d6b8c99cbaa9ed9c11274021589a3e2086357ed62ee3cf13543b",
+        "Assets/MyAsset/Runtime/AI/FieldOrderDesignations3D.cs": "197396693b3748e3e850de516d0ce8046d53c241c688d6cb0203c7205c2f2bd4",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.FocusLimits.cs": "c713e86f635e2e507b76669d33097e11f5469fe359d8d706caeee3e18ab7c777",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "d81b09ce56aaee7d5914297ab537c33752510c0b43bc2b14cd7a6c4825866f79"
       }
     }
   }

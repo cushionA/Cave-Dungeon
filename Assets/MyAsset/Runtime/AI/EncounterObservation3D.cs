@@ -76,6 +76,8 @@ namespace Game.Runtime
         }
 
         private readonly Dictionary<ActorRef, Participant> _participants = new(24);
+        private readonly List<(ActorRef owner, ActorRef target)> _activeAttackTargets = new();
+        private readonly HashSet<ActorRef> _engagedParticipants = new();
         private readonly Dictionary<ActorRef, Contact> _contacts = new();
         private readonly List<ActorRef> _expired = new();
         private readonly List<(float distanceSquared, ActorRef actor)> _candidates = new(24);
@@ -294,6 +296,52 @@ namespace Game.Runtime
         private static CharacterBelong BattleFaction(CharacterBelong belong) => belong & (CharacterBelong.Ally | CharacterBelong.Enemy);
 
         internal List<EncounterSighting3D> KnownTargetsFor(CharacterBelong faction) => faction == CharacterBelong.Ally ? _allySightings : _enemySightings;
+
+        internal bool IsCommandParticipant(ActorRef actor, CharacterBelong faction)
+            => _participants.TryGetValue(actor, out Participant participant) && participant.faction == faction;
+
+        internal bool CanShareSquad(ActorRef member, ActorRef commander)
+            => _participants.TryGetValue(member, out Participant actor)
+                && _participants.TryGetValue(commander, out Participant leader) && actor.faction == leader.faction
+                && actor.scope == leader.scope && actor.world == leader.world;
+
+        internal void AccumulateCommandSummary(EncounterCommandSummary3D summary, ActionExecutionSystem execution,
+            Dictionary<ActorRef, ActorRef> squadAssignments, ActorRef alliedCommander, ActorRef enemyCommander)
+        {
+            _engagedParticipants.Clear();
+            execution.CopyActiveAttackTargets(_activeAttackTargets);
+            foreach ((ActorRef owner, ActorRef target) in _activeAttackTargets)
+            {
+                if (_participants.TryGetValue(owner, out Participant attacker)
+                    && _participants.TryGetValue(target, out Participant opponent) && CanReport(attacker, opponent))
+                {
+                    _engagedParticipants.Add(owner);
+                }
+            }
+
+            SoACharaDataDic data = GameManager.Data;
+            foreach (Participant participant in _participants.Values)
+            {
+                if (!data.TryGetValue(participant.actor.Hash, out int index)) { continue; }
+                ref readonly CharacterVitals vitals = ref data.GetCharacterVitalsByIndex(index);
+                float hpFraction = vitals.maxHp > 0 ? (float)vitals.currentHp / vitals.maxHp : 0f;
+                if (!squadAssignments.TryGetValue(participant.actor, out ActorRef commander))
+                {
+                    ActorRef fallback = participant.faction == CharacterBelong.Ally ? alliedCommander : enemyCommander;
+                    if (CanShareSquad(participant.actor, fallback)) { commander = fallback; }
+                }
+                summary.AddParticipant(participant.faction, commander, participant.position, hpFraction,
+                    _engagedParticipants.Contains(participant.actor));
+            }
+            foreach (EncounterSighting3D sighting in _allySightings)
+            {
+                summary.AddThreat(CharacterBelong.Ally, sighting.Position);
+            }
+            foreach (EncounterSighting3D sighting in _enemySightings)
+            {
+                summary.AddThreat(CharacterBelong.Enemy, sighting.Position);
+            }
+        }
 
         public IReadOnlyList<EncounterSighting3D> SightingsFor(CharacterBelong faction) => BattleFaction(faction) switch
         {
