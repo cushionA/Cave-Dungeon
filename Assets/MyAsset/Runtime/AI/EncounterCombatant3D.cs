@@ -179,13 +179,16 @@ namespace Game.Runtime
         private bool TrySelectGuardDuration(ActorRef owner, long observationTick, AIObservedActionPolicy orderedPolicy, out float duration)
         {
             duration = 0f;
-            if (!GameManager.Actors.IsCurrent(owner)) { return false; }
+            if (GameManager.Spatial == null || !GameManager.Spatial.TryGetSampled(owner, out ActorPose3D pose, out _, out _))
+            {
+                return false;
+            }
 
             AIObservedActionPolicy policy = orderedPolicy ?? (_guardPolicy ??= new AIObservedActionPolicy(projectileGuardPolicy));
             _guardObservation ??= new AIObservationContext();
             _guardObservation.BeginSnapshot(observationTick, Time.fixedTime);
             SoACharaDataDic data = GameManager.Data;
-            _guardObservation.AddActor(AIActorObservation.CaptureFromSummary(owner, data.GetVitals(owner.Hash),
+            _guardObservation.AddActor(AIActorObservation.CaptureFromSummary(owner, pose, data.GetVitals(owner.Hash),
                 data.GetActorCombatSummary(owner.Hash), data.GetFlags(owner.Hash)));
             if (!policy.TryChoose(_guardObservation, owner, out ActionSlot slot)) { return false; }
 
@@ -198,24 +201,26 @@ namespace Game.Runtime
         private bool HasCurrentMeleeWindup(GameActionRuntime actions, ActorRef owner,
             IReadOnlyList<(ActorRef target, AIObservedAttackWindup3D windup)> targetedMeleeWindups)
         {
-            CharacterActor3D receiver = Actor;
-            PhysicsScene world = receiver.gameObject.scene.GetPhysicsScene();
+            CharacterSpatialTable spatial = GameManager.Spatial;
+            if (!spatial.TryGetSampled(owner, out ActorPose3D pose, out ActorMotion3D motion, out ActorBody3D receiver)
+                || !spatial.Scenes.TryGetScene(motion.sceneSlot, out _, out PhysicsScene world)) { return false; }
             GuardStats guard = GameManager.Data.GetCombatStats(owner.Hash).guardStats;
             CharacterBelong faction = GameManager.Data.GetFlags(owner.Hash).Belong;
+            Vector3 facing = pose.HorizontalForward;
             foreach (var (target, windup) in targetedMeleeWindups)
             {
                 if (target != owner || !actions.Execution.TryGetInstance(windup.ExecutionId, out ActionExecution action)
                     || action.ownerRef != windup.Source || action.targetRef != owner || action.phase != AnimationPhase.Anticipation
-                    || !MultiLockTargeting3D.TryGetActor(windup.Source, out CharacterActor3D source)
-                    || source.gameObject.scene.GetPhysicsScene() != world
+                    || !GameManager.TryGetTargetSpatial(windup.Source, out _, out ActorMotion3D sourceMotion, out ActorBody3D source)
+                    || !spatial.Scenes.TryGetScene(sourceMotion.sceneSlot, out _, out PhysicsScene sourceWorld) || sourceWorld != world
                     || AttackTargetRules.GetRelation(faction, GameManager.Data.GetFlags(windup.Source.Hash).Belong, false)
                         != AttackTargetRelation.Hostile)
                 {
                     continue;
                 }
 
-                Vector3 offset = source.Body.bounds.center - receiver.Body.bounds.center;
-                if (GuardJudgmentLogic.CanGuardFrom3D(guard, receiver.Motor.Facing, offset))
+                Vector3 offset = source.center - receiver.center;
+                if (GuardJudgmentLogic.CanGuardFrom3D(guard, facing, offset))
                 {
                     return true;
                 }

@@ -65,6 +65,11 @@
             },
             "description": "除外パス glob"
           },
+          "exclude_reasons": {
+            "type": "object",
+            "additionalProperties": {"type": "string", "minLength": 1},
+            "description": "除外パス glob ごとの理由"
+          },
           "pattern": {
             "type": "string",
             "description": "検出 regex パターン（Python re 構文）"
@@ -78,6 +83,10 @@
             "type": "boolean",
             "default": false,
             "description": "C# のコメントとリテラルを除外し、変更行と新たに有効化されたコードを調べる"
+          },
+          "context": {
+            "enum": ["other_actor_loop"],
+            "description": "ループ中に他キャラの値を読む場合に限る"
           },
           "message": {
             "type": "string",

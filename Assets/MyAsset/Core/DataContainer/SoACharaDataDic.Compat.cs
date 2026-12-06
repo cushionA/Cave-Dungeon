@@ -1,10 +1,19 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace Game.Core
 {
     public partial class SoACharaDataDic
     {
+        internal CharacterSpatialTable Spatial { private get; set; }
+
+        /// <summary>個体の移動平面の位置を返す。3DはワールドXZ、旧2DはワールドXY。</summary>
+        /// <remarks>空間サンプルのない旧データでは <see cref="CharacterVitals.position"/> を使う。</remarks>
+        public Vector2 GetPlanarPosition(int hash) =>
+            Spatial != null && Spatial.TryGetPlanarPosition(hash, out Vector2 position)
+                ? position : GetVitals(hash).position;
+
         private void ThrowIfDisposed()
         {
             if (_isDisposed)

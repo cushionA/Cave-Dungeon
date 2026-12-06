@@ -236,12 +236,20 @@ namespace Game.Runtime
 
         private void PositionMarker()
         {
-            Vector3 position = knight.Motor.FeetPosition;
-            Vector2 point = new Vector2(position.x, position.z);
+            CharacterSpatialTable spatial = GameManager.Spatial;
+            if (spatial == null || knight == null
+                || !spatial.TryGetSampled(knight.Actor, out ActorPose3D pose, out _, out _))
+            {
+                _marker.visible = false;
+                return;
+            }
+
+            _marker.visible = true;
+            Vector2 point = new Vector2(pose.feet.x, pose.feet.z);
             if (_shownPosition == point) { return; }
             _shownPosition = point;
-            _marker.style.left = PercentX(position.x);
-            _marker.style.top = PercentFromNorth(position.z);
+            _marker.style.left = PercentX(point.x);
+            _marker.style.top = PercentFromNorth(point.y);
         }
 
         private void Close()

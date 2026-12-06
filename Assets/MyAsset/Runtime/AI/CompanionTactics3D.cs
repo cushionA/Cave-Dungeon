@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.Core;
+using Unity.Collections;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -28,7 +29,9 @@ namespace Game.Runtime
         private readonly float _followDistance;
         private readonly Func<ActorRef, bool> _checkSight;
         private readonly AIObservationContext _observation;
+#if UNITY_INCLUDE_TESTS
         private readonly List<int> _hashes = new List<int>();
+#endif
         private readonly List<ActorRef> _previous = new List<ActorRef>();
         private readonly AITargetRelations _targets = new AITargetRelations();
         private readonly JudgmentLoop _judgment;
@@ -313,48 +316,32 @@ namespace Game.Runtime
             _observation.BeginSnapshot(++_tick, Time.fixedTime);
             PhysicsScene world = _owner.gameObject.scene.GetPhysicsScene();
             SoACharaDataDic data = GameManager.Data;
-            ActorRegistry actors = GameManager.Actors;
-            _hashes.Clear();
+            CharacterSpatialTable spatial = GameManager.Spatial;
 #if UNITY_INCLUDE_TESTS
+            _hashes.Clear();
             BuiltActorRows = 0;
 #endif
             ActionTargetSelection playerLocks = default;
+            if (scanActors || _judgment.RequiresNearbyHostileProjectileCount) { Physics.SyncTransforms(); }
+            bool hasOwner = spatial.TryGetSampled(_ownerRef, out ActorPose3D ownerPose,
+                out ActorMotion3D ownerMotion, out ActorBody3D ownerBody);
             if (scanActors)
             {
-                data.GetAllHashes(_hashes);
                 IReadOnlyList<ActorRef> marks = _knightInput != null ? _knightInput.MultiLockTargets : Array.Empty<ActorRef>();
                 for (int i = 0; i < marks.Count; i++) { playerLocks.TryAdd(marks[i]); }
-            }
-            else
-            {
-                _hashes.Add(_ownerRef.Hash);
-            }
-            if (scanActors || _judgment.RequiresNearbyHostileProjectileCount) { Physics.SyncTransforms(); }
-            Vector3 origin = scanActors ? _owner.Body.bounds.center : default;
-            foreach (int hash in _hashes)
-            {
-                if (!actors.TryGet(hash, out ActorRef reference) || !data.TryGetValue(hash, out int dataIndex)
-                    || data.GetManagedCharacterByIndex(dataIndex) is not CharacterActor3D actor
-                    || actor == null || actor.Actor != reference) { continue; }
 
-                ref readonly CharacterVitals currentVitals = ref data.GetCharacterVitalsByIndex(dataIndex);
-                ref readonly CharacterFlags flags = ref data.GetCharacterFlagsByIndex(dataIndex);
-                if (currentVitals.currentHp <= 0 || flags.IsVanished || !actor.Body.enabled
-                    || actor.gameObject.scene.GetPhysicsScene() != world
-                    || (actor != _owner && !(Vector3.Distance(origin, actor.Body.bounds.center) <= _sightRange))) { continue; }
-
-                // 探索の判断は固定更新末の空間表同期より前にも行うので、その場の足元を読む。
-                Vector3 position = actor.Motor.FeetPosition;
-                CharacterVitals vitals = currentVitals;
-                vitals.position = new Vector2(position.x, position.z);
-                AIActorObservation observed = AIActorObservation.CaptureFromSummary(reference, vitals,
-                    data.GetActorCombatSummaryByIndex(dataIndex), flags, lockedByPlayer: playerLocks.Contains(reference));
-#if UNITY_INCLUDE_TESTS
-                if (_observation.AddSharedActor(observed)) { BuiltActorRows++; }
-#else
-                _observation.AddSharedActor(observed);
-#endif
-                _targets.Register(reference);
+                NativeArray<ActorRef>.ReadOnly actors = spatial.Actors;
+                NativeArray<ActorPose3D>.ReadOnly poses = spatial.Poses;
+                NativeArray<ActorMotion3D>.ReadOnly motions = spatial.Motions;
+                NativeArray<ActorBody3D>.ReadOnly bodies = spatial.Bodies;
+                for (int slot = 0; slot < spatial.Count; slot++)
+                {
+                    CaptureActor(actors[slot], poses[slot], motions[slot], bodies[slot]);
+                }
+            }
+            else if (hasOwner)
+            {
+                CaptureActor(_ownerRef, ownerPose, ownerMotion, ownerBody);
             }
             _observation.CompleteActorCapture();
             if (scanActors) { _actions.CaptureObservedAttackWindups3D(_observation, _ownerRef); }
@@ -381,12 +368,47 @@ namespace Game.Runtime
                 _observation.RecordLastAttacker(_ownerRef, _lastAttacker);
             }
             if (scanActors) { _observation.DeferCandidateSight(_ownerRef, _checkSight); }
+
+            void CaptureActor(ActorRef reference, in ActorPose3D pose, in ActorMotion3D motion, in ActorBody3D body)
+            {
+#if UNITY_INCLUDE_TESTS
+                _hashes.Add(reference.Hash);
+#endif
+                if (!motion.IsBodyEnabled || !spatial.Scenes.TryGetScene(motion.sceneSlot, out _, out PhysicsScene targetWorld)
+                    || targetWorld != world || !data.TryGetValue(reference.Hash, out int dataIndex)
+                    || (reference != _ownerRef && (!hasOwner || !(Vector3.Distance(ownerBody.center, body.center) <= _sightRange))))
+                {
+                    return;
+                }
+
+                ref readonly CharacterVitals currentVitals = ref data.GetCharacterVitalsByIndex(dataIndex);
+                ref readonly CharacterFlags flags = ref data.GetCharacterFlagsByIndex(dataIndex);
+                if (currentVitals.currentHp <= 0 || flags.IsVanished) { return; }
+
+                AIActorObservation observed = AIActorObservation.CaptureFromSummary(reference, pose, currentVitals,
+                    data.GetActorCombatSummaryByIndex(dataIndex), flags, lockedByPlayer: playerLocks.Contains(reference));
+#if UNITY_INCLUDE_TESTS
+                if (_observation.AddSharedActor(observed)) { BuiltActorRows++; }
+#else
+                _observation.AddSharedActor(observed);
+#endif
+                _targets.Register(reference);
+            }
         }
 
-        private bool CheckCandidateSight(ActorRef candidate) =>
-            MultiLockTargeting3D.TryGetActor(candidate, out CharacterActor3D target)
-                && target.gameObject.scene.GetPhysicsScene() == _owner.gameObject.scene.GetPhysicsScene()
-                && CanSee(_owner, target, _sightRange, _obstructionLayers);
+        private bool CheckCandidateSight(ActorRef candidate)
+        {
+            CharacterSpatialTable spatial = GameManager.Spatial;
+            if (!spatial.TryGetSampled(_ownerRef, out _, out ActorMotion3D ownerMotion, out ActorBody3D ownerBody)
+                || !GameManager.TryGetTargetSpatial(candidate, out _, out ActorMotion3D motion, out ActorBody3D body)
+                || !spatial.Scenes.TryGetScene(ownerMotion.sceneSlot, out _, out PhysicsScene world)
+                || !spatial.Scenes.TryGetScene(motion.sceneSlot, out _, out PhysicsScene targetWorld)
+                || world != targetWorld)
+            {
+                return false;
+            }
+            return CanSee(world, ownerBody.center, body.center, candidate, _sightRange, _obstructionLayers);
+        }
 
         private void RecordIncomingHit(DamageResult hit, int _, int __)
         {
@@ -408,24 +430,30 @@ namespace Game.Runtime
 #endif
 
         internal static bool CanSee(CharacterActor3D source, CharacterActor3D target, float range, LayerMask obstructions)
+            => CanSee(source.gameObject.scene.GetPhysicsScene(), source.Body.bounds.center,
+                target.Body.bounds.center, target.Actor, range, obstructions);
+
+        internal static bool CanSee(PhysicsScene world, Vector3 origin, Vector3 center, ActorRef target, float range,
+            LayerMask obstructions)
         {
-            Vector3 origin = source.Body.bounds.center;
-            Vector3 ray = target.Body.bounds.center - origin;
+            Vector3 ray = center - origin;
             float distance = ray.magnitude;
             if (!(distance <= range)) { return false; }
             if (distance == 0f) { return true; }
 #if UNITY_INCLUDE_TESTS
             SightRaycastCount++;
 #endif
-            return !source.gameObject.scene.GetPhysicsScene().Raycast(origin, ray / distance, out RaycastHit hit,
-                distance, obstructions, QueryTriggerInteraction.Ignore) || hit.collider == target.Body;
+            return !world.Raycast(origin, ray / distance, out RaycastHit hit,
+                distance, obstructions, QueryTriggerInteraction.Ignore)
+                || (GameManager.TryGetCharacterBody(hit.collider, out ActorRef hitActor) && hitActor == target);
         }
 
         internal static Vector3 FollowDirection(CharacterActor3D source, CharacterActor3D target, float distance)
         {
-            if (target == null || !target.IsAlive || !target.Body.enabled
-                || source.gameObject.scene.GetPhysicsScene() != target.gameObject.scene.GetPhysicsScene()) { return Vector3.zero; }
-            Vector3 offset = target.Motor.FeetPosition - source.Motor.FeetPosition;
+            if (target == null || !GameManager.TryGetTargetSpatial(target.Actor, out ActorPose3D pose, out ActorMotion3D motion, out _)
+                || !GameManager.Spatial.Scenes.TryGetScene(motion.sceneSlot, out _, out PhysicsScene world)
+                || source.gameObject.scene.GetPhysicsScene() != world) { return Vector3.zero; }
+            Vector3 offset = pose.feet - source.Motor.FeetPosition;
             offset.y = 0f;
             return offset.sqrMagnitude > distance * distance ? offset.normalized : Vector3.zero;
         }

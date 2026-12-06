@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Game.Runtime
 {
@@ -28,18 +29,22 @@ namespace Game.Runtime
         {
             ActorRef recipient = actor.Actor;
             if (pursuing || _targets.ContainsKey(recipient)) { return false; }
+            PhysicsScene world = actor.gameObject.scene.GetPhysicsScene();
             GameManager.Actions.Execution.CopyActive(recipient.Hash, _executions);
             foreach (ActionExecution execution in _executions)
             {
                 if (execution.ownerRef == recipient && (execution.definition.gameplay & (ActionGameplayFlags.Attack | ActionGameplayFlags.Cast)) != 0
-                    && IsLiveOpponent(actor, execution.targetRef)) { return false; }
+                    && IsLiveOpponent(recipient, world, execution.targetRef)) { return false; }
             }
             _targets.Add(recipient, target);
             return true;
         }
 
         internal bool TryGetTarget(ActorRef recipient, out ActorRef target) =>
-            _targets.TryGetValue(recipient, out target) && MultiLockTargeting3D.TryGetActor(recipient, out var actor) && IsLiveOpponent(actor, target);
+            _targets.TryGetValue(recipient, out target)
+            && GameManager.TryGetTargetSpatial(recipient, out _, out ActorMotion3D motion, out _)
+            && GameManager.Spatial.Scenes.TryGetScene(motion.sceneSlot, out _, out PhysicsScene world)
+            && IsLiveOpponent(recipient, world, target);
 
         internal bool ExceedsTargetLimit(ActorRef target, int limit)
         {
@@ -51,10 +56,11 @@ namespace Game.Runtime
             return false;
         }
 
-        private static bool IsLiveOpponent(CharacterActor3D actor, ActorRef target) =>
-            MultiLockTargeting3D.TryGetActor(target, out var enemy)
-            && actor.gameObject.scene.GetPhysicsScene() == enemy.gameObject.scene.GetPhysicsScene()
-            && AttackTargetRules.CanAffect(actor.Actor, GameManager.Data.GetFlags(actor.Actor.Hash).Belong,
+        private static bool IsLiveOpponent(ActorRef actor, PhysicsScene world, ActorRef target) =>
+            GameManager.TryGetTargetSpatial(target, out _, out ActorMotion3D motion, out _)
+            && GameManager.Spatial.Scenes.TryGetScene(motion.sceneSlot, out _, out PhysicsScene targetWorld)
+            && world == targetWorld
+            && AttackTargetRules.CanAffect(actor, GameManager.Data.GetFlags(actor.Hash).Belong,
                 target, GameManager.Data.GetFlags(target.Hash).Belong, AttackTargetRelation.Hostile);
 
         internal bool HasLivePair()

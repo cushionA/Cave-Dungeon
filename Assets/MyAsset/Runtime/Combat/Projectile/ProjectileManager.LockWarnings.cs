@@ -85,7 +85,7 @@ namespace Game.Runtime
             }
 
             BaseCharacter body = data.GetManaged(target.Hash) as BaseCharacter;
-            position = body != null ? body.TargetingCenter : data.GetVitals(target.Hash).position;
+            position = body != null ? body.TargetingCenter : data.GetPlanarPosition(target.Hash);
             _flightIndex.Collect(_activeProjectiles, GameManager.PhysicsSceneOf(body), position, radius, _nearbyFlights,
                 canCache: !_isTicking && !_isClearing);
             return true;

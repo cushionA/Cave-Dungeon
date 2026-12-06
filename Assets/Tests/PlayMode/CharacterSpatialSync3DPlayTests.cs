@@ -59,6 +59,41 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator LockCandidate_WhenTargetMovesBetweenSamples_UsesTheSharedCenterUntilSynced()
+        {
+            CharacterActor3D owner = CreateActor("Owner", Vector3.zero);
+            CharacterActor3D target = CreateActor("Target", Vector3.forward * 2f, CharacterBelong.Enemy);
+            ActorRef targetRef = target.Actor;
+            MultiLockTargeting3D targeting = new MultiLockTargeting3D();
+            AttackProfile3D shape = new AttackProfile3D
+            {
+                shape = AttackShape3D.Melee,
+                targetLayers = 1 << target.gameObject.layer,
+            };
+            Assert.That(GameManager.Spatial.TryGetSampled(targetRef, out _, out _, out ActorBody3D initial), Is.True);
+
+            target.transform.position += Vector3.right * 3f;
+            Physics.SyncTransforms();
+            Assert.That(TryPick(targetRef, out Vector3 previous), Is.True);
+            Assert.That(previous, Is.EqualTo(initial.center).Using(Vector3EqualityComparer.Instance));
+
+            long version = GameManager.Spatial.Version;
+            ExpeditionSavePoint3D.PlaceKnight(target, target.transform.position, Quaternion.identity);
+            Assert.That(TryPick(targetRef, out Vector3 current), Is.True);
+            Assert.That(current, Is.EqualTo(initial.center + Vector3.right * 3f).Using(Vector3EqualityComparer.Instance));
+            Assert.That(GameManager.Spatial.Version, Is.EqualTo(version));
+
+            target.gameObject.SetActive(false);
+            target.gameObject.SetActive(true);
+            Assert.That(TryPick(targetRef, out _), Is.False);
+            Assert.That(TryPick(target.Actor, out _), Is.True);
+            yield return null;
+
+            bool TryPick(ActorRef actor, out Vector3 center) => targeting.TryGetCandidate(owner, actor, shape,
+                AttackTargetRelation.Hostile, 10f, requireSight: false, out center);
+        }
+
+        [UnityTest]
         public IEnumerator FixedStep_WhenBodyEnabledChanges_RecordsFlagAndKeepsSpatialRow()
         {
             CharacterActor3D actor = CreateActor("Toggled body", new Vector3(0f, 3f, 0f));
@@ -94,6 +129,89 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Spatial.TryGetSampled(actor.Actor, out ActorPose3D pose, out _, out _), Is.True);
             Assert.That(pose.feet, Is.EqualTo(destination).Using(Vector3EqualityComparer.Instance));
             Assert.That(pose.yawRadians, Is.EqualTo(Mathf.PI * 0.5f).Within(1e-4f));
+        }
+
+        [UnityTest]
+        public IEnumerator FixedStep_WhenSharedSimulationIsDisabled_UpdatesTheSpatialTable()
+        {
+            CharacterActor3D actor = CreateActor("Moves without shared simulation", Vector3.zero);
+            GameManager.Instance.enabled = false;
+            long version = GameManager.Spatial.Version;
+            Vector3 destination = new Vector3(2f, 0f, 3f);
+            actor.transform.position = destination;
+
+            yield return new WaitForFixedUpdate();
+
+            Assert.That(GameManager.Spatial.Version, Is.GreaterThan(version));
+            Assert.That(GameManager.Spatial.TryGetSampled(actor.Actor, out ActorPose3D pose, out _, out _), Is.True);
+            Assert.That(pose.feet, Is.EqualTo(destination).Using(Vector3EqualityComparer.Instance));
+        }
+
+        [UnityTest]
+        public IEnumerator FixedStep_WhenManagerObjectIsInactive_RefreshesAndRemovesRowsForOtherScenes()
+        {
+            CharacterActor3D actor = CreateActor("Moves while manager is inactive", Vector3.zero);
+            ActorRef identity = actor.Actor;
+            GameManager manager = GameManager.Instance;
+            CharacterSpatialTable spatial = GameManager.Spatial;
+            manager.gameObject.SetActive(false);
+            try
+            {
+                Vector3 destination = new Vector3(4f, 0f, 3f);
+                actor.transform.position = destination;
+                yield return new WaitForFixedUpdate();
+
+                Assert.That(GameManager.TryGetTargetSpatial(identity, out ActorPose3D pose, out _, out _), Is.True);
+                Assert.That(pose.feet, Is.EqualTo(destination).Using(Vector3EqualityComparer.Instance));
+
+                yield return SceneManager.UnloadSceneAsync(_room);
+                Assert.That(spatial.TryGetSlot(identity, out _), Is.False);
+                Assert.That(GameManager.TryGetTargetSpatial(identity, out _, out _, out _), Is.False);
+            }
+            finally
+            {
+                manager.gameObject.SetActive(true);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TargetSpatial_WhenActorDiesVanishesOrDisablesItsBody_RejectsIt()
+        {
+            CharacterActor3D actor = CreateActor("Target", Vector3.zero);
+            ActorRef identity = actor.Actor;
+            SoACharaDataDic data = GameManager.Data;
+            Assert.That(GameManager.TryGetTargetSpatial(identity, out _, out _, out _), Is.True);
+
+            int previousHp = data.GetVitals(identity.Hash).currentHp;
+            data.GetVitals(identity.Hash).currentHp = 0;
+            Assert.That(GameManager.TryGetTargetSpatial(identity, out _, out _, out _), Is.False);
+            data.GetVitals(identity.Hash).currentHp = previousHp;
+
+            data.GetFlags(identity.Hash).IsVanished = true;
+            Assert.That(GameManager.TryGetTargetSpatial(identity, out _, out _, out _), Is.False);
+            data.GetFlags(identity.Hash).IsVanished = false;
+
+            actor.Body.enabled = false;
+            GameManager.SampleCharacterSpatial(actor);
+            Assert.That(GameManager.TryGetTargetSpatial(identity, out _, out _, out _), Is.False);
+            actor.Body.enabled = true;
+            GameManager.SampleCharacterSpatial(actor);
+            Assert.That(GameManager.TryGetTargetSpatial(identity, out _, out _, out _), Is.True);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Guard_WhenStartedWithADirection_UpdatesFacingBeforeTheNextFixedStep()
+        {
+            CharacterActor3D actor = CreateActor("Directed guard", Vector3.zero);
+            long version = GameManager.Spatial.Version;
+            Assert.That(GameManager.Actions.TrySetGuarding(actor.Actor.Hash, true, out long id,
+                direction3D: Vector2.right), Is.True);
+            Assert.That(id, Is.Not.Zero);
+            Assert.That(GameManager.Spatial.TryGetSampled(actor.Actor, out ActorPose3D pose, out _, out _), Is.True);
+            Assert.That(pose.HorizontalForward, Is.EqualTo(Vector3.right).Using(Vector3EqualityComparer.Instance));
+            Assert.That(GameManager.Spatial.Version, Is.EqualTo(version));
+            yield return null;
         }
 
         [UnityTest]

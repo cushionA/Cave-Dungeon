@@ -5,30 +5,29 @@ namespace Game.Runtime
 {
     public sealed partial class ProjectileManager3D
     {
-        private CharacterActor3D ResolveAutomaticHomingTarget(Shot shot)
+        private Vector3? ResolveAutomaticHomingTarget(Shot shot)
         {
-            ActorRegistry actors = GameManager.Actors;
-            if (actors == null || shot.profile.moveType != BulletMoveType.Homing
-                || shot.profile.homingSearchRadius3D <= 0f)
+            if (shot.profile.moveType != BulletMoveType.Homing || shot.profile.homingSearchRadius3D <= 0f)
             {
                 return null;
             }
 
-            CharacterActor3D current = GetTarget(shot, shot.automaticTarget);
-            if (current != null && TryGetSearchDirection(shot, current, out Vector3 direction, out float distance)
-                && HasSearchLineOfSight(shot, current, direction, distance))
+            if (TryGetTargetBody(shot, shot.automaticTarget, out ActorBody3D current)
+                && TryGetSearchDirection(shot, current.center, out Vector3 direction, out float distance)
+                && HasSearchLineOfSight(shot, shot.automaticTarget, direction, distance))
             {
-                return current;
+                return current.center;
             }
 
-            CharacterActor3D target = FindAutomaticHomingTarget(shot, actors);
-            shot.automaticTarget = target != null ? target.Actor : default;
-            return target;
+            Vector3? nextCenter = FindAutomaticHomingTarget(shot, out ActorRef nextTarget);
+            shot.automaticTarget = nextTarget;
+            return nextCenter;
         }
 
-        private CharacterActor3D FindAutomaticHomingTarget(Shot shot, ActorRegistry actors)
+        private Vector3? FindAutomaticHomingTarget(Shot shot, out ActorRef best)
         {
-            CharacterActor3D best = null;
+            best = default;
+            Vector3 bestCenter = default;
             float bestAlignment = float.NegativeInfinity;
             float bestDistance = float.PositiveInfinity;
             int count = QueryOverlaps(shot.world, shot.position, shot.profile.homingSearchRadius3D,
@@ -37,31 +36,30 @@ namespace Game.Runtime
             {
                 Collider collider = _overlaps[i];
                 _overlaps[i] = null;
-                if (collider == null || collider is not CharacterController
-                    || !actors.TryGet(collider.gameObject.GetHashCode(), out ActorRef actor)) { continue; }
-                CharacterActor3D candidate = GetTarget(shot, actor);
-                if (candidate == null || candidate.Body != collider
-                    || !TryGetSearchDirection(shot, candidate, out Vector3 direction, out float distance)) { continue; }
+                if (!GameManager.TryGetCharacterBody(collider, out ActorRef actor)
+                    || !TryGetTargetBody(shot, actor, out ActorBody3D body)
+                    || !TryGetSearchDirection(shot, body.center, out Vector3 direction, out float distance)) { continue; }
 
                 float alignment = Vector3.Dot(shot.direction, direction);
-                if (best != null && (alignment < bestAlignment || (alignment == bestAlignment
-                    && (distance > bestDistance || (distance == bestDistance && actor.Hash >= best.ObjectHash)))))
+                if (best.IsValid && (alignment < bestAlignment || (alignment == bestAlignment
+                    && (distance > bestDistance || (distance == bestDistance && actor.Hash >= best.Hash)))))
                 {
                     continue;
                 }
-                if (!HasSearchLineOfSight(shot, candidate, direction, distance)) { continue; }
+                if (!HasSearchLineOfSight(shot, actor, direction, distance)) { continue; }
 
-                best = candidate;
+                best = actor;
+                bestCenter = body.center;
                 bestAlignment = alignment;
                 bestDistance = distance;
             }
-            return best;
+            return best.IsValid ? bestCenter : (Vector3?)null;
         }
 
-        private static bool TryGetSearchDirection(Shot shot, CharacterActor3D candidate,
+        private static bool TryGetSearchDirection(Shot shot, Vector3 center,
             out Vector3 direction, out float distance)
         {
-            Vector3 offset = candidate.Body.bounds.center - shot.position;
+            Vector3 offset = center - shot.position;
             distance = offset.magnitude;
             if (!PositiveFinite(distance) || distance > shot.profile.homingSearchRadius3D)
             {
@@ -72,9 +70,10 @@ namespace Game.Runtime
             return true;
         }
 
-        private static bool HasSearchLineOfSight(Shot shot, CharacterActor3D target, Vector3 direction, float distance)
+        private static bool HasSearchLineOfSight(Shot shot, ActorRef target, Vector3 direction, float distance)
             => !shot.world.Raycast(shot.position, direction, out RaycastHit hit, distance,
-                shot.shape.obstructionLayers, QueryTriggerInteraction.Ignore) || hit.collider == target.Body;
+                shot.shape.obstructionLayers, QueryTriggerInteraction.Ignore)
+                || (GameManager.TryGetCharacterBody(hit.collider, out ActorRef hitActor) && hitActor == target);
 
         private static void StopHoming(Shot shot)
         {

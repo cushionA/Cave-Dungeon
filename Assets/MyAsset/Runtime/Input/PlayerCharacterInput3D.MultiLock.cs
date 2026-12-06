@@ -170,9 +170,9 @@ namespace Game.Runtime
         internal static bool TryGetMarkPosition(ActorRef target, out Vector3 position)
         {
             position = default;
-            if (!MultiLockTargeting3D.TryGetActor(target, out CharacterActor3D actor)) { return false; }
+            if (!GameManager.TryGetTargetSpatial(target, out _, out _, out ActorBody3D body)) { return false; }
 
-            position = actor.Body.bounds.center;
+            position = body.center;
             return true;
         }
     }

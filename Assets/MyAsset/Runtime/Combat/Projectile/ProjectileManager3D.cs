@@ -310,11 +310,11 @@ namespace Game.Runtime
         {
             if (_data == null || observer == null || !PositiveFinite(radius)) { return 0; }
             ActorRef target = observer.Actor;
-            if (!MultiLockTargeting3D.TryGetActor(target, out CharacterActor3D current) || current != observer) { return 0; }
+            if (!GameManager.TryGetTargetSpatial(target, out _, out ActorMotion3D motion, out ActorBody3D body)
+                || !GameManager.Spatial.Scenes.TryGetScene(motion.sceneSlot, out _, out PhysicsScene world)) { return 0; }
 
             CharacterBelong faction = _data.GetFlags(target.Hash).Belong;
-            _spatial.Collect(_active, observer.gameObject.scene.GetPhysicsScene(), observer.Body.bounds.center, radius,
-                _nearby, canCache: !_isTicking);
+            _spatial.Collect(_active, world, body.center, radius, _nearby, canCache: !_isTicking);
             int count = 0;
             try
             {
@@ -323,8 +323,8 @@ namespace Game.Runtime
                     if (!CanSimulate(shot) || shot.delay > 0f
                         || !AttackTargetRules.CanAffect(shot.context.Owner, shot.context.Belong,
                             target, faction, AttackTargetRelation.Hostile)) { continue; }
-                    CharacterActor3D eligible = shot.groundImpact.HasValue ? GetEligibleActor(shot, target) : GetTarget(shot, target);
-                    if (eligible == observer) { count++; }
+                    if ((shot.groundImpact.HasValue || MatchesShotTarget(shot.context.Owner, shot.assignedTarget,
+                        shot.reflectedFrom, target)) && IsSpatialTargetEligible(shot, target, motion)) { count++; }
                 }
             }
             finally { _nearby.Clear(); }
@@ -336,18 +336,19 @@ namespace Game.Runtime
         {
             warnings.Clear();
             if (_data == null || !PositiveFinite(radius)
-                || !MultiLockTargeting3D.TryGetActor(target, out CharacterActor3D defender)) { return; }
+                || !GameManager.TryGetTargetSpatial(target, out _, out ActorMotion3D motion, out ActorBody3D body)
+                || !GameManager.Spatial.Scenes.TryGetScene(motion.sceneSlot, out _, out PhysicsScene world)) { return; }
 
-            Vector3 center = defender.Body.bounds.center;
-            _spatial.Collect(_active, defender.gameObject.scene.GetPhysicsScene(), center, radius,
-                _nearby, canCache: !_isTicking);
+            Vector3 center = body.center;
+            _spatial.Collect(_active, world, center, radius, _nearby, canCache: !_isTicking);
             try
             {
                 foreach (Shot shot in _nearby)
                 {
                     if (shot.suppressLockWarning || shot.explicitTarget != target || !CanSimulate(shot)
                         || shot.delay > 0f || shot.Speed <= 0f) { continue; }
-                    if (GetTarget(shot, target) != defender) { continue; }
+                    if (!MatchesShotTarget(shot.context.Owner, shot.assignedTarget, shot.reflectedFrom, target)
+                        || !IsSpatialTargetEligible(shot, target, motion)) { continue; }
 
                     Vector3 fromTarget = shot.position - center;
                     if (Vector3.Dot(fromTarget, shot.direction) < 0f)
@@ -376,8 +377,18 @@ namespace Game.Runtime
                 {
                     if (!shot.active) { continue; }
                     if (!CanSimulate(shot)) { Retire(shot); continue; }
-                    CharacterActor3D target = GetTarget(shot, shot.explicitTarget);
-                    if (target == null) { shot.explicitTarget = default; }
+                    Vector3? targetCenter = null;
+                    if (shot.explicitTarget.IsValid)
+                    {
+                        if (TryGetTargetBody(shot, shot.explicitTarget, out ActorBody3D target))
+                        {
+                            targetCenter = target.center;
+                        }
+                        else
+                        {
+                            shot.explicitTarget = default;
+                        }
+                    }
 
                     float delay = Mathf.Min(deltaTime, shot.delay);
                     shot.delay -= delay;
@@ -387,8 +398,7 @@ namespace Game.Runtime
                     float remaining = shot.profile.lifeTime - shot.elapsed;
                     float duration = Mathf.Min(deltaTime - delay, remaining);
                     if (duration <= 0f) { continue; }
-                    if (target == null) { target = ResolveAutomaticHomingTarget(shot); }
-                    Advance(shot, target, duration);
+                    Advance(shot, targetCenter ?? ResolveAutomaticHomingTarget(shot), duration);
                     shot.elapsed += duration;
                     if (duration >= remaining) { Retire(shot); }
                 }
@@ -417,7 +427,7 @@ namespace Game.Runtime
             }
         }
 
-        private void Advance(Shot shot, CharacterActor3D target, float duration)
+        private void Advance(Shot shot, Vector3? targetCenter, float duration)
         {
             using ProfilerMarker.AutoScope sample = s_AdvanceMarker.Auto();
             if (shot.groundImpact is GroundAttack3D impact)
@@ -425,9 +435,9 @@ namespace Game.Runtime
                 AdvanceGroundImpact(shot, impact, duration);
                 return;
             }
-            if (target != null && shot.profile.moveType == BulletMoveType.Homing)
+            if (targetCenter.HasValue && shot.profile.moveType == BulletMoveType.Homing)
             {
-                Vector3 toTarget = target.Body.bounds.center - shot.position;
+                Vector3 toTarget = targetCenter.Value - shot.position;
                 if (toTarget.sqrMagnitude > 0.0001f)
                 {
                     float strength = shot.profile.GetEffectiveHomingStrength()
@@ -639,9 +649,34 @@ namespace Game.Runtime
 
         private CharacterActor3D GetTarget(PhysicsScene world, in AttackProfile3D shape, in AttackContext context,
             ActorRef assignedTarget, ActorRef reflectedFrom, ActorRef actor)
-            => actor.Hash == context.Owner.Hash || (actor.Hash == assignedTarget.Hash && actor != assignedTarget)
-                || (actor.Hash == reflectedFrom.Hash && actor != reflectedFrom)
-                ? null : GetEligibleActor(world, shape, context, actor);
+            => MatchesShotTarget(context.Owner, assignedTarget, reflectedFrom, actor)
+                ? GetEligibleActor(world, shape, context, actor) : null;
+
+        private static bool MatchesShotTarget(ActorRef owner, ActorRef assignedTarget, ActorRef reflectedFrom, ActorRef actor)
+            => actor.Hash != owner.Hash && (actor.Hash != assignedTarget.Hash || actor == assignedTarget)
+                && (actor.Hash != reflectedFrom.Hash || actor == reflectedFrom);
+
+        private bool TryGetTargetBody(Shot shot, ActorRef actor, out ActorBody3D body)
+        {
+            body = default;
+            return MatchesShotTarget(shot.context.Owner, shot.assignedTarget, shot.reflectedFrom, actor)
+                && GameManager.TryGetTargetSpatial(actor, out _, out ActorMotion3D motion, out body)
+                && IsSpatialTargetEligible(shot, actor, motion)
+                && GameManager.Spatial.Scenes.TryGetScene(motion.sceneSlot, out _, out PhysicsScene world)
+                && shot.world == world;
+        }
+
+        private bool IsSpatialTargetEligible(Shot shot, ActorRef actor, in ActorMotion3D motion)
+            => IsTargetAllowed(shot.shape, shot.context, actor, motion.BodyLayer);
+
+        // 誘導・警告と実際の接触で、陣営・生存状態・レイヤーの条件を共有する。
+        private bool IsTargetAllowed(in AttackProfile3D shape, in AttackContext context, ActorRef actor, int bodyLayer)
+        {
+            ref readonly CharacterFlags flags = ref _data.GetFlags(actor.Hash);
+            return flags.ActState != ActState.Dead && !flags.IsVanished
+                && (shape.targetLayers.value & (1 << bodyLayer)) != 0
+                && AttackTargetRules.CanAffect(context, actor, flags.Belong);
+        }
 
         private CharacterActor3D GetEligibleActor(Shot shot, ActorRef actor)
             => GetEligibleActor(shot.world, shot.shape, shot.context, actor);
@@ -649,11 +684,10 @@ namespace Game.Runtime
         private CharacterActor3D GetEligibleActor(PhysicsScene world, in AttackProfile3D shape, in AttackContext context,
             ActorRef actor)
         {
-            if (!actor.IsValid
-                || !CombatDataHelper.CanAffectTarget(context, actor, _data, GameManager.Actors)
+            if (_data == null || GameManager.Actors?.IsCurrent(actor) != true
                 || _data.GetManaged(actor.Hash) is not CharacterActor3D body || body == null
-                || body.Actor != actor || !body.IsAlive || _data.GetFlags(actor.Hash).ActState == ActState.Dead || !body.Body.enabled
-                || (shape.targetLayers.value & (1 << body.Body.gameObject.layer)) == 0
+                || body.Actor != actor || !body.IsAlive || !body.Body.enabled
+                || !IsTargetAllowed(shape, context, actor, body.Body.gameObject.layer)
                 || body.gameObject.scene.GetPhysicsScene() != world)
             {
                 return null;

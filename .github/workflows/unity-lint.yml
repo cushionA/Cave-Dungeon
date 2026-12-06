@@ -31,6 +31,9 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: python3 tools/lint_check.py --phase error --rule CS-INPUT-001 --diff "$BASE_SHA...$HEAD_SHA"
 
+      - name: Check new character component reads in loops
+        run: python3 tools/lint_check.py --diff origin/main...HEAD --rule 'CS-DATA-*' --fail-on-warning
+
       - name: Report Unity performance warnings
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}

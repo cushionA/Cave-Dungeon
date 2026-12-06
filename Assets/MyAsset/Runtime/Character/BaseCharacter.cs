@@ -224,7 +224,9 @@ namespace Game.Runtime
         {
             if (GameManager.IsCharacterValid(_objectHash))
             {
-                GameManager.Data.GetVitals(_objectHash).position = PhysicsPosition;
+                Vector2 position = PhysicsPosition;
+                GameManager.SamplePlanarPosition(this, position);
+                GameManager.Data.GetVitals(_objectHash).position = position;
             }
         }
 
@@ -272,8 +274,7 @@ namespace Game.Runtime
                     _collisionController.SetInvincible(GameManager.Actions.Execution.EvaluateEffects(_objectHash).isInvincible);
                 }
             }
-            ref CharacterVitals vitals = ref GameManager.Data.GetVitals(_objectHash);
-            vitals.position = PhysicsPosition;
+            PublishPositionForObservation();
         }
     }
 }

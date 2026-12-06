@@ -11,6 +11,31 @@ namespace Game.Tests.PlayMode
     public sealed partial class SpatialCombat3DPlayTests
     {
         [UnityTest]
+        public IEnumerator HomingProjectile3D_WhenTheLockedDefenderIsInvincible_KeepsTheWarningAndDoesNoDamage()
+        {
+            CharacterActor3D caster = CreateActor(_room, "Caster", Vector3.zero);
+            CharacterActor3D defender = CreateActor(_room, "Invincible target", Vector3.forward * 5f, CharacterBelong.Ally);
+            yield return null;
+            SynchronizeWorld(_room);
+
+            GameManager.Actions.SetActionEffects(defender.Actor.Hash, new[]
+            {
+                new ActionEffect { type = ActionEffectType.Invincible, duration = 5f },
+            });
+            AttackInfo attack = CreateProjectile(BulletMoveType.Homing);
+            Assert.That(GameManager.Actions.Execute3D(caster, attack, new[] { defender.Actor }, out _), Is.True);
+            Step(0.22f);
+
+            List<ProjectileLockWarning> warnings = new List<ProjectileLockWarning>();
+            GameManager.Projectiles3D.CollectLockWarnings(defender.Actor, warnings);
+            Assert.That(warnings, Has.Count.EqualTo(1));
+
+            AdvanceProjectileFlight(55);
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+            AssertHealthy(defender);
+        }
+
+        [UnityTest]
         public IEnumerator HomingProjectile3D_WhenAutoSearchEnabled_ChoosesVisibleHostileInItsWorldWithoutWarning()
         {
             CharacterActor3D caster = CreateActor(_room, "Caster", new Vector3(0f, 0.1f, 0f));
