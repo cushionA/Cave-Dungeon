@@ -53,8 +53,16 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(savedFlags.GetGlobalFlag("expedition.fast-travel.visited.expedition.mock.trailhead"));
 
             yield return SceneManager.UnloadSceneAsync(external);
+            SaveManager saves = GameManager.Saves;
+            ulong revisionBeforeAreaLoad = saves.ActiveSlotContentRevision;
             Assert.IsTrue(streaming.RequestAreaLoad(k_PassageB));
             yield return WaitForArea(streaming, k_PassageB);
+            // The arrival autosave can otherwise change the slot after fast travel captures its revision.
+            ExpeditionAutosave3D autosave = checkpoint.GetComponent<ExpeditionAutosave3D>();
+            Assert.IsNotNull(autosave);
+            yield return autosave.WaitForPendingSave();
+            Assert.AreEqual(revisionBeforeAreaLoad + 1, saves.ActiveSlotContentRevision,
+                "The owned passage arrival must publish its autosave before the travel request.");
             Scene owned = SceneManager.GetSceneByPath(k_PassageB);
             Assert.IsTrue(streaming.IsLoadedAreaOf(_mock, owned));
             StandAtDeepMinePoint(knight, owned);
@@ -65,9 +73,11 @@ namespace Game.Tests.PlayMode
 
             VisualElement panel = Find<UIDocument>("Expedition fast travel panel").rootVisualElement;
             Submit(panel, "fast-travel-expedition.mock.trailhead");
+            Assert.IsTrue(travel.IsTraveling, $"Trailhead request was rejected: {panel.Q<Label>("fast-travel-status")?.text}");
             float deadline = Time.realtimeSinceStartup + 5f;
             while (travel.IsTraveling && Time.realtimeSinceStartup < deadline) { yield return null; }
-            Assert.IsFalse(travel.IsOpen);
+            Assert.IsFalse(travel.IsOpen,
+                $"Trailhead request did not close the menu: {panel.Q<Label>("fast-travel-status")?.text}");
             Assert.AreEqual("Player", input.currentActionMap?.name);
             Assert.That(Vector3.Distance(knight.transform.position, camp.position), Is.LessThan(0.12f));
         }
