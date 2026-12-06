@@ -18529,11 +18529,11 @@
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs"
       ],
-      "notes": "P2。Player/MoveとPlayer/Cooperationを同時に操作すると、保存済みの上下左右枠に対応する戦術モードを支援消費なしで選ぶ。手動指定の有効中は自動遷移を抑え、未割当方向または単押しなら装備中の通常連携を扱う。MovementAndCooperation_SelectOnlyAssignedTacticModesDuringGameplayは4方向、UIマップ、未割当と自動遷移を確認する。単押しの既存実入力試験も維持する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは MovementAndCooperation_SelectOnlyAssignedTacticModesDuringGameplay。 Unity 6000.6.8f1のPlayMode.J843Sj7wで保存済みショートカットを手動提案として選び、既存の連携と自律遷移の優先挙動を維持することを確認した。 段階4・5の統合後、Unity 6000.6.8f1のPlayMode.f5iu7QTaで関連試験を再実行して成功した。",
+      "notes": "P2。Player/MoveとPlayer/Cooperationを同時に操作すると、保存済みの上下左右枠に対応する戦術モードを支援消費なしで選ぶ。手動指定の有効中は自動遷移を抑え、未割当方向または単押しなら装備中の通常連携を扱う。MovementAndCooperation_SelectOnlyAssignedTacticModesDuringGameplayは4方向、UIマップ、未割当と自動遷移を確認する。単押しの既存実入力試験も維持する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは MovementAndCooperation_SelectOnlyAssignedTacticModesDuringGameplay。 Unity 6000.6.8f1のPlayMode.J843Sj7wで保存済みショートカットを手動提案として選び、既存の連携と自律遷移の優先挙動を維持することを確認した。 段階4・5の統合後、Unity 6000.6.8f1のPlayMode.f5iu7QTaで関連試験を再実行して成功した。 #285で手動優先の期限を受付時点からのゲーム内秒数で管理する。固定更新で再評価した時点で期限切れなら、適用待ちの手動指定を取り下げる。Unity 6000.6.8f1でEditMode 2,253件（EditMode.IRMfKh5d）、PlayMode 744件（PlayMode.G31PKl3Z）が成功した。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/ModeController.cs": "3424ea2f1881ce98a021c1ae93a92edce44f740f6f164a7bd68232e0d52a65fc",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "a476a322cd0b5178d8aae8528f6a693030137d0e698a87be58af935fc1eae0fb",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "37f54dce5b93e49e0828b701500a63627b884bba81cd79ad9fe7fd62c2842d6d",
+        "Assets/MyAsset/Core/AI/Core/ModeController.cs": "bc3e77fbd06162b0a473362f929e8b5bdddd2bc5845f876218cc31724879e082",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "7127f71f2c6675cfec5c44b569720bea6ba4a973a6ed7aa31334b27f8dfde5d6",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "7ff113cb724352086396942aef3adec182124f690b5d9edb08c838c36697daf5",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs": "ec357a43942b8a3884ecede0fdf944acc0f151735e215609aa497b8879e7cd35",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "16ca0acfd81e349838d0f3b9c4e2f2af1b36d158789e90766463ee616f2c850c",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "40591fa55d9d798425a6257c5471b302cc881cfc589c7cbbb1cf000170e7eb98",
@@ -20317,7 +20317,7 @@
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "既存戦術の配列位置を設定の取り込み時にモードIDへ解決する。条件に最初に一致したルールは提案を返す。調停役が強制、手動、号令、自律の順で提案を選び、自律の最低滞在時間、取消可能な区間、提案の期限を照合する。行動判断はその境界で確定したモードを読む。 Unity 6000.6.8f1のEditMode.HdvEzb24で優先順位、最低滞在時間、期限切れ、取消、モードIDの並べ替えと削除、強制の即時取消を確認した。PlayMode.J843Sj7wで手動切替の待機中に旧行動を再発行しないこと、設定の保留を解除する際に最新のモードだけを一度適用すること、自律遷移、入力、探索号令を確認した。PlayMode全体では927件成功、明示指定1件スキップ。別経路の橋の攻撃予告テスト1件でUnityライセンスの猶予期限切れがエラーとして記録された。 段階4・5の統合後、Unity 6000.6.8f1のEditMode.PsMDRlhTとPlayMode.f5iu7QTaで関連試験を再実行して成功した。 #271で旧モード切り替えAPIを撤去し、先勝ち・設定のスナップショット・切り替え通知のテストを提案と調停へ移した。",
+      "notes": "既存戦術の配列位置を設定の取り込み時にモードIDへ解決する。条件に最初に一致したルールは提案を返す。調停役が強制、手動、号令、自律の順で提案を選び、自律の最低滞在時間、取消可能な区間、提案の期限を照合する。行動判断はその境界で確定したモードを読む。 Unity 6000.6.8f1のEditMode.HdvEzb24で優先順位、最低滞在時間、期限切れ、取消、モードIDの並べ替えと削除、強制の即時取消を確認した。PlayMode.J843Sj7wで手動切替の待機中に旧行動を再発行しないこと、設定の保留を解除する際に最新のモードだけを一度適用すること、自律遷移、入力、探索号令を確認した。PlayMode全体では927件成功、明示指定1件スキップ。別経路の橋の攻撃予告テスト1件でUnityライセンスの猶予期限切れがエラーとして記録された。 段階4・5の統合後、Unity 6000.6.8f1のEditMode.PsMDRlhTとPlayMode.f5iu7QTaで関連試験を再実行して成功した。 #271で旧モード切り替えAPIを撤去し、先勝ち・設定のスナップショット・切り替え通知のテストを提案と調停へ移した。 #285で手動優先の期限を受付時点からのゲーム内秒数で管理する。固定更新で再評価した時点で期限切れなら、適用待ちの手動指定を取り下げる。Unity 6000.6.8f1でEditMode 2,253件（EditMode.IRMfKh5d）、PlayMode 744件（PlayMode.G31PKl3Z）が成功した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/ActionExecutor.cs": "4323927b0d1c24ea0bc2604a4c67068d6e99e5ae1c1dde89748dbbfda1db253f",
         "Assets/MyAsset/Core/AI/Core/ActorDecisionState.cs": "7af37c50b80f5fc4c4108fbb341b1b346760233fa88cdd9467db294053cf6033",
@@ -20326,12 +20326,12 @@
         "Assets/MyAsset/Core/AI/Core/ModeController.cs": "bc3e77fbd06162b0a473362f929e8b5bdddd2bc5845f876218cc31724879e082",
         "Assets/MyAsset/Core/AI/Core/ModeDecisionView.cs": "e91fdc628436cd9b4ba09eed8ffcc69a12e439db706a21f282d8edff88908ca7",
         "Assets/MyAsset/Core/AI/Core/RuleModeDecider.cs": "5539466018ce6ef655a1f36b0aedb0ba3491a9495124220dae96fe5108ca7034",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "a476a322cd0b5178d8aae8528f6a693030137d0e698a87be58af935fc1eae0fb",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "37f54dce5b93e49e0828b701500a63627b884bba81cd79ad9fe7fd62c2842d6d",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "7127f71f2c6675cfec5c44b569720bea6ba4a973a6ed7aa31334b27f8dfde5d6",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "7ff113cb724352086396942aef3adec182124f690b5d9edb08c838c36697daf5",
         "Assets/Tests/EditMode/AIControllerSnapshotTests.cs": "0c0a21a76d89fb6e56b04e6571c0ae4effdb75911d04aa91eda2895b664dcd62",
         "Assets/Tests/EditMode/AICore_ModeControllerTests.cs": "8b142f38f17fc75e2a857f829aaa209ba61f5502e8ca7f1476a2e559bd48e11b",
         "Assets/Tests/EditMode/ActionExecutionTests.cs": "b844cc7fa8373ec2067f71e75074aa9aa9d12737cd17995371dda3cfedfb0de4",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "cc4e48c307d8dd227721d30d6460e67bdbb6e14621d6b44b104cb99144b6fc23",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "ada20fd64c1ea24fc77acd0aaa00b9738e1dc99927ed94014e900a2c0a69b534",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "974f2a6f4ca521cad7a9ecd880b26e3a373a06c175282c5707e644de1795becb"
       }
