@@ -91,19 +91,35 @@ namespace Game.Tests.PlayMode
 
         [UnityTest]
         public IEnumerator SharedCombat_SynchronizesCoverMovedByARepeatHitBeforeProjectiles()
+            => CheckProjectileSyncAfterRepeatedHit(AttackShape3D.Melee);
+
+        [UnityTest]
+        public IEnumerator SharedCombat_SynchronizesCoverMovedByARepeatingGroundHitBeforeProjectiles()
+            => CheckProjectileSyncAfterRepeatedHit(AttackShape3D.GroundArea);
+
+        private IEnumerator CheckProjectileSyncAfterRepeatedHit(AttackShape3D repeatingShape)
         {
             const float lane = -4f;
-            CharacterActor3D attacker = CreateActor(_room, "Repeating attacker", Vector3.zero, CharacterBelong.Ally);
-            CharacterActor3D meleeTarget = CreateActor(_room, "Melee target", new Vector3(0f, 0f, 1.8f));
-            CharacterActor3D projectileTarget = CreateActor(_room, "Projectile target", new Vector3(lane, 0f, 3.2f));
+            bool groundArea = repeatingShape == AttackShape3D.GroundArea;
+            BoxCollider floor = groundArea ? CreateAttackFloor("Ground attack floor", 0f) : null;
+            float spawnHeight = groundArea ? 0.12f : 0f;
+            CharacterActor3D attacker = CreateActor(_room, "Repeating attacker", Vector3.up * spawnHeight, CharacterBelong.Ally);
+            CharacterActor3D repeatTarget = CreateActor(_room, "Repeating attack target", new Vector3(0f, spawnHeight, 1.8f));
+            CharacterActor3D projectileTarget = CreateActor(_room, "Projectile target", new Vector3(lane, spawnHeight, 3.2f));
             BoxCollider cover = CreateSurface("Movable cover", new Vector3(lane - 4f, 0.8f, 1.6f), Vector3.one);
             yield return null;
-            SynchronizeWorld(_room);
+            if (groundArea)
+            {
+                Settle(attacker, repeatTarget, projectileTarget);
+                Assert.That(attacker.Motor.Ground.Surface, Is.SameAs(floor));
+                Assert.That(repeatTarget.Motor.Ground.Surface, Is.SameAs(floor));
+            }
+            else { SynchronizeWorld(_room); }
 
-            AttackInfo attack = CreateRepeatAttack(AttackShape3D.Melee);
+            AttackInfo attack = CreateRepeatAttack(repeatingShape);
             Assert.IsTrue(GameManager.Actions.Execute3D(attacker, attack, out long repeat));
             Step(0.22f);
-            AssertSingleHit(attacker, meleeTarget, repeat);
+            AssertSingleHit(attacker, repeatTarget, repeat);
             int initialHp = Hp(projectileTarget);
             var shape = new AttackProfile3D
             {

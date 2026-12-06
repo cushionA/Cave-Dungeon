@@ -9819,7 +9819,7 @@
       "title": "同じ固定tickの継続攻撃と飛翔体で物理同期を共有する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/GameManager/SimulationTickRunner.cs",
@@ -9846,7 +9846,15 @@
         "Assets/Tests/EditMode/SimulationTickRunnerTests.cs",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Repeat.cs"
       ],
-      "notes": "継続攻撃が同期した後でコライダーが変わる可能性がなければ、飛翔体は同じ固定tickの同期結果を使う。継続被弾の購読者が壁を動かした場合と、同じ描画フレームで別の固定tickを続ける場合を検証対象とする。"
+      "notes": "継続攻撃が同期した後でコライダーが変わる可能性がなければ、飛翔体は同じ固定tickの同期結果を使う。継続被弾の購読者が壁を動かした場合と、同じ描画フレームで別の固定tickを続ける場合を検証対象とする。 Unity 6000.6.8f1で段階のEditMode 8件と関連PlayMode 169件が成功。レビュー反映後、近接・床範囲攻撃の被弾直後に遮蔽物が動くPlayMode 2件を再実行し、両方成功した。計測はDamageSystem.mdに記録した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/GameManager/SimulationTickRunner.cs": "4f863499cc799a103eae982af757c0c7cc79fa810f385ef2d1c9233283c84a3e",
+        "Assets/MyAsset/Runtime/GameManager.cs": "8eee068ccf6a067d1ae429597d6371fd6059be3118a4ab62b45ccc4e10879976",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialRepeat.cs": "4e90adc114339b3577aed6f46cd3abb5f1197e547cdfdf50181dbc4b1f934a8e",
+        "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a46e39e4e4e14d6985ce3256ec0c568a3758898c1fdd794d9abd9850c5ca152c",
+        "Assets/Tests/EditMode/SimulationTickRunnerTests.cs": "cd74bd918c5756dbda8621fe54be525b2ccfbc93a0fe4287a1cce306641ae094",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Repeat.cs": "2ba5ae50bdb6e2d10c051e50cb13b98768613f581e920e94cfee3f4438ab9b94"
+      }
     }
   },
   {
