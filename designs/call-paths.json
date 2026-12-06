@@ -10457,7 +10457,7 @@
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
         "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs"
       ],
-      "notes": "シーンで弾と爆発物候補を設定したシスターが、観測した敵に爆風が届く候補を指定する。戦術画面で保存した即時行動の番号は従来の InteractObject を使う。爆風に味方が入る場合や射撃の消費不足では、次のルールまたは既定行動を評価する。PlayModeの同室配置で起爆、被害、ガードへの切り替え、着弾前に変わった装置世代の拒否、戦術画面からの保存を確認した。 Unity 6000.6.8f1のEditMode 2,253件（EditMode.lV0mRFsa）、PlayMode 749件（PlayMode.kgveVAtu）が成功した。",
+      "notes": "シーンで弾と爆発物候補を設定したシスターが、観測した敵に爆風が届く候補を指定する。戦術画面で保存した即時行動の番号は従来の InteractObject を使う。爆風に味方が入る場合や射撃の消費不足では、次のルールまたは既定行動を評価する。PlayModeの同室配置で起爆、被害、ガードへの切り替え、着弾前に変わった装置世代の拒否、戦術画面からの保存を確認した。 Unity 6000.6.8f1のEditMode 2,253件（EditMode.lV0mRFsa）、PlayMode 749件（PlayMode.kgveVAtu）が成功した。 レビュー反映後のPlayMode.ebKdlRkpで、複数の装置ルールと、使用できない装置が既定行動のケースを含む関連61件が成功した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "52c54ee0dcd1c5ccc46afeb69d421eaf386ef2bd99201a21fdfa23e1d536eca3",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "a461fea22920ada15e58a942273af59351b0f0cea9e01d979707795d3855202e",
@@ -10473,7 +10473,7 @@
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "b08d5439a4da10ddec33f935c04edfd60f3848ce77e7983febd2fb6bfa32fa9e",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs": "b8c970d553be40b764908c7e2e98a493e170f266ac38658594b57a6b7e58b6d4",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "d654601cd41e6c19407dae68a269790bbab633b92c814afa035903f6a361596e",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "530144d303bab539ef4affc50f975aad2552ef364c905fc0806c800d1ccc2bf6",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "760ec124c851e71e268c5ee25f7ad9ef6b9b7ace9b1bf631fb8867fab9580ca3",
         "Assets/Tests/PlayMode/EncounterExplosiveAim3DPlayTests.cs": "118419ea9d9567f284edffe75c716c5d424bb562cd0ec8f3fa1683ac11183050"
       }
     }

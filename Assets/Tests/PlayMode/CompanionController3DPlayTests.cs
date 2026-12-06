@@ -534,7 +534,11 @@ namespace Game.Tests.PlayMode
         public IEnumerator AppliedTactic_InteractObject_WithInsufficientStamina_FallsBackToGuard()
             => CheckExplosiveTactic(allyInBlast: false, shotStaminaCost: 1000f);
 
-        private IEnumerator CheckExplosiveTactic(bool allyInBlast, float shotStaminaCost = 0f)
+        [UnityTest]
+        public IEnumerator AppliedTactic_InteractObjectAsDefault_WithAllyInBlast_StartsNoTacticAction()
+            => CheckExplosiveTactic(allyInBlast: true, explosiveIsDefault: true);
+
+        private IEnumerator CheckExplosiveTactic(bool allyInBlast, float shotStaminaCost = 0f, bool explosiveIsDefault = false)
         {
             CharacterActor3D knight = Actor("Knight", Vector3.left * 2f, CharacterBelong.Ally, CharacterFeature.Player);
             CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
@@ -585,8 +589,16 @@ namespace Game.Tests.PlayMode
                         new ActionSlot { execType = ActionExecType.Instant, paramId = (int)InstantAction.InteractObject },
                         new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Guard, paramValue = 1f },
                     },
-                    actionRules = new[] { new AIRule { actionIndex = 0, probability = 100 } },
-                    defaultActionIndex = 1,
+                    actionRules = explosiveIsDefault ? System.Array.Empty<AIRule>() : new[]
+                    {
+                        new AIRule { actionIndex = 0, probability = 100, conditions = new[]
+                        {
+                            new AICondition { conditionType = AIConditionType.HpRatio, compareOp = CompareOp.Less,
+                                operandA = 0, filter = new TargetFilter { includeSelf = true } },
+                        } },
+                        new AIRule { actionIndex = 0, probability = 100 },
+                    },
+                    defaultActionIndex = explosiveIsDefault ? 0 : 1,
                 } },
             });
 
@@ -601,7 +613,8 @@ namespace Game.Tests.PlayMode
 
             bool expectsShot = !allyInBlast && shotStaminaCost == 0f;
             Assert.That(prop.HasDetonated, Is.EqualTo(expectsShot));
-            Assert.That(GameManager.Data.GetDefenseState(owner).isGuarding, Is.EqualTo(!expectsShot));
+            Assert.That(GameManager.Data.GetDefenseState(owner).isGuarding, Is.EqualTo(!expectsShot && !explosiveIsDefault));
+            if (explosiveIsDefault) { Assert.IsFalse(GameManager.Actions.Execution.GetPrimary(owner, out _)); }
             int remainingEnemyHp = GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp;
             if (expectsShot) { Assert.That(remainingEnemyHp, Is.LessThan(enemyHp)); }
             else { Assert.That(remainingEnemyHp, Is.EqualTo(enemyHp)); }
