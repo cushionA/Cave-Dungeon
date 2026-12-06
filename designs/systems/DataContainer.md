@@ -40,7 +40,7 @@ bool TryGetValue(int hash, out int index);
 
 `SetCombatStats` は戦闘値、状態異常耐性、AI向けの要約を同じ行に確定する。攻撃とガードは戦闘値、状態異常の適用は耐性、AIの観測は戦闘要約を読む。
 
-素体の `CharacterBaseStats` はハッシュをキーにSoAの外へ置く。登録・装備変更・成長で素体全体を参照し、その後の攻撃や道具の計算には、登録時と素体更新時に列へ確定した攻撃値・能力値を使う。
+素体の `CharacterBaseStats` は、ハッシュをキーにSoAの外の `Dictionary<int, CharacterBaseStats>` へ保管する。登録・装備変更・成長で素体全体を参照し、その後の攻撃や道具の計算には、登録時と素体更新時に列へ確定した攻撃値・能力値を使う。素体の更新後、行の詰め替えと同じハッシュでの再登録を経ても両方の値を正しい個体から取得できることを確認する。 [行の詰め替えとハッシュ再利用のテスト](../../Assets/Tests/EditMode/DataContainerSoACoreTests.cs)
 
 ## 列のサイズ
 
