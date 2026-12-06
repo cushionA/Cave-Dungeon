@@ -22,7 +22,9 @@ namespace Game.Core
             {
                 world.CaptureSimulationActors();
                 world.CaptureSimulationPhysics();
-                world.AdvanceSharedSimulation(deltaTime, currentTime);
+                bool transformsCurrent = world.AdvanceSimulationActions(deltaTime, currentTime);
+                world.AdvanceSimulationProjectiles(deltaTime, transformsCurrent);
+                world.CompleteSimulationTick(deltaTime);
                 TickId++;
             }
             finally

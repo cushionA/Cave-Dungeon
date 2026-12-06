@@ -90,6 +90,65 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SharedCombat_SynchronizesCoverMovedByARepeatHitBeforeProjectiles()
+        {
+            const float lane = -4f;
+            CharacterActor3D attacker = CreateActor(_room, "Repeating attacker", Vector3.zero, CharacterBelong.Ally);
+            CharacterActor3D meleeTarget = CreateActor(_room, "Melee target", new Vector3(0f, 0f, 1.8f));
+            CharacterActor3D projectileTarget = CreateActor(_room, "Projectile target", new Vector3(lane, 0f, 3.2f));
+            BoxCollider cover = CreateSurface("Movable cover", new Vector3(lane - 4f, 0.8f, 1.6f), Vector3.one);
+            yield return null;
+            SynchronizeWorld(_room);
+
+            AttackInfo attack = CreateRepeatAttack(AttackShape3D.Melee);
+            Assert.IsTrue(GameManager.Actions.Execute3D(attacker, attack, out long repeat));
+            Step(0.22f);
+            AssertSingleHit(attacker, meleeTarget, repeat);
+            int initialHp = Hp(projectileTarget);
+            var shape = new AttackProfile3D
+            {
+                shape = AttackShape3D.Projectile, projectileRadius = 0.08f,
+                targetLayers = LayerMask.GetMask("Enemy"), obstructionLayers = LayerMask.GetMask("Ground"),
+            };
+            var magic = new MagicDefinition
+            {
+                magicType = MagicType.Attack,
+                bulletProfile = new BulletProfile { moveType = BulletMoveType.Straight, speed = 50f, lifeTime = 2f },
+            };
+            AttackContext context = AttackContext.Capture(attacker.Actor, new ElementalStatus { slash = 40 }, 1f,
+                CharacterBelong.Ally, null, targetRelations: AttackTargetRelation.Hostile);
+            var damage = new AttackMotionData { attackElement = Element.Slash, motionValue = 1f };
+
+            _events.OnDamageDealtEvent += MoveCoverOnRepeat;
+            try
+            {
+                SpawnShot();
+                Step(0.11f);
+            }
+            finally { _events.OnDamageDealtEvent -= MoveCoverOnRepeat; }
+            Assert.That(_hits, Has.Count.EqualTo(2));
+            Assert.That(Hp(projectileTarget), Is.EqualTo(initialHp));
+            Assert.That(GameManager.Projectiles3D.ActiveCount, Is.Zero);
+
+            // 同じ描画フレームで別の固定tickを進めても、前の同期結果を再利用しない。
+            cover.transform.position += Vector3.left * 4f;
+            SpawnShot();
+            Step(0.11f);
+            Assert.That(Hp(projectileTarget), Is.LessThan(initialHp));
+
+            void MoveCoverOnRepeat(DamageResult hit, int _, int __)
+            {
+                if (hit.actionInstanceId == repeat) { cover.transform.position = new Vector3(lane, 0.8f, 1.6f); }
+            }
+
+            void SpawnShot()
+            {
+                Assert.IsTrue(GameManager.Projectiles3D.Spawn(_room, new Vector3(lane, 0.8f, 0f), Vector3.forward,
+                    shape, magic, damage, context, projectileTarget.Actor));
+            }
+        }
+
+        [UnityTest]
         public IEnumerator RepeatingGroundArea3D_AdmitsNewBridgeOccupantsAndClearsWarningAtRecovery()
         {
             BoxCollider lower = CreateAttackFloor("Lower floor", 0f);

@@ -5,6 +5,9 @@ namespace Game.Core
     {
         void CaptureSimulationActors();
         void CaptureSimulationPhysics();
-        void AdvanceSharedSimulation(float deltaTime, float currentTime);
+        // 行動段の終了時点で物理のTransformが同期済みなら真を返す。
+        bool AdvanceSimulationActions(float deltaTime, float currentTime);
+        void AdvanceSimulationProjectiles(float deltaTime, bool transformsCurrent);
+        void CompleteSimulationTick(float deltaTime);
     }
 }

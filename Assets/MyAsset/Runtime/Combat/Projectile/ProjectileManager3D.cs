@@ -367,7 +367,7 @@ namespace Game.Runtime
             finally { _nearby.Clear(); }
         }
 
-        internal void SimulationTick(float deltaTime)
+        internal void SimulationTick(float deltaTime, bool transformsCurrent = false)
         {
             using ProfilerMarker.AutoScope sample = s_SimulationTickMarker.Auto();
             if (_data == null || !isActiveAndEnabled || _isTicking || _isClearing
@@ -379,7 +379,8 @@ namespace Game.Runtime
             _tick.AddRange(_active);
             try
             {
-                Physics.SyncTransforms();
+                // 直接実行や、被弾・起爆の通知後には共有アクションの同期結果を再利用できない。
+                if (!transformsCurrent) { Physics.SyncTransforms(); }
                 foreach (Shot shot in _tick)
                 {
                     if (!shot.active) { continue; }

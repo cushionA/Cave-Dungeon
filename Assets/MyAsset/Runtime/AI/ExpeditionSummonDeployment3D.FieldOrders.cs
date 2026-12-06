@@ -329,6 +329,7 @@ namespace Game.Runtime
         private static void SyncOrderTransforms(ref bool transformsSynced)
         {
             if (transformsSynced) { return; }
+            // 固定tickと独立した入力の受付で、号令の候補全体に一度だけ同期する。
             Physics.SyncTransforms();
             transformsSynced = true;
         }

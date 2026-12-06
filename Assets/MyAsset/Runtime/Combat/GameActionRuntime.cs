@@ -261,7 +261,9 @@ namespace Game.Runtime
             if (GameManager.IsCharacterValid(owner)) { Execution.RegisterActor(owner); SyncDefense(owner); }
         }
 
-        public void Tick()
+        public void Tick() => TickSimulationActions();
+
+        internal bool TickSimulationActions()
         {
             _ownerBuffer.Clear();
             foreach (int owner in _owners) { _ownerBuffer.Add(owner); }
@@ -278,7 +280,7 @@ namespace Game.Runtime
                 }
                 SyncDefense(owner);
             }
-            TickSpatialRepeats();
+            return TickSpatialRepeats();
         }
 
         private bool CanWakeUpFromKnockback(int owner, in ActionExecution knockback)

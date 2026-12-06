@@ -1309,7 +1309,7 @@
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.AdvanceSharedSimulation",
+          "symbol": "GameManager.AdvanceSimulationActions",
           "kind": "entry"
         },
         {
@@ -2101,7 +2101,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.AdvanceSharedSimulation",
+          "symbol": "GameManager.AdvanceSimulationActions",
           "kind": "update"
         },
         {
@@ -3698,7 +3698,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.AdvanceSharedSimulation",
+          "symbol": "GameManager.AdvanceSimulationProjectiles",
           "kind": "event"
         },
         {
@@ -3845,7 +3845,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.AdvanceSharedSimulation",
+          "symbol": "GameManager.AdvanceSimulationProjectiles",
           "kind": "event"
         },
         {
@@ -8084,7 +8084,7 @@
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.AdvanceSharedSimulation",
+          "symbol": "GameManager.AdvanceSimulationActions",
           "kind": "entry"
         },
         {
@@ -9815,6 +9815,43 @@
   {
     "feature": "GameLoop_CentralUpdate",
     "path": {
+      "key": "synchronize-transforms-between-shared-actions-and-projectiles",
+      "title": "同じ固定tickの継続攻撃と飛翔体で物理同期を共有する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/GameManager/SimulationTickRunner.cs",
+          "symbol": "SimulationTickRunner.Run",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.AdvanceSimulationActions / AdvanceSimulationProjectiles",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialRepeat.cs",
+          "symbol": "GameActionRuntime.TickSpatialRepeats",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.SimulationTick",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/SimulationTickRunnerTests.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Repeat.cs"
+      ],
+      "notes": "継続攻撃が同期した後でコライダーが変わる可能性がなければ、飛翔体は同じ固定tickの同期結果を使う。継続被弾の購読者が壁を動かした場合と、同じ描画フレームで別の固定tickを続ける場合を検証対象とする。"
+    }
+  },
+  {
+    "feature": "GameLoop_CentralUpdate",
+    "path": {
       "key": "playerloop-character-phases",
       "title": "3D移動後に空間表を同期し、共有行動・回復・表示へ渡す",
       "implementation_status": "implemented",
@@ -9838,7 +9875,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "CaptureSimulationActors / CaptureSimulationPhysics / AdvanceSharedSimulation",
+          "symbol": "CaptureSimulationActors / CaptureSimulationPhysics / AdvanceSimulationActions / AdvanceSimulationProjectiles / CompleteSimulationTick",
           "kind": "call"
         },
         {
@@ -13352,7 +13389,7 @@
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "ISimulationTickWorld.AdvanceSharedSimulation",
+          "symbol": "ISimulationTickWorld.CompleteSimulationTick",
           "kind": "entry"
         },
         {
@@ -14887,7 +14924,7 @@
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.AdvanceSharedSimulation",
+          "symbol": "GameManager.CompleteSimulationTick",
           "kind": "entry"
         },
         {
@@ -16820,12 +16857,12 @@
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/GameManager.cs",
-          "symbol": "GameManager.ISimulationTickWorld.AdvanceSharedSimulation",
+          "symbol": "GameManager.AdvanceSimulationActions",
           "kind": "entry"
         },
         {
           "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
-          "symbol": "GameActionRuntime.Tick / GameActionRuntime.SyncDefense",
+          "symbol": "GameActionRuntime.TickSimulationActions / GameActionRuntime.SyncDefense",
           "kind": "call"
         },
         {

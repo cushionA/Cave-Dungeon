@@ -15,6 +15,8 @@ namespace Game.Tests.EditMode
             public Vector3 sampledFeet;
             public Vector3 actionFeet;
             public Action onAdvance;
+            public bool actionTransformsCurrent;
+            public bool projectileTransformsCurrent;
 
             public void CaptureSimulationActors() => stages.Add("Actors");
 
@@ -24,12 +26,21 @@ namespace Game.Tests.EditMode
                 sampledFeet = nextFeet;
             }
 
-            public void AdvanceSharedSimulation(float deltaTime, float time)
+            public bool AdvanceSimulationActions(float deltaTime, float currentTime)
             {
                 onAdvance?.Invoke();
                 stages.Add("Actions");
                 actionFeet = sampledFeet;
+                return actionTransformsCurrent;
             }
+
+            public void AdvanceSimulationProjectiles(float deltaTime, bool transformsCurrent)
+            {
+                stages.Add("Projectiles");
+                projectileTransformsCurrent = transformsCurrent;
+            }
+
+            public void CompleteSimulationTick(float deltaTime) => stages.Add("Complete");
         }
 
         [Test]
@@ -40,7 +51,7 @@ namespace Game.Tests.EditMode
 
             runner.Run(world, 0.02f, 1f);
 
-            CollectionAssert.AreEqual(new[] { "Actors", "Physics", "Actions" }, world.stages);
+            CollectionAssert.AreEqual(new[] { "Actors", "Physics", "Actions", "Projectiles", "Complete" }, world.stages);
             Assert.AreEqual(world.nextFeet, world.actionFeet);
             Assert.AreEqual(1, runner.TickId);
 
@@ -60,7 +71,7 @@ namespace Game.Tests.EditMode
 
             runner.Run(world, 0.02f, 1f);
 
-            CollectionAssert.AreEqual(new[] { "Actors", "Physics", "Actions" }, world.stages);
+            CollectionAssert.AreEqual(new[] { "Actors", "Physics", "Actions", "Projectiles", "Complete" }, world.stages);
             Assert.AreEqual(1, runner.TickId);
         }
 
@@ -77,7 +88,20 @@ namespace Game.Tests.EditMode
             runner.Run(world, 0.02f, 1.02f);
 
             Assert.AreEqual(1, runner.TickId);
-            Assert.AreEqual("Actions", world.stages[world.stages.Count - 1]);
+            Assert.AreEqual("Complete", world.stages[world.stages.Count - 1]);
+        }
+
+        [Test]
+        public void SimulationTick_UsesOnlyThisTicksActionSynchronizationForProjectiles()
+        {
+            World world = new World { actionTransformsCurrent = true };
+            var runner = new SimulationTickRunner();
+            runner.Run(world, 0.02f, 1f);
+            Assert.IsTrue(world.projectileTransformsCurrent);
+
+            world.actionTransformsCurrent = false;
+            runner.Run(world, 0.02f, 1.02f);
+            Assert.IsFalse(world.projectileTransformsCurrent);
         }
 
         [TestCase(-1f, 0f)]
