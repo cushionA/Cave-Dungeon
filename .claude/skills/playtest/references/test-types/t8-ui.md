@@ -32,7 +32,7 @@
 
 ## 対象
 - HUD（HPバー、MPバー、スタミナバー）
-- ダメージポップアップ
+- 飛来警告とマルチロックのマーカー
 - メニュー（ポーズ、インベントリ、設定）
 - ダイアログ（会話ウィンドウ）
 - ミニマップ
@@ -40,25 +40,9 @@
 
 ## UI Toolkit 検証パターン
 
-### 要素の存在確認
-```bash
-unicli exec Eval --code "var doc = GameObject.FindFirstObjectByType<UIDocument>(); Debug.Log(doc.rootVisualElement.Q<Label>(\"hp-label\") != null);"
-```
+遠征モックの `[PLACEHOLDER] 3D warning HUD` にある `UIDocument` からルートを取得する。`hud-knight-hp-value` の `Label.text` と `hud-knight-hp` の `resolvedStyle.scale.value.x` を、騎士の現在HPと最大HPから求めた値と比較する。HPバーのスケールは遷移が完了してから読む。
 
-### テキスト値の取得
-```bash
-unicli exec Eval --code "var doc = GameObject.FindFirstObjectByType<UIDocument>(); Debug.Log(doc.rootVisualElement.Q<Label>(\"hp-label\").text);"
-```
-
-### 表示状態
-```bash
-unicli exec Eval --code "var doc = GameObject.FindFirstObjectByType<UIDocument>(); var el = doc.rootVisualElement.Q(\"pause-menu\"); Debug.Log(el.resolvedStyle.display);"
-```
-
-### スタイル値
-```bash
-unicli exec Eval --code "var doc = GameObject.FindFirstObjectByType<UIDocument>(); var bar = doc.rootVisualElement.Q(\"hp-bar-fill\"); Debug.Log(bar.resolvedStyle.width);"
-```
+メニューの場合は、そのパネルの `UIDocument` と対象要素の名前をUXMLやフィクスチャで確認し、表示状態やナビゲーションを追う。遠征の実例は `ExpeditionMock3DScenePlayTests.NavigationHud.cs` にある。
 
 ## uGUI 検証パターン
 
@@ -86,22 +70,20 @@ unicli exec Eval --code "Debug.Log(GameObject.Find(\"Canvas/AttackButton\").GetC
 
 ### HUD更新テスト
 1. T3 でプレイヤーHP値を取得
-2. T7 でダメージを与える（Component.SetProperty or AutoInput攻撃）
+2. T2の入力シナリオかT7の状態設定でHPを変える
 3. 数フレーム待ち
 4. Eval で HPバーの表示値を取得
 5. 内部HP値とHPバー表示値が一致するか検証
 
 ### メニュー表示テスト
-1. AutoInput（T2）でメニューボタン入力（menuPressed）
-2. Eval で PauseMenu の activeSelf / display を確認
+1. T2の入力シナリオで遠征の戦闘準備を開く
+2. 対応するUI Toolkitのパネルの表示を確認
 3. Screenshot.Capture でエビデンス取得
 4. 再度メニュー入力で閉じる → 非表示確認
 
-### ダメージポップアップテスト
-1. 攻撃ヒット前のポップアップ数を Eval で取得
-2. AutoInput で攻撃ヒット
-3. ポップアップが生成されたか確認（FindGameObjectsWithTag or 子オブジェクト数）
-4. ポップアップのテキストがダメージ値と一致するか
+### 飛来警告テスト
+
+`ProjectileLockWarning3DPlayTests` は騎士を明示ロックした弾の警告を検証する。カメラや弾の方向が変わるケースでは、警告の位置・方向と、命中や対象の失効で消えることを確認する。
 
 ## 設計指針
 - UI Toolkit: `Q<T>("name")` / `Q("name")` でCSSセレクタ風にアクセス

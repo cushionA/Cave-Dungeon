@@ -1,4 +1,6 @@
 # System: AICore
+
+現行の3D実行経路は [3D AIのデータフロー](AIDataFlow3D.md) を参照する。この文書は共通のルール形式と、`AIBrain` や2Dの知覚を使った初期設計も記録している。
 Section: 2 — AI・仲間・連携
 
 ## 責務
@@ -557,20 +559,9 @@ AIConditionType: None, Count, HpRatio, MpRatio, StaminaRatio, ArmorRatio, Distan
 
 CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRange, HasFlag, HasAny
 
-**2Dシーン装置の利用**
+**装置に関する保存値**
 
-1. シーンの装置に `AISceneGimmickController` を付け、認識ビット、操作点とその半径、効果の中心とその半径を設定する。たとえば落下物なら、操作点はレバー、効果の中心は落下先に置く。操作を遮るレイヤーの初期値は Ground。壁付けのレバーは操作点をプレイヤー側の面から少し離すと、壁自体で操作が遮られるのを防げる。
-2. `On Activated` に扉を開く、落下物を解放するなどのシーン側の処理を割り当てる。イベントは起動時に一度発火する。演出や物理効果が遅れる場合は、その秒数を `Effect Delay` に設定する。再有効化すると新しい使用世代になる。
-3. 敵・仲間の `AIInfo` で、使わせたいモードの行動に `ActType.InteractObject` を追加する。ルールからは `InstantAction.InteractObject` を使う。`ObjectNearby` は観測者が操作圏内にいて操作点まで遮られていない未使用装置の種類ビットを返す。共通観測に装置の照会元を接続していない場合は未取得となる。
-4. AIは同じ2D物理ワールドにある装置から、そのtickの戦闘標的に効果が届くものを選ぶ。遅延がある場合は現在速度から標的の到達位置を推定し、自分・味方が効果範囲を横切る候補を除く。どれも使えない場合に備え、ガードや接近などの行動を同じモードに設定できる。実行直前にも位置、速度、遮蔽物、行動制限、標的・装置の世代を確かめる。
-
-2Dの接触罠では `Require Target Contact` を有効にし、同じオブジェクトに置いたトリガーの `Collider2D` を `Contact Trigger` に設定する。操作点と効果範囲を設定し、効果遅延は0秒にする。AIの装置操作は `Contact Timeout` の間だけ罠を作動準備状態にする。選んだ敵が板に触れた時点で効果範囲の味方を再確認し、安全に作動できるときだけ `On Activated` が一度発火する。たとえばこのイベントに通路を開く処理を割り当てられる。[シーン装置](../../Assets/MyAsset/Runtime/AI/AISceneGimmickController.cs)
-
-敵を罠に誘導する場合は、接触板の先にある同じ高さの床へ `Lure Exit Anchor` を置く。誘導役が、後ろから自分を追っている敵を戦闘標的として選んでいる場合に使える。誘導役は既存の歩行アクションで板の先まで進み、敵自身の歩行が安全な接触を成立させる。退避地点は効果範囲の外に置く。敵の追跡が途切れた場合や時間切れでは予約を解除する。[罠の予約と発動](../../Assets/MyAsset/Runtime/AI/AISceneGimmickController.cs)・[誘導中の移動](../../Assets/MyAsset/Runtime/Combat/ActionExecutorController.cs)
-
-接触罠を予約できるのは同時に一人で、予約ごとに一体の敵を指定する。回避や逃走が実行可能になった場合や、被弾によって行動が中断された場合に予約を解除する。期限が切れた予約を解除する処理は、新しい予約へ作用しない。[予約の照合](../../Assets/MyAsset/Runtime/AI/AISceneGimmickController.cs)
-
-2Dの爆発物には `ExplosiveProp2D` を付け、同じオブジェクトの `Hit Collider` を指定する。コライダーは使う近接攻撃と接触するレイヤーへ置く。攻撃の有効区間に接触すると `Blast Origin` から `Blast Radius` 内にいる攻撃者の敵へ火属性ダメージを適用し、`On Detonated` を一度だけ実行する。爆発の中心を省略した場合は着弾用コライダーの中心を使う。[爆発物](../../Assets/MyAsset/Runtime/Combat/ExplosiveProp2D.cs)
+旧2Dの `ObjectNearby` と `InteractObject` は旧設定を読むため番号を保持する。3Dの爆発物は [現行の設定](#3dの爆発物を連動させる) を使う。接触板・誘導・レバーの2D手順は [撤去前の設計](https://github.com/cushionA/Cave-Dungeon/blob/6f2fa0be6fb35daf6129f82f7ae3e6a4b6548668/designs/systems/AICore.md) に残っている。
 
 ## ターゲット選択（TargetSelector）
 1. TargetFilter で候補を絞り込み（CharacterFlags のビット演算で高速フィルタ）
@@ -589,9 +580,9 @@ CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRang
 
 `AIInfo` の行動トリガー `CoolTimeReady` と `TargetStatusEffect` は変換に未対応。これらを指定した行動はスロットに残り、自動選択と既定行動の候補から外れる。ほかに使える行動がないモードでは、行動を開始しない。
 
-### 2Dの攻撃に射線条件を付ける
+### 旧2Dの攻撃に射線条件を付ける
 
-2Dの `AIInfo` で行動の `Require Line Of Sight` を有効にすると、選んだ標的までの射線が通る場合にだけ、その行動を候補にできる。観測を確定するときに同じ物理シーンの相手を照会し、観測者が使用する Ground レイヤーで遮蔽を判定する。同期とBurstは同じ世代付き観測を読み、遮蔽されている場合や観測が取得できない場合は、待機など次に使える行動を選ぶ。[AI設定の変換](../../Assets/MyAsset/Core/AI/Core/AIInfoConverter.cs)・[射線の観測](../../Assets/MyAsset/Runtime/GameManager.cs)
+当時の `AIInfo` で行動の `Require Line Of Sight` を有効にすると、選んだ標的までの射線が通る場合にだけ、その行動を候補にできる。観測を確定するときに同じ物理シーンの相手を照会し、観測者が使用する Ground レイヤーで遮蔽を判定する。同期とBurstは同じ世代付き観測を読み、遮蔽されている場合や観測が取得できない場合は、待機など次に使える行動を選ぶ。[当時のAI設定の変換](https://github.com/cushionA/Cave-Dungeon/blob/6f2fa0be6fb35daf6129f82f7ae3e6a4b6548668/Assets/MyAsset/Core/AI/Core/AIInfoConverter.cs)・[当時の射線の観測](https://github.com/cushionA/Cave-Dungeon/blob/6f2fa0be6fb35daf6129f82f7ae3e6a4b6548668/Assets/MyAsset/Runtime/GameManager.cs)
 
 同じ既定行動を選択するルールがすべて射線を要求する場合は、その行動を既定として実行しない。射線を要求しないルールも同じ行動を選ぶ設定では、指定された既定行動が有効になる。[ルールの変換](../../Assets/MyAsset/Core/AI/Core/AICompiledMode.cs)
 

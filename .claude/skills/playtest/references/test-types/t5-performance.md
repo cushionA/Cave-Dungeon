@@ -18,7 +18,7 @@ SisterGameのPC向け3Dダンジョンを対象にする。現在のEditorは `6
 
 ## UniCLIで計測する
 
-UniCliと同梱のUniCli Serverを使う。対象の作業ツリーをEditorで開き、プロジェクトルートで `unicli status` と `unicli commands` を実行して、対象のEditorと `Profiler.*` コマンドを確認する。EditorでPlayModeに入り、対象シナリオをウォームアップしてから記録を開始する。操作の再現には、利用できる場合はT2のAutoInputやT7の手順を使う。 [UniCliのセットアップ](../../../unicli/SKILL.md#setup)
+UniCliと同梱のUniCli Serverを使う。対象の作業ツリーをEditorで開き、プロジェクトルートで `unicli status` と `unicli commands` を実行して、対象のEditorと `Profiler.*` コマンドを確認する。EditorでPlayModeに入り、対象シナリオをウォームアップしてから記録を開始する。操作の再現には、利用できる場合はT2の3D入力シナリオやT7の手順を使う。 [UniCliのセットアップ](../../../unicli/SKILL.md#setup)
 
 ```bash
 unicli exec Profiler.StartRecording
