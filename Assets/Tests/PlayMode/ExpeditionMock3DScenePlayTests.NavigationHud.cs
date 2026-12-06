@@ -213,6 +213,23 @@ namespace Game.Tests.PlayMode
                 Assert.That(knightHp.text, Does.StartWith("HP 71/"));
                 Assert.That(knightMp.text, Does.StartWith("　MP 21/"));
                 Assert.That(knightHpFill.style.scale, Is.EqualTo(hpScale));
+
+                VisualElement knightRow = root.Q("hud-knight");
+                GameManager.Data.GetFlags(k).IsVanished = true;
+                yield return null;
+                yield return null;
+                Assert.That(knightRow.style.display.value, Is.EqualTo(DisplayStyle.None));
+                GameManager.Data.GetVitals(k).currentHp = 64;
+                GameManager.Data.GetVitals(k).currentMp = 17;
+                GameManager.Data.GetVitals(k).currentStamina = 29;
+                GameManager.Data.GetFlags(k).IsVanished = false;
+                yield return null;
+                yield return null;
+                Assert.That(knightRow.style.display.value, Is.EqualTo(DisplayStyle.Flex));
+                Assert.That(knightHp.text, Does.StartWith("HP 64/"));
+                Assert.That(knightMp.text, Does.StartWith("　MP 17/"));
+                Assert.That(knightStamina.text, Does.StartWith("　ST 29/"));
+                Assert.That(knightHpFill.style.scale, Is.Not.EqualTo(hpScale));
             }
             finally
             {

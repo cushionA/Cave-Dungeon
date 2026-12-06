@@ -18,8 +18,11 @@ namespace Game.Runtime
 
         private sealed class PartyMember
         {
-            // The longest prefix, two signed Int32 values, and the slash.
-            private const int k_MaxVitalTextLength = 27;
+            private const string k_HpPrefix = "HP ";
+            private const string k_MpPrefix = "　MP ";
+            private const string k_StaminaPrefix = "　ST ";
+            private const int k_MaxInt32TextLength = 11;
+            private const int k_RatioTextLength = 2 * k_MaxInt32TextLength + 1;
 
             private readonly VisualElement _panel;
             private readonly Label _hpValue, _mpValue, _staminaValue;
@@ -33,9 +36,9 @@ namespace Game.Runtime
                 _hpValue = _panel.Q<Label>($"hud-{id}-hp-value");
                 _mpValue = _panel.Q<Label>($"hud-{id}-mp-value");
                 _staminaValue = _panel.Q<Label>($"hud-{id}-stamina-value");
-                _hpValue.EnsureTextCapacity(k_MaxVitalTextLength);
-                _mpValue.EnsureTextCapacity(k_MaxVitalTextLength);
-                _staminaValue?.EnsureTextCapacity(k_MaxVitalTextLength);
+                _hpValue.EnsureTextCapacity(k_HpPrefix.Length + k_RatioTextLength);
+                _mpValue.EnsureTextCapacity(k_MpPrefix.Length + k_RatioTextLength);
+                _staminaValue?.EnsureTextCapacity(k_StaminaPrefix.Length + k_RatioTextLength);
                 _hpFill = _panel.Q($"hud-{id}-hp");
                 _effects = new StatusEffectIconStrip(_panel.Q($"hud-{id}-effects"));
             }
@@ -58,13 +61,13 @@ namespace Game.Runtime
                 {
                     _shownHp = (v.currentHp, v.maxHp);
                     SetHpFill(_hpFill, v.currentHp, v.maxHp);
-                    SetVitalText(_hpValue, "HP ", v.currentHp, v.maxHp);
+                    SetVitalText(_hpValue, k_HpPrefix, v.currentHp, v.maxHp);
                 }
                 int mp = Mathf.CeilToInt(v.currentMp);
                 if (_shownMp != (mp, v.maxMp))
                 {
                     _shownMp = (mp, v.maxMp);
-                    SetVitalText(_mpValue, "　MP ", mp, v.maxMp);
+                    SetVitalText(_mpValue, k_MpPrefix, mp, v.maxMp);
                 }
                 if (_staminaValue != null)
                 {
@@ -73,7 +76,7 @@ namespace Game.Runtime
                     if (_shownStamina != (stamina, maxStamina))
                     {
                         _shownStamina = (stamina, maxStamina);
-                        SetVitalText(_staminaValue, "　ST ", stamina, maxStamina);
+                        SetVitalText(_staminaValue, k_StaminaPrefix, stamina, maxStamina);
                     }
                 }
                 _effects.Sync(GameManager.StatusEffects?.Store, actor.Hash, GameManager.StatusEffectCatalog);
@@ -81,7 +84,7 @@ namespace Game.Runtime
 
             private static void SetVitalText(Label label, string prefix, int current, int maximum)
             {
-                Span<char> text = stackalloc char[k_MaxVitalTextLength];
+                Span<char> text = stackalloc char[prefix.Length + k_RatioTextLength];
                 prefix.AsSpan().CopyTo(text);
                 current.TryFormat(text[prefix.Length..], out int currentLength, provider: CultureInfo.InvariantCulture);
                 int separator = prefix.Length + currentLength;
