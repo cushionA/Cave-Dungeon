@@ -105,7 +105,7 @@ namespace Game.Runtime
                 ? timeout : CompanionAIConfig.k_DefaultManualOverrideTimeoutSeconds;
             _modes.Withdraw(ModeProposalSource.Manual);
             _manualModeToSubmit = decisionModeId;
-            _manualModeDeadline = Time.fixedTimeAsDouble + seconds;
+            _manualModeDeadline = Time.timeAsDouble + seconds;
         }
 
         private int TickAfter(float seconds, float deltaTime)
@@ -143,6 +143,7 @@ namespace Game.Runtime
         {
             _needsActorScan = GetActorScanRequirements(config);
             _modes.SetModes(config.modes, config.modeTransitionRules, _modeTick, preserveCurrentMode);
+            if (_manualModeToSubmit == null) { _manualModeDeadline = null; }
             _judgment.ResetTargetAfterModeConfiguration();
         }
 
@@ -207,7 +208,7 @@ namespace Game.Runtime
             bool evaluateActions, bool evaluateAutonomous = true)
         {
             _modeTick++;
-            if (_manualModeDeadline is double deadline && Time.fixedTimeAsDouble >= deadline)
+            if (_manualModeDeadline is double deadline && Time.timeAsDouble >= deadline)
             {
                 _manualModeDeadline = null;
                 _manualModeToSubmit = null;

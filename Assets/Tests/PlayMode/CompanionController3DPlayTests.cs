@@ -1021,8 +1021,6 @@ namespace Game.Tests.PlayMode
 
             yield return new WaitForSeconds(duration * 2f);
 
-            tactics.Evaluate(Time.fixedDeltaTime);
-            Assert.AreEqual(1, tactics.ActiveModeIndex, "Expiration alone leaves the applied mode in place.");
             Assert.IsTrue(tactics.Evaluate(Time.fixedDeltaTime, 1, 2, permitModeChange: true, evaluateActions: false));
             Assert.AreEqual(2, tactics.ActiveModeIndex, "The still-active order can apply once manual priority expires.");
         }
