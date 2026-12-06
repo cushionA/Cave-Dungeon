@@ -870,11 +870,10 @@ main に取り込まれた「仕様確定版」は新仕様 (perTargetHitLimit �
 
 ## バリデーション
 
-- [ ] 🟢🔶 **遠征ファストトラベルのPlayModeテストの再現条件を特定する**
-  - **背景** `AuthoredTravelPoint_OnlyAnExpeditionOwnedPassageCanOpenAndRecordAVisit` は、元のCloud作業ツリーの全体実行と絞り込み実行で、移動後に画面が閉じることを確認する箇所で失敗した。同じ隔離コピーでは起点 `1ccfd6b4` とフェーズ4の `e3f2d820` の両方で成功した。原因は未特定。[検証結果](../designs/systems/AIDataRefactor3D.md#段階4の戦闘要約)
-  - **仕様** 同一コミットで作業環境と実行範囲を変えて再現条件を絞る。再現時は移動要求の受付、区画の読み込み状態、保存スロットの更新を確認し、画面が閉じない理由を特定する。
-  - **対象ファイル** [失敗したアサーション](../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FastTravelOwnership.cs#L70)・[移動処理](../Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs)
-  - **関連PR** [PR #281](https://github.com/cushionA/Cave-Dungeon/pull/281)
+- [x] 🟢✓ **遠征ファストトラベルのPlayModeテストを安定させる**
+  - **原因** 所有区画の読み込みで始まった到着オートセーブが、移動予約の次フレームに保存内容の版を更新して予約を失効させていた。 [Issue #287](https://github.com/cushionA/Cave-Dungeon/issues/287)
+  - **対応** 到着オートセーブの完了を待ってから移動を要求し、要求が受理されてメニューが閉じることを検証する。 [PlayModeテスト](../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FastTravelOwnership.cs)
+  - **確認** 同じ作業ツリーの絞り込み実行で再現し、修正後は対象テストを含む4件が通過した。
 
 - [x] `CollisionMatrixSetup` の設定を起動時に自動チェックする仕組みを追加（レイヤー設定ミス防止）
   - 発生元: PR #17 レビュー
