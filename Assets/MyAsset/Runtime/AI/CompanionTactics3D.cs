@@ -8,8 +8,10 @@ using UnityEngine.SceneManagement;
 namespace Game.Runtime
 {
     /// <summary>3Dで見えている個体を既存の戦術評価に渡し、その行動を3Dで実行する。</summary>
-    internal sealed class CompanionTactics3D : IActionCommandBackend, IDisposable
+    internal sealed class CompanionTactics3D : IActionCommandBackend, IModeActionCancellation, IDisposable
     {
+        private const float k_ModeDecisionInterval = 0.25f;
+        private const float k_MinimumModeDwell = 0.25f;
         private static readonly ProfilerMarker s_CaptureMarker = new("CompanionTactics3D.Capture");
 
         private readonly CharacterActor3D _owner;
@@ -33,10 +35,11 @@ namespace Game.Runtime
         private readonly ModeController _modes;
         private (bool mode, bool transitions)[] _needsActorScan = Array.Empty<(bool, bool)>();
         private long _modeAttempt;
-        private int _modeBeforeOrder;
-        private float _manualModeUntil;
-        private int _manualMode;
+        private ushort _modeBeforeOrder;
+        private string _manualModeToSubmit;
+        private int _manualModeDeadline;
         private CompanionAIConfig? _nextConfig;
+        private int _modeTick;
         private long _tick;
         private long _instance;
         private ActionCommandKind _motion;
@@ -73,53 +76,89 @@ namespace Game.Runtime
             _events.OnDamageDealtEvent += RecordIncomingHit;
         }
 
-        internal bool HasOrderMode => _modeAttempt != 0;
-
-        internal bool CanChangeOrderMode => !IsExecuting && !_actions.IsPrimaryExecuting(_ownerRef.Hash)
-            && (_motion == ActionCommandKind.Unsupported || Time.fixedTime >= _motionEnd);
-
-        // 切替待ちの古い判断で持続行動を積み直すと、切替境界に到達できない。
-        internal bool CanEvaluateOrderMode(long attempt) => _modeAttempt == attempt && !_nextConfig.HasValue;
+        private bool CanChangeMode()
+        {
+            if (_motion != ActionCommandKind.Unsupported && Time.fixedTime < _motionEnd) { return false; }
+            if (_instance != 0 && _actions.Execution.TryGetInstance(_instance, out ActionExecution ownAction)
+                && !ownAction.canCancel) { return false; }
+            return !_actions.Execution.GetPrimary(_ownerRef.Hash, out ActionExecution primary)
+                || primary.instanceId == _instance;
+        }
 
         internal void SetConfig(CompanionAIConfig config)
         {
-            if (_modeAttempt != 0) { _nextConfig = config; }
-            else { ApplyConfig(config); }
-        }
-
-        internal void SetManualMode(int index, float timeout)
-        {
-            _manualMode = index;
-            _manualModeUntil = Time.fixedTime + (float.IsFinite(timeout) && timeout > 0f
-                ? timeout : CompanionAIConfig.k_DefaultManualOverrideTimeoutSeconds);
-            if (_modes.CurrentModeIndex != index) { _modes.SwitchMode(index); }
-        }
-
-        internal void UpdateOrderMode(long attempt, int mode)
-        {
-            if (_nextConfig.HasValue)
+            _manualModeToSubmit = null;
+            if (_modeAttempt != 0)
             {
-                ApplyConfig(_nextConfig.Value);
-                _nextConfig = null;
-                _modeBeforeOrder = _modes.CurrentModeIndex;
+                _nextConfig = config;
+                return;
             }
-            else if (attempt != 0 && _modeAttempt == 0)
-            {
-                _modeBeforeOrder = _modes.CurrentModeIndex;
-            }
-
-            if (attempt == 0 && _modeAttempt == 0) { return; }
-            _modeAttempt = attempt;
-            int index = Time.fixedTime < _manualModeUntil ? _manualMode : attempt != 0 ? mode : _modeBeforeOrder;
-            if (_modes.CurrentModeIndex != index) { _modes.SwitchMode(index); }
+            ApplyConfig(config, IsModeReorder(config.modes));
         }
 
-        private void ApplyConfig(CompanionAIConfig config)
+        internal void SetManualMode(string decisionModeId, float timeout)
         {
-            _manualModeUntil = 0f;
+            float seconds = float.IsFinite(timeout) && timeout > 0f
+                ? timeout : CompanionAIConfig.k_DefaultManualOverrideTimeoutSeconds;
+            _modes.Withdraw(ModeProposalSource.Manual);
+            _manualModeToSubmit = decisionModeId;
+            _manualModeDeadline = TickAfter(seconds, Time.fixedDeltaTime);
+        }
+
+        private int TickAfter(float seconds, float deltaTime)
+        {
+            double ticks = Math.Ceiling(seconds / (double)deltaTime);
+            return _modeTick + (int)Math.Clamp(ticks, 1d, int.MaxValue - (double)_modeTick);
+        }
+
+        private void SubmitManualMode()
+        {
+            if (_manualModeToSubmit == null) { return; }
+            if (_modeTick > _manualModeDeadline)
+            {
+                _manualModeToSubmit = null;
+                return;
+            }
+            if (!_modes.TryGetModeId(_manualModeToSubmit, out ushort modeId)) { return; }
+            _modes.Submit(new ModeProposal(modeId, ModeProposalSource.Manual, _manualModeDeadline), _modeTick);
+            _manualModeToSubmit = null;
+        }
+
+        private void UpdateOrderMode(long attempt, int modeIndex)
+        {
+            if (_nextConfig.HasValue) { return; }
+            if (attempt != 0 && _modes.TryGetModeId(modeIndex, out ushort modeId))
+            {
+                _modes.Submit(new ModeProposal(modeId, ModeProposalSource.Order), _modeTick);
+            }
+            else if (attempt == 0 && _modeAttempt != 0)
+            {
+                _modes.Submit(new ModeProposal(_modeBeforeOrder, ModeProposalSource.Order), _modeTick);
+            }
+            else
+            {
+                _modes.Withdraw(ModeProposalSource.Order);
+            }
+        }
+
+        private void ApplyConfig(CompanionAIConfig config, bool preserveCurrentMode = false)
+        {
             _needsActorScan = GetActorScanRequirements(config);
-            _modes.SetModes(config.modes, config.modeTransitionRules);
-            _judgment.ForceEvaluate();
+            _modes.SetModes(config.modes, config.modeTransitionRules, _modeTick, preserveCurrentMode);
+            _judgment.ResetTargetAfterModeConfiguration();
+        }
+
+        private bool IsModeReorder(AIMode[] modes)
+        {
+            if (modes == null || modes.Length != _needsActorScan.Length) { return false; }
+            bool reordered = false;
+            for (int i = 0; i < modes.Length; i++)
+            {
+                if (!_modes.TryGetModeId(modes[i].decisionModeId, out ushort modeId)
+                    || !_modes.TryGetModeIndex(modeId, out int oldIndex)) { return false; }
+                reordered |= i != oldIndex;
+            }
+            return reordered;
         }
 
         private static (bool mode, bool transitions)[] GetActorScanRequirements(CompanionAIConfig config)
@@ -164,17 +203,98 @@ namespace Game.Runtime
         }
 
         internal void Evaluate(float deltaTime)
+            => Evaluate(deltaTime, 0, 0, permitModeChange: true, evaluateActions: true);
+
+        internal bool Evaluate(float deltaTime, long orderAttempt, int orderMode, bool permitModeChange,
+            bool evaluateActions, bool evaluateAutonomous = true)
         {
-            if (_needsActorScan.Length == 0) { return; }
-            bool evaluateTransitions = _modeAttempt == 0 && Time.fixedTime >= _manualModeUntil;
-            (bool mode, bool transitions) needs = _needsActorScan[_modes.CurrentModeIndex];
-            Capture(needs.mode || (evaluateTransitions && needs.transitions) || _judgment.CurrentTargetHash != 0);
-            if (!_judgment.UseObservation(_observation, _targets)) { return; }
-            if (evaluateTransitions)
+            _modeTick++;
+            if (_nextConfig.HasValue && permitModeChange && CanChangeMode())
             {
-                _modes.EvaluateTransitions(_ownerRef.Hash, _judgment.CurrentTargetHash, _observation);
+                ApplyConfig(_nextConfig.Value);
+                _nextConfig = null;
+                _modeBeforeOrder = _modes.CurrentModeId;
+                _modeAttempt = 0;
+                return false;
             }
-            _judgment.Tick(deltaTime, null, Time.fixedTime);
+            if (_needsActorScan.Length == 0) { return false; }
+
+            SubmitManualMode();
+            UpdateOrderMode(orderAttempt, orderMode);
+            bool hasExternalProposal = _modes.TryGetPendingMode(_modeTick, out ModeProposal proposal)
+                && proposal.Source != ModeProposalSource.Autonomous;
+            bool evaluateTransitions = evaluateAutonomous && !hasExternalProposal && !_nextConfig.HasValue && permitModeChange
+                && _modeTick >= _modes.State.NextJudgeTick && _modes.HasTransitionRules;
+            bool hasObservation = false;
+            if (evaluateActions || evaluateTransitions)
+            {
+                (bool mode, bool transitions) needs = _needsActorScan[_modes.CurrentModeIndex];
+                bool pendingNeedsActors = _modes.TryGetModeIndex(proposal.ModeId, out int pendingIndex)
+                    && _needsActorScan[pendingIndex].mode;
+                Capture(needs.mode || pendingNeedsActors || (evaluateTransitions && needs.transitions)
+                    || _judgment.CurrentTargetHash != 0);
+                hasObservation = _judgment.UseObservation(_observation, _targets);
+            }
+            if (evaluateTransitions && hasObservation)
+            {
+                int nextTick = TickAfter(k_ModeDecisionInterval, deltaTime);
+                _modes.ScheduleAutonomous(nextTick);
+                _modes.Withdraw(ModeProposalSource.Autonomous);
+                if (_modes.TryProposeAutonomous(_ownerRef.Hash, _judgment.CurrentTargetHash, _observation,
+                    _modeTick, out ModeProposal transition))
+                {
+                    _modes.Submit(new ModeProposal(transition.ModeId, transition.Source, nextTick - 1, transition.Reason), _modeTick);
+                }
+            }
+            else if (hasExternalProposal || !evaluateAutonomous)
+            {
+                _modes.Withdraw(ModeProposalSource.Autonomous);
+            }
+
+            bool accepted = ResolveMode(orderAttempt, permitModeChange, deltaTime, out bool waitForBoundary);
+            if (evaluateActions && hasObservation && !waitForBoundary)
+            {
+                _judgment.Tick(deltaTime, null, Time.fixedTime);
+            }
+            return accepted;
+        }
+
+        private bool ResolveMode(long orderAttempt, bool permitModeChange, float deltaTime, out bool waitForBoundary)
+        {
+            waitForBoundary = _nextConfig.HasValue;
+            if (!_modes.TryGetPendingMode(_modeTick, out ModeProposal proposal))
+            {
+                if (_modes.State.PendingModeId != 0)
+                {
+                    _modes.Resolve(_modeTick, canCancel: false, minDwellTicks: 0);
+                }
+                return false;
+            }
+
+            bool newOrderBoundary = proposal.Source == ModeProposalSource.Order && orderAttempt != _modeAttempt;
+            ushort previousMode = _modes.CurrentModeId;
+            bool changesMode = proposal.ModeId != previousMode;
+            bool canChange = permitModeChange && (!changesMode && !newOrderBoundary || CanChangeMode());
+            int minimumDwellTicks = Mathf.CeilToInt(k_MinimumModeDwell / deltaTime);
+            _modes.Resolve(_modeTick, canChange, minimumDwellTicks, waitForBoundaryWhenUnchanged: newOrderBoundary);
+            if (_modes.State.PendingModeId != 0)
+            {
+                // 古いモードの持続行動を積み直すと切替境界に到達できない。
+                waitForBoundary |= !canChange;
+                return false;
+            }
+            if (_modes.State.Source != ModeProposalSource.Order || _modes.CurrentModeId != proposal.ModeId
+                || proposal.Source != ModeProposalSource.Order) { return false; }
+
+            if (orderAttempt == 0)
+            {
+                _modeAttempt = 0;
+                _modes.Withdraw(ModeProposalSource.Order);
+                return false;
+            }
+            if (_modeAttempt == 0) { _modeBeforeOrder = previousMode; }
+            _modeAttempt = orderAttempt;
+            return true;
         }
 
 #if UNITY_INCLUDE_TESTS
@@ -393,15 +513,23 @@ namespace Game.Runtime
             return new Vector2(facing.x, facing.z);
         }
 
-        public void CancelCurrent()
+        public void CancelCurrent() => CancelForModeChange(force: true);
+
+        public void CancelForModeChange(bool force)
         {
-            if (_instance != 0) { _actions.Execution.Cancel(_instance, force: true); }
+            if (_instance != 0) { _actions.Execution.Cancel(_instance, force); }
             _instance = 0;
             _motion = ActionCommandKind.Unsupported;
             _motionTarget = default;
         }
 
-        internal void Stop() => _judgment.ForceEvaluate();
+        internal void SkipEvaluation() => _modeTick++;
+
+        internal void Stop()
+        {
+            _modes.Withdraw(ModeProposalSource.Autonomous);
+            _judgment.ForceEvaluate();
+        }
 
         public void Dispose()
         {

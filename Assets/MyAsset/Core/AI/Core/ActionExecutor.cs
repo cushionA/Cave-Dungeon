@@ -11,6 +11,11 @@ namespace Game.Core
         event Action OnActionCompleted;
     }
 
+    public interface IModeActionCancellation
+    {
+        void CancelForModeChange(bool force);
+    }
+
     /// <summary>
     /// 判断で選んだ行動を、キャラクター側の実行処理（backend）へ渡す。
     /// 実行中の行動の管理（開始・継続・中断・完了）は backend が持つ。
@@ -66,6 +71,12 @@ namespace Game.Core
         public void CancelCurrent()
         {
             _backend?.CancelCurrent();
+        }
+
+        internal void CancelForModeChange(bool force)
+        {
+            if (_backend is IModeActionCancellation backend) { backend.CancelForModeChange(force); }
+            else { CancelCurrent(); }
         }
 
         /// <summary>

@@ -17,6 +17,9 @@ namespace Game.Core
         /// </summary>
         public string modeId;
 
+        /// <summary>戦術内のモードを識別し、並べ替えやプリセット更新をまたいで維持する。</summary>
+        [HideInInspector] public string decisionModeId;
+
         public AIRule[] targetRules;
         public AIRule[] actionRules;
         public AITargetSelect[] targetSelects;

@@ -125,7 +125,8 @@ namespace Game.Core
             SetCapturedMode(mode, new[] { new AICompiledMode(mode) }, 0);
         }
 
-        internal void SetCapturedMode(AIMode mode, AICompiledMode[] compiledModes, int modeIndex)
+        internal void SetCapturedMode(AIMode mode, AICompiledMode[] compiledModes, int modeIndex,
+            bool forceCancellation = true)
         {
             if (!ReferenceEquals(_compiledModes, compiledModes))
             {
@@ -141,7 +142,13 @@ namespace Game.Core
             // アクション評価を即座に実行するためタイマーを0にする
             _actionJudgeTimer = 0f;
             // 旧モードのアクションをキャンセル（Waitが残り続ける問題を防止）
-            _executor.CancelCurrent();
+            _executor.CancelForModeChange(forceCancellation);
+        }
+
+        public void ResetTargetAfterModeConfiguration()
+        {
+            SetTarget(0);
+            _targetJudgeTimer = 0f;
         }
 
         /// <summary>

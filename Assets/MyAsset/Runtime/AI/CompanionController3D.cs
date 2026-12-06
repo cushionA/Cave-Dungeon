@@ -82,7 +82,8 @@ namespace Game.Runtime
         private void Awake()
         {
             _actor = GetComponent<CharacterActor3D>();
-            _authoredTactics = AIConfigurationCopy.Clone(tactics);
+            tactics = AIConfigurationCopy.Clone(tactics);
+            _authoredTactics = tactics;
             _cooperationLoadout = knight != null ? knight.GetComponent<PlayerCombatLoadout3D>() : null;
             _deployment = GetComponent<ExpeditionSummonDeployment3D>();
             GetComponent<DamageReceiver>().BindCompanion(this);
@@ -129,7 +130,7 @@ namespace Game.Runtime
             if (index < 0 || index >= (tactics.modes?.Length ?? 0)) { return false; }
             if (!GameManager.Data.GetFlags(_owner.Hash).IsVanished)
             {
-                _tactics.SetManualMode(index, tactics.manualOverrideTimeoutSeconds);
+                _tactics.SetManualMode(tactics.modes[index].decisionModeId, tactics.manualOverrideTimeoutSeconds);
             }
             return true;
         }
@@ -376,23 +377,23 @@ namespace Game.Runtime
             bool groupDriving = groupCombat != null && groupCombat.Drives(_actor);
             if (groupDriving && !_groupWasDriving) { _tactics.Stop(); }
             _groupWasDriving = groupDriving;
-            if (groupDriving || _mp.IsVanished || _actor.Motor.IsFinishingEncounterJump) { return; }
-
-            bool movementBlocked = IsCooperating || _actions.IsMovementBlocked(_owner.Hash)
-                || GameManager.Data.GetStatusEffects(_owner.Hash).BlocksActions;
-            bool evaluateTactics = true;
-            if (_tactics.HasOrderMode || _deployment?.ActiveExplorationOrder == BroadcastAction.ModeSync)
+            if (groupDriving || _mp.IsVanished || _actor.Motor.IsFinishingEncounterJump)
             {
-                // The active attempt is authoritative. Receipt delivery can occur after a replacement.
-                bool modeReady = !movementBlocked && _tactics.CanChangeOrderMode;
-                int orderMode = 0;
-                long modeAttempt = _deployment != null ? _deployment.GetSisterModeSync(_actor, modeReady, out orderMode) : 0;
-                if (modeReady) { _tactics.UpdateOrderMode(modeAttempt, orderMode); }
-                else { evaluateTactics = _tactics.CanEvaluateOrderMode(modeAttempt); }
+                _tactics.SkipEvaluation();
+                return;
             }
+
+            bool canChangeMode = !IsCooperating && !GameManager.Data.GetStatusEffects(_owner.Hash).BlocksActions;
+            bool movementBlocked = !canChangeMode || _actions.IsMovementBlocked(_owner.Hash);
+            int orderMode = 0;
+            long modeAttempt = _deployment != null && _deployment.ActiveExplorationOrder == BroadcastAction.ModeSync
+                ? _deployment.GetSisterModeSync(_actor, out orderMode) : 0;
 
             float rallyDistance = 0f;
             bool rally = _deployment != null && _deployment.TryGetSisterRally(_actor, knight, movementBlocked, out rallyDistance);
+            bool modeAccepted = _tactics.Evaluate(delta, modeAttempt, orderMode, canChangeMode,
+                evaluateActions: !movementBlocked && !rally, evaluateAutonomous: !rally);
+            if (modeAttempt != 0 && _deployment != null) { _deployment.ReportSisterModeSync(_actor, modeAttempt, modeAccepted); }
             if (movementBlocked)
             {
                 _actor.Motor.Simulate(Vector3.zero, false, delta);
@@ -405,7 +406,6 @@ namespace Game.Runtime
                 return;
             }
 
-            if (evaluateTactics) { _tactics.Evaluate(delta); }
             Vector3 direction = _tactics.TryGetMovement(out Vector3 commanded) ? commanded
                 : CompanionTactics3D.FollowDirection(_actor, knight, followDistance);
             _actor.Motor.Simulate(_actions.IsMovementBlocked(_owner.Hash) ? Vector3.zero : direction, false, delta);

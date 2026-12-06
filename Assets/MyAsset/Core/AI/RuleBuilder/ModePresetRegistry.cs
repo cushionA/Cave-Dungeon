@@ -34,7 +34,7 @@ namespace Game.Core
 
             string modeId = Guid.NewGuid().ToString("N");
             mode.modeId = modeId;
-            _modes[modeId] = AIConfigurationCopy.Clone(mode);
+            _modes[modeId] = CapturePreset(mode);
             _versions[modeId] = ++_nextVersion;
             return modeId;
         }
@@ -51,7 +51,7 @@ namespace Game.Core
             }
 
             mode.modeId = modeId;
-            AIMode captured = AIConfigurationCopy.Clone(mode);
+            AIMode captured = CapturePreset(mode);
             _modes[modeId] = captured;
             ulong version = ++_nextVersion;
             _versions[modeId] = version;
@@ -110,9 +110,15 @@ namespace Game.Core
             _versions.Clear();
             foreach (AIMode mode in modes)
             {
-                _modes.Add(mode.modeId, AIConfigurationCopy.Clone(mode));
+                _modes.Add(mode.modeId, CapturePreset(mode));
                 _versions.Add(mode.modeId, ++_nextVersion);
             }
+        }
+
+        private static AIMode CapturePreset(AIMode mode)
+        {
+            mode.decisionModeId = null;
+            return AIConfigurationCopy.Clone(mode);
         }
     }
 }

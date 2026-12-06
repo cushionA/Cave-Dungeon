@@ -1294,6 +1294,141 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator EncounterModeSync_ChangesGuardPolicyAtTheActionBoundaryAndRestoresOnRelease()
+        {
+            Surface("Floor", Vector3.down * 0.25f, new Vector3(24f, 0.5f, 24f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", new Vector3(4f, 0.04f, 5f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D commander = Actor("Commander", new Vector3(-4f, 0.04f, 5f), CharacterBelong.Enemy, CharacterFeature.Boss);
+            CharacterActor3D defender = Actor("Defender", Vector3.up * 0.04f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            defender.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            EncounterCombat3D encounter = new GameObject("Mode sync encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            Set(encounter, "enemyCommander", commander);
+            Assert.IsTrue(encounter.Register(Member(commander, 0)));
+            EncounterCombatant3D member = Member(defender, 1);
+            const string guardMode = "projectile-guard";
+            Set(member, "projectileGuardOrderModes", new[] { ProjectileGuardMode(guardMode, 0.45f) });
+            Assert.IsTrue(encounter.Register(member));
+            yield return new WaitForFixedUpdate();
+
+            ActorRef defenderRef = defender.Actor;
+            CombatStats combat = GameManager.Data.GetCombatStats(defenderRef.Hash);
+            combat.guardStats = new GuardStats { guardDirection = GuardDirection.Front, slashCut = 0.5f };
+            GameManager.Data.SetCombatStats(defenderRef.Hash, combat);
+            List<FieldOrderReceipt> receipts = new();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+
+            Assert.IsFalse(encounter.TryIssue(knight, FieldOrderIssuer.Player, BroadcastAction.ModeSync, modeId: guardMode));
+            Assert.IsFalse(encounter.TryIssue(defender, FieldOrderIssuer.EnemyCommander, BroadcastAction.ModeSync, modeId: guardMode));
+            Assert.IsFalse(encounter.TryIssue(commander, FieldOrderIssuer.EnemyCommander, BroadcastAction.ModeSync, modeId: "missing"));
+            SpawnGuardTestShot(knight, defender, Vector3.forward * 2f, Vector3.back);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(IsGuarding());
+            GameManager.Projectiles3D.ClearAll();
+
+            AttackInfo attack = CreateMeleeAttack();
+            attack.resources = ActionResources.Hands;
+            attack.cancelAfter = 0.18f;
+            ActionExecutionSystem execution = GameManager.Actions.Execution;
+            Assert.IsTrue(GameManager.Actions.Execute3D(defender, attack, out long action));
+            Assert.IsTrue(execution.TryGetInstance(action, out ActionExecution committed) && !committed.canCancel);
+            Assert.IsTrue(encounter.TryIssue(commander, FieldOrderIssuer.EnemyCommander, BroadcastAction.ModeSync, modeId: guardMode));
+            yield return new WaitForFixedUpdate();
+            FieldOrderReceipt pending = receipts.Find(receipt => receipt.Recipient == defenderRef);
+            Assert.That(pending.OrderId, Is.Positive);
+            Assert.AreEqual(FieldOrderReceiptStatus.Pending, pending.Status);
+
+            for (int step = 0; step < 20 && !Accepted(); step++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(Accepted());
+            Assert.IsTrue(execution.TryGetInstance(action, out ActionExecution cancelable) && cancelable.canCancel,
+                "Changing a guard policy leaves a cancelable non-guard action executing.");
+            Assert.IsTrue(execution.Complete(action));
+
+            SpawnGuardTestShot(knight, defender, Vector3.forward * 2f, Vector3.back);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(IsGuarding());
+            Assert.IsTrue(encounter.TryIssue(commander, FieldOrderIssuer.EnemyCommander, BroadcastAction.ReleaseOrder));
+            GameManager.Projectiles3D.ClearAll();
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(IsGuarding(), "Releasing the order lets the existing guard finish.");
+            Assert.IsTrue(receipts.Exists(receipt => receipt.OrderId == pending.OrderId && receipt.Recipient == defenderRef
+                && receipt.Status == FieldOrderReceiptStatus.Cancelled));
+            for (int step = 0; step < 30 && IsGuarding(); step++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsFalse(IsGuarding());
+            SpawnGuardTestShot(knight, defender, Vector3.forward * 2f, Vector3.back);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(IsGuarding(), "The next shot uses the default policy restored after release.");
+
+            bool IsGuarding() => GameManager.Data.GetDefenseState(defenderRef.Hash).isGuarding;
+            bool Accepted() => receipts.Exists(receipt => receipt.OrderId == pending.OrderId && receipt.Recipient == defenderRef
+                && receipt.Status == FieldOrderReceiptStatus.Accepted);
+        }
+
+        [UnityTest]
+        public IEnumerator EncounterModeSync_WaitsForTacticalOrderAndUsesItsIssuedPolicySnapshot()
+        {
+            Surface("Floor", Vector3.down * 0.25f, new Vector3(24f, 0.5f, 24f), Quaternion.identity);
+            BoxCollider post = Surface("Defend post", new Vector3(0f, -0.15f, 5f), new Vector3(2f, 0.3f, 2f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", new Vector3(4f, 0.04f, 5f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D commander = Actor("Commander", new Vector3(-4f, 0.04f, 5f), CharacterBelong.Enemy, CharacterFeature.Boss);
+            CharacterActor3D defender = Actor("Defender", Vector3.up * 0.04f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            defender.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            EncounterCombat3D encounter = new GameObject("Mode sync encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            Set(encounter, "enemyCommander", commander);
+            Assert.IsTrue(encounter.Register(Member(commander, 1)));
+            EncounterCombatant3D member = Member(defender, 0);
+            const string guardMode = "projectile-guard";
+            AIMode selected = ProjectileGuardMode(guardMode, 0.45f);
+            AIMode other = ProjectileGuardMode("other", 0f);
+            Set(member, "projectileGuardOrderModes", new[] { other, selected });
+            Assert.IsTrue(encounter.Register(member));
+            yield return new WaitForFixedUpdate();
+
+            ActorRef defenderRef = defender.Actor;
+            CombatStats combat = GameManager.Data.GetCombatStats(defenderRef.Hash);
+            combat.guardStats = new GuardStats { guardDirection = GuardDirection.Front, slashCut = 0.5f };
+            GameManager.Data.SetCombatStats(defenderRef.Hash, combat);
+            List<FieldOrderReceipt> receipts = new();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+            Assert.IsTrue(encounter.TryIssue(commander, FieldOrderIssuer.EnemyCommander, BroadcastAction.DefendPoint,
+                position: new Vector3(0f, 0f, 5f), surface: post));
+            Assert.IsTrue(encounter.TryIssue(commander, FieldOrderIssuer.EnemyCommander, BroadcastAction.ModeSync, modeId: guardMode));
+            yield return new WaitForFixedUpdate();
+
+            FieldOrderReceipt pending = receipts.Find(receipt => receipt.Action == BroadcastAction.ModeSync && receipt.Recipient == defenderRef);
+            Assert.That(pending.OrderId, Is.Positive);
+            Assert.AreEqual(FieldOrderReceiptStatus.Pending, pending.Status);
+            Assert.IsTrue(receipts.Exists(receipt => receipt.Action == BroadcastAction.DefendPoint && receipt.Status == FieldOrderReceiptStatus.Accepted));
+
+            Set(member, "projectileGuardOrderModes", new[] { selected, other });
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(receipts.Exists(receipt => receipt.OrderId == pending.OrderId && receipt.Status == FieldOrderReceiptStatus.Accepted));
+            Set(member, "projectileGuardOrderModes", new[] { other });
+            Assert.IsFalse(encounter.TryIssue(commander, FieldOrderIssuer.EnemyCommander, BroadcastAction.ModeSync, modeId: guardMode));
+            post.enabled = false;
+            yield return new WaitForFixedUpdate();
+
+            Assert.That(receipts.FindAll(receipt => receipt.OrderId == pending.OrderId && receipt.Status == FieldOrderReceiptStatus.Accepted),
+                Has.Count.EqualTo(1));
+            Vector3 facing = defender.Motor.Facing;
+            SpawnGuardTestShot(knight, defender, facing * 2f, -facing);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(GameManager.Data.GetDefenseState(defenderRef.Hash).isGuarding);
+        }
+
+        private static AIMode ProjectileGuardMode(string id, float duration) => new AIMode
+        {
+            modeId = id,
+            defaultActionIndex = 0,
+            actionRules = System.Array.Empty<AIRule>(),
+            actions = new[]
+            {
+                new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Guard, paramValue = duration },
+            },
+        };
+
+        [UnityTest]
         public IEnumerator ReactiveProjectileGuard_DuringCancelableHandsOnlyAttack_PreservesThePrimaryAction()
         {
             const float guardDuration = 0.45f;

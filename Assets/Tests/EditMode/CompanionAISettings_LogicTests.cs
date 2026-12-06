@@ -172,6 +172,28 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void CompanionAISettingsLogic_EditingOrRelinkingMode_PreservesSlotDecisionId()
+        {
+            string presetId = _modeRegistry.Save(new AIMode { modeName = "Preset" });
+            AIMode preset = _modeRegistry.GetById(presetId).Value;
+            Assert.IsTrue(_logic.AddModeToBuffer(preset));
+            Assert.IsTrue(_logic.AddModeToBuffer(preset));
+            string firstId = _logic.EditingBuffer.modes[0].decisionModeId;
+            string secondId = _logic.EditingBuffer.modes[1].decisionModeId;
+
+            Assert.That(firstId, Is.Not.Null.And.Not.Empty.And.Not.EqualTo(secondId));
+            Assert.IsTrue(_logic.UpdateModeInBuffer(0, new AIMode { modeName = "Edited" }));
+            Assert.That(_logic.EditingBuffer.modes[0].decisionModeId, Is.EqualTo(firstId));
+            Assert.IsTrue(_logic.ReplaceModeFromPreset(0, presetId));
+            Assert.That(_logic.EditingBuffer.modes[0].decisionModeId, Is.EqualTo(firstId));
+            Assert.IsTrue(_logic.ConvertModeToIndependent(0));
+            Assert.That(_logic.EditingBuffer.modes[0].decisionModeId, Is.EqualTo(firstId));
+
+            Assert.IsTrue(_logic.RemoveModeFromBuffer(0));
+            Assert.That(_logic.EditingBuffer.modes[0].decisionModeId, Is.EqualTo(secondId));
+        }
+
+        [Test]
         public void CompanionAISettingsLogic_ApplyBufferToCurrentTactic_ClearsDirty()
         {
             _logic.SetEditingName("変更");

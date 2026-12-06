@@ -116,6 +116,37 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void TacticalPreset_RepairsMissingAndDuplicateDecisionIds_AndKeepsThemAfterReorder()
+        {
+            using TacticalPresetRegistry registry = new TacticalPresetRegistry(null);
+            CompanionAIConfig source = new CompanionAIConfig
+            {
+                modes = new[]
+                {
+                    new AIMode { modeName = "Legacy" },
+                    new AIMode { modeName = "Duplicate A", decisionModeId = "duplicate" },
+                    new AIMode { modeName = "Duplicate B", decisionModeId = "duplicate" },
+                    new AIMode { modeName = "Existing", decisionModeId = "existing" },
+                },
+            };
+            string presetId = registry.Save("Tactic", source);
+            CompanionAIConfig saved = registry.GetById(presetId).Value;
+            string[] stableIds = System.Array.ConvertAll(saved.modes, mode => mode.decisionModeId);
+
+            Assert.That(stableIds, Is.All.Not.Null.And.Not.Empty);
+            Assert.That(stableIds, Is.Unique);
+            Assert.That(stableIds, Does.Not.Contain("duplicate"));
+            Assert.That(stableIds[3], Is.EqualTo("existing"));
+            Assert.That(source.modes[0].decisionModeId, Is.Null);
+
+            System.Array.Reverse(saved.modes);
+            System.Array.Reverse(stableIds);
+            Assert.IsTrue(registry.UpdateById(presetId, saved));
+            CollectionAssert.AreEqual(stableIds,
+                System.Array.ConvertAll(registry.GetById(presetId).Value.modes, mode => mode.decisionModeId));
+        }
+
+        [Test]
         public void TacticalPreset_GetById_DoesNotExposeStoredConfiguration()
         {
             using (TacticalPresetRegistry registry = new TacticalPresetRegistry(null))
@@ -142,11 +173,16 @@ namespace Game.Tests.EditMode
                 AIMode mode = modes.GetById(modeId).Value;
                 string first = registry.Save("First", Config(mode));
                 string second = registry.Save("Second", Config(mode));
+                string firstDecisionId = registry.GetById(first).Value.modes[0].decisionModeId;
+                string secondDecisionId = registry.GetById(second).Value.modes[0].decisionModeId;
                 modes.UpdateById(modeId, Mode());
                 Mutate(registry.GetById(first).Value.modes[0]);
                 AssertOriginal(registry.GetById(first).Value.modes[0]);
                 AssertOriginal(registry.GetById(second).Value.modes[0]);
                 AssertOriginal(modes.GetById(modeId).Value);
+                Assert.That(registry.GetById(first).Value.modes[0].decisionModeId, Is.EqualTo(firstDecisionId));
+                Assert.That(registry.GetById(second).Value.modes[0].decisionModeId, Is.EqualTo(secondDecisionId));
+                Assert.That(firstDecisionId, Is.Not.EqualTo(secondDecisionId));
             }
         }
 

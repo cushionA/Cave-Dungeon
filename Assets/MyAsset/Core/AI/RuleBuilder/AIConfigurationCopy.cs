@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Game.Core
 {
@@ -38,6 +39,28 @@ namespace Game.Core
             return result;
         }
 
+        /// <summary>所有する戦術のモードに、一意な判断用IDを割り当てる。</summary>
+        internal static void NormalizeDecisionModeIds(AIMode[] modes)
+        {
+            if (modes == null || modes.Length == 0) { return; }
+            Dictionary<string, bool> uniqueIds = new Dictionary<string, bool>(modes.Length, StringComparer.Ordinal);
+            foreach (AIMode mode in modes)
+            {
+                string id = mode.decisionModeId;
+                if (string.IsNullOrWhiteSpace(id)) { continue; }
+                if (!uniqueIds.TryAdd(id, true)) { uniqueIds[id] = false; }
+            }
+
+            for (int i = 0; i < modes.Length; i++)
+            {
+                string id = modes[i].decisionModeId;
+                if (!string.IsNullOrWhiteSpace(id) && uniqueIds[id]) { continue; }
+                // 重複IDはどのモードを指すか確定できないので、該当する全モードに新しいIDを割り当てる。
+                do { id = Guid.NewGuid().ToString("N"); } while (!uniqueIds.TryAdd(id, true));
+                modes[i].decisionModeId = id;
+            }
+        }
+
         public static AIRule[] CloneRules(AIRule[] source)
         {
             if (source == null) { return null; }
@@ -59,6 +82,7 @@ namespace Game.Core
         public static CompanionAIConfig Clone(CompanionAIConfig source)
         {
             source.modes = CloneModes(source.modes);
+            NormalizeDecisionModeIds(source.modes);
             source.modeTransitionRules = CloneTransitions(source.modeTransitionRules);
             source.shortcutModeBindings = source.shortcutModeBindings == null
                 ? null : (int[])source.shortcutModeBindings.Clone();

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Game.Core
 {
@@ -18,56 +19,127 @@ namespace Game.Core
         public int sourceModeIndex;
     }
 
-    /// <summary>
-    /// Manages AI mode transitions. Evaluates transition rules and switches
-    /// the JudgmentLoop's active mode when conditions are met.
-    /// </summary>
+    /// <summary>戦術を実行用IDで保持し、調停されたモードを行動判断に渡す。</summary>
     public class ModeController
     {
-        private AIMode[] _modes;
-        private AICompiledMode[] _compiledModes;
-        private ModeTransitionRule[] _transitionRules;
-        private int _currentModeIndex;
-        private JudgmentLoop _judgmentLoop;
+        private readonly ModeArbiter _arbiter = new ModeArbiter();
+        private readonly RuleModeDecider _ruleDecider = new RuleModeDecider();
+        private readonly IModeDecider _decider;
+        private readonly JudgmentLoop _judgmentLoop;
+        private AIMode[] _modes = Array.Empty<AIMode>();
+        private AICompiledMode[] _compiledModes = Array.Empty<AICompiledMode>();
+        private Dictionary<string, ushort> _modeIdByKey = new Dictionary<string, ushort>(StringComparer.Ordinal);
+        private Dictionary<ushort, int> _indexByModeId = new Dictionary<ushort, int>();
+        private ushort[] _modeIds = Array.Empty<ushort>();
+        private ushort _lastModeId;
 
-        public int CurrentModeIndex => _currentModeIndex;
-        public AIMode CurrentMode => _modes != null && _currentModeIndex < _modes.Length
-            ? AIConfigurationCopy.Clone(_modes[_currentModeIndex]) : default;
+        public ActorDecisionState State => _arbiter.State;
+        public bool HasTransitionRules => !ReferenceEquals(_decider, _ruleDecider) || _ruleDecider.HasTransitions;
+        public ushort CurrentModeId => State.CurrentModeId;
+        public int CurrentModeIndex => TryGetModeIndex(CurrentModeId, out int index) ? index : 0;
+        public AIMode CurrentMode => TryGetModeIndex(CurrentModeId, out int index)
+            ? AIConfigurationCopy.Clone(_modes[index]) : default;
 
         public event Action<int> OnModeChanged;
 
-        public ModeController(JudgmentLoop judgmentLoop)
+        public ModeController(JudgmentLoop judgmentLoop, IModeDecider decider = null)
         {
             _judgmentLoop = judgmentLoop;
+            _decider = decider ?? _ruleDecider;
         }
 
-        /// <summary>
-        /// Sets available modes and transition rules. Initializes to mode 0.
-        /// </summary>
-        public void SetModes(AIMode[] modes, ModeTransitionRule[] transitionRules)
+        /// <summary>戦術を取り込み、古い提案を破棄する。既定では先頭のモードから開始する。</summary>
+        public void SetModes(AIMode[] modes, ModeTransitionRule[] transitionRules, int tick = 0,
+            bool preserveCurrentMode = false)
         {
-            _modes = AIConfigurationCopy.CloneModes(modes);
-            _compiledModes = new AICompiledMode[_modes == null ? 0 : _modes.Length];
-            for (int i = 0; i < _compiledModes.Length; i++) { _compiledModes[i] = new AICompiledMode(_modes[i]); }
-            _transitionRules = AIConfigurationCopy.CloneTransitions(transitionRules);
-            _judgmentLoop.TransitionsRequireNearbyHostileProjectileCount = _transitionRules != null
-                && Array.Exists(_transitionRules, rule => rule.conditions != null
-                    && Array.Exists(rule.conditions, AICompiledMode.IsNearbyHostileProjectileCountCondition));
-            if (_modes != null && _modes.Length > 0)
+            AIMode[] snapshot = AIConfigurationCopy.CloneModes(modes) ?? Array.Empty<AIMode>();
+            AIConfigurationCopy.NormalizeDecisionModeIds(snapshot);
+            Dictionary<string, ushort> modeIdByKey = new Dictionary<string, ushort>(snapshot.Length, StringComparer.Ordinal);
+            Dictionary<ushort, int> indexByModeId = new Dictionary<ushort, int>(snapshot.Length);
+            AICompiledMode[] compiledModes = new AICompiledMode[snapshot.Length];
+            ushort[] modeIds = new ushort[snapshot.Length];
+            ushort lastModeId = _lastModeId;
+            for (int i = 0; i < snapshot.Length; i++)
             {
-                SwitchMode(0);
+                string key = snapshot[i].decisionModeId;
+                if (!_modeIdByKey.TryGetValue(key, out ushort modeId))
+                {
+                    if (lastModeId == ushort.MaxValue - 1)
+                    {
+                        throw new InvalidOperationException("Runtime mode IDs are exhausted for this actor.");
+                    }
+                    modeId = ++lastModeId;
+                }
+                modeIds[i] = modeId;
+                modeIdByKey.Add(key, modeId);
+                indexByModeId.Add(modeId, i);
+                compiledModes[i] = new AICompiledMode(snapshot[i]);
             }
-            else
+            _modes = snapshot;
+            _compiledModes = compiledModes;
+            _modeIds = modeIds;
+            _modeIdByKey = modeIdByKey;
+            _indexByModeId = indexByModeId;
+            _lastModeId = lastModeId;
+            _ruleDecider.Configure(transitionRules, _modeIds);
+            _judgmentLoop.TransitionsRequireNearbyHostileProjectileCount = _ruleDecider.RequiresNearbyHostileProjectileCount;
+
+            if (_modeIds.Length == 0)
             {
-                _currentModeIndex = 0;
+                _arbiter.Reset(0, tick);
                 _judgmentLoop.SetCapturedMode(default);
+                return;
             }
+            ushort initialId = preserveCurrentMode && _indexByModeId.ContainsKey(CurrentModeId) ? CurrentModeId : _modeIds[0];
+            _arbiter.Reset(initialId, tick);
+            ApplyMode(forceCancellation: true);
         }
 
-        /// <summary>
-        /// Evaluates transition rules in order. First matching rule triggers a mode switch.
-        /// Does not switch if already in the target mode.
-        /// </summary>
+        public bool TryGetModeId(int index, out ushort modeId)
+        {
+            modeId = (uint)index < (uint)_modeIds.Length ? _modeIds[index] : (ushort)0;
+            return modeId != 0;
+        }
+
+        public bool TryGetModeId(string decisionModeId, out ushort modeId)
+        {
+            modeId = 0;
+            return decisionModeId != null && _modeIdByKey.TryGetValue(decisionModeId, out modeId);
+        }
+
+        public bool TryGetModeIndex(ushort modeId, out int index) => _indexByModeId.TryGetValue(modeId, out index);
+
+        public bool Submit(in ModeProposal proposal, int tick)
+            => _indexByModeId.ContainsKey(proposal.ModeId) && _arbiter.Submit(proposal, tick);
+
+        public void Withdraw(ModeProposalSource source) => _arbiter.Withdraw(source);
+
+        public void ScheduleAutonomous(int nextTick) => _arbiter.ScheduleAutonomous(nextTick);
+
+        /// <summary>適用条件を調べる前に、現在有効な最優先の提案を読む。</summary>
+        public bool TryGetPendingMode(int tick, out ModeProposal proposal) => _arbiter.TryGetPendingMode(tick, out proposal);
+
+        public bool TryProposeAutonomous(int ownerHash, int targetHash, AIObservationContext observation, int tick,
+            out ModeProposal proposal)
+        {
+            if (observation != null)
+            {
+                ModeDecisionView view = new ModeDecisionView(observation, _modeIds, State, ownerHash, targetHash, tick);
+                if (_decider.TryPropose(view, out proposal) && proposal.Source == ModeProposalSource.Autonomous) { return true; }
+            }
+            proposal = default;
+            return false;
+        }
+
+        /// <summary>判断境界で提案を適用し、モードが変わった場合だけtrueを返す。</summary>
+        public bool Resolve(int tick, bool canCancel, int minDwellTicks, bool waitForBoundaryWhenUnchanged = false)
+        {
+            if (!_arbiter.Resolve(tick, canCancel, minDwellTicks, waitForBoundaryWhenUnchanged)) { return false; }
+            ApplyMode(forceCancellation: State.Source == ModeProposalSource.Forced);
+            return true;
+        }
+
+        /// <summary>観測から遷移を直ちに適用する既存呼び出し用の入口。</summary>
         public void EvaluateTransitions(int ownerHash, int targetHash, AIObservationContext observation)
         {
             if (observation != null) { EvaluateTransitions(ownerHash, targetHash, null, observation.Time, observation); }
@@ -76,48 +148,34 @@ namespace Game.Core
         public void EvaluateTransitions(int ownerHash, int targetHash,
             SoACharaDataDic data, float currentTime, AIObservationContext observation = null)
         {
-            if (_transitionRules == null)
+            int tick = observation == null ? State.ModeSinceTick : (int)Math.Clamp(observation.Tick, int.MinValue, int.MaxValue);
+            ModeProposal proposal;
+            bool proposed;
+            if (observation == null)
             {
-                return;
+                ModeDecisionView view = new ModeDecisionView(null, _modeIds, State, ownerHash, targetHash, tick);
+                proposed = _ruleDecider.TryProposeLegacy(view, data, currentTime, out proposal);
             }
+            else { proposed = TryProposeAutonomous(ownerHash, targetHash, observation, tick, out proposal); }
+            if (proposed && Submit(proposal, tick)) { Resolve(tick, canCancel: true, minDwellTicks: 0); }
+        }
 
-            for (int i = 0; i < _transitionRules.Length; i++)
+        /// <summary>既存呼び出しで指定されたモードを強制提案する。</summary>
+        public void SwitchMode(int modeIndex)
+        {
+            int tick = State.ModeSinceTick;
+            if (TryGetModeId(modeIndex, out ushort modeId))
             {
-                ModeTransitionRule rule = _transitionRules[i];
-
-                // sourceModeIndex が設定されている場合、現在のモードと一致しなければスキップ
-                if (rule.sourceModeIndex >= 0 && rule.sourceModeIndex != _currentModeIndex)
-                {
-                    continue;
-                }
-
-                bool matched = observation != null
-                    ? ConditionEvaluator.EvaluateAll(rule.conditions, ownerHash, targetHash, observation)
-                    : ConditionEvaluator.EvaluateAll(rule.conditions, ownerHash, targetHash, data, currentTime);
-                if (matched)
-                {
-                    if (rule.targetModeIndex != _currentModeIndex)
-                    {
-                        SwitchMode(rule.targetModeIndex);
-                    }
-                    return;
-                }
+                Submit(new ModeProposal(modeId, ModeProposalSource.Forced, tick), tick);
+                Resolve(tick, canCancel: true, minDwellTicks: 0);
             }
         }
 
-        /// <summary>
-        /// Switches to the specified mode index and updates the JudgmentLoop.
-        /// </summary>
-        public void SwitchMode(int modeIndex)
+        private void ApplyMode(bool forceCancellation)
         {
-            if (_modes == null || modeIndex < 0 || modeIndex >= _modes.Length)
-            {
-                return;
-            }
-
-            _currentModeIndex = modeIndex;
-            _judgmentLoop.SetCapturedMode(_modes[_currentModeIndex], _compiledModes, _currentModeIndex);
-            OnModeChanged?.Invoke(_currentModeIndex);
+            int index = CurrentModeIndex;
+            _judgmentLoop.SetCapturedMode(_modes[index], _compiledModes, index, forceCancellation);
+            OnModeChanged?.Invoke(index);
         }
     }
 }

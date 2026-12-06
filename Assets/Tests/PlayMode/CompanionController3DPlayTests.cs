@@ -870,8 +870,8 @@ namespace Game.Tests.PlayMode
             finally { Object.DestroyImmediate(cover); }
         }
 
-        [Test]
-        public void TacticsEvaluate_FollowAndSelfRules_OnlyObserveTheOwner()
+        [UnityTest]
+        public IEnumerator TacticsEvaluate_FollowAndSelfRules_OnlyObserveTheOwner()
         {
             CharacterActor3D knight = Actor("Knight", Vector3.right, CharacterBelong.Ally, CharacterFeature.Player);
             CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
@@ -895,6 +895,13 @@ namespace Game.Tests.PlayMode
             long before = CompanionTactics3D.SightRaycastCount;
             tactics.Evaluate(Time.fixedDeltaTime);
 
+            Assert.That(CompanionTactics3D.SightRaycastCount, Is.EqualTo(before));
+            Assert.AreEqual(0, tactics.ActiveModeIndex);
+            for (int i = 0; i < 35 && tactics.ActiveModeIndex == 0; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                tactics.Evaluate(Time.fixedDeltaTime);
+            }
             Assert.That(CompanionTactics3D.SightRaycastCount, Is.EqualTo(before));
             Assert.AreEqual(1, tactics.ActiveModeIndex);
             CollectionAssert.AreEqual(new[] { sister.Actor.Hash }, observation.ActorHashes);
@@ -928,8 +935,79 @@ namespace Game.Tests.PlayMode
             tactics.Evaluate(Time.fixedDeltaTime);
 
             Assert.That(CompanionTactics3D.SightRaycastCount - before, Is.EqualTo(1), "敵を数える条件は騎士への射線を使わない");
-            Assert.AreEqual(1, tactics.ActiveModeIndex);
             Assert.IsTrue(observation.Contains(enemy.Actor));
+            for (int i = 1; i < Mathf.CeilToInt(0.25f / Time.fixedDeltaTime); i++)
+            {
+                tactics.Evaluate(Time.fixedDeltaTime);
+            }
+            Assert.AreEqual(1, tactics.ActiveModeIndex);
+        }
+
+        [UnityTest]
+        public IEnumerator TacticsEvaluate_ManualModeDuringIdle_WaitsWithoutRestartingTheOldAction()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.right, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            using CompanionTactics3D tactics = new CompanionTactics3D(sister, knight, GameManager.Actions, null, 8f, 0, 1f);
+            const string manualMode = "manual";
+            const float idleDuration = 0.2f;
+            tactics.SetConfig(new CompanionAIConfig
+            {
+                modes = new[]
+                {
+                    new AIMode
+                    {
+                        defaultActionIndex = 0,
+                        actionRules = System.Array.Empty<AIRule>(),
+                        actions = new[] { new ActionSlot { execType = ActionExecType.Sustained,
+                            paramId = (int)SustainedAction.Idle, paramValue = idleDuration } },
+                    },
+                    new AIMode { decisionModeId = manualMode, defaultActionIndex = -1 },
+                },
+            });
+            tactics.Evaluate(Time.fixedDeltaTime);
+            Assert.AreEqual(1, tactics.AcceptedCommandCount);
+            tactics.SetManualMode(manualMode, 1f);
+            tactics.Evaluate(Time.fixedDeltaTime);
+            Assert.AreEqual(0, tactics.ActiveModeIndex);
+            Assert.AreEqual(1, tactics.AcceptedCommandCount);
+
+            for (int i = 0; i < 20 && tactics.ActiveModeIndex == 0; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                tactics.Evaluate(Time.fixedDeltaTime);
+            }
+            Assert.AreEqual(1, tactics.ActiveModeIndex);
+            Assert.AreEqual(1, tactics.AcceptedCommandCount);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void TacticsEvaluate_DeferredConfigRelease_AppliesOnlyTheLatestRequestedMode(bool replaceConfig)
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.right, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            using CompanionTactics3D tactics = new CompanionTactics3D(sister, knight, GameManager.Actions, null, 8f, 0, 1f);
+            AIMode baseline = new AIMode { decisionModeId = "base", defaultActionIndex = -1 };
+            AIMode ordered = new AIMode { decisionModeId = "order", defaultActionIndex = -1 };
+            AIMode manual = new AIMode { decisionModeId = "manual", defaultActionIndex = -1 };
+            tactics.SetConfig(new CompanionAIConfig { modes = new[] { baseline, ordered } });
+            Assert.IsTrue(tactics.Evaluate(Time.fixedDeltaTime, 1, 1, permitModeChange: true, evaluateActions: false));
+            Assert.AreEqual(1, tactics.ActiveModeIndex);
+
+            CompanionAIConfig deferred = new CompanionAIConfig { modes = new[] { baseline, manual } };
+            tactics.SetConfig(deferred);
+            tactics.SetManualMode(manual.decisionModeId, 1f);
+            if (replaceConfig)
+            {
+                deferred.configName = "Latest settings";
+                tactics.SetConfig(deferred);
+            }
+
+            tactics.Evaluate(Time.fixedDeltaTime);
+            Assert.AreEqual(0, tactics.ActiveModeIndex, "Release applies the replacement configuration at this boundary.");
+            tactics.Evaluate(Time.fixedDeltaTime);
+            Assert.AreEqual(replaceConfig ? 0 : 1, tactics.ActiveModeIndex);
         }
 
         [Test]

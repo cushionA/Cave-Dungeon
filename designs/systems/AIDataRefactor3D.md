@@ -60,7 +60,7 @@ SoAの `CharacterVitals.position` は `Vector2` で、3Dでは `CompanionTactics
 
 ### 2.5 モード変更の判断と適用が一体になっている
 
-`ModeController.EvaluateTransitions` は条件が成立するとその場で `SwitchMode` を呼び、`JudgmentLoop.SetCapturedMode` が実行中の行動を即座に取り消す。モードを書き換える経路も複数ある（遷移ルール、手動指定、号令、遭遇の指揮）。モードは配列のインデックスで参照していて、ルールの並べ替えで意味が変わる。最低滞在時間（ヒステリシス）もない。判断エンジンを差し込むには、「提案」と「適用」を分ける必要がある。
+段階5より前は、`ModeController.EvaluateTransitions` が条件成立時にその場でモードを切り替え、`JudgmentLoop.SetCapturedMode` が実行中の行動を即座に取り消していた。手動指定と探索の号令にも独自の切り替え処理があり、遷移先を配列位置で扱っていた。段階5はこれらの入力を提案に変換し、[共通の調停処理](#57-モードの調停と判断エンジン)で適用する。
 
 ## 3. 元設計（BrainStatus）から戻すもの・戻さないもの
 
@@ -205,11 +205,17 @@ public struct ActorDecisionState { public ushort modeId, pendingModeId; public i
 モード変更は「提案」と「適用」に分ける。
 
 ```csharp
-public struct ModeProposal { public ushort modeId; public byte priority; public byte reason; public int validUntilTick; } // 8B
+public readonly struct ModeProposal
+{
+    public ushort ModeId { get; }
+    public ModeProposalSource Source { get; }
+    public byte Reason { get; }
+    public int ValidUntilTick { get; }
+}
 
 public interface IModeDecider    // ルール版と判断エンジン版を差し替える
 {
-    bool TryPropose(in ModeDecisionView view, int actorIndex, out ModeProposal proposal);
+    bool TryPropose(in ModeDecisionView view, out ModeProposal proposal);
 }
 
 public interface ICommandDecider // 指揮。分隊・陣営の表を読み、号令の提案を返す
@@ -220,27 +226,38 @@ public interface ICommandDecider // 指揮。分隊・陣営の表を読み、�
 
 - `ModeDecisionView` と `SquadDecisionView` は、上の表への読み取り専用の参照だけを持つ。判断エンジンは世界の管理オブジェクトに触れない。
 - **調停役**（`ModeArbiter`）だけが `ActorDecisionState` に書く。優先度は「強制 ＞ 手動 ＞ 号令 ＞ 自律（ルールまたはエンジン）」。
-- **最低滞在時間**: モードに入ってから一定tickは、自律の提案では切り替えない。
-- **適用の時機**: AI tick の境界で適用する。実行中の行動は、取り消せる区間（`AnimationStateData.isCancelable`）に入るまで待つか、優先度が強制なら即座に取り消す。
-- モードはルール内の配列位置ではなく、安定したモードIDで参照する。
+- 探索戦術の自律判断は0.25秒間隔で行い、現在モードに0.25秒滞在してから自律提案を適用できる。どちらも固定更新のtick数に換算する。手動と号令は毎固定更新で調停する。
+- 通常の変更は、行動の `ActionExecution.canCancel` と持続移動の終了を確認してから適用する。強制変更は直ちに行動を取り消せる。
+- 保存済みの遷移とショートカットは取り込み時に配列位置から実行用IDへ解決する。戦術内の各モードに `decisionModeId` を保存し、旧データの空欄や重複には一意なIDを割り当てる。プリセットへの参照は引き続き `modeId` を使う。
 - 指揮の提案は、今の受付口（`EncounterCombat3D.TryIssue`）を通して号令（`FieldOrder`）になる。号令の受付で `targetingLimit` を使う。
 
 #### モード判断と行動判断の切り離し
 
-判断エンジンは「データをもとに選択肢から1つを選ぶ」ものと想定する。モードの選択はこの形に合うが、今のコードではモード判断が行動判断と同じ流れの中にある（遷移条件が成立するとその場で `SwitchMode` し、実行中の行動を取り消す）。エンジンを入れるには、次のように切り離す。
+段階5では既存の遷移条件をルール版の `IModeDecider` で評価し、その結果を次の行動判断の前に調停する。判断エンジンを接続する段階7でも同じ提案形式を使う。
 
 | | モード判断 | 行動判断 |
 |---|---|---|
-| 頻度 | 2〜4Hz | AI tick（約10Hz） |
+| 頻度 | 探索では4Hz相当 | 設定ごとの判定間隔 |
 | 方式 | `IModeDecider`（ルール版またはエンジン版） | 今の条件分岐のルール |
 | 読むもの | 分隊・陣営の要約、周囲の集計、記憶、判断状態 | 現在モードのルール範囲と、個体の表 |
 | 書くもの | 提案だけ（`ModeProposal`） | 行動の結果（`AIDecisionResult`） |
 | 状態への反映 | 調停役が `ActorDecisionState` に書く | なし（モードは読むだけ） |
 
-- 行動判断はモードを決めない。`ActorDecisionState.modeId` を読み、そのモードのルール範囲だけを評価する。
+- 行動判断は `ActorDecisionState.CurrentModeId` で確定したモードのルール範囲を評価する。
 - モードの切り替えは、次の行動判断より前の境界で反映する。同じtickの行動判断は、切り替え前と後のどちらかのモードで一貫して評価する。
-- 今の遷移ルール（`ModeTransitionRule`）は、捨てずに `IModeDecider` のルール版として移す。エンジン版と切り替えて同じテストを通せる。
+- ルール版は最初に成立した `ModeTransitionRule` を使う。提案が保留中の場合も次の自律判断で条件を評価し直す。
+- 通常の戦術再設定・ロードは強制で判断状態を再初期化する。同じモードの並べ替えでは現在のモードIDを引き継ぐ。適用中の探索 `ModeSync` がある場合は、戦術の差し替えも行動境界まで保留する。
+- 探索では、同じモードを指定する新しい号令も行動境界までは判断状態に保留として記録し、適用時に受理を通知する。解除時は現在の持続行動が終了してから、号令前のモードか新しく読み込んだ戦術の先頭モードに戻る。
+- 遭遇の `ModeSync` は、指揮官が指定した飛翔体ガード方針を発令時に取り込む。受け手は発令時の登録世代で照合する。集合・集中攻撃・地点防衛などの号令がガード方針の適用を抑えている間は保留を返す。
 - 指揮も同じ形にする。指揮の判断（`ICommandDecider`）は号令を提案するだけで、個体の行動は号令を入力として読む。
+
+#### 段階5の検証
+
+[PR #281](https://github.com/cushionA/Cave-Dungeon/pull/281) と統合する前の段階5では、Unity 6000.6.8f1 の全 EditMode 2,432件が成功した（`EditMode.HdvEzb24`）。PlayMode は927件成功、明示指定で1件スキップ、既存の橋の魔術テスト1件が Unity のオフラインライセンス猶予期限切れのログで失敗した（`PlayMode.J843Sj7w`）。同テストは直前の全体実行で成功した（`PlayMode.HhFVo4QR`）。
+
+低HPによる遷移、手動ショートカット、探索・遭遇での号令の保留と解除、設定差し替え時の古い提案の失効が成功した。16対32の本人条件・標的選択・敵の数え上げは、すべての計測サンプルでウォームアップ後のGC割り当てが0回だった。関連の呼び出し経路と検証したソースを記録した。[呼び出し経路](../call-paths.json)
+
+PR #281 の `7f586986` に積み直した後は、Unity 同梱の Roslyn で `Game.Core`、`GameCode`、`GameCode.Editor`、EditMode・PlayMode のテストアセンブリのコンパイルが成功した。コンパイル済みのモード調停テスト7件を .NET 8 で直接実行し、同一モードへの号令の保留も含めて成功した。統合後の Unity テスト実行にはライセンスの再認証が必要なため、呼び出し経路の実行結果は検証済みのリビジョンのハッシュを保持した。[呼び出し経路](../call-paths.json)
 
 ## 6. 更新の順序
 

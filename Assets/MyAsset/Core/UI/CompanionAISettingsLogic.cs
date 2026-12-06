@@ -210,7 +210,9 @@ namespace Game.Core
                     newModes[i] = _editingBuffer.modes[i];
                 }
             }
+            mode.decisionModeId = null;
             newModes[currentCount] = AIConfigurationCopy.Clone(mode);
+            AIConfigurationCopy.NormalizeDecisionModeIds(newModes);
             _editingBuffer.modes = newModes;
             // modes 数が増えた場合、既存 binding が新たに範囲内に収まる可能性はあるが、
             // 逆に範囲外が発生することはない。ただし shortcutModeBindings が null や
@@ -268,7 +270,9 @@ namespace Game.Core
                 return false;
             }
 
-            _editingBuffer.modes[slotIndex] = fromRegistry.Value;
+            AIMode replacement = fromRegistry.Value;
+            replacement.decisionModeId = _editingBuffer.modes[slotIndex].decisionModeId;
+            _editingBuffer.modes[slotIndex] = replacement;
             _isDirty = true;
             return true;
         }
@@ -308,6 +312,7 @@ namespace Game.Core
             {
                 return false;
             }
+            updated.decisionModeId = _editingBuffer.modes[index].decisionModeId;
             _editingBuffer.modes[index] = AIConfigurationCopy.Clone(updated);
             _isDirty = true;
             return true;

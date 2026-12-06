@@ -10,6 +10,21 @@ namespace Game.Runtime
     [RequireComponent(typeof(CharacterActor3D))]
     public sealed class EncounterCombatant3D : MonoBehaviour
     {
+        private const ushort k_DefaultGuardMode = 1;
+        private const int k_FirstOrderGuardMode = k_DefaultGuardMode + 1;
+
+        internal sealed class GuardMode
+        {
+            internal readonly ushort Id;
+            internal readonly AIObservedActionPolicy Policy;
+
+            internal GuardMode(ushort id, in AIMode mode)
+            {
+                Id = id;
+                Policy = new AIObservedActionPolicy(mode);
+            }
+        }
+
         [SerializeField] private AttackInfo attack;
         [SerializeField, Min(0.1f)] private float attackRange = 1.8f;
         [SerializeField] private bool prefersFrontStation;
@@ -20,6 +35,8 @@ namespace Game.Runtime
         private float projectileGuardDuration;
         [SerializeField, Tooltip("自己の観測値に基づく飛翔体ガードのルール。行動が未設定なら上の反応時間を使う。")]
         private AIMode projectileGuardPolicy;
+        [SerializeField, Tooltip("指揮官のモード同期で使用できる飛翔体ガードのルール。各モードに固有のIDを指定する。")]
+        private AIMode[] projectileGuardOrderModes;
         [SerializeField, Tooltip("自分を狙っている既知の敵の近接予備動作にも反応する。")]
         private bool guardVisibleMeleeWindup;
 
@@ -28,6 +45,11 @@ namespace Game.Runtime
         private long _reactiveGuard;
         private AIObservedActionPolicy _guardPolicy;
         private AIObservationContext _guardObservation;
+        private EncounterCombat3D _guardModeEncounter;
+        private ActorRef _guardModeOwner;
+        private ModeArbiter _guardArbiter;
+        private Dictionary<string, ushort> _guardModeIds;
+        private GuardMode _orderedGuardMode;
 
         internal CharacterActor3D Actor => _actor != null ? _actor : _actor = GetComponent<CharacterActor3D>();
         internal AttackInfo Attack => attack;
@@ -40,18 +62,88 @@ namespace Game.Runtime
         internal bool ObservesMeleeWindup => guardVisibleMeleeWindup
             && projectileGuardDuration > 0f && float.IsFinite(projectileGuardDuration);
 
-        internal bool HoldReactiveGuard(GameActionRuntime actions,
+        internal bool TryResolveGuardMode(string modeId, out GuardMode mode)
+        {
+            mode = null;
+            if (projectileGuardOrderModes == null || string.IsNullOrWhiteSpace(modeId)) { return false; }
+            AIMode? match = null;
+            foreach (AIMode candidate in projectileGuardOrderModes)
+            {
+                if (!string.Equals(candidate.modeId, modeId, System.StringComparison.Ordinal)) { continue; }
+                if (match.HasValue) { return false; }
+                match = candidate;
+            }
+            if (!match.HasValue) { return false; }
+
+            _guardModeIds ??= new Dictionary<string, ushort>(System.StringComparer.Ordinal);
+            if (!_guardModeIds.TryGetValue(modeId, out ushort runtimeId))
+            {
+                if (_guardModeIds.Count > ushort.MaxValue - k_FirstOrderGuardMode) { return false; }
+                runtimeId = (ushort)(k_FirstOrderGuardMode + _guardModeIds.Count);
+                _guardModeIds.Add(modeId, runtimeId);
+            }
+            mode = new GuardMode(runtimeId, match.Value);
+            return true;
+        }
+
+        internal bool HasGuardMode(EncounterCombat3D encounter) => _guardModeEncounter == encounter;
+
+        internal bool UpdateGuardMode(EncounterCombat3D encounter, ActorRef owner, GuardMode orderedMode, long observationTick,
+            GameActionRuntime actions, bool jumping, bool hasTacticalOrder)
+        {
+            if (!GameManager.Actors.IsCurrent(owner)) { return false; }
+            int tick = (int)System.Math.Min(observationTick, int.MaxValue);
+            if (_guardModeEncounter != encounter || _guardModeOwner != owner)
+            {
+                if (orderedMode == null)
+                {
+                    ResetGuardMode(encounter);
+                    return false;
+                }
+                _guardModeEncounter = encounter;
+                _guardModeOwner = owner;
+                _guardArbiter ??= new ModeArbiter();
+                _guardArbiter.Reset(k_DefaultGuardMode, tick);
+                _orderedGuardMode = null;
+            }
+
+            ushort requestedMode = orderedMode?.Id ?? k_DefaultGuardMode;
+            _guardArbiter.Submit(new ModeProposal(requestedMode, ModeProposalSource.Order), tick);
+            bool canChange = (orderedMode == null || !hasTacticalOrder)
+                && (ReferenceEquals(_orderedGuardMode, orderedMode)
+                    || !jumping && Actor.Body.enabled && !GameManager.Data.GetStatusEffects(owner.Hash).BlocksActions
+                    && !HasActiveReactiveGuard(actions, owner)
+                    && (!actions.Execution.GetPrimary(owner.Hash, out ActionExecution primary) || primary.ownerRef != owner || primary.canCancel));
+            _guardArbiter.Resolve(tick, canChange, 0, waitForBoundaryWhenUnchanged: true);
+
+            if (!canChange || _guardArbiter.State.CurrentModeId != requestedMode) { return false; }
+            _orderedGuardMode = orderedMode;
+            if (orderedMode == null) { ResetGuardMode(encounter); }
+            return true;
+        }
+
+        internal void ResetGuardMode(EncounterCombat3D encounter)
+        {
+            if (_guardModeEncounter != encounter) { return; }
+            _guardModeEncounter = null;
+            _guardModeOwner = default;
+            _orderedGuardMode = null;
+        }
+
+        private bool HasActiveReactiveGuard(GameActionRuntime actions, ActorRef owner)
+            => ReferenceEquals(_reactiveGuardActions, actions) && _reactiveGuard != 0
+                && actions.Execution.TryGetInstance(_reactiveGuard, out ActionExecution held) && held.ownerRef == owner;
+
+        internal bool HoldReactiveGuard(EncounterCombat3D encounter, GameActionRuntime actions,
             IReadOnlyList<(ActorRef target, AIObservedAttackWindup3D windup)> targetedMeleeWindups,
             long observationTick, bool hasOrder)
         {
-            bool hasPolicy = projectileGuardPolicy.actions is { Length: > 0 };
-            if (_reactiveGuard == 0 && !hasPolicy && !(projectileGuardDuration > 0f)) { return false; }
             ActorRef owner = Actor.Actor;
-            if (ReferenceEquals(_reactiveGuardActions, actions) && _reactiveGuard != 0
-                && actions.Execution.TryGetInstance(_reactiveGuard, out ActionExecution held) && held.ownerRef == owner)
-            {
-                return true;
-            }
+            AIObservedActionPolicy orderedPolicy = !hasOrder && HasGuardMode(encounter) && _guardModeOwner == owner
+                ? _orderedGuardMode?.Policy : null;
+            bool hasPolicy = orderedPolicy != null || projectileGuardPolicy.actions is { Length: > 0 };
+            if (_reactiveGuard == 0 && !hasPolicy && !(projectileGuardDuration > 0f)) { return false; }
+            if (HasActiveReactiveGuard(actions, owner)) { return true; }
 
             _reactiveGuardActions = null;
             _reactiveGuard = 0;
@@ -62,7 +154,7 @@ namespace Game.Runtime
             }
 
             float duration = projectileGuardDuration;
-            bool projectileAllowed = !hasPolicy || (!hasOrder && TrySelectGuardDuration(owner, observationTick, out duration));
+            bool projectileAllowed = !hasPolicy || (!hasOrder && TrySelectGuardDuration(owner, observationTick, orderedPolicy, out duration));
             ProjectileManager3D projectiles = GameManager.Projectiles3D;
             bool incoming = projectileAllowed && duration > 0f && projectiles != null
                 && projectiles.HasIncomingGuardableShot(Actor, duration);
@@ -81,18 +173,18 @@ namespace Game.Runtime
             return true;
         }
 
-        private bool TrySelectGuardDuration(ActorRef owner, long observationTick, out float duration)
+        private bool TrySelectGuardDuration(ActorRef owner, long observationTick, AIObservedActionPolicy orderedPolicy, out float duration)
         {
             duration = 0f;
             if (!GameManager.Actors.IsCurrent(owner)) { return false; }
 
-            _guardPolicy ??= new AIObservedActionPolicy(projectileGuardPolicy);
+            AIObservedActionPolicy policy = orderedPolicy ?? (_guardPolicy ??= new AIObservedActionPolicy(projectileGuardPolicy));
             _guardObservation ??= new AIObservationContext();
             _guardObservation.BeginSnapshot(observationTick, Time.fixedTime);
             SoACharaDataDic data = GameManager.Data;
             _guardObservation.AddActor(AIActorObservation.CaptureFromSummary(owner, data.GetVitals(owner.Hash),
                 data.GetActorCombatSummary(owner.Hash), data.GetFlags(owner.Hash)));
-            if (!_guardPolicy.TryChoose(_guardObservation, owner, out ActionSlot slot)) { return false; }
+            if (!policy.TryChoose(_guardObservation, owner, out ActionSlot slot)) { return false; }
 
             ActionCommand command = ActionCommand.FromLegacySlot(slot);
             if (command.kind != ActionCommandKind.Guard) { return false; }

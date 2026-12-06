@@ -233,6 +233,34 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void ExpeditionTactics_LegacyDecisionModes_AssignIdsAndPreserveThemOnNextLoad()
+        {
+            using ExpeditionCompanionAISettings settings = new();
+            _saveManager.Register(settings);
+            SaveSlotData oldSlot = new SaveSlotData(0);
+            oldSlot.entries[settings.SaveId] = "{\"version\":1,\"modes\":[],\"tactics\":[],\"confirmed\":["
+                + "{\"companionId\":\"sister\",\"config\":{\"modes\":[{\"modeName\":\"Custom\"},"
+                + "{\"modeName\":\"Linked\",\"modeId\":\"preset\"}],\"shortcutModeBindings\":[1,-1,-1,-1],"
+                + "\"modeTransitionRules\":[{\"sourceModeIndex\":0,\"targetModeIndex\":1}]}}]}";
+            _saveManager.SetSlotData(0, oldSlot);
+            Assert.IsTrue(_saveManager.Load(0));
+            Assert.IsTrue(settings.TryGetConfirmed("sister", out CompanionAIConfig legacy));
+            Assert.That(legacy.modes[0].decisionModeId, Is.Not.Null.And.Not.Empty);
+            Assert.That(legacy.modes[1].decisionModeId, Is.Not.Null.And.Not.Empty);
+            Assert.That(legacy.modes[0].decisionModeId, Is.Not.EqualTo(legacy.modes[1].decisionModeId));
+            Assert.That(legacy.modes[1].modeId, Is.EqualTo("preset"));
+
+            Assert.IsNotNull(_saveManager.Save(1));
+            Assert.IsTrue(_saveManager.Load(1));
+            Assert.IsTrue(settings.TryGetConfirmed("sister", out CompanionAIConfig restored));
+            Assert.That(restored.modes[0].decisionModeId, Is.EqualTo(legacy.modes[0].decisionModeId));
+            Assert.That(restored.modes[1].decisionModeId, Is.EqualTo(legacy.modes[1].decisionModeId));
+            Assert.That(restored.modeTransitionRules[0].sourceModeIndex, Is.EqualTo(0));
+            Assert.That(restored.modeTransitionRules[0].targetModeIndex, Is.EqualTo(1));
+            Assert.That(restored.shortcutModeBindings[0], Is.EqualTo(1));
+        }
+
+        [Test]
         public void ExpeditionTactics_UnlinkedModes_RoundTripAsEmbeddedCopies()
         {
             using ExpeditionCompanionAISettings settings = new();
