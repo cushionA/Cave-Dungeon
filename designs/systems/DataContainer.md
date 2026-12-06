@@ -42,6 +42,16 @@ bool TryGetValue(int hash, out int index);
 
 素体の `CharacterBaseStats` はハッシュをキーにSoAの外へ置く。登録・装備変更・成長で素体全体を参照し、その後の攻撃や道具の計算には、登録時と素体更新時に列へ確定した攻撃値・能力値を使う。
 
+## 列のサイズ
+
+Unity 6000.6.8f1 の Linux Editor で `UnsafeUtility.SizeOf<T>()` を実行し、構造体の型サイズを測った。対象は `DataContainerSoACoreTests.CharacterColumns_SizeOf_KeepsCurrentResourcesAndCombatValuesSmallerThanSnapshots`。同じ全 EditMode 実行では2,260件が成功し、失敗0件、明示スキップ1件だった。 [計測テスト](../../Assets/Tests/EditMode/DataContainerSoACoreTests.cs)
+
+| 受け渡しに使う型 | 生成列に置く型 |
+|---|---|
+| `CharacterVitals` 44 B | 現在値 `CharacterResources` 16 B、上限とレベル `CharacterVitalLimits` 20 B、回復設定 `CharacterStaminaRecovery` 8 B |
+| `CombatStats` 292 B | 戦闘値 `CombatValues` 104 B、状態異常耐性 `StatusEffectDefenseProfile` 188 B |
+| `CharacterBaseStats` 428 B | 素体の攻撃値・能力値 `CharacterInnateCombatInputs` 52 B |
+
 ## データフロー
 ```
 CharacterInfo (SO) → GameManager.RegisterCharacter → GameManagerCore → SoACharaDataDic

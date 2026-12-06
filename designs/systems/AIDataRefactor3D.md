@@ -34,13 +34,13 @@
 
 ### 2.3 大きな構造体
 
-観測行のサイズはUnityで `UnsafeUtility.SizeOf<AIActorObservation>()` を使って測った。ほかはフィールドの型からの見積もり。
+段階8の素体、戦闘値、リソースの型サイズは Unity 6000.6.8f1 の Linux Editor で `UnsafeUtility.SizeOf<T>()` を使って測った。観測行の88 Bは以前に同じ方法で測った値を記録している。 [段階8の測定条件と結果](DataContainer.md#列のサイズ)
 
-| 構造体 | 概算 | 中身 | AIが実際に読む部分 |
+| 構造体 | サイズ | 中身 | AIが実際に読む部分 |
 |---|---:|---|---|
-| `CharacterBaseStats`（素体の値） | 428B | 基礎値・能力値に `CombatStats` と `MoveParams` を内包 | なし。ハッシュをキーにSoAの外で保管 |
-| `CombatStats`（戦闘値と耐性のスナップショット） | 292B | 攻撃・防御・ガード・ノックバックの戦闘値104Bと、状態異常耐性188B | 攻撃・防御の合計と弱点は `ActorCombatSummary` から取得 |
-| `CharacterVitals`（リソースのスナップショット） | 44B | 現在値16B、上限とレベル20B、スタミナ回復設定8B | 現在値と上限の列から割合を算出 |
+| `CharacterBaseStats`（素体の値） | 428 B | 基礎値・能力値に `CombatStats` と `MoveParams` を内包 | なし。ハッシュをキーにSoAの外で保管 |
+| `CombatStats`（戦闘値と耐性のスナップショット） | 292 B | 攻撃・防御・ガード・ノックバックの戦闘値104 Bと、状態異常耐性188 B | 攻撃・防御の合計と弱点は `ActorCombatSummary` から取得 |
+| `CharacterVitals`（リソースのスナップショット） | 44 B | 現在値16 B、上限とレベル20 B、スタミナ回復設定8 B | 現在値と上限の列から割合を算出 |
 | `AIActorObservation`（観測） | 88B（Unity 6000.6.8f1 Linux Editorで実測） | 参照・2D位置・2D物理空間・フラグ・各割合・攻防 | 判断ごとに一部 |
 | `EncounterObservation3D.Participant` | 約80B | 管理参照（`CharacterController`、`Collider`）と位置 | 位置・陣営・物理空間 |
 | `ActorRef` | 8B | `int` ハッシュ + `uint` 世代 | 全部（参照なので） |
@@ -51,7 +51,7 @@
 - **攻防の読み取り**: 段階4より前は、仲間の観測が `CombatStats` から7属性の攻撃・防御を毎回集計していた。段階4では、戦闘値の確定時に作った `ActorCombatSummary` を読む。
 - **旧2D AIのJobへの複写**: 旧Burst経路は観測を約20本の `NativeArray` へ毎tick複写していた。[判断の計測](../../docs/reports/experiments/2026-11-24_ai-terrain-gimmicks.md)では100体で「コピーとスケジュール」が0.335msで、Burst全体で最も大きい区間だった。旧Burst経路は2D AIの撤去時に削除した。
 
-段階8（#274）では現在値、上限とレベル、スタミナ回復設定をそれぞれ別の列にした。装備や成長で確定する耐性も戦闘値から分離し、通常のダメージ計算は耐性の列を読み込まない。素体の攻撃値と能力値52Bだけを生成列に保ち、428Bの素体全体は登録・装備変更・成長時に参照する。行の詰め替えでは生成列が一緒に移動し、素体はハッシュの対応を維持する。 [データコンテナの契約](DataContainer.md) [構造体の計測と回帰テスト](../../Assets/Tests/EditMode/DataContainerSoACoreTests.cs)
+段階8（#274）では現在値、上限とレベル、スタミナ回復設定をそれぞれ別の列にした。装備や成長で確定する耐性も戦闘値から分離し、通常のダメージ計算は攻撃・防御・ガード・ノックバックの戦闘値を読む。素体の攻撃値と能力値52 Bを生成列に保ち、428 Bの素体全体は登録・装備変更・成長時に参照する。行の詰め替えでは生成列が一緒に移動し、素体はハッシュの対応を維持する。 [データコンテナの契約](DataContainer.md) [構造体の計測と回帰テスト](../../Assets/Tests/EditMode/DataContainerSoACoreTests.cs)
 
 ### 2.4 観測スナップショットの作り方
 
