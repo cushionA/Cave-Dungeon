@@ -51,7 +51,7 @@ Assets/Scenes/CLAUDE.md    → asset-workflow.md + git-workflow.md（.meta セ�
 | `asset-workflow.md` | プレースホルダー / Addressable グループ / ラベル | 未設定 | Assets/MyAsset/CLAUDE.md |
 | `test-driven.md` | TDD ワークフロー / 結合テスト 3 観点 | 未設定 | Assets/Tests/CLAUDE.md |
 | `git-workflow.md` | ブランチ戦略 / コミット規約 / PR レビュー観点 | 未設定（全体に適用） | CLAUDE.md（ルート）から参照 |
-| `template-usage.md` | テンプレートレジストリ確認手順 | 未設定 | CLAUDE.md（ルート）から参照 |
+| `template-usage.md` | 既存の Prefab から Prefab Variant として派生させる方針 | 未設定 | CLAUDE.md（ルート）から参照 |
 | `lint.md` | lint hook 運用ガイド (検査内容 / 誤検知抑止 / phase 切替条件) | 未設定（全体に適用） | CLAUDE.md（ルート）から参照（Wave 2 Phase 11 P11-T7） |
 | `lint-patterns.json` | lint パターン source of truth (40 パターン) | - | `tools/lint_check.py` が読み込む |
 | `lint-patterns.schema.json` | lint-patterns.json の JSON Schema (draft-07) | - | スキーマ検証 |

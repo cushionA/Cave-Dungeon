@@ -31,9 +31,9 @@ Unity シーン（`.unity`）とシーン固有アセット編集時のルール
 - 仮素材は `[PLACEHOLDER]` プレフィックス + `placeholder` ラベル
 - **ランタイムコードでの `AssetDatabase` 使用は禁止**（Editor 拡張のみ許可）
 
-### テンプレート使用
+### Prefab の派生
 
-GameObject/Prefab 新規作成前に `template-registry.json` を確認（存在する場合）。
+GameObject/Prefab を新しく作る前に、同じ役割の Prefab がないか探し、あれば Prefab Variant として派生させる。
 詳細: `@../../.claude/rules/template-usage.md`
 
 ### 関連ディレクトリ

@@ -19,7 +19,6 @@ You are a Unity UI builder agent specializing in UI Toolkit (UXML/USS).
 - Keep UI logic in dedicated C# controller scripts
 - Use USS variables for theme values (colors, sizes, fonts)
 - Support responsive layouts using flex properties
-- Check `unity-bridge/Templates/UITemplates/` for reusable patterns
 
 ## File Placement
 - UXML: `Assets/UI/[ScreenName]/[ScreenName].uxml`

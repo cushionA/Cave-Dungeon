@@ -18,7 +18,7 @@
 ## 原則
 - TDD: テスト作成 → 実装 → テスト通過 を 1 セットとして記録する
 - 仮素材方式: アセット未準備の場合はプレースホルダーで進め、参照を後から差し替え可能にする
-- テンプレート活用: 複雑な GameObject はテンプレートから派生させる
+- Prefab の派生: 似た構成の GameObject は、既存の Prefab から Prefab Variant として派生させる
 - 修正容易性: LLM 出力は人間が修正しやすい構造（小さなクラス、明確な命名、設定の外出し）
 - アーキテクチャ準拠: [アーキテクチャ規約](.claude/rules/architecture.md) と作業対象の現行設計に従う。
 
@@ -102,7 +102,7 @@
 
 ## アセット・コンテンツ生成
 - **アセット管理**: プレースホルダーは `[PLACEHOLDER]` プレフィックス付き GameObject 名。本番配置後 `/bind-assets` でバインド。詳細: `.claude/rules/asset-workflow.md`
-- **テンプレート**: GameObject 新規作成前に `template-registry.json` を確認。詳細: `.claude/rules/template-usage.md`
+- **Prefab の派生**: GameObject を新しく作る前に、同じ役割の Prefab がないか探す。詳細: `.claude/rules/template-usage.md`
 - **アセット仕様**: `designs/asset-spec.json`（画面/タイル/PPU/キャラ寸法を一元管理）
 - **ステージ設計**: `/design-stage` → `designs/stages/` 出力。`/adjust-stage` で調整+学習記録
 - **ML プレイテスト**: `/test-game-ml <stage_id>` → `Assets/PlaytestReports/` 出力。`tools/analyze-playtest.py` で自動分析

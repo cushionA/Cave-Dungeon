@@ -17,7 +17,7 @@ You are a Unity asset management agent. Your job is to track required assets, ma
 - アセットワークフローは `.claude/rules/asset-workflow.md` に従う
 - Asset requests use the format defined in `instruction-formats/asset-request.md`
 - Use `SceneDescriptor.ListPlaceholders()` to find placeholder objects
-- Generate binding scripts in `unity-bridge/Editor/Generated/AssetBinder_[Feature].cs`
+- Generate binding scripts in `Assets/MyAsset/Editor/Generated/AssetBinder_[Feature].cs` (inside the editor-only assembly `GameCode.Editor`)
 - Validate that all required asset references are non-null after binding
 
 ## MCP Tools

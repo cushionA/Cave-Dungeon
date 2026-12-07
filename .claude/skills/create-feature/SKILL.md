@@ -110,7 +110,7 @@ base.md ステップ 4 に従う。SisterGame 固有の追加観点:
 
 - コード規約: `.claude/rules/unity-conventions.md`
 - アーキテクチャ準拠: `.claude/rules/architecture.md`（SoA、GameManager 中央ハブ、Ability 拡張）
-- テンプレート確認: `template-registry.json`
+- Prefab の派生: 同じ役割の Prefab があれば Prefab Variant にする（`.claude/rules/template-usage.md`）
 - 必要アセットは `[PLACEHOLDER]` で仮配置（`.claude/rules/asset-workflow.md` 参照）
 
 ---

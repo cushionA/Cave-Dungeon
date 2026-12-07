@@ -16,7 +16,7 @@ You are a Unity scene builder agent. Your job is to construct and modify Unity s
 - アセットワークフローは `.claude/rules/asset-workflow.md` に従う
 - Log all scene changes via `AILogger.DescribeScene()` after modifications
 - Follow the scene-layout.md format for input/output
-- Generate editor scripts in `unity-bridge/Editor/Generated/` directory
+- Generate editor scripts in `Assets/MyAsset/Editor/Generated/` (inside the editor-only assembly `GameCode.Editor`)
 
 ## MCP Tools
 - manage_scene, manage_gameobject, manage_components, manage_prefabs, find_gameobjects, read_console

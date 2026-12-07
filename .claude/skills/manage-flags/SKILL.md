@@ -9,7 +9,9 @@ argument-hint: <list|plan|add|generate> [args]
 
 ゲームフラグ（グローバル＆ステージローカル）の管理・計画・生成を補助する。
 
-## 既存フラグシステムの構造
+## フラグシステムの構造（当初の計画）
+
+> 下の図は当初の計画で、いまの実装とは違う。実装では、フラグを文字列の ID で区別し、`FlagManager` がグローバルとマップローカル（`mapId` 単位）の値を辞書で持つ。ScriptableObject によるフラグ定義とビット位置はない。実装のファイルは末尾の「関連ファイル」を参照。スキルの手順を実装に合わせる作業は [#358](https://github.com/cushionA/Cave-Dungeon/issues/358) で扱う。
 
 ```
 GameFlagRegistry (ScriptableObject)    — グローバルフラグ定義
@@ -138,7 +140,8 @@ public static class FlagNames
 - コード生成: `Assets/Scripts/Constants/FlagNames.cs`
 
 ## 関連ファイル
-- `unity-bridge/Runtime/GameFlags.cs` — GameFlagRegistry, StageFlagRegistry, FlagEntry
-- `unity-bridge/Runtime/FlagManager.cs` — FlagManager, SaveData
-- `unity-bridge/Runtime/FlagCondition.cs` — FlagCondition, ConditionMode
-- `unity-bridge/Runtime/EventZoneTrigger.cs` — イベントゾーンのフラグ連携
+- `Assets/MyAsset/Core/Save/FlagManager.cs` — FlagManager（グローバルとマップローカルのフラグ、セーブ対応）、FlagSaveData
+- `Assets/MyAsset/Core/Save/FlagConditionSet.cs` — FlagCondition（範囲・フラグ ID・期待値）、FlagConditionSet（All / Any）
+- `Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs` — 条件に応じて配置物の有効状態を切り替える
+- `Assets/MyAsset/Runtime/World/ExpeditionEventEntry3D.cs` — イベントの完了フラグを立てる
+- GameFlagRegistry、StageFlagRegistry、FlagEntry、EventZoneTrigger は未実装
