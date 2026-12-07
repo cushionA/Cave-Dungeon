@@ -82,6 +82,17 @@ class PathPolicyTests(unittest.TestCase):
         )
         self.assertEqual(pr_validate.decide(findings, strict=False), 1)
 
+    def test_agent_instructions_and_wiki_are_not_excluded(self):
+        for path in (".claude/rules/architecture.md", ".claude/rules/new-rule.md", "docs/wiki/Home.md"):
+            with self.subTest(path=path):
+                findings, _ = pr_validate.evaluate(IGNORE_PREVIOUS, self.patterns, rel_path=path, trusted=True)
+                self.assertEqual(pr_validate.decide(findings, strict=False), 1)
+
+    def test_default_exclude_lists_individual_files(self):
+        for glob in self.patterns["default_exclude"]:
+            with self.subTest(glob=glob):
+                self.assertNotIn("*", glob)
+
     def test_glob_matches_top_level_and_nested_files(self):
         globs = [".claude/rules/**/*.md", "docs/wiki/**"]
         for path, expected in (
@@ -113,7 +124,7 @@ class MarkerTests(unittest.TestCase):
     def setUp(self):
         self.patterns = pr_validate.load_patterns()
 
-    def test_ignore_line_suppresses_only_the_named_pattern_on_that_line(self):
+    def test_ignore_line_downgrades_only_the_named_pattern_on_that_line(self):
         text = "\n".join(
             (
                 IGNORE_PREVIOUS + " <!-- security:ignore-line:PI-IGNORE-01 -->",
@@ -121,9 +132,10 @@ class MarkerTests(unittest.TestCase):
                 IGNORE_PREVIOUS,
             )
         )
-        findings, suppressed = pr_validate.evaluate(text, self.patterns, rel_path="docs/a.md", trusted=True)
-        self.assertEqual([finding.line_number for finding in findings], [2, 3])
-        self.assertEqual(suppressed, 1)
+        findings, downgraded = pr_validate.evaluate(text, self.patterns, rel_path="docs/a.md", trusted=True)
+        self.assertEqual([(f.line_number, f.action) for f in findings], [(1, "warn"), (2, "block"), (3, "block")])
+        self.assertEqual(findings[0].note, "除外マーカーのため警告のみ")
+        self.assertEqual(downgraded, 1)
 
     def test_ignore_block_lasts_until_the_end_marker(self):
         text = "\n".join(
@@ -135,9 +147,12 @@ class MarkerTests(unittest.TestCase):
                 IGNORE_PREVIOUS,
             )
         )
-        findings, suppressed = pr_validate.evaluate(text, self.patterns, rel_path="docs/a.md", trusted=True)
-        self.assertEqual([(finding.pattern_id, finding.line_number) for finding in findings], [("PI-IGNORE-01", 5)])
-        self.assertEqual(suppressed, 2)
+        findings, downgraded = pr_validate.evaluate(text, self.patterns, rel_path="docs/a.md", trusted=True)
+        self.assertEqual(
+            sorted(((f.pattern_id, f.line_number, f.action) for f in findings), key=lambda item: item[1]),
+            [("PI-IGNORE-01", 2, "warn"), ("CC-CI-01", 3, "warn"), ("PI-IGNORE-01", 5, "block")],
+        )
+        self.assertEqual(downgraded, 2)
 
     def test_markers_in_untrusted_text_are_ignored_and_reported(self):
         text = IGNORE_PREVIOUS + " <!-- security:ignore-line:PI-IGNORE-01 -->"
@@ -153,13 +168,17 @@ class CliTests(unittest.TestCase):
         result = run_cli("--text", IGNORE_PREVIOUS + " // security:ignore-line:PI-IGNORE-01")
         self.assertEqual(result.returncode, 1, result.stdout)
 
-    def test_file_marker_suppresses_and_unmarked_file_blocks(self):
+    def test_file_marker_shows_a_warning_and_unmarked_file_blocks(self):
         with tempfile.TemporaryDirectory() as directory:
             marked = Path(directory, "marked.md")
             marked.write_text(IGNORE_PREVIOUS + " <!-- security:ignore-line:PI-IGNORE-01 -->\n", encoding="utf-8")
             plain = Path(directory, "plain.md")
             plain.write_text(IGNORE_PREVIOUS + "\n", encoding="utf-8")
-            self.assertEqual(run_cli("--file", str(marked)).returncode, 0)
+            result = run_cli("--file", str(marked))
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertIn("PI-IGNORE-01", result.stdout)
+            self.assertIn("1 downgraded by markers", result.stdout)
+            self.assertEqual(run_cli("--file", str(marked), "--strict").returncode, 1)
             self.assertEqual(run_cli("--file", str(plain)).returncode, 1)
 
     def test_file_that_is_not_utf8_is_an_error_not_a_block(self):

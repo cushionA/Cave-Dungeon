@@ -17,8 +17,9 @@ Exit codes:
 除外（--file でリポジトリ内のファイルを検査するときだけ有効）:
     - security-patterns.json の default_exclude と各パターンの exclude に一致するパスは、
       block を warn に下げて報告する（fail-closed の例外）
-    - `security:ignore-line:<ID>[,<ID>...]` はその行の指定パターンを除外する
-    - `security:ignore-block:<ID>[,<ID>...]` は `security:end-ignore-block`（なければ末尾）まで除外する
+    - `security:ignore-line:<ID>[,<ID>...]` はその行の指定パターンを warn に下げる
+    - `security:ignore-block:<ID>[,<ID>...]` は `security:end-ignore-block`（なければ末尾）まで warn に下げる
+    どちらも検出を消さずに表示するため、ファイルを書き換えて検査を素通りさせることはできない。
     PR 本文・コメント・--text は誰でも書けるため、マーカーを無視し、その存在を warn で報告する。
 """
 
@@ -192,7 +193,7 @@ def pattern_groups(patterns: dict) -> list[tuple[str, list[dict]]]:
 def evaluate(
     text: str, patterns: dict, rel_path: str | None = None, trusted: bool = False
 ) -> tuple[list[Finding], int]:
-    """検出結果と、マーカーで除外した件数を返す.
+    """検出結果と、マーカーで warn に下げた件数を返す.
 
     trusted はリポジトリ内のファイルを検査する場合だけ True にする。
     """
@@ -216,17 +217,22 @@ def evaluate(
                 )
         return findings, 0
 
-    suppressed = suppressed_ids_by_line(lines)
-    kept = [f for f in findings if f.pattern_id not in suppressed[f.line_number - 1]]
+    marked = suppressed_ids_by_line(lines)
+    downgraded = 0
+    for finding in findings:
+        if finding.pattern_id in marked[finding.line_number - 1]:
+            finding.action = "warn"
+            finding.note = "除外マーカーのため警告のみ"
+            downgraded += 1
     if rel_path is not None:
         default_exclude = patterns.get("default_exclude", [])
         excludes = {pat["id"]: pat.get("exclude", []) for _, pats in groups for pat in pats}
-        for finding in kept:
+        for finding in findings:
             globs = [*default_exclude, *excludes.get(finding.pattern_id, [])]
             if finding.action == "block" and path_matches(rel_path, globs):
                 finding.action = "warn"
                 finding.note = "除外パスのため警告のみ"
-    return kept, len(findings) - len(kept)
+    return findings, downgraded
 
 
 def decide(findings: list[Finding], strict: bool) -> int:
@@ -280,14 +286,14 @@ def main() -> int:
         rel_path = repo_relative(args.file)
         trusted = True
 
-    findings, suppressed = evaluate(text, patterns, rel_path=rel_path, trusted=trusted)
-    suppressed_note = f" ({suppressed} suppressed by markers)" if suppressed else ""
+    findings, downgraded = evaluate(text, patterns, rel_path=rel_path, trusted=trusted)
+    marker_note = f" ({downgraded} downgraded by markers)" if downgraded else ""
 
     if not findings:
-        print(f"[OK] No security findings in {source_desc}.{suppressed_note}")
+        print(f"[OK] No security findings in {source_desc}.")
         return 0
 
-    print(f"[FOUND] {len(findings)} finding(s) in {source_desc}{suppressed_note}:\n")
+    print(f"[FOUND] {len(findings)} finding(s) in {source_desc}{marker_note}:\n")
     for f in findings:
         print(f.format())
 

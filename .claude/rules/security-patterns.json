@@ -3,13 +3,10 @@
   "version": 2,
   "description": "PR/コメント中の prompt injection 攻撃検出用パターン。tools/pr-validate.py が読み込む source of truth。",
   "updated": "2026-12-07",
-  "default_exclude_description": "検査や攻撃例を説明する文書のパス。tools/pr-validate.py --file でこれらを検査すると、block を warn に下げて報告する（fail-closed の例外）。各パターンの exclude で追加できる。",
+  "default_exclude_description": "攻撃例や検出パターンを載せる文書のパス。tools/pr-validate.py --file でこれらを検査すると、block を warn に下げて報告する（fail-closed の例外）。エージェントが読む指示文書をまとめて除外しないよう、ファイルを 1 つずつ書く。各パターンの exclude で追加できる。",
   "default_exclude": [
-    ".claude/rules/**/*.md",
-    ".claude/rules/security-patterns.json",
-    "docs/wiki/**",
-    "docs/security/**",
-    "Assets/Tests/Security/**"
+    ".claude/rules/security-known.md",
+    ".claude/rules/security-patterns.json"
   ],
 
   "prompt_injection_patterns": [

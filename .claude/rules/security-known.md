@@ -78,19 +78,18 @@ Claude Code を使った開発で遭遇しうる脆弱性・攻撃パターン�
 
 ### 除外パス（警告のみ）
 
-`security-patterns.json` の `default_exclude` に一致するファイルは、block の検出を warn に下げて報告する（`除外パスのため警告のみ`）。検出は消さずに表示する。fail-closed の例外として明示的に許可したパスだけを並べる。
+`security-patterns.json` の `default_exclude` に一致するファイルは、block の検出を warn に下げて報告する（`除外パスのため警告のみ`）。検出は消さずに表示する。fail-closed の例外として、攻撃例を載せる必要がある文書だけを 1 ファイルずつ並べる。
 
-- `.claude/rules/**/*.md`
+- `.claude/rules/security-known.md`
 - `.claude/rules/security-patterns.json`
-- `docs/wiki/**`
-- `docs/security/**`
-- `Assets/Tests/Security/**`
+
+`.claude/rules/` や `.claude/skills/` はエージェントが読む指示文書なので、ディレクトリごと除外しない。注入文が紛れ込んでも block のまま検出する。
 
 特定のパターンだけ除外したいパスは、そのパターンの `exclude` に書く。glob の `**` は階層をまたぎ、`*` と `?` は 1 階層の中だけに一致する。
 
 ### 除外マーカー
 
-除外パス以外のファイルで攻撃文を引用する場合は、パターン ID を指定してマーカーで除外する。
+除外パス以外のファイルで攻撃文を引用する場合は、パターン ID を指定してマーカーを書く。マーカーは検出を消さず、block を warn に下げて表示する（`除外マーカーのため警告のみ`）。
 
 | マーカー | 範囲 |
 |---|---|
@@ -99,12 +98,16 @@ Claude Code を使った開発で遭遇しうる脆弱性・攻撃パターン�
 
 - ID はカンマ区切りで複数書ける（`security:ignore-block:PI-IGNORE-01,CC-CI-01`）。全パターンをまとめて除外する書き方はない。
 - Markdown では `<!-- security:ignore-line:PI-IGNORE-01 -->`、C# や Python ではコメント（`// ...`、`# ...`）の中に書く。表の行では、最後のセルの中に書く。
-- 除外した件数は `(N suppressed by markers)` と表示される。
+- warn に下げた件数は `(N downgraded by markers)` と表示される。`--strict` では warn も失敗になる。
 - マーカーを足す変更は、PR のレビューで差分として確認する。
 
 ### PR 本文・コメントのマーカーは無効
 
 PR 本文・コメント・`--text` は誰でも書けるため、マーカーと除外パスを無視する。マーカーがあれば `MARKER-IGNORED`（warn）として報告し、`--strict` では失敗にする。
+
+### PR の変更ファイルを CI で検査する場合
+
+PR は `security-patterns.json` の `default_exclude` と各パターンの `exclude` も書き換えられる。CI で `--file` を使うときは、除外の設定をベースブランチ（main）側から読み込み、PR が除外を足した変更はレビューで確認する。現在、`--file` を呼ぶ CI はない。
 
 ### テスト
 
