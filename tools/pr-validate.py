@@ -5,7 +5,7 @@ PR body / comment の prompt injection 検出。
 source of truth: .claude/rules/security-patterns.json
 
 Usage:
-    python tools/pr-validate.py --pr <PR_NUMBER>
+    python tools/pr-validate.py --pr <PR_NUMBER> [--repo owner/name]
     python tools/pr-validate.py --text "PR body text here"
     python tools/pr-validate.py --file path/to/text.txt
 
@@ -23,6 +23,10 @@ Exit codes:
     どちらも検出を消さずに表示する。warn だけなら終了コードは 0 なので、PR の変更ファイルを CI で
     検査するときは --strict を付け、マーカーや除外パスで下げた検出も失敗にする。
     PR 本文・コメント・--text は誰でも書けるため、マーカーを無視し、その存在を warn で報告する。
+
+--pr は gh api（REST）で、PR のタイトルと本文、会話欄のコメント、レビューの本文、差分の行コメントを取得する。
+リポジトリは --repo で指定し、省略すると git remote の origin から決める。
+検出には、見つかった場所（コメントの書き手など）とその中の行番号を表示する。
 """
 
 from __future__ import annotations
@@ -63,6 +67,10 @@ END_IGNORE_BLOCK = re.compile(r"security:end-ignore-block\b")
 ANY_MARKER = re.compile(r"security:(?:ignore-line|ignore-block|end-ignore-block)")
 MARKER_IGNORED_ID = "MARKER-IGNORED"
 MARKER_UNCLOSED_ID = "MARKER-UNCLOSED"
+
+PAGE_SIZE = 100
+REPO_NAME = re.compile(r"[A-Za-z0-9-]+/(?!\.\.?$)[A-Za-z0-9_.-]+")
+REMOTE_REPO = re.compile(r"[:/]([^/:]+/[^/]+?)(?:\.git)?/?$")
 
 
 @dataclass
@@ -170,27 +178,123 @@ def _pattern_errors(where: str, pat: object, seen_ids: set[str]) -> list[str]:
     return errors
 
 
-def fetch_pr_body(pr_number: int) -> str:
-    """gh CLI で PR body と comments を取得."""
+def run_gh_api(path: str) -> object:
+    """gh api（REST）で path を取得し、JSON を返す。失敗したら終了コード 2 で止める."""
     try:
         result = subprocess.run(
-            ["gh", "pr", "view", str(pr_number), "--json", "body,comments"],
+            ["gh", "api", path],
             capture_output=True,
             text=True,
+            encoding="utf-8",
             check=True,
         )
     except FileNotFoundError:
         print("ERROR: `gh` CLI not found. Install: https://cli.github.com/", file=sys.stderr)
         sys.exit(2)
     except subprocess.CalledProcessError as e:
-        print(f"ERROR: gh pr view failed: {e.stderr}", file=sys.stderr)
+        print(f"ERROR: gh api {path} failed: {(e.stderr or '').strip()}", file=sys.stderr)
+        sys.exit(2)
+    try:
+        return json.loads(result.stdout)
+    except json.JSONDecodeError as e:
+        print(f"ERROR: gh api {path} returned invalid JSON: {e}", file=sys.stderr)
         sys.exit(2)
 
-    data = json.loads(result.stdout)
-    parts = [data.get("body") or ""]
-    for comment in data.get("comments", []):
-        parts.append(comment.get("body") or "")
-    return "\n\n--- comment ---\n\n".join(parts)
+
+def fetch_all_pages(path: str) -> list[dict]:
+    """per_page と page で 1 ページずつ取得する（gh api --paginate は途中で止まることがある）."""
+    items: list[dict] = []
+    page = 1
+    while True:
+        batch = run_gh_api(f"{path}?per_page={PAGE_SIZE}&page={page}")
+        if not isinstance(batch, list):
+            print(f"ERROR: gh api {path} did not return a list", file=sys.stderr)
+            sys.exit(2)
+        items.extend(batch)
+        if len(batch) < PAGE_SIZE:
+            return items
+        page += 1
+
+
+def _author(item: dict) -> str:
+    return (item.get("user") or {}).get("login") or "?"
+
+
+def _line_comment_place(item: dict) -> str:
+    line = item.get("line") or item.get("original_line")
+    return f"{item.get('path')}:{line}" if line else str(item.get("path"))
+
+
+def fetch_pr_sections(repo: str, pr_number: int) -> list[tuple[str, str]]:
+    """PR のタイトル・本文・コメント・レビュー・行コメントを（場所, 本文）の一覧で返す. 空の本文は除く."""
+    base = f"repos/{repo}"
+    pr = run_gh_api(f"{base}/pulls/{pr_number}")
+    if not isinstance(pr, dict):
+        print(f"ERROR: gh api {base}/pulls/{pr_number} did not return a pull request", file=sys.stderr)
+        sys.exit(2)
+    sections = [("PR タイトル", pr.get("title")), ("PR 本文", pr.get("body"))]
+    for item in fetch_all_pages(f"{base}/issues/{pr_number}/comments"):
+        sections.append((f"コメント（{_author(item)}）", item.get("body")))
+    for item in fetch_all_pages(f"{base}/pulls/{pr_number}/reviews"):
+        sections.append((f"レビュー（{_author(item)}、{item.get('state')}）", item.get("body")))
+    for item in fetch_all_pages(f"{base}/pulls/{pr_number}/comments"):
+        sections.append((f"行コメント（{_author(item)}、{_line_comment_place(item)}）", item.get("body")))
+    return [(label, body) for label, body in sections if isinstance(body, str) and body.strip()]
+
+
+def join_sections(sections: list[tuple[str, str]]) -> tuple[str, list[tuple[int, str]]]:
+    """区切りの行を挟んで 1 つの文字列にし、各区切りの行番号（1 始まり）と場所を返す."""
+    lines: list[str] = []
+    headers: list[tuple[int, str]] = []
+    for label, body in sections:
+        if lines:
+            lines.append("")
+        lines.append(f"--- {label} ---")
+        headers.append((len(lines), label))
+        lines.extend(body.splitlines())
+    return "\n".join(lines), headers
+
+
+def locate_in_sections(findings: list[Finding], headers: list[tuple[int, str]]) -> None:
+    """検出の行番号を、見つかった場所の中の行番号（区切りの行は 0）に直し、場所を note に入れる."""
+    for finding in findings:
+        if finding.line_number is None:
+            continue
+        for header_line, label in reversed(headers):
+            if header_line <= finding.line_number:
+                finding.line_number -= header_line
+                finding.note = label
+                break
+
+
+def repo_from_url(url: str) -> str | None:
+    match = REMOTE_REPO.search(url.strip())
+    if match and REPO_NAME.fullmatch(match.group(1)):
+        return match.group(1)
+    return None
+
+
+def repo_from_remote() -> str:
+    try:
+        url = subprocess.run(
+            ["git", "-C", str(REPO_ROOT), "remote", "get-url", "origin"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        url = ""
+    repo = repo_from_url(url)
+    if repo is None:
+        print("ERROR: cannot tell the repository from `git remote get-url origin`; pass --repo owner/name", file=sys.stderr)
+        sys.exit(2)
+    return repo
+
+
+def repo_argument(value: str) -> str:
+    if not REPO_NAME.fullmatch(value):
+        raise argparse.ArgumentTypeError("expected owner/name")
+    return value
 
 
 def scan(
@@ -360,23 +464,32 @@ def repo_relative(path: Path) -> str | None:
 def main() -> int:
     parser = argparse.ArgumentParser(description="PR/text prompt injection validator")
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("--pr", type=int, help="GitHub PR number (uses gh CLI)")
+    source.add_argument("--pr", type=int, help="GitHub PR number (uses gh api)")
     source.add_argument("--text", type=str, help="Raw text to scan")
     source.add_argument("--file", type=Path, help="File path to scan")
+    parser.add_argument(
+        "--repo",
+        type=repo_argument,
+        help="owner/name for --pr (default: from git remote origin)",
+    )
     parser.add_argument(
         "--strict",
         action="store_true",
         help="Treat warn findings as errors (exit 1)",
     )
     args = parser.parse_args()
+    if args.repo is not None and args.pr is None:
+        parser.error("--repo is only used with --pr")
 
     patterns = load_patterns()
     rel_path = None
     trusted = False
+    headers: list[tuple[int, str]] = []
 
     if args.pr is not None:
-        text = fetch_pr_body(args.pr)
-        source_desc = f"PR #{args.pr}"
+        repo = args.repo or repo_from_remote()
+        text, headers = join_sections(fetch_pr_sections(repo, args.pr))
+        source_desc = f"{repo}#{args.pr}"
     elif args.text is not None:
         text = args.text
         source_desc = "--text argument"
@@ -394,6 +507,7 @@ def main() -> int:
         trusted = True
 
     findings, downgraded = evaluate(text, patterns, rel_path=rel_path, trusted=trusted)
+    locate_in_sections(findings, headers)
     marker_note = f" ({downgraded} downgraded by markers)" if downgraded else ""
 
     if not findings:

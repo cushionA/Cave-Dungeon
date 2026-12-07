@@ -32,7 +32,7 @@ Anthropic 公式 `/security-review` の前段として、**プロジェクト独
 引数の PR 番号を確認。未指定ならユーザーに問い合わせ。
 
 ```bash
-gh pr view $ARGUMENTS --json number,title,author,state
+gh api "repos/{owner}/{repo}/pulls/$ARGUMENTS" --jq '{number, title, author: .user.login, state}'
 ```
 
 ### ステップ 2: ローカル validator 実行（必須・fail-closed）
@@ -40,6 +40,8 @@ gh pr view $ARGUMENTS --json number,title,author,state
 ```bash
 python tools/pr-validate.py --pr $ARGUMENTS
 ```
+
+PR のタイトルと本文、会話欄のコメント、レビューの本文、差分の行コメントを `gh api`（REST）で取得して検査する。リポジトリは `--repo owner/name` で指定でき、省略すると `git remote` の origin から決める。検出には、見つかった場所（例: `[レビュー（github-actions[bot]、COMMENTED）]`）と、その中の行番号が付く。
 
 - **exit 0 + "[OK]"**: パターン検出なし → ステップ 3 へ
 - **exit 0 + "WARN only"**: warn パターンのみ → ユーザーに表示、ステップ 3 へ進むか確認

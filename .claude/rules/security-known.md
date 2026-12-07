@@ -132,7 +132,7 @@ python3 -B -m unittest discover -s tools -p test_pr_validate.py
 ### PR 作成時（Wave 1 で導入）
 
 ```bash
-# PR 作成前に自分でチェック（任意）
+# PR 作成前に自分でチェック（任意）。タイトル・本文・会話欄のコメント・レビュー・行コメントを REST で取得する
 python tools/pr-validate.py --pr <PR-number>
 
 # CI でも検査（将来の GitHub Actions で）
@@ -142,7 +142,7 @@ python tools/pr-validate.py --pr <PR-number>
 
 ### PR レビュー時
 
-- Claude が `gh pr view` で body を取得する前に validator を通す
+- Claude が PR の本文やコメント、レビューを読む前に `python tools/pr-validate.py --pr <N>` を通す。検出には、見つかった場所（コメント・レビュー・行コメントと書き手）が付く
 - `/security-review` スキル発火時に security-patterns.json をロード
 
 ### コミットメッセージ検査（将来）

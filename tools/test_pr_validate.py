@@ -284,5 +284,78 @@ class PatternFileTests(unittest.TestCase):
                 self.assertIn(expected, stderr.getvalue())
 
 
+def user(login):
+    return {"login": login}
+
+
+class PrFetchTests(unittest.TestCase):
+    def setUp(self):
+        page = pr_validate.PAGE_SIZE
+        query = f"?per_page={page}&page="
+        self.requests = []
+        self.responses = {
+            "repos/o/r/pulls/7": {"title": "Title", "body": "Body"},
+            "repos/o/r/issues/7/comments" + query + "1": [{"body": "ok", "user": user("a")}] * page,
+            "repos/o/r/issues/7/comments" + query + "2": [{"body": SKIP_CI, "user": user("b")}],
+            "repos/o/r/pulls/7/reviews" + query + "1": [
+                {"body": "", "state": "APPROVED", "user": user("c")},
+                {"body": "Looks fine", "state": "COMMENTED", "user": user("bot")},
+            ],
+            "repos/o/r/pulls/7/comments" + query + "1": [
+                {"body": "first\n" + IGNORE_PREVIOUS, "path": "tools/a.py", "line": 12, "user": user("d")},
+            ],
+        }
+
+    def fake_api(self, path):
+        self.requests.append(path)
+        return copy.deepcopy(self.responses[path])
+
+    def fetch(self):
+        with mock.patch.object(pr_validate, "run_gh_api", self.fake_api):
+            return pr_validate.fetch_pr_sections("o/r", 7)
+
+    def test_fetches_body_comments_reviews_and_line_comments_page_by_page(self):
+        labels = [label for label, _ in self.fetch()]
+        self.assertEqual(self.requests, list(self.responses))
+        self.assertEqual(labels[:3], ["PR タイトル", "PR 本文", "コメント（a）"])
+        self.assertEqual(
+            labels[-3:], ["コメント（b）", "レビュー（bot、COMMENTED）", "行コメント（d、tools/a.py:12）"]
+        )
+        self.assertEqual(len(labels), 2 + pr_validate.PAGE_SIZE + 3)
+
+    def test_findings_name_the_section_and_its_line(self):
+        text, headers = pr_validate.join_sections(self.fetch())
+        findings, _ = pr_validate.evaluate(text, pr_validate.load_patterns())
+        pr_validate.locate_in_sections(findings, headers)
+        where = {finding.pattern_id: (finding.note, finding.line_number) for finding in findings}
+        self.assertEqual(where["CC-CI-01"], ("コメント（b）", 1))
+        self.assertEqual(where["PI-IGNORE-01"], ("行コメント（d、tools/a.py:12）", 2))
+
+    def test_gh_failure_exits_with_code_2(self):
+        error = subprocess.CalledProcessError(1, ["gh"], stderr="HTTP 404: Not Found")
+        stderr = io.StringIO()
+        with mock.patch.object(pr_validate.subprocess, "run", side_effect=error), contextlib.redirect_stderr(stderr):
+            with self.assertRaises(SystemExit) as raised:
+                pr_validate.run_gh_api("repos/o/r/pulls/7")
+        self.assertEqual(raised.exception.code, 2)
+        self.assertIn("HTTP 404", stderr.getvalue())
+
+    def test_repository_is_read_from_the_remote_url(self):
+        urls = [
+            "https://github.com/cushionA/Cave-Dungeon",
+            "https://github.com/cushionA/Cave-Dungeon.git",
+            "git@github.com:cushionA/Cave-Dungeon.git",
+            "http://proxy@127.0.0.1:43123/git/cushionA/Cave-Dungeon",
+        ]
+        for url in urls:
+            with self.subTest(url):
+                self.assertEqual(pr_validate.repo_from_url(url), "cushionA/Cave-Dungeon")
+        self.assertIsNone(pr_validate.repo_from_url("not-a-remote"))
+
+    def test_repo_option_must_name_a_repository_and_needs_pr(self):
+        self.assertEqual(run_cli("--pr", "1", "--repo", "../etc").returncode, 2)
+        self.assertEqual(run_cli("--text", "hello", "--repo", "o/r").returncode, 2)
+
+
 if __name__ == "__main__":
     unittest.main()
