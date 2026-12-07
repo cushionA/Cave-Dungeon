@@ -92,13 +92,13 @@ PostToolUse / pre-build / post-build / pre-release の 4 種類の hook を Unit
 
 ## P22-T5〜T7 (外部 skill 輸入) について
 
-WAVE_PLAN.md L783-786 の以下は **`docs/FUTURE_TASKS.md` 登録済み**:
+WAVE_PLAN.md L783-786 の以下は、2026-04-25 のブロッカー対応で判断済み（Nice-Wolf-Studio から16スキルを採用し、TheOne Studio などの残候補は見送り。経緯は `.claude/rules/_attribution.md` と `docs/reports/research/2026-04-25_external-skills-evaluation.md`）:
 
 - **P22-T5**: Unity App UI Plugin 動作確認 + 導入判定
 - **P22-T6**: TheOne Studio skills の C# 9 規約と Architect/ 整合性チェック
 - **P22-T7**: 選定した外部 skill を `.claude/skills/` にインポート
 
-ライセンス精査・Architect 整合性確認・ユーザー判断が必要なため、本 PR では含めず将来タスクとして残す。
+Unity App UI Plugin（P22-T5）を改めて検討する場合は、イシューを起票する（`.claude/rules/issue-workflow.md`）。
 
 ## 関連
 

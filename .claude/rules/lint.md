@@ -73,7 +73,7 @@ python3 tools/lint_check.py --phase warn --rule CS-PERF-NONALLOC-001 --diff orig
 | **warn**（デフォルト、現行） | `LINT_PHASE=warn` または未設定 | findings を stderr に出力、PostToolUse は **常に exit 0** | 観察期間 / 学習段階。誤検知を集計し、必要なら `lint-patterns.json` を調整 |
 | **error**（昇格後） | `LINT_PHASE=error` | error severity の findings 検出時に **exit 1** で `asyncRewake` をトリガー、Claude に差し戻し | 規約違反コードを実際にブロックする運用 |
 
-**現行は warn フェーズ**（PR #47）。error 昇格は P11-T8 として 1 週間の観察期間（P11-T6）後に実施予定（`docs/FUTURE_TASKS.md` 登録済み）。
+**現行は warn フェーズ**（PR #47）。error 昇格は P11-T8 として 1 週間の観察期間（P11-T6）後に実施予定（[#344](https://github.com/cushionA/Cave-Dungeon/issues/344) で管理）。
 
 ### 昇格条件
 

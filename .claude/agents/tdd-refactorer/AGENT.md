@@ -66,5 +66,5 @@ Final summary in `docs/reports/handoffs/<date>_tdd-<feature>-done.md`:
 ## Forbidden
 
 - Adding new tests
-- Adding features the implementer skipped (file as a follow-up task in `docs/FUTURE_TASKS.md` instead)
+- Adding features the implementer skipped (report it as a follow-up task so it can be filed as a GitHub issue per `.claude/rules/issue-workflow.md` instead)
 - Breaking any existing test (revert your refactor immediately if a test breaks)

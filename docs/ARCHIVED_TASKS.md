@@ -1,5 +1,7 @@
 # アーカイブ済みタスク
 
+> 2026-12-07 に後回しタスクの管理を [GitHub Issues](https://github.com/cushionA/Cave-Dungeon/issues) へ移行した（[イシュー運用](../.claude/rules/issue-workflow.md)）。本ファイルは過去の記録として残し、新しい項目は追加しない。完了したイシューは GitHub 上で閉じたまま残す。
+
 `docs/FUTURE_TASKS.md` で完了（✅）となってから **6 ヶ月以上**経過したタスクを、
 本ファイルに移動して保管する。
 

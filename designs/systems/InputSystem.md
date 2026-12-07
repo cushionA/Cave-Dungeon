@@ -28,7 +28,7 @@
 | `WeaponSwitch` | Tab／左トリガーで戦闘準備を開く。武器二枠・使用中の武器・物理盾を選べる。連携タブでは、所持している連携ワープを装備し、騎士の行き先をシスターのそばかロックオン中の敵の背後から選べる。[画面テスト](../../Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs) |
 | `GripSwitch` | G／右スティック押し込みで、装備した武器の片手・両手持ちを切り替える。両手持ちにすると選択中の盾の効果が止まる。[装備入力テスト](../../Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs) |
 | `Menu` | Esc／Startで消耗品ベルトの編集画面を開く。閉じると遠征操作に戻る。NPCとの会話中にも開いてしまう問題は `isolate-player-input-through-native-npc-conversation` で追跡する。[画面テスト](../../Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs)・[機能DB](../call-paths.json) |
-| `Map` | M／Selectで3D遠征の全体マップを開く。「閉じる」またはキャンセルで移動・戦闘の入力に戻る。ポーズ時の進行方針とマップピン・ミニマップは将来タスクで追跡する。[地図設計](MapSystem.md)・[将来タスク](../../docs/FUTURE_TASKS.md#ui--qol) |
+| `Map` | M／Selectで3D遠征の全体マップを開く。「閉じる」またはキャンセルで移動・戦闘の入力に戻る。ポーズ時の進行方針とマップピン・ミニマップは [#337](https://github.com/cushionA/Cave-Dungeon/issues/337) で追跡する。[地図設計](MapSystem.md) |
 
 遠征HUDの「次の周回へ」「開始」「戻る」は、同じクリックで騎士の攻撃を予約しない。フィールドを直接クリックすると通常どおり攻撃する。
 

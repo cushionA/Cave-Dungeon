@@ -375,8 +375,8 @@
       "severity": "info",
       "language": ["cs", "md"],
       "pattern": "\\b(TODO|FIXME|XXX|HACK)\\b",
-      "message": "未処理マーカー検出（docs/FUTURE_TASKS.md に登録を検討）",
-      "source": "CLAUDE.md 将来タスク管理"
+      "message": "未処理マーカー検出（GitHub Issues への起票を検討）",
+      "source": "CLAUDE.md イシュー管理"
     },
     {
       "id": "COMMIT-LANG-001",

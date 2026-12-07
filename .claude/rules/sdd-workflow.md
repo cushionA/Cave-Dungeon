@@ -100,7 +100,7 @@ SDD で人間計画を注入することで以下を強制:
 ## 既存 SKILL との統合 (将来 Phase 19 で本格運用)
 
 現状 (Phase 23 PR):
-- `design-systems` SKILL の出力に `designs/specs/{system}/` オプションを追加するのは **将来タスク** (FUTURE_TASKS 登録)
+- `design-systems` SKILL の出力に `designs/specs/{system}/` オプションを追加するのは **未着手**（必要になったらイシューを起票する）
 - 当面は手動で `instruction-formats/feature-spec.md` 形式 + 大規模時のみ手動分離
 
 Phase 19 (Harness 二相分離) で:

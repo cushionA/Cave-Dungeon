@@ -61,13 +61,13 @@ tags: [<tag1>, <tag2>]
 ### 将来の自動化（Phase 24）
 - Stop hook で session 終了時に自動抽出
 - `/compound-learn` スキルが learning を YAML frontmatter 付きで起草
-- 月次 review 会で CLAUDE.md / `Architect/` / FUTURE_TASKS.md への昇格を判定
+- 月次 review 会で CLAUDE.md / `Architect/` / GitHub Issues への昇格を判定
 
 ## 昇格ルール（月次 review）
 
 1. **複数エントリで同じパターンが出現** → `.claude/rules/` or `Architect/` 内のドキュメントに昇格
 2. **パイプライン全体に関わる気づき** → CLAUDE.md or plan file に反映
-3. **機能 TODO として残っている** → `docs/FUTURE_TASKS.md` に移動
+3. **機能 TODO として残っている** → GitHub Issues に起票（`.claude/rules/issue-workflow.md`）
 4. **古くなった・無関係になった** → 削除 or アーカイブ
 
 ## 参考

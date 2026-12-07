@@ -105,7 +105,7 @@
 | 元 SKILL.md セクション | 行範囲 | 残す理由 |
 |-----------------------|--------|---------|
 | frontmatter | 1-6 | skill メタ情報 |
-| 将来タスク（FUTURE_TASKS.md 参照） | 28-34 | SisterGame 固有 |
+| 将来タスク（イシュー参照、旧 FUTURE_TASKS.md） | 28-34 | SisterGame 固有 |
 | 重複検出（`tools/feature-db.py list`） | 36-51 | feature-db は SisterGame 固有 |
 | ステップ1 仕様確認（`feature-spec.md` フォーマット） | 53-59 | SisterGame fmt |
 | テスト配置パス (`Tests/EditMode/{Name}Tests.cs`) | 65-66 | Unity 固有 |
@@ -114,7 +114,7 @@
 | ステップ5.5 結合テスト (`Tests/EditMode/Integration_{Name}Tests.cs`) | 93-102 | Unity 固有 |
 | ステップ6 自己チェックの Unity 規約系 (`ScriptableObject`、`Addressable`) | 107-114 (一部) | Unity 固有 |
 | ステップ7 feature-db 記録 | 116-127 | SisterGame 固有 |
-| ステップ7.5 FUTURE_TASKS.md 更新 | 129-133 | SisterGame 固有 |
+| ステップ7.5 イシュー更新（旧 FUTURE_TASKS.md 更新） | 129-133 | SisterGame 固有 |
 | ステップ8 git コミット規約（Co-Authored-By, scope） | 135-143 | SisterGame 規約 |
 | ステップ9 アセット要求 (`asset-request.md`) | 145-151 | SisterGame 固有 |
 
@@ -172,7 +172,7 @@ P10-T2/T3 の試験実装後、残 22 skill（`build-pipeline` / `create-feature
 
 | skill | 行数 | 区分 | 理由 |
 |-------|------|------|------|
-| `consume-future-tasks` | 364 | 🟢 | 大規模。並列 worktree 実装 + テスト + PR の orchestration ロジックは generic、tag 体系・FUTURE_TASKS.md 連携は WAT |
+| `consume-future-tasks` | 364 | 🟢 | 大規模。並列 worktree 実装 + テスト + PR の orchestration ロジックは generic、tag 体系・イシュー連携は WAT |
 | `design-systems` | 268 | 🟢 | 大規模。feature DB 操作 + 設計テンプレート読み出しの workflow 部分は HOW、機能カテゴリ・asmdef 設計は WHAT |
 | `playtest` | 451 | 🟢 | 最大規模。既に reference ディレクトリ採用済（test-types/）。Two-layer + reference 併用パターンの先行事例として有望 |
 | `generate-char-designs` | 291 | 🟡 | 大規模だが Flanime + ComfyUI + Kaggle の固有度が高い。HOW（生成パイプライン）/ WHAT（モデル設定）分離は可能だが価値要観察 |

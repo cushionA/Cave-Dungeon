@@ -47,7 +47,7 @@ base.md の手順に加え、以下の SisterGame ローカル判定:
 2. **Architect 化候補か** — 経路 2 基準
    - アーキテクチャ・状態機械・データ構造に関する → `Architect/` 既存章への追記 or 新章
 3. **future-task 化候補か** — 経路 3 基準
-   - 実装タスクの示唆 → `docs/FUTURE_TASKS.md` に🟡または🟢タグでエントリ追加
+   - 実装タスクの示唆 → GitHub Issues に🟡または🟢タグで起票（`.claude/rules/issue-workflow.md`）
 
 判定後、昇格しないものは `docs/compound/` 単独エントリとして保存。
 

@@ -69,7 +69,7 @@ AttackInfo / ActionDefinition → ActionCatalog → GameActionRuntime
 - 発射時の攻撃入力と既に受理したアクションの発射保証を維持する。新規発射は消失した射手から受け付けない。発射済み弾とその子弾は元の捕捉済み入力を使う。
 - 2026-10-27: `AttackTargetPolicy` と共通 `AttackTargetRules` を近接・弾の接触/sweep・爆発・明示/自動追尾へ接続した。発射元から見た敵対・友好・自分・中立を指定し、発射元の陣営と対象条件は発射時に捕捉、相手の陣営は命中時に確認する。対象外は命中数の消費や爆発・子弾発動より前に除く。詳細と旧直接APIの互換境界は `DamageSystem.md` の「対象条件の共通契約」を参照。
 
-ShotAnchor、appearDelay / moveStartDelayの二分化、複数Profile、未実装の特性は [今後のタスク](../../docs/FUTURE_TASKS.md) の継続項目。これらを実装済みとして扱わない。
+ShotAnchor、appearDelay / moveStartDelayの二分化、複数Profile、未実装の特性は継続項目（ShotAnchor と遅延の二分化は [#329](https://github.com/cushionA/Cave-Dungeon/issues/329)）。これらを実装済みとして扱わない。
 
 ## 初期設計案（旧2D試作の履歴）
 

@@ -121,15 +121,14 @@
 ## Wave / Phase 計画
 - Wave / Phase ID（Wave 3、Phase 13、P5-T1 等）の **source of truth は `docs/WAVE_PLAN.md`**
 - 「Wave N 実装」「Phase N に着手」と言われたら、まず `docs/WAVE_PLAN.md` の WBS 表を Read してスコープ確定する
-- `docs/FUTURE_TASKS.md` は派生タスク置き場であり Wave 計画ではない（混同注意）
+- 後で対応するタスクは GitHub Issues で管理する。Wave 計画ではない（混同注意）
 - **Effective Harnesses 二相運用**（Wave 5 Phase 7〜）: `designs/pipeline-state.json` と `designs/claude-progress.txt` がセッション間の状態を持つ。新規セッション開始時に `bash scripts/init.sh` で 1 画面確認可能。詳細: `.claude/rules/effective-harnesses.md`
 
-## 将来タスク管理
-- PR レビューや実装中に出た「今ではないが後で対応すべきタスク」は `docs/FUTURE_TASKS.md` に記録
-- **タグ体系（2026-04-24 制定）**: 優先度（🔴/🟡/🟢）と仕様確定度（✓/⚠/🔶）の 2 タグを必須付与
-- エントリは「背景 / 仕様 / 対象ファイル / 関連 PR」をネスト記述（テンプレートは FUTURE_TASKS.md 冒頭参照）
-- 完了から 6 ヶ月経ったタスクは `docs/ARCHIVED_TASKS.md` に移動（スキャン負荷削減）
-- 対応完了したらチェックを入れてコミット
+## イシュー管理
+- PR レビューや実装中に出た「今ではないが後で対応すべきタスク」は [GitHub Issues](https://github.com/cushionA/Cave-Dungeon/issues) に起票する（2026-12-07 に `docs/FUTURE_TASKS.md` から移行。同ファイルは対応表のみ）
+- タイトルの頭に優先度（🔴/🟡/🟢）と仕様確定度（✓/⚠/🔶）の 2 タグを付け、同じ優先度のラベル（`high-priority` / `medium-priority` / `low-priority`）を付ける
+- 本文は「背景 / 仕様 / 対象ファイル / 関連 PR」（[テンプレート](.github/ISSUE_TEMPLATE/task.md)）。対応する PR に `Closes #N` を書いて閉じる
+- 詳細: `.claude/rules/issue-workflow.md`
 
 ## メモリと学習資産
 
