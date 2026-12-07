@@ -17,7 +17,7 @@
       - Components: [コンポーネント1]
 
 ## Characters
-- [GO名] (template: [テンプレート名]) (position: x,y,z)
+- [GO名] (template: [派生元 Prefab のパス]) (position: x,y,z)
   - Override:
     - [プロパティ名] = [値]
 
@@ -52,7 +52,7 @@
   - Components: BoxCollider, MeshRenderer
 
 ## Characters
-- Player (template: Character3D) (position: 0,1,0)
+- Player (template: Assets/Prefabs/Characters/Player.prefab) (position: 0,1,0)
   - Override:
     - moveSpeed = 5.0
     - jumpForce = 8.0
@@ -75,7 +75,7 @@
 ```
 
 ## 注意事項
-- `template:` 指定時は template-registry.json のテンプレートを使用
+- `template:` には派生元の Prefab のパスを書く。その Prefab Variant として作り、`Override` の値を上書きする（`.claude/rules/template-usage.md`）
 - `[PLACEHOLDER]` プレフィックス付きGOは仮素材として作成
 - position/rotation/scale は省略時デフォルト値 (0,0,0)/(0,0,0)/(1,1,1)
 - Children はインデントで階層を表現

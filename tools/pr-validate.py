@@ -12,7 +12,7 @@ Usage:
 Exit codes:
     0 - 問題なし or warn のみ
     1 - block パターン検出（CI で失敗させる）
-    2 - 実行エラー
+    2 - 実行エラー（パターンファイルが読めない、または security-patterns.schema.json の規則に反する場合を含む）
 
 除外（--file でリポジトリ内のファイルを検査するときだけ有効）:
     - security-patterns.json の default_exclude と各パターンの exclude に一致するパスは、
@@ -49,6 +49,12 @@ if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PATTERNS_FILE = REPO_ROOT / ".claude" / "rules" / "security-patterns.json"
 
+PATTERN_GROUP_KEYS = ("prompt_injection_patterns", "comment_and_control_patterns")
+PATTERN_FIELDS = ("id", "severity", "pattern", "description", "action")
+OPTIONAL_PATTERN_FIELDS = ("exclude",)
+SEVERITIES = ("critical", "high", "medium", "low")
+ACTIONS = ("block", "warn")
+
 PATTERN_ID = r"[A-Z]+-[A-Z]+-\d+"
 ID_LIST = rf"({PATTERN_ID}(?:\s*,\s*{PATTERN_ID})*)"
 IGNORE_LINE = re.compile(rf"security:ignore-line:{ID_LIST}")
@@ -80,13 +86,88 @@ class Finding:
 
 
 def load_patterns() -> dict:
+    """パターンファイルを読む。読めない・壊れているときは終了コード 2 で止める."""
     if not PATTERNS_FILE.exists():
         print(
             f"ERROR: patterns file not found: {PATTERNS_FILE}",
             file=sys.stderr,
         )
         sys.exit(2)
-    return json.loads(PATTERNS_FILE.read_text(encoding="utf-8"))
+    try:
+        data = json.loads(PATTERNS_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:  # ValueError covers JSONDecodeError and UnicodeDecodeError
+        print(f"ERROR: failed to read patterns JSON: {PATTERNS_FILE}: {e}", file=sys.stderr)
+        sys.exit(2)
+    errors = validate_patterns(data)
+    if errors:
+        for error in errors:
+            print(f"SCHEMA ERROR: {error}", file=sys.stderr)
+        sys.exit(2)
+    return data
+
+
+def validate_patterns(data: object) -> list[str]:
+    """検査に使う欄を security-patterns.schema.json と同じ規則で確かめ、違反の説明を返す.
+
+    jsonschema に依存しない。スキーマで表せない ID の重複もここで確かめる。
+    """
+    if not isinstance(data, dict):
+        return ["top level: must be an object"]
+    errors = _glob_list_errors("default_exclude", data.get("default_exclude", []))
+    seen_ids: set[str] = set()
+    for key in PATTERN_GROUP_KEYS:
+        group = data.get(key)
+        if not isinstance(group, list):
+            errors.append(f"{key}: required list is missing")
+            continue
+        for index, pat in enumerate(group):
+            errors.extend(_pattern_errors(f"{key}[{index}]", pat, seen_ids))
+    return errors
+
+
+def _is_text(value: object) -> bool:
+    return isinstance(value, str) and value.strip() != ""
+
+
+def _glob_list_errors(where: str, value: object) -> list[str]:
+    if isinstance(value, list) and all(_is_text(glob) for glob in value):
+        return []
+    return [f"{where}: must be a list of non-empty strings"]
+
+
+def _pattern_errors(where: str, pat: object, seen_ids: set[str]) -> list[str]:
+    if not isinstance(pat, dict):
+        return [f"{where}: must be an object"]
+    pid = pat.get("id")
+    if isinstance(pid, str) and pid:
+        where = f"{where} {pid}"
+    errors = [f"{where}: missing required field '{field}'" for field in PATTERN_FIELDS if field not in pat]
+    known = (*PATTERN_FIELDS, *OPTIONAL_PATTERN_FIELDS)
+    errors += [f"{where}: unknown field '{field}'" for field in pat if field not in known]
+    if "id" in pat:
+        if not isinstance(pid, str) or not re.fullmatch(PATTERN_ID, pid):
+            errors.append(f"{where}: id {pid!r} cannot be named in a marker (expected {PATTERN_ID})")
+        elif pid in seen_ids:
+            errors.append(f"{where}: duplicate id {pid!r}")
+        else:
+            seen_ids.add(pid)
+    if "severity" in pat and pat["severity"] not in SEVERITIES:
+        errors.append(f"{where}: severity {pat['severity']!r} is not one of {', '.join(SEVERITIES)}")
+    if "action" in pat and pat["action"] not in ACTIONS:
+        errors.append(f"{where}: action {pat['action']!r} is not one of {', '.join(ACTIONS)}")
+    if "description" in pat and not _is_text(pat["description"]):
+        errors.append(f"{where}: description must be a non-empty string")
+    if "pattern" in pat:
+        if not _is_text(pat["pattern"]):
+            errors.append(f"{where}: pattern must be a non-empty string")
+        else:
+            try:
+                re.compile(pat["pattern"])
+            except re.error as e:
+                errors.append(f"{where}: pattern does not compile: {e}")
+    if "exclude" in pat:
+        errors.extend(_glob_list_errors(f"{where}.exclude", pat["exclude"]))
+    return errors
 
 
 def fetch_pr_body(pr_number: int) -> str:
