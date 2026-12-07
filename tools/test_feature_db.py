@@ -400,5 +400,142 @@ class CallPathReferenceTests(unittest.TestCase):
                 self.assertIn("0 connected", self.check(payload))
 
 
+
+class AssetManifestTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        for name, value in (("DB_PATH", str(self.root / "feature-log.db")), ("PROJECT_ROOT", self.root)):
+            patcher = patch.object(feature_db, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.manifest = self.root / "designs" / "asset-manifest.json"
+        self.capture(feature_db.init_db)
+        self.capture(feature_db.add_feature, "Audio")
+        self.entry = {
+            "id": "title-theme", "feature": "Audio", "type": "Audio", "description": "タイトルのBGM",
+            "priority": "high", "path": "Assets/Audio/BGM/title.ogg",
+            "placeholder": "Assets/Audio/PLACEHOLDER_Title.ogg",
+            "target": {"file": "Assets/Scenes/Title.unity", "object": "Title/Music",
+                       "component": "AudioSource", "property": "m_audioClip"},
+            "status": "pending",
+        }
+        self.minimal = {"id": "cave-ambience", "feature": "Missing", "type": "Audio",
+                        "description": "洞窟の環境音", "priority": "medium", "status": "pending"}
+
+    def capture(self, function, *args, **kwargs):
+        stream = io.StringIO()
+        with contextlib.redirect_stdout(stream):
+            function(*args, **kwargs)
+        return stream.getvalue()
+
+    def register(self, entry):
+        target = entry["target"]
+        self.capture(feature_db.add_asset, entry["id"], entry["feature"], entry["type"], entry["description"],
+                     None, entry["priority"], entry["path"], target["object"], target["component"],
+                     target["property"], placeholder=entry["placeholder"], target_file=target["file"])
+
+    def write_manifest(self, entries):
+        self.manifest.parent.mkdir(exist_ok=True)
+        self.manifest.write_text(json.dumps(entries, ensure_ascii=False), encoding="utf-8")
+
+    def manifest_entries(self):
+        return json.loads(self.manifest.read_text(encoding="utf-8"))
+
+    def database_rows(self):
+        with contextlib.closing(sqlite3.connect(feature_db.DB_PATH)) as connection:
+            return connection.execute("""
+                SELECT asset_id, status, description, expected_path, placeholder, target_file
+                FROM pending_assets ORDER BY asset_id
+            """).fetchall()
+
+    def run_cli(self, *args):
+        with patch.object(feature_db.sys, "argv", ["feature-db.py", *args]):
+            return self.capture(feature_db.main)
+
+    def test_asset_registration_and_binding_update_the_shared_manifest(self):
+        self.register(self.entry)
+        self.assertEqual([self.entry], self.manifest_entries())
+        self.capture(feature_db.bind_asset, "title-theme")
+        self.assertEqual([{**self.entry, "status": "placed"}], self.manifest_entries())
+        self.assertEqual("placed", self.database_rows()[0][1])
+        listing = self.capture(feature_db.list_assets, "placed")
+        for value in ("Assets/Audio/PLACEHOLDER_Title.ogg", "Assets/Scenes/Title.unity", "Title/Music"):
+            self.assertIn(value, listing)
+
+    def test_asset_import_rebuilds_the_database_from_the_manifest(self):
+        self.write_manifest([self.entry, self.minimal])
+        before = self.manifest.read_bytes()
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            feature_db.import_assets(self.manifest_entries())
+        self.assertEqual([], self.database_rows())
+        for _ in range(2):
+            self.run_cli("import-assets", "--file", str(self.manifest), "--create-missing-features")
+        self.assertEqual([
+            ("cave-ambience", "pending", "洞窟の環境音", None, None, None),
+            ("title-theme", "pending", "タイトルのBGM", "Assets/Audio/BGM/title.ogg",
+             "Assets/Audio/PLACEHOLDER_Title.ogg", "Assets/Scenes/Title.unity"),
+        ], self.database_rows())
+        self.assertEqual(before, self.manifest.read_bytes())
+        listing = self.capture(feature_db.list_assets, "pending")
+        self.assertLess(listing.index("title-theme"), listing.index("cave-ambience"), "high priority first")
+        self.write_manifest([{**self.entry, "status": "placed"}, self.minimal])
+        self.capture(feature_db.import_assets, self.manifest_entries())
+        self.assertEqual("placed", self.database_rows()[1][1])
+        with self.assertRaisesRegex(ValueError, "Usage"):
+            self.run_cli("import-assets", str(self.manifest))
+
+    def test_invalid_asset_manifest_changes_nothing(self):
+        self.register(self.entry)
+        changed = {**self.entry, "description": "途中で書き換えない"}
+        for broken in ({**self.minimal, "feature": "Audio", "status": "done"},
+                       {**self.minimal, "feature": "Audio", "path": "/tmp/outside.ogg"},
+                       {**self.minimal, "feature": "Audio", "target": "Title"},
+                       {**self.minimal, "feature": "Audio", "id": "title-theme"}):
+            with self.subTest(broken=broken):
+                with self.assertRaises(ValueError):
+                    feature_db.import_assets([changed, broken])
+                self.assertEqual("タイトルのBGM", self.database_rows()[0][2])
+
+    def test_asset_export_merges_local_rows_without_dropping_shared_entries(self):
+        self.write_manifest([self.minimal])
+        with contextlib.closing(sqlite3.connect(feature_db.DB_PATH)) as connection, connection:
+            connection.execute("""
+                INSERT INTO pending_assets (asset_id, feature_id, asset_type, description, status)
+                VALUES ('legacy', (SELECT id FROM features WHERE name='Audio'), 'Texture', '旧環境の素材', 'placed')
+            """)
+        self.run_cli("export-assets")
+        self.assertEqual([self.minimal, {"id": "legacy", "feature": "Audio", "type": "Texture",
+                                         "description": "旧環境の素材", "priority": "medium", "status": "placed"}],
+                         self.manifest_entries())
+
+    def test_asset_registration_refuses_an_id_that_is_only_in_the_manifest(self):
+        self.write_manifest([{**self.minimal, "id": "title-theme"}])
+        before = self.manifest.read_bytes()
+        with contextlib.redirect_stderr(io.StringIO()) as error, self.assertRaises(SystemExit):
+            self.register(self.entry)
+        self.assertIn("import-assets", error.getvalue())
+        self.assertEqual([], self.database_rows())
+        self.assertEqual(before, self.manifest.read_bytes())
+
+    def test_existing_asset_table_is_migrated_for_placeholder_and_target_file(self):
+        with contextlib.closing(sqlite3.connect(feature_db.DB_PATH)) as connection, connection:
+            connection.execute("DROP TABLE pending_assets")
+            connection.execute("""
+                CREATE TABLE pending_assets (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, asset_id TEXT UNIQUE NOT NULL,
+                    feature_id INTEGER NOT NULL, asset_type TEXT NOT NULL, description TEXT NOT NULL,
+                    format TEXT, priority TEXT DEFAULT 'medium', expected_path TEXT,
+                    target_gameobject TEXT, target_component TEXT, target_property TEXT,
+                    status TEXT NOT NULL DEFAULT 'pending', placed_at TEXT)
+            """)
+        self.run_cli("add-asset", "title-theme", "Audio", "Audio", "タイトルのBGM", "--priority", "high",
+                     "--path", "Assets/Audio/BGM/title.ogg", "--placeholder", "Assets/Audio/PLACEHOLDER_Title.ogg",
+                     "--target", "Title/Music", "AudioSource", "m_audioClip",
+                     "--target-file", "Assets/Scenes/Title.unity")
+        self.assertEqual([self.entry], self.manifest_entries())
+
+
 if __name__ == "__main__":
     unittest.main()

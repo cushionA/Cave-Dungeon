@@ -17874,12 +17874,12 @@
       "tests": [
         "tools/test_asset_production.py"
       ],
-      "notes": "[P2][素材制作] 生成物の取得では配置パスを記録し、差替えを明示的に確認した素材だけをbindで完了にする。回帰テストは配置後のpending、確認後のplaced、旧行と独立素材の扱いを検証した。\n改修前の調査。静的確認と隔離環境での再現。generate-images.fetch はコピーの直後に feature-db bind を呼ぶ。音声・再利用画像にも同じ手順が記載される。指定オブジェクトの参照を差し替える /bind-assets は pending だけを対象にするため、コピー済み素材が作業から外れる。ファイルのある仮プロジェクトで Unity 上の変更なしに placed となり pending 検索から消えることを確認。受入条件は制作済みで未接続の素材を一覧で追跡し、参照の差替えと確認が終わって初めて完了すること。参照先のない独立素材にも対応する。",
+      "notes": "[P2][素材制作] 生成物の取得では配置パスを記録し、差替えを明示的に確認した素材だけをbindで完了にする。回帰テストは配置後のpending、確認後のplaced、旧行と独立素材の扱いを検証した。\n改修前の調査。静的確認と隔離環境での再現。generate-images.fetch はコピーの直後に feature-db bind を呼ぶ。音声・再利用画像にも同じ手順が記載される。指定オブジェクトの参照を差し替える /bind-assets は pending だけを対象にするため、コピー済み素材が作業から外れる。ファイルのある仮プロジェクトで Unity 上の変更なしに placed となり pending 検索から消えることを確認。受入条件は制作済みで未接続の素材を一覧で追跡し、参照の差替えと確認が終わって初めて完了すること。参照先のない独立素材にも対応する。\n2026-12-07 再検証: 差し替え待ちの素材一覧（designs/asset-manifest.json）の導入と一覧表示の優先度順の修正のあと、test_asset_production.py を再実行してすべて成功。",
       "verification_hashes": {
-        ".claude/skills/bind-assets/SKILL.md": "301cdb4a015786d085144a246e20dc0b354543ed31e8db1e9c3b729bfc80051d",
-        "tools/feature-db.py": "4b5595dbb56c1d6451829fb8b33567d3e9949e0bd62b85e24bc79c1381ebf403",
-        "tools/generate-images.py": "f7a5e4e9cfe585c0eaa9bc0fd59489626ae9cc60390d578f4c7c623eef6743db",
-        "tools/test_asset_production.py": "bbe907e4cee72c719c2db7309fefba29bbeffda3b2062b5f880c1bbf20d100fb"
+        ".claude/skills/bind-assets/SKILL.md": "59897fa94f3777f3794005ac0d66db1911eeb1c255dbeab7a84dcd7f55e144d5",
+        "tools/feature-db.py": "8419847eaf49e6b46c2052777cce95d56cae66a87013f22e837407df907ae343",
+        "tools/generate-images.py": "fd994405eeed785d116d79bd6fdedbd7792a572f26f92d3b6323cd3f8214adde",
+        "tools/test_asset_production.py": "d36725563f70c5d17d7ef890d22ffa0f14073506ef45253334cc878b9fc94d44"
       }
     }
   },
@@ -17916,12 +17916,12 @@
       "tests": [
         "tools/test_asset_production.py"
       ],
-      "notes": "[P2][素材制作] 現行登録コマンドを通したSQLiteへの配置パス・GameObject・コンポーネント・プロパティの保存と、pending一覧への表示を検証した。対象未指定の旧行も表示する。\n改修前の調査。静的確認とCLIでの再現。指示書のPlacement Mapはパス・対象オブジェクト・部品・プロパティを指定するが、create-featureの登録例はこれを渡さない。全項目を --path と --target で明示した例でも、DBへの保存と get の表示は正常だが、bind-assets が参照する assets --status pending は4欄すべてを省く。受入条件は配置図付きの要求を通常の登録手順で渡し、差替え時にも同じパスと対象プロパティを一意に取得できること。旧行の未指定値も扱う。",
+      "notes": "[P2][素材制作] 現行登録コマンドを通したSQLiteへの配置パス・GameObject・コンポーネント・プロパティの保存と、pending一覧への表示を検証した。対象未指定の旧行も表示する。\n改修前の調査。静的確認とCLIでの再現。指示書のPlacement Mapはパス・対象オブジェクト・部品・プロパティを指定するが、create-featureの登録例はこれを渡さない。全項目を --path と --target で明示した例でも、DBへの保存と get の表示は正常だが、bind-assets が参照する assets --status pending は4欄すべてを省く。受入条件は配置図付きの要求を通常の登録手順で渡し、差替え時にも同じパスと対象プロパティを一意に取得できること。旧行の未指定値も扱う。\n2026-12-07 再検証: 差し替え待ちの素材一覧（designs/asset-manifest.json）の導入と一覧表示の優先度順の修正のあと、test_asset_production.py を再実行してすべて成功。",
       "verification_hashes": {
-        ".claude/skills/bind-assets/SKILL.md": "301cdb4a015786d085144a246e20dc0b354543ed31e8db1e9c3b729bfc80051d",
-        ".claude/skills/create-feature/SKILL.md": "41ba5ca695665f6b06917f28dbd6da19fe0ecb6a47606c3f46c239a5e028524e",
-        "tools/feature-db.py": "4b5595dbb56c1d6451829fb8b33567d3e9949e0bd62b85e24bc79c1381ebf403",
-        "tools/test_asset_production.py": "bbe907e4cee72c719c2db7309fefba29bbeffda3b2062b5f880c1bbf20d100fb"
+        ".claude/skills/bind-assets/SKILL.md": "59897fa94f3777f3794005ac0d66db1911eeb1c255dbeab7a84dcd7f55e144d5",
+        ".claude/skills/create-feature/SKILL.md": "3df1c7e10fe2f4c96e8a7e797eab85be2a30a237f455e418bb06044ea85bf4df",
+        "tools/feature-db.py": "8419847eaf49e6b46c2052777cce95d56cae66a87013f22e837407df907ae343",
+        "tools/test_asset_production.py": "d36725563f70c5d17d7ef890d22ffa0f14073506ef45253334cc878b9fc94d44"
       }
     }
   },
@@ -17958,10 +17958,10 @@
       "tests": [
         "tools/test_asset_production.py"
       ],
-      "notes": "[P2][素材制作] 対象なしの選択と空の--asset-idsで前回の依頼が残らず、run、submit、fetchでKaggle APIを呼ばないことを確認した。\n改修前の調査。静的確認と外部送信を模擬した再現。前回の非空のasset-gen-request.jsonを残して、登録のないIDだけをrun --asset-idsで指定すると、prepareは何も書かずに戻る。runは前回のファイルからtotalを読み、今回の対象が0件でもsubmitとfetchへ進んだ。受入条件は今回生成対象がなければ外部ジョブもファイル取込も0回となり、対象がある場合は今回選んだIDだけを処理すること。",
+      "notes": "[P2][素材制作] 対象なしの選択と空の--asset-idsで前回の依頼が残らず、run、submit、fetchでKaggle APIを呼ばないことを確認した。\n改修前の調査。静的確認と外部送信を模擬した再現。前回の非空のasset-gen-request.jsonを残して、登録のないIDだけをrun --asset-idsで指定すると、prepareは何も書かずに戻る。runは前回のファイルからtotalを読み、今回の対象が0件でもsubmitとfetchへ進んだ。受入条件は今回生成対象がなければ外部ジョブもファイル取込も0回となり、対象がある場合は今回選んだIDだけを処理すること。\n2026-12-07 再検証: 差し替え待ちの素材一覧（designs/asset-manifest.json）の導入と一覧表示の優先度順の修正のあと、test_asset_production.py を再実行してすべて成功。",
       "verification_hashes": {
-        "tools/generate-images.py": "f7a5e4e9cfe585c0eaa9bc0fd59489626ae9cc60390d578f4c7c623eef6743db",
-        "tools/test_asset_production.py": "bbe907e4cee72c719c2db7309fefba29bbeffda3b2062b5f880c1bbf20d100fb"
+        "tools/generate-images.py": "fd994405eeed785d116d79bd6fdedbd7792a572f26f92d3b6323cd3f8214adde",
+        "tools/test_asset_production.py": "d36725563f70c5d17d7ef890d22ffa0f14073506ef45253334cc878b9fc94d44"
       }
     }
   },
@@ -17998,10 +17998,10 @@
       "tests": [
         "tools/test_asset_production.py"
       ],
-      "notes": "[P2][素材制作] 生成ノートブックのZIP作成部分、疑似Kaggle出力と実SQLiteを使い、生成ID・不足ファイル・再取得・既存内容の競合・旧形式の新規取得を確認した。Kaggle上のGPUジョブは実行していない。\n改修前の調査。静的確認と外部取得を模擬した再現。fetchは共通のoutputとextractedを使い回し、今回のダウンロード一覧と配置する画像を照合しない。前回の同名画像だけを残して今回の一覧を空にすると、その古い内容を配置して Placed 1/1 と出力した。受入条件はダウンロードした当該実行の結果だけを配置し、欠落品や途中失敗で既存ファイルを上書きせず、完了にも数えないこと。",
+      "notes": "[P2][素材制作] 生成ノートブックのZIP作成部分、疑似Kaggle出力と実SQLiteを使い、生成ID・不足ファイル・再取得・既存内容の競合・旧形式の新規取得を確認した。Kaggle上のGPUジョブは実行していない。\n改修前の調査。静的確認と外部取得を模擬した再現。fetchは共通のoutputとextractedを使い回し、今回のダウンロード一覧と配置する画像を照合しない。前回の同名画像だけを残して今回の一覧を空にすると、その古い内容を配置して Placed 1/1 と出力した。受入条件はダウンロードした当該実行の結果だけを配置し、欠落品や途中失敗で既存ファイルを上書きせず、完了にも数えないこと。\n2026-12-07 再検証: 差し替え待ちの素材一覧（designs/asset-manifest.json）の導入と一覧表示の優先度順の修正のあと、test_asset_production.py を再実行してすべて成功。",
       "verification_hashes": {
-        "tools/generate-images.py": "f7a5e4e9cfe585c0eaa9bc0fd59489626ae9cc60390d578f4c7c623eef6743db",
-        "tools/test_asset_production.py": "bbe907e4cee72c719c2db7309fefba29bbeffda3b2062b5f880c1bbf20d100fb"
+        "tools/generate-images.py": "fd994405eeed785d116d79bd6fdedbd7792a572f26f92d3b6323cd3f8214adde",
+        "tools/test_asset_production.py": "d36725563f70c5d17d7ef890d22ffa0f14073506ef45253334cc878b9fc94d44"
       }
     }
   },
@@ -18038,11 +18038,11 @@
       "tests": [
         "tools/test_asset_production.py"
       ],
-      "notes": "[P2][素材制作] 2つのライブラリを実際に作成し、一方を外した状態で他方の追加・削除のみ反映された。再接続後は外していた間の削除も反映された。\n改修前の調査。静的確認と一時ディレクトリでの再現。登録済みライブラリ1件・音声1件のインデックスを作り、ディレクトリを一時的に外してupdateすると、scan_libraryは空の結果を返し、update_indexは実際の削除と同じ扱いで候補を0件にして保存した。受入条件は走査に失敗したライブラリの既存候補を保持し、走査できたライブラリの追加・削除は反映し、再接続後の更新で復帰すること。",
+      "notes": "[P2][素材制作] 2つのライブラリを実際に作成し、一方を外した状態で他方の追加・削除のみ反映された。再接続後は外していた間の削除も反映された。\n改修前の調査。静的確認と一時ディレクトリでの再現。登録済みライブラリ1件・音声1件のインデックスを作り、ディレクトリを一時的に外してupdateすると、scan_libraryは空の結果を返し、update_indexは実際の削除と同じ扱いで候補を0件にして保存した。受入条件は走査に失敗したライブラリの既存候補を保持し、走査できたライブラリの追加・削除は反映し、再接続後の更新で復帰すること。\n2026-12-07 再検証: 素材一覧ファイルの導入でテストファイルを変更したあと、test_asset_production.py を再実行してすべて成功。",
       "verification_hashes": {
         ".claude/skills/generate-assets/SKILL.md": "274662e1393c339d616f1f1313f4187ae7425e6093f93c6a69e17fefccea1d74",
         "tools/asset-index.py": "77f18bcfdf4bf2d56dd885f4393f98c4150c319c58504fe6130c936c858a4f6b",
-        "tools/test_asset_production.py": "bbe907e4cee72c719c2db7309fefba29bbeffda3b2062b5f880c1bbf20d100fb"
+        "tools/test_asset_production.py": "d36725563f70c5d17d7ef890d22ffa0f14073506ef45253334cc878b9fc94d44"
       }
     }
   },
@@ -18079,12 +18079,12 @@
       "tests": [
         "tools/test_asset_production.py"
       ],
-      "notes": "[P2][素材制作] 隔離SQLiteへ旧スクリプトを引数なし・不明な親・不完全な配置図・正当な要求で実行した。無指定時は正規入口を示して終了コード2。現行機能の有効な依頼のみ登録された。\n改修前の調査。静的確認と隔離DBでの実行。現行マニフェストの全親機能を復元し、ツール一覧が「アセット登録」と案内するスクリプトを実行。ハードコードされたBLADE TRIGGER用の親機能23名はすべて未登録で、53件失敗・DBへの挿入0件なのに終了コード0で登録完了と表示された。受入条件は現行の素材要求を登録する入口を案内し、依存機能不足を含む失敗を成功と区別できること。過去の別作品専用データを現行DBへ一律に投入しない。",
+      "notes": "[P2][素材制作] 隔離SQLiteへ旧スクリプトを引数なし・不明な親・不完全な配置図・正当な要求で実行した。無指定時は正規入口を示して終了コード2。現行機能の有効な依頼のみ登録された。\n改修前の調査。静的確認と隔離DBでの実行。現行マニフェストの全親機能を復元し、ツール一覧が「アセット登録」と案内するスクリプトを実行。ハードコードされたBLADE TRIGGER用の親機能23名はすべて未登録で、53件失敗・DBへの挿入0件なのに終了コード0で登録完了と表示された。受入条件は現行の素材要求を登録する入口を案内し、依存機能不足を含む失敗を成功と区別できること。過去の別作品専用データを現行DBへ一律に投入しない。\n2026-12-07 再検証: 差し替え待ちの素材一覧（designs/asset-manifest.json）の導入と一覧表示の優先度順の修正のあと、test_asset_production.py を再実行してすべて成功。",
       "verification_hashes": {
-        "docs/wiki/ツール一覧.md": "a9cb1406475d49f5e296bc9af52eb430b29c19d9612fd04e74303326e28c42ba",
-        "tools/feature-db.py": "4b5595dbb56c1d6451829fb8b33567d3e9949e0bd62b85e24bc79c1381ebf403",
+        "docs/wiki/ツール一覧.md": "91a788dfaa16d99f420e3ea809732f3f2ef814d1cc5023312633496f064eb289",
+        "tools/feature-db.py": "8419847eaf49e6b46c2052777cce95d56cae66a87013f22e837407df907ae343",
         "tools/register-assets.py": "39771c9987115177bbef22d7ddf80909e30904f66215738774a80db96db5cff2",
-        "tools/test_asset_production.py": "bbe907e4cee72c719c2db7309fefba29bbeffda3b2062b5f880c1bbf20d100fb"
+        "tools/test_asset_production.py": "d36725563f70c5d17d7ef890d22ffa0f14073506ef45253334cc878b9fc94d44"
       }
     }
   },
@@ -18126,11 +18126,11 @@
       "tests": [
         "tools/test_pre_build_validation.sh"
       ],
-      "notes": "[P2][ビルド] シェルから指定シーン、既定の有効シーン、入れ子Prefab、名前の上書き、開発ビルド、対象外モックを検証した。実プロジェクトでもSampleSceneのreleaseは0、ExpeditionMock3DSceneのreleaseは1、既定シーンのdevは0だった。対象はシリアライズ済みの参照先。\n改修前の調査。静的確認とshell版の再現。出荷対象を想定した小さなフィクスチャで、プレースホルダー名のPrefabを置き、文書どおり --release で実行すると exit 0、release では exit 1。同じオブジェクト名をシーンに置くと両方 exit 0。実装は引数をreleaseと比較し、*.prefabだけを走査する。受入条件はリリース対象シーンまたはその参照Prefabに残った仮素材を正式な呼出形式で検知し、対象外の開発用モックと開発ビルドは維持すること。",
+      "notes": "[P2][ビルド] シェルから指定シーン、既定の有効シーン、入れ子Prefab、名前の上書き、開発ビルド、対象外モックを検証した。実プロジェクトでもSampleSceneのreleaseは0、ExpeditionMock3DSceneのreleaseは1、既定シーンのdevは0だった。対象はシリアライズ済みの参照先。\n改修前の調査。静的確認とshell版の再現。出荷対象を想定した小さなフィクスチャで、プレースホルダー名のPrefabを置き、文書どおり --release で実行すると exit 0、release では exit 1。同じオブジェクト名をシーンに置くと両方 exit 0。実装は引数をreleaseと比較し、*.prefabだけを走査する。受入条件はリリース対象シーンまたはその参照Prefabに残った仮素材を正式な呼出形式で検知し、対象外の開発用モックと開発ビルドは維持すること。\n2026-12-07 再検証: PLACEHOLDER_ で始まるファイル名とYAML内の名前も検出する改修（#318）のあと、test_pre_build_validation.sh を再実行してすべて成功。実プロジェクトでは SampleScene の release が 0、ExpeditionMock3DScene の release が 1（82件）。既定シーンの dev は、クラウドに Library がなく Addressables の URP シェーダーを解決できないため未確認。",
       "verification_hashes": {
         ".claude/hooks/pre-build-validate.sh": "2d394dfdc40af9b8042734c7b09d5d7708b01efafd54cff35d799a732d39e998",
-        "tools/check_build_placeholders.py": "dfde7e1b7d50d3d99ae38699ec9a07c7f04047722a9ad63c0f693abfe5d81b1b",
-        "tools/test_pre_build_validation.sh": "20f13eb4bd14236daa591228ee3e678f1aa8c1e45deecd111847c50bc2f10909"
+        "tools/check_build_placeholders.py": "d6cf7c98fd51c9d33224eb3aa004011037a4fd217c90c002f8d4edaa9042f2be",
+        "tools/test_pre_build_validation.sh": "08fc449efa4d31e5ec9dd7dd10e3e9fdf10d5353927a79cc0f2aeec29163c216"
       }
     }
   },
@@ -20874,6 +20874,66 @@
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "b173910b69674b47ce0494f66f627525fd7d405b382fe19d47a141c64ba86a70",
         "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "98e30a1308894dd5409f5f5d125c3685312781617c109150e33b0922d8a925ff",
         "Assets/Tests/PlayMode/OrdinaryEnemySpawner3DPlayTests.cs": "de151086548fc6cef9c7d61ddb8c703737a2c1f6fda047a89abde5ddca3cac6c"
+      }
+    }
+  },
+  {
+    "feature": "AssetManagement_ProductionPipeline",
+    "path": {
+      "key": "share-pending-assets-through-manifest",
+      "title": "差し替え待ちの素材を一覧ファイルで共有し、別の環境で取り込む",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "tools/feature-db.py",
+          "symbol": "def add_asset",
+          "kind": "entry"
+        },
+        {
+          "file": "tools/feature-db.py",
+          "symbol": "def sync_asset_manifest",
+          "kind": "write"
+        },
+        {
+          "file": "designs/asset-manifest.json",
+          "symbol": "\"status\": \"pending\"",
+          "kind": "write"
+        },
+        {
+          "file": "tools/feature-db.py",
+          "symbol": "def bind_asset",
+          "kind": "update"
+        },
+        {
+          "file": "tools/generate-images.py",
+          "symbol": "def install_images",
+          "kind": "update"
+        },
+        {
+          "file": "tools/feature-db.py",
+          "symbol": "def import_assets",
+          "kind": "read"
+        },
+        {
+          "file": ".claude/skills/bind-assets/SKILL.md",
+          "symbol": "import-assets --file designs/asset-manifest.json",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "tools/test_feature_db.py",
+        "tools/test_asset_production.py"
+      ],
+      "notes": "[P2][素材制作] 登録・完了・画像配置の各コマンドが、DBの変更と同じトランザクションの中で一覧ファイルを更新する。別の環境での取り込みでは一覧の内容がDBより優先される。回帰テストで、取り込みの原子性と冪等性、DBにだけある旧行の書き出し、一覧にだけある素材IDの登録拒否、旧テーブルへの列追加、優先度の高い順の一覧表示、画像配置で決まったパスの一覧への反映を確認した。実リポジトリでは仮素材147件（ファイル115・シーンの仮オブジェクト32）を一覧に登録した。空のローカルDBへの取り込み、一覧表示、書き出しを往復しても、一覧ファイルはバイト単位で変わらなかった。Unity上での差し替えは未実行。",
+      "verification_hashes": {
+        ".claude/skills/bind-assets/SKILL.md": "59897fa94f3777f3794005ac0d66db1911eeb1c255dbeab7a84dcd7f55e144d5",
+        "designs/asset-manifest.json": "c7bcb1297aeb1295c26bde1eefe558c1c4d22385905c08658a871ebf06e4fbe4",
+        "tools/feature-db.py": "8419847eaf49e6b46c2052777cce95d56cae66a87013f22e837407df907ae343",
+        "tools/generate-images.py": "fd994405eeed785d116d79bd6fdedbd7792a572f26f92d3b6323cd3f8214adde",
+        "tools/test_asset_production.py": "d36725563f70c5d17d7ef890d22ffa0f14073506ef45253334cc878b9fc94d44",
+        "tools/test_feature_db.py": "0672415b5a1b0f4d18f09dffca5efeb4bdf924244468398cbf09f2bc0230878f"
       }
     }
   }

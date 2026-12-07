@@ -4,7 +4,7 @@
 
 ## 環境とプロジェクト設定
 - プロジェクトルートはこのファイルのあるディレクトリ。Editor版は [ProjectVersion.txt](ProjectSettings/ProjectVersion.txt) を参照する。
-- Feature DB: `python tools/feature-db.py <command>` (init/add/update/get/list/assets/add-asset/bind/summary)
+- Feature DB: `python tools/feature-db.py <command>` (init/add/update/get/list/assets/add-asset/bind/import-assets/export-assets/summary)。差し替え待ちの素材一覧は [designs/asset-manifest.json](designs/asset-manifest.json) が正本
 - 描画パイプラインは [GraphicsSettings](ProjectSettings/GraphicsSettings.asset) と [QualitySettings](ProjectSettings/QualitySettings.asset) の両方を確認する。品質設定が指定するパイプラインは既定の設定を上書きする。
 - **Input System**: New Input System（`activeInputHandler: 1`）
 - **Scripting Backend**: Mono (Standalone/Editor) / IL2CPP (Android) / **.NET**: Standard 2.1 相当

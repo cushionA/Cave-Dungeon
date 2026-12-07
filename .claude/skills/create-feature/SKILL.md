@@ -193,7 +193,9 @@ python tools/feature-db.py add-asset <id> "$0" <type> "<description>" --priority
     --path "<Placement Map の配置パス>" --target "<対象GameObject>" "<コンポーネント>" "<プロパティ>"
 ```
 
-Unity参照を持たない独立素材は配置パスだけを登録する。仕様にフォーマットの指定がある場合は `--format` も渡す。
+Unity参照を持たない独立素材は配置パスだけを登録する。仕様にフォーマットの指定がある場合は `--format` も渡す。対象オブジェクトのあるシーンや Prefab は `--target-file`、代わりに置いた仮素材ファイルは `--placeholder` で渡す。
+
+登録すると `designs/asset-manifest.json`（差し替え待ちの素材一覧の正本）も更新されるので、実装と一緒にコミットする。
 
 ---
 

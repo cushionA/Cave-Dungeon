@@ -168,6 +168,8 @@ class AssetProductionTests(unittest.TestCase):
         with sqlite3.connect(db.DB_PATH) as connection:
             self.assertEqual((legacy_path, "pending"), connection.execute(
                 "select expected_path, status from pending_assets where asset_id = 'legacy'").fetchone())
+        manifest = json.loads((self.root / "designs" / "asset-manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(legacy_path, {entry["id"]: entry for entry in manifest}["legacy"].get("path"))
 
     def test_unmounted_library_retains_its_entries_while_other_library_updates(self):
         one, two = self.root / "one", self.root / "two"

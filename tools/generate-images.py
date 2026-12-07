@@ -15,6 +15,7 @@ Usage:
 import builtins
 import contextlib
 import filecmp
+import importlib.util
 import json
 import os
 import shutil
@@ -53,6 +54,14 @@ NOTEBOOK_DIR = PROJECT_ROOT / "notebooks" / "asset_gen"
 DB_PATH = PROJECT_ROOT / "feature-log.db"
 
 IMAGE_ASSET_TYPES = {"Sprite", "Texture", "sprite", "texture", "Image", "image"}
+
+
+def _feature_db():
+    """The asset manifest helpers in feature-db.py. Loaded on demand to keep the import cheap."""
+    spec = importlib.util.spec_from_file_location("feature_db", SCRIPT_DIR / "feature-db.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def _get_api():
@@ -573,6 +582,7 @@ def install_images(assets, sources, project):
     with contextlib.closing(sqlite3.connect(DB_PATH)) as db, db:
         db.execute("BEGIN IMMEDIATE")
         copies = []
+        new_paths = []
         for asset in assets:
             asset_id, path = asset["asset_id"], asset["expected_path"]
             row = db.execute("SELECT expected_path, status FROM pending_assets WHERE asset_id = ?", (asset_id,)).fetchone()
@@ -590,6 +600,7 @@ def install_images(assets, sources, project):
 
             if not row[0]:
                 db.execute("UPDATE pending_assets SET expected_path = ? WHERE asset_id = ?", (path, asset_id))
+                new_paths.append(asset_id)
 
         for source, destination in copies:
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -603,6 +614,10 @@ def install_images(assets, sources, project):
                     output.close()
                     destination.unlink(missing_ok=True)
                     raise
+
+        # Written last so that a failed copy leaves the shared list unchanged.
+        if new_paths:
+            _feature_db().sync_asset_manifest(db, new_paths, root=PROJECT_ROOT)
 
 
 def run(asset_ids=None):

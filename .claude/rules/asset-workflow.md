@@ -8,6 +8,7 @@ description: Asset placeholder, Addressable management, and binding workflow rul
 - アセットが未準備の場合、プレースホルダーで実装を進める
 - プレースホルダーGameObjectには `[PLACEHOLDER]` プレフィックスを付ける
   - 例: `[PLACEHOLDER]PlayerCharacter`
+- 仮素材のファイルは名前を `PLACEHOLDER_` で始める（リリースの仮素材検査がファイル名で見分ける）
 - `PlaceholderAsset` コンポーネントを付与して管理情報を記録する
 - プレースホルダーのビジュアル:
   - Sprite: マゼンタ色の四角形
@@ -18,6 +19,7 @@ description: Asset placeholder, Addressable management, and binding workflow rul
 ## アセット要求リスト
 - 新機能実装時、必要アセットを `instruction-formats/asset-request.md` フォーマットで記録
 - 各アセットにID、タイプ、説明、フォーマット、優先度、Addressableアドレスを記載
+- 差し替え待ちの素材は `designs/asset-manifest.json` が正本。`python tools/feature-db.py add-asset` で登録すると、ローカルの DB と一覧ファイルの両方に入る。一覧ファイルはコミットして共有する。仮素材を新しく作ったときも登録する（項目と取り込み方は [/bind-assets](../skills/bind-assets/SKILL.md)）
 
 ## アセット配置先の命名規則
 ```
@@ -35,12 +37,12 @@ Assets/
 ## 本番アセット差替え手順
 1. アセットを上記ディレクトリ規則に従って配置
 2. Addressableに登録（適切なグループ・ラベル・アドレスを設定）
-3. `/bind-assets` を実行
-4. 配置図の対象プロパティを差し替え、シーンまたはPrefabに保存した参照を確認
-5. `[PLACEHOLDER]` プレフィックスを除去
+3. `/bind-assets` を実行（差し替え待ちは `designs/asset-manifest.json` を取り込んで確認する）
+4. 一覧の差し替え先（`target`）を差し替え、シーンまたはPrefabに保存した参照を確認
+5. `[PLACEHOLDER]` プレフィックスと、ファイル名の `PLACEHOLDER_` を除去
 6. PlaceholderAssetコンポーネントを削除
 7. `placeholder` ラベルを除去
-8. 確認できた素材を `python tools/feature-db.py bind <asset_id>` で完了にする。ファイルのコピー時点では差替え待ちとして追跡する。
+8. 確認できた素材を `python tools/feature-db.py bind <asset_id>` で完了にする。一覧ファイルも差し替え済みになるので、アセットと一緒にコミットする。ファイルのコピー時点では差替え待ちとして追跡する。
 
 ---
 

@@ -12,9 +12,14 @@ Usage:
   python feature-db.py check-call-path-references  # Check Git-tracked files and C# identifier references in connected steps
   python feature-db.py call-paths [name]             # Show implementation, connection, evidence and stale paths
   python feature-db.py list [--status <status>] [--section <id>]  # List features
-  python feature-db.py add-asset ID FEATURE TYPE DESCRIPTION [--path PATH] [--target OBJECT COMPONENT PROPERTY]
+  python feature-db.py add-asset ID FEATURE TYPE DESCRIPTION [--path PATH] [--placeholder PATH]
+                       [--target OBJECT COMPONENT PROPERTY] [--target-file PATH]
   python feature-db.py assets [--status pending|placed]  # List assets
   python feature-db.py bind <asset_id>               # Mark asset as placed
+  python feature-db.py import-assets --file designs/asset-manifest.json [--create-missing-features]
+  python feature-db.py export-assets [--file designs/asset-manifest.json]  # Add local DB assets to the manifest
+
+designs/asset-manifest.json is the shared list of assets. add-asset and bind update it together with the DB.
   python feature-db.py summary                       # Overall summary
 """
 import argparse
@@ -37,6 +42,13 @@ CALL_PATH_STATES = {
     'verification': {'unverified', 'compiled', 'logic_tested', 'runtime_tested'},
 }
 CALL_PATH_STEP_KINDS = {'entry', 'call', 'event', 'read', 'write', 'update', 'output'}
+
+ASSET_MANIFEST = Path('designs') / 'asset-manifest.json'
+ASSET_STATUSES = ('pending', 'placed')
+ASSET_PRIORITIES = ('high', 'medium', 'low')
+ASSET_FIELDS = ('id', 'feature', 'type', 'description', 'priority', 'format', 'path', 'placeholder', 'target', 'status')
+ASSET_TARGET_FIELDS = ('file', 'object', 'component', 'property')
+ASSET_ADDED_COLUMNS = ('placeholder', 'target_file')
 
 def get_connection():
     conn = sqlite3.connect(DB_PATH)
@@ -61,8 +73,18 @@ def get_connection():
             FOREIGN KEY (feature_id) REFERENCES features(id) ON DELETE CASCADE
         )
     """)
+    _migrate_pending_assets(conn)
     conn.commit()
     return conn
+
+
+def _migrate_pending_assets(conn):
+    """Add the manifest columns to an asset table created by an older version."""
+    columns = {row[1] for row in conn.execute('PRAGMA table_info(pending_assets)')}
+    if columns:
+        for column in ASSET_ADDED_COLUMNS:
+            if column not in columns:
+                conn.execute(f'ALTER TABLE pending_assets ADD COLUMN {column} TEXT')
 
 def _call_path_relative(value):
     if not isinstance(value, str) or not value.strip():
@@ -195,23 +217,28 @@ def _validate_call_path_manifest(entries, resolve_file):
     return validated
 
 
+def _feature_ids(conn, names, create_missing_features):
+    names = list(dict.fromkeys(names))
+    if create_missing_features:
+        conn.executemany(
+            'INSERT INTO features(name) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM features WHERE name=?)',
+            ((name, name) for name in names),
+        )
+    feature_ids = {}
+    for name in names:
+        feature = conn.execute('SELECT id FROM features WHERE name=?', (name,)).fetchone()
+        if feature is None:
+            raise ValueError(f"Feature '{name}' not found")
+        feature_ids[name] = feature[0]
+    return feature_ids
+
+
 def import_call_paths(entries, *, create_missing_features=False):
     validated = _validate_call_path_manifest(entries, _call_path_file)
-    feature_names = dict.fromkeys(name for name, _ in validated)
     conn = get_connection()
     try:
         with conn:
-            if create_missing_features:
-                conn.executemany(
-                    'INSERT INTO features(name) SELECT ? WHERE NOT EXISTS (SELECT 1 FROM features WHERE name=?)',
-                    ((name, name) for name in feature_names),
-                )
-            feature_ids = {}
-            for name in feature_names:
-                feature = conn.execute('SELECT id FROM features WHERE name=?', (name,)).fetchone()
-                if feature is None:
-                    raise ValueError(f"Feature '{name}' not found")
-                feature_ids[name] = feature['id']
+            feature_ids = _feature_ids(conn, (name for name, _ in validated), create_missing_features)
             for name, payload in validated:
                 _upsert_call_path(conn, feature_ids[name], payload)
     finally:
@@ -380,6 +407,8 @@ def init_db():
             format TEXT,
             priority TEXT DEFAULT 'medium' CHECK(priority IN ('high', 'medium', 'low')),
             expected_path TEXT,
+            placeholder TEXT,
+            target_file TEXT,
             target_gameobject TEXT,
             target_component TEXT,
             target_property TEXT,
@@ -518,7 +547,7 @@ def list_assets(status=None):
     if status:
         query += " WHERE pa.status = ?"
         params.append(status)
-    query += " ORDER BY pa.priority DESC, pa.asset_id"
+    query += " ORDER BY CASE pa.priority WHEN 'high' THEN 0 WHEN 'medium' THEN 1 ELSE 2 END, pa.asset_id"
 
     assets = conn.execute(query, params).fetchall()
 
@@ -536,7 +565,11 @@ def list_assets(status=None):
         if path:
             availability = 'ready' if (PROJECT_ROOT / path).is_file() else 'missing'
             print(f"  File: {path} ({availability})")
+        if a["placeholder"]:
+            print(f"  Placeholder: {a['placeholder']}")
         print("  Target: " + (" / ".join(part or "?" for part in target) if any(target) else "(unspecified)"))
+        if a["target_file"]:
+            print(f"  In: {a['target_file']}")
 
     pending = sum(1 for a in assets if a['status'] == 'pending')
     placed = sum(1 for a in assets if a['status'] == 'placed')
@@ -544,21 +577,27 @@ def list_assets(status=None):
     conn.close()
 
 def add_asset(asset_id, feature_name, asset_type, description, format_str=None, priority='medium',
-              expected_path=None, target_go=None, target_comp=None, target_prop=None):
+              expected_path=None, target_go=None, target_comp=None, target_prop=None,
+              placeholder=None, target_file=None):
     conn = get_connection()
-    feature = conn.execute("SELECT id FROM features WHERE name=?", (feature_name,)).fetchone()
-    if not feature:
-        print(f"Error: Feature '{feature_name}' not found", file=sys.stderr)
-        sys.exit(1)
-
     try:
-        conn.execute("""
-            INSERT INTO pending_assets (asset_id, feature_id, asset_type, description, format, priority,
-                                        expected_path, target_gameobject, target_component, target_property)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (asset_id, feature['id'], asset_type, description, format_str, priority,
-              expected_path, target_go, target_comp, target_prop))
-        conn.commit()
+        feature = conn.execute("SELECT id FROM features WHERE name=?", (feature_name,)).fetchone()
+        if not feature:
+            print(f"Error: Feature '{feature_name}' not found", file=sys.stderr)
+            sys.exit(1)
+        if any(entry['id'] == asset_id for entry in _read_asset_manifest(asset_manifest_path())):
+            print(f"Error: Asset '{asset_id}' is already in {ASSET_MANIFEST.as_posix()}. "
+                  "Run import-assets to load the shared list.", file=sys.stderr)
+            sys.exit(1)
+        with conn:
+            conn.execute("""
+                INSERT INTO pending_assets (asset_id, feature_id, asset_type, description, format, priority,
+                                            expected_path, placeholder, target_file,
+                                            target_gameobject, target_component, target_property)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (asset_id, feature['id'], asset_type, description, format_str, priority,
+                  expected_path, placeholder, target_file, target_go, target_comp, target_prop))
+            sync_asset_manifest(conn, [asset_id])
         print(f"Added asset: {asset_id}")
     except sqlite3.IntegrityError:
         print(f"Error: Asset '{asset_id}' already exists", file=sys.stderr)
@@ -568,16 +607,195 @@ def add_asset(asset_id, feature_name, asset_type, description, format_str=None, 
 
 def bind_asset(asset_id):
     conn = get_connection()
-    result = conn.execute("""
-        UPDATE pending_assets SET status='placed', placed_at=datetime('now') WHERE asset_id=?
-    """, (asset_id,))
-    conn.commit()
-    if result.rowcount == 0:
-        print(f"Error: Asset '{asset_id}' not found", file=sys.stderr)
-        sys.exit(1)
-    else:
+    try:
+        with conn:
+            result = conn.execute("""
+                UPDATE pending_assets SET status='placed', placed_at=datetime('now') WHERE asset_id=?
+            """, (asset_id,))
+            if result.rowcount == 0:
+                print(f"Error: Asset '{asset_id}' not found. "
+                      f"Run import-assets if it is listed in {ASSET_MANIFEST.as_posix()}.", file=sys.stderr)
+                sys.exit(1)
+            sync_asset_manifest(conn, [asset_id])
         print(f"Bound asset: {asset_id}")
-    conn.close()
+    finally:
+        conn.close()
+
+
+def asset_manifest_path(root=None):
+    return Path(PROJECT_ROOT if root is None else root) / ASSET_MANIFEST
+
+
+def _asset_text(value, label):
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f'Asset {label} must be a nonempty string when present')
+    return value
+
+
+def _asset_path(value, label):
+    value = _asset_text(value, label)
+    if value is None:
+        return None
+    path = Path(value)
+    if path.is_absolute() or path.drive or '..' in path.parts:
+        raise ValueError(f'Asset {label} must be a project-relative path: {value}')
+    return path.as_posix()
+
+
+def _validate_asset(entry):
+    """Return the entry in manifest form: fixed key order, absent values omitted."""
+    if not isinstance(entry, dict):
+        raise ValueError('Each asset must be a JSON object')
+    unknown = sorted(set(entry) - set(ASSET_FIELDS))
+    if unknown:
+        raise ValueError(f'Unknown asset fields: {", ".join(unknown)}')
+    asset = {}
+    for field in ('id', 'feature', 'type', 'description'):
+        if _asset_text(entry.get(field), field) is None:
+            raise ValueError(f'Asset {field} must be a nonempty string')
+        asset[field] = entry[field]
+    asset['priority'] = entry.get('priority', 'medium')
+    if asset['priority'] not in ASSET_PRIORITIES:
+        raise ValueError(f'Asset priority must be one of {list(ASSET_PRIORITIES)}: {asset["id"]}')
+    values = {'format': _asset_text(entry.get('format'), 'format'),
+              'path': _asset_path(entry.get('path'), 'path'),
+              'placeholder': _asset_path(entry.get('placeholder'), 'placeholder')}
+    asset.update((field, value) for field, value in values.items() if value is not None)
+    target = entry.get('target')
+    if target is not None:
+        if not isinstance(target, dict) or not set(target) <= set(ASSET_TARGET_FIELDS):
+            raise ValueError(f'Asset target must be an object with {list(ASSET_TARGET_FIELDS)}: {asset["id"]}')
+        parts = {'file': _asset_path(target.get('file'), 'target file')}
+        parts.update((field, _asset_text(target.get(field), f'target {field}')) for field in ASSET_TARGET_FIELDS[1:])
+        parts = {field: value for field, value in parts.items() if value is not None}
+        if parts:
+            asset['target'] = parts
+    if entry.get('status') not in ASSET_STATUSES:
+        raise ValueError(f'Asset status must be one of {list(ASSET_STATUSES)}: {asset["id"]}')
+    asset['status'] = entry['status']
+    return asset
+
+
+def _validate_asset_manifest(entries):
+    if not isinstance(entries, list):
+        raise ValueError('Asset manifest must be a list of asset objects')
+    assets = [_validate_asset(entry) for entry in entries]
+    seen = set()
+    for asset in assets:
+        if asset['id'] in seen:
+            raise ValueError(f"Duplicate asset in manifest: {asset['id']}")
+        seen.add(asset['id'])
+    return assets
+
+
+def _read_asset_manifest(path):
+    if not path.is_file():
+        return []
+    with open(path, encoding='utf-8-sig') as manifest_file:
+        return _validate_asset_manifest(json.load(manifest_file))
+
+
+def _write_asset_manifest(path, assets):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + '.tmp')
+    with open(temporary, 'w', encoding='utf-8', newline='\n') as manifest_file:
+        manifest_file.write(json.dumps(assets, ensure_ascii=False, indent=2) + '\n')
+    os.replace(temporary, path)
+
+
+def _database_assets(conn, asset_ids=None):
+    query = """
+        SELECT pa.asset_id, f.name, pa.asset_type, pa.description, pa.priority, pa.format, pa.expected_path,
+               pa.placeholder, pa.target_file, pa.target_gameobject, pa.target_component, pa.target_property,
+               pa.status
+        FROM pending_assets pa JOIN features f ON pa.feature_id = f.id
+    """
+    params = []
+    if asset_ids is not None:
+        query += f" WHERE pa.asset_id IN ({','.join('?' for _ in asset_ids)})"
+        params = list(asset_ids)
+    assets = []
+    for row in conn.execute(query + ' ORDER BY pa.asset_id', params):
+        (asset_id, feature, asset_type, description, priority, format_str, path, placeholder,
+         target_file, target_object, target_component, target_property, status) = row
+        target = dict(zip(ASSET_TARGET_FIELDS, (target_file, target_object, target_component, target_property)))
+        assets.append(_validate_asset({
+            'id': asset_id, 'feature': feature, 'type': asset_type, 'description': description,
+            'priority': priority or 'medium', 'format': format_str, 'path': path, 'placeholder': placeholder,
+            'target': target, 'status': status,
+        }))
+    return assets
+
+
+def _merge_assets(manifest, assets):
+    """Replace manifest entries with the same id and append the rest, keeping the manifest order."""
+    merged = list(manifest)
+    index = {asset['id']: position for position, asset in enumerate(merged)}
+    for asset in assets:
+        if asset['id'] in index:
+            merged[index[asset['id']]] = asset
+        else:
+            index[asset['id']] = len(merged)
+            merged.append(asset)
+    return merged
+
+
+def sync_asset_manifest(conn, asset_ids, root=None):
+    """Write the given database assets into the shared manifest. Call inside the transaction that changed them."""
+    _migrate_pending_assets(conn)
+    path = asset_manifest_path(root)
+    _write_asset_manifest(path, _merge_assets(_read_asset_manifest(path), _database_assets(conn, asset_ids)))
+
+
+def import_assets(entries, *, create_missing_features=False):
+    """Load the shared manifest into the database. The manifest wins for every asset it lists."""
+    assets = _validate_asset_manifest(entries)
+    conn = get_connection()
+    try:
+        with conn:
+            feature_ids = _feature_ids(conn, (asset['feature'] for asset in assets), create_missing_features)
+            for asset in assets:
+                target = asset.get('target', {})
+                conn.execute("""
+                    INSERT INTO pending_assets (asset_id, feature_id, asset_type, description, format, priority,
+                        expected_path, placeholder, target_file, target_gameobject, target_component,
+                        target_property, status, placed_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 'placed' THEN datetime('now') END)
+                    ON CONFLICT(asset_id) DO UPDATE SET
+                        feature_id=excluded.feature_id, asset_type=excluded.asset_type,
+                        description=excluded.description, format=excluded.format, priority=excluded.priority,
+                        expected_path=excluded.expected_path, placeholder=excluded.placeholder,
+                        target_file=excluded.target_file, target_gameobject=excluded.target_gameobject,
+                        target_component=excluded.target_component, target_property=excluded.target_property,
+                        status=excluded.status,
+                        placed_at=CASE WHEN excluded.status = 'placed'
+                                       THEN COALESCE(pending_assets.placed_at, excluded.placed_at) END
+                """, (asset['id'], feature_ids[asset['feature']], asset['type'], asset['description'],
+                      asset.get('format'), asset['priority'], asset.get('path'), asset.get('placeholder'),
+                      target.get('file'), target.get('object'), target.get('component'), target.get('property'),
+                      asset['status'], asset['status']))
+            listed = {asset['id'] for asset in assets}
+            local_only = [row[0] for row in conn.execute('SELECT asset_id FROM pending_assets')
+                          if row[0] not in listed]
+    finally:
+        conn.close()
+    print(f'Imported {len(assets)} assets')
+    if local_only:
+        print(f'{len(local_only)} assets exist only in the local DB. Run export-assets to share them.')
+
+
+def export_assets(path=None):
+    """Add every database asset to the manifest. Entries that only the manifest lists are kept."""
+    path = asset_manifest_path() if path is None else Path(path)
+    conn = get_connection()
+    try:
+        assets = _database_assets(conn)
+    finally:
+        conn.close()
+    _write_asset_manifest(path, _merge_assets(_read_asset_manifest(path), assets))
+    print(f'Exported {len(assets)} assets to {path}')
 
 def summary():
     conn = get_connection()
@@ -726,11 +944,24 @@ def main():
         parser.add_argument("--path")
         parser.add_argument("--format")
         parser.add_argument("--target", nargs=3, metavar=("OBJECT", "COMPONENT", "PROPERTY"))
+        parser.add_argument("--placeholder", help="The placeholder file that stands in for this asset")
+        parser.add_argument("--target-file", help="The scene, prefab or asset that holds the target object")
         args = parser.parse_args(sys.argv[2:])
         add_asset(args.id, args.feature, args.type, args.description, args.format, args.priority,
-                  args.path, *(args.target or (None, None, None)))
+                  args.path, *(args.target or (None, None, None)),
+                  placeholder=args.placeholder, target_file=args.target_file)
     elif cmd == 'bind':
         bind_asset(sys.argv[2])
+    elif cmd == 'import-assets':
+        options = sys.argv[4:]
+        if len(sys.argv) < 4 or sys.argv[2] != '--file' or options not in ([], ['--create-missing-features']):
+            raise ValueError('Usage: feature-db.py import-assets --file <JSON> [--create-missing-features]')
+        with open(sys.argv[3], encoding='utf-8-sig') as manifest_file:
+            import_assets(json.load(manifest_file), create_missing_features=bool(options))
+    elif cmd == 'export-assets':
+        if len(sys.argv) not in (2, 4) or (len(sys.argv) == 4 and sys.argv[2] != '--file'):
+            raise ValueError('Usage: feature-db.py export-assets [--file <JSON>]')
+        export_assets(sys.argv[3] if len(sys.argv) == 4 else None)
     elif cmd == 'summary':
         summary()
     else:
