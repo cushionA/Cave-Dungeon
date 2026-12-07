@@ -143,4 +143,43 @@ yaml "$scene_group" "$scene_entries
 $schema_ref"
 expect_validation_error "found 2" --dev --scene "$bootstrap"
 bash "$HOOK" --release --scene "$travel"
+
+# #318: placeholder files are marked by the PLACEHOLDER_ prefix, not "[PLACEHOLDER]".
+expect_placeholder() {
+    local asset="$1" output status=0
+    shift
+    output=$(bash "$HOOK" "$@" 2>&1) || status=$?
+    if [[ "$status" != 1 || "$output" != *"[PLACEHOLDER] $asset"* ]]; then
+        printf 'Expected placeholder: %s\nOutput: %s\n' "$asset" "$output" >&2
+        exit 1
+    fi
+}
+music_scene=Assets/Scenes/Music.unity
+audio=Assets/Audio/PLACEHOLDER_Theme.ogg
+renamed_audio=Assets/Audio/Theme.ogg
+info=Assets/Data/Info.asset
+guid_audio=7123456789abcdef0123456789abcdef
+guid_info=8123456789abcdef0123456789abcdef
+mkdir -p Assets/Audio Assets/Data
+# Audio is not YAML, so only the file name can mark it.
+printf 'OggS\0placeholder' > "$audio"
+mark "$audio" "$guid_audio"
+yaml "$music_scene" "  m_Name: Music
+  m_audioClip: {fileID: 8300000, guid: $guid_audio, type: 3}"
+expect_placeholder "$audio" --release --scene "$music_scene"
+bash "$HOOK" --dev --scene "$music_scene"
+mv "$audio" "$renamed_audio"
+mv "$audio.meta" "$renamed_audio.meta"
+bash "$HOOK" --release --scene "$music_scene"
+
+mark "$info" "$guid_info"
+yaml "$music_scene" "  m_Name: Music
+  m_Info: {fileID: 11400000, guid: $guid_info, type: 2}"
+yaml "$info" '  m_Name: PLACEHOLDER_Info'
+expect_placeholder "$info" --release --scene "$music_scene"
+yaml "$info" '  m_Name: Info'
+bash "$HOOK" --release --scene "$music_scene"
+yaml "$music_scene" "      propertyPath: m_Name
+      value: PLACEHOLDER_Override"
+expect_placeholder "$music_scene" --release --scene "$music_scene"
 echo "Build scene placeholder and expedition catalog checks passed."

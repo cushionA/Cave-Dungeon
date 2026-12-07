@@ -14,9 +14,16 @@ EXPEDITION_BOOTSTRAP = Path("Assets/Scenes/ExpeditionBootstrap.unity")
 EXPEDITION_SCENE_LOADING = Path("Assets/MyAsset/Runtime/Streaming/ExpeditionSceneLoading.cs")
 # Extra scenes are checked only in the groups that own the expedition routes.
 EXPEDITION_SCENE_GROUPS = {"Expedition_Scenes", "Stage_PassageA", "Stage_PassageB"}
+# Scene objects use "[PLACEHOLDER] Name"; placeholder files use the "PLACEHOLDER_" prefix (#318, #320).
 PLACEHOLDER = re.compile(
-    rb"""(?m)^[ \t]*(?:m_Name:|propertyPath:[ \t]*m_Name\r?\n[ \t]*value:)[ \t]*['"]?\[PLACEHOLDER\]"""
+    rb"""(?m)^[ \t]*(?:m_Name:|propertyPath:[ \t]*m_Name\r?\n[ \t]*value:)[ \t]*['"]?(?:\[PLACEHOLDER\]|PLACEHOLDER_)"""
 )
+PLACEHOLDER_FILE_PREFIX = "PLACEHOLDER_"
+
+
+def is_placeholder(asset, text):
+    """Match the file name first so that audio and images without YAML are found too."""
+    return asset.name.startswith(PLACEHOLDER_FILE_PREFIX) or bool(PLACEHOLDER.search(text))
 
 
 def enabled_scenes():
@@ -133,7 +140,7 @@ def selected_dependencies(scenes):
             text = header + stream.read() if header.startswith(b"%YAML") else b""
         if not text and asset.suffix in {".unity", ".prefab"}:
             raise ValueError(f"Expected a Unity text-serialized scene or prefab: {asset}")
-        if PLACEHOLDER.search(text):
+        if is_placeholder(asset, text):
             yield asset
 
         meta = asset.with_suffix(asset.suffix + ".meta")
