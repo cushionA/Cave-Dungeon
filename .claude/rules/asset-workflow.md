@@ -212,7 +212,6 @@ Addressables.Release(handle);
 
 以下のEditor専用ツールでは `AssetDatabase` の使用を継続する:
 - `StageBuilder.cs` — ステージシーン構築（Editorメニュー操作）
-- `EventSceneBuilder.cs` — イベントシーン構築
 - `TemplateManager.cs` — テンプレートプレハブ参照
 - `AnimatorBuilder.cs` — AnimatorController生成
 - `SceneDescriptor.cs` — シーン解析
