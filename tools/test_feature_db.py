@@ -588,6 +588,51 @@ class AssetManifestTests(unittest.TestCase):
         self.assertIn("1 assets had local values replaced by the manifest: title-theme", output)
         self.assertEqual("placed", self.database_rows()[0][1])
 
+    def test_asset_registration_rejects_invalid_values_before_writing(self):
+        for override in ({"path": "../outside.ogg"}, {"description": ""}):
+            entry = dict(self.entry, **override)
+            with self.subTest(override=override), self.assertRaises(ValueError):
+                self.register(entry)
+        self.assertEqual([], self.database_rows())
+        self.assertFalse(self.manifest.exists())
+
+        self.capture(feature_db.add_asset, "cave-ambience", "Audio", "Audio", "洞窟の環境音", "", "low",
+                     None, "", "", "")
+        self.assertEqual([{"id": "cave-ambience", "feature": "Audio", "type": "Audio", "description": "洞窟の環境音",
+                           "priority": "low", "status": "pending"}], self.manifest_entries())
+        with contextlib.closing(sqlite3.connect(feature_db.DB_PATH)) as other:
+            self.assertEqual((None, None), other.execute(
+                "SELECT format, target_gameobject FROM pending_assets WHERE asset_id = 'cave-ambience'").fetchone())
+
+    def add_legacy_row(self, asset_id, path, status="pending"):
+        """A row written by an older version, which stored blanks for omitted values and checked no paths."""
+        with contextlib.closing(sqlite3.connect(feature_db.DB_PATH)) as other, other:
+            other.execute("""
+                INSERT INTO pending_assets (asset_id, feature_id, asset_type, description, format, expected_path,
+                                            target_gameobject, target_component, target_property, status)
+                SELECT ?, id, 'Audio', '古い素材', '', ?, '', '', '', ? FROM features WHERE name = 'Audio'
+            """, (asset_id, path, status))
+
+    def test_legacy_asset_rows_export_blanks_as_absent_and_invalid_rows_name_the_fix(self):
+        self.add_legacy_row("blank", "Assets/Audio/blank.ogg")
+        self.add_legacy_row("outside", "/outside.ogg", status="placed")
+        with self.assertRaisesRegex(ValueError, "outside.*import-assets"):
+            feature_db.export_assets()
+        with self.assertRaisesRegex(ValueError, "outside.*import-assets"):
+            feature_db.bind_asset("outside")
+
+        fixed = {"id": "outside", "feature": "Audio", "type": "Audio", "description": "古い素材",
+                 "priority": "medium", "path": "Assets/Audio/outside.ogg", "status": "pending"}
+        output = self.capture(feature_db.import_assets, [fixed])
+        self.assertIn("replaced by the manifest: outside", output)
+        self.assertIn("stay placed although the manifest lists them as pending: outside", output)
+        self.capture(feature_db.export_assets)
+        self.assertEqual([
+            {"id": "blank", "feature": "Audio", "type": "Audio", "description": "古い素材",
+             "priority": "medium", "path": "Assets/Audio/blank.ogg", "status": "pending"},
+            dict(fixed, status="placed"),
+        ], self.manifest_entries())
+
     def placeholder_project(self):
         audio = self.root / "Assets" / "Audio"
         audio.mkdir(parents=True)

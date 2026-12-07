@@ -17874,10 +17874,10 @@
       "tests": [
         "tools/test_asset_production.py"
       ],
-      "notes": "[P2][素材制作] 生成物の取得では配置パスを記録し、差替えを明示的に確認した素材だけをbindで完了にする。回帰テストは配置後のpending、確認後のplaced、旧行と独立素材の扱いを検証した。\n改修前の調査。静的確認と隔離環境での再現。generate-images.fetch はコピーの直後に feature-db bind を呼ぶ。音声・再利用画像にも同じ手順が記載される。指定オブジェクトの参照を差し替える /bind-assets は pending だけを対象にするため、コピー済み素材が作業から外れる。ファイルのある仮プロジェクトで Unity 上の変更なしに placed となり pending 検索から消えることを確認。受入条件は制作済みで未接続の素材を一覧で追跡し、参照の差替えと確認が終わって初めて完了すること。参照先のない独立素材にも対応する。\n2026-12-07 再検証: 差し替え待ちの素材一覧（designs/asset-manifest.json）の導入と一覧表示の優先度順の修正のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 のレビュー対応）: 一覧ファイルを DB の確定後に書く変更、取り込み時の上書きの報告、一覧にない仮素材の検査の追加のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 の2回目のレビュー対応）: 画像配置後の一覧ファイルの書き込み失敗で export-assets を案内する変更のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証: 取り込みで placed を pending に戻さない変更のあと、関連するテストを再実行してすべて成功。",
+      "notes": "[P2][素材制作] 生成物の取得では配置パスを記録し、差替えを明示的に確認した素材だけをbindで完了にする。回帰テストは配置後のpending、確認後のplaced、旧行と独立素材の扱いを検証した。\n改修前の調査。静的確認と隔離環境での再現。generate-images.fetch はコピーの直後に feature-db bind を呼ぶ。音声・再利用画像にも同じ手順が記載される。指定オブジェクトの参照を差し替える /bind-assets は pending だけを対象にするため、コピー済み素材が作業から外れる。ファイルのある仮プロジェクトで Unity 上の変更なしに placed となり pending 検索から消えることを確認。受入条件は制作済みで未接続の素材を一覧で追跡し、参照の差替えと確認が終わって初めて完了すること。参照先のない独立素材にも対応する。\n2026-12-07 再検証: 差し替え待ちの素材一覧（designs/asset-manifest.json）の導入と一覧表示の優先度順の修正のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 のレビュー対応）: 一覧ファイルを DB の確定後に書く変更、取り込み時の上書きの報告、一覧にない仮素材の検査の追加のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 の2回目のレビュー対応）: 画像配置後の一覧ファイルの書き込み失敗で export-assets を案内する変更のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証: 取り込みで placed を pending に戻さない変更のあと、関連するテストを再実行してすべて成功。\n2026-12-07 再検証: 一覧に書けない値を DB に書く前に拒否する変更のあと、関連するテストを再実行してすべて成功。",
       "verification_hashes": {
-        ".claude/skills/bind-assets/SKILL.md": "bc36d3d1742cab8c7e3d6cbdcb2225d064b3da9d744fa3c34aca418aa486b7dd",
-        "tools/feature-db.py": "9bc92aa834a495acd15a84a5a19e82c6fe886942e9ff8e26153538b1fafd9236",
+        ".claude/skills/bind-assets/SKILL.md": "b15d3caa97c5ba8bf39c0a3d5ab56c9a0864d1d1bbd5a27a55bba08ed97b37cf",
+        "tools/feature-db.py": "d6e0f1cbbda60b30d2cd1c00f7432a01a416efa9716c774f9a9ace211e1ef6b6",
         "tools/generate-images.py": "cd26b62327b9dae0d6e9e5a11fa473e835d7d41753df2661452e449335d9a3d1",
         "tools/test_asset_production.py": "1b1b2f884612570d3374c7128c25c850fffd903e74cf816eaeb0ffda33a0f278"
       }
@@ -17916,11 +17916,11 @@
       "tests": [
         "tools/test_asset_production.py"
       ],
-      "notes": "[P2][素材制作] 現行登録コマンドを通したSQLiteへの配置パス・GameObject・コンポーネント・プロパティの保存と、pending一覧への表示を検証した。対象未指定の旧行も表示する。\n改修前の調査。静的確認とCLIでの再現。指示書のPlacement Mapはパス・対象オブジェクト・部品・プロパティを指定するが、create-featureの登録例はこれを渡さない。全項目を --path と --target で明示した例でも、DBへの保存と get の表示は正常だが、bind-assets が参照する assets --status pending は4欄すべてを省く。受入条件は配置図付きの要求を通常の登録手順で渡し、差替え時にも同じパスと対象プロパティを一意に取得できること。旧行の未指定値も扱う。\n2026-12-07 再検証: 差し替え待ちの素材一覧（designs/asset-manifest.json）の導入と一覧表示の優先度順の修正のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 のレビュー対応）: 一覧ファイルを DB の確定後に書く変更、取り込み時の上書きの報告、一覧にない仮素材の検査の追加のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 の2回目のレビュー対応）: 画像配置後の一覧ファイルの書き込み失敗で export-assets を案内する変更のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証: 取り込みで placed を pending に戻さない変更のあと、関連するテストを再実行してすべて成功。",
+      "notes": "[P2][素材制作] 現行登録コマンドを通したSQLiteへの配置パス・GameObject・コンポーネント・プロパティの保存と、pending一覧への表示を検証した。対象未指定の旧行も表示する。\n改修前の調査。静的確認とCLIでの再現。指示書のPlacement Mapはパス・対象オブジェクト・部品・プロパティを指定するが、create-featureの登録例はこれを渡さない。全項目を --path と --target で明示した例でも、DBへの保存と get の表示は正常だが、bind-assets が参照する assets --status pending は4欄すべてを省く。受入条件は配置図付きの要求を通常の登録手順で渡し、差替え時にも同じパスと対象プロパティを一意に取得できること。旧行の未指定値も扱う。\n2026-12-07 再検証: 差し替え待ちの素材一覧（designs/asset-manifest.json）の導入と一覧表示の優先度順の修正のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 のレビュー対応）: 一覧ファイルを DB の確定後に書く変更、取り込み時の上書きの報告、一覧にない仮素材の検査の追加のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 の2回目のレビュー対応）: 画像配置後の一覧ファイルの書き込み失敗で export-assets を案内する変更のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証: 取り込みで placed を pending に戻さない変更のあと、関連するテストを再実行してすべて成功。\n2026-12-07 再検証: 一覧に書けない値を DB に書く前に拒否する変更のあと、関連するテストを再実行してすべて成功。",
       "verification_hashes": {
-        ".claude/skills/bind-assets/SKILL.md": "bc36d3d1742cab8c7e3d6cbdcb2225d064b3da9d744fa3c34aca418aa486b7dd",
+        ".claude/skills/bind-assets/SKILL.md": "b15d3caa97c5ba8bf39c0a3d5ab56c9a0864d1d1bbd5a27a55bba08ed97b37cf",
         ".claude/skills/create-feature/SKILL.md": "c8bc300acdbd77cd241bbb96682fba5153ba27fa734dbba995dbceee730cf7ae",
-        "tools/feature-db.py": "9bc92aa834a495acd15a84a5a19e82c6fe886942e9ff8e26153538b1fafd9236",
+        "tools/feature-db.py": "d6e0f1cbbda60b30d2cd1c00f7432a01a416efa9716c774f9a9ace211e1ef6b6",
         "tools/test_asset_production.py": "1b1b2f884612570d3374c7128c25c850fffd903e74cf816eaeb0ffda33a0f278"
       }
     }
@@ -18079,10 +18079,10 @@
       "tests": [
         "tools/test_asset_production.py"
       ],
-      "notes": "[P2][素材制作] 隔離SQLiteへ旧スクリプトを引数なし・不明な親・不完全な配置図・正当な要求で実行した。無指定時は正規入口を示して終了コード2。現行機能の有効な依頼のみ登録された。\n改修前の調査。静的確認と隔離DBでの実行。現行マニフェストの全親機能を復元し、ツール一覧が「アセット登録」と案内するスクリプトを実行。ハードコードされたBLADE TRIGGER用の親機能23名はすべて未登録で、53件失敗・DBへの挿入0件なのに終了コード0で登録完了と表示された。受入条件は現行の素材要求を登録する入口を案内し、依存機能不足を含む失敗を成功と区別できること。過去の別作品専用データを現行DBへ一律に投入しない。\n2026-12-07 再検証: 差し替え待ちの素材一覧（designs/asset-manifest.json）の導入と一覧表示の優先度順の修正のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 のレビュー対応）: 一覧ファイルを DB の確定後に書く変更、取り込み時の上書きの報告、一覧にない仮素材の検査の追加のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 の2回目のレビュー対応）: 画像配置後の一覧ファイルの書き込み失敗で export-assets を案内する変更のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証: 取り込みで placed を pending に戻さない変更のあと、関連するテストを再実行してすべて成功。",
+      "notes": "[P2][素材制作] 隔離SQLiteへ旧スクリプトを引数なし・不明な親・不完全な配置図・正当な要求で実行した。無指定時は正規入口を示して終了コード2。現行機能の有効な依頼のみ登録された。\n改修前の調査。静的確認と隔離DBでの実行。現行マニフェストの全親機能を復元し、ツール一覧が「アセット登録」と案内するスクリプトを実行。ハードコードされたBLADE TRIGGER用の親機能23名はすべて未登録で、53件失敗・DBへの挿入0件なのに終了コード0で登録完了と表示された。受入条件は現行の素材要求を登録する入口を案内し、依存機能不足を含む失敗を成功と区別できること。過去の別作品専用データを現行DBへ一律に投入しない。\n2026-12-07 再検証: 差し替え待ちの素材一覧（designs/asset-manifest.json）の導入と一覧表示の優先度順の修正のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 のレビュー対応）: 一覧ファイルを DB の確定後に書く変更、取り込み時の上書きの報告、一覧にない仮素材の検査の追加のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 の2回目のレビュー対応）: 画像配置後の一覧ファイルの書き込み失敗で export-assets を案内する変更のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証: 取り込みで placed を pending に戻さない変更のあと、関連するテストを再実行してすべて成功。\n2026-12-07 再検証: 一覧に書けない値を DB に書く前に拒否する変更のあと、関連するテストを再実行してすべて成功。",
       "verification_hashes": {
         "docs/wiki/ツール一覧.md": "3543ea292b9422aba1f4733555a35e26e9a31cea979accbe4a122bef08ebed13",
-        "tools/feature-db.py": "9bc92aa834a495acd15a84a5a19e82c6fe886942e9ff8e26153538b1fafd9236",
+        "tools/feature-db.py": "d6e0f1cbbda60b30d2cd1c00f7432a01a416efa9716c774f9a9ace211e1ef6b6",
         "tools/register-assets.py": "39771c9987115177bbef22d7ddf80909e30904f66215738774a80db96db5cff2",
         "tools/test_asset_production.py": "1b1b2f884612570d3374c7128c25c850fffd903e74cf816eaeb0ffda33a0f278"
       }
@@ -20926,14 +20926,14 @@
         "tools/test_feature_db.py",
         "tools/test_asset_production.py"
       ],
-      "notes": "[P2][素材制作] 登録・完了・画像配置の各コマンドが、DBの変更を確定したあとに一覧ファイルを更新する。一覧ファイルの書き込みに失敗した場合は export-assets で追いつかせる。別の環境での取り込みでは一覧の内容がDBより優先され、上書きした素材のIDを表示する。ただし手元の進み具合は戻さず、一覧に path がない素材はDBの置き場所を、DBで placed の素材は placed を残してIDを表示する。回帰テストで、取り込みの原子性と冪等性、DBにだけある旧行の書き出し、一覧にだけある素材IDの登録拒否、旧テーブルへの列追加、優先度の高い順の一覧表示、画像配置で決まったパスの一覧への反映を確認した。実リポジトリでは仮素材147件（ファイル113・シーンの仮オブジェクト34）を一覧に登録した。空のローカルDBへの取り込み、一覧表示、書き出しを往復しても、一覧ファイルはバイト単位で変わらなかった。Unity上での差し替えは未実行。\n2026-12-07 再検証（PR #353 のレビュー対応）: 別接続から見て、一覧ファイルの書き込み時点でDBの変更が確定していること、書き込み失敗時に export-assets を案内して追いつけること、取り込み時の上書きの報告と置き場所の保持を回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。\n2026-12-07 再検証（PR #353 の2回目のレビュー対応）: 画像配置のあと一覧ファイルの書き込みに失敗した場合に、配置とDBの変更を残したまま export-assets を案内することを回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。\n2026-12-07 再検証（オーナーの判断で、取り込みで placed を pending に戻さない変更）: 一覧が pending でもDBの placed と完了日時を残してIDを表示し、ほかの項目の上書きは報告することを回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。",
+      "notes": "[P2][素材制作] 登録・完了・画像配置の各コマンドが、DBの変更を確定したあとに一覧ファイルを更新する。一覧ファイルの書き込みに失敗した場合は export-assets で追いつかせる。別の環境での取り込みでは一覧の内容がDBより優先され、上書きした素材のIDを表示する。ただし手元の進み具合は戻さず、一覧に path がない素材はDBの置き場所を、DBで placed の素材は placed を残してIDを表示する。回帰テストで、取り込みの原子性と冪等性、DBにだけある旧行の書き出し、一覧にだけある素材IDの登録拒否、旧テーブルへの列追加、優先度の高い順の一覧表示、画像配置で決まったパスの一覧への反映を確認した。実リポジトリでは仮素材147件（ファイル113・シーンの仮オブジェクト34）を一覧に登録した。空のローカルDBへの取り込み、一覧表示、書き出しを往復しても、一覧ファイルはバイト単位で変わらなかった。Unity上での差し替えは未実行。\n2026-12-07 再検証（PR #353 のレビュー対応）: 別接続から見て、一覧ファイルの書き込み時点でDBの変更が確定していること、書き込み失敗時に export-assets を案内して追いつけること、取り込み時の上書きの報告と置き場所の保持を回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。\n2026-12-07 再検証（PR #353 の2回目のレビュー対応）: 画像配置のあと一覧ファイルの書き込みに失敗した場合に、配置とDBの変更を残したまま export-assets を案内することを回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。\n2026-12-07 再検証（オーナーの判断で、取り込みで placed を pending に戻さない変更）: 一覧が pending でもDBの placed と完了日時を残してIDを表示し、ほかの項目の上書きは報告することを回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。\n2026-12-07 再検証（PR #353 の4回目のレビュー対応）: add-asset が一覧に書けない値をDBに書く前に拒否し、bind も同じ行を変更前に止めること、旧版の行の任意項目の空文字を「なし」として書き出すこと、一覧に書けない行は素材IDと import-assets を案内し、取り込みで一覧の値に置き換わり差し替え済みが残ることを回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。",
       "verification_hashes": {
-        ".claude/skills/bind-assets/SKILL.md": "bc36d3d1742cab8c7e3d6cbdcb2225d064b3da9d744fa3c34aca418aa486b7dd",
+        ".claude/skills/bind-assets/SKILL.md": "b15d3caa97c5ba8bf39c0a3d5ab56c9a0864d1d1bbd5a27a55bba08ed97b37cf",
         "designs/asset-manifest.json": "c7bcb1297aeb1295c26bde1eefe558c1c4d22385905c08658a871ebf06e4fbe4",
-        "tools/feature-db.py": "9bc92aa834a495acd15a84a5a19e82c6fe886942e9ff8e26153538b1fafd9236",
+        "tools/feature-db.py": "d6e0f1cbbda60b30d2cd1c00f7432a01a416efa9716c774f9a9ace211e1ef6b6",
         "tools/generate-images.py": "cd26b62327b9dae0d6e9e5a11fa473e835d7d41753df2661452e449335d9a3d1",
         "tools/test_asset_production.py": "1b1b2f884612570d3374c7128c25c850fffd903e74cf816eaeb0ffda33a0f278",
-        "tools/test_feature_db.py": "e10cf59c53ff9a9930dfa5e61831201eb2ec1900664cab9815e49004c28ee2ac"
+        "tools/test_feature_db.py": "0784d30fc760c72054348b72754447b431320c54c1e12c64f8a3dc18acf5be95"
       }
     }
   },
@@ -20975,13 +20975,13 @@
       "tests": [
         "tools/test_feature_db.py"
       ],
-      "notes": "[P2][素材制作] Assets/ の下で名前が PLACEHOLDER_ で始まるファイルと、シーン・Prefab の中で名前が [PLACEHOLDER] で始まるオブジェクトを、リリース前の仮素材検査と同じ正規表現で探す。一覧の placeholder と、target の file と object 末尾の名前で照合し、同名のオブジェクトは件数で比べる。差し替え待ちのまま仮素材ファイルやオブジェクトがなくなった素材も報告し、報告があれば終了コード1で PR の CI を失敗させる。回帰テストで、未登録のファイル、同名の2つ目のオブジェクト、Prefab の名前の上書き、なくなった仮素材の報告と、完了済みの素材を報告しないことを確認した。2026-12-07、実リポジトリで仮素材ファイル113件とオブジェクト34件がすべて一覧にあることを確認した。\n2026-12-07 再検証: 取り込みで placed を pending に戻さない変更のあと、関連するテストを再実行してすべて成功。",
+      "notes": "[P2][素材制作] Assets/ の下で名前が PLACEHOLDER_ で始まるファイルと、シーン・Prefab の中で名前が [PLACEHOLDER] で始まるオブジェクトを、リリース前の仮素材検査と同じ正規表現で探す。一覧の placeholder と、target の file と object 末尾の名前で照合し、同名のオブジェクトは件数で比べる。差し替え待ちのまま仮素材ファイルやオブジェクトがなくなった素材も報告し、報告があれば終了コード1で PR の CI を失敗させる。回帰テストで、未登録のファイル、同名の2つ目のオブジェクト、Prefab の名前の上書き、なくなった仮素材の報告と、完了済みの素材を報告しないことを確認した。2026-12-07、実リポジトリで仮素材ファイル113件とオブジェクト34件がすべて一覧にあることを確認した。\n2026-12-07 再検証: 取り込みで placed を pending に戻さない変更のあと、関連するテストを再実行してすべて成功。\n2026-12-07 再検証: 一覧に書けない値を DB に書く前に拒否する変更のあと、関連するテストを再実行してすべて成功。",
       "verification_hashes": {
         ".github/workflows/reference-links.yml": "85ddf60cb96809e6aa63ae7c54256b4d97da1ac64c063cc5605e06f5005106f8",
         "designs/asset-manifest.json": "c7bcb1297aeb1295c26bde1eefe558c1c4d22385905c08658a871ebf06e4fbe4",
         "tools/check_build_placeholders.py": "b4a10b368be727ddda09ba6c52e8e40ab87e4d267788f24b2c394852b32a0759",
-        "tools/feature-db.py": "9bc92aa834a495acd15a84a5a19e82c6fe886942e9ff8e26153538b1fafd9236",
-        "tools/test_feature_db.py": "e10cf59c53ff9a9930dfa5e61831201eb2ec1900664cab9815e49004c28ee2ac"
+        "tools/feature-db.py": "d6e0f1cbbda60b30d2cd1c00f7432a01a416efa9716c774f9a9ace211e1ef6b6",
+        "tools/test_feature_db.py": "0784d30fc760c72054348b72754447b431320c54c1e12c64f8a3dc18acf5be95"
       }
     }
   }

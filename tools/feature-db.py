@@ -585,6 +585,10 @@ def list_assets(status=None):
 def add_asset(asset_id, feature_name, asset_type, description, format_str=None, priority='medium',
               expected_path=None, target_go=None, target_comp=None, target_prop=None,
               placeholder=None, target_file=None):
+    # Checked before anything is written, so that a value the manifest would refuse never reaches the database.
+    asset = _asset_entry((asset_id, feature_name, asset_type, description, priority, format_str, expected_path,
+                          placeholder, target_file, target_go, target_comp, target_prop, 'pending'))
+    target = asset.get('target', {})
     conn = get_connection()
     try:
         feature = conn.execute("SELECT id FROM features WHERE name=?", (feature_name,)).fetchone()
@@ -601,8 +605,9 @@ def add_asset(asset_id, feature_name, asset_type, description, format_str=None, 
                                             expected_path, placeholder, target_file,
                                             target_gameobject, target_component, target_property)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """, (asset_id, feature['id'], asset_type, description, format_str, priority,
-                  expected_path, placeholder, target_file, target_go, target_comp, target_prop))
+            """, (asset_id, feature['id'], asset_type, description, asset.get('format'), asset['priority'],
+                  asset.get('path'), asset.get('placeholder'), target.get('file'), target.get('object'),
+                  target.get('component'), target.get('property')))
         _sync_committed_assets(conn, [asset_id])
         print(f"Added asset: {asset_id}")
     except sqlite3.IntegrityError:
@@ -614,6 +619,7 @@ def add_asset(asset_id, feature_name, asset_type, description, format_str=None, 
 def bind_asset(asset_id):
     conn = get_connection()
     try:
+        _database_assets(conn, [asset_id])  # A row the manifest would refuse stops here, before the binding.
         with conn:
             result = conn.execute("""
                 UPDATE pending_assets SET status='placed', placed_at=datetime('now') WHERE asset_id=?
@@ -711,7 +717,23 @@ def _write_asset_manifest(path, assets):
     os.replace(temporary, path)
 
 
-def _database_assets(conn, asset_ids=None):
+def _blank_as_absent(value):
+    """Older versions stored an empty string for an omitted optional value."""
+    return None if isinstance(value, str) and not value.strip() else value
+
+
+def _asset_entry(row):
+    """Return a database row, or add-asset input in the same column order, in manifest form."""
+    asset_id, feature, asset_type, description, priority, *optional, status = row
+    format_str, path, placeholder, *target = (_blank_as_absent(value) for value in optional)
+    return _validate_asset({
+        'id': asset_id, 'feature': feature, 'type': asset_type, 'description': description,
+        'priority': priority or 'medium', 'format': format_str, 'path': path, 'placeholder': placeholder,
+        'target': dict(zip(ASSET_TARGET_FIELDS, target)), 'status': status,
+    })
+
+
+def _database_rows(conn, asset_ids=None):
     query = """
         SELECT pa.asset_id, f.name, pa.asset_type, pa.description, pa.priority, pa.format, pa.expected_path,
                pa.placeholder, pa.target_file, pa.target_gameobject, pa.target_component, pa.target_property,
@@ -722,16 +744,17 @@ def _database_assets(conn, asset_ids=None):
     if asset_ids is not None:
         query += f" WHERE pa.asset_id IN ({','.join('?' for _ in asset_ids)})"
         params = list(asset_ids)
+    return conn.execute(query + ' ORDER BY pa.asset_id', params).fetchall()
+
+
+def _database_assets(conn, asset_ids=None):
     assets = []
-    for row in conn.execute(query + ' ORDER BY pa.asset_id', params):
-        (asset_id, feature, asset_type, description, priority, format_str, path, placeholder,
-         target_file, target_object, target_component, target_property, status) = row
-        target = dict(zip(ASSET_TARGET_FIELDS, (target_file, target_object, target_component, target_property)))
-        assets.append(_validate_asset({
-            'id': asset_id, 'feature': feature, 'type': asset_type, 'description': description,
-            'priority': priority or 'medium', 'format': format_str, 'path': path, 'placeholder': placeholder,
-            'target': target, 'status': status,
-        }))
+    for row in _database_rows(conn, asset_ids):
+        try:
+            assets.append(_asset_entry(row))
+        except ValueError as error:
+            raise ValueError(f'Local asset {row[0]} is invalid ({error}). Add or correct its entry in '
+                             f'{ASSET_MANIFEST.as_posix()} and run import-assets.') from error
     return assets
 
 
@@ -780,7 +803,13 @@ def import_assets(entries, *, create_missing_features=False):
     try:
         with conn:
             feature_ids = _feature_ids(conn, (asset['feature'] for asset in assets), create_missing_features)
-            local = {asset['id']: asset for asset in _database_assets(conn, [asset['id'] for asset in assets])}
+            local = {}
+            for row in _database_rows(conn, [asset['id'] for asset in assets]):
+                try:
+                    local[row[0]] = _asset_entry(row)
+                except ValueError:
+                    # The manifest replaces a local row it would refuse; only the local binding is kept.
+                    local[row[0]] = {'status': row[-1]}
             replaced, kept_placed = [], []
             for asset in assets:
                 previous = local.get(asset['id'])
