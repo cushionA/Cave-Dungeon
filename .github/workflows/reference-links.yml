@@ -29,6 +29,12 @@ jobs:
       - name: Run asset production tests
         run: python3 -B -m unittest discover -s tools -p test_asset_production.py
 
+      - name: Check that placeholders are listed in the asset manifest
+        run: python3 -B tools/feature-db.py check-asset-manifest
+
+      - name: Run security validator tests
+        run: python3 -B -m unittest discover -s tools -p test_pr_validate.py
+
       - name: Test release build scene validation
         run: bash tools/test_pre_build_validation.sh
 

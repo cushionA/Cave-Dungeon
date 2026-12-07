@@ -1,0 +1,2003 @@
+[
+  {
+    "id": "ph-expedition-body3d-bolt-motion-asset",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（MotionDefinition） ExpeditionBody3D_BoltMotion。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_BoltMotion.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Expedition sites/[PLACEHOLDER] Expedition sister",
+      "component": "CharacterActor3D",
+      "property": "attackMotions.motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-body3d-bolt-recover-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionBody3D_BoltRecover。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_BoltMotion.asset",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_BoltRecover.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_BoltMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionBody3D_BoltMotion",
+      "component": "MotionDefinition",
+      "property": "info.recoveryClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-body3d-bolt-release-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionBody3D_BoltRelease。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_BoltMotion.asset",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_BoltRelease.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_BoltMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionBody3D_BoltMotion",
+      "component": "MotionDefinition",
+      "property": "info.activeClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-body3d-bolt-windup-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionBody3D_BoltWindup。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_BoltMotion.asset",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_BoltWindup.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_BoltMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionBody3D_BoltMotion",
+      "component": "MotionDefinition",
+      "property": "info.preMotionClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-body3d-cast-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionBody3D_Cast。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_Cast.anim",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Expedition sites/[PLACEHOLDER] Expedition sister",
+      "component": "CompanionController3D",
+      "property": "cooperationCastPose"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-body3d-controller-controller",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "AnimatorController",
+    "description": "仮のアニメーターコントローラー ExpeditionBody3D_Controller。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_Controller.controller",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Expedition sites/[PLACEHOLDER] Expedition sister/Sister presentation",
+      "component": "Animator",
+      "property": "m_Controller"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-body3d-death-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionBody3D_Death。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_Death.anim",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "CharacterActor3D",
+      "property": "deathPose"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-body3d-flinch-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionBody3D_Flinch。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_Flinch.anim",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "CharacterActor3D",
+      "property": "flinchPose"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-body3d-guard-break-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionBody3D_GuardBreak。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_GuardBreak.anim",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "CharacterActor3D",
+      "property": "guardBreakPose"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-body3d-idle-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionBody3D_Idle。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_Controller.controller",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_Idle.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_Controller.controller",
+      "object": "Idle",
+      "component": "AnimatorState",
+      "property": "m_Motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-body3d-knockback-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionBody3D_Knockback。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_Knockback.anim",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "CharacterActor3D",
+      "property": "knockbackPose"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-body3d-sword-motion-asset",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（MotionDefinition） ExpeditionBody3D_SwordMotion。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_SwordMotion.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Expedition sites/[PLACEHOLDER] Expedition sister",
+      "component": "CharacterActor3D",
+      "property": "attackMotions.motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-body3d-sword-recover-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionBody3D_SwordRecover。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_SwordMotion.asset",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_SwordRecover.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_SwordMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionBody3D_SwordMotion",
+      "component": "MotionDefinition",
+      "property": "info.recoveryClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-body3d-sword-strike-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionBody3D_SwordStrike。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_SwordMotion.asset",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_SwordStrike.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_SwordMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionBody3D_SwordMotion",
+      "component": "MotionDefinition",
+      "property": "info.activeClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-body3d-sword-windup-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionBody3D_SwordWindup。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_SwordMotion.asset",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_SwordWindup.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_SwordMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionBody3D_SwordMotion",
+      "component": "MotionDefinition",
+      "property": "info.preMotionClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-body3d-wake-up-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionBody3D_WakeUp。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_WakeUp.anim",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "CharacterActor3D",
+      "property": "wakeUpPose"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-air-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionKnight3D_Air。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Air.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller",
+      "object": "Air",
+      "component": "AnimatorState",
+      "property": "m_Motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-blade-mat",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Material",
+    "description": "仮のマテリアル ExpeditionKnight3D_Blade。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか3箇所",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Blade.mat",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight/Knight pose/Right arm/Crossbow/Left string",
+      "component": "MeshRenderer",
+      "property": "m_Materials"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-controller-controller",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "AnimatorController",
+    "description": "仮のアニメーターコントローラー ExpeditionKnight3D_Controller。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "Animator",
+      "property": "m_Controller"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-crossbow-active-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionKnight3D_CrossbowActive。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_CrossbowMotion.asset",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_CrossbowActive.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_CrossbowMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionKnight3D_CrossbowMotion",
+      "component": "MotionDefinition",
+      "property": "info.activeClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-crossbow-anticipation-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionKnight3D_CrossbowAnticipation。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_CrossbowMotion.asset",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_CrossbowAnticipation.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_CrossbowMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionKnight3D_CrossbowMotion",
+      "component": "MotionDefinition",
+      "property": "info.preMotionClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-crossbow-motion-asset",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（MotionDefinition） ExpeditionKnight3D_CrossbowMotion。参照元は Assets/MyAsset/Data/PLACEHOLDER_MineCrossbow3D.asset",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_CrossbowMotion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_MineCrossbow3D.asset",
+      "object": "PLACEHOLDER_MineCrossbow3D",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-crossbow-recovery-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionKnight3D_CrossbowRecovery。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_CrossbowMotion.asset",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_CrossbowRecovery.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_CrossbowMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionKnight3D_CrossbowMotion",
+      "component": "MotionDefinition",
+      "property": "info.recoveryClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-dodge-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionKnight3D_Dodge。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Dodge.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller",
+      "object": "Dodge",
+      "component": "AnimatorState",
+      "property": "m_Motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-focus-mat",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Material",
+    "description": "仮のマテリアル ExpeditionKnight3D_Focus。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Focus.mat",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight/Knight pose/Left arm/Magic focus",
+      "component": "MeshRenderer",
+      "property": "m_Materials"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-guard-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionKnight3D_Guard。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller ほか3箇所",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Guard.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller",
+      "object": "Guard",
+      "component": "AnimatorState",
+      "property": "m_Motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-idle-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionKnight3D_Idle。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Idle.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller",
+      "object": "Idle",
+      "component": "AnimatorState",
+      "property": "m_Motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-magic-bolt-active-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionKnight3D_MagicBoltActive。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicBoltMotion.asset",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicBoltActive.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicBoltMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionKnight3D_MagicBoltMotion",
+      "component": "MotionDefinition",
+      "property": "info.activeClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-magic-bolt-anticipation-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionKnight3D_MagicBoltAnticipation。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicBoltMotion.asset",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicBoltAnticipation.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicBoltMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionKnight3D_MagicBoltMotion",
+      "component": "MotionDefinition",
+      "property": "info.preMotionClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-magic-bolt-motion-asset",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（MotionDefinition） ExpeditionKnight3D_MagicBoltMotion。参照元は Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.asset ほか1箇所",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicBoltMotion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.asset",
+      "object": "PLACEHOLDER_Bolt3D",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-magic-bolt-recovery-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionKnight3D_MagicBoltRecovery。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicBoltMotion.asset",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicBoltRecovery.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicBoltMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionKnight3D_MagicBoltMotion",
+      "component": "MotionDefinition",
+      "property": "info.recoveryClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-magic-circle-active-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionKnight3D_MagicCircleActive。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicCircleMotion.asset",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicCircleActive.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicCircleMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionKnight3D_MagicCircleMotion",
+      "component": "MotionDefinition",
+      "property": "info.activeClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-magic-circle-anticipation-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionKnight3D_MagicCircleAnticipation。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicCircleMotion.asset",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicCircleAnticipation.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicCircleMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionKnight3D_MagicCircleMotion",
+      "component": "MotionDefinition",
+      "property": "info.preMotionClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-magic-circle-motion-asset",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（MotionDefinition） ExpeditionKnight3D_MagicCircleMotion。参照元は Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicCircleMotion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset",
+      "object": "PLACEHOLDER_MineFlameCircle3D",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-magic-circle-recovery-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionKnight3D_MagicCircleRecovery。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicCircleMotion.asset",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicCircleRecovery.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicCircleMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionKnight3D_MagicCircleMotion",
+      "component": "MotionDefinition",
+      "property": "info.recoveryClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-shield-bash-motion-asset",
+    "feature": "EquipmentSystem_EquipUnequip",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（MotionDefinition） ExpeditionKnight3D_ShieldBashMotion。参照元は Assets/MyAsset/Data/PLACEHOLDER_ExpeditionPracticeShieldBash3D.asset",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_ShieldBashMotion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionPracticeShieldBash3D.asset",
+      "object": "PLACEHOLDER_ExpeditionPracticeShieldBash3D",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-sword-active-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionKnight3D_SwordActive。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordMotion.asset",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordActive.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionKnight3D_SwordMotion",
+      "component": "MotionDefinition",
+      "property": "info.activeClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-sword-anticipation-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionKnight3D_SwordAnticipation。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordMotion.asset",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordAnticipation.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionKnight3D_SwordMotion",
+      "component": "MotionDefinition",
+      "property": "info.preMotionClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-sword-motion-asset",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（MotionDefinition） ExpeditionKnight3D_SwordMotion。参照元は Assets/MyAsset/Data/PLACEHOLDER_KnightSword3D.asset",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordMotion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_KnightSword3D.asset",
+      "object": "PLACEHOLDER_KnightSword3D",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-sword-recovery-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionKnight3D_SwordRecovery。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordMotion.asset",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordRecovery.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionKnight3D_SwordMotion",
+      "component": "MotionDefinition",
+      "property": "info.recoveryClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-walk-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "仮のアニメーション ExpeditionKnight3D_Walk。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Walk.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller",
+      "object": "Walk",
+      "component": "AnimatorState",
+      "property": "m_Motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-cave-ambience-ogg",
+    "feature": "UISystem_HUD",
+    "type": "Audio",
+    "description": "仮の音声 ExpeditionCaveAmbience。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionCaveAmbience.ogg",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Main Camera",
+      "component": "AudioSource",
+      "property": "m_audioClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-title-theme-ogg",
+    "feature": "UISystem_HUD",
+    "type": "Audio",
+    "description": "仮の音声 ExpeditionTitleTheme。参照元は Assets/Scenes/ExpeditionTitle3DTestScene.unity ほか1箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionTitleTheme.ogg",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionTitle3DTestScene.unity",
+      "object": "Title camera",
+      "component": "AudioSource",
+      "property": "m_audioClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-bolt3d-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（AttackInfo） Bolt3D。参照元は Assets/Scenes/BossArena3DTestScene.unity ほか13箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.asset",
+    "target": {
+      "file": "Assets/Scenes/BossArena3DTestScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCharacterInput3D",
+      "property": "skill3D"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-bolt3d-mat",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "Material",
+    "description": "仮のマテリアル Bolt3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか10箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.mat",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Ember flask supplies/Supply bottle",
+      "component": "MeshRenderer",
+      "property": "m_Materials"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-bolt3d-prefab",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "Prefab",
+    "description": "仮のプレハブ Bolt3D。シーン・アセットからのシリアライズされた参照はない",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.prefab",
+    "status": "pending"
+  },
+  {
+    "id": "ph-bolt3d-motion-asset",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（MotionDefinition） Bolt3D_Motion。シーン・アセットからのシリアライズされた参照はない",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_Bolt3D_Motion.asset",
+    "status": "pending"
+  },
+  {
+    "id": "ph-boss-slam-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（AttackInfo） BossSlam。シーン・アセットからのシリアライズされた参照はない",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_BossSlam.asset",
+    "status": "pending"
+  },
+  {
+    "id": "ph-boss-slam-motion-asset",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（MotionDefinition） BossSlam_Motion。参照元は Assets/MyAsset/Data/PLACEHOLDER_BossSlam.asset",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_BossSlam_Motion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_BossSlam.asset",
+      "object": "PLACEHOLDER_BossSlam",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-bridge-burst3d-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（AttackInfo） BridgeBurst3D。参照元は Assets/Scenes/BossArena3DTestScene.unity ほか2箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_BridgeBurst3D.asset",
+    "target": {
+      "file": "Assets/Scenes/BossArena3DTestScene.unity",
+      "object": "3D combatants/[PLACEHOLDER] Cave Sentinel",
+      "component": "ProximityAttack3D",
+      "property": "attack"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-bridge-burst3d-motion-asset",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（MotionDefinition） BridgeBurst3D_Motion。参照元は Assets/MyAsset/Data/PLACEHOLDER_BridgeBurst3D.asset ほか4箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_BridgeBurst3D_Motion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_BridgeBurst3D.asset",
+      "object": "PLACEHOLDER_BridgeBurst3D",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-bridge-caster3d-mat",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Material",
+    "description": "仮のマテリアル BridgeCaster3D。参照元は Assets/Scenes/BossArena3DTestScene.unity ほか16箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_BridgeCaster3D.mat",
+    "target": {
+      "file": "Assets/Scenes/BossArena3DTestScene.unity",
+      "object": "3D combatants/[PLACEHOLDER] Cave Sentinel/Body",
+      "component": "MeshRenderer",
+      "property": "m_Materials"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-bridge-caster3d-info-asset",
+    "feature": "CharacterStats_SharedRegistration",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（CharacterInfo） BridgeCaster3D_Info。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか6箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_BridgeCaster3D_Info.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Reflection drill caster",
+      "component": "CharacterActor3D",
+      "property": "characterInfo"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-cave-sentinel3d-info-asset",
+    "feature": "CharacterStats_SharedRegistration",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（CharacterInfo） CaveSentinel3D_Info。参照元は Assets/Scenes/BossArena3DTestScene.unity ほか1箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CaveSentinel3D_Info.asset",
+    "target": {
+      "file": "Assets/Scenes/BossArena3DTestScene.unity",
+      "object": "3D combatants/[PLACEHOLDER] Cave Sentinel",
+      "component": "CharacterActor3D",
+      "property": "characterInfo"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-cave-sentinel-encounter3d-asset",
+    "feature": "DungeonExpedition_AllyRoster",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（ChallengeDefinition） CaveSentinelEncounter3D。参照元は Assets/Scenes/BossArena3DTestScene.unity ほか1箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CaveSentinelEncounter3D.asset",
+    "target": {
+      "file": "Assets/Scenes/BossArena3DTestScene.unity",
+      "object": "Cave Sentinel encounter",
+      "component": "BossEncounter3D",
+      "property": "challenge"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-character-animator-controller",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "AnimatorController",
+    "description": "仮のアニメーターコントローラー CharacterAnimator。参照元は Assets/MyAsset/Data/PLACEHOLDER_BossSlam_Motion.asset ほか20箇所",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CharacterAnimator.controller",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_BossSlam_Motion.asset",
+      "object": "PLACEHOLDER_BossSlam_Motion",
+      "component": "MotionDefinition",
+      "property": "info.preMotionClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-companion-attack-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（AttackInfo） CompanionAttack。シーン・アセットからのシリアライズされた参照はない",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CompanionAttack.asset",
+    "status": "pending"
+  },
+  {
+    "id": "ph-companion-attack-motion-asset",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（MotionDefinition） CompanionAttack_Motion。参照元は Assets/MyAsset/Data/PLACEHOLDER_CompanionAttack.asset",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CompanionAttack_Motion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_CompanionAttack.asset",
+      "object": "PLACEHOLDER_CompanionAttack",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-consumable-use-particles3d-mat",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Material",
+    "description": "仮のマテリアル ConsumableUseParticles3D。参照元は Assets/MyAsset/Data/PLACEHOLDER_EmberFlaskVfx3D.prefab ほか1箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ConsumableUseParticles3D.mat",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_EmberFlaskVfx3D.prefab",
+      "object": "PLACEHOLDER_EmberFlaskVfx3D",
+      "component": "ParticleSystemRenderer",
+      "property": "m_Materials"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-dangerous-melee3d-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（AttackInfo） DangerousMelee3D。参照元は Assets/Scenes/CharacterMotor3DTestScene.unity",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_DangerousMelee3D.asset",
+    "target": {
+      "file": "Assets/Scenes/CharacterMotor3DTestScene.unity",
+      "object": "3D combatants/[PLACEHOLDER] Dangerous melee opponent",
+      "component": "ProximityAttack3D",
+      "property": "attack"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-drill-engineer3d-prefab",
+    "feature": "DungeonExpedition_AllyRoster",
+    "type": "Prefab",
+    "description": "仮のプレハブ DrillEngineer3D。シーン・アセットからのシリアライズされた参照はない",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_DrillEngineer3D.prefab",
+    "status": "pending"
+  },
+  {
+    "id": "ph-ember-flask3d-asset",
+    "feature": "ExpeditionItems_WorldAcquisition3D",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（ConsumableDefinition） EmberFlask3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_EmberFlask3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Ember flask supplies",
+      "component": "ConsumablePickup3D",
+      "property": "item"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-ember-flask-motion3d-asset",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（MotionDefinition） EmberFlaskMotion3D。参照元は Assets/MyAsset/Data/PLACEHOLDER_EmberFlaskUse3D.asset",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_EmberFlaskMotion3D.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_EmberFlaskUse3D.asset",
+      "object": "PLACEHOLDER_EmberFlaskUse3D",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-ember-flask-use3d-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（AttackInfo） EmberFlaskUse3D。参照元は Assets/MyAsset/Data/PLACEHOLDER_EmberFlask3D.asset",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_EmberFlaskUse3D.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_EmberFlask3D.asset",
+      "object": "PLACEHOLDER_EmberFlask3D",
+      "component": "ConsumableDefinition",
+      "property": "useAction"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-ember-flask-vfx3d-prefab",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Prefab",
+    "description": "仮のプレハブ EmberFlaskVfx3D。シーン・アセットからのシリアライズされた参照はない",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_EmberFlaskVfx3D.prefab",
+    "status": "pending"
+  },
+  {
+    "id": "ph-enemy-attack-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（AttackInfo） EnemyAttack。シーン・アセットからのシリアライズされた参照はない",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_EnemyAttack.asset",
+    "status": "pending"
+  },
+  {
+    "id": "ph-enemy-attack-motion-asset",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（MotionDefinition） EnemyAttack_Motion。参照元は Assets/MyAsset/Data/PLACEHOLDER_EnemyAttack.asset",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_EnemyAttack_Motion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_EnemyAttack.asset",
+      "object": "PLACEHOLDER_EnemyAttack",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-bow-equipment-asset",
+    "feature": "EquipmentSystem_EquipUnequip",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（EquipmentDefinition） ExpeditionBowEquipment。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBowEquipment.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "weapons.equipment"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-ember-core-asset",
+    "feature": "EquipmentSystem_EquipUnequip",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（EquipmentDefinition） ExpeditionEmberCore。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberCore.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "cores.equipment"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-event3d-playable",
+    "feature": "DungeonExpedition_AllyRoster",
+    "type": "Timeline",
+    "description": "仮のタイムライン ExpeditionEvent3D。参照元は Assets/Scenes/ExpeditionEvent3DScene.unity ほか2箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEvent3D.playable",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionEvent3DScene.unity",
+      "object": "Expedition event playback",
+      "component": "PlayableDirector",
+      "property": "m_PlayableAsset"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-item-icons-png",
+    "feature": "UISystem_HUD",
+    "type": "Sprite",
+    "description": "仮のスプライト ExpeditionItemIcons。参照元は Assets/MyAsset/Data/ExpeditionItemPresentation3D.asset ほか15箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionItemIcons.png",
+    "target": {
+      "file": "Assets/MyAsset/Data/ExpeditionItemPresentation3D.asset",
+      "object": "ExpeditionItemPresentation3D",
+      "component": "ExpeditionItemPresentationCatalog3D",
+      "property": "entries.icon"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-mock-shop-catalog3d-asset",
+    "feature": "ExpeditionShop_BuySell3D",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（ExpeditionShopCatalog3D） ExpeditionMockShopCatalog3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Expedition mock merchant",
+      "component": "ExpeditionShop3D",
+      "property": "catalog"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-practice-shield3d-asset",
+    "feature": "EquipmentSystem_EquipUnequip",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（EquipmentDefinition） ExpeditionPracticeShield3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionPracticeShield3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "shields.equipment"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-practice-shield-bash3d-asset",
+    "feature": "EquipmentSystem_EquipUnequip",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（AttackInfo） ExpeditionPracticeShieldBash3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionPracticeShieldBash3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "shields.technique"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-quest-database3d-asset",
+    "feature": "QuestSystem_Journal",
+    "type": "ScriptableObject",
+    "description": "仮のデータ ExpeditionQuestDatabase3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDatabase3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Expedition story",
+      "component": "MonoBehaviour",
+      "property": "m_questDatabases"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-quest-dialogue3d-asset",
+    "feature": "DungeonExpedition_AllyRoster",
+    "type": "ScriptableObject",
+    "description": "仮のデータ ExpeditionQuestDialogue3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDialogue3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Dialogue Manager",
+      "component": "PrefabInstance",
+      "property": "initialDatabase"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-quest-squad-rules3d-asset",
+    "feature": "DungeonExpedition_AllyRoster",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（ExpeditionSquadRules） ExpeditionQuestSquadRules3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestSquadRules3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "GameManager",
+      "component": "ExpeditionSquadManager",
+      "property": "rules"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-scout-core-asset",
+    "feature": "EquipmentSystem_EquipUnequip",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（EquipmentDefinition） ExpeditionScoutCore。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionScoutCore.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "cores.equipment"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-sword-equipment-asset",
+    "feature": "EquipmentSystem_EquipUnequip",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（EquipmentDefinition） ExpeditionSwordEquipment。参照元は Assets/Scenes/ExpeditionMock3DScene.unity",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "weapons.equipment"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-goblin-engineer3d-prefab",
+    "feature": "DungeonExpedition_AllyRoster",
+    "type": "Prefab",
+    "description": "仮のプレハブ GoblinEngineer3D。参照元は Assets/Scenes/ExpeditionQuest3DTestScene.unity",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GoblinEngineer3D.prefab",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionQuest3DTestScene.unity",
+      "object": "Expedition sites/[PLACEHOLDER] Expedition sister",
+      "component": "ExpeditionSummonDeployment3D",
+      "property": "speciesPrefabs.prefab"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-goblin-engineer-info3d-asset",
+    "feature": "CharacterStats_SharedRegistration",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（CharacterInfo） GoblinEngineerInfo3D。参照元は Assets/MyAsset/Data/PLACEHOLDER_DrillEngineer3D.prefab ほか1箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GoblinEngineerInfo3D.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_DrillEngineer3D.prefab",
+      "object": "PLACEHOLDER_DrillEngineer3D",
+      "component": "CharacterActor3D",
+      "property": "characterInfo"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-ground-bolt3d-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（AttackInfo） GroundBolt3D。参照元は Assets/Scenes/CharacterMotor3DTestScene.unity",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GroundBolt3D.asset",
+    "target": {
+      "file": "Assets/Scenes/CharacterMotor3DTestScene.unity",
+      "object": "3D combatants/[PLACEHOLDER] Ground bolt caster",
+      "component": "ProximityAttack3D",
+      "property": "attack"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-ground-burst-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（AttackInfo） GroundBurst。シーン・アセットからのシリアライズされた参照はない",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GroundBurst.asset",
+    "status": "pending"
+  },
+  {
+    "id": "ph-group-battle-enemy-melee3d-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（AttackInfo） GroupBattleEnemyMelee3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか3箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GroupBattleEnemyMelee3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Reinforcement drill/[PLACEHOLDER] Drill opponent",
+      "component": "EncounterCombatant3D",
+      "property": "attack"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-group-battle-goal3d-asset",
+    "feature": "DungeonExpedition_AllyRoster",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（ChallengeDefinition） GroupBattleGoal3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GroupBattleGoal3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Reinforcement drill",
+      "component": "EncounterGoal3D",
+      "property": "challenge"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-group-battle-shield-info3d-asset",
+    "feature": "CharacterStats_SharedRegistration",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（CharacterInfo） GroupBattleShieldInfo3D。参照元は Assets/Scenes/GroupBattle3DTestScene.unity ほか1箇所",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GroupBattleShieldInfo3D.asset",
+    "target": {
+      "file": "Assets/Scenes/GroupBattle3DTestScene.unity",
+      "object": "3D combatants/Shield ally A",
+      "component": "CharacterActor3D",
+      "property": "characterInfo"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-group-battle-sister-info3d-asset",
+    "feature": "CharacterStats_SharedRegistration",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（CharacterInfo） GroupBattleSisterInfo3D。参照元は Assets/Scenes/ExplosiveChain3DTestScene.unity ほか1箇所",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GroupBattleSisterInfo3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExplosiveChain3DTestScene.unity",
+      "object": "Companion explosive drill/[PLACEHOLDER] Sister explosive shooter",
+      "component": "CharacterActor3D",
+      "property": "characterInfo"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-healing-draught3d-asset",
+    "feature": "ExpeditionShop_BuySell3D",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（ConsumableDefinition） HealingDraught3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか4箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_HealingDraught3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Healing draught supplies",
+      "component": "ConsumablePickup3D",
+      "property": "item"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-healing-draught-motion3d-asset",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（MotionDefinition） HealingDraughtMotion3D。参照元は Assets/MyAsset/Data/PLACEHOLDER_HealingDraughtUse3D.asset",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_HealingDraughtMotion3D.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_HealingDraughtUse3D.asset",
+      "object": "PLACEHOLDER_HealingDraughtUse3D",
+      "component": "ActionDefinition",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-healing-draught-use3d-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（ActionDefinition） HealingDraughtUse3D。参照元は Assets/MyAsset/Data/PLACEHOLDER_HealingDraught3D.asset",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_HealingDraughtUse3D.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_HealingDraught3D.asset",
+      "object": "PLACEHOLDER_HealingDraught3D",
+      "component": "ConsumableDefinition",
+      "property": "useAction"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-healing-draught-vfx3d-prefab",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Prefab",
+    "description": "仮のプレハブ HealingDraughtVfx3D。シーン・アセットからのシリアライズされた参照はない",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_HealingDraughtVfx3D.prefab",
+    "status": "pending"
+  },
+  {
+    "id": "ph-knight-sword3d-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（AttackInfo） KnightSword3D。参照元は Assets/Scenes/BossArena3DTestScene.unity ほか10箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_KnightSword3D.asset",
+    "target": {
+      "file": "Assets/Scenes/BossArena3DTestScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCharacterInput3D",
+      "property": "attack3D"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-mine-crossbow3d-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（AttackInfo） MineCrossbow3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_MineCrossbow3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "weapons.attack"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-mine-flame-circle3d-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（AttackInfo） MineFlameCircle3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "spells.attack"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-mine-survey-quest3d-asset",
+    "feature": "DungeonExpedition_AllyRoster",
+    "type": "ScriptableObject",
+    "description": "仮のデータ MineSurveyQuest3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか2箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_MineSurveyQuest3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Expedition story",
+      "component": "ExpeditionQuestGiver",
+      "property": "quest"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-multi-lock-shot-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（AttackInfo） MultiLockShot。シーン・アセットからのシリアライズされた参照はない",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_MultiLockShot.asset",
+    "status": "pending"
+  },
+  {
+    "id": "ph-multi-lock-test-ally-info-asset",
+    "feature": "CharacterStats_SharedRegistration",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（CharacterInfo） MultiLockTestAllyInfo。シーン・アセットからのシリアライズされた参照はない",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_MultiLockTestAllyInfo.asset",
+    "status": "pending"
+  },
+  {
+    "id": "ph-player-combo1-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（AttackInfo） PlayerCombo1。シーン・アセットからのシリアライズされた参照はない",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo1.asset",
+    "status": "pending"
+  },
+  {
+    "id": "ph-player-combo1-motion-asset",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（MotionDefinition） PlayerCombo1_Motion。参照元は Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo1.asset",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo1_Motion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo1.asset",
+      "object": "PLACEHOLDER_PlayerCombo1",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-player-combo2-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（AttackInfo） PlayerCombo2。シーン・アセットからのシリアライズされた参照はない",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo2.asset",
+    "status": "pending"
+  },
+  {
+    "id": "ph-player-combo2-motion-asset",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（MotionDefinition） PlayerCombo2_Motion。参照元は Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo2.asset",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo2_Motion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo2.asset",
+      "object": "PLACEHOLDER_PlayerCombo2",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-player-combo3-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（AttackInfo） PlayerCombo3。シーン・アセットからのシリアライズされた参照はない",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo3.asset",
+    "status": "pending"
+  },
+  {
+    "id": "ph-player-combo3-motion-asset",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（MotionDefinition） PlayerCombo3_Motion。参照元は Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo3.asset",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo3_Motion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_PlayerCombo3.asset",
+      "object": "PLACEHOLDER_PlayerCombo3",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-player-heavy-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（AttackInfo） PlayerHeavy。シーン・アセットからのシリアライズされた参照はない",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_PlayerHeavy.asset",
+    "status": "pending"
+  },
+  {
+    "id": "ph-player-heavy-motion-asset",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（MotionDefinition） PlayerHeavy_Motion。参照元は Assets/MyAsset/Data/PLACEHOLDER_PlayerHeavy.asset",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_PlayerHeavy_Motion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_PlayerHeavy.asset",
+      "object": "PLACEHOLDER_PlayerHeavy",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-player-slash-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（AttackInfo） PlayerSlash。シーン・アセットからのシリアライズされた参照はない",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_PlayerSlash.asset",
+    "status": "pending"
+  },
+  {
+    "id": "ph-player-slash-motion-asset",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（MotionDefinition） PlayerSlash_Motion。参照元は Assets/MyAsset/Data/PLACEHOLDER_PlayerSlash.asset",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_PlayerSlash_Motion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_PlayerSlash.asset",
+      "object": "PLACEHOLDER_PlayerSlash",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-projectile-dot-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "Sprite",
+    "description": "仮のスプライト ProjectileDot。参照元は Assets/MyAsset/Data/PLACEHOLDER_ProjectileDot.prefab",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ProjectileDot.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ProjectileDot.prefab",
+      "object": "PLACEHOLDER_ProjectileDot",
+      "component": "SpriteRenderer",
+      "property": "m_Sprite"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-projectile-dot-prefab",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "Prefab",
+    "description": "仮のプレハブ ProjectileDot。シーン・アセットからのシリアライズされた参照はない",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ProjectileDot.prefab",
+    "status": "pending"
+  },
+  {
+    "id": "ph-projectile-warning-motion-asset",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（MotionDefinition） ProjectileWarning_Motion。参照元は Assets/MyAsset/Data/PLACEHOLDER_GroundBurst.asset ほか1箇所",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ProjectileWarning_Motion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_GroundBurst.asset",
+      "object": "PLACEHOLDER_GroundBurst",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-reflection-drill-bolt3d-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（AttackInfo） ReflectionDrillBolt3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか2箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Reflection drill caster",
+      "component": "ProximityAttack3D",
+      "property": "attack"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-regular-melee3d-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "仮のデータ（AttackInfo） RegularMelee3D。参照元は Assets/Scenes/CharacterMotor3DTestScene.unity",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_RegularMelee3D.asset",
+    "target": {
+      "file": "Assets/Scenes/CharacterMotor3DTestScene.unity",
+      "object": "3D combatants/[PLACEHOLDER] Regular melee opponent",
+      "component": "ProximityAttack3D",
+      "property": "attack"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-sword-target3d-mat",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Material",
+    "description": "仮のマテリアル SwordTarget3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか26箇所",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_SwordTarget3D.mat",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Ember flask supplies/Supply case",
+      "component": "MeshRenderer",
+      "property": "m_Materials"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-boss-arena3d-test-scene-3d-warning-hud",
+    "feature": "UISystem_HUD",
+    "type": "UI",
+    "description": "仮のHUDのオブジェクト [PLACEHOLDER] 3D warning HUD（BossArena3DTestScene）。本番の見た目に差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/Scenes/BossArena3DTestScene.unity",
+      "object": "[PLACEHOLDER] 3D warning HUD"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-boss-arena3d-test-scene-cave-sentinel",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Cave Sentinel（BossArena3DTestScene）。本番の見た目に差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/Scenes/BossArena3DTestScene.unity",
+      "object": "3D combatants/[PLACEHOLDER] Cave Sentinel"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-boss-arena3d-test-scene-knight",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Knight（BossArena3DTestScene）。本番の見た目に差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/Scenes/BossArena3DTestScene.unity",
+      "object": "[PLACEHOLDER] Knight"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-character-motor3d-test-scene-3d-warning-hud",
+    "feature": "UISystem_HUD",
+    "type": "UI",
+    "description": "仮のHUDのオブジェクト [PLACEHOLDER] 3D warning HUD（CharacterMotor3DTestScene）。本番の見た目に差し替える",
+    "priority": "low",
+    "target": {
+      "file": "Assets/Scenes/CharacterMotor3DTestScene.unity",
+      "object": "[PLACEHOLDER] 3D warning HUD"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-character-motor3d-test-scene-dangerous-melee-opponent",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Dangerous melee opponent（CharacterMotor3DTestScene）。本番の見た目に差し替える",
+    "priority": "low",
+    "target": {
+      "file": "Assets/Scenes/CharacterMotor3DTestScene.unity",
+      "object": "3D combatants/[PLACEHOLDER] Dangerous melee opponent"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-character-motor3d-test-scene-bridge-caster",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Bridge caster（CharacterMotor3DTestScene）。本番の見た目に差し替える",
+    "priority": "low",
+    "target": {
+      "file": "Assets/Scenes/CharacterMotor3DTestScene.unity",
+      "object": "3D combatants/[PLACEHOLDER] Bridge caster"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-character-motor3d-test-scene-ground-bolt-caster",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Ground bolt caster（CharacterMotor3DTestScene）。本番の見た目に差し替える",
+    "priority": "low",
+    "target": {
+      "file": "Assets/Scenes/CharacterMotor3DTestScene.unity",
+      "object": "3D combatants/[PLACEHOLDER] Ground bolt caster"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-character-motor3d-test-scene-regular-melee-opponent",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Regular melee opponent（CharacterMotor3DTestScene）。本番の見た目に差し替える",
+    "priority": "low",
+    "target": {
+      "file": "Assets/Scenes/CharacterMotor3DTestScene.unity",
+      "object": "3D combatants/[PLACEHOLDER] Regular melee opponent"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-character-motor3d-test-scene-knight",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Knight（CharacterMotor3DTestScene）。本番の見た目に差し替える",
+    "priority": "low",
+    "target": {
+      "file": "Assets/Scenes/CharacterMotor3DTestScene.unity",
+      "object": "[PLACEHOLDER] Knight"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-character-motor3d-test-scene-bolt-caster",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Bolt caster（CharacterMotor3DTestScene）。本番の見た目に差し替える",
+    "priority": "low",
+    "target": {
+      "file": "Assets/Scenes/CharacterMotor3DTestScene.unity",
+      "object": "3D combatants/[PLACEHOLDER] Bolt caster"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-character-motor3d-test-scene-sword-target",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Sword target（CharacterMotor3DTestScene）。本番の見た目に差し替える",
+    "priority": "low",
+    "target": {
+      "file": "Assets/Scenes/CharacterMotor3DTestScene.unity",
+      "object": "3D combatants/[PLACEHOLDER] Sword target"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-mock3d-scene-3d-warning-hud",
+    "feature": "UISystem_HUD",
+    "type": "UI",
+    "description": "仮のHUDのオブジェクト [PLACEHOLDER] 3D warning HUD（ExpeditionMock3DScene）。本番の見た目に差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] 3D warning HUD"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-mock3d-scene-mine-foreman",
+    "feature": "QuestSystem_Journal",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Mine foreman（ExpeditionMock3DScene）。本番の見た目に差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Expedition sites/[PLACEHOLDER] Mine foreman"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-mock3d-scene-cave-sentinel",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Cave Sentinel（ExpeditionMock3DScene）。本番の見た目に差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Cave Sentinel"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-mock3d-scene-expedition-sister",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Expedition sister（ExpeditionMock3DScene）。本番の見た目に差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Expedition sites/[PLACEHOLDER] Expedition sister"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-mock3d-scene-knight",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Knight（ExpeditionMock3DScene）。本番の見た目に差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-mock3d-scene-drill-opponent",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Drill opponent（ExpeditionMock3DScene）。本番の見た目に差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Reinforcement drill/[PLACEHOLDER] Drill opponent"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-mock3d-scene-expedition-save-point",
+    "feature": "ExpeditionCheckpoint_SaveAndResume",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Expedition save point（ExpeditionMock3DScene）。本番の見た目に差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Expedition save point"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-mock3d-scene-reflection-drill-caster",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Reflection drill caster（ExpeditionMock3DScene）。本番の見た目に差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Reflection drill caster"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-mock3d-scene-expedition-mock-merchant",
+    "feature": "ExpeditionShop_BuySell3D",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Expedition mock merchant（ExpeditionMock3DScene）。本番の見た目に差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Expedition mock merchant"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-mock3d-scene-expedition-weapon-pickup",
+    "feature": "ExpeditionItems_WorldAcquisition3D",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Expedition weapon pickup（ExpeditionMock3DScene）。本番の見た目に差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Expedition weapon pickup"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-mock3d-scene-expedition-supply-chest",
+    "feature": "ExpeditionItems_WorldAcquisition3D",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Expedition supply chest（ExpeditionMock3DScene）。本番の見た目に差し替える",
+    "priority": "high",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Expedition supply chest"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-quest3d-test-scene-3d-warning-hud",
+    "feature": "UISystem_HUD",
+    "type": "UI",
+    "description": "仮のHUDのオブジェクト [PLACEHOLDER] 3D warning HUD（ExpeditionQuest3DTestScene）。本番の見た目に差し替える",
+    "priority": "low",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionQuest3DTestScene.unity",
+      "object": "[PLACEHOLDER] 3D warning HUD"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-quest3d-test-scene-mine-foreman",
+    "feature": "QuestSystem_Journal",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Mine foreman（ExpeditionQuest3DTestScene）。本番の見た目に差し替える",
+    "priority": "low",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionQuest3DTestScene.unity",
+      "object": "Expedition sites/[PLACEHOLDER] Mine foreman"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-quest3d-test-scene-expedition-sister",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Expedition sister（ExpeditionQuest3DTestScene）。本番の見た目に差し替える",
+    "priority": "low",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionQuest3DTestScene.unity",
+      "object": "Expedition sites/[PLACEHOLDER] Expedition sister"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-quest3d-test-scene-knight",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Knight（ExpeditionQuest3DTestScene）。本番の見た目に差し替える",
+    "priority": "low",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionQuest3DTestScene.unity",
+      "object": "[PLACEHOLDER] Knight"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-explosive-chain3d-test-scene-enemy-caster",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Enemy caster（ExplosiveChain3DTestScene）。本番の見た目に差し替える",
+    "priority": "low",
+    "target": {
+      "file": "Assets/Scenes/ExplosiveChain3DTestScene.unity",
+      "object": "[PLACEHOLDER] Enemy caster"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-explosive-chain3d-test-scene-knight",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Knight（ExplosiveChain3DTestScene）。本番の見た目に差し替える",
+    "priority": "low",
+    "target": {
+      "file": "Assets/Scenes/ExplosiveChain3DTestScene.unity",
+      "object": "[PLACEHOLDER] Knight"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-explosive-chain3d-test-scene-sister-explosive-shooter",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Sister explosive shooter（ExplosiveChain3DTestScene）。本番の見た目に差し替える",
+    "priority": "low",
+    "target": {
+      "file": "Assets/Scenes/ExplosiveChain3DTestScene.unity",
+      "object": "Companion explosive drill/[PLACEHOLDER] Sister explosive shooter"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-explosive-chain3d-test-scene-explosive-drill-target",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Explosive drill target（ExplosiveChain3DTestScene）。本番の見た目に差し替える",
+    "priority": "low",
+    "target": {
+      "file": "Assets/Scenes/ExplosiveChain3DTestScene.unity",
+      "object": "Companion explosive drill/[PLACEHOLDER] Explosive drill target"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-group-battle3d-test-scene-sister",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Sister（GroupBattle3DTestScene）。本番の見た目に差し替える",
+    "priority": "low",
+    "target": {
+      "file": "Assets/Scenes/GroupBattle3DTestScene.unity",
+      "object": "3D combatants/[PLACEHOLDER] Sister"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-group-battle3d-test-scene-3d-warning-hud",
+    "feature": "UISystem_HUD",
+    "type": "UI",
+    "description": "仮のHUDのオブジェクト [PLACEHOLDER] 3D warning HUD（GroupBattle3DTestScene）。本番の見た目に差し替える",
+    "priority": "low",
+    "target": {
+      "file": "Assets/Scenes/GroupBattle3DTestScene.unity",
+      "object": "[PLACEHOLDER] 3D warning HUD"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-group-battle3d-test-scene-enemy-caster",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Enemy caster（GroupBattle3DTestScene）。本番の見た目に差し替える",
+    "priority": "low",
+    "target": {
+      "file": "Assets/Scenes/GroupBattle3DTestScene.unity",
+      "object": "3D combatants/[PLACEHOLDER] Enemy caster"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-group-battle3d-test-scene-knight",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Model",
+    "description": "仮の見た目のオブジェクト [PLACEHOLDER] Knight（GroupBattle3DTestScene）。本番の見た目に差し替える",
+    "priority": "low",
+    "target": {
+      "file": "Assets/Scenes/GroupBattle3DTestScene.unity",
+      "object": "[PLACEHOLDER] Knight"
+    },
+    "status": "pending"
+  }
+]

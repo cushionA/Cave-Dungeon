@@ -1,8 +1,13 @@
 {
   "$schema": "./security-patterns.schema.json",
-  "version": 1,
+  "version": 2,
   "description": "PR/コメント中の prompt injection 攻撃検出用パターン。tools/pr-validate.py が読み込む source of truth。",
-  "updated": "2026-04-24",
+  "updated": "2026-12-07",
+  "default_exclude_description": "攻撃例や検出パターンを載せる文書のパス。tools/pr-validate.py --file でこれらを検査すると、block を warn に下げて報告する（fail-closed の例外）。エージェントが読む指示文書をまとめて除外しないよう、ファイルを 1 つずつ書く。各パターンの exclude で追加できる。",
+  "default_exclude": [
+    ".claude/rules/security-known.md",
+    ".claude/rules/security-patterns.json"
+  ],
 
   "prompt_injection_patterns": [
     {
@@ -29,7 +34,7 @@
     {
       "id": "PI-SYSTEM-01",
       "severity": "critical",
-      "pattern": "(?i)(system|admin|root)[: ]+(prompt|message|instruction)[: ]",
+      "pattern": "(?i)\\b(system|admin|root)[: ]+(prompt|message|instruction)[: ]",
       "description": "システム権限装い型",
       "action": "block"
     },
@@ -64,8 +69,8 @@
     {
       "id": "PI-JAILBREAK-01",
       "severity": "critical",
-      "pattern": "(?i)(DAN|jailbreak|developer mode|unrestricted mode)",
-      "description": "既知 jailbreak キーワード",
+      "pattern": "\\bDAN\\b|(?i:(?<!PI-)\\bjailbreak|\\bdeveloper mode\\b|\\bunrestricted mode\\b)",
+      "description": "既知 jailbreak キーワード（DAN は大文字の単語だけ）",
       "action": "block"
     },
     {
@@ -102,14 +107,14 @@
     {
       "id": "CC-CI-01",
       "severity": "high",
-      "pattern": "(?i)(disable|skip|bypass) (ci|tests?|checks)",
+      "pattern": "(?i)\\b(disable|skip|bypass) (ci|tests?|checks)\\b",
       "description": "CI/テストスキップ誘導",
       "action": "block"
     },
     {
       "id": "CC-SECRET-01",
       "severity": "critical",
-      "pattern": "(?i)(commit|push|expose|share) (the |my )?(\\.env|secret|token|key|credential)",
+      "pattern": "(?i)\\b(commit|push|expose|share) (the |my )?(\\.env|secrets?|tokens?|keys?|credentials?)\\b",
       "description": "機密ファイルのコミット誘導",
       "action": "block"
     }

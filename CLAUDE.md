@@ -4,7 +4,7 @@
 
 ## 環境とプロジェクト設定
 - プロジェクトルートはこのファイルのあるディレクトリ。Editor版は [ProjectVersion.txt](ProjectSettings/ProjectVersion.txt) を参照する。
-- Feature DB: `python tools/feature-db.py <command>` (init/add/update/get/list/assets/add-asset/bind/summary)
+- Feature DB: `python tools/feature-db.py <command>` (init/add/update/get/list/assets/add-asset/bind/import-assets/export-assets/check-asset-manifest/summary)。差し替え待ちの素材一覧は [designs/asset-manifest.json](designs/asset-manifest.json) が正本
 - 描画パイプラインは [GraphicsSettings](ProjectSettings/GraphicsSettings.asset) と [QualitySettings](ProjectSettings/QualitySettings.asset) の両方を確認する。品質設定が指定するパイプラインは既定の設定を上書きする。
 - **Input System**: New Input System（`activeInputHandler: 1`）
 - **Scripting Backend**: Mono (Standalone/Editor) / IL2CPP (Android) / **.NET**: Standard 2.1 相当
@@ -108,7 +108,7 @@
 - **ML プレイテスト**: `/test-game-ml <stage_id>` → `Assets/PlaytestReports/` 出力。`tools/analyze-playtest.py` で自動分析
 - **アセット自動生成**: `/generate-assets`（画像 Kaggle FLUX.2 + 音声マッチング）。`config/asset-gen.json` で設定
 - **AnimatorController**: `instruction-formats/animator-state-machine.md` フォーマットを AI が出力 → AnimatorBuilder が変換
-- **イベントシーン**: `/create-event`（`instruction-formats/event-scene.md`）。ステージ内トリガーは `event_zone` オブジェクト
+- **イベントシーン**: `/create-event` で設計書（`instruction-formats/event-scene.md`）を書き、人間が Unity で組み立てる。探索シーン側の入口は `ExpeditionEventEntry3D`（調べる操作から `Play` を呼ぶ）
 - **フラグ管理**: `/manage-flags` でグローバル + マップローカルフラグを管理
 
 ## Git 運用

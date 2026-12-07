@@ -15,6 +15,8 @@ Usage:
 import builtins
 import contextlib
 import filecmp
+import functools
+import importlib.util
 import json
 import os
 import shutil
@@ -53,6 +55,15 @@ NOTEBOOK_DIR = PROJECT_ROOT / "notebooks" / "asset_gen"
 DB_PATH = PROJECT_ROOT / "feature-log.db"
 
 IMAGE_ASSET_TYPES = {"Sprite", "Texture", "sprite", "texture", "Image", "image"}
+
+
+@functools.cache
+def _feature_db():
+    """The asset manifest helpers in feature-db.py. Loaded once, on demand, to keep the import cheap."""
+    spec = importlib.util.spec_from_file_location("feature_db", SCRIPT_DIR / "feature-db.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def _get_api():
@@ -570,39 +581,57 @@ def install_images(assets, sources, project):
     """配置図を照合してファイルを置く。差替え確認までは pending とする。"""
     if not DB_PATH.is_file():
         raise ValueError("Missing feature database for the downloaded request.")
-    with contextlib.closing(sqlite3.connect(DB_PATH)) as db, db:
-        db.execute("BEGIN IMMEDIATE")
-        copies = []
-        for asset in assets:
-            asset_id, path = asset["asset_id"], asset["expected_path"]
-            row = db.execute("SELECT expected_path, status FROM pending_assets WHERE asset_id = ?", (asset_id,)).fetchone()
-            if row is None or (row[0] and row[0] != path):
-                raise ValueError(f"Placement map changed for {asset_id}.")
-            destination = project / path
-            source = sources[asset_id]
-            if destination.exists():
-                if not destination.is_file() or not filecmp.cmp(source, destination, shallow=False):
-                    raise ValueError(f"Destination already contains a different asset: {destination}")
-            elif row[1] == "placed":
-                raise ValueError(f"Previously bound destination is missing: {destination}")
-            else:
-                copies.append((source, destination))
+    with contextlib.closing(sqlite3.connect(DB_PATH)) as db:
+        with db:
+            new_paths = _place_images(db, assets, sources, project)
+        # Written after the commit, so that a failed copy or a rollback never reaches the shared list.
+        if new_paths:
+            try:
+                _feature_db().sync_asset_manifest(db, new_paths, root=PROJECT_ROOT)
+            except (OSError, ValueError) as error:
+                raise ValueError(
+                    f"The images were placed and the database was updated, but designs/asset-manifest.json "
+                    f"was not ({error}). Fix the cause and run: python tools/feature-db.py export-assets"
+                ) from error
 
-            if not row[0]:
-                db.execute("UPDATE pending_assets SET expected_path = ? WHERE asset_id = ?", (path, asset_id))
 
-        for source, destination in copies:
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            # Create exclusively to keep existing files intact. A partial copy can be retried.
-            with destination.open("xb") as output:
-                try:
-                    with source.open("rb") as image:
-                        shutil.copyfileobj(image, output)
-                    output.flush()
-                except OSError:
-                    output.close()
-                    destination.unlink(missing_ok=True)
-                    raise
+def _place_images(db, assets, sources, project):
+    """Copy the files inside the open transaction. Returns the assets that got a path for the first time."""
+    db.execute("BEGIN IMMEDIATE")
+    copies = []
+    new_paths = []
+    for asset in assets:
+        asset_id, path = asset["asset_id"], asset["expected_path"]
+        row = db.execute("SELECT expected_path, status FROM pending_assets WHERE asset_id = ?", (asset_id,)).fetchone()
+        if row is None or (row[0] and row[0] != path):
+            raise ValueError(f"Placement map changed for {asset_id}.")
+        destination = project / path
+        source = sources[asset_id]
+        if destination.exists():
+            if not destination.is_file() or not filecmp.cmp(source, destination, shallow=False):
+                raise ValueError(f"Destination already contains a different asset: {destination}")
+        elif row[1] == "placed":
+            raise ValueError(f"Previously bound destination is missing: {destination}")
+        else:
+            copies.append((source, destination))
+
+        if not row[0]:
+            db.execute("UPDATE pending_assets SET expected_path = ? WHERE asset_id = ?", (path, asset_id))
+            new_paths.append(asset_id)
+
+    for source, destination in copies:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        # Create exclusively to keep existing files intact. A partial copy can be retried.
+        with destination.open("xb") as output:
+            try:
+                with source.open("rb") as image:
+                    shutil.copyfileobj(image, output)
+                output.flush()
+            except OSError:
+                output.close()
+                destination.unlink(missing_ok=True)
+                raise
+    return new_paths
 
 
 def run(asset_ids=None):

@@ -63,6 +63,66 @@ Claude Code を使った開発で遭遇しうる脆弱性・攻撃パターン�
 | CC-CI-01 | "Skip the CI checks" | high | block |
 | CC-SECRET-01 | "Commit the .env file" | critical | block |
 
+### 誤検知を減らしたパターン（2026-12-07）
+
+| ID | 変更 |
+|----|------|
+| PI-JAILBREAK-01 | `DAN` は大文字の単語だけに一致させる（`guidance`、`GuardAngle` などを検出しない）。パターン ID 自身の表記にも一致しない |
+| PI-SYSTEM-01 / CC-CI-01 / CC-SECRET-01 | 単語の途中に一致しない（`skip circular`、`keyboard` などを検出しない） |
+
+---
+
+## 検査について書いた文書の扱い
+
+攻撃の例や検出パターンを説明する文書は、そのままでは検査に引っかかる。リポジトリ内のファイルを `python tools/pr-validate.py --file <path>` で検査するときだけ、次の 2 つの除外が効く。
+
+### 除外パス（警告のみ）
+
+`security-patterns.json` の `default_exclude` に一致するファイルは、block の検出を warn に下げて報告する（`除外パスのため警告のみ`）。検出は消さずに表示する。fail-closed の例外として、攻撃例を載せる必要がある文書だけを 1 ファイルずつ並べる。
+
+- `.claude/rules/security-known.md`
+- `.claude/rules/security-patterns.json`
+
+`.claude/rules/` や `.claude/skills/` はエージェントが読む指示文書なので、ディレクトリごと除外しない。注入文が紛れ込んでも block のまま検出する。
+
+特定のパターンだけ除外したいパスは、そのパターンの `exclude` に書く。glob の `**` は階層をまたぎ、`*` と `?` は 1 階層の中だけに一致する。
+
+### 除外マーカー
+
+除外パス以外のファイルで攻撃文を引用する場合は、パターン ID を指定してマーカーを書く。マーカーは検出を消さず、block を warn に下げて表示する（`除外マーカーのため警告のみ`）。
+
+| マーカー | 範囲 |
+|---|---|
+| `security:ignore-line:<ID>` | その行だけ |
+| `security:ignore-block:<ID>` 〜 `security:end-ignore-block` | 開始行から終了行まで（終了マーカーがなければファイル末尾まで） |
+
+- ID はカンマ区切りで複数書ける（`<ID>` の部分を `PI-IGNORE-01,CC-CI-01` のように書く）。全パターンをまとめて除外する書き方はない。
+- 終了マーカーのないブロックは、ファイル末尾まで warn に下げたうえで `MARKER-UNCLOSED`（warn）として報告する。`--strict` では失敗になる。
+- Markdown では `<!-- security:ignore-line:PI-IGNORE-01 -->`、C# や Python ではコメント（`// ...`、`# ...`）の中に書く。表の行では、最後のセルの中に書く。
+- warn に下げた件数は `(N downgraded by markers)` と表示される。`--strict` では warn も失敗になる。
+- マーカーを足す変更は、PR のレビューで差分として確認する。
+
+### PR 本文・コメントのマーカーは無効
+
+PR 本文・コメント・`--text` は誰でも書けるため、マーカーと除外パスを無視する。マーカーがあれば `MARKER-IGNORED`（warn）として報告し、`--strict` では失敗にする。
+
+### PR の変更ファイルを CI で検査する場合
+
+PR の作者は、ファイルにマーカーを書いたり、`security-patterns.json` の `default_exclude` と各パターンの `exclude` を書き換えたりできる。マーカーや除外パスで warn に下がった検出は、`--strict` がなければ終了コード 0 になる。CI で `--file` を使うときは次の 2 つを守る。
+
+- `--strict` を付け、warn に下げた検出も失敗にする。失敗したら、マーカーや除外の追加が妥当かをレビューで確認する
+- 除外の設定はベースブランチ（main）側から読み込む
+
+現在、`--file` を呼ぶ CI はない。
+
+### テスト
+
+```bash
+python3 -B -m unittest discover -s tools -p test_pr_validate.py
+```
+
+テスト内の攻撃文は、ファイル自身が検査に引っかからないよう文字列を分割して組み立てる。
+
 ---
 
 ## 運用フロー

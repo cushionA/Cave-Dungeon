@@ -1,55 +1,55 @@
 ---
 name: create-event
-description: Create an event scene (cutscene) from dialog data and character definitions. Generates Timeline + Dialog UI + camera setup.
+description: Write a 3D event (cutscene) design document from dialog and staging notes, with a checklist for a human to assemble the event scene and Timeline in Unity. Does not build scenes or Timelines.
 user-invocable: true
 argument-hint: <event_id or description>
 ---
 
 # Create Event: $ARGUMENTS
 
-会話データとキャラクター指定からイベントシーンを構築する。
+台詞と演出のメモから、3Dのイベント（ムービー）の設計書を書く。設計書には、人間が Unity で専用シーンと Timeline を組み立てるための作業一覧を添える。シーンや Timeline の自動構築はしない（CLAUDE.md のパイプラインの範囲外）。
 
 ## 前提
-- ユーザーが会話データ（セリフ・話者・地の文）を提供すること
-- `instruction-formats/event-scene.md` フォーマットに従うこと
+- 書式は `instruction-formats/event-scene.md` に従う。現行の仕組み・規約・未実装の部品もそこにまとめてある。
+- 記入例: `designs/events/mock-mine-seal-opens.md`
 
 ## 手順
 
-1. **会話データ受け取り**:
-   - ユーザーから会話データを受け取る
-   - 形式は自由（テキスト、箇条書き、台本形式など）
-   - キャラクター定義（名前、表示位置）を確認する
-   - 地の文がある場合はそれも含める
+1. **材料を受け取る**
+   - 台詞・地の文（形式は自由。台本、箇条書きなど）
+   - 登場キャラクター、場所、きっかけ（どこで何を調べると始まるか）
+   - 見せたい場面（門が開く、お辞儀をする、など）
+   - 足りないものは推測で埋めず、ユーザーに聞く
 
-2. **イベントデータ構成**:
-   - `instruction-formats/event-scene.md` フォーマットに変換する
-   - 会話データから自動で以下を生成:
-     - camera: 話者に応じたautoフォーカス
-     - effect: シーンの開始/終了にfade_in/fade_out
-     - wait: 基本はclick、地の文の末尾はtime指定
-   - ユーザーが指定していない項目はデフォルト値で埋める
+2. **戦闘の途中の場面でないか確かめる**
+   - 遭遇の進行中はムービーを流さない（2026-12-07 決定）。戦闘の途中の場面なら、操作を止めない台詞と演出（#350）を勧め、このスキルでは扱わない。
 
-3. **フォーマット出力**: `designs/events/[event_id].md` に保存
+3. **現行の部品と照らし合わせる**
+   - 入口・再生の仕組み: `Assets/MyAsset/Runtime/World/ExpeditionEventEntry3D.cs` と `ExpeditionEventPlayback3D.cs`
+   - 会話のアクター名: Dialogue System のデータベース（`Assets/MyAsset/Data/` の `*Dialogue*.asset`）
+   - 既存のフラグ名: 同じ探索シーンの入口や `ExpeditionFlagState3D` の設定
+   - キャラクターのモーション（#347）とモーションクリップ（#348）が実装済みかを確かめ、未実装なら該当箇所にイシュー番号を書く
 
-4. **C#アセット生成**:
-   - `EventSceneData` ScriptableObjectを生成（StageDataParserと同様のアプローチ）
-   - Unity Editor メニュー `GameMakePipeline/Import Event From Text` で変換可能
+4. **設計書を書く**
+   - `designs/events/<event_id>.md` に、フォーマットの全セクションを書く
+   - 台詞は Dialogue System の会話（`Events/<event_id>`）として書く。モーションは一覧の名前（例: `bow`）で指定する
+   - 登録済みのキャラクター（`CharacterActor3D`）には Animation トラックを使わず、モーションクリップで書く。小道具とカメラは Animation トラックでよい
+   - ユーザーが指定していない演出は控えめにする（固定ショット、フェードなし）
+   - `status: draft` にする
 
-5. **Timeline構築**:
-   - EventSceneBuilderでTimeline + DialogUI + カメラ制御を自動構築
-   - 各キャラクターに空のAnimationTrackを追加（人間が後から設定）
-   - ダイアログテキストはSignalEmitterまたはカスタムDialogTrackで管理
+5. **組み立ての作業一覧を書く**
+   - `Build Checklist` に、人間が Unity で行う作業を確認できる単位で並べる（フォーマットの「Build Checklist」の必須項目を含める）
+   - 新しい部品が必要なら、作業一覧に書いたうえでイシューを起票する（`.claude/rules/issue-workflow.md`）
 
-6. **ユーザーに確認**:
-   - 構築されたイベントデータを提示して確認を取る
-   - 「カメラワークや演出の調整が必要ですか？」と聞く
+6. **ユーザーに確認する**
+   - 設計書を見せ、ショット・立ち位置・演出の調整が要るかを聞く
+   - 承認されたら `status: approved` にする。Unity で組み立て終わったら `built` にし、作業一覧にチェックを付ける
 
 ## ルール
-- セリフの内容は変更しない（ユーザーが提供したまま使用）
-- 地の文もそのまま使用
-- キャラクターの追加・削除は行わない
-- camera/effectのデフォルト生成は控えめに（過度な演出は避ける）
-- アニメーショントラックは空で作成し、人間に委ねる
+- 台詞と地の文は、ユーザーが書いたまま使う
+- キャラクターを勝手に足したり減らしたりしない
+- 実在しない部品・メニュー・手順を書かない
+- 騎士とシスターは代役を置かず、探索中の本人を役名（`knight` / `sister`）で使う（#348）
 
 ## 出力先
-- `designs/events/[event_id].md`
+- `designs/events/<event_id>.md`

@@ -13,6 +13,16 @@ Exit codes:
     0 - 問題なし or warn のみ
     1 - block パターン検出（CI で失敗させる）
     2 - 実行エラー
+
+除外（--file でリポジトリ内のファイルを検査するときだけ有効）:
+    - security-patterns.json の default_exclude と各パターンの exclude に一致するパスは、
+      block を warn に下げて報告する（fail-closed の例外）
+    - `security:ignore-line:<ID>[,<ID>...]` はその行の指定パターンを warn に下げる
+    - `security:ignore-block:<ID>[,<ID>...]` は `security:end-ignore-block`（なければ末尾）まで warn に下げる。
+      終了マーカーのないブロックは MARKER-UNCLOSED（warn）として報告する
+    どちらも検出を消さずに表示する。warn だけなら終了コードは 0 なので、PR の変更ファイルを CI で
+    検査するときは --strict を付け、マーカーや除外パスで下げた検出も失敗にする。
+    PR 本文・コメント・--text は誰でも書けるため、マーカーを無視し、その存在を warn で報告する。
 """
 
 from __future__ import annotations
@@ -39,6 +49,15 @@ if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PATTERNS_FILE = REPO_ROOT / ".claude" / "rules" / "security-patterns.json"
 
+PATTERN_ID = r"[A-Z]+-[A-Z]+-\d+"
+ID_LIST = rf"({PATTERN_ID}(?:\s*,\s*{PATTERN_ID})*)"
+IGNORE_LINE = re.compile(rf"security:ignore-line:{ID_LIST}")
+IGNORE_BLOCK = re.compile(rf"security:ignore-block:{ID_LIST}")
+END_IGNORE_BLOCK = re.compile(r"security:end-ignore-block\b")
+ANY_MARKER = re.compile(r"security:(?:ignore-line|ignore-block|end-ignore-block)")
+MARKER_IGNORED_ID = "MARKER-IGNORED"
+MARKER_UNCLOSED_ID = "MARKER-UNCLOSED"
+
 
 @dataclass
 class Finding:
@@ -48,12 +67,14 @@ class Finding:
     description: str
     matched_text: str
     line_number: int | None
+    note: str = ""
 
     def format(self) -> str:
         loc = f" (line {self.line_number})" if self.line_number else ""
+        note = f" [{self.note}]" if self.note else ""
         return (
             f"[{self.severity.upper()}][{self.action}] {self.pattern_id}{loc}: "
-            f"{self.description}\n"
+            f"{self.description}{note}\n"
             f"  matched: {self.matched_text!r}"
         )
 
@@ -116,6 +137,145 @@ def scan(
     return findings
 
 
+def glob_to_regex(glob: str) -> re.Pattern[str]:
+    """`**` は階層をまたぎ、`*` と `?` は 1 階層の中だけに一致する glob を正規表現にする."""
+    parts: list[str] = []
+    i = 0
+    while i < len(glob):
+        if glob.startswith("**/", i):
+            parts.append("(?:.*/)?")
+            i += 3
+        elif glob.startswith("**", i):
+            parts.append(".*")
+            i += 2
+        elif glob[i] == "*":
+            parts.append("[^/]*")
+            i += 1
+        elif glob[i] == "?":
+            parts.append("[^/]")
+            i += 1
+        else:
+            parts.append(re.escape(glob[i]))
+            i += 1
+    return re.compile("".join(parts) + r"\Z")
+
+
+def path_matches(rel_path: str, globs: Iterable[str]) -> bool:
+    return any(glob_to_regex(glob).match(rel_path) for glob in globs)
+
+
+def split_ids(value: str) -> set[str]:
+    return {item.strip() for item in value.split(",")}
+
+
+def suppressed_ids_by_line(lines: list[str]) -> list[set[str]]:
+    """各行で除外マーカーが効いているパターン ID（ブロックは開始行から終了行まで）."""
+    active: set[str] = set()
+    result: list[set[str]] = []
+    for line in lines:
+        block = IGNORE_BLOCK.search(line)
+        if block:
+            active |= split_ids(block.group(1))
+        line_ids = set(active)
+        single = IGNORE_LINE.search(line)
+        if single:
+            line_ids |= split_ids(single.group(1))
+        if END_IGNORE_BLOCK.search(line):
+            active = set()
+        result.append(line_ids)
+    return result
+
+
+def unclosed_block_line(lines: list[str]) -> int | None:
+    """終了マーカーで閉じられずに末尾まで続く除外ブロックの開始行（1 始まり）."""
+    start = None
+    for lineno, line in enumerate(lines, start=1):
+        if start is None and IGNORE_BLOCK.search(line):
+            start = lineno
+        if END_IGNORE_BLOCK.search(line):
+            start = None
+    return start
+
+
+def pattern_groups(patterns: dict) -> list[tuple[str, list[dict]]]:
+    return [
+        ("prompt_injection", patterns.get("prompt_injection_patterns", [])),
+        ("comment_and_control", patterns.get("comment_and_control_patterns", [])),
+    ]
+
+
+def evaluate(
+    text: str, patterns: dict, rel_path: str | None = None, trusted: bool = False
+) -> tuple[list[Finding], int]:
+    """検出結果と、マーカーで warn に下げた件数を返す.
+
+    trusted はリポジトリ内のファイルを検査する場合だけ True にする。
+    """
+    groups = pattern_groups(patterns)
+    findings = scan(text, groups)
+    lines = text.splitlines() or [text]
+
+    if not trusted:
+        for lineno, line in enumerate(lines, start=1):
+            marker = ANY_MARKER.search(line)
+            if marker:
+                findings.append(
+                    Finding(
+                        pattern_id=MARKER_IGNORED_ID,
+                        severity="medium",
+                        action="warn",
+                        description="除外マーカーはリポジトリ内のファイルでだけ有効。PR 本文・コメントでは無視した",
+                        matched_text=marker.group(0),
+                        line_number=lineno,
+                    )
+                )
+        return findings, 0
+
+    marked = suppressed_ids_by_line(lines)
+    unclosed = unclosed_block_line(lines)
+    if unclosed is not None:
+        findings.append(
+            Finding(
+                pattern_id=MARKER_UNCLOSED_ID,
+                severity="medium",
+                action="warn",
+                description="除外ブロックに終了マーカーがなく、ファイル末尾まで warn に下げた",
+                matched_text=IGNORE_BLOCK.search(lines[unclosed - 1]).group(0),
+                line_number=unclosed,
+            )
+        )
+    downgraded = 0
+    for finding in findings:
+        if finding.pattern_id in marked[finding.line_number - 1]:
+            finding.action = "warn"
+            finding.note = "除外マーカーのため警告のみ"
+            downgraded += 1
+    if rel_path is not None:
+        default_exclude = patterns.get("default_exclude", [])
+        excludes = {pat["id"]: pat.get("exclude", []) for _, pats in groups for pat in pats}
+        for finding in findings:
+            globs = [*default_exclude, *excludes.get(finding.pattern_id, [])]
+            if finding.action == "block" and path_matches(rel_path, globs):
+                finding.action = "warn"
+                finding.note = "除外パスのため警告のみ"
+    return findings, downgraded
+
+
+def decide(findings: list[Finding], strict: bool) -> int:
+    if any(f.action == "block" for f in findings):
+        return 1
+    if strict and any(f.action == "warn" for f in findings):
+        return 1
+    return 0
+
+
+def repo_relative(path: Path) -> str | None:
+    try:
+        return path.resolve().relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        return None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="PR/text prompt injection validator")
     source = parser.add_mutually_exclusive_group(required=True)
@@ -130,6 +290,8 @@ def main() -> int:
     args = parser.parse_args()
 
     patterns = load_patterns()
+    rel_path = None
+    trusted = False
 
     if args.pr is not None:
         text = fetch_pr_body(args.pr)
@@ -141,40 +303,35 @@ def main() -> int:
         if not args.file.exists():
             print(f"ERROR: file not found: {args.file}", file=sys.stderr)
             return 2
-        text = args.file.read_text(encoding="utf-8")
+        try:
+            text = args.file.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            print(f"ERROR: not UTF-8 text, cannot scan: {args.file}", file=sys.stderr)
+            return 2
         source_desc = str(args.file)
+        rel_path = repo_relative(args.file)
+        trusted = True
 
-    findings = scan(
-        text,
-        [
-            ("prompt_injection", patterns.get("prompt_injection_patterns", [])),
-            ("comment_and_control", patterns.get("comment_and_control_patterns", [])),
-        ],
-    )
+    findings, downgraded = evaluate(text, patterns, rel_path=rel_path, trusted=trusted)
+    marker_note = f" ({downgraded} downgraded by markers)" if downgraded else ""
 
     if not findings:
         print(f"[OK] No security findings in {source_desc}.")
         return 0
 
-    print(f"[FOUND] {len(findings)} finding(s) in {source_desc}:\n")
-    has_block = False
-    has_warn = False
+    print(f"[FOUND] {len(findings)} finding(s) in {source_desc}{marker_note}:\n")
     for f in findings:
         print(f.format())
-        if f.action == "block":
-            has_block = True
-        elif f.action == "warn":
-            has_warn = True
 
     print()
-    if has_block:
+    result = decide(findings, args.strict)
+    if any(f.action == "block" for f in findings):
         print("=> BLOCK: at least one critical finding. PR must be reviewed manually.")
-        return 1
-    if has_warn and args.strict:
+    elif result:
         print("=> STRICT: warn findings treated as errors.")
-        return 1
-    print("=> WARN only: review recommended but not blocking.")
-    return 0
+    else:
+        print("=> WARN only: review recommended but not blocking.")
+    return result
 
 
 if __name__ == "__main__":

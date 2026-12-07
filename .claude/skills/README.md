@@ -35,7 +35,7 @@
 | スキル | 入力 | 出力 |
 |--------|------|------|
 | `create-feature` | 機能名 | テスト + 実装コード、feature-db 更新 |
-| `create-event` | 会話データ | Timeline + Dialog UI |
+| `create-event` | 台詞と演出のメモ | イベントの設計書 + Unity での組み立て作業一覧 |
 | `create-ui` | UI仕様 | UXML/USS + backing script |
 
 ### Verification（検証）
