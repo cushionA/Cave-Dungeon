@@ -771,8 +771,9 @@ def _sync_committed_assets(conn, asset_ids):
 def import_assets(entries, *, create_missing_features=False):
     """Load the shared manifest into the database.
 
-    The manifest wins for every asset it lists, except that a local path is kept when the manifest has none.
-    Assets whose local values change are reported, so that nothing is replaced silently.
+    The manifest wins for every asset it lists, with two exceptions that keep local progress: a local path is
+    kept when the manifest has none, and an asset bound locally stays placed when the manifest says pending.
+    Assets whose local values change, and placed assets the manifest still lists as pending, are reported.
     """
     assets = _validate_asset_manifest(entries)
     conn = get_connection()
@@ -780,16 +781,17 @@ def import_assets(entries, *, create_missing_features=False):
         with conn:
             feature_ids = _feature_ids(conn, (asset['feature'] for asset in assets), create_missing_features)
             local = {asset['id']: asset for asset in _database_assets(conn, [asset['id'] for asset in assets])}
-            replaced, reopened = [], []
+            replaced, kept_placed = [], []
             for asset in assets:
                 previous = local.get(asset['id'])
                 if previous is not None:
                     if 'path' not in asset and 'path' in previous:
                         asset = _validate_asset(dict(asset, path=previous['path']))
+                    if previous['status'] == 'placed' and asset['status'] == 'pending':
+                        asset = _validate_asset(dict(asset, status='placed'))
+                        kept_placed.append(asset['id'])
                     if previous != asset:
                         replaced.append(asset['id'])
-                        if previous['status'] == 'placed' and asset['status'] == 'pending':
-                            reopened.append(asset['id'])
                 target = asset.get('target', {})
                 conn.execute("""
                     INSERT INTO pending_assets (asset_id, feature_id, asset_type, description, format, priority,
@@ -818,8 +820,9 @@ def import_assets(entries, *, create_missing_features=False):
     print(f'Imported {len(assets)} assets')
     if replaced:
         print(f'{len(replaced)} assets had local values replaced by the manifest: {", ".join(replaced)}')
-    if reopened:
-        print(f'{len(reopened)} of them went back from placed to pending: {", ".join(reopened)}')
+    if kept_placed:
+        print(f'{len(kept_placed)} assets stay placed although the manifest lists them as pending: '
+              f'{", ".join(kept_placed)}. Run export-assets to share the binding.')
     if local_only:
         print(f'{len(local_only)} assets exist only in the local DB. Run export-assets to share them.')
 

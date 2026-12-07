@@ -565,20 +565,28 @@ class AssetManifestTests(unittest.TestCase):
         self.capture(feature_db.export_assets)
         self.assertEqual("placed", self.manifest_entries()[0]["status"])
 
-    def test_asset_import_reports_replaced_local_values_and_keeps_a_local_path(self):
+    def test_asset_import_keeps_placed_assets_and_a_local_path_and_reports_replaced_values(self):
         self.register(self.entry)
         self.capture(feature_db.bind_asset, "title-theme")
         unchanged = self.capture(feature_db.import_assets, self.manifest_entries())
         self.assertNotIn("replaced", unchanged)
+        self.assertNotIn("stay placed", unchanged)
 
         stale = {key: value for key, value in self.entry.items() if key != "path"}
         output = self.capture(feature_db.import_assets, [stale])
-        self.assertIn("1 assets had local values replaced by the manifest: title-theme", output)
-        self.assertIn("1 of them went back from placed to pending: title-theme", output)
+        self.assertNotIn("replaced", output)
+        self.assertIn("1 assets stay placed although the manifest lists them as pending: title-theme", output)
         with contextlib.closing(sqlite3.connect(feature_db.DB_PATH)) as other:
-            self.assertEqual(("pending", None, "Assets/Audio/BGM/title.ogg"), other.execute(
+            status, placed_at, path = other.execute(
                 "SELECT status, placed_at, expected_path FROM pending_assets WHERE asset_id = 'title-theme'"
-            ).fetchone())
+            ).fetchone()
+        self.assertEqual(("placed", "Assets/Audio/BGM/title.ogg"), (status, path))
+        self.assertIsNotNone(placed_at)
+
+        changed = dict(stale, description="タイトル画面のBGM")
+        output = self.capture(feature_db.import_assets, [changed])
+        self.assertIn("1 assets had local values replaced by the manifest: title-theme", output)
+        self.assertEqual("placed", self.database_rows()[0][1])
 
     def placeholder_project(self):
         audio = self.root / "Assets" / "Audio"
