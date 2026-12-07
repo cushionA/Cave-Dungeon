@@ -39,6 +39,7 @@
 
 <!-- 新規 handoff note を作成したら、ここに `- [YYYY-MM-DD タイトル](handoffs/YYYY-MM-DD_slug.md)` を最上部追加 -->
 
+- [2026-12-07 リモートのイシューを順に処理する（#318完了・#80クローズ・#349着手前）](handoffs/2026-12-07_issue-sequential-processing.md) — in-progress / branch: ccr-2f599e0a-nm5wph
 - [2026-12-06 影響範囲の小さいイシュー5件（PR #302）をUnityで検証する](handoffs/2026-12-06_low-impact-issues-pr302.md) — resolved / [検証結果](https://github.com/cushionA/Cave-Dungeon/pull/302)
 - [2026-12-05 2D AI経路の撤去（#271のAI部分）とフェーズ3着手前の整理](handoffs/2026-12-05_ai-2d-path-removal.md) — needs-review / branch: feature/AI2D経路撤去
 - [2026-12-05 3D AIの空間表・射線変更とフェーズ3の観測計測](handoffs/2026-12-05_ai-dataflow-3d-phase1.md) — in-progress / branch: feature/AIデータフロー整理
