@@ -17874,12 +17874,12 @@
       "tests": [
         "tools/test_asset_production.py"
       ],
-      "notes": "[P2][素材制作] 生成物の取得では配置パスを記録し、差替えを明示的に確認した素材だけをbindで完了にする。回帰テストは配置後のpending、確認後のplaced、旧行と独立素材の扱いを検証した。\n改修前の調査。静的確認と隔離環境での再現。generate-images.fetch はコピーの直後に feature-db bind を呼ぶ。音声・再利用画像にも同じ手順が記載される。指定オブジェクトの参照を差し替える /bind-assets は pending だけを対象にするため、コピー済み素材が作業から外れる。ファイルのある仮プロジェクトで Unity 上の変更なしに placed となり pending 検索から消えることを確認。受入条件は制作済みで未接続の素材を一覧で追跡し、参照の差替えと確認が終わって初めて完了すること。参照先のない独立素材にも対応する。\n2026-12-07 再検証: 差し替え待ちの素材一覧（designs/asset-manifest.json）の導入と一覧表示の優先度順の修正のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 のレビュー対応）: 一覧ファイルを DB の確定後に書く変更、取り込み時の上書きの報告、一覧にない仮素材の検査の追加のあと、test_asset_production.py を再実行してすべて成功。",
+      "notes": "[P2][素材制作] 生成物の取得では配置パスを記録し、差替えを明示的に確認した素材だけをbindで完了にする。回帰テストは配置後のpending、確認後のplaced、旧行と独立素材の扱いを検証した。\n改修前の調査。静的確認と隔離環境での再現。generate-images.fetch はコピーの直後に feature-db bind を呼ぶ。音声・再利用画像にも同じ手順が記載される。指定オブジェクトの参照を差し替える /bind-assets は pending だけを対象にするため、コピー済み素材が作業から外れる。ファイルのある仮プロジェクトで Unity 上の変更なしに placed となり pending 検索から消えることを確認。受入条件は制作済みで未接続の素材を一覧で追跡し、参照の差替えと確認が終わって初めて完了すること。参照先のない独立素材にも対応する。\n2026-12-07 再検証: 差し替え待ちの素材一覧（designs/asset-manifest.json）の導入と一覧表示の優先度順の修正のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 のレビュー対応）: 一覧ファイルを DB の確定後に書く変更、取り込み時の上書きの報告、一覧にない仮素材の検査の追加のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 の2回目のレビュー対応）: 画像配置後の一覧ファイルの書き込み失敗で export-assets を案内する変更のあと、test_asset_production.py を再実行してすべて成功。",
       "verification_hashes": {
         ".claude/skills/bind-assets/SKILL.md": "87200740ca8d99bc9684f5dce1234b3f9a6dd09d7a5e92048b0a55a65731c22c",
         "tools/feature-db.py": "684f005aa09239eb64f21284031ce0d8f222937d9927efffd0359a236bb5abf5",
-        "tools/generate-images.py": "b8f479d202090325698853679881b9652f5adda0c029fe88c0a608da0a024626",
-        "tools/test_asset_production.py": "5e6a8c93b75f64728ea13724830c73c7ac7de2f0ff6024d31054f71edc253e44"
+        "tools/generate-images.py": "cd26b62327b9dae0d6e9e5a11fa473e835d7d41753df2661452e449335d9a3d1",
+        "tools/test_asset_production.py": "1b1b2f884612570d3374c7128c25c850fffd903e74cf816eaeb0ffda33a0f278"
       }
     }
   },
@@ -17916,12 +17916,12 @@
       "tests": [
         "tools/test_asset_production.py"
       ],
-      "notes": "[P2][素材制作] 現行登録コマンドを通したSQLiteへの配置パス・GameObject・コンポーネント・プロパティの保存と、pending一覧への表示を検証した。対象未指定の旧行も表示する。\n改修前の調査。静的確認とCLIでの再現。指示書のPlacement Mapはパス・対象オブジェクト・部品・プロパティを指定するが、create-featureの登録例はこれを渡さない。全項目を --path と --target で明示した例でも、DBへの保存と get の表示は正常だが、bind-assets が参照する assets --status pending は4欄すべてを省く。受入条件は配置図付きの要求を通常の登録手順で渡し、差替え時にも同じパスと対象プロパティを一意に取得できること。旧行の未指定値も扱う。\n2026-12-07 再検証: 差し替え待ちの素材一覧（designs/asset-manifest.json）の導入と一覧表示の優先度順の修正のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 のレビュー対応）: 一覧ファイルを DB の確定後に書く変更、取り込み時の上書きの報告、一覧にない仮素材の検査の追加のあと、test_asset_production.py を再実行してすべて成功。",
+      "notes": "[P2][素材制作] 現行登録コマンドを通したSQLiteへの配置パス・GameObject・コンポーネント・プロパティの保存と、pending一覧への表示を検証した。対象未指定の旧行も表示する。\n改修前の調査。静的確認とCLIでの再現。指示書のPlacement Mapはパス・対象オブジェクト・部品・プロパティを指定するが、create-featureの登録例はこれを渡さない。全項目を --path と --target で明示した例でも、DBへの保存と get の表示は正常だが、bind-assets が参照する assets --status pending は4欄すべてを省く。受入条件は配置図付きの要求を通常の登録手順で渡し、差替え時にも同じパスと対象プロパティを一意に取得できること。旧行の未指定値も扱う。\n2026-12-07 再検証: 差し替え待ちの素材一覧（designs/asset-manifest.json）の導入と一覧表示の優先度順の修正のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 のレビュー対応）: 一覧ファイルを DB の確定後に書く変更、取り込み時の上書きの報告、一覧にない仮素材の検査の追加のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 の2回目のレビュー対応）: 画像配置後の一覧ファイルの書き込み失敗で export-assets を案内する変更のあと、test_asset_production.py を再実行してすべて成功。",
       "verification_hashes": {
         ".claude/skills/bind-assets/SKILL.md": "87200740ca8d99bc9684f5dce1234b3f9a6dd09d7a5e92048b0a55a65731c22c",
         ".claude/skills/create-feature/SKILL.md": "c8bc300acdbd77cd241bbb96682fba5153ba27fa734dbba995dbceee730cf7ae",
         "tools/feature-db.py": "684f005aa09239eb64f21284031ce0d8f222937d9927efffd0359a236bb5abf5",
-        "tools/test_asset_production.py": "5e6a8c93b75f64728ea13724830c73c7ac7de2f0ff6024d31054f71edc253e44"
+        "tools/test_asset_production.py": "1b1b2f884612570d3374c7128c25c850fffd903e74cf816eaeb0ffda33a0f278"
       }
     }
   },
@@ -17958,10 +17958,10 @@
       "tests": [
         "tools/test_asset_production.py"
       ],
-      "notes": "[P2][素材制作] 対象なしの選択と空の--asset-idsで前回の依頼が残らず、run、submit、fetchでKaggle APIを呼ばないことを確認した。\n改修前の調査。静的確認と外部送信を模擬した再現。前回の非空のasset-gen-request.jsonを残して、登録のないIDだけをrun --asset-idsで指定すると、prepareは何も書かずに戻る。runは前回のファイルからtotalを読み、今回の対象が0件でもsubmitとfetchへ進んだ。受入条件は今回生成対象がなければ外部ジョブもファイル取込も0回となり、対象がある場合は今回選んだIDだけを処理すること。\n2026-12-07 再検証: 差し替え待ちの素材一覧（designs/asset-manifest.json）の導入と一覧表示の優先度順の修正のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 のレビュー対応）: 一覧ファイルを DB の確定後に書く変更、取り込み時の上書きの報告、一覧にない仮素材の検査の追加のあと、test_asset_production.py を再実行してすべて成功。",
+      "notes": "[P2][素材制作] 対象なしの選択と空の--asset-idsで前回の依頼が残らず、run、submit、fetchでKaggle APIを呼ばないことを確認した。\n改修前の調査。静的確認と外部送信を模擬した再現。前回の非空のasset-gen-request.jsonを残して、登録のないIDだけをrun --asset-idsで指定すると、prepareは何も書かずに戻る。runは前回のファイルからtotalを読み、今回の対象が0件でもsubmitとfetchへ進んだ。受入条件は今回生成対象がなければ外部ジョブもファイル取込も0回となり、対象がある場合は今回選んだIDだけを処理すること。\n2026-12-07 再検証: 差し替え待ちの素材一覧（designs/asset-manifest.json）の導入と一覧表示の優先度順の修正のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 のレビュー対応）: 一覧ファイルを DB の確定後に書く変更、取り込み時の上書きの報告、一覧にない仮素材の検査の追加のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 の2回目のレビュー対応）: 画像配置後の一覧ファイルの書き込み失敗で export-assets を案内する変更のあと、test_asset_production.py を再実行してすべて成功。",
       "verification_hashes": {
-        "tools/generate-images.py": "b8f479d202090325698853679881b9652f5adda0c029fe88c0a608da0a024626",
-        "tools/test_asset_production.py": "5e6a8c93b75f64728ea13724830c73c7ac7de2f0ff6024d31054f71edc253e44"
+        "tools/generate-images.py": "cd26b62327b9dae0d6e9e5a11fa473e835d7d41753df2661452e449335d9a3d1",
+        "tools/test_asset_production.py": "1b1b2f884612570d3374c7128c25c850fffd903e74cf816eaeb0ffda33a0f278"
       }
     }
   },
@@ -17998,10 +17998,10 @@
       "tests": [
         "tools/test_asset_production.py"
       ],
-      "notes": "[P2][素材制作] 生成ノートブックのZIP作成部分、疑似Kaggle出力と実SQLiteを使い、生成ID・不足ファイル・再取得・既存内容の競合・旧形式の新規取得を確認した。Kaggle上のGPUジョブは実行していない。\n改修前の調査。静的確認と外部取得を模擬した再現。fetchは共通のoutputとextractedを使い回し、今回のダウンロード一覧と配置する画像を照合しない。前回の同名画像だけを残して今回の一覧を空にすると、その古い内容を配置して Placed 1/1 と出力した。受入条件はダウンロードした当該実行の結果だけを配置し、欠落品や途中失敗で既存ファイルを上書きせず、完了にも数えないこと。\n2026-12-07 再検証: 差し替え待ちの素材一覧（designs/asset-manifest.json）の導入と一覧表示の優先度順の修正のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 のレビュー対応）: 一覧ファイルを DB の確定後に書く変更、取り込み時の上書きの報告、一覧にない仮素材の検査の追加のあと、test_asset_production.py を再実行してすべて成功。",
+      "notes": "[P2][素材制作] 生成ノートブックのZIP作成部分、疑似Kaggle出力と実SQLiteを使い、生成ID・不足ファイル・再取得・既存内容の競合・旧形式の新規取得を確認した。Kaggle上のGPUジョブは実行していない。\n改修前の調査。静的確認と外部取得を模擬した再現。fetchは共通のoutputとextractedを使い回し、今回のダウンロード一覧と配置する画像を照合しない。前回の同名画像だけを残して今回の一覧を空にすると、その古い内容を配置して Placed 1/1 と出力した。受入条件はダウンロードした当該実行の結果だけを配置し、欠落品や途中失敗で既存ファイルを上書きせず、完了にも数えないこと。\n2026-12-07 再検証: 差し替え待ちの素材一覧（designs/asset-manifest.json）の導入と一覧表示の優先度順の修正のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 のレビュー対応）: 一覧ファイルを DB の確定後に書く変更、取り込み時の上書きの報告、一覧にない仮素材の検査の追加のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 の2回目のレビュー対応）: 画像配置後の一覧ファイルの書き込み失敗で export-assets を案内する変更のあと、test_asset_production.py を再実行してすべて成功。",
       "verification_hashes": {
-        "tools/generate-images.py": "b8f479d202090325698853679881b9652f5adda0c029fe88c0a608da0a024626",
-        "tools/test_asset_production.py": "5e6a8c93b75f64728ea13724830c73c7ac7de2f0ff6024d31054f71edc253e44"
+        "tools/generate-images.py": "cd26b62327b9dae0d6e9e5a11fa473e835d7d41753df2661452e449335d9a3d1",
+        "tools/test_asset_production.py": "1b1b2f884612570d3374c7128c25c850fffd903e74cf816eaeb0ffda33a0f278"
       }
     }
   },
@@ -18038,11 +18038,11 @@
       "tests": [
         "tools/test_asset_production.py"
       ],
-      "notes": "[P2][素材制作] 2つのライブラリを実際に作成し、一方を外した状態で他方の追加・削除のみ反映された。再接続後は外していた間の削除も反映された。\n改修前の調査。静的確認と一時ディレクトリでの再現。登録済みライブラリ1件・音声1件のインデックスを作り、ディレクトリを一時的に外してupdateすると、scan_libraryは空の結果を返し、update_indexは実際の削除と同じ扱いで候補を0件にして保存した。受入条件は走査に失敗したライブラリの既存候補を保持し、走査できたライブラリの追加・削除は反映し、再接続後の更新で復帰すること。\n2026-12-07 再検証: 素材一覧ファイルの導入でテストファイルを変更したあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 のレビュー対応）: 一覧ファイルを DB の確定後に書く変更、取り込み時の上書きの報告、一覧にない仮素材の検査の追加のあと、test_asset_production.py を再実行してすべて成功。",
+      "notes": "[P2][素材制作] 2つのライブラリを実際に作成し、一方を外した状態で他方の追加・削除のみ反映された。再接続後は外していた間の削除も反映された。\n改修前の調査。静的確認と一時ディレクトリでの再現。登録済みライブラリ1件・音声1件のインデックスを作り、ディレクトリを一時的に外してupdateすると、scan_libraryは空の結果を返し、update_indexは実際の削除と同じ扱いで候補を0件にして保存した。受入条件は走査に失敗したライブラリの既存候補を保持し、走査できたライブラリの追加・削除は反映し、再接続後の更新で復帰すること。\n2026-12-07 再検証: 素材一覧ファイルの導入でテストファイルを変更したあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 のレビュー対応）: 一覧ファイルを DB の確定後に書く変更、取り込み時の上書きの報告、一覧にない仮素材の検査の追加のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 の2回目のレビュー対応）: 画像配置後の一覧ファイルの書き込み失敗で export-assets を案内する変更のあと、test_asset_production.py を再実行してすべて成功。",
       "verification_hashes": {
         ".claude/skills/generate-assets/SKILL.md": "274662e1393c339d616f1f1313f4187ae7425e6093f93c6a69e17fefccea1d74",
         "tools/asset-index.py": "77f18bcfdf4bf2d56dd885f4393f98c4150c319c58504fe6130c936c858a4f6b",
-        "tools/test_asset_production.py": "5e6a8c93b75f64728ea13724830c73c7ac7de2f0ff6024d31054f71edc253e44"
+        "tools/test_asset_production.py": "1b1b2f884612570d3374c7128c25c850fffd903e74cf816eaeb0ffda33a0f278"
       }
     }
   },
@@ -18079,12 +18079,12 @@
       "tests": [
         "tools/test_asset_production.py"
       ],
-      "notes": "[P2][素材制作] 隔離SQLiteへ旧スクリプトを引数なし・不明な親・不完全な配置図・正当な要求で実行した。無指定時は正規入口を示して終了コード2。現行機能の有効な依頼のみ登録された。\n改修前の調査。静的確認と隔離DBでの実行。現行マニフェストの全親機能を復元し、ツール一覧が「アセット登録」と案内するスクリプトを実行。ハードコードされたBLADE TRIGGER用の親機能23名はすべて未登録で、53件失敗・DBへの挿入0件なのに終了コード0で登録完了と表示された。受入条件は現行の素材要求を登録する入口を案内し、依存機能不足を含む失敗を成功と区別できること。過去の別作品専用データを現行DBへ一律に投入しない。\n2026-12-07 再検証: 差し替え待ちの素材一覧（designs/asset-manifest.json）の導入と一覧表示の優先度順の修正のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 のレビュー対応）: 一覧ファイルを DB の確定後に書く変更、取り込み時の上書きの報告、一覧にない仮素材の検査の追加のあと、test_asset_production.py を再実行してすべて成功。",
+      "notes": "[P2][素材制作] 隔離SQLiteへ旧スクリプトを引数なし・不明な親・不完全な配置図・正当な要求で実行した。無指定時は正規入口を示して終了コード2。現行機能の有効な依頼のみ登録された。\n改修前の調査。静的確認と隔離DBでの実行。現行マニフェストの全親機能を復元し、ツール一覧が「アセット登録」と案内するスクリプトを実行。ハードコードされたBLADE TRIGGER用の親機能23名はすべて未登録で、53件失敗・DBへの挿入0件なのに終了コード0で登録完了と表示された。受入条件は現行の素材要求を登録する入口を案内し、依存機能不足を含む失敗を成功と区別できること。過去の別作品専用データを現行DBへ一律に投入しない。\n2026-12-07 再検証: 差し替え待ちの素材一覧（designs/asset-manifest.json）の導入と一覧表示の優先度順の修正のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 のレビュー対応）: 一覧ファイルを DB の確定後に書く変更、取り込み時の上書きの報告、一覧にない仮素材の検査の追加のあと、test_asset_production.py を再実行してすべて成功。\n2026-12-07 再検証（PR #353 の2回目のレビュー対応）: 画像配置後の一覧ファイルの書き込み失敗で export-assets を案内する変更のあと、test_asset_production.py を再実行してすべて成功。",
       "verification_hashes": {
         "docs/wiki/ツール一覧.md": "3543ea292b9422aba1f4733555a35e26e9a31cea979accbe4a122bef08ebed13",
         "tools/feature-db.py": "684f005aa09239eb64f21284031ce0d8f222937d9927efffd0359a236bb5abf5",
         "tools/register-assets.py": "39771c9987115177bbef22d7ddf80909e30904f66215738774a80db96db5cff2",
-        "tools/test_asset_production.py": "5e6a8c93b75f64728ea13724830c73c7ac7de2f0ff6024d31054f71edc253e44"
+        "tools/test_asset_production.py": "1b1b2f884612570d3374c7128c25c850fffd903e74cf816eaeb0ffda33a0f278"
       }
     }
   },
@@ -20926,13 +20926,13 @@
         "tools/test_feature_db.py",
         "tools/test_asset_production.py"
       ],
-      "notes": "[P2][素材制作] 登録・完了・画像配置の各コマンドが、DBの変更を確定したあとに一覧ファイルを更新する。一覧ファイルの書き込みに失敗した場合は export-assets で追いつかせる。別の環境での取り込みでは一覧の内容がDBより優先されるが、一覧に path がない素材はDBの置き場所を残し、上書きした素材と placed から pending に戻った素材のIDを表示する。回帰テストで、取り込みの原子性と冪等性、DBにだけある旧行の書き出し、一覧にだけある素材IDの登録拒否、旧テーブルへの列追加、優先度の高い順の一覧表示、画像配置で決まったパスの一覧への反映を確認した。実リポジトリでは仮素材147件（ファイル113・シーンの仮オブジェクト34）を一覧に登録した。空のローカルDBへの取り込み、一覧表示、書き出しを往復しても、一覧ファイルはバイト単位で変わらなかった。Unity上での差し替えは未実行。\n2026-12-07 再検証（PR #353 のレビュー対応）: 別接続から見て、一覧ファイルの書き込み時点でDBの変更が確定していること、書き込み失敗時に export-assets を案内して追いつけること、取り込み時の上書きの報告と置き場所の保持を回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。",
+      "notes": "[P2][素材制作] 登録・完了・画像配置の各コマンドが、DBの変更を確定したあとに一覧ファイルを更新する。一覧ファイルの書き込みに失敗した場合は export-assets で追いつかせる。別の環境での取り込みでは一覧の内容がDBより優先されるが、一覧に path がない素材はDBの置き場所を残し、上書きした素材と placed から pending に戻った素材のIDを表示する。回帰テストで、取り込みの原子性と冪等性、DBにだけある旧行の書き出し、一覧にだけある素材IDの登録拒否、旧テーブルへの列追加、優先度の高い順の一覧表示、画像配置で決まったパスの一覧への反映を確認した。実リポジトリでは仮素材147件（ファイル113・シーンの仮オブジェクト34）を一覧に登録した。空のローカルDBへの取り込み、一覧表示、書き出しを往復しても、一覧ファイルはバイト単位で変わらなかった。Unity上での差し替えは未実行。\n2026-12-07 再検証（PR #353 のレビュー対応）: 別接続から見て、一覧ファイルの書き込み時点でDBの変更が確定していること、書き込み失敗時に export-assets を案内して追いつけること、取り込み時の上書きの報告と置き場所の保持を回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。\n2026-12-07 再検証（PR #353 の2回目のレビュー対応）: 画像配置のあと一覧ファイルの書き込みに失敗した場合に、配置とDBの変更を残したまま export-assets を案内することを回帰テストで確認。test_feature_db.py と test_asset_production.py がすべて成功。",
       "verification_hashes": {
         ".claude/skills/bind-assets/SKILL.md": "87200740ca8d99bc9684f5dce1234b3f9a6dd09d7a5e92048b0a55a65731c22c",
         "designs/asset-manifest.json": "c7bcb1297aeb1295c26bde1eefe558c1c4d22385905c08658a871ebf06e4fbe4",
         "tools/feature-db.py": "684f005aa09239eb64f21284031ce0d8f222937d9927efffd0359a236bb5abf5",
-        "tools/generate-images.py": "b8f479d202090325698853679881b9652f5adda0c029fe88c0a608da0a024626",
-        "tools/test_asset_production.py": "5e6a8c93b75f64728ea13724830c73c7ac7de2f0ff6024d31054f71edc253e44",
+        "tools/generate-images.py": "cd26b62327b9dae0d6e9e5a11fa473e835d7d41753df2661452e449335d9a3d1",
+        "tools/test_asset_production.py": "1b1b2f884612570d3374c7128c25c850fffd903e74cf816eaeb0ffda33a0f278",
         "tools/test_feature_db.py": "ccf449aa984d60686fca2a86c40eced8968212ff90ba1295160a4b29aeecb6c9"
       }
     }

@@ -586,7 +586,13 @@ def install_images(assets, sources, project):
             new_paths = _place_images(db, assets, sources, project)
         # Written after the commit, so that a failed copy or a rollback never reaches the shared list.
         if new_paths:
-            _feature_db().sync_asset_manifest(db, new_paths, root=PROJECT_ROOT)
+            try:
+                _feature_db().sync_asset_manifest(db, new_paths, root=PROJECT_ROOT)
+            except (OSError, ValueError) as error:
+                raise ValueError(
+                    f"The images were placed and the database was updated, but designs/asset-manifest.json "
+                    f"was not ({error}). Fix the cause and run: python tools/feature-db.py export-assets"
+                ) from error
 
 
 def _place_images(db, assets, sources, project):

@@ -19,7 +19,8 @@ Exit codes:
       block を warn に下げて報告する（fail-closed の例外）
     - `security:ignore-line:<ID>[,<ID>...]` はその行の指定パターンを warn に下げる
     - `security:ignore-block:<ID>[,<ID>...]` は `security:end-ignore-block`（なければ末尾）まで warn に下げる
-    どちらも検出を消さずに表示するため、ファイルを書き換えて検査を素通りさせることはできない。
+    どちらも検出を消さずに表示する。warn だけなら終了コードは 0 なので、PR の変更ファイルを CI で
+    検査するときは --strict を付け、マーカーや除外パスで下げた検出も失敗にする。
     PR 本文・コメント・--text は誰でも書けるため、マーカーを無視し、その存在を warn で報告する。
 """
 
