@@ -53,6 +53,8 @@ python tools/pr-validate.py --pr $ARGUMENTS
      ```
   4. ユーザー判断を仰ぐ（`security-bypass-reviewed` ラベルがあれば続行、なければ終了）
 
+PR 本文・コメントに除外マーカーがあっても効かない（`MARKER-IGNORED` の警告として報告される）。除外パスと除外マーカーが効くのは、リポジトリ内のファイルを `--file` で検査するときだけ（[セキュリティ既知リスク](../../rules/security-known.md#検査について書いた文書の扱い)）。
+
 ### ステップ 3: 公式 /security-review に委任
 
 ローカル検査を通過したら、Anthropic 公式スキルに委任:

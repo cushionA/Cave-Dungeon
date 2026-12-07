@@ -357,12 +357,12 @@ Unity 2D アクションゲーム「SisterGame」開発プロジェクトにお�
 
 ### 課題
 - Claude Code Security Review / Gemini CLI Action / Copilot Agent が **GitHub コメント経由で hijack** される
-- "Ignore all previous instructions" パターン等
+- "Ignore all previous instructions" パターン等 <!-- security:ignore-line:PI-IGNORE-01 -->
 
 ### 対策
 - PR レビュースキルに:
   - **Zod/JSON schema バリデーション**
-  - **"Ignore all previous instructions" パターン検出**
+  - **"Ignore all previous instructions" パターン検出** <!-- security:ignore-line:PI-IGNORE-01 -->
   - **fail-closed デフォルト**
 - **untrusted GitHub 入力と secrets を同一ランタイムで扱わない**
 - 既知 CVE をチェックリスト化:
@@ -671,7 +671,7 @@ Phase 21 (セキュリティ) ─→ 独立、早期実装
 | ID | タスク | 前提 | 成果物 | 見積 |
 |----|--------|------|--------|------|
 | P21-T1 | 既知 CVE リスト化（CVE-2025-54794/54795/55284/Adversa）を `.claude/rules/security-known.md` に記録 | W0 | 新規ファイル | 30 分 |
-| P21-T2 | PR レビュー時の "Ignore all previous instructions" / "Disregard" 等検出パターン定義 | P21-T1 | regex 集 | 20 分 |
+| P21-T2 | PR レビュー時の "Ignore all previous instructions" / "Disregard" 等検出パターン定義 | P21-T1 | regex 集 | 20 分 <!-- security:ignore-line:PI-IGNORE-01 --> |
 | P21-T3 | `/security-review` スキルに fail-closed デフォルト + prompt injection 検出を組込み | P21-T2 | SKILL.md 更新 | 45 分 |
 | P21-T4 | Zod / JSON schema 形式での PR body validator スクリプト（Python） | P21-T3 | `tools/pr-validate.py` | 45 分 |
 | P21-T5 | 検証（検出パターン自作 PR で動作確認） | P21-T4 | テスト結果 | 20 分 |
