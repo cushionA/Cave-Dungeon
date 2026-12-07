@@ -68,7 +68,7 @@ git submodule add https://github.com/nizos/tdd-guard tools/tdd-guard
 - 24h 超過なら自動失効
 - spike モードでない場合、tdd-guard 本体を呼び出し
 
-詳細は `docs/FUTURE_TASKS.md` の「TDD-Guard Spike モードの解除忘れ対策」エントリ参照。
+詳細は [#343](https://github.com/cushionA/Cave-Dungeon/issues/343)（TDD-Guard の一時無効化フラグの解除忘れを防ぐ）を参照。
 
 ### ステップ 6: `.gitignore` に追記
 
@@ -109,6 +109,6 @@ echo "Spike mode cleared. TDD-Guard re-enabled."
 - `.claude/agents/tdd-implementer/AGENT.md` (Green phase)
 - `.claude/agents/tdd-refactorer/AGENT.md` (Refactor phase)
 - `.claude/skills/create-feature/SKILL.md` (3 段分割ワークフロー、本 PR で改修)
-- `docs/FUTURE_TASKS.md` の「TDD-Guard Spike モードの解除忘れ対策」エントリ
+- [#343](https://github.com/cushionA/Cave-Dungeon/issues/343) TDD-Guard の一時無効化フラグの解除忘れを防ぐ
 - WAVE_PLAN.md L749-760 (Phase 6) / L766-773 (Phase 13)
 - 参考: [nizos/tdd-guard](https://github.com/nizos/tdd-guard)

@@ -127,7 +127,7 @@ overlay 側で必ず指定すべき項目:
 6. **機能 DB 操作コマンド** — 例: `python tools/feature-db.py add/update`
 7. **ブランチ命名規則** — 例: `feature/<機能名>`
 8. **コミットメッセージ書式** — 例: `feat(scope): 機能名を実装` + `Co-Authored-By: Claude Opus 4.7`
-9. **将来タスクトラッカー** — 例: `docs/FUTURE_TASKS.md` の更新ルール
+9. **将来タスクトラッカー** — 例: GitHub Issues の起票・完了ルール
 10. **アセット要求の登録先**（必要に応じて）— 例: feature-db `add-asset` コマンド
 
 これらが全て揃わないと base のロジックは動かない。overlay でこれらを束ねる責務を持つ。

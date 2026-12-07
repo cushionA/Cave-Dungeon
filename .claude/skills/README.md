@@ -129,7 +129,7 @@ Overstory の base.md（HOW）/ overlay（WHAT）方式を試験導入してい�
 | スキル | base.md | overlay (SKILL.md) | 試験導入日 |
 |--------|---------|---------------------|------------|
 | `build-pipeline` | [base.md](build-pipeline/base.md) — state machine、phase 遷移、整合ルール | [SKILL.md](build-pipeline/SKILL.md) — `/design-game`/`/design-systems`/`/create-feature` 呼び出し、SisterGame の phase 1-4 詳細 | 2026-04-25 |
-| `create-feature` | [base.md](create-feature/base.md) — TDD サイクル、git workflow、自己レビュー観点 | [SKILL.md](create-feature/SKILL.md) — Unity test 配置、feature-db 連携、FUTURE_TASKS.md 連携、Unity 規約参照 | 2026-04-25 |
+| `create-feature` | [base.md](create-feature/base.md) — TDD サイクル、git workflow、自己レビュー観点 | [SKILL.md](create-feature/SKILL.md) — Unity test 配置、feature-db 連携、イシュー連携、Unity 規約参照 | 2026-04-25 |
 
 残 22 skill への適用判定は `_two-layer-design.md` 末尾の判定表を参照。
 **全適用は不要** — 判定基準（規模、HOW/WHAT 比、再利用見込み）に従って個別判定する。

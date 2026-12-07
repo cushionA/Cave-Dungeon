@@ -4,7 +4,7 @@ Stryker .NET を使った mutation testing の運用規約。
 テストカバレッジ (line coverage) では検出できない「テストが意味のあるアサーションを書いているか」を
 mutation score で評価する。
 
-[実行ラッパー](../../tools/mutation-runner.sh) は起動コマンドを表示する段階。実際のStryker実行と `create-feature` への組み込みは [将来タスク](../../docs/FUTURE_TASKS.md) に記録している。以下の閾値と運用は導入時の方針。
+[実行ラッパー](../../tools/mutation-runner.sh) は起動コマンドを表示する段階。実際のStryker実行と `create-feature` への組み込みは [#341](https://github.com/cushionA/Cave-Dungeon/issues/341) で管理している。以下の閾値と運用は導入時の方針。
 
 ## 用語
 
@@ -95,7 +95,7 @@ Strykerの実行手順が確立した段階で、`MUTATION_TESTING=1` を指定�
 - Stryker .NET の Unity 対応事例が少ない (要試行錯誤)
 - 1 機能で 5-10 分以上の処理時間 (CI 統合は時間予算と要相談)
 
-`docs/FUTURE_TASKS.md` に「Stryker 実環境検証」エントリを追加 (本 PR で記録)。
+実環境検証と `create-feature` への組み込みは [#341](https://github.com/cushionA/Cave-Dungeon/issues/341) で管理する。
 
 ## 関連
 

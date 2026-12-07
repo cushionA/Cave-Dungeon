@@ -1,7 +1,7 @@
 # Compound エントリ昇格判定基準 (Wave 5 Phase 24)
 
 `docs/compound/` に蓄積したエントリのうち、再現性の高いパターンを
-`.claude/rules/` / `Architect/` / `docs/FUTURE_TASKS.md` に昇格する判定基準。
+`.claude/rules/` / `Architect/` / GitHub Issues に昇格する判定基準。
 
 ## 昇格の 3 経路
 
@@ -25,14 +25,14 @@
 - compound エントリ「ハッシュベース O(1) アクセスの GameManager 経由が必須」が 3 件出現
   → `Architect/01_Container.md` に追記 (新章ではなく既存章の拡充で済むケース)
 
-### 経路 3: future-task 化 (`docs/FUTURE_TASKS.md`)
+### 経路 3: イシュー化 (GitHub Issues)
 **判定基準**:
 - パターンが **未着手の実装タスク** を示唆 (規約や設計ではなく実装課題)
 - 当該タスクが **Wave 計画外** (現 Wave 終了後に拾うべき)
 
 **例**:
 - compound エントリ「Stryker テスト時間が 30 分超でローカル開発を阻害」
-  → FUTURE_TASKS に「Stryker incremental mode 検討」エントリ追加
+  → 「Stryker incremental mode 検討」をイシューとして起票（`.claude/rules/issue-workflow.md`）
 
 ## 月次 review 手順
 

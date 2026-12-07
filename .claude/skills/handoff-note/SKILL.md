@@ -89,7 +89,7 @@ last_commit: <short-hash>
 ## 関連リソース
 
 - 関連 PR: #<番号>
-- 関連 docs/FUTURE_TASKS.md エントリ: <該当タスク>
+- 関連イシュー: #<番号>
 - 関連 WAVE_PLAN.md セクション: <Phase ID>
 ```
 

@@ -1,13 +1,15 @@
 ---
 name: consume-future-tasks
-description: docs/FUTURE_TASKS.md の未完タスクを仕分けし、batch消化可能なものを worktree で並列実装 → メインでテスト → 1バッチ1PR を発行する
+description: GitHub Issues の未完タスクを仕分けし、batch消化可能なものを worktree で並列実装 → メインでテスト → 1バッチ1PR を発行する
 user-invocable: true
 argument-hint: [並列数]
 ---
 
 # Consume Future Tasks: $ARGUMENTS
 
-`docs/FUTURE_TASKS.md` の未完タスクを仕分け、batch 消化可能なものを並列で実装・PR化する。
+GitHub Issues の未完タスクを仕分け、batch 消化可能なものを並列で実装・PR化する。起票・タグ・完了の規約は `.claude/rules/issue-workflow.md`。
+
+> 2026-12-07 に `docs/FUTURE_TASKS.md` からイシュー運用へ移行した。スキル名は呼び出し互換のため据え置く。
 
 ## ステップ0: 引数解析 + 事前チェック
 
@@ -18,20 +20,25 @@ argument-hint: [並列数]
 ### 事前チェック
 - 現在のブランチが `main` かつ clean であることを確認
   - NG なら: ユーザーに「main に戻って clean 状態にしますか?」と確認
-- `docs/FUTURE_TASKS.md` の存在を確認
+- `gh api repos/cushionA/Cave-Dungeon/issues?per_page=1` でイシューを読めることを確認
 - `git fetch origin` + `git pull origin main` で最新化
 
 ## ステップ1: タスク抽出
 
-`docs/FUTURE_TASKS.md` を読み、未完タスク (`- [ ]` で始まる行) を列挙する。
+未完のイシューを列挙する（PRは除く）。
 
-各タスクについて以下を収集:
-- **タスク名** (行頭の太字部分)
-- **対象ファイル** (リスト内の `対象ファイル:` または `対象:` 行から抽出)
-- **説明・仕様** (ネストされた詳細)
-- **優先度タグ** (🔴/🟡/🟢) — 必須。欠落は暫定 🟡 とみなす
-- **仕様確定度タグ** (✓/⚠/🔶) — 2026-04-24 規約で追加。欠落は暫定 ✓ とみなす（既存エントリ互換）
-- **関連PR** (本文中の `PR #NN` または `関連PR:` 行から抽出)
+```bash
+gh api 'repos/cushionA/Cave-Dungeon/issues?state=open&per_page=100&page=1' \
+  --jq '.[] | select(.pull_request == null) | {number, title, labels: [.labels[].name], body}'
+```
+
+100件を超える場合は `page=2` 以降も取得する。各イシューについて以下を収集:
+- **番号とタイトル**
+- **対象ファイル** (本文の `## 対象ファイル`)
+- **説明・仕様** (本文の `## 背景`・`## 仕様`)
+- **優先度タグ** (タイトル頭の 🔴/🟡/🟢、または `high/medium/low-priority` ラベル) — 欠落は暫定 🟡 とみなす
+- **仕様確定度タグ** (タイトル頭の ✓/⚠/🔶) — 欠落は暫定 ⚠ とみなす（判断事項の有無を本文で確認する）
+- **関連PR** (本文の `## 関連PR`、または `PR #NN`)
 
 ## ステップ2: 仕分け (修正量 × 影響度)
 
@@ -74,7 +81,7 @@ argument-hint: [並列数]
 batch 対象タスク同士を以下ルールでグループ化:
 
 1. **同一ファイルを触るタスクは同じ batch に寄せる** (衝突回避の最優先ルール)
-2. 同一セクション (FUTURE_TASKS.md の見出し) のタスクは同じ batch に寄せやすい
+2. 同じ種類のラベル（`performance`・`save-system` など）のタスクは同じ batch に寄せやすい
 3. 1 batch あたり **5-15タスク / 総行数 ≤500行** を上限目安
 
 グループ化後、各 batch に名前を付ける (例: `batch-combat-config`、`batch-ui-cleanup`)。
@@ -130,12 +137,12 @@ git worktree add .claude/worktrees/consume-${BATCH_NAME} -b ${BRANCH_NAME} main
 各 worktree に対して、Agent ツール (subagent_type: `general-purpose`) を `isolation: "worktree"` なしで直接起動。**並列数 N 個を同一メッセージで発行**する。
 
 各 Agent への指示 (prompt) に含めるもの:
-- このスキルの目的 (FUTURE_TASKS.md の消化)
-- そのbatchに含まれるタスクの一覧と詳細（FUTURE_TASKS.md から抽出した内容）
+- このスキルの目的 (未完イシューの消化)
+- そのbatchに含まれるイシューの番号・タイトルと本文
 - 実行すべき手順:
   1. 各タスクについて TDD: テスト追加 → 実装 → 整合性確認 (コンパイル通過まで)
   2. コンパイル確認: `python tools/unicli.py compile` 相当または Grep/Read で変更ファイルと呼び出し元の整合検証
-  3. FUTURE_TASKS.md の該当タスクに `- [x]` チェック + `✅` 完了メモ追記
+  3. イシューは編集しない。消化したイシュー番号を報告に含める（ステップ7でPR本文に `Closes #N` を書く）
   4. 小さな論理単位でコミット (`feat(scope): 日本語タイトル` + `Co-Authored-By`)
   5. **worktree 上でブランチにコミットまで**。Unity テスト実行・PR 作成はしない
 - **Unity CLI テスト実行の扱い**: Agent 側では実行しない。理由は Library フォルダが worktree ごとに独立しており、worktree で初回起動すると数十分のフル再インポートが走るため。テスト実行はステップ 7 で親 Claude がメイン worktree の Library を使い回して行う
@@ -192,7 +199,7 @@ git checkout main
 2. PR 作成（PR 番号を変数 `PR_NUMBER` で保持）
    ```bash
    gh pr create --title "[種類](future-tasks): ${batch名} 消化 (Nタスク)" \
-     --body "## 消化タスク\n- ...\n\n## Test plan\n- [ ] EditMode テスト\n- [ ] 人間レビュー"
+     --body "## 消化タスク\nCloses #12\nCloses #34\n\n## Test plan\n- [ ] EditMode テスト\n- [ ] 人間レビュー"
    ```
 3. **実装 worktree は削除してよい** (ステップ 9 で処理)。レビューはステップ 8 の**専用 worktree** で行う
 
@@ -202,9 +209,9 @@ git checkout main
 
 **NG (Fail あり)**:
 1. ブランチはそのまま残す (ユーザーが後で調査可能)
-2. `docs/FUTURE_TASKS.md` の該当タスクは未消化のまま
-3. **特筆すべき失敗要因があれば** FUTURE_TASKS.md に追記
-   - 例: `<!-- 2026-04-23 consume-future-tasks: XXX が XXX に依存するため先行対応必要 -->`
+2. 該当イシューは開いたまま
+3. **特筆すべき失敗要因があれば** 該当イシューにコメントする（フッター付き）
+   - 例: `consume-future-tasks（2026-04-23）: XXX が XXX に依存するため先行対応が必要`
 4. worktree は残置 (次回再実行の材料にする)、ブランチも削除しない
 5. 失敗 batch はステップ 8 のレビュー対象から除外
 
@@ -293,7 +300,7 @@ done
 - レビュー worktree と実装 worktree は**別ディレクトリ**。実装 worktree は既に削除されている想定
 - 各 PR は独立にレビューされる（Agent 間のファイル衝突なし）
 - Critical 指摘があれば必ず修正コミットを push してから review 投稿（「Critical 指摘ありだけど対応済み」が最も安全）
-- レビューで発見した新たな将来タスクは各 Agent が FUTURE_TASKS.md に追記してよい
+- レビューで発見した新たな後回しタスクは、各 Agent が報告に列挙する。親 Claude が `.claude/rules/issue-workflow.md` に従って起票し、番号をユーザーに報告する
 
 ## ステップ9: worktree 後処理
 
@@ -339,7 +346,7 @@ done
 - **Unity CLI テスト時 `-quit` は絶対に付けない** (メモリ: Unity CLIバッチテスト注意点)
 - **Library フォルダは worktree ごとに独立**。worktree で Unity CLI を起動するとフル再インポートで 10-30 分 × ディスク数 GB 消費するため、テスト実行はメイン worktree でブランチ切替 (成功 batch の worktree を先に削除してブランチ占有を解除してから) して Library を共有する
 - **失敗 batch のブランチ・worktree は削除しない** — 次回再実行の材料
-- **FUTURE_TASKS.md の編集は各 Agent に委ねる** — 本スキルは orchestration 専任
+- **イシューの開閉は PR の `Closes #N` に任せる** — 失敗時のコメントと新規起票は親 Claude が行う
 - **PR の base は常に main** — batch 間は独立前提
 - **マージは常にユーザー手動** — スキルは作成まで
 - コミットメッセージ規約: `[種類](範囲): 日本語タイトル` + `Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>` (CLAUDE.md 準拠)
@@ -362,3 +369,4 @@ done
 - Unity CLI — EditMode テスト実行
 - MCP `run_tests` — PlayMode テスト実行
 - `gh pr create` / `gh pr view` / `gh pr review` — PR 作成・情報取得・レビュー投稿
+- `gh api repos/{owner}/{repo}/issues` — 未完イシューの取得・失敗時のコメント

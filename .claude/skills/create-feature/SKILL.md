@@ -18,7 +18,7 @@ TDD ワークフローで新しいゲーム機能を作成する。
 このスキルは Two-layer 構成（[詳細](../_two-layer-design.md)）で運用している。
 
 - **base.md** — TDD サイクル・git workflow・自己レビュー観点の汎用ロジック（プロジェクト非依存）。実行時に併読する: `@base.md`
-- **本ファイル (SKILL.md, overlay)** — SisterGame / Unity 固有のテスト配置・規約参照・feature-db / FUTURE_TASKS.md 連携・コミット規約のバインディング
+- **本ファイル (SKILL.md, overlay)** — SisterGame / Unity 固有のテスト配置・規約参照・feature-db / イシュー連携・コミット規約のバインディング
 
 base 層が要求する I/O コントラクトに対し、overlay は次のように具体値を供給する:
 
@@ -36,7 +36,7 @@ base 層が要求する I/O コントラクトに対し、overlay は次のよ�
 | 機能 DB 操作 | `python tools/feature-db.py add/update` |
 | ブランチ命名 | `feature/<機能名>` |
 | コミット書式 | `feat(scope): 機能名を実装` + `Co-Authored-By: Claude Opus 4.7 (1M context)` |
-| 将来タスク | `docs/FUTURE_TASKS.md` |
+| 後回しタスク | GitHub Issues（`.claude/rules/issue-workflow.md`） |
 | アセット要求登録 | `python tools/feature-db.py add-asset` |
 
 ---
@@ -45,13 +45,13 @@ base 層が要求する I/O コントラクトに対し、overlay は次のよ�
 
 base.md「ブランチ作成」に従う。SisterGame 固有のブランチ命名は `feature/<機能名>`（日本語 OK）。
 
-### 将来タスクからの開始
+### イシューからの開始
 
-引数が `docs/FUTURE_TASKS.md` の項目を指している場合:
+引数がイシュー（`#123` や URL）を指している場合:
 
-1. `docs/FUTURE_TASKS.md` を読み、該当タスクの詳細（説明・対象ファイル・依存関係）を取得
+1. `gh api repos/cushionA/Cave-Dungeon/issues/<N> --jq .body` で本文（背景・仕様・対象ファイル）を取得
 2. タスクの情報を仕様整理（base.md ステップ 1）のインプットとして活用
-3. 実装完了後、ステップ 7 でタスクにチェックを入れる
+3. 実装完了後、ステップ 7 の手順で PR から閉じられるようにする
 
 ### 重複検出
 
@@ -163,11 +163,12 @@ python tools/feature-db.py update "$0" --status complete --test-passed N --test-
 python tools/feature-db.py update "既存機能名" --status complete --test-passed N --test-failed 0
 ```
 
-### FUTURE_TASKS.md 更新
+### イシューの更新
 
-将来タスクから開始した場合:
-- `docs/FUTURE_TASKS.md` の該当タスクに `[x]` チェックを入れる
-- 完了メモ（✅ で始まる 1 行）を追記する
+イシューから開始した場合:
+- PR を作るときは本文に `Closes #<N>` を書き、マージで閉じる
+- 一部だけ対応した場合は、イシューに経過をコメントし、本文のチェックリストを更新する
+- 実装中に見つけた後回しのタスクは `.claude/rules/issue-workflow.md` に従って起票し、番号をユーザーに報告する
 
 ---
 

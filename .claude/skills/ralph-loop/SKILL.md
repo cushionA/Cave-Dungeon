@@ -1,6 +1,6 @@
 ---
 name: ralph-loop
-description: Long-running autonomous task batch using the Ralph pattern (frankbria/ralph-claude-code). Repeats /create-feature on docs/FUTURE_TASKS.md entries until dual-condition exit gate fires (test failures / done signals / coverage delta). Wave 5 Phase 18.
+description: Long-running autonomous task batch using the Ralph pattern (frankbria/ralph-claude-code). Repeats /create-feature on open GitHub issues until dual-condition exit gate fires (test failures / done signals / coverage delta). Wave 5 Phase 18.
 user-invocable: true
 argument-hint: [optional task list slug]
 ---
@@ -8,14 +8,14 @@ argument-hint: [optional task list slug]
 # Ralph Loop: $ARGUMENTS
 
 長時間の自律バッチ実行 skill。`/loop` 公式機能と組み合わせて
-`docs/FUTURE_TASKS.md` の未消化タスクを夜間実行する。
+GitHub Issues の未消化タスクを夜間実行する（起票・完了の規約は `.claude/rules/issue-workflow.md`）。
 
 ## Layer
 
 このスキルは Two-layer 構成（[詳細](../_two-layer-design.md)）。
 
 - **base.md** — Ralph パターンの汎用ループロジックと dual-condition exit gate の HOW: `@base.md`
-- **本ファイル (SKILL.md)** — SisterGame 固有 (FUTURE_TASKS.md / pipeline-state / Sandbox)
+- **本ファイル (SKILL.md)** — SisterGame 固有 (GitHub Issues / pipeline-state / Sandbox)
 
 ## いつ呼ぶか
 
@@ -34,7 +34,7 @@ argument-hint: [optional task list slug]
 |------|---------|
 | Phase 20 Sandbox + Docker --network none 環境 | `.claude/rules/sandbox.md` (将来) |
 | pipeline-state.json が phase: idle または implement | `bash scripts/init.sh` |
-| docs/FUTURE_TASKS.md に🟢タグエントリが 3 件以上 | `grep "🟢" docs/FUTURE_TASKS.md` |
+| 🟢 の未完イシューが 3 件以上 | `gh api 'repos/cushionA/Cave-Dungeon/issues?state=open&labels=low-priority&per_page=100' --jq '[.[] \| select(.pull_request == null)] \| length'` |
 | feature-db に未着手タスクが登録されている | `python tools/feature-db.py list --status pending` |
 
 ## 動作
