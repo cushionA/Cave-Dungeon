@@ -98,7 +98,7 @@ affected バージョンならユーザーにアップデートを促す。
 
 本スキルは **fail-closed** で動作する:
 - pr-validate.py が実行不能 → **承認しない**
-- security-patterns.json が読めない → **承認しない**
+- security-patterns.json が読めない、または構造が壊れている（pr-validate.py が終了コード 2） → **承認しない**
 - gh CLI 失敗 → **承認しない**
 - ネットワークエラー → **承認しない**
 

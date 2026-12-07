@@ -3,12 +3,17 @@
 Attack phrases are assembled from pieces so that this file itself does not match the patterns.
 """
 
+import contextlib
+import copy
 import importlib.util
+import io
+import json
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 TOOL = Path(__file__).resolve().parent / "pr-validate.py"
 SPEC = importlib.util.spec_from_file_location("pr_validate", TOOL)
@@ -199,6 +204,84 @@ class CliTests(unittest.TestCase):
             result = run_cli("--file", str(legacy))
             self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
             self.assertIn("UTF-8", result.stderr)
+
+
+def valid_patterns():
+    return {
+        "version": 1,
+        "default_exclude": [],
+        "prompt_injection_patterns": [
+            {"id": "PI-TEST-01", "severity": "critical", "pattern": "x", "description": "d", "action": "block"}
+        ],
+        "comment_and_control_patterns": [],
+    }
+
+
+def first_pattern(data):
+    return data["prompt_injection_patterns"][0]
+
+
+class PatternFileTests(unittest.TestCase):
+    def test_repository_file_is_valid_and_its_schema_exists(self):
+        data = json.loads(pr_validate.PATTERNS_FILE.read_text(encoding="utf-8"))
+        self.assertEqual(pr_validate.validate_patterns(data), [])
+        self.assertTrue((pr_validate.PATTERNS_FILE.parent / data["$schema"]).is_file())
+
+    def test_schema_states_the_rules_the_loader_checks(self):
+        data = json.loads(pr_validate.PATTERNS_FILE.read_text(encoding="utf-8"))
+        schema = json.loads((pr_validate.PATTERNS_FILE.parent / data["$schema"]).read_text(encoding="utf-8"))
+        pattern = schema["definitions"]["pattern"]
+        self.assertTrue(set(pr_validate.PATTERN_GROUP_KEYS) <= set(schema["required"]))
+        self.assertEqual(pattern["required"], list(pr_validate.PATTERN_FIELDS))
+        self.assertEqual(set(pattern["properties"]), {*pr_validate.PATTERN_FIELDS, *pr_validate.OPTIONAL_PATTERN_FIELDS})
+        self.assertEqual(pattern["properties"]["severity"]["enum"], list(pr_validate.SEVERITIES))
+        self.assertEqual(pattern["properties"]["action"]["enum"], list(pr_validate.ACTIONS))
+        self.assertEqual(pattern["properties"]["id"]["pattern"], f"^{pr_validate.PATTERN_ID}$")
+
+    def test_broken_entries_are_reported(self):
+        def remove_action(data):
+            del first_pattern(data)["action"]
+
+        def duplicate(data):
+            data["comment_and_control_patterns"].append(copy.deepcopy(first_pattern(data)))
+
+        cases = {
+            "missing required field 'action'": remove_action,
+            "severity": lambda data: first_pattern(data).update(severity="urgent"),
+            "action": lambda data: first_pattern(data).update(action="deny"),
+            "does not compile": lambda data: first_pattern(data).update(pattern="("),
+            "marker": lambda data: first_pattern(data).update(id="PI-01"),
+            "duplicate id": duplicate,
+            "unknown field 'exlude'": lambda data: first_pattern(data).update(exlude=["a.md"]),
+            "exclude": lambda data: first_pattern(data).update(exclude="a.md"),
+            "default_exclude": lambda data: data.update(default_exclude=[""]),
+            "comment_and_control_patterns": lambda data: data.pop("comment_and_control_patterns"),
+        }
+        self.assertEqual(pr_validate.validate_patterns(valid_patterns()), [])
+        for expected, mutate in cases.items():
+            with self.subTest(expected):
+                data = valid_patterns()
+                mutate(data)
+                errors = pr_validate.validate_patterns(data)
+                self.assertTrue(any(expected in error for error in errors), errors)
+
+    def test_unreadable_or_broken_file_exits_with_code_2(self):
+        broken = valid_patterns()
+        first_pattern(broken)["pattern"] = "("
+        contents = {
+            "SCHEMA ERROR: prompt_injection_patterns[0] PI-TEST-01: pattern does not compile": json.dumps(broken),
+            "failed to read patterns JSON": "{ broken",
+        }
+        for expected, text in contents.items():
+            with self.subTest(expected), tempfile.TemporaryDirectory() as directory:
+                path = Path(directory, "security-patterns.json")
+                path.write_text(text, encoding="utf-8")
+                stderr = io.StringIO()
+                with mock.patch.object(pr_validate, "PATTERNS_FILE", path), contextlib.redirect_stderr(stderr):
+                    with self.assertRaises(SystemExit) as raised:
+                        pr_validate.load_patterns()
+                self.assertEqual(raised.exception.code, 2)
+                self.assertIn(expected, stderr.getvalue())
 
 
 if __name__ == "__main__":

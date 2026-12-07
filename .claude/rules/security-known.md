@@ -39,7 +39,9 @@ Claude Code を使った開発で遭遇しうる脆弱性・攻撃パターン�
 
 ## 検出パターン一覧（抜粋）
 
-詳細は `.claude/rules/security-patterns.json` を参照。
+詳細は `.claude/rules/security-patterns.json` を参照。構造は `.claude/rules/security-patterns.schema.json`（draft-07）に定義している。
+
+`tools/pr-validate.py` は読み込み時に、パターン一覧と除外パスをスキーマと同じ規則で確かめる。必須の欄、`severity` と `action` の値、正規表現のコンパイル、除外マーカーで指定できる ID の形と重複、未知の欄が対象。JSON として読めないときや違反があるときは、`SCHEMA ERROR` などを表示して終了コード 2 で止まる（検査はしない）。
 
 ### Prompt Injection（12 パターン）
 

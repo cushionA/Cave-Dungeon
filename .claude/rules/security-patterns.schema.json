@@ -1,0 +1,115 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Security Patterns Schema",
+  "description": "SisterGame .claude/rules/security-patterns.json のスキーマ定義。tools/pr-validate.py は読み込み時に、検査に使う欄（パターン一覧と除外パス）を同じ規則で確かめ、違反があれば SCHEMA ERROR を表示して終了コード 2 を返す。パターン ID の重複はスキーマで表せないため、pr-validate.py だけが確かめる。",
+  "type": "object",
+  "required": ["version", "prompt_injection_patterns", "comment_and_control_patterns"],
+  "additionalProperties": true,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "パターンファイルのバージョン番号"
+    },
+    "description": {
+      "type": "string"
+    },
+    "updated": {
+      "type": "string",
+      "format": "date"
+    },
+    "default_exclude_description": {
+      "type": "string"
+    },
+    "default_exclude": {
+      "$ref": "#/definitions/globList"
+    },
+    "prompt_injection_patterns": {
+      "type": "array",
+      "description": "prompt injection の検出パターン",
+      "items": {
+        "$ref": "#/definitions/pattern"
+      }
+    },
+    "comment_and_control_patterns": {
+      "type": "array",
+      "description": "Comment and Control 攻撃の検出パターン",
+      "items": {
+        "$ref": "#/definitions/pattern"
+      }
+    },
+    "known_cves": {
+      "type": "array",
+      "description": "既知の CVE（pr-validate.py は使わない。security-known.md の表と合わせて四半期ごとに更新する）",
+      "items": {
+        "type": "object",
+        "required": ["id", "description", "affected_versions", "mitigation"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "affected_versions": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mitigation": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "nonEmptyText": {
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "globList": {
+      "type": "array",
+      "description": "--file で検査するときに block を warn に下げるリポジトリ内のパス（glob。** は階層をまたぎ、* と ? は 1 階層の中だけに一致する）",
+      "items": {
+        "$ref": "#/definitions/nonEmptyText"
+      }
+    },
+    "pattern": {
+      "type": "object",
+      "required": ["id", "severity", "pattern", "description", "action"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Z]+-[A-Z]+-\\d+$",
+          "description": "パターン ID（例: PI-IGNORE-01）。除外マーカーで指定できる形にする。ファイル全体で重複させない"
+        },
+        "severity": {
+          "enum": ["critical", "high", "medium", "low"],
+          "description": "深刻度（表示用。終了コードは action で決まる）"
+        },
+        "pattern": {
+          "$ref": "#/definitions/nonEmptyText",
+          "description": "Python の re で 1 行ずつ照合する正規表現。コンパイルできないものは読み込み時のエラーになる"
+        },
+        "description": {
+          "$ref": "#/definitions/nonEmptyText"
+        },
+        "action": {
+          "enum": ["block", "warn"],
+          "description": "block は検出で終了コード 1。warn は報告のみ（--strict では失敗）"
+        },
+        "exclude": {
+          "$ref": "#/definitions/globList"
+        }
+      }
+    }
+  }
+}

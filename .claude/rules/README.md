@@ -59,6 +59,7 @@ Assets/Scenes/CLAUDE.md    → asset-workflow.md + git-workflow.md（.meta セ�
 | `wave0-audit.md` | Wave 0 精読成果 (40 lint パターン対応表 / TDD 3 分離 / PR レビュー 4 観点) | - | Phase 11/13/25 で参照 |
 | `issue-workflow.md` | 後回しタスクの GitHub Issues 運用（タイトルのタグ / ラベル / 本文 / 完了） | 未設定（全体に適用） | CLAUDE.md（ルート）から参照（2026-12-07 に FUTURE_TASKS.md から移行） |
 | `security-known.md` / `security-patterns.json` | セキュリティ既知リスクと検出パターン | - | `tools/pr-validate.py` が読み込む |
+| `security-patterns.schema.json` | security-patterns.json の JSON Schema (draft-07) | - | `tools/pr-validate.py` が読み込み時に同じ規則で検証 |
 | `ralph-overnight.md` | Wave 5 Phase 18 — Ralph 夜間バッチ運用ルール (起動前チェック / 推奨タスク / Sandbox 前提 / ロールバック) | 未設定（全体に適用） | CLAUDE.md（ルート）から参照（Wave 5 Phase 18） |
 | `README.md` | 本ファイル | - | - |
 
