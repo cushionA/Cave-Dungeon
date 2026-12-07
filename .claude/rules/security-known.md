@@ -96,7 +96,8 @@ Claude Code を使った開発で遭遇しうる脆弱性・攻撃パターン�
 | `security:ignore-line:<ID>` | その行だけ |
 | `security:ignore-block:<ID>` 〜 `security:end-ignore-block` | 開始行から終了行まで（終了マーカーがなければファイル末尾まで） |
 
-- ID はカンマ区切りで複数書ける（`security:ignore-block:PI-IGNORE-01,CC-CI-01`）。全パターンをまとめて除外する書き方はない。
+- ID はカンマ区切りで複数書ける（`<ID>` の部分を `PI-IGNORE-01,CC-CI-01` のように書く）。全パターンをまとめて除外する書き方はない。
+- 終了マーカーのないブロックは、ファイル末尾まで warn に下げたうえで `MARKER-UNCLOSED`（warn）として報告する。`--strict` では失敗になる。
 - Markdown では `<!-- security:ignore-line:PI-IGNORE-01 -->`、C# や Python ではコメント（`// ...`、`# ...`）の中に書く。表の行では、最後のセルの中に書く。
 - warn に下げた件数は `(N downgraded by markers)` と表示される。`--strict` では warn も失敗になる。
 - マーカーを足す変更は、PR のレビューで差分として確認する。

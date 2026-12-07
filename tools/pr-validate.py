@@ -18,7 +18,8 @@ Exit codes:
     - security-patterns.json の default_exclude と各パターンの exclude に一致するパスは、
       block を warn に下げて報告する（fail-closed の例外）
     - `security:ignore-line:<ID>[,<ID>...]` はその行の指定パターンを warn に下げる
-    - `security:ignore-block:<ID>[,<ID>...]` は `security:end-ignore-block`（なければ末尾）まで warn に下げる
+    - `security:ignore-block:<ID>[,<ID>...]` は `security:end-ignore-block`（なければ末尾）まで warn に下げる。
+      終了マーカーのないブロックは MARKER-UNCLOSED（warn）として報告する
     どちらも検出を消さずに表示する。warn だけなら終了コードは 0 なので、PR の変更ファイルを CI で
     検査するときは --strict を付け、マーカーや除外パスで下げた検出も失敗にする。
     PR 本文・コメント・--text は誰でも書けるため、マーカーを無視し、その存在を warn で報告する。
@@ -55,6 +56,7 @@ IGNORE_BLOCK = re.compile(rf"security:ignore-block:{ID_LIST}")
 END_IGNORE_BLOCK = re.compile(r"security:end-ignore-block\b")
 ANY_MARKER = re.compile(r"security:(?:ignore-line|ignore-block|end-ignore-block)")
 MARKER_IGNORED_ID = "MARKER-IGNORED"
+MARKER_UNCLOSED_ID = "MARKER-UNCLOSED"
 
 
 @dataclass
@@ -184,6 +186,17 @@ def suppressed_ids_by_line(lines: list[str]) -> list[set[str]]:
     return result
 
 
+def unclosed_block_line(lines: list[str]) -> int | None:
+    """終了マーカーで閉じられずに末尾まで続く除外ブロックの開始行（1 始まり）."""
+    start = None
+    for lineno, line in enumerate(lines, start=1):
+        if start is None and IGNORE_BLOCK.search(line):
+            start = lineno
+        if END_IGNORE_BLOCK.search(line):
+            start = None
+    return start
+
+
 def pattern_groups(patterns: dict) -> list[tuple[str, list[dict]]]:
     return [
         ("prompt_injection", patterns.get("prompt_injection_patterns", [])),
@@ -219,6 +232,18 @@ def evaluate(
         return findings, 0
 
     marked = suppressed_ids_by_line(lines)
+    unclosed = unclosed_block_line(lines)
+    if unclosed is not None:
+        findings.append(
+            Finding(
+                pattern_id=MARKER_UNCLOSED_ID,
+                severity="medium",
+                action="warn",
+                description="除外ブロックに終了マーカーがなく、ファイル末尾まで warn に下げた",
+                matched_text=IGNORE_BLOCK.search(lines[unclosed - 1]).group(0),
+                line_number=unclosed,
+            )
+        )
     downgraded = 0
     for finding in findings:
         if finding.pattern_id in marked[finding.line_number - 1]:

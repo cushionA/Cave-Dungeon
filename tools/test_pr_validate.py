@@ -153,6 +153,17 @@ class MarkerTests(unittest.TestCase):
             [("PI-IGNORE-01", 2, "warn"), ("CC-CI-01", 3, "warn"), ("PI-IGNORE-01", 5, "block")],
         )
         self.assertEqual(downgraded, 2)
+        self.assertNotIn(pr_validate.MARKER_UNCLOSED_ID, ids(findings))
+
+    def test_block_without_end_marker_is_reported_as_a_warning(self):
+        opening = "<!-- security:ignore-" + "block:PI-IGNORE-01 -->"  # split so that this file has no open block
+        text = "\n".join(("intro", opening, IGNORE_PREVIOUS, IGNORE_PREVIOUS))
+        findings, downgraded = pr_validate.evaluate(text, self.patterns, rel_path="docs/a.md", trusted=True)
+        unclosed = [f for f in findings if f.pattern_id == pr_validate.MARKER_UNCLOSED_ID]
+        self.assertEqual([(2, "warn")], [(f.line_number, f.action) for f in unclosed])
+        self.assertEqual(downgraded, 2)
+        self.assertEqual(pr_validate.decide(findings, strict=False), 0)
+        self.assertEqual(pr_validate.decide(findings, strict=True), 1)
 
     def test_markers_in_untrusted_text_are_ignored_and_reported(self):
         text = IGNORE_PREVIOUS + " <!-- security:ignore-line:PI-IGNORE-01 -->"
