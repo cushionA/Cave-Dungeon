@@ -212,11 +212,9 @@ Addressables.Release(handle);
 
 ## Editor専用コード（AssetDatabase使用許可範囲）
 
-以下のEditor専用ツールでは `AssetDatabase` の使用を継続する:
-- `StageBuilder.cs` — ステージシーン構築（Editorメニュー操作）
-- `TemplateManager.cs` — テンプレートプレハブ参照
-- `AnimatorBuilder.cs` — AnimatorController生成
-- `SceneDescriptor.cs` — シーン解析
+`AssetDatabase` を使ってよいのは、ビルドに含まれない次のコードだけ:
+- Editor 専用アセンブリ（asmdef の対象プラットフォームが Editor だけのもの）の中。いまは `Assets/MyAsset/Editor/`（`GameCode.Editor`。例: `CavePlayerBuilder.cs`、`GameEditorTools.cs`）と `Assets/Tests/EditMode/`（`Game.Tests.EditMode`）
+- ほかのアセンブリでは、`#if UNITY_EDITOR` で囲んだ部分（例: `Assets/MyAsset/Core/ScriptableObjects/ActionDefinition.cs`、PlayMode テスト）
 
 ランタイムコードでの `AssetDatabase` 使用は禁止。
 
