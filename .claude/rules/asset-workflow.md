@@ -19,7 +19,7 @@ description: Asset placeholder, Addressable management, and binding workflow rul
 ## アセット要求リスト
 - 新機能実装時、必要アセットを `instruction-formats/asset-request.md` フォーマットで記録
 - 各アセットにID、タイプ、説明、フォーマット、優先度、Addressableアドレスを記載
-- 差し替え待ちの素材は `designs/asset-manifest.json` が正本。`python tools/feature-db.py add-asset` で登録すると、ローカルの DB と一覧ファイルの両方に入る。一覧ファイルはコミットして共有する。仮素材を新しく作ったときも登録する（項目と取り込み方は [/bind-assets](../skills/bind-assets/SKILL.md)）
+- 差し替え待ちの素材は `designs/asset-manifest.json` が正本。`python tools/feature-db.py add-asset` で登録すると、ローカルの DB と一覧ファイルの両方に入る。一覧ファイルはコミットして共有する。仮素材を新しく作ったときも登録する。登録漏れは `python tools/feature-db.py check-asset-manifest` が検出し、PR の CI で失敗する（項目と取り込み方は [/bind-assets](../skills/bind-assets/SKILL.md)）
 
 ## アセット配置先の命名規則
 ```

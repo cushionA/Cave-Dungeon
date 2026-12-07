@@ -195,7 +195,7 @@ python tools/feature-db.py add-asset <id> "$0" <type> "<description>" --priority
 
 Unity参照を持たない独立素材は配置パスだけを登録する。仕様にフォーマットの指定がある場合は `--format` も渡す。対象オブジェクトのあるシーンや Prefab は `--target-file`、代わりに置いた仮素材ファイルは `--placeholder` で渡す。
 
-登録すると `designs/asset-manifest.json`（差し替え待ちの素材一覧の正本）も更新されるので、実装と一緒にコミットする。
+登録すると `designs/asset-manifest.json`（差し替え待ちの素材一覧の正本）も更新されるので、実装と一緒にコミットする。コミット前に `python tools/feature-db.py check-asset-manifest` で登録漏れがないことを確認する（PR の CI でも実行される）。
 
 ---
 

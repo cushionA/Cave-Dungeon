@@ -536,6 +536,107 @@ class AssetManifestTests(unittest.TestCase):
                      "--target-file", "Assets/Scenes/Title.unity")
         self.assertEqual([self.entry], self.manifest_entries())
 
+    def committed_status(self):
+        with contextlib.closing(sqlite3.connect(feature_db.DB_PATH)) as other:
+            return other.execute("SELECT status FROM pending_assets WHERE asset_id = 'title-theme'").fetchone()
+
+    def test_asset_manifest_is_written_after_the_database_change_is_committed(self):
+        seen = []
+        original = feature_db._write_asset_manifest
+
+        def recording(path, assets):
+            seen.append(self.committed_status())
+            original(path, assets)
+
+        with patch.object(feature_db, "_write_asset_manifest", recording):
+            self.register(self.entry)
+            self.capture(feature_db.bind_asset, "title-theme")
+        self.assertEqual([("pending",), ("placed",)], seen)
+
+    def test_asset_manifest_write_failure_names_the_recovery_command(self):
+        self.register(self.entry)
+        stderr = io.StringIO()
+        with patch.object(feature_db, "_write_asset_manifest", side_effect=OSError("disk full")), \
+                contextlib.redirect_stderr(stderr), self.assertRaises(SystemExit):
+            self.capture(feature_db.bind_asset, "title-theme")
+        self.assertIn("export-assets", stderr.getvalue())
+        self.assertEqual(("placed",), self.committed_status())
+        self.assertEqual("pending", self.manifest_entries()[0]["status"])
+        self.capture(feature_db.export_assets)
+        self.assertEqual("placed", self.manifest_entries()[0]["status"])
+
+    def test_asset_import_reports_replaced_local_values_and_keeps_a_local_path(self):
+        self.register(self.entry)
+        self.capture(feature_db.bind_asset, "title-theme")
+        unchanged = self.capture(feature_db.import_assets, self.manifest_entries())
+        self.assertNotIn("replaced", unchanged)
+
+        stale = {key: value for key, value in self.entry.items() if key != "path"}
+        output = self.capture(feature_db.import_assets, [stale])
+        self.assertIn("1 assets had local values replaced by the manifest: title-theme", output)
+        self.assertIn("1 of them went back from placed to pending: title-theme", output)
+        with contextlib.closing(sqlite3.connect(feature_db.DB_PATH)) as other:
+            self.assertEqual(("pending", None, "Assets/Audio/BGM/title.ogg"), other.execute(
+                "SELECT status, placed_at, expected_path FROM pending_assets WHERE asset_id = 'title-theme'"
+            ).fetchone())
+
+    def placeholder_project(self):
+        audio = self.root / "Assets" / "Audio"
+        audio.mkdir(parents=True)
+        for name in ("PLACEHOLDER_Title.ogg", "PLACEHOLDER_Cave.ogg"):
+            (audio / name).write_bytes(b"")
+            (audio / (name + ".meta")).write_text("guid: 0\n", encoding="utf-8")
+        scenes = self.root / "Assets" / "Scenes"
+        scenes.mkdir()
+        (scenes / "Title.unity").write_text("\n".join((
+            "--- !u!1 &1", "GameObject:", "  m_Name: '[PLACEHOLDER] Gate'",
+            "--- !u!1 &2", "GameObject:", "  m_Name: '[PLACEHOLDER] Torch'",
+            "--- !u!1 &3", "GameObject:", "  m_Name: '[PLACEHOLDER] Torch'",
+            "--- !u!1 &4", "GameObject:", "  m_Name: Main Camera",
+            "--- !u!1001 &5", "PrefabInstance:", "    - target: {fileID: 1}",
+            "      propertyPath: m_Name", "      value: '[PLACEHOLDER] Door'",
+        )) + "\n", encoding="utf-8")
+
+    def object_entry(self, asset_id, path, status="pending"):
+        return {"id": asset_id, "feature": "Audio", "type": "Model", "description": "仮の見た目",
+                "priority": "low", "target": {"file": "Assets/Scenes/Title.unity", "object": path}, "status": status}
+
+    def file_entry(self, asset_id, name, status="pending"):
+        return {"id": asset_id, "feature": "Audio", "type": "Audio", "description": "仮の音",
+                "priority": "low", "placeholder": "Assets/Audio/" + name, "status": status}
+
+    def test_asset_manifest_check_reports_unlisted_placeholders_and_pending_assets_without_one(self):
+        self.placeholder_project()
+        self.write_manifest([
+            self.entry,
+            self.object_entry("gate", "Root/[PLACEHOLDER] Gate"),
+            self.object_entry("torch", "Root/[PLACEHOLDER] Torch"),
+            self.object_entry("removed-object", "[PLACEHOLDER] Removed"),
+            self.file_entry("gone-file", "PLACEHOLDER_Gone.ogg"),
+            self.file_entry("replaced-file", "PLACEHOLDER_Old.ogg", status="placed"),
+        ])
+        result = feature_db.check_asset_manifest()
+        self.assertEqual(["Assets/Audio/PLACEHOLDER_Cave.ogg"], result["files"])
+        self.assertEqual([("Assets/Scenes/Title.unity", "[PLACEHOLDER] Door"),
+                          ("Assets/Scenes/Title.unity", "[PLACEHOLDER] Torch")], result["objects"])
+        self.assertEqual(["gone-file", "removed-object"], result["gone"])
+        with self.assertRaises(SystemExit) as raised:
+            self.run_cli("check-asset-manifest")
+        self.assertEqual(1, raised.exception.code)
+
+    def test_asset_manifest_check_passes_when_every_placeholder_is_listed(self):
+        self.placeholder_project()
+        self.write_manifest([
+            self.entry,
+            self.file_entry("cave", "PLACEHOLDER_Cave.ogg"),
+            self.object_entry("gate", "[PLACEHOLDER] Gate"),
+            self.object_entry("torch", "Root/[PLACEHOLDER] Torch"),
+            self.object_entry("other-torch", "Other/[PLACEHOLDER] Torch"),
+            self.object_entry("door", "Door/[PLACEHOLDER] Door"),
+        ])
+        output = self.run_cli("check-asset-manifest")
+        self.assertIn("lists all 2 placeholder files and 4 placeholder objects", output)
+
 
 if __name__ == "__main__":
     unittest.main()

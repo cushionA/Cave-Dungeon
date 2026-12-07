@@ -26,7 +26,8 @@ disable-model-invocation: true
 | `status` | `pending`（差し替え待ち）/ `placed`（差し替え済み） |
 
 - `add-asset` と `bind` は、DB と一覧ファイルの両方を書き換える。書き換わった一覧ファイルはコミットする。
-- 一覧にある素材を取り込むと、DB 側の内容は一覧の内容で上書きされる。項目を直すときは一覧ファイルを編集して取り込む。
+- 一覧にある素材を取り込むと、DB 側の内容は一覧の内容で上書きされる（一覧に `path` がない素材だけは、DB の置き場所を残す）。上書きした素材と、`placed` から `pending` に戻った素材は ID を表示する。ブランチを切り替えたときは、そのブランチの一覧に合わせて取り込み直す。項目を直すときは一覧ファイルを編集して取り込む。
+- DB と一覧ファイルの書き込みは、DB の確定後に一覧ファイルの順で行う。一覧ファイルの書き込みに失敗したときは、原因を取り除いてから `export-assets` を実行する。
 - DB にだけある素材（一覧ファイルの導入前に登録したもの）は `export-assets` で一覧に加える。一覧にだけある素材は消えない。
 
 ## 手順
@@ -71,6 +72,8 @@ Summary: 2 bound, 1 still pending
 ## 新しい仮素材を作ったとき
 
 `add-asset` で登録し、一覧ファイルをコミットする。仮素材ファイルは `--placeholder`、差し替え先のシーンや Prefab は `--target-file` で渡す。
+
+`python tools/feature-db.py check-asset-manifest` は、`Assets/` の下で名前が `PLACEHOLDER_` で始まるファイルと、シーン・Prefab の中で名前が `[PLACEHOLDER]` で始まるオブジェクトを探し、一覧にないものを報告する。シーンの仮オブジェクトは、`target` の `file` と、`object`（階層のパス）の末尾の名前で照合する。差し替え待ちのまま仮素材がなくなった素材も報告する。PR の CI で実行され、報告があると失敗する。
 
 ```bash
 python tools/feature-db.py add-asset <id> <機能名> <種類> "<説明>" --priority <high|medium|low> \

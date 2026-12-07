@@ -164,7 +164,19 @@ class AssetProductionTests(unittest.TestCase):
 
         db.add_asset("legacy", "CurrentFeature", "Texture", "Old row without a path")
         legacy_path = "Assets/Sprites/legacy.png"
-        images.install_images([{"asset_id": "legacy", "expected_path": legacy_path}], {"legacy": source}, self.root)
+        committed_at_write = []
+        original = db._write_asset_manifest
+
+        def recording(path, entries):
+            with contextlib.closing(sqlite3.connect(db.DB_PATH)) as other:
+                committed_at_write.append(other.execute(
+                    "select expected_path from pending_assets where asset_id = 'legacy'").fetchone())
+            original(path, entries)
+
+        self.assertIs(images._feature_db(), images._feature_db())
+        with patch.object(images, "_feature_db", return_value=db), patch.object(db, "_write_asset_manifest", recording):
+            images.install_images([{"asset_id": "legacy", "expected_path": legacy_path}], {"legacy": source}, self.root)
+        self.assertEqual([(legacy_path,)], committed_at_write)
         with sqlite3.connect(db.DB_PATH) as connection:
             self.assertEqual((legacy_path, "pending"), connection.execute(
                 "select expected_path, status from pending_assets where asset_id = 'legacy'").fetchone())

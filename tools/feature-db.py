@@ -18,11 +18,15 @@ Usage:
   python feature-db.py bind <asset_id>               # Mark asset as placed
   python feature-db.py import-assets --file designs/asset-manifest.json [--create-missing-features]
   python feature-db.py export-assets [--file designs/asset-manifest.json]  # Add local DB assets to the manifest
+  python feature-db.py check-asset-manifest          # Report placeholders that the manifest does not list
 
 designs/asset-manifest.json is the shared list of assets. add-asset and bind update it together with the DB.
   python feature-db.py summary                       # Overall summary
 """
 import argparse
+import collections
+import functools
+import importlib.util
 import sqlite3
 import json
 import sys
@@ -49,6 +53,8 @@ ASSET_PRIORITIES = ('high', 'medium', 'low')
 ASSET_FIELDS = ('id', 'feature', 'type', 'description', 'priority', 'format', 'path', 'placeholder', 'target', 'status')
 ASSET_TARGET_FIELDS = ('file', 'object', 'component', 'property')
 ASSET_ADDED_COLUMNS = ('placeholder', 'target_file')
+OBJECT_PLACEHOLDER_PREFIX = '[PLACEHOLDER]'
+UNITY_CONTAINER_SUFFIXES = ('.unity', '.prefab')
 
 def get_connection():
     conn = sqlite3.connect(DB_PATH)
@@ -597,7 +603,7 @@ def add_asset(asset_id, feature_name, asset_type, description, format_str=None, 
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (asset_id, feature['id'], asset_type, description, format_str, priority,
                   expected_path, placeholder, target_file, target_go, target_comp, target_prop))
-            sync_asset_manifest(conn, [asset_id])
+        _sync_committed_assets(conn, [asset_id])
         print(f"Added asset: {asset_id}")
     except sqlite3.IntegrityError:
         print(f"Error: Asset '{asset_id}' already exists", file=sys.stderr)
@@ -616,7 +622,7 @@ def bind_asset(asset_id):
                 print(f"Error: Asset '{asset_id}' not found. "
                       f"Run import-assets if it is listed in {ASSET_MANIFEST.as_posix()}.", file=sys.stderr)
                 sys.exit(1)
-            sync_asset_manifest(conn, [asset_id])
+        _sync_committed_assets(conn, [asset_id])
         print(f"Bound asset: {asset_id}")
     finally:
         conn.close()
@@ -743,20 +749,47 @@ def _merge_assets(manifest, assets):
 
 
 def sync_asset_manifest(conn, asset_ids, root=None):
-    """Write the given database assets into the shared manifest. Call inside the transaction that changed them."""
+    """Write the given database assets into the shared manifest.
+
+    Call after the change has been committed, so that a rolled-back change never reaches the shared list.
+    If the write fails, the database is ahead of the manifest until export-assets is run.
+    """
     _migrate_pending_assets(conn)
     path = asset_manifest_path(root)
     _write_asset_manifest(path, _merge_assets(_read_asset_manifest(path), _database_assets(conn, asset_ids)))
 
 
+def _sync_committed_assets(conn, asset_ids):
+    try:
+        sync_asset_manifest(conn, asset_ids)
+    except (OSError, ValueError) as error:
+        print(f"Error: The database was updated but {ASSET_MANIFEST.as_posix()} was not ({error}). "
+              "Fix the cause and run export-assets.", file=sys.stderr)
+        sys.exit(1)
+
+
 def import_assets(entries, *, create_missing_features=False):
-    """Load the shared manifest into the database. The manifest wins for every asset it lists."""
+    """Load the shared manifest into the database.
+
+    The manifest wins for every asset it lists, except that a local path is kept when the manifest has none.
+    Assets whose local values change are reported, so that nothing is replaced silently.
+    """
     assets = _validate_asset_manifest(entries)
     conn = get_connection()
     try:
         with conn:
             feature_ids = _feature_ids(conn, (asset['feature'] for asset in assets), create_missing_features)
+            local = {asset['id']: asset for asset in _database_assets(conn, [asset['id'] for asset in assets])}
+            replaced, reopened = [], []
             for asset in assets:
+                previous = local.get(asset['id'])
+                if previous is not None:
+                    if 'path' not in asset and 'path' in previous:
+                        asset = _validate_asset(dict(asset, path=previous['path']))
+                    if previous != asset:
+                        replaced.append(asset['id'])
+                        if previous['status'] == 'placed' and asset['status'] == 'pending':
+                            reopened.append(asset['id'])
                 target = asset.get('target', {})
                 conn.execute("""
                     INSERT INTO pending_assets (asset_id, feature_id, asset_type, description, format, priority,
@@ -766,7 +799,8 @@ def import_assets(entries, *, create_missing_features=False):
                     ON CONFLICT(asset_id) DO UPDATE SET
                         feature_id=excluded.feature_id, asset_type=excluded.asset_type,
                         description=excluded.description, format=excluded.format, priority=excluded.priority,
-                        expected_path=excluded.expected_path, placeholder=excluded.placeholder,
+                        expected_path=COALESCE(excluded.expected_path, pending_assets.expected_path),
+                        placeholder=excluded.placeholder,
                         target_file=excluded.target_file, target_gameobject=excluded.target_gameobject,
                         target_component=excluded.target_component, target_property=excluded.target_property,
                         status=excluded.status,
@@ -782,6 +816,10 @@ def import_assets(entries, *, create_missing_features=False):
     finally:
         conn.close()
     print(f'Imported {len(assets)} assets')
+    if replaced:
+        print(f'{len(replaced)} assets had local values replaced by the manifest: {", ".join(replaced)}')
+    if reopened:
+        print(f'{len(reopened)} of them went back from placed to pending: {", ".join(reopened)}')
     if local_only:
         print(f'{len(local_only)} assets exist only in the local DB. Run export-assets to share them.')
 
@@ -796,6 +834,85 @@ def export_assets(path=None):
         conn.close()
     _write_asset_manifest(path, _merge_assets(_read_asset_manifest(path), assets))
     print(f'Exported {len(assets)} assets to {path}')
+
+@functools.cache
+def _placeholder_rules():
+    """The naming rules of the release placeholder check, so that both checks find the same placeholders."""
+    path = Path(__file__).with_name('check_build_placeholders.py')
+    spec = importlib.util.spec_from_file_location('check_build_placeholders', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _names_object(target_object, name):
+    return target_object == name or target_object.endswith('/' + name)
+
+
+def check_asset_manifest(root=None):
+    """Compare the placeholders under Assets/ with the shared manifest.
+
+    Returns the placeholder files and [PLACEHOLDER] objects that no entry lists, and the pending
+    assets whose placeholder file or object no longer exists.
+    """
+    root = Path(PROJECT_ROOT if root is None else root)
+    rules = _placeholder_rules()
+    assets = _read_asset_manifest(asset_manifest_path(root))
+    files, objects = [], collections.Counter()
+    for directory, _, names in os.walk(root / 'Assets'):
+        for name in names:
+            path = Path(directory, name)
+            if name.endswith('.meta'):
+                continue
+            relative = path.relative_to(root).as_posix()
+            if name.startswith(rules.PLACEHOLDER_FILE_PREFIX):
+                files.append(relative)
+            elif path.suffix in UNITY_CONTAINER_SUFFIXES:
+                for object_name in rules.placeholder_names(path.read_bytes()):
+                    if object_name.startswith(OBJECT_PLACEHOLDER_PREFIX):
+                        objects[relative, object_name] += 1
+
+    listed_files = {asset['placeholder'] for asset in assets if 'placeholder' in asset}
+    object_assets = [asset for asset in assets if 'placeholder' not in asset
+                     and 'file' in asset.get('target', {})
+                     and OBJECT_PLACEHOLDER_PREFIX in asset['target'].get('object', '')]
+    unlisted_objects = []
+    for (file, name), count in sorted(objects.items()):
+        listed = sum(1 for asset in object_assets
+                     if asset['target']['file'] == file and _names_object(asset['target']['object'], name))
+        unlisted_objects.extend([(file, name)] * max(0, count - listed))
+    gone = [asset['id'] for asset in assets if asset['status'] == 'pending' and 'placeholder' in asset
+            and not (root / asset['placeholder']).is_file()]
+    gone += [asset['id'] for asset in object_assets if asset['status'] == 'pending'
+             and not any(file == asset['target']['file'] and _names_object(asset['target']['object'], name)
+                         for file, name in objects)]
+    return {'files': sorted(set(files) - listed_files), 'objects': unlisted_objects, 'gone': sorted(gone),
+            'file_count': len(files), 'object_count': sum(objects.values())}
+
+
+def print_asset_manifest_check(result):
+    """Print the check result. Returns True when the manifest lists every placeholder."""
+    manifest = ASSET_MANIFEST.as_posix()
+    sections = (
+        ('files', f'Placeholder files not listed in {manifest}', '{}'),
+        ('objects', f'[PLACEHOLDER] objects not listed in {manifest}', '{0[0]}: {0[1]}'),
+        ('gone', 'Pending assets whose placeholder no longer exists', '{}'),
+    )
+    for key, title, line in sections:
+        if result[key]:
+            print(f'{title} ({len(result[key])}):')
+            for item in result[key]:
+                print('  ' + line.format(item))
+    if result['files'] or result['objects']:
+        print('Register them with add-asset (see .claude/skills/bind-assets/SKILL.md).')
+    if result['gone']:
+        print('Bind the replaced ones with bind, or fix their placeholder or target in the manifest.')
+    if any(result[key] for key, _, _ in sections):
+        return False
+    print(f"{manifest} lists all {result['file_count']} placeholder files "
+          f"and {result['object_count']} placeholder objects")
+    return True
+
 
 def summary():
     conn = get_connection()
@@ -962,6 +1079,11 @@ def main():
         if len(sys.argv) not in (2, 4) or (len(sys.argv) == 4 and sys.argv[2] != '--file'):
             raise ValueError('Usage: feature-db.py export-assets [--file <JSON>]')
         export_assets(sys.argv[3] if len(sys.argv) == 4 else None)
+    elif cmd == 'check-asset-manifest':
+        if len(sys.argv) != 2:
+            raise ValueError('Usage: feature-db.py check-asset-manifest')
+        if not print_asset_manifest_check(check_asset_manifest()):
+            sys.exit(1)
     elif cmd == 'summary':
         summary()
     else:

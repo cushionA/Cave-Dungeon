@@ -16,9 +16,14 @@ EXPEDITION_SCENE_LOADING = Path("Assets/MyAsset/Runtime/Streaming/ExpeditionScen
 EXPEDITION_SCENE_GROUPS = {"Expedition_Scenes", "Stage_PassageA", "Stage_PassageB"}
 # Placeholder objects use the [PLACEHOLDER] name prefix; placeholder files use PLACEHOLDER_.
 PLACEHOLDER = re.compile(
-    rb"""(?m)^[ \t]*(?:m_Name:|propertyPath:[ \t]*m_Name\r?\n[ \t]*value:)[ \t]*['"]?(?:\[PLACEHOLDER\]|PLACEHOLDER_)"""
+    rb"""(?m)^[ \t]*(?:m_Name:|propertyPath:[ \t]*m_Name\r?\n[ \t]*value:)[ \t]*['"]?((?:\[PLACEHOLDER\]|PLACEHOLDER_)[^'"\r\n]*)"""
 )
 PLACEHOLDER_FILE_PREFIX = "PLACEHOLDER_"
+
+
+def placeholder_names(text):
+    """Placeholder names in a serialized Unity file, from m_Name and prefab name overrides."""
+    return [match.group(1).decode("utf-8", "replace").rstrip() for match in PLACEHOLDER.finditer(text)]
 
 
 def enabled_scenes():
