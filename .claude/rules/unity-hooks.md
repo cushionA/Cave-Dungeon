@@ -87,7 +87,7 @@ PostToolUse / pre-build / post-build / pre-release の 4 種類の hook を Unit
 
 - ビルド後フックのバッチモードは、同じプロジェクトを Editor で開いているとロックが競合する。起動中は UniCli に接続する。通常のテスト実行は [run-tests スキル](../skills/run-tests/SKILL.md) を参照する。
 - 対象シーンを指定する場合は `bash .claude/hooks/pre-build-validate.sh --release --scene Assets/Scenes/SampleScene.unity` を使用する。複数シーンは `--scene` を繰り返す。省略時は Build Settings の有効なシーンを検査する。
-- 対象シーンと、そのシリアライズ済み参照から到達する Prefab 等の `[PLACEHOLDER]` 名がリリース時のエラーになる。`--dev` では検出ファイルを表示して続行できる。
+- 対象シーンと、そのシリアライズ済み参照から到達するファイルのうち、ファイル名が `PLACEHOLDER_` で始まるもの、または YAML 内の名前（`m_Name` と Prefab の上書き）が `[PLACEHOLDER]` か `PLACEHOLDER_` で始まるものがリリース時のエラーになる。音声・画像など YAML でないファイルはファイル名で判定する。`--dev` では検出ファイルを表示して続行できる。
 - **サイズ履歴**: `.claude/build-size-history.tsv` に追記される。`.gitignore` に追加推奨（リリースタグ単位で git にコミットする運用も可）
 
 ## P22-T5〜T7 (外部 skill 輸入) について

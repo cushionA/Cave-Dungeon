@@ -30,6 +30,15 @@ expect_validation_error() {
         exit 1
     fi
 }
+expect_placeholder() {
+    local asset="$1" output status=0
+    shift
+    output=$(bash "$HOOK" "$@" 2>&1) || status=$?
+    if [[ "$status" != 1 || "$output" != *"[PLACEHOLDER] $asset"* ]]; then
+        printf 'Expected placeholder failure for %s\nOutput: %s\n' "$asset" "$output" >&2
+        exit 1
+    fi
+}
 production=Assets/Scenes/Production.unity
 mock=Assets/Scenes/Mock.unity
 nested=Assets/Prefabs/Nested.prefab
@@ -57,6 +66,34 @@ bash "$HOOK" --release
 yaml "$outer" "      propertyPath: m_Name
       value: '[PLACEHOLDER] Prefab override'"
 expect_failure --release
+# Placeholder files carry the PLACEHOLDER_ prefix. Audio and images have no YAML, so the file name decides.
+audio_scene=Assets/Scenes/Audio.unity
+placeholder_bgm=Assets/Audio/PLACEHOLDER_Theme.ogg
+final_bgm=Assets/Audio/Theme.ogg
+stats=Assets/Data/Stats.asset
+guid_placeholder_bgm=7123456789abcdef0123456789abcdef
+guid_final_bgm=8123456789abcdef0123456789abcdef
+guid_stats=9123456789abcdef0123456789abcdef
+mkdir -p Assets/Audio Assets/Data
+printf 'OggS\0placeholder' > "$placeholder_bgm"
+printf 'OggS\0final' > "$final_bgm"
+mark "$placeholder_bgm" "$guid_placeholder_bgm"
+mark "$final_bgm" "$guid_final_bgm"
+mark "$stats" "$guid_stats"
+reference_from_scene() { yaml "$audio_scene" "  m_Resource: {fileID: 8300000, guid: $1, type: 3}"; }
+reference_from_scene "$guid_placeholder_bgm"
+expect_placeholder "$placeholder_bgm" --release --scene "$audio_scene"
+bash "$HOOK" --dev --scene "$audio_scene"
+reference_from_scene "$guid_final_bgm"
+bash "$HOOK" --release --scene "$audio_scene"
+yaml "$stats" '  m_Name: PLACEHOLDER_Stats'
+reference_from_scene "$guid_stats"
+expect_placeholder "$stats" --release --scene "$audio_scene"
+yaml "$stats" '  m_Name: Stats'
+bash "$HOOK" --release --scene "$audio_scene"
+yaml "$audio_scene" "      propertyPath: m_Name
+      value: PLACEHOLDER_Enemy"
+expect_placeholder "$audio_scene" --release --scene "$audio_scene"
 bootstrap=Assets/Scenes/ExpeditionBootstrap.unity
 travel=Assets/Scenes/Travel.unity
 title=Assets/Scenes/Title.unity
