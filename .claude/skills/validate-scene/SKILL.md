@@ -72,8 +72,8 @@ manage_scene(action="screenshot", look_at="Player", max_resolution=512)
 # プレイヤーのコンポーネント状態
 manage_components(action="get", target="Player")
 
-# TilemapCollider2Dの存在確認（地面が踏めるか）
-find_gameobjects(search_term="TilemapCollider2D", search_method="by_component")
+# 地面のコライダーの存在確認（地面が踏めるか）。接地判定は CharacterMotor3D の groundLayers に含まれるレイヤーだけを見る
+find_gameobjects(search_term="MeshCollider", search_method="by_component")
 ```
 
 ## 出力フォーマット

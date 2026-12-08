@@ -241,7 +241,7 @@ Addressables.Release(handle);
 | **Scene-per-level** | 線形進行（プラットフォーマー、パズル）| `LoadScene(name, Single)` で切替。`DontDestroyOnLoad` なしには共有状態を持てない |
 | **Additive scene composition** | オープンワールド・常駐 HUD・共有システム | 「Boot」or「Persistent」シーンが常駐、gameplay/UI シーンを additive ロード。最も柔軟、最も複雑 |
 
-SisterGame は 2D サイドスクローラなので **Scene-per-level** または **Additive composition** が候補。`/design-stage` で設計時に判定する。
+SisterGame は **Additive composition** を使う。区画のシーンは `LevelStreamingController` が additive に読み込む。
 
 ## SceneCoordinator パターン（Additive 構成）
 

@@ -186,11 +186,11 @@ P10-T2/T3 の試験実装後、残 22 skill（`build-pipeline` / `create-feature
 | `drawio` | 111 | 🔴 | draw.io 図生成、用途特化で再利用見込み低い |
 | `validate-scene` | 107 | 🔴 | Unity scene 検証 primitive。Unity MCP 依存固有度が極大 |
 | `debug-assist` | 95 | 🔴 | 100 行未満、Unity MCP debug 連携固有度が高い |
-| `design-stage` | 95 | 🔴 | 100 行未満、stage-layout-2d format 固有度が高い |
+| `design-stage` | 95 | 🔴 | 100 行未満、stage-layout-2d format 固有度が高い（2026-12-08 にアーカイブ） |
 | `create-balance-sheet` | 68 | 🔴 | 短い、ゲーム固有 |
 | `create-event` | 55 | 🔴 | 短い、Timeline + Dialog UI 固有 |
 | `create-map-reference` | 51 | 🔴 | 短い、HTML map 固有 |
-| `adjust-stage` | 54 | 🔴 | 短い、stage 学習ノート固有 |
+| `adjust-stage` | 54 | 🔴 | 短い、stage 学習ノート固有（2026-12-08 にアーカイブ） |
 | `bind-assets` | 37 | 🔴 | 短い primitive |
 | `build-game` | 41 | 🔴 | 短い、Unity build 設定固有 |
 | `test-game-ml` | 59 | 🔴 | 短い、ML-Agents 固有 |

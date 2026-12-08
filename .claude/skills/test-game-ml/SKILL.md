@@ -46,7 +46,7 @@ python tools/analyze-playtest.py Assets/PlaytestReports/<report>.json --stage-da
 分析結果に基づいて具体的な調整案をユーザーに提示:
 - 難しすぎる場合: 穴を狭める、敵の配置間隔を広げる、チェックポイント追加
 - 簡単すぎる場合: 障害物追加、敵のパトロール範囲拡大、アイテム配置変更
-- ユーザーの承認を得てから `/adjust-stage` で実行
+- ユーザーの承認を得てから調整する（ステージ設計の手順は [#324](https://github.com/cushionA/Cave-Dungeon/issues/324) で 3D 向けに作り直す）
 
 ## 出力
 - プレイテスト分析レポート（テキスト形式、自動生成）

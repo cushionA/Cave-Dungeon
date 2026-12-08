@@ -28,7 +28,6 @@
 |--------|------|------|
 | `design-game` | コンセプト | `designs/game-design.md`, `designs/asset-spec.json` |
 | `design-systems` | セクション | `designs/systems/*.md`, `feature-db` 登録、`designs/sprints/*.md`（旧 `plan-sprint` 統合） |
-| `design-stage` | ステージコンセプト | `designs/stages/*.md` |
 
 ### Implementation（実装）
 
@@ -60,7 +59,6 @@
 
 | スキル | 用途 |
 |--------|------|
-| `adjust-stage` | ステージ調整 + 学習ノート記録 |
 | `manage-flags` | グローバル/マップローカルフラグ管理 |
 | `create-balance-sheet` | バランスデータ CSV/Excel |
 | `create-map-reference` | ステージ設計 HTML 視覚ガイド |
@@ -133,6 +131,16 @@ Overstory の base.md（HOW）/ overlay（WHAT）方式を試験導入してい�
 
 残 22 skill への適用判定は `_two-layer-design.md` 末尾の判定表を参照。
 **全適用は不要** — 判定基準（規模、HOW/WHAT 比、再利用見込み）に従って個別判定する。
+
+## Archived
+
+`.claude/skills/_archive/` に移したスキル。`/<name>` では呼び出されない。戻すときは `git mv` で `.claude/skills/` に移す。
+
+| スキル | 日付 | 理由 |
+|--------|------|------|
+| `design-stage` | 2026-12-08 | 2D 横スクロールの書式（`stage-layout-2d`）が前提。3D の手順は [#324](https://github.com/cushionA/Cave-Dungeon/issues/324) で用意する |
+| `adjust-stage` | 2026-12-08 | `design-stage` の出力を調整するスキル。同上 |
+| `tdd-guard-setup` | 2026-12-08 | TDD-Guard の導入を見送った（[#343](https://github.com/cushionA/Cave-Dungeon/issues/343)） |
 
 ## 参考
 
