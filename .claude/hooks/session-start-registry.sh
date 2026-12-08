@@ -16,9 +16,10 @@ HANDOFFS_DIR="docs/reports/handoffs"
 
 CURRENT_BRANCH=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "unknown")
 
-# 直近 3 件の handoff note を抽出（README.md は除外）
+# 直近 3 件の handoff note を抽出（README.md は除外）。
+# ファイル名の日付で並べる。clone 直後は更新日時がそろうため ls -t は使わない
 RECENT=$(find "$HANDOFFS_DIR" -maxdepth 1 -name "*.md" -not -name "README.md" 2>/dev/null \
-  | xargs -r ls -t 2>/dev/null \
+  | sort -r \
   | head -3 || true)
 
 if [ -z "$RECENT" ]; then

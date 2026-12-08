@@ -22,7 +22,7 @@ argument-hint: [optional date or slug to resume specific handoff]
 
 引数なしの場合:
 ```bash
-ls -t docs/reports/handoffs/*.md 2>/dev/null | head -5
+ls docs/reports/handoffs/*.md 2>/dev/null | grep -v README.md | sort -r | head -5
 ```
 で最新 5 件を取得し、frontmatter の `status` を確認:
 - `in-progress` または `paused` を最新側から探す
