@@ -2,7 +2,7 @@
   "$schema": "./lint-patterns.schema.json",
   "version": 1,
   "description": "SisterGame Unity C# コードの機械検出可能な NG パターン。tools/lint-check.sh (Phase 11) が source of truth として読む。",
-  "updated": "2026-04-24",
+  "updated": "2026-12-08",
   "source_rules": [
     "unity-conventions.md",
     "architecture.md",
@@ -53,7 +53,8 @@
       "id": "CS-NAME-004",
       "severity": "error",
       "language": ["cs"],
-      "pattern": "interface\\s+(?!I[A-Z])",
+      "pattern": "\\binterface\\s+(?!I[A-Z])\\w",
+      "code_only": true,
       "message": "インターフェースは I + PascalCase",
       "hint": "IDamageable, IInteractable",
       "source": "unity-conventions.md L20"
@@ -94,7 +95,8 @@
       "language": ["cs"],
       "scope": ["Assets/MyAsset/**/*.cs"],
       "exclude": ["Assets/Tests/**", "Assets/Editor/**"],
-      "pattern": "void\\s+Update\\s*\\([^)]*\\)[\\s\\S]*?new\\s+[A-Z][A-Za-z]*",
+      "pattern": "\\bvoid\\s+Update\\s*\\(\\s*\\)\\s*(?:=>[^;]*?|\\{(?:[^{}]|\\{(?:[^{}]|\\{(?:[^{}]|\\{[^{}]*\\})*\\})*\\})*?(?:\\{(?:[^{}]|\\{(?:[^{}]|\\{[^{}]*\\})*\\})*?(?:\\{(?:[^{}]|\\{[^{}]*\\})*?)?)?)\\bnew\\s+(?!(?:Vector[234](?:Int)?|Quaternion|Color(?:32)?|Rect|Ray|Bounds|Matrix4x4)\\b)[A-Z]\\w*",
+      "code_only": true,
       "multiline": true,
       "message": "Update 内でのアロケーション禁止",
       "hint": "フィールドで事前確保して Clear() で再利用する",
@@ -161,6 +163,7 @@
       "language": ["cs"],
       "scope": ["Assets/MyAsset/Runtime/**/*.cs", "Assets/MyAsset/Core/**/*.cs"],
       "pattern": "\\bAssetDatabase\\.",
+      "skip_editor_only": true,
       "message": "ランタイムコードで AssetDatabase 使用禁止（Addressable を使用）",
       "source": "asset-workflow.md L219"
     },
@@ -222,7 +225,8 @@
       "id": "CS-BRACE-001",
       "severity": "warning",
       "language": ["cs"],
-      "pattern": "if\\s*\\([^)]+\\)\\s*[^{\\n]",
+      "pattern": "(?<!#)\\bif\\s*\\((?:[^()]|\\((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*\\))*\\)\\s*[^{\\s]",
+      "code_only": true,
       "message": "if は 1 行でも中括弧を付ける（csharp_prefer_braces）",
       "source": "unity-conventions.md L83"
     },
@@ -284,7 +288,8 @@
       "severity": "error",
       "language": ["cs"],
       "scope": ["Assets/MyAsset/Runtime/**/*.cs"],
-      "pattern": "OnEnable\\s*\\(\\)[\\s\\S]*?\\+=(?![\\s\\S]*?OnDisable\\s*\\(\\)[\\s\\S]*?-=)",
+      "pattern": "\\bOnEnable\\s*\\(\\s*\\)\\s*(?:=>[^;]*?\\+=|\\{(?:[^{}]|\\{(?:[^{}]|\\{(?:[^{}]|\\{[^{}]*\\})*\\})*\\})*?(?:\\{(?:[^{}]|\\{(?:[^{}]|\\{[^{}]*\\})*\\})*?(?:\\{(?:[^{}]|\\{[^{}]*\\})*?)?)?\\+=)(?![\\s\\S]*\\bOnDisable\\s*\\(\\s*\\)\\s*(?:=>[^;]*?-=|\\{(?:[^{}]|\\{(?:[^{}]|\\{(?:[^{}]|\\{[^{}]*\\})*\\})*\\})*?(?:\\{(?:[^{}]|\\{(?:[^{}]|\\{[^{}]*\\})*\\})*?(?:\\{(?:[^{}]|\\{[^{}]*\\})*?)?)?-=))",
+      "code_only": true,
       "multiline": true,
       "message": "OnEnable で購読したイベントは OnDisable で解除（対称性）",
       "source": "test-driven.md L44, unity-conventions.md L74-77"
@@ -303,7 +308,8 @@
       "severity": "warning",
       "language": ["cs"],
       "scope": ["Assets/MyAsset/**/*.cs"],
-      "pattern": "^(?!.*namespace\\s)[\\s\\S]*?class\\s+\\w+\\s*:\\s*MonoBehaviour",
+      "pattern": "\\A(?![\\s\\S]*\\bnamespace\\s)[\\s\\S]*?\\bclass\\s+\\w+\\s*:\\s*MonoBehaviour\\b",
+      "code_only": true,
       "multiline": true,
       "message": "名前空間を必ず指定（MyGame.PlayerSystems 等）",
       "source": "unity-conventions.md L30"
@@ -468,6 +474,9 @@
       "language": ["cs"],
       "scope": ["Assets/MyAsset/Runtime/**/*.cs"],
       "pattern": "DestroyImmediate\\s*\\(",
+      "skip_editor_only": true,
+      "exclude": ["Assets/MyAsset/Runtime/UI/StatusEffectPresentationController.cs"],
+      "exclude_reasons": {"Assets/MyAsset/Runtime/UI/StatusEffectPresentationController.cs": "Application.isPlaying が false のとき（エディタ停止中の試験）だけ DestroyImmediate を呼ぶ"},
       "message": "DestroyImmediate はランタイム禁止（Editor 専用）。通常の Destroy() を使う",
       "hint": "Editor スクリプトでのみ使用可。ランタイムでは Destroy(obj) で遅延破棄を受け入れる",
       "source": "unity-conventions.md ライフサイクル罠 / unity-lifecycle"

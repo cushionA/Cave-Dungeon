@@ -84,6 +84,11 @@
             "default": false,
             "description": "C# のコメントとリテラルを除外し、変更行と新たに有効化されたコードを調べる"
           },
+          "skip_editor_only": {
+            "type": "boolean",
+            "default": false,
+            "description": "true の場合 `#if UNITY_EDITOR` の分岐の中を検査しない（#elif / #else の側は検査する）"
+          },
           "context": {
             "enum": ["other_actor_loop"],
             "description": "ループ中に他キャラの値を読む場合に限る"

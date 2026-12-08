@@ -73,7 +73,7 @@ python3 tools/lint_check.py --phase warn --rule CS-PERF-NONALLOC-001 --diff orig
 | **warn**（デフォルト、現行） | `LINT_PHASE=warn` または未設定 | findings を stderr に出力、PostToolUse は **常に exit 0** | 観察期間 / 学習段階。誤検知を集計し、必要なら `lint-patterns.json` を調整 |
 | **error**（昇格後） | `LINT_PHASE=error` | error severity の findings 検出時に **exit 1** で `asyncRewake` をトリガー、Claude に差し戻し | 規約違反コードを実際にブロックする運用 |
 
-**現行は warn フェーズ**（PR #47）。error 昇格は P11-T8 として 1 週間の観察期間（P11-T6）後に実施予定（[#344](https://github.com/cushionA/Cave-Dungeon/issues/344) で管理）。
+**現行は warn フェーズ**（PR #47）。2026-12-08 の全ファイル調査で誤検知を調整し、昇格条件を満たした（[観察ログ](lint-observation-log.md)）。error 昇格（P11-T8）は [#344](https://github.com/cushionA/Cave-Dungeon/issues/344) で管理する。
 
 ### 昇格条件
 
@@ -100,11 +100,14 @@ P11-T8 で `LINT_PHASE=error` をデフォルト化する条件:
 }
 ```
 
-例えばコメント行を除外したい場合は否定先読み（`(?<!//)`）を追加する。
+コメントと文字列を検査から外すには、正規表現を工夫せずに `"code_only": true` を付ける。`#if UNITY_EDITOR` の中を外すには `"skip_editor_only": true` を付ける（`#elif` / `#else` の側は検査する）。メソッドの中だけを見たい場合は、本体の中括弧の対応をたどる形で書く（例: CS-RESOURCE-001、CS-PERF-001）。`[\s\S]*?` でファイルの残り全体を探すと、別のメソッドに一致して誤検知になる。
+
+調整したら、元の誤検知と正しく検出すべき例を `tools/test_lint_check.py` に足す。2026-12-08 の調整内容は [観察ログ](lint-observation-log.md) にある。
 
 ### 優先 2: パターン除外（特定ファイル）
 
 `.claude/rules/lint-patterns.json` の各パターンに `exclude` 配列を追加（schema が glob を受け付ける）。
+除外するパスごとに `exclude_reasons` で理由を書く。
 ※ Phase 21 改良タスクと連動（`security-patterns.json` の `exclude` 拡張と同じ仕組み）。
 
 ### 優先 3: phase=warn にロールバック（緊急退避）

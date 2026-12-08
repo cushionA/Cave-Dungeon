@@ -402,3 +402,89 @@ class LintPullRequestTests(unittest.TestCase):
         self.assert_status(result, 2)
         self.assertEqual("", result.stdout)
         self.assertIn("git diff", result.stderr)
+
+
+sys.path.insert(0, str(REPO_ROOT / "tools"))
+import lint_check  # noqa: E402
+
+
+class PatternPrecisionTests(unittest.TestCase):
+    """2026-12-08 の観察で誤検知が出たパターンの検出範囲（lint-observation-log.md）。"""
+
+    RUNTIME = "Assets/MyAsset/Runtime/Sample.cs"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.patterns = {pattern["id"]: pattern for pattern in lint_check.load_patterns()}
+
+    def lines(self, rule, code, path=RUNTIME):
+        return [finding.line for finding in lint_check.scan_text(code, path, [self.patterns[rule]])]
+
+    def test_resource_rule_only_reads_the_onenable_and_ondisable_bodies(self):
+        rule = "CS-RESOURCE-001"
+        released = (
+            "class A {\n"
+            "    void OnEnable() => Scene.Unloaded += Handle;\n"
+            "    void OnDisable()\n    {\n        Scene.Unloaded -= Handle;\n    }\n"
+            "    void Bind() { other.Changed += Handle; }\n"
+            "}\n"
+        )
+        self.assertEqual([], self.lines(rule, released))
+        self.assertEqual([], self.lines(rule, "class A {\n    void OnEnable() => _next = 0;\n    void Bind() { a.E += H; }\n}\n"))
+        leaked = "class A {\n    void OnEnable()\n    {\n        if (ready)\n        {\n            a.E += H;\n        }\n    }\n    void OnDisable() { }\n}\n"
+        self.assertEqual([2], self.lines(rule, leaked))
+
+    def test_update_allocation_rule_stays_inside_update(self):
+        rule = "CS-PERF-001"
+        outside = (
+            "class A {\n    void Update()\n    {\n        Vector3 v = new Vector3(1f, 0f, 0f);\n    }\n"
+            "    void Build() { items = new List<int>(); }\n}\n"
+        )
+        self.assertEqual([], self.lines(rule, outside))
+        nested = "class A {\n    void Update()\n    {\n        if (a)\n        {\n            items = new List<int>();\n        }\n    }\n}\n"
+        self.assertEqual([2], self.lines(rule, nested))
+        self.assertEqual([2], self.lines(rule, "class A {\n    void Update() => items = new List<int>();\n}\n"))
+
+    def test_brace_rule_accepts_nested_parentheses_and_preprocessor_lines(self):
+        rule = "CS-BRACE-001"
+        braced = (
+            "#if (UNITY_EDITOR)\n#endif\n"
+            "if (string.IsNullOrEmpty(path)) { return; }\n"
+            'if (name == ")") { return; }\n'
+            "if (ready) // 次の行に中括弧\n{\n}\n"
+        )
+        self.assertEqual([], self.lines(rule, braced))
+        self.assertEqual([1, 2], self.lines(rule, "if (Has(Get(a))) return;\nif (a) b();\n"))
+
+    def test_namespace_rule_checks_the_whole_file(self):
+        rule = "CS-NAMESPACE-001"
+        scoped = "using UnityEngine;\nnamespace Game\n{\n    class A : MonoBehaviour { }\n}\n"
+        self.assertEqual([], self.lines(rule, scoped))
+        self.assertEqual([1], self.lines(rule, "using UnityEngine;\nclass A : MonoBehaviour { }\n"))
+
+    def test_interface_rule_ignores_comments(self):
+        rule = "CS-NAME-004"
+        self.assertEqual([], self.lines(rule, "/// interface 上は object を返す\npublic interface IThing { }\n"))
+        self.assertEqual([1], self.lines(rule, "public interface Thing { }\n"))
+
+    def test_editor_only_blocks_are_skipped_but_else_branches_are_checked(self):
+        rule = "CS-ASSET-001"
+        code = (
+            "#if UNITY_EDITOR\n"
+            "    string a = AssetDatabase.GetAssetPath(this);\n"
+            "#if DEBUG\n"
+            "    string b = AssetDatabase.GetAssetPath(this);\n"
+            "#endif\n"
+            "#else\n"
+            "    string c = AssetDatabase.GetAssetPath(this);\n"
+            "#endif\n"
+            "#if !UNITY_EDITOR\n"
+            "    string d = AssetDatabase.GetAssetPath(this);\n"
+            "#endif\n"
+        )
+        self.assertEqual([7, 10], self.lines(rule, code, "Assets/MyAsset/Core/Sample.cs"))
+
+    def test_destroy_immediate_rule_skips_editor_blocks(self):
+        rule = "CS-LIFECYCLE-DESTROYIMMEDIATE-001"
+        code = "#if UNITY_EDITOR\nDestroyImmediate(a);\n#endif\nDestroyImmediate(b);\n"
+        self.assertEqual([4], self.lines(rule, code))
