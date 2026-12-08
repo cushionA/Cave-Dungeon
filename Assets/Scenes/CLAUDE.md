@@ -28,7 +28,7 @@ Unity シーン（`.unity`）とシーン固有アセット編集時のルール
 
 - シーン固有のアセット（タイル、背景、BGM 等）は `Stage_[ID]` グループに登録
 - グループ・ラベル・アドレスの命名規則は `@../../.claude/rules/asset-workflow.md`
-- 仮素材は `[PLACEHOLDER]` プレフィックス + `placeholder` ラベル
+- 仮素材は名前の目印（オブジェクトは `[PLACEHOLDER]`、ファイルは `PLACEHOLDER_`）だけで区別し、本番と同じグループ・アドレスで登録する。種類や差し替え先は `designs/asset-manifest.json` に書く
 - **ランタイムコードでの `AssetDatabase` 使用は禁止**（Editor 拡張のみ許可）
 
 ### Prefab の派生

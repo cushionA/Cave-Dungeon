@@ -24,7 +24,6 @@ Smart Addresserを使って、asset-workflow.mdで定義したAddressable設定�
 |---------|---------|----------|
 | Preload Assets | Core, Audio_SFXグループ | `preload` |
 | On-Demand | 上記以外 | `on-demand` |
-| Placeholder | `[PLACEHOLDER]`プレフィックス付きオブジェクト | `placeholder` |
 | Debug | `Assets/Debug/`配下 | `debug` |
 | Type: Sprite | `.png`, `.psd` | `sprite` |
 | Type: Audio BGM | `Assets/Audio/BGM/` | `audio-bgm` |

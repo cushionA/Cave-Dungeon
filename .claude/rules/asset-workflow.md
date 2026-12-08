@@ -6,15 +6,16 @@ description: Asset placeholder, Addressable management, and binding workflow rul
 
 ## 仮素材（Placeholder）ルール
 - アセットが未準備の場合、プレースホルダーで実装を進める
-- プレースホルダーGameObjectには `[PLACEHOLDER]` プレフィックスを付ける
-  - 例: `[PLACEHOLDER]PlayerCharacter`
-- 仮素材のファイルは名前を `PLACEHOLDER_` で始める（リリースの仮素材検査がファイル名で見分ける）
-- `PlaceholderAsset` コンポーネントを付与して管理情報を記録する
+- 名前の目印は「仮素材である」ことだけを示す。目印は次の 2 つだけで、種類が増えても増やさない
+  - シーンや Prefab の中の GameObject: `[PLACEHOLDER]` で始める（例: `[PLACEHOLDER] Expedition sister`）
+  - 仮素材のファイル: 名前を `PLACEHOLDER_` で始める（例: `PLACEHOLDER_ExpeditionBody3D_BoltMotion.asset`）
+- 種類（`type`）、使う機能、差し替え先、優先度は、名前ではなく [差し替え待ちの素材一覧](../../designs/asset-manifest.json) に書く。新しい種類の仮素材も、一覧の `type` に値を足すだけでよい
+- コンポーネントや Addressables のラベルでは仮素材を区別しない
 - プレースホルダーのビジュアル:
   - Sprite: マゼンタ色の四角形
   - 3Dモデル: Cubeプリミティブ（マゼンタ色マテリアル）
   - Audio: 無音クリップ
-- プレースホルダーもAddressableに登録する（`placeholder` ラベル付与）
+- Addressables から読む仮素材は、本番素材と同じグループに、本番と同じアドレスで登録する（差し替えでアドレスを変えない）
 
 ## アセット要求リスト
 - 新機能実装時、必要アセットを `instruction-formats/asset-request.md` フォーマットで記録
@@ -40,9 +41,7 @@ Assets/
 3. `/bind-assets` を実行（差し替え待ちは `designs/asset-manifest.json` を取り込んで確認する）
 4. 一覧の差し替え先（`target`）を差し替え、シーンまたはPrefabに保存した参照を確認
 5. `[PLACEHOLDER]` プレフィックスと、ファイル名の `PLACEHOLDER_` を除去
-6. PlaceholderAssetコンポーネントを削除
-7. `placeholder` ラベルを除去
-8. 確認できた素材を `python tools/feature-db.py bind <asset_id>` で完了にする。一覧ファイルも差し替え済みになるので、アセットと一緒にコミットする。ファイルのコピー時点では差替え待ちとして追跡する。
+6. 確認できた素材を `python tools/feature-db.py bind <asset_id>` で完了にする。一覧ファイルも差し替え済みになるので、アセットと一緒にコミットする。ファイルのコピー時点では差替え待ちとして追跡する。
 
 ---
 
@@ -69,7 +68,6 @@ Assets/
 | `Audio_SFX` | SE（頻繁にアクセス） | Pack Together | 起動時プリロード |
 | `Events` | イベントシーン用アセット | Pack Separately | イベント発火時 |
 | `Debug` | デバッグ専用アセット | Pack Together | エディタ/開発ビルドのみ |
-| `Placeholder` | 仮素材（本番で除外） | Pack Together | 開発中のみ |
 
 ### グループ追加基準
 - 新ステージ追加時: `Stage_[ID]` グループを作成
@@ -84,7 +82,6 @@ Assets/
 |--------|------|-----------|
 | `preload` | 起動時にプリロードするアセット | No |
 | `on-demand` | 必要時にロードするアセット | No |
-| `placeholder` | 仮素材（本番差替え対象） | **Yes（リリース時）** |
 | `debug` | デバッグ専用アセット（ギズモ、テスト用） | **Yes（リリース時）** |
 | `dev-only` | 開発ビルド専用（プロファイラ用等） | **Yes（リリース時）** |
 
@@ -187,17 +184,19 @@ Addressables.Release(handle);
 
 ## ビルド除外ルール
 
+### 仮素材はリリース前に差し替える
+仮素材はラベルやグループで除外しない。リリースビルドの前に `bash .claude/hooks/pre-build-validate.sh --release` を実行し、ビルド対象のシーンとそこから参照する素材（Addressables のカタログに含まれるものを含む）に、名前の目印（`[PLACEHOLDER]`、`PLACEHOLDER_`）が残っていれば失敗させる。残っている仮素材は、差し替えるか参照を外してからリリースする（[フックの説明](unity-hooks.md)）。
+
 ### リリースビルド時に除外するラベル
-- `placeholder` — 仮素材はリリースに含めない
 - `debug` — デバッグ専用アセットはリリースに含めない
 - `dev-only` — 開発ビルド専用アセット
 
 ### 除外方法
 - Addressable グループ設定の `Include in Build` を条件コンパイルで制御
-- またはビルドスクリプトで `Debug` / `Placeholder` グループを除外
+- またはビルドスクリプトで `Debug` グループを除外
 ```csharp
 #if !UNITY_EDITOR && !DEVELOPMENT_BUILD
-// Debug, Placeholder グループをビルドから除外
+// Debug グループをビルドから除外
 #endif
 ```
 
@@ -223,11 +222,10 @@ Addressables.Release(handle);
 1. [ ] Package Manager から `com.unity.addressables` をインストール
 2. [ ] `AddressableAssetSettings` を作成（Window > Asset Management > Addressables > Groups）
 3. [ ] 上記グループ設計に従ってグループを作成
-4. [ ] `Placeholder` グループを作成し、仮素材を登録
-5. [ ] `Debug` グループを作成し、リリース除外設定を適用
-6. [ ] プロファイル設定（Local / Remote パス）
-7. [ ] ビルドスクリプトにラベル除外ロジックを追加
-8. [ ] `.asmdef` に `Unity.Addressables` と `Unity.ResourceManager` を追加
+4. [ ] `Debug` グループを作成し、リリース除外設定を適用
+5. [ ] プロファイル設定（Local / Remote パス）
+6. [ ] ビルドスクリプトにラベル除外ロジックを追加
+7. [ ] `.asmdef` に `Unity.Addressables` と `Unity.ResourceManager` を追加
 
 ---
 
