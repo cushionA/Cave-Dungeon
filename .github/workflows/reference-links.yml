@@ -38,5 +38,10 @@ jobs:
       - name: Test release build scene validation
         run: bash tools/test_pre_build_validation.sh
 
+      - name: Check flag IDs against the flag registry
+        run: |
+          python3 -B -m unittest discover -s tools -p test_check_flags.py
+          python3 -B tools/check_flags.py
+
       - name: Check registered call path references
         run: python3 -B tools/feature-db.py check-call-path-references
