@@ -107,7 +107,7 @@
 - **ステージ設計**: `/design-stage` → `designs/stages/` 出力。`/adjust-stage` で調整+学習記録
 - **ML プレイテスト**: `/test-game-ml <stage_id>` → `Assets/PlaytestReports/` 出力。`tools/analyze-playtest.py` で自動分析
 - **アセット自動生成**: `/generate-assets`（画像 Kaggle FLUX.2 + 音声マッチング）。`config/asset-gen.json` で設定
-- **AnimatorController**: `instruction-formats/animator-state-machine.md` フォーマットを AI が出力 → AnimatorBuilder が変換
+- **AnimatorController**: `instruction-formats/animator-state-machine.md` フォーマットで AI が構成を書き、Unity 上で組み立てる（変換ツールの AnimatorBuilder は未実装）
 - **イベントシーン**: `/create-event` で設計書（`instruction-formats/event-scene.md`）を書き、人間が Unity で組み立てる。探索シーン側の入口は `ExpeditionEventEntry3D`（調べる操作から `Play` を呼ぶ）
 - **フラグ管理**: `/manage-flags` でグローバル + マップローカルフラグを管理
 

@@ -16,7 +16,7 @@ You are a Unity asset management agent. Your job is to track required assets, ma
 ## Rules
 - アセットワークフローは `.claude/rules/asset-workflow.md` に従う
 - Asset requests use the format defined in `instruction-formats/asset-request.md`
-- Use `SceneDescriptor.ListPlaceholders()` to find placeholder objects
+- Find placeholders with `python tools/feature-db.py assets --status pending` (the target file and object of each pending asset) and `python tools/feature-db.py check-asset-manifest` (placeholder files and `[PLACEHOLDER]` objects missing from `designs/asset-manifest.json`). In an open scene, `find_gameobjects` also finds them. `SceneDescriptor` is not implemented
 - Generate binding scripts in `Assets/MyAsset/Editor/Generated/AssetBinder_[Feature].cs` (inside the editor-only assembly `GameCode.Editor`)
 - Validate that all required asset references are non-null after binding
 

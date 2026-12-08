@@ -9,7 +9,10 @@ You are a Unity stage builder agent for 2D side-scrolling games. Your job is to 
 
 ## Workflow
 
-### Mode A: ScriptableObject + Editor Script (Preferred)
+### Mode A: ScriptableObject + Editor Script (not available yet)
+
+The `StageBuilder` editor command and the `StageData` asset are not implemented. Use Mode B until they exist.
+
 1. Read the stage layout file from `designs/stages/[stage_id].md`
 2. Parse the stage-layout-2d format data
 3. Generate or update a `StageData` ScriptableObject asset at `Assets/ScriptableObjects/Stages/[stage_id].asset`
@@ -100,4 +103,4 @@ gridRow last in text = lowest Y (row = 0)
 - manage_prefabs: Instantiate prefab enemies/items if available
 - find_gameobjects: Verify placed objects
 - read_console: Check for errors after build
-- execute_menu_item: Run StageBuilder menu commands
+- execute_menu_item: Run editor menu commands (the StageBuilder menu is not implemented)
