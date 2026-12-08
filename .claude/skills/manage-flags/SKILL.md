@@ -97,7 +97,7 @@ PR の CI（`reference-links.yml`）でも実行する。次を検出すると�
 | どこからも使われていない ID | 使う側を消したのに一覧が残っている |
 | 接頭辞が `source` にない | 接頭辞の定数を変えたのに一覧が古い |
 
-検査の対象は `scanRoots` の下にある `.unity`・`.prefab`・`.asset`。読むのは、条件の `flagId`、`completionFlag`、`requiredGlobalFlag`、`requiredClearFlag`、`MarkGlobalFlag` / `MarkLocalFlag` を呼ぶ UnityEvent の引数、これらの欄を上書きする Prefab の変更。Prefab の変更で上書きした UnityEvent の引数と、コードの中で文字列を組み立てる処理は読まない。コードは接頭辞の定数を `source` で照合する。
+検査の対象は `scanRoots` の下にある `.unity`・`.prefab`・`.asset`。読むのは、条件の `flagId`、`completionFlag`、`requiredGlobalFlag`、`requiredClearFlag`、`MarkGlobalFlag` / `MarkLocalFlag` を呼ぶ UnityEvent の引数、これらの欄を上書きする Prefab の変更。Prefab の変更で上書きした UnityEvent の引数と、コードの中で文字列を組み立てる処理は読まない。コードは接頭辞の定数を `source` で照合する。接頭辞はコードが組み立てる ID なので、シーンやアセットに書かれていなくても、`source` に定数が残っていれば使われているとみなす。固定の ID は、シーン・Prefab・アセットの値か、`scanRoots` の下の C# に `"ID"` の文字列があれば使われているとみなす（`Assets/Tests` は対象外）。
 
 ## ルール
 
