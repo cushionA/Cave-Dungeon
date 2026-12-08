@@ -356,6 +356,51 @@ class PrFetchTests(unittest.TestCase):
         self.assertEqual(run_cli("--pr", "1", "--repo", "../etc").returncode, 2)
         self.assertEqual(run_cli("--text", "hello", "--repo", "o/r").returncode, 2)
 
+    def test_repo_option_rejects_dot_names_and_wrong_slash_counts(self):
+        for value in ["owner/.", "owner/..", "owner", "a/b/c"]:
+            with self.subTest(value):
+                with self.assertRaises(pr_validate.argparse.ArgumentTypeError):
+                    pr_validate.repo_argument(value)
+        self.assertEqual(pr_validate.repo_argument("owner/name.with-dots_1"), "owner/name.with-dots_1")
+
+    def run_main(self, *args):
+        stdout = io.StringIO()
+        with mock.patch.object(sys, "argv", ["pr-validate.py", *args]), contextlib.redirect_stdout(stdout):
+            return pr_validate.main(), stdout.getvalue()
+
+    def test_main_with_pr_exits_1_on_block_and_0_when_clean(self):
+        cases = [("blocked", [("PR 本文", IGNORE_PREVIOUS)], 1), ("clean", [("PR 本文", "Fix typo.")], 0)]
+        for name, sections, expected in cases:
+            with self.subTest(name):
+                with mock.patch.object(pr_validate, "fetch_pr_sections", return_value=sections) as fetch:
+                    code, output = self.run_main("--pr", "7", "--repo", "o/r")
+                fetch.assert_called_once_with("o/r", 7)
+                self.assertEqual(code, expected)
+                self.assertIn("o/r#7", output)
+
+    def test_main_with_pr_scans_every_fetched_section(self):
+        with mock.patch.object(pr_validate, "run_gh_api", self.fake_api):
+            code, output = self.run_main("--pr", "7", "--repo", "o/r")
+        self.assertEqual(code, 1)
+        self.assertIn("CC-CI-01", output)
+        self.assertIn("PI-IGNORE-01", output)
+
+    def test_remote_that_fails_or_is_not_github_exits_with_code_2(self):
+        failing = mock.patch.object(
+            pr_validate.subprocess, "run", side_effect=subprocess.CalledProcessError(2, ["git"])
+        )
+        not_github = mock.patch.object(
+            pr_validate.subprocess, "run", return_value=mock.Mock(stdout="not-a-remote\n")
+        )
+        for name, patch in [("git fails", failing), ("not a GitHub URL", not_github)]:
+            with self.subTest(name):
+                stderr = io.StringIO()
+                with patch, contextlib.redirect_stderr(stderr):
+                    with self.assertRaises(SystemExit) as raised:
+                        pr_validate.repo_from_remote()
+                self.assertEqual(raised.exception.code, 2)
+                self.assertIn("--repo owner/name", stderr.getvalue())
+
 
 if __name__ == "__main__":
     unittest.main()
