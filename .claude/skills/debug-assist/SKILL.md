@@ -43,12 +43,12 @@ manage_scene(action="screenshot", include_image=True, max_resolution=512)
 
 | 問題 | 調査方法 |
 |------|---------|
-| プレイヤーが地面に立てない | TilemapCollider2D確認、Tile.colliderType確認、GroundLayer設定確認 |
+| プレイヤーが地面に立てない | 地面のCollider確認、CharacterMotor3D の groundLayers に地面のレイヤーが含まれるか確認 |
 | NullReferenceException | スタックトレースから該当コンポーネント特定→参照切れチェック |
 | 操作が効かない | InputSystem設定確認、InputActionAsset確認 |
 | カメラが動かない | MainCameraタグ確認、CameraFollow設定確認 |
 | UIが表示されない | Canvas確認、EventSystem確認、UIDocument確認 |
-| 壁をすり抜ける | Collider2D確認、Rigidbody2D設定確認、Layer設定確認 |
+| 壁をすり抜ける | 壁のCollider確認、CharacterController の設定確認、Layer設定確認 |
 
 ### 調査の流れ
 

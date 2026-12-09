@@ -63,29 +63,63 @@ PR #47 で導入された `tools/lint_check.py` の出力を集計し、`LINT_PH
 
 ### 2026-05-02（観察期間終了 / P11-T8 判定日）
 
-*エントリなし*
+*エントリなし*（観察期間中、hook 出力は記録されなかった）
+
+### 2026-12-08（全ファイル調査）
+
+観察ログが空だったため、`python3 tools/lint_check.py --file` を `Assets/MyAsset` と `Assets/Integration` の C# 411 ファイルに実行して判定した（[#344](https://github.com/cushionA/Cave-Dungeon/issues/344)）。昇格後に差し戻しの対象になるのは error だけなので、error を全件、warning は件数の多いものを分類した。
+
+修正前: 4108 件。
+
+| severity | pattern id | 件数 | 判定 | メモ |
+|---------|-----------|-----|------|------|
+| error | CS-STYLE-001 | 96 | 真検知 | `var` の使用。既存コードに広く残る |
+| error | CS-FIELD-002 | 28 | 真検知 | `[SerializeField] private` の名前に `_` が付く |
+| error | CS-RESOURCE-001 | 21 | 誤検知 | `OnEnable` の後のファイル全体から `+=` を探し、`OnDisable` より後の別メソッドの購読に一致していた |
+| error | CS-PERF-001 | 6 | 誤検知 | `Update` の外にある `new` まで一致していた |
+| error | CS-ASSET-001 | 2 | 誤検知 | `#if UNITY_EDITOR` の中（[規約](asset-workflow.md)で許可） |
+| error | CS-LIFECYCLE-DESTROYIMMEDIATE-001 | 1 | 誤検知 | `Application.isPlaying` が false のときだけ呼ぶ（`StatusEffectPresentationController.cs:120`） |
+| error | CS-NAME-004 | 1 | 誤検知 | コメント中の英単語 interface に一致 |
+| warning | CS-BRACE-001 | 2881 | 誤検知 | 条件に括弧が入れ子になると、中括弧があっても一致していた |
+| warning | CS-NAMESPACE-001 | 61 | 誤検知 | `^` が各行の先頭に一致し、名前空間の宣言より後の行から検査していた |
+| warning | CS-LIFECYCLE-FAKENULL-001 | 318 | 保留 | Unity の Object 以外（例: `AnimationBridge`）にも一致する。型がわからないと判定できない |
+| warning | CS-PERF-006 | 75 | 誤検知 | `Awake` の中でキャッシュする `GetComponent` にも一致する |
+| warning | CS-EVENT-001 | 21 | 誤検知 | CS-RESOURCE-001 と同じく、`Awake` の外の `+=` まで一致する |
+
+#### 調整（2026-12-08）
+
+| pattern id | 調整 |
+|---|---|
+| CS-RESOURCE-001 | `OnEnable` / `OnDisable` の本体（式形式、または入れ子 3 段までのブロック）だけを読む。`code_only` |
+| CS-PERF-001 | `Update` の本体だけを読む。`Vector2`〜`4`・`Quaternion`・`Color` など構造体の `new` は除く。`code_only` |
+| CS-ASSET-001 / CS-LIFECYCLE-DESTROYIMMEDIATE-001 | 新しい `skip_editor_only` で `#if UNITY_EDITOR` の中を除く。後者は `StatusEffectPresentationController.cs` を理由付きで `exclude` に追加（Unity で検証済みの呼び出し経路のため、コードには目印を書かない） |
+| CS-NAME-004 / CS-BRACE-001 / CS-NAMESPACE-001 | `code_only` でコメントと文字列を除く。BRACE は括弧の入れ子 3 段まで対応し、`#if` を除く。NAMESPACE はファイル全体で `namespace` を探す（検出行は 1 行目） |
+
+修正後: 1143 件。error は真検知の CS-STYLE-001（96）と CS-FIELD-002（28）だけになった。CS-BRACE-001 の残り 8 件はすべて中括弧のない 1 行の `if`（真検知）。消えた検出が見逃しでないことは、`OnDisable` のないファイル（`ExplosiveProp3D.cs` の `OnEnable` は購読しない）と `Update` 本体の `new`（0 件）を別の方法で数えて確かめた。テストは `tools/test_lint_check.py` の `PatternPrecisionTests`。
+
+未調整の warning（CS-LIFECYCLE-FAKENULL-001、CS-PERF-006、CS-EVENT-001）は、error 昇格後も差し戻しの対象にならないため残した。
 
 ---
 
 ## 集計サマリ（P11-T8 判定用）
 
-観察期間終了時に以下を埋めて P11-T8 (error 昇格 PR) の判定材料にする:
+2026-12-08 の全ファイル調査（調整前）:
 
 | 区分 | 件数 |
 |------|------|
-| 真検知（severity: error） | __ |
-| 真検知（severity: warning） | __ |
-| 真検知（severity: info） | __ |
-| 誤検知 | __ |
-| 保留 | __ |
+| 真検知（severity: error） | 124 |
+| 真検知（severity: warning） | 8（CS-BRACE-001、調整後に残ったもの） |
+| 真検知（severity: info） | 未分類 |
+| 誤検知 | error 31 / warning 3038（7 パターン、調整済み）、warning 96（2 パターン、未調整） |
+| 保留 | 318（CS-LIFECYCLE-FAKENULL-001） |
 
 ### 昇格判定
 
-- [ ] 誤検知 3 件以下
-- [ ] 規約準拠コード（例: `Assets/MyAsset/Core/Combat/Projectile/ProjectileHitProcessor.cs`）で `--file` モードを実行し warning 0 件
-- [ ] 該当する場合、誤検知パターンを `lint-patterns.json` で調整済み
+- [x] 誤検知 3 件以下 — error の誤検知は調整後 0 件。warning は差し戻しの対象外
+- [x] 規約準拠コードで `--file` モードを実行し warning 0 件 — 元の見本 `ProjectileHitProcessor.cs` は 3D 移行で削除済みのため、`Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs` と `Assets/MyAsset/Core/Save/SaveManager.cs` で確認
+- [x] 誤検知パターンを `lint-patterns.json` で調整済み
 
-3 つすべて満たせば P11-T8（`LINT_PHASE=error` デフォルト化）の PR を出してよい。
+3 つとも満たした。昇格（`LINT_PHASE=error` のデフォルト化）は別の PR で行う。昇格すると、既存コードに多い `var` を含む編集が差し戻される点に注意する。
 
 ## 関連
 

@@ -37,7 +37,7 @@ test -f docs/reports/_registry.md || {
 ### ステップ 3: 直近 3 件の handoff を抽出して表示
 
 ```bash
-ls -t docs/reports/handoffs/*.md 2>/dev/null | grep -v README.md | head -3
+ls docs/reports/handoffs/*.md 2>/dev/null | grep -v README.md | sort -r | head -3
 ```
 
 各ファイルの frontmatter（date / session_topic / status / branch）と「現在地」セクションの最初の 3 行を表示する形式:
@@ -67,7 +67,7 @@ test -d docs/reports/$CATEGORY || {
   echo "利用可能: analysis arch bugs experiments handoffs migrations postmortems research reviews specs surveys"
   exit 0
 }
-ls -t docs/reports/$CATEGORY/*.md 2>/dev/null | grep -v README.md | head -10
+ls docs/reports/$CATEGORY/*.md 2>/dev/null | grep -v README.md | sort -r | head -10
 ```
 
 ### ステップ 5: アクション提案

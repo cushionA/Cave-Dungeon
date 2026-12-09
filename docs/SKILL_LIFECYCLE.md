@@ -105,6 +105,7 @@ gh pr create --title "skill 棚卸し YYYY 第 N 四半期" --body "..."
 | 日付 | 担当 | active | stale → archive | 削除 | 統合 |
 |------|------|--------|-----------------|------|------|
 | 2026-04-25 | 制定 | 24 | 0 | 0 | 0 |
+| 2026-12-08 | #344 P5-T4/T5 | 31 | 3（design-stage、adjust-stage、tdd-guard-setup） | 0 | 0 |
 
 四半期ごとに本表に追記する。
 

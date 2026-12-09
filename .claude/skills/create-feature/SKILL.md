@@ -227,7 +227,6 @@ Unity参照を持たない独立素材は配置パスだけを登録する。仕
 
 - **通常**: 本 SKILL.md ステップ 0〜9 の単一エージェントモード（小機能、テスト 5 個以内）
 - **3 段分割**: 中〜大機能、Integration テストが必要、または TDD 規律を強化したい時
-- **TDD-Guard 連動**: `.claude/skills/tdd-guard-setup/SKILL.md` で Phase 6 の hook を有効化すると、3 段分割を物理強制できる（Phase 6 はユーザー承認後に別 PR で導入）
 
 ### 詳細
 

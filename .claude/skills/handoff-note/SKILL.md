@@ -112,7 +112,9 @@ git add docs/reports/handoffs/<file> docs/reports/_registry.md
 git commit -m "docs(handoff): <session_topic>"
 ```
 
-明示されない場合はファイル生成だけで終了（次セッションが拾えるように working tree に残す or コミット推奨を伝える）。
+明示されない場合はファイル生成だけで終了し、コミットを勧める。working tree に残したノートは、クラウドのセッション（毎回 clone し直す）からは見えない。
+
+コミットは**作業中のブランチ**に入れ、PR と一緒に main へ入れる。ノートだけを別ブランチに置くと、main から始まる次のセッションのフック・索引・`/resume-handoff` から見えない（[効果記録](../../../docs/reports/analysis/2026-12-08_handoff-registry-effect.md)）。
 
 ## ルール
 

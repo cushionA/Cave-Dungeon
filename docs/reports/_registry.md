@@ -39,10 +39,12 @@
 
 <!-- 新規 handoff note を作成したら、ここに `- [YYYY-MM-DD タイトル](handoffs/YYYY-MM-DD_slug.md)` を最上部追加 -->
 
+- [2026-12-08 仮素材検査・セキュリティ検査・文書の実態合わせ（PR #353・#359・#360）](handoffs/2026-12-08_issues-pr353-360.md) — resolved / branch: main
 - [2026-12-06 影響範囲の小さいイシュー5件（PR #302）をUnityで検証する](handoffs/2026-12-06_low-impact-issues-pr302.md) — resolved / [検証結果](https://github.com/cushionA/Cave-Dungeon/pull/302)
 - [2026-12-05 2D AI経路の撤去（#271のAI部分）とフェーズ3着手前の整理](handoffs/2026-12-05_ai-2d-path-removal.md) — needs-review / branch: feature/AI2D経路撤去
 - [2026-12-05 3D AIの空間表・射線変更とフェーズ3の観測計測](handoffs/2026-12-05_ai-dataflow-3d-phase1.md) — in-progress / branch: feature/AIデータフロー整理
 - [2026-11-24 マルチロック魔術と攻撃予告の実装ハンズオン](handoffs/2026-11-24_multilock-and-attack-warnings.md) — in-progress / branch: codex/ai-terrain-decision-dataflow
+- [2026-04-25 Wave 2-4 全 PR マージとブロッカー対応](handoffs/2026-04-25_session-end-blockers-resolved.md) — resolved / branch: main
 - [2026-04-25 Wave 5 (高度パターン) 6 PR 完成](handoffs/2026-04-25_wave5-6phases-complete.md) — in-progress / branch: feature/wave5-handoff-2026-04-25
 - [2026-04-25 Wave 4 完了 / 最終 handoff](handoffs/2026-04-25_wave4-complete-final.md) — resolved / branch: feature/wave4-phase12-adversarial-review
 - [2026-04-25 Wave 3 完了 / Wave 4 着手前](handoffs/2026-04-25_wave3-complete-wave4-start.md) — in-progress / branch: main
@@ -50,6 +52,7 @@
 
 ### analysis/
 
+- [2026-12-08 引き継ぎノート運用の効果記録](analysis/2026-12-08_handoff-registry-effect.md) — #344 P17-T9
 - [2026-04-25 ccusage 評価メモ](analysis/2026-04-25_ccusage-evaluation.md) — Phase 15 P15-T4
 
 ### arch/

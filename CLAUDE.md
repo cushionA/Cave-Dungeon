@@ -27,7 +27,7 @@
 - **スプリント**: セクションの実装計画。`/design-systems` で生成（旧 `/plan-sprint` は 2026-04-24 に統合）
 - **機能 (Feature)**: `/create-feature` で実装可能な最小単位（テスト 5 個以内）
 - **システム**: 機能の集合体（例: PlayerSystem = Movement + Combat + Health）
-- **ステージ**: ゲーム内のレベル/マップデータ（`/design-stage` で設計）
+- **ステージ**: ゲーム内のレベル/マップデータ（3D 向けの設計手順は [#324](https://github.com/cushionA/Cave-Dungeon/issues/324) で用意する）
 - **シーン**: Unity の .unity ファイル。ステージを含む Unity 上の実体
 - **システム系**: 他の機能から使われる汎用処理（入力、物理、UI 基盤等）
 - **コンテンツ系**: システムを使うゲーム固有データ（敵配置、ステージ構成等）
@@ -104,7 +104,7 @@
 - **アセット管理**: プレースホルダーは `[PLACEHOLDER]` プレフィックス付き GameObject 名。本番配置後 `/bind-assets` でバインド。詳細: `.claude/rules/asset-workflow.md`
 - **Prefab の派生**: GameObject を新しく作る前に、同じ役割の Prefab がないか探す。詳細: `.claude/rules/template-usage.md`
 - **アセット仕様**: `designs/asset-spec.json`（画面/タイル/PPU/キャラ寸法を一元管理）
-- **ステージ設計**: `/design-stage` → `designs/stages/` 出力。`/adjust-stage` で調整+学習記録
+- **ステージ設計**: 2D 横スクロール用の `/design-stage`・`/adjust-stage` は 2026-12-08 にアーカイブした。3D の区画と遭遇の設計手順は [#324](https://github.com/cushionA/Cave-Dungeon/issues/324) で用意する
 - **ML プレイテスト**: `/test-game-ml <stage_id>` → `Assets/PlaytestReports/` 出力。`tools/analyze-playtest.py` で自動分析
 - **アセット自動生成**: `/generate-assets`（画像 Kaggle FLUX.2 + 音声マッチング）。`config/asset-gen.json` で設定
 - **AnimatorController**: `instruction-formats/animator-state-machine.md` フォーマットで AI が構成を書き、Unity 上で組み立てる（変換ツールの AnimatorBuilder は未実装）

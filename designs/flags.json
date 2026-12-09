@@ -1,0 +1,57 @@
+{
+  "scanRoots": ["Assets/MyAsset", "Assets/Scenes", "Assets/Integration"],
+  "flags": [
+    {
+      "id": "expedition.mock.mine-seal-opened",
+      "scope": "global",
+      "description": "モック探索シーンで、鉱山の封印を開くイベントを終えた"
+    },
+    {
+      "id": "expedition.mock.sentinel.defeated",
+      "scope": "local",
+      "description": "モック探索シーンで、見張りの敵を倒した"
+    },
+    {
+      "id": "test.streaming.optional-chest-ready",
+      "scope": "local",
+      "description": "ストリーミング検証シーンの宝箱を出す条件（検証用）"
+    }
+  ],
+  "families": [
+    {
+      "prefix": "expedition.ally.unlocked.",
+      "scope": "global",
+      "suffix": "仲間の種族 ID",
+      "description": "援軍として呼べる仲間を解放した",
+      "source": "Assets/MyAsset/Core/AI/Summon/ExpeditionAidUnlocks.cs"
+    },
+    {
+      "prefix": "expedition.enemy.defeated.",
+      "scope": "local",
+      "suffix": "敵の配置点 ID",
+      "description": "再出現しない敵を倒した",
+      "source": "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs"
+    },
+    {
+      "prefix": "expedition.experience.discovery.",
+      "scope": "global",
+      "suffix": "発見報酬 ID",
+      "description": "探索の発見で経験値を受け取った",
+      "source": "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs"
+    },
+    {
+      "prefix": "expedition.fast-travel.visited.",
+      "scope": "global",
+      "suffix": "ファストトラベル地点 ID",
+      "description": "ファストトラベル地点を訪れた",
+      "source": "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs"
+    },
+    {
+      "prefix": "expedition.map.visited.",
+      "scope": "local",
+      "suffix": "ワールドマップの区域 ID",
+      "description": "ワールドマップの区域を訪れた",
+      "source": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs"
+    }
+  ]
+}

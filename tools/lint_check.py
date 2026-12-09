@@ -181,6 +181,32 @@ def get_lang_for_file(file_path: str) -> str:
     return ""
 
 
+PREPROCESSOR = re.compile(r"^\s*#\s*(if|elif|else|endif)\b(.*)$")
+
+
+def blank_editor_only(text: str) -> str:
+    """`#if UNITY_EDITOR` の分岐の中を空白にする（行数は保つ）。
+
+    条件が `UNITY_EDITOR` だけの `#if` を対象にし、`#elif` / `#else` の側は残す。
+    """
+    stack: list[bool] = []
+    result: list[str] = []
+    for line in text.split("\n"):
+        directive = PREPROCESSOR.match(line)
+        if directive:
+            keyword, condition = directive.groups()
+            if keyword == "if":
+                stack.append(condition.split("//")[0].strip() == "UNITY_EDITOR")
+            elif keyword in ("elif", "else") and stack:
+                stack[-1] = False
+            elif keyword == "endif" and stack:
+                stack.pop()
+            result.append(line)
+            continue
+        result.append(" " * len(line) if any(stack) else line)
+    return "\n".join(result)
+
+
 def is_lint_ignore_line(line: str, pattern_id: str) -> bool:
     """
     行末コメントに // lint:ignore-line:<ID> または // lint:ignore:<ID> がある場合 skip。
@@ -241,6 +267,8 @@ def scan_text(
             if code is None:
                 code = CSHARP_NON_CODE.sub(lambda match: re.sub(r"[^\n]", " ", match[0]), text)
             scan_source = code
+        if pat.get("skip_editor_only", False):
+            scan_source = blank_editor_only(scan_source)
 
         contextual = pat.get("context") == "other_actor_loop"
         if contextual and character_loops is None:

@@ -143,6 +143,7 @@ python tools/pr-validate.py --pr <PR-number>
 ### PR レビュー時
 
 - Claude が PR の本文やコメント、レビューを読む前に `python tools/pr-validate.py --pr <N>` を通す。検出には、見つかった場所（コメント・レビュー・行コメントと書き手）が付く
+- `--pr` が検査するのは、タイトル、本文、会話欄のコメント、レビューの本文、差分の行コメント。コミットメッセージと変更ファイル名は検査しない。コミットメッセージは下の「コミットメッセージ検査（将来）」で扱う
 - `/security-review` スキル発火時に security-patterns.json をロード
 
 ### コミットメッセージ検査（将来）

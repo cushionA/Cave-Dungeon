@@ -29,9 +29,10 @@ Anthropic 公式 `/security-review` の前段として、**プロジェクト独
 
 ### ステップ 1: PR 情報取得
 
-引数の PR 番号を確認。未指定ならユーザーに問い合わせ。
+引数の PR 番号を確認。未指定ならユーザーに問い合わせ。`$ARGUMENTS` は `gh api` のパスと `pr-validate.py --pr` にそのまま渡すため、数字だけでなければ先に進まない。
 
 ```bash
+[[ "$ARGUMENTS" =~ ^[0-9]+$ ]] || { echo "PR 番号を数字で指定してください"; exit 2; }
 gh api "repos/{owner}/{repo}/pulls/$ARGUMENTS" --jq '{number, title, author: .user.login, state}'
 ```
 

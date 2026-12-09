@@ -1,7 +1,7 @@
 ---
 date: 2026-12-06
 session_topic: 影響範囲の小さいイシュー5件（PR #302）をUnityで検証する
-status: needs-review
+status: resolved
 branch: claude/nifty-maxwell-usakiw
 related_pr: 302
 last_commit: ec3ab76

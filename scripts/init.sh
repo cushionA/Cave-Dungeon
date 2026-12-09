@@ -107,7 +107,7 @@ HANDOFFS_DIR="docs/reports/handoffs"
 if [ -d "$HANDOFFS_DIR" ]; then
     echo "═══ 直近 handoff (最新 1 件) ═══"
     LATEST=$(find "$HANDOFFS_DIR" -maxdepth 1 -name "*.md" -not -name "README.md" 2>/dev/null \
-        | xargs -r ls -t 2>/dev/null \
+        | sort -r \
         | head -1 || true)
     if [ -n "$LATEST" ]; then
         echo "  file: $LATEST"
