@@ -125,6 +125,14 @@ namespace Game.Runtime
             }, out instanceId);
         }
 
+        /// <summary>ループするモーションを後隙へ進める。持ち主が違う実行や、時間で終わる実行は止めない。</summary>
+        public bool StopMotion(int owner, long instanceId)
+        {
+            if (!Execution.TryGetInstance(instanceId, out ActionExecution action) || action.ownerHash != owner
+                || !action.definition.motionOnly || action.definition.endMode != ActionEndMode.Held) { return false; }
+            return Execution.Release(instanceId);
+        }
+
         public bool TryDodge(int owner, Vector2 direction, out long instanceId, long replaceGroupId = 0)
         {
             bool accepted = StartBuiltin(owner, Builtin.Dodge, direction.normalized, replaceGroupId: replaceGroupId);
