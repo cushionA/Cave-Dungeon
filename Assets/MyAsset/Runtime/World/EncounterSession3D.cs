@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
 using UnityEngine.Events;
@@ -18,6 +19,8 @@ namespace Game.Runtime
     [DisallowMultipleComponent]
     public class EncounterSession3D : MonoBehaviour
     {
+        private static readonly HashSet<EncounterSession3D> s_Running = new HashSet<EncounterSession3D>();
+
         [SerializeField] private CharacterActor3D knight;
         [SerializeField] private ChallengeDefinition challenge;
         [SerializeField] private bool startAutomatically = true;
@@ -38,6 +41,19 @@ namespace Game.Runtime
         public ChallengeResult Result => _runner.GetResult();
         internal uint AttemptVersion { get; private set; }
         internal CharacterActor3D ActiveKnight => IsRunning && HasCurrentParticipant() ? Knight : null;
+
+        /// <summary>進行中の遭遇が1つでもあるか。会話やイベントを始めてよいかの判定に使う。</summary>
+        public static bool AnyRunning
+        {
+            get
+            {
+                foreach (EncounterSession3D session in s_Running)
+                {
+                    if (session != null && session.IsRunning) { return true; }
+                }
+                return false;
+            }
+        }
 
         public event Action Started;
         public event Action<ChallengeState> Ended;
@@ -114,6 +130,7 @@ namespace Game.Runtime
             _runner.SetPlayerHash(actor.Hash);
             _runner.Start(challenge);
             AttemptVersion++;
+            s_Running.Add(this);
             OnEncounterStarted();
             Started?.Invoke();
             return true;
@@ -130,6 +147,9 @@ namespace Game.Runtime
         {
             if (_runner.Abort()) { NotifyEnded(); }
         }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ClearRunning() => s_Running.Clear();
 
         private CharacterActor3D ResolveKnight()
         {
@@ -167,6 +187,7 @@ namespace Game.Runtime
         private void NotifyEnded()
         {
             ChallengeState state = _runner.State;
+            s_Running.Remove(this);
             _participant = default;
             _participantKnight = null;
             _participantSaves = null;

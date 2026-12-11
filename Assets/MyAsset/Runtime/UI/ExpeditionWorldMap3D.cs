@@ -136,7 +136,7 @@ namespace Game.Runtime
             if (_overlay != null || _input == null || !_input.inputIsActive || !ReferenceEquals(_input.currentActionMap, context.action.actionMap)
                 || knight == null || !knight.IsAlive || GameManager.Data.GetFlags(knight.Actor.Hash).IsVanished || _saves == null
                 || _saves.IsApplyingLoad || _streaming == null || _assetOwner == null || !_document.isActiveAndEnabled
-                || _document.rootVisualElement?.panel == null || Time.timeScale <= 0f) { return; }
+                || _document.rootVisualElement?.panel == null || Time.timeScale <= 0f || ConversationState.IsActive) { return; }
             TrackKnightLocation();
             InputActionMap menu = _input.actions.FindActionMap("UI");
             if (menu == null) { return; }

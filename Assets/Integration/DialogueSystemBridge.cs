@@ -17,8 +17,10 @@ namespace Game.Runtime
         private readonly List<int> _actorHashes = new List<int>();
         private DialogueSystemController _controller;
         private System.IDisposable _conversationInput;
-        private float _timeScaleBeforeConversation;
-        private bool _pausedForConversation;
+        private bool _inConversation;
+
+        // 互いの方を向かせない近さ（m の2乗）。重なっていると向きが定まらない。
+        private const float k_MinFacingDistanceSqr = 0.01f;
 
         private void OnEnable()
         {
@@ -70,7 +72,7 @@ namespace Game.Runtime
                 _controller.conversationEnded -= OnConversationEnded;
             }
             _controller = null;
-            RestoreConversationTime();
+            EndConversation();
         }
 
         private void OnInventoryPickupFull() => _controller?.ShowAlert("所持品に空きがありません。");
@@ -78,35 +80,63 @@ namespace Game.Runtime
 
         private void OnConversationStarted(Transform actor)
         {
-            if (_pausedForConversation || (player3D != null && actor != player3D.transform)) { return; }
-            _timeScaleBeforeConversation = Time.timeScale;
-            _pausedForConversation = true;
+            if (_inConversation || (player3D != null && actor != player3D.transform)) { return; }
+            if (EncounterSession3D.AnyRunning)
+            {
+                // 会話中も時間を止めないため、戦闘の途中では会話を始めない。
+#if UNITY_EDITOR
+                Debug.Log($"[Dialogue] Encounter is running; conversation with {(actor != null ? actor.name : "(none)")} was not started");
+#endif
+                _controller.StopConversation();
+                return;
+            }
+            _inConversation = true;
+            ConversationState.Begin();
             if (player3D != null)
             {
                 _conversationInput = player3D.GetComponent<PlayerCharacterInput3D>()?.SuspendGameplayForMenu();
             }
-            Time.timeScale = 0f;
+            FaceEachOther(actor, DialogueManager.currentConversant);
 #if UNITY_EDITOR
-            Debug.Log($"[Dialogue] Conversation started with {actor?.name}");
+            Debug.Log($"[Dialogue] Conversation started with {(actor != null ? actor.name : "(none)")}");
 #endif
         }
 
         private void OnConversationEnded(Transform actor)
         {
             if (player3D != null && actor != player3D.transform) { return; }
-            RestoreConversationTime();
+            EndConversation();
 #if UNITY_EDITOR
-            Debug.Log($"[Dialogue] Conversation ended with {actor?.name}");
+            Debug.Log($"[Dialogue] Conversation ended with {(actor != null ? actor.name : "(none)")}");
 #endif
         }
 
-        private void RestoreConversationTime()
+        private void EndConversation()
         {
-            if (!_pausedForConversation) { return; }
-            _pausedForConversation = false;
-            Time.timeScale = _timeScaleBeforeConversation;
+            if (!_inConversation) { return; }
+            _inConversation = false;
+            ConversationMotions.StopAll();
+            ConversationState.End();
             _conversationInput?.Dispose();
             _conversationInput = null;
+        }
+
+        /// <summary>会話の両者がキャラなら、水平方向で互いの方を向かせる。</summary>
+        private static void FaceEachOther(Transform first, Transform second)
+        {
+            CharacterActor3D firstActor = first != null ? first.GetComponentInParent<CharacterActor3D>() : null;
+            CharacterActor3D secondActor = second != null ? second.GetComponentInParent<CharacterActor3D>() : null;
+            if (firstActor == null || secondActor == null || firstActor == secondActor) { return; }
+            FaceTowards(firstActor.transform, secondActor.transform.position);
+            FaceTowards(secondActor.transform, firstActor.transform.position);
+        }
+
+        private static void FaceTowards(Transform self, Vector3 target)
+        {
+            Vector3 direction = target - self.position;
+            direction.y = 0f;
+            if (direction.sqrMagnitude < k_MinFacingDistanceSqr) { return; }
+            self.rotation = Quaternion.LookRotation(direction, Vector3.up);
         }
 
         // === Lua関数 ===
