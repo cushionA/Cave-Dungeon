@@ -4,7 +4,9 @@
 
 ## 比較条件
 
-SisterGameのPC向け3Dダンジョンを対象にする。現在のEditorは `6000.6.8f1`、URPは `17.6.0`。Graphics Settingsの既定パイプラインは未指定だが、各Quality Levelが `UniversalRP` を割り当てており、登録レンダラーは `Renderer2D`。描画の調査では実行時のQuality Levelと対象カメラのパスも確認する。 [Unityバージョン](../../../../../ProjectSettings/ProjectVersion.txt) [パッケージ](../../../../../Packages/packages-lock.json) [Graphics Settings](../../../../../ProjectSettings/GraphicsSettings.asset) [Quality Settings](../../../../../ProjectSettings/QualitySettings.asset) [URPアセット](../../../../../Assets/Settings/UniversalRP.asset) [Renderer2D](../../../../../Assets/Settings/Renderer2D.asset)
+SisterGameのPC向け3Dダンジョンを対象にする。EditorとURPのバージョンは対象ブランチの設定ファイルで確認する。 [Editorバージョン](../../../../../ProjectSettings/ProjectVersion.txt) [URPの解決済みバージョン](../../../../../Packages/packages-lock.json)
+
+Graphics Settingsの既定パイプラインは未指定で、各Quality Levelが `UniversalRP` を割り当てており、登録レンダラーは `Renderer2D`。描画の調査では実行時のQuality Levelと対象カメラのパスも確認する。 [Graphics Settings](../../../../../ProjectSettings/GraphicsSettings.asset) [Quality Settings](../../../../../ProjectSettings/QualitySettings.asset) [URPアセット](../../../../../Assets/Settings/UniversalRP.asset) [Renderer2D](../../../../../Assets/Settings/Renderer2D.asset)
 
 変更前後のコミット、EditorまたはPlayer、CPU・GPU、OS、Graphics API、解像度、Quality Level、VSync・フレーム上限を記録する。通常プレイと高負荷では、同じセーブや敵・弾の数、ウォームアップ、入力順、計測時間をそれぞれ揃える。各条件は複数回計測し、中央値、p95、p99、GC Alloc、スパイク件数と分母、変化の再現性を記録する。60 fpsを目安にする区間のフレーム予算は約16.7 ms。
 
