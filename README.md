@@ -7,7 +7,7 @@
 | 項目 | 内容 |
 |------|------|
 | ジャンル | 3Dダンジョン探索アクションRPG |
-| エンジン | Unity 6000.6.8f1 |
+| エンジン | Unity 6.7 LTS（6000.7.0f1） |
 | プラットフォーム | PC・一人用（将来コンソール検討） |
 | プレイ時間 | 本編約20時間を目安に試作で調整 |
 
@@ -127,7 +127,7 @@ python tools/feature-db.py get "名前"  # 個別確認
 
 ### 必須環境
 
-- Unity 6000.6.8f1
+- Unity 6.7 LTS（6000.7.0f1）
 - Python 3.x（tools/用）
 - Git
 
@@ -159,11 +159,11 @@ Install scriptには`bash scripts/setup-codex-unity.sh`を設定する。Start s
 - 許諾済みのOdin、AnyPortrait、SensorToolkit、MasterAudio、Pixel CrushersのCommon・Dialogue System・Quest Machine・LoveHateをクラウドの非公開領域へ配置する。OdinにはAttributesに加えてInspector Editor・Validator EditorのDLLが必要。`Assets/`からの相対パスと`.meta`を保ったtarアーカイブを用意した場合は`UNITY_PRIVATE_ASSETS_ARCHIVE`で指定できる。実体はGitへ追加しない。NuGet依存は`Assets/packages.config`から復元する。
 - Unityのダウンロード・認証・UPM、GitHubとNuGetへのネットワークを許可する。HTTP secretはHTTPS先で代理置換される値なので、プロセスが直接読むライセンスファイルの内容として扱わない。
 
-各アセットはUnity 6.6（6000.6.8f1）に対応した版を使う。ローカルだけの互換修正はGitから復元されないため、投入する非公開アーカイブにも反映する。セットアップは必要ファイルの有無を判定し、API互換性はEditorのコンパイルとテストで確認する。
+各アセットはUnity 6.7 LTS（6000.7.0f1）に対応した版を使う。ローカルだけの互換修正はGitから復元されないため、投入する非公開アーカイブにも反映する。セットアップは必要ファイルの有無を判定し、API互換性はEditorのコンパイルとテストで確認する。
 
 範囲予告用の任意アセット「Skill & Attack Indicators」v1.4.0 は、Unity 6.6 の `EntityId` API に合わせて同梱の `TreeViewUtility.cs` と `EditorAnimationExtensions.cs` を更新した版を使う。復元用の非公開アーカイブには `Assets/DTT/` と `Assets/DTT.meta` を含める。
 
-2026-11-06にはOdin Inspector/Validator 4.1.0.0、AnyPortrait 1.7.0と正式UPM更新後の環境で、EditMode 2,097件・PlayMode 223件がすべて成功した。第三者アセットの実体はGitへ含めていない。
+2026-11-06にはUnity 6000.6.8f1、Odin Inspector/Validator 4.1.0.0、AnyPortrait 1.7.0と正式UPM更新後の環境で、EditMode 2,097件・PlayMode 223件がすべて成功した。第三者アセットの実体はGitへ含めていない。
 
 テストのXML・Editorログ・CLI結果は実行ごとに別ディレクトリへ保存する。`UNITY_TEST_FILTER`で対象を絞り、`UNITY_TEST_TIMEOUT_SECONDS`で制限時間、`UNITY_TEST_RESULTS_DIR`で保存先を指定できる。XML未生成・0件・失敗は成功として扱わない。ローカルのシェル検証だけでクラウド上のEditor起動成功とは扱わず、環境編集で認証とテストを確認してから再公開する。
 

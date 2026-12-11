@@ -13,13 +13,11 @@ MonoBehaviour:
   m_Name: AddressableAssetSettings
   m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetSettings
   m_DefaultGroup: 5c011ba914b394134960d1d30f86f885
-  m_currentHash:
-    serializedVersion: 2
-    Hash: 00000000000000000000000000000000
   m_ExtractTypeTreeData: 0
   m_DisableWriteTypeTree: 0
   m_OptimizeCatalogSize: 0
   m_BuildRemoteCatalog: 0
+  m_BundleLocalCatalog: 0
   m_CatalogRequestsTimeout: 0
   m_DisableCatalogUpdateOnStart: 0
   m_InternalIdNamingMode: 0
@@ -31,12 +29,22 @@ MonoBehaviour:
   m_AssetBundleProviderType:
     m_AssemblyName: Unity.ResourceManager, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null
     m_ClassName: UnityEngine.ResourceManagement.ResourceProviders.AssetBundleProvider
+  m_GroupAssetEntryProviderType:
+    m_AssemblyName: Unity.Addressables
+    m_ClassName: UnityEngine.AddressableAssets.ResourceProviders.NativeContentAssetEntryProvider
+  m_ArchiveContentDirectories: 1
+  m_ContentDirectoryArchiveMode: 2
+  m_TargetArchiveSizeInMB: 2000
   m_IgnoreUnsupportedFilesInBuild: 0
   m_UniqueBundleIds: 0
   m_EnableJsonCatalog: 0
+  m_CatalogProviderType:
+    m_AssemblyName: Unity.Addressables
+    m_ClassName: UnityEngine.AddressableAssets.ResourceProviders.BinaryCatalogProvider
   m_NonRecursiveBuilding: 1
   m_AllowNestedBundleFolders: 0
   m_CCDEnabled: 0
+  m_ContentDirectoryGroupTemplateCreated: 1
   m_maxConcurrentWebRequests: 3
   m_UseUWRForLocalBundles: 0
   m_BundleTimeout: 0
@@ -46,7 +54,7 @@ MonoBehaviour:
   m_SharedBundleSettingsCustomGroupIndex: 0
   m_simulatedLoadDelay: 0.1
   m_ContiguousBundles: 1
-  m_StripUnityVersionFromBundleBuild: 0
+  mStripUnityVersion: 0
   m_DisableVisibleSubAssetRepresentations: 0
   m_BuiltInBundleNaming: 0
   mBuiltInBundleCustomNaming:
@@ -63,14 +71,14 @@ MonoBehaviour:
   m_BuildAddressablesWithPlayerBuild: 1
   m_overridePlayerVersion: '[UnityEditor.PlayerSettings.bundleVersion]'
   m_GroupAssets:
+  - {fileID: 11400000, guid: 0812267c522745b395b9796cd5d9c8a2, type: 2}
   - {fileID: 11400000, guid: 4be258dd22041d1ed97c30ce33907ab9, type: 2}
+  - {fileID: 11400000, guid: 3505bb9a6a574a9faf150a861e09f8f2, type: 2}
+  - {fileID: 11400000, guid: c7904edb5863480aaab0f65a5dc499bb, type: 2}
+  - {fileID: 11400000, guid: a85b0975e60840369c71f4d577cd0881, type: 2}
   - {fileID: 11400000, guid: b84b93f1e799cef849f70c5be02d9e10, type: 2}
   - {fileID: 11400000, guid: 3622521fe166487e78c0d01c9d9dde32, type: 2}
   - {fileID: 11400000, guid: ed01aacf8e07938f794ce45f91a6afa4, type: 2}
-  - {fileID: 11400000, guid: c7904edb5863480aaab0f65a5dc499bb, type: 2}
-  - {fileID: 11400000, guid: a85b0975e60840369c71f4d577cd0881, type: 2}
-  - {fileID: 11400000, guid: 0812267c522745b395b9796cd5d9c8a2, type: 2}
-  - {fileID: 11400000, guid: 3505bb9a6a574a9faf150a861e09f8f2, type: 2}
   m_BuildSettings:
     m_LogResourceManagerExceptions: 1
     m_BundleBuildPath: Temp/com.unity.addressables/AssetBundles
@@ -118,13 +126,19 @@ MonoBehaviour:
   m_SchemaTemplates: []
   m_GroupTemplateObjects:
   - {fileID: 11400000, guid: e914b2dbfe6b772cf96a332fed2a8e8a, type: 2}
+  - {fileID: 11400000, guid: fc0a64342d5476145b30464dd51d2f3a, type: 2}
   m_InitializationObjects: []
   m_CertificateHandlerType:
     m_AssemblyName:
     m_ClassName:
-  m_ActivePlayerDataBuilderIndex: 2
+  m_ActivePlayerDataBuilderIndex: 3
   m_DataBuilders:
   - {fileID: 11400000, guid: 5f401541dd88c70f38792c8af95fa248, type: 2}
   - {fileID: 11400000, guid: 519037ae02989752892d7fa184b9ec57, type: 2}
   - {fileID: 11400000, guid: 86181bffadba12dfea06a5572876cbb0, type: 2}
+  - {fileID: 11400000, guid: 189fee1d2a4add51a96a099af920885b, type: 2}
   m_ActiveProfileId: 203726d3b5e021630be7c7956ee5bd0e
+  m_ContentDirectoryCatalogNameMigrated: 1
+  m_CatalogFormatMigrated: 1
+  m_ContentDirectoryArchiveModeMigrated: 1
+  m_CrcCachedBundleFlagMigrated: 1
