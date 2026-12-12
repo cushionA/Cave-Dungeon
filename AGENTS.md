@@ -39,7 +39,7 @@
 ## 実装と検証
 
 - SoAとGameManagerの境界に従い、依頼の範囲で既存のコードを更新します。テストしやすい粒度を保ち、コメントは理由がコードから読み取れない場合に限ります。
-- 機能の変更は、変更前に落ちるテストで条件を固定し、実装後に再実行します。Edit Modeを基本に、ゲームプレイはPlay Modeで実際の経路を確認します。手順は [テスト規約](.claude/rules/test-driven.md) と [run-tests](.claude/skills/run-tests/SKILL.md) を参照します。ローカルでは変更したテストと直接影響するテストだけを名前で絞って実行し、クラス全体や全件の回帰確認は PR の CI に任せます。Linux CIの実行手順は [README](README.md#codex-cloudでのunity実行) にあります。
+- 機能の変更は、変更前に落ちるテストで条件を固定し、実装後に再実行します。Edit Modeを基本に、ゲームプレイはPlay Modeで実際の経路を確認します。手順は [テスト規約](.claude/rules/test-driven.md) と [run-tests](.claude/skills/run-tests/SKILL.md) を参照します。ローカルでは変更したテストと直接影響するテストだけを名前で絞って実行し、クラス全体や全件の回帰確認は、PR 作成時に自前のランナーで動く [全件回帰](README.md#pr前の全件回帰) に任せます。Linux CIの実行手順は [README](README.md#codex-cloudでのunity実行) にあります。
 - 実装経路や受入条件が変わったら、対応する設計書と [機能経路の記録](designs/call-paths.json) を更新します。テスト結果は [feature-db](tools/feature-db.py) に記録します。PRの参照検査は、接続済み経路が指す実装・テストファイルを確認します。
 - タイル配置やステージ制作は人間が主導します。仮素材はアセット規約に従い、Hi3Dを使う3D制作では `hi3d_3d_artist` が利用できる環境で委任します。
 
