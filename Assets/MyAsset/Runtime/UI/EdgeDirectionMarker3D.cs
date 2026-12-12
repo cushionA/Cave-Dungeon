@@ -70,12 +70,14 @@ namespace Game.Runtime
         {
             if (!IsPointing)
             {
-                if (_target != null) { Hide(); }
+                // 対象が破棄されたときも、出ている矢印を消す。
+                if (IsArrowVisible) { Hide(); }
                 return;
             }
-            _remaining -= Time.deltaTime;
             VisualElement root = _document.rootVisualElement;
             if (root == null || root.panel == null || gameplayCamera == null) { return; }
+            // 描ける状態になってから秒数を数える。
+            _remaining -= Time.deltaTime;
             if (!ReferenceEquals(_root, root))
             {
                 _root = root;
@@ -136,5 +138,9 @@ namespace Game.Runtime
             arrow.style.display = DisplayStyle.None;
             return arrow;
         }
+
+#if UNITY_INCLUDE_TESTS
+        internal void ConfigureForTest(Camera camera) => gameplayCamera = camera;
+#endif
     }
 }
