@@ -43,6 +43,7 @@ namespace Game.Tests.PlayMode
         private Type _lua;
         private float _previousTimeScale;
         private ScriptableObject _secondQuest;
+        private Gamepad _padBeforeLoad;
 
         [UnityTest]
         public IEnumerator AuthoredNPCQuest_ReportsOnlyAfterReachingThe3DObjective_DeploysAidThatFollowsKnight()
@@ -239,7 +240,9 @@ namespace Game.Tests.PlayMode
             deployment.CopyActiveSummons(summons);
             Assert.That(summons.Count, Is.EqualTo(2), "The authored summon response should refill the casualty.");
             Assert.That(summons[0].Actor, Is.EqualTo(survivorRef));
-            Assert.That(survivor.transform.position, Is.EqualTo(survivorPosition));
+            // 会話中も時間は進み、生存者は追従を続ける。補充で配置し直されていないことだけを見る。
+            const float followDriftTolerance = 0.3f;
+            Assert.That(Vector3.Distance(survivor.transform.position, survivorPosition), Is.LessThan(followDriftTolerance));
             Assert.That(GameManager.Data.GetVitals(survivorRef.Hash).currentHp, Is.EqualTo(woundedHp));
             Assert.That(summons[1].Actor, Is.Not.EqualTo(lostRef));
             Assert.IsTrue(GameManager.Actors.IsCurrent(summons[1].Actor));
@@ -476,13 +479,14 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator AuthoredForemanConversation_ConsumesMenuAndAttackUntilGameplayResumes()
         {
+            // バッチ実行ではEditorが入力デバイスを持たない。読み込み前に加え、PlayerInputが有効化時にユーザーを作れるようにする。
+            Gamepad pad = _padBeforeLoad = InputSystem.AddDevice<Gamepad>();
             yield return LoadExpeditionForJournal();
             _dialogueManager = FindIntegrationType("PixelCrushers.DialogueSystem.DialogueManager");
             var knight = FindInRoom<PlayerCharacterInput3D>().GetComponent<CharacterActor3D>();
             NpcInteraction3D foreman = _scene.GetRootGameObjects().SelectMany(root =>
                 root.GetComponentsInChildren<NpcInteraction3D>(true)).Single(npc => npc.name == "[PLACEHOLDER] Mine foreman");
             PlayerInput input = knight.GetComponent<PlayerInput>();
-            Gamepad pad = InputSystem.AddDevice<Gamepad>();
             try
             {
                 input.SwitchCurrentControlScheme("Gamepad", pad);
@@ -576,6 +580,8 @@ namespace Game.Tests.PlayMode
                 UnityEngine.Object.Destroy(_secondQuest);
             }
             Time.timeScale = _previousTimeScale;
+            if (_padBeforeLoad != null && _padBeforeLoad.added) { InputSystem.RemoveDevice(_padBeforeLoad); }
+            _padBeforeLoad = null;
             TestSceneHelper.Cleanup();
             yield return null;
         }
