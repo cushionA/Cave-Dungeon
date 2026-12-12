@@ -212,6 +212,8 @@ namespace Game.Runtime
             {
                 RoleStage stage = roles[i];
                 if (stage.standPoint == null || !TryGetCast(stage.role, out CharacterActor3D actor)) { continue; }
+                // 両方とも RequireComponent で付くが、Awake 前で参照がないキャラは動かさずに続ける。
+                if (actor.Motor == null || actor.Body == null) { continue; }
                 actor.transform.GetPositionAndRotation(out Vector3 position, out Quaternion rotation);
                 _placements.Add(new Placement
                 {
