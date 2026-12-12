@@ -15,7 +15,7 @@
 - `Runtime/` — ランタイム MonoBehaviour 層
 - `Editor/` — Editor 拡張（`AssetDatabase` 使用許可範囲）
 - `Data/` — ScriptableObject / 設定データ
-- `UI/` — UI Toolkit / uGUI 関連
+- `UI/` — [ゲーム UI 規約](../../.claude/rules/game-ui.md)
 - `GameCode.asmdef` — 単一 asmdef でまとめる
 
 ### 最優先ルール

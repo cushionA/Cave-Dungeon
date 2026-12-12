@@ -152,7 +152,7 @@ START
 
 ```
 [5a. COLLECT_RESULTS]
-  │ `unity command console get --since "$cursor"`
+  │ `unity command console get -- --since "$cursor"`
   │ Read: テスト出力先の results.xml と editor.log
   │ Step 4 の各テスト結果を集約
   │
@@ -181,7 +181,7 @@ START
 
 ```
 [1. COLLECT_LOGS]
-  │ `unity command console get --since "$cursor"`
+  │ `unity command console get -- --since "$cursor"`
   │ Read: テスト出力先の results.xml と editor.log
   │ Step 4 の自動テストと操作確認の結果を参照（T3/T4/T7/T8のデータ）
   │

@@ -1,5 +1,7 @@
 # SDD (Spec-Driven Development) ワークフロー (Wave 5 Phase 23)
 
+二相間の引き継ぎと停止時の記録は [役割と引き継ぎ](agent-separation.md) に従う。
+
 Pimzino/cc-sdd 等の SDD パターンを SisterGame の `design-game → design-systems → create-feature`
 フローに統合するための規約。FeatureBench 11% 対策 (人間計画注入) を兼ねる。
 

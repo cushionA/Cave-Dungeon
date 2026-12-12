@@ -13,6 +13,16 @@ case "${1:-}" in
     *) echo "Usage: bash scripts/setup-unity-skills.sh [--check]" >&2; exit 2 ;;
 esac
 
+# Git Bash may otherwise copy a directory when ln -s lacks privileges.
+case "$OSTYPE" in
+    msys*) export MSYS="${MSYS:-} winsymlinks:nativestrict" ;;
+esac
+for py in python3 python; do
+    if "$py" -c 'import sys; sys.exit(sys.version_info < (3, 8))' >/dev/null 2>&1; then break; fi
+    py=
+done
+[[ -n "$py" ]] || { echo "Python 3.8+ required" >&2; exit 1; }
+
 # Never redirect CLI writes through an existing link or overwrite a private skill.
 for folder in .agents .agents/skills .claude .claude/skills; do
     if [[ -L "$folder" ]]; then echo "Expected a real directory: $folder" >&2; exit 1; fi
@@ -23,7 +33,10 @@ verify_link() {
     if [[ -L "$link" ]]; then
         [[ "$(readlink "$link")" == "../../$target" ]] || { echo "Unexpected link: $link" >&2; exit 1; }
     elif [[ -e "$link" ]]; then
-        echo "Keeping existing file or directory at $link. Check Git symlink support." >&2
+        echo "Keeping existing file or directory at $link." >&2
+        if [[ -f "$link" ]] && printf '%s' "../../$target" | cmp -s - "$link"; then
+            echo "Git link checked out as text. Enable Windows Developer Mode and clone with -c core.symlinks=true. See .claude/skills/README.md." >&2
+        fi
         exit 1
     fi
 }
@@ -43,7 +56,7 @@ link_skill() {
 }
 for skill in "${official[@]}"; do link_skill ".agents/skills/$skill" ".claude/skills/$skill"; done
 for skill in "${project[@]}"; do link_skill ".claude/skills/$skill" ".agents/skills/$skill"; done
-unity skill install --list --local --format json | python3 -c '
+unity skill install --list --local --format json | "$py" -c '
 import json,sys
 rows={r["key"]:r for r in json.load(sys.stdin)["data"]["items"]}
 for client in ("codex","claude-code"):

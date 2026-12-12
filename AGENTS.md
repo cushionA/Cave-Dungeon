@@ -18,6 +18,7 @@
 | 新機能・仕様変更 | [GDD](designs/game-design.md)、[SDDの手順](.claude/rules/sdd-workflow.md)、[create-feature](.claude/skills/create-feature/SKILL.md) | [システム別設計](designs/systems)、[機能ごとの実装・検証経路](designs/call-paths.json) |
 | ランタイム・SoA | [アーキテクチャ規約](.claude/rules/architecture.md)、[Unityコード規約](.claude/rules/unity-conventions.md) | [ランタイム作業ガイド](Assets/MyAsset/CLAUDE.md)、[Game.Coreの参照](Assets/MyAsset/Core/Game.Core.asmdef) |
 | 3D AI・号令・集団戦 | [3D AIの設計と受入条件](designs/systems/AIDataFlow3D.md) | [3D遭遇の実装](Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs)、[遠征モックの検証](Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs) |
+| ゲーム UI | [画面と入力の規約](.claude/rules/game-ui.md) | [UI 素材](Assets/MyAsset/UI)、[モーダル入力テスト](Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs) |
 | 入力 | [入力の設計](designs/systems/InputSystem.md)、[Input Actions](Assets/InputSystem_Actions.inputactions) | [3D入力の実装](Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs)、[3D入力テスト](Assets/Tests/PlayMode/PlayerCharacterInput3DPlayTests.cs) |
 | 戦闘・連携・飛翔体 | [戦闘の対象と命中の契約](designs/systems/DamageSystem.md)、[連携設計](designs/systems/CoopAction.md) | [3D飛翔体の実装](Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs)、[3D戦闘テスト](Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs) |
 | 保存・転移・区画遷移 | [保存と転移の設計](designs/systems/SaveSystem.md) | [3D転移の実装](Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs)、[3D転移テスト](Assets/Tests/PlayMode/ExpeditionFastTravel3DPlayTests.cs) |

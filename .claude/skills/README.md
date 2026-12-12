@@ -14,7 +14,7 @@ Codex と Claude Code で共有する手順と Claude Code 固有のスキルを
 
 ディレクトリ単位で共有する。各実体の SKILL.md と同梱資料を一緒に扱い、リンク先のファイルを別々に更新しない。`bash scripts/setup-unity-skills.sh --check` は両方のファイルが同一であることを確認する。変更は次のセッションから利用する。
 
-Git のシンボリックリンクが有効な環境でチェックアウトする。Windows では開発者モード等でリンク作成を許可し、`git clone -c core.symlinks=true` を使う。リンクが通常ファイルとして展開された場合、セットアップは既存ファイルを保持して停止する。
+Git のシンボリックリンクが有効な環境でチェックアウトする。Windows では開発者モード等でリンク作成を許可し、`git clone -c core.symlinks=true` を使う。リンクが通常ファイルとして展開された場合、セットアップは既存ファイルを保持して停止する。Git Bash で `git config --get core.symlinks` と `test -L .agents/skills/run-tests` を確認する。設定変更だけでは展開済みのファイルは変わらない。元の作業ツリーを残し、別フォルダに `git clone -c core.symlinks=true <URL> <新しいフォルダ>` してから再実行する。リンク作成が禁止された環境では上表の実体を直接参照し、画面作業には [ゲーム UI 規約](../rules/game-ui.md) を使う。
 
 ## 公式スキルとプロジェクト手順
 
@@ -24,7 +24,7 @@ Git のシンボリックリンクが有効な環境でチェックアウトす�
 |---|---|---|
 | Editor、テスト、依存管理 | unity-cli、unity-pipeline、unity-package-management | 対象ブランチ、run-tests、playtest、build-game |
 | 3D の接触と検索 | fix-3d-physics-collisions、generate-editor-search-query | ActorRef、区画の PhysicsScene、床のレイヤー |
-| 画面 | create-ui | 既存の UXML・USS、メニュー中の入力停止と復帰 |
+| 画面 | create-ui | [ゲーム UI 規約](../rules/game-ui.md)（未導入時も参照） |
 | 画作り | light-scene、urp-postprocessing | 実行時の品質設定、カメラ、床予告の可視性 |
 | 性能 | project-auditor-fixes | scripts/run-unity-performance.sh と同条件の測定結果 |
 
