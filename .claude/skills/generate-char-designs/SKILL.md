@@ -15,7 +15,7 @@ argument-hint: <キャラ設定 or "img2img" or "list" or "from-gdd">
 - **リサーチドキュメント**: `designs/game-image-gen-agent-research.md` — Section 7: 実証済みパイプライン
 - **成功例**: `output/char_designs/fav/` — ユーザーが選定したお気に入りデザイン
 
-## 実証済みパイプライン (全ステップ動作確認済み)
+## デザイン生成から Unity への取り込み
 
 ```
 Phase A: デザイン探索        → Kaggle ComfyUI txt2img [無料]
@@ -23,7 +23,7 @@ Phase B: 細部調整・仕上げ    → nano banana / GPT / Gemini [無料枠]
 Phase C: 画風統一            → Kaggle ComfyUI img2img [無料]
 Phase D: ターンアラウンド    → GPT / Gemini / nano banana [無料枠]
 Phase E: パーツ分解          → Gemini / GPT / nano banana [無料枠]
-Phase F: リグ・アニメーション → AnyPortrait ($49)
+Phase F: リグ・アニメーション → Unity の Humanoid Avatar と Animator（3D モデル）
 ```
 
 ## 実行環境

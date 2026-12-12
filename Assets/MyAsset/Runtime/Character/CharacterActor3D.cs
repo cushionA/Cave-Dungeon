@@ -19,6 +19,7 @@ namespace Game.Runtime
         private GameManager _world;
         private Transform _colliderOwnerTransform;
         private DamageReceiver _damageReceiver;
+        private EntityId _objectId;
         private int _objectHash;
         private ActorRef _animationOwner;
         private float _lastStamina;
@@ -50,7 +51,8 @@ namespace Game.Runtime
 
         private void Awake()
         {
-            _objectHash = gameObject.GetHashCode();
+            _objectId = gameObject.GetEntityId();
+            _objectHash = ActorObjectKeys.Acquire(_objectId);
             _damageReceiver = GetComponent<DamageReceiver>();
             Motor = GetComponent<CharacterMotor3D>();
             Motor.BindStatusOwner(this);
@@ -96,6 +98,7 @@ namespace Game.Runtime
         private void OnDestroy()
         {
             if (!ReferenceEquals(_colliderOwnerTransform, null)) { s_ColliderOwners.Remove(_colliderOwnerTransform); }
+            ActorObjectKeys.Release(_objectId);
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

@@ -80,7 +80,11 @@ namespace Game.Runtime
 
         private void OnTriggerExit(Collider other)
         {
-            if (other is CharacterController body && body != null) { _completed.Remove(body.gameObject.GetHashCode()); }
+            if (other is CharacterController body && body != null
+                && ActorObjectKeys.TryGetKey(body.gameObject.GetEntityId(), out int key))
+            {
+                _completed.Remove(key);
+            }
         }
 
         private void Reset()
@@ -98,8 +102,8 @@ namespace Game.Runtime
         private void CheckCrossing(Collider other, bool newContact)
         {
             if (!isActiveAndEnabled || other is not CharacterController body || body == null) { return; }
-            int hash = body.gameObject.GetHashCode();
-            if (GameManager.Actors == null || !GameManager.Actors.TryGet(hash, out ActorRef owner)
+            if (GameManager.Actors == null || !ActorObjectKeys.TryGetKey(body.gameObject.GetEntityId(), out int hash)
+                || !GameManager.Actors.TryGet(hash, out ActorRef owner)
                 || GameManager.Data.GetManaged(hash) is not CharacterActor3D actor
                 || actor.gameObject.scene.GetPhysicsScene() != gameObject.scene.GetPhysicsScene()) { return; }
 

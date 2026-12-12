@@ -102,7 +102,7 @@ namespace Game.Editor
         [MenuItem("Game/シーン/プレースホルダー一覧", priority = 300)]
         public static void ListPlaceholders()
         {
-            GameObject[] allObjects = Object.FindObjectsByType<GameObject>(FindObjectsSortMode.None);
+            GameObject[] allObjects = Object.FindObjectsByType<GameObject>();
             GameObject[] placeholders = allObjects
                 .Where(go => go.name.StartsWith("[PLACEHOLDER]"))
                 .ToArray();
@@ -123,7 +123,7 @@ namespace Game.Editor
         [MenuItem("Game/シーン/CharacterInfo未設定のキャラクター検出", priority = 301)]
         public static void FindCharactersWithoutInfo()
         {
-            CharacterActor3D[] characters = Object.FindObjectsByType<CharacterActor3D>(FindObjectsSortMode.None);
+            CharacterActor3D[] characters = Object.FindObjectsByType<CharacterActor3D>();
             int missingCount = 0;
 
             foreach (CharacterActor3D character in characters)
@@ -143,7 +143,7 @@ namespace Game.Editor
         [MenuItem("Game/シーン/Missing参照を検出", priority = 302)]
         public static void FindMissingReferences()
         {
-            GameObject[] allObjects = Object.FindObjectsByType<GameObject>(FindObjectsSortMode.None);
+            GameObject[] allObjects = Object.FindObjectsByType<GameObject>();
             int missingCount = 0;
             int totalObjects = allObjects.Length;
 

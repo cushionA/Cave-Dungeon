@@ -1,5 +1,5 @@
 ---
-description: Game architecture rules based on SisterGame design docs (Architect/). Updated by /design-systems.
+description: Current game architecture rules for SisterGame. Updated by /design-systems.
 paths:
   - "Assets/MyAsset/**/*.cs"
   - "Assets/Tests/**/*.cs"
@@ -7,7 +7,7 @@ paths:
 
 # アーキテクチャルール
 
-## コア設計原則（Architect/00_アーキテクチャ概要.md 準拠）
+## コア設計原則
 
 ### SoA（Structure of Arrays）+ SourceGenerator
 - キャラクターデータをフィールドごとの配列で管理し、キャッシュ効率を最大化
@@ -19,8 +19,8 @@ paths:
 - すべてのゲームシステムは `GameManager` 経由でアクセスする
 - 散在するシングルトンを排除し、依存関係を一元管理する
 
-### ハッシュベースデータアクセス（GetComponent排除）
-- GameObjectのhashCodeをキーとして `GameManager.Data` 経由でO(1)データアクセス
+### アクターキーによるデータアクセス
+- `ActorRef.Hash` は、同じ `GameObject` の `EntityId` に対応する実行時の整数キー。`GameManager.Data` の行を O(1) で引く。再登録をまたぐ参照には世代付きの `ActorRef` を使う。[データコンテナの契約](../../designs/systems/DataContainer.md#アクターキー)
 - GetComponentによる毎フレーム検索コストを完全に排除
 - `GetComponent` / `FindObjectOfType` はAwake/Start以外で使用禁止
 

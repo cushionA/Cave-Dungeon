@@ -6,7 +6,13 @@ Section: 1 — MVP
 
 ## 依存
 - 入力は `CharacterInfo`（ScriptableObject）と3Dのキャラクター登録。
-- ハッシュから行を引き、用途に応じて列の参照か値のスナップショットを取得する。
+- アクターキーから行を引き、用途に応じて列の参照か値のスナップショットを取得する。
+
+## アクターキー
+
+`ActorObjectKeys` は生存中の `GameObject` の `EntityId` 全体を辞書のキーに使い、最初の取得時に `-1` から降順に整数を割り当てる。同じオブジェクト上の `CharacterActor3D` と `DamageReceiver` はその整数を共有する。最後の保持コンポーネントの破棄時に対応を解除する。[ActorObjectKeys](../../Assets/MyAsset/Runtime/Character/ActorObjectKeys.cs)
+
+同じオブジェクトを無効化して再有効化すると、整数キーを保ったまま `ActorRef.Generation` が新しくなる。`ActorRef.Hash` とアクセサの `int hash` にはこの整数キーが入る。アクターキーの有効範囲は実行中のセッション内で、登録をまたぐ参照には世代付きの `ActorRef` を使う。[ActorRef](../../Assets/MyAsset/Core/Common/ActorRef.cs)
 
 ## コンポーネント構成
 | コンポーネント | 責務 | MonoBehaviour? |
@@ -40,7 +46,7 @@ bool TryGetValue(int hash, out int index);
 
 `SetCombatStats` は戦闘値、状態異常耐性、AI向けの要約を同じ行に確定する。攻撃とガードは戦闘値、状態異常の適用は耐性、AIの観測は戦闘要約を読む。
 
-素体の `CharacterBaseStats` は、ハッシュをキーにSoAの外の `Dictionary<int, CharacterBaseStats>` へ保管する。登録・装備変更・成長で素体全体を参照し、その後の攻撃や道具の計算には、登録時と素体更新時に列へ確定した攻撃値・能力値を使う。素体の更新後、行の詰め替えと同じハッシュでの再登録を経ても両方の値を正しい個体から取得できることを確認する。 [行の詰め替えとハッシュ再利用のテスト](../../Assets/Tests/EditMode/DataContainerSoACoreTests.cs)
+素体の `CharacterBaseStats` は、アクターキーを使って SoA の外の `Dictionary<int, CharacterBaseStats>` へ保管する。登録・装備変更・成長で素体全体を参照し、その後の攻撃や道具の計算には、登録時と素体更新時に列へ確定した攻撃値・能力値を使う。素体の更新後、行の詰め替えと同じキーでの再登録を経ても両方の値を正しい個体から取得できることを確認する。[行の詰め替えと同じキーでの再登録のテスト](../../Assets/Tests/EditMode/DataContainerSoACoreTests.cs)
 
 ## 列のサイズ
 
@@ -56,14 +62,14 @@ Unity 6000.6.8f1 の Linux Editor で `UnsafeUtility.SizeOf<T>()` を実行し�
 ```
 CharacterInfo (SO) → GameManager.RegisterCharacter → GameManagerCore → SoACharaDataDic
                                                                          ↓
-各システム → GameManager.Data のハッシュベースアクセサ → ref return
+各システム → アクターキーで GameManager.Data のアクセサを呼ぶ → ref return
 ```
 
 ## 機能分解
 | 機能名 | 説明 | テスト種別 | 優先度 |
 |--------|------|-----------|--------|
 | SoAコンテナ生成 | SourceGeneratorでコンテナクラス自動生成 | EditMode | High |
-| ハッシュ登録・削除 | Add/Remove + swap-back | EditMode | High |
+| アクター行の登録・削除 | Add/Remove + swap-back | EditMode | High |
 | ref returnアクセス | 各構造体へのO(1)参照取得 | EditMode | High |
 | TryGetValue | 存在チェック付きアクセス | EditMode | High |
 | Dispose | UnsafeListのメモリ解放 | EditMode | Medium |

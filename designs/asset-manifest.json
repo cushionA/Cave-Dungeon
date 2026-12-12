@@ -620,7 +620,7 @@
     "type": "Audio",
     "description": "仮の音声 ExpeditionCaveAmbience。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
     "priority": "high",
-    "placeholder": "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionCaveAmbience.ogg",
+    "placeholder": "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionCaveAmbience.wav",
     "target": {
       "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
       "object": "Main Camera",
@@ -635,7 +635,7 @@
     "type": "Audio",
     "description": "仮の音声 ExpeditionTitleTheme。参照元は Assets/Scenes/ExpeditionTitle3DTestScene.unity ほか1箇所",
     "priority": "high",
-    "placeholder": "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionTitleTheme.ogg",
+    "placeholder": "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionTitleTheme.wav",
     "target": {
       "file": "Assets/Scenes/ExpeditionTitle3DTestScene.unity",
       "object": "Title camera",

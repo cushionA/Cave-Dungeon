@@ -27,7 +27,7 @@
 |----------|------|
 | SoA + SourceGenerator | キャラクターデータをフィールド別配列で管理。属性付与で自動生成 |
 | GameManager中央ハブ | 全システムへの唯一の参照点。散在シングルトン排除 |
-| ハッシュベースO(1)アクセス | `GameManager.Data.GetXxx(hashCode)` でGetComponent完全排除 |
+| アクターキーによる O(1) アクセス | `GameManager.Data.GetFlags(actor.Hash)` などで登録済みの個体データを参照 |
 | Ability拡張 | IAbilityインターフェースで行動を追加・組み合わせ |
 | データ駆動 | 全バランス値をScriptableObjectで定義。ハードコーディング禁止 |
 | R3リアクティブ | Subject<T> + Fire*() パターンでシステム間イベント通信 |
@@ -156,7 +156,7 @@ Install scriptには`bash scripts/setup-codex-unity.sh`を設定する。Start s
 
 - Unity Editorの利用条件への同意を済ませる。スクリプトから同意する場合だけ`UNITY_ACCEPT_EDITOR_TERMS=1`を明示する。
 - クラウド上のマシンでUnityライセンスを認証する。既存認証は`UNITY_LICENSE_MODE=existing`、正式なfloating設定済みなら`floating`、同じマシン用のライセンスファイルを読み込む場合は`file`と`UNITY_LICENSE_FILE`を指定する。Windowsの認証ファイルを別マシンへコピーして使わない。[Unityライセンス手順](https://github.com/Unity-Technologies/skills/blob/main/skills/unity-cli/references/auth-license-cloud.md)
-- 許諾済みのOdin、AnyPortrait、SensorToolkit、MasterAudio、Pixel CrushersのCommon・Dialogue System・Quest Machine・LoveHateをクラウドの非公開領域へ配置する。OdinにはAttributesに加えてInspector Editor・Validator EditorのDLLが必要。`Assets/`からの相対パスと`.meta`を保ったtarアーカイブを用意した場合は`UNITY_PRIVATE_ASSETS_ARCHIVE`で指定できる。実体はGitへ追加しない。NuGet依存は`Assets/packages.config`から復元する。
+- 許諾済みのOdin、SensorToolkit、MasterAudio、Pixel CrushersのCommon・Dialogue System・Quest Machine・LoveHateをクラウドの非公開領域へ配置する。OdinにはAttributesに加えてInspector Editor・Validator EditorのDLLが必要。`Assets/`からの相対パスと`.meta`を保ったtarアーカイブを`UNITY_PRIVATE_ASSETS_ARCHIVE`で指定できる。既存のアーカイブに含まれるAnyPortraitとProCamera2Dのフォルダーおよび`.meta`は読み飛ばす。実体はGitへ追加しない。NuGet依存は`Assets/packages.config`から復元する。
 - Unityのダウンロード・認証・UPM、GitHubとNuGetへのネットワークを許可する。HTTP secretはHTTPS先で代理置換される値なので、プロセスが直接読むライセンスファイルの内容として扱わない。
 
 各アセットはUnity 6.7 LTS（6000.7.0f1）に対応した版を使う。ローカルだけの互換修正はGitから復元されないため、投入する非公開アーカイブにも反映する。セットアップは必要ファイルの有無を判定し、API互換性はEditorのコンパイルとテストで確認する。
@@ -176,7 +176,6 @@ Install scriptには`bash scripts/setup-codex-unity.sh`を設定する。Start s
 | LitMotion | Tweenアニメーション |
 | Addressables | アセット管理 |
 | Input System | 入力管理 |
-| AnyPortrait | 既存プロトタイプの2Dアニメーション |
 | SensorToolkit | 検知・認識システム |
 
 ## ドキュメント

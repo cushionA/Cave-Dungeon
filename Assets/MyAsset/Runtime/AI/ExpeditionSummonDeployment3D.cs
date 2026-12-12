@@ -154,7 +154,8 @@ namespace Game.Runtime
             }
 
             CharacterActor3D leader = IsExplorationLeaderAvailable() ? explorationLeader : null;
-            bool routesSynced = Physics.autoSyncTransforms;
+            // プロジェクトでは自動同期を無効にし、最初の経路・号令の物理クエリの直前に同期する。
+            bool routesSynced = false;
             PrepareExplorationOrder(group, leader, ref routesSynced);
             if (!ReferenceEquals(group, _normal)) { return; }
             PrepareFollowRoutes(group, leader);

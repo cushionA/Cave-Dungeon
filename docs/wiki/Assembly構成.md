@@ -5,7 +5,7 @@
 | asmdef | パス | 参照先 | 用途 |
 |--------|------|--------|------|
 | Game.Core | `Assets/MyAsset/Core/` | Collections, InputSystem, UniTask, R3.Unity | コアロジック |
-| GameCode | `Assets/MyAsset/` | Game.Core, InputSystem, UniTask, R3.Unity, LitMotion, AnyPortrait, SensorToolkit | ゲーム実装 |
+| GameCode | `Assets/MyAsset/` | Game.Core, InputSystem, UniTask, R3.Unity, LitMotion, SensorToolkit | ゲーム実装 |
 | Game.Tests.EditMode | `Assets/Tests/EditMode/` | Game.Core, GameCode | EditModeテスト |
 | Game.Tests.PlayMode | `Assets/Tests/PlayMode/` | Game.Core, GameCode | PlayModeテスト |
 
@@ -33,7 +33,6 @@ Game.Tests.EditMode / Game.Tests.PlayMode
 | UniTask | UniTask | async/await |
 | R3 | R3.Unity | リアクティブ（Subject<T>） |
 | LitMotion | LitMotion | Tweenアニメーション |
-| AnyPortrait | AnyPortrait | 2Dアニメーション |
 | SensorToolkit | SensorToolkit | 検知・認識 |
 
 ## 新システム追加時のルール

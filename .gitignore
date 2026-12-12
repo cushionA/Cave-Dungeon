@@ -71,6 +71,7 @@ TestResults-*.xml
 
 # 有料アセット（ライセンス保護・再配布禁止）
 Assets/AnyPortrait/
+Assets/AnyPortrait.meta
 Assets/AssetInventory/
 Assets/DarkTonic/
 Assets/Destructible 2D/
@@ -85,6 +86,8 @@ Assets/Plugins/Febucci/
 Assets/Plugins/Pixel Crushers/
 Assets/Plugins/RelationsInspector/
 Assets/Plugins/Sirenix/
+Assets/ProCamera2D/
+Assets/ProCamera2D.meta
 Assets/SensorToolkit/
 Assets/Sprite Shaders Ultimate/
 Assets/ThirdParty/Plugins/Febucci/
