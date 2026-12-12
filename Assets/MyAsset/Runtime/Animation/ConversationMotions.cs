@@ -46,6 +46,7 @@ namespace Game.Runtime
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetStatics() => s_Tracker.StopAll();
+        // 前回の再生のランタイムが残っている段階なので、止めずに記録だけ消す。
+        private static void ResetStatics() => s_Tracker.Clear();
     }
 }

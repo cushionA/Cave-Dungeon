@@ -62,14 +62,20 @@ namespace Game.Runtime
 
         internal bool TryBegin()
         {
-            if (_playing || !isActiveAndEnabled || director == null || !director.isActiveAndEnabled
+            if (_playing) { return false; }
+            if (!isActiveAndEnabled || director == null || !director.isActiveAndEnabled
                 || director.playableAsset == null || eventCamera == null || !eventCamera.gameObject.activeInHierarchy)
             {
+                _cast.Clear();
                 return false;
             }
             for (int i = 0; i < roles.Length; i++)
             {
-                if (roles[i].cancelWhenAbsent && !TryGetCast(roles[i].role, out _)) { return false; }
+                if (roles[i].cancelWhenAbsent && !TryGetCast(roles[i].role, out _))
+                {
+                    _cast.Clear();
+                    return false;
+                }
             }
 
             _playing = true;

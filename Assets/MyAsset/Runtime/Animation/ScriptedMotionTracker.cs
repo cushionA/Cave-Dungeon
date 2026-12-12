@@ -93,6 +93,9 @@ namespace Game.Runtime
             return stopped;
         }
 
+        /// <summary>モーションは止めずに記録だけ消す。前回の再生の静的な状態を捨てるときに使う。</summary>
+        public void Clear() => _started.Clear();
+
         private int StopWhere(ActorRef owner)
         {
             GameActionRuntime actions = GameManager.Actions;
