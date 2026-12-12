@@ -17,8 +17,11 @@ namespace Game.Runtime
         private readonly List<int> _actorHashes = new List<int>();
         private DialogueSystemController _controller;
         private System.IDisposable _conversationInput;
-        private float _timeScaleBeforeConversation;
-        private bool _pausedForConversation;
+        private bool _inConversation;
+        private UnityEngine.SceneManagement.Scene _conversationRoom;
+
+        // 互いの方を向かせない近さ（m の2乗）。重なっていると向きが定まらない。
+        private const float k_MinFacingDistanceSqr = 0.01f;
 
         private void OnEnable()
         {
@@ -40,6 +43,8 @@ namespace Game.Runtime
                 player3D.InventoryPickupAlreadyOwned += OnInventoryPickupAlreadyOwned;
             }
 
+            EncounterSession3D.AnyStarted += OnEncounterStarted;
+
             // 会話イベントコールバック
             _controller = GetComponent<DialogueSystemController>();
             if (_controller == null) { _controller = DialogueManager.instance; }
@@ -57,6 +62,8 @@ namespace Game.Runtime
                 player3D.InventoryPickupFull -= OnInventoryPickupFull;
                 player3D.InventoryPickupAlreadyOwned -= OnInventoryPickupAlreadyOwned;
             }
+            EncounterSession3D.AnyStarted -= OnEncounterStarted;
+
             // Lua関数解除
             Lua.UnregisterFunction("GetPlayerHP");
             Lua.UnregisterFunction("GetPlayerMP");
@@ -70,7 +77,7 @@ namespace Game.Runtime
                 _controller.conversationEnded -= OnConversationEnded;
             }
             _controller = null;
-            RestoreConversationTime();
+            EndConversation();
         }
 
         private void OnInventoryPickupFull() => _controller?.ShowAlert("所持品に空きがありません。");
@@ -78,35 +85,75 @@ namespace Game.Runtime
 
         private void OnConversationStarted(Transform actor)
         {
-            if (_pausedForConversation || (player3D != null && actor != player3D.transform)) { return; }
-            _timeScaleBeforeConversation = Time.timeScale;
-            _pausedForConversation = true;
+            if (_inConversation || (player3D != null && actor != player3D.transform)) { return; }
+            Transform conversant = DialogueManager.currentConversant;
+            if (conversant != null && EncounterSession3D.IsRunningIn(conversant.gameObject.scene))
+            {
+                // 会話中も時間を止めないため、話し相手の部屋で戦闘が進行中なら会話を始めない。
+#if UNITY_EDITOR
+                Debug.Log($"[Dialogue] Encounter is running; conversation with {(actor != null ? actor.name : "(none)")} was not started");
+#endif
+                _controller.StopConversation();
+                return;
+            }
+            _inConversation = true;
+            _conversationRoom = conversant != null ? conversant.gameObject.scene : default;
+            ConversationState.Begin();
             if (player3D != null)
             {
                 _conversationInput = player3D.GetComponent<PlayerCharacterInput3D>()?.SuspendGameplayForMenu();
             }
-            Time.timeScale = 0f;
+            FaceEachOther(actor, conversant);
 #if UNITY_EDITOR
-            Debug.Log($"[Dialogue] Conversation started with {actor?.name}");
+            Debug.Log($"[Dialogue] Conversation started with {(actor != null ? actor.name : "(none)")}");
 #endif
         }
 
         private void OnConversationEnded(Transform actor)
         {
             if (player3D != null && actor != player3D.transform) { return; }
-            RestoreConversationTime();
+            EndConversation();
 #if UNITY_EDITOR
-            Debug.Log($"[Dialogue] Conversation ended with {actor?.name}");
+            Debug.Log($"[Dialogue] Conversation ended with {(actor != null ? actor.name : "(none)")}");
 #endif
         }
 
-        private void RestoreConversationTime()
+        private void OnEncounterStarted(EncounterSession3D session)
         {
-            if (!_pausedForConversation) { return; }
-            _pausedForConversation = false;
-            Time.timeScale = _timeScaleBeforeConversation;
+            // 会話中は騎士の操作を止めているため、同じ部屋で戦闘が始まったら会話を終えて操作を戻す。
+            if (!_inConversation || _controller == null || session == null
+                || session.gameObject.scene != _conversationRoom) { return; }
+            _controller.StopConversation();
+            EndConversation();
+        }
+
+        private void EndConversation()
+        {
+            if (!_inConversation) { return; }
+            _inConversation = false;
+            _conversationRoom = default;
+            ConversationMotions.StopAll();
+            ConversationState.End();
             _conversationInput?.Dispose();
             _conversationInput = null;
+        }
+
+        /// <summary>会話の両者がキャラなら、水平方向で互いの方を向かせる。</summary>
+        private static void FaceEachOther(Transform first, Transform second)
+        {
+            CharacterActor3D firstActor = first != null ? first.GetComponentInParent<CharacterActor3D>() : null;
+            CharacterActor3D secondActor = second != null ? second.GetComponentInParent<CharacterActor3D>() : null;
+            if (firstActor == null || secondActor == null || firstActor == secondActor) { return; }
+            FaceTowards(firstActor.transform, secondActor.transform.position);
+            FaceTowards(secondActor.transform, firstActor.transform.position);
+        }
+
+        private static void FaceTowards(Transform self, Vector3 target)
+        {
+            Vector3 direction = target - self.position;
+            direction.y = 0f;
+            if (direction.sqrMagnitude < k_MinFacingDistanceSqr) { return; }
+            self.rotation = Quaternion.LookRotation(direction, Vector3.up);
         }
 
         // === Lua関数 ===

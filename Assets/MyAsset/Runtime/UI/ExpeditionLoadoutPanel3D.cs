@@ -138,7 +138,7 @@ namespace Game.Runtime
 
         public void Open()
         {
-            if (_overlay != null || Time.timeScale <= 0f || !IsAvailable()) { return; }
+            if (_overlay != null || Time.timeScale <= 0f || ConversationState.IsActive || !IsAvailable()) { return; }
             InputActionAsset actions = _input.actions;
             if (actions == null) { return; }
             InputActionMap gameplayMap = actions.FindActionMap("Player");

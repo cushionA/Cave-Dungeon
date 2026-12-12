@@ -16,12 +16,18 @@ namespace Game.Runtime
 
         [SerializeField, Tooltip("この身体のリグ専用の技モーション。未指定の技は技本体のモーションを使う。")]
         private AttackMotionBinding[] attackMotions = Array.Empty<AttackMotionBinding>();
+        [SerializeField, Tooltip("会話やイベントから名前で再生するモーションの一覧。同じ骨格のキャラは同じ一覧を参照する。")]
+        private MotionCatalog motionCatalog;
         [Header("身体の被弾姿勢")]
         [SerializeField] private AnimationClip flinchPose;
         [SerializeField] private AnimationClip guardBreakPose;
         [SerializeField] private AnimationClip knockbackPose;
         [SerializeField] private AnimationClip wakeUpPose;
         [SerializeField, Tooltip("致死時に最終ポーズを保持する。")] private AnimationClip deathPose;
+
+        public MotionCatalog MotionCatalog => motionCatalog;
+
+        internal void SetMotionCatalogForTest(MotionCatalog catalog) { motionCatalog = catalog; }
 
         private void CaptureBodyMotions()
         {

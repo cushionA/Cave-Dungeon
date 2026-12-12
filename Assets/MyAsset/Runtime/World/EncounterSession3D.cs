@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
 using UnityEngine.Events;
@@ -18,6 +19,8 @@ namespace Game.Runtime
     [DisallowMultipleComponent]
     public class EncounterSession3D : MonoBehaviour
     {
+        private static readonly HashSet<EncounterSession3D> s_Running = new HashSet<EncounterSession3D>();
+
         [SerializeField] private CharacterActor3D knight;
         [SerializeField] private ChallengeDefinition challenge;
         [SerializeField] private bool startAutomatically = true;
@@ -38,6 +41,23 @@ namespace Game.Runtime
         public ChallengeResult Result => _runner.GetResult();
         internal uint AttemptVersion { get; private set; }
         internal CharacterActor3D ActiveKnight => IsRunning && HasCurrentParticipant() ? Knight : null;
+
+        /// <summary>
+        /// 指定したシーン（部屋）で進行中の遭遇があるか。会話やイベントを始めてよいかの判定に使う。
+        /// 別の部屋の遭遇は数えない。
+        /// </summary>
+        public static bool IsRunningIn(Scene room)
+        {
+            if (!room.IsValid()) { return false; }
+            foreach (EncounterSession3D session in s_Running)
+            {
+                if (session != null && session.IsRunning && session.gameObject.scene == room) { return true; }
+            }
+            return false;
+        }
+
+        /// <summary>どこかの遭遇が始まった。会話中の部屋で戦闘が始まったら会話を終えるために使う。</summary>
+        public static event Action<EncounterSession3D> AnyStarted;
 
         public event Action Started;
         public event Action<ChallengeState> Ended;
@@ -92,7 +112,13 @@ namespace Game.Runtime
             if (IsRunning && CompletesAutomatically) { CompleteIfConditionMet(); }
         }
 
-        protected void OnDisable() => AbortEncounter();
+        protected void OnDisable()
+        {
+            AbortEncounter();
+            s_Running.Remove(this);
+        }
+
+        protected void OnDestroy() => s_Running.Remove(this);
 
         public bool TryStartEncounter()
             => TryStartEncounter(ResolveKnight());
@@ -114,8 +140,10 @@ namespace Game.Runtime
             _runner.SetPlayerHash(actor.Hash);
             _runner.Start(challenge);
             AttemptVersion++;
+            s_Running.Add(this);
             OnEncounterStarted();
             Started?.Invoke();
+            AnyStarted?.Invoke(this);
             return true;
         }
 
@@ -129,6 +157,13 @@ namespace Game.Runtime
         public void AbortEncounter()
         {
             if (_runner.Abort()) { NotifyEnded(); }
+        }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ClearRunning()
+        {
+            s_Running.Clear();
+            AnyStarted = null;
         }
 
         private CharacterActor3D ResolveKnight()
@@ -167,6 +202,7 @@ namespace Game.Runtime
         private void NotifyEnded()
         {
             ChallengeState state = _runner.State;
+            s_Running.Remove(this);
             _participant = default;
             _participantKnight = null;
             _participantSaves = null;
