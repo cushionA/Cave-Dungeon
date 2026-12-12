@@ -1,16 +1,53 @@
 using System;
+using System.Collections.Generic;
+using Game.Core;
 using UnityEngine;
 using UnityEngine.Playables;
 using UnityEngine.UIElements;
 
 namespace Game.Runtime
 {
-    /// <summary>専用シーンのカメラとタイムラインを再生し、終了通知を探索側に返す。</summary>
+    /// <summary>
+    /// 専用シーンのカメラとタイムラインを再生し、終了通知を探索側に返す。
+    /// 配役した騎士・シスター・イベントシーンのキャラを立ち位置へ移し、終了時にモーションを終えて戻す。
+    /// </summary>
     [DisallowMultipleComponent]
     public sealed class ExpeditionEventPlayback3D : MonoBehaviour
     {
+        public const string k_KnightRole = "knight";
+        public const string k_SisterRole = "sister";
+
+        [Serializable]
+        private struct RoleStage
+        {
+            [Tooltip("Timeline のモーショントラックで指定する役名。")]
+            public string role;
+            [Tooltip("イベントシーンに置いたキャラ。騎士とシスターは空のままにし、入場側が探索中の本人を割り当てる。")]
+            public CharacterActor3D sceneActor;
+            [Tooltip("イベントの間に立たせる位置と向き。空なら動かさない。")]
+            public Transform standPoint;
+            [Tooltip("終了・スキップ後に移す位置。空ならイベント開始前の位置に戻す。")]
+            public Transform endPoint;
+            [Tooltip("オンなら、この役が不在のときイベントを始めない。オフなら、その役のトラックは何もしないまま続ける。")]
+            public bool cancelWhenAbsent;
+        }
+
+        private struct Placement
+        {
+            public CharacterActor3D actor;
+            public ActorRef owner;
+            public Vector3 position;
+            public Quaternion rotation;
+            public Transform endPoint;
+        }
+
         [SerializeField] private PlayableDirector director;
         [SerializeField] private Camera eventCamera;
+        [SerializeField] private RoleStage[] roles = Array.Empty<RoleStage>();
+
+        private readonly Dictionary<string, CharacterActor3D> _cast = new Dictionary<string, CharacterActor3D>();
+        private readonly List<Placement> _placements = new List<Placement>();
+        private readonly ScriptedMotionTracker _motions = new ScriptedMotionTracker();
 
         private VisualElement _backdrop;
         private Button _skip;
@@ -19,17 +56,30 @@ namespace Game.Runtime
 
         public PlayableDirector Director => director;
         public Camera EventCamera => eventCamera;
+        /// <summary>このイベントで始め、まだ実行中のモーションの数。</summary>
+        public int ActiveMotionCount => _motions.ActiveCount;
         internal event Action Finished;
 
         internal bool TryBegin()
         {
-            if (_playing || !isActiveAndEnabled || director == null || !director.isActiveAndEnabled
+            if (_playing) { return false; }
+            if (!isActiveAndEnabled || director == null || !director.isActiveAndEnabled
                 || director.playableAsset == null || eventCamera == null || !eventCamera.gameObject.activeInHierarchy)
             {
+                _cast.Clear();
                 return false;
+            }
+            for (int i = 0; i < roles.Length; i++)
+            {
+                if (roles[i].cancelWhenAbsent && !TryGetCast(roles[i].role, out _))
+                {
+                    _cast.Clear();
+                    return false;
+                }
             }
 
             _playing = true;
+            PlaceCast();
             eventCamera.enabled = true;
             if (TryGetComponent(out UIDocument document))
             {
@@ -59,6 +109,36 @@ namespace Game.Runtime
             return true;
         }
 
+        /// <summary>探索側のキャラを役に割り当てる。不在なら null を渡し、その役のトラックは何もしない。</summary>
+        internal void AssignCast(string role, CharacterActor3D actor)
+        {
+            if (string.IsNullOrEmpty(role) || _playing) { return; }
+            if (actor == null) { _cast.Remove(role); }
+            else { _cast[role] = actor; }
+        }
+
+        /// <summary>役のキャラにモーション一覧の名前でモーションを再生させる。見つからなければ記録だけ残す。</summary>
+        internal bool TryPlayRoleMotion(string role, string motionName, out long instanceId, out bool isLoop)
+        {
+            instanceId = 0;
+            isLoop = false;
+            // 入場側が始める前（Play On Awake など）のトラックではキャラを動かさない。
+            if (!_playing) { return false; }
+            if (!TryGetCast(role, out CharacterActor3D actor))
+            {
+                // 宣言済みの役の不在（消滅中のシスターなど）は、トラックを何もしないまま続ける。
+                if (!IsDeclaredRole(role)) { Debug.LogWarning($"[Event] 役 '{role}' が配役されていません。", this); }
+                return false;
+            }
+            ScriptedMotionTracker.PlayResult result = _motions.Play(actor, motionName, out instanceId, out isLoop);
+            if (result == ScriptedMotionTracker.PlayResult.Started) { return true; }
+            Debug.LogWarning($"[Event] Motion({motionName}) を役 '{role}'（{actor.name}）で再生できません: {result}", this);
+            return false;
+        }
+
+        /// <summary>このイベントで始めたモーションを、ループなら終える。</summary>
+        internal bool StopRoleMotion(long instanceId) => _motions.StopInstance(instanceId);
+
         public void Finish()
         {
             if (_playing) { _finishing = true; }
@@ -81,6 +161,8 @@ namespace Game.Runtime
             if (!_playing) { return; }
             _playing = false;
             _finishing = false;
+            _motions.StopAll();
+            RestoreCast();
             if (_skip != null)
             {
                 _skip.clicked -= Finish;
@@ -95,5 +177,89 @@ namespace Game.Runtime
             }
             if (eventCamera != null) { eventCamera.enabled = false; }
         }
+
+        private bool TryGetCast(string role, out CharacterActor3D actor)
+        {
+            actor = null;
+            if (string.IsNullOrEmpty(role)) { return false; }
+            if (_cast.TryGetValue(role, out actor) && actor != null && actor.IsAlive) { return true; }
+            for (int i = 0; i < roles.Length; i++)
+            {
+                if (roles[i].role == role && roles[i].sceneActor != null && roles[i].sceneActor.IsAlive)
+                {
+                    actor = roles[i].sceneActor;
+                    return true;
+                }
+            }
+            actor = null;
+            return false;
+        }
+
+        private bool IsDeclaredRole(string role)
+        {
+            if (role == k_KnightRole || role == k_SisterRole) { return true; }
+            for (int i = 0; i < roles.Length; i++)
+            {
+                if (roles[i].role == role) { return true; }
+            }
+            return false;
+        }
+
+        private void PlaceCast()
+        {
+            _placements.Clear();
+            for (int i = 0; i < roles.Length; i++)
+            {
+                RoleStage stage = roles[i];
+                if (stage.standPoint == null || !TryGetCast(stage.role, out CharacterActor3D actor)) { continue; }
+                // 両方とも RequireComponent で付くが、Awake 前で参照がないキャラは動かさずに続ける。
+                if (actor.Motor == null || actor.Body == null) { continue; }
+                actor.transform.GetPositionAndRotation(out Vector3 position, out Quaternion rotation);
+                _placements.Add(new Placement
+                {
+                    actor = actor, owner = actor.Actor, position = position, rotation = rotation, endPoint = stage.endPoint,
+                });
+                stage.standPoint.GetPositionAndRotation(out Vector3 standPosition, out Quaternion standRotation);
+                ExpeditionSavePoint3D.PlaceKnight(actor, standPosition, standRotation);
+            }
+        }
+
+        private void RestoreCast()
+        {
+            for (int i = 0; i < _placements.Count; i++)
+            {
+                Placement placement = _placements[i];
+                // 破棄・再登録されたキャラは動かさない。
+                if (placement.actor == null || placement.actor.Actor != placement.owner) { continue; }
+                if (placement.endPoint != null)
+                {
+                    placement.endPoint.GetPositionAndRotation(out Vector3 endPosition, out Quaternion endRotation);
+                    ExpeditionSavePoint3D.PlaceKnight(placement.actor, endPosition, endRotation);
+                }
+                else { ExpeditionSavePoint3D.PlaceKnight(placement.actor, placement.position, placement.rotation); }
+            }
+            _placements.Clear();
+            _cast.Clear();
+        }
+
+#if UNITY_INCLUDE_TESTS
+        internal void ConfigureForTest(PlayableDirector testDirector, Camera testCamera)
+        {
+            director = testDirector;
+            eventCamera = testCamera;
+        }
+
+        internal void AddRoleForTest(string role, CharacterActor3D sceneActor, Transform standPoint, Transform endPoint,
+            bool cancelWhenAbsent = false)
+        {
+            RoleStage[] next = new RoleStage[roles.Length + 1];
+            Array.Copy(roles, next, roles.Length);
+            next[roles.Length] = new RoleStage
+            {
+                role = role, sceneActor = sceneActor, standPoint = standPoint, endPoint = endPoint, cancelWhenAbsent = cancelWhenAbsent,
+            };
+            roles = next;
+        }
+#endif
     }
 }

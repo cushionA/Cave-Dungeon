@@ -44,7 +44,7 @@ python tools/feature-db.py summary
 ```
 ## 既存機能との照合結果
 - InputSystem ✅ 既に完成済み → スキップ
-- PlayerMovement_Dash → PlayerMovement を拡張して対応可能
+- CharacterMotor3D_Dash → CharacterMotor3D を拡張して対応可能
 - EnemyAI_Chase → 新規作成が必要
 ```
 
@@ -126,8 +126,8 @@ Section: [所属セクション名]
 ### 実装順序
 1. [依存なし] InputSystem
 2. [依存なし] EventBus
-3. [← InputSystem] PlayerMovement
-4. [← PlayerMovement, EventBus] CombatSystem
+3. [← InputSystem] CharacterMotor3D
+4. [← CharacterMotor3D, EventBus] CombatSystem
 
 ### システム間通信
 | 発信 | → | 受信 | 方式 | 内容 |
@@ -135,13 +135,9 @@ Section: [所属セクション名]
 | CombatSystem | → | UISystem | C# event | ダメージ表示 |
 ```
 
-### ステップ7: アセット仕様の拡充
+### ステップ7　システムの値と実装を照合する
 
-システム設計で具体値が確定したら `designs/asset-spec.json` を更新する。
-
-- PlayerMovementシステム設計時 → `world.maxJumpHeight`, `world.maxJumpWidth` を設定
-- スプライトカテゴリが明確になったら `sprites.categories` に追加
-- まだ不明な項目はnullのまま残す
+決定した値は対象のシステム設計に記録し、実際のコンポーネントや設定データ、検証条件と照合する。追加素材があれば、アセット規約に従い用途と差し替え先を記録する。
 
 ### ステップ8: アーキテクチャルール更新
 
@@ -210,12 +206,12 @@ python tools/feature-db.py add "SystemName_FeatureName" \
 | # | 機能名 | システム | カテゴリ | 依存 | 状態 |
 |---|--------|---------|----------|------|------|
 | 1 | InputSystem_Setup | Input | system | なし | pending |
-| 2 | PlayerMovement_Horizontal | Player | system | Input | pending |
+| 2 | PlayerCharacterInput3D | Player | system | Input | pending |
 
 ## 実装順序 — コンテンツ系
 | # | 機能名 | システム | カテゴリ | 依存 | 状態 |
 |---|--------|---------|----------|------|------|
-| 3 | EnemyTypes_Slime | Enemy | content | PlayerMovement | pending |
+| 3 | EnemyTypes_Slime | Enemy | content | CharacterMotor3D | pending |
 
 ## 動作確認手順
 [全機能完了後にどうやってセクション完了を確認するか]
@@ -260,7 +256,7 @@ state["lastUpdated"] = <ISO8601 UTC>
 - `designs/dependency-graph.md`（追記）
 - `.claude/rules/architecture.md`（追記）
 - `designs/game-design.md`（セクション状態更新）
-- `designs/asset-spec.json`（更新）
+- システム別の設定値、根拠、検証条件
 - `designs/sprints/[セクション名].md`（スプリント計画）
 - `feature-log.db`（機能登録）
 - `designs/pipeline-state.json`（build-pipeline 経由時のみ）

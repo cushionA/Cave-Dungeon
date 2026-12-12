@@ -9,7 +9,7 @@
 - **元 skill 数**: 35 (Core 2 / Domain 18 / Correctness 5 / Architecture 5 / Domain Translation 5)
 - **取り込み形態**: ABCD 4 Tier 配分（cherry-pick）
 
-## 採用 16 skills の Tier 配分
+## 初回採用 16 skills の Tier 配分
 
 | Tier | 形態 | 配置先 |
 |---|---|---|
@@ -18,13 +18,12 @@
 | **C** (skill auto-trigger) | `.claude/skills/external/nice-wolf-studio/` | description マッチで auto-trigger |
 | **D** (リライト統合) | `Architect/` の各文書 | 設計時にロード |
 
-### B 配置済み (このディレクトリ): 5 skill (B 主) + 7 skill (A の元参照)
+### B 配置済み (このディレクトリ): 4 skill (B 主) + 6 skill (A の元参照)
 
 ```
 B 主配置（@ import で参照）:
   unity-3d-math/             # 数学リファレンス
   unity-physics/             # Rigidbody / raycasting / FixedUpdate
-  unity-2d/                  # Sprite / Tilemap / SortingLayer
   unity-physics-queries/     # B (hybrid): query 選択表 + NonAlloc 規約
   unity-performance/         # B (hybrid): Profiler 操作手順
 
@@ -35,7 +34,6 @@ A 抽出の元（参照可能、A は既存 rules に統合済）:
   unity-testing/             # → test-driven.md UTF API
   unity-data-driven/         # → architecture.md データ設計
   unity-scene-assets/        # → asset-workflow.md シーン遷移
-  unity-ui/                  # → create-ui に anti-patterns 統合
 ```
 
 ### C 配置済み (`.claude/skills/external/nice-wolf-studio/`): 2 skills

@@ -12,7 +12,7 @@ set -e
 cd "$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 
 # repo root が取れない / git 外で起動された場合は何もしない
-[ -d ".git" ] || exit 0
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
 
 # handoffs ディレクトリ未作成（Phase 17 未マージ環境）ならスキップ
 HANDOFFS_DIR="docs/reports/handoffs"

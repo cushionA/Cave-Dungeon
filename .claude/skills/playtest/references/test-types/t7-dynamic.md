@@ -25,12 +25,8 @@
 - 操作前の状態保存→操作→検証→（必要なら復元）の流れが明確
 
 ## 実行手段
-- `/unicli`: GameObject.SetTransform --name "名前" --position "x,y,z"
-- `/unicli`: GameObject.SetActive --name "名前" --active true/false
-- `/unicli`: GameObject.Create --name "名前" --components "Component1,Component2"
-- `/unicli`: GameObject.SetParent --name "子" --parentName "親"
-- `/unicli`: Component.SetProperty --name "オブジェクト" --component "型名" --property "プロパティ" --value "値"
-- 検証: T3（Snapshot）の手段を使う
+
+独立した PlayMode テストで生成、無効化、再登録を操作する。各段階の値を T3 で比較し、生成物と変更した状態を終了時に復元する。
 
 ## 対象
 - 距離依存の判定（攻撃範囲内/外）

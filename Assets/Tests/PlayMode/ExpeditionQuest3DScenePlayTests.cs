@@ -34,7 +34,7 @@ namespace Game.Tests.PlayMode
         }
     }
 
-    public sealed class ExpeditionQuest3DScenePlayTests
+    public sealed partial class ExpeditionQuest3DScenePlayTests
     {
         private const string k_ScenePath = "Assets/Scenes/ExpeditionQuest3DTestScene.unity";
         private const string k_SpeciesId = "goblin-engineer";
@@ -488,7 +488,8 @@ namespace Game.Tests.PlayMode
                 input.SwitchCurrentControlScheme("Gamepad", pad);
                 Talk(knight, foreman);
                 Assert.IsTrue(IsConversationActive());
-                Assert.AreEqual(0f, Time.timeScale);
+                Assert.IsTrue(ConversationState.IsActive);
+                Assert.That(Time.timeScale, Is.GreaterThan(0f), "会話中も時間は止めない");
                 Assert.AreEqual("UI", input.currentActionMap.name);
                 foreach (GamepadButton button in new[] { GamepadButton.Start, GamepadButton.West })
                 {
@@ -516,7 +517,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator AuthoredForemanConversation_DisablingTheBridgeRestoresTimeAndGameplayBeforeDialogueEnds()
+        public IEnumerator AuthoredForemanConversation_DisablingTheBridgeRestoresGameplayAndKeepsTimeBeforeDialogueEnds()
         {
             yield return LoadExpeditionForJournal();
             _dialogueManager = FindIntegrationType("PixelCrushers.DialogueSystem.DialogueManager");
@@ -532,12 +533,14 @@ namespace Game.Tests.PlayMode
             Time.timeScale = .5f;
             Talk(input.GetComponent<CharacterActor3D>(), foreman);
             Assert.IsTrue(IsConversationActive());
-            Assert.AreEqual(0f, Time.timeScale);
+            Assert.AreEqual(.5f, Time.timeScale, "会話の開始で時間を変えない");
+            Assert.IsTrue(ConversationState.IsActive);
             Assert.AreEqual("UI", input.currentActionMap.name);
             Assert.IsFalse(gameplay.enabled);
 
             bridge.enabled = false;
             Assert.IsTrue(IsConversationActive());
+            Assert.IsFalse(ConversationState.IsActive);
             Assert.AreEqual(.5f, Time.timeScale);
             Assert.AreSame(gameplay, input.currentActionMap);
             Assert.IsTrue(gameplay.enabled);
@@ -640,7 +643,7 @@ namespace Game.Tests.PlayMode
                         string userScript = (string)ReadField(entry, "userScript");
                         if ((bool)ReadField(response, "enabled") && userScript != null && userScript.Contains(script))
                         {
-                            Assert.AreEqual(0f, Time.timeScale);
+                            Assert.IsTrue(ConversationState.IsActive);
                             object selection = Activator.CreateInstance(argsType, response);
                             view.GetType().GetMethod("SelectResponse").Invoke(view, new[] { selection });
                             yield return null;

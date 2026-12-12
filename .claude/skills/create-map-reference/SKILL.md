@@ -14,7 +14,7 @@ argument-hint: <stage theme/concept description>
 
 1. **コンセプト理解**: ユーザーのステージテーマ・コンセプトを把握
 2. **GDD参照**: `designs/game-design.md` からゲームのメカニクスを確認
-3. **asset-spec.json参照**: ワールド設定（タイルサイズ、ジャンプ距離等）を確認
+3. **区画の確認**　対象シーンの縮尺、原点、移動可能範囲を照合
 4. **既存ノート参照**: `designs/stage-design-notes.md` から過去の学習を確認
 5. **ギミックレジストリ参照**: `designs/gimmick-registry.json` から成功パターンを確認
 6. **HTMLマップ作成**: Canvas/SVGベースのインタラクティブマップを生成
@@ -26,7 +26,7 @@ argument-hint: <stage theme/concept description>
 - ホイールでズーム
 - ホバーでエンティティ情報表示
 - エリア名・セクション名の表示
-- 凡例（タイル種別、エンティティ種別）
+- 凡例（高低差、通行条件、エンティティ種別）
 
 ### 含める情報
 - **地形構造**: 床、壁、天井、プラットフォーム
@@ -39,7 +39,7 @@ argument-hint: <stage theme/concept description>
 
 ### ビジュアルスタイル
 - テーマに合った配色（研究施設→暗い青緑、森→緑、火山→赤橙）
-- タイルベースのグリッド表示
+- XZ 平面図に Y の高さを併記し、上下に重なる通路は階層を切り替えて表示
 - アイコンまたは色分けでエンティティを区別
 
 ## 出力先
@@ -48,4 +48,4 @@ argument-hint: <stage theme/concept description>
 ## 注意
 - このHTMLはあくまで**設計リファレンス**。Unityシーンを自動生成するものではない
 - 人間がこのマップを見ながらUnityエディタでステージを構築する
-- AIはMCP経由で構築結果を検証（`/validate-scene`）する補助的役割
+- AIは公式 Unity CLI 経由で構築結果を検証（`/validate-scene`）する補助的役割

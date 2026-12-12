@@ -18,6 +18,8 @@ namespace Game.Runtime
         private static ExpeditionEventEntry3D s_Active;
 
         [SerializeField] private CharacterActor3D knight;
+        [SerializeField, Tooltip("イベントの sister 役に割り当てる探索中のシスター。空・消滅中ならその役のトラックは何もしない。")]
+        private CharacterActor3D sister;
         [SerializeField] private Camera gameplayCamera;
         [SerializeField] private string eventScenePath;
         [SerializeField, Tooltip("周回内で再生済みかを保存するキー。空なら現在のシーン内だけ保持する。")]
@@ -64,7 +66,9 @@ namespace Game.Runtime
                 || gameplayCamera.gameObject.scene != gameObject.scene || !knight.TryGetComponent(out PlayerInput input)
                 || !input.isActiveAndEnabled || !input.inputIsActive || input.actions == null
                 || input.currentActionMap == null || input.currentActionMap.name != "Player" || !input.currentActionMap.enabled
-                || string.IsNullOrWhiteSpace(eventScenePath))
+                || string.IsNullOrWhiteSpace(eventScenePath)
+                // 同じ部屋で遭遇戦が続いている間はイベントを始めない。
+                || EncounterSession3D.IsRunningIn(gameObject.scene))
             {
                 return false;
             }
@@ -264,6 +268,8 @@ namespace Game.Runtime
 
             _cameraSuspended = true;
             gameplayCamera.enabled = false;
+            _playback.AssignCast(ExpeditionEventPlayback3D.k_KnightRole, knight);
+            _playback.AssignCast(ExpeditionEventPlayback3D.k_SisterRole, sister != null && sister.IsAlive ? sister : null);
             _playback.Finished += OnPlaybackFinished;
             if (!_playback.TryBegin()) { RequestReturn(false); }
         }

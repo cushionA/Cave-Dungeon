@@ -144,7 +144,7 @@
       "scope": ["Assets/MyAsset/**/*.cs"],
       "pattern": "GetComponent<[^>]+>\\s*\\(\\)",
       "message": "GetComponent は Awake/Start でキャッシュ推奨",
-      "hint": "private Rigidbody2D _rb; void Awake() { _rb = GetComponent<Rigidbody2D>(); }",
+      "hint": "private CharacterController _body; void Awake() { _body = GetComponent<CharacterController>(); }",
       "source": "unity-conventions.md L108"
     },
     {

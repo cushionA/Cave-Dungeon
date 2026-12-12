@@ -1,5 +1,7 @@
 # Effective Harnesses 二相運用ルール (Wave 5 Phase 7)
 
+二相間の引き継ぎと停止時の記録は [役割と引き継ぎ](agent-separation.md) に従う。
+
 Anthropic / 業界の "Effective Harnesses" パターンを SisterGame に適用するための運用規約。
 Phase 7 (本フェーズ) で基盤を整え、Phase 19 (Harness 二相分離) で本格運用に入る。
 
@@ -77,7 +79,7 @@ pending ──► in_progress ──► passed
 | test   | review      | 全テスト Pass + Phase 12 Adversarial Review 起動可 |
 | review | implement   | レビュー指摘で再実装が必要 |
 | review | idle        | PR マージ → Wave 完了 |
-| any    | blocked     | `failedAttempts[feature] >= 3` |
+| any    | blocked     | 要件の矛盾または `failedAttempts[feature] >= 3` |
 | blocked | design     | 人間が原因分析 + Spec 修正 |
 
 phase は機械的に必ずどちらかが書き換える:

@@ -29,8 +29,8 @@
 - イベント購読/解除の対称性テストがある（該当時）
 
 ## 実行手段
-- `/unicli`: `TestRunner.RunEditMode`
-- フィルタ付き: `TestRunner.RunEditMode --filter "機能名"`
+
+`bash scripts/run-unity-tests.sh EditMode`。対象を限定する場合は UNITY_TEST_FILTER に実在するテスト名を指定する。
 
 ## テスト命名
 - `[機能名]_[条件]_[期待結果]`

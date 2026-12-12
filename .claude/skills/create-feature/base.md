@@ -121,7 +121,7 @@ overlay 側で必ず指定すべき項目:
 
 1. **仕様フォーマット** — 例: `instruction-formats/feature-spec.md`
 2. **テストファイル配置パス** — 例: `Tests/EditMode/{Name}Tests.cs`
-3. **テスト実行手段** — 例: MCP `run_tests`、Unity CLI バッチ
+3. **テスト実行手段** — 例: Unity Pipeline、Unity CLI バッチ
 4. **コード規約 rules ファイル** — 例: `.claude/rules/unity-conventions.md`
 5. **結合テスト rules ファイル** — 例: `.claude/rules/test-driven.md` の「結合テスト」節
 6. **機能 DB 操作コマンド** — 例: `python tools/feature-db.py add/update`

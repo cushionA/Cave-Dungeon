@@ -15,6 +15,8 @@ class ReferenceLinkTests(unittest.TestCase):
         self.root = Path(directory.name)
         self.write("AGENTS.md", "# 参照先\n")
         self.write("CLAUDE.md", "[参照先](AGENTS.md#参照先)\n")
+        self.write("CLAUDE-WORKFLOWS.md", "[画面](.claude/rules/game-ui.md)\n")
+        self.write(".claude/rules/game-ui.md", "[手順](../../CLAUDE.md)\n")
 
     def write(self, name, content):
         path = self.root / name

@@ -5,7 +5,12 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 
-GUIDES = (Path("AGENTS.md"), Path("CLAUDE.md"))
+GUIDES = (
+    Path("AGENTS.md"),
+    Path("CLAUDE.md"),
+    Path("CLAUDE-WORKFLOWS.md"),
+    Path(".claude/rules/game-ui.md"),
+)
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
 INLINE_CODE = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)")
 LINK = re.compile(
@@ -90,4 +95,4 @@ if __name__ == "__main__":
     if issues:
         print("\n".join(issues), file=sys.stderr)
         sys.exit(1)
-    print("AGENTS.md と CLAUDE.md の参照リンクを検証しました")
+    print("開発ガイドの参照リンクを検証しました")

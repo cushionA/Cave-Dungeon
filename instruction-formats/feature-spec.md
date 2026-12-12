@@ -56,52 +56,29 @@ spec.md / design.md / tasks.md と分離する。詳細: `.claude/rules/sdd-work
 ## 使用例
 
 ```
-# Feature: PlayerMovement
+# Feature: カメラ基準の騎士移動
 
 ## Overview
-プレイヤーキャラクターの水平移動とジャンプを実装する。
-入力に応じて左右移動し、地面にいる時のみジャンプできる。
+遠征中はカメラの水平向きに沿って前進する。メニューに切り替えた後は移動入力を持ち越さない。
 
 ## Behavior
-- 左右入力がある時 → キャラクターが入力方向に moveSpeed で移動する
-- 左右入力がない時 → キャラクターが停止する
-- ジャンプ入力 + 地面にいる時 → jumpForce で上方向に力を加える
-- ジャンプ入力 + 空中にいる時 → 何もしない
-- 空中にいる時 → 重力が適用される
-- 移動方向に応じてスプライトが左右反転する
+- カメラが右を向いている状態で W を押すとワールドの +X 方向に移動する。
+- UI アクションマップへの切り替え後は、W を押したままでも前進しない。
 
 ## Components
-- PlayerMovement: 水平移動とジャンプの制御
-  - Dependencies: Rigidbody2D, BoxCollider2D, GroundCheck
-  - Inspector Properties:
-    - moveSpeed (float): 移動速度 (default: 5.0)
-    - jumpForce (float): ジャンプ力 (default: 10.0)
-    - groundCheckOffset (Vector2): 接地判定の位置オフセット (default: 0, -0.5)
-    - groundCheckRadius (float): 接地判定の半径 (default: 0.2)
-    - groundLayer (LayerMask): 地面レイヤー
+- PlayerCharacterInput3D がアクションマップと入力を処理する。
+- CharacterMotor3D が CharacterController.Move を通して衝突を反映する。
 
 ## Test Cases
-
 ### Edit Mode
-- PlayerMovement_DefaultValues_ShouldHaveCorrectDefaults:
-  moveSpeed=5.0, jumpForce=10.0 であることを確認
-- PlayerMovement_MoveSpeed_ShouldNotBeNegative:
-  負の値を設定した場合0にクランプされることを確認
-
+- 方向計算を変更する場合は、無入力、軸方向、斜め入力を比較する。
 ### Play Mode
-- PlayerMovement_WhenHorizontalInput_ShouldMoveInDirection:
-  右入力時にX座標が増加することを確認
-- PlayerMovement_WhenNoInput_ShouldNotMove:
-  入力なし時にX座標が変化しないことを確認
-- PlayerMovement_WhenJumpOnGround_ShouldApplyUpwardForce:
-  地面でジャンプ時にY速度が正になることを確認
-- PlayerMovement_WhenJumpInAir_ShouldNotJump:
-  空中でジャンプ入力時にY速度が変化しないことを確認
+- PlayerCharacterInput3DPlayTests.ShippedMove_WKeyUsesCameraYaw_AndStopsWhenPlayerMapIsDisabled
+  固定更新後の X・Z 座標、向き、UI 切り替え後の停止を確認する。
 
 ## Required Assets
-(asset-request.md フォーマットで別途記述)
+- Assets/InputSystem_Actions.inputactions
 
 ## Dependencies
-- Unity Input System パッケージ (com.unity.inputsystem)
-- Physics2D
+- Input System、CharacterController、カメラ、接地可能な床
 ```

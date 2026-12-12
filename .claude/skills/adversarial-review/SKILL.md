@@ -41,26 +41,9 @@ git diff --name-only | grep -E "(Architect|Core|GameManager|HpArmor)" | wc -l
 | 1〜4 | 中規模・末端コード | **Sonnet (Optimizer) のみ**起動 |
 | ≥5 | コア / 大規模変更 | **Sonnet + Opus 並列起動**（dual-model consensus） |
 
-### ステップ 3: 並列起動
+### ステップ 3　担当と差分を指定する
 
-#### スコア 1〜4: Optimizer のみ
-
-```
-/agent reviewer-optimizer <diff>
-```
-
-出力をそのままユーザーに提示。
-
-#### スコア ≥5: Optimizer + Skeptic 並列
-
-両 agent を並列で別 context で起動:
-
-```
-/agent reviewer-optimizer <diff>
-/agent reviewer-skeptic <diff>
-```
-
-完了後、両者の出力を**統合**してユーザーに提示。
+1〜4 点は reviewer-optimizer の結果を返す。5 点以上は reviewer-optimizer と reviewer-skeptic に同じ差分を渡して独立に確認し、双方の結果がある場合のみ次の集計を行う。未実施のレビューは明記する。
 
 ### ステップ 4: Cross-model consensus
 
@@ -95,8 +78,8 @@ git diff --name-only | grep -E "(Architect|Core|GameManager|HpArmor)" | wc -l
 
 ## 関連 skill / agent
 
-- `.claude/agents/reviewer-optimizer/AGENT.md` (Sonnet)
-- `.claude/agents/reviewer-skeptic/AGENT.md` (Opus、フォールバック Sonnet)
+- `.claude/agents/reviewer-optimizer.md` (Sonnet)
+- `.claude/agents/reviewer-skeptic.md` (Opus、フォールバック Sonnet)
 - `/review-parallel` — 4 並列版（公式 plugins/code-review パターン、より大型 PR 用）
 - `/security-review-local` — security 特化、prompt injection 検査
 

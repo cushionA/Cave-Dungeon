@@ -21,12 +21,12 @@ MIT License は以下の 2 点を要求する:
 
 それ以外（改変・統合・再配布）は無制限に許可される。
 
-### 採用 16 skills の Tier 配分
+### 初回採用 16 skills の Tier 配分
 
 | Tier | 配置先 | skills |
 |---|---|---|
-| **A** (rules 抽出) | `.claude/rules/*.md` の既存ファイルに追記 | unity-lifecycle, unity-physics-queries (規約部分), unity-async-patterns (規約部分), unity-performance (規約部分), unity-foundations, unity-scripting, unity-ui (anti-patterns), unity-testing, unity-data-driven, unity-scene-assets |
-| **B** (静的 ref) | `.claude/refs/external/nice-wolf-studio/<skill>/` | unity-3d-math, unity-physics, unity-2d, unity-physics-queries (詳細), unity-performance (Profiler 操作) |
+| **A** (rules 抽出) | `.claude/rules/*.md` の既存ファイルに追記 | unity-lifecycle, unity-physics-queries (規約部分), unity-async-patterns (規約部分), unity-performance (規約部分), unity-foundations, unity-scripting, unity-testing, unity-data-driven, unity-scene-assets |
+| **B** (静的 ref) | `.claude/refs/external/nice-wolf-studio/<skill>/` | unity-3d-math, unity-physics, unity-physics-queries (詳細), unity-performance (Profiler 操作) |
 | **C** (skill auto-trigger) | `.claude/skills/external/nice-wolf-studio/<skill>/` | unity-input-correctness, unity-async-patterns (詳細) |
 | **D** (リライト統合) | `Architect/` 配下の各文書 | unity-animation → `Architect/09_アニメーション規約.md`<br>unity-state-machines → `Architect/05_AIシステム.md § 11` |
 
@@ -41,7 +41,7 @@ MIT License は以下の 2 点を要求する:
 | `.claude/rules/test-driven.md` | 「Unity Test Framework (UTF) API リファレンス」セクション全体 |
 | `.claude/rules/architecture.md` | 「データ設計」セクション全体 |
 | `.claude/rules/lint-patterns.json` | NonAlloc / fake-null / DestroyImmediate / async void / Instantiate-SetParent パターン追加 |
-| `.claude/skills/create-ui/SKILL.md` | 「UI Toolkit Anti-Patterns」セクション全体 |
+| 旧 create-ui | UI Toolkit の旧参照は公式 create-ui への移行で撤去 |
 
 ### B 配置（参照系）
 
@@ -50,7 +50,6 @@ MIT License は以下の 2 点を要求する:
 ```
 unity-3d-math/                # 数学リファレンス
 unity-physics/                # Rigidbody / raycasting / FixedUpdate
-unity-2d/                     # Sprite / Tilemap / SortingLayer
 unity-physics-queries/        # クエリ選択表 + NonAlloc 詳細
 unity-performance/            # Profiler / Memory Profiler / Frame Debugger 操作
 unity-lifecycle/              # A 抽出の元（参照可能）
@@ -59,7 +58,6 @@ unity-scripting/              # A 抽出の元（参照可能）
 unity-testing/                # A 抽出の元（参照可能）
 unity-data-driven/            # A 抽出の元（参照可能）
 unity-scene-assets/           # A 抽出の元（参照可能）
-unity-ui/                     # A 抽出の元（参照可能）
 LICENSE                       # MIT License 全文
 README.md                     # 取り込み記録
 ```
@@ -88,7 +86,7 @@ README.md                     # 取り込み記録
 
 | 理由 | skills |
 |---|---|
-| 衝突確定 (5) | unity-cinemachine (ProCamera2D 採用), unity-save-system (Easy Save 3 採用), unity-game-architecture (SoA + GameManager と論調ずれ), unity-platforms (Android IL2CPP 深部未カバー), unity-editor-tools (既存 Builder 群で十分) |
+| 衝突確定 (5) | unity-cinemachine (旧試作時の判定), unity-save-system (Easy Save 3 採用), unity-game-architecture (SoA + GameManager と論調ずれ), unity-platforms (Android IL2CPP 深部未カバー), unity-editor-tools (既存 Builder 群で十分) |
 | Out-of-Scope (9) | unity-multiplayer, unity-xr, unity-ecs-dots, unity-ai-navigation, unity-packages-services, unity-graphics (URP/HDRP, SisterGame は Built-in), unity-lighting-vfx, unity-input (correctness 採用済), unity-audio |
 | Domain Translation 5 (継続監視枠) | unity-game-loop, unity-npc-behavior, unity-ui-patterns, unity-level-design, unity-procedural-gen |
 

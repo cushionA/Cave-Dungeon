@@ -66,7 +66,9 @@ namespace Game.Runtime
                 || (_pickup != null && !_pickup.HasItems)
                 || !(interactionRadius > 0f)
                 || !float.IsFinite(interactionRadius)
-                || (GameManager.Data.GetFlags(player.Actor.Hash).Feature & CharacterFeature.Player) == 0)
+                || (GameManager.Data.GetFlags(player.Actor.Hash).Feature & CharacterFeature.Player) == 0
+                // 会話中も時間は止まらないため、同じ部屋で戦闘が進行中は会話を始めない。
+                || (interactionType == InteractionType.NpcDialog && EncounterSession3D.IsRunningIn(gameObject.scene)))
             {
                 return false;
             }

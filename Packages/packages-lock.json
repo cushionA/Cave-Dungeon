@@ -11,23 +11,6 @@
       },
       "hash": "0b4c588ee75a07198841d92aab653e6b39445089"
     },
-    "com.coplaydev.unity-mcp": {
-      "version": "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#v10.3.0",
-      "depth": 0,
-      "source": "git",
-      "dependencies": {
-        "com.unity.modules.animation": "1.0.0",
-        "com.unity.modules.imageconversion": "1.0.0",
-        "com.unity.modules.physics": "1.0.0",
-        "com.unity.modules.physics2d": "1.0.0",
-        "com.unity.modules.uielements": "1.0.0",
-        "com.unity.modules.screencapture": "1.0.0",
-        "com.unity.modules.unitywebrequest": "1.0.0",
-        "com.unity.nuget.newtonsoft-json": "3.0.2",
-        "com.unity.test-framework": "1.1.31"
-      },
-      "hash": "aa5fc638d623f56178d50329d9ad8c541a57fe66"
-    },
     "com.cysharp.r3": {
       "version": "https://github.com/Cysharp/R3.git?path=src/R3.Unity/Assets/R3.Unity#1.3.1",
       "depth": 0,
@@ -440,12 +423,6 @@
         "com.unity.modules.jsonserialize": "1.0.0"
       },
       "url": "https://packages.unity.com"
-    },
-    "com.yucchiy.unicli-server": {
-      "version": "file:com.yucchiy.unicli-server",
-      "depth": 0,
-      "source": "embedded",
-      "dependencies": {}
     },
     "com.zabuton.container-pack": {
       "version": "https://github.com/cushionA/ObjectDataContainer.git#package",

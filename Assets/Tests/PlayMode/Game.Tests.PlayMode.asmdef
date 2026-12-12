@@ -11,6 +11,7 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "Unity.InputSystem",
+        "Unity.Timeline",
         "Unity.InputSystem.TestFramework",
         "UniTask",
         "R3.Unity",

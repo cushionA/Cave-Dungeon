@@ -78,6 +78,20 @@ namespace Game.Tests.PlayMode
                 yield return new WaitForFixedUpdate();
             }
             finally { SceneManager.sceneLoaded -= Configure; }
+            // モックのボス戦は読み込み直後から始まり、同じ部屋のイベントを止める。ボス部屋に入ってから始まるまで（#367）は中断しておく。
+            AbortEncountersIn(_mock);
+        }
+
+        private static void AbortEncountersIn(Scene scene)
+        {
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                foreach (EncounterSession3D session in root.GetComponentsInChildren<EncounterSession3D>(true))
+                {
+                    session.AbortEncounter();
+                }
+            }
+            Assert.IsFalse(EncounterSession3D.IsRunningIn(scene));
         }
 
         [UnityTearDown]
