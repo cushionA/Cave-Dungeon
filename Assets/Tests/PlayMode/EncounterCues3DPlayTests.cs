@@ -115,6 +115,13 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(encounter.IsRunning);
             Assert.AreEqual(0, _display.PendingCount, "同じきっかけは一度だけ");
 
+            cues.enabled = false;
+            Assert.IsFalse(_display.IsShowing, "無効にしたら出していた台詞を消す");
+            cues.enabled = true;
+            yield return null;
+            Assert.AreEqual(1, cues.FiredCount, "同じ挑戦の途中で再び有効になっても、出し済みのきっかけは繰り返さない");
+            Assert.IsFalse(_display.IsShowing);
+
             encounter.AbortEncounter();
             Assert.IsFalse(_display.IsShowing, "遭遇が終わったら台詞を消す");
             Assert.AreEqual(0, cues.ActiveMotionCount, "遭遇が終わったらループのモーションを止める");

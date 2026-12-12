@@ -15,7 +15,7 @@ namespace Game.Runtime
         ActorHealthRatio,
         /// <summary>ボス戦の段階が phase 以上（0 始まり）。</summary>
         BossPhase,
-        /// <summary>フラグ flag が立った。</summary>
+        /// <summary>フラグ flag が立っている。遭遇の開始前に立っていたときは、開始直後に出る。</summary>
         Flag,
     }
 
@@ -88,6 +88,8 @@ namespace Game.Runtime
         private bool _hasPlayedSound;
         private float _elapsed;
         private bool _running;
+        private uint _attempt;
+        private Transform _pointedTarget;
 
         public float Elapsed => _elapsed;
         /// <summary>今回の挑戦で出したきっかけの数。</summary>
@@ -112,7 +114,10 @@ namespace Game.Runtime
         {
             _encounter.Started += OnEncounterStarted;
             _encounter.Ended += OnEncounterEnded;
-            if (_encounter.IsRunning) { OnEncounterStarted(); }
+            if (!_encounter.IsRunning) { return; }
+            // 同じ挑戦の途中で再び有効になったときは、出し済みのきっかけを繰り返さない。
+            if (_encounter.AttemptVersion == _attempt && _fired.Length == cues.Length) { _running = true; }
+            else { OnEncounterStarted(); }
         }
 
         private void OnDisable()
@@ -147,6 +152,7 @@ namespace Game.Runtime
             if (_fired.Length != cues.Length) { _fired = new bool[cues.Length]; }
             else { Array.Clear(_fired, 0, _fired.Length); }
             _elapsed = 0f;
+            _attempt = _encounter.AttemptVersion;
             _running = true;
         }
 
@@ -234,7 +240,11 @@ namespace Game.Runtime
             }
             action.arrival.SetActive(true);
             EdgeDirectionMarker3D marker = EdgeDirectionMarker3D.Active;
-            if (marker != null && action.markerSeconds > 0f) { marker.Point(action.arrival.transform, action.markerSeconds); }
+            if (marker != null && action.markerSeconds > 0f)
+            {
+                _pointedTarget = action.arrival.transform;
+                marker.Point(_pointedTarget, action.markerSeconds);
+            }
         }
 
         private void RememberArrival(GameObject arrival)
@@ -248,14 +258,16 @@ namespace Game.Runtime
 
         private void StopPresentation()
         {
-            if (!_running && _shownArrivalCount == 0 && _motions.ActiveCount == 0 && !_hasPlayedSound) { return; }
+            if (!_running && _shownArrivalCount == 0 && _motions.ActiveCount == 0 && !_hasPlayedSound && _pointedTarget == null) { return; }
             _running = false;
             _motions.StopAll();
             // ほかの機能が出した台詞は残し、この遭遇が出した台詞だけを消す。
             CombatLineDisplay3D display = CombatLineDisplay3D.Active;
             if (display != null) { display.Clear(this); }
             EdgeDirectionMarker3D marker = EdgeDirectionMarker3D.Active;
-            if (marker != null) { marker.Hide(); }
+            // 矢印はシーンで共有なので、この遭遇が指したものを指しているときだけ消す。
+            if (marker != null && _pointedTarget != null) { marker.Hide(_pointedTarget); }
+            _pointedTarget = null;
             for (int i = 0; i < _shownArrivalCount; i++)
             {
                 if (_shownArrivals[i] != null) { _shownArrivals[i].SetActive(false); }
