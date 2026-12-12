@@ -633,11 +633,11 @@
     "id": "ph-expedition-title-theme-ogg",
     "feature": "UISystem_HUD",
     "type": "Audio",
-    "description": "仮の音声 ExpeditionTitleTheme。参照元は Assets/Scenes/ExpeditionTitle3DTestScene.unity ほか1箇所",
+    "description": "仮の音声 ExpeditionTitleTheme。参照元は Assets/Scenes/ExpeditionTitle.unity ほか1箇所",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionTitleTheme.wav",
     "target": {
-      "file": "Assets/Scenes/ExpeditionTitle3DTestScene.unity",
+      "file": "Assets/Scenes/ExpeditionTitle.unity",
       "object": "Title camera",
       "component": "AudioSource",
       "property": "m_audioClip"

@@ -12600,7 +12600,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionDefeat3D
   checkpoint: {fileID: 751845502}
-  titleScenePath: Assets/Scenes/ExpeditionTitle3DTestScene.unity
+  titleScenePath: Assets/Scenes/ExpeditionTitle.unity
 --- !u!1 &1722716202
 GameObject:
   m_ObjectHideFlags: 0

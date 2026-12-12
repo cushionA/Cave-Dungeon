@@ -21,7 +21,7 @@ namespace Game.Tests.PlayMode
 {
     public sealed partial class ExpeditionTitle3DPlayTests
     {
-        private const string k_Title = "Assets/Scenes/ExpeditionTitle3DTestScene.unity";
+        private const string k_Title = "Assets/Scenes/ExpeditionTitle.unity";
         private const string k_Mock = "Assets/Scenes/ExpeditionMock3DScene.unity";
         private const string k_Point = "expedition.mock.trailhead";
         private const string k_Flag = "expedition.title-test";

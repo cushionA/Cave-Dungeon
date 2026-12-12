@@ -16,7 +16,7 @@ MonoBehaviour:
   m_GUID: c475a0bdcebb4fbd9a990695ef1979fd
   m_SerializeEntries:
   - m_GUID: 8c636196f5ae08938ae55ef15e315574
-    m_Address: Assets/Scenes/ExpeditionTitle3DTestScene.unity
+    m_Address: Assets/Scenes/ExpeditionTitle.unity
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
