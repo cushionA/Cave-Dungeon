@@ -29,7 +29,7 @@ namespace Game.Tests.PlayMode
             _previousPreference = PlayerPrefs.HasKey(ExpeditionKeyBindings.k_Preference)
                 ? PlayerPrefs.GetString(ExpeditionKeyBindings.k_Preference) : null;
             PlayerPrefs.DeleteKey(ExpeditionKeyBindings.k_Preference);
-            _devices = new InputTestFixture();
+            _devices = new ProjectWideInputTestFixture();
             _devices.Setup();
             _keys = InputSystem.AddDevice<Keyboard>();
             _mouse = InputSystem.AddDevice<Mouse>();

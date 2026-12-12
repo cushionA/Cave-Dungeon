@@ -993,7 +993,7 @@ namespace Game.Tests.PlayMode
             InputActionAsset source = UnityEditor.AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/InputSystem_Actions.inputactions");
             Assert.IsNotNull(source);
             _actions = InputActionAsset.FromJson(source.ToJson());
-            _devices = new InputTestFixture();
+            _devices = new ProjectWideInputTestFixture();
             _devices.Setup();
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
             Mouse mouse = InputSystem.AddDevice<Mouse>();

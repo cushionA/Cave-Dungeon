@@ -17,7 +17,7 @@ namespace Game.Tests.PlayMode
         private const int k_FirstItem = 4101;
         private const int k_SecondItem = 4102;
 
-        private readonly InputTestFixture _devices = new InputTestFixture();
+        private readonly InputTestFixture _devices = new ProjectWideInputTestFixture();
         private readonly List<ScriptableObject> _assets = new List<ScriptableObject>();
         private Scene _scene;
         private Scene _previousScene;

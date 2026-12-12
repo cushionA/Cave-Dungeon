@@ -16,7 +16,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator AuthoredMap_PlayerShortcutShowsVisitedAreasAndClosingRestoresGameplay()
         {
-            _pickupDevices = new InputTestFixture();
+            _pickupDevices = new ProjectWideInputTestFixture();
             _pickupDevices.Setup();
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
             Mouse mouse = InputSystem.AddDevice<Mouse>();
@@ -262,7 +262,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator AuthoredHud_CooperationAndOrderReadTheSameSelectionsAsTheKnightsInput()
         {
-            _pickupDevices = new InputTestFixture();
+            _pickupDevices = new ProjectWideInputTestFixture();
             _pickupDevices.Setup();
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
             Mouse mouse = InputSystem.AddDevice<Mouse>();

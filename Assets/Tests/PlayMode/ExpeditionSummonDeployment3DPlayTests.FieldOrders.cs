@@ -502,7 +502,7 @@ namespace Game.Tests.PlayMode
 
         private sealed class ExplorationOrderKeyboard : IDisposable
         {
-            private readonly InputTestFixture _devices = new InputTestFixture();
+            private readonly InputTestFixture _devices = new ProjectWideInputTestFixture();
             private readonly CharacterActor3D _knight;
             private readonly InputActionAsset _actions;
             private readonly Keyboard _keyboard;

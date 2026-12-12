@@ -128,7 +128,7 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "abab2bf050862a2e617a531cfd459f882c6f76dc72d433b25d086f3a38d21676",
         "Assets/Scenes/ExpeditionBootstrap.unity": "356a96a01bb33e7bb0cde781d36fd41e03985d9ed11fe994dcba934c7f526788",
         "Assets/Tests/PlayMode/AddressablePreloadScopeTests.cs": "5995df615f2a5d6181d0dfbbc9021fe247b5e2ee942a3fc682e2690538654ed1",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.cs": "83f6ee44169e2094a2b6b9a6dc8c7ec4498ad352e385772e6cf6f3f9c8e4b33a",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileVisuals.cs": "9fe0d6698c09b05559ca3a375182c2d5e4813cb265a926be6fba123efbbeeaf3",
         "ProjectSettings/EditorBuildSettings.asset": "7c52d8b010511b164d1febf33dadaab242ce16454de4c84494c6c984943b519b"
@@ -175,7 +175,7 @@
         "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "e70ca5355a7104888852fda136f4f1514db50c6d59a0617e1c9902bfb27bbe7d",
         "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "5432a1e82c18a3f991f11d2b2ff0f9aa8312d6ce3fac1432bd542ea324a6e250",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b"
       }
     }
   },
@@ -235,7 +235,7 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "3c5eaf0c7c9dacb58b68f8e7e40fede66b2593b12418f0822e7bcf0a629cd0b6",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Tests/EditMode/WorldItemCollectionTests.cs": "73a43ef5ce666d1431e6c5e071f83836a96311ed3be2f96ac50874593d954955",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b"
       }
     }
   },
@@ -311,7 +311,7 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "9102eba0aba059b0e4a8f55a4fa9d0425071581e7cee7017035d688cc4414b35",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Tests/EditMode/WorldItemCollectionTests.cs": "73a43ef5ce666d1431e6c5e071f83836a96311ed3be2f96ac50874593d954955",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/WorldItemPickup3DPlayTests.cs": "5cc03f4c1d41b6fb8d5c63b7457db77357c15dda83ba5dd52e6e0e840d9b00b2"
       }
     }
@@ -390,7 +390,7 @@
       "verification_hashes": {
         "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "4b817c9e2050048f89e4bd3ab8e6fc84f34c8a2b5b6a7a74b9ad67c40552fbd8",
         "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "30bb59ef8166a5b6e38056783d82763d7b9ea4c6516d1dc04169e895bc2066ca",
-        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "64a0cd3f6a99c88fd1e2e47776f0de836e826549e94a68275f765bda1ea877e9"
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "245e0d0458c9f24616ab027c359f788d35ff6f93a6de46f100d3092e1cfe1a06"
       }
     }
   },
@@ -475,7 +475,7 @@
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs": "f4a326109d353e330a335a46f64d17680848329df4f712be1ab4df6214e1ac70",
         "Assets/Tests/EditMode/Integration_EnemyDefeatFlowTests.cs": "dd6bc4915556a34d592001e1ca360427cac100702e3df83a02a51b1fd950877b",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ef2638f53033e3b73a3eb2f33ca7539b3ad3d4e18e3bfcd31f461301e7014d2d",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "a12171c35b6fc250e1a4dd8e671ae4ea084e852d4cd6b23fb38477790bc0187e"
       }
@@ -615,8 +615,8 @@
         "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "0941558a54814179f04c510bef11a18244c463115132f868bb4df9782cfe1865",
         "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "73249131720922ee9b42d74381d27ededf9e0789fdd9953ce5b9a66bec7d72a2",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
-        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "d54d54a534cdb9972399466f1078ea297a31e5ff33493d1bb001e0cb30d2969f"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "6ea644b2bdef20b472732308ab21366b8e14a9d8714e34e034ea6e47f3302b6b"
       }
     }
   },
@@ -701,8 +701,8 @@
         "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "0941558a54814179f04c510bef11a18244c463115132f868bb4df9782cfe1865",
         "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "73249131720922ee9b42d74381d27ededf9e0789fdd9953ce5b9a66bec7d72a2",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
-        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "d54d54a534cdb9972399466f1078ea297a31e5ff33493d1bb001e0cb30d2969f"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "6ea644b2bdef20b472732308ab21366b8e14a9d8714e34e034ea6e47f3302b6b"
       }
     }
   },
@@ -766,8 +766,8 @@
         "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "0941558a54814179f04c510bef11a18244c463115132f868bb4df9782cfe1865",
         "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "73249131720922ee9b42d74381d27ededf9e0789fdd9953ce5b9a66bec7d72a2",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
-        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "d54d54a534cdb9972399466f1078ea297a31e5ff33493d1bb001e0cb30d2969f",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "6ea644b2bdef20b472732308ab21366b8e14a9d8714e34e034ea6e47f3302b6b",
         "designs/systems/ShopSystem.md": "0de4c50ef7cd9bc4452338226599800228e821b6b40927e19b7cda81b0ba6517"
       }
     }
@@ -910,10 +910,10 @@
         "Assets/Tests/EditMode/LevelStreamingFlagManagerWiringTests.cs": "4b6c0e577bc552c0f1ec2e4361e16cb44cc97fa3269ca8945a1633c9e6cfed32",
         "Assets/Tests/EditMode/WorldItemCollectionTests.cs": "73a43ef5ce666d1431e6c5e071f83836a96311ed3be2f96ac50874593d954955",
         "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs": "4dd86536de3c3862f76a00c50bf21fbcf19d20b3a55ea890224c3d8c70158d61",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "e857632cec2db84f6ad3a9804940506ccc477b485f2d0b2bbfa020a3e5e0a492",
-        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "d54d54a534cdb9972399466f1078ea297a31e5ff33493d1bb001e0cb30d2969f",
-        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "e1590014335fd9c9496012eb531e53889889fddb1fafadd5e26a5a1d26e8f570"
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "6ea644b2bdef20b472732308ab21366b8e14a9d8714e34e034ea6e47f3302b6b",
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "47095621ea83c36d24c698df04bbd8a3b315a451d922dc7d3d6d3b0c0888c810"
       }
     }
   },
@@ -1024,9 +1024,9 @@
         "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "0941558a54814179f04c510bef11a18244c463115132f868bb4df9782cfe1865",
         "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "73249131720922ee9b42d74381d27ededf9e0789fdd9953ce5b9a66bec7d72a2",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "e857632cec2db84f6ad3a9804940506ccc477b485f2d0b2bbfa020a3e5e0a492",
-        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "d54d54a534cdb9972399466f1078ea297a31e5ff33493d1bb001e0cb30d2969f"
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "6ea644b2bdef20b472732308ab21366b8e14a9d8714e34e034ea6e47f3302b6b"
       }
     }
   },
@@ -1100,7 +1100,7 @@
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "b173910b69674b47ce0494f66f627525fd7d405b382fe19d47a141c64ba86a70",
         "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "45add6f535ea1b2bff9b969581afe58d96a53cd395d31a3930e6d62cc34068d1",
         "Assets/Scenes/StreamingAreaB3DTestScene.unity": "8d9a46bddb0d2bbcc0e9633b7e02c582c602f4ca689310744cf35cc5de0e2cda",
-        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "e1590014335fd9c9496012eb531e53889889fddb1fafadd5e26a5a1d26e8f570"
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "47095621ea83c36d24c698df04bbd8a3b315a451d922dc7d3d6d3b0c0888c810"
       }
     }
   },
@@ -1162,7 +1162,7 @@
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "b173910b69674b47ce0494f66f627525fd7d405b382fe19d47a141c64ba86a70",
         "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "45add6f535ea1b2bff9b969581afe58d96a53cd395d31a3930e6d62cc34068d1",
         "Assets/Scenes/StreamingAreaB3DTestScene.unity": "8d9a46bddb0d2bbcc0e9633b7e02c582c602f4ca689310744cf35cc5de0e2cda",
-        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "e1590014335fd9c9496012eb531e53889889fddb1fafadd5e26a5a1d26e8f570"
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "47095621ea83c36d24c698df04bbd8a3b315a451d922dc7d3d6d3b0c0888c810"
       }
     }
   },
@@ -2319,7 +2319,7 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs": "d807c02264e36a9618f02cdf947dbb4b1c9447af874f7da0ee93d734bd3f79b0",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3e5c1762d9ebaece234ddd6367f52bfb21c19a67d6a7b2c633c90fd93af556f0",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.MovementStatus.cs": "eac21f7466441b759f519341f6e81bac4406c3ac9bdae86e2aaffed70adb9a77",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "4f189edcabd70598aeffffaf163d6766799136bea38736efcfb54ad6c6defd87"
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "0ff62a504fe3ae995b09f1f5e84eb61d91662eaf8060515149894e1534452d8b"
       }
     }
   },
@@ -2557,7 +2557,7 @@
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3e3a887a21abb87a1dd26dc76c2ddac40f86ffcd0d244c2b958d1679c60e7671",
         "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "0c51afd6c5c9a257ab522bc5af5624fbf375b58f6e6e52d807a77d1574f368df",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "29618b6c6ba64f1cb80ead1c0007b432d7db8133a9ee6c735f9022652acebc28",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "aac72bb5ad03688148ca8904902eddd2531be51f773c1eb82647ca0cade825d0"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "1f3c28b812e7f52545da47d272c05127875177d17cebb437790cb7f920e2de5d"
       }
     }
   },
@@ -3436,7 +3436,7 @@
         "Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs": "e4ac3ba425c0c7d39462a19567df9f62b5cc0068b20cad2573a6019c3dfcfbbe",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14",
-        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "e1590014335fd9c9496012eb531e53889889fddb1fafadd5e26a5a1d26e8f570"
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "47095621ea83c36d24c698df04bbd8a3b315a451d922dc7d3d6d3b0c0888c810"
       }
     }
   },
@@ -3709,7 +3709,7 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "af0189516578328e70afb48bf93c636c6f278c24974e14f6985d574f19e7b29f",
         "Assets/Scenes/CharacterMotor3DTestScene.unity": "dc79281e025fef3516216e5024aa933418309b2d3388046eced0bbea23dad2fe",
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "6546f904261ef9f425197a581fcf9952e2cb4a5616ae6c33f584f6138e0dbd2c",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "dbb40fa7f8b0e6d085e9d71e22eedbda8a6e5f5155ddad97ee5c5fd032057f8b",
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "49c10bb2c97699ab0f55fb844a34d6be4cd23eddf853ad53a54705583ccf98d9",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "6bfd2628af76f968276603ededf1c0814c140e547b9b52bc74fc1fe3a99de7da",
         "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs": "67f47447b9fe37af589749e0cbcd36a7f8c94d0785ed8b52978c9b69830f5938",
@@ -3821,7 +3821,7 @@
         "Assets/Scenes/CharacterMotor3DTestScene.unity": "dc79281e025fef3516216e5024aa933418309b2d3388046eced0bbea23dad2fe",
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "6546f904261ef9f425197a581fcf9952e2cb4a5616ae6c33f584f6138e0dbd2c",
         "Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs": "9cd94e7652038641b5ec0bcdc9bfba283ab3745c1b60241a62aa7816da556551",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "dbb40fa7f8b0e6d085e9d71e22eedbda8a6e5f5155ddad97ee5c5fd032057f8b",
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "49c10bb2c97699ab0f55fb844a34d6be4cd23eddf853ad53a54705583ccf98d9",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "444addd2dcc20cd686e83898f1f2d271d72cfaca870aef23c2abd2029c0c5c8a"
       }
     }
@@ -3978,7 +3978,7 @@
         "Assets/MyAsset/Runtime/UI/ProjectileLockWarningHud3D.cs": "648c95e35bd88685b823d09beeb057e12c19aedb683ff6cc7c41ae70ecbc99ca",
         "Assets/Scenes/CharacterMotor3DTestScene.unity": "dc79281e025fef3516216e5024aa933418309b2d3388046eced0bbea23dad2fe",
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "6546f904261ef9f425197a581fcf9952e2cb4a5616ae6c33f584f6138e0dbd2c",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "dbb40fa7f8b0e6d085e9d71e22eedbda8a6e5f5155ddad97ee5c5fd032057f8b",
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "49c10bb2c97699ab0f55fb844a34d6be4cd23eddf853ad53a54705583ccf98d9",
         "Assets/Tests/PlayMode/GroundAttack3DPlayTests.cs": "4d8d6cda797b92b5088d63c41a17f4cecbc5f7a01012108872bf09d12749a3c5",
         "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "fea3afde906b717d7a6a768be96afd8d7f067760d6507415796eb66343f56b80",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "444addd2dcc20cd686e83898f1f2d271d72cfaca870aef23c2abd2029c0c5c8a"
@@ -4047,7 +4047,7 @@
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "b24f940125b57ba1a4d01a35411b45fb3074df2d3f149effcef1f18e3df70f9d",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "3e3a887a21abb87a1dd26dc76c2ddac40f86ffcd0d244c2b958d1679c60e7671",
         "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "362097561051ef55be34d58307c384851e7cf51aeac9a90b6681f910d7196012",
-        "Assets/Tests/PlayMode/PlayerGuardInput3DPlayTests.cs": "5515704f92e134df6fb44e2ced53e480963197a5ea58b8b9da1998986af7d725",
+        "Assets/Tests/PlayMode/PlayerGuardInput3DPlayTests.cs": "ee02fb7fc32973a1e64d16e79fa03fbfaf0fb13291640621a50d677785a0cd0e",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02"
       }
     }
@@ -4443,8 +4443,8 @@
         "Assets/MyAsset/Runtime/Camera/CameraFollow3D.cs": "2b01bbbfa2495aaa56fc50607b3e3ab31435627d8a87b53ee2a3e426ecc7045e",
         "Assets/Tests/EditMode/PlayerCharacterInput3DEditModeTests.cs": "d823ec5b0c4536b00be2fb359dc74c39675a17dbc814986e23780ec90dfa6246",
         "Assets/Tests/PlayMode/CharacterMotor3DPlayTests.cs": "e37af9b19e5c12406c2716a788d125231d92d5609f6d5ca3108fb4e4c0f375cd",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "dbb40fa7f8b0e6d085e9d71e22eedbda8a6e5f5155ddad97ee5c5fd032057f8b",
-        "Assets/Tests/PlayMode/PlayerCharacterInput3DPlayTests.cs": "2efaa333328daf3d939fcbe1ab0fbbbb3dd2c3bda5b90d9c9d4f24a7a9a8c906"
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "49c10bb2c97699ab0f55fb844a34d6be4cd23eddf853ad53a54705583ccf98d9",
+        "Assets/Tests/PlayMode/PlayerCharacterInput3DPlayTests.cs": "baaf0f3dcff26d6f0a8bc55778b998228f9e2e7a332539cab81dac49fa9268b5"
       }
     }
   },
@@ -6386,7 +6386,7 @@
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "9b733cd2c06c1367f4cecdafc19a65803923a202312134c9b598fde7b723b986",
         "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "81adabd78513a921889a7ed20aa6f6792fee83f4dc9da532a49cb3010399fc66",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/MissionAttackSlots3DPlayTests.cs": "272f146df122bc643cd90f312bf8676cf9baa20ca11f7d08b97bc62e3a555785"
       }
     }
@@ -6423,7 +6423,7 @@
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "9b733cd2c06c1367f4cecdafc19a65803923a202312134c9b598fde7b723b986",
         "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "81adabd78513a921889a7ed20aa6f6792fee83f4dc9da532a49cb3010399fc66",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b"
       }
     }
   },
@@ -6630,7 +6630,7 @@
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Tests/EditMode/SaveSystemCoreTests.cs": "e974e44932989b17b380bfd5a31d4f393e501c0f165ee242980ef9b45b5248b3",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "7891c3a12303f91b6f4cb98ff06365d2c4f01062e1f25b6d4aaa8e9b9b15dbd5",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b"
       }
     }
   },
@@ -6687,7 +6687,7 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "fb2f0695358598d6bee820f0f90f515ce2042d49a90443c339d1816dbeafa263",
         "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "8177642ea996dc0bdf76f75614b4020f69dd404b69b81974a996655f24f10206",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14",
-        "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "46ae7b3ab63610499dc18f684c62a898fc66d94f4f1d01bcb2c50318f37828a5"
+        "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "458cbe35dcd9b80dcf4868556202f6f058356f443c119a754a8253448e535e0c"
       }
     }
   },
@@ -6737,7 +6737,7 @@
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "bee66323b337a090db3e3a239837e3bf70a8fb78c07f4b564889b2d69414ec2e",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "9b733cd2c06c1367f4cecdafc19a65803923a202312134c9b598fde7b723b986",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "e36000026b89a98ed7e29f292bb6ccfd807f0b8d3181a5bf404f2cbf8f299c42",
-        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "143283598bd6effa5397635c6e334a3c94562d2f21a72e359c8be5a25148986a"
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "e5e1c9ff4816e644dbdd483ce994706593f8142041345739d39fb18dc26107cc"
       }
     }
   },
@@ -6824,10 +6824,10 @@
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
-        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "143283598bd6effa5397635c6e334a3c94562d2f21a72e359c8be5a25148986a",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "e5e1c9ff4816e644dbdd483ce994706593f8142041345739d39fb18dc26107cc",
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "23d21f31d43c0c5e96ede57fdd30f9434e42f842e2d8a7b52a9aa6ad75c1d774",
-        "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "46ae7b3ab63610499dc18f684c62a898fc66d94f4f1d01bcb2c50318f37828a5"
+        "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "458cbe35dcd9b80dcf4868556202f6f058356f443c119a754a8253448e535e0c"
       }
     }
   },
@@ -7035,7 +7035,7 @@
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "e36000026b89a98ed7e29f292bb6ccfd807f0b8d3181a5bf404f2cbf8f299c42",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "d491b24c5e8f4d3cbe9d5d189e9585b1a57cd09ccc7a55c2b4b5225041d7161d",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "fb2f0695358598d6bee820f0f90f515ce2042d49a90443c339d1816dbeafa263",
-        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "143283598bd6effa5397635c6e334a3c94562d2f21a72e359c8be5a25148986a",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "e5e1c9ff4816e644dbdd483ce994706593f8142041345739d39fb18dc26107cc",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ef2638f53033e3b73a3eb2f33ca7539b3ad3d4e18e3bfcd31f461301e7014d2d"
       }
     }
@@ -7094,7 +7094,7 @@
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "d491b24c5e8f4d3cbe9d5d189e9585b1a57cd09ccc7a55c2b4b5225041d7161d",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3e5c1762d9ebaece234ddd6367f52bfb21c19a67d6a7b2c633c90fd93af556f0",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "fb2f0695358598d6bee820f0f90f515ce2042d49a90443c339d1816dbeafa263",
-        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "143283598bd6effa5397635c6e334a3c94562d2f21a72e359c8be5a25148986a",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "e5e1c9ff4816e644dbdd483ce994706593f8142041345739d39fb18dc26107cc",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ef2638f53033e3b73a3eb2f33ca7539b3ad3d4e18e3bfcd31f461301e7014d2d"
       }
     }
@@ -7160,8 +7160,8 @@
         "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "81adabd78513a921889a7ed20aa6f6792fee83f4dc9da532a49cb3010399fc66",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "fb2f0695358598d6bee820f0f90f515ce2042d49a90443c339d1816dbeafa263",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
-        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "143283598bd6effa5397635c6e334a3c94562d2f21a72e359c8be5a25148986a"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "e5e1c9ff4816e644dbdd483ce994706593f8142041345739d39fb18dc26107cc"
       }
     }
   },
@@ -7452,7 +7452,7 @@
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "9b733cd2c06c1367f4cecdafc19a65803923a202312134c9b598fde7b723b986",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "e36000026b89a98ed7e29f292bb6ccfd807f0b8d3181a5bf404f2cbf8f299c42",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "e857632cec2db84f6ad3a9804940506ccc477b485f2d0b2bbfa020a3e5e0a492"
       }
     }
@@ -7519,7 +7519,7 @@
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "e36000026b89a98ed7e29f292bb6ccfd807f0b8d3181a5bf404f2cbf8f299c42",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "b24f940125b57ba1a4d01a35411b45fb3074df2d3f149effcef1f18e3df70f9d",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "29618b6c6ba64f1cb80ead1c0007b432d7db8133a9ee6c735f9022652acebc28"
       }
     }
@@ -7582,7 +7582,7 @@
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "9b733cd2c06c1367f4cecdafc19a65803923a202312134c9b598fde7b723b986",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.RallyReceipts.cs": "e36000026b89a98ed7e29f292bb6ccfd807f0b8d3181a5bf404f2cbf8f299c42",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "e857632cec2db84f6ad3a9804940506ccc477b485f2d0b2bbfa020a3e5e0a492"
       }
     }
@@ -7637,7 +7637,7 @@
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "d491b24c5e8f4d3cbe9d5d189e9585b1a57cd09ccc7a55c2b4b5225041d7161d",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3e5c1762d9ebaece234ddd6367f52bfb21c19a67d6a7b2c633c90fd93af556f0",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "fb2f0695358598d6bee820f0f90f515ce2042d49a90443c339d1816dbeafa263",
-        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "143283598bd6effa5397635c6e334a3c94562d2f21a72e359c8be5a25148986a",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "e5e1c9ff4816e644dbdd483ce994706593f8142041345739d39fb18dc26107cc",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ef2638f53033e3b73a3eb2f33ca7539b3ad3d4e18e3bfcd31f461301e7014d2d"
       }
     }
@@ -8000,7 +8000,7 @@
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "b173910b69674b47ce0494f66f627525fd7d405b382fe19d47a141c64ba86a70",
         "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "8177642ea996dc0bdf76f75614b4020f69dd404b69b81974a996655f24f10206",
         "Assets/Tests/PlayMode/EncounterGoal3DPlayTests.cs": "c317ef80bdf81aae6ced10ac3afdf1fdca0c883ba32f4ee7b6d2bc5bc0975210",
-        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "e1590014335fd9c9496012eb531e53889889fddb1fafadd5e26a5a1d26e8f570"
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "47095621ea83c36d24c698df04bbd8a3b315a451d922dc7d3d6d3b0c0888c810"
       }
     }
   },
@@ -8365,7 +8365,7 @@
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "c4ef0779fc9779627760ee11ad4a5c4801aa6de0ad3730f7b8115184507eab44",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "6bfd2628af76f968276603ededf1c0814c140e547b9b52bc74fc1fe3a99de7da",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "38951d375d5ec7f025c0fe45d512c88f2038f8630ec171a1e6c03e28dff2560f"
       }
     }
@@ -8434,8 +8434,8 @@
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "de953510b83db1a61ba0357c662b44893efb989c39ef32007f701865b89db1d7",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "38951d375d5ec7f025c0fe45d512c88f2038f8630ec171a1e6c03e28dff2560f",
-        "Assets/Tests/PlayMode/PlayerGuardInput3DPlayTests.cs": "5515704f92e134df6fb44e2ced53e480963197a5ea58b8b9da1998986af7d725",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "63c56322b560820907b16da4c8336f0d6a2163505e388347a6aa98bd40f58496",
+        "Assets/Tests/PlayMode/PlayerGuardInput3DPlayTests.cs": "ee02fb7fc32973a1e64d16e79fa03fbfaf0fb13291640621a50d677785a0cd0e",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "54e5ce1abed721515c338e487458e5b6275b9d8ea7b144f8cb2a551294bf5d6f",
         "designs/systems/WeaponSystem.md": "c3fbda1aed297606d6b1910276343cec803678be19db53d7aba7d6d3b6c1015a"
       }
     }
@@ -8517,7 +8517,7 @@
         "Assets/MyAsset/Core/Save/SaveManager.cs": "d3d152b8068a7c5e95fbc21fb3f6ef0df85c8ca977c5e0e6e0f12a9c44015240",
         "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "e70ca5355a7104888852fda136f4f1514db50c6d59a0617e1c9902bfb27bbe7d",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "9a4c27ab24a11c022649cf45f5813906226cd0b9329184501e5e317920eb0fb9",
         "Assets/MyAsset/Core/Inventory/PlayerCombatLoadoutSelection.cs": "151e28af57ebd75b461ac68073fd22c061c7feae56e83fc21984aa8b1f066525",
         "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "30bb59ef8166a5b6e38056783d82763d7b9ea4c6516d1dc04169e895bc2066ca",
@@ -8593,7 +8593,7 @@
         "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "5432a1e82c18a3f991f11d2b2ff0f9aa8312d6ce3fac1432bd542ea324a6e250",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "9102eba0aba059b0e4a8f55a4fa9d0425071581e7cee7017035d688cc4414b35",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b"
       }
     }
   },
@@ -8669,9 +8669,9 @@
         "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs": "79b23471dddcc51d7bb35e959d599418f77f5d693d790c51e17ba27cc616bd29",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "6bfd2628af76f968276603ededf1c0814c140e547b9b52bc74fc1fe3a99de7da",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "de953510b83db1a61ba0357c662b44893efb989c39ef32007f701865b89db1d7",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "38951d375d5ec7f025c0fe45d512c88f2038f8630ec171a1e6c03e28dff2560f",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "4f189edcabd70598aeffffaf163d6766799136bea38736efcfb54ad6c6defd87",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "0ff62a504fe3ae995b09f1f5e84eb61d91662eaf8060515149894e1534452d8b",
         "designs/systems/Common_Section1.md": "1c6aaa8ef7195fdc9fca7d3cc4f2acf7a9d4908f4382152d95a85ba0522a9445",
         "designs/systems/EquipmentSystem.md": "535294bc706f0a3a23f7597e5a132e963ae4dbf65b24a24e3c3e5bbbb83408a0"
       }
@@ -8864,7 +8864,7 @@
         "Assets/MyAsset/Runtime/World/PermanentAbilityReward3D.cs": "cde838ffb33610419d81fedf2e48d0f33c6033a35d86c2f09ee5353c4e715dc4",
         "Assets/Scenes/CharacterMotor3DTestScene.unity": "dc79281e025fef3516216e5024aa933418309b2d3388046eced0bbea23dad2fe",
         "Assets/Tests/PlayMode/AbilityGate3DPlayTests.cs": "717f47def41db43a4f9d0b0f29386d6f21ae548073220ebf13ed46459413cf4c",
-        "Assets/Tests/PlayMode/NativePermanentAbilityRoute3DPlayTests.cs": "b1c5782b4d8773468a62eb833f14410bf2d665cc49d0ac8fb050df2d057a3c22",
+        "Assets/Tests/PlayMode/NativePermanentAbilityRoute3DPlayTests.cs": "d1d419d5f115eebd241d88b78d9688ece6d3a6a7b46f69b6bea28dd3f84e23fd",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "a12171c35b6fc250e1a4dd8e671ae4ea084e852d4cd6b23fb38477790bc0187e"
       }
     }
@@ -9022,8 +9022,8 @@
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a46e39e4e4e14d6985ce3256ec0c568a3758898c1fdd794d9abd9850c5ca152c",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "3cdec032a14377ce642b2d5e58d08561684879454d154385fe3e2ca062189ebd",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "af0189516578328e70afb48bf93c636c6f278c24974e14f6985d574f19e7b29f",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "4f189edcabd70598aeffffaf163d6766799136bea38736efcfb54ad6c6defd87",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "63c56322b560820907b16da4c8336f0d6a2163505e388347a6aa98bd40f58496",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "0ff62a504fe3ae995b09f1f5e84eb61d91662eaf8060515149894e1534452d8b",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "54e5ce1abed721515c338e487458e5b6275b9d8ea7b144f8cb2a551294bf5d6f",
         "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "fea3afde906b717d7a6a768be96afd8d7f067760d6507415796eb66343f56b80"
       }
     }
@@ -9222,7 +9222,7 @@
         "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs": "79b23471dddcc51d7bb35e959d599418f77f5d693d790c51e17ba27cc616bd29",
         "Assets/Tests/EditMode/Integration_EquipmentDamageFlowTests.cs": "2792ff6087fef6e30dff9d2d7442eef2cb42b4dd6d1c60e774496638bd1b8fb5",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "38951d375d5ec7f025c0fe45d512c88f2038f8630ec171a1e6c03e28dff2560f",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "63c56322b560820907b16da4c8336f0d6a2163505e388347a6aa98bd40f58496",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "54e5ce1abed721515c338e487458e5b6275b9d8ea7b144f8cb2a551294bf5d6f",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.DamageValues.cs": "4cc097caa13e158737e4669792e4d1033b2ccccdf86abe975b065fb959935896",
         "designs/systems/DamageSystem.md": "f1e62485be84a212ac132ec75c6f8df9f06d5a4f85169493983303f6fbb04727"
       }
@@ -9339,7 +9339,7 @@
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3e5c1762d9ebaece234ddd6367f52bfb21c19a67d6a7b2c633c90fd93af556f0",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "b24f940125b57ba1a4d01a35411b45fb3074df2d3f149effcef1f18e3df70f9d",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "af0189516578328e70afb48bf93c636c6f278c24974e14f6985d574f19e7b29f",
-        "Assets/Tests/PlayMode/PlayerJumpInput3DPlayTests.cs": "bf4a6e7ccee2efae5075572649109a692e191f691e05769b4dca8ca6cc600a3c"
+        "Assets/Tests/PlayMode/PlayerJumpInput3DPlayTests.cs": "1ad06f27ad529a4bc88479b12f6b78fb6828eec02813c5e5bd705c171a068a51"
       }
     }
   },
@@ -9414,8 +9414,8 @@
         "Assets/Tests/EditMode/StatusEffectDefenseProfileTests.cs": "693208e8bbcb597fa66adbc1e1aba2b8b4c4842882c6c0a4dcbdbb85cf8d8b01",
         "Assets/Tests/EditMode/StatusEffectDefenseStoreTests.cs": "4ecbeee66e5cd7f8aefc6ff41b3dfdc7e685a434e652bd6c4b2c5356dcfe35c2",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "de953510b83db1a61ba0357c662b44893efb989c39ef32007f701865b89db1d7",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "4f189edcabd70598aeffffaf163d6766799136bea38736efcfb54ad6c6defd87",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "0ff62a504fe3ae995b09f1f5e84eb61d91662eaf8060515149894e1534452d8b",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "a12171c35b6fc250e1a4dd8e671ae4ea084e852d4cd6b23fb38477790bc0187e",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "7995f92a414d705fed20af8c08b30b080b69101e30762384184825423f8c1134",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "444addd2dcc20cd686e83898f1f2d271d72cfaca870aef23c2abd2029c0c5c8a",
@@ -9918,7 +9918,7 @@
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "b24f940125b57ba1a4d01a35411b45fb3074df2d3f149effcef1f18e3df70f9d",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "af0189516578328e70afb48bf93c636c6f278c24974e14f6985d574f19e7b29f",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "29618b6c6ba64f1cb80ead1c0007b432d7db8133a9ee6c735f9022652acebc28",
-        "Assets/Tests/PlayMode/PlayerGuardInput3DPlayTests.cs": "5515704f92e134df6fb44e2ced53e480963197a5ea58b8b9da1998986af7d725"
+        "Assets/Tests/PlayMode/PlayerGuardInput3DPlayTests.cs": "ee02fb7fc32973a1e64d16e79fa03fbfaf0fb13291640621a50d677785a0cd0e"
       }
     }
   },
@@ -10192,7 +10192,7 @@
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "39688bd839995940a1ffa2f65b564a769296b6ea3e38f71d36b75631d2650643",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ef2638f53033e3b73a3eb2f33ca7539b3ad3d4e18e3bfcd31f461301e7014d2d",
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "23d21f31d43c0c5e96ede57fdd30f9434e42f842e2d8a7b52a9aa6ad75c1d774",
-        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "e1590014335fd9c9496012eb531e53889889fddb1fafadd5e26a5a1d26e8f570"
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "47095621ea83c36d24c698df04bbd8a3b315a451d922dc7d3d6d3b0c0888c810"
       }
     }
   },
@@ -10496,7 +10496,7 @@
         "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "81adabd78513a921889a7ed20aa6f6792fee83f4dc9da532a49cb3010399fc66",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "29618b6c6ba64f1cb80ead1c0007b432d7db8133a9ee6c735f9022652acebc28",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "23d21f31d43c0c5e96ede57fdd30f9434e42f842e2d8a7b52a9aa6ad75c1d774",
         "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc"
@@ -11146,7 +11146,7 @@
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ef2638f53033e3b73a3eb2f33ca7539b3ad3d4e18e3bfcd31f461301e7014d2d",
         "Assets/MyAsset/Runtime/World/ExpeditionReinforcementDrill3D.cs": "17cb4c4475f16894295be34f4ae4afbac309ad6962d9c9516ed5b0c790c6f769",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "docs/reports/experiments/2026-11-25_expedition-mock-3d.md": "03252d736218a0a8850d75c6523f882af50c5dcdf9b0814908f73d5b27d134bb"
       }
     }
@@ -11231,7 +11231,7 @@
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Tests/EditMode/ExpeditionPlaythroughTests.cs": "0c3631c2d95cea48cad110109b2388690cbd1055a7d6ee897837f490421867be",
         "Assets/Tests/PlayMode/BossEncounter3DPlayTests.cs": "bd020b5fc00b582d3f96792887b170a4bbb1964736ecbb32f278653941ace2bd",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/ExpeditionNextPlaythroughScenePlayTests.cs": "e1a7bba600a309bec9239cf489e5f2721574821d0d5ec9ebabcc38f29333b199"
       }
     }
@@ -11372,7 +11372,7 @@
         "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "4b817c9e2050048f89e4bd3ab8e6fc84f34c8a2b5b6a7a74b9ad67c40552fbd8",
         "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs": "daf279c9fb7323d696d6c7a3645b4fd9bad5c8eb48ff38c6bc52285119e86fa2",
         "Assets/Tests/EditMode/ExpeditionNextPlaythroughTests.cs": "5f6726110c4beb49a92a3ef72afc7ecfbd102cc2fb9d047a20861bea8885ab55",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b"
       }
     }
   },
@@ -11629,7 +11629,7 @@
         "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "81adabd78513a921889a7ed20aa6f6792fee83f4dc9da532a49cb3010399fc66",
         "Assets/MyAsset/Runtime/World/EncounterGoal3D.cs": "3f7b3ee5b087cb1e2d920af2a59c892d318442c15558c66ad1c8cc5b1b1cb4d6",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14",
-        "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "46ae7b3ab63610499dc18f684c62a898fc66d94f4f1d01bcb2c50318f37828a5",
+        "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "458cbe35dcd9b80dcf4868556202f6f058356f443c119a754a8253448e535e0c",
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "39688bd839995940a1ffa2f65b564a769296b6ea3e38f71d36b75631d2650643",
         "Assets/Tests/PlayMode/MissionAttackSlots3DPlayTests.cs": "272f146df122bc643cd90f312bf8676cf9baa20ca11f7d08b97bc62e3a555785",
         "Assets/Tests/PlayMode/EncounterGoal3DPlayTests.cs": "c317ef80bdf81aae6ced10ac3afdf1fdca0c883ba32f4ee7b6d2bc5bc0975210",
@@ -11687,7 +11687,7 @@
         "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "d952c39a3fb1d619236b86e41d54341ef33ec081906ea4a36f4ac4d719b1831b",
         "Assets/MyAsset/Runtime/UI/MultiLockMarkerHud3D.cs": "723016048b015f57bbee74754879fa60d0df2c2eaaa2d5a21c4c6b2fd63d331a",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "346cab173ffedcecfea561cbbca428d24039344bada977e8cb0615a847363616",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "dbb40fa7f8b0e6d085e9d71e22eedbda8a6e5f5155ddad97ee5c5fd032057f8b"
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "49c10bb2c97699ab0f55fb844a34d6be4cd23eddf853ad53a54705583ccf98d9"
       }
     }
   },
@@ -11763,9 +11763,9 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "3cdec032a14377ce642b2d5e58d08561684879454d154385fe3e2ca062189ebd",
         "Assets/MyAsset/Runtime/UI/MultiLockMarkerHud3D.cs": "723016048b015f57bbee74754879fa60d0df2c2eaaa2d5a21c4c6b2fd63d331a",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "346cab173ffedcecfea561cbbca428d24039344bada977e8cb0615a847363616",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "63c56322b560820907b16da4c8336f0d6a2163505e388347a6aa98bd40f58496",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "54e5ce1abed721515c338e487458e5b6275b9d8ea7b144f8cb2a551294bf5d6f",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "444addd2dcc20cd686e83898f1f2d271d72cfaca870aef23c2abd2029c0c5c8a",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "dbb40fa7f8b0e6d085e9d71e22eedbda8a6e5f5155ddad97ee5c5fd032057f8b"
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "49c10bb2c97699ab0f55fb844a34d6be4cd23eddf853ad53a54705583ccf98d9"
       }
     }
   },
@@ -11819,7 +11819,7 @@
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a46e39e4e4e14d6985ce3256ec0c568a3758898c1fdd794d9abd9850c5ca152c",
         "Assets/MyAsset/Runtime/UI/ProjectileLockWarningHud3D.cs": "648c95e35bd88685b823d09beeb057e12c19aedb683ff6cc7c41ae70ecbc99ca",
         "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "fea3afde906b717d7a6a768be96afd8d7f067760d6507415796eb66343f56b80",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "dbb40fa7f8b0e6d085e9d71e22eedbda8a6e5f5155ddad97ee5c5fd032057f8b"
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "49c10bb2c97699ab0f55fb844a34d6be4cd23eddf853ad53a54705583ccf98d9"
       }
     }
   },
@@ -11874,7 +11874,7 @@
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "346cab173ffedcecfea561cbbca428d24039344bada977e8cb0615a847363616",
         "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs": "416d59ac30cd38f5b68077a4e5ebe1e512e069b8f412a0e609621c0f8970f5f5",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.cs": "444addd2dcc20cd686e83898f1f2d271d72cfaca870aef23c2abd2029c0c5c8a",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "dbb40fa7f8b0e6d085e9d71e22eedbda8a6e5f5155ddad97ee5c5fd032057f8b",
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "49c10bb2c97699ab0f55fb844a34d6be4cd23eddf853ad53a54705583ccf98d9",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.MeleeWarning.cs": "c1447cd659b8af217873d719d3c67cd901593353399c737ef08799f34d49bbb3",
         "Assets/MyAsset/Data/PLACEHOLDER_RegularMelee3D.asset": "7c562a3dda538773989dffc6f69a59daf074b483b10fbc9e985e7aa6ebf16d00",
         "Assets/MyAsset/Data/PLACEHOLDER_DangerousMelee3D.asset": "78ec37b5fe0ee29f2c9d5b81e2d073ef5cd720eccccecf315d52acb8ec24e785",
@@ -11982,7 +11982,7 @@
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "bee66323b337a090db3e3a239837e3bf70a8fb78c07f4b564889b2d69414ec2e",
         "Assets/MyAsset/Core/AI/Core/FieldOrder.cs": "f5b13e01c573fc01140a45579698c96a0bfad251b5e81f39e472f9e1c6ed0a89",
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "364f8c961f8b41f0715f9c3de54b15c401d64f9b0a5cfaeebfc0d1ef47e9de6e",
-        "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "46ae7b3ab63610499dc18f684c62a898fc66d94f4f1d01bcb2c50318f37828a5",
+        "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "458cbe35dcd9b80dcf4868556202f6f058356f443c119a754a8253448e535e0c",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14",
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "23d21f31d43c0c5e96ede57fdd30f9434e42f842e2d8a7b52a9aa6ad75c1d774",
         "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "8177642ea996dc0bdf76f75614b4020f69dd404b69b81974a996655f24f10206"
@@ -12144,7 +12144,7 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionSquadPanel.cs": "c8abaef09dafd628db520127041def3d38d2ac42e90be66c111c378d459d8a93",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "d491b24c5e8f4d3cbe9d5d189e9585b1a57cd09ccc7a55c2b4b5225041d7161d",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "e857632cec2db84f6ad3a9804940506ccc477b485f2d0b2bbfa020a3e5e0a492",
-        "Assets/Tests/PlayMode/PlayerInteractionInput3DPlayTests.cs": "89d6747b2a310f761852b268cde72cf641e95edfdedd5060b87b9ea09e40f473",
+        "Assets/Tests/PlayMode/PlayerInteractionInput3DPlayTests.cs": "7b5e4bcb2b7e241957db3863e946c2ad60b299cb79675c937a93838bd5281510",
         "Assets/Tests/PlayMode/ExpeditionDialogueActionsPlayTests.cs": "b309c9c1faab414324a77a398dc62702cefae98ce2ea8ce1db31c53735d31625",
         "Assets/Tests/PlayMode/ExpeditionAidUnlockPlayTests.cs": "512955abd445599238d1da2886118683f39fd385b0279b86999ff5e927003f7a",
         "Assets/Integration/DialogueSystemBridge.cs": "6a5fddebba243d966ae71c0e7e0392f17044f71416c3e61aa0b7c62b631f793e",
@@ -12346,7 +12346,7 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "af0189516578328e70afb48bf93c636c6f278c24974e14f6985d574f19e7b29f",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "38fdd2cbb758de633113b4799c33e9127b34f8e8633f4e11540ab6f6d8e9375b",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "29618b6c6ba64f1cb80ead1c0007b432d7db8133a9ee6c735f9022652acebc28",
-        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "64a0cd3f6a99c88fd1e2e47776f0de836e826549e94a68275f765bda1ea877e9"
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "245e0d0458c9f24616ab027c359f788d35ff6f93a6de46f100d3092e1cfe1a06"
       }
     }
   },
@@ -12445,8 +12445,8 @@
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Scenes/StreamingAreaA3DTestScene.unity": "d00c8ff521f891d1e6bdc8d1a32ae4a2e5f66315a64dc33179143bbb8227516b",
         "Assets/Scenes/StreamingAreaB3DTestScene.unity": "8d9a46bddb0d2bbcc0e9633b7e02c582c602f4ca689310744cf35cc5de0e2cda",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
-        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "e1590014335fd9c9496012eb531e53889889fddb1fafadd5e26a5a1d26e8f570",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "47095621ea83c36d24c698df04bbd8a3b315a451d922dc7d3d6d3b0c0888c810",
         "ProjectSettings/EditorBuildSettings.asset": "7c52d8b010511b164d1febf33dadaab242ce16454de4c84494c6c984943b519b"
       }
     }
@@ -12638,7 +12638,7 @@
         "Assets/MyAsset/Runtime/World/BossEncounter3D.cs": "71cc7a40864096b7ce6cedc48c00ded5ce2a1478117afd3246ec1cd2c769ab0e",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Tests/PlayMode/BossArena3DScenePlayTests.cs": "82f5f0832c72b5c8cfc794f6eea90eaca8a7e33490ca3171184eb3d6d1fa5104",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/ExpeditionNextPlaythroughScenePlayTests.cs": "e1a7bba600a309bec9239cf489e5f2721574821d0d5ec9ebabcc38f29333b199",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "e857632cec2db84f6ad3a9804940506ccc477b485f2d0b2bbfa020a3e5e0a492",
         "ProjectSettings/EditorBuildSettings.asset": "7c52d8b010511b164d1febf33dadaab242ce16454de4c84494c6c984943b519b",
@@ -12774,7 +12774,7 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Items.cs": "fa0ff8f54de98b92d3cf65a77690499875fc6e53802bf6da17d56ab28bf253d5",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "38fdd2cbb758de633113b4799c33e9127b34f8e8633f4e11540ab6f6d8e9375b",
         "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs": "67f47447b9fe37af589749e0cbcd36a7f8c94d0785ed8b52978c9b69830f5938",
-        "Assets/Tests/PlayMode/PlayerItemInput3DPlayTests.cs": "a8f8dd89aeef94c6ac99c5238af6571ec1a23ee75be4dd0ac5cd86ede232f82f",
+        "Assets/Tests/PlayMode/PlayerItemInput3DPlayTests.cs": "bf094b3ef2f1821d938e4e61d520de7b1b7b5a86721e6cc235e53f6a05dfee94",
         "Assets/Tests/PlayMode/PlayerItemUse3DPlayTests.cs": "eb64b1a67d26842f89364f5deddfc2aec75b02b58732782df40bea5f1eebbbec"
       }
     }
@@ -12855,7 +12855,7 @@
         "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.cs": "e0013d49f393a165c3d928456fc4c42496c3ac957b9462f3e1345014bdc7458c",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "38fdd2cbb758de633113b4799c33e9127b34f8e8633f4e11540ab6f6d8e9375b",
         "Assets/Tests/EditMode/InventoryUsageBeltTests.cs": "e921db2578f3d47358043ca71e17cad49145f65e4ee0df1d8ad10b60544db476",
-        "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs": "f8b177613f57f4c1a98223079e6e2df3e5ba4214a78c5d8cd4adc2abfe445ca9",
+        "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs": "13ad0077fba4de298fe8dd07b459b21fb2372706dd322481a627b7b904b4f504",
         "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs": "67f47447b9fe37af589749e0cbcd36a7f8c94d0785ed8b52978c9b69830f5938",
         "designs/systems/InventorySystem.md": "b556b537b6a755b0abdc573b1ed350f23bc524098469679e505ecc34e7384c6a"
       }
@@ -13011,7 +13011,7 @@
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "c4ef0779fc9779627760ee11ad4a5c4801aa6de0ad3730f7b8115184507eab44",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "de953510b83db1a61ba0357c662b44893efb989c39ef32007f701865b89db1d7",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "38951d375d5ec7f025c0fe45d512c88f2038f8630ec171a1e6c03e28dff2560f",
         "designs/systems/WeaponSystem.md": "c3fbda1aed297606d6b1910276343cec803678be19db53d7aba7d6d3b6c1015a"
       }
@@ -13075,7 +13075,7 @@
         "Assets/MyAsset/Runtime/World/ExplorationExperience3D.cs": "5b4795bda167f6a9d79c59af1b17bf4f56e01f3a41a9d194dca382251643fa08",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "de953510b83db1a61ba0357c662b44893efb989c39ef32007f701865b89db1d7",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "a12171c35b6fc250e1a4dd8e671ae4ea084e852d4cd6b23fb38477790bc0187e",
         "designs/systems/LevelUpSystem.md": "8a3747f6da757594fa48cd124cd525d3542490f927bd0d826a876a00e7eb3053"
       }
@@ -13543,7 +13543,7 @@
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "b24f940125b57ba1a4d01a35411b45fb3074df2d3f149effcef1f18e3df70f9d",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs": "d807c02264e36a9618f02cdf947dbb4b1c9447af874f7da0ee93d734bd3f79b0",
         "Assets/Tests/EditMode/PlayerCharacterInput3DEditModeTests.cs": "d823ec5b0c4536b00be2fb359dc74c39675a17dbc814986e23780ec90dfa6246",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "4f189edcabd70598aeffffaf163d6766799136bea38736efcfb54ad6c6defd87"
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "0ff62a504fe3ae995b09f1f5e84eb61d91662eaf8060515149894e1534452d8b"
       }
     }
   },
@@ -13574,7 +13574,7 @@
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "5aa083156e29777b0fc89d02d47ba3b12fdad88d6ca5e69d6e9eb7b025d6825d",
         "Assets/MyAsset/Runtime/GameManager.cs": "e817f9e7eb6dd58a31c92a4a4a34ff347a4cb16d77d2bc09098453f2e58d4d89",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "4f189edcabd70598aeffffaf163d6766799136bea38736efcfb54ad6c6defd87"
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "0ff62a504fe3ae995b09f1f5e84eb61d91662eaf8060515149894e1534452d8b"
       }
     }
   },
@@ -13878,7 +13878,7 @@
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "d491b24c5e8f4d3cbe9d5d189e9585b1a57cd09ccc7a55c2b4b5225041d7161d",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "fb2f0695358598d6bee820f0f90f515ce2042d49a90443c339d1816dbeafa263",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "38fdd2cbb758de633113b4799c33e9127b34f8e8633f4e11540ab6f6d8e9375b",
-        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "143283598bd6effa5397635c6e334a3c94562d2f21a72e359c8be5a25148986a",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "e5e1c9ff4816e644dbdd483ce994706593f8142041345739d39fb18dc26107cc",
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "b173910b69674b47ce0494f66f627525fd7d405b382fe19d47a141c64ba86a70"
       }
     }
@@ -14040,8 +14040,8 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "9102eba0aba059b0e4a8f55a4fa9d0425071581e7cee7017035d688cc4414b35",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "c4ef0779fc9779627760ee11ad4a5c4801aa6de0ad3730f7b8115184507eab44",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
-        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "64a0cd3f6a99c88fd1e2e47776f0de836e826549e94a68275f765bda1ea877e9",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "245e0d0458c9f24616ab027c359f788d35ff6f93a6de46f100d3092e1cfe1a06",
         "designs/systems/CoopAction.md": "5df27203958cbe18c87c89d06cff92d07916dd17b9c1c60f2697a5f1a50a138b"
       }
     }
@@ -14123,8 +14123,8 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs": "ec357a43942b8a3884ecede0fdf944acc0f151735e215609aa497b8879e7cd35",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "9102eba0aba059b0e4a8f55a4fa9d0425071581e7cee7017035d688cc4414b35",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
-        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "64a0cd3f6a99c88fd1e2e47776f0de836e826549e94a68275f765bda1ea877e9",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "245e0d0458c9f24616ab027c359f788d35ff6f93a6de46f100d3092e1cfe1a06",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs": "d18da43ba7d989bcf29050cd8c00eda3effbc5e7edb94d14c77b4a3eb0325007",
         "designs/systems/CoopAction.md": "5df27203958cbe18c87c89d06cff92d07916dd17b9c1c60f2697a5f1a50a138b"
       }
@@ -14210,8 +14210,8 @@
         "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs": "0941558a54814179f04c510bef11a18244c463115132f868bb4df9782cfe1865",
         "Assets/MyAsset/Runtime/World/ExpeditionShopCatalog3D.cs": "73249131720922ee9b42d74381d27ededf9e0789fdd9953ce5b9a66bec7d72a2",
         "Assets/Tests/EditMode/ShopSystemCoreTests.cs": "d2bf7f8a22b765918a57cf74624d4c48df741ab1e94b6424fdb196ae771acb87",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
-        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "d54d54a534cdb9972399466f1078ea297a31e5ff33493d1bb001e0cb30d2969f",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "6ea644b2bdef20b472732308ab21366b8e14a9d8714e34e034ea6e47f3302b6b",
         "designs/systems/ShopSystem.md": "0de4c50ef7cd9bc4452338226599800228e821b6b40927e19b7cda81b0ba6517"
       }
     }
@@ -14262,7 +14262,7 @@
         "Assets/MyAsset/Runtime/Character/PlayerItemUse3D.cs": "00d0603650ca341ff3276e994e195fb389b68b4acf6fde3887b7195a9ff15313",
         "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "5432a1e82c18a3f991f11d2b2ff0f9aa8312d6ce3fac1432bd542ea324a6e250",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b"
       }
     }
   },
@@ -14576,7 +14576,7 @@
         "Assets/MyAsset/Runtime/World/DefeatExperience3D.cs": "43f136b284071733e4886e7a81076bf57d9a96f4c2d3ee66b98ce09744ae0c4c",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Tests/EditMode/EnemySystem_DropTableTests.cs": "f4a326109d353e330a335a46f64d17680848329df4f712be1ab4df6214e1ac70",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ef2638f53033e3b73a3eb2f33ca7539b3ad3d4e18e3bfcd31f461301e7014d2d",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "a12171c35b6fc250e1a4dd8e671ae4ea084e852d4cd6b23fb38477790bc0187e"
       }
@@ -14695,7 +14695,7 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "9102eba0aba059b0e4a8f55a4fa9d0425071581e7cee7017035d688cc4414b35",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "de953510b83db1a61ba0357c662b44893efb989c39ef32007f701865b89db1d7",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "e857632cec2db84f6ad3a9804940506ccc477b485f2d0b2bbfa020a3e5e0a492",
         "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs": "f4549d36854690fd5d2ee612362490b038ccc28ac30fb94ffab930f4c8890db1"
       }
@@ -14749,7 +14749,7 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "af0189516578328e70afb48bf93c636c6f278c24974e14f6985d574f19e7b29f",
         "Assets/Scenes/CharacterMotor3DTestScene.unity": "dc79281e025fef3516216e5024aa933418309b2d3388046eced0bbea23dad2fe",
         "Assets/Tests/PlayMode/CharacterMotor3DPlayTests.cs": "e37af9b19e5c12406c2716a788d125231d92d5609f6d5ca3108fb4e4c0f375cd",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "dbb40fa7f8b0e6d085e9d71e22eedbda8a6e5f5155ddad97ee5c5fd032057f8b",
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "49c10bb2c97699ab0f55fb844a34d6be4cd23eddf853ad53a54705583ccf98d9",
         "designs/systems/PlayerMovement.md": "5b3a1203673c6ec9e261e5b4b215c93ca3c724d9bf354935140d2d4504054e28"
       }
     }
@@ -14952,7 +14952,7 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "af0189516578328e70afb48bf93c636c6f278c24974e14f6985d574f19e7b29f",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "6bfd2628af76f968276603ededf1c0814c140e547b9b52bc74fc1fe3a99de7da",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b"
       }
     }
   },
@@ -15004,7 +15004,7 @@
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialDodge.cs": "978d913cdc8fb56e0a11b534ae1415070dca97a259069343a236c8f183744a7f",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "b24f940125b57ba1a4d01a35411b45fb3074df2d3f149effcef1f18e3df70f9d",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs": "d807c02264e36a9618f02cdf947dbb4b1c9447af874f7da0ee93d734bd3f79b0",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "4f189edcabd70598aeffffaf163d6766799136bea38736efcfb54ad6c6defd87",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "0ff62a504fe3ae995b09f1f5e84eb61d91662eaf8060515149894e1534452d8b",
         "designs/systems/EquipmentSystem.md": "535294bc706f0a3a23f7597e5a132e963ae4dbf65b24a24e3c3e5bbbb83408a0"
       }
     }
@@ -15080,7 +15080,7 @@
         "Assets/Tests/EditMode/CharacterStatsSystemTests.cs": "86a16d3cde930257cdd889016227ee1f0877cf61f2ccb3dc7fcd3ccda7474a1c",
         "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs": "79b23471dddcc51d7bb35e959d599418f77f5d693d790c51e17ba27cc616bd29",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "de953510b83db1a61ba0357c662b44893efb989c39ef32007f701865b89db1d7",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "4f189edcabd70598aeffffaf163d6766799136bea38736efcfb54ad6c6defd87",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "0ff62a504fe3ae995b09f1f5e84eb61d91662eaf8060515149894e1534452d8b",
         "designs/systems/EquipmentSystem.md": "535294bc706f0a3a23f7597e5a132e963ae4dbf65b24a24e3c3e5bbbb83408a0"
       }
     }
@@ -15130,7 +15130,7 @@
         "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "baa464ed14c674a0436b879494de94ab431c17b0d89181e6461bfdb205d7ea74",
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "5aa083156e29777b0fc89d02d47ba3b12fdad88d6ca5e69d6e9eb7b025d6825d",
         "Assets/MyAsset/Runtime/GameManager.cs": "e817f9e7eb6dd58a31c92a4a4a34ff347a4cb16d77d2bc09098453f2e58d4d89",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "4f189edcabd70598aeffffaf163d6766799136bea38736efcfb54ad6c6defd87",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "0ff62a504fe3ae995b09f1f5e84eb61d91662eaf8060515149894e1534452d8b",
         "designs/systems/EquipmentSystem.md": "535294bc706f0a3a23f7597e5a132e963ae4dbf65b24a24e3c3e5bbbb83408a0"
       }
     }
@@ -15183,7 +15183,7 @@
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "3cdec032a14377ce642b2d5e58d08561684879454d154385fe3e2ca062189ebd",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "af0189516578328e70afb48bf93c636c6f278c24974e14f6985d574f19e7b29f",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "63c56322b560820907b16da4c8336f0d6a2163505e388347a6aa98bd40f58496"
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "54e5ce1abed721515c338e487458e5b6275b9d8ea7b144f8cb2a551294bf5d6f"
       }
     }
   },
@@ -15252,8 +15252,8 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "3cdec032a14377ce642b2d5e58d08561684879454d154385fe3e2ca062189ebd",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "af0189516578328e70afb48bf93c636c6f278c24974e14f6985d574f19e7b29f",
         "Assets/Tests/EditMode/ActionExecutionAuthoredChargeTests.cs": "0d1e20ef89c236811496d59f01169c5b6473ca760ada7c7d0faf67b2006c942c",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "63c56322b560820907b16da4c8336f0d6a2163505e388347a6aa98bd40f58496",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "4f189edcabd70598aeffffaf163d6766799136bea38736efcfb54ad6c6defd87"
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "54e5ce1abed721515c338e487458e5b6275b9d8ea7b144f8cb2a551294bf5d6f",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "0ff62a504fe3ae995b09f1f5e84eb61d91662eaf8060515149894e1534452d8b"
       }
     }
   },
@@ -15301,7 +15301,7 @@
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3e5c1762d9ebaece234ddd6367f52bfb21c19a67d6a7b2c633c90fd93af556f0",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "346cab173ffedcecfea561cbbca428d24039344bada977e8cb0615a847363616",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "af0189516578328e70afb48bf93c636c6f278c24974e14f6985d574f19e7b29f",
-        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "4f189edcabd70598aeffffaf163d6766799136bea38736efcfb54ad6c6defd87"
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs": "0ff62a504fe3ae995b09f1f5e84eb61d91662eaf8060515149894e1534452d8b"
       }
     }
   },
@@ -15519,7 +15519,7 @@
         "Assets/Tests/EditMode/CharacterStatsSystemTests.cs": "86a16d3cde930257cdd889016227ee1f0877cf61f2ccb3dc7fcd3ccda7474a1c",
         "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs": "79b23471dddcc51d7bb35e959d599418f77f5d693d790c51e17ba27cc616bd29",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "de953510b83db1a61ba0357c662b44893efb989c39ef32007f701865b89db1d7",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "a12171c35b6fc250e1a4dd8e671ae4ea084e852d4cd6b23fb38477790bc0187e",
         "designs/systems/LevelUpSystem.md": "8a3747f6da757594fa48cd124cd525d3542490f927bd0d826a876a00e7eb3053"
       }
@@ -15591,7 +15591,7 @@
         "Assets/Tests/EditMode/CharacterStatsSystemTests.cs": "86a16d3cde930257cdd889016227ee1f0877cf61f2ccb3dc7fcd3ccda7474a1c",
         "Assets/Tests/EditMode/EquipmentDerivedStatsTests.cs": "79b23471dddcc51d7bb35e959d599418f77f5d693d790c51e17ba27cc616bd29",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "de953510b83db1a61ba0357c662b44893efb989c39ef32007f701865b89db1d7",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "a12171c35b6fc250e1a4dd8e671ae4ea084e852d4cd6b23fb38477790bc0187e",
         "designs/systems/LevelUpSystem.md": "8a3747f6da757594fa48cd124cd525d3542490f927bd0d826a876a00e7eb3053"
       }
@@ -15936,7 +15936,7 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionPointerInput.cs": "366d44163d98e10cdeffca606f5d935eb635b67fe93e9901a19797a03d66f67d",
         "Assets/MyAsset/Runtime/UI/ExpeditionSquadPanel.cs": "c8abaef09dafd628db520127041def3d38d2ac42e90be66c111c378d459d8a93",
         "Assets/MyAsset/Runtime/World/ExpeditionReinforcementDrill3D.cs": "17cb4c4475f16894295be34f4ae4afbac309ad6962d9c9516ed5b0c790c6f769",
-        "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs": "f8b177613f57f4c1a98223079e6e2df3e5ba4214a78c5d8cd4adc2abfe445ca9",
+        "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs": "13ad0077fba4de298fe8dd07b459b21fb2372706dd322481a627b7b904b4f504",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs": "abbdae95f1d03863527b8a0750ab9cd18989ef52038b016ca8de342897c43429"
       }
     }
@@ -16052,7 +16052,7 @@
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "b173910b69674b47ce0494f66f627525fd7d405b382fe19d47a141c64ba86a70",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.PassageSafety.cs": "ce0f0fd60960c012c2f472f04023b12af9af6f99274e1071cb67c0152715540e",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.BoundaryStay.cs": "21643fb11a44bea468fe53d46adbd8c974b0c78c93c3add810eaad493735f382"
       }
     }
@@ -16120,7 +16120,7 @@
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Scenes/StreamingAreaA3DTestScene.unity": "d00c8ff521f891d1e6bdc8d1a32ae4a2e5f66315a64dc33179143bbb8227516b",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.PassageSafety.cs": "ce0f0fd60960c012c2f472f04023b12af9af6f99274e1071cb67c0152715540e",
-        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "e1590014335fd9c9496012eb531e53889889fddb1fafadd5e26a5a1d26e8f570"
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "47095621ea83c36d24c698df04bbd8a3b315a451d922dc7d3d6d3b0c0888c810"
       }
     }
   },
@@ -16169,7 +16169,7 @@
         "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs": "d3c23b6e3cf558165119130c30c07f080c5dad37de2fdc969c1ded768cdf9375",
         "Assets/MyAsset/Runtime/World/ExpeditionFastTravelPoint3D.cs": "8938eddee47cf5952c6c8c90030dedd3e6770690a08c77e38e95e32ed2d69ae5",
         "Assets/Tests/PlayMode/ExpeditionFastTravel3DPlayTests.cs": "0e1b0d61817e93bf839f22a46128421310571807a29d31fde0ebcc6df06d3e88",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b"
       }
     }
   },
@@ -16227,7 +16227,7 @@
         "Assets/MyAsset/Data/PlayerInfo.asset": "5e28c3f72629909532b53a237309213490f45632c090678b1a64db64db45ba3a",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "3e5c1762d9ebaece234ddd6367f52bfb21c19a67d6a7b2c633c90fd93af556f0",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
-        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "dbb40fa7f8b0e6d085e9d71e22eedbda8a6e5f5155ddad97ee5c5fd032057f8b",
+        "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "49c10bb2c97699ab0f55fb844a34d6be4cd23eddf853ad53a54705583ccf98d9",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.PassageSafety.cs": "ce0f0fd60960c012c2f472f04023b12af9af6f99274e1071cb67c0152715540e"
       }
     }
@@ -16336,8 +16336,8 @@
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "bee66323b337a090db3e3a239837e3bf70a8fb78c07f4b564889b2d69414ec2e",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "fb2f0695358598d6bee820f0f90f515ce2042d49a90443c339d1816dbeafa263",
-        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "e1590014335fd9c9496012eb531e53889889fddb1fafadd5e26a5a1d26e8f570",
-        "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "46ae7b3ab63610499dc18f684c62a898fc66d94f4f1d01bcb2c50318f37828a5"
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "47095621ea83c36d24c698df04bbd8a3b315a451d922dc7d3d6d3b0c0888c810",
+        "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "458cbe35dcd9b80dcf4868556202f6f058356f443c119a754a8253448e535e0c"
       }
     }
   },
@@ -16385,8 +16385,8 @@
         "Assets/MyAsset/Core/Save/SaveManager.cs": "d3d152b8068a7c5e95fbc21fb3f6ef0df85c8ca977c5e0e6e0f12a9c44015240",
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "bee66323b337a090db3e3a239837e3bf70a8fb78c07f4b564889b2d69414ec2e",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "fb2f0695358598d6bee820f0f90f515ce2042d49a90443c339d1816dbeafa263",
-        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "e1590014335fd9c9496012eb531e53889889fddb1fafadd5e26a5a1d26e8f570",
-        "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "46ae7b3ab63610499dc18f684c62a898fc66d94f4f1d01bcb2c50318f37828a5"
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "47095621ea83c36d24c698df04bbd8a3b315a451d922dc7d3d6d3b0c0888c810",
+        "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "458cbe35dcd9b80dcf4868556202f6f058356f443c119a754a8253448e535e0c"
       }
     }
   },
@@ -16428,7 +16428,7 @@
         "Assets/MyAsset/Core/Actions/ActionExecutionSystem.Groups.cs": "0ef6d1cd810dde290510bd379001bc4a025bc69864b27270aa8eaebffb4d6167",
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "d1cf32f88e1f12108bfc0df45b81c4ca899ca1f3e4f11a4937d4b4c60d00a6ec",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs": "ec357a43942b8a3884ecede0fdf944acc0f151735e215609aa497b8879e7cd35",
-        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "64a0cd3f6a99c88fd1e2e47776f0de836e826549e94a68275f765bda1ea877e9"
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "245e0d0458c9f24616ab027c359f788d35ff6f93a6de46f100d3092e1cfe1a06"
       }
     }
   },
@@ -16471,7 +16471,7 @@
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "2f1cdf22d401614ed455e2708e4b75ad50eaa8f5b327878056520c15922143e4",
         "Assets/MyAsset/Runtime/Character/PlayerProgression3D.cs": "7cd677b449d2f5ee7c0dfa4cd0b13802cf5a38e6095a7f1ce029474f04f60cc8",
         "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs": "7072ee93863d9a7df3d3062954913e75be88f7727e5578268fde20cb7c3455c6",
-        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "d54d54a534cdb9972399466f1078ea297a31e5ff33493d1bb001e0cb30d2969f",
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "6ea644b2bdef20b472732308ab21366b8e14a9d8714e34e034ea6e47f3302b6b",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "a12171c35b6fc250e1a4dd8e671ae4ea084e852d4cd6b23fb38477790bc0187e"
       }
     }
@@ -17010,7 +17010,7 @@
       "notes": "[P2][性能] 遠征の反射盾連携は接続済み。8e49bddの静的確認。ExpeditionMock3DScene.unity:6137 の持続5秒が終わり最後の盾が無効になると ProjectileReflectionShield3D.cs:196–199 が共有画像を破棄。次の発動で同:217–244 がColor32[9216]（配列本体36 KiB）、9,216回の平方根、Texture2D・Spriteの生成とGPU転送を繰り返す。実フレーム時間は未計測。画像をアセット化するか適切な存続期間で再利用し、期限切れを挟む2回目以降の発動で画像再生成がなく、反射、重複発動、盾やシーン退出時の解放が保たれることを確認する。\n\n【性能改修 #237・再検証】 前の盾が期限切れになった後の再発動を比較し、同じSpriteとTextureの再利用、最後の使用区画の解放、反射と重複発動を検証した。 比較条件と測定値は docs/reports/experiments/2026-12-03_expedition-performance.md に記録。 実行 PlayMode PlayMode.8HvSvV24。回帰・計測試験 ProjectileReflection3D_ReusesArtAfterExpiryAndReleasesItWithTheLastCastingRoom、ProjectileReflection3D_RecastStaysActiveAfterPreviousShieldIsDestroyed、ProjectileReflection3D_FastHomingShotKeepsCapturedDamageAndHitsItsOriginalShooter、ProjectileReflection3D_ProfilesArtAcrossExpiredCasts。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileReflectionShield3D.cs": "8b5b10277613c4fb489b38463b66218617f46e77c8aaaa2f073b60095d8bd5de",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileReflection.cs": "d18da43ba7d989bcf29050cd8c00eda3effbc5e7edb94d14c77b4a3eb0325007",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileVisuals.cs": "9fe0d6698c09b05559ca3a375182c2d5e4813cb265a926be6fba123efbbeeaf3"
       }
@@ -17208,10 +17208,10 @@
         "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "c4ef0779fc9779627760ee11ad4a5c4801aa6de0ad3730f7b8115184507eab44",
         "Assets/Tests/PlayMode/CoopWarpLanding3DPlayTests.cs": "a14980ce6ccb9e60e6b90b75aa27482217f0e710296f224638522397609c9042",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "de953510b83db1a61ba0357c662b44893efb989c39ef32007f701865b89db1d7",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.Warp.cs": "dcf53da28367d7b61551e32b5607d2d8e20b7e0895f9306f96a7ba54e21ab7ec",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.WarpJump.cs": "62003aa74cff8963ac34dd2d002180a9ab6c7207d65878fec8541408b5647026",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "63c56322b560820907b16da4c8336f0d6a2163505e388347a6aa98bd40f58496"
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "54e5ce1abed721515c338e487458e5b6275b9d8ea7b144f8cb2a551294bf5d6f"
       }
     }
   },
@@ -17289,7 +17289,7 @@
         "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "c4ef0779fc9779627760ee11ad4a5c4801aa6de0ad3730f7b8115184507eab44",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "de953510b83db1a61ba0357c662b44893efb989c39ef32007f701865b89db1d7",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.Warp.cs": "dcf53da28367d7b61551e32b5607d2d8e20b7e0895f9306f96a7ba54e21ab7ec",
-        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "64a0cd3f6a99c88fd1e2e47776f0de836e826549e94a68275f765bda1ea877e9"
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "245e0d0458c9f24616ab027c359f788d35ff6f93a6de46f100d3092e1cfe1a06"
       }
     }
   },
@@ -17370,7 +17370,7 @@
         "Assets/Tests/EditMode/SaveSystemCoreTests.cs": "e974e44932989b17b380bfd5a31d4f393e501c0f165ee242980ef9b45b5248b3",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "7891c3a12303f91b6f4cb98ff06365d2c4f01062e1f25b6d4aaa8e9b9b15dbd5",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterPlayerLock.cs": "851401e9a34290e32e8da9c33a10291646d1171a266b4a9453c4db70199a578f",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "63c56322b560820907b16da4c8336f0d6a2163505e388347a6aa98bd40f58496"
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "54e5ce1abed721515c338e487458e5b6275b9d8ea7b144f8cb2a551294bf5d6f"
       }
     }
   },
@@ -17433,9 +17433,9 @@
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Scenes/StreamingAreaB3DTestScene.unity": "8d9a46bddb0d2bbcc0e9633b7e02c582c602f4ca689310744cf35cc5de0e2cda",
         "Assets/Tests/EditMode/LevelStreamingRuntimeTests.cs": "8b5236e671c1714704c4355a172e7a60d2d72e1d7ab770ac98758be1dc94ccbf",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.BoundaryStay.cs": "21643fb11a44bea468fe53d46adbd8c974b0c78c93c3add810eaad493735f382",
-        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "e1590014335fd9c9496012eb531e53889889fddb1fafadd5e26a5a1d26e8f570"
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "47095621ea83c36d24c698df04bbd8a3b315a451d922dc7d3d6d3b0c0888c810"
       }
     }
   },
@@ -17490,7 +17490,7 @@
         "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs": "7d75314360e0a1250104063cc195101f3e956aaffe744a58acfedae1513d7960",
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "b173910b69674b47ce0494f66f627525fd7d405b382fe19d47a141c64ba86a70",
         "Assets/Tests/EditMode/LevelStreamingRuntimeTests.cs": "8b5236e671c1714704c4355a172e7a60d2d72e1d7ab770ac98758be1dc94ccbf",
-        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "e1590014335fd9c9496012eb531e53889889fddb1fafadd5e26a5a1d26e8f570"
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "47095621ea83c36d24c698df04bbd8a3b315a451d922dc7d3d6d3b0c0888c810"
       }
     }
   },
@@ -17537,7 +17537,7 @@
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "b173910b69674b47ce0494f66f627525fd7d405b382fe19d47a141c64ba86a70",
         "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs": "abab2bf050862a2e617a531cfd459f882c6f76dc72d433b25d086f3a38d21676",
-        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "e1590014335fd9c9496012eb531e53889889fddb1fafadd5e26a5a1d26e8f570",
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "47095621ea83c36d24c698df04bbd8a3b315a451d922dc7d3d6d3b0c0888c810",
         "Assets/Tests/PlayMode/LevelStreamingControllerFallbackTests.cs": "478008da56e8bac3d2cbd594fa616735237a80563cf0c8c4e797090e49606ed8"
       }
     }
@@ -17739,7 +17739,7 @@
         "Assets/MyAsset/Core/Actions/AttackExecutionSettings.cs": "39601ea8376ab8cdb23eb22eabd3e0d206ab1b5a452ddbf23cd23c1b96aa9e0f",
         "Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs": "1e1a0d2193f5f7b91c1133cf452f79f5f7a11ab12d7ea1f307bf7418d0177f02",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "346cab173ffedcecfea561cbbca428d24039344bada977e8cb0615a847363616",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "63c56322b560820907b16da4c8336f0d6a2163505e388347a6aa98bd40f58496",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "54e5ce1abed721515c338e487458e5b6275b9d8ea7b144f8cb2a551294bf5d6f",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.AttackPresentation.cs": "374b0c26c12b58521ec905d93834ae51cb7d60ce6363cdcd943404ae1aae6540"
       }
     }
@@ -17916,7 +17916,7 @@
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "d491b24c5e8f4d3cbe9d5d189e9585b1a57cd09ccc7a55c2b4b5225041d7161d",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Scenes/ExpeditionQuest3DTestScene.unity": "1b753f315a0e3a5992ea33344246d214a069ff752696934cd2c71532246374f0",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "e857632cec2db84f6ad3a9804940506ccc477b485f2d0b2bbfa020a3e5e0a492",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ef2638f53033e3b73a3eb2f33ca7539b3ad3d4e18e3bfcd31f461301e7014d2d",
         "Assets/Tests/PlayMode/ExpeditionSummonLifecycleProfile.cs": "8125bd2201bceeb22816efc1148b17a04c340e66d817566023181f2105dff1ce"
@@ -18361,7 +18361,7 @@
         "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "b173910b69674b47ce0494f66f627525fd7d405b382fe19d47a141c64ba86a70",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Tests/PlayMode/AddressablePreloadScopeTests.cs": "5995df615f2a5d6181d0dfbbc9021fe247b5e2ee942a3fc682e2690538654ed1",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Addressables.cs": "ed1dcab541d3158b7a08575163e42ff9de39cf556f719784e9b67b52e1e7fe3e",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Addressables.cs": "1ffb3d48a9c6ae56634515ce3e5e4299865f9dc076cf605a5479d6e55dd7ee0c",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.StageOwnership.cs": "df65e8c59eccd4f67750e832b9c23e365e1262a19c28e0391c4c967736399c1e"
       }
     }
@@ -18442,7 +18442,7 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "98ccd1aeb0feda1d040c2f689934cc17b35a1b717c56a461135cfc4ffe2e4744",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Tests/PlayMode/AddressablePreloadScopeTests.cs": "5995df615f2a5d6181d0dfbbc9021fe247b5e2ee942a3fc682e2690538654ed1",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Addressables.cs": "ed1dcab541d3158b7a08575163e42ff9de39cf556f719784e9b67b52e1e7fe3e",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Addressables.cs": "1ffb3d48a9c6ae56634515ce3e5e4299865f9dc076cf605a5479d6e55dd7ee0c",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.StageOwnership.cs": "df65e8c59eccd4f67750e832b9c23e365e1262a19c28e0391c4c967736399c1e"
       }
     }
@@ -18548,7 +18548,7 @@
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "b24f940125b57ba1a4d01a35411b45fb3074df2d3f149effcef1f18e3df70f9d",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "29618b6c6ba64f1cb80ead1c0007b432d7db8133a9ee6c735f9022652acebc28",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "6bfd2628af76f968276603ededf1c0814c140e547b9b52bc74fc1fe3a99de7da",
-        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "64a0cd3f6a99c88fd1e2e47776f0de836e826549e94a68275f765bda1ea877e9"
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "245e0d0458c9f24616ab027c359f788d35ff6f93a6de46f100d3092e1cfe1a06"
       }
     }
   },
@@ -18757,7 +18757,7 @@
         "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "e70ca5355a7104888852fda136f4f1514db50c6d59a0617e1c9902bfb27bbe7d",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs": "67f47447b9fe37af589749e0cbcd36a7f8c94d0785ed8b52978c9b69830f5938",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b"
       }
     }
   },
@@ -18861,7 +18861,7 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs": "ec357a43942b8a3884ecede0fdf944acc0f151735e215609aa497b8879e7cd35",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "16ca0acfd81e349838d0f3b9c4e2f2af1b36d158789e90766463ee616f2c850c",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "7891c3a12303f91b6f4cb98ff06365d2c4f01062e1f25b6d4aaa8e9b9b15dbd5",
-        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "64a0cd3f6a99c88fd1e2e47776f0de836e826549e94a68275f765bda1ea877e9"
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "245e0d0458c9f24616ab027c359f788d35ff6f93a6de46f100d3092e1cfe1a06"
       }
     }
   },
@@ -18942,9 +18942,9 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "9102eba0aba059b0e4a8f55a4fa9d0425071581e7cee7017035d688cc4414b35",
         "Assets/MyAsset/Runtime/UI/GroupBattleHud3D.cs": "4d5e0a0d49748a6a5b05efa5d756043f3eebbb967fad232f237cd594a8c05c23",
         "Assets/Tests/EditMode/PlayerCombatLoadoutSelectionTests.cs": "c4ef0779fc9779627760ee11ad4a5c4801aa6de0ad3730f7b8115184507eab44",
-        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "143283598bd6effa5397635c6e334a3c94562d2f21a72e359c8be5a25148986a",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "e5e1c9ff4816e644dbdd483ce994706593f8142041345739d39fb18dc26107cc",
         "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.Loadout.cs": "84240beeb30111dab660e601913a3234a614ba7962cc1f573f30692d303a407a",
-        "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "46ae7b3ab63610499dc18f684c62a898fc66d94f4f1d01bcb2c50318f37828a5"
+        "Assets/Tests/PlayMode/PlayerFieldOrderInput3DPlayTests.cs": "458cbe35dcd9b80dcf4868556202f6f058356f443c119a754a8253448e535e0c"
       }
     }
   },
@@ -19129,8 +19129,8 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "0c51afd6c5c9a257ab522bc5af5624fbf375b58f6e6e52d807a77d1574f368df",
         "Assets/MyAsset/UI/HUD/ExpeditionHud.uxml": "0f56f0b4ee28e9e5655ee6c80c492f7e7b91aacbec1fc803136a8753e8f3c87a",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "aac72bb5ad03688148ca8904902eddd2531be51f773c1eb82647ca0cade825d0",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "1f3c28b812e7f52545da47d272c05127875177d17cebb437790cb7f920e2de5d",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "7995f92a414d705fed20af8c08b30b080b69101e30762384184825423f8c1134"
       }
     }
@@ -19175,8 +19175,8 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "0c51afd6c5c9a257ab522bc5af5624fbf375b58f6e6e52d807a77d1574f368df",
         "Assets/MyAsset/UI/HUD/ExpeditionHud.uxml": "0f56f0b4ee28e9e5655ee6c80c492f7e7b91aacbec1fc803136a8753e8f3c87a",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "aac72bb5ad03688148ca8904902eddd2531be51f773c1eb82647ca0cade825d0",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "1f3c28b812e7f52545da47d272c05127875177d17cebb437790cb7f920e2de5d",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b"
       }
     }
   },
@@ -19232,9 +19232,9 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs": "ec357a43942b8a3884ecede0fdf944acc0f151735e215609aa497b8879e7cd35",
         "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "0c51afd6c5c9a257ab522bc5af5624fbf375b58f6e6e52d807a77d1574f368df",
         "Assets/MyAsset/UI/HUD/ExpeditionHud.uxml": "0f56f0b4ee28e9e5655ee6c80c492f7e7b91aacbec1fc803136a8753e8f3c87a",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "aac72bb5ad03688148ca8904902eddd2531be51f773c1eb82647ca0cade825d0",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
-        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "64a0cd3f6a99c88fd1e2e47776f0de836e826549e94a68275f765bda1ea877e9"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "1f3c28b812e7f52545da47d272c05127875177d17cebb437790cb7f920e2de5d",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "245e0d0458c9f24616ab027c359f788d35ff6f93a6de46f100d3092e1cfe1a06"
       }
     }
   },
@@ -19285,8 +19285,8 @@
         "Assets/MyAsset/UI/HUD/ExpeditionHud.uxml": "0f56f0b4ee28e9e5655ee6c80c492f7e7b91aacbec1fc803136a8753e8f3c87a",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "fda0e4607276873678fb5e1caf87d8284eb41146d83f1718698a8066d8b223fc",
         "Assets/Tests/PlayMode/BossEncounter3DPlayTests.cs": "bd020b5fc00b582d3f96792887b170a4bbb1964736ecbb32f278653941ace2bd",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "aac72bb5ad03688148ca8904902eddd2531be51f773c1eb82647ca0cade825d0",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "1f3c28b812e7f52545da47d272c05127875177d17cebb437790cb7f920e2de5d",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b"
       }
     }
   },
@@ -19342,9 +19342,9 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "0c51afd6c5c9a257ab522bc5af5624fbf375b58f6e6e52d807a77d1574f368df",
         "Assets/MyAsset/Runtime/UI/GroupBattleHud3D.cs": "4d5e0a0d49748a6a5b05efa5d756043f3eebbb967fad232f237cd594a8c05c23",
         "Assets/MyAsset/UI/HUD/ExpeditionHud.uxml": "0f56f0b4ee28e9e5655ee6c80c492f7e7b91aacbec1fc803136a8753e8f3c87a",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "aac72bb5ad03688148ca8904902eddd2531be51f773c1eb82647ca0cade825d0",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764",
-        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "143283598bd6effa5397635c6e334a3c94562d2f21a72e359c8be5a25148986a"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "1f3c28b812e7f52545da47d272c05127875177d17cebb437790cb7f920e2de5d",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "e5e1c9ff4816e644dbdd483ce994706593f8142041345739d39fb18dc26107cc"
       }
     }
   },
@@ -19415,7 +19415,7 @@
         "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.Menu.cs": "9855edc50b1cf97d8703c4b9155e0409c1763945dfef3f48cde8fb7262aacc71",
         "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs": "d3c23b6e3cf558165119130c30c07f080c5dad37de2fdc969c1ded768cdf9375",
         "Assets/Tests/PlayMode/ExpeditionFastTravel3DPlayTests.cs": "0e1b0d61817e93bf839f22a46128421310571807a29d31fde0ebcc6df06d3e88",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FastTravelOwnership.cs": "8c94f5226edc34e6de62c685daeb0d874a5de1f3f3a6ec28988652c4b9afbb52"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FastTravelOwnership.cs": "f02c4df731c30f493fc1bb18196b79b3d54178654d9f3d27f8c3eb5b563dfb5f"
       }
     }
   },
@@ -19552,8 +19552,8 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "98ccd1aeb0feda1d040c2f689934cc17b35a1b717c56a461135cfc4ffe2e4744",
         "Assets/MyAsset/UI/ExpeditionWorldMap.uxml": "96ff050e8b1bf2b7161b0b8f71e54472d6b432f5c0181f6857f8e1f80fa152db",
         "Assets/Tests/EditMode/MapSystemMinimapTests.cs": "2a9647d798365a62c0b5d1fc0047a2a60dab90c3862817c7e561bd2c2077e2b9",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "aac72bb5ad03688148ca8904902eddd2531be51f773c1eb82647ca0cade825d0",
-        "Assets/Tests/PlayMode/PlayerCharacterInput3DPlayTests.cs": "2efaa333328daf3d939fcbe1ab0fbbbb3dd2c3bda5b90d9c9d4f24a7a9a8c906",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "1f3c28b812e7f52545da47d272c05127875177d17cebb437790cb7f920e2de5d",
+        "Assets/Tests/PlayMode/PlayerCharacterInput3DPlayTests.cs": "baaf0f3dcff26d6f0a8bc55778b998228f9e2e7a332539cab81dac49fa9268b5",
         "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs": "0da6cad890fca440f69f039cc524fb56a63b992d62775fd96fcf3e1b859c6843"
       }
     }
@@ -19662,7 +19662,7 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs": "6b6a06a42e1a3cf10c923643b3a59a0c211daec905e7bf6e14508a324ab5395d",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "9102eba0aba059b0e4a8f55a4fa9d0425071581e7cee7017035d688cc4414b35",
         "Assets/Tests/PlayMode/ExpeditionConfigPanel3DPlayTests.cs": "dec8dbab6b5bc50200e1a5d38d9939c8a7d07814be631fa9b8ce7821d15027e3",
-        "Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs": "3659c88f2c99ebdfb83119108496d4d7d6288a395b7e816edfff377934df7741"
+        "Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs": "7d452c4ebeb4b2f7a4aaf772b414e98a9e6c4591cf0b87aea98e503faac4e84d"
       }
     }
   },
@@ -19830,9 +19830,9 @@
         "Assets/MyAsset/UI/ExpeditionInventoryPage.uxml": "632f9455bb0b77f41931b2f8888721b6597943997fee288a2c63b2defcd14603",
         "Assets/MyAsset/UI/ExpeditionInventoryRow.uxml": "57020d07c1e3f2f9ed2844b2c6588a94836b5ac0f38db8bcb0b4bba9c091f27e",
         "Assets/Tests/EditMode/ExpeditionItemPresentationCatalogTests.cs": "c2f5b8c56bad04ef89090af9c6d4595c45c2dbbfc66191de2c3fe9901658f2f0",
-        "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs": "f8b177613f57f4c1a98223079e6e2df3e5ba4214a78c5d8cd4adc2abfe445ca9",
+        "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs": "13ad0077fba4de298fe8dd07b459b21fb2372706dd322481a627b7b904b4f504",
         "Assets/Tests/PlayMode/ExpeditionInventory3DPlayTests.cs": "81025dc877bc41453ddc0cd908a150a8f94d0118a685f8489f46132a4d28f8ff",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "290d11e68340264880fe704ad6d8b78bcd5c7370d25edca85987fccbe94a6764"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b"
       }
     }
   },
@@ -20656,8 +20656,8 @@
         "Assets/Tests/EditMode/AICore_ModeControllerTests.cs": "f1588029df6028a6d2a6e37c066989f5cad5e05811abce4042ee5dbc22a721e8",
         "Assets/Tests/EditMode/ActionExecutionTests.cs": "dbd095115ae525451b5e35b260f04044d390a897e60441bdc4b8e1b9b58f858a",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "29618b6c6ba64f1cb80ead1c0007b432d7db8133a9ee6c735f9022652acebc28",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "c0fb236a4b5c62b1a2cf11475b86450512694ea374be124c777b8486809a7bc5",
-        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "64a0cd3f6a99c88fd1e2e47776f0de836e826549e94a68275f765bda1ea877e9"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
+        "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "245e0d0458c9f24616ab027c359f788d35ff6f93a6de46f100d3092e1cfe1a06"
       }
     }
   },

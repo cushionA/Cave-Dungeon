@@ -11,7 +11,7 @@ namespace Game.Tests.PlayMode
 {
     public class PlayerCharacterInput3DPlayTests
     {
-        private readonly InputTestFixture _devices = new InputTestFixture();
+        private readonly InputTestFixture _devices = new ProjectWideInputTestFixture();
         private Scene _previousScene;
         private Scene _testScene;
         private InputActionAsset _actions;

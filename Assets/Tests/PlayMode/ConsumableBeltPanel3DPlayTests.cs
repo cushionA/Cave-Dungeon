@@ -20,7 +20,7 @@ namespace Game.Tests.PlayMode
         private const int k_Potion = 0;
         private const int k_Unowned = 1;
         private readonly List<Object> _assets = new List<Object>();
-        private readonly InputTestFixture _inputDevices = new InputTestFixture();
+        private readonly InputTestFixture _inputDevices = new ProjectWideInputTestFixture();
         private GameObject _knight;
         private GameObject _hud;
         private bool _mockDevices;

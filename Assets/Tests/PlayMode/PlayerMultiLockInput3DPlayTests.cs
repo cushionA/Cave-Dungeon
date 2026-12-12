@@ -17,7 +17,7 @@ namespace Game.Tests.PlayMode
     public sealed class PlayerMultiLockInput3DPlayTests
     {
         private const int k_ActorLayer = 8;
-        private readonly InputTestFixture _devices = new InputTestFixture();
+        private readonly InputTestFixture _devices = new ProjectWideInputTestFixture();
         private readonly List<Object> _assets = new List<Object>();
         private InputActionAsset _actions;
         private Scene _previousScene;

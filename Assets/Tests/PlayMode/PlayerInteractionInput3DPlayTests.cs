@@ -16,7 +16,7 @@ namespace Game.Tests.PlayMode
 {
     public sealed class PlayerInteractionInput3DPlayTests
     {
-        private readonly InputTestFixture _devices = new InputTestFixture();
+        private readonly InputTestFixture _devices = new ProjectWideInputTestFixture();
         private readonly List<NpcInteraction3D> _activated = new List<NpcInteraction3D>();
         private Scene _scene;
         private Scene _otherScene;

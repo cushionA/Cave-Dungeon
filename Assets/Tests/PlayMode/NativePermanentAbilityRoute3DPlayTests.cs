@@ -18,7 +18,7 @@ namespace Game.Tests.PlayMode
     {
         private const string k_ScenePath = "Assets/Scenes/CharacterMotor3DTestScene.unity";
         private static readonly Vector3 k_GateApproach = new Vector3(4.4f, 0.12f, -0.55f);
-        private readonly InputTestFixture _devices = new();
+        private readonly InputTestFixture _devices = new ProjectWideInputTestFixture();
         private readonly List<InputActionAsset> _actions = new();
         private Scene _scene;
         private Keyboard _keyboard;

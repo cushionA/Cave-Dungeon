@@ -18,7 +18,7 @@ namespace Game.Tests.PlayMode
         public IEnumerator AuthoredTravelPoint_OnlyAnExpeditionOwnedPassageCanOpenAndRecordAVisit()
         {
             const string deepMineVisit = "expedition.fast-travel.visited.expedition.mock.deep-mine";
-            _pickupDevices = new InputTestFixture();
+            _pickupDevices = new ProjectWideInputTestFixture();
             _pickupDevices.Setup();
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
             Mouse mouse = InputSystem.AddDevice<Mouse>();
