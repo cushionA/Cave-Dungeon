@@ -18,8 +18,23 @@ namespace Game.Core
 
         public string SaveId => "WorldItemCollection";
 
-        public static bool CanPlace(in ItemEntry item) => item.itemId >= 0 && item.count > 0 && item.maxStack > 0
-            && item.category <= ItemCategory.Flavor;
+        public static bool CanPlace(in ItemEntry item) => TryValidatePlacement(item, out _);
+
+        public static bool TryValidatePlacement(in ItemEntry item, out string error)
+        {
+            if (item.itemId < 0 || item.count <= 0 || item.maxStack <= 0 || item.category > ItemCategory.Flavor)
+            {
+                error = "must use a valid category, a non-negative item ID, a positive count and a positive stack limit.";
+                return false;
+            }
+            if (InventoryManager.IsSingleAcquisition(item.category) && item.count > 1)
+            {
+                error = "cannot grant more than 1 of a single-acquisition item.";
+                return false;
+            }
+            error = null;
+            return true;
+        }
 
         public int GetRemaining(string placementId, in ItemEntry item)
         {
@@ -37,7 +52,7 @@ namespace Game.Core
             return added;
         }
 
-        /// <summary>宝箱を操作した騎士がすでに持つ装備・技を、所持数を変えずに受領済みにする。</summary>
+        /// <summary>宝箱を操作した騎士がすでに持つ装備・技・進行鍵を、所持数を変えずに受領済みにする。</summary>
         public bool TryAcknowledgeOwnedChestItem(string placementId, in ItemEntry item)
         {
             if (string.IsNullOrWhiteSpace(placementId) || !CanPlace(item)
@@ -56,9 +71,9 @@ namespace Game.Core
             return _inventory.Add(item.itemId, item.category, Math.Min(item.count, remaining), maxStack);
         }
 
-        /// <summary>配置した装備・技をすでに所持しているか。</summary>
+        /// <summary>配置した装備・技・進行鍵をすでに所持しているか。</summary>
         public bool IsAlreadyOwnedUniqueItem(in ItemEntry item) =>
-            _inventory.HasUniqueEquipmentOrAbility(item.itemId, item.category);
+            _inventory.HasOwnedSingleAcquisitionItem(item.itemId, item.category);
 
         /// <summary>追加されなかった配置品が、通常枠の空きを必要としているか。</summary>
         public bool RejectedByRegularCapacity(in ItemEntry item) =>
