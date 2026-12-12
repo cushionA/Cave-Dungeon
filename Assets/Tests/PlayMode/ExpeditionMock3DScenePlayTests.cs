@@ -31,6 +31,7 @@ namespace Game.Tests.PlayMode
         private string _saveDirectory;
         private InputTestFixture _pickupDevices;
         private InputActionAsset _pickupActions;
+        private readonly List<InputDevice> _devicesBeforeLoad = new();
 
         [UnityTearDown]
         public IEnumerator UnloadMock()
@@ -59,7 +60,20 @@ namespace Game.Tests.PlayMode
             if (_pickupActions != null) { Object.Destroy(_pickupActions); _pickupActions = null; }
             _pickupDevices?.TearDown();
             _pickupDevices = null;
+            foreach (InputDevice device in _devicesBeforeLoad)
+            {
+                if (device.added) { InputSystem.RemoveDevice(device); }
+            }
+            _devicesBeforeLoad.Clear();
             if (Directory.Exists(_saveDirectory)) { Directory.Delete(_saveDirectory, recursive: true); }
+        }
+
+        // バッチ実行ではEditorが入力デバイスを持たない。シーンの読み込み前に加え、PlayerInputが有効化時にユーザーを作れるようにする。
+        private T AddDeviceBeforeLoad<T>() where T : InputDevice
+        {
+            T device = InputSystem.AddDevice<T>();
+            _devicesBeforeLoad.Add(device);
+            return device;
         }
 
         [UnityTest]
@@ -149,11 +163,12 @@ namespace Game.Tests.PlayMode
             Button nextCycle = cycleDocument.rootVisualElement.Q<Button>("next-cycle-open");
             Assert.IsNotNull(nextCycle);
             Assert.That(nextCycle.style.display.value, Is.EqualTo(DisplayStyle.None));
-            Assert.IsTrue(encounter.IsRunning);
+            Assert.IsFalse(encounter.IsRunning, "ボス戦はボス部屋の床に立つまで始まらない");
 
             yield return WalkForward(knight, sentinel.transform.position.z - 1.75f);
             Assert.IsTrue(knight.Motor.IsGrounded);
             Assert.That(knight.Motor.Ground.Surface.gameObject.scene, Is.EqualTo(_mock));
+            Assert.IsTrue(encounter.IsRunning);
 
             const int healingDraughtId = 4101;
             InventoryManager inventory = GameManager.Inventory;
@@ -1226,7 +1241,7 @@ namespace Game.Tests.PlayMode
             Assert.That(drill.Result.state, Is.EqualTo(ChallengeState.Failed));
             VerifyNormalGroup();
             Assert.IsFalse(GameManager.Actors.IsCurrent(retry));
-            Assert.IsTrue(boss.IsRunning);
+            Assert.That(boss.Result.state, Is.EqualTo(ChallengeState.Ready), "訓練の失敗はボス部屋の外のボス戦を始めも終えもしない");
 
             void VerifyNormalGroup()
             {
@@ -1287,7 +1302,7 @@ namespace Game.Tests.PlayMode
             input.enabled = false;
             BossEncounter3D encounter = Find<BossEncounter3D>("Cave Sentinel encounter");
             CharacterActor3D sentinel = Find<CharacterActor3D>("[PLACEHOLDER] Cave Sentinel");
-            Assert.IsTrue(encounter.IsRunning);
+            Assert.IsFalse(encounter.IsRunning);
             Assert.IsTrue(sentinel.IsAlive);
 
             LevelStreamingController streaming = GameManager.LevelStreaming;
@@ -1298,6 +1313,7 @@ namespace Game.Tests.PlayMode
             yield return WalkForward(knight, sentinel.transform.position.z - 1.75f);
             Assert.IsTrue(knight.Motor.IsGrounded);
             Assert.That(knight.Motor.Ground.Surface.gameObject.scene, Is.EqualTo(_mock));
+            Assert.IsTrue(encounter.IsRunning);
             yield return DefeatSentinel(knight, input, sentinel);
             Assert.IsFalse(sentinel.IsAlive);
             Assert.That(encounter.Result.state, Is.EqualTo(ChallengeState.Completed));
@@ -1381,6 +1397,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator AuthoredMockMerchant_WhenKnightHoldsInteract_OpensItsSampleCatalog()
         {
+            Gamepad pad = AddDeviceBeforeLoad<Gamepad>();
             yield return LoadMock();
 
             CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
@@ -1401,7 +1418,6 @@ namespace Game.Tests.PlayMode
             PlaceNear(merchant);
             Assert.IsTrue(merchant.CanInteract(knight.Actor.Hash));
 
-            Gamepad pad = InputSystem.AddDevice<Gamepad>();
             try
             {
                 input.SwitchCurrentControlScheme("Gamepad", pad);
@@ -1508,6 +1524,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator AuthoredWarp_MerchantAndEquipmentTableLeadToGamepadWarpBesideSister()
         {
+            Gamepad pad = AddDeviceBeforeLoad<Gamepad>();
             yield return LoadMock();
 
             CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
@@ -1522,7 +1539,6 @@ namespace Game.Tests.PlayMode
             var previousRouting = settings.editorInputBehaviorInPlayMode;
             var previousFocus = settings.backgroundBehavior;
             bool previousRunInBackground = Application.runInBackground;
-            Gamepad pad = InputSystem.AddDevice<Gamepad>();
             try
             {
                 // バッチ実行にはフォーカスされたGame Viewがないため、模擬パッドの入力をゲームへ送る。
@@ -1627,10 +1643,14 @@ namespace Game.Tests.PlayMode
 
             BossEncounter3D encounter = Find<BossEncounter3D>("Cave Sentinel encounter");
             CharacterActor3D sentinel = Find<CharacterActor3D>("[PLACEHOLDER] Cave Sentinel");
-            Assert.IsTrue(encounter.IsRunning);
+            Assert.IsFalse(encounter.IsRunning);
             PlaceKnight(knight, sentinel.Motor.FeetPosition + Vector3.back * 1.6f + Vector3.up * 0.04f);
-            knight.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
-            yield return new WaitForFixedUpdate();
+            for (int i = 0; i < 10 && !encounter.IsRunning; i++)
+            {
+                knight.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(encounter.IsRunning, $"ground={knight.Motor.Ground.Surface}");
             yield return DefeatSentinel(knight, controls, sentinel);
             Assert.IsFalse(sentinel.IsAlive);
             Assert.That(encounter.Result.state, Is.EqualTo(ChallengeState.Completed));

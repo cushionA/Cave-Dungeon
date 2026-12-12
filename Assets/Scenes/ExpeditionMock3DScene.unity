@@ -784,6 +784,7 @@ MonoBehaviour:
           m_BoolArgument: 0
         m_CallState: 2
   traits: 1
+  startGround: {fileID: 936288603}
   boss: {fileID: 588315226}
   bossId: test-cave-sentinel
   phases:

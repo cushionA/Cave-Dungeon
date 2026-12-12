@@ -44,6 +44,8 @@ namespace Game.Tests.PlayMode
         public IEnumerator AuthoredSquadButtons_ChangeTheDraftWithoutAttackingAndKeepFieldClicks()
         {
             using var routing = new ModalTestInput();
+            var mouse = AddDeviceBeforeLoad<Mouse>();
+            var keys = AddDeviceBeforeLoad<Keyboard>();
             yield return LoadMock(makeActive: true);
             var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
             var post = Find<NpcInteraction3D>("Drill muster post");
@@ -61,8 +63,6 @@ namespace Game.Tests.PlayMode
             Submit(root, "expedition-reinforcements");
             yield return null;
             yield return null;
-            var mouse = InputSystem.AddDevice<Mouse>();
-            var keys = InputSystem.AddDevice<Keyboard>();
             int attacks = 0;
             using IDisposable listener = GameManager.Events.OnActionExecution.Subscribe(signal =>
             {
@@ -89,6 +89,9 @@ namespace Game.Tests.PlayMode
         public IEnumerator AuthoredTacticsPost_ConsumesSaveCancelAndEditingClicksThenReturnsGameplay()
         {
             using var routing = new ModalTestInput();
+            var pad = AddDeviceBeforeLoad<Gamepad>();
+            var keys = AddDeviceBeforeLoad<Keyboard>();
+            var mouse = AddDeviceBeforeLoad<Mouse>();
             yield return LoadMock(makeActive: true);
             var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
             var post = Find<NpcInteraction3D>("Tactics post");
@@ -98,9 +101,6 @@ namespace Game.Tests.PlayMode
             Assert.AreSame(template, editor.GetComponent<UIDocument>().visualTreeAsset);
             PlaceKnight(knight, post.transform.position + new Vector3(0f, .05f, -1.2f));
             var input = knight.GetComponent<PlayerInput>();
-            var pad = InputSystem.AddDevice<Gamepad>();
-            var keys = InputSystem.AddDevice<Keyboard>();
-            var mouse = InputSystem.AddDevice<Mouse>();
             int attacks = 0;
             using IDisposable listener = GameManager.Events.OnActionExecution.Subscribe(signal =>
             {

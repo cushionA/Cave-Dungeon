@@ -26,6 +26,8 @@ namespace Game.Runtime
         [SerializeField] private bool startAutomatically = true;
         [SerializeField] private UnityEvent onCompleted = new UnityEvent();
         [SerializeField] private EncounterTraits traits;
+        [SerializeField, Tooltip("設定すると、自動開始は騎士がこの床に立ったときに行う。未設定なら騎士が部屋にいれば始める。")]
+        private Collider startGround;
 
         private readonly ChallengeRunner _runner = new ChallengeRunner();
         private ActorRef _participant;
@@ -74,7 +76,7 @@ namespace Game.Runtime
         {
             if (!startAutomatically || _runner.State != ChallengeState.Ready) { return; }
             _waitingForAutomaticStart = true;
-            if (knight != null && knight.gameObject.scene == gameObject.scene) { TryStartEncounter(knight); }
+            if (startGround == null && knight != null && knight.gameObject.scene == gameObject.scene) { TryStartEncounter(knight); }
         }
 
         protected void FixedUpdate()
@@ -87,8 +89,10 @@ namespace Game.Runtime
                     if (candidate == null) { return; }
                     var room = gameObject.scene;
                     Collider ground = candidate.Motor.Ground.Surface;
-                    if ((candidate == knight && candidate.gameObject.scene == room)
-                        || (ground != null && ground.gameObject.scene == room))
+                    bool entered = startGround != null
+                        ? ground == startGround
+                        : (candidate == knight && candidate.gameObject.scene == room) || (ground != null && ground.gameObject.scene == room);
+                    if (entered)
                     {
                         TryStartEncounter(candidate);
                     }
