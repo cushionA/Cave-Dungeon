@@ -101,6 +101,32 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ObjectKey_WhenLastComponentIsDestroyed_ReleasesLookup()
+        {
+            GameObject actorObject = new GameObject("Shared key lifetime");
+            _created.Add(actorObject);
+            CharacterActor3D actor = actorObject.AddComponent<CharacterActor3D>();
+            DamageReceiver receiver = actor.Damageable;
+            EntityId objectId = actorObject.GetEntityId();
+            int key = actor.ObjectHash;
+            Assert.That(ActorObjectKeys.TryGetKey(objectId, out int lookupKey), Is.True);
+            Assert.That(lookupKey, Is.EqualTo(key));
+            Assert.That(receiver.ObjectHash, Is.EqualTo(key));
+
+            Object.Destroy(actor);
+            yield return null;
+            Assert.That(actor == null, Is.True);
+            Assert.That(ActorObjectKeys.TryGetKey(objectId, out lookupKey), Is.True);
+            Assert.That(lookupKey, Is.EqualTo(key));
+
+            Object.Destroy(receiver);
+            yield return null;
+            Assert.That(receiver == null, Is.True);
+            Assert.That(actorObject != null, Is.True);
+            Assert.That(ActorObjectKeys.TryGetKey(objectId, out _), Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator ColliderLookup_DisableAndReenable_ReplacesBodyAndChildColliderGeneration()
         {
             CharacterActor3D character = CreateActor3D(CharacterBelong.Enemy, CharacterFeature.Minion,

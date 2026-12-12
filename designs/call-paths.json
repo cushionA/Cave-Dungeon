@@ -3424,7 +3424,7 @@
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1 Linux の PlayMode で、被弾処理が先に起動した身体のキー共有と再有効化時の登録世代更新、旧世代への命中拒否、未認識の敵との接触通知、実区画の境界通過を確認した。",
+      "notes": "Unity 6000.7.0f1 Linux の PlayMode で、被弾処理が先に起動した身体のキー共有と再有効化時の登録世代更新、旧世代への命中拒否、未認識の敵との接触通知、実区画の境界通過を確認した。 PR #366 の追加 PlayMode で、片方のコンポーネントを破棄した後のキー保持と、最後のコンポーネントを破棄した後のキー解放を確認した。",
       "verification_hashes": {
         "Assets/MyAsset/Core/GameManager/ActorRegistry.cs": "02d2d8c68279116dc14f3967ef9fb3e075d92d6342f343af29ca4fd753c11e01",
         "Assets/MyAsset/Runtime/Character/ActorObjectKeys.cs": "a56012136605ead187db0608f5343f485f8d2196dfd2cdb4fe3d85641649caef",
@@ -3433,7 +3433,7 @@
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
         "Assets/MyAsset/Runtime/GameManager.cs": "e817f9e7eb6dd58a31c92a4a4a34ff347a4cb16d77d2bc09098453f2e58d4d89",
         "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs": "84d223a428628e645481e95252f9e45f85d15657a1d49b79595b1545a699d8e2",
-        "Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs": "3fcd8411915da21ad296ecad3de10a2a8f1f14220bea03a5b82801cc0f1d9fe7",
+        "Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs": "e4ac3ba425c0c7d39462a19567df9f62b5cc0068b20cad2573a6019c3dfcfbbe",
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14",
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "e1590014335fd9c9496012eb531e53889889fddb1fafadd5e26a5a1d26e8f570"
