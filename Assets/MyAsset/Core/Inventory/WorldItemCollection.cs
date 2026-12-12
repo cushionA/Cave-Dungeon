@@ -18,9 +18,23 @@ namespace Game.Core
 
         public string SaveId => "WorldItemCollection";
 
-        public static bool CanPlace(in ItemEntry item) => item.itemId >= 0 && item.count > 0 && item.maxStack > 0
-            && item.category <= ItemCategory.Flavor
-            && (!InventoryManager.IsSingleAcquisition(item.category) || item.count == 1);
+        public static bool CanPlace(in ItemEntry item) => TryValidatePlacement(item, out _);
+
+        public static bool TryValidatePlacement(in ItemEntry item, out string error)
+        {
+            if (item.itemId < 0 || item.count <= 0 || item.maxStack <= 0 || item.category > ItemCategory.Flavor)
+            {
+                error = "must use a valid category, a non-negative item ID, a positive count and a positive stack limit.";
+                return false;
+            }
+            if (InventoryManager.IsSingleAcquisition(item.category) && item.count > 1)
+            {
+                error = "cannot grant more than 1 of a single-acquisition item.";
+                return false;
+            }
+            error = null;
+            return true;
+        }
 
         public int GetRemaining(string placementId, in ItemEntry item)
         {

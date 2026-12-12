@@ -201,9 +201,18 @@ namespace Game.Tests.EditMode
         {
             ItemEntry single = new ItemEntry { itemId = 500, category = category, count = 1, maxStack = 1 };
             ItemEntry multiple = new ItemEntry { itemId = 500, category = category, count = 2, maxStack = 1 };
+            ItemEntry invalidCount = new ItemEntry { itemId = 500, category = category, count = 0, maxStack = 1 };
 
             Assert.That(WorldItemCollection.CanPlace(single), Is.True);
+            Assert.That(WorldItemCollection.TryValidatePlacement(single, out string singleError), Is.True);
+            Assert.That(singleError, Is.Null);
+
             Assert.That(WorldItemCollection.CanPlace(multiple), Is.False);
+            Assert.That(WorldItemCollection.TryValidatePlacement(multiple, out string multipleError), Is.False);
+            Assert.That(multipleError, Is.EqualTo("cannot grant more than 1 of a single-acquisition item."));
+
+            Assert.That(WorldItemCollection.TryValidatePlacement(invalidCount, out string invalidError), Is.False);
+            Assert.That(invalidError, Is.EqualTo("must use a valid category, a non-negative item ID, a positive count and a positive stack limit."));
         }
     }
 }

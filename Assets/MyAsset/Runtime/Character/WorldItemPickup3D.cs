@@ -44,17 +44,7 @@ namespace Game.Runtime
                     count = count,
                     maxStack = resolvedMaxStack,
                 };
-                if (!CanPlace(item))
-                {
-                    error = item.itemId >= 0 && item.count > 1 && item.maxStack > 0
-                        && item.category <= ItemCategory.Flavor
-                        && InventoryManager.IsSingleAcquisition(item.category)
-                        ? "cannot grant more than 1 of a single-acquisition item."
-                        : "must use a valid category, a non-negative item ID, a positive count and a positive stack limit.";
-                    return false;
-                }
-                error = null;
-                return true;
+                return WorldItemCollection.TryValidatePlacement(item, out error);
             }
         }
 
