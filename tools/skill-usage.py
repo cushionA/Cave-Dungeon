@@ -88,7 +88,7 @@ def skill_last_modified(skills_dir: Path, skill: str) -> str:
         "--format=%cd",
         "--date=short",
         "--",
-        str(skill_path),
+        str(skill_path.resolve()),
     ]
     try:
         result = subprocess.run(cmd, capture_output=True, text=True, check=True, encoding="utf-8")
@@ -179,6 +179,8 @@ def collect(repo_root: Path, since: str) -> list[dict]:
         last_modified = skill_last_modified(skills_dir, skill)
         deprecated = is_deprecated(skills_dir, skill)
         verdict = "deprecated" if deprecated else classify(commit_count, last_modified, skill, [])
+        if (skills_dir / skill).is_symlink() and (skills_dir / skill).resolve() == (repo_root / ".agents" / "skills" / skill).resolve():
+            verdict = "managed"
         rows.append({
             "skill": skill,
             "commit_count": commit_count,
@@ -215,7 +217,7 @@ def render_markdown(rows: list[dict], since: str) -> str:
     lines.append("")
     lines.append("| 判定 | 件数 |")
     lines.append("|------|------|")
-    for verdict in ["active", "stale", "candidate-archive", "deprecated", "unknown"]:
+    for verdict in ["active", "managed", "stale", "candidate-archive", "deprecated", "unknown"]:
         if verdict in counts:
             lines.append(f"| {verdict} | {counts[verdict]} |")
     lines.append("")

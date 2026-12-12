@@ -24,21 +24,8 @@
 - 検証タイミングが明示されている（「FixedUpdate N回後」等）
 
 ## 実行手段
-- `/unicli`: Eval --code "C#式"
-- `/unicli`: GameObject.Find --name "オブジェクト名"
-- `/unicli`: GameObject.GetComponents --name "オブジェクト名"
 
-## 検証パターン
-
-### 3Dシーン上の騎士
-
-プレイヤーが操作できる3DシーンをPlayしてから、騎士の `PlayerCharacterInput3D` と有効な `ActorRef` を確認する。その個体の状態は登録時のハッシュを使って読み取る。
-
-```bash
-unicli exec Eval --code "var input = UnityEngine.Object.FindFirstObjectByType<Game.Runtime.PlayerCharacterInput3D>(); var actor = input.GetComponent<Game.Runtime.CharacterActor3D>(); Debug.Log(Game.Runtime.GameManager.Data.GetVitals(actor.Actor.Hash).currentHp);"
-```
-
-同じ `actor` から `gameObject.layer` や `Motor.FeetPosition` を読める。別の個体を調べるときは `ActorRef` を確認し、無効化して再登録された場合は現行の世代から読み直す。
+公式 unity-pipeline で対象のシーン、ActorRef、固定更新の前後を記録する。ゲーム状態の再現には PlayMode テストを使い、操作前後の同じ個体の値を比較する。
 
 ## 設計指針
 - 1スナップショット = 1つの検証項目（複雑なEvalは分割）

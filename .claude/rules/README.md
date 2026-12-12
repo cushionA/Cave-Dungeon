@@ -3,6 +3,8 @@
 このディレクトリは **CLAUDE.md を分割して管理**するためのモジュラールール置き場。
 各ファイルは特定の作業コンテキストで Claude が参照すべき規約を記載する。
 
+画面と操作の変更時は [ゲーム UI 規約](game-ui.md) を参照する。
+
 ## ロードの仕組み（2 系統併用）
 
 ### 1. `paths:` frontmatter（SisterGame 独自）
@@ -37,7 +39,7 @@ Assets/Scenes/CLAUDE.md    → asset-workflow.md + git-workflow.md（.meta セ�
 | `Assets/Scenes/` | 配置済み | asset-workflow / git-workflow |
 | `Assets/Sprites/`, `Assets/Audio/`, `Assets/Models/`, `Assets/Prefabs/` 等を新設する場合 | **新規配置推奨** | asset-workflow（命名規則、Addressable グループ） |
 | `Assets/Resources/` | 配置非推奨（そもそも新規利用を避ける） | asset-workflow — Addressable 推奨 |
-| `Assets/Plugins/`, `Assets/ThirdParty/`, `Assets/AnyPortrait/` 等の外部ライブラリ | **配置しない**（触らない領域） | - |
+| `Assets/Plugins/`, `Assets/ThirdParty/`, `Assets/SensorToolkit/` 等の外部ライブラリ | **配置しない**（触らない領域） | - |
 | `Assets/Settings/`, `Assets/Gizmos/`, `Assets/Editor Default Resources/` | 配置不要（Unity 標準、編集機会少） | - |
 
 **両方を併用**する理由: `paths:` frontmatter の公式動作保証が不明なため、公式機能（path-scoped CLAUDE.md + `@` インポート）で補完する二重保険方式。

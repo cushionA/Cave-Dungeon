@@ -25,30 +25,9 @@ Anthropic 公式 [plugins/code-review](https://github.com/anthropics/claude-code
 | 3 | `reviewer-skeptic` | Opus | **Logic/Edge Cases**: 境界値、状態シーケンス |
 | 4 | `reviewer-skeptic` (再起動) | Opus | **Security**: prompt injection、secret、CVE |
 
-各 agent は別 context で起動。同じ agent を 2 回起動する場合は引数で観点を指定:
+## 実行
 
-```
-/agent reviewer-optimizer <diff> --focus compliance
-/agent reviewer-optimizer <diff> --focus refactoring
-/agent reviewer-skeptic <diff> --focus logic
-/agent reviewer-skeptic <diff> --focus security
-```
-
-## 動作
-
-### ステップ 1: 対象 diff 取得
-
-`/adversarial-review` と同じ。
-
-### ステップ 2: 4 並列起動
-
-```bash
-# 並列実行（Agent ツールの並列呼び出し）
-Agent reviewer-optimizer  → focus: compliance
-Agent reviewer-optimizer  → focus: refactoring
-Agent reviewer-skeptic    → focus: logic
-Agent reviewer-skeptic    → focus: security
-```
+adversarial-review と同じ方法で対象差分を特定する。上記の各観点を個別の依頼にし、同一の差分を読み取り専用で確認する。実行できなかった観点は明示し、得られた結果だけを検証する。
 
 ### ステップ 3: 独立検証 subagent
 

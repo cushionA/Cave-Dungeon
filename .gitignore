@@ -115,3 +115,23 @@ docs/compound/_drafts/*.md
 # Python のバイトコードキャッシュ（tools/ のスクリプト実行時に生成）
 __pycache__/
 *.py[cod]
+
+# Unity CLI manages project-local installs. Recreate these and their aliases with scripts/setup-unity-skills.sh.
+/.agents/skills/unity-cli
+/.claude/skills/unity-cli
+/.agents/skills/unity-pipeline
+/.claude/skills/unity-pipeline
+/.agents/skills/unity-package-management
+/.claude/skills/unity-package-management
+/.agents/skills/create-ui
+/.claude/skills/create-ui
+/.agents/skills/fix-3d-physics-collisions
+/.claude/skills/fix-3d-physics-collisions
+/.agents/skills/generate-editor-search-query
+/.claude/skills/generate-editor-search-query
+/.agents/skills/light-scene
+/.claude/skills/light-scene
+/.agents/skills/urp-postprocessing
+/.claude/skills/urp-postprocessing
+/.agents/skills/project-auditor-fixes
+/.claude/skills/project-auditor-fixes

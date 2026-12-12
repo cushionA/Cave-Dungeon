@@ -2,13 +2,13 @@
 name: playtest
 description: Run 3D playtest scenarios, inspect authored scenes, and diagnose runtime issues. Use when planning or verifying feature-db features in editor play or with Unity Test Framework. Trigger on "playtest", "play test", "editor test", "auto input test", or when verifying game mechanics in editor.
 user-invocable: true
-argument-hint: [full|fix] [--feature FeatureName] [--combat-only] [--movement-only]
+argument-hint: "[full|fix] [--feature FeatureName] [--combat-only] [--movement-only]"
 ---
 
 # Play Test: $ARGUMENTS
 
 feature-dbに登録された機能をエディタ実行で検証するSkill Graphワークフロー。
-自動検証は Unity Test Framework、起動中のEditorを観察する操作は `/unicli` を使う。
+自動検証は Unity Test Framework、起動中のEditorを観察する操作は 公式 unity-pipeline を使う。
 
 ## このスキルの使い所
 
@@ -46,7 +46,7 @@ START
 
 1. 対象の作業ツリーとUnity版を確認する。Linuxでは [README](../../../README.md#codex-cloudでのunity実行) の手順で環境を確認する。
 2. [3Dシーンとフィクスチャ](references/test-scene-architecture.md) から対象に合う組を選ぶ。[T6](references/test-types/t6-preflight.md) に沿ってシーン、設定、依存コンポーネントを照合する。
-3. 操作や目視確認が必要な場合は、`unicli check` で対象のEditorへ接続し、既存の3Dシーンを開く。自動テストのフィクスチャは対象シーンを自分で用意する。
+3. 操作や目視確認が必要な場合は、`unity status --project-path "$PWD"` で対象のEditorへ接続し、既存の3Dシーンを開く。自動テストのフィクスチャは対象シーンを自分で用意する。
 
 ### Step 1: PLAN
 
@@ -152,7 +152,7 @@ START
 
 ```
 [5a. COLLECT_RESULTS]
-  │ `/unicli`: Console.GetLog
+  │ `unity command console get -- --since "$cursor"`
   │ Read: テスト出力先の results.xml と editor.log
   │ Step 4 の各テスト結果を集約
   │
@@ -181,16 +181,16 @@ START
 
 ```
 [1. COLLECT_LOGS]
-  │ `/unicli`: Console.GetLog
+  │ `unity command console get -- --since "$cursor"`
   │ Read: テスト出力先の results.xml と editor.log
   │ Step 4 の自動テストと操作確認の結果を参照（T3/T4/T7/T8のデータ）
   │
   └──→ [2. INSPECT_SCENE]
          │ EditModeで取得可能な静的情報を検証:
-         │ `/unicli`: GameObject.Find → キャラクターの存在・レイヤー確認
-         │ `/unicli`: GameObject.GetComponents → コンポーネント構成確認
-         │ `/unicli`: Eval → 静的設定値の読み取り（EditModeで有効な範囲）
-         │ `/unicli`: Prefab.GetStatus → プレハブ整合性確認（必要時）
+         │ Editor 検索 → キャラクターの存在・レイヤー確認
+         │ コンポーネント一覧 → コンポーネント構成確認
+         │ `unity command script eval` → 静的設定値の読み取り（EditModeで有効な範囲）
+         │ Prefab の参照照合 → プレハブ整合性確認（必要時）
          │ ※ ランタイム状態（HP値、Animator状態等）はStep 4の結果を使う
          │
          └──→ [3. CATEGORIZE]
@@ -242,14 +242,14 @@ START
                 │                      └──→ END
                 │
                 └──→ [4. VERIFY]
-                       │ `/unicli`: Compile
+                       │ `unity command script recompile` と recompile_status
                        │
                        ├─[compile error]──→ [3. APPLY_FIX] (修正を調整)
                        │
                        └─[success]──→ [5. TEST]
                                        │ `scripts/run-unity-tests.sh` で対象モードとケースを再実行
-                                       │ `/unicli`: GameObject.Find + GetComponents で修正対象を直接検証
-                                       │ `/unicli`: Eval で状態値を確認（必要時）
+                                       │ 公式の Editor 検索とコンポーネント照会 で修正対象を直接検証
+                                       │ `unity command script eval` で状態値を確認（必要時）
                                        │
                                        ├─[test failure]──→ [3. APPLY_FIX] (修正を調整)
                                        │
@@ -374,15 +374,15 @@ GRAPH:FULL_WORKFLOW の Step 5 で、テスト結果に基づいて feature-db �
 - T2の結果はPlayMode統合テストであり、個別機能のステータスに直接マッピングしにくい場合がある
 - その場合はテストレポートに「手動確認推奨」として記載し、feature-dbは変更しない
 
-## UniCli利用規約
+## Editor 操作
 
-起動中のEditorを操作する場合は `/unicli` のコマンドを使う。作業ツリーを照合し、接続できなければ、実行できるUnity Test Frameworkのケースで確認する。バッチ実行はEditorへの接続確認を必要としない。
+起動中のEditorを操作する場合は 公式 unity-pipeline のコマンドを使う。作業ツリーを照合し、接続できなければ、実行できるUnity Test Frameworkのケースで確認する。バッチ実行はEditorへの接続確認を必要としない。
 
 コードを変更した場合は、対象のテストを再実行してコンパイルと挙動を確認する。シーンの状態を直接確認できる場合は、ログに加え `Eval` やProfilerも使う。
 
 ## 参考資料
 
-- `references/known-issues.md` — 過去のセッションで発見した問題と解決策
+- `references/known-issues.md` — 3D の診断と再現記録
 - `references/test-scene-architecture.md` — 3Dのシーン、フィクスチャ、用途
 - `references/auto-input-patterns.md` — Input Systemでの入力シナリオ設計
 - `references/test-environment-profiles.md` — テスト環境プロファイル定義

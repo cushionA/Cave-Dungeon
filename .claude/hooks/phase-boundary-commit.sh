@@ -74,7 +74,7 @@ except Exception:
 ' 2>/dev/null || echo "")
 
 # 前回のスナップショット
-SNAPSHOT_DIR=".git/info"
+SNAPSHOT_DIR="$(git rev-parse --absolute-git-dir)/info"
 SNAPSHOT_FILE="$SNAPSHOT_DIR/wave5-completed-features.txt"
 mkdir -p "$SNAPSHOT_DIR"
 

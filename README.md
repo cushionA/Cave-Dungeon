@@ -140,7 +140,13 @@ python tools/feature-db.py get "名前"  # 個別確認
 
 配布用Playerは `python tools/build_player.py` で作成する。標準シーンのリリース検査と、仮素材を使った遠征モックの非Developmentビルドはモードで選べる。[プラットフォーム別の出力とビルド手順](.claude/skills/build-game/SKILL.md)
 
+### Unity の共通スキル
+
+Unity CLI を導入済みならルートで `bash scripts/setup-unity-skills.sh` を実行する。公式スキルはプロジェクト内の 1 か所に導入し、Codex と Claude Code が相対リンクで共有する。`bash scripts/setup-unity-skills.sh --check` で再確認できる。[共有対象と Windows の設定](.claude/skills/README.md#共通ファイルの管理)
+
 ### Codex CloudでのUnity実行
+
+[最新 main の確認](AGENTS.md#クラウドでの実装開始時) を済ませ、[公式 CLI の手順](.claude/rules/unity-hooks.md) で対象の作業ツリーを指定する。
 
 Codex Cloudの環境編集で、このリポジトリのルートを作業ディレクトリとして次を実行する。Editor版は`ProjectSettings/ProjectVersion.txt`から取得する。
 

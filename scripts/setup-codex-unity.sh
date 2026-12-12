@@ -16,6 +16,8 @@ fi
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 project_root="$(cd -- "${1:-${UNITY_PROJECT_PATH:-$script_dir/..}}" && pwd)"
 assets_archive="${2:-${UNITY_PRIVATE_ASSETS_ARCHIVE:-}}"
+source "$script_dir/unity-session.sh"
+export UNITY_PROJECT_PATH="$project_root"
 cli_home="${UNITY_CLI_HOME:-$HOME/.unity}"
 export PATH="$cli_home/bin:$HOME/.local/bin:$HOME/.dotnet/tools:$PATH"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
@@ -221,6 +223,10 @@ if ! nuget_ready; then
     "$nuget_tools/nugetforunity" restore "$project_root" >"$scratch/nuget-restore.log" 2>&1 \
         || fail 'NuGet package restore failed.'
     nuget_ready || fail 'NuGet restore did not produce the required package assemblies.'
+fi
+
+if ! "$check_only" && [[ -f "$project_root/scripts/setup-unity-skills.sh" ]]; then
+    bash "$project_root/scripts/setup-unity-skills.sh"
 fi
 
 printf '[unity-setup] Ready: Unity %s, cloud-machine license, private assets, and NuGet dependencies.\n' "$editor_version"

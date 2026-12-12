@@ -28,7 +28,7 @@ base 層が要求する I/O コントラクトに対し、overlay は次のよ�
 | 設計書（あれば） | `designs/systems/` 配下 |
 | テストファイル配置 | `Tests/EditMode/{Name}Tests.cs` / `Tests/PlayMode/{Name}PlayTests.cs` |
 | 結合テスト配置 | `Tests/EditMode/Integration_{Name}Tests.cs` |
-| テスト実行 | MCP `run_tests`（推奨）/ Unity CLI `-runTests -batchmode` |
+| テスト実行 | `/run-tests` |
 | コード規約 | `.claude/rules/unity-conventions.md` |
 | アーキテクチャ規約 | `.claude/rules/architecture.md` |
 | アセット規約 | `.claude/rules/asset-workflow.md` |
@@ -99,8 +99,8 @@ base.md ステップ 2 に従う。`.claude/rules/test-driven.md` の追加規�
 base.md ステップ 3 に従う。
 
 テスト実行手段（優先順位）:
-1. **MCP 経由**: `run_tests` ツール（Unity エディタが起動中の場合）
-2. **CLI**: Unity `-runTests -batchmode`（エディタが閉じている場合）
+1. **公式 unity-pipeline** のテスト手順（Unity エディタが起動中の場合）
+2. **CLI**: `unity test`（エディタが閉じている場合）
 
 ---
 
@@ -117,7 +117,7 @@ base.md ステップ 4 に従う。SisterGame 固有の追加観点:
 
 ## ステップ 5: Green 確認
 
-base.md ステップ 5 に従う。MCP 経由でテスト実行した場合は `read_console` でコンソールエラーも確認する。
+base.md ステップ 5 に従う。起動中のテストは公式 unity-pipeline でコンソールエラーも確認する。
 
 ---
 
@@ -208,26 +208,6 @@ Unity参照を持たない独立素材は配置パスだけを登録する。仕
 - **既存機能の重複作成は絶対に避ける**。拡張で済む場合は拡張する
 - 実装が大きくなりすぎた場合は分割を提案する
 
-## 3 段分割モード（Wave 3 Phase 13 で導入、オプション）
+## TDD を分担する場合
 
-機能複雑度が高く「テストが無意識に実装に fit される循環論法」を避けたい場合、**3 つの subagent を別コンテキストで順次起動**するモードに切り替える。
-
-```
-[1] /agent tdd-test-writer <FeatureName>
-    ↓ Red phase: 失敗テストを書く（実装には触れない）
-[2] /agent tdd-implementer <FeatureName>
-    ↓ Green phase: テスト読み込み + 最小実装でパス
-[3] /agent tdd-refactorer <FeatureName>
-    ↓ Refactor phase: DRY/KISS/YAGNI、テスト維持、commit + feature-db 記録
-```
-
-各 agent は別の context で起動するため、test-writer の意図が implementer に漏れず、refactorer は「Green になっただけで満足」を防止する。
-
-### 使い分け
-
-- **通常**: 本 SKILL.md ステップ 0〜9 の単一エージェントモード（小機能、テスト 5 個以内）
-- **3 段分割**: 中〜大機能、Integration テストが必要、または TDD 規律を強化したい時
-
-### 詳細
-
-各 agent の責務と禁止事項は `.claude/agents/{tdd-test-writer,tdd-implementer,tdd-refactorer}/AGENT.md` を参照。
+小さな変更は一人で進める。分担時は [担当表](../../rules/agent-separation.md) に従い、tdd-test-writer が失敗条件、tdd-implementer が最小実装と合格結果、必要に応じて tdd-refactorer が改善前後の同じテスト結果を返す。進捗と DB は取りまとめ担当が一度だけ記録する。

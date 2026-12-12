@@ -5,8 +5,9 @@
 set -e
 
 cd "$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
-[ -d ".git" ] || exit 0
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
 
+echo "[HOOK] 実装前に AGENTS.md の手順で最新 main と照合してください。現在の HEAD は $(git rev-parse --short HEAD) です。"
 REGISTRY="docs/reports/_registry.md"
 HANDOFFS_DIR="docs/reports/handoffs"
 

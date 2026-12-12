@@ -141,7 +141,7 @@ git worktree add .claude/worktrees/consume-${BATCH_NAME} -b ${BRANCH_NAME} main
 - そのbatchに含まれるイシューの番号・タイトルと本文
 - 実行すべき手順:
   1. 各タスクについて TDD: テスト追加 → 実装 → 整合性確認 (コンパイル通過まで)
-  2. コンパイル確認: `python tools/unicli.py compile` 相当または Grep/Read で変更ファイルと呼び出し元の整合検証
+  2. コンパイル確認: 起動中は unity-pipeline で再コンパイル完了を確認し、閉じている場合は run-tests のテスト結果を確認する
   3. イシューは編集しない。消化したイシュー番号を報告に含める（ステップ7でPR本文に `Closes #N` を書く）
   4. 小さな論理単位でコミット (`feat(scope): 日本語タイトル` + `Co-Authored-By`)
   5. **worktree 上でブランチにコミットまで**。Unity テスト実行・PR 作成はしない
@@ -195,7 +195,7 @@ git checkout main
 ### テスト結果判定
 
 **OK (全 Pass)**:
-1. PlayMode テストの追加/変更がある場合、MCP `run_tests` で PlayMode も実行
+1. PlayMode テストの追加/変更がある場合、`/run-tests` で PlayMode も実行
 2. PR 作成（PR 番号を変数 `PR_NUMBER` で保持）
    ```bash
    gh pr create --title "[種類](future-tasks): ${batch名} 消化 (Nタスク)" \
@@ -367,6 +367,6 @@ done
 - `create-feature` — スキップ対象のタスクを個別消化する際に案内
 - `git worktree` — 並列 Agent の隔離環境（実装用・レビュー用で別ディレクトリ）
 - Unity CLI — EditMode テスト実行
-- MCP `run_tests` — PlayMode テスト実行
+- `/run-tests` — PlayMode テスト実行
 - `gh pr create` / `gh pr view` / `gh pr review` — PR 作成・情報取得・レビュー投稿
 - `gh api repos/{owner}/{repo}/issues` — 未完イシューの取得・失敗時のコメント

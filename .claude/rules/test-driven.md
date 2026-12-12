@@ -70,9 +70,8 @@ python tools/feature-db.py summary
 ```
 
 ## テスト実行
-- Edit Mode: Unity CLI `-runTests -testPlatform EditMode`
-- Play Mode: Unity CLI `-runTests -testPlatform PlayMode`
-- MCP経由: unity-mcp の run_tests ツール使用
+
+[run-tests](../skills/run-tests/SKILL.md) の条件に従い、Editor の起動状態で公式 CLI と Pipeline を使い分ける。テスト結果には失敗と除外を含める。
 
 ---
 

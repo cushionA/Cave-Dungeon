@@ -18,30 +18,9 @@ Graphics Settingsの既定パイプラインは未指定で、各Quality Level�
 | HUD・描画 | 遠征モックでロックや被弾表示を切り替えた区間のフレーム時間p95/p99とGC Alloc。CPUとGPUを切り分け、描画側はProfilerとFrame Debuggerで対象パスを見る。 | `ExpeditionHud3D` と `MultiLockMarkerHud3D` の `LateUpdate`。UI Toolkitのツリー再構築や、値が同じフレームのスタイル・テキスト更新を確認する。 [遠征モックの操作](../../../../../docs/reports/experiments/2026-11-25_expedition-mock-3d.md) [遠征HUD](../../../../../Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs) [ロック表示](../../../../../Assets/MyAsset/Runtime/UI/MultiLockMarkerHud3D.cs) |
 | 区画遷移・転移 | 遷移のフレームスパイクと、往復後に開始地点へ戻ってロードと解放が落ち着いた時点のメモリ。毎回残るオブジェクトと保持元を確認する。 | 遠征モックの `SENTINEL PASSAGE` または転移地点を往復する。Addressablesのロードと解放を対応づけ、スナップショットはフレーム計測とは別の実行で撮る。 [ストリーミング実装](../../../../../Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs) [転移テスト](../../../../../Assets/Tests/PlayMode/ExpeditionFastTravel3DPlayTests.cs) |
 
-## UniCLIで計測する
+## 計測
 
-UniCliと同梱のUniCli Serverを使う。対象の作業ツリーをEditorで開き、プロジェクトルートで `unicli status` と `unicli commands` を実行して、対象のEditorと `Profiler.*` コマンドを確認する。EditorでPlayModeに入り、対象シナリオをウォームアップしてから記録を開始する。操作の再現には、利用できる場合はT2の3D入力シナリオやT7の手順を使う。 [UniCliのセットアップ](../../../unicli/SKILL.md#setup)
-
-```bash
-unicli exec Profiler.StartRecording
-# 対象の操作を行う
-unicli exec Profiler.StopRecording
-unicli exec Profiler.AnalyzeFrames --json
-unicli exec Profiler.FindSpikes --frameTimeThresholdMs 33 --json
-unicli exec Profiler.SaveProfile --path Temp/performance/scenario.data
-```
-
-`StopRecording` に表示されるキャプチャ件数を確認する。区間を絞る場合は `AnalyzeFrames` と `FindSpikes` の両方に同じ `--startFrame` と `--endFrame` を渡す。JSONでは `data.frameTime.avgMs`、`data.frameTime.p95Ms`、`data.frameTime.p99Ms` と、Profilerのメインスレッドから集計した `data.gcAlloc.avgBytesPerFrame` を読む。スパイク率は `FindSpikes` の `data.totalSpikeCount ÷ data.searchedFrameCount × 100` で求める。上の例は33 msを超えたフレームを数える。実際の描画や体感は、対象PCのPlayerにUnity Profilerを接続して確認する。 [フレーム集計の引数と応答](../../../../../Packages/com.yucchiy.unicli-server/Editor/Handlers/Profiler/ProfilerAnalyzeFramesHandler.cs) [スパイク集計の引数と応答](../../../../../Packages/com.yucchiy.unicli-server/Editor/Handlers/Profiler/ProfilerFindSpikesHandler.cs)
-
-メモリを調べる回はフレーム記録を止め、操作前と往復後の安定時点で採取する。スナップショット採取に伴う停止時間は遷移時間から除く。
-
-```bash
-unicli exec Profiler.TakeSnapshot --path Temp/performance/before.snap
-# 区画を往復し、ロードと解放が落ち着くまで待つ
-unicli exec Profiler.TakeSnapshot --path Temp/performance/after.snap
-```
-
-スナップショットの比較には、Memory Profilerパッケージを利用できるEditorで `.snap` を開く。 [採取コマンド](../../../../../Packages/com.yucchiy.unicli-server/Editor/Handlers/Profiler/ProfilerTakeSnapshotHandler.cs) [Unity Memory Profiler](https://docs.unity3d.com/Packages/com.unity.memoryprofiler@1.1/manual/index.html)
+既存のベンチマークは下の測定スクリプトを使う。描画時間は Editor の Profiler で同じ区間の CPU と GPU を比較する。メモリは Memory Profiler が利用可能なら区画往復の前後で解放を待って撮影する。取得できない値は未計測と記録する。
 
 ## T5の判定
 

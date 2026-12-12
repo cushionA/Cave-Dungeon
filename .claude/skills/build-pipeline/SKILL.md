@@ -26,21 +26,21 @@ base 層が要求する I/O コントラクトに対し、overlay は次のよ�
 | 機能 DB 操作 | `python tools/feature-db.py list/update/summary` |
 | 設計 phase で呼ぶ skill | `/design-game`, `/design-systems` |
 | 実装 phase で呼ぶ skill | `/create-feature` |
-| レビュー phase で呼ぶ skill | `/simplify` + MCP `run_tests` / `read_console` |
+| レビュー phase で呼ぶ skill | `/simplify` + `/run-tests` と公式 unity-pipeline |
 | branch 命名 | `feature/pipeline-{コンセプト短縮名}` |
 | コミット規約 | `[種類](範囲): 日本語タイトル` + `Co-Authored-By: Claude Opus 4.7` |
-| アーティファクト出力先 | `designs/` 配下（GDD, systems, sprints, asset-spec.json） |
+| アーティファクト出力先 | `designs/` 配下（GDD, systems, sprints） |
 
 ## パイプラインの責任範囲
 
 1. **設計補助** — 対話型要件整理、ジャンル調査、ワールド設定、共通設計、asmdef 設計
 2. **機能単位の実装と管理** — TDD 実装、feature-db 管理、重複検出
-3. **テストの設計と実行** — 単体/結合テスト、MCP 経由テスト、コンソール監視
+3. **テストの設計と実行** — 単体/結合テスト、Unity CLI 経由テスト、コンソール監視
 4. **その他制作補助** — HTML マップ案、パラメータ設計、図表、デバッグ支援等
 
 ### パイプラインが**やらない**こと
 - タイル配置によるステージ自動生成（人間が主導）
-- Unity シーンの自動構築（MCP 経由の検証・補助のみ）
+- Unity シーンの自動構築（Unity CLI 経由の検証・補助のみ）
 - ユーザー確認なしの自律進行
 
 ## パイプライン全体フロー
@@ -51,7 +51,7 @@ base.md の状態機械に対して、各 phase で**何の skill を呼ぶか**
 
 1. `/design-game` を実行
    - 対話型要件整理（コンセプト→GDD）
-   - ワールド設定（`designs/asset-spec.json`）
+   - 3D 空間と操作条件（GDD）
    - ジャンル調査→不足機能提案
 2. ユーザーに GDD を提示し確認 → **承認待ち**
 3. `/design-systems section-1` を実行
@@ -101,8 +101,8 @@ Phase 1 step 3 の `/design-systems` 実行内で以下が完了している:
 
 #### Phase 4b: 検証と報告
 
-1. テスト全体を実行（MCP 経由 `run_tests` または CLI）
-2. コンソールエラーを確認（MCP 経由 `read_console`）
+1. テスト全体を実行（`/run-tests All`）
+2. コンソールエラーを確認（起動中は Console の差分、バッチは editor.log）
 3. 結果をユーザーに報告
 4. 人間作業のリストアップ:
    - 未配置アセット: `python tools/feature-db.py assets --status pending`
@@ -148,7 +148,7 @@ base.md の "continue" モード手順に従う。SisterGame では具体的に:
 
 - `designs/pipeline-state.json`（進行状態。base.md が読み書き対象とする）
 - `designs/game-design.md`（GDD）
-- `designs/asset-spec.json`（ワールド/タイル/PPU 設定）
+- 対象システムの設計と3Dシーンの検証条件
 - `designs/systems/*.md`（セクション別システム設計）
 - `designs/sprints/*.md`（スプリント計画）
 - 各 skill の通常出力（テスト、コード等）

@@ -23,10 +23,8 @@
 - T2（3D入力シナリオ）とセットで設計（入力→アニメーション遷移の因果関係）
 
 ## 実行手段
-- `/unicli`: Animator.Inspect --name "オブジェクト名"
-- `/unicli`: Animator.SetParameter --name "オブジェクト名" --parameterName "パラメータ" --value "値"
-- `/unicli`: Animator.CrossFade --name "オブジェクト名" --stateName "状態名"
-- `/unicli`: Animator.Play --name "オブジェクト名" --stateName "状態名"
+
+ExpeditionActionAnimationMockPlayTests と Animator の実際のパラメーターを確認する。再生中のレイヤー、遷移、正規化時間を記録する。
 
 ## 対象
 - 攻撃アニメーション遷移（Idle → Attack → Idle）
@@ -37,29 +35,7 @@
 
 ## 検証パターン
 
-### 現在の状態確認
-```bash
-unicli exec Animator.Inspect --name "Player"
-# → currentState, parameters, layerInfo を返す
-```
-
-### パラメータ検証
-```bash
-# Inspectの結果からパラメータ値を確認
-# IsGrounded = true, Speed = 0, IsAttacking = false 等
-```
-
-### 状態遷移シーケンス
-1. 3D入力シナリオ（T2）で入力を送信
-2. 数フレーム待機
-3. Animator.Inspect で状態を確認
-4. 期待するstate名と一致するか検証
-
-### 強制遷移テスト
-```bash
-# 特定状態を強制的に再生してパラメータ反応を見る
-unicli exec Animator.CrossFade --name "Player" --stateName "Attack01" --transitionDuration 0.1
-```
+入力による自然な遷移と状態を直接指定した表示確認を分ける。開始、割り込み、終了でステートと実際の動作を照合する。
 
 ## 設計指針
 - 遷移直後はnormalizedTimeが0に近いことを確認

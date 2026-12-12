@@ -7,7 +7,7 @@ FULL_WORKFLOWの6ステップ構造をベースに、複数機能をグルーピ
 - 各テスト種別の詳細: `references/test-types/t*.md`
 - 機能→テストタイプのマッピング: `references/feature-test-matrix.md`
 - レビュー専門家: `references/test-review-checklist.md`
-- エディタ操作: `/unicli` スキル経由
+- エディタ操作: 公式 unity-pipeline
 
 ## Skill Graph
 

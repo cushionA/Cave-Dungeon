@@ -26,9 +26,8 @@
 - フレーム遅延を考慮したタイミング指定
 
 ## 実行手段
-- `/unicli`: Eval --code "C#式"（UI要素アクセス）
-- `/unicli`: GameObject.Find --name "Canvas/..." （uGUI階層）
-- `/unicli`: Screenshot.Capture（ビジュアルエビデンス）
+
+公式 create-ui と unity-pipeline を使う。対象の UI 階層、フォーカス、入力マップの変化を確認し、T9 の画像と照合する。
 
 ## 対象
 - HUD（HPバー、MPバー、スタミナバー）
@@ -46,25 +45,7 @@
 
 ## uGUI 検証パターン
 
-### Slider値（HPバー等）
-```bash
-unicli exec Eval --code "Debug.Log(GameObject.Find(\"Canvas/HPBar\").GetComponent<UnityEngine.UI.Slider>().value);"
-```
-
-### Text値
-```bash
-unicli exec Eval --code "Debug.Log(GameObject.Find(\"Canvas/ScoreText\").GetComponent<TMPro.TextMeshProUGUI>().text);"
-```
-
-### アクティブ状態
-```bash
-unicli exec Eval --code "Debug.Log(GameObject.Find(\"Canvas/PauseMenu\").activeSelf);"
-```
-
-### ボタン有効/無効
-```bash
-unicli exec Eval --code "Debug.Log(GameObject.Find(\"Canvas/AttackButton\").GetComponent<UnityEngine.UI.Button>().interactable);"
-```
+対象 Canvas 配下で値、表示状態、ボタンの操作可否を入力前後で比較する。
 
 ## テストシナリオ例
 
@@ -78,7 +59,7 @@ unicli exec Eval --code "Debug.Log(GameObject.Find(\"Canvas/AttackButton\").GetC
 ### メニュー表示テスト
 1. T2の入力シナリオで遠征の戦闘準備を開く
 2. 対応するUI Toolkitのパネルの表示を確認
-3. Screenshot.Capture でエビデンス取得
+3. T9 の手順 でエビデンス取得
 4. 再度メニュー入力で閉じる → 非表示確認
 
 ### 飛来警告テスト

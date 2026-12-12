@@ -484,7 +484,7 @@ For non-physics-driven character movement (FPS controllers, NPCs), use `Characte
 
 - **unity-foundations** -- GameObject hierarchy, components, transforms, layers
 - **unity-scripting** -- MonoBehaviour lifecycle (Update vs FixedUpdate), coroutines
-- **unity-2d** -- 2D game development patterns, sprite rendering
+- **fix-3d-physics-collisions** — Unity collision diagnosis
 
 ---
 
