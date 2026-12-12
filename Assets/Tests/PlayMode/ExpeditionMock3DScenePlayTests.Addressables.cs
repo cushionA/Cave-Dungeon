@@ -19,7 +19,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator AuthoredAddressables_MapShortcutOpensTheCatalogTemplate()
         {
-            _pickupDevices = new InputTestFixture();
+            _pickupDevices = new ProjectWideInputTestFixture();
             _pickupDevices.Setup();
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
             Mouse mouse = InputSystem.AddDevice<Mouse>();
@@ -93,7 +93,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator AuthoredAddressables_NextCycleReopensTheMapAndRetiresThePreviousPassage()
         {
-            _pickupDevices = new InputTestFixture();
+            _pickupDevices = new ProjectWideInputTestFixture();
             _pickupDevices.Setup();
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
             Mouse mouse = InputSystem.AddDevice<Mouse>();

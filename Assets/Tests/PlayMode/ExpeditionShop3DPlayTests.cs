@@ -23,7 +23,7 @@ namespace Game.Tests.PlayMode
         private const int k_SellPrice = 10;
         private const int k_StartingBalance = 87;
 
-        private readonly InputTestFixture _devices = new InputTestFixture();
+        private readonly InputTestFixture _devices = new ProjectWideInputTestFixture();
         private bool _mockDevices;
         private Scene _room;
         private Scene _originalScene;

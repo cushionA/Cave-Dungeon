@@ -16,7 +16,7 @@ namespace Game.Tests.PlayMode
 {
     public sealed partial class PlayerCooperationInput3DPlayTests
     {
-        private readonly InputTestFixture _devices = new InputTestFixture();
+        private readonly InputTestFixture _devices = new ProjectWideInputTestFixture();
         private readonly List<CharacterInfo> _actorSettings = new List<CharacterInfo>();
         private readonly List<ScriptableObject> _combatSettings = new List<ScriptableObject>();
         private Scene _scene;

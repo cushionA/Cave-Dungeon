@@ -460,7 +460,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator StarterSupplies_WhenOnlyPartFitsNotifyOnceAndAllowCollectingTheRemainder()
         {
-            _pickupDevices = new InputTestFixture();
+            _pickupDevices = new ProjectWideInputTestFixture();
             _pickupDevices.Setup();
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
             Mouse mouse = InputSystem.AddDevice<Mouse>();
@@ -503,7 +503,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator AuthoredSupplyChest_WhenTheInventoryIsFull_KeepsItsReceiptAndShowsTheDialogueAlert()
         {
-            _pickupDevices = new InputTestFixture();
+            _pickupDevices = new ProjectWideInputTestFixture();
             _pickupDevices.Setup();
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
             Mouse mouse = InputSystem.AddDevice<Mouse>();
@@ -557,7 +557,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator AuthoredSupplyChest_WhenOnlyAcknowledgedGearFits_StillShowsTheFullAlert()
         {
-            _pickupDevices = new InputTestFixture();
+            _pickupDevices = new ProjectWideInputTestFixture();
             _pickupDevices.Setup();
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
             Mouse mouse = InputSystem.AddDevice<Mouse>();
@@ -616,7 +616,7 @@ namespace Game.Tests.PlayMode
 
         private IEnumerator CheckAlreadyOwnedPickup(bool spawnDrop)
         {
-            _pickupDevices = new InputTestFixture();
+            _pickupDevices = new ProjectWideInputTestFixture();
             _pickupDevices.Setup();
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
             Mouse mouse = InputSystem.AddDevice<Mouse>();

@@ -16,7 +16,7 @@ namespace Game.Tests.PlayMode
 {
     public sealed partial class PlayerFieldOrderInput3DPlayTests
     {
-        private readonly InputTestFixture _devices = new InputTestFixture();
+        private readonly InputTestFixture _devices = new ProjectWideInputTestFixture();
         private readonly List<CharacterInfo> _actorSettings = new List<CharacterInfo>();
         private Scene _scene;
         private Scene _previousScene;

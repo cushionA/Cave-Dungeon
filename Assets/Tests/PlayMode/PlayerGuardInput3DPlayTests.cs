@@ -13,7 +13,7 @@ namespace Game.Tests.PlayMode
 {
     public sealed class PlayerGuardInput3DPlayTests
     {
-        private readonly InputTestFixture _devices = new InputTestFixture();
+        private readonly InputTestFixture _devices = new ProjectWideInputTestFixture();
         private InputActionAsset _actions;
         private CharacterInfo _info;
         private CharacterInfo _enemyInfo;
