@@ -12,7 +12,6 @@
         "R3.Unity",
         "LitMotion",
         "LitMotion.Extensions",
-        "com.rainyrizzle.anyportrait",
         "Micosmo.SensorToolkit"
     ],
     "includePlatforms": [],

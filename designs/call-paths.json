@@ -3359,6 +3359,88 @@
     }
   },
   {
+    "feature": "Actor_Identity",
+    "path": {
+      "key": "bind-runtime-object-to-actor-key",
+      "title": "身体と被弾処理でアクターキーを共有し、接触・区画通過で現行の個体を引く",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.Awake",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs",
+          "symbol": "DamageReceiver.Awake",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/ActorObjectKeys.cs",
+          "symbol": "ActorObjectKeys.Acquire",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.RegisterCharacter",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/ActorRegistry.cs",
+          "symbol": "ActorRegistry.Register",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.OnControllerColliderHit",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs",
+          "symbol": "AreaBoundaryTrigger3D.CheckCrossing / OnTriggerExit",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/ActorObjectKeys.cs",
+          "symbol": "ActorObjectKeys.TryGetKey",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/ActorRegistry.cs",
+          "symbol": "ActorRegistry.TryGet",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/ActorObjectKeys.cs",
+          "symbol": "ActorObjectKeys.Release",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs"
+      ],
+      "notes": "Unity 6000.7.0f1 Linux の PlayMode で、被弾処理が先に起動した身体のキー共有と再有効化時の登録世代更新、旧世代への命中拒否、未認識の敵との接触通知、実区画の境界通過を確認した。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/GameManager/ActorRegistry.cs": "02d2d8c68279116dc14f3967ef9fb3e075d92d6342f343af29ca4fd753c11e01",
+        "Assets/MyAsset/Runtime/Character/ActorObjectKeys.cs": "a56012136605ead187db0608f5343f485f8d2196dfd2cdb4fe3d85641649caef",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "05acb683d155c1fc66c90b116defe015073c02f2be5158c02914dcba501e8734",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "c2df12ce96745032af393354d473d9b90a4eecd3292f104ff0b06ed8a728279a",
+        "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
+        "Assets/MyAsset/Runtime/GameManager.cs": "e817f9e7eb6dd58a31c92a4a4a34ff347a4cb16d77d2bc09098453f2e58d4d89",
+        "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs": "84d223a428628e645481e95252f9e45f85d15657a1d49b79595b1545a699d8e2",
+        "Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs": "3fcd8411915da21ad296ecad3de10a2a8f1f14220bea03a5b82801cc0f1d9fe7",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14",
+        "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "e1590014335fd9c9496012eb531e53889889fddb1fafadd5e26a5a1d26e8f570"
+      }
+    }
+  },
+  {
     "feature": "AI_SharedObservation",
     "path": {
       "key": "fixed-observation-context",
@@ -19870,12 +19952,12 @@
           "kind": "call"
         },
         {
-          "file": "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionCaveAmbience.ogg",
+          "file": "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionCaveAmbience.wav",
           "symbol": "PLACEHOLDER_ExpeditionCaveAmbience",
           "kind": "read"
         },
         {
-          "file": "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionTitleTheme.ogg",
+          "file": "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionTitleTheme.wav",
           "symbol": "PLACEHOLDER_ExpeditionTitleTheme",
           "kind": "read"
         }
@@ -19887,8 +19969,8 @@
       ],
       "notes": "実配置のタイトルBGM、遠征の環境音、攻撃と警告のSEで独立した音量と再生元の音量の保持を検証。設定の再読込、タイトルから遠征への遷移、キー・アイテムへの復帰を確認した。Linux Playerの最終出力を録音し、BGM・環境音を各0%にすると無音になり、100%に戻すと再生が聞こえることを確認。1280×720で音量の全3行と戻る操作が同時に表示される。",
       "verification_hashes": {
-        "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionCaveAmbience.ogg": "e8283fa0cc4404de63d02a951448f14845c4429ac26a227ad43b2a6497a27aef",
-        "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionTitleTheme.ogg": "5768cf114aad1700a7e087794a3807d1b6545a36912673f3d4d467ce7d353ae1",
+        "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionCaveAmbience.wav": "4773b1ff1e2105959f43f1081d999bad159b8be78607eed56ec20ba1f8c220af",
+        "Assets/MyAsset/Data/Audio/PLACEHOLDER_ExpeditionTitleTheme.wav": "84779e13cbe6dbf36d049428ff8fe5b1b5beebad87a73aec4a1b14719a9f54cb",
         "Assets/MyAsset/Runtime/Audio/ExpeditionAudioChannelSource.cs": "11e1f07a95a222e31f2cf391f112655237c246720093544ea3288b7bf484ad9a",
         "Assets/MyAsset/Runtime/Combat/AttackPresentation3D.cs": "f0157a6e51182ac004b4abae864d693a6d1d5fb942dcf4315290faefc46929bf",
         "Assets/MyAsset/Runtime/Combat/AttackWarningPresentation.cs": "416d59ac30cd38f5b68077a4e5ebe1e512e069b8f412a0e609621c0f8970f5f5",

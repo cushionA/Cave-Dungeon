@@ -15,7 +15,7 @@
 | 項目 | 決定 |
 |---|---|
 | 2Dの実行経路 | AIに限らず全部撤去する。範囲が広すぎる部分は前提と残タスクを残してissueに分ける（[#271](https://github.com/cushionA/Cave-Dungeon/issues/271)） |
-| 個体の識別子 | `gameObject.GetHashCode()` を `Awake` で1回計算して保持する。今のままでよい |
+| 個体の識別子 | `EntityId` に対応する実行時の整数キーを身体と被弾処理で共有する。登録をまたぐ参照は世代付きの `ActorRef` を使う。[アクターキーの契約](DataContainer.md#アクターキー) |
 | 判断エンジンの範囲 | 頻度の低いモード変更と指揮だけ。個々の行動の選択は今の条件分岐（ルール）のまま |
 | Jobs | 表をJobで読める形（`NativeArray` の値型の列）にする。Jobスレッドで実行するかは計測で決める |
 | 判断の頻度 | 毎フレーム判断しない。表の計算を一定間隔で回してよい |
@@ -38,12 +38,12 @@
 
 | 構造体 | サイズ | 中身 | AIが実際に読む部分 |
 |---|---:|---|---|
-| `CharacterBaseStats`（素体の値） | 428 B | 基礎値・能力値に `CombatStats` と `MoveParams` を内包 | なし。ハッシュをキーにSoAの外で保管 |
+| `CharacterBaseStats`（素体の値） | 428 B | 基礎値・能力値に `CombatStats` と `MoveParams` を内包 | なし。アクターキーを使って SoA の外で保管 |
 | `CombatStats`（戦闘値と耐性のスナップショット） | 292 B | 攻撃・防御・ガード・ノックバックの戦闘値104 Bと、状態異常耐性188 B | 攻撃・防御の合計と弱点は `ActorCombatSummary` から取得 |
 | `CharacterVitals`（リソースのスナップショット） | 44 B | 現在値16 B、上限とレベル20 B、スタミナ回復設定8 B | 現在値と上限の列から割合を算出 |
 | `AIActorObservation`（観測） | 88B（Unity 6000.6.8f1 Linux Editorで実測） | 参照・2D位置・2D物理空間・フラグ・各割合・攻防 | 判断ごとに一部 |
 | `EncounterObservation3D.Participant` | 約80B | 管理参照（`CharacterController`、`Collider`）と位置 | 位置・陣営・物理空間 |
-| `ActorRef` | 8B | `int` ハッシュ + `uint` 世代 | 全部（参照なので） |
+| `ActorRef` | 8B | `int` のアクターキー + `uint` の登録世代 | 全部（参照なので） |
 
 大きいこと自体より、次の3点が問題になる。
 
@@ -51,7 +51,7 @@
 - **攻防の読み取り**: 段階4より前は、仲間の観測が `CombatStats` から7属性の攻撃・防御を毎回集計していた。段階4では、戦闘値の確定時に作った `ActorCombatSummary` を読む。
 - **旧2D AIのJobへの複写**: 旧Burst経路は観測を約20本の `NativeArray` へ毎tick複写していた。[判断の計測](../../docs/reports/experiments/2026-11-24_ai-terrain-gimmicks.md)では100体で「コピーとスケジュール」が0.335msで、Burst全体で最も大きい区間だった。旧Burst経路は2D AIの撤去時に削除した。
 
-段階8（#274）では現在値、上限とレベル、スタミナ回復設定をそれぞれ別の列にした。装備や成長で確定する耐性も戦闘値から分離し、通常のダメージ計算は攻撃・防御・ガード・ノックバックの戦闘値を読む。素体の攻撃値と能力値52 Bを生成列に保ち、428 Bの素体全体は登録・装備変更・成長時に参照する。行の詰め替えでは生成列が一緒に移動し、素体はハッシュの対応を維持する。 [データコンテナの契約](DataContainer.md) [構造体の計測と回帰テスト](../../Assets/Tests/EditMode/DataContainerSoACoreTests.cs)
+段階8（#274）では現在値、上限とレベル、スタミナ回復設定をそれぞれ別の列にした。装備や成長で確定する耐性も戦闘値から分離し、通常のダメージ計算は攻撃・防御・ガード・ノックバックの戦闘値を読む。素体の攻撃値と能力値52 Bを生成列に保ち、428 Bの素体全体は登録・装備変更・成長時に参照する。行の詰め替えでは生成列が一緒に移動し、素体はアクターキーとの対応を維持する。[データコンテナの契約](DataContainer.md) [構造体の計測と回帰テスト](../../Assets/Tests/EditMode/DataContainerSoACoreTests.cs)
 
 ### 2.4 観測スナップショットの作り方
 
@@ -79,7 +79,7 @@
 1. **列は「一緒に読むもの」で切る。** 毎tick読む列は1行16〜32Bを目安にする。Unityの[Entitiesのデータ粒度の指針](https://docs.unity3d.com/Packages/com.unity.entities@1.3/manual/systems-data-granularity.html)と[DOTSのデータ設計](https://learn.unity.com/course/dots-best-practices/tutorial/part-2-data-design)も、小さな部品に分けて、処理が読むデータだけをキャッシュに載せることを勧めている。
 2. **熱い値と冷たい値を分ける。** 毎フレーム変わる値と、登録・装備変更時だけ変わる値を同じ行に置かない（Fabian『[Data-Oriented Design](https://dataorienteddesign.com/dodbook.pdf)』）。
 3. **1つの列の書き手は1つ。** 書き手と更新頻度を表ごとに決め、列全体に「最後に書いたtick」を1つ持たせる。値ごとに時刻を持つのは、記憶（いつ見たか）の列だけにする。F.E.A.R.のAIも、センサーが観測を時刻付きの事実として共通の作業記憶に書き、計画側はそれを読むだけだった（[Orkin 2005](https://www.cs.uky.edu/~sgware/reading/papers/orkin2005agent.pdf)）。
-4. **参照の持ち方を2種類に限る。** tick内は密なインデックス（`ushort`）。tickをまたぐ参照は世代付きの `ActorRef`。生のハッシュは保存しない。考え方は[世代付きIDの表](https://gamedev.net/tutorials/programming/general-and-gameplay-programming/managing-decoupling-part-4-the-id-lookup-table-r3062)と同じ。
+4. **参照の持ち方を2種類に限る。** tick内は密なインデックス（`ushort`）。tickをまたぐ参照はキーと登録世代を持つ `ActorRef` を保持する。[世代付きIDの表](https://gamedev.net/tutorials/programming/general-and-gameplay-programming/managing-decoupling-part-4-the-id-lookup-table-r3062)
 5. **誰が、いつ、相手を知ったかを保つ。** シスターの視認、接触、被弾、号令の標的指定から、その時点で使える情報を陣営に伝える。
 6. **集計は陣営・分隊で1回。** 「敵がどこにいるか」「どこが危ないか」は陣営ごとの表や格子（影響マップ）に1回まとめ、個体はそれを読む（[Mark: Modular Tactical Influence Maps](https://www.gameaipro.com/GameAIPro2/GameAIPro2_Chapter30_Modular_Tactical_Influence_Maps.pdf)）。
 7. **層ごとに頻度を変える。** 全体方針（指揮）→分隊→個体の順に、上ほど低頻度で判断する。Killzone 2のボットも、戦略AIが命令を出し、個体は命令の範囲で動く階層構成だった（[Verweij 2007](https://www.guerrilla-games.com/read/a-hierarchically-layered-multiplayer-bot-system-for-a-first-person-shooter)）。
@@ -183,7 +183,7 @@ public struct ActorDecisionState { public ushort modeId, pendingModeId; public i
 ### 5.4 参照の持ち方
 
 - **tick内**: 密なインデックス（`ushort`）。そのtickの表の中だけで有効。
-- **tickをまたぐ**: `ActorRef`。`int` のハッシュと `uint` の登録世代で8B。世代は同じ `ActorRegistry` 内で登録ごとに1増え、0は無効な参照に使う。約43億回の登録で上限に達した後は、古い世代の参照を再び有効にしないよう、新しい登録をエラーにする。
+- **tickをまたぐ**: `ActorRef`。`int` のアクターキーと `uint` の登録世代で8B。世代は同じ `ActorRegistry` 内で登録ごとに1増え、0は無効な参照に使う。約43億回の登録で上限に達した後は、古い世代の参照を再び有効にしないよう、新しい登録をエラーにする。
 - **境界での確認**: 記憶の参照（攻撃者・ヘイト）をtick内のインデックスに変えるときに、世代を照合する。今の `AIDecisionResult` の tick・revision の照合はそのまま残す。
 
 ### 5.5 遭遇の報告とシスターの視認
@@ -356,7 +356,7 @@ Unity 6000.6.8f1の16対32の同一配置で、移行前 `PlayMode.shgPZ9Be` と
 
 開幕集合のルールは、指定された指揮官の現行世代と試行、敵側の既存号令、指定された前衛からの報告を確認して提案する。報告待ちは集計周期から切り離し、次の固定更新で判定する。提案を受けた `EncounterCombat3D.TryIssue` が発令の可否を決め、受理後にその指揮官を集合位置の起点にする。分隊の割当は集計用で、現行の号令の発令権限と陣営への配送は既存の受付に従う。
 
-集中攻撃とターゲット指示では、指定標的の `CharacterInfo.targetingLimit` を受付で使う。既存アセットの0は無制限。正の上限では胴の当たり判定が有効な個体から階級順に選び、同階級は既存の配置優先度とハッシュ順に従う。集中攻撃の担当が離脱すると、残っている担当を維持し、次の固定更新で同じ号令の空き枠を補充する。前の登録世代の応答は新しい世代へ引き継がない。担当外の前衛・予備位置は維持し、前衛が空けば通常の補充を行う。ターゲット指示の再発令では有効な割当を現在の上限まで引き継ぎ、上限が縮んだ場合は優先順で超過分を解除する。別の標的への既存割当は引き継ぐ。攻撃実行枠は `MissionAttackSlots3D` が従来どおり扱う。
+集中攻撃とターゲット指示では、指定標的の `CharacterInfo.targetingLimit` を受付で使う。既存アセットの0は無制限。正の上限では胴の当たり判定が有効な個体から階級順に選び、同階級は配置優先度、次いでアクターキーの昇順に従う。集中攻撃の担当が離脱すると、残っている担当を維持し、次の固定更新で同じ号令の空き枠を補充する。前の登録世代の応答は新しい世代へ引き継がない。担当外の前衛・予備位置は維持し、前衛が空けば通常の補充を行う。ターゲット指示の再発令では有効な割当を現在の上限まで引き継ぎ、上限が縮んだ場合は優先順で超過分を解除する。別の標的への既存割当は引き継ぐ。攻撃実行枠は `MissionAttackSlots3D` が従来どおり扱う。
 
 16対32・各陣営2分隊の合成入力で、1m・2m・4mセルを比較した。陣営あたりの使用セル数は48・27・10で、全6条件の暖機後のGC割り当ては0 Bだった。2回の実行で、選択した2mセル・設定4Hzは実効3.85Hz、1集計7.13〜10.43 µs、固定更新1回あたり0.55〜0.80 µsだった。設定2Hzでは1集計7.16〜14.81 µs、固定更新1回あたり0.29〜0.59 µs。固定更新間隔20ms、512回暖機、8,192回計測。Unityの管理アセンブリと.NET 8.0.33を用いた合成入力の計測で、ゲーム全体の固定更新や物理の時間は計測範囲外。 [計測テスト](../../Assets/Tests/EditMode/EncounterCommandSummary3DTests.cs)
 

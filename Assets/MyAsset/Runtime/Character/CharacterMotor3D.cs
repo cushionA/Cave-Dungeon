@@ -180,7 +180,8 @@ namespace Game.Runtime
         {
             if (hit.collider is CharacterController other && EncounterCombat3D.HasEnabledEncounters
                 && _statusOwner != null && GameManager.Actors != null
-                && GameManager.Actors.TryGet(other.gameObject.GetHashCode(), out ActorRef actor))
+                && ActorObjectKeys.TryGetKey(other.gameObject.GetEntityId(), out int key)
+                && GameManager.Actors.TryGet(key, out ActorRef actor))
             {
                 _actorsTouchedByMove ??= new List<ActorRef>(2);
                 if (_actorsTouchedByMove.Count == 0) { _contactOwner = _statusOwner.Actor; }

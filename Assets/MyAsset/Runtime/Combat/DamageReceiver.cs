@@ -8,6 +8,7 @@ namespace Game.Runtime
     {
         private CharacterActor3D _character;
         private CompanionController3D _companion3D;
+        private EntityId _objectId;
         private int _objectHash;
         private SituationalBonusConfig _bonusConfig = SituationalBonusConfig.Default;
 
@@ -16,7 +17,8 @@ namespace Game.Runtime
 
         private void Awake()
         {
-            _objectHash = gameObject.GetHashCode();
+            _objectId = gameObject.GetEntityId();
+            _objectHash = ActorObjectKeys.Acquire(_objectId);
             _character = GetComponent<CharacterActor3D>();
         }
 
@@ -27,6 +29,8 @@ namespace Game.Runtime
                 _character = GetComponent<CharacterActor3D>();
             }
         }
+
+        private void OnDestroy() => ActorObjectKeys.Release(_objectId);
 
         internal void BindCompanion(CompanionController3D companion) => _companion3D = companion;
 

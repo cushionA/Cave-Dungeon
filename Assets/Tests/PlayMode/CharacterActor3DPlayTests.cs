@@ -65,6 +65,42 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Registration_WhenDamageReceiverAwakensBeforeActor_SharesKeyAcrossReenable()
+        {
+            GameObject actorObject = new GameObject("Actor assembled after receiver Awake");
+            _created.Add(actorObject);
+            DamageReceiver receiver = actorObject.AddComponent<DamageReceiver>();
+            int key = receiver.ObjectHash;
+            Assert.That(key, Is.Not.Zero);
+
+            GameObject otherObject = new GameObject("Independent damage receiver");
+            _created.Add(otherObject);
+            DamageReceiver other = otherObject.AddComponent<DamageReceiver>();
+            Assert.That(other.ObjectHash, Is.Not.Zero);
+            Assert.That(other.ObjectHash, Is.Not.EqualTo(key));
+
+            CharacterInfo info = TestSceneHelper.CreateTestCharacterInfo();
+            _created.Add(info);
+            CharacterActor3D actor = actorObject.AddComponent<CharacterActor3D>();
+            actor.SetCharacterInfoForTest(info);
+            Assert.That(actor.ObjectHash, Is.EqualTo(key));
+
+            yield return null;
+            ActorRef first = actor.Actor;
+            Assert.That(first.IsValid, Is.True);
+            Assert.That(first.Hash, Is.EqualTo(key));
+            Assert.That(receiver.IsAlive, Is.True);
+
+            actorObject.SetActive(false);
+            Assert.That(actor.Actor.IsValid, Is.False);
+            actorObject.SetActive(true);
+            Assert.That(receiver.ObjectHash, Is.EqualTo(key));
+            Assert.That(actor.Actor.IsValid, Is.True);
+            Assert.That(actor.Actor.Hash, Is.EqualTo(key));
+            Assert.That(actor.Actor, Is.Not.EqualTo(first));
+        }
+
+        [UnityTest]
         public IEnumerator ColliderLookup_DisableAndReenable_ReplacesBodyAndChildColliderGeneration()
         {
             CharacterActor3D character = CreateActor3D(CharacterBelong.Enemy, CharacterFeature.Minion,

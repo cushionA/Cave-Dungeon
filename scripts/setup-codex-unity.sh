@@ -60,11 +60,12 @@ if [[ -n "$assets_archive" && "$check_only" == false ]]; then
     python3 - "$project_root" "$assets_archive" <<'PY'
 import pathlib, shutil, sys, tarfile
 root = pathlib.Path(sys.argv[1]).resolve()
+retired = (pathlib.PurePosixPath('Assets/AnyPortrait'), pathlib.PurePosixPath('Assets/ProCamera2D'))
+retired_meta = {base.with_suffix('.meta') for base in retired}
 allowed = tuple(pathlib.PurePosixPath(value) for value in (
     'Assets/Plugins/Sirenix', 'Assets/ThirdParty/Plugins/Sirenix',
     'Assets/Plugins/DarkTonic', 'Assets/Plugins/Pixel Crushers',
-    'Assets/AnyPortrait', 'Assets/SensorToolkit', 'Assets/ProCamera2D', 'Assets/Packages',
-    'Assets/DTT'))
+    'Assets/SensorToolkit', 'Assets/Packages', 'Assets/DTT')) + retired
 allowed_meta = {pathlib.PurePosixPath(str(directory) + '.meta')
                 for base in allowed for directory in (base, *base.parents) if directory.parts}
 with tarfile.open(sys.argv[2], 'r:*') as archive:
@@ -78,6 +79,9 @@ with tarfile.open(sys.argv[2], 'r:*') as archive:
         metadata = member.isfile() and path in allowed_meta
         if not (inside or parent or metadata) or not (member.isdir() or member.isfile()):
             raise SystemExit('Archive contains a link, special file, or a path outside the permitted asset folders.')
+        # Older archives can still include these packages.
+        if path in retired_meta or any(path == base or base in path.parents for base in retired):
+            continue
         destination = root.joinpath(*path.parts)
         current = root
         for part in path.parts:
@@ -109,7 +113,6 @@ required = {
     'Odin Inspector attributes': has_sirenix_assembly('Sirenix.OdinInspector.Attributes.dll'),
     'Odin Inspector Editor': has_sirenix_assembly('Sirenix.OdinInspector.Editor.dll'),
     'Odin Validator Editor': has_sirenix_assembly('Sirenix.OdinValidator.Editor.dll'),
-    'AnyPortrait': (root / 'Assets/AnyPortrait/Assets/Scripts/AnyPortrait_ASMDEF.asmdef').is_file(),
     'SensorToolkit': (root / 'Assets/SensorToolkit/Sensors/Micosmo.SensorToolkit.asmdef').is_file(),
     'MasterAudio': (root / 'Assets/Plugins/DarkTonic/MasterAudio/Scripts/Singleton/MasterAudio.cs').is_file(),
     'Pixel Crushers Common': (root / 'Assets/Plugins/Pixel Crushers/Common/Scripts/Message System/MessageSystem.cs').is_file(),
