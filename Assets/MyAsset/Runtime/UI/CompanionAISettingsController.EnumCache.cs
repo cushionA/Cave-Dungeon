@@ -14,10 +14,10 @@ namespace Game.Runtime
     /// </summary>
     public partial class CompanionAISettingsController
     {
-        /// <summary>新たに選べる条件タイプ。</summary>
+        /// <summary>新たに選べる条件タイプ。3Dで成立しない条件は保存済みの設定でだけ表示する。</summary>
         private static readonly AIConditionType[] s_CachedAIConditionTypes =
             Array.FindAll((AIConditionType[])Enum.GetValues(typeof(AIConditionType)),
-                type => type != AIConditionType.ProjectileNear);
+                type => !ConditionTypeMetadata.IsUnsupportedIn3D(type));
 
         /// <summary>CharacterBelong の全値（ゼロ値を含む、呼び出し側でスキップ）。</summary>
         private static readonly CharacterBelong[] s_CachedCharacterBelongValues =
