@@ -28,7 +28,7 @@ argument-hint: <event_id or description>
    - 入口・再生の仕組み: `Assets/MyAsset/Runtime/World/ExpeditionEventEntry3D.cs` と `ExpeditionEventPlayback3D.cs`
    - 会話のアクター名: Dialogue System のデータベース（`Assets/MyAsset/Data/` の `*Dialogue*.asset`）
    - 既存のフラグ名: 同じ探索シーンの入口や `ExpeditionFlagState3D` の設定
-   - キャラクターのモーション（#347）とモーションクリップ（#348）が実装済みかを確かめ、未実装なら該当箇所にイシュー番号を書く
+   - キャラクターのモーション一覧（`CharacterActor3D` の `motionCatalog`）に、使う名前があるかを確かめる。なければ追加する動きとして書く
 
 4. **設計書を書く**
    - `designs/events/<event_id>.md` に、フォーマットの全セクションを書く

@@ -22,16 +22,17 @@
 - そこに `PlayableDirector`（Timeline を設定）と、イベント用のカメラを割り当てる。カメラは無効の状態で置き、再生中だけ有効になる。
 - 同じオブジェクトに `UIDocument` があれば、スキップボタンを出す。
 - 終了の合図は、Timeline のシグナルを `SignalReceiver` で受けて `ExpeditionEventPlayback3D.Finish` を呼ぶか、Timeline の再生が止まること。
+- `ExpeditionEventPlayback3D` の `roles` に役ごとの設定を書く。`role`（役名）、`sceneActor`（専用シーンに置いたキャラ。騎士とシスターは空）、`standPoint`（立ち位置）、`endPoint`（終了後の位置。空なら開始前の位置）、`cancelWhenAbsent`（不在ならイベントを始めない）。
+- 探索シーンの `ExpeditionEventEntry3D` に騎士とシスター（`knight` / `sister`）を割り当てる。消滅中のシスターは不在として扱う。
+- キャラクターは `CharacterMotionTrack`（`role` に役名）と `CharacterMotionClip`（`motionName` にモーション一覧の名前）で動かす。クリップの開始で再生し、ループするモーションはクリップの終わりで止める。名前や役が見つからないときは警告を出し、イベントは続ける。終了・スキップでは、イベントで始めたモーションをすべて止めてから位置を戻す。
+- `PlayableDirector` は `ExpeditionEventPlayback3D` と同じオブジェクトか、その子に置く。
+- 同じ部屋（シーン）で遭遇戦が進行している間は、入口の `Play` は何もしない。
 - 専用シーンは探索シーンに重ねて読み込むため、イベントの一式は探索の範囲と重ならない場所にまとめる（現行の例は高さ150）。
 
 ### 決まっていて、まだ実装されていないもの
 
 | 内容 | イシュー |
 |---|---|
-| キャラごとのモーション一覧（名前 → `MotionDefinition`）と、会話用コマンド `Motion(名前, 対象)` / `MotionStop(対象)` | #347 |
-| Timeline のモーションクリップ。キャラクターを一覧の名前で動かす | #348 |
-| 探索中の騎士とシスターを役名（`knight` / `sister`）で Timeline に割り当て、イベントの立ち位置へ移して終了後に戻す | #348 |
-| 遭遇の進行中はイベントを始めない | #348 |
 | 戦闘の途中の場面を、操作を止めずに台詞と演出で見せる | #350 |
 | イベントの Timeline から Dialogue System の会話を始める | #352 |
 
@@ -160,7 +161,7 @@
 | 種類 | 説明 |
 |---|---|
 | animation | Timeline 標準の Animation トラック。小道具とカメラだけに使う |
-| motion | キャラクターのモーションクリップ（#348、未実装）。役名とモーションの名前（例: `bow`）を書く |
+| motion | キャラクターのモーションクリップ（`CharacterMotionTrack` / `CharacterMotionClip`）。役名とモーションの名前（例: `bow`）を書く |
 | signal | シグナル。終了の合図（`Finish`）などに使う |
 | activation | 物体の表示・非表示 |
 | audio | 効果音・BGM |
@@ -168,7 +169,7 @@
 #### Dialogue
 
 - `conversation` は `Events/<event_id>` のように、イベントの会話だと分かるタイトルにする。
-- `sequence` のモーション指定は #347 のコマンドを使う（例: `Motion(bow, speaker)`）。ループするモーションは `MotionStop(speaker)` で止める。#347 が実装されるまでは `Delay(0.1)` にしておく。
+- `sequence` のモーション指定は #347 のコマンドを使う（例: `Motion(bow, speaker)`）。ループするモーションは `MotionStop(speaker)` で止める。
 - 台詞のないイベントは `conversation: none` にして、以下を省く。
 
 #### Build Checklist
@@ -177,10 +178,11 @@
 
 - 専用シーンの作成と登録（`registration` に合わせる）
 - 再生オブジェクト（`ExpeditionEventPlayback3D`・`PlayableDirector`・カメラ・必要なら `UIDocument`）の設置
-- Timeline の作成と、トラックのバインド
+- Timeline の作成と、トラックのバインド（キャラクターは `CharacterMotionTrack` の `role`、小道具とカメラは Animation トラック）
+- `roles` の設定（立ち位置・終了後の位置・不在時の扱い）と、入口への騎士・シスターの割り当て
 - 終了の合図（`SignalReceiver` → `Finish`）
 - 探索シーンの入口（`NpcInteraction3D` の `onInteracted` → `ExpeditionEventEntry3D.Play`、`eventScenePath`、`completionFlag`、目印）
-- 動作確認（最後まで再生して探索に戻る、スキップで戻る、再生済みのあと入口が無効になる）
+- 動作確認（最後まで再生して探索に戻る、スキップで戻る、再生済みのあと入口が無効になる、戻ったあと騎士とシスターが終了後の位置にいてループのモーションが止まっている）
 
 ## 記入例
 
@@ -190,5 +192,5 @@
 
 - ユーザーが書いた台詞や地の文は変えない。
 - 登場キャラクターを勝手に足したり減らしたりしない。
-- 未実装の部品（#347・#348）に頼る項目は、設計書の該当箇所にイシュー番号を書いておく。組み立ての時点で使えない場合は、人間がその部分を後回しにできるようにする。
+- 未実装の部品（#350・#352 など）に頼る項目は、設計書の該当箇所にイシュー番号を書いておく。組み立ての時点で使えない場合は、人間がその部分を後回しにできるようにする。
 - 実在しない部品や手順を書かない。新しい部品が必要なら、設計書に書いたうえでイシューを起票する。

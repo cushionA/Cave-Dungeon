@@ -8,6 +8,7 @@
         "Unity.RenderPipelines.Core.Runtime",
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.InputSystem",
+        "Unity.Timeline",
         "UniTask",
         "R3.Unity",
         "LitMotion",
