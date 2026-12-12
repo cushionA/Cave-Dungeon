@@ -61,7 +61,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator AuthoredForemanConversation_WhileEncounterRuns_DoesNotStartUntilItEnds()
+        public IEnumerator AuthoredForemanConversation_WhileEncounterRunsInSameRoom_DoesNotStartUntilItEnds()
         {
             yield return LoadExpeditionForJournal();
             _dialogueManager = FindIntegrationType("PixelCrushers.DialogueSystem.DialogueManager");
@@ -75,7 +75,7 @@ namespace Game.Tests.PlayMode
                 EncounterSession3D session = encounterObject.AddComponent<EncounterSession3D>();
                 session.ConfigureForTest(knight, challenge);
                 Assert.IsTrue(session.TryStartEncounter());
-                Assert.IsTrue(EncounterSession3D.AnyRunning);
+                Assert.IsTrue(EncounterSession3D.IsRunningIn(_scene));
 
                 Talk(knight, foreman);
                 yield return null;
@@ -84,7 +84,7 @@ namespace Game.Tests.PlayMode
                 Assert.AreEqual("Player", knight.GetComponent<UnityEngine.InputSystem.PlayerInput>().currentActionMap.name);
 
                 session.AbortEncounter();
-                Assert.IsFalse(EncounterSession3D.AnyRunning);
+                Assert.IsFalse(EncounterSession3D.IsRunningIn(_scene));
                 Talk(knight, foreman);
                 Assert.IsTrue(IsConversationActive(), "遭遇が終われば会話できる");
                 yield return CloseConversation();

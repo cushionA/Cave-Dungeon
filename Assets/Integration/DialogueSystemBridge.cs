@@ -81,9 +81,10 @@ namespace Game.Runtime
         private void OnConversationStarted(Transform actor)
         {
             if (_inConversation || (player3D != null && actor != player3D.transform)) { return; }
-            if (EncounterSession3D.AnyRunning)
+            Transform conversant = DialogueManager.currentConversant;
+            if (conversant != null && EncounterSession3D.IsRunningIn(conversant.gameObject.scene))
             {
-                // 会話中も時間を止めないため、戦闘の途中では会話を始めない。
+                // 会話中も時間を止めないため、話し相手の部屋で戦闘が進行中なら会話を始めない。
 #if UNITY_EDITOR
                 Debug.Log($"[Dialogue] Encounter is running; conversation with {(actor != null ? actor.name : "(none)")} was not started");
 #endif
@@ -96,7 +97,7 @@ namespace Game.Runtime
             {
                 _conversationInput = player3D.GetComponent<PlayerCharacterInput3D>()?.SuspendGameplayForMenu();
             }
-            FaceEachOther(actor, DialogueManager.currentConversant);
+            FaceEachOther(actor, conversant);
 #if UNITY_EDITOR
             Debug.Log($"[Dialogue] Conversation started with {(actor != null ? actor.name : "(none)")}");
 #endif

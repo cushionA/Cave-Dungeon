@@ -42,17 +42,18 @@ namespace Game.Runtime
         internal uint AttemptVersion { get; private set; }
         internal CharacterActor3D ActiveKnight => IsRunning && HasCurrentParticipant() ? Knight : null;
 
-        /// <summary>進行中の遭遇が1つでもあるか。会話やイベントを始めてよいかの判定に使う。</summary>
-        public static bool AnyRunning
+        /// <summary>
+        /// 指定したシーン（部屋）で進行中の遭遇があるか。会話やイベントを始めてよいかの判定に使う。
+        /// 別の部屋の遭遇は数えない。
+        /// </summary>
+        public static bool IsRunningIn(Scene room)
         {
-            get
+            if (!room.IsValid()) { return false; }
+            foreach (EncounterSession3D session in s_Running)
             {
-                foreach (EncounterSession3D session in s_Running)
-                {
-                    if (session != null && session.IsRunning) { return true; }
-                }
-                return false;
+                if (session != null && session.IsRunning && session.gameObject.scene == room) { return true; }
             }
+            return false;
         }
 
         public event Action Started;
