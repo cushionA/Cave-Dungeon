@@ -667,6 +667,106 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(panel.Logic.IsDirty);
         }
 
+        [UnityTest]
+        public IEnumerator UnsupportedConditionPicker_HidesObjectAndEventConditionsExceptOnSavedRules()
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            sister.SetAIConfig(NewTactic("Inspect unsupported conditions"));
+            panel.OpenFor(sister);
+            yield return null;
+
+            MethodInfo buildRow = typeof(CompanionAISettingsController).GetMethod("BuildConditionRow", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(buildRow);
+            VisualElement newRow = (VisualElement)buildRow.Invoke(panel, new object[] { default(AICondition), null });
+            Root.Add(newRow);
+            List<string> newChoices = newRow.Q<DropdownField>(className: "condition-row__type").choices;
+            foreach (AIConditionType type in new[] { AIConditionType.ObjectNearby, AIConditionType.EventFired })
+            {
+                string label = ConditionTypeMetadata.GetLabel(type);
+                StringAssert.EndsWith("（未対応・無効）", label);
+                Assert.That(newChoices, Has.None.StartsWith(label.Replace("（未対応・無効）", string.Empty)), type.ToString());
+
+                VisualElement savedRow = (VisualElement)buildRow.Invoke(panel,
+                    new object[] { new AICondition { conditionType = type }, (Action<AICondition>)(_ => { }) });
+                Root.Add(savedRow);
+                DropdownField savedPicker = savedRow.Q<DropdownField>(className: "condition-row__type");
+                Assert.AreEqual(label, savedPicker.value, type.ToString());
+                Assert.AreEqual(label, savedPicker.choices[savedPicker.choices.Count - 1]);
+                Assert.AreEqual(1, savedPicker.choices.Count(choice => choice.Contains("未対応・無効")));
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator RuleProbability_SetOnTheTacticsTable_DrivesTheSisterDecisionsInThe3DLoop(
+            [Values(0, 50, 100)] int probability)
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            CompanionAIConfig tactic = NewTactic("Roll the dice");
+            tactic.modes[0].judgeInterval = Vector2.zero;
+            tactic.modes[0].actions = new[]
+            {
+                new ActionSlot { displayName = "待機", execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Idle },
+                new ActionSlot { displayName = "騎士を追従", execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Follow },
+            };
+            tactic.modes[0].actionRules = new[]
+            {
+                new AIRule { actionIndex = 0, probability = 100 },
+                new AIRule { actionIndex = 1, probability = 100 },
+            };
+            sister.SetAIConfig(tactic);
+            panel.OpenFor(sister);
+            yield return null;
+            Submit(Root.Q("mode-slots-container").Q<Button>());
+            Submit(DialogButton("モード詳細を編集"));
+            yield return null;
+            Submit(Root.Query<Button>(className: "unified-action-row").ToList()[0]);
+            VisualElement editor = Root.Q(className: "unified-action-editor-dialog");
+            editor.Q<Slider>().value = probability;
+            Submit(editor.Query<Button>().ToList().Single(button => button.text == "保存"));
+            Submit(DialogButton("保存"));
+            Submit(Root.Q<Button>("save-button"));
+            Assert.AreEqual(probability, sister.GetAIConfig().modes[0].actionRules[0].probability);
+
+            CompanionTactics3D tactics = (CompanionTactics3D)typeof(CompanionController3D)
+                .GetField("_tactics", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(sister);
+            Assert.IsNotNull(tactics);
+            const int k_Decisions = 200;
+            const int k_MaxSteps = 1200;
+            int idle = 0;
+            int follow = 0;
+            long accepted = tactics.AcceptedCommandCount;
+            float timeScale = Time.timeScale;
+            Time.timeScale = 8f;
+            try
+            {
+                for (int step = 0; step < k_MaxSteps && idle + follow < k_Decisions; step++)
+                {
+                    yield return new WaitForFixedUpdate();
+                    if (tactics.AcceptedCommandCount == accepted) { continue; }
+                    accepted = tactics.AcceptedCommandCount;
+                    if (tactics.CurrentMotion == ActionCommandKind.Idle) { idle++; }
+                    else if (tactics.CurrentMotion == ActionCommandKind.Follow) { follow++; }
+                }
+            }
+            finally
+            {
+                Time.timeScale = timeScale;
+            }
+
+            TestContext.WriteLine($"probability={probability} idle={idle} follow={follow}");
+            Assert.AreEqual(k_Decisions, idle + follow, "シスターの判断が規定回数に達していない");
+            switch (probability)
+            {
+                case 0: Assert.AreEqual(0, idle); break;
+                case 100: Assert.AreEqual(0, follow); break;
+                default: Assert.That(idle, Is.InRange(70, 130), "50%のルールが半々から大きく外れた"); break;
+            }
+        }
+
         private VisualElement Root => _document.rootVisualElement;
 
         private Button Preset(string title) => Root.Q<ScrollView>("preset-scroll").Query<Button>().ToList()
