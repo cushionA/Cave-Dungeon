@@ -98,7 +98,6 @@ namespace Game.Runtime
                 SetArrowVisible(false);
                 return;
             }
-            // ゲーム画面へ直接描くカメラを前提にする。RenderTexture へ描くカメラでは位置がずれる。
             Vector2 screen = new Vector2(edge.x + pixels.x, Screen.height - (edge.y + pixels.y));
             Vector2 position = _root.WorldToLocal(RuntimePanelUtils.ScreenToPanel(_root.panel, screen));
             _arrow.style.translate = new Translate(position.x - k_ArrowSize * 0.5f, position.y - k_ArrowSize * 0.5f, 0f);
