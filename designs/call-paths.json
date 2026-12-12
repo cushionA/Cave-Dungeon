@@ -21304,5 +21304,57 @@
       ],
       "notes": "#348。クラウドのセッションで実装し、Unityでのコンパイルとテストは未実施。 遭遇中に入口が何もしないことは、モックのボス戦を部屋に入ってから始める変更（#367）のあとにシーンで確認する。"
     }
+  },
+  {
+    "feature": "CombatLineDisplay",
+    "path": {
+      "key": "show-combat-line-without-stopping-play",
+      "title": "会話データベースの会話タイトルとエントリIDで、操作・カメラ・時間を止めずに台詞を画面下に順に出し、時間で消す",
+      "implementation_status": "implemented",
+      "connection_status": "partial",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/Integration/DialogueSystemCombatLineSource.cs",
+          "symbol": "DialogueSystemCombatLineSource.Register",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CombatLineDisplay3D.cs",
+          "symbol": "CombatLineDisplay3D.SetSource",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CombatLineDisplay3D.cs",
+          "symbol": "CombatLineDisplay3D.TryShow",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/Integration/DialogueSystemCombatLineSource.cs",
+          "symbol": "DialogueSystemCombatLineSource.TryResolve",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CombatLineQueue.cs",
+          "symbol": "CombatLineQueue.Enqueue",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CombatLineDisplay3D.cs",
+          "symbol": "CombatLineDisplay3D.Update",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CombatLineQueue.cs",
+          "symbol": "CombatLineQueue.Tick",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/CombatLineQueueTests.cs",
+        "Assets/Tests/PlayMode/CombatLineDisplay3DPlayTests.cs"
+      ],
+      "notes": "#350 の前半。呼び出す側（遭遇の途中のきっかけ）は後続の PR でつなぐ。シーンへの設置は未実施。クラウドのセッションで実装し、Unityでのコンパイルとテストは未実施。"
+    }
   }
 ]
