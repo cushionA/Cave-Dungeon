@@ -23,11 +23,14 @@ namespace Game.Tests.PlayMode
         private PanelSettings _settings;
         private CombatLineDisplay3D _display;
         private float _timeScale;
+        private ICombatLineSource _originalSource;
 
         [UnitySetUp]
         public IEnumerator SetUp()
         {
             _timeScale = Time.timeScale;
+            _originalSource = CombatLineDisplay3D.SetSource(null);
+            CombatLineDisplay3D.SetSource(_originalSource);
             _settings = ScriptableObject.CreateInstance<PanelSettings>();
             _hud = new GameObject("Combat line test");
             _hud.SetActive(false);
@@ -41,7 +44,7 @@ namespace Game.Tests.PlayMode
         [UnityTearDown]
         public IEnumerator TearDown()
         {
-            CombatLineDisplay3D.SetSource(null);
+            CombatLineDisplay3D.SetSource(_originalSource);
             Time.timeScale = _timeScale;
             Object.Destroy(_hud);
             Object.Destroy(_settings);
