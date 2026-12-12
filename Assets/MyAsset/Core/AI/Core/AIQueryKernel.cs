@@ -36,6 +36,7 @@ namespace Game.Core
         AICondition GetCondition(int index);
         AITargetSelect GetTargetSelect(int index);
         bool CanSelectAction(int index, int targetHash);
+        bool PassesChance(byte probability);
     }
 
     internal struct AIManagedWorld : IAIReadWorld
@@ -314,7 +315,9 @@ namespace Game.Core
                 for (int i = 0; i < ranges.targetRuleCount; i++)
                 {
                     AIRuleRange rule = program.GetRule(ranges.targetRuleStart + i);
-                    if (!MatchesRule(rule, ownerHash, previousTarget, ref world, ref program)) { continue; }
+                    // 条件が成立したルールだけを抽選し、外れたら次のルールへ進む。
+                    if (!MatchesRule(rule, ownerHash, previousTarget, ref world, ref program)
+                        || !program.PassesChance(rule.probability)) { continue; }
                     if (rule.actionIndex >= 0 && rule.actionIndex < ranges.selectCount)
                     {
                         targetSelectIndex = rule.actionIndex;
@@ -333,7 +336,8 @@ namespace Game.Core
                 {
                     AIRuleRange rule = program.GetRule(ranges.actionRuleStart + i);
                     if (!MatchesRule(rule, ownerHash, targetHash, ref world, ref program)
-                        || !program.CanSelectAction(rule.actionIndex, targetHash)) { continue; }
+                        || !program.CanSelectAction(rule.actionIndex, targetHash)
+                        || !program.PassesChance(rule.probability)) { continue; }
                     actionIndex = rule.actionIndex;
                     matched = true;
                     break;

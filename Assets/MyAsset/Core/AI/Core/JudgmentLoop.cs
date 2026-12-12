@@ -33,6 +33,7 @@ namespace Game.Core
         private bool _disposed;
         private bool _modesRequireNearbyHostileProjectileCount;
         private readonly Func<ActionSlot, int, bool> _canSelectObservedAction;
+        private AIRuleChance _ruleChance;
 
 
         internal ActorRef CurrentTargetRef => _targets != null && _targets.TryGetTarget(_owner, out ActorRef target)
@@ -44,6 +45,13 @@ namespace Game.Core
             _modesRequireNearbyHostileProjectileCount || TransitionsRequireNearbyHostileProjectileCount;
 
         internal bool TransitionsRequireNearbyHostileProjectileCount { get; set; }
+
+        /// <summary>作戦ルールの発動確率の抽選器。既定は主体のアクターキーから作る。テストでは種を固定したものに差し替える。</summary>
+        public AIRuleChance RuleChance
+        {
+            get => _ruleChance;
+            set => _ruleChance = value ?? AIRuleChance.ForOwner(_ownerHash);
+        }
 
         public void ResetActorLifetime()
         {
@@ -109,6 +117,7 @@ namespace Game.Core
             _data = data;
             _ownerHash = ownerHash;
             _canSelectObservedAction = canSelectObservedAction;
+            _ruleChance = AIRuleChance.ForOwner(ownerHash);
             _compiledMode = new AICompiledMode(default);
             _compiledModes = new[] { _compiledMode };
         }
@@ -196,7 +205,7 @@ namespace Game.Core
             for (int i = 0; i < _currentMode.targetRules.Length; i++)
             {
                 AIRule rule = _currentMode.targetRules[i];
-                if (EvaluateConditions(rule.conditions, currentTime))
+                if (EvaluateConditions(rule.conditions, currentTime) && _ruleChance.Passes(rule.probability))
                 {
                     int selectIndex = rule.actionIndex;
                     if (selectIndex >= 0 && selectIndex < _currentMode.targetSelects.Length)
@@ -226,7 +235,7 @@ namespace Game.Core
             for (int i = 0; i < _currentMode.actionRules.Length; i++)
             {
                 AIRule rule = _currentMode.actionRules[i];
-                if (EvaluateConditions(rule.conditions, currentTime))
+                if (EvaluateConditions(rule.conditions, currentTime) && _ruleChance.Passes(rule.probability))
                 {
                     int actionIdx = rule.actionIndex;
                     if (actionIdx >= 0 && actionIdx < _currentMode.actions.Length)
@@ -263,7 +272,10 @@ namespace Game.Core
         private void EvaluateObserved(List<int> candidates, bool selectTarget, bool selectAction)
         {
             AIManagedWorld world = new AIManagedWorld { observation = _observation };
-            AIManagedProgram program = new AIManagedProgram { mode = _compiledMode, canSelectAction = _canSelectObservedAction };
+            AIManagedProgram program = new AIManagedProgram
+            {
+                mode = _compiledMode, canSelectAction = _canSelectObservedAction, chance = _ruleChance,
+            };
             AIManagedCandidates input = new AIManagedCandidates { observation = _observation, hashes = candidates ?? _observation.CandidateHashes };
             AIDecisionResult result = AIQueryKernel.Decide(_ownerHash, CurrentTargetHash,
                 selectTarget, selectAction, ref world, ref program, ref input);

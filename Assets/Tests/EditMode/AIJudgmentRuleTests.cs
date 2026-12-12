@@ -62,7 +62,7 @@ namespace Game.Tests.EditMode
             RecordingBackend backend = new RecordingBackend();
             using JudgmentLoop loop = CreateLoop(1, backend);
             AIMode mode = CreateMode();
-            mode.actionRules = new[] { new AIRule { actionIndex = 99 } };
+            mode.actionRules = new[] { new AIRule { probability = 100, actionIndex = 99 } };
             mode.defaultActionIndex = 0;
             loop.SetMode(mode);
             RunTick(loop, 0.02f);
@@ -78,6 +78,7 @@ namespace Game.Tests.EditMode
             {
                 actionRules = new[] { new AIRule
                 {
+                    probability = 100,
                     actionIndex = 0,
                     conditions = new[]
                     {
@@ -186,7 +187,7 @@ namespace Game.Tests.EditMode
                 new ActionSlot { execType = ActionExecType.Attack, paramId = 7 },
                 new ActionSlot { execType = ActionExecType.Attack, paramId = 8 },
             };
-            mode.actionRules = new[] { new AIRule { actionIndex = 0, conditions = new[]
+            mode.actionRules = new[] { new AIRule { probability = 100, actionIndex = 0, conditions = new[]
             {
                 new AICondition { conditionType = AIConditionType.MpAmount, compareOp = CompareOp.GreaterEqual,
                     amountOperandA = 20f, filter = new TargetFilter { includeSelf = true } },
@@ -221,9 +222,9 @@ namespace Game.Tests.EditMode
 
             AIMode ordinary = CreateMode();
             Assert.AreEqual(10, Decide(ordinary, 10));
-            AIRule nearPreviousTarget = new AIRule { actionIndex = 1, conditions = new[] { new AICondition {
+            AIRule nearPreviousTarget = new AIRule { probability = 100, actionIndex = 1, conditions = new[] { new AICondition {
                 conditionType = AIConditionType.Distance, compareOp = CompareOp.LessEqual, operandA = 2 } } };
-            AIRule tryAlly = new AIRule { actionIndex = 0 };
+            AIRule tryAlly = new AIRule { probability = 100, actionIndex = 0 };
             AIMode mode = CreateMode();
             mode.targetSelects = new[] { new AITargetSelect { continueIfEmpty = true,
                 filter = new TargetFilter { belong = CharacterBelong.Ally } }, ordinary.targetSelects[0] };
@@ -310,6 +311,119 @@ namespace Game.Tests.EditMode
             loop.SetMode(mode);
             RunTick(loop, 0.02f);
             Assert.AreEqual(55, backend.Action);
+        }
+
+        [TestCase((byte)0, 55)]
+        [TestCase((byte)100, 7)]
+        public void JudgmentRule_ActionRuleProbability_ZeroFallsBackAndHundredAlwaysSelects(byte probability, int expectedAction)
+        {
+            RecordingBackend backend = new RecordingBackend();
+            using JudgmentLoop loop = CreateLoop(1, backend);
+            AIMode mode = CreateMode();
+            mode.actionRules[0].probability = probability;
+            mode.actions = new[] { mode.actions[0], new ActionSlot { execType = ActionExecType.Attack, paramId = 55 } };
+            mode.defaultActionIndex = 1;
+            loop.SetMode(mode);
+
+            for (int i = 0; i < 20; i++)
+            {
+                RunTick(loop, 0.02f);
+                Assert.AreEqual(expectedAction, backend.Action);
+            }
+        }
+
+        [Test]
+        public void JudgmentRule_ActionRuleProbability_MissedRollMovesToTheNextRuleNotTheDefault()
+        {
+            RecordingBackend backend = new RecordingBackend();
+            using JudgmentLoop loop = CreateLoop(1, backend);
+            loop.RuleChance = new AIRuleChance(2024);
+            AIMode mode = CreateMode();
+            AIRule chanceRule = mode.actionRules[0];
+            chanceRule.probability = 50;
+            AIRule nextRule = chanceRule;
+            nextRule.probability = 100;
+            nextRule.actionIndex = 1;
+            mode.actionRules = new[] { chanceRule, nextRule };
+            mode.actions = new[]
+            {
+                mode.actions[0],
+                new ActionSlot { execType = ActionExecType.Attack, paramId = 33 },
+                new ActionSlot { execType = ActionExecType.Attack, paramId = 55 },
+            };
+            mode.defaultActionIndex = 2;
+            loop.SetMode(mode);
+
+            int chanceRuleCount = 0;
+            int nextRuleCount = 0;
+            for (int i = 0; i < 100; i++)
+            {
+                RunTick(loop, 0.02f);
+                Assert.AreNotEqual(55, backend.Action, "外れたら既定行動ではなく次のルールへ進む");
+                if (backend.Action == 7) { chanceRuleCount++; }
+                if (backend.Action == 33) { nextRuleCount++; }
+            }
+            Assert.AreEqual(100, chanceRuleCount + nextRuleCount);
+            Assert.Greater(chanceRuleCount, 0);
+            Assert.Greater(nextRuleCount, 0);
+        }
+
+        [Test]
+        public void JudgmentRule_ActionRuleProbability_UnmatchedConditionDoesNotConsumeTheRoll()
+        {
+            RecordingBackend withUnmatched = new RecordingBackend();
+            RecordingBackend withoutUnmatched = new RecordingBackend();
+            using JudgmentLoop first = CreateLoop(1, withUnmatched);
+            using JudgmentLoop second = CreateLoop(2, withoutUnmatched);
+            first.RuleChance = new AIRuleChance(77);
+            second.RuleChance = new AIRuleChance(77);
+
+            AIMode baseMode = CreateMode();
+            baseMode.actionRules[0].probability = 50;
+            baseMode.actions = new[] { baseMode.actions[0], new ActionSlot { execType = ActionExecType.Attack, paramId = 55 } };
+            baseMode.defaultActionIndex = 1;
+            AIRule unmatched = baseMode.actionRules[0];
+            unmatched.conditions = new[] { new AICondition { conditionType = AIConditionType.HpRatio,
+                compareOp = CompareOp.Less, operandA = 0 } };
+            AIMode modeWithUnmatched = baseMode;
+            modeWithUnmatched.actionRules = new[] { unmatched, baseMode.actionRules[0] };
+            first.SetMode(modeWithUnmatched);
+            second.SetMode(baseMode);
+
+            for (int i = 0; i < 50; i++)
+            {
+                _observations.Capture(++_tick, 0f);
+                Assert.IsTrue(first.UseObservation(_observations.Observation, _observations.Targets));
+                Assert.IsTrue(second.UseObservation(_observations.Observation, _observations.Targets));
+                first.Tick(0.02f, new List<int> { 10, 20 }, 0f);
+                second.Tick(0.02f, new List<int> { 10, 20 }, 0f);
+                Assert.AreEqual(withoutUnmatched.Action, withUnmatched.Action);
+            }
+        }
+
+        [Test]
+        public void JudgmentRule_TargetRuleProbability_ZeroMovesToTheNextTargetRule()
+        {
+            RecordingBackend backend = new RecordingBackend();
+            using JudgmentLoop loop = CreateLoop(1, backend);
+            AIMode mode = CreateMode();
+            AITargetSelect nearest = mode.targetSelects[0];
+            AITargetSelect farthest = nearest;
+            farthest.isDescending = true;
+            mode.targetSelects = new[] { nearest, farthest };
+            mode.targetRules = new[]
+            {
+                new AIRule { probability = 0, actionIndex = 0 },
+                new AIRule { probability = 100, actionIndex = 1 },
+            };
+            loop.SetMode(mode);
+
+            for (int i = 0; i < 10; i++)
+            {
+                loop.ForceEvaluate();
+                RunTick(loop, 0.02f);
+                Assert.AreEqual(20, loop.CurrentTargetHash);
+            }
         }
 
         [TestCase(AIConditionType.Count)]
@@ -418,7 +532,7 @@ namespace Game.Tests.EditMode
             AITargetSelect fallback = mode.targetSelects[0];
             fallback.filter.lockedByPlayer = !selectedThroughLock;
             mode.targetSelects = new[] { first, fallback };
-            mode.targetRules = new[] { new AIRule { actionIndex = 0 }, new AIRule { actionIndex = 1 } };
+            mode.targetRules = new[] { new AIRule { probability = 100, actionIndex = 0 }, new AIRule { probability = 100, actionIndex = 1 } };
             loop.SetMode(mode);
             loop.ForceEvaluate();
             List<int> candidates = new List<int> { 10, 20 };
@@ -684,10 +798,10 @@ namespace Game.Tests.EditMode
         {
             return new AIMode
             {
-                targetRules = new[] { new AIRule { actionIndex = 0 } },
+                targetRules = new[] { new AIRule { probability = 100, actionIndex = 0 } },
                 targetSelects = new[] { new AITargetSelect { sortKey = TargetSortKey.Distance,
                     filter = new TargetFilter { belong = CharacterBelong.Enemy } } },
-                actionRules = new[] { new AIRule { actionIndex = 0, conditions = new[] {
+                actionRules = new[] { new AIRule { probability = 100, actionIndex = 0, conditions = new[] {
                     new AICondition { conditionType = AIConditionType.HpRatio,
                         compareOp = CompareOp.Greater, operandA = 0 } } } },
                 actions = new[] { new ActionSlot { execType = ActionExecType.Attack, paramId = 7 } },

@@ -12,7 +12,7 @@ namespace Game.Tests.EditMode
             return new AIMode
             {
                 actions = new[] { new ActionSlot { execType = ActionExecType.Attack, paramId = parameter } },
-                actionRules = new[] { new AIRule { conditions = Array.Empty<AICondition>(), actionIndex = 0 } },
+                actionRules = new[] { new AIRule { probability = 100, conditions = Array.Empty<AICondition>(), actionIndex = 0 } },
                 defaultActionIndex = 0,
             };
         }

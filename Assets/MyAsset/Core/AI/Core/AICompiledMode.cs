@@ -8,6 +8,7 @@ namespace Game.Core
         public int conditionStart;
         public int conditionCount;
         public int actionIndex;
+        public byte probability;
     }
 
     internal struct AIProgramRanges
@@ -113,7 +114,8 @@ namespace Game.Core
                 {
                     conditionStart = conditions.Count,
                     conditionCount = rule.conditions == null ? 0 : rule.conditions.Length,
-                    actionIndex = rule.actionIndex
+                    actionIndex = rule.actionIndex,
+                    probability = rule.probability
                 });
                 if (rule.conditions != null)
                 {
@@ -130,13 +132,18 @@ namespace Game.Core
 
         public AIObservedActionPolicy(in AIMode mode) => _mode = new AICompiledMode(mode);
 
-        public bool TryChoose(AIObservationContext observation, ActorRef owner, out ActionSlot action)
+        /// <summary>
+        /// 発動確率は <paramref name="chance"/> で抽選する。判断の主体ごとに1つ渡す。
+        /// 省略時は0%のルールだけを外し、それ以外は条件が成立すれば選ぶ。
+        /// </summary>
+        public bool TryChoose(AIObservationContext observation, ActorRef owner, out ActionSlot action,
+            AIRuleChance chance = null)
         {
             action = default;
             if (!observation.Contains(owner)) { return false; }
 
             var world = new AIManagedWorld { observation = observation };
-            var program = new AIManagedProgram { mode = _mode };
+            var program = new AIManagedProgram { mode = _mode, chance = chance };
             var input = new AIManagedCandidates { observation = observation, hashes = observation.CandidateHashes };
             AIDecisionResult result = AIQueryKernel.Decide(owner.Hash, 0, selectTarget: false, selectAction: true,
                 ref world, ref program, ref input);
@@ -150,11 +157,15 @@ namespace Game.Core
     {
         public AICompiledMode mode;
         public Func<ActionSlot, int, bool> canSelectAction;
+        public AIRuleChance chance;
         public AIProgramRanges Ranges => mode.ranges;
         public AIRuleRange GetRule(int index) => mode.rules[index];
         public AICondition GetCondition(int index) => mode.conditions[index];
         public AITargetSelect GetTargetSelect(int index) => mode.selects[index];
         public bool CanSelectAction(int index, int targetHash) => canSelectAction == null
             || (uint)index >= (uint)mode.actions.Length || canSelectAction(mode.actions[index], targetHash);
+
+        /// <summary>抽選器がなければ0%だけを外す。乱数を持たない呼び出しでも0%のルールは選ばない。</summary>
+        public bool PassesChance(byte probability) => chance?.Passes(probability) ?? probability > 0;
     }
 }
