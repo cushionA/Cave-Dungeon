@@ -56,6 +56,9 @@ namespace Game.Runtime
             return false;
         }
 
+        /// <summary>どこかの遭遇が始まった。会話中の部屋で戦闘が始まったら会話を終えるために使う。</summary>
+        public static event Action<EncounterSession3D> AnyStarted;
+
         public event Action Started;
         public event Action<ChallengeState> Ended;
 
@@ -109,7 +112,13 @@ namespace Game.Runtime
             if (IsRunning && CompletesAutomatically) { CompleteIfConditionMet(); }
         }
 
-        protected void OnDisable() => AbortEncounter();
+        protected void OnDisable()
+        {
+            AbortEncounter();
+            s_Running.Remove(this);
+        }
+
+        protected void OnDestroy() => s_Running.Remove(this);
 
         public bool TryStartEncounter()
             => TryStartEncounter(ResolveKnight());
@@ -134,6 +143,7 @@ namespace Game.Runtime
             s_Running.Add(this);
             OnEncounterStarted();
             Started?.Invoke();
+            AnyStarted?.Invoke(this);
             return true;
         }
 
@@ -150,7 +160,11 @@ namespace Game.Runtime
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ClearRunning() => s_Running.Clear();
+        private static void ClearRunning()
+        {
+            s_Running.Clear();
+            AnyStarted = null;
+        }
 
         private CharacterActor3D ResolveKnight()
         {

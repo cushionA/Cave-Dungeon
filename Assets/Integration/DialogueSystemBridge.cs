@@ -18,6 +18,7 @@ namespace Game.Runtime
         private DialogueSystemController _controller;
         private System.IDisposable _conversationInput;
         private bool _inConversation;
+        private UnityEngine.SceneManagement.Scene _conversationRoom;
 
         // 互いの方を向かせない近さ（m の2乗）。重なっていると向きが定まらない。
         private const float k_MinFacingDistanceSqr = 0.01f;
@@ -42,6 +43,8 @@ namespace Game.Runtime
                 player3D.InventoryPickupAlreadyOwned += OnInventoryPickupAlreadyOwned;
             }
 
+            EncounterSession3D.AnyStarted += OnEncounterStarted;
+
             // 会話イベントコールバック
             _controller = GetComponent<DialogueSystemController>();
             if (_controller == null) { _controller = DialogueManager.instance; }
@@ -59,6 +62,8 @@ namespace Game.Runtime
                 player3D.InventoryPickupFull -= OnInventoryPickupFull;
                 player3D.InventoryPickupAlreadyOwned -= OnInventoryPickupAlreadyOwned;
             }
+            EncounterSession3D.AnyStarted -= OnEncounterStarted;
+
             // Lua関数解除
             Lua.UnregisterFunction("GetPlayerHP");
             Lua.UnregisterFunction("GetPlayerMP");
@@ -92,6 +97,7 @@ namespace Game.Runtime
                 return;
             }
             _inConversation = true;
+            _conversationRoom = conversant != null ? conversant.gameObject.scene : default;
             ConversationState.Begin();
             if (player3D != null)
             {
@@ -112,10 +118,20 @@ namespace Game.Runtime
 #endif
         }
 
+        private void OnEncounterStarted(EncounterSession3D session)
+        {
+            // 会話中は騎士の操作を止めているため、同じ部屋で戦闘が始まったら会話を終えて操作を戻す。
+            if (!_inConversation || _controller == null || session == null
+                || session.gameObject.scene != _conversationRoom) { return; }
+            _controller.StopConversation();
+            EndConversation();
+        }
+
         private void EndConversation()
         {
             if (!_inConversation) { return; }
             _inConversation = false;
+            _conversationRoom = default;
             ConversationMotions.StopAll();
             ConversationState.End();
             _conversationInput?.Dispose();

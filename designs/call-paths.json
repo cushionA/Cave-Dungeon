@@ -18582,7 +18582,7 @@
       "title": "遠征の会話中は騎士の消耗品メニューと攻撃予約を抑え、終了後の新規入力を通す",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "runtime_tested",
+      "verification": "unverified",
       "steps": [
         {
           "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
@@ -18601,7 +18601,7 @@
         },
         {
           "file": "Assets/Integration/DialogueSystemBridge.cs",
-          "symbol": "DialogueSystemBridge.RestoreConversationTime",
+          "symbol": "DialogueSystemBridge.EndConversation",
           "kind": "call"
         },
         {
@@ -18613,7 +18613,7 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs"
       ],
-      "notes": "P1。工兵長との会話開始時に同じ騎士のPlayer入力をUIに切り替える。終了またはブリッジ無効化で停止前の時間と入力所有権を戻す。AuthoredForemanConversation_ConsumesMenuAndAttackUntilGameplayResumesはStartとパッド西を会話中に入力し、消耗品画面が閉じたまま受注・会話が終了し、その後新たに押した攻撃だけが成立することを確認する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredForemanConversation_ConsumesMenuAndAttackUntilGameplayResumes、AuthoredForemanConversation_DisablingTheBridgeRestoresTimeAndGameplayBeforeDialogueEnds。",
+      "notes": "P1。工兵長との会話開始時に同じ騎士のPlayer入力をUIに切り替える。終了またはブリッジ無効化で停止前の時間と入力所有権を戻す。AuthoredForemanConversation_ConsumesMenuAndAttackUntilGameplayResumesはStartとパッド西を会話中に入力し、消耗品画面が閉じたまま受注・会話が終了し、その後新たに押した攻撃だけが成立することを確認する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredForemanConversation_ConsumesMenuAndAttackUntilGameplayResumes、AuthoredForemanConversation_DisablingTheBridgeRestoresTimeAndGameplayBeforeDialogueEnds。 #347 で会話中も時間を止めない形に変えたため再検証が要る（#367）。",
       "verification_hashes": {
         "Assets/Integration/DialogueSystemBridge.cs": "6a5fddebba243d966ae71c0e7e0392f17044f71416c3e61aa0b7c62b631f793e",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs": "5baccc8ed57a48fa0c00d93709107c806947a5669540f8b9f3e92905b58d1f59",
@@ -21048,6 +21048,11 @@
           "kind": "entry"
         },
         {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D.TryGetDistanceSquared",
+          "kind": "read"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
           "symbol": "EncounterSession3D.IsRunningIn",
           "kind": "read"
@@ -21071,6 +21076,11 @@
           "file": "Assets/MyAsset/Runtime/Animation/ConversationMotions.cs",
           "symbol": "ConversationMotions.StopAll",
           "kind": "call"
+        },
+        {
+          "file": "Assets/Integration/DialogueSystemBridge.cs",
+          "symbol": "DialogueSystemBridge.OnEncounterStarted",
+          "kind": "event"
         }
       ],
       "tests": [

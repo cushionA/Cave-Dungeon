@@ -77,7 +77,9 @@ namespace Game.Tests.PlayMode
                 Assert.IsTrue(session.TryStartEncounter());
                 Assert.IsTrue(EncounterSession3D.IsRunningIn(_scene));
 
-                Talk(knight, foreman);
+                Place(knight, foreman.transform.position + Vector3.back - (knight.Motor.FeetPosition - knight.transform.position));
+                Assert.IsFalse(foreman.CanInteract(knight.Actor.Hash), "遭遇の進行中は話しかけられない");
+                foreman.Interact(knight.Actor.Hash);
                 yield return null;
                 Assert.IsFalse(IsConversationActive(), "遭遇の進行中は会話を始めない");
                 Assert.IsFalse(ConversationState.IsActive);
@@ -88,6 +90,40 @@ namespace Game.Tests.PlayMode
                 Talk(knight, foreman);
                 Assert.IsTrue(IsConversationActive(), "遭遇が終われば会話できる");
                 yield return CloseConversation();
+            }
+            finally
+            {
+                Object.Destroy(encounterObject);
+                Object.Destroy(challenge);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredForemanConversation_WhenEncounterStartsInSameRoom_EndsAndRestoresGameplay()
+        {
+            yield return LoadExpeditionForJournal();
+            _dialogueManager = FindIntegrationType("PixelCrushers.DialogueSystem.DialogueManager");
+            CharacterActor3D knight = FindInRoom<PlayerCharacterInput3D>().GetComponent<CharacterActor3D>();
+            UnityEngine.InputSystem.PlayerInput input = knight.GetComponent<UnityEngine.InputSystem.PlayerInput>();
+            NpcInteraction3D foreman = FindForeman();
+            ChallengeDefinition challenge = ScriptableObject.CreateInstance<ChallengeDefinition>();
+            GameObject encounterObject = new GameObject("Encounter started during conversation");
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(encounterObject, _scene);
+            try
+            {
+                EncounterSession3D session = encounterObject.AddComponent<EncounterSession3D>();
+                session.ConfigureForTest(knight, challenge);
+                Talk(knight, foreman);
+                Assert.IsTrue(IsConversationActive());
+                Assert.AreEqual("UI", input.currentActionMap.name);
+
+                Assert.IsTrue(session.TryStartEncounter());
+                yield return null;
+
+                Assert.IsFalse(IsConversationActive(), "同じ部屋で戦闘が始まったら会話を終える");
+                Assert.IsFalse(ConversationState.IsActive);
+                Assert.AreEqual("Player", input.currentActionMap.name, "騎士の操作を戻す");
+                session.AbortEncounter();
             }
             finally
             {
