@@ -187,9 +187,8 @@ namespace Game.Tests.PlayMode
             yield return null;
             Assert.AreEqual(0, cues.FiredCount);
 
-            ref CharacterResources resources = ref GameManager.Data.GetResources(boss.Actor.Hash);
             int maxHp = GameManager.Data.GetCharacterVitalLimitsByIndex(IndexOf(boss)).maxHp;
-            resources.currentHp = maxHp / 2;
+            GameManager.Data.GetResources(boss.Actor.Hash).currentHp = maxHp / 2;
             yield return null;
             Assert.AreEqual(1, cues.FiredCount);
             Assert.AreEqual("台詞3", _display.ShownText);
