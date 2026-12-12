@@ -41,5 +41,5 @@
 
 - 数学（座標変換 / quaternion 等）: `@../../.claude/refs/external/nice-wolf-studio/unity-3d-math/SKILL.md`
 - 物理（Rigidbody / raycasting 詳細）: `@../../.claude/refs/external/nice-wolf-studio/unity-physics/SKILL.md`
-- 2D（Sprite / Tilemap / SortingLayer 詳細）: `@../../.claude/refs/external/nice-wolf-studio/unity-2d/SKILL.md`
+- 移動と接地は [CharacterMotor3D](Runtime/Character/CharacterMotor3D.cs) と [シーンテスト](../Tests/PlayMode/CharacterMotor3DScenePlayTests.cs) で確認する。
 - Profiler 操作手順: `@../../.claude/refs/external/nice-wolf-studio/unity-performance/references/profiler-guide.md`

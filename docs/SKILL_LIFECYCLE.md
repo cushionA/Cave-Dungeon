@@ -4,6 +4,8 @@
 
 **根拠**: Shrivu Shankar 氏の「20+ slash command はアンチパターン」指摘 ([blog](https://blog.sshh.io))。現状 SisterGame は 24+ skill を運用しているため、定期的な剪定が必須。
 
+Unity 公式スキルのリンクは `managed` として集計する。利用頻度によるアーカイブの対象外とし、構成変更時は `scripts/setup-unity-skills.sh` とスキル一覧を合わせる。
+
 ## 運用周期
 
 - **四半期 (3 ヶ月) ごと**に棚卸し実施

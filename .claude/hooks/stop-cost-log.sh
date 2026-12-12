@@ -17,7 +17,7 @@
 set -uo pipefail
 
 cd "$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
-[ -d ".git" ] || exit 0
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
 
 LOG_FILE=".claude/cost-log.jsonl"
 mkdir -p "$(dirname "$LOG_FILE")"

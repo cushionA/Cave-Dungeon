@@ -2,6 +2,15 @@
 
 骸骨騎士とシスターが進む3Dダンジョン探索アクションRPGです。企画と旧2D試作から引き継ぐ要素は [GDD](designs/game-design.md) を参照してください。返答とコミットタイトルは日本語にします。
 
+## クラウドでの実装開始時
+
+**実装は原則として GitHub の最新 `main` を起点にします。** ユーザーが指定したブランチ、PR、コミットがあればその指定を優先します。
+
+1. 編集前に `git status --short --branch` と `git remote get-url origin` で対象を確認します。`git fetch --no-tags origin refs/heads/main:refs/remotes/origin/main` を実行します。取得に失敗したら GitHub 上の先端を直接照合し、手元の参照だけで最新版と判断しません。
+2. 取得成功後に `git rev-parse HEAD origin/main` と `git rev-list --left-right --count HEAD...origin/main` を確認します。左は作業側、右は main 側の固有コミット数です。右が 0 なら最新 main を含んでいます。
+3. 右が 1 以上なら、古い作業コピーで実装を始めません。新規作業は `origin/main` から作業ブランチを作ります。既存の変更があれば `git worktree add -b <作業ブランチ> <別ディレクトリ> origin/main` で分け、継続する変更だけを照合して移します。未保存の作業や固有のコミットを保護します。
+4. 切り替え後はその版の AGENTS.md、対象コード、テストを確認します。Unity の接続先と実行した版を記録し、別の作業ツリーの結果を流用しません。
+
 ## 作業別の参照先
 
 | 作業 | 最初に読む資料 | 実装・検証の入口 |
@@ -14,13 +23,17 @@
 | 保存・転移・区画遷移 | [保存と転移の設計](designs/systems/SaveSystem.md) | [3D転移の実装](Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs)、[3D転移テスト](Assets/Tests/PlayMode/ExpeditionFastTravel3DPlayTests.cs) |
 | シーン・プレハブ・仮素材 | [シーン作業ガイド](Assets/Scenes/CLAUDE.md)、[アセット規約](.claude/rules/asset-workflow.md)、[テンプレート利用規約](.claude/rules/template-usage.md) | 対象のシーンとプレハブ、[遠征モックの操作・検証記録](docs/reports/experiments/2026-11-25_expedition-mock-3d.md) |
 
-予定機能の接続状況は、対象ブランチのコードとテストを [機能経路の記録](designs/call-paths.json) と照合します。旧2D試作の手順は、対象が2Dの場合に参照してください。設計と実装が食い違う場合は、対象ブランチのテストと新しい仕様を確認し、今回守る挙動を明確にします。
+予定機能の接続状況は、対象ブランチのコードとテストを [機能経路の記録](designs/call-paths.json) と照合します。移動の基準は [CharacterMotor3D](Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs) と CharacterController です。旧試作の設定や記録は、明示的に過去版を調べる場合だけ参照します。設計と実装が食い違う場合は、対象ブランチのテストと新しい仕様を確認し、今回守る挙動を明確にします。
 
 ## Unityとパッケージの資料
 
+- [共通スキルの一覧](.claude/skills/README.md) を参照します。`bash scripts/setup-unity-skills.sh --check` でリンクと公式スキルを確認できます。公式スキルは `.agents/skills/` の実体だけを更新します。ゲーム固有のテスト・検証・ビルド手順は `.claude/skills/` の実体を編集します。
+
+- [CLI と Pipeline の手順](.claude/rules/unity-hooks.md) を参照します。Unity 公式スキルが使える環境では `using-unity` から操作に応じた手順を選びます。
+
 - Editor版は [ProjectVersion.txt](ProjectSettings/ProjectVersion.txt)、解決済みのパッケージ版は [packages-lock.json](Packages/packages-lock.json) で確認します。描画設定は [GraphicsSettings](ProjectSettings/GraphicsSettings.asset) と [QualitySettings](ProjectSettings/QualitySettings.asset) の両方を読みます。
 - APIを使う直前に、対象プロジェクトのルートで `unity docs --content UnityEngine.Rigidbody.linearVelocity` のように該当する公式資料を取得します。パッケージは `unity docs --package com.unity.inputsystem --content` のように解決済みの版の同梱資料を開きます。同梱資料がない場合は `--content` を `--url` に替えて、その版の公式マニュアルを参照します。
-- Unity MCPやUnity CLIで開いているシーンを照会する際は、対象の作業ツリーに接続したEditorかを確認します。Editorが起動していない場合は、対象ブランチの `.unity`、`.prefab`、`.asset` から参照を確認します。
+- Unity 公式 CLIで開いているシーンを照会する際は、対象の作業ツリーに接続したEditorかを確認します。Editorが起動していない場合は、対象ブランチの `.unity`、`.prefab`、`.asset` から参照を確認します。
 
 ## 実装と検証
 

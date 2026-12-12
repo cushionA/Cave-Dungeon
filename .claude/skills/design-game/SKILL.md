@@ -81,24 +81,11 @@ argument-hint: <game concept description>
 - 対象外（作らないもの）:
 ```
 
-## フェーズ3: ワールド設定（asset-spec.json）
+## フェーズ3　3D 空間と操作条件の合意
 
-GDDの内容（ジャンル、プラットフォーム、アート方針）から `designs/asset-spec.json` の基礎パラメータを決定する。
-
-以下をゲームの特性に合わせて設定:
-- `screen`: 基準解像度とアスペクト比（例: 1920x1080, 16:9）
-- `camera.orthographicSize`: ジャンルに応じた表示範囲（2Dアクション: 5-7、メトロイドヴァニア: 7-9）
-- `tile`: PPUとタイルサイズ（ピクセルアート: PPU=16,tilePixelSize=16 / HD: PPU=100,tilePixelSize=100）
-- `sprites.pixelsPerUnit`: タイルのPPUと統一
-- `sprites.categories`: キャラクター、敵、アイテム等のスプライトサイズ定義
-- `world.playerHeight`: プレイヤーの高さ（タイル単位で1-2タイル程度）
-- `world.gravityScale`: ジャンルに応じた重力（アクション: 2-4）
-- `stage.chunkColumns`, `stage.chunkRows`: タイルグリッドサイズ
-
-visibleWorldWidth/Height, tileWorldSize, ジャンプ距離などの**派生値は計算して自動算出**する。
-まだ決められない項目はnullのまま残し、`/design-systems` で埋める。
-
-**ユーザーに提示して確認**: 画面サイズ、カメラ範囲、キャラクターサイズの関係を説明し合意を得る。
+- 設計と既存シーンで単位、原点、高低差、カメラの投影・追従範囲を照合する。
+- CharacterController の高さと半径、CharacterMotor3D の移動・接地、実際の床と通路の寸法を確認する。
+- シスターの追従、敵との遭遇、区画の切り替えを同じ経路で試せる条件を決める。確認済みの数値と未決定の案を分けて GDD に書く。
 
 ## フェーズ4: ジャンル調査→不足機能提案
 
@@ -135,7 +122,7 @@ GDD確定後、指定されたジャンルで**一般的に期待される機能
 ## フェーズ5: 確定
 
 1. GDD最終版をユーザーに提示
-2. 合意後 `designs/game-design.md` と `designs/asset-spec.json` を保存
+2. 合意後 `designs/game-design.md` を保存
 3. `designs/dependency-graph.md` を空で作成（`/design-systems` で追記される）
 
 ## ルール
@@ -149,7 +136,7 @@ GDD確定後、指定されたジャンルで**一般的に期待される機能
 
 ## 出力先
 - `designs/game-design.md`
-- `designs/asset-spec.json`（基礎パラメータ設定）
+- 合意した空間・操作条件を GDD に含める
 - `designs/dependency-graph.md`（空の依存グラフ。`/design-systems` で追記される）
 
 ## 次のステップ

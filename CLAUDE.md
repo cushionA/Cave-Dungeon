@@ -1,6 +1,6 @@
 # Unity Game Make Pipeline — SisterGame
 
-作業別の参照先と公式資料の取得方法は [AGENTS.md](AGENTS.md) を参照してください。
+@AGENTS.md
 
 ## 環境とプロジェクト設定
 - プロジェクトルートはこのファイルのあるディレクトリ。Editor版は [ProjectVersion.txt](ProjectSettings/ProjectVersion.txt) を参照する。
@@ -46,19 +46,19 @@
 
 ### スキル分類
 
-**主要スキル（パイプラインフロー）**: `/build-pipeline`, `/design-game`, `/design-systems`, `/create-feature`, `/consume-future-tasks`, `/run-tests`, `/playtest`, `/generate-assets`, `/bind-assets`, `/debug-assist`, `/unicli`
+**主要スキル（パイプラインフロー）**: `/build-pipeline`, `/design-game`, `/design-systems`, `/create-feature`, `/consume-future-tasks`, `/run-tests`, `/playtest`, `/generate-assets`, `/bind-assets`
 
-**補助スキル（人間判断で必要時に呼出）**: `/drawio`, `/create-map-reference`, `/test-game-ml`, `/manage-flags`, `/create-balance-sheet`, `/create-ui`, `/create-event`, `/generate-char-designs`, `/validate-scene`
+**補助スキル（人間判断で必要時に呼出）**: `/drawio`, `/create-map-reference`, `/manage-flags`, `/create-balance-sheet`, `/create-ui`, `/create-event`, `/generate-char-designs`, `/validate-scene`
 
 ## パイプラインの責任範囲
 1. **設計補助** — 対話型要件整理、ジャンル調査→不足機能提案、ワールド設定、共通設計、asmdef 設計、既存機能との照合
 2. **機能単位の実装と管理** — TDD 実装、feature-db 管理、重複検出、コードレビュー・リファクタリング
-3. **テストの設計と実行** — 単体/結合テスト、MCP 経由テスト実行、コンソール監視、ML プレイテスト
-4. **その他制作補助** — HTML マップ案、バランスシート、draw.io 図、Animator 定義、UI 構造定義、MCP 経由シーン検証、デバッグ支援、Git 操作、ドキュメント生成、ビルドスクリプト、パラメータ設計、設定ファイル生成
+3. **テストの設計と実行** — 単体/結合テスト、Unity CLI 経由テスト実行、コンソール監視、3D プレイテスト
+4. **その他制作補助** — HTML マップ案、バランスシート、draw.io 図、Animator 定義、UI 構造定義、Unity CLI 経由シーン検証、デバッグ支援、Git 操作、ドキュメント生成、ビルドスクリプト、パラメータ設計、設定ファイル生成
 
 ### パイプラインがやらないこと
 - タイル配置によるステージ自動生成（人間が主導）
-- Unity シーンの自動構築（MCP 経由の検証・補助のみ）
+- Unity シーンの自動構築（Unity CLI 経由の検証・補助のみ）
 - ユーザー確認なしの自律進行
 
 ## ディレクトリ構成
@@ -66,9 +66,9 @@
 - [Packages/manifest.json](Packages/manifest.json) — SourceGeneratorを含むContainerPackなどの依存定義
 - `Assets/Scenes/` — Unity シーン
 - `Architect/` — アーキテクチャ設計文書
-- `instruction-formats/` — AI 向け構造化指示フォーマット（animator-state-machine / scene-layout / stage-layout-2d / ui-structure / asset-request / feature-spec / event-scene）
+- `instruction-formats/` — AI 向け構造化指示フォーマット（animator-state-machine / scene-layout / ui-structure / asset-request / feature-spec / event-scene）
 - `tools/` — Python ユーティリティ（feature-db、pr-validate 等）
-- `designs/` — 設計書・ステージデータ・スプリント計画（`asset-spec.json` / `stages/` / `stage-design-notes.md` / `gimmick-registry.json` / `pipeline-state.json`）
+- `designs/` — GDD、システム設計、`call-paths.json`、`asset-manifest.json`、`pipeline-state.json`
 - `config/` — 設定ファイル（`asset-gen.json` 等）
 
 ## コード規約と path-scoped 構造
@@ -103,9 +103,9 @@
 ## アセット・コンテンツ生成
 - **アセット管理**: プレースホルダーは `[PLACEHOLDER]` プレフィックス付き GameObject 名。本番配置後 `/bind-assets` でバインド。詳細: `.claude/rules/asset-workflow.md`
 - **Prefab の派生**: GameObject を新しく作る前に、同じ役割の Prefab がないか探す。詳細: `.claude/rules/template-usage.md`
-- **アセット仕様**: `designs/asset-spec.json`（画面/タイル/PPU/キャラ寸法を一元管理）
+- **アセット仕様**: `designs/asset-manifest.json` と対象の 3D モデル、Prefab、PanelSettings を照合する
 - **ステージ設計**: 2D 横スクロール用の `/design-stage`・`/adjust-stage` は 2026-12-08 にアーカイブした。3D の区画と遭遇の設計手順は [#324](https://github.com/cushionA/Cave-Dungeon/issues/324) で用意する
-- **ML プレイテスト**: `/test-game-ml <stage_id>` → `Assets/PlaytestReports/` 出力。`tools/analyze-playtest.py` で自動分析
+- **3D 検証**は `/playtest`、性能測定は `bash scripts/run-unity-performance.sh All` を使う。
 - **アセット自動生成**: `/generate-assets`（画像 Kaggle FLUX.2 + 音声マッチング）。`config/asset-gen.json` で設定
 - **AnimatorController**: `instruction-formats/animator-state-machine.md` フォーマットで AI が構成を書き、Unity 上で組み立てる（変換ツールの AnimatorBuilder は未実装）
 - **イベントシーン**: `/create-event` で設計書（`instruction-formats/event-scene.md`）を書き、人間が Unity で組み立てる。探索シーン側の入口は `ExpeditionEventEntry3D`（調べる操作から `Play` を呼ぶ）

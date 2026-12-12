@@ -193,8 +193,8 @@ paths:
 ### 飛翔体システム（ProjectileSystem）
 - 全飛翔体の共通基盤（魔法弾、スキル衝撃波、チャージ弾、敵遠距離攻撃）
 - 発射済みの弾は、攻撃値・倍率・陣営・対象条件・命中時効果と、射手の世代付き `ActorRef` を含む `AttackContext` を保持する。射手が消失・再登録されても、捕捉済みの攻撃入力と発生元を使う
-- 命中時に対象の登録世代と現在の陣営を照合する。2Dの子弾は親弾の攻撃入力を引き継ぐ
-- 2Dと3Dの更新・衝突経路は [MagicSystemの現行実装](../../designs/systems/MagicSystem.md#現行実装)、対象の選び方は [DamageSystemの対象条件](../../designs/systems/DamageSystem.md#対象条件の共通契約2026-10-27) を参照
+- 命中時に対象の登録世代と現在の陣営を照合する。発射から命中まで ProjectileManager3D を追う。
+- 3D の更新・衝突経路は [MagicSystemの現行実装](../../designs/systems/MagicSystem.md#現行実装)、対象の選び方は [DamageSystemの対象条件](../../designs/systems/DamageSystem.md#対象条件の共通契約2026-10-27) を参照
 
 ### 敵AI
 - 行動パターンはAIInfo（ScriptableObject）のAIMode配列（ActionSlot[]含む）で定義

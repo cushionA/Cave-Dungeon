@@ -1,113 +1,27 @@
-# Agent Separation 規約 (Wave 5 Phase 19)
+# 役割と引き継ぎ
 
-Effective Harnesses 二相構造 (Phase 7) を agent レベルで実現するための責務境界規約。
-init-agent と coding-agent の役割を明確化し、相互の context を分離する。
+小さな作業は一人で進める。分担時は依頼元が要件、編集範囲、検証条件を渡す。各担当はルートの AGENTS.md を共有する。
 
-## 責務マトリクス
+| 担当 | 役割 | 返す情報 |
+|---|---|---|
+| [`init-agent`](../agents/init-agent.md) | 新機能の要件と受入条件を決める | 要件 ID、仕様、未決事項 |
+| [`coding-agent`](../agents/coding-agent.md) | 機能を実装し、検証と進捗を取りまとめる | 要件別の差分、検証結果、残課題 |
+| [`script-generator`](../agents/script-generator.md) | 設計済みの C# 部品を既存の更新経路に組み込む | 変更ファイル、接続先、検証手順 |
+| [`tdd-test-writer`](../agents/tdd-test-writer.md) | 新機能の失敗テストを先に作る | 失敗したテスト名、実行条件、期待値と実測値 |
+| [`tdd-implementer`](../agents/tdd-implementer.md) | 失敗テストを満たす最小の実装を行う | 実装箇所、同じテストの再実行結果 |
+| [`tdd-refactorer`](../agents/tdd-refactorer.md) | 合格済みの機能を挙動を保って整理する | 変更理由、互換性、変更前後の結果 |
+| [`test-writer`](../agents/test-writer.md) | 既存機能の回帰テストと不足ケースを補う | 再現ケース、対象、実行結果 |
+| [`asset-manager`](../agents/asset-manager.md) | 3D モデルと素材の割当を管理する | 割当先、仮素材、未解決の参照 |
+| [`scene-builder`](../agents/scene-builder.md) | 人間が制作したシーンと Prefab の編集を補助する | 所属シーン、変更した階層、再読込結果 |
+| [`stage-builder`](../agents/stage-builder.md) | 3D 区画の通行、接地、境界と配置を検証する | 対象区画、通行結果、再現位置 |
+| [`ui-builder`](../agents/ui-builder.md) | 遠征とタイトルの画面、入力、フォーカスを設計する | 画面、状態の参照先、操作と表示の確認項目 |
+| [`playtest-orchestrator`](../agents/playtest-orchestrator.md) | 3D の実行シナリオと障害調査を取りまとめる | 対象と実行数、再現条件、観測した証拠と未確認範囲 |
+| [`reviewer-optimizer`](../agents/reviewer-optimizer.md) | 再利用、割り当て、更新負荷と保守性をレビューする | 根拠と具体的な改善案、score |
+| [`reviewer-skeptic`](../agents/reviewer-skeptic.md) | 境界条件、状態遷移、外部入力による障害をレビューする | 破綻条件と反証方法、score |
 
-| 責務 | init-agent | coding-agent | 既存 tdd-* agents (subagent) |
-|------|-----------|--------------|------------------------------|
-| 要件整理 / GDD | ✅ | ❌ | - |
-| Spec/Design/Tasks 文書 | ✅ | read only | - |
-| verifiableRequirements 追加 | ✅ | ❌ | - |
-| verifiableRequirements 状態更新 | ❌ | ✅ | - |
-| ユーザー対話 | ✅ | 必要時のみ | - |
-| Test 作成 (Red) | - | 経由 (tdd-test-writer) | ✅ tdd-test-writer |
-| 実装 (Green) | - | 経由 (tdd-implementer) | ✅ tdd-implementer |
-| リファクタ | - | 経由 (tdd-refactorer) | ✅ tdd-refactorer |
-| feature-db 更新 | ❌ | ✅ | ❌ |
-| git commit / push | ❌ | ✅ | ❌ |
-| Architect/ 編集 | ❌ (read only) | ❌ (read only) | ❌ |
+## 実行と記録
 
-## tools 制約
-
-| agent | tools | 禁止理由 |
-|-------|-------|---------|
-| init-agent | Read, Write, Edit, Glob, Grep | Bash 禁止 → git / Unity CLI / feature-db.py への副作用なし。spec を技術非依存に保つ |
-| coding-agent | Read, Write, Edit, Glob, Grep, **Bash** | テスト実行 / git / feature-db のため Bash 必須 |
-| tdd-test-writer | Read, Write, Edit, Glob, Grep, Bash | Red 確認のため tests 実行 |
-| tdd-implementer | Read, Write, Edit, Glob, Grep, Bash | Green 確認のため tests 実行 |
-| tdd-refactorer | Read, Write, Edit, Glob, Grep, Bash | リファクタ後 tests 実行 |
-
-## モデル選択
-
-| agent | model | 理由 |
-|-------|-------|------|
-| init-agent | opus | 要件整理は推論深度が必要 (Phase 15 Advisor Strategy: 設計=opus) |
-| coding-agent | sonnet | 実装は構造化、コスパ重視 (Advisor Strategy: 実装=sonnet) |
-| tdd-* | sonnet | 同上 |
-
-## context 分離の正当化
-
-Effective Harnesses の核心: **役割が違えば context も分ける**
-
-| アンチパターン | 結果 |
-|---------------|------|
-| 1 agent で spec + 実装 | 実装視点で spec が歪む (FeatureBench 11%) |
-| 1 agent で test + 実装 | テストが暗黙に実装 fit (循環論理) |
-| coding-agent が spec を書き換え | "実装で spec を解釈" → 仕様の曖昧さ隠蔽 |
-
-context 分離により:
-- spec.md は技術非依存 (init-agent は Bash 持たないので runtime 試行錯誤できない)
-- テストは spec から派生 (tdd-test-writer が implementation を見ない)
-- 実装は test を pass させるためにある (tdd-implementer が spec を直接読まない)
-
-## handoff フロー
-
-```
-ユーザー要求
-    ↓
-init-agent (opus, no Bash)
-    │
-    ├─ 対話的要件整理 + spec/design/tasks 出力
-    ├─ verifiableRequirements 追加 (pipeline-state.json)
-    ├─ 人間 review gate (spec-gate / design-gate / tasks-gate)
-    │
-    ↓ handoff (verifiableRequirements id 配列 + spec path)
-coding-agent (sonnet, with Bash)
-    │
-    ├─ tdd-test-writer subagent → Red
-    ├─ Test 実行 (UniCli/batch)
-    ├─ tdd-implementer subagent → Green
-    ├─ Test 実行
-    ├─ tdd-refactorer subagent (任意)
-    ├─ feature-db / pipeline-state 更新
-    └─ commit + push
-    │
-    ↓ blocker on 3 連続失敗
-init-agent (受け取り、spec 修正)
-```
-
-## blocker handoff 条件
-
-coding-agent → init-agent の戻し:
-
-1. **spec 曖昧**: テスト設計不能 → init-agent で spec 修正
-2. **design 規約違反**: Architect/ と矛盾 → init-agent で design 修正
-3. **3 連続 Green 失敗**: failedAttempts ≥ 3 → init-agent で原因分析
-
-各ケースで `pipeline-state.json` に以下を記録:
-- `phase: blocked`
-- `failedAttempts[feature] += 1`
-- `lastAction: "blocker handoff: <reason>"`
-
-## 既存 SKILL との関係
-
-build-pipeline / create-feature SKILL は Phase 19 完成時点で **間接的に** 二相 agent を呼ぶ形に再設計予定:
-
-| SKILL | 現状 (Phase 18 まで) | 二相運用後 (Phase 19+) |
-|-------|--------------------|------------------------|
-| `/build-pipeline` | 直接 design-game / design-systems を呼ぶ | init-agent を呼ぶ → init-agent が design-game / design-systems を呼ぶ |
-| `/create-feature` | 直接 tdd-* agents を呼ぶ | coding-agent を呼ぶ → coding-agent が tdd-* を呼ぶ |
-| `/design-game` `/design-systems` | 既存挙動維持 | init-agent から呼ばれる subagent に格下げ (任意) |
-
-**本 PR の scope**: agent 定義 + 規約のみ。SKILL の再設計は別 PR (動作影響大)。
-
-## 関連
-
-- `.claude/agents/init-agent/AGENT.md`
-- `.claude/agents/coding-agent/AGENT.md`
-- `.claude/agents/tdd-test-writer/AGENT.md` / `.claude/agents/tdd-implementer/AGENT.md` / `.claude/agents/tdd-refactorer/AGENT.md`
-- `.claude/rules/effective-harnesses.md` (Phase 7 — 二相基盤)
-- `.claude/rules/sdd-workflow.md` (Phase 23 — Spec/Design/Tasks)
-- WAVE_PLAN.md L897-908 (Phase 19 P19-T1〜T8)
+- init-agent が検証可能な要件を定義する。承認は依頼元が確認する。実装を取りまとめる coding-agent だけが担当分の実測結果を Feature DB と該当する進捗に記録する。設計変更は designs/call-paths.json と照合する。
+- 分割した TDD は失敗を確認し、最小実装で合格させ、必要なときだけ構造を整理する。同じテスト条件を共有する。起動や依存解決の失敗は機能の失敗と区別する。
+- Unity 操作は [公式 CLI 手順](unity-hooks.md)、テストは [run-tests](../skills/run-tests/SKILL.md) に従う。シェル権限のない担当は依頼元に実行を引き継ぐ。同一ファイルの編集と同一 Editor の操作は直列化する。
+- 要件の矛盾や同じ機能の検証が 3 回続けて失敗した場合は、再現条件、試したこと、未決事項を返す。パイプラインの失敗回数は failedAttempts に記録する。各担当は独自にコミットやプッシュを行わない。

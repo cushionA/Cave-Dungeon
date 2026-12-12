@@ -109,7 +109,7 @@
 | 重複検出（`tools/feature-db.py list`） | 36-51 | feature-db は SisterGame 固有 |
 | ステップ1 仕様確認（`feature-spec.md` フォーマット） | 53-59 | SisterGame fmt |
 | テスト配置パス (`Tests/EditMode/{Name}Tests.cs`) | 65-66 | Unity 固有 |
-| MCP `run_tests` / Unity CLI | 74-77 | Unity 固有 |
+| Unity CLI | 74-77 | Unity 固有 |
 | ステップ4 実装の規約参照 (`unity-conventions.md`、`asset-workflow.md`) | 80-84 | SisterGame rules |
 | ステップ5.5 結合テスト (`Tests/EditMode/Integration_{Name}Tests.cs`) | 93-102 | Unity 固有 |
 | ステップ6 自己チェックの Unity 規約系 (`ScriptableObject`、`Addressable`) | 107-114 (一部) | Unity 固有 |
@@ -125,14 +125,14 @@
 
 ---
 
-## 4. 既存実装との対比 — `playtest-orchestrator/agent.md` 方式
+## 4. 既存実装との対比 — `playtest-orchestrator.md` 方式
 
-agent 側 (`.claude/agents/playtest-orchestrator/agent.md`) では既に **reference ディレクトリ**方式を採用している（test-types/ 以下に分割）。
+agent 側 (`.claude/agents/playtest-orchestrator.md`) では既に **reference ディレクトリ**方式を採用している（test-types/ 以下に分割）。
 これは「**長文の知識ベースを別ファイルに切り出す**」アプローチで、Two-layer の **base/overlay 分離**とは目的が異なる。
 
 | 方式 | 目的 | 適用例 |
 |------|------|-------|
-| reference ディレクトリ | 長文知識を分割して読み込み量を制御 | `playtest-orchestrator/test-types/t*.md` |
+| reference ディレクトリ | 長文知識を分割して読み込み量を制御 | `.claude/skills/playtest/references/test-types/t*.md` |
 | **Two-layer (本 Phase 10)** | **HOW (汎用) と WHAT (固有) を分離して移植性向上** | build-pipeline / create-feature |
 
 両者は併用可能。例えば base.md が肥大化したら、base 配下に reference サブディレクトリを切ることもできる。Phase 10 ではまず Two-layer に絞り、reference 化の判断は P10-T5 で個別検討する。
@@ -151,65 +151,9 @@ agent 側 (`.claude/agents/playtest-orchestrator/agent.md`) では既に **refer
 
 ---
 
-## 6. P10-T5 — 残 22 skill への適用判定表
+## 6. 適用範囲
 
-P10-T2/T3 の試験実装後、残 22 skill（`build-pipeline` / `create-feature` 以外）に対し、規模・HOW/WHAT 比・再利用見込みの 3 軸で適用判定を行った結果を以下に示す。
-
-### 判定軸
-
-| 軸 | 内容 | 重み |
-|----|------|------|
-| **規模** | SKILL.md が 100 行以上か（短い skill は分離コスト > 利益） | 強 |
-| **HOW/WHAT 比** | 手順論理（HOW）と SisterGame 固有要素（WHAT）の混在度 | 強 |
-| **再利用見込み** | 別プロジェクト（将来の他ゲーム/別 LLM プロジェクト）に流用したいか | 中 |
-
-判定区分:
-- **🟢 適用推奨** — 大規模 + HOW/WHAT バランス + 再利用価値あり。次セッション以降で順次 Two-layer 化
-- **🟡 適用候補（要観察）** — 中規模で価値あり。試験 2 skill の運用効果を見て判定
-- **🔴 適用しない** — 短い primitive、または SisterGame 固有度が極端に高くて分離価値が出ない
-
-### 判定結果
-
-| skill | 行数 | 区分 | 理由 |
-|-------|------|------|------|
-| `consume-future-tasks` | 364 | 🟢 | 大規模。並列 worktree 実装 + テスト + PR の orchestration ロジックは generic、tag 体系・イシュー連携は WAT |
-| `design-systems` | 268 | 🟢 | 大規模。feature DB 操作 + 設計テンプレート読み出しの workflow 部分は HOW、機能カテゴリ・asmdef 設計は WHAT |
-| `playtest` | 451 | 🟢 | 最大規模。既に reference ディレクトリ採用済（test-types/）。Two-layer + reference 併用パターンの先行事例として有望 |
-| `generate-char-designs` | 291 | 🟡 | 大規模だが Flanime + ComfyUI + Kaggle の固有度が高い。HOW（生成パイプライン）/ WHAT（モデル設定）分離は可能だが価値要観察 |
-| `create-ui` | 208 | 🟡 | UI Toolkit（UXML/USS）固有。HOW（コンポーネント生成手順）と WHAT（Unity 配置）は分離可能だが Unity 依存度高い |
-| `unicli` | 164 | 🟡 | Unity CLI 操作。HOW（コマンド呼び出し汎化）/ WHAT（オプション一覧）の分離余地はあるが overlay 比重大きい |
-| `design-game` | 159 | 🟡 | 対話型 GDD 作成。HOW（ヒアリング → 文書化）と WHAT（SisterGame 用テンプレート）の比は要観察 |
-| `manage-flags` | 144 | 🟡 | フラグ管理。HOW（CRUD・バリデーション）と WHAT（SisterGame ストーリー / マップローカル定義）の分離は可能 |
-| `generate-assets` | 120 | 🔴 | Kaggle FLUX.2 + 音声マッチングの固有度が高い。分離価値が小さい |
-| `run-tests` | 120 | 🔴 | Unity test runner の primitive。短く Unity 固有度が極大 |
-| `security-review-local` | 118 | 🔴 | tools/pr-validate.py 連携が中心、外部依存固有度が極大 |
-| `drawio` | 111 | 🔴 | draw.io 図生成、用途特化で再利用見込み低い |
-| `validate-scene` | 107 | 🔴 | Unity scene 検証 primitive。Unity MCP 依存固有度が極大 |
-| `debug-assist` | 95 | 🔴 | 100 行未満、Unity MCP debug 連携固有度が高い |
-| `design-stage` | 95 | 🔴 | 100 行未満、stage-layout-2d format 固有度が高い（2026-12-08 にアーカイブ） |
-| `create-balance-sheet` | 68 | 🔴 | 短い、ゲーム固有 |
-| `create-event` | 55 | 🔴 | 短い、Timeline + Dialog UI 固有 |
-| `create-map-reference` | 51 | 🔴 | 短い、HTML map 固有 |
-| `adjust-stage` | 54 | 🔴 | 短い、stage 学習ノート固有（2026-12-08 にアーカイブ） |
-| `bind-assets` | 37 | 🔴 | 短い primitive |
-| `build-game` | 41 | 🔴 | 短い、Unity build 設定固有 |
-| `test-game-ml` | 59 | 🔴 | 短い、ML-Agents 固有 |
-
-### サマリ
-
-- **🟢 推奨 (3 skill)**: `consume-future-tasks` / `design-systems` / `playtest`
-- **🟡 要観察 (5 skill)**: `generate-char-designs` / `create-ui` / `unicli` / `design-game` / `manage-flags`
-- **🔴 適用しない (14 skill)**: 残り全て
-
-### 次アクション
-
-1. **`build-pipeline` / `create-feature` の試験運用**を 1-2 週間継続し、Two-layer 化の効果（HOW 部分の他プロジェクト流用、SKILL.md 読み込み量、Claude が両層を併読しているかの観察）を `docs/compound/` に記録
-2. 効果が確認できたら **🟢 3 skill** から順次 Two-layer 化 PR を出す
-3. **🟡 5 skill** は半年後の reflection で再評価（特に `playtest` と reference 方式の併用パターンを学んだ後）
-
-`drawio` / `validate-scene` / `security-review-local` の 3 skill は 100 行超だが、いずれも特定外部ツール依存が極端に強く、HOW を抜き出しても再利用価値が出ないため 🔴 判定とした。
-
----
+現行の役割と採用状況は [スキル一覧](README.md) に集約する。
 
 ## 7. 参考資料
 

@@ -88,5 +88,5 @@ python tools/feature-db.py add-asset <id> <機能名> <種類> "<説明>" --prio
 
 ## 注意
 - バックアップ推奨: 差し替え前にシーンを保存し、コミットしておく
-- MCP unity tools 経由で実行（利用可能な場合）
+- 公式 unity-pipeline で参照元を照合し、指定された割当だけを変更する
 - 手動の場合はC#エディタスクリプトを生成して実行

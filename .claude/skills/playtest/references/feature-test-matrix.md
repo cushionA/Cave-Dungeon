@@ -63,7 +63,7 @@ feature-dbの機能名からカテゴリを推定する:
 ### バッチテスト時のグルーピング
 複数機能を同時テストする場合、テスト種別ごとにグルーピングして実行効率を上げる:
 1. **T6 Preflight**: 全機能一括で1回（EditMode）
-2. **T1 Logic**: 全機能のEditModeテスト一括（TestRunner.RunEditMode）
+2. **T1 Logic**: 全機能のEditModeテスト一括（bash scripts/run-unity-tests.sh EditMode）
 3. **T4 Animator**: Animator検証一括（PlayMode 1セッション目）
 4. **PlayMode統合**: T2 + T3 + T5 + T7 + T8 + T9 を1セッションにまとめる
 5. **レポート集約**: 機能×テストタイプのマトリクスで結果を整理

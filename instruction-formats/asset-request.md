@@ -38,31 +38,19 @@
 ## 使用例
 
 ```
-# Asset Request: PlayerCharacter
+# Asset Request: 遠征中の騎士
 
 ## Required Assets
-
 | ID | Type | Description | Format | Priority |
 |----|------|-------------|--------|----------|
-| A001 | Sprite | プレイヤー待機ポーズ | 64x64 PNG, sRGB | High |
-| A002 | Sprite | プレイヤー歩行スプライトシート | 256x64 PNG (4frame) | High |
-| A003 | Animation | 歩行アニメーション | .anim, 12fps | High |
-| A004 | Animation | 待機アニメーション | .anim, 8fps | High |
-| A005 | AnimatorController | プレイヤーAnimator | .controller | High |
-| A006 | AudioClip | 足音SE | .wav, 44.1kHz, mono | Medium |
-| A007 | AudioClip | ジャンプSE | .wav, 44.1kHz, mono | Medium |
+| A001 | Model | 騎士の全身、足裏を原点とする | リグ付き FBX | High |
+| A002 | Material | 鎧の表面 | URP 対応 .mat | High |
+| A003 | Animation | 待機から歩行への遷移 | .anim | High |
 
 ## Placement Map
-
-- A001: Assets/Sprites/Player/idle.png → Player.SpriteRenderer.sprite
-- A002: Assets/Sprites/Player/walk_sheet.png → (SpriteSheet for A003)
-- A003: Assets/Animations/Player/walk.anim → PlayerAnimator.Walk.motion
-- A004: Assets/Animations/Player/idle.anim → PlayerAnimator.Idle.motion
-- A005: Assets/Animations/Player/PlayerAnimator.controller → Player.Animator.runtimeAnimatorController
-- A006: Assets/Audio/SFX/footstep.wav → PlayerMovement.footstepClip
-- A007: Assets/Audio/SFX/jump.wav → PlayerMovement.jumpClip
+- A001 は対象 Prefab の表示用の子に配置する。移動ルートの CharacterController は維持する。
+- A002 は鎧メッシュの対応するマテリアルスロット、A003 は既存の Animator の歩行状態に割り当てる。
 
 ## Notes
-- A002 は4フレームの等幅スプライトシート（各64x64）
-- A006, A007 は短いワンショットSE（0.5秒以内推奨）
+対象の実寸、足元の接地、旋回、ルート移動の二重適用を確認する。実際の ID と参照は designs/asset-manifest.json に合わせる。
 ```

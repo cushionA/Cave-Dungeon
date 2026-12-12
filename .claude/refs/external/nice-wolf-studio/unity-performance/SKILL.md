@@ -437,7 +437,7 @@ public class AISystem : MonoBehaviour
 - For mobile/console platform optimization, see **unity-platforms**
 - For ECS, Jobs, and Burst (data-oriented performance), see **unity-ecs-dots**
 - For physics configuration and optimization, see **unity-physics**
-- For UI performance (Canvas rebuilds, batching), see **unity-ui**
+- For UI performance (Canvas rebuilds, batching), see **create-ui**
 
 ## Additional Resources
 
