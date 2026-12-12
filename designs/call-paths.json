@@ -21066,5 +21066,53 @@
         "tools/test_feature_db.py": "0784d30fc760c72054348b72754447b431320c54c1e12c64f8a3dc18acf5be95"
       }
     }
+  },
+  {
+    "feature": "ExpeditionItems_WorldAcquisition3D",
+    "path": {
+      "key": "collect-authored-key-items-when-regular-inventory-is-full",
+      "title": "通常枠が満杯でも床置き・宝箱の進行鍵を取得しスロットごとに保存・復元する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs",
+          "symbol": "WorldItemPickup3D.PlacementItem.TryResolve",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D.TryInteract",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs",
+          "symbol": "WorldItemPickup3D.TryCollect",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/WorldItemCollection.cs",
+          "symbol": "WorldItemCollection.CanPlace / WorldItemCollection.Collect / WorldItemCollection.TryAcknowledgeOwnedChestItem",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.Add / InventoryManager.HasOwnedSingleAcquisitionItem",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.Save / SaveManager.Load",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/WorldItemCollectionTests.cs",
+        "Assets/Tests/PlayMode/WorldItemPickup3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.KeyItemAcquisition.cs"
+      ],
+      "notes": "スタック不可カテゴリの未入力スタック上限(0)を1として解決し、1個限定品目の複数個配置を初期化時に拒否する。通常99枠が満杯でも床置き・宝箱から進行鍵を取得・スロット保存・復元でき、既所持鍵は床置きで既所持通知を出し固定宝箱で受領済みにし次周回で再開する。Core層の単体・結合テスト10件は.NET実行で確認済み、PlayMode(WorldItemPickup3DPlayTests・ExpeditionMock3DScenePlayTests.KeyItemAcquisition)はUnity実行待ち。"
+    }
   }
 ]

@@ -33,16 +33,24 @@ namespace Game.Runtime
                     error = "requires a consumable definition.";
                     return false;
                 }
+                ItemCategory resolvedCategory = useConsumableDefinition ? ItemCategory.Consumable : category;
+                int resolvedMaxStack = useConsumableDefinition
+                    ? consumable.MaxStack
+                    : (!InventoryManager.CanStack(resolvedCategory) && maxStack == 0 ? 1 : maxStack);
                 item = new ItemEntry
                 {
                     itemId = useConsumableDefinition ? consumable.ItemId : itemId,
-                    category = useConsumableDefinition ? ItemCategory.Consumable : category,
+                    category = resolvedCategory,
                     count = count,
-                    maxStack = useConsumableDefinition ? consumable.MaxStack : maxStack,
+                    maxStack = resolvedMaxStack,
                 };
                 if (!CanPlace(item))
                 {
-                    error = "must use a valid category, a non-negative item ID, a positive count and a positive stack limit.";
+                    error = item.itemId >= 0 && item.count > 1 && item.maxStack > 0
+                        && item.category <= ItemCategory.Flavor
+                        && InventoryManager.IsSingleAcquisition(item.category)
+                        ? "cannot grant more than 1 of a single-acquisition item."
+                        : "must use a valid category, a non-negative item ID, a positive count and a positive stack limit.";
                     return false;
                 }
                 error = null;
