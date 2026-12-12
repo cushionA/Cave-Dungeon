@@ -6,7 +6,7 @@ namespace Game.Runtime
 {
     internal static class ExpeditionSceneLoading
     {
-        internal const string TitlePath = "Assets/Scenes/ExpeditionTitle3DTestScene.unity";
+        internal const string TitlePath = "Assets/Scenes/ExpeditionTitle.unity";
 
         // 保存データとシーン上の遷移先が使うパスをそのままカタログのキーにする。
         private static readonly string[] s_CatalogPaths =
