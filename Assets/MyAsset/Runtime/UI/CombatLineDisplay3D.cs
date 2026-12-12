@@ -40,8 +40,13 @@ namespace Game.Runtime
             s_Source = null;
         }
 
-        /// <summary>台詞の文章を引く仕組みを登録する。null で外す。</summary>
-        public static void SetSource(ICombatLineSource source) => s_Source = source;
+        /// <summary>台詞の文章を引く仕組みを登録し、それまでのものを返す。null で外す。</summary>
+        public static ICombatLineSource SetSource(ICombatLineSource source)
+        {
+            ICombatLineSource previous = s_Source;
+            s_Source = source;
+            return previous;
+        }
 
         private void Awake() => _document = GetComponent<UIDocument>();
 
@@ -71,25 +76,29 @@ namespace Game.Runtime
             if (_queue.Tick(Time.deltaTime) || (!IsPanelAttached() && _queue.HasCurrent)) { Refresh(); }
         }
 
-        /// <summary>話者と文章を直接指定して出す。</summary>
-        public void Show(string speaker, string text)
+        /// <summary>話者と文章を直接指定して出す。owner を渡すと Clear(owner) でその台詞だけを消せる。</summary>
+        public void Show(string speaker, string text, object owner = null)
         {
             if (string.IsNullOrEmpty(text)) { return; }
             bool wasShowing = _queue.HasCurrent;
-            _queue.Enqueue(new CombatLine(speaker, text, timing.DurationFor(text)));
+            _queue.Enqueue(new CombatLine(speaker, text, timing.DurationFor(text), owner));
             if (!wasShowing) { Refresh(); }
         }
 
         /// <summary>会話データベースの会話タイトルとエントリ ID で出す。見つからなければ警告して false。</summary>
-        public bool TryShow(string conversation, int entryId)
+        public bool TryShow(string conversation, int entryId, object owner = null)
         {
-            if (s_Source == null || !s_Source.TryResolve(conversation, entryId, out string speaker, out string text)
-                || string.IsNullOrEmpty(text))
+            if (s_Source == null)
+            {
+                Debug.LogWarning($"[CombatLine] 台詞の文章を引く仕組みが登録されていません: {conversation} #{entryId}", this);
+                return false;
+            }
+            if (!s_Source.TryResolve(conversation, entryId, out string speaker, out string text) || string.IsNullOrEmpty(text))
             {
                 Debug.LogWarning($"[CombatLine] 台詞が見つかりません: {conversation} #{entryId}", this);
                 return false;
             }
-            Show(speaker, text);
+            Show(speaker, text, owner);
             return true;
         }
 
@@ -97,6 +106,12 @@ namespace Game.Runtime
         public void Clear()
         {
             if (_queue.Clear()) { Refresh(); }
+        }
+
+        /// <summary>owner が出した台詞だけを消す。</summary>
+        public void Clear(object owner)
+        {
+            if (_queue.Clear(owner)) { Refresh(); }
         }
 
         private void BuildPanel()

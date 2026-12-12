@@ -53,6 +53,26 @@ namespace Game.Tests.EditMode
             Assert.AreEqual("1", queue.Current.Text, "最も古い待ちを捨てる");
         }
 
+        [Test]
+        public void CombatLineQueue_ClearOwner_RemovesOnlyThatOwnersLinesAndKeepsOrder()
+        {
+            object encounter = new object();
+            object other = new object();
+            CombatLineQueue queue = new CombatLineQueue();
+            queue.Enqueue(new CombatLine("騎士", "遭遇1", 1f, encounter));
+            queue.Enqueue(new CombatLine("騎士", "ほか1", 1f, other));
+            queue.Enqueue(new CombatLine("騎士", "遭遇2", 1f, encounter));
+            queue.Enqueue(new CombatLine("騎士", "ほか2", 1f));
+
+            Assert.IsTrue(queue.Clear(encounter));
+            Assert.AreEqual("ほか1", queue.Current.Text, "表示中が消えたら、残った次の台詞へ進む");
+            Assert.AreEqual(1, queue.PendingCount);
+            queue.Tick(1f);
+            Assert.AreEqual("ほか2", queue.Current.Text);
+            Assert.IsFalse(queue.Clear(encounter), "2回目は消すものがない");
+            Assert.IsFalse(queue.Clear(null), "出した側のない台詞は owner 指定では消さない");
+        }
+
         [TestCase(0, 1.5f)]
         [TestCase(10, 2f)]
         [TestCase(200, 6f)]

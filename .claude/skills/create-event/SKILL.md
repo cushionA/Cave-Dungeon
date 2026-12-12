@@ -22,7 +22,7 @@ argument-hint: <event_id or description>
    - 足りないものは推測で埋めず、ユーザーに聞く
 
 2. **戦闘の途中の場面でないか確かめる**
-   - 遭遇の進行中はムービーを流さない（2026-12-07 決定）。戦闘の途中の場面なら、操作を止めない台詞と演出（#350）を勧め、このスキルでは扱わない。
+   - 遭遇の進行中はムービーを流さない（2026-12-07 決定）。戦闘の途中の場面なら、操作を止めない台詞と演出（遭遇に付ける `EncounterCues3D`。[イベント設計書のフォーマット](../../../instruction-formats/event-scene.md) に説明がある）を勧め、このスキルでは扱わない。
 
 3. **現行の部品と照らし合わせる**
    - 入口・再生の仕組み: `Assets/MyAsset/Runtime/World/ExpeditionEventEntry3D.cs` と `ExpeditionEventPlayback3D.cs`

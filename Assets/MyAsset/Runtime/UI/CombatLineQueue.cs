@@ -7,13 +7,16 @@ namespace Game.Runtime
     /// <summary>操作を止めない台詞1つ分。</summary>
     public readonly struct CombatLine
     {
-        public CombatLine(string speaker, string text, float duration)
+        public CombatLine(string speaker, string text, float duration, object owner = null)
         {
             Speaker = speaker ?? string.Empty;
             Text = text ?? string.Empty;
             Duration = duration;
+            Owner = owner;
         }
 
+        /// <summary>台詞を出した側。出した側の台詞だけを消すときに使う。</summary>
+        public object Owner { get; }
         public string Speaker { get; }
         public string Text { get; }
         public float Duration { get; }
@@ -99,6 +102,32 @@ namespace Game.Runtime
             _current = default;
             _remaining = 0f;
             return hasLines;
+        }
+
+        /// <summary>owner が出した台詞だけを消し、ほかの台詞は順番を保って残す。消すものがあれば true。</summary>
+        public bool Clear(object owner)
+        {
+            if (owner == null) { return false; }
+            bool hasRemoved = false;
+            int pending = _pending.Count;
+            for (int i = 0; i < pending; i++)
+            {
+                CombatLine line = _pending.Dequeue();
+                if (ReferenceEquals(line.Owner, owner)) { hasRemoved = true; }
+                else { _pending.Enqueue(line); }
+            }
+            if (HasCurrent && ReferenceEquals(_current.Owner, owner))
+            {
+                hasRemoved = true;
+                if (_pending.Count > 0) { Begin(_pending.Dequeue()); }
+                else
+                {
+                    HasCurrent = false;
+                    _current = default;
+                    _remaining = 0f;
+                }
+            }
+            return hasRemoved;
         }
 
         private void Begin(CombatLine line)

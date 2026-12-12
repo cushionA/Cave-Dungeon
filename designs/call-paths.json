@@ -21311,7 +21311,7 @@
       "key": "show-combat-line-without-stopping-play",
       "title": "会話データベースの会話タイトルとエントリIDで、操作・カメラ・時間を止めずに台詞を画面下に順に出し、時間で消す",
       "implementation_status": "implemented",
-      "connection_status": "partial",
+      "connection_status": "connected",
       "verification": "unverified",
       "steps": [
         {
@@ -21354,7 +21354,89 @@
         "Assets/Tests/EditMode/CombatLineQueueTests.cs",
         "Assets/Tests/PlayMode/CombatLineDisplay3DPlayTests.cs"
       ],
-      "notes": "#350 の前半。呼び出す側（遭遇の途中のきっかけ）は後続の PR でつなぐ。シーンへの設置は未実施。クラウドのセッションで実装し、Unityでのコンパイルとテストは未実施。"
+      "notes": "#350。クラウドのセッションで実装し、Unityでのコンパイルとテストは未実施。シーンへの設置（台詞の表示・画面端の矢印・遭遇ごとのきっかけ）は未実施。"
+    }
+  },
+  {
+    "feature": "EncounterCues",
+    "path": {
+      "key": "fire-encounter-cues-during-battle",
+      "title": "遭遇の途中のきっかけ（経過秒数・残りの敵の数・体力の割合・ボスの段階・フラグ）で、操作を止めない台詞・モーション・救援の登場・効果音を一度だけ出し、遭遇の終了で止める",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
+          "symbol": "EncounterSession3D.TryStartEncounter",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterCues3D.cs",
+          "symbol": "EncounterCues3D.OnEncounterStarted",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterCues3D.cs",
+          "symbol": "EncounterCues3D.Update",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterCues3D.cs",
+          "symbol": "EncounterCues3D.IsMet",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterCues3D.cs",
+          "symbol": "EncounterCues3D.Fire",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CombatLineDisplay3D.cs",
+          "symbol": "CombatLineDisplay3D.TryShow",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Animation/ScriptedMotionTracker.cs",
+          "symbol": "ScriptedMotionTracker.Play",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterCues3D.cs",
+          "symbol": "EncounterCues3D.ShowArrival",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/EdgeDirectionMarker3D.cs",
+          "symbol": "EdgeDirectionMarker3D.Point",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/EdgeDirection.cs",
+          "symbol": "EdgeDirection.TryPlace",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
+          "symbol": "EncounterSession3D.NotifyEnded",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterCues3D.cs",
+          "symbol": "EncounterCues3D.StopPresentation",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CombatLineDisplay3D.cs",
+          "symbol": "CombatLineDisplay3D.Clear",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterCues3DPlayTests.cs",
+        "Assets/Tests/EditMode/EdgeDirectionTests.cs"
+      ],
+      "notes": "#350。クラウドのセッションで実装し、Unityでのコンパイルとテストは未実施。シーンへの設置（台詞の表示・画面端の矢印・遭遇ごとのきっかけ）は未実施。"
     }
   }
 ]
