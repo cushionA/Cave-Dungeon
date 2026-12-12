@@ -84,6 +84,12 @@ namespace Game.Runtime
                 _root.Add(_arrow);
             }
 
+            if (gameplayCamera.targetTexture != null)
+            {
+                // 画面上の位置へ変換できないので出さない。
+                SetArrowVisible(false);
+                return;
+            }
             Vector3 projected = gameplayCamera.WorldToScreenPoint(_target.position);
             Rect pixels = gameplayCamera.pixelRect;
             Vector2 local = new Vector2(projected.x - pixels.x, projected.y - pixels.y);

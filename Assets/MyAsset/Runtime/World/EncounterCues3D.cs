@@ -124,6 +124,7 @@ namespace Game.Runtime
         {
             _encounter.Started -= OnEncounterStarted;
             _encounter.Ended -= OnEncounterEnded;
+            // 無効にしたら出していた演出も消す。同じ挑戦の途中で戻しても、消した演出は出し直さない。
             StopPresentation();
         }
 
