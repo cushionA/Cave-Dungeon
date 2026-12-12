@@ -21171,5 +21171,138 @@
       ],
       "notes": "#347。クラウドのセッションで実装し、Unityでのコンパイルとテストは未実施。Mockシーンのボス戦はNPCと同じシーンで開始時から進行するため、ボス部屋に入ってから始める設定への変更が要る。"
     }
+  },
+  {
+    "feature": "EventMotionClips",
+    "path": {
+      "key": "play-catalog-motion-from-event-timeline",
+      "title": "イベントの Timeline のモーションクリップから、役に割り当てたキャラのモーション一覧の名前でモーションを再生し、ループをクリップの終わりで止める",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Animation/CharacterMotionTrack.cs",
+          "symbol": "CharacterMotionTrack.CreateTrackMixer",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Animation/CharacterMotionClip.cs",
+          "symbol": "CharacterMotionClip.CreatePlayable",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Animation/CharacterMotionBehaviour.cs",
+          "symbol": "CharacterMotionBehaviour.OnBehaviourPlay",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionEventPlayback3D.cs",
+          "symbol": "ExpeditionEventPlayback3D.TryPlayRoleMotion",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Animation/ScriptedMotionTracker.cs",
+          "symbol": "ScriptedMotionTracker.Play",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/MotionCatalog.cs",
+          "symbol": "MotionCatalog.TryResolve",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.PlayMotion",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Animation/CharacterMotionBehaviour.cs",
+          "symbol": "CharacterMotionBehaviour.OnBehaviourPause",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Animation/ScriptedMotionTracker.cs",
+          "symbol": "ScriptedMotionTracker.StopInstance",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.StopMotion",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionEventMotionPlayTests.cs"
+      ],
+      "notes": "#348。クラウドのセッションで実装し、Unityでのコンパイルとテストは未実施。"
+    }
+  },
+  {
+    "feature": "EventMotionClips",
+    "path": {
+      "key": "stage-exploration-cast-for-event",
+      "title": "イベントの入口が騎士とシスターを役に割り当て、再生側が立ち位置へ移し、終了・スキップでモーションを止めて位置を戻す。同じ部屋の遭遇中は始めない",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionEventEntry3D.cs",
+          "symbol": "ExpeditionEventEntry3D.TryPlay",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
+          "symbol": "EncounterSession3D.IsRunningIn",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionEventEntry3D.cs",
+          "symbol": "ExpeditionEventEntry3D.FinishSceneLoad",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionEventPlayback3D.cs",
+          "symbol": "ExpeditionEventPlayback3D.AssignCast",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionEventPlayback3D.cs",
+          "symbol": "ExpeditionEventPlayback3D.TryBegin",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionEventPlayback3D.cs",
+          "symbol": "ExpeditionEventPlayback3D.PlaceCast",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
+          "symbol": "ExpeditionSavePoint3D.PlaceKnight",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionEventPlayback3D.cs",
+          "symbol": "ExpeditionEventPlayback3D.EndPresentation",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Animation/ScriptedMotionTracker.cs",
+          "symbol": "ScriptedMotionTracker.StopAll",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionEventPlayback3D.cs",
+          "symbol": "ExpeditionEventPlayback3D.RestoreCast",
+          "kind": "call"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionEventMotionPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs"
+      ],
+      "notes": "#348。クラウドのセッションで実装し、Unityでのコンパイルとテストは未実施。 遭遇中に入口が何もしないことは、モックのボス戦を部屋に入ってから始める変更（#367）のあとにシーンで確認する。"
+    }
   }
 ]
