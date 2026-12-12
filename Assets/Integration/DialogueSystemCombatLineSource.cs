@@ -21,7 +21,8 @@ namespace Game.Runtime
             DialogueEntry entry = found != null ? found.GetDialogueEntry(entryId) : null;
             if (entry == null) { return false; }
 
-            text = entry.currentDialogueText;
+            // 会話と同じく [var=...] や [lua(...)] を置き換え、強調タグを変換する。currentDialogueText は現在の言語の文章。
+            text = FormattedText.Parse(entry.currentDialogueText, database.emphasisSettings).text;
             Actor actor = database.GetActor(entry.ActorID);
             if (actor != null)
             {

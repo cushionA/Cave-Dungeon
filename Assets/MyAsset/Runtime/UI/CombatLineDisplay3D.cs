@@ -66,8 +66,9 @@ namespace Game.Runtime
 
         private void Update()
         {
-            // UIDocument の木が OnEnable の時点でまだ無かった場合も、表示する台詞があれば作り直す。
-            if (_queue.Tick(Time.deltaTime) || (_panel == null && _queue.HasCurrent)) { Refresh(); }
+            // 一時停止メニュー（timeScale 0）の間は台詞も進めない。ゲームの時間そのものは止めない。
+            // UIDocument の木がまだ無い・作り直された場合も、表示する台詞があれば作り直す。
+            if (_queue.Tick(Time.deltaTime) || (!IsPanelAttached() && _queue.HasCurrent)) { Refresh(); }
         }
 
         /// <summary>話者と文章を直接指定して出す。</summary>
@@ -101,7 +102,8 @@ namespace Game.Runtime
         private void BuildPanel()
         {
             VisualElement root = _document != null ? _document.rootVisualElement : null;
-            if (root == null || _panel != null) { return; }
+            if (root == null || (_panel != null && _panel.parent == root)) { return; }
+            _panel?.RemoveFromHierarchy();
 
             _panel = new VisualElement { name = "combat-line", pickingMode = PickingMode.Ignore };
             _panel.style.position = Position.Absolute;
@@ -129,9 +131,11 @@ namespace Game.Runtime
             root.Add(_panel);
         }
 
+        private bool IsPanelAttached() => _panel != null && _document != null && _panel.parent == _document.rootVisualElement;
+
         private void Refresh()
         {
-            if (_panel == null) { BuildPanel(); }
+            if (!IsPanelAttached()) { BuildPanel(); }
             if (_panel == null) { return; }
             bool isShowing = _queue.HasCurrent;
             _panel.style.display = isShowing ? DisplayStyle.Flex : DisplayStyle.None;
