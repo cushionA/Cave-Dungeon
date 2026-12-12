@@ -302,6 +302,13 @@ namespace Game.Core
         internal bool HasUniqueEquipmentOrAbility(int itemId, ItemCategory category) =>
             IsUniqueEquipmentOrAbility(category) && GetCount(itemId, category) > 0;
 
+        internal bool HasOwnedSingleAcquisitionItem(int itemId, ItemCategory category) =>
+            IsSingleAcquisition(category) && GetCount(itemId, category) > 0;
+
+        /// <summary>カテゴリとIDの組み合わせにつき1個まで新規取得できる品目か。</summary>
+        public static bool IsSingleAcquisition(ItemCategory category) =>
+            category == ItemCategory.KeyItem || IsUniqueEquipmentOrAbility(category);
+
         private static bool IsUniqueEquipmentOrAbility(ItemCategory category) =>
             category is ItemCategory.Weapon or ItemCategory.Shield or ItemCategory.Core
                 or ItemCategory.PlayerMagic or ItemCategory.CompanionMagic;

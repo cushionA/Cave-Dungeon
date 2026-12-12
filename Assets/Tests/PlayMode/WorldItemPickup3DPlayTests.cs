@@ -77,6 +77,33 @@ namespace Game.Tests.PlayMode
             _root = pickup.gameObject;
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void AuthoredPickup_KeyItemWithDefaultZeroMaxStack_ActivatesWithoutWarning(bool isChest)
+        {
+            SerializedObject pickup = CreatePickup("test-key-pickup", false, 1);
+            pickup.FindProperty("chest").boolValue = isChest;
+            SerializedProperty row = Row(pickup, 0);
+            row.FindPropertyRelative("itemId").intValue = 4301;
+            row.FindPropertyRelative("category").enumValueIndex = (int)ItemCategory.KeyItem;
+            row.FindPropertyRelative("count").intValue = 1;
+            row.FindPropertyRelative("maxStack").intValue = 0;
+            pickup.ApplyModifiedPropertiesWithoutUndo();
+            _root.SetActive(true);
+        }
+
+        [Test]
+        public void AuthoredPickup_KeyItemWithCountAboveOne_WarnsWithRowAndCannotBePickedUp()
+        {
+            SerializedObject pickup = CreatePickup("test-key-pickup", false, 1);
+            SerializedProperty row = Row(pickup, 0);
+            row.FindPropertyRelative("itemId").intValue = 4301;
+            row.FindPropertyRelative("category").enumValueIndex = (int)ItemCategory.KeyItem;
+            row.FindPropertyRelative("count").intValue = 2;
+            row.FindPropertyRelative("maxStack").intValue = 1;
+            AssertInvalidPickup(pickup, "items[0] cannot grant more than 1 of a single-acquisition item.");
+        }
+
         private SerializedObject CreatePickup(string id, bool respawn, int itemCount)
         {
             _root = new GameObject("Authored pickup");
