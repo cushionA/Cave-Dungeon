@@ -76,17 +76,17 @@ namespace Game.Runtime
             if (_queue.Tick(Time.deltaTime) || (!IsPanelAttached() && _queue.HasCurrent)) { Refresh(); }
         }
 
-        /// <summary>話者と文章を直接指定して出す。</summary>
-        public void Show(string speaker, string text)
+        /// <summary>話者と文章を直接指定して出す。owner を渡すと Clear(owner) でその台詞だけを消せる。</summary>
+        public void Show(string speaker, string text, object owner = null)
         {
             if (string.IsNullOrEmpty(text)) { return; }
             bool wasShowing = _queue.HasCurrent;
-            _queue.Enqueue(new CombatLine(speaker, text, timing.DurationFor(text)));
+            _queue.Enqueue(new CombatLine(speaker, text, timing.DurationFor(text), owner));
             if (!wasShowing) { Refresh(); }
         }
 
         /// <summary>会話データベースの会話タイトルとエントリ ID で出す。見つからなければ警告して false。</summary>
-        public bool TryShow(string conversation, int entryId)
+        public bool TryShow(string conversation, int entryId, object owner = null)
         {
             if (s_Source == null)
             {
@@ -98,7 +98,7 @@ namespace Game.Runtime
                 Debug.LogWarning($"[CombatLine] 台詞が見つかりません: {conversation} #{entryId}", this);
                 return false;
             }
-            Show(speaker, text);
+            Show(speaker, text, owner);
             return true;
         }
 
@@ -106,6 +106,12 @@ namespace Game.Runtime
         public void Clear()
         {
             if (_queue.Clear()) { Refresh(); }
+        }
+
+        /// <summary>owner が出した台詞だけを消す。</summary>
+        public void Clear(object owner)
+        {
+            if (_queue.Clear(owner)) { Refresh(); }
         }
 
         private void BuildPanel()

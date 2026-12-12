@@ -132,6 +132,8 @@ namespace Game.Tests.PlayMode
             GameObject arrival = new GameObject("Aid arrival");
             SceneManager.MoveGameObjectToScene(arrival, _room);
             arrival.SetActive(false);
+            GameObject placed = new GameObject("Aid already placed");
+            SceneManager.MoveGameObjectToScene(placed, _room);
             (EncounterSession3D encounter, EncounterCues3D cues) = CreateEncounter(new EncounterCues3D.Cue
             {
                 label = "aid",
@@ -140,6 +142,7 @@ namespace Game.Tests.PlayMode
                 actions = new[]
                 {
                     new EncounterCues3D.CueAction { type = EncounterCueActionType.Arrival, arrival = arrival, markerSeconds = 2f },
+                    new EncounterCues3D.CueAction { type = EncounterCueActionType.Arrival, arrival = placed },
                     new EncounterCues3D.CueAction { type = EncounterCueActionType.Line, conversation = k_Conversation, entryId = 2 },
                 },
             });
@@ -152,10 +155,12 @@ namespace Game.Tests.PlayMode
             while (cues.FiredCount == 0 && Time.realtimeSinceStartup < deadline) { yield return null; }
             Assert.IsTrue(arrival.activeSelf);
             Assert.AreEqual("台詞2", _display.ShownText);
+            _display.Show("騎士", "ほかの機能の台詞");
 
             encounter.AbortEncounter();
             Assert.IsFalse(arrival.activeSelf, "遭遇が終わったら登場の演出を止める");
-            Assert.IsFalse(_display.IsShowing);
+            Assert.IsTrue(placed.activeSelf, "最初から有効だったものは無効にしない");
+            Assert.AreEqual("ほかの機能の台詞", _display.ShownText, "遭遇が出した台詞だけを消す");
         }
 
         [UnityTest]

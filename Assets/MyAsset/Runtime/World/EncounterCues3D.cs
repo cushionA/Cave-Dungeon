@@ -76,7 +76,7 @@ namespace Game.Runtime
         }
 
         [SerializeField] private Cue[] cues = Array.Empty<Cue>();
-        [Tooltip("Sound の演出を鳴らす AudioSource（効果音チャンネル）。空なら鳴らさない。")]
+        [Tooltip("Sound の演出を鳴らす、この遭遇専用の AudioSource（効果音チャンネル）。遭遇が終わると止めるので、ほかと共有しない。空なら鳴らさない。")]
         [SerializeField] private AudioSource soundSource;
 
         private readonly ScriptedMotionTracker _motions = new ScriptedMotionTracker();
@@ -85,6 +85,7 @@ namespace Game.Runtime
         private bool[] _fired = Array.Empty<bool>();
         private GameObject[] _shownArrivals = Array.Empty<GameObject>();
         private int _shownArrivalCount;
+        private bool _hasPlayedSound;
         private float _elapsed;
         private bool _running;
 
@@ -124,6 +125,7 @@ namespace Game.Runtime
         private void Update()
         {
             if (!_running) { return; }
+            if (_fired.Length != cues.Length) { Array.Resize(ref _fired, cues.Length); }
             if (!_encounter.IsRunning)
             {
                 StopPresentation();
@@ -198,7 +200,7 @@ namespace Game.Runtime
                 {
                     case EncounterCueActionType.Line:
                         CombatLineDisplay3D display = CombatLineDisplay3D.Active;
-                        if (display != null) { display.TryShow(action.conversation, action.entryId); }
+                        if (display != null) { display.TryShow(action.conversation, action.entryId, this); }
                         else { Debug.LogWarning($"[EncounterCue] 台詞の表示がシーンにありません（{cue.label}）。", this); }
                         break;
                     case EncounterCueActionType.Motion:
@@ -212,7 +214,11 @@ namespace Game.Runtime
                         ShowArrival(action);
                         break;
                     case EncounterCueActionType.Sound:
-                        if (soundSource != null && action.sound != null) { soundSource.PlayOneShot(action.sound); }
+                        if (soundSource != null && action.sound != null)
+                        {
+                            soundSource.PlayOneShot(action.sound);
+                            _hasPlayedSound = true;
+                        }
                         break;
                 }
             }
@@ -221,23 +227,33 @@ namespace Game.Runtime
         private void ShowArrival(CueAction action)
         {
             if (action.arrival == null) { return; }
-            action.arrival.SetActive(true);
-            if (_shownArrivalCount == _shownArrivals.Length)
+            // 最初から有効だったものは作者の配置なので、終了時に無効にしない。
+            if (!action.arrival.activeSelf && Array.IndexOf(_shownArrivals, action.arrival, 0, _shownArrivalCount) < 0)
             {
-                Array.Resize(ref _shownArrivals, Mathf.Max(4, _shownArrivals.Length * 2));
+                RememberArrival(action.arrival);
             }
-            _shownArrivals[_shownArrivalCount++] = action.arrival;
+            action.arrival.SetActive(true);
             EdgeDirectionMarker3D marker = EdgeDirectionMarker3D.Active;
             if (marker != null && action.markerSeconds > 0f) { marker.Point(action.arrival.transform, action.markerSeconds); }
         }
 
+        private void RememberArrival(GameObject arrival)
+        {
+            if (_shownArrivalCount == _shownArrivals.Length)
+            {
+                Array.Resize(ref _shownArrivals, Mathf.Max(4, _shownArrivals.Length * 2));
+            }
+            _shownArrivals[_shownArrivalCount++] = arrival;
+        }
+
         private void StopPresentation()
         {
-            if (!_running && _shownArrivalCount == 0 && _motions.ActiveCount == 0) { return; }
+            if (!_running && _shownArrivalCount == 0 && _motions.ActiveCount == 0 && !_hasPlayedSound) { return; }
             _running = false;
             _motions.StopAll();
+            // ほかの機能が出した台詞は残し、この遭遇が出した台詞だけを消す。
             CombatLineDisplay3D display = CombatLineDisplay3D.Active;
-            if (display != null) { display.Clear(); }
+            if (display != null) { display.Clear(this); }
             EdgeDirectionMarker3D marker = EdgeDirectionMarker3D.Active;
             if (marker != null) { marker.Hide(); }
             for (int i = 0; i < _shownArrivalCount; i++)
@@ -246,7 +262,8 @@ namespace Game.Runtime
                 _shownArrivals[i] = null;
             }
             _shownArrivalCount = 0;
-            if (soundSource != null) { soundSource.Stop(); }
+            if (_hasPlayedSound && soundSource != null) { soundSource.Stop(); }
+            _hasPlayedSound = false;
         }
 
 #if UNITY_INCLUDE_TESTS
