@@ -46,6 +46,8 @@ namespace Game.Runtime
         private GameActionRuntime _reactiveGuardActions;
         private long _reactiveGuard;
         private AIObservedActionPolicy _guardPolicy;
+        private AIRuleChance _guardRuleChance;
+        private ActorRef _guardRuleChanceOwner;
         private AIObservationContext _guardObservation;
         private EncounterCombat3D _guardModeEncounter;
         private ActorRef _guardModeOwner;
@@ -191,7 +193,12 @@ namespace Game.Runtime
             SoACharaDataDic data = GameManager.Data;
             _guardObservation.AddActor(AIActorObservation.CaptureFromSummary(owner, pose, data.GetResources(owner.Hash),
                 data.GetVitalLimits(owner.Hash), data.GetActorCombatSummary(owner.Hash), data.GetFlags(owner.Hash)));
-            if (!policy.TryChoose(_guardObservation, owner, out ActionSlot slot)) { return false; }
+            if (_guardRuleChanceOwner != owner)
+            {
+                _guardRuleChance = AIRuleChance.ForOwner(owner.Hash);
+                _guardRuleChanceOwner = owner;
+            }
+            if (!policy.TryChoose(_guardObservation, owner, out ActionSlot slot, _guardRuleChance)) { return false; }
 
             ActionCommand command = ActionCommand.FromLegacySlot(slot);
             if (command.kind != ActionCommandKind.Guard) { return false; }

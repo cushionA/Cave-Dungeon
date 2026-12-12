@@ -46,6 +46,7 @@ namespace Game.Tests.EditMode
                 {
                     new AIRule
                     {
+                        probability = 100,
                         conditions = new AICondition[]
                         {
                             new AICondition { conditionType = AIConditionType.HpRatio, compareOp = CompareOp.Greater, operandA = 50, filter = new TargetFilter { includeSelf = true } }
@@ -77,6 +78,7 @@ namespace Game.Tests.EditMode
                 {
                     new AIRule
                     {
+                        probability = 100,
                         conditions = new AICondition[]
                         {
                             new AICondition { conditionType = AIConditionType.Distance, compareOp = CompareOp.Less, operandA = 1 }
@@ -111,6 +113,7 @@ namespace Game.Tests.EditMode
                 {
                     new AIRule
                     {
+                        probability = 100,
                         actionIndex = 0,
                         conditions = new[]
                         {
@@ -124,6 +127,7 @@ namespace Game.Tests.EditMode
                     },
                     new AIRule
                     {
+                        probability = 100,
                         actionIndex = 0,
                         conditions = new[]
                         {
@@ -156,6 +160,7 @@ namespace Game.Tests.EditMode
                 {
                     new AIRule
                     {
+                        probability = 100,
                         conditions = new AICondition[0],
                         actionIndex = 0
                     }
