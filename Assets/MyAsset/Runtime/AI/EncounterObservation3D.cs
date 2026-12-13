@@ -349,9 +349,21 @@ namespace Game.Runtime
         // 同じ相手の報告は最も新しいものを残す。報告は次の観測でも参加資格を確かめて共有する。
         private void ReportPerceived(in Participant observer, in Participant target)
         {
+            // 同じ観測で既に報告された相手は、相手に近い観測者の報告を残す（列挙順によらない）。
+            if (_contacts.TryGetValue(target.actor, out Contact current) && current.sighting.ObservationTick == Tick
+                && (!_participants.TryGetValue(current.sighting.Observer, out Participant previous)
+                    || !IsCloserObserver(observer, previous, target))) { return; }
             EncounterSighting3D report = new(observer.actor, target.actor, Tick, target.position, target.bodyCenter,
                 target.world, target.groundSurface);
             _contacts[target.actor] = new Contact(report, observer, target);
+        }
+
+        private static bool IsCloserObserver(in Participant candidate, in Participant current, in Participant target)
+        {
+            float candidateDistance = (candidate.bodyCenter - target.bodyCenter).sqrMagnitude;
+            float currentDistance = (current.bodyCenter - target.bodyCenter).sqrMagnitude;
+            return candidateDistance < currentDistance
+                || (candidateDistance == currentDistance && CompareActors(candidate.actor, current.actor) < 0);
         }
 
         private static readonly Comparison<(float distanceSquared, ActorRef actor)> s_CompareCandidates = CompareCandidates;

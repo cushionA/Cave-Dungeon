@@ -681,6 +681,24 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Capture_WhenTwoEnemiesSeeSameAlly_KeepsTheCloserObserverRegardlessOfOrder()
+        {
+            CharacterActor3D far = CreateActor(_room, "Far enemy", Vector3.zero, CharacterBelong.Enemy);
+            CharacterActor3D near = CreateActor(_room, "Near enemy", new Vector3(0f, 0f, 5f), CharacterBelong.Enemy);
+            far.Definition.perception = new PerceptionProfile(10f, 90f, 0f);
+            near.Definition.perception = new PerceptionProfile(10f, 90f, 0f);
+            CharacterActor3D ally = CreateActor(_room, "Seen ally", new Vector3(0f, 0f, 8f), CharacterBelong.Ally);
+
+            _observation.Capture(new[] { far.Actor, near.Actor, ally.Actor }, 0f, LayerMask.GetMask("Ground"));
+            Assert.That(GetPairs(CharacterBelong.Enemy), Is.EqualTo(new[] { (near.Actor, ally.Actor) }));
+
+            _observation.ClearKnowledge();
+            _observation.Capture(new[] { near.Actor, far.Actor, ally.Actor }, 0f, LayerMask.GetMask("Ground"));
+            Assert.That(GetPairs(CharacterBelong.Enemy), Is.EqualTo(new[] { (near.Actor, ally.Actor) }), "並び順によらない");
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator Capture_WhenEnemyHearsAlly_ReportsOnlyNoisyAlliesThroughWalls()
         {
             CharacterActor3D enemy = CreateActor(_room, "Listening enemy", Vector3.zero, CharacterBelong.Enemy);
