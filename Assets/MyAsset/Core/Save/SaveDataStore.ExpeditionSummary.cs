@@ -17,7 +17,7 @@ namespace Game.Core
         private const ulong k_HashSeed = 14695981039346656037UL;
         private const string k_VersionPrefix = "\"version\": ";
 
-        private readonly Dictionary<string, (ulong hash, bool readable, ExpeditionSlotSummary summary)> _summaries = new();
+        private readonly Dictionary<string, (ulong hash, bool readable, bool newer, ExpeditionSlotSummary summary)> _summaries = new();
         private static readonly int s_MetadataStart = k_IndexStart.Length + k_HashDigits + k_IndexField.Length;
 
         // メタ情報も本文も同じ .tmp → 本体 → .bak の置換で動く。旧リーダーはこの2フィールドを無視する。
@@ -38,8 +38,9 @@ namespace Game.Core
             string main = GetSlotFilePath(slot);
             string backup = GetBackupFilePath(slot);
             if (!File.Exists(main) && !File.Exists(backup)) { return new ExpeditionSlotSummary(ExpeditionSlotStatus.Empty); }
-            if (TryReadSummaryFile(main, cancellationToken, out ExpeditionSlotSummary summary)
-                || TryReadSummaryFile(backup, cancellationToken, out summary))
+            // 本体が新しい版なら、ロードと同じく古い版の .bak には切り替えない。
+            if (TryReadSummaryFile(main, cancellationToken, out ExpeditionSlotSummary summary, out bool mainIsNewer)
+                || (!mainIsNewer && TryReadSummaryFile(backup, cancellationToken, out summary, out _)))
             {
                 return summary.Status == ExpeditionSlotStatus.Ready && summary.SlotIndex != slot
                     ? new ExpeditionSlotSummary(ExpeditionSlotStatus.Unavailable) : summary;
@@ -48,7 +49,7 @@ namespace Game.Core
         }
 
         // 選択したファイルの完全復元結果を、実際に読んだ内容にだけ適用する。
-        private void RecordFullSummary(string path, string text, SaveSlotData saved)
+        private void RecordFullSummary(string path, string text, SaveSlotData saved, bool newer)
         {
             if (!TryReadIndexHash(text.AsSpan(), out ulong expected)) { return; }
             bool readable = saved != null;
@@ -56,15 +57,18 @@ namespace Game.Core
             lock (_summaries)
             {
                 if (_summaries.TryGetValue(path, out var cached) && cached.hash == expected && cached.readable == readable
+                    && cached.newer == newer
                     && cached.summary.Equals(summary)) { return; }
             }
             ulong hash = Fingerprint(k_HashSeed, text.AsSpan(s_MetadataStart));
-            lock (_summaries) { _summaries[path] = (hash, readable, summary); }
+            lock (_summaries) { _summaries[path] = (hash, readable, newer, summary); }
         }
 
-        private bool TryReadSummaryFile(string path, CancellationToken cancellationToken, out ExpeditionSlotSummary summary)
+        private bool TryReadSummaryFile(string path, CancellationToken cancellationToken, out ExpeditionSlotSummary summary,
+            out bool newer)
         {
             summary = default;
+            newer = false;
             if (!File.Exists(path)) { return false; }
             char[] buffer = null;
             try
@@ -101,6 +105,7 @@ namespace Game.Core
                     if (_summaries.TryGetValue(path, out var cached) && hash == cached.hash)
                     {
                         summary = cached.summary;
+                        newer = cached.newer;
                         return cached.readable;
                     }
                 }
@@ -112,7 +117,7 @@ namespace Game.Core
                     cancellationToken.ThrowIfCancellationRequested();
                     stream.Position = 0;
                     using var legacyReader = new StreamReader(stream);
-                    SaveSlotData saved = DeserializeSlotText(legacyReader.ReadToEnd(), out _);
+                    SaveSlotData saved = DeserializeSlotText(legacyReader.ReadToEnd(), out _, out newer);
                     readable = saved != null;
                     summary = ExpeditionLaunch.Describe(saved);
                 }
@@ -123,9 +128,10 @@ namespace Game.Core
                     if (_summaries.TryGetValue(path, out var latest) && latest.hash == hash)
                     {
                         summary = latest.summary;
+                        newer = latest.newer;
                         return latest.readable;
                     }
-                    _summaries[path] = (hash, readable, summary);
+                    _summaries[path] = (hash, readable, newer, summary);
                     return readable;
                 }
             }

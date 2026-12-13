@@ -172,13 +172,19 @@ namespace Game.Core
             // まずメインファイルから読み込みを試みる
             if (File.Exists(filePath))
             {
-                SaveSlotData mainData = TryReadSlotFile(filePath, forLaunch, out string mainError, out sourceText);
+                SaveSlotData mainData = TryReadSlotFile(filePath, forLaunch, out string mainError, out sourceText, out bool mainIsNewer);
                 if (mainData != null)
                 {
                     return mainData;
                 }
 
                 if (!forLaunch) { Debug.LogError($"[SaveDataStore] セーブデータの読み込みに失敗しました (slot={slotIndex}, path='{filePath}'): {mainError}"); }
+
+                // 新しい版の本体があるときは、古い版の .bak で再開させない。再開後の保存で新しい版の内容が .bak からも消えるため。
+                if (mainIsNewer)
+                {
+                    return null;
+                }
             }
             else if (!File.Exists(backupPath))
             {
@@ -189,7 +195,7 @@ namespace Game.Core
             // メインが壊れている/存在しないので .bak からフォールバック
             if (File.Exists(backupPath))
             {
-                SaveSlotData backupData = TryReadSlotFile(backupPath, forLaunch, out string backupError, out sourceText);
+                SaveSlotData backupData = TryReadSlotFile(backupPath, forLaunch, out string backupError, out sourceText, out _);
                 if (backupData != null)
                 {
                     if (!forLaunch) { Debug.LogError($"[SaveDataStore] .bak からフォールバック復元しました (slot={slotIndex}, path='{backupPath}')"); }
@@ -246,10 +252,12 @@ namespace Game.Core
         /// 指定パスのJSONファイルを読み込んで SaveSlotData に復元する。
         /// 成功時は SaveSlotData、失敗時は null を返し errorMessage にエラー内容を格納する。
         /// </summary>
-        private SaveSlotData TryReadSlotFile(string filePath, bool forLaunch, out string errorMessage, out string sourceText)
+        private SaveSlotData TryReadSlotFile(string filePath, bool forLaunch, out string errorMessage, out string sourceText,
+            out bool isNewerVersion)
         {
             errorMessage = null;
             sourceText = null;
+            isNewerVersion = false;
 
             string fileJson;
             try
@@ -262,15 +270,17 @@ namespace Game.Core
                 return null;
             }
 
-            SaveSlotData slot = DeserializeSlotText(fileJson, out errorMessage);
-            if (forLaunch) { RecordFullSummary(filePath, fileJson, slot); }
+            SaveSlotData slot = DeserializeSlotText(fileJson, out errorMessage, out isNewerVersion);
+            if (forLaunch) { RecordFullSummary(filePath, fileJson, slot, isNewerVersion); }
             if (slot != null) { sourceText = fileJson; }
             return slot;
         }
 
-        private SaveSlotData DeserializeSlotText(string fileJson, out string errorMessage)
+        /// <param name="isNewerVersion">ゲームより新しい版のため読まなかった場合に true。</param>
+        private SaveSlotData DeserializeSlotText(string fileJson, out string errorMessage, out bool isNewerVersion)
         {
             errorMessage = null;
+            isNewerVersion = false;
             if (string.IsNullOrWhiteSpace(fileJson))
             {
                 errorMessage = "ファイルが空です";
@@ -294,8 +304,16 @@ namespace Game.Core
                 return null;
             }
 
-            // 現在の版はそのまま使う。旧版は JSON のまま変換してから、新しい版は変換せずに失敗とする。
-            if (SaveFileMigrator.NormalizeVersion(fileData.version) != _migrator.CurrentVersion)
+            // 現在の版はそのまま使う。旧版は JSON のまま変換してから使い、新しい版は変換せずに失敗とする。
+            int fileVersion = SaveFileMigrator.NormalizeVersion(fileData.version);
+            if (fileVersion > _migrator.CurrentVersion)
+            {
+                isNewerVersion = true;
+                errorMessage = $"このゲームより新しい版のセーブです (版 {fileVersion}、対応 {_migrator.CurrentVersion} まで)";
+                return null;
+            }
+
+            if (fileVersion != _migrator.CurrentVersion)
             {
                 fileData = UpgradeFileData(fileJson, fileData.version, out errorMessage);
                 if (fileData == null)

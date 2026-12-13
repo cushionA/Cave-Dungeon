@@ -15,7 +15,7 @@ namespace Game.Tests.EditMode
     /// 結合テスト 3 観点:
     /// 1. 既存ロジック呼び出し: 旧版のファイルを移行してから、既存の型復元（SaveTypeRegistry 経由）と .bak への切り替えに乗せる
     /// 2. 状態シーケンス: 旧版の読み込み → 保存で現在の版に書き戻る。読み込みだけではファイルを書き換えない
-    /// 3. 境界・不変条件: 新しい版のファイルは読み込まず、読み込みでは書き換えない。タイトルでは空きにも再開可能にもならない
+    /// 3. 境界・不変条件: 新しい版のファイルは読み込まず、古い版の .bak にも切り替えない。タイトルでは空きにも再開可能にもならない
     /// </summary>
     public sealed class Integration_SaveDataStoreMigrationTests
     {
@@ -101,7 +101,7 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void SaveDataStoreMigration_WhenFileIsNewerThanTheGame_FallsBackToBackupWithoutRewritingOnRead()
+        public void SaveDataStoreMigration_WhenFileIsNewerThanTheGame_DoesNotFallBackToOlderBackup()
         {
             SaveSlotData older = new SaveSlotData(0);
             older.entries["hp"] = 10;
@@ -110,14 +110,15 @@ namespace Game.Tests.EditMode
             newer.entries["hp"] = 99;
             Assert.IsTrue(_v3Store.TryWriteToDisk(newer));
             string newerContents = File.ReadAllText(SlotFile(0));
+            string backupContents = File.ReadAllText(SlotFile(0) + SaveDataStore.k_BackupExtension);
 
+            // 古い版の .bak で再開させると、その後の保存で新しい版の内容が .bak からも消えるため、切り替えない。
             LogAssert.Expect(LogType.Error, new Regex(@"\[SaveDataStore\].+読み込みに失敗しました.+新しい版"));
-            LogAssert.Expect(LogType.Error, new Regex(@"\[SaveDataStore\].+\.bak からフォールバック復元しました"));
-            SaveSlotData restored = _v1Store.ReadFromDisk(0);
+            Assert.IsNull(_v1Store.ReadFromDisk(0));
 
-            Assert.IsNotNull(restored);
-            Assert.AreEqual(10, Convert.ToInt32(restored.entries["hp"]), "新しい版は読まず、旧版の .bak を使う");
             Assert.AreEqual(newerContents, File.ReadAllText(SlotFile(0)), "読み込みでは新しい版のファイルを書き換えない");
+            Assert.AreEqual(backupContents, File.ReadAllText(SlotFile(0) + SaveDataStore.k_BackupExtension));
+            Assert.AreEqual(99, Convert.ToInt32(_v3Store.ReadFromDisk(0).entries["hp"]), "新しいゲームでは引き続き読める");
         }
 
         [Test]
@@ -164,10 +165,10 @@ namespace Game.Tests.EditMode
             // 新しいゲームで保存すると要約付きで版 3 になる。古いゲームでは要約も本体も使えない。
             Assert.IsTrue(_v3Store.TryWriteToDisk(_v3Store.ReadFromDisk(0)));
             StringAssert.Contains("\"summaryHash\"", File.ReadAllText(SlotFile(0)));
-            File.Delete(SlotFile(0) + SaveDataStore.k_BackupExtension);
+            Assert.IsTrue(File.Exists(SlotFile(0) + SaveDataStore.k_BackupExtension), "版 1 の .bak が残っている");
             Assert.AreEqual(ExpeditionSlotStatus.Ready, Summary(_v3Store).Status);
             Assert.AreEqual(ExpeditionSlotStatus.Unavailable, Summary(_v1Store).Status,
-                "新しい版の要約を、読み込めないスロットに表示しない");
+                "新しい版の要約を表示せず、版 1 の .bak にも切り替えない");
             // 空き（Empty）ではないため、タイトルの新規開始でも再開でも選べず、古いゲームが上書きすることはない。
             Assert.AreEqual(ExpeditionSlotStatus.Unavailable, Slot(_v1Store).Status);
         }
