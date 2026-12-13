@@ -59,6 +59,11 @@ namespace Game.Runtime
                 _heldInteractionTarget = nearbyPickup;
                 _heldInteractionOwner = owner;
             }
+            if (Lever3D.TryFindInteraction(_actor, ref nearestDistance, out NpcInteraction3D nearbyLever))
+            {
+                _heldInteractionTarget = nearbyLever;
+                _heldInteractionOwner = owner;
+            }
             if (NpcInteraction3D.TryFindStreamedNpc(_actor, ref nearestDistance, out NpcInteraction3D streamedNpc))
             {
                 _heldInteractionTarget = streamedNpc;

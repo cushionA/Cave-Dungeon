@@ -103,6 +103,10 @@ namespace Game.Runtime
             {
                 return TryGetComponent(out PermanentAbilityReward3D reward) && reward.TryClaim(player);
             }
+            if (interactionType == InteractionType.Switch && TryGetComponent(out Lever3D lever))
+            {
+                if (!lever.TryPull(player, requireOperationPoint: false)) { return false; }
+            }
             if (interactionType == InteractionType.SavePoint && TryGetComponent(out ExpeditionFastTravelPoint3D point)
                 && !TryGetComponent(out ExpeditionSavePoint3D _))
             {

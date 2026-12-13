@@ -106,6 +106,7 @@ namespace Game.Runtime
             public bool airborne;
             public bool interrupted;
             public bool unreachable;
+            public bool operation;
             public Route candidate;
             public Dictionary<ActorRef, (Vector3 position, float retryAt)> failedCandidates;
 
@@ -132,6 +133,12 @@ namespace Game.Runtime
         private ulong _nextRouteId;
 
         internal void Remove(ActorRef owner) => _routes.Remove(owner);
+
+        /// <summary>操作地点へ向かう経路だけを捨てる。跳躍中は着地まで残す。</summary>
+        internal void DropOperationRoute(ActorRef owner)
+        {
+            if (_routes.TryGetValue(owner, out Route route) && route.operation && !route.airborne) { _routes.Remove(owner); }
+        }
 
         internal void Release(ActorRef owner)
         {
@@ -322,7 +329,9 @@ namespace Game.Runtime
                 route = new Route();
                 _routes.Add(owner, route);
             }
-            bool changedTarget = route.scene != scene || route.target != observation.actor || route.relation != relation;
+            bool changedTarget = route.operation || route.scene != scene || route.target != observation.actor
+                || route.relation != relation;
+            route.operation = false;
             if (changedTarget) { route.failedJump = default; }
             if (changedTarget || (route.plannedTargetPosition - observation.feet).sqrMagnitude > k_TargetDrift * k_TargetDrift)
             {
@@ -401,9 +410,85 @@ namespace Game.Runtime
             {
                 return false;
             }
+            return FollowRoute(route, actor, canJump, groundLayers, blockers, out direction, out jumpPressed);
+        }
 
+        /// <summary>
+        /// 作者が置いた操作地点（レバーなど）へ、中継点とジャンプリンクを使って向かう。
+        /// 着いたら <paramref name="arrived"/> を立てて経路を捨てる。経路がなければ false。
+        /// </summary>
+        internal bool TryMoveToOperationPoint(CharacterActor3D actor, Vector3 point, float reach, Transform[] waypoints,
+            EncounterJumpLink3D[] jumpLinks, LayerMask groundLayers, LayerMask blockers, out Vector3 direction,
+            out bool jumpPressed, out bool arrived)
+        {
+            direction = Vector3.zero;
+            jumpPressed = false;
+            arrived = false;
+            ActorRef owner = actor.Actor;
+            Scene scene = actor.gameObject.scene;
+            if (!owner.IsValid || !actor.IsAlive || GameManager.Data.GetFlags(owner.Hash).IsVanished || !actor.Body.enabled
+                || !(reach > 0f) || !float.IsFinite(reach) || !float.IsFinite(point.x) || !float.IsFinite(point.y)
+                || !float.IsFinite(point.z)) { return false; }
             Vector3 feet = actor.Motor.FeetPosition;
+            if (LeverUseLogic.IsWithinReach(feet, point, reach))
+            {
+                if (_routes.TryGetValue(owner, out Route reached) && reached.operation && !reached.airborne) { Remove(owner); }
+                arrived = true;
+                return true;
+            }
+            // 段差から落ちている間などは、着地まで経路を保って待つ。
+            if (!actor.Motor.IsGrounded) { return true; }
+            float speed = actor.Motor.MoveSpeed;
             PhysicsScene world = scene.GetPhysicsScene();
+            Bounds body = actor.Body.bounds;
+            if (!(speed > 0f) || !float.IsFinite(speed) || !world.IsValid()
+                || !(Mathf.Min(body.extents.x, body.extents.z) > 0f) || !(body.size.y > 0f)) { return false; }
+
+            if (!_routes.TryGetValue(owner, out Route route))
+            {
+                route = new Route();
+                _routes.Add(owner, route);
+            }
+            if (!route.operation || route.scene != scene || (route.plannedTargetPosition - point).sqrMagnitude > k_TargetDrift * k_TargetDrift)
+            {
+                route.operation = true;
+                route.scene = scene;
+                route.target = default;
+                route.relation = AttackTargetRelation.Hostile;
+                route.plannedTargetPosition = point;
+                route.failedJump = default;
+                route.candidate = null;
+                route.next = -1;
+                route.retryAt = 0f;
+                route.unreachable = false;
+            }
+            while (route.next >= 0 && route.jumpSteps[route.next].Takeoff == null
+                && (route.steps[route.next] - feet).sqrMagnitude <= k_WaypointArrival * k_WaypointArrival)
+            {
+                route.next--;
+                route.ResetProgress();
+            }
+            if (route.next < 0 && Time.fixedTime >= route.retryAt)
+            {
+                route.retryAt = Time.fixedTime + k_RetryDelay;
+                route.ResetProgress();
+                ObservedTarget goal = new(default, _observationTick, point, point);
+                FindRoute(route, actor, world, null, feet, goal, reach, waypoints ?? Array.Empty<Transform>(), jumpLinks,
+                    groundLayers, blockers);
+                route.unreachable = route.next < 0;
+                if (!route.unreachable) { route.id = ++_nextRouteId; }
+            }
+            return route.next >= 0
+                && FollowRoute(route, actor, jumpLinks != null, groundLayers, blockers, out direction, out jumpPressed);
+        }
+
+        private bool FollowRoute(Route route, CharacterActor3D actor, bool canJump, LayerMask groundLayers, LayerMask blockers,
+            out Vector3 direction, out bool jumpPressed)
+        {
+            direction = Vector3.zero;
+            jumpPressed = false;
+            Vector3 feet = actor.Motor.FeetPosition;
+            PhysicsScene world = route.scene.GetPhysicsScene();
             if (!world.IsValid()) { return false; }
             EncounterJumpLink3D jump = route.jumpSteps[route.next];
             if (jump.Takeoff == null)

@@ -1,0 +1,164 @@
+using System.Collections;
+using Game.Core;
+using Game.Runtime;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Game.Tests.PlayMode
+{
+    /// <summary>レバーの操作と、遭遇の敵が上下移動を含む経路で操作地点へ行って引く経路（#327）。</summary>
+    public sealed partial class EncounterCombat3DPlayTests
+    {
+        private const float k_UpperHeight = 0.625f;
+
+        [UnityTest]
+        public IEnumerator Lever_WhenPlayerInteracts_TogglesDoorDetonatesAndRespectsCooldown()
+        {
+            Surface("Lever floor", new Vector3(0f, -0.25f, 0f), new Vector3(10f, 0.5f, 10f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", new Vector3(0f, 0.04f, 0f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D enemy = Actor("Enemy near barrel", new Vector3(3f, 0.04f, 3f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            ExplosiveProp3D barrel = Barrel("Barrel", new Vector3(3f, 0.55f, 2.2f));
+            GameObject door = new GameObject("Door");
+            Lever3D lever = Lever("Lever", new Vector3(0.5f, 0f, 0f), new Vector3(0.5f, 0f, 0f), barrel);
+            Set(lever, "toggledObjects", new[] { door });
+            Set(lever, "cooldownSeconds", 60f);
+            NpcInteraction3D interaction = lever.GetComponent<NpcInteraction3D>();
+            int enemyHp = GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp;
+            int knightHp = GameManager.Data.GetVitals(knight.Actor.Hash).currentHp;
+            yield return null;
+
+            float nearest = float.PositiveInfinity;
+            Assert.IsTrue(Lever3D.TryFindInteraction(knight, ref nearest, out NpcInteraction3D found));
+            Assert.AreSame(interaction, found);
+            Assert.IsTrue(interaction.TryInteract(knight));
+
+            Assert.IsTrue(lever.HasBeenPulled);
+            Assert.IsFalse(door.activeSelf, "扉が閉じた状態から開いた（無効になった）");
+            Assert.IsTrue(barrel.HasDetonated);
+            Assert.That(GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp, Is.LessThan(enemyHp));
+            Assert.AreEqual(knightHp, GameManager.Data.GetVitals(knight.Actor.Hash).currentHp, "引いた騎士の陣営には当たらない");
+
+            // 間隔の間は引けず、調べる候補にも出ない。
+            nearest = float.PositiveInfinity;
+            Assert.IsFalse(Lever3D.TryFindInteraction(knight, ref nearest, out _));
+            Assert.IsFalse(interaction.TryInteract(knight));
+            Assert.IsFalse(door.activeSelf);
+            Assert.AreEqual(1, lever.PullCount);
+
+            Set(lever, "_nextPullTime", 0d);
+            Assert.IsTrue(interaction.TryInteract(knight));
+            Assert.IsTrue(door.activeSelf, "もう一度引くと扉が戻る");
+            Assert.AreEqual(2, lever.PullCount);
+
+            Set(lever, "singleUse", true);
+            Set(lever, "_nextPullTime", 0d);
+            Assert.IsFalse(interaction.TryInteract(knight), "使い切りで引き済みなら引けない");
+        }
+
+        [UnityTest]
+        public IEnumerator Lever_WhenOnlyOpponentIsInBlast_EnemyJumpsToUpperOperationPointAndPulls()
+        {
+            (CharacterActor3D knight, CharacterActor3D fighter, BoxCollider upperBank, ExplosiveProp3D barrel, Lever3D lever,
+                EncounterCombat3D encounter) = LeverStage();
+            int fullHp = GameManager.Data.GetVitals(knight.Actor.Hash).currentHp;
+
+            bool jumped = false;
+            for (int step = 0; step < 300 && !lever.HasBeenPulled; step++)
+            {
+                yield return new WaitForFixedUpdate();
+                jumped |= !fighter.Motor.IsGrounded && fighter.Motor.FeetPosition.y > 0.2f;
+            }
+
+            Assert.IsTrue(jumped, "下段から上段へジャンプリンクで上がる");
+            Assert.IsTrue(lever.HasBeenPulled, $"Fighter feet {fighter.Motor.FeetPosition}.");
+            Assert.AreSame(upperBank, fighter.Motor.Ground.Surface);
+            Assert.IsTrue(LeverUseLogic.IsWithinReach(fighter.Motor.FeetPosition, lever.OperationPosition, lever.OperationReach));
+            Assert.IsTrue(barrel.HasDetonated);
+            Assert.That(GameManager.Data.GetVitals(knight.Actor.Hash).currentHp, Is.LessThan(fullHp));
+            Assert.AreEqual(1, lever.PullCount);
+            Assert.IsNotNull(encounter);
+        }
+
+        [UnityTest]
+        public IEnumerator Lever_WhenAnAllyOfTheOperatorIsInBlast_EnemyDoesNotPull()
+        {
+            (CharacterActor3D knight, CharacterActor3D fighter, BoxCollider _, ExplosiveProp3D barrel, Lever3D lever,
+                EncounterCombat3D _) = LeverStage();
+            // 遭遇に参加していない同じ陣営の個体も、巻き込むなら引かない。
+            Actor("Bystander", new Vector3(-2.5f, 0.04f, 2.8f), CharacterBelong.Enemy, CharacterFeature.Minion);
+
+            for (int step = 0; step < 150; step++)
+            {
+                yield return new WaitForFixedUpdate();
+                Assert.IsFalse(lever.HasBeenPulled);
+            }
+            Assert.IsFalse(barrel.HasDetonated);
+            Assert.That(fighter.Motor.FeetPosition.y, Is.LessThan(0.3f), "レバーへ向かわない");
+            Assert.IsNotNull(knight);
+        }
+
+        private (CharacterActor3D knight, CharacterActor3D fighter, BoxCollider upperBank, ExplosiveProp3D barrel,
+            Lever3D lever, EncounterCombat3D encounter) LeverStage()
+        {
+            Surface("Lower bank", new Vector3(-2.75f, -0.25f, 0f), new Vector3(4f, 0.5f, 8f), Quaternion.identity);
+            BoxCollider upperBank = Surface("Upper bank", new Vector3(2.75f, k_UpperHeight - 0.25f, 0f),
+                new Vector3(4f, 0.5f, 8f), Quaternion.identity);
+            Transform takeoff = At("Lower takeoff", new Vector3(-1.25f, 0f, 0f));
+            Transform landing = At("Upper landing", new Vector3(1.25f, k_UpperHeight, 0f));
+
+            // 騎士は下段の奥の樽の横にいて、敵の攻撃範囲の外にいる。
+            CharacterActor3D knight = Actor("Knight", new Vector3(-3.45f, 0.04f, 3.4f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D fighter = Actor("Fighter", new Vector3(-3.45f, 0.04f, -3f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            knight.gameObject.layer = LayerMask.NameToLayer("Player");
+            fighter.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            Set(fighter.Motor, "moveSpeed", 6f);
+            ExplosiveProp3D barrel = Barrel("Barrel", new Vector3(-2.6f, 0.55f, 3.4f));
+            Lever3D lever = Lever("Upper lever", new Vector3(3.2f, k_UpperHeight, 0f), new Vector3(3f, k_UpperHeight, 0f), barrel);
+
+            LayerMask ground = LayerMask.GetMask("Ground");
+            EncounterCombat3D encounter = new GameObject("Lever encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            Set(encounter, "obstructionLayers", (LayerMask)0);
+            Set(encounter, "approachGroundLayers", ground);
+            Set(encounter, "approachWaypoints", new[] { takeoff, landing });
+            Set(encounter, "approachJumpLinks", new[] { new EncounterJumpLink3D(takeoff, landing, upperBank, maxAscent: 0.75f) });
+            Set(encounter, "levers", new[] { lever });
+            EncounterCombatant3D member = fighter.gameObject.AddComponent<EncounterCombatant3D>();
+            Set(member, "attack", CreateMeleeAttack());
+            Set(member, "attackRange", 1.6f);
+            Set(member, "canUseJumpLinks", true);
+            Assert.IsTrue(encounter.Register(member));
+            encounter.ReportContact(fighter, knight);
+            Physics.SyncTransforms();
+            _room.GetPhysicsScene().Simulate(Time.fixedDeltaTime);
+            return (knight, fighter, upperBank, barrel, lever, encounter);
+        }
+
+        private static ExplosiveProp3D Barrel(string name, Vector3 position)
+        {
+            Transform body = At(name, position);
+            BoxCollider hit = body.gameObject.AddComponent<BoxCollider>();
+            hit.size = new Vector3(0.45f, 1.1f, 0.5f);
+            ExplosiveProp3D prop = body.gameObject.AddComponent<ExplosiveProp3D>();
+            Set(prop, "hitCollider", hit);
+            Set(prop, "blastRadius", 1.8f);
+            Set(prop, "blastDamage", 60);
+            return prop;
+        }
+
+        private static Lever3D Lever(string name, Vector3 position, Vector3 operationPoint, params ExplosiveProp3D[] explosives)
+        {
+            GameObject body = At(name, position).gameObject;
+            body.SetActive(false);
+            Lever3D lever = body.AddComponent<Lever3D>();
+            NpcInteraction3D interaction = body.GetComponent<NpcInteraction3D>();
+            Set(interaction, "interactionType", InteractionType.Switch);
+            Set(interaction, "interactionRadius", 1.5f);
+            Set(lever, "operationPoint", At(name + " operation point", operationPoint));
+            Set(lever, "linkedExplosives", explosives);
+            body.SetActive(true);
+            return lever;
+        }
+    }
+}
