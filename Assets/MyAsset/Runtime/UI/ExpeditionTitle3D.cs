@@ -23,12 +23,21 @@ namespace Game.Runtime
         [SerializeField] private string newGameScenePath;
         [SerializeField] private string[] supportedScenePaths = Array.Empty<string>();
         [SerializeField] private string saveFolder = "ExpeditionMock3D";
+        [SerializeField, Tooltip("スロット一覧で最終位置として出す、保存地点の ID と表示名。登録のない保存地点は名前を出さない。")]
+        private LocationLabel[] locationLabels = Array.Empty<LocationLabel>();
         [SerializeField, Tooltip("騎士が生成される前にタイトルから編集するゲームプレイの入力アセット。")]
         private InputActionAsset gameplayActions;
         [SerializeField] private VisualTreeAsset configTemplate;
         [SerializeField] private StyleSheet configStyles;
         [SerializeField, Tooltip("遠征のロード中に停止する、タイトル側の入力と音声のコンポーネント。")]
         private Behaviour[] transitionPresentation = Array.Empty<Behaviour>();
+
+        [Serializable]
+        private struct LocationLabel
+        {
+            public string savePointId;
+            public string label;
+        }
 
         private const string k_OpenFailed = "このスロットを開けませんでした。";
         private const string k_SlotChanged = "セーブが変更されました。スロットを選び直してください。";
@@ -240,12 +249,19 @@ namespace Game.Runtime
             first.schedule.Execute(() => { if (!_config.IsOpen) { first.Focus(); } });
         }
 
-        private static string SlotText(int index, ExpeditionSlotSummary saved) => saved.Status switch
+        private string SlotText(int index, ExpeditionSlotSummary saved) => ExpeditionSlotText.Format(index, saved, LocationOf);
+
+        private string LocationOf(string savePointId)
         {
-            ExpeditionSlotStatus.Ready => $"{index + 1}　 第{saved.CycleNumber}周　{saved.Timestamp}",
-            ExpeditionSlotStatus.Empty => $"{index + 1}　 空きスロット",
-            _ => $"{index + 1}　 再開できないセーブ",
-        };
+            for (int i = 0; i < locationLabels.Length; i++)
+            {
+                if (string.Equals(locationLabels[i].savePointId, savePointId, StringComparison.Ordinal))
+                {
+                    return locationLabels[i].label;
+                }
+            }
+            return null;
+        }
 
         private void Launch(int slot, bool newGame)
         {

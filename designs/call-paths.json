@@ -13675,6 +13675,58 @@
   {
     "feature": "ExpeditionLaunch_TitleAndAutosave3D",
     "path": {
+      "key": "show-expedition-slot-play-time-and-location",
+      "title": "タイトルのスロット一覧に累計プレイ時間と最終位置を表示する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.CompleteSimulationTick",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionPlayTime.cs",
+          "symbol": "ExpeditionPlayTime.Add / Serialize / Deserialize",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameManagerCore.cs",
+          "symbol": "GameManagerCore.PlayTime（SaveManager.RegisterDetached）",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionLaunch.cs",
+          "symbol": "ExpeditionLaunch.Describe / ExpeditionSlotSummary.PlayTimeSeconds",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ExpeditionSlotText.cs",
+          "symbol": "ExpeditionSlotText.Format",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.SlotText / LocationOf",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/Scenes/ExpeditionTitle.unity",
+          "symbol": "ExpeditionTitle3D.locationLabels",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/ExpeditionSlotInfoTests.cs"
+      ],
+      "notes": "#338 の前半。プレイ時間は固定更新で加算し、秒の整数で保存して周回をまたいで引き継ぐ。項目のない旧セーブは -1（表示しない）で、再開時は0から数える。最終位置は保存地点IDをタイトルの表示名表で引き、遠征モックの保存地点は仮の名前「坑道の入口」。スクリーンショットは後回し。単体テスト15件は.NETで確認済み、GameManagerCoreとSaveDataStoreを使う結合テスト2件はUnity実行待ち。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "ExpeditionLaunch_TitleAndAutosave3D",
+    "path": {
       "key": "autosave-expedition-after-streaming-or-victory",
       "title": "指定区画への移動と指定遭遇の勝利でオートセーブする",
       "implementation_status": "implemented",
