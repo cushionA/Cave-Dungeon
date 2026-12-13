@@ -27,8 +27,9 @@ namespace Game.Runtime
         private readonly AttackInfo _explosiveShot;
         private readonly ExplosiveProp3D[] _explosiveProps;
         private readonly EncounterExplosiveAim3D _explosiveAim;
-        private readonly float _sightRange;
-        private readonly float _viewAngleDegrees;
+        private readonly float _defaultSightRange;
+        private float _sightRange;
+        private float _viewAngleDegrees;
         private readonly LayerMask _obstructionLayers;
         private readonly float _followDistance;
         private readonly Func<ActorRef, bool> _checkSight;
@@ -78,9 +79,8 @@ namespace Game.Runtime
             _explosiveShot = explosiveShot;
             _explosiveProps = explosiveProps;
             if (explosiveShot != null && explosiveProps is { Length: > 0 }) { _explosiveAim = new EncounterExplosiveAim3D(); }
-            PerceptionProfile perception = PerceptionOf(owner);
-            _sightRange = PerceptionLogic.ResolveSightDistance(perception, sightRange);
-            _viewAngleDegrees = perception.viewAngleDegrees;
+            _defaultSightRange = sightRange;
+            RefreshPerception();
             _obstructionLayers = obstructionLayers;
             _followDistance = followDistance;
             _checkSight = CheckCandidateSight;
@@ -337,6 +337,7 @@ namespace Game.Runtime
         private void Capture(bool scanActors)
         {
             using ProfilerMarker.AutoScope sample = s_CaptureMarker.Auto();
+            RefreshPerception();
             _observation.BeginSnapshot(++_tick, Time.fixedTime);
             PhysicsScene world = _owner.gameObject.scene.GetPhysicsScene();
             SoACharaDataDic data = GameManager.Data;
@@ -435,6 +436,14 @@ namespace Game.Runtime
             }
             return PerceptionLogic.IsWithinViewAngle(ownerPose.HorizontalForward, body.center - ownerBody.center, _viewAngleDegrees)
                 && CanSee(world, ownerBody.center, body.center, candidate, _sightRange, _obstructionLayers);
+        }
+
+        /// <summary>遭遇の観測と同じく、判定のたびにキャラクター定義の知覚を読み直す。</summary>
+        private void RefreshPerception()
+        {
+            PerceptionProfile perception = PerceptionOf(_owner);
+            _sightRange = PerceptionLogic.ResolveSightDistance(perception, _defaultSightRange);
+            _viewAngleDegrees = perception.viewAngleDegrees;
         }
 
         /// <summary>キャラクター定義に設定した知覚。定義がなければ共通設定に従う。</summary>
