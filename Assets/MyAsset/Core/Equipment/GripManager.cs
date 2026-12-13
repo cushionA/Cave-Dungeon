@@ -2,12 +2,10 @@ namespace Game.Core
 {
     /// <summary>
     /// 片手⇔両手持ち切替とスキルソース判定を管理するピュアロジック。
+    /// 両手持ちの攻撃力は CharacterStatCalculator.ApplyGripToWeaponAttributes が扱う。攻撃速度は持ち方で変えない。
     /// </summary>
     public class GripManager
     {
-        private const float k_TwoHandedAttackSpeedBonus = 1.15f;
-        private const float k_OneHandedAttackSpeedBonus = 1.0f;
-
         private GripMode _currentGrip;
 
         public GripMode CurrentGrip => _currentGrip;
@@ -39,16 +37,6 @@ namespace Game.Core
             }
 
             return hasShield ? SkillSource.Shield : SkillSource.Weapon;
-        }
-
-        /// <summary>
-        /// 両手持ちボーナス。両手持ち時はAttackSpeed+0.15の倍率を返す。片手は1.0。
-        /// </summary>
-        public static float GetTwoHandedAttackBonus(GripMode grip)
-        {
-            return grip == GripMode.TwoHanded
-                ? k_TwoHandedAttackSpeedBonus
-                : k_OneHandedAttackSpeedBonus;
         }
     }
 }

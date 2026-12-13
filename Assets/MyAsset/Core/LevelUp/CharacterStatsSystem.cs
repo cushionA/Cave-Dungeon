@@ -69,6 +69,27 @@ namespace Game.Core
             return true;
         }
 
+        /// <summary>
+        /// 持ち方を切り替え、両手持ちの攻撃力を反映するために能力値を再導出する。
+        /// 同じ持ち方なら何もしない。持ち主が見つからなければ false。
+        /// </summary>
+        public bool SetGripMode(int ownerHash, GripMode grip)
+        {
+            if (!TryGetActor(ownerHash, out EquipmentActorState actor)) { return false; }
+            if (actor.equipment.gripMode == grip) { return true; }
+
+            actor.equipment.gripMode = grip;
+            if (!_equipment.TryGetMutableHolder(ownerHash, out EquipmentHolder holder))
+            {
+                // 装備の持ち主として登録されていなければ、持ち方だけを書き戻す。
+                _world.CommitActor(ownerHash, actor);
+                return true;
+            }
+            Commit(ownerHash, holder, ref actor);
+            PublishChanges(ownerHash, holder);
+            return true;
+        }
+
         public bool ApplyGrowth(int ownerHash, in CharacterGrowth growth)
         {
             if (!_equipment.TryGetMutableHolder(ownerHash, out EquipmentHolder holder)
@@ -129,7 +150,7 @@ namespace Game.Core
         {
             EquipmentDerivedStats derived = CharacterStatCalculator.CalculateDerived(actor.basis, actor.growth,
                 actor.vitals, GetModifiers(holder, EquipSlot.Weapon), GetModifiers(holder, EquipSlot.Shield),
-                GetModifiers(holder, EquipSlot.Core));
+                GetModifiers(holder, EquipSlot.Core), actor.equipment.gripMode);
             actor.vitals = derived.vitals;
             actor.combat = derived.combat;
             actor.equipment.attributeModifiers = derived.attributeModifiers;

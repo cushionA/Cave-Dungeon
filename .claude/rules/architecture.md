@@ -62,7 +62,7 @@ paths:
 
 ### 装備システム
 - 装備スロット: 武器(右手) / 盾(左手) / コア(1スロット)
-- GripMode: OneHanded（盾併用） / TwoHanded（盾無効化）
+- GripMode: OneHanded（盾併用） / TwoHanded（盾無効化、武器の攻撃力は STR を 1.5 倍として計算）
 - スキル優先: TwoHanded or shield.weaponArts → 武器スキル、else → 盾スキル
 - 片手持ち盾スキルの攻撃は盾の攻撃力を参照する
 - 装備変更時に全ステータス再計算（攻撃力、防御力、AbilityFlag、重量比率）
@@ -74,7 +74,7 @@ paths:
 
 ### 重量システム
 - weightRatio = totalEquipWeight / maxWeightCapacity
-- AnimationCurveで性能変動（回避速度、スタミナ回復、攻撃速度、回避距離）
+- AnimationCurveで性能変動（回避速度、スタミナ回復、回避距離）。攻撃速度はモーション依存で重量・持ち方では変えない
 - 過負荷（1.0超過）も可能だが大ペナルティ
 
 ### 戦闘

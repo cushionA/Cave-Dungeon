@@ -68,6 +68,8 @@ Section: 1 — MVP
 
 G／右スティック押下で、武器装備中に片手持ちと両手持ちを切り替える。攻撃・詠唱・ガードの実行中は切り替えられない。両手持ちでは選択した盾を保持したまま、その効果と表示を外し、片手持ちに戻すと再適用する。持ち方は現在の騎士の一時状態で、使用武器の変更・スロット復元・騎士の再登録で片手持ちに戻る。
 
+両手持ちの間は、武器の攻撃力の能力値補正で STR を 1.5 倍（端数切り捨て）として計算する。共有値の攻撃力と、技の基礎値に武器の補正を足す攻撃の両方に効く。盾・コアの補正、技そのものの能力値係数、画面に出す能力値は変えない。攻撃速度はモーションの設定に従い、持ち方や重量では変えない（[#311](https://github.com/cushionA/Cave-Dungeon/issues/311)）。[計算](../../Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs)・[切り替え](../../Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs)
+
 ## インタフェース
 ```csharp
 public class EquipmentManager
