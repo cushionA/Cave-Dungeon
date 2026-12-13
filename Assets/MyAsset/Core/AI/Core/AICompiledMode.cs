@@ -165,7 +165,8 @@ namespace Game.Core
         public bool CanSelectAction(int index, int targetHash) => canSelectAction == null
             || (uint)index >= (uint)mode.actions.Length || canSelectAction(mode.actions[index], targetHash);
 
-        /// <summary>抽選器がなければ0%だけを外す。乱数を持たない呼び出しでも0%のルールは選ばない。</summary>
-        public bool PassesChance(byte probability) => chance?.Passes(probability) ?? probability > 0;
+        /// <summary>抽選器は必須。作る側（JudgmentLoop、AIObservedActionPolicy）が主体ごとの抽選器を渡す。</summary>
+        public bool PassesChance(byte probability)
+            => (chance ?? throw new InvalidOperationException("発動確率の抽選器がありません。")).Passes(probability);
     }
 }

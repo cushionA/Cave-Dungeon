@@ -342,7 +342,8 @@ namespace Game.Tests.PlayMode
                 GameManager.Data.GetCombatStats(owner.Hash), GameManager.Data.GetFlags(owner.Hash)));
             int Choose(AIMode mode)
             {
-                Assert.IsTrue(new AIObservedActionPolicy(mode).TryChoose(observation, owner, out ActionSlot action));
+                Assert.IsTrue(new AIObservedActionPolicy(mode).TryChoose(observation, owner, out ActionSlot action,
+                    AIRuleChance.ForOwner(owner.Hash)));
                 return action.paramId;
             }
             Assert.AreEqual((int)SustainedAction.Follow, Choose(tactic.modes[0]));
