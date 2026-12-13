@@ -123,9 +123,11 @@ P11-T8 で `LINT_PHASE=error` をデフォルト化する条件:
 # 一時的（このシェルセッションのみ）
 export LINT_PHASE=warn
 
-# 永続的（ロールバック相当）
-git revert <T8 PR の merge commit>
+# 永続的: 既定値を warn に戻す（#392 の merge commit を revert する）
+git revert -m 1 <#392 の merge commit>
 ```
+
+フックは `LINT_PHASE` が未設定なら error として動く。warn に戻すと、検出は表示されるが差し戻されない。
 
 ## 観察ログの記録方法
 
