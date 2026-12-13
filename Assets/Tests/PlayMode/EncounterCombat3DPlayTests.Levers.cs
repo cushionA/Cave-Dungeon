@@ -98,6 +98,63 @@ namespace Game.Tests.PlayMode
             Assert.IsNotNull(knight);
         }
 
+        [UnityTest]
+        public IEnumerator Lever_WhenPlayerPulls_NotifiesOnPulledOnceAndSkipsInteractedEvent()
+        {
+            Surface("Lever floor", new Vector3(0f, -0.25f, 0f), new Vector3(10f, 0.5f, 10f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Knight", new Vector3(0f, 0.04f, 0f), CharacterBelong.Ally, CharacterFeature.Player);
+            Lever3D lever = Lever("Lever", new Vector3(0.5f, 0f, 0f), new Vector3(0.5f, 0f, 0f));
+            NpcInteraction3D interaction = lever.GetComponent<NpcInteraction3D>();
+            int pulled = 0;
+            int interacted = 0;
+            lever.OnPulled.AddListener(() => pulled++);
+            UnityEngine.Events.UnityEvent onInteracted = new UnityEngine.Events.UnityEvent();
+            onInteracted.AddListener(() => interacted++);
+            Set(interaction, "onInteracted", onInteracted);
+            yield return null;
+
+            Assert.IsTrue(interaction.TryInteract(knight));
+            Assert.AreEqual(1, pulled);
+            Assert.AreEqual(0, interacted, "レバーの通知は onPulled だけにまとめる");
+
+            // 調べる種類がスイッチでないレバーは、調べる候補に出ない。
+            Set(lever, "_nextPullTime", 0d);
+            Set(interaction, "interactionType", InteractionType.NpcDialog);
+            float nearest = float.PositiveInfinity;
+            Assert.IsFalse(Lever3D.TryFindInteraction(knight, ref nearest, out _));
+        }
+
+        [UnityTest]
+        public IEnumerator Lever_WhenOperatorLeavesEncounter_ReleasesReservationAndOtherCanReserve()
+        {
+            (CharacterActor3D knight, CharacterActor3D fighter, BoxCollider _, ExplosiveProp3D _, Lever3D lever,
+                EncounterCombat3D encounter) = LeverStage();
+            System.Collections.ICollection operators = Field<System.Collections.ICollection>(encounter, "_leverOperators");
+            System.Collections.ICollection reserved = Field<System.Collections.ICollection>(encounter, "_reservedLevers");
+
+            for (int step = 0; step < 60 && operators.Count == 0; step++) { yield return new WaitForFixedUpdate(); }
+            Assert.AreEqual(1, operators.Count, "向かう個体がレバーを予約する");
+            Assert.AreEqual(1, reserved.Count);
+            Assert.IsFalse(lever.HasBeenPulled);
+
+            encounter.Unregister(fighter.GetComponent<EncounterCombatant3D>());
+            Assert.AreEqual(0, operators.Count, "遭遇から外れた個体の予約は残らない");
+            Assert.AreEqual(0, reserved.Count);
+
+            // 外れた個体と入れ替わった個体が、同じレバーを予約して引ける。
+            Assert.IsTrue(encounter.Register(fighter.GetComponent<EncounterCombatant3D>()));
+            encounter.ReportContact(fighter, knight);
+            for (int step = 0; step < 300 && !lever.HasBeenPulled; step++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(lever.HasBeenPulled);
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(0, operators.Count, "引いた後は予約が残らない");
+            Assert.AreEqual(0, reserved.Count);
+        }
+
+        private static T Field<T>(object target, string name)
+            => (T)target.GetType().GetField(name, System.Reflection.BindingFlags.Instance
+                | System.Reflection.BindingFlags.NonPublic).GetValue(target);
+
         private (CharacterActor3D knight, CharacterActor3D fighter, BoxCollider upperBank, ExplosiveProp3D barrel,
             Lever3D lever, EncounterCombat3D encounter) LeverStage()
         {

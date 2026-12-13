@@ -15,6 +15,7 @@ namespace Game.Runtime
         private Lever3D[] levers;
 
         private readonly Dictionary<Lever3D, ActorRef> _leverOperators = new();
+        private readonly Dictionary<ActorRef, Lever3D> _reservedLevers = new();
         private readonly Dictionary<ActorRef, float> _leverRetryAt = new();
         private readonly List<(Vector3 center, float radiusSquared)> _leverAreas = new(4);
 
@@ -88,15 +89,10 @@ namespace Game.Runtime
             }
             if (best == null) { return null; }
             // 別のレバーへ乗り換えたら、前の予約を外す。
-            for (int i = 0; i < Mathf.Min(levers.Length, k_MaxLevers); i++)
-            {
-                Lever3D other = levers[i];
-                if (other != null && other != best && _leverOperators.TryGetValue(other, out ActorRef previous) && previous == owner)
-                {
-                    _leverOperators.Remove(other);
-                }
-            }
+            if (_reservedLevers.TryGetValue(owner, out Lever3D previous) && previous != best) { ReleaseLever(previous, owner); }
+            if (_leverOperators.TryGetValue(best, out ActorRef stale) && stale != owner) { _reservedLevers.Remove(stale); }
             _leverOperators[best] = owner;
+            _reservedLevers[owner] = best;
             return best;
         }
 
@@ -106,15 +102,16 @@ namespace Game.Runtime
 
         private void ReleaseLeversOf(ActorRef owner)
         {
-            for (int i = 0; i < Mathf.Min(levers.Length, k_MaxLevers); i++)
-            {
-                ReleaseLever(levers[i], owner);
-            }
+            if (_reservedLevers.TryGetValue(owner, out Lever3D lever)) { ReleaseLever(lever, owner); }
         }
 
         private void ReleaseLever(Lever3D lever, ActorRef owner)
         {
-            if (lever != null && _leverOperators.TryGetValue(lever, out ActorRef reserved) && reserved == owner)
+            if (_reservedLevers.TryGetValue(owner, out Lever3D reservedLever) && reservedLever == lever)
+            {
+                _reservedLevers.Remove(owner);
+            }
+            if (!ReferenceEquals(lever, null) && _leverOperators.TryGetValue(lever, out ActorRef reserved) && reserved == owner)
             {
                 _leverOperators.Remove(lever);
             }
@@ -133,6 +130,7 @@ namespace Game.Runtime
                     opponents++;
                 }
             }
+            if (opponents == 0) { return false; }
             // 味方は遭遇に参加していない個体も含めて、実際に爆風が届く同じ物理シーンの全員を数える。
             // 位置は観測の取得時に全員分を記録した空間表のサンプルを使う。
             int allies = 0;
@@ -160,6 +158,7 @@ namespace Game.Runtime
         private void ClearLeverAssignments()
         {
             _leverOperators.Clear();
+            _reservedLevers.Clear();
             _leverRetryAt.Clear();
         }
     }

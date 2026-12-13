@@ -253,6 +253,7 @@ namespace Game.Runtime
             _attackSlots?.Invalidate(actor);
             _approachRoutes?.Release(actor);
             _leverRetryAt.Remove(actor);
+            ReleaseLeversOf(actor);
         }
 
         public Transform GetAssignedStation(CharacterActor3D actor)

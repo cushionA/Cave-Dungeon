@@ -105,7 +105,8 @@ namespace Game.Runtime
             }
             if (interactionType == InteractionType.Switch && TryGetComponent(out Lever3D lever))
             {
-                if (!lever.TryPull(player, requireOperationPoint: false)) { return false; }
+                // レバーの通知は引いた主体によらず onPulled にまとめる。
+                return lever.TryPull(player, requireOperationPoint: false);
             }
             if (interactionType == InteractionType.SavePoint && TryGetComponent(out ExpeditionFastTravelPoint3D point)
                 && !TryGetComponent(out ExpeditionSavePoint3D _))

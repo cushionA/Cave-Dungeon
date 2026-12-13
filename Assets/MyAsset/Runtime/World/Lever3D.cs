@@ -32,7 +32,8 @@ namespace Game.Runtime
         private float cooldownSeconds = 1f;
         [SerializeField, Tooltip("引くことのできるAIの陣営。爆発物をつないだレバーだけが対象。")]
         private CharacterBelong aiOperators = CharacterBelong.Enemy;
-        [SerializeField] private UnityEvent onPulled = new UnityEvent();
+        [SerializeField, Tooltip("プレイヤーとAIのどちらが引いたときも1回呼ぶ。レバーでは調べたときのイベント（NpcInteraction3D）は呼ばない。")]
+        private UnityEvent onPulled = new UnityEvent();
 
         private NpcInteraction3D _interaction;
         private double _nextPullTime;
@@ -115,7 +116,8 @@ namespace Game.Runtime
             target = null;
             foreach (Lever3D lever in s_Active)
             {
-                if (lever == null || lever._interaction == null || !lever.IsReady
+                if (lever == null || lever._interaction == null || lever._interaction.InteractionType != InteractionType.Switch
+                    || !lever.IsReady
                     || !lever._interaction.TryGetDistanceSquared(player, out float distance) || distance >= bestDistance) { continue; }
                 bestDistance = distance;
                 target = lever._interaction;
