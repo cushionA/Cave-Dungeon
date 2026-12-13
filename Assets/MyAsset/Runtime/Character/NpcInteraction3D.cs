@@ -51,6 +51,7 @@ namespace Game.Runtime
 
         public bool CanInteract(int playerHash)
         {
+            if (interactionType == InteractionType.Switch && TryGetComponent(out Lever3D lever) && !lever.IsReady) { return false; }
             return TryGetDistanceSquared(GameManager.Data?.GetManaged(playerHash) as CharacterActor3D, out _);
         }
 
