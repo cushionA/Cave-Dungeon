@@ -195,6 +195,11 @@ namespace Game.Core
         [MinValue(0)]
         public float coyoteTime = 0.1f;
 
+        [TitleGroup("知覚")]
+        [Tooltip("見える距離・視野角・音で気づく距離。0の項目は遭遇と仲間に設定した共通の値に従う。")]
+        [InlineProperty, HideLabel]
+        public PerceptionProfile perception;
+
         // ─────────────────────────────────────────────
         //  アーマー
         // ─────────────────────────────────────────────

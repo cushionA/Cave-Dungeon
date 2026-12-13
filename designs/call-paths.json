@@ -6125,6 +6125,48 @@
   {
     "feature": "AICore_SharedDecision3D",
     "path": {
+      "key": "perceive-with-actor-sight-and-hearing",
+      "title": "個体ごとの視野距離・視野角・聴覚距離で相手に気づき、陣営へ報告する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs",
+          "symbol": "CharacterInfo.perception",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.Capture / TryCollectParticipants",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/PerceptionLogic.cs",
+          "symbol": "PerceptionLogic.IsSightCandidate / CanHear / IsNoisy",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.Scout / Listen / Look / ReportPerceived",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.CheckCandidateSight",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/PerceptionLogicTests.cs",
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs"
+      ],
+      "notes": "#332。CharacterInfo の知覚（視野距離・視野角・聴覚距離）。0の項目は従来の共通設定に従い、既存の個体の動きは変わらない。視野距離か聴覚距離を設定した個体は、遭遇の観測tickで自分から相手を探し、見えた（距離・視野角・射線）か聞こえた（移動中・攻撃中の相手が聴覚距離内、遮蔽物は無視）相手を接触と同じ報告として陣営で共有する。範囲外の相手は未観測のまま。シスターは視野距離と視野角を遭遇の目撃と探索の視認に使い、聞こえた相手は見えたことにせず報告だけ残す。Unity では未確認。"
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
       "key": "project-action-and-threat-facts",
       "title": "技の実行・危険・成立結果を個体の観測へ投影する",
       "implementation_status": "implemented",

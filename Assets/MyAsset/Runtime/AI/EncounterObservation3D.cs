@@ -23,10 +23,13 @@ namespace Game.Runtime
             public readonly Vector3 bodyCenter;
             public readonly Vector3 position;
             public readonly Collider groundSurface;
+            public readonly Vector3 forward;
+            public readonly bool isNoisy;
+            public readonly PerceptionProfile perception;
 
             /// <summary>位置・胴の中心・接地面は空間情報の表から読む。射線の命中判定に使う胴のコライダーだけを物体から持つ。</summary>
             public Participant(ActorRef actor, CharacterBelong faction, Scene scene, Scene scope, PhysicsScene world, CharacterController body,
-                in ActorPose3D pose, in ActorBody3D shape, Collider ground)
+                in ActorPose3D pose, in ActorBody3D shape, Collider ground, bool isNoisy, in PerceptionProfile perception)
             {
                 this.actor = actor;
                 this.faction = faction;
@@ -37,6 +40,9 @@ namespace Game.Runtime
                 bodyCenter = shape.center;
                 position = pose.feet;
                 groundSurface = CaptureGround(ground, world);
+                forward = pose.HorizontalForward;
+                this.isNoisy = isNoisy;
+                this.perception = perception;
             }
 
             internal static Collider CaptureGround(Collider ground, PhysicsScene world)
@@ -84,6 +90,7 @@ namespace Game.Runtime
         private readonly List<EncounterSighting3D> _enemySightings = new(12);
         private readonly Dictionary<ActorRef, (int start, int end)> _reportRows = new();
         private EncounterSighting3D _sisterSighting;
+        private bool _synced;
 
         public long Tick { get; private set; }
 
@@ -154,10 +161,20 @@ namespace Game.Runtime
             }
 
             Mark(CaptureStep.PairLoopBegin);
-            if (sightRange > 0f && float.IsFinite(sightRange) && _participants.TryGetValue(sister, out Participant scout)
-                && scout.faction == CharacterBelong.Ally && (GameManager.Data.GetFlags(sister.Hash).Feature & CharacterFeature.Companion) != 0)
+            _synced = false;
+            bool hasScout = _participants.TryGetValue(sister, out Participant scout) && scout.faction == CharacterBelong.Ally
+                && (GameManager.Data.GetFlags(sister.Hash).Feature & CharacterFeature.Companion) != 0;
+            if (hasScout)
             {
-                Scout(scout, sightRange * sightRange, obstructionLayers);
+                float scoutRange = PerceptionLogic.ResolveSightDistance(scout.perception, sightRange);
+                if (scoutRange > 0f && float.IsFinite(scoutRange)) { Scout(scout, scoutRange * scoutRange, obstructionLayers); }
+                Listen(scout);
+            }
+            foreach (Participant observer in _participants.Values)
+            {
+                // 知覚を個別に設定した個体だけが、自分の目と耳で相手を探す。
+                if ((hasScout && observer.actor == scout.actor) || !PerceptionLogic.SeeksTargets(observer.perception)) { continue; }
+                Look(observer, obstructionLayers);
             }
             Mark(CaptureStep.PairLoopEnd);
 
@@ -214,11 +231,15 @@ namespace Game.Runtime
                 if (!spatial.TryGetSampled(actor, out ActorPose3D pose, out ActorMotion3D motion, out ActorBody3D shape)
                     || !motion.IsBodyEnabled || !spatial.Scenes.TryGetScene(motion.sceneSlot, out Scene scene, out PhysicsScene world)) { continue; }
 
-                CharacterBelong faction = BattleFaction(GameManager.Data.GetFlags(actor.Hash).Belong);
+                CharacterFlags flags = GameManager.Data.GetFlags(actor.Hash);
+                CharacterBelong faction = BattleFaction(flags.Belong);
                 if (faction != CharacterBelong.Ally && faction != CharacterBelong.Enemy) { continue; }
                 Scene scope = encounterScope.IsValid() ? encounterScope : scene;
+                Game.Core.CharacterInfo definition = character.Definition;
+                PerceptionProfile perception = definition != null ? definition.perception : default;
                 _participants.Add(actor, new Participant(actor, faction, scene, scope, world, character.Body, pose, shape,
-                    spatial.Surfaces.Resolve(motion.groundSurfaceId)));
+                    spatial.Surfaces.Resolve(motion.groundSurfaceId), PerceptionLogic.IsNoisy(motion.velocity, flags.ActState),
+                    perception));
             }
             return true;
         }
@@ -245,15 +266,17 @@ namespace Game.Runtime
             {
                 if (!CanReport(sister, target)) { continue; }
                 Mark(CaptureStep.DistanceCheck);
-                float d = (target.bodyCenter - sister.bodyCenter).sqrMagnitude;
-                if (float.IsFinite(d) && d <= rangeSquared) { _candidates.Add((d, target.actor)); }
+                Vector3 offset = target.bodyCenter - sister.bodyCenter;
+                float d = offset.sqrMagnitude;
+                if (float.IsFinite(d) && d <= rangeSquared
+                    && PerceptionLogic.IsWithinViewAngle(sister.forward, offset, sister.perception.viewAngleDegrees))
+                {
+                    _candidates.Add((d, target.actor));
+                }
             }
             if (_candidates.Count == 0) { return; }
             _candidates.Sort(s_CompareCandidates);
-            Mark(CaptureStep.SyncBegin);
-            // 遭遇の観測は共有tickの前にも単独で実行されるため、その場で射線を同期する。
-            Physics.SyncTransforms();
-            Mark(CaptureStep.SyncEnd);
+            SyncSightLines();
             foreach ((float distanceSquared, ActorRef actor) candidate in _candidates)
             {
                 Participant target = _participants[candidate.actor];
@@ -271,6 +294,77 @@ namespace Game.Runtime
                     target.bodyCenter, target.world, target.groundSurface);
                 return;
             }
+        }
+
+        private void SyncSightLines()
+        {
+            if (_synced) { return; }
+            _synced = true;
+            Mark(CaptureStep.SyncBegin);
+            // 遭遇の観測は共有tickの前にも単独で実行されるため、その場で射線を同期する。
+            Physics.SyncTransforms();
+            Mark(CaptureStep.SyncEnd);
+        }
+
+        /// <summary>シスターが見ていない相手のうち、音を立てている相手を報告する。</summary>
+        private void Listen(in Participant observer)
+        {
+            foreach (Participant target in _participants.Values)
+            {
+                if (target.actor == _sisterSighting.Target || !CanReport(observer, target)
+                    || !PerceptionLogic.CanHear(observer.perception, target.bodyCenter - observer.bodyCenter, target.isNoisy)) { continue; }
+                ReportPerceived(observer, target);
+            }
+        }
+
+        /// <summary>知覚を個別に設定した個体が、視野と聴覚で気づいた相手を自分の陣営へ報告する。</summary>
+        private void Look(in Participant observer, LayerMask obstructionLayers)
+        {
+            foreach (Participant target in _participants.Values)
+            {
+                if (!CanReport(observer, target)) { continue; }
+                Mark(CaptureStep.DistanceCheck);
+                Vector3 offset = target.bodyCenter - observer.bodyCenter;
+                bool perceived = PerceptionLogic.IsSightCandidate(observer.perception, 0f, observer.forward, offset)
+                    && HasLineOfSight(observer, target, offset, obstructionLayers);
+                if (perceived || PerceptionLogic.CanHear(observer.perception, offset, target.isNoisy))
+                {
+                    ReportPerceived(observer, target);
+                }
+            }
+        }
+
+        private bool HasLineOfSight(in Participant observer, in Participant target, Vector3 offset, LayerMask obstructionLayers)
+        {
+            float distance = offset.magnitude;
+            if (!(distance > 0f)) { return true; }
+            SyncSightLines();
+            Mark(CaptureStep.RaycastBegin);
+            bool hitSomething = observer.world.Raycast(observer.bodyCenter, offset / distance, out RaycastHit hit, distance,
+                obstructionLayers, QueryTriggerInteraction.Ignore);
+            Mark(CaptureStep.RaycastEnd);
+            return !hitSomething || hit.collider == target.body;
+        }
+
+        // 同じ相手の報告は新しい観測のものを残し、同じ観測の中では相手に近い観測者のものを残す。
+        // 報告は次の観測でも参加資格を確かめて共有する。
+        private void ReportPerceived(in Participant observer, in Participant target)
+        {
+            // 同じ観測で既に報告された相手は、相手に近い観測者の報告を残す（列挙順によらない）。
+            if (_contacts.TryGetValue(target.actor, out Contact current) && current.sighting.ObservationTick == Tick
+                && (!_participants.TryGetValue(current.sighting.Observer, out Participant previous)
+                    || !IsCloserObserver(observer, previous, target))) { return; }
+            EncounterSighting3D report = new(observer.actor, target.actor, Tick, target.position, target.bodyCenter,
+                target.world, target.groundSurface);
+            _contacts[target.actor] = new Contact(report, observer, target);
+        }
+
+        private static bool IsCloserObserver(in Participant candidate, in Participant current, in Participant target)
+        {
+            float candidateDistance = (candidate.bodyCenter - target.bodyCenter).sqrMagnitude;
+            float currentDistance = (current.bodyCenter - target.bodyCenter).sqrMagnitude;
+            return candidateDistance < currentDistance
+                || (candidateDistance == currentDistance && CompareActors(candidate.actor, current.actor) < 0);
         }
 
         private static readonly Comparison<(float distanceSquared, ActorRef actor)> s_CompareCandidates = CompareCandidates;

@@ -57,7 +57,8 @@ namespace Game.Runtime
             _cooperationCandidates.Clear();
             data.GetAllHashes(_cooperationCandidates);
             CharacterBelong belong = data.GetFlags(_owner.Hash).Belong;
-            float rangeSquared = sightRange * sightRange;
+            float range = PerceptionLogic.ResolveSightDistance(CompanionTactics3D.PerceptionOf(_actor), sightRange);
+            float rangeSquared = range * range;
             _rankedWarpEnemies.Clear();
             foreach (int hash in _cooperationCandidates)
             {
@@ -81,7 +82,7 @@ namespace Game.Runtime
             _rankedWarpEnemies.Sort(CompareWarpEnemies);
             foreach ((ActorRef actor, Vector3 center, float _) in _rankedWarpEnemies)
             {
-                if (CompanionTactics3D.CanSee(world, ownerBody.center, center, actor, sightRange, obstructionLayers)
+                if (CompanionTactics3D.CanSee(world, ownerBody.center, center, actor, range, obstructionLayers)
                     && MultiLockTargeting3D.TryGetActor(actor, out CharacterActor3D chosen)) { return chosen; }
             }
             return null;

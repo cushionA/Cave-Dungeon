@@ -650,6 +650,111 @@ namespace Game.Tests.PlayMode
         private (ActorRef observer, ActorRef target)[] GetPairs(CharacterBelong faction) => _observation.SightingsFor(faction)
             .Select(sighting => (sighting.Observer, sighting.Target)).ToArray();
 
+        [UnityTest]
+        public IEnumerator Capture_WhenEnemyHasOwnSight_ReportsOnlyAlliesInsideDistanceAndViewAngle()
+        {
+            CharacterActor3D enemy = CreateActor(_room, "Enemy with own sight", Vector3.zero, CharacterBelong.Enemy);
+            enemy.Definition.perception = new PerceptionProfile(10f, 90f, 0f);
+            CharacterActor3D front = CreateActor(_room, "Ally in front", new Vector3(0f, 0f, 8f), CharacterBelong.Ally);
+            CharacterActor3D behind = CreateActor(_room, "Ally behind", new Vector3(0f, 0f, -3f), CharacterBelong.Ally);
+            CharacterActor3D far = CreateActor(_room, "Ally beyond sight", new Vector3(0f, 0f, 12f), CharacterBelong.Ally);
+            CharacterActor3D covered = CreateActor(_room, "Ally behind wall", new Vector3(2f, 0f, 3f), CharacterBelong.Ally);
+            // 正面の味方への射線にはかからない幅で、視野内の味方との間だけをふさぐ。
+            BoxCollider wall = CreateWall(new Vector3(1f, 0.8f, 1.5f));
+            wall.size = new Vector3(1f, 2f, 0.3f);
+            wall.transform.rotation = Quaternion.Euler(0f, Mathf.Atan2(2f, 3f) * Mathf.Rad2Deg, 0f);
+            ActorRef[] participants = { enemy.Actor, front.Actor, behind.Actor, far.Actor, covered.Actor };
+
+            // 遭遇の共通の視界（4m）ではなく、敵自身の視野距離（10m）を使う。
+            _observation.Capture(participants, 4f, LayerMask.GetMask("Ground"));
+
+            Assert.That(GetPairs(CharacterBelong.Enemy), Is.EqualTo(new[] { (enemy.Actor, front.Actor) }));
+            Assert.That(GetPairs(CharacterBelong.Ally), Is.Empty);
+            Assert.That(_observation.TryChooseSighting(enemy.Actor, front.Actor, out EncounterSighting3D sighting), Is.True);
+            Assert.That(sighting.Position.z, Is.EqualTo(8f).Within(0.01f));
+
+            enemy.Definition.perception = default;
+            _observation.ClearKnowledge();
+            _observation.Capture(participants, 4f, LayerMask.GetMask("Ground"));
+            Assert.That(GetPairs(CharacterBelong.Enemy), Is.Empty, "知覚が未設定の敵は自分から探さない");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_WhenTwoEnemiesSeeSameAlly_KeepsTheCloserObserverRegardlessOfOrder()
+        {
+            CharacterActor3D far = CreateActor(_room, "Far enemy", Vector3.zero, CharacterBelong.Enemy);
+            CharacterActor3D near = CreateActor(_room, "Near enemy", new Vector3(0f, 0f, 5f), CharacterBelong.Enemy);
+            far.Definition.perception = new PerceptionProfile(10f, 90f, 0f);
+            near.Definition.perception = new PerceptionProfile(10f, 90f, 0f);
+            CharacterActor3D ally = CreateActor(_room, "Seen ally", new Vector3(0f, 0f, 8f), CharacterBelong.Ally);
+
+            _observation.Capture(new[] { far.Actor, near.Actor, ally.Actor }, 0f, LayerMask.GetMask("Ground"));
+            Assert.That(GetPairs(CharacterBelong.Enemy), Is.EqualTo(new[] { (near.Actor, ally.Actor) }));
+
+            _observation.ClearKnowledge();
+            _observation.Capture(new[] { near.Actor, far.Actor, ally.Actor }, 0f, LayerMask.GetMask("Ground"));
+            Assert.That(GetPairs(CharacterBelong.Enemy), Is.EqualTo(new[] { (near.Actor, ally.Actor) }), "並び順によらない");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_WhenEnemyHearsAlly_ReportsOnlyNoisyAlliesThroughWalls()
+        {
+            CharacterActor3D enemy = CreateActor(_room, "Listening enemy", Vector3.zero, CharacterBelong.Enemy);
+            enemy.Definition.perception = new PerceptionProfile(0f, 0f, 6f);
+            CharacterActor3D attacker = CreateActor(_room, "Attacking ally behind wall", new Vector3(0f, 0f, -4f), CharacterBelong.Ally);
+            CharacterActor3D quiet = CreateActor(_room, "Quiet ally", new Vector3(3f, 0f, 0f), CharacterBelong.Ally);
+            CharacterActor3D distant = CreateActor(_room, "Attacking ally out of hearing", new Vector3(0f, 0f, 8f), CharacterBelong.Ally);
+            CreateWall(new Vector3(0f, 0.8f, -2f));
+            GameManager.Data.GetFlags(attacker.Actor.Hash).ActState = ActState.Attacking;
+            GameManager.Data.GetFlags(distant.Actor.Hash).ActState = ActState.Attacking;
+            ActorRef[] participants = { enemy.Actor, attacker.Actor, quiet.Actor, distant.Actor };
+
+            _observation.Capture(participants, 16f, LayerMask.GetMask("Ground"));
+            Assert.That(GetPairs(CharacterBelong.Enemy), Is.EqualTo(new[] { (enemy.Actor, attacker.Actor) }));
+
+            // 気づいた地点は報告として残り、静かになっても調べ終えるまで共有する。
+            GameManager.Data.GetFlags(attacker.Actor.Hash).ActState = ActState.Neutral;
+            _observation.Capture(participants, 16f, LayerMask.GetMask("Ground"));
+            Assert.That(GetPairs(CharacterBelong.Enemy), Is.EqualTo(new[] { (enemy.Actor, attacker.Actor) }));
+            Assert.That(_observation.TryChooseSighting(enemy.Actor, attacker.Actor, out EncounterSighting3D report), Is.True);
+            _observation.Investigated(report);
+            _observation.Capture(participants, 16f, LayerMask.GetMask("Ground"));
+            Assert.That(GetPairs(CharacterBelong.Enemy), Is.Empty);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_WhenSisterHasViewAngle_SeesOnlyEnemiesInFrontAndHearsTheRest()
+        {
+            CharacterActor3D sister = CreateActor(_room, "Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D behind = CreateActor(_room, "Near enemy behind", new Vector3(0f, 0f, -2f), CharacterBelong.Enemy);
+            CharacterActor3D front = CreateActor(_room, "Enemy in front", new Vector3(0f, 0f, 3f), CharacterBelong.Enemy);
+            ActorRef[] participants = { sister.Actor, behind.Actor, front.Actor };
+            LayerMask obstructions = LayerMask.GetMask("Ground");
+
+            _observation.Capture(participants, 8f, obstructions, _room, sister.Actor);
+            Assert.That(_observation.CanSee(sister.Actor, behind.Actor), Is.True, "既定は全周で最も近い敵を見る");
+
+            sister.Definition.perception = new PerceptionProfile(0f, 120f, 0f);
+            _observation.ClearKnowledge();
+            _observation.Capture(participants, 8f, obstructions, _room, sister.Actor);
+            Assert.That(_observation.CanSee(sister.Actor, behind.Actor), Is.False);
+            Assert.That(_observation.CanSee(sister.Actor, front.Actor), Is.True);
+            Assert.That(GetPairs(CharacterBelong.Ally), Is.EqualTo(new[] { (sister.Actor, front.Actor) }));
+
+            sister.Definition.perception = new PerceptionProfile(0f, 120f, 5f);
+            GameManager.Data.GetFlags(behind.Actor.Hash).ActState = ActState.AttackPrep;
+            _observation.ClearKnowledge();
+            _observation.Capture(participants, 8f, obstructions, _room, sister.Actor);
+            Assert.That(_observation.CanSee(sister.Actor, behind.Actor), Is.False, "聞こえた相手は見えたことにしない");
+            Assert.That(_observation.CanSee(sister.Actor, front.Actor), Is.True);
+            Assert.That(GetPairs(CharacterBelong.Ally),
+                Is.EquivalentTo(new[] { (sister.Actor, front.Actor), (sister.Actor, behind.Actor) }));
+            yield return null;
+        }
+
         private CharacterActor3D CreateActor(Scene scene, string name, Vector3 position, CharacterBelong faction, CharacterFeature feature = CharacterFeature.Minion)
         {
             CharacterInfo character = TestSceneHelper.CreateTestCharacterInfo(faction, feature);
