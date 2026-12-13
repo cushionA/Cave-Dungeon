@@ -346,7 +346,8 @@ namespace Game.Runtime
             return !hitSomething || hit.collider == target.body;
         }
 
-        // 同じ相手の報告は最も新しいものを残す。報告は次の観測でも参加資格を確かめて共有する。
+        // 同じ相手の報告は新しい観測のものを残し、同じ観測の中では相手に近い観測者のものを残す。
+        // 報告は次の観測でも参加資格を確かめて共有する。
         private void ReportPerceived(in Participant observer, in Participant target)
         {
             // 同じ観測で既に報告された相手は、相手に近い観測者の報告を残す（列挙順によらない）。
