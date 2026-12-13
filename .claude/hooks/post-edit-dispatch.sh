@@ -23,13 +23,15 @@ for candidate in python3 python; do
         break
     fi
 done
+FILE_PATH=""
 if [ -z "$PYTHON_BIN" ]; then
+    # ファイルパスを読めないので、ファイルに応じたフックは動かない。最後に exit 1 で利用者に知らせる
     echo "[post-edit] 実行できる Python が見つからないため、lint などのフックを実行していない" >&2
-    exit 1
+else
+    FILE_PATH=$(printf '%s' "$STDIN" | "$PYTHON_BIN" -c \
+        'import sys, json; d=json.load(sys.stdin); print(d.get("tool_input",{}).get("file_path",""))' \
+        2>/dev/null || echo "")
 fi
-FILE_PATH=$(printf '%s' "$STDIN" | "$PYTHON_BIN" -c \
-    'import sys, json; d=json.load(sys.stdin); print(d.get("tool_input",{}).get("file_path",""))' \
-    2>/dev/null || echo "")
 
 # 1. lint check（.cs ファイルのみ）。exit 2（error の検出）は最後に返して Claude に差し戻す
 LINT_RC=0
@@ -53,5 +55,9 @@ fi
 
 if [ "$LINT_RC" -eq 2 ]; then
     exit 2
+fi
+# lint 自体の失敗（設定や入力の誤り、Python なし）は差し戻さず、exit 1 で利用者に表示する
+if [ "$LINT_RC" -ne 0 ] || [ -z "$PYTHON_BIN" ]; then
+    exit 1
 fi
 exit 0

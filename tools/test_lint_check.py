@@ -537,6 +537,13 @@ class LintHookPhaseTests(unittest.TestCase):
         result = self.run_hook(".claude/hooks/lint-check.sh", "{not json")
         self.assertEqual(1, result.returncode, result.stderr)
 
+    def test_dispatcher_shows_lint_failures_without_returning_them_to_claude(self):
+        # lint 自体が失敗したときは差し戻さず（exit 2 ではなく）exit 1 で表示し、後続の案内も出す
+        payload = {"tool_name": "MultiEdit", "tool_input": {"file_path": "Assets/MyAsset/Core/Sample.cs", "edits": 5}}
+        result = self.run_hook(".claude/hooks/post-edit-dispatch.sh", payload)
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertIn("consider running /run-tests", result.stdout)
+
     def test_unexpected_exceptions_are_not_returned_to_claude(self):
         # 想定外の形の入力で例外が出ても、error の検出（exit 2）として差し戻さない
         for payload in ('{"tool_input": []}', '{"tool_input": {"file_path": 5, "new_string": 3}}'):
