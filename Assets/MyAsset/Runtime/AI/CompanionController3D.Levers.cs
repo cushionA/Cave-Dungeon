@@ -34,8 +34,9 @@ namespace Game.Runtime
         private bool TryDriveLever(float delta)
         {
             Lever3D lever = _tactics.CurrentLever;
-            if (lever == null)
+            if (lever == null || !lever.IsReady)
             {
+                // 向かう途中で他の個体が引くなどして引けなくなったら、すぐ次の行動へ戻る。
                 StopLever();
                 return false;
             }

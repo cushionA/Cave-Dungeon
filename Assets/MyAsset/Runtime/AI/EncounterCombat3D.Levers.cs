@@ -9,6 +9,7 @@ namespace Game.Runtime
     {
         private const int k_MaxLevers = 12;
         private const float k_LeverRetryDelay = 1f;
+        private const float k_LeverTimeout = 8f;
 
         [SerializeField, Tooltip("遭遇の個体が操作地点まで行って引けるレバー。最大12個。爆発物をつないだものだけを使う。")]
         private Lever3D[] levers;
@@ -16,6 +17,7 @@ namespace Game.Runtime
         private readonly Dictionary<Lever3D, ActorRef> _leverOperators = new();
         private readonly Dictionary<ActorRef, Lever3D> _reservedLevers = new();
         private readonly Dictionary<ActorRef, float> _leverRetryAt = new();
+        private readonly Dictionary<ActorRef, float> _leverDeadline = new();
         private readonly List<(Vector3 center, float radiusSquared)> _leverAreas = new(4);
 
         private bool HasLevers => levers != null && levers.Length > 0;
@@ -45,8 +47,20 @@ namespace Game.Runtime
                 || (_leverRetryAt.TryGetValue(owner, out float retryAt) && Time.fixedTime < retryAt)
                 || CanAttackNow(member, actor, owner)) { return false; }
 
-            Lever3D lever = ChooseLever(actor, faction);
-            if (lever == null) { return false; }
+            // 予約したレバーへ向かう間は選び直さず、着いたときに確かめる。
+            if (!_reservedLevers.TryGetValue(owner, out Lever3D lever) || lever == null || !lever.IsReady)
+            {
+                lever = ChooseLever(actor, faction);
+                if (lever == null) { return false; }
+                _leverDeadline[owner] = Time.fixedTime + k_LeverTimeout;
+            }
+            // 詰まったり接地できなかったりして着かない個体は、通常の行動に戻す。
+            if (_leverDeadline.TryGetValue(owner, out float deadline) && Time.fixedTime >= deadline)
+            {
+                ReleaseLever(lever, owner);
+                _leverRetryAt[owner] = Time.fixedTime + k_LeverRetryDelay;
+                return false;
+            }
             EncounterJumpLink3D[] links = member.CanUseJumpLinks ? approachJumpLinks : null;
             if (!_approachRoutes.TryMoveToOperationPoint(actor, lever.OperationPosition, lever.OperationReach,
                 approachWaypoints, links, approachGroundLayers, obstructionLayers, out move, out jumpPressed, out bool arrived))
@@ -113,6 +127,7 @@ namespace Game.Runtime
             if (_reservedLevers.TryGetValue(owner, out Lever3D reservedLever) && reservedLever == lever)
             {
                 _reservedLevers.Remove(owner);
+                _leverDeadline.Remove(owner);
             }
             if (!ReferenceEquals(lever, null) && _leverOperators.TryGetValue(lever, out ActorRef reserved) && reserved == owner)
             {
@@ -143,6 +158,7 @@ namespace Game.Runtime
         {
             _leverOperators.Clear();
             _reservedLevers.Clear();
+            _leverDeadline.Clear();
             _leverRetryAt.Clear();
         }
     }
