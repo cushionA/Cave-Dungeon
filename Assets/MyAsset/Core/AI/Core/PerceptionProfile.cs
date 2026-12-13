@@ -9,7 +9,7 @@ namespace Game.Core
     [Serializable]
     public struct PerceptionProfile
     {
-        [Tooltip("見える距離（m、胴の中心どうし）。0なら遭遇・仲間に設定した共通の視界距離を使い、敵は自分から相手を探さない。")]
+        [Tooltip("見える距離（m、胴の中心どうし）。0なら遭遇・仲間に設定した共通の視界距離を使う。敵が自分から相手を探すのは、見える距離か音で気づく距離を設定したときだけ（視野角だけでは探さない）。")]
         [Min(0f)]
         public float sightDistance;
 
