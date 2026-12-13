@@ -7,10 +7,13 @@ using UnityEngine.UIElements;
 
 namespace Game.Runtime
 {
-    /// <summary>騎士の消耗品の所持数とベルトを表示し、在庫から登録できるようにする。</summary>
+    /// <summary>
+    /// 騎士の消耗品の所持数とベルトを表示し、在庫から登録できるようにする。
+    /// Start/Esc（Player/Menu）では時間を止めたポーズ画面を開き、そこからベルト編集と設定へ進む。
+    /// </summary>
     [DisallowMultipleComponent]
     [RequireComponent(typeof(UIDocument))]
-    public sealed class ConsumableBeltPanel3D : MonoBehaviour
+    public sealed partial class ConsumableBeltPanel3D : MonoBehaviour
     {
         private const float k_RefreshInterval = 0.1f;
         private static readonly Color s_SelectedColor = new Color(0.36f, 0.28f, 0.14f);
@@ -84,6 +87,7 @@ namespace Game.Runtime
             InputSystem.onActionChange -= InvalidateMenuRequest;
             BindMenuAction(null);
             _editing = false;
+            EndPause();
             RestoreInputMap();
             UnbindDocument();
         }
@@ -99,7 +103,7 @@ namespace Game.Runtime
 
             // 先に同じ入力のUI取消イベントを処理する。Escで開いた直後に閉じないようにする。
             _openPending = false;
-            if (OwnsShortcutMap()) { Open(); }
+            if (OwnsShortcutMap()) { OpenPause(); }
         }
 
         private void RefreshMenuBinding()
@@ -123,7 +127,7 @@ namespace Game.Runtime
 
         private void QueueOpen(InputAction.CallbackContext context)
         {
-            if (!_editing && ReferenceEquals(context.action, _shortcut) && OwnsShortcutMap()) { _openPending = true; }
+            if (!_editing && !IsPaused && ReferenceEquals(context.action, _shortcut) && OwnsShortcutMap()) { _openPending = true; }
         }
 
         private void InvalidateMenuRequest(object source, InputActionChange change)
@@ -138,20 +142,33 @@ namespace Game.Runtime
 
         private void Open()
         {
-            ConsumableBelt belt = GameManager.ConsumableBelt;
-            if (_editing || belt == null || itemUse == null || !itemUse.isActiveAndEnabled || CurrentRoot() == null) { return; }
-            if (_playerInput != null && _playerInput.isActiveAndEnabled)
+            if (_editing || IsPaused || !CanOpenMenu() || !TryEnterMenuMap()) { return; }
+            BeginEditing();
+        }
+
+        private bool CanOpenMenu() => GameManager.ConsumableBelt != null && itemUse != null && itemUse.isActiveAndEnabled
+            && CurrentRoot() != null;
+
+        /// <summary>入力を UI の操作表へ切り替える。Player 以外の操作中（会話・イベントなど）は開かない。</summary>
+        private bool TryEnterMenuMap()
+        {
+            if (_playerInput == null || !_playerInput.isActiveAndEnabled) { return true; }
+            InputActionMap previous = _playerInput.currentActionMap;
+            if (!_playerInput.inputIsActive || previous == null || !previous.enabled || previous.name != "Player") { return false; }
+            InputActionMap menu = _playerInput.actions.FindActionMap("UI");
+            if (menu != null)
             {
-                InputActionMap previous = _playerInput.currentActionMap;
-                if (!_playerInput.inputIsActive || previous == null || !previous.enabled || previous.name != "Player") { return; }
-                InputActionMap menu = _playerInput.actions.FindActionMap("UI");
-                if (menu != null)
-                {
-                    _previousMap = previous;
-                    _menuMap = menu;
-                    _playerInput.SwitchCurrentActionMap(menu.name);
-                }
+                _previousMap = previous;
+                _menuMap = menu;
+                _playerInput.SwitchCurrentActionMap(menu.name);
             }
+            return true;
+        }
+
+        private void BeginEditing()
+        {
+            ConsumableBelt belt = GameManager.ConsumableBelt;
+            if (belt == null) { return; }
             _editing = true;
             Refresh();
             Button selected = _slots[belt.ActiveIndex].Button;
@@ -164,6 +181,13 @@ namespace Game.Runtime
         private void Close()
         {
             _editing = false;
+            if (IsPaused)
+            {
+                // ポーズ画面から開いたときは、ポーズ画面のベルトの項目へ戻る。
+                Refresh();
+                ShowPause(_pauseBelt);
+                return;
+            }
             RestoreInputMap();
             Refresh();
             _open?.Focus();
@@ -244,7 +268,8 @@ namespace Game.Runtime
             int itemId = belt.ActiveItemId;
             _summary.text = _slots[belt.ActiveIndex].Button.text;
             _clear.SetEnabled(itemId >= 0);
-            _use.SetEnabled(itemUse.isActiveAndEnabled && _items.TryGetValue(itemId, out ItemRow active) && active.Count > 0);
+            // ポーズ中は時間が止まっているので使わない。登録だけを行う。
+            _use.SetEnabled(!IsPaused && itemUse.isActiveAndEnabled && _items.TryGetValue(itemId, out ItemRow active) && active.Count > 0);
             _editor.style.display = _editing ? DisplayStyle.Flex : DisplayStyle.None;
             _open.style.display = _editing ? DisplayStyle.None : DisplayStyle.Flex;
             _status.style.display = Time.unscaledTime < _statusUntil ? DisplayStyle.Flex : DisplayStyle.None;
@@ -314,6 +339,7 @@ namespace Game.Runtime
             if (root == null)
             {
                 _editing = false;
+                EndPause();
                 RestoreInputMap();
                 return false;
             }
@@ -367,6 +393,7 @@ namespace Game.Runtime
 
         private void UnbindDocument()
         {
+            EndPause();
             _panel?.RemoveFromHierarchy();
             _root = _panel = _editor = _slotList = null;
             _itemList = null;

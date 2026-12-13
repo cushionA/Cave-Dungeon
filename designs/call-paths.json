@@ -20453,6 +20453,44 @@
     }
   },
   {
+    "feature": "UISystem_HUD",
+    "path": {
+      "key": "pause-expedition-from-menu-button",
+      "title": "Esc／Startで時間を止めたポーズ画面を開き、消耗品ベルトと設定へ進んで戻る",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.cs",
+          "symbol": "ConsumableBeltPanel3D.QueueOpen / LateUpdate",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.Pause.cs",
+          "symbol": "ConsumableBeltPanel3D.OpenPause / EndPause",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Common/PauseClock.cs",
+          "symbol": "PauseClock.TryPause / Resume",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs",
+          "symbol": "ExpeditionConfigPanel.Open / Close",
+          "kind": "call"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/PauseClockTests.cs",
+        "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.Pause.cs"
+      ],
+      "notes": "#337。ポーズ中は Time.timeScale を 0 にし、閉じると開く前の値に戻す（ポーズ中にほかの処理が時間を動かしていればその値を優先）。会話中や、全体地図・戦闘準備などで時間が止まっているときは開かない。ベルト編集はポーズ中は登録だけを行う。設定のテンプレートは Inspector か Addressables の起動時素材（ui/config/expedition-config）から読む。シーンは変更していない。Unity では未確認。"
+    }
+  },
+  {
     "feature": "AICore_CharacterSpatial3D",
     "path": {
       "key": "sample-character-spatial-at-end-of-fixed-step",
