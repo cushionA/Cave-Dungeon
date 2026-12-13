@@ -47,6 +47,8 @@ namespace Game.Runtime
 #endif
 
         public bool IsPlaying => ReferenceEquals(s_Active, this);
+        /// <summary>いずれかの入口のイベントが再生中（読み込み・終了処理を含む）か。</summary>
+        public static bool IsAnyPlaying => !ReferenceEquals(s_Active, null);
         public bool HasCompleted => !string.IsNullOrWhiteSpace(completionFlag) && GameManager.Flags != null
             ? GameManager.Flags.GetGlobalFlag(completionFlag) : _completedInScene;
 
