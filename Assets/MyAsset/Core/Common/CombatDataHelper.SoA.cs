@@ -24,7 +24,7 @@ namespace Game.Core
                 if (equipmentDamageSource.HasValue && equipment != null)
                 {
                     equipment.CaptureAttackBonuses(ownerHash, equipmentDamageSource.Value, attributes,
-                        out ElementalStatus selectedBonus, out ElementalStatus coreBonus);
+                        data.GetEquipmentStatus(ownerHash).gripMode, out ElementalStatus selectedBonus, out ElementalStatus coreBonus);
                     attack = ComposeAuthoredAttack(scaledBase, selectedBonus, coreBonus, secondSign: 1);
                 }
                 else

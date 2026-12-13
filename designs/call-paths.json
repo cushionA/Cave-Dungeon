@@ -8726,6 +8726,54 @@
     }
   },
   {
+    "feature": "EquipmentSystem_EquipUnequip",
+    "path": {
+      "key": "apply-two-handed-strength-to-weapon-attack",
+      "title": "両手持ちの間は武器の攻撃力をSTR1.5倍で計算する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.TrySwitchGrip / ResetGrip",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs",
+          "symbol": "CharacterStatsSystem.SetGripMode",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs",
+          "symbol": "CharacterStatCalculator.CalculateDerived / ApplyGripToWeaponAttributes",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs",
+          "symbol": "EquipmentStatus.gripMode",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs",
+          "symbol": "CombatDataHelper.TryCaptureAttack",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Equipment/EquipmentStore.cs",
+          "symbol": "EquipmentStore.CaptureAttackBonuses",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/Integration_TwoHandedStrengthTests.cs",
+        "Assets/Tests/EditMode/GripComboTests.cs"
+      ],
+      "notes": "#311。持ち方の切り替えで能力値を再導出し、武器の攻撃力の能力値補正だけSTRを1.5倍（端数切り捨て）として扱う。技の基礎値に武器の補正を足す攻撃も同じ持ち方を読む。盾・コアの補正、技そのものの能力値係数、表示する能力値は変えない。攻撃速度はモーション依存で、旧GripManagerの持ち方による速度補正は削除した。EditModeテストはUnity実行待ち。",
+      "verification_hashes": {}
+    }
+  },
+  {
     "feature": "ItemSystem_OwnershipPolicy",
     "path": {
       "key": "prevent-duplicate-equipment-and-ability-acquisition",

@@ -4,13 +4,17 @@ namespace Game.Core
 {
     public static class CharacterStatCalculator
     {
+        /// <summary>両手持ちの間、武器の攻撃力を求めるときに STR に掛ける倍率。</summary>
+        public const float k_TwoHandedStrengthMultiplier = 1.5f;
+
         /// <summary>
         /// 素体・成長・全装備から利用値を再導出する。前回の導出結果には加算しない。
-        /// 状態効果倍率、持ち方速度、重量による性能補正はここでは適用しない。
+        /// 両手持ちでは、武器の攻撃力の能力値補正だけ STR を <see cref="k_TwoHandedStrengthMultiplier"/> 倍として扱う。
+        /// 状態効果倍率と重量による性能補正はここでは適用しない。攻撃速度はモーションの設定に従い、持ち方や重量では変えない。
         /// </summary>
         public static EquipmentDerivedStats CalculateDerived(in CharacterBaseStats basis, in CharacterGrowth growth,
             in CharacterVitals current, in EquipmentStatModifiers weapon, in EquipmentStatModifiers shield,
-            in EquipmentStatModifiers core)
+            in EquipmentStatModifiers core, GripMode grip = GripMode.OneHanded)
         {
             StatModifier modifiers = AddAttributes(weapon.attributes, shield.attributes, core.attributes);
             StatModifier attributes = AddAttributes(
@@ -50,7 +54,8 @@ namespace Game.Core
             CombatStats combat = new CombatStats
             {
                 attack = AddChannels(basis.combat.attack,
-                    ScaleAttackBonus(weapon, attributes), ScaleAttackBonus(shield, attributes), ScaleAttackBonus(core, attributes)),
+                    ScaleAttackBonus(weapon, ApplyGripToWeaponAttributes(attributes, grip)),
+                    ScaleAttackBonus(shield, attributes), ScaleAttackBonus(core, attributes)),
                 defense = AddChannels(basis.combat.defense, weapon.defenseBonus, shield.defenseBonus, core.defenseBonus,
                     physicalDefense, elementalDefense),
                 statusDefense = StatusEffectDefenseProfile.Combine(basis.combat.statusDefense,
@@ -113,6 +118,21 @@ namespace Game.Core
         }
 
         private static int ClampStat(double value) => value <= 0 ? 0 : value >= int.MaxValue ? int.MaxValue : (int)value;
+
+        /// <summary>
+        /// 武器の攻撃力の補正に使う能力値。両手持ちでは STR を 1.5 倍（端数切り捨て）として扱う。
+        /// 盾・コアの補正と、技そのものの能力値係数には使わない。
+        /// </summary>
+        public static StatModifier ApplyGripToWeaponAttributes(in StatModifier attributes, GripMode grip)
+        {
+            StatModifier result = attributes;
+            if (grip == GripMode.TwoHanded)
+            {
+                double strength = Math.Floor((double)attributes.str * k_TwoHandedStrengthMultiplier);
+                result.str = (int)Math.Max(int.MinValue, Math.Min(int.MaxValue, strength));
+            }
+            return result;
+        }
 
         internal static ElementalStatus ScaleAttackBonus(in EquipmentStatModifiers item, in StatModifier attributes)
         {

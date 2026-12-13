@@ -273,8 +273,10 @@ namespace Game.Runtime
         {
             if (!Synchronize() || _actor.Actor != owner || _gripWeapon == null || IsEquipmentChangeLocked()) { return false; }
 
-            ref EquipmentStatus equipment = ref GameManager.Data.GetEquipmentStatus(owner.Hash);
-            equipment.gripMode = equipment.gripMode == GripMode.OneHanded ? GripMode.TwoHanded : GripMode.OneHanded;
+            GripMode next = GameManager.Data.GetEquipmentStatus(owner.Hash).gripMode == GripMode.OneHanded
+                ? GripMode.TwoHanded : GripMode.OneHanded;
+            // 持ち方の変更は能力値の再導出を通し、両手持ちの攻撃力（STR 1.5 倍）を反映する。
+            if (!GameManager.Equipment.Stats.SetGripMode(owner.Hash, next)) { return false; }
             return Synchronize();
         }
 
@@ -282,7 +284,7 @@ namespace Game.Runtime
         {
             if (owner.IsValid && GameManager.Actors?.IsCurrent(owner) == true)
             {
-                GameManager.Data.GetEquipmentStatus(owner.Hash).gripMode = GripMode.OneHanded;
+                GameManager.Equipment.Stats.SetGripMode(owner.Hash, GripMode.OneHanded);
             }
         }
 

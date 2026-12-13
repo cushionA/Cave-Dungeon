@@ -156,7 +156,7 @@ namespace Game.Core
         }
 
         internal void CaptureAttackBonuses(int ownerHash, AttackEquipmentSource source, in StatModifier attributes,
-            out ElementalStatus equipmentBonus, out ElementalStatus coreBonus)
+            GripMode grip, out ElementalStatus equipmentBonus, out ElementalStatus coreBonus)
         {
             _holders.TryGetValue(ownerHash, out EquipmentHolder holder);
             EquipmentStatModifiers selected = source switch
@@ -165,7 +165,10 @@ namespace Game.Core
                 AttackEquipmentSource.Shield => CharacterStatsSystem.GetModifiers(holder, EquipSlot.Shield),
                 _ => default,
             };
-            equipmentBonus = CharacterStatCalculator.ScaleAttackBonus(selected, attributes);
+            // 両手持ちの STR 補正は武器の攻撃力だけに使う。
+            StatModifier selectedAttributes = source == AttackEquipmentSource.Weapon
+                ? CharacterStatCalculator.ApplyGripToWeaponAttributes(attributes, grip) : attributes;
+            equipmentBonus = CharacterStatCalculator.ScaleAttackBonus(selected, selectedAttributes);
             coreBonus = CharacterStatCalculator.ScaleAttackBonus(
                 CharacterStatsSystem.GetModifiers(holder, EquipSlot.Core), attributes);
         }
