@@ -56,6 +56,20 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(3600d, playTime.TotalSeconds);
         }
 
+        [Test]
+        public void PlayTime_WhenLoadedAtLongMaxAndAdded_SerializesWithinLongRange()
+        {
+            ExpeditionPlayTime playTime = new ExpeditionPlayTime();
+            ISaveable saveable = playTime;
+
+            saveable.Deserialize(long.MaxValue);
+            playTime.Add(10f);
+            long saved = (long)saveable.Serialize();
+
+            Assert.That(saved, Is.GreaterThan(0L));
+            Assert.That(playTime.TotalSeconds, Is.LessThan((double)long.MaxValue));
+        }
+
         [TestCase(-1L)]
         [TestCase(1.5d)]
         [TestCase("10")]

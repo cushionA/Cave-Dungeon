@@ -12,6 +12,9 @@ namespace Game.Core
     public sealed class ExpeditionPlayTime : ISaveableWithMissingEntry, ISaveableWithLoadRollback, ISaveableLoadPreflight
     {
         public const string k_SaveId = "ExpeditionPlayTime";
+        // double で正確に表せ、long へ戻しても範囲を超えない上限（約2.85億年）。
+        private const double k_MaxSeconds = 9e15;
+
         private double _seconds;
 
         public string SaveId => k_SaveId;
@@ -23,12 +26,12 @@ namespace Game.Core
         public void Add(float deltaSeconds)
         {
             if (float.IsNaN(deltaSeconds) || float.IsInfinity(deltaSeconds) || deltaSeconds <= 0f) { return; }
-            _seconds = Math.Min(_seconds + deltaSeconds, long.MaxValue);
+            _seconds = Math.Min(_seconds + deltaSeconds, k_MaxSeconds);
         }
 
         object ISaveable.Serialize() => (long)Math.Floor(_seconds);
 
-        void ISaveable.Deserialize(object data) => _seconds = RequireSeconds(data);
+        void ISaveable.Deserialize(object data) => _seconds = Math.Min(RequireSeconds(data), k_MaxSeconds);
 
         void ISaveableLoadPreflight.ValidateLoad(object data) => RequireSeconds(data);
 
