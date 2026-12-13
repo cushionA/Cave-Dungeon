@@ -28,6 +28,7 @@ namespace Game.Runtime
         private readonly ExplosiveProp3D[] _explosiveProps;
         private readonly EncounterExplosiveAim3D _explosiveAim;
         private readonly float _sightRange;
+        private readonly float _viewAngleDegrees;
         private readonly LayerMask _obstructionLayers;
         private readonly float _followDistance;
         private readonly Func<ActorRef, bool> _checkSight;
@@ -77,7 +78,9 @@ namespace Game.Runtime
             _explosiveShot = explosiveShot;
             _explosiveProps = explosiveProps;
             if (explosiveShot != null && explosiveProps is { Length: > 0 }) { _explosiveAim = new EncounterExplosiveAim3D(); }
-            _sightRange = sightRange;
+            PerceptionProfile perception = PerceptionOf(owner);
+            _sightRange = PerceptionLogic.ResolveSightDistance(perception, sightRange);
+            _viewAngleDegrees = perception.viewAngleDegrees;
             _obstructionLayers = obstructionLayers;
             _followDistance = followDistance;
             _checkSight = CheckCandidateSight;
@@ -422,7 +425,7 @@ namespace Game.Runtime
         private bool CheckCandidateSight(ActorRef candidate)
         {
             CharacterSpatialTable spatial = GameManager.Spatial;
-            if (!spatial.TryGetSampled(_ownerRef, out _, out ActorMotion3D ownerMotion, out ActorBody3D ownerBody)
+            if (!spatial.TryGetSampled(_ownerRef, out ActorPose3D ownerPose, out ActorMotion3D ownerMotion, out ActorBody3D ownerBody)
                 || !GameManager.TryGetTargetSpatial(candidate, out _, out ActorMotion3D motion, out ActorBody3D body)
                 || !spatial.Scenes.TryGetScene(ownerMotion.sceneSlot, out _, out PhysicsScene world)
                 || !spatial.Scenes.TryGetScene(motion.sceneSlot, out _, out PhysicsScene targetWorld)
@@ -430,7 +433,16 @@ namespace Game.Runtime
             {
                 return false;
             }
-            return CanSee(world, ownerBody.center, body.center, candidate, _sightRange, _obstructionLayers);
+            return PerceptionLogic.IsWithinViewAngle(ownerPose.HorizontalForward, body.center - ownerBody.center, _viewAngleDegrees)
+                && CanSee(world, ownerBody.center, body.center, candidate, _sightRange, _obstructionLayers);
+        }
+
+        /// <summary>キャラクター定義に設定した知覚。定義がなければ共通設定に従う。</summary>
+        internal static PerceptionProfile PerceptionOf(CharacterActor3D actor)
+        {
+            if (actor == null) { return default; }
+            Game.Core.CharacterInfo definition = actor.Definition;
+            return definition != null ? definition.perception : default;
         }
 
         private void RecordIncomingHit(DamageResult hit, int _, int __)
