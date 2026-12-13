@@ -156,7 +156,8 @@ namespace Game.Runtime
             if (settings == null) { return false; }
             if (!settings.TrySelectAdjacentPreset(persistentAiId, step, out CompanionAIConfig selected))
             {
-                TacticPresetNotice = (Time.timeAsDouble, "切り替えられる戦術がありません");
+                TacticPresetNotice = (Time.timeAsDouble, settings.Tactics.Count == 0
+                    ? "保存した戦術がありません" : "ほかに切り替えられる戦術がありません");
                 return false;
             }
             ConfirmAIConfig(selected);

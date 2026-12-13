@@ -100,8 +100,9 @@ namespace Game.Runtime
         /// <summary>ガードを押している間の前後入力を、戦術プリセットの切り替えとして受け取る。</summary>
         private bool TryQueueTacticPresetStep(int step)
         {
-            if (_guard == null || !_guard.IsPressed()) { return false; }
-            // ガード中の前後入力は、切り替えられないときも消耗品ベルトへ流さない。
+            // 仲間のいない場面では、ガード中も従来どおり消耗品ベルトを動かす。
+            if (_guard == null || !_guard.IsPressed() || companion == null || !companion.isActiveAndEnabled) { return false; }
+            // 仲間がいれば、ガード中の前後入力は切り替えられないときも消耗品ベルトへ流さない。
             if (TryGetCooperationRequester(out ActorRef requester))
             {
                 _pendingTacticPresetStep = step;
