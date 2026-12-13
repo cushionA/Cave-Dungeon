@@ -17,7 +17,7 @@ namespace Game.Tests.PlayMode
         private const float k_DodgeSpeed = 9f;
         private const float k_DodgeDuration = 0.26f;
 
-        private readonly InputTestFixture _devices = new InputTestFixture();
+        private readonly InputTestFixture _devices = new ProjectWideInputTestFixture();
         private Scene _room;
         private Scene _previousScene;
         private InputActionAsset _actions;

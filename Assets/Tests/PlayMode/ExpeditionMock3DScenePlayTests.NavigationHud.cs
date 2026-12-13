@@ -16,7 +16,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator AuthoredMap_PlayerShortcutShowsVisitedAreasAndClosingRestoresGameplay()
         {
-            _pickupDevices = new InputTestFixture();
+            _pickupDevices = new ProjectWideInputTestFixture();
             _pickupDevices.Setup();
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
             Mouse mouse = InputSystem.AddDevice<Mouse>();
@@ -262,7 +262,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator AuthoredHud_CooperationAndOrderReadTheSameSelectionsAsTheKnightsInput()
         {
-            _pickupDevices = new InputTestFixture();
+            _pickupDevices = new ProjectWideInputTestFixture();
             _pickupDevices.Setup();
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
             Mouse mouse = InputSystem.AddDevice<Mouse>();
@@ -319,6 +319,8 @@ namespace Game.Tests.PlayMode
             Vector3 feet = arena.bounds.center;
             feet.y = arena.bounds.max.y;
             ExpeditionSavePoint3D.PlaceKnight(knight, feet, Quaternion.identity);
+            for (int i = 0; i < 10 && !encounter.IsRunning; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(encounter.IsRunning, $"ground={knight.Motor.Ground.Surface}");
             yield return null;
             yield return null;
             Assert.That(root.Q("hud-boss-panel").resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));

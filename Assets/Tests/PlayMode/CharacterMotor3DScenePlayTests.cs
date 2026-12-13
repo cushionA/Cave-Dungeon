@@ -18,7 +18,7 @@ namespace Game.Tests.PlayMode
     {
         private const string k_ScenePath = "Assets/Scenes/CharacterMotor3DTestScene.unity";
         private const float k_Step = 0.02f;
-        private readonly InputTestFixture _devices = new InputTestFixture();
+        private readonly InputTestFixture _devices = new ProjectWideInputTestFixture();
         private Scene _scene;
         private GameManager _managerBeforeSceneLoad;
         private bool _mockInputActive;

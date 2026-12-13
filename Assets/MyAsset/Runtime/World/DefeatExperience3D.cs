@@ -56,9 +56,16 @@ namespace Game.Runtime
                     count = drop.entry.minCount,
                     maxStack = drop.maxStack,
                 };
-                if (!WorldItemPickup3D.CanPlace(item)) { continue; }
+                if (!WorldItemPickup3D.CanPlace(item)
+                    || (InventoryManager.IsSingleAcquisition(drop.category) && drop.entry.maxCount != 1))
+                {
+                    continue;
+                }
                 item.count = DropTableEvaluator.RollItem(drop.entry, s_LootRandom);
-                if (item.count > 0) { (rolled ??= new List<ItemEntry>()).Add(item); }
+                if (item.count > 0 && WorldItemPickup3D.CanPlace(item))
+                {
+                    (rolled ??= new List<ItemEntry>()).Add(item);
+                }
             }
 
             if (rolled != null)
