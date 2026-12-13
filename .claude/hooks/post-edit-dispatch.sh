@@ -19,9 +19,11 @@ FILE_PATH=$(printf '%s' "$STDIN" | python -c \
     'import sys, json; d=json.load(sys.stdin); print(d.get("tool_input",{}).get("file_path",""))' \
     2>/dev/null || echo "")
 
-# 1. lint check（.cs ファイルのみ）
+# 1. lint check（.cs ファイルのみ）。exit 2（error の検出）は最後に返して Claude に差し戻す
+LINT_RC=0
 if [[ "$FILE_PATH" == *.cs ]]; then
-    printf '%s' "$STDIN" | bash .claude/hooks/lint-check.sh || true
+    printf '%s' "$STDIN" | bash .claude/hooks/lint-check.sh
+    LINT_RC=$?
 fi
 
 # 2. test-tip: 実装系 C# ファイル編集時に /run-tests を促す
@@ -37,4 +39,7 @@ if [[ "$FILE_PATH" == *pipeline-state.json ]]; then
     printf '%s' "$STDIN" | bash .claude/hooks/phase-boundary-commit.sh || true
 fi
 
+if [ "$LINT_RC" -eq 2 ]; then
+    exit 2
+fi
 exit 0

@@ -119,7 +119,7 @@ PR #47 で導入された `tools/lint_check.py` の出力を集計し、`LINT_PH
 - [x] 規約準拠コードで `--file` モードを実行し warning 0 件 — 元の見本 `ProjectileHitProcessor.cs` は 3D 移行で削除済みのため、`Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs` と `Assets/MyAsset/Core/Save/SaveManager.cs` で確認
 - [x] 誤検知パターンを `lint-patterns.json` で調整済み
 
-3 つとも満たした。昇格（`LINT_PHASE=error` のデフォルト化）は別の PR で行う。昇格すると、既存コードに多い `var` を含む編集が差し戻される点に注意する。
+3 つとも満たした。2026-12-13 に `LINT_PHASE=error` を既定にした（[#344](https://github.com/cushionA/Cave-Dungeon/issues/344)）。PostToolUse は exit 2 のときだけ stderr を Claude に返すため、error の検出は exit 2 で差し戻す（[運用ガイド](lint.md)）。既存コードに多い `var` を含む範囲を書き換えると差し戻される。
 
 ## 関連
 

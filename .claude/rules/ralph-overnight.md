@@ -11,7 +11,7 @@
 - [ ] **pipeline-state.json の phase=idle** (`bash scripts/init.sh --short` で確認)
 - [ ] **対象タスクが🟢タグ** (実装容易・low risk)
 - [ ] **🔴タグタスクは含めない** (人間判断必須なため夜間バッチ向けでない)
-- [ ] **lint hook = warn** (error 段階だと連続失敗が増える)
+- [ ] **lint hook = warn**: 既定は error なので `export LINT_PHASE=warn` を設定する (error だと差し戻しで連続失敗が増える)
 - [ ] **TDD-Guard が無効化されている** (Phase 6 不採用なら Wave 5 時点で問題なし)
 - [ ] **Sandbox 環境で起動**: `--dangerously-skip-permissions` を使う場合は必ず Docker 内 (Issue #17544)
 
@@ -22,6 +22,7 @@ export RALPH_MAX_TEST_LOOPS=3       # 連続失敗 3 回で blocker
 export RALPH_DONE_SIGNALS=2          # 2 feature 完了で DONE 候補 1 つ
 export RALPH_TEST_PCT=30             # テスト 30% 増で DONE 候補 2 つ
 export RALPH_OVERNIGHT=1             # 夜間モード: より conservative
+export LINT_PHASE=warn               # lint の差し戻しを止める（既定は error）
 
 # Phase 16 連動 (将来): keepalive ping を有効化
 export KEEPALIVE_PING=1
