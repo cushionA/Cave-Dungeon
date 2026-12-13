@@ -943,6 +943,33 @@ namespace Game.Tests.PlayMode
         }
 
         [Test]
+        public void TacticsCapture_WhenOwnerHasPerception_UsesItsSightDistanceAndViewAngle()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.back * 2f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D ahead = Actor("Enemy ahead", Vector3.forward * 5f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D behind = Actor("Enemy behind", Vector3.back * 5f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            using CompanionTactics3D tactics = new CompanionTactics3D(sister, knight, GameManager.Actions, null, 8f, 0, 1f);
+            MethodInfo checkSight = typeof(CompanionTactics3D).GetMethod("CheckCandidateSight", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(checkSight, Is.Not.Null);
+
+            Assert.That(tactics.Capture().Contains(ahead.Actor), Is.True, "個体の設定がなければ共通の視野距離で見る");
+            Assert.That((bool)checkSight.Invoke(tactics, new object[] { behind.Actor }), Is.True, "視野角がなければ背後も見える");
+
+            sister.Definition.perception = new PerceptionProfile(4f, 90f, 0f);
+            Assert.That(tactics.Capture().Contains(ahead.Actor), Is.False, "個体の視野距離が共通の設定より優先される");
+            Assert.That((bool)checkSight.Invoke(tactics, new object[] { behind.Actor }), Is.False, "視野角の外にいる候補は見えない");
+
+            Move(ahead, Vector3.forward * 3f);
+            Assert.That(tactics.Capture().Contains(ahead.Actor), Is.True);
+            Assert.That((bool)checkSight.Invoke(tactics, new object[] { ahead.Actor }), Is.True, "視野角の中にいる候補は見える");
+
+            sister.Definition.perception = default;
+            Assert.That(tactics.Capture().Contains(behind.Actor), Is.True, "判定のたびに定義を読み直す");
+            Assert.That((bool)checkSight.Invoke(tactics, new object[] { behind.Actor }), Is.True);
+        }
+
+        [Test]
         public void TacticsEvaluate_LowestHpEnemy_TriesOnlyRankedCandidatesUntilOneIsVisible()
         {
             CharacterActor3D knight = Actor("Knight", Vector3.back * 2f, CharacterBelong.Ally, CharacterFeature.Player);
