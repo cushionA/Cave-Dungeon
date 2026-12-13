@@ -252,6 +252,8 @@ namespace Game.Runtime
             _assignedStations.Remove(actor);
             _attackSlots?.Invalidate(actor);
             _approachRoutes?.Release(actor);
+            _leverRetryAt.Remove(actor);
+            ReleaseLeversOf(actor);
         }
 
         public Transform GetAssignedStation(CharacterActor3D actor)
@@ -623,7 +625,7 @@ namespace Game.Runtime
             ActorRef sister = alliedCommander != null ? alliedCommander.Actor : default;
             _observation.Capture(_participants, sightRange, obstructionLayers, gameObject.scene, sister);
             PruneApproachSightings();
-            if (approachWaypoints?.Length > 0) { _approachRoutes ??= new EncounterApproachRoutes3D(); }
+            if (approachWaypoints?.Length > 0 || HasLevers) { _approachRoutes ??= new EncounterApproachRoutes3D(); }
             _approachRoutes?.BeginObservation(_observation.Tick, _participants, externalKnight);
         }
 
@@ -674,6 +676,11 @@ namespace Game.Runtime
                     AssignStation(member, owner, faction);
                 }
                 actor.Motor.SimulateFixedStep(Vector3.zero, false, Time.fixedDeltaTime);
+                return;
+            }
+            if (TryOperateLever(member, actor, faction, actions, out Vector3 leverMove, out bool leverJump))
+            {
+                actor.Motor.SimulateFixedStep(leverMove, leverJump, Time.fixedDeltaTime);
                 return;
             }
 
@@ -1305,6 +1312,7 @@ namespace Game.Runtime
         private void ClearOrdersAndSlots()
         {
             _lastApproachSightings.Clear();
+            ClearLeverAssignments();
             MissionAttackSlots3D attackSlots = _attackSlots;
             _attackSlots = null;
             StopObservingOrderCombat();

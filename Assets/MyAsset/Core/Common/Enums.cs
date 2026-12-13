@@ -330,6 +330,8 @@ namespace Game.Core
         InteractObject,
         BodySlam,
         ShootExplosive,
+        /// <summary>シスターがつながったレバーの操作地点まで行って引く（#327）。</summary>
+        PullLever,
     }
 
     public enum SustainedAction : byte

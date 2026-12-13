@@ -190,6 +190,11 @@ namespace Game.Runtime
                 {
                     continue;
                 }
+                // レバーは、シーンでこのシスターにレバーがつながっているときだけ選択肢に出す。
+                if (action == InstantAction.PullLever && (companion3D == null || !companion3D.HasLeverTacticSetup))
+                {
+                    continue;
+                }
                 int paramId = (int)action;
                 string label = ActionSlotLabelTable.GetInstantActionLabel(action);
 
@@ -209,6 +214,7 @@ namespace Game.Runtime
                 {
                     InstantAction.Dodge => "攻撃をかわすために回避行動を取ります。",
                     InstantAction.ShootExplosive => "射線が通り、狙った敵に爆風が届く爆発物を撃ちます。味方を巻き込まずに撃てる爆発物がない場合は、次のルールへ進みます。",
+                    InstantAction.PullLever => "狙った敵に爆風が届き、味方を巻き込まないレバーの操作地点まで行って引きます。そのようなレバーがない場合は、次のルールへ進みます。",
                     _ => string.Empty,
                 };
                 item.AddToClassList("action-picker-item");

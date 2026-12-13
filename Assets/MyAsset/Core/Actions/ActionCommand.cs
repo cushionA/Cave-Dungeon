@@ -16,6 +16,7 @@ namespace Game.Core
         Retreat,
         Flee,
         ShootExplosive,
+        PullLever,
     }
 
     public enum ActionVariant : byte
@@ -78,6 +79,7 @@ namespace Game.Core
                 {
                     case (int)InstantAction.Dodge: command.kind = ActionCommandKind.Dodge; break;
                     case (int)InstantAction.ShootExplosive: command.kind = ActionCommandKind.ShootExplosive; break;
+                    case (int)InstantAction.PullLever: command.kind = ActionCommandKind.PullLever; break;
                 }
                 return command;
             }

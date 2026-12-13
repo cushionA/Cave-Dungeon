@@ -10620,6 +10620,111 @@
   {
     "feature": "AICore_TerrainDecisionDataFlow",
     "path": {
+      "key": "operate-lever-from-player-and-encounter-ai",
+      "title": "騎士は調べるボタンで、遭遇の敵は上下移動を含む経路で操作地点へ行ってレバーを引く",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
+          "symbol": "PlayerCharacterInput3D.BeginInteraction",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D.TryInteract",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Levers.cs",
+          "symbol": "EncounterCombat3D.TryOperateLever / WouldHitOnlyOpponents",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.TryMoveToOperationPoint / FollowRoute",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/World/LeverUseLogic.cs",
+          "symbol": "LeverUseLogic.IsWithinReach / IsReady / ShouldAIPull",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/Lever3D.cs",
+          "symbol": "Lever3D.TryPull",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs",
+          "symbol": "ExplosiveProp3D.TryDetonate",
+          "kind": "call"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/LeverUseLogicTests.cs",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs"
+      ],
+      "notes": "#327。Lever3D はつないだ爆発物の起爆と、つないだ物体の有効・無効の切替を行う。騎士は NpcInteraction3D（Switch）で引く。遭遇の個体は、相手だけが爆風の範囲にいるレバーを選び、中継点とジャンプリンクで操作地点へ行って引く。シスターの経路は pull-lever-from-companion-tactic。Unity では未確認。"
+    }
+  },
+  {
+    "feature": "AICore_TerrainDecisionDataFlow",
+    "path": {
+      "key": "pull-lever-from-companion-tactic",
+      "title": "シスターの戦術の行動「レバーを引く」で、上下移動を含む経路で操作地点へ行って引く",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs",
+          "symbol": "CompanionAISettingsController.BuildInstantPickerContent",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.FixedUpdate",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.CanUseObservedAction / ExecuteCommand",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.Levers.cs",
+          "symbol": "CompanionTactics3D.TrySelectLever / PullLeverOnArrival",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.Levers.cs",
+          "symbol": "CompanionController3D.TryDriveLever / TryContinueLeverJump",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.TryMoveToOperationPoint",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/Lever3D.cs",
+          "symbol": "Lever3D.CountActorsInBlast / TryPull",
+          "kind": "update"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/ActionCommandTests.cs",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.Levers.cs",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
+      ],
+      "notes": "#327。Levers を設定したシスターだけ戦術画面に「レバーを引く」が出る。選んだ敵が爆風に入り、シスターの陣営が入らないレバーの操作地点へ向かい、着いたら確かめて引く。条件を満たすレバーがなければ次のルールへ進む。Unity では未確認。"
+    }
+  },
+  {
+    "feature": "AICore_TerrainDecisionDataFlow",
+    "path": {
       "key": "shoot-native-3d-explosive-from-companion-tactic",
       "title": "シスターの個別戦術から同じシーンの爆発物を照準先にする",
       "implementation_status": "implemented",

@@ -598,7 +598,23 @@ CompareOp(9種): Less, LessEqual, Equal, GreaterEqual, Greater, NotEqual, InRang
 
 シスターの個別戦術では、即時行動の「爆発物を撃つ」を使う。シーンの `CompanionController3D` に直進の単発弾 `Explosive Shot` と同室の `Explosive Props` を設定すると、戦術画面で選べる。戦術の保存には `ShootExplosive` の番号を使い、旧2Dの `InteractObject` は廃止済みの行動として読み込む。観測した敵に爆風が届く爆発物を遭遇AIと同じ基準で探し、そのオブジェクトを狙って撃つ。安全な候補がない場合や弾の消費を払えない場合は、次の行動ルールまたは既定行動を評価する。発射時と着弾時には、選んだ爆発物の世代を照合する。 [シスターの戦術](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs)
 
-独立した試作室では開始時に騎士の位置を知らされる敵射手を配置し、既存の直進弾を使う。射手が直接狙うのは起点だけ、騎士に届くのは連動先の爆風だけとする。機能台帳の `use-scene-gimmick` は、この3D爆発物の配置・近接と直撃弾による起爆・遭遇AIの射撃・同室の連動を受入範囲とする。シスターの確認では同じ試作室の `Explosive chain drill` と `[PLACEHOLDER] Enemy caster` を無効にし、初期状態で無効の `Companion explosive drill` を有効にする。配置済みのシスターが専用の爆発物を撃ち、その爆風が敵に届く。3Dの接触板・レバー・上下移動を含む装置は個別の作者設計で扱う。 [爆発物の連動試作室](../../Assets/Scenes/ExplosiveChain3DTestScene.unity)
+独立した試作室では開始時に騎士の位置を知らされる敵射手を配置し、既存の直進弾を使う。射手が直接狙うのは起点だけ、騎士に届くのは連動先の爆風だけとする。機能台帳の `use-scene-gimmick` は、この3D爆発物の配置・近接と直撃弾による起爆・遭遇AIの射撃・同室の連動を受入範囲とする。シスターの確認では同じ試作室の `Explosive chain drill` と `[PLACEHOLDER] Enemy caster` を無効にし、初期状態で無効の `Companion explosive drill` を有効にする。配置済みのシスターが専用の爆発物を撃ち、その爆風が敵に届く。3Dの接触板は個別の作者設計で扱う。 [爆発物の連動試作室](../../Assets/Scenes/ExplosiveChain3DTestScene.unity)
+
+### 3Dのレバー
+
+`Lever3D` は、引くとつないだ爆発物を起爆し、つないだ物体（扉や足場）の有効・無効を切り替える（#327）。同じオブジェクトに付く `NpcInteraction3D` の種類を `Switch` にすると、騎士は調べるボタンで引ける。爆風は引いた個体の攻撃として扱い、その陣営の相手にだけ当たる。
+
+| 設定 | 内容 |
+|---|---|
+| Operation Point / Operation Reach | AIが立って引く床の上の点と、そこからの水平距離。上下差は0.6mまで |
+| Linked Explosives | 引いたときに起爆する爆発物。爆発物の連動も起こる |
+| Toggled Objects | 引くたびに有効・無効を切り替える物体 |
+| Single Use / Cooldown Seconds | 一度だけ引けるか、次に引けるまでの秒数 |
+| AI Operators | 引けるAIの陣営（既定は敵） |
+
+遭遇の `Levers` に置いたレバーは、号令を受けていない遭遇の個体が使う。今すぐ攻撃できる相手がいないとき、陣営が知っている相手が爆風の範囲にいて、同じ陣営の個体（遭遇に参加していない個体を含む）が範囲にいないレバーを選ぶ。1つのレバーには1体だけが向かう。中継点とジャンプリンクを使って上下移動を含む経路で操作地点へ行き、引く直前にも範囲を確かめる。予約したレバーへ向かう間は選び直さない。経路がない、8秒で着かない、着いても引けない場合は通常の行動に戻り、1秒は同じ個体でレバーを探さない。爆発物をつながないレバー（扉だけなど）はAIは使わない。状態は保存せず、エリアシーンを読み直すと初期状態に戻る。 [レバー](../../Assets/MyAsset/Runtime/World/Lever3D.cs)・[遭遇のレバー操作](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.Levers.cs)・[操作地点への経路](../../Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs)
+
+シスターは戦術の即時行動「レバーを引く」で使う。シーンの `CompanionController3D` の `Levers` にレバーを置いたシスターだけ、戦術画面の即時行動にこの行動が出る（ほかの行動と同じく、行動の解放の対象）。戦術の保存には `PullLever` の番号を使う。判定で選んだ敵がいずれかのレバーの爆風に入り、シスターの陣営の個体（騎士を含む）が1体も入らない引けるレバーがあれば、最も近いレバーの操作地点へ向かう。`Lever Waypoints` と `Lever Jump Links`（`Lever Ground Layers` の床）で上下移動を含む経路を通る。着いたら同じ条件を確かめて引く。条件を満たすレバーがない場合は次の行動ルールへ進む。経路がない、8秒で着かない、途中で引けなくなった、着いても引けない場合は行動を終え、1秒は同じ行動を選ばない。向かう間は戦術の行動の評価を止め、騎士の集合や集団戦の駆動が始まると向かうのをやめる。シスターでは `AI Operators` を見ず、`Levers` に置いたことを使ってよい合図とする。 [シスターのレバー操作](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.Levers.cs)・[操作地点への移動](../../Assets/MyAsset/Runtime/AI/CompanionController3D.Levers.cs)
 
 
 ### 3Dの通常敵を区画に配置する

@@ -14,7 +14,7 @@ using Is = NUnit.Framework.Is;
 
 namespace Game.Tests.PlayMode
 {
-    public sealed class CompanionController3DPlayTests
+    public sealed partial class CompanionController3DPlayTests
     {
         private readonly List<ScriptableObject> _assets = new List<ScriptableObject>();
         private Scene _previous;

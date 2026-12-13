@@ -51,6 +51,7 @@ namespace Game.Runtime
 
         public bool CanInteract(int playerHash)
         {
+            if (interactionType == InteractionType.Switch && TryGetComponent(out Lever3D lever) && !lever.IsReady) { return false; }
             return TryGetDistanceSquared(GameManager.Data?.GetManaged(playerHash) as CharacterActor3D, out _);
         }
 
@@ -102,6 +103,11 @@ namespace Game.Runtime
             if (interactionType == InteractionType.AbilityReward)
             {
                 return TryGetComponent(out PermanentAbilityReward3D reward) && reward.TryClaim(player);
+            }
+            if (interactionType == InteractionType.Switch && TryGetComponent(out Lever3D lever))
+            {
+                // レバーの通知は引いた主体によらず onPulled にまとめる。
+                return lever.TryPull(player, requireOperationPoint: false);
             }
             if (interactionType == InteractionType.SavePoint && TryGetComponent(out ExpeditionFastTravelPoint3D point)
                 && !TryGetComponent(out ExpeditionSavePoint3D _))

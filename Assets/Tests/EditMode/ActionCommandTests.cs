@@ -77,6 +77,21 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void ActionCommand_LegacyPullLever_MapsToPullLeverAndKeepsSavedNumber()
+        {
+            ActionCommand lever = ActionCommand.FromLegacySlot(new ActionSlot
+            {
+                execType = ActionExecType.Instant, paramId = (int)InstantAction.PullLever,
+            });
+
+            Assert.AreEqual(ActionCommandKind.PullLever, lever.kind);
+            // 保存済みの戦術の番号を変えないよう、既存の行動の後ろに足す。
+            Assert.AreEqual(6, (int)InstantAction.ShootExplosive);
+            Assert.AreEqual(7, (int)InstantAction.PullLever);
+            Assert.AreEqual("レバーを引く", ActionSlotLabelTable.GetInstantActionLabel(InstantAction.PullLever));
+        }
+
+        [Test]
         public void ActionCommand_SustainedAndUnsupported_KeepDistinctMeaning()
         {
             ActionCommand guard = ActionCommand.FromLegacySlot(new ActionSlot
