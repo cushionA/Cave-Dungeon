@@ -524,6 +524,7 @@ namespace Game.Runtime
                 if (jumpAccepted || _jumpBufferRemaining <= 0f) { ClearJump(); }
             }
             ConsumeCooperation();
+            ConsumeTacticPresetStep();
             ConsumeItemInput();
             ConsumeGripSwitch();
         }

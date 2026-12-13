@@ -415,8 +415,8 @@ namespace Game.Runtime
                 case "Menu": return ("消耗品ベルト", "ベルトの編集画面を開き、持ち出す消耗品を各枠に割り当てます。");
                 case "ItemUse": return ("アイテム使用", "ベルトで選択中の消耗品を使用します。");
                 case "Crouch" when gamepad: goto case "ItemUse";
-                case "Previous": return ("前のアイテム", "消耗品ベルトの前の枠を選びます。");
-                case "Next": return ("次のアイテム", "消耗品ベルトの次の枠を選びます。");
+                case "Previous": return ("前のアイテム", "消耗品ベルトの前の枠を選びます。ガードを押しながらなら、シスターの戦術プリセットを前に切り替えます。");
+                case "Next": return ("次のアイテム", "消耗品ベルトの次の枠を選びます。ガードを押しながらなら、シスターの戦術プリセットを次に切り替えます。");
                 default: return default;
             }
         }

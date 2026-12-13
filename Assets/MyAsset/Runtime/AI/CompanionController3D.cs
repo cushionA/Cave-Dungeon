@@ -141,6 +141,30 @@ namespace Game.Runtime
             return true;
         }
 
+        /// <summary>最後に戦術プリセットを切り替えた時刻（Time.timeAsDouble）と、知らせる文言。HUD が短く表示する。</summary>
+        internal (double time, string text)? TacticPresetNotice { get; private set; }
+
+        /// <summary>
+        /// 保存済みの戦術プリセットを前後へ切り替え、確定戦術として反映する。
+        /// 反映は <see cref="ConfirmAIConfig"/> と同じ経路で、号令中や行動の途中なら区切りまで待つ。
+        /// </summary>
+        internal bool TryStepTacticPreset(CharacterActor3D requester, int step)
+        {
+            if (step == 0 || requester != knight || knight == null || knight.gameObject.scene != gameObject.scene
+                || !isActiveAndEnabled || string.IsNullOrWhiteSpace(persistentAiId)) { return false; }
+            ExpeditionCompanionAISettings settings = GameManager.CompanionAISettings;
+            if (settings == null) { return false; }
+            if (!settings.TrySelectAdjacentPreset(persistentAiId, step, out CompanionAIConfig selected))
+            {
+                TacticPresetNotice = (Time.timeAsDouble, "切り替えられる戦術がありません");
+                return false;
+            }
+            ConfirmAIConfig(selected);
+            string name = string.IsNullOrEmpty(selected.configName) ? "(無名)" : selected.configName;
+            TacticPresetNotice = (Time.timeAsDouble, $"戦術　{name}");
+            return true;
+        }
+
         internal bool TryResolveExplorationMode(string modeId, out int index)
         {
             index = -1;

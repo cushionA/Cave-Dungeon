@@ -46,6 +46,15 @@ namespace Game.Core
             _confirmed[companionId] = AIConfigurationCopy.Clone(config);
         }
 
+        /// <summary>
+        /// 仲間の確定戦術から見て、前後の保存済みプリセットを選ぶ。確定戦術は変えない（反映は呼び出し側で行う）。
+        /// </summary>
+        public bool TrySelectAdjacentPreset(string companionId, int step, out CompanionAIConfig selected)
+        {
+            string currentId = TryGetConfirmed(companionId, out CompanionAIConfig confirmed) ? confirmed.configId : null;
+            return TacticalPresetCycle.TryStep(Tactics.GetAll(), currentId, step, out selected);
+        }
+
         object ISaveable.Serialize()
         {
             ConfirmedTactic[] confirmed = new ConfirmedTactic[_confirmed.Count];

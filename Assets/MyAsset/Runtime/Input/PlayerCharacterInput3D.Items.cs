@@ -53,9 +53,16 @@ namespace Game.Runtime
             if (context.control?.device is Gamepad) { QueueItemUse(context); }
         }
 
-        private void QueuePreviousItem(InputAction.CallbackContext context) => QueueItemPress(context.action, ItemPressKind.Previous);
+        // ガードを押している間は、消耗品ベルトではなく仲間の戦術プリセットを切り替える。
+        private void QueuePreviousItem(InputAction.CallbackContext context)
+        {
+            if (!TryQueueTacticPresetStep(-1)) { QueueItemPress(context.action, ItemPressKind.Previous); }
+        }
 
-        private void QueueNextItem(InputAction.CallbackContext context) => QueueItemPress(context.action, ItemPressKind.Next);
+        private void QueueNextItem(InputAction.CallbackContext context)
+        {
+            if (!TryQueueTacticPresetStep(1)) { QueueItemPress(context.action, ItemPressKind.Next); }
+        }
 
         private void QueueItemPress(InputAction action, ItemPressKind kind)
         {
@@ -71,6 +78,10 @@ namespace Game.Runtime
                 || ReferenceEquals(action, _previousItemAction) || ReferenceEquals(action, _nextItemAction))
             {
                 _pendingItemInputs.Clear();
+            }
+            if (ReferenceEquals(action, _previousItemAction) || ReferenceEquals(action, _nextItemAction))
+            {
+                ClearPendingTacticPresetStep();
             }
         }
 

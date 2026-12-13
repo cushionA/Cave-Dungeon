@@ -28,6 +28,7 @@
             </ui:VisualElement>
             <ui:Label name="hud-cooperation" class="expedition-detail" picking-mode="Ignore" />
             <ui:Label name="hud-order" class="expedition-detail" picking-mode="Ignore" />
+            <ui:Label name="hud-tactic" class="expedition-detail" picking-mode="Ignore" />
             <ui:Label name="hud-currency" class="expedition-detail" picking-mode="Ignore" />
         </ui:VisualElement>
         <ui:VisualElement name="hud-boss-panel" class="expedition-boss" picking-mode="Ignore">
