@@ -361,5 +361,82 @@ namespace Game.Tests.EditMode
             Assert.That(finalTotal, Is.EqualTo(initialTotal).Within(0.001f),
                 "細かいTickで reserve→current 転送時に MP 総和が消失してはならない");
         }
+
+        [Test]
+        public void MpManager_VanishedWithEmptyReserve_RecoversTenPercentAndReturns()
+        {
+            CompanionMpManager mgr = new CompanionMpManager(_world, k_Owner, 0, DefaultSettings());
+            int returned = 0;
+            mgr.OnReturn += () => returned++;
+            mgr.ApplyBarrierDamage(100f);
+
+            mgr.Tick(1f); // 5 * 1.3 = 6.5
+
+            Assert.IsTrue(mgr.IsVanished);
+            Assert.AreEqual(6.5f, mgr.CurrentMp, 0.001f);
+
+            mgr.Tick(1f);
+
+            Assert.AreEqual(1, returned);
+            Assert.IsFalse(mgr.IsVanished);
+            Assert.AreEqual(10f, mgr.CurrentMp, 0.001f, "枯渇時の復帰MPで止め、復帰閾値までは無償で回復しない");
+            Assert.AreEqual(0f, mgr.ReserveMp);
+        }
+
+        [Test]
+        public void MpManager_ReserveRunsOutAboveTenPercent_ReturnsWithoutFreeRecovery()
+        {
+            CompanionMpManager mgr = new CompanionMpManager(_world, k_Owner, 20, DefaultSettings());
+            bool returned = false;
+            mgr.OnReturn += () => returned = true;
+            mgr.ApplyBarrierDamage(100f);
+
+            mgr.Tick(4f); // 予算26。reserveから20を移し、閾値50%には届かない
+
+            Assert.IsTrue(returned);
+            Assert.AreEqual(20f, mgr.CurrentMp, 0.001f);
+            Assert.AreEqual(0f, mgr.ReserveMp);
+        }
+
+        [Test]
+        public void MpManager_EmptyReserve_RepeatsVanishAndReturnWithoutCreatingReserve()
+        {
+            CompanionMpManager mgr = new CompanionMpManager(_world, k_Owner, 0, DefaultSettings());
+            int vanished = 0;
+            int returned = 0;
+            mgr.OnVanish += () => vanished++;
+            mgr.OnReturn += () => returned++;
+
+            for (int round = 0; round < 3; round++)
+            {
+                mgr.ApplyBarrierDamage(1000f);
+                Assert.AreEqual(0f, mgr.CurrentMp);
+                mgr.Tick(2f);
+                Assert.IsFalse(mgr.IsVanished);
+                Assert.AreEqual(10f, mgr.CurrentMp, 0.001f);
+            }
+
+            Assert.AreEqual(3, vanished);
+            Assert.AreEqual(3, returned);
+            Assert.AreEqual(0f, mgr.ReserveMp);
+
+            mgr.Tick(10f); // 消滅していなければ、reserveなしでは回復しない
+            Assert.AreEqual(10f, mgr.CurrentMp, 0.001f);
+        }
+
+        [TestCase(0f, 0.5f, 0.1f)]
+        [TestCase(0.2f, 0.5f, 0.2f)]
+        [TestCase(0.3f, 0.25f, 0.25f)]
+        [TestCase(0f, 0.05f, 0.05f)]
+        public void MpSettings_ExhaustedReturnRatio_DefaultsToTenPercentAndNeverExceedsThreshold(
+            float configured, float threshold, float expected)
+        {
+            CompanionMpSettings settings = new CompanionMpSettings
+            {
+                exhaustedReturnRatio = configured, returnThresholdRatio = threshold,
+            };
+
+            Assert.AreEqual(expected, settings.ResolveExhaustedReturnRatio(), 0.0001f);
+        }
     }
 }

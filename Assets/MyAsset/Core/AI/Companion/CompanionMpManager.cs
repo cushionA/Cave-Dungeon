@@ -54,12 +54,27 @@ namespace Game.Core
             bool vanished = actor.flags.IsVanished;
             float rate = _settings.baseRecoveryRate + (_isRecovering ? _settings.mpRecoverActionRate : 0f);
             if (vanished) { rate *= _settings.vanishRecoveryMultiplier; }
-            float recovery = Math.Min(Math.Max(0f, rate * deltaTime),
+            float budget = Math.Max(0f, rate * deltaTime);
+            float recovery = Math.Min(budget,
                 Math.Min(_reserveMp, Math.Max(0f, actor.maxMp - actor.resources.currentMp)));
             actor.resources.currentMp += recovery;
             _reserveMp -= recovery;
+            float exhaustedReturnMp = actor.maxMp * _settings.ResolveExhaustedReturnRatio();
+            bool exhausted = vanished && _reserveMp <= 0f;
+            if (exhausted)
+            {
+                // reserveMPが尽きても消えたままにしない。残りの回復量で、枯渇時の復帰MPまで無償で回復する。
+                float freeBudget = Math.Max(0f, budget - recovery);
+                float deficit = exhaustedReturnMp - actor.resources.currentMp;
+                if (deficit > 0f)
+                {
+                    actor.resources.currentMp = freeBudget >= deficit
+                        ? exhaustedReturnMp : actor.resources.currentMp + freeBudget;
+                }
+            }
             bool returned = vanished && actor.maxMp > 0
-                && actor.resources.currentMp >= actor.maxMp * _settings.returnThresholdRatio;
+                && (actor.resources.currentMp >= actor.maxMp * _settings.returnThresholdRatio
+                    || (exhausted && actor.resources.currentMp >= exhaustedReturnMp));
             if (returned) { actor.flags.IsVanished = false; }
             _world.CommitActor(_ownerHash, actor);
             if (returned) { OnReturn?.Invoke(); }

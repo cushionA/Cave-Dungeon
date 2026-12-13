@@ -37,7 +37,7 @@ Section: 2 — AI・仲間・連携
 ### 概要
 
 仲間はHPを持たない。被ダメージはバリア（盾判定 = ダメージ計算式準拠）でMP消費して防ぐ。
-MPが0になると消滅し、MPが設定した復帰割合（既定50%）まで回復すると復帰する。
+MPが0になると消滅し、MPが設定した復帰割合（既定50%、3Dのシスターは25%）まで回復すると復帰する。消滅中にreserveMPが尽きた場合は、残りの回復量でmaxMPの10%（`exhaustedReturnRatio`）まで無償で回復して復帰する。reserveMPが尽きた時点で10%以上あれば、その値のまま復帰する（#317）。
 
 ```
 [reserveMP] ──自然補充──→ [currentMP (max: maxMP)] ──消費──→ 魔法/連携/バリア
@@ -58,6 +58,7 @@ public struct CompanionMpSettings
     public float vanishRecoveryMultiplier; // 消滅中の回復倍率（デフォルト1.3）
     public float returnThresholdRatio;    // 復帰閾値（デフォルト0.5 = maxMPの50%）
     public int maxReserveMp;              // reserveMP最大値
+    public float exhaustedReturnRatio;    // reserveMP枯渇時の復帰MP（0以下は0.1。復帰閾値を超えない）
 }
 ```
 
@@ -110,8 +111,9 @@ public class CompanionMpManager
     - AI判定停止（Tickは回復のみ）
     - 回復倍率 × vanishRecoveryMultiplier
     ↓ currentMP >= maxMP × returnThresholdRatio
+    ↓ または reserveMP 枯渇時: 無償回復で currentMP >= maxMP × exhaustedReturnRatio
 復帰状態（OnReturn発火）
-    - プレイヤー近くにワープ復帰
+    - 消滅地点で復帰する
     - AI判定再開
 ```
 
