@@ -21379,6 +21379,48 @@
   {
     "feature": "EventMotionClips",
     "path": {
+      "key": "start-dialogue-from-event-timeline-signal",
+      "title": "イベントの Timeline のシグナルから会話を始め、会話の間は Timeline を止める",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/Integration/ExpeditionEventConversation3D.cs",
+          "symbol": "ExpeditionEventConversation3D.StartConversation",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionEventPlayback3D.cs",
+          "symbol": "ExpeditionEventPlayback3D.TryGetCastTransform / TryHoldForConversation",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/Integration/DialogueSystemBridge.cs",
+          "symbol": "DialogueSystemBridge.OnConversationStarted",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/Integration/ExpeditionEventConversation3D.cs",
+          "symbol": "ExpeditionEventConversation3D.OnConversationEnded / OnPresentationEnded",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionEventPlayback3D.cs",
+          "symbol": "ExpeditionEventPlayback3D.ReleaseConversationHold / EndPresentation",
+          "kind": "update"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/ExpeditionEventConversationHoldTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionEventConversationHoldPlayTests.cs"
+      ],
+      "notes": "#352。Dialogue System の Timeline 連携（USE_TIMELINE）は使わず、SignalReceiver から ExpeditionEventConversation3D.StartConversation(会話タイトル) を呼ぶ。会話の間は PlayableDirector を一時停止し、会話の終了で続きから再開する。スキップ・終了（EndPresentation）では PresentationEnded で進行中の会話を止める。この部品が始めた会話では DialogueSystemBridge が騎士と相手を向き合わせない（ExpeditionEventConversation3D.IsConversationActive）。入口がイベントの間プレイヤー入力を止めているため、会話の終了で操作は戻らない（コードを読んでの判断）。Unity では未確認。"
+    }
+  },
+  {
+    "feature": "EventMotionClips",
+    "path": {
       "key": "stage-exploration-cast-for-event",
       "title": "イベントの入口が騎士とシスターを役に割り当て、再生側が立ち位置へ移し、終了・スキップでモーションを止めて位置を戻す。同じ部屋の遭遇中は始めない",
       "implementation_status": "implemented",

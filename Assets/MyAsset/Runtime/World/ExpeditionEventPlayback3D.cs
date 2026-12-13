@@ -53,12 +53,19 @@ namespace Game.Runtime
         private Button _skip;
         private bool _playing;
         private bool _finishing;
+        private int _conversationHolds;
+        private bool _pausedForConversation;
 
         public PlayableDirector Director => director;
         public Camera EventCamera => eventCamera;
         /// <summary>このイベントで始め、まだ実行中のモーションの数。</summary>
         public int ActiveMotionCount => _motions.ActiveCount;
         internal event Action Finished;
+        /// <summary>再生中のイベントが終わった（最後まで再生・スキップ・中断）ときに通知する。進行中の会話を終える側が購読する。</summary>
+        public event Action PresentationEnded;
+        /// <summary>イベントの会話のために Timeline を止めている数。</summary>
+        public int ConversationHoldCount => _conversationHolds;
+        public bool IsPlaying => _playing;
 
         internal bool TryBegin()
         {
@@ -136,6 +143,40 @@ namespace Game.Runtime
             return false;
         }
 
+        /// <summary>役のキャラの Transform を返す。会話の話し手・聞き手に使う。</summary>
+        public bool TryGetCastTransform(string role, out Transform cast)
+        {
+            cast = null;
+            if (!_playing || !TryGetCast(role, out CharacterActor3D actor)) { return false; }
+            cast = actor.transform;
+            return true;
+        }
+
+        /// <summary>
+        /// 会話の間、Timeline を止める。最初の保持で再生中なら一時停止し、最後の解放で再開する。
+        /// イベントの再生中でなければ false を返す。
+        /// </summary>
+        public bool TryHoldForConversation()
+        {
+            if (!_playing || director == null) { return false; }
+            if (_conversationHolds++ == 0 && director.state == PlayState.Playing)
+            {
+                director.Pause();
+                _pausedForConversation = true;
+            }
+            return true;
+        }
+
+        /// <summary>会話の保持を外す。最後の保持なら、会話のために止めた Timeline を続きから再開する。</summary>
+        public void ReleaseConversationHold()
+        {
+            if (_conversationHolds == 0) { return; }
+            if (--_conversationHolds != 0) { return; }
+            bool resume = _pausedForConversation;
+            _pausedForConversation = false;
+            if (resume && _playing && director != null) { director.Resume(); }
+        }
+
         /// <summary>このイベントで始めたモーションを、ループなら終える。</summary>
         internal bool StopRoleMotion(long instanceId) => _motions.StopInstance(instanceId);
 
@@ -161,6 +202,8 @@ namespace Game.Runtime
             if (!_playing) { return; }
             _playing = false;
             _finishing = false;
+            _conversationHolds = 0;
+            _pausedForConversation = false;
             _motions.StopAll();
             RestoreCast();
             if (_skip != null)
@@ -176,6 +219,7 @@ namespace Game.Runtime
                 director.Stop();
             }
             if (eventCamera != null) { eventCamera.enabled = false; }
+            PresentationEnded?.Invoke();
         }
 
         private bool TryGetCast(string role, out CharacterActor3D actor)

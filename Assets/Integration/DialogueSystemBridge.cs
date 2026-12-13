@@ -103,7 +103,8 @@ namespace Game.Runtime
             {
                 _conversationInput = player3D.GetComponent<PlayerCharacterInput3D>()?.SuspendGameplayForMenu();
             }
-            FaceEachOther(actor, conversant);
+            // イベント中の会話では、立ち位置と向きを Timeline の演出に任せる。
+            if (!ExpeditionEventConversation3D.IsConversationActive) { FaceEachOther(actor, conversant); }
 #if UNITY_EDITOR
             Debug.Log($"[Dialogue] Conversation started with {(actor != null ? actor.name : "(none)")}");
 #endif

@@ -29,14 +29,11 @@
 - 同じ部屋（シーン）で遭遇戦が進行している間は、入口の `Play` は何もしない。
 - 専用シーンは探索シーンに重ねて読み込むため、イベントの一式は探索の範囲と重ならない場所にまとめる（現行の例は高さ150）。
 
-### 決まっていて、まだ実装されていないもの
-
-| 内容 | イシュー |
-|---|---|
-| イベントの Timeline から Dialogue System の会話を始める | #352 |
-
 - 会話・イベント中もゲームの時間は止めない（2026-12-07 決定）。戦闘の途中の場面はムービーにせず、遭遇に付ける `EncounterCues3D` で見せる。きっかけ（経過秒数・残りの敵の数・体力の割合・ボスの段階・フラグ）ごとに、操作を止めない台詞（`CombatLineDisplay3D`。文章は会話と同じデータベースに置き、会話タイトルとエントリ ID で指定）・モーション・救援の登場（演出用オブジェクトを有効にし、画面外なら `EdgeDirectionMarker3D` が画面端に方向を示す）・効果音を並べる。同じきっかけは1回の挑戦で一度だけ出し、遭遇が終われば止める（救援の登場は、合図の前に無効だったオブジェクトだけを無効に戻す）。フラグのきっかけは、遭遇の開始前に立っていれば開始直後に出る。
-- Timeline から Dialogue System の会話を始める方法は、まだ決まっていない。Dialogue System の Timeline 連携は、Scripting Define Symbols に `USE_TIMELINE` がないため現状は使えない（プロジェクト設定を読んだ判断。Unity では未確認）。台詞のあるイベントを作る前に決める（#352）。
+- Timeline から会話を始めるときは、Dialogue System の Timeline 連携（`USE_TIMELINE`）は使わず、シグナルで自前の `ExpeditionEventConversation3D` を呼ぶ（#352）。再生オブジェクトに `ExpeditionEventConversation3D` を付け、Signal トラックのシグナルを `SignalReceiver` で受けて `StartConversation(<会話タイトル>)` を呼ぶ。話し手・聞き手は `actorRole`・`conversantRole` に役名で設定する（話し手の既定は `knight`）。
+  - 会話の間は Timeline を止め、会話が終われば続きから再開する。会話の時間は Timeline の長さに含めない。
+  - スキップやイベントの終了では、進行中の会話も終える。
+  - この部品で始めた会話では、騎士と相手を向き合わせない（立ち位置と向きは Timeline の演出に任せる）。会話が終わっても、操作はイベントの終了まで戻らない（入口がイベントの間プレイヤー入力を止めているため）。
 
 ## 規約
 
@@ -100,7 +97,8 @@
 - conversation: <Dialogue System の会話タイトル | none>
 - database: <データベースアセットのパス>
 - actors: <役名 = Dialogue System のアクター名, ...>
-- start: <会話を始める時刻 | 未定（#352）>
+- start: <会話を始める時刻（その時刻に `StartConversation` を呼ぶシグナルを置く）>
+- roles: <話し手の役名（既定 knight）>, <聞き手の役名 | 空>
 
 ### <連番>
 - speaker: <役名>
@@ -161,7 +159,7 @@
 |---|---|
 | animation | Timeline 標準の Animation トラック。小道具とカメラだけに使う |
 | motion | キャラクターのモーションクリップ（`CharacterMotionTrack` / `CharacterMotionClip`）。役名とモーションの名前（例: `bow`）を書く |
-| signal | シグナル。終了の合図（`Finish`）などに使う |
+| signal | シグナル。終了の合図（`Finish`）や会話の開始（`StartConversation`）などに使う |
 | activation | 物体の表示・非表示 |
 | audio | 効果音・BGM |
 
@@ -180,8 +178,9 @@
 - Timeline の作成と、トラックのバインド（キャラクターは `CharacterMotionTrack` の `role`、小道具とカメラは Animation トラック）
 - `roles` の設定（立ち位置・終了後の位置・不在時の扱い）と、入口への騎士・シスターの割り当て
 - 終了の合図（`SignalReceiver` → `Finish`）
+- 台詞があれば、`ExpeditionEventConversation3D` の設置（`actorRole`・`conversantRole`）と、会話を始めるシグナル（`SignalReceiver` → `StartConversation`、引数に会話タイトル）
 - 探索シーンの入口（`NpcInteraction3D` の `onInteracted` → `ExpeditionEventEntry3D.Play`、`eventScenePath`、`completionFlag`、目印）
-- 動作確認（最後まで再生して探索に戻る、スキップで戻る、再生済みのあと入口が無効になる、戻ったあと騎士とシスターが終了後の位置にいてループのモーションが止まっている）
+- 動作確認（台詞があれば、決めた時刻に会話が始まり、会話の間は Timeline が止まり、終わると続きから進む。会話の途中のスキップで会話も終わる。最後まで再生して探索に戻る、スキップで戻る、再生済みのあと入口が無効になる、戻ったあと騎士とシスターが終了後の位置にいてループのモーションが止まっている）
 
 ## 記入例
 
@@ -191,5 +190,5 @@
 
 - ユーザーが書いた台詞や地の文は変えない。
 - 登場キャラクターを勝手に足したり減らしたりしない。
-- 未実装の部品（#352 など）に頼る項目は、設計書の該当箇所にイシュー番号を書いておく。組み立ての時点で使えない場合は、人間がその部分を後回しにできるようにする。
+- 未実装の部品に頼る項目は、設計書の該当箇所にイシュー番号を書いておく。組み立ての時点で使えない場合は、人間がその部分を後回しにできるようにする。
 - 実在しない部品や手順を書かない。新しい部品が必要なら、設計書に書いたうえでイシューを起票する。
