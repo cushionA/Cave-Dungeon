@@ -18,8 +18,10 @@ cd "$REPO_ROOT"
 PHASE="${LINT_PHASE:-error}"
 
 # 実行できる Python を選ぶ（python3 だけの Linux や、実行できない python3 スタブがある Windows に対応）
-PYTHON_BIN=""
+# post-edit-dispatch.sh が選んだ Python があればそれを使い、選び直さない
+PYTHON_BIN="${PYTHON_BIN:-}"
 for candidate in python3 python; do
+    [ -n "$PYTHON_BIN" ] && break
     if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c '' >/dev/null 2>&1; then
         PYTHON_BIN="$candidate"
         break

@@ -23,6 +23,7 @@ for candidate in python3 python; do
         break
     fi
 done
+export PYTHON_BIN
 FILE_PATH=""
 if [ -z "$PYTHON_BIN" ]; then
     # ファイルパスを読めないので、ファイルに応じたフックは動かない。最後に exit 1 で利用者に知らせる
