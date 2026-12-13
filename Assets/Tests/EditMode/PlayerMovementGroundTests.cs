@@ -17,8 +17,6 @@ namespace Game.Tests.EditMode
                 moveSpeed = 5f,
                 jumpForce = 10f,
                 dashSpeed = 12f,
-                dashDuration = 0.3f,
-                gravityScale = 1f,
                 weightRatio = 1f
             };
         }
@@ -221,7 +219,7 @@ namespace Game.Tests.EditMode
             float stamina = 100f;
             _logic.TryStartDash(true, ref stamina, _defaultParams);
 
-            bool stillDashing = _logic.UpdateDash(_defaultParams.dashDuration + 0.1f, _defaultParams);
+            bool stillDashing = _logic.UpdateDash(GroundMovementLogic.k_DodgeDuration + 0.1f, _defaultParams);
 
             Assert.IsFalse(stillDashing);
             Assert.IsFalse(_logic.IsDashing);

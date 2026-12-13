@@ -4635,7 +4635,6 @@
         "Assets/MyAsset/Core/Damage/AttackTargetPolicy.cs": "f624220d9eec1c8ce9abf3ee373be75ba538ce36976f55a4478b0bfe9093216b",
         "Assets/MyAsset/Core/Damage/DamageData.cs": "09cfff16db5ce9e87530090991ccf3d27815f286e2829f7b84a3e417a288e7ed",
         "Assets/MyAsset/Core/Damage/DamageResult.cs": "a63cc7bae7d59e547b67b732d5a7d8af470d62070ca15a210515b628ed320ddd",
-        "Assets/MyAsset/Core/Damage/PhysicalResistance.cs": "687d99a7f51192325cf73fa510f4d05930a3fab065de856980652d787c1c9374",
         "Assets/MyAsset/Core/Damage/StatusEffectInfo.cs": "fd04ccf35a945609a2d2a658a491c5054f4e47761fed21c1f3f0af3899267503",
         "Assets/MyAsset/Core/Guard/GuardStats.cs": "8b7405f0634fb0cff634e17ced8d4319705f68636045ed57564bcb39ce7ca5c6",
         "Assets/MyAsset/Core/LevelUp/StatModifier.cs": "ee746c49cb27ed60d54063d994f55f5003fe0513fe3715dace4c2dd7c0b5029a",
@@ -5473,7 +5472,6 @@
         "Assets/MyAsset/Core/Damage/DamageCalculator.cs": "00f3f5c759495ffc1b62fa3801245980c217622bf8bc3717ac7ed94e7d4bf415",
         "Assets/MyAsset/Core/Damage/DamageData.cs": "09cfff16db5ce9e87530090991ccf3d27815f286e2829f7b84a3e417a288e7ed",
         "Assets/MyAsset/Core/Damage/DamageResult.cs": "a63cc7bae7d59e547b67b732d5a7d8af470d62070ca15a210515b628ed320ddd",
-        "Assets/MyAsset/Core/Damage/PhysicalResistance.cs": "687d99a7f51192325cf73fa510f4d05930a3fab065de856980652d787c1c9374",
         "Assets/MyAsset/Core/Damage/StatusEffectDefenseProfile.cs": "d1eaf1ad219f486ada0381337d4f3bd576b48610bb4937491a9e1530384a18d5",
         "Assets/MyAsset/Core/Damage/StatusEffectInfo.cs": "fd04ccf35a945609a2d2a658a491c5054f4e47761fed21c1f3f0af3899267503",
         "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "aee886ffbd568c92f48d92961e91e145a68e81b50950bf0177ca2f46f3a005a9",
@@ -5724,11 +5722,6 @@
           "kind": "read"
         },
         {
-          "file": "Assets/MyAsset/Core/Damage/PhysicalResistance.cs",
-          "symbol": "PhysicalResistance",
-          "kind": "read"
-        },
-        {
           "file": "Assets/MyAsset/Core/Movement/MovementInfo.cs",
           "symbol": "MovementInfo",
           "kind": "read"
@@ -5837,7 +5830,6 @@
         "Assets/MyAsset/Core/Damage/CharacterStatusEffects.cs": "4685846978f416fc4fec7bfa15a78fa0c81cca7b41863a8f6742d7ffead1421b",
         "Assets/MyAsset/Core/Damage/DamageData.cs": "09cfff16db5ce9e87530090991ccf3d27815f286e2829f7b84a3e417a288e7ed",
         "Assets/MyAsset/Core/Damage/DamageResult.cs": "a63cc7bae7d59e547b67b732d5a7d8af470d62070ca15a210515b628ed320ddd",
-        "Assets/MyAsset/Core/Damage/PhysicalResistance.cs": "687d99a7f51192325cf73fa510f4d05930a3fab065de856980652d787c1c9374",
         "Assets/MyAsset/Core/Damage/StatusEffectInfo.cs": "fd04ccf35a945609a2d2a658a491c5054f4e47761fed21c1f3f0af3899267503",
         "Assets/MyAsset/Core/DataContainer/CharacterBaseStats.cs": "8f0dbc2d49adfde548d2a15af4e3d4e860a2bbf370990426683ed641b21af35c",
         "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs": "82232a760285fb46942fcfc23d06a125d4dc760c80df0666566b418e30398069",

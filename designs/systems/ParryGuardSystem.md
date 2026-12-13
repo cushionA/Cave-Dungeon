@@ -36,10 +36,9 @@ Section: 1 — MVP
                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
                                           この間に攻撃を受けるとジャストガード
 ```
-- `justGuardStartTime`: ガード開始からJG判定開始までの遅延（盾依存）
-- `justGuardDuration`: JG判定の持続時間（盾依存）
-- 例: 小盾 → startTime=0.1s, duration=0.15s（早く出て長い）
-- 例: 壁盾 → startTime=0.3s, duration=0.05s（遅くて短い）
+- 現行実装: ガード開始から `GuardJudgmentLogic.k_JustGuardWindow`（0.1秒）以内が JG 判定。盾による違いはない。直前の JG から `k_ContinuousJustGuardWindow` 以内も JG になる。
+- 盾ごとの開始遅延・持続時間（`justGuardStartTime` / `justGuardDuration`）は未実装。設定先のない欄だったため `EquipmentStatus` から削除した（#312）。盾ごとに変えるときは、盾の定義に欄を設けて改めて接続する。
+- JG できるかどうかは攻撃の `AttackFeature.JustGuardImmune` で決める。旧 `AttackInfo.isParriable`（パリィ可否）は判定に使われていなかったため削除した（#312）。
 
 ### 3. 攻撃受け時の判定
 ```csharp

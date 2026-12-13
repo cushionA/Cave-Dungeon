@@ -110,14 +110,11 @@ namespace Game.Core
         [MinValue(0)]
         public float divingLandingRecoveryDuration = 0.3f;
 
-        [TitleGroup("パリィ・ガード")]
-        public bool isParriable;
-
-        [TitleGroup("パリィ・ガード")]
+        [TitleGroup("ガード")]
         [MinValue(0)]
         public float guardDamage;
 
-        [TitleGroup("パリィ・ガード")]
+        [TitleGroup("ガード")]
         [MinValue(0)]
         public float armorBreakValue;
 
@@ -178,10 +175,6 @@ namespace Game.Core
         public GameObject hitEffect;
         [FoldoutGroup("エフェクト")]
         public GameObject castEffect;
-        [FoldoutGroup("エフェクト")]
-        public GameObject chargeEffect;
-        [FoldoutGroup("エフェクト")]
-        public GameObject trailEffect;
 
         [FoldoutGroup("サウンド")]
         public AudioClip attackSound;
@@ -246,26 +239,11 @@ namespace Game.Core
 
         [ToggleGroup("hasKnockback")]
         public Vector2 force;
-        [ToggleGroup("hasKnockback")]
-        [MinValue(0)] public float stunDuration;
-        [ToggleGroup("hasKnockback")]
-        public bool groundBounce;
-        [ToggleGroup("hasKnockback")]
-        public bool wallBounce;
-        [ToggleGroup("hasKnockback")]
-        [MinValue(0)] public float gravityScale;
     }
 
     [Serializable]
     public struct AIAttackEvaluation
     {
-        [MinValue(0)] public float effectiveRangeMin;
         [MinValue(0)] public float effectiveRangeMax;
-        [Range(0f, 10f)] public float threatLevel;
-        public bool isBlockable;
-        public bool isParriable;
-        [MinValue(0)] public float totalWindupTime;
-        [Range(0f, 1f)] public float preferredUseHpThreshold;
-        public byte priority;
     }
 }

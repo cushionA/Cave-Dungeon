@@ -151,10 +151,7 @@ public struct EquipmentStatus
     public float weightRatio;              // 重量比率 (0.0~1.0+)
     public int totalWeight;
     public int maxWeightCapacity;
-
-    // ジャストガード
-    public float justGuardStartTime;
-    public float justGuardDuration;
+    // ジャストガードの時間は盾に依存しない（ParryGuardSystem.md）。旧 justGuardStartTime / justGuardDuration は #312 で削除
 }
 ```
 

@@ -158,14 +158,12 @@ public class BulletProfile
     public BulletMoveType moveType;     // 直進, 追尾, 放物線, 設置, 停止
     public float speed;                 // 初速
     public float acceleration;          // 加速度（正=加速、負=減速）
-    public float angle;                 // 発射角度オフセット（度）
     public float spreadAngle;           // 複数弾のばらけ角度
     public float homingStrength;        // 追尾強度（0=直進、1=即追尾）
 
     [Header("寿命")]
     public float lifeTime;              // 生存時間（秒）
     public int hitLimit;                // 最大ヒット数（-1=無限/貫通）
-    public float emitInterval;          // 複数弾の発射間隔（秒）
 
     [Header("特性")]
     public BulletFeature feature;       // 貫通, 爆発, 設置, 反射等
@@ -249,8 +247,8 @@ public enum ChildBulletTrigger : byte
 │    - ProjectilePool から弾丸オブジェクトを取得                    │
 │    - 弾丸数分のBulletを初期化                                │
 │    - Job用NativeArray確保                                    │
-│    - 初期角度計算（ターゲット方向 + angle + spreadAngle）     │
-│    - emitInterval に応じて順次発射（非同期遅延）             │
+│    - 初期角度計算（ターゲット方向 + spreadAngle）             │
+│    - 複数弾は同時に発射する（angle・emitInterval は #312 で削除）│
 └─────────────────────────────────────────────────────────────┘
         ↓
 ┌─────────────────────────────────────────────────────────────┐
