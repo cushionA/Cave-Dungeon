@@ -8,9 +8,6 @@ namespace Game.Core
         /// <summary>キャラクター共通の重力スケール。</summary>
         public const float k_GravityScale = 3.0f;
 
-        /// <summary>ダッシュのデフォルト持続時間（秒）。</summary>
-        public const float k_DefaultDashDuration = 0.25f;
-
         /// <summary>AI追尾時のデフォルト攻撃範囲（この距離以内で停止）。</summary>
         public const float k_DefaultAttackRange = 1.5f;
 

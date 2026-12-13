@@ -58,7 +58,7 @@ namespace Game.Tests.EditMode
                 long tick = 0;
                 AIMode mode = new AIMode
                 {
-                    targetRules = new[] { new AIRule { actionIndex = 0 } },
+                    targetRules = new[] { new AIRule { probability = 100, actionIndex = 0 } },
                     targetSelects = new[] { new AITargetSelect { sortKey = TargetSortKey.Distance } },
                     actionRules = Array.Empty<AIRule>(),
                     actions = Array.Empty<ActionSlot>(),

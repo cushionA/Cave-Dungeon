@@ -5,8 +5,9 @@ namespace Game.Core
     /// <summary>
     /// チャレンジモードのアンロック状態を管理する純ロジッククラス。
     /// ISaveableを実装し、セーブ/ロードに対応する。
+    /// 項目のないスロットを読み込んだときは、前のスロットの解放状態を残さず未解放に戻す。
     /// </summary>
-    public class ChallengeManager : ISaveable
+    public class ChallengeManager : ISaveableWithMissingEntry
     {
         // Fields
 
@@ -78,5 +79,7 @@ namespace Game.Core
                 }
             }
         }
+
+        void ISaveableWithMissingEntry.RestoreMissingEntry() => _unlockedChallengeIds.Clear();
     }
 }

@@ -567,9 +567,7 @@ public class ShieldData : ScriptableObject, IEquippable
     [Header("状態異常付与")]
     public StatusEffectInfo inflictStatus;
 
-    [Header("ジャストガード")]
-    public float justGuardStartTime;       // ガード開始から何秒後にJG判定開始
-    public float justGuardDuration;        // JG持続時間
+    // ジャストガードの時間は盾に依存しない（ParryGuardSystem.md、#312）
 
     [Header("盾スキル")]
     public AttackMotionData[] shieldSkills; // 盾のスキルモーション

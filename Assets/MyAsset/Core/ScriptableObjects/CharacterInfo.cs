@@ -26,9 +26,6 @@ namespace Game.Core
         public CharacterRank rank;
 
         [TitleGroup("キャラクター識別")]
-        public bool canFly;
-
-        [TitleGroup("キャラクター識別")]
         [Tooltip("同時にターゲットされる上限数")]
         [MinValue(0)]
         public int targetingLimit;
@@ -229,9 +226,6 @@ namespace Game.Core
         public StatusEffectDefenseProfile statusDefense;
 
         [TitleGroup("耐性")]
-        public PhysicalResistance physicalResistance;
-
-        [TitleGroup("耐性")]
         [Tooltip("ノックバック耐性（0=無耐性、1=完全無効化）")]
         [Range(0f, 1f)]
         public float knockbackResistance;
@@ -244,11 +238,6 @@ namespace Game.Core
         [MinValue(0)]
         public float staminaExhaustionPenalty = 2f;
 
-        [TitleGroup("スタミナ詳細")]
-        [Tooltip("スタミナ枯渇解除閾値（最大スタミナに対する割合 0-1）")]
-        [Range(0f, 1f)]
-        public float staminaExhaustionRecoveryRatio = 0.3f;
-
         // ─────────────────────────────────────────────
         //  ジャンプ詳細
         // ─────────────────────────────────────────────
@@ -256,34 +245,6 @@ namespace Game.Core
         [Tooltip("ジャンプ入力バッファ時間（秒）")]
         [MinValue(0)]
         public float jumpBufferTime = 0.1f;
-
-        [TitleGroup("ジャンプ詳細")]
-        [Tooltip("ジャンプ早期リリース時のY速度減衰率（0-1）")]
-        [Range(0f, 1f)]
-        public float jumpReleaseVelocityDamping = 0.5f;
-
-        // ─────────────────────────────────────────────
-        //  入力設定
-        // ─────────────────────────────────────────────
-        [TitleGroup("入力設定")]
-        [Tooltip("移動入力デッドゾーン")]
-        [Range(0f, 0.5f)]
-        public float moveInputDeadzone = 0.1f;
-
-        [TitleGroup("入力設定")]
-        [Tooltip("入力バッファ持続時間（秒）")]
-        [MinValue(0)]
-        public float inputBufferDuration = 0.15f;
-
-        [TitleGroup("入力設定")]
-        [Tooltip("ため攻撃判定のホールド閾値（秒）")]
-        [MinValue(0)]
-        public float chargeThreshold = 0.3f;
-
-        [TitleGroup("入力設定")]
-        [Tooltip("スプリント/回避を分離するホールド閾値（秒）")]
-        [MinValue(0)]
-        public float sprintHoldThreshold = 0.25f;
 
         // ─────────────────────────────────────────────
         //  初期状態
@@ -335,8 +296,6 @@ namespace Game.Core
                         moveSpeed = moveSpeed,
                         jumpForce = (float)Math.Sqrt(2f * jumpHeight * gravityMagnitude * GameConstants.k_GravityScale),
                         dashSpeed = dashSpeed,
-                        dashDuration = GameConstants.k_DefaultDashDuration,
-                        gravityScale = GameConstants.k_GravityScale,
                         jumpStaminaCost = jumpStaminaCost,
                         dodgeStaminaCost = dodgeStaminaCost,
                         sprintStaminaPerSecond = sprintStaminaPerSecond,

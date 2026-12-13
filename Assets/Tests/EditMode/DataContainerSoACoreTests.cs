@@ -131,8 +131,6 @@ namespace Game.Tests.EditMode
                 moveSpeed = 5f,
                 jumpForce = 10f,
                 dashSpeed = 8f,
-                dashDuration = 0.2f,
-                gravityScale = 1f,
                 weightRatio = 1f
             };
 

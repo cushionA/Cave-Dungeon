@@ -6,8 +6,9 @@ namespace Game.Core
     /// <summary>
     /// チャレンジモードの記録を管理する純ロジッククラス。
     /// ISaveable を実装し、セーブ/ロードに対応する。
+    /// 項目のないスロットを読み込んだときは、前のスロットの記録を残さず空に戻す。
     /// </summary>
-    public class LeaderboardManager : ISaveable
+    public class LeaderboardManager : ISaveableWithMissingEntry
     {
         private readonly Dictionary<string, LeaderboardEntry> _records = new Dictionary<string, LeaderboardEntry>();
 
@@ -191,5 +192,7 @@ namespace Game.Core
                 }
             }
         }
+
+        void ISaveableWithMissingEntry.RestoreMissingEntry() => _records.Clear();
     }
 }

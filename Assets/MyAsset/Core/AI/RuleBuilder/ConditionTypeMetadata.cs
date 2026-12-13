@@ -32,6 +32,13 @@ namespace Game.Core
         }
 
         /// <summary>
+        /// 3Dの判断で値を観測できず、常に不成立になる条件か。
+        /// 戦術卓の新規選択から外し、保存済みの設定でだけ「未対応・無効」と表示する。
+        /// </summary>
+        public static bool IsUnsupportedIn3D(AIConditionType type) =>
+            type is AIConditionType.ProjectileNear or AIConditionType.ObjectNearby or AIConditionType.EventFired;
+
+        /// <summary>
         /// 指定条件タイプに対応する入力ウィジェット種別を返す。
         /// </summary>
         public static WidgetKind GetWidgetKind(AIConditionType type)
@@ -91,9 +98,9 @@ namespace Game.Core
                 case AIConditionType.NearbyFaction:  return "周囲の陣営";
                 case AIConditionType.ProjectileNear: return "近接飛翔体（旧条件・無効）";
                 case AIConditionType.NearbyHostileProjectileCount: return "周囲の敵対飛翔体数";
-                case AIConditionType.ObjectNearby:   return "周囲のオブジェクト";
+                case AIConditionType.ObjectNearby:   return "周囲のオブジェクト（未対応・無効）";
                 case AIConditionType.DamageScore:    return "ダメージスコア";
-                case AIConditionType.EventFired:     return "イベントフラグ";
+                case AIConditionType.EventFired:     return "イベントフラグ（未対応・無効）";
                 case AIConditionType.SelfActState:   return "自身の行動状態";
                 default:                             return "不明";
             }
@@ -133,7 +140,7 @@ namespace Game.Core
                 case AIConditionType.NearbyHostileProjectileCount:
                     return $"自分の周囲{AIObservationContext.NearbyHostileProjectileRadius:0}m以内にある敵対飛翔体の数を比較します";
                 case AIConditionType.ObjectNearby:
-                    return "周囲に選んだ種類のオブジェクトがあるかを調べます";
+                    return "周囲のオブジェクトを調べる条件です。3D遠征ではオブジェクトを観測していないため成立しません";
                 case AIConditionType.DamageScore:
                     return "対象から受けた累積ダメージスコアと比較します";
                 case AIConditionType.EventFired:

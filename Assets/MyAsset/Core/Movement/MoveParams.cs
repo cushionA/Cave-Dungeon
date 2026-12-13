@@ -13,8 +13,6 @@ namespace Game.Core
         public float moveSpeed;
         public float jumpForce;
         public float dashSpeed;
-        public float dashDuration;
-        public float gravityScale;
         public float weightRatio;
         public float jumpStaminaCost;
         public float dodgeStaminaCost;

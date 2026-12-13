@@ -663,6 +663,7 @@ namespace Game.Tests.PlayMode
                         {
                             new AIRule
                             {
+                                probability = 100,
                                 actionIndex = 0,
                                 conditions = new[] { new AICondition { conditionType = AIConditionType.NearbyHostileProjectileCount, compareOp = CompareOp.GreaterEqual, operandA = 1 } },
                             },
@@ -1403,6 +1404,7 @@ namespace Game.Tests.PlayMode
                             {
                                 new AIRule
                                 {
+                                    probability = 100,
                                     actionIndex = 0,
                                     conditions = new[] { new AICondition
                                     {
@@ -1481,6 +1483,7 @@ namespace Game.Tests.PlayMode
                         actions = new[] { new ActionSlot { execType = ActionExecType.Sustained, paramId = (int)SustainedAction.Guard, paramValue = 0.25f } },
                         actionRules = new[] { new AIRule
                         {
+                            probability = 100,
                             actionIndex = 0,
                             conditions = new[] { new AICondition { conditionType = AIConditionType.Distance, compareOp = CompareOp.Less, operandA = 6 } },
                         } },

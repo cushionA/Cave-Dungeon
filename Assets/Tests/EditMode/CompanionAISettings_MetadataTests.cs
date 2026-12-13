@@ -233,6 +233,27 @@ namespace Game.Tests.EditMode
             StringAssert.Contains("旧条件・無効", ConditionTypeMetadata.GetLabel(AIConditionType.ProjectileNear));
         }
 
+        [TestCase(AIConditionType.ProjectileNear)]
+        [TestCase(AIConditionType.ObjectNearby)]
+        [TestCase(AIConditionType.EventFired)]
+        public void ConditionTypeMetadata_UnsupportedIn3D_IsMarkedAsInactive(AIConditionType type)
+        {
+            Assert.IsTrue(ConditionTypeMetadata.IsUnsupportedIn3D(type));
+            StringAssert.Contains("無効", ConditionTypeMetadata.GetLabel(type));
+            StringAssert.Contains("成立しません", ConditionTypeMetadata.GetDescription(type));
+        }
+
+        [Test]
+        public void ConditionTypeMetadata_UnsupportedIn3D_LeavesObservedConditionsSelectable()
+        {
+            foreach (AIConditionType type in (AIConditionType[])System.Enum.GetValues(typeof(AIConditionType)))
+            {
+                bool expected = type == AIConditionType.ProjectileNear || type == AIConditionType.ObjectNearby
+                    || type == AIConditionType.EventFired;
+                Assert.AreEqual(expected, ConditionTypeMetadata.IsUnsupportedIn3D(type), type.ToString());
+            }
+        }
+
         [Test]
         public void ConditionTypeMetadata_GetWidgetKind_SelfActState_ReturnsEnumSelect()
         {

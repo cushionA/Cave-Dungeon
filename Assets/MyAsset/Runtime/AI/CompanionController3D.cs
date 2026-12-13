@@ -38,6 +38,7 @@ namespace Game.Runtime
         [SerializeField] private CompanionMpSettings mpSettings = new CompanionMpSettings
         {
             baseRecoveryRate = 2f, vanishRecoveryMultiplier = 2f, returnThresholdRatio = 0.25f, maxReserveMp = 60,
+            exhaustedReturnRatio = 0.1f,
         };
         [SerializeField] private GameObject presentation;
 

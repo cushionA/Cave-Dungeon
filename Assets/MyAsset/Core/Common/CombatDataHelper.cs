@@ -27,7 +27,7 @@ namespace Game.Core
                     targets = info.targetPolicy.Resolve(info.magicType),
                 },
                 motionValue = info.damageMultiplier,
-                attackElement = info.attackElement,
+                attackElement = info.ResolveAttackElement(),
                 feature = info.feature,
                 knockbackForce = info.knockbackInfo.hasKnockback
                     ? info.knockbackInfo.force

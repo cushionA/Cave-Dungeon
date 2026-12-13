@@ -233,7 +233,7 @@ namespace Game.Runtime
 
             // 条件タイプ（enum 値配列は static キャッシュを参照してアロケ回避）
             AIConditionType[] allTypes = s_CachedAIConditionTypes;
-            bool legacy = current.conditionType == AIConditionType.ProjectileNear;
+            bool legacy = ConditionTypeMetadata.IsUnsupportedIn3D(current.conditionType);
             List<string> typeChoices = new List<string>(allTypes.Length + (legacy ? 1 : 0));
             for (int i = 0; i < allTypes.Length; i++)
             {
@@ -243,7 +243,7 @@ namespace Game.Runtime
             if (legacy)
             {
                 initialTypeIndex = typeChoices.Count;
-                typeChoices.Add(ConditionTypeMetadata.GetLabel(AIConditionType.ProjectileNear));
+                typeChoices.Add(ConditionTypeMetadata.GetLabel(current.conditionType));
             }
             if (initialTypeIndex < 0) initialTypeIndex = 0;
 

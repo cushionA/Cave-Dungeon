@@ -19,9 +19,15 @@ namespace Game.Core
         public AttackCategory category;
 
         [TitleGroup("ダメージ")]
+        [Tooltip("技が使う属性と基礎値。正の値を持つ属性が技の属性になる。全属性0ならキャラクターの全属性の攻撃力を使う。")]
         public ElementalStatus baseDamage;
         [Tooltip("3Dで正の基礎値を設定した技は、指定した装備元とコアの攻撃補正だけを加える。")]
         public bool useEquipmentDamageSource;
+
+        [TitleGroup("ダメージ")]
+        [InlineProperty]
+        [Tooltip("正の基礎値に掛ける能力値の係数。装備の攻撃補正と同じ式で、発動時の能力値を使う。基礎値が全属性0の技には効かない。")]
+        public AttackAttributeScaling attributeScaling;
 
         [TitleGroup("ダメージ")]
         [MinValue(0)]
@@ -104,14 +110,11 @@ namespace Game.Core
         [MinValue(0)]
         public float divingLandingRecoveryDuration = 0.3f;
 
-        [TitleGroup("パリィ・ガード")]
-        public bool isParriable;
-
-        [TitleGroup("パリィ・ガード")]
+        [TitleGroup("ガード")]
         [MinValue(0)]
         public float guardDamage;
 
-        [TitleGroup("パリィ・ガード")]
+        [TitleGroup("ガード")]
         [MinValue(0)]
         public float armorBreakValue;
 
@@ -121,6 +124,8 @@ namespace Game.Core
 
         [TitleGroup("属性")]
         [EnumToggleButtons]
+        [DisableIf(nameof(HasAuthoredElements))]
+        [Tooltip("基礎値を設定した技では、正の基礎値を持つ属性から自動で決まる。全属性0の技だけ手動で設定する。")]
         public Element attackElement;
 
         [TitleGroup("コンボ")]
@@ -142,6 +147,22 @@ namespace Game.Core
 
         [TitleGroup("魔法")]
         [MinValue(0)] public int healAmount;
+
+        private bool HasAuthoredElements => CombatDataHelper.UsesAuthoredAttackChannels(baseDamage);
+
+        /// <summary>
+        /// 技の属性。正の基礎値があればその属性、全属性0なら手動で設定した攻撃属性。
+        /// 属性ゲート・アイテム・表示はこの値を使い、ダメージの属性と食い違わない。
+        /// </summary>
+        public Element ResolveAttackElement() =>
+            HasAuthoredElements ? CombatDataHelper.ElementsOf(baseDamage) : attackElement;
+
+        protected override void OnValidate()
+        {
+            base.OnValidate();
+            // 保存されるアセット上の値も、ダメージの属性に揃えておく。
+            if (HasAuthoredElements) { attackElement = CombatDataHelper.ElementsOf(baseDamage); }
+        }
     }
 
     [Serializable]
@@ -154,10 +175,6 @@ namespace Game.Core
         public GameObject hitEffect;
         [FoldoutGroup("エフェクト")]
         public GameObject castEffect;
-        [FoldoutGroup("エフェクト")]
-        public GameObject chargeEffect;
-        [FoldoutGroup("エフェクト")]
-        public GameObject trailEffect;
 
         [FoldoutGroup("サウンド")]
         public AudioClip attackSound;
@@ -222,26 +239,11 @@ namespace Game.Core
 
         [ToggleGroup("hasKnockback")]
         public Vector2 force;
-        [ToggleGroup("hasKnockback")]
-        [MinValue(0)] public float stunDuration;
-        [ToggleGroup("hasKnockback")]
-        public bool groundBounce;
-        [ToggleGroup("hasKnockback")]
-        public bool wallBounce;
-        [ToggleGroup("hasKnockback")]
-        [MinValue(0)] public float gravityScale;
     }
 
     [Serializable]
     public struct AIAttackEvaluation
     {
-        [MinValue(0)] public float effectiveRangeMin;
         [MinValue(0)] public float effectiveRangeMax;
-        [Range(0f, 10f)] public float threatLevel;
-        public bool isBlockable;
-        public bool isParriable;
-        [MinValue(0)] public float totalWindupTime;
-        [Range(0f, 1f)] public float preferredUseHpThreshold;
-        public byte priority;
     }
 }
