@@ -33,7 +33,7 @@
 - Timeline から会話を始めるときは、Dialogue System の Timeline 連携（`USE_TIMELINE`）は使わず、シグナルで自前の `ExpeditionEventConversation3D` を呼ぶ（#352）。再生オブジェクトに `ExpeditionEventConversation3D` を付け、Signal トラックのシグナルを `SignalReceiver` で受けて `StartConversation(<会話タイトル>)` を呼ぶ。話し手・聞き手は `actorRole`・`conversantRole` に役名で設定する（話し手の既定は `knight`）。
   - 会話の間は Timeline を止め、会話が終われば続きから再開する。会話の時間は Timeline の長さに含めない。
   - スキップやイベントの終了では、進行中の会話も終える。
-  - イベント中の会話では、騎士と相手を向き合わせない（立ち位置と向きは Timeline の演出に任せる）。会話が終わっても、操作はイベントの終了まで戻らない（入口がイベントの間プレイヤー入力を止めているため）。
+  - この部品で始めた会話では、騎士と相手を向き合わせない（立ち位置と向きは Timeline の演出に任せる）。会話が終わっても、操作はイベントの終了まで戻らない（入口がイベントの間プレイヤー入力を止めているため）。
 
 ## 規約
 

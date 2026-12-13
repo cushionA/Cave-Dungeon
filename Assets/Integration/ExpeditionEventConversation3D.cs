@@ -18,10 +18,18 @@ namespace Game.Runtime
         [SerializeField, Tooltip("会話の聞き手（Dialogue System の conversant）にする役名。空なら会話の設定に任せる。")]
         private string conversantRole;
 
+        private static int s_ActiveCount;
+
         private ExpeditionEventPlayback3D _playback;
         private DialogueSystemController _controller;
         private Transform _actor;
         private bool _holding;
+
+        /// <summary>イベントの Timeline から始めた会話が進行中か。</summary>
+        public static bool IsConversationActive => s_ActiveCount > 0;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => s_ActiveCount = 0;
 
         private void Awake() => _playback = GetComponent<ExpeditionEventPlayback3D>();
 
@@ -60,6 +68,7 @@ namespace Game.Runtime
             if (!_playback.TryHoldForConversation()) { return; }
 
             _holding = true;
+            s_ActiveCount++;
             _actor = actor;
             _controller = controller;
             _controller.conversationEnded += OnConversationEnded;
@@ -82,15 +91,17 @@ namespace Game.Runtime
         private void StopHeldConversation()
         {
             if (!_holding) { return; }
-            bool active = DialogueManager.isConversationActive;
+            // 開始時に保持した Dialogue Manager で止める。破棄済みなら会話も残っていない。
+            DialogueSystemController controller = _controller;
             ReleaseHold();
-            if (active) { DialogueManager.StopConversation(); }
+            if (controller != null && controller.isConversationActive) { controller.StopConversation(); }
         }
 
         private void ReleaseHold()
         {
             if (!_holding) { return; }
             _holding = false;
+            s_ActiveCount--;
             _actor = null;
             if (_controller != null) { _controller.conversationEnded -= OnConversationEnded; }
             _controller = null;

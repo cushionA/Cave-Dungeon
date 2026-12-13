@@ -21364,7 +21364,7 @@
         "Assets/Tests/EditMode/ExpeditionEventConversationHoldTests.cs",
         "Assets/Tests/PlayMode/ExpeditionEventConversationHoldPlayTests.cs"
       ],
-      "notes": "#352。Dialogue System の Timeline 連携（USE_TIMELINE）は使わず、SignalReceiver から ExpeditionEventConversation3D.StartConversation(会話タイトル) を呼ぶ。会話の間は PlayableDirector を一時停止し、会話の終了で続きから再開する。スキップ・終了（EndPresentation）では PresentationEnded で進行中の会話を止める。イベント中は DialogueSystemBridge が騎士と相手を向き合わせない。入口がイベントの間プレイヤー入力を止めているため、会話の終了で操作は戻らない（コードを読んでの判断）。Unity では未確認。"
+      "notes": "#352。Dialogue System の Timeline 連携（USE_TIMELINE）は使わず、SignalReceiver から ExpeditionEventConversation3D.StartConversation(会話タイトル) を呼ぶ。会話の間は PlayableDirector を一時停止し、会話の終了で続きから再開する。スキップ・終了（EndPresentation）では PresentationEnded で進行中の会話を止める。この部品が始めた会話では DialogueSystemBridge が騎士と相手を向き合わせない（ExpeditionEventConversation3D.IsConversationActive）。入口がイベントの間プレイヤー入力を止めているため、会話の終了で操作は戻らない（コードを読んでの判断）。Unity では未確認。"
     }
   },
   {

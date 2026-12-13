@@ -51,7 +51,6 @@ namespace Game.Tests.EditMode
             _playback.PresentationEnded += () => ended++;
             _playback.EndPresentation();
             Assert.AreEqual(0, ended, "再生していないイベントの終了は知らせない");
-            Assert.IsFalse(ExpeditionEventEntry3D.IsAnyPlaying);
         }
     }
 }
