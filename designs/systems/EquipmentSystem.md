@@ -10,7 +10,7 @@ Section: 1 — MVP
 
 ## 実装済みの補正入力と再計算（2026-10-26）
 
-装備の変更入口は `GameManager.Equipment` の `EquipmentStore.Equip / Unequip`。能力の再導出・成長・恒久能力の正本は `GameManager.Stats` の `CharacterStatsSystem` と `CharacterStatCalculator.CalculateDerived`。旧 `EquipmentStore.Recalculate / GrantAbilityFlags` と `EquipmentStatCalculator.Calculate` は互換入口としてのみ委譲する。`GetHolder` は着脱操作を公開しない読取専用viewを返す。既存の装備定義を参照したまま、Weapon・Shield・Coreの全スロットから毎回再導出する。`IEquippable` だけを実装する既存装備は数値補正なしとして使用できる。数値補正を持つ装備は任意の `IEquipmentStatsProvider.StatModifiers` を供給し、`EquipmentDefinition` はInspectorの `_statModifiers` から供給する。各補正の初期値は0、ガード上書きは無効なので、既存アセットの数値は維持する。
+装備の変更入口は `GameManager.Equipment` の `EquipmentStore.Equip / Unequip`。能力の再導出・成長・恒久能力の正本は `GameManager.Stats` の `CharacterStatsSystem` と `CharacterStatCalculator.CalculateDerived`。旧 `EquipmentStore.Recalculate / GrantAbilityFlags` と `EquipmentStatCalculator.Calculate` は互換入口としてのみ委譲する。`GetHolder` は着脱操作を公開しない読取専用viewを返す。Weapon・Shield・Coreの全スロットから毎回再導出する。`IEquippable` だけを実装する既存装備は数値補正なしとして使用できる。数値補正を持つ装備は任意の `IEquipmentStatsProvider.StatModifiers` を供給し、`EquipmentDefinition` はInspectorの `_statModifiers` から供給する。各補正の初期値は0、ガード上書きは無効なので、既存アセットの数値は維持する。
 
 `EquipmentStatModifiers` の入力は次のとおり。
 
@@ -22,7 +22,7 @@ Section: 1 — MVP
 | `bonusHp` / `bonusMp` / `bonusStamina` / `bonusArmor` | 各最大値への明示的な加算・減算 |
 | `overridesGuard` / `guardStats` | Shieldスロットだけが使用する明示的なガード性能上書き。未設定なら素体値を維持 |
 
-再計算の原本は `CharacterBaseStats`・`CharacterGrowth`・全装備。前回の導出結果へ差分を足し引きしない。
+再計算の原本は `CharacterBaseStats`・`CharacterGrowth`・全装備（装着時の写し）。前回の導出結果へ差分を足し引きしない。
 
 1. 最終6能力 = 基礎6能力 + 成長配分 + 全装備の能力補正。
 2. 最大HP = 基礎最大HP + (配分VIT + 装備VIT) × 既存の10 + 明示HP加算。最大MPも配分MND・装備MNDに既存の5を使用する。基礎VIT/MNDを重ねて加算しない。END等に未定義の倍率は追加しない。
@@ -32,6 +32,12 @@ Section: 1 — MVP
 6. 書き戻し後に装備・能力フラグ・ステータス変更を通知する。成長変更も同じ再計算経路へ通す。
 
 状態効果の攻防倍率は従来どおり命中時に適用し、装備の導出値へ焼き込まない。重量の合計・能力フラグの反映は既存の共通入口で継続する。重量上限の算出、持ち方の性能差、技ごとの攻撃入力契約（DF-03）、装備選択UI・見た目の切り替えはこの数値反映とは別の接続項目。
+
+### 装着時の写し取りと着脱通知（#316）
+
+`EquipmentHolder.Equip` は、装備の重量・能力フラグ・数値補正（`StatModifiers`）・命中時効果を装着時に写し取る。再計算と攻撃の補正はこの写しを読み、定義（`EquipmentDefinition` など）を後から変えても、外すまで反映しない。変えた定義を反映するには、同じ装備を付け直す（`Equip` に同じ装備を渡すと、写しを取り直して `OnUnequip`→`OnEquip` を呼ぶ）。
+
+`OnEquip` / `OnUnequip` は、スロットと写しを確定してから呼ぶ（前の装備の `OnUnequip`、新しい装備の `OnEquip` の順）。通知の中から同じ持ち主の装備を着脱する呼び出しと、その持ち主の登録解除は `InvalidOperationException` で拒否する。通知が例外で抜けても確定したスロットは戻さず、`EquipmentStore` は能力値をスロットに合わせてから例外を伝える（変更通知は出さない）。`OnEquipmentChanged` などの通知を受けてからの着脱は、従来どおりできる。
 
 ## 3D回避速度の重量補正
 

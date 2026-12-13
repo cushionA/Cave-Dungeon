@@ -34,10 +34,17 @@ namespace Game.Core
 
         public void Unregister(int ownerHash)
         {
-            if (!_holders.Remove(ownerHash, out EquipmentHolder holder))
+            if (!_holders.TryGetValue(ownerHash, out EquipmentHolder holder))
             {
                 return;
             }
+            if (holder.IsNotifying)
+            {
+                // 着脱通知の中から登録を外すと、通知中の装備が外れたことにならないまま持ち主が消える。
+                throw new InvalidOperationException(
+                    "装備の着脱通知（OnEquip / OnUnequip）の中から、その持ち主の登録を外すことはできません。");
+            }
+            _holders.Remove(ownerHash);
             Stats.Unregister(ownerHash);
             holder.Unequip(EquipSlot.Weapon);
             holder.Unequip(EquipSlot.Shield);
@@ -54,7 +61,16 @@ namespace Game.Core
         public IEquippable Equip(int ownerHash, IEquippable item)
         {
             EquipmentHolder holder = _holders[ownerHash];
-            IEquippable previous = holder.Equip(item);
+            IEquippable previous;
+            try
+            {
+                previous = holder.Equip(item);
+            }
+            catch
+            {
+                RecalculateAfterFailedChange(ownerHash, holder);
+                throw;
+            }
             if (!IsCurrentHolder(ownerHash, holder)) { return previous; }
             Stats.Recalculate(ownerHash, false);
             _events?.FireEquipmentChanged(ownerHash, item.Slot);
@@ -65,7 +81,16 @@ namespace Game.Core
         public IEquippable Unequip(int ownerHash, EquipSlot slot)
         {
             EquipmentHolder holder = _holders[ownerHash];
-            IEquippable removed = holder.Unequip(slot);
+            IEquippable removed;
+            try
+            {
+                removed = holder.Unequip(slot);
+            }
+            catch
+            {
+                RecalculateAfterFailedChange(ownerHash, holder);
+                throw;
+            }
             if (removed != null && IsCurrentHolder(ownerHash, holder))
             {
                 Stats.Recalculate(ownerHash, false);
@@ -73,6 +98,15 @@ namespace Game.Core
                 Stats.PublishChanges(ownerHash, holder);
             }
             return removed;
+        }
+
+        /// <summary>
+        /// 着脱通知が例外で抜けても、スロットは確定済みのことがある。
+        /// 能力値をスロットに合わせてから例外を伝える（変更通知は出さない）。
+        /// </summary>
+        private void RecalculateAfterFailedChange(int ownerHash, EquipmentHolder holder)
+        {
+            if (IsCurrentHolder(ownerHash, holder)) { Stats.Recalculate(ownerHash, false); }
         }
 
         /// <summary>互換入口。恒久能力の原本と再導出はStatsが所有する。</summary>
@@ -101,14 +135,15 @@ namespace Game.Core
             out ElementalStatus equipmentBonus, out ElementalStatus coreBonus)
         {
             _holders.TryGetValue(ownerHash, out EquipmentHolder holder);
-            IEquippable selected = source switch
+            EquipmentStatModifiers selected = source switch
             {
-                AttackEquipmentSource.Weapon => holder?.Weapon,
-                AttackEquipmentSource.Shield => holder?.Shield,
-                _ => null,
+                AttackEquipmentSource.Weapon => CharacterStatsSystem.GetModifiers(holder, EquipSlot.Weapon),
+                AttackEquipmentSource.Shield => CharacterStatsSystem.GetModifiers(holder, EquipSlot.Shield),
+                _ => default,
             };
-            equipmentBonus = CharacterStatCalculator.ScaleAttackBonus(CharacterStatsSystem.GetModifiers(selected), attributes);
-            coreBonus = CharacterStatCalculator.ScaleAttackBonus(CharacterStatsSystem.GetModifiers(holder?.Core), attributes);
+            equipmentBonus = CharacterStatCalculator.ScaleAttackBonus(selected, attributes);
+            coreBonus = CharacterStatCalculator.ScaleAttackBonus(
+                CharacterStatsSystem.GetModifiers(holder, EquipSlot.Core), attributes);
         }
 
         public void Clear()

@@ -128,7 +128,8 @@ namespace Game.Core
         private void Commit(int ownerHash, EquipmentHolder holder, ref EquipmentActorState actor)
         {
             EquipmentDerivedStats derived = CharacterStatCalculator.CalculateDerived(actor.basis, actor.growth,
-                actor.vitals, GetModifiers(holder?.Weapon), GetModifiers(holder?.Shield), GetModifiers(holder?.Core));
+                actor.vitals, GetModifiers(holder, EquipSlot.Weapon), GetModifiers(holder, EquipSlot.Shield),
+                GetModifiers(holder, EquipSlot.Core));
             actor.vitals = derived.vitals;
             actor.combat = derived.combat;
             actor.equipment.attributeModifiers = derived.attributeModifiers;
@@ -147,7 +148,8 @@ namespace Game.Core
             _world.CommitActor(ownerHash, actor);
         }
 
-        internal static EquipmentStatModifiers GetModifiers(IEquippable item) =>
-            item is IEquipmentStatsProvider provider ? provider.StatModifiers : default;
+        /// <summary>装着時に写し取った補正を読む。定義の後からの変更は付け直すまで反映しない。</summary>
+        internal static EquipmentStatModifiers GetModifiers(EquipmentHolder holder, EquipSlot slot) =>
+            holder != null ? holder.GetStatModifiers(slot) : default;
     }
 }
