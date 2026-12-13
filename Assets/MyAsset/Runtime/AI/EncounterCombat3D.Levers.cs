@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Game.Core;
-using Unity.Collections;
 using UnityEngine;
 
 namespace Game.Runtime
@@ -136,26 +135,7 @@ namespace Game.Runtime
             }
             if (opponents == 0) { return false; }
             // 味方は遭遇に参加していない個体も含めて、実際に爆風が届く同じ物理シーンの全員を数える。
-            // 位置は観測の取得時に全員分を記録した空間表のサンプルを使う。
-            int allies = 0;
-            SoACharaDataDic data = GameManager.Data;
-            CharacterSpatialTable spatial = GameManager.Spatial;
-            if (spatial == null) { return false; }
-            PhysicsScene world = lever.gameObject.scene.GetPhysicsScene();
-            NativeArray<ActorRef>.ReadOnly actors = spatial.Actors;
-            NativeArray<ActorMotion3D>.ReadOnly motions = spatial.Motions;
-            NativeArray<ActorBody3D>.ReadOnly bodies = spatial.Bodies;
-            for (int slot = 0; slot < spatial.Count; slot++)
-            {
-                ActorMotion3D motion = motions[slot];
-                if (!motion.IsBodyEnabled || !data.TryGetValue(actors[slot].Hash, out int index)
-                    || data.GetCharacterResourcesByIndex(index).currentHp <= 0
-                    || data.GetCharacterFlagsByIndex(index).IsVanished
-                    || (data.GetCharacterFlagsByIndex(index).Belong & (CharacterBelong.Ally | CharacterBelong.Enemy)) != faction
-                    || !spatial.Scenes.TryGetScene(motion.sceneSlot, out _, out PhysicsScene actorWorld)
-                    || actorWorld != world) { continue; }
-                if (LeverUseLogic.IsInsideAny(bodies[slot].center, _leverAreas)) { allies++; }
-            }
+            int allies = Lever3D.CountActorsInBlast(_leverAreas, faction, lever.gameObject.scene.GetPhysicsScene());
             return LeverUseLogic.ShouldAIPull(opponents, allies);
         }
 

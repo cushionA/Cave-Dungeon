@@ -385,20 +385,29 @@ namespace Game.Runtime
             _groupWasDriving = groupDriving;
             if (groupDriving || _mp.IsVanished || _actor.Motor.IsFinishingEncounterJump)
             {
+                StopLever();
                 _tactics.SkipEvaluation();
                 return;
             }
 
             bool canChangeMode = !IsCooperating && !GameManager.Data.GetStatusEffects(_owner.Hash).BlocksActions;
             bool movementBlocked = !canChangeMode || _actions.IsMovementBlocked(_owner.Hash);
+            if (TryContinueLeverJump(movementBlocked, delta))
+            {
+                _tactics.SkipEvaluation();
+                return;
+            }
             int orderMode = 0;
             long modeAttempt = _deployment != null && _deployment.ActiveExplorationOrder == BroadcastAction.ModeSync
                 ? _deployment.GetSisterModeSync(_actor, out orderMode) : 0;
 
             float rallyDistance = 0f;
             bool rally = _deployment != null && _deployment.TryGetSisterRally(_actor, knight, movementBlocked, out rallyDistance);
+            if (rally) { StopLever(); }
+            // レバーへ向かう間は、次の行動で上書きしないよう行動の評価を止める。
+            bool operatingLever = _tactics.CurrentLever != null;
             bool modeAccepted = _tactics.Evaluate(delta, modeAttempt, orderMode, canChangeMode,
-                evaluateActions: !movementBlocked && !rally, evaluateAutonomous: !rally);
+                evaluateActions: !movementBlocked && !rally && !operatingLever, evaluateAutonomous: !rally);
             if (modeAttempt != 0 && _deployment != null) { _deployment.ReportSisterModeSync(_actor, modeAttempt, modeAccepted); }
             if (movementBlocked)
             {
@@ -412,6 +421,7 @@ namespace Game.Runtime
                 return;
             }
 
+            if (TryDriveLever(delta)) { return; }
             Vector3 direction = _tactics.TryGetMovement(out Vector3 commanded) ? commanded
                 : CompanionTactics3D.FollowDirection(_actor, knight, followDistance);
             _actor.Motor.Simulate(_actions.IsMovementBlocked(_owner.Hash) ? Vector3.zero : direction, false, delta);
@@ -430,7 +440,7 @@ namespace Game.Runtime
             _mp.OnVanish += OnVanish;
             _mp.OnReturn += RestorePresentation;
             _tactics = new CompanionTactics3D(_actor, knight, _actions, attacks, sightRange, obstructionLayers,
-                followDistance, explosiveShot, explosiveProps);
+                followDistance, explosiveShot, explosiveProps, levers);
             _tactics.SetConfig(tactics);
             _freeCast = _actions.RegisterCooperationCast(CastDefinition(0), cooperationCastPose);
             _paidCast = _actions.RegisterCooperationCast(CastDefinition(cooperationMpCost), cooperationCastPose);
@@ -507,6 +517,8 @@ namespace Game.Runtime
                 _actions.UnregisterCooperationCast(_paidCast);
             }
             _actions = null;
+            _leverRoutes?.Release(_owner);
+            _leverRoutes = null;
             _owner = default;
             _groupWasDriving = false;
             _cooperationCooldowns.Clear();

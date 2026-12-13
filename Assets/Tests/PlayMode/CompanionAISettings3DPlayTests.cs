@@ -165,6 +165,58 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ActionPicker_PullLever_IsNotListedForSisterWithoutLevers()
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            sister.SetAIConfig(NewTactic("Support"));
+            panel.OpenFor(sister);
+            yield return null;
+
+            Submit(Root.Q("mode-slots-container").Q<Button>());
+            Submit(DialogButton("モード詳細を編集"));
+            Submit(DialogButton("＋ 行動を追加"));
+            Submit(DialogButton("即時行動"));
+            Assert.IsFalse(Root.Q("dialog-layer").Query<Button>().ToList().Any(button => button.text == "レバーを引く"),
+                "レバーがつながっていないシスターには出さない");
+        }
+
+        [UnityTest]
+        public IEnumerator ActionPicker_PullLever_SavesTheLeverActionSlotForSisterWithLevers()
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
+            GameObject lever = NewObject("Lever", Vector3.right * 2f);
+            Lever3D component = lever.AddComponent<Lever3D>();
+            lever.SetActive(true);
+            typeof(CompanionController3D).GetField("levers", BindingFlags.Instance | BindingFlags.NonPublic)
+                .SetValue(sister, new[] { component });
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            sister.SetAIConfig(NewTactic("Support"));
+            panel.OpenFor(sister);
+            yield return null;
+
+            Submit(Root.Q("mode-slots-container").Q<Button>());
+            Submit(DialogButton("モード詳細を編集"));
+            Submit(DialogButton("＋ 行動を追加"));
+            Submit(DialogButton("即時行動"));
+            Button pull = DialogButton("レバーを引く");
+            Assert.That(pull.tooltip, Does.Contain("味方").And.Contain("次のルール"));
+            Submit(pull);
+
+            VisualElement editor = Root.Q(className: "unified-action-editor-dialog");
+            Submit(editor.Query<Button>().ToList().Single(button => button.text == "保存"));
+            Submit(DialogButton("保存"));
+            Submit(Root.Q<Button>("save-button"));
+
+            AIMode saved = sister.GetAIConfig().modes[0];
+            ActionSlot action = saved.actions[saved.actionRules.Single().actionIndex];
+            Assert.AreEqual(ActionExecType.Instant, action.execType);
+            Assert.AreEqual((int)InstantAction.PullLever, action.paramId);
+        }
+
+        [UnityTest]
         public IEnumerator Tooltip_RuleAndTacticExplainKeyboardFocusAndForgetClosedScreen()
         {
             CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);

@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 namespace Game.Runtime
 {
     /// <summary>3Dで見えている個体を既存の戦術評価に渡し、その行動を3Dで実行する。</summary>
-    internal sealed class CompanionTactics3D : IActionCommandBackend, IModeActionCancellation, IDisposable
+    internal sealed partial class CompanionTactics3D : IActionCommandBackend, IModeActionCancellation, IDisposable
     {
         private const float k_ModeDecisionInterval = 0.25f;
         private const float k_MinimumModeDwell = 0.25f;
@@ -63,8 +63,9 @@ namespace Game.Runtime
 
         internal CompanionTactics3D(CharacterActor3D owner, CharacterActor3D knight, GameActionRuntime actions,
             AttackInfo[] attacks, float sightRange, LayerMask obstructionLayers, float followDistance,
-            AttackInfo explosiveShot = null, ExplosiveProp3D[] explosiveProps = null)
+            AttackInfo explosiveShot = null, ExplosiveProp3D[] explosiveProps = null, Lever3D[] levers = null)
         {
+            _levers = levers ?? Array.Empty<Lever3D>();
             _owner = owner;
             _ownerRef = owner.Actor;
             _knight = knight;
@@ -492,6 +493,7 @@ namespace Game.Runtime
                 case ActionCommandKind.MoveToTarget: direction = FollowDirection(_owner, target, 1f); break;
                 case ActionCommandKind.Flee:
                 case ActionCommandKind.Retreat: direction = -FollowDirection(_owner, target, 0f); break;
+                case ActionCommandKind.PullLever: return false;
                 case ActionCommandKind.Guard:
                     if (!IsExecuting) { return false; }
                     direction = FollowDirection(_owner, _knight, _followDistance);
@@ -502,10 +504,16 @@ namespace Game.Runtime
 
         internal static bool Supports(ActionCommandKind kind) => kind is ActionCommandKind.Attack or ActionCommandKind.Cast
             or ActionCommandKind.Follow or ActionCommandKind.MoveToTarget or ActionCommandKind.Retreat
-            or ActionCommandKind.Flee or ActionCommandKind.Guard or ActionCommandKind.Idle or ActionCommandKind.ShootExplosive;
+            or ActionCommandKind.Flee or ActionCommandKind.Guard or ActionCommandKind.Idle or ActionCommandKind.ShootExplosive
+            or ActionCommandKind.PullLever;
 
-        private bool CanUseObservedAction(ActionSlot slot, int targetHash) => slot.execType != ActionExecType.Instant
-            || slot.paramId != (int)InstantAction.ShootExplosive || TrySelectExplosive(targetHash);
+        private bool CanUseObservedAction(ActionSlot slot, int targetHash)
+        {
+            if (slot.execType != ActionExecType.Instant) { return true; }
+            if (slot.paramId == (int)InstantAction.ShootExplosive) { return TrySelectExplosive(targetHash); }
+            if (slot.paramId == (int)InstantAction.PullLever) { return TrySelectLever(targetHash); }
+            return true;
+        }
 
         private bool TrySelectExplosive(int targetHash)
         {
@@ -545,6 +553,10 @@ namespace Game.Runtime
                 {
                     return new ActionDispatchResult(ActionDispatchStatus.Rejected);
                 }
+            }
+            else if (command.kind == ActionCommandKind.PullLever)
+            {
+                if (!TryStartLever(targetHash, target)) { return new ActionDispatchResult(ActionDispatchStatus.InvalidTarget); }
             }
             else if (command.kind is ActionCommandKind.Attack or ActionCommandKind.Cast)
             {
@@ -604,6 +616,7 @@ namespace Game.Runtime
             _instance = 0;
             _motion = ActionCommandKind.Unsupported;
             _motionTarget = default;
+            _lever = null;
         }
 
         internal void SkipEvaluation() => _modeTick++;

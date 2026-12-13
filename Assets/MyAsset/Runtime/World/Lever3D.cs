@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.Core;
+using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.Pool;
@@ -108,6 +109,34 @@ namespace Game.Runtime
                 catch (Exception exception) { Debug.LogException(exception, this); }
             }
             return true;
+        }
+
+        /// <summary>
+        /// 爆風の範囲にいる、指定した陣営の生きている個体を数える。遭遇の参加者でない個体も含め、
+        /// 同じ物理シーンの全員を空間表のサンプルから数える。
+        /// </summary>
+        internal static int CountActorsInBlast(List<(Vector3 center, float radiusSquared)> areas, CharacterBelong faction,
+            PhysicsScene world)
+        {
+            SoACharaDataDic data = GameManager.Data;
+            CharacterSpatialTable spatial = GameManager.Spatial;
+            if (areas == null || areas.Count == 0 || data == null || spatial == null) { return 0; }
+            int count = 0;
+            NativeArray<ActorRef>.ReadOnly actors = spatial.Actors;
+            NativeArray<ActorMotion3D>.ReadOnly motions = spatial.Motions;
+            NativeArray<ActorBody3D>.ReadOnly bodies = spatial.Bodies;
+            for (int slot = 0; slot < spatial.Count; slot++)
+            {
+                ActorMotion3D motion = motions[slot];
+                if (!motion.IsBodyEnabled || !data.TryGetValue(actors[slot].Hash, out int index)
+                    || data.GetCharacterResourcesByIndex(index).currentHp <= 0
+                    || data.GetCharacterFlagsByIndex(index).IsVanished
+                    || (data.GetCharacterFlagsByIndex(index).Belong & (CharacterBelong.Ally | CharacterBelong.Enemy)) != faction
+                    || !spatial.Scenes.TryGetScene(motion.sceneSlot, out _, out PhysicsScene actorWorld)
+                    || actorWorld != world) { continue; }
+                if (LeverUseLogic.IsInsideAny(bodies[slot].center, areas)) { count++; }
+            }
+            return count;
         }
 
         /// <summary>プレイヤーが調べるボタンを押したときに、調べる範囲の最も近いレバーを探す。</summary>
