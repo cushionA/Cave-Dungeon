@@ -98,7 +98,7 @@ MonoBehaviour:
   guardDamage: 20
   armorBreakValue: 20
   feature: 2
-  attackElement: 1
+  attackElement: 3
   isAutoChain: 0
   isChainEndPoint: 1
   inputWindow: 0

@@ -137,6 +137,19 @@ static int ComputeGuardDamage(DamageData data, ref GuardStats guard,
 
 `useEquipmentDamageSource` を有効にした3D技で正の基礎値を設定した場合は、各設定属性に参照元の攻撃補正を加える。Weapon は装備中の武器とコア、Shield は装備中の盾とコア、None はコアを直接加える。参照元が空欄ならその装備の補正は0。各装備の補正はDF-02と同じ式で、全装備と成長を反映した現在の能力値を使う。参照元以外の装備は直接の属性攻撃加算には入らない。全属性0または設定が無効なら前段の計算を使う。対象の防御と状態は命中時に読む。
 
+#### 技の能力値係数と属性（#310）
+
+技の `attributeScaling`（STR・DEX・INT の係数）は、正の基礎値を持つ技だけに効く。各設定属性の基礎値を、装備の攻撃補正と同じ式 `基礎値 × (1 + (STR係数×STR + DEX係数×DEX + INT係数×INT) / 100)` で伸ばしてから、上記の装備・成長補正を加える。係数が1つだけのときは `EquipmentStatCalculator.CalculateScaledAttack` と同じ端数処理になる。能力値は全装備と成長を反映した発動時の値（`SoACharaDataDic.GetAttributes`）を使う。全係数0なら基礎値をそのまま使う。全属性0の技では係数を使わず、エディタは警告を出す。[係数](../../Assets/MyAsset/Core/Damage/AttackAttributeScaling.cs)
+
+技の属性は基礎値から決める。正の基礎値を持つ属性の組み合わせが技の属性になり、`attackElement` 欄は編集できず、検証時に基礎値の属性へ揃える。全属性0の技では、ダメージはキャラクターの全属性の攻撃力を使い、技の属性は `attackElement` 欄の値を使う（エディタの概要に表示する）。技の属性はダメージ計算には使わず、属性ゲート、表示、`AttackMotionData.attackElement` を読む処理に渡す（`AttackInfo.ResolveAttackElement`）。
+
+#### 発動時に固定する値と命中時に読む値
+
+| 時点 | 値 |
+|---|---|
+| 発動（`Active` 開始） | 技の基礎値と能力値係数、攻撃側の能力値、装備・成長補正、攻撃側の状態効果倍率（AttackMultiplier）。結果は `AttackContext` に入り、後で装備や能力値が変わっても変わらない |
+| 命中 | 対象の属性防御と DefenseMultiplier、ガードのカット率、状況ボーナス、被ダメージ倍率と軽減 |
+
 技の設定は技定義から捕捉し、装備・成長補正と攻撃側の状態効果倍率は `Active` 開始時に固定する。その後は既存の技倍率と対象の属性防御で命中を計算する。弩の刺突8と装備補正、炎円の炎8とコア補正、技の属性設定が全て0の騎士の剣について、実際の命中とHPで違いを確認する。
 
 ## 状態異常システム

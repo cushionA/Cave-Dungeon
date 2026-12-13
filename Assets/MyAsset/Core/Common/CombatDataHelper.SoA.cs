@@ -9,7 +9,8 @@ namespace Game.Core
 
         public static bool TryCaptureAttack(int ownerHash, in AttackMotionData motion, in ElementalStatus authoredBase,
             SoACharaDataDic data, ActorRegistry actors, out AttackContext context,
-            EquipmentStore equipment = null, AttackEquipmentSource? equipmentDamageSource = null)
+            EquipmentStore equipment = null, AttackEquipmentSource? equipmentDamageSource = null,
+            AttackAttributeScaling attributeScaling = default)
         {
             context = default;
             if (data == null || actors == null || !actors.TryGet(ownerHash, out ActorRef owner)
@@ -17,15 +18,18 @@ namespace Game.Core
             ElementalStatus attack = data.GetCombatValues(ownerHash).attack;
             if (UsesAuthoredAttackChannels(authoredBase))
             {
+                // 技の基礎値に、発動時の能力値で技の係数を掛けてから装備の補正を加える。
+                StatModifier attributes = data.GetAttributes(ownerHash);
+                ElementalStatus scaledBase = attributeScaling.Apply(authoredBase, attributes);
                 if (equipmentDamageSource.HasValue && equipment != null)
                 {
-                    equipment.CaptureAttackBonuses(ownerHash, equipmentDamageSource.Value, data.GetAttributes(ownerHash),
+                    equipment.CaptureAttackBonuses(ownerHash, equipmentDamageSource.Value, attributes,
                         out ElementalStatus selectedBonus, out ElementalStatus coreBonus);
-                    attack = ComposeAuthoredAttack(authoredBase, selectedBonus, coreBonus, secondSign: 1);
+                    attack = ComposeAuthoredAttack(scaledBase, selectedBonus, coreBonus, secondSign: 1);
                 }
                 else
                 {
-                    attack = ComposeAuthoredAttack(authoredBase, attack, data.GetBaseAttack(ownerHash), secondSign: -1);
+                    attack = ComposeAuthoredAttack(scaledBase, attack, data.GetBaseAttack(ownerHash), secondSign: -1);
                 }
             }
 
@@ -33,6 +37,20 @@ namespace Game.Core
                 data.GetStatusEffects(ownerHash).AttackMultiplier, data.GetFlags(ownerHash).Belong,
                 motion.equipmentStatusEffects, motion.statusEffects, motion.targetPolicy.Resolve());
             return true;
+        }
+
+        /// <summary>正の値を持つ属性を属性フラグにまとめる。</summary>
+        public static Element ElementsOf(in ElementalStatus attack)
+        {
+            Element result = Element.None;
+            if (attack.slash > 0) { result |= Element.Slash; }
+            if (attack.strike > 0) { result |= Element.Strike; }
+            if (attack.pierce > 0) { result |= Element.Pierce; }
+            if (attack.fire > 0) { result |= Element.Fire; }
+            if (attack.thunder > 0) { result |= Element.Thunder; }
+            if (attack.light > 0) { result |= Element.Light; }
+            if (attack.dark > 0) { result |= Element.Dark; }
+            return result;
         }
 
         public static bool UsesAuthoredAttackChannels(in ElementalStatus attack)

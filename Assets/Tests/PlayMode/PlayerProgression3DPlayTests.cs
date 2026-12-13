@@ -518,6 +518,42 @@ namespace Game.Tests.PlayMode
             yield return null;
         }
 
+        [UnityTest]
+        public IEnumerator AttackCapture_WhenTechniqueScalesWithIntel_AddsAllocatedIntelToAuthoredBase()
+        {
+            CharacterActor3D knight = CreateActor("Knight", CharacterBelong.Ally, CharacterFeature.Player, Vector3.zero,
+                withProgression: true);
+            PlayerProgression3D growth = knight.GetComponent<PlayerProgression3D>();
+            yield return null;
+            int hash = knight.ObjectHash;
+            AttackMotionData motion = new AttackMotionData { motionValue = 1f, attackElement = Element.Fire };
+            ElementalStatus authored = new ElementalStatus { fire = 40 };
+            AttackAttributeScaling scaling = new AttackAttributeScaling { intelligence = 5f };
+
+            Assert.IsTrue(growth.TryAwardExploration("test-attack-intel-scaling", 108));
+            Assert.IsTrue(growth.TryAllocatePoint(StatType.Intel));
+            int intel = GameManager.Data.GetAttributes(hash).intel;
+            Assert.Greater(intel, 0);
+
+            Assert.IsTrue(CombatDataHelper.TryCaptureAttack(hash, motion, authored,
+                GameManager.Data, GameManager.Actors, out AttackContext plain));
+            Assert.IsTrue(CombatDataHelper.TryCaptureAttack(hash, motion, authored,
+                GameManager.Data, GameManager.Actors, out AttackContext scaled, null, null, scaling));
+
+            int expectedGain = EquipmentStatCalculator.CalculateScaledAttack(40, 5f, intel) - 40;
+            Assert.Greater(expectedGain, 0);
+            Assert.AreEqual(plain.AttackStats.fire + expectedGain, scaled.AttackStats.fire,
+                "技の基礎値だけが INT 係数で伸び、成長分などの加算は係数なしの時と同じ");
+            Assert.AreEqual(plain.AttackStats.slash, scaled.AttackStats.slash, "基礎値のない属性は変わらない");
+
+            int before = scaled.AttackStats.fire;
+            Assert.IsTrue(growth.TryAllocatePoint(StatType.Intel));
+            Assert.AreEqual(before, scaled.AttackStats.fire, "発動時に捕捉した値は後の能力値変更で変わらない");
+            Assert.IsTrue(CombatDataHelper.TryCaptureAttack(hash, motion, authored,
+                GameManager.Data, GameManager.Actors, out AttackContext recaptured, null, null, scaling));
+            Assert.Greater(recaptured.AttackStats.fire, before, "次の発動では上がった INT を読む");
+        }
+
         private CharacterActor3D CreateActor(string title, CharacterBelong belong, CharacterFeature feature, Vector3 position,
             bool withProgression = false)
         {

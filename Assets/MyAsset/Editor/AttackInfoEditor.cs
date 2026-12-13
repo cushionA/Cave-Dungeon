@@ -32,7 +32,7 @@ namespace Game.Editor
 
             string damageSummary = DescribeAttackPower(info);
             EditorGUILayout.HelpBox(
-                $"【{info.attackName}】 カテゴリ: {info.category} / 属性: {info.attackElement}\n" +
+                $"【{info.attackName}】 カテゴリ: {info.category} / 属性: {info.ResolveAttackElement()}\n" +
                 $"{damageSummary} / 技倍率: {info.damageMultiplier:F1}\n" +
                 $"モーション: {totalDuration:F2}s（予備{motion.preMotionDuration:F2} + " +
                 $"攻撃{motion.activeMotionDuration:F2} + 回復{motion.recoveryDuration:F2}）\n" +
@@ -53,7 +53,10 @@ namespace Game.Editor
             if (info.attack3D.shape == AttackShape3D.None) { return $"基礎設定値の合計: {info.baseDamage.Total}"; }
 
             ElementalStatus authored = info.baseDamage;
-            if (!CombatDataHelper.UsesAuthoredAttackChannels(authored)) { return "攻撃力: キャラクターの全属性"; }
+            if (!CombatDataHelper.UsesAuthoredAttackChannels(authored))
+            {
+                return "攻撃力: 基礎値が全属性0のため、キャラクターの全属性の攻撃力を使う（属性は攻撃属性欄）";
+            }
 
             string source = info.useEquipmentDamageSource
                 ? info.equipmentSource switch
@@ -64,7 +67,14 @@ namespace Game.Editor
                 }
                 : "全装備由来の導出済み補正";
             return $"設定基礎値: 斬 {authored.slash} / 打 {authored.strike} / 突 {authored.pierce} / "
-                + $"炎 {authored.fire} / 雷 {authored.thunder} / 聖 {authored.light} / 闇 {authored.dark}（{source}を設定属性に発動時に適用）";
+                + $"炎 {authored.fire} / 雷 {authored.thunder} / 聖 {authored.light} / 闇 {authored.dark}{DescribeScaling(info.attributeScaling)}"
+                + $"（{source}を設定属性に発動時に適用）";
+        }
+
+        private static string DescribeScaling(in AttackAttributeScaling scaling)
+        {
+            if (scaling.IsZero) { return string.Empty; }
+            return $" × (1 + (STR×{scaling.strength:0.##} + DEX×{scaling.dexterity:0.##} + INT×{scaling.intelligence:0.##}) / 100)";
         }
 
         private void ValidateAttackInfo(AttackInfo info)
@@ -79,6 +89,12 @@ namespace Game.Editor
                 && info.category != AttackCategory.Support)
             {
                 EditorGUILayout.HelpBox("baseDamage の合計が0です（Support以外では異常）。", MessageType.Warning);
+            }
+
+            if (!info.attributeScaling.IsZero && !CombatDataHelper.UsesAuthoredAttackChannels(info.baseDamage))
+            {
+                EditorGUILayout.HelpBox("能力値の係数は、正の基礎値を設定した技にだけ効きます（基礎値が全属性0）。",
+                    MessageType.Warning);
             }
 
             if (info.damageMultiplier <= 0)
