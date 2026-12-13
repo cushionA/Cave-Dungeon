@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -488,3 +489,81 @@ class PatternPrecisionTests(unittest.TestCase):
         rule = "CS-LIFECYCLE-DESTROYIMMEDIATE-001"
         code = "#if UNITY_EDITOR\nDestroyImmediate(a);\n#endif\nDestroyImmediate(b);\n"
         self.assertEqual([4], self.lines(rule, code))
+
+
+class LintHookPhaseTests(unittest.TestCase):
+    """PostToolUse の lint フックが、既定（error）で error の検出を exit 2 で差し戻すこと（#344）。"""
+
+    @staticmethod
+    def run_hook(script, payload, phase=None):
+        env = {key: value for key, value in os.environ.items() if key != "LINT_PHASE"}
+        if phase is not None:
+            env["LINT_PHASE"] = phase
+        stdin = payload if isinstance(payload, str) else json.dumps(payload)
+        return subprocess.run(
+            ["bash", script], input=stdin, cwd=REPO_ROOT, env=env,
+            capture_output=True, text=True, check=False,
+        )
+
+    @staticmethod
+    def edit(new_string, file_path="Assets/MyAsset/Core/Sample.cs"):
+        return {"tool_name": "Edit", "tool_input": {"file_path": file_path, "new_string": new_string}}
+
+    def test_error_findings_are_returned_to_claude_by_default(self):
+        for script in (".claude/hooks/lint-check.sh", ".claude/hooks/post-edit-dispatch.sh"):
+            with self.subTest(script=script):
+                result = self.run_hook(script, self.edit("var count = 1;\n"))
+                self.assertEqual(2, result.returncode, result.stderr)
+                self.assertIn("CS-STYLE-001", result.stderr)
+
+    def test_warn_phase_never_blocks(self):
+        for script in (".claude/hooks/lint-check.sh", ".claude/hooks/post-edit-dispatch.sh"):
+            with self.subTest(script=script):
+                result = self.run_hook(script, self.edit("var count = 1;\n"), phase="warn")
+                self.assertEqual(0, result.returncode, result.stderr)
+                self.assertIn("CS-STYLE-001", result.stderr)
+
+    def test_clean_edits_and_other_files_pass(self):
+        cases = (
+            self.edit("int count = 1;\n"),
+            self.edit("var count = 1;\n", file_path="docs/Sample.md"),
+        )
+        for payload in cases:
+            with self.subTest(payload=payload):
+                result = self.run_hook(".claude/hooks/post-edit-dispatch.sh", payload)
+                self.assertEqual(0, result.returncode, result.stderr)
+
+    def test_broken_hook_input_is_not_returned_to_claude(self):
+        result = self.run_hook(".claude/hooks/lint-check.sh", "{not json")
+        self.assertEqual(1, result.returncode, result.stderr)
+
+    def test_dispatcher_shows_lint_failures_without_returning_them_to_claude(self):
+        # lint 自体が失敗したときは差し戻さず（exit 2 ではなく）exit 1 で表示し、後続の案内も出す
+        payload = {"tool_name": "MultiEdit", "tool_input": {"file_path": "Assets/MyAsset/Core/Sample.cs", "edits": 5}}
+        result = self.run_hook(".claude/hooks/post-edit-dispatch.sh", payload)
+        self.assertEqual(1, result.returncode, result.stderr)
+        self.assertIn("consider running /run-tests", result.stdout)
+
+    def test_unexpected_exceptions_are_not_returned_to_claude(self):
+        # 想定外の形の入力で例外が出ても、error の検出（exit 2）として差し戻さない
+        for payload in ('{"tool_input": []}', '{"tool_input": {"file_path": 5, "new_string": 3}}'):
+            with self.subTest(payload=payload):
+                result = self.run_hook(".claude/hooks/lint-check.sh", payload)
+                self.assertEqual(1, result.returncode, result.stderr)
+                self.assertIn("INTERNAL ERROR", result.stderr)
+
+    def test_write_and_multi_edit_findings_are_returned_to_claude(self):
+        path = "Assets/MyAsset/Core/Sample.cs"
+        cases = (
+            {"tool_name": "Write", "tool_input": {"file_path": path, "content": "var count = 1;\n"}},
+            {"tool_name": "MultiEdit", "tool_input": {"file_path": path, "edits": [
+                {"old_string": "a", "new_string": "int ok = 1;\n"},
+                {"old_string": "b", "new_string": "var count = 1;\n"},
+            ]}},
+        )
+        for payload in cases:
+            with self.subTest(tool=payload["tool_name"]):
+                result = self.run_hook(".claude/hooks/post-edit-dispatch.sh", payload)
+                self.assertEqual(2, result.returncode, result.stderr)
+                self.assertIn("CS-STYLE-001", result.stderr)
+                self.assertIn("consider running /run-tests", result.stdout, "差し戻しても後続の案内は出す")

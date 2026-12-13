@@ -70,10 +70,15 @@ python3 tools/lint_check.py --phase warn --rule CS-PERF-NONALLOC-001 --diff orig
 
 | Phase | 環境変数 | 動作 | 用途 |
 |-------|---------|------|------|
-| **warn**（デフォルト、現行） | `LINT_PHASE=warn` または未設定 | findings を stderr に出力、PostToolUse は **常に exit 0** | 観察期間 / 学習段階。誤検知を集計し、必要なら `lint-patterns.json` を調整 |
-| **error**（昇格後） | `LINT_PHASE=error` | error severity の findings 検出時に **exit 1** で `asyncRewake` をトリガー、Claude に差し戻し | 規約違反コードを実際にブロックする運用 |
+| **error**（デフォルト、現行） | `LINT_PHASE=error` または未設定 | error severity の findings を検出すると、PostToolUse が **exit 2** で終わり、stderr が Claude に返る（差し戻し）。ツールは実行済みなので、Claude が続けて修正する | 規約違反コードを実際に差し戻す運用 |
+| **warn** | `LINT_PHASE=warn` | findings を stderr に出力するだけで、PostToolUse は **常に exit 0**（Claude には返らない） | 夜間バッチ、緊急退避 |
 
-**現行は warn フェーズ**（PR #47）。2026-12-08 の全ファイル調査で誤検知を調整し、昇格条件を満たした（[観察ログ](lint-observation-log.md)）。error 昇格（P11-T8）は [#344](https://github.com/cushionA/Cave-Dungeon/issues/344) で管理する。
+**現行は error フェーズ**（2026-12-13、[#344](https://github.com/cushionA/Cave-Dungeon/issues/344)）。2026-12-08 の全ファイル調査で誤検知を調整し、昇格条件を満たした（[観察ログ](lint-observation-log.md)）。
+
+- Claude Code の PostToolUse は、exit 2 のときだけ stderr を Claude に返す。exit 1 はユーザーへの表示だけで Claude には届かない。そのため `lint-check.sh` は `lint_check.py` の終了コード 1（error の検出）を 2 に変え、`post-edit-dispatch.sh` がそれを返す。
+- `lint_check.py` の終了コード 2（設定や hook 入力の誤り）は差し戻さず、exit 1（非ブロッキング）にする。想定外の例外も終了コード 2 にする（Python の既定の異常終了 1 を error の検出と取り違えないため）。それ以外の想定外の終了コードや、実行できる Python が見つからないときも、警告を出して exit 1 にする。`post-edit-dispatch.sh` は後続のフックを実行してから exit 1 で終わり、lint が動いていないことを利用者に表示する。
+- `Edit` / `MultiEdit` は差し替えた文字列だけを、`Write` はファイル全体を検査する。既存コードに残る `var`（CS-STYLE-001）や `_` 付きの `[SerializeField]`（CS-FIELD-002）を含む範囲を書き換えると差し戻される。そのときは書き換えた範囲で直す。直せない理由がある場合（シリアライズ名を変えられない等）は、ユーザーに伝えたうえで続ける。
+- 確認は `python3 -m unittest tools.test_lint_check` の `LintHookPhaseTests`。
 
 ### 昇格条件
 
@@ -112,15 +117,17 @@ P11-T8 で `LINT_PHASE=error` をデフォルト化する条件:
 
 ### 優先 3: phase=warn にロールバック（緊急退避）
 
-万一 error 昇格後に重大な誤検知でビルドが止まる場合、環境変数で即座に warn に戻せる:
+重大な誤検知で作業が進まない場合、環境変数で即座に warn に戻せる:
 
 ```bash
 # 一時的（このシェルセッションのみ）
 export LINT_PHASE=warn
 
-# 永続的（ロールバック相当）
-git revert <T8 PR の merge commit>
+# 永続的: 既定値を warn に戻す（#392 の merge commit を revert する）
+git revert -m 1 <#392 の merge commit>
 ```
+
+フックは `LINT_PHASE` が未設定なら error として動く。warn に戻すと、検出は表示されるが差し戻されない。
 
 ## 観察ログの記録方法
 
@@ -145,11 +152,11 @@ git revert <T8 PR の merge commit>
 ```
 [初期] PR #47 マージ (2026-04-25)
   ↓
-[現在] LINT_PHASE=warn (デフォルト) — 観察期間
-  ↓ 1 週間 + 誤検知 3 件以下
-[昇格] P11-T8 で LINT_PHASE=error をデフォルト化 (PR)
+[観察] LINT_PHASE=warn (デフォルト) — 観察期間
+  ↓ 1 週間 + 誤検知 3 件以下（2026-12-08 の全ファイル調査で充足）
+[昇格] P11-T8 で LINT_PHASE=error をデフォルト化 (2026-12-13, #344)
   ↓
-[運用] error 検出で PostToolUse exit 1 → Claude が修正を試みる
+[現在] error 検出で PostToolUse exit 2 → stderr が Claude に返り、Claude が修正する
 ```
 
 ## トラブルシューティング

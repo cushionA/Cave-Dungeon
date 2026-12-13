@@ -15,13 +15,30 @@ REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$REPO_ROOT"
 
 # ファイルパスを JSON から抽出（Python で）
-FILE_PATH=$(printf '%s' "$STDIN" | python -c \
-    'import sys, json; d=json.load(sys.stdin); print(d.get("tool_input",{}).get("file_path",""))' \
-    2>/dev/null || echo "")
+# 実行できる Python を選ぶ（python3 だけの Linux や、実行できない python3 スタブがある Windows に対応）
+PYTHON_BIN=""
+for candidate in python3 python; do
+    if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c '' >/dev/null 2>&1; then
+        PYTHON_BIN="$candidate"
+        break
+    fi
+done
+export PYTHON_BIN
+FILE_PATH=""
+if [ -z "$PYTHON_BIN" ]; then
+    # ファイルパスを読めないので、ファイルに応じたフックは動かない。最後に exit 1 で利用者に知らせる
+    echo "[post-edit] 実行できる Python が見つからないため、lint などのフックを実行していない" >&2
+else
+    FILE_PATH=$(printf '%s' "$STDIN" | "$PYTHON_BIN" -c \
+        'import sys, json; d=json.load(sys.stdin); print(d.get("tool_input",{}).get("file_path",""))' \
+        2>/dev/null || echo "")
+fi
 
-# 1. lint check（.cs ファイルのみ）
+# 1. lint check（.cs ファイルのみ）。exit 2（error の検出）は最後に返して Claude に差し戻す
+LINT_RC=0
 if [[ "$FILE_PATH" == *.cs ]]; then
-    printf '%s' "$STDIN" | bash .claude/hooks/lint-check.sh || true
+    printf '%s' "$STDIN" | bash .claude/hooks/lint-check.sh
+    LINT_RC=$?
 fi
 
 # 2. test-tip: 実装系 C# ファイル編集時に /run-tests を促す
@@ -37,4 +54,11 @@ if [[ "$FILE_PATH" == *pipeline-state.json ]]; then
     printf '%s' "$STDIN" | bash .claude/hooks/phase-boundary-commit.sh || true
 fi
 
+if [ "$LINT_RC" -eq 2 ]; then
+    exit 2
+fi
+# lint 自体の失敗（設定や入力の誤り、Python なし）は差し戻さず、exit 1 で利用者に表示する
+if [ "$LINT_RC" -ne 0 ] || [ -z "$PYTHON_BIN" ]; then
+    exit 1
+fi
 exit 0

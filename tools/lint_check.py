@@ -24,6 +24,7 @@ import json
 import re
 import subprocess
 import sys
+import traceback
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
@@ -613,5 +614,20 @@ def main() -> int:
         return handle_diff(args.diff, args.phase, patterns, args.fail_on_warning)
 
 
+def run() -> int:
+    """想定外の例外は終了コード 2（設定や入力の誤り）にする。
+
+    Python の既定の異常終了（1）は error の検出と同じ値なので、フックが差し戻してしまう。
+    """
+    try:
+        return main()
+    except SystemExit:
+        raise
+    except Exception:
+        traceback.print_exc()
+        print("INTERNAL ERROR: lint_check.py が想定外の例外で終了した", file=sys.stderr)
+        return 2
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run())
