@@ -35,7 +35,7 @@ namespace Game.Runtime
         private void OpenPause()
         {
             // 全体地図・戦闘準備・ほかの一時停止で時間が止まっているとき、会話中は開かない。
-            if (IsPaused || _editing || Time.timeScale <= 0f || ConversationState.IsActive || !CanOpenMenu()) { return; }
+            if (IsPaused || _editing || !(Time.timeScale > 0f) || ConversationState.IsActive || !CanOpenMenu()) { return; }
             if (!BindDocument() || !TryEnterMenuMap() || !_clock.TryPause(Time.timeScale)) { return; }
 
             Time.timeScale = 0f;
@@ -99,6 +99,15 @@ namespace Game.Runtime
             _pauseView.style.alignItems = Align.Center;
             _pauseView.style.justifyContent = Justify.Center;
             _pauseView.style.backgroundColor = new Color(0f, 0f, 0f, 0.6f);
+            // 背景をクリックしてフォーカスが外れても、Esc／B で再開できるように「再開」へ戻す。
+            _pauseView.RegisterCallback<PointerUpEvent>(_ =>
+            {
+                if (IsPaused && !_editing && !_config.IsOpen && _pauseResume != null
+                    && !(_pauseView.panel?.focusController.focusedElement is VisualElement focused && _pauseView.Contains(focused)))
+                {
+                    _pauseResume.Focus();
+                }
+            });
             _pauseView.RegisterCallback<NavigationCancelEvent>(evt =>
             {
                 if (!IsPaused || _editing || _config.IsOpen) { return; }
