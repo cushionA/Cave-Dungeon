@@ -33,6 +33,8 @@ namespace Game.Core
         public FlagManager Flags { get; }
         public ExpeditionAidUnlocks ExpeditionAid { get; }
         public ExpeditionPlaythrough Playthrough { get; }
+        /// <summary>スロットに保存する累計プレイ時間。</summary>
+        public ExpeditionPlayTime PlayTime { get; }
         public ExpeditionNextPlaythrough NextPlaythrough { get; }
         public CurrencyManager Currency { get; }
         public ShopStock ShopStock { get; }
@@ -56,6 +58,7 @@ namespace Game.Core
             Flags = new FlagManager();
             ExpeditionAid = new ExpeditionAidUnlocks(Flags);
             Playthrough = new ExpeditionPlaythrough();
+            PlayTime = new ExpeditionPlayTime();
             Currency = new CurrencyManager();
             ShopStock = new ShopStock();
             Inventory = new InventoryManager();
@@ -68,6 +71,7 @@ namespace Game.Core
             NextPlaythrough = new ExpeditionNextPlaythrough(Saves, Flags, Playthrough);
             Saves.RegisterDetached(Flags);
             Saves.RegisterDetached(Playthrough);
+            Saves.RegisterDetached(PlayTime);
             Saves.RegisterDetached(NextPlaythrough);
             Saves.RegisterDetached(Currency);
             Saves.RegisterDetached(ShopStock);

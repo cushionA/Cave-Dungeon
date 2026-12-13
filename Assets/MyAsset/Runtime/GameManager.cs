@@ -229,6 +229,8 @@ namespace Game.Runtime
 
         void ISimulationTickWorld.CompleteSimulationTick(float deltaTime)
         {
+            // 一時停止中（Time.timeScale = 0）は固定更新が走らないため、プレイ時間に数えない。
+            _core.PlayTime.Add(deltaTime);
             for (int i = 0; i < _simulationActors.Count; i++)
             {
                 ActorRef actor = _simulationActors[i];

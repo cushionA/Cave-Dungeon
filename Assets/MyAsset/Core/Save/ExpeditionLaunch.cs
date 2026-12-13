@@ -11,7 +11,7 @@ namespace Game.Core
     {
         [Newtonsoft.Json.JsonConstructor]
         public ExpeditionSlotSummary(ExpeditionSlotStatus status, int slotIndex = -1, string scenePath = null,
-            string savePointId = null, int cycleNumber = 0, string timestamp = null)
+            string savePointId = null, int cycleNumber = 0, string timestamp = null, long playTimeSeconds = -1)
         {
             Status = status;
             SlotIndex = slotIndex;
@@ -19,6 +19,7 @@ namespace Game.Core
             SavePointId = savePointId;
             CycleNumber = cycleNumber;
             Timestamp = timestamp;
+            PlayTimeSeconds = playTimeSeconds;
         }
 
         public ExpeditionSlotStatus Status { get; }
@@ -27,6 +28,11 @@ namespace Game.Core
         public string SavePointId { get; }
         public int CycleNumber { get; }
         public string Timestamp { get; }
+        /// <summary>累計プレイ時間（秒）。プレイ時間を記録する前のセーブでは -1。</summary>
+        // 項目のない旧形式の見出しを 0 秒と読まないよう、欠けている場合は -1 を入れる。
+        [System.ComponentModel.DefaultValue(-1L)]
+        [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Populate)]
+        public long PlayTimeSeconds { get; }
     }
 
     /// <summary>タイトルから再開するために検証した保存先とスロット。</summary>
@@ -111,8 +117,11 @@ namespace Game.Core
             bool valid = saved.entries.ContainsKey(ExpeditionCheckpoint.k_SaveId)
                 ? ExpeditionCheckpoint.TryReadDestination(saved, out scenePath, out savePointId)
                 : ExpeditionNextPlaythrough.TryReadStartScene(saved, out scenePath) && cycleNumber >= 2;
+            long playTimeSeconds = saved.entries.TryGetValue(ExpeditionPlayTime.k_SaveId, out object playTime)
+                && ExpeditionPlayTime.TryReadSeconds(playTime, out long seconds) ? seconds : -1;
             return valid
-                ? new ExpeditionSlotSummary(ExpeditionSlotStatus.Ready, saved.slotIndex, scenePath, savePointId, cycleNumber, saved.timestamp)
+                ? new ExpeditionSlotSummary(ExpeditionSlotStatus.Ready, saved.slotIndex, scenePath, savePointId, cycleNumber,
+                    saved.timestamp, playTimeSeconds)
                 : unavailable;
         }
 

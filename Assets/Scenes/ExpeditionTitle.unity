@@ -154,6 +154,9 @@ MonoBehaviour:
   supportedScenePaths:
   - Assets/Scenes/ExpeditionMock3DScene.unity
   saveFolder: ExpeditionMock3D
+  locationLabels:
+  - savePointId: expedition.mock.trailhead
+    label: "\u5751\u9053\u306E\u5165\u53E3"
   gameplayActions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}
   configStyles: {fileID: 0}
   configTemplate: {fileID: 0}
