@@ -369,6 +369,25 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void JudgmentRule_ResetActorLifetime_RestartsTheOwnersRuleChanceSequence()
+        {
+            RecordingBackend backend = new RecordingBackend();
+            using JudgmentLoop loop = CreateLoop(1, backend);
+            AIRuleChance injected = new AIRuleChance(2024);
+            loop.RuleChance = injected;
+            injected.Passes(50);
+
+            loop.ResetActorLifetime();
+
+            Assert.AreNotSame(injected, loop.RuleChance);
+            AIRuleChance expected = AIRuleChance.ForOwner(1);
+            for (int i = 0; i < 32; i++)
+            {
+                Assert.AreEqual(expected.Passes(50), loop.RuleChance.Passes(50), $"抽選 {i} 回目");
+            }
+        }
+
+        [Test]
         public void JudgmentRule_ActionRuleProbability_UnmatchedConditionDoesNotConsumeTheRoll()
         {
             RecordingBackend withUnmatched = new RecordingBackend();

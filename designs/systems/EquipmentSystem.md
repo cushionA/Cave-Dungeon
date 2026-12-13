@@ -37,7 +37,7 @@ Section: 1 — MVP
 
 `EquipmentHolder.Equip` は、装備の重量・能力フラグ・数値補正（`StatModifiers`）・命中時効果を装着時に写し取る。再計算と攻撃の補正はこの写しを読み、定義（`EquipmentDefinition` など）を後から変えても、外すまで反映しない。変えた定義を反映するには、同じ装備を付け直す（`Equip` に同じ装備を渡すと、写しを取り直して `OnUnequip`→`OnEquip` を呼ぶ）。
 
-`OnEquip` / `OnUnequip` は、スロットと写しを確定してから呼ぶ（前の装備の `OnUnequip`、新しい装備の `OnEquip` の順）。通知の中から同じ持ち主の装備を着脱する呼び出しと、その持ち主の登録解除は `InvalidOperationException` で拒否する。通知が例外で抜けても確定したスロットは戻さず、`EquipmentStore` は能力値をスロットに合わせてから例外を伝える（変更通知は出さない）。`OnEquipmentChanged` などの通知を受けてからの着脱は、従来どおりできる。
+`OnEquip` / `OnUnequip` は、スロットと写しを確定してから呼ぶ（前の装備の `OnUnequip`、新しい装備の `OnEquip` の順）。通知の中から同じ持ち主の装備を着脱する呼び出しと、その持ち主の登録解除は `InvalidOperationException` で拒否する。通知が例外で抜けても確定したスロットは戻さない。前の装備の `OnUnequip` が例外で抜けても、新しい装備の `OnEquip` は呼ぶ。`EquipmentStore` は能力値をスロットに合わせ、スロットが変わっていれば成功時と同じく `OnEquipmentChanged` を出してから例外を伝える（スロットが変わる前に拒否した場合は通知しない）。登録解除では、ある装備の `OnUnequip` が例外で抜けても残りのスロットを外し、最初の例外を伝える。`OnEquipmentChanged` などの通知を受けてからの着脱は、従来どおりできる。
 
 ## 3D回避速度の重量補正
 

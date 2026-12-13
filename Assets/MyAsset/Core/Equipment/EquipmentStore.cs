@@ -46,12 +46,18 @@ namespace Game.Core
             }
             _holders.Remove(ownerHash);
             Stats.Unregister(ownerHash);
-            holder.Unequip(EquipSlot.Weapon);
-            holder.Unequip(EquipSlot.Shield);
-            holder.Unequip(EquipSlot.Core);
+            // 1つの OnUnequip が例外で抜けても、残りのスロットを外してから最初の例外を伝える。
+            Exception failure = null;
+            UnequipForUnregister(holder, EquipSlot.Weapon, ref failure);
+            UnequipForUnregister(holder, EquipSlot.Shield, ref failure);
+            UnequipForUnregister(holder, EquipSlot.Core, ref failure);
             if (!_holders.ContainsKey(ownerHash))
             {
                 Stats.ClearEquipment(ownerHash);
+            }
+            if (failure != null)
+            {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
             }
         }
 
@@ -61,6 +67,7 @@ namespace Game.Core
         public IEquippable Equip(int ownerHash, IEquippable item)
         {
             EquipmentHolder holder = _holders[ownerHash];
+            int changeCount = holder.SlotChangeCount;
             IEquippable previous;
             try
             {
@@ -68,7 +75,7 @@ namespace Game.Core
             }
             catch
             {
-                RecalculateAfterFailedChange(ownerHash, holder);
+                PublishAfterFailedChange(ownerHash, holder, changeCount, item?.Slot ?? default);
                 throw;
             }
             if (!IsCurrentHolder(ownerHash, holder)) { return previous; }
@@ -81,6 +88,7 @@ namespace Game.Core
         public IEquippable Unequip(int ownerHash, EquipSlot slot)
         {
             EquipmentHolder holder = _holders[ownerHash];
+            int changeCount = holder.SlotChangeCount;
             IEquippable removed;
             try
             {
@@ -88,7 +96,7 @@ namespace Game.Core
             }
             catch
             {
-                RecalculateAfterFailedChange(ownerHash, holder);
+                PublishAfterFailedChange(ownerHash, holder, changeCount, slot);
                 throw;
             }
             if (removed != null && IsCurrentHolder(ownerHash, holder))
@@ -101,12 +109,28 @@ namespace Game.Core
         }
 
         /// <summary>
-        /// 着脱通知が例外で抜けても、スロットは確定済みのことがある。
-        /// 能力値をスロットに合わせてから例外を伝える（変更通知は出さない）。
+        /// 着脱通知が例外で抜けても、スロットは確定済みのことがある。能力値をスロットに合わせる。
+        /// スロットが変わっていれば、成功時と同じく変更通知も出してから例外を伝える。
         /// </summary>
-        private void RecalculateAfterFailedChange(int ownerHash, EquipmentHolder holder)
+        private void PublishAfterFailedChange(int ownerHash, EquipmentHolder holder, int changeCountBefore, EquipSlot slot)
         {
-            if (IsCurrentHolder(ownerHash, holder)) { Stats.Recalculate(ownerHash, false); }
+            if (!IsCurrentHolder(ownerHash, holder)) { return; }
+            Stats.Recalculate(ownerHash, false);
+            if (holder.SlotChangeCount == changeCountBefore) { return; }
+            _events?.FireEquipmentChanged(ownerHash, slot);
+            Stats.PublishChanges(ownerHash, holder);
+        }
+
+        private static void UnequipForUnregister(EquipmentHolder holder, EquipSlot slot, ref Exception failure)
+        {
+            try
+            {
+                holder.Unequip(slot);
+            }
+            catch (Exception exception)
+            {
+                failure ??= exception;
+            }
         }
 
         /// <summary>互換入口。恒久能力の原本と再導出はStatsが所有する。</summary>

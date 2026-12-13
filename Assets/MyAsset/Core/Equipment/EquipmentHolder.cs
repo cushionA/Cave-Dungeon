@@ -58,6 +58,7 @@ namespace Game.Core
         private EquippedEntry _core = EquippedEntry.Empty;
         private readonly int _ownerHash;
         private bool _isNotifying;
+        private int _slotChangeCount;
         private StatusEffectApplicationData[] _weaponCombinedEffects = Array.Empty<StatusEffectApplicationData>();
         private StatusEffectApplicationData[] _shieldCombinedEffects = Array.Empty<StatusEffectApplicationData>();
         private IReadOnlyList<StatusEffectApplicationData> _coreEffectView = Array.Empty<StatusEffectApplicationData>();
@@ -73,6 +74,9 @@ namespace Game.Core
 
         /// <summary>OnEquip / OnUnequip の通知中か。通知中の着脱は拒否される。</summary>
         public bool IsNotifying => _isNotifying;
+
+        /// <summary>スロットの中身を確定した回数。通知が例外で抜けたときに、スロットが変わったかを判別する。</summary>
+        internal int SlotChangeCount => _slotChangeCount;
 
         public EquipmentHolder(int ownerHash)
         {
@@ -118,6 +122,7 @@ namespace Game.Core
                     throw new ArgumentOutOfRangeException(nameof(item), $"Unknown EquipSlot: {item.Slot}");
             }
 
+            _slotChangeCount++;
             RebuildEffectSnapshots();
             Notify(previous, item);
             return previous;
@@ -155,6 +160,7 @@ namespace Game.Core
                     throw new ArgumentOutOfRangeException(nameof(slot), $"Unknown EquipSlot: {slot}");
             }
 
+            if (removed != null) { _slotChangeCount++; }
             RebuildEffectSnapshots();
             Notify(removed, null);
             return removed;
@@ -186,13 +192,20 @@ namespace Game.Core
             _isNotifying = true;
             try
             {
-                if (removed != null)
+                // スロットは確定済み。前の装備の OnUnequip が例外で抜けても、新しい装備の OnEquip は呼ぶ。
+                try
                 {
-                    removed.OnUnequip(_ownerHash);
+                    if (removed != null)
+                    {
+                        removed.OnUnequip(_ownerHash);
+                    }
                 }
-                if (added != null)
+                finally
                 {
-                    added.OnEquip(_ownerHash);
+                    if (added != null)
+                    {
+                        added.OnEquip(_ownerHash);
+                    }
                 }
             }
             finally

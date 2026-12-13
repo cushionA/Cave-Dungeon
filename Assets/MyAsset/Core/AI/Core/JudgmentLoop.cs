@@ -63,6 +63,8 @@ namespace Game.Core
             _targets = null;
             _currentTargetHash = 0;
             _targetJudgeTimer = _actionJudgeTimer = 0f;
+            // 主体が入れ替わるので、抽選の列も最初から始める。
+            _ruleChance = AIRuleChance.ForOwner(_ownerHash);
         }
 
         public bool UseObservation(AIObservationContext observation, AITargetRelations targets)

@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using Game.Core;
 using NUnit.Framework;
+using R3;
 
 namespace Game.Tests.EditMode
 {
@@ -167,6 +169,7 @@ namespace Game.Tests.EditMode
             Assert.AreSame(replacement, holder.Weapon);
             Assert.IsFalse(holder.HasCore);
             Assert.AreEqual(0, core.EquipCount);
+            Assert.AreEqual(1, replacement.EquipCount, "前の装備の通知が例外で抜けても、新しい装備の OnEquip は呼ぶ");
             Assert.IsFalse(holder.IsNotifying);
 
             weapon.UnequipCallback = null;
@@ -206,6 +209,66 @@ namespace Game.Tests.EditMode
             weapon.UnequipCallback = null;
             equipment.Equip(k_Owner, core);
             Assert.AreEqual(1, world.Actor.equipment.totalWeight);
+        }
+
+        [Test]
+        public void EquipmentSnapshot_PreviousOnUnequipThrows_CallsOnEquipAndPublishesChange()
+        {
+            World world = CreateWorld();
+            using GameEvents events = new GameEvents();
+            using EquipmentStore equipment = new EquipmentStore(events, world);
+            equipment.Register(k_Owner);
+            MutableItem first = new MutableItem { Slot = EquipSlot.Weapon, Weight = 2 };
+            MutableItem second = new MutableItem { Slot = EquipSlot.Weapon, Weight = 5 };
+            equipment.Equip(k_Owner, first);
+            first.UnequipCallback = _ => throw new FormatException("broken unequip");
+            List<(int ownerHash, EquipSlot slot)> changes = new List<(int ownerHash, EquipSlot slot)>();
+            using IDisposable subscription = events.OnEquipmentChanged.Subscribe(change => changes.Add(change));
+
+            Assert.Throws<FormatException>(() => equipment.Equip(k_Owner, second));
+
+            Assert.AreSame(second, equipment.GetHolder(k_Owner).Weapon);
+            Assert.AreEqual(1, second.EquipCount);
+            Assert.AreEqual(5, world.Actor.equipment.totalWeight);
+            CollectionAssert.AreEqual(new[] { (k_Owner, EquipSlot.Weapon) }, changes,
+                "スロットが変わったので、例外でも変更通知を出す");
+        }
+
+        [Test]
+        public void EquipmentSnapshot_RejectedEquip_DoesNotPublishChange()
+        {
+            World world = CreateWorld();
+            using GameEvents events = new GameEvents();
+            using EquipmentStore equipment = new EquipmentStore(events, world);
+            equipment.Register(k_Owner);
+            List<(int ownerHash, EquipSlot slot)> changes = new List<(int ownerHash, EquipSlot slot)>();
+            using IDisposable subscription = events.OnEquipmentChanged.Subscribe(change => changes.Add(change));
+
+            Assert.Throws<ArgumentNullException>(() => equipment.Equip(k_Owner, null));
+
+            Assert.IsEmpty(changes, "スロットが変わっていなければ変更通知は出さない");
+        }
+
+        [Test]
+        public void EquipmentSnapshot_UnregisterWhenOnUnequipThrows_RemovesEverySlotThenRethrows()
+        {
+            World world = CreateWorld();
+            using EquipmentStore equipment = new EquipmentStore(world: world);
+            equipment.Register(k_Owner);
+            MutableItem weapon = new MutableItem { Slot = EquipSlot.Weapon, Weight = 2 };
+            MutableItem shield = new MutableItem { Slot = EquipSlot.Shield, Weight = 3 };
+            MutableItem core = new MutableItem { Slot = EquipSlot.Core, Weight = 1 };
+            equipment.Equip(k_Owner, weapon);
+            equipment.Equip(k_Owner, shield);
+            equipment.Equip(k_Owner, core);
+            weapon.UnequipCallback = _ => throw new FormatException("broken unequip");
+
+            Assert.Throws<FormatException>(() => equipment.Unregister(k_Owner));
+
+            Assert.AreEqual(1, weapon.UnequipCount);
+            Assert.AreEqual(1, shield.UnequipCount, "武器の通知が失敗しても盾を外す");
+            Assert.AreEqual(1, core.UnequipCount, "武器の通知が失敗してもコアを外す");
+            Assert.Throws<KeyNotFoundException>(() => equipment.GetHolder(k_Owner));
         }
     }
 }

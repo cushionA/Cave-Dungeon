@@ -133,12 +133,12 @@ namespace Game.Core
         public AIObservedActionPolicy(in AIMode mode) => _mode = new AICompiledMode(mode);
 
         /// <summary>
-        /// 発動確率は <paramref name="chance"/> で抽選する。判断の主体ごとに1つ渡す。
-        /// 省略時は0%のルールだけを外し、それ以外は条件が成立すれば選ぶ。
+        /// 発動確率は <paramref name="chance"/> で抽選する。判断の主体ごとに1つ渡し、主体が続く間は使い回す。
         /// </summary>
         public bool TryChoose(AIObservationContext observation, ActorRef owner, out ActionSlot action,
-            AIRuleChance chance = null)
+            AIRuleChance chance)
         {
+            if (chance == null) { throw new ArgumentNullException(nameof(chance)); }
             action = default;
             if (!observation.Contains(owner)) { return false; }
 
