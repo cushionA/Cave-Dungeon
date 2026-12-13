@@ -76,7 +76,7 @@ python3 tools/lint_check.py --phase warn --rule CS-PERF-NONALLOC-001 --diff orig
 **現行は error フェーズ**（2026-12-13、[#344](https://github.com/cushionA/Cave-Dungeon/issues/344)）。2026-12-08 の全ファイル調査で誤検知を調整し、昇格条件を満たした（[観察ログ](lint-observation-log.md)）。
 
 - Claude Code の PostToolUse は、exit 2 のときだけ stderr を Claude に返す。exit 1 はユーザーへの表示だけで Claude には届かない。そのため `lint-check.sh` は `lint_check.py` の終了コード 1（error の検出）を 2 に変え、`post-edit-dispatch.sh` がそれを返す。
-- `lint_check.py` の終了コード 2（設定や hook 入力の誤り）は差し戻さず、exit 1（非ブロッキング）にする。
+- `lint_check.py` の終了コード 2（設定や hook 入力の誤り）は差し戻さず、exit 1（非ブロッキング）にする。想定外の例外も終了コード 2 にする（Python の既定の異常終了 1 を error の検出と取り違えないため）。それ以外の想定外の終了コードや、実行できる Python が見つからないときも、警告を出して exit 1 にする。
 - `Edit` / `MultiEdit` は差し替えた文字列だけを、`Write` はファイル全体を検査する。既存コードに残る `var`（CS-STYLE-001）や `_` 付きの `[SerializeField]`（CS-FIELD-002）を含む範囲を書き換えると差し戻される。そのときは書き換えた範囲で直す。直せない理由がある場合（シリアライズ名を変えられない等）は、ユーザーに伝えたうえで続ける。
 - 確認は `python3 -m unittest tools.test_lint_check` の `LintHookPhaseTests`。
 

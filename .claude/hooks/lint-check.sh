@@ -17,7 +17,18 @@ cd "$REPO_ROOT"
 
 PHASE="${LINT_PHASE:-error}"
 
-PYTHON_BIN="$(command -v python3 || command -v python || echo python)"
+# 実行できる Python を選ぶ（python3 だけの Linux や、実行できない python3 スタブがある Windows に対応）
+PYTHON_BIN=""
+for candidate in python3 python; do
+    if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c '' >/dev/null 2>&1; then
+        PYTHON_BIN="$candidate"
+        break
+    fi
+done
+if [ -z "$PYTHON_BIN" ]; then
+    echo "[lint-check] 実行できる Python が見つからないため lint を検査していない" >&2
+    exit 1
+fi
 "$PYTHON_BIN" tools/lint_check.py --hook-stdin --phase "$PHASE"
 RC=$?
 
@@ -28,5 +39,8 @@ fi
 case "$RC" in
     1) exit 2 ;;  # error の検出 → Claude に差し戻す
     2) exit 1 ;;  # 設定・入力の誤り → 差し戻さない
-    *) exit 0 ;;  # 0: 検出なし、3: .cs 以外
+    0|3) exit 0 ;;  # 0: 検出なし、3: .cs 以外
+    *)
+        echo "[lint-check] lint_check.py が想定外の終了コード $RC で終わった（検査結果は不明）" >&2
+        exit 1 ;;
 esac

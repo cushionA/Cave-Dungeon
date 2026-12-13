@@ -536,3 +536,27 @@ class LintHookPhaseTests(unittest.TestCase):
     def test_broken_hook_input_is_not_returned_to_claude(self):
         result = self.run_hook(".claude/hooks/lint-check.sh", "{not json")
         self.assertEqual(1, result.returncode, result.stderr)
+
+    def test_unexpected_exceptions_are_not_returned_to_claude(self):
+        # 想定外の形の入力で例外が出ても、error の検出（exit 2）として差し戻さない
+        for payload in ('{"tool_input": []}', '{"tool_input": {"file_path": 5, "new_string": 3}}'):
+            with self.subTest(payload=payload):
+                result = self.run_hook(".claude/hooks/lint-check.sh", payload)
+                self.assertEqual(1, result.returncode, result.stderr)
+                self.assertIn("INTERNAL ERROR", result.stderr)
+
+    def test_write_and_multi_edit_findings_are_returned_to_claude(self):
+        path = "Assets/MyAsset/Core/Sample.cs"
+        cases = (
+            {"tool_name": "Write", "tool_input": {"file_path": path, "content": "var count = 1;\n"}},
+            {"tool_name": "MultiEdit", "tool_input": {"file_path": path, "edits": [
+                {"old_string": "a", "new_string": "int ok = 1;\n"},
+                {"old_string": "b", "new_string": "var count = 1;\n"},
+            ]}},
+        )
+        for payload in cases:
+            with self.subTest(tool=payload["tool_name"]):
+                result = self.run_hook(".claude/hooks/post-edit-dispatch.sh", payload)
+                self.assertEqual(2, result.returncode, result.stderr)
+                self.assertIn("CS-STYLE-001", result.stderr)
+                self.assertIn("consider running /run-tests", result.stdout, "差し戻しても後続の案内は出す")

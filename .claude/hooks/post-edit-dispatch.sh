@@ -15,8 +15,18 @@ REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$REPO_ROOT"
 
 # ファイルパスを JSON から抽出（Python で）
-# python3 だけの環境（Linux の CI など）でも動くようにする
-PYTHON_BIN="$(command -v python3 || command -v python || echo python)"
+# 実行できる Python を選ぶ（python3 だけの Linux や、実行できない python3 スタブがある Windows に対応）
+PYTHON_BIN=""
+for candidate in python3 python; do
+    if command -v "$candidate" >/dev/null 2>&1 && "$candidate" -c '' >/dev/null 2>&1; then
+        PYTHON_BIN="$candidate"
+        break
+    fi
+done
+if [ -z "$PYTHON_BIN" ]; then
+    echo "[post-edit] 実行できる Python が見つからないため、lint などのフックを実行していない" >&2
+    exit 1
+fi
 FILE_PATH=$(printf '%s' "$STDIN" | "$PYTHON_BIN" -c \
     'import sys, json; d=json.load(sys.stdin); print(d.get("tool_input",{}).get("file_path",""))' \
     2>/dev/null || echo "")
