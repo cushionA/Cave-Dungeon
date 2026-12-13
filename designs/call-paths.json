@@ -16521,6 +16521,53 @@
     }
   },
   {
+    "feature": "ExpeditionCheckpoint_SaveAndResume",
+    "path": {
+      "key": "migrate-older-save-file-before-restore",
+      "title": "旧版のセーブを現在の版に変換してから復元し、新しい版のセーブは読み込まない",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveDataStore.cs",
+          "symbol": "SaveDataStore.ReadFromDisk",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveDataStore.cs",
+          "symbol": "SaveDataStore.DeserializeSlotText / UpgradeFileData",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveFileMigrator.cs",
+          "symbol": "SaveFileMigrator.TryUpgrade",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/ISaveFileMigration.cs",
+          "symbol": "ISaveFileMigration.Migrate",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveDataStore.ExpeditionSummary.cs",
+          "symbol": "SaveDataStore.TryReadSummaryFile / TryReadBodyVersion",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveDataStore.cs",
+          "symbol": "SaveDataStore.SerializeSlot",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/SaveFileMigratorTests.cs",
+        "Assets/Tests/EditMode/Integration_SaveDataStoreMigrationTests.cs"
+      ],
+      "notes": "版の欄がない旧ファイルは版1として読む。旧版は型に変換する前のJSONに移行処理を順に適用し、次の保存で現在の版に書き戻す。読み込みだけではファイルを書き換えない。ゲームより新しい版と移行処理の失敗は読み込み失敗として扱い、.bak を試す。タイトルの要約は本文の版が現在の版のときだけ見出しを使い、それ以外はロードと同じ検証に回す。現在の版は1で、移行処理はまだない（#338）。Unityでは未実行。"
+    }
+  },
+  {
     "feature": "ExpeditionCheckpoint_Retry3D",
     "path": {
       "key": "release-stale-retry-reservation-at-title",

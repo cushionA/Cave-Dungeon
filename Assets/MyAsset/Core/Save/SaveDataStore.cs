@@ -36,15 +36,27 @@ namespace Game.Core
 
         private readonly string _basePath;
         private readonly string _savesDir;
+        private readonly SaveFileMigrator _migrator;
 
         /// <summary>
         /// コンストラクタ。basePath配下に saves/ ディレクトリを作成する。
         /// </summary>
-        public SaveDataStore(string basePath)
+        public SaveDataStore(string basePath) : this(basePath, SaveFileMigrator.Default)
+        {
+        }
+
+        /// <summary>
+        /// 版の移行処理を指定するコンストラクタ。書き出す版は migrator.CurrentVersion になる。
+        /// </summary>
+        public SaveDataStore(string basePath, SaveFileMigrator migrator)
         {
             _basePath = basePath;
             _savesDir = Path.Combine(_basePath, "saves");
+            _migrator = migrator ?? throw new ArgumentNullException(nameof(migrator));
         }
+
+        /// <summary>このストアが書き出す版。</summary>
+        public int CurrentVersion => _migrator.CurrentVersion;
 
         /// <summary>SaveSlotDataをJSONファイルとしてディスクに書き出す。
         /// アトミック書き込み: .tmp に本体を書く → File.Replace で filePath を置換 + 旧ファイルを .bak に退避。
@@ -105,11 +117,11 @@ namespace Game.Core
             else { File.Move(tempPath, filePath); }
         }
 
-        private static string SerializeSlot(SaveSlotData slotData)
+        private string SerializeSlot(SaveSlotData slotData)
         {
             SaveFileData fileData = new SaveFileData
             {
-                version = k_CurrentVersion,
+                version = _migrator.CurrentVersion,
                 slotIndex = slotData.slotIndex,
                 timestamp = slotData.timestamp,
                 entries = new Dictionary<string, SaveEntryData>()
@@ -256,7 +268,7 @@ namespace Game.Core
             return slot;
         }
 
-        private static SaveSlotData DeserializeSlotText(string fileJson, out string errorMessage)
+        private SaveSlotData DeserializeSlotText(string fileJson, out string errorMessage)
         {
             errorMessage = null;
             if (string.IsNullOrWhiteSpace(fileJson))
@@ -280,6 +292,16 @@ namespace Game.Core
             {
                 errorMessage = "JSONパース結果がnull";
                 return null;
+            }
+
+            // 現在の版はそのまま使う。旧版は JSON のまま変換してから、新しい版は変換せずに失敗とする。
+            if (SaveFileMigrator.NormalizeVersion(fileData.version) != _migrator.CurrentVersion)
+            {
+                fileData = UpgradeFileData(fileJson, fileData.version, out errorMessage);
+                if (fileData == null)
+                {
+                    return null;
+                }
             }
 
             // 必須フィールド検証 (entriesがnullなら壊れていると判断)
@@ -336,6 +358,49 @@ namespace Game.Core
             }
 
             return slotData;
+        }
+
+        private SaveFileData UpgradeFileData(string fileJson, int fileVersion, out string errorMessage)
+        {
+            JObject file;
+            try
+            {
+                // 日付らしい文字列を DateTime に変えず、書かれたとおりに移行処理へ渡す。
+                using (JsonTextReader reader = new JsonTextReader(new StringReader(fileJson)))
+                {
+                    reader.DateParseHandling = DateParseHandling.None;
+                    file = JObject.Load(reader);
+                }
+            }
+            catch (Exception ex)
+            {
+                errorMessage = $"JSONパース例外: {ex.Message}";
+                return null;
+            }
+
+            if (!_migrator.TryUpgrade(file, fileVersion, out errorMessage))
+            {
+                return null;
+            }
+
+            SaveFileData upgraded;
+            try
+            {
+                upgraded = file.ToObject<SaveFileData>();
+            }
+            catch (Exception ex)
+            {
+                errorMessage = $"移行後のデータを読み取れません: {ex.Message}";
+                return null;
+            }
+
+            if (upgraded == null || upgraded.entries == null)
+            {
+                errorMessage = "移行後の必須フィールド 'entries' がnull";
+                return null;
+            }
+
+            return upgraded;
         }
 
         /// <summary>

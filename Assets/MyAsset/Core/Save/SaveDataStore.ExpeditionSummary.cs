@@ -15,6 +15,7 @@ namespace Game.Core
         private const int k_HashDigits = 16;
         private const int k_IndexReadSize = 8192;
         private const ulong k_HashSeed = 14695981039346656037UL;
+        private const string k_VersionPrefix = "\"version\": ";
 
         private readonly Dictionary<string, (ulong hash, bool readable, ExpeditionSlotSummary summary)> _summaries = new();
         private static readonly int s_MetadataStart = k_IndexStart.Length + k_HashDigits + k_IndexField.Length;
@@ -82,7 +83,13 @@ namespace Game.Core
                 {
                     int lineEnd = first.IndexOf('\n');
                     int comma = lineEnd > 0 && first[lineEnd - 1] == '\r' ? lineEnd - 2 : lineEnd - 1;
-                    if (comma > s_MetadataStart && first[comma] == ',') { metadata = new string(buffer, s_MetadataStart, comma - s_MetadataStart); }
+                    // 本文の版が現在の版でなければ、要約を使わずロードと同じ検証（移行・新しい版の拒否）に回す。
+                    if (comma > s_MetadataStart && first[comma] == ','
+                        && TryReadBodyVersion(first.Slice(lineEnd + 1), out int bodyVersion)
+                        && SaveFileMigrator.NormalizeVersion(bodyVersion) == _migrator.CurrentVersion)
+                    {
+                        metadata = new string(buffer, s_MetadataStart, comma - s_MetadataStart);
+                    }
                 }
                 while ((count = reader.Read(buffer, 0, buffer.Length)) > 0)
                 {
@@ -134,6 +141,22 @@ namespace Game.Core
                 && source.Slice(k_IndexStart.Length + k_HashDigits).StartsWith(k_IndexField.AsSpan(), StringComparison.Ordinal)
                 && ulong.TryParse(source.Slice(k_IndexStart.Length, k_HashDigits), NumberStyles.HexNumber,
                     CultureInfo.InvariantCulture, out hash);
+        }
+
+        // 要約の次の行に書かれる本文先頭の `"version": N,` を読む。形が違えば false（完全な検証に回る）。
+        private static bool TryReadBodyVersion(ReadOnlySpan<char> body, out int version)
+        {
+            version = 0;
+            int lineEnd = body.IndexOf('\n');
+            if (lineEnd < 0) { return false; }
+            ReadOnlySpan<char> line = body.Slice(0, lineEnd).Trim();
+            ReadOnlySpan<char> prefix = k_VersionPrefix.AsSpan();
+            if (!line.StartsWith(prefix, StringComparison.Ordinal) || line.Length < prefix.Length + 2 || line[line.Length - 1] != ',')
+            {
+                return false;
+            }
+            return int.TryParse(line.Slice(prefix.Length, line.Length - prefix.Length - 1), NumberStyles.None,
+                CultureInfo.InvariantCulture, out version);
         }
 
         private static bool TryDecodeSummary(string metadata, out ExpeditionSlotSummary summary)
