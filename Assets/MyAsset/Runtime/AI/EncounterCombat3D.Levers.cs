@@ -60,7 +60,11 @@ namespace Game.Runtime
             if (!arrived) { return true; }
 
             // 引く直前にも、相手だけが範囲にいることを確かめる。
-            if (WouldHitOnlyOpponents(lever, faction, owner)) { lever.TryPull(actor, requireOperationPoint: true); }
+            // 引けなかったときは、同じ地点で立ち止まり続けず、しばらく通常の行動に戻る。
+            if (!WouldHitOnlyOpponents(lever, faction, owner) || !lever.TryPull(actor, requireOperationPoint: true))
+            {
+                _leverRetryAt[owner] = Time.fixedTime + k_LeverRetryDelay;
+            }
             ReleaseLever(lever, owner);
             move = Vector3.zero;
             jumpPressed = false;
