@@ -15,7 +15,7 @@ using MouseButton = UnityEngine.InputSystem.LowLevel.MouseButton;
 
 namespace Game.Tests.PlayMode
 {
-    public sealed class ConsumableBeltPanel3DPlayTests
+    public sealed partial class ConsumableBeltPanel3DPlayTests
     {
         private const int k_Potion = 0;
         private const int k_Unowned = 1;
@@ -28,6 +28,8 @@ namespace Game.Tests.PlayMode
         [UnityTearDown]
         public IEnumerator TearDown()
         {
+            Time.timeScale = 1f;
+            ConversationState.End();
             if (_hud != null) { Object.Destroy(_hud); }
             if (_knight != null) { Object.Destroy(_knight); }
             foreach (Object asset in _assets) { Object.Destroy(asset); }
@@ -196,7 +198,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator BeltPanel_MenuOpensFromKeyboardAndGamepad_AndRequiresTheCurrentGameplayMap()
+        public IEnumerator PauseMenu_OpensFromKeyboardAndGamepad_AndRequiresTheCurrentGameplayMap()
         {
             TestSceneHelper.Cleanup();
             yield return null;
@@ -221,30 +223,38 @@ namespace Game.Tests.PlayMode
             input.SwitchCurrentActionMap("UI");
             input.SwitchCurrentActionMap("Player");
             yield return null;
-            Assert.AreEqual(DisplayStyle.None, root.Q("consumable-belt-editor").style.display.value);
+            Assert.IsNull(root.Q("pause-menu"), "操作表が切り替わった入力では開かない");
+            Assert.AreEqual(1f, Time.timeScale);
 
             TapMenu(keyboard, new KeyboardState(Key.Escape), new KeyboardState());
             yield return null;
+            Assert.IsTrue(panel.IsPaused);
             Assert.AreEqual("UI", input.currentActionMap.name);
-            Assert.AreEqual(DisplayStyle.Flex, root.Q("consumable-belt-editor").style.display.value);
-            CancelFromSlot(root);
+            Assert.AreEqual(0f, Time.timeScale, "ポーズ中は時間を止める");
+            Assert.AreEqual(DisplayStyle.Flex, root.Q("pause-menu").style.display.value);
+            Assert.AreEqual(DisplayStyle.None, root.Q("consumable-belt-editor").style.display.value, "Esc でベルト編集を直接開かない");
+            Cancel(root.Q<Button>("pause-resume"));
+            Assert.IsFalse(panel.IsPaused);
             Assert.AreEqual("Player", input.currentActionMap.name);
-            Assert.AreEqual(DisplayStyle.None, root.Q("consumable-belt-editor").style.display.value);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsNull(root.Q("pause-menu"));
 
             input.SwitchCurrentControlScheme("Gamepad", gamepad);
             panel.enabled = false;
             TapMenu(gamepad, new GamepadState().WithButton(GamepadButton.Start), new GamepadState());
             yield return null;
             Assert.AreEqual("Player", input.currentActionMap.name);
-            Assert.IsNull(root.Q("consumable-belt-editor"));
+            Assert.IsNull(root.Q("pause-menu"));
 
             panel.enabled = true;
             TapMenu(gamepad, new GamepadState().WithButton(GamepadButton.Start), new GamepadState());
             yield return null;
             Assert.AreEqual("UI", input.currentActionMap.name);
-            Assert.AreEqual(DisplayStyle.Flex, root.Q("consumable-belt-editor").style.display.value);
-            CancelFromSlot(root);
+            Assert.AreEqual(DisplayStyle.Flex, root.Q("pause-menu").style.display.value);
+            Assert.AreEqual(0f, Time.timeScale);
+            Submit(root.Q<Button>("pause-resume"));
             Assert.AreEqual("Player", input.currentActionMap.name);
+            Assert.AreEqual(1f, Time.timeScale);
         }
 
         [UnityTest]
@@ -381,12 +391,14 @@ namespace Game.Tests.PlayMode
             InputSystem.Update();
         }
 
-        private static void CancelFromSlot(VisualElement root)
+        private static void CancelFromSlot(VisualElement root) => Cancel(root.Q<Button>("consumable-belt-slot-0"));
+
+        private static void Cancel(VisualElement target)
         {
-            Button slot = root.Q<Button>("consumable-belt-slot-0");
+            Assert.IsNotNull(target);
             using NavigationCancelEvent cancel = NavigationCancelEvent.GetPooled();
-            cancel.target = slot;
-            slot.SendEvent(cancel);
+            cancel.target = target;
+            target.SendEvent(cancel);
         }
 
         private static void SetField(Object target, string name, object value)
