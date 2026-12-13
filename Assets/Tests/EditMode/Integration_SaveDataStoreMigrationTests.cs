@@ -15,7 +15,7 @@ namespace Game.Tests.EditMode
     /// 結合テスト 3 観点:
     /// 1. 既存ロジック呼び出し: 旧版のファイルを移行してから、既存の型復元（SaveTypeRegistry 経由）と .bak への切り替えに乗せる
     /// 2. 状態シーケンス: 旧版の読み込み → 保存で現在の版に書き戻る。読み込みだけではファイルを書き換えない
-    /// 3. 境界・不変条件: 新しい版のファイルは読み込まず、上書きもしない。タイトルの要約も本体の読み込みと同じ判定になる
+    /// 3. 境界・不変条件: 新しい版のファイルは読み込まず、読み込みでは書き換えない。タイトルでは空きにも再開可能にもならない
     /// </summary>
     public sealed class Integration_SaveDataStoreMigrationTests
     {
@@ -101,7 +101,7 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void SaveDataStoreMigration_WhenFileIsNewerThanTheGame_FallsBackToBackupWithoutOverwriting()
+        public void SaveDataStoreMigration_WhenFileIsNewerThanTheGame_FallsBackToBackupWithoutRewritingOnRead()
         {
             SaveSlotData older = new SaveSlotData(0);
             older.entries["hp"] = 10;
@@ -117,7 +117,7 @@ namespace Game.Tests.EditMode
 
             Assert.IsNotNull(restored);
             Assert.AreEqual(10, Convert.ToInt32(restored.entries["hp"]), "新しい版は読まず、旧版の .bak を使う");
-            Assert.AreEqual(newerContents, File.ReadAllText(SlotFile(0)), "新しい版のファイルを書き換えない");
+            Assert.AreEqual(newerContents, File.ReadAllText(SlotFile(0)), "読み込みでは新しい版のファイルを書き換えない");
         }
 
         [Test]
@@ -168,6 +168,7 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(ExpeditionSlotStatus.Ready, Summary(_v3Store).Status);
             Assert.AreEqual(ExpeditionSlotStatus.Unavailable, Summary(_v1Store).Status,
                 "新しい版の要約を、読み込めないスロットに表示しない");
+            // 空き（Empty）ではないため、タイトルの新規開始でも再開でも選べず、古いゲームが上書きすることはない。
             Assert.AreEqual(ExpeditionSlotStatus.Unavailable, Slot(_v1Store).Status);
         }
 
