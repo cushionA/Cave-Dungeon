@@ -104,7 +104,10 @@ namespace Game.Runtime
         private VisualElement _root;
         private VisualElement _bossPanel, _bossHp;
         private PartyMember _knightRow, _sisterRow;
-        private Label _currency, _cooperation, _order, _boss;
+        private const double k_TacticNoticeSeconds = 2d;
+
+        private Label _currency, _cooperation, _order, _tactic, _boss;
+        private (double time, string text)? _tacticNotice;
         private int? _balance;
         private BroadcastAction? _selection;
         private (int id, int seconds)? _cooldown;
@@ -132,6 +135,7 @@ namespace Game.Runtime
                     _currency = root.Q<Label>("hud-currency");
                     _cooperation = root.Q<Label>("hud-cooperation");
                     _order = root.Q<Label>("hud-order");
+                    _tactic = root.Q<Label>("hud-tactic");
                     _boss = root.Q<Label>("hud-boss");
                     _bossPanel = root.Q("hud-boss-panel");
                     _bossHp = root.Q("hud-boss-hp");
@@ -139,6 +143,7 @@ namespace Game.Runtime
                     _selection = null;
                     _cooldown = null;
                     _bossStatus = null;
+                    _tacticNotice = null;
                 }
             }
             if (root == null || _knight == null || player == null) { return; }
@@ -155,6 +160,7 @@ namespace Game.Runtime
                 _order.text = $"号令　{GroupBattleHud3D.OrderName(order)}";
             }
             RefreshCooperation(companion);
+            RefreshTacticNotice();
             RefreshBoss();
         }
 
@@ -169,6 +175,18 @@ namespace Game.Runtime
             _cooldown = (id, seconds);
             string name = _loadout.FindCooperation(id)?.DisplayName;
             _cooperation.text = seconds > 0 ? $"{name}　無料まで {seconds}秒" : $"{name}　無料";
+        }
+
+        // 戦術プリセットを切り替えたときだけ、名前を短く表示する。
+        private void RefreshTacticNotice()
+        {
+            if (_tactic == null) { return; }
+            (double time, string text)? notice = sister != null && sister.isActiveAndEnabled ? sister.TacticPresetNotice : null;
+            bool visible = notice.HasValue && Time.timeAsDouble - notice.Value.time < k_TacticNoticeSeconds;
+            Show(_tactic, visible);
+            if (!visible || _tacticNotice == notice) { return; }
+            _tacticNotice = notice;
+            _tactic.text = notice.Value.text;
         }
 
         private void RefreshBoss()

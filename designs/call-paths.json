@@ -18955,6 +18955,57 @@
   {
     "feature": "DungeonExpedition_AllyRoster",
     "path": {
+      "key": "switch-sister-tactic-preset-from-guard-and-dpad",
+      "title": "ガードを押しながら十字キー左右でシスターの戦術プリセットを切り替える",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Items.cs",
+          "symbol": "PlayerCharacterInput3D.QueuePreviousItem / QueueNextItem",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs",
+          "symbol": "PlayerCharacterInput3D.TryQueueTacticPresetStep / ConsumeTacticPresetStep",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.TryStepTacticPreset",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/RuleBuilder/ExpeditionCompanionAISettings.cs",
+          "symbol": "ExpeditionCompanionAISettings.TrySelectAdjacentPreset",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/RuleBuilder/TacticalPresetCycle.cs",
+          "symbol": "TacticalPresetCycle.TryStep",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.ConfirmAIConfig",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs",
+          "symbol": "ExpeditionHud3D.RefreshTacticNotice",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/TacticalPresetCycleTests.cs"
+      ],
+      "notes": "#345。ガード（L1／マウス右）を押している間の Player/Previous・Player/Next を、消耗品ベルトではなく戦術プリセットの前後切り替えとして扱う（仲間がいない場面ではベルトのまま）。並びは戦術卓の一覧（TacticalPresetRegistry.GetAll）と同じで、末尾の次は先頭。確定戦術がプリセットと結びつかないときは次で先頭、前で末尾。反映は ConfirmAIConfig と同じで、号令中や行動の途中は区切りまで待つ。HUD の hud-tactic に 2 秒表示する。選択とセーブ後の継続は EditMode で確認（.NET の単体実行で選択の 14 件が成功）。入力・反映・HUD は Unity で未確認。"
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
       "key": "edit-native-3d-player-field-order-loadout-and-slot-order",
       "title": "戦闘準備で騎士の号令4枠と順番を編集し、保存した並びで発令する",
       "implementation_status": "implemented",

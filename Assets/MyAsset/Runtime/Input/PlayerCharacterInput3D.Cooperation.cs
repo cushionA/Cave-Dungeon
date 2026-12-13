@@ -11,6 +11,8 @@ namespace Game.Runtime
         private InputAction _cooperationAction;
         private CooperationPress _pendingCooperation;
         private int _pendingTacticDirection = -1;
+        private int _pendingTacticPresetStep;
+        private ActorRef _pendingTacticPresetOwner;
         private ulong _cooperationRevision;
 
         internal readonly struct CooperationPress
@@ -92,6 +94,36 @@ namespace Game.Runtime
             _pendingCooperation = default;
             _pendingTacticDirection = -1;
             _cooperationRevision++;
+            ClearPendingTacticPresetStep();
+        }
+
+        /// <summary>ガードを押している間の前後入力を、戦術プリセットの切り替えとして受け取る。</summary>
+        private bool TryQueueTacticPresetStep(int step)
+        {
+            // 仲間のいない場面では、ガード中も従来どおり消耗品ベルトを動かす。
+            if (_guard == null || !_guard.IsPressed() || companion == null || !companion.isActiveAndEnabled) { return false; }
+            // 仲間がいれば、ガード中の前後入力は切り替えられないときも消耗品ベルトへ流さない。
+            if (TryGetCooperationRequester(out ActorRef requester))
+            {
+                _pendingTacticPresetStep = step;
+                _pendingTacticPresetOwner = requester;
+            }
+            return true;
+        }
+
+        private void ClearPendingTacticPresetStep()
+        {
+            _pendingTacticPresetStep = 0;
+            _pendingTacticPresetOwner = default;
+        }
+
+        private void ConsumeTacticPresetStep()
+        {
+            int step = _pendingTacticPresetStep;
+            ActorRef owner = _pendingTacticPresetOwner;
+            ClearPendingTacticPresetStep();
+            if (step == 0 || companion == null || _actor == null || _actor.Actor != owner) { return; }
+            companion.TryStepTacticPreset(_actor, step);
         }
 
         private void ConsumeCooperation()
