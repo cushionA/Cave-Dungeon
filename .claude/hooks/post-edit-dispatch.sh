@@ -15,7 +15,9 @@ REPO_ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 cd "$REPO_ROOT"
 
 # ファイルパスを JSON から抽出（Python で）
-FILE_PATH=$(printf '%s' "$STDIN" | python -c \
+# python3 だけの環境（Linux の CI など）でも動くようにする
+PYTHON_BIN="$(command -v python3 || command -v python || echo python)"
+FILE_PATH=$(printf '%s' "$STDIN" | "$PYTHON_BIN" -c \
     'import sys, json; d=json.load(sys.stdin); print(d.get("tool_input",{}).get("file_path",""))' \
     2>/dev/null || echo "")
 

@@ -17,7 +17,8 @@ cd "$REPO_ROOT"
 
 PHASE="${LINT_PHASE:-error}"
 
-python tools/lint_check.py --hook-stdin --phase "$PHASE"
+PYTHON_BIN="$(command -v python3 || command -v python || echo python)"
+"$PYTHON_BIN" tools/lint_check.py --hook-stdin --phase "$PHASE"
 RC=$?
 
 if [ "$PHASE" = "warn" ]; then
