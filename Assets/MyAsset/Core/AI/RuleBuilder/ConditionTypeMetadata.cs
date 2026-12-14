@@ -265,7 +265,8 @@ namespace Game.Core
                     return CompareOp.Equal;
             }
         }
-            /// <summary>新しく「出来事の回数」を選んだときの既定。直近5秒の被ダメージ。</summary>
+
+        /// <summary>新しく「出来事の回数」を選んだときの既定。直近5秒の被ダメージ。</summary>
         public static AIEventQuery DefaultEventQuery => new AIEventQuery
         {
             kind = AIEventKind.DamageTaken, windowSeconds = AIEventQuery.k_DefaultWindowSeconds,
