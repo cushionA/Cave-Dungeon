@@ -20,6 +20,7 @@ namespace Game.Core
         bool TryGetDamageScore(int owner, int source, out float value);
         bool TryGetTargetingCount(int target, out int count);
         bool TryGetLastAttacker(int owner, out ActorRef attacker);
+        bool TryCountEvents(int owner, in AIEventQuery query, out int count);
     }
 
     internal interface IAICandidates
@@ -65,6 +66,8 @@ namespace Game.Core
             return TryGetCandidate(target, out AIActorCandidate actor) && observation.TryGetCandidateTargetingCount(actor.actor, out count);
         }
         public bool TryGetLastAttacker(int owner, out ActorRef attacker) => observation.TryGetLastAttacker(owner, out attacker);
+        public bool TryCountEvents(int owner, in AIEventQuery query, out int count) =>
+            observation.TryCountEvents(owner, query, out count);
     }
 
     internal struct AIManagedCandidates : IAICandidates
@@ -140,6 +143,10 @@ namespace Game.Core
                     if (!world.TryGetActor(ownerHash, out AIActorCandidate projectileObserver)
                         || !world.TryGetNearbyHostileProjectileCount(projectileObserver.actor, out int nearbyProjectiles)) { return false; }
                     value = nearbyProjectiles;
+                    return true;
+                case AIConditionType.EventFired:
+                    if (!world.TryCountEvents(ownerHash, condition.eventQuery, out int events)) { return false; }
+                    value = events;
                     return true;
                 case AIConditionType.SelfActState:
                     if (!world.TryGetActor(ownerHash, out AIActorCandidate self)) { return false; }

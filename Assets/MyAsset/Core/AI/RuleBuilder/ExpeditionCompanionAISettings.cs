@@ -7,7 +7,9 @@ namespace Game.Core
     /// <summary>遠征スロットごとに確定戦術と編集用のプリセットを保管する。</summary>
     public sealed class ExpeditionCompanionAISettings : ISaveableWithMissingEntry, ISaveableLoadPreflight, IDisposable
     {
-        private const int k_FormatVersion = 1;
+        // 2: イベント条件を出来事の件数で表す（#331）。1は読み込み時に変換する。
+        private const int k_FormatVersion = 2;
+        private const int k_EventFlagFormatVersion = 1;
         private readonly Dictionary<string, CompanionAIConfig> _confirmed = new(StringComparer.Ordinal);
 
         [Serializable]
@@ -91,12 +93,19 @@ namespace Game.Core
         private static Snapshot Read(object data)
         {
             Snapshot snapshot = data is string json ? JsonUtility.FromJson<Snapshot>(json) : null;
-            if (snapshot == null || snapshot.version != k_FormatVersion
+            if (snapshot == null || (snapshot.version != k_FormatVersion && snapshot.version != k_EventFlagFormatVersion)
                 || !HasUniqueIds(snapshot.modes, mode => mode.modeId, ModePresetRegistry.k_MaxPresets)
                 || !HasUniqueIds(snapshot.tactics, tactic => tactic.configId, TacticalPresetRegistry.k_MaxPresets)
                 || !HasUniqueIds(snapshot.confirmed, tactic => tactic.companionId, int.MaxValue))
             {
                 throw new FormatException("仲間AI設定の保存形式が不正です。");
+            }
+            if (snapshot.version == k_EventFlagFormatVersion)
+            {
+                AIEventConditionUpgrade.Upgrade(snapshot.modes);
+                AIEventConditionUpgrade.Upgrade(snapshot.tactics);
+                foreach (ConfirmedTactic entry in snapshot.confirmed) { AIEventConditionUpgrade.Upgrade(entry.config); }
+                snapshot.version = k_FormatVersion;
             }
             return snapshot;
         }

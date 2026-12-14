@@ -128,9 +128,13 @@ namespace Game.Tests.EditMode
                             new AICondition
                             {
                                 conditionType = AIConditionType.EventFired,
-                                compareOp = CompareOp.HasAny,
-                                operandA = 0b00000011, // bit0|bit1
+                                compareOp = CompareOp.GreaterEqual,
+                                operandA = 2,
                                 operandB = 0,
+                                eventQuery = new AIEventQuery
+                                {
+                                    kind = AIEventKind.DamageTaken, labels = AIEventLabels.LargeDamage, windowSeconds = 3f,
+                                },
                                 filter = new TargetFilter { includeSelf = true },
                             },
                         },
@@ -233,8 +237,11 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(CompareOp.Equal, rule1.conditions[0].compareOp);
             Assert.AreEqual((int)ActState.Attacking, rule1.conditions[0].operandA);
             Assert.AreEqual(AIConditionType.EventFired, rule1.conditions[1].conditionType);
-            Assert.AreEqual(CompareOp.HasAny, rule1.conditions[1].compareOp);
-            Assert.AreEqual(0b00000011, rule1.conditions[1].operandA);
+            Assert.AreEqual(CompareOp.GreaterEqual, rule1.conditions[1].compareOp);
+            Assert.AreEqual(2, rule1.conditions[1].operandA);
+            Assert.AreEqual(AIEventKind.DamageTaken, rule1.conditions[1].eventQuery.kind);
+            Assert.AreEqual(AIEventLabels.LargeDamage, rule1.conditions[1].eventQuery.labels);
+            Assert.AreEqual(3f, rule1.conditions[1].eventQuery.windowSeconds);
 
             // 遷移ルール
             Assert.AreEqual(1, reloaded.modeTransitionRules.Length);

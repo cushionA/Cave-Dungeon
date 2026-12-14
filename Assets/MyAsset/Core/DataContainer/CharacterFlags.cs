@@ -12,7 +12,7 @@ namespace Game.Core
     ///   [9-17]  CharacterFeature (9 bits)
     ///   [18-23] Reserved/SpecialEffect (6 bits)
     ///   [24-35] RecognizeObjectType (12 bits)
-    ///   [36-43] BrainEventFlagType (8 bits)
+    ///   [36-43] Reserved (8 bits)（旧 BrainEventFlagType）
     ///   [44-59] AbilityFlag (16 bits)
     ///   [60]    Vanished (1 bit)
     ///   [61-63] Reserved (3 bits)
@@ -55,12 +55,7 @@ namespace Game.Core
             set => flags = (flags & ~(0xFFFUL << 24)) | (((ulong)value & 0xFFFUL) << 24);
         }
 
-        // BrainEventFlagType: bits 36-43 (8 bits)
-        public byte BrainEventFlags
-        {
-            readonly get => (byte)((flags >> 36) & 0xFFUL);
-            set => flags = (flags & ~(0xFFUL << 36)) | (((ulong)value & 0xFFUL) << 36);
-        }
+        // bits 36-43 は未使用（旧 BrainEventFlags。出来事は AIEventLog に記録する。#331）
 
         // AbilityFlags: bits 44-59 (16 bits)
         public AbilityFlag AbilityFlags
