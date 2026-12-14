@@ -155,7 +155,7 @@ namespace Game.Tests.EditMode
         // --- EventFired: 旧経路では出来事の記録を読まない ---
 
         [Test]
-        public void ConditionEvaluator_EventFired_OnTheLegacyPath_CountsNoEvents()
+        public void ConditionEvaluator_EventFired_OnTheLegacyPath_NeverHolds()
         {
             AICondition condition = new AICondition
             {
@@ -169,7 +169,10 @@ namespace Game.Tests.EditMode
             float value = ConditionEvaluator.GetConditionValue(
                 condition, _ownerHash, _enemyHash, _data, 0f);
 
-            Assert.AreEqual(0f, value, "出来事の記録は観測経路でだけ数える");
+            Assert.IsNaN(value, "出来事の記録は観測経路でだけ数える");
+            condition.compareOp = CompareOp.Less;
+            Assert.IsFalse(ConditionEvaluator.Evaluate(condition, _ownerHash, _enemyHash, _data, 0f),
+                "0件と比べる条件も旧経路では成立させない");
         }
 
         // --- SelfActState: 自分の行動状態 ---

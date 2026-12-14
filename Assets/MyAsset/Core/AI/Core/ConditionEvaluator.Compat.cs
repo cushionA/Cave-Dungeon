@@ -210,8 +210,8 @@ namespace Game.Core
                 }
 
                 case AIConditionType.EventFired:
-                    // 出来事の記録（AIEventLog）は観測経路でだけ読む。旧経路では0件として扱う。
-                    return 0f;
+                    // 出来事の記録（AIEventLog）は観測経路でだけ読む。旧経路では不明として、比較の向きによらず成立させない。
+                    return float.NaN;
 
                 case AIConditionType.SelfActState:
                 {

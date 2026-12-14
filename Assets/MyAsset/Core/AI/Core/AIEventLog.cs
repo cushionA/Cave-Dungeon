@@ -2,7 +2,9 @@ namespace Game.Core
 {
     /// <summary>
     /// 1体の個体が知った出来事の直近の記録。戦術が参照する種類だけを残し、
-    /// 最大 <see cref="k_Capacity"/> 件を古いものから上書きする。集計値は持たず、判定のたびに数える。
+    /// 最大 <see cref="k_Capacity"/> 件を古い順に持つ。満杯のときは、新しい出来事と同じ種類の最も古い記録を消す
+    /// （同じ種類がなければ最も古い記録）。多段ヒットなどで、まれな出来事が押し出されないようにするため。
+    /// 集計値は持たず、判定のたびに数える。
     /// セーブには含めない。
     /// </summary>
     public sealed class AIEventLog
@@ -11,7 +13,6 @@ namespace Game.Core
 
         private readonly AIEvent[] _events = new AIEvent[k_Capacity];
         private readonly AIEvent[] _scratch = new AIEvent[k_Capacity];
-        private int _next;
         private int _count;
 
         public ActorRef Owner { get; private set; }
@@ -31,11 +32,10 @@ namespace Game.Core
             int kept = 0;
             for (int i = 0; i < _count; i++)
             {
-                AIEvent recorded = _events[IndexOf(i)];
-                if (IsInterestedIn(recorded.kind)) { _scratch[kept++] = recorded; }
+                if (IsInterestedIn(_events[i].kind)) { _scratch[kept++] = _events[i]; }
             }
-            Clear();
-            for (int i = 0; i < kept; i++) { Append(_scratch[i]); }
+            System.Array.Copy(_scratch, _events, kept);
+            _count = kept;
         }
 
         /// <summary>主体が入れ替わったときやロード後に、記録を空にする。</summary>
@@ -61,7 +61,7 @@ namespace Game.Core
             int matches = 0;
             for (int i = 0; i < _count; i++)
             {
-                AIEvent recorded = _events[IndexOf(i)];
+                AIEvent recorded = _events[i];
                 if (recorded.time >= since && recorded.time <= now
                     && AIEventKinds.Matches(query.kind, recorded.kind)
                     && (recorded.labels & query.labels) == query.labels
@@ -74,7 +74,7 @@ namespace Game.Core
         }
 
         /// <summary>古い順に i 番目の記録。</summary>
-        public AIEvent this[int index] => _events[IndexOf(index)];
+        public AIEvent this[int index] => _events[index];
 
         /// <summary>
         /// 自分が倒した敵の「敵が倒れた」。同じ撃破を「敵を倒した」でも記録するため、分類で数えるときは除く。
@@ -84,17 +84,28 @@ namespace Game.Core
 
         private void Append(in AIEvent recorded)
         {
-            _events[_next] = recorded;
-            _next = (_next + 1) % k_Capacity;
-            if (_count < k_Capacity) { _count++; }
+            if (_count == k_Capacity) { RemoveAt(OldestOfKindOrFirst(recorded.kind)); }
+            _events[_count++] = recorded;
+        }
+
+        private int OldestOfKindOrFirst(AIEventKind kind)
+        {
+            for (int i = 0; i < _count; i++)
+            {
+                if (_events[i].kind == kind) { return i; }
+            }
+            return 0;
+        }
+
+        private void RemoveAt(int index)
+        {
+            System.Array.Copy(_events, index + 1, _events, index, _count - index - 1);
+            _count--;
         }
 
         private void Clear()
         {
-            _next = 0;
             _count = 0;
         }
-
-        private int IndexOf(int oldestOffset) => (_next - _count + oldestOffset + k_Capacity) % k_Capacity;
     }
 }

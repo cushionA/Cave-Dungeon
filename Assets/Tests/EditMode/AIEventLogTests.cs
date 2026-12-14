@@ -125,6 +125,26 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void AIEventLog_WhenFull_KeepsARareEventAndDropsTheOldestOfTheIncomingKind()
+        {
+            AIEventLog log = LogFor(AIEventKind.DamageDealt, AIEventKind.Defeated);
+            log.Record(Event(AIEventKind.DamageDealt, 0f));
+            log.Record(Event(AIEventKind.Defeated, 0.5f));
+            for (int i = 1; i <= AIEventLog.k_Capacity * 2; i++) { log.Record(Event(AIEventKind.DamageDealt, 0.5f + i * 0.1f)); }
+
+            Assert.AreEqual(AIEventLog.k_Capacity, log.Count);
+            Assert.AreEqual(1, Count(log, AIEventKind.Defeated, 4f), "連続攻撃で撃破の記録が押し出されない");
+            Assert.AreEqual(AIEventLog.k_Capacity - 1, Count(log, AIEventKind.DamageDealt, 4f));
+            Assert.AreEqual(AIEventKind.Defeated, log[0].kind, "記録は古い順に並ぶ");
+            for (int i = 2; i < log.Count; i++) { Assert.Greater(log[i].time, log[i - 1].time); }
+
+            log.Record(Event(AIEventKind.Defeated, 5f));
+            Assert.AreEqual(1, Count(log, AIEventKind.Defeated, 5f), "同じ種類の記録があれば、その最も古いものを消す");
+            Assert.AreEqual(5f, log[log.Count - 1].time);
+            Assert.AreEqual(AIEventLog.k_Capacity - 1, Count(log, AIEventKind.DamageDealt, 5f));
+        }
+
+        [Test]
         public void AIEventLog_SetInterest_DropsKindsTheNewTacticNoLongerReferences()
         {
             AIEventLog log = LogFor(AIEventKind.DamageTaken, AIEventKind.Guarded);
