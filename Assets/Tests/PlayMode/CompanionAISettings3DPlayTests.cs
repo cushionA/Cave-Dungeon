@@ -561,6 +561,11 @@ namespace Game.Tests.PlayMode
                 .Single(toggle => toggle.label == ConditionTypeMetadata.GetEventLabelName(AIEventLabels.LargeDamage));
             large.value = true;
             Assert.AreEqual(AIEventLabels.LargeDamage, condition.eventQuery.labels);
+            IntegerField count = row.Query<IntegerField>().ToList().Single(field => field.label == "回数");
+            count.value = AIEventLog.k_Capacity + 5;
+            Assert.AreEqual(AIEventLog.k_Capacity, condition.operandA, "記録に残る件数より多い回数は選べない");
+            count.value = 1;
+            Assert.AreEqual(1, condition.operandA);
 
             panel.Logic.SetTransitionRulesInBuffer(new[] { new ModeTransitionRule
             {

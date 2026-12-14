@@ -695,12 +695,12 @@ namespace Game.Runtime
             IntegerField count = new IntegerField(current.compareOp == CompareOp.InRange ? "下限(回)" : "回数")
             {
                 value = current.operandA,
-                tooltip = "期間内に起きた回数と比べる値です。",
+                tooltip = "期間内に起きた回数と比べる値です。数えられるのは直近の " + AIEventLog.k_Capacity + " 回までです。",
             };
             count.AddToClassList("condition-row__int");
             count.RegisterValueChangedCallback(evt =>
             {
-                current.operandA = Mathf.Max(0, evt.newValue);
+                current.operandA = Mathf.Clamp(evt.newValue, 0, AIEventLog.k_Capacity);
                 count.SetValueWithoutNotify(current.operandA);
                 onChanged(current);
             });
@@ -711,7 +711,7 @@ namespace Game.Runtime
                 upper.AddToClassList("condition-row__int");
                 upper.RegisterValueChangedCallback(evt =>
                 {
-                    current.operandB = Mathf.Max(0, evt.newValue);
+                    current.operandB = Mathf.Clamp(evt.newValue, 0, AIEventLog.k_Capacity);
                     upper.SetValueWithoutNotify(current.operandB);
                     onChanged(current);
                 });

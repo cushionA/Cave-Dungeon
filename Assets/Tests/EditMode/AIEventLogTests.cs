@@ -11,6 +11,7 @@ namespace Game.Tests.EditMode
         private static readonly ActorRef s_Ally = new ActorRef(2, 1);
         private static readonly ActorRef s_Enemy = new ActorRef(3, 1);
         private static readonly ActorRef s_Knight = new ActorRef(4, 1);
+        private static readonly ActorRef s_Neutral = new ActorRef(6, 1);
 
         private struct FakeSubjects : IAIEventSubjects
         {
@@ -20,7 +21,8 @@ namespace Game.Tests.EditMode
 
             public bool TryGetBelong(ActorRef actor, out CharacterBelong belong)
             {
-                belong = actor == s_Enemy ? CharacterBelong.Enemy : CharacterBelong.Ally;
+                belong = actor == s_Enemy ? CharacterBelong.Enemy
+                    : actor == s_Neutral ? CharacterBelong.Neutral : CharacterBelong.Ally;
                 return actor.IsValid;
             }
 
@@ -251,6 +253,18 @@ namespace Game.Tests.EditMode
             AIEventProjection.ProjectDeath(log, s_Knight, s_Enemy, 3f, ref seen);
             Assert.AreEqual(AIEventKind.AllyDown, log[2].kind);
             Assert.AreEqual(AIEventLabels.ProtectedPlayer, log[2].labels);
+        }
+
+        [Test]
+        public void AIEventProjection_NeutralDeath_IsOnlyTheOwnersDefeat()
+        {
+            AIEventLog log = LogFor(AIEventKind.Combat);
+            FakeSubjects seen = new FakeSubjects { perceivesAll = true };
+            AIEventProjection.ProjectDeath(log, s_Neutral, s_Owner, 1f, ref seen);
+            AIEventProjection.ProjectDeath(log, s_Neutral, s_Enemy, 2f, ref seen);
+
+            Assert.AreEqual(1, log.Count, "中立の死亡は味方の死亡にも敵の死亡にも数えない");
+            Assert.AreEqual(AIEventKind.Defeated, log[0].kind);
         }
 
         [Test]
