@@ -692,6 +692,24 @@ namespace Game.Runtime
         private static void BuildEventCountInputs(VisualElement container, AICondition initial, Action<AICondition> onChanged)
         {
             AICondition current = initial;
+            VisualElement review = null;
+            void Commit()
+            {
+                // 利用者が中身に触れたら、変換した旧条件も確かめたものとして扱う。
+                current.eventQuery.isAwaitingReview = false;
+                if (review != null) { review.style.display = DisplayStyle.None; }
+                onChanged(current);
+            }
+
+            if (current.eventQuery.isAwaitingReview)
+            {
+                review = new VisualElement();
+                review.AddToClassList("condition-row__review");
+                review.Add(new Label("旧形式の条件から変換しました。確かめるまで成立しません。"));
+                review.Add(new Button(Commit) { text = "このまま使う", name = "event-review-accept" });
+                container.Add(review);
+            }
+
             IntegerField count = new IntegerField(current.compareOp == CompareOp.InRange ? "下限(回)" : "回数")
             {
                 value = current.operandA,
@@ -702,7 +720,7 @@ namespace Game.Runtime
             {
                 current.operandA = Mathf.Clamp(evt.newValue, 0, AIEventLog.k_Capacity);
                 count.SetValueWithoutNotify(current.operandA);
-                onChanged(current);
+                Commit();
             });
             container.Add(count);
             if (current.compareOp == CompareOp.InRange)
@@ -713,7 +731,7 @@ namespace Game.Runtime
                 {
                     current.operandB = Mathf.Clamp(evt.newValue, 0, AIEventLog.k_Capacity);
                     upper.SetValueWithoutNotify(current.operandB);
-                    onChanged(current);
+                    Commit();
                 });
                 container.Add(upper);
             }
@@ -743,7 +761,7 @@ namespace Game.Runtime
                 if (index < 0 || index >= kinds.Length) { return; }
                 current.eventQuery.kind = kinds[index];
                 if (kindDropdown.choices.Count > kinds.Length) { kindDropdown.choices.RemoveAt(kinds.Length); }
-                onChanged(current);
+                Commit();
             });
             container.Add(kindDropdown);
 
@@ -759,7 +777,7 @@ namespace Game.Runtime
                     ? Mathf.Clamp(evt.newValue, 0.1f, AIEventQuery.k_MaxWindowSeconds) : evt.previousValue;
                 window.SetValueWithoutNotify(seconds);
                 current.eventQuery.windowSeconds = seconds;
-                onChanged(current);
+                Commit();
             });
             container.Add(window);
 
@@ -778,7 +796,7 @@ namespace Game.Runtime
                 toggle.RegisterValueChangedCallback(evt =>
                 {
                     current.eventQuery.labels = evt.newValue ? current.eventQuery.labels | flag : current.eventQuery.labels & ~flag;
-                    onChanged(current);
+                    Commit();
                 });
                 labelsRow.Add(toggle);
             }

@@ -326,6 +326,7 @@ namespace Game.Core
                 if ((query.labels & label) != 0) { text.Append('・').Append(GetEventLabelName(label)); }
             }
             text.Append(", ").Append(query.EffectiveWindowSeconds.ToString("0.#")).Append("秒");
+            if (query.isAwaitingReview) { text.Append("（確認待ち・成立しない）"); }
             return text.ToString();
         }
     }

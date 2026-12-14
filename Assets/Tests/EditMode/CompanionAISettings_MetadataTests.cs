@@ -222,6 +222,10 @@ namespace Game.Tests.EditMode
             {
                 kind = AIEventKind.DamageTaken, labels = AIEventLabels.LargeDamage, windowSeconds = 3f,
             }));
+            Assert.AreEqual("相手を倒した, 5秒（確認待ち・成立しない）", ConditionTypeMetadata.DescribeEventQuery(new AIEventQuery
+            {
+                kind = AIEventKind.Defeated, windowSeconds = 5f, isAwaitingReview = true,
+            }));
             foreach (AIEventKind kind in AIEventKinds.Selectable)
             {
                 StringAssert.DoesNotContain("未設定", ConditionTypeMetadata.GetEventKindLabel(kind), kind.ToString());

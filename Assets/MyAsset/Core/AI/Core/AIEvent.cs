@@ -84,6 +84,8 @@ namespace Game.Core
         public AIEventLabels labels;
         /// <summary>数える期間（秒）。0以下は既定の5秒、上限は30秒。</summary>
         public float windowSeconds;
+        /// <summary>旧条件から変換した条件。編集画面で確かめるまで成立しない。</summary>
+        public bool isAwaitingReview;
 
         public readonly float EffectiveWindowSeconds => float.IsFinite(windowSeconds) && windowSeconds > 0f
             ? Math.Min(windowSeconds, k_MaxWindowSeconds) : k_DefaultWindowSeconds;

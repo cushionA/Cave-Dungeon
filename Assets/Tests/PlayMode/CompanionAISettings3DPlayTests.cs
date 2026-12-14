@@ -567,6 +567,19 @@ namespace Game.Tests.PlayMode
             count.value = 1;
             Assert.AreEqual(1, condition.operandA);
 
+            AICondition converted = condition;
+            converted.eventQuery.isAwaitingReview = true;
+            AICondition reviewed = converted;
+            VisualElement convertedRow = (VisualElement)buildRow.Invoke(panel,
+                new object[] { converted, (Action<AICondition>)(changed => reviewed = changed) });
+            Root.Add(convertedRow);
+            Button accept = convertedRow.Q<Button>("event-review-accept");
+            Assert.IsNotNull(accept, "旧形式から変換した条件には確認のボタンを出す");
+            Submit(accept);
+            Assert.IsFalse(reviewed.eventQuery.isAwaitingReview, "確かめた条件は成立するようになる");
+            Assert.AreEqual(DisplayStyle.None, accept.parent.style.display.value);
+            convertedRow.RemoveFromHierarchy();
+
             panel.Logic.SetTransitionRulesInBuffer(new[] { new ModeTransitionRule
             {
                 sourceModeIndex = 0,

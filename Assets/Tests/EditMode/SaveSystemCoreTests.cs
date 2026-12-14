@@ -281,6 +281,7 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(AIEventQuery.k_DefaultWindowSeconds, tookLarge.eventQuery.windowSeconds);
             Assert.AreEqual(CompareOp.GreaterEqual, tookLarge.compareOp);
             Assert.AreEqual(1, tookLarge.operandA);
+            Assert.IsTrue(tookLarge.eventQuery.isAwaitingReview, "変換した条件は利用者が確かめるまで成立しない");
             AICondition healed = upgraded.modes[0].actionRules[0].conditions[1];
             Assert.AreEqual(AIEventKind.None, healed.eventQuery.kind, "対応する出来事のない旧ビットは成立しないまま");
             Assert.AreEqual(1, healed.operandA);
@@ -290,6 +291,7 @@ namespace Game.Tests.EditMode
             Assert.IsTrue(_saveManager.Load(1));
             Assert.IsTrue(settings.TryGetConfirmed("sister", out CompanionAIConfig restored));
             Assert.AreEqual(AIEventKind.DamageTaken, restored.modes[0].actionRules[0].conditions[0].eventQuery.kind);
+            Assert.IsTrue(restored.modes[0].actionRules[0].conditions[0].eventQuery.isAwaitingReview, "確認待ちは保存しても残る");
             Assert.AreEqual(AIEventKind.None, restored.modes[0].actionRules[0].conditions[1].eventQuery.kind,
                 "形式2では回数1の条件を旧ビットとして読み直さない");
             Assert.AreEqual(1, restored.modes[0].actionRules[0].conditions[1].operandA);

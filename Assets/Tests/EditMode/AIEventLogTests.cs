@@ -384,6 +384,28 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(CompareOp.GreaterEqual, upgraded.compareOp);
             Assert.AreEqual(1, upgraded.operandA);
             Assert.AreEqual(0, upgraded.operandB);
+            Assert.IsTrue(upgraded.eventQuery.isAwaitingReview, "旧条件は常に不成立だったので、確かめるまで成立させない");
+            Assert.AreEqual(upgraded, AIEventConditionUpgrade.Upgrade(upgraded), "変換済みの条件は変えない");
+        }
+
+        [Test]
+        public void EventFiredCondition_AwaitingReview_HoldsOnlyAfterItIsReviewed()
+        {
+            AIEventLog log = LogFor(AIEventKind.DamageTaken);
+            log.Record(Event(AIEventKind.DamageTaken, 1f));
+            AIObservationContext observation = new AIObservationContext();
+            observation.BeginSnapshot(1, 2f);
+            observation.AddActor(Actor(s_Owner, CharacterBelong.Ally));
+            observation.SetEventLog(log);
+            AICondition converted = new AICondition
+            {
+                conditionType = AIConditionType.EventFired, compareOp = CompareOp.GreaterEqual, operandA = 1,
+                eventQuery = new AIEventQuery { kind = AIEventKind.DamageTaken, isAwaitingReview = true },
+            };
+
+            Assert.IsFalse(ConditionEvaluator.Evaluate(converted, s_Owner.Hash, 0, observation));
+            converted.eventQuery.isAwaitingReview = false;
+            Assert.IsTrue(ConditionEvaluator.Evaluate(converted, s_Owner.Hash, 0, observation));
         }
 
         private static AIActorObservation Actor(ActorRef actor, CharacterBelong belong) =>

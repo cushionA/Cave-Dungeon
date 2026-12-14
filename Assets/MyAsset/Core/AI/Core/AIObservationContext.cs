@@ -538,8 +538,8 @@ namespace Game.Core
         internal bool TryCountEvents(int ownerHash, in AIEventQuery query, out int count)
         {
             count = 0;
-            // 出来事の種類が未設定の条件（変換できなかった旧条件）は、比較の向きによらず成立させない。
-            if (query.kind == AIEventKind.None || _eventLog == null || !TryGetObservedCandidate(ownerHash, out AIActorCandidate owner)
+            // 種類が未設定の条件と、確認待ちの変換済み条件は、比較の向きによらず成立させない。
+            if (query.kind == AIEventKind.None || query.isAwaitingReview || _eventLog == null || !TryGetObservedCandidate(ownerHash, out AIActorCandidate owner)
                 || owner.actor != _eventLog.Owner) { return false; }
             count = _eventLog.CountMatching(query, Time);
             return true;
