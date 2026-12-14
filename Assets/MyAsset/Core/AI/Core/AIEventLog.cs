@@ -57,13 +57,15 @@ namespace Game.Core
         {
             if (query.kind == AIEventKind.None || !float.IsFinite(now)) { return 0; }
             float since = now - query.EffectiveWindowSeconds;
+            bool isCategory = AIEventKinds.IsCategory(query.kind);
             int matches = 0;
             for (int i = 0; i < _count; i++)
             {
                 AIEvent recorded = _events[IndexOf(i)];
                 if (recorded.time >= since && recorded.time <= now
                     && AIEventKinds.Matches(query.kind, recorded.kind)
-                    && (recorded.labels & query.labels) == query.labels)
+                    && (recorded.labels & query.labels) == query.labels
+                    && !(isCategory && IsOwnDefeatEcho(recorded)))
                 {
                     matches++;
                 }
@@ -73,6 +75,12 @@ namespace Game.Core
 
         /// <summary>古い順に i 番目の記録。</summary>
         public AIEvent this[int index] => _events[IndexOf(index)];
+
+        /// <summary>
+        /// 自分が倒した敵の「敵が倒れた」。同じ撃破を「敵を倒した」でも記録するため、分類で数えるときは除く。
+        /// </summary>
+        private bool IsOwnDefeatEcho(in AIEvent recorded) =>
+            recorded.kind == AIEventKind.EnemyDown && recorded.source == Owner;
 
         private void Append(in AIEvent recorded)
         {

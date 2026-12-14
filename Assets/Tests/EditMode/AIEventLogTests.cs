@@ -254,6 +254,19 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void AIEventLog_CategoryQuery_CountsAKillByTheOwnerOnce()
+        {
+            AIEventLog log = LogFor(AIEventKind.Combat);
+            FakeSubjects seen = new FakeSubjects { perceivesAll = true };
+            AIEventProjection.ProjectDeath(log, s_Enemy, s_Owner, 1f, ref seen);
+            AIEventProjection.ProjectDeath(log, s_Enemy, s_Knight, 1.5f, ref seen);
+
+            Assert.AreEqual(1, Count(log, AIEventKind.Defeated, 2f));
+            Assert.AreEqual(2, Count(log, AIEventKind.EnemyDown, 2f), "敵が倒れた回数には自分の撃破も含める");
+            Assert.AreEqual(2, Count(log, AIEventKind.Combat, 2f), "自分の撃破は分類では1回として数える");
+        }
+
+        [Test]
         public void AIEventProjection_StatusEffects_RecordSelfAndPerceivedAllies()
         {
             AIEventLog log = LogFor(AIEventKind.Status);
@@ -316,6 +329,47 @@ namespace Game.Tests.EditMode
                 eventQuery = new AIEventQuery { kind = AIEventKind.DamageTaken },
             };
             Assert.IsFalse(ConditionEvaluator.Evaluate(none, s_Owner.Hash, 0, observation));
+        }
+
+        [Test]
+        public void EventFiredCondition_UnsetKind_NeverHoldsWhateverTheComparison()
+        {
+            AIEventLog log = LogFor(AIEventKind.DamageTaken);
+            AIObservationContext observation = new AIObservationContext();
+            observation.BeginSnapshot(1, 0f);
+            observation.AddActor(Actor(s_Owner, CharacterBelong.Ally));
+            observation.SetEventLog(log);
+            AICondition noEvents = new AICondition
+            {
+                conditionType = AIConditionType.EventFired, compareOp = CompareOp.Less, operandA = 1,
+                eventQuery = new AIEventQuery { kind = AIEventKind.DamageTaken },
+            };
+            Assert.IsTrue(ConditionEvaluator.Evaluate(noEvents, s_Owner.Hash, 0, observation));
+
+            noEvents.eventQuery.kind = AIEventKind.None;
+            Assert.IsFalse(ConditionEvaluator.Evaluate(noEvents, s_Owner.Hash, 0, observation));
+        }
+
+        [TestCase(1 << 1 | 1 << 2, AIEventKind.DamageTaken, AIEventLabels.LargeDamage)]
+        [TestCase(1 << 2 | 1 << 3, AIEventKind.Defeated, AIEventLabels.None)]
+        [TestCase(1 << 3 | 1 << 4, AIEventKind.None, AIEventLabels.None)]
+        [TestCase(0, AIEventKind.None, AIEventLabels.None)]
+        public void AIEventConditionUpgrade_LegacyBits_UseTheLowestBitThatHasAnEvent(
+            int bits, AIEventKind expectedKind, AIEventLabels expectedLabels)
+        {
+            AICondition legacy = new AICondition
+            {
+                conditionType = AIConditionType.EventFired, compareOp = CompareOp.Less, operandA = bits, operandB = 3,
+            };
+
+            AICondition upgraded = AIEventConditionUpgrade.Upgrade(legacy);
+
+            Assert.AreEqual(expectedKind, upgraded.eventQuery.kind);
+            Assert.AreEqual(expectedLabels, upgraded.eventQuery.labels);
+            Assert.AreEqual(AIEventQuery.k_DefaultWindowSeconds, upgraded.eventQuery.windowSeconds);
+            Assert.AreEqual(CompareOp.GreaterEqual, upgraded.compareOp);
+            Assert.AreEqual(1, upgraded.operandA);
+            Assert.AreEqual(0, upgraded.operandB);
         }
 
         private static AIActorObservation Actor(ActorRef actor, CharacterBelong belong) =>
