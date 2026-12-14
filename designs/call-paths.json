@@ -6167,6 +6167,70 @@
   {
     "feature": "AICore_SharedDecision3D",
     "path": {
+      "key": "record-actor-events-for-event-conditions",
+      "title": "個体が知った出来事を記録し、戦術の「出来事の回数」条件で数える",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameEvents.cs",
+          "symbol": "GameEvents.OnDamageDealtEvent / OnCharacterDeathResolvedEvent / OnStatusEffectApplied",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.Events.cs",
+          "symbol": "CompanionTactics3D.RecordHitEvent / RecordDeathEvent / RecordStatusEvent / PerceivesEvent",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIEventProjection.cs",
+          "symbol": "AIEventProjection.ProjectHit / ProjectDeath / ProjectStatus",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIEventLog.cs",
+          "symbol": "AIEventLog.Record / SetInterest / CountMatching",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.Events.cs",
+          "symbol": "CompanionTactics3D.SetEventInterest / PublishEventLog",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.SetEventLog / TryCountEvents",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs",
+          "symbol": "AIQueryKernel.TryConditionValue (EventFired)",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/RuleBuilder/ExpeditionCompanionAISettings.cs",
+          "symbol": "ExpeditionCompanionAISettings.Read → AIEventConditionUpgrade.Upgrade",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.Conditions.cs",
+          "symbol": "CompanionAISettingsController.BuildEventCountInputs",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/AIEventLogTests.cs",
+        "Assets/Tests/EditMode/SaveSystemCoreTests.cs",
+        "Assets/Tests/EditMode/CompanionAISettings_MetadataTests.cs",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
+      ],
+      "notes": "#331。旧 BrainEventFlags（書き込み元がなく3Dでは常に不成立）を置き換える。シスターは自分が当事者のダメージ・ガード・撃破・状態異常と、見えたか聴覚距離内の味方・敵の被弾・死亡・状態異常を、自分の戦術が参照する種類だけ最大16件記録する（最長30秒、セーブしない、ロードで空にする）。条件は種類（分類を選ぶと配下すべて）・必須の印・期間（既定5秒）で件数を比べる。保存形式1の旧条件は読み込み時に変換する。敵の判断（遭遇）と召喚はまだ記録を持たない。Unity では未確認。"
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
       "key": "project-action-and-threat-facts",
       "title": "技の実行・危険・成立結果を個体の観測へ投影する",
       "implementation_status": "implemented",

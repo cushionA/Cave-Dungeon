@@ -121,6 +121,10 @@ namespace Game.Runtime
         private string FormatConditionSummary(AICondition cond)
         {
             string typeLabel = ConditionTypeMetadata.GetLabel(cond.conditionType);
+            if (cond.conditionType == AIConditionType.EventFired)
+            {
+                typeLabel += "（" + ConditionTypeMetadata.DescribeEventQuery(cond.eventQuery) + "）";
+            }
             string opSymbol = FormatCompareOpSymbol(cond.compareOp);
             string operandA = cond.UsesResourceAmount ? cond.amountOperandA.ToString() : cond.operandA.ToString();
 
@@ -304,6 +308,8 @@ namespace Game.Runtime
                 current.amountOperandA = 0f;
                 current.amountOperandB = 0f;
                 if (current.UsesResourceAmount && !wasResourceAmount) { current.filter.includeSelf = true; }
+                current.eventQuery = current.conditionType == AIConditionType.EventFired
+                    ? ConditionTypeMetadata.DefaultEventQuery : default;
                 // 種類に応じて CompareOp も初期化（例: SelfActState は Equal、Ratio/Integer は LessEqual）
                 current.compareOp = ConditionTypeMetadata.GetDefaultCompareOp(current.conditionType);
                 if (typeDropdown.choices.Count > allTypes.Length) { typeDropdown.choices.RemoveAt(allTypes.Length); }
@@ -340,6 +346,7 @@ namespace Game.Runtime
                     break;
                 case ConditionTypeMetadata.WidgetKind.ResourceAmount:
                 case ConditionTypeMetadata.WidgetKind.Integer:
+                case ConditionTypeMetadata.WidgetKind.EventCount:
                     // Integer は下限+上限の 2 つの IntegerField が自然に並べられるため InRange 対応
                     valid = cond.compareOp == CompareOp.Less
                          || cond.compareOp == CompareOp.LessEqual
@@ -403,7 +410,8 @@ namespace Game.Runtime
             {
                 // インデックスは CompareOp enum 値と一致させる (Less=0 ... NotEqual=5, InRange=6)
                 // Ratio は下限+上限の2値入力 UI が無いため InRange を除外する (NormalizeCompareOp と連動)
-                bool supportsInRange = kind is ConditionTypeMetadata.WidgetKind.Integer or ConditionTypeMetadata.WidgetKind.ResourceAmount;
+                bool supportsInRange = kind is ConditionTypeMetadata.WidgetKind.Integer or ConditionTypeMetadata.WidgetKind.ResourceAmount
+                    or ConditionTypeMetadata.WidgetKind.EventCount;
                 List<string> opChoices = new List<string>
                 {
                     "<", "<=", "==", ">=", ">", "!=",
@@ -519,6 +527,13 @@ namespace Game.Runtime
                     }
                     break;
                 }
+                case ConditionTypeMetadata.WidgetKind.EventCount:
+                    BuildEventCountInputs(container, current, updated =>
+                    {
+                        current = updated;
+                        onChanged?.Invoke(current);
+                    });
+                    break;
                 case ConditionTypeMetadata.WidgetKind.ResourceAmount:
                 {
                     string description = ConditionTypeMetadata.GetDescription(current.conditionType);
@@ -669,6 +684,123 @@ namespace Game.Runtime
                     break;
                 }
             }
+        }
+
+        /// <summary>
+        /// 「出来事の回数」の入力。回数（範囲内なら上限も）、数える出来事の種類、必須の印、数える秒数を並べる。
+        /// </summary>
+        private static void BuildEventCountInputs(VisualElement container, AICondition initial, Action<AICondition> onChanged)
+        {
+            AICondition current = initial;
+            VisualElement review = null;
+            void Commit()
+            {
+                // 利用者が中身に触れたら、変換した旧条件も確かめたものとして扱う。
+                current.eventQuery.isAwaitingReview = false;
+                if (review != null) { review.style.display = DisplayStyle.None; }
+                onChanged(current);
+            }
+
+            if (current.eventQuery.isAwaitingReview)
+            {
+                review = new VisualElement();
+                review.AddToClassList("condition-row__review");
+                review.Add(new Label("旧形式の条件から変換しました。確かめるまで成立しません。"));
+                review.Add(new Button(Commit) { text = "このまま使う", name = "event-review-accept" });
+                container.Add(review);
+            }
+
+            IntegerField count = new IntegerField(current.compareOp == CompareOp.InRange ? "下限(回)" : "回数")
+            {
+                value = current.operandA,
+                tooltip = "期間内に起きた回数と比べる値です。数えられるのは直近の " + AIEventLog.k_Capacity + " 回までです。",
+            };
+            count.AddToClassList("condition-row__int");
+            count.RegisterValueChangedCallback(evt =>
+            {
+                current.operandA = Mathf.Clamp(evt.newValue, 0, AIEventLog.k_Capacity);
+                count.SetValueWithoutNotify(current.operandA);
+                Commit();
+            });
+            container.Add(count);
+            if (current.compareOp == CompareOp.InRange)
+            {
+                IntegerField upper = new IntegerField("上限(回)") { value = current.operandB, tooltip = "範囲の上限の回数です。この値と同じ場合も含みます。" };
+                upper.AddToClassList("condition-row__int");
+                upper.RegisterValueChangedCallback(evt =>
+                {
+                    current.operandB = Mathf.Clamp(evt.newValue, 0, AIEventLog.k_Capacity);
+                    upper.SetValueWithoutNotify(current.operandB);
+                    Commit();
+                });
+                container.Add(upper);
+            }
+
+            AIEventKind[] kinds = AIEventKinds.Selectable;
+            List<string> kindChoices = new List<string>(kinds.Length + 1);
+            foreach (AIEventKind kind in kinds)
+            {
+                string label = ConditionTypeMetadata.GetEventKindLabel(kind);
+                kindChoices.Add(AIEventKinds.IsCategory(kind) ? label : "　" + label);
+            }
+            int kindIndex = Array.IndexOf(kinds, current.eventQuery.kind);
+            if (kindIndex < 0)
+            {
+                // 対応する出来事のない旧条件。選び直すまで成立しない。
+                kindIndex = kindChoices.Count;
+                kindChoices.Add(ConditionTypeMetadata.GetEventKindLabel(current.eventQuery.kind));
+            }
+            DropdownField kindDropdown = new DropdownField("出来事", kindChoices, kindIndex)
+            {
+                tooltip = "数える出来事を選びます。「（すべて）」はその分類の出来事をすべて数えます。",
+            };
+            kindDropdown.AddToClassList("condition-row__op");
+            kindDropdown.RegisterValueChangedCallback(evt =>
+            {
+                int index = kindDropdown.index;
+                if (index < 0 || index >= kinds.Length) { return; }
+                current.eventQuery.kind = kinds[index];
+                if (kindDropdown.choices.Count > kinds.Length) { kindDropdown.choices.RemoveAt(kinds.Length); }
+                Commit();
+            });
+            container.Add(kindDropdown);
+
+            FloatField window = new FloatField("期間(秒)")
+            {
+                value = current.eventQuery.EffectiveWindowSeconds,
+                tooltip = $"直近何秒間の出来事を数えるかを入力します（最大{AIEventQuery.k_MaxWindowSeconds:0}秒）。",
+            };
+            window.AddToClassList("condition-row__int");
+            window.RegisterValueChangedCallback(evt =>
+            {
+                float seconds = float.IsFinite(evt.newValue)
+                    ? Mathf.Clamp(evt.newValue, 0.1f, AIEventQuery.k_MaxWindowSeconds) : evt.previousValue;
+                window.SetValueWithoutNotify(seconds);
+                current.eventQuery.windowSeconds = seconds;
+                Commit();
+            });
+            container.Add(window);
+
+            VisualElement labelsRow = new VisualElement();
+            labelsRow.AddToClassList("condition-row__flags");
+            foreach (AIEventLabels label in ConditionTypeMetadata.EventLabels)
+            {
+                AIEventLabels flag = label;
+                string name = ConditionTypeMetadata.GetEventLabelName(flag);
+                Toggle toggle = new Toggle(name)
+                {
+                    value = (current.eventQuery.labels & flag) != 0,
+                    tooltip = $"「{name}」の出来事だけを数えます。複数選ぶと、すべてに当てはまる出来事だけを数えます。",
+                };
+                toggle.AddToClassList("condition-row__flag-toggle");
+                toggle.RegisterValueChangedCallback(evt =>
+                {
+                    current.eventQuery.labels = evt.newValue ? current.eventQuery.labels | flag : current.eventQuery.labels & ~flag;
+                    Commit();
+                });
+                labelsRow.Add(toggle);
+            }
+            container.Add(labelsRow);
         }
 
         private static FloatField BuildResourceAmountField(string label, float initial, string description, Action<float> onChanged)

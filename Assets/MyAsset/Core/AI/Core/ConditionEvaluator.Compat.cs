@@ -210,15 +210,8 @@ namespace Game.Core
                 }
 
                 case AIConditionType.EventFired:
-                {
-                    // イベントフラグ判定: BrainEventFlagsからoperandAのビットが立っているか
-                    if (!data.TryGetValue(ownerHash, out int _))
-                    {
-                        return 0f;
-                    }
-                    ref CharacterFlags flags = ref data.GetFlags(ownerHash);
-                    return (flags.BrainEventFlags & (byte)condition.operandA) != 0 ? 1f : 0f;
-                }
+                    // 出来事の記録（AIEventLog）は観測経路でだけ読む。旧経路では不明として、比較の向きによらず成立させない。
+                    return float.NaN;
 
                 case AIConditionType.SelfActState:
                 {

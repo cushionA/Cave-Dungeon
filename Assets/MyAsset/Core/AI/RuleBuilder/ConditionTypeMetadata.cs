@@ -29,6 +29,8 @@ namespace Game.Core
             None,
             /// <summary>MP・スタミナの現在量を小数で入力</summary>
             ResourceAmount,
+            /// <summary>出来事の種類・印・期間を選び、件数を整数で比較する</summary>
+            EventCount,
         }
 
         /// <summary>
@@ -36,7 +38,7 @@ namespace Game.Core
         /// 戦術卓の新規選択から外し、保存済みの設定でだけ「未対応・無効」と表示する。
         /// </summary>
         public static bool IsUnsupportedIn3D(AIConditionType type) =>
-            type is AIConditionType.ProjectileNear or AIConditionType.ObjectNearby or AIConditionType.EventFired;
+            type is AIConditionType.ProjectileNear or AIConditionType.ObjectNearby;
 
         /// <summary>
         /// 指定条件タイプに対応する入力ウィジェット種別を返す。
@@ -65,8 +67,10 @@ namespace Game.Core
                     return WidgetKind.FactionFlags;
 
                 case AIConditionType.ObjectNearby:
-                case AIConditionType.EventFired:
                     return WidgetKind.IntegerBitmask;
+
+                case AIConditionType.EventFired:
+                    return WidgetKind.EventCount;
 
                 case AIConditionType.SelfActState:
                     // ActState は非 [Flags] な連番 enum。単一選択+Equal比較で評価させる。
@@ -100,7 +104,7 @@ namespace Game.Core
                 case AIConditionType.NearbyHostileProjectileCount: return "周囲の敵対飛翔体数";
                 case AIConditionType.ObjectNearby:   return "周囲のオブジェクト（未対応・無効）";
                 case AIConditionType.DamageScore:    return "ダメージスコア";
-                case AIConditionType.EventFired:     return "イベントフラグ（未対応・無効）";
+                case AIConditionType.EventFired:     return "出来事の回数";
                 case AIConditionType.SelfActState:   return "自身の行動状態";
                 default:                             return "不明";
             }
@@ -144,7 +148,7 @@ namespace Game.Core
                 case AIConditionType.DamageScore:
                     return "対象から受けた累積ダメージスコアと比較します";
                 case AIConditionType.EventFired:
-                    return "被弾や支援などの出来事を調べる条件です。3D遠征ではイベントを取得できないため成立しません";
+                    return "直近の指定した秒数に、選んだ出来事が起きた回数と比較します。自分が当事者の出来事と、見えたり聞こえたりした味方・敵の出来事を数えます。ロードすると数え直します";
                 case AIConditionType.SelfActState:
                     return "シスターが現在どの行動状態にあるかを調べます";
                 default:
@@ -169,6 +173,7 @@ namespace Game.Core
                     return 50;
                 case AIConditionType.Count:
                 case AIConditionType.NearbyHostileProjectileCount:
+                case AIConditionType.EventFired:
                     return 1;
                 case AIConditionType.ProjectileNear:
                     return 3;
@@ -190,7 +195,7 @@ namespace Game.Core
         public static bool SupportsNumericCompare(AIConditionType type)
         {
             WidgetKind kind = GetWidgetKind(type);
-            return kind is WidgetKind.Ratio or WidgetKind.Integer or WidgetKind.ResourceAmount;
+            return kind is WidgetKind.Ratio or WidgetKind.Integer or WidgetKind.ResourceAmount or WidgetKind.EventCount;
         }
 
         /// <summary>
@@ -206,7 +211,7 @@ namespace Game.Core
         /// IntegerBitmask 系条件のビットごとの日本語ラベル一覧。
         /// 配列の長さ = 表示するチェックボックス数。
         /// ラベルは Architect/05_AIシステム.md および Architect/参考コード/AIコード/BrainStatus.cs に定義された
-        /// RecognizeObjectType / BrainEventFlagType の項目に準拠する（本家 enum が Game.Core に昇格したら差し替える）。
+        /// RecognizeObjectType の項目に準拠する（本家 enum が Game.Core に昇格したら差し替える）。
         /// </summary>
         public static string[] GetBitLabels(AIConditionType type)
         {
@@ -231,20 +236,6 @@ namespace Game.Core
                         "よじ登りポイント", // bit11
                     };
 
-                case AIConditionType.EventFired:
-                    // Architect/05_AIシステム.md:803-812 の BrainEventFlagType (6 定義 + 2 予約) 準拠。
-                    return new string[]
-                    {
-                        "大ダメージを与えた", // bit0
-                        "大ダメージを受けた", // bit1
-                        "キャラを倒した",     // bit2
-                        "回復を使用",         // bit3
-                        "支援を使用",         // bit4
-                        "攻撃対象指示",       // bit5
-                        "(予約 bit6)",        // bit6
-                        "(予約 bit7)",        // bit7
-                    };
-
                 default:
                     return new string[0];
             }
@@ -257,7 +248,7 @@ namespace Game.Core
         public static CompareOp GetDefaultCompareOp(AIConditionType type)
         {
             if (type is AIConditionType.NearbyHostileProjectileCount or AIConditionType.MpAmount
-                or AIConditionType.StaminaAmount) { return CompareOp.GreaterEqual; }
+                or AIConditionType.StaminaAmount or AIConditionType.EventFired) { return CompareOp.GreaterEqual; }
             if (type == AIConditionType.ProjectileNear) { return CompareOp.LessEqual; }
             WidgetKind kind = GetWidgetKind(type);
             switch (kind)
@@ -273,6 +264,70 @@ namespace Game.Core
                 default:
                     return CompareOp.Equal;
             }
+        }
+
+        /// <summary>新しく「出来事の回数」を選んだときの既定。直近5秒の被ダメージ。</summary>
+        public static AIEventQuery DefaultEventQuery => new AIEventQuery
+        {
+            kind = AIEventKind.DamageTaken, windowSeconds = AIEventQuery.k_DefaultWindowSeconds,
+        };
+
+        /// <summary>出来事の種類の表示名。分類は「（すべて）」を付ける。</summary>
+        public static string GetEventKindLabel(AIEventKind kind)
+        {
+            switch (kind)
+            {
+                case AIEventKind.Combat:             return "戦闘（すべて）";
+                case AIEventKind.DamageTaken:        return "ダメージを受けた";
+                case AIEventKind.DamageDealt:        return "ダメージを与えた";
+                case AIEventKind.AllyDamaged:        return "味方がダメージを受けた";
+                case AIEventKind.Defeated:           return "相手を倒した";
+                case AIEventKind.AllyDown:           return "味方が倒れた";
+                case AIEventKind.EnemyDown:          return "敵が倒れた";
+                case AIEventKind.Defense:            return "防御（すべて）";
+                case AIEventKind.Guarded:            return "ガードした";
+                case AIEventKind.GuardBroken:        return "ガードを崩された";
+                case AIEventKind.AttackGuarded:      return "攻撃をガードされた";
+                case AIEventKind.Status:             return "状態異常（すべて）";
+                case AIEventKind.StatusReceived:     return "状態異常を受けた";
+                case AIEventKind.AllyStatusReceived: return "味方が状態異常を受けた";
+                default:                             return "（未設定・成立しない）";
+            }
+        }
+
+        /// <summary>出来事の印。表示順に並べる。</summary>
+        public static readonly AIEventLabels[] EventLabels =
+        {
+            AIEventLabels.LargeDamage, AIEventLabels.Critical, AIEventLabels.Backstab, AIEventLabels.Counter,
+            AIEventLabels.Staggered, AIEventLabels.JustGuard, AIEventLabels.ProtectedPlayer,
+        };
+
+        public static string GetEventLabelName(AIEventLabels label)
+        {
+            switch (label)
+            {
+                case AIEventLabels.LargeDamage:     return "大ダメージ";
+                case AIEventLabels.Critical:        return "クリティカル";
+                case AIEventLabels.Backstab:        return "背後から";
+                case AIEventLabels.Counter:         return "カウンター";
+                case AIEventLabels.Staggered:       return "怯み・吹き飛び";
+                case AIEventLabels.JustGuard:       return "ジャストガード";
+                case AIEventLabels.ProtectedPlayer: return "騎士が関係";
+                default:                            return "";
+            }
+        }
+
+        /// <summary>条件の要約に使う「種類・印, N秒」の表記。</summary>
+        public static string DescribeEventQuery(in AIEventQuery query)
+        {
+            System.Text.StringBuilder text = new System.Text.StringBuilder(GetEventKindLabel(query.kind));
+            foreach (AIEventLabels label in EventLabels)
+            {
+                if ((query.labels & label) != 0) { text.Append('・').Append(GetEventLabelName(label)); }
+            }
+            text.Append(", ").Append(query.EffectiveWindowSeconds.ToString("0.#")).Append("秒");
+            if (query.isAwaitingReview) { text.Append("（確認待ち・成立しない）"); }
+            return text.ToString();
         }
     }
 }

@@ -91,6 +91,7 @@ namespace Game.Runtime
             _judgment = new JudgmentLoop(executor, GameManager.Data, _ownerRef.Hash, CanUseObservedAction);
             _modes = new ModeController(_judgment);
             _events.OnDamageDealtEvent += RecordIncomingHit;
+            InitializeEvents();
         }
 
         private bool CanChangeMode()
@@ -156,6 +157,7 @@ namespace Game.Runtime
         private void ApplyConfig(CompanionAIConfig config, bool preserveCurrentMode = false)
         {
             _needsActorScan = GetActorScanRequirements(config);
+            SetEventInterest(config);
             _modes.SetModes(config.modes, config.modeTransitionRules, _modeTick, preserveCurrentMode);
             if (_manualModeToSubmit == null) { _manualModeDeadline = null; }
             _judgment.ResetTargetAfterModeConfiguration();
@@ -202,7 +204,8 @@ namespace Game.Runtime
             {
                 AIConditionType.HpRatio or AIConditionType.MpRatio or AIConditionType.StaminaRatio or AIConditionType.ArmorRatio
                     or AIConditionType.MpAmount or AIConditionType.StaminaAmount => !condition.filter.includeSelf,
-                AIConditionType.SelfActState or AIConditionType.NearbyHostileProjectileCount => false,
+                AIConditionType.SelfActState or AIConditionType.NearbyHostileProjectileCount
+                    or AIConditionType.EventFired => false,
                 _ => true,
             });
 
@@ -394,6 +397,7 @@ namespace Game.Runtime
             {
                 _observation.RecordLastAttacker(_ownerRef, _lastAttacker);
             }
+            PublishEventLog();
             if (scanActors) { _observation.DeferCandidateSight(_ownerRef, _checkSight); }
 
             void CaptureActor(ActorRef reference, in ActorPose3D pose, in ActorMotion3D motion, in ActorBody3D body)
@@ -651,6 +655,7 @@ namespace Game.Runtime
         public void Dispose()
         {
             _events.OnDamageDealtEvent -= RecordIncomingHit;
+            DisposeEvents();
             try
             {
                 _judgment.Dispose();

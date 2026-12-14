@@ -144,6 +144,7 @@ namespace Game.Core
         private readonly Dictionary<(ActorRef observer, ActorRef source), AIObservedAttackWindup3D> _attackWindups3D = new();
         private readonly Dictionary<(ActorRef owner, ActorRef target), bool> _targetLineOfSight = new();
         private readonly Dictionary<ActorRef, int> _targetCounts = new Dictionary<ActorRef, int>();
+        private AIEventLog _eventLog;
         private bool _damageScoresAvailable;
         private bool _targetsAvailable;
 
@@ -237,6 +238,7 @@ namespace Game.Core
             _nearbyHostileProjectileCounts.Clear();
             _attackWindups3D.Clear();
             _protectedPlayer = default;
+            _eventLog = null;
             _damageScoresAvailable = false;
             _targetsAvailable = false;
         }
@@ -525,6 +527,22 @@ namespace Game.Core
         public void RecordDamageScore(ActorRef owner, ActorRef source, float score)
         {
             if (Contains(owner) && Contains(source)) { _scores[(owner, source)] = score; }
+        }
+
+        /// <summary>持ち主の出来事の記録をこの観測で読めるようにする。数えるときはスナップショットの時刻を使う。</summary>
+        public void SetEventLog(AIEventLog log)
+        {
+            if (log != null && Contains(log.Owner)) { _eventLog = log; }
+        }
+
+        internal bool TryCountEvents(int ownerHash, in AIEventQuery query, out int count)
+        {
+            count = 0;
+            // 種類が未設定の条件と、確認待ちの変換済み条件は、比較の向きによらず成立させない。
+            if (query.kind == AIEventKind.None || query.isAwaitingReview || _eventLog == null || !TryGetObservedCandidate(ownerHash, out AIActorCandidate owner)
+                || owner.actor != _eventLog.Owner) { return false; }
+            count = _eventLog.CountMatching(query, Time);
+            return true;
         }
 
         public void RecordLastAttacker(ActorRef owner, ActorRef source)

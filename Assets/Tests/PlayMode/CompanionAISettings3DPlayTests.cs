@@ -534,6 +534,73 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator EventConditionPicker_LargeHitsOnTheSister_SwitchTheModeOnlyAfterALargeHit()
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            sister.SetAIConfig(NewTactic("Reacts to hits"));
+            panel.OpenFor(sister);
+            yield return null;
+
+            MethodInfo buildRow = typeof(CompanionAISettingsController).GetMethod("BuildConditionRow",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(buildRow);
+            AICondition condition = default;
+            Action<AICondition> update = changed => condition = changed;
+            VisualElement row = (VisualElement)buildRow.Invoke(panel, new object[] { condition, update });
+            Root.Add(row);
+            DropdownField picker = row.Q<DropdownField>(className: "condition-row__type");
+            string label = ConditionTypeMetadata.GetLabel(AIConditionType.EventFired);
+            Assert.That(picker.choices, Does.Contain(label));
+            picker.index = picker.choices.IndexOf(label);
+            Assert.AreEqual(AIEventKind.DamageTaken, condition.eventQuery.kind);
+            Assert.AreEqual(CompareOp.GreaterEqual, condition.compareOp);
+            Assert.AreEqual(1, condition.operandA);
+            Toggle large = row.Query<Toggle>().ToList()
+                .Single(toggle => toggle.label == ConditionTypeMetadata.GetEventLabelName(AIEventLabels.LargeDamage));
+            large.value = true;
+            Assert.AreEqual(AIEventLabels.LargeDamage, condition.eventQuery.labels);
+            IntegerField count = row.Query<IntegerField>().ToList().Single(field => field.label == "回数");
+            count.value = AIEventLog.k_Capacity + 5;
+            Assert.AreEqual(AIEventLog.k_Capacity, condition.operandA, "記録に残る件数より多い回数は選べない");
+            count.value = 1;
+            Assert.AreEqual(1, condition.operandA);
+
+            AICondition converted = condition;
+            converted.eventQuery.isAwaitingReview = true;
+            AICondition reviewed = converted;
+            VisualElement convertedRow = (VisualElement)buildRow.Invoke(panel,
+                new object[] { converted, (Action<AICondition>)(changed => reviewed = changed) });
+            Root.Add(convertedRow);
+            Button accept = convertedRow.Q<Button>("event-review-accept");
+            Assert.IsNotNull(accept, "旧形式から変換した条件には確認のボタンを出す");
+            Submit(accept);
+            Assert.IsFalse(reviewed.eventQuery.isAwaitingReview, "確かめた条件は成立するようになる");
+            Assert.AreEqual(DisplayStyle.None, accept.parent.style.display.value);
+            convertedRow.RemoveFromHierarchy();
+
+            panel.Logic.SetTransitionRulesInBuffer(new[] { new ModeTransitionRule
+            {
+                sourceModeIndex = 0,
+                targetModeIndex = 1,
+                conditions = new[] { condition },
+            } });
+            Submit(Root.Q<Button>("save-button"));
+
+            CharacterActor3D actor = sister.GetComponent<CharacterActor3D>();
+            int maxHp = GameManager.Data.GetVitalLimits(actor.Actor.Hash).maxHp;
+            Assert.Greater(maxHp, 0);
+            GameManager.Events.FireDamageDealt(new DamageResult { defenderRef = actor.Actor, totalDamage = 1 }, 0, actor.Actor.Hash);
+            for (int i = 0; i < 20; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.AreEqual(0, sister.ActiveModeIndex, "大ダメージでない被弾では切り替えない");
+
+            GameManager.Events.FireDamageDealt(new DamageResult { defenderRef = actor.Actor, totalDamage = maxHp }, 0, actor.Actor.Hash);
+            for (int i = 0; i < 30 && sister.ActiveModeIndex == 0; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.AreEqual(1, sister.ActiveModeIndex);
+        }
+
+        [UnityTest]
         public IEnumerator ResourceConditionPicker_RangeStartsAtLowerBoundAndPreservesAnEditedUpperBound()
         {
             CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
@@ -721,7 +788,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator UnsupportedConditionPicker_HidesObjectAndEventConditionsExceptOnSavedRules()
+        public IEnumerator UnsupportedConditionPicker_HidesObjectConditionsExceptOnSavedRules()
         {
             CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
             CompanionAISettingsController panel = CreatePanel();
@@ -735,7 +802,7 @@ namespace Game.Tests.PlayMode
             VisualElement newRow = (VisualElement)buildRow.Invoke(panel, new object[] { default(AICondition), null });
             Root.Add(newRow);
             List<string> newChoices = newRow.Q<DropdownField>(className: "condition-row__type").choices;
-            foreach (AIConditionType type in new[] { AIConditionType.ObjectNearby, AIConditionType.EventFired })
+            foreach (AIConditionType type in new[] { AIConditionType.ObjectNearby })
             {
                 string label = ConditionTypeMetadata.GetLabel(type);
                 StringAssert.EndsWith("（未対応・無効）", label);

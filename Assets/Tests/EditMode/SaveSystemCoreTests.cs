@@ -158,7 +158,7 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(0UL, _saveManager.LoadRevision);
         }
 
-        [TestCase(2, 0, false, TestName = "ExpeditionTactics_UnknownVersion_DoesNotApplySlot")]
+        [TestCase(3, 0, false, TestName = "ExpeditionTactics_UnknownVersion_DoesNotApplySlot")]
         [TestCase(1, 2, true, TestName = "ExpeditionTactics_DuplicateModeIds_DoNotApplySlot")]
         [TestCase(1, 41, false, TestName = "ExpeditionTactics_TooManyModes_DoNotApplySlot")]
         public void ExpeditionTactics_InvalidSnapshot_DoesNotApplySlot(int version, int modeCount, bool duplicateIds)
@@ -258,6 +258,43 @@ namespace Game.Tests.EditMode
             Assert.That(restored.modeTransitionRules[0].sourceModeIndex, Is.EqualTo(0));
             Assert.That(restored.modeTransitionRules[0].targetModeIndex, Is.EqualTo(1));
             Assert.That(restored.shortcutModeBindings[0], Is.EqualTo(1));
+        }
+
+        [Test]
+        public void ExpeditionTactics_Version1EventFlagConditions_BecomeEventCountsAndStayConvertedAfterResave()
+        {
+            using ExpeditionCompanionAISettings settings = new();
+            _saveManager.Register(settings);
+            SaveSlotData oldSlot = new SaveSlotData(0);
+            // 旧「イベントフラグ」(11): bit1=大ダメージを受けた / bit3=回復を使用（対応する出来事なし）。
+            oldSlot.entries[settings.SaveId] = "{\"version\":1,\"modes\":[],\"tactics\":[],\"confirmed\":["
+                + "{\"companionId\":\"sister\",\"config\":{\"modes\":[{\"actionRules\":[{\"conditions\":["
+                + "{\"conditionType\":11,\"compareOp\":8,\"operandA\":2},{\"conditionType\":11,\"compareOp\":8,\"operandA\":8}]}]}],"
+                + "\"modeTransitionRules\":[{\"conditions\":[{\"conditionType\":11,\"compareOp\":8,\"operandA\":4}],"
+                + "\"sourceModeIndex\":-1,\"targetModeIndex\":0}]}}]}";
+            _saveManager.SetSlotData(0, oldSlot);
+            Assert.IsTrue(_saveManager.Load(0));
+            Assert.IsTrue(settings.TryGetConfirmed("sister", out CompanionAIConfig upgraded));
+            AICondition tookLarge = upgraded.modes[0].actionRules[0].conditions[0];
+            Assert.AreEqual(AIEventKind.DamageTaken, tookLarge.eventQuery.kind);
+            Assert.AreEqual(AIEventLabels.LargeDamage, tookLarge.eventQuery.labels);
+            Assert.AreEqual(AIEventQuery.k_DefaultWindowSeconds, tookLarge.eventQuery.windowSeconds);
+            Assert.AreEqual(CompareOp.GreaterEqual, tookLarge.compareOp);
+            Assert.AreEqual(1, tookLarge.operandA);
+            Assert.IsTrue(tookLarge.eventQuery.isAwaitingReview, "変換した条件は利用者が確かめるまで成立しない");
+            AICondition healed = upgraded.modes[0].actionRules[0].conditions[1];
+            Assert.AreEqual(AIEventKind.None, healed.eventQuery.kind, "対応する出来事のない旧ビットは成立しないまま");
+            Assert.AreEqual(1, healed.operandA);
+            Assert.AreEqual(AIEventKind.Defeated, upgraded.modeTransitionRules[0].conditions[0].eventQuery.kind);
+
+            Assert.IsNotNull(_saveManager.Save(1));
+            Assert.IsTrue(_saveManager.Load(1));
+            Assert.IsTrue(settings.TryGetConfirmed("sister", out CompanionAIConfig restored));
+            Assert.AreEqual(AIEventKind.DamageTaken, restored.modes[0].actionRules[0].conditions[0].eventQuery.kind);
+            Assert.IsTrue(restored.modes[0].actionRules[0].conditions[0].eventQuery.isAwaitingReview, "確認待ちは保存しても残る");
+            Assert.AreEqual(AIEventKind.None, restored.modes[0].actionRules[0].conditions[1].eventQuery.kind,
+                "形式2では回数1の条件を旧ビットとして読み直さない");
+            Assert.AreEqual(1, restored.modes[0].actionRules[0].conditions[1].operandA);
         }
 
         [Test]

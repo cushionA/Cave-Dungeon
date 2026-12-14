@@ -205,8 +205,35 @@ namespace Game.Tests.EditMode
         {
             Assert.AreEqual(ConditionTypeMetadata.WidgetKind.IntegerBitmask,
                 ConditionTypeMetadata.GetWidgetKind(AIConditionType.ObjectNearby));
-            Assert.AreEqual(ConditionTypeMetadata.WidgetKind.IntegerBitmask,
+        }
+
+        [Test]
+        public void ConditionTypeMetadata_EventFired_CountsDamageTakenInTheLastFiveSecondsByDefault()
+        {
+            Assert.AreEqual(ConditionTypeMetadata.WidgetKind.EventCount,
                 ConditionTypeMetadata.GetWidgetKind(AIConditionType.EventFired));
+            Assert.IsTrue(ConditionTypeMetadata.SupportsNumericCompare(AIConditionType.EventFired));
+            Assert.IsFalse(ConditionTypeMetadata.IsBitmask(AIConditionType.EventFired));
+            Assert.AreEqual(1, ConditionTypeMetadata.GetDefaultOperandA(AIConditionType.EventFired));
+            Assert.AreEqual(CompareOp.GreaterEqual, ConditionTypeMetadata.GetDefaultCompareOp(AIConditionType.EventFired));
+            Assert.AreEqual(AIEventKind.DamageTaken, ConditionTypeMetadata.DefaultEventQuery.kind);
+            Assert.AreEqual(5f, ConditionTypeMetadata.DefaultEventQuery.windowSeconds);
+            Assert.AreEqual("ダメージを受けた・大ダメージ, 3秒", ConditionTypeMetadata.DescribeEventQuery(new AIEventQuery
+            {
+                kind = AIEventKind.DamageTaken, labels = AIEventLabels.LargeDamage, windowSeconds = 3f,
+            }));
+            Assert.AreEqual("相手を倒した, 5秒（確認待ち・成立しない）", ConditionTypeMetadata.DescribeEventQuery(new AIEventQuery
+            {
+                kind = AIEventKind.Defeated, windowSeconds = 5f, isAwaitingReview = true,
+            }));
+            foreach (AIEventKind kind in AIEventKinds.Selectable)
+            {
+                StringAssert.DoesNotContain("未設定", ConditionTypeMetadata.GetEventKindLabel(kind), kind.ToString());
+            }
+            foreach (AIEventLabels label in ConditionTypeMetadata.EventLabels)
+            {
+                Assert.IsNotEmpty(ConditionTypeMetadata.GetEventLabelName(label), label.ToString());
+            }
         }
 
         [Test]
@@ -235,7 +262,6 @@ namespace Game.Tests.EditMode
 
         [TestCase(AIConditionType.ProjectileNear)]
         [TestCase(AIConditionType.ObjectNearby)]
-        [TestCase(AIConditionType.EventFired)]
         public void ConditionTypeMetadata_UnsupportedIn3D_IsMarkedAsInactive(AIConditionType type)
         {
             Assert.IsTrue(ConditionTypeMetadata.IsUnsupportedIn3D(type));
@@ -248,8 +274,7 @@ namespace Game.Tests.EditMode
         {
             foreach (AIConditionType type in (AIConditionType[])System.Enum.GetValues(typeof(AIConditionType)))
             {
-                bool expected = type == AIConditionType.ProjectileNear || type == AIConditionType.ObjectNearby
-                    || type == AIConditionType.EventFired;
+                bool expected = type == AIConditionType.ProjectileNear || type == AIConditionType.ObjectNearby;
                 Assert.AreEqual(expected, ConditionTypeMetadata.IsUnsupportedIn3D(type), type.ToString());
             }
         }
@@ -380,7 +405,6 @@ namespace Game.Tests.EditMode
         {
             Assert.IsTrue(ConditionTypeMetadata.IsBitmask(AIConditionType.NearbyFaction));
             Assert.IsTrue(ConditionTypeMetadata.IsBitmask(AIConditionType.ObjectNearby));
-            Assert.IsTrue(ConditionTypeMetadata.IsBitmask(AIConditionType.EventFired));
             // SelfActState は EnumSelect に移行したため bitmask ではない（別テストで検証）
         }
 

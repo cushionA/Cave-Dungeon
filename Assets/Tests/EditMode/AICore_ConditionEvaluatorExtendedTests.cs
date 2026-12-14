@@ -152,47 +152,27 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(0f, value, "ObjectNearby: ランタイム依存のためスタブ値0");
         }
 
-        // --- EventFired: BrainEventFlagsビット判定 ---
+        // --- EventFired: 旧経路では出来事の記録を読まない ---
 
         [Test]
-        public void ConditionEvaluator_EventFired_ReturnsTrueWhenFlagSet()
+        public void ConditionEvaluator_EventFired_OnTheLegacyPath_NeverHolds()
         {
-            ref CharacterFlags flags = ref _data.GetFlags(_ownerHash);
-            flags.BrainEventFlags = (byte)(1 << 0); // 大ダメージを与えた
-
             AICondition condition = new AICondition
             {
                 conditionType = AIConditionType.EventFired,
-                compareOp = CompareOp.Equal,
-                operandA = (1 << 0), // BrainEventFlagType.大ダメージを与えた
-                operandB = 0,
+                compareOp = CompareOp.GreaterEqual,
+                operandA = 1,
+                eventQuery = new AIEventQuery { kind = AIEventKind.DamageTaken },
                 filter = new TargetFilter { includeSelf = true },
             };
 
             float value = ConditionEvaluator.GetConditionValue(
                 condition, _ownerHash, _enemyHash, _data, 0f);
 
-            Assert.AreEqual(1f, value, "イベントフラグが立っていれば1");
-        }
-
-        [Test]
-        public void ConditionEvaluator_EventFired_ReturnsFalseWhenFlagNotSet()
-        {
-            ref CharacterFlags flags = ref _data.GetFlags(_ownerHash);
-            flags.BrainEventFlags = 0;
-
-            AICondition condition = new AICondition
-            {
-                conditionType = AIConditionType.EventFired,
-                compareOp = CompareOp.Equal,
-                operandA = (1 << 2), // キャラを倒した
-                operandB = 0,
-            };
-
-            float value = ConditionEvaluator.GetConditionValue(
-                condition, _ownerHash, _enemyHash, _data, 0f);
-
-            Assert.AreEqual(0f, value, "イベントフラグが立っていなければ0");
+            Assert.IsNaN(value, "出来事の記録は観測経路でだけ数える");
+            condition.compareOp = CompareOp.Less;
+            Assert.IsFalse(ConditionEvaluator.Evaluate(condition, _ownerHash, _enemyHash, _data, 0f),
+                "0件と比べる条件も旧経路では成立させない");
         }
 
         // --- SelfActState: 自分の行動状態 ---
