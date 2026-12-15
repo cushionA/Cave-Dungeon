@@ -3,6 +3,7 @@
     <ui:VisualElement class="expedition-menu-panel expedition-map-card">
         <ui:Label text="全体マップ" class="expedition-map-title" />
         <ui:Label name="map-progress" class="expedition-map-progress" />
+        <ui:Label name="map-pin-status" class="expedition-map-pin-status" />
         <ui:ScrollView class="expedition-map-scroll">
             <ui:VisualElement class="map-diagram">
                 <ui:Label text="↑ 北" class="map-north" picking-mode="Ignore" />
