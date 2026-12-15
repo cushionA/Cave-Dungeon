@@ -24,6 +24,9 @@ namespace Game.Runtime
         private sealed class Row
         {
             internal VisualElement Element;
+            internal (ItemCategory category, int id) Key;
+            internal string Name;
+            internal Button Favorite;
             internal Label Count;
             internal Label Assignment;
             internal bool IsConsumable;
@@ -41,6 +44,11 @@ namespace Game.Runtime
         private readonly Dictionary<(ItemCategory category, int id), Row> _rows = new();
         private readonly Dictionary<(ItemCategory category, int id), Stock> _next = new();
         private readonly List<(ItemCategory category, int id)> _removed = new();
+        private readonly List<Row> _sorted = new();
+        private readonly List<Row> _shown = new();
+        private readonly Comparison<Row> _compare;
+        private InventorySortOrder _sortOrder = InventorySortOrder.Category;
+        private ItemCategory? _filter;
         private PlayerCombatLoadout3D _loadout;
         private PlayerItemUse3D _itemUse;
         private ExpeditionItemPresentationCatalog3D _catalog;
@@ -49,6 +57,8 @@ namespace Game.Runtime
         private ScrollView _list;
         private Label _empty;
         private IVisualElementScheduledItem _poll;
+
+        internal ExpeditionInventoryPage3D() => _compare = CompareRows;
 
         internal void Show(VisualElement container, PlayerCombatLoadout3D loadout, ExpeditionItemPresentationCatalog3D catalog,
             VisualTreeAsset pageTemplate, VisualTreeAsset rowTemplate)
@@ -64,6 +74,7 @@ namespace Game.Runtime
             _empty = _page.Q<Label>("inventory-empty");
             _list = _page.Q<ScrollView>("prep-items-list");
             ExpeditionItemDisplay.BindModeButton(_page.Q<Button>("item-display-mode"));
+            BuildOrderingControls(_page.Q("inventory-toolbar"));
             container.Add(_page);
             Refresh();
             _poll = _page.schedule.Execute(Refresh).Every(250);
@@ -84,6 +95,8 @@ namespace Game.Runtime
             _rows.Clear();
             _removed.Clear();
             _next.Clear();
+            _sorted.Clear();
+            _shown.Clear();
         }
 
         private void Refresh()
@@ -94,7 +107,7 @@ namespace Game.Runtime
             {
                 ItemEntry entry = inventory.GetEntry(i);
                 if (entry.count <= 0 || entry.itemId < 0) { continue; }
-                var key = (entry.category, entry.itemId);
+                (ItemCategory category, int id) key = (entry.category, entry.itemId);
                 _next.TryGetValue(key, out Stock previous);
                 _next[key] = new Stock(previous.Count + entry.count, false);
             }
@@ -110,16 +123,16 @@ namespace Game.Runtime
             ConsumableBelt belt = GameManager.ConsumableBelt;
             for (int i = 0; belt != null && i < belt.SlotCount; i++) { MarkAssigned(ItemCategory.Consumable, belt.GetItemId(i)); }
             _removed.Clear();
-            foreach (var row in _rows)
+            foreach (KeyValuePair<(ItemCategory category, int id), Row> row in _rows)
             {
                 if (!_next.ContainsKey(row.Key)) { _removed.Add(row.Key); }
             }
-            foreach (var key in _removed)
+            foreach ((ItemCategory category, int id) key in _removed)
             {
                 _rows[key].Element.RemoveFromHierarchy();
                 _rows.Remove(key);
             }
-            foreach (var item in _next)
+            foreach (KeyValuePair<(ItemCategory category, int id), Stock> item in _next)
             {
                 if (!_rows.TryGetValue(item.Key, out Row row))
                 {
@@ -128,13 +141,95 @@ namespace Game.Runtime
                 }
                 if (!row.Value.Equals(item.Value)) { row.SetStock(item.Value); }
             }
-            _empty.style.display = _rows.Count == 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            ApplyOrdering();
+        }
+
+        private void BuildOrderingControls(VisualElement toolbar)
+        {
+            if (toolbar == null) { return; }
+            List<string> orders = new List<string> { "種類", "名前", "所持数" };
+            DropdownField sort = new DropdownField("並び順", orders, (int)_sortOrder)
+                { name = "inventory-sort", tooltip = "お気に入りは常に先頭に並びます。" };
+            sort.RegisterValueChangedCallback(_ =>
+            {
+                if (sort.index < 0) { return; }
+                _sortOrder = (InventorySortOrder)sort.index;
+                ApplyOrdering();
+            });
+            toolbar.Add(sort);
+
+            ItemCategory[] categories = (ItemCategory[])Enum.GetValues(typeof(ItemCategory));
+            List<string> filters = new List<string>(categories.Length + 1) { "すべて" };
+            foreach (ItemCategory category in categories) { filters.Add(ExpeditionItemDisplay.CategoryName(category)); }
+            int selected = _filter.HasValue ? Array.IndexOf(categories, _filter.Value) + 1 : 0;
+            DropdownField filter = new DropdownField("種類", filters, selected) { name = "inventory-filter" };
+            filter.RegisterValueChangedCallback(_ =>
+            {
+                if (filter.index < 0) { return; }
+                _filter = filter.index == 0 ? null : categories[filter.index - 1];
+                ApplyOrdering();
+            });
+            toolbar.Add(filter);
+        }
+
+        /// <summary>並び順と絞り込みを一覧に反映する。並びが変わったときだけ要素を並べ直す。</summary>
+        private void ApplyOrdering()
+        {
+            if (_list == null) { return; }
+            _sorted.Clear();
+            _sorted.AddRange(_rows.Values);
+            _sorted.Sort(_compare);
+            int visible = 0;
+            bool isReordered = _sorted.Count != _shown.Count;
+            for (int i = 0; i < _sorted.Count; i++)
+            {
+                Row row = _sorted[i];
+                bool matches = InventoryOrdering.Matches(ToListItem(row), _filter);
+                row.Element.style.display = matches ? DisplayStyle.Flex : DisplayStyle.None;
+                if (matches) { visible++; }
+                if (!isReordered && !ReferenceEquals(row, _shown[i])) { isReordered = true; }
+            }
+            if (isReordered)
+            {
+                _shown.Clear();
+                foreach (Row row in _sorted)
+                {
+                    _list.Add(row.Element);
+                    _shown.Add(row);
+                }
+            }
+            _empty.text = _rows.Count == 0 ? "所持しているアイテムがありません" : "この種類のアイテムはありません";
+            _empty.style.display = visible == 0 ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        private int CompareRows(Row a, Row b) => InventoryOrdering.Compare(ToListItem(a), ToListItem(b), _sortOrder);
+
+        private static InventoryListItem ToListItem(Row row)
+            => new InventoryListItem(row.Key.category, row.Key.id, row.Name, row.Value.Count, IsFavorite(row.Key));
+
+        private static bool IsFavorite((ItemCategory category, int id) key)
+            => GameManager.InventoryFavorites != null && GameManager.InventoryFavorites.IsFavorite(key.category, key.id);
+
+        private void ToggleFavorite(Row row)
+        {
+            InventoryFavorites favorites = GameManager.InventoryFavorites;
+            if (favorites == null) { return; }
+            favorites.SetFavorite(row.Key.category, row.Key.id, !favorites.IsFavorite(row.Key.category, row.Key.id));
+            ShowFavorite(row);
+            ApplyOrdering();
+        }
+
+        private static void ShowFavorite(Row row)
+        {
+            bool isFavorite = IsFavorite(row.Key);
+            row.Favorite.text = isFavorite ? "★" : "☆";
+            row.Favorite.tooltip = isFavorite ? "お気に入りから外す" : "お気に入りにする（先頭に並び、店で売れなくなる）";
         }
 
         private void MarkAssigned(ItemCategory category, int id)
         {
             if (id < 0) { return; }
-            var key = (category, id);
+            (ItemCategory category, int id) key = (category, id);
             _next.TryGetValue(key, out Stock stock);
             _next[key] = new Stock(stock.Count, true);
         }
@@ -143,7 +238,7 @@ namespace Game.Runtime
         {
             ConsumableDefinition consumable = category == ItemCategory.Consumable ? FindConsumable(id) : null;
             string name = null;
-            if (_catalog != null && _catalog.TryGet(category, id, out var item)) { name = item.DisplayName; }
+            if (_catalog != null && _catalog.TryGet(category, id, out ExpeditionItemPresentationCatalog3D.Entry item)) { name = item.DisplayName; }
             if (string.IsNullOrWhiteSpace(name))
             {
                 name = category switch
@@ -170,7 +265,16 @@ namespace Game.Runtime
                 : ExpeditionEquipmentDescription.FromLoadout(_loadout, category, id);
             ExpeditionItemDisplay.Bind(row.Q("inventory-presentation"), _catalog, category, id, name, details);
             _list.Add(instance);
-            return new Row { Element = instance, Assignment = assignment, Count = count, IsConsumable = category == ItemCategory.Consumable };
+            Row created = new Row
+            {
+                Element = instance, Key = (category, id), Name = name, Assignment = assignment, Count = count,
+                IsConsumable = category == ItemCategory.Consumable,
+            };
+            created.Favorite = new Button(() => ToggleFavorite(created)) { name = $"inventory-favorite-{category}-{id}" };
+            created.Favorite.AddToClassList("expedition-inventory-favorite");
+            row.Add(created.Favorite);
+            ShowFavorite(created);
+            return created;
         }
 
         private ConsumableDefinition FindConsumable(int id)

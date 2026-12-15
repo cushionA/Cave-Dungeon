@@ -19,12 +19,25 @@ namespace Game.Runtime
             return storeId + ":" + listing.ListingId;
         }
 
+        /// <summary>
+        /// 買い戻しの記録を分ける店の鍵。店IDがなければ、この店のオブジェクトが残っている間だけ使える鍵にする。
+        /// </summary>
+        internal string BuybackKey => IsStableId(storeId) ? storeId : _sceneBuybackKey ??= "scene:" + System.Guid.NewGuid().ToString("N");
+
         private static bool IsStableId(string id)
             => !string.IsNullOrWhiteSpace(id) && id == id.Trim() && !id.Contains(':');
 
         private NpcInteraction3D _interaction;
+        private string _sceneBuybackKey;
 
         private void Awake() => _interaction = GetComponent<NpcInteraction3D>();
+
+        private void OnDestroy()
+        {
+            // 店IDのない店の記録は、この鍵でしか引けない。破棄後に残さない。
+            ShopBuyback buyback = GameManager.ShopBuyback;
+            if (_sceneBuybackKey != null && buyback != null) { buyback.Clear(_sceneBuybackKey); }
+        }
 
         internal bool TryOpen(CharacterActor3D player)
             => panel != null && IsAvailableTo(player, catalog) && panel.TryOpen(this, catalog, player);

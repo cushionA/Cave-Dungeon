@@ -62,6 +62,53 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(sword, loadout.CurrentWeaponId);
             Submit(preparation, "loadout-close");
         }
+
+        [UnityTest]
+        public IEnumerator AuthoredItemsTab_SortsFiltersAndKeepsSavedFavoritesFirst()
+        {
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            NpcInteraction3D table = Find<NpcInteraction3D>("Expedition equipment table");
+            VisualElement preparation = Find<UIDocument>("Expedition loadout and growth").rootVisualElement;
+            int sword = knight.GetComponent<PlayerCombatLoadout3D>().CurrentWeaponId;
+            InventoryManager inventory = GameManager.Inventory;
+            const int few = 97921;
+            const int many = 97922;
+            Assert.AreEqual(1, inventory.Add(few, ItemCategory.Material, 1, 99));
+            Assert.AreEqual(7, inventory.Add(many, ItemCategory.Material, 7, 99));
+
+            PlaceKnight(knight, table.transform.position + new Vector3(0f, 0.05f, -0.65f));
+            Assert.IsTrue(table.TryInteract(knight));
+            Submit(preparation, "prep-tab-items");
+            VisualElement page = preparation.Q("prep-page-items");
+            ScrollView list = page.Q<ScrollView>("prep-items-list");
+            string fewRow = $"inventory-Material-{few}";
+            string manyRow = $"inventory-Material-{many}";
+            int IndexOf(string name) => list.contentContainer.IndexOf(list.Q(name).parent);
+            Assert.Less(IndexOf(fewRow), IndexOf(manyRow), "種類順では、同じ種類の中でIDの小さい順");
+            Assert.Less(IndexOf($"inventory-Weapon-{sword}"), IndexOf(fewRow), "武器は素材より前");
+
+            page.Q<DropdownField>("inventory-sort").index = (int)InventorySortOrder.Count;
+            Assert.Less(IndexOf(manyRow), IndexOf(fewRow), "所持数の多い順");
+
+            DropdownField filter = page.Q<DropdownField>("inventory-filter");
+            filter.value = "素材";
+            Assert.AreEqual(DisplayStyle.None, list.Q($"inventory-Weapon-{sword}").parent.style.display.value);
+            Assert.AreEqual(DisplayStyle.Flex, list.Q(fewRow).parent.style.display.value);
+
+            Submit(preparation, $"inventory-favorite-Material-{few}");
+            Assert.IsTrue(GameManager.InventoryFavorites.IsFavorite(ItemCategory.Material, few));
+            Assert.AreEqual(0, IndexOf(fewRow), "お気に入りは並び順によらず先頭");
+            Assert.AreEqual("★", list.Q<Button>($"inventory-favorite-Material-{few}").text);
+            filter.index = 0;
+            Assert.AreEqual(DisplayStyle.Flex, list.Q($"inventory-Weapon-{sword}").parent.style.display.value);
+            Submit(preparation, "loadout-close");
+
+            Assert.IsNotNull(GameManager.Saves.Save(0));
+            GameManager.InventoryFavorites.SetFavorite(ItemCategory.Material, few, false);
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            Assert.IsTrue(GameManager.InventoryFavorites.IsFavorite(ItemCategory.Material, few), "お気に入りはスロットに保存する");
+        }
     }
 }
 #endif
