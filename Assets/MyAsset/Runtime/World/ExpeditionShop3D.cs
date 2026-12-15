@@ -32,6 +32,13 @@ namespace Game.Runtime
 
         private void Awake() => _interaction = GetComponent<NpcInteraction3D>();
 
+        private void OnDestroy()
+        {
+            // 店IDのない店の記録は、この鍵でしか引けない。破棄後に残さない。
+            ShopBuyback buyback = GameManager.ShopBuyback;
+            if (_sceneBuybackKey != null && buyback != null) { buyback.Clear(_sceneBuybackKey); }
+        }
+
         internal bool TryOpen(CharacterActor3D player)
             => panel != null && IsAvailableTo(player, catalog) && panel.TryOpen(this, catalog, player);
 

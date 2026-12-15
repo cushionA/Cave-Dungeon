@@ -81,22 +81,22 @@ namespace Game.Core
 
         /// <summary>
         /// 買い戻し。売値を支払って品を所持品へ戻し、記録から消す。
-        /// 所持金が足りないか所持品に空きがなければ、何も変えずに false を返す。
+        /// 所持金が足りないか所持品に空きがなければ、何も変えずにその理由を返す。
         /// </summary>
-        public static bool TryBuyBack(CurrencyManager currency, InventoryManager inventory, ShopBuyback buyback,
+        public static BuybackResult BuyBack(CurrencyManager currency, InventoryManager inventory, ShopBuyback buyback,
             string storeKey, int index, int maxStack)
         {
-            if (index < 0 || index >= buyback.Count(storeKey)) { return false; }
+            if (index < 0 || index >= buyback.Count(storeKey)) { return BuybackResult.NoEntry; }
             ShopBuyback.Entry entry = buyback.Get(storeKey, index);
             // 売値0の品（安い品の端数切り捨て）は、支払いなしで戻す。
-            if (entry.Price > 0 && !currency.TrySpend(entry.Price)) { return false; }
+            if (entry.Price > 0 && !currency.TrySpend(entry.Price)) { return BuybackResult.NotEnoughFunds; }
             if (inventory.Add(entry.ItemId, entry.Category, 1, maxStack) <= 0)
             {
                 if (entry.Price > 0) { currency.Add(entry.Price); }
-                return false;
+                return BuybackResult.NoSpace;
             }
             buyback.RemoveAt(storeKey, index);
-            return true;
+            return BuybackResult.Bought;
         }
 
         /// <summary>売却価格計算。buyPrice * k_SellPriceRatio (切り捨て)。</summary>

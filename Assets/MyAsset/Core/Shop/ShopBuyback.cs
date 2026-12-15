@@ -45,6 +45,12 @@ namespace Game.Core
         /// <summary>古い順に <paramref name="index"/> 番目の記録。</summary>
         public Entry Get(string storeKey, int index) => _byStore[storeKey][index];
 
+        /// <summary>1店の記録を消す。店IDのない店のオブジェクトが破棄されたときに使う。</summary>
+        public void Clear(string storeKey)
+        {
+            if (storeKey != null) { _byStore.Remove(storeKey); }
+        }
+
         internal void Record(string storeKey, in Entry entry)
         {
             if (storeKey == null) { return; }

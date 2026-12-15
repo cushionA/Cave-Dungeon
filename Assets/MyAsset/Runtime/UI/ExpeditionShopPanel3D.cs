@@ -308,13 +308,15 @@ namespace Game.Runtime
             if (index >= buyback.Count(key)) { UpdateTotals(); return; }
             ShopBuyback.Entry entry = buyback.Get(key, index);
             int before = currency.Balance;
-            if (before < entry.Price)
+            BuybackResult result = ShopLogic.BuyBack(currency, GameManager.Inventory, buyback, key, index, MaxStackOf(entry));
+            _status.text = result switch
             {
-                _status.text = "所持金が足りません";
-                return;
-            }
-            _status.text = ShopLogic.TryBuyBack(currency, GameManager.Inventory, buyback, key, index, MaxStackOf(entry))
-                ? "買い戻しました" : "所持品に空きがありません";
+                BuybackResult.Bought => "買い戻しました",
+                BuybackResult.NotEnoughFunds => "所持金が足りません",
+                BuybackResult.NoSpace => "所持品に空きがありません",
+                _ => string.Empty,
+            };
+            if (result == BuybackResult.NotEnoughFunds) { return; }
             UpdateTotals();
             // 押したボタンは作り直しで消えるので、残りの買い戻しか閉じるボタンへ移す。
             Button next = _buyback.Q<Button>() ?? _overlay.Q<Button>("shop-close");

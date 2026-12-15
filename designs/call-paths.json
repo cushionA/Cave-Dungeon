@@ -16815,7 +16815,7 @@
         },
         {
           "file": "Assets/MyAsset/Core/Shop/ShopLogic.cs",
-          "symbol": "ShopLogic.TryBuyBack",
+          "symbol": "ShopLogic.BuyBack",
           "kind": "call"
         },
         {
@@ -16838,7 +16838,7 @@
         "Assets/Tests/EditMode/ShopSystemCoreTests.cs",
         "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs"
       ],
-      "notes": "#337。売った品は店ごとに最新10件まで、売値と同じ額で買い戻せる。セーブには含めず、店を開くときにスロットかロードの世代が変わっていれば空にする。店IDのない店は、そのオブジェクトが残る間だけの鍵を使う。所持金不足や所持品の空き不足では何も変えない。Unity では未確認。"
+      "notes": "#337。売った品は店ごとに最新10件まで、売値と同じ額で買い戻せる。セーブには含めず、店を開くときにスロットかロードの世代が変わっていれば空にする。店IDのない店は、そのオブジェクトが残る間だけの鍵を使い、破棄時に記録を消す（ExpeditionShop3D.OnDestroy → ShopBuyback.Clear）。所持金不足や所持品の空き不足では何も変えない。Unity では未確認。"
     }
   },
   {
