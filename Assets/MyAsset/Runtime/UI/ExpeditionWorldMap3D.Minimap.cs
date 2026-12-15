@@ -55,7 +55,8 @@ namespace Game.Runtime
             if (_isMinimapDirty) { RenderMinimap(); }
 
             CharacterSpatialTable spatial = GameManager.Spatial;
-            bool hasKnight = spatial != null && spatial.TryGetSampled(knight.Actor, out ActorPose3D pose, out _, out _);
+            ActorPose3D pose = default;
+            bool hasKnight = spatial != null && spatial.TryGetSampled(knight.Actor, out pose, out _, out _);
             _minimapWorld.visible = hasKnight;
             _minimapKnight.visible = hasKnight;
             if (!hasKnight) { return; }
@@ -168,7 +169,8 @@ namespace Game.Runtime
         private void PositionMinimapSister(CharacterSpatialTable spatial)
         {
             ActorRef companion = sister != null && sister.isActiveAndEnabled ? sister.Caster : default;
-            bool hasSister = companion.IsValid && spatial.TryGetSampled(companion, out ActorPose3D pose, out _, out _);
+            ActorPose3D pose = default;
+            bool hasSister = companion.IsValid && spatial.TryGetSampled(companion, out pose, out _, out _);
             _minimapSister.visible = hasSister;
             if (!hasSister) { return; }
             Vector2 point = new Vector2(pose.feet.x, pose.feet.z);
