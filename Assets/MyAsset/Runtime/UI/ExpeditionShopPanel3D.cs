@@ -21,6 +21,7 @@ namespace Game.Runtime
         private VisualElement _overlay;
         private Label _balance;
         private Label _status;
+        private VisualElement _buyback;
         private ExpeditionShop3D _shop;
         private ExpeditionShopCatalog3D _catalog;
         private CharacterActor3D _player;
@@ -63,6 +64,7 @@ namespace Game.Runtime
             SaveManager saves = GameManager.Saves;
             if (gameplay == null || !gameplay.enabled || menu == null || !ReferenceEquals(gameplay, input.currentActionMap)
                 || saves == null || saves.IsApplyingLoad || GameManager.Currency == null || GameManager.Inventory == null
+                || GameManager.ShopBuyback == null
                 || !HasValidListings(catalog)) { return false; }
 
             _shop = shop;
@@ -77,6 +79,7 @@ namespace Game.Runtime
             _flags = GameManager.Flags;
             _slotRevision = saves.ActiveSlotRevision;
             _loadRevision = saves.LoadRevision;
+            GameManager.ShopBuyback.Synchronize(_slotRevision, _loadRevision);
             _root = _document.rootVisualElement;
             input.SwitchCurrentActionMap(menu.name);
             if (!CanTrade())
@@ -99,6 +102,7 @@ namespace Game.Runtime
             _overlay?.RemoveFromHierarchy();
             _root = _overlay = null;
             _balance = _status = null;
+            _buyback = null;
             _rows.Clear();
             _shop = null;
             _catalog = null;
@@ -233,6 +237,9 @@ namespace Game.Runtime
                 _rows.Add((listing, row, owned, buy));
                 listings.Add(row);
             }
+            _buyback = new VisualElement { name = "shop-buyback" };
+            _buyback.style.marginTop = 8f;
+            listings.Add(_buyback);
             frame.Add(listings);
             _status = new Label { name = "shop-status" };
             _status.style.whiteSpace = WhiteSpace.Normal;
@@ -261,8 +268,8 @@ namespace Game.Runtime
             int before = currency.Balance;
             if (sell)
             {
-                _status.text = ShopLogic.TrySell(currency, inventory, listing.ItemId, listing.Category, listing.BuyPrice)
-                    ? "売却しました" : "売却できる品がありません";
+                _status.text = ShopLogic.TrySell(currency, inventory, GameManager.ShopBuyback, _shop.BuybackKey,
+                    listing.ItemId, listing.Category, listing.BuyPrice) ? "売却しました" : "売却できる品がありません";
             }
             else if (ShopLogic.IsAlreadyOwnedUniqueItem(inventory, listing.ItemId, listing.Category))
             {
@@ -286,6 +293,78 @@ namespace Game.Runtime
             if (currency.Balance != before) { GameManager.Events.FireCurrencyChanged(currency.Balance - before, currency.Balance); }
         }
 
+        private void BuyBack(VisualElement overlay, int index)
+        {
+            if (!ReferenceEquals(_overlay, overlay)) { return; }
+            if (!CanTrade() || overlay.parent != _root) { Close(); return; }
+
+            CurrencyManager currency = GameManager.Currency;
+            ShopBuyback buyback = GameManager.ShopBuyback;
+            string key = _shop.BuybackKey;
+            if (index >= buyback.Count(key)) { UpdateTotals(); return; }
+            ShopBuyback.Entry entry = buyback.Get(key, index);
+            int before = currency.Balance;
+            if (before < entry.Price)
+            {
+                _status.text = "所持金が足りません";
+                return;
+            }
+            _status.text = ShopLogic.TryBuyBack(currency, GameManager.Inventory, buyback, key, index, MaxStackOf(entry))
+                ? "買い戻しました" : "所持品に空きがありません";
+            UpdateTotals();
+            // 押したボタンは作り直しで消えるので、残りの買い戻しか閉じるボタンへ移す。
+            Button next = _buyback.Q<Button>() ?? _overlay.Q<Button>("shop-close");
+            next?.Focus();
+            if (currency.Balance != before) { GameManager.Events.FireCurrencyChanged(currency.Balance - before, currency.Balance); }
+        }
+
+        /// <summary>売った品の出品。名前と1枠の上限に使う。</summary>
+        private bool TryFindListing(in ShopBuyback.Entry entry, out ExpeditionShopCatalog3D.Listing found)
+        {
+            foreach ((ExpeditionShopCatalog3D.Listing listing, VisualElement _, Label _, Button _) in _rows)
+            {
+                if (listing.ItemId == entry.ItemId && listing.Category == entry.Category)
+                {
+                    found = listing;
+                    return true;
+                }
+            }
+            found = default;
+            return false;
+        }
+
+        private int MaxStackOf(in ShopBuyback.Entry entry)
+            => TryFindListing(entry, out ExpeditionShopCatalog3D.Listing listing) ? listing.MaxStack : 1;
+
+        private void RebuildBuyback()
+        {
+            ShopBuyback buyback = GameManager.ShopBuyback;
+            string key = _shop.BuybackKey;
+            int count = buyback.Count(key);
+            _buyback.Clear();
+            _buyback.style.display = count > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            if (count == 0) { return; }
+
+            Label heading = new Label("買い戻し");
+            heading.style.unityFontStyleAndWeight = FontStyle.Bold;
+            _buyback.Add(heading);
+            VisualElement overlay = _overlay;
+            // 新しく売った品を上に並べる。
+            for (int i = count - 1; i >= 0; i--)
+            {
+                int index = i;
+                ShopBuyback.Entry entry = buyback.Get(key, index);
+                string name = TryFindListing(entry, out ExpeditionShopCatalog3D.Listing listing) ? listing.DisplayName : "売った品";
+                VisualElement row = new VisualElement();
+                row.style.flexDirection = FlexDirection.Row;
+                row.style.justifyContent = Justify.SpaceBetween;
+                row.Add(new Label(name));
+                row.Add(new Button(() => BuyBack(overlay, index))
+                    { name = $"shop-buyback-{count - 1 - index}", text = $"買い戻す {entry.Price}" });
+                _buyback.Add(row);
+            }
+        }
+
         private void ScheduleListingRefresh() => _listingRefreshPending = true;
 
         private bool CanPurchase(in ExpeditionShopCatalog3D.Listing listing)
@@ -299,6 +378,7 @@ namespace Game.Runtime
             _listingRefreshPending = false;
             _balance.text = $"所持金 {GameManager.Currency.Balance}";
             InventoryManager inventory = GameManager.Inventory;
+            RebuildBuyback();
             foreach ((ExpeditionShopCatalog3D.Listing listing, VisualElement row, Label owned, Button buy) in _rows)
             {
                 int count = inventory.GetCount(listing.ItemId, listing.Category);

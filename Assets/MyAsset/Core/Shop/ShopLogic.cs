@@ -70,6 +70,35 @@ namespace Game.Core
             return true;
         }
 
+        /// <summary>売却し、その店の買い戻しの記録に売値で残す。</summary>
+        public static bool TrySell(CurrencyManager currency, InventoryManager inventory, ShopBuyback buyback, string storeKey,
+            int itemId, ItemCategory category, int buyPrice)
+        {
+            if (!TrySell(currency, inventory, itemId, category, buyPrice)) { return false; }
+            buyback.Record(storeKey, new ShopBuyback.Entry(itemId, category, CalculateSellPrice(buyPrice)));
+            return true;
+        }
+
+        /// <summary>
+        /// 買い戻し。売値を支払って品を所持品へ戻し、記録から消す。
+        /// 所持金が足りないか所持品に空きがなければ、何も変えずに false を返す。
+        /// </summary>
+        public static bool TryBuyBack(CurrencyManager currency, InventoryManager inventory, ShopBuyback buyback,
+            string storeKey, int index, int maxStack)
+        {
+            if (index < 0 || index >= buyback.Count(storeKey)) { return false; }
+            ShopBuyback.Entry entry = buyback.Get(storeKey, index);
+            // 売値0の品（安い品の端数切り捨て）は、支払いなしで戻す。
+            if (entry.Price > 0 && !currency.TrySpend(entry.Price)) { return false; }
+            if (inventory.Add(entry.ItemId, entry.Category, 1, maxStack) <= 0)
+            {
+                if (entry.Price > 0) { currency.Add(entry.Price); }
+                return false;
+            }
+            buyback.RemoveAt(storeKey, index);
+            return true;
+        }
+
         /// <summary>売却価格計算。buyPrice * k_SellPriceRatio (切り捨て)。</summary>
         public static int CalculateSellPrice(int buyPrice)
         {

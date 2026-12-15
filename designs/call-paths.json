@@ -6225,7 +6225,7 @@
         "Assets/Tests/EditMode/CompanionAISettings_MetadataTests.cs",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
       ],
-      "notes": "#331。旧 BrainEventFlags（書き込み元がなく3Dでは常に不成立）を置き換える。シスターは自分が当事者のダメージ・ガード・撃破・状態異常と、見えたか聴覚距離内の味方・敵の被弾・死亡・状態異常を、自分の戦術が参照する種類だけ最大16件記録する（最長30秒、セーブしない、ロードで空にする）。条件は種類（分類を選ぶと配下すべて）・必須の印・期間（既定5秒）で件数を比べる。保存形式1の旧条件は読み込み時に変換する。敵の判断（遭遇）と召喚はまだ記録を持たない。Unity では未確認。"
+      "notes": "#331。旧 BrainEventFlags（書き込み元がなく3Dでは常に不成立）を置き換える。シスターは自分が当事者のダメージ・ガード・撃破・状態異常と、見えたか聴覚距離内の味方・敵の被弾・死亡・状態異常を、自分の戦術が参照する種類だけ最大16件記録する（最長30秒、セーブしない、ロードで空にする）。条件は種類（分類を選ぶと配下すべて）・必須の印・期間（既定5秒）で件数を比べる。保存形式1の旧条件は読み込み時に変換し、編集画面で確かめるまで成立させない。敵の判断（遭遇）と召喚はまだ記録を持たない。Unity では未確認。"
     }
   },
   {
@@ -16777,6 +16777,68 @@
         "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "6ea644b2bdef20b472732308ab21366b8e14a9d8714e34e034ea6e47f3302b6b",
         "Assets/Tests/PlayMode/PlayerProgression3DPlayTests.cs": "a12171c35b6fc250e1a4dd8e671ae4ea084e852d4cd6b23fb38477790bc0187e"
       }
+    }
+  },
+  {
+    "feature": "ExpeditionShop_BuySell3D",
+    "path": {
+      "key": "buy-back-sold-items-at-a-3d-shop",
+      "title": "店で売った品を、ロードするまで売値で買い戻す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs",
+          "symbol": "ExpeditionShopPanel3D.Trade（売却）",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Shop/ShopLogic.cs",
+          "symbol": "ShopLogic.TrySell（買い戻しの記録つき）",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Shop/ShopBuyback.cs",
+          "symbol": "ShopBuyback.Record",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionShop3D.cs",
+          "symbol": "ExpeditionShop3D.BuybackKey",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs",
+          "symbol": "ExpeditionShopPanel3D.RebuildBuyback / BuyBack",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Shop/ShopLogic.cs",
+          "symbol": "ShopLogic.TryBuyBack",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
+          "symbol": "InventoryManager.Add",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Economy/CurrencyManager.cs",
+          "symbol": "CurrencyManager.TrySpend",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Shop/ShopBuyback.cs",
+          "symbol": "ShopBuyback.Synchronize（スロット・ロードの世代で空にする）",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/ShopSystemCoreTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs"
+      ],
+      "notes": "#337。売った品は店ごとに最新10件まで、売値と同じ額で買い戻せる。セーブには含めず、店を開くときにスロットかロードの世代が変わっていれば空にする。店IDのない店は、そのオブジェクトが残る間だけの鍵を使う。所持金不足や所持品の空き不足では何も変えない。Unity では未確認。"
     }
   },
   {

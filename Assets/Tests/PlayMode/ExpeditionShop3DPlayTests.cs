@@ -490,6 +490,37 @@ namespace Game.Tests.PlayMode
             Submit(ButtonNamed("shop-close"));
         }
 
+        [UnityTest]
+        public IEnumerator Shop_SoldItemCanBeBoughtBackAtTheSalePriceUntilALoad()
+        {
+            GameManager.Currency.Add(k_StartingBalance);
+            Assert.That(GameManager.Saves.Save(0), Is.Not.Null);
+            OpenFromMerchant();
+            Assert.IsNull(ShopRoot.Q<Button>("shop-buyback-0"));
+            Submit(ButtonNamed("shop-buy-0"));
+            Submit(ButtonNamed("shop-sell-0"));
+            const int afterSale = k_StartingBalance - k_BuyPrice + k_SellPrice;
+            AssertTradeState(afterSale, 0, 0);
+            StringAssert.Contains(k_SellPrice.ToString(CultureInfo.InvariantCulture), ButtonNamed("shop-buyback-0").text);
+
+            Submit(ButtonNamed("shop-close"));
+            yield return null;
+            OpenFromMerchant();
+            Submit(ButtonNamed("shop-buyback-0"));
+            AssertTradeState(afterSale - k_SellPrice, 1, 0);
+            AssertShopShowsBalance(afterSale - k_SellPrice);
+            Assert.IsNull(ShopRoot.Q<Button>("shop-buyback-0"), "買い戻した品は一覧から消える");
+
+            Submit(ButtonNamed("shop-sell-0"));
+            Assert.IsNotNull(ShopRoot.Q<Button>("shop-buyback-0"));
+            Submit(ButtonNamed("shop-close"));
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            yield return null;
+            OpenFromMerchant();
+            Assert.IsNull(ShopRoot.Q<Button>("shop-buyback-0"), "ロードすると買い戻せない");
+            Submit(ButtonNamed("shop-close"));
+        }
+
         private VisualElement ShopRoot => _document.rootVisualElement.Q<VisualElement>("expedition-shop");
 
         private bool ShopIsVisible()

@@ -38,6 +38,8 @@ namespace Game.Core
         public ExpeditionNextPlaythrough NextPlaythrough { get; }
         public CurrencyManager Currency { get; }
         public ShopStock ShopStock { get; }
+        /// <summary>売った品の買い戻し。セーブには含めない。</summary>
+        public ShopBuyback ShopBuyback { get; }
         public InventoryManager Inventory { get; }
         public ConsumableBelt ConsumableBelt { get; }
         public LevelUpLogic PlayerLevel { get; }
@@ -61,6 +63,7 @@ namespace Game.Core
             PlayTime = new ExpeditionPlayTime();
             Currency = new CurrencyManager();
             ShopStock = new ShopStock();
+            ShopBuyback = new ShopBuyback();
             Inventory = new InventoryManager();
             ConsumableBelt = new ConsumableBelt(Inventory);
             PlayerLevel = new LevelUpLogic();

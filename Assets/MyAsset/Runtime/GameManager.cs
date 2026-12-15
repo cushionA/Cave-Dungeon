@@ -69,6 +69,7 @@ namespace Game.Runtime
         public static ExpeditionNextPlaythrough NextPlaythrough => Instance != null ? Instance._core.NextPlaythrough : null;
         public static CurrencyManager Currency => Instance != null ? Instance._core.Currency : null;
         public static ShopStock ShopStock => Instance != null ? Instance._core.ShopStock : null;
+        public static ShopBuyback ShopBuyback => Instance != null ? Instance._core.ShopBuyback : null;
         public static InventoryManager Inventory => Instance != null ? Instance._core.Inventory : null;
         public static ConsumableBelt ConsumableBelt => Instance != null ? Instance._core.ConsumableBelt : null;
         public static PlayerCombatLoadoutSelection CombatLoadout => Instance != null ? Instance._core.CombatLoadout : null;
