@@ -9,7 +9,7 @@ namespace Game.Runtime
 {
     [DefaultExecutionOrder(100)]
     [RequireComponent(typeof(UIDocument))]
-    public sealed class ExpeditionWorldMap3D : MonoBehaviour
+    public sealed partial class ExpeditionWorldMap3D : MonoBehaviour
     {
         [Serializable]
         private struct Area
@@ -20,6 +20,7 @@ namespace Game.Runtime
 
         private const string k_Visited = "expedition.map.visited.";
         [SerializeField] private CharacterActor3D knight;
+        [SerializeField] private CompanionController3D sister;
         [SerializeField] private Area[] areas = Array.Empty<Area>();
 
         private UIDocument _document;
@@ -60,6 +61,7 @@ namespace Game.Runtime
         private void OnDisable()
         {
             Close();
+            RemoveMinimap();
             BindShortcut(null);
             BindWorld(null, null);
         }
@@ -73,6 +75,7 @@ namespace Game.Runtime
             BindShortcut(_input != null && _input.isActiveAndEnabled ? _input.actions : null);
             BindWorld(GameManager.LevelStreaming, GameManager.Saves);
             if (_marker != null) { PositionMarker(); }
+            UpdateMinimap();
         }
 
         private void BindWorld(LevelStreamingController controller, SaveManager saves)
@@ -90,6 +93,7 @@ namespace Game.Runtime
             if (_saves != null) { _saves.Loaded += OnLoad; }
             _currentArea = -1;
             _lastFloor = null;
+            _isMinimapDirty = true;
         }
 
         private void OnLoad(int _)
@@ -97,6 +101,7 @@ namespace Game.Runtime
             if (_overlay != null) { Close(); }
             _currentArea = -1;
             _lastFloor = null;
+            _isMinimapDirty = true;
         }
 
         private void TrackKnightLocation()
@@ -117,6 +122,7 @@ namespace Game.Runtime
                 _lastFloor = surface;
                 _currentArea = i;
                 GameManager.Flags.SetLocalFlag(areas[i].scenePath, _visitKeys[i], true);
+                _isMinimapDirty = true;
                 if (_marker != null) { Render(); }
                 return;
             }
@@ -161,8 +167,10 @@ namespace Game.Runtime
                 AttachOverlay(view);
                 Button close = view.Q<Button>("map-close");
                 close.clicked += Close;
+                BindPinControls(view);
                 Render();
-                close.Focus();
+                // 十字キーでピンの位置を選べるよう、平面図に入力を向ける。閉じるボタンへは Tab かキャンセルで抜ける。
+                view.Q("map-chart").Focus();
             }
             catch (OperationCanceledException)
             {
@@ -223,6 +231,7 @@ namespace Game.Runtime
                 label.style.top = PercentFromNorth(bounds.center.y);
                 labels.Add(label);
             }
+            RenderPins(chart);
             _marker = new VisualElement { name = "map-knight", pickingMode = PickingMode.Ignore };
             _marker.AddToClassList("map-knight");
             chart.Add(_marker);
@@ -259,6 +268,8 @@ namespace Game.Runtime
             _overlay?.RemoveFromHierarchy();
             _overlay = null;
             _marker = null;
+            _cursor = null;
+            _pinStatus = null;
             if (_input != null && _input.isActiveAndEnabled && _menu != null && ReferenceEquals(_input.currentActionMap, _menu))
             {
                 if (_input.inputIsActive) { _input.SwitchCurrentActionMap(_gameplay.name); }

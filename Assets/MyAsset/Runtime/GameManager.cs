@@ -72,6 +72,7 @@ namespace Game.Runtime
         public static ShopBuyback ShopBuyback => Instance != null ? Instance._core.ShopBuyback : null;
         public static InventoryManager Inventory => Instance != null ? Instance._core.Inventory : null;
         public static InventoryFavorites InventoryFavorites => Instance != null ? Instance._core.InventoryFavorites : null;
+        public static MapPins MapPins => Instance != null ? Instance._core.MapPins : null;
         public static ConsumableBelt ConsumableBelt => Instance != null ? Instance._core.ConsumableBelt : null;
         public static PlayerCombatLoadoutSelection CombatLoadout => Instance != null ? Instance._core.CombatLoadout : null;
         public static WorldItemCollection WorldItems => Instance != null ? Instance._core.WorldItems : null;

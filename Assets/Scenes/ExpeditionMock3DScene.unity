@@ -11429,6 +11429,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionWorldMap3D
   knight: {fileID: 1606096591}
+  sister: {fileID: 663687373}
   areas:
   - scenePath: Assets/Scenes/ExpeditionMock3DScene.unity
     shape:

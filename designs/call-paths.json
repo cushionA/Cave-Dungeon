@@ -22082,5 +22082,58 @@
       "notes": "#337。既定は種類順で、名前順・所持数の多い順に切り替えられる。お気に入りは並べ方にかかわらず先頭。スロットごとにセーブし、旧セーブでは空にする。不正な項目を含むスロットはロード前の検証で止める。Unity では未確認。",
       "verification_hashes": {}
     }
+  },
+  {
+    "feature": "UISystem_HUD",
+    "path": {
+      "key": "place-map-pins-and-follow-them-on-the-expedition-minimap",
+      "title": "全体マップでピンを置き、ミニマップで騎士・シスター・ピンを追う",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Pins.cs",
+          "symbol": "ExpeditionWorldMap3D.OnChartMove / OnChartSubmit / OnChartPointerDown",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Map/MapPins.cs",
+          "symbol": "MapPins.TryAdd / FindNearest / RemoveAt",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Map/MapProjection.cs",
+          "symbol": "MapProjection.Clamp / FromFraction / ToWindow",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameManagerCore.cs",
+          "symbol": "GameManagerCore（MapPins をセーブに登録）",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs",
+          "symbol": "ExpeditionWorldMap3D.LateUpdate → UpdateMinimap",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs",
+          "symbol": "CharacterSpatialTable.TryGetSampled（騎士・シスター）",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Minimap.cs",
+          "symbol": "ExpeditionWorldMap3D.RenderMinimap / PositionMinimapSister",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/MapPinsTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs"
+      ],
+      "notes": "#337。ピンは最大10個、スロットごとに保存し、旧セーブでは空。ミニマップは北が上、騎士中心の30m四方。未探索の区画は描かず、騎士の操作中だけ表示する。シスターは実シーンの CompanionController3D を参照する。Unity では未確認。",
+      "verification_hashes": {}
+    }
   }
 ]

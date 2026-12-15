@@ -132,6 +132,82 @@ namespace Game.Tests.PlayMode
             Submit(root, "map-close");
         }
 
+        [UnityTest]
+        public IEnumerator AuthoredMap_PinPlacedOnTheMapShowsOnTheMinimapAndSurvivesALoad()
+        {
+            _pickupDevices = new ProjectWideInputTestFixture();
+            _pickupDevices.Setup();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            ConfigurePickupKeyboard(knight, keyboard, mouse);
+            input.actions.FindAction("Player/Map", true).Enable();
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            yield return null;
+            VisualElement root = Find<UIDocument>("Expedition fast travel panel").rootVisualElement;
+
+            VisualElement minimap = root.Q("expedition-minimap");
+            Assert.That(minimap, Is.Not.Null, "騎士の操作中はミニマップを出す");
+            Assert.That(minimap.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+            Assert.That(minimap.Q("minimap-floor-0"), Is.Not.Null, "いる区画を描く");
+            Assert.That(minimap.Q("minimap-floor-3"), Is.Null, "未探索の区画は描かない");
+            Assert.That(minimap.Q("minimap-knight").visible, Is.True);
+            float deadline = Time.realtimeSinceStartup + 4f;
+            while (!minimap.Q("minimap-sister").visible && Time.realtimeSinceStartup < deadline) { yield return null; }
+            Assert.That(minimap.Q("minimap-sister").visible, Is.True, "シスターの位置も出す");
+
+            yield return PressMapKey(keyboard, Key.M);
+            yield return WaitForMapLayout(root);
+            Assert.That(minimap.resolvedStyle.display, Is.EqualTo(DisplayStyle.None), "全体マップを開いている間は隠す");
+            VisualElement chart = root.Q("map-chart");
+            Assert.That(chart.focusController.focusedElement, Is.SameAs(chart), "十字キーでピンの位置を選べる");
+            VisualElement cursor = root.Q("map-cursor");
+            float startLeft = cursor.style.left.value.value;
+            for (int i = 0; i < 3; i++)
+            {
+                using NavigationMoveEvent right = NavigationMoveEvent.GetPooled(NavigationMoveEvent.Direction.Right);
+                right.target = chart;
+                chart.SendEvent(right);
+            }
+            Assert.That(root.Q("map-cursor").style.left.value.value, Is.GreaterThan(startLeft));
+            Assert.That(chart.focusController.focusedElement, Is.SameAs(chart), "カーソルの移動ではフォーカスを動かさない");
+
+            SubmitChart(chart);
+            Assert.That(GameManager.MapPins.Count, Is.EqualTo(1));
+            Assert.That(root.Q("map-pin-0"), Is.Not.Null);
+            Assert.That(root.Q<Label>("map-pin-status").text, Does.Contain("1/10"));
+            Vector2 placed = GameManager.MapPins.Get(0);
+            Assert.That(placed.x, Is.GreaterThan(knight.Motor.FeetPosition.x + 2f));
+            GameManager.Saves.Save(0);
+            SubmitChart(chart);
+            Assert.That(GameManager.MapPins.Count, Is.Zero, "同じ場所でもう一度決定すると外す");
+            Assert.That(root.Q("map-pin-0"), Is.Null);
+
+            Submit(root, "map-close");
+            yield return null;
+            yield return null;
+            Assert.That(input.currentActionMap.name, Is.EqualTo("Player"));
+            Assert.That(minimap.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+            Assert.That(minimap.Q("minimap-pin-0"), Is.Null);
+
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            yield return null;
+            yield return null;
+            Assert.That(GameManager.MapPins.Count, Is.EqualTo(1), "ピンはスロットに保存する");
+            Assert.That(GameManager.MapPins.Get(0), Is.EqualTo(placed));
+            Assert.That(root.Q("expedition-minimap").Q("minimap-pin-0"), Is.Not.Null, "ロード後のピンもミニマップに出す");
+        }
+
+        private static void SubmitChart(VisualElement chart)
+        {
+            using NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled();
+            submit.target = chart;
+            chart.SendEvent(submit);
+        }
+
         private static IEnumerator WaitForMapLayout(VisualElement root)
         {
             float deadline = Time.realtimeSinceStartup + 8f;

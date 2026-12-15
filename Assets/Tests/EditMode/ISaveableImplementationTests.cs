@@ -230,6 +230,7 @@ namespace Game.Tests.EditMode
                 new GateRegistry(),
                 new BacktrackRewardManager(),
                 new InventoryFavorites(),
+                new MapPins(),
             };
 
             foreach (ISaveable saveable in saveables)

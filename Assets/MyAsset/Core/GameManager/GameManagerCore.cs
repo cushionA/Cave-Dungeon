@@ -42,6 +42,7 @@ namespace Game.Core
         public ShopBuyback ShopBuyback { get; }
         public InventoryManager Inventory { get; }
         public InventoryFavorites InventoryFavorites { get; }
+        public MapPins MapPins { get; }
         public ConsumableBelt ConsumableBelt { get; }
         public LevelUpLogic PlayerLevel { get; }
         public PlayerCombatLoadoutSelection CombatLoadout { get; }
@@ -67,6 +68,7 @@ namespace Game.Core
             ShopBuyback = new ShopBuyback();
             Inventory = new InventoryManager();
             InventoryFavorites = new InventoryFavorites();
+            MapPins = new MapPins();
             ConsumableBelt = new ConsumableBelt(Inventory);
             PlayerLevel = new LevelUpLogic();
             CombatLoadout = new PlayerCombatLoadoutSelection(Inventory);
@@ -82,6 +84,7 @@ namespace Game.Core
             Saves.RegisterDetached(ShopStock);
             Saves.RegisterDetached(Inventory);
             Saves.RegisterDetached(InventoryFavorites);
+            Saves.RegisterDetached(MapPins);
             Saves.RegisterDetached(ConsumableBelt);
             Saves.RegisterDetached(PlayerLevel);
             Saves.RegisterDetached(CombatLoadout);
