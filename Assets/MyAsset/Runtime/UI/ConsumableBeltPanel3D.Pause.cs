@@ -8,7 +8,7 @@ namespace Game.Runtime
 {
     /// <summary>
     /// Start/Esc で開くポーズ画面。開いている間は <see cref="Time.timeScale"/> を 0 にし、
-    /// 再開・消耗品ベルト・設定を選べる。ベルト編集と設定を閉じるとポーズ画面へ戻る。
+    /// 再開・消耗品ベルト・全体マップ・設定を選べる。ベルト編集・全体マップ・設定を閉じるとポーズ画面へ戻る。
     /// </summary>
     public sealed partial class ConsumableBeltPanel3D
     {
@@ -16,11 +16,15 @@ namespace Game.Runtime
         [Tooltip("設定画面のテンプレート。未設定なら Addressables の起動時素材から読む。")]
         [SerializeField] private VisualTreeAsset configTemplate;
         [SerializeField] private StyleSheet configStyles;
+        [Tooltip("ポーズ画面から時間を止めたまま開く全体マップ。未設定ならボタンを出さない。")]
+        [SerializeField] private ExpeditionWorldMap3D worldMap;
 
         private readonly ExpeditionConfigPanel _config = new();
         private VisualElement _pauseView;
         private Button _pauseResume;
         private Button _pauseBelt;
+        private Button _pauseMap;
+        private bool _isPauseMapOpen;
         private Button _pauseSettings;
         private VisualTreeAsset _loadedConfig;
         private bool _configLoading;
@@ -34,7 +38,7 @@ namespace Game.Runtime
 
         private void OpenPause()
         {
-            // 全体地図・戦闘準備・ほかの一時停止で時間が止まっているとき、会話中は開かない。
+            // 時間を止めるのはポーズ画面だけ。ほかの処理で時間が止まっているときと、会話中は開かない。
             if (IsPaused || _editing || !(Time.timeScale > 0f) || ConversationState.IsActive || !CanOpenMenu()) { return; }
             if (!BindDocument() || !TryEnterMenuMap() || !_clock.TryPause(Time.timeScale)) { return; }
 
@@ -52,28 +56,45 @@ namespace Game.Runtime
             _pauseSettings.SetEnabled(ConfigTemplate != null);
             focus.schedule.Execute(() =>
             {
-                if (IsPaused && focus.panel != null && !_config.IsOpen && !_editing) { focus.Focus(); }
+                if (IsPaused && focus.panel != null && !_config.IsOpen && !_editing && !_isPauseMapOpen) { focus.Focus(); }
             });
         }
 
         private void OpenBeltFromPause()
         {
-            if (!IsPaused || _editing || _config.IsOpen) { return; }
+            if (!IsPaused || _editing || _config.IsOpen || _isPauseMapOpen) { return; }
             _pauseView.style.display = DisplayStyle.None;
             BeginEditing();
+        }
+
+        private void OpenMapFromPause()
+        {
+            if (!IsPaused || _editing || _config.IsOpen || _isPauseMapOpen || worldMap == null) { return; }
+            _isPauseMapOpen = true;
+            _pauseView.style.display = DisplayStyle.None;
+            if (worldMap.TryOpenFromPause(ReturnFromMap)) { return; }
+            _isPauseMapOpen = false;
+            ShowPause(_pauseMap);
+        }
+
+        private void ReturnFromMap()
+        {
+            if (!_isPauseMapOpen) { return; }
+            _isPauseMapOpen = false;
+            ShowPause(_pauseMap);
         }
 
         private void OpenSettingsFromPause()
         {
             VisualTreeAsset template = ConfigTemplate;
-            if (!IsPaused || _editing || _config.IsOpen || template == null || _playerInput == null) { return; }
+            if (!IsPaused || _editing || _config.IsOpen || _isPauseMapOpen || template == null || _playerInput == null) { return; }
             // 設定を閉じると、設定画面がポーズ画面の表示と「設定」へのフォーカスを戻す。
             _config.Open(_root, _pauseView, _pauseSettings, _playerInput.actions, template, configStyles);
         }
 
         private void Resume()
         {
-            if (!IsPaused || _editing || _config.IsOpen) { return; }
+            if (!IsPaused || _editing || _config.IsOpen || _isPauseMapOpen) { return; }
             EndPause();
             Refresh();
         }
@@ -82,11 +103,14 @@ namespace Game.Runtime
         private void EndPause()
         {
             if (!IsPaused) { return; }
+            // 全体マップを先に閉じる。閉じた通知でポーズ画面を出し直さないよう、印を先に外す。
+            _isPauseMapOpen = false;
+            if (worldMap != null) { worldMap.CloseOpenedFromPause(); }
             Time.timeScale = _clock.Resume(Time.timeScale);
             _config.Close(restoreFocus: false);
             _pauseView?.RemoveFromHierarchy();
             _pauseView = null;
-            _pauseResume = _pauseBelt = _pauseSettings = null;
+            _pauseResume = _pauseBelt = _pauseMap = _pauseSettings = null;
             if (!_editing) { RestoreInputMap(); }
         }
 
@@ -102,7 +126,7 @@ namespace Game.Runtime
             // 背景をクリックしてフォーカスが外れても、Esc／B で再開できるように「再開」へ戻す。
             _pauseView.RegisterCallback<PointerUpEvent>(_ =>
             {
-                if (IsPaused && !_editing && !_config.IsOpen && _pauseResume != null
+                if (IsPaused && !_editing && !_config.IsOpen && !_isPauseMapOpen && _pauseResume != null
                     && !(_pauseView.panel?.focusController.focusedElement is VisualElement focused && _pauseView.Contains(focused)))
                 {
                     _pauseResume.Focus();
@@ -110,7 +134,7 @@ namespace Game.Runtime
             });
             _pauseView.RegisterCallback<NavigationCancelEvent>(evt =>
             {
-                if (!IsPaused || _editing || _config.IsOpen) { return; }
+                if (!IsPaused || _editing || _config.IsOpen || _isPauseMapOpen) { return; }
                 evt.StopPropagation();
                 Resume();
             });
@@ -130,6 +154,11 @@ namespace Game.Runtime
             _pauseSettings = ButtonFor("pause-settings", "設定", OpenSettingsFromPause);
             column.Add(_pauseResume);
             column.Add(_pauseBelt);
+            if (worldMap != null)
+            {
+                _pauseMap = ButtonFor("pause-map", "全体マップ", OpenMapFromPause);
+                column.Add(_pauseMap);
+            }
             column.Add(_pauseSettings);
             _pauseView.Add(column);
             _root.Add(_pauseView);

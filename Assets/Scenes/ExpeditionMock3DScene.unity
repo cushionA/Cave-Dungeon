@@ -331,6 +331,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GameCode::Game.Runtime.ConsumableBeltPanel3D
   itemPresentation: {fileID: 11400000, guid: 083d8c53757547819d872013f5de9c59, type: 2}
   itemUse: {fileID: 1606096594}
+  worldMap: {fileID: 1732215113}
 --- !u!114 &25508336
 MonoBehaviour:
   m_ObjectHideFlags: 0

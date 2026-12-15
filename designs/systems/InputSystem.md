@@ -27,7 +27,7 @@
 | `Cooperation` | `PlayerCharacterInput3D.ConsumeCooperation` がシスターの `TryCooperate` を呼ぶ。`coordinate-native-3d-companion` と `equip-and-cast-native-3d-cooperation` で追跡する。[操作テスト](../../Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs) |
 | `WeaponSwitch` | Tab／左トリガーで戦闘準備を開く。武器二枠・使用中の武器・物理盾を選べる。連携タブでは、所持している連携ワープを装備し、騎士の行き先をシスターのそばかロックオン中の敵の背後から選べる。[画面テスト](../../Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs) |
 | `GripSwitch` | G／右スティック押し込みで、装備した武器の片手・両手持ちを切り替える。両手持ちにすると選択中の盾の効果が止まる。[装備入力テスト](../../Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs) |
-| `Menu` | Esc／Startでポーズ画面を開く。開いている間は `Time.timeScale` を 0 にし、「再開」「消耗品ベルト」「設定」を選べる。ベルト編集と設定は閉じるとポーズ画面へ戻り、再開かキャンセルで時間と遠征操作が戻る。会話中や、全体地図・戦闘準備などで時間が止まっているときは開かない。NPCとの会話中の入力の扱いは `isolate-player-input-through-native-npc-conversation` で追跡する。[画面テスト](../../Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs)・[ポーズの画面テスト](../../Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.Pause.cs)・[機能DB](../call-paths.json) |
+| `Menu` | Esc／Startでポーズ画面を開く。開いている間は `Time.timeScale` を 0 にし、「再開」「消耗品ベルト」「全体マップ」「設定」を選べる。全体マップは時間を止めたまま開き、ピンも置ける。ベルト編集・全体マップ・設定は閉じるとポーズ画面へ戻り、再開かキャンセルで時間と遠征操作が戻る。時間を止めるのはポーズ画面だけで、全体マップ（M/Select）・メニュー・戦闘準備・店・転移・会話の間は時間が流れる。会話中や、ほかの処理で時間が止まっているときは開かない。NPCとの会話中の入力の扱いは `isolate-player-input-through-native-npc-conversation` で追跡する。[画面テスト](../../Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs)・[ポーズの画面テスト](../../Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.Pause.cs)・[機能DB](../call-paths.json) |
 | `Map` | M／Selectで3D遠征の全体マップを開く。「閉じる」またはキャンセルで移動・戦闘の入力に戻る。ポーズ時の進行方針とマップピン・ミニマップは [#337](https://github.com/cushionA/Cave-Dungeon/issues/337) で追跡する。[地図設計](MapSystem.md) |
 
 遠征HUDの「次の周回へ」「開始」「戻る」は、同じクリックで騎士の攻撃を予約しない。フィールドを直接クリックすると通常どおり攻撃する。

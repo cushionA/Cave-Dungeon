@@ -201,6 +201,62 @@ namespace Game.Tests.PlayMode
             Assert.That(root.Q("expedition-minimap").Q("minimap-pin-0"), Is.Not.Null, "ロード後のピンもミニマップに出す");
         }
 
+        [UnityTest]
+        public IEnumerator PauseMenu_MapButtonOpensTheMapWithTimeStoppedAndReturnsToThePause()
+        {
+            _pickupDevices = new ProjectWideInputTestFixture();
+            _pickupDevices.Setup();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            ConfigurePickupKeyboard(knight, keyboard, mouse);
+            input.actions.FindAction("Player/Menu", true).Enable();
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            VisualElement pauseRoot = Find<UIDocument>("Expedition consumable belt").rootVisualElement;
+            VisualElement mapRoot = Find<UIDocument>("Expedition fast travel panel").rootVisualElement;
+            float previousTimeScale = Time.timeScale;
+            try
+            {
+                yield return PressMapKey(keyboard, Key.Escape);
+                yield return null;
+                Assert.That(pauseRoot.Q("pause-menu"), Is.Not.Null, "Esc でポーズ画面を開く");
+                Assert.That(Time.timeScale, Is.Zero);
+                Button mapButton = pauseRoot.Q<Button>("pause-map");
+                Assert.That(mapButton, Is.Not.Null, "ポーズ画面に全体マップのボタンがある");
+
+                Submit(pauseRoot, "pause-map");
+                yield return WaitForMapLayout(mapRoot);
+                Assert.That(pauseRoot.Q("pause-menu").style.display.value, Is.EqualTo(DisplayStyle.None), "地図の間はポーズ画面を隠す");
+                Assert.That(Time.timeScale, Is.Zero, "ポーズから開いた地図では時間を止めたまま");
+                Assert.That(input.currentActionMap.name, Is.EqualTo("UI"));
+                SubmitChart(mapRoot.Q("map-chart"));
+                Assert.That(GameManager.MapPins.Count, Is.EqualTo(1), "止まったままピンを置ける");
+
+                Submit(mapRoot, "map-close");
+                yield return null;
+                yield return null;
+                Assert.That(mapRoot.Q("expedition-map"), Is.Null);
+                Assert.That(pauseRoot.Q("pause-menu").style.display.value, Is.EqualTo(DisplayStyle.Flex), "閉じるとポーズ画面に戻る");
+                Assert.That(mapButton.focusController.focusedElement, Is.SameAs(mapButton));
+                Assert.That(Time.timeScale, Is.Zero, "地図を閉じてもポーズは続く");
+                Assert.That(input.currentActionMap.name, Is.EqualTo("UI"));
+                Assert.That(mapRoot.Q("expedition-minimap").resolvedStyle.display, Is.EqualTo(DisplayStyle.None), "ポーズ中はミニマップを隠す");
+
+                Submit(pauseRoot, "pause-resume");
+                yield return null;
+                Assert.That(pauseRoot.Q("pause-menu"), Is.Null);
+                Assert.That(Time.timeScale, Is.EqualTo(previousTimeScale), "再開すると時間を戻す");
+                Assert.That(input.currentActionMap.name, Is.EqualTo("Player"));
+            }
+            finally
+            {
+                Time.timeScale = previousTimeScale;
+            }
+        }
+
         private static void SubmitChart(VisualElement chart)
         {
             using NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled();
