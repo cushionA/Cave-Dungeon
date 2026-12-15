@@ -53,8 +53,9 @@ namespace Game.Tests.EditMode
 
             Assert.AreEqual(0f, clock.Resume(0f), "ポーズしていなければ時間を動かさない");
             Assert.IsTrue(clock.TryPause(1f));
-            Assert.AreEqual(1f, clock.Resume(0f));
-            Assert.AreEqual(1f, clock.Resume(0f), "二度目の再開は何もしない");
+            float resumedScale = clock.Resume(0f);
+            Assert.AreEqual(1f, resumedScale);
+            Assert.AreEqual(resumedScale, clock.Resume(resumedScale), "二度目の再開は何もしない");
             Assert.IsTrue(clock.TryPause(1f), "再開後はもう一度ポーズできる");
         }
     }

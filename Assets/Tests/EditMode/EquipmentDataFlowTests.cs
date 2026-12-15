@@ -90,12 +90,12 @@ namespace Game.Tests.EditMode
             {
                 equipment.Equip(k_Owner, first);
                 Assert.AreEqual(5f, world.Actors[k_Owner].equipment.totalWeight);
-                Assert.AreEqual(73, world.Actors[k_Owner].combat.attack.slash);
+                Assert.AreEqual(78, world.Actors[k_Owner].combat.attack.slash);
                 Assert.AreEqual(110, world.Actors[k_Owner].vitals.maxHp);
                 Assert.AreEqual(63, world.Actors[k_Owner].vitals.currentHp);
                 equipment.Equip(k_Owner, second);
                 Assert.AreEqual(8f, world.Actors[k_Owner].equipment.totalWeight);
-                Assert.AreEqual(63, world.Actors[k_Owner].combat.attack.slash);
+                Assert.AreEqual(68, world.Actors[k_Owner].combat.attack.slash);
                 Assert.AreEqual(100, world.Actors[k_Owner].vitals.maxHp);
                 Assert.AreEqual(AbilityFlag.DoubleJump | AbilityFlag.WallCling, world.Actors[k_Owner].publishedFlags);
                 equipment.Unequip(k_Owner, EquipSlot.Weapon);
@@ -139,7 +139,7 @@ namespace Game.Tests.EditMode
             equipment.Recalculate(k_Owner);
 
             actor = world.Actors[k_Owner];
-            Assert.AreEqual(83, actor.combat.attack.slash);
+            Assert.AreEqual(93, actor.combat.attack.slash);
             Assert.AreEqual(10, actor.combat.defense.fire);
             Assert.AreEqual(135, actor.vitals.maxHp);
             Assert.AreEqual(52, actor.vitals.maxMp);

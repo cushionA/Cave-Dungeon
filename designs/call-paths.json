@@ -2996,13 +2996,13 @@
       "notes": "構造体ファイル整理: 5bundle→39型別file（38struct＋関連enum1）。型名/namespace/所属assembly/属性/field順序/宣言原文を維持。外部.NET/C#9の既存694件成功、source変更0。Unity値/参照adapterと宣言/純fixture抜粋を使用し、HitResolverTestsは消滅拒否1件、CombatDataHelperTestsは純8件のみ。Unity型/API・Native/物理実行は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/struct-organization-final-*、StructOrganizationFlow-README.txt。 2026-10-28 readonly引数追補: 外部.NET8/C#9の純suite694件成功（前650＋初実行の既存43＋新alias1）、source変更0。実sourceとUnity値/参照の最小adapterを使用。MagicDefinition/ModeTransitionRuleとCombatDataHelperTests純部は源SHA/抜粋SHA付きで抽出。CombatDataHelperTestsは純8件のみを実行し、Native2件を除外。HitResolverTestsは消滅拒否1件のみ。Unity型/API・Native/MonoBehaviour/物理実行・実機性能は未確認。証拠: /workspace/.cave-dungeon/action-flow-harness/in-parameter-reviewed-*、InParameterFlow-README.txt。 2026-10-28 構造体copy整理: 外部.NET8/C#9の実source/実NUnitをリンクした純suite650件成功（前623＋AI20＋定義snapshot7）、source変更0。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRule宣言抽出を使用。Unity型/API・Native SoA・MonoBehaviour・Physics2D実行、Unity Profiler速度計測は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/copy-flow-final-*、CopyFlow-README.txt。 2026-10-27 SoA監査: 外部.NET8/C#9の実source/実NUnitをリンクした純suite623件成功、source変更0。前460＋新規監査77＋今回初実行の既存AI86。Unity値/参照の最小adapterとMagicDefinition/ModeTransitionRuleの宣言抽出を使用。Unity型/API・Native SoA・fake-null・MonoBehaviour・Physics2D実行は含めない。HitResolverTestsは消滅拒否1件のみ。証拠: /workspace/.cave-dungeon/action-flow-harness/soa-audit-final-*、SoAAuditFlow-README.txt。 2026-10-27: 外部.NET/C#9で純ロジック/変換460件成功、実行中source変更0。実CharacterInfoを含む実ソースをリンクし、Unity値/参照の最小adapterと宣言抽出を使用。Unity型/API・Native SoA・Physics2D・MonoBehaviour実行は含めない。証拠: /workspace/.cave-dungeon/action-flow-harness/resistance-candidate-*、ResistanceFlow-README.txt。 2026-10-26構造整理後、外部.NET8/C#9・実Core/NUnitLite/R3で197件成功・source変更0。Unity値型/属性の最小境界とMagicDefinition/ModeTransitionRuleの値宣言抽出を使用。Unity型/APIコンパイル・Native/Runtime/物理実行は未確認。HitResolverTestsは追加した消滅拒否1件だけ実行。証拠: /workspace/.cave-dungeon/action-flow-harness/。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Equipment/EquipmentHolder.cs": "6645eddec65ac8ed2fa84dcb83be87bec704414eba9f6a8870b30a6b8293483f",
-        "Assets/MyAsset/Core/Equipment/EquipmentStatCalculator.cs": "11d71bfc252e04d3926f96d21f1830807c2960084fb6adaebe519caec657ec4a",
+        "Assets/MyAsset/Core/Equipment/EquipmentStatCalculator.cs": "6ed00f5972b8878bb5f2c762e04375998a0d969df0e67247eacb1c47767036d1",
         "Assets/MyAsset/Core/Equipment/EquipmentStatModifiers.cs": "95fd4c36c8bb5143def34e7a714a75d926b0d1262feb8efea5acb0b54012ab55",
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "9a4c27ab24a11c022649cf45f5813906226cd0b9329184501e5e317920eb0fb9",
         "Assets/MyAsset/Core/Equipment/IEquipmentWorld.cs": "ccb8149e7a6cc12f5c97e826b698bf85a606de52d4c61869ca1206d380888a54",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "2f1cdf22d401614ed455e2708e4b75ad50eaa8f5b327878056520c15922143e4",
         "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "aa6ce9d3c14a7fd86b0fb0d67b05ac2efaaec6f8b0ec15f88268568af39ffe97",
-        "Assets/Tests/EditMode/EquipmentDataFlowTests.cs": "bd3823a7d2073212840fef2334274d0e6155be77d98360909f21c87f2cfc9cda"
+        "Assets/Tests/EditMode/EquipmentDataFlowTests.cs": "cfad3ba227b105a6d30e8d880d0d916564a5a6075b6959b1341f6518399bac81"
       }
     }
   },
@@ -3079,7 +3079,7 @@
         "Assets/MyAsset/Core/DataContainer/CharacterBaseStats.cs": "8f0dbc2d49adfde548d2a15af4e3d4e860a2bbf370990426683ed641b21af35c",
         "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs": "82232a760285fb46942fcfc23d06a125d4dc760c80df0666566b418e30398069",
         "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs": "4aaaec8ff371993ddb6c4de01cc30e2d261d5ba91cb8042c0f48828dc50ecb75",
-        "Assets/MyAsset/Core/Equipment/EquipmentStatCalculator.cs": "11d71bfc252e04d3926f96d21f1830807c2960084fb6adaebe519caec657ec4a",
+        "Assets/MyAsset/Core/Equipment/EquipmentStatCalculator.cs": "6ed00f5972b8878bb5f2c762e04375998a0d969df0e67247eacb1c47767036d1",
         "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs": "c5f51d841d20f1c057962b972e2a31f3c5b973a2d7a0fb1ccca0b700ed4b25d0",
         "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "9a4c27ab24a11c022649cf45f5813906226cd0b9329184501e5e317920eb0fb9",
         "Assets/MyAsset/Core/Equipment/SoAEquipmentWorld.cs": "682a292c92ebf0160ab696f9de7151f7c37389cfa8485cfeb78100df07a39fdf",
@@ -3220,7 +3220,7 @@
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "daebf862c0993c1de5b638214382ae7d45253030c354c2c56bf3ff9be7ed3dc6",
         "Assets/MyAsset/Core/Damage/HpArmorLogic.cs": "8b8bf75f5eb0e98120d0d40c889a84bd1e09fd71f00aa7d6fd5250643b72b3cb",
         "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "aee886ffbd568c92f48d92961e91e145a68e81b50950bf0177ca2f46f3a005a9",
-        "Assets/MyAsset/Core/Equipment/EquipmentStatCalculator.cs": "11d71bfc252e04d3926f96d21f1830807c2960084fb6adaebe519caec657ec4a",
+        "Assets/MyAsset/Core/Equipment/EquipmentStatCalculator.cs": "6ed00f5972b8878bb5f2c762e04375998a0d969df0e67247eacb1c47767036d1",
         "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "362097561051ef55be34d58307c384851e7cf51aeac9a90b6681f910d7196012",
         "Assets/Tests/EditMode/EquipmentCombatFlowTests.cs": "d143091c5f7e1990cbe119323489148cbcca0f5f7e5c581f0f16bfac67dfb4dd"
       },
@@ -5848,7 +5848,7 @@
         "Assets/MyAsset/Core/World/Challenge/LeaderboardEntry.cs": "2c8618c153bf3be5565b4498614aeaca75eb9e51930c4e5a3c884ad52b3224ce",
         "Assets/MyAsset/Core/World/Gate/ElementalGateRequirement.cs": "3257e8c83231f85e3bb73a85a0564e4127120d74c76cc48da80a64c2862bcdb0",
         "Assets/Tests/EditMode/AIObservationContextTests.cs": "397284181bde6f0845060b945b7b9d4878a017ef9eeefe18414aa3f732e100e1",
-        "Assets/Tests/EditMode/EquipmentDataFlowTests.cs": "bd3823a7d2073212840fef2334274d0e6155be77d98360909f21c87f2cfc9cda",
+        "Assets/Tests/EditMode/EquipmentDataFlowTests.cs": "cfad3ba227b105a6d30e8d880d0d916564a5a6075b6959b1341f6518399bac81",
         "Assets/Tests/EditMode/SoAValueBoundaryTests.cs": "d5330d82a84f9586e7b1b77a1d9d79b768e8385c3493b1c0de54b3b2b58c5593"
       }
     }
@@ -8838,7 +8838,7 @@
       "title": "両手持ちの間は武器の攻撃力をSTR1.5倍で計算する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "logic_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
@@ -8875,8 +8875,17 @@
         "Assets/Tests/EditMode/Integration_TwoHandedStrengthTests.cs",
         "Assets/Tests/EditMode/GripComboTests.cs"
       ],
-      "notes": "#311。持ち方の切り替えで能力値を再導出し、武器の攻撃力の能力値補正だけSTRを1.5倍（端数切り捨て）として扱う。技の基礎値に武器の補正を足す攻撃も同じ持ち方を読む。盾・コアの補正、技そのものの能力値係数、表示する能力値は変えない。攻撃速度はモーション依存で、旧GripManagerの持ち方による速度補正は削除した。EditModeテストはUnity実行待ち。",
-      "verification_hashes": {}
+      "notes": "#311。持ち方の切り替えで能力値を再導出し、武器の攻撃力の能力値補正だけSTRを1.5倍（端数切り捨て）として扱う。技の基礎値に武器の補正を足す攻撃も同じ持ち方を読む。盾・コアの補正、技そのものの能力値係数、表示する能力値は変えない。攻撃速度はモーション依存で、旧GripManagerの持ち方による速度補正は削除した。Unity 6000.7.0f1 の EditMode で両手持ちの攻撃力8件と持ち方の切り替え7件が成功（#384）。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs": "d83d57ab1a7862d04f6b4fdd1f6403b303a788b38ed4d6b666ec3334ff0fde42",
+        "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs": "697a77d8e82196e17c4a13979c4da8bc4771d3feea06d2814084a0972c9a6fec",
+        "Assets/MyAsset/Core/Equipment/EquipmentStore.cs": "3f03f29a665c74da61c472611155b485b19222d8f894d083b5c4f337e9e31ed6",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "7dfb1b0243560bce8dcefe1cf4ff50b86174ac5467f5a4a358f6115b921de3eb",
+        "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "a08b0c1597d3b3378846dbb6311dfbdbf15f9e6b5f9e765bfd56c96ea2f992ae",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "f706354e8cc67fd634ae7f9e0a05aeb318472ba04484e1f2602bfca5d5bf9e19",
+        "Assets/Tests/EditMode/GripComboTests.cs": "e5d238a8b06f9d0f99c40e84d52e7af0a80830324aa0a5641c386fc9bac86985",
+        "Assets/Tests/EditMode/Integration_TwoHandedStrengthTests.cs": "26215e2c5977594a867c51cf205fdbc239a2c93f8bf1d0f668a6acc7d6874ade"
+      }
     }
   },
   {
@@ -9632,7 +9641,7 @@
       "verification_hashes": {
         "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs": "7168b6bd7ed55704943567103fb02e8163e21329afeeea998a4579c3965a796d",
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "daebf862c0993c1de5b638214382ae7d45253030c354c2c56bf3ff9be7ed3dc6",
-        "Assets/MyAsset/Core/Equipment/EquipmentStatCalculator.cs": "11d71bfc252e04d3926f96d21f1830807c2960084fb6adaebe519caec657ec4a",
+        "Assets/MyAsset/Core/Equipment/EquipmentStatCalculator.cs": "6ed00f5972b8878bb5f2c762e04375998a0d969df0e67247eacb1c47767036d1",
         "Assets/MyAsset/Core/Equipment/SoAEquipmentWorld.cs": "682a292c92ebf0160ab696f9de7151f7c37389cfa8485cfeb78100df07a39fdf",
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "dc4d59ed662eebd3e0c341d3a12d073766fb660b47a0f73c30feeb8548498dba",
         "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "3222fe88ac11ffbcf3beef99b66589a526033c4f0c79537fa0b3ec91f827c48c",
@@ -10782,7 +10791,7 @@
       "title": "シスターの戦術の行動「レバーを引く」で、上下移動を含む経路で操作地点へ行って引く",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs",
@@ -10825,7 +10834,19 @@
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.Levers.cs",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
       ],
-      "notes": "#327。Levers を設定したシスターだけ戦術画面に「レバーを引く」が出る。選んだ敵が爆風に入り、シスターの陣営が入らないレバーの操作地点へ向かい、着いたら確かめて引く。条件を満たすレバーがなければ次のルールへ進む。Unity では未確認。"
+      "notes": "#327。Levers を設定したシスターだけ戦術画面に「レバーを引く」が出る。選んだ敵が爆風に入り、シスターの陣営が入らないレバーの操作地点へ向かい、着いたら確かめて引く。条件を満たすレバーがなければ次のルールへ進む。Unity 6000.7.0f1 の PlayMode で、敵だけが爆風に入ると操作地点まで歩いて引き、味方も入ると防御へ切り替わることを確認した（#397）。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.Levers.cs": "b263fc56827ab277516669b95e44d6a5986cdefc3fc721888cf9a1c087bf2211",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "84c8a944e45d823fbc5839410941d517c1a6f38d19ea2809f70a9a518f7d507d",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.Levers.cs": "67b876c44e85a460a9dce176ea60378aef70a4592002433219e35006ba3c5967",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "b1b2cad7821dc4017594a584cc71ea4d955f5abcf4d144bc19eba8af4eaadef3",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "d7d51ef8c735b36758c2b035b26bd9a02e639479559ca5178bfab9ea4c0d7102",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs": "6a8dacd78feae3b13f12e2628b610ae8892b83dd1bf1cc69f1ab3f47a9000e2d",
+        "Assets/MyAsset/Runtime/World/Lever3D.cs": "0aa40b1f43bb6196eef67e5223f0cf1d4c651a00e0cbb1a6fb823560ac2f9a38",
+        "Assets/Tests/EditMode/ActionCommandTests.cs": "3275de3394467d48767dadd9a8e2bb01b213c6693305163a72a587627709a0b7",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "7fd8dbabcc216d43864c1617e64c81cb907e467ae3d0371619487fa45922277b",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.Levers.cs": "780a01042915762fda625ea3d2c018b38c489172cb883c06407585c961851da9"
+      }
     }
   },
   {
@@ -20593,7 +20614,7 @@
       "title": "Esc／Startで時間を止めたポーズ画面を開き、消耗品ベルトと設定へ進んで戻る",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.cs",
@@ -20621,7 +20642,16 @@
         "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs",
         "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.Pause.cs"
       ],
-      "notes": "#337。ポーズ中は Time.timeScale を 0 にし、閉じると開く前の値に戻す（ポーズ中にほかの処理が時間を動かしていればその値を優先）。会話中や、全体地図・戦闘準備などで時間が止まっているときは開かない。ベルト編集はポーズ中は登録だけを行う。設定のテンプレートは Inspector か Addressables の起動時素材（ui/config/expedition-config）から読む。シーンは変更していない。Unity では未確認。"
+      "notes": "#337。ポーズ中は Time.timeScale を 0 にし、閉じると開く前の値に戻す（ポーズ中にほかの処理が時間を動かしていればその値を優先）。会話中や、全体地図・戦闘準備などで時間が止まっているときは開かない。ベルト編集はポーズ中は登録だけを行う。設定のテンプレートは Inspector か Addressables の起動時素材（ui/config/expedition-config）から読む。シーンは変更していない。Unity 6000.7.0f1 の EditMode 7件と PlayMode 7件で時間倍率の復帰と入力・画面遷移を確認した（#399）。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Common/PauseClock.cs": "022cc4fe65fc55ba97af5f88c16694cc7ed7b18547522d3b6d7cc77d96f6d205",
+        "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.Pause.cs": "abdf5994959f3f5f8352694783a6488d41f25f2f74fd1e1cfc855d088ee6d41d",
+        "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.cs": "bbbbc27178a414e5139b5d1f0baf118290ae76e34b0ba0e5d9ed94a08e660c21",
+        "Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs": "6b6a06a42e1a3cf10c923643b3a59a0c211daec905e7bf6e14508a324ab5395d",
+        "Assets/Tests/EditMode/PauseClockTests.cs": "da9f003fa7eeb5b04b6db534ea815c68482db716945854ef95af4b97580e5521",
+        "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.Pause.cs": "ddc7131286b3af85eb80d87a2dcf49780eea18449a9e6bb22c9a3a914d16ce90",
+        "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs": "83ee4a821f0782b3f35dd5dec9d65b24c8db36df53d2ae7a864022d2f2fb05e1"
+      }
     }
   },
   {
