@@ -16892,7 +16892,7 @@
       "title": "旧版のセーブを現在の版に変換してから復元し、新しい版のセーブは読み込まない",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "unverified",
+      "verification": "logic_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/Save/SaveDataStore.cs",
@@ -16929,7 +16929,7 @@
         "Assets/Tests/EditMode/SaveFileMigratorTests.cs",
         "Assets/Tests/EditMode/Integration_SaveDataStoreMigrationTests.cs"
       ],
-      "notes": "版の欄がない旧ファイルは版1として読む。旧版は型に変換する前のJSONに移行処理を順に適用し、次の保存で現在の版に書き戻す。読み込みだけではファイルを書き換えない。移行処理の失敗は読み込み失敗として .bak を試す。ゲームより新しい版の本体は読み込まず、古い版の .bak にも切り替えない。タイトルの要約は本文の版が現在の版のときだけ見出しを使い、それ以外はロードと同じ検証に回す。現在の版は1で、移行処理はまだない（#338）。Unityでは未実行。"
+      "notes": "版の欄がない旧ファイルは版1として読む。旧版は型に変換する前のJSONに移行処理を順に適用し、次の保存で現在の版に書き戻す。読み込みだけではファイルを書き換えない。移行処理の失敗は読み込み失敗として .bak を試す。ゲームより新しい版の本体は読み込まず、古い版の .bak にも切り替えない。タイトルの要約は本文の版が現在の版のときだけ見出しを使い、それ以外はロードと同じ検証に回す。現在の版は1で、移行処理はまだない（#338）。Unity 6000.7.0f1 の EditMode で移行テスト16件と関連回帰49件が成功した（#383）。"
     }
   },
   {
