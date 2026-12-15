@@ -16929,7 +16929,15 @@
         "Assets/Tests/EditMode/SaveFileMigratorTests.cs",
         "Assets/Tests/EditMode/Integration_SaveDataStoreMigrationTests.cs"
       ],
-      "notes": "版の欄がない旧ファイルは版1として読む。旧版は型に変換する前のJSONに移行処理を順に適用し、次の保存で現在の版に書き戻す。読み込みだけではファイルを書き換えない。移行処理の失敗は読み込み失敗として .bak を試す。ゲームより新しい版の本体は読み込まず、古い版の .bak にも切り替えない。タイトルの要約は本文の版が現在の版のときだけ見出しを使い、それ以外はロードと同じ検証に回す。現在の版は1で、移行処理はまだない（#338）。Unity 6000.7.0f1 の EditMode で移行テスト16件と関連回帰49件が成功した（#383）。"
+      "notes": "版の欄がない旧ファイルは版1として読む。旧版は型に変換する前のJSONに移行処理を順に適用し、次の保存で現在の版に書き戻す。読み込みだけではファイルを書き換えない。移行処理の失敗は読み込み失敗として .bak を試す。ゲームより新しい版の本体は読み込まず、古い版の .bak にも切り替えない。タイトルの要約は本文の版が現在の版のときだけ見出しを使い、それ以外はロードと同じ検証に回す。現在の版は1で、移行処理はまだない（#338）。Unity 6000.7.0f1 の EditMode で移行テスト16件と関連回帰49件が成功した（#383）。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/Save/ISaveFileMigration.cs": "22bbf484eb19313ab7df0e3da4995a57176bab84cd503eb837300534a3136e0f",
+        "Assets/MyAsset/Core/Save/SaveDataStore.ExpeditionSummary.cs": "1a0db55f06005c0afa6fbf01ca1265d7e4c7dfa7907945fc96dcdac302fdecf1",
+        "Assets/MyAsset/Core/Save/SaveDataStore.cs": "f34dfd7fcce92907207acdecbbd79fc9f8c6cc468a588d355bf669804e6a2fe8",
+        "Assets/MyAsset/Core/Save/SaveFileMigrator.cs": "a4a611778e1dd8a03c95400705311f57c44b8cf1f82e4cf582bea5d56bcab848",
+        "Assets/Tests/EditMode/Integration_SaveDataStoreMigrationTests.cs": "c5141ab7177c428a8456f0552682ee041935b637cc9e4b4344af31ef6792bfb1",
+        "Assets/Tests/EditMode/SaveFileMigratorTests.cs": "2a468a283282f1852e355b3f74834e84f5ed3f5440d1cff4f55134e9f0a92b70"
+      }
     }
   },
   {
