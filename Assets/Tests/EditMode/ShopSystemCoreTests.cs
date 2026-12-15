@@ -258,7 +258,7 @@ namespace Game.Tests.EditMode
             ShopBuyback buyback = new ShopBuyback();
             inventory.Add(1, ItemCategory.Consumable, 2, 10);
 
-            Assert.IsTrue(ShopLogic.TrySell(currency, inventory, buyback, "north", 1, ItemCategory.Consumable, 100));
+            Assert.IsTrue(ShopLogic.TrySell(currency, inventory, new InventoryFavorites(), buyback, "north", 1, ItemCategory.Consumable, 100));
             Assert.AreEqual(1, buyback.Count("north"));
             Assert.AreEqual(0, buyback.Count("south"), "別の店では買い戻せない");
             Assert.AreEqual(40, buyback.Get("north", 0).Price);
@@ -277,7 +277,7 @@ namespace Game.Tests.EditMode
             InventoryManager inventory = new InventoryManager();
             ShopBuyback buyback = new ShopBuyback();
             inventory.Add(1, ItemCategory.Material, 1, 1);
-            Assert.IsTrue(ShopLogic.TrySell(currency, inventory, buyback, "north", 1, ItemCategory.Material, 100));
+            Assert.IsTrue(ShopLogic.TrySell(currency, inventory, new InventoryFavorites(), buyback, "north", 1, ItemCategory.Material, 100));
             currency.TrySpend(1);
 
             Assert.IsFalse(ShopLogic.TryBuyBack(currency, inventory, buyback, "north", 0, 1));
@@ -303,7 +303,7 @@ namespace Game.Tests.EditMode
             for (int price = 1; price <= ShopBuyback.k_Capacity + 2; price++)
             {
                 inventory.Add(price, ItemCategory.Consumable, 1, 10);
-                Assert.IsTrue(ShopLogic.TrySell(currency, inventory, buyback, "north", price, ItemCategory.Consumable, price * 10));
+                Assert.IsTrue(ShopLogic.TrySell(currency, inventory, new InventoryFavorites(), buyback, "north", price, ItemCategory.Consumable, price * 10));
             }
 
             Assert.AreEqual(ShopBuyback.k_Capacity, buyback.Count("north"));
@@ -314,9 +314,9 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(ShopBuyback.k_Capacity, buyback.Count("north"), "同じ世代では残る");
             buyback.Synchronize(1, 2);
             Assert.AreEqual(0, buyback.Count("north"), "ロードすると消える");
-            Assert.IsFalse(ShopLogic.TrySell(currency, inventory, buyback, "north", 1, ItemCategory.Consumable, 10), "売った品はもう所持していない");
+            Assert.IsFalse(ShopLogic.TrySell(currency, inventory, new InventoryFavorites(), buyback, "north", 1, ItemCategory.Consumable, 10), "売った品はもう所持していない");
             inventory.Add(1, ItemCategory.Consumable, 1, 10);
-            Assert.IsTrue(ShopLogic.TrySell(currency, inventory, buyback, "north", 1, ItemCategory.Consumable, 10));
+            Assert.IsTrue(ShopLogic.TrySell(currency, inventory, new InventoryFavorites(), buyback, "north", 1, ItemCategory.Consumable, 10));
             buyback.Synchronize(2, 2);
             Assert.AreEqual(0, buyback.Count("north"), "スロットを替えると消える");
         }
@@ -328,7 +328,7 @@ namespace Game.Tests.EditMode
             InventoryManager inventory = new InventoryManager();
             ShopBuyback buyback = new ShopBuyback();
             inventory.Add(1, ItemCategory.Consumable, 1, 10);
-            Assert.IsTrue(ShopLogic.TrySell(currency, inventory, buyback, "north", 1, ItemCategory.Consumable, 1));
+            Assert.IsTrue(ShopLogic.TrySell(currency, inventory, new InventoryFavorites(), buyback, "north", 1, ItemCategory.Consumable, 1));
             Assert.AreEqual(0, buyback.Get("north", 0).Price);
 
             Assert.IsTrue(ShopLogic.TryBuyBack(currency, inventory, buyback, "north", 0, 10));

@@ -64,7 +64,7 @@ namespace Game.Runtime
             SaveManager saves = GameManager.Saves;
             if (gameplay == null || !gameplay.enabled || menu == null || !ReferenceEquals(gameplay, input.currentActionMap)
                 || saves == null || saves.IsApplyingLoad || GameManager.Currency == null || GameManager.Inventory == null
-                || GameManager.ShopBuyback == null
+                || GameManager.ShopBuyback == null || GameManager.InventoryFavorites == null
                 || !HasValidListings(catalog)) { return false; }
 
             _shop = shop;
@@ -266,9 +266,13 @@ namespace Game.Runtime
             CurrencyManager currency = GameManager.Currency;
             InventoryManager inventory = GameManager.Inventory;
             int before = currency.Balance;
-            if (sell)
+            if (sell && GameManager.InventoryFavorites.IsFavorite(listing.Category, listing.ItemId))
             {
-                _status.text = ShopLogic.TrySell(currency, inventory, GameManager.ShopBuyback, _shop.BuybackKey,
+                _status.text = "お気に入りの品は売れません";
+            }
+            else if (sell)
+            {
+                _status.text = ShopLogic.TrySell(currency, inventory, GameManager.InventoryFavorites, GameManager.ShopBuyback, _shop.BuybackKey,
                     listing.ItemId, listing.Category, listing.BuyPrice) ? "売却しました" : "売却できる品がありません";
             }
             else if (ShopLogic.IsAlreadyOwnedUniqueItem(inventory, listing.ItemId, listing.Category))

@@ -229,6 +229,7 @@ namespace Game.Tests.EditMode
                 new LevelUpLogic(),
                 new GateRegistry(),
                 new BacktrackRewardManager(),
+                new InventoryFavorites(),
             };
 
             foreach (ISaveable saveable in saveables)

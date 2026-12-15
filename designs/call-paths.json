@@ -22029,5 +22029,58 @@
       ],
       "notes": "スタック不可カテゴリの未入力スタック上限(0)を1として解決し、1個限定品目の複数個配置を初期化時に拒否する。通常99枠が満杯でも床置き・宝箱から進行鍵を取得・スロット保存・復元でき、既所持鍵は床置きで既所持通知を出し固定宝箱で受領済みにし次周回で再開する。Core層の単体・結合テスト10件は.NET実行で確認済み、PlayMode(WorldItemPickup3DPlayTests・ExpeditionMock3DScenePlayTests.KeyItemAcquisition)はUnity実行待ち。"
     }
+  },
+  {
+    "feature": "UISystem_HUD",
+    "path": {
+      "key": "sort-filter-and-favorite-expedition-items",
+      "title": "所持品を並べ替え・絞り込み、お気に入りを先頭に並べてセーブに残す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionInventoryPage3D.cs",
+          "symbol": "ExpeditionInventoryPage3D.BuildOrderingControls / ToggleFavorite",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryFavorites.cs",
+          "symbol": "InventoryFavorites.SetFavorite / IsFavorite",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Inventory/InventoryOrdering.cs",
+          "symbol": "InventoryOrdering.Compare / Matches",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionInventoryPage3D.cs",
+          "symbol": "ExpeditionInventoryPage3D.ApplyOrdering",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Core/GameManager/GameManagerCore.cs",
+          "symbol": "GameManagerCore（InventoryFavorites をセーブに登録）",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Shop/ShopLogic.cs",
+          "symbol": "ShopLogic.TrySell（お気に入りは売らない）",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionShopPanel3D.cs",
+          "symbol": "ExpeditionShopPanel3D.Trade（売却を断る表示）",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/InventoryFavoritesTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionInventory3DPlayTests.cs"
+      ],
+      "notes": "#337。既定は種類順で、名前順・所持数の多い順に切り替えられる。お気に入りは並べ方にかかわらず先頭。スロットごとにセーブし、旧セーブでは空にする。不正な項目を含むスロットはロード前の検証で止める。Unity では未確認。",
+      "verification_hashes": {}
+    }
   }
 ]

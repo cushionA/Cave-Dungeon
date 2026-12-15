@@ -12,6 +12,8 @@ Section: 1 — MVP
 
 アイテムタブで選んだ表示方法は端末に保存され、商店、戦闘準備の装備候補、消耗品ベルトの各表示にも反映される。切り替え後も所持数、所持金、装備、ベルトの登録先を保持する。[実配置の試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs)・[ベルトの試験](../../Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs)
 
+アイテムタブの上部で、並べ方（種類・名前・所持数）と種類の絞り込みを選べる。既定は種類順で、所持数順は多い順。各行の☆を押すとお気に入りになり、並べ方にかかわらず先頭に並ぶ。お気に入りはスロットごとにセーブに残り、店では売れない。並べ方と絞り込みは保存しない。[お気に入り](../../Assets/MyAsset/Core/Inventory/InventoryFavorites.cs)・[並べ方](../../Assets/MyAsset/Core/Inventory/InventoryOrdering.cs)
+
 ## 依存
 - 入力: ShopSystem（購入追加）、EnemySystem（ドロップ追加）、探索（拾得）
 - 出力: アイテム使用効果、装備変更要求、OnItemAcquiredイベント

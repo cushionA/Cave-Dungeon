@@ -41,6 +41,7 @@ namespace Game.Core
         /// <summary>売った品の買い戻し。セーブには含めない。</summary>
         public ShopBuyback ShopBuyback { get; }
         public InventoryManager Inventory { get; }
+        public InventoryFavorites InventoryFavorites { get; }
         public ConsumableBelt ConsumableBelt { get; }
         public LevelUpLogic PlayerLevel { get; }
         public PlayerCombatLoadoutSelection CombatLoadout { get; }
@@ -65,6 +66,7 @@ namespace Game.Core
             ShopStock = new ShopStock();
             ShopBuyback = new ShopBuyback();
             Inventory = new InventoryManager();
+            InventoryFavorites = new InventoryFavorites();
             ConsumableBelt = new ConsumableBelt(Inventory);
             PlayerLevel = new LevelUpLogic();
             CombatLoadout = new PlayerCombatLoadoutSelection(Inventory);
@@ -79,6 +81,7 @@ namespace Game.Core
             Saves.RegisterDetached(Currency);
             Saves.RegisterDetached(ShopStock);
             Saves.RegisterDetached(Inventory);
+            Saves.RegisterDetached(InventoryFavorites);
             Saves.RegisterDetached(ConsumableBelt);
             Saves.RegisterDetached(PlayerLevel);
             Saves.RegisterDetached(CombatLoadout);

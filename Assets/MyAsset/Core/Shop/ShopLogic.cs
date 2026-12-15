@@ -70,11 +70,11 @@ namespace Game.Core
             return true;
         }
 
-        /// <summary>売却し、その店の買い戻しの記録に売値で残す。</summary>
-        public static bool TrySell(CurrencyManager currency, InventoryManager inventory, ShopBuyback buyback, string storeKey,
-            int itemId, ItemCategory category, int buyPrice)
+        /// <summary>お気に入りの品を除いて売却し、その店の買い戻しの記録に売値で残す。</summary>
+        public static bool TrySell(CurrencyManager currency, InventoryManager inventory, InventoryFavorites favorites,
+            ShopBuyback buyback, string storeKey, int itemId, ItemCategory category, int buyPrice)
         {
-            if (!TrySell(currency, inventory, itemId, category, buyPrice)) { return false; }
+            if (favorites.IsFavorite(category, itemId) || !TrySell(currency, inventory, itemId, category, buyPrice)) { return false; }
             buyback.Record(storeKey, new ShopBuyback.Entry(itemId, category, CalculateSellPrice(buyPrice)));
             return true;
         }
