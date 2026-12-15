@@ -257,6 +257,53 @@ namespace Game.Tests.PlayMode
             }
         }
 
+        [UnityTest]
+        public IEnumerator PauseMenu_MapOpenedFromThePause_CancelReturnsToThePauseAndEndingThePauseClosesIt()
+        {
+            _pickupDevices = new ProjectWideInputTestFixture();
+            _pickupDevices.Setup();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            ConfigurePickupKeyboard(knight, keyboard, mouse);
+            input.actions.FindAction("Player/Menu", true).Enable();
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            ConsumableBeltPanel3D pause = Find<ConsumableBeltPanel3D>("Expedition consumable belt");
+            VisualElement pauseRoot = pause.GetComponent<UIDocument>().rootVisualElement;
+            VisualElement mapRoot = Find<UIDocument>("Expedition fast travel panel").rootVisualElement;
+            float previousTimeScale = Time.timeScale;
+            try
+            {
+                yield return PressMapKey(keyboard, Key.Escape);
+                yield return null;
+                Submit(pauseRoot, "pause-map");
+                yield return WaitForMapLayout(mapRoot);
+
+                yield return PressMapKey(keyboard, Key.Escape);
+                yield return null;
+                Assert.That(mapRoot.Q("expedition-map"), Is.Null, "キャンセルで地図を閉じる");
+                Assert.That(pauseRoot.Q("pause-menu"), Is.Not.Null, "キャンセルは地図だけを閉じ、ポーズは続く");
+                Assert.That(pauseRoot.Q("pause-menu").style.display.value, Is.EqualTo(DisplayStyle.Flex));
+                Assert.That(Time.timeScale, Is.Zero);
+                Assert.That(input.currentActionMap.name, Is.EqualTo("UI"));
+
+                Submit(pauseRoot, "pause-map");
+                yield return WaitForMapLayout(mapRoot);
+                pause.enabled = false;
+                yield return null;
+                Assert.That(mapRoot.Q("expedition-map"), Is.Null, "ポーズが終わるときは地図も閉じる");
+                Assert.That(Time.timeScale, Is.EqualTo(previousTimeScale), "時間を戻す");
+                Assert.That(input.currentActionMap.name, Is.EqualTo("Player"), "騎士の操作へ戻す");
+            }
+            finally
+            {
+                Time.timeScale = previousTimeScale;
+            }
+        }
+
         private static void SubmitChart(VisualElement chart)
         {
             using NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled();

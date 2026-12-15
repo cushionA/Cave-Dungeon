@@ -145,8 +145,7 @@ namespace Game.Runtime
             InputActionMap menu = _input.actions.FindActionMap("UI");
             if (menu == null) { return; }
             _gameplay = context.action.actionMap;
-            _input.SwitchCurrentActionMap(menu.name);
-            ShowView(menu);
+            ShowView(menu, true);
         }
 
         /// <summary>
@@ -160,7 +159,7 @@ namespace Game.Runtime
             if (menu == null || menu.name != "UI") { return false; }
             _gameplay = null;
             _closedToPause = closed;
-            ShowView(menu);
+            ShowView(menu, false);
             return true;
         }
 
@@ -176,7 +175,8 @@ namespace Game.Runtime
                 && !_saves.IsApplyingLoad && _streaming != null && _assetOwner != null && _document.isActiveAndEnabled
                 && _document.rootVisualElement?.panel != null;
 
-        private async void ShowView(InputActionMap menu)
+        /// <param name="isSwitchingToMenu">騎士の操作から開くとき true。画面を付けてから入力を UI の操作表へ切り替える。</param>
+        private async void ShowView(InputActionMap menu, bool isSwitchingToMenu)
         {
             TrackKnightLocation();
             _menu = menu;
@@ -187,6 +187,7 @@ namespace Game.Runtime
             AttachOverlay(view);
             _cancel = menu.FindAction("Cancel");
             if (_cancel != null) { _cancel.performed += QueueClose; }
+            if (isSwitchingToMenu) { _input.SwitchCurrentActionMap(menu.name); }
             try
             {
                 VisualTreeAsset map = await _assetOwner.LoadMapTemplateAsync();
