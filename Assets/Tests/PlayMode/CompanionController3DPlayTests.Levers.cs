@@ -41,7 +41,7 @@ namespace Game.Tests.PlayMode
             CharacterActor3D enemy = Actor("Observed enemy", new Vector3(1.4f, 0f, 5.5f), CharacterBelong.Enemy,
                 CharacterFeature.Minion);
             GameObject barrel = new GameObject("Barrel beside enemy");
-            barrel.transform.position = new Vector3(1.4f, 0.95f, 4.5f);
+            barrel.transform.position = new Vector3(1.8f, 0.95f, 4.5f);
             BoxCollider hit = barrel.AddComponent<BoxCollider>();
             hit.size = new Vector3(0.45f, 1.1f, 0.5f);
             ExplosiveProp3D prop = barrel.AddComponent<ExplosiveProp3D>();
@@ -54,6 +54,8 @@ namespace Game.Tests.PlayMode
             companion.ConfigureForTest(knight);
             SetExplosiveField(companion, "levers", new[] { lever });
             Physics.SyncTransforms();
+            Assert.IsTrue(CompanionTactics3D.CanSee(sister, enemy, 15f, LayerMask.GetMask("Default")),
+                "レバーを選ぶ前に敵を視認できる");
             companion.SetAIConfig(new CompanionAIConfig
             {
                 modes = new[] { new AIMode

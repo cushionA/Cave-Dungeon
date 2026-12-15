@@ -26,8 +26,8 @@ namespace Game.Core
         /// <returns>スケーリング後の攻撃力（整数切り捨て）</returns>
         public static int CalculateScaledAttack(int baseAttack, float scalingFactor, int statValue)
         {
-            float multiplier = 1.0f + scalingFactor * statValue / 100.0f;
-            return (int)(baseAttack * multiplier);
+            double attackPercent = 100d + (double)scalingFactor * statValue;
+            return (int)(baseAttack * attackPercent / 100d);
         }
 
         /// <summary>
