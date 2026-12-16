@@ -22173,5 +22173,47 @@
       "notes": "#337。ピンは最大10個、スロットごとに保存し、旧セーブでは空。ミニマップは北が上、騎士中心の30m四方。未探索の区画は描かず、騎士の操作中だけ表示する。シスターは実シーンの CompanionController3D を参照する。Unity では未確認。",
       "verification_hashes": {}
     }
+  },
+  {
+    "feature": "UISystem_HUD",
+    "path": {
+      "key": "open-the-expedition-map-from-the-pause-menu-with-time-stopped",
+      "title": "ポーズ画面から、時間を止めたまま全体マップを開いてポーズ画面へ戻る",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.Pause.cs",
+          "symbol": "ConsumableBeltPanel3D.OpenMapFromPause",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs",
+          "symbol": "ExpeditionWorldMap3D.TryOpenFromPause / ShowView",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Pins.cs",
+          "symbol": "ExpeditionWorldMap3D.OnChartSubmit",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs",
+          "symbol": "ExpeditionWorldMap3D.Close（ポーズへ通知）",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.Pause.cs",
+          "symbol": "ConsumableBeltPanel3D.ReturnFromMap / EndPause",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs"
+      ],
+      "notes": "#337。時間を止めるのはポーズ画面だけ。ポーズから開いた全体マップは Time.timeScale と UI の操作表を変えず、閉じるとポーズ画面の「全体マップ」に戻る。ポーズが終わるときは先に地図を閉じる。Unity では未確認。",
+      "verification_hashes": {}
+    }
   }
 ]

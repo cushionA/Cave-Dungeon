@@ -42,6 +42,7 @@ namespace Game.Runtime
         private Rect _world;
         private string[] _visitKeys;
         private VisualElement _marker;
+        private Action _closedToPause;
 
         private void Awake()
         {
@@ -137,16 +138,47 @@ namespace Game.Runtime
             if (_shortcut != null) { _shortcut.performed += Open; }
         }
 
-        private async void Open(InputAction.CallbackContext context)
+        private void Open(InputAction.CallbackContext context)
         {
-            if (_overlay != null || _input == null || !_input.inputIsActive || !ReferenceEquals(_input.currentActionMap, context.action.actionMap)
-                || knight == null || !knight.IsAlive || GameManager.Data.GetFlags(knight.Actor.Hash).IsVanished || _saves == null
-                || _saves.IsApplyingLoad || _streaming == null || _assetOwner == null || !_document.isActiveAndEnabled
-                || _document.rootVisualElement?.panel == null || Time.timeScale <= 0f || ConversationState.IsActive) { return; }
-            TrackKnightLocation();
+            if (!CanOpenView() || !ReferenceEquals(_input.currentActionMap, context.action.actionMap)
+                || Time.timeScale <= 0f || ConversationState.IsActive) { return; }
             InputActionMap menu = _input.actions.FindActionMap("UI");
             if (menu == null) { return; }
             _gameplay = context.action.actionMap;
+            ShowView(menu, true);
+        }
+
+        /// <summary>
+        /// ポーズ画面から開く。時間は止めたまま、入力も UI の操作表のまま使う。
+        /// 閉じると騎士の操作には戻さず、<paramref name="closed"/> を呼ぶ。
+        /// </summary>
+        internal bool TryOpenFromPause(Action closed)
+        {
+            if (closed == null || !CanOpenView()) { return false; }
+            InputActionMap menu = _input.currentActionMap;
+            if (menu == null || menu.name != "UI") { return false; }
+            _gameplay = null;
+            _closedToPause = closed;
+            ShowView(menu, false);
+            return true;
+        }
+
+        /// <summary>ポーズ画面から開いた全体マップを閉じる。ポーズが別の理由で終わるときに使う。</summary>
+        internal void CloseOpenedFromPause()
+        {
+            if (_overlay != null && _closedToPause != null) { Close(); }
+        }
+
+        private bool CanOpenView()
+            => _overlay == null && _input != null && _input.inputIsActive
+                && knight != null && knight.IsAlive && !GameManager.Data.GetFlags(knight.Actor.Hash).IsVanished && _saves != null
+                && !_saves.IsApplyingLoad && _streaming != null && _assetOwner != null && _document.isActiveAndEnabled
+                && _document.rootVisualElement?.panel != null;
+
+        /// <param name="isSwitchingToMenu">騎士の操作から開くとき true。画面を付けてから入力を UI の操作表へ切り替える。</param>
+        private async void ShowView(InputActionMap menu, bool isSwitchingToMenu)
+        {
+            TrackKnightLocation();
             _menu = menu;
             _owner = knight.Actor;
             _loadRevision = _saves.LoadRevision;
@@ -155,7 +187,7 @@ namespace Game.Runtime
             AttachOverlay(view);
             _cancel = menu.FindAction("Cancel");
             if (_cancel != null) { _cancel.performed += QueueClose; }
-            _input.SwitchCurrentActionMap(menu.name);
+            if (isSwitchingToMenu) { _input.SwitchCurrentActionMap(menu.name); }
             try
             {
                 VisualTreeAsset map = await _assetOwner.LoadMapTemplateAsync();
@@ -270,12 +302,17 @@ namespace Game.Runtime
             _marker = null;
             _cursor = null;
             _pinStatus = null;
-            if (_input != null && _input.isActiveAndEnabled && _menu != null && ReferenceEquals(_input.currentActionMap, _menu))
+            Action closedToPause = _closedToPause;
+            _closedToPause = null;
+            if (_gameplay != null && _input != null && _input.isActiveAndEnabled && _menu != null
+                && ReferenceEquals(_input.currentActionMap, _menu))
             {
                 if (_input.inputIsActive) { _input.SwitchCurrentActionMap(_gameplay.name); }
                 else { _input.currentActionMap = null; }
             }
             _menu = _gameplay = null;
+            // ポーズ画面から開いたときは、入力を UI のままにしてポーズ画面へ戻す。
+            closedToPause?.Invoke();
         }
     }
 }
