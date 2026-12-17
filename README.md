@@ -173,18 +173,11 @@ Install scriptには`bash scripts/setup-codex-unity.sh`を設定する。Start s
 
 テストのXML・Editorログ・CLI結果は実行ごとに別ディレクトリへ保存する。`UNITY_TEST_FILTER`で対象を絞り、`UNITY_TEST_TIMEOUT_SECONDS`で制限時間、`UNITY_TEST_RESULTS_DIR`で保存先を指定できる。XML未生成・0件・失敗は成功として扱わない。ローカルのシェル検証だけでクラウド上のEditor起動成功とは扱わず、環境編集で認証とテストを確認してから再公開する。
 
-### PR前の全件回帰
+### Unity の全件回帰
 
-[全件回帰のワークフロー](.github/workflows/unity-regression.yml) は、開発者のWindows PCを自前のランナーにして、PRの作成時・再オープン時・下書き解除時と手動実行のときだけ、EditModeとPlayModeの全件を実行する。pushのたびには実行しない。フォークのPRでは実行しない。
+GitHub Actions の PR CI では、静的検査と補助ツールのテストを実行する。EditMode と PlayMode の全件回帰は、認証済みの Codex Cloud またはローカル環境で対象コミットを固定して実行する。Codex Cloud では上記の `bash scripts/run-unity-tests.sh All` を使う。PR の確認結果には、実行したコミットとモード別の合否を記載する。
 
-ランナーの準備は次のとおり。
-
-- GitHubのリポジトリ設定で自前のランナーを追加し、ラベル`unity-regression`を付ける。ランナーはサービスではなく、Unityのライセンス認証を済ませたユーザーで起動する（`run.cmd`）。PCが起動していてランナーが待機している間だけ実行される。
-- ランナーのユーザーで`unity`（公式CLI）とGit Bash、Python 3が使えるようにする。Editor版は`ProjectSettings/ProjectVersion.txt`の版を導入しておく。
-- ランナーの環境変数`UNITY_PRIVATE_ASSETS_SOURCE`に、許諾済みのアセットを置いたプロジェクトフォルダー（例: 手元のメインのチェックアウト）を指定する。実行ごとに`Assets/Packages`、Odin、MasterAudio、Pixel Crushers、SensorToolkit、`Assets/DTT`をそこからコピーする。実体はGitへ追加しない。
-- リポジトリ設定の「Fork pull request workflows from outside collaborators」で、外部からのワークフロー実行を承認制にする。
-
-同じ処理は手元でも`bash scripts/run-unity-regression.sh All`で実行できる。`UNITY_TEST_FILTER`で対象を絞り、`UNITY_TEST_TIMEOUT_SECONDS`（既定3600秒）でモードごとの制限時間、`UNITY_TEST_STALL_SECONDS`（既定600秒）でログが止まってから打ち切るまでの時間を指定する。打ち切った場合は、最後に始まったテスト名を結果の要約に出す。結果のXMLとEditorログは`Logs/unity-regression/`に保存され、ワークフローでは成果物として残る。
+ローカルでは `bash scripts/run-unity-regression.sh All` を使える。`UNITY_TEST_FILTER` で対象を絞り、`UNITY_TEST_TIMEOUT_SECONDS`（既定3600秒）でモードごとの制限時間、`UNITY_TEST_STALL_SECONDS`（既定600秒）でログが止まってから打ち切るまでの時間を指定する。打ち切った場合は、最後に始まったテスト名を結果の要約に出す。結果の XML と Editor ログは `Logs/unity-regression/` に保存される。
 
 ## 主要な外部パッケージ
 
