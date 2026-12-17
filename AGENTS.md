@@ -39,7 +39,9 @@
 ## 実装と検証
 
 - SoAとGameManagerの境界に従い、依頼の範囲で既存のコードを更新します。テストしやすい粒度を保ち、コメントは理由がコードから読み取れない場合に限ります。
-- 機能の変更は、変更前に落ちるテストで条件を固定し、実装後に再実行します。Edit Modeを基本に、ゲームプレイはPlay Modeで実際の経路を確認します。手順は [テスト規約](.claude/rules/test-driven.md) と [run-tests](.claude/skills/run-tests/SKILL.md) を参照します。ローカルでは変更したテストと直接影響するテストだけを名前で絞って実行します。GitHub Actions の自前ランナーは登録せず、全件回帰の検証は [#408](https://github.com/cushionA/Cave-Dungeon/issues/408) で対応します。Linux CIの実行手順は [README](README.md#codex-cloudでのunity実行) にあります。
+- 機能の変更は、変更前に落ちるテストで条件を固定し、実装後に再実行します。Edit Modeを基本に、ゲームプレイはPlay Modeで実際の経路を確認します。手順は [テスト規約](.claude/rules/test-driven.md) と [run-tests](.claude/skills/run-tests/SKILL.md) を参照します。ローカルでは変更したテストと直接影響するテストだけを名前で絞って実行します。Linux CIの実行手順は [README](README.md#codex-cloudでのunity実行) にあります。
+- [PR テンプレート](.github/pull_request_template.md) に、ローカルで確認したテストのモード・テスト名またはフィルター・結果と、クラウド環境で開発した際に確認できなかった項目を記録します。クラウド環境で開発した場合に限り、未確認の項目を PR 番号・確認するテストや動作・期待結果とともに [#408](https://github.com/cushionA/Cave-Dungeon/issues/408) に積みます。
+- GitHub Actions の自前ランナーは登録しません。クラウドの全件回帰は、対象 PR を含む `main` のコミットを固定して Unity Build Automation の無料枠でまとめて実行します。マージ判断に必要な確認は個別に実行します。実行したコミット・ビルド URL・モード別の結果を [#408](https://github.com/cushionA/Cave-Dungeon/issues/408) に記録し、確認できた項目にチェックを入れます。
 - 実装経路や受入条件が変わったら、対応する設計書と [機能経路の記録](designs/call-paths.json) を更新します。テスト結果は [feature-db](tools/feature-db.py) に記録します。PRの参照検査は、接続済み経路が指す実装・テストファイルを確認します。
 - タイル配置やステージ制作は人間が主導します。仮素材はアセット規約に従い、Hi3Dを使う3D制作では `hi3d_3d_artist` が利用できる環境で委任します。
 
