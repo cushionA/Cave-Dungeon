@@ -46,8 +46,9 @@ namespace Game.Tests.PlayMode
             Assert.That(mine.center.y, Is.GreaterThan(passageA.center.y));
             Assert.That(passageA.center.y, Is.GreaterThan(passageB.center.y));
             Assert.That(passageB.center.y, Is.GreaterThan(arena.center.y));
-            Assert.IsTrue(mine.Overlaps(passageA) && passageA.Overlaps(passageB) && passageB.Overlaps(arena),
-                "Consecutive floor footprints touch or overlap along the actual north–south route.");
+            AssertAdjacentMapFloors(mine, passageA, "Mine and passage A");
+            AssertAdjacentMapFloors(passageA, passageB, "Passages A and B");
+            AssertAdjacentMapFloors(passageB, arena, "Passage B and the arena");
             VisualElement marker = root.Q("map-knight");
             Assert.IsTrue(mine.Contains(marker.worldBound.center));
             Assert.That(marker.visible, Is.True);
@@ -309,6 +310,13 @@ namespace Game.Tests.PlayMode
             using NavigationSubmitEvent submit = NavigationSubmitEvent.GetPooled();
             submit.target = chart;
             chart.SendEvent(submit);
+        }
+
+        private static void AssertAdjacentMapFloors(Rect south, Rect north, string pair)
+        {
+            Assert.That(north.yMax, Is.GreaterThanOrEqualTo(south.yMin), $"{pair}: the north–south edges must touch or overlap.");
+            Assert.That(Mathf.Min(south.xMax, north.xMax), Is.GreaterThan(Mathf.Max(south.xMin, north.xMin)),
+                $"{pair}: the floor footprints must share an east–west span.");
         }
 
         private static IEnumerator WaitForMapLayout(VisualElement root)
