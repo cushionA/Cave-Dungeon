@@ -45,36 +45,53 @@ namespace Game.Runtime
             if (saves == null || saves.IsApplyingLoad) { return; }
             _heldInteractionSave = (saves, saves.LoadRevision);
 
+            _heldInteractionTarget = FindInteractionTarget();
+            _heldInteractionOwner = owner;
+        }
+
+        internal string LeverPrompt
+        {
+            get
+            {
+                if (!isActiveAndEnabled || !TryGetInteractionOwner(out _) || GameManager.Saves == null
+                    || GameManager.Saves.IsApplyingLoad) { return null; }
+                // レバーが近くにある場合だけ、押し始めと同じ優先順で他の操作対象と比較する。
+                float distance = float.PositiveInfinity;
+                if (!Lever3D.TryFindInteraction(_actor, ref distance, out NpcInteraction3D lever)
+                    || FindInteractionTarget() != lever) { return null; }
+                return lever.InteractionPrompt;
+            }
+        }
+
+        private NpcInteraction3D FindInteractionTarget()
+        {
+            NpcInteraction3D nearest = null;
             float nearestDistance = float.PositiveInfinity;
             foreach (NpcInteraction3D target in interactionTargets ?? Array.Empty<NpcInteraction3D>())
             {
                 if (target == null || !target.TryGetDistanceSquared(_actor, out float distance)
                     || distance >= nearestDistance) { continue; }
                 nearestDistance = distance;
-                _heldInteractionTarget = target;
-                _heldInteractionOwner = owner;
+                nearest = target;
             }
             if (WorldItemPickup3D.TryFindInteraction(_actor, ref nearestDistance, out NpcInteraction3D nearbyPickup))
             {
-                _heldInteractionTarget = nearbyPickup;
-                _heldInteractionOwner = owner;
+                nearest = nearbyPickup;
             }
             if (Lever3D.TryFindInteraction(_actor, ref nearestDistance, out NpcInteraction3D nearbyLever))
             {
-                _heldInteractionTarget = nearbyLever;
-                _heldInteractionOwner = owner;
+                nearest = nearbyLever;
             }
             if (NpcInteraction3D.TryFindStreamedNpc(_actor, ref nearestDistance, out NpcInteraction3D streamedNpc))
             {
-                _heldInteractionTarget = streamedNpc;
-                _heldInteractionOwner = owner;
+                nearest = streamedNpc;
             }
             if (_actor.TryGetComponent(out ExpeditionFastTravel3D fastTravel)
                 && fastTravel.TryFindInteraction(nearestDistance, out NpcInteraction3D nearbyCheckpoint))
             {
-                _heldInteractionTarget = nearbyCheckpoint;
-                _heldInteractionOwner = owner;
+                nearest = nearbyCheckpoint;
             }
+            return nearest;
         }
 
         private void QueueInteraction(InputAction.CallbackContext context)

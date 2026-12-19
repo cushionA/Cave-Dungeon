@@ -14,6 +14,64 @@ namespace Game.Tests.PlayMode
     public sealed partial class ExpeditionMock3DScenePlayTests
     {
         [UnityTest]
+        public IEnumerator LeverPrompt_FollowsAvailableInteractionAndClearsAfterUse()
+        {
+            _pickupDevices = new ProjectWideInputTestFixture();
+            _pickupDevices.Setup();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
+            yield return LoadMock(makeActive: true);
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            ConfigurePickupKeyboard(knight, keyboard, mouse);
+            var host = new GameObject("Lever");
+            host.SetActive(false);
+            host.transform.position = knight.Motor.FeetPosition + Vector3.forward * 0.3f;
+            var lever = host.AddComponent<Lever3D>();
+            var interaction = new UnityEditor.SerializedObject(host.GetComponent<NpcInteraction3D>());
+            interaction.FindProperty("interactionType").intValue = (int)InteractionType.Switch;
+            interaction.ApplyModifiedPropertiesWithoutUndo();
+            host.SetActive(true);
+            // テスト用に差し替えた入力を騎士が固定更新で再登録してからHUDを確認する。
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(host.GetComponent<NpcInteraction3D>().CanInteract(knight.Actor.Hash));
+            yield return null;
+            yield return null;
+            var prompt = Find<UIDocument>("[PLACEHOLDER] 3D warning HUD").rootVisualElement.Q<Label>("hud-interaction");
+            Assert.AreEqual("調べる", prompt.text);
+            Assert.AreEqual(DisplayStyle.Flex, prompt.resolvedStyle.display);
+            host.transform.position += Vector3.forward * 5f;
+            yield return null;
+            yield return null;
+            Assert.AreEqual(DisplayStyle.None, prompt.resolvedStyle.display);
+            host.transform.position -= Vector3.forward * 5f;
+            yield return HoldPickupKey(keyboard);
+            yield return null;
+            Assert.IsTrue(lever.HasBeenPulled);
+            Assert.AreEqual(DisplayStyle.None, prompt.resolvedStyle.display);
+        }
+
+        [UnityTest]
+        public IEnumerator Preparation_ExcludesOnlyOpenTimeFromSavedSeconds()
+        {
+            yield return LoadMock(makeActive: true);
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            var panel = Find<ExpeditionLoadoutPanel3D>("Expedition loadout and growth");
+            var input = Find<PlayerInput>("[PLACEHOLDER] Knight");
+            long SavedSeconds() => (long)GameManager.Saves.Save(0).entries[ExpeditionPlayTime.k_SaveId];
+            long start = SavedSeconds();
+            panel.Open();
+            Assert.AreEqual("UI", input.currentActionMap.name);
+            long version = GameManager.Spatial.Version;
+            yield return new WaitForSecondsRealtime(1.15f);
+            Assert.Greater(GameManager.Spatial.Version, version);
+            Assert.AreEqual(start, SavedSeconds());
+            panel.enabled = false;
+            Assert.AreEqual("Player", input.currentActionMap.name);
+            yield return new WaitForSecondsRealtime(1.15f);
+            Assert.Greater(SavedSeconds(), start);
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredMap_PlayerShortcutShowsVisitedAreasAndClosingRestoresGameplay()
         {
             _pickupDevices = new ProjectWideInputTestFixture();

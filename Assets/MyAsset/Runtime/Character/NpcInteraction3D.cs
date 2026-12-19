@@ -20,7 +20,8 @@ namespace Game.Runtime
 
         internal CharacterActor3D InteractingPlayer { get; private set; }
         public InteractionType InteractionType => interactionType;
-        public string InteractionPrompt => interactionPrompt;
+        public string InteractionPrompt => interactionType == InteractionType.Switch
+            && (string.IsNullOrWhiteSpace(interactionPrompt) || interactionPrompt == "話す") ? "調べる" : interactionPrompt;
 
         internal void BindPickup(WorldItemPickup3D pickup, bool chest)
         {

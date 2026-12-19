@@ -230,10 +230,19 @@ namespace Game.Runtime
         void ISimulationTickWorld.AdvanceSimulationProjectiles(float deltaTime, bool transformsCurrent)
             => Projectiles3D?.SimulationTick(deltaTime, transformsCurrent);
 
+        private int _playTimeHolds;
+
+        // 戦闘準備中も世界は更新する。計測の停止は開いた時のワールドにだけ適用する。
+        internal IDisposable SuspendPlayTime()
+        {
+            _playTimeHolds++;
+            return R3.Disposable.Create(() => _playTimeHolds--);
+        }
+
         void ISimulationTickWorld.CompleteSimulationTick(float deltaTime)
         {
             // 一時停止中（Time.timeScale = 0）は固定更新が走らないため、プレイ時間に数えない。
-            _core.PlayTime.Add(deltaTime);
+            if (_playTimeHolds == 0) { _core.PlayTime.Add(deltaTime); }
             for (int i = 0; i < _simulationActors.Count; i++)
             {
                 ActorRef actor = _simulationActors[i];

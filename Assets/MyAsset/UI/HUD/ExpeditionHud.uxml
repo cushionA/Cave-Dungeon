@@ -38,4 +38,7 @@
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
+    <ui:VisualElement class="expedition-prompt" picking-mode="Ignore">
+        <ui:Label name="hud-interaction" picking-mode="Ignore" />
+    </ui:VisualElement>
 </ui:UXML>
