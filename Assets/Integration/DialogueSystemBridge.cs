@@ -16,6 +16,7 @@ namespace Game.Runtime
 
         private readonly List<int> _actorHashes = new List<int>();
         private DialogueSystemController _controller;
+        private IsDialogueEntryValidDelegate _previousEntryCheck;
         private System.IDisposable _conversationInput;
         private bool _inConversation;
         private UnityEngine.SceneManagement.Scene _conversationRoom;
@@ -50,6 +51,8 @@ namespace Game.Runtime
             if (_controller == null) { _controller = DialogueManager.instance; }
             if (_controller != null)
             {
+                _previousEntryCheck = _controller.isDialogueEntryValid;
+                _controller.isDialogueEntryValid = CanSelectEntry;
                 _controller.conversationStarted += OnConversationStarted;
                 _controller.conversationEnded += OnConversationEnded;
             }
@@ -73,6 +76,10 @@ namespace Game.Runtime
 
             if (_controller != null)
             {
+                if (_controller.isDialogueEntryValid == CanSelectEntry)
+                {
+                    _controller.isDialogueEntryValid = _previousEntryCheck;
+                }
                 _controller.conversationStarted -= OnConversationStarted;
                 _controller.conversationEnded -= OnConversationEnded;
             }
@@ -83,19 +90,22 @@ namespace Game.Runtime
         private void OnInventoryPickupFull() => _controller?.ShowAlert("所持品に空きがありません。");
         private void OnInventoryPickupAlreadyOwned() => _controller?.ShowAlert("すでに所持しています。");
 
+        // 開始通知の中で停止すると、Dialogue System が破棄した会話の最初の台詞へ進もうとする。
+        // 最初の候補を評価する段階で同室の戦闘を確認し、開始そのものを抑止する。
+        private bool CanSelectEntry(DialogueEntry entry)
+        {
+            if (_controller != null && (player3D == null || _controller.currentActor == player3D.transform))
+            {
+                Transform other = _controller.currentConversant;
+                if (other != null && EncounterSession3D.IsRunningIn(other.gameObject.scene)) { return false; }
+            }
+            return _previousEntryCheck == null || _previousEntryCheck(entry);
+        }
+
         private void OnConversationStarted(Transform actor)
         {
             if (_inConversation || (player3D != null && actor != player3D.transform)) { return; }
             Transform conversant = DialogueManager.currentConversant;
-            if (conversant != null && EncounterSession3D.IsRunningIn(conversant.gameObject.scene))
-            {
-                // 会話中も時間を止めないため、話し相手の部屋で戦闘が進行中なら会話を始めない。
-#if UNITY_EDITOR
-                Debug.Log($"[Dialogue] Encounter is running; conversation with {(actor != null ? actor.name : "(none)")} was not started");
-#endif
-                _controller.StopConversation();
-                return;
-            }
             _inConversation = true;
             _conversationRoom = conversant != null ? conversant.gameObject.scene : default;
             ConversationState.Begin();
