@@ -70,6 +70,39 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Damage3D_ReregisterDuringDamageNotification_GuardOnlyReportsCurrentActors()
+        {
+            CharacterActor3D defender = CreateActor(_room, CharacterBelong.Ally, Vector3.zero);
+            CharacterActor3D attacker = CreateActor(_room, CharacterBelong.Enemy, Vector3.forward * 2f);
+            yield return null;
+
+            DamageReceiver receiver = defender.GetComponent<DamageReceiver>();
+            receiver.SetGuarding(true);
+            var guards = new List<(int defenderHash, int attackerHash, GuardResult result)>();
+            using System.IDisposable guard = GameManager.Events.OnGuardEvent.Subscribe(guards.Add);
+            CharacterActor3D replaced = attacker;
+            using System.IDisposable damage = GameManager.Events.OnDamageDealt.Subscribe(_ =>
+            {
+                replaced.gameObject.SetActive(false);
+                replaced.gameObject.SetActive(true);
+            });
+
+            DamageData first = Capture(attacker, defender);
+            Assert.AreEqual(GuardResult.JustGuard, receiver.ReceiveDamage3D(first, attacker.transform.position).guardResult);
+            Assert.AreEqual(first.attackerRef.Hash, attacker.Actor.Hash);
+            Assert.AreNotEqual(first.attackerRef, attacker.Actor);
+            Assert.That(guards, Has.Count.EqualTo(1));
+            Assert.AreEqual((defender.Actor.Hash, 0, GuardResult.JustGuard), guards[0]);
+
+            replaced = defender;
+            DamageData second = Capture(attacker, defender);
+            Assert.AreEqual(GuardResult.JustGuard, receiver.ReceiveDamage3D(second, attacker.transform.position).guardResult);
+            Assert.AreEqual(second.defenderRef.Hash, defender.Actor.Hash);
+            Assert.AreNotEqual(second.defenderRef, defender.Actor);
+            Assert.That(guards, Has.Count.EqualTo(1));
+        }
+
+        [UnityTest]
         public IEnumerator Damage3D_ShieldGuardAngle_AppliesToMeleeProjectilesAndExplosions()
         {
             CharacterActor3D defender = CreateActor(_room, CharacterBelong.Ally, Vector3.zero, 90f);

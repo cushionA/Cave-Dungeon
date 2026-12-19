@@ -7,7 +7,10 @@ using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.Playables;
 using UnityEngine.TestTools;
+using UnityEngine.Timeline;
 using Object = UnityEngine.Object;
 
 namespace Game.Tests.PlayMode
@@ -129,6 +132,63 @@ namespace Game.Tests.PlayMode
             {
                 Object.Destroy(encounterObject);
                 Object.Destroy(challenge);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator TimelineSignal_StartsForemanConversationAndResumesAfterItEnds()
+        {
+            yield return LoadExpeditionForJournal();
+            _dialogueManager = FindIntegrationType("PixelCrushers.DialogueSystem.DialogueManager");
+            CharacterActor3D knight = FindInRoom<PlayerCharacterInput3D>().GetComponent<CharacterActor3D>();
+            GameObject host = new GameObject("Conversation signal");
+            TimelineAsset timeline = ScriptableObject.CreateInstance<TimelineAsset>();
+            SignalAsset signal = ScriptableObject.CreateInstance<SignalAsset>();
+            try
+            {
+                PlayableDirector director = host.AddComponent<PlayableDirector>();
+                director.playOnAwake = false;
+                timeline.fixedDuration = 10d;
+                timeline.durationMode = TimelineAsset.DurationMode.FixedLength;
+                SignalTrack track = timeline.CreateTrack<SignalTrack>();
+                track.CreateMarker<SignalEmitter>(0.1d).asset = signal;
+                director.playableAsset = timeline;
+
+                Camera camera = host.AddComponent<Camera>();
+                camera.enabled = false;
+                ExpeditionEventPlayback3D playback = host.AddComponent<ExpeditionEventPlayback3D>();
+                playback.ConfigureForTest(director, camera);
+                playback.AssignCast(ExpeditionEventPlayback3D.k_KnightRole, knight);
+                Component bridge = host.AddComponent(FindIntegrationType("Game.Runtime.ExpeditionEventConversation3D"));
+                UnityAction<string> start = (UnityAction<string>)Delegate.CreateDelegate(
+                    typeof(UnityAction<string>), bridge, "StartConversation");
+                UnityEvent reaction = new UnityEvent();
+                reaction.AddListener(() => start("Expedition/Mine Foreman"));
+                SignalReceiver receiver = host.AddComponent<SignalReceiver>();
+                receiver.AddReaction(signal, reaction);
+                director.SetGenericBinding(track, receiver);
+
+                Assert.IsTrue(playback.TryBegin());
+                yield return new WaitUntil(IsConversationActive, TimeSpan.FromSeconds(5),
+                    () => Assert.Fail("Timelineのシグナルで会話が始まらなかった"));
+                Assert.IsTrue(ConversationState.IsActive);
+                Assert.AreEqual(1, playback.ConversationHoldCount);
+                Assert.AreEqual(PlayState.Paused, director.state);
+                double paused = director.time;
+                yield return null;
+                Assert.AreEqual(paused, director.time, 1e-6);
+
+                yield return CloseConversation();
+                Assert.AreEqual(0, playback.ConversationHoldCount);
+                yield return new WaitUntil(() => director.time > paused, TimeSpan.FromSeconds(5),
+                    () => Assert.Fail("会話後にTimelineが再開しなかった"));
+                playback.EndPresentation();
+            }
+            finally
+            {
+                Object.Destroy(host);
+                Object.Destroy(timeline);
+                Object.Destroy(signal);
             }
         }
 

@@ -282,6 +282,43 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void EquipmentStatus_NativeLayoutAndSlotReuse_PreserveTheEquipmentColumn()
+        {
+            Assert.That(UnsafeUtility.SizeOf<EquipmentStatus>(), Is.EqualTo(60));
+            AssertOffset(nameof(EquipmentStatus.weaponId), 0);
+            AssertOffset(nameof(EquipmentStatus.shieldId), 4);
+            AssertOffset(nameof(EquipmentStatus.coreId), 8);
+            AssertOffset(nameof(EquipmentStatus.gripMode), 12);
+            AssertOffset(nameof(EquipmentStatus.attributeModifiers), 16);
+            AssertOffset(nameof(EquipmentStatus.activeFlags), 40);
+            AssertOffset(nameof(EquipmentStatus.weightRatio), 44);
+            AssertOffset(nameof(EquipmentStatus.totalWeight), 48);
+            AssertOffset(nameof(EquipmentStatus.maxWeightCapacity), 52);
+            AssertOffset(nameof(EquipmentStatus.usesDerivedWeightCapacity), 56);
+
+            using SoACharaDataDic data = new SoACharaDataDic(2);
+            EquipmentStatus equipment = new EquipmentStatus
+            {
+                weaponId = 5, shieldId = 6, coreId = 7, gripMode = GripMode.TwoHanded,
+                attributeModifiers = new StatModifier { str = 8, end = 9 },
+                activeFlags = AbilityFlag.DoubleJump, weightRatio = 0.5f,
+                totalWeight = 12f, maxWeightCapacity = 24f, usesDerivedWeightCapacity = true
+            };
+            data.Add(1, default, default, default, default);
+            data.Add(2, default, default, default, default, equipment);
+            data.Remove(1);
+            data.Add(1, default, default, default, default);
+            Assert.That(data.GetEquipmentStatus(2), Is.EqualTo(equipment));
+            Assert.That(data.GetEquipmentStatus(1), Is.EqualTo(default(EquipmentStatus)));
+
+            static void AssertOffset(string field, int expected)
+            {
+                int offset = UnsafeUtility.GetFieldOffset(typeof(EquipmentStatus).GetField(field));
+                Assert.That(offset, Is.EqualTo(expected), field);
+            }
+        }
+
+        [Test]
         public void SoACharaDataDic_EquipmentStatus_StoresAndRetrieves()
         {
             SoACharaDataDic dic = new SoACharaDataDic(4);

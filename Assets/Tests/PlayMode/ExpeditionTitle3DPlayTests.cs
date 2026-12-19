@@ -137,6 +137,17 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Title_SlotLabelShowsSavedPlayTimeAndAuthoredLocationOnlyOnTheSavedSlot()
+        {
+            WriteCheckpoint(1, k_Point, playSeconds: 3723f);
+            yield return LoadTitle();
+
+            string saved = Slot(1).parent.Q<Label>().text;
+            Assert.That(saved, Does.EndWith("　1:02　坑道の入口"));
+            Assert.That(Slot(0).parent.Q<Label>().text, Does.EndWith("空きスロット"));
+        }
+
+        [UnityTest]
         public IEnumerator Title_NewGameAndContinue_OpenSelectedSlotAndRestoreTheAuthoredAnchor()
         {
             Assert.That(SceneUtility.GetBuildIndexByScenePath(k_Mock), Is.EqualTo(-1));
@@ -204,9 +215,9 @@ namespace Game.Tests.PlayMode
             Assert.That(GameManager.Saves.LoadRevision, Is.EqualTo(1UL));
             Assert.That(GameManager.Flags.GetGlobalFlag(k_Flag), Is.True);
             Assert.That(Vector3.Distance(knight.transform.position, anchor), Is.LessThan(0.08f));
-            Assert.That(Find<BossEncounter3D>(world, "Cave Sentinel encounter").IsRunning, Is.True);
             Assert.That(File.ReadAllText(SlotFile(0)), Is.EqualTo(beforeOtherSlot));
             yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            yield return VerifySentinelStartsOnArenaEntry(world, knight);
         }
 
         [UnityTest]
@@ -433,7 +444,6 @@ namespace Game.Tests.PlayMode
             Assert.That(Vector3.Distance(resumed.transform.position, anchor.position), Is.LessThan(0.08f));
             Assert.That(resetBoss.Actor, Is.Not.EqualTo(previousBoss));
             Assert.That(resetBoss.IsAlive, Is.True);
-            Assert.That(Find<BossEncounter3D>(world, "Cave Sentinel encounter").CurrentPhase, Is.Zero);
             Assert.That(GameManager.Currency.Balance, Is.EqualTo(54));
             Assert.That(_store.ReadFromDisk(1).entries[GameManager.Currency.SaveId], Is.EqualTo(54));
             Assert.That(File.ReadAllText(SlotFile(0)), Is.EqualTo(unrelatedSlot));
@@ -459,6 +469,22 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(redeployed[0].IsReinforcement);
             Assert.IsTrue(GameManager.Actors.IsCurrent(redeployed[0].Actor));
             yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            yield return VerifySentinelStartsOnArenaEntry(world, resumed);
+        }
+
+        private static IEnumerator VerifySentinelStartsOnArenaEntry(Scene world, CharacterActor3D knight)
+        {
+            BossEncounter3D encounter = Find<BossEncounter3D>(world, "Cave Sentinel encounter");
+            Assert.IsFalse(encounter.IsRunning, "セーブ地点ではボス戦を始めない");
+            Assert.AreEqual(-1, encounter.CurrentPhase);
+
+            Bounds floor = Find<Collider>(world, "Sentinel arena floor").bounds;
+            Vector3 feet = floor.center;
+            feet.y = floor.max.y;
+            ExpeditionSavePoint3D.PlaceKnight(knight, feet, Quaternion.identity);
+            for (int tick = 0; tick < 10 && !encounter.IsRunning; tick++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(encounter.IsRunning, "再開後もボス部屋の床に立つと戦闘が始まる");
+            Assert.AreEqual(0, encounter.CurrentPhase);
         }
 
         [UnityTest]
@@ -807,10 +833,11 @@ namespace Game.Tests.PlayMode
             return (fallen, attacker);
         }
 
-        private void WriteCheckpoint(int slot, string point)
+        private void WriteCheckpoint(int slot, string point, float playSeconds = 0f)
         {
             using var source = new GameManagerCore();
             source.Saves.SetActiveSlot(slot);
+            source.PlayTime.Add(playSeconds);
             source.Flags.SetGlobalFlag(k_Flag, true);
             var vitals = new CharacterVitals { currentHp = 30, maxHp = 30, maxMp = 12, maxStamina = 20f };
             Assert.That(ExpeditionCheckpoint.TrySaveCurrentSlot(source.Saves, _store, k_Mock, point, vitals, out _), Is.True);

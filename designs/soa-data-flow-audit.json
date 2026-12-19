@@ -1383,72 +1383,143 @@
     {
       "id": "SCHEMA-REGISTER",
       "title": "重複/不正防御値の登録をSoA書込み前に拒否",
-      "verification": "native_tests_added_not_run"
+      "verification": "unity_editmode_passed",
+      "original_verification": "native_tests_added_not_run",
+      "unity_tests": [
+        "CharacterRegistrationValidationTests.CharacterRegistration_DuplicateHash_RejectsBeforeChangingAnyLiveActorData",
+        "CharacterRegistrationValidationTests.CharacterRegistration_InvalidDefense_RejectsBeforePublishingAnyActorOrDataRow"
+      ]
     },
     {
       "id": "SCHEMA-MANAGED",
       "title": "TryGetManagedの破棄済みUnity参照を正規化",
-      "verification": "native_tests_added_not_run"
+      "verification": "unity_editmode_passed",
+      "original_verification": "native_tests_added_not_run",
+      "unity_tests": [
+        "Integration_CharacterRefsTests.SoACharaDataDic_TryGetManaged_DestroyedOrUnsetReference_ReturnsFalseAndTrueNull"
+      ]
     },
     {
       "id": "ROOT-ARMOR",
       "title": "最大アーマーの正本をVitalsへ統一",
-      "verification": "pure_red_green_native_pending"
+      "verification": "unity_editmode_playmode_passed",
+      "original_verification": "pure_red_green_native_pending",
+      "unity_tests": [
+        "ArmorRecoveryAuthorityTests.ArmorRecovery_UsesVitalsMaximum_WhenDefenseOnlyContainsRecoveryState",
+        "DamageReceiver3DPlayTests.ArmorRecovery3D_AfterAHit_WaitsForAuthoredDelayThenRecoversAtAuthoredRate",
+        "DamageReceiver3DPlayTests.ArmorRecovery3D_WhenActorReregistersDuringTick_DefersNewGenerationUntilNextTick"
+      ]
     },
     {
       "id": "ACTION-NUMERIC",
       "title": "命令/入力/tick/速度演算の非有限値とoverflowを拒否",
-      "verification": "pure_red_green_native_pending"
+      "verification": "unity_editmode_passed",
+      "original_verification": "pure_red_green_native_pending",
+      "unity_tests": [
+        "ActionExecutionInputValidationTests.ActionInput_InvalidRequest_RejectsBeforeCostsGroupsAndNotifications",
+        "ActionExecutionInputValidationTests.ActionInput_InvalidTick_PreservesQueuedWorkClockAndResources",
+        "ActionExecutionInputValidationTests.ActionInput_FiniteInputsWhoseProductOverflows_RejectsBeforeCosts"
+      ]
     },
     {
       "id": "STATS-02",
       "title": "公開装備効果をcold cached read-only viewへ統一",
-      "verification": "pure_red_green"
+      "verification": "unity_editmode_passed",
+      "original_verification": "pure_red_green",
+      "unity_tests": [
+        "EquipmentReadOnlyEffectTests.EquipmentEffects_PublicView_RejectsMutationWithoutChangingFutureEffects"
+      ]
     },
     {
       "id": "STATS-03",
       "title": "EquipmentStatusの攻撃/防御/ガード重複コピー3項目を削除",
-      "verification": "pure_semantic_compile_native_ABI_pending"
+      "verification": "unity_editmode_playmode_passed",
+      "original_verification": "pure_semantic_compile_native_ABI_pending",
+      "unity_tests": [
+        "DataContainerSoACoreTests.EquipmentStatus_NativeLayoutAndSlotReuse_PreserveTheEquipmentColumn",
+        "CharacterStatRegistrationFlowTests.CharacterStats3D_WhenGrowthIsApplied_UpdatesLiveVitalsAndResetsOnNewGeneration"
+      ]
     },
     {
       "id": "AI-01",
       "title": "UI/保存済み設定の入れ子配列共有とcancel漏れを修正",
-      "verification": "pure_red_green"
+      "verification": "unity_editmode_passed",
+      "original_verification": "pure_red_green",
+      "unity_tests": [
+        "AIConfigurationBoundaryTests.AIEditor_UnsavedNestedEdit_DoesNotChangeCurrentTacticOrSavedPreset",
+        "AIConfigurationBoundaryTests.TacticalPreset_Save_CapturesModesTransitionsAndShortcuts"
+      ]
     },
     {
       "id": "AI-02",
       "title": "実行mode入力/照会を所有済みsnapshot境界へ分離",
-      "verification": "native_tests_added_not_run"
+      "verification": "unity_editmode_passed",
+      "original_verification": "native_tests_added_not_run",
+      "unity_tests": [
+        "AIControllerSnapshotTests.ModeController_CurrentMode_DoesNotExposeOwnedArrays",
+        "AIControllerSnapshotTests.ModeController_SetModes_DetachesNestedInputForLaterSwitch",
+        "AIControllerSnapshotTests.JudgmentLoop_PublicSetMode_CapturesInputBeforeEvaluation"
+      ]
     },
     {
       "id": "AI-03",
       "title": "購読者の改変/再入通知による巻戻りを防止",
-      "verification": "pure_red_green"
+      "verification": "unity_editmode_passed",
+      "original_verification": "pure_red_green",
+      "unity_tests": [
+        "AIConfigurationBoundaryTests.ModePreset_NotificationSubscriber_CannotChangeFollowingSubscribersPayload",
+        "AIConfigurationBoundaryTests.ModePreset_ReentrantUpdate_DoesNotRollTacticBackWithOlderNotification"
+      ]
     },
     {
       "id": "COMBAT-01",
       "title": "弾の公開照会から内部子弾設定への参照漏れを防止",
-      "verification": "pure_red_green_native_pending"
+      "verification": "unity_3d_successor_passed",
+      "original_verification": "pure_red_green_native_pending",
+      "unity_tests": [
+        "ActionCatalogSnapshotTests.ActionCatalog_ProjectileAuthoringAndPacketChange_PreservesPrefabAndShotSnapshot",
+        "ProjectileLockWarning3DPlayTests.ProjectileIndex3D_CountsReleasedHostileShotsWithinExactRadiusAndPhysicsWorld",
+        "ProjectileLockWarning3DPlayTests.WarningHud3D_KnightReregisters_OnlyTheNewLeaseCanWarnForTheNewGeneration",
+        "PlayerCombatLoadout3DPlayTests.RangedAttack_WhenWeaponAndCoreAreReplaced_UsesNewStatsOnlyForTheNextShot"
+      ],
+      "scope": "旧2Dの子弾照会は廃止。現行3Dでは敵弾数と警告用の値だけを照会する。射撃後の装備変更、設定の複製、再登録後の警告も確認した。旧APIの実行実績には含めない。"
     },
     {
       "id": "COMBAT-02",
       "title": "被弾後callbackを跨ぐGuard通知の個体世代を再照合",
-      "verification": "native_tests_added_not_run"
+      "verification": "unity_playmode_passed",
+      "original_verification": "native_tests_added_not_run",
+      "unity_tests": [
+        "DamageReceiver3DPlayTests.Damage3D_ReregisterDuringDamageNotification_GuardOnlyReportsCurrentActors"
+      ],
+      "scope": "被弾通知内で無効化・再有効化し、同じハッシュに別世代が登録される場合を確認。攻撃側の交換後は攻撃者を0として通知し、防御側の交換後はガード通知を送らない。"
     },
     {
       "id": "COMBAT-03",
       "title": "Changed後のApplied通知の個体世代を再照合",
-      "verification": "native_tests_added_not_run"
+      "verification": "unity_editmode_passed",
+      "original_verification": "native_tests_added_not_run",
+      "unity_tests": [
+        "StatusDefenseSystemTests.StatusNotification_TargetReplacedDuringChanged_DoesNotPublishAppliedForReplacement"
+      ]
     },
     {
       "id": "COMBAT-12",
       "title": "低水準Storeで状態異常入力の非有限値を拒否",
-      "verification": "pure_red_green"
+      "verification": "unity_editmode_passed",
+      "original_verification": "pure_red_green",
+      "unity_tests": [
+        "StatusEffectStoreBoundaryTests.StatusStore_NonFiniteInfo_RejectsBeforeRowsAndNotifications"
+      ]
     },
     {
       "id": "COMBAT-13",
       "title": "TickAll再入時の期限通知buffer破壊を防止",
-      "verification": "pure_red_green"
+      "verification": "unity_editmode_passed",
+      "original_verification": "pure_red_green",
+      "unity_tests": [
+        "StatusEffectStoreBoundaryTests.StatusStore_TickAllReentry_RejectsBeforeClearingResultsAndKeepsOuterExpiryNotifications"
+      ]
     }
   ],
   "root_physics_input_findings": [
@@ -3436,7 +3507,7 @@
     "readme": "/workspace/.cave-dungeon/action-flow-harness/SoAAuditFlow-README.txt",
     "schema_static_coverage": "/workspace/.cave-dungeon/soa-audit/schema-value-test-coverage.json",
     "native_regressions_added_this_audit": 16,
-    "native_execution": "not_run",
+    "native_execution": "unity_editor_passed_current_3d",
     "syntax": {
       "language": "CSharp9",
       "kind": "syntax_only_no_semantic_or_Unity_API_validation",
@@ -3478,6 +3549,57 @@
       },
       "total_unique_pure_suite": 623,
       "native_passes_claimed": 0
+    },
+    "unity_editor": {
+      "issue": 326,
+      "base_commit": "e3ab9c7cc71d9c69bdf5c91c72a905d4564e0c66",
+      "environment": "Unity 6000.7.0f1 / Linux x86_64 / batchmode",
+      "scope": "現行3Dの実装に回帰テストを追加。実行数は各実行全体の値。上記の純ロジック623件および監査当時のfeature_db集計とは別に記録する。",
+      "runs": {
+        "EditMode": {
+          "id": "EditMode.KUIgefbi",
+          "filter": "全件（明示実行専用を除く）",
+          "passed": 2406,
+          "failed": 0,
+          "skipped": 1
+        },
+        "PlayMode": {
+          "id": "PlayMode.l2FRABlU",
+          "filter": "CharacterStatRegistrationFlowTests;DamageReceiver3DPlayTests;EncounterCombat3DPlayTests;ExpeditionMock3DScenePlayTests;ExpeditionShop3DPlayTests;GroupBattle3DScenePlayTests;PlayerCombatLoadout3DPlayTests;ProjectileLockWarning3DPlayTests",
+          "passed": 235,
+          "failed": 0,
+          "skipped": 0
+        },
+        "EditMode_explicit": {
+          "id": "EditMode.riEk1d2u",
+          "filter": "Capture_16Vs32_MeasuresCellCountsTimeAndWarmAllocations",
+          "passed": 1,
+          "failed": 0,
+          "skipped": 0
+        }
+      },
+      "generator": {
+        "commit": "2991db197cfdfbbe8eb2d4f20ee55a30cc18c7fd",
+        "evidence": "Game.Core.dll と参照DLLをビルドキャッシュから退避。Game.Core.rsp の analyzer に ToolCodeGenerator.dll を確認し、EditMode実行時のログで Csc Library/Bee/artifacts/2400b0aE.dag/Game.Core.dll を確認した。"
+      },
+      "abi": {
+        "type": "Game.Core.EquipmentStatus",
+        "size_bytes": 60,
+        "field_offsets_bytes": {
+          "weaponId": 0,
+          "shieldId": 4,
+          "coreId": 8,
+          "gripMode": 12,
+          "attributeModifiers": 16,
+          "activeFlags": 40,
+          "weightRatio": 44,
+          "totalWeight": 48,
+          "maxWeightCapacity": 52,
+          "usesDerivedWeightCapacity": 56
+        },
+        "evidence": "UnsafeUtility.SizeOf と GetFieldOffset で測定。生成コンテナで削除・詰め替え・同一ハッシュ再利用後の装備列と初期値を照合。"
+      },
+      "limits": "旧2Dの監査時点のソース、他のCPU、IL2CPP Player、Burst/JobsのABIは対象外。"
     }
   },
   "limits": [
