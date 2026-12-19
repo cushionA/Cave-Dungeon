@@ -323,7 +323,7 @@
       "title": "通常の所持枠が満杯でも進行必須品を取得する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "logic_tested",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/Inventory/InventoryManager.cs",
@@ -348,13 +348,15 @@
       ],
       "tests": [
         "Assets/Tests/EditMode/InventorySystemTests.cs",
-        "Assets/Tests/EditMode/Integration_SaveSystemTests.cs"
+        "Assets/Tests/EditMode/Integration_SaveSystemTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.KeyItemAcquisition.cs"
       ],
-      "notes": "#154 0826f487 と #187 12686ee の統合 5ba63b8 で EditMode 36件が成功（EditMode.bX2f1VlN）。旧鍵の数量・重複行・空行の再利用と同じIDの盾を保持した。通常99枠では追加の盾を拒否し、盾と同じIDの鍵は1個取得できた。床置き・宝箱からの鍵の拾得は配置アイテムの経路で確認する。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 確認したフィクスチャはInventorySystemTests、Integration_SaveSystemTests。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 25件成功。",
+      "notes": "#154 0826f487 と #187 12686ee の統合 5ba63b8 で EditMode 36件が成功（EditMode.bX2f1VlN）。旧鍵の数量・重複行・空行の再利用と同じIDの盾を保持した。通常99枠では追加の盾を拒否し、盾と同じIDの鍵は1個取得できた。床置き・宝箱からの鍵の拾得は配置アイテムの経路で確認する。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 確認したフィクスチャはInventorySystemTests、Integration_SaveSystemTests。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 25件成功。\nUnity 6000.7.0f1（Linux）PlayMode.l2FRABlU で KeyItemPlacements_WhenKeyIsAlreadyOwnedAndInventoryIsFull_ShowsOwnedAlertOnFloorAndCompletesChest、KeyItemPlacements_WhenRegularInventoryIsFull_CollectSaveAndRestoreFromFloorAndChest が成功。#326。通常枠満杯で床・宝箱から鍵を取得し、保存・復元と所持済み時の扱いを確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "97c215f68e0d987818c409d4477af54b356f54e2c07c2b16745f5dbc164b815a",
         "Assets/Tests/EditMode/Integration_SaveSystemTests.cs": "78ad9036acfc30786c4fe09853198f82c123887ad8c1c0c69f79ffb00790d3fa",
-        "Assets/Tests/EditMode/InventorySystemTests.cs": "b87593a13ca2f2ee05f67bb37fc82fd1a867cb3cf5f17c64ef91b820e45b2914"
+        "Assets/Tests/EditMode/InventorySystemTests.cs": "b87593a13ca2f2ee05f67bb37fc82fd1a867cb3cf5f17c64ef91b820e45b2914",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.KeyItemAcquisition.cs": "e4e3f6ba7b3a871a56b06265fcb61ba17ca963794945a7d6f27c179346ce2804"
       }
     }
   },
@@ -779,7 +781,7 @@
       "title": "共通の売却処理で指定カテゴリの所持品だけを売る",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "logic_tested",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Core/Shop/ShopLogic.cs",
@@ -800,16 +802,18 @@
       "tests": [
         "Assets/Tests/EditMode/ShopSystemCoreTests.cs",
         "Assets/Tests/EditMode/InventorySystemTests.cs",
-        "Assets/Tests/EditMode/CurrencySystemCoreTests.cs"
+        "Assets/Tests/EditMode/CurrencySystemCoreTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1でショップ・所持品・通貨のEditMode 23件が成功。他カテゴリと同じIDの売却、指定カテゴリが未所持の場合、満杯時の購入返金を確認。店員NPCとの接続は元の経路で追跡する。 有限在庫を追加した cc3cedd で共通売買の EditMode を再検証（EditMode.YsXfYeuE）。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 該当ケースはShopLogic_TrySell_MatchingIdInTwoCategories_RemovesOnlyRequestedStack、ShopLogic_TrySell_IdExistsOnlyInAnotherCategory_KeepsInventoryAndCurrency。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 42件成功。",
+      "notes": "Unity 6000.6.8f1でショップ・所持品・通貨のEditMode 23件が成功。他カテゴリと同じIDの売却、指定カテゴリが未所持の場合、満杯時の購入返金を確認。店員NPCとの接続は元の経路で追跡する。 有限在庫を追加した cc3cedd で共通売買の EditMode を再検証（EditMode.YsXfYeuE）。 統合cb2bd64でPlayMode（PlayMode.Ua1lldqo）とEditMode（EditMode.P2Y2BG9X）の該当ケースが成功。 該当ケースはShopLogic_TrySell_MatchingIdInTwoCategories_RemovesOnlyRequestedStack、ShopLogic_TrySell_IdExistsOnlyInAnotherCategory_KeepsInventoryAndCurrency。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 42件成功。\nUnity 6000.7.0f1（Linux）PlayMode.l2FRABlU で Shop_WhenKnightTradesFromTheMerchant_RestoresBalanceAndExactItemInTheSameSlot が成功。#326。商人との売買で同じIDの別カテゴリを維持し、対象の数量と所持金がセーブ・ロード後も一致。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Economy/CurrencyManager.cs": "02d9428637ca486c9bbd02eb0bde90c385aeeaf1c508743815d5fd113bfc464a",
         "Assets/MyAsset/Core/Inventory/InventoryManager.cs": "97c215f68e0d987818c409d4477af54b356f54e2c07c2b16745f5dbc164b815a",
         "Assets/MyAsset/Core/Shop/ShopLogic.cs": "d1b98bb0851d0ec8238091d6ddc31262eb6499301c51df5b99fa51441857f739",
         "Assets/Tests/EditMode/CurrencySystemCoreTests.cs": "0777fb040cce651e4906d5c37f96d1e2eadf35ef06af655bce93bbbae6885244",
         "Assets/Tests/EditMode/InventorySystemTests.cs": "b87593a13ca2f2ee05f67bb37fc82fd1a867cb3cf5f17c64ef91b820e45b2914",
-        "Assets/Tests/EditMode/ShopSystemCoreTests.cs": "a7a09b87d1312b770be2024ae22cef7fabe2d7211574647da0cb65dd1ad1b3d1"
+        "Assets/Tests/EditMode/ShopSystemCoreTests.cs": "a7a09b87d1312b770be2024ae22cef7fabe2d7211574647da0cb65dd1ad1b3d1",
+        "Assets/Tests/PlayMode/ExpeditionShop3DPlayTests.cs": "d8dd1caca726c1d6bea999cf53eb0fa95ccfa73c924fe63bc170044d85784e1c"
       }
     }
   },
@@ -1582,7 +1586,7 @@
       "title": "キャラ別instanceの残時間とstackをHUDへ表示",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "logic_tested",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs",
@@ -1611,14 +1615,16 @@
         }
       ],
       "tests": [
-        "Assets/Tests/EditMode/StatusEffectPresentationTests.cs"
+        "Assets/Tests/EditMode/StatusEffectPresentationTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は StatusIcons_SharedStateChanges_ShowTimeStackAndClearRemovedEffects。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。 #271で3Dの実行経路と、対応する現行の検証へ接続した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 5件成功。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw。対象の挙動を確認した試験は StatusIcons_SharedStateChanges_ShowTimeStackAndClearRemovedEffects。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。 #271で3Dの実行経路と、対応する現行の検証へ接続した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 5件成功。\nUnity 6000.7.0f1（Linux）PlayMode.l2FRABlU で AuthoredHud_TracksPartyResourcesEffectsCurrencyAndEquippedCooperation が成功。#326。遠征HUDでシスターだけに攻撃力上昇を重ね、アイコン1個・スタック2・残り5秒から4秒への変化と解除後の消去を確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/StatusEffectStore.cs": "aee886ffbd568c92f48d92961e91e145a68e81b50950bf0177ca2f46f3a005a9",
         "Assets/MyAsset/Runtime/UI/StatusEffectCatalog.cs": "310641670a57615c24773580e827aa4c086c8796601dbba01e8166a194317c84",
         "Assets/Tests/EditMode/StatusEffectPresentationTests.cs": "6f0298a1dc4a954882571e98c7716a145ca3eef16760cc0463699ee83e44beef",
-        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "974ea83ddac290ec6124e3b518bee123f8343cdef6a3c462c32ab35c4389129c"
+        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "974ea83ddac290ec6124e3b518bee123f8343cdef6a3c462c32ab35c4389129c",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "0ffd1c481dd891b71eb17be10e29574349899e97a1f95666e4ba4dbb16a8da15"
       }
     }
   },
@@ -1816,7 +1822,7 @@
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
         "Assets/Tests/EditMode/FlinchArmorResetTests.cs": "0253264852e538cabf3a179cf6c7d1b9aa1779269b69897598f67c3e83a39901",
         "Assets/Tests/EditMode/HitResolverTests.cs": "4510e8b2595640d45194f7799eeb20f85f47baf2370e9dc7c9ba0c0b8616d998",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02"
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "35d14f310e7de61591b036f8557dd27e4b17736b6f926470a1459d8410bb2adc"
       }
     }
   },
@@ -1870,7 +1876,7 @@
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.Knockback.cs": "b41b6ef20185b0a1788f0e083d589f72165eb58d7fbb008175d9b15a50966b78",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "c2df12ce96745032af393354d473d9b90a4eecd3292f104ff0b06ed8a728279a",
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "05acb683d155c1fc66c90b116defe015073c02f2be5158c02914dcba501e8734",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02"
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "35d14f310e7de61591b036f8557dd27e4b17736b6f926470a1459d8410bb2adc"
       }
     }
   },
@@ -1959,7 +1965,7 @@
         "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "362097561051ef55be34d58307c384851e7cf51aeac9a90b6681f910d7196012",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
         "Assets/Tests/EditMode/HitResolverTests.cs": "4510e8b2595640d45194f7799eeb20f85f47baf2370e9dc7c9ba0c0b8616d998",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02"
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "35d14f310e7de61591b036f8557dd27e4b17736b6f926470a1459d8410bb2adc"
       }
     }
   },
@@ -1998,13 +2004,13 @@
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs",
         "Assets/Tests/EditMode/ActorEventBoundaryTests.cs"
       ],
-      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は HitResolution_GuardedHit_PublishesUpdatedSharedResourcesAndOneGuardEvent。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。ガード結果通知までの経路。UI/演出の自動再生との結線は検証対象外。Nativeの通知回数・確定データ観測はコンパイルのみ。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。 #271で3Dの実行経路と、対応する現行の検証へ接続した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 6件、PlayMode.IbQaouVV 12件成功。",
+      "notes": "Unity 6000.6.8f1 で登録試験を再実行。EditMode.jADp5xbw、PlayMode.dnXbFpxZ。対象の挙動を確認した試験は HitResolution_GuardedHit_PublishesUpdatedSharedResourcesAndOneGuardEvent。\n以前の記録。再構造化後のUnity実行/型解決は未確認。以下とhashは以前の検証記録。 Unity付属コンパイラと実SourceGeneratorでCore/Runtime/Editor/EditMode/PlayMode全5アセンブリのコンパイル成功。Unity Editor内の実行は未実施。ガード結果通知までの経路。UI/演出の自動再生との結線は検証対象外。Nativeの通知回数・確定データ観測はコンパイルのみ。 DF-01反映後もCore/Runtime/Editor/EditMode/PlayMode全5アセンブリを再コンパイル成功。Unity内実行は引き続き保留。 #271で3Dの実行経路と、対応する現行の検証へ接続した。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 6件、PlayMode.IbQaouVV 12件成功。\n#326。PlayMode.l2FRABlU で被弾通知中に攻撃者を再登録すると攻撃者0で通知し、防御者を再登録すると別世代に通知しないことを確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Damage/HitResolver.cs": "daebf862c0993c1de5b638214382ae7d45253030c354c2c56bf3ff9be7ed3dc6",
         "Assets/MyAsset/Core/GameManager/GameEvents.cs": "2f1cdf22d401614ed455e2708e4b75ad50eaa8f5b327878056520c15922143e4",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
         "Assets/Tests/EditMode/DamageEventVerificationTests.cs": "999a4a2b32a7f2c17bd32daecf1d8d3c1947a41af3985e8004828a2e25bb60ea",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "35d14f310e7de61591b036f8557dd27e4b17736b6f926470a1459d8410bb2adc",
         "Assets/Tests/EditMode/ActorEventBoundaryTests.cs": "ad5969f5d606ac76060255e7c8e17a61917b9aa4fe0f51eb3cae4d4bd629b14d"
       }
     }
@@ -2384,7 +2390,7 @@
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "fdd0844088d9dc32a7b342dcdd6cd2f9296cfe432968fdf92db6e329d6cefe4b",
         "Assets/Tests/EditMode/ActionExecutionTests.cs": "dbd095115ae525451b5e35b260f04044d390a897e60441bdc4b8e1b9b58f858a",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02"
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "35d14f310e7de61591b036f8557dd27e4b17736b6f926470a1459d8410bb2adc"
       }
     }
   },
@@ -2557,7 +2563,7 @@
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
         "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "974ea83ddac290ec6124e3b518bee123f8343cdef6a3c462c32ab35c4389129c",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "aab2446ef3f0240fd9bff7b98deacfffbd933275f58d8923dea93bf2d040b3b6",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "4ead40871c3682585b7a7d08683bf8dd1ee02d0ffcde318aa53ec1db488ffeef"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "0ffd1c481dd891b71eb17be10e29574349899e97a1f95666e4ba4dbb16a8da15"
       }
     }
   },
@@ -3434,7 +3440,7 @@
         "Assets/MyAsset/Runtime/GameManager.cs": "4aeb318f8b8d7bc886daa780cb53ea26430b8696d31cc1511d25f795c5a52d92",
         "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs": "84d223a428628e645481e95252f9e45f85d15657a1d49b79595b1545a699d8e2",
         "Assets/Tests/PlayMode/CharacterActor3DPlayTests.cs": "e4ac3ba425c0c7d39462a19567df9f62b5cc0068b20cad2573a6019c3dfcfbbe",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "35d14f310e7de61591b036f8557dd27e4b17736b6f926470a1459d8410bb2adc",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14",
         "Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs": "47095621ea83c36d24c698df04bbd8a3b315a451d922dc7d3d6d3b0c0888c810"
       }
@@ -3710,7 +3716,7 @@
         "Assets/Scenes/CharacterMotor3DTestScene.unity": "dc79281e025fef3516216e5024aa933418309b2d3388046eced0bbea23dad2fe",
         "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs": "6546f904261ef9f425197a581fcf9952e2cb4a5616ae6c33f584f6138e0dbd2c",
         "Assets/Tests/PlayMode/CharacterMotor3DScenePlayTests.cs": "49c10bb2c97699ab0f55fb844a34d6be4cd23eddf853ad53a54705583ccf98d9",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "35d14f310e7de61591b036f8557dd27e4b17736b6f926470a1459d8410bb2adc",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "6bfd2628af76f968276603ededf1c0814c140e547b9b52bc74fc1fe3a99de7da",
         "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs": "67f47447b9fe37af589749e0cbcd36a7f8c94d0785ed8b52978c9b69830f5938",
         "Assets/Tests/PlayMode/GroundAttack3DPlayTests.cs": "4d8d6cda797b92b5088d63c41a17f4cecbc5f7a01012108872bf09d12749a3c5",
@@ -4048,7 +4054,7 @@
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
         "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "362097561051ef55be34d58307c384851e7cf51aeac9a90b6681f910d7196012",
         "Assets/Tests/PlayMode/PlayerGuardInput3DPlayTests.cs": "ee02fb7fc32973a1e64d16e79fa03fbfaf0fb13291640621a50d677785a0cd0e",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02"
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "35d14f310e7de61591b036f8557dd27e4b17736b6f926470a1459d8410bb2adc"
       }
     }
   },
@@ -4968,7 +4974,7 @@
         "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs",
         "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs"
       ],
-      "notes": "登録時に現在値、上限とレベル、回復設定、戦闘値、状態異常耐性を個別の列に格納する。装備・成長では更新後の戦闘要約も同じ行に確定する。素体全体はハッシュをキーに保管し、攻撃や道具の計算には列に写した値を使う。行の詰め替えとハッシュ再利用、行動の消費による設定の上書き防止、生成列の型とサイズを確認するテストを用意した。Unity 6000.6.8f1の統合差分でEditMode 2,261件とPlayMode 759件が成功した。失敗0件。型サイズは現在値16 B、上限とレベル20 B、回復設定8 B、戦闘値104 B、状態異常耐性188 B、素体から生成列に写した攻撃値・能力値52 B。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 38件、PlayMode.IbQaouVV 15件成功。",
+      "notes": "登録時に現在値、上限とレベル、回復設定、戦闘値、状態異常耐性を個別の列に格納する。装備・成長では更新後の戦闘要約も同じ行に確定する。素体全体はハッシュをキーに保管し、攻撃や道具の計算には列に写した値を使う。行の詰め替えとハッシュ再利用、行動の消費による設定の上書き防止、生成列の型とサイズを確認するテストを用意した。Unity 6000.6.8f1の統合差分でEditMode 2,261件とPlayMode 759件が成功した。失敗0件。型サイズは現在値16 B、上限とレベル20 B、回復設定8 B、戦闘値104 B、状態異常耐性188 B、素体から生成列に写した攻撃値・能力値52 B。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 38件、PlayMode.IbQaouVV 15件成功。\n#326。EditMode.KUIgefbi で EquipmentStatus の60バイトの配置と、削除後の詰め替え・枠再利用を確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "e540c53f57ab4e8a39afbfc5991da3fa5ad894784eb1592201290b167ed38b1d",
         "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.Compat.cs": "4aaaec8ff371993ddb6c4de01cc30e2d261d5ba91cb8042c0f48828dc50ecb75",
@@ -4977,11 +4983,11 @@
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
         "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs": "944fb5edf637ee4508b98f679fbd99ddb98a3ea3b48ac24b0d86ee4b5290da4c",
         "Assets/MyAsset/Core/Equipment/SoAEquipmentWorld.cs": "682a292c92ebf0160ab696f9de7151f7c37389cfa8485cfeb78100df07a39fdf",
-        "Assets/Tests/EditMode/DataContainerSoACoreTests.cs": "c140cf79ede47d0583caad2e4ac515a2d990d7d0a867d1bedb7873633f8814b8",
+        "Assets/Tests/EditMode/DataContainerSoACoreTests.cs": "e6305d2b29dbcaeee0fb7b8535fa7233bca2d866aa85cdbee943215034738e8e",
         "Assets/Tests/EditMode/SoAValueBoundaryTests.cs": "d5330d82a84f9586e7b1b77a1d9d79b768e8385c3493b1c0de54b3b2b58c5593",
         "Assets/Tests/EditMode/Integration_EquipmentRegistrationTests.cs": "29f2989eb2eaf8f3f5e8766dcda44c6f84fc65297466e00e642b0fd92b1e22ae",
         "Assets/Tests/EditMode/Integration_CharacterRegistrationTests.cs": "9294a14aa0b1defad0782881cb4824872f0e775ce3856b82a0d4174d3f4e9cff",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "35d14f310e7de61591b036f8557dd27e4b17736b6f926470a1459d8410bb2adc",
         "Assets/Tests/PlayMode/CharacterStatRegistrationFlowTests.cs": "c176f4616a8e251e2a103da7d171207880bb688bc49b57ed98b7a15bc8e0816a"
       }
     }
@@ -5284,7 +5290,7 @@
         "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "e540c53f57ab4e8a39afbfc5991da3fa5ad894784eb1592201290b167ed38b1d",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "05acb683d155c1fc66c90b116defe015073c02f2be5158c02914dcba501e8734",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02"
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "35d14f310e7de61591b036f8557dd27e4b17736b6f926470a1459d8410bb2adc"
       }
     }
   },
@@ -6310,7 +6316,7 @@
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a46e39e4e4e14d6985ce3256ec0c568a3758898c1fdd794d9abd9850c5ca152c",
         "Assets/MyAsset/Runtime/UI/ProjectileLockWarningHud3D.cs": "648c95e35bd88685b823d09beeb057e12c19aedb683ff6cc7c41ae70ecbc99ca",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "aab2446ef3f0240fd9bff7b98deacfffbd933275f58d8923dea93bf2d040b3b6",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "35d14f310e7de61591b036f8557dd27e4b17736b6f926470a1459d8410bb2adc",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14",
         "Assets/Tests/PlayMode/GroundAttack3DPlayTests.cs": "4d8d6cda797b92b5088d63c41a17f4cecbc5f7a01012108872bf09d12749a3c5",
         "Assets/Tests/PlayMode/ProjectileLockWarning3DPlayTests.cs": "fea3afde906b717d7a6a768be96afd8d7f067760d6507415796eb66343f56b80",
@@ -8551,7 +8557,7 @@
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "60b4047eaeffb911f42868bf2258ee5a6311376a7e0577ce2ac1c66939893158",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a46e39e4e4e14d6985ce3256ec0c568a3758898c1fdd794d9abd9850c5ca152c",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "5efa38508e1a3eef1dd64c2c694799e7ba57ea611636c35a445cf83cbc139054",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "35d14f310e7de61591b036f8557dd27e4b17736b6f926470a1459d8410bb2adc",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "de953510b83db1a61ba0357c662b44893efb989c39ef32007f701865b89db1d7",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "38951d375d5ec7f025c0fe45d512c88f2038f8630ec171a1e6c03e28dff2560f",
         "Assets/Tests/PlayMode/PlayerGuardInput3DPlayTests.cs": "ee02fb7fc32973a1e64d16e79fa03fbfaf0fb13291640621a50d677785a0cd0e",
@@ -8860,7 +8866,7 @@
       "title": "両手持ちの間は武器の攻撃力をSTR1.5倍で計算する",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "logic_tested",
+      "verification": "runtime_tested",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
@@ -8895,9 +8901,10 @@
       ],
       "tests": [
         "Assets/Tests/EditMode/Integration_TwoHandedStrengthTests.cs",
-        "Assets/Tests/EditMode/GripComboTests.cs"
+        "Assets/Tests/EditMode/GripComboTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Grip.cs"
       ],
-      "notes": "#311。持ち方の切り替えで能力値を再導出し、武器の攻撃力の能力値補正だけSTRを1.5倍（端数切り捨て）として扱う。技の基礎値に武器の補正を足す攻撃も同じ持ち方を読む。盾・コアの補正、技そのものの能力値係数、表示する能力値は変えない。攻撃速度はモーション依存で、旧GripManagerの持ち方による速度補正は削除した。Unity 6000.7.0f1 の EditMode で両手持ちの攻撃力8件と持ち方の切り替え7件が成功（#384）。",
+      "notes": "#311。持ち方の切り替えで能力値を再導出し、武器の攻撃力の能力値補正だけSTRを1.5倍（端数切り捨て）として扱う。技の基礎値に武器の補正を足す攻撃も同じ持ち方を読む。盾・コアの補正、技そのものの能力値係数、表示する能力値は変えない。攻撃速度はモーション依存で、旧GripManagerの持ち方による速度補正は削除した。\nUnity 6000.7.0f1（Linux）PlayMode.qxFQVnp9 で AuthoredGrip_RightStickScalesSwordDamageAndWeaponChangeOrLoadRestoresOneHandedAttack が成功。#384。EditMode.KUIgefbi で両手持ち8件、GripCombo 7件、能力値関連41件を含む2,406件、EditMode.riEk1d2u で明示実行の1件、PlayMode.l2FRABlU で PlayerCombatLoadout3DPlayTests 12件が成功。遠征モックの剣をテスト内で複製し、STR補正1・斬撃100を設定。右スティック押下で武器補正だけにSTRの1.5倍を適用。表示用のSTRは20を維持し、斬撃攻撃力は135から145、与ダメージは202から218に増加。Gキーで片手に戻すと両方が復元。両手持ちから別武器に変更したときと同じ剣のセーブをロードしたときも片手の攻撃力を確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs": "d83d57ab1a7862d04f6b4fdd1f6403b303a788b38ed4d6b666ec3334ff0fde42",
         "Assets/MyAsset/Core/Equipment/EquipmentStatus.cs": "697a77d8e82196e17c4a13979c4da8bc4771d3feea06d2814084a0972c9a6fec",
@@ -8906,7 +8913,8 @@
         "Assets/MyAsset/Core/LevelUp/CharacterStatsSystem.cs": "a08b0c1597d3b3378846dbb6311dfbdbf15f9e6b5f9e765bfd56c96ea2f992ae",
         "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "f706354e8cc67fd634ae7f9e0a05aeb318472ba04484e1f2602bfca5d5bf9e19",
         "Assets/Tests/EditMode/GripComboTests.cs": "e5d238a8b06f9d0f99c40e84d52e7af0a80830324aa0a5641c386fc9bac86985",
-        "Assets/Tests/EditMode/Integration_TwoHandedStrengthTests.cs": "26215e2c5977594a867c51cf205fdbc239a2c93f8bf1d0f668a6acc7d6874ade"
+        "Assets/Tests/EditMode/Integration_TwoHandedStrengthTests.cs": "26215e2c5977594a867c51cf205fdbc239a2c93f8bf1d0f668a6acc7d6874ade",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Grip.cs": "54280eac71b05121bd69f9b9dad49628041e02819e4ccf302bbd29ef987e5c27"
       }
     }
   },
@@ -9452,7 +9460,7 @@
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
         "Assets/MyAsset/Runtime/GameManager.cs": "4aeb318f8b8d7bc886daa780cb53ea26430b8696d31cc1511d25f795c5a52d92",
         "Assets/Tests/EditMode/HitResolverTests.cs": "4510e8b2595640d45194f7799eeb20f85f47baf2370e9dc7c9ba0c0b8616d998",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02"
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "35d14f310e7de61591b036f8557dd27e4b17736b6f926470a1459d8410bb2adc"
       }
     }
   },
@@ -9848,7 +9856,7 @@
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.ReactiveGuard.cs": "72482dc3795d7f2009fbcd423243c22461224638c6e84ba2dfe0e63438725e65",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a46e39e4e4e14d6985ce3256ec0c568a3758898c1fdd794d9abd9850c5ca152c",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "aab2446ef3f0240fd9bff7b98deacfffbd933275f58d8923dea93bf2d040b3b6",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "35d14f310e7de61591b036f8557dd27e4b17736b6f926470a1459d8410bb2adc",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14"
       }
     }
@@ -10146,7 +10154,7 @@
         "Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs": "7dfb1b0243560bce8dcefe1cf4ff50b86174ac5467f5a4a358f6115b921de3eb",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
         "Assets/Tests/EditMode/HitResolverTests.cs": "4510e8b2595640d45194f7799eeb20f85f47baf2370e9dc7c9ba0c0b8616d998",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02"
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "35d14f310e7de61591b036f8557dd27e4b17736b6f926470a1459d8410bb2adc"
       }
     }
   },
@@ -16659,7 +16667,7 @@
         "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "d356c3a7a399e9da8aaf0bf91f330288b7ea880dd3682d4ac4b65976167efd10",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.ReactiveGuard.cs": "72482dc3795d7f2009fbcd423243c22461224638c6e84ba2dfe0e63438725e65",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "35d14f310e7de61591b036f8557dd27e4b17736b6f926470a1459d8410bb2adc",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14"
       }
     }
@@ -19105,7 +19113,7 @@
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.ActionMotions.cs": "d8b801faf5261a21c705c58dd4441d32c774262408a8b34aed37de3cd31e3e4c",
         "Assets/MyAsset/Runtime/Combat/DamageReceiver.cs": "6cbe3937e6add4fdc82a0d9f4c35fa15f5bcb5a21f59b959a273418bed8d5f0f",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "fdd0844088d9dc32a7b342dcdd6cd2f9296cfe432968fdf92db6e329d6cefe4b",
-        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "f73c1d14722a9f4d9797d6b5e186d528d884c7eaafc24abf9347627e5e525c02",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "35d14f310e7de61591b036f8557dd27e4b17736b6f926470a1459d8410bb2adc",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "6bfd2628af76f968276603ededf1c0814c140e547b9b52bc74fc1fe3a99de7da"
       }
     }
@@ -19694,7 +19702,7 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "974ea83ddac290ec6124e3b518bee123f8343cdef6a3c462c32ab35c4389129c",
         "Assets/MyAsset/UI/HUD/ExpeditionHud.uxml": "1391e4a51719e2d2804c43caf733f687aaee39fd59d12adb3ea2f2d52c8e12c8",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "477519782337589732bba0224bae8a39f0f931b737da488dc1fa6d20e2ea7d5e",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "4ead40871c3682585b7a7d08683bf8dd1ee02d0ffcde318aa53ec1db488ffeef",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "0ffd1c481dd891b71eb17be10e29574349899e97a1f95666e4ba4dbb16a8da15",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "7995f92a414d705fed20af8c08b30b080b69101e30762384184825423f8c1134"
       }
@@ -19740,7 +19748,7 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "974ea83ddac290ec6124e3b518bee123f8343cdef6a3c462c32ab35c4389129c",
         "Assets/MyAsset/UI/HUD/ExpeditionHud.uxml": "1391e4a51719e2d2804c43caf733f687aaee39fd59d12adb3ea2f2d52c8e12c8",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "477519782337589732bba0224bae8a39f0f931b737da488dc1fa6d20e2ea7d5e",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "4ead40871c3682585b7a7d08683bf8dd1ee02d0ffcde318aa53ec1db488ffeef",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "0ffd1c481dd891b71eb17be10e29574349899e97a1f95666e4ba4dbb16a8da15",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b"
       }
     }
@@ -19797,7 +19805,7 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Cooperation.cs": "c454ef4e9f24f4d40a62d3bd3db23a1fabe9dad49b2c4da954ce2133a62756e5",
         "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "974ea83ddac290ec6124e3b518bee123f8343cdef6a3c462c32ab35c4389129c",
         "Assets/MyAsset/UI/HUD/ExpeditionHud.uxml": "1391e4a51719e2d2804c43caf733f687aaee39fd59d12adb3ea2f2d52c8e12c8",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "4ead40871c3682585b7a7d08683bf8dd1ee02d0ffcde318aa53ec1db488ffeef",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "0ffd1c481dd891b71eb17be10e29574349899e97a1f95666e4ba4dbb16a8da15",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs": "245e0d0458c9f24616ab027c359f788d35ff6f93a6de46f100d3092e1cfe1a06"
       }
@@ -19850,7 +19858,7 @@
         "Assets/MyAsset/UI/HUD/ExpeditionHud.uxml": "1391e4a51719e2d2804c43caf733f687aaee39fd59d12adb3ea2f2d52c8e12c8",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "477519782337589732bba0224bae8a39f0f931b737da488dc1fa6d20e2ea7d5e",
         "Assets/Tests/PlayMode/BossEncounter3DPlayTests.cs": "bd020b5fc00b582d3f96792887b170a4bbb1964736ecbb32f278653941ace2bd",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "4ead40871c3682585b7a7d08683bf8dd1ee02d0ffcde318aa53ec1db488ffeef",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "0ffd1c481dd891b71eb17be10e29574349899e97a1f95666e4ba4dbb16a8da15",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b"
       }
     }
@@ -19907,7 +19915,7 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "974ea83ddac290ec6124e3b518bee123f8343cdef6a3c462c32ab35c4389129c",
         "Assets/MyAsset/Runtime/UI/GroupBattleHud3D.cs": "4d5e0a0d49748a6a5b05efa5d756043f3eebbb967fad232f237cd594a8c05c23",
         "Assets/MyAsset/UI/HUD/ExpeditionHud.uxml": "1391e4a51719e2d2804c43caf733f687aaee39fd59d12adb3ea2f2d52c8e12c8",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "4ead40871c3682585b7a7d08683bf8dd1ee02d0ffcde318aa53ec1db488ffeef",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "0ffd1c481dd891b71eb17be10e29574349899e97a1f95666e4ba4dbb16a8da15",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "e5e1c9ff4816e644dbdd483ce994706593f8142041345739d39fb18dc26107cc"
       }
@@ -20117,7 +20125,7 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "104f47892cd214cf304e7fd1d2c3558f7174d94593af7f82a3147c47d5282115",
         "Assets/MyAsset/UI/ExpeditionWorldMap.uxml": "9d3520f73231aa0b837b6be8f82936c467fbec9caea4f3c0b37be32dca9d4e90",
         "Assets/Tests/EditMode/MapSystemMinimapTests.cs": "2a9647d798365a62c0b5d1fc0047a2a60dab90c3862817c7e561bd2c2077e2b9",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "4ead40871c3682585b7a7d08683bf8dd1ee02d0ffcde318aa53ec1db488ffeef",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "0ffd1c481dd891b71eb17be10e29574349899e97a1f95666e4ba4dbb16a8da15",
         "Assets/Tests/PlayMode/PlayerCharacterInput3DPlayTests.cs": "baaf0f3dcff26d6f0a8bc55778b998228f9e2e7a332539cab81dac49fa9268b5",
         "Assets/MyAsset/Core/Spatial/CharacterSpatialTable.cs": "0da6cad890fca440f69f039cc524fb56a63b992d62775fd96fcf3e1b859c6843"
       }
@@ -22337,7 +22345,7 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Pins.cs": "478dc554dd7ae78e381cf3f6a72bdfb4b16e46df18083e5ed5e09ac87a38204e",
         "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "104f47892cd214cf304e7fd1d2c3558f7174d94593af7f82a3147c47d5282115",
         "Assets/Tests/EditMode/MapPinsTests.cs": "a855c1df222a1d150e52cc674e0103627224ab374b0189d7a7376d5ec5102c94",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "4ead40871c3682585b7a7d08683bf8dd1ee02d0ffcde318aa53ec1db488ffeef"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "0ffd1c481dd891b71eb17be10e29574349899e97a1f95666e4ba4dbb16a8da15"
       }
     }
   },
@@ -22384,7 +22392,7 @@
         "Assets/MyAsset/Runtime/UI/ConsumableBeltPanel3D.Pause.cs": "dda9608a55f300df1767c26d7d057110257bb9d649d69be54daf4dcf21a5bf93",
         "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Pins.cs": "478dc554dd7ae78e381cf3f6a72bdfb4b16e46df18083e5ed5e09ac87a38204e",
         "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "104f47892cd214cf304e7fd1d2c3558f7174d94593af7f82a3147c47d5282115",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "4ead40871c3682585b7a7d08683bf8dd1ee02d0ffcde318aa53ec1db488ffeef"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "0ffd1c481dd891b71eb17be10e29574349899e97a1f95666e4ba4dbb16a8da15"
       }
     }
   }

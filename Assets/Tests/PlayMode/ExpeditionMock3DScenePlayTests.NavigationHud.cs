@@ -373,8 +373,6 @@ namespace Game.Tests.PlayMode
             GameManager.Data.GetResources(k).currentMp = 21;
             GameManager.Data.GetResources(k).currentStamina = 33;
             GameManager.Data.GetResources(s).currentHp = 43;
-            GameManager.StatusEffects.Apply(s, new StatusEffectInfo
-                { effect = StatusEffectId.AttackUp, modifier = 0.5f, duration = 5f }, k);
             GameManager.Currency.Add(37);
             yield return null;
             yield return null;
@@ -393,6 +391,12 @@ namespace Game.Tests.PlayMode
             Time.timeScale = 0f;
             try
             {
+                StatusEffectInfo buff = new StatusEffectInfo
+                {
+                    effect = StatusEffectId.AttackUp, modifier = 0.5f, duration = 5f, maxStack = 2
+                };
+                GameManager.StatusEffects.Apply(s, buff, k);
+                GameManager.StatusEffects.Apply(s, buff, k);
                 GameManager.Data.GetResources(k).currentStamina = 34;
                 yield return null;
                 yield return null;
@@ -401,11 +405,18 @@ namespace Game.Tests.PlayMode
                 Assert.That(knightMp.text, Does.StartWith("　MP 21/"));
                 Assert.That(knightHpFill.style.scale, Is.EqualTo(hpScale));
 
+                VisualElement effects = root.Q("hud-sister-effects");
+                Assert.That(effects.childCount, Is.EqualTo(1));
+                Assert.That(effects.Q<Label>("effect-stack").text, Is.EqualTo("2"));
+                Assert.That(effects.Q<Label>("effect-time").text, Is.EqualTo("5"));
+                GameManager.StatusEffects.Tick(1.25f);
+
                 VisualElement knightRow = root.Q("hud-knight");
                 GameManager.Data.GetFlags(k).IsVanished = true;
                 yield return null;
                 yield return null;
                 Assert.That(knightRow.style.display.value, Is.EqualTo(DisplayStyle.None));
+                Assert.That(effects.Q<Label>("effect-time").text, Is.EqualTo("4"));
                 GameManager.Data.GetResources(k).currentHp = 64;
                 GameManager.Data.GetResources(k).currentMp = 17;
                 GameManager.Data.GetResources(k).currentStamina = 29;
