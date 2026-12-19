@@ -86,6 +86,47 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AuthoredTactics_GuardAndDpadChangeTheSisterPresetAndHudWithoutMovingTheBelt()
+        {
+            using ModalTestInput routing = new ModalTestInput();
+            Gamepad pad = AddDeviceBeforeLoad<Gamepad>();
+            yield return LoadMock(makeActive: true);
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerInput>().SwitchCurrentControlScheme("Gamepad", pad);
+            CompanionController3D sister = Find<CompanionController3D>("[PLACEHOLDER] Expedition sister");
+            TacticalPresetRegistry presets = GameManager.CompanionAISettings.Tactics;
+            string first = presets.Save("護衛", sister.GetAIConfig());
+            string second = presets.Save("探索", sister.GetAIConfig());
+            presets.Save("援護", sister.GetAIConfig());
+            sister.ConfirmAIConfig(presets.GetById(first).Value);
+            Label notice = Find<UIDocument>("[PLACEHOLDER] 3D warning HUD").rootVisualElement.Q<Label>("hud-tactic");
+            int beltSlot = GameManager.ConsumableBelt.ActiveIndex;
+            GamepadState guard = new GamepadState().WithButton(GamepadButton.LeftShoulder);
+            InputSystem.QueueStateEvent(pad, guard);
+            InputSystem.Update();
+            yield return new WaitForFixedUpdate();
+
+            yield return Step(GamepadButton.DpadRight, second, "探索");
+            yield return Step(GamepadButton.DpadLeft, first, "護衛");
+
+            IEnumerator Step(GamepadButton button, string expectedId, string name)
+            {
+                GamepadState pressed = guard;
+                InputSystem.QueueStateEvent(pad, pressed.WithButton(button));
+                InputSystem.Update();
+                InputSystem.QueueStateEvent(pad, guard);
+                InputSystem.Update();
+                yield return new WaitForFixedUpdate();
+                for (int frame = 0; frame < 5 && notice.text != "戦術　" + name; frame++) { yield return null; }
+                Assert.AreEqual(expectedId, sister.GetAIConfig().configId);
+                Assert.AreEqual(beltSlot, GameManager.ConsumableBelt.ActiveIndex);
+                Assert.AreEqual("戦術　" + name, notice.text);
+                Assert.AreNotEqual(DisplayStyle.None, notice.style.display.value);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredTacticsPost_ConsumesSaveCancelAndEditingClicksThenReturnsGameplay()
         {
             using var routing = new ModalTestInput();

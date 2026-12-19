@@ -99,7 +99,8 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(1, Count(log, AIEventKind.DamageTaken, now: 6f,
                 labels: AIEventLabels.LargeDamage | AIEventLabels.Backstab));
             Assert.AreEqual(2, Count(log, AIEventKind.DamageTaken, now: 6f, window: 2f));
-            Assert.AreEqual(5, Count(log, AIEventKind.Combat, now: 7f, window: 0f), "0秒は既定の5秒");
+            Assert.AreEqual(4, Count(log, AIEventKind.Combat, now: 7f, window: 0f), "既定の5秒では時刻1秒の被弾は期間外");
+            Assert.AreEqual(5, Count(log, AIEventKind.Combat, now: 7f, window: 6f), "期間の始点と現在時刻の出来事も含む");
             Assert.AreEqual(0, Count(log, AIEventKind.None, now: 6f));
         }
 
