@@ -8,3 +8,6 @@
 .expedition-vitals > .unity-label { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
 .expedition-hp-bar { height: 5px; }
 .expedition-hp-bar > .bar-fill { transform-origin: left center; transition-property: scale; }
+
+.expedition-prompt { position: absolute; bottom: 20%; left: 0; right: 0; align-items: center; }
+#hud-interaction { display: none; padding: 8px 18px; border-radius: 5px; background-color: rgba(22, 30, 36, 0.94); color: rgb(255, 235, 190); font-size: 20px; -unity-font-style: bold; }

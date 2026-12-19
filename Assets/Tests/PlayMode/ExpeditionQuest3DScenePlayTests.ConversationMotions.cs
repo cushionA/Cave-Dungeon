@@ -18,12 +18,60 @@ namespace Game.Tests.PlayMode
     public sealed partial class ExpeditionQuest3DScenePlayTests
     {
         [UnityTest]
+        public IEnumerator AuthoredForemanConversation_QuestRoomSharesMotionsAndBlendsBowWithIdle()
+        {
+            yield return OpenQuestRoom();
+            yield return CheckForemanPresentation();
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredForemanConversation_ExpeditionSharesMotionsAndBlendsBowWithIdle()
+        {
+            yield return LoadExpeditionForJournal();
+            _dialogueManager = FindIntegrationType("PixelCrushers.DialogueSystem.DialogueManager");
+            yield return CheckForemanPresentation();
+        }
+
+        private IEnumerator CheckForemanPresentation()
+        {
+            var knight = FindInRoom<PlayerCharacterInput3D>().GetComponent<CharacterActor3D>();
+            var sister = FindInRoom<ExpeditionSummonDeployment3D>().GetComponent<CharacterActor3D>();
+            var npc = FindForeman();
+            var foreman = npc.GetComponent<CharacterActor3D>();
+            Assert.IsTrue(foreman.IsAlive);
+            var catalog = foreman.MotionCatalog;
+            Assert.IsNotNull(catalog);
+            Assert.AreSame(catalog, knight.MotionCatalog);
+            Assert.AreSame(catalog, sister.MotionCatalog);
+            foreach (string name in new[] { "nod", "bow", "pray", "wave", "point", "shake_head" })
+            {
+                Assert.IsTrue(catalog.TryResolve(name, out var motion), name);
+                Assert.Greater(motion.info.activeClip.length, 0f, name);
+            }
+            var body = foreman.AnimationController.transform.Find("Body");
+            Talk(knight, npc);
+            Assert.IsTrue(IsConversationActive());
+            yield return new WaitForSeconds(0.35f);
+            Vector3 direction = Vector3.ProjectOnPlane(npc.transform.position - knight.transform.position, Vector3.up).normalized;
+            Assert.Greater(Vector3.Dot(knight.transform.forward, direction), 0.95f);
+            Assert.Greater(Vector3.Dot(foreman.transform.forward, -direction), 0.95f);
+            Assert.IsTrue(foreman.AnimationController.HasActiveGraph);
+            Assert.Greater(Quaternion.Angle(Quaternion.identity, body.localRotation), 10f, "工兵長の会釈");
+            float height = body.localPosition.y;
+            yield return new WaitForSeconds(0.25f);
+            Assert.IsTrue(IsConversationActive());
+            Assert.Greater(Mathf.Abs(body.localPosition.y - height), 0.0001f, "会釈中の待機動作");
+            yield return CloseConversation();
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredForemanConversation_MotionCommands_PlayStopAndEndWithConversation()
         {
             yield return LoadExpeditionForJournal();
             _dialogueManager = FindIntegrationType("PixelCrushers.DialogueSystem.DialogueManager");
             CharacterActor3D knight = FindInRoom<PlayerCharacterInput3D>().GetComponent<CharacterActor3D>();
             NpcInteraction3D foreman = FindForeman();
+            MotionCatalog original = knight.MotionCatalog;
             MotionDefinition pray = ScriptableObject.CreateInstance<MotionDefinition>();
             MotionCatalog catalog = ScriptableObject.CreateInstance<MotionCatalog>();
             try
@@ -36,6 +84,8 @@ namespace Game.Tests.PlayMode
 
                 Talk(knight, foreman);
                 Assert.IsTrue(IsConversationActive());
+                // 工兵長の会釈が終わってから、騎士のループだけを数える。
+                yield return new WaitForSeconds(1.1f);
                 PlaySequence("Motion(pray, speaker)", knight.transform);
                 yield return null;
                 Assert.AreEqual(1, ConversationMotions.ActiveCount, "会話のコマンドでループのモーションが始まる");
@@ -57,7 +107,7 @@ namespace Game.Tests.PlayMode
             }
             finally
             {
-                knight.SetMotionCatalogForTest(null);
+                knight.SetMotionCatalogForTest(original);
                 Object.Destroy(catalog);
                 Object.Destroy(pray);
             }
@@ -85,6 +135,11 @@ namespace Game.Tests.PlayMode
                 foreman.Interact(knight.Actor.Hash);
                 yield return null;
                 Assert.IsFalse(IsConversationActive(), "遭遇の進行中は会話を始めない");
+                // 通常の調べる操作を経由しない、外部からの直接開始も安全に拒否する。
+                StartForemanConversation(knight, foreman.transform);
+                Assert.IsFalse(IsConversationActive());
+                yield return null;
+                Assert.IsTrue(knight.GetComponent<UnityEngine.InputSystem.PlayerInput>().inputIsActive);
                 Assert.IsFalse(ConversationState.IsActive);
                 Assert.AreEqual("Player", knight.GetComponent<UnityEngine.InputSystem.PlayerInput>().currentActionMap.name);
 

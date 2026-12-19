@@ -91,6 +91,7 @@ namespace Game.Runtime
         private int _weaponEditingSlot;
         private int _fieldOrderEditingSlot;
         private IDisposable _experienceChanges;
+        private IDisposable _playTimeHold;
         private bool _growthChanged;
         private CooperationWarpDestination? _displayedWarpDestination;
         private ulong _displayedCooperationRevision;
@@ -163,10 +164,13 @@ namespace Game.Runtime
             _input.SwitchCurrentActionMap(menuMap.name);
             BuildDocument(_document.rootVisualElement);
             ShowPage(PreparationPage.Loadout);
+            _playTimeHold = GameManager.Instance.SuspendPlayTime();
         }
 
         public void Close()
         {
+            _playTimeHold?.Dispose();
+            _playTimeHold = null;
             _experienceChanges?.Dispose();
             _experienceChanges = null;
             _config.Close(restoreFocus: false);

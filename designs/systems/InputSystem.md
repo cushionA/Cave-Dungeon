@@ -23,7 +23,7 @@
 
 | アクション | 3D遠征での接続と追跡先 |
 |---|---|
-| `Interact` | `PlayerCharacterInput3D.ConsumeInteraction` が押下時に選んだ対象の `NpcInteraction3D.TryInteract` を呼ぶ。会話とセーブ地点の操作はこの入口で扱う。[操作テスト](../../Assets/Tests/PlayMode/PlayerInteractionInput3DPlayTests.cs) |
+| `Interact` | `PlayerCharacterInput3D.ConsumeInteraction` が押下時に選んだ対象の `NpcInteraction3D.TryInteract` を呼ぶ。会話・セーブ地点・レバーの操作はこの入口で扱う。操作対象が使用可能なレバーなら、遠征HUDに設定した案内（標準は「調べる」）を表示する。操作圏外、再使用待ち、メニュー操作中は消す。[操作テスト](../../Assets/Tests/PlayMode/PlayerInteractionInput3DPlayTests.cs) |
 | `Cooperation` | `PlayerCharacterInput3D.ConsumeCooperation` がシスターの `TryCooperate` を呼ぶ。`coordinate-native-3d-companion` と `equip-and-cast-native-3d-cooperation` で追跡する。[操作テスト](../../Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs) |
 | `WeaponSwitch` | Tab／左トリガーで戦闘準備を開く。武器二枠・使用中の武器・物理盾を選べる。連携タブでは、所持している連携ワープを装備し、騎士の行き先をシスターのそばかロックオン中の敵の背後から選べる。[画面テスト](../../Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs) |
 | `GripSwitch` | G／右スティック押し込みで、装備した武器の片手・両手持ちを切り替える。両手持ちにすると選択中の盾の効果が止まる。[装備入力テスト](../../Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs) |
@@ -38,5 +38,7 @@
 
 
 ### 遠征の会話・戦術卓・増援編成
+
+同じ部屋で遭遇が進行中なら、話しかけ操作とDialogue Systemの台詞選択の両方で会話開始を抑止する。通常の会話では両者が向き合い、工兵長は依頼の提示時に共有のモーション一覧から会釈を再生する。イベント中はTimelineの向きを維持する。
 
 工兵長やシスターとの会話中、または戦術卓を開いている間は騎士の入力をUIマップへ切り替える。会話の応答、戦術の保存・戻るだけを受け、終了時にはその画面が取得した探索入力を復帰する。増援編成はフィールドの操作と併用できるため、編成パネル内のクリックで騎士の攻撃を開始しない。パネル外のクリックは通常の攻撃を受け付ける。

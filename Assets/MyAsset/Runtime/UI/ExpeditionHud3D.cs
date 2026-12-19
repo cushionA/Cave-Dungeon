@@ -106,7 +106,7 @@ namespace Game.Runtime
         private PartyMember _knightRow, _sisterRow;
         private const double k_TacticNoticeSeconds = 2d;
 
-        private Label _currency, _cooperation, _order, _tactic, _boss;
+        private Label _currency, _cooperation, _order, _tactic, _boss, _interaction;
         private (double time, string text)? _tacticNotice;
         private int? _balance;
         private BroadcastAction? _selection;
@@ -136,6 +136,7 @@ namespace Game.Runtime
                     _cooperation = root.Q<Label>("hud-cooperation");
                     _order = root.Q<Label>("hud-order");
                     _tactic = root.Q<Label>("hud-tactic");
+                    _interaction = root.Q<Label>("hud-interaction");
                     _boss = root.Q<Label>("hud-boss");
                     _bossPanel = root.Q("hud-boss-panel");
                     _bossHp = root.Q("hud-boss-hp");
@@ -158,6 +159,12 @@ namespace Game.Runtime
             {
                 _selection = order;
                 _order.text = $"号令　{GroupBattleHud3D.OrderName(order)}";
+            }
+            if (_interaction != null)
+            {
+                string prompt = player.LeverPrompt;
+                Show(_interaction, prompt != null);
+                if (prompt != null && _interaction.text != prompt) { _interaction.text = prompt; }
             }
             RefreshCooperation(companion);
             RefreshTacticNotice();

@@ -252,7 +252,7 @@ MonoBehaviour:
         type: 0
         typeString:
       - title: Sequence
-        value: Delay(0.1)
+        value: Motion(bow, speaker); Delay(0.1)
         type: 0
         typeString:
       conversationID: 110

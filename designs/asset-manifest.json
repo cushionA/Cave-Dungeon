@@ -1999,5 +1999,50 @@
       "object": "[PLACEHOLDER] Knight"
     },
     "status": "pending"
+  },
+  {
+    "id": "ph-conversation-motions-asset",
+    "feature": "ConversationMotions_Catalog",
+    "type": "ScriptableObject",
+    "description": "遠征モックと依頼テストの騎士・シスター・工兵長が共有する6動作の仮カタログ。各MotionDefinitionとクリップを内包。",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ConversationMotions.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Expedition sites/[PLACEHOLDER] Mine foreman",
+      "component": "CharacterActor3D",
+      "property": "motionCatalog"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-mine-foreman-controller",
+    "feature": "ConversationMotions_Catalog",
+    "type": "AnimatorController",
+    "description": "遠征モックと依頼テストの工兵長の待機動作。呼吸の仮クリップを内包。",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_MineForeman.controller",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Expedition sites/[PLACEHOLDER] Mine foreman",
+      "component": "Animator",
+      "property": "m_Controller"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-mine-foreman-info-asset",
+    "feature": "ConversationMotions_Catalog",
+    "type": "ScriptableObject",
+    "description": "遠征モックと依頼テストの工兵長を中立NPCとして登録する仮データ。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_MineForemanInfo.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Expedition sites/[PLACEHOLDER] Mine foreman",
+      "component": "CharacterActor3D",
+      "property": "characterInfo"
+    },
+    "status": "pending"
   }
 ]

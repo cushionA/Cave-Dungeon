@@ -29,7 +29,7 @@ Section: 1 — MVP
 
 タイトルは先に設定ボタンを表示し、最大3枠のファイル検証をワーカーに渡す。新しい遠征セーブは周回番号・保存日時・行き先を同じJSONの先頭に記録する。一覧では固定長バッファで本文との整合性を確かめ、所持品や物語のオブジェクトを生成せずに各枠を表示する。要約のない旧形式や外部編集で要約と本文が食い違うファイルは、従来の検証で内容を調べる。同じタイトルで再表示するときは、内容が同じファイルの判定を再利用する。[スロット一覧](../../Assets/MyAsset/Core/Save/SaveDataStore.ExpeditionSummary.cs) 要約の指紋はファイル内容の変化を検出するために使う。選択した枠は本文から復元して検証する。
 
-各枠には周回・保存日時に加えて、累計プレイ時間（時間:分）と最終位置の名前を表示する（[#338](https://github.com/cushionA/Cave-Dungeon/issues/338)）。プレイ時間は `ExpeditionPlayTime` が固定更新ごとに足し、秒単位の整数でスロットに保存して周回をまたいで引き継ぐ。一時停止中（`Time.timeScale = 0`）は固定更新が止まるので数えない。プレイ時間の項目がない旧セーブは時間を出さず、再開すると0から数える。最終位置は保存地点の ID を、タイトルの `locationLabels` で表示名に置き換える。登録のない保存地点は名前を出さない。スクリーンショットは後回しにした。[プレイ時間](../../Assets/MyAsset/Core/Save/ExpeditionPlayTime.cs)・[一覧の文字列](../../Assets/MyAsset/Core/Save/ExpeditionSlotText.cs)
+各枠には周回・保存日時に加えて、累計プレイ時間（時間:分）と最終位置の名前を表示する（[#338](https://github.com/cushionA/Cave-Dungeon/issues/338)）。プレイ時間は `ExpeditionPlayTime` が固定更新ごとに足し、秒単位の整数でスロットに保存して周回をまたいで引き継ぐ。一時停止中（`Time.timeScale = 0`）は固定更新が止まるので数えない。戦闘準備中は世界の固定更新を継続し、画面を閉じるか無効化するまでプレイ時間の加算だけを止める。プレイ時間の項目がない旧セーブは時間を出さず、再開すると0から数える。最終位置は保存地点の ID を、タイトルの `locationLabels` で表示名に置き換える。登録のない保存地点は名前を出さない。スクリーンショットは後回しにした。[プレイ時間](../../Assets/MyAsset/Core/Save/ExpeditionPlayTime.cs)・[一覧の文字列](../../Assets/MyAsset/Core/Save/ExpeditionSlotText.cs)
 
 本体を読めない場合は同じ枠のバックアップを確認し、両方とも存在しない場合にだけ空き枠を表示する。選択時はその枠の本文を読み、シーン切替中の差し替えは確定前の本文比較で検出する。再挑戦も同じ枠とチェックポイントを再検証する。[起動判定](../../Assets/MyAsset/Core/Save/ExpeditionLaunch.cs)・[タイトル](../../Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs)
 
