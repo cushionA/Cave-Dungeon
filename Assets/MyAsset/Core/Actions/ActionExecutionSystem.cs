@@ -533,12 +533,10 @@ namespace Game.Core
         public void CopyActive(int ownerHash, List<ActionExecution> output)
         {
             output.Clear();
-            foreach (Instance state in _instances.Values)
+            if (!_activeByOwner.TryGetValue(ownerHash, out List<Instance> active)) { return; }
+            foreach (Instance state in active)
             {
-                if (state.execution.ownerHash == ownerHash)
-                {
-                    output.Add(CurrentSnapshot(state));
-                }
+                output.Add(CurrentSnapshot(state));
             }
         }
 
@@ -583,17 +581,20 @@ namespace Game.Core
 
         public bool GetPrimary(int ownerHash, out ActionExecution execution)
         {
+            execution = default;
+            if (!_activeByOwner.TryGetValue(ownerHash, out List<Instance> active)) { return false; }
             Instance selected = null;
-            foreach (Instance state in _instances.Values)
+            foreach (Instance state in active)
             {
-                if (state.execution.ownerHash == ownerHash && AffectsActState(state.execution.definition)
+                if (AffectsActState(state.execution.definition)
                     && (selected == null || HigherPrimary(state.execution, selected.execution)))
                 {
                     selected = state;
                 }
             }
-            execution = selected != null ? CurrentSnapshot(selected) : default;
-            return selected != null;
+            if (selected == null) { return false; }
+            execution = CurrentSnapshot(selected);
+            return true;
         }
 
         public bool TryGetMovementAction(int ownerHash, bool horizontal, out ActionExecution execution)
@@ -633,9 +634,10 @@ namespace Game.Core
         public ActionEffectProcessor.EffectState EvaluateEffects(int ownerHash)
         {
             ActionEffectProcessor.EffectState combined = default;
-            foreach (Instance state in _instances.Values)
+            if (!_activeByOwner.TryGetValue(ownerHash, out List<Instance> active)) { return combined; }
+            foreach (Instance state in active)
             {
-                if (state.execution.ownerHash != ownerHash || state.execution.definition.motionOnly)
+                if (state.execution.definition.motionOnly)
                 {
                     continue;
                 }
