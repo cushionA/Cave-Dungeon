@@ -12615,7 +12615,7 @@
         },
         {
           "file": "Assets/Integration/PixelCrushersSaveSlotBridge.cs",
-          "symbol": "PixelCrushersSaveSlotBridge.RememberLiveStory / Register",
+          "symbol": "PixelCrushersSaveSlotBridge.OnApplicationQuit / OnDisable / RememberLiveStory / Register",
           "kind": "update"
         },
         {
@@ -12634,9 +12634,9 @@
         "Assets/Tests/EditMode/SaveManagerWiringTests.cs",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs"
       ],
-      "notes": "Quest JournalとDialogue Systemの状態を同じスロットに保存する。再生成時は同じロード世代の未保存状態を引き継ぎ、初回は保持された保存値を復元する。既存の物語項目は形式・バージョンとQuest Machineの準備を事前に確認する。遅れて当該項目が不正と判明した場合は原データを保存時にも保持し、正常なスロットで復帰できる。次周は物語を初期化し、召喚解放を保持する。 Unity 6000.6.8f1でPixelCrushersStorySlotPlayTests 9件、SaveManagerWiringTests 4件、ExpeditionQuest3DScenePlayTests 1件が成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 4件、PlayMode.IbQaouVV 21件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 4件、PlayMode.T8YUI0Re 21件成功。",
+      "notes": "Quest JournalとDialogue Systemの状態を同じスロットに保存する。再生成時は同じロード世代の未保存状態を引き継ぎ、初回は保持された保存値を復元する。既存の物語項目は形式・バージョンとQuest Machineの準備を事前に確認する。遅れて当該項目が不正と判明した場合は原データを保存時にも保持し、正常なスロットで復帰できる。次周は物語を初期化し、召喚解放を保持する。 Unity 6000.6.8f1でPixelCrushersStorySlotPlayTests 9件、SaveManagerWiringTests 4件、ExpeditionQuest3DScenePlayTests 1件が成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 4件、PlayMode.IbQaouVV 21件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 4件、PlayMode.T8YUI0Re 21件成功。 通常のブリッジ交換時は直前の進行を引き継ぐ。アプリ終了時は引き継ぎ用の取得を省略して登録を解除し、終了処理中の Quest Machine を呼ばない。",
       "verification_hashes": {
-        "Assets/Integration/PixelCrushersSaveSlotBridge.cs": "483a6868c5cae57843e39b556f66ebd3c2868da5a2c13950a47c381f51ae4eed",
+        "Assets/Integration/PixelCrushersSaveSlotBridge.cs": "f3e4615f442b9fe7ff7500827ef3c7f173baf67f61eb27ba30896a5dda8e568d",
         "Assets/Integration/QuestMachineBridge.cs": "96a7d657592880aeb020cba0ace103ca692f6f1b9d152c72fa6a218efbd04d23",
         "Assets/MyAsset/Core/Common/Interfaces.cs": "1a54181324acd0af041a16c62a7fd68e86f2bfbd970f83bbd4c78de30e31474f",
         "Assets/MyAsset/Core/Save/SaveDataStore.cs": "f34dfd7fcce92907207acdecbbd79fc9f8c6cc468a588d355bf669804e6a2fe8",
@@ -12644,7 +12644,7 @@
         "Assets/Scenes/ExpeditionQuest3DTestScene.unity": "71f6cf25032a473c8efcb20769f5f71afdd26750e145c532a23b4c0f031e7b9e",
         "Assets/Tests/EditMode/SaveManagerWiringTests.cs": "18bc703f387121b5c3cad36f6f4efa5055293bd40ac00a181561ea5137bd87cd",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "55aaeccc8bc4ebb56993c32f8415a84fd1413b6b24a5aff45b2ec4d8f125411c",
-        "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs": "f4549d36854690fd5d2ee612362490b038ccc28ac30fb94ffab930f4c8890db1",
+        "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs": "6c0fc39966c49022a0af432901740ade3a932c55f17faca146dc6de35b94b428",
         "designs/systems/SaveSystem.md": "cbeb93e56aa70f5313e80f92d7f5b1dd98e0a62f459ec03cc66234f05778672b"
       }
     }

@@ -204,6 +204,37 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator VendorStory_WhenQuitting_DoesNotCaptureAnInMemoryHandoff()
+        {
+            TestSceneHelper.Cleanup();
+            yield return null;
+            TestSceneHelper.CreateGameManager();
+            CreateVendorStory();
+            yield return null;
+            yield return null;
+
+            SaveManager saves = GameManager.Saves;
+            SetChoice("saved checkpoint");
+            Assert.IsTrue(saves.Save(0).entries.ContainsKey(k_StoryKey));
+            Assert.IsTrue(saves.Load(0));
+            yield return null;
+            yield return null;
+            SetChoice("unsaved on shutdown");
+            _bridge.SendMessage("OnApplicationQuit", SendMessageOptions.DontRequireReceiver);
+            _bridge.enabled = false;
+            Assert.IsFalse(saves.Save(1).entries.ContainsKey(k_StoryKey));
+            DestroyVendorStory();
+            yield return null;
+            yield return null;
+
+            CreateVendorStory();
+            yield return null;
+            yield return null;
+            yield return null;
+            Assert.AreEqual("saved checkpoint", Choice());
+        }
+
+        [UnityTest]
         public IEnumerator VendorStory_WhenReplacingBridgeAfterLoad_PreservesLiveQuestAndLuaUntilAnotherLoad()
         {
             TestSceneHelper.Cleanup();
