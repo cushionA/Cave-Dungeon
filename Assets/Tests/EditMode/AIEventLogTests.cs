@@ -367,6 +367,29 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void EventFiredCondition_UntrackedKindIsUnknownEvenWhenOtherKindsAreRecorded()
+        {
+            var log = LogFor(AIEventKind.DamageTaken);
+            var observation = new AIObservationContext();
+            observation.BeginSnapshot(1, 0f);
+            observation.AddActor(Actor(s_Owner, CharacterBelong.Ally));
+            observation.SetEventLog(log);
+            var noStatus = new AICondition
+            {
+                conditionType = AIConditionType.EventFired, compareOp = CompareOp.Equal, operandA = 0,
+                eventQuery = new AIEventQuery { kind = AIEventKind.StatusReceived },
+            };
+            Assert.IsFalse(ConditionEvaluator.Evaluate(noStatus, s_Owner.Hash, 0, observation));
+            var noCombat = noStatus;
+            noCombat.eventQuery.kind = AIEventKind.Combat;
+            Assert.IsFalse(ConditionEvaluator.Evaluate(noCombat, s_Owner.Hash, 0, observation));
+            log.SetInterest(AIEventKinds.InterestOf(AIEventKind.Combat));
+            Assert.IsTrue(ConditionEvaluator.Evaluate(noCombat, s_Owner.Hash, 0, observation));
+            log.SetInterest(AIEventKinds.InterestOf(AIEventKind.StatusReceived));
+            Assert.IsTrue(ConditionEvaluator.Evaluate(noStatus, s_Owner.Hash, 0, observation));
+        }
+
+        [Test]
         public void EventFiredCondition_UnsetKind_NeverHoldsWhateverTheComparison()
         {
             AIEventLog log = LogFor(AIEventKind.DamageTaken);
