@@ -7,6 +7,8 @@
         "GameCode.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
+        "Unity.Burst",
+        "Unity.Collections",
         "UniTask",
         "R3.Unity",
         "Unity.PerformanceTesting"
