@@ -408,7 +408,7 @@ namespace Game.Runtime
             bool groupDriving = groupCombat != null && groupCombat.Drives(_actor);
             if (groupDriving && !_groupWasDriving)
             {
-                _leverRoutes?.Release(_owner);
+                HandOffLeverJump(groupCombat);
                 _tactics.Stop();
             }
             _groupWasDriving = groupDriving;

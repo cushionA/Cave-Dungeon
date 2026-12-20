@@ -644,6 +644,12 @@ namespace Game.Runtime
                 RecordOrderReceipt(order, actor, FieldOrderReceiptStatus.Pending);
             }
             bool movementBlocked = IsMovementBlocked(owner, actions);
+            // 集団戦がシスターより先に固定更新されても、着地までは戦闘移動で上書きしない。
+            if (!actor.Motor.IsGrounded && !actor.Motor.IsFinishingEncounterJump
+                && actor.TryGetComponent(out CompanionController3D companion))
+            {
+                companion.HandOffLeverJump(this);
+            }
             bool detachedJump = actor.Motor.IsFinishingEncounterJump;
             Vector3 airborne = Vector3.zero;
             bool jumping = detachedJump || _approachRoutes != null && _approachRoutes.TryContinueJump(actor, movementBlocked, out airborne);

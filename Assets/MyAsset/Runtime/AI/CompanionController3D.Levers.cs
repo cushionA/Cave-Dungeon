@@ -62,6 +62,13 @@ namespace Game.Runtime
             return true;
         }
 
+        internal void HandOffLeverJump(EncounterCombat3D encounter)
+        {
+            if (groupCombat != encounter || _leverRoutes == null) { return; }
+            _leverRoutes.Release(_owner);
+            _tactics?.EndLever(pulled: false, onlyIfActive: true);
+        }
+
         /// <summary>レバーへの行動をやめ、跳躍中でない経路を捨てる。</summary>
         private void StopLever()
         {

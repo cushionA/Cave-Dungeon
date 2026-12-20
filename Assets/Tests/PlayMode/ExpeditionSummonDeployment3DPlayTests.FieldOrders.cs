@@ -34,7 +34,11 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator ExplorationLever_GroupDriveInFlightCancelsOperationAndKeepsLanding() => InterruptLever(true, true);
 
-        private IEnumerator InterruptLever(bool group, bool airborne = false)
+        [UnityTest]
+        public IEnumerator ExplorationLever_GroupUpdateFirstInFlightHandsOffBeforeCombatMovement()
+            => InterruptLever(true, true, true);
+
+        private IEnumerator InterruptLever(bool group, bool airborne = false, bool groupFirst = false)
         {
             var knight = CreateCharacter("Knight", new Vector3(-4f, .04f, -4f), CharacterFeature.Player);
             knight.gameObject.SetActive(true);
@@ -94,6 +98,13 @@ namespace Game.Tests.PlayMode
             {
                 encounter.enabled = true;
                 Assert.IsTrue(encounter.Drives(sister));
+                if (groupFirst)
+                {
+                    typeof(EncounterCombat3D).GetMethod("FixedUpdate", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .Invoke(encounter, null);
+                    Assert.IsTrue(sister.Motor.IsFinishingEncounterJump);
+                    Assert.IsNull(tactics.CurrentLever);
+                }
             }
             else { Assert.IsTrue(_deployment.TryIssueExplorationOrder(knight, BroadcastAction.Rally)); }
             if (airborne)
