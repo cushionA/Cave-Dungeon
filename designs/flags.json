@@ -2,6 +2,16 @@
   "scanRoots": ["Assets/MyAsset", "Assets/Scenes", "Assets/Integration"],
   "flags": [
     {
+      "id": "expedition.grotto.chain",
+      "scope": "local",
+      "description": "残響の洞穴で爆発物を連鎖起爆した"
+    },
+    {
+      "id": "expedition.mock.bridge-cleared",
+      "scope": "local",
+      "description": "遠征の防衛橋で集団戦に勝利した"
+    },
+    {
       "id": "expedition.mock.mine-seal-opened",
       "scope": "global",
       "description": "モック探索シーンで、鉱山の封印を開くイベントを終えた"
@@ -10,6 +20,11 @@
       "id": "expedition.mock.sentinel.defeated",
       "scope": "local",
       "description": "モック探索シーンで、見張りの敵を倒した"
+    },
+    {
+      "id": "expedition.mock.vault-open",
+      "scope": "local",
+      "description": "遠征の宝物庫の扉を鍵で開いた"
     },
     {
       "id": "test.streaming.optional-chest-ready",
