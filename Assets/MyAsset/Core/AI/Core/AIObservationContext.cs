@@ -574,7 +574,8 @@ namespace Game.Core
         {
             count = 0;
             // 種類が未設定の条件と、確認待ちの変換済み条件は、比較の向きによらず成立させない。
-            if (query.kind == AIEventKind.None || query.isAwaitingReview || _eventLog == null || !_eventLog.IsInterestedIn(query.kind)
+            uint required = AIEventKinds.InterestOf(query.kind);
+            if (required == 0 || query.isAwaitingReview || _eventLog == null || (_eventLog.Interest & required) != required
                 || !TryGetObservedCandidate(ownerHash, out AIActorCandidate owner)
                 || owner.actor != _eventLog.Owner) { return false; }
             count = _eventLog.CountMatching(query, Time);

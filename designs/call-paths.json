@@ -21375,10 +21375,10 @@
       "notes": "観測時の個体世代・視野と足元の高さ・支持床・シーン枠を対応させ、視野外と空中を区別する。記録対象外の出来事は0件と比較しない。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "2c72063b54bc92f527947714e3fd1e0f13cbed9ea53895fb8b4d4e159c068925",
-        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "da822930859f14b4116024afa2a2c427df2ef6c67e7fee5d8240aca7e3aa217b",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "4e428d9dce8c5ed5513b603408caf0abd6c87bb2c3906ebf679fed7605ee5c6d",
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.Events.cs": "301e6b09b110740fa8624865cac1b069ef58b831ea2ca8aee8e7a5f24329ccfe",
-        "Assets/Tests/EditMode/AIObservationContextTests.cs": "9502c3988f8f224f6a0365ea98716101c88c0d385b80079cdcd19f30babb5e35",
-        "Assets/Tests/EditMode/AIEventLogTests.cs": "45e3ea24ac9ca7d763b2350c914b130c217af837844bad82818cab694210b915",
+        "Assets/Tests/EditMode/AIObservationContextTests.cs": "5eae98129b02b7613bbc1bd20051204a94eb56585d837e075ee16d4cb2c11655",
+        "Assets/Tests/EditMode/AIEventLogTests.cs": "d727151a1defcc25f569e452ff2b2f3d99d383d3b9b6d9a46af9ef4f0efe36fc",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "6a0389ead3b6b530a2b325332e8330b25e4e372c8980a4cef69cceef1ef3a24f"
       }
     }

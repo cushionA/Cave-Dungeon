@@ -380,6 +380,11 @@ namespace Game.Tests.EditMode
                 eventQuery = new AIEventQuery { kind = AIEventKind.StatusReceived },
             };
             Assert.IsFalse(ConditionEvaluator.Evaluate(noStatus, s_Owner.Hash, 0, observation));
+            var noCombat = noStatus;
+            noCombat.eventQuery.kind = AIEventKind.Combat;
+            Assert.IsFalse(ConditionEvaluator.Evaluate(noCombat, s_Owner.Hash, 0, observation));
+            log.SetInterest(AIEventKinds.InterestOf(AIEventKind.Combat));
+            Assert.IsTrue(ConditionEvaluator.Evaluate(noCombat, s_Owner.Hash, 0, observation));
             log.SetInterest(AIEventKinds.InterestOf(AIEventKind.StatusReceived));
             Assert.IsTrue(ConditionEvaluator.Evaluate(noStatus, s_Owner.Hash, 0, observation));
         }
