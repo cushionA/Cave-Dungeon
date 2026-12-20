@@ -44,6 +44,30 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AuthoredForemanConversation_OnlyConversantRoomUnloads_RestoresInput()
+        {
+            yield return LoadExpeditionForJournal();
+            _dialogueManager = FindIntegrationType("PixelCrushers.DialogueSystem.DialogueManager");
+            var knight = FindInRoom<PlayerCharacterInput3D>().GetComponent<CharacterActor3D>();
+            var input = knight.GetComponent<UnityEngine.InputSystem.PlayerInput>();
+            var gameplay = input.currentActionMap;
+            var foreman = FindForeman().transform;
+            var room = SceneManager.CreateScene("Foreman room");
+            foreman.SetParent(null, true);
+            SceneManager.MoveGameObjectToScene(foreman.gameObject, room);
+            StartForemanConversation(knight, foreman);
+            yield return null;
+            bool started = IsConversationActive() && ConversationState.IsActive && !gameplay.enabled;
+            yield return SceneManager.UnloadSceneAsync(room);
+            Assert.IsTrue(started);
+            Assert.AreEqual(_scene, SceneManager.GetActiveScene());
+            Assert.IsFalse(IsConversationActive());
+            Assert.IsFalse(ConversationState.IsActive);
+            Assert.AreSame(gameplay, input.currentActionMap);
+            Assert.IsTrue(gameplay.enabled);
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredForemanConversation_KnightDeathRestoresInput() => InterruptConversation("death");
 
         [UnityTest]

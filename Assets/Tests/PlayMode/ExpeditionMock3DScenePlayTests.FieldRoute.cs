@@ -38,6 +38,12 @@ namespace Game.Tests.PlayMode
             var sound = (AudioSource)settings.FindProperty("soundSource").objectReferenceValue;
             Assert.AreEqual(ExpeditionAudioChannel.SoundEffects, sound.GetComponent<ExpeditionAudioChannelSource>().Channel);
             Assert.IsFalse(sound.playOnAwake);
+            var actions = settings.FindProperty("cues").GetArrayElementAtIndex(0).FindPropertyRelative("actions");
+            var signal = Enumerable.Range(0, actions.arraySize).Select(actions.GetArrayElementAtIndex)
+                .Single(action => action.FindPropertyRelative("type").enumValueIndex == (int)EncounterCueActionType.Sound);
+            var clip = (AudioClip)signal.FindPropertyRelative("sound").objectReferenceValue;
+            Assert.IsNotNull(clip);
+            Assert.Greater(clip.samples, 0);
             Assert.IsTrue(boss.TryStartEncounter());
             yield return WaitForRoute(() => lines.IsShowing, "番人戦の台詞が出ない");
             Assert.AreEqual(1, cues.FiredCount);
