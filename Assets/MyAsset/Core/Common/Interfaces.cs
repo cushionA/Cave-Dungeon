@@ -31,6 +31,9 @@ namespace Game.Core
         void Deserialize(object data);
     }
 
+    // Serialize が返す値はワーカーが専有でき、Unity オブジェクトや更新中のコレクションを参照しない。
+    internal interface ISaveableWithOwnedSnapshot : ISaveable { }
+
     /// <summary>通常はJSON文字列を保存する参加者。ワーカーに渡せる、Unityオブジェクトを含まない専有DTOを取得する。</summary>
     public interface ISaveableWithDetachedJson : ISaveable
     {
