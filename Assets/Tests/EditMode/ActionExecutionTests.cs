@@ -132,6 +132,22 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void CopyActive_ReplacingTheFirstOfTwoActions_AppendsTheReplacement()
+        {
+            var output = new List<ActionExecution>();
+            int first = _system.RegisterDefinition(Definition(ActionResources.Hands));
+            int second = _system.RegisterDefinition(Definition(ActionResources.UpperPose));
+            Assert.IsTrue(Start(first, out long cancelled));
+            Assert.IsTrue(Start(second, out long kept));
+            Assert.IsTrue(_system.Cancel(cancelled, true));
+            Assert.IsTrue(Start(first, out long replacement));
+            _system.CopyActive(k_Owner, output);
+            Assert.AreEqual(2, output.Count);
+            Assert.AreEqual(kept, output[0].instanceId);
+            Assert.AreEqual(replacement, output[1].instanceId);
+        }
+
+        [Test]
         public void OwnerQueries_ExcludeOtherActorsAndForgetFinishedInterruptedAndRecycledActions()
         {
             const int other = k_Owner + 1;
