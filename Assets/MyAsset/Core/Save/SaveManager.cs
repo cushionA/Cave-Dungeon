@@ -111,6 +111,7 @@ namespace Game.Core
 
             _saveables.Add(saveable);
             _registeredIds.Add(saveable.SaveId);
+            if (saveable is ISaveableWithOwnedSnapshot) { _detachedProviders.Add(saveable); }
         }
 
         // These providers return a new, exclusively owned managed DTO (or an immutable value).

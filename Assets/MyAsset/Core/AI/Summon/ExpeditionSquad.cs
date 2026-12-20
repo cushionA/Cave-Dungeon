@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Game.Core
 {
     /// <summary>通常探索で呼べる種と一体のコストから、出発前の編成を確定する。</summary>
-    public sealed class ExpeditionSquad : ISaveableWithMissingEntry
+    public sealed class ExpeditionSquad : ISaveableWithMissingEntry, ISaveableWithOwnedSnapshot
     {
         [Serializable]
         public struct Species

@@ -68,6 +68,51 @@ namespace Game.Tests.EditMode
         private ExpeditionCheckpoint.AutosaveTicket Ticket() => new ExpeditionCheckpoint.AutosaveTicket(_saves, _store);
 
         [Test]
+        public void Worker_CapturesSquadAndDeckCopiesWithoutJsonOnTheCallingThread()
+        {
+            var unlocks = new ExpeditionAidUnlocks(new FlagManager());
+            Assert.IsTrue(unlocks.TryComplete("rescue", new[] { new ExpeditionAidUnlocks.Completion("rescue", "scout") }));
+            var squad = new ExpeditionSquad(unlocks, new[] { new ExpeditionSquad.Species("scout", 1) }, 3, 3);
+            var decks = new ExpeditionDeckPresets(squad, 2);
+            _saves.Register(squad);
+            _saves.Register(decks);
+            Assert.IsTrue(squad.TryConfirm(new[] { new ExpeditionSquad.Selection("scout", 2) }));
+            Assert.IsTrue(decks.TrySave(0, squad.Confirmed));
+
+            int caller = Environment.CurrentManagedThreadId;
+            int calls = 0;
+            var previous = Newtonsoft.Json.JsonConvert.DefaultSettings;
+            try
+            {
+                Newtonsoft.Json.JsonConvert.DefaultSettings = () =>
+                {
+                    if (Environment.CurrentManagedThreadId == caller) { calls++; }
+                    return previous?.Invoke() ?? new Newtonsoft.Json.JsonSerializerSettings();
+                };
+                var write = Ticket().Begin("World", "Entry", s_Vitals);
+                Assert.NotNull(write);
+                int captureCalls = calls;
+                Assert.IsTrue(squad.TryConfirm(new[] { new ExpeditionSquad.Selection("scout", 1) }));
+                Assert.IsTrue(decks.TrySave(0, squad.Confirmed));
+                write.Finish();
+                Assert.IsTrue(write.Succeeded);
+                Assert.Zero(captureCalls);
+            }
+            finally { Newtonsoft.Json.JsonConvert.DefaultSettings = previous; }
+
+            Assert.IsTrue(_saves.Load(0));
+            Assert.AreEqual(2, squad.ConfirmedCount);
+            Assert.IsTrue(decks.TryGet(0, out var restored));
+            Assert.AreEqual(2, restored[0].Count);
+            Assert.IsFalse(decks.TryGet(1, out _));
+            _saves.SetSlotData(0, _store.ReadFromDisk(0));
+            Assert.IsTrue(_saves.Load(0));
+            Assert.AreEqual(2, squad.ConfirmedCount);
+            Assert.IsTrue(decks.TryGet(0, out restored));
+            Assert.AreEqual(2, restored[0].Count);
+        }
+
+        [Test]
         public void Worker_CapturesExtensionsBeforeGameplayMutatesThemAndPublishesOnlyAfterCommit()
         {
             Extension extension = new Extension();
