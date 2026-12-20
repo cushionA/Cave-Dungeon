@@ -406,7 +406,11 @@ namespace Game.Runtime
             float delta = Time.fixedDeltaTime;
             _mp.Tick(delta);
             bool groupDriving = groupCombat != null && groupCombat.Drives(_actor);
-            if (groupDriving && !_groupWasDriving) { _tactics.Stop(); }
+            if (groupDriving && !_groupWasDriving)
+            {
+                HandOffLeverJump(groupCombat);
+                _tactics.Stop();
+            }
             _groupWasDriving = groupDriving;
             if (groupDriving || _mp.IsVanished || _actor.Motor.IsFinishingEncounterJump)
             {
@@ -417,6 +421,9 @@ namespace Game.Runtime
 
             bool canChangeMode = !IsCooperating && !GameManager.Data.GetStatusEffects(_owner.Hash).BlocksActions;
             bool movementBlocked = !canChangeMode || _actions.IsMovementBlocked(_owner.Hash);
+            float rallyDistance = 0f;
+            bool rally = _deployment != null && _deployment.TryGetSisterRally(_actor, knight, movementBlocked, out rallyDistance);
+            if (rally) { StopLever(); }
             if (TryContinueLeverJump(movementBlocked, delta))
             {
                 _tactics.SkipEvaluation();
@@ -426,9 +433,6 @@ namespace Game.Runtime
             long modeAttempt = _deployment != null && _deployment.ActiveExplorationOrder == BroadcastAction.ModeSync
                 ? _deployment.GetSisterModeSync(_actor, out orderMode) : 0;
 
-            float rallyDistance = 0f;
-            bool rally = _deployment != null && _deployment.TryGetSisterRally(_actor, knight, movementBlocked, out rallyDistance);
-            if (rally) { StopLever(); }
             // レバーへ向かう間は、次の行動で上書きしないよう行動の評価を止める。
             bool operatingLever = _tactics.CurrentLever != null;
             bool modeAccepted = _tactics.Evaluate(delta, modeAttempt, orderMode, canChangeMode,

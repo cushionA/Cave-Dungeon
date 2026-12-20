@@ -43,6 +43,8 @@ namespace Game.Runtime
         [Header("移動")]
         [SerializeField, Min(0f)] private float moveSpeed = 4.5f;
         [SerializeField, Min(0.01f)] private float jumpHeight = 1.15f;
+        [SerializeField, Min(0f), Tooltip("登攀用の段差を登る速さ（m/秒）。0の個体は登れない。")]
+        private float climbSpeed;
         [SerializeField, Min(0.01f)] private float gravity = 22f;
 
         [Header("接地")]
@@ -80,6 +82,7 @@ namespace Game.Runtime
         internal bool HasPendingPlayerJump => _playerJump.Instance != 0;
         internal float MoveSpeed => ResolveMoveSpeed(moveSpeed, ReadMovementStatus());
         internal float Gravity => gravity;
+        internal float ClimbSpeed => float.IsFinite(climbSpeed) ? climbSpeed : 0f;
         internal float JumpLaunchSpeed => Mathf.Sqrt(2f * gravity * jumpHeight);
         internal bool IsFinishingEncounterJump => !IsGrounded && HasCurrentDetachedJump();
         internal bool IsGuarding => TryGetGuardingActor(out _);
@@ -218,6 +221,18 @@ namespace Game.Runtime
         internal void SimulateVelocityStep(Vector3 planarVelocity, float deltaTime)
             => Simulate(planarVelocity, false, deltaTime, oncePerFixedStep: true, useVelocity: true);
 
+        internal void SimulateClimbStep(Vector3 edge)
+        {
+            Vector3 remaining = edge - FeetPosition;
+            Vector3 horizontal = new(remaining.x, 0f, remaining.z);
+            if (horizontal.sqrMagnitude < 0.0001f) { return; }
+            float step = Time.fixedDeltaTime;
+            Vector3 velocity = remaining.y > 0.001f
+                ? Vector3.up * Mathf.Min(ClimbSpeed, remaining.y / step)
+                : Vector3.ClampMagnitude(horizontal / step, ClimbSpeed);
+            Simulate(velocity, false, step, oncePerFixedStep: true, useVelocity: true, climbing: true);
+        }
+
         internal bool SimulatePlayerStep(Vector3 movement, bool jumpPressed, float deltaTime,
             CharacterActor3D player, GameActionRuntime actions)
             => Simulate(movement, jumpPressed, deltaTime, oncePerFixedStep: true, player: player, actions: actions);
@@ -231,7 +246,7 @@ namespace Game.Runtime
         }
 
         private bool Simulate(Vector3 movement, bool jumpPressed, float deltaTime, bool oncePerFixedStep,
-            bool useVelocity = false, CharacterActor3D player = null, GameActionRuntime actions = null)
+            bool useVelocity = false, CharacterActor3D player = null, GameActionRuntime actions = null, bool climbing = false)
         {
             using ProfilerMarker.AutoScope sample = s_SimulateMarker.Auto();
             if (!isActiveAndEnabled || !_controller.enabled || deltaTime <= 0f
@@ -346,7 +361,9 @@ namespace Game.Runtime
             }
 
             bool supported = IsGrounded;
-            float verticalDistance = CalculateVerticalDistance(jumpPressed, launchSpeed, deltaTime);
+            climbing &= !knockback && !traversalOverride && !status.BlocksMovement;
+            if (climbing) { _verticalSpeed = 0f; }
+            float verticalDistance = climbing ? movement.y * deltaTime : CalculateVerticalDistance(jumpPressed, launchSpeed, deltaTime);
             Vector3 displacement = planarDisplacement + Vector3.up * verticalDistance;
             _groundFromMove = default;
             _wallFromMove = null;
