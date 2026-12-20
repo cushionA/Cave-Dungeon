@@ -189,6 +189,34 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void AIObservation_ActorGround_DefersSightUntilReadAndInvalidatesOnSharedRowReplacement()
+        {
+            using var core = new GameManagerCore();
+            core.Initialize(8);
+            var observation = core.CreateActorObservation();
+            var observer = Actor(1, 1, CharacterBelong.Ally, Vector2.zero);
+            var first = Actor(2, 1, CharacterBelong.Enemy, Vector2.right);
+            var next = Actor(2, 2, CharacterBelong.Enemy, Vector2.right);
+            var motion = new ActorMotion3D(default, 1, ActorMotionFlags.Sampled | ActorMotionFlags.BodyEnabled, 0);
+            observation.BeginSnapshot(1, 0f);
+            observation.AddActor(observer);
+            observation.AddActor(first);
+            int checks = 0;
+            observation.DeferCandidateSight(observer.actor, actor => { checks++; return actor == first.actor; });
+            observation.SetActorGround(first.actor, default, motion);
+            Assert.AreEqual(0, checks);
+            Assert.IsTrue(observation.TryGetActorGround(first.actor, out _));
+            Assert.IsTrue(observation.TryGetActorGround(first.actor, out _));
+            Assert.AreEqual(1, checks);
+            observation.AddActor(next);
+            Assert.IsFalse(observation.TryGetActorGround(first.actor, out _));
+            Assert.IsFalse(observation.TryGetActorGround(next.actor, out _));
+            observation.SetActorGround(next.actor, default, motion);
+            Assert.IsFalse(observation.TryGetActorGround(next.actor, out _));
+            Assert.AreEqual(2, checks);
+        }
+
+        [Test]
         public void AIObservation_ActorGround_OnlyExposesVisibleActorsOfTheCurrentGeneration()
         {
             var observation = new AIObservationContext();
