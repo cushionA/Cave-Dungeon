@@ -157,8 +157,8 @@ namespace Game.Runtime
             foreach (EncounterSighting3D sighting in _observation.KnownTargetsFor(faction))
             {
                 if (_observation.CanUseReport(owner, sighting) && LeverUseLogic.IsInsideAny(sighting.TargetCenter, _leverAreas)
-                    && (!atHandle || MultiLockTargeting3D.TryGetLiveActor(sighting.Target, out CharacterActor3D enemy)
-                        && LeverUseLogic.IsInsideAny(enemy.Body.bounds.center, _leverAreas)))
+                    && (!atHandle || GameManager.TryGetTargetSpatial(sighting.Target, out _, out _, out ActorBody3D body)
+                        && LeverUseLogic.IsInsideAny(body.center, _leverAreas)))
                 {
                     opponents++;
                 }
