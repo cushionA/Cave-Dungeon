@@ -10845,13 +10845,13 @@
       "verification_hashes": {
         "Assets/MyAsset/Core/World/LeverUseLogic.cs": "7e7e021dd2a9beec137125eb1d8ad2ce79bc952ca5dbd0bd80b19f931b52f366",
         "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "53565fe69777b3f1b75da22228d22b00e0b3498fcae921a0eb1e384d8451383d",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Levers.cs": "b16f6fbe6e63308cbcd8f5d5ca711b9a6b6439f603dae9538c728f7b3d0a14ea",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Levers.cs": "60ffc7e8a4d4e9a40af9594cbc03dbae6178560a370444936a7f1b305ca555a2",
         "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "1a8e2bf90ec1d2bb5e8714422fde2532745c1d2fa78b02ef89d7d0994694f0ba",
         "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "abe86c6881475bc8277a301e938e9780c828bff26acc4d371648cebc9537a41d",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "5ca1657cac2601afda6d3265cfc31c757778072fc2f144087d293a3716f08e39",
         "Assets/MyAsset/Runtime/World/Lever3D.cs": "05876d14903de305da2393071d170019db5ed04582f7ff198b3e457858af75c0",
         "Assets/Tests/EditMode/LeverUseLogicTests.cs": "915a530c854068604ec808d3652af11490973daafa0c315b3437cb45fad91700",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs": "573c9399349dc1de7fcd2efaf3205f154e79139d8d7f58b41ee45bbf1b24fab0",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs": "11c0c2baea4c35b61fed1ff8fd7db01cf7ec72262d886c9f7ff464bc37818d99",
         "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "c8eb298b3f01dbf2eb0515e44dfef0e5067dc4aa4a1cd6e267c11ea1d517ebaf",
         "Assets/MyAsset/UI/HUD/ExpeditionHud.uss": "fd0670539afc5689b1e8791ff8868da0f400b69a516f09dc376b31fe40bc04a1",
         "Assets/MyAsset/UI/HUD/ExpeditionHud.uxml": "6492567e139a16d0483839d4aec06662d37547ee7b059ecd9d42f5eb04e2a7b9",
@@ -17697,7 +17697,7 @@
         "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs": "e843d30b6d9240a72cb5c2c805b8f4794503c12b8173ee5207af1d47939aecea",
         "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "53565fe69777b3f1b75da22228d22b00e0b3498fcae921a0eb1e384d8451383d",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "259a2398d60c1fbf52221f8e40faca4c067b72d67f9b90899173aee64e0211fb",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs": "573c9399349dc1de7fcd2efaf3205f154e79139d8d7f58b41ee45bbf1b24fab0"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs": "11c0c2baea4c35b61fed1ff8fd7db01cf7ec72262d886c9f7ff464bc37818d99"
       }
     }
   },
@@ -17731,6 +17731,11 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.SampleCharacterSpatial",
+          "kind": "write"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/World/Lever3D.cs",
           "symbol": "Lever3D.TryPull",
           "kind": "output"
@@ -17739,12 +17744,13 @@
       "tests": [
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs"
       ],
-      "notes": "TrapDecision_ で味方離脱時の1回の起爆、敵離脱時の断念、期限後に同じ機会で再予約しないことを確認する。",
+      "notes": "TrapDecision_ で味方離脱時の1回の起爆、敵離脱時の断念、期限後に同じ機会で再予約しないことを確認する。同じ固定更新で敵が先に離脱する場合と、味方が先に範囲内へ移動する場合も引かない。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "d7027c9e1e7a111a3fb13dbcf7166eb1305daa1432ea5591e2350552a2a07d1e",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Levers.cs": "b16f6fbe6e63308cbcd8f5d5ca711b9a6b6439f603dae9538c728f7b3d0a14ea",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Levers.cs": "60ffc7e8a4d4e9a40af9594cbc03dbae6178560a370444936a7f1b305ca555a2",
         "Assets/MyAsset/Runtime/World/Lever3D.cs": "05876d14903de305da2393071d170019db5ed04582f7ff198b3e457858af75c0",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs": "573c9399349dc1de7fcd2efaf3205f154e79139d8d7f58b41ee45bbf1b24fab0"
+        "Assets/MyAsset/Runtime/GameManager.cs": "39dc2e05a72d19325b67075ed2a65b572b0aab8429aa5cf52fa7e248a7dbbc0a",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs": "11c0c2baea4c35b61fed1ff8fd7db01cf7ec72262d886c9f7ff464bc37818d99"
       }
     }
   },

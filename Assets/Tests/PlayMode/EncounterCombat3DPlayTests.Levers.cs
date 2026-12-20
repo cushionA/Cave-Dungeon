@@ -122,6 +122,38 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(1, stage.lever.PullCount);
         }
 
+        [UnityTest]
+        public IEnumerator TrapDecision_OpponentLeavesDuringSameStep_CancelsPull()
+            => CheckBlastBoundary(false);
+
+        [UnityTest]
+        public IEnumerator TrapDecision_AllyEntersDuringSameStep_CancelsPull()
+            => CheckBlastBoundary(true);
+
+        private IEnumerator CheckBlastBoundary(bool friendly)
+        {
+            var stage = LeverStage();
+            Set(stage.lever, "operationPoint", At("Near handle", new Vector3(-3.45f, 0f, -3f)));
+            if (!friendly) { stage.knight.transform.position = new Vector3(-3.45f, 0.04f, 0f); }
+            CharacterActor3D mover = Actor("First mover", new Vector3(-2.6f, 0.04f, friendly ? 1.55f : 1.75f),
+                friendly ? CharacterBelong.Enemy : CharacterBelong.Ally, CharacterFeature.Minion);
+            EncounterCombatant3D first = Member(mover, -10);
+            Set(mover.Motor, "moveSpeed", 12f);
+            Set(first, "home", At("Move across edge", new Vector3(-2.6f, 0f, friendly ? 3.6f : -1f)));
+            if (friendly) { Set(first, "escortTarget", stage.fighter); }
+            Assert.IsTrue(stage.encounter.Register(first));
+            Physics.SyncTransforms();
+            Assert.IsTrue(stage.encounter.ReportContact(stage.fighter, stage.knight));
+            if (!friendly) { Assert.IsTrue(stage.encounter.ReportContact(stage.fighter, mover)); }
+            var areas = new List<(Vector3, float)>();
+            stage.lever.CopyBlastAreas(areas);
+            Assert.AreEqual(!friendly, LeverUseLogic.IsInsideAny(mover.Body.bounds.center, areas));
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(friendly, LeverUseLogic.IsInsideAny(mover.Body.bounds.center, areas));
+            Assert.IsFalse(stage.lever.HasBeenPulled, "The blast area changed after the encounter snapshot");
+            Assert.IsFalse(stage.barrel.HasDetonated);
+        }
+
         public enum TrapResult { AllyLeaves, Timeout, OpponentLeaves }
 
         private static readonly TrapResult[] TrapResults =

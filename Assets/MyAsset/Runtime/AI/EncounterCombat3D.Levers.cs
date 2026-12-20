@@ -76,9 +76,13 @@ namespace Game.Runtime
             }
             if (!arrived) { return true; }
 
-            // 引く直前にも、相手だけが範囲にいることを確かめる。
-            // 引けなかったときは、同じ地点で立ち止まり続けず、しばらく通常の行動に戻る。
             TrapState state = AssessTrap(lever, faction, owner, atHandle: true);
+            if (state == TrapState.Clear)
+            {
+                // 観測後に先行した個体や遭遇外の味方も動くため、引く直前だけ全員の位置を更新する。
+                GameManager.SampleCharacterSpatial();
+                state = AssessTrap(lever, faction, owner, atHandle: true);
+            }
             if (state == TrapState.Wait)
             {
                 _trapWaitUntil.TryAdd(owner, Time.fixedTime + lever.TrapWaitSeconds);
@@ -157,7 +161,9 @@ namespace Game.Runtime
             foreach (EncounterSighting3D sighting in _observation.KnownTargetsFor(faction))
             {
                 if (_observation.CanUseReport(owner, sighting) && LeverUseLogic.IsInsideAny(sighting.TargetCenter, _leverAreas)
-                    && (!atHandle || GameManager.TryGetTargetSpatial(sighting.Target, out _, out _, out ActorBody3D body)
+                    && (!atHandle || GameManager.TryGetTargetSpatial(sighting.Target, out _, out ActorMotion3D motion, out ActorBody3D body)
+                        && GameManager.Spatial.Scenes.TryGetScene(motion.sceneSlot, out _, out PhysicsScene world)
+                        && world == sighting.World
                         && LeverUseLogic.IsInsideAny(body.center, _leverAreas)))
                 {
                     opponents++;
