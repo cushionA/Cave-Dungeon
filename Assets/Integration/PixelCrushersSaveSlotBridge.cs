@@ -47,6 +47,7 @@ namespace Game.Runtime
         }
 
         private SaveManager _saves;
+        private bool _quitting;
         private SaveManager _observedSaveManager;
         private ulong _observedLoadRevision;
         private int _observedSlot;
@@ -176,6 +177,8 @@ namespace Game.Runtime
         private static bool MatchesStory(StoryHandoff handoff, SaveManager saves) => handoff.revision == saves.LoadRevision
             && handoff.slot == StorySlot(saves);
 
+        private void OnApplicationQuit() => _quitting = true;
+
         private void OnDisable()
         {
             ExpeditionQuestJournalSources.Unregister(this);
@@ -197,7 +200,7 @@ namespace Game.Runtime
 
         private void RememberLiveStory(SaveManager saves)
         {
-            if (GameManager.Saves != saves || IsRestoring || saves.IsApplyingLoad || !ObservesStory(saves)) { return; }
+            if (_quitting || GameManager.Saves != saves || IsRestoring || saves.IsApplyingLoad || !ObservesStory(saves)) { return; }
             Snapshot live = CaptureSnapshot();
             if (!_handoffs.TryGetValue(saves, out StoryHandoff handoff) || !MatchesStory(handoff, saves))
             {
