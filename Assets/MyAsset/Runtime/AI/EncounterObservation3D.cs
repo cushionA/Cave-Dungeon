@@ -26,6 +26,7 @@ namespace Game.Runtime
             public readonly Collider groundSurface;
             public readonly Vector3 forward;
             public readonly bool isNoisy;
+            public readonly bool guarding;
             public readonly float stunRemaining;
             public readonly PerceptionProfile perception;
 
@@ -44,6 +45,7 @@ namespace Game.Runtime
                 groundSurface = CaptureGround(ground, world);
                 forward = pose.HorizontalForward;
                 this.isNoisy = isNoisy;
+                guarding = GameManager.Data.GetDefenseState(actor.Hash).isGuarding;
                 stunRemaining = GameManager.Data.GetStatusEffects(actor.Hash).IsActive(StatusEffectId.Stun)
                     ? GameManager.StatusEffects.Store.GetRemainingTime(actor.Hash, StatusEffectId.Stun) : 0f;
                 this.perception = perception;
@@ -304,7 +306,7 @@ namespace Game.Runtime
                     if (hitSomething && hit.collider != target.body) { continue; }
                 }
                 _sisterSighting = new EncounterSighting3D(sister.actor, target.actor, Tick, target.position,
-                    target.bodyCenter, target.world, target.groundSurface);
+                    target.bodyCenter, target.world, target.groundSurface, EncounterEvidence3D.Sight);
                 return;
             }
         }
@@ -326,7 +328,7 @@ namespace Game.Runtime
             {
                 if (target.actor == _sisterSighting.Target || !CanReport(observer, target)
                     || !PerceptionLogic.CanHear(observer.perception, target.bodyCenter - observer.bodyCenter, target.isNoisy)) { continue; }
-                ReportPerceived(observer, target);
+                ReportPerceived(observer, target, EncounterEvidence3D.Sound);
             }
         }
 
@@ -343,7 +345,7 @@ namespace Game.Runtime
                     && HasLineOfSight(observer, target, offset, obstructionLayers);
                 if (perceived || PerceptionLogic.CanHear(observer.perception, offset, target.isNoisy))
                 {
-                    ReportPerceived(observer, target);
+                    ReportPerceived(observer, target, perceived ? EncounterEvidence3D.Sight : EncounterEvidence3D.Sound);
                 }
             }
         }
@@ -360,16 +362,21 @@ namespace Game.Runtime
             return !hitSomething || hit.collider == target.body;
         }
 
-        // 同じ相手の報告は新しい観測のものを残し、同じ観測の中では相手に近い観測者のものを残す。
-        // 報告は次の観測でも参加資格を確かめて共有する。
-        private void ReportPerceived(in Participant observer, in Participant target)
+        private void ReportPerceived(in Participant observer, in Participant target, EncounterEvidence3D evidence)
         {
-            // 同じ観測で既に報告された相手は、相手に近い観測者の報告を残す（列挙順によらない）。
-            if (_contacts.TryGetValue(target.actor, out Contact current) && current.sighting.ObservationTick == Tick
-                && (!_participants.TryGetValue(current.sighting.Observer, out Participant previous)
-                    || !IsCloserObserver(observer, previous, target))) { return; }
+            if (_contacts.TryGetValue(target.actor, out Contact current) && current.sighting.ObservationTick == Tick)
+            {
+                bool heard = evidence == EncounterEvidence3D.Sound;
+                bool wasHeard = current.sighting.Evidence == EncounterEvidence3D.Sound;
+                if (heard != wasHeard)
+                {
+                    if (heard) { return; }
+                }
+                else if (!_participants.TryGetValue(current.sighting.Observer, out Participant previous)
+                    || !IsCloserObserver(observer, previous, target)) { return; }
+            }
             EncounterSighting3D report = new(observer.actor, target.actor, Tick, target.position, target.bodyCenter,
-                target.world, target.groundSurface);
+                target.world, target.groundSurface, evidence);
             _contacts[target.actor] = new Contact(report, observer, target);
         }
 
@@ -407,6 +414,31 @@ namespace Game.Runtime
 
         internal bool IsCommandParticipant(ActorRef actor, CharacterBelong faction)
             => _participants.TryGetValue(actor, out Participant participant) && participant.faction == faction;
+
+        internal bool TryFindGuardFocus(ActorRef owner, in EncounterSighting3D report,
+            out ActorRef ally, out Vector3 facing)
+        {
+            ally = default;
+            facing = default;
+            if (!_participants.TryGetValue(report.Target, out Participant shield) || !shield.guarding
+                || !_participants.TryGetValue(owner, out Participant mover)) { return false; }
+            facing = shield.forward;
+            Vector3 towardMover = mover.position - shield.position;
+            towardMover.y = 0f;
+            float alignment = Mathf.Max(0.94f, Vector3.Dot(facing, towardMover.normalized));
+            foreach (Participant candidate in _participants.Values)
+            {
+                if (candidate.actor == owner || candidate.faction != mover.faction || !CanReport(shield, candidate)) { continue; }
+                Vector3 offset = candidate.position - shield.position;
+                if (offset.sqrMagnitude > 36f || Mathf.Abs(offset.y) > 1f) { continue; }
+                offset.y = 0f;
+                float dot = Vector3.Dot(facing, offset.normalized);
+                if (dot <= alignment) { continue; }
+                alignment = dot;
+                ally = candidate.actor;
+            }
+            return ally.IsValid;
+        }
 
         internal bool CanShareSquad(ActorRef member, ActorRef commander)
             => _participants.TryGetValue(member, out Participant actor)

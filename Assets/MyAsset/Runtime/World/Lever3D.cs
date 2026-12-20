@@ -33,6 +33,8 @@ namespace Game.Runtime
         private float cooldownSeconds = 1f;
         [SerializeField, Tooltip("引くことのできるAIの陣営。爆発物をつないだレバーだけが対象。")]
         private CharacterBelong aiOperators = CharacterBelong.Enemy;
+        [SerializeField, Min(0f), Tooltip("遭遇AIが操作地点で味方の退避を待つ秒数。0なら味方のいる罠を選ばない。")]
+        private float trapWaitSeconds;
         [SerializeField, Tooltip("プレイヤーとAIのどちらが引いたときも1回呼ぶ。レバーでは調べたときのイベント（NpcInteraction3D）は呼ばない。")]
         private UnityEvent onPulled = new UnityEvent();
 
@@ -44,6 +46,7 @@ namespace Game.Runtime
         public UnityEvent OnPulled => onPulled;
         public Vector3 OperationPosition => operationPoint != null ? operationPoint.position : transform.position;
         internal float OperationReach => operationReach;
+        internal float TrapWaitSeconds => float.IsFinite(trapWaitSeconds) ? trapWaitSeconds : 0f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetActive() => s_Active.Clear();

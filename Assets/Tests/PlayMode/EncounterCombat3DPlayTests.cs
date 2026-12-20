@@ -2018,6 +2018,166 @@ namespace Game.Tests.PlayMode
         public IEnumerator EncounterTraversal_WhenDescendingLandingIsBlocked_StaysOnUpperBank()
             => TraverseDescent(maxDescent: 0.75f, blockLanding: true, expectCrossing: false);
 
+        public enum ShieldFocus { Ally, TurnsToFlanker, Timeout, Blocked }
+
+        private static readonly ShieldFocus[] ShieldFocusCases =
+            { ShieldFocus.Ally, ShieldFocus.TurnsToFlanker, ShieldFocus.Timeout, ShieldFocus.Blocked };
+
+        [UnityTest]
+        public IEnumerator ShieldFlank_AttacksFromSideOnlyWhileAllyHoldsAttention(
+            [ValueSource(nameof(ShieldFocusCases))] ShieldFocus focus)
+        {
+            Surface("Floor", Vector3.down * 0.5f, new Vector3(15f, 1f, 15f), Quaternion.identity);
+            CharacterActor3D shield = Actor("Shield", Vector3.up * 0.04f, CharacterBelong.Ally, CharacterFeature.Player);
+            shield.gameObject.layer = LayerMask.NameToLayer("Player");
+            shield.transform.rotation = Quaternion.LookRotation(Vector3.back);
+            CharacterActor3D bait = Actor("Front", new Vector3(0f, 0.04f, -1.9f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D flanker = Actor("Side", new Vector3(1.2f, 0.04f, -2.6f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            flanker.Definition.perception = new PerceptionProfile(9f, 360f, 0f);
+            if (focus == ShieldFocus.Blocked)
+            {
+                Surface("Side wall", new Vector3(1.65f, 1f, 0f), new Vector3(1.8f, 2f, 0.4f), Quaternion.identity);
+            }
+            EncounterCombat3D battle = new GameObject("Shield encounter").AddComponent<EncounterCombat3D>();
+            Set(battle, "knight", shield);
+            Set(battle, "approachGroundLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            Set(battle, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            EncounterCombatant3D member = flanker.gameObject.AddComponent<EncounterCombatant3D>();
+            Set(member, "flankSeconds", focus == ShieldFocus.Timeout ? 0.1f : 2f);
+            Set(member, "attack", CreateMeleeAttack());
+            Assert.IsTrue(battle.Register(member));
+            Assert.IsTrue(battle.Register(Member(bait, 1)));
+            CombatStats stats = GameManager.Data.GetCombatStats(shield.Actor.Hash);
+            stats.guardStats = new GuardStats { guardDirection = GuardDirection.Front, horizontalGuardAngle3D = 160f };
+            GameManager.Data.SetCombatStats(shield.Actor.Hash, stats);
+            Assert.IsTrue(GameManager.Actions.TrySetGuarding(shield.Actor.Hash, true, out _));
+            Assert.IsTrue(battle.ReportContact(flanker, shield));
+            for (int i = 0; i < 80; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                if (i == 4 && focus == ShieldFocus.TurnsToFlanker)
+                {
+                    shield.transform.rotation = Quaternion.LookRotation(Vector3.right + Vector3.back);
+                }
+                if (!GameManager.Actions.Execution.GetPrimary(flanker.Actor.Hash, out ActionExecution swing)) { continue; }
+                Assert.AreEqual(shield.Actor, swing.targetRef);
+                Vector3 offset = flanker.Motor.FeetPosition - shield.Motor.FeetPosition;
+                Assert.AreEqual(focus != ShieldFocus.Ally,
+                    GuardJudgmentLogic.CanGuardFrom3D(stats.guardStats, shield.transform.forward, offset), $"Attack from {offset}");
+                yield break;
+            }
+            Assert.Fail("No shield attack");
+        }
+
+        [UnityTest]
+        public IEnumerator EscortSearch_LostSight_ReturnsToMovingAlly() => CheckEscortSearch(false);
+
+        [UnityTest]
+        public IEnumerator EscortSearch_Footsteps_ReturnsToMovingAlly() => CheckEscortSearch(true);
+
+        [UnityTest]
+        public IEnumerator EscortSearch_ContinuousFootsteps_CannotRenewExpiredPursuit()
+            => CheckEscortSearch(true, continuous: true);
+
+        [UnityTest]
+        public IEnumerator EscortSearch_SightOutranksCloserHearing()
+            => CheckEscortSearch(true, otherWitness: true);
+
+        private IEnumerator CheckEscortSearch(bool hearing, bool continuous = false, bool otherWitness = false)
+        {
+            Surface("Floor", Vector3.down * 0.5f, new Vector3(18f, 1f, 18f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Lost hostile", new Vector3(0f, 0.04f, 5f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D leader = Actor("Escort target", new Vector3(0f, 0.04f, -2f),
+                CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D scout = Actor("Escort", Vector3.up * 0.04f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            EncounterCombat3D battle = new GameObject("Escort battle").AddComponent<EncounterCombat3D>();
+            Set(battle, "knight", knight);
+            Set(battle, "approachGroundLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            Set(battle, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            EncounterCombatant3D member = scout.gameObject.AddComponent<EncounterCombatant3D>();
+            Set(member, "escortTarget", leader);
+            Set(member, "searchSeconds", 0.5f);
+            Set(member, "attack", CreateMeleeAttack());
+            Assert.IsTrue(battle.Register(member));
+            Assert.IsTrue(battle.Register(Member(leader, 1)));
+            scout.Definition.perception = hearing ? new PerceptionProfile(0f, 0f, 9f) : new PerceptionProfile(9f, 360f, 0f);
+            if (otherWitness) { leader.Definition.perception = new PerceptionProfile(12f, 360f, 0f); }
+            knight.Motor.Simulate(Vector3.right, false, Time.fixedDeltaTime);
+            yield return new WaitForFixedUpdate();
+            if (otherWitness)
+            {
+                var observations = Field<EncounterObservation3D>(battle, "_observation");
+                Assert.IsTrue(observations.TryChooseSighting(scout.Actor, knight.Actor, out var report));
+                Assert.AreEqual(EncounterEvidence3D.Sight, report.Evidence);
+                Assert.AreEqual(leader.Actor, report.Observer);
+                yield break;
+            }
+            if (continuous)
+            {
+                for (int i = 0; i < 95; i++)
+                {
+                    knight.Motor.Simulate(i % 2 == 0 ? Vector3.left : Vector3.right, false, Time.fixedDeltaTime);
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.LessOrEqual(Vector3.Distance(scout.Motor.FeetPosition, leader.Motor.FeetPosition), 1.65f);
+                Assert.IsTrue(battle.TryGetManeuver(scout.Actor, out var holding));
+                Assert.AreEqual(EncounterCombat3D.ManeuverKind.Escort, holding.kind);
+                yield break;
+            }
+            scout.Definition.perception = default;
+            knight.transform.position = Vector3.right * 7f;
+            leader.transform.position = new Vector3(-1.5f, 0.04f, -3f);
+            Physics.SyncTransforms();
+            for (int i = 0; i < 12; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(scout.Motor.FeetPosition.z, Is.GreaterThan(0.6f));
+            Assert.That(Mathf.Abs(scout.Motor.FeetPosition.x), Is.LessThan(0.3f));
+            Assert.IsTrue(battle.TryGetManeuver(scout.Actor, out var search));
+            Assert.AreEqual(EncounterCombat3D.ManeuverKind.Search, search.kind);
+            Assert.AreEqual(leader.Actor, search.ally);
+            Assert.AreEqual(knight.Actor, search.report.Target);
+            Assert.AreEqual(scout.Actor, search.report.Observer);
+            Assert.AreEqual(hearing ? EncounterEvidence3D.Sound : EncounterEvidence3D.Sight, search.report.Evidence);
+            Assert.AreEqual(search.report.Position, search.destination);
+            Assert.Greater(search.deadline, Time.fixedTimeAsDouble);
+            for (int i = 0; i < 90; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(battle.TryGetManeuver(scout.Actor, out var escort));
+            Assert.AreEqual(EncounterCombat3D.ManeuverKind.Escort, escort.kind);
+            Assert.AreEqual(search.report.ObservationTick, escort.report.ObservationTick);
+            Assert.LessOrEqual(Vector3.Distance(scout.Motor.FeetPosition, leader.Motor.FeetPosition), 1.65f);
+        }
+
+        [UnityTest]
+        public IEnumerator EscortRoute_DeadlineBeforeTakeoff_CancelsCrossing()
+            => TraverseAscent(null, false, generate: true, returnAfter: 0.14f);
+
+        [UnityTest]
+        public IEnumerator EscortRoute_DeadlineInAir_LandsBeforeReturning()
+            => TraverseAscent(null, true, generate: true, returnAfter: 0.52f);
+
+        [UnityTest]
+        public IEnumerator GeneratedLink_OverheadFloorMovesBeforeTakeoff_RechecksArc()
+            => TraverseAscent(null, false, generate: true, lateCeiling: true);
+
+        [UnityTest]
+        public IEnumerator GeneratedLink_JumpsBetweenUnlinkedBanks()
+            => TraverseAscent(null, true, generate: true);
+
+        [UnityTest]
+        public IEnumerator GeneratedLink_ClimbOnlyActorCanScaleHigherBank()
+            => TraverseAscent(null, true, upperHeight: 1.7f, canUseJumpLinks: false, climb: true, generate: true);
+
+        [UnityTest]
+        public IEnumerator GeneratedLink_RespectsAuthoredHeightLimit()
+            => TraverseAscent(0.1f, false, generate: true);
+
+        [UnityTest]
+        public IEnumerator GeneratedLink_DoesNotGrantJumpAbility()
+            => TraverseAscent(null, false, canUseJumpLinks: false, generate: true);
+
+        [UnityTest]
+        public IEnumerator GeneratedLink_RejectsObstructedArc()
+            => TraverseAscent(null, false, rimIntersectsArc: true, generate: true);
+
         [UnityTest]
         public IEnumerator EncounterClimb_WithoutJump_ReachesHighLedgeBeforeAttacking()
             => TraverseAscent(2f, true, upperHeight: 1.7f, canUseJumpLinks: false, climb: true);
@@ -2301,7 +2461,8 @@ namespace Game.Tests.PlayMode
         private IEnumerator TraverseAscent(float? maxAscent, bool expectCrossing, float jumpHeight = 1.15f,
             bool rimIntersectsArc = false, float upperHeight = 0.625f, bool canUseJumpLinks = true,
             bool disableAuthoredSupport = false, bool disableSupportDuringFlight = false,
-            bool climb = false, float climbSpeed = 3f, bool ceiling = false)
+            bool climb = false, float climbSpeed = 3f, bool ceiling = false, bool generate = false, float returnAfter = 0f,
+            bool lateCeiling = false)
         {
             const float lowerEdge = -0.75f;
             const float upperEnd = 4.75f;
@@ -2338,8 +2499,17 @@ namespace Game.Tests.PlayMode
             EncounterJumpLink3D link = maxAscent.HasValue
                 ? new EncounterJumpLink3D(takeoff, landing, linkedSupport, maxAscent: maxAscent.Value, climbOnly: climb)
                 : new EncounterJumpLink3D(takeoff, landing, linkedSupport);
-            Set(encounter, "approachJumpLinks", new[] { link });
+            Set(encounter, "generateTraversalLinks", generate);
+            if (!generate || maxAscent.HasValue) { Set(encounter, "approachJumpLinks", new[] { link }); }
             EncounterCombatant3D member = fighter.gameObject.AddComponent<EncounterCombatant3D>();
+            CharacterActor3D leader = null;
+            if (returnAfter > 0f)
+            {
+                leader = Actor("Escort target", new Vector3(-3.5f, 0.04f, 1.2f), CharacterBelong.Enemy, CharacterFeature.Minion);
+                Assert.IsTrue(encounter.Register(Member(leader, 1)));
+                Set(member, "escortTarget", leader);
+                Set(member, "searchSeconds", returnAfter);
+            }
             Set(member, "attack", CreateMeleeAttack());
             Set(member, "attackRange", 1.6f);
             Set(member, "canUseJumpLinks", canUseJumpLinks);
@@ -2361,9 +2531,17 @@ namespace Game.Tests.PlayMode
             bool reachedUpperBank = false;
             bool removedSupport = false;
             float lastSupportedX = 0f;
-            for (int step = 0; step < 125 && GameManager.Data.GetVitals(knightHash).currentHp == fullHp; step++)
+            float farthest = fighter.Motor.FeetPosition.x;
+            for (int step = 0; step < (leader == null ? 125 : 160) && GameManager.Data.GetVitals(knightHash).currentHp == fullHp; step++)
             {
                 yield return new WaitForFixedUpdate();
+                farthest = Mathf.Max(farthest, fighter.Motor.FeetPosition.x);
+                if (lateCeiling && step == 6)
+                {
+                    Assert.Greater(farthest, -3.3f);
+                    Surface("Moving floor", Vector3.up * 2.1f, new Vector3(0.6f, 0.3f, 1.2f), Quaternion.identity);
+                    Physics.SyncTransforms();
+                }
                 if (climb && !removedSupport && fighter.Motor.FeetPosition.y > 0.2f
                     && fighter.Motor.FeetPosition.y < upperHeight - 0.1f)
                 {
@@ -2387,6 +2565,16 @@ namespace Game.Tests.PlayMode
             }
 
             Assert.AreEqual(disableSupportDuringFlight, removedSupport);
+            if (leader != null)
+            {
+                Assert.Greater(farthest, -3.1f);
+                Assert.AreEqual(expectCrossing, jumped);
+                Assert.AreEqual(expectCrossing, reachedUpperBank);
+                Assert.AreSame(lowerBank, fighter.Motor.Ground.Surface);
+                Assert.LessOrEqual(Vector3.Distance(leader.Motor.FeetPosition, fighter.Motor.FeetPosition), 1.65f);
+                Assert.AreEqual(fullHp, GameManager.Data.GetVitals(knightHash).currentHp);
+                yield break;
+            }
             Assert.AreEqual(expectCrossing || disableSupportDuringFlight, jumped, $"Fighter feet {fighter.Motor.FeetPosition}.");
             Assert.AreEqual(expectCrossing, reachedUpperBank, $"Fighter feet {fighter.Motor.FeetPosition}.");
             Assert.AreSame(expectCrossing ? upperBank : lowerBank, fighter.Motor.Ground.Surface);

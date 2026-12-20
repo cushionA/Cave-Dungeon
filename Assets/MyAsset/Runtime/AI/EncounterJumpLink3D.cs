@@ -23,9 +23,10 @@ namespace Game.Runtime
         internal float MaxDescent => maxDescent;
         internal float MaxAscent => maxAscent;
         internal bool ClimbOnly => climbOnly;
+        internal bool Generated { get; }
 
         internal EncounterJumpLink3D(Transform takeoff, Transform landing, Collider landingSurface,
-            float maxDescent = 0f, float maxAscent = 0f, bool climbOnly = false)
+            float maxDescent = 0f, float maxAscent = 0f, bool climbOnly = false, bool generated = false)
         {
             this.takeoff = takeoff;
             this.landing = landing;
@@ -33,6 +34,7 @@ namespace Game.Runtime
             this.maxDescent = maxDescent;
             this.maxAscent = maxAscent;
             this.climbOnly = climbOnly;
+            Generated = generated;
         }
     }
 }

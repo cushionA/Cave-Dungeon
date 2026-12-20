@@ -131,6 +131,7 @@ namespace Game.Runtime
         private readonly Collider[] _overlaps = new Collider[8];
         private RaycastHit[] _landingArcHits = new RaycastHit[8];
         private long _observationTick;
+        private bool _generateTraversalLinks;
         private Route _forecast;
         private ActorRef _observedExternalKnight;
         private ulong _nextRouteId;
@@ -168,8 +169,10 @@ namespace Game.Runtime
             }
         }
 
-        internal void BeginObservation(long tick, List<ActorRef> participants, ActorRef externalKnight = default)
+        internal void BeginObservation(long tick, List<ActorRef> participants, ActorRef externalKnight = default,
+            bool generateTraversalLinks = false)
         {
+            _generateTraversalLinks = generateTraversalLinks;
             _observationTick = tick;
             _observedExternalKnight = externalKnight.IsValid && participants.Contains(externalKnight) ? externalKnight : default;
             foreach (var item in _routes)
@@ -254,9 +257,14 @@ namespace Game.Runtime
 
         internal Vector3 FollowLeader(CharacterActor3D actor, CharacterActor3D leader, float followDistance,
             Transform[] waypoints, LayerMask groundLayers, LayerMask blockers)
+            => ReturnToEscort(actor, leader, followDistance, waypoints, null, groundLayers, blockers, out _);
+
+        internal Vector3 ReturnToEscort(CharacterActor3D actor, CharacterActor3D leader, float followDistance,
+            Transform[] waypoints, EncounterJumpLink3D[] links, LayerMask groundLayers, LayerMask blockers, out bool jump)
         {
+            jump = false;
             Scene scene = actor.gameObject.scene;
-            if (leader == null || leader.gameObject.scene != scene) { Remove(actor.Actor); return Vector3.zero; }
+            if (leader == null || !CanApproachTarget(scene, leader, false, null)) { Remove(actor.Actor); return Vector3.zero; }
 
             PhysicsScene world = scene.GetPhysicsScene();
             if (!world.IsValid()) { return Vector3.zero; }
@@ -271,9 +279,9 @@ namespace Game.Runtime
 
             ActorRef target = leader.Actor;
             ObservedTarget observation = new(target, _observationTick, targetFeet, targetCenter);
-            if (TryPrepare(actor, observation, AttackTargetRelation.Friendly, followDistance, waypoints, null,
+            if (TryPrepare(actor, observation, AttackTargetRelation.Friendly, followDistance, waypoints, links,
                     groundLayers, blockers, null, false, out Decision route, out _)
-                && TryFollow(actor, target, route, false, groundLayers, blockers, out Vector3 direction, out _))
+                && TryFollow(actor, target, route, links != null, groundLayers, blockers, out Vector3 direction, out jump))
             {
                 return direction;
             }
@@ -704,15 +712,33 @@ namespace Game.Runtime
         {
             jump = default;
             cost = 0f;
-            if (links == null) { return false; }
+            if (links == null || (Time.fixedTime < route.failedJumpUntil
+                && _markers[from] == route.failedJump.Takeoff && _markers[to] == route.failedJump.Landing)) { return false; }
+            bool allowJump = !_generateTraversalLinks || actor.TryGetComponent(out EncounterCombatant3D member) && member.CanUseJumpLinks;
+            bool authored = false;
             for (int i = 0; i < Mathf.Min(links.Length, k_MaxJumpLinks); i++)
             {
                 EncounterJumpLink3D link = links[i];
-                if (link.Takeoff != _markers[from] || link.Landing != _markers[to]
-                    || (Time.fixedTime < route.failedJumpUntil
-                        && link.Takeoff == route.failedJump.Takeoff && link.Landing == route.failedJump.Landing)
-                    || !TryGetJumpArc(actor, world, _nodes[from], link, groundLayers, blockers, out JumpArc arc)) { continue; }
+                if (link.Takeoff != _markers[from] || link.Landing != _markers[to]) { continue; }
+                authored = true;
+                if (!allowJump && !link.ClimbOnly) { continue; }
+                if (!TryGetJumpArc(actor, world, _nodes[from], link, groundLayers, blockers, out JumpArc arc)) { continue; }
                 jump = link;
+                cost = arc.duration * actor.Motor.MoveSpeed;
+                return true;
+            }
+            if (authored || !_generateTraversalLinks
+                || !TryGetSupport(world, _markers[to].position, groundLayers, out RaycastHit floor)) { return false; }
+            const float maxHeight = 2f;
+            for (int i = allowJump ? 0 : 1; i < 2; i++)
+            {
+                bool climb = i == 1;
+                if (climb && actor.Motor.ClimbSpeed <= 0f) { break; }
+                var inferred = new EncounterJumpLink3D(_markers[from], _markers[to], floor.collider,
+                    maxDescent: maxHeight, maxAscent: maxHeight, climbOnly: climb, generated: true);
+                if (!TryGetJumpArc(actor, world, _nodes[from], inferred, groundLayers, blockers,
+                    out JumpArc arc)) { continue; }
+                jump = inferred;
                 cost = arc.duration * actor.Motor.MoveSpeed;
                 return true;
             }
@@ -742,6 +768,7 @@ namespace Game.Runtime
                 && (!float.IsFinite(heightLimit) || heightDifference > heightLimit)) { return false; }
 
             // 上段の縁は、着地床のレイヤーが遮蔽の設定に含まれていない場合も検査する。
+            if (link.Generated) { blockers = blockers.value | groundLayers.value; }
             int landingLayer = 1 << landing.collider.gameObject.layer;
             bool checkLandingSurface = rise > k_FloorTolerance && (blockers.value & landingLayer) == 0;
 
