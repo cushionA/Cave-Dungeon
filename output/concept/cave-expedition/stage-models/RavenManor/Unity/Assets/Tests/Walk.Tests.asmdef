@@ -1,0 +1,1 @@
+{"name":"Walk.Tests","references":["UnityEngine.TestRunner","UnityEditor.TestRunner","Unity.InputSystem"],"precompiledReferences":["nunit.framework.dll"],"overrideReferences":true,"defineConstraints":["UNITY_INCLUDE_TESTS"]}
