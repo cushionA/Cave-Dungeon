@@ -124,7 +124,12 @@ namespace Game.Tests.EditMode
             public AIProgramRanges Ranges => ranges;
             public AIRuleRange GetRule(int index) => rules[index];
             public AICondition GetCondition(int index) => conditions[index];
-            public AITargetSelect GetTargetSelect(int index) => select;
+            public AITargetSelect GetTargetSelect(int index)
+            {
+                var value = select;
+                value.isDescending = index == 1;
+                return value;
+            }
             public bool CanSelectAction(int index, int targetHash) => false;
             public bool PassesChance(byte probability) => probability == 100;
             public int Count => hashes.Length;
@@ -204,11 +209,16 @@ namespace Game.Tests.EditMode
                     filter = new TargetFilter { includeSelf = true }, conditionType = AIConditionType.HpRatio,
                     compareOp = CompareOp.Less, operandA = i == rules.Length - 1 ? 90 : 10,
                 };
-                rules[i] = new AIRule { probability = 100, actionIndex = 0, conditions = new[] { condition } };
+                rules[i] = new AIRule { probability = 100, actionIndex = i == rules.Length - 1 ? 0 : 1,
+                    conditions = new[] { condition } };
             }
             var mode = new AICompiledMode(new AIMode
             {
-                targetRules = rules, targetSelects = new[] { new AITargetSelect { sortKey = TargetSortKey.Distance } },
+                targetRules = rules, targetSelects = new[]
+                {
+                    new AITargetSelect { sortKey = TargetSortKey.Distance },
+                    new AITargetSelect { sortKey = TargetSortKey.Distance, isDescending = true },
+                },
                 actionRules = Array.Empty<AIRule>(), actions = Array.Empty<ActionSlot>(), defaultActionIndex = -1,
             });
             var source = new AIObservationTestCapture(core.Data, core.Actors);
@@ -238,7 +248,7 @@ namespace Game.Tests.EditMode
             Probe("Observe", Capture);
             Probe("Copy", Copy);
             Probe("SyncDecision", Sync);
-            Probe(prefix + ".Run", () => job.Run(actors));
+            Probe("Job.Run", () => job.Run(actors));
             Probe(prefix + ".ScheduleComplete", Batch);
             for (int sample = 0; sample < 20; sample++)
             {
@@ -294,8 +304,18 @@ namespace Game.Tests.EditMode
             {
                 for (int i = 0; i < actors; i++)
                 {
-                    Assert.That(managed[i].targetHash, Is.InRange(1, candidates));
-                    Assert.AreNotEqual(i + 1, managed[i].targetHash);
+                    int nearest = 0;
+                    int distance = int.MaxValue;
+                    for (int j = 0; j < candidates; j++)
+                    {
+                        int dx = i % 10 - j % 10, dz = i / 10 - j / 10;
+                        int squared = dx * dx + dz * dz;
+                        if (i == j || squared >= distance) { continue; }
+                        distance = squared;
+                        nearest = j + 1;
+                    }
+                    Assert.AreEqual(nearest, managed[i].targetHash);
+                    Assert.AreEqual(0, managed[i].targetSelectIndex);
                     Assert.AreEqual(managed[i].targetHash, results[i].targetHash);
                     Assert.AreEqual(managed[i].targetSelectIndex, results[i].targetSelectIndex);
                     Assert.AreEqual(managed[i].actionIndex, results[i].actionIndex);
