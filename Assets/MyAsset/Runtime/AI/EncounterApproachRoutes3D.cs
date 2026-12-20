@@ -23,6 +23,8 @@ namespace Game.Runtime
         private const int k_JumpArcSamples = 16;
         private const float k_LandingTolerance = 0.24f;
         private const float k_FailedJumpCooldown = 1f;
+        private const float k_ClimbClearance = 0.12f;
+        private const float k_MaxClimbReach = 1.4f;
 
         internal readonly struct Decision
         {
@@ -129,6 +131,7 @@ namespace Game.Runtime
         private readonly Collider[] _overlaps = new Collider[8];
         private RaycastHit[] _landingArcHits = new RaycastHit[8];
         private long _observationTick;
+        private Route _forecast;
         private ActorRef _observedExternalKnight;
         private ulong _nextRouteId;
 
@@ -160,7 +163,7 @@ namespace Game.Runtime
                 if (motor != null)
                 {
                     motor.FinishDetachedEncounterJump(actor, route.arc.landing, route.arc.groundSpeed,
-                        route.flightDeadline, route.interrupted || !HasActiveLandingSurface(route));
+                        route.flightDeadline, route.interrupted || route.jumpSteps[route.next].ClimbOnly || !HasActiveLandingSurface(route));
                 }
             }
         }
@@ -191,6 +194,17 @@ namespace Game.Runtime
             bool investigateReport = false)
             => TryPrepare(actor, Observed(sighting, investigateReport),
                 AttackTargetRelation.Hostile, attackRange, waypoints, jumpLinks, groundLayers, blockers, null, false, out decision, out _);
+
+        internal float EstimateTravel(CharacterActor3D actor, in EncounterSighting3D sighting, float attackRange,
+            Transform[] waypoints, EncounterJumpLink3D[] jumpLinks, LayerMask groundLayers, LayerMask blockers)
+        {
+            // Comparing targets must not commit a path or change the active route's retry timer.
+            _forecast ??= new Route();
+            _forecast.target = default;
+            return TryPrepare(actor, Observed(sighting, false), AttackTargetRelation.Hostile, attackRange,
+                waypoints, jumpLinks, groundLayers, blockers, _forecast, false, out Decision decision, out _)
+                ? decision.TravelSeconds : float.PositiveInfinity;
+        }
 
         internal bool TryPrepareCandidate(CharacterActor3D actor, in EncounterSighting3D sighting, float attackRange,
             Transform[] waypoints, EncounterJumpLink3D[] jumpLinks, LayerMask groundLayers, LayerMask blockers,
@@ -522,6 +536,11 @@ namespace Game.Runtime
             route.airborne = true;
             route.interrupted = false;
             route.flightDeadline = Time.fixedTime + route.arc.duration + k_RetryDelay;
+            if (jump.ClimbOnly)
+            {
+                actor.Motor.SimulateClimbStep(route.arc.landing + Vector3.up * k_ClimbClearance);
+                return true;
+            }
             jumpPressed = true;
             direction = actor.Motor.EncounterJumpDirection(route.arc.landing, route.arc.groundSpeed, Time.fixedDeltaTime);
             return true;
@@ -564,7 +583,12 @@ namespace Game.Runtime
             // 指定床を失った後は、未確認の場所へ誘導せず鉛直移動だけを続ける。
             route.interrupted |= movementBlocked || !HasActiveLandingSurface(route) || Time.fixedTime >= route.flightDeadline
                 || (motor.Collisions & (CollisionFlags.Above | CollisionFlags.Sides)) != 0;
-            if (!route.interrupted)
+            if (route.jumpSteps[route.next].ClimbOnly)
+            {
+                route.interrupted |= motor.ClimbSpeed <= 0f;
+                if (!route.interrupted) { motor.SimulateClimbStep(route.arc.landing + Vector3.up * k_ClimbClearance); }
+            }
+            else if (!route.interrupted)
             {
                 direction = motor.EncounterJumpDirection(route.arc.landing, route.arc.groundSpeed, Time.fixedDeltaTime);
             }
@@ -727,6 +751,10 @@ namespace Game.Runtime
             float launch = motor.JumpLaunchSpeed;
             Vector3 horizontal = Horizontal(landing.point - start);
             float distance = horizontal.magnitude;
+            if (link.ClimbOnly)
+            {
+                return TryClimb(actor, world, start, landing, horizontal, distance, groundLayers | blockers, out arc);
+            }
             float discriminant = launch * launch - 2f * gravity * (landing.point.y - start.y);
             if (!(speed > 0f) || !(gravity > 0f) || !(launch > 0f) || !(distance > 0f) || !(discriminant > 0f)) { return false; }
             float duration = (launch + Mathf.Sqrt(discriminant)) / gravity;
@@ -756,6 +784,32 @@ namespace Game.Runtime
                 previous = point;
             }
             arc = new JumpArc(landing.point, duration, distance / travelTime);
+            return true;
+        }
+
+        private bool TryClimb(CharacterActor3D actor, PhysicsScene world, Vector3 start, RaycastHit landing,
+            Vector3 horizontal, float distance, LayerMask obstacles, out JumpArc arc)
+        {
+            arc = default;
+            float speed = actor.Motor.ClimbSpeed;
+            float rise = landing.point.y - start.y;
+            if (speed <= 0f || rise <= k_FloorTolerance || distance <= 0f || distance > k_MaxClimbReach) { return false; }
+            Vector3 direction = horizontal / distance;
+            Vector3 grip = start + Vector3.up * (rise - k_ClimbClearance);
+            if (!world.Raycast(grip, direction, out RaycastHit rim, distance, obstacles, QueryTriggerInteraction.Ignore)
+                || rim.collider != landing.collider) { return false; }
+
+            Bounds body = actor.Body.bounds;
+            float radius = Mathf.Min(body.extents.x, body.extents.z);
+            float lift = rise + k_ClimbClearance;
+            Capsule(start, radius, body.size.y, out Vector3 bottom, out Vector3 top);
+            Vector3 up = Vector3.up * lift;
+            if (world.CapsuleCast(bottom, top, radius, Vector3.up, out _, lift, obstacles, QueryTriggerInteraction.Ignore)
+                || world.CapsuleCast(bottom + up, top + up, radius, direction, out _, distance, obstacles, QueryTriggerInteraction.Ignore)
+                || !IsClearAt(world, landing.point, radius, body.size.y, obstacles, actor.Body)) { return false; }
+            float seconds = (lift + distance) / speed + Mathf.Sqrt(2f * k_ClimbClearance / actor.Motor.Gravity);
+            if (!float.IsFinite(seconds)) { return false; }
+            arc = new JumpArc(landing.point, seconds, 0f);
             return true;
         }
 

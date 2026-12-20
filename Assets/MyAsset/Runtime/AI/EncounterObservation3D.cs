@@ -26,6 +26,7 @@ namespace Game.Runtime
             public readonly Collider groundSurface;
             public readonly Vector3 forward;
             public readonly bool isNoisy;
+            public readonly float stunRemaining;
             public readonly PerceptionProfile perception;
 
             /// <summary>位置・胴の中心・接地面は空間情報の表から読む。射線の命中判定に使う胴のコライダーだけを物体から持つ。</summary>
@@ -43,6 +44,8 @@ namespace Game.Runtime
                 groundSurface = CaptureGround(ground, world);
                 forward = pose.HorizontalForward;
                 this.isNoisy = isNoisy;
+                stunRemaining = GameManager.Data.GetStatusEffects(actor.Hash).IsActive(StatusEffectId.Stun)
+                    ? GameManager.StatusEffects.Store.GetRemainingTime(actor.Hash, StatusEffectId.Stun) : 0f;
                 this.perception = perception;
             }
 
@@ -94,6 +97,10 @@ namespace Game.Runtime
         private bool _synced;
 
         public long Tick { get; private set; }
+        internal bool HasStun { get; private set; }
+
+        internal float StunRemaining(ActorRef target)
+            => _participants.TryGetValue(target, out Participant participant) ? participant.stunRemaining : 0f;
 
         /// <summary>実際の接触・被弾・明示指定の時点を保存する。次の観測で参加資格を確かめて共有する。</summary>
         internal bool ReportContact(CharacterActor3D observer, CharacterActor3D target, Scene encounterScope = default)
@@ -122,6 +129,7 @@ namespace Game.Runtime
 
         internal void ClearKnowledge()
         {
+            HasStun = false;
             _contacts.Clear();
             _participants.Clear();
             _allySightings.Clear();
@@ -137,6 +145,7 @@ namespace Game.Runtime
         {
             using ProfilerMarker.AutoScope sample = s_CaptureMarker.Auto();
             Tick++;
+            HasStun = false;
             _participants.Clear();
             _allySightings.Clear();
             _enemySightings.Clear();
@@ -154,6 +163,7 @@ namespace Game.Runtime
             if (!TryCollectParticipants(participants, encounterScope, spatial, sampleParticipants: true))
             {
                 // 番号を再利用する全行同期の前に、途中まで集めた参加者を捨てる。
+                HasStun = false;
                 _participants.Clear();
                 Mark(CaptureStep.SpatialBegin);
                 GameManager.SampleCharacterSpatial();
@@ -238,9 +248,11 @@ namespace Game.Runtime
                 Scene scope = encounterScope.IsValid() ? encounterScope : scene;
                 Game.Core.CharacterInfo definition = character.Definition;
                 PerceptionProfile perception = definition != null ? definition.perception : default;
-                _participants.Add(actor, new Participant(actor, faction, scene, scope, world, character.Body, pose, shape,
+                Participant participant = new(actor, faction, scene, scope, world, character.Body, pose, shape,
                     spatial.Surfaces.Resolve(motion.groundSurfaceId), PerceptionLogic.IsNoisy(motion.velocity, flags.ActState),
-                    perception));
+                    perception);
+                HasStun |= participant.stunRemaining > 0f;
+                _participants.Add(actor, participant);
             }
             return true;
         }

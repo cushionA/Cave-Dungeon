@@ -17484,6 +17484,169 @@
     }
   },
   {
+    "feature": "AICore_TerrainDecisionDataFlow",
+    "path": {
+      "key": "climb-native-3d-encounter-ledges",
+      "title": "登攀可能な個体が指定した縁を越えて攻撃する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.ApproachLinks",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs",
+          "symbol": "EncounterJumpLink3D.ClimbOnly",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.TryClimb",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.TryContinueJump",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulateClimbStep",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+      ],
+      "notes": "EncounterClimb_ で登攀だけが可能な個体の上段への着地と命中、跳躍のみの個体、頭上の障害物、登攀中の床の消失を確認する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "bac75b0ddbe19b6059387e3199f5388250c128a3f2f11861650e8b56884f120b",
+        "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs": "18d88384e12581af3ae5d4615b4f42e3d81914ae4e30bf22ae3467ab88eef7af",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "0235ba4cb85bbc6851febf8e87035914cf43959e433bb742cdbec54dc8bd209c",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "461bd6d3c637f7c1b5566e52dbb2d8c25272ac0e1d6de8c62f9ae9f40a1cf71f",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "1b0c56435af68aaa187aa1a2851d7f757ef50a322ec066b0c4aec93d647b6dbe"
+      }
+    }
+  },
+  {
+    "feature": "AICore_TerrainDecisionDataFlow",
+    "path": {
+      "key": "predict-native-3d-first-strike-before-stun-end",
+      "title": "初撃の見込みがスタン解除より早い標的を選ぶ",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.StunRemaining",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.FirstStrikeDelay",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.EstimateTravel",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIFirstStrikeTiming.CanLandBefore",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Interrupts.cs",
+          "symbol": "EncounterCombat3D.PreferReachableStun",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/AIObservationContextTests.cs",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+      ],
+      "notes": "FirstStrike_ で解除時刻と同時の初撃を除外する。接近、予備動作、前の攻撃の硬直を変えて、実際の攻撃が選んだ標的とスタン中の命中を確認する。弾が届く前に寿命を迎える場合は優先しない。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "bac75b0ddbe19b6059387e3199f5388250c128a3f2f11861650e8b56884f120b",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "29ec586e2b120283d5c4dc645ba9f3ba0907b294d25b87243a595efa56729a67",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "a3dc973a2ae9065ef50e8decc88a4d78a88360fc6f6c7dad2a203b10d16bb407",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "0235ba4cb85bbc6851febf8e87035914cf43959e433bb742cdbec54dc8bd209c",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "478f005c08243028856a5995b5353cbeb782183680948a33cec316aac2570da7",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Interrupts.cs": "c9957c0e8aa870a6299afb85bb3c51508b266f6445e751c7f369b8a2f5630bee",
+        "Assets/Tests/EditMode/AIObservationContextTests.cs": "cbf69111f06f606811ff0a0d2f1cff63c058ae759d4abe5aeb408f97e374511b",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "1b0c56435af68aaa187aa1a2851d7f757ef50a322ec066b0c4aec93d647b6dbe"
+      }
+    }
+  },
+  {
+    "feature": "AICore_TerrainDecisionDataFlow",
+    "path": {
+      "key": "delegate-native-3d-melee-interrupt",
+      "title": "護衛への妨害依頼と失敗時の引き継ぎ",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.FixedUpdate",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.CaptureTargetedMeleeWindups3D",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Interrupts.cs",
+          "symbol": "EncounterCombat3D.UpdateInterrupt",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.OnOrderDamage",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Interrupts.cs",
+          "symbol": "EncounterCombat3D.ContinueInterrupt",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs",
+          "symbol": "MissionAttackSlots3D.ReleaseMissedInterrupt",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Interrupts.cs",
+          "symbol": "EncounterCombat3D.TryInterruptStrike",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+      ],
+      "notes": "InterruptRequest_ で護衛が先に攻撃したことを確認し、命中、誤った対象への命中、長い後隙の空振り、中断、期限切れ、依頼主のスタンと復帰、集合号令の結果で依頼主が攻撃するかを確認する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "bac75b0ddbe19b6059387e3199f5388250c128a3f2f11861650e8b56884f120b",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "31664a1cc9c0404b1aeee2a1356952d4cbb9804cd038f22e26e04548fbff1f54",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Interrupts.cs": "c9957c0e8aa870a6299afb85bb3c51508b266f6445e751c7f369b8a2f5630bee",
+        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "3ce902ec3d288bf488acbbb188dc2e71ea4e75ece77ed1c56d3feb1da651d18a",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "1b0c56435af68aaa187aa1a2851d7f757ef50a322ec066b0c4aec93d647b6dbe"
+      }
+    }
+  },
+  {
     "feature": "ActionSystem_SharedExecution",
     "path": {
       "key": "reuse-native-3d-projectile-visuals-across-shots",

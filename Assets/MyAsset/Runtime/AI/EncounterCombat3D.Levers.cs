@@ -61,7 +61,7 @@ namespace Game.Runtime
                 _leverRetryAt[owner] = Time.fixedTime + k_LeverRetryDelay;
                 return false;
             }
-            EncounterJumpLink3D[] links = member.CanUseJumpLinks ? approachJumpLinks : null;
+            EncounterJumpLink3D[] links = ApproachLinks(member);
             if (!_approachRoutes.TryMoveToOperationPoint(actor, lever.OperationPosition, lever.OperationReach,
                 approachWaypoints, links, approachGroundLayers, obstructionLayers, out move, out jumpPressed, out bool arrived))
             {

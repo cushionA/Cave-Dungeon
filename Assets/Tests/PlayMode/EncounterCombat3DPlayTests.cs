@@ -2019,6 +2019,22 @@ namespace Game.Tests.PlayMode
             => TraverseDescent(maxDescent: 0.75f, blockLanding: true, expectCrossing: false);
 
         [UnityTest]
+        public IEnumerator EncounterClimb_WithoutJump_ReachesHighLedgeBeforeAttacking()
+            => TraverseAscent(2f, true, upperHeight: 1.7f, canUseJumpLinks: false, climb: true);
+
+        [UnityTest]
+        public IEnumerator EncounterClimb_JumperCannotUseClimbOnlyLink()
+            => TraverseAscent(2f, false, jumpHeight: 2.6f, climb: true, climbSpeed: 0f);
+
+        [UnityTest]
+        public IEnumerator EncounterClimb_RejectsBlockedHeadroom()
+            => TraverseAscent(2f, false, upperHeight: 1.7f, climb: true, ceiling: true);
+
+        [UnityTest]
+        public IEnumerator EncounterClimb_WhenLedgeDisappears_FallsBackToTheLowerFloor()
+            => TraverseAscent(2f, false, upperHeight: 1.7f, climb: true, disableSupportDuringFlight: true);
+
+        [UnityTest]
         public IEnumerator EncounterTraversal_WithAuthorizedAscent_LandsOnUpperBankAndHits()
             => TraverseAscent(maxAscent: 0.75f, expectCrossing: true);
 
@@ -2284,11 +2300,12 @@ namespace Game.Tests.PlayMode
 
         private IEnumerator TraverseAscent(float? maxAscent, bool expectCrossing, float jumpHeight = 1.15f,
             bool rimIntersectsArc = false, float upperHeight = 0.625f, bool canUseJumpLinks = true,
-            bool disableAuthoredSupport = false, bool disableSupportDuringFlight = false)
+            bool disableAuthoredSupport = false, bool disableSupportDuringFlight = false,
+            bool climb = false, float climbSpeed = 3f, bool ceiling = false)
         {
             const float lowerEdge = -0.75f;
             const float upperEnd = 4.75f;
-            float upperEdge = rimIntersectsArc ? -0.65f : 0.75f;
+            float upperEdge = rimIntersectsArc || climb ? -0.65f : 0.75f;
             BoxCollider lowerBank = Surface("Lower bank", new Vector3(-2.75f, -0.25f, 0f),
                 new Vector3(4f, 0.5f, 8f), Quaternion.identity);
             BoxCollider upperBank = Surface("Upper bank", new Vector3((upperEdge + upperEnd) * 0.5f, upperHeight - 0.25f, 0f),
@@ -2302,7 +2319,8 @@ namespace Game.Tests.PlayMode
             }
             float takeoffX = rimIntersectsArc ? -1.05f : -1.25f;
             Transform takeoff = At("Lower takeoff", new Vector3(takeoffX, 0f, 0f));
-            Transform landing = At("Upper landing", new Vector3(1.25f, upperHeight, 0f));
+            Transform landing = At("Upper landing", new Vector3(climb ? -0.15f : 1.25f, upperHeight, 0f));
+            if (ceiling) { Surface("Overhang", new Vector3(-1.25f, 2.1f, 0f), Vector3.one * 0.25f, Quaternion.identity); }
             CharacterActor3D knight = Actor("Knight", new Vector3(3.45f, upperHeight + 0.04f, 0f),
                 CharacterBelong.Ally, CharacterFeature.Player);
             CharacterActor3D fighter = Actor("Fighter", new Vector3(-3.45f, 0.04f, 0f), CharacterBelong.Enemy, CharacterFeature.Minion);
@@ -2310,6 +2328,7 @@ namespace Game.Tests.PlayMode
             fighter.gameObject.layer = LayerMask.NameToLayer("Enemy");
             Set(fighter.Motor, "moveSpeed", 6f);
             Set(fighter.Motor, "jumpHeight", jumpHeight);
+            if (climb) { Set(fighter.Motor, "climbSpeed", climbSpeed); }
             LayerMask ground = LayerMask.GetMask("Ground");
             EncounterCombat3D encounter = new GameObject("Ascending link encounter").AddComponent<EncounterCombat3D>();
             Set(encounter, "knight", knight);
@@ -2317,7 +2336,7 @@ namespace Game.Tests.PlayMode
             Set(encounter, "approachGroundLayers", ground);
             Set(encounter, "approachWaypoints", new[] { takeoff, landing });
             EncounterJumpLink3D link = maxAscent.HasValue
-                ? new EncounterJumpLink3D(takeoff, landing, linkedSupport, maxAscent: maxAscent.Value)
+                ? new EncounterJumpLink3D(takeoff, landing, linkedSupport, maxAscent: maxAscent.Value, climbOnly: climb)
                 : new EncounterJumpLink3D(takeoff, landing, linkedSupport);
             Set(encounter, "approachJumpLinks", new[] { link });
             EncounterCombatant3D member = fighter.gameObject.AddComponent<EncounterCombatant3D>();
@@ -2345,6 +2364,12 @@ namespace Game.Tests.PlayMode
             for (int step = 0; step < 125 && GameManager.Data.GetVitals(knightHash).currentHp == fullHp; step++)
             {
                 yield return new WaitForFixedUpdate();
+                if (climb && !removedSupport && fighter.Motor.FeetPosition.y > 0.2f
+                    && fighter.Motor.FeetPosition.y < upperHeight - 0.1f)
+                {
+                    Assert.Less(fighter.Motor.FeetPosition.x, lowerEdge);
+                    Assert.LessOrEqual(fighter.Motor.Velocity.y, climbSpeed + 0.01f);
+                }
                 jumped |= !fighter.Motor.IsGrounded && fighter.Motor.FeetPosition.y > 0.2f;
                 if (disableSupportDuringFlight && jumped && !removedSupport)
                 {
@@ -2705,6 +2730,198 @@ namespace Game.Tests.PlayMode
             Set(member, "prefersFrontStation", true);
             Set(member, "assignmentPriority", priority);
             return member;
+        }
+
+        public enum StrikeWindow { Open, WithRoute, TooFar, SlowSwing, Recovering, Shot, ShortLivedShot }
+
+        private static readonly StrikeWindow[] StrikeWindows =
+            { StrikeWindow.Open, StrikeWindow.WithRoute, StrikeWindow.TooFar, StrikeWindow.SlowSwing, StrikeWindow.Recovering,
+                StrikeWindow.Shot, StrikeWindow.ShortLivedShot };
+
+        [UnityTest]
+        public IEnumerator FirstStrike_ApproachesOnlyIfHitPrecedesStunEnd([ValueSource(nameof(StrikeWindows))] StrikeWindow window)
+        {
+            Surface("Floor", Vector3.down * 0.5f, new Vector3(18f, 1f, 18f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Near", new Vector3(1.2f, 0.04f, 0f), CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D stunned = Actor("Stunned", new Vector3(0f, 0.04f, window == StrikeWindow.TooFar ? 6f : 2.4f),
+                CharacterBelong.Ally, CharacterFeature.Summon);
+            knight.gameObject.layer = stunned.gameObject.layer = LayerMask.NameToLayer("Player");
+            CharacterActor3D attacker = Actor("Attacker", Vector3.up * 0.04f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            EncounterCombat3D battle = new GameObject("Timed attack").AddComponent<EncounterCombat3D>();
+            attacker.Definition.perception = new PerceptionProfile(12f, 360f, 0f);
+            if (window == StrikeWindow.WithRoute)
+            {
+                Set(battle, "approachWaypoints", new[] { At("Approach", Vector3.forward) });
+                Set(battle, "approachGroundLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            }
+            Set(battle, "knight", knight);
+            Set(battle, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            EncounterCombatant3D member = attacker.gameObject.AddComponent<EncounterCombatant3D>();
+            Set(member, "attackRange", 1.5f);
+            Assert.IsTrue(battle.Register(member));
+            Assert.IsTrue(battle.Register(Member(stunned, 1)));
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(battle.ReportContact(attacker, knight));
+            Assert.IsTrue(battle.ReportContact(attacker, stunned));
+            AttackInfo strike = CreateMeleeAttack();
+            if (window == StrikeWindow.SlowSwing) { strike.motion.info.preMotionDuration = 0.65f; }
+            if (window is StrikeWindow.Shot or StrikeWindow.ShortLivedShot)
+            {
+                Set(member, "attackRange", 4f);
+                strike.attack3D.shape = AttackShape3D.Projectile;
+                strike.attack3D.projectileRadius = 0.06f;
+                strike.attack3D.localCenter = new Vector3(0f, 0.8f, 0.15f);
+                strike.projectileInfo = new ProjectileInfo
+                {
+                    hasProjectile = true, trajectory = BulletMoveType.Straight, speed = 8f,
+                    lifetime = window == StrikeWindow.ShortLivedShot ? 0.16f : 1f,
+                };
+            }
+            long prior = 0;
+            if (window == StrikeWindow.Recovering)
+            {
+                AttackInfo previous = CreateMeleeAttack();
+                previous.attack3D.localCenter = Vector3.up * 6f;
+                Assert.IsTrue(GameManager.Actions.Execute3D(attacker, previous, knight.Actor, out prior));
+                Assert.That(GameManager.Actions.FirstStrikeDelay(attacker.Actor.Hash), Is.EqualTo(0.45f).Within(0.001f));
+            }
+            Set(member, "attack", strike);
+            Assert.IsTrue(GameManager.StatusEffects.Apply(stunned.Actor.Hash,
+                new StatusEffectInfo { effect = StatusEffectId.Stun, duration = 0.6f }));
+            bool hitDuringStun = false;
+            using System.IDisposable listener = GameManager.Events.OnDamageDealt.Subscribe(damage =>
+            {
+                if (damage.result.attackerRef == attacker.Actor && damage.result.defenderRef == stunned.Actor
+                    && damage.result.totalDamage > 0 && GameManager.StatusEffects.Store.GetRemainingTime(stunned.Actor.Hash,
+                        StatusEffectId.Stun) > 0f) { hitDuringStun = true; }
+            });
+            for (int step = 0; step < 50; step++)
+            {
+                yield return new WaitForFixedUpdate();
+                if (!GameManager.Actions.Execution.GetPrimary(attacker.Actor.Hash, out ActionExecution started)
+                    || started.instanceId == prior) { continue; }
+                bool ready = window is StrikeWindow.Open or StrikeWindow.WithRoute or StrikeWindow.Shot;
+                Assert.AreEqual(ready ? stunned.Actor : knight.Actor, started.targetRef);
+                if (ready)
+                {
+                    for (int i = 0; i < 30 && !hitDuringStun; i++) { yield return new WaitForFixedUpdate(); }
+                    Assert.IsTrue(hitDuringStun);
+                }
+                yield break;
+            }
+            Assert.Fail("No first strike");
+        }
+
+        public enum InterruptResult { Miss, Timeout, Cancel, Hit, WrongTarget, Rally, CallerStunned }
+
+        private static readonly InterruptResult[] InterruptResults =
+            { InterruptResult.Miss, InterruptResult.Timeout, InterruptResult.Cancel, InterruptResult.Hit,
+                InterruptResult.WrongTarget, InterruptResult.Rally, InterruptResult.CallerStunned };
+
+        [UnityTest]
+        public IEnumerator InterruptRequest_BindsGuardStrikeAndTakesOverOnFailure(
+            [ValueSource(nameof(InterruptResults))] InterruptResult result)
+        {
+            Surface("Floor", Vector3.down * 0.5f, new Vector3(14f, 1f, 14f), Quaternion.identity);
+            CharacterActor3D knight = Actor("Threat", new Vector3(0f, 0.04f, 1.2f), CharacterBelong.Ally, CharacterFeature.Player);
+            knight.gameObject.layer = LayerMask.NameToLayer("Player");
+            knight.transform.rotation = Quaternion.LookRotation(Vector3.back);
+            CharacterActor3D caller = Actor("Caller", Vector3.up * 0.04f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            CharacterActor3D helper = Actor("Guard", new Vector3(1.1f, 0.04f, 1.2f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            caller.gameObject.layer = helper.gameObject.layer = LayerMask.NameToLayer("Enemy");
+            EncounterCombat3D battle = new GameObject("Interrupt").AddComponent<EncounterCombat3D>();
+            caller.Definition.perception = new PerceptionProfile(12f, 360f, 0f);
+            Set(battle, "enemyCommander", caller);
+            CharacterActor3D other = null;
+            if (result == InterruptResult.WrongTarget)
+            {
+                other = Actor("Bystander", new Vector3(1.1f, 0.04f, 2.45f), CharacterBelong.Ally, CharacterFeature.Summon);
+                other.gameObject.layer = LayerMask.NameToLayer("Player");
+            }
+            Set(battle, "knight", knight);
+            Set(battle, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            EncounterCombatant3D requester = Member(caller, 0);
+            EncounterCombatant3D guard = Member(helper, 1);
+            Set(battle, "interruptRequester", requester);
+            Set(battle, "interruptGuard", guard);
+            Set(battle, "interruptTimeout", result == InterruptResult.Timeout ? 0.08f : 0.9f);
+            Assert.IsTrue(battle.Register(requester));
+            Assert.IsTrue(battle.Register(guard));
+            if (result == InterruptResult.CallerStunned)
+            {
+                CharacterActor3D nearer = Actor("Nearer", new Vector3(-0.95f, 0.04f, 0f),
+                    CharacterBelong.Ally, CharacterFeature.Summon);
+                nearer.gameObject.layer = LayerMask.NameToLayer("Player");
+                Assert.IsTrue(battle.Register(Member(nearer, 2)));
+            }
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(battle.ReportContact(caller, knight));
+            Assert.IsTrue(battle.ReportContact(helper, knight));
+            AttackInfo guardStrike = CreateMeleeAttack();
+            if (result == InterruptResult.Miss)
+            {
+                guardStrike.attack3D.localCenter = Vector3.up * 6f;
+                guardStrike.motion.info.recoveryDuration = 1.5f;
+            }
+            if (result == InterruptResult.WrongTarget)
+            {
+                guardStrike.attack3D.localCenter = new Vector3(1.25f, 0.8f, 0f);
+                guardStrike.attack3D.halfExtents = Vector3.one * 0.4f;
+            }
+            if (result == InterruptResult.Timeout) { guardStrike.motion.info.preMotionDuration = 0.45f; }
+            Set(guard, "attack", guardStrike);
+            Set(requester, "attack", CreateMeleeAttack());
+            AttackInfo threat = CreateMeleeAttack();
+            threat.motion.info.preMotionDuration = 1.5f;
+            threat.attack3D.targetLayers = LayerMask.GetMask("Enemy");
+            GameActionRuntime actions = GameManager.Actions;
+            Assert.IsTrue(actions.Execute3D(knight, threat, caller.Actor, out long incoming));
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(actions.Execution.GetPrimary(helper.Actor.Hash, out ActionExecution delegated), "Guard must attack first");
+            Assert.AreEqual(knight.Actor, delegated.targetRef);
+            Assert.IsFalse(actions.IsPrimaryExecuting(caller.Actor.Hash));
+            ActorRef struck = default;
+            using System.IDisposable listener = GameManager.Events.OnDamageDealt.Subscribe(damage =>
+            {
+                if (damage.result.actionInstanceId == delegated.instanceId && damage.result.totalDamage > 0)
+                { struck = damage.result.defenderRef; }
+            });
+            if (result == InterruptResult.Rally)
+            {
+                Assert.IsTrue(battle.TryIssue(caller, FieldOrderIssuer.EnemyCommander, BroadcastAction.Rally));
+                Assert.IsTrue(actions.Execution.Cancel(delegated.instanceId, true));
+                yield return new WaitForFixedUpdate();
+                Assert.IsFalse(actions.IsPrimaryExecuting(caller.Actor.Hash));
+                Assert.IsFalse(actions.IsPrimaryExecuting(helper.Actor.Hash));
+                yield break;
+            }
+            if (result == InterruptResult.CallerStunned)
+            {
+                Assert.IsTrue(GameManager.StatusEffects.Apply(caller.Actor.Hash,
+                    new StatusEffectInfo { effect = StatusEffectId.Stun, duration = 0.14f }));
+            }
+            if (result is InterruptResult.Cancel or InterruptResult.CallerStunned)
+            { Assert.IsTrue(actions.Execution.Cancel(delegated.instanceId, true)); }
+            int ticks = result == InterruptResult.Timeout ? 10 : 32;
+            for (int i = 0; i < ticks; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                if (result == InterruptResult.Hit && !actions.Execution.TryGetInstance(incoming, out _)) { break; }
+                if (!actions.Execution.GetPrimary(caller.Actor.Hash, out ActionExecution takeover)) { continue; }
+                Assert.AreNotEqual(InterruptResult.Hit, result);
+                if (result == InterruptResult.WrongTarget) { Assert.AreEqual(other.Actor, struck); }
+                Assert.AreEqual(knight.Actor, takeover.targetRef);
+                bool recovering = actions.Execution.TryGetInstance(delegated.instanceId, out ActionExecution remaining);
+                if (result is InterruptResult.Miss or InterruptResult.WrongTarget)
+                {
+                    Assert.IsTrue(recovering);
+                    Assert.AreEqual(AnimationPhase.Recovery, remaining.phase);
+                }
+                else { Assert.IsFalse(recovering); }
+                yield break;
+            }
+            Assert.AreEqual(InterruptResult.Hit, result);
+            Assert.AreEqual(knight.Actor, struck);
         }
 
         private AttackInfo CreateMeleeAttack()

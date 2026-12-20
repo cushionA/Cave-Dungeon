@@ -4,6 +4,17 @@ using UnityEngine;
 
 namespace Game.Core
 {
+    public static class AIFirstStrikeTiming
+    {
+        public static bool CanLandBefore(float recovery, float approach, float windup, float flight,
+            float remaining, out float seconds)
+        {
+            seconds = recovery + approach + windup + flight;
+            return recovery >= 0f && approach >= 0f && windup >= 0f && flight >= 0f
+                && float.IsFinite(remaining) && seconds < remaining;
+        }
+    }
+
     /// <summary>AIが同じtickで読む値だけを捕捉する。SoAへの参照や戦闘定義全体を保持しない。</summary>
     public readonly struct AIActorObservation
     {
