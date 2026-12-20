@@ -28,7 +28,13 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator ExplorationLever_GroupDriveInterruptsSisterOnTheWay() => InterruptLever(true);
 
-        private IEnumerator InterruptLever(bool group)
+        [UnityTest]
+        public IEnumerator ExplorationLever_RallyInFlightCancelsOperationAndKeepsLanding() => InterruptLever(false, true);
+
+        [UnityTest]
+        public IEnumerator ExplorationLever_GroupDriveInFlightCancelsOperationAndKeepsLanding() => InterruptLever(true, true);
+
+        private IEnumerator InterruptLever(bool group, bool airborne = false)
         {
             var knight = CreateCharacter("Knight", new Vector3(-4f, .04f, -4f), CharacterFeature.Player);
             knight.gameObject.SetActive(true);
@@ -49,7 +55,22 @@ namespace Game.Tests.PlayMode
             SetSerializedField(prop, "hitCollider", barrel);
             SetSerializedField(prop, "blastRadius", 1.2f);
             SetSerializedField(prop, "blastDamage", 60);
+            int initialHp = GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp;
             var point = new Vector3(4f, 0f, -4f);
+            BoxCollider landing = null;
+            if (airborne)
+            {
+                _floor.size = new Vector3(18f, .5f, 14f);
+                _floor.transform.position = new Vector3(-7.5f, -.25f, 0f);
+                landing = CreateBox("Lever platform", new Vector3(5f, .375f, -4f), new Vector3(4f, .5f, 4f));
+                landing.gameObject.layer = _floor.gameObject.layer;
+                var start = NewObject("Takeoff", new Vector3(1f, 0f, -4f)).transform;
+                var end = NewObject("Landing", new Vector3(3.5f, .625f, -4f)).transform;
+                SetSerializedField(companion, "leverWaypoints", new[] { start, end });
+                SetSerializedField(companion, "leverJumpLinks", new[] { new EncounterJumpLink3D(start, end, landing, maxAscent: .75f) });
+                SetSerializedField(sister.Motor, "moveSpeed", 6f);
+                point = new Vector3(4.5f, .625f, -4f);
+            }
             var lever = CompanionController3DPlayTests.CreateLever(point, point, prop);
             SceneManager.MoveGameObjectToScene(lever.gameObject, _room);
             SetSerializedField(companion, "levers", new[] { lever });
@@ -58,6 +79,12 @@ namespace Game.Tests.PlayMode
             Physics.SyncTransforms();
             GameManager.Instance.enabled = true;
             for (int i = 0; i < 60 && sister.transform.position.x < .4f; i++) { yield return new WaitForFixedUpdate(); }
+            if (airborne)
+            {
+                for (int i = 0; i < 60 && sister.Motor.FeetPosition.y < .25f; i++) { yield return new WaitForFixedUpdate(); }
+                Assert.IsFalse(sister.Motor.IsGrounded);
+                Assert.GreaterOrEqual(sister.Motor.FeetPosition.y, .25f);
+            }
             var tactics = (CompanionTactics3D)typeof(CompanionController3D).GetField("_tactics",
                 BindingFlags.Instance | BindingFlags.NonPublic).GetValue(companion);
             Assert.AreSame(lever, tactics.CurrentLever);
@@ -69,6 +96,18 @@ namespace Game.Tests.PlayMode
                 Assert.IsTrue(encounter.Drives(sister));
             }
             else { Assert.IsTrue(_deployment.TryIssueExplorationOrder(knight, BroadcastAction.Rally)); }
+            if (airborne)
+            {
+                for (int i = 0; i < 70 && !sister.Motor.IsGrounded; i++)
+                {
+                    yield return new WaitForFixedUpdate();
+                    Assert.IsNull(tactics.CurrentLever);
+                    Assert.IsFalse(lever.HasBeenPulled);
+                }
+                Assert.AreSame(landing, sister.Motor.Ground.Surface);
+                Assert.AreEqual(initialHp, GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp);
+                yield break;
+            }
             for (int i = 0; i < 12; i++)
             {
                 yield return new WaitForFixedUpdate();

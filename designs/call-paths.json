@@ -10899,6 +10899,11 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.FinishDetachedEncounterJump",
+          "kind": "write"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/World/Lever3D.cs",
           "symbol": "Lever3D.CountActorsInBlast / TryPull",
           "kind": "update"
@@ -10910,10 +10915,10 @@
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs"
       ],
-      "notes": "#327。Levers を設定したシスターだけ戦術画面に「レバーを引く」が出る。選んだ敵が爆風に入り、シスターの陣営が入らないレバーの操作地点へ向かい、着いたら確かめて引く。条件を満たすレバーがなければ次のルールへ進む。Unity 6000.7.0f1 の PlayMode で、敵だけが爆風に入ると操作地点まで歩いて引き、味方も入ると防御へ切り替わることを確認した（#397）。\n#414 Windows / Unity 6000.7.0f1。シスターは跳躍で上段のレバーに届く。操作地点へ向かう途中で集合・集団戦に移ると行動を中断する。",
+      "notes": "#327。Levers を設定したシスターだけ戦術画面に「レバーを引く」が出る。選んだ敵が爆風に入り、シスターの陣営が入らないレバーの操作地点へ向かい、着いたら確かめて引く。条件を満たすレバーがなければ次のルールへ進む。Unity 6000.7.0f1 の PlayMode で、敵だけが爆風に入ると操作地点まで歩いて引き、味方も入ると防御へ切り替わることを確認した（#397）。\n#414 Windows / Unity 6000.7.0f1。シスターは跳躍で上段のレバーに届く。操作地点へ向かう途中で集合・集団戦に移ると行動を中断する。\n#327 空中の集合ではレバー操作だけを中止し、指定床まで跳躍を続ける。集団戦へ切り替わった場合は移動を CharacterMotor3D に渡し、着地まで通常の集団移動を保留する。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/CompanionController3D.Levers.cs": "855fa2aa316b842c3cd630ebd55e18d99d786382224562f269d5014b8fc1bb68",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "4660ab79071b7b240945bf0988a1b3a9dd1da20b9fd095f27c78195600d52103",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "8f3513fb607d177d17a8ccfc217c0f042114914ca2b3566908001026332f8236",
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.Levers.cs": "84581903342555bfd7583bcb7cb588c27f4b8d5b6013b21cf3ad55c32e2ce613",
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "90c2294bbc9ca1eebc675d7628b3d274c24c68dc1ef4ac3da9f1bd175bcba581",
         "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "149ca471cfff9adf137be2410d49c216abde35b5cdf73252edcef5d60f4bb2ec",
@@ -10922,7 +10927,8 @@
         "Assets/Tests/EditMode/ActionCommandTests.cs": "70cee33aeb895e91a08d122bdcca22516ed42147601db6934a5e00bea8a76ada",
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "9b813477f9879fe29cfc7fca9dadc269e3e3be172f687f1c5b6eb25da95634e1",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.Levers.cs": "b4d0a259ebf6a1d129a8c265bed76d754299a38160778fa60fb3db73d3b2007a",
-        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "22f34116b218f51a8dcea240b117f79414456f82a1186b17ce5f00be86f7b894"
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "41a334b8725a6921478e59c3b604cb9b409b051688e4f9c7b74974af6ebd5b56",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "43bbbcf98f5d5855138e5dcc52024133bbd4dfa7757ee39c0ac5c1c6604cade8"
       }
     }
   },
