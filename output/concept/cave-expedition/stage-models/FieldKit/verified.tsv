@@ -1,0 +1,8 @@
+model	width_m	depth_m	height_m	triangles_total	check
+MineLever	0.66	0.8872322	0.9994724	2084	Off-On-Off OK
+PowderCask	0.904	0.9039999	1.265575	3376	spark and body OK
+CaskDebris	1.532958	1.619553	0.3893502	1764	surface
+WallKickSeal	0.366055	0.05200004	0.3660549	296	surface
+WallKickScuff	0.6878555	0.003500092	0.7827452	1072	surface
+MineCrossbow	0.8140751	0.8359999	0.2719053	2422	loaded-unloaded OK
+ShortBolt	0.06	0.4739999	0.03533388	214	surface
