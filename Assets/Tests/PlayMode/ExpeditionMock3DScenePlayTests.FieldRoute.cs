@@ -7,6 +7,7 @@ using Game.Runtime;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
@@ -106,15 +107,14 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator FieldRoute_MouseLookLeavesThePointerFreeWithAlt()
         {
-            _pickupDevices = new ProjectWideInputTestFixture();
-            _pickupDevices.Setup();
-            var keyboard = InputSystem.AddDevice<Keyboard>();
-            var mouse = InputSystem.AddDevice<Mouse>();
+            // 画面をまたぐ共有アクションの参照先を保つため、入力システム全体を入れ替えない。
+            using var routing = new ModalTestInput();
+            var keyboard = AddDeviceBeforeLoad<Keyboard>();
+            var mouse = AddDeviceBeforeLoad<Mouse>();
             yield return LoadMock(makeActive: true);
             var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
-            ConfigurePickupKeyboard(knight, keyboard, mouse);
             var input = knight.GetComponent<PlayerInput>();
-            input.actions.FindAction("Player/Look", true).Enable();
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
             yield return new WaitForFixedUpdate();
             yield return null;
             var view = input.camera.transform;
@@ -127,35 +127,30 @@ namespace Game.Tests.PlayMode
             yield return null;
             Assert.Greater(Quaternion.Angle(view.rotation, start), 10f);
             var frozen = view.rotation;
-            _pickupDevices.Press(keyboard.leftAltKey);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.LeftAlt));
             InputSystem.QueueDeltaStateEvent(mouse.delta, new Vector2(-120, 45));
             InputSystem.Update();
             yield return null;
             yield return null;
             Assert.Less(Quaternion.Angle(view.rotation, frozen), .1f);
-            _pickupDevices.Release(keyboard.leftAltKey);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            InputSystem.Update();
         }
 
         [UnityTest]
         public IEnumerator FieldRoute_RightStickOrbitsInGameplayAndStopsInUi()
         {
-            _pickupDevices = new ProjectWideInputTestFixture();
-            _pickupDevices.Setup();
-            var pad = InputSystem.AddDevice<Gamepad>();
+            using var routing = new ModalTestInput();
+            var pad = AddDeviceBeforeLoad<Gamepad>();
             yield return LoadMock(makeActive: true);
             var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
             var input = knight.GetComponent<PlayerInput>();
-            Find<UnityEngine.InputSystem.UI.InputSystemUIInputModule>("Expedition UI Events").enabled = false;
-            _pickupActions = InputActionAsset.FromJson(input.actions.ToJson());
-            input.actions = _pickupActions;
-            input.neverAutoSwitchControlSchemes = true;
             input.SwitchCurrentControlScheme("Gamepad", pad);
-            _pickupDevices.ScheduleFocusChangedEvent(true);
             yield return new WaitForFixedUpdate();
             yield return null;
             var view = input.camera.transform;
             var start = view.rotation;
-            _pickupDevices.Set(pad.rightStick, Vector2.right, queueEventOnly: true);
+            InputSystem.QueueStateEvent(pad, new GamepadState { rightStick = Vector2.right });
             InputSystem.Update();
             Assert.Greater(knight.GetComponent<PlayerCharacterInput3D>().ReadCameraLook(out _).x, 0,
                 $"map {input.currentActionMap} control {input.actions["Player/Look"].activeControl}");
@@ -165,7 +160,8 @@ namespace Game.Tests.PlayMode
             var frozen = view.rotation;
             yield return new WaitForSeconds(.12f);
             Assert.Less(Quaternion.Angle(view.rotation, frozen), .1f);
-            _pickupDevices.Set(pad.rightStick, Vector2.zero);
+            InputSystem.QueueStateEvent(pad, new GamepadState());
+            InputSystem.Update();
         }
 
         [UnityTest]
