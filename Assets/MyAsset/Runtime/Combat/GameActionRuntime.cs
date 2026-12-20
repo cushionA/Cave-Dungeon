@@ -219,6 +219,24 @@ namespace Game.Runtime
             return false;
         }
 
+        internal float FirstStrikeDelay(int owner)
+        {
+            Execution.CopyActive(owner, _active);
+            float delay = 0f;
+            foreach (ActionExecution current in _active)
+            {
+                ActionDefinitionSnapshot action = current.definition;
+                if (action.motionOnly || (action.resources & (ActionResources.Hands | ActionResources.HorizontalMovement)) == 0)
+                { continue; }
+                if (action.endMode != ActionEndMode.Timed || (current.holdForCharge && !current.released))
+                { return float.PositiveInfinity; }
+                float duration = action.durationMode == ActionDurationMode.Fixed ? action.duration
+                    : action.anticipationDuration + action.activeDuration + action.recoveryDuration;
+                delay = Mathf.Max(delay, duration - current.elapsed);
+            }
+            return delay;
+        }
+
         public bool IsMovementBlocked(int owner)
         {
             Execution.CopyActive(owner, _active);

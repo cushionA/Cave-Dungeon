@@ -102,7 +102,7 @@ namespace Game.Runtime
         [SerializeField] private SpeciesPrefab[] speciesPrefabs = Array.Empty<SpeciesPrefab>();
         [SerializeField] private Transform[] deploymentPoints = Array.Empty<Transform>();
         [SerializeField] private LayerMask obstructionLayers = Physics.DefaultRaycastLayers;
-        [SerializeField] private EncounterCombat3D encounter;
+        [SerializeField] private EncounterCombat3D[] encounters = Array.Empty<EncounterCombat3D>();
         [SerializeField, Tooltip("探索の会話から、現在の通常編成で死亡した個体だけを補充する。")]
         private bool refillCasualties;
         [SerializeField] private CharacterActor3D explorationLeader;
@@ -169,7 +169,7 @@ namespace Game.Runtime
                 if (flags.IsVanished || flags.ActState == ActState.Dead || flags.Belong != CharacterBelong.Ally) { continue; }
 
                 EncounterApproachRoutes3D routes = group.followRoutes;
-                bool encounterOwnsMovement = actor.Motor.IsFinishingEncounterJump || (encounter != null && encounter.Drives(actor));
+                bool encounterOwnsMovement = actor.Motor.IsFinishingEncounterJump || IsInEncounter(actor);
                 if (routes != null && encounterOwnsMovement)
                 {
                     routes.Remove(actor.Actor);
@@ -384,7 +384,10 @@ namespace Game.Runtime
                 if (count > deploymentPoints.Length || count > GameManager.Data.MaxCapacity - GameManager.Data.Count) { return false; }
 
                 Scene scene = gameObject.scene;
-                if (encounter != null && encounter.gameObject.scene != scene) { return false; }
+                foreach (var encounter in encounters)
+                {
+                    if (encounter == null || encounter.gameObject.scene != scene) { return false; }
+                }
                 List<Placement> placements = new List<Placement>(count);
                 if (!TryPlanPlacements(scene, requested, placements)) { return false; }
 
@@ -411,10 +414,10 @@ namespace Game.Runtime
                 foreach ((CharacterActor3D actor, string _) in pending.units)
                 {
                     if (!IsLive(actor) || !CanSummon() || _revision != revision) { return false; }
-                    if (encounter != null && actor.TryGetComponent(out EncounterCombatant3D combatant)
-                        && !encounter.Register(combatant))
+                    if (!actor.TryGetComponent(out EncounterCombatant3D combatant)) { continue; }
+                    foreach (var encounter in encounters)
                     {
-                        return false;
+                        if (!encounter.Register(combatant)) { return false; }
                     }
                 }
 
@@ -458,7 +461,7 @@ namespace Game.Runtime
 
         private bool CanRefill(Deployment group, SaveManager saves, IReadOnlyList<ExpeditionSquad.Selection> selections)
         {
-            if (!refillCasualties || (group.casualties == null || group.casualties.Count == 0) || encounter != null || _reinforcements != null
+            if (!refillCasualties || (group.casualties == null || group.casualties.Count == 0) || encounters.Length != 0 || _reinforcements != null
                 || group.root == null || !group.root.activeInHierarchy || !ReferenceEquals(saves, GameManager.Saves)
                 || saves.IsApplyingLoad || saves.ActiveSlotIndex != group.slot || group.cycle != GameManager.Playthrough?.CycleNumber
                 || !MatchesConfirmedSelection(group.confirmedSelection, selections)) { return false; }
@@ -662,11 +665,21 @@ namespace Game.Runtime
             Destroy(dismissed.root);
         }
 
+        private bool IsInEncounter(CharacterActor3D actor)
+        {
+            foreach (var encounter in encounters)
+            {
+                if (encounter != null && encounter.Drives(actor)) { return true; }
+            }
+            return false;
+        }
+
         private void LeaveEncounter(CharacterActor3D actor)
         {
-            if (encounter != null && actor.TryGetComponent(out EncounterCombatant3D combatant))
+            if (!actor.TryGetComponent(out EncounterCombatant3D combatant)) { return; }
+            foreach (var encounter in encounters)
             {
-                encounter.Unregister(combatant);
+                if (encounter != null) { encounter.Unregister(combatant); }
             }
         }
 
@@ -716,7 +729,7 @@ namespace Game.Runtime
             speciesPrefabs = prefabs;
             deploymentPoints = points;
             obstructionLayers = blockers;
-            encounter = coordinator;
+            encounters = coordinator == null ? Array.Empty<EncounterCombat3D>() : new[] { coordinator };
             explorationLeader = leader;
         }
 #endif

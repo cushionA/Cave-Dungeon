@@ -7,7 +7,7 @@ using Newtonsoft.Json.Linq;
 namespace Game.Core
 {
     /// <summary>出撃時に選び直せる召喚デッキを、通常編成と別に保持する。</summary>
-    public sealed class ExpeditionDeckPresets : ISaveableWithMissingEntry
+    public sealed class ExpeditionDeckPresets : ISaveableWithMissingEntry, ISaveableWithOwnedSnapshot
     {
         private readonly ExpeditionSquad _squad;
         private readonly IReadOnlyList<ExpeditionSquad.Selection>[] _slots;

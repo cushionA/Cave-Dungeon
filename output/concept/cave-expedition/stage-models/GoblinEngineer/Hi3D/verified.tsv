@@ -1,0 +1,3 @@
+prefab	unity	human	valid	bones	triangles	height_m	unweighted	posed_vertices	pack	cycle	stride_m	min_y_m	max_y_m
+GoblinEngineer	6000.7.0f1	True	True	22	59999	1.619808	0	11773	False	Idle-Walk-Idle	0.3671142	-0.0004407047	0.001441839
+EngineerChief	6000.7.0f1	True	True	22	59999	1.619808	0	11773	True	Idle-Walk-Idle	0.3671142	-0.0004407047	0.001441839

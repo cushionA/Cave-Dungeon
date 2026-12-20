@@ -36,7 +36,7 @@ namespace Game.Tests.PlayMode
         [UnityTearDown]
         public IEnumerator UnloadMock()
         {
-            foreach (string path in new[] { k_PassageA, k_PassageB })
+            foreach (string path in new[] { k_Grotto, k_PassageA, k_PassageB })
             {
                 Scene passage = SceneManager.GetSceneByPath(path);
                 if (passage.isLoaded) { yield return SceneManager.UnloadSceneAsync(passage); }
@@ -1744,6 +1744,12 @@ namespace Game.Tests.PlayMode
                     yield return new WaitForFixedUpdate();
                 }
                 Assert.IsFalse(actions.Execution.TryGetInstance(instanceId, out _));
+                if (!sentinel.gameObject.activeInHierarchy)
+                {
+                    Assert.IsTrue(GameManager.Flags.GetLocalFlag(k_Mock, "expedition.mock.sentinel.defeated"));
+                    Assert.IsFalse(sentinel.IsAlive);
+                    yield break;
+                }
                 Assert.That(GameManager.Data.GetVitals(sentinel.ObjectHash).currentHp, Is.LessThan(healthBefore));
             }
         }

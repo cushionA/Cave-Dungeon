@@ -76,6 +76,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 3505bb9a6a574a9faf150a861e09f8f2, type: 2}
   - {fileID: 11400000, guid: c7904edb5863480aaab0f65a5dc499bb, type: 2}
   - {fileID: 11400000, guid: a85b0975e60840369c71f4d577cd0881, type: 2}
+  - {fileID: 11400000, guid: ab7d8c61097ec4d4da1374f9350bf599, type: 2}
   - {fileID: 11400000, guid: b84b93f1e799cef849f70c5be02d9e10, type: 2}
   - {fileID: 11400000, guid: 3622521fe166487e78c0d01c9d9dde32, type: 2}
   - {fileID: 11400000, guid: ed01aacf8e07938f794ce45f91a6afa4, type: 2}
@@ -123,6 +124,7 @@ MonoBehaviour:
     - projectile-visual
     - stage-passage-a
     - stage-passage-b
+    - stage-echo-grotto
   m_SchemaTemplates: []
   m_GroupTemplateObjects:
   - {fileID: 11400000, guid: e914b2dbfe6b772cf96a332fed2a8e8a, type: 2}

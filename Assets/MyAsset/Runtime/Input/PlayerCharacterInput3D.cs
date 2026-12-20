@@ -62,6 +62,27 @@ namespace Game.Runtime
             return false;
         }
 
+        internal Vector2 ReadCameraLook(out bool captureMouse)
+        {
+            captureMouse = false;
+            if (!isActiveAndEnabled || _look == null || !_look.enabled || _playerInput.currentActionMap != _gameplayMap
+                || !_playerInput.inputIsActive || _actor == null || !_actor.IsAlive || Time.timeScale == 0f
+                || _fieldOrderIssuer.IsValid) { return Vector2.zero; }
+
+            foreach (InputDevice device in _playerInput.devices)
+            {
+                if (device is not Keyboard keyboard) { continue; }
+                if (keyboard.leftAltKey.isPressed) { return Vector2.zero; }
+                captureMouse = true;
+            }
+            if (_multiLockButton != null) { return Vector2.zero; }
+            Vector2 look = _look.ReadValue<Vector2>();
+            // ポインターはフレーム内の移動量、スティックは倒している間の角速度として扱う。
+            return _look.activeControl?.device is Pointer
+                ? look * .11f
+                : Vector2.Scale(look, new Vector2(180f, 120f)) * Time.deltaTime;
+        }
+
         private void Awake()
         {
             _playerInput = GetComponent<PlayerInput>();

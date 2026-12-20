@@ -157,12 +157,14 @@ namespace Game.Core
         public Element ResolveAttackElement() =>
             HasAuthoredElements ? CombatDataHelper.ElementsOf(baseDamage) : attackElement;
 
+#if UNITY_EDITOR
         protected override void OnValidate()
         {
             base.OnValidate();
             // 保存されるアセット上の値も、ダメージの属性に揃えておく。
             if (HasAuthoredElements) { attackElement = CombatDataHelper.ElementsOf(baseDamage); }
         }
+#endif
     }
 
     [Serializable]

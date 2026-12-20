@@ -1500,7 +1500,7 @@ MonoBehaviour:
   obstructionLayers:
     serializedVersion: 2
     m_Bits: 704
-  encounter: {fileID: 0}
+  encounters: []
   refillCasualties: 1
   explorationLeader: {fileID: 1606096591}
   followDistance: 2.2

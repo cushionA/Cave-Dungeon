@@ -14,6 +14,7 @@ namespace Game.Runtime
         [SerializeField] private InteractionType interactionType = InteractionType.NpcDialog;
         [SerializeField] private string interactionPrompt = "話す";
         [SerializeField, Min(0.1f)] private float interactionRadius = 2f;
+        [SerializeField, Min(0)] private int requiredKeyId;
         [SerializeField, Tooltip("床置きと宝箱は全量を受け取った時点で通知します。")]
         private UnityEvent onInteracted = new UnityEvent();
         private WorldItemPickup3D _pickup;
@@ -97,6 +98,8 @@ namespace Game.Runtime
         internal bool TryInteract(CharacterActor3D player)
         {
             if (!TryGetDistanceSquared(player, out _)) { return false; }
+            if (interactionType == InteractionType.Door && requiredKeyId > 0
+                && GameManager.Inventory.GetCount(requiredKeyId, ItemCategory.KeyItem) == 0) { return false; }
             if (interactionType == InteractionType.Shop && TryGetComponent(out ExpeditionShop3D shop))
             {
                 return shop.TryOpen(player);

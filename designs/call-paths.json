@@ -6186,14 +6186,14 @@
         "Assets/Tests/EditMode/PerceptionLogicTests.cs",
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs"
       ],
-      "notes": "#332。CharacterInfo の知覚（視野距離・視野角・聴覚距離）。0の項目は従来の共通設定に従い、既存の個体の動きは変わらない。視野距離か聴覚距離を設定した個体は、遭遇の観測tickで自分から相手を探し、見えた（距離・視野角・射線）か聞こえた（移動中・攻撃中の相手が聴覚距離内、遮蔽物は無視）相手を接触と同じ報告として陣営で共有する。範囲外の相手は未観測のまま。シスターは視野距離と視野角を遭遇の目撃と探索の視認に使い、聞こえた相手は見えたことにせず報告だけ残す。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 22件、PlayMode.IbQaouVV 14件成功。個体の視野角と距離、壁越しの足音、複数の目撃者からの報告を確認。\nUnity 6000.7.0f1（Linux、73759c7）#395 個別に視野8m、90度を設定。背後では静止し、正面の騎士に接近。壁越しに歩行・攻撃を聴覚で捉え、静止時は検出しない。",
+      "notes": "#332。CharacterInfo の知覚（視野距離・視野角・聴覚距離）。0の項目は従来の共通設定に従い、既存の個体の動きは変わらない。視野距離か聴覚距離を設定した個体は、遭遇の観測tickで自分から相手を探し、見えた（距離・視野角・射線）か聞こえた（移動中・攻撃中の相手が聴覚距離内、遮蔽物は無視）相手を接触と同じ報告として陣営で共有する。範囲外の相手は未観測のまま。シスターは視野距離と視野角を遭遇の目撃と探索の視認に使い、聞こえた相手は見えたことにせず報告だけ残す。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 22件、PlayMode.IbQaouVV 14件成功。個体の視野角と距離、壁越しの足音、複数の目撃者からの報告を確認。\nUnity 6000.7.0f1（Linux、73759c7）#395 個別に視野8m、90度を設定。背後では静止し、正面の騎士に接近。壁越しに歩行・攻撃を聴覚で捉え、静止時は検出しない。\n#414 Windows / Unity 6000.7.0f1。聴覚由来の同一対象を次の観測でシスターの目撃へ更新。個別知覚を持つ敵10体のLookをProfilerRecorderで計測。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Core/PerceptionLogic.cs": "a22604db8e71b7d24beab9a9b1cd12ee768b881e19802f9d3d6acd6e0dea6614",
-        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "8e96bccfb79bb83cd15f7b97632afade9807948849ed333352e5355d0e79f5b4",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "b1b2cad7821dc4017594a584cc71ea4d955f5abcf4d144bc19eba8af4eaadef3",
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "11b0a0887129afb76abf710ae1ece8962c9dfa11669d46df327267f77567f490",
-        "Assets/Tests/EditMode/PerceptionLogicTests.cs": "f007a5e6ef5300bcbf6247f5ed7c2827d60a0db9284deed363f1e549b7ac610b",
-        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "54660024607ded78666925999b8c4c2e32bb1b2dbf44f2d8aaa710d8199772f7"
+        "Assets/MyAsset/Core/AI/Core/PerceptionLogic.cs": "c717322de855f688e113c10ab200916654c8512e661c52825b6a0b5bb5e88736",
+        "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "2cc38b13c6a804d67f9e8ff62212398dd112cecf26bb36be376c747e45f35d90",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "90c2294bbc9ca1eebc675d7628b3d274c24c68dc1ef4ac3da9f1bd175bcba581",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "fdaad14ba7ff20410220378573701a5601a84ddf48e9c5f6717afeb68d250570",
+        "Assets/Tests/EditMode/PerceptionLogicTests.cs": "ad9fb9ac8d8e5c23c918f7f7a485d2d045ded5b5b80ad09c50fcb4c385f8bdf4",
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "229aef00002654f19f5d2597e6ecffbb646439cd2527410438e299a22b0e38c6"
       }
     }
   },
@@ -10440,11 +10440,11 @@
       ],
       "notes": "経路を同じ観測時点の実行者・標的の世代と結び付ける。壁・橋の迂回と命中、標的変更、世代交代、同じ時点の閉塞と旧経路の拒否を確認した。 移動直前の拒否判定は選んだ観測の位置を基準とし、経路再計画は前回の計画位置を基準とする。 自分の攻撃枠を保持中の向きと、次候補への接近を同じ版へ取り込んだ後に、Unity 6000.6.8f1のPlayModeで関連56件を再検証した。 配置済みの同期攻撃を統合した307a50eで関連PlayMode 71件が成功した。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはEncounterApproach_WhenShortRouteCloses_ReplansAroundOtherSide。 1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはEncounterApproach_WhenShortRouteCloses_ReplansAroundOtherSide、EncounterApproach_WithAllySighting_DetoursAroundSolidWallAndHits。 20f35f6のUnity 6000.6.8f1 PlayModeで関連ケースを確認（goal-feature-db-sol-native-shared-guard-green/PlayMode.ycwaGajY、65件成功）。該当ケースはEncounterApproach_WhenObservationOrTargetChanges_RejectsOldRouteDecision、EncounterApproach_WhenShortRouteCloses_ReplansAroundOtherSide、EncounterApproach_WithAllySighting_DetoursAroundSolidWallAndHits。 cde515b（PlayMode.XPF1H3hS）の同じ試験本体と観測・接近処理の証跡を参照する。統合後の遭遇試験差分は直進弾とガード結果の照合のみ。 併記した検証。a4c58d1のPlayModeで当経路の登録済みフィクスチャを再実行した（PlayMode.arabhuDc）。 上段リンクの追加後に遭遇と召喚展開のPlayMode 40件、上段判定の更新後に43件を独立構成で再検証した。 統合6470e2cで当経路の該当ケースが成功した（PlayMode.u3aZibOm）。該当ケースはEncounterApproach_WhenShortRouteCloses_ReplansAroundOtherSide、EncounterApproach_WithAllySighting_DetoursAroundSolidWallAndHits、EncounterApproach_WhenWalkingDoesNotProgress_InvalidatesOldRouteAndResumesToSameTarget。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 80件成功。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "d7d51ef8c735b36758c2b035b26bd9a02e639479559ca5178bfab9ea4c0d7102",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "735e40607f3942231cf36dd12e5085ab3bfdbe3c87ff49e56ae80760119b3075",
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "11b0a0887129afb76abf710ae1ece8962c9dfa11669d46df327267f77567f490",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "53565fe69777b3f1b75da22228d22b00e0b3498fcae921a0eb1e384d8451383d",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "d7027c9e1e7a111a3fb13dbcf7166eb1305daa1432ea5591e2350552a2a07d1e",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "cf795dd535f137fad74fee95cc7f69b2323ecc9317a98107bb6e68d72ca38744",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "c2df12ce96745032af393354d473d9b90a4eecd3292f104ff0b06ed8a728279a",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "259a2398d60c1fbf52221f8e40faca4c067b72d67f9b90899173aee64e0211fb",
         "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "4a0643cd48e00451a43f4b2fd0b90cfc2d2d7979c3c059612668f9c062474654"
       }
     }
@@ -10495,12 +10495,12 @@
       ],
       "notes": "現行のネイティブ3Dで、検証用遭遇に手配置した踏切・着地アンカー、指定床、片方向リンクを対象に接続を確認した。ジャンプ能力と実モーターで溝・上り・下りを横断し、指定床に接地して接近と命中を続ける。能力がない場合や着地点が塞がれた場合は歩行経路を選ぶ。跳躍中に指定床を失うと水平誘導を止める。別の支持面に着地した後、設定した坂を経由して別の上段床へ進み、同じ標的に実際に命中した。Unity 6000.6.8f1の遭遇・召喚PlayModeは床喪失の修正後46件（23a56cd、PlayMode.c8t18jqH）、迂回後の命中を追加した版で47件（717c4c0、PlayMode.1Hmzm7Pj）が成功した。 検証対象のアンカーはテスト内の配置。出荷マップの配置、任意のNavMesh連携、リンクの自動生成、その他の特殊移動は別の経路で扱う。 旧2DのプレイヤーはBeginJumpとQueryGroundで踏切と接地を処理する。PlayerActionCancellationTestsとCharacterPhysicsBoundaryTestsはその既存経路の証跡として残し、今回の3D検証範囲には含めない。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 103件成功。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "d7d51ef8c735b36758c2b035b26bd9a02e639479559ca5178bfab9ea4c0d7102",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "735e40607f3942231cf36dd12e5085ab3bfdbe3c87ff49e56ae80760119b3075",
-        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "d356c3a7a399e9da8aaf0bf91f330288b7ea880dd3682d4ac4b65976167efd10",
-        "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs": "1da598362b0e70f42ede6870374f2f8ddcad5acb9785dbafbbf01e803e3a683c",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "53565fe69777b3f1b75da22228d22b00e0b3498fcae921a0eb1e384d8451383d",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "d7027c9e1e7a111a3fb13dbcf7166eb1305daa1432ea5591e2350552a2a07d1e",
+        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "b19febe4e59e9f0061ff4246876a0434521edf003554d0dc357e18a128648937",
+        "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs": "e843d30b6d9240a72cb5c2c805b8f4794503c12b8173ee5207af1d47939aecea",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "c2df12ce96745032af393354d473d9b90a4eecd3292f104ff0b06ed8a728279a",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "259a2398d60c1fbf52221f8e40faca4c067b72d67f9b90899173aee64e0211fb",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ef2638f53033e3b73a3eb2f33ca7539b3ad3d4e18e3bfcd31f461301e7014d2d"
       }
     }
@@ -10551,12 +10551,12 @@
       ],
       "notes": "同じ物理シーンの踏切、着地点と床を作者が指定する。ジャンプ能力と実モーターの距離、上空と着地先の空きを照合する。溝を越えて着地後に命中し、能力なしと着地先の閉塞では橋を渡る。遭遇が飛行中に終了した場合も着地し、古い接近行動はそこで終了する。 Unity 6000.6.8f1でEncounterCombat3DPlayTests 9件、ExpeditionSummonDeployment3DPlayTests 10件が成功。 遭遇の終了・無効化・破棄と参加解除で飛行中のモーターを引き継ぎ、着地後に旧経路を再開しないことを確認した。 下段へのジャンプはリンクごとに最大落差を指定する。実床で0.625m低い指定面への着地と命中、落差上限超過と着地点の閉塞時にジャンプを選ばないことを確認した。 #198・#201・#202の統合767d17bでPlayMode 100件が成功（PlayMode.CCp2aUc3）。該当ケースはEncounterTraversal_WhenSessionEndsInFlight_LandsWithoutAttack、EncounterTraversal_WithDirectedJump_CrossesGapAndHitsAfterLanding。 統合候補7851d69で再検証（PlayMode.lwyuHzRn）。該当ケースはEncounterTraversal_WithDirectedJump_CrossesGapAndHitsAfterLanding、EncounterTraversal_WhenSessionEndsInFlight_LandsWithoutAttack。 1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはEncounterTraversal_WhenSessionEndsInFlight_LandsWithoutAttack、EncounterTraversal_WithDirectedJump_CrossesGapAndHitsAfterLanding。 別の検証記録。1f7aa82のPlayMode 92件が成功（PlayMode.uaAHmNMV）。該当ケースはEncounterTraversal_WhenSessionEndsInFlight_LandsWithoutAttack、EncounterTraversal_WithDirectedJump_CrossesGapAndHitsAfterLanding。 20f35f6のUnity 6000.6.8f1 PlayModeで関連ケースを確認（goal-feature-db-sol-native-shared-guard-green/PlayMode.ycwaGajY、65件成功）。該当ケースはEncounterTraversal_WhenSessionEndsInFlight_LandsWithoutAttack、EncounterTraversal_WithDirectedJump_CrossesGapAndHitsAfterLanding、EncounterTraversal_WithAuthorizedDescent_LandsOnLowerBankAndHits、EncounterTraversal_WhenDescendingLandingIsBlocked_StaysOnUpperBank。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 103件成功。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "d7d51ef8c735b36758c2b035b26bd9a02e639479559ca5178bfab9ea4c0d7102",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "735e40607f3942231cf36dd12e5085ab3bfdbe3c87ff49e56ae80760119b3075",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "53565fe69777b3f1b75da22228d22b00e0b3498fcae921a0eb1e384d8451383d",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "d7027c9e1e7a111a3fb13dbcf7166eb1305daa1432ea5591e2350552a2a07d1e",
         "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "d356c3a7a399e9da8aaf0bf91f330288b7ea880dd3682d4ac4b65976167efd10",
-        "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs": "1da598362b0e70f42ede6870374f2f8ddcad5acb9785dbafbbf01e803e3a683c",
+        "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs": "e843d30b6d9240a72cb5c2c805b8f4794503c12b8173ee5207af1d47939aecea",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "c2df12ce96745032af393354d473d9b90a4eecd3292f104ff0b06ed8a728279a",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "259a2398d60c1fbf52221f8e40faca4c067b72d67f9b90899173aee64e0211fb",
         "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "ef2638f53033e3b73a3eb2f33ca7539b3ad3d4e18e3bfcd31f461301e7014d2d",
         "designs/systems/AICore.md": "c7765062531973d4d62594fd7b6c5567ba3a0a64e54a516529e1d49d4892a563"
       }
@@ -10602,11 +10602,11 @@
       ],
       "notes": "上段へのリンクに許容高低差を設定し、個体のジャンプ能力・水平速度・滞空時間と足場の縁を照合する。指定床へ着地した後に接近と攻撃を続ける。0.625m上の実床での着地と命中、設定上限・個体の跳躍上限を超える場合、足場の縁が軌道を遮る場合を回帰テストの対象とする。 Unity 6000.6.8f1 の遭遇と召喚展開の PlayMode 40件が通過。実装前は上段へ移動して命中する回帰1件が失敗した。 レビュー反映後の PlayMode 43件が通過。遮蔽外の別面まで調べた修正前の対照1件が失敗した。 到達可能な上段でも個体のリンク利用が無効なら下段に留まり、指定床が無効なときは同じ位置に別の支持床があっても代用しない。 Unity 6000.6.8f1 の遭遇・召喚 PlayMode 45件が成功（PlayMode.QQBSRN7m）。 実際の上段への跳躍中に指定床を失うと水平誘導を止め、下段の支持面に着地する。修正前は指定床を無効化した次の固定更新にも水平位置が変わった（PlayMode.WqTfJVDO）。Unity 6000.6.8f1の遭遇・召喚PlayMode 46件が成功（PlayMode.c8t18jqH）。 別の支持面を持つ上段に標的を残し、跳躍中に指定床を無効化した。下段への着地後に設定済みの坂を選び直し、上段の実床に接地してから同じ標的に命中した。Unity 6000.6.8f1の遭遇・召喚PlayMode 47件が成功（PlayMode.1Hmzm7Pj）。 統合6470e2cで当経路の該当ケースが成功した（PlayMode.u3aZibOm）。該当ケースはEncounterTraversal_WhenAuthoredUpperSupportIsDisabled_RejectsEquivalentFloor、EncounterTraversal_WhenUpperSupportDisappearsInFlight_ReplansViaRampAndHits、EncounterTraversal_WhenUpperSupportDisappearsInFlight_StopsSteeringAndLandsBelow。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 80件成功。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "d7d51ef8c735b36758c2b035b26bd9a02e639479559ca5178bfab9ea4c0d7102",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "735e40607f3942231cf36dd12e5085ab3bfdbe3c87ff49e56ae80760119b3075",
-        "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs": "1da598362b0e70f42ede6870374f2f8ddcad5acb9785dbafbbf01e803e3a683c",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "53565fe69777b3f1b75da22228d22b00e0b3498fcae921a0eb1e384d8451383d",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "d7027c9e1e7a111a3fb13dbcf7166eb1305daa1432ea5591e2350552a2a07d1e",
+        "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs": "e843d30b6d9240a72cb5c2c805b8f4794503c12b8173ee5207af1d47939aecea",
         "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "c2df12ce96745032af393354d473d9b90a4eecd3292f104ff0b06ed8a728279a",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14"
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "259a2398d60c1fbf52221f8e40faca4c067b72d67f9b90899173aee64e0211fb"
       }
     }
   },
@@ -10686,20 +10686,20 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
       ],
-      "notes": "現行ネイティブ3Dの登録済みシスターと遭遇・探索で駆動する個体が対象。Unity 6000.6.8f1 PlayMode、統合6470e2cで21件成功（PlayMode.u3aZibOm）。シスターは同じ騎士または敵への遮蔽を外したときだけ防御を開始し、別物理空間と旧登録世代を拒否した（AppliedTactic_LineOfSightGuardRequiresAnAdmittedKnight、AppliedTactic_LineOfSightGuardRequiresAnAdmittedHostile）。遭遇では攻撃枠を確保する直前に支持床・射線・標的を再照合する。先行個体の開始通知で遮蔽や床だけを変えたときは後続攻撃を受理せず、形状が変わらなければ両攻撃を受理した（EncounterAttack_WhenEarlierStartの3件）。自律接近は実壁の迂回と通路閉塞後の別経路を使う。攻撃枠の競合時も明示集中攻撃の標的を保持し、技師の支持床を戻すと同じ号令と個体で指定標的に命中した（EncounterApproach_WhenShortRouteCloses_ReplansAroundOtherSide、EncounterApproach_WithAllySighting_DetoursAroundSolidWallAndHits、EncounterAttack_WithFocusFire_KeepsTheOrderedTargetWhenItsSlotIsReserved、AuthoredExplorationFocus_WhenEngineersSupportIsDisabled_WaitsForGroundAndHitsUnderSameOrder）。前衛の共通ガード条件は実シーンの試験内で設定した。同じ弾が同じ世代に命中し、許可条件を満たすとガードした。任意の反応ガードは可視の敵弾と既存の主行動の状態を照合し、シスターの設定切替も既存の実行境界まで待つ（AuthoredVanguard_SharedHpRuleSelectsGuardAgainstTheSameNativeBolt、ReactiveProjectileGuard_RequiresOptInAndAVisibleIncomingHitWithinTheGuardWindow、ReactiveProjectileGuard_DuringCancelableHandsOnlyAttack_PreservesThePrimaryAction、AuthoredModeSync_WaitsForBoundaryAndRestoresTheLatestSisterPreset）。旧2Dの射線条件はgate-observed-2d-actions-by-target-line-of-sight、スタン残りと標的関係の観測はselect-observed-threat-and-stunを参照。戦術地点への到達時間やスタン解除時刻からの初撃計画、踏切・空中の護衛復帰、側面・罠・探索期限の複数tick計画、味方へ委任した妨害の受理・着手・着弾や期限管理は本経路の検証範囲外。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 173件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 173件成功。",
+      "notes": "現行ネイティブ3Dの登録済みシスターと遭遇・探索で駆動する個体が対象。Unity 6000.6.8f1 PlayMode、統合6470e2cで21件成功（PlayMode.u3aZibOm）。シスターは同じ騎士または敵への遮蔽を外したときだけ防御を開始し、別物理空間と旧登録世代を拒否した（AppliedTactic_LineOfSightGuardRequiresAnAdmittedKnight、AppliedTactic_LineOfSightGuardRequiresAnAdmittedHostile）。遭遇では攻撃枠を確保する直前に支持床・射線・標的を再照合する。先行個体の開始通知で遮蔽や床だけを変えたときは後続攻撃を受理せず、形状が変わらなければ両攻撃を受理した（EncounterAttack_WhenEarlierStartの3件）。自律接近は実壁の迂回と通路閉塞後の別経路を使う。攻撃枠の競合時も明示集中攻撃の標的を保持し、技師の支持床を戻すと同じ号令と個体で指定標的に命中した（EncounterApproach_WhenShortRouteCloses_ReplansAroundOtherSide、EncounterApproach_WithAllySighting_DetoursAroundSolidWallAndHits、EncounterAttack_WithFocusFire_KeepsTheOrderedTargetWhenItsSlotIsReserved、AuthoredExplorationFocus_WhenEngineersSupportIsDisabled_WaitsForGroundAndHitsUnderSameOrder）。前衛の共通ガード条件は実シーンの試験内で設定した。同じ弾が同じ世代に命中し、許可条件を満たすとガードした。任意の反応ガードは可視の敵弾と既存の主行動の状態を照合し、シスターの設定切替も既存の実行境界まで待つ（AuthoredVanguard_SharedHpRuleSelectsGuardAgainstTheSameNativeBolt、ReactiveProjectileGuard_RequiresOptInAndAVisibleIncomingHitWithinTheGuardWindow、ReactiveProjectileGuard_DuringCancelableHandsOnlyAttack_PreservesThePrimaryAction、AuthoredModeSync_WaitsForBoundaryAndRestoresTheLatestSisterPreset）。旧2Dの射線条件はgate-observed-2d-actions-by-target-line-of-sight、スタン残りと標的関係の観測はselect-observed-threat-and-stunを参照。初撃と妨害の委任は predict-native-3d-first-strike-before-stun-end と delegate-native-3d-melee-interrupt で検証。#327 の自動経路、側面、罠、探索期限と護衛復帰は infer-encounter-traversal-links、flank-observed-guard、wait-for-safe-encounter-trap、investigate-and-resume-escort に分けて検証。 0046c6d の Unity 6000.6.8f1 統合検証で、この経路の登録済み試験が成功（PlayMode.sONzh5Me）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 173件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 173件成功。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "84c8a944e45d823fbc5839410941d517c1a6f38d19ea2809f70a9a518f7d507d",
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "b1b2cad7821dc4017594a584cc71ea4d955f5abcf4d144bc19eba8af4eaadef3",
         "Assets/MyAsset/Core/AI/Core/AIQueryKernel.cs": "3b7974270318c68a807d7ad82dd37558bd1e9d105b2d0194ee0a9ddf0eb6cbd7",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "735e40607f3942231cf36dd12e5085ab3bfdbe3c87ff49e56ae80760119b3075",
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "11b0a0887129afb76abf710ae1ece8962c9dfa11669d46df327267f77567f490",
-        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "d7d51ef8c735b36758c2b035b26bd9a02e639479559ca5178bfab9ea4c0d7102",
-        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "d356c3a7a399e9da8aaf0bf91f330288b7ea880dd3682d4ac4b65976167efd10",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "d7027c9e1e7a111a3fb13dbcf7166eb1305daa1432ea5591e2350552a2a07d1e",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "cf795dd535f137fad74fee95cc7f69b2323ecc9317a98107bb6e68d72ca38744",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "53565fe69777b3f1b75da22228d22b00e0b3498fcae921a0eb1e384d8451383d",
+        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "b19febe4e59e9f0061ff4246876a0434521edf003554d0dc357e18a128648937",
         "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "58d847cef6a4ea08c118501bf9ea9561c251c3d22bbc6df34da367f4a19a4b01",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "9b733cd2c06c1367f4cecdafc19a65803923a202312134c9b598fde7b723b986",
         "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "81adabd78513a921889a7ed20aa6f6792fee83f4dc9da532a49cb3010399fc66",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "aab2446ef3f0240fd9bff7b98deacfffbd933275f58d8923dea93bf2d040b3b6",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "259a2398d60c1fbf52221f8e40faca4c067b72d67f9b90899173aee64e0211fb",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "23d21f31d43c0c5e96ede57fdd30f9434e42f842e2d8a7b52a9aa6ad75c1d774",
         "Assets/Scenes/GroupBattle3DTestScene.unity": "5ac2f291de5ba371bad5ef8f86c532fbea586f86c59f1b662c2b2c2f25225e7e",
@@ -10812,7 +10812,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Levers.cs",
-          "symbol": "EncounterCombat3D.TryOperateLever / WouldHitOnlyOpponents",
+          "symbol": "EncounterCombat3D.TryOperateLever / AssessTrap",
           "kind": "entry"
         },
         {
@@ -10841,21 +10841,21 @@
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs"
       ],
-      "notes": "#327。Lever3D はつないだ爆発物の起爆と、つないだ物体の有効・無効の切替を行う。騎士は NpcInteraction3D（Switch）で引く。遭遇の個体は、相手だけが爆風の範囲にいるレバーを選び、中継点とジャンプリンクで操作地点へ行って引く。シスターの経路は pull-lever-from-companion-tactic。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 19件、PlayMode.IbQaouVV 5件成功。騎士の操作、再使用制限、敵の高所への移動と味方を巻き込む場合の見送りを確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 19件、PlayMode.T8YUI0Re 14件成功。#397 レバーが操作対象のときだけHUDに「調べる」を表示。圏外と再使用待ちでは消え、長押しで1回作動した。正面からの接近で敵の攻撃準備への切替も確認。短い側面通過で未検知の例は従来どおり。",
+      "notes": "#327。Lever3D はつないだ爆発物の起爆と、つないだ物体の有効・無効の切替を行う。騎士は NpcInteraction3D（Switch）で引く。遭遇の個体は、相手だけが爆風の範囲にいるレバーを選び、中継点とジャンプリンクで操作地点へ行って引く。シスターの経路は pull-lever-from-companion-tactic。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 19件、PlayMode.IbQaouVV 5件成功。騎士の操作、再使用制限、敵の高所への移動と味方を巻き込む場合の見送りを確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 19件、PlayMode.T8YUI0Re 14件成功。#397 レバーが操作対象のときだけHUDに「調べる」を表示。圏外と再使用待ちでは消え、長押しで1回作動した。正面からの接近で敵の攻撃準備への切替も確認。短い側面通過で未検知の例は従来どおり。\n#414 Windows / Unity 6000.7.0f1。経路のない敵は追跡へ戻り、1秒以上経ってから再探索する。敵司令官の集合中は操作地点を予約しない。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/World/LeverUseLogic.cs": "49f8c571aee75ae65fe3feaf4d41c48af585d09d666d69f6d2ae470ca3420331",
-        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "d7d51ef8c735b36758c2b035b26bd9a02e639479559ca5178bfab9ea4c0d7102",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Levers.cs": "72e48ef55d74009cfd08cf0d69e8c50c6823083da89afb9da1fc79955e6517db",
-        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "9fad7baff286a389006ca2d192f0ab73c23e130ff564bbd0f4b3289b71caa388",
-        "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "e49583204a98fb896e904a40eaf4e95a40a7f37130bc6ef77518af9465e48427",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "93d410d9323143f0f5e9d7d8f282a4bcdd1e0055a6f59abaa3ad7d0004140745",
-        "Assets/MyAsset/Runtime/World/Lever3D.cs": "0aa40b1f43bb6196eef67e5223f0cf1d4c651a00e0cbb1a6fb823560ac2f9a38",
-        "Assets/Tests/EditMode/LeverUseLogicTests.cs": "63608477fa059e50535190c8e21e6b353f37b3f5ed8f0f2aa01a47b341fdb2d3",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs": "de6df2c053052ba4a0b98e6d9eac13634f4d96aed28805061e5a12c5887b505e",
-        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "d93e84c39444f6098df5310d8206990910e07e66a082843f02da0ee74cfef97f",
+        "Assets/MyAsset/Core/World/LeverUseLogic.cs": "7e7e021dd2a9beec137125eb1d8ad2ce79bc952ca5dbd0bd80b19f931b52f366",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "53565fe69777b3f1b75da22228d22b00e0b3498fcae921a0eb1e384d8451383d",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Levers.cs": "60ffc7e8a4d4e9a40af9594cbc03dbae6178560a370444936a7f1b305ca555a2",
+        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "1a8e2bf90ec1d2bb5e8714422fde2532745c1d2fa78b02ef89d7d0994694f0ba",
+        "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "abe86c6881475bc8277a301e938e9780c828bff26acc4d371648cebc9537a41d",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "5ca1657cac2601afda6d3265cfc31c757778072fc2f144087d293a3716f08e39",
+        "Assets/MyAsset/Runtime/World/Lever3D.cs": "05876d14903de305da2393071d170019db5ed04582f7ff198b3e457858af75c0",
+        "Assets/Tests/EditMode/LeverUseLogicTests.cs": "915a530c854068604ec808d3652af11490973daafa0c315b3437cb45fad91700",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs": "11c0c2baea4c35b61fed1ff8fd7db01cf7ec72262d886c9f7ff464bc37818d99",
+        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "c8eb298b3f01dbf2eb0515e44dfef0e5067dc4aa4a1cd6e267c11ea1d517ebaf",
         "Assets/MyAsset/UI/HUD/ExpeditionHud.uss": "fd0670539afc5689b1e8791ff8868da0f400b69a516f09dc376b31fe40bc04a1",
         "Assets/MyAsset/UI/HUD/ExpeditionHud.uxml": "6492567e139a16d0483839d4aec06662d37547ee7b059ecd9d42f5eb04e2a7b9",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "0a50fc0eb03758538664748ce6ec9d5938ad3bd49caaefed3e33d60dbf887d87"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "5971d9fb12c5cd8721c3904117a760323f0f41ddd96957a230f1dd6fd9ac035a"
       }
     }
   },
@@ -10899,6 +10899,21 @@
           "kind": "call"
         },
         {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.Levers.cs",
+          "symbol": "CompanionController3D.HandOffLeverJump",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.FinishDetachedEncounterJump",
+          "kind": "write"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/World/Lever3D.cs",
           "symbol": "Lever3D.CountActorsInBlast / TryPull",
           "kind": "update"
@@ -10907,20 +10922,24 @@
       "tests": [
         "Assets/Tests/EditMode/ActionCommandTests.cs",
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.Levers.cs",
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs"
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs"
       ],
-      "notes": "#327。Levers を設定したシスターだけ戦術画面に「レバーを引く」が出る。選んだ敵が爆風に入り、シスターの陣営が入らないレバーの操作地点へ向かい、着いたら確かめて引く。条件を満たすレバーがなければ次のルールへ進む。Unity 6000.7.0f1 の PlayMode で、敵だけが爆風に入ると操作地点まで歩いて引き、味方も入ると防御へ切り替わることを確認した（#397）。",
+      "notes": "#327。Levers を設定したシスターだけ戦術画面に「レバーを引く」が出る。選んだ敵が爆風に入り、シスターの陣営が入らないレバーの操作地点へ向かい、着いたら確かめて引く。条件を満たすレバーがなければ次のルールへ進む。Unity 6000.7.0f1 の PlayMode で、敵だけが爆風に入ると操作地点まで歩いて引き、味方も入ると防御へ切り替わることを確認した（#397）。\n#414 Windows / Unity 6000.7.0f1。シスターは跳躍で上段のレバーに届く。操作地点へ向かう途中で集合・集団戦に移ると行動を中断する。\n#327 空中の集合ではレバー操作だけを中止し、指定床まで跳躍を続ける。集団戦へ切り替わった場合は移動を CharacterMotor3D に渡し、着地まで通常の集団移動を保留する。 集団戦側が先に固定更新された場合も、戦闘移動を指示する前に引き渡す。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.Levers.cs": "b263fc56827ab277516669b95e44d6a5986cdefc3fc721888cf9a1c087bf2211",
-        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "84c8a944e45d823fbc5839410941d517c1a6f38d19ea2809f70a9a518f7d507d",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.Levers.cs": "67b876c44e85a460a9dce176ea60378aef70a4592002433219e35006ba3c5967",
-        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "b1b2cad7821dc4017594a584cc71ea4d955f5abcf4d144bc19eba8af4eaadef3",
-        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "d7d51ef8c735b36758c2b035b26bd9a02e639479559ca5178bfab9ea4c0d7102",
-        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs": "6a8dacd78feae3b13f12e2628b610ae8892b83dd1bf1cc69f1ab3f47a9000e2d",
-        "Assets/MyAsset/Runtime/World/Lever3D.cs": "0aa40b1f43bb6196eef67e5223f0cf1d4c651a00e0cbb1a6fb823560ac2f9a38",
-        "Assets/Tests/EditMode/ActionCommandTests.cs": "3275de3394467d48767dadd9a8e2bb01b213c6693305163a72a587627709a0b7",
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "7fd8dbabcc216d43864c1617e64c81cb907e467ae3d0371619487fa45922277b",
-        "Assets/Tests/PlayMode/CompanionController3DPlayTests.Levers.cs": "780a01042915762fda625ea3d2c018b38c489172cb883c06407585c961851da9"
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.Levers.cs": "e366dd2c2e8328f0cec7692931c902120424187d1e5c9ea2c770dd783fe1f8a1",
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "8281212ce0559ff31e038d1f9acd501b9a17f090bf13989e583a7caf520a6f0f",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.Levers.cs": "84581903342555bfd7583bcb7cb588c27f4b8d5b6013b21cf3ad55c32e2ce613",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "90c2294bbc9ca1eebc675d7628b3d274c24c68dc1ef4ac3da9f1bd175bcba581",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "149ca471cfff9adf137be2410d49c216abde35b5cdf73252edcef5d60f4bb2ec",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.ActionPicker.cs": "4a366a9d9d8cb54e0f3fdf3dfa4b31af4feb098ce414d55e1b06e74e0fe69650",
+        "Assets/MyAsset/Runtime/World/Lever3D.cs": "b61eae88583f06f8a7f9e53c4cad5358873f18d61c624618181ebaea98b3e261",
+        "Assets/Tests/EditMode/ActionCommandTests.cs": "70cee33aeb895e91a08d122bdcca22516ed42147601db6934a5e00bea8a76ada",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "9b813477f9879fe29cfc7fca9dadc269e3e3be172f687f1c5b6eb25da95634e1",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.Levers.cs": "b4d0a259ebf6a1d129a8c265bed76d754299a38160778fa60fb3db73d3b2007a",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs": "56290f822e896343a81490c5910c8c3dacffeb5bf9b99b2403e9d7487ef4ca9c",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "43bbbcf98f5d5855138e5dcc52024133bbd4dfa7757ee39c0ac5c1c6604cade8",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "e9632e8c76b2f28ee2a7020f285984a77bc8d41ae5d906086f295b652169277e"
       }
     }
   },
@@ -12613,7 +12632,7 @@
         },
         {
           "file": "Assets/Integration/PixelCrushersSaveSlotBridge.cs",
-          "symbol": "PixelCrushersSaveSlotBridge.RememberLiveStory / Register",
+          "symbol": "PixelCrushersSaveSlotBridge.OnApplicationQuit / OnDisable / RememberLiveStory / Register",
           "kind": "update"
         },
         {
@@ -12632,18 +12651,18 @@
         "Assets/Tests/EditMode/SaveManagerWiringTests.cs",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs"
       ],
-      "notes": "Quest JournalとDialogue Systemの状態を同じスロットに保存する。再生成時は同じロード世代の未保存状態を引き継ぎ、初回は保持された保存値を復元する。既存の物語項目は形式・バージョンとQuest Machineの準備を事前に確認する。遅れて当該項目が不正と判明した場合は原データを保存時にも保持し、正常なスロットで復帰できる。次周は物語を初期化し、召喚解放を保持する。 Unity 6000.6.8f1でPixelCrushersStorySlotPlayTests 9件、SaveManagerWiringTests 4件、ExpeditionQuest3DScenePlayTests 1件が成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 4件、PlayMode.IbQaouVV 21件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 4件、PlayMode.T8YUI0Re 21件成功。",
+      "notes": "Quest JournalとDialogue Systemの状態を同じスロットに保存する。再生成時は同じロード世代の未保存状態を引き継ぎ、初回は保持された保存値を復元する。既存の物語項目は形式・バージョンとQuest Machineの準備を事前に確認する。遅れて当該項目が不正と判明した場合は原データを保存時にも保持し、正常なスロットで復帰できる。次周は物語を初期化し、召喚解放を保持する。 Unity 6000.6.8f1でPixelCrushersStorySlotPlayTests 9件、SaveManagerWiringTests 4件、ExpeditionQuest3DScenePlayTests 1件が成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 4件、PlayMode.IbQaouVV 21件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 4件、PlayMode.T8YUI0Re 21件成功。 通常のブリッジ交換時は直前の進行を引き継ぐ。アプリ終了時は引き継ぎ用の取得を省略して登録を解除し、終了処理中の Quest Machine を呼ばない。 Windows / Unity 6000.7.0f1 で物語の保存・シーンの依頼・保存の登録を再確認した。Windows Player で集団戦3回、区画移動2回を通して正常終了を確認した。",
       "verification_hashes": {
-        "Assets/Integration/PixelCrushersSaveSlotBridge.cs": "483a6868c5cae57843e39b556f66ebd3c2868da5a2c13950a47c381f51ae4eed",
-        "Assets/Integration/QuestMachineBridge.cs": "96a7d657592880aeb020cba0ace103ca692f6f1b9d152c72fa6a218efbd04d23",
-        "Assets/MyAsset/Core/Common/Interfaces.cs": "1a54181324acd0af041a16c62a7fd68e86f2bfbd970f83bbd4c78de30e31474f",
-        "Assets/MyAsset/Core/Save/SaveDataStore.cs": "f34dfd7fcce92907207acdecbbd79fc9f8c6cc468a588d355bf669804e6a2fe8",
-        "Assets/MyAsset/Core/Save/SaveManager.cs": "d3d152b8068a7c5e95fbc21fb3f6ef0df85c8ca977c5e0e6e0f12a9c44015240",
-        "Assets/Scenes/ExpeditionQuest3DTestScene.unity": "71f6cf25032a473c8efcb20769f5f71afdd26750e145c532a23b4c0f031e7b9e",
-        "Assets/Tests/EditMode/SaveManagerWiringTests.cs": "18bc703f387121b5c3cad36f6f4efa5055293bd40ac00a181561ea5137bd87cd",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "55aaeccc8bc4ebb56993c32f8415a84fd1413b6b24a5aff45b2ec4d8f125411c",
-        "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs": "f4549d36854690fd5d2ee612362490b038ccc28ac30fb94ffab930f4c8890db1",
-        "designs/systems/SaveSystem.md": "cbeb93e56aa70f5313e80f92d7f5b1dd98e0a62f459ec03cc66234f05778672b"
+        "Assets/Integration/PixelCrushersSaveSlotBridge.cs": "f3e4615f442b9fe7ff7500827ef3c7f173baf67f61eb27ba30896a5dda8e568d",
+        "Assets/Integration/QuestMachineBridge.cs": "bc09d206fb909bb54c9f144f7128674d2c95c481f61ea91bf8297a2359fffe16",
+        "Assets/MyAsset/Core/Common/Interfaces.cs": "f9d1dd6e90fa7f0cec4ec2741ea656cc4e8b6bf05cc8c2e888382a4ee98ff049",
+        "Assets/MyAsset/Core/Save/SaveDataStore.cs": "6e1eb5093647ced56a1affc797fa21f797e829add1d394c3a2137e35706dec1c",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "4466ad57ed5ee6021e831a6c256cca299a6379ce232cc9a5e3d814f00d187661",
+        "Assets/Scenes/ExpeditionQuest3DTestScene.unity": "2c2ddcda9591422731c2bb872bc40743ec853aa19f6d2d23628fbb3ed947af52",
+        "Assets/Tests/EditMode/SaveManagerWiringTests.cs": "c2e8d08000366a1207abdd66f202162293325175d01eea7afc0c0388269707cd",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "345cc4b273620d307d7c8e684ea043328f7a5088cf625573ab0715bfcf5e8f4b",
+        "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs": "6c0fc39966c49022a0af432901740ade3a932c55f17faca146dc6de35b94b428",
+        "designs/systems/SaveSystem.md": "e6de823ae1b293f143c4a8561b24894c39ef31cd3fe3a5c90b055a51e591e2f1"
       }
     }
   },
@@ -13261,20 +13280,20 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs"
       ],
-      "notes": "坑道の石碑からイベントシーンを加算ロードし、専用カメラとTimelineを再生する。終了とスキップで一度だけ完了を保存し、イベントシーンを解放して、元の3D騎士にカメラと操作を返す。 Unity 6000.6.8f1でExpeditionEvent3DScenePlayTests 2件が成功。 bdebc53のPlayMode.HJQCnu2Sで再確認した該当ケースはAuthoredMemorial_WhenSkipped_RestoresGameplayAndDoesNotReplay、AuthoredMemorial_WhenTimelineFinishes_RestoresGameplayForTheSameKnightOnce。 Unity 6000.6.8f1 の PlayMode.t4pXkuHZ で再検証。シーン取得に失敗すると、そのハンドルを解放して元の入力設定に戻す。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 6件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 6件成功。",
+      "notes": "坑道の石碑からイベントシーンを加算ロードし、専用カメラとTimelineを再生する。終了とスキップで一度だけ完了を保存し、イベントシーンを解放して、元の3D騎士にカメラと操作を返す。 Unity 6000.6.8f1でExpeditionEvent3DScenePlayTests 2件が成功。 bdebc53のPlayMode.HJQCnu2Sで再確認した該当ケースはAuthoredMemorial_WhenSkipped_RestoresGameplayAndDoesNotReplay、AuthoredMemorial_WhenTimelineFinishes_RestoresGameplayForTheSameKnightOnce。 Unity 6000.6.8f1 の PlayMode.t4pXkuHZ で再検証。シーン取得に失敗すると、そのハンドルを解放して元の入力設定に戻す。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 6件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 6件成功。\n#414 Windows / Unity 6000.7.0f1。遭遇中の入口拒否と石碑の祈り、途中スキップで元の位置と操作へ復帰することを確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/Save/FlagManager.cs": "6ead7f14f11fb43445310dafe7794cff7a9f4f6bd4af345706851ea2ae52d08e",
+        "Assets/MyAsset/Core/Save/FlagManager.cs": "6e811aa9f37cd55f16923fd96f70bef4287cbe10b5ec36f916617168e4ad3a9f",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "d3d152b8068a7c5e95fbc21fb3f6ef0df85c8ca977c5e0e6e0f12a9c44015240",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEvent3D.playable": "a05358d306718286a0f4cdce01c46dee28df37a92b10bb000eedc559a4e0404b",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEvent3D.playable.meta": "524abb0acb936b707edb327d3ee6bec6259038e3cf92b9cf90081b452b590cd0",
-        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "9fad7baff286a389006ca2d192f0ab73c23e130ff564bbd0f4b3289b71caa388",
+        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "1a8e2bf90ec1d2bb5e8714422fde2532745c1d2fa78b02ef89d7d0994694f0ba",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "5efa38508e1a3eef1dd64c2c694799e7ba57ea611636c35a445cf83cbc139054",
-        "Assets/MyAsset/Runtime/World/ExpeditionEventEntry3D.cs": "6e62e11b1df9c79031f2078df1c513e31327d3b5644b302b3c6fab2c043e09c1",
-        "Assets/MyAsset/Runtime/World/ExpeditionEventPlayback3D.cs": "b9e31559e775f607f86bcb7a5a5b46429de6db836b6eb487503444ca2a3e65fd",
-        "Assets/Scenes/ExpeditionEvent3DScene.unity": "5e5bbd2422296f5ac6f7d64625c34cc09e1479cc7a632661926074186696b338",
+        "Assets/MyAsset/Runtime/World/ExpeditionEventEntry3D.cs": "03a00d516cdba095292344320a78840c6026400c6231af9e87c6531ca745a599",
+        "Assets/MyAsset/Runtime/World/ExpeditionEventPlayback3D.cs": "808d870262ba7148424fac449f99a7988605f482268a720a9fdb675c698b0bf6",
+        "Assets/Scenes/ExpeditionEvent3DScene.unity": "00b930b8f8607d1410fe11a51827283a79669c9d65a64ccb6b51abc3b4667c79",
         "Assets/Scenes/ExpeditionEvent3DScene.unity.meta": "8301bf9b3007a5e8a161f677cce0de6c78345d925cc65530fefa4c9c611e9299",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "e3b2422fd40b9bb00e36532e67b29b6ad83d33a20806f1991fe4df47f1244449",
-        "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs": "0349629d1bce5f865986871f5961db6bbff555c6baeca482064496738c35e0b1",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "60e7b961f4a8148fdf7aef072079a97314d42a2c100db8aee0e0d739cea8e4f7",
+        "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs": "5b242ee72a12d5f61b57221bf4f1381f1fd2f0cbaaf16b09ccd3d0a424f07df2",
         "ProjectSettings/EditorBuildSettings.asset": "7c52d8b010511b164d1febf33dadaab242ce16454de4c84494c6c984943b519b"
       }
     }
@@ -17219,6 +17238,21 @@
           "kind": "read"
         },
         {
+          "file": "Assets/MyAsset/Core/Common/Interfaces.cs",
+          "symbol": "ISaveableWithOwnedSnapshot",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs",
+          "symbol": "ExpeditionSquad.ISaveable.Serialize",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Summon/ExpeditionDeckPresets.cs",
+          "symbol": "ExpeditionDeckPresets.ISaveable.Serialize",
+          "kind": "read"
+        },
+        {
           "file": "Assets/Integration/PixelCrushersSaveSlotBridge.cs",
           "symbol": "ISaveableWithDetachedJson.TryCaptureAutosaveJson / PixelCrushersSaveSlotBridge.CaptureSnapshot",
           "kind": "read"
@@ -17269,18 +17303,21 @@
         "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs",
         "Assets/Tests/EditMode/ExpeditionAutosaveWriteTests.cs"
       ],
-      "notes": "[P2][性能] 静的確認。区画の到着・勝利通知をまとめるコルーチンは1フレーム待った後で同期実行する。保存対象全体の取得、各項目と外側のJSON変換、File.WriteAllText と File.Replace または Move が同じメインスレッドを占有する。保存の肥大化や低速ストレージで操作・描画が待つ可能性があり、実機Playerのフレーム時間は未計測。 現行 Game.Core.dll と Unity 同梱 Mono による単体計測。合成の物語項目を持つチェックポイントを同じ枠に上書きし、各条件6回暖機後に31回計時した。8,727 Bでは中央値0.256 ms・管理割当118,280 B、262,679 Bでは2.373 ms・2,673,632 B。OSキャッシュあり。合成文字列の保存を用い、Quest Machine 等からの実状態取得・実際のPlayerフレームは計測外。 受入条件は、小／大スロットと低速書き込み条件で保存フレームのCPU、GC、最大時間を比較すること。ディスク待ち中も次フレームが進み、同じフレームの報酬、保存先の世代、失敗時の原子性、区画離脱前の確定を維持する。\n\n【性能改修 #237・再検証】 同フレームの報酬を含む状態を主スレッドで取得し、ワーカーで一時ファイルを準備・置換する。物語の依頼と会話は取得時点の文字列をワーカーで保存用JSONに整形し、ロードで取得時点の状態に戻ることを確認した。低速な書き込みを待つ間も複数のフレームが進み、成功した同一世代にだけメモリを公開する。区画離脱前の確定、失敗・外部変更・予約重複を照合した。 比較条件と測定値は docs/reports/experiments/2026-12-03_expedition-performance.md に記録。 実行 PlayMode PlayMode.8HvSvV24、EditMode EditMode.DMbK9f0Y。回帰・計測試験 Autosave_SlowStorageKeepsFramesAdvancingAndFlushesAnOverlappingVictory、Autosave_DestroyedRunnerCleansItsStagedFileAndTheSurvivingDeviceSavesTheNewWorld、Autosave_DestroyingDeviceAfterDiskPromotionStillPublishesToItsSurvivingManager、Autosave_WhenTriggerIsDisabledInCompletion_SavesAfterLaterRewards、Autosave_WhenPreparingAnIntentionalUnload_WritesBeforeTheCheckpointAndKnightLeave、VendorStory_AutosaveFormatsDetachedJournalAndDialogueAndRestoresTheCapturedFrame、Worker_CapturesExtensionsBeforeGameplayMutatesThemAndPublishesOnlyAfterCommit、Worker_DiscardsCapturedStateIfSlotChangesBeforeCommit、Worker_KeepsAnImportedFileEvenWhenItsLengthAndTimestampAreUnchanged、Worker_TypedExtensionLoadsTheOriginalTypeAndCapturedValueFromMemory、Worker_UnrestorableExtensionFailsBeforeReplacingDiskOrTheLoadableMemorySlot、Worker_PreparationFailureLeavesPublishedStateUntouched、Worker_OnlyRebasesAnOverlappingRequestAcrossItsOwnPriorCommit。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 10件、PlayMode.IbQaouVV 20件成功。",
+      "notes": "[P2][性能] 改修前の静的確認。区画の到着・勝利通知をまとめるコルーチンは1フレーム待った後で同期実行する。保存対象全体の取得、各項目と外側のJSON変換、File.WriteAllText と File.Replace または Move が同じメインスレッドを占有する。保存の肥大化や低速ストレージで操作・描画が待つ可能性があり、実機Playerのフレーム時間は未計測。 現行 Game.Core.dll と Unity 同梱 Mono による単体計測。合成の物語項目を持つチェックポイントを同じ枠に上書きし、各条件6回暖機後に31回計時した。8,727 Bでは中央値0.256 ms・管理割当118,280 B、262,679 Bでは2.373 ms・2,673,632 B。OSキャッシュあり。合成文字列の保存を用い、Quest Machine 等からの実状態取得・実際のPlayerフレームは計測外。 受入条件は、小／大スロットと低速書き込み条件で保存フレームのCPU、GC、最大時間を比較すること。ディスク待ち中も次フレームが進み、同じフレームの報酬、保存先の世代、失敗時の原子性、区画離脱前の確定を維持する。\n\n【性能改修 #237・再検証】 同フレームの報酬を含む状態を主スレッドで取得し、ワーカーで一時ファイルを準備・置換する。物語の依頼と会話は取得時点の文字列をワーカーで保存用JSONに整形し、ロードで取得時点の状態に戻ることを確認した。低速な書き込みを待つ間も複数のフレームが進み、成功した同一世代にだけメモリを公開する。区画離脱前の確定、失敗・外部変更・予約重複を照合した。 比較条件と測定値は docs/reports/experiments/2026-12-03_expedition-performance.md に記録。 実行 PlayMode PlayMode.8HvSvV24、EditMode EditMode.DMbK9f0Y。回帰・計測試験 Autosave_SlowStorageKeepsFramesAdvancingAndFlushesAnOverlappingVictory、Autosave_DestroyedRunnerCleansItsStagedFileAndTheSurvivingDeviceSavesTheNewWorld、Autosave_DestroyingDeviceAfterDiskPromotionStillPublishesToItsSurvivingManager、Autosave_WhenTriggerIsDisabledInCompletion_SavesAfterLaterRewards、Autosave_WhenPreparingAnIntentionalUnload_WritesBeforeTheCheckpointAndKnightLeave、VendorStory_AutosaveFormatsDetachedJournalAndDialogueAndRestoresTheCapturedFrame、Worker_CapturesExtensionsBeforeGameplayMutatesThemAndPublishesOnlyAfterCommit、Worker_DiscardsCapturedStateIfSlotChangesBeforeCommit、Worker_KeepsAnImportedFileEvenWhenItsLengthAndTimestampAreUnchanged、Worker_TypedExtensionLoadsTheOriginalTypeAndCapturedValueFromMemory、Worker_UnrestorableExtensionFailsBeforeReplacingDiskOrTheLoadableMemorySlot、Worker_PreparationFailureLeavesPublishedStateUntouched、Worker_OnlyRebasesAnOverlappingRequestAcrossItsOwnPriorCommit。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 10件、PlayMode.IbQaouVV 20件成功。 遠征編成とデッキは、読み取り専用の要素を独立した配列へ複製する。取得時に拡張用の JSON 往復を行わず、書き込み中の編成変更から隔離し、メモリとディスクの双方で取得時点の内容を復元する。 2026-12-21 に Windows / Unity 6000.7.0f1 で編成、依頼、通常の拡張保存を再検証。Windows Player の修正前後の計測値は docs/reports/experiments/2026-12-21_player-expedition-profile.md を参照。",
       "verification_hashes": {
-        "Assets/Integration/PixelCrushersSaveSlotBridge.cs": "483a6868c5cae57843e39b556f66ebd3c2868da5a2c13950a47c381f51ae4eed",
-        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs": "8c7e91df69e885e79cb41277d50cc24cfcaacc015bdb87181d6606781b981256",
-        "Assets/MyAsset/Core/Save/SaveDataStore.Autosave.cs": "448e6b502d9561954fa1dc5e24ddadb9939a640b84c1b2c8b34f6af711187a38",
-        "Assets/MyAsset/Core/Save/SaveDataStore.cs": "f34dfd7fcce92907207acdecbbd79fc9f8c6cc468a588d355bf669804e6a2fe8",
-        "Assets/MyAsset/Core/Save/SaveManager.cs": "d3d152b8068a7c5e95fbc21fb3f6ef0df85c8ca977c5e0e6e0f12a9c44015240",
-        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "6f8456de8a3554a0383c2174bba5978f6949ab3e2739fff8cac1ff79ac1c4e00",
-        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "98e30a1308894dd5409f5f5d125c3685312781617c109150e33b0922d8a925ff",
-        "Assets/Tests/EditMode/ExpeditionAutosaveWriteTests.cs": "8c25df7dc3ed7944e7d5ce4b69b8bcce1f0bcce9b2a71e706b808641db954093",
-        "Assets/Tests/PlayMode/ExpeditionAutosave3DPlayTests.cs": "6f7abe51dd58514cf1c590daaa4c1754f0e61e15445a287a79f1014588934e1f",
-        "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs": "f4549d36854690fd5d2ee612362490b038ccc28ac30fb94ffab930f4c8890db1"
+        "Assets/Integration/PixelCrushersSaveSlotBridge.cs": "f3e4615f442b9fe7ff7500827ef3c7f173baf67f61eb27ba30896a5dda8e568d",
+        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs": "8331f2a504fb2cf676892511d720b87652a1001165d7676ae5f2b448f0eedc6b",
+        "Assets/MyAsset/Core/Save/SaveDataStore.Autosave.cs": "e79ee5c6668c7e60745c5db308d2fb17c2d47c8a5d55fd8851808f0f5bc410c5",
+        "Assets/MyAsset/Core/Save/SaveDataStore.cs": "6e1eb5093647ced56a1affc797fa21f797e829add1d394c3a2137e35706dec1c",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "4466ad57ed5ee6021e831a6c256cca299a6379ce232cc9a5e3d814f00d187661",
+        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "218d4997c02ba56274c5912e88d29aeacf91bdf94a4c7e3414f5f8cce33f66fa",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "6a61ab159314bda7ff0ee66d881fa6b5bb54164f62f9a06d9b196fe0c5a40057",
+        "Assets/Tests/EditMode/ExpeditionAutosaveWriteTests.cs": "5731333a5797179e4a4d151a6d2477ebd28bd4337c07176f08c439a35e30041b",
+        "Assets/Tests/PlayMode/ExpeditionAutosave3DPlayTests.cs": "549fe59b6733e06660f201556764adb9035a4082084cceeae680453a91a8404c",
+        "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs": "6c0fc39966c49022a0af432901740ade3a932c55f17faca146dc6de35b94b428",
+        "Assets/MyAsset/Core/Common/Interfaces.cs": "f9d1dd6e90fa7f0cec4ec2741ea656cc4e8b6bf05cc8c2e888382a4ee98ff049",
+        "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs": "6478b476d1906aa1aca7684ef372c7f1ccaca6bc4d8a3fd642ab0143aaececac",
+        "Assets/MyAsset/Core/AI/Summon/ExpeditionDeckPresets.cs": "1c07eda3eb358e66242c718c5f3f886ab1584f94faf78e777cf0f3c8dbb95bfc"
       }
     }
   },
@@ -17461,6 +17498,390 @@
         "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "11b0a0887129afb76abf710ae1ece8962c9dfa11669d46df327267f77567f490",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "78ba6c3a10636403e4abd1665dda6ea0ec033d97615c85e045f84dd8e53a0c14",
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "54660024607ded78666925999b8c4c2e32bb1b2dbf44f2d8aaa710d8199772f7"
+      }
+    }
+  },
+  {
+    "feature": "AICore_TerrainDecisionDataFlow",
+    "path": {
+      "key": "climb-native-3d-encounter-ledges",
+      "title": "登攀可能な個体が指定した縁を越えて攻撃する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.ApproachLinks",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs",
+          "symbol": "EncounterJumpLink3D.ClimbOnly",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.TryClimb",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.TryContinueJump",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs",
+          "symbol": "CharacterMotor3D.SimulateClimbStep",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+      ],
+      "notes": "EncounterClimb_ で登攀だけが可能な個体の上段への着地と命中、跳躍のみの個体、頭上の障害物、登攀中の床の消失を確認する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "d7027c9e1e7a111a3fb13dbcf7166eb1305daa1432ea5591e2350552a2a07d1e",
+        "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs": "e843d30b6d9240a72cb5c2c805b8f4794503c12b8173ee5207af1d47939aecea",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "53565fe69777b3f1b75da22228d22b00e0b3498fcae921a0eb1e384d8451383d",
+        "Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs": "461bd6d3c637f7c1b5566e52dbb2d8c25272ac0e1d6de8c62f9ae9f40a1cf71f",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "259a2398d60c1fbf52221f8e40faca4c067b72d67f9b90899173aee64e0211fb"
+      }
+    }
+  },
+  {
+    "feature": "AICore_TerrainDecisionDataFlow",
+    "path": {
+      "key": "predict-native-3d-first-strike-before-stun-end",
+      "title": "初撃の見込みがスタン解除より早い標的を選ぶ",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.StunRemaining",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.FirstStrikeDelay",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.EstimateTravel",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIFirstStrikeTiming.CanLandBefore",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Interrupts.cs",
+          "symbol": "EncounterCombat3D.PreferReachableStun",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/AIObservationContextTests.cs",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+      ],
+      "notes": "FirstStrike_ で解除時刻と同時の初撃を除外する。接近、予備動作、前の攻撃の硬直を変えて、実際の攻撃が選んだ標的とスタン中の命中を確認する。弾が届く前に寿命を迎える場合は優先しない。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "d7027c9e1e7a111a3fb13dbcf7166eb1305daa1432ea5591e2350552a2a07d1e",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "cf795dd535f137fad74fee95cc7f69b2323ecc9317a98107bb6e68d72ca38744",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "a3dc973a2ae9065ef50e8decc88a4d78a88360fc6f6c7dad2a203b10d16bb407",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "53565fe69777b3f1b75da22228d22b00e0b3498fcae921a0eb1e384d8451383d",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "478f005c08243028856a5995b5353cbeb782183680948a33cec316aac2570da7",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Interrupts.cs": "c9957c0e8aa870a6299afb85bb3c51508b266f6445e751c7f369b8a2f5630bee",
+        "Assets/Tests/EditMode/AIObservationContextTests.cs": "cbf69111f06f606811ff0a0d2f1cff63c058ae759d4abe5aeb408f97e374511b",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "259a2398d60c1fbf52221f8e40faca4c067b72d67f9b90899173aee64e0211fb"
+      }
+    }
+  },
+  {
+    "feature": "AICore_TerrainDecisionDataFlow",
+    "path": {
+      "key": "delegate-native-3d-melee-interrupt",
+      "title": "護衛への妨害依頼と失敗時の引き継ぎ",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.FixedUpdate",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.CaptureTargetedMeleeWindups3D",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Interrupts.cs",
+          "symbol": "EncounterCombat3D.UpdateInterrupt",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.OnOrderDamage",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Interrupts.cs",
+          "symbol": "EncounterCombat3D.ContinueInterrupt",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs",
+          "symbol": "MissionAttackSlots3D.ReleaseMissedInterrupt",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Interrupts.cs",
+          "symbol": "EncounterCombat3D.TryInterruptStrike",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+      ],
+      "notes": "InterruptRequest_ で護衛が先に攻撃したことを確認し、命中、誤った対象への命中、長い後隙の空振り、中断、期限切れ、依頼主のスタンと復帰、集合号令の結果で依頼主が攻撃するかを確認する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "d7027c9e1e7a111a3fb13dbcf7166eb1305daa1432ea5591e2350552a2a07d1e",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "31664a1cc9c0404b1aeee2a1356952d4cbb9804cd038f22e26e04548fbff1f54",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Interrupts.cs": "c9957c0e8aa870a6299afb85bb3c51508b266f6445e751c7f369b8a2f5630bee",
+        "Assets/MyAsset/Runtime/AI/MissionAttackSlots3D.cs": "3ce902ec3d288bf488acbbb188dc2e71ea4e75ece77ed1c56d3feb1da651d18a",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "259a2398d60c1fbf52221f8e40faca4c067b72d67f9b90899173aee64e0211fb"
+      }
+    }
+  },
+  {
+    "feature": "AICore_TerrainDecisionDataFlow",
+    "path": {
+      "key": "infer-encounter-traversal-links",
+      "title": "中継点の間に跳躍と登攀の経路を自動生成する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.ApproachLinks",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs",
+          "symbol": "EncounterCombatant3D.CanUseJumpLinks",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs",
+          "symbol": "EncounterJumpLink3D.Generated",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.TryGetJumpLink",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.TryGetJumpArc",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.FollowRoute",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs"
+      ],
+      "notes": "GeneratedLink_ で上段への跳躍と登攀、手動の上限、能力の無い個体、計画時と踏切時の障害物、上段のレバーと扉・爆発物の連動を検証する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "d7027c9e1e7a111a3fb13dbcf7166eb1305daa1432ea5591e2350552a2a07d1e",
+        "Assets/MyAsset/Runtime/AI/EncounterCombatant3D.cs": "b19febe4e59e9f0061ff4246876a0434521edf003554d0dc357e18a128648937",
+        "Assets/MyAsset/Runtime/AI/EncounterJumpLink3D.cs": "e843d30b6d9240a72cb5c2c805b8f4794503c12b8173ee5207af1d47939aecea",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "53565fe69777b3f1b75da22228d22b00e0b3498fcae921a0eb1e384d8451383d",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "259a2398d60c1fbf52221f8e40faca4c067b72d67f9b90899173aee64e0211fb",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs": "11c0c2baea4c35b61fed1ff8fd7db01cf7ec72262d886c9f7ff464bc37818d99"
+      }
+    }
+  },
+  {
+    "feature": "AICore_TerrainDecisionDataFlow",
+    "path": {
+      "key": "wait-for-safe-encounter-trap",
+      "title": "爆風範囲から味方が離れるまで待ち、危険な操作を断念する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Levers.cs",
+          "symbol": "EncounterCombat3D.DriveLever",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/Lever3D.cs",
+          "symbol": "Lever3D.CopyBlastAreas",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Levers.cs",
+          "symbol": "EncounterCombat3D.AssessTrap",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.SampleCharacterSpatial",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/Lever3D.cs",
+          "symbol": "Lever3D.TryPull",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs"
+      ],
+      "notes": "TrapDecision_ で味方離脱時の1回の起爆、敵離脱時の断念、期限後に同じ機会で再予約しないことを確認する。同じ固定更新で敵が先に離脱する場合と、味方が先に範囲内へ移動する場合も引かない。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "d7027c9e1e7a111a3fb13dbcf7166eb1305daa1432ea5591e2350552a2a07d1e",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Levers.cs": "60ffc7e8a4d4e9a40af9594cbc03dbae6178560a370444936a7f1b305ca555a2",
+        "Assets/MyAsset/Runtime/World/Lever3D.cs": "05876d14903de305da2393071d170019db5ed04582f7ff198b3e457858af75c0",
+        "Assets/MyAsset/Runtime/GameManager.cs": "39dc2e05a72d19325b67075ed2a65b572b0aab8429aa5cf52fa7e248a7dbbc0a",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs": "11c0c2baea4c35b61fed1ff8fd7db01cf7ec72262d886c9f7ff464bc37818d99"
+      }
+    }
+  },
+  {
+    "feature": "AICore_TerrainDecisionDataFlow",
+    "path": {
+      "key": "flank-observed-guard",
+      "title": "盾が味方の方を向く間だけ側面に回り込む",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.TryFindGuardFocus",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Maneuvers.cs",
+          "symbol": "EncounterCombat3D.TryFlank",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs",
+          "symbol": "GuardJudgmentLogic.CanGuardFrom3D",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.WalkStepTowardPoint",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.TryStartObservedAttack",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+      ],
+      "notes": "ShieldFlank_ でガード範囲外からの攻撃、盾が向き直った場合、期限切れ、壁で側面に回れない場合の中止を確認する。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "d7027c9e1e7a111a3fb13dbcf7166eb1305daa1432ea5591e2350552a2a07d1e",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "cf795dd535f137fad74fee95cc7f69b2323ecc9317a98107bb6e68d72ca38744",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Maneuvers.cs": "b5c4a4d066f45621c20269d7ec5a4eb345ec7a112c50b3bfd7176a21da579ec4",
+        "Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs": "3afbc829c4b593d9be9ddf58d488fcceb3da8773a0a2a58707b682f8ae0a3dc6",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "53565fe69777b3f1b75da22228d22b00e0b3498fcae921a0eb1e384d8451383d",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "259a2398d60c1fbf52221f8e40faca4c067b72d67f9b90899173aee64e0211fb"
+      }
+    }
+  },
+  {
+    "feature": "AICore_TerrainDecisionDataFlow",
+    "path": {
+      "key": "investigate-and-resume-escort",
+      "title": "目撃・音源を調べた後に護衛へ戻る",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.ReportPerceived",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs",
+          "symbol": "EncounterSighting3D.Evidence",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Maneuvers.cs",
+          "symbol": "EncounterCombat3D.TryManeuver",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Maneuvers.cs",
+          "symbol": "EncounterCombat3D.DriveSearchOrReturn",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.TryContinueJump",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs",
+          "symbol": "EncounterApproachRoutes3D.ReturnToEscort",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs"
+      ],
+      "notes": "EscortSearch_ と EscortRoute_ で観測者、時刻、目撃と足音の優先、継続音の期限、移動中の味方への復帰を確認する。踏切前なら中止し、跳んだ後なら上段へ着地してから下段へ戻る。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "d7027c9e1e7a111a3fb13dbcf7166eb1305daa1432ea5591e2350552a2a07d1e",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "cf795dd535f137fad74fee95cc7f69b2323ecc9317a98107bb6e68d72ca38744",
+        "Assets/MyAsset/Runtime/AI/EncounterSighting3D.cs": "5e39ef9b75ef8e64b74dc5ae1ae9b216fa120e36b2e860728afefd28950503a2",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Maneuvers.cs": "b5c4a4d066f45621c20269d7ec5a4eb345ec7a112c50b3bfd7176a21da579ec4",
+        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "53565fe69777b3f1b75da22228d22b00e0b3498fcae921a0eb1e384d8451383d",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "259a2398d60c1fbf52221f8e40faca4c067b72d67f9b90899173aee64e0211fb"
       }
     }
   },
@@ -18346,6 +18767,51 @@
         "Assets/Tests/PlayMode/ConsumableEffectSceneRecorder.cs": "eeff1613a939ecf9650825166207bed6b66741a2496eef5b0bb31922776da591",
         "Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs": "67f47447b9fe37af589749e0cbcd36a7f8c94d0785ed8b52978c9b69830f5938",
         "Assets/Tests/PlayMode/PlayerItemUse3DPlayTests.cs": "eb64b1a67d26842f89364f5deddfc2aec75b02b58732782df40bea5f1eebbbec"
+      }
+    }
+  },
+  {
+    "feature": "ActionSystem_SharedExecution",
+    "path": {
+      "key": "query-executions-by-owner",
+      "title": "所有者別に行動一覧・主行動・効果を照会する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.Present",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
+          "symbol": "ActionExecutionSystem.CopyActive",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
+          "symbol": "ActionExecutionSystem.GetPrimary",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs",
+          "symbol": "ActionExecutionSystem.EvaluateEffects",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/ActionExecutionTests.cs",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs"
+      ],
+      "notes": "開始・終了時点で同期済みの所有者別一覧を参照し、割り込み、強制終了、再登録とプール再利用で過去の行動や消費量を引き継がない。規模別の計測は docs/reports/experiments/2026-12-21_action-owner-queries.md。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "b230cc6ddc8385f9dc17d082a2844c6755612a54a704507edace22a1fd40c64a",
+        "Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs": "9f44442e0e0161ceb407e1e7d8df8e00fd226ac1c9c9a4376d7ee4929eddfa8e",
+        "Assets/Tests/EditMode/ActionExecutionTests.cs": "4b50b94d7ed1669deaf3872421e4cec61558091ba681a15bc3708bf27ea8c91b",
+        "Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs": "b80c942840137fc60cde1e8b3f06b26c9fca98593cb6b1f8548173e4d52f829d",
+        "Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs": "67cd526dfc675f27979c5a4faddb2206081329c04300017236e8fc3093c63f6e"
       }
     }
   },
@@ -19251,14 +19717,16 @@
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs"
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs"
       ],
-      "notes": "P1。工兵長との会話開始時に同じ騎士のPlayer入力をUIに切り替える。時間は止めず、終了またはブリッジ無効化で入力所有権を戻す。AuthoredForemanConversation_ConsumesMenuAndAttackUntilGameplayResumesはStartとパッド西を会話中に入力し、消耗品画面が閉じたまま受注・会話が終了し、その後新たに押した攻撃だけが成立することを確認する。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 9件成功。会話中の入力抑止と、終了時やブリッジ無効化時の操作復帰を確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 9件成功。",
+      "notes": "P1。工兵長との会話開始時に同じ騎士のPlayer入力をUIに切り替える。時間は止めず、終了またはブリッジ無効化で入力所有権を戻す。AuthoredForemanConversation_ConsumesMenuAndAttackUntilGameplayResumesはStartとパッド西を会話中に入力し、消耗品画面が閉じたまま受注・会話が終了し、その後新たに押した攻撃だけが成立することを確認する。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 9件成功。会話中の入力抑止と、終了時やブリッジ無効化時の操作復帰を確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 9件成功。\n#414 Windows / Unity 6000.7.0f1。会話中の騎士死亡、ロード、アクティブシーン変更で入力を復帰。",
       "verification_hashes": {
-        "Assets/Integration/DialogueSystemBridge.cs": "1de0e256f3431ae8997e4422e3949152890bbba70c422841dbf10c5a92f8137a",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs": "5baccc8ed57a48fa0c00d93709107c806947a5669540f8b9f3e92905b58d1f59",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "e3b2422fd40b9bb00e36532e67b29b6ad83d33a20806f1991fe4df47f1244449",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "55aaeccc8bc4ebb56993c32f8415a84fd1413b6b24a5aff45b2ec4d8f125411c"
+        "Assets/Integration/DialogueSystemBridge.cs": "af91d1164b97106f2736b02984f589c832cd947909ff4a87356275d3aed9c10b",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs": "f93486a3f369c978a2ef53a1eed4ecd754e33e364d0c2fb38b0fc04c185dd1a8",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "60e7b961f4a8148fdf7aef072079a97314d42a2c100db8aee0e0d739cea8e4f7",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "345cc4b273620d307d7c8e684ea043328f7a5088cf625573ab0715bfcf5e8f4b",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs": "3138d3335b4a5aaa215899e105f678dd70c8f66ec61b087d3d68a94522869554"
       }
     }
   },
@@ -21329,6 +21797,57 @@
     }
   },
   {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "read-visible-ground-and-tracked-events",
+      "title": "探索中のシスターが見えている相手の接地と本人が記録した出来事を照会する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Capture",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.SetActorGround",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.TryGetActorGround",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.Events.cs",
+          "symbol": "CompanionTactics3D.PublishEventLog",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.TryCountEvents",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/AIObservationContextTests.cs",
+        "Assets/Tests/EditMode/AIEventLogTests.cs",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
+      ],
+      "notes": "観測時の個体世代・視野と足元の高さ・支持床・シーン枠を対応させ、視野外と空中を区別する。記録対象外の出来事は0件と比較しない。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "2c72063b54bc92f527947714e3fd1e0f13cbed9ea53895fb8b4d4e159c068925",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "4e428d9dce8c5ed5513b603408caf0abd6c87bb2c3906ebf679fed7605ee5c6d",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.Events.cs": "301e6b09b110740fa8624865cac1b069ef58b831ea2ca8aee8e7a5f24329ccfe",
+        "Assets/Tests/EditMode/AIObservationContextTests.cs": "5eae98129b02b7613bbc1bd20051204a94eb56585d837e075ee16d4cb2c11655",
+        "Assets/Tests/EditMode/AIEventLogTests.cs": "d727151a1defcc25f569e452ff2b2f3d99d383d3b9b6d9a46af9ef4f0efe36fc",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "6a0389ead3b6b530a2b325332e8330b25e4e372c8980a4cef69cceef1ef3a24f"
+      }
+    }
+  },
+  {
     "feature": "AICore_CommandCoordination3D",
     "path": {
       "key": "apply-encounter-guard-policy-mode-sync",
@@ -21779,16 +22298,16 @@
         "Assets/Tests/PlayMode/ConversationMotionsPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs"
       ],
-      "notes": "#347。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 5件、PlayMode.IbQaouVV 7件、PlayMode.wzKqMqol 1件成功。会話からのモーション再生と停止、ループの終了を確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 5件、PlayMode.T8YUI0Re 10件成功。#367 両シーンの工兵長を中立NPCとして登録し、騎士・シスターと共有の6動作を割り当てた。会話中の会釈と待機動作の合成、双方の向きと各キャラの6動作を確認。",
+      "notes": "#347。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 5件、PlayMode.IbQaouVV 7件、PlayMode.wzKqMqol 1件成功。会話からのモーション再生と停止、ループの終了を確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 5件、PlayMode.T8YUI0Re 10件成功。#367 両シーンの工兵長を中立NPCとして登録し、騎士・シスターと共有の6動作を割り当てた。会話中の会釈と待機動作の合成、双方の向きと各キャラの6動作を確認。\n#414 Windows / Unity 6000.7.0f1。工兵長の Motion(bow, speaker, wait) で会釈中はシーケンスを終了しない。",
       "verification_hashes": {
-        "Assets/Integration/SequencerCommandMotion.cs": "56e7eb0ec7b30a846189149a2ea546d6ce34873d749396b861af7134e3c0f76d",
-        "Assets/Integration/SequencerCommandMotionStop.cs": "fa022e71030eef1d08f53ce2626c9e837bca7e5de66fe3802883fadc5a3f30d6",
-        "Assets/MyAsset/Core/ScriptableObjects/MotionCatalog.cs": "88c572ac37c5214d1a25801f023de86271682dd278a7d64f945a48c334c508f3",
-        "Assets/MyAsset/Runtime/Animation/ConversationMotions.cs": "3898553f1b721384798501659fdd903482946c024a9c4fa7a040c495f8d12d99",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "fdd0844088d9dc32a7b342dcdd6cd2f9296cfe432968fdf92db6e329d6cefe4b",
-        "Assets/Tests/EditMode/MotionCatalogTests.cs": "ab1fee412b98733488e7ccf37fd2526d241af3e9669217316ec7869cf2955b67",
-        "Assets/Tests/PlayMode/ConversationMotionsPlayTests.cs": "3859f66aa970a12f91b110fd13a1cd75432ffab4b91130cf65c9b528d8edd3ef",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs": "55002871cbfe5eca998bb96aef12d027c284eebd7183cf18ee58e1282e29c87a",
+        "Assets/Integration/SequencerCommandMotion.cs": "0016ef0dd8e846d0c074b29d1562aa65e260ab8e6a964d3a7bad27b5c41c202e",
+        "Assets/Integration/SequencerCommandMotionStop.cs": "ea614ae9c0375b62dee70554c478d2d48aab8228763e65aafd4b6c1fb9923dde",
+        "Assets/MyAsset/Core/ScriptableObjects/MotionCatalog.cs": "9fa34c809d9beb6680b01a4b1cb54232adc2986336f92898982892e2154bc2fa",
+        "Assets/MyAsset/Runtime/Animation/ConversationMotions.cs": "89845a22d62a51835d47f581a7c5c2fc2845207d1b1a2c568bf6acb024823c43",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "b230cc6ddc8385f9dc17d082a2844c6755612a54a704507edace22a1fd40c64a",
+        "Assets/Tests/EditMode/MotionCatalogTests.cs": "9eefabbaf28bc818fcc6ba1a704dccf5b4d73d24f161d591d61b55ccc23f7e7c",
+        "Assets/Tests/PlayMode/ConversationMotionsPlayTests.cs": "5e68205d7db347ced4d66a5c9e236d5dfcb02d8d19cf2a7550e6dc7cdbef03d9",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs": "3138d3335b4a5aaa215899e105f678dd70c8f66ec61b087d3d68a94522869554",
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ConversationMotions.asset": "a5383b28ba9962e6023ff00d00844a4886eceffeb2fa6eeab6351752869e00d2",
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_MineForeman.controller": "59dbd721be83b83930de28bf9ccabebd2edaf4db9c6d083ba3886b2c9d344822",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDialogue3D.asset": "c0bd8e2f38ed3380fb180c624742bbb6b1df53617032c98558979d2202dbcd9f",
@@ -21857,16 +22376,16 @@
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs"
       ],
-      "notes": "#347。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 12件、PlayMode.wzKqMqol 1件成功。会話中の時間進行、同室での戦闘による会話の開始抑止と終了を確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 15件成功。#367 遭遇中は台詞候補の検証で同室の会話を抑止。直接開始で例外や入力の取り残しがなく、遭遇終了後は受注できた。",
+      "notes": "#347。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 12件、PlayMode.wzKqMqol 1件成功。会話中の時間進行、同室での戦闘による会話の開始抑止と終了を確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 15件成功。#367 遭遇中は台詞候補の検証で同室の会話を抑止。直接開始で例外や入力の取り残しがなく、遭遇終了後は受注できた。\n#414 Windows / Unity 6000.7.0f1。騎士死亡・ロード・シーン変更後に会話と入力停止が残らない。",
       "verification_hashes": {
-        "Assets/Integration/DialogueSystemBridge.cs": "1de0e256f3431ae8997e4422e3949152890bbba70c422841dbf10c5a92f8137a",
-        "Assets/MyAsset/Runtime/Animation/ConversationMotions.cs": "3898553f1b721384798501659fdd903482946c024a9c4fa7a040c495f8d12d99",
-        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "9fad7baff286a389006ca2d192f0ab73c23e130ff564bbd0f4b3289b71caa388",
-        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "b38c7fbce69fc484f10d863086aefeea8e562a117af9abd02f4b8b1b00d9304b",
-        "Assets/MyAsset/Runtime/World/ConversationState.cs": "0c7301fe483d241a333638d8f648d17317879f701c682df622d471bfd577faaf",
-        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "e2fd0318db9e72e933b1f48122caa3dc2baa81c4d81d5f4039a47aede1ba083d",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs": "55002871cbfe5eca998bb96aef12d027c284eebd7183cf18ee58e1282e29c87a",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "55aaeccc8bc4ebb56993c32f8415a84fd1413b6b24a5aff45b2ec4d8f125411c"
+        "Assets/Integration/DialogueSystemBridge.cs": "af91d1164b97106f2736b02984f589c832cd947909ff4a87356275d3aed9c10b",
+        "Assets/MyAsset/Runtime/Animation/ConversationMotions.cs": "89845a22d62a51835d47f581a7c5c2fc2845207d1b1a2c568bf6acb024823c43",
+        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "1a8e2bf90ec1d2bb5e8714422fde2532745c1d2fa78b02ef89d7d0994694f0ba",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "9e9b5b382837c32f6b6538a5bf941e1ed42f3719690e5a30d4958e473712b6e5",
+        "Assets/MyAsset/Runtime/World/ConversationState.cs": "942c0454b1a8fce2acd4e64d083c3325913d3000b9c020904ebc8224bb721279",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "6fe8d97ad8780dbf9a8db9c7689b7dfacb0b5051a84aa6fe253b6eebb8f5811d",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs": "3138d3335b4a5aaa215899e105f678dd70c8f66ec61b087d3d68a94522869554",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "345cc4b273620d307d7c8e684ea043328f7a5088cf625573ab0715bfcf5e8f4b"
       }
     }
   },
@@ -21931,18 +22450,20 @@
         }
       ],
       "tests": [
-        "Assets/Tests/PlayMode/ExpeditionEventMotionPlayTests.cs"
+        "Assets/Tests/PlayMode/ExpeditionEventMotionPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs"
       ],
-      "notes": "#348。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 3件成功。クリップからの再生と終了時のループ停止を確認。",
+      "notes": "#348。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 3件成功。クリップからの再生と終了時のループ停止を確認。\n#414 Windows / Unity 6000.7.0f1。石碑イベントに騎士の pray_loop を割り当て、実シーンで開始とスキップ時の停止を確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/ScriptableObjects/MotionCatalog.cs": "88c572ac37c5214d1a25801f023de86271682dd278a7d64f945a48c334c508f3",
-        "Assets/MyAsset/Runtime/Animation/CharacterMotionBehaviour.cs": "7ad225d19dcb784cbd68f248f02799210ab48685815a2c9224055d2746d5dfd5",
-        "Assets/MyAsset/Runtime/Animation/CharacterMotionClip.cs": "66002dcd5d7e7319416678ccfa3f7567389118bac6c078b9be2cd3c7e046cb9c",
-        "Assets/MyAsset/Runtime/Animation/CharacterMotionTrack.cs": "bdfaea7bc2115950c8ab4ae853740c94b143b991564ce4e7da95280d134989d8",
-        "Assets/MyAsset/Runtime/Animation/ScriptedMotionTracker.cs": "225a78cb4fb2b76bf8300470c2b42e64e51966e23b7dc2af829d6af36e790921",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "fdd0844088d9dc32a7b342dcdd6cd2f9296cfe432968fdf92db6e329d6cefe4b",
-        "Assets/MyAsset/Runtime/World/ExpeditionEventPlayback3D.cs": "b9e31559e775f607f86bcb7a5a5b46429de6db836b6eb487503444ca2a3e65fd",
-        "Assets/Tests/PlayMode/ExpeditionEventMotionPlayTests.cs": "256b27b326d554b7ef8c7203e7db76b9fd8e19d5e38cb40061da57c4e74bb236"
+        "Assets/MyAsset/Core/ScriptableObjects/MotionCatalog.cs": "9fa34c809d9beb6680b01a4b1cb54232adc2986336f92898982892e2154bc2fa",
+        "Assets/MyAsset/Runtime/Animation/CharacterMotionBehaviour.cs": "1bdd6df1bcd1333376755df61f5ffa121725ed7509b0a717be2d522f3ac25cc9",
+        "Assets/MyAsset/Runtime/Animation/CharacterMotionClip.cs": "afef68ab65c90dc90da1087476e17e066fb09d5bbaef45f89b2409c2763d4d51",
+        "Assets/MyAsset/Runtime/Animation/CharacterMotionTrack.cs": "ac69cbf36ee34323fc5f4cdd4189a7941d0f1fb5681d421f6fdae61db1be5d57",
+        "Assets/MyAsset/Runtime/Animation/ScriptedMotionTracker.cs": "5c49c5ce8f3eb9a0126391b1d46f54653eb7e637838cb96e93157ec5adb4c33c",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "b230cc6ddc8385f9dc17d082a2844c6755612a54a704507edace22a1fd40c64a",
+        "Assets/MyAsset/Runtime/World/ExpeditionEventPlayback3D.cs": "808d870262ba7148424fac449f99a7988605f482268a720a9fdb675c698b0bf6",
+        "Assets/Tests/PlayMode/ExpeditionEventMotionPlayTests.cs": "04b7c6afbdda3d8f1cd1863e27cd60888fb8cc739c60b64f65e94f20c9bc1cc8",
+        "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs": "5b242ee72a12d5f61b57221bf4f1381f1fd2f0cbaaf16b09ccd3d0a424f07df2"
       }
     }
   },
@@ -22061,15 +22582,15 @@
         "Assets/Tests/PlayMode/ExpeditionEventMotionPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs"
       ],
-      "notes": "#348。遭遇中に入口が何もしないことの実シーン確認は別途必要。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 9件成功。スキップ時の立ち位置復元、シスター不在時の分岐、終了時の操作復帰を確認。",
+      "notes": "#348。遭遇中に入口が何もしないことの実シーン確認は別途必要。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 9件成功。スキップ時の立ち位置復元、シスター不在時の分岐、終了時の操作復帰を確認。\n#414 Windows / Unity 6000.7.0f1。石碑の祈りの立ち位置と、通常終了・スキップ時の復帰を実シーンで確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/Animation/ScriptedMotionTracker.cs": "225a78cb4fb2b76bf8300470c2b42e64e51966e23b7dc2af829d6af36e790921",
-        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "e2fd0318db9e72e933b1f48122caa3dc2baa81c4d81d5f4039a47aede1ba083d",
-        "Assets/MyAsset/Runtime/World/ExpeditionEventEntry3D.cs": "6e62e11b1df9c79031f2078df1c513e31327d3b5644b302b3c6fab2c043e09c1",
-        "Assets/MyAsset/Runtime/World/ExpeditionEventPlayback3D.cs": "b9e31559e775f607f86bcb7a5a5b46429de6db836b6eb487503444ca2a3e65fd",
-        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "98e30a1308894dd5409f5f5d125c3685312781617c109150e33b0922d8a925ff",
-        "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs": "0349629d1bce5f865986871f5961db6bbff555c6baeca482064496738c35e0b1",
-        "Assets/Tests/PlayMode/ExpeditionEventMotionPlayTests.cs": "256b27b326d554b7ef8c7203e7db76b9fd8e19d5e38cb40061da57c4e74bb236"
+        "Assets/MyAsset/Runtime/Animation/ScriptedMotionTracker.cs": "5c49c5ce8f3eb9a0126391b1d46f54653eb7e637838cb96e93157ec5adb4c33c",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "6fe8d97ad8780dbf9a8db9c7689b7dfacb0b5051a84aa6fe253b6eebb8f5811d",
+        "Assets/MyAsset/Runtime/World/ExpeditionEventEntry3D.cs": "03a00d516cdba095292344320a78840c6026400c6231af9e87c6531ca745a599",
+        "Assets/MyAsset/Runtime/World/ExpeditionEventPlayback3D.cs": "808d870262ba7148424fac449f99a7988605f482268a720a9fdb675c698b0bf6",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "6a61ab159314bda7ff0ee66d881fa6b5bb54164f62f9a06d9b196fe0c5a40057",
+        "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs": "5b242ee72a12d5f61b57221bf4f1381f1fd2f0cbaaf16b09ccd3d0a424f07df2",
+        "Assets/Tests/PlayMode/ExpeditionEventMotionPlayTests.cs": "04b7c6afbdda3d8f1cd1863e27cd60888fb8cc739c60b64f65e94f20c9bc1cc8"
       }
     }
   },
@@ -22120,15 +22641,17 @@
       ],
       "tests": [
         "Assets/Tests/EditMode/CombatLineQueueTests.cs",
-        "Assets/Tests/PlayMode/CombatLineDisplay3DPlayTests.cs"
+        "Assets/Tests/PlayMode/CombatLineDisplay3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs"
       ],
-      "notes": "#350。シーンへの設置（台詞の表示・画面端の矢印・遭遇ごとのきっかけ）は未実施。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 7件、PlayMode.IbQaouVV 3件成功。時間と会話状態を保った台詞表示と自動消去を確認。実シーンへの配置は対象外。",
+      "notes": "#350。シーンへの設置（台詞の表示・画面端の矢印・遭遇ごとのきっかけ）は未実施。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 7件、PlayMode.IbQaouVV 3件成功。時間と会話状態を保った台詞表示と自動消去を確認。実シーンへの配置は対象外。\n#414 Windows / Unity 6000.7.0f1。番人戦の実データで話者の Display Name と [var=SentinelCover] の置換を確認。\n#417 Linux / Unity 6000.7.0f1。視点テストの仮想デバイスをシーン解放後に解除するよう変更し、番人の警告を含む FieldRoute_ など PlayMode 15件成功（PlayMode.pgZQbUq4）。",
       "verification_hashes": {
-        "Assets/Integration/DialogueSystemCombatLineSource.cs": "a75205762ebd5f012a9f037c92c70a8ee7fbe771ad90bf5a48c4d850c8d58ec1",
-        "Assets/MyAsset/Runtime/UI/CombatLineDisplay3D.cs": "2f3e50d0a4bbfcd9d03265b871bb1ae66400ded6c8061bbd0b0bf22f2b3773b2",
-        "Assets/MyAsset/Runtime/UI/CombatLineQueue.cs": "49461e9012991b2a5f64394cc2226ceaf8e6f2dcaa920694c86fd30c98aedc2f",
-        "Assets/Tests/EditMode/CombatLineQueueTests.cs": "ca406ee75cdffb5d62c7ad54d7173d3cce581c734591af183f2ff267f7bf9e4e",
-        "Assets/Tests/PlayMode/CombatLineDisplay3DPlayTests.cs": "0b9ec0b0401d43000402eb2bf962b9c6b1dc495860c1810f119a2479bff060ae"
+        "Assets/Integration/DialogueSystemCombatLineSource.cs": "7fde60ae88aac00c4bef74613de25ccae4aaa4cd324d795a3a26514c7f58ff47",
+        "Assets/MyAsset/Runtime/UI/CombatLineDisplay3D.cs": "0a75842cf5743e2af5e01f6d6c136b7bf3a446a184f569d63120873a61281c62",
+        "Assets/MyAsset/Runtime/UI/CombatLineQueue.cs": "46f6d86664d948889a8e3fdd05b0c29a071719e6efd4dd26ade2f50282395948",
+        "Assets/Tests/EditMode/CombatLineQueueTests.cs": "84107c587519b442c758bd550525484cc318da14f0a0c55b2b6e9a4bf8c3a904",
+        "Assets/Tests/PlayMode/CombatLineDisplay3DPlayTests.cs": "f711dad6144c92318a3abcfbcf1200fa3fc8d1b504f1e444471edfa976d91596",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs": "0ebd721462bc0892d9ff1304ff365d6e802db6ef15076aa554e59861449a3d7b"
       }
     }
   },
@@ -22209,18 +22732,20 @@
       ],
       "tests": [
         "Assets/Tests/PlayMode/EncounterCues3DPlayTests.cs",
-        "Assets/Tests/EditMode/EdgeDirectionTests.cs"
+        "Assets/Tests/EditMode/EdgeDirectionTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs"
       ],
-      "notes": "#350。シーンへの設置（台詞の表示・画面端の矢印・遭遇ごとのきっかけ）は未実施。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 4件、PlayMode.IbQaouVV 3件成功。残敵数、経過時間、体力の条件と再開時の再発火を確認。実シーンへの配置は対象外。",
+      "notes": "#350。シーンへの設置（台詞の表示・画面端の矢印・遭遇ごとのきっかけ）は未実施。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 4件、PlayMode.IbQaouVV 3件成功。残敵数、経過時間、体力の条件と再開時の再発火を確認。実シーンへの配置は対象外。\n#414 Windows / Unity 6000.7.0f1。坑道の番人戦で警告台詞と効果音チャンネル、HUDの方向表示用カメラ、終了時の台詞消去を確認。\n#417 Linux / Unity 6000.7.0f1。視点テストの仮想デバイスをシーン解放後に解除するよう変更し、番人の警告を含む FieldRoute_ など PlayMode 15件成功（PlayMode.pgZQbUq4）。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/Animation/ScriptedMotionTracker.cs": "225a78cb4fb2b76bf8300470c2b42e64e51966e23b7dc2af829d6af36e790921",
-        "Assets/MyAsset/Runtime/UI/CombatLineDisplay3D.cs": "2f3e50d0a4bbfcd9d03265b871bb1ae66400ded6c8061bbd0b0bf22f2b3773b2",
-        "Assets/MyAsset/Runtime/UI/EdgeDirection.cs": "06561d095416c62c660594901e3d7d667a4ba78abb60c219c8cc8c2c71618a71",
-        "Assets/MyAsset/Runtime/UI/EdgeDirectionMarker3D.cs": "b53a86d9a96fd9942a71668e8cdfd0f9f4e46c7f4c47a4d2b6b52b946358bff0",
-        "Assets/MyAsset/Runtime/World/EncounterCues3D.cs": "cf8c7332a63d1e722f0a2ed13c3e2def732a358d9bc86a37cd189ef241fc6b00",
-        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "e2fd0318db9e72e933b1f48122caa3dc2baa81c4d81d5f4039a47aede1ba083d",
-        "Assets/Tests/EditMode/EdgeDirectionTests.cs": "9909a24030a6ed8efe8b9a5f72591e949557b33e65c0bd4d9fc5c2aece22e84c",
-        "Assets/Tests/PlayMode/EncounterCues3DPlayTests.cs": "b669d8d4dace20eb79a500b1b5577d4b3ef3b4b703981938ed7dfeea074aeef3"
+        "Assets/MyAsset/Runtime/Animation/ScriptedMotionTracker.cs": "5c49c5ce8f3eb9a0126391b1d46f54653eb7e637838cb96e93157ec5adb4c33c",
+        "Assets/MyAsset/Runtime/UI/CombatLineDisplay3D.cs": "0a75842cf5743e2af5e01f6d6c136b7bf3a446a184f569d63120873a61281c62",
+        "Assets/MyAsset/Runtime/UI/EdgeDirection.cs": "6255886000797b0107b10ab379a4e01870ca0d74aaf651d08ce526a91307b4bb",
+        "Assets/MyAsset/Runtime/UI/EdgeDirectionMarker3D.cs": "36823b450cc2ae83a58505e74702d79efee2bef6a3b4b9cf0a7773ccb5dd25a1",
+        "Assets/MyAsset/Runtime/World/EncounterCues3D.cs": "dc183e2ecb332746c669c765e2027b68441242ad8e08e7e0093aed4f7fec080b",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "6fe8d97ad8780dbf9a8db9c7689b7dfacb0b5051a84aa6fe253b6eebb8f5811d",
+        "Assets/Tests/EditMode/EdgeDirectionTests.cs": "d10e96578466c56f72063d54410f394d85e4c812d6519a96e4615c40a3577141",
+        "Assets/Tests/PlayMode/EncounterCues3DPlayTests.cs": "166a5a12c73d764bbba0ad3506440a029efd4657443139c4e3953aba22c375d3",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs": "0ebd721462bc0892d9ff1304ff365d6e802db6ef15076aa554e59861449a3d7b"
       }
     }
   },
@@ -22451,6 +22976,201 @@
         "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.Pins.cs": "478dc554dd7ae78e381cf3f6a72bdfb4b16e46df18083e5ed5e09ac87a38204e",
         "Assets/MyAsset/Runtime/UI/ExpeditionWorldMap3D.cs": "104f47892cd214cf304e7fd1d2c3558f7174d94593af7f82a3147c47d5282115",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "0a50fc0eb03758538664748ce6ec9d5938ad3bd49caaefed3e33d60dbf887d87"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionFieldRoute3D",
+    "path": {
+      "key": "expedition-field-route",
+      "title": "遠征の背後視点、鍵、亡霊、工兵と防衛橋の制圧、番人撃破後の洞穴と転移を試す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "Main Camera / Brass vault door / Oathbound knight / East bridge battle / Northern gate condition",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDialogue3D.asset",
+          "symbol": "Expedition/Oathbound Knight",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.ReadCameraLook",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Camera/CameraFollow3D.cs",
+          "symbol": "CameraFollow3D.LateUpdate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
+          "symbol": "PlayerCharacterInput3D.FindInteractionTarget",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D.TryInteract",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs",
+          "symbol": "WorldItemPickup3D.TryCollect",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.TryDeployConfirmed",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs",
+          "symbol": "ExpeditionSummonDeployment3D.FindOrderEncounter",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs",
+          "symbol": "PlayerCharacterInput3D.ReleaseFieldOrder",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeAllyInfo3D.asset",
+          "symbol": "CharacterInfo.perception",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeInfantryInfo3D.asset",
+          "symbol": "CharacterInfo.perception",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeGunnerInfo3D.asset",
+          "symbol": "CharacterInfo.perception",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.Capture",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.TryIssue",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterGoal3D.cs",
+          "symbol": "EncounterGoal3D.HasMetCompletionCondition / EncounterGoal3D.OnEncounterTick",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
+          "symbol": "EncounterSession3D.WithdrawToStart",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/BossEncounter3D.cs",
+          "symbol": "BossEncounter3D.HasMetCompletionCondition",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs",
+          "symbol": "ExpeditionFlagState3D.MarkLocalFlag / ExpeditionFlagState3D.Refresh",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs",
+          "symbol": "AreaBoundaryTrigger3D.CheckCrossing",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/ExpeditionSceneLoading.cs",
+          "symbol": "ExpeditionSceneLoading.IsCatalogScene",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.RequestAreaLoad / LevelStreamingController.RequestAreaUnload",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/Scenes/ExpeditionEchoGrotto3D.unity",
+          "symbol": "Echo grotto travel point / Grotto guards / Detonator / Cracked barricade",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs",
+          "symbol": "OrdinaryEnemySpawner3D.Spawn / OrdinaryEnemySpawner3D.OnDeath",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/Lever3D.cs",
+          "symbol": "Lever3D.TryPull",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs",
+          "symbol": "ExplosiveProp3D.TryDetonate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs",
+          "symbol": "ExpeditionFastTravel3D.TryOpen / ExpeditionFastTravel3D.TryTravel",
+          "kind": "call"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Addressables.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.KeyItemAcquisition.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerInteractionInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs"
+      ],
+      "notes": "2026-12-21 Windows Unity 6000.7.0f1、6489b200 の作業ツリー。PlayMode の FieldRoute_ 10件を含む関連 24 件成功（複数回実行し、同一テストは最終結果のみ計上）。カメラの近接構図・壁際の補正・マウス・右スティック・UI操作、入口の鍵とスロット復元、亡霊の会話、橋と両翼の通行、敵28体と味方8体の登録、中央と東西の3経路で固定兵同士の交戦、撤退と再出撃、隊長撃破と占領条件、番人撃破、洞穴の入退場・転移、レバーによる誘爆と衛兵の撃破を確認。\n#417 Linux / Unity 6000.7.0f1。視点テストの仮想デバイスをシーン解放後に解除するよう変更し、番人の警告を含む FieldRoute_ など PlayMode 15件成功（PlayMode.pgZQbUq4）。",
+      "verification_hashes": {
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "d3f8e93c0da7ee251883168b139ab3f7e6475a87478e1995e08c66854160bde9",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDialogue3D.asset": "1ad56704918970fd084aa32eaa89ee015f76d929b96c931dd75a7766269c89bd",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "328916120ede7f692902170e8470dc36c3e80773936ece49940e7a4fc870ad83",
+        "Assets/MyAsset/Runtime/Camera/CameraFollow3D.cs": "81c5d160e7100fc4c32614bb12c039105d37e386514801c44fade35450503f7d",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "5ca1657cac2601afda6d3265cfc31c757778072fc2f144087d293a3716f08e39",
+        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "1a8e2bf90ec1d2bb5e8714422fde2532745c1d2fa78b02ef89d7d0994694f0ba",
+        "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "e0a625834e7971462d09da526c45ce7cff93e26898f9f951d7da43728c46f10c",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "66e2a7bdb3fc45042784f081a5d6b4a51bd1368d24d648beb078989ffe75009f",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "8bc683027b74cd90c616ca72b1d804f3856251f08ebae8a70d38966aa5bc540a",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "db5508f1b2a28587897479d75ca2ecbae5357674d5530791d03e3866907ee4b2",
+        "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeAllyInfo3D.asset": "c5e63d63dfcca5f37b147d4a3375ccfa5a222dea4665a38f42bb045f981791eb",
+        "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeInfantryInfo3D.asset": "c34b0f03b4aea765d820d4e19384354572269382a57999f771d8ad35f0d29298",
+        "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeGunnerInfo3D.asset": "d876338ddbbf6449c789c9ff8da5766f79569cd3600e5a596223b353f9768b40",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "f1b13d6ca9e62872642e8f761a8d7f23b5aece86d86368c7d33fbfe8e05bcb9f",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "98954312b9de4790effb26d9989d0dbdd317bdd0c1de1fd20a9d33b925abfe59",
+        "Assets/MyAsset/Runtime/World/EncounterGoal3D.cs": "0afd90b6afa336bec348b3df841dc5e5a6413c6ec707bf2d471b452d07c72b51",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "6fe8d97ad8780dbf9a8db9c7689b7dfacb0b5051a84aa6fe253b6eebb8f5811d",
+        "Assets/MyAsset/Runtime/World/BossEncounter3D.cs": "126d55b8cdbb4b4f39c9eb39414a9abbe2203efa28dc28d10711c04adcfbad38",
+        "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "96460c43da2c8ea216529d76a20f03ea6747dfd6f5e3eb893b901991ab28fbab",
+        "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs": "1a264fd7307602d6a417a46d25d3dc6e0fbe1b49d7ac15b97a8ff26449e82369",
+        "Assets/MyAsset/Runtime/Streaming/ExpeditionSceneLoading.cs": "5822d07d8814095a566b43b02a3686c3f6f766a9d266da7ceba921e85c757a0a",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "62793b509c0be2e00f179119dcb8a02a15ba70c49abddd1af2db1abf03b87a0d",
+        "Assets/Scenes/ExpeditionEchoGrotto3D.unity": "9886f830f8bf2ad8dadbbd341bd48c1f4a0c50b3f1eb62795e3bceba44e487fa",
+        "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs": "9291499365d6de4f10c431d5a6bb4e98511f46a852fcc1ce98af715fc578802a",
+        "Assets/MyAsset/Runtime/World/Lever3D.cs": "b61eae88583f06f8a7f9e53c4cad5358873f18d61c624618181ebaea98b3e261",
+        "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "abe86c6881475bc8277a301e938e9780c828bff26acc4d371648cebc9537a41d",
+        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs": "6403a48836c9a71fbf892b4c53275c6f59e8298c8343b5362cdcc65511608b1e",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs": "0ebd721462bc0892d9ff1304ff365d6e802db6ef15076aa554e59861449a3d7b",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "5971d9fb12c5cd8721c3904117a760323f0f41ddd96957a230f1dd6fd9ac035a",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Addressables.cs": "08f5b3ae7c3ae4565a568258e0e27647d0156906d74790fe6cd2918f0fe31923",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.KeyItemAcquisition.cs": "965e9252c1382b1e0f6629f759b5a7a92b24cededc2d865c9c6c23a84c1dd0df",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "5f40c0da8ae2a9f3f937be4649de5dbc517ddab3e8da87f62e6974fc2d23c390",
+        "Assets/Tests/PlayMode/PlayerInteractionInput3DPlayTests.cs": "a00cfc5ebe7434782e7f37edbbad3771979e6047a75761f483d34a76e46e2d9a",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "387a83e9e5c7ef38233ef4ab82bd695c2578245af17cc39f1044499a6e03bf87",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "8d2b98aaa647bfbc9c1d142a66c479374ff95843e62d480872ce51aa22d532b8"
       }
     }
   }

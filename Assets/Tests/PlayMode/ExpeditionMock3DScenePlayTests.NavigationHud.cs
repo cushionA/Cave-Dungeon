@@ -90,7 +90,7 @@ namespace Game.Tests.PlayMode
             yield return PressMapKey(keyboard, Key.M);
             Assert.That(input.currentActionMap.name, Is.EqualTo("UI"));
             yield return WaitForMapLayout(root);
-            Assert.That(root.Q<Label>("map-progress").text, Does.Contain("1/4"));
+            Assert.That(root.Q<Label>("map-progress").text, Does.Contain("1/6"));
             Assert.That(root.Q<Label>("map-area-0").text, Does.Contain("現在地"));
             Assert.That(root.Q<Label>("map-area-2").text, Does.Not.Contain("坑道奥"));
             Assert.That(root.Q("map-floor-0").ClassListContains("map-floor--current"), Is.True);
@@ -150,7 +150,7 @@ namespace Game.Tests.PlayMode
             yield return StandOnMapArea(knight, new Vector3(0, 0.05f, 3.6f), k_PassageA, "passage-a");
             yield return PressMapKey(keyboard, Key.M);
             yield return WaitForMapLayout(root);
-            Assert.That(root.Q<Label>("map-progress").text, Does.Contain("2/4"));
+            Assert.That(root.Q<Label>("map-progress").text, Does.Contain("2/6"));
             Assert.That(root.Q<Label>("map-area-0").text, Does.Contain("訪問済み"));
             Assert.That(root.Q<Label>("map-area-1").text, Does.Contain("現在地"));
             yield return PressMapKey(keyboard, Key.Escape);
@@ -172,7 +172,7 @@ namespace Game.Tests.PlayMode
             yield return null;
             Assert.That(input.currentActionMap.name, Is.EqualTo("UI"));
             yield return WaitForMapLayout(root);
-            Assert.That(root.Q<Label>("map-progress").text, Does.Contain("2/4"));
+            Assert.That(root.Q<Label>("map-progress").text, Does.Contain("2/6"));
             Assert.That(root.Q<Label>("map-area-2").text, Is.EqualTo("未探索"));
             Submit(root, "map-close");
             Assert.IsTrue(streaming.RequestAreaLoad(k_PassageB));
@@ -185,7 +185,9 @@ namespace Game.Tests.PlayMode
             input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
             yield return PressMapKey(keyboard, Key.M);
             yield return WaitForMapLayout(root);
-            Assert.That(root.Q<Label>("map-progress").text, Does.Contain("4/4"));
+            Assert.That(root.Q<Label>("map-progress").text, Does.Contain("4/6"));
+            Assert.That(root.Q<Label>("map-area-4").text, Is.EqualTo("未探索"));
+            Assert.That(root.Q<Label>("map-area-5").text, Is.EqualTo("未探索"));
             Assert.That(root.Q<Label>("map-area-3").text, Does.Contain("番人の闘技場").And.Contain("現在地"));
             Assert.That(root.Q("map-floor-2").ClassListContains("map-floor--visited"), Is.True);
             Submit(root, "map-close");

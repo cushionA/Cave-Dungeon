@@ -61,9 +61,13 @@ Story/
 
 # Binary assets — too large for Git
 *.wav
+!/Assets/MyAsset/Data/Audio/PLACEHOLDER_SentinelSignal.wav
 *.mp3
 *.ogg
 *.fbx
+!/Assets/MyAsset/Data/FieldRoute/EngineerHi3D/Model/Engineer.fbx
+!/Assets/MyAsset/Data/FieldRoute/EngineerHi3D/Model/EngineerPackFit.fbx
+!/Assets/MyAsset/Data/FieldRoute/GhostKnightHi3D/Model/GhostKnight.fbx
 *.obj
 
 # Test results (generated)

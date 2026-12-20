@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
@@ -54,6 +55,139 @@ namespace Game.Tests.PlayMode
             Set(lever, "singleUse", true);
             Set(lever, "_nextPullTime", 0d);
             Assert.IsFalse(interaction.TryInteract(knight), "使い切りで引き済みなら引けない");
+        }
+
+        [UnityTest]
+        public IEnumerator Lever_UnreachableOperatorResumesChaseAndRetriesAfterOneSecond()
+        {
+            var (knight, fighter, _, _, lever, encounter) = LeverStage();
+            var member = fighter.GetComponent<EncounterCombatant3D>();
+            Set(member, "canUseJumpLinks", false);
+            Set(fighter.Motor, "moveSpeed", 2f);
+            var retries = Field<System.Collections.Generic.Dictionary<ActorRef, float>>(encounter, "_leverRetryAt");
+            var reservations = Field<System.Collections.ICollection>(encounter, "_reservedLevers");
+            float start = Time.fixedTime;
+            float distance = Vector3.Distance(knight.transform.position, fighter.transform.position);
+            while (!retries.ContainsKey(fighter.Actor) && Time.fixedTime < start + 1f)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(retries.TryGetValue(fighter.Actor, out float retryAt));
+            Assert.That(retryAt - Time.fixedTime, Is.GreaterThanOrEqualTo(1f - 0.0001f));
+            while (Time.fixedTime + Time.fixedDeltaTime < retryAt - 0.0001f)
+            {
+                yield return new WaitForFixedUpdate();
+                Assert.AreEqual(0, reservations.Count);
+                Assert.AreEqual(retryAt, retries[fighter.Actor]);
+            }
+            Assert.Less(Vector3.Distance(knight.transform.position, fighter.transform.position), distance - .2f);
+            Assert.IsFalse(lever.HasBeenPulled);
+            for (int i = 0; i < 10 && retries[fighter.Actor] == retryAt; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(retries[fighter.Actor] - retryAt, Is.GreaterThanOrEqualTo(1f - .0001f));
+            Assert.GreaterOrEqual(Time.fixedTime, retryAt);
+        }
+
+        [UnityTest]
+        public IEnumerator Lever_EnemyRallyOverridesLeverUntilOrderIsReleased()
+        {
+            var (_, fighter, _, _, lever, encounter) = LeverStage();
+            var commander = Actor("Commander", new Vector3(-2f, .04f, -2.8f), CharacterBelong.Enemy, CharacterFeature.Boss);
+            Set(encounter, "enemyCommander", commander);
+            Assert.IsTrue(encounter.Register(Member(commander, 0)));
+            var reservations = Field<System.Collections.ICollection>(encounter, "_reservedLevers");
+            Assert.IsTrue(encounter.TryIssue(commander, FieldOrderIssuer.EnemyCommander, BroadcastAction.Rally));
+            for (int i = 0; i < 8; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                Assert.AreEqual(0, reservations.Count);
+                Assert.IsFalse(lever.HasBeenPulled);
+            }
+            Assert.IsTrue(encounter.TryIssue(commander, FieldOrderIssuer.EnemyCommander, BroadcastAction.ReleaseOrder));
+            for (int i = 0; i < 50 && reservations.Count == 0; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.AreEqual(1, reservations.Count, fighter.name);
+        }
+
+        [UnityTest]
+        public IEnumerator GeneratedLink_ReachesLeverAndTriggersLinkedDevices()
+        {
+            var stage = LeverStage();
+            Set(stage.encounter, "generateTraversalLinks", true);
+            Set(stage.encounter, "approachJumpLinks", null);
+            GameObject gate = At("Gate", Vector3.right * 8f).gameObject;
+            Set(stage.lever, "toggledObjects", new[] { gate });
+            for (int i = 0; i < 180 && !stage.lever.HasBeenPulled; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.AreSame(stage.upperBank, stage.fighter.Motor.Ground.Surface);
+            Assert.IsTrue(stage.barrel.HasDetonated);
+            Assert.IsFalse(gate.activeSelf);
+            Assert.AreEqual(1, stage.lever.PullCount);
+        }
+
+        [UnityTest]
+        public IEnumerator TrapDecision_OpponentLeavesDuringSameStep_CancelsPull()
+            => CheckBlastBoundary(false);
+
+        [UnityTest]
+        public IEnumerator TrapDecision_AllyEntersDuringSameStep_CancelsPull()
+            => CheckBlastBoundary(true);
+
+        private IEnumerator CheckBlastBoundary(bool friendly)
+        {
+            var stage = LeverStage();
+            Set(stage.lever, "operationPoint", At("Near handle", new Vector3(-3.45f, 0f, -3f)));
+            if (!friendly) { stage.knight.transform.position = new Vector3(-3.45f, 0.04f, 0f); }
+            CharacterActor3D mover = Actor("First mover", new Vector3(-2.6f, 0.04f, friendly ? 1.55f : 1.75f),
+                friendly ? CharacterBelong.Enemy : CharacterBelong.Ally, CharacterFeature.Minion);
+            EncounterCombatant3D first = Member(mover, -10);
+            Set(mover.Motor, "moveSpeed", 12f);
+            Set(first, "home", At("Move across edge", new Vector3(-2.6f, 0f, friendly ? 3.6f : -1f)));
+            if (friendly) { Set(first, "escortTarget", stage.fighter); }
+            Assert.IsTrue(stage.encounter.Register(first));
+            Physics.SyncTransforms();
+            Assert.IsTrue(stage.encounter.ReportContact(stage.fighter, stage.knight));
+            if (!friendly) { Assert.IsTrue(stage.encounter.ReportContact(stage.fighter, mover)); }
+            var areas = new List<(Vector3, float)>();
+            stage.lever.CopyBlastAreas(areas);
+            Assert.AreEqual(!friendly, LeverUseLogic.IsInsideAny(mover.Body.bounds.center, areas));
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(friendly, LeverUseLogic.IsInsideAny(mover.Body.bounds.center, areas));
+            Assert.IsFalse(stage.lever.HasBeenPulled, "The blast area changed after the encounter snapshot");
+            Assert.IsFalse(stage.barrel.HasDetonated);
+        }
+
+        public enum TrapResult { AllyLeaves, Timeout, OpponentLeaves }
+
+        private static readonly TrapResult[] TrapResults =
+            { TrapResult.AllyLeaves, TrapResult.Timeout, TrapResult.OpponentLeaves };
+
+        [UnityTest]
+        public IEnumerator TrapDecision_WaitsForClearBlastOrAbandons([ValueSource(nameof(TrapResults))] TrapResult result)
+        {
+            var stage = LeverStage();
+            Set(stage.lever, "operationPoint", At("Near handle", new Vector3(-3.45f, 0f, -3f)));
+            Set(stage.lever, "trapWaitSeconds", 0.3f);
+            if (result == TrapResult.Timeout) { Set(stage.fighter.Motor, "moveSpeed", 0.1f); }
+            CharacterActor3D ally = Actor("Friendly", new Vector3(-2.4f, 0.04f, 2.65f),
+                CharacterBelong.Enemy, CharacterFeature.Minion);
+            Physics.SyncTransforms();
+            var reservations = Field<Dictionary<ActorRef, Lever3D>>(stage.encounter, "_reservedLevers");
+            for (int i = 0; i < 5; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(reservations.ContainsKey(stage.fighter.Actor));
+            Assert.IsFalse(stage.lever.HasBeenPulled);
+            if (result == TrapResult.Timeout)
+            {
+                for (int i = 0; i < 17; i++) { yield return new WaitForFixedUpdate(); }
+                Assert.IsFalse(reservations.ContainsKey(stage.fighter.Actor));
+            }
+            if (result == TrapResult.OpponentLeaves)
+            {
+                stage.knight.transform.position = new Vector3(-3.45f, 0.04f, 0f);
+            }
+            ally.transform.position = new Vector3(-1.5f, 0.04f, -2f);
+            Physics.SyncTransforms();
+            for (int i = 0; i < (result == TrapResult.Timeout ? 70 : 12); i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsFalse(reservations.ContainsKey(stage.fighter.Actor));
+            Assert.AreEqual(result == TrapResult.AllyLeaves ? 1 : 0, stage.lever.PullCount);
+            Assert.AreEqual(result == TrapResult.AllyLeaves, stage.barrel.HasDetonated);
         }
 
         [UnityTest]

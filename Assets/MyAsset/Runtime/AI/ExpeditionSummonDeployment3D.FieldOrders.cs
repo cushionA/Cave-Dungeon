@@ -27,14 +27,21 @@ namespace Game.Runtime
             public Dictionary<ActorRef, (CharacterActor3D actor, FieldOrderReceiptStatus status)> recipients;
         }
 
-        internal EncounterCombat3D OrderEncounter => encounter;
+        internal EncounterCombat3D FindOrderEncounter(CharacterActor3D source)
+        {
+            foreach (var encounter in encounters)
+            {
+                if (encounter != null && encounter.CanReceivePlayerOrders(source)) { return encounter; }
+            }
+            return null;
+        }
 
         public BroadcastAction? ActiveExplorationOrder => _normal != null && _normal.order.command.Source.IsValid
             ? _normal.order.command.Action : null;
 
         internal bool CanReceiveExplorationOrders(CharacterActor3D source) => isActiveAndEnabled && !_changing
             && source != null && source == explorationLeader && source.gameObject.scene == gameObject.scene
-            && IsExplorationLeaderAvailable() && (encounter == null || !encounter.CanReceivePlayerOrders(source));
+            && IsExplorationLeaderAvailable() && FindOrderEncounter(source) == null;
 
         public bool TryIssueExplorationOrder(CharacterActor3D source, BroadcastAction action, ActorRef target = default,
             Vector3? position = null, Collider surface = null, float aimRange = 20f)
@@ -190,7 +197,7 @@ namespace Game.Runtime
                 ClearExplorationOrder(group, FieldOrderReceiptStatus.Failed);
                 return;
             }
-            if ((encounter != null && encounter.CanReceivePlayerOrders(leader))
+            if (FindOrderEncounter(leader) != null
                 || (group.orderSaves != null && (!ReferenceEquals(group.orderSaves, GameManager.Saves)
                     || group.orderLoadRevision != group.orderSaves.LoadRevision)))
             {
@@ -393,7 +400,7 @@ namespace Game.Runtime
             && _sister.TryGetComponent(out CompanionController3D controller) && controller.isActiveAndEnabled;
 
         private bool IsOrderRecipient(CharacterActor3D actor) => IsLive(actor) && actor.Body.enabled
-            && actor.gameObject.scene == gameObject.scene && (encounter == null || !encounter.Drives(actor))
+            && actor.gameObject.scene == gameObject.scene && !IsInEncounter(actor)
             && GameManager.Data.GetFlags(actor.Actor.Hash).Belong == CharacterBelong.Ally
             && !GameManager.Data.GetFlags(actor.Actor.Hash).IsVanished;
 

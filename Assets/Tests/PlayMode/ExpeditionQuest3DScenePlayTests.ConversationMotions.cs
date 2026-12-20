@@ -9,6 +9,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.Playables;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.Timeline;
 using Object = UnityEngine.Object;
@@ -17,6 +18,105 @@ namespace Game.Tests.PlayMode
 {
     public sealed partial class ExpeditionQuest3DScenePlayTests
     {
+        [UnityTest]
+        public IEnumerator AuthoredForemanConversation_SequenceWaitsUntilBowFinishes()
+        {
+            yield return OpenQuestRoom();
+            var knight = FindInRoom<PlayerCharacterInput3D>().GetComponent<CharacterActor3D>();
+            Talk(knight, FindForeman());
+            yield return new WaitForSeconds(.3f);
+            var view = ReadDialogue(_dialogueManager, "conversationView");
+            var sequencer = view.GetType().GetProperty("sequencer").GetValue(view);
+            bool Playing() => (bool)sequencer.GetType().GetProperty("isPlaying").GetValue(sequencer);
+            Assert.AreEqual(1, ConversationMotions.ActiveCount);
+            Assert.IsTrue(Playing(), "会釈の途中で台詞を送らない");
+            float limit = Time.time + 3f;
+            while (Time.time < limit && ConversationMotions.ActiveCount > 0)
+            {
+                Assert.IsTrue(Playing());
+                yield return null;
+            }
+            Assert.AreEqual(0, ConversationMotions.ActiveCount);
+            yield return null;
+            yield return null;
+            Assert.IsFalse(Playing());
+            yield return CloseConversation();
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredForemanConversation_OnlyConversantRoomUnloads_RestoresInput()
+        {
+            yield return LoadExpeditionForJournal();
+            _dialogueManager = FindIntegrationType("PixelCrushers.DialogueSystem.DialogueManager");
+            var knight = FindInRoom<PlayerCharacterInput3D>().GetComponent<CharacterActor3D>();
+            var input = knight.GetComponent<UnityEngine.InputSystem.PlayerInput>();
+            var gameplay = input.currentActionMap;
+            var foreman = FindForeman().transform;
+            var room = SceneManager.CreateScene("Foreman room");
+            foreman.SetParent(null, true);
+            SceneManager.MoveGameObjectToScene(foreman.gameObject, room);
+            StartForemanConversation(knight, foreman);
+            yield return null;
+            bool started = IsConversationActive() && ConversationState.IsActive && !gameplay.enabled;
+            yield return SceneManager.UnloadSceneAsync(room);
+            Assert.IsTrue(started);
+            Assert.AreEqual(_scene, SceneManager.GetActiveScene());
+            Assert.IsFalse(IsConversationActive());
+            Assert.IsFalse(ConversationState.IsActive);
+            Assert.AreSame(gameplay, input.currentActionMap);
+            Assert.IsTrue(gameplay.enabled);
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredForemanConversation_KnightDeathRestoresInput() => InterruptConversation("death");
+
+        [UnityTest]
+        public IEnumerator AuthoredForemanConversation_LoadRestoresInput() => InterruptConversation("load");
+
+        [UnityTest]
+        public IEnumerator AuthoredForemanConversation_SceneChangeRestoresInput() => InterruptConversation("scene");
+
+        private IEnumerator InterruptConversation(string reason)
+        {
+            yield return LoadExpeditionForJournal();
+            _dialogueManager = FindIntegrationType("PixelCrushers.DialogueSystem.DialogueManager");
+            var knight = FindInRoom<PlayerCharacterInput3D>().GetComponent<CharacterActor3D>();
+            var input = knight.GetComponent<UnityEngine.InputSystem.PlayerInput>();
+            var gameplay = input.currentActionMap;
+            if (reason == "load") { Assert.IsNotNull(GameManager.Saves.Save(0)); }
+            Talk(knight, FindForeman());
+            yield return null;
+            Assert.IsTrue(IsConversationActive() && ConversationState.IsActive);
+            Assert.IsFalse(gameplay.enabled);
+            if (reason == "death")
+            {
+                var enemy = _scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<CharacterActor3D>())
+                    .First(a => a.IsAlive && GameManager.Data.GetFlags(a.Actor.Hash).Belong == CharacterBelong.Enemy);
+                var strike = new AttackMotionData { motionValue = 1000f, attackElement = Element.Slash };
+                Assert.IsTrue(CombatDataHelper.TryCaptureAttack(enemy.ObjectHash, strike,
+                    GameManager.Data, GameManager.Actors, out var attack));
+                var hit = CombatDataHelper.BuildDamageData(enemy.ObjectHash, knight.ObjectHash, strike, attack.AttackStats);
+                attack.ApplyTo(ref hit, knight.Actor);
+                Assert.IsTrue(knight.GetComponent<DamageReceiver>().ReceiveDamage3D(hit, enemy.transform.position).isKill);
+            }
+            else if (reason == "load") { Assert.IsTrue(GameManager.Saves.Load(0)); }
+            else
+            {
+                var next = SceneManager.CreateScene("Leaving the mine");
+                Assert.IsTrue(IsConversationActive(), "隣接区画の読み込みだけでは会話を止めない");
+                Assert.IsTrue(SceneManager.SetActiveScene(next));
+                yield return null;
+                Assert.IsTrue(SceneManager.SetActiveScene(_scene));
+                yield return SceneManager.UnloadSceneAsync(next);
+            }
+            yield return null;
+            Assert.IsFalse(IsConversationActive(), reason);
+            Assert.IsFalse(ConversationState.IsActive);
+            Assert.AreEqual(0, ConversationMotions.ActiveCount);
+            Assert.AreSame(gameplay, input.currentActionMap);
+            Assert.IsTrue(gameplay.enabled);
+        }
+
         [UnityTest]
         public IEnumerator AuthoredForemanConversation_QuestRoomSharesMotionsAndBlendsBowWithIdle()
         {

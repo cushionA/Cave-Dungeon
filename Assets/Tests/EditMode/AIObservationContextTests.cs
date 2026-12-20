@@ -6,6 +6,17 @@ namespace Game.Tests.EditMode
 {
     public class AIObservationContextTests
     {
+        [TestCase(1.01f, true)]
+        [TestCase(1f, false)]
+        [TestCase(0.99f, false)]
+        [TestCase(float.NaN, false)]
+        public void FirstStrike_RequiresImpactStrictlyBeforeRecovery(float stun, bool expected)
+        {
+            Assert.AreEqual(expected, AIFirstStrikeTiming.CanLandBefore(0.25f, 0.5f, 0.125f, 0.125f, stun, out float seconds));
+            Assert.AreEqual(1f, seconds);
+            Assert.IsFalse(AIFirstStrikeTiming.CanLandBefore(float.PositiveInfinity, 0f, 0f, 0f, stun, out _));
+        }
+
         private static AIActorObservation Actor(int hash, uint generation, CharacterBelong belong,
             Vector2 position, ushort recognized = 0, bool vanished = false)
         {
@@ -143,6 +154,103 @@ namespace Game.Tests.EditMode
             Assert.IsFalse(idleTarget.IsValid);
             observation.SetProtectedPlayer(player.actor);
             Assert.IsFalse(observation.ProtectedPlayer.IsValid);
+        }
+
+        [Test]
+        public void AIObservation_ActorGround_KeepsFeetSceneAndSurfaceOnlyForTheSampledTick()
+        {
+            var observation = new AIObservationContext();
+            var target = Actor(1, 1, CharacterBelong.Enemy, new Vector2(3f, -2f));
+            var feet = new Vector3(3f, 4.5f, -2f);
+            var motion = new ActorMotion3D(default, 2,
+                ActorMotionFlags.Sampled | ActorMotionFlags.BodyEnabled | ActorMotionFlags.Grounded, 513);
+            observation.BeginSnapshot(1, 0f);
+            observation.AddActor(target);
+            observation.SetActorGround(target.actor, new ActorPose3D(feet, 0f), motion);
+
+            Assert.IsTrue(observation.TryGetActorGround(target.actor, out AIObservedGround3D ground));
+            Assert.AreEqual(feet, ground.Feet);
+            Assert.AreEqual(2, ground.SceneSlot);
+            Assert.AreEqual(513, ground.GroundSurfaceId);
+            Assert.IsTrue(ground.IsGrounded);
+
+            observation.BeginSnapshot(2, 0.02f);
+            observation.AddActor(target);
+            Assert.IsFalse(observation.TryGetActorGround(target.actor, out _));
+        }
+
+        [Test]
+        public void AIObservation_ActorGround_DistinguishesAirborneFromUnsampled()
+        {
+            var observation = new AIObservationContext();
+            var target = Actor(1, 1, CharacterBelong.Ally, Vector2.right);
+            var pose = new ActorPose3D(new Vector3(1f, 8f, 0f), 0f);
+            observation.BeginSnapshot(1, 0f);
+            observation.AddActor(target);
+            observation.SetActorGround(target.actor, pose, new ActorMotion3D(default, 3, ActorMotionFlags.BodyEnabled, 0));
+            Assert.IsFalse(observation.TryGetActorGround(target.actor, out _));
+
+            observation.SetActorGround(target.actor, pose,
+                new ActorMotion3D(default, 3, ActorMotionFlags.Sampled | ActorMotionFlags.BodyEnabled, 0));
+            Assert.IsTrue(observation.TryGetActorGround(target.actor, out AIObservedGround3D ground));
+            Assert.IsFalse(ground.IsGrounded);
+            Assert.AreEqual(0, ground.GroundSurfaceId);
+            Assert.AreEqual(pose.feet, ground.Feet);
+            Assert.AreEqual(3, ground.SceneSlot);
+        }
+
+        [Test]
+        public void AIObservation_ActorGround_DefersSightUntilReadAndInvalidatesOnSharedRowReplacement()
+        {
+            using var core = new GameManagerCore();
+            core.Initialize(8);
+            var observation = core.CreateActorObservation();
+            var observer = Actor(1, 1, CharacterBelong.Ally, Vector2.zero);
+            var first = Actor(2, 1, CharacterBelong.Enemy, Vector2.right);
+            var next = Actor(2, 2, CharacterBelong.Enemy, Vector2.right);
+            var motion = new ActorMotion3D(default, 1, ActorMotionFlags.Sampled | ActorMotionFlags.BodyEnabled, 0);
+            observation.BeginSnapshot(1, 0f);
+            observation.AddActor(observer);
+            observation.AddActor(first);
+            int checks = 0;
+            observation.DeferCandidateSight(observer.actor, actor => { checks++; return actor == first.actor; });
+            observation.SetActorGround(first.actor, default, motion);
+            Assert.AreEqual(0, checks);
+            Assert.IsTrue(observation.TryGetActorGround(first.actor, out _));
+            Assert.IsTrue(observation.TryGetActorGround(first.actor, out _));
+            Assert.AreEqual(1, checks);
+            observation.AddActor(next);
+            Assert.IsFalse(observation.TryGetActorGround(first.actor, out _));
+            Assert.IsFalse(observation.TryGetActorGround(next.actor, out _));
+            observation.SetActorGround(next.actor, default, motion);
+            Assert.IsFalse(observation.TryGetActorGround(next.actor, out _));
+            Assert.AreEqual(2, checks);
+        }
+
+        [Test]
+        public void AIObservation_ActorGround_OnlyExposesVisibleActorsOfTheCurrentGeneration()
+        {
+            var observation = new AIObservationContext();
+            var visible = Actor(1, 2, CharacterBelong.Enemy, Vector2.zero);
+            var previous = new ActorRef(1, 1);
+            var hidden = Actor(2, 1, CharacterBelong.Enemy, Vector2.zero, vanished: true);
+            var missing = new ActorRef(3, 1);
+            var pose = new ActorPose3D(Vector3.zero, 0f);
+            var motion = new ActorMotion3D(default, 1,
+                ActorMotionFlags.Sampled | ActorMotionFlags.BodyEnabled | ActorMotionFlags.Grounded, 7);
+            observation.BeginSnapshot(1, 0f);
+            observation.AddActor(visible);
+            observation.AddActor(hidden);
+            observation.SetActorGround(previous, pose, motion);
+            observation.SetActorGround(hidden.actor, pose, motion);
+            observation.SetActorGround(missing, pose, motion);
+            Assert.IsFalse(observation.TryGetActorGround(visible.actor, out _));
+            Assert.IsFalse(observation.TryGetActorGround(hidden.actor, out _));
+            Assert.IsFalse(observation.TryGetActorGround(missing, out _));
+
+            observation.SetActorGround(visible.actor, pose, motion);
+            Assert.IsTrue(observation.TryGetActorGround(visible.actor, out _));
+            Assert.IsFalse(observation.TryGetActorGround(previous, out _));
         }
 
         [Test]

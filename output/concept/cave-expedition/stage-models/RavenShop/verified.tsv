@@ -1,0 +1,8 @@
+prefab	unity	width_m	height_m	depth_m	bottom_m	triangles	texture_px	material
+RavenBookcase	6000.7.0f1	1.895	2.527	0.5444747	0	13760	2048	RavenAtelier
+BoundVolumes	6000.7.0f1	0.3204479	0.1925	0.2560969	0	2244	2048	RavenAtelier
+OpenLedger	6000.7.0f1	0.476	0.089	0.38	0	1114	2048	RavenAtelier
+SealedScrolls	6000.7.0f1	0.3508095	0.09982394	0.1602418	0	3024	2048	RavenAtelier
+QuillAndInk	6000.7.0f1	0.2098373	0.3837077	0.1236373	0	1288	2048	RavenAtelier
+ApothecaryScale	6000.7.0f1	0.6117146	0.476	0.2318573	0	3820	2048	RavenAtelier
+CandleStand	6000.7.0f1	0.358	0.431	0.18	0	2668	2048	RavenAtelier

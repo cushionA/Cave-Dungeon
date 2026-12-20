@@ -16,6 +16,7 @@ namespace Game.Runtime
             "Assets/Scenes/BossArena3DTestScene.unity",
             "Assets/Scenes/StreamingAreaA3DTestScene.unity",
             "Assets/Scenes/StreamingAreaB3DTestScene.unity",
+            "Assets/Scenes/ExpeditionEchoGrotto3D.unity",
             TitlePath,
         };
 

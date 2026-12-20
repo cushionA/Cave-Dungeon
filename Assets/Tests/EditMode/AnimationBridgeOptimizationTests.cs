@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using Unity.PerformanceTesting;
 using UnityEngine;
 using Game.Core;
 
@@ -22,6 +23,39 @@ namespace Game.Tests.EditMode
         public void SetUp()
         {
             _bridge = new AnimationBridge();
+        }
+
+        [TestCase(0f, 0), TestCase(0.000001f, 120), TestCase(0.02f, 120), Performance]
+        public void ProfileMotionSpeed(float step, int expectedWrites)
+        {
+            int hash = Animator.StringToHash("MotionSpeed");
+            const int actors = 40;
+            var bridges = Enumerable.Range(0, actors).Select(_ => new AnimationBridge()).ToArray();
+            int exact = 0, approximate = 0;
+            Measure.Method(() => exact = Run(false)).SampleGroup("MotionSpeed.Exact")
+                .WarmupCount(4).MeasurementCount(15).IterationsPerMeasurement(4).GC().Run();
+            Measure.Method(() => approximate = Run(true)).SampleGroup("MotionSpeed.Approximately")
+                .WarmupCount(4).MeasurementCount(15).IterationsPerMeasurement(4).GC().Run();
+            Assert.AreEqual(actors * expectedWrites, exact);
+            Assert.AreEqual(actors * (step < 0.00001f ? 0 : 120), approximate);
+
+            int Run(bool filter)
+            {
+                int writes = 0;
+                foreach (var bridge in bridges)
+                {
+                    bridge.SetFloat(hash, 4f);
+                    bridge.ClearDirty();
+                    for (int frame = 0; frame < 120; frame++)
+                    {
+                        float speed = (frame & 1) == 0 ? 4f + step : 4f;
+                        if (!filter || !Mathf.Approximately(bridge.GetFloat(hash), speed)) { bridge.SetFloat(hash, speed); }
+                        writes += bridge.DirtyFloats.Count;
+                        bridge.ClearDirty();
+                    }
+                }
+                return writes;
+            }
         }
 
         // ─── H1: string → int hash 化 ───

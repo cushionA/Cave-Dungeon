@@ -7,6 +7,35 @@ namespace Game.Runtime
     public sealed class EncounterGoal3D : EncounterSession3D
     {
         [SerializeField] private BoxCollider goal;
+        [SerializeField] private CharacterActor3D requiredOpponent;
+        [SerializeField] private Collider retreatGround;
+        [SerializeField] private Transform formationRoot;
+        private (Transform member, Vector3 position, Quaternion rotation)[] _formation;
+
+        private void Awake()
+        {
+            if (formationRoot == null) { return; }
+            _formation = new (Transform, Vector3, Quaternion)[formationRoot.childCount];
+            for (int i = 0; i < _formation.Length; i++)
+            {
+                Transform member = formationRoot.GetChild(i);
+                _formation[i] = (member, member.localPosition, member.localRotation);
+            }
+        }
+
+        protected override void OnEncounterTick(float deltaTime)
+        {
+            if (retreatGround == null || Knight.Motor.Ground.Surface != retreatGround) { return; }
+            WithdrawToStart();
+            if (formationRoot == null) { return; }
+            // 騎士・シスター・召喚中の工兵は編成外に置き、戦場の固定兵だけを登録し直す。
+            formationRoot.gameObject.SetActive(false);
+            foreach (var (member, position, rotation) in _formation)
+            {
+                member.SetLocalPositionAndRotation(position, rotation);
+            }
+            formationRoot.gameObject.SetActive(true);
+        }
 
         protected override bool IsObjectiveAvailable => goal != null && goal.enabled && goal.isTrigger
             && goal.gameObject.activeInHierarchy && goal.gameObject.scene == gameObject.scene;
@@ -14,6 +43,7 @@ namespace Game.Runtime
 
         protected override bool HasMetCompletionCondition()
         {
+            if (requiredOpponent != null && (!requiredOpponent.Actor.IsValid || requiredOpponent.IsAlive)) { return false; }
             Transform frame = goal.transform;
             CharacterController body = Knight.Body;
             Transform pose = body.transform;

@@ -1,0 +1,5 @@
+prefab	unity	humanoid	clip	duration_s	meshes	triangles	unweighted	right_hand_travel_m	grip_span_delta_m	wing_or_tail_deg	floor_min_m	floor_max_m
+SaberKnight	6000.7.0f1	True	SaberSlash	2	3	78899	0	0.6788277	0.3602667	1.014897	-0.002975638	0.001736376
+ParasiteArcher	6000.7.0f1	True	BowDraw	2	3	76656	0	0.2730704	0.3550111	0	-0.0007569911	-0.0002598036
+ParasiteBoss	6000.7.0f1	True	WardenBrace	2	2	104960	0	0.3269197	0.1256453	13.58348	-0.001662711	-0.001305979
+PikeKnight	6000.7.0f1	True	PikeGuard	2	3	77379	0	0.2005626	0.05232736	0	-4.696258E-05	-3.773028E-05

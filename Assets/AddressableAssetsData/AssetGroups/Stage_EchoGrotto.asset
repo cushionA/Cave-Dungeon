@@ -1,0 +1,41 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Stage_EchoGrotto
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: Stage_EchoGrotto
+  m_GUID: d1125ddea56dcaa4f9e587a2e5b5b1a4
+  m_SerializeEntries:
+  - m_GUID: 277eaf1ba0ccc764bb4f3a67e954ae3e
+    m_Address: Assets/Scenes/ExpeditionEchoGrotto3D.unity
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  - m_GUID: 948c78f0791131e4a8dadc3d46ce1563
+    m_Address: material/stage/echo-grotto-floor
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - stage-echo-grotto
+    FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid:
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: d49f5fa10f42cefc7beb12a38d368ce7, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: 9047ef887eb23e245bc69693b4853ce6, type: 2}
+    - {fileID: 11400000, guid: 2011a0714196dee4b82843710e791ef3, type: 2}
+    m_SchemaDisplayOrder:
+    - Stage_EchoGrotto_BundledAssetGroupSchema
+    - Stage_EchoGrotto_ContentUpdateGroupSchema
+  m_IncludeInBuild: 1
+  m_IncludeInBuildMigrated: 1

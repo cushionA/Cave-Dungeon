@@ -2044,5 +2044,167 @@
       "property": "characterInfo"
     },
     "status": "pending"
+  },
+  {
+    "id": "ph-sentinel-signal-wav",
+    "feature": "EncounterCues",
+    "type": "Audio",
+    "description": "坑道の番人戦でシスターが射撃を警告するときの合図音",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/Audio/PLACEHOLDER_SentinelSignal.wav",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Cave Sentinel encounter",
+      "component": "EncounterCues3D",
+      "property": "cues.Array.data[0].actions.Array.data[1].sound"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-field-route-breach-mat",
+    "feature": "ExpeditionFieldRoute3D",
+    "type": "Material",
+    "description": "遠征の検証区画で使用する仮マテリアル Breach",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_Breach.mat",
+    "status": "pending"
+  },
+  {
+    "id": "ph-field-route-bridge-mat",
+    "feature": "ExpeditionFieldRoute3D",
+    "type": "Material",
+    "description": "遠征の検証区画で使用する仮マテリアル Bridge",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_Bridge.mat",
+    "status": "pending"
+  },
+  {
+    "id": "ph-field-route-bridge-ally-info3-d-asset",
+    "feature": "ExpeditionFieldRoute3D",
+    "type": "ScriptableObject",
+    "description": "防衛橋の兵士の仮設定 BridgeAllyInfo3D",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeAllyInfo3D.asset",
+    "status": "pending"
+  },
+  {
+    "id": "ph-field-route-bridge-gunner-info3-d-asset",
+    "feature": "ExpeditionFieldRoute3D",
+    "type": "ScriptableObject",
+    "description": "防衛橋の兵士の仮設定 BridgeGunnerInfo3D",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeGunnerInfo3D.asset",
+    "status": "pending"
+  },
+  {
+    "id": "ph-field-route-bridge-infantry-info3-d-asset",
+    "feature": "ExpeditionFieldRoute3D",
+    "type": "ScriptableObject",
+    "description": "防衛橋の兵士の仮設定 BridgeInfantryInfo3D",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeInfantryInfo3D.asset",
+    "status": "pending"
+  },
+  {
+    "id": "ph-field-route-echo-brass-mat",
+    "feature": "ExpeditionFieldRoute3D",
+    "type": "Material",
+    "description": "遠征の検証区画で使用する仮マテリアル EchoBrass",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_EchoBrass.mat",
+    "status": "pending"
+  },
+  {
+    "id": "ph-field-route-echo-floor-mat",
+    "feature": "ExpeditionFieldRoute3D",
+    "type": "Material",
+    "description": "遠征の検証区画で使用する仮マテリアル EchoFloor",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_EchoFloor.mat",
+    "status": "pending"
+  },
+  {
+    "id": "ph-field-route-echo-light-mat",
+    "feature": "ExpeditionFieldRoute3D",
+    "type": "Material",
+    "description": "遠征の検証区画で使用する仮マテリアル EchoLight",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_EchoLight.mat",
+    "status": "pending"
+  },
+  {
+    "id": "ph-field-route-echo-rim-mat",
+    "feature": "ExpeditionFieldRoute3D",
+    "type": "Material",
+    "description": "遠征の検証区画で使用する仮マテリアル EchoRim",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_EchoRim.mat",
+    "status": "pending"
+  },
+  {
+    "id": "ph-field-route-echo-slate-mat",
+    "feature": "ExpeditionFieldRoute3D",
+    "type": "Material",
+    "description": "遠征の検証区画で使用する仮マテリアル EchoSlate",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_EchoSlate.mat",
+    "status": "pending"
+  },
+  {
+    "id": "ph-field-route-oak-mat",
+    "feature": "ExpeditionFieldRoute3D",
+    "type": "Material",
+    "description": "遠征の検証区画で使用する仮マテリアル Oak",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_Oak.mat",
+    "status": "pending"
+  },
+  {
+    "id": "ph-field-route-raider-mat",
+    "feature": "ExpeditionFieldRoute3D",
+    "type": "Material",
+    "description": "遠征の検証区画で使用する仮マテリアル Raider",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_Raider.mat",
+    "status": "pending"
+  },
+  {
+    "id": "ph-field-route-vault-mat",
+    "feature": "ExpeditionFieldRoute3D",
+    "type": "Material",
+    "description": "遠征の検証区画で使用する仮マテリアル Vault",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_Vault.mat",
+    "status": "pending"
+  },
+  {
+    "id": "ph-field-route-ward-mat",
+    "feature": "ExpeditionFieldRoute3D",
+    "type": "Material",
+    "description": "遠征の検証区画で使用する仮マテリアル Ward",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_Ward.mat",
+    "status": "pending"
+  },
+  {
+    "id": "ph-field-route-wardstone-mat",
+    "feature": "ExpeditionFieldRoute3D",
+    "type": "Material",
+    "description": "遠征の検証区画で使用する仮マテリアル Wardstone",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_Wardstone.mat",
+    "status": "pending"
+  },
+  {
+    "id": "ph-field-route-bridge-captain",
+    "feature": "ExpeditionFieldRoute3D",
+    "type": "Model",
+    "description": "防衛橋の隊長の仮モデル",
+    "priority": "low",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "3D combatants/[PLACEHOLDER] Enemy caster"
+    },
+    "status": "pending"
   }
 ]

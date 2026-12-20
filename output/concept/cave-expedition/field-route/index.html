@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>坑道から残響の洞穴へ ｜ 遠征マップ</title>
+<style>
+*{box-sizing:border-box}
+body{background:#10161e;color:#eef2f6;font:15px/1.65 "Yu Gothic UI",Meiryo,sans-serif;margin:0 auto;padding:clamp(18px,4vw,58px);max-width:1570px}
+header,footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+small,output{font:600 13px/1.4 Consolas,monospace;letter-spacing:.09em;color:#56ddd3}
+h1{font-size:clamp(23px,3vw,34px);margin:5px 0 0}
+article{display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,22%);gap:24px;margin:24px 0}
+figure{margin:0;align-self:start}
+figure img{display:block;aspect-ratio:16/9;width:100%;border:1px solid #384553;background:#121b24}
+h2{font-size:21px;margin:16px 0 3px}
+p{margin:0;color:#b5c0cc}
+nav{min-height:0;height:clamp(490px,44vw,710px);overflow:auto;scrollbar-color:#3d5365 #111821}
+button{display:flex;align-items:center;text-align:left;gap:10px;width:100%;background:transparent;color:inherit;font:inherit;cursor:pointer;padding:7px;border:1px solid transparent;border-radius:5px}
+button:hover{background:#1c2935}
+button[aria-current=true]{background:#173436;border-color:#51c3be}
+button img{width:30%;max-width:80px}
+a{color:#efc27c;text-underline-offset:4px}
+footer{font-size:13px;color:#94a2af;border-top:1px solid #32404f;padding-top:14px}
+@media(max-width:800px){article{display:block}nav{display:flex;height:auto;gap:6px;margin-top:18px}button{flex:0 0 136px;display:block;font-size:13px}button img{width:100%;max-width:none;display:block;margin-bottom:5px}}
+</style>
+<header><div><small>SISTERGAME　 /　 PLAYMODE</small><h1>坑道から残響の洞穴へ</h1></div><output id="counter">01 / 25</output></header>
+<article>
+<figure><a id="original" href="01-play.png"><img id="screen" src="01-play.png" alt="入口のプレイ視点"></a><figcaption aria-live="polite"><h2 id="title"></h2><p id="detail"></p></figcaption></figure>
+<nav aria-label="撮影地点"><button data-info="開始地点の背後は壁のため、自動でカメラが少し寄ります。マウスか右スティックで見回せます。左Altを押すとマウスでボタンを選べます。"><img src="01-play.png" alt="">入口のプレイ視点</button>
+<button data-info="中央の工兵長から測量の依頼を受けられます。右奥の亡霊からは北門の条件を聞けます。"><img src="01-hub.png" alt="">坑道入口</button>
+<button data-info="左手前は坑道入口、右は集団戦の防衛橋、左奥は番人の広間。北の連絡路と洞穴はまだ読み込まれていません。"><img src="01-layout.png" alt="">マップの全景</button>
+<button data-info="出発地点のすぐ南東。真鍮の鍵を拾って扉を開けると、宝箱から回復薬を3個入手できます。"><img src="01-key.png" alt="">入口の鍵と扉</button>
+<button data-info="E または Y を長押しすると話しかけられます。"><img src="02-ghost.png" alt="">亡霊の騎士</button>
+<button data-info="40 × 44 m の戦場。青は前衛6体、射手2体。赤は前衛20体、射撃役7体、隊長1体。これに騎士とシスター、出撃済みの工兵が加わります。"><img src="03-bridge.png" alt="">防衛橋の全景</button>
+<button data-info="幅4.8 mの橋の左右に迂回路があります。西は入口の近く、東は味方の後方を横切った先です。"><img src="03-flank.png" alt="">両翼からの回り込み</button>
+<button data-info="左翼・橋・右翼で並行して戦闘が進みます。どの味方を支援するか、F／十字キー下の号令で試せます。"><img src="03-fight.png" alt="">3方向の交戦</button>
+<button data-info="入口から近い左翼。前衛の後ろから、味方の射手が援護します。"><img src="03-west.png" alt="">西の前衛</button>
+<button data-info="中央の盾役同士がぶつかる地点です。南西の入口に戻ると、制圧前なら固定兵の体力と配置が戻ります。"><img src="03-battle.png" alt="">橋上の交戦</button>
+<button data-info="騎士の真後ろから、橋を見た状態。視点を回すと、移動と回避の方向も画面に合わせて変わります。"><img src="03-play.png" alt="">集団戦のプレイ視点</button>
+<button data-info="前衛に合流したときの通常視点。北の隊長を倒し、騎士が奥の目標に着くと制圧完了です。"><img src="03-rush.png" alt="">橋上のプレイ視点</button>
+<button data-info="北の坑道から広間を見たところです。通路の壁や柱に近づくと、カメラが自動で前に寄ります。"><img src="04-approach.png" alt="">番人の広間へ</button>
+<button data-info="正面の番人と両脇の術者。シスターが騎士とカメラの間に重なっている間は姿と案内表示を隠します。"><img src="04-play.png" alt="">番人戦のプレイ視点</button>
+<button data-info="番人と左右の術者が守る広間。番人が生きている間は奥の柵が進路を塞ぎます。"><img src="04-closed-wide.png" alt="">北門　撃破前</button>
+<button data-info="番人を倒すと両脇の術者と北門の柵が消えます。次の区画はまだ読み込まれていません。"><img src="05-open-wide.png" alt="">北門　撃破直後</button>
+<button data-info="北へ進むと、門の向こうに次の区画が現れます。"><img src="05-loaded-wide.png" alt="">北門　読み込み後</button>
+<button data-info="開いた門から洞穴へ。青緑の目印に沿って進めます。"><img src="06-through.png" alt="">残響の洞穴へ</button>
+<button data-info="右の橙色の柱が転移地点。正面の爆発物を攻撃しても誘爆を起こせます。"><img src="06-play.png" alt="">洞穴のプレイ視点</button>
+<button data-info="左のレバーを引くと、奥の爆発物が連鎖して衛兵2体を巻き込みます。"><img src="06-lever.png" alt="">レバーと衛兵</button>
+<button data-info="岩壁の奥には宝箱があります。洞穴からいったん離れても道は開いたままです。"><img src="06-breach.png" alt="">岩壁の開通</button>
+<button data-info="南へ戻るとこの区画が解放され、登録後はファストトラベルで再訪できます。"><img src="06-route.png" alt="">残響の洞穴の全景</button>
+<button data-info="坑道入口を登録したときの転移画面です。"><img src="01-travel.png" alt="">転移地点　1/3</button>
+<button data-info="坑道奥を登録すると、坑道入口へ戻れるようになります。"><img src="04-travel.png" alt="">転移地点　2/3</button>
+<button data-info="残響の洞穴から、坑道入口と坑道奥を選択できます。"><img src="06-travel.png" alt="">転移地点　3/3</button></nav>
+</article>
+<footer><span>Unity 6000.7.0f1　／　検証用の仮配置　／　3D画面と転移UIは別撮り</span><span>左右キーで切り替え　・　画像をクリックして原寸表示</span></footer>
+<script>
+const buttons=[...document.querySelectorAll('button')]
+let selected=0
+function show(i,scroll){
+ selected=(i+buttons.length)%buttons.length
+ const button=buttons[selected]
+ buttons.forEach((b,j)=>b.setAttribute('aria-current',String(selected===j)))
+ const screen=document.querySelector('#screen')
+ screen.src=button.querySelector('img').src
+ document.querySelector('#original').href=screen.src
+ screen.alt=document.querySelector('#title').textContent=button.textContent
+ document.querySelector('#detail').textContent=button.dataset.info
+ document.querySelector('#counter').textContent=String(selected+1).padStart(2,'0')+' / '+buttons.length
+ if(scroll)button.scrollIntoView({block:'nearest',inline:'nearest'})
+}
+buttons.forEach((b,i)=>b.addEventListener('click',()=>show(i,true)))
+document.addEventListener('keydown',e=>{
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();show(selected+(e.key==='ArrowRight'?1:-1),true)}
+})
+show(0,false)
+</script>
+</html>

@@ -1,0 +1,3 @@
+model	width_m	depth_m	closed_height_m	open_height_m	triangles	hinge_y	hinge_z	angle	open_s	close_s	max_back_m
+TreasureCommon	1.328	0.8483847	0.7660001	1.356087	7844	0.556	0.381	104	0.635	0.635	0.8361845
+TreasureRare	1.328	0.8873848	0.9450001	1.396976	9152	0.556	0.381	104	0.635	0.635	1.021171
