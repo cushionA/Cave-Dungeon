@@ -55,6 +55,9 @@ namespace Game.Runtime
         [SerializeField] private CharacterActor3D knight;
         [SerializeField] private CharacterActor3D alliedCommander;
         [SerializeField] private CharacterActor3D enemyCommander;
+        [SerializeField] private EncounterCombatant3D interruptRequester;
+        [SerializeField] private EncounterCombatant3D interruptGuard;
+        [SerializeField, Min(0f)] private float interruptTimeout = 0.6f;
         [SerializeField] private bool enemyRallyOnStart;
         [SerializeField] private CharacterActor3D enemyOpeningRallyReporter;
         [SerializeField, Tooltip("開始時に騎士の位置を知らされる敵。待ち伏せ等で明示した個体だけが初期報告を受け取る。")]
@@ -75,6 +78,8 @@ namespace Game.Runtime
         private LayerMask approachGroundLayers = Physics.DefaultRaycastLayers;
         [SerializeField, Tooltip("踏切と着地には上の中継点を設定する。最大12本の片方向リンク。")]
         private EncounterJumpLink3D[] approachJumpLinks;
+        [SerializeField, Tooltip("歩いて渡れない中継点間で、手動リンクのない場合に跳躍か登攀を試す。")]
+        private bool generateTraversalLinks;
         [SerializeField, Tooltip("目撃した敵に対して直撃弾で起爆できる装置。最大12個。")]
         private ExplosiveProp3D[] explosiveProps;
 
@@ -108,6 +113,8 @@ namespace Game.Runtime
         private ActionExecutionSystem _assignedHitExecution;
 
         private readonly HashSet<EncounterCombatant3D> _combatants = new();
+        private EncounterJumpLink3D[] _climbLinks;
+        private EncounterJumpLink3D[] _climbSource;
         private readonly List<EncounterCombatant3D> _activeCombatants = new();
         private readonly List<(ActorRef target, AIObservedAttackWindup3D windup)> _targetedMeleeWindups = new();
         private readonly List<ActorRef> _participants = new();
@@ -244,6 +251,7 @@ namespace Game.Runtime
             combatant.ResetGuardMode(this);
             if (combatant.ProjectileBlocked.Encounter == this) { combatant.ProjectileBlocked = default; }
             _observation.Forget(actor);
+            _maneuvers.Remove(actor);
             ForgetApproachSightingsFor(actor);
             if (_alliedDefaultFront.actor == actor) { ReleaseDefaultStation(ref _alliedDefaultFront); }
             if (_enemyDefaultFront.actor == actor) { ReleaseDefaultStation(ref _enemyDefaultFront); }
@@ -253,6 +261,10 @@ namespace Game.Runtime
             _attackSlots?.Invalidate(actor);
             _approachRoutes?.Release(actor);
             _leverRetryAt.Remove(actor);
+            if (_abandonedTraps.Count > 0 && levers != null)
+            {
+                foreach (Lever3D lever in levers) { _abandonedTraps.Remove((actor, lever)); }
+            }
             ReleaseLeversOf(actor);
         }
 
@@ -286,6 +298,7 @@ namespace Game.Runtime
 
         private void ClearKnowledge()
         {
+            _maneuvers.Clear();
             _openingKnightReported = false;
             _projectileFeedbackGeneration++;
             _observation.ClearKnowledge();
@@ -488,13 +501,13 @@ namespace Game.Runtime
             }
 
             MissionAttackSlots3D attackSlots = _attackSlots ??= new MissionAttackSlots3D(actions, GameManager.Events);
-            if (HasFocusOrder(CharacterBelong.Ally) || HasFocusOrder(CharacterBelong.Enemy)) { ObserveOrderCombat(actions); }
+            if (HasInterruptPair || HasFocusOrder(CharacterBelong.Ally) || HasFocusOrder(CharacterBelong.Enemy)) { ObserveOrderCombat(actions); }
             else { StopObservingOrderCombat(); }
             attackSlots.Refresh();
             if (!CanDriveAttempt(attackSlots)) { PublishOrderReceipts(); return; }
             CaptureFrame();
             _targetedMeleeWindups.Clear();
-            if (_activeCombatants.Exists(member => member.ObservesMeleeWindup))
+            if (HasInterruptPair || _activeCombatants.Exists(member => member.ObservesMeleeWindup))
             {
                 actions.CaptureTargetedMeleeWindups3D(_observation, _targetedMeleeWindups);
             }
@@ -516,6 +529,7 @@ namespace Game.Runtime
             _driving = true;
             try
             {
+                UpdateInterrupt(actions, attackSlots);
                 foreach (EncounterCombatant3D member in _activeCombatants)
                 {
                     if (!CanDriveAttempt(attackSlots)) { break; }
@@ -625,12 +639,26 @@ namespace Game.Runtime
             ActorRef sister = alliedCommander != null ? alliedCommander.Actor : default;
             _observation.Capture(_participants, sightRange, obstructionLayers, gameObject.scene, sister);
             PruneApproachSightings();
-            if (approachWaypoints?.Length > 0 || HasLevers) { _approachRoutes ??= new EncounterApproachRoutes3D(); }
-            _approachRoutes?.BeginObservation(_observation.Tick, _participants, externalKnight);
+            if (approachWaypoints?.Length > 0 || HasLevers || _activeCombatants.Exists(m => m.EscortTarget != null))
+            { _approachRoutes ??= new EncounterApproachRoutes3D(); }
+            _approachRoutes?.BeginObservation(_observation.Tick, _participants, externalKnight, generateTraversalLinks);
         }
 
         private static bool CanReceiveRally(Order order, ActorRef owner)
             => (!order.commanderAnchorsRally || order.source != owner) && !HasFailedRally(order, owner);
+
+        private EncounterJumpLink3D[] ApproachLinks(EncounterCombatant3D member)
+        {
+            if (!member.CanUseJumpLinks && member.Actor.Motor.ClimbSpeed <= 0f) { return null; }
+            if (approachJumpLinks == null) { return generateTraversalLinks ? Array.Empty<EncounterJumpLink3D>() : null; }
+            if (generateTraversalLinks || member.CanUseJumpLinks) { return approachJumpLinks; }
+            if (_climbSource != approachJumpLinks)
+            {
+                _climbSource = approachJumpLinks;
+                _climbLinks = Array.FindAll(approachJumpLinks, link => link.ClimbOnly);
+            }
+            return _climbLinks;
+        }
 
         private void Drive(EncounterCombatant3D member, CharacterActor3D actor, CharacterBelong faction,
             GameActionRuntime actions)
@@ -644,10 +672,17 @@ namespace Game.Runtime
                 RecordOrderReceipt(order, actor, FieldOrderReceiptStatus.Pending);
             }
             bool movementBlocked = IsMovementBlocked(owner, actions);
+            // 集団戦がシスターより先に固定更新されても、着地までは戦闘移動で上書きしない。
+            if (!actor.Motor.IsGrounded && !actor.Motor.IsFinishingEncounterJump
+                && actor.TryGetComponent(out CompanionController3D companion))
+            {
+                companion.HandOffLeverJump(this);
+            }
             bool detachedJump = actor.Motor.IsFinishingEncounterJump;
             Vector3 airborne = Vector3.zero;
             bool jumping = detachedJump || _approachRoutes != null && _approachRoutes.TryContinueJump(actor, movementBlocked, out airborne);
             bool hasTacticalOrder = order != null && (order.action != BroadcastAction.FocusFire || assignedFocus);
+            if (hasTacticalOrder) { _maneuvers.Remove(owner); }
             ApplyGuardModeOrder(member, actor, faction, actions, jumping, hasTacticalOrder);
             if (jumping)
             {
@@ -658,6 +693,11 @@ namespace Game.Runtime
                     RecordOrderReceipt(crossingOrder, actor, FieldOrderReceiptStatus.Pending);
                 }
                 if (!detachedJump) { actor.Motor.SimulateFixedStep(airborne, false, Time.fixedDeltaTime); }
+                return;
+            }
+            if (!hasTacticalOrder && _interrupt.Holds(owner))
+            {
+                actor.Motor.SimulateFixedStep(Vector3.zero, false, Time.fixedDeltaTime);
                 return;
             }
             bool reactiveGuard = !movementBlocked && member.HoldReactiveGuard(this, actions,
@@ -678,13 +718,24 @@ namespace Game.Runtime
                 actor.Motor.SimulateFixedStep(Vector3.zero, false, Time.fixedDeltaTime);
                 return;
             }
-            if (TryOperateLever(member, actor, faction, actions, out Vector3 leverMove, out bool leverJump))
+            if (member.EscortTarget == null && TryOperateLever(member, actor, faction, actions, out Vector3 leverMove, out bool leverJump))
             {
                 actor.Motor.SimulateFixedStep(leverMove, leverJump, Time.fixedDeltaTime);
                 return;
             }
 
             bool hasSighting = _observation.TryChooseSighting(owner, default, out EncounterSighting3D sighting);
+            if (hasSighting && order == null && _observation.HasStun && member.Attack != null
+                && !member.PrefersFrontStation && member.Home == null && actor.Motor.IsGrounded)
+            {
+                PreferReachableStun(member, faction, actions, ref sighting);
+            }
+            if (order == null && (member.EscortTarget != null || member.FlankSeconds > 0f)
+                && TryManeuver(member, actor, hasSighting, sighting, actions, out Vector3 step, out bool leap))
+            {
+                actor.Motor.SimulateFixedStep(step, leap, Time.fixedDeltaTime);
+                return;
+            }
             Vector3? destination = null;
             bool canAttack = true;
             bool fixedStation = false;
@@ -833,7 +884,7 @@ namespace Game.Runtime
             }
             if (approachesTarget && !followsReport && canAttack && member.Attack != null && approachWaypoints?.Length > 0)
             {
-                EncounterJumpLink3D[] links = member.CanUseJumpLinks ? approachJumpLinks : null;
+                EncounterJumpLink3D[] links = ApproachLinks(member);
                 EncounterSighting3D routeTarget = sighting;
                 EncounterApproachRoutes3D.Decision approach;
                 bool ready;
@@ -1032,6 +1083,9 @@ namespace Game.Runtime
 
         private void OnOrderDamage(DamageResult result, int _, int __)
         {
+            if (_interrupt.strike != 0 && _interrupt.strike == result.actionInstanceId
+                && _interrupt.guard == result.attackerRef && _interrupt.threat == result.defenderRef
+                && result.totalDamage > 0) { _interrupt.hit = true; }
             OnAssignedLeadDamage(result);
             if (!result.isKill || !result.defenderRef.IsValid) { return; }
 
@@ -1311,6 +1365,8 @@ namespace Game.Runtime
 
         private void ClearOrdersAndSlots()
         {
+            _maneuvers.Clear();
+            _interrupt = default;
             _lastApproachSightings.Clear();
             ClearLeverAssignments();
             MissionAttackSlots3D attackSlots = _attackSlots;

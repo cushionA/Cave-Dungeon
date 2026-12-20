@@ -6,6 +6,17 @@ namespace Game.Tests.EditMode
 {
     public class AIObservationContextTests
     {
+        [TestCase(1.01f, true)]
+        [TestCase(1f, false)]
+        [TestCase(0.99f, false)]
+        [TestCase(float.NaN, false)]
+        public void FirstStrike_RequiresImpactStrictlyBeforeRecovery(float stun, bool expected)
+        {
+            Assert.AreEqual(expected, AIFirstStrikeTiming.CanLandBefore(0.25f, 0.5f, 0.125f, 0.125f, stun, out float seconds));
+            Assert.AreEqual(1f, seconds);
+            Assert.IsFalse(AIFirstStrikeTiming.CanLandBefore(float.PositiveInfinity, 0f, 0f, 0f, stun, out _));
+        }
+
         private static AIActorObservation Actor(int hash, uint generation, CharacterBelong belong,
             Vector2 position, ushort recognized = 0, bool vanished = false)
         {

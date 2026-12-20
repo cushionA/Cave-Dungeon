@@ -18,6 +18,8 @@ namespace Game.Runtime
         private readonly Dictionary<ActorRef, Lever3D> _reservedLevers = new();
         private readonly Dictionary<ActorRef, float> _leverRetryAt = new();
         private readonly Dictionary<ActorRef, float> _leverDeadline = new();
+        private readonly Dictionary<ActorRef, float> _trapWaitUntil = new();
+        private readonly HashSet<(ActorRef owner, Lever3D lever)> _abandonedTraps = new();
         private readonly List<(Vector3 center, float radiusSquared)> _leverAreas = new(4);
 
         private bool HasLevers => levers != null && levers.Length > 0;
@@ -55,13 +57,15 @@ namespace Game.Runtime
                 _leverDeadline[owner] = Time.fixedTime + k_LeverTimeout;
             }
             // 詰まったり接地できなかったりして着かない個体は、通常の行動に戻す。
-            if (_leverDeadline.TryGetValue(owner, out float deadline) && Time.fixedTime >= deadline)
+            bool waiting = _trapWaitUntil.TryGetValue(owner, out float until);
+            if (waiting ? Time.fixedTime >= until : _leverDeadline.TryGetValue(owner, out float deadline) && Time.fixedTime >= deadline)
             {
+                if (waiting) { _abandonedTraps.Add((owner, lever)); }
                 ReleaseLever(lever, owner);
                 _leverRetryAt[owner] = Time.fixedTime + k_LeverRetryDelay;
                 return false;
             }
-            EncounterJumpLink3D[] links = member.CanUseJumpLinks ? approachJumpLinks : null;
+            EncounterJumpLink3D[] links = ApproachLinks(member);
             if (!_approachRoutes.TryMoveToOperationPoint(actor, lever.OperationPosition, lever.OperationReach,
                 approachWaypoints, links, approachGroundLayers, obstructionLayers, out move, out jumpPressed, out bool arrived))
             {
@@ -72,9 +76,19 @@ namespace Game.Runtime
             }
             if (!arrived) { return true; }
 
-            // 引く直前にも、相手だけが範囲にいることを確かめる。
-            // 引けなかったときは、同じ地点で立ち止まり続けず、しばらく通常の行動に戻る。
-            if (!WouldHitOnlyOpponents(lever, faction, owner) || !lever.TryPull(actor, requireOperationPoint: true))
+            TrapState state = AssessTrap(lever, faction, owner, atHandle: true);
+            if (state == TrapState.Clear)
+            {
+                // 観測後に先行した個体や遭遇外の味方も動くため、引く直前だけ全員の位置を更新する。
+                GameManager.SampleCharacterSpatial();
+                state = AssessTrap(lever, faction, owner, atHandle: true);
+            }
+            if (state == TrapState.Wait)
+            {
+                _trapWaitUntil.TryAdd(owner, Time.fixedTime + lever.TrapWaitSeconds);
+                return true;
+            }
+            if (state != TrapState.Clear || !lever.TryPull(actor, requireOperationPoint: true))
             {
                 _leverRetryAt[owner] = Time.fixedTime + k_LeverRetryDelay;
             }
@@ -98,7 +112,7 @@ namespace Game.Runtime
                 Lever3D lever = levers[i];
                 if (lever == null || !lever.IsReady || lever.gameObject.scene != gameObject.scene || !lever.AllowsAI(faction)
                     || (_leverOperators.TryGetValue(lever, out ActorRef reserved) && reserved != owner && IsLeverOperator(reserved, lever))
-                    || !WouldHitOnlyOpponents(lever, faction, owner)) { continue; }
+                    || AssessTrap(lever, faction, owner, atHandle: false) == TrapState.Abandon) { continue; }
                 float distance = (lever.OperationPosition - actor.Motor.FeetPosition).sqrMagnitude;
                 if (!float.IsFinite(distance) || distance >= nearest) { continue; }
                 nearest = distance;
@@ -128,6 +142,7 @@ namespace Game.Runtime
             {
                 _reservedLevers.Remove(owner);
                 _leverDeadline.Remove(owner);
+                _trapWaitUntil.Remove(owner);
             }
             if (!ReferenceEquals(lever, null) && _leverOperators.TryGetValue(lever, out ActorRef reserved) && reserved == owner)
             {
@@ -136,22 +151,34 @@ namespace Game.Runtime
         }
 
         /// <summary>爆風に、陣営が知っている相手が1体以上いて、同じ陣営の参加者が1体もいないか。</summary>
-        private bool WouldHitOnlyOpponents(Lever3D lever, CharacterBelong faction, ActorRef owner)
+        private enum TrapState { Abandon, Wait, Clear }
+
+        private TrapState AssessTrap(Lever3D lever, CharacterBelong faction, ActorRef owner, bool atHandle)
         {
             lever.CopyBlastAreas(_leverAreas);
-            if (_leverAreas.Count == 0) { return false; }
+            if (_leverAreas.Count == 0) { return TrapState.Abandon; }
             int opponents = 0;
             foreach (EncounterSighting3D sighting in _observation.KnownTargetsFor(faction))
             {
-                if (_observation.CanUseReport(owner, sighting) && LeverUseLogic.IsInsideAny(sighting.TargetCenter, _leverAreas))
+                if (_observation.CanUseReport(owner, sighting) && LeverUseLogic.IsInsideAny(sighting.TargetCenter, _leverAreas)
+                    && (!atHandle || GameManager.TryGetTargetSpatial(sighting.Target, out _, out ActorMotion3D motion, out ActorBody3D body)
+                        && GameManager.Spatial.Scenes.TryGetScene(motion.sceneSlot, out _, out PhysicsScene world)
+                        && world == sighting.World
+                        && LeverUseLogic.IsInsideAny(body.center, _leverAreas)))
                 {
                     opponents++;
                 }
             }
-            if (opponents == 0) { return false; }
+            if (opponents == 0)
+            {
+                _abandonedTraps.Remove((owner, lever));
+                return TrapState.Abandon;
+            }
+            if (_abandonedTraps.Contains((owner, lever))) { return TrapState.Abandon; }
             // 味方は遭遇に参加していない個体も含めて、実際に爆風が届く同じ物理シーンの全員を数える。
             int allies = Lever3D.CountActorsInBlast(_leverAreas, faction, lever.gameObject.scene.GetPhysicsScene());
-            return LeverUseLogic.ShouldAIPull(opponents, allies);
+            if (LeverUseLogic.ShouldAIPull(opponents, allies)) { return TrapState.Clear; }
+            return lever.TrapWaitSeconds > 0f ? TrapState.Wait : TrapState.Abandon;
         }
 
         private void ClearLeverAssignments()
@@ -159,6 +186,8 @@ namespace Game.Runtime
             _leverOperators.Clear();
             _reservedLevers.Clear();
             _leverDeadline.Clear();
+            _trapWaitUntil.Clear();
+            _abandonedTraps.Clear();
             _leverRetryAt.Clear();
         }
     }

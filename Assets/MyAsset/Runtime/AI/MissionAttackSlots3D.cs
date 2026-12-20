@@ -183,6 +183,15 @@ namespace Game.Runtime
             Refresh();
         }
 
+        internal void ReleaseMissedInterrupt(in ActionExecution strike)
+        {
+            if (strike.phase == AnimationPhase.Recovery && _reservations.TryGetValue(strike.targetRef, out Reservation slot)
+                && slot.Owner == strike.ownerRef && slot.GroupId == strike.groupId)
+            {
+                Release(slot, cancelExecution: false);
+            }
+        }
+
         private void ReleaseFinishedGroup(ActionGroupEvent notification)
         {
             Reservation finished = null;

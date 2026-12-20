@@ -33,6 +33,11 @@ namespace Game.Runtime
         private CharacterActor3D squadCommander;
         [SerializeField] private Transform home;
         [SerializeField] private bool canUseJumpLinks;
+        [SerializeField, Tooltip("同じ遭遇で守る味方。見失った敵を探した後、この味方へ戻る。")]
+        private CharacterActor3D escortTarget;
+        [SerializeField, Min(0f)] private float searchSeconds = 3f;
+        [SerializeField, Min(0f), Tooltip("盾が味方を向く間に側面へ回る秒数。0なら回り込まない。")]
+        private float flankSeconds;
         [SerializeField, Min(0f), Tooltip("接近する脅威に反応してガードする時間。0なら反応ガードを無効にする。")]
         private float projectileGuardDuration;
         [SerializeField, Tooltip("自己の観測値に基づく飛翔体ガードのルール。行動が未設定なら上の反応時間を使う。")]
@@ -63,6 +68,9 @@ namespace Game.Runtime
         internal CharacterActor3D SquadCommander => squadCommander;
         internal Transform Home => home;
         internal bool CanUseJumpLinks => canUseJumpLinks;
+        internal CharacterActor3D EscortTarget => escortTarget;
+        internal float SearchSeconds => float.IsFinite(searchSeconds) ? Mathf.Max(0f, searchSeconds) : 0f;
+        internal float FlankSeconds => float.IsFinite(flankSeconds) ? flankSeconds : 0f;
         internal EncounterCombat3D.BlockedShot ProjectileBlocked { get; set; }
 
         internal bool ObservesMeleeWindup => guardVisibleMeleeWindup
