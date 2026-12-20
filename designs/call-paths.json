@@ -22453,5 +22453,200 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "0a50fc0eb03758538664748ce6ec9d5938ad3bd49caaefed3e33d60dbf887d87"
       }
     }
+  },
+  {
+    "feature": "ExpeditionFieldRoute3D",
+    "path": {
+      "key": "expedition-field-route",
+      "title": "遠征の背後視点、鍵、亡霊、工兵と防衛橋の制圧、番人撃破後の洞穴と転移を試す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "Main Camera / Brass vault door / Oathbound knight / East bridge battle / Northern gate condition",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDialogue3D.asset",
+          "symbol": "Expedition/Oathbound Knight",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.ReadCameraLook",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Camera/CameraFollow3D.cs",
+          "symbol": "CameraFollow3D.LateUpdate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
+          "symbol": "PlayerCharacterInput3D.FindInteractionTarget",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D.TryInteract",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs",
+          "symbol": "WorldItemPickup3D.TryCollect",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.TryDeployConfirmed",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs",
+          "symbol": "ExpeditionSummonDeployment3D.FindOrderEncounter",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs",
+          "symbol": "PlayerCharacterInput3D.ReleaseFieldOrder",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeAllyInfo3D.asset",
+          "symbol": "CharacterInfo.perception",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeInfantryInfo3D.asset",
+          "symbol": "CharacterInfo.perception",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeGunnerInfo3D.asset",
+          "symbol": "CharacterInfo.perception",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs",
+          "symbol": "EncounterObservation3D.Capture",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.TryIssue",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterGoal3D.cs",
+          "symbol": "EncounterGoal3D.HasMetCompletionCondition / EncounterGoal3D.OnEncounterTick",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/EncounterSession3D.cs",
+          "symbol": "EncounterSession3D.WithdrawToStart",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/BossEncounter3D.cs",
+          "symbol": "BossEncounter3D.HasMetCompletionCondition",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs",
+          "symbol": "ExpeditionFlagState3D.MarkLocalFlag / ExpeditionFlagState3D.Refresh",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs",
+          "symbol": "AreaBoundaryTrigger3D.CheckCrossing",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/ExpeditionSceneLoading.cs",
+          "symbol": "ExpeditionSceneLoading.IsCatalogScene",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs",
+          "symbol": "LevelStreamingController.RequestAreaLoad / LevelStreamingController.RequestAreaUnload",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/Scenes/ExpeditionEchoGrotto3D.unity",
+          "symbol": "Echo grotto travel point / Grotto guards / Detonator / Cracked barricade",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs",
+          "symbol": "OrdinaryEnemySpawner3D.Spawn / OrdinaryEnemySpawner3D.OnDeath",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/Lever3D.cs",
+          "symbol": "Lever3D.TryPull",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs",
+          "symbol": "ExplosiveProp3D.TryDetonate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs",
+          "symbol": "ExpeditionFastTravel3D.TryOpen / ExpeditionFastTravel3D.TryTravel",
+          "kind": "call"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Addressables.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.KeyItemAcquisition.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerInteractionInput3DPlayTests.cs",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs"
+      ],
+      "notes": "2026-12-21 Windows Unity 6000.7.0f1、6489b200 の作業ツリー。PlayMode の FieldRoute_ 10件を含む関連 24 件成功（複数回実行し、同一テストは最終結果のみ計上）。カメラの近接構図・壁際の補正・マウス・右スティック・UI操作、入口の鍵とスロット復元、亡霊の会話、橋と両翼の通行、敵28体と味方8体の登録、中央と東西の3経路で固定兵同士の交戦、撤退と再出撃、隊長撃破と占領条件、番人撃破、洞穴の入退場・転移、レバーによる誘爆と衛兵の撃破を確認。",
+      "verification_hashes": {
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "d3f8e93c0da7ee251883168b139ab3f7e6475a87478e1995e08c66854160bde9",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDialogue3D.asset": "1ad56704918970fd084aa32eaa89ee015f76d929b96c931dd75a7766269c89bd",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "328916120ede7f692902170e8470dc36c3e80773936ece49940e7a4fc870ad83",
+        "Assets/MyAsset/Runtime/Camera/CameraFollow3D.cs": "81c5d160e7100fc4c32614bb12c039105d37e386514801c44fade35450503f7d",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "5ca1657cac2601afda6d3265cfc31c757778072fc2f144087d293a3716f08e39",
+        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "1a8e2bf90ec1d2bb5e8714422fde2532745c1d2fa78b02ef89d7d0994694f0ba",
+        "Assets/MyAsset/Runtime/Character/WorldItemPickup3D.cs": "e0a625834e7971462d09da526c45ce7cff93e26898f9f951d7da43728c46f10c",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "66e2a7bdb3fc45042784f081a5d6b4a51bd1368d24d648beb078989ffe75009f",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "8bc683027b74cd90c616ca72b1d804f3856251f08ebae8a70d38966aa5bc540a",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.FieldOrders.cs": "db5508f1b2a28587897479d75ca2ecbae5357674d5530791d03e3866907ee4b2",
+        "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeAllyInfo3D.asset": "c5e63d63dfcca5f37b147d4a3375ccfa5a222dea4665a38f42bb045f981791eb",
+        "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeInfantryInfo3D.asset": "c34b0f03b4aea765d820d4e19384354572269382a57999f771d8ad35f0d29298",
+        "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeGunnerInfo3D.asset": "d876338ddbbf6449c789c9ff8da5766f79569cd3600e5a596223b353f9768b40",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "f1b13d6ca9e62872642e8f761a8d7f23b5aece86d86368c7d33fbfe8e05bcb9f",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "98954312b9de4790effb26d9989d0dbdd317bdd0c1de1fd20a9d33b925abfe59",
+        "Assets/MyAsset/Runtime/World/EncounterGoal3D.cs": "0afd90b6afa336bec348b3df841dc5e5a6413c6ec707bf2d471b452d07c72b51",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "6fe8d97ad8780dbf9a8db9c7689b7dfacb0b5051a84aa6fe253b6eebb8f5811d",
+        "Assets/MyAsset/Runtime/World/BossEncounter3D.cs": "126d55b8cdbb4b4f39c9eb39414a9abbe2203efa28dc28d10711c04adcfbad38",
+        "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "96460c43da2c8ea216529d76a20f03ea6747dfd6f5e3eb893b901991ab28fbab",
+        "Assets/MyAsset/Runtime/Streaming/AreaBoundaryTrigger3D.cs": "1a264fd7307602d6a417a46d25d3dc6e0fbe1b49d7ac15b97a8ff26449e82369",
+        "Assets/MyAsset/Runtime/Streaming/ExpeditionSceneLoading.cs": "5822d07d8814095a566b43b02a3686c3f6f766a9d266da7ceba921e85c757a0a",
+        "Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs": "62793b509c0be2e00f179119dcb8a02a15ba70c49abddd1af2db1abf03b87a0d",
+        "Assets/Scenes/ExpeditionEchoGrotto3D.unity": "9886f830f8bf2ad8dadbbd341bd48c1f4a0c50b3f1eb62795e3bceba44e487fa",
+        "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs": "9291499365d6de4f10c431d5a6bb4e98511f46a852fcc1ce98af715fc578802a",
+        "Assets/MyAsset/Runtime/World/Lever3D.cs": "b61eae88583f06f8a7f9e53c4cad5358873f18d61c624618181ebaea98b3e261",
+        "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "abe86c6881475bc8277a301e938e9780c828bff26acc4d371648cebc9537a41d",
+        "Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs": "6403a48836c9a71fbf892b4c53275c6f59e8298c8343b5362cdcc65511608b1e",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs": "9371ee43e8b887e89d7829e56566f138ba75acac96811b224560a57b70c31aee",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "5971d9fb12c5cd8721c3904117a760323f0f41ddd96957a230f1dd6fd9ac035a",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Addressables.cs": "08f5b3ae7c3ae4565a568258e0e27647d0156906d74790fe6cd2918f0fe31923",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.KeyItemAcquisition.cs": "965e9252c1382b1e0f6629f759b5a7a92b24cededc2d865c9c6c23a84c1dd0df",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "5f40c0da8ae2a9f3f937be4649de5dbc517ddab3e8da87f62e6974fc2d23c390",
+        "Assets/Tests/PlayMode/PlayerInteractionInput3DPlayTests.cs": "a00cfc5ebe7434782e7f37edbbad3771979e6047a75761f483d34a76e46e2d9a",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "387a83e9e5c7ef38233ef4ab82bd695c2578245af17cc39f1044499a6e03bf87",
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "8d2b98aaa647bfbc9c1d142a66c479374ff95843e62d480872ce51aa22d532b8"
+      }
+    }
   }
 ]

@@ -101,6 +101,28 @@ MonoBehaviour:
     spritePortrait: {fileID: 0}
     alternatePortraits: []
     spritePortraits: []
+  - id: 4
+    fields:
+    - title: Name
+      value: "\u4ea1\u970a\u306e\u9a0e\u58eb"
+      type: 0
+      typeString:
+    - title: Pictures
+      value: '[]'
+      type: 3
+      typeString: CustomFieldType_Files
+    - title: Description
+      value:
+      type: 0
+      typeString:
+    - title: IsPlayer
+      value: False
+      type: 2
+      typeString: CustomFieldType_Boolean
+    portrait: {fileID: 0}
+    spritePortrait: {fileID: 0}
+    alternatePortraits: []
+    spritePortraits: []
   items: []
   locations: []
   variables: []
@@ -602,6 +624,215 @@ MonoBehaviour:
         serializedVersion: 2
         x: 460
         y: 720
+        width: 170
+        height: 36
+    entryGroups: []
+    canvasScrollPosition: {x: 0, y: 0}
+    canvasZoom: 1
+  - id: 130
+    fields:
+    - title: Title
+      value: Expedition/Oathbound Knight
+      type: 0
+      typeString:
+    - title: Description
+      value:
+      type: 0
+      typeString:
+    - title: Actor
+      value: 1
+      type: 5
+      typeString: CustomFieldType_Actor
+    - title: Conversant
+      value: 4
+      type: 5
+      typeString: CustomFieldType_Actor
+    overrideSettings:
+      useOverrides: 0
+      overrideSubtitleSettings: 0
+      showNPCSubtitlesDuringLine: 1
+      showNPCSubtitlesWithResponses: 1
+      showPCSubtitlesDuringLine: 0
+      skipPCSubtitleAfterResponseMenu: 0
+      subtitleCharsPerSecond: 30
+      minSubtitleSeconds: 2
+      continueButton: 0
+      overrideSequenceSettings: 0
+      defaultSequence:
+      defaultPlayerSequence:
+      defaultResponseMenuSequence:
+      overrideInputSettings: 0
+      alwaysForceResponseMenu: 1
+      includeInvalidEntries: 0
+      responseTimeout: 0
+      emTagForOldResponses: 0
+      emTagForInvalidResponses: 0
+      cancelSubtitle:
+        key: 27
+        buttonName:
+      cancelConversation:
+        key: 27
+        buttonName:
+      actorSubtitlePanelOverrides: []
+    nodeColor:
+    dialogueEntries:
+    - id: 0
+      fields:
+      - title: Title
+        value: START
+        type: 0
+        typeString:
+      - title: Description
+        value:
+        type: 0
+        typeString:
+      - title: Actor
+        value: 1
+        type: 5
+        typeString: CustomFieldType_Actor
+      - title: Conversant
+        value: 4
+        type: 5
+        typeString: CustomFieldType_Actor
+      - title: Menu Text
+        value:
+        type: 0
+        typeString:
+      - title: Dialogue Text
+        value:
+        type: 0
+        typeString:
+      - title: Sequence
+        value: Delay(0.1)
+        type: 0
+        typeString:
+      conversationID: 130
+      isRoot: 1
+      isGroup: 0
+      nodeColor:
+      delaySimStatus: 0
+      falseConditionAction:
+      conditionPriority: 2
+      outgoingLinks:
+      - originConversationID: 130
+        originDialogueID: 0
+        destinationConversationID: 130
+        destinationDialogueID: 1
+        isConnector: 0
+        priority: 2
+      conditionsString:
+      userScript:
+      onExecute:
+        m_PersistentCalls:
+          m_Calls: []
+      canvasRect:
+        serializedVersion: 2
+        x: 220
+        y: 0
+        width: 170
+        height: 36
+    - id: 1
+      fields:
+      - title: Title
+        value: Seal
+        type: 0
+        typeString:
+      - title: Description
+        value:
+        type: 0
+        typeString:
+      - title: Actor
+        value: 4
+        type: 5
+        typeString: CustomFieldType_Actor
+      - title: Conversant
+        value: 1
+        type: 5
+        typeString: CustomFieldType_Actor
+      - title: Menu Text
+        value:
+        type: 0
+        typeString:
+      - title: Dialogue Text
+        value: "\u5317\u306e\u756a\u4eba\u3092\u5012\u305b\u3070\u3001\u5c01\u5370\u304c\u89e3\u3051\u308b\u3002\u305d\u306e\u5148\u304c\u6b8b\u97ff\u306e\u6d1e\u7a74\u3060\u3002"
+        type: 0
+        typeString:
+      - title: Sequence
+        value: Delay(3.7)
+        type: 0
+        typeString:
+      conversationID: 130
+      isRoot: 0
+      isGroup: 0
+      nodeColor:
+      delaySimStatus: 0
+      falseConditionAction:
+      conditionPriority: 2
+      outgoingLinks:
+      - originConversationID: 130
+        originDialogueID: 1
+        destinationConversationID: 130
+        destinationDialogueID: 2
+        isConnector: 0
+        priority: 2
+      conditionsString:
+      userScript:
+      onExecute:
+        m_PersistentCalls:
+          m_Calls: []
+      canvasRect:
+        serializedVersion: 2
+        x: 220
+        y: 80
+        width: 170
+        height: 36
+    - id: 2
+      fields:
+      - title: Title
+        value: Beacons
+        type: 0
+        typeString:
+      - title: Description
+        value:
+        type: 0
+        typeString:
+      - title: Actor
+        value: 4
+        type: 5
+        typeString: CustomFieldType_Actor
+      - title: Conversant
+        value: 1
+        type: 5
+        typeString: CustomFieldType_Actor
+      - title: Menu Text
+        value:
+        type: 0
+        typeString:
+      - title: Dialogue Text
+        value: "\u5751\u9053\u306e\u5965\u3068\u6d1e\u7a74\u3067\u3001\u8ee2\u79fb\u306e\u706f\u3092\u8abf\u3079\u3066\u304a\u3051\u3002\u6b21\u306f\u5165\u53e3\u304b\u3089\u76f4\u63a5\u884c\u3051\u308b\u305e\u3002"
+        type: 0
+        typeString:
+      - title: Sequence
+        value: Delay(3.7)
+        type: 0
+        typeString:
+      conversationID: 130
+      isRoot: 0
+      isGroup: 0
+      nodeColor:
+      delaySimStatus: 0
+      falseConditionAction:
+      conditionPriority: 2
+      outgoingLinks: []
+      conditionsString:
+      userScript:
+      onExecute:
+        m_PersistentCalls:
+          m_Calls: []
+      canvasRect:
+        serializedVersion: 2
+        x: 220
+        y: 160
         width: 170
         height: 36
     entryGroups: []

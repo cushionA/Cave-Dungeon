@@ -42,7 +42,7 @@ namespace Game.Tests.PlayMode
             Label progress = root.Q<Label>("map-progress");
             Assert.IsNotNull(progress, "One key press should open the map once its local catalog is ready.");
             Assert.AreEqual("UI", input.currentActionMap.name);
-            Assert.That(progress.text, Does.Contain("1/4"));
+            Assert.That(progress.text, Does.Contain("1/6"));
             var handle = Addressables.LoadAssetAsync<VisualTreeAsset>("ui/map/expedition-world-map");
             try
             {

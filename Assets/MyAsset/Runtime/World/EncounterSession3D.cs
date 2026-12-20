@@ -163,6 +163,12 @@ namespace Game.Runtime
             if (_runner.Abort()) { NotifyEnded(); }
         }
 
+        protected void WithdrawToStart()
+        {
+            AbortEncounter();
+            _waitingForAutomaticStart = startAutomatically && startGround != null;
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ClearRunning()
         {

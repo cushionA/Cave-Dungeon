@@ -67,10 +67,17 @@ namespace Game.Runtime
         {
             NpcInteraction3D nearest = null;
             float nearestDistance = float.PositiveInfinity;
+            NpcInteraction3D door = null;
+            float doorDistance = float.PositiveInfinity;
             foreach (NpcInteraction3D target in interactionTargets ?? Array.Empty<NpcInteraction3D>())
             {
-                if (target == null || !target.TryGetDistanceSquared(_actor, out float distance)
-                    || distance >= nearestDistance) { continue; }
+                if (target == null || !target.TryGetDistanceSquared(_actor, out float distance)) { continue; }
+                if (target.InteractionType == InteractionType.Door && distance < doorDistance)
+                {
+                    door = target;
+                    doorDistance = distance;
+                }
+                if (distance >= nearestDistance) { continue; }
                 nearestDistance = distance;
                 nearest = target;
             }
@@ -91,7 +98,8 @@ namespace Game.Runtime
             {
                 nearest = nearbyCheckpoint;
             }
-            return nearest;
+            // 追従する仲間が扉の操作を遮らないようにする。
+            return door != null && nearest.InteractionType == InteractionType.NpcDialog ? door : nearest;
         }
 
         private void QueueInteraction(InputAction.CallbackContext context)

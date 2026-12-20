@@ -35,6 +35,18 @@ Section: 1 — MVP
 
 ## 3D区画の進行フラグ
 
+[遠征モック](../../Assets/Scenes/ExpeditionMock3DScene.unity) は次の進行状態をスロットごとに独立して記録する。
+
+| 区画 | 成立条件 | 復元する状態 |
+|---|---|---|
+| 入口 | 真鍮の鍵（KeyItem 9130）を持って解錠 | `expedition.mock.vault-open` で扉を撤去。鍵は消費せず、宝箱の取得は別に記録する。 |
+| 防衛橋 | 隊長を倒し、騎士が北の目標に到達 | `expedition.mock.bridge-cleared` で戦闘終了。制圧前の撤退では記録しない。 |
+| 番人の広間 | 番人撃破 | `expedition.mock.sentinel.defeated` で番人、左右の術者、北の封印を撤去。境界を越えると [残響の洞穴](../../Assets/Scenes/ExpeditionEchoGrotto3D.unity) を加算ロードする。 |
+| 残響の洞穴 | 現地の転移地点を調べる | `expedition.mock.echo-grotto` への転移を解放。 |
+| 残響の洞穴 | レバー操作または攻撃で誘爆 | `expedition.grotto.chain` で岩壁、レバー、爆発物を撤去。衛兵の撃破は `expedition.enemy.defeated.echo-west` と `expedition.enemy.defeated.echo-east` で個別に記録する。 |
+
+[通し検証](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs)
+
 `ExpeditionFlagState3D` を区画内の有効なオブジェクトに置く。各条件でフラグID、`Global` または `Map Local`、真偽を指定し、全条件の成立には `All`、いずれかの成立には `Any` を選ぶ。未設定のフラグは偽として扱い、`Expects False` で判定を反転する。条件が空の `All` は常に成立する。成立時と不成立時に有効にする対象を、それぞれ `Active When Met` と `Active When Unmet` に設定する。例えば、閉扉のメッシュとコライダーは不成立側に、条件達成後に出現する敵や宝箱は成立側に置く。状態を管理するコンポーネントは切替対象の外に置く。[条件の評価](../../Assets/MyAsset/Core/Save/FlagConditionSet.cs) [シーンへの反映](../../Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs)
 
 マップ条件はフラグを読む物体の区画を参照する。区画IDにはシーンのアセットパスを使い、生成したシーンではシーン名を使う。既存の `SetLocalFlag` が参照する活動区画は到着が成立した時点で更新される。先読みでは出発側の選択を保ち、スロットの復元後は活動中の区画の保存状態を反映する。シーンの再読込時は再配置された物体に同じ条件を適用する。[ストリーミング連携](../../Assets/MyAsset/Runtime/Streaming/LevelStreamingController.cs)

@@ -22,7 +22,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator KeyItemPlacements_WhenRegularInventoryIsFull_CollectSaveAndRestoreFromFloorAndChest()
         {
-            _pickupDevices = new InputTestFixture();
+            _pickupDevices = new ProjectWideInputTestFixture();
             _pickupDevices.Setup();
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
             Mouse mouse = InputSystem.AddDevice<Mouse>();
@@ -163,7 +163,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator KeyItemPlacements_WhenKeyIsAlreadyOwnedAndInventoryIsFull_ShowsOwnedAlertOnFloorAndCompletesChest()
         {
-            _pickupDevices = new InputTestFixture();
+            _pickupDevices = new ProjectWideInputTestFixture();
             _pickupDevices.Setup();
             Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
             Mouse mouse = InputSystem.AddDevice<Mouse>();

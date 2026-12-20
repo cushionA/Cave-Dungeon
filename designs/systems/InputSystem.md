@@ -23,7 +23,8 @@
 
 | アクション | 3D遠征での接続と追跡先 |
 |---|---|
-| `Interact` | `PlayerCharacterInput3D.ConsumeInteraction` が押下時に選んだ対象の `NpcInteraction3D.TryInteract` を呼ぶ。会話・セーブ地点・レバーの操作はこの入口で扱う。操作対象が使用可能なレバーなら、遠征HUDに設定した案内（標準は「調べる」）を表示する。操作圏外、再使用待ち、メニュー操作中は消す。[操作テスト](../../Assets/Tests/PlayMode/PlayerInteractionInput3DPlayTests.cs) |
+| `Look` | 遠征モックでマウスの移動量と右スティックの傾きから騎士を中心にカメラを回す。左Altを押している間はマウスポインターを解放する。UI操作、マルチロック選択、現場指示の照準中はカメラを回さない。[入力](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs)・[追従と遮蔽](../../Assets/MyAsset/Runtime/Camera/CameraFollow3D.cs)・[検証](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs) |
+| `Interact` | `PlayerCharacterInput3D.ConsumeInteraction` が押下時に選んだ対象の `NpcInteraction3D.TryInteract` を呼ぶ。最寄りの会話相手と扉の操作範囲が重なった場合は、扉を優先する。会話・セーブ地点・レバーの操作はこの入口で扱う。操作対象が使用可能なレバーなら、遠征HUDに設定した案内（標準は「調べる」）を表示する。操作圏外、再使用待ち、メニュー操作中は消す。[操作テスト](../../Assets/Tests/PlayMode/PlayerInteractionInput3DPlayTests.cs) |
 | `Cooperation` | `PlayerCharacterInput3D.ConsumeCooperation` がシスターの `TryCooperate` を呼ぶ。`coordinate-native-3d-companion` と `equip-and-cast-native-3d-cooperation` で追跡する。[操作テスト](../../Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs) |
 | `WeaponSwitch` | Tab／左トリガーで戦闘準備を開く。武器二枠・使用中の武器・物理盾を選べる。連携タブでは、所持している連携ワープを装備し、騎士の行き先をシスターのそばかロックオン中の敵の背後から選べる。[画面テスト](../../Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs) |
 | `GripSwitch` | G／右スティック押し込みで、装備した武器の片手・両手持ちを切り替える。両手持ちにすると選択中の盾の効果が止まる。[装備入力テスト](../../Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs) |

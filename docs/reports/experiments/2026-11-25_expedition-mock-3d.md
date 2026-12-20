@@ -1,11 +1,33 @@
 # 3D遠征モックの確認範囲
 
-Unity で `ExpeditionMock3DScene` を開いて Play する。坑道の依頼と工兵の編成、シスターへの連携と戦術編集、区画を読み込む通路、ボスと次周を一つのマップに配置した。集団戦は橋の専用試作でも確認できる。[遠征モック](../../../Assets/Scenes/ExpeditionMock3DScene.unity)・[橋の集団戦](../../../Assets/Scenes/GroupBattle3DTestScene.unity)
+Unity で [遠征モック](../../../Assets/Scenes/ExpeditionMock3DScene.unity) を開いて Play する。新規スロットなら転移地点の発見数と地図の踏破数を最初から確認できる。短時間で次のマップを試すときは、入口の `SAVE` を調べて北へ直進する。依頼と東の集団戦は任意。
 
 1. 工兵長の近くで E／パッド上ボタンを長押しして依頼を受ける。北の測量地点に入り、戻って報告する。シスターとの会話で編成を開き、工兵を追加して確定すると出撃を選べる。編成画面でデッキの保存・読込も試せる。
 2. シスターの近くで V／十字キー上を押すと防御支援を受ける。坑道の `TACTICS` 台で E／パッド上ボタンを長押しすると、シスターの行動と発動条件を編集できる。
 3. 北の `SENTINEL PASSAGE` を奥へ進むと隣接区画を読み込む。騎士の左クリック／パッド左ボタンは装備中の武器で攻撃、Q／右肩ボタンは選択中の魔法枠を使用、右クリック／左肩ボタンはガード。
-4. `CAVE SENTINEL` を倒し、次周を選んで確定すると開始地点へ戻る。モックのセーブ用フォルダーは `ExpeditionMock3D`。この試作では坑道の依頼とボス戦を任意の順序で進められる。[操作設定](../../../Assets/InputSystem_Actions.inputactions)・[周回と保存の設定](../../../designs/systems/SaveSystem.md)
+4. 坑道奥の転移地点を調べ、`CAVE SENTINEL` を倒す。広間は 13.7 × 14.8 m。左右の術者を先に倒すか、柱を使って番人に集中するかを比較できる。番人撃破で左右の術者も消える。
+5. **次周を確定せず**、北門を抜けて [残響の洞穴](../../../Assets/Scenes/ExpeditionEchoGrotto3D.unity) に入る。右手の転移地点を登録する。左のレバーを操作するか、正面の爆発物を攻撃し、誘爆で衛兵2体を倒して岩壁の奥の宝箱を開ける。南へ引き返して洞穴を解放し、坑道奥から転移して再入場する。
+6. 次周を確定すると開始地点へ戻る。モックのセーブ用フォルダーは `ExpeditionMock3D`。[操作設定](../../../Assets/InputSystem_Actions.inputactions)・[周回と保存の設定](../../../designs/systems/SaveSystem.md)
+
+測量地点の東側にいる亡霊の騎士 `GHOST` に E／パッド上ボタン長押しで話しかけると、北門の条件と転移地点の使い方を聞ける。工兵長の依頼は進まない。
+
+入口の南東に真鍮の鍵、施錠扉、宝箱をまとめた。扉の前で E／パッド上ボタンを長押しして通れないことを確認し、金色の鍵を拾って同じ操作で開ける。中の宝箱から回復薬を3個入手できる。扉は北門の進行に影響しない。
+
+### 防衛橋で戦闘を調整する
+
+入口から東の `BRIDGE` に進むと、40 × 44 m の戦場で集団戦が始まる。青の固定兵8体（前衛6、射手2）に騎士、シスター、出撃済みの工兵が加わる。赤は前衛20、射撃役7、隊長1の計28体。F／十字キー下で号令を出せる。
+
+マウスまたは右スティックで騎士の周囲を見回す。初期視点は騎士の真後ろから下向き17度。視点を回すと移動と回避の方向も連動する。マウスで増援などのボタンを押したいときは左Altを押しながら操作する。壁際では自動で視点が寄る。シスターがカメラと騎士の間に重なると一時的に姿と案内表示が消える。カメラの初期距離と角度は `Main Camera` と騎士の `Camera target` の位置関係で調整できる。
+
+- 正面の橋は幅4.8 m、高さ1 m。狭い場所での押し合い、盾役の足止め、後列の射線を確認する。
+- 左右の `WEST` と `EAST` にも前衛と射手がいる。入口に近い西を早めに援護するか、南側を横切って東から隊長に回り込むかを比較できる。
+- 北側の `1 CAPTAIN` を倒し、騎士が `2 CAPTURE` に入ると制圧完了。制圧前に南西の `RETREAT` から坑道入口へ戻れば、固定兵の配置と体力が戻る。号令や進路を変えて再挑戦できる。
+
+防衛橋の索敵距離は [味方](../../../Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeAllyInfo3D.asset) が9.5 m、[敵前衛](../../../Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeInfantryInfo3D.asset) が8 m、[敵射手と隊長](../../../Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeGunnerInfo3D.asset) が11 m。音で気づく距離は各2.5 m。両翼の持ち場は `East bridge / Battle approach routes`、初期配置は `East bridge / 3D combatants` で調整する。
+
+M で開く地図は入口、連絡路、坑道奥、闘技場、防衛橋、残響の洞穴の6区画。[単独で試せる集団戦](../../../Assets/Scenes/GroupBattle3DTestScene.unity)・[通し検証](../../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs)
+
+### 入口のイベントと装備
 
 `MEMORIAL` で E／パッド上ボタンを長押しすると専用イベントが始まる。再生終了または「スキップ」で、同じ騎士とカメラで探索に復帰する。再生済みの状態は同じセーブスロットで復元する。[イベントシーン](../../../Assets/Scenes/ExpeditionEvent3DScene.unity)
 
@@ -23,7 +45,7 @@ Tab／LT または `GEAR & GROWTH` 台で「戦闘準備」を開く。武器は
 
 工兵を解放したら、坑道入口脇の `REINFORCEMENT DRILL` で E／パッド上ボタンを長押しし、増援訓練を始められる。編成画面の「増援」に切り替え、プリセットを読み込んで確定すると、訓練用の追加枠に工兵1体が出撃する。`DRILL FINISH` に到達すると成功し、`WITHDRAW` を操作すると撤退する。どちらでも増援を解除し、通常編成は探索に同行し続ける。[訓練の操作](../../../Assets/MyAsset/Runtime/World/ExpeditionReinforcementDrill3D.cs)・[増援の試験](../../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs)
 
-入口の `SAVE` と、`SENTINEL PASSAGE` の先にある坑道奥の転移地点は、E／パッド上ボタンの長押しで操作する。各地点を訪問すると同じスロットの移動先に登録される。入口では通常保存と同時に訪問記録を確定し、坑道奥の訪問記録は次の保存に含める。移動先リストから選ぶと、必要な区画を読み込んで同じ騎士が到着地点へ移る。[ファストトラベル](../../../Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs)・[転移の試験](../../../Assets/Tests/PlayMode/ExpeditionFastTravel3DPlayTests.cs)
+入口の `SAVE`、坑道奥、残響の洞穴を順番に E／パッド上ボタン長押しで調べると、転移画面の発見数が 1/3、2/3、3/3 と増える。入口は通常保存と一緒に登録し、ほかの2地点の訪問記録は次の保存に含める。移動先リストから選ぶと、必要な区画を読み込んで同じ騎士が到着地点へ移る。[ファストトラベル](../../../Assets/MyAsset/Runtime/World/ExpeditionFastTravel3D.cs)・[転移の試験](../../../Assets/Tests/PlayMode/ExpeditionFastTravel3DPlayTests.cs)
 
 通常探索で工兵を出撃させたら、F／十字キー下を短く押して号令を出す。長押しして離すたびに「集合」「集中攻撃」「ここを守れ」「おまかせ」を切り替える。「集中攻撃」は敵を、「ここを守れ」は床を照準する。集団戦が始まるとその遭遇が号令を受け付け、終了後は通常の同行へ戻る。[探索号令の試験](../../../Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.FieldOrders.cs)
 

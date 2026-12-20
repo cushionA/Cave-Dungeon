@@ -1,0 +1,434 @@
+#if UNITY_EDITOR
+using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
+using Game.Core;
+using Game.Runtime;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using UnityEngine.UIElements;
+
+namespace Game.Tests.PlayMode
+{
+    public sealed partial class ExpeditionMock3DScenePlayTests
+    {
+        private const string k_Grotto = "Assets/Scenes/ExpeditionEchoGrotto3D.unity";
+
+        [UnityTest]
+        public IEnumerator FieldRoute_CombatCameraFramesTheKnightAndPullsInAtWalls()
+        {
+            yield return LoadMock(makeActive: true);
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            var camera = knight.GetComponent<PlayerInput>().camera;
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            PlaceKnight(knight, new Vector3(0, .04f, -8));
+            yield return new WaitForSeconds(.5f);
+            var feet = knight.transform.position;
+            var view = camera.transform;
+            Assert.That(feet.z - view.position.z, Is.InRange(3.1f, 4.4f));
+            Assert.That(view.position.y - feet.y, Is.InRange(1.65f, 2.65f));
+            var bottom = camera.WorldToViewportPoint(feet);
+            var top = camera.WorldToViewportPoint(feet + Vector3.up * 1.8f);
+            Assert.That(bottom.y, Is.InRange(.06f, .26f));
+            Assert.That(top.y - bottom.y, Is.InRange(.38f, .55f));
+            Assert.That(bottom.x, Is.InRange(.39f, .55f));
+            var sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
+            var body = sister.transform.Find("Sister presentation/Body").GetComponent<Renderer>();
+            PlaceKnight(sister, feet + Vector3.back * 1.6f);
+            yield return null;
+            Assert.IsTrue(body.forceRenderingOff);
+            Assert.IsTrue(sister.Body.enabled);
+            PlaceKnight(sister, feet + Vector3.right * 2);
+            yield return null;
+            Assert.IsFalse(body.forceRenderingOff);
+            PlaceKnight(knight, new Vector3(3.68f, .04f, -14));
+            yield return null;
+            Assert.Greater(view.position.z, -15.25f, "The camera must remain in front of the vault door.");
+            PlaceKnight(knight, feet);
+            yield return new WaitForSeconds(.5f);
+            Assert.Greater(feet.z - view.position.z, 3.1f);
+        }
+
+        [UnityTest]
+        public IEnumerator FieldRoute_MouseLookLeavesThePointerFreeWithAlt()
+        {
+            _pickupDevices = new ProjectWideInputTestFixture();
+            _pickupDevices.Setup();
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            yield return LoadMock(makeActive: true);
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            ConfigurePickupKeyboard(knight, keyboard, mouse);
+            var input = knight.GetComponent<PlayerInput>();
+            input.actions.FindAction("Player/Look", true).Enable();
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            var view = input.camera.transform;
+            var start = view.rotation;
+            InputSystem.QueueDeltaStateEvent(mouse.delta, new Vector2(120, -45));
+            InputSystem.Update();
+            Assert.Greater(knight.GetComponent<PlayerCharacterInput3D>().ReadCameraLook(out _).x, 10f,
+                $"map {input.currentActionMap} control {input.actions["Player/Look"].activeControl}");
+            yield return null;
+            yield return null;
+            Assert.Greater(Quaternion.Angle(view.rotation, start), 10f);
+            var frozen = view.rotation;
+            _pickupDevices.Press(keyboard.leftAltKey);
+            InputSystem.QueueDeltaStateEvent(mouse.delta, new Vector2(-120, 45));
+            InputSystem.Update();
+            yield return null;
+            yield return null;
+            Assert.Less(Quaternion.Angle(view.rotation, frozen), .1f);
+            _pickupDevices.Release(keyboard.leftAltKey);
+        }
+
+        [UnityTest]
+        public IEnumerator FieldRoute_RightStickOrbitsInGameplayAndStopsInUi()
+        {
+            _pickupDevices = new ProjectWideInputTestFixture();
+            _pickupDevices.Setup();
+            var pad = InputSystem.AddDevice<Gamepad>();
+            yield return LoadMock(makeActive: true);
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            var input = knight.GetComponent<PlayerInput>();
+            Find<UnityEngine.InputSystem.UI.InputSystemUIInputModule>("Expedition UI Events").enabled = false;
+            _pickupActions = InputActionAsset.FromJson(input.actions.ToJson());
+            input.actions = _pickupActions;
+            input.neverAutoSwitchControlSchemes = true;
+            input.SwitchCurrentControlScheme("Gamepad", pad);
+            _pickupDevices.ScheduleFocusChangedEvent(true);
+            yield return new WaitForFixedUpdate();
+            yield return null;
+            var view = input.camera.transform;
+            var start = view.rotation;
+            _pickupDevices.Set(pad.rightStick, Vector2.right, queueEventOnly: true);
+            InputSystem.Update();
+            Assert.Greater(knight.GetComponent<PlayerCharacterInput3D>().ReadCameraLook(out _).x, 0,
+                $"map {input.currentActionMap} control {input.actions["Player/Look"].activeControl}");
+            yield return new WaitForSeconds(.2f);
+            Assert.Greater(Quaternion.Angle(view.rotation, start), 12f);
+            input.SwitchCurrentActionMap("UI");
+            var frozen = view.rotation;
+            yield return new WaitForSeconds(.12f);
+            Assert.Less(Quaternion.Angle(view.rotation, frozen), .1f);
+            _pickupDevices.Set(pad.rightStick, Vector2.zero);
+        }
+
+        [UnityTest]
+        public IEnumerator FieldRoute_VaultKeyOpensOnlyTheSideRoomAndRestoresWithTheSlot()
+        {
+            _pickupDevices = new ProjectWideInputTestFixture();
+            _pickupDevices.Setup();
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            yield return LoadMock(makeActive: true);
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            ConfigurePickupKeyboard(knight, keyboard, mouse);
+            var key = Find<NpcInteraction3D>("Brass vault key");
+            var door = Find<NpcInteraction3D>("Brass vault door");
+            var reward = Find<NpcInteraction3D>("Vault cache");
+            var saves = GameManager.Saves;
+            var stop = door.transform.position + Vector3.forward * 1.05f;
+            yield return WalkNear(knight, stop);
+            Assert.IsTrue(door.CanInteract(knight.Actor.Hash));
+            Assert.IsFalse(door.TryInteract(knight));
+            Assert.IsFalse(reward.TryInteract(knight));
+            for (int i = 0; i < 28; i++)
+            {
+                knight.Motor.Simulate(Vector3.back, false, Time.fixedDeltaTime);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.Greater(knight.Motor.FeetPosition.z, door.transform.position.z);
+            Assert.IsNotNull(saves.Save(0));
+            yield return WalkNear(knight, key.transform.position);
+            yield return HoldPickupKey(keyboard);
+            Assert.IsFalse(key.TryInteract(knight));
+            Assert.AreEqual(1, GameManager.Inventory.GetCount(9130, ItemCategory.KeyItem));
+            yield return WalkNear(knight, stop);
+            Assert.IsTrue(door.CanInteract(knight.Actor.Hash));
+            yield return HoldPickupKey(keyboard);
+            yield return null;
+            Assert.IsTrue(GameManager.Flags.GetLocalFlag(k_Mock, "expedition.mock.vault-open"));
+            Assert.IsFalse(door.gameObject.activeInHierarchy);
+            Assert.IsFalse(GameManager.Flags.GetLocalFlag(k_Mock, "expedition.mock.sentinel.defeated"));
+            yield return WalkNear(knight, reward.transform.position);
+            Assert.IsTrue(reward.TryInteract(knight));
+            Assert.IsFalse(reward.TryInteract(knight));
+            yield return WalkNear(knight, stop);
+            Assert.IsNotNull(saves.Save(1));
+            Assert.IsTrue(saves.Load(0));
+            yield return null;
+            Assert.IsTrue(door.gameObject.activeInHierarchy);
+            Assert.IsTrue(key.GetComponent<WorldItemPickup3D>().HasItems);
+            Assert.IsFalse(door.TryInteract(knight));
+            Assert.IsTrue(saves.Load(1));
+            yield return null;
+            Assert.IsFalse(door.gameObject.activeInHierarchy);
+            Assert.IsFalse(reward.GetComponent<WorldItemPickup3D>().HasItems);
+        }
+
+        [UnityTest]
+        public IEnumerator FieldRoute_DetonatorClearsTheGrottoCacheRoute()
+        {
+            yield return LoadMock(makeActive: true);
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            var streaming = GameManager.LevelStreaming;
+            Assert.IsTrue(streaming.RequestAreaLoad(k_Grotto));
+            yield return WaitForArea(streaming, k_Grotto);
+            var rooms = SceneManager.GetSceneByPath(k_Grotto).GetRootGameObjects();
+            var lever = rooms.SelectMany(o => o.GetComponentsInChildren<Lever3D>()).Single();
+            var guards = rooms.SelectMany(o => o.GetComponentsInChildren<OrdinaryEnemySpawner3D>()).Single();
+            var barrier = rooms.SelectMany(o => o.GetComponentsInChildren<Transform>()).Single(t => t.name == "Cracked barricade");
+            var cache = rooms.SelectMany(o => o.GetComponentsInChildren<WorldItemPickup3D>()).Single();
+            PlaceKnight(knight, lever.transform.position + new Vector3(.7f, .04f, 0));
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            yield return WaitForRoute(() => guards.TryGetActiveActor("echo-west", out _)
+                && guards.TryGetActiveActor("echo-east", out _), "Both sides of the barricade should be defended.");
+            Assert.IsTrue(barrier.gameObject.activeInHierarchy);
+            float distance = float.PositiveInfinity;
+            Assert.IsTrue(Lever3D.TryFindInteraction(knight, ref distance, out var action));
+            Assert.IsTrue(action.TryInteract(knight));
+            yield return null;
+            Assert.IsFalse(barrier.gameObject.activeInHierarchy);
+            Assert.IsFalse(lever.gameObject.activeInHierarchy);
+            Assert.IsTrue(GameManager.Flags.GetLocalFlag(k_Grotto, OrdinaryEnemySpawner3D.DefeatFlagId("echo-west")));
+            Assert.IsTrue(GameManager.Flags.GetLocalFlag(k_Grotto, OrdinaryEnemySpawner3D.DefeatFlagId("echo-east")));
+            yield return WaitForRoute(() => !guards.TryGetActiveActor("echo-west", out _)
+                && !guards.TryGetActiveActor("echo-east", out _), "The spawner should retire both guards on its next scan.");
+            yield return WalkNear(knight, new Vector3(0, 0, 37));
+            yield return WalkNear(knight, cache.transform.position);
+            Assert.IsTrue(cache.GetComponent<NpcInteraction3D>().TryInteract(knight));
+        }
+
+        [UnityTest]
+        public IEnumerator FieldRoute_KnightCanHearTheGhostAndResumeExploration()
+        {
+            _pickupDevices = new ProjectWideInputTestFixture();
+            _pickupDevices.Setup();
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            yield return LoadMock();
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            ConfigurePickupKeyboard(knight, keyboard, mouse);
+            var ghost = Find<NpcInteraction3D>("Oathbound knight");
+            var dialogue = ExpeditionQuest3DScenePlayTests.FindIntegrationType("PixelCrushers.DialogueSystem.DialogueManager");
+            yield return WalkNear(knight, ghost.transform.position + Vector3.back);
+            Assert.IsTrue(ghost.CanInteract(knight.Actor.Hash));
+            yield return HoldPickupKey(keyboard);
+            Assert.IsTrue(ExpeditionQuest3DScenePlayTests.IsConversationActive(dialogue));
+            yield return ExpeditionQuest3DScenePlayTests.CloseConversation(dialogue);
+            Assert.IsTrue(ghost.CanInteract(knight.Actor.Hash));
+        }
+
+        [UnityTest]
+        public IEnumerator FieldRoute_SentinelUnlocksStreamedGrottoAndThirdTravelPoint()
+        {
+            const string destination = "expedition.mock.echo-grotto";
+            yield return LoadMock(makeActive: true);
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            var travel = knight.GetComponent<ExpeditionFastTravel3D>();
+            var stream = GameManager.LevelStreaming;
+            var panel = Find<UIDocument>("Expedition fast travel panel").rootVisualElement;
+            var camp = Find<ExpeditionFastTravelPoint3D>("[PLACEHOLDER] Expedition save point");
+            var seal = Find<BoxCollider>("Sentinel arena north wall");
+            Assert.IsTrue(seal.gameObject.activeInHierarchy && seal.enabled);
+            Assert.IsFalse(SceneManager.GetSceneByPath(k_Grotto).isLoaded);
+            ExpeditionSavePoint3D.PlaceKnight(knight, camp.transform.Find("Resume anchor").position, Quaternion.identity);
+            Assert.IsTrue(travel.TryOpen(camp));
+            Assert.That(panel.Q<Label>("fast-travel-discovery-progress").text, Does.Contain("1/3"));
+            Assert.IsFalse(travel.TryTravel(destination));
+            travel.Close();
+            ExpeditionSavePoint3D.PlaceKnight(knight, new Vector3(0, .04f, -12.7f), Quaternion.identity);
+
+            yield return ReachAndDefeatSentinel();
+            yield return null;
+            Assert.IsTrue(GameManager.Flags.GetLocalFlag(k_Mock, "expedition.mock.sentinel.defeated"));
+            Assert.IsFalse(seal.gameObject.activeInHierarchy);
+            Assert.IsFalse(stream.Orchestrator.IsLoaded(k_Grotto));
+            var mine = SceneManager.GetSceneByPath(k_PassageB).GetRootGameObjects()
+                .Single(o => o.name == "Deep mine travel point").GetComponent<ExpeditionFastTravelPoint3D>();
+            yield return WalkNear(knight, mine.transform.position);
+            Assert.IsTrue(travel.TryOpen(mine));
+            Assert.That(panel.Q<Label>("fast-travel-discovery-progress").text, Does.Contain("2/3"));
+            Assert.IsFalse(travel.TryTravel(destination));
+            travel.Close();
+            Assert.That(Find<Collider>("Sentinel arena floor").bounds.size.x, Is.GreaterThan(12));
+            yield return WalkNear(knight, new Vector3(0, 0, 22f));
+            yield return WalkForward(knight, 26.1f);
+            yield return WaitForArea(stream, k_Grotto);
+            var owner = stream.GetComponent<AddressableInitializer>();
+            yield return CheckAddressableFloor(owner, k_Grotto, "Echo grotto floor", "echo-grotto");
+            yield return WalkForward(knight, 32f);
+            var cave = SceneManager.GetSceneByPath(k_Grotto);
+            Assert.AreEqual(cave, knight.Motor.Ground.Surface.gameObject.scene);
+            Assert.AreEqual(_mock, knight.gameObject.scene);
+            var point = cave.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<ExpeditionFastTravelPoint3D>()).Single();
+            yield return WalkNear(knight, point.transform.position);
+            Assert.IsTrue(travel.TryOpen(point));
+            Assert.That(panel.Q<Label>("fast-travel-discovery-progress").text, Does.Contain("3/3"));
+            travel.Close();
+
+            var props = cave.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<ExplosiveProp3D>()).ToArray();
+            Assert.AreEqual(2, props.Length);
+            var strike = AttackContext.Capture(knight.Actor, default, 1f, CharacterBelong.Ally, null);
+            Assert.IsTrue(props.Single(o => o.name == "Trigger explosive").TryDetonate(strike, cave.GetPhysicsScene()));
+            yield return null;
+            Assert.IsTrue(props.All(o => o.HasDetonated));
+            Assert.IsTrue(GameManager.Flags.GetLocalFlag(k_Grotto, "expedition.grotto.chain"));
+
+            yield return WalkNear(knight, new Vector3(0, 0, 29f));
+            yield return WalkNear(knight, new Vector3(0, 0, 24.4f));
+            yield return WaitForRoute(() => !SceneManager.GetSceneByPath(k_Grotto).isLoaded, "Returning across the seal should release the grotto.");
+            yield return WalkNear(knight, mine.transform.position);
+            yield return camp.GetComponent<ExpeditionAutosave3D>().WaitForPendingSave();
+            Assert.IsFalse(owner.TryGetStageMaterial("echo-grotto", out _));
+            Assert.IsTrue(travel.TryOpen(mine));
+            Assert.IsTrue(travel.TryTravel(destination));
+            yield return WaitForRoute(() => !travel.IsTraveling, "Grotto transfer timed out.");
+            Assert.IsFalse(travel.IsOpen, panel.Q<Label>("fast-travel-status")?.text);
+            Assert.AreEqual(k_Grotto, stream.Orchestrator.ActiveScene);
+            Assert.That(knight.transform.position.z, Is.GreaterThan(30));
+            yield return null;
+            var reloaded = SceneManager.GetSceneByPath(k_Grotto);
+            Assert.IsFalse(reloaded.GetRootGameObjects().Any(o => o.GetComponentInChildren<ExplosiveProp3D>() != null));
+            var guards = reloaded.GetRootGameObjects().SelectMany(o => o.GetComponentsInChildren<OrdinaryEnemySpawner3D>()).Single();
+            yield return new WaitForSeconds(.35f);
+            Assert.IsFalse(guards.TryGetActiveActor("echo-west", out _));
+            Assert.IsFalse(guards.TryGetActiveActor("echo-east", out _));
+        }
+
+        [UnityTest]
+        public IEnumerator FieldRoute_BridgeRunsAGroupBattleWithTheExplorationParty()
+        {
+            yield return LoadMock();
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            var battle = Find<EncounterGoal3D>("East bridge battle");
+            var combat = battle.GetComponent<EncounterCombat3D>();
+            Assert.IsFalse(battle.IsRunning);
+            const string quest = "test.mine-survey.report";
+            const string species = "goblin-engineer";
+            Assert.IsTrue(GameManager.ExpeditionAid.TryComplete(quest,
+                new[] { new ExpeditionAidUnlocks.Completion(quest, species) }));
+            var squad = GameManager.GetSubManager<ExpeditionSquadManager>().Squad;
+            Assert.IsTrue(squad.TryConfirm(new[] { new ExpeditionSquad.Selection(species, 1) }));
+            var deployment = Find<ExpeditionSummonDeployment3D>("[PLACEHOLDER] Expedition sister");
+            Assert.IsTrue(deployment.TryDeployConfirmed());
+            var summons = new List<ExpeditionSummonDeployment3D.DeployedSummon>();
+            deployment.CopyActiveSummons(summons);
+            Assert.IsTrue(MultiLockTargeting3D.TryGetActor(summons.Single().Actor, out var engineer));
+            yield return WalkNear(knight, new Vector3(5.8f, 0, -10.33f));
+            yield return WalkNear(knight, new Vector3(9.5f, 0, -10.33f));
+            Assert.IsTrue(battle.IsGroupBattle && battle.IsRunning);
+            Assert.IsTrue(combat.Drives(Find<CharacterActor3D>("Enemy vanguard A")));
+            Assert.IsTrue(combat.Drives(Find<CharacterActor3D>("Shield ally A")));
+            Assert.IsTrue(combat.Drives(Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister")));
+            Assert.IsTrue(combat.Drives(engineer));
+            Assert.IsFalse(deployment.CanReceiveExplorationOrders(knight));
+            Assert.IsTrue(combat.TryIssue(knight, BroadcastAction.Rally));
+            var field = Find<Collider>("Room floor");
+            Assert.That(field.bounds.size.x, Is.GreaterThanOrEqualTo(40f));
+            Assert.That(field.bounds.size.z, Is.GreaterThanOrEqualTo(44f));
+            var troops = Find<Transform>("3D combatants").GetComponentsInChildren<CharacterActor3D>();
+            Assert.AreEqual(28, troops.Count(unit => combat.Drives(unit)
+                && GameManager.Data.GetFlags(unit.Actor.Hash).Belong == CharacterBelong.Enemy));
+            Assert.AreEqual(8, troops.Count(unit => combat.Drives(unit)
+                && GameManager.Data.GetFlags(unit.Actor.Hash).Belong == CharacterBelong.Ally));
+            var captain = Find<CharacterActor3D>("[PLACEHOLDER] Enemy caster");
+            var goal = Find<Transform>("Knight goal").position;
+            PlaceKnight(knight, goal + Vector3.up * .04f);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(battle.IsRunning, "The banner alone must not bypass the captain.");
+            yield return WalkNear(knight, new Vector3(27, 0, 22));
+            var strike = new AttackMotionData { motionValue = 100f, attackElement = Element.Slash };
+            Assert.IsTrue(CombatDataHelper.TryCaptureAttack(knight.ObjectHash, strike,
+                GameManager.Data, GameManager.Actors, out var context));
+            var damage = CombatDataHelper.BuildDamageData(knight.ObjectHash, captain.ObjectHash, strike, context.AttackStats);
+            context.ApplyTo(ref damage, captain.Actor);
+            Assert.IsTrue(captain.GetComponent<DamageReceiver>().ReceiveDamage3D(damage, knight.transform.position).isKill);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(battle.IsRunning, "Defeating the captain alone must not capture the banner.");
+            yield return WalkNear(knight, goal);
+            yield return null;
+            Assert.AreEqual(ChallengeState.Completed, battle.Result.state);
+            Assert.IsTrue(GameManager.Flags.GetLocalFlag(k_Mock, "expedition.mock.bridge-cleared"));
+            Assert.IsTrue(deployment.CanReceiveExplorationOrders(knight));
+        }
+
+        [UnityTest]
+        public IEnumerator FieldRoute_KnightCanCrossBothFlanksAndTheRaisedBridge()
+        {
+            yield return LoadMock();
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            var formation = Find<Transform>("3D combatants");
+            GameManager.Flags.SetLocalFlag(k_Mock, "expedition.mock.bridge-cleared", true);
+            yield return WaitForRoute(() => !formation.gameObject.activeInHierarchy,
+                "After capture the route must stay clear of the defending formation.");
+            foreach (float x in new[] { 12.5f, 27f, 41.5f })
+            {
+                PlaceKnight(knight, new Vector3(x, .04f, -6));
+                yield return WalkNear(knight, new Vector3(x, 0, 5));
+                Assert.That(knight.Motor.FeetPosition.y, Is.EqualTo(x == 27f ? 1f : 0f).Within(.15f));
+                yield return WalkNear(knight, new Vector3(x, 0, 16));
+                Assert.That(knight.Motor.FeetPosition.y, Is.EqualTo(0).Within(.15f));
+                Assert.IsFalse(formation.gameObject.activeInHierarchy);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator FieldRoute_ContactOnBridgeAndWithdrawalAllowASecondAttempt()
+        {
+            yield return LoadMock();
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            var battle = Find<EncounterGoal3D>("East bridge battle");
+            yield return WalkNear(knight, new Vector3(5.8f, 0, -10.33f));
+            yield return WalkNear(knight, new Vector3(10, 0, -10.33f));
+            Assert.IsTrue(battle.IsRunning);
+            var troops = Find<Transform>("3D combatants").GetComponentsInChildren<CharacterActor3D>();
+            var fighters = new HashSet<ActorRef>(troops.Select(unit => unit.Actor));
+            var involved = new HashSet<ActorRef>();
+            var lanes = new HashSet<float>();
+            void Observe(DamageResult hit, int from, int to)
+            {
+                if (hit.totalDamage <= 0 || !fighters.Contains(hit.attackerRef) || !fighters.Contains(hit.defenderRef)) { return; }
+                involved.Add(hit.attackerRef);
+                involved.Add(hit.defenderRef);
+                var victim = troops.First(unit => unit.Actor == hit.defenderRef);
+                foreach (float lane in new[] { 12.5f, 27f, 41.5f })
+                {
+                    if (Mathf.Abs(victim.transform.position.x - lane) < 3f) { lanes.Add(lane); }
+                }
+            }
+            GameManager.Events.OnDamageDealtEvent += Observe;
+            try
+            {
+                for (int i = 0; i < 400 && (involved.Count < 10 || lanes.Count < 3); i++) { yield return new WaitForFixedUpdate(); }
+                Assert.That(involved.Count, Is.GreaterThanOrEqualTo(10));
+                CollectionAssert.AreEquivalent(new[] { 12.5f, 27f, 41.5f }, lanes,
+                    string.Join(", ", troops.Where(unit => involved.Contains(unit.Actor)).Select(unit => unit.name)));
+            }
+            finally { GameManager.Events.OnDamageDealtEvent -= Observe; }
+            yield return WalkNear(knight, new Vector3(5.7f, 0, -10.33f));
+            Assert.IsFalse(battle.IsRunning);
+            Assert.IsFalse(GameManager.Flags.GetLocalFlag(k_Mock, "expedition.mock.bridge-cleared"));
+            yield return WalkNear(knight, new Vector3(10, 0, -10.33f));
+            Assert.IsTrue(battle.IsRunning);
+            Assert.IsTrue(troops.All(unit => unit.IsAlive && !fighters.Contains(unit.Actor)));
+        }
+
+        private static IEnumerator WaitForRoute(System.Func<bool> ready, string message)
+        {
+            float deadline = Time.realtimeSinceStartup + 12f;
+            while (!ready() && Time.realtimeSinceStartup < deadline) { yield return null; }
+            Assert.IsTrue(ready(), message);
+        }
+    }
+}
+#endif

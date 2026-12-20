@@ -75,12 +75,14 @@ namespace Game.Runtime
             if (_fieldOrderAction == null || !_fieldOrderAction.enabled || _playerInput.currentActionMap != _gameplayMap
                 || _actor == null || !_actor.isActiveAndEnabled || !_actor.IsAlive) { return false; }
 
-            EncounterCombat3D linkedEncounter = explorationOrders != null ? explorationOrders.OrderEncounter : null;
             battle = EncounterCombat3D.FindStreamedOrderReceiver(_actor);
             if (battle != null) { return true; }
             if (encounterOrders != null && encounterOrders.CanReceivePlayerOrders(_actor)) { battle = encounterOrders; }
-            else if (linkedEncounter != null && linkedEncounter.CanReceivePlayerOrders(_actor)) { battle = linkedEncounter; }
-            else if (explorationOrders != null && explorationOrders.CanReceiveExplorationOrders(_actor)) { deployment = explorationOrders; }
+            else if (explorationOrders != null)
+            {
+                battle = explorationOrders.FindOrderEncounter(_actor);
+                if (battle == null && explorationOrders.CanReceiveExplorationOrders(_actor)) { deployment = explorationOrders; }
+            }
             return battle != null || deployment != null;
         }
 

@@ -13,7 +13,7 @@ ADDRESSABLE_ADDRESS = re.compile(r"(?m)^    m_Address:[ \t]*(.+)$")
 EXPEDITION_BOOTSTRAP = Path("Assets/Scenes/ExpeditionBootstrap.unity")
 EXPEDITION_SCENE_LOADING = Path("Assets/MyAsset/Runtime/Streaming/ExpeditionSceneLoading.cs")
 # Extra scenes are checked only in the groups that own the expedition routes.
-EXPEDITION_SCENE_GROUPS = {"Expedition_Scenes", "Stage_PassageA", "Stage_PassageB"}
+EXPEDITION_SCENE_GROUPS = {"Expedition_Scenes", "Stage_PassageA", "Stage_PassageB", "Stage_EchoGrotto"}
 # Placeholder objects use the [PLACEHOLDER] name prefix; placeholder files use PLACEHOLDER_.
 PLACEHOLDER = re.compile(
     rb"""(?m)^[ \t]*(?:m_Name:|propertyPath:[ \t]*m_Name\r?\n[ \t]*value:)[ \t]*['"]?((?:\[PLACEHOLDER\]|PLACEHOLDER_)[^'"\r\n]*)"""
