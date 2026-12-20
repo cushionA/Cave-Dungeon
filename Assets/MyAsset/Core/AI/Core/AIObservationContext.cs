@@ -4,6 +4,22 @@ using UnityEngine;
 
 namespace Game.Core
 {
+    public readonly struct AIObservedGround3D
+    {
+        public Vector3 Feet { get; }
+        public byte SceneSlot { get; }
+        public ushort GroundSurfaceId { get; }
+        public bool IsGrounded { get; }
+
+        internal AIObservedGround3D(in ActorPose3D pose, in ActorMotion3D motion)
+        {
+            Feet = pose.feet;
+            SceneSlot = motion.sceneSlot;
+            GroundSurfaceId = motion.groundSurfaceId;
+            IsGrounded = motion.IsGrounded;
+        }
+    }
+
     /// <summary>AIが同じtickで読む値だけを捕捉する。SoAへの参照や戦闘定義全体を保持しない。</summary>
     public readonly struct AIActorObservation
     {
@@ -140,6 +156,7 @@ namespace Game.Core
         private readonly Dictionary<ActorRef, ActorRef> _lastAttackers = new Dictionary<ActorRef, ActorRef>();
         private readonly Dictionary<ActorRef, ActorRef> _targets = new Dictionary<ActorRef, ActorRef>();
         private readonly Dictionary<ActorRef, float> _stunRemaining = new Dictionary<ActorRef, float>();
+        private readonly Dictionary<ActorRef, AIObservedGround3D> _actorGround = new();
         private readonly Dictionary<ActorRef, int> _nearbyHostileProjectileCounts = new Dictionary<ActorRef, int>();
         private readonly Dictionary<(ActorRef observer, ActorRef source), AIObservedAttackWindup3D> _attackWindups3D = new();
         private readonly Dictionary<(ActorRef owner, ActorRef target), bool> _targetLineOfSight = new();
@@ -200,6 +217,7 @@ namespace Game.Core
             foreach (SharedCandidate candidate in _sharedCandidates) { _sharedActors.Release(candidate.row); }
             _sharedCandidates.Clear();
             _candidateIndices.Clear();
+            _actorGround.Clear();
             _hashes.Clear();
             _confirmedHashes?.Clear();
         }
@@ -235,6 +253,7 @@ namespace Game.Core
             }
             _actors?.Clear(); _hashes.Clear(); _scores.Clear(); _lastAttackers.Clear();
             _targets.Clear(); _targetCounts.Clear(); _stunRemaining.Clear(); _targetLineOfSight.Clear();
+            _actorGround.Clear();
             _nearbyHostileProjectileCounts.Clear();
             _attackWindups3D.Clear();
             _protectedPlayer = default;
@@ -297,6 +316,7 @@ namespace Game.Core
                 }
             }
             _stunRemaining.Remove(previous);
+            _actorGround.Remove(previous);
             _nearbyHostileProjectileCounts.Remove(previous);
         }
 
@@ -529,6 +549,21 @@ namespace Game.Core
             if (Contains(owner) && Contains(source)) { _scores[(owner, source)] = score; }
         }
 
+        public void SetActorGround(ActorRef actor, in ActorPose3D pose, in ActorMotion3D motion)
+        {
+            if (!TryGetCandidateView(actor.Hash, out AIActorCandidate candidate) || candidate.actor != actor) { return; }
+            if (!motion.IsSampled || candidate.flags.IsVanished) { _actorGround.Remove(actor); }
+            else { _actorGround[actor] = new AIObservedGround3D(pose, motion); }
+        }
+
+        public bool TryGetActorGround(ActorRef actor, out AIObservedGround3D ground)
+        {
+            if (_actorGround.TryGetValue(actor, out ground) && TryGetObservedCandidate(actor.Hash, out AIActorCandidate candidate)
+                && candidate.actor == actor && !candidate.flags.IsVanished) { return true; }
+            ground = default;
+            return false;
+        }
+
         /// <summary>持ち主の出来事の記録をこの観測で読めるようにする。数えるときはスナップショットの時刻を使う。</summary>
         public void SetEventLog(AIEventLog log)
         {
@@ -539,7 +574,8 @@ namespace Game.Core
         {
             count = 0;
             // 種類が未設定の条件と、確認待ちの変換済み条件は、比較の向きによらず成立させない。
-            if (query.kind == AIEventKind.None || query.isAwaitingReview || _eventLog == null || !TryGetObservedCandidate(ownerHash, out AIActorCandidate owner)
+            if (query.kind == AIEventKind.None || query.isAwaitingReview || _eventLog == null || !_eventLog.IsInterestedIn(query.kind)
+                || !TryGetObservedCandidate(ownerHash, out AIActorCandidate owner)
                 || owner.actor != _eventLog.Owner) { return false; }
             count = _eventLog.CountMatching(query, Time);
             return true;

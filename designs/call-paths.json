@@ -21333,6 +21333,57 @@
     }
   },
   {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "read-visible-ground-and-tracked-events",
+      "title": "探索中のシスターが見えている相手の接地と本人が記録した出来事を照会する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.Capture",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.SetActorGround",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.TryGetActorGround",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.Events.cs",
+          "symbol": "CompanionTactics3D.PublishEventLog",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs",
+          "symbol": "AIObservationContext.TryCountEvents",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/AIObservationContextTests.cs",
+        "Assets/Tests/EditMode/AIEventLogTests.cs",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs"
+      ],
+      "notes": "観測時の個体世代・視野と足元の高さ・支持床・シーン枠を対応させ、視野外と空中を区別する。記録対象外の出来事は0件と比較しない。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "2c72063b54bc92f527947714e3fd1e0f13cbed9ea53895fb8b4d4e159c068925",
+        "Assets/MyAsset/Core/AI/Core/AIObservationContext.cs": "da822930859f14b4116024afa2a2c427df2ef6c67e7fee5d8240aca7e3aa217b",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.Events.cs": "301e6b09b110740fa8624865cac1b069ef58b831ea2ca8aee8e7a5f24329ccfe",
+        "Assets/Tests/EditMode/AIObservationContextTests.cs": "9502c3988f8f224f6a0365ea98716101c88c0d385b80079cdcd19f30babb5e35",
+        "Assets/Tests/EditMode/AIEventLogTests.cs": "45e3ea24ac9ca7d763b2350c914b130c217af837844bad82818cab694210b915",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "6a0389ead3b6b530a2b325332e8330b25e4e372c8980a4cef69cceef1ef3a24f"
+      }
+    }
+  },
+  {
     "feature": "AICore_CommandCoordination3D",
     "path": {
       "key": "apply-encounter-guard-policy-mode-sync",

@@ -943,6 +943,65 @@ namespace Game.Tests.PlayMode
         }
 
         [Test]
+        public void TacticsCapture_ActorGroundFollowsSightAndRefreshesAfterLeavingFloor()
+        {
+            var knight = Actor("Knight", Vector3.back * 2f, CharacterBelong.Ally, CharacterFeature.Player);
+            var sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            var enemy = Actor("Raider", Vector3.forward * 3f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            sister.Definition.perception = new PerceptionProfile(8f, 90f, 0f);
+            using var tactics = new CompanionTactics3D(sister, knight, GameManager.Actions, null, 8f, 0, 1f);
+            Physics.SyncTransforms();
+            enemy.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+            GameManager.SampleCharacterSpatial();
+            var frame = tactics.Capture();
+            Assert.IsTrue(frame.TryGetActorGround(enemy.Actor, out var standing));
+            Assert.IsTrue(standing.IsGrounded);
+            Assert.AreNotEqual(0, standing.GroundSurfaceId);
+            Assert.AreEqual(enemy.Motor.FeetPosition, standing.Feet);
+
+            Move(enemy, Vector3.back * 3f);
+            Assert.IsFalse(tactics.Capture().TryGetActorGround(enemy.Actor, out _));
+            Move(enemy, new Vector3(0f, 2f, 3f));
+            enemy.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
+            GameManager.SampleCharacterSpatial();
+            Assert.IsTrue(tactics.Capture().TryGetActorGround(enemy.Actor, out var airborne));
+            Assert.IsFalse(airborne.IsGrounded);
+            Assert.AreEqual(0, airborne.GroundSurfaceId);
+            Assert.AreEqual(standing.SceneSlot, airborne.SceneSlot);
+            Assert.Greater(airborne.Feet.y, 1f);
+        }
+
+        [Test]
+        public void TacticsCapture_StatusHistoryDistinguishesUnknownZeroAndReceived()
+        {
+            var knight = Actor("Knight", Vector3.back * 2f, CharacterBelong.Ally, CharacterFeature.Player);
+            var sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            using var tactics = new CompanionTactics3D(sister, knight, GameManager.Actions, null, 8f, 0, 1f);
+            var none = new AICondition
+            {
+                conditionType = AIConditionType.EventFired, compareOp = CompareOp.Equal, operandA = 0,
+                eventQuery = new AIEventQuery { kind = AIEventKind.StatusReceived, windowSeconds = 5f },
+            };
+            int owner = sister.Actor.Hash;
+            Assert.IsFalse(ConditionEvaluator.Evaluate(none, owner, 0, tactics.Capture()));
+            tactics.SetConfig(new CompanionAIConfig
+            {
+                modes = new[] { new AIMode { actionRules = new[] { new AIRule { conditions = new[] { none } } } } },
+            });
+            Assert.IsTrue(ConditionEvaluator.Evaluate(none, owner, 0, tactics.Capture()));
+            Assert.IsTrue(GameManager.StatusEffects.Apply(owner, new StatusEffectInfo
+            {
+                effect = StatusEffectId.Freeze, duration = 1f,
+            }, knight.Actor.Hash));
+            var frame = tactics.Capture();
+            Assert.IsFalse(ConditionEvaluator.Evaluate(none, owner, 0, frame));
+            var once = none;
+            once.operandA = 1;
+            Assert.IsTrue(ConditionEvaluator.Evaluate(once, owner, 0, frame));
+            Assert.IsFalse(ConditionEvaluator.Evaluate(once, knight.Actor.Hash, 0, frame));
+        }
+
+        [Test]
         public void TacticsCapture_WhenOwnerHasPerception_UsesItsSightDistanceAndViewAngle()
         {
             CharacterActor3D knight = Actor("Knight", Vector3.back * 2f, CharacterBelong.Ally, CharacterFeature.Player);

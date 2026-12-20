@@ -424,6 +424,7 @@ namespace Game.Runtime
 #else
                 _observation.AddSharedActor(observed);
 #endif
+                _observation.SetActorGround(reference, pose, motion);
                 _targets.Register(reference);
             }
         }
