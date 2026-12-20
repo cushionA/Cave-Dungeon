@@ -23173,5 +23173,51 @@
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "8d2b98aaa647bfbc9c1d142a66c479374ff95843e62d480872ce51aa22d532b8"
       }
     }
+  },
+  {
+    "feature": "GoblinReputationTrial",
+    "path": {
+      "key": "compare-goblin-witness-and-rumor",
+      "title": "試行で救助と攻撃を比較し、目撃と噂で台詞を変え、評判だけを復元する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/Integration/GoblinReputationTrial.cs",
+          "symbol": "GoblinReputationTrial.WitnessChoice",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/Integration/GoblinReputationTrial.cs",
+          "symbol": "GoblinReputationTrial.Tell",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/CombatLineDisplay3D.cs",
+          "symbol": "CombatLineDisplay3D.Show",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/Integration/GoblinReputationTrial.cs",
+          "symbol": "GoblinReputationTrial.Serialize",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/Integration/GoblinReputationTrial.cs",
+          "symbol": "GoblinReputationTrial.Deserialize",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/GoblinReputationPlayTests.cs"
+      ],
+      "notes": "Unity 6000.7.0f1 Linux PlayMode（PlayMode.HFnZudrg）で GoblinReputationPlayTests 5件成功。Editor の試行専用。遠征スロットには未登録。",
+      "verification_hashes": {
+        "Assets/Integration/GoblinReputationTrial.cs": "e739eb50b75a8c33437cb6e3dba85ae867187fbbec5fd87155b6f41eafa0b70a",
+        "Assets/MyAsset/Runtime/UI/CombatLineDisplay3D.cs": "2f3e50d0a4bbfcd9d03265b871bb1ae66400ded6c8061bbd0b0bf22f2b3773b2",
+        "Assets/Tests/PlayMode/GoblinReputationPlayTests.cs": "fe6a9357b9acd015dce309893b26cd23f59d1bceab6d4134b183fed6e4d61ccd"
+      }
+    }
   }
 ]
