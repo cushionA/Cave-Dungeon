@@ -11,6 +11,7 @@ namespace Game.Runtime
     internal sealed partial class EncounterObservation3D
     {
         private static readonly ProfilerMarker s_CaptureMarker = new("EncounterObservation3D.Capture");
+        private static readonly ProfilerMarker s_LookMarker = new("EncounterObservation3D.Look");
 
         private readonly struct Participant
         {
@@ -320,6 +321,7 @@ namespace Game.Runtime
         /// <summary>知覚を個別に設定した個体が、視野と聴覚で気づいた相手を自分の陣営へ報告する。</summary>
         private void Look(in Participant observer, LayerMask obstructionLayers)
         {
+            using ProfilerMarker.AutoScope sample = s_LookMarker.Auto();
             foreach (Participant target in _participants.Values)
             {
                 if (!CanReport(observer, target)) { continue; }

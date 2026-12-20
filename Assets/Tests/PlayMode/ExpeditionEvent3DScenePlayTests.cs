@@ -206,6 +206,19 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AuthoredMemorial_RejectsEntryDuringEncounter()
+        {
+            var entry = FindRoot(_mock, "Expedition event entrance").GetComponent<ExpeditionEventEntry3D>();
+            var boss = FindRoot(_mock, "Cave Sentinel encounter").GetComponent<BossEncounter3D>();
+            Assert.IsTrue(boss.TryStartEncounter());
+            Assert.IsFalse(entry.TryPlay());
+            Assert.IsFalse(entry.IsPlaying);
+            boss.AbortEncounter();
+            yield return null;
+            Assert.IsFalse(entry.HasCompleted);
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredMemorial_WhenTimelineFinishes_RestoresGameplayForTheSameKnightOnce()
         {
             yield return VerifyEvent(skip: false);
@@ -382,6 +395,7 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(interaction.CanInteract(owner.Hash));
             GameManager.Saves.Save(0);
+            Vector3 before = knight.transform.position;
 
             yield return HoldInteract();
             ExpeditionEventPlayback3D playback = null;
@@ -417,16 +431,26 @@ namespace Game.Tests.PlayMode
             yield return null;
             Assert.IsFalse(GameManager.Data.GetDefenseState(owner.Hash).isGuarding);
             SetButton(GamepadButton.LeftShoulder, false);
+            Assert.IsTrue(playback.TryGetCastTransform(ExpeditionEventPlayback3D.k_KnightRole, out var cast));
+            Assert.AreSame(knight.transform, cast);
+            Assert.Greater(Vector3.Distance(before, cast.position), 1f);
+            Assert.IsTrue(knight.MotionCatalog.TryResolve("pray_loop", out var prayer) && prayer.loop);
+            yield return WaitFor(() => playback.ActiveMotionCount == 1, "封印の前で祈りを始める");
             if (skip)
             {
                 UIDocument document = playback.GetComponent<UIDocument>();
                 Assert.IsNotNull(document);
+                int remaining = -1;
+                playback.PresentationEnded += () => remaining = playback.ActiveMotionCount;
                 Submit(document.rootVisualElement.Q<Button>("expedition-event-skip"));
+                yield return null;
+                Assert.AreEqual(0, remaining);
             }
 
             yield return WaitFor(() => _entry.HasCompleted && !_entry.IsPlaying && !SceneManager.GetSceneByPath(k_EventScene).isLoaded,
                 "The event must finish and unload its dedicated scene.");
             Assert.AreEqual(_mock, SceneManager.GetActiveScene());
+            Assert.Less(Vector3.Distance(before, knight.transform.position), 0.1f);
             Assert.AreEqual(_mock, knight.gameObject.scene);
             Assert.AreEqual(owner, knight.Actor);
             Assert.IsTrue(GameManager.Actors.IsCurrent(owner));

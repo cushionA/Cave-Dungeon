@@ -23,6 +23,62 @@ namespace Game.Tests.PlayMode
         private bool _streamsOrderArea;
 
         [UnityTest]
+        public IEnumerator ExplorationLever_RallyInterruptsSisterOnTheWay() => InterruptLever(false);
+
+        [UnityTest]
+        public IEnumerator ExplorationLever_GroupDriveInterruptsSisterOnTheWay() => InterruptLever(true);
+
+        private IEnumerator InterruptLever(bool group)
+        {
+            var knight = CreateCharacter("Knight", new Vector3(-4f, .04f, -4f), CharacterFeature.Player);
+            knight.gameObject.SetActive(true);
+            var enemy = CreateCharacter("Enemy", new Vector3(1f, .04f, .5f), CharacterFeature.Minion, CharacterBelong.Enemy);
+            enemy.gameObject.SetActive(true);
+            var encounter = NewObject("Encounter", Vector3.zero).AddComponent<EncounterCombat3D>();
+            encounter.enabled = false;
+            SetSerializedField(encounter, "knight", knight);
+            var sister = _deployment.GetComponent<CharacterActor3D>();
+            var companion = sister.gameObject.AddComponent<CompanionController3D>();
+            SetSerializedField(companion, "knight", knight);
+            SetSerializedField(companion, "groupCombat", encounter);
+            Assert.IsTrue(encounter.Register(sister.gameObject.AddComponent<EncounterCombatant3D>()));
+            _scoutPrefab.gameObject.AddComponent<EncounterCombatant3D>();
+            PrepareOrderGroup(knight, encounter);
+            var barrel = CreateBox("Barrel", new Vector3(1.5f, .6f, .5f), new Vector3(.4f, 1f, .4f));
+            var prop = barrel.gameObject.AddComponent<ExplosiveProp3D>();
+            SetSerializedField(prop, "hitCollider", barrel);
+            SetSerializedField(prop, "blastRadius", 1.2f);
+            SetSerializedField(prop, "blastDamage", 60);
+            var point = new Vector3(4f, 0f, -4f);
+            var lever = CompanionController3DPlayTests.CreateLever(point, point, prop);
+            SceneManager.MoveGameObjectToScene(lever.gameObject, _room);
+            SetSerializedField(companion, "levers", new[] { lever });
+            SetSerializedField(companion, "leverGroundLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            companion.SetAIConfig(CompanionController3DPlayTests.LeverTactic());
+            Physics.SyncTransforms();
+            GameManager.Instance.enabled = true;
+            for (int i = 0; i < 60 && sister.transform.position.x < .4f; i++) { yield return new WaitForFixedUpdate(); }
+            var tactics = (CompanionTactics3D)typeof(CompanionController3D).GetField("_tactics",
+                BindingFlags.Instance | BindingFlags.NonPublic).GetValue(companion);
+            Assert.AreSame(lever, tactics.CurrentLever);
+            float before = sister.transform.position.x;
+            Assert.Greater(before, .3f);
+            if (group)
+            {
+                encounter.enabled = true;
+                Assert.IsTrue(encounter.Drives(sister));
+            }
+            else { Assert.IsTrue(_deployment.TryIssueExplorationOrder(knight, BroadcastAction.Rally)); }
+            for (int i = 0; i < 12; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                Assert.IsNull(tactics.CurrentLever);
+                Assert.IsFalse(lever.HasBeenPulled);
+            }
+            if (!group) { Assert.Less(sister.transform.position.x, before); }
+        }
+
+        [UnityTest]
         public IEnumerator ExplorationKeyboardOrders_RallyAndDefendYieldToTheEncounterAndRestoreFollow()
         {
             Vector3 spawn = _positions[0].position;

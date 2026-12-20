@@ -18,6 +18,51 @@ namespace Game.Tests.PlayMode
         private const string k_Grotto = "Assets/Scenes/ExpeditionEchoGrotto3D.unity";
 
         [UnityTest]
+        public IEnumerator FieldRoute_SentinelCue_UsesHudCameraSoundAndLocalizedDialogue()
+        {
+            yield return LoadMock(makeActive: true);
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            var hud = Find<ExpeditionHud3D>("[PLACEHOLDER] 3D warning HUD");
+            var lines = hud.GetComponent<CombatLineDisplay3D>();
+            var marker = hud.GetComponent<EdgeDirectionMarker3D>();
+            Assert.IsNotNull(lines);
+            Assert.IsNotNull(marker);
+            Assert.AreSame(lines, CombatLineDisplay3D.Active);
+            Assert.AreSame(marker, EdgeDirectionMarker3D.Active);
+            var camera = knight.GetComponent<PlayerInput>().camera;
+            Assert.AreSame(camera, new UnityEditor.SerializedObject(marker).FindProperty("gameplayCamera").objectReferenceValue);
+            var boss = Find<BossEncounter3D>("Cave Sentinel encounter");
+            var cues = boss.GetComponent<EncounterCues3D>();
+            Assert.IsNotNull(cues);
+            var settings = new UnityEditor.SerializedObject(cues);
+            var sound = (AudioSource)settings.FindProperty("soundSource").objectReferenceValue;
+            Assert.AreEqual(ExpeditionAudioChannel.SoundEffects, sound.GetComponent<ExpeditionAudioChannelSource>().Channel);
+            Assert.IsFalse(sound.playOnAwake);
+            Assert.IsTrue(boss.TryStartEncounter());
+            yield return WaitForRoute(() => lines.IsShowing, "番人戦の台詞が出ない");
+            Assert.AreEqual(1, cues.FiredCount);
+            Assert.AreEqual("シスター", lines.ShownSpeaker);
+            Assert.AreEqual("射撃が来ます！　柱の陰へ！", lines.ShownText);
+            Assert.IsFalse(ConversationState.IsActive);
+            Assert.IsTrue(knight.GetComponent<PlayerInput>().currentActionMap.enabled);
+            boss.AbortEncounter();
+            Assert.IsFalse(lines.IsShowing);
+            var lua = ExpeditionQuest3DScenePlayTests.FindIntegrationType("PixelCrushers.DialogueSystem.DialogueLua");
+            var set = lua.GetMethod("SetVariable", new[] { typeof(string), typeof(object) });
+            try
+            {
+                set.Invoke(null, new object[] { "SentinelCover", "岩壁" });
+                Assert.IsTrue(lines.TryShow("Expedition/Sentinel", 1));
+                Assert.AreEqual("射撃が来ます！　岩壁の陰へ！", lines.ShownText);
+            }
+            finally
+            {
+                set.Invoke(null, new object[] { "SentinelCover", "柱" });
+                lines.Clear();
+            }
+        }
+
+        [UnityTest]
         public IEnumerator FieldRoute_CombatCameraFramesTheKnightAndPullsInAtWalls()
         {
             yield return LoadMock(makeActive: true);

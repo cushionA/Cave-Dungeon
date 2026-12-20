@@ -57,6 +57,56 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Lever_UnreachableOperatorResumesChaseAndRetriesAfterOneSecond()
+        {
+            var (knight, fighter, _, _, lever, encounter) = LeverStage();
+            var member = fighter.GetComponent<EncounterCombatant3D>();
+            Set(member, "canUseJumpLinks", false);
+            Set(fighter.Motor, "moveSpeed", 2f);
+            var retries = Field<System.Collections.Generic.Dictionary<ActorRef, float>>(encounter, "_leverRetryAt");
+            var reservations = Field<System.Collections.ICollection>(encounter, "_reservedLevers");
+            float start = Time.fixedTime;
+            float distance = Vector3.Distance(knight.transform.position, fighter.transform.position);
+            while (!retries.ContainsKey(fighter.Actor) && Time.fixedTime < start + 1f)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(retries.TryGetValue(fighter.Actor, out float retryAt));
+            Assert.That(retryAt - Time.fixedTime, Is.GreaterThanOrEqualTo(1f - 0.0001f));
+            while (Time.fixedTime + Time.fixedDeltaTime < retryAt - 0.0001f)
+            {
+                yield return new WaitForFixedUpdate();
+                Assert.AreEqual(0, reservations.Count);
+                Assert.AreEqual(retryAt, retries[fighter.Actor]);
+            }
+            Assert.Less(Vector3.Distance(knight.transform.position, fighter.transform.position), distance - .2f);
+            Assert.IsFalse(lever.HasBeenPulled);
+            for (int i = 0; i < 10 && retries[fighter.Actor] == retryAt; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.That(retries[fighter.Actor] - retryAt, Is.GreaterThanOrEqualTo(1f - .0001f));
+            Assert.GreaterOrEqual(Time.fixedTime, retryAt);
+        }
+
+        [UnityTest]
+        public IEnumerator Lever_EnemyRallyOverridesLeverUntilOrderIsReleased()
+        {
+            var (_, fighter, _, _, lever, encounter) = LeverStage();
+            var commander = Actor("Commander", new Vector3(-2f, .04f, -2.8f), CharacterBelong.Enemy, CharacterFeature.Boss);
+            Set(encounter, "enemyCommander", commander);
+            Assert.IsTrue(encounter.Register(Member(commander, 0)));
+            var reservations = Field<System.Collections.ICollection>(encounter, "_reservedLevers");
+            Assert.IsTrue(encounter.TryIssue(commander, FieldOrderIssuer.EnemyCommander, BroadcastAction.Rally));
+            for (int i = 0; i < 8; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                Assert.AreEqual(0, reservations.Count);
+                Assert.IsFalse(lever.HasBeenPulled);
+            }
+            Assert.IsTrue(encounter.TryIssue(commander, FieldOrderIssuer.EnemyCommander, BroadcastAction.ReleaseOrder));
+            for (int i = 0; i < 50 && reservations.Count == 0; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.AreEqual(1, reservations.Count, fighter.name);
+        }
+
+        [UnityTest]
         public IEnumerator Lever_WhenOnlyOpponentIsInBlast_EnemyJumpsToUpperOperationPointAndPulls()
         {
             (CharacterActor3D knight, CharacterActor3D fighter, BoxCollider upperBank, ExplosiveProp3D barrel, Lever3D lever,

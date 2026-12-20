@@ -5,6 +5,7 @@ using System.Linq;
 using Game.Core;
 using Game.Runtime;
 using NUnit.Framework;
+using Unity.Profiling;
 using Unity.PerformanceTesting;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -723,6 +724,74 @@ namespace Game.Tests.PlayMode
             _observation.Capture(participants, 16f, LayerMask.GetMask("Ground"));
             Assert.That(GetPairs(CharacterBelong.Enemy), Is.Empty);
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Capture_SisterReplacesHeardContactWithDirectSightOnNextTick()
+        {
+            var sister = CreateActor(_room, "Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            var target = CreateActor(_room, "Raider", Vector3.back * 2f, CharacterBelong.Enemy);
+            ActorRef[] participants = { sister.Actor, target.Actor };
+            sister.Definition.perception = new PerceptionProfile(8f, 90f, 5f);
+            GameManager.Data.GetFlags(target.Actor.Hash).ActState = ActState.AttackPrep;
+            LayerMask mask = LayerMask.GetMask("Ground");
+            _observation.Capture(participants, 8f, mask, _room, sister.Actor);
+            var heard = _observation.SightingsFor(CharacterBelong.Ally).Single();
+            Assert.AreEqual(target.Actor, heard.Target);
+            Assert.IsFalse(_observation.CanSee(sister.Actor, target.Actor));
+            sister.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            sister.Definition.perception = new PerceptionProfile(8f, 90f, 0f);
+            _observation.Capture(participants, 8f, mask, _room, sister.Actor);
+            var seen = _observation.SightingsFor(CharacterBelong.Ally).Single();
+            Assert.AreEqual(heard.Target, seen.Target);
+            Assert.AreEqual(sister.Actor, seen.Observer);
+            Assert.Greater(seen.ObservationTick, heard.ObservationTick);
+            Assert.IsTrue(_observation.CanSee(sister.Actor, target.Actor));
+            yield return null;
+        }
+
+        [UnityTest, Performance]
+        public IEnumerator ProfileLook_TenPerceptiveEnemiesAgainstTwoAllies()
+        {
+            var actors = new List<ActorRef>();
+            for (int i = 0; i < 10; i++)
+            {
+                var guard = CreateActor(_room, "Guard " + i, new Vector3(i - 4.5f, 0f, 0f), CharacterBelong.Enemy);
+                guard.Definition.perception = new PerceptionProfile(15f, 120f, 0f);
+                actors.Add(guard.Actor);
+            }
+            actors.Add(CreateActor(_room, "Knight", new Vector3(-1, 0, 8), CharacterBelong.Ally, CharacterFeature.Player).Actor);
+            actors.Add(CreateActor(_room, "Ally", new Vector3(1, 0, 8), CharacterBelong.Ally).Actor);
+            LayerMask mask = LayerMask.GetMask("Ground");
+            for (int i = 0; i < 16; i++) { _observation.Capture(actors, 15f, mask, _room); }
+            var sample = _observation.CaptureMeasured(actors, 15f, mask, _room);
+            Assert.AreEqual(20, sample.Raycasts);
+            Assert.AreEqual(2, _observation.SightingsFor(CharacterBelong.Enemy).Count);
+            const int ticks = 16;
+            const int batches = 30;
+            var totals = new double[batches];
+            var rays = new double[batches];
+            var group = new SampleGroup("EncounterObservation3D.Look", SampleUnit.Microsecond);
+            using var recorder = ProfilerRecorder.StartNew(ProfilerCategory.Scripts, "EncounterObservation3D.Look", 1,
+                ProfilerRecorderOptions.WrapAroundWhenCapacityReached | ProfilerRecorderOptions.SumAllSamplesInFrame |
+                ProfilerRecorderOptions.CollectOnlyOnCurrentThread);
+            yield return null;
+            for (int b = 0; b < batches; b++)
+            {
+                for (int i = 0; i < ticks; i++) { _observation.Capture(actors, 15f, mask, _room); }
+                yield return null;
+                Assert.AreEqual(10 * ticks, recorder.GetSample(0).Count);
+                totals[b] = recorder.LastValue / (1000d * ticks);
+                Measure.Custom(group, totals[b]);
+                long rayTicks = 0;
+                for (int i = 0; i < ticks; i++) { rayTicks += _observation.CaptureMeasured(actors, 15f, mask, _room).RaycastTicks; }
+                rays[b] = rayTicks * 1_000_000d / Stopwatch.Frequency / ticks;
+                yield return null;
+            }
+            Array.Sort(totals);
+            Array.Sort(rays);
+            Debug.Log($"[Look] us/tick mean={totals.Average():F3} median={(totals[14]+totals[15])/2:F3} " +
+                $"p95={totals[28]:F3} 20 rays mean={rays.Average():F3} p95={rays[28]:F3}");
         }
 
         [UnityTest]

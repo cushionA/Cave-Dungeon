@@ -292,10 +292,16 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: e1cd5bbef12b4c7faf8ea4b2a3233585, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.ExpeditionEventPlayback3D
   director: {fileID: 461683320}
   eventCamera: {fileID: 1187394186}
+  roles:
+  - role: knight
+    sceneActor: {fileID: 0}
+    standPoint: {fileID: 1563030415}
+    endPoint: {fileID: 0}
+    cancelWhenAbsent: 0
 --- !u!320 &461683320
 PlayableDirector:
   m_ObjectHideFlags: 0
@@ -331,6 +337,7 @@ Transform:
   - {fileID: 2071625163}
   - {fileID: 1187394187}
   - {fileID: 758171784}
+  - {fileID: 1563030415}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &758171783
@@ -1125,6 +1132,37 @@ Transform:
   - {fileID: 1020116523}
   - {fileID: 1273532325}
   - {fileID: 1971444859}
+  m_Father: {fileID: 461683321}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1563030414
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1563030415}
+  m_Layer: 0
+  m_Name: Knight prayer mark
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1563030415
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1563030414}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0.27563736, z: 0, w: 0.9612617}
+  m_LocalPosition: {x: -1.15, y: 0, z: -1.75}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
   m_Father: {fileID: 461683321}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using Game.Core;
 using PixelCrushers.DialogueSystem;
 
@@ -19,7 +20,9 @@ namespace Game.Runtime
         private IsDialogueEntryValidDelegate _previousEntryCheck;
         private System.IDisposable _conversationInput;
         private bool _inConversation;
-        private UnityEngine.SceneManagement.Scene _conversationRoom;
+        private Scene _conversationRoom;
+        private GameEvents _conversationEvents;
+        private ActorRef _speaker;
 
         // 互いの方を向かせない近さ（m の2乗）。重なっていると向きが定まらない。
         private const float k_MinFacingDistanceSqr = 0.01f;
@@ -111,6 +114,11 @@ namespace Game.Runtime
             ConversationState.Begin();
             if (player3D != null)
             {
+                _speaker = player3D.Actor;
+                _conversationEvents = GameManager.Events;
+                _conversationEvents.OnCharacterDeathResolvedEvent += OnDeath;
+                SceneManager.activeSceneChanged += OnSceneChanged;
+                SceneManager.sceneUnloaded += OnRoomUnloaded;
                 _conversationInput = player3D.GetComponent<PlayerCharacterInput3D>()?.SuspendGameplayForMenu();
             }
             // イベント中の会話では、立ち位置と向きを Timeline の演出に任せる。
@@ -134,7 +142,30 @@ namespace Game.Runtime
             // 会話中は騎士の操作を止めているため、同じ部屋で戦闘が始まったら会話を終えて操作を戻す。
             if (!_inConversation || _controller == null || session == null
                 || session.gameObject.scene != _conversationRoom) { return; }
-            _controller.StopConversation();
+            StopConversation();
+        }
+
+        private void OnDeath(ActorDeathEvent death)
+        {
+            if (death.Dead == _speaker) { StopConversation(); }
+        }
+
+        private void OnSceneChanged(Scene previous, Scene next)
+        {
+            if (previous == _conversationRoom || (player3D != null && previous == player3D.gameObject.scene))
+            {
+                StopConversation();
+            }
+        }
+
+        private void OnRoomUnloaded(Scene scene)
+        {
+            if (scene == _conversationRoom) { StopConversation(); }
+        }
+
+        private void StopConversation()
+        {
+            if (_controller != null) { _controller.StopConversation(); }
             EndConversation();
         }
 
@@ -142,6 +173,13 @@ namespace Game.Runtime
         {
             if (!_inConversation) { return; }
             _inConversation = false;
+            if (_conversationEvents != null)
+            {
+                _conversationEvents.OnCharacterDeathResolvedEvent -= OnDeath;
+                _conversationEvents = null;
+                SceneManager.activeSceneChanged -= OnSceneChanged;
+                SceneManager.sceneUnloaded -= OnRoomUnloaded;
+            }
             _conversationRoom = default;
             ConversationMotions.StopAll();
             ConversationState.End();
