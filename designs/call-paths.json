@@ -12634,18 +12634,18 @@
         "Assets/Tests/EditMode/SaveManagerWiringTests.cs",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs"
       ],
-      "notes": "Quest JournalとDialogue Systemの状態を同じスロットに保存する。再生成時は同じロード世代の未保存状態を引き継ぎ、初回は保持された保存値を復元する。既存の物語項目は形式・バージョンとQuest Machineの準備を事前に確認する。遅れて当該項目が不正と判明した場合は原データを保存時にも保持し、正常なスロットで復帰できる。次周は物語を初期化し、召喚解放を保持する。 Unity 6000.6.8f1でPixelCrushersStorySlotPlayTests 9件、SaveManagerWiringTests 4件、ExpeditionQuest3DScenePlayTests 1件が成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 4件、PlayMode.IbQaouVV 21件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 4件、PlayMode.T8YUI0Re 21件成功。 通常のブリッジ交換時は直前の進行を引き継ぐ。アプリ終了時は引き継ぎ用の取得を省略して登録を解除し、終了処理中の Quest Machine を呼ばない。",
+      "notes": "Quest JournalとDialogue Systemの状態を同じスロットに保存する。再生成時は同じロード世代の未保存状態を引き継ぎ、初回は保持された保存値を復元する。既存の物語項目は形式・バージョンとQuest Machineの準備を事前に確認する。遅れて当該項目が不正と判明した場合は原データを保存時にも保持し、正常なスロットで復帰できる。次周は物語を初期化し、召喚解放を保持する。 Unity 6000.6.8f1でPixelCrushersStorySlotPlayTests 9件、SaveManagerWiringTests 4件、ExpeditionQuest3DScenePlayTests 1件が成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 4件、PlayMode.IbQaouVV 21件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 4件、PlayMode.T8YUI0Re 21件成功。 通常のブリッジ交換時は直前の進行を引き継ぐ。アプリ終了時は引き継ぎ用の取得を省略して登録を解除し、終了処理中の Quest Machine を呼ばない。 Windows / Unity 6000.7.0f1 で物語の保存・シーンの依頼・保存の登録を再確認した。Windows Player で集団戦3回、区画移動2回を通して正常終了を確認した。",
       "verification_hashes": {
         "Assets/Integration/PixelCrushersSaveSlotBridge.cs": "f3e4615f442b9fe7ff7500827ef3c7f173baf67f61eb27ba30896a5dda8e568d",
-        "Assets/Integration/QuestMachineBridge.cs": "96a7d657592880aeb020cba0ace103ca692f6f1b9d152c72fa6a218efbd04d23",
-        "Assets/MyAsset/Core/Common/Interfaces.cs": "1a54181324acd0af041a16c62a7fd68e86f2bfbd970f83bbd4c78de30e31474f",
-        "Assets/MyAsset/Core/Save/SaveDataStore.cs": "f34dfd7fcce92907207acdecbbd79fc9f8c6cc468a588d355bf669804e6a2fe8",
-        "Assets/MyAsset/Core/Save/SaveManager.cs": "d3d152b8068a7c5e95fbc21fb3f6ef0df85c8ca977c5e0e6e0f12a9c44015240",
-        "Assets/Scenes/ExpeditionQuest3DTestScene.unity": "71f6cf25032a473c8efcb20769f5f71afdd26750e145c532a23b4c0f031e7b9e",
-        "Assets/Tests/EditMode/SaveManagerWiringTests.cs": "18bc703f387121b5c3cad36f6f4efa5055293bd40ac00a181561ea5137bd87cd",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "55aaeccc8bc4ebb56993c32f8415a84fd1413b6b24a5aff45b2ec4d8f125411c",
+        "Assets/Integration/QuestMachineBridge.cs": "bc09d206fb909bb54c9f144f7128674d2c95c481f61ea91bf8297a2359fffe16",
+        "Assets/MyAsset/Core/Common/Interfaces.cs": "f9d1dd6e90fa7f0cec4ec2741ea656cc4e8b6bf05cc8c2e888382a4ee98ff049",
+        "Assets/MyAsset/Core/Save/SaveDataStore.cs": "6e1eb5093647ced56a1affc797fa21f797e829add1d394c3a2137e35706dec1c",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "4466ad57ed5ee6021e831a6c256cca299a6379ce232cc9a5e3d814f00d187661",
+        "Assets/Scenes/ExpeditionQuest3DTestScene.unity": "2c2ddcda9591422731c2bb872bc40743ec853aa19f6d2d23628fbb3ed947af52",
+        "Assets/Tests/EditMode/SaveManagerWiringTests.cs": "c2e8d08000366a1207abdd66f202162293325175d01eea7afc0c0388269707cd",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "345cc4b273620d307d7c8e684ea043328f7a5088cf625573ab0715bfcf5e8f4b",
         "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs": "6c0fc39966c49022a0af432901740ade3a932c55f17faca146dc6de35b94b428",
-        "designs/systems/SaveSystem.md": "cbeb93e56aa70f5313e80f92d7f5b1dd98e0a62f459ec03cc66234f05778672b"
+        "designs/systems/SaveSystem.md": "e6de823ae1b293f143c4a8561b24894c39ef31cd3fe3a5c90b055a51e591e2f1"
       }
     }
   },
@@ -17286,18 +17286,18 @@
         "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs",
         "Assets/Tests/EditMode/ExpeditionAutosaveWriteTests.cs"
       ],
-      "notes": "[P2][性能] 静的確認。区画の到着・勝利通知をまとめるコルーチンは1フレーム待った後で同期実行する。保存対象全体の取得、各項目と外側のJSON変換、File.WriteAllText と File.Replace または Move が同じメインスレッドを占有する。保存の肥大化や低速ストレージで操作・描画が待つ可能性があり、実機Playerのフレーム時間は未計測。 現行 Game.Core.dll と Unity 同梱 Mono による単体計測。合成の物語項目を持つチェックポイントを同じ枠に上書きし、各条件6回暖機後に31回計時した。8,727 Bでは中央値0.256 ms・管理割当118,280 B、262,679 Bでは2.373 ms・2,673,632 B。OSキャッシュあり。合成文字列の保存を用い、Quest Machine 等からの実状態取得・実際のPlayerフレームは計測外。 受入条件は、小／大スロットと低速書き込み条件で保存フレームのCPU、GC、最大時間を比較すること。ディスク待ち中も次フレームが進み、同じフレームの報酬、保存先の世代、失敗時の原子性、区画離脱前の確定を維持する。\n\n【性能改修 #237・再検証】 同フレームの報酬を含む状態を主スレッドで取得し、ワーカーで一時ファイルを準備・置換する。物語の依頼と会話は取得時点の文字列をワーカーで保存用JSONに整形し、ロードで取得時点の状態に戻ることを確認した。低速な書き込みを待つ間も複数のフレームが進み、成功した同一世代にだけメモリを公開する。区画離脱前の確定、失敗・外部変更・予約重複を照合した。 比較条件と測定値は docs/reports/experiments/2026-12-03_expedition-performance.md に記録。 実行 PlayMode PlayMode.8HvSvV24、EditMode EditMode.DMbK9f0Y。回帰・計測試験 Autosave_SlowStorageKeepsFramesAdvancingAndFlushesAnOverlappingVictory、Autosave_DestroyedRunnerCleansItsStagedFileAndTheSurvivingDeviceSavesTheNewWorld、Autosave_DestroyingDeviceAfterDiskPromotionStillPublishesToItsSurvivingManager、Autosave_WhenTriggerIsDisabledInCompletion_SavesAfterLaterRewards、Autosave_WhenPreparingAnIntentionalUnload_WritesBeforeTheCheckpointAndKnightLeave、VendorStory_AutosaveFormatsDetachedJournalAndDialogueAndRestoresTheCapturedFrame、Worker_CapturesExtensionsBeforeGameplayMutatesThemAndPublishesOnlyAfterCommit、Worker_DiscardsCapturedStateIfSlotChangesBeforeCommit、Worker_KeepsAnImportedFileEvenWhenItsLengthAndTimestampAreUnchanged、Worker_TypedExtensionLoadsTheOriginalTypeAndCapturedValueFromMemory、Worker_UnrestorableExtensionFailsBeforeReplacingDiskOrTheLoadableMemorySlot、Worker_PreparationFailureLeavesPublishedStateUntouched、Worker_OnlyRebasesAnOverlappingRequestAcrossItsOwnPriorCommit。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 10件、PlayMode.IbQaouVV 20件成功。 遠征編成とデッキは、読み取り専用の要素を独立した配列へ複製する。取得時に拡張用の JSON 往復を行わず、書き込み中の編成変更から隔離し、メモリとディスクの双方で取得時点の内容を復元する。",
+      "notes": "[P2][性能] 改修前の静的確認。区画の到着・勝利通知をまとめるコルーチンは1フレーム待った後で同期実行する。保存対象全体の取得、各項目と外側のJSON変換、File.WriteAllText と File.Replace または Move が同じメインスレッドを占有する。保存の肥大化や低速ストレージで操作・描画が待つ可能性があり、実機Playerのフレーム時間は未計測。 現行 Game.Core.dll と Unity 同梱 Mono による単体計測。合成の物語項目を持つチェックポイントを同じ枠に上書きし、各条件6回暖機後に31回計時した。8,727 Bでは中央値0.256 ms・管理割当118,280 B、262,679 Bでは2.373 ms・2,673,632 B。OSキャッシュあり。合成文字列の保存を用い、Quest Machine 等からの実状態取得・実際のPlayerフレームは計測外。 受入条件は、小／大スロットと低速書き込み条件で保存フレームのCPU、GC、最大時間を比較すること。ディスク待ち中も次フレームが進み、同じフレームの報酬、保存先の世代、失敗時の原子性、区画離脱前の確定を維持する。\n\n【性能改修 #237・再検証】 同フレームの報酬を含む状態を主スレッドで取得し、ワーカーで一時ファイルを準備・置換する。物語の依頼と会話は取得時点の文字列をワーカーで保存用JSONに整形し、ロードで取得時点の状態に戻ることを確認した。低速な書き込みを待つ間も複数のフレームが進み、成功した同一世代にだけメモリを公開する。区画離脱前の確定、失敗・外部変更・予約重複を照合した。 比較条件と測定値は docs/reports/experiments/2026-12-03_expedition-performance.md に記録。 実行 PlayMode PlayMode.8HvSvV24、EditMode EditMode.DMbK9f0Y。回帰・計測試験 Autosave_SlowStorageKeepsFramesAdvancingAndFlushesAnOverlappingVictory、Autosave_DestroyedRunnerCleansItsStagedFileAndTheSurvivingDeviceSavesTheNewWorld、Autosave_DestroyingDeviceAfterDiskPromotionStillPublishesToItsSurvivingManager、Autosave_WhenTriggerIsDisabledInCompletion_SavesAfterLaterRewards、Autosave_WhenPreparingAnIntentionalUnload_WritesBeforeTheCheckpointAndKnightLeave、VendorStory_AutosaveFormatsDetachedJournalAndDialogueAndRestoresTheCapturedFrame、Worker_CapturesExtensionsBeforeGameplayMutatesThemAndPublishesOnlyAfterCommit、Worker_DiscardsCapturedStateIfSlotChangesBeforeCommit、Worker_KeepsAnImportedFileEvenWhenItsLengthAndTimestampAreUnchanged、Worker_TypedExtensionLoadsTheOriginalTypeAndCapturedValueFromMemory、Worker_UnrestorableExtensionFailsBeforeReplacingDiskOrTheLoadableMemorySlot、Worker_PreparationFailureLeavesPublishedStateUntouched、Worker_OnlyRebasesAnOverlappingRequestAcrossItsOwnPriorCommit。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 10件、PlayMode.IbQaouVV 20件成功。 遠征編成とデッキは、読み取り専用の要素を独立した配列へ複製する。取得時に拡張用の JSON 往復を行わず、書き込み中の編成変更から隔離し、メモリとディスクの双方で取得時点の内容を復元する。 2026-12-21 に Windows / Unity 6000.7.0f1 で編成、依頼、通常の拡張保存を再検証。Windows Player の修正前後の計測値は docs/reports/experiments/2026-12-21_player-expedition-profile.md を参照。",
       "verification_hashes": {
-        "Assets/Integration/PixelCrushersSaveSlotBridge.cs": "483a6868c5cae57843e39b556f66ebd3c2868da5a2c13950a47c381f51ae4eed",
-        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs": "8c7e91df69e885e79cb41277d50cc24cfcaacc015bdb87181d6606781b981256",
-        "Assets/MyAsset/Core/Save/SaveDataStore.Autosave.cs": "448e6b502d9561954fa1dc5e24ddadb9939a640b84c1b2c8b34f6af711187a38",
-        "Assets/MyAsset/Core/Save/SaveDataStore.cs": "f34dfd7fcce92907207acdecbbd79fc9f8c6cc468a588d355bf669804e6a2fe8",
+        "Assets/Integration/PixelCrushersSaveSlotBridge.cs": "f3e4615f442b9fe7ff7500827ef3c7f173baf67f61eb27ba30896a5dda8e568d",
+        "Assets/MyAsset/Core/Save/ExpeditionCheckpoint.Autosave.cs": "8331f2a504fb2cf676892511d720b87652a1001165d7676ae5f2b448f0eedc6b",
+        "Assets/MyAsset/Core/Save/SaveDataStore.Autosave.cs": "e79ee5c6668c7e60745c5db308d2fb17c2d47c8a5d55fd8851808f0f5bc410c5",
+        "Assets/MyAsset/Core/Save/SaveDataStore.cs": "6e1eb5093647ced56a1affc797fa21f797e829add1d394c3a2137e35706dec1c",
         "Assets/MyAsset/Core/Save/SaveManager.cs": "4466ad57ed5ee6021e831a6c256cca299a6379ce232cc9a5e3d814f00d187661",
-        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "6f8456de8a3554a0383c2174bba5978f6949ab3e2739fff8cac1ff79ac1c4e00",
-        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "98e30a1308894dd5409f5f5d125c3685312781617c109150e33b0922d8a925ff",
+        "Assets/MyAsset/Runtime/World/ExpeditionAutosave3D.cs": "218d4997c02ba56274c5912e88d29aeacf91bdf94a4c7e3414f5f8cce33f66fa",
+        "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs": "6a61ab159314bda7ff0ee66d881fa6b5bb54164f62f9a06d9b196fe0c5a40057",
         "Assets/Tests/EditMode/ExpeditionAutosaveWriteTests.cs": "5731333a5797179e4a4d151a6d2477ebd28bd4337c07176f08c439a35e30041b",
-        "Assets/Tests/PlayMode/ExpeditionAutosave3DPlayTests.cs": "6f7abe51dd58514cf1c590daaa4c1754f0e61e15445a287a79f1014588934e1f",
-        "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs": "f4549d36854690fd5d2ee612362490b038ccc28ac30fb94ffab930f4c8890db1",
+        "Assets/Tests/PlayMode/ExpeditionAutosave3DPlayTests.cs": "549fe59b6733e06660f201556764adb9035a4082084cceeae680453a91a8404c",
+        "Assets/Tests/PlayMode/PixelCrushersStorySlotPlayTests.cs": "6c0fc39966c49022a0af432901740ade3a932c55f17faca146dc6de35b94b428",
         "Assets/MyAsset/Core/Common/Interfaces.cs": "f9d1dd6e90fa7f0cec4ec2741ea656cc4e8b6bf05cc8c2e888382a4ee98ff049",
         "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs": "6478b476d1906aa1aca7684ef372c7f1ccaca6bc4d8a3fd642ab0143aaececac",
         "Assets/MyAsset/Core/AI/Summon/ExpeditionDeckPresets.cs": "1c07eda3eb358e66242c718c5f3f886ab1584f94faf78e777cf0f3c8dbb95bfc"
