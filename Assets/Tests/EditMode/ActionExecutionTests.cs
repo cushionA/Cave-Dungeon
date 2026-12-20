@@ -106,8 +106,7 @@ namespace Game.Tests.EditMode
             }
         }
 
-        [TestCase(4, 1), TestCase(16, 2), TestCase(48, 3), Performance]
-        public void ProfileDefenseSync(int owners, int actionsPerOwner)
+        private void PrepareActiveOwners(int owners, int actionsPerOwner)
         {
             int[] definitions = new int[actionsPerOwner];
             for (int i = 0; i < definitions.Length; i++)
@@ -130,13 +129,109 @@ namespace Game.Tests.EditMode
                 _system.ConsumeArmor(owner, 3f);
             }
             Assert.That(_system.ActiveCount, Is.EqualTo(owners * actionsPerOwner));
+        }
+
+        [Test]
+        public void OwnerQueries_ExcludeOtherActorsAndForgetFinishedInterruptedAndRecycledActions()
+        {
+            const int other = k_Owner + 1;
+            _world.actors[other] = _world.actors[k_Owner];
+            _system.RegisterActor(other);
+            var armor = Definition();
+            armor.effects = new[] { new ActionEffect { type = ActionEffectType.Armor, value = 20f, duration = 1f } };
+            int id = _system.RegisterDefinition(armor);
+            Assert.IsTrue(_system.TryStart(new ActionRequest
+            {
+                ownerHash = other, definitionId = id, direction = Vector2.right, speedMultiplier = 1f,
+            }, out long neighbor));
+            var output = new List<ActionExecution>();
+            Assert.IsTrue(Start(id, out long initial));
+            _system.ConsumeArmor(k_Owner, 7f);
+            Check(k_Owner, initial, 13f);
+            Check(other, neighbor, 20f);
+            Assert.IsTrue(Start(id, out long replacement, true));
+            Assert.AreNotEqual(initial, replacement);
+            Check(k_Owner, replacement, 20f);
+            Assert.IsTrue(_system.Cancel(replacement, true));
+            Check(k_Owner, 0, 0f);
+            Check(other, neighbor, 20f);
+            Assert.IsTrue(Start(id, out _));
+            _system.RemoveActor(k_Owner);
+            Check(k_Owner, 0, 0f);
+            _system.RegisterActor(k_Owner);
+            Check(k_Owner, 0, 0f);
+            Assert.IsTrue(Start(id, out long recycled));
+            Check(k_Owner, recycled, 20f);
+            _system.Tick(1.1f);
+            Check(k_Owner, 0, 0f);
+            Check(other, 0, 0f);
+
+            void Check(int owner, long expected, float remaining)
+            {
+                _system.CopyActive(owner, output);
+                Assert.AreEqual(expected == 0 ? 0 : 1, output.Count);
+                Assert.AreEqual(expected != 0, _system.GetPrimary(owner, out var primary));
+                if (expected != 0)
+                {
+                    Assert.AreEqual(expected, output[0].instanceId);
+                    Assert.AreEqual(expected, primary.instanceId);
+                }
+                Assert.AreEqual(remaining, _system.EvaluateEffects(owner).actionArmorValue);
+            }
+        }
+
+        [TestCase(4, 1), TestCase(16, 2), TestCase(40, 2), TestCase(48, 3), TestCase(100, 3), Performance]
+        public void ProfileOwnerQueries(int owners, int actionsPerOwner)
+        {
+            PrepareActiveOwners(owners, actionsPerOwner);
+            List<ActionExecution> active = new(actionsPerOwner);
+            int primary = 0, copied = 0;
+            float armor = 0f;
+            Probe("CopyActive", () =>
+            {
+                copied = 0;
+                for (int i = 0; i < owners; i++)
+                {
+                    _system.CopyActive(k_Owner + i, active);
+                    copied += active.Count;
+                }
+            });
+            Probe("GetPrimary", () =>
+            {
+                primary = 0;
+                for (int i = 0; i < owners; i++)
+                {
+                    if (_system.GetPrimary(k_Owner + i, out _)) { primary++; }
+                }
+            });
+            Probe("EvaluateEffects", () =>
+            {
+                armor = 0f;
+                for (int i = 0; i < owners; i++)
+                {
+                    armor += _system.EvaluateEffects(k_Owner + i).actionArmorValue;
+                }
+            });
+            Assert.AreEqual(owners * actionsPerOwner, copied);
+            Assert.AreEqual(owners, primary);
+            Assert.AreEqual(owners * (actionsPerOwner * 10 - 3), armor);
+
+            void Probe(string operation, Action run) => Measure.Method(run)
+                .SampleGroup($"Owners.{owners}x{actionsPerOwner}.{operation}")
+                .WarmupCount(4).MeasurementCount(15).IterationsPerMeasurement(32).GC().Run();
+        }
+
+        [TestCase(4, 1), TestCase(16, 2), TestCase(48, 3), Performance]
+        public void ProfileDefenseSync(int owners, int actionsPerOwner)
+        {
+            PrepareActiveOwners(owners, actionsPerOwner);
             List<ActionExecution> active = new(actionsPerOwner);
             CharacterDefenseState[] original = new CharacterDefenseState[owners];
             CharacterDefenseState[] indexed = new CharacterDefenseState[owners];
             Measure.Method(() =>
             {
                 for (int i = 0; i < owners; i++) { SyncDefenseByScanning(k_Owner + i, active, ref original[i]); }
-            }).SampleGroup("Defense.LegacyScans").WarmupCount(3).MeasurementCount(12).IterationsPerMeasurement(64).GC().Run();
+            }).SampleGroup("Defense.SeparateQueries").WarmupCount(3).MeasurementCount(12).IterationsPerMeasurement(64).GC().Run();
             Measure.Method(() =>
             {
                 for (int i = 0; i < owners; i++) { _system.SyncDefense(k_Owner + i, ref indexed[i]); }
