@@ -254,9 +254,9 @@ namespace Game.Runtime
                 {
                     character.PrepareObservationTick(deltaTime);
                 }
-                if ((flags.Feature & CharacterFeature.Player) != 0)
+                if (!flags.IsVanished && (flags.Feature & (CharacterFeature.Player | CharacterFeature.Companion)) != 0)
                 {
-                    character.RecoverPlayerStamina(deltaTime, _actions.IsDodging(actor.Hash));
+                    character.RecoverStamina(deltaTime, _actions.IsDodging(actor.Hash));
                 }
             }
         }

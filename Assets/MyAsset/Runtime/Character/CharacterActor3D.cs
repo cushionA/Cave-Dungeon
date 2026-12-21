@@ -122,7 +122,7 @@ namespace Game.Runtime
             }
         }
 
-        internal void RecoverPlayerStamina(float deltaTime, bool dodging)
+        internal void RecoverStamina(float deltaTime, bool dodging)
         {
             SoACharaDataDic data = GameManager.Data;
             if (!data.TryGetValue(_objectHash, out int index)) { return; }

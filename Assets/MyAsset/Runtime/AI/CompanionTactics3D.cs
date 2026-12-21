@@ -454,8 +454,10 @@ namespace Game.Runtime
             {
                 return false;
             }
+            LayerMask obstacles = _obstructionLayers;
+            if (_encounter != null) { obstacles |= _encounter.ObstructionLayers; }
             return PerceptionLogic.IsWithinViewAngle(ownerPose.HorizontalForward, body.center - ownerBody.center, _viewAngleDegrees)
-                && CanSee(world, ownerBody.center, body.center, candidate, _sightRange, _obstructionLayers);
+                && CanSee(world, ownerBody.center, body.center, candidate, _sightRange, obstacles);
         }
 
         /// <summary>遭遇の観測と同じく、判定のたびにキャラクター定義の知覚を読み直す。</summary>
@@ -552,7 +554,12 @@ namespace Game.Runtime
             if (slot.execType != ActionExecType.Instant) { return true; }
             if (slot.paramId == (int)InstantAction.ShootExplosive) { return TrySelectExplosive(targetHash); }
             if (slot.paramId == (int)InstantAction.PullLever) { return _encounter == null && TrySelectLever(targetHash); }
-            if (slot.paramId == (int)InstantAction.Dodge) { return _owner.Motor.IsGrounded; }
+            if (slot.paramId == (int)InstantAction.Dodge)
+            {
+                float cost = GameManager.Data.GetMoveParams(_ownerRef.Hash).dodgeStaminaCost;
+                float stamina = GameManager.Data.GetResources(_ownerRef.Hash).currentStamina;
+                return _owner.Motor.IsGrounded && float.IsFinite(stamina) && cost >= 0f && stamina >= cost;
+            }
             return true;
         }
 
@@ -620,6 +627,11 @@ namespace Game.Runtime
                 if (direction.sqrMagnitude > range * range) { return new ActionDispatchResult(ActionDispatchStatus.InvalidTarget); }
                 direction.y = 0f;
                 if (direction.sqrMagnitude > 0.001f) { _owner.transform.rotation = Quaternion.LookRotation(direction); }
+                // 発射時と同じ銃口位置・対象レイヤー・ロック距離を、攻撃枠の確保前にも検査する。
+                if (!MultiLockTargeting3D.CanLockPrimaryForAI(_owner, target, attack))
+                {
+                    return new ActionDispatchResult(ActionDispatchStatus.InvalidTarget);
+                }
                 bool accepted = _encounter != null
                     ? _encounter.TryTacticAttack(_owner, target, attack, range, _sightRange, out _instance)
                     : _actions.Execute3D(_owner, attack, target, out _instance);

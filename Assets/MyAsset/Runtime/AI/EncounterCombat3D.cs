@@ -67,6 +67,7 @@ namespace Game.Runtime
         [SerializeField] private EncounterSession3D objective;
         [SerializeField, Min(0.1f)] private float sightRange = 16f;
         [SerializeField] private LayerMask obstructionLayers = Physics.DefaultRaycastLayers;
+        internal LayerMask ObstructionLayers => obstructionLayers;
         [SerializeField, Min(1)] private int defendersPerOrder = 1;
         [SerializeField] private Transform alliedFrontStation;
         [SerializeField] private Transform alliedReserveStation;
@@ -670,7 +671,8 @@ namespace Game.Runtime
             var geometry = new MissionAttackSlots3D.ObservedGeometry(owner.Motor.Ground.Surface, range, sightRange);
             return explosive.Enemy.IsValid
                 ? _attackSlots.TryExecuteExplosive(owner, attack, explosive, out instance, geometry)
-                : _attackSlots.TryExecute(owner, target, attack, out instance, geometry: geometry);
+                : _attackSlots.TryExecute(owner, target, attack, out instance,
+                    allowDetonation: explosiveProps == null || explosiveProps.Length == 0, geometry: geometry);
         }
 
         private void Drive(EncounterCombatant3D member, CharacterActor3D actor, CharacterBelong faction,
@@ -694,10 +696,18 @@ namespace Game.Runtime
             bool detachedJump = actor.Motor.IsFinishingEncounterJump;
             Vector3 airborne = Vector3.zero;
             bool jumping = detachedJump || _approachRoutes != null && _approachRoutes.TryContinueJump(actor, movementBlocked, out airborne);
-            bool hasTacticalOrder = order != null && (order.action != BroadcastAction.FocusFire || assignedFocus);
+            bool hasTacticalOrder = order != null && (order.action switch
+            {
+                BroadcastAction.FocusFire => assignedFocus,
+                BroadcastAction.DesignateTarget => order.designations.TryGetTarget(owner, out _),
+                _ => true,
+            });
             if (hasTacticalOrder) { _maneuvers.Remove(owner); }
             ApplyGuardModeOrder(member, actor, faction, actions, jumping, hasTacticalOrder);
-            if (jumping)
+            CompanionController3D sister = null;
+            bool dodging = !jumping && (GameManager.Data.GetFlags(owner.Hash).Feature & CharacterFeature.Companion) != 0
+                && actor.TryGetComponent(out sister) && sister.TryContinueDodge(Time.fixedDeltaTime);
+            if (jumping || dodging)
             {
                 if (_orders.TryGetValue(faction, out Order crossingOrder) && crossingOrder.action == BroadcastAction.Rally
                     && CanReceiveRally(crossingOrder, owner))
@@ -705,12 +715,9 @@ namespace Game.Runtime
                     _unfinishedRallies.Add(crossingOrder);
                     RecordOrderReceipt(crossingOrder, actor, FieldOrderReceiptStatus.Pending);
                 }
-                if (!detachedJump) { actor.Motor.SimulateFixedStep(airborne, false, Time.fixedDeltaTime); }
+                if (jumping && !detachedJump) { actor.Motor.SimulateFixedStep(airborne, false, Time.fixedDeltaTime); }
                 return;
             }
-            CompanionController3D sister = null;
-            if ((GameManager.Data.GetFlags(owner.Hash).Feature & CharacterFeature.Companion) != 0
-                && actor.TryGetComponent(out sister) && sister.TryContinueDodge(Time.fixedDeltaTime)) { return; }
             if (!hasTacticalOrder && _interrupt.Holds(owner))
             {
                 actor.Motor.SimulateFixedStep(Vector3.zero, false, Time.fixedDeltaTime);
@@ -736,7 +743,16 @@ namespace Game.Runtime
             }
             if (sister != null && !hasTacticalOrder
                 && !(_guardModeOrders != null && _guardModeOrders.TryGetValue(faction, out Order mode) && mode.guardModes.ContainsKey(owner))
-                && sister.TryDriveEncounterTactics(this, Time.fixedDeltaTime)) { return; }
+                && sister.TryDriveEncounterTactics(this, Time.fixedDeltaTime))
+            {
+                // 隊列判断から個別戦術に切り替えた個体の予約を後続の味方に返す。
+                if (_reservedLevers.ContainsKey(owner))
+                {
+                    ReleaseLeversOf(owner);
+                    _approachRoutes?.DropOperationRoute(owner);
+                }
+                return;
+            }
             if (member.EscortTarget == null && TryOperateLever(member, actor, faction, actions, out Vector3 leverMove, out bool leverJump))
             {
                 actor.Motor.SimulateFixedStep(leverMove, leverJump, Time.fixedDeltaTime);

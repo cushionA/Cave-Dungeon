@@ -72,6 +72,14 @@ namespace Game.Runtime
                 offset / distance, distance, shape.obstructionLayers, QueryTriggerInteraction.Ignore));
         }
 
+        internal static bool CanLockPrimaryForAI(CharacterActor3D owner, ActorRef primary, AttackInfo attack)
+        {
+            float range = GetRange(attack);
+            return range <= 0f || TryGetCandidate(owner.Actor, GameManager.Data.GetFlags(owner.ObjectHash).Belong,
+                owner.gameObject.scene.GetPhysicsScene(), Origin(owner, attack.attack3D), primary,
+                attack.attack3D, AttackTargetRelation.Hostile, range, requireSight: false, out _);
+        }
+
         internal ActionTargetSelection SelectForAI(CharacterActor3D owner, ActorRef primary,
             in AttackProfile3D shape, float range)
         {

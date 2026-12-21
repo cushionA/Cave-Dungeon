@@ -58,6 +58,40 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ConfirmedTactic_ReturnsReservedLeverToEncounter()
+        {
+            Surface("Floor", Vector3.down * 0.5f, new Vector3(24f, 1f, 24f), Quaternion.identity);
+            var knight = Actor("Knight", Vector3.left * 2f, CharacterBelong.Ally, CharacterFeature.Player);
+            var sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            var enemy = Actor("Enemy", Vector3.forward * 7f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            var lever = Lever("Lever", Vector3.right * 5f, Vector3.right * 5f, Barrel("Barrel", new Vector3(0.5f, 0.55f, 7f)));
+            Set(lever, "aiOperators", CharacterBelong.Ally);
+            var encounter = new GameObject("Encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            Set(encounter, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            Set(encounter, "approachGroundLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            Set(encounter, "levers", new[] { lever });
+            var controller = sister.gameObject.AddComponent<CompanionController3D>();
+            controller.ConfigureForTest(knight);
+            Set(controller, "groupCombat", encounter);
+            Assert.IsTrue(encounter.Register(Member(sister, 0)));
+            Assert.IsTrue(encounter.Register(Member(enemy, 0)));
+            encounter.ReportContact(sister, enemy);
+            var reservations = Field<Dictionary<ActorRef, Lever3D>>(encounter, "_reservedLevers");
+            for (int i = 0; i < 10 && !reservations.ContainsKey(sister.Actor); i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(reservations.TryGetValue(sister.Actor, out Lever3D reserved));
+            Assert.AreSame(lever, reserved);
+            controller.SetAIConfig(CompanionController3DPlayTests.DodgeTactic(fallbackGuard: true));
+            for (int i = 0; i < 12 && !GameManager.Data.GetDefenseState(sister.Actor.Hash).isGuarding; i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsTrue(GameManager.Data.GetDefenseState(sister.Actor.Hash).isGuarding);
+            Assert.IsFalse(reservations.ContainsKey(sister.Actor));
+            Assert.IsFalse(lever.HasBeenPulled);
+        }
+
+        [UnityTest]
         public IEnumerator Lever_UnreachableOperatorResumesChaseAndRetriesAfterOneSecond()
         {
             var (knight, fighter, _, _, lever, encounter) = LeverStage();

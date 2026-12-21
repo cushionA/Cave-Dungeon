@@ -452,9 +452,9 @@ namespace Game.Tests.PlayMode
             AssertStamina(103f, 7f, 40f);
             Submit(root, "loadout-close");
 
-            knight.RecoverPlayerStamina(0.1f, dodging: false);
+            knight.RecoverStamina(0.1f, dodging: false);
             AssertStamina(103f, 7f, 40f);
-            knight.RecoverPlayerStamina(2f, dodging: false);
+            knight.RecoverStamina(2f, dodging: false);
             AssertStamina(103f, 7f, 47f);
 
             EquipmentDefinition core = Gear(EquipSlot.Core);
