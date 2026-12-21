@@ -69,9 +69,11 @@ namespace Game.Runtime
                 return;
             }
 
-            int index = _combo.CurrentStep - 1;
-            AttackInfo next = _lightChain[index];
-            if (!ReferenceEquals(_lightChain, _combatLoadout.ResolveWeaponActions().lightCombo) || next == null)
+            // 装備同期自体が予約を解除することがある。同期後の予約と照合する。
+            AttackInfo[] current = _combatLoadout.ResolveWeaponActions().lightCombo;
+            if (_lightExecution == null || !ReferenceEquals(_lightChain, current)) { ResetLightCombo(); return; }
+            AttackInfo next = current[_combo.CurrentStep - 1];
+            if (next == null)
             {
                 ResetLightCombo();
                 return;

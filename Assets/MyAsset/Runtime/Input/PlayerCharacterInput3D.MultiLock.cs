@@ -23,6 +23,7 @@ namespace Game.Runtime
         private Vector3 _lastMarkPosition;
         private bool _stickCentered;
         private bool _multiLockReleasePending;
+        private bool _multiLockRequiresGuard;
         private ulong _multiLockRevision;
 
         internal Camera GameplayCamera => _playerInput != null && _playerInput.camera != null
@@ -46,7 +47,7 @@ namespace Game.Runtime
             }
         }
 
-        private void BeginMultiLock(InputAction.CallbackContext context, AttackInfo definition)
+        private void BeginMultiLock(InputAction.CallbackContext context, AttackInfo definition, bool requiresGuard)
         {
             SaveManager saves = GameManager.Saves;
             if (_multiLockButton != null || context.control is not ButtonControl button || !button.isPressed
@@ -59,6 +60,7 @@ namespace Game.Runtime
             _multiLockAction = context.action;
             _multiLockButton = button;
             _multiLockDefinition = definition;
+            _multiLockRequiresGuard = requiresGuard;
             _multiLockOwner = _actor.Actor;
             _multiLockSave = (saves, saves.LoadRevision);
             _stickCentered = _look == null || _look.activeControl?.device != button.device
@@ -94,6 +96,7 @@ namespace Game.Runtime
             _multiLockButton = null;
             _multiLockAction = null;
             _multiLockDefinition = null;
+            _multiLockRequiresGuard = false;
             _multiLockOwner = default;
             _multiLockSave = default;
             _multiLockReleasePending = false;

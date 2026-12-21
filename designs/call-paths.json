@@ -23322,26 +23322,54 @@
           "kind": "update"
         },
         {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs",
+          "symbol": "PlayerCharacterInput3D.BeginMultiLock / CancelMultiLock",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
           "symbol": "GameActionRuntime.ExecutePlayerAttack3D / Execute3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialRepeat.cs",
+          "symbol": "GameActionRuntime.BeginSpatialRepeat / TickSpatialRepeats",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.RenderPage",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionEquipmentDescription.cs",
+          "symbol": "ExpeditionEquipmentDescription.DescribeTechnique / DescribeWeapon",
           "kind": "output"
         }
       ],
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Grip.cs",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1 の PlayMode で確認。遠征の剣で弱三段と中断、強と最大溜めの消費と実ダメージ差、盾打撃と剣技、ガード攻撃の保護区間を確認。コアと武器技優先の盾はテスト用装備で確認。",
+      "notes": "Unity 6000.7.0f1 の PlayMode で確認。遠征の剣で弱三段と中断、強と最大溜めの消費と実ダメージ差、盾打撃と剣技、ガード攻撃の保護区間を確認。強の踏み込みで初めて届く相手への単発命中、拒否された強とガード保持中の連撃を確認。両入力方式で盾技から剣技に切り替え盾技に戻し、消費と命中を確認。コアと武器技優先の盾、溜め固有技、ロックの取り消し、戦闘準備の表示はテスト用装備で確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs": "1dd3e75ddf27ad694aa282fea61f4fb5bf1a933df04636c6812940a3452cd5bd",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "bbe99bf86cbd7a7bfafce70453d766fabeceb11ceb502fa42e51c086f59e0fc5",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "60b4047eaeffb911f42868bf2258ee5a6311376a7e0577ce2ac1c66939893158",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "bad3512b81e870c3c94374a29c98c41879602ac911717c384eee69476a81961c",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "762b496897d766de4908930ec84235ab1c36812d9c9605c3e248241966f3960f",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "61df97e934adb0f0f35a70795b90de4d29c508eb403fcf3062f908e1c33a7760",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "f3f1b9d1b02c84bbda9d52be568c24879e109e77ff760f0dee1bca9d6da9aa5c",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "5ac902984577b4f04ba27ea9ff69341e138b12d67fdecbfcc817a70c17d45a78",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialRepeat.cs": "1f4c32aca64ab45009e6f9567f0b10433267bfc750f91094f8962cc1a7306ee3",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "7ae9c6105aa7997fce0ec6a6fd083795ed5042ef0a82cf59ab8b2646ab49ba05",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "9b9b833173377b377fde0bcce0af848d29a923384d8efd4184590b85f0f30183",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "65e2c4c6e741086c60cb5ee1f8ab899994ecfc59c96a0a415f80d9c06f945cf3",
+        "Assets/MyAsset/Runtime/UI/ExpeditionEquipmentDescription.cs": "7736d84059ae3df295cc185d39fe6de3db9652e86eba0857017693a146040ff7",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "bc82662b2ce94c68fb0d7da5a74afd4b00f14737f97534ba9dccb88b13b895db",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "29e571faf946e7a8b4e1b05e8479061c8fff15333d0bf7329dc805ae02e68258",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "daf5487234c7e7632a13591afb5bae814db51242e6d31565c93f0e2d750a1c2f",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Grip.cs": "2f44cda4150ab9af3e849bb92fb74bc122be8a7ddcc41b0023420d260f6e935a",
-        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "d3f813a3be9df94ca5a54d52f6a68b5af5af647296671ba14ac4a2ccafbfdf65"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs": "2579b42e7490d52064a830936e95c4973f96573157bf2cc13199bc6377b80991",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "a668bf5042a741ebe3a32e7b8a0b3c3ff3e17abeff20e3a11a4d53f4c02d764b"
       }
     }
   }

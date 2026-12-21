@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 55a1ec93ce0944c47887ddab2ae86a7a, type: 3}
   m_Name: PLACEHOLDER_ExpeditionSwordLight2
   m_EditorClassIdentifier: Game.Core::Game.Core.AttackInfo
-  persistentId: 85062d0331c345f28aa34acc7688b617
+  persistentId: 8ac7d48a7f914a6aa20fb8948a54e2db
   motion: {fileID: 11400000, guid: e55df46b8bfc59927b64e5a39f817efb, type: 2}
   staminaCost: 7
   mpCost: 0

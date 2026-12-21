@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 55a1ec93ce0944c47887ddab2ae86a7a, type: 3}
   m_Name: PLACEHOLDER_ExpeditionSwordGuard
   m_EditorClassIdentifier: Game.Core::Game.Core.AttackInfo
-  persistentId: a14ba8334c404f6ba8839490da844138
+  persistentId: 360ca03cd4e3456c87acca2716860208
   motion: {fileID: 11400000, guid: e55df46b8bfc59927b64e5a39f817efb, type: 2}
   staminaCost: 7
   mpCost: 0

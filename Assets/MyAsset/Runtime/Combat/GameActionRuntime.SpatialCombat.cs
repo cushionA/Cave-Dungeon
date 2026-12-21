@@ -514,7 +514,12 @@ namespace Game.Runtime
                 && Execution.TryGetInstance(combat.attack.actionInstanceId, out ActionExecution current)
                 && current.ownerRef == context.Owner && current.phase == AnimationPhase.Active)
             {
-                return nearestProp.TryDetonate(context, world);
+                bool detonated = nearestProp.TryDetonate(context, world);
+                if (detonated && combat.repeat3D != null && !combat.attack.repeatHits.IsEnabled)
+                {
+                    EndSpatialRepeat(current.instanceId, combat);
+                }
+                return detonated;
             }
             if (!multiLock) { return false; }
             bool dispatchedEffects = false;

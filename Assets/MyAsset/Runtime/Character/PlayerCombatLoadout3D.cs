@@ -26,6 +26,12 @@ namespace Game.Runtime
             internal EquipmentDefinition Equipment => equipment;
             internal AttackInfo Attack => attack;
             internal GameObject Visual => visual;
+
+            internal AttackInfo ResolveLight(EquipmentDefinition core)
+            {
+                AttackInfo[] chain = equipment != null ? equipment.ResolveWeaponActions(core).lightCombo : null;
+                return chain is { Length: > 0 } ? chain[0] : attack;
+            }
             internal bool StartingOwned => startingOwned;
         }
 
@@ -359,8 +365,7 @@ namespace Game.Runtime
         internal AttackInfo ResolveWeaponAttack()
         {
             if (!Synchronize() || _gripWeapon == null) { return null; }
-            AttackInfo[] combo = _appliedWeapon != null ? _appliedWeapon.ResolveWeaponActions(_appliedCore).lightCombo : null;
-            return combo is { Length: > 0 } ? combo[0] : _gripWeapon.Attack;
+            return _gripWeapon.ResolveLight(_appliedCore);
         }
 
         internal AttackInfo ResolveGuardAttack()

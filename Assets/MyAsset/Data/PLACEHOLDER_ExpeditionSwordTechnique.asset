@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 55a1ec93ce0944c47887ddab2ae86a7a, type: 3}
   m_Name: PLACEHOLDER_ExpeditionSwordTechnique
   m_EditorClassIdentifier: Game.Core::Game.Core.AttackInfo
-  persistentId: 0654ed6da8fc46a49afad40421bd3dac
+  persistentId: 97c1f09a1d9e4a88b1afc35d69907541
   motion: {fileID: 11400000, guid: b1bf8488aedc4f31bb9aadaa1ab076d6, type: 2}
   staminaCost: 12
   mpCost: 5

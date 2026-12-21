@@ -220,6 +220,7 @@ namespace Game.Runtime
         {
             _heldGuardOwner = default;
             if (_pendingRequiresGuard) { ClearPendingAttack(); }
+            if (_multiLockRequiresGuard) { CancelMultiLock(); }
             StopGuarding();
         }
 
@@ -291,10 +292,10 @@ namespace Game.Runtime
             }
             if (definition == null || _actor.Actor != owner || !context.action.enabled
                 || _playerInput.currentActionMap != context.action.actionMap) { return; }
-            ResetLightCombo();
+            // 受理された別行動の Started で連撃を切る。拒否された操作では次段の予約を失わない。
             if (MultiLockTargeting3D.GetRange(definition) > 0f)
             {
-                BeginMultiLock(context, definition);
+                BeginMultiLock(context, definition, requiresGuard);
                 return;
             }
             _pendingAttackAction = context.action;
@@ -383,11 +384,17 @@ namespace Game.Runtime
             _pendingAttackOwner = default;
         }
 
-        private void BeginQueuedAttack(GameActionRuntime runtime, AttackInfo attack, InputAction action, ButtonControl button, bool released)
+        private bool MatchesGuardAction(ActorRef actor, InputAction action, AttackInfo attack)
+            => _heldGuardOwner == actor && _guardingOwner == actor && _combatLoadout != null
+                && GameManager.Data.GetDefenseState(actor.Hash).isGuarding
+                && attack == (action == _heavyAttack ? _combatLoadout.ResolveTechnique(actor) : _combatLoadout.ResolveGuardAttack());
+
+        private void BeginQueuedAttack(GameActionRuntime runtime, AttackInfo attack, InputAction action,
+            ButtonControl button, bool released, bool requiresGuard)
         {
             if (!runtime.ExecutePlayerAttack3D(_actor, attack, button != null, out long instance)
                 || !runtime.Execution.TryGetInstance(instance, out ActionExecution execution)) { return; }
-            if (action == _attack && _combatLoadout != null && !execution.holdForCharge)
+            if (!requiresGuard && action == _attack && _combatLoadout != null && !execution.holdForCharge)
             {
                 StartLightCombo(runtime, attack, execution);
             }
@@ -483,10 +490,11 @@ namespace Game.Runtime
                 return;
             }
             GameActionRuntime actionsRuntime = GameManager.Actions;
-            ApplyGuardInput(actionsRuntime);
             TryStartDodge(actionsRuntime);
             UpdateChargingInput(actionsRuntime);
+            // ガードの自動再開で自然終了直後の連撃予約を取り消さない。
             ContinueLightCombo(actionsRuntime);
+            ApplyGuardInput(actionsRuntime);
             if (_multiLockAction != null && !IsMultiLockInputActive()) { CancelMultiLock(); }
             if (_pendingAttack != null || _multiLockReleasePending)
             {
@@ -502,21 +510,14 @@ namespace Game.Runtime
                     ActorRef actor = _actor.Actor;
                     if (_multiLockReleasePending)
                     {
-                        actionsRuntime.Execute3D(_actor, _multiLockDefinition, _multiLockTargets, out _);
-                    }
-                    else if (actor == immediateOwner && requiresGuard)
-                    {
-                        if (_heldGuardOwner == actor && _guardingOwner == actor && _combatLoadout != null
-                            && GameManager.Data.GetDefenseState(actor.Hash).isGuarding
-                            && immediateAttack == (immediateAction == _heavyAttack
-                                ? _combatLoadout.ResolveTechnique(actor) : _combatLoadout.ResolveGuardAttack()))
+                        if (!_multiLockRequiresGuard || MatchesGuardAction(actor, _multiLockAction, _multiLockDefinition))
                         {
-                            actionsRuntime.Execute3D(_actor, immediateAttack, out _);
+                            actionsRuntime.Execute3D(_actor, _multiLockDefinition, _multiLockTargets, out _);
                         }
                     }
-                    else if (actor == immediateOwner)
+                    else if (actor == immediateOwner && (!requiresGuard || MatchesGuardAction(actor, immediateAction, immediateAttack)))
                     {
-                        BeginQueuedAttack(actionsRuntime, immediateAttack, immediateAction, immediateButton, immediateReleased);
+                        BeginQueuedAttack(actionsRuntime, immediateAttack, immediateAction, immediateButton, immediateReleased, requiresGuard);
                     }
                     if (_actor == null || !_actor.isActiveAndEnabled || !_actor.IsAlive || _actor.Actor != actor)
                     {
