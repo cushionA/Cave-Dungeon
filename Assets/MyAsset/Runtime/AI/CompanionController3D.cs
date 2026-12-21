@@ -56,6 +56,7 @@ namespace Game.Runtime
         private ExpeditionSummonDeployment3D _deployment;
         private IDisposable _actorRemoved;
         private bool _groupWasDriving;
+        private bool _hasConfirmedTactics;
         [SerializeField, Tooltip("無料・MP消費の連携中にシスターの身体で再生するクリップ。")]
         private AnimationClip cooperationCastPose;
 
@@ -121,8 +122,11 @@ namespace Game.Runtime
 
         public CompanionAIConfig GetAIConfig() => CaptureAIConfig(tactics);
 
-        public void SetAIConfig(CompanionAIConfig config)
+        public void SetAIConfig(CompanionAIConfig config) => ApplyAIConfig(config, confirmed: true);
+
+        private void ApplyAIConfig(CompanionAIConfig config, bool confirmed)
         {
+            _hasConfirmedTactics = confirmed && config.modes is { Length: > 0 };
             tactics = AIConfigurationCopy.Clone(config);
             _tactics?.SetConfig(tactics);
         }
@@ -226,7 +230,8 @@ namespace Game.Runtime
             }
             if (ReferenceEquals(_appliedAISaves, saves) && _aiLoadRevision == saves.LoadRevision) { return; }
 
-            SetAIConfig(settings.TryGetConfirmed(persistentAiId, out CompanionAIConfig saved) ? saved : _authoredTactics);
+            bool confirmed = settings.TryGetConfirmed(persistentAiId, out CompanionAIConfig saved);
+            ApplyAIConfig(confirmed ? saved : _authoredTactics, confirmed);
             _appliedAISaves = saves;
             _aiLoadRevision = saves.LoadRevision;
         }
@@ -412,7 +417,12 @@ namespace Game.Runtime
                 _tactics.Stop();
             }
             _groupWasDriving = groupDriving;
-            if (groupDriving || _mp.IsVanished || _actor.Motor.IsFinishingEncounterJump)
+            if (groupDriving)
+            {
+                StopLever();
+                return;
+            }
+            if (_mp.IsVanished || _actor.Motor.IsFinishingEncounterJump)
             {
                 StopLever();
                 _tactics.SkipEvaluation();
@@ -438,6 +448,7 @@ namespace Game.Runtime
             bool modeAccepted = _tactics.Evaluate(delta, modeAttempt, orderMode, canChangeMode,
                 evaluateActions: !movementBlocked && !rally && !operatingLever, evaluateAutonomous: !rally);
             if (modeAttempt != 0 && _deployment != null) { _deployment.ReportSisterModeSync(_actor, modeAttempt, modeAccepted); }
+            if (TryContinueDodge(delta)) { return; }
             if (movementBlocked)
             {
                 _actor.Motor.Simulate(Vector3.zero, false, delta);
@@ -454,6 +465,28 @@ namespace Game.Runtime
             Vector3 direction = _tactics.TryGetMovement(out Vector3 commanded) ? commanded
                 : CompanionTactics3D.FollowDirection(_actor, knight, followDistance);
             _actor.Motor.Simulate(_actions.IsMovementBlocked(_owner.Hash) ? Vector3.zero : direction, false, delta);
+        }
+
+        internal bool TryContinueDodge(float delta)
+        {
+            if (!isActiveAndEnabled || _tactics == null || _mp.IsVanished
+                || !_tactics.TryGetDodgeVelocity(out Vector3 velocity)) { return false; }
+            _actor.Motor.SimulateVelocityStep(velocity, delta);
+            return true;
+        }
+
+        // 集団戦では遭遇側だけが移動を進める。未編集のシスターには従来の隊列判断を使う。
+        internal bool TryDriveEncounterTactics(EncounterCombat3D encounter, float delta)
+        {
+            if (!_hasConfirmedTactics || !_groupWasDriving || groupCombat != encounter
+                || !isActiveAndEnabled || !BindActor() || _mp.IsVanished || IsCooperating) { return false; }
+
+            _tactics.EvaluateEncounter(encounter, delta);
+            if (_tactics == null || !encounter.Drives(_actor) || TryContinueDodge(delta)) { return true; }
+            Vector3 direction = _tactics.TryGetMovement(out Vector3 commanded) ? commanded
+                : CompanionTactics3D.FollowDirection(_actor, knight, followDistance);
+            _actor.Motor.SimulateFixedStep(_actions.IsMovementBlocked(_owner.Hash) ? Vector3.zero : direction, false, delta);
+            return true;
         }
 
         private bool BindActor()

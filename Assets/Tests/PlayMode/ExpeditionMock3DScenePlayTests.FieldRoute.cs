@@ -350,6 +350,44 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator FieldRoute_BridgeHonorsConfirmedSisterRulesAndResumesAfterRelease()
+        {
+            yield return LoadMock();
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            var combat = Find<EncounterCombat3D>("East bridge battle");
+            var sister = Find<CompanionController3D>("[PLACEHOLDER] Expedition sister");
+            var actor = sister.GetComponent<CharacterActor3D>();
+            yield return WalkNear(knight, new Vector3(5.8f, 0, -10.33f));
+            yield return WalkNear(knight, new Vector3(9.5f, 0, -10.33f));
+            Assert.IsTrue(combat.Drives(actor));
+            Assert.IsNull(combat.ActiveOrder);
+
+            var guard = new ActionSlot { execType = ActionExecType.Sustained,
+                paramId = (int)SustainedAction.Guard, paramValue = 0.12f };
+            var config = sister.GetAIConfig();
+            config.modes = new[] { new AIMode { modeName = "防御", actions = new[] { guard },
+                actionRules = new[] { new AIRule { probability = 100, actionIndex = 0,
+                    conditions = new[] { new AICondition { conditionType = AIConditionType.MpRatio,
+                        filter = new TargetFilter { includeSelf = true }, compareOp = CompareOp.LessEqual, operandA = 100 } } } },
+                defaultActionIndex = -1, judgeInterval = new Vector2(0.05f, 0.05f) } };
+            sister.ConfirmAIConfig(config);
+            int hash = actor.Actor.Hash;
+            bool Guarding() => GameManager.Data.GetDefenseState(hash).isGuarding;
+            for (int i = 0; i < 80 && !Guarding(); i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(Guarding(), "号令のない東橋でもシスターの戦術が有効になる");
+            Assert.IsTrue(combat.TryIssue(knight, BroadcastAction.DefendPoint,
+                position: knight.Motor.FeetPosition, surface: knight.Motor.Ground.Surface));
+            for (int i = 0; i < 10; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.AreEqual(BroadcastAction.DefendPoint, combat.ActiveOrder);
+            Assert.IsFalse(Guarding());
+            Assert.IsTrue(combat.TryIssue(knight, BroadcastAction.ReleaseOrder));
+            for (int i = 0; i < 40 && !Guarding(); i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(combat.Drives(actor));
+            Assert.IsTrue(Guarding(), "解除した後は戦闘中に元の戦術に戻る");
+        }
+
+        [UnityTest]
         public IEnumerator FieldRoute_BridgeRunsAGroupBattleWithTheExplorationParty()
         {
             yield return LoadMock();

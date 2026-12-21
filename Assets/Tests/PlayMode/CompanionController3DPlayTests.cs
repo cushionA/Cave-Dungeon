@@ -645,6 +645,57 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator TacticDodge_UsesSharedStaminaAndMovesAwayFromObservedEnemy()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.left, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            Actor("Enemy", Vector3.forward * 3f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            CompanionController3D companion = sister.gameObject.AddComponent<CompanionController3D>();
+            companion.ConfigureForTest(knight);
+            for (int i = 0; i < 16 && !sister.Motor.IsGrounded; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(sister.Motor.IsGrounded);
+
+            int owner = sister.Actor.Hash;
+            GameManager.Data.GetMoveParams(owner).dashSpeed = 6f;
+            GameManager.Data.GetMoveParams(owner).dodgeDuration = 0.25f;
+            GameManager.Data.GetMoveParams(owner).dodgeStaminaCost = 15f;
+            GameManager.Data.GetResources(owner).currentStamina = 100f;
+            var dodge = new ActionSlot { execType = ActionExecType.Instant, paramId = (int)InstantAction.Dodge };
+            Assert.IsTrue(CompanionController3D.SupportsAIAction(dodge));
+            companion.SetAIConfig(new CompanionAIConfig
+            {
+                modes = new[]
+                {
+                    new AIMode
+                    {
+                        targetSelects = new[] { new AITargetSelect { sortKey = TargetSortKey.Distance,
+                            filter = new TargetFilter { belong = CharacterBelong.Enemy, distanceRange = new Vector2(0, 6) } } },
+                        targetRules = new[] { new AIRule { probability = 100, actionIndex = 0 } },
+                        actions = new[] { dodge },
+                        actionRules = new[] { new AIRule { probability = 100, actionIndex = 0, conditions = new[]
+                        {
+                            new AICondition { conditionType = AIConditionType.Distance, compareOp = CompareOp.Less, operandA = 6 },
+                        } } },
+                        defaultActionIndex = -1,
+                        judgeInterval = new Vector2(0.1f, 0.1f),
+                    },
+                },
+            });
+            float before = sister.transform.position.z;
+            for (int i = 0; i < 25 && !GameManager.Actions.IsDodging(owner); ++i) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(GameManager.Actions.IsDodging(owner));
+            Assert.AreEqual(85f, GameManager.Data.GetResources(owner).currentStamina);
+            yield return new WaitForFixedUpdate();
+            Assert.Less(sister.transform.position.z, before - 0.05f);
+            Assert.AreEqual(85f, GameManager.Data.GetResources(owner).currentStamina);
+            Assert.IsTrue(GameManager.Actions.Execution.EvaluateEffects(owner).isInvincible);
+            GameManager.Data.GetResources(owner).currentStamina = 0f;
+            for (int i = 0; i < 22; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsFalse(GameManager.Actions.IsDodging(owner));
+            Assert.IsFalse(GameManager.Actions.Execution.EvaluateEffects(owner).isInvincible);
+        }
+
+        [UnityTest]
         public IEnumerator AppliedTactic_NearbyHostileProjectileStartsGuard_AndClearLetsGuardExpire()
         {
             CharacterActor3D knight = Actor("Knight", Vector3.left, CharacterBelong.Ally, CharacterFeature.Player);
