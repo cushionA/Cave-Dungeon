@@ -324,6 +324,146 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SwordLight_InterruptDropsBufferedStageAndDoesNotChargeStaminaTwice()
+        {
+            int owner = _knight.Actor.Hash;
+            float stamina = GameManager.Data.GetVitals(owner).currentStamina;
+            yield return Press(GamepadButton.West);
+            long first = AnticipatingInstance();
+            _execution.Tick(0.2f);
+            yield return Press(GamepadButton.West);
+            Assert.IsTrue(_execution.Cancel(first, force: true));
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(_execution.GetPrimary(owner, out _));
+            Assert.AreEqual(stamina - 5, GameManager.Data.GetVitals(owner).currentStamina);
+            yield return Press(GamepadButton.West);
+            Assert.IsTrue(_execution.TryGetInstance(AnticipatingInstance(), out ActionExecution restart));
+            Assert.AreEqual(5f, restart.definition.staminaCost);
+        }
+
+        [UnityTest]
+        public IEnumerator SwordHeavy_TapAndHoldUseDifferentPowerAndSpendStaminaOnce()
+        {
+            int owner = _knight.Actor.Hash;
+            float initial = GameManager.Data.GetVitals(owner).currentStamina;
+            _knight.transform.rotation = Quaternion.identity;
+            CharacterActor3D target = CreateTarget(_knight.transform.position + Vector3.forward * 1.35f);
+            int hp = Hp(target);
+            yield return SetTrigger(true);
+            long tap = AnticipatingInstance();
+            yield return SetTrigger(false);
+            _execution.Tick(0.31f);
+            Assert.IsTrue(_execution.TryGetInstance(tap, out ActionExecution normal));
+            Assert.AreEqual(AnimationPhase.Active, normal.phase);
+            Assert.AreEqual(1f, normal.chargeMultiplier);
+            int normalDamage = hp - Hp(target);
+            Assert.Greater(normalDamage, 0);
+            int afterTap = Hp(target);
+            Assert.AreEqual(initial - 25, GameManager.Data.GetVitals(owner).currentStamina);
+            _execution.Tick(1f);
+
+            yield return SetTrigger(true);
+            long hold = AnticipatingInstance();
+            _execution.Tick(1.85f);
+            Assert.IsTrue(_execution.TryGetInstance(hold, out ActionExecution charging));
+            Assert.AreEqual(AnimationPhase.Charging, charging.phase);
+            Assert.AreEqual(afterTap, Hp(target));
+            yield return SetTrigger(false);
+            Assert.IsTrue(_execution.TryGetInstance(hold, out ActionExecution charged));
+            Assert.AreEqual(AnimationPhase.Active, charged.phase);
+            Assert.AreEqual(2.5f, charged.chargeMultiplier);
+            Assert.Greater(afterTap - Hp(target), normalDamage);
+            Assert.AreEqual(initial - 50, GameManager.Data.GetVitals(owner).currentStamina);
+        }
+
+        [UnityTest]
+        public IEnumerator SwordLight_BufferDuringRecoveryAdvancesTwoStagesThenResets()
+        {
+            int owner = _knight.Actor.Hash;
+            float initial = GameManager.Data.GetVitals(owner).currentStamina;
+            yield return Press(GamepadButton.West);
+            foreach (float cost in new[] { 5f, 7f, 12f })
+            {
+                Assert.IsTrue(_execution.GetPrimary(owner, out ActionExecution current));
+                Assert.AreEqual(cost, current.definition.staminaCost);
+                Assert.Greater(current.definition.moveSpeed, 0f);
+                _execution.Tick(current.definition.anticipationDuration + current.definition.activeDuration + 0.01f);
+                if (cost < 12f) { yield return Press(GamepadButton.West); }
+                Assert.IsTrue(_execution.TryGetInstance(current.instanceId, out ActionExecution recovery));
+                Assert.AreEqual(AnimationPhase.Recovery, recovery.phase);
+                _execution.Tick(recovery.definition.recoveryDuration);
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.AreEqual(initial - 24, GameManager.Data.GetVitals(owner).currentStamina);
+            Assert.IsFalse(_execution.GetPrimary(owner, out _));
+            yield return Press(GamepadButton.West);
+            Assert.IsTrue(_execution.GetPrimary(owner, out ActionExecution restart));
+            Assert.AreEqual(5f, restart.definition.staminaCost);
+        }
+
+        [UnityTest]
+        public IEnumerator GuardLight_WithShieldUsesTimedProtectionAndClearsItDuringRecovery()
+        {
+            GameManager.Inventory.Add(4231, ItemCategory.Shield, 1, 1);
+            Assert.IsTrue(_loadout.TryEquipShield(4231));
+            int owner = _knight.Actor.Hash;
+            yield return SetTrigger(false, guard: true);
+            Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
+            InputSystem.QueueStateEvent(_pad, new GamepadState().WithButton(GamepadButton.LeftShoulder).WithButton(GamepadButton.West));
+            yield return null;
+            yield return new WaitForFixedUpdate();
+            long id = AnticipatingInstance();
+            _execution.Tick(0.15f);
+            var protection = _execution.EvaluateEffects(owner);
+            Assert.IsTrue(protection.hasGuardPoint);
+            Assert.IsTrue(protection.hasGuardAttackEffect);
+            Assert.IsTrue(protection.hasSuperArmor);
+            Assert.IsFalse(protection.isInvincible);
+            CharacterActor3D front = CreateTarget(_knight.transform.position + _knight.transform.forward * 1.4f);
+            Assert.AreEqual(GuardResult.Guarded, HitKnight(front).guardResult);
+            _execution.Tick(0.2f);
+            Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution recovery));
+            Assert.AreEqual(AnimationPhase.Recovery, recovery.phase);
+            var ended = _execution.EvaluateEffects(owner);
+            Assert.IsFalse(ended.hasGuardPoint || ended.hasGuardAttackEffect || ended.hasSuperArmor);
+            Assert.AreEqual(GuardResult.NoGuard, HitKnight(front).guardResult);
+        }
+
+        [UnityTest]
+        public IEnumerator SwordTechnique_TwoHandsUseWeaponEvenWithAStoredShield()
+        {
+            GameManager.Inventory.Add(4231, ItemCategory.Shield, 1, 1);
+            Assert.IsTrue(_loadout.TryEquipShield(4231));
+            Assert.IsTrue(_loadout.TrySwitchGrip(_knight.Actor));
+            int owner = _knight.Actor.Hash;
+            Assert.AreEqual(GripMode.TwoHanded, GameManager.Data.GetEquipmentStatus(owner).gripMode);
+            yield return SetTrigger(false, guard: true);
+            Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
+            yield return SetTrigger(true, guard: true);
+            long id = AnticipatingInstance();
+            Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution art));
+            Assert.AreEqual(5, art.definition.mpCost);
+            Assert.AreEqual(12, art.definition.staminaCost);
+            yield return SetTrigger(false);
+            _execution.Tick(1f);
+            Assert.IsTrue(_loadout.TrySwitchGrip(_knight.Actor));
+            yield return SetTrigger(false, guard: true);
+            yield return SetTrigger(true, guard: true);
+            Assert.IsTrue(_execution.TryGetInstance(AnticipatingInstance(), out ActionExecution bash));
+            Assert.AreEqual(0, bash.definition.mpCost);
+            Assert.AreEqual(5, bash.definition.staminaCost);
+        }
+
+        private IEnumerator SetTrigger(bool pressed, bool guard = false)
+        {
+            GamepadState state = guard ? new GamepadState().WithButton(GamepadButton.LeftShoulder) : new GamepadState();
+            state.rightTrigger = pressed ? 1f : 0f;
+            InputSystem.QueueStateEvent(_pad, state);
+            yield return null;
+            yield return new WaitForFixedUpdate();
+        }
+
+        [UnityTest]
         public IEnumerator PracticeShieldBash_WhenGuarding_HitsTheAuthoredNearbyEnemy()
         {
             const int shieldId = 4231;

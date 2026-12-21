@@ -15,6 +15,44 @@ namespace Game.Tests.PlayMode
     public sealed partial class ExpeditionMock3DScenePlayTests
     {
         [UnityTest]
+        public IEnumerator AuthoredGrip_KeyboardHeavyAndMouseGuardUseDistinctActionsWithoutShield()
+        {
+            using var routing = new ModalTestInput();
+            Keyboard keyboard = AddDeviceBeforeLoad<Keyboard>();
+            Mouse mouse = AddDeviceBeforeLoad<Mouse>();
+            yield return LoadMock(makeActive: true);
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            var player = knight.GetComponent<PlayerInput>();
+            player.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+            int owner = knight.Actor.Hash;
+            var execution = GameManager.Actions.Execution;
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.X));
+            InputSystem.Update();
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            InputSystem.Update();
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(execution.GetPrimary(owner, out ActionExecution heavy));
+            Assert.AreEqual(25, heavy.definition.staminaCost);
+            for (int i = 0; i < 60 && execution.TryGetInstance(heavy.instanceId, out _); i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.IsFalse(execution.TryGetInstance(heavy.instanceId, out _));
+
+            InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Right, true));
+            InputSystem.Update();
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.X));
+            InputSystem.Update();
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(execution.GetPrimary(owner, out ActionExecution art));
+            Assert.AreEqual(5, art.definition.mpCost);
+            Assert.AreEqual(12, art.definition.staminaCost);
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredGrip_RightStickScalesSwordDamageAndWeaponChangeOrLoadRestoresOneHandedAttack()
         {
             using ModalTestInput routing = new ModalTestInput();

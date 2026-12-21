@@ -398,6 +398,52 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator CoreMatch_OverridesOnlySelectedMovesAndShieldMayPassThroughWeaponTechnique()
+        {
+            const int weaponId = 1860, otherId = 1861, coreId = 1862, plainId = 1863, shieldId = 1864;
+            AttackInfo normal = CreateProjectile("Normal", AttackCategory.Ranged);
+            AttackInfo alt = CreateProjectile("Alternate motion", AttackCategory.Ranged);
+            AttackInfo special = CreateProjectile("Core technique", AttackCategory.Ranged);
+            AttackInfo heavy = CreateProjectile("Heavy", AttackCategory.Ranged);
+            EquipmentDefinition gear = CreateGear(EquipSlot.Weapon, 2);
+            EquipmentDefinition core = CreateGear(EquipSlot.Core, 3);
+            EquipmentDefinition shield = CreateGear(EquipSlot.Shield, 1);
+            SetField(gear, "_weaponActions", new WeaponActions { heavy = heavy });
+            SetField(gear, "_coreActions", new[] { new CoreWeaponActions { core = core,
+                actions = new WeaponActions { lightCombo = new[] { alt }, technique = special } } });
+            SetField(shield, "_preferWeaponTechnique", true);
+            var option = new PlayerCombatLoadout3D.ShieldOption();
+            SetField(option, "itemId", shieldId);
+            SetField(option, "equipment", shield);
+            PlayerCombatLoadout3D loadout = CreateKnight(
+                weapons: new[] { Weapon(weaponId, gear, normal), Weapon(otherId, CreateGear(EquipSlot.Weapon, 2), normal) },
+                cores: new[] { Core(coreId, core), Core(plainId, CreateGear(EquipSlot.Core, 2)) },
+                shields: new[] { option });
+            yield return new WaitForFixedUpdate();
+            GameManager.Inventory.Add(weaponId, ItemCategory.Weapon, 1, 1);
+            GameManager.Inventory.Add(otherId, ItemCategory.Weapon, 1, 1);
+            GameManager.Inventory.Add(coreId, ItemCategory.Core, 1, 1);
+            GameManager.Inventory.Add(plainId, ItemCategory.Core, 1, 1);
+            GameManager.Inventory.Add(shieldId, ItemCategory.Shield, 1, 1);
+            Assert.IsTrue(loadout.TryEquipWeapon(weaponId));
+            Assert.IsTrue(loadout.TryEquipShield(shieldId));
+            Assert.IsTrue(loadout.TryEquipCore(plainId));
+            Assert.AreSame(normal, loadout.ResolveWeaponAttack());
+            Assert.IsNull(loadout.ResolveTechnique(_knight.Actor));
+            Assert.IsTrue(loadout.TryEquipCore(coreId));
+            Assert.AreSame(alt, loadout.ResolveWeaponAttack());
+            Assert.AreSame(heavy, loadout.ResolveWeaponActions().heavy);
+            Assert.AreSame(special, loadout.ResolveTechnique(_knight.Actor));
+            Assert.IsTrue(loadout.TryEquipWeapon(otherId));
+            Assert.AreSame(normal, loadout.ResolveWeaponAttack());
+            Assert.IsNull(loadout.ResolveTechnique(_knight.Actor));
+            Assert.IsTrue(loadout.TryEquipWeapon(weaponId));
+            Assert.IsTrue(loadout.TryEquipCore(plainId));
+            Assert.AreSame(normal, loadout.ResolveWeaponAttack());
+            Assert.IsNull(loadout.ResolveTechnique(_knight.Actor));
+        }
+
+        [UnityTest]
         public IEnumerator GuardedHeavyInput_UsesSelectedShieldTechniqueAndKeepsRejectedGuard()
         {
             const int weaponId = 1850, shieldId = 1851, weakId = 1852, spellId = 1853;

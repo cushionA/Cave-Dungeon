@@ -277,6 +277,7 @@ namespace Game.Runtime
                 ? GripMode.TwoHanded : GripMode.OneHanded;
             // 持ち方の変更は能力値の再導出を通し、両手持ちの攻撃力（STR 1.5 倍）を反映する。
             if (!GameManager.Equipment.Stats.SetGripMode(owner.Hash, next)) { return false; }
+            _input?.ResetLightCombo();
             return Synchronize();
         }
 
@@ -352,14 +353,31 @@ namespace Game.Runtime
             return true;
         }
 
-        internal AttackInfo ResolveWeaponAttack() => Synchronize() && Owns(CurrentWeaponId, ItemCategory.Weapon)
-            ? FindWeapon(CurrentWeaponId)?.Attack : null;
+        internal WeaponActions ResolveWeaponActions() => Synchronize() && _appliedWeapon != null
+            ? _appliedWeapon.ResolveWeaponActions(_appliedCore) : default;
 
-        internal ShieldOption ResolveShieldTechnique(ActorRef owner)
+        internal AttackInfo ResolveWeaponAttack()
         {
-            if (!isActiveAndEnabled || _actor == null || _actor.Actor != owner || GameManager.Actors?.IsCurrent(owner) != true
-                || GameManager.Data.GetEquipmentStatus(owner.Hash).gripMode != GripMode.OneHanded
-                || !OwnsShield(CurrentShieldId)) { return null; }
+            if (!Synchronize() || _gripWeapon == null) { return null; }
+            AttackInfo[] combo = _appliedWeapon != null ? _appliedWeapon.ResolveWeaponActions(_appliedCore).lightCombo : null;
+            return combo is { Length: > 0 } ? combo[0] : _gripWeapon.Attack;
+        }
+
+        internal AttackInfo ResolveGuardAttack()
+        {
+            WeaponActions actions = ResolveWeaponActions();
+            return _appliedShield != null ? actions.guardAttack : null;
+        }
+
+        internal AttackInfo ResolveTechnique(ActorRef owner)
+        {
+            if (!Synchronize() || _actor.Actor != owner || GameManager.Actors?.IsCurrent(owner) != true) { return null; }
+            if (_appliedShield == null || _appliedShield.PreferWeaponTechnique)
+            {
+                AttackInfo art = _appliedWeapon != null ? _appliedWeapon.ResolveWeaponActions(_appliedCore).technique : null;
+                return art != null && art.attack3D.shape != AttackShape3D.None
+                    && art.equipmentSource != AttackEquipmentSource.Shield && MultiLockTargeting3D.GetRange(art) <= 0f ? art : null;
+            }
 
             ShieldOption selected = FindShield(CurrentShieldId);
             AttackInfo technique = selected?.Technique;
@@ -367,7 +385,7 @@ namespace Game.Runtime
                 || technique.equipmentSource != AttackEquipmentSource.Shield
                 || MultiLockTargeting3D.GetRange(technique) > 0f
                 || GameManager.Equipment.GetHolder(owner.Hash).Shield != selected.Equipment) { return null; }
-            return selected;
+            return technique;
         }
 
         internal AttackInfo ResolveSpellAttack()
@@ -426,6 +444,7 @@ namespace Game.Runtime
             if (!ReferenceEquals(_gripWeapon, weapon))
             {
                 _gripWeapon = weapon;
+                _input?.ResetLightCombo();
                 ResetGrip(owner);
             }
             ApplyEquipment(owner, weapon?.Equipment, ref _appliedWeapon, EquipSlot.Weapon);
@@ -434,6 +453,7 @@ namespace Game.Runtime
             if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
             int coreId = selection.CoreId;
             EquipmentDefinition core = Owns(coreId, ItemCategory.Core) ? FindCore(coreId)?.Equipment : null;
+            if (_appliedCore != core) { _input?.ResetLightCombo(); }
             ApplyEquipment(owner, core, ref _appliedCore, EquipSlot.Core);
             if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
             int shieldId = selection.ShieldId;
