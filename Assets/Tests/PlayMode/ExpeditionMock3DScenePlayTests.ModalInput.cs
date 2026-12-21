@@ -15,7 +15,7 @@ namespace Game.Tests.PlayMode
 {
     public sealed partial class ExpeditionMock3DScenePlayTests
     {
-        private sealed class ModalTestInput : IDisposable
+        internal sealed class ModalTestInput : IDisposable
         {
             private readonly InputSettings _settings = InputSystem.settings;
             private readonly InputSettings.BackgroundBehavior _background;

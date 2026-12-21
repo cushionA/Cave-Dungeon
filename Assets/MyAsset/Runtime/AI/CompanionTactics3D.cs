@@ -50,6 +50,7 @@ namespace Game.Runtime
         private int _modeTick;
         private long _tick;
         private long _instance;
+        private EncounterCombat3D _encounter;
         private ActionCommandKind _motion;
         private ActorRef _motionTarget;
         private ActorRef _lastAttacker;
@@ -216,6 +217,16 @@ namespace Game.Runtime
                 _instance = 0;
                 OnActionCompleted?.Invoke();
             }
+        }
+
+        internal bool TryGetDodgeVelocity(out Vector3 velocity)
+            => _actions.TryGetDodge3DMovement(_ownerRef, _instance, out velocity);
+
+        internal void EvaluateEncounter(EncounterCombat3D encounter, float deltaTime)
+        {
+            _encounter = encounter;
+            try { Evaluate(deltaTime); }
+            finally { _encounter = null; }
         }
 
         internal void Evaluate(float deltaTime)
@@ -415,6 +426,9 @@ namespace Game.Runtime
                 ref readonly CharacterResources currentVitals = ref data.GetCharacterResourcesByIndex(dataIndex);
                 ref readonly CharacterFlags flags = ref data.GetCharacterFlagsByIndex(dataIndex);
                 if (currentVitals.currentHp <= 0 || flags.IsVanished) { return; }
+                if (_encounter != null && reference != _ownerRef
+                    && (!MultiLockTargeting3D.TryGetActor(reference, out CharacterActor3D participant)
+                        || !_encounter.IsRegisteredParticipant(participant))) { return; }
 
                 AIActorObservation observed = AIActorObservation.CaptureFromSummary(reference, pose, currentVitals,
                     data.GetCharacterVitalLimitsByIndex(dataIndex), data.GetActorCombatSummaryByIndex(dataIndex),
@@ -440,8 +454,10 @@ namespace Game.Runtime
             {
                 return false;
             }
+            LayerMask obstacles = _obstructionLayers;
+            if (_encounter != null) { obstacles |= _encounter.ObstructionLayers; }
             return PerceptionLogic.IsWithinViewAngle(ownerPose.HorizontalForward, body.center - ownerBody.center, _viewAngleDegrees)
-                && CanSee(world, ownerBody.center, body.center, candidate, _sightRange, _obstructionLayers);
+                && CanSee(world, ownerBody.center, body.center, candidate, _sightRange, obstacles);
         }
 
         /// <summary>遭遇の観測と同じく、判定のたびにキャラクター定義の知覚を読み直す。</summary>
@@ -531,13 +547,19 @@ namespace Game.Runtime
         internal static bool Supports(ActionCommandKind kind) => kind is ActionCommandKind.Attack or ActionCommandKind.Cast
             or ActionCommandKind.Follow or ActionCommandKind.MoveToTarget or ActionCommandKind.Retreat
             or ActionCommandKind.Flee or ActionCommandKind.Guard or ActionCommandKind.Idle or ActionCommandKind.ShootExplosive
-            or ActionCommandKind.PullLever;
+            or ActionCommandKind.PullLever or ActionCommandKind.Dodge;
 
         private bool CanUseObservedAction(ActionSlot slot, int targetHash)
         {
             if (slot.execType != ActionExecType.Instant) { return true; }
             if (slot.paramId == (int)InstantAction.ShootExplosive) { return TrySelectExplosive(targetHash); }
-            if (slot.paramId == (int)InstantAction.PullLever) { return TrySelectLever(targetHash); }
+            if (slot.paramId == (int)InstantAction.PullLever) { return _encounter == null && TrySelectLever(targetHash); }
+            if (slot.paramId == (int)InstantAction.Dodge)
+            {
+                float cost = GameManager.Data.GetMoveParams(_ownerRef.Hash).dodgeStaminaCost;
+                float stamina = GameManager.Data.GetResources(_ownerRef.Hash).currentStamina;
+                return _owner.Motor.IsGrounded && float.IsFinite(stamina) && cost >= 0f && stamina >= cost;
+            }
             return true;
         }
 
@@ -575,14 +597,17 @@ namespace Game.Runtime
                 Vector3 facing = _selectedExplosive.HitCollider.bounds.center - _owner.Motor.FeetPosition;
                 facing.y = 0f;
                 if (facing.sqrMagnitude > 0.001f) { _owner.transform.rotation = Quaternion.LookRotation(facing); }
-                if (!_actions.TryExecuteExplosiveShot3D(_owner, _explosiveShot, _selectedExplosive, out _instance))
+                bool accepted = _encounter != null
+                    ? _encounter.TryTacticAttack(_owner, target, _explosiveShot, _sightRange, _sightRange, out _instance, _selectedExplosive)
+                    : _actions.TryExecuteExplosiveShot3D(_owner, _explosiveShot, _selectedExplosive, out _instance);
+                if (!accepted)
                 {
                     return new ActionDispatchResult(ActionDispatchStatus.Rejected);
                 }
             }
             else if (command.kind == ActionCommandKind.PullLever)
             {
-                if (!TryStartLever(targetHash, target)) { return new ActionDispatchResult(ActionDispatchStatus.InvalidTarget); }
+                if (_encounter != null || !TryStartLever(targetHash, target)) { return new ActionDispatchResult(ActionDispatchStatus.InvalidTarget); }
             }
             else if (command.kind is ActionCommandKind.Attack or ActionCommandKind.Cast)
             {
@@ -602,7 +627,28 @@ namespace Game.Runtime
                 if (direction.sqrMagnitude > range * range) { return new ActionDispatchResult(ActionDispatchStatus.InvalidTarget); }
                 direction.y = 0f;
                 if (direction.sqrMagnitude > 0.001f) { _owner.transform.rotation = Quaternion.LookRotation(direction); }
-                if (!_actions.Execute3D(_owner, attack, target, out _instance)) { return new ActionDispatchResult(ActionDispatchStatus.Rejected); }
+                // 発射時と同じ銃口位置・対象レイヤー・ロック距離を、攻撃枠の確保前にも検査する。
+                if (!MultiLockTargeting3D.CanLockPrimaryForAI(_owner, target, attack))
+                {
+                    return new ActionDispatchResult(ActionDispatchStatus.InvalidTarget);
+                }
+                bool accepted = _encounter != null
+                    ? _encounter.TryTacticAttack(_owner, target, attack, range, _sightRange, out _instance)
+                    : _actions.Execute3D(_owner, attack, target, out _instance);
+                if (!accepted) { return new ActionDispatchResult(ActionDispatchStatus.Rejected); }
+            }
+            else if (command.kind == ActionCommandKind.Dodge)
+            {
+                Vector2 away = -GetObservedGuardDirection(target);
+                if (away.sqrMagnitude < 0.0001f)
+                {
+                    Vector3 facing = _owner.Motor.Facing;
+                    away = new Vector2(-facing.x, -facing.z);
+                }
+                if (!_owner.Motor.IsGrounded || !_actions.TryDodge(ownerHash, away, out _instance))
+                {
+                    return new ActionDispatchResult(ActionDispatchStatus.Rejected);
+                }
             }
             else
             {

@@ -645,6 +645,167 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ConfirmedTactic_OutsideLockRangeLeavesAttackSlotFreeAndInRangeFires()
+            => CheckEncounterShot(unsafeBarrel: false);
+
+        [UnityTest]
+        public IEnumerator ConfirmedTactic_NormalShotCannotDetonateUnsafeBarrel()
+            => CheckEncounterShot(unsafeBarrel: true);
+
+        private IEnumerator CheckEncounterShot(bool unsafeBarrel)
+        {
+            var knight = Actor("Knight", Vector3.left, CharacterBelong.Ally, CharacterFeature.Player);
+            var sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            var enemy = Actor("Enemy", Vector3.forward * 12f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            var encounter = new GameObject("Encounter").AddComponent<EncounterCombat3D>();
+            ExplosiveProp3D prop = null;
+            if (unsafeBarrel)
+            {
+                Actor("Ally near barrel", new Vector3(-1.2f, 0f, 4f), CharacterBelong.Ally, CharacterFeature.Summon);
+                var barrel = new GameObject("Barrel in the line of fire");
+                barrel.transform.position = new Vector3(0f, 0.9f, 4f);
+                var hit = barrel.AddComponent<BoxCollider>();
+                hit.size = new Vector3(0.5f, 1f, 0.5f);
+                prop = barrel.AddComponent<ExplosiveProp3D>();
+                SetExplosiveField(prop, "hitCollider", hit);
+                SetExplosiveField(prop, "blastRadius", 1.8f);
+                SetExplosiveField(prop, "blastDamage", 60);
+                SetExplosiveField(encounter, "explosiveProps", new[] { prop });
+            }
+            SetExplosiveField(encounter, "knight", knight);
+            SetExplosiveField(encounter, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            Assert.IsTrue(encounter.Register(sister.gameObject.AddComponent<EncounterCombatant3D>()));
+            Assert.IsTrue(encounter.Register(enemy.gameObject.AddComponent<EncounterCombatant3D>()));
+            AttackInfo shot = MakeAttack();
+            shot.multiLockRange = 10f;
+            shot.attack3D = new AttackProfile3D
+            {
+                shape = AttackShape3D.Projectile, localCenter = new Vector3(0f, 0.95f, 0.45f),
+                projectileRadius = 0.15f, targetLayers = LayerMask.GetMask("Enemy", "Default"),
+                obstructionLayers = LayerMask.GetMask("Ground"),
+            };
+            shot.projectileInfo = new ProjectileInfo
+            {
+                hasProjectile = true, trajectory = BulletMoveType.Homing, speed = 18f, lifetime = 1f, projectileCount = 1,
+            };
+            var controller = sister.gameObject.AddComponent<CompanionController3D>();
+            controller.ConfigureForTest(knight);
+            SetExplosiveField(controller, "groupCombat", encounter);
+            SetExplosiveField(controller, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            SetExplosiveField(controller, "attacks", new[] { shot });
+            controller.SetAIConfig(new CompanionAIConfig
+            {
+                modes = new[] { new AIMode
+                {
+                    targetRules = new[] { new AIRule { actionIndex = 0, probability = 100 } },
+                    targetSelects = new[] { new AITargetSelect { sortKey = TargetSortKey.Distance,
+                        filter = new TargetFilter { belong = CharacterBelong.Enemy } } },
+                    actions = new[] { new ActionSlot { execType = ActionExecType.Attack, actionDefinitionId = shot.PersistentId } },
+                    actionRules = new[] { new AIRule { actionIndex = 0, probability = 100 } },
+                    defaultActionIndex = -1, judgeInterval = new Vector2(0.1f, 0.1f),
+                } },
+            });
+            for (int i = 0; i < 12; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                Assert.IsFalse(GameManager.Actions.Execution.GetPrimary(sister.Actor.Hash, out _));
+                var slots = (MissionAttackSlots3D)typeof(EncounterCombat3D).GetField("_attackSlots",
+                    BindingFlags.Instance | BindingFlags.NonPublic).GetValue(encounter);
+                Assert.AreEqual(0, slots.ActiveCount);
+            }
+            Move(enemy, Vector3.forward * 5f);
+            for (int i = 0; i < 30 && GameManager.Projectiles3D.ActiveCount == 0; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.Greater(GameManager.Projectiles3D.ActiveCount, 0);
+            if (unsafeBarrel)
+            {
+                int hp = GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp;
+                for (int i = 0; i < 20 && GameManager.Projectiles3D.ActiveCount != 0; i++) { yield return new WaitForFixedUpdate(); }
+                Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
+                Assert.IsFalse(prop.HasDetonated);
+                Assert.AreEqual(hp, GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp);
+            }
+        }
+
+        internal static CompanionAIConfig DodgeTactic(bool fallbackGuard = false)
+        {
+            var dodge = new ActionSlot { execType = ActionExecType.Instant, paramId = (int)InstantAction.Dodge };
+            Assert.IsTrue(CompanionController3D.SupportsAIAction(dodge));
+            return new CompanionAIConfig
+            {
+                modes = new[]
+                {
+                    new AIMode
+                    {
+                        targetSelects = new[] { new AITargetSelect { sortKey = TargetSortKey.Distance,
+                            filter = new TargetFilter { belong = CharacterBelong.Enemy, distanceRange = new Vector2(0, 6) } } },
+                        targetRules = new[] { new AIRule { probability = 100, actionIndex = 0 } },
+                        actions = new[] { dodge, new ActionSlot { execType = ActionExecType.Sustained,
+                            paramId = (int)SustainedAction.Guard, paramValue = 0.1f } },
+                        actionRules = new[] { new AIRule { probability = 100, actionIndex = 0, conditions = new[]
+                        {
+                            new AICondition { conditionType = AIConditionType.Distance, compareOp = CompareOp.Less, operandA = 6 },
+                        } } },
+                        defaultActionIndex = fallbackGuard ? 1 : -1,
+                        judgeInterval = new Vector2(0.1f, 0.1f),
+                    },
+                },
+            };
+        }
+
+        [UnityTest]
+        public IEnumerator TacticDodge_InsufficientStaminaFallsBackToGuardAndRecovers()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.left, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            Actor("Enemy", Vector3.forward * 3f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            CompanionController3D companion = sister.gameObject.AddComponent<CompanionController3D>();
+            companion.ConfigureForTest(knight);
+            for (int i = 0; i < 16 && !sister.Motor.IsGrounded; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(sister.Motor.IsGrounded);
+            int owner = sister.Actor.Hash;
+            GameManager.Data.GetMoveParams(owner).dodgeStaminaCost = 15f;
+            GameManager.Data.GetResources(owner).currentStamina = 14f;
+            companion.SetAIConfig(DodgeTactic(fallbackGuard: true));
+            for (int i = 0; i < 12 && !GameManager.Data.GetDefenseState(owner).isGuarding; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
+            Assert.AreEqual(14f, GameManager.Data.GetResources(owner).currentStamina);
+            for (int i = 0; i < 100 && !GameManager.Actions.IsDodging(owner); i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(GameManager.Actions.IsDodging(owner));
+            Assert.Less(GameManager.Data.GetResources(owner).currentStamina, 14f);
+        }
+
+        [UnityTest]
+        public IEnumerator TacticDodge_UsesSharedStaminaAndMovesAwayFromObservedEnemy()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.left, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            Actor("Enemy", Vector3.forward * 3f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            CompanionController3D companion = sister.gameObject.AddComponent<CompanionController3D>();
+            companion.ConfigureForTest(knight);
+            for (int i = 0; i < 16 && !sister.Motor.IsGrounded; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(sister.Motor.IsGrounded);
+
+            int owner = sister.Actor.Hash;
+            GameManager.Data.GetMoveParams(owner).dashSpeed = 6f;
+            GameManager.Data.GetMoveParams(owner).dodgeDuration = 0.25f;
+            GameManager.Data.GetMoveParams(owner).dodgeStaminaCost = 15f;
+            GameManager.Data.GetResources(owner).currentStamina = 100f;
+            companion.SetAIConfig(DodgeTactic());
+            float before = sister.transform.position.z;
+            for (int i = 0; i < 25 && !GameManager.Actions.IsDodging(owner); ++i) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(GameManager.Actions.IsDodging(owner));
+            Assert.AreEqual(85f, GameManager.Data.GetResources(owner).currentStamina);
+            yield return new WaitForFixedUpdate();
+            Assert.Less(sister.transform.position.z, before - 0.05f);
+            Assert.AreEqual(85f, GameManager.Data.GetResources(owner).currentStamina);
+            Assert.IsTrue(GameManager.Actions.Execution.EvaluateEffects(owner).isInvincible);
+            GameManager.Data.GetResources(owner).currentStamina = 0f;
+            for (int i = 0; i < 22; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsFalse(GameManager.Actions.IsDodging(owner));
+            Assert.IsFalse(GameManager.Actions.Execution.EvaluateEffects(owner).isInvincible);
+        }
+
+        [UnityTest]
         public IEnumerator AppliedTactic_NearbyHostileProjectileStartsGuard_AndClearLetsGuardExpire()
         {
             CharacterActor3D knight = Actor("Knight", Vector3.left, CharacterBelong.Ally, CharacterFeature.Player);

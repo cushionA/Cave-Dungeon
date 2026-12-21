@@ -4956,7 +4956,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
-          "symbol": "CharacterActor3D.RecoverPlayerStamina",
+          "symbol": "CharacterActor3D.RecoverStamina",
           "kind": "update"
         },
         {
@@ -8479,7 +8479,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
-          "symbol": "PlayerCombatLoadout3D.SynchronizeShieldVisual / ResolveShieldTechnique",
+          "symbol": "PlayerCombatLoadout3D.SynchronizeShieldVisual / ResolveTechnique",
           "kind": "read"
         },
         {
@@ -8536,7 +8536,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
-          "symbol": "PlayerCombatLoadout3D.ResolveShieldTechnique",
+          "symbol": "PlayerCombatLoadout3D.ResolveTechnique",
           "kind": "read"
         },
         {
@@ -8773,12 +8773,12 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
-          "symbol": "CharacterActor3D.RecoverPlayerStamina / WeightStaminaRecoveryMultiplier",
+          "symbol": "CharacterActor3D.RecoverStamina / WeightStaminaRecoveryMultiplier",
           "kind": "output"
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
-          "symbol": "PlayerCombatLoadout3D.TrySwitchGrip / ResolveShieldTechnique",
+          "symbol": "PlayerCombatLoadout3D.TrySwitchGrip / ResolveTechnique",
           "kind": "call"
         },
         {
@@ -13929,7 +13929,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
-          "symbol": "CharacterActor3D.RecoverPlayerStamina",
+          "symbol": "CharacterActor3D.RecoverStamina",
           "kind": "write"
         }
       ],
@@ -15364,7 +15364,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
-          "symbol": "PlayerCombatLoadout3D.ResolveShieldTechnique",
+          "symbol": "PlayerCombatLoadout3D.ResolveTechnique",
           "kind": "read"
         },
         {
@@ -15563,7 +15563,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
-          "symbol": "CharacterActor3D.RecoverPlayerStamina / WeightStaminaRecoveryMultiplier",
+          "symbol": "CharacterActor3D.RecoverStamina / WeightStaminaRecoveryMultiplier",
           "kind": "output"
         }
       ],
@@ -15943,7 +15943,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
-          "symbol": "CharacterActor3D.RecoverPlayerStamina",
+          "symbol": "CharacterActor3D.RecoverStamina",
           "kind": "output"
         }
       ],
@@ -23217,6 +23217,159 @@
         "Assets/Integration/GoblinReputationTrial.cs": "e739eb50b75a8c33437cb6e3dba85ae867187fbbec5fd87155b6f41eafa0b70a",
         "Assets/MyAsset/Runtime/UI/CombatLineDisplay3D.cs": "2f3e50d0a4bbfcd9d03265b871bb1ae66400ded6c8061bbd0b0bf22f2b3773b2",
         "Assets/Tests/PlayMode/GoblinReputationPlayTests.cs": "fe6a9357b9acd015dce309893b26cd23f59d1bceab6d4134b183fed6e4d61ccd"
+      }
+    }
+  },
+  {
+    "feature": "Companion3D_EncounterTactics",
+    "path": {
+      "key": "sister-confirmed-tactics-in-encounter",
+      "title": "集団戦の号令とシスターの確定戦術を切り替え、共通の回避を使う",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.TryDriveEncounterTactics",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.EvaluateEncounter / ExecuteCommand",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs",
+          "symbol": "MultiLockTargeting3D.CanLockPrimaryForAI",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.TryDodge",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/GameManager.cs",
+          "symbol": "GameManager.CompleteSimulationTick",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.RecoverStamina",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionController3D.cs",
+          "symbol": "CompanionController3D.TryContinueDodge",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs"
+      ],
+      "notes": "Unity 6000.7.0f1 の PlayMode で確認。東橋で防御を確定し、地点防衛中は号令を優先し、解除後に防御へ戻る。テスト用の遭遇で回避と無敵の終了、スタミナ不足時の防御と回復、遮蔽、集合の保留、担当外の指示、ロック距離と攻撃枠、通常弾の起爆制限、レバーの予約解除を確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "2709e71edecbb52543a1dad0964e46bdd5f235781cf1f41c28f5e35d46d631b1",
+        "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "170b5b2a1449026aebd4da6a1675087bb5a7baaa3c0275831b6488a2fe6d8e6b",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "9336d2313342fd33b4b315aa3a9740ab0e7ead21683647606cedc79c0573ffb5",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "c918a751cb3bcd4691084f8d62fac195bedfbf4899319046234b63e143f5eaf1",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "62c9f569dbfcfaa45dafad8b102c354edae3e7626c5070f19c9921989b507ebc",
+        "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "9fd8482ff29b605e96d77a4d8278e11a0c275e40afe65a682ee3a4bb4a724118",
+        "Assets/MyAsset/Runtime/GameManager.cs": "d80432c33daad6897884d5a23a5ed574263886380a1b4db3e5e6db3793ca383c",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "5c3d2f747ce0f065fb9ae93f04e5ef3302d142d9d05bb949886d33603254e03a",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs": "8dea399580b9ca691e59c508b2d8756f86ef5f23814fef267e3dba61e65258fb",
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "f47f60d441dd5fc86722f83c938de47522bd622847f6401b24000c11cb0e9068",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs": "b0e0b39cdd918e3ce974e254b1a0826a844f8b0943e9f72dc72a05a214add828"
+      }
+    }
+  },
+  {
+    "feature": "PlayerCombat3D_WeaponActions",
+    "path": {
+      "key": "expedition-weapon-moves-and-grip",
+      "title": "遠征の弱連撃、溜め強攻撃、ガード攻撃、持ち方とコアに応じた固有技を選ぶ",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.QueueAttack",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.ResolveWeaponActions / ResolveTechnique / ResolveGuardAttack",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs",
+          "symbol": "EquipmentDefinition.ResolveWeaponActions",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs",
+          "symbol": "PlayerCharacterInput3D.ContinueLightCombo",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs",
+          "symbol": "PlayerCharacterInput3D.BeginMultiLock / CancelMultiLock",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.ExecutePlayerAttack3D / Execute3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialRepeat.cs",
+          "symbol": "GameActionRuntime.BeginSpatialRepeat / TickSpatialRepeats",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs",
+          "symbol": "ExpeditionLoadoutPanel3D.RenderPage",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionEquipmentDescription.cs",
+          "symbol": "ExpeditionEquipmentDescription.DescribeTechnique / DescribeWeapon",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Grip.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs"
+      ],
+      "notes": "Unity 6000.7.0f1 の PlayMode で確認。遠征の剣で弱三段と中断、強と最大溜めの消費と実ダメージ差、盾打撃と剣技、ガード攻撃の保護区間を確認。強の踏み込みで初めて届く相手への単発命中、拒否された強とガード保持中の連撃を確認。両入力方式で盾技から剣技に切り替え盾技に戻し、消費と命中を確認。コアと武器技優先の盾、溜め固有技、ロックの取り消し、戦闘準備の表示はテスト用装備で確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs": "1dd3e75ddf27ad694aa282fea61f4fb5bf1a933df04636c6812940a3452cd5bd",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "f3f1b9d1b02c84bbda9d52be568c24879e109e77ff760f0dee1bca9d6da9aa5c",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "5ac902984577b4f04ba27ea9ff69341e138b12d67fdecbfcc817a70c17d45a78",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialRepeat.cs": "1f4c32aca64ab45009e6f9567f0b10433267bfc750f91094f8962cc1a7306ee3",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "7ae9c6105aa7997fce0ec6a6fd083795ed5042ef0a82cf59ab8b2646ab49ba05",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "9b9b833173377b377fde0bcce0af848d29a923384d8efd4184590b85f0f30183",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "65e2c4c6e741086c60cb5ee1f8ab899994ecfc59c96a0a415f80d9c06f945cf3",
+        "Assets/MyAsset/Runtime/UI/ExpeditionEquipmentDescription.cs": "7736d84059ae3df295cc185d39fe6de3db9652e86eba0857017693a146040ff7",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "bc82662b2ce94c68fb0d7da5a74afd4b00f14737f97534ba9dccb88b13b895db",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "29e571faf946e7a8b4e1b05e8479061c8fff15333d0bf7329dc805ae02e68258",
+        "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "daf5487234c7e7632a13591afb5bae814db51242e6d31565c93f0e2d750a1c2f",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Grip.cs": "2f44cda4150ab9af3e849bb92fb74bc122be8a7ddcc41b0023420d260f6e935a",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs": "2579b42e7490d52064a830936e95c4973f96573157bf2cc13199bc6377b80991",
+        "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "a668bf5042a741ebe3a32e7b8a0b3c3ff3e17abeff20e3a11a4d53f4c02d764b"
       }
     }
   }

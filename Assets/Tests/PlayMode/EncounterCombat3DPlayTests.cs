@@ -321,6 +321,76 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator TacticDodge_EncounterCoverHidesEnemyUntilWallIsRemoved() => CheckDodgeInEncounter(true);
+
+        [UnityTest]
+        public IEnumerator TacticDodge_RallyWaitsForDodgingSister() => CheckDodgeInEncounter(false);
+
+        private IEnumerator CheckDodgeInEncounter(bool withCover)
+        {
+            Surface("Floor", Vector3.down * 0.5f, new Vector3(24f, 1f, 24f), Quaternion.identity);
+            var wall = Surface("Cover", new Vector3(4f, 1f, 1.5f), new Vector3(6f, 2f, 0.1f), Quaternion.identity);
+            var knight = Actor("Knight", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Player);
+            var ally = Actor("Ally", new Vector3(-0.85f, 0f, -0.85f), CharacterBelong.Ally, CharacterFeature.Summon);
+            var sister = Actor("Sister", Vector3.right * 4f, CharacterBelong.Ally, CharacterFeature.Companion);
+            var enemy = Actor("Enemy", new Vector3(4f, 0f, 3f), CharacterBelong.Enemy, CharacterFeature.Minion);
+            var encounter = new GameObject("Encounter").AddComponent<EncounterCombat3D>();
+            Set(encounter, "knight", knight);
+            Set(encounter, "obstructionLayers", (LayerMask)LayerMask.GetMask("Ground"));
+            var controller = sister.gameObject.AddComponent<CompanionController3D>();
+            controller.ConfigureForTest(knight);
+            Set(controller, "groupCombat", encounter);
+            Set(controller, "obstructionLayers", (LayerMask)LayerMask.GetMask("Default"));
+            Assert.IsTrue(encounter.Register(Member(ally, 0)));
+            Assert.IsTrue(encounter.Register(Member(sister, 1)));
+            Assert.IsTrue(encounter.Register(Member(enemy, 0)));
+            controller.SetAIConfig(CompanionController3DPlayTests.DodgeTactic());
+            int owner = sister.Actor.Hash;
+            GameManager.Data.GetMoveParams(owner).dodgeDuration = 0.3f;
+            if (withCover)
+            {
+                for (int i = 0; i < 12; i++)
+                {
+                    yield return new WaitForFixedUpdate();
+                    Assert.IsFalse(GameManager.Actions.IsDodging(owner), "遮蔽越しに敵を選んだ");
+                }
+            }
+            wall.enabled = false;
+            for (int i = 0; i < 24 && !GameManager.Actions.IsDodging(owner); i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(GameManager.Actions.IsDodging(owner));
+            if (withCover) { yield break; }
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.Rally));
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(GameManager.Actions.IsDodging(owner));
+            Assert.AreEqual(BroadcastAction.Rally, encounter.ActiveOrder);
+        }
+
+        [UnityTest]
+        public IEnumerator ConfirmedTactic_DesignationForAnotherAllyDoesNotStopSister()
+        {
+            var encounter = CreateTargetLimitEncounter(1, out var knight, out var target, out var veteran, out _, out _);
+            var sister = Actor("Sister", new Vector3(1f, 0.04f, -6f), CharacterBelong.Ally, CharacterFeature.Companion);
+            var controller = sister.gameObject.AddComponent<CompanionController3D>();
+            controller.ConfigureForTest(knight);
+            Set(controller, "groupCombat", encounter);
+            var member = Member(sister, 3);
+            Set(member, "attack", CreateMeleeAttack());
+            Assert.IsTrue(encounter.Register(member));
+            controller.SetAIConfig(CompanionController3DPlayTests.DodgeTactic(fallbackGuard: true));
+            List<FieldOrderReceipt> receipts = new();
+            using System.IDisposable listener = GameManager.Events.OnFieldOrderReceipt.Subscribe(receipts.Add);
+            Assert.IsTrue(encounter.TryIssue(knight, BroadcastAction.DesignateTarget, target.Actor));
+            for (int i = 0; i < 15 && !GameManager.Data.GetDefenseState(sister.Actor.Hash).isGuarding; i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            CollectionAssert.AreEquivalent(new[] { veteran.Actor },
+                OrderRecipients(receipts, BroadcastAction.DesignateTarget, FieldOrderReceiptStatus.Accepted));
+            Assert.AreEqual(BroadcastAction.DesignateTarget, encounter.ActiveOrder);
+            Assert.IsTrue(GameManager.Data.GetDefenseState(sister.Actor.Hash).isGuarding);
+        }
+
+        [UnityTest]
         public IEnumerator OrderReceipt3D_CompletionCanIssueANewRally_WithoutClearingItsVersion()
         {
             Surface("Rally floor", Vector3.down * 0.5f, new Vector3(24f, 1f, 24f), Quaternion.identity);

@@ -122,3 +122,13 @@ MonoBehaviour:
         threshold: 0
         immune: 0
   _onHitStatusEffects: []
+  _weaponActions:
+    lightCombo:
+    - {fileID: 11400000, guid: 1f66e394ebae4352b2a0a981685331dc, type: 2}
+    - {fileID: 11400000, guid: 8ac7d48a7f914a6aa20fb8948a54e2db, type: 2}
+    - {fileID: 11400000, guid: 8a5c9c734b7243509e4b6a66981bc88a, type: 2}
+    heavy: {fileID: 11400000, guid: a8f8e113648d4e3b8707973b23bc53fc, type: 2}
+    technique: {fileID: 11400000, guid: 97c1f09a1d9e4a88b1afc35d69907541, type: 2}
+    guardAttack: {fileID: 11400000, guid: 360ca03cd4e3456c87acca2716860208, type: 2}
+  _coreActions: []
+  _preferWeaponTechnique: 0

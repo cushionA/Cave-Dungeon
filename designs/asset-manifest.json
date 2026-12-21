@@ -2206,5 +2206,125 @@
       "object": "3D combatants/[PLACEHOLDER] Enemy caster"
     },
     "status": "pending"
+  },
+  {
+    "id": "ph-expedition-sword-light3motion",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "ScriptableObject",
+    "description": "弱攻撃3段目の予備動作・攻撃・復帰の時間設定",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionSwordLight3Motion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordLight3.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordLight3",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-sword-heavymotion",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "ScriptableObject",
+    "description": "強攻撃の予備動作・攻撃・復帰の時間設定",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionSwordHeavyMotion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordHeavy.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordHeavy",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-sword-light1",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "ScriptableObject",
+    "description": "弱攻撃・一段の攻撃設定",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordLight1.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordEquipment",
+      "component": "EquipmentDefinition",
+      "property": "_weaponActions.lightCombo.Array.data[0]"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-sword-light2",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "ScriptableObject",
+    "description": "弱攻撃・二段の攻撃設定",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordLight2.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordEquipment",
+      "component": "EquipmentDefinition",
+      "property": "_weaponActions.lightCombo.Array.data[1]"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-sword-light3",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "ScriptableObject",
+    "description": "弱攻撃・三段の攻撃設定",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordLight3.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordEquipment",
+      "component": "EquipmentDefinition",
+      "property": "_weaponActions.lightCombo.Array.data[2]"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-sword-heavy",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "ScriptableObject",
+    "description": "強攻撃の攻撃設定",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordHeavy.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordEquipment",
+      "component": "EquipmentDefinition",
+      "property": "_weaponActions.heavy"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-sword-technique",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "ScriptableObject",
+    "description": "踏み込み斬りの攻撃設定",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordTechnique.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordEquipment",
+      "component": "EquipmentDefinition",
+      "property": "_weaponActions.technique"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-sword-guard",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "ScriptableObject",
+    "description": "ガード攻撃の攻撃設定",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordGuard.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordEquipment",
+      "component": "EquipmentDefinition",
+      "property": "_weaponActions.guardAttack"
+    },
+    "status": "pending"
   }
 ]

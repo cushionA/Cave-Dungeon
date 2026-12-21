@@ -258,6 +258,15 @@ namespace Game.Runtime
         {
             for (int i = 0; i < _tabs.Length; i++) { MarkSelected(_tabs[i], (int)_section == i); }
             _body.Clear();
+            if (_section is Section.Weapons or Section.Cores or Section.Shields)
+            {
+                var technique = new Label(ExpeditionEquipmentDescription.DescribeTechnique(loadout.ResolveTechnique(_knight.Actor)))
+                {
+                    name = "loadout-active-technique", pickingMode = PickingMode.Ignore,
+                };
+                technique.style.whiteSpace = WhiteSpace.Normal;
+                _body.Add(technique);
+            }
             switch (_section)
             {
                 case Section.Weapons:
@@ -530,7 +539,7 @@ namespace Game.Runtime
                 MarkSelected(button, selected);
                 _body.Add(button);
                 _body.Add(new ExpeditionItemDisplay(itemPresentation, category, id, title,
-                    ExpeditionEquipmentDescription.Describe(option)));
+                    ExpeditionEquipmentDescription.Describe(option, loadout)));
                 hasChoices = true;
             }
             if (!hasChoices) { _body.Add(new Label("所持している品がありません") { pickingMode = PickingMode.Ignore }); }

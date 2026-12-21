@@ -141,9 +141,26 @@ namespace Game.Tests.PlayMode
             Assert.IsNotNull(slash);
             Assert.IsNotNull(bolt);
             EquipmentDefinition sword = Gear(EquipSlot.Weapon);
+            var weaponArt = Object.Instantiate(slash);
+            var shieldArt = Object.Instantiate(slash);
+            var coreArt = Object.Instantiate(slash);
+            _assets.Add(weaponArt);
+            _assets.Add(shieldArt);
+            _assets.Add(coreArt);
+            weaponArt.attackName = "踏み込み斬り";
+            weaponArt.mpCost = 5;
+            shieldArt.attackName = "盾打撃";
+            shieldArt.equipmentSource = AttackEquipmentSource.Shield;
+            coreArt.attackName = "コア技";
+            coreArt.chargeTimeMin = 0.25f;
+            coreArt.chargeTimeMax = 1f;
+            coreArt.chargeDamageMultiplier = 2f;
+            SetField(sword, "_weaponActions", new WeaponActions { technique = weaponArt });
             EquipmentDefinition otherWeapon = Gear(EquipSlot.Weapon);
             EquipmentDefinition core = Gear(EquipSlot.Core);
             SetField(core, "_weight", 18);
+            SetField(sword, "_coreActions", new[] { new CoreWeaponActions { core = core,
+                actions = new WeaponActions { technique = coreArt } } });
             EquipmentDefinition shield = Gear(EquipSlot.Shield);
             SetField(shield, "_statModifiers", new EquipmentStatModifiers
             {
@@ -158,6 +175,7 @@ namespace Game.Tests.PlayMode
             shieldVisual.transform.SetParent(knight.transform, false);
             PlayerCombatLoadout3D.ShieldOption shieldOption = Option<PlayerCombatLoadout3D.ShieldOption>(k_Shield, "盾", shield);
             SetField(shieldOption, "visual", shieldVisual);
+            SetField(shieldOption, "technique", shieldArt);
             SetField(loadout, "shields", new[] { shieldOption,
                 Option<PlayerCombatLoadout3D.ShieldOption>(k_UnownedShield, "未取得の盾", Gear(EquipSlot.Shield)) });
             SetField(loadout, "weapons", new[]
@@ -195,7 +213,9 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual("UI", input.currentActionMap.name);
             Assert.IsNull(root.Q<Button>($"loadout-weapon-{k_UnownedWeapon}"));
             Submit(root, $"loadout-weapon-{k_OtherWeapon}");
+            string TechniqueText() => root.Q<Label>("loadout-active-technique")?.text;
             Assert.AreEqual(k_OtherWeapon, loadout.CurrentWeaponId);
+            StringAssert.Contains("なし", TechniqueText());
             Assert.AreSame(otherWeapon, GameManager.Equipment.GetHolder(knight.Actor.Hash).Weapon);
 
             Submit(root, "loadout-weapon-slot-1");
@@ -207,6 +227,8 @@ namespace Game.Tests.PlayMode
             Assert.AreSame(sword, GameManager.Equipment.GetHolder(knight.Actor.Hash).Weapon);
 
             Assert.IsFalse(shieldVisual.activeSelf);
+            StringAssert.Contains("踏み込み斬り", TechniqueText());
+            StringAssert.Contains("MP 5", TechniqueText());
             float unarmedCut = GameManager.Data.GetCombatStats(knight.Actor.Hash).guardStats.slashCut;
             Submit(root, "loadout-tab-shields");
             Assert.IsNull(root.Q<Button>($"loadout-shield-{k_UnownedShield}"));
@@ -214,7 +236,9 @@ namespace Game.Tests.PlayMode
             Assert.AreSame(shield, GameManager.Equipment.GetHolder(knight.Actor.Hash).Shield);
             Assert.AreEqual(0.75f, GameManager.Data.GetCombatStats(knight.Actor.Hash).guardStats.slashCut);
             Assert.IsTrue(shieldVisual.activeSelf);
+            StringAssert.Contains("盾打撃", TechniqueText());
             Submit(root, "loadout-shield-clear");
+            StringAssert.Contains("踏み込み斬り", TechniqueText());
             Assert.IsNull(GameManager.Equipment.GetHolder(knight.Actor.Hash).Shield);
             Assert.AreEqual(unarmedCut, GameManager.Data.GetCombatStats(knight.Actor.Hash).guardStats.slashCut);
             Assert.IsFalse(shieldVisual.activeSelf);
@@ -222,6 +246,8 @@ namespace Game.Tests.PlayMode
             Submit(root, "loadout-tab-cores");
             Submit(root, $"loadout-core-{k_Core}");
             Assert.AreEqual(k_Core, loadout.CurrentCoreId);
+            StringAssert.Contains("コア技", TechniqueText());
+            StringAssert.Contains("溜め可", TechniqueText());
             Assert.AreSame(core, GameManager.Equipment.GetHolder(knight.Actor.Hash).Core);
 
             Submit(root, "loadout-tab-magic");
@@ -452,9 +478,9 @@ namespace Game.Tests.PlayMode
             AssertStamina(103f, 7f, 40f);
             Submit(root, "loadout-close");
 
-            knight.RecoverPlayerStamina(0.1f, dodging: false);
+            knight.RecoverStamina(0.1f, dodging: false);
             AssertStamina(103f, 7f, 40f);
-            knight.RecoverPlayerStamina(2f, dodging: false);
+            knight.RecoverStamina(2f, dodging: false);
             AssertStamina(103f, 7f, 47f);
 
             EquipmentDefinition core = Gear(EquipSlot.Core);

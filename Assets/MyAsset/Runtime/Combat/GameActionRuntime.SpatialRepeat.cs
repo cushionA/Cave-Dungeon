@@ -38,7 +38,16 @@ namespace Game.Runtime
         private void BeginSpatialRepeat(CharacterActor3D owner, in ActionExecution current, CombatExecution combat,
             in AttackContext context)
         {
-            if (!combat.attack.repeatHits.IsEnabled) { return; }
+            // 有効時間中に踏み込む近接技は、初回の判定が届かなくても移動中に接触できる。
+            // 単発技の上限は従来どおり一回。静止した攻撃や溜め中には判定を追加しない。
+            if (!combat.attack.repeatHits.IsEnabled)
+            {
+                ref readonly ActionDefinitionSnapshot motion = ref current.definition;
+                if (combat.attack3D.shape != AttackShape3D.Melee || combat.multiLockRange > 0f
+                    || motion.movementUsesInput || motion.moveSpeed <= 0f || motion.moveDuration <= 0f
+                    || motion.moveStartTime >= motion.anticipationDuration + motion.activeDuration
+                    || motion.moveStartTime + motion.moveDuration <= current.elapsed) { return; }
+            }
 
             bool ground = combat.attack3D.shape == AttackShape3D.GroundArea;
             int targetLimit = ground ? int.MaxValue : combat.multiLockRange > 0f ? combat.multiLockTargets.Count : 1;
@@ -82,6 +91,16 @@ namespace Game.Runtime
                     }
 
                     if (current.phaseElapsed <= combat.repeat3D.sampledPhaseTime) { continue; }
+                    if (!combat.attack.repeatHits.IsEnabled)
+                    {
+                        float stepEnd = current.definition.moveStartTime + current.definition.moveDuration;
+                        if (current.definition.anticipationDuration + combat.repeat3D.sampledPhaseTime >= stepEnd)
+                        {
+                            EndSpatialRepeat(instanceId, combat);
+                            continue;
+                        }
+                        if (current.elapsed <= current.definition.moveStartTime) { continue; }
+                    }
                     combat.repeat3D.sampledPhaseTime = current.phaseElapsed;
                     if (!transformsCurrent) { Physics.SyncTransforms(); }
 
