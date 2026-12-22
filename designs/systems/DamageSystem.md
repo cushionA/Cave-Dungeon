@@ -171,9 +171,9 @@ static int ComputeTotalDamage(DamageData data, ref CharacterDefStatus defStatus,
 | 麻痺 | 発症・失効を記録できる。固有の行動失敗判定は未接続 |
 | 暗闇 | 発症・失効を記録できる。固有の視界・命中補正は未接続 |
 | 呪い | 発症・失効を記録できる。固有の能力値・被ダメージ補正は未接続 |
-| 混乱 | 発症・失効を記録できる。固有の攻撃対象・陣営変更は未接続 |
+| 混乱 | [惑わしのコア](ConfusionMagic.md) で敵雑兵だけを一時的に味方化する。敵の狙いと攻撃判定が切り替わり、失効・解除で元に戻る |
 
-後ろの4効果は同じ近接攻撃の命中先とダメージ、操作制限と補正値を比較する。発動率・倍率・対象変更条件は未決定。AIの視認や対象選択に固有処理がないことはコードを照合した結果である。
+麻痺・暗闇・呪いは近接攻撃の命中先とダメージ、操作制限と補正値を比較している。発動率や倍率の設定は未決定。混乱は騎士に使っても操作と陣営は変わらない。
 
 ### 2D版と同じ部分・変わった部分
 
@@ -181,7 +181,7 @@ static int ComputeTotalDamage(DamageData data, ref CharacterDefStatus defStatus,
 
 - 3DではMND成長を発症閾値に反映し、遠征シーンの周期ダメージでシスターのMPバリアを参照する。
 - 2Dの [ActionCatalog](https://github.com/cushionA/Cave-Dungeon/blob/5dc9fc85dd44431edbf7262812aeffff4181ffc3/Assets/MyAsset/Runtime/Combat/ActionCatalog.cs#L217) も飛翔体の有無で詠唱を分類していた。今回の変更で「沈黙中は魔法使用不可」という[共通仕様](Common_Section1.md)に合わせた。
-- [混乱の専用処理](../../Assets/MyAsset/Core/AI/Confusion/ConfusionEffectProcessor.cs) は両版にある。2Dの敵・仲間AIには解除通知の購読があった。状態異常の発症からこの処理を起動する経路は両版とも確認できず、3D遠征での対象変更も未接続。
+- [混乱の専用処理](../../Assets/MyAsset/Core/AI/Confusion/ConfusionEffectProcessor.cs) は両版にある。2Dの敵・仲間AIには解除通知の購読があった。比較時点では状態異常の発症から専用処理を起動する経路が両版とも確認できなかった。3D遠征では共通ストアの発症と解除を戦闘所属に接続し、専用処理による二重の時間管理を避けた。
 
 **確認用のPlayModeテスト**
 

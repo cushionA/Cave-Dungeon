@@ -18,6 +18,8 @@ namespace Game.Runtime
         [SerializeField] private CharacterActor3D knight;
         [SerializeField] private EncounterCombat3D groupCombat;
         [SerializeField] private CompanionAIConfig tactics;
+        [SerializeField, Tooltip("モード遷移の条件を固定して決定表で判断する。手動指定と号令はどちらの方式でも優先する。")]
+        private bool useDecisionTable;
         [SerializeField, Tooltip("遠征スロットに確定戦術を保存する仲間の固定ID。空欄の仲間は配置設定を使います。")]
         private string persistentAiId;
         [SerializeField] private AttackInfo[] attacks = Array.Empty<AttackInfo>();
@@ -73,6 +75,8 @@ namespace Game.Runtime
         public bool IsCooperating => _actor != null && _actor.Actor == _owner && _cast != 0
             && _actions.Execution.TryGetInstance(_cast, out _);
         public int ActiveModeIndex => _tactics?.ActiveModeIndex ?? 0;
+        public ModeDecisionInput SaveLastModeInput() => _tactics?.DecisionTable?.SaveLastInput();
+        public bool ModeDecisionTimedOut => _tactics?.DecisionTable?.TimedOut == true;
         public float CooperationCooldownRemaining
         {
             get
@@ -419,13 +423,15 @@ namespace Game.Runtime
             _groupWasDriving = groupDriving;
             if (groupDriving)
             {
+                // 行動は遭遇側に任せる。怯み・号令・連携で戦術評価が止まっても提案の期限は進める。
+                _tactics.AdvanceModeClock();
                 StopLever();
                 return;
             }
             if (_mp.IsVanished || _actor.Motor.IsFinishingEncounterJump)
             {
                 StopLever();
-                _tactics.SkipEvaluation();
+                _tactics.AdvanceModeClock();
                 return;
             }
 
@@ -436,7 +442,7 @@ namespace Game.Runtime
             if (rally) { StopLever(); }
             if (TryContinueLeverJump(movementBlocked, delta))
             {
-                _tactics.SkipEvaluation();
+                _tactics.AdvanceModeClock();
                 return;
             }
             int orderMode = 0;
@@ -492,7 +498,11 @@ namespace Game.Runtime
         private bool BindActor()
         {
             ActorRef actor = _actor.Actor;
-            if (_owner == actor && actor.IsValid && _actor.IsAlive && ReferenceEquals(_actions, GameManager.Actions)) { return true; }
+            if (_owner == actor && actor.IsValid && _actor.IsAlive && ReferenceEquals(_actions, GameManager.Actions))
+            {
+                _tactics.SetDecisionTable(useDecisionTable);
+                return true;
+            }
             ReleaseActor();
             if (!actor.IsValid || !_actor.IsAlive || GameManager.Actions == null) { return false; }
             SynchronizeSavedAIConfig();
@@ -503,6 +513,7 @@ namespace Game.Runtime
             _mp.OnReturn += RestorePresentation;
             _tactics = new CompanionTactics3D(_actor, knight, _actions, attacks, sightRange, obstructionLayers,
                 followDistance, explosiveShot, explosiveProps, levers);
+            _tactics.SetDecisionTable(useDecisionTable);
             _tactics.SetConfig(tactics);
             _freeCast = _actions.RegisterCooperationCast(CastDefinition(0), cooperationCastPose);
             _paidCast = _actions.RegisterCooperationCast(CastDefinition(cooperationMpCost), cooperationCastPose);

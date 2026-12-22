@@ -2,6 +2,7 @@ using Game.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace Game.Runtime
 {
@@ -61,6 +62,14 @@ namespace Game.Runtime
         }
 
         internal static bool IsDodgeTap(double duration) => duration >= 0 && duration < k_DodgeTapSeconds;
+
+        private bool IsSprintHeld()
+        {
+            return _dodgeButton != null && _dodgeButton.device.added && _dodgeButton.isPressed
+                && ReferenceEquals(_sprint.activeControl, _dodgeButton)
+                && InputState.currentTime - _dodgePressedAt >= k_DodgeTapSeconds
+                && TryGetDodgeOwner(out ActorRef owner) && owner == _dodgePressOwner;
+        }
 
         private bool TryGetDodgeOwner(out ActorRef owner)
         {

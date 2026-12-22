@@ -41,6 +41,14 @@ Section: 1 — MVP
 
 接地中は Shift／パッドの左スティック押し込みを短く押して離すと回避する。移動入力があればカメラ基準の入力方向へ、入力がなければ騎士の正面へ進む。スタミナ消費・無敵時間・速度は共通の回避行動を使い、壁や地面との接触は3Dモーターが処理する。[3D回避入力](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs) [3Dモーター](../../Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs)
 
+同じボタンを0.25秒以上押して地上を移動すると疾走する。遅延・加速を含むモーターの速度に `MoveParams.sprintSpeedMultiplier` を掛け、毎固定更新に `sprintStaminaPerSecond` の時間分を消費する。未設定なら倍率1.6、毎秒10。壁で進めなくても地上で移動入力が続けば消費する。移動入力なし、ガード、移動不能、回避、踏み込み、空中では消費せず、スタミナが尽きたらボタンを押し直す。入力の所有者・マップ切替をまたいで長押しも短押しも持ち越さない。[共通の消費計算](../../Assets/MyAsset/Core/Movement/GroundMovementLogic.cs)
+
+地上で走った直後、進行方向へ跳ぶと助走の速度を引き継ぐ。方向転換すると前方成分に応じて加速が弱まり、静止か反転で消える。跳躍の高さと消費は通常ジャンプと同じで、踏切時に消費するスタミナはジャンプの分だけ。壁蹴りと遭遇リンクの速度は個別の設定を使う。[助走と空中の挙動](../../Assets/MyAsset/Runtime/Character/CharacterMotor3D.Player.cs)・[鉱山の外周で通常と助走を試す](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.PassageSafety.cs)
+
+空中の近接弱攻撃は、装備した技の `airHangDuration` の間、`airHangGravityScale` で重力を調整する。`aerialMoveDirection` の X は攻撃開始時の前方、Y は鉛直方向の初速を示す。移動速度は技の設定を使い、速度未設定なら `aerialMoveSpeedDefault` を使う。方向がゼロならその場で滞空する。空中で始めた弱攻撃は一連の連撃が終わると、着地まで新たな初段を出せない。
+
+空中の近接強攻撃は溜めずに前方へ落下する。`divingForwardSpeed` と `divingGravityMultiplier` に従い、接地と予備動作の両方が完了した時に通常の近接判定を一度行う。着地硬直 `divingLandingRecoveryDuration` は同じ行動グループに属し、着地前に中断された場合は命中判定も硬直も発生しない。どちらの空中攻撃も地上の踏み込みを再開しない。ガード攻撃、装備の固有技、魔法、弩は各自の入力経路を保つ。[入力から攻撃までの試験](../../Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Movement.cs)
+
 3Dプレイヤーのスタミナは共通の固定更新で回復する。消費後は能力値の回復待ち時間を使い、枯渇時はキャラクター設定の枯渇ペナルティを使う。回避中は自然回復を止め、回復は現在の最大値まで行う。[3Dスタミナ回復](../../Assets/MyAsset/Runtime/Character/CharacterActor3D.cs)
 
 試作シーンでは左クリックまたはパッドのX／□で剣を振る。騎士と敵は `CharacterActor3D` として `GameManager` の共通個体台帳に登録される。剣は攻撃の有効フレームに前方の3D範囲を調べる。橋の敵術師は予備動作中に橋の高さで攻撃半径を円表示し、有効フレームに同じ床の範囲内に立つ敵対個体へダメージを与える。

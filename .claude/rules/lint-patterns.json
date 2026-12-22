@@ -458,6 +458,18 @@
       "source": "https://github.com/cushionA/Cave-Dungeon/issues/270"
     },
     {
+      "id": "CS-DATA-002",
+      "severity": "error",
+      "language": ["cs"],
+      "scope": ["Assets/MyAsset/**", "Assets/Integration/**"],
+      "exclude": ["Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs"],
+      "pattern": "\\bSoACharaDataStorage\\b",
+      "code_only": true,
+      "message": "生成ストレージを直接使うと、借用中の行移動と解放後のアクセスを防げません。",
+      "hint": "SoACharaDataDic のアクセサまたは BorrowObservedActors を使ってください。",
+      "source": "https://github.com/cushionA/Cave-Dungeon/issues/334"
+    },
+    {
       "id": "CS-LIFECYCLE-FAKENULL-001",
       "severity": "warning",
       "language": ["cs"],

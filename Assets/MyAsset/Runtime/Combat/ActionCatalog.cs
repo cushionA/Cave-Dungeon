@@ -27,6 +27,7 @@ namespace Game.Runtime
             private readonly MagicDefinition _magic;
 
             public Element AttackElement => _attack.attackElement;
+            public MagicType MagicType => _magic.magicType;
 
             public Entry(ActionDefinitionData definition, MotionPresentationData presentation,
                 AttackExecutionSettings attackSettings = default, AttackMotionData attack = default,
@@ -53,6 +54,7 @@ namespace Game.Runtime
                 this.authoredAttributeScaling = authoredAttributeScaling;
                 attack.equipmentStatusEffects = CaptureEquipmentEffects(attack.equipmentStatusEffects);
                 magic.equipmentStatusEffects = CaptureEquipmentEffects(magic.equipmentStatusEffects);
+                magic.additionalShots = Copy(magic.additionalShots);
                 _attack = attack;
                 _magic = magic;
             }
@@ -74,12 +76,12 @@ namespace Game.Runtime
             {
                 MagicDefinition packet = _magic;
                 packet.statusEffects = Copy(_magic.statusEffects);
+                packet.additionalShots = Copy(_magic.additionalShots);
                 return packet;
             }
 
-            private static StatusEffectApplicationData[] Copy(StatusEffectApplicationData[] values)
-                => values != null && values.Length > 0 ? (StatusEffectApplicationData[])values.Clone()
-                    : Array.Empty<StatusEffectApplicationData>();
+            private static T[] Copy<T>(T[] values)
+                => values != null && values.Length > 0 ? (T[])values.Clone() : Array.Empty<T>();
 
             private static IReadOnlyList<StatusEffectApplicationData> CaptureEquipmentEffects(
                 IReadOnlyList<StatusEffectApplicationData> values)
@@ -102,6 +104,7 @@ namespace Game.Runtime
         {
             public readonly UnityEngine.ScriptableObject source;
             public int owners;
+            public int landingSource;
             public Registration(UnityEngine.ScriptableObject source) => this.source = source;
         }
 
@@ -230,7 +233,13 @@ namespace Game.Runtime
             {
                 Registration registration = _registrations[id];
                 if (--registration.owners != 0) { continue; }
-                if (registration.source is ActionDefinition action) { _actions.Remove(action); }
+                if (registration.landingSource != 0) { _landingRecovery.Remove(registration.landingSource); }
+                else if (registration.source is ActionDefinition action)
+                {
+                    ActionVariant variant = _entries[id].variant;
+                    if (variant == ActionVariant.Default) { _actions.Remove(action); }
+                    else { _variants.Remove((action, variant)); }
+                }
                 else { _motions.Remove((MotionDefinition)registration.source); }
                 _registrations.Remove(id);
                 _entries.Remove(id);
@@ -318,12 +327,16 @@ namespace Game.Runtime
                 projectilePrefab = attack.projectileInfo.projectilePrefab,
                 projectilePrefabGuid = attack.projectileInfo.ProjectilePrefabGuid,
                 groundImpactRange = attack.projectileInfo.groundImpactRange,
+                additionalShots = attack.projectileInfo.additionalShots,
                 bulletProfile = new BulletProfile
                 {
                     moveType = attack.projectileInfo.trajectory, speed = attack.projectileInfo.speed,
                     lifeTime = attack.projectileInfo.lifetime, hitLimit = Math.Max(1, attack.projectileInfo.pierceCount + 1),
                     explodeRadius = attack.projectileInfo.aoeRadius, homingStrength = attack.projectileInfo.homingStrength,
                     homingSearchRadius3D = attack.projectileInfo.homingSearchRadius3D,
+                    appearDelay = attack.projectileInfo.appearDelay,
+                    moveStartDelay = attack.projectileInfo.moveStartDelay,
+                    spawnAtTarget = attack.projectileInfo.spawnAtTarget,
                     features = attack.projectileInfo.aoeRadius > 0f ? BulletFeature.Explode : BulletFeature.None,
                 },
             };
@@ -335,31 +348,49 @@ namespace Game.Runtime
                 authoredAttributeScaling: attack.attributeScaling);
         }
 
-        public int Register(ActionDefinition asset, ActionVariant variant)
+        public int Register(ActionDefinition asset, ActionVariant variant, ActorRef owner = default)
         {
-            if (!Enum.IsDefined(typeof(ActionVariant), variant)) { throw new ArgumentOutOfRangeException(nameof(variant)); }
-            int source = Register(asset);
+            if (variant is not (ActionVariant.Default or ActionVariant.Aerial or ActionVariant.Diving))
+            {
+                throw new ArgumentOutOfRangeException(nameof(variant));
+            }
+            int source = Register(asset, owner);
             if (variant == ActionVariant.Default) { return source; }
-            if (_variants.TryGetValue((asset, variant), out int existing)) { return existing; }
+            if (_variants.TryGetValue((asset, variant), out int existing))
+            {
+                Retain(owner, existing);
+                return existing;
+            }
             Entry original = _entries[source];
             ActionDefinitionData data = original.definition.ToData();
             data.id = 0;
             data.gameplay |= ActionGameplayFlags.Move;
+            if (original.attack3D.shape == AttackShape3D.Melee) { data.resources |= ActionResources.HorizontalMovement; }
             if (variant == ActionVariant.Diving)
             {
                 data.endMode = ActionEndMode.Manual;
+                // 地上の強攻撃から独立した派生。溜めの解放ではなく接地が終端になる。
+                data.chargeTimeMin = 0f;
+                data.chargeTimeMax = 0f;
+                data.chargeDamageMultiplier = 1f;
                 data.resources |= ActionResources.HorizontalMovement | ActionResources.VerticalMovement | ActionResources.Hands;
             }
             int id = _execution.RegisterDefinition(data);
             data.id = id;
             _entries.Add(id, original.WithDefinition(data, variant));
             _variants.Add((asset, variant), id);
+            _registrations.Add(id, new Registration(asset));
+            Retain(owner, id);
             return id;
         }
 
-        public int RegisterLandingRecovery(int sourceDefinition)
+        public int RegisterLandingRecovery(int sourceDefinition, ActorRef owner = default)
         {
-            if (_landingRecovery.TryGetValue(sourceDefinition, out int existing)) { return existing; }
+            if (_landingRecovery.TryGetValue(sourceDefinition, out int existing))
+            {
+                Retain(owner, existing);
+                return existing;
+            }
             Entry source = _entries[sourceDefinition];
             ActionDefinitionData data = new ActionDefinitionData
             {
@@ -372,6 +403,8 @@ namespace Game.Runtime
             data.id = id;
             _entries.Add(id, new Entry(data, source.presentation));
             _landingRecovery.Add(sourceDefinition, id);
+            _registrations.Add(id, new Registration(_registrations[sourceDefinition].source) { landingSource = sourceDefinition });
+            Retain(owner, id);
             return id;
         }
 
@@ -437,7 +470,7 @@ namespace Game.Runtime
                 throw new ArgumentException("Invalid attack timing, damage or movement settings.", nameof(attack));
             }
             ProjectileInfo projectile = attack.projectileInfo;
-            ValidateAttack3D(attack.attack3D, projectile, attack.magicType);
+            ValidateAttack3D(attack, projectile);
             HitRepeatSettings repeat = attack.repeatHits;
             if (repeat.maxHitsPerTarget < 0 || !NonNegative(repeat.interval)
                 || (repeat.maxHitsPerTarget > 1 && (repeat.interval <= 0f || projectile.hasProjectile)))
@@ -450,26 +483,45 @@ namespace Game.Runtime
                 throw new ArgumentException("Multi-lock requires hostile targets and a contact attack or directional projectile.", nameof(attack));
             }
             if (projectile.hasProjectile && (!NonNegative(projectile.speed) || !NonNegative(projectile.lifetime)
-                || !NonNegative(projectile.aoeRadius) || !NonNegative(projectile.homingStrength)
+                || !NonNegative(projectile.aoeRadius) || !Finite(projectile.aoeRadius * projectile.aoeRadius)
+                || !NonNegative(projectile.homingStrength)
                 || !NonNegative(projectile.homingSearchRadius3D)
+                || !NonNegative(projectile.appearDelay) || !NonNegative(projectile.moveStartDelay)
                 || !NonNegative(projectile.groundImpactRange)
                 || (projectile.groundImpactRange > 0f && (projectile.speed <= 0f
-                    || projectile.aoeRadius <= 0f || projectile.projectileCount > 1))
+                    || projectile.aoeRadius <= 0f || projectile.projectileCount > 1 || projectile.pierceCount != 0))
                 || !NonNegative(projectile.spreadAngle) || projectile.spreadAngle > 360f
                 || projectile.pierceCount < 0 || projectile.pierceCount == int.MaxValue || projectile.projectileCount < 0
                 || !Enum.IsDefined(typeof(BulletMoveType), projectile.trajectory)))
             {
                 throw new ArgumentException("Invalid projectile settings.", nameof(attack));
             }
+            if (projectile.hasProjectile && projectile.additionalShots is { Length: > 0 })
+            {
+                if (projectile.groundImpactRange > 0f)
+                {
+                    throw new ArgumentException("Ground impact requires a single projectile.", nameof(attack));
+                }
+                foreach (BulletProfile shot in projectile.additionalShots)
+                {
+                    if (!shot.IsValidFlight3D() || shot.homingStrength < 0f || shot.features != BulletFeature.None
+                        || (shot.explodeRadius > 0f && attack.magicType != MagicType.Attack))
+                    {
+                        throw new ArgumentException("Invalid additional projectile settings.", nameof(attack));
+                    }
+                }
+            }
         }
 
-        private static void ValidateAttack3D(in AttackProfile3D attack, in ProjectileInfo projectile, MagicType type)
+        private static void ValidateAttack3D(AttackInfo definition, in ProjectileInfo projectile)
         {
+            AttackProfile3D attack = definition.attack3D;
             if (attack.shape == AttackShape3D.None) { return; }
             bool finiteCenter = Finite(attack.localCenter.x) && Finite(attack.localCenter.y)
                 && Finite(attack.localCenter.z);
             bool straight = projectile.trajectory == BulletMoveType.Straight;
-            bool directProjectile = projectile.aoeRadius == 0f && projectile.groundImpactRange == 0f
+            bool directProjectile = projectile.groundImpactRange == 0f
+                && (projectile.aoeRadius == 0f || definition.magicType == MagicType.Attack)
                 && (straight || projectile.trajectory == BulletMoveType.Homing);
             bool groundProjectile = straight && Positive(projectile.aoeRadius) && Positive(projectile.groundImpactRange);
             bool valid = attack.shape switch
@@ -479,12 +531,16 @@ namespace Game.Runtime
                 AttackShape3D.GroundArea => Positive(attack.radius),
                 AttackShape3D.Projectile => finiteCenter && Positive(attack.projectileRadius)
                     && projectile.hasProjectile && Positive(projectile.speed) && Positive(projectile.lifetime)
-                    && projectile.pierceCount == 0 && (directProjectile || groundProjectile),
+                    && (directProjectile || groundProjectile),
                 _ => false,
             };
-            if (!valid || type != MagicType.Attack)
+            bool supported = attack.shape == AttackShape3D.Projectile
+                ? ProjectileManager3D.SupportsImpact(definition.magicType, definition.healAmount,
+                    definition.statusEffects is { Length: > 0 }, groundProjectile)
+                : definition.magicType == MagicType.Attack;
+            if (!valid || !supported)
             {
-                throw new ArgumentException("3D attacks require a valid damage shape.", nameof(attack));
+                throw new ArgumentException("3D attacks require a valid shape and impact effect.", nameof(attack));
             }
         }
 

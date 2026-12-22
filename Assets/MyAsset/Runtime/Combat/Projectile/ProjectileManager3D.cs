@@ -70,10 +70,17 @@ namespace Game.Runtime
             public Vector3 position;
             public Vector3 direction;
             public float elapsed;
-            public float delay;
+            public float appearRemaining;
+            public float moveStartRemaining;
+            public bool IsWaiting => appearRemaining > 0f || moveStartRemaining > 0f;
+            public bool partOfVolley;
+            public int remainingHits;
+            public HashSet<ActorRef> hitActors;
             public bool active;
             public AttackProfile3D shape;
             public BulletProfile profile;
+            public MagicType magicType;
+            public int healAmount;
             public AttackMotionData attack;
             public AttackContext context;
             public ActorRef assignedTarget;
@@ -106,17 +113,22 @@ namespace Game.Runtime
             public readonly Vector3 direction;
             public readonly AttackProfile3D shape;
             public readonly AttackContext context;
+            public readonly MagicType magicType;
+            public readonly HashSet<ActorRef> hitActors;
             public readonly ActorRef assignedTarget;
             public readonly ActorRef reflectedFrom;
 
             public ContactTrace(PhysicsScene world, Vector3 position, Vector3 direction, in AttackProfile3D shape,
-                in AttackContext context, ActorRef assignedTarget = default, ActorRef reflectedFrom = default)
+                in AttackContext context, ActorRef assignedTarget = default, ActorRef reflectedFrom = default,
+                MagicType magicType = MagicType.Attack, HashSet<ActorRef> hitActors = null)
             {
                 this.world = world;
                 this.position = position;
                 this.direction = direction;
                 this.shape = shape;
                 this.context = context;
+                this.magicType = magicType;
+                this.hitActors = hitActors;
                 this.assignedTarget = assignedTarget;
                 this.reflectedFrom = reflectedFrom;
             }
@@ -136,6 +148,18 @@ namespace Game.Runtime
 
         public int InitOrder => k_InitOrder;
         public int ActiveCount => _active.Count;
+
+        internal bool IsLaunchingVolley(ActorRef owner)
+        {
+            foreach (Shot shot in _active)
+            {
+                if (shot.partOfVolley && shot.IsWaiting && shot.context.Owner == owner && CanSimulate(shot))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
 
         void IGameSubManager.Initialize(SoACharaDataDic data, GameEvents events) => _data = data;
 
@@ -178,9 +202,12 @@ namespace Game.Runtime
 
         internal void SpawnSpread(Scene scene, Vector3 position, Vector3 direction, float spreadAngle,
             in AttackProfile3D shape, in MagicDefinition magic, in AttackMotionData attack,
-            in AttackContext context, ActorRef explicitTarget, ExplosiveContact explosiveContact)
+            in AttackContext context, ActorRef explicitTarget, ExplosiveContact explosiveContact,
+            bool multiLock = false, bool targetLost = false)
         {
-            int count = magic.bulletCount;
+            // マルチロックは扇状の基本弾を各標的1発に置き換える。追加設定は標的ごとに1組。
+            int count = multiLock ? 1 : magic.bulletCount;
+            if (targetLost && !magic.bulletProfile.spawnAtTarget) { count = 0; }
             float firstOffset = 0f;
             float angleStep = 0f;
             if (count > 1)
@@ -203,10 +230,33 @@ namespace Game.Runtime
                 Vector3 heading = offset == 0f ? direction : Quaternion.AngleAxis(offset, Vector3.up) * direction;
                 if (!Spawn(scene, position, heading, shape, magic, attack, context, explicitTarget, explosiveContact))
                 {
-                    break;
+                    return;
+                }
+            }
+
+            if (magic.additionalShots == null) { return; }
+            foreach (BulletProfile profile in magic.additionalShots)
+            {
+                if (targetLost && !profile.spawnAtTarget) { continue; }
+                MagicDefinition extra = magic;
+                extra.bulletProfile = profile;
+                Vector3 heading = profile.spreadAngle == 0f
+                    ? direction : Quaternion.AngleAxis(profile.spreadAngle, Vector3.up) * direction;
+                if (!Spawn(scene, position, heading, shape, extra, attack, context, explicitTarget, explosiveContact))
+                {
+                    return;
                 }
             }
         }
+
+        internal static bool SupportsImpact(MagicType type, int healAmount, bool hasEffects, bool groundImpact)
+            => type switch
+            {
+                MagicType.Attack => true,
+                MagicType.Recover => !groundImpact && healAmount > 0,
+                MagicType.Support => !groundImpact && hasEffects,
+                _ => false,
+            };
 
         private Shot CreateShot(Scene scene, Vector3 position, Vector3 direction, in AttackProfile3D shape,
             in MagicDefinition magic, in AttackMotionData attack, in AttackContext context, ActorRef explicitTarget,
@@ -215,13 +265,9 @@ namespace Game.Runtime
             BulletProfile profile = magic.bulletProfile;
             if (_data == null || !isActiveAndEnabled || _isClearing || !scene.isLoaded
                 || !IsFinite(position) || !IsFinite(direction) || !float.IsFinite(direction.sqrMagnitude)
-                || !PositiveFinite(shape.projectileRadius) || !PositiveFinite(profile.speed)
-                || !PositiveFinite(profile.lifeTime) || (profile.moveType != BulletMoveType.Straight
-                    && profile.moveType != BulletMoveType.Homing)
-                || !float.IsFinite(profile.spawnDelay) || !float.IsFinite(profile.acceleration)
-                || !float.IsFinite(profile.homingStrength) || !float.IsFinite(profile.homingAcceleration)
-                || !float.IsFinite(profile.homingSearchRadius3D) || profile.homingSearchRadius3D < 0f
-                || magic.magicType != MagicType.Attack
+                || !PositiveFinite(shape.projectileRadius) || !profile.IsValidFlight3D()
+                || !SupportsImpact(magic.magicType, magic.healAmount, context.HasStatusEffects, groundImpact.HasValue)
+                || (explicitTarget == context.Owner && magic.magicType == MagicType.Attack)
                 || !context.IsCaptured || GameManager.Actors == null || !GameManager.Actors.IsCurrent(context.Owner))
             {
                 return null;
@@ -244,9 +290,15 @@ namespace Game.Runtime
                 world = world,
                 position = position,
                 direction = heading,
-                delay = Mathf.Max(0f, profile.spawnDelay),
+                appearRemaining = profile.appearDelay,
+                moveStartRemaining = profile.moveStartDelay,
+                partOfVolley = attack.actionInstanceId != 0
+                    && (magic.bulletCount > 1 || magic.additionalShots is { Length: > 0 }),
                 shape = shape,
                 profile = profile,
+                magicType = magic.magicType,
+                healAmount = magic.healAmount,
+                remainingHits = Math.Max(1, profile.hitLimit),
                 attack = attack,
                 context = context,
                 assignedTarget = explicitTarget,
@@ -254,12 +306,20 @@ namespace Game.Runtime
                 shooterLayerMask = 1 << owner.Body.gameObject.layer,
                 groundImpact = groundImpact,
             };
-            if (explicitTarget.IsValid && GetTarget(shot, explicitTarget) == null)
+            if (explicitTarget.IsValid)
             {
-                if (!groundImpact.HasValue) { return null; }
-                shot.explicitTarget = default;
+                CharacterActor3D target = GetTarget(shot, explicitTarget);
+                if (target == null)
+                {
+                    if (!groundImpact.HasValue && !profile.spawnAtTarget) { return null; }
+                    shot.explicitTarget = default;
+                }
+                else if (profile.spawnAtTarget)
+                {
+                    shot.position = target.Body.bounds.center;
+                }
             }
-            if (!groundImpact.HasValue && explicitTarget.IsValid && attack.actionInstanceId != 0
+            if (magic.magicType == MagicType.Attack && !groundImpact.HasValue && explicitTarget.IsValid && attack.actionInstanceId != 0
                 && context.Belong == CharacterBelong.Enemy)
             {
                 shot.obstructionRecipient = EncounterCombat3D.CaptureProjectileObstructionRecipient(owner);
@@ -279,7 +339,7 @@ namespace Game.Runtime
             _spatial.Invalidate();
             try
             {
-                if (shot.delay == 0f) { ShowProjectile(shot); }
+                if (shot.appearRemaining == 0f) { ShowProjectile(shot); }
             }
             catch
             {
@@ -327,7 +387,7 @@ namespace Game.Runtime
             {
                 foreach (Shot shot in _nearby)
                 {
-                    if (!CanSimulate(shot) || shot.delay > 0f
+                    if (!CanSimulate(shot) || shot.IsWaiting || shot.magicType != MagicType.Attack
                         || !AttackTargetRules.CanAffect(shot.context.Owner, shot.context.Belong,
                             target, faction, AttackTargetRelation.Hostile)) { continue; }
                     if ((shot.groundImpact.HasValue || MatchesShotTarget(shot.context.Owner, shot.assignedTarget,
@@ -352,8 +412,9 @@ namespace Game.Runtime
             {
                 foreach (Shot shot in _nearby)
                 {
-                    if (shot.suppressLockWarning || shot.explicitTarget != target || !CanSimulate(shot)
-                        || shot.delay > 0f || shot.Speed <= 0f) { continue; }
+                    if (shot.magicType != MagicType.Attack || shot.suppressLockWarning
+                        || shot.explicitTarget != target || !CanSimulate(shot)
+                        || shot.IsWaiting || shot.Speed <= 0f) { continue; }
                     if (!MatchesShotTarget(shot.context.Owner, shot.assignedTarget, shot.reflectedFrom, target)
                         || !IsSpatialTargetEligible(shot, target, motion)) { continue; }
 
@@ -398,13 +459,12 @@ namespace Game.Runtime
                         }
                     }
 
-                    float delay = Mathf.Min(deltaTime, shot.delay);
-                    shot.delay -= delay;
-                    if (shot.delay > 0f) { continue; }
+                    float flightTime = deltaTime;
+                    if (shot.IsWaiting && !PrepareLaunch(shot, targetCenter, ref flightTime)) { continue; }
                     if (!shot.visual.activeSelf) { ShowProjectile(shot); }
                     if (!CanSimulate(shot)) { Retire(shot); continue; }
                     float remaining = shot.profile.lifeTime - shot.elapsed;
-                    float duration = Mathf.Min(deltaTime - delay, remaining);
+                    float duration = Mathf.Min(flightTime, remaining);
                     if (duration <= 0f) { continue; }
                     Advance(shot, targetCenter ?? ResolveAutomaticHomingTarget(shot), duration);
                     shot.elapsed += duration;
@@ -416,6 +476,35 @@ namespace Game.Runtime
                 _tick.Clear();
                 _isTicking = false;
             }
+        }
+
+        private bool PrepareLaunch(Shot shot, Vector3? targetCenter, ref float flightTime)
+        {
+            // 受理済みの弾は行動が終わっても残す。射手の世代を参照するのは離れるまで。
+            if (!MultiLockTargeting3D.TryGetActor(shot.context.Owner, out CharacterActor3D owner)
+                || owner.gameObject.scene.GetPhysicsScene() != shot.world)
+            {
+                Retire(shot);
+                return false;
+            }
+            // 共通行動を経由しない直接発射では呼び出し側の指定座標を保つ。
+            Vector3? fallback = shot.attack.actionInstanceId == 0 && !shot.profile.spawnAtTarget
+                ? shot.position : null;
+            Vector3 position = shot.profile.spawnAtTarget && targetCenter.HasValue ? targetCenter.Value
+                : shot.shape.shape == AttackShape3D.Projectile ? MultiLockTargeting3D.Origin(owner, shot.shape, fallback)
+                : shot.position;
+            if (!IsFinite(position)) { Retire(shot); return false; }
+            MoveShot(shot, position);
+            float hidden = Mathf.Min(flightTime, shot.appearRemaining);
+            shot.appearRemaining -= hidden;
+            flightTime -= hidden;
+            if (shot.appearRemaining > 0f) { return false; }
+            float visible = Mathf.Min(flightTime, shot.moveStartRemaining);
+            shot.moveStartRemaining -= visible;
+            flightTime -= visible;
+            if (shot.moveStartRemaining == 0f) { return true; }
+            if (!shot.visual.activeSelf) { ShowProjectile(shot); }
+            return false;
         }
 
         public void ClearAll()
@@ -456,51 +545,15 @@ namespace Game.Runtime
                 }
             }
 
-            Vector3 origin = shot.position;
             float distance = shot.Speed * duration;
-            if (!float.IsFinite(distance))
-            {
-                Retire(shot);
-                return;
-            }
-            Contact contact = FindFirstContact(shot, distance);
-            if (TryReflect(shot, distance, contact, out float distanceToShield))
-            {
-                distance -= distanceToShield;
-                if (distance <= 0f) { return; }
-                origin = shot.position;
-                contact = FindFirstContact(shot, distance);
-            }
-            if (contact.found)
-            {
-                Retire(shot);
-                if (contact.propCollider != null)
-                {
-                    if (shot.explosiveContact.Allows(contact.propCollider))
-                    {
-                        TryDetonateContact(shot, distance, contact);
-                    }
-                }
-                else if (contact.actor.IsValid)
-                {
-                    CharacterActor3D defender = GetTarget(shot, contact.actor);
-                    ApplyDamage(shot, defender, contact.actor, origin);
-                }
-                else if (!shot.reflectedFrom.IsValid && !shot.explosiveContact.TargetsProp)
-                {
-                    shot.obstructionRecipient.Report(shot.context, shot.assignedTarget, shot.shape,
-                        shot.profile.speed * shot.profile.lifeTime);
-                }
-                return;
-            }
-
-            MoveShot(shot, shot.position + shot.direction * distance);
+            if (!float.IsFinite(distance)) { Retire(shot); return; }
+            AdvanceContacts(shot, distance);
         }
 
         private bool TryReflect(Shot shot, float distance, in Contact contact, out float distanceToShield)
         {
             distanceToShield = 0f;
-            if (shot.reflectedFrom.IsValid || distance <= 0f
+            if (shot.magicType != MagicType.Attack || shot.reflectedFrom.IsValid || distance <= 0f
                 || !ProjectileReflectionShield3D.TryFindContact(shot.context, shot.world, shot.position, shot.direction,
                     distance, shot.shape.projectileRadius, out float hitDistance, out Vector3 normal,
                     out CharacterActor3D reflector, out ActorRef bearer)
@@ -540,6 +593,27 @@ namespace Game.Runtime
             }
         }
 
+        private void ApplyRestoration(Shot shot, CharacterActor3D recipient, ActorRef actor)
+        {
+            if (recipient == null) { return; }
+            Vector3 position = recipient.Body.bounds.center;
+            if (shot.magicType == MagicType.Recover)
+            {
+                ref CharacterResources resources = ref _data.GetResources(actor.Hash);
+                int maximum = _data.GetVitalLimits(actor.Hash).maxHp;
+                if (resources.currentHp < maximum)
+                {
+                    resources.currentHp = (int)Math.Min(maximum, (long)resources.currentHp + shot.healAmount);
+                }
+            }
+            if (shot.context.HasStatusEffects)
+            {
+                float statusCut = _data.GetCombatValues(actor.Hash).guardStats.statusCut;
+                GameManager.StatusEffects.ApplyApplications(shot.context, actor.Hash, GuardResult.NoGuard, statusCut);
+            }
+            AttackPresentation3D.Play(shot.scene, position, Quaternion.identity, shot.attack.hitPresentation3D);
+        }
+
         private static void ApplyDamage(Shot shot, CharacterActor3D defender, ActorRef actor, Vector3 origin)
         {
             DamageReceiver receiver = defender != null ? defender.Damageable : null;
@@ -551,7 +625,7 @@ namespace Game.Runtime
         }
 
         private static ProjectileSpatialSample<PhysicsScene> SampleFlight(Shot shot)
-            => shot.active && shot.delay <= 0f ? new ProjectileSpatialSample<PhysicsScene>(shot.world, shot.position) : default;
+            => shot.active && !shot.IsWaiting ? new ProjectileSpatialSample<PhysicsScene>(shot.world, shot.position) : default;
 
         private static void MoveShot(Shot shot, Vector3 position)
         {
@@ -564,7 +638,7 @@ namespace Game.Runtime
 
         private Contact FindFirstContact(Shot shot, float distance)
             => FindFirstContact(new ContactTrace(shot.world, shot.position, shot.direction, shot.shape,
-                shot.context, shot.assignedTarget, shot.reflectedFrom), distance);
+                shot.context, shot.assignedTarget, shot.reflectedFrom, shot.magicType, shot.hitActors), distance);
 
         internal bool CanReachTargetFrom(PhysicsScene world, Vector3 origin, Vector3 targetCenter,
             in AttackProfile3D profile, in AttackContext context, ActorRef target, float range)
@@ -649,7 +723,8 @@ namespace Game.Runtime
             Collider propCollider = null;
             bool tie = contact.found && distance == contact.distance;
             int layer = 1 << collider.gameObject.layer;
-            if ((trace.shape.targetLayers.value & layer) != 0 && ExplosiveProp3D.FindLiveContact(collider) != null)
+            if (trace.magicType == MagicType.Attack && (trace.shape.targetLayers.value & layer) != 0
+                && ExplosiveProp3D.FindLiveContact(collider) != null)
             {
                 if (tie && (contact.propCollider == null
                     || ExplosiveProp3D.CompareContactOrder(collider, contact.propCollider) >= 0)) { return; }
@@ -657,8 +732,9 @@ namespace Game.Runtime
             }
             else if (GameManager.TryGetCharacterCollider(collider, out actor))
             {
+                if (trace.hitActors?.Contains(actor) == true) { return; }
                 if (GetTarget(trace.world, trace.shape, trace.context, trace.assignedTarget, trace.reflectedFrom,
-                    actor) == null) { return; }
+                    actor) == null || !CanReceiveEffect(trace.magicType, trace.context, actor)) { return; }
                 // 同距離は遮蔽物、個体、爆発物の順。個体同士はHashで決める。
                 if (tie && contact.propCollider == null
                     && (!contact.actor.IsValid || actor.Hash >= contact.actor.Hash)) { return; }
@@ -677,7 +753,8 @@ namespace Game.Runtime
                 ? GetEligibleActor(world, shape, context, actor) : null;
 
         private static bool MatchesShotTarget(ActorRef owner, ActorRef assignedTarget, ActorRef reflectedFrom, ActorRef actor)
-            => actor.Hash != owner.Hash && (actor.Hash != assignedTarget.Hash || actor == assignedTarget)
+            => (actor.Hash != owner.Hash || (actor == owner && assignedTarget == owner))
+                && (actor.Hash != assignedTarget.Hash || actor == assignedTarget)
                 && (actor.Hash != reflectedFrom.Hash || actor == reflectedFrom);
 
         private bool TryGetTargetBody(Shot shot, ActorRef actor, out ActorBody3D body)
@@ -691,7 +768,14 @@ namespace Game.Runtime
         }
 
         private bool IsSpatialTargetEligible(Shot shot, ActorRef actor, in ActorMotion3D motion)
-            => IsTargetAllowed(shot.shape, shot.context, actor, motion.BodyLayer);
+            => shot.hitActors?.Contains(actor) != true
+                && IsTargetAllowed(shot.shape, shot.context, actor, motion.BodyLayer)
+                && CanReceiveEffect(shot.magicType, shot.context, actor);
+
+        // 純回復はHP満タンの味方を通過する。追加効果がある弾は満タンでも命中させる。
+        private bool CanReceiveEffect(MagicType type, in AttackContext context, ActorRef actor)
+            => type != MagicType.Recover || context.HasStatusEffects
+                || _data.GetResources(actor.Hash).currentHp < _data.GetVitalLimits(actor.Hash).maxHp;
 
         // 誘導・警告と実際の接触で、陣営・生存状態・レイヤーの条件を共有する。
         private bool IsTargetAllowed(in AttackProfile3D shape, in AttackContext context, ActorRef actor, int bodyLayer)

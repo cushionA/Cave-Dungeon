@@ -8,10 +8,10 @@ Section: 4 — エンドコンテンツ
 ## 依存
 - 入力:
   - `ChallengeResult` (Section 4 Common) — チャレンジ完了時の結果データ
-  - `GameEvents.OnChallengeCompleted` — チャレンジ完了イベント購読
-  - `SaveManager.Register(ISaveable)` — 記録永続化
+  - `EncounterSession3D.Ended` — 選択した試行の終了通知
+  - `GameManagerCore` の `SaveManager.RegisterDetached` — 記録永続化
 - 出力:
-  - `GameEvents.FireNewRecord(challengeId, newRank)` — 新記録通知（UI表示トリガー）
+  - `UpdateRecord` の戻り値と `GetBestRecord` — 結果画面と次の選択画面に反映
 
 ## コンポーネント構成
 
@@ -52,17 +52,17 @@ public class LeaderboardManager : ISaveable
 
     /// <summary>
     /// 記録を更新する。
-    /// - attemptCount は毎回インクリメント
-    /// - クリア時は clearCount インクリメント
+    /// - 完了・失敗・退出時に attemptCount を増やす
+    /// - クリア時だけ clearCount を増やし、自己ベストを評価する
     /// - bestScore/bestTime/rank は最高値を保持
-    /// - 新記録なら ChallengeResult.isNewRecord = true にして true を返す
+    /// - 新記録なら true を返し、呼び出し側が ChallengeResult.isNewRecord に反映する
     /// </summary>
     public bool UpdateRecord(ChallengeResult result);
 
     /// <summary>チャレンジ別ベスト記録を取得。未挑戦なら default LeaderboardEntry</summary>
     public LeaderboardEntry GetBestRecord(string challengeId);
 
-    /// <summary>全記録を取得（ランク降順 → スコア降順ソート）</summary>
+    /// <summary>全記録を配列で取得</summary>
     public LeaderboardEntry[] GetAllRecords();
 
     /// <summary>
@@ -91,10 +91,9 @@ public class LeaderboardManager : ISaveable
 
 | 接続先 | 方式 | 用途 |
 |--------|------|------|
-| ChallengeManager | メソッド呼び出し | チャレンジ完了時に UpdateRecord() |
-| GameEvents.OnChallengeCompleted | R3 Observable購読 | チャレンジ完了→自動記録更新 |
-| GameEvents.FireNewRecord() | R3 Observable発火 | 新記録時にUI通知 |
-| SaveManager.Register() | メソッド呼び出し | 記録永続化 |
+| ExpeditionReinforcementDrill3D.OnEncounterEnded | 遭遇の終了通知 | 同じスロットの計時挑戦だけを一度記録 |
+| DrillChallengeView | メソッド呼び出し | 今回の結果、記録、更新の表示 |
+| SaveManager.RegisterDetached() | メソッド呼び出し | 解放状態と種目別記録の保存・復元 |
 
 ## データフロー
 
@@ -106,11 +105,12 @@ ChallengeScoreCalculator.EvaluateRank()  → rank設定
     ↓ ChallengeResult（score/rank設定済み）
 LeaderboardManager.UpdateRecord()
     ├─ attemptCount++
-    ├─ clearCount++ (if Completed)
+    ├─ 失敗・退出ならここで終了
+    ├─ clearCount++
     ├─ bestScore = max(bestScore, score)
     ├─ bestTime = min(bestTime, clearTime)
     ├─ rank = max(rank, newRank)
-    └─ isNewRecord → GameEvents.FireNewRecord()
+    └─ isNewRecord → DrillChallengeView.ShowResult()
 ```
 
 ## 機能分解
@@ -123,6 +123,6 @@ LeaderboardManager.UpdateRecord()
 ## 設計メモ
 - ローカルのみ（オンラインランキングは将来検討）
 - ISaveable 実装パターンは SaveManager.cs（Section 1）の既存パターンに準拠
-- Serialize() は Dictionary<string, LeaderboardEntry> をそのまま返す
+- Serialize() は `LeaderboardEntry[]` を返す。記録のないスロットへの切替で前の解放状態と記録を空に戻す。
 - UIはチャレンジ選択画面で自己ベストとランクを表示（UISystem は別設計）
 - bestTime の初期値は float.MaxValue（未クリア状態を表現）

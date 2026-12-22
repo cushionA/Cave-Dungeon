@@ -459,12 +459,82 @@ namespace Game.Tests.PlayMode
 
         [UnityTest]
         public IEnumerator AppliedTactic_LowHpChangesMode_AndNativeAttackHitsObservedEnemy()
+            => CheckLowHpTransition(false);
+
+        [UnityTest]
+        public IEnumerator DecisionTable_LowHpWaitsForManualLockThenAttacks()
+            => CheckLowHpTransition(true);
+
+        [UnityTest]
+        public IEnumerator DecisionTable_GroupCooperationExpiresPendingLowHpTransition()
+        {
+            var knight = Actor("Knight", Vector3.left, CharacterBelong.Ally, CharacterFeature.Player);
+            var sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            var enemy = Actor("Enemy", Vector3.forward * 12f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            var encounter = new GameObject("Encounter").AddComponent<EncounterCombat3D>();
+            SetExplosiveField(encounter, "knight", knight);
+            Assert.IsTrue(encounter.Register(sister.gameObject.AddComponent<EncounterCombatant3D>()));
+            Assert.IsTrue(encounter.Register(enemy.gameObject.AddComponent<EncounterCombatant3D>()));
+            var companion = sister.gameObject.AddComponent<CompanionController3D>();
+            companion.ConfigureForTest(knight);
+            SetExplosiveField(companion, "groupCombat", encounter);
+            SetExplosiveField(companion, "useDecisionTable", true);
+            var config = new CompanionAIConfig
+            {
+                modes = new[] { new AIMode { defaultActionIndex = -1 }, new AIMode { defaultActionIndex = -1 } },
+                modeTransitionRules = new[] { new ModeTransitionRule
+                {
+                    sourceModeIndex = 0,
+                    targetModeIndex = 1,
+                    conditions = new[] { new AICondition
+                    {
+                        conditionType = AIConditionType.HpRatio, compareOp = CompareOp.Less, operandA = 60,
+                        filter = new TargetFilter { includeSelf = true },
+                    } },
+                } },
+            };
+            companion.SetAIConfig(config);
+            for (int i = 0; i < 16; i++) { yield return new WaitForFixedUpdate(); }
+            int owner = sister.Actor.Hash;
+            int hp = GameManager.Data.GetVitals(owner).maxHp;
+            GameManager.Data.GetResources(owner).currentHp = hp / 2;
+            // 設定変更を境に最小滞在時間を数える。JIT 等で時間切れになった入力は試験の起点にしない。
+            ModeDecisionInput first = null;
+            for (int i = 0; i < 5 && first == null; i++)
+            {
+                companion.SetAIConfig(config);
+                yield return new WaitForFixedUpdate();
+                if (!companion.ModeDecisionTimedOut) { first = companion.SaveLastModeInput(); }
+            }
+            Assert.IsNotNull(first, "Expected the group controller to evaluate the updated tactics.");
+            Assert.IsTrue(first.TryReplay(out _, out _));
+            Assert.AreEqual(0, companion.ActiveModeIndex, "The minimum dwell time keeps this proposal pending.");
+            Assert.IsTrue(companion.TryCooperate(knight));
+            GameManager.Data.GetResources(owner).currentHp = hp;
+            for (int i = 0; i < 40; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                Assert.AreEqual(0, companion.ActiveModeIndex, "The low-HP proposal expired during the group cast.");
+            }
+            Assert.IsFalse(companion.IsCooperating);
+            ModeDecisionInput after = companion.SaveLastModeInput();
+            Assert.Greater(after.Tick, first.ValidUntilTick);
+            Assert.IsFalse(after.TryReplay(out _, out _));
+        }
+
+        private IEnumerator CheckLowHpTransition(bool decisionTable)
         {
             CharacterActor3D knight = Actor("Knight", Vector3.left * 3f, CharacterBelong.Ally, CharacterFeature.Player);
             CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
             CharacterActor3D enemy = Actor("Enemy", Vector3.forward * 1.35f, CharacterBelong.Enemy, CharacterFeature.Minion);
             CompanionController3D companion = sister.gameObject.AddComponent<CompanionController3D>();
             companion.ConfigureForTest(knight);
+            if (decisionTable)
+            {
+                FieldInfo setting = typeof(CompanionController3D).GetField("useDecisionTable", BindingFlags.Instance | BindingFlags.NonPublic);
+                Assert.IsNotNull(setting);
+                setting.SetValue(companion, true);
+            }
             AttackInfo sword = MakeAttack();
             typeof(CompanionController3D).GetField("attacks", BindingFlags.Instance | BindingFlags.NonPublic)
                 .SetValue(companion, new[] { sword });
@@ -485,6 +555,8 @@ namespace Game.Tests.PlayMode
             companion.SetAIConfig(new CompanionAIConfig
             {
                 modes = new[] { idle, fight },
+                shortcutModeBindings = new[] { 0 },
+                manualOverrideTimeoutSeconds = 0.4f,
                 modeTransitionRules = new[] { new ModeTransitionRule
                 {
                     sourceModeIndex = 0,
@@ -500,12 +572,17 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(0, companion.ActiveModeIndex);
             int health = GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp;
             GameManager.Data.GetResources(sister.Actor.Hash).currentHp = GameManager.Data.GetVitals(sister.Actor.Hash).maxHp / 2;
+            Assert.IsTrue(companion.TryActivateTacticShortcut(knight, 0));
+            for (int step = 0; step < 14; step++) { yield return new WaitForFixedUpdate(); }
+            Assert.AreEqual(0, companion.ActiveModeIndex);
             for (int i = 0; i < 60 && GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp == health; i++)
             {
                 yield return new WaitForFixedUpdate();
             }
             Assert.AreEqual(1, companion.ActiveModeIndex);
             Assert.Less(GameManager.Data.GetVitals(enemy.Actor.Hash).currentHp, health);
+            if (decisionTable) { Assert.AreEqual(sister.Actor, companion.SaveLastModeInput().Owner); }
+            else { Assert.IsNull(companion.SaveLastModeInput()); }
         }
 
         [UnityTest]

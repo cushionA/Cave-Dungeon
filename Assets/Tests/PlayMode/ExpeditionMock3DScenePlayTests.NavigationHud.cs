@@ -213,6 +213,8 @@ namespace Game.Tests.PlayMode
             VisualElement minimap = root.Q("expedition-minimap");
             Assert.That(minimap, Is.Not.Null, "騎士の操作中はミニマップを出す");
             Assert.That(minimap.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
+            var cycle = Find<UIDocument>("Expedition next playthrough").rootVisualElement.Q("next-cycle-panel");
+            Assert.IsFalse(minimap.worldBound.Overlaps(cycle.worldBound), "周回数がミニマップを隠しています");
             Assert.That(minimap.Q("minimap-floor-0"), Is.Not.Null, "いる区画を描く");
             Assert.That(minimap.Q("minimap-floor-3"), Is.Null, "未探索の区画は描かない");
             Assert.That(minimap.Q("minimap-knight").visible, Is.True);
@@ -648,28 +650,35 @@ namespace Game.Tests.PlayMode
             yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
             int k = knight.Actor.Hash;
             int s = sister.Actor.Hash;
-            GameManager.Data.GetResources(k).currentHp = 71;
-            GameManager.Data.GetResources(k).currentMp = 21;
-            GameManager.Data.GetResources(k).currentStamina = 33;
-            GameManager.Data.GetResources(s).currentHp = 43;
-            GameManager.Currency.Add(37);
-            yield return null;
-            yield return null;
-            Label knightHp = root.Q<Label>("hud-knight-hp-value");
-            Label knightMp = root.Q<Label>("hud-knight-mp-value");
-            Label knightStamina = root.Q<Label>("hud-knight-stamina-value");
-            VisualElement knightHpFill = root.Q("hud-knight-hp");
-            Assert.That(knightHp.text, Does.StartWith("HP 71/"));
-            Assert.That(knightMp.text, Does.StartWith("　MP 21/"));
-            Assert.That(knightStamina.text, Does.StartWith("　ST 33/"));
-            Assert.That(root.Q<Label>("hud-sister-hp-value").text, Does.StartWith("HP 43/"));
-            Assert.That(knightHpFill.usageHints & UsageHints.DynamicTransform, Is.EqualTo(UsageHints.DynamicTransform));
-            Assert.That(knightHpFill.style.width.keyword, Is.EqualTo(StyleKeyword.Null));
-            StyleScale hpScale = knightHpFill.style.scale;
             float previousTimeScale = Time.timeScale;
             Time.timeScale = 0f;
             try
             {
+                GameManager.Data.GetResources(k).currentHp = 71;
+                GameManager.Data.GetResources(k).currentMp = 21;
+                GameManager.Data.GetResources(k).currentStamina = 33;
+                GameManager.Data.GetResources(s).currentHp = 43;
+                GameManager.Data.GetResources(s).currentMp = 19;
+                GameManager.Currency.Add(37);
+                yield return null;
+                yield return null;
+                Label knightHp = root.Q<Label>("hud-knight-hp-value");
+                Label knightMp = root.Q<Label>("hud-knight-mp-value");
+                Label knightStamina = root.Q<Label>("hud-knight-stamina-value");
+                VisualElement knightHpFill = root.Q("hud-knight-hp");
+                Assert.That(knightHp.text, Does.StartWith("HP 71/"));
+                Assert.That(knightMp.text, Does.StartWith("　MP 21/"));
+                Assert.That(knightStamina.text, Does.StartWith("　ST 33/"));
+                Assert.That(root.Q<Label>("hud-sister-hp-value").text, Does.StartWith("HP 43/"));
+                var stamina = root.Q("hud-knight-stamina");
+                var shield = root.Q("hud-sister-mp");
+                Assert.IsNotNull(stamina);
+                Assert.IsNotNull(shield);
+                Assert.AreEqual(33f / GameManager.Data.GetVitals(k).maxStamina, stamina.style.scale.value.value.x, .001f);
+                Assert.AreEqual(19f / GameManager.Data.GetVitals(s).maxMp, shield.style.scale.value.value.x, .001f);
+                Assert.That(knightHpFill.usageHints & UsageHints.DynamicTransform, Is.EqualTo(UsageHints.DynamicTransform));
+                Assert.That(knightHpFill.style.width.keyword, Is.EqualTo(StyleKeyword.Null));
+                StyleScale hpScale = knightHpFill.style.scale;
                 StatusEffectInfo buff = new StatusEffectInfo
                 {
                     effect = StatusEffectId.AttackUp, modifier = 0.5f, duration = 5f, maxStack = 2

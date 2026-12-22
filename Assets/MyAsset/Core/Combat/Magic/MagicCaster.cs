@@ -24,6 +24,7 @@ namespace Game.Core
         public int bulletCount;
         public float groundImpactRange;
         public BulletProfile bulletProfile;
+        public BulletProfile[] additionalShots;
         /// <summary>登録時に固定した表示Prefab。未指定時はProjectileManagerの既定Prefabを使う。</summary>
         public GameObject projectilePrefab;
         public string projectilePrefabGuid;

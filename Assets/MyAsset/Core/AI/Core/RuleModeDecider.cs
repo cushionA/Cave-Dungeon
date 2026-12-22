@@ -5,21 +5,24 @@ namespace Game.Core
     /// <summary>保存された配列インデックスを読み込み時に実行用モードIDへ解決する。</summary>
     internal sealed class RuleModeDecider : IModeDecider
     {
-        private readonly struct Transition
+        internal readonly struct Transition
         {
             public readonly ushort SourceModeId;
             public readonly ushort TargetModeId;
-            public readonly AICondition[] Conditions;
+            private readonly AICondition[] _conditions;
+            public ReadOnlySpan<AICondition> Conditions => _conditions;
+            public bool Matches(in ModeDecisionView view) => view.AreConditionsMet(_conditions);
 
             public Transition(ushort sourceModeId, ushort targetModeId, AICondition[] conditions)
             {
                 SourceModeId = sourceModeId;
                 TargetModeId = targetModeId;
-                Conditions = conditions;
+                _conditions = conditions;
             }
         }
 
         private Transition[] _transitions = Array.Empty<Transition>();
+        internal Transition[] Transitions => _transitions;
 
         public bool HasTransitions => _transitions.Length > 0;
         public bool RequiresNearbyHostileProjectileCount { get; private set; }
@@ -46,7 +49,7 @@ namespace Game.Core
             foreach (Transition rule in _transitions)
             {
                 if (rule.SourceModeId != 0 && rule.SourceModeId != view.State.CurrentModeId) { continue; }
-                if (!view.AreConditionsMet(rule.Conditions)) { continue; }
+                if (!rule.Matches(view)) { continue; }
 
                 if (rule.TargetModeId != 0 && rule.TargetModeId != view.State.CurrentModeId)
                 {

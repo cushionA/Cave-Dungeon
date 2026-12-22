@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game.Core;
 using UnityEngine;
 
@@ -9,24 +10,56 @@ namespace Game.Runtime
     [DisallowMultipleComponent]
     public sealed class ExpeditionFlagState3D : MonoBehaviour
     {
+        private static readonly HashSet<ExpeditionFlagState3D> s_Hints = new();
+
         [SerializeField] private FlagConditionSet conditions;
         [SerializeField] private GameObject[] activeWhenMet = Array.Empty<GameObject>();
         [SerializeField] private GameObject[] activeWhenUnmet = Array.Empty<GameObject>();
+        [SerializeField, Min(0f), Tooltip("周囲に操作対象がないときに案内する距離。0なら案内しない。")]
+        private float hintRadius;
+        [SerializeField] private string hintWhenMet;
+        [SerializeField] private string hintWhenUnmet;
 
         private FlagManager _flags;
         private SaveManager _saves;
         private bool _refreshPending;
+        private string _hint;
 
-        private void OnEnable() => BindState();
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ClearHints() => s_Hints.Clear();
+
+        private void OnEnable()
+        {
+            if (hintRadius > 0f && float.IsFinite(hintRadius)) { s_Hints.Add(this); }
+            BindState();
+        }
         private void Start() => BindState();
         private void LateUpdate() => Refresh();
 
         private void OnDisable()
         {
+            s_Hints.Remove(this);
+            _hint = null;
             if (_flags != null) { _flags.Changed -= ScheduleRefresh; }
             if (_saves != null) { _saves.Loaded -= OnSaveLoaded; }
             _flags = null;
             _saves = null;
+        }
+
+        internal static string NearbyHint(CharacterActor3D knight)
+        {
+            float nearest = float.PositiveInfinity;
+            string hint = null;
+            foreach (ExpeditionFlagState3D state in s_Hints)
+            {
+                if (state == null || string.IsNullOrWhiteSpace(state._hint)) { continue; }
+                float distance = (state.transform.position - knight.Motor.FeetPosition).sqrMagnitude;
+                if (distance >= nearest || distance > state.hintRadius * state.hintRadius
+                    || !LevelStreamingController.CanUseExpeditionScene(knight.gameObject.scene, state.gameObject.scene)) { continue; }
+                nearest = distance;
+                hint = state._hint;
+            }
+            return hint;
         }
 
         /// <summary>依頼・遭遇・報酬の確定後などに、全体フラグを立てる。</summary>
@@ -69,6 +102,7 @@ namespace Game.Runtime
             if (!_refreshPending || _flags == null || _saves?.IsApplyingLoad == true) { return; }
             _refreshPending = false;
             bool met = conditions.IsMet(_flags, LevelStreamingController.GetFlagMapId(gameObject.scene));
+            _hint = met ? hintWhenMet : hintWhenUnmet;
             SetActive(activeWhenMet, met);
             SetActive(activeWhenUnmet, !met);
         }

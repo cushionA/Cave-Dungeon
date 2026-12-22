@@ -60,6 +60,8 @@ namespace Game.Core
             internal string TempPath;
             internal byte[] PriorMain;
             internal byte[] PriorBackup;
+            internal byte[] Screenshot;
+            internal ulong? ScreenshotKey;
         }
 
         // External imports do not advance the in-process revision. Compare content on the worker
@@ -107,6 +109,9 @@ namespace Game.Core
                 candidate.deferredJson = null;
             }
             string json = SerializeSlot(candidate);
+            stage.ScreenshotKey = ScreenshotKey(json);
+            stage.Screenshot = candidate.pendingScreenshot;
+            candidate.pendingScreenshot = null;
             try
             {
                 File.WriteAllText(stage.TempPath, json);
@@ -131,9 +136,10 @@ namespace Game.Core
                     if (GetSlotRevision(slot) != expectedRevision || !canCommit()
                         || !StillMatches(path, stage.PriorMain) || !StillMatches(backup, stage.PriorBackup)
                         || !canCommit()) { return false; }
-                    ReplacePreparedFile(stage.TempPath, path, backup);
+                    bool hadMain = ReplacePreparedFile(stage.TempPath, path, backup);
                     replaced = true;
                     RecordSlotMutation(path);
+                    CommitScreenshot(path, hadMain, stage.ScreenshotKey, stage.Screenshot);
                 }
 #if UNITY_EDITOR
                 AutosaveReplacedForTest?.Invoke();

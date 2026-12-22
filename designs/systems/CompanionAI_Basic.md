@@ -130,7 +130,7 @@ public class CompanionMpManager
 
 ガード消費はスタミナを参照しない。残りMPと同額なら防御が成立し、足りなければ通常はガード崩れになる。どちらもMPが0になれば消滅し、受理済みの詠唱・連携を被弾反応で中断しない。実際の精算は [CompanionMpManager](../../Assets/MyAsset/Core/AI/Companion/CompanionMpManager.cs) に集約する。騎士とバリアのない味方・敵は従来のスタミナを使う。
 
-[東橋の技の設定](AIDataFlow3D.md) はガード削りが0なので、通常ガードでのMP消費も0。[技ごとの数値の判断 #440](https://github.com/cushionA/Cave-Dungeon/issues/440) に残す。回避や魔法・連携の消費条件はそのまま。
+[東橋の技の設定](AIDataFlow3D.md) は近接で6、射撃で4を削る。[遠征の防御テスト](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BridgeGuard.cs)で背後から訓練相手の近接・橋の近接・橋の弾を順に受けたシスターのMPは50→50→44→40。1秒の回復でMP42、予備MP28。連携の初回は無料で42、8秒の待ち時間内の再使用は12を払い30になる。騎士の試作盾と両手持ちのガード強度はいずれも0。
 
 3Dのシスターが毒などで受ける周期ダメージも、状態異常が算出した量を同じMPバリアへ渡す。消滅中は残り時間が進み、周期ダメージによるMP消費・被弾通知は発生しない。復帰の時点で効果が残っていれば、次の周期から再びMPを消費する。通常の3D個体は周期ダメージをHPに受ける。被弾通知の `DamageResult.totalDamage` はバリアへの要求量を整数で表す（端数は切り上げ）。残量不足でも要求量を通知する。ガードで実際に削った量は `guardDamage`、精算用の要求量は `HitResolution.barrierDamage` に小数のまま保持する。 [状態異常の周期処理](../../Assets/MyAsset/Core/Damage/StatusEffectSystem.cs)・[3Dシスターの受け側](../../Assets/MyAsset/Runtime/Combat/DamageReceiver.cs)
 

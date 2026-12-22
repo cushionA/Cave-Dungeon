@@ -238,7 +238,12 @@ namespace Game.Tests.PlayMode
                 StringAssert.Contains("盾なし", Hint("Guard", "<Mouse>/rightButton", "<Gamepad>/leftShoulder"));
                 StringAssert.Contains("固有技", Hint("HeavyAttack", "<Keyboard>/x", "<Gamepad>/rightTrigger"));
                 StringAssert.Contains("離", Hint("Skill", "<Keyboard>/q", "<Gamepad>/rightShoulder"));
-                StringAssert.Contains("詠唱", Hint("Sprint", "<Keyboard>/leftShift", "<Gamepad>/leftStickPress"));
+                string sprint = Hint("Sprint", "<Keyboard>/leftShift", "<Gamepad>/leftStickPress");
+                StringAssert.Contains("詠唱", sprint);
+                StringAssert.Contains("長押し", sprint);
+                StringAssert.Contains("疾走", sprint);
+                StringAssert.Contains("助走", Hint("Jump", "<Keyboard>/space", "<Gamepad>/buttonSouth"));
+                StringAssert.Contains("落下攻撃", Hint("HeavyAttack", "<Keyboard>/x", "<Gamepad>/rightTrigger"));
             }
         }
 

@@ -51,7 +51,16 @@ namespace Game.Tests.PlayMode
 
         [UnityTest]
         public IEnumerator AuthoredNPCQuest_SisterRefillsOnlyTheCasualtyWithoutResettingTheSurvivor()
-            => RunAuthoredQuest(refillCasualty: true);
+        {
+            // 会話の応答待ちでも追従は続く。描画負荷によって一度に何歩も進まないようにする。
+            float previous = Time.captureDeltaTime;
+            try
+            {
+                Time.captureDeltaTime = 1f / 60f;
+                yield return RunAuthoredQuest(refillCasualty: true);
+            }
+            finally { Time.captureDeltaTime = previous; }
+        }
 
         [UnityTest, Performance, Category("ExpeditionSummonProfile")]
         public IEnumerator SummonLifecycleProfile_MeasuresCasualtyRefillWithOneSurvivor()

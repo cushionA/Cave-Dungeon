@@ -1,4 +1,6 @@
+using System;
 using Game.Core;
+using R3;
 using UnityEngine;
 
 namespace Game.Runtime
@@ -11,6 +13,47 @@ namespace Game.Runtime
         [SerializeField] private Collider retreatGround;
         [SerializeField] private Transform formationRoot;
         private (Transform member, Vector3 position, Quaternion rotation)[] _formation;
+        private CharacterActor3D _trialOpponent;
+        private ActorRef _trialActor;
+        private IDisposable _damage;
+
+        internal bool TryStartTimeAttack(CharacterActor3D player, CharacterActor3D opponent, ChallengeDefinition definition)
+        {
+            if (IsRunning || opponent == null || !opponent.IsAlive || opponent.gameObject.scene != gameObject.scene
+                || definition == null || definition.ChallengeTypeValue != ChallengeType.TimeAttack
+                || !(definition.TimeLimit > 0f)) { return false; }
+
+            _trialOpponent = opponent;
+            _trialActor = opponent.Actor;
+            if (TryStartEncounter(player, definition)) { return IsRunning; }
+            _trialOpponent = null;
+            _trialActor = default;
+            return false;
+        }
+
+        protected override void OnEncounterStarted()
+        {
+            if (!_trialActor.IsValid) { return; }
+            ActorRef player = Knight.Actor;
+            _damage = GameManager.Events.OnDamageDealt.Subscribe(hit =>
+            {
+                // 隣の遭遇や、同じハッシュで再登録された別個体のダメージは採点しない。
+                DamageResult result = hit.result;
+                if ((result.attackerRef == player && result.defenderRef == _trialActor)
+                    || (result.defenderRef == player && result.attackerRef == _trialActor))
+                {
+                    RecordDamage(result, hit.attackerHash, hit.defenderHash);
+                }
+            });
+        }
+
+        protected override void OnEncounterEnded(ChallengeState state)
+        {
+            _damage?.Dispose();
+            _damage = null;
+            _trialOpponent = null;
+            _trialActor = default;
+        }
 
         private void Awake()
         {
@@ -38,12 +81,14 @@ namespace Game.Runtime
         }
 
         protected override bool IsObjectiveAvailable => goal != null && goal.enabled && goal.isTrigger
-            && goal.gameObject.activeInHierarchy && goal.gameObject.scene == gameObject.scene;
+            && goal.gameObject.activeInHierarchy && goal.gameObject.scene == gameObject.scene
+            && (!_trialActor.IsValid || (_trialOpponent != null && _trialOpponent.Actor == _trialActor));
         protected override bool CompletesAutomatically => true;
 
         protected override bool HasMetCompletionCondition()
         {
             if (requiredOpponent != null && (!requiredOpponent.Actor.IsValid || requiredOpponent.IsAlive)) { return false; }
+            if (_trialActor.IsValid && _trialOpponent.IsAlive) { return false; }
             Transform frame = goal.transform;
             CharacterController body = Knight.Body;
             Transform pose = body.transform;

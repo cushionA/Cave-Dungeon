@@ -9,7 +9,7 @@ namespace Game.Core
     {
         public readonly partial struct AutosaveTicket
         {
-            public PendingWrite Begin(string scenePath, string savePointId, in CharacterVitals vitals, Func<bool> canCommit = null)
+            public PendingWrite Begin(string scenePath, string savePointId, in CharacterVitals vitals, Func<bool> canCommit = null, byte[] screenshot = null)
             {
                 if (!IsCurrent(_saves, _store) || canCommit?.Invoke() == false
                     || !CanUse(_saves, _store, scenePath, savePointId) || vitals.currentHp <= 0
@@ -27,6 +27,10 @@ namespace Game.Core
                         scenePath = scenePath, savePointId = savePointId, hp = vitals.currentHp,
                         mp = vitals.currentMp, stamina = vitals.currentStamina, armor = vitals.currentArmor,
                     };
+                    if (screenshot?.Length == SaveDataStore.k_ScreenshotBytes)
+                    {
+                        candidate.pendingScreenshot = (byte[])screenshot.Clone();
+                    }
                     return new PendingWrite(this, _saves, _store, candidate, _diskRevision, canCommit);
                 }
                 catch (Exception ex)

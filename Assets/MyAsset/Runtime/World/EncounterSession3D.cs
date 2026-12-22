@@ -30,6 +30,7 @@ namespace Game.Runtime
         private Collider startGround;
 
         private readonly ChallengeRunner _runner = new ChallengeRunner();
+        private ChallengeDefinition _timeAttack;
         private ActorRef _participant;
         private CharacterActor3D _participantKnight;
         private SaveManager _participantSaves;
@@ -40,7 +41,21 @@ namespace Game.Runtime
         public bool IsBossBattle => (traits & EncounterTraits.Boss) != 0;
         public bool IsGroupBattle => (traits & EncounterTraits.GroupBattle) != 0;
         public bool IsRunning => _runner.State == ChallengeState.Running;
-        public ChallengeResult Result => _runner.GetResult();
+        public ChallengeResult Result
+        {
+            get
+            {
+                ChallengeResult result = _runner.GetResult();
+                if (_timeAttack != null)
+                {
+                    result.score = result.state == ChallengeState.Completed
+                        ? ChallengeScoreCalculator.CalculateScore(result, _timeAttack) : 0;
+                    result.rank = ChallengeScoreCalculator.EvaluateRank(result, _timeAttack);
+                }
+                return result;
+            }
+        }
+        internal float ElapsedTime => _runner.ElapsedTime;
         internal uint AttemptVersion { get; private set; }
         internal CharacterActor3D ActiveKnight => IsRunning && HasCurrentParticipant() ? Knight : null;
 
@@ -65,6 +80,8 @@ namespace Game.Runtime
         public event Action<ChallengeState> Ended;
 
         protected CharacterActor3D Knight => _participantKnight;
+        protected void RecordDamage(DamageResult damage, int attackerHash, int defenderHash)
+            => _runner.OnDamageDealt(damage, attackerHash, defenderHash);
         protected virtual bool IsObjectiveAvailable => true;
         protected virtual bool CompletesAutomatically => false;
         protected virtual bool HasMetCompletionCondition() => true;
@@ -101,6 +118,10 @@ namespace Game.Runtime
             }
             if (!HasCurrentParticipant())
             {
+                if (_timeAttack != null && Knight != null && Knight.Actor == _participant && !Knight.IsAlive)
+                {
+                    _runner.OnPlayerDeath();
+                }
                 AbortEncounter();
                 return;
             }
@@ -127,10 +148,11 @@ namespace Game.Runtime
         public bool TryStartEncounter()
             => TryStartEncounter(ResolveKnight());
 
-        private bool TryStartEncounter(CharacterActor3D candidate)
+        protected bool TryStartEncounter(CharacterActor3D candidate, ChallengeDefinition timeAttack = null)
         {
             SaveManager saves = GameManager.Saves;
-            if (IsRunning || !isActiveAndEnabled || challenge == null || saves == null || saves.IsApplyingLoad
+            ChallengeDefinition definition = timeAttack != null ? timeAttack : challenge;
+            if (IsRunning || !isActiveAndEnabled || definition == null || saves == null || saves.IsApplyingLoad
                 || !TryReadKnight(candidate, out ActorRef actor))
             {
                 return false;
@@ -141,8 +163,9 @@ namespace Game.Runtime
             _participant = actor;
             _participantSaves = saves;
             _participantLoadRevision = saves.LoadRevision;
+            _timeAttack = timeAttack;
             _runner.SetPlayerHash(actor.Hash);
-            _runner.Start(challenge);
+            _runner.Start(definition);
             AttemptVersion++;
             s_Running.Add(this);
             OnEncounterStarted();

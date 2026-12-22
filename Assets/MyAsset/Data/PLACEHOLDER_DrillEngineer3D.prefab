@@ -14,8 +14,6 @@ GameObject:
   - component: {fileID: 2893935337011293975}
   - component: {fileID: 3240876702731693568}
   - component: {fileID: 3328388667562128246}
-  - component: {fileID: 618301003}
-  - component: {fileID: 618301004}
   m_Layer: 9
   m_Name: PLACEHOLDER_DrillEngineer3D
   m_TagString: Untagged
@@ -35,7 +33,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 3224302015387866755}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!143 &530883790026648167
@@ -77,6 +76,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GameCode::Game.Runtime.CharacterMotor3D
   moveSpeed: 4.5
   jumpHeight: 1.15
+  climbSpeed: 0
   gravity: 22
   groundStickSpeed: 2
   groundLayers:
@@ -109,13 +109,15 @@ MonoBehaviour:
   attackMotions:
   - attack: {fileID: 11400000, guid: 0f499d332469dacda9f7a0237ee3f600, type: 2}
     motion: {fileID: 11400000, guid: 84411b7aeb02515ea0ff692cf49a4a00, type: 2}
+  motionCatalog: {fileID: 0}
   flinchPose: {fileID: 0}
   guardBreakPose: {fileID: 0}
   knockbackPose: {fileID: 0}
   wakeUpPose: {fileID: 0}
   deathPose: {fileID: 0}
   characterInfo: {fileID: 11400000, guid: fa09e1d8cb6f491afa7615f8cc7cf75b, type: 2}
-  animationController: {fileID: 618301004}
+  visualRoot: {fileID: 3224302015387866755}
+  animationController: {fileID: 2750162335025918298}
 --- !u!114 &3328388667562128246
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -132,27 +134,67 @@ MonoBehaviour:
   attackRange: 6
   prefersFrontStation: 0
   assignmentPriority: 0
+  squadCommander: {fileID: 0}
   home: {fileID: 0}
   canUseJumpLinks: 0
+  escortTarget: {fileID: 0}
+  searchSeconds: 3
+  flankSeconds: 0
   projectileGuardDuration: 0
   projectileGuardPolicy:
     modeName:
     modeId:
+    decisionModeId:
     targetRules: []
     actionRules: []
     targetSelects: []
     actions: []
     defaultActionIndex: 0
     judgeInterval: {x: 0, y: 0}
+  projectileGuardOrderModes: []
   guardVisibleMeleeWindup: 0
---- !u!95 &618301003
+--- !u!1 &4873986738161889045
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3224302015387866755}
+  - component: {fileID: 5706807225187424795}
+  - component: {fileID: 2750162335025918298}
+  m_Layer: 0
+  m_Name: Visual
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3224302015387866755
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4873986738161889045}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2996693937066228491}
+  m_Father: {fileID: 3328388667562128245}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!95 &5706807225187424795
 Animator:
   serializedVersion: 7
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1075246672150661238}
+  m_GameObject: {fileID: 4873986738161889045}
   m_Enabled: 1
   m_Avatar: {fileID: 0}
   m_Controller: {fileID: 9100000, guid: 0a5cbce64d285554960d654638c49622, type: 2}
@@ -167,15 +209,46 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
---- !u!114 &618301004
+--- !u!114 &2750162335025918298
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1075246672150661238}
+  m_GameObject: {fileID: 4873986738161889045}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 53b15d4bc94658847af0cec7e7c679f1, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.CharacterAnimationController
+--- !u!1 &5169914496509943353
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2996693937066228491}
+  m_Layer: 0
+  m_Name: ShotAnchor
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2996693937066228491
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5169914496509943353}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0.86, z: 0.45}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 3224302015387866755}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}

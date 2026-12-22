@@ -140,6 +140,29 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void UpdateRecord_ImmediateWithdrawal_CannotBeatACompletedRun()
+        {
+            ChallengeResult clear = new ChallengeResult
+            {
+                challengeId = "timed", state = ChallengeState.Completed, rank = ChallengeRank.Silver,
+                score = 480, clearTime = 20f
+            };
+            _manager.UpdateRecord(clear);
+            ChallengeResult failure = new ChallengeResult
+            {
+                challengeId = clear.challengeId, state = ChallengeState.Failed, rank = ChallengeRank.Platinum,
+                score = 100000, clearTime = 0f
+            };
+            Assert.IsFalse(_manager.UpdateRecord(failure));
+            LeaderboardEntry record = _manager.GetBestRecord(clear.challengeId);
+            Assert.AreEqual(2, record.attemptCount);
+            Assert.AreEqual(1, record.clearCount);
+            Assert.AreEqual(clear.rank, record.rank);
+            Assert.AreEqual(clear.clearTime, record.bestTime);
+            Assert.AreEqual(clear.score, record.bestScore);
+        }
+
+        [Test]
         public void SerializeDeserialize_ShouldPreserveRecords()
         {
             // Arrange: add two records

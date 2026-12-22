@@ -137,9 +137,14 @@ namespace Game.Runtime
                 && !GameManager.Data.GetFlags(target.Hash).IsVanished;
         }
 
-        internal static Vector3 Origin(CharacterActor3D owner, in AttackProfile3D shape) =>
-            shape.shape == AttackShape3D.Projectile
-                ? owner.transform.TransformPoint(shape.localCenter) : owner.Body.bounds.center;
+        internal static Vector3 Origin(CharacterActor3D owner, in AttackProfile3D shape, Vector3? fallback = null)
+        {
+            if (shape.shape != AttackShape3D.Projectile) { return owner.Body.bounds.center; }
+            Transform root = owner.VisualRoot != null ? owner.VisualRoot : owner.transform;
+            Transform anchor = root.Find("ShotAnchor");
+            return anchor != null && anchor.gameObject.activeInHierarchy
+                ? anchor.position : fallback ?? owner.transform.TransformPoint(shape.localCenter);
+        }
 
         private static int CompareCandidates((ActorRef actor, float distance) left, (ActorRef actor, float distance) right)
         {

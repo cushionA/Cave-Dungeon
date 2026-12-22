@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Game.Core;
+using R3;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -134,6 +135,7 @@ namespace Game.Runtime
         private readonly List<ActorRef> _expiredApproachSightings = new();
         private Scene _lastApproachScope;
         private MissionAttackSlots3D _attackSlots;
+        private IDisposable _factionChange;
         private EncounterApproachRoutes3D _approachRoutes;
         private EncounterExplosiveAim3D _explosiveAim;
         private EncounterSession3D _observedObjective;
@@ -249,6 +251,23 @@ namespace Game.Runtime
         {
             if (combatant == null || !_combatants.Remove(combatant)) { return; }
             ActorRef actor = combatant.Actor.Actor;
+            ForgetCombatIntent(combatant);
+            _attackSlots?.Invalidate(actor);
+        }
+
+        private void ForgetFormerFaction(ActorRef actor)
+        {
+            if (!GameManager.Actors.IsCurrent(actor)
+                || GameManager.Data.GetManaged(actor.Hash) is not CharacterActor3D body || body == null
+                || !body.TryGetComponent(out EncounterCombatant3D member) || !_combatants.Contains(member)) { return; }
+            // 被弾の解決中は、他の攻撃者の予約の取消を次の Refresh に任せる。
+            _commandSummary.Clear();
+            ForgetCombatIntent(member);
+        }
+
+        private void ForgetCombatIntent(EncounterCombatant3D combatant)
+        {
+            ActorRef actor = combatant.Actor.Actor;
             combatant.ResetGuardMode(this);
             if (combatant.ProjectileBlocked.Encounter == this) { combatant.ProjectileBlocked = default; }
             _observation.Forget(actor);
@@ -259,7 +278,6 @@ namespace Game.Runtime
             if (_alliedDefaultReserve.actor == actor) { ReleaseDefaultStation(ref _alliedDefaultReserve); }
             if (_enemyDefaultReserve.actor == actor) { ReleaseDefaultStation(ref _enemyDefaultReserve); }
             _assignedStations.Remove(actor);
-            _attackSlots?.Invalidate(actor);
             _approachRoutes?.Release(actor);
             _leverRetryAt.Remove(actor);
             if (_abandonedTraps.Count > 0 && levers != null)
@@ -435,6 +453,7 @@ namespace Game.Runtime
                 CharacterActor3D actor = member.Actor;
                 if (actor == CurrentKnight || !IsParticipant(actor) || Faction(actor) != faction
                     || !GameManager.Actors.IsCurrent(actor.Actor)
+                    || GameManager.Data.GetFlags(actor.Actor.Hash).IsConfusedEnemy
                     || !member.TryResolveGuardMode(modeId, out EncounterCombatant3D.GuardMode mode)) { continue; }
 
                 order.guardModes ??= new Dictionary<ActorRef, EncounterCombatant3D.GuardMode>();
@@ -501,7 +520,12 @@ namespace Game.Runtime
                 return;
             }
 
-            MissionAttackSlots3D attackSlots = _attackSlots ??= new MissionAttackSlots3D(actions, GameManager.Events);
+            if (_attackSlots == null)
+            {
+                _factionChange = GameManager.Events.OnCombatFactionChanged.Subscribe(ForgetFormerFaction);
+                _attackSlots = new MissionAttackSlots3D(actions, GameManager.Events);
+            }
+            MissionAttackSlots3D attackSlots = _attackSlots;
             if (HasInterruptPair || HasFocusOrder(CharacterBelong.Ally) || HasFocusOrder(CharacterBelong.Enemy)) { ObserveOrderCombat(actions); }
             else { StopObservingOrderCombat(); }
             attackSlots.Refresh();
@@ -680,7 +704,9 @@ namespace Game.Runtime
         {
             using ProfilerMarker.AutoScope sample = s_DriveMarker.Auto();
             ActorRef owner = actor.Actor;
-            Order order = _orders.TryGetValue(faction, out Order current) ? current : null;
+            // 混乱は戦闘だけの一時的な共闘。どちらの指揮系統にも入れない。
+            bool autonomous = GameManager.Data.GetFlags(owner.Hash).IsConfusedEnemy;
+            Order order = !autonomous && _orders.TryGetValue(faction, out Order current) ? current : null;
             bool assignedFocus = order != null && order.action == BroadcastAction.FocusFire && ReceivesFocus(order, owner);
             if (member.Attack != null && assignedFocus)
             {
@@ -703,13 +729,13 @@ namespace Game.Runtime
                 _ => true,
             });
             if (hasTacticalOrder) { _maneuvers.Remove(owner); }
-            ApplyGuardModeOrder(member, actor, faction, actions, jumping, hasTacticalOrder);
+            if (!autonomous) { ApplyGuardModeOrder(member, actor, faction, actions, jumping, hasTacticalOrder); }
             CompanionController3D sister = null;
             bool dodging = !jumping && (GameManager.Data.GetFlags(owner.Hash).Feature & CharacterFeature.Companion) != 0
                 && actor.TryGetComponent(out sister) && sister.TryContinueDodge(Time.fixedDeltaTime);
             if (jumping || dodging)
             {
-                if (_orders.TryGetValue(faction, out Order crossingOrder) && crossingOrder.action == BroadcastAction.Rally
+                if (!autonomous && _orders.TryGetValue(faction, out Order crossingOrder) && crossingOrder.action == BroadcastAction.Rally
                     && CanReceiveRally(crossingOrder, owner))
                 {
                     _unfinishedRallies.Add(crossingOrder);
@@ -728,7 +754,7 @@ namespace Game.Runtime
             if (reactiveGuard && (!IsRunning || !IsParticipant(actor) || actor.Actor != owner)) { return; }
             if (movementBlocked || reactiveGuard)
             {
-                if (_orders.TryGetValue(faction, out Order pending) && pending.action == BroadcastAction.Rally
+                if (!autonomous && _orders.TryGetValue(faction, out Order pending) && pending.action == BroadcastAction.Rally
                     && CanReceiveRally(pending, owner))
                 {
                     _unfinishedRallies.Add(pending);
@@ -753,7 +779,7 @@ namespace Game.Runtime
                 }
                 return;
             }
-            if (member.EscortTarget == null && TryOperateLever(member, actor, faction, actions, out Vector3 leverMove, out bool leverJump))
+            if (!autonomous && member.EscortTarget == null && TryOperateLever(member, actor, faction, actions, out Vector3 leverMove, out bool leverJump))
             {
                 actor.Motor.SimulateFixedStep(leverMove, leverJump, Time.fixedDeltaTime);
                 return;
@@ -765,7 +791,7 @@ namespace Game.Runtime
             {
                 PreferReachableStun(member, faction, actions, ref sighting);
             }
-            if (order == null && (member.EscortTarget != null || member.FlankSeconds > 0f)
+            if (!autonomous && order == null && (member.EscortTarget != null || member.FlankSeconds > 0f)
                 && TryManeuver(member, actor, hasSighting, sighting, actions, out Vector3 step, out bool leap))
             {
                 actor.Motor.SimulateFixedStep(step, leap, Time.fixedDeltaTime);
@@ -776,7 +802,7 @@ namespace Game.Runtime
             bool fixedStation = false;
             bool approachesTarget = false;
             // ガード処理から号令が出る場合も、ここでは現在の号令を使う。
-            order = _orders.TryGetValue(faction, out current) ? current : null;
+            order = !autonomous && _orders.TryGetValue(faction, out current) ? current : null;
             assignedFocus = order != null && order.action == BroadcastAction.FocusFire && ReceivesFocus(order, owner);
             if (order != null)
             {
@@ -856,15 +882,15 @@ namespace Game.Runtime
                     fixedStation = true;
                     canAttack &= CloseTo(actor.Motor.FeetPosition, station.position);
                 }
-                else if (member.Home != null) { destination = member.Home.position; }
-                else if (hasSighting && !member.PrefersFrontStation)
+                else if (!autonomous && member.Home != null) { destination = member.Home.position; }
+                else if (hasSighting && (autonomous || !member.PrefersFrontStation))
                 {
                     destination = sighting.Position;
                     approachesTarget = true;
                 }
             }
 
-            bool autonomousPursuit = member.Attack != null && !member.PrefersFrontStation
+            bool autonomousPursuit = member.Attack != null && (autonomous || !member.PrefersFrontStation)
                 && (order == null || (order.action == BroadcastAction.FocusFire && !assignedFocus)
                     || order.designations != null && !order.designations.TryGetTarget(owner, out _));
             bool followsReport = false;
@@ -1063,7 +1089,8 @@ namespace Game.Runtime
         }
 
         private bool IsAssignedHitMember(EncounterCombatant3D member) => member != null && member.isActiveAndEnabled
-            && _combatants.Contains(member) && IsParticipant(member.Actor) && Faction(member.Actor) == CharacterBelong.Ally;
+            && _combatants.Contains(member) && IsParticipant(member.Actor) && Faction(member.Actor) == CharacterBelong.Ally
+            && !GameManager.Data.GetFlags(member.Actor.Actor.Hash).IsConfusedEnemy;
 
         private static double AssignedHitDeadline(float seconds) => seconds > 0f && float.IsFinite(seconds)
             ? Time.fixedTimeAsDouble + seconds
@@ -1268,7 +1295,7 @@ namespace Game.Runtime
             {
                 if (!member.PrefersFrontStation) { continue; }
                 CharacterActor3D actor = member.Actor;
-                if (Faction(actor) != faction) { continue; }
+                if (Faction(actor) != faction || GameManager.Data.GetFlags(actor.Actor.Hash).IsConfusedEnemy) { continue; }
                 ActorRef owner = actor.Actor;
                 if (!KeepsDefaultStation(order, owner)) { continue; }
                 if (claim.station == station && claim.actor == owner)
@@ -1330,7 +1357,7 @@ namespace Game.Runtime
 
         private Transform AssignStation(EncounterCombatant3D member, ActorRef owner, CharacterBelong faction)
         {
-            if (!member.PrefersFrontStation) { return null; }
+            if (!member.PrefersFrontStation || GameManager.Data.GetFlags(owner.Hash).IsConfusedEnemy) { return null; }
             if (_assignedStations.TryGetValue(owner, out Transform reserved)) { return reserved; }
             Transform front = faction == CharacterBelong.Ally ? alliedFrontStation : enemyFrontStation;
             Transform reserve = faction == CharacterBelong.Ally ? alliedReserveStation : enemyReserveStation;
@@ -1406,6 +1433,8 @@ namespace Game.Runtime
             ClearLeverAssignments();
             MissionAttackSlots3D attackSlots = _attackSlots;
             _attackSlots = null;
+            _factionChange?.Dispose();
+            _factionChange = null;
             StopObservingOrderCombat();
             if (_guardModeOrders != null)
             {

@@ -13,6 +13,8 @@ namespace Game.Runtime
         private static readonly Dictionary<Transform, CharacterActor3D> s_ColliderOwners = new();
 
         [SerializeField] private CharacterInfo characterInfo;
+        [SerializeField, Tooltip("モデルと ShotAnchor をまとめる見た目のルート。静止モデルを付ける場合はここが親。")]
+        private Transform visualRoot;
         [SerializeField, Tooltip("共通アクションを表示するモデル側のアニメーション制御。")]
         private CharacterAnimationController animationController;
 
@@ -38,6 +40,7 @@ namespace Game.Runtime
 
         public CharacterMotor3D Motor { get; private set; }
         public CharacterController Body { get; private set; }
+        public Transform VisualRoot => visualRoot;
         public CharacterAnimationController AnimationController => animationController;
 
         public bool IsAlive
@@ -59,6 +62,36 @@ namespace Game.Runtime
             Body = Motor.GetBody();
             _colliderOwnerTransform = transform;
             s_ColliderOwners.Add(_colliderOwnerTransform, this);
+        }
+
+        // 本体の登録前に取り付ける。既存の静止モデル用クリップは Visual/Body の相対パスを使う。
+        internal void MountVisual(GameObject model)
+        {
+            Animator animator = model.GetComponentInChildren<Animator>(true);
+            if (animator == null && visualRoot != null)
+            {
+                model.transform.SetParent(visualRoot, false);
+                if (model.transform.Find("ShotAnchor") != null) { visualRoot = model.transform; }
+                return;
+            }
+
+            if (visualRoot != null && visualRoot != transform) { visualRoot.gameObject.SetActive(false); }
+            visualRoot = model.transform;
+            if (animator == null) { return; }
+            if (!animator.TryGetComponent(out animationController))
+            {
+                animationController = animator.gameObject.AddComponent<CharacterAnimationController>();
+            }
+        }
+
+        internal void UnmountVisual(GameObject model)
+        {
+            if (model.transform != visualRoot) { return; }
+            visualRoot = null;
+            if (animationController == null || !animationController.transform.IsChildOf(model.transform)) { return; }
+            ReleaseAnimation();
+            animationController.ResetForReuse();
+            animationController = null;
         }
 
         private void OnEnable() => Register();

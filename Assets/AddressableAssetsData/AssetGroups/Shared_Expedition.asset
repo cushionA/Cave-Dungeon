@@ -25,6 +25,61 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 639e2daec8621c0a1b17483c764ca59e
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBridge3D_Death.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7b0d536d01b5fc90989312e1b3a48132
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBridge3D_Flinch.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 821f98ceb4aff7be59e65ee9fb651dec
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBridge3D_GuardBreak.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e58fa3c0e1a210114ab2c53fcf0b0722
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBridge3D_Knockback.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6a92501a9416f5ff3a0e897183e9af86
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBridge3D_WakeUp.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 87f09c37cfa84bc2b37eee6e17813179
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionCloseCircleMotion.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e17dc2565a6944acb60fb5fbb6126a7b
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionEmberCutMotion.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ab68ae37e8dc4e578b01c7271630129a
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionEmberSweepMotion.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 256275106df74667890751e22748c017
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_EmberCut.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8591664e56ac4fed964139e395504a22
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_EmberDraw.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6398fdf864e245e9a1ec5a60eef38609
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_EmberSweep.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: fd16ad04022e1a1518927215f9e0b503
     m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_MagicBoltActive.anim
     m_ReadOnly: 0
@@ -55,6 +110,51 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8c504cf915a94415a298a446920a92d0
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordHeavyRecovery.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e5f34cf4ad22451b92683f5f592f1e33
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordHeavyStrike.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0e265f05432c493fa0802afd8658d365
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordHeavyWindup.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 43364fb796b348e9b0dd4a39de72b3b3
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight2Recovery.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 165addfb179b43afb56326433a9cb487
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight2Strike.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 740b6e35c3614bbf9a037eb391f00fd2
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight2Windup.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 46b48d3793ee4d8387a4efff262df973
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight3Recovery.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5976e7f42f3141cc8c5d64d111fcc47f
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight3Strike.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 86e0fd8dce1043f3bcd7d213a37e665a
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight3Windup.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: e55df46b8bfc59927b64e5a39f817efb
     m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordMotion.asset
     m_ReadOnly: 0
@@ -62,6 +162,31 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bfb0aaa7fd7cbb2ff9f1e2960cf2210f
     m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordRecovery.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 425a9629fd124b0099c5ee8f591f41eb
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_VolleyActive.anim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ffc368fb402f4b0781c2f5b95530135f
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionSwordHeavyMotion.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 628c8f6eaf1d4e5fac9dd70e4178b49e
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionSwordLight2Motion.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b1bf8488aedc4f31bb9aadaa1ab076d6
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionSwordLight3Motion.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 65d197210d24458581e457ef88c6a057
+    m_Address: Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionVolleyMotion.asset
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -90,8 +215,98 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8ca09a5553e54bb2b095513b6e598fd7
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_CaveSentinelAidBurst3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: da72cc7cbc78466faab0f683ca6179eb
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_CaveSentinelAidInfo3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c870c2f700708b542bf79231fd36f455
     m_Address: Assets/MyAsset/Data/PLACEHOLDER_CaveSentinelEncounter3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4aade54ef5bf44eab59eaeefa9c681ce
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBridgeBolt3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6bea593ee0e64657b2ca51cc7de61141
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBridgeMelee3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: aa94f73a9f9142eea3acb9801b4294df
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCinderCore.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1732b6d7eb174d5b9a98379f16146209
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCinderVolley.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a89631eeef4548d8aac3b954b7779141
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCloseCircle.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5e4c3d6518684b1290ec4e300d04d79c
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionConfusion.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1e65316d7d9c48e9b6ba646f30975b49
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionConfusionCore.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2e93dc55e6e34d8f83377c51a59c634f
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberCleave.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 980ec0e18c60453b8a5af793db558019
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberLight.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a8172d1f66e64c65a4f725056e558d7a
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberRiposte.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d8b54b5de2694192a13959f022645ebf
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberTechnique.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d8c87d5ea36d4eac91d4f0b3efa992b2
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionHeavyBolt3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 914d8ddc4bd74be09baa7db827e34f07
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionHealingArrow3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 175c3224d1c246b6bb5898efecdea05b
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionIronShield3D.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 18925a50b5924cc490f7d5807f57f062
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionHeavyCrossbow.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 17f42e4e62df4fd1aa53e4505752e687
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockSquadRules3D.asset
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

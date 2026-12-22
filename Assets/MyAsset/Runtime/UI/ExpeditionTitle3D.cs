@@ -52,6 +52,7 @@ namespace Game.Runtime
         private Label _status;
         private Button[] _buttons;
         private VisualElement _slotRows;
+        private readonly List<Texture2D> _screenshots = new();
         private CancellationTokenSource _listCancellation;
         private Task<ExpeditionSlotSummary[]> _slotListing;
         private string _statusAfterListing;
@@ -141,7 +142,7 @@ namespace Game.Runtime
 
             var panel = new VisualElement();
             panel.style.width = new Length(90f, LengthUnit.Percent);
-            panel.style.maxWidth = 560;
+            panel.style.maxWidth = 720;
             panel.style.paddingLeft = 28;
             panel.style.paddingRight = 28;
             panel.style.paddingTop = 24;
@@ -183,6 +184,8 @@ namespace Game.Runtime
 
         private void CancelSlotListing()
         {
+            foreach (Texture2D texture in _screenshots) { Destroy(texture); }
+            _screenshots.Clear();
             _listCancellation?.Cancel();
             _listCancellation?.Dispose();
             _listCancellation = null;
@@ -226,7 +229,13 @@ namespace Game.Runtime
                 row.style.alignItems = Align.Center;
                 row.style.justifyContent = Justify.SpaceBetween;
                 row.style.marginBottom = 10;
-                row.Add(new Label(SlotText(index, saved)));
+                if (saved.Screenshot != null) AddScreenshot(row, index, saved.Screenshot);
+                Label label = new Label(SlotText(index, saved));
+                label.style.flexGrow = 1;
+                label.style.flexShrink = 1;
+                label.style.minWidth = 0;
+                label.style.whiteSpace = WhiteSpace.Normal;
+                row.Add(label);
 
                 bool empty = saved.Status == ExpeditionSlotStatus.Empty;
                 var button = new Button(() => Launch(index, empty))
@@ -247,6 +256,27 @@ namespace Game.Runtime
             _status.text = _statusAfterListing ?? string.Empty;
             first ??= _settings;
             first.schedule.Execute(() => { if (!_config.IsOpen) { first.Focus(); } });
+        }
+
+        private void AddScreenshot(VisualElement row, int index, byte[] pixels)
+        {
+            Texture2D texture = new Texture2D(SaveDataStore.k_ScreenshotWidth, SaveDataStore.k_ScreenshotHeight,
+                TextureFormat.RGB24, false);
+            _screenshots.Add(texture);
+            texture.LoadRawTextureData(pixels);
+            texture.Apply(updateMipmaps: false, makeNoLongerReadable: true);
+            Image image = new Image
+            {
+                name = $"expedition-preview-{index}",
+                image = texture,
+                scaleMode = ScaleMode.ScaleToFit,
+                pickingMode = PickingMode.Ignore
+            };
+            image.style.width = 96;
+            image.style.maxWidth = new Length(20, LengthUnit.Percent);
+            image.style.height = 54;
+            image.style.marginRight = 12;
+            row.Add(image);
         }
 
         private string SlotText(int index, ExpeditionSlotSummary saved) => ExpeditionSlotText.Format(index, saved, LocationOf);

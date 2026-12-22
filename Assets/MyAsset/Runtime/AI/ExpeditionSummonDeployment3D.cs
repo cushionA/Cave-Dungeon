@@ -24,7 +24,7 @@ namespace Game.Runtime
             [SerializeField] private CharacterActor3D prefab;
             [SerializeField, Tooltip("戦闘素材として先読みする、召喚種族のPrefab。")]
             private AssetReferenceGameObject prefabReference;
-            [SerializeField, Tooltip("各個体に付ける独立した表示プレハブ。静的な単一メッシュのみ種別ごとに再利用する。")]
+            [SerializeField, Tooltip("各個体に付ける表示専用のプレハブ。静止モデルと骨入りモデルを種別ごとに再利用する。")]
             private GameObject visualPrefab;
             [SerializeField] private AssetReferenceGameObject visualPrefabReference;
 
@@ -405,7 +405,7 @@ namespace Game.Runtime
                 foreach (Placement placement in placements)
                 {
                     CharacterActor3D actor = Instantiate(placement.species.Prefab, placement.position, placement.rotation, root.transform);
-                    var unit = new SummonUnit(actor, placement.species, AttachVisual(placement.species, actor.transform));
+                    SummonUnit unit = new SummonUnit(actor, placement.species, AttachVisual(placement.species, actor));
                     pending.units.Add(unit);
                     actor.gameObject.SetActive(true);
                 }

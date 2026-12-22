@@ -100,7 +100,7 @@ MonoBehaviour:
     radius: 1.15
     targetLayers:
       serializedVersion: 2
-      m_Bits: 128
+      m_Bits: 384
     obstructionLayers:
       serializedVersion: 2
       m_Bits: 0

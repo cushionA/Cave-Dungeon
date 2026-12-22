@@ -29,6 +29,8 @@ namespace Game.Runtime
         private GameObject[] toggledObjects = Array.Empty<GameObject>();
         [SerializeField, Tooltip("一度引いたら戻らない。")]
         private bool singleUse;
+        [SerializeField, Tooltip("近づいたときに操作案内へ現在のボタンを併記する。")]
+        private bool showControl;
         [SerializeField, Min(0f), Tooltip("引いてから次に引けるまでの秒数。")]
         private float cooldownSeconds = 1f;
         [SerializeField, Tooltip("引くことのできるAIの陣営。爆発物をつないだレバーだけが対象。")]
@@ -43,6 +45,7 @@ namespace Game.Runtime
 
         public bool HasBeenPulled { get; private set; }
         public int PullCount { get; private set; }
+        internal bool ShowControl => showControl;
         public UnityEvent OnPulled => onPulled;
         public Vector3 OperationPosition => operationPoint != null ? operationPoint.position : transform.position;
         internal float OperationReach => operationReach;

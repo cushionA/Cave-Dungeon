@@ -204,6 +204,139 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Sprint_HeldShiftUsesAuthoredSpeedAndCostOnlyOnMovingUnguardedGroundSteps()
+        {
+            int owner = _knight.Actor.Hash;
+            GameManager.Data.GetMoveParams(owner).sprintSpeedMultiplier = 1.75f;
+            GameManager.Data.GetMoveParams(owner).sprintStaminaPerSecond = 14f;
+            float speed = _knight.Motor.MoveSpeed;
+            float cost = 14f * Time.fixedDeltaTime;
+            SetKeyboard(Key.W, Key.LeftShift);
+            _devices.currentTime += 0.2d;
+            yield return new WaitForFixedUpdate();
+            Assert.That(PlanarSpeed(), Is.EqualTo(speed).Within(0.025f));
+            AssertNoDodge(100f);
+
+            _devices.currentTime += 0.1d;
+            yield return new WaitForFixedUpdate();
+            Assert.That(PlanarSpeed(), Is.EqualTo(speed * 1.75f).Within(0.025f));
+            Assert.That(Stamina(), Is.EqualTo(100f - cost).Within(0.001f));
+            GameManager.Instance.SimulationTick(Time.fixedDeltaTime, Time.fixedDeltaTime);
+            yield return new WaitForFixedUpdate();
+            Assert.That(Stamina(), Is.EqualTo(100f - 2f * cost).Within(0.001f));
+            float afterRun = Stamina();
+            SetKeyboard(Key.LeftShift);
+            yield return new WaitForFixedUpdate();
+            Assert.That(PlanarSpeed(), Is.Zero.Within(0.025f));
+            AssertNoDodge(afterRun);
+
+            _devices.Press(Mouse.current.rightButton);
+            SetKeyboard(Key.W, Key.LeftShift);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(_knight.Motor.IsGuarding);
+            Assert.That(PlanarSpeed(), Is.EqualTo(_character.walkSpeed).Within(0.025f));
+            AssertNoDodge(afterRun);
+            _devices.Release(Mouse.current.rightButton);
+            SetKeyboard(Key.W);
+            yield return new WaitForFixedUpdate();
+            Assert.That(PlanarSpeed(), Is.EqualTo(speed).Within(0.025f));
+            AssertNoDodge(afterRun);
+        }
+
+        [UnityTest]
+        public IEnumerator Sprint_ReboundActionHonoursSlowAndFreezeWithoutSpendingWhileImmobilised()
+        {
+            int owner = _knight.Actor.Hash;
+            float speed = _knight.Motor.MoveSpeed;
+            _input.actions["Player/Sprint"].ApplyBindingOverride("<Keyboard>/t", path: "<Keyboard>/leftShift");
+            SetKeyboard(Key.W, Key.LeftShift);
+            _devices.currentTime += 0.3d;
+            yield return new WaitForFixedUpdate();
+            Assert.That(PlanarSpeed(), Is.EqualTo(speed).Within(0.025f));
+            AssertNoDodge(100f);
+
+            Assert.IsTrue(GameManager.StatusEffects.Apply(owner,
+                new StatusEffectInfo { effect = StatusEffectId.Slow, modifier = 0.5f, duration = 2f }));
+            SetKeyboard(Key.W, Key.T);
+            _devices.currentTime += 0.3d;
+            yield return new WaitForFixedUpdate();
+            Assert.That(PlanarSpeed(), Is.EqualTo(speed * 0.5f * _character.sprintSpeedMultiplier).Within(0.025f));
+            float spent = Stamina();
+            Assert.Less(spent, 100f);
+            Assert.IsTrue(GameManager.StatusEffects.Apply(owner,
+                new StatusEffectInfo { effect = StatusEffectId.Freeze, duration = 2f }));
+            yield return new WaitForFixedUpdate();
+            Assert.That(PlanarSpeed(), Is.Zero.Within(0.025f));
+            AssertNoDodge(spent);
+        }
+
+        [UnityTest]
+        public IEnumerator Sprint_ExhaustionAndMapChangeRequireAnotherPress()
+        {
+            int owner = _knight.Actor.Hash;
+            GameManager.Data.GetMoveParams(owner).sprintStaminaPerSecond = 10f;
+            GameManager.Data.GetResources(owner).currentStamina = 5f * Time.fixedDeltaTime;
+            SetKeyboard(Key.W, Key.LeftShift);
+            _devices.currentTime += 0.3d;
+            yield return new WaitForFixedUpdate();
+            AssertNoDodge(0f);
+            GameManager.Data.GetResources(owner).currentStamina = 100f;
+            yield return new WaitForFixedUpdate();
+            AssertNoDodge(100f);
+            Assert.That(PlanarSpeed(), Is.EqualTo(_knight.Motor.MoveSpeed).Within(0.025f));
+
+            SetKeyboard();
+            SetKeyboard(Key.W, Key.LeftShift);
+            _devices.currentTime += 0.3d;
+            yield return new WaitForFixedUpdate();
+            Assert.That(PlanarSpeed(), Is.GreaterThan(_knight.Motor.MoveSpeed));
+            float spent = Stamina();
+            _input.SwitchCurrentActionMap("UI");
+            _input.SwitchCurrentActionMap("Player");
+            yield return new WaitForFixedUpdate();
+            AssertNoDodge(spent);
+            SetKeyboard();
+            yield return new WaitForFixedUpdate();
+            AssertNoDodge(spent);
+        }
+
+        [UnityTest]
+        public IEnumerator SprintJump_RequiresARunningStepAndPreservesForwardSpeedWithoutAirDrain()
+        {
+            int owner = _knight.Actor.Hash;
+            GameManager.Data.GetMoveParams(owner).sprintSpeedMultiplier = 1.5f;
+            GameManager.Data.GetMoveParams(owner).jumpStaminaCost = 7f;
+            float speed = _knight.Motor.MoveSpeed;
+            SetKeyboard(Key.W, Key.LeftShift);
+            _devices.currentTime += 0.3d;
+            yield return new WaitForFixedUpdate();
+            GameManager.Data.GetResources(owner).currentStamina = 7f;
+            SetKeyboard(Key.W, Key.LeftShift, Key.Space);
+            yield return new WaitForFixedUpdate();
+            Assert.That(_knight.Motor.Velocity.y, Is.GreaterThan(1f));
+            Assert.That(PlanarSpeed(), Is.EqualTo(speed * 1.5f).Within(0.025f));
+            AssertNoDodge(0f);
+            GameManager.Data.GetResources(owner).currentStamina = 7f;
+            SetKeyboard(Key.W);
+            yield return new WaitForFixedUpdate();
+            Assert.That(PlanarSpeed(), Is.EqualTo(speed * 1.5f).Within(0.025f));
+            AssertNoDodge(7f);
+            SetKeyboard(Key.S);
+            yield return new WaitForFixedUpdate();
+            Assert.That(PlanarSpeed(), Is.EqualTo(speed).Within(0.025f));
+            SetKeyboard();
+            for (int i = 0; i < 80 && !_knight.Motor.IsGrounded; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(_knight.Motor.IsGrounded);
+            SetKeyboard(Key.LeftShift);
+            _devices.currentTime += 0.3d;
+            SetKeyboard(Key.W, Key.LeftShift, Key.Space);
+            yield return new WaitForFixedUpdate();
+            Assert.That(_knight.Motor.Velocity.y, Is.GreaterThan(1f));
+            Assert.That(PlanarSpeed(), Is.EqualTo(speed).Within(0.025f));
+            AssertNoDodge(0f);
+        }
+
+        [UnityTest]
         public IEnumerator GroundAttack_UsesTheAuthoredForwardMotionWindowAndExactDistance()
         {
             ConfigureMotionAttack(6f, 0.051f, 0.113f);
@@ -319,6 +452,40 @@ namespace Game.Tests.PlayMode
             for (int i = 0; i < 8; i++) { yield return new WaitForFixedUpdate(); }
             Assert.IsFalse(_knight.Motor.IsGrounded);
             Assert.That(_knight.transform.position.z, Is.EqualTo(start).Within(0.001f));
+        }
+
+        [UnityTest]
+        public IEnumerator AerialSword_LightUsesAuthoredHangDirectionAndRestoresGravityOnInterruption()
+        {
+            ConfigureMotionAttack(0f, 0f, 0f);
+            _motionAttack.aerialMoveDirection = Vector2.right;
+            _motionAttack.aerialMoveSpeedDefault = 2.5f;
+            _motionAttack.airHangDuration = 0.2f;
+            _motionAttack.airHangGravityScale = 0.1f;
+            SetKeyboard(Key.Space);
+            yield return new WaitForFixedUpdate();
+            SetKeyboard();
+            for (int i = 0; i < 5; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsFalse(_knight.Motor.IsGrounded);
+            TapAttack();
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(GameManager.Actions.TryGetAttackSettings(_motionAttack, ActionVariant.Aerial, out _));
+            Assert.IsTrue(GameManager.Actions.Execution.TryGetMovementAction(_knight.Actor.Hash, true, out ActionExecution aerial));
+            Assert.That(_knight.Motor.Velocity.z, Is.EqualTo(2.5f).Within(0.025f));
+            Assert.That(_knight.Motor.Velocity.y, Is.Zero.Within(0.1f));
+            Assert.IsTrue(GameManager.Actions.Execution.Cancel(aerial.instanceId, force: true));
+            yield return new WaitForFixedUpdate();
+            Assert.That(PlanarSpeed(), Is.Zero.Within(0.025f));
+            Assert.That(_knight.Motor.Velocity.y, Is.LessThan(-0.1f));
+            TapAttack();
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(GameManager.Actions.Execution.TryGetMovementAction(_knight.Actor.Hash, true, out _),
+                "Repeated attacks cannot start a fresh hover until the next jump.");
+            for (int i = 0; i < 80 && !_knight.Motor.IsGrounded; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.IsTrue(_knight.Motor.IsGrounded);
+            TapAttack();
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(GameManager.Actions.Execution.TryGetMovementAction(_knight.Actor.Hash, true, out _));
         }
 
         private void ConfigureMotionAttack(float speed, float start, float duration)

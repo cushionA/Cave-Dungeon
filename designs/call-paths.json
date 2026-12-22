@@ -10807,7 +10807,7 @@
       "title": "騎士は調べるボタンで、遭遇の敵は上下移動を含む経路で操作地点へ行ってレバーを引く",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "runtime_tested",
+      "verification": "unverified",
       "steps": [
         {
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs",
@@ -10816,7 +10816,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
-          "symbol": "PlayerCharacterInput3D.LeverPrompt / FindInteractionTarget",
+          "symbol": "PlayerCharacterInput3D.GetInteractionPrompt / FindInteractionTarget",
           "kind": "read"
         },
         {
@@ -10858,24 +10858,11 @@
       "tests": [
         "Assets/Tests/EditMode/LeverUseLogicTests.cs",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Wayfinding.cs"
       ],
-      "notes": "#327。Lever3D はつないだ爆発物の起爆と、つないだ物体の有効・無効の切替を行う。騎士は NpcInteraction3D（Switch）で引く。遭遇の個体は、相手だけが爆風の範囲にいるレバーを選び、中継点とジャンプリンクで操作地点へ行って引く。シスターの経路は pull-lever-from-companion-tactic。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 19件、PlayMode.IbQaouVV 5件成功。騎士の操作、再使用制限、敵の高所への移動と味方を巻き込む場合の見送りを確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 19件、PlayMode.T8YUI0Re 14件成功。#397 レバーが操作対象のときだけHUDに「調べる」を表示。圏外と再使用待ちでは消え、長押しで1回作動した。正面からの接近で敵の攻撃準備への切替も確認。短い側面通過で未検知の例は従来どおり。\n#414 Windows / Unity 6000.7.0f1。経路のない敵は追跡へ戻り、1秒以上経ってから再探索する。敵司令官の集合中は操作地点を予約しない。",
-      "verification_hashes": {
-        "Assets/MyAsset/Core/World/LeverUseLogic.cs": "7e7e021dd2a9beec137125eb1d8ad2ce79bc952ca5dbd0bd80b19f931b52f366",
-        "Assets/MyAsset/Runtime/AI/EncounterApproachRoutes3D.cs": "53565fe69777b3f1b75da22228d22b00e0b3498fcae921a0eb1e384d8451383d",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Levers.cs": "60ffc7e8a4d4e9a40af9594cbc03dbae6178560a370444936a7f1b305ca555a2",
-        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "1a8e2bf90ec1d2bb5e8714422fde2532745c1d2fa78b02ef89d7d0994694f0ba",
-        "Assets/MyAsset/Runtime/Combat/ExplosiveProp3D.cs": "abe86c6881475bc8277a301e938e9780c828bff26acc4d371648cebc9537a41d",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "5ca1657cac2601afda6d3265cfc31c757778072fc2f144087d293a3716f08e39",
-        "Assets/MyAsset/Runtime/World/Lever3D.cs": "05876d14903de305da2393071d170019db5ed04582f7ff198b3e457858af75c0",
-        "Assets/Tests/EditMode/LeverUseLogicTests.cs": "915a530c854068604ec808d3652af11490973daafa0c315b3437cb45fad91700",
-        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs": "11c0c2baea4c35b61fed1ff8fd7db01cf7ec72262d886c9f7ff464bc37818d99",
-        "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "c8eb298b3f01dbf2eb0515e44dfef0e5067dc4aa4a1cd6e267c11ea1d517ebaf",
-        "Assets/MyAsset/UI/HUD/ExpeditionHud.uss": "fd0670539afc5689b1e8791ff8868da0f400b69a516f09dc376b31fe40bc04a1",
-        "Assets/MyAsset/UI/HUD/ExpeditionHud.uxml": "6492567e139a16d0483839d4aec06662d37547ee7b059ecd9d42f5eb04e2a7b9",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "5971d9fb12c5cd8721c3904117a760323f0f41ddd96957a230f1dd6fd9ac035a"
-      }
+      "notes": "レバーの操作可否と長押し開始時の対象を案内に反映。騎士とAIの操作、退場・再読込、初回だけの効果を検証。",
+      "verification_hashes": {}
     }
   },
   {
@@ -11543,7 +11530,7 @@
       "title": "周回条件を満たした一部のボスを召喚候補へ追加",
       "implementation_status": "implemented",
       "connection_status": "connected",
-      "verification": "runtime_tested",
+      "verification": "unverified",
       "steps": [
         {
           "file": "Assets/Scenes/BossArena3DTestScene.unity",
@@ -11600,25 +11587,11 @@
         "Assets/Tests/EditMode/ExpeditionPlaythroughTests.cs",
         "Assets/Tests/PlayMode/BossEncounter3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionNextPlaythroughScenePlayTests.cs",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SentinelAid.cs"
       ],
-      "notes": "坑道の番人の試作部屋と遠征モックでは、test-cave-sentinelを第2周以降に倒すとgoblin-engineerを解放する規則を設定している。試作部屋で初周の撃破と第2周への再入場、遠征モックで配置個体の撃破と次周ボタンの表示を確認した。EditModeではボスID・周回・前提フラグと重複通知の判定を確認し、PlayModeの試験用遭遇では初周と第2周の撃破、対象外個体、再配置・撤退・ロードの境界、解放した種の編成確定を確認した。不正な周回番号はロード前に拒否して現在の進捗を保持する。遠征モックの同じスロットで、初周の撃破では工兵が解放されず、次周画面で第2周に進んでから番人を倒すと工兵を編成・出撃させられることを確認した。本編で解放するボスと開始地点は制作時に指定する。Unity 6000.6.8f1でExpeditionPlaythroughTests 13件、BossEncounter3DPlayTests 3件、ExpeditionNextPlaythroughScenePlayTests 1件と遠征モックの撃破経路1件が成功。 最終 PlayMode で遠征モック、次周の再入場、ボス遭遇の10件が通過。 統合版 58e6721 で AuthoredSentinel_OnSecondPlaythrough_UnlocksEngineerForDeployment が成功（PlayMode.NOMrouNQ）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 13件、PlayMode.IbQaouVV 46件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 13件、PlayMode.T8YUI0Re 46件成功。",
-      "verification_hashes": {
-        "Assets/MyAsset/Core/AI/Boss/BossControllerLogic.cs": "ceb175821bbd70050a0b3d8902ab19141b296694da4c700d04baf6ad36559895",
-        "Assets/MyAsset/Core/AI/Summon/ExpeditionAidUnlocks.Bosses.cs": "ef2f64547bc5d781eec7c0466913d1aa3a078f3756ad4a5747002e2e7d47e23a",
-        "Assets/MyAsset/Core/AI/Summon/ExpeditionAidUnlocks.cs": "6e88b3981365e83f982a707affb16769e4451fc7e5dfdd70639421fa5516a544",
-        "Assets/MyAsset/Core/AI/Summon/ExpeditionSquad.cs": "caf061ce01c920367b375a2c9f88b0b1063f0d7eddf1f72e1a81c7a3b372108b",
-        "Assets/MyAsset/Core/GameManager/GameManagerCore.cs": "e540c53f57ab4e8a39afbfc5991da3fa5ad894784eb1592201290b167ed38b1d",
-        "Assets/MyAsset/Core/Save/ExpeditionPlaythrough.cs": "deefad2662e2133f7ee6345fd8b4d101cf9298f88347574bb1c8cb63525c4d82",
-        "Assets/MyAsset/Core/Save/SaveManager.cs": "d3d152b8068a7c5e95fbc21fb3f6ef0df85c8ca977c5e0e6e0f12a9c44015240",
-        "Assets/MyAsset/Runtime/World/BossEncounter3D.cs": "71cc7a40864096b7ce6cedc48c00ded5ce2a1478117afd3246ec1cd2c769ab0e",
-        "Assets/Scenes/BossArena3DTestScene.unity": "bbfc1e8915a1e6a18f8f30ea94dd699a1e98b7726d0dfbe1558374fa0b588f00",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "e3b2422fd40b9bb00e36532e67b29b6ad83d33a20806f1991fe4df47f1244449",
-        "Assets/Tests/EditMode/ExpeditionPlaythroughTests.cs": "0c3631c2d95cea48cad110109b2388690cbd1055a7d6ee897837f490421867be",
-        "Assets/Tests/PlayMode/BossEncounter3DPlayTests.cs": "bd020b5fc00b582d3f96792887b170a4bbb1964736ecbb32f278653941ace2bd",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b",
-        "Assets/Tests/PlayMode/ExpeditionNextPlaythroughScenePlayTests.cs": "e1a7bba600a309bec9239cf489e5f2721574821d0d5ec9ebabcc38f29333b199"
-      }
+      "notes": "遠征では第2周以降に test-cave-sentinel を倒すと cave-sentinel を編成可能。依頼報酬の工兵は引継ぎ、後からの加入にも対応。単体検証用 BossArena3DTestScene の報酬は工兵。",
+      "verification_hashes": {}
     }
   },
   {
@@ -18917,7 +18890,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.Visuals.cs",
-          "symbol": "ExpeditionSummonDeployment3D.MatchesStaticVisual",
+          "symbol": "ExpeditionSummonDeployment3D.MatchesVisual",
           "kind": "read"
         },
         {
@@ -18952,7 +18925,7 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionSummonLifecycleProfile.cs"
       ],
-      "notes": "[P3][キャラクター] 通常依頼の死亡補充と訓練の増援再投入で、工兵が明示指定した表示用Bodyをシスターのシーン内、同じ種別ID・同じ表示Prefabに限って再利用する。対象は子のないTransform・MeshFilter・MeshRendererで、元と同じメッシュ・材質および照合対象の描画設定を持つ個体。後付け部品のある表示や書き換え済みの材質・プロパティブロックを持つ表示は再利用しない。個体登録、HP、モーター、購読、攻撃や装備の追加部品を持つActorと出撃グループは都度生成・破棄する。死亡・個別撤退・全体解散で表示を非表示にし、全種合計で配置点数（依頼2、訓練3）まで保管する。所有者無効化またはシーン終了時に待機中の表示を破棄し、稼働中の表示は出撃グループと共に解放する。任意の作者Prefabの元の子階層は従来どおり複製する。Unity 6000.6.8f1 Linux Editorの導入前計測は4回のウォームアップ後100試行で、増援・死亡補充とも新規モデル100/100。同期処理時間の中央値／p95は増援0.195／0.340 ms、死亡補充0.250／0.374 ms、撤退0.124／0.201 ms。PlayMode試験は生存者のHP保持、死亡個体と異なるActorRef、満HP、旧購読・後付け部品の隔離、異種分離、配置点数上限、退場時解放と非オプトインPrefabを対象とする。 修正後は4回のウォームアップに続く各100試行で、増援・死亡補充とも新しい表示メッシュ0/100。5件の再利用回帰と、両方の実シーンでの計測に合格。時間の比較は実行環境の同時負荷に左右されるため、ここでの効果判定には表示メッシュの実体数を用いた。\n改修前の調査。静的確認。工兵を解放後に遠征モックの増援訓練で増援・撤退・再投入、または依頼シーンで死亡補充を繰り返す。ExpeditionSummonDeployment3D.cs:364–382 は毎回新しい親を作り、配置数と同じ回数だけテンプレートを Instantiate する。死亡・解散では同じインスタンスを再利用せず、607,621–622 で破棄する。シーンに直接参照済みのテンプレートを複製する処理で、ディスクからの再ロードや解放漏れは確認していない。受入条件は、同種・同時数で繰り返した場合の親・モデル階層の生成破棄を測定し、既存の同時出撃・編成上限に沿った再利用でウォームアップ後の反復を抑えること。死亡補充、ActorRef世代、HP・位置・状態・遭遇登録の初期化、失敗時の巻き戻し、シーン終了時の最終解放を試験する。実機のフレーム時間・メモリは未計測。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 70件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 70件成功。",
+      "notes": "[P3][キャラクター] 通常依頼の死亡補充と訓練の増援再投入で、工兵が明示指定した表示用Bodyをシスターのシーン内、同じ種別ID・同じ表示Prefabに限って再利用する。当初の計測対象は子のない Transform・MeshFilter・MeshRenderer の組。骨入りモデルへの拡張は reuse-rigged-summon-visual-on-new-actor を参照。後付け部品のある表示や書き換え済みの材質・プロパティブロックを持つ表示は再利用しない。個体登録、HP、モーター、購読、攻撃や装備の追加部品を持つActorと出撃グループは都度生成・破棄する。死亡・個別撤退・全体解散で表示を非表示にし、全種合計で配置点数（依頼2、訓練3）まで保管する。所有者無効化またはシーン終了時に待機中の表示を破棄し、稼働中の表示は出撃グループと共に解放する。任意の作者Prefabの元の子階層は従来どおり複製する。Unity 6000.6.8f1 Linux Editorの導入前計測は4回のウォームアップ後100試行で、増援・死亡補充とも新規モデル100/100。同期処理時間の中央値／p95は増援0.195／0.340 ms、死亡補充0.250／0.374 ms、撤退0.124／0.201 ms。PlayMode試験は生存者のHP保持、死亡個体と異なるActorRef、満HP、旧購読・後付け部品の隔離、異種分離、配置点数上限、退場時解放と非オプトインPrefabを対象とする。 修正後は4回のウォームアップに続く各100試行で、増援・死亡補充とも新しい表示メッシュ0/100。5件の再利用回帰と、両方の実シーンでの計測に合格。時間の比較は実行環境の同時負荷に左右されるため、ここでの効果判定には表示メッシュの実体数を用いた。\n改修前の調査。静的確認。工兵を解放後に遠征モックの増援訓練で増援・撤退・再投入、または依頼シーンで死亡補充を繰り返す。ExpeditionSummonDeployment3D.cs:364–382 は毎回新しい親を作り、配置数と同じ回数だけテンプレートを Instantiate する。死亡・解散では同じインスタンスを再利用せず、607,621–622 で破棄する。シーンに直接参照済みのテンプレートを複製する処理で、ディスクからの再ロードや解放漏れは確認していない。受入条件は、同種・同時数で繰り返した場合の親・モデル階層の生成破棄を測定し、既存の同時出撃・編成上限に沿った再利用でウォームアップ後の反復を抑えること。死亡補充、ActorRef世代、HP・位置・状態・遭遇登録の初期化、失敗時の巻き戻し、シーン終了時の最終解放を試験する。実機のフレーム時間・メモリは未計測。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 70件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 70件成功。",
       "verification_hashes": {
         "Assets/MyAsset/Data/GoblinEngineer3D/Body.prefab": "9dcc7af1bd6364d734abe1e41a4a6818f0235ac0a7047892a730b092bf6215aa",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.Visuals.cs": "715ac3747a1137ac6f071950714bbbb98142a6007d53253592c841cf1736b9a9",
@@ -23579,6 +23552,836 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.StatusEffects.cs": "a1de14886df028f8bd15875d7329d1ab986d05e47f9d130d54abd1ef2e6f4aff",
         "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs": "b86ed8a3a6bc9bb1838aaacafc5791c2e10ef39db8ff4a4365114505b1c21a6d"
       }
+    }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "reuse-rigged-summon-visual-on-new-actor",
+      "title": "骨入りの召喚モデルを帰還後の新しい個体に接続し、姿勢と実行を引き継がずに再生する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs",
+          "symbol": "ExpeditionSummonDeployment3D.TryDeploy",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.Visuals.cs",
+          "symbol": "ExpeditionSummonDeployment3D.AttachVisual",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.MountVisual",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs",
+          "symbol": "CharacterAnimationController.Initialize3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs",
+          "symbol": "CharacterAnimationController.Present3D",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.Visuals.cs",
+          "symbol": "ExpeditionSummonDeployment3D.ParkVisual",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.UnmountVisual",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs",
+          "symbol": "CharacterAnimationController.ResetForReuse",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.Visuals.cs",
+          "symbol": "ExpeditionSummonDeployment3D.MatchesVisual",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.Visuals.cs",
+          "symbol": "ExpeditionSummonDeployment3D.TakeVisual",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.SkinnedVisual.cs",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs"
+      ],
+      "notes": "出撃時にモデル側の Animator と表示制御を本体に接続する。解除時に紐付けを解き、同種・同一 Prefab で階層、骨、メッシュ、材質、表示用部品が適合する個体だけを再利用する。Unity 6000.7.0f1 Linux PlayMode で SummonVisual_ の9件が成功。骨の回転と移動、再出撃時の実行とトリガーの初期化、複数 Animator や変更済みの材質を持つ個体の作り直し、静止モデル側の ShotAnchor を確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.Visuals.cs": "648b0e4769d017d8933698033d80560ca282f2d860bcf54b1cd92a5df5d86122",
+        "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "115deb471e6ac25497a36ecf7041e3d439aa6e09db50a0a807ddd7401e88f8d0",
+        "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "26d78df2a103769f6bb9dc01e0cd4816d6667bf3e817e1abf1b38dc5ecc641f5",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "dcf1128779931c214870cfebfce9439f8e825ec201e2e95a1345fbd037498c32",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.SkinnedVisual.cs": "8b3ee0ed498eef0dfc6d7468bcbaba0859c542543216dda9d65d0377c037c818",
+        "Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.cs": "6037af11cc449be96aa96a26bae24721caf0c057d1a8785effe53148595adc89"
+      }
+    }
+  },
+  {
+    "feature": "Animation_Native3DActionPresentation",
+    "path": {
+      "key": "author-3d-character-visual-templates",
+      "title": "本体の移動・被弾・役割を保ったまま敵・召喚・シスター・騎士のモデルを入れ替える",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "logic_tested",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_GoblinEngineer3D.prefab",
+          "symbol": "PLACEHOLDER_GoblinEngineer3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_DrillEngineer3D.prefab",
+          "symbol": "PLACEHOLDER_DrillEngineer3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_Enemy3D.prefab",
+          "symbol": "PLACEHOLDER_Enemy3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_Sister3D.prefab",
+          "symbol": "PLACEHOLDER_Sister3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_Knight3D.prefab",
+          "symbol": "PLACEHOLDER_Knight3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.VisualRoot",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs",
+          "symbol": "CharacterActor3D.AnimationController",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/CharacterPrefabTemplate3DTests.cs"
+      ],
+      "notes": "工兵の本体と訓練用本体に Visual と ShotAnchor を用意し、敵、シスター、騎士は工兵の本体から Prefab Variant として派生。Unity 6000.7.0f1 Linux EditMode で5つのひな形の構造、表示の交換、当たり判定・移動・被弾・役割の維持を確認。",
+      "verification_hashes": {
+        "Assets/MyAsset/Data/PLACEHOLDER_DrillEngineer3D.prefab": "4e1c84473a2f454ce4c0c49cfd5ece69dcf08c6ec9ef3b7fda1309e24e37f7e7",
+        "Assets/MyAsset/Data/PLACEHOLDER_Enemy3D.prefab": "a7d8212ed1073bcabc16499308a08c8f6f20eaebd04d5b13ed0986d2310200d9",
+        "Assets/MyAsset/Data/PLACEHOLDER_GoblinEngineer3D.prefab": "4daa23d1a8f41884b769982b47f996b4429774a04e3b5090260e68ac923db2ad",
+        "Assets/MyAsset/Data/PLACEHOLDER_Knight3D.prefab": "5dbced2b8808263c2bd957d1ad48b860ac20001fe78b9cf5b2bb6fbe53917e23",
+        "Assets/MyAsset/Data/PLACEHOLDER_Sister3D.prefab": "c6b47b54abdb7f1addfba9756888e4d54b1cf84664a60c16c6eb88bcc48e62f4",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "dcf1128779931c214870cfebfce9439f8e825ec201e2e95a1345fbd037498c32",
+        "Assets/Tests/EditMode/CharacterPrefabTemplate3DTests.cs": "4cafc3aa6dffff3ce19788a15179a8e1a5c2d6db785c48c564b2d5efba95a1fa"
+      }
+    }
+  },
+  {
+    "feature": "Animation_Native3DActionPresentation",
+    "path": {
+      "key": "bridge-enemy-attack-and-hit-poses",
+      "title": "東橋の敵が近接と射撃に合わせて構え、攻撃し、被弾で怯む",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "East bridge battle",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBridgeMelee3D.asset",
+          "symbol": "attack3D",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBridgeBolt3D.asset",
+          "symbol": "attack3D",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.ActionMotions.cs",
+          "symbol": "CharacterActor3D.CaptureBodyMotions",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_SwordMotion.asset",
+          "symbol": "preMotionClip / activeClip / recoveryClip",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_BoltMotion.asset",
+          "symbol": "preMotionClip / activeClip / recoveryClip",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.Present",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.ActionMotions.cs",
+          "symbol": "CharacterActor3D.BodyAttackMotion",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs",
+          "symbol": "CharacterAnimationController.Present3D",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.ActionMotions.cs",
+          "symbol": "CharacterActor3D.ReactionPose",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBridge3D_Flinch.anim",
+          "symbol": "Body",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs",
+          "symbol": "CharacterAnimationController.PresentBodyClip",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Bridge.cs"
+      ],
+      "notes": "Unity 6000.7.0f1 Linux PlayMode で BridgeEnemyMotion_MeleeAndBolt_ShowTheirPhasesAndHitReactionsOnTheModel が成功。敵28体の Visual と当たり判定の分離、射手の ShotAnchor、近接と射撃各1体の予備・判定中・復帰と怯み割込みを確認。",
+      "verification_hashes": {
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_BoltMotion.asset": "ad95007027995e212c430f0d5fff7d29ae4325770e1c08d2908c6cd3aedb1300",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_SwordMotion.asset": "74b2dacfc0e7f6002d9709027320409f9a3dbdb12b19309917f0df895d6a4482",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBridge3D_Flinch.anim": "719b74e10a55ea85f035926beb27f7c04340954525e1c05f3835ae4928ab39b3",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBridgeBolt3D.asset": "96eb75fd4f62041e27fe4ad699f0597326d2e5ff9b14d21992b5e0058db1054e",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBridgeMelee3D.asset": "da53113d0ea1ad424e35833fe3533a3a31ab494577ef94f5a290100007a65308",
+        "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "26d78df2a103769f6bb9dc01e0cd4816d6667bf3e817e1abf1b38dc5ecc641f5",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.ActionMotions.cs": "d8b801faf5261a21c705c58dd4441d32c774262408a8b34aed37de3cd31e3e4c",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "6b5f8aa4f0df8acfd2b7d1ab7da5bd36fc8fd2334a1d2ccfa71cca3e239fe84b",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "89a6d36e96d249ef2ace2b8cd10c4d064aa98f68a00a58f905423824fcc1f8b7",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Bridge.cs": "89ec0e36424fba26cfc77087666c66ac8e96da5207d4eeeaca9cab60f55f517c"
+      }
+    }
+  },
+  {
+    "feature": "PlayerCombat3D_WeaponActions",
+    "path": {
+      "key": "expedition-sword-stage-and-heavy-poses",
+      "title": "騎士の弱二段・三段、溜め強攻撃の構えと剣筋を切り替える",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "[PLACEHOLDER] Knight",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs",
+          "symbol": "PlayerCharacterInput3D.ContinueLightCombo",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.ResolveWeaponActions",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset",
+          "symbol": "_weaponActions",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordLight2.asset",
+          "symbol": "motion",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionSwordLight2Motion.asset",
+          "symbol": "preMotionClip / activeClip / recoveryClip",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight2Windup.anim",
+          "symbol": "Knight pose/Right arm",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight2Strike.anim",
+          "symbol": "Knight pose/Right arm",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight2Recovery.anim",
+          "symbol": "Knight pose/Right arm",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordLight3.asset",
+          "symbol": "motion",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionSwordLight3Motion.asset",
+          "symbol": "preMotionClip / activeClip / recoveryClip",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight3Windup.anim",
+          "symbol": "Knight pose/Right arm",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight3Strike.anim",
+          "symbol": "Knight pose/Right arm",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight3Recovery.anim",
+          "symbol": "Knight pose/Right arm",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordHeavy.asset",
+          "symbol": "motion",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionSwordHeavyMotion.asset",
+          "symbol": "preMotionClip / activeClip / recoveryClip",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordHeavyWindup.anim",
+          "symbol": "Knight pose/Right arm",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordHeavyStrike.anim",
+          "symbol": "Knight pose/Right arm",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordHeavyRecovery.anim",
+          "symbol": "Knight pose/Right arm",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs",
+          "symbol": "GameActionRuntime.Present",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.ActionMotions.cs",
+          "symbol": "CharacterActor3D.BodyAttackMotion",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs",
+          "symbol": "CharacterAnimationController.Present3D",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.SwordPoses.cs"
+      ],
+      "notes": "Unity 6000.7.0f1 Linux PlayMode で SwordPoses の3件が成功。実際の剣先で初段の左払いから二段目の右への切り返し、三段目の頭上からの振り下ろし、溜め中の右肩外の静止、解放時の左払い、待機への復帰を確認。",
+      "verification_hashes": {
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordHeavyRecovery.anim": "15b173973dbf352104d3e20d14f92720c0a262807b1d6f41480a113dd53e6dfd",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordHeavyStrike.anim": "b703c6424968c7f744ae757f28c0e63ee3deff53b1aee6112f4c1196a01caf7b",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordHeavyWindup.anim": "886dd3dd529b6b7c11e3d566ff8be3a5be806291f606d8b5fccd1b6e92e0ce22",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight2Recovery.anim": "be04600b8fb7218ff2275c0b376bafcecb23ecb104d036b9f75e85fa6218a934",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight2Strike.anim": "44659b2e481bbf8795145caee6ef4429202eb3834a64d045fc1a88b0939fe016",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight2Windup.anim": "ff300602fe9dc6ebc86d259bf9335bdec3a5b268dcc84fa1ad3bce82b5b0d011",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight3Recovery.anim": "1de4effa91c07f816dec08f78e9ccebbd9322d923aeb29f1ab5c727388675622",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight3Strike.anim": "23819f57b28609fdefcf33d42823ea5e2c79bcf3a4d96b00a78c9fe93fcf2f5d",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight3Windup.anim": "0b7a665edcddf713671b436d4557809e12430891371681a109c523f22a0e81ad",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionSwordHeavyMotion.asset": "e359f27421db1098386987303b6fb72913270fcdeffe59dea5c25d9016f84ef3",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionSwordLight2Motion.asset": "e18f3faf18ae6be8b2e83df6d5aba486a37bea9ab16ad1c7f035643220054144",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionSwordLight3Motion.asset": "0214c1f5433654c5745a194a66ab528721e7fee15042607f628bc4a144c20e00",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset": "52f98b3f54e66f4c08a4e081194bf079f05be1c47a724828b20df646c50c51fe",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordHeavy.asset": "5e54cd6132231bcf5a1908fc7836883ddfd0463933da990b3c75fc6fee187921",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordLight2.asset": "b1a81f8a680339e6b20ae9032baa9824a1b9bc65a53dbc66641fe57b82e19a71",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordLight3.asset": "54d0844a98c13af2f6e026ed2ec1d948360c22234ddbc114cbcbc36d3f0eccd4",
+        "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "26d78df2a103769f6bb9dc01e0cd4816d6667bf3e817e1abf1b38dc5ecc641f5",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.ActionMotions.cs": "d8b801faf5261a21c705c58dd4441d32c774262408a8b34aed37de3cd31e3e4c",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "68b596207bbc9d8307bd9983e450fc02d4690526dda13e86c04991c28a930243",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "6b5f8aa4f0df8acfd2b7d1ab7da5bd36fc8fd2334a1d2ccfa71cca3e239fe84b",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "6214b249f9a3c927ead28d6453827fde729a1cfa41ce444cf430cd3558d1df5c",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "89a6d36e96d249ef2ace2b8cd10c4d064aa98f68a00a58f905423824fcc1f8b7",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.SwordPoses.cs": "dd093de8a0215dee1cfcc08f3b4acf90626a1518b3d9cc9bcdb72a5d11ba3dd1"
+      }
+    }
+  },
+  {
+    "feature": "ExpeditionFieldRoute3D",
+    "path": {
+      "key": "mine-camera-and-context-hints",
+      "title": "坑道で使える操作と防御資源を表示し、壁の内側から戦闘を映す",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "Mine galleries / Bridge galleries",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/MineKitImporter.cs",
+          "symbol": "MineKitImporter.OnImportAsset",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Camera/CameraFollow3D.cs",
+          "symbol": "CameraFollow3D.LateUpdate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs",
+          "symbol": "PlayerCharacterInput3D.GetInteractionPrompt",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs",
+          "symbol": "NpcInteraction3D.TryGetDistanceSquared",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs",
+          "symbol": "ExpeditionHud3D.LateUpdate",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Wayfinding.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs"
+      ],
+      "notes": "鍵、台、訓練の解放と撤退、長押し中の対象、入力機器の変更、騎士STとシスターMP、ミニマップ、通路の両壁と金庫扉の視点、区画床を検査。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "PlayerCombat3D_WeaponActions",
+    "path": {
+      "key": "sprint-and-airborne-attacks",
+      "title": "短い回避と疾走を分け、空中強攻撃は着地で一度だけ当てる",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Dodge.cs",
+          "symbol": "PlayerCharacterInput3D.IsSprintHeld",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs",
+          "symbol": "PlayerCharacterInput3D.FixedUpdate",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs",
+          "symbol": "ActionCatalog.RegisterLandingRecovery",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.LandDivingAttack3D",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Movement.cs",
+        "Assets/Tests/PlayMode/PlayerDodgeInput3DPlayTests.cs",
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs"
+      ],
+      "notes": "短押し・長押し、スタミナ不足、助走、空中弱攻撃、落下攻撃、割り込みと再利用を確認。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "PlayerCombat3D_WeaponActions",
+    "path": {
+      "key": "authored-core-and-shield-combinations",
+      "title": "所持装備から剣の技と派生、重弩の連射、盾の優先順位を選ぶ",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "Expedition equipment table",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.ResolveTechnique",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs",
+          "symbol": "PlayerCharacterInput3D.TryBufferTechniqueInput",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.ExecutePlayerAttack3D",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.SpawnSpread",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Ember.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Loot.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BridgeGuard.cs"
+      ],
+      "notes": "火走りと弱強派生、三連火矢、鉄盾と試作盾、両手持ち、成長効果と東橋の受け値を検証。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "ActionSystem_SharedExecution",
+    "path": {
+      "key": "delayed-projectile-contact-and-support",
+      "title": "発射点を追って移動を開始し、貫通・爆発・味方支援を解決する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs",
+          "symbol": "GameActionRuntime.ExecuteSpatialRequest",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/ActionCatalog.cs",
+          "symbol": "ActionCatalog.ValidateAttack3D",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
+          "symbol": "ProjectileManager3D.PrepareLaunch",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Contact.cs",
+          "symbol": "ProjectileManager3D.AdvanceContacts",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.Contact.cs",
+          "symbol": "ProjectileManager3D.ResolveContact",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileLaunch.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileContact.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Restoration.cs",
+        "Assets/Tests/EditMode/ActionCatalogSnapshotTests.cs"
+      ],
+      "notes": "遅延2段階、アンカー追従、連射予約の重複拒否、死亡、有限貫通、接触爆発、自己・味方指定の効果を確認。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "DamageSystem_StatusEffects",
+    "path": {
+      "key": "confusion-on-expedition-enemies",
+      "title": "混乱で雑兵の戦闘所属と標的を一時的に変更する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs",
+          "symbol": "StatusEffectSystem.Accumulate",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Damage/StatusEffectSystem.cs",
+          "symbol": "StatusEffectSystem.SyncConfusion",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/CharacterFlags.cs",
+          "symbol": "CharacterFlags",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
+          "symbol": "EncounterCombat3D.Drive",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs",
+          "symbol": "ExpeditionHud3D.LateUpdate",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Confusion.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Confusion.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Confusion.cs",
+        "Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Confusion.cs"
+      ],
+      "notes": "雑兵の標的変更、発射済み弾の所属、重複付与、攻撃中断、3体上限、誤爆解除、復帰と読込を検証。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "decision-table-mode-and-order",
+      "title": "判断表に切り替え、入力記録からモードと指揮の決定を再生する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs",
+          "symbol": "CompanionTactics3D.SetDecisionTable",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/DecisionTableModeDecider.cs",
+          "symbol": "DecisionTableModeDecider.TryPropose",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/DecisionTableModeDecider.cs",
+          "symbol": "ModeDecisionInput.TryReplay",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.Command.cs",
+          "symbol": "EncounterCombat3D.EvaluateOpeningEnemyRally",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/AI/Core/DecisionTableCommandDecider.cs",
+          "symbol": "DecisionTableCommandDecider.Decide",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/DecisionTableTests.cs",
+        "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs",
+        "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs"
+      ],
+      "notes": "ルール版と比較し、期限切れ・古い世代・手動優先・予算超過時の破棄・再生・集団戦中の時刻を確認。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "AICore_SharedDecision3D",
+    "path": {
+      "key": "validate-authored-ai-decisions",
+      "title": "決定に使う攻撃と条件をエディタで照合する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Editor/DecisionAuthoring.cs",
+          "symbol": "DecisionAuthoring.Validate",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/DecisionAuthoring.cs",
+          "symbol": "DecisionAuthoring.ResolveAttack",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/DecisionAuthoring.cs",
+          "symbol": "DecisionAuthoring.ValidateRally",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/DecisionAuthoringTests.cs"
+      ],
+      "notes": "攻撃ID、条件とモード、号令開始の前提を編集時に確認。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "SoA_DataFlowAudit",
+    "path": {
+      "key": "borrow-actor-observations",
+      "title": "観測の借用中に構造変更を禁止し、依存ジョブ完了後に返却する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.ObservationLease.cs",
+          "symbol": "SoACharaDataDic.BorrowObservedActors",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.ObservationLease.cs",
+          "symbol": "ObservedActors.TryGetByHash",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.ObservationLease.cs",
+          "symbol": "SoACharaDataDic.EnsureCanChangeStructure",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.ObservationLease.cs",
+          "symbol": "ObservedActors.Dispose",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/NativeObservationLeaseTests.cs"
+      ],
+      "notes": "世代、構造変更、依存するジョブの完了と返却順を確認。ゲーム内のAIは同期実行。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "AssetManagement_ProductionPipeline",
+    "path": {
+      "key": "bind-placeholders-from-editor",
+      "title": "仮素材をメニューで差し替え、台帳と残りの参照を確認する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Editor/PlaceholderBindingWindow.cs",
+          "symbol": "PlaceholderBindingWindow",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/PlaceholderBinding.cs",
+          "symbol": "PlaceholderBinding.Read",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Editor/PlaceholderBinding.cs",
+          "symbol": "PlaceholderBinding.Apply",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/Integration_PlaceholderBindingTests.cs"
+      ],
+      "notes": "階層、参照、改名、共有の拒否、失敗時の復元と再検査を確認。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "ExpeditionLaunch_TitleAndAutosave3D",
+    "path": {
+      "key": "save-slot-camera-image",
+      "title": "遠征カメラの画像をセーブ本文に対応させてタイトルに表示する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs",
+          "symbol": "ExpeditionSavePoint3D",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionScreenshot3D.cs",
+          "symbol": "ExpeditionScreenshot3D.Capture",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveDataStore.Screenshot.cs",
+          "symbol": "SaveDataStore.CommitScreenshot",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs",
+          "symbol": "ExpeditionTitle3D.AddScreenshot",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/Integration_ExpeditionScreenshotTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.Screenshot.cs"
+      ],
+      "notes": "保存とバックアップ、画像がない旧データ、破損や本文との不一致、表示切り替えを確認。",
+      "verification_hashes": {}
+    }
+  },
+  {
+    "feature": "ChallengeMode_ExpeditionTimeAttack",
+    "path": {
+      "key": "expedition-drill-time-attack",
+      "title": "工兵解放後の増援訓練でタイムアタックと自己ベストを記録する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "unverified",
+      "steps": [
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionReinforcementDrill3D.cs",
+          "symbol": "ExpeditionReinforcementDrill3D.Open",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionReinforcementDrill3D.cs",
+          "symbol": "ExpeditionReinforcementDrill3D.StartTimeAttack",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/World/Challenge/ChallengeRunner.cs",
+          "symbol": "ChallengeRunner.Tick",
+          "kind": "update"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/World/ExpeditionReinforcementDrill3D.cs",
+          "symbol": "ExpeditionReinforcementDrill3D.OnEncounterEnded",
+          "kind": "event"
+        },
+        {
+          "file": "Assets/MyAsset/Core/World/Challenge/LeaderboardManager.cs",
+          "symbol": "LeaderboardManager.UpdateRecord",
+          "kind": "write"
+        },
+        {
+          "file": "Assets/MyAsset/Core/World/Challenge/LeaderboardManager.cs",
+          "symbol": "LeaderboardManager.GetBestRecord",
+          "kind": "output"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/EditMode/ChallengeMode_RunnerTests.cs",
+        "Assets/Tests/EditMode/Integration_ChallengeSaveSlotTests.cs",
+        "Assets/Tests/EditMode/Leaderboard_RecordUpdateTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Challenge.cs"
+      ],
+      "notes": "入口、勝敗、撤退、再挑戦、境界時刻とセーブ枠ごとの解放・記録を確認。",
+      "verification_hashes": {}
     }
   }
 ]

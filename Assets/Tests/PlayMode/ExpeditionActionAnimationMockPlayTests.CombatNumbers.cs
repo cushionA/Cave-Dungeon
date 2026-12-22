@@ -273,13 +273,15 @@ namespace Game.Tests.PlayMode
                 Assert.AreEqual($"残り {points - 1} pt", panel.Q<Label>("loadout-points").text);
                 StringAssert.Contains("　1　", panel.Q<Button>(key).text);
                 Assert.IsNull(panel.Q<Label>("loadout-equipment-weight"));
+                float maxStamina = 100f + 5f * growth.AllocatedStats.end;
+                StringAssert.Contains($"最大ST {maxStamina}", panel.Q<Label>("loadout-growth-limits")?.text);
                 Choose(panel, "loadout-close");
                 StatModifier attributes = GameManager.Data.GetAttributes(hash);
                 Assert.AreEqual(growth.AllocatedStats, attributes);
                 CharacterVitals vitals = GameManager.Data.GetVitals(hash);
                 Assert.AreEqual(100 + 10 * attributes.vit, vitals.maxHp);
                 Assert.AreEqual(50 + 5 * attributes.mnd, vitals.maxMp);
-                Assert.AreEqual(100f, vitals.maxStamina);
+                Assert.AreEqual(maxStamina, vitals.maxStamina);
                 Assert.AreEqual(20f, vitals.staminaRecoveryRate);
                 Assert.AreEqual(0.5f, vitals.staminaRecoveryDelay);
                 CombatStats combat = GameManager.Data.GetCombatStats(hash);
@@ -293,21 +295,24 @@ namespace Game.Tests.PlayMode
                     Assert.IsFalse(equipment.usesDerivedWeightCapacity);
                     Assert.AreEqual(new ElementalStatus { slash = 15 }, GameManager.Data.GetCombatStats(hash).attack);
                     int hp = Hp(target);
+                    float stamina = GameManager.Data.GetVitals(hash).currentStamina;
                     Assert.IsTrue(GameManager.Actions.Execute3D(_knight, _loadout.ResolveWeaponAttack(), out long id));
                     _execution.Tick(1f);
                     Assert.IsFalse(_execution.TryGetInstance(id, out _));
                     Assert.AreEqual(11, hp - Hp(target));
                     _knight.RecoverStamina(0.02f, false);
                     _knight.RecoverStamina(0.5f, false);
-                    Assert.AreEqual(95f, GameManager.Data.GetVitals(hash).currentStamina);
+                    Assert.AreEqual(stamina - 5f, GameManager.Data.GetVitals(hash).currentStamina);
                     yield return null;
                     Assert.AreEqual($"HP {vitals.currentHp}/{vitals.maxHp}", hud.Q<Label>("hud-knight-hp-value").text);
                     Assert.AreEqual($"　MP {Mathf.CeilToInt(vitals.currentMp)}/{vitals.maxMp}", hud.Q<Label>("hud-knight-mp-value").text);
-                    Assert.AreEqual("　ST 95/100", hud.Q<Label>("hud-knight-stamina-value").text);
+                    Assert.AreEqual($"　ST {stamina - 5f}/{maxStamina}", hud.Q<Label>("hud-knight-stamina-value").text);
                     _knight.RecoverStamina(0.25f, false);
-                    Assert.AreEqual(100f, GameManager.Data.GetVitals(hash).currentStamina);
+                    Assert.AreEqual(stamina, GameManager.Data.GetVitals(hash).currentStamina);
+                    _knight.RecoverStamina(0.25f, false);
+                    Assert.AreEqual(maxStamina, GameManager.Data.GetVitals(hash).currentStamina);
                     yield return null;
-                    Assert.AreEqual("　ST 100/100", hud.Q<Label>("hud-knight-stamina-value").text);
+                    Assert.AreEqual($"　ST {maxStamina}/{maxStamina}", hud.Q<Label>("hud-knight-stamina-value").text);
                     Debug.Log($"[ExpeditionDamage] stat={stat} grip={grip} hp={vitals.maxHp} mp={vitals.maxMp} " +
                         $"stamina={vitals.maxStamina} recovery={vitals.staminaRecoveryRate} weight={equipment.totalWeight} " +
                         $"defense={combat.defense.slash} poison={combat.statusDefense.Resolve(StatusEffectId.Poison).threshold} " +

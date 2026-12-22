@@ -13,11 +13,12 @@ namespace Game.Runtime
 
             float range = combat.magic.groundImpactRange;
             float radius = combat.magic.bulletProfile.explodeRadius;
+            Vector3 origin = MultiLockTargeting3D.Origin(owner, combat.attack3D);
             GroundAttack3D impact;
             if (primary.IsValid)
             {
                 if (!_spatialTargeting.TryGetCandidate(owner, primary, combat.attack3D, combat.attack.targetPolicy.Resolve(),
-                        float.PositiveInfinity, requireSight: false, out _)
+                        float.PositiveInfinity, requireSight: false, out Vector3 targetCenter)
                     || !MultiLockTargeting3D.TryGetActor(primary, out CharacterActor3D target)
                     || !GroundAttack3D.TryCreate(target, radius, out impact))
                 {
@@ -27,6 +28,7 @@ namespace Game.Runtime
                 Vector3 offset = impact.Center - owner.Motor.FeetPosition;
                 offset.y = 0f;
                 if (offset.sqrMagnitude > range * range) { return; }
+                if (combat.magic.bulletProfile.spawnAtTarget) { origin = targetCenter; }
             }
             else if (!GroundAttack3D.TryCreateAhead(owner, range, radius, out impact))
             {
@@ -34,7 +36,6 @@ namespace Game.Runtime
             }
 
             Scene scene = owner.gameObject.scene;
-            Vector3 origin = MultiLockTargeting3D.Origin(owner, combat.attack3D);
             if (!manager.CanReachGroundImpact(scene, origin, combat.attack3D, combat.magic, impact))
             {
                 return;
@@ -43,7 +44,7 @@ namespace Game.Runtime
             CaptureGroundAttack3D(owner, combat, impact);
         }
 
-        private static void ReleaseGroundProjectile3D(CharacterActor3D owner, ActorRef primary, CombatExecution combat,
+        private void ReleaseGroundProjectile3D(CharacterActor3D owner, ActorRef primary, CombatExecution combat,
             in AttackContext context)
         {
             ProjectileManager3D manager = GameManager.Projectiles3D;
@@ -57,6 +58,12 @@ namespace Game.Runtime
             combat.groundImpactWarning = default;
             Scene scene = owner.gameObject.scene;
             Vector3 origin = MultiLockTargeting3D.Origin(owner, combat.attack3D);
+            if (combat.magic.bulletProfile.spawnAtTarget && primary.IsValid
+                && _spatialTargeting.TryGetCandidate(owner, primary, combat.attack3D, context.TargetRelations,
+                    float.PositiveInfinity, requireSight: false, out Vector3 targetCenter))
+            {
+                origin = targetCenter;
+            }
             manager.SpawnGroundImpact(scene, origin, combat.attack3D, combat.magic, combat.attack,
                 context, primary, combat.groundAttack3D, warning);
         }

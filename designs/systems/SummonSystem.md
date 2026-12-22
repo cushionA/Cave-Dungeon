@@ -22,6 +22,13 @@ Section: 3 — 世界の広がり
 
 依頼試験シーンのシスターには、通常編成の死亡補充を有効にできる `Refill Casualties` を設定する。出撃会話を選ぶと、同じスロット・周回・確定編成で生存個体が残る通常部隊の死亡分だけを既存の出現地点へ呼び出せる。出現地点の不足や進行中の遭遇では補充を拒否する。残存個体、確定編成、取得済みの種はそのまま使う。個別に解除した召喚は死亡数に含まれない。
 
+## 召喚モデルの取り付けと再利用
+
+- [ひな形](../../.claude/rules/template-usage.md#3d-キャラクターのひな形)の本体は出撃ごとに生成し、AI、移動、被弾、個体識別子を持つ。見た目の Prefab は選択した種族に応じて本体の登録前に取り付ける。静止モデルを使う工兵では、既存クリップが動かす `Visual/Body` となる。
+- 見た目に Animator があるときは、本体の仮の表示を無効にし、モデル側の Animator と CharacterAnimationController で攻撃・被弾を再生する。制御部品が未配置なら取り付け時に追加する。発射点は選択中の見た目ルート直下の `ShotAnchor` で指定する。静止モデル自身に発射点があればひな形より優先し、どちらにもなければ技の発射位置を使う。
+- 解除時は表示の実行と個体の紐付けを解く。シーン内で出現地点数を上限に、同種で同じ見た目の Prefab だけを次に渡す。メッシュ、共有マテリアル、骨の対応、階層と表示用部品を照合し、再出撃時は位置、回転、拡縮とブレンドシェイプを元の値に戻す。個体の実行フェーズ、トリガーや Animator パラメータは引き継がない。
+- 複数の Animator、追加の Collider、任意のスクリプト、変更されたマテリアルを含むモデルは再利用対象から外す。[モデルの管理](../../Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.Visuals.cs)・[骨入りモデルの実行検証](../../Assets/Tests/PlayMode/ExpeditionSummonDeployment3DPlayTests.SkinnedVisual.cs)・[ひな形の差し替え検証](../../Assets/Tests/EditMode/CharacterPrefabTemplate3DTests.cs)
+
 ## 召喚魔法の固定枠
 
 `SummonManager` は同時召喚2体、`PartyManager` はパーティ上限4人を定義する。満員時は `TrySummon` が失敗し、`TrySummonWithReplace` では残り時間が最も短い1体を解除して入れ替える。以下はこの固定枠を前提にしたセクション3の設計。[SummonManager](../../Assets/MyAsset/Core/AI/Summon/SummonManager.cs) · [PartyManager](../../Assets/MyAsset/Core/Common/Section3Utilities.cs) · [SummonMagicBridge](../../Assets/MyAsset/Core/AI/Summon/SummonMagicBridge.cs)

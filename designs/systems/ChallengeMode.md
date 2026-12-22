@@ -2,7 +2,18 @@
 Section: 4 — エンドコンテンツ
 
 ## 責務
-本編クリア後のやり込みコンテンツ。ボスラッシュ、タイムアタック、制限プレイ等の高難度チャレンジを管理する。
+装備、シスターの戦術、召喚編成を変えて同じ目標に再挑戦し、結果を比べられるようにする。
+
+## 3D遠征の工兵訓練・突破戦（#307）
+
+旧2D試作の `5dc9fc85` には `ChallengeRunner`、採点、解放、ボスラッシュ、耐久戦、ローカル記録のロジックがあった。ゲームコードとシーン・アセットを照合した範囲では、これらを選択から結果まで接続した実行経路は確認できなかった。3D遠征では通常の増援訓練が既に再戦、撤退、臨時増援の片付けを担う。これを使えば、ボスの初回報酬や周回条件を繰り返し発火させずに、同じ仲間と装備で戦い方を試せる。
+
+1. 工兵解放後、遠征の増援訓練の受付を調べる。`ExpeditionReinforcementDrill3D.Open` が通常訓練を開き、編成画面に種目、条件、記録、開始ボタンを表示する。通常訓練は従来どおり時間制限なしでゴールだけでも完了する。ボスラッシュと耐久戦は現段階ではCoreの設計範囲に留める。
+2. 受付範囲内から「タイムアタック開始」を決定すると、通常訓練の試行と臨時増援を終了する。訓練相手を初期位置・全快で再登録し、同じ `EncounterGoal3D` に `DrillTimeAttack3D.asset` を渡す。騎士の装備、通常の召喚、シスターの設定は維持し、受付で再び増援を呼べる。戦闘中にも動く小型の残り時間表示とし、編成や結果の表示中も時間は進む。
+3. 新しい試行の訓練相手を倒し、騎士がゴールに入ると成功する。仲間による撃破も有効。別の訓練・別個体のダメージを混ぜないよう、`OnDamageDealt` の騎士と相手の登録世代を照合して両者間の与被ダメージを `ChallengeRunner` に集計する。制限時間到達または騎士の死亡で失敗。「退出」または撤退柱で終了する。失敗・退出は挑戦回数だけに算入し、途中のロードやスロット変更は記録を中止する。
+4. 既定は60秒、銀35秒、金20秒または1200点、プラチナは金タイム内かつ2400点かつ無死亡。閾値は種目アセットで調整する。`EncounterSession3D.Result` が選択した種目を `ChallengeScoreCalculator` で採点し、`DrillChallengeView` がタイム、スコア、ランク、更新の有無、自己ベスト、挑戦・クリア回数を表示する。記録は次の通常セーブまたはオートセーブで同じスロットに入る。死亡時は遠征の敗北と再開手順を優先し、未保存分は他の進行と同様に最後のセーブまで戻る。
+
+受入確認は `ExpeditionMock3DScenePlayTests.DrillChallenge_*` と `AuthoredReinforcementDrill_*`、保存と初回失敗の境界は `Integration_ChallengeSaveSlotTests` と `Leaderboard_RecordUpdateTests` で行う。
 
 ## 依存
 - 入力:
@@ -13,15 +24,15 @@ Section: 4 — エンドコンテンツ
   - `BossControllerLogic.StartEncounter()` — ボスラッシュ用ボス戦開始
   - `SaveManager.Register(ISaveable)` — クリア記録永続化
 - 出力:
-  - `GameEvents.FireChallengeStarted(challengeId)` — チャレンジ開始通知
-  - `GameEvents.FireChallengeCompleted(ChallengeResult)` — チャレンジ完了通知
-  - `GameEvents.FireChallengeFailed(challengeId)` — チャレンジ失敗通知
+  - `EncounterSession3D.Started` / `Ended` — 3D遭遇の試行開始と終了通知
 
 ## コンポーネント構成
 
 | コンポーネント | 責務 | MonoBehaviour? |
 |--------------|------|---------------|
-| ChallengeManager | チャレンジの一覧管理・進行制御・結果記録（ISaveable） | No |
+| ChallengeManager | チャレンジの解放状態（ISaveable） | No |
+| LeaderboardManager | クリア時の自己ベストと試行の記録（ISaveable） | No |
+| ExpeditionReinforcementDrill3D | 通常訓練と計時挑戦の切替、結果の反映 | Yes |
 | ChallengeDefinition | チャレンジのデータ定義（ScriptableObject） | No (ScriptableObject) |
 | ChallengeRunner | チャレンジ実行中の状態管理・タイマー・勝敗判定 | No |
 | ChallengeScoreCalculator | スコア計算・ランク評価（static class） | No |

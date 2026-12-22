@@ -39,13 +39,16 @@ namespace Game.Core
             string backup = GetBackupFilePath(slot);
             if (!File.Exists(main) && !File.Exists(backup)) { return new ExpeditionSlotSummary(ExpeditionSlotStatus.Empty); }
             // 本体が新しい版なら、ロードと同じく古い版の .bak には切り替えない。
-            if (TryReadSummaryFile(main, cancellationToken, out ExpeditionSlotSummary summary, out bool mainIsNewer)
-                || (!mainIsNewer && TryReadSummaryFile(backup, cancellationToken, out summary, out _)))
+            string source = main;
+            if (!TryReadSummaryFile(main, cancellationToken, out ExpeditionSlotSummary summary, out bool mainIsNewer, out ulong hash))
             {
-                return summary.Status == ExpeditionSlotStatus.Ready && summary.SlotIndex != slot
-                    ? new ExpeditionSlotSummary(ExpeditionSlotStatus.Unavailable) : summary;
+                if (mainIsNewer || !TryReadSummaryFile(backup, cancellationToken, out summary, out _, out hash))
+                    return new ExpeditionSlotSummary(ExpeditionSlotStatus.Unavailable);
+                source = backup;
             }
-            return new ExpeditionSlotSummary(ExpeditionSlotStatus.Unavailable);
+            if (summary.Status != ExpeditionSlotStatus.Ready) return summary;
+            if (summary.SlotIndex != slot) return new ExpeditionSlotSummary(ExpeditionSlotStatus.Unavailable);
+            return new ExpeditionSlotSummary(summary, ReadScreenshot(source, hash));
         }
 
         // 選択したファイルの完全復元結果を、実際に読んだ内容にだけ適用する。
@@ -65,8 +68,9 @@ namespace Game.Core
         }
 
         private bool TryReadSummaryFile(string path, CancellationToken cancellationToken, out ExpeditionSlotSummary summary,
-            out bool newer)
+            out bool newer, out ulong hash)
         {
+            hash = 0;
             summary = default;
             newer = false;
             if (!File.Exists(path)) { return false; }
@@ -81,7 +85,7 @@ namespace Game.Core
                 bool indexed = TryReadIndexHash(first, out ulong expected);
 
                 // mtime/長さを維持した外部書き換えでも、古い要約を使わない。
-                ulong hash = Fingerprint(k_HashSeed, indexed ? first.Slice(s_MetadataStart) : first);
+                hash = Fingerprint(k_HashSeed, indexed ? first.Slice(s_MetadataStart) : first);
                 string metadata = null;
                 if (indexed)
                 {

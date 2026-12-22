@@ -65,6 +65,8 @@ namespace Game.Runtime
         public static CharacterStatsSystem Stats => Instance != null ? Instance._core.Stats : null;
         public static GameActionRuntime Actions => Instance != null ? Instance._actions : null;
         public static ExpeditionAidUnlocks ExpeditionAid => Instance != null ? Instance._core.ExpeditionAid : null;
+        public static ChallengeManager Challenges => Instance != null ? Instance._core.Challenges : null;
+        public static LeaderboardManager Leaderboard => Instance != null ? Instance._core.Leaderboard : null;
         public static ExpeditionPlaythrough Playthrough => Instance != null ? Instance._core.Playthrough : null;
         public static ExpeditionNextPlaythrough NextPlaythrough => Instance != null ? Instance._core.NextPlaythrough : null;
         public static CurrencyManager Currency => Instance != null ? Instance._core.Currency : null;
@@ -405,6 +407,7 @@ namespace Game.Runtime
         {
             if (_core != null && _core.IsInitialized)
             {
+                _core.Data.EnsureCanChangeStructure();
                 if (_core.Actors.TryGet(hash, out ActorRef actor))
                 {
                     if (_core.Data.GetManaged(hash) is CharacterActor3D body && body != null && !ReferenceEquals(body.Body, null))

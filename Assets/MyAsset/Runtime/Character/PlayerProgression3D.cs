@@ -112,7 +112,7 @@ namespace Game.Runtime
 
             SoACharaDataDic data = GameManager.Data;
             CharacterFlags dead = data.GetFlags(death.Dead.Hash);
-            if (dead.ActState != ActState.Dead || (dead.Belong & CharacterBelong.Enemy) == 0
+            if (dead.ActState != ActState.Dead || (dead.OriginalBelong & CharacterBelong.Enemy) == 0
                 || data.GetResources(death.Dead.Hash).currentHp > 0
                 || data.GetManaged(death.Dead.Hash) is not CharacterActor3D defeated || defeated == null
                 || defeated.gameObject.scene.GetPhysicsScene() != gameObject.scene.GetPhysicsScene()
@@ -120,9 +120,9 @@ namespace Game.Runtime
                 || !reward.TryClaim(death.Dead, out int experience)) { return; }
 
             if (!GameManager.Actors.IsCurrent(death.Killer) || !IsPartyKiller(death.Killer, player)) { return; }
-            CharacterBelong killerBelong = data.GetFlags(death.Killer.Hash).Belong;
+            CharacterBelong killerBelong = data.GetFlags(death.Killer.Hash).OriginalBelong;
             if ((killerBelong & CharacterBelong.Ally) == 0 || !AttackTargetRules.CanAffect(death.Killer, killerBelong,
-                death.Dead, dead.Belong, AttackTargetRelation.Hostile)) { return; }
+                death.Dead, dead.OriginalBelong, AttackTargetRelation.Hostile)) { return; }
 
             ulong revision = _saves.LoadRevision;
             CurrencyManager currency = GameManager.Currency;

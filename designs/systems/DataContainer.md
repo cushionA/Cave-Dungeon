@@ -74,7 +74,19 @@ CharacterInfo (SO) → GameManager.RegisterCharacter → GameManagerCore → SoA
 | TryGetValue | 存在チェック付きアクセス | EditMode | High |
 | Dispose | UnsafeListのメモリ解放 | EditMode | Medium |
 
+## Native データの借用と解放
+
+通常の AI 判断は引き続き同期実行する。生成した列の `ref` と整数インデックスはその場で使い切る。登録、削除、コールバック、次の固定更新をまたぐときは世代付きの `ActorRef` から引き直す。返却済みの C# の `ref` 自体を失効させることはできないため、生成器が公開する列ビューやハッシュ検索をゲームから直接呼ばない。CI の `CS-DATA-002` で生成型の参照を [SoACharaDataDic](../../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs) に限定する。
+
+ジョブで同じ観測を読む場合は、メインスレッドで [BorrowObservedActors](../../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.ObservationLease.cs) を使う。借用は同じ固定更新内で1つとし、`using` で返却する。
+
+1. 観測済みで登録世代が一致する個体の `AIActorObservation` を、現在の SoA 行順で `Allocator.TempJob` の専用配列にコピーする。未観測・世代違いの行は無効な `ActorRef` を持つ既定値となる。ジョブはそれらの行を読み飛ばす。観測コンテキスト、GameObject、攻撃定義、効果配列は渡さない。
+2. 借用中は追加・同一キーの再設定・削除を登録表や空間表が変わる前に拒否する。既存列の値更新はコピーへ波及しない。複数のジョブは `Schedule` の順につなぎ、読み取り専用配列を渡す。配列をジョブ外に保管せず、結果用配列は借用を返すまで生存させる。
+3. 返却時は最後の `JobHandle.Complete()`、専用配列の解放、行の移動許可の順で処理する。所有者の破棄時も先に借用を返し、最後に生成ストレージを解放する。古い借用は再取得後も無効で、参照すると `ObjectDisposedException` になる。[寿命と実ジョブのテスト](../../Assets/Tests/EditMode/NativeObservationLeaseTests.cs)
+
+生成器の固定容量は1〜10,000行。負数やゼロはネイティブメモリを確保する前に拒否する。ロックされた生成器の `MakePrimeSizeBucket` には固定長の素数表を置く `stackalloc` がある。行数に応じて増えるのは列・ハッシュ表・管理配列の容量で、1万行は生成器の上限。この検証はゲーム全体を Jobs や Burst で動かしたという意味ではない。
+
 ## 設計メモ
 - 生成対象の定義は [SoACharaDataDic の ContainerSetting](../../Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs) を参照する。SourceGenerator は [manifest](../../Packages/manifest.json) の `com.zabuton.container-pack` に同梱される。解決済みのリビジョンは [packages-lock.json](../../Packages/packages-lock.json)、ゲーム側の `ODC.ContainerPack.Runtime` 参照は [Game.Core.asmdef](../../Assets/MyAsset/Core/Game.Core.asmdef) で確認する。
 - UnsafeList<T>を使用するためUnity.Collections依存
-- swap-back削除のため、indexはフレーム内でのみ有効（キャッシュ禁止）
+- swap-back削除は同じフレーム内でも既存の行番号を変更する。

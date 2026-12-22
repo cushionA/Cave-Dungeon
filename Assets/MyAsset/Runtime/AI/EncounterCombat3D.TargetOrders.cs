@@ -80,8 +80,9 @@ namespace Game.Runtime
             foreach (EncounterCombatant3D member in _activeCombatants)
             {
                 CharacterActor3D actor = member != null ? member.Actor : null;
-                if (actor == null || actor.Actor == order.source) { continue; }
-                bool isEligible = isLimited ? IsTargetOrderCandidate(member, faction) && actor.Body.enabled : Faction(actor) == faction;
+                if (actor == null || actor.Actor == order.source || !GameManager.Actors.IsCurrent(actor.Actor)) { continue; }
+                bool isEligible = isLimited ? IsTargetOrderCandidate(member, faction) && actor.Body.enabled
+                    : Faction(actor) == faction && !GameManager.Data.GetFlags(actor.Actor.Hash).IsConfusedEnemy;
                 if (isEligible) { _targetOrderCandidates.Add(member); }
             }
             if (isLimited) { _targetOrderCandidates.Sort(s_CompareTargetOrderPriority); }
@@ -120,7 +121,8 @@ namespace Game.Runtime
         {
             if (member == null || !_combatants.Contains(member) || !member.isActiveAndEnabled) { return false; }
             CharacterActor3D actor = member.Actor;
-            return actor != CurrentKnight && IsParticipant(actor) && GameManager.Actors.IsCurrent(actor.Actor) && Faction(actor) == faction;
+            return actor != CurrentKnight && IsParticipant(actor) && GameManager.Actors.IsCurrent(actor.Actor)
+                && Faction(actor) == faction && !GameManager.Data.GetFlags(actor.Actor.Hash).IsConfusedEnemy;
         }
 
         private static int CompareTargetOrderPriority(EncounterCombatant3D left, EncounterCombatant3D right)

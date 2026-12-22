@@ -80,6 +80,7 @@ namespace Game.Core
         private readonly Subject<(int targetHash, StatusEffectId effectId)> _onStatusEffectApplied = new();
         private readonly Subject<(int targetHash, StatusEffectId effectId, StatusEffectChangeKind kind)> _onStatusEffectChanged = new();
         private readonly Subject<int> _onConfusionCleared = new();
+        private readonly Subject<ActorRef> _onCombatFactionChanged = new();
         public Observable<(DamageResult result, int attackerHash, int defenderHash)> OnDamageDealt => _onDamageDealt;
         public Observable<(int deadHash, int killerHash)> OnCharacterDeath => _onCharacterDeath;
         public Observable<ActorDeathEvent> OnCharacterDeathResolved => _onCharacterDeathResolved;
@@ -91,6 +92,7 @@ namespace Game.Core
         /// 受け手は JudgmentLoop.ForceEvaluate() でターゲット再選択を促すべき。
         /// </summary>
         public Observable<int> OnConfusionCleared => _onConfusionCleared;
+        public Observable<ActorRef> OnCombatFactionChanged => _onCombatFactionChanged;
 
         // ===== 成長・経済 =====
         private readonly Subject<(int characterHash, int amount)> _onExpGained = new();
@@ -227,6 +229,7 @@ namespace Game.Core
             => _onStatusEffectChanged.OnNext((targetHash, effectId, kind));
         public void FireConfusionCleared(int targetHash)
             => _onConfusionCleared.OnNext(targetHash);
+        internal void FireCombatFactionChanged(ActorRef actor) => _onCombatFactionChanged.OnNext(actor);
 
         public void FireExpGained(int characterHash, int amount) => _onExpGained.OnNext((characterHash, amount));
         public void FireLevelUp(int characterHash, int newLevel) => _onLevelUp.OnNext((characterHash, newLevel));
@@ -274,6 +277,7 @@ namespace Game.Core
             _onStatusEffectApplied.Dispose();
             _onStatusEffectChanged.Dispose();
             _onConfusionCleared.Dispose();
+            _onCombatFactionChanged.Dispose();
             _onExpGained.Dispose();
             _onLevelUp.Dispose();
             _onCurrencyChanged.Dispose();
