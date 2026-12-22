@@ -23396,6 +23396,26 @@
           "file": "Assets/MyAsset/Runtime/UI/ExpeditionEquipmentDescription.cs",
           "symbol": "ExpeditionEquipmentDescription.DescribeTechnique / DescribeWeapon",
           "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.CurrentGrip",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs",
+          "symbol": "_twoHandedActions / CoreWeaponActions.twoHandedActions",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs",
+          "symbol": "WeaponActions.ApplyOverrides",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionEquipmentDescription.cs",
+          "symbol": "ExpeditionEquipmentDescription.DescribeTwoHandedMoves",
+          "kind": "call"
         }
       ],
       "tests": [
@@ -23405,20 +23425,24 @@
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs",
-        "Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs"
+        "Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs",
+        "Assets/Tests/EditMode/WeaponGripActionTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.GripMoves.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。Gと右スティック押下を各1回だけ受理し、直後の固定更新で片手から両手、再入力で片手に戻る。手の占有、盾技と剣技の切替、三段と強攻撃の消費・踏み込み・硬直・削り、魔法や成長の補正を確認。 仮想パッドで剣の14条件ごとに入力元と押下1回を確認し、直後の固定更新で予備動作に入ることを検証。",
+      "notes": "Unity 6000.7.0f1、Linux。Gと右スティック押下を各1回だけ受理し、直後の固定更新で片手から両手、再入力で片手に戻る。手の占有、盾技と剣技の切替、三段と強攻撃の消費・踏み込み・硬直・削り、魔法や成長の補正を確認。 仮想パッドで剣の14条件ごとに入力元と押下1回を確認し、直後の固定更新で予備動作に入ることを検証。 持ち方別の技では武器とコアの優先順、未指定の技の引き継ぎ、コアの交換、装備説明、攻撃中の切替防止、読み込み時の片手復帰を追加確認。",
       "verification_hashes": {
-        "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs": "1dd3e75ddf27ad694aa282fea61f4fb5bf1a933df04636c6812940a3452cd5bd",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "68b596207bbc9d8307bd9983e450fc02d4690526dda13e86c04991c28a930243",
+        "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs": "4f4d88f0e6c82215e8a4cf734c5a70a49235c1c47e40c56a52fd0e1a4c762862",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "7ba6a91668bae41ed7e0292aee1526150725388b8f20d19b385450afe61a57be",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "3530159d308b5c77a5a3a7d01df6cebfd1ca139e6303998fb632901236d5805e",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialRepeat.cs": "1f4c32aca64ab45009e6f9567f0b10433267bfc750f91094f8962cc1a7306ee3",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "6214b249f9a3c927ead28d6453827fde729a1cfa41ce444cf430cd3558d1df5c",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs": "9b9b833173377b377fde0bcce0af848d29a923384d8efd4184590b85f0f30183",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "cdfcaceb89655f3ffa5421651a0ad703a6b295f3ad299a9a726661d4da8f4671",
-        "Assets/MyAsset/Runtime/UI/ExpeditionEquipmentDescription.cs": "f9db684b2f971dc823e93989e7164c196395733e3e6b8fc595bd356fd17dedfe",
+        "Assets/MyAsset/Runtime/UI/ExpeditionEquipmentDescription.cs": "2027dc4c36205babdf83f257db77ab22efff0ad1e8185e2ee91d878d75a7c7db",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "ccd50cfa2be0d0a1b6988f0fcd61c1660ae57a7a49f42dd441b630cdac9f68da",
+        "Assets/Tests/EditMode/WeaponGripActionTests.cs": "ae3da51a93c7c1c04f4a499fea93b83e4cc5b434e1d2988dce17b1944340de4e",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "ea7fd4de1f1e53551320ce189bb8b3098bacc4ac6f9edb3e577b1bc47d1e7eb6",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.GripMoves.cs": "52b3df4a3ae801f908dce90538cc0623688191b3883069d759a0fa8603ddce96",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "446981bb1e3b6f163f5a7b130aa0484f777b479612dbeaad189bb4863377df69",
         "Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs": "27bb3e736ffa0b1d2d289e611057a25975f5ea423c8ee79e85c071123a4b8a65",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "6b1f31c24cca570bc414e4c0fa1439162a66b636137b55a2a4d775f216e3264e",
@@ -24124,23 +24148,56 @@
           "file": "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs",
           "symbol": "ProjectileManager3D.SpawnSpread",
           "kind": "output"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset",
+          "symbol": "_coreActions / twoHandedActions",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCinderHeavy.asset",
+          "symbol": "熾火の崩し",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs",
+          "symbol": "EquipmentDefinition.ResolveWeaponActions",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.ResolveWeaponActions",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/UI/ExpeditionEquipmentDescription.cs",
+          "symbol": "ExpeditionEquipmentDescription.DescribeTwoHandedMoves",
+          "kind": "call"
         }
       ],
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Ember.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Loot.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BridgeGuard.cs"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BridgeGuard.cs",
+        "Assets/Tests/EditMode/WeaponGripActionTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.GripMoves.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。火走りと弱強派生、三連火矢、鉄盾と試作盾、両手持ち、成長効果と東橋の受け値を検証。",
+      "notes": "Unity 6000.7.0f1、Linux。火走りと弱強派生、三連火矢、鉄盾と試作盾、両手持ち、成長効果と東橋の受け値を検証。 持ち方別の技では騎士の剣と熾火のコアを両手で使い、三段目の火断ちと初段への復帰、熾火の崩しの溜め中の静止と解放後の一撃、踏み込み0.6 m、スタミナ消費30、ガード・アーマー削り各36を検証。",
       "verification_hashes": {
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "68b596207bbc9d8307bd9983e450fc02d4690526dda13e86c04991c28a930243",
+        "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs": "4f4d88f0e6c82215e8a4cf734c5a70a49235c1c47e40c56a52fd0e1a4c762862",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCinderHeavy.asset": "02be6fa29f73e49cfe538938c83f2be9811677bf9cfc1d9a9ab3aad521451532",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset": "04f535e3146d0d814ff94205756245be6abc2882ce7b753d0b50925349b0dda5",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "7ba6a91668bae41ed7e0292aee1526150725388b8f20d19b385450afe61a57be",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "3530159d308b5c77a5a3a7d01df6cebfd1ca139e6303998fb632901236d5805e",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a5641b5765d9201ec1161f46d1671eb98f94679f39e645b6796a8a17ec8a3566",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "6214b249f9a3c927ead28d6453827fde729a1cfa41ce444cf430cd3558d1df5c",
+        "Assets/MyAsset/Runtime/UI/ExpeditionEquipmentDescription.cs": "2027dc4c36205babdf83f257db77ab22efff0ad1e8185e2ee91d878d75a7c7db",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "734b0b94246b98ed74627df523f46d78d6c2319909a2a722f74c01a7a6de4f64",
+        "Assets/Tests/EditMode/WeaponGripActionTests.cs": "ae3da51a93c7c1c04f4a499fea93b83e4cc5b434e1d2988dce17b1944340de4e",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "ea7fd4de1f1e53551320ce189bb8b3098bacc4ac6f9edb3e577b1bc47d1e7eb6",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Ember.cs": "0bf0e77522a5d57db8ae3dcae9a6400ba1d9c09303f1eaa100d969b3837340a6",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.GripMoves.cs": "52b3df4a3ae801f908dce90538cc0623688191b3883069d759a0fa8603ddce96",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Loot.cs": "b317be265439a82dd8c6f4efb5c77bc5c3a8328389a568d92087d654ec4955c0",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BridgeGuard.cs": "26d002e8f5cc355c4a5100b0e4b434788d6d332645b49debfd854d080c403c03"
       }
