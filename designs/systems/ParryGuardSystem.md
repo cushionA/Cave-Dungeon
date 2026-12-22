@@ -4,16 +4,9 @@ Section: 1 — MVP
 ## 責務
 ガード・ジャストガード・ガードブレイクの判定。ガード入力からガード状態管理、ジャストガードのタイミングウィンドウ管理を行う。
 
-## 依存
-- 入力: InputSystem（guardHeld）、EquipmentSystem（GuardStats, justGuardTiming）、DamageSystem（ガード判定要求）
-- 出力: GuardResult、OnGuardEventイベント
+## 3Dの処理経路
 
-## コンポーネント構成
-| コンポーネント | 責務 | MonoBehaviour? |
-|--------------|------|---------------|
-| GuardAbility | ガード状態管理（IAbility） | Yes |
-| JustGuardWindow | ジャストガードのタイミングウィンドウ管理 | No |
-| GuardFeedback | ガード関連エフェクト・SE再生 | Yes |
+[PlayerCharacterInput3D](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs) が構えを要求し、[GameActionRuntime](../../Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs) がガード行動と経過時間を管理する。被弾時に [GuardJudgmentLogic](../../Assets/MyAsset/Core/Guard/GuardJudgmentLogic.cs) が防御結果とスタミナ削りを決め、[HitResolver](../../Assets/MyAsset/Core/Damage/HitResolver.cs) がHP・スタミナ・アーマーと被弾反応に反映する。受信側の `DamageReceiver` が `OnDamageDealt` を通知し、ガード結果があれば `OnGuardEvent` も通知する。
 
 ## ガード判定フロー
 
@@ -23,69 +16,36 @@ Section: 1 — MVP
 
 近接・飛翔体・範囲攻撃は、それぞれの攻撃原点を防御者の水平面に投影し、通常ガード・ジャストガード・ガードポイントで同じ角度判定を使う。背面ダメージ補正と2Dは従来の前後判定を使う。[3D被弾入口](../../Assets/MyAsset/Runtime/Combat/DamageReceiver.cs)
 
-### 1. ガード開始
-```
-ガードボタン押下 → GuardAbility.Execute()
-    → ガードモーション開始
-    → JustGuardWindow.Start(startTime, duration)
-```
+### 技ごとのガードポイント（#431）
 
-### 2. ジャストガードウィンドウ
-```
-[ガード開始] ─── [justGuardStartTime] ─── [JG判定開始] ─── [justGuardDuration] ─── [JG判定終了] ─── [通常ガード継続]
-                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-                                          この間に攻撃を受けるとジャストガード
-```
-- 現行実装: ガード開始から `GuardJudgmentLogic.k_JustGuardWindow`（0.1秒）以内が JG 判定。盾による違いはない。直前の JG から `k_ContinuousJustGuardWindow` 以内も JG になる。
-- 盾ごとの開始遅延・持続時間（`justGuardStartTime` / `justGuardDuration`）は未実装。設定先のない欄だったため `EquipmentStatus` から削除した（#312）。盾ごとに変えるときは、盾の定義に欄を設けて改めて接続する。
-- JG できるかどうかは攻撃の `AttackFeature.JustGuardImmune` で決める。旧 `AttackInfo.isParriable`（パリィ可否）は判定に使われていなかったため削除した（#312）。
+[ActionEffect](../../Assets/MyAsset/Core/Actions/ActionEffect.cs) で `GuardPoint` に開始時刻・持続時間・防御方向を指定する。開始時刻を含み、終了時刻を含まない。技を中断すると効果も消える。
 
-### 3. 攻撃受け時の判定
-```csharp
-GuardResult JudgeGuard(DamageData data, int defenderHash)
-{
-    ref EquipmentStatus equip = ref GetEquipmentStatus(defenderHash);
+| 効果 | 役割 |
+|---|---|
+| `GuardPoint` | 指定した方向からの攻撃を通常ガードできる。既存の技と方向未指定の技は `Equipment` で装備の方向を使う。`Front`・`Back` は装備の水平角を維持して中心方向を変える。`Both` は全周。 |
+| `GuardAttack` | ガード成立時、スタミナが不足しても残量まで払ってガード崩れを防ぐ。単独ではガード判定を生まない。 |
+| `SuperArmor` | 無防備な方向やガード不能の攻撃でHPが減っても、怯みと吹き飛びを防ぐ。ガード崩れと死亡は防げない。 |
 
-    // ガードしていない
-    if (!isGuarding) return GuardResult.NoGuard;
+有効なガードポイントの範囲を合算する。たとえば水平角90度で前と後の二つを同時に指定しても真横を防げない。通常ガードと重なったときは、構えで防げる範囲だけがジャストガードの対象になる。技だけで防げる方向には通常ガードを適用する。
 
-    // 背面攻撃チェック（ガード方向と攻撃方向）
-    if (IsBackAttack(data, defenderHash)) return GuardResult.NoGuard;
+遠征モックの片手剣と試作盾では、ガード攻撃の開始から0.3秒間は上の三効果が同時に働く。硬直ではすべて切れる。盾の固有技「試作盾の打撃」にはこの防御を付けていない。[技と盾の被弾テスト](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs)・[方向、終了、中断のテスト](../../Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs)
 
-    // ジャストガードチェック
-    if (justGuardWindow.IsActive && !data.feature.HasFlag(AttackFeature.JustGuardImmune))
-    {
-        // ジャストガード抵抗による効果
-        float resistance = data.justGuardResistance;
-        float armorDamage = data.armorBreakValue * (1f - resistance / 100f);
-        // armorDamage処理後、JustGuard成功
-        return GuardResult.JustGuard;
-    }
+### ガード成立と復帰
 
-    // 通常ガード: スタミナ消費チェック
-    float staminaCost = data.armorBreakValue / (combat.guardStats.guardStrength / 100f);
-    if (CanConsumeStamina(defenderHash, staminaCost))
-    {
-        ConsumeStamina(defenderHash, staminaCost);
-        return GuardResult.Guarded;
-    }
+以下はスタミナを使う通常の防御。シスターの[常時バリア](CompanionAI_Basic.md)は、攻撃や連携中も全方向を守り、ガード削りだけを共有MPから引く。ガード削り6の試験攻撃を正面、背面、側面から連携中のシスターに当てると、HP・スタミナ・連携の実行は維持され、MPだけが合計18減る。能動的な防御の角度とタイミングを満たす場合に限り、ジャストガードの判定も行う。
 
-    // スタミナ不足 → ガードブレイク
-    return GuardResult.GuardBreak;
-}
-```
+1. 構えまたは技の防御範囲と攻撃方向が合致し、行動阻害中でない場合に判定する。
+2. 構えの開始から0.1秒以内、または前回のジャストガードから6秒未満ならジャストガードを優先する。`JustGuardImmune` はこの判定を飛ばす。`Unguardable` 単独ならジャストガードは可能。
+3. ジャストガードにならず `Unguardable` が付いていれば被弾する。その他の攻撃のスタミナ削りは `max(0, guardDamage - guardStrength)`。残量が削りと同じでも防げる。削り10に残量9では9を使ってガードが崩れ、1秒拘束された後に再びガードできる。
+4. 通常ガードは属性カットを適用し、ジャストガードはHPダメージを0にする。どちらも怯みを防ぐ。ガードが崩れるとカットは適用されない。
 
-### 4. ジャストガード抵抗の仕組み
-```
-justGuardResistance = 0   → アーマー削り100% → 一撃で怯み
-justGuardResistance = 50  → アーマー削り50%  → 2回で怯み
-justGuardResistance = 90  → アーマー削り10%  → 10回で怯み
-justGuardResistance = 100 → アーマー削り0%   → 怯まない（実質JG不可にする必要あり）
+### ジャストガードとパリィの区別
 
-JustGuardImmune flag → ジャストガード判定自体をスキップ
-```
+成功時に受け手のスタミナを15、基礎アーマーを10、それぞれ上限まで回復してから削りを計算する。近接では `armorBreakValue × (1 - justGuardResistance / 100)`、飛翔体では0。抵抗値は受け手のアーマー削りにだけ使う。
 
-## ジャストガードフィードバック（エフェクト・SE）
+遠征モックでスタミナ20、アーマー0、削り4、抵抗50%から近接をジャストガードすると35と8になる。連続受付中に飛翔体をジャストガードすると50と18になる。どちらも攻撃者の行動状態は変わらない。攻撃者を崩すパリィの成立条件は未決定で、ここでは追加しない。
+
+## ジャストガードフィードバックの演出案（エフェクト・SE）
 
 ### ジャストガード成功時
 ```
@@ -94,7 +54,6 @@ JustGuard成功 → GuardFeedback.OnJustGuard()
     2. パーティクルエフェクト: 盾衝突点に小さい光の破裂（白/青、0.2秒）
     3. SE: 金属的な高音の弾き音（"sfx/guard/just-guard"）
     4. カメラシェイク: 微小（amplitude=0.05, duration=0.1s）
-    5. 攻撃者にスタガー開始（反撃チャンス）
 ```
 
 ### 通常ガード成功時
@@ -169,7 +128,7 @@ public class GuardFeedbackData : ScriptableObject
 
 ## 設計メモ
 - 参考コードのParryAbility + MyHealthのGuardCheck()をリファクタ
-- ジャストガードの名称は「パリィ」ではなく「ジャストガード」に統一（パリィは参考コードの名残）
+- 盾ごとのジャストガード受付時間と旧 `AttackInfo.isParriable` は判定に使っていない（#312）。
 - ガード中はスタミナ自然回復が停止
 - ガードブレイク時は一定時間行動不能（スタン）
 - 強化ガード（参考コードのguardPower×1.3）は一旦保留。必要なら追加

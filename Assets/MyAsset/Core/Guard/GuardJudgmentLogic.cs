@@ -86,7 +86,7 @@ namespace Game.Core
             float guardDamage)
             => Evaluate(isGuarding, guardTimeSinceStart, inContinuousJustGuardWindow, attackFeature,
                 guardDirection, isAttackFromFront, hasGuardAttackEffect, currentStamina, guardStrength,
-                guardDamage, hasGuardPoint: false);
+                guardDamage, GuardPointCoverage.None);
 
         internal static GuardEvaluation Evaluate(
             bool isGuarding,
@@ -99,18 +99,21 @@ namespace Game.Core
             float currentStamina,
             float guardStrength,
             float guardDamage,
-            bool hasGuardPoint,
+            GuardPointCoverage guardPoints,
             Vector2 horizontalAttackOffset = default,
             float horizontalGuardAngle3D = 0f)
         {
-            if (!isGuarding && !hasGuardPoint)
+            if (!isGuarding && guardPoints == GuardPointCoverage.None)
             {
                 return default;
             }
 
-            // ガード方向チェック
-            if (!IsGuardDirectionValid(guardDirection, isAttackFromFront, horizontalAttackOffset,
-                horizontalGuardAngle3D))
+            // 手動ガードの範囲外を技で受けても、ジャストガードの受付範囲は広げない。
+            bool inEquipmentArc = IsGuardDirectionValid(guardDirection, isAttackFromFront,
+                horizontalAttackOffset, horizontalGuardAngle3D);
+            isGuarding &= inEquipmentArc;
+            if (!isGuarding && !IsCoveredByGuardPoint(guardPoints, inEquipmentArc, isAttackFromFront,
+                horizontalAttackOffset, horizontalGuardAngle3D))
             {
                 return default;
             }
@@ -141,6 +144,17 @@ namespace Game.Core
             }
 
             return new GuardEvaluation { result = GuardResult.Guarded, staminaDrain = drain };
+        }
+
+        private static bool IsCoveredByGuardPoint(GuardPointCoverage points, bool inEquipmentArc,
+            bool isAttackFromFront, Vector2 offset, float angle)
+        {
+            return (points & GuardPointCoverage.Both) != 0
+                || ((points & GuardPointCoverage.Equipment) != 0 && inEquipmentArc)
+                || ((points & GuardPointCoverage.Front) != 0
+                    && IsGuardDirectionValid(GuardDirection.Front, isAttackFromFront, offset, angle))
+                || ((points & GuardPointCoverage.Back) != 0
+                    && IsGuardDirectionValid(GuardDirection.Back, isAttackFromFront, offset, angle));
         }
 
         /// <summary>

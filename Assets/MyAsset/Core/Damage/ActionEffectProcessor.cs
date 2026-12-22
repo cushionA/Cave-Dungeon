@@ -2,6 +2,17 @@ using System.Collections.Generic;
 
 namespace Game.Core
 {
+    // 狭い前方・後方の範囲が重なっても、全方位 (Both) とは区別する。
+    [System.Flags]
+    internal enum GuardPointCoverage : byte
+    {
+        None = 0,
+        Equipment = 1,
+        Front = 2,
+        Back = 4,
+        Both = 8,
+    }
+
     /// <summary>
     /// 行動中の特殊効果（アーマー、無敵、スーパーアーマーなど）を評価する。
     /// ActionEffect配列と経過時間から現在有効な効果を判定するpureロジック。
@@ -15,7 +26,12 @@ namespace Game.Core
         {
             public bool isInvincible;
             public bool hasSuperArmor;
-            public bool hasGuardPoint;
+            internal GuardPointCoverage guardPoints;
+            public bool hasGuardPoint
+            {
+                readonly get => guardPoints != GuardPointCoverage.None;
+                set => guardPoints = value ? GuardPointCoverage.Equipment : GuardPointCoverage.None;
+            }
             public bool hasGuardAttackEffect;
             public bool hasKnockbackImmunity;
             public float actionArmorValue;
@@ -66,7 +82,14 @@ namespace Game.Core
                         }
                         break;
                     case ActionEffectType.GuardPoint:
-                        state.hasGuardPoint = true;
+                        state.guardPoints |= effects[i].guardPointDirection switch
+                        {
+                            GuardPointDirection.Equipment => GuardPointCoverage.Equipment,
+                            GuardPointDirection.Front => GuardPointCoverage.Front,
+                            GuardPointDirection.Back => GuardPointCoverage.Back,
+                            GuardPointDirection.Both => GuardPointCoverage.Both,
+                            _ => GuardPointCoverage.None,
+                        };
                         break;
                     case ActionEffectType.GuardAttack:
                         state.hasGuardAttackEffect = true;

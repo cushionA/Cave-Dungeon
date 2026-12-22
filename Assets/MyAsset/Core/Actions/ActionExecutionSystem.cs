@@ -12,6 +12,8 @@ namespace Game.Core
             public float[] armorConsumed;
             public bool[] triggeredTransitions;
             public bool[] pendingTransitions;
+            public Vector2? bufferedAttackDirection;
+            public bool deferFirstAdvance;
             public bool hitConfirmed;
             public bool chargeReady;
         }
@@ -22,6 +24,7 @@ namespace Game.Core
             public int actorVersion;
             public int definitionVersion;
             public bool allowInterruptedSource;
+            public long attackInputSourceId;
             public long waitForInstanceId;
         }
 
@@ -337,7 +340,7 @@ namespace Game.Core
             Queue(request, false);
         }
 
-        private void Queue(ActionRequest request, bool allowInterruptedSource)
+        private void Queue(ActionRequest request, bool allowInterruptedSource, long attackInputSourceId = 0)
         {
             long barrier = 0;
             if (!request.detached && _completionBarriers.TryGetValue(request.sourceInstanceId, out barrier))
@@ -356,12 +359,15 @@ namespace Game.Core
                 {
                     request = request, actorVersion = version, definitionVersion = definitionVersion,
                     allowInterruptedSource = allowInterruptedSource, waitForInstanceId = barrier,
+                    attackInputSourceId = attackInputSourceId,
                 });
                 group.pending++;
             }
         }
 
-        public bool HasPendingFrom(long sourceId)
+        public bool HasPendingFrom(long sourceId) => HasPendingFrom(sourceId, null);
+
+        private bool HasPendingFrom(long sourceId, ActorRef? attackInputOwner)
         {
             if (sourceId <= 0)
             {
@@ -369,19 +375,23 @@ namespace Game.Core
             }
             foreach (QueuedRequest request in _requests)
             {
-                if (request.request.sourceInstanceId == sourceId)
+                if (Matches(request))
                 {
                     return true;
                 }
             }
             for (int i = _tickRequestIndex; i < _tickRequests.Count; i++)
             {
-                if (_tickRequests[i].request.sourceInstanceId == sourceId)
+                if (Matches(_tickRequests[i]))
                 {
                     return true;
                 }
             }
             return false;
+
+            bool Matches(in QueuedRequest queued) => attackInputOwner.HasValue
+                ? queued.attackInputSourceId == sourceId && queued.request.ownerRef == attackInputOwner.Value
+                : queued.request.sourceInstanceId == sourceId;
         }
 
         public int CancelPendingFrom(long sourceId)
@@ -423,7 +433,12 @@ namespace Game.Core
                 {
                     if (current)
                     {
-                        accepted = TryStart(queued.request, out _, out _, queued.allowInterruptedSource);
+                        accepted = TryStart(queued.request, out long id, out _, queued.allowInterruptedSource);
+                        if (accepted && queued.attackInputSourceId != 0 && _instances.TryGetValue(id, out Instance started))
+                        {
+                            // 移動処理は Tick の前。派生が移動できる最初の固定ステップまで経過を進めない。
+                            started.deferFirstAdvance = true;
+                        }
                     }
                 }
                 finally { ReleaseQueuedGroup(queued, !accepted); }
@@ -431,9 +446,10 @@ namespace Game.Core
             _tickRequests.Clear();
             _tickRequestIndex = 0;
             _tickInstances.Clear();
-            foreach (long id in _instances.Keys)
+            foreach (KeyValuePair<long, Instance> pair in _instances)
             {
-                _tickInstances.Add(id);
+                if (pair.Value.deferFirstAdvance) { pair.Value.deferFirstAdvance = false; }
+                else { _tickInstances.Add(pair.Key); }
             }
             for (int i = 0; i < _tickInstances.Count; i++)
             {
@@ -644,7 +660,7 @@ namespace Game.Core
                 ActionEffectProcessor.EffectState value = ActionEffectProcessor.Evaluate(state.execution.definition.effects, state.execution.elapsed);
                 combined.isInvincible |= value.isInvincible;
                 combined.hasSuperArmor |= value.hasSuperArmor;
-                combined.hasGuardPoint |= value.hasGuardPoint;
+                combined.guardPoints |= value.guardPoints;
                 combined.hasGuardAttackEffect |= value.hasGuardAttackEffect;
                 combined.hasKnockbackImmunity |= value.hasKnockbackImmunity;
                 combined.damageReduction = Math.Max(combined.damageReduction, value.damageReduction);
@@ -983,6 +999,56 @@ namespace Game.Core
             }
         }
 
+        private static bool IsAttackInput(ActionSignalKind kind) =>
+            kind == ActionSignalKind.LightAttackInput || kind == ActionSignalKind.HeavyAttackInput;
+
+        private static bool MatchesTransition(Instance state, in ActionTransition transition, ActionSignalKind kind, int signalId) =>
+            transition.trigger == kind && (transition.signalId == 0 || transition.signalId == signalId)
+            && state.execution.elapsed >= transition.minElapsed && (!transition.requiresHit || state.hitConfirmed);
+
+        // 最初に条件を満たした一段だけを予約する。発動・消費は通常の完了遷移と同じ経路を通す。
+        public bool HandleAttackInput(long id, ActorRef owner, ActionSignalKind kind, Vector2 facing)
+        {
+            if (!IsAttackInput(kind) || !Finite(facing)) { return false; }
+            if (!_instances.TryGetValue(id, out Instance state)) { return HasPendingFrom(id, owner); }
+            if (state.execution.ownerRef != owner) { return false; }
+            if (state.bufferedAttackDirection.HasValue) { return true; }
+            IReadOnlyList<ActionTransition> transitions = state.execution.definition.transitions;
+            bool configured = false;
+            for (int i = 0; i < transitions.Count; i++)
+            {
+                ActionTransition transition = transitions[i];
+                if (transition.trigger != kind || !transition.onCompletion || transition.signalId != 0) { continue; }
+                // 予備動作中や条件未成立の入力は通常攻撃に化けさせない。
+                if (state.execution.phase != AnimationPhase.Active && state.execution.phase != AnimationPhase.Recovery) { return true; }
+                configured = true;
+                if (!MatchesTransition(state, transition, kind, 0)) { continue; }
+                // 前段に踏み込みがなくても、次段の移動は追加入力時の正面へ向ける。
+                state.bufferedAttackDirection = facing.normalized;
+                state.pendingTransitions[i] = true;
+                break;
+            }
+            return configured;
+        }
+
+        public void ClearBufferedAttackInput(long id)
+        {
+            if (id <= 0) { return; }
+            if (_instances.TryGetValue(id, out Instance state))
+            {
+                state.bufferedAttackDirection = null;
+                for (int i = 0; i < state.pendingTransitions.Length; i++)
+                {
+                    if (IsAttackInput(state.execution.definition.transitions[i].trigger)) { state.pendingTransitions[i] = false; }
+                }
+                return;
+            }
+            // 完了通知と次の Tick の間でも、通常の自動派生は残す。
+            using GroupMutation mutation = new GroupMutation(this);
+            RemovePendingRequests(queued => queued.attackInputSourceId == id);
+            PruneCompletedSources();
+        }
+
         private void ProcessTransitions(Instance state, ActionSignalKind kind, int signalId)
         {
             IReadOnlyList<ActionTransition> transitions = state.execution.definition.transitions;
@@ -993,8 +1059,7 @@ namespace Game.Core
                     continue;
                 }
                 ActionTransition transition = transitions[i];
-                bool matches = transition.trigger == kind && (transition.signalId == 0 || transition.signalId == signalId)
-                    && state.execution.elapsed >= transition.minElapsed && (!transition.requiresHit || state.hitConfirmed);
+                bool matches = MatchesTransition(state, transition, kind, signalId);
                 if (matches && transition.onCompletion && kind != ActionSignalKind.Completed)
                 {
                     state.pendingTransitions[i] = true;
@@ -1006,17 +1071,19 @@ namespace Game.Core
                     continue;
                 }
                 state.triggeredTransitions[i] = true;
+                bool fromAttackInput = IsAttackInput(transition.trigger);
                 Queue(new ActionRequest
                 {
                     ownerHash = state.execution.ownerHash, definitionId = transition.nextDefinitionId,
                     ownerRef = state.execution.ownerRef,
                     targetHash = state.execution.targetHash, targetRef = state.execution.targetRef,
                     targetPosition = state.execution.targetPosition,
-                    direction = state.execution.direction, speedMultiplier = state.execution.speedMultiplier,
+                    direction = fromAttackInput ? state.bufferedAttackDirection ?? state.execution.direction : state.execution.direction,
+                    speedMultiplier = state.execution.speedMultiplier,
                     chargeMultiplier = state.execution.chargeMultiplier,
                     sourceInstanceId = state.execution.instanceId,
                     detached = transition.detached,
-                }, kind == ActionSignalKind.Interrupted);
+                }, kind == ActionSignalKind.Interrupted, fromAttackInput ? state.execution.instanceId : 0);
                 return;
             }
         }

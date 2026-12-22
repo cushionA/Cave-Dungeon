@@ -62,7 +62,7 @@ namespace Game.Tests.EditMode
 
             // Assert
             Assert.IsTrue(result.armorBroken, "Armor should be broken when armorBreakValue exceeds currentArmor");
-            Assert.LessOrEqual(currentArmor, 0f, "Armor should be 0 or less after break");
+            Assert.AreEqual(0f, currentArmor, "Armor stops at zero even when the hit exceeds its remaining value");
 
             int expectedDamage = Mathf.FloorToInt(rawDamage * HpArmorLogic.k_ArmorBreakBonusMult);
             Assert.AreEqual(expectedDamage, result.actualDamage,

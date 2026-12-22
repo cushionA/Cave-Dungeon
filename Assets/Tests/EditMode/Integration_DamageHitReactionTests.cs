@@ -363,7 +363,7 @@ namespace Game.Tests.EditMode
             float totalArmorBefore = baseArmor + actionArmor;
             int hp = 100;
 
-            // アーマーブレイク20: アクション5消費 → 残り15がベースへ
+            // 削り20で行動5と基礎10を使い切り、超過分5は次の行動に持ち越さない。
             HpArmorLogic.ApplyDamage(
                 ref hp, ref baseArmor, 20, 20f, ref actionArmor);
 
@@ -378,7 +378,8 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(HitReaction.None, reaction,
                 "事前アーマー > 0 だったので怯まない");
             Assert.AreEqual(0f, actionArmor, "アクションアーマー全消費");
-            Assert.AreEqual(-5f, baseArmor, "ベースアーマー: 10 - 15 = -5");
+            Assert.AreEqual(0f, baseArmor, "基礎アーマーは0が下限");
+            Assert.AreEqual(74, hp, "両方を削り切った一撃には1.3倍のボーナスが付く");
         }
 
         [Test]

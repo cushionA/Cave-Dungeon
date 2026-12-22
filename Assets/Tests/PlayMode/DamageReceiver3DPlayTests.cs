@@ -206,6 +206,130 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Damage3D_GuardPointDirection_AppliesOnlyDuringTheAttackAndEndsOnInterruption()
+        {
+            CharacterActor3D defender = CreateArmoredDefender(recoveryRate: 0f, recoveryDelay: 1f);
+            CharacterActor3D front = CreateActor(_room, CharacterBelong.Enemy, Vector3.forward * 2f);
+            CharacterActor3D rear = CreateActor(_room, CharacterBelong.Enemy, Vector3.back * 2f);
+            yield return null;
+
+            int hash = defender.Actor.Hash;
+            CombatStats combat = GameManager.Data.GetCombatStats(hash);
+            combat.guardStats = new GuardStats { guardDirection = GuardDirection.Front, horizontalGuardAngle3D = 90f };
+            GameManager.Data.SetCombatStats(hash, combat);
+            var guard = new ActionEffect
+            {
+                type = ActionEffectType.GuardPoint, guardPointDirection = GuardPointDirection.Back,
+                startTime = 0.125f, duration = 0.25f,
+            };
+            Assert.IsTrue(GameManager.Actions.Execute3D(defender, CreateWindupAttack(guard), out long id));
+            DamageReceiver receiver = defender.GetComponent<DamageReceiver>();
+            DamageData hit = Capture(rear, defender);
+            Assert.AreEqual(GuardResult.NoGuard, receiver.ReceiveDamage3D(hit, rear.transform.position).guardResult);
+            GameManager.Actions.Execution.Tick(0.125f);
+            Assert.AreEqual(GuardResult.Guarded, receiver.ReceiveDamage3D(hit, rear.transform.position).guardResult);
+            Vector3 outside = defender.Body.bounds.center + new Vector3(2f, 0f, -1f);
+            Assert.AreEqual(GuardResult.NoGuard, receiver.ReceiveDamage3D(hit, outside).guardResult);
+            DamageData unblockable = hit;
+            unblockable.feature |= AttackFeature.Unguardable;
+            Assert.AreEqual(GuardResult.NoGuard, receiver.ReceiveDamage3D(unblockable, rear.transform.position).guardResult);
+
+            GameManager.Data.GetResources(hash).currentArmor = 0f;
+            DamageResult interrupt = receiver.ReceiveDamage3D(Capture(front, defender), front.transform.position);
+            Assert.AreEqual(GuardResult.NoGuard, interrupt.guardResult);
+            Assert.AreEqual(HitReaction.Flinch, interrupt.hitReaction);
+            Assert.IsFalse(GameManager.Actions.Execution.TryGetInstance(id, out _));
+            Assert.AreEqual(GuardResult.NoGuard, receiver.ReceiveDamage3D(hit, rear.transform.position).guardResult);
+        }
+
+        [UnityTest]
+        public IEnumerator Damage3D_GuardPointDirection_OnlyTheHeldGuardArcCanJustGuard()
+        {
+            CharacterActor3D defender = CreateArmoredDefender(recoveryRate: 0f, recoveryDelay: 1f);
+            CharacterActor3D front = CreateActor(_room, CharacterBelong.Enemy, Vector3.forward * 2f);
+            CharacterActor3D rear = CreateActor(_room, CharacterBelong.Enemy, Vector3.back * 2f);
+            yield return null;
+
+            int hash = defender.Actor.Hash;
+            CombatStats combat = GameManager.Data.GetCombatStats(hash);
+            combat.guardStats.guardDirection = GuardDirection.Front;
+            GameManager.Data.SetCombatStats(hash, combat);
+            DamageReceiver receiver = defender.GetComponent<DamageReceiver>();
+            receiver.SetGuarding(true);
+            receiver.SetActionEffects(new[]
+            {
+                new ActionEffect
+                {
+                    type = ActionEffectType.GuardPoint, guardPointDirection = GuardPointDirection.Back, duration = 0.125f,
+                },
+            });
+            DamageData rearHit = Capture(rear, defender);
+            Assert.AreEqual(GuardResult.JustGuard, receiver.ReceiveDamage3D(Capture(front, defender), front.transform.position).guardResult);
+            Assert.AreEqual(GuardResult.Guarded, receiver.ReceiveDamage3D(rearHit, rear.transform.position).guardResult);
+            receiver.SetGuarding(false);
+            Assert.AreEqual(GuardResult.Guarded, receiver.ReceiveDamage3D(rearHit, rear.transform.position).guardResult);
+            GameManager.Actions.Execution.Tick(0.125f);
+            Assert.AreEqual(GuardResult.NoGuard, receiver.ReceiveDamage3D(rearHit, rear.transform.position).guardResult);
+        }
+
+        [UnityTest]
+        public IEnumerator Damage3D_GuardPointDirection_ReplacingTheSameEffectChangesWhichHitsAreGuarded()
+        {
+            CharacterActor3D defender = CreateArmoredDefender(recoveryRate: 0f, recoveryDelay: 1f);
+            CharacterActor3D front = CreateActor(_room, CharacterBelong.Enemy, Vector3.forward * 2f);
+            CharacterActor3D rear = CreateActor(_room, CharacterBelong.Enemy, Vector3.back * 2f);
+            yield return null;
+
+            var receiver = defender.GetComponent<DamageReceiver>();
+            var effects = new[]
+            {
+                new ActionEffect { type = ActionEffectType.GuardPoint, duration = 1f, guardPointDirection = GuardPointDirection.Front },
+            };
+            DamageData frontHit = Capture(front, defender);
+            DamageData rearHit = Capture(rear, defender);
+            receiver.SetActionEffects(effects);
+            Assert.AreEqual(GuardResult.Guarded, receiver.ReceiveDamage3D(frontHit, front.transform.position).guardResult);
+            Assert.AreEqual(GuardResult.NoGuard, receiver.ReceiveDamage3D(rearHit, rear.transform.position).guardResult);
+            effects[0].guardPointDirection = GuardPointDirection.Back;
+            receiver.SetActionEffects(effects);
+            Assert.AreEqual(GuardResult.Guarded, receiver.ReceiveDamage3D(rearHit, rear.transform.position).guardResult);
+            Assert.AreEqual(GuardResult.NoGuard, receiver.ReceiveDamage3D(frontHit, front.transform.position).guardResult);
+        }
+
+        [UnityTest]
+        public IEnumerator Damage3D_EnemiesKeepIndependentGuardAndReactionEffectsAgainstTheSameStrike()
+        {
+            CharacterActor3D source = CreateActor(_room, CharacterBelong.Ally, Vector3.forward * 2f);
+            CharacterActor3D exposed = CreateActor(_room, CharacterBelong.Enemy, Vector3.left * 2f);
+            CharacterActor3D resistant = CreateActor(_room, CharacterBelong.Enemy, Vector3.zero);
+            CharacterActor3D armored = CreateActor(_room, CharacterBelong.Enemy, Vector3.right * 2f);
+            yield return null;
+
+            DamageResult Strike(CharacterActor3D target, ActionEffectType effect)
+            {
+                GameManager.Data.GetResources(target.Actor.Hash).currentArmor = 0f;
+                var receiver = target.GetComponent<DamageReceiver>();
+                receiver.SetActionEffects(new[] { new ActionEffect { type = effect, duration = 0.25f } });
+                DamageData attack = Capture(source, target);
+                attack.guardDamage = 30f;
+                attack.knockbackForce = new Vector2(3f, 4f);
+                return receiver.ReceiveDamage3D(attack, source.transform.position);
+            }
+
+            DamageResult normal = Strike(exposed, ActionEffectType.GuardAttack);
+            DamageResult immuneToLaunch = Strike(resistant, ActionEffectType.KnockbackImmunity);
+            DamageResult immuneToReactions = Strike(armored, ActionEffectType.SuperArmor);
+            Assert.AreEqual(GuardResult.NoGuard, normal.guardResult);
+            Assert.AreEqual(0f, normal.guardDamage);
+            Assert.AreEqual(HitReaction.Knockback, normal.hitReaction);
+            Assert.AreEqual(HitReaction.Flinch, immuneToLaunch.hitReaction);
+            Assert.AreEqual(HitReaction.None, immuneToReactions.hitReaction);
+            Assert.Greater(normal.totalDamage, 0);
+            Assert.AreEqual(normal.totalDamage, immuneToLaunch.totalDamage);
+            Assert.AreEqual(normal.totalDamage, immuneToReactions.totalDamage);
+        }
+
+        [UnityTest]
         public IEnumerator Damage3D_TwoHitsInOneFrame_BreakArmorOnceAndApplyTheSecondHitDuringFlinch()
         {
             CharacterActor3D defender = CreateArmoredDefender(recoveryRate: 0f, recoveryDelay: 1f);
@@ -302,6 +426,8 @@ namespace Game.Tests.PlayMode
             Vector3 start = defender.transform.position;
             Quaternion facing = defender.transform.rotation;
             DamageData attack = Capture(source, defender);
+            Assert.AreEqual(HitReaction.Flinch,
+                defender.GetComponent<DamageReceiver>().ReceiveDamage3D(attack, source.transform.position).hitReaction);
             attack.knockbackForce = new Vector2(6f, 5f);
             Assert.AreEqual(HitReaction.Knockback,
                 defender.GetComponent<DamageReceiver>().ReceiveDamage3D(attack, source.transform.position).hitReaction);
@@ -336,6 +462,7 @@ namespace Game.Tests.PlayMode
             actions.Tick();
             Assert.IsFalse(actions.IsMovementBlocked(hash));
             Assert.AreEqual(ActState.Neutral, GameManager.Data.GetFlags(hash).ActState);
+            Assert.IsTrue(actions.TrySetGuarding(hash, true, out _));
         }
 
         [UnityTest]
