@@ -3016,5 +3016,140 @@
       "property": "_coreActions.twoHandedActions.heavy"
     },
     "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-two-hand-sword-ready-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "剣を両手で構えるときの待機。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_TwoHandSwordReady.anim",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "weapons.Array.data[0].twoHandedStance.idle"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-two-hand-sword-stride-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "剣を両手で構えるときの移動。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_TwoHandSwordStride.anim",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "weapons.Array.data[0].twoHandedStance.walk"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-two-hand-sword-block-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "剣を両手で構えるときのガード。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_TwoHandSwordBlock.anim",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "weapons.Array.data[0].twoHandedStance.guard"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-bow-ready-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "弩と重弩の片手持ち用の待機。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BowReady.anim",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "weapons.Array.data[1].oneHandedStance.idle"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-bow-stride-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "弩と重弩の片手持ち用の移動。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BowStride.anim",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "weapons.Array.data[1].oneHandedStance.walk"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-braced-bow-ready-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "弩と重弩を両手で構えるときの待機。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BracedBowReady.anim",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "weapons.Array.data[1].twoHandedStance.idle"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-braced-bow-stride-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "弩と重弩を両手で構えるときの移動。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BracedBowStride.anim",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "weapons.Array.data[1].twoHandedStance.walk"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-braced-bow-block-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "弩と重弩を両手で構えるときのガード。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BracedBowBlock.anim",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "weapons.Array.data[1].twoHandedStance.guard"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-iron-block-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "坑道の鉄盾で防ぐときのガード。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_IronBlock.anim",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "shields.Array.data[1].stance.guard"
+    },
+    "status": "pending"
   }
 ]

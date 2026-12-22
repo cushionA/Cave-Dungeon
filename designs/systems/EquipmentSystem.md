@@ -149,32 +149,34 @@ public enum PerformanceType { DodgeSpeed, StaminaRecovery, AttackSpeed, DodgeDis
 4. 重量比率再計算（全装備重量 / 最大重量）
 5. AbilityFlag再計算（武器+盾+コア+コンビネーション効果）
 6. SoAコンテナに書き戻し
-7. アニメーション切替（AnimatorController / AnimatorOverride 差し替え）
+7. 3Dの装備表示を同期（武器・盾の表示先と構え）
 8. OnEquipmentChanged発火
 9. OnAbilityFlagsChanged発火（フラグ変化時のみ）
 ```
 
 ## 装備変更アニメーション
 
-### AnimatorController切替
-武器タイプごとにAnimatorOverrideControllerを保持し、装備変更時に差し替える。
-```csharp
-// WeaponDataに保持
-public RuntimeAnimatorController oneHandedController;  // 片手持ちモーションセット
-public RuntimeAnimatorController twoHandedController;  // 両手持ちモーションセット
-```
+### 3Dの待機・歩行・ガード
 
-### 切替フロー
-```
-装備変更 → WeaponData.GetController(gripMode) → Animator.runtimeAnimatorController に設定
-    → 待機・移動・攻撃・ガードモーションが武器に応じて変化
-```
+[騎士の装備欄](../../Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs)に、その身体で使うクリップを登録する。武器の能力値を別の身体で共有しても、骨格やオブジェクトの階層が異なる場合は、それぞれの身体に合うクリップを指定できる。
 
-### 盾装備変更
-```
-盾変更 → ガードモーション差し替え（AnimatorOverrideController のガードクリップ置換）
-     → 盾のスプライト変更（SpriteRenderer or 子オブジェクト）
-```
+1. `PlayerCombatLoadout3D.baseStance` の `idle`、`walk`、`guard` に、基本のAnimator Controllerが使う元のクリップを指定する。クリップの参照が置換の単位になる。別々に差し替えたい状態には、それぞれ異なる元クリップを割り当てる。
+2. 武器欄の `oneHandedStance` と `twoHandedStance` に、持ち方ごとのクリップを指定する。空欄は基本に戻る。両手の空欄には片手の設定を引き継がない。
+3. 盾欄の `stance` は片手で盾を装備している間に限り、指定した動作だけを武器より優先する。ガードだけ指定すれば、待機と歩行は武器の設定を維持する。盾を外すか両手にすると盾の指定が消える。
+
+[個体ごとの差し替え](../../Assets/MyAsset/Runtime/Animation/EquipmentStance3D.cs)は元のControllerを共有したまま、変更があるときにだけ専用の `AnimatorOverrideController` を用意する。変更したクリップはまとめて適用する。技の再生中は差し替えを保留し、再生終了後に表示中の武器に合わせる。無効化時には元のControllerに戻す。セーブにクリップは保存しない。読込時は片手と復元した武器・盾の組み合わせから選び直す。
+
+| 遠征での比較 | 待機・歩行 | ガード |
+| --- | --- | --- |
+| 騎士の剣を片手で持つ | 基本 | 基本 |
+| 騎士の剣を両手で持つ | 両手を柄に寄せる | 剣を高く上げる |
+| 坑道の弩・重弩を片手で持つ | 右腕で弩を持ち、左腕は自由に動く | 基本 |
+| 坑道の弩・重弩を両手で持つ | 左手で銃床を支える | 両腕で弩を上げる |
+| 片手と試作盾・坑道の鉄盾 | 武器の設定 | 試作盾は胸の前、鉄盾は左腕を高く上げて構える |
+
+試作盾と鉄盾は同じ仮モデルを使う。ガード中は左腕に加え、子の `Practice shield` の位置と回転もクリップで指定し、握り手の前で盾の面を相手に向ける。ガードを解くと元の位置と向きに戻る。
+
+[試作シーンでの試験](../../Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Stances.cs)では、遷移後のクリップ、手の位置と盾の向き、攻撃中の装備変更、片手への復帰、盾の復元を確認する。攻撃別の動作、溜め、回避、空中、被弾や戦闘判定の時間はこの設定では変更しない。
 
 ### コア装備変更
 3Dでは、対応する武器の技と一緒にモーションを選ぶ。相性の設定がない組み合わせは通常のクリップを使う。
@@ -209,7 +211,7 @@ public struct EquipmentStatus
 | 持ち替え（GripMode切替） | OneHanded⇔TwoHanded、スキル参照先変更 | EditMode | Medium |
 | スキル優先判定 | GripMode+shield.weaponArts → SkillSource | EditMode | Medium |
 | コンビネーション効果 | 装備組み合わせボーナス判定 | EditMode | Medium |
-| アニメーション切替 | 武器変更時のAnimatorController差し替え | PlayMode | High |
+| アニメーション切替 | 武器・持ち方・盾に応じた待機・歩行・ガードの選択 | PlayMode | High |
 | 盾スプライト切替 | 盾変更時のビジュアル差し替え | PlayMode | Medium |
 
 ## 素手（デフォルト装備）

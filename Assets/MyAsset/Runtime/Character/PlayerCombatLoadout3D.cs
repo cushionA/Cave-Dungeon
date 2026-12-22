@@ -20,12 +20,19 @@ namespace Game.Runtime
             [SerializeField, Tooltip("騎士の表示リグに置く武器の子オブジェクト。")]
             private GameObject visual;
             [SerializeField] private bool startingOwned;
+            [SerializeField, Tooltip("片手持ちの姿勢。空欄は基本クリップを維持する。")]
+            private EquipmentStance3D oneHandedStance;
+            [SerializeField, Tooltip("両手持ちの姿勢。空欄は基本クリップを維持する。")]
+            private EquipmentStance3D twoHandedStance;
 
             public int ItemId => itemId;
             public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? attack?.attackName : displayName;
             internal EquipmentDefinition Equipment => equipment;
             internal AttackInfo Attack => attack;
             internal GameObject Visual => visual;
+
+            internal EquipmentStance3D Stance(GripMode grip)
+                => grip == GripMode.TwoHanded ? twoHandedStance : oneHandedStance;
 
             internal AttackInfo ResolveLight(EquipmentDefinition core, GripMode grip = GripMode.OneHanded)
             {
@@ -45,6 +52,10 @@ namespace Game.Runtime
             private GameObject visual;
             [SerializeField, Tooltip("ガード中の強攻撃入力で使う任意の3D盾技。")]
             private AttackInfo technique;
+            [SerializeField, Tooltip("盾を手に持つとき、指定した姿勢だけを武器より優先する。")]
+            private EquipmentStance3D stance;
+
+            internal EquipmentStance3D Stance => stance;
 
             public int ItemId => itemId;
             public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? equipment?.name : displayName;
@@ -143,6 +154,8 @@ namespace Game.Runtime
             internal bool StartingOwned => startingOwned;
         }
 
+        [SerializeField, Tooltip("この身体の基本Controllerが待機・歩行・ガードで使う元のクリップ。")]
+        private EquipmentStance3D baseStance;
         [SerializeField] private WeaponOption[] weapons = Array.Empty<WeaponOption>();
         [SerializeField] private CoreOption[] cores = Array.Empty<CoreOption>();
         [SerializeField] private SpellOption[] spells = Array.Empty<SpellOption>();
@@ -212,6 +225,7 @@ namespace Game.Runtime
             _equipmentOwner = default;
             _gripWeapon = null;
             ResetGrip(equipmentOwner);
+            if (_actor != null && _actor.AnimationController != null) { _actor.AnimationController.ClearStance(); }
             _weaponVisualOwner = default;
             _shownWeapon = null;
             _weaponVisualDeferredBy = 0;
@@ -464,7 +478,8 @@ namespace Game.Runtime
             ApplyEquipment(owner, core, ref _appliedCore, EquipSlot.Core);
             if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
             int shieldId = selection.ShieldId;
-            ShieldOption shield = GameManager.Data.GetEquipmentStatus(owner.Hash).gripMode != GripMode.TwoHanded
+            GripMode grip = GameManager.Data.GetEquipmentStatus(owner.Hash).gripMode;
+            ShieldOption shield = grip != GripMode.TwoHanded
                 && Owns(shieldId, ItemCategory.Shield) ? FindShield(shieldId) : null;
             if (!ReferenceEquals(_shownShield, shield) || _appliedShield != shield?.Equipment)
             {
@@ -473,7 +488,14 @@ namespace Game.Runtime
             ApplyEquipment(owner, shield?.Equipment, ref _appliedShield, EquipSlot.Shield);
             if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
             SynchronizeShieldVisual(owner, shield);
-            return isActiveAndEnabled && _actor.Actor == owner;
+            if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
+            if (!baseStance.IsEmpty && _actor.AnimationController != null && _weaponVisualDeferredBy == 0)
+            {
+                EquipmentStance3D stance = _shownWeapon?.Stance(grip) ?? default;
+                if (_shownShield != null) { stance.Overlay(_shownShield.Stance); }
+                _actor.AnimationController.ApplyStance(baseStance, stance);
+            }
+            return true;
         }
 
         private void SynchronizeWeaponVisual(ActorRef owner, WeaponOption weapon)
