@@ -19,6 +19,9 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator ExpeditionDamage_SameGuardedTarget_MeasuresSwordStagesChargeAndTechniques()
         {
+            // 固定更新が続く間も仮想パッドのイベントをゲーム側で受け取る。
+            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
+            PlayerInput input = _knight.GetComponent<PlayerInput>();
             int owner = _knight.Actor.Hash;
             Vector3 start = _knight.transform.position;
             var target = CreateTarget(start + Vector3.forward * 2.7f, 2000, s_DrillDefense, 500f);
@@ -79,7 +82,19 @@ namespace Game.Tests.PlayMode
                     Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
                 }
                 state.rightTrigger = heavy ? 1f : 0f;
-                SendPad(state.WithButton(GamepadButton.West, !heavy));
+                InputAction attack = input.actions[heavy ? "Player/HeavyAttack" : "Player/Attack"];
+                int presses = 0;
+                InputControl source = null;
+                void Observe(InputAction.CallbackContext context)
+                {
+                    presses++;
+                    source = context.control;
+                }
+                attack.performed += Observe;
+                try { SendPad(state.WithButton(GamepadButton.West, !heavy)); }
+                finally { attack.performed -= Observe; }
+                Assert.AreEqual(1, presses, move.attackName);
+                Assert.AreSame(heavy ? _pad.rightTrigger : _pad.buttonWest, source, move.attackName);
                 yield return new WaitForFixedUpdate();
                 long id = AnticipatingInstance();
                 if (hold > 0f)

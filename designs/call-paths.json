@@ -19769,11 +19769,11 @@
       ],
       "notes": "P1。工兵長との会話開始時に同じ騎士のPlayer入力をUIに切り替える。時間は止めず、終了またはブリッジ無効化で入力所有権を戻す。AuthoredForemanConversation_ConsumesMenuAndAttackUntilGameplayResumesはStartとパッド西を会話中に入力し、消耗品画面が閉じたまま受注・会話が終了し、その後新たに押した攻撃だけが成立することを確認する。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 9件成功。会話中の入力抑止と、終了時やブリッジ無効化時の操作復帰を確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 9件成功。\n#414 Windows / Unity 6000.7.0f1。会話中の騎士死亡、ロード、アクティブシーン変更で入力を復帰。",
       "verification_hashes": {
-        "Assets/Integration/DialogueSystemBridge.cs": "af91d1164b97106f2736b02984f589c832cd947909ff4a87356275d3aed9c10b",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs": "f93486a3f369c978a2ef53a1eed4ecd754e33e364d0c2fb38b0fc04c185dd1a8",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "60e7b961f4a8148fdf7aef072079a97314d42a2c100db8aee0e0d739cea8e4f7",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "345cc4b273620d307d7c8e684ea043328f7a5088cf625573ab0715bfcf5e8f4b",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs": "3138d3335b4a5aaa215899e105f678dd70c8f66ec61b087d3d68a94522869554"
+        "Assets/Integration/DialogueSystemBridge.cs": "b57a3b6dc258e22e8e899aaa24e9b7e64e9d6bc2fe39451979513f882b3ac686",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs": "5baccc8ed57a48fa0c00d93709107c806947a5669540f8b9f3e92905b58d1f59",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "734b0b94246b98ed74627df523f46d78d6c2319909a2a722f74c01a7a6de4f64",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "aca5c56d4c19f1ab0b4b5e6b9afeb05c2f8fccd4479d312c8eadcf562c31ee40",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs": "4a527abcc502943c2736b4d6a1c06ff8875ac34e1f010d613b455c67dc3b09ac"
       }
     }
   },
@@ -22345,22 +22345,22 @@
         "Assets/Tests/PlayMode/ConversationMotionsPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs"
       ],
-      "notes": "#347。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 5件、PlayMode.IbQaouVV 7件、PlayMode.wzKqMqol 1件成功。会話からのモーション再生と停止、ループの終了を確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 5件、PlayMode.T8YUI0Re 10件成功。#367 両シーンの工兵長を中立NPCとして登録し、騎士・シスターと共有の6動作を割り当てた。会話中の会釈と待機動作の合成、双方の向きと各キャラの6動作を確認。\n#414 Windows / Unity 6000.7.0f1。工兵長の Motion(bow, speaker, wait) で会釈中はシーケンスを終了しない。",
+      "notes": "#347。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 5件、PlayMode.IbQaouVV 7件、PlayMode.wzKqMqol 1件成功。会話からのモーション再生と停止、ループの終了を確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 5件、PlayMode.T8YUI0Re 10件成功。#367 両シーンの工兵長を中立NPCとして登録し、騎士・シスターと共有の6動作を割り当てた。会話中の会釈と待機動作の合成、双方の向きと各キャラの6動作を確認。\n#414 Windows / Unity 6000.7.0f1。工兵長の Motion(bow, speaker, wait) で会釈中はシーケンスを終了しない。\n2026-12-22 工兵長の会釈の開始・終了を観測してから、騎士のループ・停止・会話終了時の解除を確認。Linux / Unity 6000.7.0f1。",
       "verification_hashes": {
-        "Assets/Integration/SequencerCommandMotion.cs": "0016ef0dd8e846d0c074b29d1562aa65e260ab8e6a964d3a7bad27b5c41c202e",
-        "Assets/Integration/SequencerCommandMotionStop.cs": "ea614ae9c0375b62dee70554c478d2d48aab8228763e65aafd4b6c1fb9923dde",
-        "Assets/MyAsset/Core/ScriptableObjects/MotionCatalog.cs": "9fa34c809d9beb6680b01a4b1cb54232adc2986336f92898982892e2154bc2fa",
-        "Assets/MyAsset/Runtime/Animation/ConversationMotions.cs": "89845a22d62a51835d47f581a7c5c2fc2845207d1b1a2c568bf6acb024823c43",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "b230cc6ddc8385f9dc17d082a2844c6755612a54a704507edace22a1fd40c64a",
-        "Assets/Tests/EditMode/MotionCatalogTests.cs": "9eefabbaf28bc818fcc6ba1a704dccf5b4d73d24f161d591d61b55ccc23f7e7c",
-        "Assets/Tests/PlayMode/ConversationMotionsPlayTests.cs": "5e68205d7db347ced4d66a5c9e236d5dfcb02d8d19cf2a7550e6dc7cdbef03d9",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs": "3138d3335b4a5aaa215899e105f678dd70c8f66ec61b087d3d68a94522869554",
-        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ConversationMotions.asset": "a5383b28ba9962e6023ff00d00844a4886eceffeb2fa6eeab6351752869e00d2",
+        "Assets/Integration/SequencerCommandMotion.cs": "56e7eb0ec7b30a846189149a2ea546d6ce34873d749396b861af7134e3c0f76d",
+        "Assets/Integration/SequencerCommandMotionStop.cs": "fa022e71030eef1d08f53ce2626c9e837bca7e5de66fe3802883fadc5a3f30d6",
+        "Assets/MyAsset/Core/ScriptableObjects/MotionCatalog.cs": "88c572ac37c5214d1a25801f023de86271682dd278a7d64f945a48c334c508f3",
+        "Assets/MyAsset/Runtime/Animation/ConversationMotions.cs": "3898553f1b721384798501659fdd903482946c024a9c4fa7a040c495f8d12d99",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "9290995fcd02bf349325b610bd91544b35deb1ffbd32d6b9d50ebb978bc7faef",
+        "Assets/Tests/EditMode/MotionCatalogTests.cs": "ab1fee412b98733488e7ccf37fd2526d241af3e9669217316ec7869cf2955b67",
+        "Assets/Tests/PlayMode/ConversationMotionsPlayTests.cs": "3859f66aa970a12f91b110fd13a1cd75432ffab4b91130cf65c9b528d8edd3ef",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs": "4a527abcc502943c2736b4d6a1c06ff8875ac34e1f010d613b455c67dc3b09ac",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ConversationMotions.asset": "330fb62af70ced16bd2581a04783fc83f4127966ba6847b0dfa44a2717b92492",
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_MineForeman.controller": "59dbd721be83b83930de28bf9ccabebd2edaf4db9c6d083ba3886b2c9d344822",
-        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDialogue3D.asset": "c0bd8e2f38ed3380fb180c624742bbb6b1df53617032c98558979d2202dbcd9f",
+        "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDialogue3D.asset": "a7cf13eb3ea9ed045c6ae98e1053ce03f9c40070153b763cc7faf3f36decc29b",
         "Assets/MyAsset/Data/PLACEHOLDER_MineForemanInfo.asset": "92a40f6a7163cc82d60243a72ad69e0cd4b78e18f31b3bc11a2b3b7462522a2e",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "e3b2422fd40b9bb00e36532e67b29b6ad83d33a20806f1991fe4df47f1244449",
-        "Assets/Scenes/ExpeditionQuest3DTestScene.unity": "71f6cf25032a473c8efcb20769f5f71afdd26750e145c532a23b4c0f031e7b9e"
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "734b0b94246b98ed74627df523f46d78d6c2319909a2a722f74c01a7a6de4f64",
+        "Assets/Scenes/ExpeditionQuest3DTestScene.unity": "72d6db592e2e7cc052bfc15f8411ae586c592541d1ea385f3bab90a06a02df13"
       }
     }
   },
@@ -22425,14 +22425,14 @@
       ],
       "notes": "#347。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 12件、PlayMode.wzKqMqol 1件成功。会話中の時間進行、同室での戦闘による会話の開始抑止と終了を確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 15件成功。#367 遭遇中は台詞候補の検証で同室の会話を抑止。直接開始で例外や入力の取り残しがなく、遭遇終了後は受注できた。\n#414 Windows / Unity 6000.7.0f1。騎士死亡・ロード・シーン変更後に会話と入力停止が残らない。",
       "verification_hashes": {
-        "Assets/Integration/DialogueSystemBridge.cs": "af91d1164b97106f2736b02984f589c832cd947909ff4a87356275d3aed9c10b",
-        "Assets/MyAsset/Runtime/Animation/ConversationMotions.cs": "89845a22d62a51835d47f581a7c5c2fc2845207d1b1a2c568bf6acb024823c43",
-        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "1a8e2bf90ec1d2bb5e8714422fde2532745c1d2fa78b02ef89d7d0994694f0ba",
-        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "9e9b5b382837c32f6b6538a5bf941e1ed42f3719690e5a30d4958e473712b6e5",
-        "Assets/MyAsset/Runtime/World/ConversationState.cs": "942c0454b1a8fce2acd4e64d083c3325913d3000b9c020904ebc8224bb721279",
-        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "6fe8d97ad8780dbf9a8db9c7689b7dfacb0b5051a84aa6fe253b6eebb8f5811d",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs": "3138d3335b4a5aaa215899e105f678dd70c8f66ec61b087d3d68a94522869554",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "345cc4b273620d307d7c8e684ea043328f7a5088cf625573ab0715bfcf5e8f4b"
+        "Assets/Integration/DialogueSystemBridge.cs": "b57a3b6dc258e22e8e899aaa24e9b7e64e9d6bc2fe39451979513f882b3ac686",
+        "Assets/MyAsset/Runtime/Animation/ConversationMotions.cs": "3898553f1b721384798501659fdd903482946c024a9c4fa7a040c495f8d12d99",
+        "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "f7f0d2d016bbfd37e26da4c044fa53bbcafe45547911867503bc44f08965a0ea",
+        "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "ccd50cfa2be0d0a1b6988f0fcd61c1660ae57a7a49f42dd441b630cdac9f68da",
+        "Assets/MyAsset/Runtime/World/ConversationState.cs": "0c7301fe483d241a333638d8f648d17317879f701c682df622d471bfd577faaf",
+        "Assets/MyAsset/Runtime/World/EncounterSession3D.cs": "a0d90ea12e52e4a5920594f4364072daa7e2b91dd37340a26778d7af1a6df0e8",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs": "4a527abcc502943c2736b4d6a1c06ff8875ac34e1f010d613b455c67dc3b09ac",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "aca5c56d4c19f1ab0b4b5e6b9afeb05c2f8fccd4479d312c8eadcf562c31ee40"
       }
     }
   },
@@ -22556,12 +22556,12 @@
       ],
       "notes": "#352。Dialogue System の Timeline 連携（USE_TIMELINE）は使わず、SignalReceiver から ExpeditionEventConversation3D.StartConversation(会話タイトル) を呼ぶ。会話の間は PlayableDirector を一時停止し、会話の終了で続きから再開する。スキップ・終了（EndPresentation）では PresentationEnded で進行中の会話を止める。この部品が始めた会話では DialogueSystemBridge が騎士と相手を向き合わせない（ExpeditionEventConversation3D.IsConversationActive）。入口がイベントの間プレイヤー入力を止めているため、会話の終了で操作は戻らない（コードを読んでの判断）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 3件、PlayMode.IbQaouVV 5件、PlayMode.wzKqMqol 1件成功。シグナルで工兵長との会話が始まり、会話中はTimelineが止まり、終了後に続きから進むことを確認。\nUnity 6000.7.0f1（Linux、73759c7）#393 進行中の台詞送り・選択、イベント終了までの操作抑止、会話中のスキップと探索復帰、存在しないタイトルでの警告と再生継続を確認。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）EditMode.0pzML42Z 3件、PlayMode.T8YUI0Re 8件成功。",
       "verification_hashes": {
-        "Assets/Integration/DialogueSystemBridge.cs": "1de0e256f3431ae8997e4422e3949152890bbba70c422841dbf10c5a92f8137a",
+        "Assets/Integration/DialogueSystemBridge.cs": "b57a3b6dc258e22e8e899aaa24e9b7e64e9d6bc2fe39451979513f882b3ac686",
         "Assets/Integration/ExpeditionEventConversation3D.cs": "a6693db8a4e9ddc6b66670dd79bf5b9957ea1364f64e6b5ef3e7dc804082e624",
         "Assets/MyAsset/Runtime/World/ExpeditionEventPlayback3D.cs": "b9e31559e775f607f86bcb7a5a5b46429de6db836b6eb487503444ca2a3e65fd",
         "Assets/Tests/EditMode/ExpeditionEventConversationHoldTests.cs": "f13bbf43580a7ae46691d46971c9fe42f042c6898622dabe5ab880262a856862",
         "Assets/Tests/PlayMode/ExpeditionEventConversationHoldPlayTests.cs": "3e23fab5e8393daf6b8b00c97042ef2136e4e2c9ae8ef76d8aa481327cc51fe8",
-        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs": "55002871cbfe5eca998bb96aef12d027c284eebd7183cf18ee58e1282e29c87a"
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.ConversationMotions.cs": "4a527abcc502943c2736b4d6a1c06ff8875ac34e1f010d613b455c67dc3b09ac"
       }
     }
   },
@@ -23407,7 +23407,7 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs",
         "Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。Gと右スティック押下を各1回だけ受理し、直後の固定更新で片手から両手、再入力で片手に戻る。手の占有、盾技と剣技の切替、三段と強攻撃の消費・踏み込み・硬直・削り、魔法や成長の補正を確認。",
+      "notes": "Unity 6000.7.0f1、Linux。Gと右スティック押下を各1回だけ受理し、直後の固定更新で片手から両手、再入力で片手に戻る。手の占有、盾技と剣技の切替、三段と強攻撃の消費・踏み込み・硬直・削り、魔法や成長の補正を確認。 仮想パッドで剣の14条件ごとに入力元と押下1回を確認し、直後の固定更新で予備動作に入ることを検証。",
       "verification_hashes": {
         "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs": "1dd3e75ddf27ad694aa282fea61f4fb5bf1a933df04636c6812940a3452cd5bd",
         "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "68b596207bbc9d8307bd9983e450fc02d4690526dda13e86c04991c28a930243",
@@ -23418,7 +23418,7 @@
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "cdfcaceb89655f3ffa5421651a0ad703a6b295f3ad299a9a726661d4da8f4671",
         "Assets/MyAsset/Runtime/UI/ExpeditionEquipmentDescription.cs": "f9db684b2f971dc823e93989e7164c196395733e3e6b8fc595bd356fd17dedfe",
         "Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs": "ccd50cfa2be0d0a1b6988f0fcd61c1660ae57a7a49f42dd441b630cdac9f68da",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "25afff4d511ff27eaf5bd13cae3cd863ddbf2fa78d74a224a7b6d1be7b69d189",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "ea7fd4de1f1e53551320ce189bb8b3098bacc4ac6f9edb3e577b1bc47d1e7eb6",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "446981bb1e3b6f163f5a7b130aa0484f777b479612dbeaad189bb4863377df69",
         "Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs": "27bb3e736ffa0b1d2d289e611057a25975f5ea423c8ee79e85c071123a4b8a65",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "6b1f31c24cca570bc414e4c0fa1439162a66b636137b55a2a4d775f216e3264e",
@@ -24139,7 +24139,7 @@
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a5641b5765d9201ec1161f46d1671eb98f94679f39e645b6796a8a17ec8a3566",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "6214b249f9a3c927ead28d6453827fde729a1cfa41ce444cf430cd3558d1df5c",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "734b0b94246b98ed74627df523f46d78d6c2319909a2a722f74c01a7a6de4f64",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "25afff4d511ff27eaf5bd13cae3cd863ddbf2fa78d74a224a7b6d1be7b69d189",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "ea7fd4de1f1e53551320ce189bb8b3098bacc4ac6f9edb3e577b1bc47d1e7eb6",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Ember.cs": "0bf0e77522a5d57db8ae3dcae9a6400ba1d9c09303f1eaa100d969b3837340a6",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Loot.cs": "b317be265439a82dd8c6f4efb5c77bc5c3a8328389a568d92087d654ec4955c0",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BridgeGuard.cs": "26d002e8f5cc355c4a5100b0e4b434788d6d332645b49debfd854d080c403c03"

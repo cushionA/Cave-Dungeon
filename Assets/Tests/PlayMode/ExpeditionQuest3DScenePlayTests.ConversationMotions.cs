@@ -184,8 +184,13 @@ namespace Game.Tests.PlayMode
 
                 Talk(knight, foreman);
                 Assert.IsTrue(IsConversationActive());
-                // 工兵長の会釈が終わってから、騎士のループだけを数える。
-                yield return new WaitForSeconds(1.1f);
+                // 台詞の開始から会釈までに間がある。再生前の0件を終了と取り違えない。
+                yield return new WaitUntil(() => ConversationMotions.ActiveCount > 0, TimeSpan.FromSeconds(3),
+                    () => Assert.Fail("工兵長の会釈が始まらない"));
+                Assert.AreEqual(1, ConversationMotions.ActiveCount);
+                yield return new WaitUntil(() => ConversationMotions.ActiveCount == 0, TimeSpan.FromSeconds(3),
+                    () => Assert.Fail("工兵長の会釈が終わらない"));
+                Assert.IsTrue(IsConversationActive());
                 PlaySequence("Motion(pray, speaker)", knight.transform);
                 yield return null;
                 Assert.AreEqual(1, ConversationMotions.ActiveCount, "会話のコマンドでループのモーションが始まる");
