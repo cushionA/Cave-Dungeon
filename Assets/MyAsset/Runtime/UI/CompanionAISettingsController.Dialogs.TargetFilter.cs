@@ -261,7 +261,7 @@ namespace Game.Runtime
             foldout.Add(distSection);
 
             Toggle lockedByPlayer = new Toggle("騎士がロックオン中の敵") { name = "filter-locked-by-player" };
-            lockedByPlayer.tooltip = "シスターが見つけた敵のうち、騎士がカメラでロックオンしている敵と、魔法でマーク中の敵に絞ります。どちらもなければ候補は0体です。";
+            lockedByPlayer.tooltip = "シスターから見える敵のうち、騎士のロックオン対象と攻撃でマークした敵に絞ります。候補が複数いるときは、このルールの優先順で選びます。";
             lockedByPlayer.value = current.lockedByPlayer;
             lockedByPlayer.RegisterValueChangedCallback(evt =>
             {
