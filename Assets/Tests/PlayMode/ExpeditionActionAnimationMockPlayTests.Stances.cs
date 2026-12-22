@@ -47,11 +47,18 @@ namespace Game.Tests.PlayMode
             GameManager.Inventory.Add(k_StanceIronShield, ItemCategory.Shield, 1, 1);
             Assert.IsTrue(_loadout.TryEquipShield(k_StancePracticeShield));
             AnimationClip idle = SampleStance(animator);
+            Transform shield = _leftArm.Find("Practice shield");
+            Vector3 restPoint = shield.localPosition;
+            Quaternion restRotation = shield.localRotation;
             AnimationClip practice = SampleStance(animator, guarding: true);
+            AssertShieldFacingFront();
             Quaternion raised = _leftArm.localRotation;
             Assert.IsTrue(_loadout.TryEquipShield(k_StanceIronShield));
             Assert.AreSame(idle, SampleStance(animator));
+            Assert.That(Vector3.Distance(restPoint, shield.localPosition), Is.LessThan(0.001f));
+            Assert.That(Quaternion.Angle(restRotation, shield.localRotation), Is.LessThan(k_PoseTolerance));
             AnimationClip iron = SampleStance(animator, guarding: true);
+            AssertShieldFacingFront();
             Assert.AreNotSame(practice, iron);
             Assert.That(Quaternion.Angle(raised, _leftArm.localRotation), Is.GreaterThan(10f));
             Assert.IsTrue(_loadout.TrySwitchGrip(_knight.Actor));
@@ -103,16 +110,23 @@ namespace Game.Tests.PlayMode
         public IEnumerator Stance_BowAndShield_PreserveWeaponOverridesAndReuseTheSameController()
         {
             Animator animator = _presentation.GetComponent<Animator>();
+            GameManager.Inventory.Add(k_StancePracticeShield, ItemCategory.Shield, 1, 1);
             GameManager.Inventory.Add(k_StanceIronShield, ItemCategory.Shield, 1, 1);
             GameManager.Inventory.Add(k_StanceHeavyBow, ItemCategory.Weapon, 1, 1);
             Assert.IsTrue(_loadout.TryEquipWeapon(k_CrossbowId));
+            Assert.IsTrue(_loadout.TryEquipShield(k_StancePracticeShield));
             AnimationClip idle = SampleStance(animator);
             AnimationClip walk = SampleStance(animator, moving: true);
+            Transform shield = _leftArm.Find("Practice shield");
+            Vector3 restPoint = shield.localPosition;
+            Quaternion restRotation = shield.localRotation;
             AnimationClip guard = SampleStance(animator, guarding: true);
             RuntimeAnimatorController local = animator.runtimeAnimatorController;
             Assert.IsTrue(_loadout.TryEquipShield(k_StanceIronShield));
             Assert.AreSame(idle, SampleStance(animator));
             Assert.AreSame(walk, SampleStance(animator, moving: true));
+            Assert.That(Vector3.Distance(restPoint, shield.localPosition), Is.LessThan(0.001f));
+            Assert.That(Quaternion.Angle(restRotation, shield.localRotation), Is.LessThan(k_PoseTolerance));
             AnimationClip iron = SampleStance(animator, guarding: true);
             Assert.AreNotSame(guard, iron);
 
@@ -140,6 +154,9 @@ namespace Game.Tests.PlayMode
             GameManager.Inventory.Add(k_StanceIronShield, ItemCategory.Shield, 1, 1);
             Assert.IsTrue(_loadout.TryEquipShield(k_StanceIronShield));
             Animator animator = _presentation.GetComponent<Animator>();
+            Transform shield = _leftArm.Find("Practice shield");
+            Vector3 restPoint = shield.localPosition;
+            Quaternion restRotation = shield.localRotation;
             SendPad(new GamepadState().WithButton(GamepadButton.LeftShoulder, true));
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(GameManager.Data.GetDefenseState(_knight.Actor.Hash).isGuarding);
@@ -148,12 +165,25 @@ namespace Game.Tests.PlayMode
             WaitForPose(animator, "Guard");
             Assert.That(Quaternion.Angle(Quaternion.Euler(-95f, 28f, 6f), _leftArm.localRotation),
                 Is.LessThan(k_PoseTolerance));
+            AssertShieldFacingFront();
             SendPad(default);
             yield return new WaitForFixedUpdate();
             Assert.IsFalse(GameManager.Data.GetDefenseState(_knight.Actor.Hash).isGuarding);
             _presentation.TickFrame();
             WaitForPose(animator, "Idle");
+            Assert.That(Vector3.Distance(restPoint, shield.localPosition), Is.LessThan(0.001f));
+            Assert.That(Quaternion.Angle(restRotation, shield.localRotation), Is.LessThan(k_PoseTolerance));
             Assert.IsTrue(_loadout.TrySwitchGrip(_knight.Actor));
+        }
+
+        private void AssertShieldFacingFront()
+        {
+            Transform shield = _leftArm.Find("Practice shield");
+            Transform hand = _leftArm.Find("Gauntlet");
+            Vector3 forward = _knight.transform.forward;
+            Assert.IsTrue(shield.gameObject.activeInHierarchy);
+            Assert.That(Vector3.Dot(shield.forward, forward), Is.GreaterThan(0.9f));
+            Assert.That(Vector3.Dot(shield.position - hand.position, forward), Is.InRange(0.05f, 0.18f));
         }
 
         private static AnimationClip SampleStance(Animator animator, bool moving = false, bool guarding = false)
