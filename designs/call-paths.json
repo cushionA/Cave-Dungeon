@@ -15434,22 +15434,22 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs"
       ],
-      "notes": "補給宝箱から入手した試作盾4231を装備し、実際のパッドの左ショルダー＋右トリガーで既存ガード姿勢を使う近接技を発動した。盾を威力参照元に設定し、打撃5と倍率0.75で実配置の打撃防御0の敵に3 HPのダメージを与えた。予備動作中はHPを維持し、有効相で一度だけ命中した。既存の剣と回復薬の設定を使う試験も通過した。Unity 6000.6.8f1 で技未設定は1件失敗（PlayMode.6pUIRoZe）、b3df1af の設定後は実配置と動作の6件が成功（PlayMode.2A8EeJVQ）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 46件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 46件成功。",
+      "notes": "Unity 6000.7.0f1、Linux。試作盾の位置と角度の調整後、盾打撃と実配置のテストを再実行。\n補給宝箱から入手した試作盾4231を装備し、実際のパッドの左ショルダー＋右トリガーで既存ガード姿勢を使う近接技を発動した。盾を威力参照元に設定し、打撃5と倍率0.75で実配置の打撃防御0の敵に3 HPのダメージを与えた。予備動作中はHPを維持し、有効相で一度だけ命中した。既存の剣と回復薬の設定を使う試験も通過した。Unity 6000.6.8f1 で技未設定は1件失敗（PlayMode.6pUIRoZe）、b3df1af の設定後は実配置と動作の6件が成功（PlayMode.2A8EeJVQ）。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 46件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 46件成功。",
       "verification_hashes": {
-        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Guard.anim": "af0f7777ff87fc8e1ab7d17eb5da24652064e53f5faa8d6e396b7653368d714f",
-        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_ShieldBashMotion.asset": "fd3d31ae803207c4f54e02656e7546c5706b21e6c17be5739f7bc0c1ca4eb802",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Guard.anim": "4c24c2639f427f9b193f1ab879039ba84f3bf33e16be57d08e453bb02548d0d8",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_ShieldBashMotion.asset": "0f21928aa3f89cfb9d46aab8e714ff308963dee06e4b46ae3b29fa03b8ab3814",
         "Assets/InputSystem_Actions.inputactions": "31d199426d631b6c852e8830aad54e54f9336e2bcb46dae92a47578c20e9b92f",
         "Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs": "d83d57ab1a7862d04f6b4fdd1f6403b303a788b38ed4d6b666ec3334ff0fde42",
-        "Assets/MyAsset/Core/Damage/HitResolver.cs": "daebf862c0993c1de5b638214382ae7d45253030c354c2c56bf3ff9be7ed3dc6",
+        "Assets/MyAsset/Core/Damage/HitResolver.cs": "a92932a630275893117262bc28599f3284f0f1f9e777e9e6e2a642a503552c98",
         "Assets/MyAsset/Data/PLACEHOLDER_BridgeCaster3D_Info.asset": "7c239cf4658b347361aeb3ad190b9e32842651688ffcfce1227b7b6357f7bf99",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionPracticeShield3D.asset": "ec206f38bc9d19c86ac0d12fbcc9fffe0d2ab15e764c15a20d614025852748a5",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionPracticeShieldBash3D.asset": "70dbddf7e95aaa73c36295fb733bdbe9c35ff71caec44f7417652ddd9dbfec56",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "f706354e8cc67fd634ae7f9e0a05aeb318472ba04484e1f2602bfca5d5bf9e19",
-        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "60b4047eaeffb911f42868bf2258ee5a6311376a7e0577ce2ac1c66939893158",
-        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "5efa38508e1a3eef1dd64c2c694799e7ba57ea611636c35a445cf83cbc139054",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "e3b2422fd40b9bb00e36532e67b29b6ad83d33a20806f1991fe4df47f1244449",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "6bfd2628af76f968276603ededf1c0814c140e547b9b52bc74fc1fe3a99de7da",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "fb60e5927d1be54e26babf7d3ac56ddbf5f6096469dfeb7240ee826c01c1543b"
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "3881aff80c71920ff0fedf7e84829cd8ce40e334d498e75cd20c818d8ac8dcf6",
+        "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "3530159d308b5c77a5a3a7d01df6cebfd1ca139e6303998fb632901236d5805e",
+        "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs": "cdfcaceb89655f3ffa5421651a0ad703a6b295f3ad299a9a726661d4da8f4671",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "688c495a1ea0d8ecc2d75bb93689835123be1d49b066a4aecde40018004db16f",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "20d3f94b43fbf3b93c8b1b8edfc03d7c2bd66e4a74eea82026706ff1df9c1a2d",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "c8625b8c263c83854b8063e9bca7a857db325abbbfa62ed90699328dacfbfb20"
       }
     }
   },
@@ -24739,6 +24739,21 @@
           "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_IronBlock.anim",
           "symbol": "IronBlock",
           "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Idle.anim",
+          "symbol": "Idle",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Walk.anim",
+          "symbol": "Walk",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Guard.anim",
+          "symbol": "Guard",
+          "kind": "read"
         }
       ],
       "tests": [
@@ -24748,25 +24763,28 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Grip.cs",
         "Assets/Tests/PlayMode/MotionPresentationTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。両手持ちの手の間隔、弩と重弩、鉄盾のガードと持ち替え制限、攻撃後の姿勢、装備を戻す場合と読込時の復帰、個体用Controllerの再利用と解除を検証。",
+      "notes": "Unity 6000.7.0f1、Linux。両手持ちの手の間隔、弩と重弩、試作盾と鉄盾を正面に構える角度、持ち替え制限、解除後と盾を替えた後の位置、攻撃後の姿勢、装備を戻す場合と読込時の復帰、個体用Controllerの再利用と解除を検証。",
       "verification_hashes": {
-        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BowReady.anim": "0c5a472c27f96e1e3bceb0fd8d94cbad27a71f8ae53da66815ed0c7532243306",
-        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BowStride.anim": "281923dfc2dcc28c91aff4264f6ea011d1be572188e73dc40ecdd180bdbed43f",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BowReady.anim": "b275deae280727e5823d2613426e22caef8345af2365d7cc5e7f76607d281166",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BowStride.anim": "a80c7f23b4b1754d404843285070280a99c677eb0de24660ed598153ed5cdd71",
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BracedBowBlock.anim": "35e484d6c8c2211fd5cc372ded446e1fdeaa9ff3dce8b186b71ebf8e5db2c022",
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BracedBowReady.anim": "8af9452468308ae35293f2a32d1111f9b179d1144e93a58171e8c87b151e9618",
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BracedBowStride.anim": "89b9a6292577ea4b9edc0de4961b1134e0d32eeb8d3ae44d1aac373352438cb5",
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller": "c8ce56fdf2b9509174ca2c820daf5165a7cbe431093c0b177491eaeb0f3da1f9",
-        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_IronBlock.anim": "f4bbf4c748be1671c34a7771acba5e4f1337c258b958d81e0b4f2253a6d78e68",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Guard.anim": "4c24c2639f427f9b193f1ab879039ba84f3bf33e16be57d08e453bb02548d0d8",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Idle.anim": "077a33b7165d415ac92edbf58ad33ddd277e436aec0f16c51c422dee80215eb3",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_IronBlock.anim": "7e6cfa9f8f34cfb7f6422a424c1ca4bbd694a94e558ea73bddeef1d279791766",
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_TwoHandSwordBlock.anim": "cc2c9db50546a5af9cad027843c64dcdebf289dbde4e0262387f1cf58c849701",
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_TwoHandSwordReady.anim": "8e4feff79246183cc2a3be02112b1d8fb4527b4cb3ee523688b2722965b8be22",
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_TwoHandSwordStride.anim": "436f43de247612d2f78f89d68caf47d5320562a733dd427c8a92e0a1cd168d03",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Walk.anim": "19a21c4ab9e1ea215e603977e5f594b3059cfa31f6cf41318196c24ff9df32c2",
         "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "9e7fbfc143cbf2652d992b8a8a62085698cbabac6e3874438d722b8cabb6e97e",
         "Assets/MyAsset/Runtime/Animation/EquipmentStance3D.cs": "075228e64027397d567a37769b2605cf94448a6ca564dcd08a6615085c1d656f",
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.MotionParameters.cs": "acdb40a5efc3ad8cd3f50d167c217d7fdfb63c8ffdca664e3e1cf08a3d07642f",
         "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "3881aff80c71920ff0fedf7e84829cd8ce40e334d498e75cd20c818d8ac8dcf6",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "688c495a1ea0d8ecc2d75bb93689835123be1d49b066a4aecde40018004db16f",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "ea7fd4de1f1e53551320ce189bb8b3098bacc4ac6f9edb3e577b1bc47d1e7eb6",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Stances.cs": "69a0be024d256cae9be4d2a6e6e09ef60ede8d0e5791a706ba56ad26063ebbc2",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Stances.cs": "ec021f32976ead01fe31f0d462fd1b7d320438a3dcbd89ef089e4453b0ebd942",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "20d3f94b43fbf3b93c8b1b8edfc03d7c2bd66e4a74eea82026706ff1df9c1a2d",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Grip.cs": "2f44cda4150ab9af3e849bb92fb74bc122be8a7ddcc41b0023420d260f6e935a",
         "Assets/Tests/PlayMode/MotionPresentationTests.cs": "7294be77b764c8e45c4d03572f5dd7674f15b2e18f8830ad77d1d7644316f97e"
