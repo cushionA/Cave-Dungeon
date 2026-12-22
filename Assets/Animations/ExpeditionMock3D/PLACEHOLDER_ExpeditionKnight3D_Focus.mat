@@ -21,7 +21,7 @@ Material:
     RenderType: Opaque
   disabledShaderPasses:
   - MOTIONVECTORS
-  m_LockedProperties:
+  m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
     m_TexEnvs:
@@ -45,7 +45,9 @@ Material:
     - _DstBlend: 0
     - _DstBlendAlpha: 0
     - _QueueOffset: 0
+    - _ReceiveFog: 0
     - _SampleGI: 0
+    - _ScreenSpaceReflectionsContributeTransparent: 1
     - _SrcBlend: 1
     - _SrcBlendAlpha: 1
     - _Surface: 0
@@ -53,7 +55,7 @@ Material:
     - _ZWrite: 1
     m_Colors:
     - _BaseColor: {r: 0.2, g: 0.85, b: 1, a: 1}
-    - _Color: {r: 0.2, g: 0.85, b: 1, a: 1}
+    - _Color: {r: 0.19999996, g: 0.85, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &1322414279478342007
@@ -66,6 +68,6 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d0353a89b1f911e48b9e16bdc9f2e058, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Editor::UnityEditor.Rendering.Universal.AssetVersion
   version: 11
