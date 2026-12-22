@@ -69,9 +69,9 @@ Section: 1 — MVP
 
 遠征モックの石碑では、イベントの通常終了とスキップで保存する既存の完了フラグを、頭上の操作案内にも適用する。完了前のスロットでは案内を表示し、完了済みのスロットでは非表示にする。[遠征モック](../../Assets/Scenes/ExpeditionMock3DScene.unity)・[石碑のPlayMode試験](../../Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs)
 
-加算ロード試験の区画Bでは、通路脇の試験用宝箱を測量報告の全体フラグと区画Bの試験フラグの両方で表示する。箱の回復薬には配置IDを持つ既存の取得記録を使い、取得済みのスロットでは区画を読み直しても再取得できない。[区画Bの試験シーン](../../Assets/Scenes/StreamingAreaB3DTestScene.unity)
+坑道奥の[区画B](../../Assets/Scenes/StreamingAreaB3DTestScene.unity)で巻き上げ機に近づき、操作ボタンを長押しすると、レバーが倒れて区画Bの `test.streaming.optional-chest-ready` が立つ。ゴブリン工兵の解放済みフラグも揃うと通用口が開き、回復薬の宝箱を取れる。工兵を編成に入れる必要はない。先にレバーを引いた場合は工兵長の依頼を案内する。測量を報告して戻ると、レバーは解除済みのまま通用口が開く。[遠征での入力・再訪試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.MineLever.cs)
 
-区画Bの任意の脇道では、同じ複合条件で閉扉のコライダーと試験用の前衛を切り替える。条件が揃うと扉が消え、その区画内に前衛が登録される。区画の解放や未達成スロットの復元で古い個体の登録世代を失効する。区画Bの試験フラグは区画のPlayModeで設定する。遠征モックの番人のフラグは遠征モックの区画に保存する。
+レバーの状態は区画フラグから復元する。解除前のスロットに戻ると再び操作できる。閉扉のコライダーと石像に使う試験個体も複合条件に合わせて切り替え、区画の解放や未達成スロットの復元で古い個体の登録世代を失効する。回復薬の取得履歴は配置IDで記録する。取得済みのスロットでは区画を読み直しても再取得できない。[区画の切替試験](../../Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs)
 
 ## 次の周回を始める
 

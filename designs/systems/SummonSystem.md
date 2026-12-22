@@ -12,6 +12,19 @@ Section: 3 — 世界の広がり
 - 通常探索は少人数で進める。魔物溜まりや指定ボス戦では一時的に人数とコストの上限を増やし、戦闘終了・撤退・退出時に探索編成へ戻す。二周目以降は、条件を満たした一部のボスも召喚候補に加わる。
 - 個体ごとのコスト、通常時と増援時の上限、戦闘中に呼び直せるタイミングや補充方法は試作で決める。
 
+## 坑道で仲間になる魔物
+
+遠征モックの通常編成には最大2体、合計コスト2まで入れられる。種別ID、表示名、コストを[編成設定](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockSquadRules3D.asset)で管理する。表示名が空の設定では種別IDを表示し、セーブには従来どおり種別IDと体数を記録する。
+
+| 仲間 | 解放条件 | 1体のコスト | 役割 |
+|---|---|---|---|
+| ゴブリン工兵 | 工兵長の測量依頼を報告 | 1 | 2体まで編成できる。解放後は坑道奥で通用口の巻き上げ機を使うと脇道が開く |
+| 坑道の番人 | 二周目以降に坑道の番人を撃破 | 2 | 1体で予算を使う。接近して構え、同じ床にいる敵を半径1.15mの火術で攻撃する |
+
+初周に工兵を仲間にした場合は解放状況と確定編成を次周へ引き継ぐ。測量を後回しにした場合も、番人を仲間にした後で工兵長の依頼を受けられる。旧スロットで解放済みの工兵も維持する。番人を再度倒しても解放済みの種は重複しない。[周回・加入・編成・出撃試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SentinelAid.cs)
+
+撃破報酬は各シーンの `BossEncounter3D.aidRules` で指定する。[遠征モック](../../Assets/Scenes/ExpeditionMock3DScene.unity)では `cave-sentinel`、[単独のボス試験](../../Assets/Scenes/BossArena3DTestScene.unity)ではテスト用の `goblin-engineer` を解放する。旧スロットには工兵を解放した経緯が残っていないため、番人は二周目以降に改めて撃破した際に解放する。
+
 ## 3D遠征での同行
 
 `ExpeditionSummonDeployment3D` の `Exploration Leader` に騎士を設定すると、通常編成で出撃した魔物が同じ物理空間で騎士に歩いて追従する。停止距離は `Follow Distance` で設定する。集団戦の固定更新で移動した個体は、そのステップの追従を省く。遭遇が固定ステップの途中で始まるか終わる場合も、移動と重力はモーターで一度だけ適用する。戦闘専用の増援は遭遇側で管理する。[遠征の出撃と同行](../../Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs)・[3D移動](../../Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs)
