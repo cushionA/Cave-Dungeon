@@ -23432,7 +23432,7 @@
       "notes": "Unity 6000.7.0f1、Linux。Gと右スティック押下を各1回だけ受理し、直後の固定更新で片手から両手、再入力で片手に戻る。手の占有、盾技と剣技の切替、三段と強攻撃の消費・踏み込み・硬直・削り、魔法や成長の補正を確認。 仮想パッドで剣の14条件ごとに入力元と押下1回を確認し、直後の固定更新で予備動作に入ることを検証。 持ち方別の技では武器とコアの優先順、未指定の技の引き継ぎ、コアの交換、装備説明、攻撃中の切替防止、読み込み時の片手復帰を追加確認。",
       "verification_hashes": {
         "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs": "4f4d88f0e6c82215e8a4cf734c5a70a49235c1c47e40c56a52fd0e1a4c762862",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "7ba6a91668bae41ed7e0292aee1526150725388b8f20d19b385450afe61a57be",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "3881aff80c71920ff0fedf7e84829cd8ce40e334d498e75cd20c818d8ac8dcf6",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "3530159d308b5c77a5a3a7d01df6cebfd1ca139e6303998fb632901236d5805e",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialRepeat.cs": "1f4c32aca64ab45009e6f9567f0b10433267bfc750f91094f8962cc1a7306ee3",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "6214b249f9a3c927ead28d6453827fde729a1cfa41ce444cf430cd3558d1df5c",
@@ -23443,7 +23443,7 @@
         "Assets/Tests/EditMode/WeaponGripActionTests.cs": "ae3da51a93c7c1c04f4a499fea93b83e4cc5b434e1d2988dce17b1944340de4e",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "ea7fd4de1f1e53551320ce189bb8b3098bacc4ac6f9edb3e577b1bc47d1e7eb6",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.GripMoves.cs": "52b3df4a3ae801f908dce90538cc0623688191b3883069d759a0fa8603ddce96",
-        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "446981bb1e3b6f163f5a7b130aa0484f777b479612dbeaad189bb4863377df69",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "20d3f94b43fbf3b93c8b1b8edfc03d7c2bd66e4a74eea82026706ff1df9c1a2d",
         "Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs": "27bb3e736ffa0b1d2d289e611057a25975f5ea423c8ee79e85c071123a4b8a65",
         "Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs": "6b1f31c24cca570bc414e4c0fa1439162a66b636137b55a2a4d775f216e3264e",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Grip.cs": "2f44cda4150ab9af3e849bb92fb74bc122be8a7ddcc41b0023420d260f6e935a",
@@ -24188,12 +24188,12 @@
         "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs": "4f4d88f0e6c82215e8a4cf734c5a70a49235c1c47e40c56a52fd0e1a4c762862",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCinderHeavy.asset": "02be6fa29f73e49cfe538938c83f2be9811677bf9cfc1d9a9ab3aad521451532",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset": "04f535e3146d0d814ff94205756245be6abc2882ce7b753d0b50925349b0dda5",
-        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "7ba6a91668bae41ed7e0292aee1526150725388b8f20d19b385450afe61a57be",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "3881aff80c71920ff0fedf7e84829cd8ce40e334d498e75cd20c818d8ac8dcf6",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs": "3530159d308b5c77a5a3a7d01df6cebfd1ca139e6303998fb632901236d5805e",
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a5641b5765d9201ec1161f46d1671eb98f94679f39e645b6796a8a17ec8a3566",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "6214b249f9a3c927ead28d6453827fde729a1cfa41ce444cf430cd3558d1df5c",
         "Assets/MyAsset/Runtime/UI/ExpeditionEquipmentDescription.cs": "2027dc4c36205babdf83f257db77ab22efff0ad1e8185e2ee91d878d75a7c7db",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "734b0b94246b98ed74627df523f46d78d6c2319909a2a722f74c01a7a6de4f64",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "688c495a1ea0d8ecc2d75bb93689835123be1d49b066a4aecde40018004db16f",
         "Assets/Tests/EditMode/WeaponGripActionTests.cs": "ae3da51a93c7c1c04f4a499fea93b83e4cc5b434e1d2988dce17b1944340de4e",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "ea7fd4de1f1e53551320ce189bb8b3098bacc4ac6f9edb3e577b1bc47d1e7eb6",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Ember.cs": "0bf0e77522a5d57db8ae3dcae9a6400ba1d9c09303f1eaa100d969b3837340a6",
@@ -24648,6 +24648,128 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "c8625b8c263c83854b8063e9bca7a857db325abbbfa62ed90699328dacfbfb20",
         "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "aca5c56d4c19f1ab0b4b5e6b9afeb05c2f8fccd4479d312c8eadcf562c31ee40",
         "Assets/Tests/PlayMode/ExpeditionStory-QuestMachine-1.2.67.json": "ff26d9a4b9c184bacb76110bbff3a94e4d427026a5f155ba878f272e4549c062"
+      }
+    }
+  },
+  {
+    "feature": "PlayerCombat3D_WeaponActions",
+    "path": {
+      "key": "expedition-equipment-stances",
+      "title": "武器・持ち方・盾に合わせて待機・歩行・ガードのクリップを選ぶ",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "[PLACEHOLDER] Knight / PlayerCombatLoadout3D.baseStance",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs",
+          "symbol": "PlayerCombatLoadout3D.Synchronize / WeaponOption.Stance / ShieldOption.Stance",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Animation/EquipmentStance3D.cs",
+          "symbol": "EquipmentStance3D.Overlay",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs",
+          "symbol": "CharacterAnimationController.ApplyStance / ClearStance",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Animation/EquipmentStance3D.cs",
+          "symbol": "EquipmentStanceOverrides.Apply / Release",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Runtime/Character/CharacterActor3D.MotionParameters.cs",
+          "symbol": "CharacterActor3D.UpdateMotionParameters",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller",
+          "symbol": "Idle / Walk / Guard",
+          "kind": "output"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_TwoHandSwordReady.anim",
+          "symbol": "TwoHandSwordReady",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_TwoHandSwordStride.anim",
+          "symbol": "TwoHandSwordStride",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_TwoHandSwordBlock.anim",
+          "symbol": "TwoHandSwordBlock",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BowReady.anim",
+          "symbol": "BowReady",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BowStride.anim",
+          "symbol": "BowStride",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BracedBowReady.anim",
+          "symbol": "BracedBowReady",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BracedBowStride.anim",
+          "symbol": "BracedBowStride",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BracedBowBlock.anim",
+          "symbol": "BracedBowBlock",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_IronBlock.anim",
+          "symbol": "IronBlock",
+          "kind": "read"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Stances.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Grip.cs",
+        "Assets/Tests/PlayMode/MotionPresentationTests.cs"
+      ],
+      "notes": "Unity 6000.7.0f1、Linux。両手持ちの手の間隔、弩と重弩、鉄盾のガードと持ち替え制限、攻撃後の姿勢、装備を戻す場合と読込時の復帰、個体用Controllerの再利用と解除を検証。",
+      "verification_hashes": {
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BowReady.anim": "0c5a472c27f96e1e3bceb0fd8d94cbad27a71f8ae53da66815ed0c7532243306",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BowStride.anim": "281923dfc2dcc28c91aff4264f6ea011d1be572188e73dc40ecdd180bdbed43f",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BracedBowBlock.anim": "35e484d6c8c2211fd5cc372ded446e1fdeaa9ff3dce8b186b71ebf8e5db2c022",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BracedBowReady.anim": "8af9452468308ae35293f2a32d1111f9b179d1144e93a58171e8c87b151e9618",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_BracedBowStride.anim": "89b9a6292577ea4b9edc0de4961b1134e0d32eeb8d3ae44d1aac373352438cb5",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller": "c8ce56fdf2b9509174ca2c820daf5165a7cbe431093c0b177491eaeb0f3da1f9",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_IronBlock.anim": "f4bbf4c748be1671c34a7771acba5e4f1337c258b958d81e0b4f2253a6d78e68",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_TwoHandSwordBlock.anim": "cc2c9db50546a5af9cad027843c64dcdebf289dbde4e0262387f1cf58c849701",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_TwoHandSwordReady.anim": "8e4feff79246183cc2a3be02112b1d8fb4527b4cb3ee523688b2722965b8be22",
+        "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_TwoHandSwordStride.anim": "436f43de247612d2f78f89d68caf47d5320562a733dd427c8a92e0a1cd168d03",
+        "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "9e7fbfc143cbf2652d992b8a8a62085698cbabac6e3874438d722b8cabb6e97e",
+        "Assets/MyAsset/Runtime/Animation/EquipmentStance3D.cs": "075228e64027397d567a37769b2605cf94448a6ca564dcd08a6615085c1d656f",
+        "Assets/MyAsset/Runtime/Character/CharacterActor3D.MotionParameters.cs": "acdb40a5efc3ad8cd3f50d167c217d7fdfb63c8ffdca664e3e1cf08a3d07642f",
+        "Assets/MyAsset/Runtime/Character/PlayerCombatLoadout3D.cs": "3881aff80c71920ff0fedf7e84829cd8ce40e334d498e75cd20c818d8ac8dcf6",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "688c495a1ea0d8ecc2d75bb93689835123be1d49b066a4aecde40018004db16f",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.CombatNumbers.cs": "ea7fd4de1f1e53551320ce189bb8b3098bacc4ac6f9edb3e577b1bc47d1e7eb6",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Stances.cs": "69a0be024d256cae9be4d2a6e6e09ef60ede8d0e5791a706ba56ad26063ebbc2",
+        "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.cs": "20d3f94b43fbf3b93c8b1b8edfc03d7c2bd66e4a74eea82026706ff1df9c1a2d",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Grip.cs": "2f44cda4150ab9af3e849bb92fb74bc122be8a7ddcc41b0023420d260f6e935a",
+        "Assets/Tests/PlayMode/MotionPresentationTests.cs": "7294be77b764c8e45c4d03572f5dd7674f15b2e18f8830ad77d1d7644316f97e"
       }
     }
   }
