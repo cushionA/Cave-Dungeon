@@ -1,0 +1,87 @@
+{
+  "version": 1,
+  "slotIndex": 1,
+  "timestamp": "2026-12-22 12:23:44",
+  "entries": {
+    "FlagManager": {
+      "typeName": "Game.Core.FlagSaveData",
+      "json": "{\"globalFlags\":{\"expedition.experience.discovery.expedition-mock.survey\":true},\"mapLocalFlags\":{\"Assets/Scenes/ExpeditionMock3DScene.unity\":{\"expedition.map.visited.mine\":true}},\"currentMapId\":\"Assets/Scenes/ExpeditionMock3DScene.unity\"}"
+    },
+    "ChallengeManager": {
+      "typeName": "System.Collections.Generic.List`1[[System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089]]",
+      "json": "[]"
+    },
+    "LeaderboardManager": {
+      "typeName": "Game.Core.LeaderboardEntry[]",
+      "json": "[]"
+    },
+    "ExpeditionPlaythrough": {
+      "typeName": "System.Int32",
+      "json": "1"
+    },
+    "ExpeditionPlayTime": {
+      "typeName": "System.Int64",
+      "json": "0"
+    },
+    "ExpeditionNextPlaythrough": {
+      "typeName": "Game.Core.ExpeditionNextPlaythrough+Progress",
+      "json": "{\"clearedCycle\":0,\"startScenePath\":null}"
+    },
+    "CurrencyManager": {
+      "typeName": "System.Int32",
+      "json": "0"
+    },
+    "ShopStock": {
+      "typeName": "System.Collections.Generic.Dictionary`2[[System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089],[System.Int32, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089]]",
+      "json": "{}"
+    },
+    "InventoryManager": {
+      "typeName": "System.Collections.Generic.List`1[[Game.Core.ItemEntry, Game.Core, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null]]",
+      "json": "[{\"itemId\":4201,\"category\":0,\"count\":1,\"maxStack\":1},{\"itemId\":4202,\"category\":0,\"count\":1,\"maxStack\":1},{\"itemId\":4211,\"category\":2,\"count\":1,\"maxStack\":1},{\"itemId\":4212,\"category\":2,\"count\":1,\"maxStack\":1},{\"itemId\":4214,\"category\":2,\"count\":1,\"maxStack\":1},{\"itemId\":4221,\"category\":4,\"count\":1,\"maxStack\":1},{\"itemId\":4222,\"category\":4,\"count\":1,\"maxStack\":1},{\"itemId\":4241,\"category\":5,\"count\":1,\"maxStack\":1},{\"itemId\":4242,\"category\":5,\"count\":1,\"maxStack\":1},{\"itemId\":4243,\"category\":5,\"count\":1,\"maxStack\":1}]"
+    },
+    "InventoryFavorites": {
+      "typeName": "System.Collections.Generic.List`1[[System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089]]",
+      "json": "[]"
+    },
+    "MapPins": {
+      "typeName": "System.Collections.Generic.List`1[[System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089]]",
+      "json": "[]"
+    },
+    "ConsumableBelt": {
+      "typeName": "Game.Core.ConsumableBelt+Snapshot",
+      "json": "{\"activeIndex\":0,\"itemIds\":[-1,-1,-1,-1]}"
+    },
+    "LevelUpLogic": {
+      "typeName": "Game.Core.LevelUpSaveData",
+      "json": "{\"level\":2,\"currentExp\":0,\"availablePoints\":3,\"allocatedStats\":{\"str\":0,\"dex\":0,\"intel\":0,\"vit\":0,\"mnd\":0,\"end\":0}}"
+    },
+    "PlayerCombatLoadout": {
+      "typeName": "Game.Core.PlayerCombatLoadoutSelection+Snapshot",
+      "json": "{\"initialized\":true,\"weaponId\":4201,\"coreId\":4211,\"activeSpellSlot\":0,\"spellIds\":[4221,-1,-1],\"cooperationInitialized\":true,\"cooperationId\":4241,\"warpDestination\":0,\"cooperationSteps\":null,\"weaponIds\":[4201,-1],\"activeWeaponSlot\":0,\"shieldId\":-1,\"fieldOrders\":[1,4,7,8]}"
+    },
+    "ExpeditionCompanionAISettings": {
+      "typeName": "System.String",
+      "json": "\"{\\\"version\\\":2,\\\"modes\\\":[],\\\"tactics\\\":[],\\\"confirmed\\\":[]}\""
+    },
+    "WorldItemCollection": {
+      "typeName": "System.Collections.Generic.Dictionary`2[[System.String, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089],[System.Int32, mscorlib, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089]]",
+      "json": "{}"
+    },
+    "PermanentPlayerAbilities": {
+      "typeName": "System.UInt32",
+      "json": "0"
+    },
+    "ExpeditionSquad": {
+      "typeName": "Game.Core.ExpeditionSquad+Selection[]",
+      "json": "[]"
+    },
+    "ExpeditionDeckPresets": {
+      "typeName": "Game.Core.ExpeditionSquad+Selection[][]",
+      "json": "[null,null,null]"
+    },
+    "PixelCrushers.Story": {
+      "typeName": "System.String",
+      "json": "\"{\\\"version\\\":1,\\\"questJournal\\\":\\\"{\\\\\\\"staticQuestIds\\\\\\\":[\\\\\\\"test.mine-survey\\\\\\\"],\\\\\\\"staticQuestData\\\\\\\":[{\\\\\\\"bytes\\\\\\\":[1,3,0,0,0,11,123,81,85,69,83,84,69,82,73,68,125,17,101,120,112,101,100,105,116,105,111,110,45,112,108,97,121,101,114,9,123,81,85,69,83,84,69,82,125,16,69,120,112,101,100,105,116,105,111,110,32,115,116,111,114,121,6,83,101,114,86,101,114,1,51,0,1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,4,2,0,0,0,0,0,0,2,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]}],\\\\\\\"staticQuestJsonData\\\\\\\":[],\\\\\\\"proceduralQuests\\\\\\\":[],\\\\\\\"deletedStaticQuests\\\\\\\":[]}\\\",\\\"dialogue\\\":\\\"Variable={Alert=\\\\\\\"\\\\\\\", SentinelCover=\\\\\\\"岩壁\\\\\\\"}; Actor={[\\\\\\\"骸骨騎士\\\\\\\"]={Name=\\\\\\\"骸骨騎士\\\\\\\", Pictures=\\\\\\\"[]\\\\\\\", Description=\\\\\\\"\\\\\\\", IsPlayer=true}, [\\\\\\\"工兵長\\\\\\\"]={Name=\\\\\\\"工兵長\\\\\\\", Pictures=\\\\\\\"[]\\\\\\\", Description=\\\\\\\"\\\\\\\", IsPlayer=false}, [\\\\\\\"シスター\\\\\\\"]={Name=\\\\\\\"シスター\\\\\\\", Pictures=\\\\\\\"[]\\\\\\\", Description=\\\\\\\"\\\\\\\", IsPlayer=false}, [\\\\\\\"亡霊の騎士\\\\\\\"]={Name=\\\\\\\"亡霊の騎士\\\\\\\", Pictures=\\\\\\\"[]\\\\\\\", Description=\\\\\\\"\\\\\\\", IsPlayer=false}, Sister_Field={Name=\\\\\\\"Sister_Field\\\\\\\", IsPlayer=false, Display_Name=\\\\\\\"シスター\\\\\\\"}}; StatusTable = \\\\\\\"\\\\\\\"; RelationshipTable = \\\\\\\"\\\\\\\"; \\\"}\""
+    }
+  }
+}

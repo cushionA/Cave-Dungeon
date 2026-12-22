@@ -24519,5 +24519,79 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Challenge.cs": "6fb2e207185054c06c7a939ae6c241e0b6d0d689f0bb6d5730739eaa9b5f1c2d"
       }
     }
+  },
+  {
+    "feature": "DungeonExpedition_AllyRoster",
+    "path": {
+      "key": "restore-expedition-compact-quest-slot",
+      "title": "更新前の遠征スロットから工兵の依頼を再開し、報告後に再保存する",
+      "implementation_status": "implemented",
+      "connection_status": "connected",
+      "verification": "runtime_tested",
+      "steps": [
+        {
+          "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+          "symbol": "ExpeditionMock3DScene / QuestJournal",
+          "kind": "entry"
+        },
+        {
+          "file": "Assets/Tests/PlayMode/ExpeditionStory-QuestMachine-1.2.67.json",
+          "symbol": "slot 1 / PixelCrushers.Story",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveDataStore.cs",
+          "symbol": "SaveDataStore.ReadFromDisk / TryWriteToDisk",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/MyAsset/Core/Save/SaveManager.cs",
+          "symbol": "SaveManager.SetSlotData / Load / Save",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/Integration/PixelCrushersSaveSlotBridge.cs",
+          "symbol": "PixelCrushersSaveSlotBridge.Restore",
+          "kind": "read"
+        },
+        {
+          "file": "Assets/Integration/ExpeditionQuestGiver.cs",
+          "symbol": "ExpeditionQuestGiver.Stage / TryReport",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/Integration/QuestMachineBridge.cs",
+          "symbol": "QuestMachineBridge.IMessageHandler.OnMessage",
+          "kind": "call"
+        },
+        {
+          "file": "Assets/Integration/PixelCrushersSaveSlotBridge.cs",
+          "symbol": "ISaveable.Serialize",
+          "kind": "write"
+        }
+      ],
+      "tests": [
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.StoryMigration.cs",
+        "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SentinelAid.cs",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs"
+      ],
+      "notes": "Unity 6000.7.0f1、Linux。Quest Machine 1.2.67、Dialogue System 2.2.68。遠征で到達済み・報告前の依頼をコンパクト形式で保存した固定枠を読む。報告後に別枠へ保存し、元の枠、報告済みの枠の順で依頼段階、会話変数、工兵の解放、再報告の可否を照合した。更新後の製品と Unity 7 での実行は未確認。",
+      "verification_hashes": {
+        "Assets/Integration/ExpeditionQuestGiver.cs": "5cce653d64c7f62f6179e44e8dee76eabdc18309298ca868efdf214f8f3921b4",
+        "Assets/Integration/PixelCrushersSaveSlotBridge.cs": "7e62c9e156ab5b64d75395eb88d40eff45daf94e5c0fa0c52505dd948bc5a46b",
+        "Assets/Integration/QuestMachineBridge.cs": "96a7d657592880aeb020cba0ace103ca692f6f1b9d152c72fa6a218efbd04d23",
+        "Assets/MyAsset/Core/Save/SaveDataStore.cs": "5e28c615fce569564ea0ff0b38244eaf3336e061a82c695f064b176e83b7cc8f",
+        "Assets/MyAsset/Core/Save/SaveManager.cs": "00a4be70e93b4a84658a65aaf2eaa5780428e5354c2ab1d17e0d7ffa768eedbe",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "734b0b94246b98ed74627df523f46d78d6c2319909a2a722f74c01a7a6de4f64",
+        "Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs": "dfe7de488e2a4b7b8662cac6cdf552386a66af03d39338c28f4db520deb384b6",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SentinelAid.cs": "698ef3d9e7e7ee0ab38f2d63468e26be65d1a8a4da75915a59ee6384ec707da4",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.StoryMigration.cs": "769238fb486e29fa5793daa56799d072e82fb7dc4bfc289124eb95c2611709f1",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "c8625b8c263c83854b8063e9bca7a857db325abbbfa62ed90699328dacfbfb20",
+        "Assets/Tests/PlayMode/ExpeditionQuest3DScenePlayTests.cs": "aca5c56d4c19f1ab0b4b5e6b9afeb05c2f8fccd4479d312c8eadcf562c31ee40",
+        "Assets/Tests/PlayMode/ExpeditionStory-QuestMachine-1.2.67.json": "ff26d9a4b9c184bacb76110bbff3a94e4d427026a5f155ba878f272e4549c062"
+      }
+    }
   }
 ]
