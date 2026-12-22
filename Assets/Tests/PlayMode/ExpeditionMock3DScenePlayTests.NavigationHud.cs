@@ -62,12 +62,19 @@ namespace Game.Tests.PlayMode
             panel.Open();
             Assert.AreEqual("UI", input.currentActionMap.name);
             long version = GameManager.Spatial.Version;
-            yield return new WaitForSecondsRealtime(1.15f);
+            // 保存秒数は実時間ではなく完了した固定更新の積算。重いフレームでは実時間と差が出る。
+            Assert.Greater(Time.timeScale, 0f);
+            double opened = Time.fixedTimeAsDouble;
+            yield return new WaitForSeconds(1.15f);
+            Assert.Greater(Time.fixedTimeAsDouble - opened, 1d);
             Assert.Greater(GameManager.Spatial.Version, version);
             Assert.AreEqual(start, SavedSeconds());
             panel.enabled = false;
             Assert.AreEqual("Player", input.currentActionMap.name);
-            yield return new WaitForSecondsRealtime(1.15f);
+            Assert.Greater(Time.timeScale, 0f);
+            double closed = Time.fixedTimeAsDouble;
+            yield return new WaitForSeconds(1.15f);
+            Assert.Greater(Time.fixedTimeAsDouble - closed, 1d);
             Assert.Greater(SavedSeconds(), start);
         }
 

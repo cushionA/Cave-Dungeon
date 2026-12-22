@@ -68,6 +68,10 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator ExpeditionEmber_ShieldStowed_HitsAndPaysForTheSelectedFollowUp()
         {
+            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
+            PlayerInput player = _knight.GetComponent<PlayerInput>();
+            InputAction light = player.actions["Player/Attack"];
+            InputAction heavy = player.actions["Player/HeavyAttack"];
             GameManager.Inventory.Add(4231, ItemCategory.Shield, 1, 1);
             Assert.IsTrue(_loadout.TryEquipShield(4231));
             Assert.IsTrue(_loadout.TryEquipCore(4212));
@@ -98,14 +102,46 @@ namespace Game.Tests.PlayMode
                 int first = DamageCalculator.CalculateTotalDamage(attack, 1.15f, s_DrillDefense);
                 Assert.AreEqual(first, hp - Hp(target));
                 Assert.AreEqual(before.currentStamina - 10f, GameManager.Data.GetVitals(owner.Hash).currentStamina);
-                SendPad(strong ? new GamepadState { rightTrigger = 1f } : new GamepadState().WithButton(GamepadButton.West));
-                yield return new WaitForFixedUpdate();
-                SendPad(new GamepadState());
+                string branch = strong ? "強派生" : "弱派生";
+                InputAction input = strong ? heavy : light;
+                Assert.IsFalse(heavy.IsPressed(), $"{branch}の前に固有技のトリガーを離す");
+                Assert.AreSame(player.currentActionMap, input.actionMap, branch);
+                Assert.IsTrue(input.enabled, branch);
+                Assert.IsTrue(_execution.TryGetInstance(action, out ActionExecution accepting), branch);
+                Assert.AreEqual(AnimationPhase.Active, accepting.phase, branch);
+                int presses = 0;
+                InputAction received = null;
+                InputControl control = null;
+                void RecordPress(InputAction.CallbackContext context)
+                {
+                    presses++;
+                    received = context.action;
+                    control = context.control;
+                }
+                light.performed += RecordPress;
+                heavy.performed += RecordPress;
+                try
+                {
+                    SendPad(strong ? new GamepadState { rightTrigger = 1f } : new GamepadState().WithButton(GamepadButton.West));
+                    Assert.AreEqual(1, presses, $"{branch}の押下を一度だけ受理");
+                    Assert.AreSame(input, received, branch);
+                    Assert.AreSame(strong ? _pad.rightTrigger : _pad.buttonWest, control, branch);
+                    yield return new WaitForFixedUpdate();
+                    SendPad(new GamepadState());
+                    Assert.AreEqual(1, presses, $"{branch}の解放で再入力しない");
+                    Assert.IsFalse(input.IsPressed(), branch);
+                }
+                finally
+                {
+                    light.performed -= RecordPress;
+                    heavy.performed -= RecordPress;
+                }
                 _execution.Tick(0.6f);
-                Assert.IsFalse(_execution.TryGetInstance(action, out _));
+                Assert.IsFalse(_execution.TryGetInstance(action, out _), branch);
+                Assert.IsTrue(_execution.HasPendingFrom(action), $"火走りの終了で{branch}を予約");
                 _execution.Tick(Time.fixedDeltaTime);
-                Assert.IsTrue(_execution.GetPrimary(owner.Hash, out ActionExecution follow));
-                Assert.AreEqual(strong ? 20f : 7f, follow.definition.staminaCost);
+                Assert.IsTrue(_execution.GetPrimary(owner.Hash, out ActionExecution follow), $"予約した{branch}を次の固定更新で開始");
+                Assert.AreEqual(strong ? 20f : 7f, follow.definition.staminaCost, branch);
                 yield return PresentAt(follow.instanceId, follow.definition.anticipationDuration + k_ActiveSampleOffset, AnimationPhase.Active);
                 int second = DamageCalculator.CalculateTotalDamage(attack, strong ? 2f : 1.2f, s_DrillDefense);
                 Assert.AreEqual(first + second, hp - Hp(target));
