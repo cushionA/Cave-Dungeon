@@ -56,7 +56,7 @@ namespace Game.Runtime
         {
             if (desired.Matches(_applied)) { return; }
             _changes.Clear();
-            foreach (var entry in _defaults)
+            foreach (KeyValuePair<AnimationClip, AnimationClip> entry in _defaults)
             {
                 AnimationClip next = slots.Resolve(entry.Key, desired, entry.Value);
                 if (next != slots.Resolve(entry.Key, _applied, entry.Value))

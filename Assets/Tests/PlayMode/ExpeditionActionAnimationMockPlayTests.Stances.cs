@@ -136,7 +136,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator Stance_IronShield_GamepadGuardShowsTheHighBlockAndLocksGripUntilRelease()
         {
-            using var routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
+            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             GameManager.Inventory.Add(k_StanceIronShield, ItemCategory.Shield, 1, 1);
             Assert.IsTrue(_loadout.TryEquipShield(k_StanceIronShield));
             Animator animator = _presentation.GetComponent<Animator>();
