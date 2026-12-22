@@ -95,7 +95,65 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator SisterBarrier_RoutesGuardAdjustedDamageToMp_AndReturnsAtTheSamePosition()
+        public IEnumerator SisterBarrier_NoGuardOrder_ProtectsWithoutUsingStamina()
+        {
+            CharacterActor3D knight = Actor("Knight", Vector3.back * 2f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D enemy = Actor("Enemy", Vector3.forward * 3f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            var companion = sister.gameObject.AddComponent<CompanionController3D>();
+            companion.ConfigureForTest(knight);
+            yield return new WaitForFixedUpdate();
+            GameManager.Instance.enabled = false;
+
+            int hash = sister.Actor.Hash;
+            CombatStats combat = GameManager.Data.GetCombatStats(hash);
+            combat.guardStats = new GuardStats
+            {
+                guardDirection = GuardDirection.Front, slashCut = 0.5f, guardStrength = 2f,
+            };
+            GameManager.Data.SetCombatStats(hash, combat);
+            GameManager.Data.GetResources(hash).currentStamina = 1f;
+            var receiver = sister.GetComponent<DamageReceiver>();
+            var context = AttackContext.Capture(enemy.Actor, new ElementalStatus { slash = 20 }, 1f,
+                CharacterBelong.Enemy, null);
+            var incoming = new DamageData { motionValue = 1f, attackElement = Element.Slash, guardDamage = 8f };
+            context.ApplyTo(ref incoming, sister.Actor);
+            CharacterVitals before = GameManager.Data.GetVitals(hash);
+            Assert.IsFalse(GameManager.Data.GetDefenseState(hash).isGuarding);
+            var hit = receiver.ReceiveDamage3D(incoming, sister.Body.bounds.center + sister.Motor.Facing);
+            Assert.AreEqual(GuardResult.Guarded, hit.guardResult);
+            Assert.AreEqual(HitReaction.None, hit.hitReaction);
+            CharacterVitals after = GameManager.Data.GetVitals(hash);
+            Assert.AreEqual(before.currentStamina, after.currentStamina);
+            Assert.AreEqual(before.currentHp, after.currentHp);
+            Assert.AreEqual(6f, hit.guardDamage);
+            Assert.AreEqual(6, hit.totalDamage);
+            Assert.AreEqual(before.currentMp - 6f, after.currentMp);
+            Assert.IsFalse(GameManager.Data.GetDefenseState(hash).isGuarding);
+
+            Vector3 behind = sister.Body.bounds.center - sister.Motor.Facing;
+            incoming.guardDamage = 2.25f;
+            var rear = receiver.ReceiveDamage3D(incoming, behind);
+            Assert.AreEqual(GuardResult.Guarded, rear.guardResult);
+            Assert.AreEqual(0.25f, rear.guardDamage);
+            Assert.AreEqual(before.currentMp - 6.25f, GameManager.Data.GetVitals(hash).currentMp);
+            incoming.guardDamage = 0f;
+            var free = receiver.ReceiveDamage3D(incoming, behind);
+            Assert.AreEqual(GuardResult.Guarded, free.guardResult);
+            Assert.AreEqual(0, free.totalDamage);
+            Assert.AreEqual(before.currentMp - 6.25f, GameManager.Data.GetVitals(hash).currentMp);
+
+            incoming.feature = AttackFeature.Unguardable;
+            DamageResult bypass = receiver.ReceiveDamage3D(incoming, behind);
+            Assert.AreEqual(GuardResult.NoGuard, bypass.guardResult);
+            Assert.Greater(bypass.totalDamage, 0);
+            Assert.AreEqual(before.currentMp - 6.25f - bypass.totalDamage, GameManager.Data.GetVitals(hash).currentMp);
+            Assert.AreEqual(before.currentHp, GameManager.Data.GetVitals(hash).currentHp);
+            Assert.AreEqual(1f, GameManager.Data.GetVitals(hash).currentStamina);
+        }
+
+        [UnityTest]
+        public IEnumerator SisterBarrier_ActiveGuardUsesMpAndReturnsAtTheSamePosition()
         {
             CharacterActor3D knight = Actor("Knight", Vector3.back * 2f, CharacterBelong.Ally, CharacterFeature.Player);
             CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
@@ -124,6 +182,7 @@ namespace Game.Tests.PlayMode
                 1f, CharacterBelong.Enemy, null);
             DamageData incoming = new DamageData { motionValue = 1f, attackElement = Element.Slash };
             context.ApplyTo(ref incoming, sister.Actor);
+            incoming.guardDamage = 6f;
             receiver.SetGuarding(true);
             Assert.AreEqual(GuardResult.JustGuard, receiver.ReceiveDamage3D(incoming, enemy.transform.position).guardResult);
             Assert.AreEqual(mp, GameManager.Data.GetVitals(hash).currentMp);
@@ -132,8 +191,8 @@ namespace Game.Tests.PlayMode
             GameManager.Data.GetDefenseState(hash).continuousJustGuardUntil = -1f;
             DamageResult guarded = receiver.ReceiveDamage3D(incoming, enemy.transform.position);
             Assert.AreEqual(GuardResult.Guarded, guarded.guardResult);
-            Assert.That(guarded.totalDamage, Is.Positive);
-            Assert.AreEqual(mp - guarded.totalDamage, GameManager.Data.GetVitals(hash).currentMp);
+            Assert.AreEqual(6, guarded.totalDamage);
+            Assert.AreEqual(mp - 6f, GameManager.Data.GetVitals(hash).currentMp);
             Assert.AreEqual(hp, GameManager.Data.GetVitals(hash).currentHp);
 
             int allyHash = ally.Actor.Hash;
@@ -146,14 +205,15 @@ namespace Game.Tests.PlayMode
 
             receiver.SetGuarding(false);
             context.ApplyTo(ref incoming, sister.Actor);
-            incoming.motionValue = 20f;
+            incoming.guardDamage = mp - 6f;
             Vector3 beforeVanish = sister.transform.position;
             int deaths = 0;
             void CountDeath(int defender, int _) { if (defender == hash) { deaths++; } }
             GameManager.Events.OnCharacterDeathEvent += CountDeath;
             DamageResult depleted = receiver.ReceiveDamage3D(incoming, enemy.transform.position);
             GameManager.Events.OnCharacterDeathEvent -= CountDeath;
-            Assert.Greater(depleted.totalDamage, hp);
+            Assert.AreEqual(GuardResult.Guarded, depleted.guardResult, "残りMPと同額なら防御が成立する");
+            Assert.AreEqual(mp - 6f, depleted.guardDamage);
             Assert.IsFalse(depleted.isKill);
             Assert.AreEqual(0, deaths);
             Assert.AreEqual(hp, GameManager.Data.GetVitals(hash).currentHp);
@@ -305,7 +365,8 @@ namespace Game.Tests.PlayMode
             DamageData hit = new DamageData { motionValue = 1f, attackElement = Element.Slash };
             context.ApplyTo(ref hit, sister.Actor);
             DamageResult ordinary = receiver.ReceiveDamage3D(hit, enemy.transform.position);
-            Assert.AreEqual(HitReaction.Flinch, ordinary.hitReaction, "A hit that leaves MP still causes the usual reaction.");
+            Assert.AreEqual(GuardResult.Guarded, ordinary.guardResult);
+            Assert.AreEqual(HitReaction.None, ordinary.hitReaction);
             Assert.Greater(GameManager.Data.GetVitals(hash).currentMp, 0f);
 
             GameActionRuntime actions = GameManager.Actions;
@@ -324,7 +385,11 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(actions.Execution.TryGetInstance(cast, out ActionExecution windup));
             Assert.AreEqual(AnimationPhase.Anticipation, windup.phase);
 
+            hit.guardDamage = 6f;
             DamageResult depleted = receiver.ReceiveDamage3D(hit, enemy.transform.position);
+            Assert.AreEqual(GuardResult.GuardBreak, depleted.guardResult);
+            Assert.AreEqual(5f, depleted.guardDamage);
+            Assert.AreEqual(6, depleted.totalDamage);
             Assert.AreEqual(HitReaction.None, depleted.hitReaction);
             Assert.IsTrue(GameManager.Data.GetFlags(hash).IsVanished);
             Assert.AreEqual(ActState.AttackPrep, GameManager.Data.GetFlags(hash).ActState);
@@ -1601,7 +1666,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator AppliedTactic_NearbyHostileProjectileReducesMpLossThroughActualFrontGuard()
+        public IEnumerator AppliedTactic_ProjectileUsesBarrierWithAndWithoutTheGuardOrder()
         {
             CharacterActor3D knight = Actor("Knight", Vector3.left, CharacterBelong.Ally, CharacterFeature.Player);
             CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
@@ -1632,9 +1697,10 @@ namespace Game.Tests.PlayMode
                 Fire();
                 for (int i = 0; i < 50 && hits.Count == 0; i++) { yield return new WaitForFixedUpdate(); }
                 Assert.That(hits, Has.Count.EqualTo(1));
-                Assert.AreEqual(GuardResult.NoGuard, hits[0].guardResult);
-                float afterUnguarded = GameManager.Data.GetVitals(hash).currentMp;
-                Assert.AreEqual(mp - hits[0].totalDamage, afterUnguarded);
+                Assert.AreEqual(GuardResult.Guarded, hits[0].guardResult);
+                Assert.IsFalse(GameManager.Data.GetDefenseState(hash).isGuarding);
+                Assert.AreEqual(6f, hits[0].guardDamage);
+                Assert.AreEqual(mp - 6f, GameManager.Data.GetVitals(hash).currentMp);
                 for (int i = 0; i < 30 && GameManager.Data.GetFlags(hash).ActState == ActState.Flinch; i++)
                 {
                     yield return new WaitForFixedUpdate();
@@ -1668,8 +1734,9 @@ namespace Game.Tests.PlayMode
                 for (int i = 0; i < 50 && hits.Count < 2; i++) { yield return new WaitForFixedUpdate(); }
                 Assert.That(hits, Has.Count.EqualTo(2));
                 Assert.AreEqual(GuardResult.Guarded, hits[1].guardResult);
-                Assert.That(hits[1].totalDamage, Is.Positive.And.LessThan(hits[0].totalDamage));
-                Assert.AreEqual(afterUnguarded - hits[1].totalDamage, GameManager.Data.GetVitals(hash).currentMp);
+                Assert.IsTrue(GameManager.Data.GetDefenseState(hash).isGuarding);
+                Assert.AreEqual(6f, hits[1].guardDamage);
+                Assert.AreEqual(mp - 12f, GameManager.Data.GetVitals(hash).currentMp);
                 Assert.AreEqual(hp, GameManager.Data.GetVitals(hash).currentHp);
 
                 for (int i = 0; i < 65 && GameManager.Data.GetDefenseState(hash).isGuarding; i++)
@@ -1693,7 +1760,7 @@ namespace Game.Tests.PlayMode
                 };
                 AttackMotionData attack = new AttackMotionData
                 {
-                    attackElement = Element.Slash, motionValue = 1f, feature = AttackFeature.JustGuardImmune,
+                    attackElement = Element.Slash, motionValue = 1f, feature = AttackFeature.JustGuardImmune, guardDamage = 6f,
                 };
                 AttackContext context = AttackContext.Capture(enemy.Actor, new ElementalStatus { slash = 20 },
                     1f, CharacterBelong.Enemy, null);
@@ -1844,7 +1911,7 @@ namespace Game.Tests.PlayMode
 
         private static void LandHitOnSister(CharacterActor3D attacker, CharacterActor3D sister)
         {
-            DamageData incoming = new DamageData { motionValue = 1f, attackElement = Element.Slash };
+            DamageData incoming = new DamageData { motionValue = 1f, attackElement = Element.Slash, guardDamage = 6f };
             AttackContext context = AttackContext.Capture(attacker.Actor, new ElementalStatus { slash = 20 },
                 1f, CharacterBelong.Enemy, null, targetRelations: AttackTargetRelation.Hostile);
             context.ApplyTo(ref incoming, sister.Actor);

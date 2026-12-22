@@ -452,6 +452,361 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator CoreMatch_BeforeFixedUpdate_DiscardsOldMotionAndRestoresSavedPair()
+        {
+            const int weapon = 1891, other = 1892, plain = 1893, paired = 1894;
+            var sword = CreateGear(EquipSlot.Weapon, 2);
+            var matched = CreateGear(EquipSlot.Core, 3);
+            AttackInfo normal = CreateProjectile("通常", AttackCategory.Ranged, windup: 0.1f);
+            AttackInfo changed = CreateProjectile("コア専用動作", AttackCategory.Ranged, windup: 0.3f);
+            SetField(sword, "_coreActions", new[] { new CoreWeaponActions { core = matched,
+                actions = new WeaponActions { lightCombo = new[] { changed } } } });
+            var loadout = CreateKnight(
+                weapons: new[] { Weapon(weapon, sword, normal), Weapon(other, CreateGear(EquipSlot.Weapon, 2), normal) },
+                cores: new[] { Core(plain, CreateGear(EquipSlot.Core, 3)), Core(paired, matched) });
+            foreach (int id in new[] { weapon, other }) { GameManager.Inventory.Add(id, ItemCategory.Weapon, 1, 1); }
+            foreach (int id in new[] { plain, paired }) { GameManager.Inventory.Add(id, ItemCategory.Core, 1, 1); }
+            Assert.IsTrue(loadout.TryEquipWeapon(weapon));
+            Assert.IsTrue(loadout.TryEquipCore(plain));
+            var target = CreateTarget("Target", Vector3.forward * 5f);
+            yield return new WaitForFixedUpdate();
+            var execution = GameManager.Actions.Execution;
+            int owner = _knight.Actor.Hash;
+            Tap(GamepadButton.West);
+            Assert.IsTrue(loadout.TryEquipCore(paired));
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(execution.GetPrimary(owner, out _), "差し替え前の入力に新しい装備を混ぜない");
+
+            Assert.IsNotNull(GameManager.Saves.Save(0));
+            yield return CheckAttack(0.3f);
+            Assert.IsTrue(loadout.TryEquipWeapon(other));
+            yield return CheckAttack(0.1f);
+            Assert.IsTrue(loadout.TryEquipWeapon(weapon));
+            Assert.IsTrue(loadout.TryEquipCore(plain));
+            yield return CheckAttack(0.1f);
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            Assert.AreEqual(paired, loadout.CurrentCoreId);
+            Assert.AreEqual(weapon, loadout.CurrentWeaponId);
+            Assert.IsTrue(loadout.OwnsWeapon(other));
+            yield return CheckAttack(0.3f);
+
+            IEnumerator CheckAttack(float windup)
+            {
+                int before = Hp(target);
+                Tap(GamepadButton.West);
+                yield return new WaitForFixedUpdate();
+                Assert.IsTrue(execution.GetPrimary(owner, out ActionExecution current));
+                Assert.AreEqual(windup, current.definition.anticipationDuration, 0.001f);
+                execution.Tick(windup - 0.01f);
+                Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
+                execution.Tick(0.02f);
+                Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
+                Fly();
+                Assert.AreEqual(15, before - Hp(target));
+                execution.Tick(0.5f);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CoreTechnique_AddedByCore_ChoosesLightOrHeavyAfterTheTechnique()
+        {
+            const int weapon = 1895, coreId = 1896, shieldId = 1897;
+            var gear = CreateGear(EquipSlot.Weapon, 0);
+            var core = CreateGear(EquipSlot.Core, 0);
+            var shield = CreateGear(EquipSlot.Shield, 0);
+            SetField(shield, "_preferWeaponTechnique", true);
+            var option = new PlayerCombatLoadout3D.ShieldOption();
+            SetField(option, "itemId", shieldId);
+            SetField(option, "equipment", shield);
+            var first = CreateProjectile("固有技", AttackCategory.Ranged, 2, 0.05f);
+            var light = CreateProjectile("追撃", AttackCategory.Ranged, 3);
+            var heavy = CreateAttack("強襲", AttackCategory.Melee);
+            heavy.mpCost = 4;
+            heavy.movement = new ActionMovementProfile { speed = 2f, duration = 0.15f };
+            heavy.attack3D = new AttackProfile3D
+            {
+                shape = AttackShape3D.Melee, localCenter = new Vector3(0f, 0.8f, 1.2f),
+                halfExtents = new Vector3(1f, 0.8f, 1f), targetLayers = 1 << k_ActorLayer,
+            };
+            heavy.damageMultiplier = 2f;
+            first.transitions = new[]
+            {
+                new ActionTransitionDefinition { trigger = ActionSignalKind.LightAttackInput, next = light, onCompletion = true },
+                new ActionTransitionDefinition { trigger = ActionSignalKind.HeavyAttackInput, next = heavy, onCompletion = true },
+            };
+            SetField(gear, "_coreActions", new[] { new CoreWeaponActions { core = core,
+                actions = new WeaponActions { technique = first } } });
+            var loadout = CreateKnight(weapons: new[] { Weapon(weapon, gear, light) },
+                cores: new[] { Core(coreId, core) }, shields: new[] { option });
+            GameManager.Inventory.Add(weapon, ItemCategory.Weapon, 1, 1);
+            GameManager.Inventory.Add(coreId, ItemCategory.Core, 1, 1);
+            GameManager.Inventory.Add(shieldId, ItemCategory.Shield, 1, 1);
+            Assert.IsTrue(loadout.TryEquipWeapon(weapon));
+            Assert.IsTrue(loadout.TryEquipShield(shieldId));
+            Assert.IsNull(loadout.ResolveTechnique(_knight.Actor));
+            Assert.IsTrue(loadout.TryEquipCore(coreId));
+            string detail = ExpeditionEquipmentDescription.DescribeTechnique(loadout.ResolveTechnique(_knight.Actor));
+            StringAssert.Contains("弱派生 追撃", detail);
+            StringAssert.Contains("強派生 強襲", detail);
+            var target = CreateTarget("Target", Vector3.forward * 1.7f);
+            yield return new WaitForFixedUpdate();
+            var execution = GameManager.Actions.Execution;
+            foreach (bool strong in new[] { false, true })
+            {
+                float mana = Mp();
+                int hp = Hp(target);
+                yield return BeginTechnique();
+                execution.Tick(0.1f);
+                Fly();
+                Assert.AreEqual(hp - 10, Hp(target));
+                Assert.AreEqual(mana - 2, Mp());
+                if (strong)
+                {
+                    InputSystem.QueueStateEvent(_pad, new GamepadState { rightTrigger = 1f });
+                    InputSystem.Update();
+                    SetButton(GamepadButton.West, false);
+                    Tap(GamepadButton.West); // 後から先頭の弱派生を選んでも、確定した強派生を奪わない。
+                }
+                else { Tap(GamepadButton.West); }
+                yield return new WaitForFixedUpdate();
+                Assert.AreEqual(mana - 2, Mp());
+                execution.Tick(0.25f);
+                Assert.AreEqual(ActState.Flinch, GameManager.Data.GetFlags(target.Actor.Hash).ActState);
+                if (strong)
+                {
+                    Tap(GamepadButton.West);
+                    yield return new WaitForFixedUpdate();
+                    Assert.AreEqual(mana - 2, Mp(), "完了した固有技の派生待ちに通常攻撃を割り込ませない");
+                }
+                execution.Tick(Time.fixedDeltaTime);
+                Assert.AreEqual(mana - (strong ? 6 : 5), Mp());
+                Assert.AreEqual(strong ? 0 : 1, GameManager.Projectiles3D.ActiveCount);
+                Assert.AreEqual(strong, GameManager.Actions.TryGetForwardAttackMotion3D(_knight.Actor, 0.02f, out Vector3 velocity));
+                if (strong) { Assert.AreEqual(2f, velocity.z, 0.001f); }
+                int followUpDamage = Mathf.FloorToInt((strong ? 20 : 10) * SituationalBonusConfig.Default.staggerHitMultiplier);
+                Fly();
+                Assert.AreEqual(hp - 10 - followUpDamage, Hp(target));
+                if (strong)
+                {
+                    float origin = _knight.transform.position.z;
+                    int steps = Mathf.CeilToInt(heavy.movement.duration / Time.fixedDeltaTime);
+                    for (int i = 0; i < steps; i++)
+                    {
+                        yield return new WaitForFixedUpdate();
+                        if (i == 0) { Assert.AreEqual(2f * Time.fixedDeltaTime, _knight.transform.position.z - origin, 0.001f); }
+                        execution.Tick(Time.fixedDeltaTime);
+                    }
+                    Assert.AreEqual(0.3f, _knight.transform.position.z - origin, 0.001f);
+                }
+                execution.Tick(0.5f);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CoreTechnique_SwitchingShieldWithSharedStats_DropsPreviousShieldFollowUp()
+        {
+            const int first = 1921, blank = 1922;
+            var shared = CreateGear(EquipSlot.Shield, 0);
+            var art = CreateProjectile("盾技", AttackCategory.Ranged, 3);
+            var follow = CreateProjectile("盾追撃", AttackCategory.Ranged, 4);
+            art.equipmentSource = follow.equipmentSource = AttackEquipmentSource.Shield;
+            art.transitions = new[] { new ActionTransitionDefinition
+                { trigger = ActionSignalKind.LightAttackInput, next = follow, onCompletion = true } };
+            var loadout = CreateKnight(shields: new[] { Shield(first, art), Shield(blank, null) });
+            GameManager.Inventory.Add(first, ItemCategory.Shield, 1, 1);
+            GameManager.Inventory.Add(blank, ItemCategory.Shield, 1, 1);
+            Assert.IsTrue(loadout.TryEquipShield(first));
+            var execution = GameManager.Actions.Execution;
+            float mp = Mp();
+            yield return BeginTechnique();
+            Assert.IsTrue(execution.GetPrimary(_knight.Actor.Hash, out ActionExecution started));
+            Assert.AreEqual(mp - 3, Mp());
+            Tap(GamepadButton.West);
+            execution.Tick(0.3f);
+            Assert.IsTrue(execution.HasPendingFrom(started.instanceId));
+            Assert.IsTrue(loadout.TryEquipShield(blank));
+            StringAssert.Contains("なし", ExpeditionEquipmentDescription.DescribeTechnique(loadout.ResolveTechnique(_knight.Actor)));
+            execution.Tick(0.01f);
+            Assert.AreEqual(mp - 3, Mp());
+            Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
+
+            PlayerCombatLoadout3D.ShieldOption Shield(int id, AttackInfo technique)
+            {
+                var option = new PlayerCombatLoadout3D.ShieldOption();
+                SetField(option, "itemId", id);
+                SetField(option, "equipment", shared);
+                SetField(option, "technique", technique);
+                return option;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CoreTechnique_ReplacementAndPriority_KeepActiveArtButDropStaleFollowUp()
+        {
+            const int swordId = 1901, otherId = 1902, plainId = 1903, pairId = 1904, passId = 1905, blankId = 1906;
+            var sword = CreateGear(EquipSlot.Weapon, 0);
+            var pair = CreateGear(EquipSlot.Core, 0);
+            var normal = CreateProjectile("剣技", AttackCategory.Ranged, 3);
+            var special = CreateProjectile("専用技", AttackCategory.Ranged, 4, 0.1f);
+            special.damageMultiplier = 2f;
+            special.transitions = new[] { new ActionTransitionDefinition
+                { trigger = ActionSignalKind.LightAttackInput, next = normal, onCompletion = true, detached = true } };
+            SetField(sword, "_weaponActions", new WeaponActions { technique = normal });
+            SetField(sword, "_coreActions", new[] { new CoreWeaponActions { core = pair,
+                actions = new WeaponActions { technique = special } } });
+            var loadout = CreateKnight(
+                weapons: new[] { Weapon(swordId, sword, normal), Weapon(otherId, CreateGear(EquipSlot.Weapon, 0), normal) },
+                cores: new[] { Core(plainId, CreateGear(EquipSlot.Core, 0)), Core(pairId, pair) },
+                shields: new[] { Shield(passId, true), Shield(blankId, false) });
+            foreach (int id in new[] { swordId, otherId }) { GameManager.Inventory.Add(id, ItemCategory.Weapon, 1, 1); }
+            foreach (int id in new[] { plainId, pairId }) { GameManager.Inventory.Add(id, ItemCategory.Core, 1, 1); }
+            foreach (int id in new[] { passId, blankId }) { GameManager.Inventory.Add(id, ItemCategory.Shield, 1, 1); }
+            Assert.IsTrue(loadout.TryAssignWeapon(0, swordId));
+            Assert.IsTrue(loadout.TryAssignWeapon(1, otherId));
+            Assert.IsTrue(loadout.TryEquipShield(passId));
+            var target = CreateTarget("Target", Vector3.forward * 5f);
+            var execution = GameManager.Actions.Execution;
+            yield return new WaitForFixedUpdate();
+            foreach (bool afterCompletion in new[] { false, true })
+            {
+                Assert.IsTrue(loadout.TryEquipCore(pairId));
+                float before = Mp();
+                int hp = Hp(target);
+                yield return BeginTechnique();
+                Assert.AreEqual(before - 4, Mp());
+                Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
+                Assert.IsFalse(loadout.TrySelectWeaponSlot(1));
+                Assert.IsFalse(loadout.TrySwitchGrip(_knight.Actor));
+                Assert.IsFalse(loadout.TryEquipShield(blankId));
+                Assert.AreSame(special, loadout.ResolveTechnique(_knight.Actor));
+                execution.Tick(0.12f);
+                Tap(GamepadButton.West);
+                if (afterCompletion) { execution.Tick(0.3f); }
+                Assert.IsTrue(loadout.TryEquipCore(plainId));
+                Assert.AreSame(normal, loadout.ResolveTechnique(_knight.Actor));
+                execution.Tick(0.3f);
+                execution.Tick(0.01f);
+                Fly();
+                Assert.AreEqual(hp - 20, Hp(target));
+                Assert.AreEqual(before - 4, Mp());
+                execution.Tick(0.5f);
+            }
+            float mana = Mp();
+            yield return BeginTechnique();
+            Assert.AreEqual(mana - 3, Mp());
+            Fly();
+            Assert.AreEqual(50, Hp(target));
+            execution.Tick(0.5f);
+            Assert.IsTrue(loadout.TryEquipShield(blankId));
+            Assert.IsNull(loadout.ResolveTechnique(_knight.Actor));
+            yield return BeginTechnique();
+            Assert.IsTrue(loadout.TryEquipShield(passId));
+            Assert.IsTrue(loadout.TrySelectWeaponSlot(1));
+            Assert.IsNull(loadout.ResolveTechnique(_knight.Actor));
+            yield return BeginTechnique();
+            Assert.AreEqual(mana - 3, Mp());
+            Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
+
+            PlayerCombatLoadout3D.ShieldOption Shield(int id, bool preferWeapon)
+            {
+                var gear = CreateGear(EquipSlot.Shield, 0);
+                SetField(gear, "_preferWeaponTechnique", preferWeapon);
+                var option = new PlayerCombatLoadout3D.ShieldOption();
+                SetField(option, "itemId", id);
+                SetField(option, "equipment", gear);
+                return option;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator GuardedHeavyInput_ExchangingWeaponsAndShields_UsesOnlyTheDisplayedArt()
+        {
+            const int sword = 1911, axe = 1912, small = 1913, large = 1914;
+            var quick = CreateProjectile("剣技", AttackCategory.Ranged, 2);
+            var charged = CreateProjectile("斧技", AttackCategory.Ranged, 4, 0.1f);
+            var bash = CreateProjectile("小盾技", AttackCategory.Ranged, 3);
+            var slam = CreateProjectile("大盾技", AttackCategory.Ranged, 5, 0.2f);
+            foreach (AttackInfo art in new[] { charged, slam })
+            {
+                art.chargeTimeMin = 0.2f;
+                art.chargeTimeMax = 0.5f;
+                art.chargeDamageMultiplier = 2f;
+            }
+            var loadout = CreateKnight(weapons: new[] { Armed(sword, quick), Armed(axe, charged) },
+                shields: new[] { Shield(small, bash), Shield(large, slam) });
+            foreach (int id in new[] { sword, axe }) { GameManager.Inventory.Add(id, ItemCategory.Weapon, 1, 1); }
+            foreach (int id in new[] { small, large }) { GameManager.Inventory.Add(id, ItemCategory.Shield, 1, 1); }
+            Assert.IsTrue(loadout.TryAssignWeapon(0, sword));
+            Assert.IsTrue(loadout.TryAssignWeapon(1, axe));
+            var target = CreateTarget("Target", Vector3.forward * 5f);
+            yield return new WaitForFixedUpdate();
+            yield return Verify(quick, 10);
+            Assert.IsTrue(loadout.TrySelectWeaponSlot(1));
+            yield return Verify(charged, 20);
+            Assert.IsTrue(loadout.TryEquipShield(small));
+            yield return Verify(bash, 10);
+            Assert.IsTrue(loadout.TryEquipShield(large));
+            yield return Verify(slam, 20);
+
+            IEnumerator Verify(AttackInfo expected, int damage)
+            {
+                bool charge = expected.chargeTimeMin > 0f;
+                string detail = ExpeditionEquipmentDescription.DescribeTechnique(loadout.ResolveTechnique(_knight.Actor));
+                StringAssert.Contains(expected.attackName, detail);
+                StringAssert.Contains($"消費MP {expected.mpCost}", detail);
+                Assert.AreEqual(charge, detail.Contains("溜め可"));
+                float mana = Mp();
+                int hp = Hp(target);
+                var execution = GameManager.Actions.Execution;
+                yield return BeginTechnique(keepHeld: true);
+                Assert.IsTrue(execution.GetPrimary(_knight.Actor.Hash, out ActionExecution started));
+                Assert.AreEqual(expected.motion.info.preMotionDuration, started.definition.anticipationDuration);
+                Assert.AreEqual(charge, started.holdForCharge);
+                if (charge)
+                {
+                    execution.Tick(0.75f);
+                    Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
+                }
+                SetButton(GamepadButton.LeftShoulder, false);
+                yield return new WaitForFixedUpdate();
+                Assert.AreEqual(mana - expected.mpCost, Mp());
+                Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
+                Fly();
+                Assert.AreEqual(hp - damage, Hp(target));
+                execution.Tick(0.5f);
+            }
+
+            PlayerCombatLoadout3D.WeaponOption Armed(int id, AttackInfo art)
+            {
+                var gear = CreateGear(EquipSlot.Weapon, 0);
+                SetField(gear, "_weaponActions", new WeaponActions { technique = art });
+                return Weapon(id, gear, quick);
+            }
+
+            PlayerCombatLoadout3D.ShieldOption Shield(int id, AttackInfo art)
+            {
+                art.equipmentSource = AttackEquipmentSource.Shield;
+                var option = new PlayerCombatLoadout3D.ShieldOption();
+                SetField(option, "itemId", id);
+                SetField(option, "equipment", CreateGear(EquipSlot.Shield, 0));
+                SetField(option, "technique", art);
+                return option;
+            }
+        }
+
+        private IEnumerator BeginTechnique(bool keepHeld = false)
+        {
+            SetButton(GamepadButton.LeftShoulder, true);
+            yield return new WaitForFixedUpdate();
+            var guard = new GamepadState().WithButton(GamepadButton.LeftShoulder);
+            guard.rightTrigger = 1f;
+            InputSystem.QueueStateEvent(_pad, guard);
+            InputSystem.Update();
+            yield return new WaitForFixedUpdate();
+            if (!keepHeld) { SetButton(GamepadButton.LeftShoulder, false); }
+        }
+
+        [UnityTest]
         public IEnumerator GuardLight_MultiLockCancelsWhenGuardIsReleasedBeforeAttack()
         {
             const int weaponId = 1882, shieldId = 1883;

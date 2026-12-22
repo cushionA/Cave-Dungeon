@@ -10,6 +10,171 @@ namespace Game.Tests.PlayMode
 {
     public sealed partial class SpatialCombat3DPlayTests
     {
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator Status3D_SilenceBlocksFlameCircleAndBoltUntilExpiry()
+        {
+            CreateAttackFloor("Floor", 0f);
+            CharacterActor3D knight = CreateActor(_room, "Knight", Vector3.up * 0.1f, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D enemy = CreateActor(_room, "Enemy", new Vector3(0f, 0.1f, 6f));
+            yield return null;
+            Settle(knight, enemy);
+            AttackInfo circle = UnityEditor.AssetDatabase.LoadAssetAtPath<AttackInfo>("Assets/MyAsset/Data/PLACEHOLDER_MineFlameCircle3D.asset");
+            AttackInfo bolt = UnityEditor.AssetDatabase.LoadAssetAtPath<AttackInfo>("Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.asset");
+            Assert.AreEqual(AttackCategory.Magic, circle.category);
+            Assert.AreEqual(AttackCategory.Magic, bolt.category);
+            int owner = knight.Actor.Hash;
+            float mana = GameManager.Data.GetVitals(owner).currentMp;
+            ApplyMovementStatus(knight, StatusEffectId.Silence);
+            Assert.IsFalse(GameManager.Actions.Execute3D(knight, bolt, enemy.Actor, out _));
+            Assert.IsFalse(GameManager.Actions.Execute3D(knight, circle, out _));
+            Assert.AreEqual(mana, GameManager.Data.GetVitals(owner).currentMp);
+            Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
+            Step(2f);
+            Assert.IsFalse(GameManager.StatusEffects.Store.IsActive(owner, StatusEffectId.Silence));
+            Assert.IsTrue(GameManager.Actions.Execute3D(knight, circle, out long id));
+            Assert.AreEqual(mana - circle.mpCost, GameManager.Data.GetVitals(owner).currentMp);
+            Assert.IsTrue(GameManager.Actions.Execution.TryGetInstance(id, out ActionExecution windup));
+            Assert.AreEqual(AnimationPhase.Anticipation, windup.phase);
+            ApplyMovementStatus(knight, StatusEffectId.Silence);
+            Step(k_PhysicsStep);
+            Assert.IsFalse(GameManager.Actions.Execution.TryGetInstance(id, out _));
+            Assert.IsTrue(GameManager.StatusEffects.Remove(owner, StatusEffectId.Silence));
+            Assert.IsTrue(GameManager.Actions.Execute3D(knight, bolt, enemy.Actor, out _));
+            Step(bolt.GetMotion().preMotionDuration + 0.01f);
+            Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
+        }
+
+        [UnityTest]
+        public IEnumerator Status3D_SilenceAllowsCrossbowButFreezeAndStunInterruptIt()
+        {
+            CharacterActor3D knight = CreateActor(_room, "Knight", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Player);
+            yield return null;
+            SynchronizeWorld(_room);
+            AttackInfo bow = UnityEditor.AssetDatabase.LoadAssetAtPath<AttackInfo>("Assets/MyAsset/Data/PLACEHOLDER_MineCrossbow3D.asset");
+            Assert.AreEqual(AttackCategory.Ranged, bow.category);
+            ApplyMovementStatus(knight, StatusEffectId.Silence);
+            foreach (StatusEffectId effect in new[] { StatusEffectId.Freeze, StatusEffectId.Stun })
+            {
+                Assert.IsTrue(GameManager.Actions.Execute3D(knight, bow, out long id));
+                Assert.IsTrue(GameManager.Actions.Execution.IsResourceOccupied(knight.Actor.Hash, ActionResources.Hands));
+                ApplyMovementStatus(knight, effect);
+                Step(k_PhysicsStep);
+                Assert.IsFalse(GameManager.Actions.Execution.TryGetInstance(id, out _));
+                Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
+                Assert.IsFalse(GameManager.Actions.Execute3D(knight, bow, out _));
+                Assert.IsTrue(GameManager.StatusEffects.Remove(knight.Actor.Hash, effect));
+            }
+            Assert.IsTrue(GameManager.Actions.Execute3D(knight, bow, out _));
+            Step(bow.GetMotion().preMotionDuration + 0.01f);
+            Assert.IsTrue(GameManager.StatusEffects.Store.IsActive(knight.Actor.Hash, StatusEffectId.Silence));
+            Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
+        }
+#endif
+
+        [UnityTest]
+        public IEnumerator Status3D_GuardBlocksOnlyTheConfiguredEffects()
+        {
+            CharacterActor3D target = CreateActor(_room, "Knight", Vector3.zero, CharacterBelong.Ally);
+            CharacterActor3D source = CreateActor(_room, "Enemy", Vector3.forward * 2f);
+            yield return null;
+            SynchronizeWorld(_room);
+
+            var applications = new[]
+            {
+                new StatusEffectApplicationData
+                {
+                    mode = StatusEffectApplicationMode.Immediate, guardRule = StatusEffectGuardRule.Block,
+                    info = new StatusEffectInfo { effect = StatusEffectId.Poison, duration = 2f },
+                },
+                new StatusEffectApplicationData
+                {
+                    mode = StatusEffectApplicationMode.Immediate, guardRule = StatusEffectGuardRule.Ignore,
+                    info = new StatusEffectInfo { effect = StatusEffectId.Burn, duration = 2f },
+                },
+            };
+            AttackContext context = AttackContext.Capture(source.Actor,
+                GameManager.Data.GetCombatStats(source.Actor.Hash).attack, 1f, CharacterBelong.Enemy, null, applications);
+            DamageData hit = new DamageData { motionValue = 1f, feature = AttackFeature.JustGuardImmune };
+            context.ApplyTo(ref hit, target.Actor);
+            int hash = target.Actor.Hash;
+            StatusEffectStore effects = GameManager.StatusEffects.Store;
+            DamageReceiver receiver = target.GetComponent<DamageReceiver>();
+            receiver.SetGuarding(true);
+            Assert.AreEqual(GuardResult.Guarded, receiver.ReceiveDamage3D(hit, source.transform.position).guardResult);
+            Assert.IsFalse(effects.IsActive(hash, StatusEffectId.Poison));
+            Assert.IsTrue(effects.IsActive(hash, StatusEffectId.Burn));
+            Assert.IsTrue(GameManager.StatusEffects.Remove(hash, StatusEffectId.Burn));
+
+            receiver.SetGuarding(false);
+            Assert.AreEqual(GuardResult.NoGuard, receiver.ReceiveDamage3D(hit, source.transform.position).guardResult);
+            Assert.IsTrue(effects.IsActive(hash, StatusEffectId.Poison));
+            Assert.IsTrue(effects.IsActive(hash, StatusEffectId.Burn));
+        }
+
+        [UnityTest]
+        public IEnumerator Status3D_PoisonCapsStacksExpiresAndRestartsWithoutOldTicks()
+        {
+            CharacterActor3D enemy = CreateActor(_room, "Enemy", Vector3.zero);
+            yield return null;
+            int hash = enemy.Actor.Hash;
+            int hp = GameManager.Data.GetVitals(hash).currentHp;
+            var poison = new StatusEffectInfo
+            {
+                effect = StatusEffectId.Poison, duration = 2f, tickInterval = 1f, tickDamage = 3f, maxStack = 2,
+            };
+            StatusEffectStore effects = GameManager.StatusEffects.Store;
+            for (int i = 0; i < 3; i++) { Assert.IsTrue(GameManager.StatusEffects.Apply(hash, poison)); }
+            Assert.IsTrue(effects.TryGetEffect(hash, poison.effect, out ActiveEffect first));
+            Assert.AreEqual(2, first.stackCount);
+            Step(0.5f);
+            Assert.AreEqual(hp, GameManager.Data.GetVitals(hash).currentHp);
+            Step(0.5f);
+            Assert.AreEqual(hp - 6, GameManager.Data.GetVitals(hash).currentHp);
+            Step(1f);
+            Assert.AreEqual(hp - 12, GameManager.Data.GetVitals(hash).currentHp);
+            Assert.IsFalse(effects.IsActive(hash, poison.effect));
+
+            Assert.IsTrue(GameManager.StatusEffects.Apply(hash, poison));
+            Assert.IsTrue(effects.TryGetEffect(hash, poison.effect, out ActiveEffect next));
+            Assert.AreNotEqual(first.instanceId, next.instanceId);
+            Assert.AreEqual(1, next.stackCount);
+            Step(1f);
+            Assert.AreEqual(hp - 15, GameManager.Data.GetVitals(hash).currentHp);
+            Assert.IsTrue(GameManager.StatusEffects.Remove(hash, poison.effect));
+            Step(1f);
+            Assert.AreEqual(hp - 15, GameManager.Data.GetVitals(hash).currentHp);
+        }
+
+        private static readonly StatusEffectId[] s_PendingCombatEffects =
+        {
+            StatusEffectId.Paralyze, StatusEffectId.Blind, StatusEffectId.Curse, StatusEffectId.Confusion,
+        };
+
+        [UnityTest]
+        public IEnumerator Status3D_PendingEffectsBecomeActiveWithoutChangingDirectMeleeThenExpire(
+            [ValueSource(nameof(s_PendingCombatEffects))] StatusEffectId effect)
+        {
+            CharacterActor3D knight = CreateActor(_room, "Knight", Vector3.zero, CharacterBelong.Ally);
+            CharacterActor3D enemy = CreateActor(_room, "Enemy", Vector3.forward * 1.8f);
+            yield return null;
+            SynchronizeWorld(_room);
+            AttackInfo melee = CreateAttack(AttackShape3D.Melee);
+            int damage = StrikeWithStatus(knight, enemy, melee);
+            ApplyMovementStatus(knight, effect, 0.5f);
+            StatusEffectStore effects = GameManager.StatusEffects.Store;
+            CharacterStatusEffects summary = effects.GetSummary(knight.Actor.Hash);
+            Assert.IsTrue(summary.IsActive(effect));
+            Assert.IsFalse(summary.BlocksActions);
+            Assert.IsFalse(summary.BlocksCasting);
+            Assert.AreEqual(1f, summary.MoveSpeedMultiplier);
+            Assert.AreEqual(1f, summary.DefenseMultiplier);
+            Assert.AreEqual(1f, summary.DamageTakenMultiplier);
+            Assert.AreEqual(damage, StrikeWithStatus(knight, enemy, melee));
+            Step(2f);
+            Assert.IsFalse(effects.IsActive(knight.Actor.Hash, effect));
+        }
+
         [UnityTest]
         public IEnumerator Melee3D_AuthoredTechniqueAndEquippedWeapon_BuildUpSeparateEffectsOnContact()
         {

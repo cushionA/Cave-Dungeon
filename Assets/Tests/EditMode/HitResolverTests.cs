@@ -233,6 +233,50 @@ namespace Game.Tests.EditMode
             if (expected == GuardResult.Guarded) { Assert.AreEqual(10, resolution.result.totalDamage); }
         }
 
+        [TestCase(false, GuardResult.GuardBreak, HitReaction.GuardBreak)]
+        [TestCase(true, GuardResult.Guarded, HitReaction.None)]
+        public void HitResolver_GuardPointWithSuperArmor_OnlyGuardAttackPreventsStaminaBreak(
+            bool guardAttack, GuardResult expectedGuard, HitReaction expectedReaction)
+        {
+            CharacterVitals vitals = Vitals(0f, stamina: 1f);
+            CharacterFlags flags = default;
+            CharacterDefenseState defense = default;
+            HitContext context = Context();
+            context.actionEffects.hasGuardPoint = true;
+            context.actionEffects.hasSuperArmor = true;
+            context.actionEffects.hasGuardAttackEffect = guardAttack;
+            HitResolution hit = HitResolver.Resolve(Attack(guardDamage: 10f), ref vitals,
+                Combat(), ref flags, ref defense, context);
+            Assert.AreEqual(expectedGuard, hit.result.guardResult);
+            Assert.AreEqual(expectedReaction, hit.result.hitReaction);
+            Assert.AreEqual(1f, hit.result.guardDamage);
+        }
+
+        [TestCase(GuardPointDirection.Back, 0f, 1f, GuardResult.Guarded)]
+        [TestCase(GuardPointDirection.Back, 0f, -1f, GuardResult.Guarded)]
+        [TestCase(GuardPointDirection.Back, 1f, 0f, GuardResult.NoGuard)]
+        [TestCase(GuardPointDirection.Both, 1f, 0f, GuardResult.Guarded)]
+        public void HitResolver_OverlappingGuardPoints_KeepEachArc(GuardPointDirection second,
+            float side, float forward, GuardResult expected)
+        {
+            CharacterVitals vitals = Vitals();
+            CharacterFlags flags = default;
+            CharacterDefenseState defense = default;
+            CombatStats combat = Combat();
+            combat.guardStats.horizontalGuardAngle3D = 90f;
+            HitContext context = Context();
+            context.horizontalAttackOffset = new Vector2(side, forward);
+            context.isAttackFromFront = forward >= 0f;
+            context.actionEffects = ActionEffectProcessor.Evaluate(new[]
+            {
+                new ActionEffect { type = ActionEffectType.GuardPoint, guardPointDirection = GuardPointDirection.Front, duration = 1f },
+                new ActionEffect { type = ActionEffectType.GuardPoint, guardPointDirection = second, duration = 1f },
+            }, 0f);
+
+            HitResolution resolution = HitResolver.Resolve(Attack(), ref vitals, combat, ref flags, ref defense, context);
+            Assert.AreEqual(expected, resolution.result.guardResult);
+        }
+
         [TestCase(0f, -1f, GuardResult.JustGuard)]
         [TestCase(1f, 12f, GuardResult.JustGuard)]
         [TestCase(1f, -1f, GuardResult.Guarded)]
@@ -301,7 +345,7 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(5f, first.result.armorDamage);
             Assert.AreEqual(ActState.Flinch, flags.ActState);
             Assert.IsFalse(second.interruptAction);
-            Assert.LessOrEqual(vitals.currentArmor, 0f);
+            Assert.AreEqual(0f, vitals.currentArmor);
         }
 
         [Test]
@@ -336,6 +380,25 @@ namespace Game.Tests.EditMode
 
             Assert.AreEqual(26, first.result.totalDamage);
             Assert.AreEqual(20, second.result.totalDamage);
+        }
+
+        [Test]
+        public void HitResolver_ArmorOverkill_CannotInvalidateLaterActionArmor()
+        {
+            CharacterVitals vitals = Vitals(5f);
+            CharacterFlags flags = default;
+            CharacterDefenseState defense = default;
+            HitContext context = Context();
+            HitResolution first = HitResolver.Resolve(Attack(armorDamage: 30f), ref vitals,
+                Combat(), ref flags, ref defense, context);
+            context.actionEffects.actionArmorValue = 10f;
+            HitResolution second = HitResolver.Resolve(Attack(armorDamage: 1f), ref vitals,
+                Combat(), ref flags, ref defense, context);
+
+            Assert.AreEqual(HitReaction.None, second.result.hitReaction);
+            Assert.AreEqual(1f, second.result.actionArmorDamage);
+            Assert.AreEqual(5f, first.result.armorDamage);
+            Assert.AreEqual(0f, vitals.currentArmor);
         }
 
         [Test]

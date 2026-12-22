@@ -264,6 +264,34 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void ActionDefinitionSnapshot_ChangingOnlyGuardPointDirection_UpdatesNextExecution()
+        {
+            using ActionExecutionSystem system = new ActionExecutionSystem(new World());
+            system.RegisterActor(1);
+            var source = new ActionDefinitionData
+            {
+                activeDuration = 1f,
+                effects = new[]
+                {
+                    new ActionEffect
+                    {
+                        type = ActionEffectType.GuardPoint, duration = 1f, guardPointDirection = GuardPointDirection.Front,
+                    },
+                },
+            };
+            int id = system.RegisterDefinition(source);
+            var request = new ActionRequest { ownerHash = 1, definitionId = id };
+            Assert.IsTrue(system.TryStart(request, out long first));
+            source.effects[0].guardPointDirection = GuardPointDirection.Back;
+            system.UpdateDefinition(id, source);
+            Assert.IsTrue(system.TryStart(request, out long second));
+            Assert.IsTrue(system.TryGetInstance(first, out ActionExecution previous));
+            Assert.IsTrue(system.TryGetInstance(second, out ActionExecution updated));
+            Assert.AreEqual(GuardPointDirection.Front, previous.definition.effects[0].guardPointDirection);
+            Assert.AreEqual(GuardPointDirection.Back, updated.definition.effects[0].guardPointDirection);
+        }
+
+        [Test]
         public void ActionDefinitionSnapshot_UnregisterAndRegisterSameId_DoesNotReviveOldPendingRequests()
         {
             using ActionExecutionSystem system = new ActionExecutionSystem(new World());

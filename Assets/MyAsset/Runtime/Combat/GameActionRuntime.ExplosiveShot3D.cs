@@ -99,7 +99,7 @@ namespace Game.Runtime
             in AttackContext context, in EncounterExplosiveAim3D.Selection aim)
         {
             ProjectileManager3D manager = GameManager.Projectiles3D;
-            if (manager == null || !AttackContext.CanFinishAcceptedCast(context.Owner, current)
+            if (manager == null || !AttackContext.CanFinishAcceptedShot(context.Owner, current)
                 || !Execution.CanApplyExecutionEffects(current.instanceId)) { return; }
             // 予備動作を挟んだ発射時点の遮蔽を反映する。
             Physics.SyncTransforms();

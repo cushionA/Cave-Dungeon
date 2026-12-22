@@ -39,6 +39,8 @@ namespace Game.Core
         Released,
         Custom,
         ChargeReady,
+        LightAttackInput,
+        HeavyAttackInput,
     }
 
     [Flags]

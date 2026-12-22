@@ -21,6 +21,7 @@ namespace Game.Core
         public DamageResult result;
         public bool ignored;
         public bool interruptAction;
+        public float barrierDamage;
         public Vector2 knockback;
     }
 
@@ -62,14 +63,16 @@ namespace Game.Core
             }
 
             bool canGuard = !context.targetEffects.BlocksActions;
+            // シスターのバリアは行動枠を使わない。自動防御でジャストガードの受付を開始しない。
+            GuardPointCoverage coverage = canGuard ? effects.guardPoints : GuardPointCoverage.None;
+            if (context.usesMpBarrier) { coverage |= GuardPointCoverage.Both; }
             GuardEvaluation guard = GuardJudgmentLogic.Evaluate(
                 defense.isGuarding && canGuard,
                 defense.guardElapsedTime,
                 context.currentTime < defense.continuousJustGuardUntil,
                 attack.feature, combat.guardStats.guardDirection, context.isAttackFromFront,
-                effects.hasGuardAttackEffect, vitals.currentStamina,
-                combat.guardStats.guardStrength, attack.guardDamage,
-                hasGuardPoint: effects.hasGuardPoint && canGuard,
+                effects.hasGuardAttackEffect, context.usesMpBarrier ? vitals.currentMp : vitals.currentStamina,
+                combat.guardStats.guardStrength, attack.guardDamage, coverage,
                 context.horizontalAttackOffset, combat.guardStats.horizontalGuardAngle3D);
 
             if (guard.result == GuardResult.JustGuard)
@@ -78,9 +81,13 @@ namespace Game.Core
                     ref vitals.currentArmor, limits.maxArmor);
                 defense.continuousJustGuardUntil = context.currentTime + GuardJudgmentLogic.k_ContinuousJustGuardWindow;
             }
-            float staminaBefore = vitals.currentStamina;
-            vitals.currentStamina = Math.Max(0f, vitals.currentStamina - guard.staminaDrain);
-            float staminaDamage = staminaBefore - vitals.currentStamina;
+            float guardLoss = Math.Min(guard.staminaDrain, vitals.currentMp);
+            if (!context.usesMpBarrier)
+            {
+                float staminaBefore = vitals.currentStamina;
+                vitals.currentStamina = Math.Max(0f, staminaBefore - guard.staminaDrain);
+                guardLoss = staminaBefore - vitals.currentStamina;
+            }
 
             int damage = CalculateDamage(attack, combat, currentState, guard.result, effects, context,
                 out SituationalBonus bonus);
@@ -99,7 +106,15 @@ namespace Game.Core
             float actionArmorDamage = actionArmorBefore - actionArmor;
             defense.actionArmorConsumed += actionArmorDamage;
             // バリア枯渇で消滅するときは、受理済みの行動を被弾リアクションで置き換えない。
-            bool depletesBarrier = context.usesMpBarrier && actualDamage > 0 && actualDamage >= vitals.currentMp;
+            float barrierDamage = 0f;
+            if (context.usesMpBarrier)
+            {
+                // 防御不能時のみ従来の被ダメージを使う。ガード成立時は削りが0でも上乗せしない。
+                barrierDamage = guard.result == GuardResult.NoGuard ? actualDamage : guard.staminaDrain;
+                // 整数の通知では小数の被弾を欠落させない。MPの精算は元の小数値で一度だけ行う。
+                actualDamage = (int)Math.Min(int.MaxValue, Math.Ceiling(barrierDamage));
+            }
+            bool depletesBarrier = barrierDamage > 0f && barrierDamage >= vitals.currentMp;
             bool interrupt = !depletesBarrier && actionArmorBefore > 0f && actionArmorDamage > 0f && actionArmor <= 0f
                 && !effects.hasSuperArmor && !GuardJudgmentLogic.IsGuardSucceeded(guard.result);
             bool hasKnockback = attack.knockbackForce.sqrMagnitude > 0.01f;
@@ -118,13 +133,14 @@ namespace Game.Core
 
             return new HitResolution
             {
+                barrierDamage = barrierDamage,
                 result = new DamageResult
                 {
                     actionInstanceId = attack.actionInstanceId,
                     totalDamage = actualDamage, guardResult = guard.result,
                     hitReaction = reaction, situationalBonus = bonus, isKill = isKill,
                     armorDamage = armorBefore - vitals.currentArmor,
-                    actionArmorDamage = actionArmorDamage, guardDamage = staminaDamage,
+                    actionArmorDamage = actionArmorDamage, guardDamage = guardLoss,
                 },
                 interruptAction = interrupt && !isKill,
                 knockback = hasKnockback && reaction == HitReaction.Knockback

@@ -61,6 +61,11 @@ namespace Game.Core
                     {
                         return Reject($"effects[{i}].type is not defined.", out error);
                     }
+                    if (effect.type == ActionEffectType.GuardPoint
+                        && !Enum.IsDefined(typeof(GuardPointDirection), effect.guardPointDirection))
+                    {
+                        return Reject($"effects[{i}].guardPointDirection is not defined.", out error);
+                    }
                     if (!FiniteNonNegative(effect.startTime) || !FiniteNonNegative(effect.duration)
                         || !Finite(effect.startTime + effect.duration))
                     {

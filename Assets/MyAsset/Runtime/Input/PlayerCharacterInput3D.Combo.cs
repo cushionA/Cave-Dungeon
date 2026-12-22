@@ -10,6 +10,26 @@ namespace Game.Runtime
         private ActorRef _lightOwner;
         private long _lightInstance;
         private ActionExecutionSystem _lightExecution;
+        private ActionExecutionSystem _techniqueExecution;
+        private long _techniqueInstance;
+
+        private bool TryBufferTechniqueInput(ActorRef owner, ActionSignalKind kind)
+        {
+            return _techniqueExecution != null && ReferenceEquals(GameManager.Actions?.Execution, _techniqueExecution)
+                && !GameManager.Data.GetStatusEffects(owner.Hash).BlocksActions
+                && _techniqueExecution.HandleAttackInput(_techniqueInstance, owner, kind,
+                    new Vector2(_motor.Facing.x, _motor.Facing.z));
+        }
+
+        private void ResetTechniqueInput()
+        {
+            if (_techniqueExecution != null && ReferenceEquals(GameManager.Actions?.Execution, _techniqueExecution))
+            {
+                _techniqueExecution.ClearBufferedAttackInput(_techniqueInstance);
+            }
+            _techniqueExecution = null;
+            _techniqueInstance = 0;
+        }
 
         private void StartLightCombo(GameActionRuntime runtime, AttackInfo first, in ActionExecution execution)
         {

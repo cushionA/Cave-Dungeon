@@ -18,9 +18,15 @@ namespace Game.Core
             || (_equipmentEffects != null && _equipmentEffects.Length > 0);
 
         public static bool CanFinishAcceptedCast(ActorRef owner, in ActionExecution execution)
+            => CanFinishAcceptedAction(owner, execution, ActionGameplayFlags.Cast);
+
+        public static bool CanFinishAcceptedShot(ActorRef owner, in ActionExecution execution)
+            => CanFinishAcceptedAction(owner, execution, ActionGameplayFlags.Attack | ActionGameplayFlags.Cast);
+
+        private static bool CanFinishAcceptedAction(ActorRef owner, in ActionExecution execution, ActionGameplayFlags allowed)
             => owner.IsValid && execution.ownerRef == owner && execution.ownerHash == owner.Hash
                 && execution.instanceId != 0 && execution.groupId != 0 && execution.phase == AnimationPhase.Active
-                && !execution.definition.motionOnly && (execution.definition.gameplay & ActionGameplayFlags.Cast) != 0;
+                && !execution.definition.motionOnly && (execution.definition.gameplay & allowed) != 0;
 
         private AttackContext(ActorRef owner, in ElementalStatus stats, float multiplier,
             CharacterBelong belong, IReadOnlyList<StatusEffectApplicationData> effects, StatusEffectApplicationData[] actionEffects,

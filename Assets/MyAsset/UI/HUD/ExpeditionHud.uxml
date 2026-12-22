@@ -1,6 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Style src="HUD.uss" />
     <ui:Style src="ExpeditionHud.uss" />
+    <ui:VisualElement name="hud-reactions" picking-mode="Ignore" />
     <ui:VisualElement name="expedition-hud" picking-mode="Ignore">
         <ui:VisualElement class="expedition-party" picking-mode="Ignore">
             <ui:VisualElement name="hud-knight" picking-mode="Ignore">
@@ -35,6 +36,15 @@
             <ui:Label name="hud-boss" picking-mode="Ignore" />
             <ui:VisualElement class="bar-container expedition-hp-bar" picking-mode="Ignore">
                 <ui:VisualElement name="hud-boss-hp" class="bar-fill boss-hp-fill" picking-mode="Ignore" usage-hints="DynamicTransform" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement class="expedition-feedback" picking-mode="Ignore">
+        <ui:Label name="hud-guard-result" class="combat-result" picking-mode="Ignore" />
+        <ui:VisualElement name="hud-charge" class="combat-result" picking-mode="Ignore">
+            <ui:Label name="hud-charge-label" picking-mode="Ignore" />
+            <ui:VisualElement class="bar-container charge-track" picking-mode="Ignore">
+                <ui:VisualElement name="hud-charge-fill" picking-mode="Ignore" usage-hints="DynamicTransform" />
             </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>

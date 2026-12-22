@@ -18,6 +18,7 @@ namespace Game.Tests.EditMode
         [TestCase("gameplay")]
         [TestCase("actState")]
         [TestCase("effectType")]
+        [TestCase("guardPointDirection")]
         public void ActionDefinition_UnknownEnumsOrFlags_RejectBeforeRegistration(string invalidField)
         {
             using ActionExecutionSystem system = new ActionExecutionSystem(new World());
@@ -27,6 +28,12 @@ namespace Game.Tests.EditMode
                 case "resources": definition.resources = (ActionResources)128; break;
                 case "gameplay": definition.gameplay = (ActionGameplayFlags)128; break;
                 case "actState": definition.actState = (ActState)255; break;
+                case "guardPointDirection":
+                    definition.effects = new[]
+                    {
+                        new ActionEffect { type = ActionEffectType.GuardPoint, guardPointDirection = (GuardPointDirection)255 },
+                    };
+                    break;
                 case "effectType":
                     definition.effects = new[] { new ActionEffect { type = (ActionEffectType)255, duration = 1f } };
                     break;

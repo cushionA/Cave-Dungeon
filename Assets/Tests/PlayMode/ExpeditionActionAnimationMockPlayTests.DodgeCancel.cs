@@ -1,0 +1,159 @@
+#if UNITY_EDITOR
+using System.Collections;
+using Game.Core;
+using Game.Runtime;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.TestTools;
+
+namespace Game.Tests.PlayMode
+{
+    public sealed partial class ExpeditionActionAnimationMockPlayTests
+    {
+        [UnityTest]
+        public IEnumerator DodgeCancel_WhileCharging_StopsTheStrikeAndDiscardedReleaseCannotRestartIt()
+        {
+            int owner = _knight.Actor.Hash;
+            yield return SetTrigger(true);
+            long charge = AnticipatingInstance();
+            _execution.Tick(1.5f);
+            Assert.IsTrue(_execution.TryGetInstance(charge, out ActionExecution held));
+            Assert.AreEqual(AnimationPhase.Charging, held.phase);
+            float stamina = GameManager.Data.GetVitals(owner).currentStamina;
+
+            yield return TapDodge(true);
+            Assert.IsTrue(GameManager.Actions.IsDodging(owner));
+            Assert.IsFalse(_execution.TryGetInstance(charge, out _));
+            Assert.AreEqual(stamina - GameManager.Data.GetMoveParams(owner).dodgeStaminaCost,
+                GameManager.Data.GetVitals(owner).currentStamina);
+            _execution.Tick(1f);
+            yield return SetTrigger(false);
+            Assert.IsFalse(_execution.GetPrimary(owner, out _));
+        }
+
+        [UnityTest]
+        public IEnumerator DodgeCancel_BeforeFlameCircleActivates_PreventsTheHit()
+        {
+            Assert.IsTrue(_loadout.TryAssignSpell(1, k_FlameCircleId));
+            Assert.IsTrue(_loadout.TrySelectSpellSlot(1));
+            CharacterActor3D target = CreateTarget(_knight.Motor.Ground.Point + Vector3.right * 1.3f + Vector3.up * 0.04f);
+            for (int i = 0; i < 12; i++) { target.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime); }
+            int hp = Hp(target);
+            yield return Press(GamepadButton.RightShoulder);
+            long cast = AnticipatingInstance();
+            yield return TapDodge(false);
+            Assert.IsTrue(GameManager.Actions.IsDodging(_knight.Actor.Hash));
+            Assert.IsFalse(_execution.TryGetInstance(cast, out _));
+            _execution.Tick(1f);
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(hp, Hp(target));
+        }
+
+        [UnityTest]
+        public IEnumerator DodgeCancel_AfterMenuResume_PreservesCastingButRequiresAFreshTap()
+        {
+            Assert.IsTrue(_loadout.TryAssignSpell(1, k_FlameCircleId));
+            Assert.IsTrue(_loadout.TrySelectSpellSlot(1));
+            yield return Press(GamepadButton.RightShoulder);
+            long cast = AnticipatingInstance();
+            using var routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
+            var input = _knight.GetComponent<PlayerInput>();
+            InputSystem.QueueStateEvent(_pad, new GamepadState().WithButton(GamepadButton.LeftStick));
+            yield return null;
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(_pad.leftStickButton.isPressed);
+            input.SwitchCurrentActionMap("UI");
+            InputSystem.QueueStateEvent(_pad, new GamepadState());
+            yield return null;
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(_pad.leftStickButton.isPressed);
+            Assert.AreEqual("UI", input.currentActionMap.name);
+            input.SwitchCurrentActionMap("Player");
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(_execution.TryGetInstance(cast, out _));
+            Assert.IsFalse(GameManager.Actions.IsDodging(_knight.Actor.Hash));
+            yield return TapDodge(false);
+            Assert.IsTrue(GameManager.Actions.IsDodging(_knight.Actor.Hash));
+            Assert.IsFalse(_execution.TryGetInstance(cast, out _));
+        }
+
+        [UnityTest]
+        public IEnumerator DodgeCancel_KeyboardAfterLockRelease_StopsTheBoltBeforeItFires()
+        {
+            using var routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
+            var player = _knight.GetComponent<PlayerInput>();
+            var target = PrepareSpellTarget(player, _knight.transform.position);
+            int hp = Hp(target);
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            try
+            {
+                player.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+                yield return null;
+                Assert.IsTrue(_loadout.TrySelectSpellSlot(0));
+                _knight.transform.rotation = Quaternion.LookRotation(Vector3.right);
+                yield return new WaitForFixedUpdate();
+                Tap(Key.Q, true);
+                CollectionAssert.AreEqual(new[] { target.Actor }, _knight.GetComponent<PlayerCharacterInput3D>().MultiLockTargets);
+                Tap(Key.Q, false);
+                yield return new WaitForFixedUpdate();
+                long cast = AnticipatingInstance();
+                Tap(Key.LeftShift, true);
+                Tap(Key.LeftShift, false);
+                yield return new WaitForFixedUpdate();
+                Assert.IsTrue(GameManager.Actions.IsDodging(_knight.Actor.Hash));
+                Assert.IsFalse(_execution.TryGetInstance(cast, out _));
+                _execution.Tick(1f);
+                Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
+                Assert.AreEqual(hp, Hp(target));
+            }
+            finally
+            {
+                if (keyboard.added) { InputSystem.RemoveDevice(keyboard); }
+                if (mouse.added) { InputSystem.RemoveDevice(mouse); }
+            }
+
+            void Tap(Key key, bool pressed)
+            {
+                InputSystem.QueueStateEvent(keyboard, pressed ? new KeyboardState(key) : new KeyboardState());
+                InputSystem.Update();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator DodgeCancel_WhenExhausted_PreservesChargeAndCannotInterruptAfterRelease()
+        {
+            int owner = _knight.Actor.Hash;
+            yield return SetTrigger(true);
+            long charge = AnticipatingInstance();
+            _execution.Tick(1.5f);
+            float stamina = GameManager.Data.GetVitals(owner).currentStamina;
+            GameManager.Data.GetResources(owner).currentStamina = 0f;
+            yield return TapDodge(true);
+            Assert.IsFalse(GameManager.Actions.IsDodging(owner));
+            Assert.IsTrue(_execution.TryGetInstance(charge, out ActionExecution held));
+            Assert.AreEqual(AnimationPhase.Charging, held.phase);
+
+            GameManager.Data.GetResources(owner).currentStamina = stamina;
+            yield return SetTrigger(false);
+            yield return TapDodge(false);
+            Assert.IsFalse(GameManager.Actions.IsDodging(owner));
+            Assert.IsTrue(_execution.TryGetInstance(charge, out ActionExecution strike));
+            Assert.AreEqual(AnimationPhase.Active, strike.phase);
+            Assert.AreEqual(stamina, GameManager.Data.GetVitals(owner).currentStamina);
+        }
+
+        private IEnumerator TapDodge(bool holdTrigger)
+        {
+            var state = new GamepadState { rightTrigger = holdTrigger ? 1f : 0f };
+            InputSystem.QueueStateEvent(_pad, state.WithButton(GamepadButton.LeftStick));
+            InputSystem.Update();
+            InputSystem.QueueStateEvent(_pad, state.WithButton(GamepadButton.LeftStick, false));
+            InputSystem.Update();
+            yield return new WaitForFixedUpdate();
+        }
+    }
+}
+#endif

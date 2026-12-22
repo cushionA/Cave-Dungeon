@@ -18,10 +18,20 @@ namespace Game.Runtime
             };
         }
 
-        internal static string DescribeTechnique(AttackInfo technique) => technique == null
-            ? "現在の固有技　なし"
-            : $"現在の固有技　{technique.attackName}　消費MP {technique.mpCost}　消費スタミナ {technique.staminaCost:0.##}"
+        internal static string DescribeTechnique(AttackInfo technique)
+        {
+            if (technique == null) { return "現在の固有技　なし"; }
+            string detail = $"現在の固有技　{technique.attackName}　消費MP {technique.mpCost}　消費スタミナ {technique.staminaCost:0.##}"
                 + (technique.chargeTimeMin > 0f ? "　溜め可" : string.Empty);
+            if (technique.transitions == null) { return detail; }
+            foreach (ActionTransitionDefinition transition in technique.transitions)
+            {
+                if (!transition.onCompletion || transition.signalId != 0 || transition.next is not AttackInfo next || next == null) { continue; }
+                if (transition.trigger == ActionSignalKind.LightAttackInput) { detail += $"　弱派生 {next.attackName}"; }
+                if (transition.trigger == ActionSignalKind.HeavyAttackInput) { detail += $"　強派生 {next.attackName}"; }
+            }
+            return detail;
+        }
 
         // 店と戦闘準備が、同じ装備・技の定義から性能を表示する。
         internal static string Describe(object option, PlayerCombatLoadout3D loadout = null) => option switch

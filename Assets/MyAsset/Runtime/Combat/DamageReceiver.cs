@@ -205,9 +205,9 @@ namespace Game.Runtime
             GameManager.Actions.Execution.ConsumeArmor(hash, result.actionArmorDamage);
             defense.actionArmorConsumed = GameManager.Actions.Execution.GetConsumedArmor(hash);
             data.GetDefenseState(hash) = defense;
-            if (result.totalDamage > 0)
+            if (resolution.barrierDamage > 0f)
             {
-                barrier?.ApplyBarrierDamage(result.totalDamage);
+                barrier?.ApplyBarrierDamage(resolution.barrierDamage);
             }
             if (!result.isKill && (!targetRef.IsValid || (actors != null && actors.IsCurrent(targetRef)))
                 && !(previousState == ActState.Flinch && result.hitReaction == HitReaction.Flinch))

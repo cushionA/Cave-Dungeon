@@ -121,7 +121,8 @@ namespace Game.Core
                 ref readonly ActionEffect left = ref first[i];
                 ref readonly ActionEffect right = ref second[i];
                 if (left.type != right.type || left.startTime != right.startTime
-                    || left.duration != right.duration || left.value != right.value) { return false; }
+                    || left.duration != right.duration || left.value != right.value
+                    || left.guardPointDirection != right.guardPointDirection) { return false; }
             }
             return true;
         }

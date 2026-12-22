@@ -155,6 +155,11 @@ namespace Game.Tests.PlayMode
             coreArt.chargeTimeMin = 0.25f;
             coreArt.chargeTimeMax = 1f;
             coreArt.chargeDamageMultiplier = 2f;
+            coreArt.transitions = new[]
+            {
+                new ActionTransitionDefinition { trigger = ActionSignalKind.LightAttackInput, next = slash, onCompletion = true },
+                new ActionTransitionDefinition { trigger = ActionSignalKind.HeavyAttackInput, next = weaponArt, onCompletion = true },
+            };
             SetField(sword, "_weaponActions", new WeaponActions { technique = weaponArt });
             EquipmentDefinition otherWeapon = Gear(EquipSlot.Weapon);
             EquipmentDefinition core = Gear(EquipSlot.Core);
@@ -229,6 +234,7 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(shieldVisual.activeSelf);
             StringAssert.Contains("踏み込み斬り", TechniqueText());
             StringAssert.Contains("MP 5", TechniqueText());
+            StringAssert.DoesNotContain("弱派生", TechniqueText());
             float unarmedCut = GameManager.Data.GetCombatStats(knight.Actor.Hash).guardStats.slashCut;
             Submit(root, "loadout-tab-shields");
             Assert.IsNull(root.Q<Button>($"loadout-shield-{k_UnownedShield}"));
@@ -248,6 +254,8 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(k_Core, loadout.CurrentCoreId);
             StringAssert.Contains("コア技", TechniqueText());
             StringAssert.Contains("溜め可", TechniqueText());
+            StringAssert.Contains($"弱派生 {slash.attackName}", TechniqueText());
+            StringAssert.Contains("強派生 踏み込み斬り", TechniqueText());
             Assert.AreSame(core, GameManager.Equipment.GetHolder(knight.Actor.Hash).Core);
 
             Submit(root, "loadout-tab-magic");

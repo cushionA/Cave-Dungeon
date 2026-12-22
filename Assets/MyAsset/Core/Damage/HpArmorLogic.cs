@@ -57,7 +57,8 @@ namespace Game.Core
                 // Step 1b: Remaining break value goes to base armor
                 if (remaining > 0f)
                 {
-                    currentArmor -= remaining;
+                    // 超過分を負の残量として持ち越すと、後続技の行動アーマーまで相殺してしまう。
+                    currentArmor = Math.Max(0f, currentArmor - remaining);
                 }
 
                 // Step 2: 「今回のヒットでブレイクした瞬間」のみボーナスを適用する。
