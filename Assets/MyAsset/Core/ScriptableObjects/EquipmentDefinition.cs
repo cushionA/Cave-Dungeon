@@ -10,6 +10,14 @@ namespace Game.Core
         public AttackInfo heavy;
         public AttackInfo technique;
         public AttackInfo guardAttack;
+
+        internal void ApplyOverrides(in WeaponActions overrides)
+        {
+            if (overrides.lightCombo is { Length: > 0 }) { lightCombo = overrides.lightCombo; }
+            if (overrides.heavy != null) { heavy = overrides.heavy; }
+            if (overrides.technique != null) { technique = overrides.technique; }
+            if (overrides.guardAttack != null) { guardAttack = overrides.guardAttack; }
+        }
     }
 
     [Serializable]
@@ -17,6 +25,8 @@ namespace Game.Core
     {
         public EquipmentDefinition core;
         public WeaponActions actions;
+        [Tooltip("このコアを装着して両手で持つときに限り、指定した技を優先する。")]
+        public WeaponActions twoHandedActions;
     }
 
     [CreateAssetMenu(fileName = "Equipment", menuName = "Game/Equipment Definition")]
@@ -30,6 +40,8 @@ namespace Game.Core
 
         [SerializeField, Tooltip("武器用。弱攻撃の列が空なら装備候補の通常攻撃を使う。")]
         private WeaponActions _weaponActions;
+        [SerializeField, Tooltip("武器用。両手持ちで指定した技だけを置き換える。コア側の指定があればそちらを優先する。")]
+        private WeaponActions _twoHandedActions;
         [SerializeField, Tooltip("武器用。装着中のコアと一致する最初の組で、指定した技だけを置き換える。")]
         private CoreWeaponActions[] _coreActions = Array.Empty<CoreWeaponActions>();
         [SerializeField, Tooltip("盾用。片手持ちでも武器の固有技を使う。")]
@@ -37,19 +49,17 @@ namespace Game.Core
 
         public bool PreferWeaponTechnique => _slot == EquipSlot.Shield && _preferWeaponTechnique;
 
-        public WeaponActions ResolveWeaponActions(EquipmentDefinition core)
+        public WeaponActions ResolveWeaponActions(EquipmentDefinition core, GripMode grip = GripMode.OneHanded)
         {
             if (_slot != EquipSlot.Weapon) { return default; }
             WeaponActions result = _weaponActions;
+            if (grip == GripMode.TwoHanded) { result.ApplyOverrides(_twoHandedActions); }
             if (core == null || core.Slot != EquipSlot.Core || _coreActions == null) { return result; }
             foreach (CoreWeaponActions entry in _coreActions)
             {
                 if (entry.core != core) { continue; }
-                WeaponActions overrides = entry.actions;
-                if (overrides.lightCombo is { Length: > 0 }) { result.lightCombo = overrides.lightCombo; }
-                if (overrides.heavy != null) { result.heavy = overrides.heavy; }
-                if (overrides.technique != null) { result.technique = overrides.technique; }
-                if (overrides.guardAttack != null) { result.guardAttack = overrides.guardAttack; }
+                result.ApplyOverrides(entry.actions);
+                if (grip == GripMode.TwoHanded) { result.ApplyOverrides(entry.twoHandedActions); }
                 break;
             }
             return result;

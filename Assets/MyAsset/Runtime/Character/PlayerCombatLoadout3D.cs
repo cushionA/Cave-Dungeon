@@ -27,9 +27,9 @@ namespace Game.Runtime
             internal AttackInfo Attack => attack;
             internal GameObject Visual => visual;
 
-            internal AttackInfo ResolveLight(EquipmentDefinition core)
+            internal AttackInfo ResolveLight(EquipmentDefinition core, GripMode grip = GripMode.OneHanded)
             {
-                AttackInfo[] chain = equipment != null ? equipment.ResolveWeaponActions(core).lightCombo : null;
+                AttackInfo[] chain = equipment != null ? equipment.ResolveWeaponActions(core, grip).lightCombo : null;
                 return chain is { Length: > 0 } ? chain[0] : attack;
             }
             internal bool StartingOwned => startingOwned;
@@ -175,6 +175,8 @@ namespace Game.Runtime
         public IReadOnlyList<SpellOption> Spells => spells;
         public IReadOnlyList<CooperationOption> CooperationOptions => cooperationOptions ?? Array.Empty<CooperationOption>();
         public int CurrentWeaponId => GameManager.CombatLoadout?.WeaponId ?? PlayerCombatLoadoutSelection.k_EmptyItem;
+        internal GripMode CurrentGrip => _equipmentOwner.IsValid && GameManager.Actors?.IsCurrent(_equipmentOwner) == true
+            ? GameManager.Data.GetEquipmentStatus(_equipmentOwner.Hash).gripMode : GripMode.OneHanded;
         public int CurrentShieldId => GameManager.CombatLoadout?.ShieldId ?? PlayerCombatLoadoutSelection.k_EmptyItem;
         public int WeaponSlotCount => PlayerCombatLoadoutSelection.k_WeaponSlotCount;
         public int ActiveWeaponSlot => GameManager.CombatLoadout?.ActiveWeaponSlot ?? 0;
@@ -360,12 +362,12 @@ namespace Game.Runtime
         }
 
         internal WeaponActions ResolveWeaponActions() => Synchronize() && _appliedWeapon != null
-            ? _appliedWeapon.ResolveWeaponActions(_appliedCore) : default;
+            ? _appliedWeapon.ResolveWeaponActions(_appliedCore, CurrentGrip) : default;
 
         internal AttackInfo ResolveWeaponAttack()
         {
             if (!Synchronize() || _gripWeapon == null) { return null; }
-            return _gripWeapon.ResolveLight(_appliedCore);
+            return _gripWeapon.ResolveLight(_appliedCore, CurrentGrip);
         }
 
         internal AttackInfo ResolveGuardAttack()
@@ -379,7 +381,7 @@ namespace Game.Runtime
             if (!Synchronize() || _actor.Actor != owner || GameManager.Actors?.IsCurrent(owner) != true) { return null; }
             if (_appliedShield == null || _appliedShield.PreferWeaponTechnique)
             {
-                AttackInfo art = _appliedWeapon != null ? _appliedWeapon.ResolveWeaponActions(_appliedCore).technique : null;
+                AttackInfo art = _appliedWeapon != null ? _appliedWeapon.ResolveWeaponActions(_appliedCore, CurrentGrip).technique : null;
                 return art != null && art.attack3D.shape != AttackShape3D.None
                     && art.equipmentSource != AttackEquipmentSource.Shield && MultiLockTargeting3D.GetRange(art) <= 0f ? art : null;
             }
