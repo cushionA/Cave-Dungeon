@@ -116,6 +116,44 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator MineGuide_AltIgnoresMouseMovementWithoutBlockingWallRecovery()
+        {
+            using ModalTestInput route = new ModalTestInput();
+            Keyboard keyboard = AddDeviceBeforeLoad<Keyboard>();
+            Mouse mouse = AddDeviceBeforeLoad<Mouse>();
+            yield return LoadMock(makeActive: true);
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            PlayerInput input = knight.GetComponent<PlayerInput>();
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+            Transform view = input.camera.transform;
+            Vector3 open = new Vector3(0, .04f, -8);
+            PlaceKnight(knight, open);
+            yield return new WaitForSeconds(.6f);
+            Quaternion normal = view.rotation;
+            PlaceKnight(knight, new Vector3(3.68f, .04f, -14.76f));
+            yield return new WaitForSeconds(.35f);
+            Quaternion raised = view.rotation;
+            Assert.Greater(view.position.z, -15.25f);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.LeftAlt));
+            InputSystem.QueueDeltaStateEvent(mouse.delta, new Vector2(-120f, 45f));
+            InputSystem.Update();
+            // 扉の前から離れ、視点の復帰とポインター操作が重なる条件を作る。
+            Assert.AreEqual(Vector2.zero, knight.GetComponent<PlayerCharacterInput3D>().ReadCameraLook(out bool capture));
+            Assert.IsFalse(capture);
+            PlaceKnight(knight, open);
+            yield return new WaitForSeconds(.6f);
+            Assert.Greater(Quaternion.Angle(view.rotation, raised), 10f);
+            Assert.Less(Quaternion.Angle(view.rotation, normal), .1f);
+            Assert.Greater(knight.transform.position.z - view.position.z, 3.1f);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            InputSystem.QueueDeltaStateEvent(mouse.delta, new Vector2(-120f, 45f));
+            InputSystem.Update();
+            yield return null;
+            yield return null;
+            Assert.Greater(Quaternion.Angle(view.rotation, normal), 10f);
+        }
+
+        [UnityTest]
         public IEnumerator MineGuide_CameraRemainsInsideThePassageAtBothWalls()
         {
             yield return LoadMock(makeActive: true);
