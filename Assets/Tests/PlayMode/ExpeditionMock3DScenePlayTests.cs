@@ -835,6 +835,75 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AuthoredSupplyChest_ExistingSlotKeepsSelectionsAndOnlyCollectsNewItemsOnce()
+        {
+            yield return LoadMock();
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            var loadout = knight.GetComponent<PlayerCombatLoadout3D>();
+            var chest = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition supply chest");
+            var inventory = GameManager.Inventory;
+            const string placement = "expedition.mock.supply-chest";
+
+            // 追加前の枠では初期配布と旧4品の受領が完了しており、惑わしのコアは未所持。
+            Assert.IsTrue(GameManager.CombatLoadout.IsInitialized);
+            Assert.AreEqual(1, inventory.Remove(4214, 1));
+            var potion = new ItemEntry { itemId = 4101, category = ItemCategory.Consumable, count = 2, maxStack = 99 };
+            Assert.AreEqual(2, GameManager.WorldItems.Collect(placement, potion));
+            Assert.IsTrue(ShopLogic.TrySell(GameManager.Currency, inventory, 4101, ItemCategory.Consumable, 10));
+            int remainingPotions = inventory.GetConsumableCount(4101);
+            foreach (var item in new[]
+            {
+                new ItemEntry { itemId = 4213, category = ItemCategory.Core, count = 1, maxStack = 1 },
+                new ItemEntry { itemId = 4223, category = ItemCategory.PlayerMagic, count = 1, maxStack = 1 },
+                new ItemEntry { itemId = 4231, category = ItemCategory.Shield, count = 1, maxStack = 1 },
+            })
+            {
+                Assert.AreEqual(1, GameManager.WorldItems.Collect(placement, item));
+            }
+            Assert.IsTrue(loadout.TryEquipWeapon(4202));
+            Assert.IsTrue(loadout.TryEquipCore(4213));
+            Assert.IsTrue(loadout.TryEquipShield(4231));
+            Assert.IsTrue(loadout.TryAssignSpell(1, 4223));
+            Assert.IsTrue(loadout.TrySelectSpellSlot(1));
+            Assert.IsNotNull(GameManager.Saves.Save(0));
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            CheckSelection();
+            Assert.IsFalse(loadout.OwnsCore(4214));
+            Assert.IsFalse(loadout.OwnsSpell(4224));
+            Assert.IsFalse(loadout.OwnsShield(4232));
+            yield return WalkNear(knight, chest.transform.position);
+            Assert.IsTrue(chest.TryInteract(knight));
+            Assert.IsTrue(loadout.OwnsCore(4214));
+            Assert.IsTrue(loadout.OwnsSpell(4224));
+            Assert.IsTrue(loadout.OwnsShield(4232));
+            Assert.IsFalse(ShopLogic.TrySell(GameManager.Currency, inventory, 4214, ItemCategory.Core, 10));
+            CheckSelection();
+            Assert.IsFalse(chest.TryInteract(knight));
+
+            Assert.IsNotNull(GameManager.Saves.Save(0));
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            yield return WalkNear(knight, chest.transform.position);
+            Assert.IsFalse(chest.TryInteract(knight));
+            Assert.AreEqual(1, inventory.GetCount(4214, ItemCategory.Core));
+            Assert.AreEqual(1, inventory.GetCount(4224, ItemCategory.PlayerMagic));
+            Assert.AreEqual(1, inventory.GetCount(4232, ItemCategory.Shield));
+            CheckSelection();
+
+            void CheckSelection()
+            {
+                Assert.AreEqual(4202, loadout.CurrentWeaponId);
+                Assert.AreEqual(4213, loadout.CurrentCoreId);
+                Assert.AreEqual(4231, loadout.CurrentShieldId);
+                Assert.AreEqual(1, loadout.ActiveSpellSlot);
+                Assert.AreEqual(4223, loadout.GetSpellId(1));
+                Assert.AreEqual(remainingPotions, inventory.GetConsumableCount(4101));
+            }
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredSupplyChest_WithAlreadyOwnedEquipment_RecordsEachRewardOnlyOnInteraction()
         {
             yield return LoadMock();
@@ -874,7 +943,12 @@ namespace Game.Tests.PlayMode
             {
                 Assert.That(GameManager.WorldItems.GetRemaining(placement, item), Is.EqualTo(1));
             }
+            var starter = new ItemEntry { itemId = 4214, category = ItemCategory.Core, count = 1, maxStack = 1 };
+            Assert.AreEqual(1, inventory.GetCount(starter.itemId, starter.category));
+            Assert.AreEqual(1, GameManager.WorldItems.GetRemaining(placement, starter));
             Assert.IsTrue(chest.TryInteract(knight), "所持済みの装備を同じ個数のまま受領済みにする");
+            Assert.AreEqual(1, inventory.GetCount(starter.itemId, starter.category));
+            Assert.AreEqual(0, GameManager.WorldItems.GetRemaining(placement, starter));
             foreach (ItemEntry item in equipment)
             {
                 Assert.That(inventory.GetCount(item.itemId, item.category), Is.EqualTo(1));
