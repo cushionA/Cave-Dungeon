@@ -11,6 +11,8 @@ namespace Game.Core
         private readonly ActorRegistry _actors;
         private readonly List<StatusEffectTick> _ticks = new List<StatusEffectTick>();
         private readonly IDisposable _deathSubscription;
+        // 一時的に共闘中の個体だけを数える。効果の残り時間と付与元は Store が管理する。
+        private readonly Dictionary<int, int> _confusionFriendlyDamage = new(PartyManager.k_MaxConfusedEnemies);
 
         public StatusEffectStore Store { get; } = new StatusEffectStore();
 
@@ -25,6 +27,7 @@ namespace Game.Core
 
         public void Register(int hash)
         {
+            _data.GetFlags(hash).IsConfusedEnemy = false;
             _data.GetStatusEffects(hash) = Store.GetSummary(hash);
         }
 
@@ -162,6 +165,15 @@ namespace Game.Core
             Store.ClearAll(hash);
         }
 
+        internal void ClearConfusionOnLoad()
+        {
+            if (Store.Count == 0) { return; }
+            // 未発症の蓄積もスロット間で持ち越さない。解除通知が登録を変え得るので先に列挙する。
+            List<int> characters = new List<int>(_data.Count);
+            _data.GetAllHashes(characters);
+            foreach (int hash in characters) { Remove(hash, StatusEffectId.Confusion); }
+        }
+
         public void Tick(float deltaTime) => Tick(deltaTime, null);
 
         public void Tick(float deltaTime, Func<ActorRef, CompanionMpManager> findPeriodicDamageBarrier)
@@ -224,10 +236,42 @@ namespace Game.Core
             _ticks.Clear();
         }
 
+        private static bool CanSwitchFaction(in CharacterFlags flags)
+        {
+            const CharacterFeature excluded = CharacterFeature.Boss | CharacterFeature.MiniBoss
+                | CharacterFeature.Player | CharacterFeature.Companion | CharacterFeature.Summon | CharacterFeature.NPC;
+            return flags.OriginalBelong == CharacterBelong.Enemy
+                && (flags.Feature & (CharacterFeature.Minion | excluded)) == CharacterFeature.Minion;
+        }
+
         private bool CanApply(int hash, in StatusEffectInfo info)
         {
-            return CharacterStatusEffects.IsValidId(info.effect)
-                && _data.TryGetValue(hash, out int index) && _data.GetCharacterResourcesByIndex(index).currentHp > 0;
+            if (!CharacterStatusEffects.IsValidId(info.effect) || !_data.TryGetValue(hash, out int index)
+                || _data.GetCharacterResourcesByIndex(index).currentHp <= 0) { return false; }
+            if (info.effect != StatusEffectId.Confusion) { return true; }
+            CharacterFlags flags = _data.GetFlags(hash);
+            if ((flags.Feature & (CharacterFeature.Boss | CharacterFeature.MiniBoss)) != 0) { return false; }
+            return !CanSwitchFaction(flags) || _confusionFriendlyDamage.Count < PartyManager.k_MaxConfusedEnemies
+                || _confusionFriendlyDamage.ContainsKey(hash);
+        }
+
+        public void RecordConfusionFriendlyDamage(ActorRef target, int damage, int threshold)
+        {
+            if (threshold <= 0 || damage <= 0 || _actors == null || !_actors.IsCurrent(target)
+                || !_confusionFriendlyDamage.TryGetValue(target.Hash, out int taken)) { return; }
+            if (damage >= threshold - taken) { Remove(target.Hash, StatusEffectId.Confusion); }
+            else { _confusionFriendlyDamage[target.Hash] = taken + damage; }
+        }
+
+        private void SyncConfusion(int hash, ActorRef actor)
+        {
+            ref CharacterFlags flags = ref _data.GetFlags(hash);
+            bool switched = CanSwitchFaction(flags) && _data.GetStatusEffects(hash).IsActive(StatusEffectId.Confusion);
+            flags.IsConfusedEnemy = switched;
+            bool changed = switched ? _confusionFriendlyDamage.TryAdd(hash, 0) : _confusionFriendlyDamage.Remove(hash);
+            if (!changed) { return; }
+            if (actor.IsValid) { _events.FireCombatFactionChanged(actor); }
+            if (!switched) { _events.FireConfusionCleared(hash); }
         }
 
         private void PublishChange(int hash, StatusEffectId id, StatusEffectChangeKind kind)
@@ -237,6 +281,7 @@ namespace Game.Core
             if (_data.TryGetValue(hash, out _))
             {
                 _data.GetStatusEffects(hash) = Store.GetSummary(hash);
+                if (id == StatusEffectId.Confusion) { SyncConfusion(hash, observedTarget); }
             }
             _events.FireStatusEffectChanged(hash, id, kind);
             if (kind == StatusEffectChangeKind.Applied

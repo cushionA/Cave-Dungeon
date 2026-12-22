@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using Game.Core;
+using R3;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -15,6 +16,17 @@ namespace Game.Runtime
         [SerializeField] private BossEncounter3D encounter;
         [SerializeField] private Collider arenaFloor;
         [SerializeField] private string bossName;
+        [SerializeField] private Landmark[] landmarks = Array.Empty<Landmark>();
+
+        [Serializable]
+        private struct Landmark
+        {
+            public Transform anchor;
+            public string hint;
+            [Min(.1f)] public float radius;
+        }
+
+        private Label _guide;
 
         private sealed class PartyMember
         {
@@ -26,7 +38,7 @@ namespace Game.Runtime
 
             private readonly VisualElement _panel;
             private readonly Label _hpValue, _mpValue, _staminaValue;
-            private readonly VisualElement _hpFill;
+            private readonly VisualElement _hpFill, _mpFill, _staminaFill;
             private readonly StatusEffectIconStrip _effects;
             private (int current, int maximum)? _shownHp, _shownMp, _shownStamina;
 
@@ -40,6 +52,8 @@ namespace Game.Runtime
                 _mpValue.EnsureTextCapacity(k_MpPrefix.Length + k_RatioTextLength);
                 _staminaValue?.EnsureTextCapacity(k_StaminaPrefix.Length + k_RatioTextLength);
                 _hpFill = _panel.Q($"hud-{id}-hp");
+                _mpFill = _panel.Q($"hud-{id}-mp");
+                _staminaFill = _panel.Q($"hud-{id}-stamina");
                 _effects = new StatusEffectIconStrip(_panel.Q($"hud-{id}-effects"));
             }
 
@@ -64,13 +78,14 @@ namespace Game.Runtime
                 if (_shownHp != (v.currentHp, limits.maxHp))
                 {
                     _shownHp = (v.currentHp, limits.maxHp);
-                    SetHpFill(_hpFill, v.currentHp, limits.maxHp);
+                    SetVitalFill(_hpFill, v.currentHp, limits.maxHp);
                     SetVitalText(_hpValue, k_HpPrefix, v.currentHp, limits.maxHp);
                 }
                 int mp = Mathf.CeilToInt(v.currentMp);
                 if (_shownMp != (mp, limits.maxMp))
                 {
                     _shownMp = (mp, limits.maxMp);
+                    SetVitalFill(_mpFill, mp, limits.maxMp);
                     SetVitalText(_mpValue, k_MpPrefix, mp, limits.maxMp);
                 }
                 if (_staminaValue != null)
@@ -80,6 +95,7 @@ namespace Game.Runtime
                     if (_shownStamina != (stamina, maxStamina))
                     {
                         _shownStamina = (stamina, maxStamina);
+                        SetVitalFill(_staminaFill, stamina, maxStamina);
                         SetVitalText(_staminaValue, k_StaminaPrefix, stamina, maxStamina);
                     }
                 }
@@ -107,6 +123,7 @@ namespace Game.Runtime
         private const double k_TacticNoticeSeconds = 2d;
         private const double k_CombatNoticeSeconds = 0.75d;
         private GameEvents _damageEvents;
+        private IDisposable _factionChange;
         private ActorRef _guardOwner;
         private GuardResult _guardResult;
         private double _guardUntil;
@@ -155,6 +172,7 @@ namespace Game.Runtime
                     _order = root.Q<Label>("hud-order");
                     _tactic = root.Q<Label>("hud-tactic");
                     _interaction = root.Q<Label>("hud-interaction");
+                    _guide = root.Q<Label>("hud-mine-guide");
                     _reactionLayer = root.Q("hud-reactions");
                     _guardLabel = root.Q<Label>("hud-guard-result");
                     _chargeLabel = root.Q<Label>("hud-charge-label");
@@ -185,15 +203,36 @@ namespace Game.Runtime
                 _selection = order;
                 _order.text = $"号令　{GroupBattleHud3D.OrderName(order)}";
             }
-            if (_interaction != null)
-            {
-                string prompt = player.LeverPrompt;
-                Show(_interaction, prompt != null);
-                if (prompt != null && _interaction.text != prompt) { _interaction.text = prompt; }
-            }
+            string prompt = player.GetInteractionPrompt(out bool lever);
+            SetPrompt(_interaction, lever ? prompt : null);
+            SetPrompt(_guide, lever ? null : prompt ?? NearbyLandmark());
             RefreshCooperation(companion);
             RefreshTacticNotice();
             RefreshBoss();
+        }
+
+        private static void SetPrompt(Label label, string text)
+        {
+            if (label == null) { return; }
+            Show(label, !string.IsNullOrEmpty(text));
+            if (text != null && label.text != text) { label.text = text; }
+        }
+
+        private string NearbyLandmark()
+        {
+            if (!player.CanShowFieldGuide || EncounterSession3D.IsRunningIn(gameObject.scene)) { return null; }
+            Vector3 feet = _knight.transform.position;
+            string hint = null;
+            float nearest = float.PositiveInfinity;
+            foreach (Landmark site in landmarks)
+            {
+                if (site.anchor == null || !site.anchor.gameObject.activeInHierarchy) { continue; }
+                float distance = (site.anchor.position - feet).sqrMagnitude;
+                if (distance >= nearest || distance > site.radius * site.radius) { continue; }
+                nearest = distance;
+                hint = site.hint;
+            }
+            return hint;
         }
 
         private void OnDisable()
@@ -207,6 +246,8 @@ namespace Game.Runtime
         {
             if (ReferenceEquals(_damageEvents, events)) { return; }
             if (_damageEvents != null) { _damageEvents.OnDamageDealtEvent -= RecordCombatHit; }
+            _factionChange?.Dispose();
+            _factionChange = events?.OnCombatFactionChanged.Subscribe(TrackConfusion);
             _damageEvents = events;
             _guardOwner = default;
             for (int i = 0; i < _reactions.Length; i++)
@@ -222,7 +263,7 @@ namespace Game.Runtime
             if (_knight == null || !hit.defenderRef.IsValid || !_knight.Actor.IsValid) { return; }
             if (hit.attackerRef == _knight.Actor && (hit.isKill || hit.hitReaction != HitReaction.None))
             {
-                TrackEnemyReaction(hit);
+                TrackEnemyReaction(hit.defenderRef, hit.isKill);
             }
             if (hit.guardResult == GuardResult.NoGuard || hit.defenderRef != _knight.Actor) { return; }
             _guardOwner = hit.defenderRef;
@@ -230,11 +271,18 @@ namespace Game.Runtime
             _guardUntil = Time.timeAsDouble + k_CombatNoticeSeconds;
         }
 
-        private void TrackEnemyReaction(in DamageResult hit)
+        private void TrackConfusion(ActorRef target)
         {
-            ActorRef target = hit.defenderRef;
+            if (GameManager.Actors?.IsCurrent(target) == true && GameManager.Data.GetFlags(target.Hash).IsConfusedEnemy)
+            {
+                TrackEnemyReaction(target, false);
+            }
+        }
+
+        private void TrackEnemyReaction(ActorRef target, bool defeated)
+        {
             if (_reactionLayer == null || GameManager.Actors?.IsCurrent(target) != true
-                || (GameManager.Data.GetFlags(target.Hash).Belong & CharacterBelong.Enemy) == 0
+                || (GameManager.Data.GetFlags(target.Hash).OriginalBelong & CharacterBelong.Enemy) == 0
                 || GameManager.Data.GetManaged(target.Hash) is not CharacterActor3D actor
                 || actor == null || actor.Actor != target) { return; }
 
@@ -258,8 +306,8 @@ namespace Game.Runtime
             }
             reaction.target = target;
             // 死亡通知の直後に敵が回収されても、再利用された敵の位置へ表示を移さない。
-            reaction.deathUntil = hit.isKill ? Time.timeAsDouble + k_CombatNoticeSeconds : 0d;
-            if (hit.isKill) { reaction.deathPosition = AboveHead(actor); }
+            reaction.deathUntil = defeated ? Time.timeAsDouble + k_CombatNoticeSeconds : 0d;
+            if (defeated) { reaction.deathPosition = AboveHead(actor); }
         }
 
         private static Vector3 AboveHead(CharacterActor3D actor)
@@ -280,7 +328,8 @@ namespace Game.Runtime
                 else if (MultiLockTargeting3D.TryGetActor(reaction.target, out CharacterActor3D actor))
                 {
                     world = AboveHead(actor);
-                    caption = GameManager.Data.GetFlags(reaction.target.Hash).ActState switch
+                    CharacterFlags flags = GameManager.Data.GetFlags(reaction.target.Hash);
+                    caption = flags.IsConfusedEnemy ? "混乱" : flags.ActState switch
                     {
                         ActState.Flinch => "怯み",
                         ActState.GuardBroken => "ガード崩れ",
@@ -395,14 +444,15 @@ namespace Game.Runtime
             if (_bossStatus == (hp, maxHp, phase)) { return; }
             if (!_bossStatus.HasValue || _bossStatus.Value.hp != hp || _bossStatus.Value.maxHp != maxHp)
             {
-                SetHpFill(_bossHp, hp, maxHp);
+                SetVitalFill(_bossHp, hp, maxHp);
             }
             _bossStatus = (hp, maxHp, phase);
             _boss.text = $"{bossName}　{encounter.CurrentPhaseName}　HP {hp}/{maxHp}";
         }
 
-        private static void SetHpFill(VisualElement fill, int current, int maximum)
+        private static void SetVitalFill(VisualElement fill, int current, int maximum)
         {
+            if (fill == null) { return; }
             float ratio = HudDataProvider.CalculateBarRatio(current, maximum);
             fill.style.scale = new Scale(new Vector3(ratio, 1f, 1f));
         }

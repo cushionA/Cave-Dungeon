@@ -31,9 +31,19 @@ Section: 1 — MVP
 
 タイトルは先に設定ボタンを表示し、最大3枠のファイル検証をワーカーに渡す。新しい遠征セーブは周回番号・保存日時・行き先を同じJSONの先頭に記録する。一覧では固定長バッファで本文との整合性を確かめ、所持品や物語のオブジェクトを生成せずに各枠を表示する。要約のない旧形式や外部編集で要約と本文が食い違うファイルは、従来の検証で内容を調べる。同じタイトルで再表示するときは、内容が同じファイルの判定を再利用する。[スロット一覧](../../Assets/MyAsset/Core/Save/SaveDataStore.ExpeditionSummary.cs) 要約の指紋はファイル内容の変化を検出するために使う。選択した枠は本文から復元して検証する。
 
-各枠には周回・保存日時に加えて、累計プレイ時間（時間:分）と最終位置の名前を表示する（[#338](https://github.com/cushionA/Cave-Dungeon/issues/338)）。プレイ時間は `ExpeditionPlayTime` が固定更新ごとに足し、秒単位の整数でスロットに保存して周回をまたいで引き継ぐ。一時停止中（`Time.timeScale = 0`）は固定更新が止まるので数えない。戦闘準備中は世界の固定更新を継続し、画面を閉じるか無効化するまでプレイ時間の加算だけを止める。プレイ時間の項目がない旧セーブは時間を出さず、再開すると0から数える。最終位置は保存地点の ID を、タイトルの `locationLabels` で表示名に置き換える。登録のない保存地点は名前を出さない。スクリーンショットは後回しにした。[プレイ時間](../../Assets/MyAsset/Core/Save/ExpeditionPlayTime.cs)・[一覧の文字列](../../Assets/MyAsset/Core/Save/ExpeditionSlotText.cs)
+各枠には周回・保存日時に加えて、累計プレイ時間（時間:分）と最終位置の名前を表示する（[#338](https://github.com/cushionA/Cave-Dungeon/issues/338)）。プレイ時間は `ExpeditionPlayTime` が固定更新ごとに足し、秒単位の整数でスロットに保存して周回をまたいで引き継ぐ。一時停止中（`Time.timeScale = 0`）は固定更新が止まるので数えない。戦闘準備中は世界の固定更新を継続し、画面を閉じるか無効化するまでプレイ時間の加算だけを止める。プレイ時間の項目がない旧セーブは時間を出さず、再開すると0から数える。最終位置は保存地点の ID を、タイトルの `locationLabels` で表示名に置き換える。登録のない保存地点は名前を出さない。[プレイ時間](../../Assets/MyAsset/Core/Save/ExpeditionPlayTime.cs)・[一覧の文字列](../../Assets/MyAsset/Core/Save/ExpeditionSlotText.cs)
 
 本体を読めない場合は同じ枠のバックアップを確認し、両方とも存在しない場合にだけ空き枠を表示する。選択時はその枠の本文を読み、シーン切替中の差し替えは確定前の本文比較で検出する。再挑戦も同じ枠とチェックポイントを再検証する。[起動判定](../../Assets/MyAsset/Core/Save/ExpeditionLaunch.cs)・[タイトル](../../Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs)
+
+### 保存時の画像
+
+旧2D試作の `5dc9fc85` には `SaveManager` の3枠、`ISaveable`、`SaveDataStore` の JSON と1世代のバックアップがある。ゲームコードに画像と枠を結ぶ経路は確認できなかった。3D遠征ではこれらの保存単位を維持し、保存日時や最終位置に加えて、どの場所で進めていたかを見分けられるようにした。
+
+[保存地点](../../Assets/MyAsset/Runtime/World/ExpeditionSavePoint3D.cs) の手動保存とオートセーブでは、同じシーンの有効な MainCamera だけを [URP で 160 × 90 に描画する](../../Assets/MyAsset/Runtime/World/ExpeditionScreenshot3D.cs)。撮影は保存を要求するときのメインスレッド上で行う。非同期の書き込みにはそのときの画素のコピーを渡す。オートセーブの予約が失効したら画像も確定しない。
+
+[画像ファイル](../../Assets/MyAsset/Core/Save/SaveDataStore.Screenshot.cs) は `slot_N.json.preview` と `slot_N.json.bak.preview`。RGB 各 8 ビットの 43,200 バイトと、保存内容と画素の取り違えを検出する 8 バイトの指紋を記録する。JSON の版と登録済みの保存項目は変えない。本体の書き込み成功後、同じスロットの書き込みロック内で画像の世代を進める。ファイル単位での置換なので中断時に画像が欠けることはある。画像の破損・欠落、旧版の保存、描画できない環境でも、本体の復元可否と文字の表示を維持する。撮影を伴わない周回開始などの書き込みには前の場面の画像を流用しない。スロット削除時には画像も両世代から取り除く。
+
+[一覧の検証](../../Assets/MyAsset/Core/Save/SaveDataStore.ExpeditionSummary.cs) で採用した本体またはバックアップに対応する画像だけを、長さと指紋を確認して読み込む。[タイトル](../../Assets/MyAsset/Runtime/UI/ExpeditionTitle3D.cs) が表示中のテクスチャを所有し、非表示と再構築の際に解放する。[世代・破損・失効の EditMode 試験](../../Assets/Tests/EditMode/Integration_ExpeditionScreenshotTests.cs)・[撮影とタイトルの PlayMode 試験](../../Assets/Tests/PlayMode/ExpeditionTitle3DPlayTests.Screenshot.cs)
 
 ## 3D区画の進行フラグ
 
@@ -59,9 +69,9 @@ Section: 1 — MVP
 
 遠征モックの石碑では、イベントの通常終了とスキップで保存する既存の完了フラグを、頭上の操作案内にも適用する。完了前のスロットでは案内を表示し、完了済みのスロットでは非表示にする。[遠征モック](../../Assets/Scenes/ExpeditionMock3DScene.unity)・[石碑のPlayMode試験](../../Assets/Tests/PlayMode/ExpeditionEvent3DScenePlayTests.cs)
 
-加算ロード試験の区画Bでは、通路脇の試験用宝箱を測量報告の全体フラグと区画Bの試験フラグの両方で表示する。箱の回復薬には配置IDを持つ既存の取得記録を使い、取得済みのスロットでは区画を読み直しても再取得できない。[区画Bの試験シーン](../../Assets/Scenes/StreamingAreaB3DTestScene.unity)
+坑道奥の[区画B](../../Assets/Scenes/StreamingAreaB3DTestScene.unity)で巻き上げ機に近づき、操作ボタンを長押しすると、レバーが倒れて区画Bの `test.streaming.optional-chest-ready` が立つ。ゴブリン工兵の解放済みフラグも揃うと通用口が開き、回復薬の宝箱を取れる。工兵を編成に入れる必要はない。先にレバーを引いた場合は工兵長の依頼を案内する。測量を報告して戻ると、レバーは解除済みのまま通用口が開く。[遠征での入力・再訪試験](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.MineLever.cs)
 
-区画Bの任意の脇道では、同じ複合条件で閉扉のコライダーと試験用の前衛を切り替える。条件が揃うと扉が消え、その区画内に前衛が登録される。区画の解放や未達成スロットの復元で古い個体の登録世代を失効する。区画Bの試験フラグは区画のPlayModeで設定する。遠征モックの番人のフラグは遠征モックの区画に保存する。
+レバーの状態は区画フラグから復元する。解除前のスロットに戻ると再び操作できる。閉扉のコライダーと石像に使う試験個体も複合条件に合わせて切り替え、区画の解放や未達成スロットの復元で古い個体の登録世代を失効する。回復薬の取得履歴は配置IDで記録する。取得済みのスロットでは区画を読み直しても再取得できない。[区画の切替試験](../../Assets/Tests/PlayMode/LevelStreaming3DPlayTests.cs)
 
 ## 次の周回を始める
 

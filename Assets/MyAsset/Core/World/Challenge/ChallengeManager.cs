@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Newtonsoft.Json.Linq;
 
 namespace Game.Core
 {
@@ -69,13 +70,15 @@ namespace Game.Core
         /// </summary>
         public void Deserialize(object data)
         {
+            // 許可リストで型名を解決できない旧保存も、ここで解放 ID の配列として読む。
+            if (data is JArray json) { data = json.ToObject<List<string>>(); }
             _unlockedChallengeIds.Clear();
 
             if (data is List<string> list)
             {
                 foreach (string id in list)
                 {
-                    _unlockedChallengeIds.Add(id);
+                    UnlockChallenge(id);
                 }
             }
         }

@@ -68,6 +68,51 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
+        public void ProjectileLaunch3D_CopiesEachFlightProfileAtRegistrationAndExecution()
+        {
+            AttackInfo attack = CreateAttack();
+            attack.attack3D = new AttackProfile3D { shape = AttackShape3D.Projectile, projectileRadius = 0.16f };
+            attack.projectileInfo.appearDelay = 0.1f;
+            attack.projectileInfo.moveStartDelay = 0.3f;
+            attack.projectileInfo.spawnAtTarget = true;
+            attack.projectileInfo.additionalShots = new[]
+            {
+                new BulletProfile { speed = 3f, lifeTime = 2f, appearDelay = 0.5f, moveStartDelay = 0.4f },
+            };
+            int id = _catalog.Register(attack);
+            Assert.IsTrue(_catalog.TryGet(id, out ActionCatalog.Entry entry));
+            attack.projectileInfo.additionalShots[0].speed = 80f;
+
+            MagicDefinition first = entry.CreateMagic();
+            Assert.AreEqual(0.1f, first.bulletProfile.appearDelay);
+            Assert.AreEqual(0.3f, first.bulletProfile.moveStartDelay);
+            Assert.IsTrue(first.bulletProfile.spawnAtTarget);
+            Assert.AreEqual(3f, first.additionalShots[0].speed);
+            first.additionalShots[0] = default;
+            Assert.AreEqual(0.5f, entry.CreateMagic().additionalShots[0].appearDelay);
+            Assert.AreEqual(0.4f, entry.CreateMagic().additionalShots[0].moveStartDelay);
+        }
+
+        [TestCase(-1f)]
+        [TestCase(float.NaN)]
+        [TestCase(float.PositiveInfinity)]
+        public void ProjectileLaunch3D_InvalidDelayOnAnyShotRejectsActionBeforeSpending(float invalid)
+        {
+            AttackInfo attack = CreateAttack();
+            attack.attack3D = new AttackProfile3D { shape = AttackShape3D.Projectile, projectileRadius = 0.16f };
+            attack.projectileInfo.appearDelay = invalid;
+            Assert.Throws<ArgumentException>(() => _catalog.Register(attack));
+            attack.projectileInfo.appearDelay = 0f;
+            attack.projectileInfo.additionalShots = new[]
+            {
+                new BulletProfile { speed = 5f, lifeTime = 1f, moveStartDelay = invalid },
+            };
+            Assert.Throws<ArgumentException>(() => _catalog.Register(attack));
+            attack.projectileInfo.additionalShots[0].moveStartDelay = 0f;
+            Assert.DoesNotThrow(() => _catalog.Register(attack));
+        }
+
+        [Test]
         public void ActionCatalog_GroundImpactIsAuthored_PreservesItsRangeAndRadius()
         {
             AttackInfo attack = CreateAttack();
@@ -407,6 +452,40 @@ namespace Game.Tests.EditMode
             Assert.IsTrue(_catalog.TryGet(secondId, out ActionCatalog.Entry secondEntry));
             Assert.AreEqual(secondId, firstEntry.definition.transitions[0].nextDefinitionId);
             Assert.AreEqual(firstId, secondEntry.definition.transitions[0].nextDefinitionId);
+        }
+
+        [Test]
+        public void ActionCatalog_AerialOwnersRetire_ReleasesVariantsAndRecoveryWithTheirLastUser()
+        {
+            ActorRef first = new ActorRef(17, 1);
+            ActorRef second = new ActorRef(28, 2);
+            AttackInfo attack = CreateAttack();
+            attack.chargeTimeMin = 0.5f;
+            attack.chargeTimeMax = 1.5f;
+            attack.chargeDamageMultiplier = 2.5f;
+            int light = _catalog.Register(attack, ActionVariant.Aerial, first);
+            int dive = _catalog.Register(attack, ActionVariant.Diving, first);
+            Assert.IsTrue(_catalog.TryGet(dive, out ActionCatalog.Entry falling));
+            Assert.AreEqual(0f, falling.definition.chargeTimeMin);
+            Assert.IsTrue(_catalog.TryGetRegistered(attack, ActionVariant.Default, out ActionCatalog.Entry ground));
+            Assert.AreEqual(0.5f, ground.definition.chargeTimeMin);
+            Assert.AreEqual(2.5f, ground.definition.chargeDamageMultiplier);
+            int landing = _catalog.RegisterLandingRecovery(dive, first);
+            Assert.AreEqual(dive, _catalog.Register(attack, ActionVariant.Diving, second));
+            Assert.AreEqual(landing, _catalog.RegisterLandingRecovery(dive, second));
+            Assert.AreSame(attack, _catalog.SourceAttack(dive));
+            _catalog.ReleaseOwner(first);
+            Assert.IsFalse(_catalog.TryGet(light, out _));
+            Assert.IsTrue(_catalog.TryGetRegistered(attack, ActionVariant.Diving, out _));
+            Assert.IsTrue(_catalog.TryGet(landing, out _));
+            _catalog.ReleaseOwner(second);
+            Assert.AreEqual(0, _execution.DefinitionCount);
+            Assert.IsFalse(_catalog.TryGetRegistered(attack, ActionVariant.Diving, out _));
+            attack.divingLandingRecoveryDuration = 0.5f;
+            int next = _catalog.Register(attack, ActionVariant.Diving, first);
+            Assert.AreNotEqual(dive, next);
+            Assert.IsTrue(_catalog.TryGet(_catalog.RegisterLandingRecovery(next, first), out ActionCatalog.Entry recovery));
+            Assert.AreEqual(0.5f, recovery.definition.recoveryDuration);
         }
 
         [Test]

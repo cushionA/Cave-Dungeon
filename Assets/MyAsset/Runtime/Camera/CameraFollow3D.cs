@@ -11,6 +11,7 @@ namespace Game.Runtime
         [SerializeField] private PlayerCharacterInput3D _orbitInput;
         [SerializeField] private Transform _companion;
         [SerializeField] private LayerMask _obstructions;
+        [SerializeField, Min(0f)] private float _wallLiftDistance;
 
         private Vector3 _offset;
         private float _yaw;
@@ -56,11 +57,33 @@ namespace Game.Runtime
             }
             // 壁に当たるときは即座に寄せ、遮蔽が消えたときだけゆっくり戻す。
             _distance = Mathf.Min(limit, _distance + 10f * Time.deltaTime);
-            transform.SetPositionAndRotation(pivot + back * _distance, rotation);
+            Vector3 eye = pivot + back * _distance;
+            // 壁際で背中の内側まで寄る代わりに、直上の空きと視線を両方確かめて見下ろす。
+            if (_distance < _wallLiftDistance)
+            {
+                float lift = _wallLiftDistance - _distance;
+                PhysicsScene physics = gameObject.scene.GetPhysicsScene();
+                if (physics.SphereCast(eye, .21f, Vector3.up, out RaycastHit ceiling,
+                        lift, _obstructions, QueryTriggerInteraction.Ignore))
+                {
+                    lift = Mathf.Max(0f, ceiling.distance - .03f);
+                }
+                Vector3 raised = eye + Vector3.up * lift;
+                Vector3 ray = raised - pivot;
+                if (lift > 0f && !physics.SphereCast(pivot, .21f, ray.normalized, out _,
+                        ray.magnitude, _obstructions, QueryTriggerInteraction.Ignore))
+                {
+                    eye = raised;
+                    // 旋回方向と入力中のピッチは保持し、手前の騎士から一歩先までを映す。
+                    float forward = new Vector2(ray.x, ray.z).magnitude + lift * .32f;
+                    rotation = Quaternion.Euler(Mathf.Atan2(ray.y, forward) * Mathf.Rad2Deg, _yaw, 0f);
+                }
+            }
+            transform.SetPositionAndRotation(eye, rotation);
             if (_companion != null)
             {
                 Vector3 local = transform.InverseTransformPoint(_companion.position + Vector3.up);
-                HideCompanion(local.z > -.45f && local.z < _distance - .15f
+                HideCompanion(local.z > -.45f && local.z < Vector3.Distance(eye, pivot) - .15f
                     && Mathf.Abs(local.x) < (_companionHidden ? .8f : .62f) && Mathf.Abs(local.y) < 1.65f);
             }
         }

@@ -369,6 +369,7 @@ namespace Game.Tests.PlayMode
             CharacterActor3D unit = GetUnit(replacement);
             Assert.AreNotSame(fallen, unit);
             Assert.AreSame(body, unit.GetComponentInChildren<MeshRenderer>());
+            Assert.AreSame(body.transform, unit.VisualRoot);
             Assert.IsTrue(body.gameObject.activeInHierarchy);
             Assert.IsNull(unit.GetComponent<SphereCollider>());
             Assert.AreEqual(GameManager.Data.GetVitals(replacement.Hash).maxHp,

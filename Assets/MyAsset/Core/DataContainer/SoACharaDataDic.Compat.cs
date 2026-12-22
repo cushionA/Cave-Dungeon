@@ -9,9 +9,12 @@ namespace Game.Core
         internal CharacterSpatialTable Spatial { private get; set; }
 
         /// <summary>足元のワールドXZを返す。空間サンプルのないデータでは既定値を返す。</summary>
-        public Vector2 GetPlanarPosition(int hash) =>
-            Spatial != null && Spatial.TryGetPlanarPosition(hash, out Vector2 position)
+        public Vector2 GetPlanarPosition(int hash)
+        {
+            ThrowIfDisposed();
+            return Spatial != null && Spatial.TryGetPlanarPosition(hash, out Vector2 position)
                 ? position : default;
+        }
 
         private void ThrowIfDisposed()
         {
@@ -225,7 +228,7 @@ namespace Game.Core
             AnimationStateData animationState = default, ManagedCharacter managed = null,
             CharacterDefenseState defenseState = default)
         {
-            ThrowIfDisposed();
+            EnsureCanChangeStructure();
             vitals.level = Math.Max(1, vitals.level);
             CharacterBaseStats basis = CharacterBaseStats.FromValues(vitals, combatStats, flags, moveParams);
             int index = _storage.AddByHash(hash, vitals.Resources, vitals.Limits, vitals.Recovery,
@@ -300,7 +303,7 @@ namespace Game.Core
 
         public void Remove(int hash)
         {
-            ThrowIfDisposed();
+            EnsureCanChangeStructure();
             if (!_storage.RemoveByHash(hash))
             {
                 throw new KeyNotFoundException($"Hash {hash} is not registered.");

@@ -14,6 +14,12 @@
                 <ui:VisualElement class="bar-container expedition-hp-bar" picking-mode="Ignore">
                     <ui:VisualElement name="hud-knight-hp" class="bar-fill hp-fill" picking-mode="Ignore" usage-hints="DynamicTransform" />
                 </ui:VisualElement>
+                <ui:VisualElement class="bar-container expedition-resource-bar" picking-mode="Ignore">
+                    <ui:VisualElement name="hud-knight-mp" class="bar-fill mp-fill" picking-mode="Ignore" usage-hints="DynamicTransform" />
+                </ui:VisualElement>
+                <ui:VisualElement class="bar-container expedition-resource-bar" picking-mode="Ignore">
+                    <ui:VisualElement name="hud-knight-stamina" class="bar-fill stamina-fill" picking-mode="Ignore" usage-hints="DynamicTransform" />
+                </ui:VisualElement>
                 <ui:VisualElement name="hud-knight-effects" class="status-effects" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="hud-sister" picking-mode="Ignore">
@@ -24,6 +30,9 @@
                 </ui:VisualElement>
                 <ui:VisualElement class="bar-container expedition-hp-bar" picking-mode="Ignore">
                     <ui:VisualElement name="hud-sister-hp" class="bar-fill companion-hp-fill" picking-mode="Ignore" usage-hints="DynamicTransform" />
+                </ui:VisualElement>
+                <ui:VisualElement class="bar-container expedition-resource-bar" picking-mode="Ignore">
+                    <ui:VisualElement name="hud-sister-mp" class="bar-fill mp-fill" picking-mode="Ignore" usage-hints="DynamicTransform" />
                 </ui:VisualElement>
                 <ui:VisualElement name="hud-sister-effects" class="status-effects" picking-mode="Ignore" />
             </ui:VisualElement>
@@ -49,6 +58,7 @@
         </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement class="expedition-prompt" picking-mode="Ignore">
+        <ui:Label name="hud-mine-guide" picking-mode="Ignore" />
         <ui:Label name="hud-interaction" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

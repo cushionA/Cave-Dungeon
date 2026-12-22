@@ -1,7 +1,7 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="project://database/Assets/MyAsset/UI/CompanionAISettings/CompanionAISettings.tokens.uss" />
+    <ui:Style src="project://database/Assets/MyAsset/UI/ExpeditionSquad/ExpeditionSquadPanel.uss" />
     <ui:VisualElement name="expedition-squad" class="expedition-squad">
-        <ui:Style src="project://database/Assets/MyAsset/UI/CompanionAISettings/CompanionAISettings.tokens.uss" />
-        <ui:Style src="project://database/Assets/MyAsset/UI/ExpeditionSquad/ExpeditionSquadPanel.uss" />
         <ui:VisualElement class="expedition-squad__heading">
             <ui:Label text="探索編成" class="expedition-squad__title" />
             <ui:Button name="expedition-close" text="閉じる" />
@@ -25,5 +25,23 @@
             <ui:Label name="expedition-status" class="expedition-squad__status" />
             <ui:Button name="expedition-confirm" text="編成を確定" class="expedition-squad__confirm" />
         </ui:VisualElement>
+        <ui:VisualElement name="drill-selection" class="drill-selection">
+            <ui:Label name="drill-rules" class="drill-info" />
+            <ui:Label name="drill-best" class="drill-record" />
+            <ui:Label text="開始すると訓練相手と臨時増援をリセットします。" class="drill-note" />
+            <ui:Button name="drill-time-attack" class="expedition-squad__confirm" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+    <ui:VisualElement name="drill-clock" class="drill-overlay drill-clock">
+        <ui:Label name="drill-remaining" class="drill-headline" />
+        <ui:Label name="drill-objective" class="drill-info" />
+        <ui:Button name="drill-exit" text="退出" class="expedition-squad__confirm" />
+    </ui:VisualElement>
+    <ui:VisualElement name="drill-result" class="drill-overlay drill-result">
+        <ui:Label name="drill-outcome" class="drill-headline" />
+        <ui:Label name="drill-score" class="drill-info" />
+        <ui:Label name="drill-record" class="drill-record" />
+        <ui:Label text="記録は次の遠征セーブで保存されます。" class="drill-note" />
+        <ui:Button name="drill-dismiss" text="閉じる" class="expedition-squad__confirm" />
     </ui:VisualElement>
 </ui:UXML>

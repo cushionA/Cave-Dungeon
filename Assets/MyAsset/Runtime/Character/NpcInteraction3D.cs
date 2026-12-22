@@ -18,6 +18,29 @@ namespace Game.Runtime
         [SerializeField, Tooltip("床置きと宝箱は全量を受け取った時点で通知します。")]
         private UnityEvent onInteracted = new UnityEvent();
         private WorldItemPickup3D _pickup;
+        private ExpeditionReinforcementDrill3D _drill;
+        private bool _isRetreatPost;
+
+        internal void BindDrill(ExpeditionReinforcementDrill3D drill, bool retreat)
+        {
+            _drill = drill;
+            _isRetreatPost = retreat;
+        }
+
+        internal string LockedHint
+        {
+            get
+            {
+                if (_drill != null && !_isRetreatPost && !_drill.HasRequiredAlly)
+                {
+                    return "増援訓練　工兵長の依頼を終えて工兵を仲間にしよう";
+                }
+                return NeedsKey ? "鍵が必要です" : null;
+            }
+        }
+
+        private bool NeedsKey => interactionType == InteractionType.Door && requiredKeyId > 0
+            && GameManager.Inventory.GetCount(requiredKeyId, ItemCategory.KeyItem) == 0;
 
         internal CharacterActor3D InteractingPlayer { get; private set; }
         public InteractionType InteractionType => interactionType;
@@ -28,7 +51,10 @@ namespace Game.Runtime
         {
             _pickup = pickup;
             interactionType = chest ? InteractionType.Chest : InteractionType.ItemPickup;
-            interactionPrompt = chest ? "開ける" : "拾う";
+            if (string.IsNullOrWhiteSpace(interactionPrompt) || interactionPrompt == "話す")
+            {
+                interactionPrompt = chest ? "開ける" : "拾う";
+            }
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -66,6 +92,7 @@ namespace Game.Runtime
         {
             distanceSquared = 0f;
             if (!isActiveAndEnabled || player == null || !player.isActiveAndEnabled || !player.IsAlive
+                || (_isRetreatPost && (_drill == null || !_drill.IsTraining))
                 || (_pickup != null && !_pickup.HasItems)
                 || !(interactionRadius > 0f)
                 || !float.IsFinite(interactionRadius)
@@ -98,8 +125,7 @@ namespace Game.Runtime
         internal bool TryInteract(CharacterActor3D player)
         {
             if (!TryGetDistanceSquared(player, out _)) { return false; }
-            if (interactionType == InteractionType.Door && requiredKeyId > 0
-                && GameManager.Inventory.GetCount(requiredKeyId, ItemCategory.KeyItem) == 0) { return false; }
+            if (NeedsKey) { return false; }
             if (interactionType == InteractionType.Shop && TryGetComponent(out ExpeditionShop3D shop))
             {
                 return shop.TryOpen(player);

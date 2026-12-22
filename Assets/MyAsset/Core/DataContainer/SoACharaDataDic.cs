@@ -7,27 +7,39 @@ namespace Game.Core
 {
     public partial class SoACharaDataDic : IDisposable
     {
-        // The generator exposes mutable refs and spans for every column. Keep its instance behind
-        // this class so combat stats and their summary can only be committed together.
+        // 生成器の直接参照・ビューは解放と行の詰め替えを検査しない。公開窓口をこの型に限定する。
         private readonly SoACharaDataStorage _storage;
         private readonly Dictionary<int, CharacterBaseStats> _baseStats = new Dictionary<int, CharacterBaseStats>();
 
         public SoACharaDataDic(int maxCapacity = SoACharaDataStorage.DefaultCapacity,
             Allocator allocator = Allocator.Persistent)
         {
+            if (maxCapacity < 1 || maxCapacity > 10000)
+            {
+                throw new ArgumentOutOfRangeException(nameof(maxCapacity), "Character storage accepts 1 to 10000 rows.");
+            }
             _storage = new SoACharaDataStorage(maxCapacity, allocator);
         }
 
-        public int Count => _storage.Count;
-        public int MaxCapacity => _storage.MaxCapacity;
+        public int Count
+        {
+            get { ThrowIfDisposed(); return _storage.Count; }
+        }
+
+        public int MaxCapacity
+        {
+            get { ThrowIfDisposed(); return _storage.MaxCapacity; }
+        }
 
         public void Dispose()
         {
+            _borrowedActors?.Dispose();
             _storage.Dispose();
             _baseStats.Clear();
         }
     }
 
+    [System.ComponentModel.EditorBrowsable(System.ComponentModel.EditorBrowsableState.Never)]
     [ContainerSetting(
         structType: new[]
         {

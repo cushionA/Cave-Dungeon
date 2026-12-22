@@ -286,12 +286,15 @@ Unity 6000.7.0f1（Linux）の PlayMode で `BridgeSister_` の3件が成功し�
 
 ## シスターの常時ガードと敵の攻撃設定（[#439](https://github.com/cushionA/Cave-Dungeon/issues/439)）
 
-[遠征モック](../../Assets/Scenes/ExpeditionMock3DScene.unity)と[残響の洞穴](../../Assets/Scenes/ExpeditionEchoGrotto3D.unity)の配置から攻撃設定を照合した。次の3技はシスターのレイヤーを命中対象に含み、いずれも `guardDamage = 0` でガード不能の指定もない。全方向の常時ガードが成立したとき、これらの被弾によるMP消費は0になる。
+[東橋の28体](../../Assets/Scenes/ExpeditionMock3DScene.unity)には専用の攻撃を割り当てる（[#440](https://github.com/cushionA/Cave-Dungeon/issues/440)）。シスターの全方向ガードはMP、騎士の通常ガードはスタミナから、ガード強度を引いた残りを支払う。ジャストガードは削りを支払わない。
 
-- [近接の迎撃](../../Assets/MyAsset/Data/PLACEHOLDER_GroupBattleEnemyMelee3D.asset)を訓練相手と東橋の敵20体が使う。
-- [追尾弾](../../Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.asset)を東橋の敵8体、番人の広間の左右の術者、残響の洞穴の衛兵が使う。
-- [反射訓練の直進弾](../../Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset)は騎士を狙い、射線上のシスターにも当たり得る。
+| 攻撃と使用者 | 予備／判定／硬直（秒） | ガード削り |
+| --- | --- | ---: |
+| 東橋の前衛・増援等20体の[近接の迎撃](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBridgeMelee3D.asset) | 0.85／0.15／0.45 | 6 |
+| 東橋の術者・射手8体の[追尾弾](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBridgeBolt3D.asset) | 0.55／0.10／0.35 | 4 |
+| 入口の訓練相手の[近接の迎撃](../../Assets/MyAsset/Data/PLACEHOLDER_GroupBattleEnemyMelee3D.asset) | 0.85／0.15／0.45 | 0 |
+| 騎士、シスター、味方射手、番人の広間の左右の術者、[残響の洞穴](../../Assets/Scenes/ExpeditionEchoGrotto3D.unity)の衛兵が使う[追尾弾](../../Assets/MyAsset/Data/PLACEHOLDER_Bolt3D.asset) | 0.55／0.10／0.35 | 0 |
 
-番人が使う[橋の火術](../../Assets/MyAsset/Data/PLACEHOLDER_BridgeBurst3D.asset)もガード削りは0だが、対象は `Player` レイヤーだけでシスターには当たらない。以上はシーンと技データの確認結果で、敵の設定は変更していない。
+同じ敵が各技の終了直後に次の技を出し、毎回ガードされたと仮定した削りは近接で毎秒約4.14、射撃で毎秒4。シスターの自然回復は予備MPがある間に毎秒2。実際の頻度には視認、射程、射線と同じ標的を巡る攻撃枠の競合が影響する。東橋の弾は発射から0.04秒後に姿を見せ、さらに0.08秒後に移動を始める。
 
-削り0のガードでは被害が0のためガード成立だけを通知し、正の被害を条件とする「最終攻撃者」は更新しない。技ごとの設定調整は [#440](https://github.com/cushionA/Cave-Dungeon/issues/440) に記録した。
+[反射訓練の直進弾](../../Assets/MyAsset/Data/PLACEHOLDER_ReflectionDrillBolt3D.asset)もガード削り0で、騎士を狙い射線上のシスターにも当たり得る。番人の[橋の火術](../../Assets/MyAsset/Data/PLACEHOLDER_BridgeBurst3D.asset)は削り0で対象は騎士だけ。シスターの常時ガードで削り0ならMP消費も0で、正の被害を条件とする「最終攻撃者」は更新しない。

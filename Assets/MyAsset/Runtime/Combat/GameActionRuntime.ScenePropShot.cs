@@ -21,6 +21,8 @@ namespace Game.Runtime
             BulletProfile bullet = magic.bulletProfile;
             if (magic.magicType != MagicType.Attack || magic.targetPolicy.Resolve() != AttackTargetRelation.Hostile
                 || magic.bulletCount != 1 || magic.groundImpactRange != 0f
+                || magic.additionalShots.Length != 0 || bullet.spawnAtTarget
+                || bullet.appearDelay != 0f || bullet.moveStartDelay != 0f
                 || bullet.moveType != BulletMoveType.Straight || !(bullet.speed > 0f) || !(bullet.lifeTime > 0f)
                 || !float.IsFinite(bullet.speed * bullet.lifeTime) || bullet.hitLimit != 1
                 || bullet.features != BulletFeature.None || bullet.spawnOffset != Vector2.zero) { return false; }

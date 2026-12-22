@@ -421,6 +421,15 @@ class PatternPrecisionTests(unittest.TestCase):
     def lines(self, rule, code, path=RUNTIME):
         return [finding.line for finding in lint_check.scan_text(code, path, [self.patterns[rule]])]
 
+    def test_generated_character_storage_is_only_used_by_its_owner(self):
+        rule = "CS-DATA-002"
+        direct = "class Reader { Game.Core.SoACharaDataStorage rows; }"
+        self.assertEqual([1], self.lines(rule, direct))
+        self.assertEqual([1], self.lines(rule, "using Raw = Game.Core.SoACharaDataStorage;",
+                                         "Assets/MyAsset/Core/AI/Query.cs"))
+        self.assertEqual([], self.lines(rule, direct, "Assets/MyAsset/Core/DataContainer/SoACharaDataDic.cs"))
+        self.assertEqual([], self.lines(rule, "SoACharaDataDic rows; // SoACharaDataStorage"))
+
     def test_resource_rule_only_reads_the_onenable_and_ondisable_bodies(self):
         rule = "CS-RESOURCE-001"
         released = (

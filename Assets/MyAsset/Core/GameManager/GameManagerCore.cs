@@ -32,6 +32,8 @@ namespace Game.Core
         public CharacterSpatialTable Spatial => _spatial;
         public FlagManager Flags { get; }
         public ExpeditionAidUnlocks ExpeditionAid { get; }
+        public ChallengeManager Challenges { get; } = new ChallengeManager();
+        public LeaderboardManager Leaderboard { get; } = new LeaderboardManager();
         public ExpeditionPlaythrough Playthrough { get; }
         /// <summary>スロットに保存する累計プレイ時間。</summary>
         public ExpeditionPlayTime PlayTime { get; }
@@ -77,6 +79,8 @@ namespace Game.Core
             Saves = new SaveManager();
             NextPlaythrough = new ExpeditionNextPlaythrough(Saves, Flags, Playthrough);
             Saves.RegisterDetached(Flags);
+            Saves.RegisterDetached(Challenges);
+            Saves.RegisterDetached(Leaderboard);
             Saves.RegisterDetached(Playthrough);
             Saves.RegisterDetached(PlayTime);
             Saves.RegisterDetached(NextPlaythrough);
@@ -183,6 +187,7 @@ namespace Game.Core
 
         private void OnSlotLoaded(int _)
         {
+            _statusEffects?.ClearConfusionOnLoad();
             _permanentAbilities.PublishLoaded();
             Stats?.RefreshPermanentAbilityOwner();
         }
@@ -198,6 +203,7 @@ namespace Game.Core
         /// <summary>キャラクター削除</summary>
         public void UnregisterCharacter(int hash)
         {
+            _data.EnsureCanChangeStructure();
             _actors.Unregister(hash);
             _spatial.Remove(hash);
             _actions.RemoveActor(hash);

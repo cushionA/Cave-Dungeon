@@ -721,6 +721,13 @@ namespace Game.Tests.PlayMode
 
         [UnityTest]
         public IEnumerator AuthoredCommander_OnlyCurrentConfiguredVanguardReportCanStartRally()
+            => CheckOpeningRallyReport(false);
+
+        [UnityTest]
+        public IEnumerator DecisionTable_OnlyCurrentConfiguredVanguardReportCanStartRally()
+            => CheckOpeningRallyReport(true);
+
+        private IEnumerator CheckOpeningRallyReport(bool decisionTable)
         {
             TestSceneHelper.Cleanup();
             yield return null;
@@ -733,6 +740,14 @@ namespace Game.Tests.PlayMode
             CharacterActor3D reporter = Find("Enemy vanguard A").GetComponent<CharacterActor3D>();
             CharacterActor3D other = Find("Enemy vanguard B").GetComponent<CharacterActor3D>();
             EncounterCombat3D encounter = Find("Group battle").GetComponent<EncounterCombat3D>();
+            if (decisionTable)
+            {
+                SerializedObject settings = new SerializedObject(encounter);
+                SerializedProperty engine = settings.FindProperty("useDecisionTable");
+                Assert.IsNotNull(engine);
+                engine.boolValue = true;
+                settings.ApplyModifiedPropertiesWithoutUndo();
+            }
             EncounterGoal3D objective = encounter.GetComponent<EncounterGoal3D>();
             for (int i = 0; i < 30 && !objective.IsRunning; i++) { yield return new WaitForFixedUpdate(); }
             Assert.IsTrue(objective.IsRunning);
@@ -802,6 +817,15 @@ namespace Game.Tests.PlayMode
                 && r.Recipient == other.Actor && r.Status == FieldOrderReceiptStatus.Pending);
             Assert.That(waiting.Source, Is.EqualTo(commander.Actor));
             Assert.That(waiting.ObservationTick, Is.EqualTo(observation.Tick));
+            if (decisionTable)
+            {
+                Assert.IsTrue(encounter.LastCommandInput.HasValue);
+                CommandDecisionInput input = encounter.LastCommandInput.Value;
+                Assert.AreEqual(reporter.Actor, input.Reporter);
+                Assert.IsTrue(input.TryReplay(out CommandProposal replay));
+                Assert.AreEqual(waiting.Source, replay.Source);
+            }
+            else { Assert.IsFalse(encounter.LastCommandInput.HasValue); }
             Assert.IsTrue(GameManager.StatusEffects.Remove(other.Actor.Hash, StatusEffectId.Freeze));
             Vector3 start = other.Motor.FeetPosition;
             yield return new WaitForFixedUpdate();

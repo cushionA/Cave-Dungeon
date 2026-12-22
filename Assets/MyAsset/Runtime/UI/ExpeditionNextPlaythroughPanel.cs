@@ -303,8 +303,8 @@ namespace Game.Runtime
             _panel = new VisualElement { name = "next-cycle-panel" };
             _panel.style.position = Position.Absolute;
             _panel.style.top = 16f;
-            _panel.style.right = 16f;
-            _panel.style.minWidth = 176f;
+            _panel.style.right = ExpeditionWorldMap3D.MinimapInset;
+            _panel.style.minWidth = 64f;
             _panel.style.paddingTop = _panel.style.paddingBottom = 8f;
             _panel.style.paddingLeft = _panel.style.paddingRight = 10f;
             _panel.style.backgroundColor = new Color(0.10f, 0.14f, 0.20f, 0.95f);

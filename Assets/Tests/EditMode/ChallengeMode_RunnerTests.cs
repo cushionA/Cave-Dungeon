@@ -77,6 +77,26 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(ChallengeState.Completed, _runner.GetResult().state);
         }
 
+        [TestCase(1000, 20f, ChallengeRank.Gold)]
+        [TestCase(1001, 20.02f, ChallengeRank.Silver)]
+        [TestCase(1750, 35f, ChallengeRank.Silver)]
+        [TestCase(1751, 35.02f, ChallengeRank.Bronze)]
+        [TestCase(2999, 59.98f, ChallengeRank.Bronze)]
+        [TestCase(3000, 60f, ChallengeRank.None)]
+        public void Tick_DrillFixedUpdates_RespectsRankAndTimeoutBoundaries(int steps, float time, ChallengeRank rank)
+        {
+            _definition.SetForTest("drill", "工兵訓練", ChallengeType.TimeAttack, timeLimit: 60f,
+                goldTimeThreshold: 20f, silverTimeThreshold: 35f, goldScoreThreshold: 1200, platinumScoreThreshold: 2400);
+            _runner.Start(_definition);
+            for (int i = 0; i < steps; i++) { _runner.Tick(0.02f); }
+            _runner.Complete();
+            ChallengeResult result = _runner.GetResult();
+            result.score = ChallengeScoreCalculator.CalculateScore(result, _definition);
+            Assert.AreEqual(rank, ChallengeScoreCalculator.EvaluateRank(result, _definition));
+            Assert.AreEqual(rank, result.rank);
+            Assert.AreEqual(time, result.clearTime, 0.00001f);
+        }
+
         [Test]
         public void Tick_WhenTimeLimitExceeded_ShouldSetStateToFailed()
         {

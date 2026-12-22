@@ -579,7 +579,7 @@ namespace Game.Tests.PlayMode
 
         private IEnumerator CheckGripTechniques(bool useKeyboard)
         {
-            using var routing = useKeyboard ? new ExpeditionMock3DScenePlayTests.ModalTestInput() : null;
+            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             GameManager.Inventory.Add(4231, ItemCategory.Shield, 1, 1);
             Assert.IsTrue(_loadout.TryEquipShield(4231));
             int owner = _knight.Actor.Hash;
@@ -587,13 +587,17 @@ namespace Game.Tests.PlayMode
             _knight.transform.rotation = Quaternion.identity;
             Keyboard keyboard = null;
             Mouse mouse = null;
+            PlayerInput player = _knight.GetComponent<PlayerInput>();
+            InputAction gripAction = player.actions["Player/GripSwitch"];
+            int gripPresses = 0;
+            InputControl gripControl = null;
+            gripAction.performed += RecordGrip;
             try
             {
                 if (useKeyboard)
                 {
                     keyboard = InputSystem.AddDevice<Keyboard>();
                     mouse = InputSystem.AddDevice<Mouse>();
-                    var player = _knight.GetComponent<PlayerInput>();
                     player.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
                     yield return null;
                     Assert.AreEqual("Keyboard&Mouse", player.currentControlScheme);
@@ -604,9 +608,20 @@ namespace Game.Tests.PlayMode
                     bool twoHanded = i == 1;
                     if (i > 0)
                     {
+                        // 実行時計だけを進めても入力フレームは変わらない。前の技の解放と次の押下を分ける。
+                        yield return null;
+                        Assert.IsFalse(player.actions["Player/Guard"].IsPressed());
+                        Assert.IsFalse(player.actions["Player/HeavyAttack"].IsPressed());
+                        Assert.IsFalse(_execution.IsResourceOccupied(owner, ActionResources.Hands));
+                        Assert.AreSame(player.currentActionMap, gripAction.actionMap);
                         Send(grip: true);
+                        Assert.AreEqual(i, gripPresses, "一度の押下で持ち替え入力を一度だけ受理");
+                        Assert.AreSame(useKeyboard ? keyboard.gKey : _pad.rightStickButton, gripControl);
                         yield return new WaitForFixedUpdate();
+                        Assert.AreEqual(twoHanded ? GripMode.TwoHanded : GripMode.OneHanded,
+                            GameManager.Data.GetEquipmentStatus(owner).gripMode, "押下直後の固定更新で切り替える");
                         Send();
+                        Assert.AreEqual(i, gripPresses, "ボタンを離しても再度切り替えない");
                     }
                     Assert.AreEqual(twoHanded ? GripMode.TwoHanded : GripMode.OneHanded,
                         GameManager.Data.GetEquipmentStatus(owner).gripMode);
@@ -632,12 +647,20 @@ namespace Game.Tests.PlayMode
                     Assert.AreEqual(mana - art.definition.mpCost, GameManager.Data.GetVitals(owner).currentMp);
                     Assert.AreEqual(stamina - art.definition.staminaCost, GameManager.Data.GetVitals(owner).currentStamina);
                     _execution.Tick(1f);
+                    Assert.IsFalse(_execution.TryGetInstance(art.instanceId, out _));
                 }
             }
             finally
             {
+                gripAction.performed -= RecordGrip;
                 if (keyboard != null && keyboard.added) { InputSystem.RemoveDevice(keyboard); }
                 if (mouse != null && mouse.added) { InputSystem.RemoveDevice(mouse); }
+            }
+
+            void RecordGrip(InputAction.CallbackContext context)
+            {
+                gripPresses++;
+                gripControl = context.control;
             }
 
             void Send(bool grip = false, bool guard = false, bool heavy = false)

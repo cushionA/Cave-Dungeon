@@ -116,3 +116,62 @@
     background-color: var(--color-bg-item);
     color: var(--color-text-muted);
 }
+
+.drill-selection {
+    display: none;
+    flex-shrink: 0;
+    margin-top: var(--s-md);
+    padding: var(--s-sm);
+    border-top-width: 1px;
+    border-top-color: var(--color-accent-subtle);
+    background-color: var(--color-bg-item);
+}
+
+.drill-overlay {
+    display: none;
+    align-self: center;
+    margin-top: var(--s-lg);
+    padding: var(--s-sm) var(--s-md);
+    max-width: 94%;
+    background-color: var(--color-bg-panel);
+    color: var(--color-text-primary);
+    border-radius: var(--r-md);
+    font-size: var(--fs-body);
+}
+
+.drill-clock {
+    flex-direction: row;
+    align-items: center;
+}
+
+.drill-result {
+    width: 440px;
+    padding: var(--s-md);
+}
+
+.drill-headline {
+    margin-right: var(--s-md);
+    font-size: var(--fs-h2);
+    color: var(--color-accent);
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
+.drill-info {
+    margin-right: var(--s-sm);
+    white-space: normal;
+}
+
+.drill-record {
+    margin-top: var(--s-sm);
+    margin-bottom: var(--s-xs);
+    color: var(--color-accent);
+    white-space: normal;
+}
+
+.drill-note {
+    font-size: var(--fs-label);
+    color: var(--color-text-muted);
+    margin-bottom: var(--s-sm);
+    white-space: normal;
+}

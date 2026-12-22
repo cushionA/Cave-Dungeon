@@ -53,6 +53,18 @@ MonoBehaviour:
     m_SerializedLabels:
     - combat-presentation
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f208dfdd7222459d837c6c6b98b32946
+    m_Address: combat/summon/cave-sentinel
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - combat-presentation
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8d72baa093d74419a1b915c6daecb831
+    m_Address: combat/summon/cave-sentinel-body
+    m_ReadOnly: 0
+    m_SerializedLabels:
+    - combat-presentation
+    FlaggedDuringContentUpdateRestriction: 0
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: d49f5fa10f42cefc7beb12a38d368ce7, type: 2}
   m_SchemaSet:

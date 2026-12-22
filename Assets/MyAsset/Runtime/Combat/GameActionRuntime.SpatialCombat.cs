@@ -76,11 +76,13 @@ namespace Game.Runtime
             return selected.Count > 0 && Execute3D(owner, definition, default, selected, out instanceId);
         }
 
-        internal bool ExecutePlayerAttack3D(CharacterActor3D owner, AttackInfo definition, bool canHoldCharge, out long instanceId)
-            => Execute3D(owner, definition, default, default, out instanceId, holdForCharge: canHoldCharge);
+        internal bool ExecutePlayerAttack3D(CharacterActor3D owner, AttackInfo definition, bool canHoldCharge,
+            out long instanceId, ActionVariant airborne = ActionVariant.Default)
+            => Execute3D(owner, definition, default, default, out instanceId, holdForCharge: canHoldCharge, airborne: airborne);
 
         private bool Execute3D(CharacterActor3D owner, AttackInfo definition, ActorRef primaryTarget,
-            ActionTargetSelection selected, out long instanceId, bool allowDetonation = true, bool holdForCharge = false)
+            ActionTargetSelection selected, out long instanceId, bool allowDetonation = true, bool holdForCharge = false,
+            ActionVariant airborne = ActionVariant.Default)
         {
             instanceId = 0;
             if (owner == null || definition == null || !owner.IsAlive)
@@ -92,7 +94,8 @@ namespace Game.Runtime
             int definitionId = _catalog.Register(definition, actor);
             if (!_catalog.TryGet(definitionId, out ActionCatalog.Entry entry)
                 || entry.attack3D.shape == AttackShape3D.None
-                || (entry.attack3D.shape == AttackShape3D.Projectile && GameManager.Projectiles3D == null)
+                || (entry.attack3D.shape == AttackShape3D.Projectile
+                    && (GameManager.Projectiles3D == null || GameManager.Projectiles3D.IsLaunchingVolley(actor)))
                 || (selected.Count > 0 && (entry.multiLockRange <= 0f || !MultiLockTargeting3D.SupportsLock(entry.attack3D.shape)))
                 || (entry.attack3D.shape == AttackShape3D.GroundArea && !owner.Motor.IsGrounded))
             {
@@ -105,7 +108,12 @@ namespace Game.Runtime
             }
 
             Vector2 forward = default;
-            if (entry.attack3D.shape == AttackShape3D.Melee
+            if (airborne != ActionVariant.Default && entry.attack3D.shape == AttackShape3D.Melee && !owner.Motor.IsGrounded)
+            {
+                definitionId = _catalog.Register(definition, airborne, actor);
+                holdForCharge = false;
+            }
+            else if (entry.attack3D.shape == AttackShape3D.Melee
                 && entry.definition.moveSpeed > 0f && !entry.definition.movementUsesInput
                 && (entry.definition.resources & ActionResources.HorizontalMovement) != 0)
             {
@@ -140,7 +148,8 @@ namespace Game.Runtime
                 || current.ownerRef != owner || current.direction == Vector2.zero || current.phase == AnimationPhase.Charging
                 || current.definition.moveSpeed <= 0f || current.definition.movementUsesInput
                 || !_catalog.TryGet(current.definitionId, out ActionCatalog.Entry entry)
-                || entry.attack3D.shape != AttackShape3D.Melee || _data.GetStatusEffects(owner.Hash).BlocksMovement)
+                || entry.variant != ActionVariant.Default || entry.attack3D.shape != AttackShape3D.Melee
+                || _data.GetStatusEffects(owner.Hash).BlocksMovement)
             {
                 return false;
             }
@@ -199,7 +208,8 @@ namespace Game.Runtime
                 AttackMotionData attack = entry.CreateAttack();
                 attack.actionInstanceId = current.instanceId;
                 if (consumable != null) { attack.motionValue = 1f; }
-                attack.equipmentStatusEffects = consumable != null ? null
+                // 回復・支援には技で指定した効果だけを乗せ、武器の攻撃時の毒などは持ち込まない。
+                attack.equipmentStatusEffects = consumable != null || entry.MagicType != MagicType.Attack ? null
                     : GameManager.Equipment.GetOnHitEffects(owner.ObjectHash, entry.equipmentSource);
                 if (consumable != null) { attack.hitPresentation3D = default; }
                 StartingExplosiveShot? explosiveShot = TakeStartingExplosiveShot(current);
@@ -238,6 +248,10 @@ namespace Game.Runtime
                     CaptureGroundAttack3D(owner, capture, area);
                 }
                 _combat.Add(current.instanceId, capture);
+                if (entry.variant != ActionVariant.Default && entry.attack3D.shape == AttackShape3D.Melee)
+                {
+                    owner.Motor.BeginAerialAttack(this, current, entry.variant, entry.attackSettings);
+                }
                 if (entry.attack3D.shape == AttackShape3D.Melee && current.phase == AnimationPhase.Anticipation
                     && (attack.feature & AttackFeature.JustGuardImmune) != 0
                     && WarnsPlayer3D(owner, attack.targetPolicy.Resolve()))
@@ -272,6 +286,40 @@ namespace Game.Runtime
                 return;
             }
 
+            // 落下中に発生フレームを過ぎても、命中判定は支持床への接地まで待つ。
+            if (_catalog.TryGet(current.definitionId, out ActionCatalog.Entry active)
+                && active.variant == ActionVariant.Diving) { return; }
+            ActivateSpatialAttack3D(owner, current, combat, consumable);
+        }
+
+        internal void LandDivingAttack3D(CharacterActor3D owner, in ActionExecution dive)
+        {
+            if (owner == null || !owner.IsAlive || owner.Actor != dive.ownerRef || !owner.Motor.IsGrounded
+                || !Execution.TryGetInstance(dive.instanceId, out ActionExecution current)
+                || current.phase != AnimationPhase.Active || current.ownerRef != dive.ownerRef
+                || !_catalog.TryGet(current.definitionId, out ActionCatalog.Entry entry)
+                || entry.variant != ActionVariant.Diving || !_combat.TryGetValue(current.instanceId, out CombatExecution combat))
+            {
+                return;
+            }
+            ActivateSpatialAttack3D(owner, current, combat, null);
+            // 命中通知で中断された技を復活させない。後続の受理失敗時も手動終了の占有を残さない。
+            if (!Execution.TryGetInstance(current.instanceId, out _)) { return; }
+            if (!NotifyGrounded(current.ownerHash, current.groupId, out _))
+            {
+                Execution.Cancel(current.instanceId, force: true);
+                return;
+            }
+            if (entry.attackSettings.LandingSound != null && owner != null)
+            {
+                AttackPresentation3D.Play(owner.gameObject.scene, owner.Body.bounds.center, owner.transform.rotation,
+                    new AttackPresentationCue(null, entry.attackSettings.LandingSound));
+            }
+        }
+
+        private void ActivateSpatialAttack3D(CharacterActor3D owner, in ActionExecution current, CombatExecution combat,
+            ConsumableUse consumable)
+        {
             AttackContext context;
             if (consumable != null)
             {
@@ -406,11 +454,27 @@ namespace Game.Runtime
             {
                 ActorRef primary = current.targetRef;
                 Vector3 direction = forward;
-                if (primary.IsValid)
+                if (combat.magic.magicType != MagicType.Attack
+                    && (context.TargetRelations & AttackTargetRelation.Self) != 0
+                    && (primary == context.Owner || (!primary.IsValid && context.TargetRelations == AttackTargetRelation.Self)))
+                {
+                    primary = context.Owner;
+                    Vector3 offset = owner.Body.bounds.center - origin;
+                    if (offset.sqrMagnitude > 0f) { direction = offset.normalized; }
+                }
+                else if (primary.IsValid)
                 {
                     float range = combat.magic.bulletProfile.speed * combat.magic.bulletProfile.lifeTime;
                     if (!_spatialTargeting.TryGetCandidate(owner, primary, combat.attack3D, context.TargetRelations,
-                        range, requireSight: false, out Vector3 position)) { return; }
+                        range, requireSight: false, out Vector3 position))
+                    {
+                        if (!MultiLockTargeting3D.TryGetActor(primary, out _))
+                        {
+                            manager.SpawnSpread(scene, origin, forward, spreadAngle, combat.attack3D, combat.magic,
+                                combat.attack, context, primary, combat.explosiveContact3D, targetLost: true);
+                        }
+                        return;
+                    }
                     Vector3 offset = position - origin;
                     if (offset.sqrMagnitude > 0f) { direction = offset.normalized; }
                 }
@@ -420,6 +484,12 @@ namespace Game.Runtime
             }
 
             AttackTargetRelation relations = context.TargetRelations & AttackTargetRelation.Hostile;
+            if (combat.multiLockTargets.Count == 0)
+            {
+                manager.SpawnSpread(scene, origin, forward, 0f, combat.attack3D, combat.magic, combat.attack,
+                    context, default, combat.explosiveContact3D, multiLock: true, targetLost: true);
+                return;
+            }
             for (int i = 0; i < combat.multiLockTargets.Count; i++)
             {
                 if (owner == null || owner.Actor != context.Owner) { break; }
@@ -430,8 +500,9 @@ namespace Game.Runtime
                     continue;
                 }
                 Vector3 offset = position - origin;
-                manager.Spawn(scene, origin, offset.sqrMagnitude > 0f ? offset.normalized : forward,
-                    combat.attack3D, combat.magic, combat.attack, context, target, combat.explosiveContact3D);
+                manager.SpawnSpread(scene, origin, offset.sqrMagnitude > 0f ? offset.normalized : forward,
+                    0f, combat.attack3D, combat.magic, combat.attack, context, target, combat.explosiveContact3D,
+                    multiLock: true);
             }
         }
 

@@ -130,5 +130,23 @@ MonoBehaviour:
     heavy: {fileID: 11400000, guid: a8f8e113648d4e3b8707973b23bc53fc, type: 2}
     technique: {fileID: 11400000, guid: 97c1f09a1d9e4a88b1afc35d69907541, type: 2}
     guardAttack: {fileID: 11400000, guid: 360ca03cd4e3456c87acca2716860208, type: 2}
-  _coreActions: []
+  _coreActions:
+  - core: {fileID: 11400000, guid: 4d2bf9c9c50be0e71bf8b5a8b4ca555c, type: 2}
+    actions:
+      lightCombo:
+      - {fileID: 11400000, guid: 980ec0e18c60453b8a5af793db558019, type: 2}
+      - {fileID: 11400000, guid: 8ac7d48a7f914a6aa20fb8948a54e2db, type: 2}
+      - {fileID: 11400000, guid: 8a5c9c734b7243509e4b6a66981bc88a, type: 2}
+      heavy: {fileID: 0}
+      technique: {fileID: 11400000, guid: d8b54b5de2694192a13959f022645ebf, type: 2}
+      guardAttack: {fileID: 0}
+  - core: {fileID: 11400000, guid: aa94f73a9f9142eea3acb9801b4294df, type: 2}
+    actions:
+      lightCombo:
+      - {fileID: 11400000, guid: 980ec0e18c60453b8a5af793db558019, type: 2}
+      - {fileID: 11400000, guid: 8ac7d48a7f914a6aa20fb8948a54e2db, type: 2}
+      - {fileID: 11400000, guid: 8a5c9c734b7243509e4b6a66981bc88a, type: 2}
+      heavy: {fileID: 0}
+      technique: {fileID: 11400000, guid: d8b54b5de2694192a13959f022645ebf, type: 2}
+      guardAttack: {fileID: 0}
   _preferWeaponTechnique: 0

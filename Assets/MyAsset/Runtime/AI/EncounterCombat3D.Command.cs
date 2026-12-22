@@ -9,6 +9,14 @@ namespace Game.Runtime
     {
         private static readonly ProfilerMarker s_CommandSummaryMarker = new("EncounterCombat3D.CommandSummary");
 
+        [SerializeField, Tooltip("敵指揮官の開幕集合を、報告と分隊人数を固定した決定表で判断する。")]
+        private bool useDecisionTable;
+        [SerializeField, Min(0), Tooltip("決定表で集合を出す最少分隊人数。0なら従来と同じく前衛報告だけを待つ。")]
+        private int minimumRallyMembers;
+        private DecisionTableCommandDecider _commandTable;
+        public CommandDecisionInput? LastCommandInput => _commandTable?.LastInput;
+        public bool CommandDecisionTimedOut => _commandTable?.TimedOut == true;
+
         private readonly EncounterCommandSummary3D _commandSummary = new();
         private readonly List<CommandProposal> _commandProposals = new(1);
         private readonly Dictionary<ActorRef, ActorRef> _squadAssignments = new();
@@ -56,7 +64,8 @@ namespace Game.Runtime
                 || (enemyOpeningRallyReporter != null && _observation.HasCurrentReport(commander, enemyOpeningRallyReporter.Actor));
             SquadDecisionView view = new(_observedAttempt, _openingEnemyRallyAttempt, _openingEnemyRallyCommander,
                 commander, _orders.ContainsKey(faction), hasRequiredReport,
-                GetCommandSquad(faction, commander), _commandSummary.InfluenceFor(faction));
+                GetCommandSquad(faction, commander), _commandSummary.InfluenceFor(faction), _observation.Tick,
+                enemyOpeningRallyReporter != null ? enemyOpeningRallyReporter.Actor : default);
 
             if (!view.IsOpeningRallyPending)
             {
@@ -65,7 +74,15 @@ namespace Game.Runtime
             }
 
             _commandProposals.Clear();
-            RuleCommandDecider.Instance.Decide(in view, _commandProposals);
+            ICommandDecider decider = RuleCommandDecider.Instance;
+            if (useDecisionTable)
+            {
+                _commandTable ??= new DecisionTableCommandDecider();
+                _commandTable.MinimumMembers = Mathf.Max(0, minimumRallyMembers);
+                decider = _commandTable;
+            }
+            else { _commandTable = null; }
+            decider.Decide(in view, _commandProposals);
             foreach (CommandProposal proposal in _commandProposals)
             {
                 if (!MultiLockTargeting3D.TryGetActor(proposal.Source, out CharacterActor3D source)

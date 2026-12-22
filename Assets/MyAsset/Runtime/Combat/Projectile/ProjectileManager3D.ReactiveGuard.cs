@@ -28,7 +28,7 @@ namespace Game.Runtime
             {
                 foreach (Shot shot in _nearby)
                 {
-                    if (!CanSimulate(shot) || shot.delay > 0f || shot.groundImpact.HasValue
+                    if (!CanSimulate(shot) || shot.IsWaiting || shot.magicType != MagicType.Attack || shot.groundImpact.HasValue
                         || shot.profile.moveType != BulletMoveType.Straight || shot.profile.acceleration != 0f
                         || (shot.attack.feature & AttackFeature.Unguardable) != 0
                         || !AttackTargetRules.CanAffect(shot.context.Owner, shot.context.Belong,

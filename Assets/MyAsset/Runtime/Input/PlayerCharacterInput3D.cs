@@ -102,7 +102,11 @@ namespace Game.Runtime
         {
             InputSystem.onActionChange -= OnActionChange;
             BindActions(null);
-            if (_motor != null) { _motor.FinishPlayerJump(); }
+            if (_motor != null)
+            {
+                _motor.CancelAerialAttack();
+                _motor.FinishPlayerJump();
+            }
         }
 
         private void OnApplicationFocus(bool focused)
@@ -401,7 +405,13 @@ namespace Game.Runtime
         private void BeginQueuedAttack(GameActionRuntime runtime, AttackInfo attack, InputAction action,
             ButtonControl button, bool released, bool requiresGuard)
         {
-            if (!runtime.ExecutePlayerAttack3D(_actor, attack, button != null, out long instance)
+            ActionVariant airborne = requiresGuard ? ActionVariant.Default
+                : action == _heavyAttack ? ActionVariant.Diving
+                : action == _attack ? ActionVariant.Aerial : ActionVariant.Default;
+            // 同じ跳躍中に初段を繰り返して滞空を延長できない。連撃の次段は ContinueLightCombo が受け付ける。
+            if (airborne == ActionVariant.Aerial && attack.attack3D.shape == AttackShape3D.Melee
+                && _motor.HasUsedAerialLight(_actor.Actor)) { return; }
+            if (!runtime.ExecutePlayerAttack3D(_actor, attack, button != null, out long instance, airborne)
                 || !runtime.Execution.TryGetInstance(instance, out ActionExecution execution)) { return; }
             TrackDodgeSource(runtime, instance);
             if (requiresGuard && action == _heavyAttack)
@@ -568,7 +578,14 @@ namespace Game.Runtime
             }
             else if (_actor != null)
             {
-                jumpAccepted = _motor.SimulatePlayerStep(moveDirection, jumpRequested, deltaTime, _actor, actionsRuntime);
+                bool sprint = IsSprintHeld();
+                jumpAccepted = _motor.SimulatePlayerStep(moveDirection, jumpRequested, deltaTime, _actor, actionsRuntime, sprint);
+                // 消耗後に押し続けても回復と疾走を1歩ずつ繰り返さない。
+                if (sprint && _actor != null && _dodgePressOwner.IsValid && _actor.Actor == _dodgePressOwner
+                    && GameManager.Data.GetResources(_dodgePressOwner.Hash).currentStamina <= 0f)
+                {
+                    _dodgePressOwner = default;
+                }
             }
             else
             {

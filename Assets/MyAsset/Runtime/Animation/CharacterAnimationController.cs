@@ -32,6 +32,7 @@ namespace Game.Runtime
         private CharacterActor3D _spatialOwner;
         private bool _isInitialized;
         private bool _started;
+        private bool _rebindOnEnable;
         private PlayableGraph _graph;
         private AnimationPlayableOutput _output;
         private AnimationClipPlayable _deathPose;
@@ -59,6 +60,11 @@ namespace Game.Runtime
 
         private void OnEnable()
         {
+            if (_rebindOnEnable)
+            {
+                _rebindOnEnable = false;
+                if (_animator.isActiveAndEnabled && _animator.runtimeAnimatorController != null) { _animator.Rebind(); }
+            }
             if (_started) { GameLoop.RegisterFrame(this); }
         }
 
@@ -100,6 +106,13 @@ namespace Game.Runtime
             _spatialActor = default;
             _isInitialized = false;
             _ownerHash = 0;
+        }
+
+        internal void ResetForReuse()
+        {
+            // パラメータ、未消費トリガー、購読者は前の個体だけに属する。
+            _bridge = new AnimationBridge();
+            _rebindOnEnable = true;
         }
 
         public void SetExecutionState(AnimationStateData state)

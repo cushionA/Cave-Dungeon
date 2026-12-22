@@ -196,6 +196,10 @@ namespace Game.Runtime
             }
 
             DamageResult result = resolution.result;
+            // 発症させた最初の一撃は誤爆に含めない。発射済みの弾は発射時の所属で判定する。
+            bool friendlyHit = result.totalDamage > 0 && !result.isKill && data.GetFlags(hash).IsConfusedEnemy
+                && AttackTargetRules.GetRelation(attack.attackContext.Belong, CharacterBelong.Ally,
+                    attack.attackContext.Owner == targetRef) == AttackTargetRelation.Friendly;
             result.attackerRef = attack.attackContext.Owner;
             result.defenderRef = targetRef;
             if (result.totalDamage > 0 && !result.isKill)
@@ -224,6 +228,11 @@ namespace Game.Runtime
             {
                 result.appliedEffect = GameManager.StatusEffects.ApplyApplications(
                     attack.attackContext, hash, result.guardResult, guardStatusCut);
+                if (friendlyHit && _character != null && _character.Definition != null)
+                {
+                    GameManager.StatusEffects.RecordConfusionFriendlyDamage(targetRef, result.totalDamage,
+                        _character.Definition.confusionBreakDamage);
+                }
             }
             GameEvents events = GameManager.Events;
             if (events != null)

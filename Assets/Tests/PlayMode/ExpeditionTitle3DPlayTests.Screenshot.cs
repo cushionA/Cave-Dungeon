@@ -1,0 +1,72 @@
+#if UNITY_EDITOR
+using System.Collections;
+using Game.Core;
+using Game.Runtime;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
+
+namespace Game.Tests.PlayMode
+{
+    public sealed partial class ExpeditionTitle3DPlayTests
+    {
+        [UnityTest]
+        public IEnumerator Title_Screenshot_RendersTheExpeditionWhenUsingTheSavePoint()
+        {
+            if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
+                Assert.Ignore("描画デバイスを使用できる PlayMode で確認してください。");
+            yield return LoadTitle();
+            Submit(Slot(0));
+            yield return WaitFor(WorldStarted, "The expedition should start.");
+            yield return null;
+
+            Scene world = SceneManager.GetActiveScene();
+            CharacterActor3D knight = Find<CharacterActor3D>(world, "[PLACEHOLDER] Knight");
+            ExpeditionSavePoint3D point = Find<ExpeditionSavePoint3D>(world, "[PLACEHOLDER] Expedition save point");
+            knight.transform.position = point.transform.Find("Resume anchor").position;
+            Physics.SyncTransforms();
+            Assert.IsTrue(point.TrySaveCurrentSlot());
+            byte[] pixels = ExpeditionLaunch.ReadSlotSummary(_store, 0, _ => true).Screenshot;
+            Assert.That(pixels, Has.Length.EqualTo(160 * 90 * 3));
+            Assert.That(System.Array.Exists(pixels, value => value != pixels[0]), Is.True, "Expected a view of the expedition.");
+            Assert.IsTrue(point.TryAutosaveCurrentSlot(knight.Actor));
+            yield return UnloadWorld();
+            yield return LoadTitle();
+            Assert.That(Slot(0).parent.Q<Image>("expedition-preview-0"), Is.Not.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator Title_Screenshot_ListsOnlyTheSavedImageAndReleasesItWhenHidden()
+        {
+            using (GameManagerCore source = new GameManagerCore())
+            {
+                source.Saves.SetActiveSlot(1);
+                CharacterVitals vitals = new CharacterVitals { currentHp = 30, maxHp = 30, maxMp = 12, maxStamina = 20f };
+                byte[] pixels = new byte[160 * 90 * 3];
+                pixels[0] = 255;
+                Assert.IsTrue(ExpeditionCheckpoint.TrySaveCurrentSlot(source.Saves, _store, k_Mock, k_Point, vitals,
+                    out _, null, null, pixels));
+            }
+
+            yield return LoadTitle();
+            Image image = Slot(1).parent.Q<Image>("expedition-preview-1");
+            Assert.That(image, Is.Not.Null);
+            Assert.That(Slot(0).parent.Q<Image>(), Is.Null);
+            Assert.That(Slot(1).parent.Q<Label>().text, Does.Contain("坑道の入口"));
+            Assert.That(Slot(1).enabledInHierarchy, Is.True);
+            Texture texture = image.image;
+            Assert.That(texture.width, Is.EqualTo(160));
+            Assert.That(texture.height, Is.EqualTo(90));
+
+            ExpeditionTitle3D title = Find<ExpeditionTitle3D>(_title, "Expedition title");
+            title.enabled = false;
+            yield return null;
+            Assert.IsTrue(texture == null);
+            title.enabled = true;
+            yield return WaitFor(() => Slot(1)?.parent.Q<Image>("expedition-preview-1") != null, "Preview should be rebuilt.");
+        }
+    }
+}
+#endif

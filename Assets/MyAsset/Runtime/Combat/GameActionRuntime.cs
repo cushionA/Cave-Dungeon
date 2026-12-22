@@ -44,6 +44,7 @@ namespace Game.Runtime
         private readonly IDisposable _requested;
         private readonly IDisposable _death;
         private readonly IDisposable _deathPose;
+        private readonly IDisposable _factionChange;
         private readonly Dictionary<int, AnimationClip> _castPoses = new();
 
         public ActionExecutionSystem Execution { get; }
@@ -55,6 +56,7 @@ namespace Game.Runtime
             Execution = execution;
             _catalog = new ActionCatalog(execution);
             Execution.Changed += HandleExecution;
+            _factionChange = events.OnCombatFactionChanged.Subscribe(InterruptOffenseOnFactionChange);
             _requested = events.OnActionRequested.Subscribe(request => Execution.Queue(request));
             _death = events.OnCharacterDeath.Subscribe(death => StopActor(death.deadHash));
             _deathPose = events.OnCharacterDeathResolved.Subscribe(death =>
@@ -74,6 +76,21 @@ namespace Game.Runtime
                     Execution.Signal(hit.result.actionInstanceId, ActionSignalKind.HitConfirmed);
                 }
             });
+        }
+
+        private void InterruptOffenseOnFactionChange(ActorRef owner)
+        {
+            // 旧陣営の構え・持続判定だけを打ち切る。被弾反応と発射済みの弾はそのまま進める。
+            using UnityEngine.Pool.PooledObject<List<ActionExecution>> lease =
+                UnityEngine.Pool.ListPool<ActionExecution>.Get(out List<ActionExecution> active);
+            Execution.CopyActive(owner.Hash, active);
+            foreach (ActionExecution action in active)
+            {
+                if (action.ownerRef == owner && _combat.ContainsKey(action.instanceId))
+                {
+                    Execution.Cancel(action.instanceId, force: true);
+                }
+            }
         }
 
         public int RegisterDefinition(ActionDefinition definition) => _catalog.Register(definition);
@@ -110,7 +127,7 @@ namespace Game.Runtime
             return Execution.TryCompleteAndContinue(source.instanceId, new ActionRequest
             {
                 ownerHash = owner, ownerRef = source.ownerRef,
-                definitionId = _catalog.RegisterLandingRecovery(source.definitionId), sourceInstanceId = source.instanceId,
+                definitionId = _catalog.RegisterLandingRecovery(source.definitionId, source.ownerRef), sourceInstanceId = source.instanceId,
                 groupId = groupId, direction = source.direction, speedMultiplier = 1f,
                 chargeMultiplier = source.chargeMultiplier,
             }, out recoveryInstanceId, out _);
@@ -550,6 +567,7 @@ namespace Game.Runtime
             _registered.Dispose(); _removed.Dispose(); _damage.Dispose(); _requested.Dispose(); _death.Dispose(); _deathPose.Dispose();
             _castPoses.Clear();
             Execution.Changed -= HandleExecution;
+            _factionChange.Dispose();
             foreach (int owner in _owners)
             {
                 if (_data.GetManaged(owner) is CharacterActor3D actor && actor != null) { actor.ReleaseAnimation(); }

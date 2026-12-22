@@ -8,9 +8,11 @@ namespace Game.Core
     {
         private ChallengeDefinition _definition;
         private int _playerHash;
+        // 固定更新ごとの丸め誤差で、ちょうど金・銀の基準を満たした試行を落とさない。
+        private double _elapsedTime;
 
         public ChallengeState State { get; private set; }
-        public float ElapsedTime { get; private set; }
+        public float ElapsedTime => (float)_elapsedTime;
         public int CurrentWave { get; private set; }
         public int DeathCount { get; private set; }
         public int BossesDefeated { get; private set; }
@@ -37,7 +39,7 @@ namespace Game.Core
         {
             _definition = definition;
             State = ChallengeState.Running;
-            ElapsedTime = 0f;
+            _elapsedTime = 0d;
             CurrentWave = 0;
             DeathCount = 0;
             BossesDefeated = 0;
@@ -55,7 +57,7 @@ namespace Game.Core
                 return;
             }
 
-            ElapsedTime += deltaTime;
+            _elapsedTime += deltaTime;
 
             if (_definition.TimeLimit > 0f && ElapsedTime >= _definition.TimeLimit)
             {

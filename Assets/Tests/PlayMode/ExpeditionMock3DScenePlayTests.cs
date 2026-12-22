@@ -269,72 +269,6 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator AuthoredSentinel_OnSecondPlaythrough_UnlocksEngineerForDeployment()
-        {
-            const string species = "goblin-engineer";
-            const int slot = 1;
-            yield return LoadMock(makeActive: true);
-            GameManager.Saves.SetActiveSlot(slot);
-            var store = new SaveDataStore(_saveDirectory);
-            var selection = new[] { new ExpeditionSquad.Selection(species, 1) };
-
-            Assert.That(GameManager.Playthrough.CycleNumber, Is.EqualTo(1));
-            Assert.IsFalse(store.HasSlotFile(slot));
-            Assert.IsFalse(GameManager.ExpeditionAid.IsUnlocked(species));
-            yield return ReachAndDefeatSentinel();
-            Assert.IsFalse(GameManager.ExpeditionAid.IsUnlocked(species));
-            ExpeditionSquad squad = GameManager.GetSubManager<ExpeditionSquadManager>().Squad;
-            Assert.IsFalse(squad.TryConfirm(selection));
-
-            Scene firstCycle = _mock;
-            void UseRestartedMock(Scene scene, LoadSceneMode mode)
-            {
-                if (scene.path != k_Mock || mode != LoadSceneMode.Single) { return; }
-                _mock = scene;
-                ExpeditionEvent3DScenePlayTests.UseSaveStore(scene, store);
-            }
-
-            UIDocument cycleDocument = Find<UIDocument>("Expedition next playthrough");
-            VisualElement cycleUi = cycleDocument.rootVisualElement;
-            Assert.That(cycleUi.Q<Button>("next-cycle-open").style.display.value, Is.EqualTo(DisplayStyle.Flex));
-            SceneManager.sceneLoaded += UseRestartedMock;
-            try
-            {
-                Submit(cycleUi, "next-cycle-open");
-                Assert.That(cycleUi.Q<Button>("next-cycle-confirm").style.display.value, Is.EqualTo(DisplayStyle.Flex));
-                Submit(cycleUi, "next-cycle-confirm");
-                float deadline = Time.realtimeSinceStartup + 10f;
-                while (_mock == firstCycle && Time.realtimeSinceStartup < deadline) { yield return null; }
-                Assert.AreNotEqual(firstCycle, _mock, "Confirmation must reopen the authored expedition.");
-            }
-            finally { SceneManager.sceneLoaded -= UseRestartedMock; }
-
-            yield return new WaitForFixedUpdate();
-            Assert.That(SceneManager.GetActiveScene(), Is.EqualTo(_mock));
-            Assert.That(GameManager.Playthrough.CycleNumber, Is.EqualTo(2));
-            Assert.That(GameManager.Saves.ActiveSlotIndex, Is.EqualTo(slot));
-            SaveSlotData saved = store.ReadFromDisk(slot);
-            Assert.IsNotNull(saved);
-            Assert.AreEqual(2, saved.entries[GameManager.Playthrough.SaveId]);
-            Assert.IsFalse(GameManager.ExpeditionAid.IsUnlocked(species));
-
-            yield return ReachAndDefeatSentinel();
-            Assert.IsTrue(GameManager.ExpeditionAid.IsUnlocked(species));
-            squad = GameManager.GetSubManager<ExpeditionSquadManager>().Squad;
-            Assert.That(squad.GetUnlockedSpecies().Select(candidate => candidate.SpeciesId), Does.Contain(species));
-            Assert.IsTrue(squad.TryConfirm(selection));
-
-            ExpeditionSummonDeployment3D deployment = Find<ExpeditionSummonDeployment3D>("[PLACEHOLDER] Expedition sister");
-            Assert.IsTrue(deployment.TryDeployConfirmed());
-            var summons = new List<ExpeditionSummonDeployment3D.DeployedSummon>();
-            deployment.CopyActiveSummons(summons);
-            ExpeditionSummonDeployment3D.DeployedSummon summon = summons.Single();
-            Assert.That(summon.SpeciesId, Is.EqualTo(species));
-            Assert.IsFalse(summon.IsReinforcement);
-            Assert.IsTrue(GameManager.Actors.IsCurrent(summon.Actor));
-        }
-
-        [UnityTest]
         public IEnumerator AuthoredExpedition_EquipmentTableAndSurveyLeadToPlayerGrowth()
         {
             yield return LoadMock();
@@ -551,6 +485,16 @@ namespace Game.Tests.PlayMode
             Assert.That(inventory.GetCount(4213, ItemCategory.Core), Is.EqualTo(1));
             Assert.That(inventory.GetCount(4223, ItemCategory.PlayerMagic), Is.EqualTo(1));
             Assert.That(inventory.GetCount(4231, ItemCategory.Shield), Is.EqualTo(1));
+            Assert.AreEqual(0, inventory.GetCount(4224, ItemCategory.PlayerMagic));
+            Assert.IsTrue(marker.activeInHierarchy);
+            Assert.AreEqual(1, inventory.Remove(filler, 1));
+            yield return HoldPickupKey(keyboard);
+            Assert.AreEqual(1, inventory.GetCount(4224, ItemCategory.PlayerMagic));
+            Assert.AreEqual(0, inventory.GetCount(4232, ItemCategory.Shield));
+            Assert.IsTrue(marker.activeInHierarchy);
+            Assert.AreEqual(1, inventory.Remove(filler, 1));
+            yield return HoldPickupKey(keyboard);
+            Assert.AreEqual(1, inventory.GetCount(4232, ItemCategory.Shield));
             Assert.IsFalse(marker.activeInHierarchy);
         }
 
@@ -579,6 +523,8 @@ namespace Game.Tests.PlayMode
                 new ItemEntry { itemId = 4213, category = ItemCategory.Core, count = 1, maxStack = 1 },
                 new ItemEntry { itemId = 4223, category = ItemCategory.PlayerMagic, count = 1, maxStack = 1 },
                 new ItemEntry { itemId = 4231, category = ItemCategory.Shield, count = 1, maxStack = 1 },
+                new ItemEntry { itemId = 4224, category = ItemCategory.PlayerMagic, count = 1, maxStack = 1 },
+                new ItemEntry { itemId = 4232, category = ItemCategory.Shield, count = 1, maxStack = 1 },
             };
             var potion = new ItemEntry { itemId = 4101, category = ItemCategory.Consumable, count = 2, maxStack = 99 };
             InventoryManager inventory = GameManager.Inventory;
@@ -889,6 +835,75 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator AuthoredSupplyChest_ExistingSlotKeepsSelectionsAndOnlyCollectsNewItemsOnce()
+        {
+            yield return LoadMock();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
+            PlayerCombatLoadout3D loadout = knight.GetComponent<PlayerCombatLoadout3D>();
+            NpcInteraction3D chest = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition supply chest");
+            InventoryManager inventory = GameManager.Inventory;
+            const string placement = "expedition.mock.supply-chest";
+
+            // 追加前の枠では初期配布と旧4品の受領が完了しており、惑わしのコアは未所持。
+            Assert.IsTrue(GameManager.CombatLoadout.IsInitialized);
+            Assert.AreEqual(1, inventory.Remove(4214, 1));
+            ItemEntry potion = new ItemEntry { itemId = 4101, category = ItemCategory.Consumable, count = 2, maxStack = 99 };
+            Assert.AreEqual(2, GameManager.WorldItems.Collect(placement, potion));
+            Assert.IsTrue(ShopLogic.TrySell(GameManager.Currency, inventory, 4101, ItemCategory.Consumable, 10));
+            int remainingPotions = inventory.GetConsumableCount(4101);
+            foreach (ItemEntry item in new[]
+            {
+                new ItemEntry { itemId = 4213, category = ItemCategory.Core, count = 1, maxStack = 1 },
+                new ItemEntry { itemId = 4223, category = ItemCategory.PlayerMagic, count = 1, maxStack = 1 },
+                new ItemEntry { itemId = 4231, category = ItemCategory.Shield, count = 1, maxStack = 1 },
+            })
+            {
+                Assert.AreEqual(1, GameManager.WorldItems.Collect(placement, item));
+            }
+            Assert.IsTrue(loadout.TryEquipWeapon(4202));
+            Assert.IsTrue(loadout.TryEquipCore(4213));
+            Assert.IsTrue(loadout.TryEquipShield(4231));
+            Assert.IsTrue(loadout.TryAssignSpell(1, 4223));
+            Assert.IsTrue(loadout.TrySelectSpellSlot(1));
+            Assert.IsNotNull(GameManager.Saves.Save(0));
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            CheckSelection();
+            Assert.IsFalse(loadout.OwnsCore(4214));
+            Assert.IsFalse(loadout.OwnsSpell(4224));
+            Assert.IsFalse(loadout.OwnsShield(4232));
+            yield return WalkNear(knight, chest.transform.position);
+            Assert.IsTrue(chest.TryInteract(knight));
+            Assert.IsTrue(loadout.OwnsCore(4214));
+            Assert.IsTrue(loadout.OwnsSpell(4224));
+            Assert.IsTrue(loadout.OwnsShield(4232));
+            Assert.IsFalse(ShopLogic.TrySell(GameManager.Currency, inventory, 4214, ItemCategory.Core, 10));
+            CheckSelection();
+            Assert.IsFalse(chest.TryInteract(knight));
+
+            Assert.IsNotNull(GameManager.Saves.Save(0));
+            Assert.IsTrue(GameManager.Saves.Load(0));
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            yield return WalkNear(knight, chest.transform.position);
+            Assert.IsFalse(chest.TryInteract(knight));
+            Assert.AreEqual(1, inventory.GetCount(4214, ItemCategory.Core));
+            Assert.AreEqual(1, inventory.GetCount(4224, ItemCategory.PlayerMagic));
+            Assert.AreEqual(1, inventory.GetCount(4232, ItemCategory.Shield));
+            CheckSelection();
+
+            void CheckSelection()
+            {
+                Assert.AreEqual(4202, loadout.CurrentWeaponId);
+                Assert.AreEqual(4213, loadout.CurrentCoreId);
+                Assert.AreEqual(4231, loadout.CurrentShieldId);
+                Assert.AreEqual(1, loadout.ActiveSpellSlot);
+                Assert.AreEqual(4223, loadout.GetSpellId(1));
+                Assert.AreEqual(remainingPotions, inventory.GetConsumableCount(4101));
+            }
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredSupplyChest_WithAlreadyOwnedEquipment_RecordsEachRewardOnlyOnInteraction()
         {
             yield return LoadMock();
@@ -906,6 +921,8 @@ namespace Game.Tests.PlayMode
                 new ItemEntry { itemId = 4213, category = ItemCategory.Core, count = 1, maxStack = 1 },
                 new ItemEntry { itemId = 4223, category = ItemCategory.PlayerMagic, count = 1, maxStack = 1 },
                 new ItemEntry { itemId = 4231, category = ItemCategory.Shield, count = 1, maxStack = 1 },
+                new ItemEntry { itemId = 4224, category = ItemCategory.PlayerMagic, count = 1, maxStack = 1 },
+                new ItemEntry { itemId = 4232, category = ItemCategory.Shield, count = 1, maxStack = 1 },
             };
             var potion = new ItemEntry { itemId = 4101, category = ItemCategory.Consumable, count = 2, maxStack = 99 };
             InventoryManager inventory = GameManager.Inventory;
@@ -926,7 +943,12 @@ namespace Game.Tests.PlayMode
             {
                 Assert.That(GameManager.WorldItems.GetRemaining(placement, item), Is.EqualTo(1));
             }
+            ItemEntry starter = new ItemEntry { itemId = 4214, category = ItemCategory.Core, count = 1, maxStack = 1 };
+            Assert.AreEqual(1, inventory.GetCount(starter.itemId, starter.category));
+            Assert.AreEqual(1, GameManager.WorldItems.GetRemaining(placement, starter));
             Assert.IsTrue(chest.TryInteract(knight), "所持済みの装備を同じ個数のまま受領済みにする");
+            Assert.AreEqual(1, inventory.GetCount(starter.itemId, starter.category));
+            Assert.AreEqual(0, GameManager.WorldItems.GetRemaining(placement, starter));
             foreach (ItemEntry item in equipment)
             {
                 Assert.That(inventory.GetCount(item.itemId, item.category), Is.EqualTo(1));
@@ -992,6 +1014,15 @@ namespace Game.Tests.PlayMode
             Assert.AreSame(shield, GameManager.Equipment.GetHolder(owner).Shield);
             Assert.IsNotNull(saves.Save(0));
 
+            Assert.IsTrue(loadout.OwnsShield(4232));
+            Submit(root, "loadout-shield-4232");
+            Assert.AreEqual(4232, loadout.CurrentShieldId);
+            Assert.AreEqual(4f, GameManager.Data.GetEquipmentStatus(owner).totalWeight);
+            Assert.AreEqual("踏み込み斬り", loadout.ResolveTechnique(knight.Actor).attackName);
+            string info = ExpeditionEquipmentDescription.FromLoadout(loadout, ItemCategory.Shield, 4232);
+            StringAssert.Contains("武器技を優先", info);
+            StringAssert.Contains("受け値 2", info);
+            StringAssert.Contains("物理 60%", info);
             Submit(root, "loadout-shield-clear");
             Assert.IsNull(GameManager.Equipment.GetHolder(owner).Shield);
             Assert.That(shieldVisual.activeSelf, Is.False);
@@ -1031,6 +1062,7 @@ namespace Game.Tests.PlayMode
             Assert.IsFalse(loadout.OwnsWeapon(4203));
             Assert.IsFalse(loadout.OwnsCore(4213));
             Assert.IsFalse(loadout.OwnsSpell(4223));
+            Assert.IsFalse(loadout.OwnsSpell(4224));
 
             NpcInteraction3D[] interactions = _mock.GetRootGameObjects()
                 .SelectMany(root => root.GetComponentsInChildren<NpcInteraction3D>(true)).ToArray();
@@ -1058,6 +1090,12 @@ namespace Game.Tests.PlayMode
             Submit(root, "loadout-tab-magic");
             Submit(root, "loadout-magic-4223");
             Assert.That(loadout.GetSpellId(0), Is.EqualTo(4223));
+            Assert.IsTrue(loadout.OwnsSpell(4224));
+            Submit(root, "loadout-magic-slot-2");
+            Submit(root, "loadout-magic-4224");
+            Assert.AreEqual(4224, loadout.GetSpellId(2));
+            Assert.AreEqual(MagicType.Recover, loadout.FindSpell(4224).Attack.magicType);
+            StringAssert.Contains("HP 24", ExpeditionEquipmentDescription.FromLoadout(loadout, ItemCategory.PlayerMagic, 4224));
             Submit(root, "loadout-close");
         }
 

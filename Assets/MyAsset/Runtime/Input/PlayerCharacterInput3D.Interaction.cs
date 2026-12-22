@@ -2,6 +2,7 @@ using System;
 using Game.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Utilities;
 
 namespace Game.Runtime
 {
@@ -27,6 +28,7 @@ namespace Game.Runtime
                 _interactAction.canceled -= CancelInteractionPress;
             }
             _interactAction = action;
+            _lastBinding = null;
             if (_interactAction != null)
             {
                 _interactAction.started += BeginInteraction;
@@ -49,18 +51,50 @@ namespace Game.Runtime
             _heldInteractionOwner = owner;
         }
 
-        internal string LeverPrompt
+        private string _lastPrompt, _lastBinding, _guideText;
+
+        internal bool CanShowFieldGuide => isActiveAndEnabled && TryGetInteractionOwner(out _)
+            && GameManager.Saves != null && !GameManager.Saves.IsApplyingLoad;
+
+        internal string GetInteractionPrompt(out bool isLever)
         {
-            get
+            isLever = false;
+            if (!CanShowFieldGuide) { return null; }
+            // 長押し中に隣の台へ近づいても、確定先は押し始めた時の対象。
+            NpcInteraction3D target;
+            if (_heldInteractionOwner.IsValid)
             {
-                if (!isActiveAndEnabled || !TryGetInteractionOwner(out _) || GameManager.Saves == null
-                    || GameManager.Saves.IsApplyingLoad) { return null; }
-                // レバーが近くにある場合だけ、押し始めと同じ優先順で他の操作対象と比較する。
-                float distance = float.PositiveInfinity;
-                if (!Lever3D.TryFindInteraction(_actor, ref distance, out NpcInteraction3D lever)
-                    || FindInteractionTarget() != lever) { return null; }
-                return lever.InteractionPrompt;
+                if (!CanCompleteInteraction()) { return null; }
+                target = _heldInteractionTarget;
             }
+            else { target = FindInteractionTarget(); }
+            if (target == null) { return ExpeditionFlagState3D.NearbyHint(_actor); }
+            if (target.LockedHint is string reason) { return reason; }
+            string prompt = target.InteractionPrompt;
+            if (target.TryGetComponent(out Lever3D lever))
+            {
+                isLever = true;
+                if (!lever.IsReady) { return null; }
+                if (!lever.ShowControl) { return prompt; }
+            }
+
+            ReadOnlyArray<InputBinding> bindings = _interactAction.bindings;
+            InputBinding group = InputBinding.MaskByGroup(_playerInput.currentControlScheme == "Gamepad" ? "Gamepad" : "Keyboard&Mouse");
+            for (int i = 0; i < bindings.Count; i++)
+            {
+                InputBinding binding = bindings[i];
+                if (!group.Matches(binding) || string.IsNullOrEmpty(binding.effectivePath)) { continue; }
+                if (prompt != _lastPrompt || _lastBinding != binding.effectivePath)
+                {
+                    _lastPrompt = prompt;
+                    _lastBinding = binding.effectivePath;
+                    string key = _interactAction.GetBindingDisplayString(i, InputBinding.DisplayStringOptions.DontIncludeInteractions);
+                    bool held = string.Equals(_interactAction.interactions, "Hold", StringComparison.OrdinalIgnoreCase);
+                    _guideText = held ? $"{key} 長押し　{prompt}" : $"{key}　{prompt}";
+                }
+                return _guideText;
+            }
+            return prompt;
         }
 
         private NpcInteraction3D FindInteractionTarget()
@@ -102,16 +136,19 @@ namespace Game.Runtime
             return door != null && nearest.InteractionType == InteractionType.NpcDialog ? door : nearest;
         }
 
+        private bool CanCompleteInteraction()
+            => _heldInteractionTarget != null && IsInputSaveCurrent(_heldInteractionSave)
+                && TryGetInteractionOwner(out ActorRef owner) && owner == _heldInteractionOwner
+                && _heldInteractionTarget.TryGetDistanceSquared(_actor, out _);
+
         private void QueueInteraction(InputAction.CallbackContext context)
         {
-            if (_heldInteractionTarget == null || !IsInputSaveCurrent(_heldInteractionSave)
-                || !TryGetInteractionOwner(out ActorRef owner)
-                || owner != _heldInteractionOwner || !_heldInteractionTarget.TryGetDistanceSquared(_actor, out _))
+            if (!CanCompleteInteraction())
             {
                 return;
             }
             _pendingInteractionTarget = _heldInteractionTarget;
-            _pendingInteractionOwner = owner;
+            _pendingInteractionOwner = _heldInteractionOwner;
             _pendingInteractionSave = _heldInteractionSave;
         }
 

@@ -60,7 +60,7 @@ namespace Game.Runtime
         {
             definitionId = 0;
             if (owner == null || attack == null || !owner.IsAlive || owner.Body == null || !owner.Body.enabled
-                || GameManager.Projectiles3D == null) { return false; }
+                || GameManager.Projectiles3D == null || GameManager.Projectiles3D.IsLaunchingVolley(owner.Actor)) { return false; }
             ActorRef actor = owner.Actor;
             CharacterFlags flags = _data.GetFlags(actor.Hash);
             if (flags.IsVanished) { return false; }
@@ -76,7 +76,10 @@ namespace Game.Runtime
             }
             MagicDefinition magic = entry.CreateMagic();
             AttackTargetRelation relations = magic.targetPolicy.Resolve(magic.magicType);
-            if (magic.bulletCount != 1 || magic.groundImpactRange > 0f || magic.bulletProfile.explodeRadius > 0f
+            if (magic.magicType != MagicType.Attack || magic.bulletCount != 1
+                || magic.bulletProfile.hitLimit != 1
+                || magic.groundImpactRange > 0f || magic.bulletProfile.explodeRadius > 0f
+                || magic.additionalShots.Length != 0 || magic.bulletProfile.spawnAtTarget
                 || magic.bulletProfile.moveType != BulletMoveType.Straight
                 || (relations & AttackTargetRelation.Hostile) == 0) { return false; }
 

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a31e849ee876fbd44bab2624da13d674, type: 3}
+  m_Name: DrillTimeAttack3D
+  m_EditorClassIdentifier: Game.Core::Game.Core.ChallengeDefinition
+  challengeId: expedition.drill.time-attack
+  challengeName: "工兵訓練・突破戦"
+  description: "訓練相手を倒し、騎士がゴールに入る。"
+  challengeType: 1
+  timeLimit: 60
+  maxDeathCount: 0
+  bossIds: []
+  waveCount: 0
+  enemiesPerWave: 0
+  levelCap: 0
+  silverTimeThreshold: 35
+  goldTimeThreshold: 20
+  goldScoreThreshold: 1200
+  platinumScoreThreshold: 2400
+  currencyReward: 0
+  itemRewardId:

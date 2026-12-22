@@ -17,14 +17,17 @@ namespace Game.Core
             [SerializeField] private string speciesId;
             [Min(1)]
             [SerializeField] private int costPerUnit;
+            [SerializeField] private string displayName;
 
             public string SpeciesId => speciesId;
             public int CostPerUnit => costPerUnit;
+            public string DisplayName => string.IsNullOrWhiteSpace(displayName) ? speciesId : displayName;
 
-            public Species(string speciesId, int costPerUnit)
+            public Species(string speciesId, int costPerUnit, string displayName = null)
             {
                 this.speciesId = speciesId;
                 this.costPerUnit = costPerUnit;
+                this.displayName = displayName;
             }
         }
 

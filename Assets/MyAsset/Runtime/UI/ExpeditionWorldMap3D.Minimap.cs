@@ -15,6 +15,7 @@ namespace Game.Runtime
         /// <summary>ミニマップの一辺（px）。</summary>
         private const float k_MinimapSize = 160f;
         private const float k_MinimapMargin = 16f;
+        internal const float MinimapInset = k_MinimapSize + 2f * k_MinimapMargin;
         private const float k_MinimapBorder = 2f;
         private const float k_MinimapRadius = 6f;
         private const float k_KnightMarkSize = 12f;

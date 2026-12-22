@@ -5,8 +5,16 @@
 .expedition-boss { margin-top: 80px; display: none; color: rgb(255, 219, 187); -unity-font-style: bold; font-size: 19px; }
 
 .expedition-vitals { flex-direction: row; padding-left: 4px; padding-right: 4px; }
-.expedition-vitals > .unity-label { margin-left: 0; margin-right: 0; padding-left: 0; padding-right: 0; }
-.expedition-hp-bar { height: 5px; }
+.expedition-vitals > .unity-label { font-size: 16px; margin-left: 0; margin-right: 7px; padding-left: 0; padding-right: 0; }
+.expedition-hp-bar { height: 7px; }
+.expedition-resource-bar { height: 5px; }
+.expedition-resource-bar > .bar-fill { transform-origin: left center; transition-duration: 0s; }
+.expedition-party .hp-fill, .expedition-party .companion-hp-fill { background-color: rgb(232, 106, 88); }
+.expedition-party .mp-fill { background-color: rgb(99, 181, 239); }
+.expedition-party .stamina-fill { background-color: rgb(117, 214, 162); }
+#hud-knight-stamina-value { color: rgb(165, 241, 198); }
+#hud-sister-mp-value, #hud-knight-mp-value { color: rgb(162, 216, 255); }
+#hud-sister { margin-top: 5px; }
 .expedition-hp-bar > .bar-fill { transform-origin: left center; transition-property: scale; }
 
 .expedition-prompt { position: absolute; bottom: 20%; left: 0; right: 0; align-items: center; }
@@ -43,5 +51,18 @@
     color: rgb(255, 228, 190);
     font-size: 16px;
     -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+#hud-mine-guide {
+    display: none;
+    max-width: 76%;
+    white-space: normal;
+    padding: 9px 24px;
+    border-left-width: 3px;
+    border-left-color: rgb(212, 177, 104);
+    background-color: rgba(12, 21, 31, 0.90);
+    color: rgb(255, 239, 207);
+    font-size: 23px;
     -unity-text-align: middle-center;
 }

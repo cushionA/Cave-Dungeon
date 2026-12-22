@@ -115,6 +115,10 @@ namespace Game.Tests.PlayMode
             var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
             var input = knight.GetComponent<PlayerInput>();
             input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+            // 壁に沿って上下する自動補正とは分け、通常の追従距離でマウスだけを調べる。
+            PlaceKnight(knight, new Vector3(0, .04f, -8));
+            yield return new WaitForSeconds(.5f);
+            Assert.Greater(knight.transform.position.z - input.camera.transform.position.z, 3.1f);
             yield return new WaitForFixedUpdate();
             yield return null;
             var view = input.camera.transform;
@@ -130,6 +134,8 @@ namespace Game.Tests.PlayMode
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.LeftAlt));
             InputSystem.QueueDeltaStateEvent(mouse.delta, new Vector2(-120, 45));
             InputSystem.Update();
+            Assert.AreEqual(Vector2.zero, knight.GetComponent<PlayerCharacterInput3D>().ReadCameraLook(out bool capture));
+            Assert.IsFalse(capture);
             yield return null;
             yield return null;
             Assert.Less(Quaternion.Angle(view.rotation, frozen), .1f);

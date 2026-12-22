@@ -99,7 +99,8 @@ namespace Game.Core
                     Debug.LogError($"[SaveDataStore] 一時ファイル書き込みに失敗しました (slot={slotData.slotIndex}, path='{tempPath}'): {ex.Message}");
                     return false;
                 }
-                try { ReplacePreparedFile(tempPath, filePath, backupPath); }
+                bool replaced;
+                try { replaced = ReplacePreparedFile(tempPath, filePath, backupPath); }
                 catch (Exception ex)
                 {
                     Debug.LogError($"[SaveDataStore] アトミック置換に失敗しました (slot={slotData.slotIndex}, temp='{tempPath}', dest='{filePath}'): {ex.Message}");
@@ -107,14 +108,17 @@ namespace Game.Core
                     return false;
                 }
                 RecordSlotMutation(filePath);
+                CommitScreenshot(filePath, replaced, ScreenshotKey(fileJson), slotData.pendingScreenshot);
+                slotData.pendingScreenshot = null;
                 return true;
             }
         }
 
-        private static void ReplacePreparedFile(string tempPath, string filePath, string backupPath)
+        private static bool ReplacePreparedFile(string tempPath, string filePath, string backupPath)
         {
-            if (File.Exists(filePath)) { File.Replace(tempPath, filePath, backupPath); }
-            else { File.Move(tempPath, filePath); }
+            if (!File.Exists(filePath)) { File.Move(tempPath, filePath); return false; }
+            File.Replace(tempPath, filePath, backupPath);
+            return true;
         }
 
         private string SerializeSlot(SaveSlotData slotData)
@@ -218,6 +222,8 @@ namespace Game.Core
                 if (File.Exists(filePath)) { File.Delete(filePath); }
                 string backupPath = GetBackupFilePath(slotIndex);
                 if (File.Exists(backupPath)) { File.Delete(backupPath); }
+                DeleteScreenshot(filePath);
+                DeleteScreenshot(backupPath);
             }
         }
 

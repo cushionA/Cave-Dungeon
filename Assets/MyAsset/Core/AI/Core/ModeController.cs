@@ -24,7 +24,7 @@ namespace Game.Core
     {
         private readonly ModeArbiter _arbiter = new ModeArbiter();
         private readonly RuleModeDecider _ruleDecider = new RuleModeDecider();
-        private readonly IModeDecider _decider;
+        private IModeDecider _decider;
         private readonly JudgmentLoop _judgmentLoop;
         private AIMode[] _modes = Array.Empty<AIMode>();
         private AICompiledMode[] _compiledModes = Array.Empty<AICompiledMode>();
@@ -33,6 +33,7 @@ namespace Game.Core
         private ushort[] _modeIds = Array.Empty<ushort>();
         private ushort _lastModeId;
         private ushort _reclaimCursor;
+        private uint _configuration;
 
         /// <summary>
         /// 一度割り当てた実行時IDを戦術から外れた後も覚え、同じモードに戻したときに同じIDを使う。
@@ -55,6 +56,15 @@ namespace Game.Core
         {
             _judgmentLoop = judgmentLoop;
             _decider = decider ?? _ruleDecider;
+        }
+
+        public void SetDecider(IModeDecider decider)
+        {
+            IModeDecider selected = decider ?? _ruleDecider;
+            if (ReferenceEquals(_decider, selected)) { return; }
+            _decider = selected;
+            _configuration++;
+            _arbiter.Withdraw(ModeProposalSource.Autonomous);
         }
 
         /// <summary>戦術を取り込み、古い提案を破棄する。既定では先頭のモードから開始する。</summary>
@@ -92,6 +102,7 @@ namespace Game.Core
             _modeIdByKey = modeIdByKey;
             _indexByModeId = indexByModeId;
             _ruleDecider.Configure(transitionRules, _modeIds);
+            _configuration++;
             _judgmentLoop.TransitionsRequireNearbyHostileProjectileCount = _ruleDecider.RequiresNearbyHostileProjectileCount;
 
             if (_modeIds.Length == 0)
@@ -130,11 +141,12 @@ namespace Game.Core
         public bool TryGetPendingMode(int tick, out ModeProposal proposal) => _arbiter.TryGetPendingMode(tick, out proposal);
 
         public bool TryProposeAutonomous(int ownerHash, int targetHash, AIObservationContext observation, int tick,
-            out ModeProposal proposal)
+            out ModeProposal proposal, long attempt = 0)
         {
             if (observation != null)
             {
-                ModeDecisionView view = new ModeDecisionView(observation, _modeIds, State, ownerHash, targetHash, tick);
+                ModeDecisionView view = new ModeDecisionView(observation, _modeIds, State, ownerHash, targetHash, tick,
+                    attempt, _configuration, _ruleDecider.Transitions);
                 if (_decider.TryPropose(view, out proposal) && proposal.Source == ModeProposalSource.Autonomous) { return true; }
             }
             proposal = default;

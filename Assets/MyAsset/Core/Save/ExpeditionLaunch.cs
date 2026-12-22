@@ -20,6 +20,7 @@ namespace Game.Core
             CycleNumber = cycleNumber;
             Timestamp = timestamp;
             PlayTimeSeconds = playTimeSeconds;
+            Screenshot = null;
         }
 
         public ExpeditionSlotStatus Status { get; }
@@ -33,6 +34,15 @@ namespace Game.Core
         [System.ComponentModel.DefaultValue(-1L)]
         [Newtonsoft.Json.JsonProperty(DefaultValueHandling = Newtonsoft.Json.DefaultValueHandling.Populate)]
         public long PlayTimeSeconds { get; }
+
+        [Newtonsoft.Json.JsonIgnore] public byte[] Screenshot { get; }
+
+        internal ExpeditionSlotSummary(ExpeditionSlotSummary summary, byte[] screenshot)
+            : this(summary.Status, summary.SlotIndex, summary.ScenePath, summary.SavePointId, summary.CycleNumber,
+                summary.Timestamp, summary.PlayTimeSeconds)
+        {
+            Screenshot = screenshot;
+        }
     }
 
     /// <summary>タイトルから再開するために検証した保存先とスロット。</summary>

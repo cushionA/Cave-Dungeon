@@ -121,6 +121,8 @@ namespace Game.Runtime
 
         internal void ResetMotion()
         {
+            CancelAerialAttack();
+            _aerialLightOwner = default;
             Ground = default;
             _wallFromMove = null;
             _lastKickedWall = null;
@@ -234,11 +236,13 @@ namespace Game.Runtime
         }
 
         internal bool SimulatePlayerStep(Vector3 movement, bool jumpPressed, float deltaTime,
-            CharacterActor3D player, GameActionRuntime actions)
-            => Simulate(movement, jumpPressed, deltaTime, oncePerFixedStep: true, player: player, actions: actions);
+            CharacterActor3D player, GameActionRuntime actions, bool sprintHeld = false)
+            => Simulate(movement, jumpPressed, deltaTime, oncePerFixedStep: true, player: player, actions: actions,
+                sprintHeld: sprintHeld);
 
         internal void FinishPlayerJump()
         {
+            _runUp = default;
             _playerJumpFinishRevision++;
             (GameActionRuntime runtime, ActorRef owner, long instance) = _playerJump;
             _playerJump = default;
@@ -246,7 +250,8 @@ namespace Game.Runtime
         }
 
         private bool Simulate(Vector3 movement, bool jumpPressed, float deltaTime, bool oncePerFixedStep,
-            bool useVelocity = false, CharacterActor3D player = null, GameActionRuntime actions = null, bool climbing = false)
+            bool useVelocity = false, CharacterActor3D player = null, GameActionRuntime actions = null, bool climbing = false,
+            bool sprintHeld = false)
         {
             using ProfilerMarker.AutoScope sample = s_SimulateMarker.Auto();
             if (!isActiveAndEnabled || !_controller.enabled || deltaTime <= 0f
@@ -360,10 +365,20 @@ namespace Game.Runtime
                 }
             }
 
+            if (player != null && !knockback && !traversalOverride && !IsGuarding && !status.BlocksActions
+                && move.sqrMagnitude > 0f && planarSpeed > 0f)
+            {
+                planarDisplacement *= PlayerSpeedMultiplier(player.Actor, move, sprintHeld, jumpAccepted, launchSpeed, deltaTime);
+            }
+            else { _runUp = default; }
+
             bool supported = IsGrounded;
             climbing &= !knockback && !traversalOverride && !status.BlocksMovement;
             if (climbing) { _verticalSpeed = 0f; }
-            float verticalDistance = climbing ? movement.y * deltaTime : CalculateVerticalDistance(jumpPressed, launchSpeed, deltaTime);
+            float gravityScale = player != null && !knockback && !traversalOverride && !status.BlocksMovement
+                ? ApplyAerialMovement(player, deltaTime, ref planarDisplacement) : 1f;
+            float verticalDistance = climbing ? movement.y * deltaTime
+                : CalculateVerticalDistance(jumpPressed, launchSpeed, deltaTime, gravityScale);
             Vector3 displacement = planarDisplacement + Vector3.up * verticalDistance;
             _groundFromMove = default;
             _wallFromMove = null;
@@ -385,9 +400,14 @@ namespace Game.Runtime
             }
             if (launchSpeed > 0f || (jumpPressed && supported)) { _lastSupportedFixedTime = double.NegativeInfinity; }
             else if (supported || IsGrounded) { _lastSupportedFixedTime = Time.fixedTimeAsDouble; }
-            if (IsGrounded) { _lastKickedWall = null; }
+            if (IsGrounded)
+            {
+                _lastKickedWall = null;
+                _aerialLightOwner = default;
+            }
             if (knockback && IsGrounded) { _knockback.landed = true; }
             if (IsGrounded && _playerJump.Instance != 0) { FinishPlayerJump(); }
+            if (IsGrounded && player != null) { LandAerialAttack(player); }
             return jumpAccepted;
         }
 
@@ -422,7 +442,7 @@ namespace Game.Runtime
             return speed > 0.5f * gravity * deltaTime && float.IsFinite(speed) ? speed : 0f;
         }
 
-        private float CalculateVerticalDistance(bool jumpPressed, float launchSpeed, float deltaTime)
+        private float CalculateVerticalDistance(bool jumpPressed, float launchSpeed, float deltaTime, float gravityScale)
         {
             if (launchSpeed > 0f) { _verticalSpeed = launchSpeed; }
             else if (IsGrounded)
@@ -435,7 +455,7 @@ namespace Game.Runtime
                 _verticalSpeed = JumpLaunchSpeed;
             }
 
-            float nextVerticalSpeed = _verticalSpeed - gravity * deltaTime;
+            float nextVerticalSpeed = _verticalSpeed - gravity * gravityScale * deltaTime;
             float distance = (_verticalSpeed + nextVerticalSpeed) * (0.5f * deltaTime);
             _verticalSpeed = nextVerticalSpeed;
             return distance;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Newtonsoft.Json.Linq;
 
 namespace Game.Core
 {
@@ -16,63 +17,36 @@ namespace Game.Core
 
         /// <summary>
         /// 記録を更新する。新記録なら true を返す。
-        /// - attemptCount は毎回インクリメント
-        /// - クリア時は clearCount インクリメント
+        /// - 失敗・退出では attemptCount だけを増やす
+        /// - クリア時は clearCount も増やす
         /// - bestScore / bestTime / rank は最高値を保持
         /// - bestTime は小さい方が良い（float.MaxValue が初期値）
         /// </summary>
         public bool UpdateRecord(ChallengeResult result)
         {
-            bool isNewRecord = false;
-
-            if (!_records.TryGetValue(result.challengeId, out LeaderboardEntry entry))
+            if (string.IsNullOrWhiteSpace(result.challengeId)
+                || (result.state != ChallengeState.Completed && result.state != ChallengeState.Failed))
             {
-                // 初回挑戦: 新規エントリ作成
-                entry = new LeaderboardEntry
-                {
-                    challengeId = result.challengeId,
-                    rank = result.rank,
-                    bestTime = result.clearTime,
-                    bestScore = result.score,
-                    attemptCount = 1,
-                    clearCount = result.state == ChallengeState.Completed ? 1 : 0,
-                    dateAchieved = DateTime.UtcNow.ToString("yyyy-MM-dd"),
-                };
-                _records[result.challengeId] = entry;
-                return true;
+                return false;
             }
 
-            // 既存エントリの更新
+            LeaderboardEntry entry = GetBestRecord(result.challengeId);
             entry.attemptCount++;
-
-            if (result.state == ChallengeState.Completed)
+            if (result.state != ChallengeState.Completed)
             {
-                entry.clearCount++;
+                _records[result.challengeId] = entry;
+                return false;
             }
 
-            // スコアが上回った場合
-            if (result.score > entry.bestScore)
-            {
-                entry.bestScore = result.score;
-                isNewRecord = true;
-            }
-
-            // タイムが短縮された場合
-            if (result.clearTime < entry.bestTime)
-            {
-                entry.bestTime = result.clearTime;
-                isNewRecord = true;
-            }
-
-            // ランクが上回った場合
-            if (result.rank > entry.rank)
-            {
-                entry.rank = result.rank;
-                isNewRecord = true;
-            }
-
+            bool firstClear = entry.clearCount == 0;
+            bool isNewRecord = firstClear || result.score > entry.bestScore
+                || result.clearTime < entry.bestTime || result.rank > entry.rank;
+            entry.clearCount++;
             if (isNewRecord)
             {
+                if (firstClear || result.score > entry.bestScore) { entry.bestScore = result.score; }
+                if (firstClear || result.clearTime < entry.bestTime) { entry.bestTime = result.clearTime; }
+                if (firstClear || result.rank > entry.rank) { entry.rank = result.rank; }
                 entry.dateAchieved = DateTime.UtcNow.ToString("yyyy-MM-dd");
             }
 
@@ -182,6 +156,7 @@ namespace Game.Core
         /// </summary>
         public void Deserialize(object data)
         {
+            if (data is JArray json) { data = json.ToObject<LeaderboardEntry[]>(); }
             _records.Clear();
 
             if (data is LeaderboardEntry[] entries)

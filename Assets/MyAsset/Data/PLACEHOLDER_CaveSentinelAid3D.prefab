@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1001 &4769141733478391266
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1075246672150661238, guid: 647b375702de42b6930c4fd16da9ac29, type: 3}
+      propertyPath: m_Name
+      value: PLACEHOLDER_CaveSentinelAid3D
+      objectReference: {fileID: 0}
+    - target: {fileID: 3240876702731693568, guid: 647b375702de42b6930c4fd16da9ac29, type: 3}
+      propertyPath: characterInfo
+      value:
+      objectReference: {fileID: 11400000, guid: da72cc7cbc78466faab0f683ca6179eb, type: 2}
+    - target: {fileID: 3240876702731693568, guid: 647b375702de42b6930c4fd16da9ac29, type: 3}
+      propertyPath: attackMotions.Array.data[0].attack
+      value:
+      objectReference: {fileID: 11400000, guid: 8ca09a5553e54bb2b095513b6e598fd7, type: 2}
+    - target: {fileID: 3240876702731693568, guid: 647b375702de42b6930c4fd16da9ac29, type: 3}
+      propertyPath: flinchPose
+      value:
+      objectReference: {fileID: 7400000, guid: 7b0d536d01b5fc90989312e1b3a48132, type: 2}
+    - target: {fileID: 3240876702731693568, guid: 647b375702de42b6930c4fd16da9ac29, type: 3}
+      propertyPath: guardBreakPose
+      value:
+      objectReference: {fileID: 7400000, guid: 821f98ceb4aff7be59e65ee9fb651dec, type: 2}
+    - target: {fileID: 3240876702731693568, guid: 647b375702de42b6930c4fd16da9ac29, type: 3}
+      propertyPath: knockbackPose
+      value:
+      objectReference: {fileID: 7400000, guid: e58fa3c0e1a210114ab2c53fcf0b0722, type: 2}
+    - target: {fileID: 3240876702731693568, guid: 647b375702de42b6930c4fd16da9ac29, type: 3}
+      propertyPath: wakeUpPose
+      value:
+      objectReference: {fileID: 7400000, guid: 6a92501a9416f5ff3a0e897183e9af86, type: 2}
+    - target: {fileID: 3240876702731693568, guid: 647b375702de42b6930c4fd16da9ac29, type: 3}
+      propertyPath: deathPose
+      value:
+      objectReference: {fileID: 7400000, guid: 639e2daec8621c0a1b17483c764ca59e, type: 2}
+    - target: {fileID: 3328388667562128246, guid: 647b375702de42b6930c4fd16da9ac29, type: 3}
+      propertyPath: attack
+      value:
+      objectReference: {fileID: 11400000, guid: 8ca09a5553e54bb2b095513b6e598fd7, type: 2}
+    - target: {fileID: 3328388667562128246, guid: 647b375702de42b6930c4fd16da9ac29, type: 3}
+      propertyPath: attackRange
+      value: 1.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3328388667562128246, guid: 647b375702de42b6930c4fd16da9ac29, type: 3}
+      propertyPath: prefersFrontStation
+      value: 1
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 647b375702de42b6930c4fd16da9ac29, type: 3}

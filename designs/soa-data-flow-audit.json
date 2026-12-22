@@ -1324,9 +1324,17 @@
         ]
       }
     ],
+    "runtime_3d_followup": {
+      "issue": 334,
+      "schema": "上記10型は旧2D監査時の記録。3Dの現行 ContainerSetting は値14型と ManagedCharacter。",
+      "generated_access": "直接参照を CS-DATA-002 で SoACharaDataDic.cs に限定。同期処理の ref と行番号は構造変更をまたいで保持しない。",
+      "native_observation": "BorrowObservedActors は観測済みで世代が一致する AIActorObservation の値とIDだけを専用配列にコピー。未観測行は無効な ActorRef。借用中は追加と削除を禁止し、借用インスタンスの同一性で古い読み取りを拒否する。",
+      "release": "JobHandle.Complete → 専用配列 Dispose → 借用解除 → 所有者の破棄時に生成領域 Dispose。",
+      "capacity": "6000.7.0f1 の Roslyn で生成物を再確認。MakePrimeSizeBucket は固定長の素数表を stackalloc する。1〜10000行は生成器の固定容量範囲で、可変長のスタック確保を防ぐ制限ではない。",
+      "coverage": "Assets/Tests/EditMode/NativeObservationLeaseTests.cs。実ゲームの判断は同期のまま。Burst・IL2CPP の検証は含まない。"
+    },
     "remaining_package_boundaries": [
-      "generatedの直接ref/view/ByHash APIにはDispose/変更versionガードがない。現在のRuntimeはCompat入口だがJobs導入前に借用期間を定義する必要あり。",
-      "最大10000件のstack保護コメントと実装は一致しない。実生成物にstackallocはなく容量はnative/managed領域の制限。",
+      "外部パッケージの生成型自体は公開され、直接 ref/view/ByHash API に解放後の保護はない。ゲーム側の借用と参照制限を経由する。",
       "ActorRegistry世代枯渇時の全登録transactionは今回追加しない。"
     ]
   },

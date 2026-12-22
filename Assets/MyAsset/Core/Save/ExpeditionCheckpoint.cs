@@ -105,7 +105,7 @@ namespace Game.Core
 
         /// <summary>遠征のチェックポイントと転移地点の訪問記録を同じ保存に含める。</summary>
         public static bool TrySaveCurrentSlot(SaveManager saves, SaveDataStore store, string scenePath, string savePointId,
-            in CharacterVitals vitals, out Resources recovered, FlagManager visitFlags, string visitKey)
+            in CharacterVitals vitals, out Resources recovered, FlagManager visitFlags, string visitKey, byte[] screenshot = null)
         {
             recovered = default;
             if (!CanUse(saves, store, scenePath, savePointId) || vitals.currentHp <= 0 || vitals.maxHp <= 0
@@ -123,17 +123,17 @@ namespace Game.Core
                 stamina = vitals.maxStamina,
                 armor = vitals.currentArmor,
             };
-            if (!TryWriteCheckpoint(saves, store, snapshot, visitFlags: visitFlags, visitKey: visitKey)) { return false; }
+            if (!TryWriteCheckpoint(saves, store, snapshot, visitFlags: visitFlags, visitKey: visitKey, screenshot: screenshot)) { return false; }
             recovered = ToResources(snapshot);
             return true;
         }
 
         public static bool TryAutosaveCurrentSlot(SaveManager saves, SaveDataStore store, string scenePath,
-            string savePointId, in CharacterVitals vitals)
-            => TryAutosaveCurrentSlot(saves, store, scenePath, savePointId, vitals, null);
+            string savePointId, in CharacterVitals vitals, byte[] screenshot = null)
+            => TryAutosaveCurrentSlot(saves, store, scenePath, savePointId, vitals, null, screenshot);
 
         private static bool TryAutosaveCurrentSlot(SaveManager saves, SaveDataStore store, string scenePath,
-            string savePointId, in CharacterVitals vitals, Func<bool> canCommit)
+            string savePointId, in CharacterVitals vitals, Func<bool> canCommit, byte[] screenshot = null)
         {
             if (!CanUse(saves, store, scenePath, savePointId) || vitals.currentHp <= 0
                 || !ValidResource(vitals.currentMp) || !ValidResource(vitals.currentStamina) || !ValidResource(vitals.currentArmor))
@@ -150,11 +150,11 @@ namespace Game.Core
                 stamina = vitals.currentStamina,
                 armor = vitals.currentArmor,
             };
-            return TryWriteCheckpoint(saves, store, snapshot, canCommit);
+            return TryWriteCheckpoint(saves, store, snapshot, canCommit, screenshot: screenshot);
         }
 
         private static bool TryWriteCheckpoint(SaveManager saves, SaveDataStore store, Snapshot snapshot,
-            Func<bool> canCommit = null, FlagManager visitFlags = null, string visitKey = null)
+            Func<bool> canCommit = null, FlagManager visitFlags = null, string visitKey = null, byte[] screenshot = null)
         {
             int slot = saves.ActiveSlotIndex;
             ulong revision = saves.LoadRevision;
@@ -175,6 +175,7 @@ namespace Game.Core
                 flags.globalFlags[visitKey] = true;
             }
             candidate.entries[k_SaveId] = snapshot;
+            candidate.pendingScreenshot = screenshot;
             return saves.TryWriteSlot(slot, candidate, store);
         }
 

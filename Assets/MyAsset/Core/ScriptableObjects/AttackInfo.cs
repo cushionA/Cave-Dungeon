@@ -218,8 +218,22 @@ namespace Game.Core
         [Tooltip("3D追尾弾が現在位置から自動で標的を探す半径。0は自動索敵なし。")]
         [MinValue(0)] public float homingSearchRadius3D;
         [ToggleGroup("hasProjectile")]
+        [Tooltip("弾が見えるまでの秒数。待機中は射出口に追従し、寿命と命中判定を開始しない。")]
+        [MinValue(0)] public float appearDelay;
+        [ToggleGroup("hasProjectile")]
+        [Tooltip("出現後、移動と命中判定を開始するまでの秒数。")]
+        [MinValue(0)] public float moveStartDelay;
+        [ToggleGroup("hasProjectile")]
+        [Tooltip("有効な標的がいれば射出口の代わりに標的の中心から開始。")]
+        public bool spawnAtTarget;
+        [ToggleGroup("hasProjectile")]
+        [Tooltip("基本の射撃に加えて同じアクションで放つ弾。各設定につき1発。")]
+        public BulletProfile[] additionalShots;
+        [ToggleGroup("hasProjectile")]
+        [Tooltip("直接命中の後に通り抜けられる個体数。0は初撃停止。壁は貫通しない。")]
         [MinValue(0)] public int pierceCount;
         [ToggleGroup("hasProjectile")]
+        [Tooltip("接触爆発または地面着弾の半径。0は直接命中のみ。")]
         [MinValue(0)] public float aoeRadius;
         [ToggleGroup("hasProjectile")]
         [Tooltip("指定地点で爆発する単発弾の照準距離。0は通常の接触爆発")]

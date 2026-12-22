@@ -41,6 +41,8 @@ namespace Game.Runtime
         private readonly AITargetRelations _targets = new AITargetRelations();
         private readonly JudgmentLoop _judgment;
         private readonly ModeController _modes;
+        private (EncounterCombat3D encounter, uint attempt, ulong load) _decisionScope;
+        internal DecisionTableModeDecider DecisionTable { get; private set; }
         private (bool mode, bool transitions)[] _needsActorScan = Array.Empty<(bool, bool)>();
         private long _modeAttempt;
         private ushort _modeBeforeOrder;
@@ -104,6 +106,13 @@ namespace Game.Runtime
                 || primary.instanceId == _instance;
         }
 
+        internal void SetDecisionTable(bool enabled)
+        {
+            if (enabled == (DecisionTable != null)) { return; }
+            DecisionTable = enabled ? new DecisionTableModeDecider() : null;
+            _modes.SetDecider(DecisionTable);
+        }
+
         internal void SetConfig(CompanionAIConfig config)
         {
             _manualModeToSubmit = null;
@@ -157,6 +166,7 @@ namespace Game.Runtime
 
         private void ApplyConfig(CompanionAIConfig config, bool preserveCurrentMode = false)
         {
+            DecisionTable?.Invalidate();
             _needsActorScan = GetActorScanRequirements(config);
             SetEventInterest(config);
             _modes.SetModes(config.modes, config.modeTransitionRules, _modeTick, preserveCurrentMode);
@@ -235,7 +245,22 @@ namespace Game.Runtime
         internal bool Evaluate(float deltaTime, long orderAttempt, int orderMode, bool permitModeChange,
             bool evaluateActions, bool evaluateAutonomous = true)
         {
-            _modeTick++;
+            // 集団戦の時計は評価の有無によらず CompanionController3D.FixedUpdate で進める。
+            if (_encounter == null) { AdvanceModeClock(); }
+            if (DecisionTable != null)
+            {
+                uint attempt = _encounter != null && _encounter.OrderSession != null
+                    ? _encounter.OrderSession.AttemptVersion : 0;
+                ActorRef target = DecisionTable.ProposalTarget;
+                if (!ReferenceEquals(_decisionScope.encounter, _encounter) || _decisionScope.attempt != attempt
+                    || _decisionScope.load != _saves.LoadRevision
+                    || (target.IsValid && !GameManager.Actors.IsCurrent(target)))
+                {
+                    _decisionScope = (_encounter, attempt, _saves.LoadRevision);
+                    _modes.Withdraw(ModeProposalSource.Autonomous);
+                    DecisionTable.Invalidate();
+                }
+            }
             if (_manualModeDeadline is double deadline && Time.timeAsDouble >= deadline)
             {
                 _manualModeDeadline = null;
@@ -274,14 +299,16 @@ namespace Game.Runtime
                 _modes.ScheduleAutonomous(nextTick);
                 _modes.Withdraw(ModeProposalSource.Autonomous);
                 if (_modes.TryProposeAutonomous(_ownerRef.Hash, _judgment.CurrentTargetHash, _observation,
-                    _modeTick, out ModeProposal transition))
+                    _modeTick, out ModeProposal transition, _decisionScope.attempt))
                 {
-                    _modes.Submit(new ModeProposal(transition.ModeId, transition.Source, nextTick - 1, transition.Reason), _modeTick);
+                    int until = DecisionTable != null ? Math.Min(nextTick - 1, transition.ValidUntilTick) : nextTick - 1;
+                    _modes.Submit(new ModeProposal(transition.ModeId, transition.Source, until, transition.Reason), _modeTick);
                 }
             }
             else if (hasExternalProposal || !evaluateAutonomous)
             {
                 _modes.Withdraw(ModeProposalSource.Autonomous);
+                DecisionTable?.Invalidate();
             }
 
             bool accepted = ResolveMode(orderAttempt, permitModeChange, deltaTime, out bool waitForBoundary);
@@ -691,7 +718,7 @@ namespace Game.Runtime
             _lever = null;
         }
 
-        internal void SkipEvaluation() => _modeTick++;
+        internal void AdvanceModeClock() => _modeTick++;
 
         internal void Stop()
         {

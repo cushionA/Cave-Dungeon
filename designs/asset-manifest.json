@@ -894,9 +894,36 @@
     "id": "ph-drill-engineer3d-prefab",
     "feature": "DungeonExpedition_AllyRoster",
     "type": "Prefab",
-    "description": "仮のプレハブ DrillEngineer3D。シーン・アセットからのシリアライズされた参照はない",
+    "description": "訓練用の工兵の本体。遠征モックのシスターが Addressables から取得し、Visual 以下に種族のモデルを取り付ける。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_DrillEngineer3D.prefab",
+    "status": "pending"
+  },
+  {
+    "id": "ph-enemy3d-prefab",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Prefab",
+    "description": "敵のひな形。単体の本体に戦闘AIと近接攻撃を設定し、Visual 以下をモデルに差し替える。",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_Enemy3D.prefab",
+    "status": "pending"
+  },
+  {
+    "id": "ph-knight3d-prefab",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Prefab",
+    "description": "骸骨騎士のひな形。操作と装備を本体に残し、Visual 以下をモデルに差し替える。",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_Knight3D.prefab",
+    "status": "pending"
+  },
+  {
+    "id": "ph-sister3d-prefab",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Prefab",
+    "description": "シスターのひな形。戦術と召喚の設定を本体に残し、Visual 以下をモデルに差し替える。",
+    "priority": "low",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_Sister3D.prefab",
     "status": "pending"
   },
   {
@@ -1116,11 +1143,11 @@
     "id": "ph-expedition-quest-squad-rules3d-asset",
     "feature": "DungeonExpedition_AllyRoster",
     "type": "ScriptableObject",
-    "description": "仮のデータ（ExpeditionSquadRules） ExpeditionQuestSquadRules3D。参照元は Assets/Scenes/ExpeditionMock3DScene.unity ほか1箇所",
+    "description": "依頼の試験部屋で工兵を選ぶための編成表。",
     "priority": "high",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestSquadRules3D.asset",
     "target": {
-      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "file": "Assets/Scenes/ExpeditionQuest3DTestScene.unity",
       "object": "GameManager",
       "component": "ExpeditionSquadManager",
       "property": "rules"
@@ -1161,7 +1188,7 @@
     "id": "ph-goblin-engineer3d-prefab",
     "feature": "DungeonExpedition_AllyRoster",
     "type": "Prefab",
-    "description": "仮のプレハブ GoblinEngineer3D。参照元は Assets/Scenes/ExpeditionQuest3DTestScene.unity",
+    "description": "依頼試験の召喚用工兵の本体。敵・シスター・騎士のひな形が移動、被弾、見た目の構成を継承する。",
     "priority": "low",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_GoblinEngineer3D.prefab",
     "target": {
@@ -1337,6 +1364,36 @@
       "object": "[PLACEHOLDER] Knight",
       "component": "PlayerCharacterInput3D",
       "property": "attack3D"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-healing-arrow3d-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "癒やしの矢。負傷した味方を追尾し、命中時にHPを回復する。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionHealingArrow3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "spells.attack"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-heavy-bolt3d-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "坑道の重弩。先頭の敵を貫通し、2体目で止まる。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionHeavyBolt3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "weapons.attack"
     },
     "status": "pending"
   },
@@ -2340,6 +2397,609 @@
       "component": "EquipmentDefinition",
       "property": "_weaponActions.guardAttack"
     },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-sword-light2motion-asset",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "ScriptableObject",
+    "description": "弱攻撃二段目の返し斬りのクリップと再生時間。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionSwordLight2Motion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordLight2.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordLight2",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-sword-light2windup-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "弱攻撃二段目の返し斬りの予備動作。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight2Windup.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionSwordLight2Motion.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordLight2Motion",
+      "component": "MotionDefinition",
+      "property": "info.preMotionClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-sword-light2strike-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "弱攻撃二段目の返し斬りの振り抜き。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight2Strike.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionSwordLight2Motion.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordLight2Motion",
+      "component": "MotionDefinition",
+      "property": "info.activeClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-sword-light2recovery-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "弱攻撃二段目の返し斬りの復帰。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight2Recovery.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionSwordLight2Motion.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordLight2Motion",
+      "component": "MotionDefinition",
+      "property": "info.recoveryClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-bridge3d-flinch-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "東橋の敵28体で共有する怯みの姿勢。差し替える際は全員の設定を確認する。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBridge3D_Flinch.anim",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "East bridge/3D combatants/Enemy vanguard A",
+      "component": "CharacterActor3D",
+      "property": "flinchPose"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-bridge3d-guard-break-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "東橋の敵28体で共有するガード崩れの姿勢。差し替える際は全員の設定を確認する。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBridge3D_GuardBreak.anim",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "East bridge/3D combatants/Enemy vanguard A",
+      "component": "CharacterActor3D",
+      "property": "guardBreakPose"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-bridge3d-knockback-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "東橋の敵28体で共有する吹き飛びの姿勢。差し替える際は全員の設定を確認する。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBridge3D_Knockback.anim",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "East bridge/3D combatants/Enemy vanguard A",
+      "component": "CharacterActor3D",
+      "property": "knockbackPose"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-bridge3d-wake-up-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "東橋の敵28体で共有する起き上がりの姿勢。差し替える際は全員の設定を確認する。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBridge3D_WakeUp.anim",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "East bridge/3D combatants/Enemy vanguard A",
+      "component": "CharacterActor3D",
+      "property": "wakeUpPose"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-bridge3d-death-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "東橋の敵28体で共有する敗北の姿勢。差し替える際は全員の設定を確認する。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBridge3D_Death.anim",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "East bridge/3D combatants/Enemy vanguard A",
+      "component": "CharacterActor3D",
+      "property": "deathPose"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-sword-light3windup-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "弱攻撃三段目の振り下ろしの予備動作。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight3Windup.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionSwordLight3Motion.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordLight3Motion",
+      "component": "MotionDefinition",
+      "property": "info.preMotionClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-sword-light3strike-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "弱攻撃三段目の振り下ろしの振り抜き。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight3Strike.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionSwordLight3Motion.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordLight3Motion",
+      "component": "MotionDefinition",
+      "property": "info.activeClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-sword-light3recovery-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "弱攻撃三段目の振り下ろしの復帰。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordLight3Recovery.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionSwordLight3Motion.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordLight3Motion",
+      "component": "MotionDefinition",
+      "property": "info.recoveryClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-sword-heavy-windup-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "強攻撃の薙ぎ払いの予備動作。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordHeavyWindup.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionSwordHeavyMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordHeavyMotion",
+      "component": "MotionDefinition",
+      "property": "info.preMotionClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-sword-heavy-strike-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "強攻撃の薙ぎ払いの振り抜き。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordHeavyStrike.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionSwordHeavyMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordHeavyMotion",
+      "component": "MotionDefinition",
+      "property": "info.activeClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-sword-heavy-recovery-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "強攻撃の薙ぎ払いの復帰。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_SwordHeavyRecovery.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionSwordHeavyMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordHeavyMotion",
+      "component": "MotionDefinition",
+      "property": "info.recoveryClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-cinder-core-asset",
+    "feature": "EquipmentSystem_EquipUnequip",
+    "type": "ScriptableObject",
+    "description": "熾火のコア。知力で炎攻撃力を高め、剣と重弩の固有技を変える。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCinderCore.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "cores.equipment"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-confusion-core-asset",
+    "feature": "EquipmentSystem_EquipUnequip",
+    "type": "ScriptableObject",
+    "description": "惑わしのコア。攻撃を当てた敵に混乱を蓄積する。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionConfusionCore.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "cores.equipment"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-confusion-asset",
+    "feature": "EquipmentSystem_EquipUnequip",
+    "type": "ScriptableObject",
+    "description": "惑わしのコアの混乱。発症した敵雑兵の戦闘陣営を6秒間反転する。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionConfusion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionConfusionCore.asset",
+      "object": "PLACEHOLDER_ExpeditionConfusionCore",
+      "component": "EquipmentDefinition",
+      "property": "_onHitStatusEffects.definition"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-heavy-crossbow-asset",
+    "feature": "EquipmentSystem_EquipUnequip",
+    "type": "ScriptableObject",
+    "description": "坑道の重弩。筋力補正と装備重量のある拾得武器。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionHeavyCrossbow.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "weapons.equipment"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-iron-shield3-d-asset",
+    "feature": "EquipmentSystem_EquipUnequip",
+    "type": "ScriptableObject",
+    "description": "坑道の鉄盾。盾を構えたまま武器技を出せる。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionIronShield3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "shields.equipment"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-close-circle-asset",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "ScriptableObject",
+    "description": "小火輪。詠唱時間が短い近距離の地面魔法。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCloseCircle.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "spells.attack"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-ember-light-asset",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "ScriptableObject",
+    "description": "残り火の一閃。炎を宿すコアと剣を組み合わせたときの弱攻撃初段。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberLight.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordEquipment",
+      "component": "EquipmentDefinition",
+      "property": "_coreActions.actions.lightCombo"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-ember-technique-asset",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "ScriptableObject",
+    "description": "火走り。弱と強で追撃が変わる剣技。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberTechnique.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordEquipment",
+      "component": "EquipmentDefinition",
+      "property": "_coreActions.actions.technique"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-cinder-volley-asset",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "ScriptableObject",
+    "description": "三連火矢。重弩と熾火のコアを組み合わせたときの武器技。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCinderVolley.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionHeavyCrossbow.asset",
+      "object": "PLACEHOLDER_ExpeditionHeavyCrossbow",
+      "component": "EquipmentDefinition",
+      "property": "_coreActions.actions.technique"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-ember-riposte-asset",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "ScriptableObject",
+    "description": "返し斬り。火走りの弱派生。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberRiposte.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberTechnique.asset",
+      "object": "PLACEHOLDER_ExpeditionEmberTechnique",
+      "component": "AttackInfo",
+      "property": "transitions.next"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-ember-cleave-asset",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "ScriptableObject",
+    "description": "火断ち。火走りの強派生。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberCleave.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberTechnique.asset",
+      "object": "PLACEHOLDER_ExpeditionEmberTechnique",
+      "component": "AttackInfo",
+      "property": "transitions.next"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-bridge-melee3-d-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "東橋の敵集団の近接攻撃。受け値を引く前のガード削りは6。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBridgeMelee3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "East bridge/3D combatants/Enemy vanguard A",
+      "component": "EncounterCombatant3D",
+      "property": "attack"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-bridge-bolt3-d-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "東橋の敵射手の射撃。受け値を引く前のガード削りは4。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionBridgeBolt3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "East bridge/3D combatants/Enemy marksman 1",
+      "component": "EncounterCombatant3D",
+      "property": "attack"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-ember-cut-motion-asset",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "ScriptableObject",
+    "description": "残り火の一閃の攻撃時間とモーション設定。",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionEmberCutMotion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberLight.asset",
+      "object": "PLACEHOLDER_ExpeditionEmberLight",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-ember-sweep-motion-asset",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "ScriptableObject",
+    "description": "火走りの攻撃時間とモーション設定。",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionEmberSweepMotion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberTechnique.asset",
+      "object": "PLACEHOLDER_ExpeditionEmberTechnique",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-volley-motion-asset",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "ScriptableObject",
+    "description": "三連火矢の攻撃時間とモーション設定。",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionVolleyMotion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCinderVolley.asset",
+      "object": "PLACEHOLDER_ExpeditionCinderVolley",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-close-circle-motion-asset",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "ScriptableObject",
+    "description": "小火輪の攻撃時間とモーション設定。",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionCloseCircleMotion.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCloseCircle.asset",
+      "object": "PLACEHOLDER_ExpeditionCloseCircle",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3-d-ember-cut-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "残り火の一閃の振り抜き。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_EmberCut.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionEmberCutMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionEmberCutMotion",
+      "component": "MotionDefinition",
+      "property": "info.activeClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3-d-ember-draw-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "火走りの構え。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_EmberDraw.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionEmberSweepMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionEmberSweepMotion",
+      "component": "MotionDefinition",
+      "property": "info.preMotionClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3-d-ember-sweep-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "火走りの薙ぎ払い。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_EmberSweep.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionEmberSweepMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionEmberSweepMotion",
+      "component": "MotionDefinition",
+      "property": "info.activeClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3-d-volley-active-anim",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "Animation",
+    "description": "三連火矢の射撃と反動。",
+    "priority": "medium",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_VolleyActive.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionVolleyMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionVolleyMotion",
+      "component": "MotionDefinition",
+      "property": "info.activeClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-mock-squad-rules3d-asset",
+    "feature": "DungeonExpedition_AllyRoster",
+    "type": "ScriptableObject",
+    "description": "本編の探索用編成表。工兵2体か、二周目以降に解放する坑道の番人1体を選ぶ。",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockSquadRules3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "GameManager",
+      "component": "ExpeditionSquadManager",
+      "property": "rules"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-cave-sentinel-aid-info3d-asset",
+    "feature": "DungeonExpedition_AllyRoster",
+    "type": "ScriptableObject",
+    "description": "召喚された味方の番人の能力値と所属。",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CaveSentinelAidInfo3D.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_CaveSentinelAid3D.prefab",
+      "object": "PLACEHOLDER_CaveSentinelAid3D",
+      "component": "CharacterActor3D",
+      "property": "characterInfo"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-cave-sentinel-aid-burst3d-asset",
+    "feature": "DungeonExpedition_AllyRoster",
+    "type": "ScriptableObject",
+    "description": "番人が自分の周囲の敵に使う火術。味方は攻撃対象から除く。",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CaveSentinelAidBurst3D.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_CaveSentinelAid3D.prefab",
+      "object": "PLACEHOLDER_CaveSentinelAid3D",
+      "component": "EncounterCombatant3D",
+      "property": "attack"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-cave-sentinel-aid-body3d-prefab",
+    "feature": "DungeonExpedition_AllyRoster",
+    "type": "Prefab",
+    "description": "召喚した番人の姿。青い外装を使い、技と被弾のクリップを Body で受ける。",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CaveSentinelAidBody3D.prefab",
+    "status": "pending"
+  },
+  {
+    "id": "ph-cave-sentinel-aid-3d-prefab",
+    "feature": "DungeonExpedition_AllyRoster",
+    "type": "Prefab",
+    "description": "召喚した番人の本体。戦闘員のひな形から派生し、能力値・火術・被弾姿勢と前衛の役割を持つ。",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CaveSentinelAid3D.prefab",
     "status": "pending"
   }
 ]

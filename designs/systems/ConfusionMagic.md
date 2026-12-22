@@ -4,139 +4,31 @@ Section: 3 — 世界の広がり
 ## 責務
 敵を混乱させて一時的に味方化する魔術システム。蓄積型状態異常として実装し、閾値到達で敵の陣営を反転させる。混乱敵はパーティ枠外で独立して行動する。
 
-## 依存
-- 入力: DamageSystem（StatusEffectManager, 蓄積モデル）、AICore（AIBrain, CharacterFlags）、MagicSystem（MagicCaster, Projectile）
-- 出力: OnEnemyConfused, OnEnemyConfusionEnd イベント → AICore（ターゲット反転）、UISystem（混乱アイコン）
+## 遠征で試す
 
-## コンポーネント構成
+新規の遠征では「惑わしのコア」(4214) を初期所持する。追加前から続けている遠征では入口の補給箱から受け取れる。コアを装備し、橋の歩兵に攻撃を当てる。耐性のない相手なら1発で頭上に「混乱」と出る。6秒間はその兵が元の仲間を狙う。騎士とシスターの通常攻撃はその兵を敵として扱わない。回復すると元の陣営で攻撃を再開する。初期装備、召喚の一覧と配置枠は維持する。
 
-| コンポーネント | 責務 | MonoBehaviour? |
-|--------------|------|---------------|
-| ConfusionEffectProcessor | 混乱状態異常の蓄積・発症・解除ロジック | No |
-| ConfusionAIOverride | 混乱中の敵AIのターゲット選択を反転（元味方→敵扱い） | No |
-| ConfusionVisualFeedback | 混乱中のビジュアルフィードバック（頭上アイコン等） | Yes |
+| 調整箇所 | 役割 |
+|---|---|
+| [惑わしのコア](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionConfusionCore.asset) | 命中対象への混乱蓄積100。ガード成功時は付与しない |
+| [混乱の定義](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionConfusion.asset) | 効果時間6秒。装備を外しても発症済みの時間は進む |
+| [CharacterInfo](../../Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs) | 通常の耐性と閾値を使う。`confusionBreakDamage` が正なら味方から巻き込まれて受けた直接ダメージを合算し、設定値で解除する。0なら誤爆による解除はない |
+| [PartyManager](../../Assets/MyAsset/Core/Common/Section3Utilities.cs) | 一時的に味方になる敵を同時3体までに制限する。持続更新や別の付与元が同じ対象に重ねても1体と数える |
 
-## インタフェース
+## 戦闘とAI
 
-### DamageSystem.StatusEffectManager → ConfusionEffectProcessor
-- 既存の蓄積モデルに `Confusion` 状態異常を追加
-- 蓄積値が閾値超過 → ConfusionEffectProcessor.ApplyConfusion()
+- [StatusEffectSystem](../../Assets/MyAsset/Core/Damage/StatusEffectSystem.cs) だけが共通の `StatusEffectStore` で持続を管理する。敵の雑兵だけが戦闘所属を変える。ボスと中ボスは免疫。騎士・シスター・召喚中の味方・NPCは陣営を変えない。
+- [CharacterFlags](../../Assets/MyAsset/Core/DataContainer/CharacterFlags.cs) の `OriginalBelong` は元の所属、`Belong` は戦闘判定に使う所属。元の所属の下位3ビットはそのままに、61ビット目を混乱に使う。撃破報酬は本来のパーティが倒したときだけ発生する。生存判定が必要な目標は混乱させただけでは完了しない。
+- 実際に陣営が切り替わると `OnCombatFactionChanged` で個体の世代を通知。[行動処理](../../Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs) はその個体の攻撃を中断する。既に発射した弾は発射時の所属を保持し、命中先の所属は接触時に確認する。`AttackTargetPolicy` で味方への巻き込みを許可した攻撃は混乱した兵にも当たる。橋の兵の近接技には元仲間の物理レイヤーを含めた。
+- [遭遇戦](../../Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs) は古い陣営での目撃・持ち場・操作予約と接近経路を捨て、次の観測で敵を選び直す。視野・射程・攻撃技は兵のものを使う。混乱中は号令・隊列の対象から外し、自律的に戦う。
+- 最後の付与元が失効した時、解除時、死亡・再登録時に本来の所属に戻る。スロット読み込み時は未発症の蓄積も含めて混乱だけを破棄する。
 
-### ConfusionEffectProcessor → CharacterFlags
-```csharp
-// 混乱発症時: 陣営フラグを反転
-CharacterFlags.SetFaction(hash, Faction.Ally);  // 敵→味方
-CharacterFlags.SetState(hash, CharacterState.Confused, true);
+## 確認用テスト
 
-// 混乱解除時: 陣営フラグを復元
-CharacterFlags.SetFaction(hash, originalFaction);
-CharacterFlags.SetState(hash, CharacterState.Confused, false);
-```
-
-### ConfusionAIOverride → AIBrain
-- 混乱中、AIBrainのTargetSelectorが参照するTargetFilterの陣営条件を反転
-- 元の味方（プレイヤー側）をターゲット候補から除外、元の敵側をターゲットに
-- AIBrainのモード/ルールはそのまま（敵が自分の攻撃パターンで元仲間を攻撃する）
-
-### ConfusionEffectProcessor → GameManager.Events
-```csharp
-GameManager.Events.OnEnemyConfused?.Invoke(targetHash, controllerHash);
-GameManager.Events.OnEnemyConfusionEnd?.Invoke(targetHash);
-```
-
-## データフロー
-
-```
-プレイヤーが混乱属性の攻撃/魔法を敵にヒット
-    → DamageSystem → StatusEffectManager.AccumulateEffect(Confusion, value)
-    → 蓄積値 >= 閾値
-    → ConfusionEffectProcessor.ApplyConfusion(targetHash, duration, controllerHash)
-        → CharacterFlags.SetFaction(Ally)
-        → CharacterFlags.SetState(Confused, true)
-        → ConfusionAIOverride.ActivateOverride(targetHash)
-        → GameManager.Events.OnEnemyConfused
-
-混乱中:
-    → 敵AIは通常通りAIBrain.Evaluate()を実行
-    → TargetSelectorが反転済みフィルタで元仲間を攻撃対象に選択
-    → 他の敵からは攻撃対象にならない（Faction=Allyのため）
-
-混乱解除（時間切れ or 一定ダメージ受け）:
-    → ConfusionEffectProcessor.ClearConfusion(targetHash)
-        → CharacterFlags.SetFaction(originalFaction)
-        → CharacterFlags.SetState(Confused, false)
-        → ConfusionAIOverride.DeactivateOverride(targetHash)
-        → GameManager.Events.OnEnemyConfusionEnd
-
-混乱中の敵が死亡:
-    → DamageSystem → OnCharacterDeath
-    → ConfusionEffectProcessor.OnConfusedEnemyDeath(hash) → 状態クリア
-```
-
-## データ構造
-
-### ConfusionEffectProcessor (Pure Logic)
-```csharp
-public class ConfusionEffectProcessor
-{
-    private Dictionary<int, ConfusionState> _confusedEntities;
-
-    // 混乱適用
-    public void ApplyConfusion(int targetHash, float duration, int controllerHash);
-
-    // 混乱解除
-    public void ClearConfusion(int targetHash);
-
-    // 毎フレーム残時間更新
-    public void Tick(float deltaTime);
-
-    // 混乱中か判定
-    public bool IsConfused(int hash);
-
-    // 混乱中の敵数
-    public int ConfusedCount { get; }
-
-    // 最大同時混乱数チェック（PartyManager.k_MaxConfusedEnemies）
-    public bool CanConfuseMore();
-}
-```
-
-### ConfusionState (内部データ)
-```csharp
-public struct ConfusionState
-{
-    public int targetHash;
-    public int controllerHash;        // 混乱をかけたキャラのハッシュ
-    public float remainingDuration;
-    public Faction originalFaction;    // 復帰用に保存
-    public float accumulatedDamage;    // 混乱中に受けたダメージ（解除閾値用）
-}
-```
-
-### ConfusionAIOverride (Pure Logic)
-```csharp
-public class ConfusionAIOverride
-{
-    // 指定キャラのAIターゲットフィルタを反転
-    public void ActivateOverride(int targetHash);
-
-    // フィルタを元に戻す
-    public void DeactivateOverride(int targetHash);
-}
-```
-
-## 混乱耐性
-
-| パラメータ | 説明 | 場所 |
-|-----------|------|------|
-| confusionResistance | 蓄積軽減率（0.0〜1.0）。1.0で完全耐性 | CharacterInfo (ScriptableObject) |
-| confusionThreshold | 蓄積閾値。大きいほど発症しにくい | CharacterInfo |
-| confusionDurationBase | 基本持続秒数 | Confusion属性のStatusEffectInfo |
-| confusionBreakDamage | 混乱中にこの量のダメージを受けると解除 | CharacterInfo |
-
-- **ボスは混乱耐性1.0**（完全耐性）。ボスを味方化するのはゲームバランス破壊
-- 強敵は高耐性（閾値が高い、持続時間が短い）
-- confusionBreakDamage: 味方が混乱敵を誤爆すると混乱が解ける仕組み
+- [蓄積・重複・上限・誤爆・復帰](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.Confusion.cs)
+- [予備動作の中断と敵の再選択](../../Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Confusion.cs)
+- [実際のコアと装備変更](../../Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Confusion.cs)
+- [橋の兵と頭上表示](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Confusion.cs)
 
 ## 機能分解
 
@@ -147,10 +39,3 @@ public class ConfusionAIOverride
 | ConfusionMagic_AIOverride | TargetFilterの反転でAIターゲットを切り替え | EditMode | High |
 | ConfusionMagic_Duration | 持続時間Tick、一定ダメージ受けでの早期解除 | EditMode | Medium |
 | ConfusionMagic_Limits | 最大同時混乱数制限、ボス耐性 | EditMode | Medium |
-
-## 設計メモ
-- **既存DamageSystemの蓄積モデルに完全統合**。混乱は新しい状態異常の1つとして追加するだけ。StatusEffectManager.AccumulateEffect()で蓄積、閾値超過でConfusionEffectProcessorが発動
-- AIの行動パターン自体は変更しない。TargetFilterの陣営条件だけを反転させることで、敵が自分の攻撃を元仲間に使う面白さを維持
-- 混乱敵はパーティ枠外（GDDの仕様）。召喚枠とは完全に独立
-- ConfusionAIOverrideはAIBrainのコードを変更せずに実現。ConditionEvaluatorがCharacterFlagsを参照する際、Faction=Allyなので味方判定される
-- 混乱は「闇」属性に紐づく。Dark属性の攻撃にconfusion蓄積値を設定するのが自然

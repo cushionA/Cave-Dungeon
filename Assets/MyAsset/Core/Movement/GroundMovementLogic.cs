@@ -255,29 +255,25 @@ namespace Game.Core
         public void UpdateSprint(bool sprintHeld, ref float currentStamina,
             float deltaTime, in MoveParams moveParams)
         {
-            if (_isDodging)
-            {
-                _isSprinting = false;
-                return;
-            }
+            _isSprinting = !_isDodging && sprintHeld && TrySprintStep(ref currentStamina, deltaTime, moveParams, out _);
+        }
 
-            if (!sprintHeld || currentStamina <= 0f)
-            {
-                _isSprinting = false;
-                return;
-            }
-
+        /// <summary>実際に移動する1ステップ分だけ消費し、速度に掛ける倍率を返す。</summary>
+        public static bool TrySprintStep(ref float currentStamina, float deltaTime, in MoveParams moveParams,
+            out float speedMultiplier)
+        {
+            speedMultiplier = 1f;
+            if (!(currentStamina > 0f) || !float.IsFinite(currentStamina) || !(deltaTime > 0f)
+                || !float.IsFinite(deltaTime) || !float.IsFinite(moveParams.sprintStaminaPerSecond)
+                || !float.IsFinite(moveParams.sprintSpeedMultiplier)) { return false; }
             float costPerSecond = moveParams.sprintStaminaPerSecond > 0f
                 ? moveParams.sprintStaminaPerSecond
                 : 10f;
-
-            _isSprinting = true;
-            currentStamina -= costPerSecond * deltaTime;
-            if (currentStamina < 0f)
-            {
-                currentStamina = 0f;
-                _isSprinting = false;
-            }
+            float cost = costPerSecond * deltaTime;
+            bool enough = currentStamina >= cost;
+            currentStamina = Mathf.Max(0f, currentStamina - cost);
+            if (enough) { speedMultiplier = GetEffectiveSprintSpeedMultiplier(moveParams); }
+            return enough;
         }
 
         /// <summary>旧API互換。</summary>

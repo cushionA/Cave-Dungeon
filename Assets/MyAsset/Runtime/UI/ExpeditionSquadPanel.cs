@@ -254,6 +254,7 @@ namespace Game.Runtime
             for (int i = 0; i < _rows.Count; i++)
             {
                 if (_rows[i].species.SpeciesId != _unlocked[i].SpeciesId
+                    || _rows[i].species.DisplayName != _unlocked[i].DisplayName
                     || _rows[i].species.CostPerUnit != _unlocked[i].CostPerUnit)
                 {
                     return false;
@@ -271,7 +272,7 @@ namespace Game.Runtime
                 SpeciesRow row = new SpeciesRow { species = species, quantity = FindCount(source, species.SpeciesId) };
                 VisualElement item = new VisualElement { name = "expedition-species-row" };
                 item.AddToClassList("expedition-squad__row");
-                Label speciesName = new Label(species.SpeciesId) { name = "expedition-species-name" };
+                Label speciesName = new Label(species.DisplayName) { name = "expedition-species-name" };
                 speciesName.AddToClassList("expedition-squad__name");
                 Label unitCost = new Label($"単価 {species.CostPerUnit}") { name = "expedition-unit-cost" };
                 unitCost.AddToClassList("expedition-squad__unit-cost");

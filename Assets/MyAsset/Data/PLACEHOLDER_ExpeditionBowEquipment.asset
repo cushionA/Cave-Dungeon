@@ -44,7 +44,7 @@ MonoBehaviour:
     bonusStamina: 0
     bonusArmor: 0
     strengthScaling: 0
-    dexterityScaling: 0
+    dexterityScaling: 9
     intelligenceScaling: 0
     overridesGuard: 0
     guardStats:

@@ -101,7 +101,7 @@ MonoBehaviour:
     projectileRadius: 0
     targetLayers:
       serializedVersion: 2
-      m_Bits: 640
+      m_Bits: 896
     obstructionLayers:
       serializedVersion: 2
       m_Bits: 64

@@ -86,7 +86,7 @@ namespace Game.Runtime
             if (flags != null && TryGetComponent(out ExpeditionFastTravelPoint3D point)) { point.TryGetVisitKey(knight, out visitKey); }
             CharacterVitals vitals = GameManager.Data.GetVitals(actor.Hash);
             if (!ExpeditionCheckpoint.TrySaveCurrentSlot(saves, Store, ScenePath, savePointId, vitals,
-                out ExpeditionCheckpoint.Resources recovered, flags, visitKey)) { return false; }
+                out ExpeditionCheckpoint.Resources recovered, flags, visitKey, ExpeditionScreenshot3D.Capture(gameObject.scene))) { return false; }
 
             if (ReferenceEquals(GameManager.Saves, saves))
             {
@@ -105,7 +105,7 @@ namespace Game.Runtime
         {
             if (!TryGetKnight(out ActorRef actor) || actor != expectedActor) { return false; }
             return ExpeditionCheckpoint.TryAutosaveCurrentSlot(GameManager.Saves, Store,
-                ScenePath, savePointId, GameManager.Data.GetVitals(actor.Hash));
+                ScenePath, savePointId, GameManager.Data.GetVitals(actor.Hash), ExpeditionScreenshot3D.Capture(gameObject.scene));
         }
 
         internal ExpeditionCheckpoint.PendingWrite BeginAutosave(ActorRef expectedActor,
@@ -113,7 +113,7 @@ namespace Game.Runtime
         {
             if (!TryGetKnight(out ActorRef actor) || actor != expectedActor) { return null; }
             CharacterVitals vitals = GameManager.Data.GetVitals(actor.Hash);
-            return ticket.Begin(ScenePath, savePointId, vitals, canCommit);
+            return ticket.Begin(ScenePath, savePointId, vitals, canCommit, ExpeditionScreenshot3D.Capture(gameObject.scene));
         }
 
         public bool TryRestoreCurrentSlot()

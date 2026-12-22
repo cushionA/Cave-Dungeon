@@ -51,8 +51,12 @@ namespace Game.Runtime
                 float flight = 0f;
                 if (attack.attack3D.shape == AttackShape3D.Projectile)
                 {
-                    flight = Mathf.Min(distance, member.AttackRange) / attack.projectileInfo.speed;
+                    if (!attack.projectileInfo.spawnAtTarget)
+                    {
+                        flight = Mathf.Min(distance, member.AttackRange) / attack.projectileInfo.speed;
+                    }
                     if (!(flight <= attack.projectileInfo.lifetime)) { continue; }
+                    flight += attack.projectileInfo.appearDelay + attack.projectileInfo.moveStartDelay;
                 }
                 if (AIFirstStrikeTiming.CanLandBefore(recovery, approach, windup, flight, window, out float strike)
                     && strike < earliest)

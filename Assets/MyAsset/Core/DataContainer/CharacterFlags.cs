@@ -15,7 +15,8 @@ namespace Game.Core
     ///   [36-43] Reserved (8 bits)（旧 BrainEventFlagType）
     ///   [44-59] AbilityFlag (16 bits)
     ///   [60]    Vanished (1 bit)
-    ///   [61-63] Reserved (3 bits)
+    ///   [61]    Confused enemy fighting for the player
+    ///   [62-63] Reserved (2 bits)
     /// </summary>
     public struct CharacterFlags
     {
@@ -27,10 +28,17 @@ namespace Game.Core
             set => flags = value ? flags | (1UL << 60) : flags & ~(1UL << 60);
         }
 
-        // Belong: bits 0-2 (3 bits)
+        // 所属を書き換えず、戦闘の判定だけを一時的に反転する。召喚・報酬は元の所属を使う。
+        public readonly CharacterBelong OriginalBelong => (CharacterBelong)(flags & 0x7UL);
+        public bool IsConfusedEnemy
+        {
+            readonly get => (flags & (1UL << 61)) != 0 && OriginalBelong == CharacterBelong.Enemy;
+            internal set => flags = value ? flags | (1UL << 61) : flags & ~(1UL << 61);
+        }
+
         public CharacterBelong Belong
         {
-            readonly get => (CharacterBelong)(flags & 0x7UL);
+            readonly get => IsConfusedEnemy ? CharacterBelong.Ally : OriginalBelong;
             set => flags = (flags & ~0x7UL) | ((ulong)value & 0x7UL);
         }
 

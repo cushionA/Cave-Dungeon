@@ -35,8 +35,8 @@ MonoBehaviour:
     icon: {fileID: 21300006, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
   - category: 0
     itemId: 4203
-    displayName: "坑道の弩（拾得）"
-    flavorText: "坑道に残されていた弩。握りにたまった石粉を払えば、まだ弦はよく鳴る。"
+    displayName: "坑道の重弩"
+    flavorText: "太い矢が一体を貫き、その奥まで届く。両手で構えると腕力を生かせるが、重い台座が回避の足を鈍らせる。"
     icon: {fileID: 21300006, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
   - category: 2
     itemId: 4211
@@ -46,17 +46,27 @@ MonoBehaviour:
   - category: 2
     itemId: 4212
     displayName: "残り火のコア"
-    flavorText: "冷えたはずの石の奥で、一筋の赤い光が明滅している。火を扱う者が好んで携える。"
+    flavorText: "冷えた石の奥に残る赤い光。騎士の剣に宿すと振り方が変わり、剣技「火走り」を使える。"
     icon: {fileID: 21300010, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
   - category: 2
     itemId: 4213
-    displayName: "残り火のコア（拾得）"
-    flavorText: "補給箱の隅に収められたコア。包み布をほどくと、芯に残った赤い光が見える。"
+    displayName: "熾火のコア"
+    flavorText: "知力に応じて熱を増す石。騎士の剣には「火走り」、坑道の重弩には初弾が弾けて周囲を巻き込む「三連火矢」が宿る。"
     icon: {fileID: 21300010, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 2
+    itemId: 4214
+    displayName: "惑わしのコア"
+    flavorText: "攻撃を当てた相手に混乱を蓄積する。発症した敵の雑兵は6秒間だけ味方につく。ガードには阻まれ、ボスには効かない。"
+    icon: {fileID: 21300008, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
   - category: 1
     itemId: 4231
     displayName: "試作盾"
     flavorText: "握りの位置を何度も調整した跡がある盾。縁には受け止めた刃の浅い傷が並ぶ。"
+    icon: {fileID: 21300012, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 1
+    itemId: 4232
+    displayName: "坑道の鉄盾"
+    flavorText: "落石を受けた鉄板を盾に仕立てたもの。腕に留められるので、盾を構えたまま武器の技を出せる。"
     icon: {fileID: 21300012, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
   - category: 4
     itemId: 4221
@@ -70,9 +80,14 @@ MonoBehaviour:
     icon: {fileID: 21300016, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
   - category: 4
     itemId: 4223
-    displayName: "火輪（拾得）"
-    flavorText: "補給箱から見つかった火輪の術。描き始めと終わりを重ねる円が、小さく書き添えられている。"
+    displayName: "小火輪"
+    flavorText: "脚元に小さな火輪を刻む術。炎が立ち上がるまでの時間は短く、威力は術者の知力に応じて増す。"
     icon: {fileID: 21300016, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 4
+    itemId: 4224
+    displayName: "癒やしの矢"
+    flavorText: "傷を負った味方を追う光の矢。敵をすり抜け、仲間ひとりの傷をふさぐ。"
+    icon: {fileID: 21300000, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
   - category: 5
     itemId: 4241
     displayName: "防御支援"

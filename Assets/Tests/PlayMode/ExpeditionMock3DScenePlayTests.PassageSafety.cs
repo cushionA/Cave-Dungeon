@@ -161,6 +161,13 @@ namespace Game.Tests.PlayMode
 
         [UnityTest]
         public IEnumerator AuthoredPerimeter_PlayerJumpAtSouthAndSideWallsKeepsTheSlotPlayable()
+            => CheckPerimeterJumps(runUp: false);
+
+        [UnityTest]
+        public IEnumerator AuthoredPerimeter_SprintJumpAtSouthAndSideWallsKeepsTheSlotPlayable()
+            => CheckPerimeterJumps(runUp: true);
+
+        private IEnumerator CheckPerimeterJumps(bool runUp)
         {
             yield return LoadMock();
             CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
@@ -170,12 +177,23 @@ namespace Game.Tests.PlayMode
             var directions = new[] { Vector3.back, Vector3.left, Vector3.right };
             for (int side = 0; side < starts.Length; side++)
             {
-                PlaceKnight(knight, starts[side]);
+                Vector3 direction = directions[side];
+                PlaceKnight(knight, runUp ? starts[side] - direction * 0.5f : starts[side]);
                 yield return HoldTravelDirection(knight, Vector3.zero, 4);
                 Assert.IsTrue(knight.Motor.IsGrounded);
-                Assert.IsTrue(knight.Motor.SimulatePlayerStep(directions[side], true, Time.fixedDeltaTime, knight, GameManager.Actions));
+                if (runUp)
+                {
+                    knight.Motor.SimulatePlayerStep(direction, false, Time.fixedDeltaTime, knight, GameManager.Actions, sprintHeld: true);
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.IsTrue(knight.Motor.SimulatePlayerStep(direction, true, Time.fixedDeltaTime, knight, GameManager.Actions));
+                if (runUp) { Assert.Greater(Vector3.Dot(knight.Motor.Velocity, direction), knight.Motor.MoveSpeed); }
                 yield return new WaitForFixedUpdate();
-                yield return HoldTravelDirection(knight, directions[side], 85);
+                for (int step = 0; step < 85; step++)
+                {
+                    knight.Motor.SimulatePlayerStep(direction, false, Time.fixedDeltaTime, knight, GameManager.Actions);
+                    yield return new WaitForFixedUpdate();
+                }
                 Assert.IsTrue(knight.Motor.IsGrounded, $"The jump at {directions[side]} must land inside the mine.");
                 Assert.AreEqual(_mock, knight.Motor.Ground.Surface.gameObject.scene);
                 Assert.IsTrue(knight.IsAlive);

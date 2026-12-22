@@ -231,6 +231,10 @@ namespace Game.Core
         public StatusEffectDefenseProfile statusDefense;
 
         [TitleGroup("耐性")]
+        [Tooltip("混乱中に味方から受けた累積ダメージがこの値に達すると解除。0なら誤爆で解除しない")]
+        [Min(0)] public int confusionBreakDamage;
+
+        [TitleGroup("耐性")]
         [Tooltip("ノックバック耐性（0=無耐性、1=完全無効化）")]
         [Range(0f, 1f)]
         public float knockbackResistance;

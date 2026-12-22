@@ -27,6 +27,7 @@ namespace Game.Runtime
             public readonly Vector3 forward;
             public readonly bool isNoisy;
             public readonly bool guarding;
+            public readonly bool confused;
             public readonly float stunRemaining;
             public readonly PerceptionProfile perception;
 
@@ -46,6 +47,7 @@ namespace Game.Runtime
                 forward = pose.HorizontalForward;
                 this.isNoisy = isNoisy;
                 guarding = GameManager.Data.GetDefenseState(actor.Hash).isGuarding;
+                confused = GameManager.Data.GetFlags(actor.Hash).IsConfusedEnemy;
                 stunRemaining = GameManager.Data.GetStatusEffects(actor.Hash).IsActive(StatusEffectId.Stun)
                     ? GameManager.StatusEffects.Store.GetRemainingTime(actor.Hash, StatusEffectId.Stun) : 0f;
                 this.perception = perception;
@@ -413,7 +415,7 @@ namespace Game.Runtime
         internal List<EncounterSighting3D> KnownTargetsFor(CharacterBelong faction) => faction == CharacterBelong.Ally ? _allySightings : _enemySightings;
 
         internal bool IsCommandParticipant(ActorRef actor, CharacterBelong faction)
-            => _participants.TryGetValue(actor, out Participant participant) && participant.faction == faction;
+            => _participants.TryGetValue(actor, out Participant participant) && participant.faction == faction && !participant.confused;
 
         internal bool TryFindGuardFocus(ActorRef owner, in EncounterSighting3D report,
             out ActorRef ally, out Vector3 facing)
@@ -443,7 +445,7 @@ namespace Game.Runtime
         internal bool CanShareSquad(ActorRef member, ActorRef commander)
             => _participants.TryGetValue(member, out Participant actor)
                 && _participants.TryGetValue(commander, out Participant leader) && actor.faction == leader.faction
-                && actor.scope == leader.scope && actor.world == leader.world;
+                && !actor.confused && !leader.confused && actor.scope == leader.scope && actor.world == leader.world;
 
         internal void AccumulateCommandSummary(EncounterCommandSummary3D summary, ActionExecutionSystem execution,
             Dictionary<ActorRef, ActorRef> squadAssignments, ActorRef alliedCommander, ActorRef enemyCommander)
@@ -451,7 +453,7 @@ namespace Game.Runtime
             SoACharaDataDic data = GameManager.Data;
             foreach (Participant participant in _participants.Values)
             {
-                if (!data.TryGetValue(participant.actor.Hash, out int index)) { continue; }
+                if (participant.confused || !data.TryGetValue(participant.actor.Hash, out int index)) { continue; }
                 int maxHp = data.GetCharacterVitalLimitsByIndex(index).maxHp;
                 float hpFraction = maxHp > 0 ? (float)data.GetCharacterResourcesByIndex(index).currentHp / maxHp : 0f;
                 if (!squadAssignments.TryGetValue(participant.actor, out ActorRef commander))
