@@ -92,8 +92,8 @@ namespace Game.Tests.PlayMode
                 yield return new WaitForFixedUpdate();
                 CharacterVitals before = GameManager.Data.GetVitals(owner.Hash);
                 int hp = Hp(target);
-                yield return SetTrigger(false, guard: true);
-                yield return SetTrigger(true, guard: true);
+                SendPad(new GamepadState().WithButton(GamepadButton.RightShoulder));
+                yield return new WaitForFixedUpdate();
                 long action = AnticipatingInstance();
                 SendPad(new GamepadState());
                 yield return PresentAt(action, art.GetMotion().preMotionDuration - k_ActiveSampleOffset, AnimationPhase.Anticipation);

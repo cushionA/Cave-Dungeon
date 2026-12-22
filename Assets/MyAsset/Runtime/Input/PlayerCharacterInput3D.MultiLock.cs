@@ -38,12 +38,16 @@ namespace Game.Runtime
             {
                 _look.performed -= SelectFromStick;
                 _look.canceled -= SelectFromStick;
+                _look.performed -= CycleFromStick;
+                _look.canceled -= CycleFromStick;
             }
             _look = action;
             if (_look != null)
             {
                 _look.performed += SelectFromStick;
                 _look.canceled += SelectFromStick;
+                _look.performed += CycleFromStick;
+                _look.canceled += CycleFromStick;
             }
         }
 
@@ -65,7 +69,16 @@ namespace Game.Runtime
             _multiLockSave = (saves, saves.LoadRevision);
             _stickCentered = _look == null || _look.activeControl?.device != button.device
                 || _look.ReadValue<Vector2>().sqrMagnitude <= StickRearmThresholdSquared;
-            SelectMultiLockTarget();
+            // 視点で選んでいる敵がこの魔法の射程内なら、その敵からマークを始める。
+            ActorRef focus = CameraLockTarget;
+            if (focus.IsValid && GameplayCamera != null
+                && _targeting3D.TryGetCandidate(_actor, focus, definition, out Vector3 point)
+                && TryProjectMark(GameplayCamera, point, out _))
+            {
+                _multiLockTargets.Add(focus);
+                _lastMarkPosition = point;
+            }
+            else { SelectMultiLockTarget(); }
         }
 
         private void ReleaseMultiLock(InputAction.CallbackContext context)

@@ -136,6 +136,43 @@ namespace Game.Tests.PlayMode
         }
 
         [Test]
+        public void GamepadRebind_KeepsTapAndHoldTogetherInBothDirections()
+        {
+            const string stick = "<Gamepad>/rightStickPress", south = "<Gamepad>/buttonSouth", view = "<Gamepad>/select";
+            Assert.IsTrue(_settings.BeginRebind(Find(_actions["Player/LockOn"], stick).id, null));
+            _devices.Press(_pad.buttonSouth);
+            _devices.Release(_pad.buttonSouth);
+            Assert.AreEqual(south, Find(_actions["Player/LockOn"], stick).effectivePath);
+            Assert.AreEqual(south, Find(_actions["Player/GripSwitch"], stick).effectivePath);
+            Assert.AreEqual(stick, Find(_actions["Player/Jump"], south).effectivePath);
+
+            Assert.IsTrue(_settings.BeginRebind(Find(_actions["Player/Jump"], south).id, null));
+            _devices.Press(_pad.selectButton);
+            _devices.Release(_pad.selectButton);
+            Assert.AreEqual(view, Find(_actions["Player/Jump"], south).effectivePath);
+            Assert.AreEqual(stick, Find(_actions["Player/Map"], view).effectivePath);
+            Assert.AreEqual(stick, Find(_actions["Player/WeaponSwitch"], view).effectivePath);
+        }
+
+        [Test]
+        public void OldCustomKeys_PreserveSwapsWithoutFiringTheNewActionsAtTheSameTime()
+        {
+            const string stick = "<Gamepad>/rightStickPress", south = "<Gamepad>/buttonSouth";
+            string Record(string action, string from, string to) =>
+                "{\"id\":\"" + Find(_actions["Player/" + action], from).id + "\",\"path\":\"" + to + "\"}";
+            string saved = "{\"bindings\":[" + Record("GripSwitch", stick, south) + ","
+                + Record("Jump", south, stick) + "," + Record("Jump", "<Keyboard>/space", "<Keyboard>/z") + "]}";
+            PlayerPrefs.SetString(ExpeditionKeyBindings.k_Preference, saved);
+            ExpeditionKeyBindings.ApplySaved(_actions);
+            Assert.AreEqual(south, Find(_actions["Player/GripSwitch"], stick).effectivePath);
+            Assert.AreEqual(south, Find(_actions["Player/LockOn"], stick).effectivePath);
+            Assert.AreEqual(stick, Find(_actions["Player/Jump"], south).effectivePath);
+            Assert.AreEqual("<Keyboard>/z", Find(_actions["Player/Jump"], "<Keyboard>/space").effectivePath);
+            Assert.AreEqual("<Keyboard>/space", Find(_actions["Player/Skill"], "<Keyboard>/z").effectivePath);
+            Assert.AreEqual(saved, PlayerPrefs.GetString(ExpeditionKeyBindings.k_Preference));
+        }
+
+        [Test]
         public void ListeningRejectsReservedInputsAndCancelsWithoutChangingBindings()
         {
             InputAction interact = _actions["Player/Interact"];
@@ -236,8 +273,10 @@ namespace Game.Tests.PlayMode
                 StringAssert.Contains("弩", attack);
                 StringAssert.Contains("三段", attack);
                 StringAssert.Contains("盾なし", Hint("Guard", "<Mouse>/rightButton", "<Gamepad>/leftShoulder"));
-                StringAssert.Contains("固有技", Hint("HeavyAttack", "<Keyboard>/x", "<Gamepad>/rightTrigger"));
-                StringAssert.Contains("離", Hint("Skill", "<Keyboard>/q", "<Gamepad>/rightShoulder"));
+                StringAssert.Contains("固有技", Hint("WeaponSkill", "<Keyboard>/q", "<Gamepad>/rightShoulder"));
+                StringAssert.DoesNotContain("固有技", Hint("HeavyAttack", "<Keyboard>/x", "<Gamepad>/rightTrigger"));
+                StringAssert.Contains("対象変更", Hint("LockOn", "<Mouse>/middleButton", "<Gamepad>/rightStickPress"));
+                StringAssert.Contains("離", Hint("Skill", "<Keyboard>/z", "<Gamepad>/leftTrigger"));
                 string sprint = Hint("Sprint", "<Keyboard>/leftShift", "<Gamepad>/leftStickPress");
                 StringAssert.Contains("詠唱", sprint);
                 StringAssert.Contains("長押し", sprint);

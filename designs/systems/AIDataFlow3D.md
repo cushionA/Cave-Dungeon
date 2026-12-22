@@ -54,7 +54,7 @@ flowchart LR
 
 シスターの観測では、そのtickに同じ3D物理空間で直接見えた敵対個体の技が `Anticipation` にある間、発生元の `ActorRef`、実行ID、実行カタログの定義IDと経過時間を取得できる。発動フェーズへ進むか発生元を見失えば次の観測から外れる。保存用の技ID、確定したロック、床の危険範囲と命中結果はそれぞれの観測経路で扱う。 [3Dの観測](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs)・[共通実行の投影](../../Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs)
 
-戦術卓の対象フィルター「騎士がロックオン中の敵」は、騎士が対応する攻撃入力を保持してマークしている敵のうち、その時点でシスターから見える生存中の敵だけを候補にする。複数の候補は、そのルールの距離・HPなどの優先順で選ぶ。候補がない場合はルールの対象未発見時の設定に従う。保存するのはフィルターのオン・オフで、マーク自体は入力の解除やロードで終了する。既存のセーブではオフになる。[騎士のマーク](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs)・[シスターの観測](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs)
+戦術卓の対象フィルター「騎士がロックオン中の敵」は、騎士のカメラロック対象とマルチロックの印が付いた敵のうち、その時点でシスターから見える生存中の敵だけを候補にする。複数の候補は、そのルールの距離・HPなどの優先順で選ぶ。候補がない場合はルールの対象未発見時の設定に従う。保存するのはフィルターのオン・オフで、マーク自体は入力の解除やロードで終了する。既存のセーブではオフになる。[騎士のマーク](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.MultiLock.cs)・[シスターの観測](../../Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs)
 
 探索中のシスターが戦術の「最終攻撃者」を使うときは、自身に成立した正のダメージの発生元を登録世代ごとに記録する。現在の観測に発生元がいるときに選択へ渡し、セーブの復元前に受けた攻撃は引き継がない。
 

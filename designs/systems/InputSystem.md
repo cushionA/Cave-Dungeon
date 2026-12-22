@@ -18,20 +18,31 @@
 | 弱攻撃・次段入力 | 左クリックまたは Enter | 西ボタン |
 | 強攻撃・溜めて解放 | X | 右トリガー |
 | 盾を構えたまま剣で攻撃 | 右ボタンを押しながら左クリック | 左ショルダーを押しながら西ボタン |
-| 装備の固有技 | 右ボタンを押しながら X | 左ショルダーを押しながら右トリガー |
-| 選択中の魔法 | Q | 右ショルダー |
-| 持ち方の切り替え | G | 右スティック押下 |
+| 武器スキル（装備の固有技） | Q | 右ショルダー（RB） |
+| 選択中の魔法 | Z | 左トリガー（LT） |
+| 持ち方の切り替え | G | 右スティック押し込み長押し |
+| ロックオン・解除 | 中クリック | 右スティック押し込み短押し |
+| ロック対象変更 | ホイール上で右、下で左 | 右スティックを左右に倒す |
+| 地図 / 戦闘準備 | M / Tab | View（Select）短押し / 長押し |
 | 回避 / 地上の疾走 | 左 Shift を短押し / 移動しながら長押し | 左スティックを短く押す / 倒して押し続ける |
 | ジャンプ / 助走ジャンプ | Space / 疾走中に Space | 南ボタン / 疾走中に南ボタン |
 | 空中の近接弱 / 落下攻撃 | 空中で左クリックか Enter / X | 空中で西ボタン / 右トリガー |
 
-ガードを使う技はガードが成立しているときに発動する。固有技に溜め時間が設定されていれば、押し続けてから離すと溜めて放つ。ガード攻撃のロック中にガードを離すと対象選択を取り消す。装備・コアの条件と入力の受付時間は [装備](EquipmentSystem.md) と [武器](WeaponSystem.md) を参照。
+武器スキルはガードを押さずに発動できる。ガード中も強攻撃の入力は強攻撃・溜め強攻撃のままで、弱攻撃は対応武器と有効な盾があればガード攻撃になる。固有技に溜め時間が設定されていれば、押し続けてから離すと溜めて放つ。ガード攻撃のロック中にガードを離すと対象選択を取り消す。装備・コアの条件と入力の受付時間は [装備](EquipmentSystem.md) と [武器](WeaponSystem.md) を参照。
+
+### ロックオン
+
+[対象の選択と解除](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.LockOn.cs) では騎士とカメラの両方から見える15m以内の敵を探す。画面中央に近い敵を優先し、距離も考慮する。水色の点がロック対象。左右への切り替えは現在の印から画面上で近い敵へ移り、候補がいなければ今の対象を保つ。スティックは一度中央へ戻すと次を選べる。
+
+騎士は敵を向いて横移動・後退・回避できる。踏み込み中は技の方向を優先する。直射弾は発射時に射程と射線を満たすロック対象の高さも狙う。マルチロック対応の攻撃は条件を満たせばこの敵を最初にマークし、以降のスティック入力は金色の印の追加に使う。対象選択、号令の照準、左Altによるカーソル操作中はカメラの自動旋回も止まる。
+
+対象の死亡、敵対解除、18m超の離脱、0.35秒以上の遮蔽、操作マップの切り替えやロードで解除する。別の敵へは自動で移らない。[試遊シーンの入力試験](../../Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.LockOn.cs)・[複数の敵と遮蔽の試験](../../Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs)
 
 ## 遠征のキーコンフィグ
 
 タイトルの「設定」、または遠征メニューの「設定」タブから「キーコンフィグ」を開く。キーボード・マウスとゲームパッドを選び、変更する操作にフォーカスするかポインターを重ねると、その操作の説明を読める。行を決定し、新しい入力を指定する。同じ種類の操作で割り当てが重なれば交換し、交換できない競合では元の割り当てを保つ。入力待ちは取り消せる。両デバイスを初期値に戻す操作も用意する。[設定画面](../../Assets/MyAsset/Runtime/UI/ExpeditionConfigPanel.cs)・[割り当て処理](../../Assets/MyAsset/Runtime/Input/ExpeditionKeyBindings.cs)
 
-割り当ては端末のプレイヤー設定に保存する。遠征のセーブスロットを替えても設定を引き継ぎ、次回起動時と騎士の入力アセットが変わった際に反映する。設定画面の移動・決定・取消はUIマップを使う。[設定画面の試験](../../Assets/Tests/PlayMode/ExpeditionConfigPanel3DPlayTests.cs)・[入力の試験](../../Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs)
+ゲームパッドの短押し・長押しは0.35秒を境に区別し、同じボタンの組で入れ替える。従来の割り当てが新しい既定キーを使っていた場合は、入れ替えで空いたキーへ新しい操作を移す。割り当ては端末のプレイヤー設定に保存する。遠征のセーブスロットを替えても設定を引き継ぎ、次回起動時と騎士の入力アセットが変わった際に反映する。設定画面の移動・決定・取消はUIマップを使う。[設定画面の試験](../../Assets/Tests/PlayMode/ExpeditionConfigPanel3DPlayTests.cs)・[入力の試験](../../Assets/Tests/PlayMode/ExpeditionKeyBindingsPlayTests.cs)
 
 割り当ての保存先は `Expedition.PlayerBindings.v1`。入力定義を編集してGUIDが変わった場合は、アクション名・デバイスグループ・元の入力パス・複合入力の部位がすべて一致する候補が1件あれば復元する。初期化時はこの設定機能が上書きした入力を元に戻す。他の入力機能から後で指定された割り当ても保持する。保存値が破損している場合は、新しい割り当てを確定した時点で元の文字列を `Expedition.PlayerBindings.v1.corrupt` に退避する。
 
@@ -42,10 +53,10 @@
 | `Look` | 遠征モックでマウスの移動量と右スティックの傾きから騎士を中心にカメラを回す。左Altを押している間はマウスポインターを解放する。UI操作、マルチロック選択、現場指示の照準中はカメラを回さない。[入力](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs)・[追従と遮蔽](../../Assets/MyAsset/Runtime/Camera/CameraFollow3D.cs)・[検証](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs) |
 | `Interact` | `PlayerCharacterInput3D.ConsumeInteraction` が押下時に選んだ対象の `NpcInteraction3D.TryInteract` を呼ぶ。最寄りの会話相手と扉の操作範囲が重なった場合は、扉を優先する。会話・セーブ地点・レバーの操作はこの入口で扱う。操作対象が使用可能なレバーなら、遠征HUDに設定した案内（標準は「調べる」）を表示する。操作圏外、再使用待ち、メニュー操作中は消す。[操作テスト](../../Assets/Tests/PlayMode/PlayerInteractionInput3DPlayTests.cs) |
 | `Cooperation` | `PlayerCharacterInput3D.ConsumeCooperation` がシスターの `TryCooperate` を呼ぶ。`coordinate-native-3d-companion` と `equip-and-cast-native-3d-cooperation` で追跡する。[操作テスト](../../Assets/Tests/PlayMode/PlayerCooperationInput3DPlayTests.cs) |
-| `WeaponSwitch` | Tab／左トリガーで戦闘準備を開く。武器二枠・使用中の武器・物理盾を選べる。連携タブでは、所持している連携ワープを装備し、騎士の行き先をシスターのそばかロックオン中の敵の背後から選べる。[画面テスト](../../Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs) |
-| `GripSwitch` | G／右スティック押し込みで、装備した武器の片手・両手持ちを切り替える。両手持ちにすると選択中の盾の効果が止まる。[装備入力テスト](../../Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs) |
+| `WeaponSwitch` | Tab／View長押しで戦闘準備を開く。武器二枠・使用中の武器・物理盾を選べる。連携タブでは、所持している連携ワープを装備し、騎士の行き先をシスターのそばかロックオン中の敵の背後から選べる。[画面テスト](../../Assets/Tests/PlayMode/ExpeditionLoadoutPanel3DPlayTests.cs) |
+| `GripSwitch` | G／右スティック押し込み長押しで、装備した武器の片手・両手持ちを切り替える。両手持ちにすると選択中の盾の効果が止まる。[装備入力テスト](../../Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs) |
 | `Menu` | Esc／Startでポーズ画面を開く。開いている間は `Time.timeScale` を 0 にし、「再開」「消耗品ベルト」「全体マップ」「設定」を選べる。全体マップは時間を止めたまま開き、ピンも置ける。ベルト編集・全体マップ・設定は閉じるとポーズ画面へ戻り、再開かキャンセルで時間と遠征操作が戻る。時間を止めるのはポーズ画面だけで、全体マップ（M/Select）・メニュー・戦闘準備・店・転移・会話の間は時間が流れる。会話中や、ほかの処理で時間が止まっているときは開かない。NPCとの会話中の入力の扱いは `isolate-player-input-through-native-npc-conversation` で追跡する。[画面テスト](../../Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.cs)・[ポーズの画面テスト](../../Assets/Tests/PlayMode/ConsumableBeltPanel3DPlayTests.Pause.cs)・[機能DB](../call-paths.json) |
-| `Map` | M／Selectで3D遠征の全体マップを開く。「閉じる」またはキャンセルで移動・戦闘の入力に戻る。ポーズ時の進行方針とマップピン・ミニマップは [#337](https://github.com/cushionA/Cave-Dungeon/issues/337) で追跡する。[地図設計](MapSystem.md) |
+| `Map` | M／View（Select）短押しで3D遠征の全体マップを開く。「閉じる」またはキャンセルで移動・戦闘の入力に戻る。ポーズ時の進行方針とマップピン・ミニマップは [#337](https://github.com/cushionA/Cave-Dungeon/issues/337) で追跡する。[地図設計](MapSystem.md) |
 
 遠征HUDの「次の周回へ」「開始」「戻る」は、同じクリックで騎士の攻撃を予約しない。フィールドを直接クリックすると通常どおり攻撃する。
 

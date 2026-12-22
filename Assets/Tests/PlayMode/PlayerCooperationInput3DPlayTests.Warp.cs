@@ -228,14 +228,14 @@ namespace Game.Tests.PlayMode
             yield return null;
             Assert.IsTrue(_loadout.TrySetWarpDestination(CooperationWarpDestination.BehindLockedEnemy));
             Physics.SyncTransforms();
-            SetWarpButton(GamepadButton.RightShoulder, true);
+            SetWarpButton(GamepadButton.LeftTrigger, true);
             CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
 
             Vector3 departure = _knight.Motor.FeetPosition;
             TapWarpGamepad();
-            SetWarpButton(GamepadButton.RightShoulder, false);
+            SetWarpButton(GamepadButton.LeftTrigger, false);
             Assert.That(_adapter.MultiLockTargets, Is.Empty);
-            SetWarpButton(GamepadButton.RightShoulder, true);
+            SetWarpButton(GamepadButton.LeftTrigger, true);
             CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
             yield return new WaitForFixedUpdate();
 
@@ -287,7 +287,7 @@ namespace Game.Tests.PlayMode
             yield return null;
             Assert.IsTrue(_loadout.TrySetWarpDestination(CooperationWarpDestination.BehindLockedEnemy));
             Physics.SyncTransforms();
-            SetWarpButton(GamepadButton.RightShoulder, true);
+            SetWarpButton(GamepadButton.LeftTrigger, true);
             CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
 
             Vector3 departure = _knight.Motor.FeetPosition;
@@ -362,10 +362,42 @@ namespace Game.Tests.PlayMode
             Assert.That(_companion.CooperationCooldownRemaining, Is.Positive);
         }
 
+        [UnityTest]
+        public IEnumerator CameraLock_WarpUsesTheFocusedEnemyWithoutAChargeAndRechecksThePress()
+        {
+            EquipKnightWarp();
+            CharacterActor3D enemy = CreateWarpEnemy("Focused", Vector3.forward * 4f);
+            ConfigureLockSpellAndCamera();
+            yield return null;
+            Assert.IsTrue(_loadout.TrySetWarpDestination(CooperationWarpDestination.BehindLockedEnemy));
+            Physics.SyncTransforms();
+            Toggle();
+            Assert.AreEqual(enemy.Actor, _adapter.CameraLockTarget);
+            Assert.IsEmpty(_adapter.MultiLockTargets);
+            Vector3 start = _knight.Motor.FeetPosition;
+            TapWarpGamepad();
+            Toggle();
+            Toggle();
+            yield return new WaitForFixedUpdate();
+            AssertHeldPosition(start, _knight);
+            Assert.IsFalse(_companion.IsCooperating);
+            TapWarpGamepad();
+            yield return new WaitForFixedUpdate();
+            Vector3 offset = _knight.Motor.FeetPosition - enemy.Motor.FeetPosition;
+            Assert.That(Vector3.Dot(offset, -enemy.transform.forward), Is.GreaterThan(.5f));
+            Assert.That(offset.magnitude, Is.LessThan(2.5f));
+
+            void Toggle()
+            {
+                SetWarpButton(GamepadButton.RightStick, true);
+                SetWarpButton(GamepadButton.RightStick, false);
+            }
+        }
+
         private void MarkTwoEnemies(CharacterActor3D first, CharacterActor3D second)
         {
             Physics.SyncTransforms();
-            SetWarpButton(GamepadButton.RightShoulder, true);
+            SetWarpButton(GamepadButton.LeftTrigger, true);
             _warpPadState.rightStick = Vector2.right;
             InputSystem.QueueStateEvent(_pad, _warpPadState);
             InputSystem.Update();
@@ -415,7 +447,8 @@ namespace Game.Tests.PlayMode
 
         private void SetWarpButton(GamepadButton button, bool pressed)
         {
-            _warpPadState = _warpPadState.WithButton(button, pressed);
+            if (button == GamepadButton.LeftTrigger) { _warpPadState.leftTrigger = pressed ? 1f : 0f; }
+            else { _warpPadState = _warpPadState.WithButton(button, pressed); }
             InputSystem.QueueStateEvent(_pad, _warpPadState);
             InputSystem.Update();
         }

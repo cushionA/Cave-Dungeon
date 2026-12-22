@@ -94,8 +94,8 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
             CharacterVitals before = GameManager.Data.GetVitals(owner.Hash);
             int hp = Hp(target);
-            yield return SetTrigger(false, guard: true);
-            yield return SetTrigger(true, guard: true);
+            SendPad(new GamepadState().WithButton(GamepadButton.RightShoulder));
+            yield return new WaitForFixedUpdate();
             long id = AnticipatingInstance();
             SendPad(new GamepadState());
             _execution.Tick(art.GetMotion().preMotionDuration + k_ActiveSampleOffset);
@@ -145,7 +145,7 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
             float mp = GameManager.Data.GetVitals(_knight.Actor.Hash).currentMp;
             int hp = Hp(target);
-            yield return Press(cast ? GamepadButton.RightShoulder : GamepadButton.West);
+            yield return Press(cast ? GamepadButton.LeftTrigger : GamepadButton.West);
             long id = AnticipatingInstance();
             _execution.Tick(1f);
             for (int i = 0; i < 40 && GameManager.Projectiles3D.ActiveCount > 0; i++)

@@ -42,13 +42,29 @@ namespace Game.Runtime
                 return;
             }
 
-            Vector2 look = _orbitInput.ReadCameraLook(out bool captureMouse);
+            Vector2 look = _orbitInput.ReadCameraLook(out bool captureMouse, out Game.Core.ActorRef focus);
             SetCapture(captureMouse && Application.isFocused && !Application.isBatchMode);
-            _yaw += look.x;
-            _pitch = Mathf.Clamp(_pitch - look.y, -24f, 62f);
+            Vector3 pivot = _target.position;
+            if (focus.IsValid && PlayerCharacterInput3D.TryGetMarkPosition(focus, out Vector3 point))
+            {
+                Vector3 offset = point - pivot;
+                float horizontal = new Vector2(offset.x, offset.z).magnitude;
+                float blend = 1f - Mathf.Exp(-12f * Time.deltaTime);
+                if (horizontal > .05f)
+                {
+                    float yaw = Mathf.Atan2(offset.x, offset.z) * Mathf.Rad2Deg;
+                    _yaw = Mathf.LerpAngle(_yaw, yaw, blend);
+                }
+                float pitch = 12f - Mathf.Atan2(offset.y, horizontal + _distance) * Mathf.Rad2Deg;
+                _pitch = Mathf.Lerp(_pitch, Mathf.Clamp(pitch, -24f, 62f), blend);
+            }
+            else
+            {
+                _yaw += look.x;
+                _pitch = Mathf.Clamp(_pitch - look.y, -24f, 62f);
+            }
             Quaternion rotation = Quaternion.Euler(_pitch, _yaw, 0f);
             Vector3 back = rotation * Vector3.back;
-            Vector3 pivot = _target.position;
             float limit = _offset.magnitude;
             if (gameObject.scene.GetPhysicsScene().SphereCast(pivot, .21f, back, out RaycastHit hit,
                     limit, _obstructions, QueryTriggerInteraction.Ignore))

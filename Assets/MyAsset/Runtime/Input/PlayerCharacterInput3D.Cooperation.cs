@@ -23,6 +23,7 @@ namespace Game.Runtime
             private readonly ActorRef _lockedEnemy;
             private readonly ulong _inputRevision;
             private readonly ulong _lockRevision;
+            private readonly bool _fromCamera;
             private readonly ulong? _settingsRevision;
             private readonly SaveManager _saves;
             private readonly ulong _loadRevision;
@@ -33,8 +34,9 @@ namespace Game.Runtime
                 Requester = requester;
                 _caster = input.companion.Caster;
                 _inputRevision = input._cooperationRevision;
-                _lockRevision = input._multiLockRevision;
-                _lockedEnemy = input.FirstCooperationMark();
+                _fromCamera = input._multiLockButton == null;
+                _lockRevision = _fromCamera ? input._cameraLockRevision : input._multiLockRevision;
+                _lockedEnemy = _fromCamera ? input.CameraLockTarget : input.FirstCooperationMark();
                 var settings = GameManager.CombatLoadout;
                 _settingsRevision = settings?.IsCooperationInitialized == true ? settings.CooperationSettingsRevision : null;
                 _saves = GameManager.Saves;
@@ -51,7 +53,13 @@ namespace Game.Runtime
             internal bool TryGetLockedEnemy(out CharacterActor3D enemy)
             {
                 enemy = null;
-                return _input != null && _lockedEnemy.IsValid && _lockRevision == _input._multiLockRevision
+                if (_input == null || !_lockedEnemy.IsValid) { return false; }
+                if (_fromCamera)
+                {
+                    return _lockRevision == _input._cameraLockRevision && _input.IsVisibleCameraTarget(_lockedEnemy)
+                        && MultiLockTargeting3D.TryGetActor(_lockedEnemy, out enemy);
+                }
+                return _lockRevision == _input._multiLockRevision
                     && _input._multiLockButton != null && _input.IsMultiLockInputActive()
                     && _input._multiLockTargets.Contains(_lockedEnemy)
                     && _input._targeting3D.TryGetCandidate(_input._actor, _lockedEnemy, _input._multiLockDefinition, out _)

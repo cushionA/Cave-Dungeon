@@ -362,9 +362,9 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(PlayerCharacterInput3D.TryProjectMark(input.camera, markPosition, out _));
             int initialHp = GameManager.Data.GetVitals(target.Actor.Hash).currentHp;
 
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Q));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Z));
             InputSystem.Update();
-            Assert.IsTrue(keyboard.qKey.isPressed);
+            Assert.IsTrue(keyboard.zKey.isPressed);
             Assert.IsTrue(input.currentActionMap.FindAction("Skill").IsPressed());
             Assert.That(knightInput.MultiLockTargets.Count, Is.EqualTo(1));
             for (int i = 0; i < 6; i++) { yield return new WaitForFixedUpdate(); }

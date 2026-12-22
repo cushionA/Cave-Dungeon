@@ -175,6 +175,33 @@
                     "processors": "",
                     "interactions": "press(behavior=1)",
                     "initialStateCheck": false
+                },
+                {
+                    "name": "WeaponSkill",
+                    "type": "Button",
+                    "id": "0eee5b3a-d414-41c8-ac6c-8dc10869fa96",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "LockOn",
+                    "type": "Button",
+                    "id": "bb90d963-bd14-43cf-8f88-4bec3271f61d",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
+                },
+                {
+                    "name": "LockCycle",
+                    "type": "PassThrough",
+                    "id": "e739e619-e0f5-4119-b20a-c17d1e4b2b4c",
+                    "expectedControlType": "Axis",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
                 }
             ],
             "bindings": [
@@ -610,7 +637,7 @@
                 {
                     "name": "",
                     "id": "b1000001-0001-0001-0001-000000000005",
-                    "path": "<Keyboard>/q",
+                    "path": "<Keyboard>/z",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard&Mouse",
@@ -621,7 +648,7 @@
                 {
                     "name": "",
                     "id": "b1000001-0001-0001-0001-000000000006",
-                    "path": "<Gamepad>/rightShoulder",
+                    "path": "<Gamepad>/leftTrigger",
                     "interactions": "",
                     "processors": "",
                     "groups": "Gamepad",
@@ -643,8 +670,8 @@
                 {
                     "name": "",
                     "id": "b1000001-0001-0001-0001-000000000008",
-                    "path": "<Gamepad>/leftTrigger",
-                    "interactions": "",
+                    "path": "<Gamepad>/select",
+                    "interactions": "hold(duration=0.35)",
                     "processors": "",
                     "groups": "Gamepad",
                     "action": "WeaponSwitch",
@@ -666,7 +693,7 @@
                     "name": "",
                     "id": "b1000001-0001-0001-0001-00000000000a",
                     "path": "<Gamepad>/rightStickPress",
-                    "interactions": "",
+                    "interactions": "hold(duration=0.35)",
                     "processors": "",
                     "groups": "Gamepad",
                     "action": "GripSwitch",
@@ -732,7 +759,7 @@
                     "name": "",
                     "id": "b1000001-0001-0001-0001-000000000010",
                     "path": "<Gamepad>/select",
-                    "interactions": "",
+                    "interactions": "tap(duration=0.35)",
                     "processors": "",
                     "groups": "Gamepad",
                     "action": "Map",
@@ -769,6 +796,61 @@
                     "processors": "",
                     "groups": "Gamepad",
                     "action": "FieldOrder",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "6376ba9c-359b-4a9f-9e19-86bb8c6e8e18",
+                    "path": "<Keyboard>/q",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "WeaponSkill",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "007dc7e5-ea83-4ea1-90c3-8ef82305cb51",
+                    "path": "<Gamepad>/rightShoulder",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "WeaponSkill",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "a1bf7a44-45a8-4a11-bfd4-c6722caa8086",
+                    "path": "<Mouse>/middleButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "LockOn",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "05a618d9-9955-4b3d-a956-db78da24d7f3",
+                    "path": "<Gamepad>/rightStickPress",
+                    "interactions": "tap(duration=0.35)",
+                    "processors": "",
+                    "groups": "Gamepad",
+                    "action": "LockOn",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "5f535738-d483-46ae-9726-a6ae2922a309",
+                    "path": "<Mouse>/scroll/y",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard&Mouse",
+                    "action": "LockCycle",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

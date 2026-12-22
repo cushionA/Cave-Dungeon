@@ -388,6 +388,7 @@ namespace Game.Runtime
             _hashes.Clear();
             BuiltActorRows = 0;
 #endif
+            ActorRef cameraTarget = _knightInput != null ? _knightInput.CameraLockTarget : default;
             ActionTargetSelection playerLocks = default;
             // この評価は共有tickの前や手動でも動き、同じ固定更新で直後に移動と接地判定を行う。
             if (scanActors || _judgment.RequiresNearbyHostileProjectileCount) { Physics.SyncTransforms(); }
@@ -459,7 +460,7 @@ namespace Game.Runtime
 
                 AIActorObservation observed = AIActorObservation.CaptureFromSummary(reference, pose, currentVitals,
                     data.GetCharacterVitalLimitsByIndex(dataIndex), data.GetActorCombatSummaryByIndex(dataIndex),
-                    flags, lockedByPlayer: playerLocks.Contains(reference));
+                    flags, lockedByPlayer: reference == cameraTarget || playerLocks.Contains(reference));
 #if UNITY_INCLUDE_TESTS
                 if (_observation.AddSharedActor(observed)) { BuiltActorRows++; }
 #else
