@@ -215,7 +215,7 @@ namespace Game.Tests.PlayMode
             Physics.SyncTransforms();
             _knight.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
             Assert.AreSame(target.Motor.Ground.Surface, _knight.Motor.Ground.Surface);
-            yield return Press(GamepadButton.RightShoulder);
+            yield return Press(GamepadButton.LeftTrigger);
             long cast = AnticipatingInstance();
             Assert.IsFalse(_mock.GetRootGameObjects().Any(root =>
                 root.TryGetComponent(out GroundAttackWarning3D warning) && warning.isActiveAndEnabled),
@@ -616,11 +616,12 @@ namespace Game.Tests.PlayMode
                         Assert.IsFalse(_execution.IsResourceOccupied(owner, ActionResources.Hands));
                         Assert.AreSame(player.currentActionMap, gripAction.actionMap);
                         Send(grip: true);
+                        if (!useKeyboard) { yield return new WaitForSecondsRealtime(.42f); }
                         Assert.AreEqual(i, gripPresses, "一度の押下で持ち替え入力を一度だけ受理");
                         Assert.AreSame(useKeyboard ? keyboard.gKey : _pad.rightStickButton, gripControl);
                         yield return new WaitForFixedUpdate();
                         Assert.AreEqual(twoHanded ? GripMode.TwoHanded : GripMode.OneHanded,
-                            GameManager.Data.GetEquipmentStatus(owner).gripMode, "押下直後の固定更新で切り替える");
+                            GameManager.Data.GetEquipmentStatus(owner).gripMode, "持ち替えの受付後に切り替える");
                         Send();
                         Assert.AreEqual(i, gripPresses, "ボタンを離しても再度切り替えない");
                     }
@@ -632,7 +633,7 @@ namespace Game.Tests.PlayMode
                     Send(guard: true);
                     yield return new WaitForFixedUpdate();
                     Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding, $"持ち替え {i} 回後");
-                    Send(guard: true, heavy: true);
+                    Send(guard: true, skill: true);
                     yield return new WaitForFixedUpdate();
                     Assert.IsTrue(_execution.TryGetInstance(AnticipatingInstance(), out ActionExecution art));
                     Assert.AreEqual(twoHanded ? 5 : 0, art.definition.mpCost);
@@ -664,18 +665,18 @@ namespace Game.Tests.PlayMode
                 gripControl = context.control;
             }
 
-            void Send(bool grip = false, bool guard = false, bool heavy = false)
+            void Send(bool grip = false, bool guard = false, bool skill = false)
             {
                 if (useKeyboard)
                 {
                     InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Right, guard));
                     InputSystem.QueueStateEvent(keyboard, grip ? new KeyboardState(Key.G)
-                        : heavy ? new KeyboardState(Key.X) : new KeyboardState());
+                        : skill ? new KeyboardState(Key.Q) : new KeyboardState());
                 }
                 else
                 {
                     var state = new GamepadState().WithButton(GamepadButton.LeftShoulder, guard).WithButton(GamepadButton.RightStick, grip);
-                    state.rightTrigger = heavy ? 1f : 0f;
+                    state = state.WithButton(GamepadButton.RightShoulder, skill);
                     InputSystem.QueueStateEvent(_pad, state);
                 }
                 InputSystem.Update();
@@ -741,7 +742,7 @@ namespace Game.Tests.PlayMode
                 Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
 
                 var chord = new GamepadState().WithButton(GamepadButton.LeftShoulder);
-                chord.rightTrigger = 1f;
+                chord = chord.WithButton(GamepadButton.RightShoulder);
                 InputSystem.QueueStateEvent(_pad, chord);
                 for (int frame = 0; frame < 6 && !IsAnticipating(); frame++)
                 {
@@ -908,7 +909,7 @@ namespace Game.Tests.PlayMode
             string name = button switch
             {
                 GamepadButton.West => "Attack",
-                GamepadButton.RightShoulder => "Skill",
+                GamepadButton.LeftTrigger => "Skill",
                 GamepadButton.East => "Crouch",
                 _ => throw new System.ArgumentOutOfRangeException(nameof(button)),
             };
@@ -923,7 +924,8 @@ namespace Game.Tests.PlayMode
             action.performed += Observe;
             try
             {
-                InputSystem.QueueStateEvent(_pad, new GamepadState().WithButton(button));
+                InputSystem.QueueStateEvent(_pad, button == GamepadButton.LeftTrigger
+                    ? new GamepadState { leftTrigger = 1f } : new GamepadState().WithButton(button));
                 for (int frame = 0; frame < 6 && performed == 0; frame++)
                 {
                     yield return null;

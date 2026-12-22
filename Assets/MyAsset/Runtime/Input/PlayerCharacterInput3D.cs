@@ -29,6 +29,7 @@ namespace Game.Runtime
         private InputAction _gripSwitch;
         private ActorRef _pendingGripSwitchOwner;
         private InputAction _heavyAttack;
+        private InputAction _weaponSkill;
         private bool _pendingRequiresGuard;
         private InputAction _pendingAttackAction;
         private AttackInfo _pendingAttack;
@@ -62,8 +63,11 @@ namespace Game.Runtime
             return false;
         }
 
-        internal Vector2 ReadCameraLook(out bool captureMouse)
+        internal Vector2 ReadCameraLook(out bool captureMouse) => ReadCameraLook(out captureMouse, out _);
+
+        internal Vector2 ReadCameraLook(out bool captureMouse, out ActorRef focus)
         {
+            focus = default;
             captureMouse = false;
             if (!isActiveAndEnabled || _look == null || !_look.enabled || _playerInput.currentActionMap != _gameplayMap
                 || !_playerInput.inputIsActive || _actor == null || !_actor.IsAlive || Time.timeScale == 0f
@@ -76,6 +80,8 @@ namespace Game.Runtime
                 captureMouse = true;
             }
             if (_multiLockButton != null) { return Vector2.zero; }
+            focus = CameraLockTarget;
+            if (focus.IsValid) { return Vector2.zero; }
             Vector2 look = _look.ReadValue<Vector2>();
             // ポインターはフレーム内の移動量、スティックは倒している間の角速度として扱う。
             return _look.activeControl?.device is Pointer
@@ -132,6 +138,7 @@ namespace Game.Runtime
             UnbindAttackAction(_attack);
             UnbindAttackAction(_skill);
             UnbindAttackAction(_heavyAttack);
+            UnbindAttackAction(_weaponSkill);
             ClearInput();
             ExpeditionKeyBindings.ApplySaved(actions);
             _actions = actions;
@@ -142,8 +149,10 @@ namespace Game.Runtime
             _attack = _gameplayMap?.FindAction("Attack");
             _skill = _gameplayMap?.FindAction("Skill");
             _heavyAttack = _gameplayMap?.FindAction("HeavyAttack");
+            _weaponSkill = _gameplayMap?.FindAction("WeaponSkill");
             _gripSwitch = _gameplayMap?.FindAction("GripSwitch");
             if (_gripSwitch != null) { _gripSwitch.performed += QueueGripSwitch; }
+            BindCameraLock(_gameplayMap);
             BindMultiLockLook(_gameplayMap?.FindAction("Look"));
             BindFieldOrder(_gameplayMap?.FindAction("FieldOrder"));
             BindInteraction(_gameplayMap?.FindAction("Interact"));
@@ -164,6 +173,7 @@ namespace Game.Runtime
             BindAttackAction(_attack);
             BindAttackAction(_skill);
             BindAttackAction(_heavyAttack);
+            BindAttackAction(_weaponSkill);
         }
 
         private void BindAttackAction(InputAction action)
@@ -264,12 +274,15 @@ namespace Game.Runtime
             }
         }
 
+        private bool BlockedByOverlay(InputAction.CallbackContext context) =>
+            context.control.device is Mouse mouse && ReferenceEquals(context.control, mouse.leftButton)
+            && IsGameplayClickBlocked(mouse.position.ReadValue());
+
         private void QueueAttack(InputAction.CallbackContext context)
         {
             if (_playerInput.currentActionMap != context.action.actionMap
                 || _actor == null || !_actor.isActiveAndEnabled || !_actor.IsAlive) { return; }
-            if (context.control.device is Mouse mouse && ReferenceEquals(context.control, mouse.leftButton)
-                && IsGameplayClickBlocked(mouse.position.ReadValue())) { return; }
+            if (BlockedByOverlay(context)) { return; }
             ActorRef owner = _actor.Actor;
             bool hasLoadout = _combatLoadout != null && _combatLoadout.isActiveAndEnabled;
             if (hasLoadout && (context.action == _attack || context.action == _heavyAttack)
@@ -277,11 +290,15 @@ namespace Game.Runtime
                     ? ActionSignalKind.LightAttackInput : ActionSignalKind.HeavyAttackInput)) { return; }
             bool requiresGuard = false;
             AttackInfo definition;
-            if (context.action == _heavyAttack)
+            if (context.action == _weaponSkill)
             {
                 if (!hasLoadout) { return; }
-                requiresGuard = _heldGuardOwner == owner;
-                definition = requiresGuard ? _combatLoadout.ResolveTechnique(owner) : _combatLoadout.ResolveWeaponActions().heavy;
+                definition = _combatLoadout.ResolveTechnique(owner);
+            }
+            else if (context.action == _heavyAttack)
+            {
+                if (!hasLoadout) { return; }
+                definition = _combatLoadout.ResolveWeaponActions().heavy;
             }
             else if (context.action == _skill)
             {
@@ -334,7 +351,7 @@ namespace Game.Runtime
 
         internal void ClearPendingWeaponInput()
         {
-            if (_pendingAttackAction == _attack || _pendingAttackAction == _heavyAttack) { ClearPendingAttack(); }
+            if (_pendingAttackAction == _attack || _pendingAttackAction == _heavyAttack || _pendingAttackAction == _weaponSkill) { ClearPendingAttack(); }
             if (_multiLockAction == _attack || _multiLockAction == _heavyAttack) { CancelMultiLock(); }
             ResetLightCombo();
             ResetTechniqueInput();
@@ -359,9 +376,11 @@ namespace Game.Runtime
             else if (change == InputActionChange.ActionDisabled)
             {
                 if (ReferenceEquals(changed, _attack)) { ResetLightCombo(); }
-                if (ReferenceEquals(changed, _attack) || ReferenceEquals(changed, _heavyAttack)) { ResetTechniqueInput(); }
+                if (ReferenceEquals(changed, _attack) || ReferenceEquals(changed, _heavyAttack)
+                    || ReferenceEquals(changed, _weaponSkill)) { ResetTechniqueInput(); }
                 if (ReferenceEquals(changed, _jump)) { ClearJump(); }
                 if (ReferenceEquals(changed, _guard)) { ClearGuardInput(); }
+                if (ReferenceEquals(changed, _lockOn)) { ClearCameraLock(); }
                 if (ReferenceEquals(changed, _gripSwitch)) { _pendingGripSwitchOwner = default; }
                 if (ReferenceEquals(changed, _sprint)) { ClearDodgeInput(); }
                 if (ReferenceEquals(changed, _fieldOrderAction)) { CancelFieldOrderPress(); }
@@ -377,6 +396,7 @@ namespace Game.Runtime
         private void ClearInput()
         {
             _moveInput = Vector2.zero;
+            ClearCameraLock();
             ClearLoadoutCombatInput();
             ClearJump();
             ClearGuardInput();
@@ -400,11 +420,14 @@ namespace Game.Runtime
         private bool MatchesGuardAction(ActorRef actor, InputAction action, AttackInfo attack)
             => _heldGuardOwner == actor && _guardingOwner == actor && _combatLoadout != null
                 && GameManager.Data.GetDefenseState(actor.Hash).isGuarding
-                && attack == (action == _heavyAttack ? _combatLoadout.ResolveTechnique(actor) : _combatLoadout.ResolveGuardAttack());
+                && action == _attack && attack == _combatLoadout.ResolveGuardAttack();
 
         private void BeginQueuedAttack(GameActionRuntime runtime, AttackInfo attack, InputAction action,
             ButtonControl button, bool released, bool requiresGuard)
         {
+            // 予約後に装備・コア・持ち方が変わった場合、別の技や古い技を発動させない。
+            if (action == _weaponSkill && (_combatLoadout == null
+                || !_combatLoadout.isActiveAndEnabled || _combatLoadout.ResolveTechnique(_actor.Actor) != attack)) { return; }
             ActionVariant airborne = requiresGuard ? ActionVariant.Default
                 : action == _heavyAttack ? ActionVariant.Diving
                 : action == _attack ? ActionVariant.Aerial : ActionVariant.Default;
@@ -414,7 +437,7 @@ namespace Game.Runtime
             if (!runtime.ExecutePlayerAttack3D(_actor, attack, button != null, out long instance, airborne)
                 || !runtime.Execution.TryGetInstance(instance, out ActionExecution execution)) { return; }
             TrackDodgeSource(runtime, instance);
-            if (requiresGuard && action == _heavyAttack)
+            if (action == _weaponSkill)
             {
                 _techniqueExecution = runtime.Execution;
                 _techniqueInstance = instance;
@@ -495,6 +518,7 @@ namespace Game.Runtime
             if (!_motor.isActiveAndEnabled || (_actor != null && (!_actor.isActiveAndEnabled || !_actor.IsAlive)))
             {
                 ClearJump();
+                ClearCameraLock();
                 ClearLoadoutCombatInput();
                 ClearGuardInput();
                 ClearDodgeInput();
@@ -511,6 +535,7 @@ namespace Game.Runtime
                 return;
             }
             GameActionRuntime actionsRuntime = GameManager.Actions;
+            UpdateCameraLock(actionsRuntime);
             TryStartDodge(actionsRuntime);
             UpdateChargingInput(actionsRuntime);
             // ガードの自動再開で自然終了直後の連撃予約を取り消さない。
@@ -569,7 +594,7 @@ namespace Game.Runtime
             bool jumpAccepted = false;
             if (TryGetDodgeMovement(actionsRuntime, out Vector3 dodgeVelocity))
             {
-                _motor.SimulateVelocityStep(dodgeVelocity, deltaTime);
+                _motor.SimulateVelocityStep(dodgeVelocity, deltaTime, keepFacing: _cameraTarget.IsValid);
             }
             else if (_actor != null && actionsRuntime != null && _motor.IsGrounded
                 && actionsRuntime.TryGetForwardAttackMotion3D(_actor.Actor, deltaTime, out Vector3 attackVelocity))
@@ -579,7 +604,8 @@ namespace Game.Runtime
             else if (_actor != null)
             {
                 bool sprint = IsSprintHeld();
-                jumpAccepted = _motor.SimulatePlayerStep(moveDirection, jumpRequested, deltaTime, _actor, actionsRuntime, sprint);
+                jumpAccepted = _motor.SimulatePlayerStep(moveDirection, jumpRequested, deltaTime, _actor, actionsRuntime,
+                    sprint, keepFacing: _cameraTarget.IsValid);
                 // 消耗後に押し続けても回復と疾走を1歩ずつ繰り返さない。
                 if (sprint && _actor != null && _dodgePressOwner.IsValid && _actor.Actor == _dodgePressOwner
                     && GameManager.Data.GetResources(_dodgePressOwner.Hash).currentStamina <= 0f)

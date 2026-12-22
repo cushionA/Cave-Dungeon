@@ -44,7 +44,7 @@ namespace Game.Tests.PlayMode
             InputSystem.Update();
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.X));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Q));
             InputSystem.Update();
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(execution.GetPrimary(owner, out ActionExecution art));
@@ -159,6 +159,7 @@ namespace Game.Tests.PlayMode
             {
                 InputSystem.QueueStateEvent(pad, new GamepadState().WithButton(GamepadButton.RightStick));
                 InputSystem.Update();
+                yield return new WaitForSecondsRealtime(.42f);
                 InputSystem.QueueStateEvent(pad, new GamepadState());
                 InputSystem.Update();
                 yield return new WaitForFixedUpdate();

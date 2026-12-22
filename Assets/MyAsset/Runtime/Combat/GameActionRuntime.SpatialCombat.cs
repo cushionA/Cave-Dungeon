@@ -478,6 +478,21 @@ namespace Game.Runtime
                     Vector3 offset = position - origin;
                     if (offset.sqrMagnitude > 0f) { direction = offset.normalized; }
                 }
+                else if (context.TargetRelations == AttackTargetRelation.Hostile
+                    && (_data.GetFlags(owner.ObjectHash).Feature & CharacterFeature.Player) != 0
+                    && owner.TryGetComponent(out PlayerCharacterInput3D input))
+                {
+                    // 発射時に高低差を含めて狙う。直射弾の軌道・追尾・当たり判定は変更しない。
+                    ActorRef focus = input.CameraLockTarget;
+                    float range = combat.magic.bulletProfile.speed * combat.magic.bulletProfile.lifeTime;
+                    if (input.IsVisibleCameraTarget(focus)
+                        && _spatialTargeting.TryGetCandidate(owner, focus, combat.attack3D, context.TargetRelations,
+                            range, requireSight: true, out Vector3 aim))
+                    {
+                        Vector3 offset = aim - origin;
+                        if (offset.sqrMagnitude > 0f) { direction = offset.normalized; }
+                    }
+                }
                 manager.SpawnSpread(scene, origin, direction, spreadAngle, combat.attack3D, combat.magic,
                     combat.attack, context, primary, combat.explosiveContact3D);
                 return;

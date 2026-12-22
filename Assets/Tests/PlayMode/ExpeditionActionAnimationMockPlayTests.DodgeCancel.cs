@@ -41,7 +41,7 @@ namespace Game.Tests.PlayMode
             CharacterActor3D target = CreateTarget(_knight.Motor.Ground.Point + Vector3.right * 1.3f + Vector3.up * 0.04f);
             for (int i = 0; i < 12; i++) { target.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime); }
             int hp = Hp(target);
-            yield return Press(GamepadButton.RightShoulder);
+            yield return Press(GamepadButton.LeftTrigger);
             long cast = AnticipatingInstance();
             yield return TapDodge(false);
             Assert.IsTrue(GameManager.Actions.IsDodging(_knight.Actor.Hash));
@@ -56,7 +56,7 @@ namespace Game.Tests.PlayMode
         {
             Assert.IsTrue(_loadout.TryAssignSpell(1, k_FlameCircleId));
             Assert.IsTrue(_loadout.TrySelectSpellSlot(1));
-            yield return Press(GamepadButton.RightShoulder);
+            yield return Press(GamepadButton.LeftTrigger);
             long cast = AnticipatingInstance();
             using var routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             var input = _knight.GetComponent<PlayerInput>();
@@ -95,9 +95,9 @@ namespace Game.Tests.PlayMode
                 Assert.IsTrue(_loadout.TrySelectSpellSlot(0));
                 _knight.transform.rotation = Quaternion.LookRotation(Vector3.right);
                 yield return new WaitForFixedUpdate();
-                Tap(Key.Q, true);
+                Tap(Key.Z, true);
                 CollectionAssert.AreEqual(new[] { target.Actor }, _knight.GetComponent<PlayerCharacterInput3D>().MultiLockTargets);
-                Tap(Key.Q, false);
+                Tap(Key.Z, false);
                 yield return new WaitForFixedUpdate();
                 long cast = AnticipatingInstance();
                 Tap(Key.LeftShift, true);

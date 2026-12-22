@@ -73,7 +73,7 @@ namespace Game.Tests.PlayMode
                 CharacterVitals before = GameManager.Data.GetVitals(defender);
                 float mp = GameManager.Data.GetVitals(owner).currentMp;
                 Assert.AreEqual(motion, move.damageMultiplier);
-                bool heavy = guard || move == _loadout.ResolveWeaponActions().heavy;
+                bool heavy = move == _loadout.ResolveWeaponActions().heavy;
                 GamepadState state = new GamepadState().WithButton(GamepadButton.LeftShoulder, guard);
                 if (guard)
                 {
@@ -82,7 +82,8 @@ namespace Game.Tests.PlayMode
                     Assert.IsTrue(GameManager.Data.GetDefenseState(owner).isGuarding);
                 }
                 state.rightTrigger = heavy ? 1f : 0f;
-                InputAction attack = input.actions[heavy ? "Player/HeavyAttack" : "Player/Attack"];
+                state = state.WithButton(GamepadButton.RightShoulder, guard);
+                InputAction attack = input.actions[guard ? "Player/WeaponSkill" : heavy ? "Player/HeavyAttack" : "Player/Attack"];
                 int presses = 0;
                 InputControl source = null;
                 void Observe(InputAction.CallbackContext context)
@@ -91,10 +92,10 @@ namespace Game.Tests.PlayMode
                     source = context.control;
                 }
                 attack.performed += Observe;
-                try { SendPad(state.WithButton(GamepadButton.West, !heavy)); }
+                try { SendPad(state.WithButton(GamepadButton.West, !heavy && !guard)); }
                 finally { attack.performed -= Observe; }
                 Assert.AreEqual(1, presses, move.attackName);
-                Assert.AreSame(heavy ? _pad.rightTrigger : _pad.buttonWest, source, move.attackName);
+                Assert.AreSame(guard ? _pad.rightShoulder : heavy ? _pad.rightTrigger : _pad.buttonWest, source, move.attackName);
                 yield return new WaitForFixedUpdate();
                 long id = AnticipatingInstance();
                 if (hold > 0f)
@@ -255,10 +256,11 @@ namespace Game.Tests.PlayMode
                 {
                     if (keyboard == null)
                     {
-                        SendPad(new GamepadState().WithButton(spell ? GamepadButton.RightShoulder : GamepadButton.West, pressed));
+                        SendPad(spell ? new GamepadState { leftTrigger = pressed ? 1f : 0f }
+                            : new GamepadState().WithButton(GamepadButton.West, pressed));
                         return;
                     }
-                    InputSystem.QueueStateEvent(keyboard, pressed ? new KeyboardState(spell ? Key.Q : Key.Enter) : new KeyboardState());
+                    InputSystem.QueueStateEvent(keyboard, pressed ? new KeyboardState(spell ? Key.Z : Key.Enter) : new KeyboardState());
                     InputSystem.Update();
                 }
             }

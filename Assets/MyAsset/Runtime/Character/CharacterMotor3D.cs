@@ -220,8 +220,14 @@ namespace Game.Runtime
         internal void SimulateFixedStep(Vector3 moveDirection, bool jumpPressed, float deltaTime)
             => Simulate(moveDirection, jumpPressed, deltaTime, oncePerFixedStep: true);
 
-        internal void SimulateVelocityStep(Vector3 planarVelocity, float deltaTime)
-            => Simulate(planarVelocity, false, deltaTime, oncePerFixedStep: true, useVelocity: true);
+        internal void FaceLockTarget(Vector3 facing)
+        {
+            if (HasCurrentKnockback() || ReadMovementStatus().BlocksActions) { return; }
+            transform.rotation = Quaternion.LookRotation(facing, Vector3.up);
+        }
+
+        internal void SimulateVelocityStep(Vector3 planarVelocity, float deltaTime, bool keepFacing = false)
+            => Simulate(planarVelocity, false, deltaTime, oncePerFixedStep: true, useVelocity: true, keepFacing: keepFacing);
 
         internal void SimulateClimbStep(Vector3 edge)
         {
@@ -236,9 +242,9 @@ namespace Game.Runtime
         }
 
         internal bool SimulatePlayerStep(Vector3 movement, bool jumpPressed, float deltaTime,
-            CharacterActor3D player, GameActionRuntime actions, bool sprintHeld = false)
+            CharacterActor3D player, GameActionRuntime actions, bool sprintHeld = false, bool keepFacing = false)
             => Simulate(movement, jumpPressed, deltaTime, oncePerFixedStep: true, player: player, actions: actions,
-                sprintHeld: sprintHeld);
+                sprintHeld: sprintHeld, keepFacing: keepFacing);
 
         internal void FinishPlayerJump()
         {
@@ -251,7 +257,7 @@ namespace Game.Runtime
 
         private bool Simulate(Vector3 movement, bool jumpPressed, float deltaTime, bool oncePerFixedStep,
             bool useVelocity = false, CharacterActor3D player = null, GameActionRuntime actions = null, bool climbing = false,
-            bool sprintHeld = false)
+            bool sprintHeld = false, bool keepFacing = false)
         {
             using ProfilerMarker.AutoScope sample = s_SimulateMarker.Auto();
             if (!isActiveAndEnabled || !_controller.enabled || deltaTime <= 0f
@@ -326,7 +332,7 @@ namespace Game.Runtime
                     planarSpeed = walkSpeed > 0f ? ResolveMoveSpeed(walkSpeed, status) : 0f;
                 }
             }
-            else if (!knockback && move.sqrMagnitude > 0f)
+            else if (!knockback && !keepFacing && move.sqrMagnitude > 0f)
             {
                 transform.rotation = Quaternion.LookRotation(move, Vector3.up);
             }

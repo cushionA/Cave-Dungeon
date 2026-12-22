@@ -50,7 +50,7 @@ namespace Game.Runtime
             [SerializeField] private EquipmentDefinition equipment;
             [SerializeField, Tooltip("騎士の表示リグに置く盾の子オブジェクト。")]
             private GameObject visual;
-            [SerializeField, Tooltip("ガード中の強攻撃入力で使う任意の3D盾技。")]
+            [SerializeField, Tooltip("武器スキル入力で使う任意の盾技。両手持ち時は武器側の技に切り替える。")]
             private AttackInfo technique;
             [SerializeField, Tooltip("盾を手に持つとき、指定した姿勢だけを武器より優先する。")]
             private EquipmentStance3D stance;

@@ -284,7 +284,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual("Player", input.currentActionMap.name);
 
             input.SwitchCurrentControlScheme("Gamepad", gamepad);
-            Tap(gamepad, new GamepadState { leftTrigger = 1f }, new GamepadState());
+            yield return HoldLoadout(gamepad);
             yield return null;
             Assert.AreEqual("UI", input.currentActionMap.name);
             Assert.AreEqual("残り 1 pt", root.Q<Label>("loadout-points").text);
@@ -305,7 +305,7 @@ namespace Game.Tests.PlayMode
             }
             finally { Time.timeScale = timeScale; }
 
-            Tap(gamepad, new GamepadState { leftTrigger = 1f }, new GamepadState());
+            yield return HoldLoadout(gamepad);
             yield return null;
             Assert.AreEqual("UI", input.currentActionMap.name);
             Submit(root, "loadout-tab-shields");
@@ -313,7 +313,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual("Player", input.currentActionMap.name);
 
             SetField(loadout, "shields", System.Array.Empty<PlayerCombatLoadout3D.ShieldOption>());
-            Tap(gamepad, new GamepadState { leftTrigger = 1f }, new GamepadState());
+            yield return HoldLoadout(gamepad);
             yield return null;
             Assert.AreEqual(DisplayStyle.None, root.Q<Button>("loadout-tab-shields").style.display.value);
             Assert.IsNull(root.Q<Button>("loadout-shield-clear"));
@@ -384,7 +384,7 @@ namespace Game.Tests.PlayMode
             Cancel(root.Q<Button>(behindButton));
 
             input.SwitchCurrentControlScheme("Gamepad", gamepad);
-            Tap(gamepad, new GamepadState { leftTrigger = 1f }, new GamepadState());
+            yield return HoldLoadout(gamepad);
             yield return null;
             Assert.AreEqual("UI", input.currentActionMap.name);
             Assert.AreEqual("ロック中の敵の背後（選択中）", root.Q<Button>(behindButton).text);
@@ -568,6 +568,15 @@ namespace Game.Tests.PlayMode
 
         private static void SetField(object target, string name, object value)
             => target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).SetValue(target, value);
+
+        private static IEnumerator HoldLoadout(Gamepad gamepad)
+        {
+            InputSystem.QueueStateEvent(gamepad, new GamepadState().WithButton(GamepadButton.Select));
+            InputSystem.Update();
+            yield return new WaitForSecondsRealtime(.42f);
+            InputSystem.QueueStateEvent(gamepad, new GamepadState());
+            InputSystem.Update();
+        }
 
         private static void Tap<TState>(InputDevice device, TState pressed, TState released) where TState : struct, IInputStateTypeInfo
         {
