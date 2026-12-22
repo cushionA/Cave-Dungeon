@@ -105,6 +105,23 @@ namespace Game.Runtime
         private VisualElement _bossPanel, _bossHp;
         private PartyMember _knightRow, _sisterRow;
         private const double k_TacticNoticeSeconds = 2d;
+        private const double k_CombatNoticeSeconds = 0.75d;
+        private GameEvents _damageEvents;
+        private ActorRef _guardOwner;
+        private GuardResult _guardResult;
+        private double _guardUntil;
+        private Label _guardLabel, _chargeLabel;
+        private VisualElement _chargePanel, _chargeFill;
+        private VisualElement _reactionLayer;
+        private readonly EnemyReaction[] _reactions = new EnemyReaction[ActionTargetSelection.MaxTargets];
+
+        private struct EnemyReaction
+        {
+            internal ActorRef target;
+            internal Label label;
+            internal Vector3 deathPosition;
+            internal double deathUntil;
+        }
 
         private Label _currency, _cooperation, _order, _tactic, _boss, _interaction;
         private (double time, string text)? _tacticNotice;
@@ -127,6 +144,7 @@ namespace Game.Runtime
                 ? _document.rootVisualElement : null;
             if (!ReferenceEquals(_root, root))
             {
+                BindDamageEvents(null);
                 _root = root;
                 if (root != null)
                 {
@@ -137,6 +155,11 @@ namespace Game.Runtime
                     _order = root.Q<Label>("hud-order");
                     _tactic = root.Q<Label>("hud-tactic");
                     _interaction = root.Q<Label>("hud-interaction");
+                    _reactionLayer = root.Q("hud-reactions");
+                    _guardLabel = root.Q<Label>("hud-guard-result");
+                    _chargeLabel = root.Q<Label>("hud-charge-label");
+                    _chargePanel = root.Q("hud-charge");
+                    _chargeFill = root.Q("hud-charge-fill");
                     _boss = root.Q<Label>("hud-boss");
                     _bossPanel = root.Q("hud-boss-panel");
                     _bossHp = root.Q("hud-boss-hp");
@@ -147,8 +170,10 @@ namespace Game.Runtime
                     _tacticNotice = null;
                 }
             }
+            BindDamageEvents(root != null ? GameManager.Events : null);
             if (root == null || _knight == null || player == null) { return; }
             ActorRef knight = _knight.Actor;
+            RefreshCombatFeedback(knight);
             ActorRef companion = sister != null && sister.isActiveAndEnabled ? sister.Caster : default;
             _knightRow.Refresh(knight);
             _sisterRow.Refresh(companion);
@@ -169,6 +194,162 @@ namespace Game.Runtime
             RefreshCooperation(companion);
             RefreshTacticNotice();
             RefreshBoss();
+        }
+
+        private void OnDisable()
+        {
+            BindDamageEvents(null);
+            if (_guardLabel != null) { Show(_guardLabel, false); }
+            if (_chargePanel != null) { Show(_chargePanel, false); }
+        }
+
+        private void BindDamageEvents(GameEvents events)
+        {
+            if (ReferenceEquals(_damageEvents, events)) { return; }
+            if (_damageEvents != null) { _damageEvents.OnDamageDealtEvent -= RecordCombatHit; }
+            _damageEvents = events;
+            _guardOwner = default;
+            for (int i = 0; i < _reactions.Length; i++)
+            {
+                _reactions[i].label?.RemoveFromHierarchy();
+                _reactions[i] = default;
+            }
+            if (_damageEvents != null) { _damageEvents.OnDamageDealtEvent += RecordCombatHit; }
+        }
+
+        private void RecordCombatHit(DamageResult hit, int attackerHash, int defenderHash)
+        {
+            if (_knight == null || !hit.defenderRef.IsValid || !_knight.Actor.IsValid) { return; }
+            if (hit.attackerRef == _knight.Actor && (hit.isKill || hit.hitReaction != HitReaction.None))
+            {
+                TrackEnemyReaction(hit);
+            }
+            if (hit.guardResult == GuardResult.NoGuard || hit.defenderRef != _knight.Actor) { return; }
+            _guardOwner = hit.defenderRef;
+            _guardResult = hit.guardResult;
+            _guardUntil = Time.timeAsDouble + k_CombatNoticeSeconds;
+        }
+
+        private void TrackEnemyReaction(in DamageResult hit)
+        {
+            ActorRef target = hit.defenderRef;
+            if (_reactionLayer == null || GameManager.Actors?.IsCurrent(target) != true
+                || (GameManager.Data.GetFlags(target.Hash).Belong & CharacterBelong.Enemy) == 0
+                || GameManager.Data.GetManaged(target.Hash) is not CharacterActor3D actor
+                || actor == null || actor.Actor != target) { return; }
+
+            int slot = -1;
+            for (int i = 0; i < _reactions.Length; i++)
+            {
+                if (_reactions[i].target == target) { slot = i; break; }
+                if (slot < 0 && !_reactions[i].target.IsValid) { slot = i; }
+            }
+            if (slot < 0) { return; }
+            ref EnemyReaction reaction = ref _reactions[slot];
+            if (reaction.label == null)
+            {
+                reaction.label = new Label
+                {
+                    name = $"hud-reaction-{slot}", pickingMode = PickingMode.Ignore,
+                    usageHints = UsageHints.DynamicTransform,
+                };
+                reaction.label.AddToClassList("enemy-reaction");
+                _reactionLayer.Add(reaction.label);
+            }
+            reaction.target = target;
+            // 死亡通知の直後に敵が回収されても、再利用された敵の位置へ表示を移さない。
+            reaction.deathUntil = hit.isKill ? Time.timeAsDouble + k_CombatNoticeSeconds : 0d;
+            if (hit.isKill) { reaction.deathPosition = AboveHead(actor); }
+        }
+
+        private static Vector3 AboveHead(CharacterActor3D actor)
+        {
+            Bounds body = actor.Body.bounds;
+            return body.center + Vector3.up * body.extents.y;
+        }
+
+        private void RefreshEnemyReactions(bool live)
+        {
+            Camera camera = player.GameplayCamera;
+            foreach (ref EnemyReaction reaction in _reactions.AsSpan())
+            {
+                if (!reaction.target.IsValid) { continue; }
+                string caption = null;
+                Vector3 world = reaction.deathPosition;
+                if (reaction.deathUntil > Time.timeAsDouble) { caption = "撃破"; }
+                else if (MultiLockTargeting3D.TryGetActor(reaction.target, out CharacterActor3D actor))
+                {
+                    world = AboveHead(actor);
+                    caption = GameManager.Data.GetFlags(reaction.target.Hash).ActState switch
+                    {
+                        ActState.Flinch => "怯み",
+                        ActState.GuardBroken => "ガード崩れ",
+                        ActState.Knockbacked => "吹き飛び",
+                        ActState.WakeUp => "起き上がり",
+                        _ => null,
+                    };
+                }
+                Label label = reaction.label;
+                if (caption == null || !live)
+                {
+                    reaction.target = default;
+                    Show(label, false);
+                    continue;
+                }
+                if (camera == null || _reactionLayer.panel == null
+                    || !PlayerCharacterInput3D.TryProjectMark(camera, world, out Vector2 screen))
+                {
+                    Show(label, false);
+                    continue;
+                }
+                Vector2 panel = RuntimePanelUtils.ScreenToPanel(_reactionLayer.panel, new Vector2(screen.x, Screen.height - screen.y));
+                Vector2 position = _reactionLayer.WorldToLocal(panel);
+                label.style.translate = new Translate(position.x, position.y, 0f);
+                if (label.text != caption) { label.text = caption; }
+                Show(label, true);
+            }
+        }
+
+        private void RefreshCombatFeedback(ActorRef knight)
+        {
+            bool live = knight.IsValid && _knight.IsAlive;
+            RefreshEnemyReactions(live);
+            if (_guardLabel != null)
+            {
+                bool visible = live && _guardOwner == knight && Time.timeAsDouble < _guardUntil;
+                Show(_guardLabel, visible);
+                if (visible)
+                {
+                    string result = _guardResult switch
+                    {
+                        GuardResult.JustGuard => "ジャストガード",
+                        GuardResult.GuardBreak => "ガード崩れ",
+                        _ => "ガード",
+                    };
+                    if (_guardLabel.text != result)
+                    {
+                        _guardLabel.text = result;
+                        _guardLabel.EnableInClassList("just-guard", _guardResult == GuardResult.JustGuard);
+                        _guardLabel.EnableInClassList("guard-break", _guardResult == GuardResult.GuardBreak);
+                    }
+                }
+            }
+            if (_chargePanel == null) { return; }
+            ActionExecutionSystem execution = GameManager.Actions?.Execution;
+            if (!live || execution == null || !execution.GetPrimary(knight.Hash, out ActionExecution current)
+                || current.ownerRef != knight || current.phase != AnimationPhase.Charging || current.released
+                || !current.holdForCharge || current.definition.chargeTimeMax <= 0f)
+            {
+                Show(_chargePanel, false);
+                return;
+            }
+
+            // 表示用の時計を持たず、溜め倍率の計算と同じ経過時間を読む。
+            float ratio = Mathf.Clamp01(current.phaseElapsed / current.definition.chargeTimeMax);
+            Show(_chargePanel, true);
+            _chargeFill.style.scale = new Scale(new Vector3(ratio, 1f, 1f));
+            string caption = ratio >= 1f ? "最大溜め" : "溜め中";
+            if (_chargeLabel.text != caption) { _chargeLabel.text = caption; }
         }
 
         private void RefreshCooperation(ActorRef companion)

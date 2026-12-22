@@ -378,7 +378,7 @@
     "id": "ph-expedition-knight3d-guard-anim",
     "feature": "Animation_Native3DActionPresentation",
     "type": "Animation",
-    "description": "仮のアニメーション ExpeditionKnight3D_Guard。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller ほか3箇所",
+    "description": "仮のアニメーション ExpeditionKnight3D_Guard。参照元は Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Controller.controller ほか2箇所",
     "priority": "high",
     "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_Guard.anim",
     "target": {
@@ -521,6 +521,21 @@
       "object": "PLACEHOLDER_ExpeditionKnight3D_MagicCircleMotion",
       "component": "MotionDefinition",
       "property": "info.recoveryClip"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-knight3d-shield-bash-active-anim",
+    "feature": "Animation_Native3DActionPresentation",
+    "type": "Animation",
+    "description": "試作盾の固有技で左腕と上体を突き出してから構えに戻る仮モーション。",
+    "priority": "high",
+    "placeholder": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_ShieldBashActive.anim",
+    "target": {
+      "file": "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionKnight3D_ShieldBashMotion.asset",
+      "object": "PLACEHOLDER_ExpeditionKnight3D_ShieldBashMotion",
+      "component": "MotionDefinition",
+      "property": "info.activeClip"
     },
     "status": "pending"
   },

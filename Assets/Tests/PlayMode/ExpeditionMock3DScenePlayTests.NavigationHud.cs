@@ -416,6 +416,225 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator CombatHud_GuardFollowsActualContactsAndChangesOnBreak()
+        {
+            yield return LoadMock(makeActive: true);
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            var attacker = Find<CharacterActor3D>("[PLACEHOLDER] Reflection drill caster");
+            var receiver = knight.GetComponent<DamageReceiver>();
+            var document = Find<UIDocument>("[PLACEHOLDER] 3D warning HUD");
+            var label = document.rootVisualElement.Q<Label>("hud-guard-result");
+            Assert.IsNotNull(label);
+            Assert.AreEqual(PickingMode.Ignore, label.pickingMode);
+            receiver.SetGuarding(true);
+            yield return null;
+            Assert.AreEqual(DisplayStyle.None, label.style.display.value);
+            Assert.AreEqual(GuardResult.Guarded, Strike(AttackFeature.JustGuardImmune, 1f));
+            yield return null;
+            Assert.AreEqual("ガード", label.text);
+            Assert.AreEqual(DisplayStyle.Flex, label.style.display.value);
+            receiver.SetGuarding(false);
+            receiver.SetGuarding(true);
+            Assert.AreEqual(GuardResult.JustGuard, Strike(default, 1f));
+            yield return null;
+            Assert.AreEqual("ジャストガード", label.text);
+            Assert.IsTrue(label.ClassListContains("just-guard"));
+            GameManager.Events.FireDamageDealt(new DamageResult
+            {
+                defenderRef = attacker.Actor, guardResult = GuardResult.GuardBreak,
+            }, knight.Actor.Hash, attacker.Actor.Hash);
+            yield return null;
+            Assert.AreEqual("ジャストガード", label.text);
+            GameManager.Data.GetResources(knight.Actor.Hash).currentStamina = 1f;
+            Assert.AreEqual(GuardResult.GuardBreak, Strike(AttackFeature.JustGuardImmune, 100f));
+            yield return null;
+            Assert.AreEqual("ガード崩れ", label.text);
+            Assert.IsTrue(label.ClassListContains("guard-break"));
+            Assert.IsFalse(label.ClassListContains("just-guard"));
+            yield return new WaitForSeconds(0.95f);
+            yield return null;
+            Assert.AreEqual(DisplayStyle.None, label.style.display.value);
+
+            GuardResult Strike(AttackFeature feature, float guardDamage)
+            {
+                var motion = new AttackMotionData { motionValue = 1f, attackElement = Element.Slash };
+                Assert.IsTrue(CombatDataHelper.TryCaptureAttack(attacker.Actor.Hash, motion,
+                    GameManager.Data, GameManager.Actors, out AttackContext context));
+                DamageData attack = CombatDataHelper.BuildDamageData(
+                    attacker.Actor.Hash, knight.Actor.Hash, motion, context.AttackStats);
+                context.ApplyTo(ref attack, knight.Actor);
+                attack.feature = feature;
+                attack.guardDamage = guardDamage;
+                return receiver.ReceiveDamage3D(attack, knight.Body.bounds.center + knight.Motor.Facing).guardResult;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CombatHud_EnemyReactionsFollowEachTargetAndClearAfterRecovery()
+        {
+            yield return LoadMock(makeActive: true);
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            var first = Find<CharacterActor3D>("[PLACEHOLDER] Reflection drill caster");
+            var second = Find<CharacterActor3D>("Enemy vanguard A");
+            var root = Find<UIDocument>("[PLACEHOLDER] 3D warning HUD").rootVisualElement;
+            GameManager.Instance.enabled = false;
+            Place(first, -1f);
+            Place(second, 1f);
+            Assert.AreEqual(HitReaction.Flinch, Strike(first).hitReaction);
+            Assert.AreEqual(HitReaction.Knockback, Strike(second, new Vector2(1f, 1f)).hitReaction);
+            yield return null;
+            var weak = root.Q<Label>("hud-reaction-0");
+            var strong = root.Q<Label>("hud-reaction-1");
+            Assert.IsNotNull(weak);
+            Assert.IsNotNull(strong);
+            Assert.AreEqual("怯み", weak.text);
+            Assert.AreEqual("吹き飛び", strong.text);
+            Assert.AreEqual(DisplayStyle.Flex, weak.style.display.value);
+            Assert.AreEqual(DisplayStyle.Flex, strong.style.display.value);
+            Assert.AreNotEqual(weak.style.translate, strong.style.translate);
+            GameManager.Actions.Execution.Tick(0.5f);
+            yield return null;
+            Assert.AreEqual(DisplayStyle.None, weak.style.display.value);
+            GameManager.Data.GetResources(first.Actor.Hash).currentHp = 1;
+            Assert.IsTrue(Strike(first).isKill);
+            yield return null;
+            Assert.AreEqual("撃破", weak.text);
+            yield return new WaitForSeconds(0.95f);
+            yield return null;
+            Assert.AreEqual(DisplayStyle.None, weak.style.display.value);
+
+            void Place(CharacterActor3D actor, float x)
+            {
+                ExpeditionSavePoint3D.PlaceKnight(actor, knight.transform.position + new Vector3(x, 0f, 2f),
+                    Quaternion.LookRotation(Vector3.back));
+                GameManager.Data.GetResources(actor.Actor.Hash).currentArmor = 0;
+            }
+
+            DamageResult Strike(CharacterActor3D actor, Vector2 force = default)
+            {
+                var motion = new AttackMotionData { motionValue = 1f, attackElement = Element.Slash };
+                Assert.IsTrue(CombatDataHelper.TryCaptureAttack(knight.Actor.Hash, motion,
+                    GameManager.Data, GameManager.Actors, out AttackContext context));
+                DamageData hit = CombatDataHelper.BuildDamageData(knight.Actor.Hash, actor.Actor.Hash, motion, context.AttackStats);
+                context.ApplyTo(ref hit, actor.Actor);
+                hit.knockbackForce = force;
+                return actor.GetComponent<DamageReceiver>().ReceiveDamage3D(hit, knight.Body.bounds.center);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CombatHud_EnemyGuardBreakAndWakeUpClearWhenControlReturns()
+        {
+            yield return LoadMock(makeActive: true);
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            GameManager.Instance.enabled = false;
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            var enemy = Find<CharacterActor3D>("Enemy vanguard A");
+            var root = Find<UIDocument>("[PLACEHOLDER] 3D warning HUD").rootVisualElement;
+            ExpeditionSavePoint3D.PlaceKnight(enemy, knight.transform.position + Vector3.forward * 2f,
+                Quaternion.LookRotation(Vector3.back));
+            int hash = enemy.Actor.Hash;
+            var actions = GameManager.Actions;
+            var receiver = enemy.GetComponent<DamageReceiver>();
+            DamageData hit = DefenseDrillHit(knight, enemy);
+            hit.feature = AttackFeature.JustGuardImmune;
+            GameManager.Data.GetResources(hash).currentStamina = 1f;
+            Assert.IsTrue(actions.TrySetGuarding(hash, true, out _));
+            Assert.AreEqual(HitReaction.GuardBreak, receiver.ReceiveDamage3D(hit, knight.Body.bounds.center).hitReaction);
+            yield return null;
+            var label = root.Q<Label>("hud-reaction-0");
+            Assert.IsNotNull(label);
+            CheckReaction(ActState.GuardBroken, "ガード崩れ");
+            actions.Execution.Tick(HitReactionLogic.k_GuardBreakStunDuration);
+            yield return null;
+            CheckRecovered();
+
+            GameManager.Data.GetResources(hash).currentArmor = 0f;
+            hit.knockbackForce = new Vector2(1f, 2f);
+            Assert.AreEqual(HitReaction.Knockback, receiver.ReceiveDamage3D(hit, knight.Body.bounds.center).hitReaction);
+            yield return null;
+            CheckReaction(ActState.Knockbacked, "吹き飛び");
+            for (int i = 0; i < 60 && GameManager.Data.GetFlags(hash).ActState == ActState.Knockbacked; i++)
+            {
+                yield return new WaitForFixedUpdate();
+                actions.Execution.Tick(Time.fixedDeltaTime);
+                actions.Tick();
+            }
+            yield return null;
+            Assert.IsTrue(enemy.Motor.IsGrounded);
+            CheckReaction(ActState.WakeUp, "起き上がり");
+            actions.Execution.Tick(WakeUpLogic.k_DefaultWakeUpDuration);
+            yield return null;
+            CheckRecovered();
+
+            void CheckReaction(ActState state, string caption)
+            {
+                Assert.AreEqual(state, GameManager.Data.GetFlags(hash).ActState);
+                Assert.AreEqual(DisplayStyle.Flex, label.style.display.value);
+                Assert.AreEqual(caption, label.text);
+            }
+
+            void CheckRecovered()
+            {
+                Assert.AreEqual(ActState.Neutral, GameManager.Data.GetFlags(hash).ActState);
+                Assert.IsFalse(actions.IsMovementBlocked(hash));
+                Assert.AreEqual(DisplayStyle.None, label.style.display.value);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CombatHud_ChargeFollowsHeldPhaseAndClearsOnReleaseOrInterruption()
+        {
+            yield return LoadMock(makeActive: true);
+            yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
+            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            AttackInfo heavy = knight.GetComponent<PlayerCombatLoadout3D>().ResolveWeaponActions().heavy;
+            VisualElement root = Find<UIDocument>("[PLACEHOLDER] 3D warning HUD").rootVisualElement;
+            var panel = root.Q("hud-charge");
+            var fill = root.Q("hud-charge-fill");
+            var label = root.Q<Label>("hud-charge-label");
+            Assert.IsNotNull(panel);
+            Assert.IsNotNull(fill);
+            Assert.IsNotNull(label);
+            GameManager.Instance.enabled = false;
+            var actions = GameManager.Actions;
+            var execution = actions.Execution;
+            Assert.IsTrue(actions.ExecutePlayerAttack3D(knight, heavy, true, out long id));
+            yield return null;
+            Assert.AreEqual(DisplayStyle.None, panel.style.display.value);
+            execution.Tick(heavy.GetMotion().preMotionDuration + heavy.chargeTimeMax * 0.5f);
+            yield return null;
+            Assert.AreEqual(DisplayStyle.Flex, panel.style.display.value);
+            Assert.AreEqual(0.5f, fill.style.scale.value.value.x, 0.001f);
+            Assert.AreEqual("溜め中", label.text);
+            // 同時表示では溜めゲージもガード結果も互いに隠さない。
+            GameManager.Events.FireDamageDealt(new DamageResult
+            {
+                defenderRef = knight.Actor, guardResult = GuardResult.JustGuard,
+            }, 0, knight.Actor.Hash);
+            yield return null;
+            Assert.AreEqual(DisplayStyle.Flex, root.Q("hud-guard-result").style.display.value);
+            Assert.AreEqual(DisplayStyle.Flex, panel.style.display.value);
+            execution.Tick(heavy.chargeTimeMax);
+            yield return null;
+            Assert.AreEqual(1f, fill.style.scale.value.value.x);
+            Assert.AreEqual("最大溜め", label.text);
+            execution.ReleaseAuthoredCharge(id, knight.Actor);
+            yield return null;
+            Assert.AreEqual(DisplayStyle.None, panel.style.display.value);
+            execution.Tick(1f);
+            Assert.IsTrue(actions.ExecutePlayerAttack3D(knight, heavy, true, out long second));
+            execution.Tick(heavy.GetMotion().preMotionDuration + 0.1f);
+            yield return null;
+            Assert.AreEqual(DisplayStyle.Flex, panel.style.display.value);
+            Assert.IsTrue(execution.Cancel(second, force: true));
+            yield return null;
+            Assert.AreEqual(DisplayStyle.None, panel.style.display.value);
+        }
+
+        [UnityTest]
         public IEnumerator AuthoredHud_TracksPartyResourcesEffectsCurrencyAndEquippedCooperation()
         {
             yield return LoadMock();

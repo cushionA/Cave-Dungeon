@@ -17,7 +17,7 @@ MonoBehaviour:
     activeMotionDuration: 0.2
     recoveryDuration: 0.15
     preMotionClip: {fileID: 7400000, guid: 0b97f90092d8ba5d296f34b4418aa40e, type: 2}
-    activeClip: {fileID: 7400000, guid: 0b97f90092d8ba5d296f34b4418aa40e, type: 2}
+    activeClip: {fileID: 7400000, guid: 5434426b12b94eb5917a2b3703f6aee4, type: 2}
     chargeLoopClip: {fileID: 0}
     recoveryClip: {fileID: 7400000, guid: 0b97f90092d8ba5d296f34b4418aa40e, type: 2}
   animatorLayer: 0

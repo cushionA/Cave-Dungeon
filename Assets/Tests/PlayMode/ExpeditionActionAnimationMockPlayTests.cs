@@ -16,7 +16,7 @@ using CharacterInfo = Game.Core.CharacterInfo;
 
 namespace Game.Tests.PlayMode
 {
-    public sealed class ExpeditionActionAnimationMockPlayTests
+    public sealed partial class ExpeditionActionAnimationMockPlayTests
     {
         private const string k_Mock = "Assets/Scenes/ExpeditionMock3DScene.unity";
         private const int k_SwordId = 4201;
@@ -729,7 +729,10 @@ namespace Game.Tests.PlayMode
                 yield return PresentAt(action, motion.preMotionDuration - k_ActiveSampleOffset, AnimationPhase.Anticipation);
                 Assert.AreEqual(beforeHp, Hp(target));
                 Assert.That(Quaternion.Angle(idleLeft, _leftArm.localRotation), Is.GreaterThan(k_PoseTolerance));
+                Quaternion guard = _leftArm.localRotation;
                 yield return PresentAt(action, motion.preMotionDuration + k_ActiveSampleOffset, AnimationPhase.Active);
+                Assert.That(Quaternion.Angle(guard, _leftArm.localRotation), Is.GreaterThan(15f),
+                    "命中時に構えから盾を突き出す");
                 Assert.That(hits, Has.Count.EqualTo(1));
                 Assert.AreEqual(action, hits[0].actionInstanceId);
                 Assert.AreEqual(3, hits[0].totalDamage);
@@ -738,6 +741,10 @@ namespace Game.Tests.PlayMode
                 Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
                 Assert.AreEqual(k_SwordId, _loadout.CurrentWeaponId);
                 Assert.IsTrue(shield.Visual.activeInHierarchy);
+                yield return PresentAt(action, motion.preMotionDuration + motion.activeMotionDuration
+                    + k_ActiveSampleOffset, AnimationPhase.Recovery);
+                Assert.That(Quaternion.Angle(guard, _leftArm.localRotation), Is.LessThan(k_PoseTolerance));
+                Assert.That(hits, Has.Count.EqualTo(1));
             }
             finally
             {
@@ -969,10 +976,12 @@ namespace Game.Tests.PlayMode
             return _knight.GetComponent<DamageReceiver>().ReceiveDamage3D(damage, enemy.transform.position);
         }
 
-        private CharacterActor3D CreateTarget(Vector3 position, int maxHp = 100)
+        private CharacterActor3D CreateTarget(Vector3 position, int maxHp = 100,
+            ElementalStatus defense = default, float armor = 0f)
         {
             _targetInfo = TestSceneHelper.CreateTestCharacterInfo(CharacterBelong.Enemy, CharacterFeature.Minion, maxHp);
-            _targetInfo.baseDefense = default;
+            _targetInfo.baseDefense = defense;
+            _targetInfo.maxArmor = armor;
             GameObject root = new GameObject("Animation test target");
             root.SetActive(false);
             SceneManager.MoveGameObjectToScene(root, _mock);

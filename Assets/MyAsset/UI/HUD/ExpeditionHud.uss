@@ -11,3 +11,37 @@
 
 .expedition-prompt { position: absolute; bottom: 20%; left: 0; right: 0; align-items: center; }
 #hud-interaction { display: none; padding: 8px 18px; border-radius: 5px; background-color: rgba(22, 30, 36, 0.94); color: rgb(255, 235, 190); font-size: 20px; -unity-font-style: bold; }
+
+.expedition-feedback { position: absolute; bottom: 30%; left: 0; right: 0; align-items: center; }
+.combat-result {
+    display: none;
+    padding: 5px 16px;
+    margin-top: 4px;
+    border-radius: 5px;
+    background-color: rgba(22, 30, 36, 0.92);
+    color: rgb(179, 227, 241);
+    font-size: 18px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+.combat-result.just-guard { color: rgb(255, 219, 125); }
+.combat-result.guard-break { color: rgb(255, 154, 134); }
+#hud-charge { width: 170px; color: rgb(255, 235, 190); }
+.bar-container.charge-track { height: 6px; background-color: rgb(71, 78, 84); }
+#hud-charge-fill { height: 100%; width: 100%; background-color: rgb(255, 202, 100); transform-origin: left center; }
+
+#hud-reactions { position: absolute; top: 0; left: 0; bottom: 0; right: 0; }
+.enemy-reaction {
+    position: absolute;
+    left: -52px;
+    top: -32px;
+    width: 104px;
+    height: 28px;
+    margin: 0;
+    border-radius: 5px;
+    background-color: rgba(47, 28, 25, 0.90);
+    color: rgb(255, 228, 190);
+    font-size: 16px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
