@@ -447,7 +447,8 @@ namespace Game.Runtime
             => StartBuiltin(owner, kind, direction, out _, speedMultiplier, forced, duration, targetRef, replaceGroupId);
 
         private bool StartBuiltin(int owner, Builtin kind, Vector2 direction, out long instanceId, float speedMultiplier = 1f,
-            bool forced = false, float duration = 0f, ActorRef targetRef = default, long replaceGroupId = 0)
+            bool forced = false, float duration = 0f, ActorRef targetRef = default, long replaceGroupId = 0,
+            long sourceInstanceId = 0)
         {
             instanceId = 0;
             if (!GameManager.IsCharacterValid(owner) || !Finite(direction) || !Finite(speedMultiplier)
@@ -467,6 +468,7 @@ namespace Game.Runtime
                 ownerHash = owner, ownerRef = ownerRef, targetHash = targetRef.Hash, targetRef = targetRef,
                 definitionId = definitionId, direction = direction,
                 speedMultiplier = speedMultiplier, forced = forced, replaceGroupId = replaceGroupId,
+                sourceInstanceId = sourceInstanceId,
             }, out instanceId);
             if (accepted && Execution.TryGetInstance(instanceId, out _)) { _held[(owner, kind)] = instanceId; }
             return accepted;

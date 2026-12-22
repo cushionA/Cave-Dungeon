@@ -5,6 +5,24 @@ namespace Game.Runtime
 {
     public sealed partial class GameActionRuntime
     {
+        internal bool TryPlayerDodge3D(ActorRef owner, Vector2 direction, long inputAttack, out long instance)
+        {
+            instance = 0;
+            if (GameManager.Actors == null || !GameManager.Actors.IsCurrent(owner)) { return false; }
+            long source = 0;
+            if (inputAttack != 0 && Execution.TryGetInstance(inputAttack, out ActionExecution action)
+                && action.ownerRef == owner && !action.forced && !action.released)
+            {
+                bool charging = action.phase == AnimationPhase.Charging && action.holdForCharge;
+                bool casting = action.phase == AnimationPhase.Anticipation
+                    && (action.definition.gameplay & ActionGameplayFlags.Cast) != 0;
+                if (charging || casting) { source = action.instanceId; }
+            }
+            // 消費や他の行動との競合を検査してから、回避が成立した時だけ入力元の技を中断する。
+            return StartBuiltin(owner.Hash, Builtin.Dodge, direction.normalized, out instance, sourceInstanceId: source)
+                && IsCurrentDodge(owner, instance);
+        }
+
         internal bool TryGetDodge3DMovement(ActorRef owner, long instance, out Vector3 velocity)
         {
             velocity = default;

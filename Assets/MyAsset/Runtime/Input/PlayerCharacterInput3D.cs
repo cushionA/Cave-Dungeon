@@ -268,6 +268,9 @@ namespace Game.Runtime
                 && IsGameplayClickBlocked(mouse.position.ReadValue())) { return; }
             ActorRef owner = _actor.Actor;
             bool hasLoadout = _combatLoadout != null && _combatLoadout.isActiveAndEnabled;
+            if (hasLoadout && (context.action == _attack || context.action == _heavyAttack)
+                && TryBufferTechniqueInput(owner, context.action == _attack
+                    ? ActionSignalKind.LightAttackInput : ActionSignalKind.HeavyAttackInput)) { return; }
             bool requiresGuard = false;
             AttackInfo definition;
             if (context.action == _heavyAttack)
@@ -325,11 +328,20 @@ namespace Game.Runtime
             }
         }
 
+        internal void ClearPendingWeaponInput()
+        {
+            if (_pendingAttackAction == _attack || _pendingAttackAction == _heavyAttack) { ClearPendingAttack(); }
+            if (_multiLockAction == _attack || _multiLockAction == _heavyAttack) { CancelMultiLock(); }
+            ResetLightCombo();
+            ResetTechniqueInput();
+        }
+
         internal void ClearLoadoutCombatInput()
         {
             _pendingGripSwitchOwner = default;
             ClearPendingAttack();
             ResetLightCombo();
+            ResetTechniqueInput();
             CancelChargingInput();
             CancelMultiLock();
         }
@@ -343,6 +355,7 @@ namespace Game.Runtime
             else if (change == InputActionChange.ActionDisabled)
             {
                 if (ReferenceEquals(changed, _attack)) { ResetLightCombo(); }
+                if (ReferenceEquals(changed, _attack) || ReferenceEquals(changed, _heavyAttack)) { ResetTechniqueInput(); }
                 if (ReferenceEquals(changed, _jump)) { ClearJump(); }
                 if (ReferenceEquals(changed, _guard)) { ClearGuardInput(); }
                 if (ReferenceEquals(changed, _gripSwitch)) { _pendingGripSwitchOwner = default; }
@@ -360,11 +373,7 @@ namespace Game.Runtime
         private void ClearInput()
         {
             _moveInput = Vector2.zero;
-            _pendingGripSwitchOwner = default;
-            ClearPendingAttack();
-            ResetLightCombo();
-            CancelChargingInput();
-            CancelMultiLock();
+            ClearLoadoutCombatInput();
             ClearJump();
             ClearGuardInput();
             ClearDodgeInput();
@@ -394,6 +403,12 @@ namespace Game.Runtime
         {
             if (!runtime.ExecutePlayerAttack3D(_actor, attack, button != null, out long instance)
                 || !runtime.Execution.TryGetInstance(instance, out ActionExecution execution)) { return; }
+            TrackDodgeSource(runtime, instance);
+            if (requiresGuard && action == _heavyAttack)
+            {
+                _techniqueExecution = runtime.Execution;
+                _techniqueInstance = instance;
+            }
             if (!requiresGuard && action == _attack && _combatLoadout != null && !execution.holdForCharge)
             {
                 StartLightCombo(runtime, attack, execution);
@@ -470,11 +485,7 @@ namespace Game.Runtime
             if (!_motor.isActiveAndEnabled || (_actor != null && (!_actor.isActiveAndEnabled || !_actor.IsAlive)))
             {
                 ClearJump();
-                _pendingGripSwitchOwner = default;
-                ClearPendingAttack();
-                ResetLightCombo();
-                CancelChargingInput();
-                CancelMultiLock();
+                ClearLoadoutCombatInput();
                 ClearGuardInput();
                 ClearDodgeInput();
                 CancelFieldOrderPress();
@@ -510,9 +521,10 @@ namespace Game.Runtime
                     ActorRef actor = _actor.Actor;
                     if (_multiLockReleasePending)
                     {
-                        if (!_multiLockRequiresGuard || MatchesGuardAction(actor, _multiLockAction, _multiLockDefinition))
+                        if ((!_multiLockRequiresGuard || MatchesGuardAction(actor, _multiLockAction, _multiLockDefinition))
+                            && actionsRuntime.Execute3D(_actor, _multiLockDefinition, _multiLockTargets, out long cast))
                         {
-                            actionsRuntime.Execute3D(_actor, _multiLockDefinition, _multiLockTargets, out _);
+                            TrackDodgeSource(actionsRuntime, cast);
                         }
                     }
                     else if (actor == immediateOwner && (!requiresGuard || MatchesGuardAction(actor, immediateAction, immediateAttack)))

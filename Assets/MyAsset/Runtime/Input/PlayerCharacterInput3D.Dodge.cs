@@ -19,6 +19,8 @@ namespace Game.Runtime
         private ActorRef _activeDodgeOwner;
         private long _activeDodgeInstance;
         private int _dodgeInputRevision;
+        private ActionExecutionSystem _inputAttackExecution;
+        private long _inputAttackInstance;
 
         private void BindDodge(InputAction action)
         {
@@ -71,6 +73,13 @@ namespace Game.Runtime
             return owner.IsValid;
         }
 
+        // 入力マップ変更で回避予約は破棄する。再開後も続く詠唱の識別子は実行系と組で保持する。
+        private void TrackDodgeSource(GameActionRuntime runtime, long instance)
+        {
+            _inputAttackExecution = runtime.Execution;
+            _inputAttackInstance = instance;
+        }
+
         private void TryStartDodge(GameActionRuntime runtime)
         {
             ActorRef requestedOwner = _pendingDodgeOwner;
@@ -83,7 +92,8 @@ namespace Game.Runtime
 
             Vector2 planar = new Vector2(direction.x, direction.z);
             int revision = _dodgeInputRevision;
-            if (planar.sqrMagnitude <= 0.0001f || !runtime.TryDodge(owner.Hash, planar, out long instance) || instance == 0) { return; }
+            long attack = _inputAttackExecution == runtime.Execution ? _inputAttackInstance : 0;
+            if (planar.sqrMagnitude <= 0.0001f || !runtime.TryPlayerDodge3D(owner, planar, attack, out long instance)) { return; }
             if (revision != _dodgeInputRevision || !TryGetDodgeOwner(out ActorRef acceptedOwner) || acceptedOwner != owner)
             {
                 runtime.CancelDodge3D(owner, instance);

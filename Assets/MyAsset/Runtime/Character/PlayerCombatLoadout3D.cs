@@ -283,7 +283,7 @@ namespace Game.Runtime
                 ? GripMode.TwoHanded : GripMode.OneHanded;
             // 持ち方の変更は能力値の再導出を通し、両手持ちの攻撃力（STR 1.5 倍）を反映する。
             if (!GameManager.Equipment.Stats.SetGripMode(owner.Hash, next)) { return false; }
-            _input?.ResetLightCombo();
+            _input?.ClearPendingWeaponInput();
             return Synchronize();
         }
 
@@ -449,7 +449,7 @@ namespace Game.Runtime
             if (!ReferenceEquals(_gripWeapon, weapon))
             {
                 _gripWeapon = weapon;
-                _input?.ResetLightCombo();
+                _input?.ClearPendingWeaponInput();
                 ResetGrip(owner);
             }
             ApplyEquipment(owner, weapon?.Equipment, ref _appliedWeapon, EquipSlot.Weapon);
@@ -458,12 +458,16 @@ namespace Game.Runtime
             if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
             int coreId = selection.CoreId;
             EquipmentDefinition core = Owns(coreId, ItemCategory.Core) ? FindCore(coreId)?.Equipment : null;
-            if (_appliedCore != core) { _input?.ResetLightCombo(); }
+            if (_appliedCore != core) { _input?.ClearPendingWeaponInput(); }
             ApplyEquipment(owner, core, ref _appliedCore, EquipSlot.Core);
             if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
             int shieldId = selection.ShieldId;
             ShieldOption shield = GameManager.Data.GetEquipmentStatus(owner.Hash).gripMode != GripMode.TwoHanded
                 && Owns(shieldId, ItemCategory.Shield) ? FindShield(shieldId) : null;
+            if (!ReferenceEquals(_shownShield, shield) || _appliedShield != shield?.Equipment)
+            {
+                _input?.ClearPendingWeaponInput();
+            }
             ApplyEquipment(owner, shield?.Equipment, ref _appliedShield, EquipSlot.Shield);
             if (!isActiveAndEnabled || _actor.Actor != owner) { return false; }
             SynchronizeShieldVisual(owner, shield);

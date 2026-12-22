@@ -225,6 +225,24 @@ namespace Game.Tests.PlayMode
         }
 
         [Test]
+        public void CombatHints_BothControlSchemes_ExplainSwordCrossbowAndShieldlessGuard()
+        {
+            foreach (bool gamepad in new[] { false, true })
+            {
+                var rows = _settings.GetBindings(gamepad);
+                string Hint(string action, string keys, string pad) =>
+                    rows.Single(row => row.Id == Find(_actions["Player/" + action], gamepad ? pad : keys).id).Description;
+                string attack = Hint("Attack", "<Mouse>/leftButton", "<Gamepad>/buttonWest");
+                StringAssert.Contains("弩", attack);
+                StringAssert.Contains("三段", attack);
+                StringAssert.Contains("盾なし", Hint("Guard", "<Mouse>/rightButton", "<Gamepad>/leftShoulder"));
+                StringAssert.Contains("固有技", Hint("HeavyAttack", "<Keyboard>/x", "<Gamepad>/rightTrigger"));
+                StringAssert.Contains("離", Hint("Skill", "<Keyboard>/q", "<Gamepad>/rightShoulder"));
+                StringAssert.Contains("詠唱", Hint("Sprint", "<Keyboard>/leftShift", "<Gamepad>/leftStickPress"));
+            }
+        }
+
+        [Test]
         public void GameplayRowsFollowNativeConsumersAndGamepadSticksCanSwap()
         {
             var kb = _settings.GetBindings(false);
