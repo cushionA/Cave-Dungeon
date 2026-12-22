@@ -55,13 +55,50 @@ namespace Game.Runtime
         {
             EquipmentDefinition core = loadout != null && loadout.OwnsCore(loadout.CurrentCoreId)
                 ? loadout.FindCore(loadout.CurrentCoreId).Equipment : null;
-            AttackInfo light = weapon.ResolveLight(core);
+            GripMode grip = loadout != null && weapon.ItemId == loadout.CurrentWeaponId
+                ? loadout.CurrentGrip : GripMode.OneHanded;
+            AttackInfo light = weapon.ResolveLight(core, grip);
             EquipmentStatModifiers stats = weapon.Equipment.StatModifiers;
             return $"重量 {weapon.Equipment.Weight}　武器攻撃補正 {stats.attackBonus.Total:+0;-0;0}"
                 + Scaling(stats.strengthScaling, stats.dexterityScaling, stats.intelligenceScaling)
                 + (stats.strengthScaling != 0f ? "（両手持ちは筋力1.5倍）" : string.Empty)
                 + (light != null && light != weapon.ResolveLight(null) ? $"　初段 {light.attackName}" : string.Empty)
-                + (light != null ? $"　消費スタミナ {light.staminaCost:0.##}" : string.Empty);
+                + (light != null ? $"　消費スタミナ {light.staminaCost:0.##}" : string.Empty)
+                + DescribeTwoHandedMoves(weapon.Equipment, core);
+        }
+
+        private static string DescribeTwoHandedMoves(EquipmentDefinition weapon, EquipmentDefinition core, bool coreOnly = false)
+        {
+            WeaponActions single = weapon.ResolveWeaponActions(core);
+            WeaponActions both = weapon.ResolveWeaponActions(core, GripMode.TwoHanded);
+            WeaponActions baseline = coreOnly ? weapon.ResolveWeaponActions(null, GripMode.TwoHanded) : default;
+            string changes = string.Empty;
+            if (both.lightCombo != null && both.lightCombo != single.lightCombo && both.lightCombo != baseline.lightCombo)
+            {
+                if (both.lightCombo.Length != (single.lightCombo?.Length ?? 0))
+                {
+                    changes += $"　弱連撃 {both.lightCombo.Length}段";
+                }
+                for (int i = 0; i < both.lightCombo.Length; i++)
+                {
+                    AttackInfo swing = both.lightCombo[i];
+                    if (swing == null || (single.lightCombo != null && i < single.lightCombo.Length && single.lightCombo[i] == swing)) { continue; }
+                    changes += $"　弱{i + 1} {swing.attackName} ST {swing.staminaCost:0.##}";
+                }
+            }
+            if (both.heavy != null && both.heavy != single.heavy && both.heavy != baseline.heavy)
+            {
+                AttackInfo heavy = both.heavy;
+                changes += $"　強 {heavy.attackName} ST {heavy.staminaCost:0.##}"
+                    + (heavy.chargeTimeMin > 0f ? " 溜め可" : string.Empty)
+                    + $"　踏み込み {heavy.movement.speed * heavy.movement.duration:0.##} m"
+                    + $"　ガード削り {heavy.guardDamage:0.##}／アーマー削り {heavy.armorBreakValue:0.##}";
+            }
+            if (both.technique != null && both.technique != single.technique && both.technique != baseline.technique)
+            {
+                changes += $"　固有技 {both.technique.attackName}";
+            }
+            return changes.Length == 0 ? string.Empty : $"　両手持ち{changes}";
         }
 
         private static string DescribeShield(PlayerCombatLoadout3D.ShieldOption shield)
@@ -97,10 +134,10 @@ namespace Game.Runtime
             {
                 if (weapon?.Equipment == null || !loadout.OwnsWeapon(weapon.ItemId)) { continue; }
                 AttackInfo art = weapon.Equipment.ResolveWeaponActions(core).technique;
-                if (art != null && art != weapon.Equipment.ResolveWeaponActions(null).technique)
-                {
-                    detail += $"　{weapon.DisplayName}の武器技「{art.attackName}」";
-                }
+                bool changesArt = art != null && art != weapon.Equipment.ResolveWeaponActions(null).technique;
+                string moves = DescribeTwoHandedMoves(weapon.Equipment, core, coreOnly: true);
+                if (!changesArt && moves.Length == 0) { continue; }
+                detail += $"　{weapon.DisplayName}" + (changesArt ? $"の武器技「{art.attackName}」" : string.Empty) + moves;
             }
             return detail;
         }

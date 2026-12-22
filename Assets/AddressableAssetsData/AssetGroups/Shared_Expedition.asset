@@ -265,6 +265,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3de100ea41f34d33801c7be395525335
+    m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCinderHeavy.asset
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 2e93dc55e6e34d8f83377c51a59c634f
     m_Address: Assets/MyAsset/Data/PLACEHOLDER_ExpeditionEmberCleave.asset
     m_ReadOnly: 0

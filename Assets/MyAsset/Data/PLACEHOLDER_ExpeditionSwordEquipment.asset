@@ -149,4 +149,12 @@ MonoBehaviour:
       heavy: {fileID: 0}
       technique: {fileID: 11400000, guid: d8b54b5de2694192a13959f022645ebf, type: 2}
       guardAttack: {fileID: 0}
+    twoHandedActions:
+      lightCombo:
+      - {fileID: 11400000, guid: 980ec0e18c60453b8a5af793db558019, type: 2}
+      - {fileID: 11400000, guid: 8ac7d48a7f914a6aa20fb8948a54e2db, type: 2}
+      - {fileID: 11400000, guid: 2e93dc55e6e34d8f83377c51a59c634f, type: 2}
+      heavy: {fileID: 11400000, guid: 3de100ea41f34d33801c7be395525335, type: 2}
+      technique: {fileID: 0}
+      guardAttack: {fileID: 0}
   _preferWeaponTechnique: 0

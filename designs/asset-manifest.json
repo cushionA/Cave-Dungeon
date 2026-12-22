@@ -3001,5 +3001,20 @@
     "priority": "medium",
     "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_CaveSentinelAid3D.prefab",
     "status": "pending"
+  },
+  {
+    "id": "ph-expedition-cinder-heavy-asset",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "ScriptableObject",
+    "description": "熾火の崩し。騎士の剣と熾火のコアを両手で使うときの溜め強攻撃。",
+    "priority": "medium",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCinderHeavy.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSwordEquipment.asset",
+      "object": "PLACEHOLDER_ExpeditionSwordEquipment",
+      "component": "EquipmentDefinition",
+      "property": "_coreActions.twoHandedActions.heavy"
+    },
+    "status": "pending"
   }
 ]
