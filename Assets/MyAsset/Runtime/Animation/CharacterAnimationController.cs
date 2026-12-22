@@ -26,6 +26,7 @@ namespace Game.Runtime
         private readonly Dictionary<long, MotionLayer> _layers = new Dictionary<long, MotionLayer>();
         private readonly List<MotionLayer> _orderedLayers = new List<MotionLayer>();
         private Animator _animator;
+        private EquipmentStanceOverrides _stance;
         private AnimationBridge _bridge;
         private int _ownerHash;
         private ActorRef _spatialActor;
@@ -72,6 +73,7 @@ namespace Game.Runtime
         {
             GameLoop.UnregisterFrame(this);
             ReleaseGraph();
+            ClearStance();
         }
 
         private void OnDestroy()
@@ -101,6 +103,7 @@ namespace Game.Runtime
         {
             if (_spatialOwner != owner || _spatialActor != actor) { return; }
             ReleaseGraph();
+            ClearStance();
             _bridge?.ApplyExecutionState(default);
             _spatialOwner = null;
             _spatialActor = default;
@@ -113,6 +116,32 @@ namespace Game.Runtime
             // パラメータ、未消費トリガー、購読者は前の個体だけに属する。
             _bridge = new AnimationBridge();
             _rebindOnEnable = true;
+        }
+
+        internal void ApplyStance(in EquipmentStance3D slots, in EquipmentStance3D desired)
+        {
+            // 攻撃などの再生中はグラフを保ち、終了後の装備同期で最新の構えを使う。
+            if (!isActiveAndEnabled || _animator == null || _graph.IsValid()) { return; }
+            if (_stance != null && _animator.runtimeAnimatorController != _stance.Controller) { ClearStance(); }
+            if (_stance == null)
+            {
+                if (desired.IsEmpty || _animator.runtimeAnimatorController == null) { return; }
+                _stance = new EquipmentStanceOverrides(_animator.runtimeAnimatorController);
+                _stance.Apply(slots, desired);
+                _animator.runtimeAnimatorController = _stance.Controller;
+                ApplyStoredParameters();
+                // 攻撃用グラフの終了と初回の切替が同じフレームでも、前の武器の姿勢を残さない。
+                if (_animator.isActiveAndEnabled) { _animator.Update(0f); }
+                return;
+            }
+            _stance.Apply(slots, desired);
+        }
+
+        internal void ClearStance()
+        {
+            if (_stance == null) { return; }
+            _stance.Release(_animator);
+            _stance = null;
         }
 
         public void SetExecutionState(AnimationStateData state)

@@ -137,7 +137,8 @@ namespace Game.Tests.PlayMode
             yield return Finish(strike, sword);
             Assert.IsFalse(swordProp.activeInHierarchy);
             Assert.IsTrue(crossbowProp.activeInHierarchy);
-            Assert.That(Quaternion.Angle(restRight, _rightArm.localRotation), Is.LessThan(k_PoseTolerance));
+            Quaternion crossbowReady = Quaternion.Euler(-33f, 0f, -11f);
+            Assert.That(Quaternion.Angle(crossbowReady, _rightArm.localRotation), Is.LessThan(k_PoseTolerance));
 
             yield return Press(GamepadButton.West);
             long shot = AnticipatingInstance();

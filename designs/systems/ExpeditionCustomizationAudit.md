@@ -55,7 +55,9 @@
 
 2D試作の `PLACEHOLDER_CharacterAnimator.controller` は待機と各技の予備・本動作・後隙で19ステート。3Dの騎士は待機、移動、空中、回避、ガードの5ステートで、技の見た目には [個体の指定](../../Assets/MyAsset/Runtime/Character/CharacterActor3D.ActionMotions.cs) と [再生処理](../../Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs) を通す。Controller のステート数を技の数に置き換えると、攻撃別に差し込むクリップを見落とす。
 
-遠征専用の独立した `.anim` は [変更前の31本](https://github.com/cushionA/Cave-Dungeon/tree/524fe343/Assets/Animations/ExpeditionMock3D) から [49本](../../Assets/Animations/ExpeditionMock3D) に増えた。追加18本の内訳は剣の弱2・弱3・強の各3本、東橋の被弾・吹き飛び・崩れ・起き上がり・死亡で5本、残り火と斉射で4本。ヒットの時間や倍率は技の定義、見た目はクリップの先端位置と復帰姿勢、攻撃の成否はゲーム内のHPとリアクションで照合する。
+持ち替えで技の選択だけが変わり、待機・歩行・ガードには反映されていなかった。現在は[武器・持ち方・盾別の構え](EquipmentSystem.md#3dの待機歩行ガード)を選べる。剣の両手用3本、弩・重弩が共有する片手用2本と両手用3本、鉄盾のガード1本を追加し、以下の49本と合わせて58本になった。
+
+先の遠征改修で、遠征専用の独立した `.anim` は [変更前の31本](https://github.com/cushionA/Cave-Dungeon/tree/524fe343/Assets/Animations/ExpeditionMock3D) から [49本](../../Assets/Animations/ExpeditionMock3D) に増えた。追加18本の内訳は剣の弱2・弱3・強の各3本、東橋の被弾・吹き飛び・崩れ・起き上がり・死亡で5本、残り火と斉射で4本。ヒットの時間や倍率は技の定義、見た目はクリップの先端位置と復帰姿勢、攻撃の成否はゲーム内のHPとリアクションで照合する。
 
 ## AI、指揮、探索と制作
 

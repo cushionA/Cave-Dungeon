@@ -6421,6 +6421,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e2af5dc012db42d0bd89d8834f610279, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.PlayerCombatLoadout3D
+  baseStance:
+    idle: {fileID: 7400000, guid: a7764a7eb012d26039d14d3c189f77e8, type: 2}
+    walk: {fileID: 7400000, guid: 9fa560eb5e15713089129ae09abf4d5b, type: 2}
+    guard: {fileID: 7400000, guid: 0b97f90092d8ba5d296f34b4418aa40e, type: 2}
   weapons:
   - itemId: 4201
     displayName: "\u9A0E\u58EB\u306E\u5263"
@@ -6428,18 +6432,38 @@ MonoBehaviour:
     attack: {fileID: 11400000, guid: 7295114ea564084dfb3c47f8085f9841, type: 2}
     visual: {fileID: 1954421544}
     startingOwned: 1
+    twoHandedStance:
+      idle: {fileID: 7400000, guid: 2c70a84b0e724412ba5017d962465b73, type: 2}
+      walk: {fileID: 7400000, guid: e48f8f233cc54f37805c2ccc378581fc, type: 2}
+      guard: {fileID: 7400000, guid: f0b2ac9d990f4cc5b2aa9554d028370b, type: 2}
   - itemId: 4202
     displayName: "\u5751\u9053\u306E\u5F29"
     equipment: {fileID: 11400000, guid: 7f11b807393339581a228ee4ff91da2b, type: 2}
     attack: {fileID: 11400000, guid: 86861e91998492be19ccdd63ddd161b7, type: 2}
     visual: {fileID: 1801525245}
     startingOwned: 1
+    oneHandedStance:
+      idle: {fileID: 7400000, guid: 3219b4315bfc4759ad642340e72aa014, type: 2}
+      walk: {fileID: 7400000, guid: ac103586acc44d76810c82d5b9cfd4dd, type: 2}
+      guard: {fileID: 0}
+    twoHandedStance:
+      idle: {fileID: 7400000, guid: 0f4efbd721b342e18e9378130885c8a1, type: 2}
+      walk: {fileID: 7400000, guid: 4089e7e8e32b42349c89be2c9e973863, type: 2}
+      guard: {fileID: 7400000, guid: 0f2ee8a28aa840dd90508dc84a5d6b56, type: 2}
   - itemId: 4203
     displayName: "坑道の重弩"
     equipment: {fileID: 11400000, guid: 18925a50b5924cc490f7d5807f57f062, type: 2}
     attack: {fileID: 11400000, guid: d8c87d5ea36d4eac91d4f0b3efa992b2, type: 2}
     visual: {fileID: 1801525245}
     startingOwned: 0
+    oneHandedStance:
+      idle: {fileID: 7400000, guid: 3219b4315bfc4759ad642340e72aa014, type: 2}
+      walk: {fileID: 7400000, guid: ac103586acc44d76810c82d5b9cfd4dd, type: 2}
+      guard: {fileID: 0}
+    twoHandedStance:
+      idle: {fileID: 7400000, guid: 0f4efbd721b342e18e9378130885c8a1, type: 2}
+      walk: {fileID: 7400000, guid: 4089e7e8e32b42349c89be2c9e973863, type: 2}
+      guard: {fileID: 7400000, guid: 0f2ee8a28aa840dd90508dc84a5d6b56, type: 2}
   shields:
   - itemId: 4231
     displayName: "\u8A66\u4F5C\u76FE"
@@ -6451,6 +6475,10 @@ MonoBehaviour:
     equipment: {fileID: 11400000, guid: 175c3224d1c246b6bb5898efecdea05b, type: 2}
     visual: {fileID: 1722716202}
     technique: {fileID: 0}
+    stance:
+      idle: {fileID: 0}
+      walk: {fileID: 0}
+      guard: {fileID: 7400000, guid: 2355e676c88341bb891901f0cbd24e56, type: 2}
   cores:
   - itemId: 4211
     displayName: "\u63A2\u7D22\u306E\u30B3\u30A2"
