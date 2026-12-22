@@ -72,7 +72,7 @@ namespace Game.Tests.PlayMode
             toward = ToEnemy(target);
             Assert.Greater(Vector3.Dot(_knight.Motor.Facing, toward), .98f);
             Camera camera = _knight.GetComponent<PlayerInput>().camera;
-            for (int i = 0; i < 30; ++i)
+            for (float elapsed = 0f; elapsed < .5f; elapsed += Time.deltaTime)
             {
                 if (Vector3.Dot(Flat(camera.transform.forward), toward) > .99f) { break; }
                 yield return null;
