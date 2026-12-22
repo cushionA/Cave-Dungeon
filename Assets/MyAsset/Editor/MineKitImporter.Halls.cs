@@ -9,7 +9,7 @@ namespace Game.Editor
             internal void Halls()
             {
                 // 装飾は壁の外と頭上へ置き、通路・飛翔体・復活地点の判定を変えない。
-                var rng = new System.Random(1704);
+                System.Random rng = new System.Random(1704);
                 for (int i = 0; i < 24; ++i)
                 {
                     float x = -10.5f + 2.65f * i;
@@ -22,12 +22,12 @@ namespace Game.Editor
                 {
                     for (int i = 0; i < 5; ++i)
                     {
-                        var p = new Vector3(sign * 7.31f, 0, -14f + 3.61f * i);
+                        Vector3 p = new Vector3(sign * 7.31f, 0, -14f + 3.61f * i);
                         if (sign < 0 || i != 1) { Pillar(p, 5.4f, .42f); }
                     }
                     for (int i = 0; i < 4; ++i)
                     {
-                        var p = new Vector3(sign * 2.79f, 0, 1.88f + 3.37f * i);
+                        Vector3 p = new Vector3(sign * 2.79f, 0, 1.88f + 3.37f * i);
                         Pillar(p, 4.68f, .32f);
                         Torch(p - Vector3.right * (sign * .42f) + Vector3.up * 2.18f, i % 2 == 1);
                         Block(p + new Vector3(sign * 1.56f, 2.38f, 1.32f), 2.98f, 5.71f, 3.52f, rock);
@@ -37,7 +37,7 @@ namespace Game.Editor
                     Pennant(new(sign * 3.62f, 3.77f, 1.39f), teal);
                     for (int i = 0; i < 4; ++i)
                     {
-                        var p = new Vector3(sign * 6.99f, 0, 13f + 4.4f * i);
+                        Vector3 p = new Vector3(sign * 6.99f, 0, 13f + 4.4f * i);
                         Pillar(p, 8.4f, .45f);
                         Torch(p - Vector3.right * (sign * .62f) + Vector3.up * 2.42f, true);
                     }

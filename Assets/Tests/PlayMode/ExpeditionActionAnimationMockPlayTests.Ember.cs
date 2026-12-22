@@ -16,10 +16,10 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator ExpeditionEmber_MatchingSwordOnly_ChangesSwingAndRestoresSavedEquipmentAndStats()
         {
-            var owner = _knight.Actor;
-            var ordinary = _loadout.ResolveWeaponActions();
+            ActorRef owner = _knight.Actor;
+            WeaponActions ordinary = _loadout.ResolveWeaponActions();
             int count = GameManager.Inventory.GetCount(k_SwordId, ItemCategory.Weapon);
-            var panel = OpenPreparation();
+            VisualElement panel = OpenPreparation();
             Choose(panel, "loadout-tab-cores");
             Choose(panel, "loadout-core-4212");
             string detail = panel.Q<Label>("loadout-active-technique").text;
@@ -30,8 +30,8 @@ namespace Game.Tests.PlayMode
             StringAssert.Contains("強派生 火断ち", detail);
             Choose(panel, "loadout-close");
 
-            var paired = _loadout.ResolveWeaponActions();
-            var swing = paired.lightCombo[0];
+            WeaponActions paired = _loadout.ResolveWeaponActions();
+            AttackInfo swing = paired.lightCombo[0];
             Assert.IsNotNull(swing.GetMotion().activeClip);
             Assert.AreNotSame(ordinary.lightCombo[0].GetMotion().activeClip, swing.GetMotion().activeClip);
             Assert.AreEqual(ordinary.lightCombo[0].damageMultiplier, swing.damageMultiplier);
@@ -45,7 +45,7 @@ namespace Game.Tests.PlayMode
             Assert.AreNotSame(ordinary.technique.GetMotion().activeClip, paired.technique.GetMotion().activeClip);
             Assert.IsNotNull(GameManager.Saves.Save(0));
             Assert.IsTrue(_loadout.TryEquipWeapon(k_CrossbowId));
-            var shot = _loadout.ResolveWeaponAttack();
+            AttackInfo shot = _loadout.ResolveWeaponAttack();
             Assert.IsNull(_loadout.ResolveTechnique(owner));
             Assert.IsTrue(_loadout.TryEquipCore(4211));
             Assert.AreSame(shot, _loadout.ResolveWeaponAttack());
@@ -71,22 +71,22 @@ namespace Game.Tests.PlayMode
             GameManager.Inventory.Add(4231, ItemCategory.Shield, 1, 1);
             Assert.IsTrue(_loadout.TryEquipShield(4231));
             Assert.IsTrue(_loadout.TryEquipCore(4212));
-            var owner = _knight.Actor;
+            ActorRef owner = _knight.Actor;
             Assert.AreEqual(AttackEquipmentSource.Shield, _loadout.ResolveTechnique(owner).equipmentSource);
             Assert.IsTrue(_loadout.TrySwitchGrip(owner));
-            var art = _loadout.ResolveTechnique(owner);
+            AttackInfo art = _loadout.ResolveTechnique(owner);
             Assert.AreEqual("火走り", art.attackName);
-            var focus = _leftArm.Find("Magic focus");
+            Transform focus = _leftArm.Find("Magic focus");
             Assert.IsNotNull(focus);
-            var start = _knight.transform.position;
-            var target = CreateTarget(start + Vector3.forward * 1.6f, 1000, s_DrillDefense, 500f);
-            var attack = GameManager.Data.GetCombatStats(owner.Hash).attack;
+            Vector3 start = _knight.transform.position;
+            CharacterActor3D target = CreateTarget(start + Vector3.forward * 1.6f, 1000, s_DrillDefense, 500f);
+            ElementalStatus attack = GameManager.Data.GetCombatStats(owner.Hash).attack;
             foreach (bool strong in new[] { false, true })
             {
                 ExpeditionSavePoint3D.PlaceKnight(_knight, start, Quaternion.identity);
                 ExpeditionSavePoint3D.PlaceKnight(target, start + Vector3.forward * 1.6f, Quaternion.LookRotation(Vector3.back));
                 yield return new WaitForFixedUpdate();
-                var before = GameManager.Data.GetVitals(owner.Hash);
+                CharacterVitals before = GameManager.Data.GetVitals(owner.Hash);
                 int hp = Hp(target);
                 yield return SetTrigger(false, guard: true);
                 yield return SetTrigger(true, guard: true);
@@ -104,12 +104,12 @@ namespace Game.Tests.PlayMode
                 _execution.Tick(0.6f);
                 Assert.IsFalse(_execution.TryGetInstance(action, out _));
                 _execution.Tick(Time.fixedDeltaTime);
-                Assert.IsTrue(_execution.GetPrimary(owner.Hash, out var follow));
+                Assert.IsTrue(_execution.GetPrimary(owner.Hash, out ActionExecution follow));
                 Assert.AreEqual(strong ? 20f : 7f, follow.definition.staminaCost);
                 yield return PresentAt(follow.instanceId, follow.definition.anticipationDuration + k_ActiveSampleOffset, AnimationPhase.Active);
                 int second = DamageCalculator.CalculateTotalDamage(attack, strong ? 2f : 1.2f, s_DrillDefense);
                 Assert.AreEqual(first + second, hp - Hp(target));
-                var after = GameManager.Data.GetVitals(owner.Hash);
+                CharacterVitals after = GameManager.Data.GetVitals(owner.Hash);
                 Assert.AreEqual(before.currentStamina - (strong ? 30f : 17f), after.currentStamina);
                 Assert.AreEqual(before.currentMp - 5, after.currentMp);
                 _execution.Tick(1f);

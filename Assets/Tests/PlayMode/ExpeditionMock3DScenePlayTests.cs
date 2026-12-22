@@ -838,21 +838,21 @@ namespace Game.Tests.PlayMode
         public IEnumerator AuthoredSupplyChest_ExistingSlotKeepsSelectionsAndOnlyCollectsNewItemsOnce()
         {
             yield return LoadMock();
-            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
             knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
-            var loadout = knight.GetComponent<PlayerCombatLoadout3D>();
-            var chest = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition supply chest");
-            var inventory = GameManager.Inventory;
+            PlayerCombatLoadout3D loadout = knight.GetComponent<PlayerCombatLoadout3D>();
+            NpcInteraction3D chest = Find<NpcInteraction3D>("[PLACEHOLDER] Expedition supply chest");
+            InventoryManager inventory = GameManager.Inventory;
             const string placement = "expedition.mock.supply-chest";
 
             // 追加前の枠では初期配布と旧4品の受領が完了しており、惑わしのコアは未所持。
             Assert.IsTrue(GameManager.CombatLoadout.IsInitialized);
             Assert.AreEqual(1, inventory.Remove(4214, 1));
-            var potion = new ItemEntry { itemId = 4101, category = ItemCategory.Consumable, count = 2, maxStack = 99 };
+            ItemEntry potion = new ItemEntry { itemId = 4101, category = ItemCategory.Consumable, count = 2, maxStack = 99 };
             Assert.AreEqual(2, GameManager.WorldItems.Collect(placement, potion));
             Assert.IsTrue(ShopLogic.TrySell(GameManager.Currency, inventory, 4101, ItemCategory.Consumable, 10));
             int remainingPotions = inventory.GetConsumableCount(4101);
-            foreach (var item in new[]
+            foreach (ItemEntry item in new[]
             {
                 new ItemEntry { itemId = 4213, category = ItemCategory.Core, count = 1, maxStack = 1 },
                 new ItemEntry { itemId = 4223, category = ItemCategory.PlayerMagic, count = 1, maxStack = 1 },
@@ -943,7 +943,7 @@ namespace Game.Tests.PlayMode
             {
                 Assert.That(GameManager.WorldItems.GetRemaining(placement, item), Is.EqualTo(1));
             }
-            var starter = new ItemEntry { itemId = 4214, category = ItemCategory.Core, count = 1, maxStack = 1 };
+            ItemEntry starter = new ItemEntry { itemId = 4214, category = ItemCategory.Core, count = 1, maxStack = 1 };
             Assert.AreEqual(1, inventory.GetCount(starter.itemId, starter.category));
             Assert.AreEqual(1, GameManager.WorldItems.GetRemaining(placement, starter));
             Assert.IsTrue(chest.TryInteract(knight), "所持済みの装備を同じ個数のまま受領済みにする");

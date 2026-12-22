@@ -70,7 +70,7 @@ namespace Game.Runtime
             string detail = $"重量 {shield.Equipment.Weight}　防御補正 {stats.defenseBonus.Total:+0;-0;0}";
             if (stats.overridesGuard)
             {
-                var guard = stats.guardStats;
+                GuardStats guard = stats.guardStats;
                 detail += $"　受け値 {guard.guardStrength:0.##}　ガード時の軽減";
                 detail += guard.slashCut == guard.strikeCut && guard.slashCut == guard.pierceCut
                     ? $"　物理 {guard.slashCut * 100f:0.##}%"
@@ -93,7 +93,7 @@ namespace Game.Runtime
                 + (stats.attributes.intel != 0 ? $"　知力 {stats.attributes.intel:+0;-0}" : string.Empty)
                 + $"　最大MP {stats.bonusMp:+0;-0;0}";
             if (loadout == null || loadout.Weapons == null) { return detail; }
-            foreach (var weapon in loadout.Weapons)
+            foreach (PlayerCombatLoadout3D.WeaponOption weapon in loadout.Weapons)
             {
                 if (weapon?.Equipment == null || !loadout.OwnsWeapon(weapon.ItemId)) { continue; }
                 AttackInfo art = weapon.Equipment.ResolveWeaponActions(core).technique;
@@ -120,7 +120,7 @@ namespace Game.Runtime
             {
                 detail += $"　半径 {spell.attack3D.radius:0.##} m　詠唱 {spell.GetMotion().preMotionDuration:0.##} 秒";
             }
-            var scaling = spell.attributeScaling;
+            AttackAttributeScaling scaling = spell.attributeScaling;
             return detail + Scaling(scaling.strength, scaling.dexterity, scaling.intelligence);
         }
 

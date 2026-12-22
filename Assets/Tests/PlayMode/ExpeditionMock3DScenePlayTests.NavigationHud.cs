@@ -213,7 +213,7 @@ namespace Game.Tests.PlayMode
             VisualElement minimap = root.Q("expedition-minimap");
             Assert.That(minimap, Is.Not.Null, "騎士の操作中はミニマップを出す");
             Assert.That(minimap.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
-            var cycle = Find<UIDocument>("Expedition next playthrough").rootVisualElement.Q("next-cycle-panel");
+            VisualElement cycle = Find<UIDocument>("Expedition next playthrough").rootVisualElement.Q("next-cycle-panel");
             Assert.IsFalse(minimap.worldBound.Overlaps(cycle.worldBound), "周回数がミニマップを隠しています");
             Assert.That(minimap.Q("minimap-floor-0"), Is.Not.Null, "いる区画を描く");
             Assert.That(minimap.Q("minimap-floor-3"), Is.Null, "未探索の区画は描かない");
@@ -670,8 +670,8 @@ namespace Game.Tests.PlayMode
                 Assert.That(knightMp.text, Does.StartWith("　MP 21/"));
                 Assert.That(knightStamina.text, Does.StartWith("　ST 33/"));
                 Assert.That(root.Q<Label>("hud-sister-hp-value").text, Does.StartWith("HP 43/"));
-                var stamina = root.Q("hud-knight-stamina");
-                var shield = root.Q("hud-sister-mp");
+                VisualElement stamina = root.Q("hud-knight-stamina");
+                VisualElement shield = root.Q("hud-sister-mp");
                 Assert.IsNotNull(stamina);
                 Assert.IsNotNull(shield);
                 Assert.AreEqual(33f / GameManager.Data.GetVitals(k).maxStamina, stamina.style.scale.value.value.x, .001f);

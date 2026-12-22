@@ -44,7 +44,7 @@ namespace Game.Tests.PlayMode
             for (int i = 0; i < guards.Length; i++) { guards[i] = CreateActor(_room, $"Guard {i}", Vector3.right * i); }
             yield return null;
             StatusEffectSystem statuses = GameManager.StatusEffects;
-            var effect = new StatusEffectInfo { effect = StatusEffectId.Confusion, duration = 2f };
+            StatusEffectInfo effect = new StatusEffectInfo { effect = StatusEffectId.Confusion, duration = 2f };
             for (int i = 0; i < guards.Length - 1; i++) { Assert.IsTrue(statuses.Apply(guards[i].Actor.Hash, effect)); }
             int old = guards[0].Actor.Hash;
             int extra = guards[guards.Length - 1].Actor.Hash;
@@ -98,7 +98,7 @@ namespace Game.Tests.PlayMode
             yield return null;
             int hash = minion.Actor.Hash;
             StatusEffectSystem statuses = GameManager.StatusEffects;
-            var effect = new StatusEffectInfo { effect = StatusEffectId.Confusion, duration = 0.4f, accumulateValue = 50f };
+            StatusEffectInfo effect = new StatusEffectInfo { effect = StatusEffectId.Confusion, duration = 0.4f, accumulateValue = 50f };
             Assert.IsFalse(statuses.Accumulate(hash, effect, 0f, ally.Actor.Hash));
             Assert.AreEqual(CharacterBelong.Enemy, GameManager.Data.GetFlags(hash).Belong);
             Assert.IsTrue(statuses.Accumulate(hash, effect, 0f, ally.Actor.Hash));
@@ -151,7 +151,7 @@ namespace Game.Tests.PlayMode
             int first = affected.Actor.Hash;
             int second = other.Actor.Hash;
             StatusEffectSystem statuses = GameManager.StatusEffects;
-            var effect = new StatusEffectInfo { effect = StatusEffectId.Confusion, duration = 5f, accumulateValue = 50f };
+            StatusEffectInfo effect = new StatusEffectInfo { effect = StatusEffectId.Confusion, duration = 5f, accumulateValue = 50f };
             Assert.IsTrue(statuses.Apply(first, effect));
             Assert.IsFalse(statuses.Accumulate(second, effect, 0f));
             ApplyMovementStatus(affected, StatusEffectId.Slow);

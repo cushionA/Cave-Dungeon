@@ -2,6 +2,7 @@ using System;
 using Game.Core;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Utilities;
 
 namespace Game.Runtime
 {
@@ -77,8 +78,8 @@ namespace Game.Runtime
                 if (!lever.ShowControl) { return prompt; }
             }
 
-            var bindings = _interactAction.bindings;
-            var group = InputBinding.MaskByGroup(_playerInput.currentControlScheme == "Gamepad" ? "Gamepad" : "Keyboard&Mouse");
+            ReadOnlyArray<InputBinding> bindings = _interactAction.bindings;
+            InputBinding group = InputBinding.MaskByGroup(_playerInput.currentControlScheme == "Gamepad" ? "Gamepad" : "Keyboard&Mouse");
             for (int i = 0; i < bindings.Count; i++)
             {
                 InputBinding binding = bindings[i];

@@ -33,10 +33,10 @@ namespace Game.Editor
                 {
                     float y = .24f + Mathf.Abs(n) * .063f;
                     float z = -.36f + n * n * .016f;
-                    var a = new Vector3(n * .124f - .062f, y, z);
-                    var b = new Vector3(n * .124f + .062f, y, z);
-                    var c = new Vector3(n * .108f + .054f, 1.21f, -.225f);
-                    var d = new Vector3(n * .108f - .054f, 1.21f, -.225f);
+                    Vector3 a = new Vector3(n * .124f - .062f, y, z);
+                    Vector3 b = new Vector3(n * .124f + .062f, y, z);
+                    Vector3 c = new Vector3(n * .108f + .054f, 1.21f, -.225f);
+                    Vector3 d = new Vector3(n * .108f - .054f, 1.21f, -.225f);
                     Quad(b, a, d, c, Paint(n % 2 == 0 ? "8a2430" : "aa3034"));
                     Quad(b, a, Vector3.Lerp(a, d, .042f), Vector3.Lerp(b, c, .042f), gilt);
                 }

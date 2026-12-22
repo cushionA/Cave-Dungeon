@@ -19,12 +19,12 @@ namespace Game.Editor
 
         public override void OnImportAsset(AssetImportContext ctx)
         {
-            var palette = JsonUtility.FromJson<Palette>(File.ReadAllText(ctx.assetPath));
+            Palette palette = JsonUtility.FromJson<Palette>(File.ReadAllText(ctx.assetPath));
             string path = Path.ChangeExtension(ctx.assetPath, "shader");
             ctx.DependsOnArtifact(path);
             Shader shader = AssetDatabase.LoadAssetAtPath<Shader>(path);
             if (shader == null) { ctx.LogImportError("坑道用のシェーダーが見つかりません。"); return; }
-            var kit = new Builder(ctx, palette);
+            Builder kit = new Builder(ctx, palette);
             ctx.SetMainObject(Surface("Galleries", 0, Color.white));
             Surface("Figure", 1, Color.white);
             Surface("Ashlar", 2, kit.stone);
@@ -43,7 +43,7 @@ namespace Game.Editor
 
             Material Surface(string label, int treatment, Color color)
             {
-                var mat = new Material(shader) { name = label };
+                Material mat = new Material(shader) { name = label };
                 mat.SetVector("_Pigment", color);
                 mat.SetFloat("_Finish", treatment);
                 ctx.AddObjectToAsset(label, mat);
@@ -76,7 +76,7 @@ namespace Game.Editor
             // 頂点色のアルファ0は自発光。発光の目印は陰に入っても色を保つ。
             private static Color Paint(string rgb, bool lit = false)
             {
-                if (!ColorUtility.TryParseHtmlString("#" + rgb, out var c)) { throw new FormatException(rgb); }
+                if (!ColorUtility.TryParseHtmlString("#" + rgb, out Color c)) { throw new FormatException(rgb); }
                 c.a = lit ? 0 : 1;
                 return c;
             }
@@ -91,7 +91,7 @@ namespace Game.Editor
                         _vertices[i] = new Vector3(d.x / scale.x, d.y / scale.y, d.z / scale.z);
                     }
                 }
-                var mesh = new Mesh { name = name };
+                Mesh mesh = new Mesh { name = name };
                 if (_vertices.Count > 65535) { mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32; }
                 mesh.SetVertices(_vertices);
                 mesh.SetColors(_colors);

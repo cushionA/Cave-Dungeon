@@ -16,8 +16,8 @@ namespace Game.Tests.PlayMode
         public IEnumerator ExpeditionLoot_HeavyCrossbow_ScalesWithStrengthGripAndDodgeWeight()
         {
             GameManager.Inventory.Add(4203, ItemCategory.Weapon, 1, 1);
-            var owner = _knight.Actor;
-            var growth = _knight.GetComponent<PlayerProgression3D>();
+            ActorRef owner = _knight.Actor;
+            PlayerProgression3D growth = _knight.GetComponent<PlayerProgression3D>();
             Assert.IsTrue(growth.TryAwardExploration("heavy-crossbow", 1000));
             Assert.IsTrue(_loadout.TryEquipWeapon(k_CrossbowId));
             float lightSpeed = DodgeSpeed();
@@ -38,7 +38,7 @@ namespace Game.Tests.PlayMode
             float DodgeSpeed()
             {
                 Assert.IsTrue(GameManager.Actions.TryPlayerDodge3D(owner, Vector2.up, 0, out long id));
-                Assert.IsTrue(GameManager.Actions.TryGetDodge3DMovement(owner, id, out var velocity));
+                Assert.IsTrue(GameManager.Actions.TryGetDodge3DMovement(owner, id, out Vector3 velocity));
                 _execution.Tick(1f);
                 return velocity.magnitude;
             }
@@ -49,19 +49,19 @@ namespace Game.Tests.PlayMode
         {
             GameManager.Inventory.Add(4213, ItemCategory.Core, 1, 1);
             GameManager.Inventory.Add(4223, ItemCategory.PlayerMagic, 1, 1);
-            var owner = _knight.Actor;
+            ActorRef owner = _knight.Actor;
             Assert.IsTrue(_loadout.TryEquipCore(4213));
             Assert.AreEqual(7, GameManager.Data.GetCombatStats(owner.Hash).attack.fire);
             Assert.AreEqual(50, GameManager.Data.GetVitals(owner.Hash).maxMp);
             Assert.AreEqual("火走り", _loadout.ResolveTechnique(owner).attackName);
-            var growth = _knight.GetComponent<PlayerProgression3D>();
+            PlayerProgression3D growth = _knight.GetComponent<PlayerProgression3D>();
             Assert.IsTrue(growth.TryAwardExploration("close-flame-circle", 1000));
             Assert.IsTrue(growth.TryAllocatePoint(StatType.Intel));
             Assert.IsTrue(growth.TryAllocatePoint(StatType.Intel));
             Assert.AreEqual(8, GameManager.Data.GetCombatStats(owner.Hash).attack.fire);
             Assert.IsTrue(_loadout.TryAssignSpell(0, 4223));
             Assert.IsTrue(_loadout.TrySelectSpellSlot(0));
-            var spell = _loadout.ResolveSpellAttack();
+            AttackInfo spell = _loadout.ResolveSpellAttack();
             Assert.AreEqual(1.8f, spell.attack3D.radius);
             Assert.AreEqual(0.45f, spell.GetMotion().preMotionDuration);
             Assert.IsNotNull(GameManager.Saves.Save(0));
@@ -80,19 +80,19 @@ namespace Game.Tests.PlayMode
         {
             GameManager.Inventory.Add(4203, ItemCategory.Weapon, 1, 1);
             GameManager.Inventory.Add(4213, ItemCategory.Core, 1, 1);
-            var owner = _knight.Actor;
+            ActorRef owner = _knight.Actor;
             Assert.IsTrue(_loadout.TryEquipCore(4213));
             Assert.IsTrue(_loadout.TryEquipWeapon(k_CrossbowId));
             Assert.IsNull(_loadout.ResolveTechnique(owner));
             Assert.IsTrue(_loadout.TryEquipWeapon(4203));
-            var art = _loadout.ResolveTechnique(owner);
+            AttackInfo art = _loadout.ResolveTechnique(owner);
             Assert.IsNotNull(art);
             Assert.AreEqual("三連火矢", art.attackName);
-            var start = _knight.transform.position;
-            var target = PrepareSpellTarget(_knight.GetComponent<PlayerInput>(), start);
+            Vector3 start = _knight.transform.position;
+            CharacterActor3D target = PrepareSpellTarget(_knight.GetComponent<PlayerInput>(), start);
             ExpeditionSavePoint3D.PlaceKnight(_knight, start, Quaternion.LookRotation(Vector3.right));
             yield return new WaitForFixedUpdate();
-            var before = GameManager.Data.GetVitals(owner.Hash);
+            CharacterVitals before = GameManager.Data.GetVitals(owner.Hash);
             int hp = Hp(target);
             yield return SetTrigger(false, guard: true);
             yield return SetTrigger(true, guard: true);
@@ -108,7 +108,7 @@ namespace Game.Tests.PlayMode
             }
             _execution.Tick(1f);
             Assert.IsFalse(_execution.TryGetInstance(id, out _));
-            var after = GameManager.Data.GetVitals(owner.Hash);
+            CharacterVitals after = GameManager.Data.GetVitals(owner.Hash);
             Assert.AreEqual(before.currentMp - 6, after.currentMp);
             Assert.AreEqual(before.currentStamina - 12f, after.currentStamina);
             Assert.IsTrue(_loadout.TryEquipCore(4212));
@@ -118,7 +118,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator ExpeditionLoot_StartingCrossbow_DexterityScalesOnlyTheLightWeapon()
         {
-            var growth = _knight.GetComponent<PlayerProgression3D>();
+            PlayerProgression3D growth = _knight.GetComponent<PlayerProgression3D>();
             Assert.IsTrue(growth.TryAwardExploration("crossbow-dex", 1000));
             Assert.IsTrue(_loadout.TryEquipWeapon(k_CrossbowId));
             int hash = _knight.Actor.Hash;
@@ -139,8 +139,8 @@ namespace Game.Tests.PlayMode
 
         private IEnumerator CheckLootHit(bool cast, ElementalStatus expected, int cost)
         {
-            var start = _knight.transform.position;
-            var target = PrepareSpellTarget(_knight.GetComponent<PlayerInput>(), start);
+            Vector3 start = _knight.transform.position;
+            CharacterActor3D target = PrepareSpellTarget(_knight.GetComponent<PlayerInput>(), start);
             ExpeditionSavePoint3D.PlaceKnight(_knight, start, Quaternion.LookRotation(Vector3.right));
             yield return new WaitForFixedUpdate();
             float mp = GameManager.Data.GetVitals(_knight.Actor.Hash).currentMp;

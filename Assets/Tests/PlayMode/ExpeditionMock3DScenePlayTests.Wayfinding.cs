@@ -17,17 +17,17 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator MineGuide_FollowsTheActiveInteractionAndHidesOnInputLoss()
         {
-            using var route = new ModalTestInput();
-            var pad = AddDeviceBeforeLoad<Gamepad>();
-            var keyboard = AddDeviceBeforeLoad<Keyboard>();
-            var mouse = AddDeviceBeforeLoad<Mouse>();
+            using ModalTestInput route = new ModalTestInput();
+            Gamepad pad = AddDeviceBeforeLoad<Gamepad>();
+            Keyboard keyboard = AddDeviceBeforeLoad<Keyboard>();
+            Mouse mouse = AddDeviceBeforeLoad<Mouse>();
             yield return LoadMock(makeActive: true);
             yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
-            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
-            var player = knight.GetComponent<PlayerInput>();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            PlayerInput player = knight.GetComponent<PlayerInput>();
             player.SwitchCurrentControlScheme("Gamepad", pad);
-            var hud = Find<UIDocument>("[PLACEHOLDER] 3D warning HUD");
-            var guide = hud.rootVisualElement.Q<Label>("hud-mine-guide");
+            UIDocument hud = Find<UIDocument>("[PLACEHOLDER] 3D warning HUD");
+            Label guide = hud.rootVisualElement.Q<Label>("hud-mine-guide");
             Assert.IsNotNull(guide);
             yield return null;
             yield return null;
@@ -37,7 +37,7 @@ namespace Game.Tests.PlayMode
             yield return null;
             Assert.That(guide.text, Does.StartWith("E 長押し").And.Contain("真鍮の鍵"));
             player.SwitchCurrentControlScheme("Gamepad", pad);
-            var post = Find<NpcInteraction3D>("Drill muster post");
+            NpcInteraction3D post = Find<NpcInteraction3D>("Drill muster post");
             PlaceKnight(knight, post.transform.position + new Vector3(0f, .05f, -.45f));
             yield return null;
             yield return null;
@@ -61,7 +61,7 @@ namespace Game.Tests.PlayMode
         {
             yield return LoadMock(makeActive: true);
             yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
-            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
             PlaceKnight(knight, Find<NpcInteraction3D>("Drill retreat post").transform.position);
             yield return new WaitForFixedUpdate();
             Assert.That(knight.GetComponent<PlayerCharacterInput3D>().GetInteractionPrompt(out _), Does.Contain("セーブ"));
@@ -72,12 +72,12 @@ namespace Game.Tests.PlayMode
         {
             _pickupDevices = new ProjectWideInputTestFixture();
             _pickupDevices.Setup();
-            var keyboard = InputSystem.AddDevice<Keyboard>();
-            var mouse = InputSystem.AddDevice<Mouse>();
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            Mouse mouse = InputSystem.AddDevice<Mouse>();
             yield return LoadMock(makeActive: true);
             yield return ExpeditionEvent3DScenePlayTests.WaitForJournalRestore();
-            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
-            var controls = knight.GetComponent<PlayerCharacterInput3D>();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            PlayerCharacterInput3D controls = knight.GetComponent<PlayerCharacterInput3D>();
             ConfigurePickupKeyboard(knight, keyboard, mouse);
             PlaceKnight(knight, Find<NpcInteraction3D>("Healing draught supplies").transform.position);
             yield return new WaitForFixedUpdate();
@@ -96,19 +96,19 @@ namespace Game.Tests.PlayMode
         public IEnumerator MineGuide_CameraKeepsTheKnightInSightWhenBackedAgainstTheVaultDoor()
         {
             yield return LoadMock(makeActive: true);
-            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
             knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
-            var camera = knight.GetComponent<PlayerInput>().camera;
+            Camera camera = knight.GetComponent<PlayerInput>().camera;
             PlaceKnight(knight, new Vector3(3.68f, .04f, -14.76f));
             yield return new WaitForSeconds(.35f);
-            var feet = knight.transform.position;
-            var body = feet + Vector3.up * 1.2f;
+            Vector3 feet = knight.transform.position;
+            Vector3 body = feet + Vector3.up * 1.2f;
             Assert.Greater(camera.transform.position.z, -15.25f);
             Assert.Greater(Vector3.Distance(camera.transform.position, body), 2f);
-            var center = camera.WorldToViewportPoint(body);
+            Vector3 center = camera.WorldToViewportPoint(body);
             Assert.That(center.z, Is.GreaterThan(0));
             Assert.That(center.y, Is.InRange(.08f, .65f));
-            var foe = camera.WorldToViewportPoint(body + Vector3.forward * 2.2f);
+            Vector3 foe = camera.WorldToViewportPoint(body + Vector3.forward * 2.2f);
             Assert.That(foe.y, Is.InRange(.2f, .98f));
             PlaceKnight(knight, new Vector3(0, .04f, -8));
             yield return new WaitForSeconds(.6f);
@@ -119,17 +119,17 @@ namespace Game.Tests.PlayMode
         public IEnumerator MineGuide_CameraRemainsInsideThePassageAtBothWalls()
         {
             yield return LoadMock(makeActive: true);
-            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
-            var camera = knight.GetComponent<PlayerInput>().camera;
-            var orbit = camera.GetComponent<CameraFollow3D>();
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            Camera camera = knight.GetComponent<PlayerInput>().camera;
+            CameraFollow3D orbit = camera.GetComponent<CameraFollow3D>();
             knight.GetComponent<PlayerCharacterInput3D>().enabled = false;
-            var streaming = GameManager.LevelStreaming;
+            LevelStreamingController streaming = GameManager.LevelStreaming;
             Assert.IsTrue(streaming.RequestAreaLoad(k_PassageA));
             yield return WaitForArea(streaming, k_PassageA);
             PlaceKnight(knight, new Vector3(0, .04f, 3.75f));
             foreach (float yaw in new[] { 90f, -90f })
             {
-                var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
                 typeof(CameraFollow3D).GetField("_yaw", flags).SetValue(orbit, yaw);
                 yield return new WaitForSeconds(.35f);
                 Assert.Less(Mathf.Abs(camera.transform.position.x), 2.5f, $"yaw={yaw}");
@@ -141,9 +141,9 @@ namespace Game.Tests.PlayMode
         public IEnumerator MineGuide_StreamedPassageUsesTheSamePavingOnBothSides()
         {
             yield return LoadMock();
-            var streaming = GameManager.LevelStreaming;
-            var owner = streaming.GetComponent<AddressableInitializer>();
-            foreach (var (area, stage) in new[] { (k_PassageA, "passage-a"), (k_PassageB, "passage-b") })
+            LevelStreamingController streaming = GameManager.LevelStreaming;
+            AddressableInitializer owner = streaming.GetComponent<AddressableInitializer>();
+            foreach ((string area, string stage) in new[] { (k_PassageA, "passage-a"), (k_PassageB, "passage-b") })
             {
                 Assert.IsTrue(streaming.RequestAreaLoad(area));
                 yield return WaitForArea(streaming, area);
@@ -157,16 +157,16 @@ namespace Game.Tests.PlayMode
         public IEnumerator MineGuide_RoleSilhouettesAndLandmarksDoNotChangePhysics()
         {
             yield return LoadMock(makeActive: true);
-            var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
-            var sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
-            var vanguard = Find<CharacterActor3D>("Enemy vanguard A");
-            var caster = Find<CharacterActor3D>("[PLACEHOLDER] Enemy caster");
-            var roles = new[] { knight.transform.Find("Armour"), sister.transform.Find("Sister presentation/Body"),
+            CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
+            CharacterActor3D sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
+            CharacterActor3D vanguard = Find<CharacterActor3D>("Enemy vanguard A");
+            CharacterActor3D caster = Find<CharacterActor3D>("[PLACEHOLDER] Enemy caster");
+            Transform[] roles = new[] { knight.transform.Find("Armour"), sister.transform.Find("Sister presentation/Body"),
                 vanguard.transform.Find("Visual/Body/Body"), caster.transform.Find("Visual/Body/Body") };
             Assert.AreEqual(4, roles.Select(t => t.GetComponent<MeshFilter>().sharedMesh).Distinct().Count());
-            var hall = Find<MeshFilter>("Mine galleries");
+            MeshFilter hall = Find<MeshFilter>("Mine galleries");
             Assert.IsNotNull(hall.sharedMesh);
-            var hallSkin = hall.GetComponent<MeshRenderer>().sharedMaterial;
+            Material hallSkin = hall.GetComponent<MeshRenderer>().sharedMaterial;
             Assert.IsFalse(hallSkin.shader.name.Contains("Error"));
             Assert.IsTrue(hallSkin.shader.isSupported);
             Assert.AreEqual(3f, Find<MeshRenderer>("Mine floor").sharedMaterial.GetFloat("_Finish"));

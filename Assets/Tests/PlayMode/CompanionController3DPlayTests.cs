@@ -468,18 +468,18 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator DecisionTable_GroupCooperationExpiresPendingLowHpTransition()
         {
-            var knight = Actor("Knight", Vector3.left, CharacterBelong.Ally, CharacterFeature.Player);
-            var sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
-            var enemy = Actor("Enemy", Vector3.forward * 12f, CharacterBelong.Enemy, CharacterFeature.Minion);
-            var encounter = new GameObject("Encounter").AddComponent<EncounterCombat3D>();
+            CharacterActor3D knight = Actor("Knight", Vector3.left, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D sister = Actor("Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D enemy = Actor("Enemy", Vector3.forward * 12f, CharacterBelong.Enemy, CharacterFeature.Minion);
+            EncounterCombat3D encounter = new GameObject("Encounter").AddComponent<EncounterCombat3D>();
             SetExplosiveField(encounter, "knight", knight);
             Assert.IsTrue(encounter.Register(sister.gameObject.AddComponent<EncounterCombatant3D>()));
             Assert.IsTrue(encounter.Register(enemy.gameObject.AddComponent<EncounterCombatant3D>()));
-            var companion = sister.gameObject.AddComponent<CompanionController3D>();
+            CompanionController3D companion = sister.gameObject.AddComponent<CompanionController3D>();
             companion.ConfigureForTest(knight);
             SetExplosiveField(companion, "groupCombat", encounter);
             SetExplosiveField(companion, "useDecisionTable", true);
-            var config = new CompanionAIConfig
+            CompanionAIConfig config = new CompanionAIConfig
             {
                 modes = new[] { new AIMode { defaultActionIndex = -1 }, new AIMode { defaultActionIndex = -1 } },
                 modeTransitionRules = new[] { new ModeTransitionRule
