@@ -31,6 +31,13 @@ namespace Game.Tests.PlayMode
 
         [UnityTest]
         public IEnumerator AuthoredSupplies_ThroughInteractionAndBelt_AnimateHealAndBlastTheGround()
+            => CheckAuthoredSupplies(silenced: false);
+
+        [UnityTest]
+        public IEnumerator Status3D_Expedition_SilenceDoesNotBlockEmberFlask()
+            => CheckAuthoredSupplies(silenced: true);
+
+        private IEnumerator CheckAuthoredSupplies(bool silenced)
         {
             TestSceneHelper.Cleanup();
             yield return null;
@@ -113,6 +120,13 @@ namespace Game.Tests.PlayMode
             AttackInfo fire = ember.UseAction as AttackInfo;
             Assert.IsNotNull(fire);
             Assert.AreEqual(AttackShape3D.GroundArea, fire.attack3D.shape);
+            Assert.AreEqual(Element.Fire, fire.ResolveAttackElement());
+            if (silenced)
+            {
+                Assert.IsTrue(GameManager.StatusEffects.Apply(knightHash,
+                    new StatusEffectInfo { effect = StatusEffectId.Silence, duration = 2f }));
+                Assert.IsTrue(GameManager.Data.GetStatusEffects(knightHash).BlocksCasting);
+            }
             Assert.IsTrue(GameManager.ConsumableBelt.TrySelect(1));
             Assert.IsTrue(use.TryUseActive(out long blast));
             Assert.IsTrue(execution.TryGetInstance(blast, out ActionExecution casting));

@@ -115,21 +115,8 @@ static int ComputeTotalDamage(DamageData data, ref CharacterDefStatus defStatus,
 ```
 
 ### 3. ガードダメージ計算
-```csharp
-static int ComputeGuardDamage(DamageData data, ref GuardStats guard,
-                               ref DefenseMultiplier atkMul, ref DefenseMultiplier defMul)
-{
-    float total = 0;
-    total += CalcElementDamage(data.damage.physical, 0, data.motionValue)
-             * (100f - guard.physicalCut) * 0.01f;
-    total += CalcElementDamage(data.damage.fire, 0, data.motionValue)
-             * (100f - guard.fireCut) * 0.01f;
-    // ... 各属性同様
 
-    total *= atkMul.allMultiplier * defMul.allMultiplier;
-    return Mathf.CeilToInt(total);
-}
-```
+通常ガードでは[属性別カット計算](../../Assets/MyAsset/Core/Damage/DamageCalculator.cs)で防御力を反映した各属性のダメージに `1 - カット率` を掛け、小数点以下を切り捨ててから合計する。カット率の範囲は0〜1。合計の下限は1で、その後に被ダメージ倍率と行動中の軽減が掛かる。ジャストガードのHPダメージは0。[スタミナ削りとジャストガードの回復](ParryGuardSystem.md) はこのHP計算とは独立している。
 
 ### 3D技の設定属性
 
@@ -154,28 +141,56 @@ static int ComputeGuardDamage(DamageData data, ref GuardStats guard,
 
 ## 状態異常システム
 
-### 蓄積モデル
-```
-蓄積量 = 装備の状態異常値 + モーションの状態異常値
-ヒットごとに対象の蓄積カウンターに加算
-蓄積カウンター >= 閾値 → 発症
-発症後: 効果適用 + 蓄積リセット + 耐性一時上昇
-```
+### 遠征での付与源（[#437](https://github.com/cushionA/Cave-Dungeon/issues/437)）
 
-### StatusEffectManager
-```csharp
-public class StatusEffectManager
-{
-    // 蓄積
-    void Accumulate(int targetHash, StatusEffectId effect, float amount);
+[遠征シーン](../../Assets/Scenes/ExpeditionMock3DScene.unity)と参照先の技・装備を対象に、効果の設定と実行経路を分けて確認する。
 
-    // 発症チェック
-    bool CheckThreshold(int targetHash, StatusEffectId effect);
+| 設定元 | 現在の設定 |
+|---|---|
+| シスターの連携 | 防御支援（4241）は防御倍率 1.4、攻撃支援（4242）は攻撃倍率 1.25。どちらも2秒、重複上限1。反射盾と連携ワープは専用処理を使う |
+| 騎士の剣・坑道の弩・試作盾、探索・残り火のコア | 技や装備の命中時に付与する状態効果は未設定。装備中の能力値補正は時間制の状態効果とは別に管理する |
+| 追尾弾・火輪、訓練相手・敵術師・ボス等の攻撃 | 状態効果の設定なし。火輪の炎ダメージだけでは火傷は発症しない |
+| 火炎瓶（4102） | 消耗品の使用技を `Skill` として登録する。炎属性の範囲攻撃を沈黙中も使用でき、発動時に1個を消費する。火傷の設定はない |
 
-    // Tick更新（DoT処理、持続時間カウント）
-    void Tick(float deltaTime);
-}
-```
+以下の毒・火傷・行動制限などは、試験で技や装備に設定するか、対象へ直接付与する。これらを遠征で得られる武器や敵の能力として数えない。
+
+### 付与・更新・解除
+
+- 命中時は技と装備の設定を順に処理する。ガード成功時は `Block` の項目だけを除外する。`Ignore` でも対象の免疫は有効。
+- 蓄積は現在の耐性を適用してから同じ対象・効果の合計を閾値と照合する。到達時に蓄積をリセットして発症する。発症による耐性の自動上昇は実装されていない。
+- [StatusEffectStore](../../Assets/MyAsset/Core/Damage/StatusEffectStore.cs) は同じ対象・効果・付与元への再付与で残り時間を更新し、指定上限まで重複数を増やす。周期の進み具合を引き継ぎ、期限までの回数分だけダメージを計上する。失効・解除後の再付与は1段階から始まる。
+- 一時的な攻撃強化の解除後は装備中の補正だけが残り、装備を外すと素の値へ戻る。耐性装備の着脱で発症済みの効果や蓄積を消さない。
+
+### 行動とダメージの確認範囲
+
+| 効果 | 3D戦闘での扱い |
+|---|---|
+| 沈黙 | [ActionCatalog](../../Assets/MyAsset/Runtime/Combat/ActionCatalog.cs) は `AttackCategory.Magic` に `Cast` を付ける。弾の有無は発射形式に使う。火輪・追尾弾・シスターの支援は沈黙中に開始できず、坑道の弩は使用できる。火輪の詠唱中に沈黙すると発動前に中断する。技が明示した `Cast` も維持する |
+| 凍結・スタン | 自発移動と行動開始を制限し、予備動作中の弩を中断する。落下と外力による移動は継続する。解除後は再び移動・射撃できる |
+| 毒などの周期ダメージ | `tickDamage` と `tickInterval` を指定して発生させる。訓練相手ではHP、シスターではMPを減らす。[#317](https://github.com/cushionA/Cave-Dungeon/issues/317) のMPバリアは [#439](https://github.com/cushionA/Cave-Dungeon/issues/439) で常時ガードに対応。ガード成立時はガード削りだけをMPに適用し、ジャストガードでは消費しない。消滅中も残り時間は進み、周期ダメージの再適用は止まる |
+| 麻痺 | 発症・失効を記録できる。固有の行動失敗判定は未接続 |
+| 暗闇 | 発症・失効を記録できる。固有の視界・命中補正は未接続 |
+| 呪い | 発症・失効を記録できる。固有の能力値・被ダメージ補正は未接続 |
+| 混乱 | 発症・失効を記録できる。固有の攻撃対象・陣営変更は未接続 |
+
+後ろの4効果は同じ近接攻撃の命中先とダメージ、操作制限と補正値を比較する。発動率・倍率・対象変更条件は未決定。AIの視認や対象選択に固有処理がないことはコードを照合した結果である。
+
+### 2D版と同じ部分・変わった部分
+
+[2D版の比較元 5dc9fc85](https://github.com/cushionA/Cave-Dungeon/tree/5dc9fc85dd44431edbf7262812aeffff4181ffc3/Assets/MyAsset/Core/Damage) と照合すると、`StatusEffectStore`、`CharacterStatusEffects`、`StatusEffectApplicationLogic` の実装は共通。15効果それぞれで閾値100に50を2回、持続2秒、上限2とした比較では、発症・失効・免疫・重複上限・個別解除と各倍率の結果が一致した。倍率用の試験値0.25では、減速は移動0.75倍、加速は移動1.25倍、攻撃強化・防御強化・弱体化はそれぞれ攻撃・防御・被ダメージが1.25倍になる。
+
+- 3DではMND成長を発症閾値に反映し、遠征シーンの周期ダメージでシスターのMPバリアを参照する。
+- 2Dの [ActionCatalog](https://github.com/cushionA/Cave-Dungeon/blob/5dc9fc85dd44431edbf7262812aeffff4181ffc3/Assets/MyAsset/Runtime/Combat/ActionCatalog.cs#L217) も飛翔体の有無で詠唱を分類していた。今回の変更で「沈黙中は魔法使用不可」という[共通仕様](Common_Section1.md)に合わせた。
+- [混乱の専用処理](../../Assets/MyAsset/Core/AI/Confusion/ConfusionEffectProcessor.cs) は両版にある。2Dの敵・仲間AIには解除通知の購読があった。状態異常の発症からこの処理を起動する経路は両版とも確認できず、3D遠征での対象変更も未接続。
+
+**確認用のPlayModeテスト**
+
+[遠征シーンの連携と訓練相手](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.StatusEffects.cs)、
+[火炎瓶の使用と威力](../../Assets/Tests/PlayMode/ExpeditionConsumablesMockScenePlayTests.cs)、
+[技・装備・重複と解除](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs)、
+[耐性・免疫と飛翔体](../../Assets/Tests/PlayMode/StatusDefensePipelinePlayTests.cs)、
+[移動制限と速度](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.MovementStatus.cs)、
+[シスターの消滅・復帰](../../Assets/Tests/PlayMode/CompanionController3DPlayTests.cs)。
 
 ## データフロー
 ```
@@ -193,6 +208,23 @@ DamageReceiver.ReceiveDamage(data)
 8. OnDamageDealt発火
 9. HP <= 0 → OnCharacterDeath発火
 ```
+
+## 3Dの被弾反応（#432）
+
+[HitResolver](../../Assets/MyAsset/Core/Damage/HitResolver.cs) では、攻撃力とモーション値から計算するHPダメージ、ガード時のスタミナ削り `guardDamage`、アーマー削り `armorBreakValue` を別々に扱う。[ガード判定](ParryGuardSystem.md) が成功した場合は通常の怯みと吹き飛びを防ぐ。ガードが崩れるとスーパーアーマーよりガード崩れを優先する。
+
+[HpArmorLogic](../../Assets/MyAsset/Core/Damage/HpArmorLogic.cs) は行動アーマーから先に削り、余りで基礎アーマーを0まで削る。超過分は次の技に持ち越さない。両方の合計が正から0になった一撃だけ、HPダメージを1.3倍にして小数点以下を切り捨てる。
+
+| 被弾前の状態 | 削り切る直前 | 削り切った一撃 | その後の追撃 |
+|---|---|---|---|
+| 基礎アーマーのみ | HPもアーマーも減る。怯まない | 残量0。被弾前に残っていたので怯まない | 0のまま受ければ怯む。吹き飛ばし力があれば吹き飛ぶ |
+| 技の行動アーマーあり | 行動アーマーから減り、技は続く | 行動アーマーを失うと、基礎が残っていても技が中断する | 怯み中の追撃では基礎も0として扱う。同じ怯みを開始し直さない |
+| スーパーアーマー中 | HPもアーマーも減る | 残量0でも技は続く | 効果中は怯まず、終了後は通常の判定に戻る |
+| 無敵・起き上がり中 | 被弾を受け付けない | 削りなし | 効果終了後に通常の判定へ戻る |
+
+怯みから吹き飛びには移行できる。`KnockbackImmunity` は吹き飛びだけを怯みに変換する。着地後の起き上がりが終わると再入力できる。致死時は死亡処理が優先され、被弾反応やアーマー回復は始めない。
+
+[遠征モックの被弾テスト](../../Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Defense.cs) では騎士と敵の役割を入れ替えて確認する。敵の基礎8に削り4、次に40を当てても消費は各4。次に付いた行動アーマー8は同じ削り4を一度耐え、二度目に怯む。[3D受信側テスト](../../Assets/Tests/PlayMode/DamageReceiver3DPlayTests.cs) では同一フレームの追撃、中断、吹き飛びと着地、再入力、死亡時の回復停止も扱う。
 
 ## 3Dのアーマー回復
 

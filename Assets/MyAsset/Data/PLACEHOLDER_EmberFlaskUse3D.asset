@@ -37,7 +37,7 @@ MonoBehaviour:
   chargeTimeMax: 0
   chargeDamageMultiplier: 0
   attackName: "\u706B\u708E\u74F6"
-  category: 2
+  category: 3
   baseDamage:
     slash: 0
     strike: 0

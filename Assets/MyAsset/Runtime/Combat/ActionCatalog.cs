@@ -296,7 +296,8 @@ namespace Game.Runtime
             ValidateAttack(attack);
             data.resources |= ActionResources.Hands;
             bool projectile = attack.projectileInfo.hasProjectile;
-            data.gameplay |= projectile ? ActionGameplayFlags.Cast : ActionGameplayFlags.Attack;
+            // 沈黙の対象は魔法。弾を出さない範囲魔法と、弾を出す物理射撃の両方がある。
+            data.gameplay |= attack.category == AttackCategory.Magic ? ActionGameplayFlags.Cast : ActionGameplayFlags.Attack;
             ActionDefinitionValidator.Validate(data);
             AttackMotionData hit = CombatDataHelper.BuildMotionData(attack);
             if (attack.attack3D.shape != AttackShape3D.None)
