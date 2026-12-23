@@ -608,6 +608,8 @@ namespace Game.Tests.PlayMode
             // 通知は表示だけを確かめる。別のUIアセットのポインター入力は模擬デバイスに接続しない。
             Find<InputSystemUIInputModule>("Expedition UI Events").enabled = false;
             PlayerInput input = knight.GetComponent<PlayerInput>();
+            // 複製時に空になる SendMessages の名前キャッシュを経由せず、実際の Interact コールバックで検証する。
+            input.notificationBehavior = PlayerNotifications.InvokeCSharpEvents;
             _pickupActions = InputActionAsset.FromJson(input.actions.ToJson());
             input.actions = _pickupActions;
             input.neverAutoSwitchControlSchemes = true;
