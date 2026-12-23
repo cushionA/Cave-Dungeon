@@ -196,6 +196,7 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator SpellAnimation_WhenAssignedFlameCircleIsCast_AnimatesUntilTheGroundHitAndRecovers()
         {
+            Assert.IsTrue(_loadout.TryEquipWeapon(k_CatalystSword));
             Assert.IsTrue(_loadout.TryAssignSpell(1, k_FlameCircleId));
             Assert.IsTrue(_loadout.TrySelectSpellSlot(1));
             AttackInfo spell = _loadout.Spells.Single(option => option.ItemId == k_FlameCircleId).Attack;
@@ -215,7 +216,7 @@ namespace Game.Tests.PlayMode
             Physics.SyncTransforms();
             _knight.Motor.Simulate(Vector3.zero, false, Time.fixedDeltaTime);
             Assert.AreSame(target.Motor.Ground.Surface, _knight.Motor.Ground.Surface);
-            yield return Press(GamepadButton.LeftTrigger);
+            yield return Press(GamepadButton.RightTrigger);
             long cast = AnticipatingInstance();
             Assert.IsFalse(_mock.GetRootGameObjects().Any(root =>
                 root.TryGetComponent(out GroundAttackWarning3D warning) && warning.isActiveAndEnabled),
@@ -909,7 +910,7 @@ namespace Game.Tests.PlayMode
             string name = button switch
             {
                 GamepadButton.West => "Attack",
-                GamepadButton.LeftTrigger => "Skill",
+                GamepadButton.RightTrigger => "HeavyAttack",
                 GamepadButton.East => "Crouch",
                 _ => throw new System.ArgumentOutOfRangeException(nameof(button)),
             };
@@ -924,8 +925,8 @@ namespace Game.Tests.PlayMode
             action.performed += Observe;
             try
             {
-                InputSystem.QueueStateEvent(_pad, button == GamepadButton.LeftTrigger
-                    ? new GamepadState { leftTrigger = 1f } : new GamepadState().WithButton(button));
+                InputSystem.QueueStateEvent(_pad, button == GamepadButton.RightTrigger
+                    ? new GamepadState { rightTrigger = 1f } : new GamepadState().WithButton(button));
                 for (int frame = 0; frame < 6 && performed == 0; frame++)
                 {
                     yield return null;

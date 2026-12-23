@@ -72,7 +72,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(loadout.TrySwitchGrip(knight.Actor));
             Assert.AreEqual(0f, drill.Attack.guardDamage);
             Assert.AreEqual(0f, sister.GetComponent<EncounterCombatant3D>().Attack.guardDamage);
-            Assert.AreEqual(0f, loadout.ResolveSpellAttack().guardDamage);
+            Assert.AreEqual(0f, loadout.FindSpell(loadout.GetSpellId(loadout.ActiveSpellSlot)).Attack.guardDamage);
             using SerializedObject bridge = new SerializedObject(Find<EncounterCombat3D>("East bridge battle"));
             SerializedProperty roster = bridge.FindProperty("initialCombatants");
             int melee = 0, bolts = 0;

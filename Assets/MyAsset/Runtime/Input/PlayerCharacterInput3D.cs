@@ -13,7 +13,10 @@ namespace Game.Runtime
     {
         [SerializeField, Min(0f)] private float _jumpBufferDuration = 0.12f;
         [SerializeField] private AttackInfo attack3D;
-        [SerializeField] private AttackInfo skill3D;
+        [SerializeField, Tooltip("装備変更のない検証シーンで騎士が持つ固定武器。")]
+        private EquipmentDefinition fixedWeapon3D;
+        [SerializeField, Tooltip("固定武器に触媒設定がある場合の選択魔法。")]
+        private AttackInfo skill3D;
 
         private PlayerInput _playerInput;
         private CharacterMotor3D _motor;
@@ -25,7 +28,6 @@ namespace Game.Runtime
         private InputAction _jump;
         private InputAction _guard;
         private InputAction _attack;
-        private InputAction _skill;
         private InputAction _gripSwitch;
         private ActorRef _pendingGripSwitchOwner;
         private InputAction _heavyAttack;
@@ -136,7 +138,6 @@ namespace Game.Runtime
                 _guard.canceled -= CancelGuard;
             }
             UnbindAttackAction(_attack);
-            UnbindAttackAction(_skill);
             UnbindAttackAction(_heavyAttack);
             UnbindAttackAction(_weaponSkill);
             ClearInput();
@@ -147,7 +148,6 @@ namespace Game.Runtime
             _jump = _gameplayMap?.FindAction("Jump");
             _guard = _gameplayMap?.FindAction("Guard");
             _attack = _gameplayMap?.FindAction("Attack");
-            _skill = _gameplayMap?.FindAction("Skill");
             _heavyAttack = _gameplayMap?.FindAction("HeavyAttack");
             _weaponSkill = _gameplayMap?.FindAction("WeaponSkill");
             _gripSwitch = _gameplayMap?.FindAction("GripSwitch");
@@ -171,7 +171,6 @@ namespace Game.Runtime
                 _guard.canceled += CancelGuard;
             }
             BindAttackAction(_attack);
-            BindAttackAction(_skill);
             BindAttackAction(_heavyAttack);
             BindAttackAction(_weaponSkill);
         }
@@ -285,24 +284,18 @@ namespace Game.Runtime
             if (BlockedByOverlay(context)) { return; }
             ActorRef owner = _actor.Actor;
             bool hasLoadout = _combatLoadout != null && _combatLoadout.isActiveAndEnabled;
-            if (hasLoadout && (context.action == _attack || context.action == _heavyAttack)
+            if ((context.action == _attack || context.action == _heavyAttack)
                 && TryBufferTechniqueInput(owner, context.action == _attack
                     ? ActionSignalKind.LightAttackInput : ActionSignalKind.HeavyAttackInput)) { return; }
             bool requiresGuard = false;
             AttackInfo definition;
             if (context.action == _weaponSkill)
             {
-                if (!hasLoadout) { return; }
-                definition = _combatLoadout.ResolveTechnique(owner);
+                definition = ResolveTechnique(owner);
             }
             else if (context.action == _heavyAttack)
             {
-                if (!hasLoadout) { return; }
-                definition = _combatLoadout.ResolveWeaponActions().heavy;
-            }
-            else if (context.action == _skill)
-            {
-                definition = hasLoadout ? _combatLoadout.ResolveSpellAttack() : skill3D;
+                definition = ResolveHeavy(out _);
             }
             else
             {
@@ -328,6 +321,47 @@ namespace Game.Runtime
             _pendingAttackReleased = false;
             _pendingAttack = definition;
             _pendingAttackOwner = owner;
+        }
+
+        private AttackInfo ResolveTechnique(ActorRef owner)
+        {
+            if (_combatLoadout == null)
+            {
+                return PlayerCombatLoadout3D.ResolveWeaponTechnique(fixedWeapon3D, null, GripMode.OneHanded);
+            }
+            return _combatLoadout.isActiveAndEnabled ? _combatLoadout.ResolveTechnique(owner) : null;
+        }
+
+        private AttackInfo ResolveHeavy(out EquipmentDefinition catalyst)
+        {
+            catalyst = null;
+            EquipmentDefinition weapon = _combatLoadout == null ? fixedWeapon3D
+                : _combatLoadout.isActiveAndEnabled ? _combatLoadout.ActiveWeapon : null;
+            if (weapon == null) { return null; }
+            if (!weapon.IsCatalyst)
+            {
+                return _combatLoadout == null ? weapon.ResolveWeaponActions(null).heavy : _combatLoadout.ResolveWeaponActions().heavy;
+            }
+            catalyst = weapon;
+            return _combatLoadout == null ? skill3D : _combatLoadout.ResolveSpellAttack();
+        }
+
+        private bool ResolveCastingModifiers(InputAction action, AttackInfo attack, out CatalystModifiers? modifiers)
+        {
+            modifiers = null;
+            if (action != _heavyAttack) { return true; }
+            if (ResolveHeavy(out EquipmentDefinition catalyst) != attack || attack == null) { return false; }
+            if (catalyst != null)
+            {
+                modifiers = catalyst.EvaluateCatalyst(GameManager.Data.GetAttributes(_actor.ObjectHash).intel);
+            }
+            return true;
+        }
+
+        internal void ClearPendingSpellInput()
+        {
+            if (_pendingAttackAction == _heavyAttack) { ClearPendingAttack(); }
+            if (_multiLockAction == _heavyAttack) { CancelMultiLock(); }
         }
 
         private void QueueGripSwitch(InputAction.CallbackContext context)
@@ -426,15 +460,15 @@ namespace Game.Runtime
             ButtonControl button, bool released, bool requiresGuard)
         {
             // 予約後に装備・コア・持ち方が変わった場合、別の技や古い技を発動させない。
-            if (action == _weaponSkill && (_combatLoadout == null
-                || !_combatLoadout.isActiveAndEnabled || _combatLoadout.ResolveTechnique(_actor.Actor) != attack)) { return; }
-            ActionVariant airborne = requiresGuard ? ActionVariant.Default
+            if (action == _weaponSkill && ResolveTechnique(_actor.Actor) != attack) { return; }
+            if (!ResolveCastingModifiers(action, attack, out CatalystModifiers? catalyst)) { return; }
+            ActionVariant airborne = requiresGuard || catalyst.HasValue ? ActionVariant.Default
                 : action == _heavyAttack ? ActionVariant.Diving
                 : action == _attack ? ActionVariant.Aerial : ActionVariant.Default;
             // 同じ跳躍中に初段を繰り返して滞空を延長できない。連撃の次段は ContinueLightCombo が受け付ける。
             if (airborne == ActionVariant.Aerial && attack.attack3D.shape == AttackShape3D.Melee
                 && _motor.HasUsedAerialLight(_actor.Actor)) { return; }
-            if (!runtime.ExecutePlayerAttack3D(_actor, attack, button != null, out long instance, airborne)
+            if (!runtime.ExecutePlayerAttack3D(_actor, attack, button != null, out long instance, airborne, catalyst)
                 || !runtime.Execution.TryGetInstance(instance, out ActionExecution execution)) { return; }
             TrackDodgeSource(runtime, instance);
             if (action == _weaponSkill)
@@ -557,7 +591,8 @@ namespace Game.Runtime
                     if (_multiLockReleasePending)
                     {
                         if ((!_multiLockRequiresGuard || MatchesGuardAction(actor, _multiLockAction, _multiLockDefinition))
-                            && actionsRuntime.Execute3D(_actor, _multiLockDefinition, _multiLockTargets, out long cast))
+                            && ResolveCastingModifiers(_multiLockAction, _multiLockDefinition, out CatalystModifiers? catalyst)
+                            && actionsRuntime.Execute3D(_actor, _multiLockDefinition, _multiLockTargets, out long cast, catalyst))
                         {
                             TrackDodgeSource(actionsRuntime, cast);
                         }

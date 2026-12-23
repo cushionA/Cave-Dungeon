@@ -228,14 +228,14 @@ namespace Game.Tests.PlayMode
             yield return null;
             Assert.IsTrue(_loadout.TrySetWarpDestination(CooperationWarpDestination.BehindLockedEnemy));
             Physics.SyncTransforms();
-            SetWarpButton(GamepadButton.LeftTrigger, true);
+            SetWarpButton(GamepadButton.RightTrigger, true);
             CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
 
             Vector3 departure = _knight.Motor.FeetPosition;
             TapWarpGamepad();
-            SetWarpButton(GamepadButton.LeftTrigger, false);
+            SetWarpButton(GamepadButton.RightTrigger, false);
             Assert.That(_adapter.MultiLockTargets, Is.Empty);
-            SetWarpButton(GamepadButton.LeftTrigger, true);
+            SetWarpButton(GamepadButton.RightTrigger, true);
             CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
             yield return new WaitForFixedUpdate();
 
@@ -287,7 +287,7 @@ namespace Game.Tests.PlayMode
             yield return null;
             Assert.IsTrue(_loadout.TrySetWarpDestination(CooperationWarpDestination.BehindLockedEnemy));
             Physics.SyncTransforms();
-            SetWarpButton(GamepadButton.LeftTrigger, true);
+            SetWarpButton(GamepadButton.RightTrigger, true);
             CollectionAssert.AreEqual(new[] { target.Actor }, _adapter.MultiLockTargets);
 
             Vector3 departure = _knight.Motor.FeetPosition;
@@ -397,7 +397,7 @@ namespace Game.Tests.PlayMode
         private void MarkTwoEnemies(CharacterActor3D first, CharacterActor3D second)
         {
             Physics.SyncTransforms();
-            SetWarpButton(GamepadButton.LeftTrigger, true);
+            SetWarpButton(GamepadButton.RightTrigger, true);
             _warpPadState.rightStick = Vector2.right;
             InputSystem.QueueStateEvent(_pad, _warpPadState);
             InputSystem.Update();
@@ -432,6 +432,17 @@ namespace Game.Tests.PlayMode
             SetField(option, "itemId", lockSpellId);
             SetField(option, "attack", spell);
             SetField(_loadout, "spells", new[] { option });
+            const int weaponId = 4277;
+            EquipmentDefinition catalyst = ScriptableObject.CreateInstance<EquipmentDefinition>();
+            _combatSettings.Add(catalyst);
+            SetField(catalyst, "_isCatalyst", true);
+            PlayerCombatLoadout3D.WeaponOption weapon = new();
+            SetField(weapon, "itemId", weaponId);
+            SetField(weapon, "equipment", catalyst);
+            SetField(weapon, "attack", CreateShieldTestProjectile());
+            SetField(_loadout, "weapons", new[] { weapon });
+            Assert.AreEqual(1, GameManager.Inventory.Add(weaponId, ItemCategory.Weapon, 1, 1));
+            Assert.IsTrue(_loadout.TryEquipWeapon(weaponId));
             Assert.That(GameManager.Inventory.Add(lockSpellId, ItemCategory.PlayerMagic, 1, 1), Is.EqualTo(1));
             Assert.IsTrue(_loadout.TryAssignSpell(0, lockSpellId));
         }
@@ -447,7 +458,7 @@ namespace Game.Tests.PlayMode
 
         private void SetWarpButton(GamepadButton button, bool pressed)
         {
-            if (button == GamepadButton.LeftTrigger) { _warpPadState.leftTrigger = pressed ? 1f : 0f; }
+            if (button == GamepadButton.RightTrigger) { _warpPadState.rightTrigger = pressed ? 1f : 0f; }
             else { _warpPadState = _warpPadState.WithButton(button, pressed); }
             InputSystem.QueueStateEvent(_pad, _warpPadState);
             InputSystem.Update();

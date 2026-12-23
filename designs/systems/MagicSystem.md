@@ -9,6 +9,21 @@ Section: 2 — AI・仲間・連携
 
 WeaponSystemのスキル・チャージ攻撃もProjectileSystemを使う。魔法以外の飛翔体発射元はProjectileSystemを直接呼ぶ。
 
+## 騎士の触媒と詠唱
+
+[戦闘準備](EquipmentSystem.md)で触媒武器を装備し、習得した魔法を3枠のいずれかに登録して選択する。強攻撃（X／RT）で詠唱し、追尾弾では押している間に敵をマークして離す。装備の固有技（Q／RB）と連携は別の操作を使う。触媒や選択魔法を切り替えると、開始前の詠唱予約とそのマークを取り消す。装備変更のない検証シーンは `fixedWeapon3D` と `skill3D` で武器と選択魔法を指定する。
+
+[武器定義](../../Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs)の `_catalystLevel` で [補正曲線](../../Assets/MyAsset/Core/ScriptableObjects/CatalystScaling.cs)の配列 `_catalystScaling` の段階を選ぶ。段階は0始まりで、定義済みの範囲に収める。現状は武器の品目ごとに設定し、セーブ内の個体別の強化段階は持たない。横軸は装備補正込みの知力。空の曲線は1倍とする。試遊用の触媒剣は段階0で次の値を線形補間する。数値は調整用の仮設定。
+
+| 補正 | 知力0 | 知力50 | 対象 |
+|---|---|---|---|
+| 威力 | 1 | 1.5 | 攻撃魔法のモーション値、回復魔法の回復量（整数に丸め、正の基礎回復量なら最低1） |
+| 詠唱時間 | 1 | 0.75 | 発動前の予備動作。固定全長の魔法も詠唱の差分だけ全長を増減 |
+| 効果時間 | 1 | 1.5 | 魔法に設定した状態効果。武器の追加効果や飛翔体の寿命は保持 |
+| 消費MP | 1 | 0.8 | 発動可否の判定と一回の支払い。小数点以下も反映 |
+
+[入力](../../Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.cs)が武器と選択中の魔法を再確認して倍率を渡す。[行動開始時](../../Assets/MyAsset/Core/Actions/ActionExecutionSystem.cs)に今回の行動だけに固定し、[命中用のデータ](../../Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs)に反映する。魔法自身の基礎攻撃力・能力値補正は維持する。[同じ魔法を別の触媒で使う試験](../../Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.Catalyst.cs)と[試遊シーンの入力試験](../../Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs)で確認する。
+
 ## 依存
 - 入力: DataContainer（CharacterVitals: MP消費、CombatStats: 発射時の攻撃入力捕捉）、DamageSystem（ダメージ計算）、InputSystem（魔法入力）
 - 出力: 弾丸生成・飛翔・ヒット判定、ダメージ/回復/バフの適用

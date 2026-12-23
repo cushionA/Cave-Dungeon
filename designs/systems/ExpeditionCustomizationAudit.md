@@ -44,7 +44,7 @@
 | 命中時の状態異常 | 旧2Dと3Dの双方に、武器・技から[付与先とガード時の扱いを選ぶ処理](../../Assets/MyAsset/Core/Damage/StatusEffectApplication.cs)がある。即時と蓄積を区別し、ガードで遮る設定なら防御成功時に付けない。装備の軽減や閾値は[耐性の処理](../../Assets/MyAsset/Core/Damage/StatusEffectDefenseProfile.cs)を通す。 | 変更前の2Dと3Dには配置用の状態異常定義を参照する独立したアセットが見つからなかった。今回用意したのは[混乱の定義](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionConfusion.asset)。毒・炎上の使い分けは[装備と技に別々に設定した試験](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.StatusEffects.cs)で確認し、取得候補には数えていない。 |
 | 発症後の変化 | 沈黙で術は止まり、弩は撃てる。凍結とスタンは弩も止める。毒は重複上限と失効、再発症時に前回の周期を持ち越さないことを確認した。 | 麻痺・暗闇・呪いは発症と終了を記録できる。固有の硬直・命中低下・装備の代償があるとはいえない。 |
 | 条件のついた強化 | 参考実装では命中、ジャストガード、瀕死、HP満タン、撃破、被弾の6条件が定義されていた。確認できた呼び出し元は近接と弾の命中、および撃破。 | 3Dは命中時の自己付与、連携の攻撃・防御強化などが使える。コアごとに6条件を選び、任意の補正を割り当てることはできない。 |
-| 術と武器の関係 | [攻撃属性を取得する処理](../../Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs)により、追尾弾は武器やコアの属性を引き継ぐ。火輪と小火輪は炎を参照し、弩の刺突は加わらない。 | 同じ知力でも武器の交換で追尾弾の結果が変わる。装備に応じた詠唱時間・持続・MP消費の曲線はない。 |
+| 術と武器の関係 | [攻撃属性を取得する処理](../../Assets/MyAsset/Core/Common/CombatDataHelper.SoA.cs)により、追尾弾は武器やコアの属性を引き継ぐ。火輪と小火輪は炎を参照し、弩の刺突は加わらない。 | [触媒武器](MagicSystem.md)の強攻撃で詠唱する。知力に応じた威力・詠唱時間・状態効果の持続時間・MP消費を武器の段階ごとに設定する。 |
 | 成長と移動 | [能力値の計算](../../Assets/MyAsset/Core/LevelUp/CharacterStatCalculator.cs)と遠征の装備を照合。生命力1点でHPが10、精神力でMPが5、持久でSTが5増える。筋力・技量・知力を使う装備の例は数値表に示した。 | 持久を伸ばしてもSTの回復速度は上がらない。[壁蹴り判定](../../Assets/MyAsset/Runtime/Character/CharacterMotor3D.cs)は存在するが、現在のコアの入手で開通する壁蹴りルートはない。 |
 
 ### 取得済みのセーブをどう扱うか

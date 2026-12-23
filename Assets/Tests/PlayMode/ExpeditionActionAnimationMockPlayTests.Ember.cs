@@ -67,7 +67,16 @@ namespace Game.Tests.PlayMode
 
         [UnityTest]
         public IEnumerator ExpeditionEmber_ShieldStowed_HitsAndPaysForTheSelectedFollowUp()
+            => CheckEmberFollowUps(k_SwordId);
+
+        [UnityTest]
+        public IEnumerator Catalyst_StowingShieldRestoresCoreArtAndItsHeavyFollowUpBeforeMagic()
+            => CheckEmberFollowUps(k_CatalystSword);
+
+        private IEnumerator CheckEmberFollowUps(int weapon)
         {
+            Assert.IsTrue(_loadout.TryEquipWeapon(weapon));
+            Assert.IsTrue(_loadout.TryAssignSpell(0, k_FlameCircleId));
             using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
             PlayerInput player = _knight.GetComponent<PlayerInput>();
             InputAction light = player.actions["Player/Attack"];

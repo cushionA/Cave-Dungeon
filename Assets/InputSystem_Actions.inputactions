@@ -105,15 +105,6 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "Skill",
-                    "type": "Button",
-                    "id": "a1b2c3d4-1111-2222-3333-444455556688",
-                    "expectedControlType": "Button",
-                    "processors": "",
-                    "interactions": "",
-                    "initialStateCheck": false
-                },
-                {
                     "name": "WeaponSwitch",
                     "type": "Button",
                     "id": "a1b2c3d4-1111-2222-3333-444455556699",
@@ -631,28 +622,6 @@
                     "processors": "",
                     "groups": "Gamepad",
                     "action": "Guard",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "b1000001-0001-0001-0001-000000000005",
-                    "path": "<Keyboard>/z",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Keyboard&Mouse",
-                    "action": "Skill",
-                    "isComposite": false,
-                    "isPartOfComposite": false
-                },
-                {
-                    "name": "",
-                    "id": "b1000001-0001-0001-0001-000000000006",
-                    "path": "<Gamepad>/leftTrigger",
-                    "interactions": "",
-                    "processors": "",
-                    "groups": "Gamepad",
-                    "action": "Skill",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

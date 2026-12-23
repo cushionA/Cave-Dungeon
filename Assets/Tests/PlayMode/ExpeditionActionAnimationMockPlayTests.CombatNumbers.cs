@@ -200,7 +200,9 @@ namespace Game.Tests.PlayMode
                         var shared = new ElementalStatus { slash = 15, pierce = weapon == k_CrossbowId ? 12 : 0, fire = fire };
                         Assert.AreEqual(shared, GameManager.Data.GetCombatStats(hash).attack);
                         yield return Strike(weapon, weapon == k_CrossbowId ? new ElementalStatus { pierce = 20 } : shared);
-                        yield return Strike(4221, shared);
+                        Assert.IsNull(_loadout.ResolveSpellAttack());
+                        Assert.IsTrue(_loadout.TryEquipWeapon(k_CatalystSword));
+                        yield return Strike(4221, new ElementalStatus { slash = 15, fire = fire });
                         yield return Strike(k_FlameCircleId, new ElementalStatus { fire = 8 + fire });
                     }
                 }
@@ -248,19 +250,21 @@ namespace Game.Tests.PlayMode
                 float stamina = before.currentStamina - after.currentStamina;
                 Debug.Log($"[ExpeditionDamage] {input.currentControlScheme} weapon={_loadout.CurrentWeaponId} " +
                     $"core={_loadout.CurrentCoreId} move={item} lost={loseLock} hp={damage} mp={mana} stamina={stamina}");
-                Assert.AreEqual(loseLock ? 0 : DamageCalculator.CalculateTotalDamage(expectedAttack, 1f, s_DrillDefense), damage, move.name);
-                Assert.AreEqual(item == k_FlameCircleId ? 4 : 0, mana);
+                int intelligence = spell ? GameManager.Data.GetAttributes(hash).intel : 0;
+                float power = 1f + intelligence * .01f;
+                Assert.AreEqual(loseLock ? 0 : DamageCalculator.CalculateTotalDamage(expectedAttack, power, s_DrillDefense), damage, move.name);
+                Assert.AreEqual(item == k_FlameCircleId ? 4f * (1f - intelligence * .004f) : 0f, mana, .0001f);
                 Assert.AreEqual(item == k_SwordId ? 5 : 0, stamina);
 
                 void Push(bool pressed)
                 {
                     if (keyboard == null)
                     {
-                        SendPad(spell ? new GamepadState { leftTrigger = pressed ? 1f : 0f }
+                        SendPad(spell ? new GamepadState { rightTrigger = pressed ? 1f : 0f }
                             : new GamepadState().WithButton(GamepadButton.West, pressed));
                         return;
                     }
-                    InputSystem.QueueStateEvent(keyboard, pressed ? new KeyboardState(spell ? Key.Z : Key.Enter) : new KeyboardState());
+                    InputSystem.QueueStateEvent(keyboard, pressed ? new KeyboardState(spell ? Key.X : Key.Enter) : new KeyboardState());
                     InputSystem.Update();
                 }
             }

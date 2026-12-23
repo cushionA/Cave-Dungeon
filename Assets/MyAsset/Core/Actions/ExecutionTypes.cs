@@ -63,7 +63,7 @@ namespace Game.Core
         public ActionResources resources;
         public int priority;
         public float staminaCost;
-        public int mpCost;
+        public float mpCost;
         public float staminaPerSecond;
         public float anticipationDuration;
         public float activeDuration;
@@ -116,6 +116,7 @@ namespace Game.Core
         /// <summary>新しいrootを受理できる場合だけ、指定した既存グループ全体を置換する。</summary>
         public long replaceGroupId;
         public bool detached;
+        public CatalystModifiers? catalyst;
         public bool holdForCharge;
         public float chargeMultiplier;
     }

@@ -42,9 +42,10 @@ namespace Game.Core
         public ActionResources resources => Data.resources;
         public int priority => Data.priority;
         public float staminaCost => Data.staminaCost;
-        public int mpCost => Data.mpCost;
+        public CatalystModifiers? Catalyst { get; }
+        public float mpCost => Data.mpCost * (Catalyst?.ManaCost ?? 1f);
         public float staminaPerSecond => Data.staminaPerSecond;
-        public float anticipationDuration => Data.anticipationDuration;
+        public float anticipationDuration => Data.anticipationDuration * (Catalyst?.CastTime ?? 1f);
         public float activeDuration => Data.activeDuration;
         public float recoveryDuration => Data.recoveryDuration;
         public float chargeTimeMin => Data.chargeTimeMin;
@@ -54,7 +55,9 @@ namespace Game.Core
         public float cancelPoint => Data.cancelPoint;
         public ActionEndMode endMode => Data.endMode;
         public ActionDurationMode durationMode => Data.durationMode;
-        public float duration => Data.duration;
+        // 固定時間の魔法でも、詠唱後に残る発動・硬直の時間を維持する。
+        public float duration => Catalyst.HasValue && endMode == ActionEndMode.Timed && durationMode == ActionDurationMode.Fixed
+            ? Data.duration + (anticipationDuration - Data.anticipationDuration) : Data.duration;
         public ActState actState => Data.actState;
         public ActionGameplayFlags gameplay => Data.gameplay;
         public IReadOnlyList<ActionEffect> effects => _captured != null ? _captured.effects : Array.Empty<ActionEffect>();
@@ -67,6 +70,13 @@ namespace Game.Core
         public ActionDefinitionSnapshot(in ActionDefinitionData data)
         {
             _captured = new CapturedData(data);
+            Catalyst = null;
+        }
+
+        internal ActionDefinitionSnapshot(in ActionDefinitionSnapshot source, CatalystModifiers catalyst)
+        {
+            _captured = source._captured;
+            Catalyst = catalyst;
         }
 
         internal bool Matches(in ActionDefinitionData source)
@@ -104,6 +114,9 @@ namespace Game.Core
         public ActionDefinitionData ToData()
         {
             ActionDefinitionData copy = Data;
+            copy.mpCost = mpCost;
+            copy.anticipationDuration = anticipationDuration;
+            copy.duration = duration;
             copy.effects = Copy(copy.effects);
             copy.transitions = Copy(copy.transitions);
             return copy;

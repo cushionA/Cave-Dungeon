@@ -64,7 +64,8 @@ namespace Game.Runtime
             => Execute3D(owner, definition, primaryTarget, default, out instanceId, allowDetonation: false);
 
         /// <summary>長押し中に選んだ世代付きの順序を、この攻撃の要求へコピーする。</summary>
-        public bool Execute3D(CharacterActor3D owner, AttackInfo definition, IReadOnlyList<ActorRef> targets, out long instanceId)
+        public bool Execute3D(CharacterActor3D owner, AttackInfo definition, IReadOnlyList<ActorRef> targets, out long instanceId,
+            CatalystModifiers? catalyst = null)
         {
             instanceId = 0;
             if (targets == null) { return false; }
@@ -73,16 +74,17 @@ namespace Game.Runtime
             {
                 selected.TryAdd(targets[i]);
             }
-            return selected.Count > 0 && Execute3D(owner, definition, default, selected, out instanceId);
+            return selected.Count > 0 && Execute3D(owner, definition, default, selected, out instanceId, catalyst: catalyst);
         }
 
         internal bool ExecutePlayerAttack3D(CharacterActor3D owner, AttackInfo definition, bool canHoldCharge,
-            out long instanceId, ActionVariant airborne = ActionVariant.Default)
-            => Execute3D(owner, definition, default, default, out instanceId, holdForCharge: canHoldCharge, airborne: airborne);
+            out long instanceId, ActionVariant airborne = ActionVariant.Default, CatalystModifiers? catalyst = null)
+            => Execute3D(owner, definition, default, default, out instanceId, holdForCharge: canHoldCharge,
+                airborne: airborne, catalyst: catalyst);
 
         private bool Execute3D(CharacterActor3D owner, AttackInfo definition, ActorRef primaryTarget,
             ActionTargetSelection selected, out long instanceId, bool allowDetonation = true, bool holdForCharge = false,
-            ActionVariant airborne = ActionVariant.Default)
+            ActionVariant airborne = ActionVariant.Default, CatalystModifiers? catalyst = null)
         {
             instanceId = 0;
             if (owner == null || definition == null || !owner.IsAlive)
@@ -121,11 +123,12 @@ namespace Game.Runtime
                 forward = new Vector2(facing.x, facing.z).normalized;
             }
             return ExecuteSpatialRequest(actor, definitionId, primaryTarget, selected, out instanceId, forward,
-                holdForCharge && entry.multiLockRange <= 0f);
+                holdForCharge && entry.multiLockRange <= 0f, catalyst);
         }
 
         private bool ExecuteSpatialRequest(ActorRef actor, int definitionId, ActorRef primaryTarget,
-            ActionTargetSelection selected, out long instanceId, Vector2 forward = default, bool holdForCharge = false)
+            ActionTargetSelection selected, out long instanceId, Vector2 forward = default, bool holdForCharge = false,
+            CatalystModifiers? catalyst = null)
             => Execution.TryStart(new ActionRequest
             {
                 ownerHash = actor.Hash,
@@ -138,6 +141,7 @@ namespace Game.Runtime
                 speedMultiplier = 1f,
                 chargeMultiplier = 1f,
                 holdForCharge = holdForCharge,
+                catalyst = catalyst,
             }, out instanceId, out _);
 
         internal bool TryGetForwardAttackMotion3D(ActorRef owner, float deltaTime, out Vector3 velocity)
@@ -207,6 +211,15 @@ namespace Game.Runtime
             {
                 AttackMotionData attack = entry.CreateAttack();
                 attack.actionInstanceId = current.instanceId;
+                if (current.definition.Catalyst is CatalystModifiers spell)
+                {
+                    // CreateAttack が複製した魔法固有の効果だけを補正し、装備の追加効果はそのままにする。
+                    attack.motionValue *= spell.Power;
+                    foreach (ref StatusEffectApplicationData effect in attack.statusEffects.AsSpan())
+                    {
+                        effect.info.duration *= spell.EffectDuration;
+                    }
+                }
                 if (consumable != null) { attack.motionValue = 1f; }
                 // 回復・支援には技で指定した効果だけを乗せ、武器の攻撃時の毒などは持ち込まない。
                 attack.equipmentStatusEffects = consumable != null || entry.MagicType != MagicType.Attack ? null
@@ -236,6 +249,10 @@ namespace Game.Runtime
                 if (capture.attack3D.shape == AttackShape3D.Projectile)
                 {
                     capture.magic = entry.CreateMagic();
+                    if (entry.MagicType == MagicType.Recover && current.definition.Catalyst is CatalystModifiers recovery)
+                    {
+                        capture.magic.healAmount = recovery.HealAmount(capture.magic.healAmount);
+                    }
                     if (consumable != null) { capture.magic.motionValue = 1f; }
                     if (capture.magic.groundImpactRange > 0f)
                     {

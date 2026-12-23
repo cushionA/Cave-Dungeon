@@ -29,6 +29,11 @@ MonoBehaviour:
     flavorText: "骸骨騎士の手になじんだ剣。柄に巻いた革だけは、何度も取り替えた跡がある。"
     icon: {fileID: 21300004, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
   - category: 0
+    itemId: 4204
+    displayName: "触媒剣"
+    flavorText: "刀身に刻んだ溝に魔力を通す剣。強攻撃で選んだ魔法を使える。"
+    icon: {fileID: 21300004, guid: 8f3e8cc59b0948c0a1c481fc087588ce, type: 3}
+  - category: 0
     itemId: 4202
     displayName: "坑道の弩"
     flavorText: "天井の低い坑道でも構えられる小ぶりな弩。木の台座には弦を張り直した跡がある。"

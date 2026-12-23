@@ -168,7 +168,7 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(south, Find(_actions["Player/LockOn"], stick).effectivePath);
             Assert.AreEqual(stick, Find(_actions["Player/Jump"], south).effectivePath);
             Assert.AreEqual("<Keyboard>/z", Find(_actions["Player/Jump"], "<Keyboard>/space").effectivePath);
-            Assert.AreEqual("<Keyboard>/space", Find(_actions["Player/Skill"], "<Keyboard>/z").effectivePath);
+            Assert.IsNull(_actions.FindAction("Player/Skill"));
             Assert.AreEqual(saved, PlayerPrefs.GetString(ExpeditionKeyBindings.k_Preference));
         }
 
@@ -276,7 +276,7 @@ namespace Game.Tests.PlayMode
                 StringAssert.Contains("固有技", Hint("WeaponSkill", "<Keyboard>/q", "<Gamepad>/rightShoulder"));
                 StringAssert.DoesNotContain("固有技", Hint("HeavyAttack", "<Keyboard>/x", "<Gamepad>/rightTrigger"));
                 StringAssert.Contains("対象変更", Hint("LockOn", "<Mouse>/middleButton", "<Gamepad>/rightStickPress"));
-                StringAssert.Contains("離", Hint("Skill", "<Keyboard>/z", "<Gamepad>/leftTrigger"));
+                StringAssert.Contains("触媒", Hint("HeavyAttack", "<Keyboard>/x", "<Gamepad>/rightTrigger"));
                 string sprint = Hint("Sprint", "<Keyboard>/leftShift", "<Gamepad>/leftStickPress");
                 StringAssert.Contains("詠唱", sprint);
                 StringAssert.Contains("長押し", sprint);

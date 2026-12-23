@@ -6229,7 +6229,7 @@ MonoBehaviour:
   - {fileID: 1392158142}
   _jumpBufferDuration: 0.12
   attack3D: {fileID: 11400000, guid: 7295114ea564084dfb3c47f8085f9841, type: 2}
-  skill3D: {fileID: 11400000, guid: 0f499d332469dacda9f7a0237ee3f600, type: 2}
+  skill3D: {fileID: 0}
 --- !u!114 &1606096588
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6464,6 +6464,16 @@ MonoBehaviour:
       idle: {fileID: 7400000, guid: 0f4efbd721b342e18e9378130885c8a1, type: 2}
       walk: {fileID: 7400000, guid: 4089e7e8e32b42349c89be2c9e973863, type: 2}
       guard: {fileID: 7400000, guid: 0f2ee8a28aa840dd90508dc84a5d6b56, type: 2}
+  - itemId: 4204
+    displayName: "触媒剣"
+    equipment: {fileID: 11400000, guid: 33ab44894ced4d35b20552f2099cf9e5, type: 2}
+    attack: {fileID: 11400000, guid: 7295114ea564084dfb3c47f8085f9841, type: 2}
+    visual: {fileID: 1954421544}
+    startingOwned: 1
+    twoHandedStance:
+      idle: {fileID: 7400000, guid: 2c70a84b0e724412ba5017d962465b73, type: 2}
+      walk: {fileID: 7400000, guid: e48f8f233cc54f37805c2ccc378581fc, type: 2}
+      guard: {fileID: 7400000, guid: f0b2ac9d990f4cc5b2aa9554d028370b, type: 2}
   shields:
   - itemId: 4231
     displayName: "\u8A66\u4F5C\u76FE"

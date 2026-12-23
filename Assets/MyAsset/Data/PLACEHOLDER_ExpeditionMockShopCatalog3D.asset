@@ -39,3 +39,8 @@ MonoBehaviour:
     displayName: "\u9023\u643A\u30EF\u30FC\u30D7"
     buyPrice: 20
     maxStack: 1
+  - itemId: 4204
+    category: 0
+    displayName: "触媒剣"
+    buyPrice: 10
+    maxStack: 1
