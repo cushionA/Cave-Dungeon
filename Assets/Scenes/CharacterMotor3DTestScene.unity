@@ -3318,6 +3318,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GameCode::Game.Runtime.PlayerCharacterInput3D
   _jumpBufferDuration: 0.12
   attack3D: {fileID: 11400000, guid: 7295114ea564084dfb3c47f8085f9841, type: 2}
+  fixedWeapon3D: {fileID: 11400000, guid: 33ab44894ced4d35b20552f2099cf9e5, type: 2}
   skill3D: {fileID: 11400000, guid: 0f499d332469dacda9f7a0237ee3f600, type: 2}
   interactionTargets:
   - {fileID: 1791747261}

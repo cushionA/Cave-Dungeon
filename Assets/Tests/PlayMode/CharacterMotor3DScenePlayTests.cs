@@ -362,10 +362,10 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(PlayerCharacterInput3D.TryProjectMark(input.camera, markPosition, out _));
             int initialHp = GameManager.Data.GetVitals(target.Actor.Hash).currentHp;
 
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Z));
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.X));
             InputSystem.Update();
-            Assert.IsTrue(keyboard.zKey.isPressed);
-            Assert.IsTrue(input.currentActionMap.FindAction("Skill").IsPressed());
+            Assert.IsTrue(keyboard.xKey.isPressed);
+            Assert.IsTrue(input.currentActionMap.FindAction("HeavyAttack").IsPressed());
             Assert.That(knightInput.MultiLockTargets.Count, Is.EqualTo(1));
             for (int i = 0; i < 6; i++) { yield return new WaitForFixedUpdate(); }
             Assert.That(knightInput.MultiLockTargets.Count, Is.EqualTo(1));
@@ -381,6 +381,16 @@ namespace Game.Tests.PlayMode
                 yield return new WaitForFixedUpdate();
             }
             Assert.That(GameManager.Data.GetVitals(target.Actor.Hash).currentHp, Is.LessThan(initialHp));
+
+            for (int i = 0; i < 70 && GameManager.Actions.Execution.GetPrimary(knight.Actor.Hash, out _); i++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Q));
+            InputSystem.Update();
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(GameManager.Actions.Execution.GetPrimary(knight.Actor.Hash, out ActionExecution art));
+            Assert.IsFalse(art.definition.gameplay.HasFlag(ActionGameplayFlags.Cast));
         }
 
         [UnityTest]

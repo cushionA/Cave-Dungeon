@@ -47,6 +47,21 @@ namespace Game.Core
         [SerializeField, Tooltip("盾用。片手持ちでも武器の固有技を使う。")]
         private bool _preferWeaponTechnique;
 
+        [SerializeField, Tooltip("武器の強攻撃で選択した魔法を使う。弱攻撃と固有技は武器側の設定を使う。")]
+        private bool _isCatalyst;
+        [SerializeField, Min(0), Tooltip("この武器の強化段階。0が未強化。")]
+        private int _catalystLevel;
+        [SerializeField, Tooltip("強化段階ごとの知力補正。未設定の倍率は1。")]
+        private CatalystScaling[] _catalystScaling = Array.Empty<CatalystScaling>();
+
+        public bool IsCatalyst => _slot == EquipSlot.Weapon && _isCatalyst;
+        public CatalystModifiers EvaluateCatalyst(int intelligence)
+        {
+            if (!IsCatalyst || _catalystScaling == null || _catalystScaling.Length == 0) { return CatalystModifiers.Identity; }
+            int level = Mathf.Clamp(_catalystLevel, 0, _catalystScaling.Length - 1);
+            return _catalystScaling[level]?.Evaluate(intelligence) ?? CatalystModifiers.Identity;
+        }
+
         public bool PreferWeaponTechnique => _slot == EquipSlot.Shield && _preferWeaponTechnique;
 
         public WeaponActions ResolveWeaponActions(EquipmentDefinition core, GripMode grip = GripMode.OneHanded)

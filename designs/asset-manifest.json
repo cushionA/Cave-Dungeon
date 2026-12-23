@@ -1170,6 +1170,21 @@
     "status": "pending"
   },
   {
+    "id": "ph-expedition-catalyst-sword-asset",
+    "feature": "PlayerCombat3D_WeaponActions",
+    "type": "ScriptableObject",
+    "description": "触媒剣。弱連撃と固有技を保ち、強攻撃で選択魔法を使用する。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCatalystSword.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "[PLACEHOLDER] Knight",
+      "component": "PlayerCombatLoadout3D",
+      "property": "weapons.equipment"
+    },
+    "status": "pending"
+  },
+  {
     "id": "ph-expedition-sword-equipment-asset",
     "feature": "EquipmentSystem_EquipUnequip",
     "type": "ScriptableObject",

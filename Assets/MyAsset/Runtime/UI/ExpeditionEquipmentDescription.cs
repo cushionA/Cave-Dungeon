@@ -12,7 +12,7 @@ namespace Game.Runtime
                 ItemCategory.Weapon => Describe(loadout.FindWeapon(itemId), loadout),
                 ItemCategory.Shield => Describe(loadout.FindShield(itemId)),
                 ItemCategory.Core => Describe(loadout.FindCore(itemId), loadout),
-                ItemCategory.PlayerMagic => Describe(loadout.FindSpell(itemId)),
+                ItemCategory.PlayerMagic => Describe(loadout.FindSpell(itemId), loadout),
                 ItemCategory.CompanionMagic => Describe(loadout.FindCooperation(itemId)),
                 _ => null,
             };
@@ -46,7 +46,7 @@ namespace Game.Runtime
             PlayerCombatLoadout3D.CoreOption core when core.Equipment != null =>
                 DescribeCore(core.Equipment, loadout),
             PlayerCombatLoadout3D.SpellOption spell when spell.Attack != null =>
-                DescribeSpell(spell.Attack),
+                DescribeSpell(spell.Attack, loadout),
             PlayerCombatLoadout3D.CooperationOption cooperation => DescribeCooperation(cooperation),
             _ => null,
         };
@@ -64,7 +64,18 @@ namespace Game.Runtime
                 + (stats.strengthScaling != 0f ? "（両手持ちは筋力1.5倍）" : string.Empty)
                 + (light != null && light != weapon.ResolveLight(null) ? $"　初段 {light.attackName}" : string.Empty)
                 + (light != null ? $"　消費スタミナ {light.staminaCost:0.##}" : string.Empty)
+                + DescribeCatalyst(weapon.Equipment, loadout)
                 + DescribeTwoHandedMoves(weapon.Equipment, core);
+        }
+
+        private static string DescribeCatalyst(EquipmentDefinition weapon, PlayerCombatLoadout3D loadout)
+        {
+            if (!weapon.IsCatalyst) { return string.Empty; }
+            int intelligence = loadout?.Intelligence ?? 0;
+            CatalystModifiers modifiers = weapon.EvaluateCatalyst(intelligence);
+            return $"　触媒（知力 {intelligence}）　強攻撃で選択魔法を発動"
+                + $"　威力・回復量 ×{modifiers.Power:0.###}　詠唱時間 ×{modifiers.CastTime:0.###}"
+                + $"　効果時間 ×{modifiers.EffectDuration:0.###}　消費MP ×{modifiers.ManaCost:0.###}";
         }
 
         private static string DescribeTwoHandedMoves(EquipmentDefinition weapon, EquipmentDefinition core, bool coreOnly = false)
@@ -86,7 +97,7 @@ namespace Game.Runtime
                     changes += $"　弱{i + 1} {swing.attackName} ST {swing.staminaCost:0.##}";
                 }
             }
-            if (both.heavy != null && both.heavy != single.heavy && both.heavy != baseline.heavy)
+            if (!weapon.IsCatalyst && both.heavy != null && both.heavy != single.heavy && both.heavy != baseline.heavy)
             {
                 AttackInfo heavy = both.heavy;
                 changes += $"　強 {heavy.attackName} ST {heavy.staminaCost:0.##}"
@@ -142,12 +153,17 @@ namespace Game.Runtime
             return detail;
         }
 
-        private static string DescribeSpell(AttackInfo spell)
+        private static string DescribeSpell(AttackInfo spell, PlayerCombatLoadout3D loadout)
         {
-            string detail = $"消費MP {spell.mpCost}　消費スタミナ {spell.staminaCost:0.##}";
+            EquipmentDefinition weapon = loadout?.ActiveWeapon;
+            bool canCast = weapon != null && weapon.IsCatalyst;
+            CatalystModifiers modifiers = canCast ? weapon.EvaluateCatalyst(loadout.Intelligence) : CatalystModifiers.Identity;
+            string detail = canCast ? "強攻撃で発動" : "発動には触媒武器が必要";
+            detail += $"　消費MP {spell.mpCost * modifiers.ManaCost:0.###}　消費スタミナ {spell.staminaCost:0.##}"
+                + $"　詠唱 {spell.GetMotion().preMotionDuration * modifiers.CastTime:0.###} 秒";
             if (spell.magicType == MagicType.Recover)
             {
-                detail += $"　味方のHP {spell.healAmount} 回復";
+                detail += $"　味方のHP {modifiers.HealAmount(spell.healAmount)} 回復";
                 if (spell.projectileInfo.homingSearchRadius3D > 0f)
                 {
                     detail += $"　追尾範囲 {spell.projectileInfo.homingSearchRadius3D:0.##} m";
@@ -155,7 +171,7 @@ namespace Game.Runtime
             }
             if (spell.attack3D.shape == AttackShape3D.GroundArea)
             {
-                detail += $"　半径 {spell.attack3D.radius:0.##} m　詠唱 {spell.GetMotion().preMotionDuration:0.##} 秒";
+                detail += $"　半径 {spell.attack3D.radius:0.##} m";
             }
             AttackAttributeScaling scaling = spell.attributeScaling;
             return detail + Scaling(scaling.strength, scaling.dexterity, scaling.intelligence);

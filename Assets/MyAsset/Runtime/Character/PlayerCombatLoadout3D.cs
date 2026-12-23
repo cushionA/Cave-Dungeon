@@ -330,12 +330,35 @@ namespace Game.Runtime
             Synchronize();
         }
 
-        public bool TryAssignSpell(int slot, int itemId) =>
-            Synchronize() && OwnsSpell(itemId) && GameManager.CombatLoadout.TryAssignSpell(slot, itemId);
+        public bool TryAssignSpell(int slot, int itemId)
+        {
+            if (!Synchronize() || !OwnsSpell(itemId)) { return false; }
+            int previous = GetSpellId(ActiveSpellSlot);
+            return CheckSelectedSpell(previous, GameManager.CombatLoadout.TryAssignSpell(slot, itemId));
+        }
 
-        public bool TrySelectSpellSlot(int slot) => Synchronize() && GameManager.CombatLoadout.TrySelectSpellSlot(slot);
+        public bool TrySelectSpellSlot(int slot)
+        {
+            if (!Synchronize()) { return false; }
+            int previous = GetSpellId(ActiveSpellSlot);
+            return CheckSelectedSpell(previous, GameManager.CombatLoadout.TrySelectSpellSlot(slot));
+        }
 
-        public bool TryClearSpell(int slot) => Synchronize() && GameManager.CombatLoadout.TryClearSpell(slot);
+        public bool TryClearSpell(int slot)
+        {
+            if (!Synchronize()) { return false; }
+            int previous = GetSpellId(ActiveSpellSlot);
+            return CheckSelectedSpell(previous, GameManager.CombatLoadout.TryClearSpell(slot));
+        }
+
+        private bool CheckSelectedSpell(int previous, bool accepted)
+        {
+            if (accepted && _appliedWeapon != null && _appliedWeapon.IsCatalyst && previous != GetSpellId(ActiveSpellSlot))
+            {
+                _input?.ClearPendingSpellInput();
+            }
+            return accepted;
+        }
 
         public bool TryEquipCooperation(int itemId)
         {
@@ -395,9 +418,7 @@ namespace Game.Runtime
             if (!Synchronize() || _actor.Actor != owner || GameManager.Actors?.IsCurrent(owner) != true) { return null; }
             if (_appliedShield == null || _appliedShield.PreferWeaponTechnique)
             {
-                AttackInfo art = _appliedWeapon != null ? _appliedWeapon.ResolveWeaponActions(_appliedCore, CurrentGrip).technique : null;
-                return art != null && art.attack3D.shape != AttackShape3D.None
-                    && art.equipmentSource != AttackEquipmentSource.Shield && MultiLockTargeting3D.GetRange(art) <= 0f ? art : null;
+                return ResolveWeaponTechnique(_appliedWeapon, _appliedCore, CurrentGrip);
             }
 
             ShieldOption selected = FindShield(CurrentShieldId);
@@ -409,9 +430,19 @@ namespace Game.Runtime
             return technique;
         }
 
+        internal static AttackInfo ResolveWeaponTechnique(EquipmentDefinition weapon, EquipmentDefinition core, GripMode grip)
+        {
+            AttackInfo art = weapon != null ? weapon.ResolveWeaponActions(core, grip).technique : null;
+            return art != null && art.attack3D.shape != AttackShape3D.None
+                && art.equipmentSource != AttackEquipmentSource.Shield && MultiLockTargeting3D.GetRange(art) <= 0f ? art : null;
+        }
+
+        internal EquipmentDefinition ActiveWeapon => Synchronize() ? _appliedWeapon : null;
+        internal int Intelligence => _actor != null && _actor.IsAlive ? GameManager.Data.GetAttributes(_actor.ObjectHash).intel : 0;
+
         internal AttackInfo ResolveSpellAttack()
         {
-            if (!Synchronize()) { return null; }
+            if (ActiveWeapon == null || !_appliedWeapon.IsCatalyst) { return null; }
             int selected = GetSpellId(ActiveSpellSlot);
             return Owns(selected, ItemCategory.PlayerMagic) ? FindSpell(selected)?.Attack : null;
         }

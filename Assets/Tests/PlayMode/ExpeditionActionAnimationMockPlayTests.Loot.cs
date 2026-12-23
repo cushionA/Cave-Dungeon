@@ -59,6 +59,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(growth.TryAllocatePoint(StatType.Intel));
             Assert.IsTrue(growth.TryAllocatePoint(StatType.Intel));
             Assert.AreEqual(8, GameManager.Data.GetCombatStats(owner.Hash).attack.fire);
+            Assert.IsTrue(_loadout.TryEquipWeapon(k_CatalystSword));
             Assert.IsTrue(_loadout.TryAssignSpell(0, 4223));
             Assert.IsTrue(_loadout.TrySelectSpellSlot(0));
             AttackInfo spell = _loadout.ResolveSpellAttack();
@@ -145,7 +146,7 @@ namespace Game.Tests.PlayMode
             yield return new WaitForFixedUpdate();
             float mp = GameManager.Data.GetVitals(_knight.Actor.Hash).currentMp;
             int hp = Hp(target);
-            yield return Press(cast ? GamepadButton.LeftTrigger : GamepadButton.West);
+            yield return Press(cast ? GamepadButton.RightTrigger : GamepadButton.West);
             long id = AnticipatingInstance();
             _execution.Tick(1f);
             for (int i = 0; i < 40 && GameManager.Projectiles3D.ActiveCount > 0; i++)
@@ -153,8 +154,8 @@ namespace Game.Tests.PlayMode
                 GameManager.Projectiles3D.SimulationTick(Time.fixedDeltaTime);
             }
             Assert.IsFalse(_execution.TryGetInstance(id, out _));
-            Assert.AreEqual(DamageCalculator.CalculateTotalDamage(expected, 1f, s_DrillDefense), hp - Hp(target));
-            Assert.AreEqual(mp - cost, GameManager.Data.GetVitals(_knight.Actor.Hash).currentMp);
+            Assert.AreEqual(DamageCalculator.CalculateTotalDamage(expected, cast ? 1.06f : 1f, s_DrillDefense), hp - Hp(target));
+            Assert.AreEqual(mp - cost * (cast ? .976f : 1f), GameManager.Data.GetVitals(_knight.Actor.Hash).currentMp, .0001f);
         }
     }
 }

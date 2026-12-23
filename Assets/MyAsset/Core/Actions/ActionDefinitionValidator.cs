@@ -21,7 +21,7 @@ namespace Game.Core
         {
             if (data.id < 0) { return Reject("id must be zero or a positive registered ID.", out error); }
             if (!FiniteNonNegative(data.staminaCost)) { return Reject("staminaCost must be finite and nonnegative.", out error); }
-            if (data.mpCost < 0) { return Reject("mpCost must be nonnegative.", out error); }
+            if (!FiniteNonNegative(data.mpCost)) { return Reject("mpCost must be nonnegative.", out error); }
             if (!FiniteNonNegative(data.staminaPerSecond)) { return Reject("staminaPerSecond must be finite and nonnegative.", out error); }
             if (!FiniteNonNegative(data.anticipationDuration)) { return Reject("anticipationDuration must be finite and nonnegative.", out error); }
             if (!FiniteNonNegative(data.activeDuration)) { return Reject("activeDuration must be finite and nonnegative.", out error); }

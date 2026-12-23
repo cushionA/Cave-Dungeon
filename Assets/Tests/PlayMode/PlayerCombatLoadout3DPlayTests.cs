@@ -14,7 +14,7 @@ using CharacterInfo = Game.Core.CharacterInfo;
 
 namespace Game.Tests.PlayMode
 {
-    public sealed class PlayerCombatLoadout3DPlayTests
+    public sealed partial class PlayerCombatLoadout3DPlayTests
     {
         private const int k_ActorLayer = 8;
         private const int k_MagicCost = 12;
@@ -106,6 +106,7 @@ namespace Game.Tests.PlayMode
             _playerInput.neverAutoSwitchControlSchemes = true;
             PlayerCharacterInput3D adapter = _knight.gameObject.AddComponent<PlayerCharacterInput3D>();
             SetField(adapter, "attack3D", CreateProjectile("Ranged weapon", AttackCategory.Ranged));
+            SetField(adapter, "fixedWeapon3D", CreateCatalyst());
             SetField(adapter, "skill3D", CreateProjectile("Magic skill", AttackCategory.Magic, k_MagicCost, k_CastWindup));
             _knight.gameObject.SetActive(true);
             _playerInput.SwitchCurrentControlScheme("Gamepad", _pad);
@@ -193,15 +194,15 @@ namespace Game.Tests.PlayMode
             ActionExecutionSystem execution = GameManager.Actions.Execution;
 
             SetMp(k_MagicCost);
-            SetButton(GamepadButton.LeftTrigger, true);
+            SetButton(GamepadButton.RightTrigger, true);
             _playerInput.SwitchCurrentActionMap("UI");
-            SetButton(GamepadButton.LeftTrigger, false);
+            SetButton(GamepadButton.RightTrigger, false);
             _playerInput.SwitchCurrentActionMap("Player");
             yield return new WaitForFixedUpdate();
             AssertNoCast(execution, k_MagicCost);
 
             ActorRef oldOwner = _knight.Actor;
-            Tap(GamepadButton.LeftTrigger);
+            Tap(GamepadButton.RightTrigger);
             _knight.enabled = false;
             _knight.enabled = true;
             Assert.AreNotEqual(oldOwner, _knight.Actor);
@@ -210,12 +211,12 @@ namespace Game.Tests.PlayMode
             AssertNoCast(execution, k_MagicCost);
 
             SetMp(k_MagicCost - 1);
-            Tap(GamepadButton.LeftTrigger);
+            Tap(GamepadButton.RightTrigger);
             yield return new WaitForFixedUpdate();
             AssertNoCast(execution, k_MagicCost - 1);
 
             SetMp(k_MagicCost);
-            Tap(GamepadButton.LeftTrigger);
+            Tap(GamepadButton.RightTrigger);
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(0f, Mp());
             Assert.IsTrue(execution.GetPrimary(_knight.Actor.Hash, out ActionExecution accepted));
@@ -926,8 +927,13 @@ namespace Game.Tests.PlayMode
             });
             PlayerCombatLoadout3D.ShieldOption option = Shield(shieldId, shield, technique);
             PlayerCombatLoadout3D.ShieldOption weak = Shield(weakId, CreateGear(EquipSlot.Shield, 0), blocked);
+            const int catalystId = 1854;
             PlayerCombatLoadout3D loadout = CreateKnight(
-                weapons: new[] { Weapon(weaponId, CreateGear(EquipSlot.Weapon, 20), weapon) },
+                weapons: new[]
+                {
+                    Weapon(weaponId, CreateGear(EquipSlot.Weapon, 20), weapon),
+                    Weapon(catalystId, CreateCatalyst(), weapon),
+                },
                 spells: new[] { Spell(spellId, spell) }, shields: new[] { option, weak });
             GameObject visual = new GameObject("Shield presentation");
             visual.transform.SetParent(_knight.transform, false);
@@ -983,7 +989,9 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
             SendGuardAndSkill(guard: false, trigger: false);
 
-            Tap(GamepadButton.LeftTrigger);
+            GameManager.Inventory.Add(catalystId, ItemCategory.Weapon, 1, 1);
+            Assert.IsTrue(loadout.TryEquipWeapon(catalystId));
+            Tap(GamepadButton.RightTrigger);
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(mana - 10, Mp());
             Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount);
@@ -1289,7 +1297,11 @@ namespace Game.Tests.PlayMode
             AttackInfo quick = CreateProjectile("Quick spell", AttackCategory.Magic, mpCost: 6, windup: k_CastWindup);
             AttackInfo heavy = CreateProjectile("Heavy spell", AttackCategory.Magic, mpCost: 9, windup: k_CastWindup);
             heavy.damageMultiplier = 2f;
-            PlayerCombatLoadout3D loadout = CreateKnight(spells: new[] { Spell(quickId, quick), Spell(heavyId, heavy) });
+            const int catalystId = 1807;
+            PlayerCombatLoadout3D loadout = CreateKnight(weapons: new[] { Weapon(catalystId, CreateCatalyst(),
+                CreateProjectile("Light", AttackCategory.Ranged)) }, spells: new[] { Spell(quickId, quick), Spell(heavyId, heavy) });
+            GameManager.Inventory.Add(catalystId, ItemCategory.Weapon, 1, 1);
+            Assert.IsTrue(loadout.TryEquipWeapon(catalystId));
             CharacterActor3D first = CreateTarget("Heavy spell target", Vector3.forward * 5f);
             CharacterActor3D second = CreateTarget("Quick spell target", new Vector3(4f, 0f, 5f));
             yield return new WaitForFixedUpdate();
@@ -1306,7 +1318,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(loadout.TrySelectSpellSlot(1));
             GameManager.Saves.Save(0);
 
-            Tap(GamepadButton.LeftTrigger);
+            Tap(GamepadButton.RightTrigger);
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(31f, Mp());
             Assert.AreEqual(0, GameManager.Projectiles3D.ActiveCount);
@@ -1316,14 +1328,14 @@ namespace Game.Tests.PlayMode
             execution.Tick(0.5f);
 
             Assert.IsTrue(loadout.TryClearSpell(1));
-            Tap(GamepadButton.LeftTrigger);
+            Tap(GamepadButton.RightTrigger);
             yield return new WaitForFixedUpdate();
             AssertNoCast(execution, 31);
             Assert.IsTrue(loadout.TrySelectSpellSlot(0));
             first.transform.position += Vector3.left * 4f;
             second.transform.position = Vector3.forward * 5f;
 
-            Tap(GamepadButton.LeftTrigger);
+            Tap(GamepadButton.RightTrigger);
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(25f, Mp());
             execution.Tick(k_CastWindup);
@@ -1369,8 +1381,8 @@ namespace Game.Tests.PlayMode
 
         private void SetButton(GamepadButton button, bool pressed)
         {
-            InputSystem.QueueStateEvent(_pad, button == GamepadButton.LeftTrigger
-                ? new GamepadState { leftTrigger = pressed ? 1f : 0f } : new GamepadState().WithButton(button, pressed));
+            InputSystem.QueueStateEvent(_pad, button == GamepadButton.RightTrigger
+                ? new GamepadState { rightTrigger = pressed ? 1f : 0f } : new GamepadState().WithButton(button, pressed));
             InputSystem.Update();
         }
 
@@ -1429,6 +1441,13 @@ namespace Game.Tests.PlayMode
             attack.attackElement = Element.Slash;
             _assets.Add(attack);
             return attack;
+        }
+
+        private EquipmentDefinition CreateCatalyst()
+        {
+            EquipmentDefinition weapon = CreateGear(EquipSlot.Weapon, 0);
+            SetField(weapon, "_isCatalyst", true);
+            return weapon;
         }
 
         private EquipmentDefinition CreateGear(EquipSlot slot, int attackBonus, AbilityFlag flags = AbilityFlag.None, int weight = 0)

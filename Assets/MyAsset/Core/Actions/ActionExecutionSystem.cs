@@ -203,6 +203,16 @@ namespace Game.Core
             {
                 return false;
             }
+            if (request.catalyst is CatalystModifiers catalyst)
+            {
+                if ((definition.gameplay & ActionGameplayFlags.Cast) == 0) { return false; }
+                definition = new ActionDefinitionSnapshot(definition, catalyst);
+                if (!float.IsFinite(definition.mpCost)
+                    || !float.IsFinite(definition.anticipationDuration + definition.activeDuration + definition.recoveryDuration)
+                    || !float.IsFinite(definition.duration)
+                    || (definition.endMode == ActionEndMode.Timed && definition.durationMode == ActionDurationMode.Fixed
+                        && definition.duration < definition.anticipationDuration)) { return false; }
+            }
             if (!definition.motionOnly)
             {
                 bool dead = actor.resources.currentHp <= 0 || actor.flags.ActState == ActState.Dead;

@@ -1,0 +1,239 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5bbbcdbcb45747f8b5731d8c7c656d75, type: 3}
+  m_Name: PLACEHOLDER_ExpeditionCatalystSword
+  m_EditorClassIdentifier: Game.Core::Game.Core.EquipmentDefinition
+  _slot: 0
+  _weight: 0
+  _grantedFlags: 0
+  _weaponActions:
+    lightCombo:
+    - {fileID: 11400000, guid: 1f66e394ebae4352b2a0a981685331dc, type: 2}
+    - {fileID: 11400000, guid: 8ac7d48a7f914a6aa20fb8948a54e2db, type: 2}
+    - {fileID: 11400000, guid: 8a5c9c734b7243509e4b6a66981bc88a, type: 2}
+    heavy: {fileID: 0}
+    technique: {fileID: 11400000, guid: 97c1f09a1d9e4a88b1afc35d69907541, type: 2}
+    guardAttack: {fileID: 11400000, guid: 360ca03cd4e3456c87acca2716860208, type: 2}
+  _coreActions:
+  - core: {fileID: 11400000, guid: 4d2bf9c9c50be0e71bf8b5a8b4ca555c, type: 2}
+    actions:
+      lightCombo:
+      - {fileID: 11400000, guid: 980ec0e18c60453b8a5af793db558019, type: 2}
+      - {fileID: 11400000, guid: 8ac7d48a7f914a6aa20fb8948a54e2db, type: 2}
+      - {fileID: 11400000, guid: 8a5c9c734b7243509e4b6a66981bc88a, type: 2}
+      heavy: {fileID: 0}
+      technique: {fileID: 11400000, guid: d8b54b5de2694192a13959f022645ebf, type: 2}
+      guardAttack: {fileID: 0}
+  - core: {fileID: 11400000, guid: aa94f73a9f9142eea3acb9801b4294df, type: 2}
+    actions:
+      lightCombo:
+      - {fileID: 11400000, guid: 980ec0e18c60453b8a5af793db558019, type: 2}
+      - {fileID: 11400000, guid: 8ac7d48a7f914a6aa20fb8948a54e2db, type: 2}
+      - {fileID: 11400000, guid: 8a5c9c734b7243509e4b6a66981bc88a, type: 2}
+      heavy: {fileID: 0}
+      technique: {fileID: 11400000, guid: d8b54b5de2694192a13959f022645ebf, type: 2}
+      guardAttack: {fileID: 0}
+  _isCatalyst: 1
+  _catalystLevel: 0
+  _catalystScaling:
+  - power:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0.01
+        outSlope: 0.01
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0.33333334
+        outWeight: 0.33333334
+      - serializedVersion: 3
+        time: 50
+        value: 1.5
+        inSlope: 0.01
+        outSlope: 0.01
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0.33333334
+        outWeight: 0.33333334
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    castTime:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: -0.005
+        outSlope: -0.005
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0.33333334
+        outWeight: 0.33333334
+      - serializedVersion: 3
+        time: 50
+        value: 0.75
+        inSlope: -0.005
+        outSlope: -0.005
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0.33333334
+        outWeight: 0.33333334
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    effectDuration:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: 0.01
+        outSlope: 0.01
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0.33333334
+        outWeight: 0.33333334
+      - serializedVersion: 3
+        time: 50
+        value: 1.5
+        inSlope: 0.01
+        outSlope: 0.01
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0.33333334
+        outWeight: 0.33333334
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    manaCost:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1
+        inSlope: -0.004
+        outSlope: -0.004
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0.33333334
+        outWeight: 0.33333334
+      - serializedVersion: 3
+        time: 50
+        value: 0.8
+        inSlope: -0.004
+        outSlope: -0.004
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0.33333334
+        outWeight: 0.33333334
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+  - power:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1.125
+        inSlope: 0.01
+        outSlope: 0.01
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0.33333334
+        outWeight: 0.33333334
+      - serializedVersion: 3
+        time: 50
+        value: 1.625
+        inSlope: 0.01
+        outSlope: 0.01
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0.33333334
+        outWeight: 0.33333334
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    castTime:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0.9
+        inSlope: -0.005
+        outSlope: -0.005
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0.33333334
+        outWeight: 0.33333334
+      - serializedVersion: 3
+        time: 50
+        value: 0.65
+        inSlope: -0.005
+        outSlope: -0.005
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0.33333334
+        outWeight: 0.33333334
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    effectDuration:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 1.1
+        inSlope: 0.01
+        outSlope: 0.01
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0.33333334
+        outWeight: 0.33333334
+      - serializedVersion: 3
+        time: 50
+        value: 1.6
+        inSlope: 0.01
+        outSlope: 0.01
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0.33333334
+        outWeight: 0.33333334
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4
+    manaCost:
+      serializedVersion: 2
+      m_Curve:
+      - serializedVersion: 3
+        time: 0
+        value: 0.95
+        inSlope: -0.004
+        outSlope: -0.004
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0.33333334
+        outWeight: 0.33333334
+      - serializedVersion: 3
+        time: 50
+        value: 0.75
+        inSlope: -0.004
+        outSlope: -0.004
+        tangentMode: 0
+        weightedMode: 0
+        inWeight: 0.33333334
+        outWeight: 0.33333334
+      m_PreInfinity: 2
+      m_PostInfinity: 2
+      m_RotationOrder: 4

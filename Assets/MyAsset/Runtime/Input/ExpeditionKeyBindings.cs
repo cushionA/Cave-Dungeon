@@ -307,7 +307,7 @@ namespace Game.Runtime
                 {
                     if (!swaps.TryGetValue(binding.path, out path)) { continue; }
                 }
-                else if (binding.action is "WeaponSkill" or "LockOn" or "Skill")
+                else if (binding.action is "WeaponSkill" or "LockOn")
                 {
                     if (swaps.ContainsKey(path)) { continue; }
                     for (int i = 0; i < swaps.Count && displaced.TryGetValue(path, out string vacant); i++)
@@ -349,6 +349,7 @@ namespace Game.Runtime
                 if (corrupt != null) { return; }
                 foreach (Entry entry in settings.bindings)
                 {
+                    if (entry.action == "Skill" && map.FindAction("Skill") == null) { continue; }
                     int index = entry.Resolve(map, out InputAction action);
                     if (index < 0)
                     {
@@ -464,10 +465,9 @@ namespace Game.Runtime
                     "剣は追加入力で三段までつながります。盾を構えたまま剣で攻撃するとガード攻撃になります。弩は矢を放ちます。");
                 case "Jump": return ("ジャンプ", "地面から跳び上がります。疾走で助走をつけて同じ方向へ跳ぶと、より遠くまで届きます。");
                 case "Guard": return ("ガード", "押し続けて身を守ります。両手持ちや盾なしでもガードできます。");
-                case "HeavyAttack": return ("強攻撃", "剣は短押しで強攻撃、長押しして離すと溜め強攻撃。空中では落下攻撃になります。");
+                case "HeavyAttack": return ("強攻撃・魔法", "通常の剣は短押しで強攻撃、長押しして離すと溜め強攻撃。空中では落下攻撃。触媒武器は選択中の魔法を使い、マルチロック対応なら押している間に敵を選び、離すと放ちます。");
                 case "WeaponSkill": return ("武器スキル", "ガードせずに装備の固有技を使えます。試作盾を片手に持つと盾打撃、両手持ちや鉄盾では武器の技です。対応する技は長押しで溜めたり、弱・強で追撃したりできます。");
                 case "LockOn": return ("ロックオン", gamepad ? "短押しで画面内の敵に視点と体を向けます。照準スティックを左右に倒して対象変更、もう一度短押しで解除。" : "画面内の敵に視点と体を向けます。ホイールで対象変更、もう一度押すと解除します。");
-                case "Skill": return ("魔法", "選択中の魔法を使います。マルチロック対応の魔法は、押している間に敵を選び、離すと放ちます。");
                 case "Sprint": return ("回避・疾走", "短押しで移動方向へ回避します。静止中は騎士が向いている方向に回避します。溜めや詠唱も回避で中断できます。地上で移動しながら長押しすると、スタミナを使って疾走します。");
                 case "Interact": return ("調べる・会話", "近くの人物に話しかけたり、セーブ地点や転移地点などを調べたり、レバーを引いたりします。");
                 case "GripSwitch": return ("持ち方の切替", (gamepad ? "長押しで" : "") + "片手持ちと両手持ちを切り替えます。");
