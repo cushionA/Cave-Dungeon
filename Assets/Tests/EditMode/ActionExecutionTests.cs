@@ -54,6 +54,31 @@ namespace Game.Tests.EditMode
             }, out instance);
         }
 
+        [TestCase(ActionEffectType.Armor)]
+        [TestCase(ActionEffectType.SuperArmor)]
+        public void WindupTurn_FirstArmorStartClosesTurnEvenAfterTheEffectExpires(ActionEffectType type)
+        {
+            ActionDefinitionData attack = Definition();
+            attack.anticipationDuration = .5f;
+            attack.effects = new[]
+            {
+                new ActionEffect { type = ActionEffectType.Invincible, duration = .05f },
+                new ActionEffect { type = type, startTime = .125f, duration = .0625f, value = 5f },
+            };
+            Assert.IsTrue(Start(_system.RegisterDefinition(attack), out long id));
+            Assert.IsTrue(_system.TryTurnAttackWindup(id, Vector2.left * 3f));
+            Assert.IsFalse(_system.TryTurnAttackWindup(id, Vector2.zero));
+            Assert.IsFalse(_system.TryTurnAttackWindup(id, new Vector2(float.NaN, 1f)));
+            _system.Tick(.125f);
+            Assert.IsFalse(_system.TryTurnAttackWindup(id, Vector2.down));
+            _system.Tick(.125f);
+            Assert.IsFalse(_system.TryTurnAttackWindup(id, Vector2.right));
+            Assert.IsTrue(_system.TryGetInstance(id, out ActionExecution action));
+            Assert.AreEqual(AnimationPhase.Anticipation, action.phase);
+            Assert.AreEqual(Vector2.left, action.direction);
+            Assert.AreEqual(1f, action.speedMultiplier);
+        }
+
         [Test]
         public void DefenseSync_TracksGuardArmorPrimaryReplacementAndOwnerReuse()
         {

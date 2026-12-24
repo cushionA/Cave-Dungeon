@@ -14,6 +14,7 @@ namespace Game.Core
             public bool[] pendingTransitions;
             public Vector2? bufferedAttackDirection;
             public bool deferFirstAdvance;
+            public bool fromAttackInput;
             public bool hitConfirmed;
             public bool chargeReady;
         }
@@ -447,6 +448,7 @@ namespace Game.Core
                         if (accepted && queued.attackInputSourceId != 0 && _instances.TryGetValue(id, out Instance started))
                         {
                             // 移動処理は Tick の前。派生が移動できる最初の固定ステップまで経過を進めない。
+                            started.fromAttackInput = true;
                             started.deferFirstAdvance = true;
                         }
                     }
@@ -542,6 +544,33 @@ namespace Game.Core
             }
             state.execution.direction = direction;
             state.execution.speedMultiplier = speedMultiplier;
+            return true;
+        }
+
+        public bool TryGetAttackInputFollowUp(ActorRef owner, long sourceId, out ActionExecution follow)
+            => GetPrimary(owner.Hash, out follow) && follow.ownerRef == owner && follow.sourceInstanceId == sourceId
+                && _instances.TryGetValue(follow.instanceId, out Instance state) && state.fromAttackInput;
+
+        /// <summary>踏み込みの速さと区間は変えず、予備動作中の攻撃方向だけを更新する。</summary>
+        public bool TryTurnAttackWindup(long instanceId, Vector2 direction)
+        {
+            if (!_instances.TryGetValue(instanceId, out Instance state)) { return false; }
+            ref ActionExecution action = ref state.execution;
+            if (action.phase != AnimationPhase.Anticipation || action.forced || !IsCurrentExecutionOwner(action)
+                || (action.definition.gameplay & ActionGameplayFlags.Attack) == 0
+                || action.definition.movementUsesInput || !Finite(direction)) { return false; }
+
+            // 短いアーマーが切れた後も向き直しを再開しない。
+            IReadOnlyList<ActionEffect> effects = action.definition.effects;
+            for (int i = 0; i < effects.Count; i++)
+            {
+                ActionEffect effect = effects[i];
+                if ((effect.type == ActionEffectType.Armor || effect.type == ActionEffectType.SuperArmor)
+                    && effect.duration > 0f && action.elapsed >= effect.startTime) { return false; }
+            }
+            Vector2 heading = direction.normalized;
+            if (heading == Vector2.zero || !ValidMovementInput(action.definition, heading, action.speedMultiplier)) { return false; }
+            action.direction = heading;
             return true;
         }
 

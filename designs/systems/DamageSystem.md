@@ -33,6 +33,8 @@ Section: 1 — MVP
 
 この制限は一度の発射内での直線予測に限る。移動、追尾、反射で発射後に射線が変われば同じ相手にも当たる。複数の射手、プレイヤーの手動指定、シスターの複数ロック、着弾時のダメージ処理には適用しない。
 
+手動で印を付けて詠唱を開始した攻撃魔法は、発射前にその敵が死亡した場合、[死亡時の体の中心](../../Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialCombat.cs) を目標に残す。同一世代・同一物理空間の印だけを処理する。射手から出る追尾弾が対象で、[出現と発射の待機中](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs) に倒れた場合も含む。手を離れる時の射出口から狙い、追加弾の開き角を保つ。以後は警告も再捕捉も行わず直進し、壁や他の敵との接触は通常どおり扱う。他の生きた印は追尾を続ける。標的が生きたまま射程外・遮蔽に入った場合や、登録を外れただけの場合は、この処理を使わない。飛行中の標的喪失、AIの自動選定、標的の位置から発生する弾は従来の設定に従う。[発射待ちと複数の印の試験](../../Assets/Tests/PlayMode/SpatialCombat3DPlayTests.ProjectileLaunch.cs)
+
 通常の追尾弾でも [攻撃設定](../../Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs) の `projectileInfo.homingAcceleration` を発射時の弾に渡す。0なら一定、負なら飛行時間に応じて旋回が弱まる。強度が尽きると直進する。[東橋の隊長の弾](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCaptainBolt3D.asset) は初期強度6、毎秒−8。飛び始めて0.75秒で追尾が終わる。通常射手とシスターの弾は個別の設定を保つ。
 
 共有固定tickは、移動後の空間表を採取し、状態異常と行動を進めてから飛翔体を処理する。継続攻撃が物理を同期し、その後に被弾・起爆・床予告の終了がなければ、飛翔体は同じtick内の同期結果を使う。それらの通知で遮蔽物を動かせるため、通知後に次の物理判定を行う段では再同期する。シスターと遭遇の固定更新は、共有処理より前に射線と移動を確かめるため、それぞれの観測時点で同期する。照準・発射の再検査や、転移・出撃のように呼び出し時刻が独立した操作は、その直前に同期する。 [固定tickの順序](../../Assets/MyAsset/Core/GameManager/SimulationTickRunner.cs)・[継続攻撃](../../Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialRepeat.cs)

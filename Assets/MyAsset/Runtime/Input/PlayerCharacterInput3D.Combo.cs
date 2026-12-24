@@ -105,7 +105,7 @@ namespace Game.Runtime
                 ResetLightCombo();
                 return;
             }
-            TrackDodgeSource(runtime, id);
+            TrackInputAttack(runtime, id);
             if (_combo.CurrentStep == _combo.MaxSteps)
             {
                 ResetLightCombo();

@@ -225,6 +225,81 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(0, manager.ActiveCount);
         }
 
+        [UnityTest]
+        public IEnumerator ProjectileLaunch3D_OnlyFallenMarkLosesHomingAndWarning()
+        {
+            CharacterActor3D caster = CreateActor(_room, "Caster", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D fallen = CreateActor(_room, "Fallen", new Vector3(-3f, 0f, 6f));
+            CharacterActor3D survivor = CreateActor(_room, "Survivor", new Vector3(3f, 0f, 6f));
+            yield return null;
+            SynchronizeWorld(_room);
+            AttackInfo attack = CreateProjectile(BulletMoveType.Homing);
+            attack.category = AttackCategory.Magic;
+            attack.projectileInfo.homingSearchRadius3D = 9f;
+            Assert.IsTrue(GameManager.Actions.Execute3D(caster, attack, new[] { fallen.Actor, survivor.Actor }, out long cast));
+            Step(.19f);
+            GameManager.Data.GetResources(fallen.Actor.Hash).currentHp = 0;
+            GameManager.Events.FireCharacterDeath(fallen.Actor, caster.Actor);
+            Step(k_PhysicsStep);
+            ProjectileManager3D manager = GameManager.Projectiles3D;
+            Assert.AreEqual(2, manager.ActiveCount);
+            List<ProjectileLockWarning> warnings = new List<ProjectileLockWarning>();
+            manager.CollectLockWarnings(survivor.Actor, warnings);
+            Assert.AreEqual(1, warnings.Count);
+            survivor.transform.position += Vector3.right * 2f;
+            SynchronizeWorld(_room);
+            AdvanceProjectileFlight(85);
+            AssertSingleHit(caster, survivor, cast);
+            Assert.AreEqual(0, manager.ActiveCount);
+        }
+
+        [UnityTest]
+        public IEnumerator ProjectileLaunch3D_FallenAtCastUsesMovingAnchorWithoutAutomaticHoming()
+            => CheckFallenMark(false);
+
+        [UnityTest]
+        public IEnumerator ProjectileLaunch3D_FallenDuringLaunchDelayUsesMovingAnchorWithoutAutomaticHoming()
+            => CheckFallenMark(true);
+
+        private IEnumerator CheckFallenMark(bool afterCast)
+        {
+            CharacterActor3D caster = CreateActor(_room, "Caster", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Player);
+            CharacterActor3D target = CreateActor(_room, "Marked", Vector3.forward * 7f);
+            CharacterActor3D lure = CreateActor(_room, "Near", new Vector3(2.5f, 0f, 3.8f));
+            Transform anchor = CreateShotAnchor(caster);
+            yield return null;
+            SynchronizeWorld(_room);
+            AttackInfo attack = CreateProjectile(BulletMoveType.Homing);
+            attack.category = AttackCategory.Magic;
+            attack.projectileInfo.appearDelay = .1f;
+            attack.projectileInfo.moveStartDelay = .2f;
+            attack.projectileInfo.homingSearchRadius3D = 9f;
+            Assert.IsTrue(GameManager.Actions.Execute3D(caster, attack, new[] { target.Actor }, out long cast));
+            Step(.19f);
+            if (afterCast) { Step(k_PhysicsStep); }
+            Vector3 fallen = target.transform.position;
+            GameManager.Data.GetResources(target.Actor.Hash).currentHp = 0;
+            GameManager.Events.FireCharacterDeath(target.Actor, caster.Actor);
+            Assert.IsFalse(target.IsAlive);
+            if (!afterCast) { Step(k_PhysicsStep); }
+            ProjectileManager3D manager = GameManager.Projectiles3D;
+            Assert.AreEqual(1, manager.ActiveCount);
+            manager.SimulationTick(.15f);
+            anchor.position = new Vector3(2.5f, 1f, 1f);
+            manager.SimulationTick(.2f);
+            GameObject shot = VisualRoots(_room).Single();
+            Vector3 trajectory = (shot.transform.position - anchor.position).normalized;
+            Vector3 goal = fallen + Vector3.up * .9f;
+            Assert.Greater(Vector3.Dot(trajectory, (goal - anchor.position).normalized), .995f);
+            anchor.position += Vector3.right;
+            for (int i = 0; i < 12; i++) { manager.SimulationTick(.02f); }
+            CharacterActor3D crossing = CreateActor(_room, "Crossing", fallen);
+            SynchronizeWorld(_room);
+            for (int i = 0; i < 40 && manager.ActiveCount > 0; i++) { manager.SimulationTick(.02f); }
+            AssertHealthy(lure);
+            AssertSingleHit(caster, crossing, cast);
+        }
+
         private static Transform CreateShotAnchor(CharacterActor3D caster)
         {
             Transform visual = new GameObject("Visual").transform;

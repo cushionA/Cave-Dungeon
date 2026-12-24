@@ -360,6 +360,45 @@ namespace Game.Tests.PlayMode
             button.SendEvent(submit);
         }
 
+        [UnityTest]
+        public IEnumerator Catalyst_FallenMarkFiresThroughDeathPositionWithoutSeekingAnotherEnemy()
+        {
+            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
+            Vector3 start = _knight.transform.position;
+            CharacterActor3D target = PrepareSpellTarget(_knight.GetComponent<PlayerInput>(), start);
+            Assert.IsTrue(_loadout.TryEquipWeapon(k_CatalystSword));
+            Assert.IsTrue(_loadout.TrySelectSpellSlot(0));
+            SendPad(new GamepadState { rightTrigger = 1f });
+            CollectionAssert.AreEqual(new[] { target.Actor }, _knight.GetComponent<PlayerCharacterInput3D>().MultiLockTargets);
+            SendPad(default);
+            yield return new WaitForFixedUpdate();
+            AnticipatingInstance();
+            float windup = _loadout.ResolveSpellAttack().GetMotion().preMotionDuration;
+            _execution.Tick(windup - .01f);
+            Vector3 fallen = start + new Vector3(3.5f, 0f, 2.5f);
+            ExpeditionSavePoint3D.PlaceKnight(target, fallen, Quaternion.identity);
+            GameManager.Data.GetResources(target.Actor.Hash).currentHp = 1;
+            AttackMotionData motion = new AttackMotionData { motionValue = 10f, attackElement = Element.Slash };
+            Assert.IsTrue(CombatDataHelper.TryCaptureAttack(_knight.ObjectHash, motion,
+                GameManager.Data, GameManager.Actors, out AttackContext context));
+            DamageData damage = CombatDataHelper.BuildDamageData(_knight.ObjectHash, target.ObjectHash, motion, context.AttackStats);
+            context.ApplyTo(ref damage, target.Actor);
+            target.GetComponent<DamageReceiver>().ReceiveDamage3D(damage, start);
+            Assert.IsFalse(target.IsAlive);
+            target.transform.position = start + Vector3.right * 5f;
+            CharacterActor3D other = CreateTarget(start + Vector3.right * 2f);
+            _execution.Tick(.02f);
+            Assert.AreEqual(1, GameManager.Projectiles3D.ActiveCount, "死亡だけでは発射を中止しない");
+            for (int tick = 0; tick < 7; tick++) { GameManager.Projectiles3D.SimulationTick(.02f); }
+            CharacterActor3D crossing = CreateTarget(fallen);
+            for (int tick = 0; tick < 45 && GameManager.Projectiles3D.ActiveCount > 0; tick++)
+            {
+                GameManager.Projectiles3D.SimulationTick(.02f);
+            }
+            Assert.AreEqual(100, Hp(other));
+            Assert.Less(Hp(crossing), 100, "倒れた場所を横切った敵には通常どおり命中する");
+        }
+
         private void SendPad(GamepadState state)
         {
             InputSystem.QueueStateEvent(_pad, state);

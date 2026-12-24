@@ -220,9 +220,11 @@ namespace Game.Runtime
         internal void SimulateFixedStep(Vector3 moveDirection, bool jumpPressed, float deltaTime)
             => Simulate(moveDirection, jumpPressed, deltaTime, oncePerFixedStep: true);
 
-        internal void FaceLockTarget(Vector3 facing)
+        internal bool CanFaceDirection => !HasCurrentKnockback() && !ReadMovementStatus().BlocksActions;
+
+        internal void FaceDirection(Vector3 facing)
         {
-            if (HasCurrentKnockback() || ReadMovementStatus().BlocksActions) { return; }
+            if (!CanFaceDirection) { return; }
             transform.rotation = Quaternion.LookRotation(facing, Vector3.up);
         }
 

@@ -154,6 +154,14 @@ namespace Game.Runtime
                 catalyst = catalyst,
             }, out instanceId, out _);
 
+        internal bool TryTurnMeleeWindup3D(ActorRef owner, long instanceId, Vector3 heading)
+            => _combat.TryGetValue(instanceId, out CombatExecution combat)
+                && combat.attack3D.shape == AttackShape3D.Melee
+                && Execution.TryGetInstance(instanceId, out ActionExecution action) && action.ownerRef == owner
+                && _catalog.TryGet(action.definitionId, out ActionCatalog.Entry entry) && entry.variant == ActionVariant.Default
+                && !_data.GetStatusEffects(owner.Hash).BlocksMovement
+                && Execution.TryTurnAttackWindup(instanceId, new Vector2(heading.x, heading.z));
+
         internal bool TryGetForwardAttackMotion3D(ActorRef owner, float deltaTime, out Vector3 velocity)
         {
             velocity = Vector3.zero;
@@ -474,6 +482,29 @@ namespace Game.Runtime
             combat.groundImpactWarning = default;
         }
 
+        private void CaptureFallenMark3D(CharacterActor3D actor)
+        {
+            if (actor.Body == null) { return; }
+            PhysicsScene world = actor.gameObject.scene.GetPhysicsScene();
+            Vector3 center = actor.Body.transform.TransformPoint(actor.Body.center);
+            ProjectileManager3D manager = GameManager.Projectiles3D;
+            if (manager != null) { manager.CaptureWaitingMark(actor.Actor, world, center); }
+
+            // 受付済みの手動印のみ。単なる視界外・登録解除やAIの自動選定には適用しない。
+            foreach (KeyValuePair<long, CombatExecution> pair in _combat)
+            {
+                CombatExecution combat = pair.Value;
+                if (combat.attack3D.shape != AttackShape3D.Projectile || combat.magic.magicType != MagicType.Attack
+                    || !combat.multiLockTargets.Contains(actor.Actor)
+                    || !TryGetNativeAttackWindup3D(pair, out ActionExecution action)
+                    || !action.selectedTargets.Contains(actor.Actor)
+                    || (action.definition.gameplay & ActionGameplayFlags.Cast) == 0) { continue; }
+
+                combat.fallenMarks ??= new Dictionary<ActorRef, (PhysicsScene, Vector3)>();
+                combat.fallenMarks.TryAdd(actor.Actor, (world, center));
+            }
+        }
+
         private void ReleaseProjectiles3D(CharacterActor3D owner, in ActionExecution current, CombatExecution combat,
             in AttackContext context, float spreadAngle)
         {
@@ -503,7 +534,7 @@ namespace Game.Runtime
                         if (!MultiLockTargeting3D.TryGetActor(primary, out _))
                         {
                             manager.SpawnSpread(scene, origin, forward, spreadAngle, combat.attack3D, combat.magic,
-                                combat.attack, context, primary, combat.explosiveContact3D, targetLost: true);
+                                combat.attack, context, primary, combat.explosiveContact3D, targetState: ProjectileManager3D.LaunchTargetState.Lost);
                         }
                         return;
                     }
@@ -534,14 +565,28 @@ namespace Game.Runtime
             if (combat.multiLockTargets.Count == 0)
             {
                 manager.SpawnSpread(scene, origin, forward, 0f, combat.attack3D, combat.magic, combat.attack,
-                    context, default, combat.explosiveContact3D, multiLock: true, targetLost: true);
+                    context, default, combat.explosiveContact3D, multiLock: true, targetState: ProjectileManager3D.LaunchTargetState.Lost);
                 return;
             }
             ActionTargetSelection firstContacts = default;
+            bool manual = current.selectedTargets.Count > 0 && combat.magic.magicType == MagicType.Attack
+                && (current.definition.gameplay & ActionGameplayFlags.Cast) != 0;
             for (int i = 0; i < combat.multiLockTargets.Count; i++)
             {
                 if (owner == null || owner.Actor != context.Owner) { break; }
                 ActorRef target = combat.multiLockTargets[i];
+                if (combat.fallenMarks != null && combat.fallenMarks.TryGetValue(target, out (PhysicsScene world, Vector3 center) fallen))
+                {
+                    if (fallen.world == scene.GetPhysicsScene() && relations != AttackTargetRelation.None)
+                    {
+                        Vector3 aim = fallen.center - origin;
+                        manager.SpawnSpread(scene, origin, aim.sqrMagnitude > 0f ? aim.normalized : forward, 0f,
+                            combat.attack3D, combat.magic, combat.attack, context, target, combat.explosiveContact3D,
+                            multiLock: true, targetState: ProjectileManager3D.LaunchTargetState.ManualMark,
+                            fallenCenter: fallen.center);
+                    }
+                    continue;
+                }
                 if (!_spatialTargeting.TryGetCandidate(owner, target, combat.attack3D, relations,
                     combat.multiLockRange, requireSight: current.selectedTargets.Count > 0, out Vector3 position))
                 {
@@ -557,7 +602,8 @@ namespace Game.Runtime
                 Vector3 offset = position - origin;
                 manager.SpawnSpread(scene, origin, offset.sqrMagnitude > 0f ? offset.normalized : forward,
                     0f, combat.attack3D, combat.magic, combat.attack, context, target, combat.explosiveContact3D,
-                    multiLock: true);
+                    multiLock: true, targetState: manual ? ProjectileManager3D.LaunchTargetState.ManualMark
+                        : ProjectileManager3D.LaunchTargetState.Normal);
             }
         }
 

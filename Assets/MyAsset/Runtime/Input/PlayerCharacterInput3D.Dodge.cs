@@ -22,8 +22,6 @@ namespace Game.Runtime
         private ActorRef _activeDodgeOwner;
         private long _activeDodgeInstance;
         private int _dodgeInputRevision;
-        private ActionExecutionSystem _inputAttackExecution;
-        private long _inputAttackInstance;
 
         private void BindDodge(InputAction action)
         {
@@ -83,13 +81,6 @@ namespace Game.Runtime
 
             owner = _actor.Actor;
             return owner.IsValid;
-        }
-
-        // 入力マップ変更で回避予約は破棄する。再開後も続く詠唱の識別子は実行系と組で保持する。
-        private void TrackDodgeSource(GameActionRuntime runtime, long instance)
-        {
-            _inputAttackExecution = runtime.Execution;
-            _inputAttackInstance = instance;
         }
 
         private void TryStartDodge(GameActionRuntime runtime)
