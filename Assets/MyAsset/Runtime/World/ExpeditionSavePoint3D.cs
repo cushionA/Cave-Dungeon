@@ -175,7 +175,10 @@ namespace Game.Runtime
             if (loaded && ReferenceEquals(GameManager.Saves, saves) && knight == owner && TryGetKnight(out ActorRef current))
             {
                 SoACharaDataDic data = GameManager.Data;
-                restored.Restore(ref data.GetResources(current.Hash), data.GetVitalLimits(current.Hash));
+                ref CharacterResources resources = ref data.GetResources(current.Hash);
+                CharacterVitalLimits limits = data.GetVitalLimits(current.Hash);
+                restored.Restore(ref resources, limits);
+                if (retry != null) { resources.currentHp = limits.maxHp; }
             }
             return loaded;
         }

@@ -91,7 +91,7 @@ public struct CoopComboStep
 
 元の参考実装は、コンボの各段で装備した連携の主対象、予備対象の順に候補を選び、どちらも見つからなければ術者自身を基準にする。対象条件には「シスターさん」がある。ワープ時には対象の向きと地面を調べ、対象から少しずらした位置にプレイヤーを移す。[対象条件](../../Architect/参考コード/AIコード/BrainStatusEditor.cs)・[連携対象の選択と騎士の移動](../../Architect/参考コード/AIコード/CombinationAbility.cs)
 
-坑道拠点の商人から「連携ワープ」を20通貨で購入し、戦闘準備（Tab／View長押し）の「連携」で装備する。装備すると「ワープ先」に次の2項目が表示される。行き先はセーブスロットごとに保存し、他の連携へ持ち替えても保持する。初期値と、行き先を持たない旧セーブは「シスターのそば」。段を追加していない場合は、この行き先を使用する。[戦闘準備の画面](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs)・[拠点の品ぞろえ](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset)
+坑道拠点の商人から「連携ワープ」を20通貨で購入し、戦闘準備（Tab／View長押し）の「連携」で装備する。未購入の時は連携一覧に購入先の案内を表示する。装備すると「ワープ先」に次の2項目が表示される。行き先はセーブスロットごとに保存し、他の連携へ持ち替えても保持する。初期値と、行き先を持たない旧セーブは「シスターのそば」。段を追加していない場合は、この行き先を使用する。[戦闘準備の画面](../../Assets/MyAsset/Runtime/UI/ExpeditionLoadoutPanel3D.cs)・[拠点の品ぞろえ](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionMockShopCatalog3D.asset)
 
 | 行き先 | 騎士の着地点 |
 |---|---|

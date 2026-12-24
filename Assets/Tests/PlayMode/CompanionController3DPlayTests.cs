@@ -164,7 +164,7 @@ namespace Game.Tests.PlayMode
             typeof(CompanionController3D).GetField("mpSettings", BindingFlags.Instance | BindingFlags.NonPublic)
                 .SetValue(companion, new CompanionMpSettings
                 {
-                    baseRecoveryRate = 75f, vanishRecoveryMultiplier = 2f, returnThresholdRatio = 0.5f, maxReserveMp = 60,
+                    baseRecoveryRate = 75f, vanishRecoveryMultiplier = 2f, maxReserveMp = 60,
                 });
             yield return new WaitForFixedUpdate();
 
@@ -243,7 +243,7 @@ namespace Game.Tests.PlayMode
             typeof(CompanionController3D).GetField("mpSettings", BindingFlags.Instance | BindingFlags.NonPublic)
                 .SetValue(companion, new CompanionMpSettings
                 {
-                    baseRecoveryRate = 75f, vanishRecoveryMultiplier = 2f, returnThresholdRatio = 0.5f, maxReserveMp = 60,
+                    baseRecoveryRate = 75f, vanishRecoveryMultiplier = 2f, maxReserveMp = 60,
                 });
             yield return new WaitForFixedUpdate();
 
@@ -420,7 +420,7 @@ namespace Game.Tests.PlayMode
             typeof(CompanionController3D).GetField("presentation", fields).SetValue(companion, visual);
             typeof(CompanionController3D).GetField("mpSettings", fields).SetValue(companion, new CompanionMpSettings
             {
-                baseRecoveryRate = 75f, vanishRecoveryMultiplier = 2f, returnThresholdRatio = 0.25f, maxReserveMp = 60,
+                baseRecoveryRate = 75f, vanishRecoveryMultiplier = 2f, maxReserveMp = 60,
             });
             yield return new WaitForFixedUpdate();
 
@@ -1751,7 +1751,7 @@ namespace Game.Tests.PlayMode
             CompanionController3D companion = sister.gameObject.AddComponent<CompanionController3D>();
             companion.ConfigureForTest(knight);
             typeof(CompanionController3D).GetField("mpSettings", BindingFlags.Instance | BindingFlags.NonPublic)
-                .SetValue(companion, new CompanionMpSettings { maxReserveMp = 60, returnThresholdRatio = 0.5f });
+                .SetValue(companion, new CompanionMpSettings { maxReserveMp = 60 });
             int hash = sister.Actor.Hash;
             CombatStats combat = GameManager.Data.GetCombatStats(hash);
             combat.guardStats = new GuardStats

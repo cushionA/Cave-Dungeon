@@ -44,8 +44,8 @@ namespace Game.Tests.PlayMode
                 yield return Measure(moves.lightCombo[1], 1.2f, 7, 12, 1.2f, 0.15f);
                 yield return Measure(moves.lightCombo[2], 1.8f, 12, 20, 1.8f, 0.2f);
                 yield return Measure(moves.heavy, 1.5f, 25, 20, 0.9f, 0.3f);
-                yield return Measure(moves.heavy, 1.5f, 25, 20, 0.9f, 0.3f, hold: 1f, charge: 1.75f);
-                yield return Measure(moves.heavy, 1.5f, 25, 20, 0.9f, 0.3f, hold: 1.55f, charge: 2.5f);
+                yield return Measure(moves.heavy, 1.5f, 25, 20, 0.9f, 0.3f, hold: 0.75f, charge: 1.75f);
+                yield return Measure(moves.heavy, 1.5f, 25, 20, 0.9f, 0.3f, hold: 1f, charge: 2.5f);
                 AttackInfo technique = _loadout.ResolveTechnique(_knight.Actor);
                 if (grip == GripMode.OneHanded)
                 {
@@ -55,7 +55,7 @@ namespace Game.Tests.PlayMode
                 else
                 {
                     Assert.AreSame(moves.technique, technique);
-                    yield return Measure(technique, 1.8f, 12, 20, 1.8f, 0.2f, guard: true, mana: 5);
+                    yield return Measure(technique, 1.8f, 12, 20, 2.4f, 0.2f, guard: true, mana: 5);
                 }
             }
 
@@ -64,7 +64,7 @@ namespace Game.Tests.PlayMode
             {
                 // 毎回同じ床から踏み込み、盾打撃だけは移動しないため最初から届く距離に置く。
                 ExpeditionSavePoint3D.PlaceKnight(_knight, start, Quaternion.identity);
-                ExpeditionSavePoint3D.PlaceKnight(target, start + Vector3.forward * (step == 0f ? 1.6f : 2.7f),
+                ExpeditionSavePoint3D.PlaceKnight(target, start + Vector3.forward * (step == 0f ? 1.6f : Mathf.Max(2.7f, step + 1f)),
                     Quaternion.LookRotation(Vector3.back));
                 yield return new WaitForFixedUpdate();
                 Assert.IsTrue(_knight.Motor.IsGrounded);

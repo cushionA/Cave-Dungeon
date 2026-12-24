@@ -359,10 +359,12 @@ namespace Game.Tests.PlayMode
             yield return null;
             Submit(root, "loadout-tab-cooperation");
             Assert.IsNull(root.Q<Button>(warpButton));
+            Assert.That(root.Q<Label>("loadout-warp-hint")?.text, Does.Contain("連携ワープ").And.Contain("商人"));
             Assert.IsNull(root.Q<Button>(besideButton));
             Assert.AreEqual(1, GameManager.Inventory.Add(warpId, ItemCategory.CompanionMagic, 1, 1));
             Submit(root, "loadout-tab-cooperation");
             Assert.IsNotNull(root.Q<Button>(warpButton));
+            Assert.IsNull(root.Q("loadout-warp-hint"));
             Assert.IsNull(root.Q<Button>(behindButton), "Owning the warp alone must not expose its settings.");
 
             Submit(root, warpButton);

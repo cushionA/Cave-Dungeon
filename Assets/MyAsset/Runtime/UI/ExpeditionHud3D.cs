@@ -32,15 +32,17 @@ namespace Game.Runtime
         {
             private const string k_HpPrefix = "HP ";
             private const string k_MpPrefix = "　MP ";
+            private const string k_ReservePrefix = "総MP ";
             private const string k_StaminaPrefix = "　ST ";
             private const int k_MaxInt32TextLength = 11;
             private const int k_RatioTextLength = 2 * k_MaxInt32TextLength + 1;
 
             private readonly VisualElement _panel;
-            private readonly Label _hpValue, _mpValue, _staminaValue;
-            private readonly VisualElement _hpFill, _mpFill, _staminaFill;
+            private readonly Label _hpValue, _mpValue, _staminaValue, _reserveValue, _returnTime;
+            private readonly VisualElement _hpFill, _mpFill, _staminaFill, _reserveFill;
             private readonly StatusEffectIconStrip _effects;
-            private (int current, int maximum)? _shownHp, _shownMp, _shownStamina;
+            private (int current, int maximum)? _shownHp, _shownMp, _shownStamina, _shownReserve;
+            private int? _returnSeconds;
 
             internal PartyMember(VisualElement root, string id)
             {
@@ -54,22 +56,26 @@ namespace Game.Runtime
                 _hpFill = _panel.Q($"hud-{id}-hp");
                 _mpFill = _panel.Q($"hud-{id}-mp");
                 _staminaFill = _panel.Q($"hud-{id}-stamina");
+                _reserveValue = _panel.Q<Label>($"hud-{id}-reserve-value");
+                _reserveValue?.EnsureTextCapacity(k_ReservePrefix.Length + k_RatioTextLength);
+                _reserveFill = _panel.Q($"hud-{id}-reserve");
+                _returnTime = _panel.Q<Label>($"hud-{id}-return");
                 _effects = new StatusEffectIconStrip(_panel.Q($"hud-{id}-effects"));
             }
 
-            internal void Refresh(ActorRef actor)
+            internal void Refresh(ActorRef actor, CompanionMpManager barrier = null)
             {
                 SoACharaDataDic data = GameManager.Data;
                 int index = -1;
                 bool visible = actor.IsValid && data.TryGetValue(actor.Hash, out index)
-                    && !data.GetCharacterFlagsByIndex(index).IsVanished;
+                    && (barrier != null || !data.GetCharacterFlagsByIndex(index).IsVanished);
                 Show(_panel, visible);
                 if (!visible)
                 {
                     if (_shownHp.HasValue)
                     {
                         _effects.Clear();
-                        _shownHp = _shownMp = _shownStamina = null;
+                        _shownHp = _shownMp = _shownStamina = _shownReserve = null;
                     }
                     return;
                 }
@@ -97,6 +103,24 @@ namespace Game.Runtime
                         _shownStamina = (stamina, maxStamina);
                         SetVitalFill(_staminaFill, stamina, maxStamina);
                         SetVitalText(_staminaValue, k_StaminaPrefix, stamina, maxStamina);
+                    }
+                }
+                if (barrier != null)
+                {
+                    int reserve = Mathf.CeilToInt(barrier.ReserveMp);
+                    if (_shownReserve != (reserve, barrier.MaxReserveMp))
+                    {
+                        _shownReserve = (reserve, barrier.MaxReserveMp);
+                        SetVitalFill(_reserveFill, reserve, barrier.MaxReserveMp);
+                        SetVitalText(_reserveValue, k_ReservePrefix, reserve, barrier.MaxReserveMp);
+                    }
+                    int? seconds = data.GetCharacterFlagsByIndex(index).IsVanished
+                        ? Mathf.CeilToInt(barrier.ReturnSecondsRemaining) : null;
+                    if (_returnSeconds != seconds)
+                    {
+                        _returnSeconds = seconds;
+                        Show(_returnTime, seconds.HasValue);
+                        if (seconds.HasValue) { _returnTime.text = seconds > 0 ? $"復帰まで {seconds}秒" : "撤退中"; }
                     }
                 }
                 _effects.Sync(GameManager.StatusEffects?.Store, actor.Hash, GameManager.StatusEffectCatalog);
@@ -194,7 +218,8 @@ namespace Game.Runtime
             RefreshCombatFeedback(knight);
             ActorRef companion = sister != null && sister.isActiveAndEnabled ? sister.Caster : default;
             _knightRow.Refresh(knight);
-            _sisterRow.Refresh(companion);
+            CompanionMpManager barrier = companion.IsValid ? sister.Mp : null;
+            _sisterRow.Refresh(companion, barrier);
             int balance = GameManager.Currency?.Balance ?? 0;
             if (_balance != balance) { _balance = balance; _currency.text = $"所持金 {balance}"; }
             BroadcastAction order = player.ActiveFieldOrder;
@@ -206,7 +231,7 @@ namespace Game.Runtime
             string prompt = player.GetInteractionPrompt(out bool lever);
             SetPrompt(_interaction, lever ? prompt : null);
             SetPrompt(_guide, lever ? null : prompt ?? NearbyLandmark());
-            RefreshCooperation(companion);
+            RefreshCooperation(barrier?.IsVanished == true ? default : companion);
             RefreshTacticNotice();
             RefreshBoss();
         }

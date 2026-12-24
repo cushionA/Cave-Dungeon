@@ -62,7 +62,7 @@ namespace Game.Tests.EditMode
         private static CompanionMpSettings Settings() => new CompanionMpSettings
         {
             baseRecoveryRate = 5f, mpRecoverActionRate = 10f, vanishRecoveryMultiplier = 1.3f,
-            returnThresholdRatio = 0.5f, maxReserveMp = 100,
+            maxReserveMp = 100,
         };
 
         [Test]
@@ -88,7 +88,7 @@ namespace Game.Tests.EditMode
         }
 
         [Test]
-        public void CompanionSharedMp_FractionalBarrierDamage_ConsumesSharedMpAndReturnsAtThreshold()
+        public void CompanionSharedMp_FractionalBarrierDamage_ConsumesSharedMpAndReturnsAfterFullRecovery()
         {
             Assert.AreEqual(0.5f, _mp.ConsumeMp(0.5f));
             Assert.AreEqual(79.5f, _world.GetResources(k_Owner).currentMp);
@@ -101,8 +101,10 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(0f, _world.GetResources(k_Owner).currentMp);
             Assert.AreEqual(1, vanished);
             for (int i = 0; i < 80; i++) { _mp.Tick(0.1f); }
+            Assert.IsTrue(_mp.IsVanished);
+            for (int i = 0; i < 80; i++) { _mp.Tick(0.1f); }
             Assert.IsFalse(_mp.IsVanished);
-            Assert.GreaterOrEqual(_world.GetResources(k_Owner).currentMp, 50f);
+            Assert.AreEqual(100f, _world.GetResources(k_Owner).currentMp, 0.001f);
             Assert.AreEqual(1, returned);
             Assert.AreEqual(100f, _mp.CurrentMp + _mp.ReserveMp, 0.001f);
         }

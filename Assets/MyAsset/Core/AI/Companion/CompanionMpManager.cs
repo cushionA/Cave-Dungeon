@@ -8,6 +8,7 @@ namespace Game.Core
         private readonly int _ownerHash;
         private readonly CompanionMpSettings _settings;
         private float _reserveMp;
+        private double _vanishRecovery;
         private bool _isRecovering;
         private bool _disposed;
 
@@ -17,6 +18,9 @@ namespace Game.Core
         public int MaxReserveMp => _settings.maxReserveMp;
         public bool IsVanished => TryGetActor(out ActionActorState actor) && actor.flags.IsVanished;
         public bool IsRecovering => _isRecovering;
+        private float VanishRate => _settings.baseRecoveryRate * _settings.vanishRecoveryMultiplier;
+        public float ReturnSecondsRemaining => TryGetActor(out ActionActorState actor) && actor.flags.IsVanished && VanishRate > 0f
+            ? (float)Math.Max(0d, (actor.maxMp - _vanishRecovery) / VanishRate) : 0f;
 
         public event Action OnVanish;
         public event Action OnReturn;
@@ -52,29 +56,21 @@ namespace Game.Core
             if (!TryGetActor(out actor)) { return; }
 
             bool vanished = actor.flags.IsVanished;
-            float rate = _settings.baseRecoveryRate + (_isRecovering ? _settings.mpRecoverActionRate : 0f);
-            if (vanished) { rate *= _settings.vanishRecoveryMultiplier; }
+            float rate = vanished ? VanishRate
+                : _settings.baseRecoveryRate + (_isRecovering ? _settings.mpRecoverActionRate : 0f);
             float budget = Math.Max(0f, rate * deltaTime);
+            // 総MPが尽きても、満タンまで回復できたはずの時間は短縮しない。
+            if (vanished) { _vanishRecovery += budget; }
             float recovery = Math.Min(budget,
                 Math.Min(_reserveMp, Math.Max(0f, actor.maxMp - actor.resources.currentMp)));
             actor.resources.currentMp += recovery;
             _reserveMp -= recovery;
-            float exhaustedReturnMp = actor.maxMp * _settings.ResolveExhaustedReturnRatio();
-            bool exhausted = vanished && _reserveMp <= 0f;
-            if (exhausted)
+            if (vanished && _reserveMp <= 0f)
             {
-                // reserveMPが尽きても消えたままにしない。残りの回復量で、枯渇時の復帰MPまで無償で回復する。
-                float freeBudget = Math.Max(0f, budget - recovery);
-                float deficit = exhaustedReturnMp - actor.resources.currentMp;
-                if (deficit > 0f)
-                {
-                    actor.resources.currentMp = freeBudget >= deficit
-                        ? exhaustedReturnMp : actor.resources.currentMp + freeBudget;
-                }
+                float minimum = actor.maxMp * _settings.ResolveExhaustedReturnRatio();
+                actor.resources.currentMp += Math.Min(budget - recovery, Math.Max(0f, minimum - actor.resources.currentMp));
             }
-            bool returned = vanished && actor.maxMp > 0
-                && (actor.resources.currentMp >= actor.maxMp * _settings.returnThresholdRatio
-                    || (exhausted && actor.resources.currentMp >= exhaustedReturnMp));
+            bool returned = vanished && actor.maxMp > 0 && _vanishRecovery >= actor.maxMp;
             if (returned) { actor.flags.IsVanished = false; }
             _world.CommitActor(_ownerHash, actor);
             if (returned) { OnReturn?.Invoke(); }
@@ -96,6 +92,7 @@ namespace Game.Core
         {
             if (!TryGetActor(out ActionActorState actor)) { return; }
             actor.flags.IsVanished = true;
+            _vanishRecovery = 0d;
             _isRecovering = false;
             actor.resources.currentMp = 0f;
             _world.CommitActor(_ownerHash, actor);

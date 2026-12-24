@@ -626,7 +626,7 @@ namespace Game.Tests.PlayMode
             yield return null;
             Assert.AreEqual(DisplayStyle.Flex, root.Q("hud-guard-result").style.display.value);
             Assert.AreEqual(DisplayStyle.Flex, panel.style.display.value);
-            execution.Tick(heavy.chargeTimeMax);
+            execution.Tick(heavy.chargeTimeMax * 0.5f);
             yield return null;
             Assert.AreEqual(1f, fill.style.scale.value.value.x);
             Assert.AreEqual("最大溜め", label.text);
@@ -641,6 +641,59 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(execution.Cancel(second, force: true));
             yield return null;
             Assert.AreEqual(DisplayStyle.None, panel.style.display.value);
+        }
+
+        [UnityTest]
+        public IEnumerator AuthoredHud_SisterReserveAndReturnTimeRemainVisibleWhenDepleted()
+        {
+            yield return LoadMock();
+            CharacterActor3D sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
+            CompanionMpManager barrier = sister.GetComponent<CompanionController3D>().GetDamageBarrier(sister.Actor);
+            VisualElement root = Find<UIDocument>("[PLACEHOLDER] 3D warning HUD").rootVisualElement;
+            float previous = Time.timeScale;
+            Time.timeScale = 0f;
+            try
+            {
+                yield return null;
+                Label reserve = root.Q<Label>("hud-sister-reserve-value");
+                Assert.IsNotNull(reserve);
+                Assert.AreEqual("総MP 30/60", reserve.text);
+                VisualElement fill = root.Q("hud-sister-reserve");
+                Assert.AreEqual(0.5f, fill.style.scale.value.value.x, 0.001f);
+                barrier.ApplyBarrierDamage(barrier.CurrentMp);
+                barrier.Tick(5f);
+                yield return null;
+                yield return null;
+                Assert.AreEqual(12f, barrier.CurrentMp, 0.001f);
+                Assert.AreEqual("総MP 18/60", reserve.text);
+                Assert.AreEqual(0.3f, fill.style.scale.value.value.x, 0.001f);
+                Assert.AreEqual(DisplayStyle.Flex, root.Q("hud-sister").resolvedStyle.display);
+                Assert.AreEqual(DisplayStyle.None, root.Q("hud-cooperation").resolvedStyle.display);
+                Label recovery = root.Q<Label>("hud-sister-return");
+                Assert.That(recovery.text, Does.Contain("16秒"));
+
+                barrier.Tick(15.8f);
+                yield return null;
+                yield return null;
+                Assert.IsFalse(sister.Body.enabled);
+                Assert.AreEqual("総MP 0/60", reserve.text);
+                Assert.That(recovery.text, Does.Contain("1秒"));
+                barrier.Tick(0.04f);
+                yield return null;
+                yield return null;
+                Assert.IsTrue(sister.Body.enabled);
+                Assert.AreEqual(30f, barrier.CurrentMp, 0.001f);
+                Assert.AreEqual(DisplayStyle.None, recovery.resolvedStyle.display);
+                Assert.AreEqual(DisplayStyle.Flex, root.Q("hud-cooperation").resolvedStyle.display);
+
+                barrier.ApplyBarrierDamage(barrier.CurrentMp);
+                barrier.Tick(20.8f);
+                Assert.IsFalse(sister.Body.enabled);
+                barrier.Tick(0.04f);
+                Assert.IsTrue(sister.Body.enabled);
+                Assert.AreEqual(5f, barrier.CurrentMp, 0.001f);
+            }
+            finally { Time.timeScale = previous; }
         }
 
         [UnityTest]

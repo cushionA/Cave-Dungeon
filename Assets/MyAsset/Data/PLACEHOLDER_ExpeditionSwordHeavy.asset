@@ -34,7 +34,7 @@ MonoBehaviour:
     duration: 0.15
     usesInput: 0
   chargeTimeMin: 0.5
-  chargeTimeMax: 1.5
+  chargeTimeMax: 1
   chargeDamageMultiplier: 2.5
   attackName: "\u5f37\u653b\u6483"
   category: 0

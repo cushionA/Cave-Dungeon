@@ -69,6 +69,7 @@ namespace Game.Runtime
         // エディタ
         private TextField _configNameField;
         private Button _saveButton;
+        private Button _applyPresetButton;
         private Button _saveAsPresetButton;
         private VisualElement _modeSlotsContainer;
         private VisualElement _modesEmptyState;
@@ -219,6 +220,7 @@ namespace Game.Runtime
 
             _configNameField = _root.Q<TextField>("config-name-field");
             _saveButton = _root.Q<Button>("save-button");
+            _applyPresetButton = _root.Q<Button>("apply-preset-button");
             _saveAsPresetButton = _root.Q<Button>("save-as-preset-button");
             _modeSlotsContainer = _root.Q<VisualElement>("mode-slots-container");
             _modesEmptyState = _root.Q<VisualElement>("modes-empty-state");
@@ -243,6 +245,7 @@ namespace Game.Runtime
             RegisterClick(_shortcutTabButton, () => SwitchTab(CompanionAISettingsLogic.TabId.Shortcut));
             RegisterClick(_addPresetButton, OnAddPresetClicked);
             RegisterClick(_saveButton, OnSaveClicked);
+            RegisterClick(_applyPresetButton, () => SaveTactic(applyPreset: true));
             RegisterClick(_saveAsPresetButton, OnSaveAsPresetClicked);
 
             if (_configNameField != null)
@@ -696,6 +699,15 @@ namespace Game.Runtime
         private void RefreshEditor()
         {
             CompanionAIConfig buffer = _logic.EditingBuffer;
+            bool preset = !string.IsNullOrEmpty(_logic.EditingConfigId);
+            _saveButton.text = preset ? "プリセットを保存" : "保存して反映";
+            _saveButton.tooltip = preset ? "プリセットだけを更新します。シスターの戦術は変わりません。"
+                : "変更を保存し、シスターの行動に反映します。";
+            _saveButton.EnableInClassList("primary-button", !preset);
+            _saveButton.EnableInClassList("secondary-button", preset);
+            _applyPresetButton.style.display = preset ? DisplayStyle.Flex : DisplayStyle.None;
+            _root.Q<Label>("footer-save").text = _saveButton.text;
+            _root.Q<Label>("editing-target").text = preset ? "プリセットを編集中" : "使用中の戦術を編集中";
 
             // 戦術名
             if (_configNameField != null)
@@ -704,33 +716,19 @@ namespace Game.Runtime
             }
 
             // モードスロット
+            int modeCount = buffer.modes?.Length ?? 0;
+            _root.Q<Label>("modes-title").text = $"行動モード　{modeCount} / 4";
             if (_modeSlotsContainer != null)
             {
                 _modeSlotsContainer.Clear();
-                int modeCount = buffer.modes != null ? buffer.modes.Length : 0;
                 for (int i = 0; i < modeCount; i++)
                 {
-                    int slotIndex = i;
-                    AIMode mode = buffer.modes[i];
-                    Button slot = new Button { text = string.IsNullOrEmpty(mode.modeName) ? "(無名)" : mode.modeName };
-                    slot.AddToClassList("mode-slot");
-                    if (!string.IsNullOrEmpty(mode.modeId))
-                    {
-                        slot.AddToClassList("mode-slot--linked");
-                        slot.tooltip = "プリセットから参照しているモードです。行動や条件の確認、モードの入れ替えができます。";
-                    }
-                    else
-                    {
-                        slot.AddToClassList("mode-slot--independent");
-                        slot.tooltip = "この戦術専用のモードです。行動や条件の確認、モードの入れ替えができます。";
-                    }
-                    slot.clicked += () => OnModeSlotClicked(slotIndex);
-                    _modeSlotsContainer.Add(slot);
+                    _modeSlotsContainer.Add(CreateModeSlot(buffer.modes[i], i));
                 }
 
                 if (modeCount < 4)
                 {
-                    Button addButton = new Button { text = "＋" };
+                    Button addButton = new Button { text = "＋ モードを追加" };
                     addButton.AddToClassList("mode-slot");
                     addButton.AddToClassList("mode-slot--add");
                     addButton.tooltip = "モードを追加";
@@ -738,7 +736,6 @@ namespace Game.Runtime
                     _modeSlotsContainer.Add(addButton);
                 }
 
-                // モードが未設定の戦術では、追加ガイドCTAを表示して視線を誘導
                 SetEmptyStateVisible(_modesEmptyState, modeCount == 0);
             }
 
@@ -747,6 +744,10 @@ namespace Game.Runtime
             {
                 _transitionList.Clear();
                 int ruleCount = buffer.modeTransitionRules != null ? buffer.modeTransitionRules.Length : 0;
+                _root.Q<Label>("transition-hint").text = modeCount < 2
+                    ? "モードを2つ以上作ると、状況に応じて切り替えられます。"
+                    : ruleCount == 0 ? "自動切り替えは未設定です。例えば、MPが少なくなった時に防御へ切り替える条件を作れます。"
+                    : "切り替え条件を選ぶと、条件と切り替え先を変更できます。";
                 for (int i = 0; i < ruleCount; i++)
                 {
                     int ruleIndex = i;
@@ -760,8 +761,9 @@ namespace Game.Runtime
                 }
 
                 Button addRuleButton = new Button(() => ShowModeTransitionDialog(-1));
-                addRuleButton.text = "＋ 遷移ルールを追加";
-                addRuleButton.tooltip = "新しいモード遷移ルールを追加";
+                addRuleButton.text = "＋ 切り替え条件を追加";
+                addRuleButton.tooltip = "どのモードから、どんな時に、どのモードへ切り替えるかを決めます。";
+                addRuleButton.SetEnabled(modeCount >= 2);
                 addRuleButton.AddToClassList("transition-row");
                 addRuleButton.AddToClassList("transition-row--add");
                 _transitionList.Add(addRuleButton);
@@ -775,17 +777,17 @@ namespace Game.Runtime
         /// </summary>
         private string FormatTransitionRuleSummary(ModeTransitionRule rule, AIMode[] modes)
         {
-            string sourceName = rule.sourceModeIndex < 0
-                ? "任意"
-                : (modes != null && rule.sourceModeIndex < modes.Length
-                    ? (string.IsNullOrEmpty(modes[rule.sourceModeIndex].modeName) ? $"Mode{rule.sourceModeIndex}" : modes[rule.sourceModeIndex].modeName)
-                    : $"Mode{rule.sourceModeIndex}");
-            string targetName = modes != null && rule.targetModeIndex >= 0 && rule.targetModeIndex < modes.Length
-                ? (string.IsNullOrEmpty(modes[rule.targetModeIndex].modeName) ? $"Mode{rule.targetModeIndex}" : modes[rule.targetModeIndex].modeName)
-                : $"Mode{rule.targetModeIndex}";
-            int condCount = rule.conditions != null ? rule.conditions.Length : 0;
-            string condText = condCount > 0 ? $"{condCount}個の条件" : "常時";
-            return $"[{sourceName}] → [{targetName}] ({condText})";
+            string NameAt(int index) => modes != null && (uint)index < modes.Length
+                ? ModeTitle(modes[index], index) : "未設定";
+            string source = rule.sourceModeIndex < 0 ? "どのモードからでも" : NameAt(rule.sourceModeIndex);
+            return $"{source}　→　{NameAt(rule.targetModeIndex)}　　　{SummarizeConditions(rule.conditions)}";
+        }
+
+        private string SummarizeConditions(AICondition[] conditions)
+        {
+            if (conditions == null || conditions.Length == 0) { return "常時"; }
+            string first = FormatConditionSummary(conditions[0]);
+            return conditions.Length == 1 ? first : $"{first} ほか{conditions.Length - 1}件";
         }
 
         /// <summary>
@@ -804,8 +806,7 @@ namespace Game.Runtime
             int modesCount = modes != null ? modes.Length : 0;
             for (int i = 0; i < modesCount; i++)
             {
-                string modeName = string.IsNullOrEmpty(modes[i].modeName) ? "Mode" + i : modes[i].modeName;
-                choices.Add(modeName);
+                choices.Add(ModeTitle(modes[i], i));
             }
 
             int[] bindings = _logic.EditingBuffer.shortcutModeBindings;
@@ -882,9 +883,11 @@ namespace Game.Runtime
             ShowToast("新規プリセットを作成しました");
         }
 
-        private void OnSaveClicked()
+        private void OnSaveClicked() => SaveTactic(applyPreset: false);
+
+        private void SaveTactic(bool applyPreset)
         {
-            bool appliesToCurrentTactic = string.IsNullOrEmpty(_logic.EditingConfigId);
+            bool appliesToCurrentTactic = applyPreset || string.IsNullOrEmpty(_logic.EditingConfigId);
             if (appliesToCurrentTactic && !CanApplyCurrentTactic()) { return; }
 
             bool ok = _logic.SaveBufferToEditingPreset();
@@ -893,10 +896,11 @@ namespace Game.Runtime
                 ShowToast("保存に失敗しました", ToastKind.Error);
                 return;
             }
+            if (applyPreset) { _logic.ApplyBufferToCurrentTactic(); }
             if (appliesToCurrentTactic) { ApplyCompanionTactic(); }
             RefreshAll();
             FlashSaveButton();
-            ShowToast("保存しました");
+            ShowToast(appliesToCurrentTactic ? "シスターの戦術に反映しました" : "プリセットを保存しました");
         }
 
         private void OnSaveAsPresetClicked()
@@ -1000,9 +1004,37 @@ namespace Game.Runtime
             });
         }
 
-        private void OnModeSlotClicked(int slotIndex)
+        private static string ModeTitle(AIMode mode, int index) =>
+            string.IsNullOrEmpty(mode.modeName) ? $"モード {index + 1}" : $"{index + 1}　{mode.modeName}";
+
+        private VisualElement CreateModeSlot(AIMode mode, int index)
         {
-            ShowModeSlotActionDialog(slotIndex);
+            VisualElement card = new VisualElement();
+            card.AddToClassList("mode-card");
+            string title = ModeTitle(mode, index);
+            Button edit = new Button(() => ShowModeDetailDialog(index))
+            {
+                name = $"mode-edit-{index}", text = title, tooltip = $"「{title}」の対象・行動・条件を編集します。",
+            };
+            edit.AddToClassList("mode-slot");
+            card.Add(edit);
+            int fallback = mode.EffectiveDefaultActionIndex;
+            string action = mode.actions != null && (uint)fallback < mode.actions.Length
+                ? ResolveActionSlotLabel(mode.actions[fallback]) : "何もしない";
+            Label summary = new Label($"基本行動　{action}\n行動ルール　{mode.actionRules?.Length ?? 0}件")
+                { name = $"mode-summary-{index}", pickingMode = PickingMode.Ignore };
+            summary.AddToClassList("mode-summary");
+            edit.Add(summary);
+            Label hint = new Label("行動を編集") { pickingMode = PickingMode.Ignore };
+            hint.AddToClassList("mode-edit-hint");
+            edit.Add(hint);
+            Button manage = new Button(() => ShowModeSlotActionDialog(index))
+            {
+                text = "入れ替え・管理", tooltip = "モードをプリセットに保存したり、入れ替えたり、削除したりします。",
+            };
+            manage.AddToClassList("mode-manage");
+            card.Add(manage);
+            return card;
         }
 
         // =========================================================================
@@ -1221,17 +1253,13 @@ namespace Game.Runtime
             bool isLinked = !string.IsNullOrEmpty(mode.modeId);
 
             VisualElement dialog = BuildModalDialog(
-                $"Mode {slotIndex + 1}: {mode.modeName}",
-                isLinked ? "プリセット参照中のモードです。" : "独立コピーのモードです。");
+                $"モード {slotIndex + 1}　{mode.modeName}",
+                isLinked ? "プリセットと連動しています。" : "この戦術専用のモードです。");
             dialog.AddToClassList("slot-action-dialog");
             VisualElement buttons = BuildButtonRow();
             buttons.AddToClassList("slot-action-dialog__buttons");
 
-            buttons.Add(BuildDialogButton("モード詳細を編集", "primary-button", () =>
-            {
-                ShowModeDetailDialog(slotIndex);
-            }));
-            buttons.Add(BuildDialogButton("プリセットから選択", "secondary-button", () =>
+            buttons.Add(BuildDialogButton("プリセットから選択", "primary-button", () =>
             {
                 AIMode[] available = _modeRegistry.GetAll();
                 if (available.Length == 0)

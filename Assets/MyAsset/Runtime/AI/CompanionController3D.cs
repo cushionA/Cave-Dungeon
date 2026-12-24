@@ -47,7 +47,7 @@ namespace Game.Runtime
         [SerializeField, Min(0)] private int initialReserveMp = 30;
         [SerializeField] private CompanionMpSettings mpSettings = new CompanionMpSettings
         {
-            baseRecoveryRate = 2f, vanishRecoveryMultiplier = 2f, returnThresholdRatio = 0.25f, maxReserveMp = 60,
+            baseRecoveryRate = 2f, vanishRecoveryMultiplier = 1.2f, maxReserveMp = 60,
             exhaustedReturnRatio = 0.1f,
         };
         [SerializeField] private GameObject presentation;
@@ -80,6 +80,7 @@ namespace Game.Runtime
         private bool _presentationBeforeVanish;
 
         internal ActorRef Caster => _actor != null ? _actor.Actor : default;
+        internal CompanionMpManager Mp => _owner == Caster ? _mp : null;
         public bool IsCooperating => _actor != null && _actor.Actor == _owner && _cast != 0
             && _actions.Execution.TryGetInstance(_cast, out _);
         public int ActiveModeIndex => _tactics?.ActiveModeIndex ?? 0;

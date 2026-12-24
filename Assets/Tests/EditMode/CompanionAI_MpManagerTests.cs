@@ -30,7 +30,6 @@ namespace Game.Tests.EditMode
                 baseRecoveryRate = 5f,
                 mpRecoverActionRate = 10f,
                 vanishRecoveryMultiplier = 1.3f,
-                returnThresholdRatio = 0.5f,
                 maxReserveMp = 100
             };
         }
@@ -93,16 +92,22 @@ namespace Game.Tests.EditMode
             mgr.OnReturn += () =>
             {
                 returned++;
-                Assert.AreEqual(52, _world.actors[k_Owner].MpRatio);
+                Assert.AreEqual(100, _world.actors[k_Owner].MpRatio);
             };
 
             mgr.Tick(8f);
 
             Assert.AreEqual(1, vanished);
-            Assert.AreEqual(1, returned);
+            Assert.AreEqual(0, returned);
             Assert.AreEqual(52f, mgr.CurrentMp);
             Assert.AreEqual(52, _world.actors[k_Owner].MpRatio);
             Assert.AreEqual(100f, mgr.CurrentMp + mgr.ReserveMp);
+
+            mgr.Tick(8f);
+            mgr.Tick(1f);
+            Assert.AreEqual(1, returned);
+            Assert.AreEqual(100f, mgr.CurrentMp);
+            Assert.AreEqual(0f, mgr.ReserveMp);
         }
 
         [Test]
@@ -139,7 +144,7 @@ namespace Game.Tests.EditMode
 
             manager.Tick(0f);
             Assert.IsTrue(manager.IsVanished);
-            manager.Tick(8f);
+            manager.Tick(16f);
 
             Assert.IsFalse(manager.IsVanished);
             Assert.AreEqual(1, vanished);
@@ -279,25 +284,28 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(6.5f, mgr.CurrentMp, 0.5f);
         }
 
-        [Test]
-        public void MpManager_Return_WhenThresholdReached()
+        [TestCase(100, 100f)]
+        [TestCase(30, 30f)]
+        [TestCase(3, 10f)]
+        [TestCase(0, 10f)]
+        public void MpManager_Return_WaitsForFullRecoveryTimeRegardlessOfReserve(int reserve, float expectedMp)
         {
             CompanionMpSettings settings = DefaultSettings();
-            CompanionMpManager mgr = new CompanionMpManager(_world, k_Owner, 100, settings);
+            settings.vanishRecoveryMultiplier = 1.2f;
+            using CompanionMpManager mgr = new CompanionMpManager(_world, k_Owner, reserve, settings);
             mgr.ApplyBarrierDamage(100f);
 
-            bool returned = false;
-            mgr.OnReturn += () => returned = true;
+            int returns = 0;
+            mgr.OnReturn += () => returns++;
+            mgr.Tick(16.66f);
+            Assert.IsTrue(mgr.IsVanished);
+            Assert.AreEqual(0, returns);
 
-            // threshold = 50%. Recovery = 5*1.3 = 6.5/s. Need 50 MP → ~7.7s
-            for (int i = 0; i < 80; i++)
-            {
-                mgr.Tick(0.1f); // 80 * 0.1 = 8s total
-            }
-
-            Assert.IsTrue(returned);
+            mgr.Tick(0.01f);
             Assert.IsFalse(mgr.IsVanished);
-            Assert.GreaterOrEqual(mgr.CurrentMp, 50f * 0.99f);
+            Assert.AreEqual(expectedMp, mgr.CurrentMp, 0.001f);
+            Assert.AreEqual(0f, mgr.ReserveMp, 0.001f);
+            Assert.AreEqual(1, returns);
         }
 
         [Test]
@@ -377,6 +385,9 @@ namespace Game.Tests.EditMode
 
             mgr.Tick(1f);
 
+            Assert.IsTrue(mgr.IsVanished);
+            Assert.AreEqual(10f, mgr.CurrentMp, 0.001f);
+            mgr.Tick(14f);
             Assert.AreEqual(1, returned);
             Assert.IsFalse(mgr.IsVanished);
             Assert.AreEqual(10f, mgr.CurrentMp, 0.001f, "枯渇時の復帰MPで止め、復帰閾値までは無償で回復しない");
@@ -391,7 +402,9 @@ namespace Game.Tests.EditMode
             mgr.OnReturn += () => returned = true;
             mgr.ApplyBarrierDamage(100f);
 
-            mgr.Tick(4f); // 予算26。reserveから20を移し、閾値50%には届かない
+            mgr.Tick(4f);
+            Assert.IsTrue(mgr.IsVanished);
+            mgr.Tick(12f);
 
             Assert.IsTrue(returned);
             Assert.AreEqual(20f, mgr.CurrentMp, 0.001f);
@@ -412,6 +425,8 @@ namespace Game.Tests.EditMode
                 mgr.ApplyBarrierDamage(1000f);
                 Assert.AreEqual(0f, mgr.CurrentMp);
                 mgr.Tick(2f);
+                Assert.IsTrue(mgr.IsVanished);
+                mgr.Tick(14f);
                 Assert.IsFalse(mgr.IsVanished);
                 Assert.AreEqual(10f, mgr.CurrentMp, 0.001f);
             }
@@ -424,16 +439,15 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(10f, mgr.CurrentMp, 0.001f);
         }
 
-        [TestCase(0f, 0.5f, 0.1f)]
-        [TestCase(0.2f, 0.5f, 0.2f)]
-        [TestCase(0.3f, 0.25f, 0.25f)]
-        [TestCase(0f, 0.05f, 0.05f)]
-        public void MpSettings_ExhaustedReturnRatio_DefaultsToTenPercentAndNeverExceedsThreshold(
-            float configured, float threshold, float expected)
+        [TestCase(0f, 0.1f)]
+        [TestCase(0.2f, 0.2f)]
+        [TestCase(1.5f, 1f)]
+        public void MpSettings_ExhaustedReturnRatio_DefaultsToTenPercentAndCapsAtFullMp(
+            float configured, float expected)
         {
             CompanionMpSettings settings = new CompanionMpSettings
             {
-                exhaustedReturnRatio = configured, returnThresholdRatio = threshold,
+                exhaustedReturnRatio = configured,
             };
 
             Assert.AreEqual(expected, settings.ResolveExhaustedReturnRatio(), 0.0001f);
