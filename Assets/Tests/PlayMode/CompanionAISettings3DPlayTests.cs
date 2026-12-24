@@ -56,7 +56,7 @@ namespace Game.Tests.PlayMode
             panel.OpenFor(sister);
             yield return null;
 
-            Assert.AreEqual("Sister wait", Root.Q("mode-slots-container").Q<Button>().text);
+            Assert.AreEqual("1　Sister wait", Root.Q("mode-slots-container").Q<Button>().text);
             Assert.AreEqual("保存して反映", Root.Q<Button>("save-button").text);
             Assert.AreEqual(DisplayStyle.None, Root.Q("apply-preset-button").resolvedStyle.display);
             AIMode edited = panel.Logic.EditingBuffer.modes[0];
@@ -74,6 +74,63 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(1, applied.shortcutModeBindings[0]);
             Assert.AreEqual("Scout patrol", scout.GetAIConfig().modes[0].modeName);
             Assert.IsFalse(panel.Logic.IsDirty);
+        }
+
+        [UnityTest]
+        public IEnumerator ModeChoices_DuplicateNamesKeepTransitionAndShortcutAfterReopen()
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            CompanionAIConfig tactic = NewTactic("新規モード");
+            tactic.modes[1].modeName = tactic.modes[0].modeName;
+            tactic.shortcutModeBindings[0] = 0;
+            sister.SetAIConfig(tactic);
+            panel.OpenFor(sister);
+            yield return null;
+
+            Submit(Root.Q<Button>(className: "transition-row--add"));
+            List<DropdownField> fields = Root.Q("dialog-layer").Query<DropdownField>().ToList();
+            DropdownField source = fields.Single(field => field.label == "切り替え前");
+            DropdownField target = fields.Single(field => field.label == "切り替え先");
+            source.index = 1;
+            target.index = 1;
+            Submit(DialogButton("保存"));
+            Submit(Root.Q<Button>("shortcut-tab-button"));
+            Root.Q<DropdownField>("shortcut-dropdown-0").index = 2;
+            Submit(Root.Q<Button>("save-button"));
+            panel.OpenFor(sister);
+            yield return null;
+
+            ModeTransitionRule rule = panel.Logic.EditingBuffer.modeTransitionRules.Single();
+            Assert.AreEqual(0, rule.sourceModeIndex);
+            Assert.AreEqual(1, rule.targetModeIndex);
+            Assert.AreEqual(1, panel.Logic.EditingBuffer.shortcutModeBindings[0]);
+            Assert.AreNotEqual(source.choices[1], source.choices[2]);
+            Assert.AreEqual(Root.Q<Button>("mode-edit-1").text, target.choices[1]);
+            Assert.AreEqual(target.choices[1], Root.Q<DropdownField>("shortcut-dropdown-0").value);
+        }
+
+        [UnityTest]
+        public IEnumerator ModeCard_RepeatedSubmitOpensOneEditorAndFocusesItsFirstAction()
+        {
+            CompanionController3D sister = CreateCompanion("Sister", Vector3.zero);
+            CompanionAISettingsController panel = CreatePanel();
+            yield return null;
+            sister.SetAIConfig(NewTactic("Support"));
+            panel.OpenFor(sister);
+            yield return null;
+
+            Button card = Root.Q<Button>("mode-edit-0");
+            card.Focus();
+            Submit(card);
+            Submit(card);
+            yield return null;
+            Assert.AreEqual(1, Root.Q("dialog-layer").childCount);
+            Assert.AreSame(DialogButton("＋ 行動を追加"), Root.focusController.focusedElement);
+            Submit(DialogButton("保存"));
+            Assert.AreEqual(0, Root.Q("dialog-layer").childCount);
+            Assert.AreSame(Root.Q<Button>("mode-edit-0"), Root.focusController.focusedElement);
         }
 
         [UnityTest]

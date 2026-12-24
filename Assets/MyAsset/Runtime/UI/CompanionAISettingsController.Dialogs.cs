@@ -26,6 +26,7 @@ namespace Game.Runtime
         /// </summary>
         private void ShowModeDetailDialog(int slotIndex)
         {
+            if (_dialogLayer.childCount > 0) { return; }
             AIMode[] modes = _logic.EditingBuffer.modes;
             if (modes == null || slotIndex < 0 || slotIndex >= modes.Length)
             {
@@ -35,7 +36,7 @@ namespace Game.Runtime
             // 編集用ローカルバッファ（保存するまで実バッファには反映しない）
             AIMode working = CloneMode(modes[slotIndex]);
 
-            VisualElement dialog = BuildModalDialog("行動を編集　" + (string.IsNullOrEmpty(working.modeName) ? "(無名)" : working.modeName),
+            VisualElement dialog = BuildModalDialog("行動を編集　" + ModeTitle(working, slotIndex),
                 "「保存」で編集画面に戻り、最後に「保存して反映」でシスターに指示します。");
             dialog.AddToClassList("mode-detail-dialog");
 
@@ -247,6 +248,7 @@ namespace Game.Runtime
             dialog.Add(buttons);
 
             ShowDialog(dialog);
+            (unifiedList.Q<Button>() ?? addActionRuleButton).Focus();
         }
 
         // =====================================================================

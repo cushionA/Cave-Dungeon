@@ -806,8 +806,7 @@ namespace Game.Runtime
             int modesCount = modes != null ? modes.Length : 0;
             for (int i = 0; i < modesCount; i++)
             {
-                string modeName = string.IsNullOrEmpty(modes[i].modeName) ? "Mode" + i : modes[i].modeName;
-                choices.Add(modeName);
+                choices.Add(ModeTitle(modes[i], i));
             }
 
             int[] bindings = _logic.EditingBuffer.shortcutModeBindings;
@@ -1006,7 +1005,7 @@ namespace Game.Runtime
         }
 
         private static string ModeTitle(AIMode mode, int index) =>
-            string.IsNullOrEmpty(mode.modeName) ? $"モード {index + 1}" : mode.modeName;
+            string.IsNullOrEmpty(mode.modeName) ? $"モード {index + 1}" : $"{index + 1}　{mode.modeName}";
 
         private VisualElement CreateModeSlot(AIMode mode, int index)
         {

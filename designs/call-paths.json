@@ -16702,10 +16702,10 @@
       "notes": "P1。戦術卓のOpenForは同じ騎士のUIマップと保存・戻るを使用する。パッド西・東、マウスでのタブ変更とEsc、終了後の攻撃をAuthoredTacticsPost_ConsumesSaveCancelAndEditingClicksThenReturnsGameplayで確認する。重複して取得した会話の入力は最後の画面が終了するときに復帰する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは AuthoredTacticsPost_ConsumesSaveCancelAndEditingClicksThenReturnsGameplay。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 24件成功。\n2026-12-19 修正後の再検証（Linux、Unity 6000.7.0f1）PlayMode.T8YUI0Re 24件成功。\nUnity 6000.7.0f1（Windows、試遊FB対応）。行動カードから直接編集を開き、戻る操作で戦術卓に戻る。使用中の戦術への反映とプリセットだけの保存を区別する。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Menu.cs": "5baccc8ed57a48fa0c00d93709107c806947a5669540f8b9f3e92905b58d1f59",
-        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "eb77808c1c8af9851eeaf15167748bf594708c137d8621f5e908c22be80cb092",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "f0b653c6c5b586093d58024530cfca0e09f10ad039d676bb48aa010f5469c8cb",
         "Assets/MyAsset/UI/CompanionAISettings/CompanionAISettings.uxml": "8692359d39784fe28b00a0510298670e96dfe0fc2317a11d1e352287902a1953",
         "Assets/Scenes/ExpeditionMock3DScene.unity": "2acb8e40503a6f1fb6d9026b3257f755e67b6f423f4ae5fdfbbbca11ce26a9fc",
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "bcb10ad3984ccccd3a4697b3c3909406fb35d08eeee51afe7e1eb0a6f0a92f9f",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "48587d9e635b58a2d0febb64d3709adefe03e5b13597c509ead0d0af200d2f06",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs": "2cfcde858ef33a4f82743757e90c1b5040a766217a8b2d201733820ae8ba0ad0"
       }
     }
@@ -20422,15 +20422,15 @@
         "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs"
       ],
-      "notes": "P3。AIの実行と戦術詳細の既定行で同じ有効な行動索引を使用する。条件付きでしか使えない行動や無効な索引では行動なしを示す。ModeDetails_SavesRulePriorityAndDisplaysTheActualFallbackで既定行のガード名とツールチップ、行動ルール変更後の保存を確認する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは ModeDetails_SavesRulePriorityAndDisplaysTheActualFallback。 PR #375（発動確率の抽選・3Dで無効な条件・チャレンジ記録）を52da777eへリベースした8832f559で、Unity 6000.7.0f1のEditMode全件（2212件成功・失敗0）とPlayMode全件（772件成功）を確認。PlayModeの失敗はExpeditionMock3DScenePlayTests・ExpeditionQuest3DScenePlayTestsの15件で、変更前の52da777eでも同じく失敗する既存のもの。入力システムの例外で落ちた2件は再実行で成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 21件成功。\nUnity 6000.7.0f1（Windows、試遊FB対応）。一覧と詳細で同じ基本行動を示す。詳細を開くと最初に行動ルールを表示し、自動切り替えには切り替え元、先、条件を示す。",
+      "notes": "P3。AIの実行と戦術詳細の既定行で同じ有効な行動索引を使用する。条件付きでしか使えない行動や無効な索引では行動なしを示す。ModeDetails_SavesRulePriorityAndDisplaysTheActualFallbackで既定行のガード名とツールチップ、行動ルール変更後の保存を確認する。 Unity 6000.6.8f1 の PlayMode.dnXbFpxZ で成功。対象ケースは ModeDetails_SavesRulePriorityAndDisplaysTheActualFallback。 PR #375（発動確率の抽選・3Dで無効な条件・チャレンジ記録）を52da777eへリベースした8832f559で、Unity 6000.7.0f1のEditMode全件（2212件成功・失敗0）とPlayMode全件（772件成功）を確認。PlayModeの失敗はExpeditionMock3DScenePlayTests・ExpeditionQuest3DScenePlayTestsの15件で、変更前の52da777eでも同じく失敗する既存のもの。入力システムの例外で落ちた2件は再実行で成功。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。PlayMode.IbQaouVV 21件成功。\nUnity 6000.7.0f1（Windows、試遊FB対応）。一覧と詳細で同じ基本行動を示す。詳細を開くと最初に行動ルールを表示し、自動切り替えには切り替え元、先、条件を示す。 同名モードは一覧と選択肢に共通の番号を付け、2件目への自動切り替えとショートカットが保存・再読込で維持されることを確認する。決定の連続入力で編集画面を重ねず、行動欄から操作を続けられる。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/AICompiledMode.cs": "58d847cef6a4ea08c118501bf9ea9561c251c3d22bbc6df34da367f4a19a4b01",
         "Assets/MyAsset/Core/AI/Core/AIMode.cs": "3ebc0b07cbde6976e4fce725845075a80275764024aed2ef00dd56d1fc661aa2",
         "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.TargetFilter.cs": "040c0593395571565373b458fce85557a6f6c0a5cd28530e2d1242ece69ebc02",
-        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs": "73c837f30052694b9116b26f1e1f2fb8b6834615b4e1ad9a8cd553d520deb96b",
-        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "eb77808c1c8af9851eeaf15167748bf594708c137d8621f5e908c22be80cb092",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.Dialogs.cs": "403a98b9b24d29783c7c793eb21f18ded7691dc7d5ee771263aaee95a042f678",
+        "Assets/MyAsset/Runtime/UI/CompanionAISettingsController.cs": "f0b653c6c5b586093d58024530cfca0e09f10ad039d676bb48aa010f5469c8cb",
         "Assets/MyAsset/UI/CompanionAISettings/CompanionAISettings.uss": "145e9a6acb2b3d3f59ed98babd80c2dca59be35317ab43cb492953672a9bc584",
-        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "bcb10ad3984ccccd3a4697b3c3909406fb35d08eeee51afe7e1eb0a6f0a92f9f",
+        "Assets/Tests/PlayMode/CompanionAISettings3DPlayTests.cs": "48587d9e635b58a2d0febb64d3709adefe03e5b13597c509ead0d0af200d2f06",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.ModalInput.cs": "2cfcde858ef33a4f82743757e90c1b5040a766217a8b2d201733820ae8ba0ad0"
       }
     }
