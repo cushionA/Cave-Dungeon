@@ -642,12 +642,16 @@ namespace Game.Runtime
 
         internal bool CanReachTargetFrom(PhysicsScene world, Vector3 origin, Vector3 targetCenter,
             in AttackProfile3D profile, in AttackContext context, ActorRef target, float range)
+            => target.IsValid && FirstActorOnShot(world, origin, targetCenter, profile, context, target, range) == target;
+
+        internal ActorRef FirstActorOnShot(PhysicsScene world, Vector3 origin, Vector3 targetCenter,
+            in AttackProfile3D profile, in AttackContext context, ActorRef target, float range)
         {
             Vector3 offset = targetCenter - origin;
             float distance = offset.magnitude;
-            if (!world.IsValid() || !PositiveFinite(distance) || distance > range) { return false; }
+            if (!world.IsValid() || !PositiveFinite(distance) || distance > range) { return default; }
             var trace = new ContactTrace(world, origin, offset / distance, profile, context, target);
-            return FindFirstContact(trace, distance).actor == target;
+            return FindFirstContact(trace, distance).actor;
         }
 
         /// <summary>AIが作動させる装置まで、発射と同じ初回接触を確認する。</summary>

@@ -120,6 +120,7 @@ MonoBehaviour:
   attackElement: 1
   isAutoChain: 0
   isChainEndPoint: 0
+  dodgeBufferBeforeRecovery: 0.12
   inputWindow: 0.6
   justGuardResistance: 0
   magicType: 0

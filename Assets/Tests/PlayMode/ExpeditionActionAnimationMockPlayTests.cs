@@ -891,9 +891,14 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(_mock, engineer.gameObject.scene);
             AttackInfo bolt = companion.AvailableAttacks.Single(attack => attack.attack3D.shape == AttackShape3D.Projectile);
             AttackInfo sword = companion.AvailableAttacks.Single(attack => attack.attack3D.shape != AttackShape3D.Projectile);
+            AttackInfo engineerBolt = engineer.GetComponent<EncounterCombatant3D>().Attack;
+            Assert.AreSame(sister.GetComponent<EncounterCombatant3D>().Attack, bolt);
+            Assert.AreEqual(6, bolt.mpCost);
+            Assert.AreEqual(AttackShape3D.Projectile, engineerBolt.attack3D.shape);
+            Assert.AreEqual(0, engineerBolt.mpCost);
             yield return CheckAttack(sister, sword);
             yield return CheckAttack(sister, bolt);
-            yield return CheckAttack(engineer, bolt);
+            yield return CheckAttack(engineer, engineerBolt);
 
             IEnumerator CheckAttack(CharacterActor3D actor, AttackInfo attack)
             {

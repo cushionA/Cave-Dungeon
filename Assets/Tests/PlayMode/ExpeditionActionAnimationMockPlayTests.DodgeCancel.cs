@@ -148,6 +148,60 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(stamina, GameManager.Data.GetVitals(owner).currentStamina);
         }
 
+        [UnityTest]
+        public IEnumerator LightDodge_LateTapWaitsForRecoveryAndTakesPriorityOverQueuedFollowup()
+        {
+            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
+            int owner = _knight.Actor.Hash;
+            yield return Press(GamepadButton.West);
+            long attack = AnticipatingInstance();
+            _execution.Tick(0.24f);
+            yield return Press(GamepadButton.West);
+            yield return TapDodge(false);
+            Assert.IsTrue(_execution.TryGetInstance(attack, out ActionExecution strike));
+            Assert.AreEqual(AnimationPhase.Active, strike.phase);
+            Assert.IsFalse(GameManager.Actions.IsDodging(owner));
+            float before = GameManager.Data.GetVitals(owner).currentStamina;
+            _execution.Tick(0.07f);
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(GameManager.Actions.IsDodging(owner));
+            Assert.IsFalse(_execution.TryGetInstance(attack, out _));
+            float paid = GameManager.Data.GetVitals(owner).currentStamina;
+            Assert.Less(paid, before);
+            _execution.Tick(1f);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(_execution.GetPrimary(owner, out _));
+            Assert.AreEqual(paid, GameManager.Data.GetVitals(owner).currentStamina);
+        }
+
+        [UnityTest]
+        public IEnumerator LightDodge_EarlyTapDoesNotTriggerInRecovery()
+        {
+            int owner = _knight.Actor.Hash;
+            yield return Press(GamepadButton.West);
+            long attack = AnticipatingInstance();
+            _execution.Tick(0.11f);
+            yield return TapDodge(false);
+            _execution.Tick(0.21f);
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(GameManager.Actions.IsDodging(owner));
+            Assert.IsTrue(_execution.TryGetInstance(attack, out ActionExecution swing));
+            Assert.AreEqual(AnimationPhase.Recovery, swing.phase);
+        }
+
+        [UnityTest]
+        public IEnumerator LightDodge_InterruptedAttackCannotTriggerLater()
+        {
+            int owner = _knight.Actor.Hash;
+            yield return Press(GamepadButton.West);
+            long attack = AnticipatingInstance();
+            _execution.Tick(0.25f);
+            yield return TapDodge(false);
+            Assert.IsTrue(_execution.Cancel(attack, force: true));
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(GameManager.Actions.IsDodging(owner));
+        }
+
         private IEnumerator TapDodge(bool holdTrigger)
         {
             var state = new GamepadState { rightTrigger = holdTrigger ? 1f : 0f };

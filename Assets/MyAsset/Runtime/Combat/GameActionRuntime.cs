@@ -20,6 +20,7 @@ namespace Game.Runtime
             public bool projectile;
             public float multiLockRange;
             public ActionTargetSelection multiLockTargets;
+            public bool avoidOverlappingShots;
             public GroundAttackWarning3D.Lease groundImpactWarning;
             public AttackProfile3D attack3D;
             public float forwardStepEnd;

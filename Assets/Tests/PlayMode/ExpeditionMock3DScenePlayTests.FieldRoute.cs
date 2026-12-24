@@ -456,6 +456,11 @@ namespace Game.Tests.PlayMode
             }
             CollectionAssert.AreEquivalent(enemies.Select(enemy => enemy.Actor), locked,
                 "初期戦術のシスターが視認した奥の3体を同時に追尾弾で狙える");
+            AttackInfo volley = sister.GetComponent<EncounterCombatant3D>().Attack;
+            Assert.Greater(volley.mpCost, 0f);
+            CharacterVitals after = GameManager.Data.GetVitals(sister.Actor.Hash);
+            Assert.Less(after.currentMp, after.maxMp);
+            Assert.GreaterOrEqual(after.currentMp, after.maxMp - volley.mpCost, "複数を狙ってもMPは一詠唱分");
         }
 
         [UnityTest]

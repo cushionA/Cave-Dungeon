@@ -3181,5 +3181,50 @@
       "property": "attack"
     },
     "status": "pending"
+  },
+  {
+    "id": "ph-expedition-guard-cut3-d-asset",
+    "feature": "ExpeditionFieldRoute3D",
+    "type": "ScriptableObject",
+    "description": "東橋の護衛Aの斬撃。ほかの護衛から独立して予備動作と硬直を調整する。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGuardCut3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "East bridge/3D combatants/Enemy vanguard A",
+      "component": "EncounterCombatant3D",
+      "property": "attack"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-guard-cut-motion3-d-asset",
+    "feature": "ExpeditionFieldRoute3D",
+    "type": "ScriptableObject",
+    "description": "東橋の護衛Aの斬撃用モーション。予備0.68秒、判定0.15秒、硬直0.62秒。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGuardCutMotion3D.asset",
+    "target": {
+      "file": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionGuardCut3D.asset",
+      "object": "PLACEHOLDER_ExpeditionGuardCut3D",
+      "component": "AttackInfo",
+      "property": "motion"
+    },
+    "status": "pending"
+  },
+  {
+    "id": "ph-expedition-sister-bolt3-d-asset",
+    "feature": "ExpeditionFieldRoute3D",
+    "type": "ScriptableObject",
+    "description": "東橋で同行するシスター用の追尾弾。1詠唱6MP。戦術とキャラクターの技参照も合わせる。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionSisterBolt3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "Expedition sites/[PLACEHOLDER] Expedition sister",
+      "component": "EncounterCombatant3D",
+      "property": "attack"
+    },
+    "status": "pending"
   }
 ]

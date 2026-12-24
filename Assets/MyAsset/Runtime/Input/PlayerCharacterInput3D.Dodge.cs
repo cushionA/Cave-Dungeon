@@ -17,6 +17,8 @@ namespace Game.Runtime
         private InputDevice _pendingDodgeDevice;
         private ActorRef _pendingDodgeOwner;
         private Vector3 _pendingDodgeDirection;
+        private long _bufferedDodgeSource;
+        private double _bufferedDodgeDeadline;
         private ActorRef _activeDodgeOwner;
         private long _activeDodgeInstance;
         private int _dodgeInputRevision;
@@ -57,6 +59,7 @@ namespace Game.Runtime
 
             _pendingDodgeDevice = button.device;
             _pendingDodgeOwner = owner;
+            _bufferedDodgeSource = 0;
             Vector3 direction = CameraRelativeDirection(_moveInput, GameplayCamera);
             _pendingDodgeDirection = direction == Vector3.zero ? _motor.Facing : direction;
         }
@@ -94,6 +97,8 @@ namespace Game.Runtime
             ActorRef requestedOwner = _pendingDodgeOwner;
             InputDevice device = _pendingDodgeDevice;
             Vector3 direction = _pendingDodgeDirection;
+            long buffered = _bufferedDodgeSource;
+            _bufferedDodgeSource = 0;
             _pendingDodgeOwner = default;
             _pendingDodgeDevice = null;
             if (!requestedOwner.IsValid || device == null || !device.added || runtime == null || !_motor.IsGrounded
@@ -102,6 +107,23 @@ namespace Game.Runtime
             Vector2 planar = new Vector2(direction.x, direction.z);
             int revision = _dodgeInputRevision;
             long attack = _inputAttackExecution == runtime.Execution ? _inputAttackInstance : 0;
+            // 入力した一振りだけを待つ。怯み・別行動・操作の切替後に予約を持ち越さない。
+            bool attacking = runtime.Execution.TryGetInstance(attack, out ActionExecution action)
+                && action.ownerRef == owner;
+            if (buffered != 0 && (!attacking || attack != buffered || Time.fixedTimeAsDouble > _bufferedDodgeDeadline)) { return; }
+            if (attacking && action.phase == AnimationPhase.Active && !action.canCancel)
+            {
+                float remaining = action.definition.activeDuration - action.phaseElapsed;
+                float window = runtime.RecoveryDodgeWindow(action);
+                if (window > 0f && remaining <= window && !GameManager.Data.GetStatusEffects(owner.Hash).BlocksActions)
+                {
+                    if (buffered == 0) { _bufferedDodgeDeadline = Time.fixedTimeAsDouble + remaining + Time.fixedDeltaTime; }
+                    _bufferedDodgeSource = attack;
+                    _pendingDodgeOwner = owner;
+                    _pendingDodgeDevice = device;
+                    return;
+                }
+            }
             if (planar.sqrMagnitude <= 0.0001f || !runtime.TryPlayerDodge3D(owner, planar, attack, out long instance)) { return; }
             if (revision != _dodgeInputRevision || !TryGetDodgeOwner(out ActorRef acceptedOwner) || acceptedOwner != owner)
             {
@@ -129,6 +151,7 @@ namespace Game.Runtime
         private void ClearDodgeInput()
         {
             _dodgeInputRevision++;
+            _bufferedDodgeSource = 0;
             _dodgeButton = null;
             _dodgePressOwner = default;
             _pendingDodgeDevice = null;

@@ -43,6 +43,7 @@ namespace Game.Tests.EditMode
             AttackInfo attack = CreateAttack();
             attack.forwardLightExtraTime = 0.03f;
             attack.sprintLightExtraTime = 0.06f;
+            attack.dodgeBufferBeforeRecovery = 0.12f;
             StatusEffectDefinition effect = attack.statusEffects[0].definition;
             int id = _catalog.Register(attack);
             Assert.IsTrue(_catalog.TryGet(id, out ActionCatalog.Entry entry));
@@ -52,6 +53,7 @@ namespace Game.Tests.EditMode
             attack.inputWindow = 9f;
             attack.forwardLightExtraTime = 0f;
             attack.sprintLightExtraTime = 0f;
+            attack.dodgeBufferBeforeRecovery = 0f;
             attack.actionEffects[0] = new ActionEffect { type = ActionEffectType.Invincible, duration = 99f };
             attack.statusEffects[0] = default;
             effect.duration = 99f;
@@ -65,6 +67,7 @@ namespace Game.Tests.EditMode
             Assert.AreEqual(0.12f, entry.attackSettings.InputWindow);
             Assert.AreEqual(0.03f, entry.attackSettings.ForwardLightExtraTime);
             Assert.AreEqual(0.06f, entry.attackSettings.SprintLightExtraTime);
+            Assert.AreEqual(0.12f, entry.attackSettings.DodgeBufferBeforeRecovery);
             Assert.AreEqual(2f, entry.CreateAttack().motionValue);
             Assert.AreEqual(3f, entry.CreateAttack().statusEffects[0].info.duration);
             Assert.IsTrue(entry.projectile);

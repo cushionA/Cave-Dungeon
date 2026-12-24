@@ -5,6 +5,14 @@ namespace Game.Runtime
 {
     public sealed partial class GameActionRuntime
     {
+        internal float RecoveryDodgeWindow(in ActionExecution action)
+        {
+            if (action.forced || action.released || action.definition.recoveryDuration <= 0f
+                || !_catalog.TryGet(action.definitionId, out ActionCatalog.Entry entry)
+                || entry.variant != ActionVariant.Default || entry.attack3D.shape != AttackShape3D.Melee) { return 0f; }
+            return entry.attackSettings.DodgeBufferBeforeRecovery;
+        }
+
         internal bool TryPlayerDodge3D(ActorRef owner, Vector2 direction, long inputAttack, out long instance)
         {
             instance = 0;
@@ -16,7 +24,8 @@ namespace Game.Runtime
                 bool charging = action.phase == AnimationPhase.Charging && action.holdForCharge;
                 bool casting = action.phase == AnimationPhase.Anticipation
                     && (action.definition.gameplay & ActionGameplayFlags.Cast) != 0;
-                if (charging || casting) { source = action.instanceId; }
+                bool recovering = action.phase == AnimationPhase.Recovery && RecoveryDodgeWindow(action) > 0f;
+                if (charging || casting || recovering) { source = action.instanceId; }
             }
             // 消費や他の行動との競合を検査してから、回避が成立した時だけ入力元の技を中断する。
             return StartBuiltin(owner.Hash, Builtin.Dodge, direction.normalized, out instance, sourceInstanceId: source)

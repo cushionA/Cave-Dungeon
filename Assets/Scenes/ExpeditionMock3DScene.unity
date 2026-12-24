@@ -3197,7 +3197,7 @@ MonoBehaviour:
   characterInfo: {fileID: 11400000, guid: d72c02b48cf1c5445bc1adaa6780a741, type: 2}
   animationController: {fileID: 618301002}
   attackMotions:
-  - attack: {fileID: 11400000, guid: 0f499d332469dacda9f7a0237ee3f600, type: 2}
+  - attack: {fileID: 11400000, guid: 6f1babd91a91456cba5c8d68277a1d84, type: 2}
     motion: {fileID: 11400000, guid: 84411b7aeb02515ea0ff692cf49a4a00, type: 2}
   - attack: {fileID: 11400000, guid: 7295114ea564084dfb3c47f8085f9841, type: 2}
     motion: {fileID: 11400000, guid: b75979f8ec2258929d74cfea684fbef1, type: 2}
@@ -3307,8 +3307,11 @@ MonoBehaviour:
     manualOverrideTimeoutSeconds: 0
   persistentAiId: expedition.sister
   attacks:
-  - {fileID: 11400000, guid: 0f499d332469dacda9f7a0237ee3f600, type: 2}
+  - {fileID: 11400000, guid: 6f1babd91a91456cba5c8d68277a1d84, type: 2}
   - {fileID: 11400000, guid: 7295114ea564084dfb3c47f8085f9841, type: 2}
+  savedAttackReplacements:
+  - previousId: 0f499d332469dacda9f7a0237ee3f600
+    replacement: {fileID: 11400000, guid: 6f1babd91a91456cba5c8d68277a1d84, type: 2}
   followDistance: 1.35
   sightRange: 15
   obstructionLayers:
@@ -15584,7 +15587,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.CharacterActor3D
   attackMotions:
-  - attack: {fileID: 11400000, guid: 6bea593ee0e64657b2ca51cc7de61141, type: 2}
+  - attack: {fileID: 11400000, guid: 9384ca9c48d7403488bf8836645fc6d6, type: 2}
     motion: {fileID: 11400000, guid: b75979f8ec2258929d74cfea684fbef1, type: 2}
   motionCatalog: {fileID: 0}
   flinchPose: {fileID: 7400000, guid: 7b0d536d01b5fc90989312e1b3a48132, type: 2}
@@ -15663,7 +15666,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
-  attack: {fileID: 11400000, guid: 6bea593ee0e64657b2ca51cc7de61141, type: 2}
+  attack: {fileID: 11400000, guid: 9384ca9c48d7403488bf8836645fc6d6, type: 2}
   attackRange: 1.6
   prefersFrontStation: 1
   assignmentPriority: 0
@@ -15785,7 +15788,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
-  attack: {fileID: 11400000, guid: 0f499d332469dacda9f7a0237ee3f600, type: 2}
+  attack: {fileID: 11400000, guid: 6f1babd91a91456cba5c8d68277a1d84, type: 2}
   attackRange: 7.25
   prefersFrontStation: 0
   assignmentPriority: 10
@@ -16769,6 +16772,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
   attack: {fileID: 11400000, guid: e35e01208ee74eed9753521217a7546a, type: 2}
   attackRange: 6.5
+  avoidOverlappingShots: 1
   prefersFrontStation: 0
   assignmentPriority: 10
   squadCommander: {fileID: 0}
@@ -18035,6 +18039,7 @@ MonoBehaviour:
   objective: {fileID: 1445687748}
   sightRange: 18
   sisterSightLimit: 3
+  knightCoverDistance: 1.5
   obstructionLayers:
     serializedVersion: 2
     m_Bits: 64
@@ -22815,6 +22820,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
   attack: {fileID: 11400000, guid: 4aade54ef5bf44eab59eaeefa9c681ce, type: 2}
   attackRange: 6.4
+  avoidOverlappingShots: 1
   prefersFrontStation: 0
   assignmentPriority: 3
   squadCommander: {fileID: 0}
@@ -23324,6 +23330,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
   attack: {fileID: 11400000, guid: 4aade54ef5bf44eab59eaeefa9c681ce, type: 2}
   attackRange: 6.4
+  avoidOverlappingShots: 1
   prefersFrontStation: 0
   assignmentPriority: 3
   squadCommander: {fileID: 0}
@@ -26378,6 +26385,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
   attack: {fileID: 11400000, guid: 4aade54ef5bf44eab59eaeefa9c681ce, type: 2}
   attackRange: 6.4
+  avoidOverlappingShots: 1
   prefersFrontStation: 0
   assignmentPriority: 3
   squadCommander: {fileID: 0}
@@ -26887,6 +26895,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
   attack: {fileID: 11400000, guid: 4aade54ef5bf44eab59eaeefa9c681ce, type: 2}
   attackRange: 6.4
+  avoidOverlappingShots: 1
   prefersFrontStation: 0
   assignmentPriority: 3
   squadCommander: {fileID: 0}
@@ -27859,6 +27868,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
   attack: {fileID: 11400000, guid: 4aade54ef5bf44eab59eaeefa9c681ce, type: 2}
   attackRange: 6.4
+  avoidOverlappingShots: 1
   prefersFrontStation: 0
   assignmentPriority: 3
   squadCommander: {fileID: 0}
@@ -38477,6 +38487,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
   attack: {fileID: 11400000, guid: 4aade54ef5bf44eab59eaeefa9c681ce, type: 2}
   attackRange: 6.4
+  avoidOverlappingShots: 1
   prefersFrontStation: 0
   assignmentPriority: 4
   squadCommander: {fileID: 0}
@@ -50170,6 +50181,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
   attack: {fileID: 11400000, guid: 4aade54ef5bf44eab59eaeefa9c681ce, type: 2}
   attackRange: 6.4
+  avoidOverlappingShots: 1
   prefersFrontStation: 0
   assignmentPriority: 5
   squadCommander: {fileID: 0}

@@ -255,6 +255,9 @@ namespace Game.Runtime
                 };
                 if (capture.multiLockRange > 0f && capture.multiLockTargets.Count == 0)
                 {
+                    capture.avoidOverlappingShots = capture.attack3D.shape == AttackShape3D.Projectile
+                        && owner.TryGetComponent(out EncounterCombatant3D member) && member.isActiveAndEnabled
+                        && member.AvoidOverlappingShots;
                     capture.multiLockTargets = _spatialTargeting.SelectForAI(owner, current.targetRef,
                         capture.attack3D, capture.multiLockRange);
                 }
@@ -534,6 +537,7 @@ namespace Game.Runtime
                     context, default, combat.explosiveContact3D, multiLock: true, targetLost: true);
                 return;
             }
+            ActionTargetSelection firstContacts = default;
             for (int i = 0; i < combat.multiLockTargets.Count; i++)
             {
                 if (owner == null || owner.Actor != context.Owner) { break; }
@@ -542,6 +546,13 @@ namespace Game.Runtime
                     combat.multiLockRange, requireSight: current.selectedTargets.Count > 0, out Vector3 position))
                 {
                     continue;
+                }
+                if (combat.avoidOverlappingShots && combat.multiLockTargets.Count > 1)
+                {
+                    // 発射時の実弾と同じ太さ・遮蔽・陣営で先に当たる身体を調べる。照準先は変えない。
+                    ActorRef first = manager.FirstActorOnShot(scene.GetPhysicsScene(), origin, position,
+                        combat.attack3D, context, target, combat.multiLockRange);
+                    if (first.IsValid && !firstContacts.TryAdd(first)) { continue; }
                 }
                 Vector3 offset = position - origin;
                 manager.SpawnSpread(scene, origin, offset.sqrMagnitude > 0f ? offset.normalized : forward,

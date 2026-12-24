@@ -350,6 +350,15 @@ namespace Game.Runtime
             }
         }
 
+        internal bool HasDirectSight(ActorRef observer, ActorRef target, float sightRange, LayerMask obstructionLayers)
+        {
+            if (!_participants.TryGetValue(observer, out Participant viewer)
+                || !_participants.TryGetValue(target, out Participant subject) || !CanReport(viewer, subject)) { return false; }
+            Vector3 offset = subject.bodyCenter - viewer.bodyCenter;
+            return PerceptionLogic.IsSightCandidate(viewer.perception, sightRange, viewer.forward, offset)
+                && HasLineOfSight(viewer, subject, offset, obstructionLayers);
+        }
+
         private bool HasLineOfSight(in Participant observer, in Participant target, Vector3 offset, LayerMask obstructionLayers)
         {
             float distance = offset.magnitude;

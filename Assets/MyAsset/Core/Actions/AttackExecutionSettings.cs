@@ -9,6 +9,7 @@ namespace Game.Core
         public float InputWindow { get; }
         public float ForwardLightExtraTime { get; }
         public float SprintLightExtraTime { get; }
+        public float DodgeBufferBeforeRecovery { get; }
         public float AirHangDuration { get; }
         public float AirHangGravityScale { get; }
         public float AerialMoveSpeedDefault { get; }
@@ -28,6 +29,7 @@ namespace Game.Core
             InputWindow = source.inputWindow;
             ForwardLightExtraTime = source.forwardLightExtraTime;
             SprintLightExtraTime = source.sprintLightExtraTime;
+            DodgeBufferBeforeRecovery = source.dodgeBufferBeforeRecovery;
             AirHangDuration = source.airHangDuration;
             AirHangGravityScale = source.airHangGravityScale;
             AerialMoveSpeedDefault = source.aerialMoveSpeedDefault;

@@ -65,6 +65,7 @@
 
 ### experiments/
 
+- [2026-12-24 東橋の試遊記録 06　シスターのMP、射線と反撃、弱攻撃からの回避](experiments/2026-12-24_expedition-tempo.md)
 - [2026-12-24 東橋の試遊記録 05　弱初段の踏み込み、隊長の追尾弾、折り返し](experiments/2026-12-24_expedition-step.md)
 - [2026-12-24 東橋の試遊記録 04　走って詰めた最初の一振りと弾の回避](experiments/2026-12-24_expedition-approach.md)
 - [2026-12-24 東橋の試遊記録　剣の初撃とダッシュ時の間合い](experiments/2026-12-24_expedition-melee-reach.md)

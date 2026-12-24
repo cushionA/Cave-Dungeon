@@ -69,6 +69,8 @@ namespace Game.Runtime
         [SerializeField, Min(0.1f)] private float sightRange = 16f;
         [SerializeField, Range(1, ActionTargetSelection.MaxTargets), Tooltip("シスターが一度に目視して報告する敵の上限。近くて射線の通る相手から選ぶ。")]
         private int sisterSightLimit = 1;
+        [SerializeField, Min(0), Tooltip("騎士とシスターがともに敵の射程内にいるとき、騎士を優先する距離差（m）。0で無効。")]
+        private float knightCoverDistance;
         [SerializeField] private LayerMask obstructionLayers = Physics.DefaultRaycastLayers;
         internal LayerMask ObstructionLayers => obstructionLayers;
         [SerializeField, Min(1)] private int defendersPerOrder = 1;
@@ -788,6 +790,20 @@ namespace Game.Runtime
             }
 
             bool hasSighting = _observation.TryChooseSighting(owner, default, out EncounterSighting3D sighting);
+            if (hasSighting && order == null && knightCoverDistance > 0f && faction == CharacterBelong.Enemy
+                && alliedCommander != null && sighting.Target == alliedCommander.Actor
+                && CurrentKnight is { } defender && _observation.TryChooseSighting(owner, defender.Actor, out EncounterSighting3D cover)
+                && TargetAtReport(cover))
+            {
+                // いま見えている騎士だけが引き受ける。遠い騎士や過去の目撃情報を追わせない。
+                Vector3 feet = actor.Motor.FeetPosition;
+                float reach = Mathf.Min(member.AttackRange, (sighting.Position - feet).magnitude + knightCoverDistance);
+                if ((cover.Position - feet).sqrMagnitude <= reach * reach
+                    && _observation.HasDirectSight(owner, defender.Actor, sightRange, obstructionLayers))
+                {
+                    sighting = cover;
+                }
+            }
             if (hasSighting && order == null && _observation.HasStun && member.Attack != null
                 && !member.PrefersFrontStation && member.Home == null && actor.Motor.IsGrounded)
             {
@@ -914,7 +930,8 @@ namespace Game.Runtime
             Vector3 move = Vector3.zero;
             bool jumpPressed = false;
             bool olderReport = hasSighting && sighting.ObservationTick < _observation.Tick;
-            if (canAttack && hasSighting && member.Attack != null && actor.Motor.IsGrounded && !actor.Motor.IsGuarding)
+            if (canAttack && hasSighting && member.Attack != null && actor.Motor.IsGrounded && !actor.Motor.IsGuarding
+                && (!shouldFollowKnight || GameManager.Data.GetResources(owner.Hash).currentMp >= member.Attack.mpCost))
             {
                 Vector3 offset = sighting.Position - actor.Motor.FeetPosition;
                 if (offset.sqrMagnitude <= member.AttackRange * member.AttackRange && TargetAtReport(sighting))

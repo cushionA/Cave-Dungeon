@@ -147,6 +147,10 @@ namespace Game.Core
         [MinValue(0)] public float sprintLightExtraTime;
 
         [TitleGroup("コンボ")]
+        [Tooltip("地上攻撃の復帰を回避で中断できるようにし、判定終了の何秒前から短押しを予約するか指定。0なら両方無効。")]
+        [MinValue(0)] public float dodgeBufferBeforeRecovery;
+
+        [TitleGroup("コンボ")]
         [Range(0f, 100f)]
         public float justGuardResistance;
 

@@ -29,6 +29,10 @@ Section: 1 — MVP
 
 ## 3D飛翔体と反射盾の表示
 
+東橋の射手は `EncounterCombatant3D.avoidOverlappingShots` を有効にする。AIが複数を狙うとき、発射直前に主標的側から順に [ProjectileManager3D.FirstActorOnShot](../../Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs) で初回接触を予測する。実弾と同じ球の掃引、身体、陣営、世代、障害物の判定を使い、同じ身体に届く2発目以降を控える。手前の第三者も判定に含め、ロック先は変更しない。
+
+この制限は一度の発射内での直線予測に限る。移動、追尾、反射で発射後に射線が変われば同じ相手にも当たる。複数の射手、プレイヤーの手動指定、シスターの複数ロック、着弾時のダメージ処理には適用しない。
+
 通常の追尾弾でも [攻撃設定](../../Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs) の `projectileInfo.homingAcceleration` を発射時の弾に渡す。0なら一定、負なら飛行時間に応じて旋回が弱まる。強度が尽きると直進する。[東橋の隊長の弾](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCaptainBolt3D.asset) は初期強度6、毎秒−8。飛び始めて0.75秒で追尾が終わる。通常射手とシスターの弾は個別の設定を保つ。
 
 共有固定tickは、移動後の空間表を採取し、状態異常と行動を進めてから飛翔体を処理する。継続攻撃が物理を同期し、その後に被弾・起爆・床予告の終了がなければ、飛翔体は同じtick内の同期結果を使う。それらの通知で遮蔽物を動かせるため、通知後に次の物理判定を行う段では再同期する。シスターと遭遇の固定更新は、共有処理より前に射線と移動を確かめるため、それぞれの観測時点で同期する。照準・発射の再検査や、転移・出撃のように呼び出し時刻が独立した操作は、その直前に同期する。 [固定tickの順序](../../Assets/MyAsset/Core/GameManager/SimulationTickRunner.cs)・[継続攻撃](../../Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialRepeat.cs)

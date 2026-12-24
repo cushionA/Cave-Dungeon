@@ -462,6 +462,7 @@ namespace Game.Runtime
                 || !NonNegative(attack.divingLandingRecoveryDuration)
                 || !Finite(GameConstants.k_GravityScale * attack.divingGravityMultiplier)
                 || !NonNegative(attack.forwardLightExtraTime) || !NonNegative(attack.sprintLightExtraTime)
+                || !NonNegative(attack.dodgeBufferBeforeRecovery)
                 || !Finite(attack.movement.speed * (attack.movement.duration
                     + Math.Max(attack.forwardLightExtraTime, attack.sprintLightExtraTime)))
                 || !Finite(attack.aerialMoveDirection.x) || !Finite(attack.aerialMoveDirection.y)
