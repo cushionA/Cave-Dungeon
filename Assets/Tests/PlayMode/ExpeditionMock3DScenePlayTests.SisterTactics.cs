@@ -12,22 +12,22 @@ namespace Game.Tests.PlayMode
     public sealed partial class ExpeditionMock3DScenePlayTests
     {
         [UnityTest]
-        public IEnumerator BridgeSister_UneditedReturnsToPostAndFollowsTheShieldHit()
+        public IEnumerator BridgeSister_UneditedEscortsKnightAndFollowsTheShieldHit()
         {
             yield return LoadMock();
             var knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
             var combat = Find<EncounterCombat3D>("East bridge battle");
             var sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
             var shield = Find<CharacterActor3D>("Shield ally A");
+            shield.gameObject.SetActive(true);
             var enemy = Find<CharacterActor3D>("Enemy vanguard A");
             Assert.IsFalse(GameManager.CompanionAISettings.TryGetConfirmed("expedition.sister", out _));
             yield return EnterSisterBattle(knight, combat, sister);
 
-            var post = Find<Transform>("Sister post");
-            float distance = Vector3.Distance(sister.Motor.FeetPosition, post.position);
-            for (int i = 0; i < 15; i++) { yield return new WaitForFixedUpdate(); }
-            Assert.Less(Vector3.Distance(sister.Motor.FeetPosition, post.position), distance - 0.5f,
-                "未編集なら、入口に留まる騎士を離れて隊列の持ち場へ進む");
+            yield return WalkNear(knight, new Vector3(17f, 0, -10.33f));
+            for (int i = 0; i < 50; i++) { yield return new WaitForFixedUpdate(); }
+            Assert.Less(Vector3.Distance(sister.Motor.FeetPosition, knight.Motor.FeetPosition), 3f,
+                "戦術が未編集のときは、接敵するまで騎士に同行する");
 
             ArrangeBridgeAttacks(combat, shield, sister, enemy, 4f);
             // 攻撃枠が空いていても、先行役が動けない間は追撃しない。
@@ -76,6 +76,7 @@ namespace Game.Tests.PlayMode
             var combat = Find<EncounterCombat3D>("East bridge battle");
             var sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
             var shield = Find<CharacterActor3D>("Shield ally A");
+            shield.gameObject.SetActive(true);
             var enemy = Find<CharacterActor3D>("Enemy vanguard A");
             yield return EnterSisterBattle(knight, combat, sister);
             ArrangeBridgeAttacks(combat, shield, sister, enemy, 7f);

@@ -6250,14 +6250,14 @@
         "Assets/Tests/EditMode/PerceptionLogicTests.cs",
         "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs"
       ],
-      "notes": "#332。CharacterInfo の知覚（視野距離・視野角・聴覚距離）。0の項目は従来の共通設定に従い、既存の個体の動きは変わらない。視野距離か聴覚距離を設定した個体は、遭遇の観測tickで自分から相手を探し、見えた（距離・視野角・射線）か聞こえた（移動中・攻撃中の相手が聴覚距離内、遮蔽物は無視）相手を接触と同じ報告として陣営で共有する。範囲外の相手は未観測のまま。シスターは視野距離と視野角を遭遇の目撃と探索の視認に使い、聞こえた相手は見えたことにせず報告だけ残す。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 22件、PlayMode.IbQaouVV 14件成功。個体の視野角と距離、壁越しの足音、複数の目撃者からの報告を確認。\nUnity 6000.7.0f1（Linux、73759c7）#395 個別に視野8m、90度を設定。背後では静止し、正面の騎士に接近。壁越しに歩行・攻撃を聴覚で捉え、静止時は検出しない。\n#414 Windows / Unity 6000.7.0f1。聴覚由来の同一対象を次の観測でシスターの目撃へ更新。個別知覚を持つ敵10体のLookをProfilerRecorderで計測。",
+      "notes": "#332。CharacterInfo の知覚（視野距離・視野角・聴覚距離）。0の項目は従来の共通設定に従い、既存の個体の動きは変わらない。視野距離か聴覚距離を設定した個体は、遭遇の観測tickで自分から相手を探し、見えた（距離・視野角・射線）か聞こえた（移動中・攻撃中の相手が聴覚距離内、遮蔽物は無視）相手を接触と同じ報告として陣営で共有する。範囲外の相手は未観測のまま。シスターは視野距離と視野角を遭遇の目撃と探索の視認に使い、聞こえた相手は見えたことにせず報告だけ残す。\nUnity 6000.7.0f1（Linux）で登録テストを再確認。EditMode.EnpuPmbF 22件、PlayMode.IbQaouVV 14件成功。個体の視野角と距離、壁越しの足音、複数の目撃者からの報告を確認。\nUnity 6000.7.0f1（Linux、73759c7）#395 個別に視野8m、90度を設定。背後では静止し、正面の騎士に接近。壁越しに歩行・攻撃を聴覚で捉え、静止時は検出しない。\n#414 Windows / Unity 6000.7.0f1。聴覚由来の同一対象を次の観測でシスターの目撃へ更新。個別知覚を持つ敵10体のLookをProfilerRecorderで計測。\nシスターの同時視認は既定1体、東橋3体。近くから射線を確認し、遮蔽物の裏の候補は枠を使わない。目視だけの対象を見失うと次の観測で報告から外れる。",
       "verification_hashes": {
         "Assets/MyAsset/Core/AI/Core/PerceptionLogic.cs": "c717322de855f688e113c10ab200916654c8512e661c52825b6a0b5bb5e88736",
         "Assets/MyAsset/Core/ScriptableObjects/CharacterInfo.cs": "2cc38b13c6a804d67f9e8ff62212398dd112cecf26bb36be376c747e45f35d90",
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "90c2294bbc9ca1eebc675d7628b3d274c24c68dc1ef4ac3da9f1bd175bcba581",
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "fdaad14ba7ff20410220378573701a5601a84ddf48e9c5f6717afeb68d250570",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "7c10e7fe468f7f7203809a8bb07b1278b6032090fc1875e3ac1d05991b750b7c",
         "Assets/Tests/EditMode/PerceptionLogicTests.cs": "ad9fb9ac8d8e5c23c918f7f7a485d2d045ded5b5b80ad09c50fcb4c385f8bdf4",
-        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "229aef00002654f19f5d2597e6ecffbb646439cd2527410438e299a22b0e38c6"
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "ca7b03195c3c8e7e45072a21bade75e2c20108ca6ff2b89fc266c546a1d40c71"
       }
     }
   },
@@ -23201,7 +23201,7 @@
         },
         {
           "file": "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs",
-          "symbol": "EncounterCombat3D.TryIssue",
+          "symbol": "EncounterCombat3D.TryIssue / sisterSightLimit",
           "kind": "call"
         },
         {
@@ -23274,16 +23274,17 @@
         "Assets/Tests/PlayMode/PlayerInteractionInput3DPlayTests.cs",
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs",
         "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Wayfinding.cs"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Wayfinding.cs",
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。入口から採掘場、橋、番人、洞穴を結ぶ操作と区画遷移、カメラ、地図、号令、照準切替を検証。操作の試験には仮想デバイスを使用。",
+      "notes": "Unity 6000.7.0f1、Linux。入口から採掘場、橋、番人、洞穴を結ぶ操作と区画遷移、カメラ、地図、号令、照準切替を検証。操作の試験には仮想デバイスを使用。 東橋は40 × 64 m、橋幅9.6 m。手前は各経路に見張り1体、奥は隊長と護衛2体。中央の橋上で待機しても被弾せず、奥の3体にはシスターが追尾弾を同時に撃てる。全軍を動かす接触と撤退の試験も維持。",
       "verification_hashes": {
         "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeAllyInfo3D.asset": "c5e63d63dfcca5f37b147d4a3375ccfa5a222dea4665a38f42bb045f981791eb",
         "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeGunnerInfo3D.asset": "d876338ddbbf6449c789c9ff8da5766f79569cd3600e5a596223b353f9768b40",
         "Assets/MyAsset/Data/FieldRoute/PLACEHOLDER_BridgeInfantryInfo3D.asset": "c34b0f03b4aea765d820d4e19384354572269382a57999f771d8ad35f0d29298",
         "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionQuestDialogue3D.asset": "a7cf13eb3ea9ed045c6ae98e1053ce03f9c40070153b763cc7faf3f36decc29b",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "bded6947a8cbbe122fda029915d0873b57102cb435fe7eb123fd5f83b0781a32",
-        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "a3c6959d40f3b594969a4b952c96644a52e394ed7070565633d5110368971d56",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "ec33a6f1eb6455e9dd8a03c1c7fd35d1f6d99a4147458cb4ea076c00770a0fca",
+        "Assets/MyAsset/Runtime/AI/EncounterObservation3D.cs": "7c10e7fe468f7f7203809a8bb07b1278b6032090fc1875e3ac1d05991b750b7c",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.FieldOrders.cs": "857df57ede7458ee1f1b0723b32ee2d7861eb09567704c9d72a43ffc6228cd26",
         "Assets/MyAsset/Runtime/AI/ExpeditionSummonDeployment3D.cs": "115deb471e6ac25497a36ecf7041e3d439aa6e09db50a0a807ddd7401e88f8d0",
         "Assets/MyAsset/Runtime/AI/OrdinaryEnemySpawner3D.cs": "056c7e69764dad1b9d0bc0352e67b19ad475ca7dcb8ecbbd150ff1ccf9dac1d9",
@@ -23304,16 +23305,17 @@
         "Assets/MyAsset/Runtime/World/ExpeditionFlagState3D.cs": "e2219d8107717bf053bf3215c6a6b1b6c35a0fa8b16e6d21dc7f0ad2428bb7fc",
         "Assets/MyAsset/Runtime/World/Lever3D.cs": "e690dc64043efdce8a75552c0c3adf622aa37967d60722ef7b70d431faf7f756",
         "Assets/Scenes/ExpeditionEchoGrotto3D.unity": "9886f830f8bf2ad8dadbbd341bd48c1f4a0c50b3f1eb62795e3bceba44e487fa",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "734b0b94246b98ed74627df523f46d78d6c2319909a2a722f74c01a7a6de4f64",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "68a43376a4a44646d0a73f20eb2660ac5c59acde883c4bff8eac88bd6b590e92",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Addressables.cs": "57d68fc085cdbf237634832d421aa8cfd762d36bc7f042e7d14a1c88243a7f00",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs": "f867ba2c571fd94cc8e07c4f8b55adb69e07e9898a4ba371918d439d43b6bf08",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs": "94522c3fa5f14c61537f6a05e694c9c519a520a3f4e6240ce73deba9b4255279",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.KeyItemAcquisition.cs": "d02ab1b56e1918151865f4ab4ee034c09829f0b5a8a6114a2634bbdb71fa7971",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "54e9210ff76f3f68da9368f8af44ffaa363ccdaba15b8b9c9670029e54a3c432",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Wayfinding.cs": "483b4b52f1976018b15a1c750922a89b6875cea7af292e0d295e2baa9789a337",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.cs": "c8625b8c263c83854b8063e9bca7a857db325abbbfa62ed90699328dacfbfb20",
         "Assets/Tests/PlayMode/GroupBattle3DScenePlayTests.cs": "652046b8442767d412b7e627460b4022236565a297f51c3e711598582893cbf2",
         "Assets/Tests/PlayMode/PlayerInteractionInput3DPlayTests.cs": "7b5e4bcb2b7e241957db3863e946c2ad60b299cb79675c937a93838bd5281510",
-        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "54e5ce1abed721515c338e487458e5b6275b9d8ea7b144f8cb2a551294bf5d6f"
+        "Assets/Tests/PlayMode/PlayerMultiLockInput3DPlayTests.cs": "54e5ce1abed721515c338e487458e5b6275b9d8ea7b144f8cb2a551294bf5d6f",
+        "Assets/Tests/PlayMode/EncounterObservation3DPlayTests.cs": "ca7b03195c3c8e7e45072a21bade75e2c20108ca6ff2b89fc266c546a1d40c71"
       }
     }
   },
@@ -23420,11 +23422,11 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterTactics.cs"
       ],
-      "notes": "Unity 6000.7.0f1 で確認。東橋で未編集の持ち場、盾兵の後の追撃、攻撃枠待ち、号令解除、保存と再開、撤退と勝利後の戦術復帰を確認。遭遇中の回避、スタミナ不足、遮蔽と射程、起爆制限も検査。",
+      "notes": "Unity 6000.7.0f1 で確認。東橋で初期戦術の騎士への同行、奥の3体への追尾弾の同時ロック、盾兵の後の追撃、攻撃枠待ち、号令解除、保存と再開、撤退と勝利後の戦術復帰を確認。遭遇中の回避、スタミナ不足、遮蔽と射程、起爆制限も検査。",
       "verification_hashes": {
         "Assets/MyAsset/Runtime/AI/CompanionController3D.cs": "2709e71edecbb52543a1dad0964e46bdd5f235781cf1f41c28f5e35d46d631b1",
         "Assets/MyAsset/Runtime/AI/CompanionTactics3D.cs": "170b5b2a1449026aebd4da6a1675087bb5a7baaa3c0275831b6488a2fe6d8e6b",
-        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "9336d2313342fd33b4b315aa3a9740ab0e7ead21683647606cedc79c0573ffb5",
+        "Assets/MyAsset/Runtime/AI/EncounterCombat3D.cs": "ec33a6f1eb6455e9dd8a03c1c7fd35d1f6d99a4147458cb4ea076c00770a0fca",
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.cs": "c918a751cb3bcd4691084f8d62fac195bedfbf4899319046234b63e143f5eaf1",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "130ff0b6af1823fd150bf434f54bc80705308614021069997c9f2364d64fedbe",
         "Assets/MyAsset/Runtime/Combat/MultiLockTargeting3D.cs": "9fd8482ff29b605e96d77a4d8278e11a0c275e40afe65a682ee3a4bb4a724118",
@@ -23432,8 +23434,8 @@
         "Assets/Tests/PlayMode/CompanionController3DPlayTests.cs": "197d64002618249c160d499e32d4b869755c9d0b47aeb7dbe79a60860367bd0d",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.Levers.cs": "8dea399580b9ca691e59c508b2d8756f86ef5f23814fef267e3dba61e65258fb",
         "Assets/Tests/PlayMode/EncounterCombat3DPlayTests.cs": "f47f60d441dd5fc86722f83c938de47522bd622847f6401b24000c11cb0e9068",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs": "b0e0b39cdd918e3ce974e254b1a0826a844f8b0943e9f72dc72a05a214add828",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterTactics.cs": "56f75ec581f55fbd7dc57ebd0539439e35a652a2d798bef4947223fb0c0943db"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs": "94522c3fa5f14c61537f6a05e694c9c519a520a3f4e6240ce73deba9b4255279",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.SisterTactics.cs": "b2c2231e44ac8829967b690ea75711f85fc95d932d5598dcc9a9e575cc33a35a"
       }
     }
   },
@@ -23962,7 +23964,7 @@
       "tests": [
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Bridge.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。東橋の近接・射撃の予備動作と被弾をモデル上で確認。近接20体、射撃8体のガード削りの違いは BridgeGuard で検証。",
+      "notes": "Unity 6000.7.0f1、Linux。東橋の近接・射撃の予備動作と被弾をモデル上で確認。休止中の部隊も含む近接20体、射撃8体のガード削りの違いは BridgeGuard で検証。",
       "verification_hashes": {
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_BoltMotion.asset": "ad95007027995e212c430f0d5fff7d29ae4325770e1c08d2908c6cd3aedb1300",
         "Assets/Animations/ExpeditionMock3D/PLACEHOLDER_ExpeditionBody3D_SwordMotion.asset": "74b2dacfc0e7f6002d9709027320409f9a3dbdb12b19309917f0df895d6a4482",
@@ -23972,7 +23974,7 @@
         "Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs": "26d78df2a103769f6bb9dc01e0cd4816d6667bf3e817e1abf1b38dc5ecc641f5",
         "Assets/MyAsset/Runtime/Character/CharacterActor3D.ActionMotions.cs": "d8b801faf5261a21c705c58dd4441d32c774262408a8b34aed37de3cd31e3e4c",
         "Assets/MyAsset/Runtime/Combat/GameActionRuntime.cs": "9290995fcd02bf349325b610bd91544b35deb1ffbd32d6b9d50ebb978bc7faef",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "734b0b94246b98ed74627df523f46d78d6c2319909a2a722f74c01a7a6de4f64",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "68a43376a4a44646d0a73f20eb2660ac5c59acde883c4bff8eac88bd6b590e92",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Bridge.cs": "89ec0e36424fba26cfc77087666c66ac8e96da5207d4eeeaca9cab60f55f517c"
       }
     }
@@ -24148,6 +24150,11 @@
           "kind": "read"
         },
         {
+          "file": "Assets/MyAsset/Editor/MineKitImporter.Halls.cs",
+          "symbol": "MineKitImporter.Builder.Halls",
+          "kind": "call"
+        },
+        {
           "file": "Assets/MyAsset/Runtime/Camera/CameraFollow3D.cs",
           "symbol": "CameraFollow3D.LateUpdate",
           "kind": "call"
@@ -24173,17 +24180,18 @@
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。鍵、台、訓練の解放と撤退、長押し中の対象、入力機器の変更、騎士STとシスターMP、ミニマップ、通路の両壁と金庫扉の視点、区画床を検査。",
+      "notes": "Unity 6000.7.0f1、Linux。鍵、台、訓練の解放と撤退、長押し中の対象、入力機器の変更、騎士STとシスターMP、ミニマップ、通路の両壁と金庫扉の視点、区画床を検査。 東橋の拡張に合わせてアーチ、柱と旗、外周の岩、地図の区画を更新。",
       "verification_hashes": {
-        "Assets/MyAsset/Editor/MineKitImporter.cs": "2a4dc3826a8c151b2aabb1da41fb4ed56a63d4b056f5d276911f5c8a79b0c50a",
+        "Assets/MyAsset/Editor/MineKitImporter.cs": "6369e12ef6dab704c600bc7458d9dc162d91e4166b59adc1be08ece62e8ddd93",
         "Assets/MyAsset/Runtime/Camera/CameraFollow3D.cs": "1f8e6cd9c33bc258b98672cc143c667918044103a6bc7bebe7d0523be86f758c",
         "Assets/MyAsset/Runtime/Character/NpcInteraction3D.cs": "f7f0d2d016bbfd37e26da4c044fa53bbcafe45547911867503bc44f08965a0ea",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Interaction.cs": "6a54dd0660831ae40464d8e975fb3b93b7ef9a946f0cc8778b8165158a858b53",
         "Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs": "4b33dcb1b2c0da382dd894df4e6c3ead539c44ed6f2ca3f34fe0b9afb053496e",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "734b0b94246b98ed74627df523f46d78d6c2319909a2a722f74c01a7a6de4f64",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs": "f867ba2c571fd94cc8e07c4f8b55adb69e07e9898a4ba371918d439d43b6bf08",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "68a43376a4a44646d0a73f20eb2660ac5c59acde883c4bff8eac88bd6b590e92",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.FieldRoute.cs": "94522c3fa5f14c61537f6a05e694c9c519a520a3f4e6240ce73deba9b4255279",
         "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.NavigationHud.cs": "54e9210ff76f3f68da9368f8af44ffaa363ccdaba15b8b9c9670029e54a3c432",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Wayfinding.cs": "483b4b52f1976018b15a1c750922a89b6875cea7af292e0d295e2baa9789a337"
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.Wayfinding.cs": "483b4b52f1976018b15a1c750922a89b6875cea7af292e0d295e2baa9789a337",
+        "Assets/MyAsset/Editor/MineKitImporter.Halls.cs": "202a34489913a75d04f54024204a550d34796a66289b900adbab70ed3ef27e8a"
       }
     }
   },
@@ -24317,7 +24325,7 @@
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.Catalyst.cs",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Catalyst.cs"
       ],
-      "notes": "Unity 6000.7.0f1、Linux。火走りと弱強派生、三連火矢、鉄盾と試作盾、両手持ち、成長効果と東橋の受け値を検証。 持ち方別の技では騎士の剣と熾火のコアを両手で使い、三段目の火断ちと初段への復帰、熾火の崩しの溜め中の静止と解放後の一撃、踏み込み0.6 m、スタミナ消費30、ガード・アーマー削り各36を検証。 装備・コア・持ち方の選択結果を独立した武器スキル入力から検証した。触媒剣と試作盾でも両手持ちにすると武器技に戻り、残り火のコアで火走りに変わる。",
+      "notes": "Unity 6000.7.0f1、Linux。火走りと弱強派生、三連火矢、鉄盾と試作盾、両手持ち、成長効果と東橋の全部隊を有効にした状態での受け値を検証。 持ち方別の技では騎士の剣と熾火のコアを両手で使い、三段目の火断ちと初段への復帰、熾火の崩しの溜め中の静止と解放後の一撃、踏み込み0.6 m、スタミナ消費30、ガード・アーマー削り各36を検証。 装備・コア・持ち方の選択結果を独立した武器スキル入力から検証した。触媒剣と試作盾でも両手持ちにすると武器技に戻り、残り火のコアで火走りに変わる。",
       "verification_hashes": {
         "Assets/InputSystem_Actions.inputactions": "3a63bae984aa5efd16cf7ba96751ac534467ce78d4b258cb241522c1d52fcb84",
         "Assets/MyAsset/Core/ScriptableObjects/EquipmentDefinition.cs": "186ae668dbdbf5cceb7cf38cf3d8542dc7e63f09566ab56c9d81ab7fe2c19190",
@@ -24328,7 +24336,7 @@
         "Assets/MyAsset/Runtime/Combat/Projectile/ProjectileManager3D.cs": "a5641b5765d9201ec1161f46d1671eb98f94679f39e645b6796a8a17ec8a3566",
         "Assets/MyAsset/Runtime/Input/PlayerCharacterInput3D.Combo.cs": "6214b249f9a3c927ead28d6453827fde729a1cfa41ce444cf430cd3558d1df5c",
         "Assets/MyAsset/Runtime/UI/ExpeditionEquipmentDescription.cs": "5cb05db342a0fbe15f7f34ae7a6f6efc33c63b047ecb4d227c2f458575af902e",
-        "Assets/Scenes/ExpeditionMock3DScene.unity": "ecd287cc20bb3f2666bb796e3dc3e7436ccd0ef747b4a1fc74552ceb3947a6cf",
+        "Assets/Scenes/ExpeditionMock3DScene.unity": "68a43376a4a44646d0a73f20eb2660ac5c59acde883c4bff8eac88bd6b590e92",
         "Assets/Tests/EditMode/CatalystScalingTests.cs": "3eb5996838d709db812d64a5de03ab83ea700fca575e78a26c1e4269610228d6",
         "Assets/Tests/EditMode/ExpeditionCombatControlsTests.cs": "d863248b12cbb5aa1ba11f6e6d33bf213d34ee7f9fbc9a562f1457763dcc4144",
         "Assets/Tests/EditMode/WeaponGripActionTests.cs": "ae3da51a93c7c1c04f4a499fea93b83e4cc5b434e1d2988dce17b1944340de4e",
@@ -24337,7 +24345,7 @@
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Ember.cs": "b88adceb57d72c077f1501d36e7c0c9ecadc2fca211108424b067e107b40e74c",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.GripMoves.cs": "52b3df4a3ae801f908dce90538cc0623688191b3883069d759a0fa8603ddce96",
         "Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Loot.cs": "1470eac5523428d0b2a889c1b6aaa9b8c10591c684e17419fc374667e8359733",
-        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BridgeGuard.cs": "f3cd357b4858ef5e92026b2829f2bbc14954630fedc557b5823234855c301d30",
+        "Assets/Tests/PlayMode/ExpeditionMock3DScenePlayTests.BridgeGuard.cs": "e9696652acc2e0aa03072cc166fbc971789922c10d76a9d933e6d4909e96f9b8",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.Catalyst.cs": "e9c23995a94451d054241e1b82e8fbf1979b130dbcd768a1953e3721c55de727",
         "Assets/Tests/PlayMode/PlayerCombatLoadout3DPlayTests.cs": "2f9ea6454f013f52f453264dfa079d4e3f9cbc780838a46d37a3cb457b1824d7"
       }

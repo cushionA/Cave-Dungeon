@@ -155,7 +155,7 @@ public class AttackMover
 
 通常の弱攻撃は騎士から見て左へ払い、二段目で右へ切り返し、三段目で頭上から前へ振り下ろす。強攻撃は溜めの間、右肩の外に剣を引いたまま保ち、解放時に左へ大きく振る。残り火・熾火のコアを装着した剣は初段を替え、二段目以降は通常の剣と共通。踏み込み斬りは弱三段、火断ちは強の表示を使う。各技の攻撃範囲、威力、削り、消費や踏み込みは技の定義が決める。[剣先の位置と復帰の試験](../../Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.SwordPoses.cs) では騎士の座標系で軌道を確認する。
 
-東橋の敵28体は [身体ごとの技と被弾姿勢](../../Assets/MyAsset/Runtime/Character/CharacterActor3D.ActionMotions.cs) を持つ。[表示制御](../../Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs) が予備動作・判定中・復帰の進み具合に合わせて近接と射撃の構えを再生する。`Visual/Body` の回転で子のメッシュを動かす。移動や当たり判定は本体が受け持ち、射出口は `Visual/ShotAnchor` に残す。赤い攻撃予告とHUDは独立して表示する。[橋の確認試験](../../Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Bridge.cs) は全28体の表示構造を調べ、近接と射撃から1体ずつ選んで構え、打撃または発射、復帰、怯みを確認する。
+東橋の敵は検証用の待機兵も含む28体すべてが [身体ごとの技と被弾姿勢](../../Assets/MyAsset/Runtime/Character/CharacterActor3D.ActionMotions.cs) を持つ。[表示制御](../../Assets/MyAsset/Runtime/Animation/CharacterAnimationController.cs) が予備動作・判定中・復帰の進み具合に合わせて近接と射撃の構えを再生する。`Visual/Body` の回転で子のメッシュを動かす。移動や当たり判定は本体が受け持ち、射出口は `Visual/ShotAnchor` に残す。赤い攻撃予告とHUDは独立して表示する。[橋の確認試験](../../Assets/Tests/PlayMode/ExpeditionActionAnimationMockPlayTests.Bridge.cs) は全28体の表示構造を調べ、近接と射撃から1体ずつ選んで構え、打撃または発射、復帰、怯みを確認する。
 
 ## スキル実行
 ```

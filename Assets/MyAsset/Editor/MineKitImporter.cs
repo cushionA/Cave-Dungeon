@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Game.Editor
 {
     // メッシュはインポート時に組み立て、シーンから通常のアセットとして共有する。
-    [ScriptedImporter(1, "minekit")]
+    [ScriptedImporter(3, "minekit")]
     public sealed partial class MineKitImporter : ScriptedImporter
     {
         [Serializable]

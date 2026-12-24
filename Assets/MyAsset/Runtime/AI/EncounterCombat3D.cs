@@ -67,6 +67,8 @@ namespace Game.Runtime
         [SerializeField] private EncounterCombatant3D[] initialCombatants;
         [SerializeField] private EncounterSession3D objective;
         [SerializeField, Min(0.1f)] private float sightRange = 16f;
+        [SerializeField, Range(1, ActionTargetSelection.MaxTargets), Tooltip("シスターが一度に目視して報告する敵の上限。近くて射線の通る相手から選ぶ。")]
+        private int sisterSightLimit = 1;
         [SerializeField] private LayerMask obstructionLayers = Physics.DefaultRaycastLayers;
         internal LayerMask ObstructionLayers => obstructionLayers;
         [SerializeField, Min(1)] private int defendersPerOrder = 1;
@@ -662,7 +664,7 @@ namespace Game.Runtime
             }
             _activeCombatants.Sort(s_CompareAssignmentPriority);
             ActorRef sister = alliedCommander != null ? alliedCommander.Actor : default;
-            _observation.Capture(_participants, sightRange, obstructionLayers, gameObject.scene, sister);
+            _observation.Capture(_participants, sightRange, obstructionLayers, gameObject.scene, sister, sisterSightLimit);
             PruneApproachSightings();
             if (approachWaypoints?.Length > 0 || HasLevers || _activeCombatants.Exists(m => m.EscortTarget != null))
             { _approachRoutes ??= new EncounterApproachRoutes3D(); }

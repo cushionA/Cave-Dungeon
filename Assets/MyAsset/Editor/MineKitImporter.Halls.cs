@@ -13,10 +13,15 @@ namespace Game.Editor
                 for (int i = 0; i < 24; ++i)
                 {
                     float x = -10.5f + 2.65f * i;
-                    Cliff(x, 34f);
+                    Cliff(x, 54f);
                     Cliff(x, x < 8f ? -26f : -20f);
                     Cliff(-11.7f, 33f - 2.55f * i);
                     Cliff(51.7f, 33f - 2.55f * i);
+                }
+                for (int i = 1; i <= 8; ++i)
+                {
+                    Cliff(-11.7f, 33f + 2.55f * i);
+                    Cliff(51.7f, 33f + 2.55f * i);
                 }
                 foreach (int sign in new[] { -1, 1 })
                 {
@@ -86,19 +91,19 @@ namespace Game.Editor
                         Pennant(new(x, 6.45f, z - 1.23f), red);
                     }
                 }
-                foreach (float x in new[] { 15.17f, 19.45f, 23.73f, 30.27f, 34.55f, 38.83f })
+                foreach (float x in new[] { 15.17f, 18.25f, 21.33f, 32.67f, 35.75f, 38.83f })
                 {
                     Pillar(new(x, 3.15f, 5), 5.29f, .73f);
                     Pennant(new(x, 5.29f, 3.61f), x < 27f ? teal : red);
                 }
                 foreach (float z in new[] { 2.27f, 7.73f })
                 {
-                    Arch(new(27f, 0, z), 2.61f, 4.01f);
-                    foreach (float x in new[] { 24.49f, 29.51f }) { Torch(new(x, 2.75f, z), false); }
+                    Arch(new(27f, 0, z), 5.01f, 4.01f);
+                    foreach (float x in new[] { 22.09f, 31.91f }) { Torch(new(x, 2.75f, z), false); }
                 }
-                Arch(new(27f, 0, 25.86f), 3.1f, 3.83f);
-                Ring(new(27f, .054f, 25.4f), 1.48f, crystal);
-                for (int n = 0; n < 6; ++n)
+                Arch(new(27f, 0, 45.86f), 3.1f, 3.83f);
+                Ring(new(27f, .054f, 45.4f), 1.48f, crystal);
+                for (int n = 0; n < 10; ++n)
                 {
                     Pillar(new(8.73f, 0, 2.8f + n * 4.98f), 8.7f, .49f);
                     Pillar(new(47.35f, 0, 2.8f + n * 4.98f), 8.7f, .49f);

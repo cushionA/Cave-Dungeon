@@ -16,6 +16,7 @@ namespace Game.Tests.PlayMode
         public IEnumerator BridgeGuard_IronShield_ReducesGuardDrainAndKeepsCoreTechniqueInOneHand()
         {
             yield return LoadDefenseDrill();
+            DeployFullBridgeGarrison();
             CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
             PlayerCombatLoadout3D loadout = knight.GetComponent<PlayerCombatLoadout3D>();
             ActorRef actor = knight.Actor;
@@ -60,6 +61,7 @@ namespace Game.Tests.PlayMode
         public IEnumerator BridgeGuard_AuthoredEnemyRoster_PaysFromKnightStaminaOrSisterMpOnly()
         {
             yield return LoadDefenseDrill();
+            DeployFullBridgeGarrison();
             CharacterActor3D knight = Find<CharacterActor3D>("[PLACEHOLDER] Knight");
             CharacterActor3D sister = Find<CharacterActor3D>("[PLACEHOLDER] Expedition sister");
             EncounterCombatant3D drill = Find<EncounterCombatant3D>("[PLACEHOLDER] Drill opponent");
