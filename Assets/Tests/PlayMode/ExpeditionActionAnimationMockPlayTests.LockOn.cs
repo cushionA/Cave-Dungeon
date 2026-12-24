@@ -91,6 +91,37 @@ namespace Game.Tests.PlayMode
             SendPad(default);
         }
 
+        [UnityTest]
+        public IEnumerator SwordLight_LockedStrafeAndBackstepKeepTheStandingDistance()
+        {
+            using ExpeditionMock3DScenePlayTests.ModalTestInput routing = new ExpeditionMock3DScenePlayTests.ModalTestInput();
+            CharacterActor3D target = CreateTarget(_knight.transform.position + Vector3.forward * 5f);
+            yield return null;
+            TapLock();
+            yield return new WaitForFixedUpdate();
+            foreach (Vector2 stick in new[] { Vector2.left, Vector2.down })
+            {
+                SendPad(new GamepadState { leftStick = stick });
+                for (int i = 0; i < 3; i++) { yield return new WaitForFixedUpdate(); }
+                Assert.AreEqual(target.Actor, _knight.GetComponent<PlayerCharacterInput3D>().CameraLockTarget);
+                Assert.Less(Vector3.Dot(_knight.Motor.Velocity, _knight.Motor.Facing), 1f);
+                Vector3 start = _knight.transform.position;
+                SendPad(new GamepadState().WithButton(GamepadButton.West));
+                yield return new WaitForFixedUpdate();
+                long id = AnticipatingInstance();
+                SendPad(default);
+                for (int i = 0; i < 12; i++)
+                {
+                    _execution.Tick(Time.fixedDeltaTime);
+                    GameManager.Actions.Tick();
+                    yield return new WaitForFixedUpdate();
+                }
+                Assert.AreEqual(1f, Vector3.ProjectOnPlane(_knight.transform.position - start, Vector3.up).magnitude, 0.03f);
+                Assert.IsTrue(_execution.Cancel(id, force: true));
+                yield return new WaitForFixedUpdate();
+            }
+        }
+
         private void TapLock()
         {
             SendPad(new GamepadState().WithButton(GamepadButton.RightStick));

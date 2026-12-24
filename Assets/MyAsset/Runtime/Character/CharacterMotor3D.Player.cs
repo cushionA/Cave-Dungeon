@@ -19,6 +19,16 @@ namespace Game.Runtime
         private AerialAttack _aerial;
         private ActorRef _aerialLightOwner;
         private (ActorRef Owner, Vector3 Direction, float Multiplier) _runUp;
+        private float _groundApproachSpeed;
+
+        internal float LightOpenerExtraTime(ActorRef owner, in AttackExecutionSettings settings)
+        {
+            // 押下と同時にスティックを離しても直前の実移動を使う。壁押し・横移動・回避には乗せない。
+            if (!IsGrounded || _groundApproachSpeed <= 0f
+                || Time.fixedTimeAsDouble - _lastSimulatedFixedTime > Time.fixedDeltaTime * 1.5
+                || Vector3.Dot(Velocity, Facing) < _groundApproachSpeed * 0.85f) { return 0f; }
+            return _runUp.Owner == owner ? settings.SprintLightExtraTime : settings.ForwardLightExtraTime;
+        }
 
         internal bool HasUsedAerialLight(ActorRef owner) => owner.IsValid && _aerialLightOwner == owner;
 

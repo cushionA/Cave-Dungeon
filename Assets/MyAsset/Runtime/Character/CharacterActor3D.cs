@@ -24,6 +24,7 @@ namespace Game.Runtime
         private EntityId _objectId;
         private int _objectHash;
         private ActorRef _animationOwner;
+        private bool _collisionSuppressedOnDeath;
         private float _lastStamina;
         private float _staminaRecoveryWait;
 
@@ -100,6 +101,7 @@ namespace Game.Runtime
 
         private void OnDisable()
         {
+            SyncDeathCollision(false);
             GameManager world = _world;
             ActorRef actor = Actor;
             _world = null;
@@ -145,6 +147,18 @@ namespace Game.Runtime
             }
             owner = null;
             return false;
+        }
+
+        internal void SyncDeathCollision(bool isDead)
+        {
+            if (isDead == _collisionSuppressedOnDeath || Body == null) { return; }
+            if (isDead && (characterInfo == null || characterInfo.belong != CharacterBelong.Enemy || !Body.enabled))
+            {
+                return;
+            }
+            // 死亡前から衝突を無効にしていた個体は復活時にも変更しない。
+            Body.enabled = !isDead;
+            _collisionSuppressedOnDeath = isDead;
         }
 
         internal void PrepareObservationTick(float deltaTime)

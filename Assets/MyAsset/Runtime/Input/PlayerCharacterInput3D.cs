@@ -468,7 +468,8 @@ namespace Game.Runtime
             // 同じ跳躍中に初段を繰り返して滞空を延長できない。連撃の次段は ContinueLightCombo が受け付ける。
             if (airborne == ActionVariant.Aerial && attack.attack3D.shape == AttackShape3D.Melee
                 && _motor.HasUsedAerialLight(_actor.Actor)) { return; }
-            if (!runtime.ExecutePlayerAttack3D(_actor, attack, button != null, out long instance, airborne, catalyst)
+            bool isLightOpener = action == _attack && !requiresGuard && !catalyst.HasValue;
+            if (!runtime.ExecutePlayerAttack3D(_actor, attack, button != null, out long instance, airborne, catalyst, isLightOpener)
                 || !runtime.Execution.TryGetInstance(instance, out ActionExecution execution)) { return; }
             TrackDodgeSource(runtime, instance);
             if (action == _weaponSkill)

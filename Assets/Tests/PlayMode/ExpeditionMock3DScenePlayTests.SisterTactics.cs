@@ -26,7 +26,7 @@ namespace Game.Tests.PlayMode
 
             yield return WalkNear(knight, new Vector3(17f, 0, -10.33f));
             for (int i = 0; i < 50; i++) { yield return new WaitForFixedUpdate(); }
-            Assert.Less(Vector3.Distance(sister.Motor.FeetPosition, knight.Motor.FeetPosition), 3f,
+            Assert.Less((sister.Motor.FeetPosition - knight.Motor.FeetPosition).sqrMagnitude, 3f * 3f,
                 "戦術が未編集のときは、接敵するまで騎士に同行する");
 
             ArrangeBridgeAttacks(combat, shield, sister, enemy, 4f);

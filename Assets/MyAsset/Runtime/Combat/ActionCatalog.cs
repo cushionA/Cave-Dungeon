@@ -333,6 +333,7 @@ namespace Game.Runtime
                     moveType = attack.projectileInfo.trajectory, speed = attack.projectileInfo.speed,
                     lifeTime = attack.projectileInfo.lifetime, hitLimit = Math.Max(1, attack.projectileInfo.pierceCount + 1),
                     explodeRadius = attack.projectileInfo.aoeRadius, homingStrength = attack.projectileInfo.homingStrength,
+                    homingAcceleration = attack.projectileInfo.homingAcceleration,
                     homingSearchRadius3D = attack.projectileInfo.homingSearchRadius3D,
                     appearDelay = attack.projectileInfo.appearDelay,
                     moveStartDelay = attack.projectileInfo.moveStartDelay,
@@ -460,7 +461,9 @@ namespace Game.Runtime
                 || !NonNegative(attack.divingGravityMultiplier) || !NonNegative(attack.divingForwardSpeed)
                 || !NonNegative(attack.divingLandingRecoveryDuration)
                 || !Finite(GameConstants.k_GravityScale * attack.divingGravityMultiplier)
-                || !Finite(attack.movement.speed * attack.movement.duration)
+                || !NonNegative(attack.forwardLightExtraTime) || !NonNegative(attack.sprintLightExtraTime)
+                || !Finite(attack.movement.speed * (attack.movement.duration
+                    + Math.Max(attack.forwardLightExtraTime, attack.sprintLightExtraTime)))
                 || !Finite(attack.aerialMoveDirection.x) || !Finite(attack.aerialMoveDirection.y)
                 || !Finite(attack.knockbackInfo.force.x) || !Finite(attack.knockbackInfo.force.y)
                 || !Enum.IsDefined(typeof(AttackEquipmentSource), attack.equipmentSource)
@@ -484,7 +487,7 @@ namespace Game.Runtime
             }
             if (projectile.hasProjectile && (!NonNegative(projectile.speed) || !NonNegative(projectile.lifetime)
                 || !NonNegative(projectile.aoeRadius) || !Finite(projectile.aoeRadius * projectile.aoeRadius)
-                || !NonNegative(projectile.homingStrength)
+                || !NonNegative(projectile.homingStrength) || !Finite(projectile.homingAcceleration)
                 || !NonNegative(projectile.homingSearchRadius3D)
                 || !NonNegative(projectile.appearDelay) || !NonNegative(projectile.moveStartDelay)
                 || !NonNegative(projectile.groundImpactRange)

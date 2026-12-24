@@ -16767,7 +16767,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cfa039b84ad543f4928ca05268f60e83, type: 3}
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.EncounterCombatant3D
-  attack: {fileID: 11400000, guid: 4aade54ef5bf44eab59eaeefa9c681ce, type: 2}
+  attack: {fileID: 11400000, guid: e35e01208ee74eed9753521217a7546a, type: 2}
   attackRange: 6.5
   prefersFrontStation: 0
   assignmentPriority: 10
@@ -16873,7 +16873,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: GameCode::Game.Runtime.CharacterActor3D
   attackMotions:
-  - attack: {fileID: 11400000, guid: 4aade54ef5bf44eab59eaeefa9c681ce, type: 2}
+  - attack: {fileID: 11400000, guid: e35e01208ee74eed9753521217a7546a, type: 2}
     motion: {fileID: 11400000, guid: 84411b7aeb02515ea0ff692cf49a4a00, type: 2}
   motionCatalog: {fileID: 0}
   flinchPose: {fileID: 7400000, guid: 7b0d536d01b5fc90989312e1b3a48132, type: 2}

@@ -7,6 +7,8 @@ namespace Game.Core
     public readonly struct AttackExecutionSettings
     {
         public float InputWindow { get; }
+        public float ForwardLightExtraTime { get; }
+        public float SprintLightExtraTime { get; }
         public float AirHangDuration { get; }
         public float AirHangGravityScale { get; }
         public float AerialMoveSpeedDefault { get; }
@@ -24,6 +26,8 @@ namespace Game.Core
         private AttackExecutionSettings(AttackInfo source)
         {
             InputWindow = source.inputWindow;
+            ForwardLightExtraTime = source.forwardLightExtraTime;
+            SprintLightExtraTime = source.sprintLightExtraTime;
             AirHangDuration = source.airHangDuration;
             AirHangGravityScale = source.airHangGravityScale;
             AerialMoveSpeedDefault = source.aerialMoveSpeedDefault;

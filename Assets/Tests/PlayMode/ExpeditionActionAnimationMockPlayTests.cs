@@ -344,6 +344,93 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SwordLight_ReleasingForwardWithAttackExtendsOnlyThatOpeningStep()
+        {
+            InputSystem.QueueStateEvent(_pad, new GamepadState { leftStick = Vector2.up });
+            for (int frame = 0; frame < 12 && _knight.Motor.Velocity.sqrMagnitude < 16f; frame++)
+            {
+                yield return null;
+                yield return new WaitForFixedUpdate();
+            }
+            Vector3 facing = _knight.Motor.Facing;
+            Assert.Greater(Vector3.Dot(facing, _knight.Motor.Velocity), 4f);
+            yield return CheckLightStep(facing, 1.25f, targetDistance: 3.43f);
+            yield return CheckLightStep(facing, 1f);
+        }
+
+        [UnityTest]
+        public IEnumerator SwordLight_ReleasingSprintWithAttackReachesDuringTheExtraStep()
+        {
+            GamepadState sprint = new GamepadState().WithButton(GamepadButton.LeftStick);
+            InputSystem.QueueStateEvent(_pad, sprint);
+            yield return null;
+            yield return new WaitForSecondsRealtime(0.3f);
+            sprint.leftStick = Vector2.up;
+            InputSystem.QueueStateEvent(_pad, sprint);
+            for (int tick = 0; tick < 30 && _pad.leftStick.ReadValue().y < 0.9f; tick++)
+            {
+                yield return new WaitForFixedUpdate();
+            }
+            Vector3 facing = _knight.Motor.Facing;
+            Assert.Greater(Vector3.Dot(facing, _knight.Motor.Velocity), _knight.Motor.MoveSpeed * 1.4f);
+            yield return CheckLightStep(facing, 1.5f, targetDistance: 3.65f);
+        }
+
+        private IEnumerator CheckLightStep(Vector3 facing, float expected, float targetDistance = 0f)
+        {
+            InputSystem.QueueStateEvent(_pad, new GamepadState().WithButton(GamepadButton.West));
+            Vector3 start = default;
+            for (int i = 0; i < 30 && !_execution.GetPrimary(_knight.Actor.Hash, out _); i++)
+            {
+                start = _knight.transform.position;
+                yield return new WaitForFixedUpdate();
+            }
+            long first = AnticipatingInstance();
+            InputSystem.QueueStateEvent(_pad, new GamepadState());
+            CharacterActor3D target = targetDistance > 0f ? CreateTarget(start + facing * targetDistance) : null;
+            int hits = 0;
+            for (int i = 0; i < 12; i++)
+            {
+                int before = target != null ? Hp(target) : 0;
+                _execution.Tick(Time.fixedDeltaTime);
+                GameManager.Actions.Tick();
+                if (target != null && Hp(target) < before) { hits++; }
+                yield return new WaitForFixedUpdate();
+            }
+            Assert.AreEqual(expected, Vector3.Dot(facing, _knight.transform.position - start), 0.03f);
+            if (target != null) { Assert.AreEqual(1, hits); }
+            Assert.IsTrue(_execution.Cancel(first, force: true));
+            yield return new WaitForFixedUpdate();
+        }
+
+        [UnityTest]
+        public IEnumerator FallenEnemy_AllowsPassageAndBlocksAgainAfterRevival()
+        {
+            Vector3 start = _knight.transform.position;
+            CharacterActor3D enemy = CreateTarget(start + Vector3.forward * 1.4f, maxHp: 1);
+            AttackMotionData motion = new AttackMotionData { motionValue = 1f, attackElement = Element.Slash };
+            Assert.IsTrue(CombatDataHelper.TryCaptureAttack(_knight.ObjectHash, motion,
+                GameManager.Data, GameManager.Actors, out AttackContext context));
+            DamageData damage = CombatDataHelper.BuildDamageData(_knight.ObjectHash, enemy.ObjectHash, motion, context.AttackStats);
+            context.ApplyTo(ref damage, enemy.Actor);
+            enemy.GetComponent<DamageReceiver>().ReceiveDamage3D(damage, start);
+            Assert.IsFalse(enemy.IsAlive);
+            Assert.IsTrue(enemy.gameObject.activeSelf);
+            Assert.IsFalse(enemy.Body.enabled);
+            for (int i = 0; i < 28; i++) { _knight.Body.Move(Vector3.forward * 0.1f); }
+            Assert.Greater(_knight.transform.position.z, start.z + 2.5f);
+            GameManager.Data.GetResources(enemy.Actor.Hash).currentHp = 1;
+            GameManager.Data.GetFlags(enemy.Actor.Hash).ActState = ActState.Neutral;
+            GameManager.Instance.enabled = true;
+            yield return new WaitForFixedUpdate();
+            GameManager.Instance.enabled = false;
+            Assert.IsTrue(enemy.Body.enabled);
+            for (int i = 0; i < 28; i++) { _knight.Body.Move(Vector3.back * 0.1f); }
+            Assert.Greater(_knight.transform.position.z, start.z + 1.8f);
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator SwordHeavy_ChargedStepHitsOnceWhenEnteringReachDuringActiveFrames()
         {
             _knight.transform.rotation = Quaternion.identity;

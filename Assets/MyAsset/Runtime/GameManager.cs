@@ -252,7 +252,9 @@ namespace Game.Runtime
                     || character == null || !character.isActiveAndEnabled) { continue; }
 
                 CharacterFlags flags = _core.Data.GetFlags(actor.Hash);
-                if (flags.ActState != ActState.Dead && _core.Data.GetResources(actor.Hash).currentHp > 0)
+                bool isDead = flags.ActState == ActState.Dead || _core.Data.GetResources(actor.Hash).currentHp <= 0;
+                character.SyncDeathCollision(isDead);
+                if (!isDead)
                 {
                     character.PrepareObservationTick(deltaTime);
                 }

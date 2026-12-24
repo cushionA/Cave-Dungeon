@@ -249,6 +249,7 @@ namespace Game.Runtime
         internal void FinishPlayerJump()
         {
             _runUp = default;
+            _groundApproachSpeed = 0f;
             _playerJumpFinishRevision++;
             (GameActionRuntime runtime, ActorRef owner, long instance) = _playerJump;
             _playerJump = default;
@@ -371,10 +372,13 @@ namespace Game.Runtime
                 }
             }
 
+            _groundApproachSpeed = 0f;
             if (player != null && !knockback && !traversalOverride && !IsGuarding && !status.BlocksActions
                 && move.sqrMagnitude > 0f && planarSpeed > 0f)
             {
-                planarDisplacement *= PlayerSpeedMultiplier(player.Actor, move, sprintHeld, jumpAccepted, launchSpeed, deltaTime);
+                float multiplier = PlayerSpeedMultiplier(player.Actor, move, sprintHeld, jumpAccepted, launchSpeed, deltaTime);
+                planarDisplacement *= multiplier;
+                if (IsGrounded && !jumpAccepted) { _groundApproachSpeed = planarSpeed * multiplier; }
             }
             else { _runUp = default; }
 

@@ -797,13 +797,13 @@ namespace Game.Tests.PlayMode
         [UnityTest]
         public IEnumerator Capture_SisterSightLimit_SkipsCoverAndForgetsLostTargets()
         {
-            var sister = CreateActor(_room, "Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
-            var front = CreateActor(_room, "Guard", Vector3.forward * 2f, CharacterBelong.Enemy);
-            var hidden = CreateActor(_room, "Behind wall", Vector3.back * 3f, CharacterBelong.Enemy);
-            var left = CreateActor(_room, "Left", Vector3.left * 4f, CharacterBelong.Enemy);
-            var right = CreateActor(_room, "Right", Vector3.right * 5f, CharacterBelong.Enemy);
-            var far = CreateActor(_room, "Far", Vector3.forward * 6f, CharacterBelong.Enemy);
-            var participants = new[] { sister.Actor, far.Actor, right.Actor, front.Actor, hidden.Actor, left.Actor };
+            CharacterActor3D sister = CreateActor(_room, "Sister", Vector3.zero, CharacterBelong.Ally, CharacterFeature.Companion);
+            CharacterActor3D front = CreateActor(_room, "Guard", Vector3.forward * 2f, CharacterBelong.Enemy);
+            CharacterActor3D hidden = CreateActor(_room, "Behind wall", Vector3.back * 3f, CharacterBelong.Enemy);
+            CharacterActor3D left = CreateActor(_room, "Left", Vector3.left * 4f, CharacterBelong.Enemy);
+            CharacterActor3D right = CreateActor(_room, "Right", Vector3.right * 5f, CharacterBelong.Enemy);
+            CharacterActor3D far = CreateActor(_room, "Far", Vector3.forward * 6f, CharacterBelong.Enemy);
+            ActorRef[] participants = new[] { sister.Actor, far.Actor, right.Actor, front.Actor, hidden.Actor, left.Actor };
             CreateWall(new Vector3(0, .8f, -1.5f));
             LayerMask walls = LayerMask.GetMask("Ground");
             _observation.Capture(participants, 8f, walls, _room, sister.Actor);

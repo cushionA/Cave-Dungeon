@@ -800,6 +800,7 @@ namespace Game.Runtime
                 return;
             }
             Vector3? destination = null;
+            bool shouldFollowKnight = false;
             bool canAttack = true;
             bool fixedStation = false;
             bool approachesTarget = false;
@@ -884,7 +885,11 @@ namespace Game.Runtime
                     fixedStation = true;
                     canAttack &= CloseTo(actor.Motor.FeetPosition, station.position);
                 }
-                else if (!autonomous && member.Home != null) { destination = member.Home.position; }
+                else if (!autonomous && member.Home != null)
+                {
+                    destination = member.Home.position;
+                    shouldFollowKnight = sister != null && sister.Knight != null && member.Home == sister.Knight.transform;
+                }
                 else if (hasSighting && (autonomous || !member.PrefersFrontStation))
                 {
                     destination = sighting.Position;
@@ -998,12 +1003,41 @@ namespace Game.Runtime
                             approachGroundLayers, obstructionLayers);
                     }
                 }
+                else if (shouldFollowKnight)
+                {
+                    move = FollowKnightAtHome(actor, sister);
+                }
                 else if (destination.HasValue && !CloseTo(actor.Motor.FeetPosition, destination.Value))
                 {
                     move = Horizontal(destination.Value - actor.Motor.FeetPosition).normalized;
                 }
             }
             actor.Motor.SimulateFixedStep(move, jumpPressed, Time.fixedDeltaTime);
+        }
+
+        private Vector3 FollowKnightAtHome(CharacterActor3D actor, CompanionController3D sister)
+        {
+            CharacterActor3D leader = sister.Knight;
+            Vector3 feet = actor.Motor.FeetPosition;
+            Vector3 offset = Horizontal(feet - leader.Motor.FeetPosition);
+            Vector3 travel = Horizontal(leader.Motor.Velocity);
+            float clearance = leader.Body.radius + actor.Body.radius + leader.Body.skinWidth + actor.Body.skinWidth;
+            float distance = Mathf.Max(sister.FollowDistance, clearance);
+            // 折り返す騎士の通り道だけを空ける。壁際や足場の切れ目では通れる側を選ぶ。
+            if (offset.sqrMagnitude < (distance + clearance) * (distance + clearance)
+                && Vector3.Dot(offset, travel) > 0f)
+            {
+                Vector3 side = Vector3.Cross(Vector3.up, travel).normalized;
+                float lateral = Vector3.Dot(offset, side);
+                if (Mathf.Abs(lateral) >= clearance) { return Vector3.zero; }
+                if (lateral < 0f) { side = -side; }
+                Vector3 step = EncounterApproachRoutes3D.WalkStepTowardPoint(actor,
+                    feet + side * (clearance - Mathf.Abs(lateral)), 0f, approachGroundLayers, obstructionLayers);
+                if (step != Vector3.zero) { return step; }
+                return EncounterApproachRoutes3D.WalkStepTowardPoint(actor,
+                    feet - side * (clearance + Mathf.Abs(lateral)), 0f, approachGroundLayers, obstructionLayers);
+            }
+            return CompanionTactics3D.FollowDirection(actor, leader, distance);
         }
 
         private static bool TargetAtReport(in EncounterSighting3D report)

@@ -46,7 +46,7 @@ namespace Game.Runtime
                 if (combat.attack3D.shape != AttackShape3D.Melee || combat.multiLockRange > 0f
                     || motion.movementUsesInput || motion.moveSpeed <= 0f || motion.moveDuration <= 0f
                     || motion.moveStartTime >= motion.anticipationDuration + motion.activeDuration
-                    || motion.moveStartTime + motion.moveDuration <= current.elapsed) { return; }
+                    || combat.forwardStepEnd <= current.elapsed) { return; }
             }
 
             bool ground = combat.attack3D.shape == AttackShape3D.GroundArea;
@@ -93,8 +93,7 @@ namespace Game.Runtime
                     if (current.phaseElapsed <= combat.repeat3D.sampledPhaseTime) { continue; }
                     if (!combat.attack.repeatHits.IsEnabled)
                     {
-                        float stepEnd = current.definition.moveStartTime + current.definition.moveDuration;
-                        if (current.definition.anticipationDuration + combat.repeat3D.sampledPhaseTime >= stepEnd)
+                        if (current.definition.anticipationDuration + combat.repeat3D.sampledPhaseTime >= combat.forwardStepEnd)
                         {
                             EndSpatialRepeat(instanceId, combat);
                             continue;

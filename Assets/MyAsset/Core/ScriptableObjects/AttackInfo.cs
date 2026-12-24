@@ -139,6 +139,14 @@ namespace Game.Core
         public float inputWindow;
 
         [TitleGroup("コンボ")]
+        [Tooltip("地上で前進した直後の弱初段に加える踏み込み時間（秒）。0なら延長なし。")]
+        [MinValue(0)] public float forwardLightExtraTime;
+
+        [TitleGroup("コンボ")]
+        [Tooltip("地上で疾走した直後の弱初段に加える踏み込み時間（秒）。通常前進分とは重複しない。")]
+        [MinValue(0)] public float sprintLightExtraTime;
+
+        [TitleGroup("コンボ")]
         [Range(0f, 100f)]
         public float justGuardResistance;
 
@@ -214,6 +222,9 @@ namespace Game.Core
         [MinValue(0)] public float lifetime;
         [ToggleGroup("hasProjectile")]
         [MinValue(0)] public float homingStrength;
+        [ToggleGroup("hasProjectile")]
+        [Tooltip("追尾強度の毎秒変化量。0なら一定。負なら徐々に弱まり、強度が尽きると直進する。")]
+        public float homingAcceleration;
         [ToggleGroup("hasProjectile")]
         [Tooltip("3D追尾弾が現在位置から自動で標的を探す半径。0は自動索敵なし。")]
         [MinValue(0)] public float homingSearchRadius3D;

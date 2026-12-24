@@ -123,6 +123,7 @@ namespace Game.Runtime
             _actor != null && _actor.Actor == target && BindActor() ? _mp : null;
 
         internal CharacterActor3D Knight => knight;
+        internal float FollowDistance => followDistance;
 
         public CompanionAIConfig GetAIConfig() => CaptureAIConfig(tactics);
 

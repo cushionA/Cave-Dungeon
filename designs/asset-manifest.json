@@ -3166,5 +3166,20 @@
       "property": "shields.Array.data[1].stance.guard"
     },
     "status": "pending"
+  },
+  {
+    "id": "ph-expedition-captain-bolt3-d-asset",
+    "feature": "ActionSystem_SharedExecution",
+    "type": "ScriptableObject",
+    "description": "東橋の隊長の射撃。初期追尾強度6、強度の毎秒変化量−8、ガード削り4。攻撃参照と表示モーションの参照を合わせる。",
+    "priority": "high",
+    "placeholder": "Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCaptainBolt3D.asset",
+    "target": {
+      "file": "Assets/Scenes/ExpeditionMock3DScene.unity",
+      "object": "East bridge/3D combatants/[PLACEHOLDER] Enemy caster",
+      "component": "EncounterCombatant3D",
+      "property": "attack"
+    },
+    "status": "pending"
   }
 ]

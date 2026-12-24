@@ -33,6 +33,8 @@ MonoBehaviour:
     startTime: 0
     duration: 0.12
     usesInput: 0
+  forwardLightExtraTime: 0.03
+  sprintLightExtraTime: 0.06
   chargeTimeMin: 0
   chargeTimeMax: 0
   chargeDamageMultiplier: 0

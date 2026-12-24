@@ -78,9 +78,19 @@ namespace Game.Runtime
         }
 
         internal bool ExecutePlayerAttack3D(CharacterActor3D owner, AttackInfo definition, bool canHoldCharge,
-            out long instanceId, ActionVariant airborne = ActionVariant.Default, CatalystModifiers? catalyst = null)
-            => Execute3D(owner, definition, default, default, out instanceId, holdForCharge: canHoldCharge,
-                airborne: airborne, catalyst: catalyst);
+            out long instanceId, ActionVariant airborne = ActionVariant.Default, CatalystModifiers? catalyst = null,
+            bool isLightOpener = false)
+        {
+            if (!Execute3D(owner, definition, default, default, out instanceId, holdForCharge: canHoldCharge,
+                airborne: airborne, catalyst: catalyst)) { return false; }
+            if (isLightOpener && _combat.TryGetValue(instanceId, out CombatExecution combat)
+                && combat.attack3D.shape == AttackShape3D.Melee
+                && TryGetAttackSettings(instanceId, out AttackExecutionSettings settings))
+            {
+                combat.forwardStepEnd += owner.Motor.LightOpenerExtraTime(owner.Actor, settings);
+            }
+            return true;
+        }
 
         private bool Execute3D(CharacterActor3D owner, AttackInfo definition, ActorRef primaryTarget,
             ActionTargetSelection selected, out long instanceId, bool allowDetonation = true, bool holdForCharge = false,
@@ -153,6 +163,7 @@ namespace Game.Runtime
                 || current.definition.moveSpeed <= 0f || current.definition.movementUsesInput
                 || !_catalog.TryGet(current.definitionId, out ActionCatalog.Entry entry)
                 || entry.variant != ActionVariant.Default || entry.attack3D.shape != AttackShape3D.Melee
+                || !_combat.TryGetValue(current.instanceId, out CombatExecution combat)
                 || _data.GetStatusEffects(owner.Hash).BlocksMovement)
             {
                 return false;
@@ -172,7 +183,7 @@ namespace Game.Runtime
             }
             if (definition.moveDuration > 0f)
             {
-                stepEnd = Mathf.Min(stepEnd, definition.moveStartTime + definition.moveDuration);
+                stepEnd = Mathf.Min(stepEnd, combat.forwardStepEnd);
             }
 
             // 共通行動の経過時間が進む前に、移動区間とこの固定ステップが重なる秒数だけを適用する。
@@ -229,6 +240,7 @@ namespace Game.Runtime
                 CombatExecution capture = new CombatExecution
                 {
                     attack = attack,
+                    forwardStepEnd = current.definition.moveStartTime + current.definition.moveDuration,
                     authoredBaseDamage = entry.authoredBaseDamage,
                     authoredEquipmentDamageSource = entry.authoredEquipmentDamageSource,
                     authoredAttributeScaling = entry.authoredAttributeScaling,

@@ -29,6 +29,8 @@ Section: 1 — MVP
 
 ## 3D飛翔体と反射盾の表示
 
+通常の追尾弾でも [攻撃設定](../../Assets/MyAsset/Core/ScriptableObjects/AttackInfo.cs) の `projectileInfo.homingAcceleration` を発射時の弾に渡す。0なら一定、負なら飛行時間に応じて旋回が弱まる。強度が尽きると直進する。[東橋の隊長の弾](../../Assets/MyAsset/Data/PLACEHOLDER_ExpeditionCaptainBolt3D.asset) は初期強度6、毎秒−8。飛び始めて0.75秒で追尾が終わる。通常射手とシスターの弾は個別の設定を保つ。
+
 共有固定tickは、移動後の空間表を採取し、状態異常と行動を進めてから飛翔体を処理する。継続攻撃が物理を同期し、その後に被弾・起爆・床予告の終了がなければ、飛翔体は同じtick内の同期結果を使う。それらの通知で遮蔽物を動かせるため、通知後に次の物理判定を行う段では再同期する。シスターと遭遇の固定更新は、共有処理より前に射線と移動を確かめるため、それぞれの観測時点で同期する。照準・発射の再検査や、転移・出撃のように呼び出し時刻が独立した操作は、その直前に同期する。 [固定tickの順序](../../Assets/MyAsset/Core/GameManager/SimulationTickRunner.cs)・[継続攻撃](../../Assets/MyAsset/Runtime/Combat/GameActionRuntime.SpatialRepeat.cs)
 
 Unity 6000.6.8f1 の Linux Editor バッチで、変更前の `a8b8e72f` と変更後の `87d5158a` を比較した。命中のない継続近接攻撃1件、飛翔体16発、固定tickごとに位置を変える遮蔽物1個を同じ物理空間に置いた。`Physics.SyncTransforms` の明示呼び出しに同じカウンターと `ProfilerMarker` を加え、固定tickを手動で5回予熱してから30回計測した。前後とも、飛翔体16発の継続と命中0件を照合するPlayModeの計測ケースが通過した。 [計測のイシュー](https://github.com/cushionA/Cave-Dungeon/issues/253)
@@ -210,6 +212,8 @@ DamageReceiver.ReceiveDamage(data)
 ```
 
 ## 3Dの被弾反応（#432）
+
+敵の死亡が確定した時点で移動用の `CharacterController` を止める。死亡姿勢を表示する本体は残る。固定更新でも生死と同期し、復活時や再利用前に死亡処理が無効化した身体だけを戻す。騎士やシスターには適用しない。
 
 [HitResolver](../../Assets/MyAsset/Core/Damage/HitResolver.cs) では、攻撃力とモーション値から計算するHPダメージ、ガード時のスタミナ削り `guardDamage`、アーマー削り `armorBreakValue` を別々に扱う。[ガード判定](ParryGuardSystem.md) が成功した場合は通常の怯みと吹き飛びを防ぐ。ガードが崩れるとスーパーアーマーよりガード崩れを優先する。
 
