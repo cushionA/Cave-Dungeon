@@ -460,7 +460,7 @@ namespace Game.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator SwordHeavy_MidChargeStepStopsAtAWall()
+        public IEnumerator SwordHeavy_FullChargeAfterOnePointThreeSecondsStopsAtAWall()
         {
             _knight.transform.rotation = Quaternion.identity;
             Vector3 start = _knight.transform.position;
@@ -471,10 +471,10 @@ namespace Game.Tests.PlayMode
             Physics.SyncTransforms();
             yield return SetTrigger(true);
             long id = AnticipatingInstance();
-            _execution.Tick(1.3f); // 予備動作0.3秒、溜め1秒。
+            for (int i = 0; i < 65; i++) { _execution.Tick(0.02f); }
             yield return SetTrigger(false);
             Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution released));
-            Assert.AreEqual(1.75f, released.chargeMultiplier, 0.001f);
+            Assert.AreEqual(2.5f, released.chargeMultiplier);
             for (int i = 0; i < 12; i++)
             {
                 _execution.Tick(Time.fixedDeltaTime);

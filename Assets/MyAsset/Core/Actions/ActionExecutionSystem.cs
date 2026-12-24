@@ -913,8 +913,11 @@ namespace Game.Core
                     case AnimationPhase.Charging:
                         if (!active.released)
                         {
-                            if (!state.chargeReady && active.phaseElapsed >= active.definition.chargeTimeMax)
+                            duration = active.definition.chargeTimeMax;
+                            if (!state.chargeReady && (active.phaseElapsed >= duration || Mathf.Approximately(active.phaseElapsed, duration)))
                             {
+                                // 予備動作を引いた端数で、最大溜めの通知と解放倍率が1フレームずれないようにする。
+                                state.execution.phaseElapsed = Math.Max(active.phaseElapsed, duration);
                                 state.chargeReady = true;
                                 Notify(state, ActionSignalKind.ChargeReady);
                             }

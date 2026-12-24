@@ -441,6 +441,9 @@ namespace Game.Tests.PlayMode
             Assert.That(resumed.Actor, Is.Not.EqualTo(fallen));
             Assert.That(Quaternion.Angle(standing, resumed.transform.Find("Knight pose").localRotation), Is.LessThan(1f));
             Assert.That(resumed.IsAlive, Is.True);
+            CharacterVitals respawn = GameManager.Data.GetVitals(resumed.Actor.Hash);
+            Assert.AreEqual(respawn.maxHp, respawn.currentHp, "敗北後は保存時のHPにかかわらず全快する");
+            Assert.AreEqual(k_SpentMp, respawn.currentMp);
             Assert.That(Vector3.Distance(resumed.transform.position, anchor.position), Is.LessThan(0.08f));
             Assert.That(resetBoss.Actor, Is.Not.EqualTo(previousBoss));
             Assert.That(resetBoss.IsAlive, Is.True);
@@ -803,6 +806,10 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(squad.TryConfirm(savedRoster));
             ExpeditionSavePoint3D checkpoint = Find<ExpeditionSavePoint3D>(world, "[PLACEHOLDER] Expedition save point");
             Assert.IsTrue(checkpoint.TrySaveCurrentSlot());
+            ActorRef knight = Find<CharacterActor3D>(world, "[PLACEHOLDER] Knight").Actor;
+            GameManager.Data.GetResources(knight.Hash).currentHp = 70;
+            GameManager.Data.GetResources(knight.Hash).currentMp = k_SpentMp;
+            Assert.IsTrue(checkpoint.TryAutosaveCurrentSlot(knight));
 
             Assert.IsTrue(squad.TryConfirm(new[] { new ExpeditionSquad.Selection(engineer, 2) }));
             ExpeditionReinforcementDrill3D drill = Find<ExpeditionReinforcementDrill3D>(world, "Reinforcement drill");

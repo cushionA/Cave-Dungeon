@@ -3328,8 +3328,7 @@ MonoBehaviour:
   mpSettings:
     baseRecoveryRate: 2
     mpRecoverActionRate: 0
-    vanishRecoveryMultiplier: 2
-    returnThresholdRatio: 0.25
+    vanishRecoveryMultiplier: 1.2
     maxReserveMp: 60
   presentation: {fileID: 1183481718}
 --- !u!1 &699101744

@@ -37,14 +37,16 @@ Section: 2 — AI・仲間・連携
 ### 概要
 
 仲間はHPを持たない。被ダメージはバリア（盾判定 = ダメージ計算式準拠）でMP消費して防ぐ。
-MPが0になると消滅し、MPが設定した復帰割合（既定50%、3Dのシスターは25%）まで回復すると復帰する。消滅中にreserveMPが尽きた場合は、残りの回復量でmaxMPの10%（`exhaustedReturnRatio`）まで無償で回復して復帰する。reserveMPが尽きた時点で10%以上あれば、その値のまま復帰する（#317）。reserveMPの上限が0の仲間も同じ扱いで、消滅すると10%まで無償で回復して復帰する（ユーザー判断「総MPが枯渇しても10%程度は回復して出てくる」に沿う）。
+MPが0になると撤退し、最大MPを撤退中の毎秒回復量で割った時間が経つと復帰する。シスターは通常毎秒2、撤退中は1.2倍の毎秒2.4。最大MP50なら約20.8秒待つ。総MP（予備MP）が途中で尽きても、最初から空でも待ち時間は同じ。連携や行動による消費で0になった場合も同じ扱いとする。
+
+総MPから移せる分だけ現在MPを補充する。総MPが尽きて最大MPの10%（`exhaustedReturnRatio`）に満たない場合は、その分だけ同じ速度で無償回復する。たとえば最大MP50で撤退時の総MPが30ならMP30、総MPが0ならMP5で復帰する。[遠征HUD](../../Assets/MyAsset/Runtime/UI/ExpeditionHud3D.cs) は現在MPと総MPを別の数値とゲージで示し、撤退中も残量と復帰までの秒数を表示する。
 
 ```
 [reserveMP] ──自然補充──→ [currentMP (max: maxMP)] ──消費──→ 魔法/連携/バリア
      ↑                          ↑
  アイテム/CP のみ          自然回復（常時じわじわ）
                           MP回復行動（停止、怯みで中断）
-                          消滅中（×1.3倍、設定可変）
+                          消滅中（×1.2倍、設定可変）
 ```
 
 ### CompanionMpSettings（ScriptableObjectまたはstruct）
@@ -55,10 +57,9 @@ public struct CompanionMpSettings
 {
     public float baseRecoveryRate;        // MP自然回復速度（/秒）
     public float mpRecoverActionRate;     // MP回復行動時の回復速度（/秒）
-    public float vanishRecoveryMultiplier; // 消滅中の回復倍率（デフォルト1.3）
-    public float returnThresholdRatio;    // 復帰閾値（デフォルト0.5 = maxMPの50%）
+    public float vanishRecoveryMultiplier; // 消滅中の回復倍率（シスターは1.2）
     public int maxReserveMp;              // reserveMP最大値
-    public float exhaustedReturnRatio;    // reserveMP枯渇時の復帰MP（0以下は0.1。復帰閾値を超えない）
+    public float exhaustedReturnRatio;    // 総MP枯渇時の最低復帰MP比率（0以下は0.1）
 }
 ```
 
@@ -110,8 +111,7 @@ public class CompanionMpManager
     - 連携ボタン使用不可
     - AI判定停止（Tickは回復のみ）
     - 回復倍率 × vanishRecoveryMultiplier
-    ↓ currentMP >= maxMP × returnThresholdRatio
-    ↓ または reserveMP 枯渇時: 無償回復で currentMP >= maxMP × exhaustedReturnRatio
+    ↓ 総MPの残量にかかわらず、撤退中の毎秒回復量 × 経過秒数が最大MPに到達
 復帰状態（OnReturn発火）
     - 消滅地点で復帰する
     - AI判定再開

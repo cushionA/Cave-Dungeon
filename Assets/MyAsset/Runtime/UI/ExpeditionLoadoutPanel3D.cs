@@ -407,6 +407,13 @@ namespace Game.Runtime
             }
             AddChoices("cooperation", ItemCategory.CompanionMagic, loadout.CooperationOptions, option => option.ItemId, option => option.DisplayName,
                 loadout.OwnsCooperation, equipped, loadout.TryEquipCooperation);
+            foreach (PlayerCombatLoadout3D.CooperationOption option in loadout.CooperationOptions)
+            {
+                if (option?.Kind != PlayerCombatLoadout3D.CooperationEffectKind.Warp || loadout.OwnsCooperation(option.ItemId)) { continue; }
+                _body.Add(new Label($"{option.DisplayName}は坑道拠点の商人から購入できます")
+                    { name = "loadout-warp-hint", pickingMode = PickingMode.Ignore });
+                break;
+            }
             _displayedWarpDestination = EquippedWarpDestination();
             _displayedCooperationRevision = GameManager.CombatLoadout?.CooperationSettingsRevision ?? 0;
             if (loadout.OwnsCooperation(equipped)) { RenderCooperationSteps(_displayedWarpDestination.HasValue); }

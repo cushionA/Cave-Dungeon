@@ -23,16 +23,23 @@
                 <ui:VisualElement name="hud-knight-effects" class="status-effects" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="hud-sister" picking-mode="Ignore">
-                <ui:Label text="シスター" class="expedition-member" picking-mode="Ignore" />
+                <ui:VisualElement class="expedition-member-heading" picking-mode="Ignore">
+                    <ui:Label text="シスター" class="expedition-member" picking-mode="Ignore" />
+                    <ui:Label name="hud-sister-return" picking-mode="Ignore" />
+                </ui:VisualElement>
                 <ui:VisualElement name="hud-sister-vitals" class="expedition-vitals" picking-mode="Ignore">
                     <ui:Label name="hud-sister-hp-value" picking-mode="Ignore" />
                     <ui:Label name="hud-sister-mp-value" picking-mode="Ignore" />
+                    <ui:Label name="hud-sister-reserve-value" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:VisualElement class="bar-container expedition-hp-bar" picking-mode="Ignore">
                     <ui:VisualElement name="hud-sister-hp" class="bar-fill companion-hp-fill" picking-mode="Ignore" usage-hints="DynamicTransform" />
                 </ui:VisualElement>
                 <ui:VisualElement class="bar-container expedition-resource-bar" picking-mode="Ignore">
                     <ui:VisualElement name="hud-sister-mp" class="bar-fill mp-fill" picking-mode="Ignore" usage-hints="DynamicTransform" />
+                </ui:VisualElement>
+                <ui:VisualElement class="bar-container expedition-resource-bar" picking-mode="Ignore">
+                    <ui:VisualElement name="hud-sister-reserve" class="bar-fill" picking-mode="Ignore" usage-hints="DynamicTransform" />
                 </ui:VisualElement>
                 <ui:VisualElement name="hud-sister-effects" class="status-effects" picking-mode="Ignore" />
             </ui:VisualElement>

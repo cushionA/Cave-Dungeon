@@ -29,7 +29,7 @@ MonoBehaviour:
   actionEffects: []
   transitions: []
   movement:
-    speed: 12
+    speed: 16
     startTime: 0
     duration: 0.15
     usesInput: 0

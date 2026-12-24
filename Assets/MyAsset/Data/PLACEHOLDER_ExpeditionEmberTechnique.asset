@@ -43,7 +43,7 @@ MonoBehaviour:
     onCompletion: 1
     detached: 0
   movement:
-    speed: 4
+    speed: 6
     startTime: 0
     duration: 0.15
     usesInput: 0

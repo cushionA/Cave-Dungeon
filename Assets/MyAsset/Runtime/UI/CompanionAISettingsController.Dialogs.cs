@@ -35,7 +35,8 @@ namespace Game.Runtime
             // 編集用ローカルバッファ（保存するまで実バッファには反映しない）
             AIMode working = CloneMode(modes[slotIndex]);
 
-            VisualElement dialog = BuildModalDialog("モード詳細: " + (string.IsNullOrEmpty(working.modeName) ? "(無名)" : working.modeName), null);
+            VisualElement dialog = BuildModalDialog("行動を編集　" + (string.IsNullOrEmpty(working.modeName) ? "(無名)" : working.modeName),
+                "「保存」で編集画面に戻り、最後に「保存して反映」でシスターに指示します。");
             dialog.AddToClassList("mode-detail-dialog");
 
             // スクロール可能なコンテナ
@@ -45,7 +46,6 @@ namespace Game.Runtime
 
             // === 基本設定 ===
             VisualElement basicSection = BuildDetailSection("基本設定");
-            scroll.Add(basicSection);
 
             TextField nameField = new TextField("モード名");
             nameField.tooltip = "戦術のモード一覧や切り替え条件に表示する名前です。";
@@ -86,8 +86,7 @@ namespace Game.Runtime
             // 済むようにする（Phase 5 UX 刷新）。
 
             // === ターゲット選定 (targetSelects) — JudgmentLoop 第1層 ===
-            VisualElement targetSelectsSection = BuildDetailSection("ターゲット選定 (誰を狙うか)");
-            scroll.Add(targetSelectsSection);
+            VisualElement targetSelectsSection = BuildDetailSection("狙う相手の選び方");
 
             VisualElement targetSelectsList = new VisualElement();
             targetSelectsList.AddToClassList("mode-detail-list");
@@ -134,8 +133,7 @@ namespace Game.Runtime
             targetSelectsSection.Add(addTargetSelectButton);
 
             // === ターゲット切替ルール (targetRules) — JudgmentLoop 第1層ルール ===
-            VisualElement targetRulesSection = BuildDetailSection("ターゲット切替ルール (優先度順)");
-            scroll.Add(targetRulesSection);
+            VisualElement targetRulesSection = BuildDetailSection("狙う相手を変える条件（上から優先）");
 
             VisualElement targetRulesList = new VisualElement();
             targetRulesList.AddToClassList("mode-detail-list");
@@ -176,14 +174,17 @@ namespace Game.Runtime
             addTargetRuleButton.AddToClassList("mode-detail-add-button");
             targetRulesSection.Add(addTargetRuleButton);
 
-            // === 行動（優先度順） — Phase 5 統合UI ===
+            // === 行動ルール（上から優先） — Phase 5 統合UI ===
             // 「1ルール = 条件 + 行動」として 1行で見せる。上から順に評価され、最初に成立した
             // ルールの行動が実行される。デフォルト行動はリスト末尾に DEFAULT バッジ付きで表示。
             // 行クリックで [編集 / 別条件で複製 / 削除] メニューを開く。
-            VisualElement actionSection = BuildDetailSection("行動（優先度順）");
+            VisualElement actionSection = BuildDetailSection("行動ルール（上から優先）");
             scroll.Add(actionSection);
+            scroll.Add(basicSection);
+            scroll.Add(targetSelectsSection);
+            scroll.Add(targetRulesSection);
 
-            Label actionHint = new Label("上から順に評価され、最初に成立したルールの行動が実行されます。行をクリックして編集・複製・削除できます。");
+            Label actionHint = new Label("最初に条件が合った行動を取ります。どれも合わない時は基本行動に戻ります。");
             actionHint.AddToClassList("section-hint");
             actionSection.Add(actionHint);
 
@@ -240,6 +241,7 @@ namespace Game.Runtime
                 _logic.UpdateModeInBuffer(slotIndex, working);
                 RefreshEditor();
                 RefreshDirtyIndicator();
+                _modeSlotsContainer.Q<Button>($"mode-edit-{slotIndex}").Focus();
             }));
             buttons.Add(BuildDialogButton("キャンセル", "secondary-button", null));
             dialog.Add(buttons);
@@ -397,7 +399,7 @@ namespace Game.Runtime
             // 左端: 優先度番号 or DEFAULTバッジ
             if (isDefault)
             {
-                Label badge = new Label("DEFAULT");
+                Label badge = new Label("基本");
                 badge.AddToClassList("unified-action-row__default-badge");
                 row.Add(badge);
             }
@@ -476,14 +478,14 @@ namespace Game.Runtime
         {
             if (isDefault)
             {
-                return "ルール不一致時の既定行動";
+                return "どの条件にも合わない時";
             }
             int condCount = rule.conditions != null ? rule.conditions.Length : 0;
             if (condCount == 0)
             {
                 return "無条件（常時成立）";
             }
-            return condCount + "個の条件（AND結合）";
+            return SummarizeConditions(rule.conditions);
         }
 
         /// <summary>
@@ -535,7 +537,7 @@ namespace Game.Runtime
             string titleText = isNewlyAdded ? "追加した行動の条件を設定" : FormatRuleActionName(working, parentMode);
             VisualElement dialog = BuildModalDialog(
                 titleText,
-                "「行動」「各条件」「発動確率」はそれぞれクリックして個別に編集できます。条件は全て AND 結合されます。");
+                "すべての条件を満たした時に、指定した確率で行動します。行動や条件を選ぶと変更できます。");
             dialog.AddToClassList("unified-action-editor-dialog");
 
             ScrollView scroll = new ScrollView(ScrollViewMode.Vertical);
@@ -749,8 +751,8 @@ namespace Game.Runtime
             }
 
             VisualElement dialog = BuildModalDialog(
-                isNew ? "遷移ルールを追加" : "遷移ルールを編集",
-                "ソースモードが現在のモードと一致する時に条件を評価し、合致すればターゲットモードへ切替");
+                isNew ? "切り替え条件を追加" : "切り替え条件を編集",
+                "すべての条件を満たすと、指定したモードに切り替わります。条件が空なら常に切り替えます。");
             dialog.AddToClassList("mode-detail-dialog");
 
             ScrollView scroll = new ScrollView(ScrollViewMode.Vertical);
@@ -766,11 +768,11 @@ namespace Game.Runtime
             sourceChoices.Add("(任意のモード)");
             for (int i = 0; i < modeCount; i++)
             {
-                sourceChoices.Add("Mode " + i + ": " + (string.IsNullOrEmpty(modes[i].modeName) ? "(無名)" : modes[i].modeName));
+                sourceChoices.Add(ModeTitle(modes[i], i));
             }
             int sourceInitial = working.sourceModeIndex < 0 ? 0 : Mathf.Clamp(working.sourceModeIndex + 1, 0, sourceChoices.Count - 1);
-            DropdownField sourceDropdown = new DropdownField("ソースモード", sourceChoices, sourceInitial);
-            sourceDropdown.tooltip = "このルールを評価するソース側のモード。(任意)にすると現在のモードに関係なく評価される";
+            DropdownField sourceDropdown = new DropdownField("切り替え前", sourceChoices, sourceInitial);
+            sourceDropdown.tooltip = "「任意のモード」ならどのモードからでも切り替わります。";
             sourceDropdown.RegisterValueChangedCallback(evt =>
             {
                 int idx = sourceDropdown.index;
@@ -782,10 +784,10 @@ namespace Game.Runtime
             List<string> targetChoices = new List<string>();
             for (int i = 0; i < modeCount; i++)
             {
-                targetChoices.Add("Mode " + i + ": " + (string.IsNullOrEmpty(modes[i].modeName) ? "(無名)" : modes[i].modeName));
+                targetChoices.Add(ModeTitle(modes[i], i));
             }
             int targetInitial = Mathf.Clamp(working.targetModeIndex, 0, Mathf.Max(0, targetChoices.Count - 1));
-            DropdownField targetDropdown = new DropdownField("ターゲットモード", targetChoices, targetInitial);
+            DropdownField targetDropdown = new DropdownField("切り替え先", targetChoices, targetInitial);
             targetDropdown.tooltip = "条件成立時に切り替え先となるモード";
             targetDropdown.RegisterValueChangedCallback(evt =>
             {
@@ -794,7 +796,7 @@ namespace Game.Runtime
             modeSection.Add(targetDropdown);
 
             // === 条件 ===
-            VisualElement conditionsSection = BuildDetailSection("条件 (AND結合)");
+            VisualElement conditionsSection = BuildDetailSection("切り替える条件（すべて満たす時）");
             scroll.Add(conditionsSection);
 
             VisualElement conditionsList = new VisualElement();

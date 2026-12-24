@@ -103,7 +103,7 @@ namespace Game.Tests.PlayMode
             float stamina = GameManager.Data.GetVitals(owner.Hash).currentStamina;
             yield return SetTrigger(true);
             long id = AnticipatingInstance();
-            _execution.Tick(1.85f);
+            _execution.Tick(1.3f);
             yield return new WaitForFixedUpdate();
             Assert.IsTrue(_execution.TryGetInstance(id, out ActionExecution hold));
             Assert.AreEqual(AnimationPhase.Charging, hold.phase);

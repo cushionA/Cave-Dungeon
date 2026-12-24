@@ -7,15 +7,19 @@
 
         <!-- ===== ヘッダー ===== -->
         <ui:VisualElement name="header" class="companion-ai-header">
-            <ui:Button name="back-button" class="icon-button back-button" text="◀" tooltip="メニューに戻る" />
-            <ui:Label name="page-title" class="page-title" text="仲間AI設定" />
-            <ui:Label name="dirty-indicator" class="dirty-indicator" text="● 未保存" />
+            <ui:Button name="back-button" class="secondary-button" text="戻る" tooltip="戦術卓を閉じて探索に戻ります。" />
+            <ui:Label name="page-title" class="page-title" text="シスターの戦術" />
+            <ui:Label name="dirty-indicator" class="dirty-indicator" text="未保存" />
+            <ui:Button name="save-as-preset-button" class="secondary-button" text="別名で保存" tooltip="編集中の内容を新しいプリセットに保存します。シスターの戦術は変わりません。" />
+            <ui:Button name="save-button" class="primary-button" text="保存して反映" />
+            <ui:Button name="apply-preset-button" class="primary-button" text="保存して反映" tooltip="このプリセットを保存し、シスターが使う戦術にします。" />
         </ui:VisualElement>
 
         <!-- ===== タブバー ===== -->
         <ui:VisualElement name="tab-bar" class="tab-bar">
-            <ui:Button name="tactic-tab-button" class="tab-button tab-button--active" text="戦術編集" tooltip="戦術とモードを編集" />
-            <ui:Button name="shortcut-tab-button" class="tab-button" text="ショートカット" tooltip="各ショートカットに割り当てるモードを選びます。" />
+            <ui:Button name="tactic-tab-button" class="tab-button tab-button--active" text="行動と条件" tooltip="モードごとの行動と、自動で切り替える条件を設定します。" />
+            <ui:Button name="shortcut-tab-button" class="tab-button" text="ショートカット" tooltip="連携ボタンと移動方向で切り替えるモードを選びます。" />
+            <ui:Label name="editing-target" class="editing-target" />
         </ui:VisualElement>
 
         <!-- ===== タブコンテンツ ===== -->
@@ -27,7 +31,7 @@
                 <!-- 左ペイン: 戦術リスト -->
                 <ui:VisualElement name="tactic-list" class="tactic-list">
                     <ui:VisualElement class="tactic-section">
-                        <ui:Label class="section-label" text="現在の戦術" />
+                        <ui:Label class="section-label" text="使用中" />
                         <ui:VisualElement name="current-tactic-container" class="tactic-list-items" />
                     </ui:VisualElement>
 
@@ -35,43 +39,37 @@
                         <ui:Label name="preset-section-label" class="section-label" text="プリセット (0/20)" />
                         <ui:ScrollView name="preset-scroll" class="preset-scroll" vertical-scroller-visibility="Auto" />
                         <ui:VisualElement name="tactic-list-empty-state" class="empty-state empty-state--inline">
-                            <ui:Label class="empty-state__title" text="プリセットはまだありません" />
-                            <ui:Label class="empty-state__body" text="最初の戦術を作成して、モードとルールを設定しましょう。" />
+                            <ui:Label class="empty-state__title" text="戦術を残しておくには" />
+                            <ui:Label class="empty-state__body" text="「別名で保存」で今の戦術をコピーできます。戦闘中もガード＋十字キー左右で切り替えられます。" />
                         </ui:VisualElement>
                     </ui:VisualElement>
 
-                    <ui:Button name="add-preset-button" class="add-preset-button add-preset-button--primary" text="＋ 新規作成" tooltip="空の戦術プリセットを追加" />
+                    <ui:Button name="add-preset-button" class="add-preset-button add-preset-button--primary" text="＋ 新しい戦術を作る" tooltip="空の戦術プリセットを追加します。" />
                 </ui:VisualElement>
 
                 <!-- 右ペイン: エディタ -->
-                <ui:VisualElement name="tactic-editor" class="tactic-editor">
+                <ui:ScrollView name="tactic-editor" class="tactic-editor" vertical-scroller-visibility="Auto">
 
                     <ui:VisualElement name="editor-header" class="editor-header">
                         <ui:TextField name="config-name-field" class="config-name-field" label="戦術名" tooltip="戦術一覧でこの組み合わせを見分けるための名前です。" />
-                        <ui:VisualElement class="editor-header__buttons">
-                            <ui:Button name="save-button" class="primary-button" text="上書き保存" tooltip="編集内容を確定します。現在の戦術を編集中ならシスターに反映し、プリセットならその内容を更新します。" />
-                            <ui:Button name="save-as-preset-button" class="secondary-button" text="プリセット化" tooltip="現在の戦術を新しいプリセットとして保存" />
-                        </ui:VisualElement>
                     </ui:VisualElement>
 
                     <ui:VisualElement name="modes-section" class="editor-section">
-                        <ui:Label class="section-label" text="モードスロット" />
-                        <ui:Label class="section-hint" text="1つの戦術には最大4つのモード（AIの行動パターン）を設定できます。" />
+                        <ui:Label name="modes-title" class="section-label" text="行動モード" />
+                        <ui:Label class="section-hint" text="モードを選ぶと、誰を狙い、どんな時に何をするかを編集できます。条件に合わない時は基本行動を取ります。" />
                         <ui:VisualElement name="mode-slots-container" class="mode-slots-container" />
                         <ui:VisualElement name="modes-empty-state" class="empty-state empty-state--modes">
-                            <ui:Label class="empty-state__icon" text="＋" />
-                            <ui:Label class="empty-state__title" text="モードを追加して戦術を組む" />
-                            <ui:Label class="empty-state__body" text="上の「＋」から最初のモードを追加してください。条件によって自動でモードが切り替わります。" />
+                            <ui:Label class="empty-state__body" text="「モードを追加」で最初の行動を決めましょう。" />
                         </ui:VisualElement>
                     </ui:VisualElement>
 
                     <ui:VisualElement name="transition-section" class="editor-section">
-                        <ui:Label class="section-label" text="遷移ルール" />
+                        <ui:Label class="section-label" text="モードの自動切り替え" />
+                        <ui:Label name="transition-hint" class="section-hint" />
                         <ui:VisualElement name="transition-list" class="transition-list" />
-                        <ui:Label name="transition-placeholder" class="placeholder-text" text="※ 遷移ルールの編集は次回アップデートで対応予定" />
                     </ui:VisualElement>
 
-                </ui:VisualElement>
+                </ui:ScrollView>
 
             </ui:VisualElement>
 
@@ -84,13 +82,13 @@
                         <ui:Label class="shortcut-legend__arrow" text="→" />
                         <ui:Label class="shortcut-legend__desc" text="現在の戦術内のモードを瞬時に切替" />
                     </ui:VisualElement>
-                    <ui:VisualElement class="shortcut-legend__row shortcut-legend__row--future" picking-mode="Ignore">
-                        <ui:Label class="shortcut-legend__keys" text="L1 + ↑ → ↓ ←" />
+                    <ui:VisualElement class="shortcut-legend__row">
+                        <ui:Label class="shortcut-legend__keys" text="ガード ＋ 十字キー左右" />
                         <ui:Label class="shortcut-legend__arrow" text="→" />
-                        <ui:Label class="shortcut-legend__desc" text="戦術プリセットごと切替（次回アップデートで対応予定）" />
+                        <ui:Label class="shortcut-legend__desc" text="保存済みの戦術を前後に切り替え" />
                     </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:Label class="shortcut-description" text="移動キーまたは左スティックを指定方向に入れながら連携を押すと、割り当てたモードを優先します。" />
+                <ui:Label class="shortcut-description" text="移動方向を入れながら連携を押すと、指定したモードに切り替わります。方向を入れずに押すと、ワープなどの連携技が出ます。" />
                 <ui:VisualElement name="shortcut-grid" class="shortcut-grid">
 
                     <ui:VisualElement class="shortcut-slot">
@@ -122,9 +120,6 @@
 
         </ui:VisualElement>
 
-        <!-- ===== フッターバー（パッド操作凡例） =====
-             パッド入力のアクション紐付けは未実装のため、誤認識防止に hidden を付与。
-             配線完了時に hidden クラスを除去して表示する。docs/FUTURE_TASKS.md 参照。 -->
         <ui:VisualElement name="footer-bar" class="footer-bar hidden" picking-mode="Ignore">
             <ui:VisualElement class="footer-hint">
                 <ui:Label class="footer-hint__glyph footer-hint__glyph--a" text="A" />
@@ -136,11 +131,11 @@
             </ui:VisualElement>
             <ui:VisualElement class="footer-hint">
                 <ui:Label class="footer-hint__glyph footer-hint__glyph--x" text="X" />
-                <ui:Label class="footer-hint__text" text="上書き保存" />
+                <ui:Label name="footer-save" class="footer-hint__text" text="保存して反映" />
             </ui:VisualElement>
             <ui:VisualElement class="footer-hint">
                 <ui:Label class="footer-hint__glyph footer-hint__glyph--y" text="Y" />
-                <ui:Label class="footer-hint__text" text="プリセット化" />
+                <ui:Label class="footer-hint__text" text="別名で保存" />
             </ui:VisualElement>
         </ui:VisualElement>
 

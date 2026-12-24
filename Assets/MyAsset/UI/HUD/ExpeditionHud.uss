@@ -15,6 +15,10 @@
 #hud-knight-stamina-value { color: rgb(165, 241, 198); }
 #hud-sister-mp-value, #hud-knight-mp-value { color: rgb(162, 216, 255); }
 #hud-sister { margin-top: 5px; }
+.expedition-member-heading { flex-direction: row; align-items: center; justify-content: space-between; }
+#hud-sister-return { display: none; color: rgb(255, 222, 151); -unity-font-style: bold; }
+#hud-sister-reserve-value { color: rgb(210, 191, 255); margin-left: 10px; }
+#hud-sister-reserve { background-color: rgb(175, 142, 237); }
 .expedition-hp-bar > .bar-fill { transform-origin: left center; transition-property: scale; }
 
 .expedition-prompt { position: absolute; bottom: 20%; left: 0; right: 0; align-items: center; }

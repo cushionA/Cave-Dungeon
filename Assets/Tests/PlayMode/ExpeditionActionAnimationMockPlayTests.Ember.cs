@@ -89,6 +89,7 @@ namespace Game.Tests.PlayMode
             Assert.IsTrue(_loadout.TrySwitchGrip(owner));
             AttackInfo art = _loadout.ResolveTechnique(owner);
             Assert.AreEqual("火走り", art.attackName);
+            Assert.AreEqual(0.9f, art.movement.speed * art.movement.duration, 0.001f);
             Transform focus = _leftArm.Find("Magic focus");
             Assert.IsNotNull(focus);
             Vector3 start = _knight.transform.position;

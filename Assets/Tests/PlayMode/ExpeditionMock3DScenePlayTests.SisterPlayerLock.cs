@@ -44,7 +44,6 @@ namespace Game.Tests.PlayMode
             Foldout OpenTargetFilter(bool create)
             {
                 Confirm(document.rootVisualElement.Q("mode-slots-container").Q<Button>());
-                Confirm(ByText(Dialog(), "モード詳細を編集"));
                 Button add = ByText(Dialog(), "＋ ターゲット選定を追加");
                 if (create)
                 {

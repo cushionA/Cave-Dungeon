@@ -464,7 +464,7 @@ namespace Game.Runtime
             int count = selects != null ? selects.Length : 0;
             if (count == 0)
             {
-                Label empty = new Label("(ターゲット選定が空です - 第1層判定が機能しません)");
+                Label empty = new Label("特定の相手を狙わせる時は、ここで候補を選びます。");
                 empty.AddToClassList("mode-detail-empty");
                 container.Add(empty);
                 return;
@@ -571,7 +571,7 @@ namespace Game.Runtime
             int count = rules != null ? rules.Length : 0;
             if (count == 0)
             {
-                Label empty = new Label("(ルールなし - 第1層判定は何もしません)");
+                Label empty = new Label("条件に応じて狙う相手を変える時は、ここにルールを追加します。");
                 empty.AddToClassList("mode-detail-empty");
                 container.Add(empty);
                 return;
@@ -582,7 +582,7 @@ namespace Game.Runtime
             // ルールはあるが targetSelects が空の場合、このモードの第1層判定は機能しない状態。警告を出す。
             if (parentMode.targetSelects == null || parentMode.targetSelects.Length == 0)
             {
-                Label warn = new Label("⚠ ターゲット選定が空のため、これらのルールは参照先が無く機能しません");
+                Label warn = new Label("「狙う相手の選び方」を追加するまで、このルールは使えません。");
                 warn.AddToClassList("mode-detail-empty");
                 container.Add(warn);
             }

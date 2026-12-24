@@ -175,6 +175,16 @@ namespace Game.Tests.PlayMode
                 Assert.IsTrue(post.TryInteract(knight));
                 yield return null;
                 var root = editor.GetComponent<UIDocument>().rootVisualElement;
+                Button mode = root.Q<Button>("mode-edit-0");
+                yield return ExpeditionEvent3DScenePlayTests.ClickMouse(mouse, ExpeditionEvent3DScenePlayTests.ButtonPosition(mode));
+                VisualElement detail = root.Q(className: "mode-detail-dialog");
+                Assert.IsNotNull(detail);
+                Assert.AreSame(detail.Q(className: "unified-action-list").parent, detail.Q<ScrollView>().contentContainer[0]);
+                InputSystem.QueueStateEvent(keys, new KeyboardState(Key.Escape));
+                InputSystem.Update();
+                InputSystem.QueueStateEvent(keys, new KeyboardState());
+                InputSystem.Update();
+                yield return null;
                 yield return ExpeditionEvent3DScenePlayTests.ClickMouse(mouse,
                     ExpeditionEvent3DScenePlayTests.ButtonPosition(root.Q<Button>("shortcut-tab-button")));
                 Assert.AreEqual(DisplayStyle.Flex, root.Q("shortcut-tab").resolvedStyle.display);

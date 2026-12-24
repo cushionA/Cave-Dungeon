@@ -57,6 +57,8 @@ namespace Game.Tests.PlayMode
             yield return null;
 
             Assert.AreEqual("Sister wait", Root.Q("mode-slots-container").Q<Button>().text);
+            Assert.AreEqual("保存して反映", Root.Q<Button>("save-button").text);
+            Assert.AreEqual(DisplayStyle.None, Root.Q("apply-preset-button").resolvedStyle.display);
             AIMode edited = panel.Logic.EditingBuffer.modes[0];
             edited.modeName = "Cover the knight";
             Assert.IsTrue(panel.Logic.UpdateModeInBuffer(0, edited));
@@ -85,7 +87,6 @@ namespace Game.Tests.PlayMode
             yield return null;
 
             Submit(Root.Q("mode-slots-container").Q<Button>());
-            Submit(DialogButton("モード詳細を編集"));
             Submit(DialogButton("＋ 行動を追加"));
             Submit(DialogButton("継続行動"));
             VisualElement popup = Root.Q("tooltip-panel");
@@ -145,7 +146,6 @@ namespace Game.Tests.PlayMode
             yield return null;
 
             Submit(Root.Q("mode-slots-container").Q<Button>());
-            Submit(DialogButton("モード詳細を編集"));
             Submit(DialogButton("＋ 行動を追加"));
             Submit(DialogButton("即時行動"));
             Button explosive = DialogButton("爆発物を撃つ");
@@ -175,7 +175,6 @@ namespace Game.Tests.PlayMode
             yield return null;
 
             Submit(Root.Q("mode-slots-container").Q<Button>());
-            Submit(DialogButton("モード詳細を編集"));
             Submit(DialogButton("＋ 行動を追加"));
             Submit(DialogButton("即時行動"));
             Assert.IsFalse(Root.Q("dialog-layer").Query<Button>().ToList().Any(button => button.text == "レバーを引く"),
@@ -198,7 +197,6 @@ namespace Game.Tests.PlayMode
             yield return null;
 
             Submit(Root.Q("mode-slots-container").Q<Button>());
-            Submit(DialogButton("モード詳細を編集"));
             Submit(DialogButton("＋ 行動を追加"));
             Submit(DialogButton("即時行動"));
             Button pull = DialogButton("レバーを引く");
@@ -236,7 +234,6 @@ namespace Game.Tests.PlayMode
             Assert.AreEqual(current.tooltip, help.text);
 
             Submit(Root.Q("mode-slots-container").Q<Button>());
-            Submit(DialogButton("モード詳細を編集"));
             VisualElement rule = Root.Q(className: "unified-action-row");
             Assert.IsTrue(rule.canGrabFocus);
             rule.Focus();
@@ -286,7 +283,6 @@ namespace Game.Tests.PlayMode
             panel.OpenFor(sister);
             yield return null;
             Submit(Root.Q("mode-slots-container").Q<Button>());
-            Submit(DialogButton("モード詳細を編集"));
             Submit(Root.Q<Button>(className: "unified-action-row"));
 
             List<Button> chips = Root.Q(className: "unified-action-editor-dialog").Query<Button>(className: "condition-chip__body").ToList();
@@ -318,7 +314,6 @@ namespace Game.Tests.PlayMode
             panel.OpenFor(sister);
             yield return null;
             Submit(Root.Q("mode-slots-container").Q<Button>());
-            Submit(DialogButton("モード詳細を編集"));
             yield return null;
 
             VisualElement rules = Root.Q(className: "unified-action-list");
@@ -399,10 +394,10 @@ namespace Game.Tests.PlayMode
                 return action.paramId;
             }
             Assert.AreEqual((int)SustainedAction.Follow, Choose(tactic.modes[0]));
+            Assert.That(Root.Q<Label>("mode-summary-0").text, Does.Contain("ガード").And.Contain("2"));
             void OpenDetails()
             {
                 Submit(Root.Q("mode-slots-container").Q<Button>());
-                Submit(DialogButton("モード詳細を編集"));
             }
             OpenDetails();
             VisualElement fallback = Root.Q(className: "unified-action-row--default");
@@ -743,21 +738,28 @@ namespace Game.Tests.PlayMode
             panel.OpenFor(sister);
             yield return null;
             Assert.IsNotNull(panel.Logic.TacticalRegistry.Save("Prepared", NewTactic("Retreat")));
+            Assert.IsNotNull(panel.Logic.TacticalRegistry.Save("Other", NewTactic("Regroup")));
             panel.OpenFor(sister);
 
             Submit(Preset("Prepared"));
             Submit(DialogButton("編集する"));
+            Assert.AreEqual("プリセットを保存", Root.Q<Button>("save-button").text);
             AIMode edited = panel.Logic.EditingBuffer.modes[0];
             edited.modeName = "Hold the door";
             Assert.IsTrue(panel.Logic.UpdateModeInBuffer(0, edited));
             Submit(Root.Q<Button>("save-button"));
             Assert.AreEqual("Sister wait", sister.GetAIConfig().modes[0].modeName);
 
-            Submit(Preset("Prepared"));
-            Submit(DialogButton("現在の戦術に適用"));
+            yield return null;
+            Assert.AreEqual(DisplayStyle.Flex, Root.Q("apply-preset-button").resolvedStyle.display);
+            Submit(Root.Q<Button>("apply-preset-button"));
 
             Assert.AreEqual("Hold the door", sister.GetAIConfig().modes[0].modeName);
             Assert.IsNull(panel.Logic.EditingConfigId);
+
+            Submit(Preset("Other"));
+            Submit(DialogButton("現在の戦術に適用"));
+            Assert.AreEqual("Regroup", sister.GetAIConfig().modes[0].modeName);
         }
 
         [UnityTest]
@@ -841,7 +843,6 @@ namespace Game.Tests.PlayMode
             panel.OpenFor(sister);
             yield return null;
             Submit(Root.Q("mode-slots-container").Q<Button>());
-            Submit(DialogButton("モード詳細を編集"));
             yield return null;
             Submit(Root.Query<Button>(className: "unified-action-row").ToList()[0]);
             VisualElement editor = Root.Q(className: "unified-action-editor-dialog");
